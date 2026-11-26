@@ -409,3 +409,8 @@ enemy can be alive.
 - No actions started by leader messages. A leader message changes only the
   leader name, which the button reads out of combat.
 - No Frostbolt example in the README until it has been tried on Forever.
+
+## Spell macro picker
+
+- **PM-1 — Macro ownership.** The fork review found that rewriting managed macros could erase later edits. The picker creates character macros on demand and remembers their names per toon. Repeated drags resolve the current macro index by name. Existing macros are picked up as-is. Tests cover name collisions, body edits, and a retry after pickup fails.
+- **PM-2 — Stale tank slots.** Heal tank first cast at the tank's party token, guarded by a secure roster header like Assist. That header disarmed on every refresh, so a level-up in combat (a roster or name update) silenced the macro until combat ended. Heal tank now aims at the tank by name, as Heal leader aims at the leader, so a moved slot cannot retarget it and it needs no header. The name is picked out of combat; in combat it stays, even if a second team tank joins, until the next update after combat. A missing, ambiguous or dead tank falls back to the Heal leader fallback (Shift for yourself, then Auto Self Cast). When this toon is the tank it uses @player. A name with a space is covered offline; the live parse on WoW Forever is still to be tried.

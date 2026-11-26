@@ -1,8 +1,9 @@
 -- Assist-or-cast buttons (#8). Not yet checked in the game: do not rely on it.
 --
--- Two hidden secure buttons take the spell from the player's own macro:
+-- Three hidden secure buttons take the spell from the player's own macro:
 --   /click HaploBoxAssist Frostbolt        damage
 --   /click HaploBoxHelp Flash_Heal         heals, HoTs, buffs ("_" stands for a space)
+--   /click HaploBoxHealTank Flash_Heal     the same, on the team's tank
 -- /click passes the second word as the mouse button; a secure pre-click snippet
 -- turns it into a spell cast, so HaploBox never edits macros, never presses a
 -- button and needs no list of spells. Spell names are read as typed (any language);
@@ -15,6 +16,13 @@
 --   Assist, inactive: []                      (your own target, as a plain cast)
 --   Help, active:     [mod:shift,@player][@<leader>,help,nodead]<last>
 --   Help, inactive:   [mod:shift,@player]<last>
+--   Heal tank:        [mod:shift,@player][@<tank>,help,nodead]<last>
+--                     (<tank> is @player when this toon is the tank)
+--   Heal tank, none:  [mod:shift,@player]<last>
+-- The tank is the one accepted team member in the party with the Tank role, found
+-- out of combat whether or not /hb cast is on; two such members, or none, is none.
+-- It is aimed at by name, so slots moving in combat cannot retarget it: in combat it
+-- keeps the name picked out of combat until the next update after combat.
 -- <last> follows the game's Auto Self Cast (autoSelfCast): on, a living friendly
 -- target, else yourself ([@target,help,nodead][@player]); off, [] (the normal
 -- target, as a plain cast). A button cast with no unit gets no auto self-cast from
@@ -47,6 +55,7 @@ local function newButton(name)
 end
 local assistBtn = newButton("HaploBoxAssist")
 local helpBtn = newButton("HaploBoxHelp")
+local tankBtn = newButton("HaploBoxHealTank")
 
 local DISARM = [[
 local b = self:GetFrameRef("assist")
@@ -59,6 +68,7 @@ if b and b:GetAttribute("hb-armed") then
 end
 ]]
 HB.CAST_DISARM = DISARM
+
 
 -- Runs before the button's own click: the clicked "button" is the spell.
 local BUILD = [==[
@@ -85,9 +95,10 @@ end
 HB.CAST_BUILD = BUILD
 
 -- ---------------------------------------------------------------- secure parts
-local leaderHeader, ctx
+local leaderHeader
 local wrapReady = nil  -- the click builder; nil: not tried; false: not on this client
 local harmReady = nil  -- the secure disarm for Assist
+local tankWrap = true  -- false: this client refused the Heal tank button
 
 local function setupWrap()
 	if wrapReady ~= nil then return wrapReady end
@@ -97,19 +108,20 @@ local function setupWrap()
 	if not ok or not w then return false end
 	local ok1 = pcall(SecureHandlerWrapScript, assistBtn, "OnClick", w, BUILD)
 	local ok2 = pcall(SecureHandlerWrapScript, helpBtn, "OnClick", w, BUILD)
+	-- A client can reject the new button without losing its existing casts.
+	local ok3 = pcall(SecureHandlerWrapScript, tankBtn, "OnClick", w, BUILD)
+	if not ok3 then tankWrap = false end
 	wrapReady = (ok1 and ok2) and true or false
 	return wrapReady
 end
 
-local function setupSecure()
-	if harmReady ~= nil then return harmReady end
-	harmReady = false
-	if not (SecureHandlerSetFrameRef and RegisterStateDriver) then return false end
-	local ok, h = pcall(CreateFrame, "Frame", "HaploBoxLeaderHeader", UIParent, "SecureGroupHeaderTemplate")
-	if not ok or not h then return false end
+local function secureRoster(name, stateName, button, showPlayer)
+	if not (SecureHandlerSetFrameRef and RegisterStateDriver) then return nil end
+	local ok, h = pcall(CreateFrame, "Frame", name, UIParent, "SecureGroupHeaderTemplate")
+	if not ok or not h then return nil end
 	for k, v in pairs({
 		template = "SecureHandlerAttributeTemplate", templateType = "Frame",
-		showParty = true, showPlayer = false, showRaid = false, showSolo = false,
+		showParty = true, showPlayer = showPlayer, showRaid = false, showSolo = false,
 		sortMethod = "NAMELIST", nameList = "", unitsPerColumn = 1, maxColumns = 1,
 	}) do h:SetAttribute(k, v) end
 	h:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -100, 100)  -- holds no visible rows
@@ -117,18 +129,16 @@ local function setupSecure()
 	h:Show()
 	h:SetAttribute("startingIndex", 1)
 	local c = h:GetAttribute("child1")
-	if not c then h:Hide() return false end
-	SecureHandlerSetFrameRef(c, "assist", assistBtn)
+	if not c then h:Hide() return nil end
+	SecureHandlerSetFrameRef(c, "assist", button)
 	c:SetAttribute("refreshUnitChange", DISARM)
 	c:SetAttribute("_onattributechanged", "if name == 'unit' then " .. DISARM .. " end")
-	ok, ctx = pcall(CreateFrame, "Frame", "HaploBoxCastContext", UIParent, "SecureHandlerStateTemplate")
-	if not ok or not ctx then h:Hide() return false end
-	SecureHandlerSetFrameRef(ctx, "assist", assistBtn)
+	local made, ctx = pcall(CreateFrame, "Frame", stateName, UIParent, "SecureHandlerStateTemplate")
+	if not made or not ctx then h:Hide() return nil end
+	SecureHandlerSetFrameRef(ctx, "assist", button)
 	ctx:SetAttribute("_onstate-hbctx", "if newstate ~= 'party' then " .. DISARM .. " end")
 	RegisterStateDriver(ctx, "hbctx", "[group:raid] raid; [group:party] party; solo")
-	leaderHeader = h
-	harmReady = true
-	return true
+	return h
 end
 
 -- ---------------------------------------------------------------- state
@@ -169,6 +179,24 @@ local function context()
 	return leader, token
 end
 
+local function teamTank()
+	if not IsInGroup() or IsInRaid() then return nil end
+	local status = HB.GroupStatus()
+	if status ~= "team" and status ~= "mixed" then return nil end
+	if not HB.InTeamOrder(HB.UnitIdent("player")) then return nil end
+	local tank, token
+	for _, unit in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
+		if UnitExists(unit) then
+			local name = HB.UnitIdent(unit)
+			if not name then return nil end
+			if HB.InTeamOrder(name) and HB.RoleOf(name) == "tank" then
+				if tank then return nil end
+				tank, token = name, unit
+			end
+		end
+	end
+	return tank, token
+end
 
 -- A small line under the team frame while assisted casting is on or waiting.
 local note
@@ -206,7 +234,7 @@ function HB.UpdateCastButtons()
 			warned = true
 			HB.print("HaploBoxAssist and HaploBoxHelp are not available on this client: they do nothing")
 		end
-		for _, b in ipairs({ assistBtn, helpBtn }) do
+		for _, b in ipairs({ assistBtn, helpBtn, tankBtn }) do
 			b:SetAttribute("hb-prefix", "")
 			b:SetAttribute("type", nil)
 		end
@@ -214,7 +242,11 @@ function HB.UpdateCastButtons()
 		return
 	end
 	local active = HB.db.castAssist and leader
-	local harm = active and setupSecure()
+	if active and harmReady == nil then
+		leaderHeader = secureRoster("HaploBoxLeaderHeader", "HaploBoxCastContext", assistBtn, false)
+		harmReady = leaderHeader ~= nil
+	end
+	local harm = active and harmReady
 	-- name list first: the header's own update disarms, then the prefixes are set below
 	if leaderHeader then leaderHeader:SetAttribute("nameList", harm and HB.HeaderName(leader) or "") end
 	local assist, armed
@@ -232,6 +264,14 @@ function HB.UpdateCastButtons()
 	helpBtn:SetAttribute("hb-prefix", active and ("[mod:shift,@player][@" .. leader .. ",help,nodead]" .. last)
 		or ("[mod:shift,@player]" .. last))
 	helpBtn:SetAttribute("type", nil)
+	-- Heal tank aims by name, so a party slot moving in combat cannot retarget it.
+	-- The name is the one picked out of combat; it stays until the next update.
+	local tank, tankUnit = teamTank()
+	local aim = tank and (tankUnit == "player" and "player" or tank)
+	tankBtn:SetAttribute("hb-prefix", not tankWrap and ""
+		or aim and ("[mod:shift,@player][@" .. aim .. ",help,nodead]" .. last)
+		or ("[mod:shift,@player]" .. last))
+	tankBtn:SetAttribute("type", nil)
 	showState()
 end
 

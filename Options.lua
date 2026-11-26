@@ -61,6 +61,7 @@ local SECTIONS = {
 			help = "Shown on team members that are not the leader, in a party (also with someone outside the team in it). Works in combat; Shift-drag to move. Same as /hb lead." },
 		{ "castAssist", "toggle", "HaploBoxAssist and HaploBoxHelp cast for the leader", who = "followers",
 			help = "Your own macros: /click HaploBoxAssist Frostbolt, /click HaploBoxHelp Flash_Heal (_ for spaces). Not yet checked in the game." },
+		{ "spellMacros", "action", "Open Spell Macros", run = function() HB.ToggleSpellMacros() end },
 		{ "showRelayedErrors", "toggle", "Show followers' cast errors in chat", who = "leader" },
 		{ "bagFullAlert", "toggle", "Message when a character's bags are full", who = "leader" },
 		{ "ammoAlert", "toggle", "Message when a character's ammo runs low or out", who = "leader" },

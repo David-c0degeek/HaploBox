@@ -1943,6 +1943,7 @@ local function help()
 	print_("  /hb accept - accept the team offered by a new leader (or click Accept in the popup)")
 	print_("  /hb lead - take over as leader; the team keeps its order and roles")
 	print_("  /hb controls - what the Follow leader, Assist leader and Follow healer keys do now")
+	print_("  /hb macros - drag spell macros for this character to the action bar")
 	if HB.NODES_ON then
 		print_("  /hb nodes [clear] - gathering nodes the followers found (not yet checked in the game)")
 	end
@@ -1982,6 +1983,8 @@ SlashCmdList.HAPLOBOX = function(input)
 		HB.PrintRoleControls()
 	elseif cmd == "cast" then
 		HB.CastCommand(rest)
+	elseif cmd == "macros" then
+		HB.ToggleSpellMacros()
 	elseif cmd == "nodes" then
 		if HB.NodesCommand then HB.NodesCommand(rest) else print_("gathering nodes are turned off in this version") end
 	elseif cmd == "role" then

@@ -4,6 +4,7 @@
 
 local function assist(spell) return clickButton("HaploBoxAssist", spell) end
 local function help(spell) return clickButton("HaploBoxHelp", spell) end
+local function healTank(spell) return clickButton("HaploBoxHealTank", spell) end
 
 local function setup(me, units, db)
 	W.header = true
@@ -290,4 +291,80 @@ test("changing the setting updates the button; in combat after combat; other set
 	HB.UpdateCastButtons()
 	eq(help("Renew"), "Renew@player", "GetCVar works as a fallback")
 	GetCVar = nil
+end)
+
+test("heal tank aims at the unique team tank by name, even when the caster leads or is the tank", function()
+	autoSelf(false)
+	setup("Haplo", { "Elya", "Nyra", "Mallory" })
+	HaploBoxTeam.roles = { Elya = "tank", Mallory = "tank" }
+	HB.UpdateCastButtons()
+	eq(HB.AssistCastOn(), false, "independent of /hb cast")
+	eq(healTank("Flash_Heal"), "Flash Heal@Elya", "Mallory is outside the team")
+	W.shift = true
+	eq(healTank("Flash_Heal"), "Flash Heal@player", "Shift: yourself")
+	W.shift = false
+	HaploBoxTeam.roles = { Haplo = "tank" }
+	HB.UpdateCastButtons()
+	eq(healTank("Renew"), "Renew@player", "the caster is the tank: the player token, not its own name")
+	eq(HaploBoxTankHeader, nil, "no group header for Heal tank")
+	GetCVarBool = nil
+end)
+
+test("heal tank falls back like Heal leader: a dead, missing or ambiguous tank casts normally", function()
+	autoSelf(false)
+	setup()
+	HaploBoxTeam.roles = { Elya = "tank" }
+	HB.UpdateCastButtons()
+	W.dead = { Elya = true }
+	eq(healTank("Renew"), "Renew@", "dead tank, Auto Self Cast off: the normal target")
+	autoSelf(true)
+	HB.UpdateCastButtons()
+	eq(healTank("Renew"), "Renew@player", "Auto Self Cast on, nothing targeted: yourself")
+	W.units.target = "Villager"
+	eq(healTank("Renew"), "Renew@target", "a friendly target")
+	W.dead, W.units.target = nil, nil
+	HaploBoxTeam.roles = { Elya = "tank", Nyra = "tank" }
+	HB.UpdateCastButtons()
+	eq(healTank("Renew"), "Renew@player", "two team tanks: nobody picked")
+	HaploBoxTeam.roles = {}
+	HB.UpdateCastButtons()
+	eq(healTank("Renew"), "Renew@player", "no tank")
+	W.units = {}
+	fire("GROUP_ROSTER_UPDATE")
+	advance(1)
+	eq(healTank("Renew"), "Renew@player", "solo")
+	GetCVarBool = nil
+end)
+
+test("heal tank keeps its name through roster changes in combat", function()
+	setup()
+	HaploBoxTeam.roles = { Elya = "tank" }
+	HB.UpdateCastButtons()
+	eq(healTank("Renew"), "Renew@Elya")
+	W.combat = true
+	fire("GROUP_ROSTER_UPDATE")    -- a level-up or name update
+	fire("UNIT_NAME_UPDATE", "party2")
+	eq(healTank("Renew"), "Renew@Elya", "same group")
+	party("Elya", "Haplo")
+	fire("GROUP_ROSTER_UPDATE")
+	eq(healTank("Renew"), "Renew@Elya", "Elya moved to party1: the name still finds her")
+	HaploBoxTeam.order[#HaploBoxTeam.order + 1] = "Vex"
+	HaploBoxTeam.roles.Vex = "tank"
+	party("Elya", "Haplo", "Vex")
+	fire("GROUP_ROSTER_UPDATE")
+	eq(healTank("Renew"), "Renew@Elya", "a second tank joins: the name picked out of combat stays")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	advance(1)
+	eq(healTank("Renew"), "Renew@", "after combat: two tanks, a plain cast")
+end)
+
+test("heal tank takes a Forever name with a space (live parsing still to be tried)", function()
+	setup("Haplina Pureheart", { "Haplina Wildheart", "Haplina Darkheart" })
+	HaploBoxTeam.leader = "Haplina Wildheart"
+	HaploBoxTeam.order = { "Haplina Wildheart", "Haplina Darkheart", "Haplina Pureheart" }
+	HaploBoxTeam.roles = { ["Haplina Wildheart"] = "tank" }
+	HB.UpdateCastButtons()
+	eq(HaploBoxHealTank.attrs["hb-prefix"]:match("%[@([^,%]]+),help"), "Haplina Wildheart")
+	eq(healTank("Flash_Heal"), "Flash Heal@Haplina Wildheart")
 end)

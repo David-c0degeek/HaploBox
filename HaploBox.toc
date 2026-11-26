@@ -15,6 +15,7 @@ Share.lua
 Quests.lua
 Lead.lua
 Cast.lua
+SpellMacros.lua
 Nodes.lua
 Heals.lua
 Options.lua
