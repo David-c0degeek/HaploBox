@@ -234,9 +234,9 @@ Out of scope here: every feature group in docs/roadmap.md plans 2-9 (WoWWindowKi
 - [x] If docs/plans/foundation/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
 - [x] Every module can be switched off; a cold-load test per module proves a disabled module registers nothing.
 - [x] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
-- [ ] Branch `all-in-one` merged to main only by the owner's decision.
+- [x] Branch `all-in-one` merged to main only by the owner's decision.
 - [x] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
-- [ ] Plan handed to reviewer for §8 sign-off
+- [x] Plan handed to reviewer for §8 sign-off
 
 ---
 
@@ -246,7 +246,7 @@ Gate run 2026-12-02: tests 430/430 (run.py: syntax of every TOC file and Binding
 
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-02 | product-owner | Signed off | Owner: "signed off. you can merge to main." Merged as a fast-forward of all-in-one into main. |
 
 ---
 
