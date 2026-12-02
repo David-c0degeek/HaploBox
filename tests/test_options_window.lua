@@ -117,6 +117,7 @@ test("a long list of parts scrolls in the sidebar, every part has a row", functi
 	for _ in pairs(rows) do n = n + 1 end
 	eq(n, #HB.SettingPages(), "one row per page")
 	assert(rows.probe30, "the last part")
+	for id, row in pairs(rows) do eq(row.label.wordWrap, false, id .. ": one line, long names do not overlap the next row") end
 	assert(HB.SettingsWindow().sideList:GetHeight() >= n * 20, "the list is as tall as its rows")
 	HB.OpenOptions("probe30")
 	eq(HB.SettingsPage(), "probe30", "and opens")

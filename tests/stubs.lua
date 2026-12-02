@@ -236,6 +236,7 @@ local frameMethods = {
 	Hide = function(self) self.shown = false end,
 	SetShown = function(self, v) self.shown = v and true or false end,
 	SetText = function(self, t) self.text = t end,
+	SetWordWrap = function(self, on) self.wordWrap = on end,
 	GetText = function(self) return self.text end,
 	SetAlpha = function(self, a) self.alpha = a end,
 	SetAttribute = function(self, k, v)

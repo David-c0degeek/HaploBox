@@ -658,7 +658,9 @@ local function createWindow()
 		row.label:SetPoint("LEFT", 8, 0)
 		row.label:SetPoint("RIGHT", -4, 0)
 		row.label:SetJustifyH("LEFT")
+		row.label:SetWordWrap(false)  -- one line per row; a long name ends in "..." and shows whole on hover
 		row.label:SetText(p.title)
+		tooltip(row, p.title)
 		row:SetScript("OnClick", function()
 			if searchBox:GetText() ~= "" then searchBox:SetText("") end
 			showPage(p.id)
