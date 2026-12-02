@@ -15,6 +15,7 @@ Indicators.lua
 Auras.lua
 Share.lua
 Quests.lua
+QuestTracker.lua
 Lead.lua
 Cast.lua
 SpellMacros.lua

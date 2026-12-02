@@ -42,11 +42,6 @@ local DEFAULTS = {
 	},
 	alertOnFollowStart  = false,  -- leader also gets a (green) message when a follower starts following
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
-	autoAcceptShared    = true,   -- accept quests that a team member shares
-	autoShareQuests     = "leader", -- "leader", "all" or "off"
-	askAbandonQuests    = true,     -- leader: abandoning a quest asks whether the followers abandon it too
-	followAbandonQuests = true,     -- followers: abandon a quest when the leader asks
-	shareErrorAlert     = true,
 	relayErrors         = true,   -- followers send cast errors to the leader
 	showRelayedErrors   = true,   -- leader prints them in chat
 	autoRoleCheck       = true,
@@ -77,7 +72,6 @@ local DEFAULTS = {
 	teamBuffOverview    = false,  -- separate window: every member's buffs
 	teamDebuffOverview  = false,  -- separate window: every member's debuffs
 	autoPartyRole       = true,   -- set my party and group finder role from my team role
-	hideQuestTracker    = true,   -- hide Blizzard's quest tracker (objective tracker)
 	bagFullAlert        = true,   -- leader: message when a toon's bags are full
 	ammoAlert           = true,   -- leader: message when a toon's ammo runs low or out
 	ammoLow             = "200",  -- leader: "low" at this many shots or fewer
@@ -113,18 +107,6 @@ local ERRORS = {  -- UI error global -> short code -> text shown to the leader
 }
 local ERROR_TEXT = {}
 for _, e in ipairs(ERRORS) do ERROR_TEXT[e[2]] = e[3] end
-
-local QUEST_SHARE_ERRORS = {
-	"ERR_QUEST_PUSH_INVALID_S", "ERR_QUEST_PUSH_DECLINED_S", "ERR_QUEST_PUSH_DEAD_S",
-	"ERR_QUEST_PUSH_LOG_FULL_S", "ERR_QUEST_PUSH_ACCEPTED_S", "ERR_QUEST_PUSH_ONQUEST_S",
-	"ERR_QUEST_PUSH_ALREADY_DONE_S", "ERR_QUEST_PUSH_NOT_DAILY_S", "ERR_QUEST_PUSH_TIMER_EXPIRED_S",
-	"ERR_QUEST_PUSH_NOT_IN_PARTY_S", "ERR_QUEST_PUSH_DIFFERENT_SERVER_DAILY_S",
-	"ERR_QUEST_PUSH_NOT_ALLOWED_S", "ERR_QUEST_PUSH_PREREQUISITE_S", "ERR_QUEST_PUSH_LOW_LEVEL_S",
-	"ERR_QUEST_PUSH_HIGH_LEVEL_S", "ERR_QUEST_PUSH_CLASS_S", "ERR_QUEST_PUSH_RACE_S",
-	"ERR_QUEST_PUSH_LOW_FACTION_S", "ERR_QUEST_PUSH_WRONG_FACTION_S", "ERR_QUEST_PUSH_BUSY_S",
-}
--- Not errors: the quest was accepted or the target already has it.
-local QUEST_SHARE_HARMLESS = { ERR_QUEST_PUSH_ACCEPTED_S = true, ERR_QUEST_PUSH_ONQUEST_S = true }
 
 -- ---------------------------------------------------------------- helpers
 local function secret(v) return issecretvalue and issecretvalue(v) end
@@ -842,8 +824,6 @@ end
 local f = CreateFrame("Frame")
 HB.frame = f
 local followEndPending, lastFollowAction
-local suppressShareQuest, suppressUntil = nil, 0
-local shareErrorPatterns
 local errorThrottle = {}
 
 local handlers = {}
@@ -1185,13 +1165,6 @@ function handlers.ADDON_LOADED(name)
 	end
 	HB.db = HaploBoxDB
 	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
-	shareErrorPatterns = {}
-	for _, g in ipairs(QUEST_SHARE_ERRORS) do
-		local fmt = _G[g]
-		if type(fmt) == "string" then
-			shareErrorPatterns[#shareErrorPatterns + 1] = { formatToPattern(fmt), QUEST_SHARE_HARMLESS[g] }
-		end
-	end
 	-- fixed order: saved settings (with every module's defaults, merged above), then
 	-- the modules that are on, then the options, which list every module
 	HaploBoxDB.modules = HaploBoxDB.modules or {}
@@ -1206,8 +1179,6 @@ end
 
 function handlers.PLAYER_LOGIN()
 	C_Timer.After(2, HB.ApplyRoles)
-	HB.ApplyQuestTracker()
-	C_Timer.After(3, HB.ApplyQuestTracker)  -- some clients build the tracker late
 	local leader = HB.Leader()
 	if leader then
 		print_(VERSION .. " loaded. Leader: |cffffff00" .. leader .. "|r" .. (HB.IAmLeader() and " (you)" or ""))
@@ -1294,88 +1265,6 @@ function handlers.GROUP_ROSTER_UPDATE()
 	end
 end
 
-local function questFromPlayer()
-	return UnitExists("questnpc") and UnitIsPlayer("questnpc")
-end
-
-function handlers.QUEST_DETAIL()
-	if not questFromPlayer() then return end
-	-- Quests shared by a player are never shared back.
-	local id = GetQuestID and GetQuestID()
-	if id and id > 0 then suppressShareQuest, suppressUntil = id, GetTime() + 5 end
-	-- only quests from the team; a quest from anyone else stays open to decide
-	if HB.db.autoAcceptShared and isTeamName(HB.UnitIdent("questnpc")) then
-		AcceptQuest()
-		HideUIPanel(QuestFrame)
-	end
-end
-
-function handlers.QUEST_ACCEPTED(a, b)
-	-- Classic sends (questLogIndex, questID), newer clients only (questID).
-	local questID = b or a
-	local mode = HB.db.autoShareQuests
-	if mode == "off" or (mode == "leader" and not HB.IAmLeader()) or not IsInGroup() then return end
-	if questID and questID == suppressShareQuest and GetTime() < suppressUntil then return end
-	debug("QUEST_ACCEPTED " .. tostring(a) .. " " .. tostring(b) .. ", sharing")
-	C_Timer.After(0.5, function() HB.ShareQuest(b and a or nil, questID, true) end)
-end
-
-local function questTitle(questID, index)
-	if questID and C_QuestLog and C_QuestLog.GetTitleForQuestID then
-		local ok, t = pcall(C_QuestLog.GetTitleForQuestID, questID)
-		if ok and t then return t end
-	end
-	if index and GetQuestLogTitle then
-		local t = GetQuestLogTitle(index)
-		if t then return t end
-	end
-	return "quest " .. tostring(questID or index)
-end
-
--- Share one quest with the party. Tries the modern API, then the log-index API.
--- retry: try once more a second later (the quest log can lag behind QUEST_ACCEPTED).
-function HB.ShareQuest(index, questID, retry)
-	if not IsInGroup() then return end
-	if questID and not index and C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
-		local ok, i = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
-		if ok and i and i > 0 then index = i end
-	end
-	local pushed = false
-	if questID and C_QuestLog and C_QuestLog.IsPushableQuest and C_QuestLog.IsPushableQuest(questID) then
-		if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(questID) end
-		QuestLogPushQuest()
-		pushed = true
-	elseif index and SelectQuestLogEntry and GetQuestLogPushable then
-		SelectQuestLogEntry(index)
-		if GetQuestLogPushable() then
-			QuestLogPushQuest(index)
-			pushed = true
-		end
-	end
-	if pushed then
-		print_("shared: " .. questTitle(questID, index))
-	elseif retry then
-		C_Timer.After(1, function() HB.ShareQuest(index, questID, false) end)
-	else
-		print_("|cffffaa00not shareable:|r " .. questTitle(questID, index))
-	end
-end
-
-function handlers.CHAT_MSG_SYSTEM(msg)
-	if secret(msg) or type(msg) ~= "string" then return end
-	if not HB.db.shareErrorAlert then return end
-	for _, p in ipairs(shareErrorPatterns) do
-		local who = msg:match(p[1])
-		if who then
-			if not p[2] then
-				HB.PlaySound("shareError")
-				print_("|cffff4444quest share failed:|r " .. msg)
-			end
-			return
-		end
-	end
-end
-
 function handlers.UI_ERROR_MESSAGE(_, msg)
 	if not HB.db.relayErrors or HB.IAmLeader() or secret(msg) then return end
 	for _, e in ipairs(ERRORS) do
@@ -1441,10 +1330,10 @@ HB.modules = modules
 -- each kind and word has one owner.
 local CORE_KINDS = {
 	M = true, R = true, F = true, T = true, S = true, E = true,
-	U = true, A = true, Q = true, B = true, H = true, I = true, N = true,
+	U = true, A = true, H = true, I = true, N = true,
 }
 local CORE_WORDS = {}
-for w in ("leader accept lead controls cast macros nodes role team tracker ffa share "
+for w in ("leader accept lead controls cast macros nodes role team ffa "
 	.. "sound test frame who status options config quick debug help"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
@@ -1573,8 +1462,6 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 		return
 	end
 	if kind == "H" then if HB.OnHandover then HB.OnHandover(sender, msg) end return end
-	if kind == "Q" then if HB.OnQuestAbandon then HB.OnQuestAbandon(sender, msg) end return end
-	if kind == "B" then if HB.OnAbandonResult then HB.OnAbandonResult(sender, msg) end return end
 	if kind == "I" then if HB.OnIncomingHeal then HB.OnIncomingHeal(sender, msg) end return end
 	if kind == "N" then if HB.OnNodeReport then HB.OnNodeReport(sender, msg) end return end
 	if kind == "S" then onStats(sender, select(2, strsplit("|", msg))) return end
@@ -1601,40 +1488,6 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 	end
 end
 
--- ---------------------------------------------------------------- quest tracker
--- Hides Blizzard's quest tracker. On WoW Forever the objective tracker shows itself
--- again on updates, so an OnShow hook hides it each time. A protected tracker can only
--- be hidden or shown out of combat; that waits for PLAYER_REGEN_ENABLED. Never calls
--- the tracker's Update(): on Forever that runs Blizzard's layout and taints it.
-local trackerHooked, trackerHidden = false, false
-local function questTracker()
-	return ObjectiveTrackerFrame or WatchFrame or QuestWatchFrame
-end
-
-function HB.ApplyQuestTracker()
-	local t = questTracker()
-	if not t then return end
-	local hide = HB.db.hideQuestTracker and true or false
-	if not hide and not trackerHidden then return end  -- never touch a tracker we did not hide
-	if InCombatLockdown() and t.IsProtected and t:IsProtected() then
-		f:RegisterEvent("PLAYER_REGEN_ENABLED")
-		return
-	end
-	if hide and not trackerHooked then
-		t:HookScript("OnShow", function()
-			if HB.db.hideQuestTracker then HB.ApplyQuestTracker() end
-		end)
-		trackerHooked = true
-	end
-	if hide then
-		if t:IsShown() then t:Hide() end
-		trackerHidden = true
-	else
-		t:Show()
-		trackerHidden = false
-	end
-end
-
 -- ---------------------------------------------------------------- team offer popup
 -- A team offer from a new leader shows an Accept / Decline popup on this toon, after
 -- combat if it arrives in combat. /hb accept and the key binding do the same.
@@ -1645,8 +1498,7 @@ function HB.ShowTeamOffer()
 	local leader, names = HB.PendingTeamText()
 	if not leader or not (StaticPopupDialogs and StaticPopup_Show) then return end
 	if InCombatLockdown() then
-		offerAfterCombat = true
-		f:RegisterEvent("PLAYER_REGEN_ENABLED")
+		offerAfterCombat = true  -- shown by PLAYER_REGEN_ENABLED
 		return
 	end
 	offerAfterCombat = false
@@ -1670,8 +1522,6 @@ function HB.HideTeamOffer()
 end
 
 function handlers.PLAYER_REGEN_ENABLED()
-	f:UnregisterEvent("PLAYER_REGEN_ENABLED")
-	HB.ApplyQuestTracker()
 	if offerAfterCombat then HB.ShowTeamOffer() end
 end
 
@@ -1796,7 +1646,7 @@ function HB.SetOption(key, value)
 	elseif FRAME_KEYS[key] and HB.LayoutPartyFrame then
 		HB.LayoutPartyFrame()
 	end
-	if key == "hideQuestTracker" then HB.ApplyQuestTracker() end
+	if key == "hideQuestTracker" and HB.ApplyQuestTracker then HB.ApplyQuestTracker() end
 	if key == "autoFFA" and value then HB.ScheduleLootCheck(0.5) end
 	if key == "autoPartyRole" and value and HB.ApplyRoles then HB.ApplyRoles() end
 	if key == "teamSendHeals" and not value and HB.StopHealAnnouncements then HB.StopHealAnnouncements() end
@@ -1846,7 +1696,6 @@ local function help()
 	print_("  /hb team show - list the team")
 	print_("  /hb role tank|healer|dps - your role (also in the options panel); sent to the group, sets your party role")
 	print_("  /hb ffa - set free-for-all loot (group leader only); HaploBox then leaves it alone")
-	print_("  /hb share - share every quest in your log with the group")
 	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow mountOn mountOff")
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: only when it is the leader)")
@@ -1855,7 +1704,6 @@ local function help()
 	print_("  /hb frame share - leader: send this layout to the team; /hb frame undo - put yours back")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
 	print_("  /hb frame xp | gold | bags | ammo | buffs - show or hide level and XP, gold, free bag slots, ammo, buffs")
-	print_("  /hb tracker - hide or show Blizzard's quest tracker")
 	print_("  /hb who - show how the game names you and your target")
 	print_("  /hb options [section] - open the settings (team, frame, follow, group, quests, whispers, sounds, advanced)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
@@ -1890,28 +1738,8 @@ SlashCmdList.HAPLOBOX = function(input)
 	elseif cmd == "team" then
 		if rest:lower() == "show" then print_("team: " .. HB.TeamSummary()) return end
 		HB.SetTeamFromGroup()
-	elseif cmd == "tracker" then
-		HB.SetOption("hideQuestTracker", not HB.db.hideQuestTracker)
-		print_("quest tracker " .. (HB.db.hideQuestTracker and "hidden" or "shown")
-			.. (InCombatLockdown() and " (after combat)" or ""))
 	elseif cmd == "ffa" then
 		HB.SetFFA(false)
-	elseif cmd == "share" then
-		if not IsInGroup() then print_("not in a group") return end
-		local n = C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries()
-			or (GetNumQuestLogEntries and GetNumQuestLogEntries()) or 0
-		local i = 0
-		C_Timer.NewTicker(0.4, function()
-			i = i + 1
-			if C_QuestLog and C_QuestLog.GetInfo then
-				local info = C_QuestLog.GetInfo(i)
-				if info and not info.isHeader then HB.ShareQuest(i, info.questID) end
-			else
-				local _, _, _, isHeader = GetQuestLogTitle(i)
-				if not isHeader then HB.ShareQuest(i) end
-			end
-		end, n)
-		print_("sharing " .. n .. " quest log entries")
 	elseif cmd == "sound" then
 		local event, value = rest:match("^(%S+)%s*(.-)$")
 		if not event or HB.db.sounds[event] == nil and DEFAULTS.sounds[event] == nil then
