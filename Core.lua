@@ -40,10 +40,7 @@ local DEFAULTS = {
 		bagsFull     = false,
 		ammoLow      = false,
 	},
-	alertOnFollowStart  = false,  -- leader also gets a (green) message when a follower starts following
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
-	relayErrors         = true,   -- followers send cast errors to the leader
-	showRelayedErrors   = true,   -- leader prints them in chat
 	autoRoleCheck       = true,
 	autoLeaveWithLeader = false,
 	teamFrame           = "auto", -- team frame on this toon: "auto" (only if it is the leader), "show" or "hide"
@@ -71,8 +68,6 @@ local DEFAULTS = {
 	teamBuffOverview    = false,  -- separate window: every member's buffs
 	teamDebuffOverview  = false,  -- separate window: every member's debuffs
 	autoPartyRole       = true,   -- set my party and group finder role from my team role
-	bagFullAlert        = true,   -- leader: message when a toon's bags are full
-	ammoAlert           = true,   -- leader: message when a toon's ammo runs low or out
 	ammoLow             = "200",  -- leader: "low" at this many shots or fewer
 	nodeShare           = true,   -- followers: send gathering nodes I hover or gather to the leader (#5)
 	nodeUnknown         = false,  -- followers: also share minimap icons whose tooltip the client keeps secret, as "?" (#5)
@@ -90,22 +85,6 @@ local SOUND_FALLBACK = {  -- SOUNDKIT ids from the 1.x client, used if the const
 	IG_QUEST_LIST_OPEN = 875, IG_QUEST_LIST_CLOSE = 876, RAID_WARNING = 8959,
 	READY_CHECK = 8960, IG_QUEST_FAILED = 847, IG_PLAYER_INVITE = 880, TELL_MESSAGE = 3081,
 }
-
-local ERRORS = {  -- UI error global -> short code -> text shown to the leader
-	{ "ERR_OUT_OF_RANGE", "R", "out of range" },
-	{ "ERR_SPELL_OUT_OF_RANGE", "R", "out of range" },
-	{ "SPELL_FAILED_LINE_OF_SIGHT", "L", "no line of sight" },
-	{ "SPELL_FAILED_MOVING", "V", "can't cast while moving" },
-	{ "SPELL_FAILED_BAD_TARGETS", "B", "invalid target" },
-	{ "SPELL_FAILED_UNIT_NOT_INFRONT", "F", "target not in front" },
-	{ "ERR_BADATTACKFACING", "F", "target not in front" },
-	{ "ERR_OUT_OF_MANA", "M", "out of mana" },
-	{ "SPELL_FAILED_SILENCED", "S", "silenced" },
-	{ "SPELL_FAILED_STUNNED", "S", "stunned" },
-	{ "ERR_SPELL_COOLDOWN", "C", "spell on cooldown" },
-}
-local ERROR_TEXT = {}
-for _, e in ipairs(ERRORS) do ERROR_TEXT[e[2]] = e[3] end
 
 -- ---------------------------------------------------------------- helpers
 local function secret(v) return issecretvalue and issecretvalue(v) end
@@ -328,6 +307,7 @@ local function leaderAlert(text, color)
 	end
 	print_(text)
 end
+HB.LeaderAlert = leaderAlert
 
 local function shortName(name)
 	return (str(name) or "?"):gsub("%-.*$", "")
@@ -691,10 +671,19 @@ end
 local f = CreateFrame("Frame")
 HB.frame = f
 local followEndPending, lastFollowAction
-local errorThrottle = {}
 
 local handlers = {}
 local enableModules  -- the module registry below fills this in
+-- Team news for modules: notify(name, ...) runs every handler a module registered
+-- with RegisterCallback. FollowChanged(sender, "S" or "X"): a team member started
+-- or stopped following (not the answers to F|?). StatsChanged(name, new, old).
+local callbacks = {}
+local function notify(name, ...)
+	for _, fn in ipairs(callbacks[name] or {}) do
+		local ok, err = pcall(fn, ...)
+		if not ok then debug(name .. ": " .. tostring(err)) end
+	end
+end
 
 -- Follow state of every team member: "S" following, "X" not following, plus who
 -- they follow. Messages: F|S|<target> and F|X on a change, F|? asks everyone,
@@ -834,22 +823,7 @@ local function setStats(name, s)
 	if not k then return end
 	local old = HB.stats[k]
 	HB.stats[k] = s
-	if HB.db.bagFullAlert and HB.IAmLeader() and s.free == 0 and (s.slots or 0) > 0
-		and old and (old.free or 0) > 0 then
-		print_("|cffff4444" .. shortName(name) .. ": bags are full|r")
-		HB.PlaySound("bagsFull")
-	end
-	-- ammo: once on going low and once on running out; going back up re-arms
-	local low = tonumber(HB.db.ammoLow) or 200
-	if HB.db.ammoAlert and HB.IAmLeader() and s.ammo and old and old.ammo then
-		if s.ammo == 0 and old.ammo > 0 then
-			print_("|cffff4444" .. shortName(name) .. ": out of ammo|r")
-			HB.PlaySound("ammoLow")
-		elseif s.ammo > 0 and s.ammo <= low and old.ammo > low then
-			print_("|cffffaa33" .. shortName(name) .. ": ammo low (" .. s.ammo .. ")|r")
-			HB.PlaySound("ammoLow")
-		end
-	end
+	notify("StatsChanged", name, s, old)
 	if HB.OnStatsChanged then HB.OnStatsChanged(k) end
 end
 
@@ -1115,19 +1089,6 @@ function handlers.GROUP_ROSTER_UPDATE()
 	end
 end
 
-function handlers.UI_ERROR_MESSAGE(_, msg)
-	if not HB.db.relayErrors or HB.IAmLeader() or secret(msg) then return end
-	for _, e in ipairs(ERRORS) do
-		if _G[e[1]] and msg == _G[e[1]] then
-			local now = GetTime()
-			if (errorThrottle[e[2]] or 0) < now then
-				errorThrottle[e[2]] = now + 2
-				send("E|" .. e[2])
-			end
-			return
-		end
-	end
-end
 
 -- ---------------------------------------------------------------- protocol
 -- Every addon message is <kind>|<fields>. The table says who sends each kind to whom,
@@ -1140,7 +1101,7 @@ end
 --                              F|? asks all; F|s|<target>, F|x answer
 --   T     toon -> group        T|<focus name> (empty: no focus)        team
 --   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo team
---   E     follower -> group    E|<error code> (see ERRORS)             team
+--   E     follower -> group    E|<error code> (see Alerts.lua)         team
 --   P     leader -> group      P|<flight destination name>             leader
 --   D     leader -> group      D|release or D|resurrect                 leader
 --   W     follower -> leader   W|<flags>|<from>|<i>|<n>|<text>         team
@@ -1179,7 +1140,7 @@ HB.modules = modules
 -- into a module takes its kind or word out of these lists in the same change, so
 -- each kind and word has one owner.
 local CORE_KINDS = {
-	M = true, R = true, F = true, T = true, S = true, E = true,
+	M = true, R = true, F = true, T = true, S = true,
 	U = true, A = true, H = true, I = true, N = true,
 }
 local CORE_WORDS = {}
@@ -1209,6 +1170,13 @@ end
 
 function Module:RegisterEvent(event, fn)
 	register(function() addEvent(event, fn) end)
+end
+
+function Module:RegisterCallback(name, fn)
+	register(function()
+		callbacks[name] = callbacks[name] or {}
+		table.insert(callbacks[name], fn)
+	end)
 end
 
 -- The kind must be in the protocol table above: who may send it stays decided there.
@@ -1326,15 +1294,7 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 	end
 	if kind == "F" and (code == "S" or code == "X") then
 		setFollowState(sender, code, arg)
-		if not HB.IAmLeader() then return end
-		if code == "X" then
-			HB.PlaySound("leaderAlert")
-			leaderAlert(shortName(sender) .. " stopped following!")
-		elseif HB.db.alertOnFollowStart then
-			leaderAlert(shortName(sender) .. " is following", { r = 0.2, g = 1, b = 0.2 })
-		end
-	elseif kind == "E" and HB.IAmLeader() and HB.db.showRelayedErrors then
-		print_("|cffffaa00" .. shortName(sender) .. ":|r " .. (ERROR_TEXT[code] or code or "?"))
+		notify("FollowChanged", sender, code)
 	end
 end
 
