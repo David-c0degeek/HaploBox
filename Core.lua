@@ -51,7 +51,6 @@ local DEFAULTS = {
 	teamShowAmmo        = true,   -- team frame: ammo left, for toons with a bow, gun or crossbow
 	teamShowBuffs       = true,   -- team frame: buffs from the group (a minute or longer) with timers
 	teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's, else the team's own)
-	castAssist          = false,  -- HaploBoxAssist/HaploBoxHelp cast for the leader (opt-in, saved)
 	teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
 	teamManaRule        = true,   -- team frame: five-second mana rule timer (Classic Era only)
 	teamHeader          = true,   -- party rows from the game's secure group header (#2)
@@ -1131,7 +1130,7 @@ local CORE_KINDS = {
 	M = true, R = true, F = true, T = true, S = true,
 }
 local CORE_WORDS = {}
-for w in ("leader accept cast macros role team "
+for w in ("leader accept role team "
 	.. "sound test frame who status options config quick debug help"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
@@ -1475,8 +1474,6 @@ local function help()
 	print_("  /hb status - leader, role and settings")
 	print_("  /hb leader [name] - set the leader (no name: your target)")
 	print_("  /hb accept - accept the team offered by a new leader (or click Accept in the popup)")
-	print_("  /hb macros - drag spell macros for this character to the action bar")
-	print_("  /hb cast [on|off] - /click HaploBoxAssist <spell> and /click HaploBoxHelp <spell> cast for the leader (not yet checked in the game)")
 	print_("  /hb team - on the leader, in a party: make this group the team and send it to every toon")
 	print_("  /hb team show - list the team")
 	print_("  /hb role tank|healer|dps - your role (also in the options panel); sent to the group, sets your party role")
@@ -1507,10 +1504,6 @@ SlashCmdList.HAPLOBOX = function(input)
 		HB.SetLeaderName(rest ~= "" and rest or HB.UnitIdent("target"))
 	elseif cmd == "accept" then
 		HB.AcceptTeam()
-	elseif cmd == "cast" then
-		HB.CastCommand(rest)
-	elseif cmd == "macros" then
-		HB.ToggleSpellMacros()
 	elseif cmd == "role" then
 		HB.SetMyRole(rest:lower())
 	elseif cmd == "team" then

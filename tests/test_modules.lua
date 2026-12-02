@@ -279,3 +279,23 @@ test("leader handover switched off: no secure keys, no lead button, H ignored", 
 	HB.TakeLead()
 	assert(printedMatch("switched off"), "the key binding says why")
 end)
+
+test("assisted casting switched off: no secure cast buttons and /hb cast is free", function()
+	party("Elya", "Nyra")
+	login({ modules = { cast = false } }, standardTeam("Haplo"))
+	eq(HaploBoxAssist, nil, "off: no HaploBoxAssist")
+	eq(HaploBoxHelp, nil, "off: no HaploBoxHelp")
+	eq(HaploBoxHealTank, nil, "off: no HaploBoxHealTank")
+	HB.SetOption("castAssist", true)
+	SlashCmdList.HAPLOBOX("cast")
+	eq(printedMatch("make your own macros"), false, "off: /hb cast is not taken")
+end)
+
+test("spell macros switched off: no window and /hb macros is free", function()
+	login({ modules = { spellmacros = false } }, standardTeam("Haplo"))
+	SlashCmdList.HAPLOBOX("macros")
+	eq(HaploBoxSpellMacros, nil, "off: no spell macro window")
+	HB.ToggleSpellMacros()  -- the settings window's "Open Spell Macros" button
+	eq(HaploBoxSpellMacros, nil, "off: not from the settings button either")
+	assert(printedMatch("switched off"), "says why")
+end)

@@ -253,6 +253,8 @@ local frameMethods = {
 	GetValue = function(self) return self.value end,
 	SetMinMaxValues = function(self, a, b) self.min, self.max = a, b end,
 	GetChecked = function(self) return self.checked end,
+	SetEnabled = function(self, on) self.disabled = not on end,
+	IsEnabled = function(self) return not self.disabled end,
 	GetName = function(self) return self.frameName end,
 	GetParent = function(self) return self.parentFrame end,
 }

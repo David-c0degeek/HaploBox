@@ -1,6 +1,8 @@
 -- Build ordinary character macros from the player's spellbook on demand.
 local HB = HaploBox
 
+local M = HB.NewModule("spellmacros", { title = "Spell macros from the spellbook" })
+
 local modes = {
 	{ label = "Assist leader", tag = "AL", click = "HaploBoxAssist",
 		hint = "Enable assisted casting with /hb cast on for this follower." },
@@ -73,7 +75,19 @@ local function trimName(name, limit)
 	return (name:sub(1, limit):gsub("%s+$", ""))
 end
 
+-- Modes that /click a HaploBox cast button need the "cast" module; the focus modes
+-- work without it.
+local CAST_OFF = "Assist leader, Heal tank and Heal leader need assisted casting, which is switched off."
+-- The cast module running now, not the choice saved for the next /reload: only a
+-- running module has made its buttons.
+local function castRunning()
+	local m = HB.GetModule("cast")
+	return m and m.enabled and true or false
+end
+local function available(choice) return not choice.click or castRunning() end
+
 local function pickMacro(mode, spell)
+	if not available(mode) then return nil, CAST_OFF end
 	if InCombatLockdown() then return nil, "Drag spell macros out of combat." end
 	if not (GetNumMacros and GetMacroInfo and CreateMacro and PickupMacro and GetCursorInfo) then
 		return nil, "Macro creation is unavailable on this client."
@@ -207,11 +221,16 @@ local function createWindow()
 		local button = panelButton(f, choice.label, 104, 16 + (i - 1) * 107, -34)
 		button:SetScript("OnClick", function()
 			mode = choice
-			for other, control in pairs(modesUI) do control:SetEnabled(other ~= mode) end
+			for other, control in pairs(modesUI) do control:SetEnabled(other ~= mode and available(other)) end
 			render()
 		end)
 		modesUI[choice] = button
-		button:SetEnabled(choice ~= mode)
+		button:SetEnabled(choice ~= mode and available(choice))
+	end
+	if not castRunning() then
+		local why = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+		why:SetPoint("TOPLEFT", 17, -60)
+		why:SetText("|cff999999" .. CAST_OFF .. "|r")
 	end
 
 	local searchLabel = f:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -274,7 +293,11 @@ local function createWindow()
 end
 
 function HB.ToggleSpellMacros()
+	if not M.enabled then HB.print("spell macros are switched off") return end
 	if window and window:IsShown() then window:Hide() return end
+	if not available(mode) then
+		for _, choice in ipairs(modes) do if available(choice) then mode = choice break end end
+	end
 	window = window or createWindow()
 	spells = learnedSpells()
 	applyFilter()
@@ -332,12 +355,14 @@ local function attachSpellbookTab()
 	return true
 end
 
-if not attachSpellbookTab() then
-	local load = CreateFrame("Frame")
-	load:RegisterEvent("PLAYER_LOGIN")
-	load:RegisterEvent("ADDON_LOADED")
-	load:SetScript("OnEvent", function(self, event, name)
-		if event == "ADDON_LOADED" and name ~= "Blizzard_PlayerSpells" and name ~= "Blizzard_UIPanels_Game" then return end
-		if attachSpellbookTab() then self:UnregisterAllEvents() end
-	end)
+function M:OnEnable()
+	self:RegisterSlash("macros", HB.ToggleSpellMacros, "- drag spell macros for this character to the action bar")
+	local attached = attachSpellbookTab()
+	local function retry(name)
+		if attached then return end
+		if name and name ~= "Blizzard_PlayerSpells" and name ~= "Blizzard_UIPanels_Game" then return end
+		attached = attachSpellbookTab()
+	end
+	self:RegisterEvent("PLAYER_LOGIN", function() retry() end)
+	self:RegisterEvent("ADDON_LOADED", retry)
 end
