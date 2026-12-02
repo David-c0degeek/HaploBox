@@ -22,6 +22,7 @@ S.BAR = "Interface\\Buttons\\WHITE8X8"
 -- reads one table (HB.THEME is the same table).
 S.COLORS = {
 	bg       = { 0.06, 0.06, 0.07, 0.92 },  -- window and tooltip background
+	none     = { 0.00, 0.00, 0.00, 0.00 },  -- no fill (a border without a background)
 	border   = { 0.00, 0.00, 0.00, 1.00 },  -- one-pixel frame edge
 	text     = { 1.00, 1.00, 1.00 },
 	textDim  = { 0.60, 0.60, 0.60 },

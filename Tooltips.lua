@@ -1,0 +1,99 @@
+-- The tooltip look: the game's tooltips get the style kit's flat background, a
+-- one-pixel edge, HaploBox's font and class-coloured player names.
+-- Cosmetic only. It hooks after the game's own code (hooksecurefunc, HookScript,
+-- TooltipDataProcessor post-calls) and never replaces a tooltip method. It never
+-- touches the shared Font objects (GameTooltipText and others, also used by other
+-- UI): only each tooltip's own line strings. The unit health bar under a tooltip has
+-- a secure mixin and is left alone.
+local HB = HaploBox
+
+local M = HB.NewModule("tooltips", { title = "Tooltip look" })
+
+local TIPS = { GameTooltip = true, ItemRefTooltip = true, ShoppingTooltip1 = true, ShoppingTooltip2 = true }
+-- line string -> { base = the game's font file under ours, ours = the file we set };
+-- addon-owned and weak, so nothing on the game's strings is written
+local applied = setmetatable({}, { __mode = "k" })
+
+local function managed(tip)
+	local name = tip and tip.GetName and tip:GetName()
+	return name and TIPS[name] and name or nil
+end
+
+local function secret(v) return issecretvalue and issecretvalue(v) end
+
+-- One line string: the kit font at the string's own size, or with the game font
+-- chosen, the game's font back. The game can give a reused line another font at any
+-- time; a face that is not ours is the newest base and is recorded as such.
+local function styleString(fs, path)
+	local cur, size, flags = fs:GetFont()
+	if not size then return end
+	local rec = applied[fs]
+	if path then
+		if cur == path then return end
+		local base = (rec and cur == rec.ours) and rec.base or cur
+		if fs:SetFont(path, size, flags) then
+			applied[fs] = { base = base, ours = path }
+		else
+			applied[fs] = nil
+		end
+	elseif rec then
+		if cur == rec.ours then fs:SetFont(rec.base, size, flags) end
+		applied[fs] = nil
+	end
+end
+
+local function styleLines(tip, name)
+	local path = HB.Style.Font("normal")
+	for i = 1, tip:NumLines() or 0 do
+		for _, side in ipairs({ "Left", "Right" }) do
+			local fs = _G[name .. "Text" .. side .. i]
+			if fs then styleString(fs, path) end
+		end
+	end
+end
+
+local function restyle(tip)
+	local name = managed(tip)
+	if not name then return end
+	local ns = tip.NineSlice
+	if ns and ns.SetCenterColor then
+		ns:SetCenterColor(HB.Style.Color("bg"))
+		ns:SetBorderColor(0, 0, 0, 0)
+		HB.Style.Border(ns, "none", "border")
+	end
+	styleLines(tip, name)
+end
+
+-- a player's name in its class colour; nothing when the game keeps the unit secret
+local function colourName(tip)
+	local name = managed(tip)
+	if not name or not tip.GetUnit then return end
+	local _, unit = tip:GetUnit()
+	if not unit or secret(unit) then return end
+	local isPlayer = UnitIsPlayer(unit)
+	if secret(isPlayer) or not isPlayer then return end
+	local _, classFile = UnitClass(unit)
+	local r, g, b = HB.Style.ClassColor(classFile)
+	local line = _G[name .. "TextLeft1"]
+	if r and line then line:SetTextColor(r, g, b) end
+end
+
+function M:OnEnable()
+	self:RegisterCallback("StyleChanged", function()
+		for name in pairs(TIPS) do
+			local tip = _G[name]
+			if tip and tip:IsShown() then restyle(tip) end
+		end
+	end)
+	-- the game re-applies its own look on every show and hide; ours follows it
+	if SharedTooltip_SetBackdropStyle then hooksecurefunc("SharedTooltip_SetBackdropStyle", restyle) end
+	for name in pairs(TIPS) do
+		local tip = _G[name]
+		if tip and tip.HookScript then tip:HookScript("OnShow", restyle) end
+	end
+	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+		TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes or "ALL", restyle)
+		local unitType = Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit
+		if unitType then TooltipDataProcessor.AddTooltipPostCall(unitType, colourName) end
+	end
+end

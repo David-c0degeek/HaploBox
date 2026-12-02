@@ -134,7 +134,13 @@ Forwarded whispers and replies go privately between the follower and the leader,
 - **Flights:** when the leader takes a flight, each follower flies to the same place as soon as it opens its own flight map (within 2 minutes). Followers that do not know that flight path get a message instead.
 - **Optional:** followers leave the group when the leader leaves.
 
-The settings are under **Options > AddOns > HaploBox** (or type `/hb options`), in sections: Team & roles, Team frame, Follow & alerts, Gathering (when that part is on), Group & loot, Quests & travel, Whispers, Sounds, Modules and Advanced. A section shows only the settings of the parts that are on. `/hb options frame` opens a section directly. Settings are saved per WoW account (in a multibox setup, each character has its own) and are never sent to the team; a grey note says when a setting only does something on the leader or on followers. **Make this character the leader** is kept apart, because it sends the team to the group.
+The settings are under **Options > AddOns > HaploBox** (or type `/hb options`), in sections: Team & roles, Look, Team frame, Follow & alerts, Gathering (when that part is on), Group & loot, Quests & travel, Whispers, Sounds, Modules and Advanced. A section shows only the settings of the parts that are on. `/hb options frame` opens a section directly. Settings are saved per WoW account (in a multibox setup, each character has its own) and are never sent to the team; a grey note says when a setting only does something on the leader or on followers. **Make this character the leader** is kept apart, because it sends the team to the group.
+
+## Look
+
+HaploBox's frames use one style: the Fira Sans font, a teal accent for headers, highlights and names, and flat dark backgrounds with a one-pixel edge. Under **Settings > Look** you can switch the font to the game's own and the accent to each character's class colour. Changes show at once.
+
+With the **Tooltip look** part on (the default), the game's tooltips get the same look: a dark flat background, a thin edge, HaploBox's font and player names in their class colour. It only changes how tooltips look; switch it off under **Settings > Modules** to get the game's tooltips back after `/reload`.
 
 ## Modules: switch off what you do not use
 
@@ -156,8 +162,9 @@ HaploBox is built from parts you can switch off one by one under **Settings > Mo
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |
+| Tooltip look | the game's tooltips in HaploBox's style | on |
 
-Team, leader, roles, follow state, invites, role checks, sounds and the settings window are the core and are always on.
+Team, leader, roles, follow state, invites, role checks, sounds, the look of HaploBox's own frames and the settings window are the core and are always on.
 
 ---
 

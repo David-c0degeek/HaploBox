@@ -193,6 +193,7 @@ end
 Enum = {
 	SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 },
 	LootMethod = { Freeforall = 0, Group = 3 },
+	TooltipDataType = { Item = 0, Unit = 2 },
 }
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = function() end,
@@ -447,6 +448,42 @@ Minimap.width, Minimap.height, Minimap.cx, Minimap.cy = 140, 140, 1000, 700
 Minimap.GetZoom = function() return W.zoom or 0 end
 GameTooltip = newFrame("GameTooltip")
 GameTooltipTextLeft1 = newFrame("GameTooltipTextLeft1")
+-- tooltips with their own lines and NineSlice; W.tipPostCalls[type] = { fn, ... }
+for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2" }) do
+	local tip = _G[n] or newFrame(n)
+	tip.frameName = n
+	tip.NineSlice = newFrame()
+	tip.NineSlice.SetCenterColor = function(self, r, g, b, a) self.center = { r, g, b, a } end
+	tip.NineSlice.SetBorderColor = function(self, r, g, b, a) self.borderColor = { r, g, b, a } end
+	tip.NumLines = function(self) return self.numLines or 0 end
+	tip.GetUnit = function(self) return self.unitName, self.unit end
+	for i = 1, 3 do
+		for _, side in ipairs({ "Left", "Right" }) do
+			local fs = _G[n .. "Text" .. side .. i] or newFrame(n .. "Text" .. side .. i)
+			fs.font, fs.fontSize = STANDARD_TEXT_FONT, i == 1 and 14 or 12
+			fs.SetTextColor = function(self, r, g, b) self.color = { r, g, b } end
+		end
+	end
+end
+function SharedTooltip_SetBackdropStyle(tip) if tip.NineSlice then tip.NineSlice:SetCenterColor(0.1, 0.1, 0.1, 1) end end
+TooltipDataProcessor = {
+	AllTypes = "ALL",
+	AddTooltipPostCall = function(t, fn)
+		W.tipPostCalls = W.tipPostCalls or {}
+		W.tipPostCalls[t] = W.tipPostCalls[t] or {}
+		table.insert(W.tipPostCalls[t], fn)
+	end,
+}
+-- shows tip with n lines like the game: backdrop style, OnShow, then the post-calls
+function showTooltip(tip, n, dataType)
+	tip.numLines = n
+	tip.shown = true
+	SharedTooltip_SetBackdropStyle(tip)
+	for _, fn in ipairs((tip.hooks or {}).OnShow or {}) do fn(tip) end
+	for _, t in ipairs({ "ALL", dataType }) do
+		for _, fn in ipairs((W.tipPostCalls or {})[t] or {}) do fn(tip) end
+	end
+end
 function GetCursorPosition() return W.cursorX or 0, W.cursorY or 0 end
 function GetServerTime() return math.floor(W.now) + 1000000 end
 function GetCVar(k)

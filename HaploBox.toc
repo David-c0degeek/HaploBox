@@ -24,4 +24,5 @@ Cast.lua
 SpellMacros.lua
 Nodes.lua
 Heals.lua
+Tooltips.lua
 Options.lua
