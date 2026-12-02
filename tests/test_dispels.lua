@@ -1,0 +1,185 @@
+-- Dispels: team rows coloured by the effects this character can remove, and the
+-- decurse bar where each mouse button is set to one cure before combat.
+
+local function setup(class, known, db, order)
+	W.header = true
+	W.class = class or "MAGE"
+	W.known = {}
+	for _, id in ipairs(known or { 475 }) do W.known[id] = true end
+	party("Elya", "Nyra")
+	login(db or {}, { leader = "Haplo", order = order or { "Haplo", "Elya", "Nyra" }, roles = {} })
+	advance(4)
+end
+
+local function bar() return HaploBoxDecurseHeader end
+local function kid(i) return bar().attrs["child" .. i] end
+local function kidFor(unit)
+	for i = 1, 5 do
+		local c = kid(i)
+		if c and c.attrs and c.attrs.unit == unit then return c end
+	end
+end
+
+local function shownTypes(cue)
+	local out = {}
+	for _, t in ipairs({ "Magic", "Curse", "Poison", "Disease" }) do
+		local f = cue.container.slots["HB_DISPEL_" .. t].filters
+		if f.includeDispelTypes[t] then out[#out + 1] = t end
+	end
+	return table.concat(out, ",")
+end
+
+test("cures per class: the best known spell per type, left then right", function()
+	setup("PRIEST", { 527, 528, 552 })
+	local plan = HB.DispelPlan()
+	eq(#plan, 2, "two cures")
+	eq(plan[1].name, "Dispel Magic", "left: magic")
+	eq(plan[2].name, "Abolish Disease", "right: Abolish when known, not Cure Disease")
+	eq(plan[1].button[3], "Left click", "left")
+	eq(plan[2].button[3], "Right click", "right")
+end)
+
+test("a paladin with Cleanse removes magic, poison and disease with one spell", function()
+	setup("PALADIN", { 1152, 4987 })
+	local plan, curable = HB.DispelPlan()
+	eq(#plan, 1, "one cure")
+	eq(plan[1].name, "Cleanse", "Cleanse over Purify")
+	eq(curable.Magic and curable.Poison and curable.Disease and not curable.Curse, true, "types")
+end)
+
+test("a druid: curses on left, poison on right; the bar casts them on its member", function()
+	setup("DRUID", { 2782, 8946 })
+	local c = kidFor("party1")
+	eq(c ~= nil, true, "a button for the leader")
+	eq(c.attrs.type1, "spell", "left casts a spell")
+	eq(c.attrs.spell1, "Remove Curse", "left: Remove Curse")
+	eq(c.attrs.type2, "spell", "right casts a spell")
+	eq(c.attrs.spell2, "Cure Poison", "right: Cure Poison")
+	eq(c.attrs["shift-type1"], nil, "no third cure")
+	eq(kidFor("player").attrs.spell1, "Remove Curse", "the same cures on every button, also for yourself")
+	eq(ClickCastFrames == nil or ClickCastFrames[c] == nil, true, "never handed to Clique")
+	eq(c.attrs.useOnKeyDown, nil, "the game's own down/up setting picks the edge")
+	eq(c.clicks, "AnyUp,AnyDown", "both edges registered, so either setting casts once")
+	eq(shownTypes(c.cue), "Curse,Poison", "the button lights for curses and poison")
+	eq(c.cue.container.unit, "party1", "its colour is for the member it casts on")
+end)
+
+test("no cure known: no bar, and the rows show no colours", function()
+	setup("WARRIOR", {})
+	eq(HaploBoxDecurseBar == nil or HaploBoxDecurseBar.shown == false, true, "no bar")
+	local plan = HB.DispelPlan()
+	eq(#plan, 0, "nothing to cast")
+end)
+
+test("team rows are coloured for what this character removes (a mage: curses)", function()
+	setup("MAGE", { 475 })
+	local found = 0
+	for _, r in ipairs(HB.AllPartyRows()) do
+		if r.dispelCue and r.unit then
+			found = found + 1
+			eq(shownTypes(r.dispelCue), "Curse", "curses only on " .. r.unit)
+			eq(r.dispelCue.container.unit, r.unit, "bound to the row's unit")
+			eq(r.dispelCue.holder.alpha, 1, "shown")
+		end
+	end
+	eq(found >= 3, true, "every member's row")
+end)
+
+test("in combat nothing on the bar changes; it is applied after combat", function()
+	setup("DRUID", { 2782 })
+	local c = kidFor("party1")
+	eq(c.attrs.spell2, nil, "one cure: nothing on right")
+	W.combat = true
+	W.known[8946] = true
+	fire("SPELLS_CHANGED")
+	HB.SetOption("decurseVertical", true)
+	eq(c.attrs.spell2, nil, "unchanged in combat")
+	eq(bar().attrs.point, "LEFT", "layout unchanged in combat")
+	eq(HB.DispelPending(), true, "waiting")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(c.attrs.spell2, "Cure Poison", "after combat")
+	eq(bar().attrs.point, "TOP", "column after combat")
+end)
+
+test("someone else behind the same party token in combat hides that colour until combat ends", function()
+	setup("MAGE", { 475 }, nil, { "Haplo", "Elya", "Nyra", "Brann" })
+	local c = kidFor("party2")
+	eq(c.cue.holder.alpha, 1, "shown for Nyra")
+	W.combat = true
+	W.units.party2 = "Brann"  -- Nyra left, Brann (also in the team) took party2: no attribute change
+	eq(c.label.text, "Nyra", "labelled Nyra before")
+	fire("GROUP_ROSTER_UPDATE")
+	eq(c.cue.holder.alpha, 0, "colour hidden: it would belong to the old member")
+	eq(c.cue.container.boundTo, "Nyra", "no container change in combat")
+	eq(c.attrs.unit, "party2", "same token, so the game fired no attribute change")
+	eq(c.label.text, "Bran", "the label names whoever the button casts on, in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(c.label.text, "Bran", "and after combat")
+	eq(c.cue.container.boundTo, "Brann", "colour rebound to the member it casts on")
+	eq(c.cue.holder.alpha, 1, "shown again")
+end)
+
+test("a member moving to another token in combat: the cue follows only after combat", function()
+	setup("MAGE", { 475 })
+	W.combat = true
+	W.units = { party1 = "Nyra", party2 = "Elya" }  -- swapped places
+	fire("GROUP_ROSTER_UPDATE")
+	for i = 1, 5 do
+		local b = kid(i)
+		if b and b.cue and b.attrs.unit and b.attrs.unit ~= "player" then
+			local same = b.cue.container.boundTo == UnitName(b.attrs.unit)
+			eq(same or b.cue.holder.alpha == 0, true, "a shown colour always belongs to the clicked member")
+		end
+	end
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	for i = 1, 5 do
+		local b = kid(i)
+		if b and b.cue and b.attrs.unit then
+			eq(b.cue.container.boundTo, UnitName(b.attrs.unit), "rebound after combat")
+			eq(b.cue.holder.alpha, 1, "shown again")
+		end
+	end
+end)
+
+test("settings: rows and bar switch off on their own", function()
+	setup("MAGE", { 475 })
+	HB.SetOption("dispelRows", false)
+	for _, r in ipairs(HB.AllPartyRows()) do
+		if r.dispelCue then eq(r.dispelCue.holder.alpha, 0, "row colours off") end
+	end
+	eq(kidFor("party1").cue.holder.alpha, 1, "bar still lit")
+	HB.SetOption("decurseBar", false)
+	eq(HaploBoxDecurseBar.shown, false, "bar hidden")
+end)
+
+test("bar off with row colours on, and the other way round", function()
+	setup("MAGE", { 475 })
+	local b = kidFor("party1")
+	HB.SetOption("decurseBar", false)
+	eq(b.cue.holder.alpha, 0, "hidden bar's colours stay off")
+	local lit = 0
+	for _, r in ipairs(HB.AllPartyRows()) do if r.dispelCue and r.unit and r.dispelCue.holder.alpha == 1 then lit = lit + 1 end end
+	eq(lit >= 3, true, "rows still coloured")
+	HB.SetOption("decurseBar", true)
+	HB.SetOption("dispelRows", false)
+	eq(kidFor("party1").cue.holder.alpha, 1, "bar lit")
+	for _, r in ipairs(HB.AllPartyRows()) do if r.dispelCue then eq(r.dispelCue.holder.alpha, 0, "rows off") end end
+end)
+
+test("a client without aura containers still gets a working bar, without colours", function()
+	W.noAuraContainer = true
+	setup("MAGE", { 475 })
+	W.noAuraContainer = nil
+	local c = kidFor("party1")
+	eq(c.attrs.spell1, "Remove Lesser Curse", "the cure still works")
+	eq(c.cue, nil, "no colour")
+end)
+
+test("switched off, the part makes no bar and touches no rows", function()
+	setup("MAGE", { 475 }, { modules = { dispels = false } })
+	eq(HaploBoxDecurseBar, nil, "no bar")
+	for _, r in ipairs(HB.AllPartyRows()) do eq(r.dispelCue, nil, "no row cue") end
+end)

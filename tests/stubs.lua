@@ -90,7 +90,9 @@ function UnitIsPlayer() return true end
 function UnitIsUnit(a, b) return unitName(a) == unitName(b) end
 function UnitInParty() return true end
 function UnitInRaid() return nil end
-function UnitClass() return "Mage", "MAGE" end
+function UnitClass(u) if u == "player" and W.class then return W.class, W.class end return "Mage", "MAGE" end
+-- spells this character knows: W.known[id]
+function IsPlayerSpell(id) return (W.known or {})[id] == true end
 function UnitIsConnected() return true end
 function UnitIsDeadOrGhost(u) return u == "player" and (W.dead or W.ghost) or false end
 function UnitIsGhost(u) return u == "player" and W.ghost or false end
@@ -122,7 +124,9 @@ C_UnitAuras = {
 		return t and t[i]
 	end,
 }
-local SPELLS = { [139] = "Renew", [774] = "Rejuvenation", [8936] = "Regrowth", [2366] = "Herb Gathering",
+local SPELLS = { [527] = "Dispel Magic", [988] = "Dispel Magic", [528] = "Cure Disease", [552] = "Abolish Disease",
+	[1152] = "Purify", [4987] = "Cleanse", [2782] = "Remove Curse", [8946] = "Cure Poison", [2893] = "Abolish Poison",
+	[526] = "Cure Poison", [2870] = "Cure Disease", [475] = "Remove Lesser Curse", [139] = "Renew", [774] = "Rejuvenation", [8936] = "Regrowth", [2366] = "Herb Gathering",
 	[2575] = "Mining", [133] = "Fireball", [2054] = "Heal", [6064] = "Heal", [2050] = "Lesser Heal",
 	[2061] = "Flash Heal", [596] = "Prayer of Healing" }
 -- combat log: W.clog holds the current event's values
@@ -261,6 +265,30 @@ local frameMethods = {
 	GetAttribute = function(self, k) return self.attrs and self.attrs[k] end,
 	GetFrameRef = function(self, k) return self.attrs and self.attrs["frameref-" .. k] end,
 	SetScript = function(self, k, fn) self.scripts = self.scripts or {} self.scripts[k] = fn end,
+	RegisterForClicks = function(self, ...) self.clicks = table.concat({ ... }, ",") end,
+	HookScript = function(self, k, fn)
+		local old = self.scripts and self.scripts[k]
+		self.scripts = self.scripts or {}
+		self.scripts[k] = old and function(...) old(...) fn(...) end or fn
+	end,
+	-- aura containers (CustomAuraContainerTemplate): the game refuses unit and filter
+	-- changes from addon code in combat here, so a test notices any attempt
+	AddAuraSlot = function(self, key, filter, opts)
+		self.slots = self.slots or {}
+		local ab = setmetatable({}, getmetatable(self))
+		self.slots[key] = { filter = filter, filters = opts.candidateFilters, button = ab }
+		if opts.initializeFrame then opts.initializeFrame(ab) end
+	end,
+	SetUnit = function(self, u)
+		assert(type(u) == "string", "unit token expected")
+		if W.combat then error("aura container unit changed in combat") end
+		self.unit = u
+		self.boundTo = UnitName(u)
+	end,
+	SetAuraSlotCandidateFilters = function(self, key, f)
+		if W.combat then error("aura container filters changed in combat") end
+		self.slots[key].filters = f
+	end,
 	IsProtected = function() return false end,
 	SetChecked = function(self, v) self.checked = v and true or false end,
 	SetValue = function(self, v) self.value = v end,
@@ -432,7 +460,8 @@ function RegisterStateDriver(f, id, cond)
 	evalStates()
 end
 function UnregisterStateDriver(f) f.driver = nil end
-function CreateFrame(_, name, parent, template)
+function CreateFrame(kind, name, parent, template)
+	if kind == "AuraContainer" and W.noAuraContainer then error("unknown frame type AuraContainer") end
 	if template == "SecureGroupHeaderTemplate" then
 		if not W.header then error("unknown template " .. template) end
 		local h = newFrame(name)

@@ -25,6 +25,7 @@ Quests.lua
 QuestTracker.lua
 Lead.lua
 Cast.lua
+Dispels.lua
 SpellMacros.lua
 Nodes.lua
 Heals.lua

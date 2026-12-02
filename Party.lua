@@ -333,6 +333,7 @@ end
 local function createRow(i, existing, plain)
 	local r = existing or CreateFrame("Button", (plain and "HaploBoxAwayRow" or "HaploBoxPartyRow") .. i, container,
 		not plain and "SecureUnitButtonTemplate" or nil)
+	r.awayRow = plain or nil
 	if not plain then
 		r:RegisterForClicks("AnyUp")
 		-- only set here, never by the header: a header button this code has not
@@ -933,6 +934,15 @@ local hframe        -- the header frame, made once
 local kids = {}     -- the header's five rows
 local slots = {}    -- direct rows (raids and the fallback)
 local awayRows = {} -- team members outside the group: nothing to click
+
+-- Every clickable row made so far (header rows and direct rows), for parts that
+-- decorate rows and start after some were made.
+function HB.AllPartyRows()
+	local out = {}
+	for _, r in ipairs(kids) do out[#out + 1] = r end
+	for _, r in ipairs(slots) do out[#out + 1] = r end
+	return out
+end
 
 function bindKid(r, unit)
 	for u, row in pairs(unitRow) do if row == r then unitRow[u] = nil end end

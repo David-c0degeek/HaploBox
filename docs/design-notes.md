@@ -426,6 +426,16 @@ enemy can be alive.
 - **Tooltips.** The "tooltips" module restyles GameTooltip, ItemRefTooltip and ShoppingTooltip1/2 after the game's own SharedTooltip_SetBackdropStyle, on OnShow and in TooltipDataProcessor post-calls. It recolours the NineSlice, draws the one-pixel edge, and sets the kit font on each tooltip's own line strings. It leaves the shared tooltip Font objects and the secure unit health bar alone. Class-coloured names skip units the game keeps secret.
 - **Media.** Fira Sans Medium and Bold 4.2 (SIL OFL 1.1) are in `Media/Fonts` with their licence. No LibSharedMedia.
 
+## Dispels: aura containers and fixed cure buttons
+
+Built (offline, 2026-12-02): `Dispels.lua`.
+
+- In combat the client hides aura data from addon code (secret values), so Lua cannot know which effect types a unit has. The only way to show them is the game's own aura container (`CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")`): one HARMFUL slot per effect type with `candidateFilters.includeDispelTypes`, styled once in `initializeFrame` with `AddDispelTypeTexture` in the game's own colours. The filtering runs in Blizzard's secure code (Blizzard_AuraContainerUtil.lua); addon code only says which types and which unit.
+- `SetUnit` and `SetAuraSlotCandidateFilters` are called only out of combat. When a unit changes in combat (the header rebinds, or another character sits behind the same party token), the cue's plain holder frame is faded to alpha 0 and rebound after combat. Identity is checked by name on GROUP_ROSTER_UPDATE and UNIT_NAME_UPDATE, because an unchanged token fires no attribute change.
+- The decurse bar is a SecureGroupHeaderTemplate (SecureActionButtonTemplate children, NAMELIST of the team), so the game owns the unit, also in combat. Every button carries the same fixed map of mouse buttons to cure spells (`type1/spell1`, `type2/spell2`, `shift-type1`, ...), set out of combat; nothing picks a spell from aura data. The buttons are not SecureUnitButtonTemplate and not in ClickCastFrames, so Blizzard click bindings and Clique leave them alone.
+- Colours use the game's defaults, not a custom colour curve, so no dispel-type numbers are needed (those are only documented by Decursive).
+- Not done: the warlock Felhunter's Devour Magic (a pet spell; needs a check that a secure button can cast it).
+
 ## Forever API standard
 
 Rules every addon change follows on WoW Forever (Interface 16001, 12.1 engine). Sources: warcraft.wiki.gg Patch 12.0.0 and Patch 1.60.1 API change notes (read 2026-12-02) and Blizzard's UI source, forever branch 1.60.1.

@@ -94,6 +94,12 @@ By default the frame shows on the leader only. Any other character can show it t
 
 ---
 
+## Decurse: remove curses, poisons, diseases and magic
+
+Team rows light up in the game's own colour when a member has an effect this character can remove: magic, curse, poison or disease, depending on your class and the spells you know (a mage curses; a priest magic and disease; a druid curses and poison; a paladin, a shaman: poison and disease, a paladin with Cleanse also magic). It also works in combat.
+
+Characters that know a cure also get the **decurse bar**: one button per team member. Like Decursive, each mouse button is set to one cure before combat: left click casts your first cure, right click the second, then Shift and Ctrl with left and right. Hover a button to see which. The button lights in the colour of the effect, and you pick the cure with the button you press; HaploBox never picks a cure for you, because the game hides which effect a unit has from addons in combat. The buttons follow the team by name, also when someone joins, leaves or swaps places in combat; while that happens in a fight, the colour on that button waits until combat ends so it never belongs to someone else. Move the bar in unlock mode; **Combat** in the settings turns the row colours, the bar or its column layout on and off. A warlock's Felhunter (Devour Magic) is not on the bar yet. Not yet checked in the game.
+
 ## Never lose a follower
 
 When a follower stops following, the leader gets a raid warning and a sound. Only the leader sees it, and nothing is posted in group chat.
@@ -176,6 +182,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Quest tracker | hides Blizzard's quest tracker; `/hb tracker` | on |
 | Leader handover and follow/assist keys | the Lead button, `/hb lead`, `/hb controls`, the Follow and Assist key bindings | on |
 | Assisted casting | the HaploBoxAssist, HaploBoxHelp and HaploBoxHealTank buttons; `/hb cast` | on |
+| Dispels | team rows coloured by the harmful effects you can remove, and the decurse bar | on |
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |

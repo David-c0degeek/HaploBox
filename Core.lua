@@ -1447,6 +1447,7 @@ function HB.OptionEffects(key, value)
 	if key == "teamSendHeals" and not value and HB.StopHealAnnouncements then HB.StopHealAnnouncements() end
 	if key == "nodeShare" and not value and HB.ClearNodeQueue then HB.ClearNodeQueue() end
 	if key == "castAssist" and HB.UpdateCastButtons then HB.UpdateCastButtons() end
+	if (key == "dispelRows" or key == "decurseBar" or key == "decurseVertical") and HB.UpdateDispels then HB.UpdateDispels() end
 	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
 end
