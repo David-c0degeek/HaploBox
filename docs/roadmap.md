@@ -31,7 +31,7 @@ The addon index in D:/repos/HaploBox-refs/index lists every installed addon, wha
 | # | Plan | Replaces / covers | Status | Closing commit | Hindsight summary |
 |---|---|---|---|---|---|
 | 1 | Foundation: module system, style kit, options window, unlock mode, profiles and layout sharing | EllesmereUI core, options panel and unlock mode (ideas); HaploBox's own settings and layout share | DONE (gate passed; awaiting owner sign-off) | 6e66565 (430/430 tests) | Every feature became a switchable module; one style kit, widget kit and settings window; unlock mode is the one way to move HaploBox frames; profiles per role (with leading profiles per role and starter profiles), sent between the team's accounts with a popup and undo. Worked well: owner checks after each slice caught what tests could not (clipped text, close button, key repeat, per-account saves). Should have been seen earlier: each toon is its own account, so anything saved needs a way to reach the others; WoW's popups and window sizes need in-game checks. Open: main window detection on small windows (R004), one assembler for text sent in pieces (R001). |
-| 2 | WoWWindowKit link | Team layouts with window slots (EllesmereUI layout sets plus WoWWindowKit slot sizes) | PLANNED | | |
+| 2 | HaploBox Desk (was: WoWWindowKit link) | WoWWindowKit moves in as HaploBox Desk (desk/); main window detection; Desk knows the team; team layouts with window slots per role (EllesmereUI layout sets plus Desk slot sizes) | ACTIVE: docs/plans/Desk-Plan.md | | |
 | 3 | Combat | Clique (click-casting), Decursive (dispels), Details (damage meter, via C_DamageMeter), GTFO (warnings), Water Dispenser (mage water for the team) | PLANNED | | |
 | 4 | Inventory | Syndicator features (item locations: bags, bank, mail, auctions, equipped, gold, currencies; team sync across the five accounts and own-account alts; tooltip owner lines as in concept/itemlocationss.webp; search window; then merging every account's item data on disk through WoWWindowKit, after this plan defines the versioned format), Bagnon/BagBrother (one-bag window, bank, offline view, EllesmereUI look), DeleteCheapestItem, Faster Loot | PLANNED | | |
 | 5 | Frames & bars | EllesmereUI unit frames (player, target, target of target, focus, party, raid), action bars, cast bars, auras, resource bars; Myslot | PLANNED | | |
@@ -53,7 +53,7 @@ Kept as separate addons: TradeSkillMaster, Nova Instance Tracker, Wowhead.
 - **Inventory, data ownership:** each toon is authoritative for the characters its own WoW account owns.
 - **Questing, multibox mode:** show shared-credit quests and flag escort steps. Turn off auto-accept on escort steps that one toon could start before the others reach them. Low travel is not required.
 - **WoWWindowKit and Inventory:** the on-disk merge of item data belongs to the Inventory plan (downstream of its versioned format), not to the earlier WoWWindowKit link plan.
-- **WoWWindowKit link:** D:/repos/WoWWindowKit is a separate repository. Decide its branch or worktree, and how the pair session may write there, before that plan starts.
+- **HaploBox Desk:** WoWWindowKit moves into this repository as desk/ with its history (owner, 2026-12-02); the old repository gets a pointer and is archived.
 
 ## Refactor backlog
 
@@ -64,7 +64,7 @@ Items raised by a plan's hindsight about earlier work. Each is pulled into a pla
 | R001 | Foundation, 2026-12-02 (cleanup audit P3) | Text sent in pieces is assembled three ways (Core joinText, Share.lua, ProfileShare.lua) with their own limits and timers, and ids are made twice; one bounded assembler and one id helper in Core | Core, Share, ProfileShare | OPEN | |
 | R002 | Foundation, 2026-12-02 (cleanup audit S2) | docs/unlocked.png shows the old drag bar; re-render for unlock mode | docs, README | OPEN | |
 | R003 | Foundation, 2026-12-02 | SetOption value checks should come from each settings item's choices (one list, not CHOICES plus the item) | Core, Options | OPEN | |
-| R004 | Foundation, 2026-12-02 | Main window detection (GetPhysicalScreenSize) not yet shown to report a small window's own size; check before the follower UI relies on it | Profiles | OPEN | |
+| R004 | Foundation, 2026-12-02 | Main window detection (GetPhysicalScreenSize) not yet shown to report a small window's own size; check before the follower UI relies on it | Profiles | PULLED into plan 2 (subject 02) | |
 | R005 | Foundation, 2026-12-02 | The leader layout share (v1) still sends today's set; font, accent and Lead button position would need a v2 message | Share | OPEN (owner: today's set is enough for now) | |
 
 ## Program decision log
@@ -107,3 +107,4 @@ Lessons that outlive a plan, each ending with its origin commit.
 | 2026-12-02 | Multibox visuals per role noted for discussion (minimal followers, large healer party frame) | owner |
 | 2026-12-02 | WoWWindowKit link moved before Combat (now plans 2 and 3): the link should be made from the start | owner |
 | 2026-12-02 | Foundation plan passed its gate (cleanup audit in docs/cleanup-audit-2026-12-02.md); decisions P005-P009, lessons and backlog R001-R005 added; owner: final check first, merge to main not yet | owner + Claude |
+| 2026-12-02 | Foundation signed off and merged to main (0177e49). Plan 2 renamed HaploBox Desk: WoWWindowKit moves into HaploBox (owner: "bring it into HaploBox and give it a good name"); backlog R004 pulled into it | owner + Claude |
