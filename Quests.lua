@@ -128,21 +128,18 @@ local function afterAbandon()
 	if not q or not HB.db or not HB.db.askAbandonQuests then return end
 	if not (HB.IAmLeader() and IsInGroup() and teamInGroup()) then return end
 	offer = q
-	if StaticPopupDialogs and StaticPopup_Show then
-		StaticPopupDialogs[POPUP] = {
-			text = "HaploBox: abandon \"%s\" on all followers too?",
-			button1 = YES or "Yes",
-			button2 = NO or "No",
-			OnAccept = function()
-				local o = offer
-				offer = nil
-				if o then HB.SendAbandon(o) end
-			end,
-			OnCancel = function() offer = nil end,
-			timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-		}
-		StaticPopup_Show(POPUP, q.title)
-	end
+	HB.UI.Ask({
+		id = POPUP,
+		text = "Abandon \"" .. q.title .. "\" on all followers too?",
+		acceptText = YES or "Yes",
+		declineText = NO or "No",
+		accept = function()
+			local o = offer
+			offer = nil
+			if o then HB.SendAbandon(o) end
+		end,
+		decline = function() offer = nil end,
+	})
 end
 
 

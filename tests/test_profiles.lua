@@ -309,3 +309,38 @@ test("a character that leads uses the leading profile of its role, else the lead
 	eq(P.For("lead:healer"), nil, "same as Leader from the page")
 	eq(P.Active(), "Lead", "so the leader profile")
 end)
+
+test("the first time, each role gets its own profile, a copy of Default", function()
+	start({ teamW = 300, profilesSeeded = false })
+	for _, n in ipairs({ "Leader", "Tank", "Healer", "Damage" }) do assert(HaploBoxDB.profiles[n], n) end
+	eq(P.For("leader"), "Leader", "leader")
+	eq(P.For("tank"), "Tank", "tank")
+	eq(P.For("healer"), "Healer", "healer")
+	eq(P.For("dps"), "Damage", "damage")
+	eq(P.Active(), "Leader", "Haplo leads")
+	eq(HB.db.teamW, 300, "looks the same as before")
+	P.Delete("Tank")
+	reloadUI()
+	eq(HaploBoxDB.profiles.Tank, nil, "only the first time")
+end)
+
+test("a profile already there by another case is kept and used for its role", function()
+	start({ profilesSeeded = false, profiles = { healer = { teamW = 280 } }, profileFor = { tank = "healer" } })
+	eq(HaploBoxDB.profiles.Healer, nil, "no second one")
+	eq(P.For("healer"), "healer", "the one there")
+	eq(P.For("tank"), "healer", "an assigned role is kept")
+end)
+
+test("/hb profile picks a profile whose name starts with a command word", function()
+	start()
+	HaploBoxDB.profiles = { ["undo Later"] = {}, ["send Mail"] = {}, Healer = {} }
+	SlashCmdList.HAPLOBOX("profile undo later")
+	eq(P.Active(), "undo Later", "picked, not undone")
+	SlashCmdList.HAPLOBOX("profile send mail")
+	eq(P.Active(), "send Mail", "picked, not sent")
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("profile undo something")
+	eq(P.Active(), "send Mail", "nothing")
+	SlashCmdList.HAPLOBOX("profile auto")
+	eq(P.Picked(), nil, "automatic")
+end)

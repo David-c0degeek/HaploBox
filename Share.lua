@@ -444,22 +444,17 @@ function HB.ShareUI()
 	for i, n in ipairs(names) do short[i] = n:gsub("%-.*$", "") end
 	confirm = { names = names, text = HB.ShareText() }
 	HB.print("share this layout with " .. table.concat(short, ", ") .. "? Confirm in the popup.")
-	if StaticPopupDialogs and StaticPopup_Show then
-		StaticPopupDialogs[SHARE_POPUP] = {
-			text = "HaploBox: share your team frame layout with %s?\n\nShared: %s",
-			button1 = ACCEPT or "Accept",
-			button2 = CANCEL or "Cancel",
-			OnAccept = function()
-				local c = confirm
-				confirm = nil
-				if c then startShare(c.names, c.text) end
-			end,
-			OnCancel = function() confirm = nil end,
-			timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-		}
-		if StaticPopup_Hide then StaticPopup_Hide(SHARE_POPUP) end
-		StaticPopup_Show(SHARE_POPUP, table.concat(short, ", "), HB.SHARE_PREVIEW)
-	end
+	HB.UI.Ask({
+		id = SHARE_POPUP,
+		text = "Share your team frame layout with " .. table.concat(short, ", ") .. "?\n\nShared: " .. HB.SHARE_PREVIEW,
+		declineText = CANCEL or "Cancel",
+		accept = function()
+			local c = confirm
+			confirm = nil
+			if c then startShare(c.names, c.text) end
+		end,
+		decline = function() confirm = nil end,
+	})
 end
 
 local function onAnswer(sender, msg)

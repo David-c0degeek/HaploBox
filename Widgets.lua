@@ -246,3 +246,76 @@ function UI.SectionHeader(parent, text, y, width)
 	line:SetColorTexture(S.Color("unknown"))
 	return y - 32, fs
 end
+
+-- ---------------------------------------------------------------- questions
+-- HaploBox's own popups, in HaploBox's look: a title, the question and two buttons.
+-- One at a time: a newer question replaces the shown one, which then gets no answer.
+-- Esc hides it without an answer.
+local askFrame, asking
+local function createAsk()
+	local f = CreateFrame("Frame", "HaploBoxQuestion", UIParent)
+	f:SetSize(380, 110)
+	f:SetPoint("TOP", UIParent, "TOP", 0, -150)
+	f:SetFrameStrata("FULLSCREEN_DIALOG")  -- above the settings window
+	f:EnableMouse(true)
+	S.Border(f, "footer", "accent")
+	f.title = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
+	f.title:SetPoint("TOPLEFT", 12, -10)
+	f.title:SetText("HaploBox")
+	f.text = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+	f.text:SetPoint("TOPLEFT", 12, -30)
+	f.text:SetPoint("RIGHT", f, "RIGHT", -12, 0)
+	f.text:SetJustifyH("LEFT")
+	f.yes = UI.Button(f, "Accept", 130, 22)
+	f.yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -4, 10)
+	f.yes:SetScript("OnClick", function() UI.Answer(true) end)
+	f.no = UI.Button(f, "Decline", 130, 22)
+	f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 4, 10)
+	f.no:SetScript("OnClick", function() UI.Answer(false) end)
+	f:SetScript("OnHide", function()  -- Esc: no answer
+		local a = asking
+		asking = nil
+		if a and a.q.dismiss then a.q.dismiss(a.data) end
+	end)
+	f:Hide()
+	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxQuestion") end  -- Escape hides it
+	askFrame = f
+end
+
+-- q: id, text, accept(data), decline(data) (a click on the second button), dismiss(data)
+-- (hidden without an answer: Esc, or a newer question), acceptText, declineText, data.
+-- Keep the text short (a few lines): the buttons stay below it.
+function UI.Ask(q)
+	if not askFrame then createAsk() end
+	local old = asking
+	asking = nil
+	askFrame:Hide()
+	if old and old.q.dismiss then old.q.dismiss(old.data) end
+	askFrame.text:SetText(q.text)
+	askFrame.yes:SetText(q.acceptText or ACCEPT or "Accept")
+	askFrame.no:SetText(q.declineText or DECLINE or "Decline")
+	askFrame:SetHeight(math.max(100, (askFrame.text:GetStringHeight() or 14) + 80))
+	askFrame.title:SetTextColor(S.Color("accent"))
+	edge(askFrame, "accent")
+	askFrame:Show()
+	asking = { which = q.id, text = q.text, data = q.data, q = q }
+end
+
+function UI.Answer(yes)
+	local a = asking
+	if not a then return end
+	asking = nil
+	askFrame:Hide()
+	local fn = yes and a.q.accept or (not yes and a.q.decline)
+	if fn then fn(a.data) end
+end
+
+-- hides the question with this id (any question without one) without an answer
+function UI.HideAsk(id)
+	if asking and (id == nil or asking.which == id) then
+		asking = nil
+		askFrame:Hide()
+	end
+end
+
+function UI.Asking() return asking end

@@ -586,15 +586,16 @@ SOUNDKIT = { RAID_WARNING = 8959 }
 
 -- popups
 StaticPopupDialogs = {}
-W.popup = nil  -- { which, text } while shown
 function StaticPopup_Show(which, a, b, data)
 	W.popup = { which = which, text = StaticPopupDialogs[which].text:format(a, b), data = data }
 end
 function StaticPopup_Hide(which) if W.popup and W.popup.which == which then W.popup = nil end end
+-- HaploBox's own questions (HB.UI.Ask) show as W.popup
+setmetatable(W, { __index = function(_, k)
+	if k == "popup" then return HaploBox and HaploBox.UI and HaploBox.UI.Asking() end
+end })
 function clickPopup(button)  -- 1 = Accept, 2 = Decline
-	local d, data = StaticPopupDialogs[W.popup.which], W.popup.data
-	W.popup = nil
-	if button == 1 then d.OnAccept(nil, data) else d.OnCancel(nil, data, "clicked") end
+	HaploBox.UI.Answer(button == 1)
 end
 
 -- automations

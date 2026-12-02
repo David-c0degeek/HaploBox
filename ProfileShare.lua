@@ -46,12 +46,14 @@ HB.ProfileFractions = { to = toFractions, from = fromFractions }
 -- ---------------------------------------------------------------- batch text
 -- "HBP1,<count>" then records separated by "!": "P,<name>,<profile string>" and
 -- "R,<role>,<name>". Names are percent-escaped, profile strings never hold , or !.
-local function batchText()
+-- only: one profile's name, or nil for all of them
+local function batchText(only)
 	local w, h = screen()
 	if not w then return nil end
 	local records, names, sent = {}, {}, {}
 	for _, name in ipairs(P.List()) do
-		if name ~= P.DEFAULT and not P.FreeName(name) then
+		if only and name ~= only then  -- not this one
+		elseif name ~= P.DEFAULT and not P.FreeName(name) then
 			HB.print("profile |cffffff00" .. name .. "|r not sent: that name is a command word now; rename it to send it")
 		elseif name ~= P.DEFAULT then
 			local c = P.Content(name)
@@ -126,9 +128,12 @@ local function sendPiece(t, name, k)
 	end, function() return transfer == t and stillTarget(name) end)
 end
 
-function HB.SendProfilesToTeam()
+-- only: one profile's name; nil sends all of them
+function HB.SendProfilesToTeam(only)
 	if not M.enabled then HB.print("profile sharing is switched off") return end
-	local text, names = batchText()
+	if only == P.DEFAULT then HB.print("Default is each toon's own and is not sent; send a copy of it under another name") return end
+	if only and not P.Content(only) then HB.print("no profile " .. tostring(only)) return end
+	local text, names = batchText(only)
 	if not text or #names == 0 then HB.print("no profiles to send (each toon keeps its own Default)") return end
 	local now = math.floor((GetServerTime and GetServerTime()) or (time and time()) or 0)
 	local id = math.max((tonumber(HB.db.profileShareLastId) or 0) + 1, now)
@@ -237,34 +242,47 @@ local showOffer
 local function accept(data)
 	local o = offer
 	if not o or (data and data ~= o) then return end  -- a popup for an older offer
-	if InCombatLockdown() then HB.print("not in combat: the profiles popup comes back after combat") return end
+	if InCombatLockdown() then
+		o.waiting = true  -- PLAYER_REGEN_ENABLED shows it again
+		HB.print("not in combat: the profiles popup comes back after combat")
+		return
+	end
 	if not (M.enabled and HB.db.acceptSharedProfiles and senderOk(o.sender)) then
 		offer = nil
 		HB.print("profiles from " .. o.sender:gsub("%-.*$", "") .. " not taken: no longer a team member here, or turned off")
 		return
 	end
-	if describe(o.batch) ~= o.shown then  -- changed while the popup was open: ask again
-		C_Timer.After(0, showOffer)  -- after the game has hidden this popup
-		return
-	end
+	if describe(o.batch) ~= o.shown then showOffer() return end  -- changed while the popup was open: ask again
 	offer = nil
 	apply(o)
 end
 
+-- a long list of names, shortened for the popup (the chat gets all of it)
+local function short(text)
+	return (text:gsub("([^:\n]+: )([^\n]+)", function(head, list)
+		local names = {}
+		for n in list:gmatch("[^,]+") do names[#names + 1] = n:match("^%s*(.-)%s*$") end
+		if #names <= 6 then return head .. list end
+		return head .. table.concat(names, ", ", 1, 6) .. " and " .. (#names - 6) .. " more"
+	end))
+end
+
 function showOffer()
-	if not offer or not (StaticPopupDialogs and StaticPopup_Show) then return end
-	if InCombatLockdown() then return end  -- PLAYER_REGEN_ENABLED shows it
-	StaticPopupDialogs[POPUP] = StaticPopupDialogs[POPUP] or {
-		text = "HaploBox: %s sends profiles.\n\n%s",
-		button1 = ACCEPT or "Accept",
-		button2 = DECLINE or "Decline",
-		OnAccept = function(_, data) accept(data) end,
-		OnCancel = function(_, _, reason) if reason == "clicked" then offer = nil end end,
-		timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-	}
+	if not offer then return end
+	if InCombatLockdown() then offer.waiting = true return end  -- PLAYER_REGEN_ENABLED shows it
+	offer.waiting = false
 	offer.shown = describe(offer.batch)
-	if StaticPopup_Hide then StaticPopup_Hide(POPUP) end
-	StaticPopup_Show(POPUP, offer.sender:gsub("%-.*$", ""), offer.shown, offer)
+	local from = offer.sender:gsub("%-.*$", "")
+	if short(offer.shown) ~= offer.shown then HB.print("profiles from " .. from .. ": " .. offer.shown:gsub("\n", "; ")) end
+	local function gone(data) if offer == data then offer = nil end end
+	HB.UI.Ask({
+		id = POPUP,
+		text = from .. " sends profiles.\n\n" .. short(offer.shown),
+		data = offer,
+		accept = accept,
+		decline = gone,
+		dismiss = gone,  -- Esc or another question: not asked again
+	})
 end
 
 local function onBatch(sender, id, text)
@@ -338,5 +356,5 @@ function HB.ProfileOffer() return offer end
 
 function M:OnEnable()
 	self:RegisterComm("G", onPiece)
-	self:RegisterEvent("PLAYER_REGEN_ENABLED", showOffer)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if offer and offer.waiting then showOffer() end end)
 end

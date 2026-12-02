@@ -145,7 +145,7 @@ With the **Tooltip look** part on (the default), the game's tooltips get the sam
 
 ## Profiles: one look per role
 
-A profile holds every HaploBox setting, the sounds, the parts switched on or off and the frame positions. Your settings so far are the profile **Default**, so nothing changes until you make another one.
+A profile holds every HaploBox setting, the sounds, the parts switched on or off and the frame positions. Your settings so far are the profile **Default**. The first time, HaploBox also makes a profile per role: **Leader**, **Tank**, **Healer** and **Damage**, each a copy of Default and given to its role, so nothing looks different until you change one.
 
 Open **Settings > Profiles** (or `/hb options profiles`):
 
@@ -154,7 +154,7 @@ Open **Settings > Profiles** (or `/hb options profiles`):
 - **Leading as tank, healer or damage**: you can lead from any role. A healer that leads can use its own leading profile (for example the leader's layout plus the healer frame); **same as Leader** uses the leader profile. The main window counts as leading.
 - **Profile on this character**: give one character its own profile; **automatic** goes back to its role's.
 - **New copy**, **Rename**, **Reset** and **Delete** change the profile in use. **Copy settings from** copies another profile into it. Reset, Delete and Copy ask for a second click.
-- **Send profiles to the team** (any toon): every toon is its own game account, so a profile made on the healer is only on the healer. This sends all of this toon's profiles except Default, and the roles that use them, to each team member in the group. Each one gets a popup naming the sender and what is new or replaced; **Accept** takes it all, positions fitted to that toon's window, and **Undo received** (or `/hb profile undo`) puts back what it replaced. Turn receiving off on the **Profile sharing** part's page.
+- **Send to the team** (any toon): every toon is its own game account, so a profile made on the healer is only on the healer. Pick a profile under **Profile to send** (or all profiles; never Default) and it goes, with the roles that use it, to each team member in the group. Each one gets a popup naming the sender and what is new or replaced; **Accept** takes it all, positions fitted to that toon's window, and **Undo received** (or `/hb profile undo`) puts back what it replaced. Turn receiving off on the **Profile sharing** part's page.
 - **Export** puts the profile in a string to copy; **Import as new** makes a new profile from a pasted string. Only known settings come in; anything else is left out.
 
 A character switches profile when it takes or gives up the lead, when its role changes or when its window size changes, never in combat (it switches when combat ends). Parts switched on or off by the new profile start or stop after `/reload`. Some things are the same in every profile: spell macros, the profile picks and roles, and the main window width. The leader's layout share writes into the profile each follower uses, and `/hb frame undo` undoes it there.
@@ -239,7 +239,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb sound <event> <value\|off>` | Change a sound. |
 | `/hb test alert` / `/hb test <event>` | Try the leader alert or a sound. |
 | `/hb who` | Show how the game names you and your target. |
-| `/hb profile [name\|auto]` | Show the profile in use and why. A name picks that profile for this character; `auto` goes back to its role's. `send` sends this toon's profiles to the team; `undo` undoes the last profiles received. |
+| `/hb profile [name\|auto]` | Show the profile in use and why. A name picks that profile for this character; `auto` goes back to its role's. `send [name]` sends one profile (or all) to the team; `undo` undoes the last profiles received. |
 | `/hb options [page]` | Open the settings window, optionally at a page: team, profiles, look, group, sounds, modules, advanced, or a part such as frame (the team frame), loot, quests, whispers. |
 | `/hb quick` | Open the team frame quick settings. |
 | `/hb debug` | Toggle debug output. |

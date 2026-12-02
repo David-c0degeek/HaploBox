@@ -35,6 +35,8 @@ HB = HaploBox
 
 -- Loads the saved variables and logs in, as the game does.
 function login(db, team)
+	-- tests written before the starter profiles per role: none unless asked for
+	if db and db.profilesSeeded == nil then db.profilesSeeded = true end
 	HaploBoxDB, HaploBoxTeam = db, team
 	fire("ADDON_LOADED", "HaploBox")
 	fire("PLAYER_LOGIN")

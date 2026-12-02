@@ -96,9 +96,7 @@ test("if what Accept would replace changed while the popup was open, it asks aga
 	HB.Profiles.New("Healer")
 	HaploBoxDB.profiles.Healer.teamW = 250
 	clickPopup(1)
-	eq(W.popup, nil, "the game hides the popup first")
-	advance(0.1)
-	assert(W.popup and W.popup.text:find("Replaces: Healer"), "then asks again with the new picture")
+	assert(W.popup and W.popup.text:find("Replaces: Healer"), "asks again with the new picture")
 	eq(HaploBoxDB.profiles.Healer.teamW, 250, "nothing taken yet")
 	clickPopup(1)
 	eq(HaploBoxDB.profiles.Healer.teamW, 300, "taken")
@@ -173,7 +171,6 @@ test("a role given another profile while the popup is open asks again", function
 	assert(W.popup.text:find("now Other"), "shows what the role uses now")
 	HB.Profiles.Assign("healer", "Default")
 	clickPopup(1)
-	advance(0.1)
 	assert(W.popup and W.popup.text:find("now Default"), "asks again")
 	clickPopup(1)
 	eq(HB.Profiles.For("healer"), "Healer", "taken")
@@ -249,7 +246,8 @@ test("a big batch to two toons at the real sending pace arrives whole after more
 		addon("Elya", m, "WHISPER")
 		advance(2)  -- slow, but never 60 s between pieces
 	end
-	assert(W.popup and W.popup.text:find("P40"), "complete")
+	assert(W.popup, "asks")
+	eq(#HB.ProfileOffer().batch.order, 40, "complete")
 end)
 
 test("undo leaves a profile alone when a layout share came since, even with the same values", function()
@@ -276,4 +274,87 @@ test("an older profile named like a command word is named and left out; the rest
 	asHaplo()
 	deliver(got)
 	assert(W.popup and W.popup.text:find("New: Healer"), "the rest arrive")
+end)
+
+test("one profile can be sent alone; Default never", function()
+	W.me = "Elya"
+	party("Haplo")
+	UIParent:SetSize(1000, 800)
+	login({ profiles = { Healer = { teamW = 300 }, Lead = { teamW = 310 } }, profileFor = { healer = "Healer", leader = "Lead" } }, standardTeam("Haplo"))
+	HB.SendProfilesToTeam("Default")
+	eq(HB.ProfileTransfer(), nil, "Default not sent")
+	SlashCmdList.HAPLOBOX("profile send healer")
+	advance(30)
+	local got = sends("Haplo")
+	asHaplo()
+	deliver(got)
+	assert(W.popup.text:find("New: Healer"), "Healer")
+	assert(not W.popup.text:find("Lead"), "only Healer, and only its role")
+end)
+
+test("HaploBox questions: Esc hides without an answer, a newer one replaces the old", function()
+	login({}, standardTeam("Haplo"))
+	local said = {}
+	HB.UI.Ask({ id = "a", text = "first?", decline = function() said[#said + 1] = "a no" end })
+	HB.UI.Ask({ id = "b", text = "second?", accept = function(d) said[#said + 1] = "b " .. d end, data = "yes" })
+	eq(#said, 0, "the replaced one got no answer")
+	eq(W.popup.text, "second?", "the newer one shows")
+	local q = _G.HaploBoxQuestion
+	q:Hide()  -- Esc
+	if q.scripts.OnHide then q.scripts.OnHide(q) end
+	eq(W.popup, nil, "hidden")
+	HB.UI.Answer(true)
+	eq(#said, 0, "no answer after Esc")
+	HB.UI.Ask({ id = "b", text = "again?", accept = function(d) said[#said + 1] = "b " .. d end, data = "yes" })
+	clickPopup(1)
+	eq(said[1], "b yes", "accepted with its data")
+end)
+
+test("an offer closed with Esc does not come back after a fight; one that waited for combat does", function()
+	local got = fromElya()
+	asHaplo()
+	deliver(got)
+	local q = _G.HaploBoxQuestion
+	q:Hide()
+	q.scripts.OnHide(q)
+	eq(HB.ProfileOffer(), nil, "dropped")
+	fire("PLAYER_REGEN_ENABLED")
+	eq(W.popup, nil, "not back after a fight")
+	local got2 = fromElya()
+	asHaplo()
+	W.combat = true
+	deliver(got2)
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	assert(W.popup, "the waiting one shows")
+end)
+
+test("a long list is shortened in the popup and given whole in chat", function()
+	asHaplo()
+	local recs = {}
+	for i = 1, 9 do recs[i] = "P,N" .. i .. ",HB1:teamW=n:30" .. i end
+	W.printed = {}
+	deliver(crafted(9999999950, "HBP1,9!" .. table.concat(recs, "!")), "Elya")
+	assert(W.popup.text:find("New: N1, N2, N3, N4, N5, N6 and 3 more"), W.popup.text)
+	local whole = false
+	for _, l in ipairs(W.printed) do if tostring(l):find("N9") then whole = true end end
+	assert(whole, "all of it in chat")
+	clickPopup(1)
+	assert(HaploBoxDB.profiles.N9, "all taken")
+end)
+
+test("Accept clicked in combat changes nothing and the same offer comes back after combat", function()
+	local got = fromElya()
+	asHaplo()
+	deliver(got)
+	local o = HB.ProfileOffer()
+	W.combat = true
+	clickPopup(1)
+	eq(HaploBoxDB.profiles and HaploBoxDB.profiles.Healer, nil, "nothing in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	assert(W.popup, "back after combat")
+	eq(HB.ProfileOffer(), o, "the same offer")
+	clickPopup(1)
+	assert(HaploBoxDB.profiles.Healer, "taken")
 end)

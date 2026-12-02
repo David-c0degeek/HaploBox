@@ -455,11 +455,25 @@ local function profileSection(pane, width, refreshers)
 	local share = HB.GetModule("profileshare")
 	if share and share.enabled then
 		y = UI.SectionHeader(pane, "Team", y - 4, width)
-		local send = UI.Button(pane, "Send profiles to the team", 200, 22)
+		local which  -- nil: the profile in use
+		local function whichNow() if which and which ~= false and not P.Content(which) then which = nil end return which end
+		local sendWhich = dropdown("profile:sendwhich", "Profile to send", "One profile, or all of them (not Default: each toon keeps its own).",
+			function()
+				local out = { false }
+				for _, n in ipairs(P.List()) do if n ~= P.DEFAULT then out[#out + 1] = n end end
+				return out
+			end, { [false] = "all profiles" },
+			function()
+				local w = whichNow()
+				if w == nil then local a = P.Active() return a ~= P.DEFAULT and a or false end
+				return w
+			end,
+			function(v) which = v HB.RefreshSettingsViews() end)
+		local send = UI.Button(pane, "Send to the team", 200, 22)
 		send:SetPoint("TOPLEFT", 8, y - 2)
-		send:SetScript("OnClick", function() HB.SendProfilesToTeam() end)
-		tooltip(send, "Send profiles to the team",
-			"Every profile on this toon except Default, and the roles that use them, to each team member in the group. Each one asks before taking them.")
+		send:SetScript("OnClick", function() HB.SendProfilesToTeam(sendWhich.value or nil) end)
+		tooltip(send, "Send to the team",
+			"The picked profile (or all), and the roles that use it, to each team member in the group. Each one asks before taking them.")
 		controls["profile:send"] = { send }
 		local undo = UI.Button(pane, "Undo received", 140, 22)
 		undo:SetPoint("LEFT", send, "RIGHT", 6, 0)

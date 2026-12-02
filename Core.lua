@@ -507,21 +507,18 @@ function HB.SetTeamFromGroup(confirmedKey)
 		enrollKey = key
 		local text = table.concat(new, ", ")
 		print_("add " .. text .. " to the team? Confirm in the popup.")
-		if StaticPopupDialogs and StaticPopup_Show then
-			StaticPopupDialogs[ENROLL_POPUP] = StaticPopupDialogs[ENROLL_POPUP] or {
-				text = "HaploBox: add %s to your team? Add only your own characters.",
-				button1 = ACCEPT or "Accept",
-				button2 = CANCEL or "Cancel",
-				OnAccept = function()
+		if HB.UI then
+			HB.UI.Ask({
+				id = ENROLL_POPUP,
+				text = "Add " .. text .. " to your team? Add only your own characters.",
+				declineText = CANCEL or "Cancel",
+				accept = function()
 					local k = enrollKey
 					enrollKey = nil
 					if k then HB.SetTeamFromGroup(k) end
 				end,
-				OnCancel = function() enrollKey = nil end,
-				timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-			}
-			if StaticPopup_Hide then StaticPopup_Hide(ENROLL_POPUP) end
-			StaticPopup_Show(ENROLL_POPUP, text)
+				decline = function() enrollKey = nil end,
+			})
 		end
 		return
 	end
@@ -1279,29 +1276,23 @@ local offerAfterCombat = false
 
 function HB.ShowTeamOffer()
 	local leader, names = HB.PendingTeamText()
-	if not leader or not (StaticPopupDialogs and StaticPopup_Show) then return end
+	if not leader or not HB.UI then return end
 	if InCombatLockdown() then
 		offerAfterCombat = true  -- shown by PLAYER_REGEN_ENABLED
 		return
 	end
 	offerAfterCombat = false
-	StaticPopupDialogs[OFFER_POPUP] = StaticPopupDialogs[OFFER_POPUP] or {
-		text = "HaploBox: %s wants to lead your team (%s).",
-		button1 = ACCEPT or "Accept",
-		button2 = DECLINE or "Decline",
-		OnAccept = function() HB.AcceptTeam() end,
-		OnCancel = function(_, _, reason)
-			if reason == "clicked" then HB.DeclineTeam() end  -- not when another popup replaces it
-		end,
-		timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-	}
-	if StaticPopup_Hide then StaticPopup_Hide(OFFER_POPUP) end  -- a newer offer replaces the shown one
-	StaticPopup_Show(OFFER_POPUP, leader, names)
+	HB.UI.Ask({  -- a newer offer replaces the shown one
+		id = OFFER_POPUP,
+		text = leader .. " wants to lead your team (" .. names .. ").",
+		accept = function() HB.AcceptTeam() end,
+		decline = function() HB.DeclineTeam() end,  -- a click only, not Esc or a newer question
+	})
 end
 
 function HB.HideTeamOffer()
 	offerAfterCombat = false
-	if StaticPopup_Hide then StaticPopup_Hide(OFFER_POPUP) end
+	if HB.UI then HB.UI.HideAsk(OFFER_POPUP) end
 end
 
 function handlers.PLAYER_REGEN_ENABLED()

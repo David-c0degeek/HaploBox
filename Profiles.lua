@@ -20,7 +20,7 @@ local MAX_NAME = 32
 local ACCOUNT = {
 	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
 	shareNewest = true, shareLastId = true, classCache = true, spellMacros = true, nodeNames = true,
-	profileShareLastId = true, profileShareNewest = true, profileBackup = true,
+	profileShareLastId = true, profileShareNewest = true, profileBackup = true, profilesSeeded = true,
 }
 P.ACCOUNT = ACCOUNT
 
@@ -154,8 +154,27 @@ local function use(name, reason)
 	HB.print("profile |cffffff00" .. name .. "|r (" .. reason .. ")" .. settle(before))
 end
 
+-- The first time: a profile per role (Leader, Tank, Healer, Damage), each a copy of
+-- Default, given to its role unless the role has one. Nothing looks different until
+-- one of them is changed. A name that is already there is kept and used.
+local STARTERS = { { "Leader", "leader" }, { "Tank", "tank" }, { "Healer", "healer" }, { "Damage", "dps" } }
+local function seed()
+	local r = root()
+	if r.profilesSeeded then return end
+	r.profilesSeeded = true
+	for _, s in ipairs(STARTERS) do
+		local name = P.Find(s[1])
+		if not name then
+			name = s[1]
+			store()[name] = P.Clean(r)
+		end
+		if refs("profileFor")[s[2]] == nil then refs("profileFor")[s[2]] = name end
+	end
+end
+
 -- At load, before any part starts: the parts start with this profile's switches.
 function P.Start()
+	seed()
 	local name, reason = P.Wanted()
 	local t = tableOf(name)
 	HB.FillDefaults(t)
@@ -544,9 +563,18 @@ end
 function P.Slash(rest)
 	local word = (rest or ""):match("^(.-)%s*$")
 	local lower = word:lower()
-	if lower == "send" or lower == "undo" then
-		local fn = lower == "send" and HB.SendProfilesToTeam or HB.UndoReceivedProfiles
-		if fn and HB.IsModuleOn("profileshare") and HB.GetModule("profileshare").enabled then fn() else HB.print("profile sharing is switched off") end
+	local cmd, arg = lower:match("^(%S+)%s*(.-)$")
+	if P.Find(word) and not RESERVED[lower] then cmd = nil end  -- a profile's own name: pick it
+	if cmd == "undo" and arg ~= "" then HB.print("/hb profile undo takes no name") return end
+	if cmd == "send" or cmd == "undo" then
+		local fn = cmd == "send" and HB.SendProfilesToTeam or HB.UndoReceivedProfiles
+		if not (fn and HB.GetModule("profileshare") and HB.GetModule("profileshare").enabled) then
+			HB.print("profile sharing is switched off")
+		elseif cmd == "send" and arg ~= "" then
+			fn(P.Find(word:match("^%S+%s+(.+)$")) or arg)
+		else
+			fn()
+		end
 		return
 	end
 	if word == "" or word == "list" then
