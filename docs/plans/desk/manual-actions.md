@@ -9,4 +9,5 @@
 | 04.1 | product-owner | Brainstorm window slots per role | 04 | TODO | |
 | 04.5 | product-owner | Play with layouts per role and confirm | 04 | TODO | |
 | G.1 | product-owner | Play the branch in game with Desk and confirm no regression | gate | TODO | |
-| G.2 | agent (needs the owner to close Desk) | Run desk/smoke-test.ps1 and the four desktop test groups with Desk and WoWWindowKit closed | 01 | DEFERRED | Owner's app was live during the session; run at the next moment Desk is closed, before the gate |
+| G.2 | agent (needs the owner to close Desk) | Run desk/smoke-test.ps1 and the four desktop test groups with Desk and WoWWindowKit closed | 01 | DONE | 2026-12-02, Desk and WoW closed: full desk/test.ps1 298 checks, 0 groups skipped; smoke-test.ps1 passed after two script fixes (see subject 03 log) |
+| G.3 | agent (needs an unlocked desktop with Desk closed) | Re-run desk/smoke-test.ps1 with the no-game seeded settings | 03 | TODO | PC was locked at the re-run; screen capture needs an unlocked desktop |

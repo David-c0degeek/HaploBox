@@ -6,3 +6,4 @@ Append as they happen. Durable ones move to the roadmap's Program lessons at the
 - 2026-12-02 · GetPhysicalScreenSize on WoW Forever reports the game window's own size, not the monitor's: a toon swapped into Desk's main slot switched to the main-window profile and back. (subject 02)
 - 2026-12-02 · A shortcut installer copied into both the repo and the install folder gets run from the repo; make it find the install folder from either place. (subject 01)
 - 2026-12-02 · Test a data-agreement rule on the owner's real files before review: HaploBox accounts learn roles at different times, so "all role sets equal" called five matching accounts disputed. (subject 03)
+- 2026-12-02 · A smoke test that starts a fresh copy of an app with first-start migration must seed its settings; otherwise it migrates from the real machine's old install. (subject 03, CH-MISS-2)

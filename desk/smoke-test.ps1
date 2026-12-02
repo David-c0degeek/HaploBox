@@ -7,6 +7,7 @@ foreach ($name in @('Local\HaploBoxDesk.D35C0B0E', 'Local\WoWWindowKit.1C825122'
         throw 'Exit HaploBox Desk and the old WoWWindowKit before smoke testing; tests must not switch or stop your live session.'
     }
 }
+Add-Type -AssemblyName System.Drawing  # previews below; Windows PowerShell 5.1 does not load it by itself
 Add-Type -TypeDefinition @'
 using System;
 using System.Text;
@@ -74,6 +75,13 @@ New-Item -ItemType Directory -Path $scratch -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dist\HaploBoxDesk.exe'), (Join-Path $PSScriptRoot 'dist\settings.default.json') -Destination $scratch
 $exe = Join-Path $scratch 'HaploBoxDesk.exe'
 $settingsPath = Join-Path $scratch 'settings.json'
+# Start from seeded settings, so the copy never runs the first-start move from an old WoWWindowKit
+# install on this PC (that path is covered by the self-test's legacy group).
+# It also manages no real game: the only allowed process name matches no program, so a WoW
+# client running without Desk is never moved.
+$seed = Get-Content -LiteralPath (Join-Path $scratch 'settings.default.json') -Raw | ConvertFrom-Json
+$seed.ProcessNames = @('HaploBoxDeskSmokeNoGame')
+$seed | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $settingsPath -Encoding UTF8
 $running = $null
 # The app replaces settings.json atomically; a read can briefly hit the file in use and retries.
 function Get-ActiveProfile {
@@ -103,7 +111,7 @@ function Wait-Condition([scriptblock]$Condition, [string]$Name) {
 }
 try {
     $running = Start-Process -FilePath $exe -ArgumentList '--profile 5-man' -WindowStyle Hidden -PassThru
-    Wait-Condition { (Test-Path -LiteralPath $settingsPath) -and ((Get-ActiveProfile) -eq '5-man') } 'Packaged app starts and creates settings'
+    Wait-Condition { (Test-Path -LiteralPath $settingsPath) -and ((Get-ActiveProfile) -eq '5-man') } 'Packaged app starts with fresh settings'
     Wait-Condition { [KitSmokeWindows]::HasControl($running.Id, 'Catch / assign') } 'Compact controls open automatically on startup'
     Save-WindowImage 'controls-dark.png'
     # A third, custom profile proves that launchers can switch to any profile, not only 5-man/10-man.

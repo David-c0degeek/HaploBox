@@ -5,6 +5,8 @@ Team layouts that place each toon's window by role (leader main, healer where th
 
 ## Integration analysis
 
+Carried from subject 03 review (codex #18): before anything routes windows, a preflight must check TeamView.Verified, a normalized roster without duplicate names, usable roles and a leader who is a member, and unique confirmed account-to-toon mappings; otherwise nothing moves.
+
 TBD before 04.1: Desk profiles and slots today (settings.default.json: 5-man, 10-man), the addon's positions saved as screen fractions, profiles by role and the leader/main rule (Profiles.lua), EllesmereUI layout sets (ideas only), and what a swap does to a window that changes role on screen.
 
 ## Boxes

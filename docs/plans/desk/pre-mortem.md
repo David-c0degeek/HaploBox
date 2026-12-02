@@ -76,6 +76,7 @@
 | ID | Failure | Observed impact | Actual detection | Why Pre-Mortem missed it | Future lesson | Evidence / refs |
 |---|---|---|---|---|---|---|
 | CH-MISS-1 | The shortcut installer, run from the repository's desk folder, could not find the exe built into the install folder | Low | Before production (owner) | The pre-mortem looked at which app starts, not where the owner would run the installer from | When docs send a build to a separate install folder, check every copy of each helper script from where the owner is likely to run it | a48bc05 |
+| CH-MISS-2 | The packaged smoke test ran a real first start: its throwaway copy found the owner's old WoWWindowKit through the renamed shortcut and carried its settings over (old files untouched, no tracking record present), which also failed the smoke log check; and the script never loaded System.Drawing under Windows PowerShell 5.1 | Low (no owner files changed) | Before production (first packaged smoke run) | PM-3 looked at the tests seeing the live app, not at a test copy seeing the owner's install through shortcuts | A test copy of an app that migrates on first start must start from seeded settings, or it touches the real machine's old install | this subject's smoke fix |
 
 ## Calibration questions
 
