@@ -30,14 +30,15 @@ if ($Remove) {
     return
 }
 
-$appRoot = $PSScriptRoot
-if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'HaploBoxDesk.exe'))) {
-    $appRoot = Join-Path $PSScriptRoot 'dist'
+# Run from the install folder, or from the repository's desk folder: then the usual install
+# folder (see README, Quick start) or a local dist build is used.
+$installed = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'HaploBox Desk'
+$appRoot = @($PSScriptRoot, $installed, (Join-Path $PSScriptRoot 'dist')) |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_ 'HaploBoxDesk.exe') -PathType Leaf } | Select-Object -First 1
+if (-not $appRoot) {
+    throw "HaploBoxDesk.exe was not found. Build it first: .\build.ps1 -Portable -OutputDirectory `"$installed`", then run Install shortcut.cmd again."
 }
 $exe = Join-Path $appRoot 'HaploBoxDesk.exe'
-if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-    throw 'Build the application first with .\build.ps1 -Portable, then run Install shortcut.cmd again.'
-}
 
 $shell = New-Object -ComObject WScript.Shell
 foreach ($place in $places) {
