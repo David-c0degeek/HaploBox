@@ -52,7 +52,6 @@ local DEFAULTS = {
 	teamShowBuffs       = true,   -- team frame: buffs from the group (a minute or longer) with timers
 	teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's, else the team's own)
 	castAssist          = false,  -- HaploBoxAssist/HaploBoxHelp cast for the leader (opt-in, saved)
-	leadButton          = true,   -- a Lead button on team members that are not the leader (#4)
 	teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
 	teamManaRule        = true,   -- team frame: five-second mana rule timer (Classic Era only)
 	teamHeader          = true,   -- party rows from the game's secure group header (#2)
@@ -1130,10 +1129,9 @@ HB.modules = modules
 -- each kind and word has one owner.
 local CORE_KINDS = {
 	M = true, R = true, F = true, T = true, S = true,
-	H = true,
 }
 local CORE_WORDS = {}
-for w in ("leader accept lead controls cast macros role team "
+for w in ("leader accept cast macros role team "
 	.. "sound test frame who status options config quick debug help"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
@@ -1264,7 +1262,6 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 		return
 	end
 	if commHandlers[kind] then commHandlers[kind](sender, msg, channel) return end
-	if kind == "H" then if HB.OnHandover then HB.OnHandover(sender, msg) end return end
 	if kind == "S" then onStats(sender, select(2, strsplit("|", msg))) return end
 	local _, code, arg = strsplit("|", msg)
 	if kind == "M" then onTeamMessage(sender, code, arg) return end
@@ -1478,8 +1475,6 @@ local function help()
 	print_("  /hb status - leader, role and settings")
 	print_("  /hb leader [name] - set the leader (no name: your target)")
 	print_("  /hb accept - accept the team offered by a new leader (or click Accept in the popup)")
-	print_("  /hb lead - take over as leader; the team keeps its order and roles")
-	print_("  /hb controls - what the Follow leader, Assist leader and Follow healer keys do now")
 	print_("  /hb macros - drag spell macros for this character to the action bar")
 	print_("  /hb cast [on|off] - /click HaploBoxAssist <spell> and /click HaploBoxHelp <spell> cast for the leader (not yet checked in the game)")
 	print_("  /hb team - on the leader, in a party: make this group the team and send it to every toon")
@@ -1512,10 +1507,6 @@ SlashCmdList.HAPLOBOX = function(input)
 		HB.SetLeaderName(rest ~= "" and rest or HB.UnitIdent("target"))
 	elseif cmd == "accept" then
 		HB.AcceptTeam()
-	elseif cmd == "lead" then
-		HB.TakeLead()
-	elseif cmd == "controls" then
-		HB.PrintRoleControls()
 	elseif cmd == "cast" then
 		HB.CastCommand(rest)
 	elseif cmd == "macros" then
