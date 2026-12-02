@@ -111,7 +111,7 @@ n) this is exactly the earlier formula, so swaps behave as before; the owner con
 that behavior (after F2 then F3, account 2 is back in slot 2 and account 1 is in slot 3).
 `RolePlan.Compute` turns a verified team, the owner's `AccountToons`, the layout's slot
 count and `HealerSlot` into `Homes` (leader: slot 1; first healer who is not the leader:
-`HealerSlot`; others in team order), or a reason. A reason moves nothing: `Homes` stay
+`HealerSlot`; others in account order, F2, F3, …), or a reason. A reason moves nothing: `Homes` stay
 as last applied and the controls status says why. A new plan is applied only through
 `SetHomes` while `Idle` (no swap queued, active or settling; not paused, editing or
 restarting), checked from the tray's 1-second timer; only `PlaceByRole` off returns to

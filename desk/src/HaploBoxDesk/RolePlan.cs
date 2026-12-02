@@ -3,8 +3,8 @@ namespace HaploBoxDesk;
 /// <summary>
 /// Where each account's window lives when windows are placed by role: the leader in the main slot,
 /// the first toon whose saved role is healer (and who is not the leader) in the owner's healer slot,
-/// everyone else in team order in the remaining slots. A toon without a known role is never taken
-/// for a healer; with no known healer the healer slot is filled in team order. The healer slot is
+/// everyone else in account order (F2, F3, …) in the remaining slots. A toon without a known role is never taken
+/// for a healer; with no known healer the healer slot is filled in account order. The healer slot is
 /// one setting for every layout; a layout with fewer slots gives a reason. Only a verified team with
 /// every slot's toon set gives a plan; otherwise the reason, and nothing may move.
 /// </summary>
@@ -28,10 +28,10 @@ internal static class RolePlan
         var homes = new Dictionary<int, int> { [accountOf[TeamSnapshot.Key(leader)]] = 1 };
         if (team.Order.FirstOrDefault(n => team.RoleOf(n) == "healer" && !team.IsLeader(n)) is { } healer)
             homes[accountOf[TeamSnapshot.Key(healer)]] = healerSlot;
+        // The others keep the order of their account keys (F2, F3, …), not the team list's order.
         using var free = Enumerable.Range(2, slotCount - 1).Where(s => !homes.ContainsValue(s)).ToList().GetEnumerator();
-        foreach (var name in team.Order)
+        for (var account = 1; account <= slotCount; account++)
         {
-            var account = accountOf[TeamSnapshot.Key(name)];
             if (homes.ContainsKey(account)) continue;
             free.MoveNext();
             homes[account] = free.Current;

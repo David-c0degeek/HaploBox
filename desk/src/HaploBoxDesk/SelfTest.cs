@@ -429,6 +429,9 @@ internal static class SelfTest
         var (homes, reason) = RolePlan.Compute(five, toons, 5, 4);
         Check(reason == null && homes![1] == 1 && homes[2] == 4 && homes[3] == 2 && homes[4] == 3 && homes[5] == 5,
             "By role: the leader owns the main slot, the healer the chosen slot, the others fill the rest in team order");
+        var listOrder = five with { Order = ["Haplina Wildheart", "Haplina Pureheart", "Haplina Runeheart", "Haplina Nightheart", "Haplina Darkheart"] };
+        Check(RolePlan.Compute(listOrder, toons, 5, 2).Homes is { } byKeys && Enumerable.Range(1, 5).All(a => byKeys[a] == a),
+            "The toons that are not leader or healer keep their account key order, whatever order the team list has");
         Check(RolePlan.Compute(five with { Leader = "Haplina Pureheart" }, toons, 5, 4).Homes is { } leaderHeals && leaderHeals[2] == 1 && leaderHeals[1] == 2 && leaderHeals[4] == 4,
             "A leader who heals stays main; the healer slot goes to the next toon in order");
         string? Why(TeamSnapshot? team, Dictionary<int, string> map, int slots = 5, int healer = 2) => RolePlan.Compute(team, map, slots, healer).Reason;

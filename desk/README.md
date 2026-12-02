@@ -248,7 +248,7 @@ change to the team after that. Every account has its own copy:
 **Place windows by role** (in **Settings & layout**, off by default) uses the team to
 choose each account's own slot: the leader's account gets the main slot, the first
 healer who is not the leader gets the **Healer slot**, and the other toons fill the
-remaining slots in team order. Swaps work as before: the account you bring to main
+remaining slots in the order of their account keys (F2, F3, …). Swaps work as before: the account you bring to main
 takes slot 1, every other toon goes back to its own slot, and the leader takes the
 new main's own slot. So the healer stays in its slot until you bring the healer to
 main. Account keys (F1–F5) stay with their accounts.
@@ -262,7 +262,7 @@ While placing by role, switching to a layout the team does not fit (a 10-man lay
 for five toons) and saving Settings while the plan is waiting are refused, and nothing
 moves. The healer slot is one setting for every layout. A toon whose role HaploBox has
 not saved yet is never taken for the healer; with no known healer, the healer slot is
-filled in team order like the others.
+filled in account order like the others.
 
 Desk cannot tell which account a WoW window belongs to, so you say which toon plays
 on each Desk account: select the slot, then pick the toon in the **Toon** list. The
