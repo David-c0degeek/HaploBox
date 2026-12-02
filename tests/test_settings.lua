@@ -8,7 +8,8 @@ test("every saved setting appears exactly once in the settings window", function
 	local seen = {}
 	local function count(items)
 		for _, it in ipairs(items or {}) do
-			if it[2] ~= "action" then seen[it[1]] = (seen[it[1]] or 0) + 1 end
+			-- actions and a part's own blocks (custom) hold no saved setting
+			if it[2] ~= "action" and it[2] ~= "custom" then seen[it[1]] = (seen[it[1]] or 0) + 1 end
 		end
 	end
 	for _, page in ipairs(HB.SettingPages()) do

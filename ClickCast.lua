@@ -15,6 +15,12 @@ local HB = HaploBox
 
 local M = HB.NewModule("clickcast", {
 	title = "Click-casting on HaploBox frames",
+	options = {
+		combat = {
+			{ "clickEditor", "custom", "Click-casting on the team rows and pet bars",
+				build = function(...) return HB.BuildClickEditor(...) end },
+		},
+	},
 })
 
 local MAX = 30
@@ -201,6 +207,7 @@ local function apply()
 	local binds = list()
 	local own = M.enabled and #binds > 0
 	for _, f in ipairs(frames()) do applyFrame(f, binds, own) end
+	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end  -- an open editor drops "after combat"
 end
 HB.UpdateClickCast = apply
 HB.ClickCastPending = function() return pending end
@@ -214,7 +221,7 @@ local function changed()
 		apply()
 	end
 	reportConflicts()
-	if HB.RefreshOptions then HB.RefreshOptions() end
+	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 end
 
 -- Adds or replaces the binding for this button and modifiers. Returns it, or nil and why.
@@ -245,6 +252,95 @@ end
 function HB.ClearClickBindings()
 	HaploBoxCharDB.clickBindings = {}
 	changed()
+end
+
+-- ---------------------------------------------------------------- the settings editor
+-- Pick a binding to remove it; below, a button, its modifiers, spell or macro and the
+-- text, then Add (it replaces a binding on the same button and modifiers).
+local MOD_CHOICES = { "", "shift-", "ctrl-", "alt-", "ctrl-shift-", "alt-shift-", "alt-ctrl-", "alt-ctrl-shift-" }
+local MOD_TEXT = { [""] = "no modifier", ["shift-"] = "Shift", ["ctrl-"] = "Ctrl", ["alt-"] = "Alt",
+	["ctrl-shift-"] = "Ctrl+Shift", ["alt-shift-"] = "Alt+Shift", ["alt-ctrl-"] = "Alt+Ctrl", ["alt-ctrl-shift-"] = "Alt+Ctrl+Shift" }
+local BUTTON_CHOICES, BUTTON_TEXT_BY_N = {}, {}
+for i, t in ipairs(BUTTON_TEXT) do BUTTON_CHOICES[i] = i BUTTON_TEXT_BY_N[i] = t end
+local KIND_TEXT = { spell = "spell", macro = "macro" }
+
+function HB.BuildClickEditor(parent, y, width)
+	local UI = HB.UI
+	local ed = { form = { button = 2, mods = "", kind = "spell" } }
+	local function line(h) local f = CreateFrame("Frame", nil, parent) f:SetPoint("TOPLEFT", 8, y) f:SetSize(width - 16, h) y = y - h - 4 return f end
+
+	local head = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+	head:SetPoint("TOPLEFT", 8, y - 4)
+	head:SetWidth(width - 16)
+	head:SetJustifyH("LEFT")
+	head:SetText("Click-casting on the team rows and pet bars (this character)")
+	y = y - 24
+
+	-- the saved bindings: pick one, then Remove
+	local row1 = line(22)
+	ed.pick = UI.Dropdown(row1, width - 110, {}, {}, function(v) ed.pick:SetValue(v) end)
+	ed.pick:SetPoint("LEFT")
+	ed.remove = UI.Button(row1, "Remove", 80, 20)
+	ed.remove:SetPoint("LEFT", ed.pick, "RIGHT", 6, 0)
+	ed.remove:SetScript("OnClick", function()
+		if type(ed.pick.value) == "number" then HB.RemoveClickBinding(ed.pick.value) end
+	end)
+
+	-- a new binding
+	local row2 = line(22)
+	ed.button = UI.Dropdown(row2, 100, BUTTON_CHOICES, BUTTON_TEXT_BY_N, function(v) ed.form.button = v ed.button:SetValue(v) end)
+	ed.button:SetPoint("LEFT")
+	ed.mods = UI.Dropdown(row2, 130, MOD_CHOICES, MOD_TEXT, function(v) ed.form.mods = v ed.mods:SetValue(v) end)
+	ed.mods:SetPoint("LEFT", ed.button, "RIGHT", 6, 0)
+	ed.kind = UI.Dropdown(row2, 80, { "spell", "macro" }, KIND_TEXT, function(v) ed.form.kind = v ed.kind:SetValue(v) end)
+	ed.kind:SetPoint("LEFT", ed.mods, "RIGHT", 6, 0)
+	local row3 = line(22)
+	ed.value = UI.Input(row3, width - 110, "spell name, or macro text")
+	ed.value:SetPoint("LEFT")
+	ed.value:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	ed.add = UI.Button(row3, "Add", 80, 20)
+	ed.add:SetPoint("LEFT", ed.value, "RIGHT", 6, 0)
+	ed.status = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
+	ed.status:SetPoint("TOPLEFT", 8, y)
+	ed.status:SetWidth(width - 16)
+	ed.status:SetJustifyH("LEFT")
+	y = y - 30
+	local function add()
+		local e, why = HB.AddClickBinding(ed.form.button, ed.form.mods, ed.form.kind, ed.value:GetText())
+		if e then ed.value:SetText("") ed.value:ClearFocus() end
+		ed.error = not e and why or nil
+		ed.refresh()
+	end
+	ed.add:SetScript("OnClick", add)
+	ed.value:SetScript("OnEnterPressed", add)
+
+	function ed.refresh()
+		local l, blizz = list(), {}
+		for _, c in ipairs(conflicts()) do blizz[c.e.mods .. c.e.button] = c end
+		local choices, text = {}, {}
+		for i, e in ipairs(l) do
+			choices[i] = i
+			local c = blizz[e.mods .. e.button]
+			-- the mark first, so a long macro cannot push it out of the box
+			local mark = c and (c.remap and "[Blizzard: " .. c.remap .. "] " or "[Blizzard wins] ") or ""
+			local d = describe(e)
+			if #d > 48 then d = d:sub(1, 45) .. "..." end
+			text[i] = i .. ". " .. mark .. d
+		end
+		if #l == 0 then choices[1] = false text[false] = "no bindings: a left click targets" end
+		ed.pick.choices, ed.pick.choiceText = choices, text
+		ed.pick:SetValue(text[ed.pick.value] and ed.pick.value or choices[1])
+		ed.remove:SetEnabled(#l > 0)
+		ed.button:SetValue(ed.form.button)
+		ed.mods:SetValue(ed.form.mods)
+		ed.kind:SetValue(ed.form.kind)
+		local msg = ed.error and ("|cffff5555" .. ed.error .. "|r")
+			or (pending and "|cffffaa00Changes apply when combat ends.|r")
+			or "Spells go to the row's member; a macro follows its own targeting. Blizzard's own click bindings run first."
+		ed.status:SetText(msg)
+	end
+	ed.refresh()
+	return y, ed.refresh, ed
 end
 
 -- /hb click list | add <1-5> [alt-ctrl-shift-] spell <name> | add ... macro <text> | remove <n> | clear

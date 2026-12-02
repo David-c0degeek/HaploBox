@@ -231,6 +231,9 @@ local function control(parent, it, y, width)
 			eb:SetCursorPosition(0)
 			eb:Paint()
 		end, eb
+	elseif kind == "custom" then
+		-- a part's own block of controls: it.build(parent, y, width) returns y, refresh, controls
+		return it.build(parent, y, width)
 	elseif kind == "action" then
 		local b = UI.Button(parent, label, math.min(width - 16, 200), 22)
 		b:SetPoint("TOPLEFT", 8, y - 2)

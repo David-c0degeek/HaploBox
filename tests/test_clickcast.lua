@@ -268,3 +268,58 @@ test("a new row made later gets the bindings", function()
 	eq(b.attrs.spell2, "Renew", "bound")
 	eq(ClickCastFrames[b], nil, "not given to Clique")
 end)
+
+test("the settings editor adds, shows, and removes bindings, and says when they wait", function()
+	local r = setup()
+	HB.OpenOptions("clickcast")
+	local ed = HB.SettingControls.clickEditor[1]
+	eq(ed.pick.choiceText[false], "no bindings: a left click targets", "empty list shown")
+	local function choose(d, value)
+		d.scripts.OnClick(d)                 -- opens the menu
+		local menu = HB.UI.OpenMenu()
+		for _, row in ipairs(menu.rows) do
+			if row.shown ~= false and row.value == value then row.scripts.OnClick(row) return end
+		end
+		error("no choice " .. tostring(value))
+	end
+	choose(ed.button, 2)
+	choose(ed.mods, "shift-")
+	choose(ed.kind, "spell")
+	eq(ed.mods.label.text, "Shift", "the closed box names the choice")
+	ed.value:SetText("Renew")
+	ed.add.scripts.OnClick(ed.add)
+	eq(r.attrs["shift-spell2"], "Renew", "added from the editor")
+	eq(ed.pick.label.text, "1. Shift+Right: Renew", "the closed box shows the binding")
+	choose(ed.pick, 1)
+	eq(ed.pick.value, 1, "picked through the menu")
+	ed.value:SetText("")
+	ed.add.scripts.OnClick(ed.add)
+	eq(ed.status.text:find("use a button") ~= nil, true, "an empty name is refused with the reason")
+	W.combat = true
+	choose(ed.button, 3)
+	ed.value:SetText("Heal")
+	ed.add.scripts.OnClick(ed.add)
+	eq(ed.status.text:find("Changes apply when combat ends") ~= nil, true, "says it waits")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(ed.status.text:find("Changes apply") == nil, true, "the open editor drops the wait at once")
+	choose(ed.pick, 1)
+	ed.remove.scripts.OnClick(ed.remove)
+	eq(r.attrs["shift-spell2"], nil, "removed from the editor")
+	eq(r.attrs["shift-spell3"], "Heal", "the other one stays")
+end)
+
+test("the editor shows Blizzard's mark before a long macro", function()
+	C_ClickBindings = { GetProfileInfo = function()
+		return { { type = 2, actionID = 1, button = "MiddleButton", modifiers = 0 } }
+	end }
+	GetStringFromModifiers = function() return "" end
+	setup()
+	HB.AddClickBinding(3, "", "macro", "/cast [@mouseover,help,nodead] Renew; [@target] Renew; Lesser Heal")
+	HB.OpenOptions("clickcast")
+	local ed = HB.SettingControls.clickEditor[1]
+	local t = ed.pick.label.text
+	eq(t:find("^1%. %[Blizzard wins%] Middle: macro") ~= nil, true, "mark first: " .. t)
+	eq(#t <= 70, true, "shortened")
+	C_ClickBindings, GetStringFromModifiers = nil, nil
+end)

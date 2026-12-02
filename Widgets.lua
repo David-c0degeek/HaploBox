@@ -163,7 +163,12 @@ function UI.Dropdown(parent, w, choices, text, pick)
 	arrow:SetText("v")
 	d.arrow = arrow
 	d.choices, d.choiceText = choices, text
-	d.SetValue = function(self, v) self.value = v self:SetText(text and text[v] or tostring(v)) end
+	-- reads the current choiceText, so an owner may swap the list and its labels
+	d.SetValue = function(self, v)
+		self.value = v
+		local t = self.choiceText
+		self:SetText(t and t[v] or tostring(v))
+	end
 	d:SetScript("OnClick", function(self) openMenu(self, self.choices, self.choiceText, self.value, pick) end)
 	return d
 end

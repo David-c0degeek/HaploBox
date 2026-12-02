@@ -105,6 +105,7 @@ Characters that know a cure also get the **decurse bar**: one button per team me
 Bind a mouse button, with Shift, Ctrl or Alt if you like, to a spell or a macro on HaploBox's own frames: the team rows (main and healer view) and the pet bars. One click is one cast: a spell goes to that row's member; a macro follows its own targeting (for example `[@mouseover]`). You start with no bindings, so a left click still targets; the bindings are kept per character.
 
 - `/hb click add 2 spell Renew` (right click casts Renew), `/hb click add 1 shift- spell Flash Heal`, `/hb click add 3 ctrl-alt- macro /cast [@mouseover] Renew`
+- Or in the settings, **Click-casting on HaploBox frames** page: pick the mouse button, modifiers, spell or macro, type the name or text and click **Add**; pick a binding and click **Remove**.
 - `/hb click list`, `/hb click remove 2`, `/hb click clear`
 - Changes made in combat are saved at once and take effect when combat ends.
 - While you have at least one binding, HaploBox's frames are taken away from Clique (or another click-casting addon) so two addons never bind the same click; clear the list and they go back. Clique keeps Blizzard's frames.
