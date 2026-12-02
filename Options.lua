@@ -314,7 +314,10 @@ local function teamSection(pane, width, refreshers)
 end
 
 -- ---------------------------------------------------------------- profiles page
-local ROLE_TEXT = { leader = "Leader and main window", tank = "Tank", healer = "Healer", dps = "Damage" }
+local ROLE_TEXT = {
+	leader = "Leader and main window", ["lead:tank"] = "Leading as tank", ["lead:healer"] = "Leading as healer",
+	["lead:dps"] = "Leading as damage", tank = "Tank", healer = "Healer", dps = "Damage",
+}
 local WHY_TEXT = {
 	picked = "picked for this character", leader = "this character leads", ["main window"] = "main game window",
 	tank = "tank role", healer = "healer role", dps = "damage role", ["no role"] = "no role set",
@@ -401,8 +404,16 @@ local function profileSection(pane, width, refreshers)
 
 	y = UI.SectionHeader(pane, "Profile by role", y - 4, width)
 	for _, role in ipairs(P.ROLES) do
-		dropdown("profile:role:" .. role, ROLE_TEXT[role], "Every character of the team with this role uses it, unless it has its own pick.",
-			P.List, nil, function() return P.For(role) or P.DEFAULT end, function(v) say(P.Assign(role, v)) end)
+		if role:match("^lead:") then
+			dropdown("profile:role:" .. role, ROLE_TEXT[role],
+				"A character of this role uses it while it leads or plays in the main window. Same as Leader: the leader profile.",
+				function() local out = { false } for _, n in ipairs(P.List()) do out[#out + 1] = n end return out end,
+				{ [false] = "same as Leader" }, function() return P.For(role) or false end,
+				function(v) say(P.Assign(role, v or nil)) end)
+		else
+			dropdown("profile:role:" .. role, ROLE_TEXT[role], "Every character of the team with this role uses it, unless it has its own pick.",
+				P.List, nil, function() return P.For(role) or P.DEFAULT end, function(v) say(P.Assign(role, v)) end)
+		end
 	end
 
 	y = UI.SectionHeader(pane, "The profile in use", y - 4, width)

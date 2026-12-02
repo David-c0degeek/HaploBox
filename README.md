@@ -151,6 +151,7 @@ Open **Settings > Profiles** (or `/hb options profiles`):
 
 - **Profile by role**: pick a profile for the leader, the tanks, the healers and the damage dealers. Every character of the team uses the profile of its role. A small follower window can show little while the healer gets a bigger frame.
 - **Leader and main window**: the character that leads uses the leader profile. So does the character in the main (big) game window, even when it does not lead. **Main game window** sets how wide a window must be to count (1600 pixels by default; off turns this check off). The page shows how big this game window is.
+- **Leading as tank, healer or damage**: you can lead from any role. A healer that leads can use its own leading profile (for example the leader's layout plus the healer frame); **same as Leader** uses the leader profile. The main window counts as leading.
 - **Profile on this character**: give one character its own profile; **automatic** goes back to its role's.
 - **New copy**, **Rename**, **Reset** and **Delete** change the profile in use. **Copy settings from** copies another profile into it. Reset, Delete and Copy ask for a second click.
 - **Export** puts the profile in a string to copy; **Import as new** makes a new profile from a pasted string. Only known settings come in; anything else is left out.

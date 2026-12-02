@@ -11,7 +11,9 @@ HB.Profiles = P
 
 local DEFAULT = "Default"
 P.DEFAULT = DEFAULT
-P.ROLES = { "leader", "tank", "healer", "dps" }
+-- "lead:<role>": the profile of a character of that role while it leads (or plays in
+-- the main window); not set: the leader profile
+P.ROLES = { "leader", "lead:tank", "lead:healer", "lead:dps", "tank", "healer", "dps" }
 P.WIDTHS = { 0, 1280, 1600, 1920, 2560 }  -- main window from this width (physical pixels); 0: never
 local MAIN_WIDTH = 1600
 local MAX_NAME = 32
@@ -73,9 +75,10 @@ function P.Wanted()
 	if pin and exists(pin) then return pin, "picked" end
 	local f = refs("profileFor")
 	local function of(k) return exists(f[k]) and f[k] or DEFAULT end
-	if HB.IAmLeader() then return of("leader"), "leader" end
-	if P.IsMainWindow() then return of("leader"), "main window" end
 	local role = HB.MyRole()
+	local function leading() return role and exists(f["lead:" .. role]) and f["lead:" .. role] or of("leader") end
+	if HB.IAmLeader() then return leading(), "leader" end
+	if P.IsMainWindow() then return leading(), "main window" end
 	if role then return of(role), role end
 	return DEFAULT, "no role"
 end
@@ -361,15 +364,15 @@ function P.Pick(name)
 	return name or "automatic"
 end
 
--- the profile of a role ("leader", "tank", "healer", "dps"; nil: Default)
+-- the profile of a role (P.ROLES; nil: not set, so Default or, for lead:<role>, the leader profile)
 function P.Assign(role, name)
 	local known = false
 	for _, r in ipairs(P.ROLES) do if r == role then known = true end end
 	if not known then return nil, "no role " .. tostring(role) end
 	if name ~= nil and not exists(name) then return nil, "no profile " .. tostring(name) end
-	refs("profileFor")[role] = name ~= DEFAULT and name or nil
+	refs("profileFor")[role] = name
 	P.Check()
-	return name or DEFAULT
+	return name or "not set"
 end
 
 function P.SetMainWindowWidth(w)
