@@ -120,77 +120,83 @@ local function findItem(key)
 end
 HB.FindSetting = findItem
 
-local function nextChoice(it)
-	local cur = HB.db[it[1]]
-	for i, m in ipairs(it.choices) do
-		if m == cur then return it.choices[i % #it.choices + 1] end
-	end
-	return it.choices[1]
-end
+local UI = HB.UI
 
 local function whoText(who) return who and WHO[who] ~= "" and (" |cff888888(" .. WHO[who] .. ")|r") or "" end
 
-local function themed(f, color)
-	local t = f:CreateTexture(nil, "BACKGROUND")
-	t:SetAllPoints()
-	t:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
-	return t
+local function showTooltip(owner, title, text)
+	if not GameTooltip then return end
+	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+	GameTooltip:SetText(title)
+	if text then GameTooltip:AddLine(text, 1, 1, 1, true) end
+	GameTooltip:Show()
 end
 
+-- adds a tooltip; a widget's own hover look (UI.Button) stays
 local function tooltip(owner, title, text)
-	owner:SetScript("OnEnter", function(self)
-		if not GameTooltip then return end
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetText(title)
-		if text then GameTooltip:AddLine(text, 1, 1, 1, true) end
-		GameTooltip:Show()
-	end)
-	owner:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	local set = owner:GetScript("OnEnter") and owner.HookScript or owner.SetScript
+	set(owner, "OnEnter", function(self) showTooltip(self, title, text) end)
+	set(owner, "OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 end
 
--- Builds one setting control inside parent at y. Returns the new y and a refresher.
+-- A setting's row: the label on the left (one line, whole in the tooltip with the
+-- help), the control on the right (ctrlW wide), a faint highlight under the mouse.
+local function settingRow(parent, y, width, h, ctrlW)
+	local row = CreateFrame("Frame", nil, parent)
+	row:SetPoint("TOPLEFT", 0, y)
+	row:SetSize(width, h)
+	row:EnableMouse(true)
+	row.hl = row:CreateTexture(nil, "BACKGROUND")
+	row.hl:SetAllPoints()
+	row.hl:SetColorTexture(1, 1, 1, 0)
+	row.label = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+	row.label:SetPoint("LEFT", 8, 0)
+	row.label:SetPoint("RIGHT", row, "RIGHT", -(ctrlW + 16), 0)
+	row.label:SetJustifyH("LEFT")
+	row.label:SetWordWrap(false)
+	row:SetScript("OnEnter", function(self)
+		self.hl:SetColorTexture(1, 1, 1, 0.04)
+		if self.tip then showTooltip(self, self.tip, self.help) end
+	end)
+	row:SetScript("OnLeave", function(self)
+		self.hl:SetColorTexture(1, 1, 1, 0)
+		if GameTooltip then GameTooltip:Hide() end
+	end)
+	return row
+end
+
+-- Builds one setting control inside parent at y. Returns the new y, a refresher and
+-- the control(s).
 local function control(parent, it, y, width)
 	local key, kind, label = it[1], it[2], it[3]
 	if kind == "toggle" then
-		local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-		cb:SetPoint("TOPLEFT", 4, y)
-		cb:SetSize(24, 24)
-		local text = (type(cb.Text) == "table" and cb.Text) or (type(cb.text) == "table" and cb.text)
-			or cb:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
-		text:ClearAllPoints()
-		text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-		text:SetWidth(width - 34)
-		text:SetJustifyH("LEFT")
-		text:SetText(label .. whoText(it.who))
-		cb:SetScript("OnClick", function(self) HB.SetOption(key, self:GetChecked() and true or false) end)
-		cb.key = key
-		return y - 26, function() cb:SetChecked(HB.db[key] and true or false) end, cb
+		local row = settingRow(parent, y, width, 26, 34)
+		row.label:SetText(label .. whoText(it.who))
+		row.tip, row.help = label, it.help
+		local t = UI.Toggle(row)
+		t:SetPoint("RIGHT", -8, 0)
+		t:SetScript("OnClick", function(self) HB.SetOption(key, self:GetChecked() and true or false) end)
+		t.key = key
+		return y - 28, function() t:SetChecked(HB.db[key] and true or false) end, t
 	elseif kind == "cycle" then
-		local l = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
-		l:SetPoint("TOPLEFT", 8, y - 5)
-		l:SetText(label .. ":")
-		local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-		b:SetSize(96, 22)
-		b:SetPoint("LEFT", l, "RIGHT", 10, 0)
-		b:SetScript("OnClick", function() HB.SetOption(key, nextChoice(it)) end)
-		b.key = key
-		tooltip(b, label, it.help or "Click to change.")
-		return y - 28, function() b:SetText(it.text[HB.db[key]] or tostring(HB.db[key])) end, b
+		local row = settingRow(parent, y, width, 26, 130)
+		row.label:SetText(label .. whoText(it.who))
+		row.tip, row.help = label, it.help
+		local d = UI.Dropdown(row, 130, it.choices, it.text, function(v) HB.SetOption(key, v) end)
+		d:SetPoint("RIGHT", -8, 0)
+		d.key = key
+		return y - 28, function() d:SetValue(HB.db[key]) end, d
 	elseif kind == "scale" then
-		local l = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
-		l:SetPoint("TOPLEFT", 8, y - 5)
-		l:SetText(label .. ":")
-		local minus = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-		minus:SetSize(24, 22)
-		minus:SetPoint("LEFT", l, "RIGHT", 10, 0)
-		minus:SetText("-")
-		local value = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
-		value:SetPoint("LEFT", minus, "RIGHT", 6, 0)
-		value:SetWidth(40)
-		local plus = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-		plus:SetSize(24, 22)
-		plus:SetPoint("LEFT", value, "RIGHT", 6, 0)
-		plus:SetText("+")
+		local row = settingRow(parent, y, width, 26, 100)
+		row.label:SetText(label .. whoText(it.who))
+		row.tip, row.help = label, it.help
+		local plus = UI.Button(row, "+", 22, 20)
+		plus:SetPoint("RIGHT", -8, 0)
+		local value = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+		value:SetPoint("RIGHT", plus, "LEFT", -4, 0)
+		value:SetWidth(48)
+		local minus = UI.Button(row, "-", 22, 20)
+		minus:SetPoint("RIGHT", value, "LEFT", -4, 0)
 		minus:SetScript("OnClick", function() HB.SetOption(key, (HB.db[key] or 1) - 0.1) end)
 		plus:SetScript("OnClick", function() HB.SetOption(key, (HB.db[key] or 1) + 0.1) end)
 		minus.key, plus.key = key, key
@@ -198,11 +204,9 @@ local function control(parent, it, y, width)
 	elseif kind == "text" then
 		local l = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 4)
-		l:SetText(label .. ":")
-		local eb = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-		eb:SetSize(width - 30, 20)
-		eb:SetPoint("TOPLEFT", 14, y - 20)
-		eb:SetAutoFocus(false)
+		l:SetText(label .. whoText(it.who))
+		local eb = UI.Input(parent, width - 16)
+		eb:SetPoint("TOPLEFT", 8, y - 22)
 		local function save(self)
 			HB.SetOption(key, self:GetText() or "")
 			self:ClearFocus()
@@ -212,20 +216,19 @@ local function control(parent, it, y, width)
 		eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 		eb.key = key
 		local hint = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
-		hint:SetPoint("TOPLEFT", 8, y - 42)
+		hint:SetPoint("TOPLEFT", 8, y - 46)
 		hint:SetWidth(width - 16)
 		hint:SetJustifyH("LEFT")
 		hint:SetText(it.help or "")
-		return y - 70, function()
+		return y - 72, function()
 			if eb.HasFocus and eb:HasFocus() then return end
 			eb:SetText(HB.db[key] or "")
 			eb:SetCursorPosition(0)
+			eb:Paint()
 		end, eb
 	elseif kind == "action" then
-		local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-		b:SetSize(math.min(width - 16, 190), 22)
+		local b = UI.Button(parent, label, math.min(width - 16, 200), 22)
 		b:SetPoint("TOPLEFT", 8, y - 2)
-		b:SetText(label)
 		b:SetScript("OnClick", it.run)
 		b.key = key
 		return y - 30, nil, b
@@ -264,8 +267,7 @@ local function teamSection(pane, width, refreshers)
 	roleLabel:SetText("My role:")
 	local roleBtns, prev = {}, nil
 	for _, r in ipairs(HB.ROLES) do
-		local b = CreateFrame("Button", nil, pane, "UIPanelButtonTemplate")
-		b:SetSize(70, 22)
+		local b = UI.Button(pane, r, 70, 22)
 		if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", roleLabel, "RIGHT", 10, 0) end
 		b:SetScript("OnClick", function() HB.SetMyRole(r) HB.RefreshSettingsViews() end)
 		tooltip(b, "Role: " .. r, "Saved for this character and sent to the group.")
@@ -274,7 +276,11 @@ local function teamSection(pane, width, refreshers)
 	end
 	refreshers[#refreshers + 1] = function()
 		local mine = HB.MyRole()
-		for r, b in pairs(roleBtns) do b:SetText(r == mine and ("|cff33ff33" .. r:upper() .. "|r") or r) end
+		for r, b in pairs(roleBtns) do
+			b:SetText(r == mine and r:upper() or r)
+			b.highlight = r == mine
+			b:Paint()
+		end
 	end
 	y = y - 32
 	local leaderLabel = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
@@ -292,14 +298,9 @@ local function teamSection(pane, width, refreshers)
 	end
 	y = y - 52
 	-- a team action, not a setting: kept apart and coloured
-	local head = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
-	head:SetPoint("TOPLEFT", 8, y)
-	head:SetText("Team action")
-	y = y - 20
-	local leaderBtn = CreateFrame("Button", nil, pane, "UIPanelButtonTemplate")
-	leaderBtn:SetSize(math.min(width - 16, 220), 22)
+	y = UI.SectionHeader(pane, "Team action", y + 8, width)
+	local leaderBtn = UI.Button(pane, "Make this character the leader", math.min(width - 16, 240), 22)
 	leaderBtn:SetPoint("TOPLEFT", 8, y)
-	leaderBtn:SetText("Make this character the leader")
 	leaderBtn:SetScript("OnClick", function() HB.MakeMeLeader() HB.RefreshSettingsViews() end)
 	tooltip(leaderBtn, "Make this character the leader",
 		"Sends to the group: in a party, the group becomes the team and every character gets it. New members are confirmed in a popup first.")
@@ -307,33 +308,32 @@ local function teamSection(pane, width, refreshers)
 	return note(pane, y, width, "Each follower accepts a new leader once in a popup (or /hb accept). The healer is the character with the healer role.")
 end
 
--- One switch per module. A change takes effect at the next /reload.
+-- A part's on/off switch; a change takes effect at the next /reload. text: the row's
+-- label (the part's title by default).
+local function moduleSwitch(parent, m, y, width, refreshers, text)
+	local row = settingRow(parent, y, width, 26, 34)
+	local t = UI.Toggle(row)
+	t:SetPoint("RIGHT", -8, 0)
+	t:SetScript("OnClick", function(self)
+		HB.SetModuleOn(m.id, self:GetChecked() and true or false)
+		HB.RefreshSettingsViews()
+	end)
+	t.key = "module:" .. m.id
+	controls[t.key] = controls[t.key] or {}
+	table.insert(controls[t.key], t)
+	refreshers[#refreshers + 1] = function()
+		local on = HB.IsModuleOn(m.id)
+		t:SetChecked(on)
+		row.label:SetText((text or m.title or m.id) .. (m.default and "" or " |cff888888(off by default)|r")
+			.. (on ~= m.enabled and " |cffffaa00(after /reload)|r" or ""))
+	end
+	return y - 28
+end
+
+-- One switch per part.
 local function moduleSection(pane, width, refreshers)
 	local y = note(pane, -4, width, "Switch a part of HaploBox off or on. Takes effect after /reload.")
-	for _, m in ipairs(HB.modules) do
-		local cb = CreateFrame("CheckButton", nil, pane, "UICheckButtonTemplate")
-		cb:SetPoint("TOPLEFT", 4, y)
-		cb:SetSize(24, 24)
-		local text = (type(cb.Text) == "table" and cb.Text) or (type(cb.text) == "table" and cb.text)
-			or cb:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
-		text:ClearAllPoints()
-		text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-		text:SetWidth(width - 34)
-		text:SetJustifyH("LEFT")
-		cb:SetScript("OnClick", function(self)
-			HB.SetModuleOn(m.id, self:GetChecked() and true or false)
-			HB.RefreshSettingsViews()
-		end)
-		cb.key = "module:" .. m.id
-		controls[cb.key] = { cb }
-		refreshers[#refreshers + 1] = function()
-			local on = HB.IsModuleOn(m.id)
-			cb:SetChecked(on)
-			text:SetText((m.title or m.id) .. (m.default and "" or " |cff888888(off by default)|r")
-				.. (on ~= m.enabled and " |cffffaa00(after /reload)|r" or ""))
-		end
-		y = y - 26
-	end
+	for _, m in ipairs(HB.modules) do y = moduleSwitch(pane, m, y, width, refreshers) end
 	return y
 end
 
@@ -347,15 +347,11 @@ local function soundSection(pane, width, sec, refreshers)
 		l:SetJustifyH("LEFT")
 		l:SetWordWrap(false)
 		l:SetText(label .. whoText(s.who))
-		local test = CreateFrame("Button", nil, pane, "UIPanelButtonTemplate")
-		test:SetSize(44, 20)
-		test:SetPoint("TOPRIGHT", pane, "TOPRIGHT", -8, y)
-		test:SetText("Test")
+		local test = UI.Button(pane, "Test", 44, 20)
+		test:SetPoint("TOPLEFT", width - 52, y)
 		test:SetScript("OnClick", function() HB.lastSound = {} HB.PlaySound(key) end)
-		local eb = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
-		eb:SetSize(170, 20)
+		local eb = UI.Input(pane, 170)
 		eb:SetPoint("RIGHT", test, "LEFT", -8, 0)
-		eb:SetAutoFocus(false)
 		local function save(self)
 			HB.SetSound(key, self:GetText())
 			self:ClearFocus()
@@ -368,6 +364,7 @@ local function soundSection(pane, width, sec, refreshers)
 			local v = HB.db.sounds[key]
 			eb:SetText(v and tostring(v) or "")
 			eb:SetCursorPosition(0)
+			eb:Paint()
 		end
 		y = y - 26
 	end
@@ -375,8 +372,8 @@ local function soundSection(pane, width, sec, refreshers)
 end
 
 -- ---------------------------------------------------------------- the window
-local WIN_W, WIN_H, SIDE_W, HEAD_H, ROW_H = 760, 560, 190, 58, 20
-local CONTENT_W = WIN_W - SIDE_W - 50
+local WIN_W, WIN_H, SIDE_W, HEAD_H, FOOT_H, ROW_H = 820, 580, 200, 58, 44, 22
+local CONTENT_W = WIN_W - SIDE_W - 44
 
 -- old section names still open the page that holds those settings now
 local ALIASES = { frame = "teamframe", follow = "alerts", config = "team" }
@@ -387,50 +384,30 @@ local refreshers = {}  -- page id -> list of refreshers of that page
 
 local function accentText(fs) fs:SetTextColor(HB.Style.Color("accent")) end
 
+-- settings items as rows from y down; their refreshers go to list
+local function addItems(body, items, y, list)
+	for _, it in ipairs(items) do
+		local r, c1, c2
+		y, r, c1, c2 = control(body, it, y, CONTENT_W)
+		if r then list[#list + 1] = r end
+		controls[it[1]] = controls[it[1]] or {}
+		if c1 then table.insert(controls[it[1]], c1) end
+		if c2 then table.insert(controls[it[1]], c2) end
+	end
+	return y
+end
+
 -- the module page: its switch, then its settings under their section headings
 local function modulePage(body, page, list)
 	local m = page.module
-	local cb = CreateFrame("CheckButton", nil, body, "UICheckButtonTemplate")
-	cb:SetPoint("TOPLEFT", 4, -4)
-	cb:SetSize(24, 24)
-	local text = (type(cb.Text) == "table" and cb.Text) or (type(cb.text) == "table" and cb.text)
-		or cb:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
-	text:ClearAllPoints()
-	text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-	text:SetWidth(CONTENT_W - 34)
-	text:SetJustifyH("LEFT")
-	cb:SetScript("OnClick", function(self)
-		HB.SetModuleOn(m.id, self:GetChecked() and true or false)
-		HB.RefreshSettingsViews()
-	end)
-	cb.key = "module:" .. m.id
-	controls[cb.key] = controls[cb.key] or {}
-	table.insert(controls[cb.key], cb)
-	list[#list + 1] = function()
-		local on = HB.IsModuleOn(m.id)
-		cb:SetChecked(on)
-		text:SetText("On" .. (m.default and "" or " |cff888888(off by default)|r")
-			.. (on ~= m.enabled and " |cffffaa00(after /reload)|r" or ""))
-	end
-	local y = -32
+	local y = moduleSwitch(body, m, -4, CONTENT_W, list, "On")
 	if not m.enabled then
 		return note(body, y - 4, CONTENT_W, "Switched off. Switch it on and /reload to change its settings.")
 	end
 	if #page.groups == 0 then return note(body, y - 4, CONTENT_W, "Nothing to set.") end
 	for _, g in ipairs(page.groups) do
-		local h = body:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
-		h:SetPoint("TOPLEFT", 8, y - 6)
-		h:SetText(g.sec.title)
-		list[#list + 1] = function() accentText(h) end
-		y = y - 26
-		for _, it in ipairs(g.items) do
-			local r, c1, c2
-			y, r, c1, c2 = control(body, it, y, CONTENT_W)
-			if r then list[#list + 1] = r end
-			controls[it[1]] = controls[it[1]] or {}
-			if c1 then table.insert(controls[it[1]], c1) end
-			if c2 then table.insert(controls[it[1]], c2) end
-		end
+		y = UI.SectionHeader(body, g.sec.title, y, CONTENT_W)
+		y = addItems(body, g.items, y, list)
 	end
 	if m.id == "teamframe" then
 		y = note(body, y - 4, CONTENT_W, "Team frame changes made in combat apply when combat ends. /hb quick opens these on the frame.")
@@ -461,37 +438,49 @@ local function buildPage(page)
 	elseif page.sec.modules then
 		y = moduleSection(body, CONTENT_W, list)
 	else
-		y = -4
-		for _, it in ipairs(page.sec.items) do
-			local r, c1, c2
-			y, r, c1, c2 = control(body, it, y, CONTENT_W)
-			if r then list[#list + 1] = r end
-			controls[it[1]] = controls[it[1]] or {}
-			if c1 then table.insert(controls[it[1]], c1) end
-			if c2 then table.insert(controls[it[1]], c2) end
-		end
+		y = addItems(body, page.sec.items, -4, list)
 	end
 	pane:SetHeight(-y + 40)
 	panes[page.id], refreshers[page.id] = pane, list
 	return pane
 end
 
+-- a part switched since the last /reload
+local function reloadPending()
+	for _, m in ipairs(HB.modules) do if HB.IsModuleOn(m.id) ~= m.enabled then return true end end
+	return false
+end
+
+-- Sidebar rows: the open page has an accent bar and accent text. A part's dot is
+-- accent while on, grey while off, amber while a switch waits for /reload.
 local function refreshSide()
 	local r, g, b = HB.Style.Color("accent")
 	for id, row in pairs(sideRows) do
-		row.bg:SetColorTexture(r, g, b, id == current and 0.35 or 0)
+		local open = id == current
+		row.bg:SetColorTexture(r, g, b, open and 0.12 or 0)
+		row.bar:SetShown(open)
+		row.bar:SetColorTexture(r, g, b, 1)
 		local m = pageById[id].module
+		local on = not m or HB.IsModuleOn(m.id)
+		if open then row.label:SetTextColor(r, g, b)
+		elseif on then row.label:SetTextColor(HB.Style.Color("text"))
+		else row.label:SetTextColor(HB.Style.Color("textDim")) end
 		if m then
-			local on = HB.IsModuleOn(m.id)
-			local mark = on ~= m.enabled and " |cffffaa00*|r" or ""
-			row.label:SetText((on and "" or "|cff777777") .. pageById[id].title .. (on and "" or "|r") .. mark)
+			if on ~= m.enabled then row.dot:SetColorTexture(UI.AMBER[1], UI.AMBER[2], UI.AMBER[3], 1)
+			elseif on then row.dot:SetColorTexture(r, g, b, 1)
+			else row.dot:SetColorTexture(HB.Style.Color("unknown")) end
+			row.dot.state = on ~= m.enabled and "reload" or (on and "on" or "off")
 		end
 	end
 end
 
 local function refresh()
 	if not win then return end
-	win.status:SetText(HB.SettingsDeferred() and "|cffffaa00In combat: team frame changes wait|r" or "")
+	local pending = reloadPending()
+	win.status:SetText(HB.SettingsDeferred() and "|cffffaa00In combat: team frame changes wait|r"
+		or pending and "|cffffaa00Parts switched on or off: reload to apply|r" or "")
+	win.reload.highlight = pending
+	win.reload:Paint()
 	accentText(win.title)
 	refreshSide()
 	for _, fn in ipairs(current and refreshers[current] or {}) do fn() end
@@ -500,12 +489,14 @@ end
 local function showPage(id)
 	local page = pageById[id]
 	if not page then return end
+	UI.CloseMenus()
 	for pid, pane in pairs(panes) do if pid ~= id then pane:Hide() end end
 	if results then results:Hide() end
 	local pane = panes[id] or buildPage(page)
 	pane:Show()
 	scroll:SetScrollChild(pane)
-	if scroll.SetVerticalScroll then scroll:SetVerticalScroll(0) end
+	scroll:SetVerticalScroll(0)
+	scroll:UpdateBar()
 	current, lastPage = id, id
 	refresh()
 end
@@ -562,6 +553,12 @@ local function showResults(query)
 				row.label:SetPoint("LEFT", 4, 0)
 				row.label:SetPoint("RIGHT", -4, 0)
 				row.label:SetJustifyH("LEFT")
+				row.label:SetWordWrap(false)
+				row.hl = row:CreateTexture(nil, "BACKGROUND")
+				row.hl:SetAllPoints()
+				row.hl:SetColorTexture(1, 1, 1, 0)
+				row:SetScript("OnEnter", function(self) local r, g, b = HB.Style.Color("accent") self.hl:SetColorTexture(r, g, b, 0.12) end)
+				row:SetScript("OnLeave", function(self) self.hl:SetColorTexture(1, 1, 1, 0) end)
 				row:SetScript("OnClick", function(self)
 					if searchBox then searchBox:SetText("") searchBox:ClearFocus() end
 					showPage(self.pageId)
@@ -576,8 +573,11 @@ local function showResults(query)
 		end
 	end
 	results:SetHeight(40 + #found * 22)
+	UI.CloseMenus()
 	results:Show()
 	scroll:SetScrollChild(results)
+	scroll:SetVerticalScroll(0)
+	scroll:UpdateBar()
 	refreshSide()
 end
 HB.ShowSettingsSearch = function(q) if win then searchBox:SetText(q) showResults(q) end end
@@ -611,15 +611,17 @@ local function createWindow()
 	local sub = head:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	sub:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -4)
 	sub:SetText("Saved for this WoW account, not sent to the team. Grey notes say where a setting does something.")
-	win.status = head:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
-	win.status:SetPoint("BOTTOMRIGHT", -16, 6)
-	local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
-	close:SetPoint("TOPRIGHT", -2, -2)
+	local line = head:CreateTexture(nil, "ARTWORK")
+	line:SetPoint("BOTTOMLEFT")
+	line:SetPoint("BOTTOMRIGHT")
+	line:SetHeight(1)
+	line:SetColorTexture(HB.Style.Color("unknown"))
+	local close = UI.Button(win, "X", 24, 24)
+	close:SetPoint("TOPRIGHT", -10, -10)
 	close:SetScript("OnClick", function() win:Hide() end)
-	searchBox = CreateFrame("EditBox", "HaploBoxSettingsSearch", head, "InputBoxTemplate")
-	searchBox:SetSize(180, 20)
-	searchBox:SetPoint("TOPRIGHT", -40, -14)
-	searchBox:SetAutoFocus(false)
+	win.close = close
+	searchBox = UI.Input(head, 200, "Search settings")
+	searchBox:SetPoint("RIGHT", close, "LEFT", -10, 0)
 	searchBox:SetScript("OnTextChanged", function(self) showResults(self:GetText() or "") end)
 	searchBox:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() end)
 	win.search = searchBox
@@ -628,35 +630,45 @@ local function createWindow()
 	side:SetPoint("TOPLEFT", 1, -HEAD_H)
 	side:SetPoint("BOTTOMLEFT", 1, 1)
 	side:SetWidth(SIDE_W)
-	HB.Style.Border(side, "rowBg", "none")
+	HB.Style.Border(side, "footer", "none")
 	-- the page list scrolls, so any number of parts fits
-	local sideScroll = CreateFrame("ScrollFrame", nil, side, "UIPanelScrollFrameTemplate")
-	sideScroll:SetPoint("TOPLEFT", 0, 0)
-	sideScroll:SetPoint("BOTTOMRIGHT", -22, 0)
+	local sideScroll = UI.ScrollArea(side)
+	sideScroll:SetPoint("TOPLEFT", 0, -4)
+	sideScroll:SetPoint("BOTTOMRIGHT", -12, 4)
 	local list = CreateFrame("Frame", nil, sideScroll)
-	list:SetWidth(SIDE_W - 22)
+	list:SetWidth(SIDE_W - 12)
 	sideScroll:SetScrollChild(list)
 	win.sideList = list
 	sideRows = {}
 	local y = -6
 	local function groupLabel(text)
-		local l = list:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
-		l:SetPoint("TOPLEFT", 10, y - 4)
+		local l = list:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
+		l:SetPoint("TOPLEFT", 12, y - 8)
 		l:SetText(text)
-		y = y - ROW_H
+		l:SetTextColor(HB.Style.Color("textDim"))
+		y = y - ROW_H - 4
 	end
 	local inParts = false
 	groupLabel("GENERAL")
 	for _, p in ipairs(pages) do
 		if p.module and not inParts then inParts = true groupLabel("PARTS") end
 		local row = CreateFrame("Button", nil, list)
-		row:SetSize(SIDE_W - 30, ROW_H)
+		row:SetSize(SIDE_W - 16, ROW_H)
 		row:SetPoint("TOPLEFT", 4, y)
 		row.bg = row:CreateTexture(nil, "BACKGROUND")
 		row.bg:SetAllPoints()
-		row.label = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
-		row.label:SetPoint("LEFT", 8, 0)
-		row.label:SetPoint("RIGHT", -4, 0)
+		row.bar = row:CreateTexture(nil, "ARTWORK")
+		row.bar:SetPoint("TOPLEFT")
+		row.bar:SetPoint("BOTTOMLEFT")
+		row.bar:SetWidth(2)
+		if p.module then
+			row.dot = row:CreateTexture(nil, "ARTWORK")
+			row.dot:SetSize(6, 6)
+			row.dot:SetPoint("RIGHT", -8, 0)
+		end
+		row.label = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+		row.label:SetPoint("LEFT", 12, 0)
+		row.label:SetPoint("RIGHT", p.module and -20 or -4, 0)
 		row.label:SetJustifyH("LEFT")
 		row.label:SetWordWrap(false)  -- one line per row; a long name ends in "..." and shows whole on hover
 		row.label:SetText(p.title)
@@ -670,12 +682,24 @@ local function createWindow()
 	end
 	list:SetHeight(-y + 6)
 
-	scroll = CreateFrame("ScrollFrame", nil, win, "UIPanelScrollFrameTemplate")
-	scroll:SetPoint("TOPLEFT", side, "TOPRIGHT", 10, -6)
-	scroll:SetPoint("BOTTOMRIGHT", -30, 10)
+	local foot = CreateFrame("Frame", nil, win)
+	foot:SetPoint("BOTTOMLEFT", side, "BOTTOMRIGHT", 0, 0)
+	foot:SetPoint("BOTTOMRIGHT", -1, 1)
+	foot:SetHeight(FOOT_H)
+	HB.Style.Border(foot, "footer", "none")
+	win.reload = UI.Button(foot, "Reload UI", 120, 24)
+	win.reload:SetPoint("LEFT", 12, 0)
+	win.reload:SetScript("OnClick", function() if ReloadUI then ReloadUI() end end)
+	win.status = foot:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
+	win.status:SetPoint("LEFT", win.reload, "RIGHT", 12, 0)
+
+	scroll = UI.ScrollArea(win)
+	scroll:SetPoint("TOPLEFT", side, "TOPRIGHT", 12, -8)
+	scroll:SetPoint("BOTTOMRIGHT", -20, FOOT_H + 6)
 
 	views[#views + 1] = { shown = function() return win:IsShown() end, refresh = refresh }
 	win:SetScript("OnShow", function() if current then refresh() end end)
+	win:SetScript("OnHide", function() UI.CloseMenus() end)
 end
 
 -- the page an id opens: a page id, an old section name, or the last page
@@ -709,10 +733,8 @@ function HB.CreateOptions()
 	local text = outer:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
 	text:SetText("HaploBox has its own settings window (also /hb options).")
-	local open = CreateFrame("Button", nil, outer, "UIPanelButtonTemplate")
-	open:SetSize(200, 24)
+	local open = UI.Button(outer, "Open HaploBox settings", 200, 24)
 	open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
-	open:SetText("Open HaploBox settings")
 	open:SetScript("OnClick", function()
 		if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
 		HB.OpenOptions()
@@ -728,16 +750,17 @@ end
 
 -- ---------------------------------------------------------------- quick settings
 local quick
+local QUICK_W = 300
 
 local function createQuick()
 	local T = HB.THEME or {}
 	quick = CreateFrame("Frame", "HaploBoxQuickSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-	quick:SetSize(260, 10)
+	quick:SetSize(QUICK_W, 10)
 	quick:SetFrameStrata("DIALOG")
 	quick:SetClampedToScreen(true)
 	quick:EnableMouse(true)
 	quick:Hide()
-	themed(quick, T.footer or { 0.10, 0.11, 0.13, 0.97 })
+	HB.Style.Border(quick, "bg", "border")
 	local edge = quick:CreateTexture(nil, "BORDER")
 	edge:SetPoint("TOPLEFT") edge:SetPoint("TOPRIGHT") edge:SetHeight(1)
 	quick.edge = edge
@@ -746,11 +769,10 @@ local function createQuick()
 	title:SetText("Team frame")
 	quick.title = title
 	local scope = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
-	scope:SetPoint("TOPRIGHT", -10, -10)
+	scope:SetPoint("TOPRIGHT", -28, -10)
 	scope:SetText("this account only")
-	local close = CreateFrame("Button", nil, quick, "UIPanelCloseButton")
-	close:SetSize(20, 20)
-	close:SetPoint("TOPRIGHT", 2, 2)
+	local close = UI.Button(quick, "X", 18, 18)
+	close:SetPoint("TOPRIGHT", -4, -4)
 	close:SetScript("OnClick", function() quick:Hide() end)
 
 	local refreshers = {}
@@ -760,7 +782,7 @@ local function createQuick()
 		local it = findItem(key)  -- nil while the team frame module is off
 		if it then
 			local r, c1, c2
-			y, r, c1, c2 = control(quick, it, y, 260)
+			y, r, c1, c2 = control(quick, it, y, QUICK_W)
 			if r then refreshers[#refreshers + 1] = r end
 			quick.controls[key] = c1
 			if c2 then quick.controls[key .. "-"] = c2 end
@@ -770,10 +792,8 @@ local function createQuick()
 	quick.deferred:SetPoint("TOPLEFT", 10, y - 2)
 	quick.deferred:SetText("")
 	y = y - 18
-	local full = CreateFrame("Button", nil, quick, "UIPanelButtonTemplate")
-	full:SetSize(240, 22)
+	local full = UI.Button(quick, "Open full settings", QUICK_W - 20, 22)
 	full:SetPoint("TOPLEFT", 10, y)
-	full:SetText("Open full settings")
 	full:SetScript("OnClick", function()
 		quick:Hide()
 		if HB.OpenOptions then HB.OpenOptions("frame") end
@@ -792,7 +812,9 @@ local function createQuick()
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxQuickSettings") end  -- Escape closes it
 	-- A click anywhere outside closes it. Clicks on its own controls keep it open.
 	quick:SetScript("OnEvent", function(self, event)
+		local list = UI.OpenMenu()  -- a dropdown list of the popup counts as inside it
 		if event == "GLOBAL_MOUSE_DOWN" and self:IsShown() and not self:IsMouseOver()
+			and not (list and list:IsMouseOver())
 			and not (self.anchor and self.anchor.IsMouseOver and self.anchor:IsMouseOver()) then
 			self:Hide()
 		end
@@ -801,7 +823,10 @@ local function createQuick()
 		pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN")
 		self.refresh()
 	end)
-	quick:SetScript("OnHide", function(self) pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
+	quick:SetScript("OnHide", function(self)
+		pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
+		UI.CloseMenus()
+	end)
 end
 
 -- Opens the quick settings next to anchor (the gear, the TEAM line), or in the middle

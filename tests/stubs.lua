@@ -237,6 +237,12 @@ local frameMethods = {
 	SetShown = function(self, v) self.shown = v and true or false end,
 	SetText = function(self, t) self.text = t end,
 	SetWordWrap = function(self, on) self.wordWrap = on end,
+	SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
+	-- scroll frames: a test sets scrollRange to say how far the content reaches
+	SetVerticalScroll = function(self, v) self.vscroll = v end,
+	GetVerticalScroll = function(self) return self.vscroll or 0 end,
+	GetVerticalScrollRange = function(self) return self.scrollRange or 0 end,
+	SetTextColor = function(self, r, g, b) self.textColor = { r, g, b } end,
 	GetText = function(self) return self.text end,
 	SetAlpha = function(self, a) self.alpha = a end,
 	SetAttribute = function(self, k, v)

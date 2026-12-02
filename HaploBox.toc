@@ -8,6 +8,7 @@
 
 Core.lua
 Style.lua
+Widgets.lua
 Whispers.lua
 Alerts.lua
 Flights.lua
