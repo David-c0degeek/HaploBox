@@ -12,7 +12,6 @@ local M = HB.NewModule("teamframe", {
 		teamFrame           = "auto", -- team frame on this toon: "auto" (only if it is the leader), "show" or "hide"
 		partyFrameSolo      = false,  -- also show it when not in a group
 		partyScale          = 1,
-		teamLocked          = false,  -- team frame: locked in place (unlocked shows a drag bar and resize corner)
 		teamClassColors     = true,   -- team frame: names and health bars in class colours
 		teamShowXP          = true,   -- team frame: level and XP bar
 		teamShowGold        = true,   -- team frame: gold per toon and the team total
@@ -37,7 +36,6 @@ local M = HB.NewModule("teamframe", {
 				help = "leader only: shown on the team leader. Also /hb frame auto|show|hide." },
 			{ "teamView", "cycle", "View", choices = { "main", "mini" }, text = { main = "main", mini = "Mini Heal" },
 				help = "Mini Heal: one big health tile per member for small windows. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini." },
-			{ "teamLocked", "toggle", "Lock it in place (unlock to move and resize)" },
 			{ "partyScale", "scale", "Scale" },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
 			{ "teamClassColors", "toggle", "Class colours" },
@@ -282,11 +280,6 @@ local function bar(parent, fg, bg)
 	return b
 end
 
-local function startMove()
-	if HB.db.teamLocked or InCombatLockdown() or not container then return end
-	container:StartMoving()
-end
-
 -- Sizes and anchors that depend on the row size. Out of combat only (rows are secure).
 local function sizeRow(r)
 	local W, H, FH = rowW(), rowH(), fullH()
@@ -350,9 +343,6 @@ local function createRow(i, existing, plain)
 		ClickCastFrames = ClickCastFrames or {}
 		ClickCastFrames[r] = true
 	end
-	r:RegisterForDrag("LeftButton")
-	r:SetScript("OnDragStart", startMove)
-	r:SetScript("OnDragStop", function() HB.SavePartyPosition() end)
 
 	r.bg = solid(r, "BACKGROUND", C.rowBg)
 	r.bg:SetPoint("TOPLEFT")
@@ -841,9 +831,6 @@ end
 local function createFooter()
 	local ft = CreateFrame("Frame", nil, container)
 	ft:EnableMouse(true)
-	ft:RegisterForDrag("LeftButton")
-	ft:SetScript("OnDragStart", startMove)
-	ft:SetScript("OnDragStop", function() HB.SavePartyPosition() end)
 	ft:SetScript("OnMouseUp", function(self, button)
 		if button == "RightButton" and HB.ToggleQuickSettings then HB.ToggleQuickSettings(self) end
 	end)
@@ -867,32 +854,11 @@ local function createFooter()
 	container.footer = ft
 end
 
-local function updateLockUI()
-	local unlocked = not HB.db.teamLocked
-	container.handle:SetShown(unlocked)
-	container.grip:SetShown(unlocked)
-	container.gearTab:SetShown(not unlocked)
+local function updateStrip()
 	container.sendButton:SetText(HB.IAmLeader() and "Send team" or "Lead team")
-	-- Mini Heal is too narrow for Send team and the hint: gear and Lock only (66 px).
-	-- The team action stays in the full settings and /hb team.
+	-- Mini Heal is too narrow for Send team: the gear only. The team action stays in
+	-- the full settings and /hb team.
 	container.sendButton:SetShown(not mini())
-	container.dragHint:SetShown(not mini())
-end
-
--- Called by HB.SetOption("teamLocked"). In combat the change waits for the layout
--- after combat, like every other team frame change.
-function HB.ApplyTeamFrameLock()
-	if not container then return end
-	if InCombatLockdown() then HB.LayoutPartyFrame() return end
-	updateLockUI()
-end
-
-function HB.SetTeamFrameLocked(locked)
-	if not M.enabled then HB.print("the team frame is switched off") return end
-	HB.SetOption("teamLocked", locked)
-	HB.print("team frame " .. (HB.db.teamLocked and "locked (/hb frame unlock to move it)"
-		or "unlocked: drag the bar or a row to move it, drag the corner to resize")
-		.. (HB.SettingsDeferred() and " after combat" or ""))
 end
 
 -- A small gear button that opens the quick settings. Never on the secure rows.
@@ -916,36 +882,20 @@ local function gearButton(parent, size)
 	return b
 end
 
+-- A slim strip above the frame with Send team and the gear. Moving and resizing are
+-- in unlock mode (/hb unlock).
 local function createChrome()
 	local h = CreateFrame("Frame", nil, container)
 	h:SetPoint("BOTTOMLEFT", container, "TOPLEFT", 0, 2)
 	h:SetPoint("BOTTOMRIGHT", container, "TOPRIGHT", 0, 2)
 	h:SetHeight(18)
-	h:EnableMouse(true)
-	h:RegisterForDrag("LeftButton")
-	h:SetScript("OnDragStart", startMove)
-	h:SetScript("OnDragStop", function() HB.SavePartyPosition() end)
-	solid(h, "BACKGROUND", { 0.10, 0.11, 0.13, 0.95 }):SetAllPoints()
-	local lock = CreateFrame("Button", nil, h, "UIPanelButtonTemplate")
-	lock:SetSize(44, 16)
-	lock:SetPoint("RIGHT", -2, 0)
-	lock:SetText("Lock")
-	lock:SetScript("OnClick", function() HB.SetTeamFrameLocked(true) end)
 	local gear = gearButton(h, 16)
-	gear:SetPoint("RIGHT", lock, "LEFT", -4, 0)
+	gear:SetPoint("RIGHT", -2, 0)
 	container.gearButton = gear
 	-- Send team: the same as "Make this toon the leader" (and /hb team in a party)
 	local send = CreateFrame("Button", nil, h, "UIPanelButtonTemplate")
 	send:SetSize(76, 16)
 	send:SetPoint("RIGHT", gear, "LEFT", -4, 0)
-	-- the hint gives way first when the frame is narrow
-	local t = h:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	t:SetPoint("LEFT", 6, 0)
-	t:SetPoint("RIGHT", send, "LEFT", -4, 0)
-	t:SetJustifyH("LEFT")
-	t:SetWordWrap(false)
-	t:SetText("drag to move")
-	container.dragHint = t
 	send:SetScript("OnClick", function() HB.MakeMeLeader() end)
 	send:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
@@ -957,48 +907,12 @@ local function createChrome()
 	send:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	container.sendButton = send
 	container.handle = h
-
-	-- While locked the bar is hidden: a small gear above the top-right corner stays.
-	local tab = gearButton(container, 14)
-	tab:SetPoint("BOTTOMRIGHT", container, "TOPRIGHT", 0, 2)
-	tab:SetAlpha(0.5)
-	tab:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
-	tab:HookScript("OnLeave", function(self) self:SetAlpha(0.5) end)
-	container.gearTab = tab
-
-	local g = CreateFrame("Button", nil, container)
-	g:SetSize(16, 16)
-	g:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", 2, -2)
-	g:SetFrameLevel(container:GetFrameLevel() + 20)
-	solid(g, "BACKGROUND", { 0.45, 0.45, 0.50, 0.6 }):SetAllPoints()  -- visible even without the grabber art
-	g:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-	g:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-	g:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-	g:SetScript("OnMouseDown", function(self)
-		if InCombatLockdown() or HB.db.teamLocked then return end
-		local s = container:GetEffectiveScale()
-		local cx, cy = GetCursorPosition()
-		self.start = { x = cx / s, y = cy / s, w = rowW(), h = rowH(), n = math.max(1, shownRows()), s = s }
-		self:SetScript("OnUpdate", function()
-			if InCombatLockdown() then return end
-			local st = self.start
-			local x, y = GetCursorPosition()
-			x, y = x / st.s, y / st.s
-			local wKey, hKey = sizeKeys()
-			HB.db[wKey] = math.floor(math.min(MAX_W, math.max(mini() and MINI_MIN_W or MIN_W, st.w + (x - st.x))) + 0.5)
-			HB.db[hKey] = math.floor(math.min(MAX_H, math.max(MIN_H, st.h + (st.y - y) / st.n)) + 0.5)
-			sizeContainer()
-		end)
-	end)
-	g:SetScript("OnMouseUp", function(self)
-		self:SetScript("OnUpdate", nil)
-		HB.SavePartyPosition()
-	end)
-	container.grip = g
-	updateLockUI()
+	updateStrip()
 end
 
 -- ---------------------------------------------------------------- layout (out of combat only)
+local unlockPreview = false
+
 local function wanted()
 	local mode = HB.db.teamFrame
 	if mode == "hide" then return false end
@@ -1154,7 +1068,11 @@ function HB.LayoutPartyFrame()
 	appliedView = HB.db.teamView == "mini" and "mini" or "main"
 	container:SetScale(HB.db.partyScale or 1)
 	HB.Style.Border(container, "bg", "border")  -- the edge stays one screen pixel at any scale
-	if not wanted() then container:Hide() return end
+	if not wanted() then
+		-- unlock mode shows the frame where it will be, also when it is hidden now
+		if unlockPreview then sizeContainer() container:Show() else container:Hide() end
+		return
+	end
 	local names = HB.TeamOrder()
 	displayPrefix = sharedPrefix(names)
 	local team = teamOnly(names)
@@ -1163,7 +1081,7 @@ function HB.LayoutPartyFrame()
 	if useHeader and createHeader() then
 		layoutHeader(team)
 		sizeContainer()
-		updateLockUI()
+		updateStrip()
 		container:Show()
 		HB.RefreshPartyFrame()
 		return
@@ -1193,7 +1111,7 @@ function HB.LayoutPartyFrame()
 		r:SetAttribute("unit", nil)
 	end
 	sizeContainer()
-	updateLockUI()
+	updateStrip()
 	container:Show()
 	HB.RefreshPartyFrame()
 end
@@ -1228,6 +1146,49 @@ function HB.ResetPartyPosition()
 	applyPosition()
 	HB.LayoutPartyFrame()
 end
+
+-- ---------------------------------------------------------------- unlock mode
+-- Moved and resized in unlock mode. The position keeps its saved format (top-left
+-- corner in the frame's own scale), so layout sharing reads it as before.
+local sizing  -- the sizes before a resize drag, to put back when it is cancelled
+local function toOwn() return (UIParent:GetEffectiveScale() or 1) / (container:GetEffectiveScale() or 1) end
+M.unlock = {
+	title = "Team frame",
+	frame = function() return container end,
+	place = function(left, top)
+		if not container then return end
+		local k = toOwn()
+		HB.db.partyPos = { "TOPLEFT", "BOTTOMLEFT", left * k, top * k }
+		applyPosition()
+	end,
+	reset = function() HB.ResetPartyPosition() end,
+	preview = function(on)
+		unlockPreview = on
+		HB.LayoutPartyFrame()
+	end,
+	resize = {
+		start = function()
+			local wKey, hKey = sizeKeys()
+			sizing = { wKey = wKey, hKey = hKey, w = rowW(), h = rowH(), oldW = HB.db[wKey], oldH = HB.db[hKey],
+				n = math.max(1, shownRows()) }
+		end,
+		-- dx, dy: how far the corner moved, in UIParent units (y up)
+		drag = function(dx, dy)
+			if InCombatLockdown() or not sizing or not container then return end
+			local k = toOwn()
+			HB.db[sizing.wKey] = math.floor(math.min(MAX_W, math.max(mini() and MINI_MIN_W or MIN_W, sizing.w + dx * k)) + 0.5)
+			HB.db[sizing.hKey] = math.floor(math.min(MAX_H, math.max(MIN_H, sizing.h - dy * k / sizing.n)) + 0.5)
+			sizeContainer()
+		end,
+		stop = function() sizing = nil end,
+		cancel = function()
+			if not sizing then return end
+			HB.db[sizing.wKey], HB.db[sizing.hKey] = sizing.oldW, sizing.oldH
+			sizing = nil
+			HB.LayoutPartyFrame()  -- waits for the end of combat when needed
+		end,
+	},
+}
 
 -- ---------------------------------------------------------------- events
 local rowEvents = {}  -- event -> hook functions (HB.AddRowEvent)
@@ -1308,4 +1269,5 @@ function M:OnEnable()
 	for e in pairs(rowEvents) do events[e] = true end
 	for e in pairs(events) do self:RegisterEvent(e, function(...) onEvent(e, ...) end) end
 	runHooks("enable")
+	HB.Unlock.Register("teamframe", M.unlock)
 end

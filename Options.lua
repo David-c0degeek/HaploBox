@@ -27,6 +27,8 @@ local SECTIONS = {
 			help = "HaploBox frames and, with the Tooltips part on, the game's tooltips." },
 		{ "styleAccent", "cycle", "Accent colour", choices = { "teal", "class" }, text = { teal = "teal", class = "class colour" },
 			help = "Headers, highlights and names. Class colour: each character's own." },
+		{ "unlock", "action", "Move frames (unlock mode)", run = function() HB.OpenUnlockFromSettings() end,
+			help = "Move and resize HaploBox frames on screen. Also /hb unlock or a key binding." },
 	} },
 	{ id = "frame", title = "Team frame" },
 	{ id = "follow", title = "Follow & alerts" },
@@ -100,7 +102,7 @@ end
 
 -- the quick settings popup: display settings of the team frame on this account
 local QUICK = {
-	"teamView", "teamFrame", "teamLocked", "partyScale", "teamClassColors", "teamShowXP", "teamShowGold", "teamShowBags",
+	"teamView", "teamFrame", "partyScale", "teamClassColors", "teamShowXP", "teamShowGold", "teamShowBags",
 	"teamShowAmmo", "teamShowBuffs", "teamHealPrediction", "teamCastBars", "teamManaRule", "teamShowHots",
 	"teamBuffOverview", "teamDebuffOverview",
 }
@@ -719,6 +721,11 @@ function HB.OpenOptions(id)
 	showPage(resolve(id))
 end
 HB.OptionsSelect = HB.OpenOptions
+
+-- closes the window so the frames behind it can be moved
+function HB.OpenUnlockFromSettings()
+	if HB.Unlock.Open() and win then win:Hide() end
+end
 HB.SettingsWindow = function() return win end
 HB.SettingsPage = function() return current end
 HB.SettingsSideRows = function() return sideRows end

@@ -1367,6 +1367,7 @@ BINDING_NAME_HAPLOBOX_TAKE_LEAD = "Take over as leader (keep the team)"
 _G["BINDING_NAME_CLICK HaploBoxFollowLeader:LeftButton"] = "Follow the leader"
 _G["BINDING_NAME_CLICK HaploBoxAssistLeader:LeftButton"] = "Assist the leader"
 _G["BINDING_NAME_CLICK HaploBoxFollowHealer:LeftButton"] = "Follow the healer (the healer follows the leader)"
+BINDING_NAME_HAPLOBOX_UNLOCK = "Unlock mode: move HaploBox frames"
 BINDING_NAME_HAPLOBOX_VIEW = "Team frame: switch Main / Mini Heal view"
 BINDING_NAME_HAPLOBOX_ACCEPT = "Accept the team offered by a new leader"
 BINDING_NAME_HAPLOBOX_TARGET_LEADER = "Make my target the leader"
@@ -1390,7 +1391,7 @@ local CHOICES = {
 }
 HB.SCALE_MIN, HB.SCALE_MAX = 0.5, 2
 local FRAME_KEYS = {
-	teamFrame = true, partyFrameSolo = true, partyScale = true, teamLocked = true,
+	teamFrame = true, partyFrameSolo = true, partyScale = true,
 	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
 	teamShowAmmo = true, teamView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamManaRule = true, teamShowHots = true,
 	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
@@ -1415,9 +1416,7 @@ function HB.SetOption(key, value)
 		return nil
 	end
 	HB.db[key] = value
-	if key == "teamLocked" and HB.ApplyTeamFrameLock then
-		HB.ApplyTeamFrameLock()
-	elseif FRAME_KEYS[key] and HB.LayoutPartyFrame then
+	if FRAME_KEYS[key] and HB.LayoutPartyFrame then
 		HB.LayoutPartyFrame()
 	end
 	if key == "hideQuestTracker" and HB.ApplyQuestTracker then HB.ApplyQuestTracker() end
@@ -1469,7 +1468,7 @@ local function help()
 	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow mountOn mountOff")
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: only when it is the leader)")
-	print_("  /hb frame lock | unlock - unlocked: drag the bar to move, drag the corner to resize")
+	print_("  /hb unlock - unlock mode: move and resize HaploBox frames (also /hb frame unlock; /hb frame lock closes it)")
 	print_("  /hb frame main | mini - the full view, or Mini Heal: big health tiles for small windows")
 	print_("  /hb frame share - leader: send this layout to the team; /hb frame undo - put yours back")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
@@ -1533,8 +1532,10 @@ SlashCmdList.HAPLOBOX = function(input)
 		elseif a == "solo" then
 			HB.SetOption("partyFrameSolo", not HB.db.partyFrameSolo)
 			print_("team frame when solo: " .. (HB.db.partyFrameSolo and "shown" or "hidden") .. later)
-		elseif a == "lock" or a == "unlock" then
-			if HB.SetTeamFrameLocked then HB.SetTeamFrameLocked(a == "lock") end
+		elseif a == "unlock" then
+			HB.Unlock.Open()
+		elseif a == "lock" then
+			HB.Unlock.Close()
 		elseif a == "colors" or a == "colours" then
 			HB.SetOption("teamClassColors", not HB.db.teamClassColors)
 			print_("team frame class colours: " .. (HB.db.teamClassColors and "on" or "off") .. later)
@@ -1551,7 +1552,7 @@ SlashCmdList.HAPLOBOX = function(input)
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
 			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.db.partyScale)
-				.. ". Use /hb frame auto|show|hide|lock|unlock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
+				.. ". Use /hb frame auto|show|hide|unlock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
 		end
 	elseif cmd == "who" then
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))
@@ -1563,6 +1564,8 @@ SlashCmdList.HAPLOBOX = function(input)
 			.. "  role: " .. tostring(HB.MyRole()) .. "  loot: " .. (IsInGroup() and loot or "not in a group"))
 	elseif cmd == "options" or cmd == "config" then
 		if HB.OpenOptions then HB.OpenOptions(rest ~= "" and rest:lower() or nil) end
+	elseif cmd == "unlock" or cmd == "move" then
+		HB.Unlock.Toggle()
 	elseif cmd == "quick" then
 		if HB.ToggleQuickSettings then HB.ToggleQuickSettings() end
 	elseif cmd == "debug" then

@@ -262,22 +262,21 @@ local function place(o)
 	end
 end
 
-local function savePos(o)
-	o:StopMovingOrSizing()
-	local left, top, w, h = o:GetLeft(), o:GetTop(), UIParent:GetWidth(), UIParent:GetHeight()
+-- saves the top-left corner (UIParent units) as fractions of the screen
+local function savePos(kind, left, top)
+	local w, h = UIParent:GetWidth(), UIParent:GetHeight()
 	if type(left) ~= "number" or type(top) ~= "number" or not w or not h or w <= 0 or h <= 0 then return end
 	HB.db.auraPos = HB.db.auraPos or {}
-	HB.db.auraPos[o.kind] = clampPos({ x = left / w, y = top / h })
-	place(o)
+	HB.db.auraPos[kind] = clampPos({ x = left / w, y = top / h })
+	if overviews[kind] then place(overviews[kind]) end
 end
 
 local function createOverview(kind)
 	local T = HB.THEME
 	local o = CreateFrame("Frame", "HaploBox" .. (kind == "buffs" and "Buff" or "Debuff") .. "Overview", UIParent)
 	o.kind, o.lines = kind, {}
-	o:SetMovable(true)
 	o:SetClampedToScreen(true)
-	o:EnableMouse(false)  -- only the title bar takes the mouse
+	o:EnableMouse(false)  -- moved in unlock mode
 	o:SetWidth(32 + 70 + LINE_ICONS * (ICON + 2))
 	local bg = o:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
@@ -285,10 +284,6 @@ local function createOverview(kind)
 	local title = CreateFrame("Frame", nil, o)
 	title:SetPoint("TOPLEFT") title:SetPoint("TOPRIGHT")
 	title:SetHeight(16)
-	title:EnableMouse(true)
-	title:RegisterForDrag("LeftButton")
-	title:SetScript("OnDragStart", function() if not HB.db.teamLocked then o:StartMoving() end end)
-	title:SetScript("OnDragStop", function() savePos(o) end)
 	local tbg = title:CreateTexture(nil, "BACKGROUND")
 	tbg:SetAllPoints()
 	tbg:SetColorTexture(T.footer[1], T.footer[2], T.footer[3], 1)
@@ -359,8 +354,10 @@ local function fillLine(o, l, r)
 	end
 end
 
+local previewing = false  -- unlock mode shows both windows
+
 local function refreshOverview(kind)
-	local on = kind == "buffs" and HB.db.teamBuffOverview or kind == "debuffs" and HB.db.teamDebuffOverview
+	local on = previewing or kind == "buffs" and HB.db.teamBuffOverview or kind == "debuffs" and HB.db.teamDebuffOverview
 	local o = overviews[kind]
 	if not on then if o then o:Hide() end return end
 	o = o or createOverview(kind)
@@ -386,6 +383,27 @@ HB.RefreshAuraOverviews = function()
 	refreshOverview("debuffs")
 end
 HB.AuraOverview = function(kind) return overviews[kind] end
+
+-- unlock mode: one mover per window
+local function unlockElement(kind)
+	return {
+		title = kind == "buffs" and "Team buffs" or "Team debuffs",
+		frame = function() return overviews[kind] end,
+		place = function(left, top) savePos(kind, left, top) end,
+		reset = function()
+			if HB.db.auraPos then HB.db.auraPos[kind] = nil end
+			if overviews[kind] then place(overviews[kind]) end
+		end,
+		preview = function(on)
+			previewing = on
+			HB.RefreshAuraOverviews()
+		end,
+	}
+end
+table.insert(HB.RowHooks.enable, function()
+	HB.Unlock.Register("buffs", unlockElement("buffs"))
+	HB.Unlock.Register("debuffs", unlockElement("debuffs"))
+end)
 
 -- ---------------------------------------------------------------- hooks and timers
 local pending = false

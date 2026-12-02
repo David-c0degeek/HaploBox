@@ -268,6 +268,24 @@ local frameMethods = {
 	SetWidth = function(self, w) self.width = w end,
 	SetHeight = function(self, h) self.height = h end,
 	GetWidth = function(self) return self.width end,
+	-- positions only for points on UIParent's bottom-left corner (unlock mode)
+	GetLeft = function(self)
+		local p = self.point
+		if not (p and p[2] == UIParent and p[3] == "BOTTOMLEFT") then return nil end
+		if p[1] == "CENTER" then return p[4] - (self.width or 0) / 2 end
+		return p[4]
+	end,
+	GetTop = function(self)
+		local p = self.point
+		if not (p and p[2] == UIParent and p[3] == "BOTTOMLEFT") then return nil end
+		if p[1] == "TOPLEFT" then return p[5] end
+		if p[1] == "CENTER" then return p[5] + (self.height or 0) / 2 end
+		return p[5] + (self.height or 0)
+	end,
+	GetBottom = function(self)
+		local t = self.GetTop(self)
+		return t and t - (self.height or 0)
+	end,
 	GetHeight = function(self) return self.height end,
 	EnableMouse = function(self, v) self.mouse = v and true or false end,
 	GetValue = function(self) return self.value end,
@@ -494,6 +512,7 @@ function showTooltip(tip, n, dataType)
 		for _, fn in ipairs((W.tipPostCalls or {})[t] or {}) do fn(tip) end
 	end
 end
+function IsShiftKeyDown() return W.shift end
 function GetCursorPosition() return W.cursorX or 0, W.cursorY or 0 end
 function GetServerTime() return math.floor(W.now) + 1000000 end
 function GetCVar(k)

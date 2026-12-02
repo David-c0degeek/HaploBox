@@ -86,31 +86,31 @@ test("quick settings open from the gear and the TEAM line, and change the same s
 	eq(quick:IsShown(), false, "Open full settings closes the popup")
 end)
 
-test("locked frames keep a gear to reach the quick settings", function()
+test("the strip above the frame keeps Send team and the gear, and moves nothing", function()
 	party("Elya", "Nyra")
-	login({ teamLocked = true, teamShowGold = false, teamShowBags = false }, standardTeam("Haplo"))
+	login({ teamShowGold = false, teamShowBags = false }, standardTeam("Haplo"))
 	local frame = HaploBoxPartyFrame
-	eq(frame.handle.shown, false, "bar hidden while locked")
+	eq(frame.handle.shown ~= false, true, "strip shown")
+	eq(frame.sendButton.shown ~= false, true, "Send team")
+	assert(frame.gearButton, "gear")
+	eq(frame.handle.scripts and frame.handle.scripts.OnDragStart, nil, "the strip does not drag")
+	eq(frame.footer.scripts.OnDragStart, nil, "nor the TEAM line")
 	eq(frame.footer.shown, false, "TEAM line hidden without gold and bags")
-	eq(frame.gearTab.shown, true, "gear still there")
+	eq(HB.db.teamLocked, nil, "no lock setting")
 end)
 
-test("locking in combat waits for the end of combat", function()
+test("a team frame change in combat waits for the end of combat", function()
 	party("Elya", "Nyra")
 	login({}, standardTeam("Haplo"))
-	local frame = HaploBoxPartyFrame
-	eq(frame.handle.shown, true, "unlocked")
 	W.combat = true
 	HB.ToggleQuickSettings()
-	local lock = HB.QuickSettingsFrame().controls.teamLocked
-	lock:SetChecked(true)
-	lock.scripts.OnClick(lock)
-	eq(HB.db.teamLocked, true, "saved")
-	eq(frame.handle.shown, true, "frame untouched in combat")
+	local colors = HB.QuickSettingsFrame().controls.teamClassColors
+	colors:SetChecked(false)
+	colors.scripts.OnClick(colors)
+	eq(HB.db.teamClassColors, false, "saved")
 	assert(HB.QuickSettingsFrame().deferred.text:find("after combat"), "popup says it waits")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(frame.handle.shown, false, "applied after combat")
 	eq(HB.QuickSettingsFrame().deferred.text, "", "the open popup drops the combat note")
 	W.combat = true
 	fire("PLAYER_REGEN_DISABLED")

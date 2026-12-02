@@ -55,7 +55,7 @@ The health bars can show more, all read from the game itself and each with its o
 - **Five-second rule** (Classic Era only): after a character's mana goes down, a thin light bar on top of its mana bar runs down for five seconds. It is an estimate of the pause in spirit-based regeneration after spending mana: HaploBox sees only that mana went down, so a mana drain by an enemy starts it too. Free spells do not. On other clients it is not shown, because the rule is not known to apply there.
 - **Heals over time:** small icons at the bottom left of the health bar show HoTs from your group with their seconds left: Renew, Rejuvenation, Regrowth, Lifebloom, Wild Growth and Riptide, or the spells you list under **Heal-over-time spells**.
 - **Required buffs:** list the buffs everyone should have under **Buffs everyone should have** (for example `Power Word: Fortitude, Arcane Intellect`). A row then names the missing ones in red, or shows `buffs ?` when the game does not tell.
-- **Buff and debuff windows:** two optional windows (off by default) list every member's buffs or debuffs with timers, debuffs bordered by their dispel type. Drag them by the title while the team frame is unlocked; they keep their place. Clicks pass through the icons.
+- **Buff and debuff windows:** two optional windows (off by default) list every member's buffs or debuffs with timers, debuffs bordered by their dispel type. Move them in unlock mode (see below); they keep their place. Clicks pass through the icons.
 
 When the game restricts aura data (retail does this in combat), or a member is offline, these show `unknown` (or `offline`) instead of old or guessed values. HaploBox reads up to 40 auras per member; if there are more, a buff it did not reach shows as `buffs ?`, not as missing, and the window marks the list with `?`. They are additions: Blizzard's own frames are not changed.
 
@@ -83,11 +83,12 @@ Plenty of multiboxers let only the healer follow the leader and have everyone el
 
 ![Before and after stopping the healer: the healer shows BROKEN, the rest show paused](docs/follow-chain.png)
 
-### Move, resize and lock
+### Move and resize: unlock mode
 
-The frame starts unlocked. Drag the bar on top (or any row) to move it, and drag the corner to resize it. Click **Lock** when you are happy with it. The gear next to **Lock** opens quick settings for the frame (what it shows, scale, lock) with a link to the full settings. While the frame is locked, a small gear stays above its top-right corner; right-clicking the **TEAM** line or typing `/hb quick` opens them too. Changes made in combat apply when combat ends. While it is unlocked, the bar also has a **Send team** button: it makes the current group the team and sends it to every character, like `/hb team`. To move it again later, type `/hb frame unlock`.
+Every HaploBox frame on screen (the team frame, the **Lead** button and the buff and debuff windows) moves in one place: type `/hb unlock`, press the **Unlock mode** key binding, or click **Move frames (unlock mode)** on the **Look** page of the settings. A faint grid appears, with a box over each frame (also over frames that are hidden right now) and a banner at the top. Drag a box to move its frame; it snaps to the grid and lines up with the other frames' edges and the middle of the screen (switch **Snap** off in the banner to place it freely, and **Grid** to hide the lines). Click a box and use the arrow keys to nudge it one step (Shift: ten). Drag the team frame's corner to resize it. Right-click a box to put that frame back where it starts; **Reset all** puts every frame back. **Done** or Esc closes it, and so does combat, because the game does not let protected frames move then: a drag or resize that is still going is undone. Positions are kept after `/reload`.
 
-![The unlocked frame with its drag bar, Lock button and resize corner](docs/unlocked.png)
+The slim strip above the team frame keeps the gear and the **Send team** button: the gear opens quick settings for the frame (what it shows, scale) with a link to the full settings, and **Send team** makes the current group the team and sends it to every character, like `/hb team`. Right-clicking the **TEAM** line or typing `/hb quick` opens the quick settings too. Changes made in combat apply when combat ends.
+
 
 By default the frame shows on the leader only. Any other character can show it too: `/hb frame show` on that character. Your healer is the obvious candidate.
 
@@ -204,7 +205,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | Command | What it does |
 |---|---|
 | `/hb frame auto\|show\|hide` | Show the frame on this character: `auto` = only on the leader. |
-| `/hb frame lock\|unlock` | Lock it in place, or unlock it to move and resize. |
+| `/hb unlock` | Unlock mode: move and resize HaploBox frames (again to close; also `/hb frame unlock`, and `/hb frame lock` closes it). |
 | `/hb frame colors` | Turn class colours on or off. |
 | `/hb frame xp\|gold\|bags\|ammo\|buffs` | Show or hide level and XP, gold, free bag slots, ammo, or buffs. |
 | `/hb frame scale 0.8` | Scale the whole frame (0.5 to 2). |
@@ -238,6 +239,7 @@ Prefer keys to typing? Bind them under **Esc > Options > Keybindings > AddOns > 
 | Accept the team offered by a new leader | Same as **Accept** in the popup or `/hb accept`. |
 | Make my target the leader | Same as `/hb leader` with the leader targeted. |
 | My role: tank / healer / dps | Same as the role buttons or `/hb role`. |
+| Unlock mode: move HaploBox frames | Same as `/hb unlock`: opens unlock mode, or closes it. |
 
 ---
 
@@ -294,7 +296,7 @@ To check changes outside the game, run `python tests/run.py` (needs `pip install
 - **Settings:** stored per account in `HaploBoxDB`. The team (leader, roles, order) is stored in `HaploBoxTeam`.
 - **Modules:** each part is a module in its own file, declared with `HB.NewModule(id, { title, default, defaults, options, OnEnable })`. A module registers its events, addon message kinds, `/hb` words and core callbacks in `OnEnable`, which runs once while the addon loads (ADDON_LOADED, before PLAYER_LOGIN) and only when the module is on. If `OnEnable` fails, none of those registrations take effect; frames or hooks it made before the error stay, so a module registers first and makes frames last. `options` lists its settings by section; the settings window shows them only while the module runs. `HB.IsModuleOn(id)` is the saved choice for the next load, `HB.GetModule(id).enabled` whether it runs now.
 
-**Taking over as leader:** on the toon that should lead, click its **Lead** button, press **Take over as leader** (a key binding you set) or type `/hb lead` (also from a macro). The Lead button shows on every team member that is not the leader, in a party (also with someone outside the team in it); Shift-drag moves it, and its setting on the **Leader handover and follow/assist keys** page hides it. A mouse click reaches the game even when a window tool such as WoWWindowKit keeps the F keys, so after a window swap one click is enough, also in combat. The team keeps its order and roles; every toon with the same team switches to the new leader at once, and their Follow, Assist and cast buttons follow when combat ends. The toon holding the game's party lead (the crown) passes it to the new leader too, so the loot setting follows. In combat the game does not allow that, so it happens when combat ends; if the game still refuses, it asks you to promote the new leader by hand. Nothing changes by itself when a leader dies or disconnects. The HaploBox leader can differ from the party leader, whose row has a small crown.
+**Taking over as leader:** on the toon that should lead, click its **Lead** button, press **Take over as leader** (a key binding you set) or type `/hb lead` (also from a macro). The Lead button shows on every team member that is not the leader, in a party (also with someone outside the team in it); unlock mode moves it, and its setting on the **Leader handover and follow/assist keys** page hides it. A mouse click reaches the game even when a window tool such as WoWWindowKit keeps the F keys, so after a window swap one click is enough, also in combat. The team keeps its order and roles; every toon with the same team switches to the new leader at once, and their Follow, Assist and cast buttons follow when combat ends. The toon holding the game's party lead (the crown) passes it to the new leader too, so the loot setting follows. In combat the game does not allow that, so it happens when combat ends; if the game still refuses, it asks you to promote the new leader by hand. Nothing changes by itself when a leader dies or disconnects. The HaploBox leader can differ from the party leader, whose row has a small crown.
 
 **Follow and assist keys:** bind **Follow the leader**, **Assist the leader** and **Follow the healer** under Keybindings > AddOns > HaploBox (no keys are assigned). They use the leader's name, not a party slot. Follow the healer follows the one team member with the healer role; with none or several it does nothing, and the healer itself follows the leader. On the leader, Follow the leader and Assist the leader do nothing, and Follow the healer follows the healer (if the healer also follows the leader, they follow each other). All three do nothing solo and in a raid; someone outside the team in the party changes nothing (only team members count, also for the healer role). If the group changes in combat, they update when combat ends and a line under the team frame says so. `/hb controls` shows what each key does now. Not yet checked in the game. `/click HaploBoxAssistLeader` also works inside your own macro, without any character names, for spells that must not toggle off or for melee: `/click HaploBoxAssistLeader` then `/cast !Shoot`, or then `/startattack`. Unlike HaploBoxAssist this changes your own target to the leader's; when it does nothing (solo, in a raid, or the leader has no target), the next line uses your current target.
 

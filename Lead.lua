@@ -373,7 +373,7 @@ end
 -- outside the team in it changes nothing): clicking it takes over as leader (the same as /hb lead), also in
 -- combat. Mouse clicks reach the game even when a window tool keeps the F keys.
 -- Not secure: it only sends the handover; the followers' secure buttons follow
--- once combat ends. Shift-drag moves it; Settings > Follow & alerts hides it.
+-- once combat ends. Unlock mode moves it; its setting hides it.
 local leadBtn
 local function leadPlace(b)
 	b:ClearAllPoints()
@@ -394,35 +394,51 @@ local function leadWanted()
 	return not HB.IAmLeader()
 end
 
-function HB.UpdateLeadButton()
-	if not M.enabled then return end
+local function ensureLeadButton()
 	if not leadBtn then
 		local b = CreateFrame("Button", "HaploBoxLeadButton", UIParent, "UIPanelButtonTemplate")
 		b:SetSize(64, 22)
 		b:SetText("Lead")
-		b:SetMovable(true)
 		b:SetClampedToScreen(true)
-		b:RegisterForDrag("LeftButton")
-		b:SetScript("OnDragStart", function(self) if IsShiftKeyDown() then self:StartMoving() end end)
-		b:SetScript("OnDragStop", function(self)
-			self:StopMovingOrSizing()
-			local x, y = self:GetCenter()
-			if x and y then HB.db.leadPos = { "CENTER", "BOTTOMLEFT", x, y } end
-		end)
 		b:SetScript("OnClick", function() HB.TakeLead() HB.UpdateLeadButton() end)
 		b:SetScript("OnEnter", function(self)
 			if not GameTooltip then return end
 			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
 			GameTooltip:SetText("Take over as leader")
-			GameTooltip:AddLine("The team follows and assists this toon. Shift-drag to move.", 1, 1, 1, true)
+			GameTooltip:AddLine("The team follows and assists this toon. Move it in unlock mode (/hb unlock).", 1, 1, 1, true)
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 		leadPlace(b)
 		leadBtn = b
 	end
-	leadBtn:SetShown(leadWanted())
+	return leadBtn
 end
+
+local previewing = false  -- unlock mode shows the button wherever it will appear
+
+function HB.UpdateLeadButton()
+	if not M.enabled then return end
+	ensureLeadButton():SetShown(previewing or leadWanted())
+end
+
+M.unlock = {
+	title = "Lead button",
+	frame = function() return leadBtn end,
+	place = function(left, top)
+		local b = ensureLeadButton()
+		HB.db.leadPos = { "CENTER", "BOTTOMLEFT", left + (b:GetWidth() or 0) / 2, top - (b:GetHeight() or 0) / 2 }
+		leadPlace(b)
+	end,
+	reset = function()
+		HB.db.leadPos = nil
+		if leadBtn then leadPlace(leadBtn) end
+	end,
+	preview = function(on)
+		previewing = on
+		HB.UpdateLeadButton()
+	end,
+}
 
 function M:OnEnable()
 	self:RegisterComm("H", onHandover)
@@ -437,6 +453,7 @@ function M:OnEnable()
 		self:RegisterEvent(e, function() C_Timer.After(0.2, HB.UpdateLeadButton) end)
 	end
 	makeButtons()
+	HB.Unlock.Register("lead", M.unlock)
 	table.insert(HB.RowHooks.create, makeCrown)
 	table.insert(HB.RowHooks.refresh, crown)
 	table.insert(HB.RowHooks.clear, function(r) r.partyLead:Hide() end)
