@@ -20,7 +20,7 @@ Pair-agreed design (PLAN claude:1/rev, DESIGN_AGREED codex:3). To be completed w
 - [x] **01.4** (agent) Dependency-off tests: teamframe off with follow on, death off, nodes off; no errors on events; secure buttons exist only when their module is on (PM-2).
 - [x] **01.5** (agent) Options built from the registry: settings items live in their module file, plus a Modules section with one on/off toggle per module and a /reload prompt (shown in today's settings page; subject 03 moves it into the new window). Acceptance: a table in the Progress log maps every existing setting and independent switch to its module and option after the refactor (none lost), and lists every feature inside a module that has no switch of its own today; each gets a switch or a recorded decision why not.
 - [x] **01.6** (agent) README "Modules" section and docs/design-notes.md updated for the module structure.
-- [ ] **01.7** (product-owner) Play the branch in game on the team (junction to the worktree): follow, invites, loot, quests, heals, macros, team frame unchanged; toggle one module off and on.
+- [ ] **01.7** (product-owner) Play the branch in game on the team (junction to the worktree): follow, invites, loot, quests, heals, macros, team frame unchanged; toggle one module off and on. Then a mixed-version check: the branch on one toon and v0.9.0 on another; follow alerts, stats, whispers and a quest share go both ways (settles PM-3).
 
 ### Settings map (01.5)
 
@@ -60,8 +60,15 @@ Shared switches, kept on purpose (KISS; split only when the owner asks):
 ## Hindsight checkpoint
 > Run after all boxes are complete, before marking the subject DONE in §5, with the plan's Captain Hindsight prompt. Sections: Keep; Fix before closing; Record; Risk; Verdict.
 
-- [ ] Captain Hindsight review recorded
+- [x] Captain Hindsight review recorded
 - [ ] Verdict is `CLOSE`
+
+Captain Hindsight, 2026-12-02 (boxes 01.1-01.6; 01.7 open):
+- Keep: registry with staged registrations; core reduced to team state (kinds M R F T S); every file-scope frame, hook and timer moved into OnEnable; settings declared beside their module; dependency-off tests generated from the registry; mutation checks for each new test.
+- Fix before closing: none in code or docs. 01.7 (owner, in game) is open.
+- Record: D010 (shared switches, SetOption checks stay in Core); PM-1 and PM-2 Prevented, PM-3 Inconclusive until 01.7; CH-MISS-1 (saved vs running state) with its lesson already in lessons.md.
+- Risk: nothing has run in the game yet: taint from secure buttons made in OnEnable during ADDON_LOADED, the settings canvas with the new Modules section, and a mixed-version team are only covered by the offline harness.
+- Verdict: DO NOT CLOSE. Smallest action: the owner plays the branch (01.7) and switches one module off and on.
 
 ## Progress log
 > One line per slice: date · slice number · box IDs · what shipped · how verified · checkpoint commit/push status.

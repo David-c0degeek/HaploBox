@@ -1,6 +1,6 @@
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
-| 01.7 | product-owner | Play the branch in game on the team; toggle a module off and on | 01 | TODO | |
+| 01.7 | product-owner | Play the branch in game on the team; toggle a module off and on; then the branch on one toon and v0.9.0 on another: follow alerts, stats, whispers and a quest share both ways | 01 | TODO | |
 | 02.6 | product-owner | Check the style kit and tooltips in game against concept/UI.webp | 02 | TODO | |
 | 03.6 | product-owner | Check every setting in the new options window | 03 | TODO | |
 | 04.5 | product-owner | Move, snap and reset every element; check after /reload | 04 | TODO | |
