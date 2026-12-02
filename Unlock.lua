@@ -61,27 +61,87 @@ end
 -- ---------------------------------------------------------------- snapping
 -- The top-left corner a drop at (l, t) snaps to: an edge or centre of another mover
 -- or the screen centre within SNAP, else the grid. Off: where it was dropped.
+-- Also returns the line each axis lines up with (gx, gy), nil on the grid.
 local function snapped(m, l, t)
 	if not U.snap then return l, t end
 	local w, h = m:GetWidth(), m:GetHeight()
-	local bx, by
-	local function tryX(nl) if math.abs(nl - l) <= SNAP and (not bx or math.abs(nl - l) < math.abs(bx - l)) then bx = nl end end
-	local function tryY(nt) if math.abs(nt - t) <= SNAP and (not by or math.abs(nt - t) < math.abs(by - t)) then by = nt end end
+	local bx, by, gx, gy
+	-- nl: the corner that lines up, line: where the shared edge or centre is
+	local function tryX(nl, line)
+		if math.abs(nl - l) <= SNAP and (not bx or math.abs(nl - l) < math.abs(bx - l)) then bx, gx = nl, line end
+	end
+	local function tryY(nt, line)
+		if math.abs(nt - t) <= SNAP and (not by or math.abs(nt - t) < math.abs(by - t)) then by, gy = nt, line end
+	end
 	for _, o in pairs(movers) do
 		if o ~= m and o:IsShown() then
 			local ol, ot, ow, oh = o:GetLeft(), o:GetTop(), o:GetWidth(), o:GetHeight()
 			if ol and ot then
-				tryX(ol) tryX(ol + ow) tryX(ol - w) tryX(ol + ow - w) tryX(ol + ow / 2 - w / 2)
-				tryY(ot) tryY(ot - oh) tryY(ot + h) tryY(ot - oh + h) tryY(ot - oh / 2 + h / 2)
+				tryX(ol, ol) tryX(ol + ow, ol + ow) tryX(ol - w, ol) tryX(ol + ow - w, ol + ow)
+				tryX(ol + ow / 2 - w / 2, ol + ow / 2)
+				tryY(ot, ot) tryY(ot - oh, ot - oh) tryY(ot + h, ot) tryY(ot - oh + h, ot - oh)
+				tryY(ot - oh / 2 + h / 2, ot - oh / 2)
 			end
 		end
 	end
 	local cx, cy = (UIParent:GetWidth() or 0) / 2, (UIParent:GetHeight() or 0) / 2
-	tryX(cx - w / 2)
-	tryY(cy + h / 2)
+	tryX(cx - w / 2, cx)
+	tryY(cy + h / 2, cy)
 	-- the grid starts at the screen centre, like the lines drawn
-	return bx or cx + math.floor((l - cx) / GRID + 0.5) * GRID, by or cy + math.floor((t - cy) / GRID + 0.5) * GRID
+	return bx or cx + math.floor((l - cx) / GRID + 0.5) * GRID, by or cy + math.floor((t - cy) / GRID + 0.5) * GRID, gx, gy
 end
+
+-- ---------------------------------------------------------------- guides
+-- While a frame is dragged: faint lines along its edges and a red line where it
+-- will line up with another frame or the screen centre (like Blizzard's Edit Mode).
+local guides
+local function guideLine(vertical, r, g, b, a)
+	local t = guides:CreateTexture(nil, "OVERLAY")
+	t:SetColorTexture(r, g, b, a)
+	t.vertical = vertical
+	t:Hide()
+	return t
+end
+
+local function placeLine(t, at)
+	t:ClearAllPoints()
+	if t.vertical then
+		t:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", at, 0)
+		t:SetSize(1, UIParent:GetHeight() or 0)
+	else
+		t:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, at)
+		t:SetSize(UIParent:GetWidth() or 0, 1)
+	end
+	t:Show()
+end
+
+local function hideGuides()
+	if not guides then return end
+	for _, t in pairs(guides.lines) do t:Hide() end
+end
+
+local function showGuides(m)
+	if not guides then
+		guides = CreateFrame("Frame", nil, UIParent)
+		guides:SetAllPoints(UIParent)
+		guides:SetFrameStrata("FULLSCREEN_DIALOG")
+		guides.lines = {
+			left = guideLine(true, 1, 1, 1, 0.25), right = guideLine(true, 1, 1, 1, 0.25),
+			top = guideLine(false, 1, 1, 1, 0.25), bottom = guideLine(false, 1, 1, 1, 0.25),
+			x = guideLine(true, 1, 0.15, 0.15, 0.9), y = guideLine(false, 1, 0.15, 0.15, 0.9),
+		}
+	end
+	hideGuides()
+	if not U.snap then return end
+	local l, t, w, h = m:GetLeft(), m:GetTop(), m:GetWidth(), m:GetHeight()
+	if not (l and t) then return end
+	local L = guides.lines
+	placeLine(L.left, l) placeLine(L.right, l + w) placeLine(L.top, t) placeLine(L.bottom, t - h)
+	local _, _, gx, gy = snapped(m, l, t)
+	if gx then placeLine(L.x, gx) end
+	if gy then placeLine(L.y, gy) end
+end
+U.Guides = function() return guides and guides.lines end
 
 -- the element takes the new corner; the mover follows its frame
 local function commit(m, l, t)
@@ -89,8 +149,11 @@ local function commit(m, l, t)
 	lay(m)
 end
 
+local function stopHold(m) if m then m.held, m.holdTime = nil, nil end end
+
 local function select(m)
 	local old = selected
+	stopHold(old)
 	selected = m
 	for _, o in pairs(movers) do o:EnableKeyboard(o == m) end
 	if old then paint(old) end
@@ -99,6 +162,14 @@ end
 
 -- ---------------------------------------------------------------- movers
 local NUDGE = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
+local REPEAT_DELAY, REPEAT_STEP = 0.35, 0.04  -- a held arrow key: first repeat, then every step
+
+-- one step (Shift: ten) in direction d
+local function nudge(m, d)
+	local step = IsShiftKeyDown() and 10 or 1
+	local l, t = m:GetLeft(), m:GetTop()
+	if l and t then commit(m, l + d[1] * step, t + d[2] * step) end
+end
 
 local function resizeGrip(m)
 	local g = CreateFrame("Button", nil, m)
@@ -149,6 +220,7 @@ local function createMover(el)
 	m:SetScript("OnDragStart", function(self)
 		if InCombatLockdown() then return end
 		select(self)
+		stopHold(self)
 		self.dragging = true
 		self:StartMoving()
 	end)
@@ -156,6 +228,7 @@ local function createMover(el)
 		if not self.dragging then return end
 		self.dragging = false
 		self:StopMovingOrSizing()
+		hideGuides()
 		-- a release that comes after combat started moves nothing: the frame may be protected
 		if InCombatLockdown() then lay(self) return end
 		local l, t = self:GetLeft(), self:GetTop()
@@ -179,9 +252,24 @@ local function createMover(el)
 			return
 		end
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
-		local step = IsShiftKeyDown() and 10 or 1
-		local l, t = self:GetLeft(), self:GetTop()
-		if l and t then commit(self, l + d[1] * step, t + d[2] * step) end
+		if self.dragging then return end
+		nudge(self, d)
+		self.held, self.holdTime = key, 0  -- held down: repeats after REPEAT_DELAY
+	end)
+	m:SetScript("OnKeyUp", function(self, key) if self.held == key then stopHold(self) end end)
+	-- runs every frame: repeats a held arrow key, draws guides while dragging
+	m:SetScript("OnUpdate", function(self, elapsed)
+		if InCombatLockdown() then return end
+		if self.dragging then showGuides(self) return end
+		if not self.held then return end
+		self.holdTime = self.holdTime + (elapsed or 0)
+		local n = 0
+		while self.held and self.holdTime >= REPEAT_DELAY and n < 5 do  -- at most 5 steps after a stutter
+			self.holdTime = self.holdTime - REPEAT_STEP
+			nudge(self, NUDGE[self.held])
+			n = n + 1
+		end
+		if n == 5 then self.holdTime = REPEAT_DELAY - REPEAT_STEP end
 	end)
 	m:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
@@ -211,8 +299,10 @@ local function cancelGestures()
 			m.grip.resizing = false
 			m.el.resize.cancel()
 		end
+		stopHold(m)
 		m:EnableKeyboard(false)
 	end
+	hideGuides()
 	selected = nil
 end
 
