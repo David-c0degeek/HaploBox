@@ -6,16 +6,23 @@ local INTERNAL = {}  -- saved keys that are not settings (none today; position a
 test("every saved setting appears exactly once in the settings window", function()
 	login({}, standardTeam("Haplo"))
 	local seen = {}
-	for _, sec in ipairs(HB.SETTINGS) do
-		for _, it in ipairs(sec.items or {}) do
+	local function count(items)
+		for _, it in ipairs(items or {}) do
 			if it[2] ~= "action" then seen[it[1]] = (seen[it[1]] or 0) + 1 end
 		end
-		for _, snd in ipairs(sec.sounds or {}) do seen["sound:" .. snd[1]] = (seen["sound:" .. snd[1]] or 0) + 1 end
+	end
+	for _, page in ipairs(HB.SettingPages()) do
+		if page.module then
+			for _, g in ipairs(page.groups) do count(g.items) end
+		else
+			count(page.sec.items)
+			for _, snd in ipairs(page.sec.sounds or {}) do seen["sound:" .. snd[1]] = (seen["sound:" .. snd[1]] or 0) + 1 end
+		end
 	end
 	for key, default in pairs(HB.DEFAULTS) do
 		if key == "sounds" then
 			for s in pairs(default) do eq(seen["sound:" .. s], 1, "sound " .. s) end
-		elseif key:match("^node") and not HB.NODES_ON then
+		elseif key:match("^node") and not HB.IsModuleOn("nodes") then
 			eq(seen[key], nil, "nodes module off: " .. key .. " hidden")
 		elseif not INTERNAL[key] then
 			eq(seen[key], 1, "setting " .. key)
@@ -79,33 +86,86 @@ test("quick settings open from the gear and the TEAM line, and change the same s
 	eq(quick:IsShown(), false, "Open full settings closes the popup")
 end)
 
-test("locked frames keep a gear to reach the quick settings", function()
+test("the strip above the frame keeps Send team and the gear, and moves nothing", function()
 	party("Elya", "Nyra")
-	login({ teamLocked = true, teamShowGold = false, teamShowBags = false }, standardTeam("Haplo"))
+	login({ teamShowGold = false, teamShowBags = false }, standardTeam("Haplo"))
 	local frame = HaploBoxPartyFrame
-	eq(frame.handle.shown, false, "bar hidden while locked")
+	eq(frame.handle.shown ~= false, true, "strip shown")
+	eq(frame.sendButton.shown ~= false, true, "Send team")
+	assert(frame.gearButton, "gear")
+	eq(frame.handle.scripts and frame.handle.scripts.OnDragStart, nil, "the strip does not drag")
+	eq(frame.footer.scripts.OnDragStart, nil, "nor the TEAM line")
 	eq(frame.footer.shown, false, "TEAM line hidden without gold and bags")
-	eq(frame.gearTab.shown, true, "gear still there")
+	eq(HB.db.teamLocked, nil, "no lock setting")
 end)
 
-test("locking in combat waits for the end of combat", function()
+test("a team frame change in combat waits for the end of combat", function()
 	party("Elya", "Nyra")
 	login({}, standardTeam("Haplo"))
-	local frame = HaploBoxPartyFrame
-	eq(frame.handle.shown, true, "unlocked")
 	W.combat = true
 	HB.ToggleQuickSettings()
-	local lock = HB.QuickSettingsFrame().controls.teamLocked
-	lock:SetChecked(true)
-	lock.scripts.OnClick(lock)
-	eq(HB.db.teamLocked, true, "saved")
-	eq(frame.handle.shown, true, "frame untouched in combat")
+	local colors = HB.QuickSettingsFrame().controls.teamClassColors
+	colors:SetChecked(false)
+	colors.scripts.OnClick(colors)
+	eq(HB.db.teamClassColors, false, "saved")
 	assert(HB.QuickSettingsFrame().deferred.text:find("after combat"), "popup says it waits")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(frame.handle.shown, false, "applied after combat")
 	eq(HB.QuickSettingsFrame().deferred.text, "", "the open popup drops the combat note")
 	W.combat = true
 	fire("PLAYER_REGEN_DISABLED")
 	assert(HB.QuickSettingsFrame().deferred.text:find("after combat"), "and shows it again in combat")
+end)
+
+-- one test per module: each login builds the window once, as in the game
+for _, m in ipairs(HB.modules) do
+	local id = m.id
+	test("module " .. id .. " switched off takes its settings out of the window; the others stay", function()
+		login({ modules = { [id] = false, nodes = id ~= "nodes" } }, standardTeam("Haplo"))
+		for _, items in pairs(HB.GetModule(id).options or {}) do
+			for _, it in ipairs(items) do eq(HB.FindSetting(it[1]), nil, it[1] .. " hidden") end
+		end
+		for _, other in ipairs(HB.modules) do
+			if other.id ~= id then
+				for _, items in pairs(other.options or {}) do
+					for _, it in ipairs(items) do assert(HB.FindSetting(it[1]), it[1] .. " still shown") end
+				end
+			end
+		end
+	end)
+end
+
+test("the Modules section switches a module for the next load only", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("modules")
+	local cb = HB.SettingControls["module:loot"][1]
+	eq(cb:GetChecked(), true, "shows the module on")
+	cb:SetChecked(false)
+	cb.scripts.OnClick(cb)
+	eq(HB.db.modules.loot, false, "saved off")
+	eq(HB.GetModule("loot").enabled, true, "still running until /reload")
+	assert(printedMatching("after |cffffff00/reload") > 0, "says when")
+	reloadUI(0)
+	eq(HB.GetModule("loot").enabled, false, "off after the reload")
+	eq(HB.FindSetting("autoFFA"), nil, "its setting is gone")
+	HB.OpenOptions("modules")
+	local nodes = HB.SettingControls["module:nodes"][1]
+	nodes:SetChecked(true)
+	nodes.scripts.OnClick(nodes)
+	eq(HB.IsModuleOn("nodes"), true, "a module off by default can be switched on")
+end)
+
+test("quick settings with the team frame switched off say so", function()
+	login({ modules = { teamframe = false } }, standardTeam("Haplo"))
+	HB.ToggleQuickSettings()
+	eq(HB.QuickSettingsFrame(), nil, "no popup")
+	assert(printedMatching("team frame is switched off") > 0, "says why")
+end)
+
+test("a module with settings for a section that does not exist is reported", function()
+	HB.NewModule("probe", { options = { nowhere = { { "probeX", "toggle", "x" } } } })
+	login({}, standardTeam("Haplo"))
+	eq(HB.FindSetting("probeX"), nil, "not added")
+	local ok, err = pcall(HB.CreateOptions)
+	assert(not ok and tostring(err):find("module probe: no settings section nowhere"), "the error names module and section: " .. tostring(err))
 end)

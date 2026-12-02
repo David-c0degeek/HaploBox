@@ -14,7 +14,36 @@
 -- marker "seen by <toon> <n> min ago" until it expires or someone gathers there. A
 -- marker never claims that the node is there now; a missing report proves nothing.
 local HB = HaploBox
-if not HB.NODES_ON then return end  -- the module is off for now (see Core.lua)
+
+-- Off by default: not yet checked in the game (owner).
+local M = HB.NewModule("nodes", {
+	title = "Gathering nodes",
+	default = false,
+	defaults = {
+		nodeShare = true,   -- followers: send gathering nodes I hover or gather to the leader
+		nodeUnknown = false,  -- followers: also share minimap icons whose tooltip the client keeps secret, as "?"
+		nodeUnknownShow = true,   -- leader: show those "?" markers
+		nodeShow = true,   -- leader: show the team's gathering nodes on the minimap
+		nodeHerbs = true,   -- leader: herbs among them
+		nodeOre = true,   -- leader: ore among them
+		nodeExpiry = "10",   -- leader: minutes a marker stays
+	},
+	options = {
+		nodes = {
+			{ "nodeShare", "toggle", "Send herbs and ore I hover on the minimap or gather to the leader", who = "followers",
+				help = "Only what you yourself hover or gather. Not yet checked in the game." },
+			{ "nodeUnknown", "toggle", "Also send minimap icons whose name the game hides, as \"?\"", who = "followers",
+				help = "WoW Forever hides the name of minimap nodes from addons. This sends only where you hovered such an icon (a herb, ore, a chest...), never what it is. Off by default." },
+			{ "nodeShow", "toggle", "Show the team's herbs and ore on my minimap", who = "leader" },
+			{ "nodeUnknownShow", "toggle", "Unknown \"?\" icons", who = "leader" },
+			{ "nodeHerbs", "toggle", "Herbs", who = "leader" },
+			{ "nodeOre", "toggle", "Ore", who = "leader" },
+			{ "nodeExpiry", "cycle", "Markers last", choices = { "5", "10", "20", "30" },
+				text = { ["5"] = "5 min", ["10"] = "10 min", ["20"] = "20 min", ["30"] = "30 min" }, who = "leader" },
+			{ "clearNodes", "action", "Clear the markers", run = function() HB.ClearNodeMarkers() end },
+		},
+	},
+})
 
 local MERGE = 0.003      -- map units: reports this close together are the same node
 -- "?" markers (owner limits after seeing them in the game): wider merge, short life,
@@ -121,7 +150,6 @@ local function minimapScale()
 	end
 	return yards / width, facing, width
 end
-HB.NodeMinimapScale = minimapScale
 
 -- Screen offset on the minimap (pixels, y up) to a map position.
 local function offsetToMap(sx, sy)
@@ -151,7 +179,6 @@ local function mapToOffset(mapID, x, y, snap)
 	local east, north = (x - snap.px) * snap.w, (snap.py - y) * snap.h
 	return (east * snap.c + north * snap.s) / snap.ypp, (-east * snap.s + north * snap.c) / snap.ypp
 end
-HB.NodeMapToOffset = mapToOffset
 
 -- ---------------------------------------------------------------- follower: send
 local queue, recent = {}, {}
@@ -218,7 +245,6 @@ local function report(src, name, kind, mapID, x, y)
 end
 
 function HB.ClearNodeQueue() wipe(queue) end
-function HB.NodeQueueSize() return #queue end
 
 -- hover: the game's minimap tooltip, while the player's own cursor is on it
 local function stripEscapes(s)
@@ -437,11 +463,6 @@ local function onTooltipUpdate()
 	safeTooltip()
 end
 
-if GameTooltip then
-	pcall(GameTooltip.HookScript, GameTooltip, "OnShow", safeTooltip)
-	pcall(GameTooltip.HookScript, GameTooltip, "OnUpdate", onTooltipUpdate)
-	pcall(hooksecurefunc, GameTooltip, "SetText", safeTooltip)
-end
 
 -- gather: the player's own Herb Gathering or Mining cast, matched by cast GUID
 local GATHER = {}
@@ -500,7 +521,7 @@ local function prune()
 	while #tombs > MAX_TOMBS do table.remove(tombs) end
 end
 
-function HB.OnNodeReport(sender, msg)
+local function onNodeReport(sender, msg)
 	-- kept while hidden too, so a gather seen meanwhile still removes its marker
 	local function drop(reason) HB.debug("node report from " .. sender .. " ignored: " .. reason) end
 	if #msg > 120 then drop("too long") return end
@@ -587,7 +608,7 @@ function HB.OnNodeReport(sender, msg)
 end
 
 function HB.NodeMarkers() return markers end
-function HB.ClearNodeMarkers() wipe(markers) wipe(tombs) refresh() end
+local function clearMarkers() wipe(markers) wipe(tombs) refresh() end
 
 local function shown(m)
 	if m.kind == "u" then return HB.db.nodeUnknownShow end
@@ -633,7 +654,7 @@ end
 local ICON = { h = "Interface\\Icons\\INV_Misc_Flower_02", o = "Interface\\Icons\\INV_Ore_Copper_01",
 	u = "Interface\\Icons\\INV_Misc_QuestionMark" }
 
-local updater = CreateFrame("Frame")
+local updater  -- made in OnEnable
 local elapsed = 0
 
 function refresh()
@@ -670,7 +691,6 @@ function refresh()
 	for i = used + 1, #pins do pins[i]:Hide() pins[i].marker = nil end
 	updater:SetShown(#markers > 0)
 end
-HB.RefreshNodePins = refresh
 
 function HB.NodePinsShown()
 	local out = {}
@@ -679,17 +699,10 @@ function HB.NodePinsShown()
 end
 HB.NodePinTooltip = pinTooltip
 
-updater:Hide()
-updater:SetScript("OnUpdate", function(_, dt)
-	elapsed = elapsed + (dt or 0)
-	if elapsed < 0.1 then return end
-	elapsed = 0
-	refresh()
-end)
 
-function HB.NodesCommand(rest)
+local function nodesCommand(rest)
 	if (rest or ""):lower() == "clear" then
-		HB.ClearNodeMarkers()
+		clearMarkers()
 		HB.print("gathering markers cleared")
 		return
 	end
@@ -699,13 +712,28 @@ function HB.NodesCommand(rest)
 		.. ". /hb nodes clear removes them. Not yet checked in the game.")
 end
 
-local ev = CreateFrame("Frame")
-ev:SetScript("OnEvent", function(_, event, ...)
-	if event:find("^UNIT_SPELLCAST") then onCast(event, ...) return end
-	refresh()
-end)
-for _, e in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
-	"UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED_QUIET", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA",
-	"PARTY_LEADER_CHANGED", "GROUP_ROSTER_UPDATE" }) do
-	pcall(ev.RegisterEvent, ev, e)
+function M:OnEnable()
+	self:RegisterComm("N", onNodeReport)
+	self:RegisterSlash("nodes", nodesCommand, "[clear] - gathering nodes the followers found (not yet checked in the game)")
+	for _, e in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
+		"UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED_QUIET" }) do
+		self:RegisterEvent(e, function(...) onCast(e, ...) end)
+	end
+	for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PARTY_LEADER_CHANGED", "GROUP_ROSTER_UPDATE" }) do
+		self:RegisterEvent(e, function() refresh() end)
+	end
+	updater = CreateFrame("Frame")
+	updater:Hide()
+	updater:SetScript("OnUpdate", function(_, dt)
+		elapsed = elapsed + (dt or 0)
+		if elapsed < 0.1 then return end
+		elapsed = 0
+		refresh()
+	end)
+	if GameTooltip then
+		pcall(GameTooltip.HookScript, GameTooltip, "OnShow", safeTooltip)
+		pcall(GameTooltip.HookScript, GameTooltip, "OnUpdate", onTooltipUpdate)
+		pcall(hooksecurefunc, GameTooltip, "SetText", safeTooltip)
+	end
+	HB.RefreshNodePins, HB.ClearNodeMarkers = refresh, clearMarkers
 end

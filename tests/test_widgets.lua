@@ -1,0 +1,162 @@
+-- HaploBox's own widgets in the settings window: switches, dropdowns, inputs, the
+-- sidebar state and the Reload UI button.
+
+local function sameColor(c, r, g, b) return c and math.abs(c[1] - r) < 1e-6 and math.abs(c[2] - g) < 1e-6 and math.abs(c[3] - b) < 1e-6 end
+
+test("a switch shows its state in the accent colour and saves through the setter", function()
+	login({ autoFFA = true }, standardTeam("Haplo"))
+	HB.OpenOptions("loot")
+	local t = HB.SettingControls.autoFFA[1]
+	eq(t:GetChecked(), true, "on")
+	local r, g, b = HB.Style.Color("accent")
+	assert(sameColor(t.track.color, r, g, b), "accent track while on")
+	t:SetChecked(false)
+	t.scripts.OnClick(t)
+	t.scripts.PostClick(t)
+	eq(HB.db.autoFFA, false, "saved")
+	assert(not sameColor(t.track.color, r, g, b), "grey track while off")
+end)
+
+test("a dropdown lists the choices, saves the pick and closes", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("teamframe")
+	local d = HB.SettingControls.teamFrame[1]
+	eq(d.value, "auto", "shows the current value")
+	d.scripts.OnClick(d)
+	local menu = HB.UI.OpenMenu()
+	assert(menu, "the list opens")
+	local pick
+	for _, row in ipairs(menu.rows) do if row:IsShown() and row.value == "show" then pick = row end end
+	assert(pick, "a row per choice")
+	pick.scripts.OnClick(pick)
+	eq(HB.db.teamFrame, "show", "saved through the setter")
+	eq(HB.UI.OpenMenu(), nil, "closed after the pick")
+	eq(d.value, "show", "the box shows the new value")
+	d.scripts.OnClick(d)
+	d.scripts.OnClick(d)
+	eq(HB.UI.OpenMenu(), nil, "a second click on the box closes it")
+end)
+
+test("an open dropdown list never outlives its page or the window", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("teamframe")
+	local d = HB.SettingControls.teamFrame[1]
+	d.scripts.OnClick(d)
+	assert(HB.UI.OpenMenu(), "open")
+	HB.OpenOptions("look")
+	eq(HB.UI.OpenMenu(), nil, "closed by a page change")
+	local font = HB.SettingControls.styleFont[1]
+	font.scripts.OnClick(font)
+	assert(HB.UI.OpenMenu(), "open again")
+	HB.ShowSettingsSearch("ammo")
+	eq(HB.UI.OpenMenu(), nil, "closed by a search")
+	HB.OpenOptions("look")
+	font.scripts.OnClick(font)
+	local win = HB.SettingsWindow()
+	win:Hide()
+	win.scripts.OnHide(win)
+	eq(HB.UI.OpenMenu(), nil, "closed with the window")
+	HB.OpenOptions("look")
+	eq(HB.UI.OpenMenu(), nil, "reopening the window brings no list back")
+end)
+
+test("the search box shows its hint only while empty and not focused", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions()
+	local box = HB.SettingsWindow().search
+	eq(box.placeholder.shown, true, "hint while empty")
+	box:SetText("loot")
+	box:Paint()
+	eq(box.placeholder.shown, false, "no hint with text")
+	box:SetText("")
+	box.focused = true
+	box:Paint()
+	eq(box.placeholder.shown, false, "no hint while typing")
+end)
+
+test("sidebar dots and the Reload UI button show parts waiting for /reload", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("loot")
+	local rows = HB.SettingsSideRows()
+	eq(rows.loot.dot.state, "on", "on")
+	eq(rows.team.dot, nil, "general pages have no dot")
+	eq(rows.loot.bar.shown, true, "the open page is marked")
+	eq(rows.look.bar.shown, false, "the others are not")
+	local win = HB.SettingsWindow()
+	eq(win.reload.highlight, false, "nothing waits")
+	local t = HB.SettingControls["module:loot"][1]
+	t:SetChecked(false)
+	t.scripts.OnClick(t)
+	eq(rows.loot.dot.state, "reload", "waits for /reload")
+	eq(win.reload.highlight, true, "the button says so")
+	assert(win.status.text:find("reload"), "and the footer text")
+	local reloaded = false
+	ReloadUI = function() reloaded = true end
+	win.reload.scripts.OnClick(win.reload)
+	ReloadUI = nil
+	eq(reloaded, true, "Reload UI reloads")
+end)
+
+test("the quick settings use the same widgets", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	HB.ToggleQuickSettings()
+	local quick = HB.QuickSettingsFrame()
+	local view = quick.controls.teamView
+	assert(view.choices, "a dropdown for a choice")
+	view.scripts.OnClick(view)
+	local menu = HB.UI.OpenMenu()
+	assert(menu, "opens its list")
+	local other
+	for _, row in ipairs(menu.rows) do if row:IsShown() and row.value ~= HB.db.teamView then other = row end end
+	menu.IsMouseOver = function() return true end
+	quick.scripts.OnEvent(quick, "GLOBAL_MOUSE_DOWN")
+	menu.IsMouseOver = nil
+	eq(quick:IsShown(), true, "a click in its list keeps the popup open")
+	other.scripts.OnClick(other)
+	eq(HB.db.teamView, other.value, "the pick saves")
+	eq(HB.UI.OpenMenu(), nil, "and closes the list")
+	view.scripts.OnClick(view)
+	assert(HB.UI.OpenMenu(), "open again")
+	HB.ToggleQuickSettings()
+	eq(quick:IsShown(), false, "popup closed")
+	quick.scripts.OnHide(quick)
+	eq(HB.UI.OpenMenu(), nil, "its list closes with it")
+end)
+
+test("a scroll area: the bar hides while the content fits, the wheel stops at both ends, the thumb follows", function()
+	login({}, standardTeam("Haplo"))
+	local area = HB.UI.ScrollArea(UIParent)
+	area:UpdateBar()
+	eq(area.bar.shown, false, "fits: no bar")
+	area.scrollRange = 200
+	area.scripts.OnScrollRangeChanged(area)
+	eq(area.bar.shown, true, "too long: bar")
+	eq(area.bar.max, 200, "the bar spans the range")
+	area.scripts.OnMouseWheel(area, -1)
+	eq(area:GetVerticalScroll(), 40, "wheel down")
+	eq(area.bar.value, 40, "thumb follows")
+	for _ = 1, 10 do area.scripts.OnMouseWheel(area, -1) end
+	eq(area:GetVerticalScroll(), 200, "stops at the end")
+	for _ = 1, 10 do area.scripts.OnMouseWheel(area, 1) end
+	eq(area:GetVerticalScroll(), 0, "stops at the top")
+	area.bar.scripts.OnValueChanged(area.bar, 120)
+	eq(area:GetVerticalScroll(), 120, "dragging the thumb scrolls")
+end)
+
+test("the close button sits on the header so its clicks are not taken by the drag area, and closes", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions()
+	local win = HB.SettingsWindow()
+	eq(win.close:GetParent(), win.head, "on the header")
+	win.close.scripts.OnClick(win.close)
+	eq(win:IsShown(), false, "closed")
+end)
+
+test("one-pixel edges are drawn unsnapped so no side disappears", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("team")
+	local b = HB.SettingsWindow().close.hbBorder
+	for _, side in ipairs({ "top", "bottom", "left", "right" }) do eq(b[side].snap, false, side) end
+end)

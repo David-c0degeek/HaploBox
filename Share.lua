@@ -7,6 +7,21 @@
 --   A|<id>|<result>          toon -> leader: applied, waiting, rejected:<why>
 local HB = HaploBox
 
+local M = HB.NewModule("layoutshare", {
+	title = "Share the team frame layout",
+	defaults = {
+		acceptSharedUI      = true,   -- followers: take the team frame layout the leader shares
+	},
+	options = {
+		frame = {
+			{ "acceptSharedUI", "toggle", "Take the layout the leader shares", who = "followers" },
+			{ "shareUI", "action", "Share this layout with the team", run = function() HB.ShareUI() end,
+				help = "Leader: sends to the team" },
+			{ "undoUI", "action", "Undo the shared layout", run = function() HB.UndoSharedUI() end },
+		},
+	},
+})
+
 local VERSION = 1
 local MAX_PIECES, PIECE_TTL, MAX_ASSEMBLIES, SEEN_PER_SENDER = 8, 30, 4, 8
 local RETRY_AFTER = 8
@@ -24,13 +39,11 @@ local FIELDS = {
 local ORDER = {}
 for k in pairs(FIELDS) do ORDER[#ORDER + 1] = k end
 table.sort(ORDER)
-HB.SHARE_FIELDS = FIELDS
 local BOUNDS = { width = { 150, 500 }, miniwidth = { 90, 500 }, height = { 28, 70 }, scale = { 0.5, 2 } }
 
 -- "d" on the wire: the leader uses the default here, so the follower drops its own
 -- override instead of keeping it
 local DEFAULT = {}
-HB.SHARE_DEFAULT = DEFAULT
 
 local function finite(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
 
@@ -43,10 +56,7 @@ local function checksum(s)
 	return tostring(b * 65536 + a)
 end
 
-local function screenSize()
-	local w, h = UIParent:GetWidth(), UIParent:GetHeight()
-	if finite(w) and finite(h) and w > 0 and h > 0 then return w, h end
-end
+local screenSize = HB.ScreenSize
 
 -- ---------------------------------------------------------------- encode / decode
 -- This toon's current values for the allowlist, as wire text.
@@ -280,7 +290,7 @@ local function onPayload(sender, id, text)
 			remember(queued.sender, queued.id, "rejected:superseded")
 			answer(queued.sender, queued.id, "rejected:superseded")
 		end
-		queued = { sender = sender, id = id }
+		queued = { sender = sender, id = id, profile = HB.Profiles and HB.Profiles.Active() }
 		remember(sender, id, "waiting")
 		answer(sender, id, "waiting")
 		queued.text = text
@@ -318,6 +328,12 @@ local function applyQueued()
 	local q = queued
 	queued = nil
 	if not q then return end
+	if HB.Profiles and q.profile ~= HB.Profiles.Active() then  -- it was meant for the profile in use then
+		remember(q.sender, q.id, "rejected:profile")
+		answer(q.sender, q.id, "rejected:profile")
+		HB.print("layout share from |cffffff00" .. q.sender:gsub("%-.*$", "") .. "|r skipped: this character changed profile in combat. The leader can share again.")
+		return
+	end
 	local values = HB.DecodeShare(q.text)  -- checked again, as at arrival
 	if not values then
 		remember(q.sender, q.id, "rejected:format")
@@ -340,18 +356,7 @@ local function reconcile()
 		end
 	end
 end
-HB.ReconcileShares = reconcile
 
-local combat = CreateFrame("Frame")
-combat:SetScript("OnEvent", function(_, event)
-	if event == "PLAYER_LOGIN" then
-		C_Timer.After(2, reconcile)  -- after HaploBox has read its saved settings
-	else
-		applyQueued()
-	end
-end)
-pcall(combat.RegisterEvent, combat, "PLAYER_REGEN_ENABLED")
-pcall(combat.RegisterEvent, combat, "PLAYER_LOGIN")
 
 -- ---------------------------------------------------------------- leader side
 local job       -- the newest share: { id, text, members = { name = state } }
@@ -365,7 +370,7 @@ local RESULT_TEXT = {
 	["rejected:reload"] = "was waiting, then the UI reloaded; share again",
 }
 
-local function stillTarget(name) return HB.IsTeamName(name) and HB.InGroup(name) end
+local stillTarget = HB.TeamMemberHere
 
 local function report(name, state)
 	local text = RESULT_TEXT[state] or ("refused: " .. tostring(state):gsub("^rejected:", ""))
@@ -425,6 +430,7 @@ HB.SHARE_PREVIEW = "what the team frame shows, its size, scale and position, and
 	.. ". Not shared: Main / Mini Heal, team and roles, automation, sounds and key bindings."
 
 function HB.ShareUI()
+	if not M.enabled then HB.print("sharing the layout is switched off") return end
 	if not HB.IAmLeader() then HB.print("only the team leader can share the layout") return end
 	local names = recipients()
 	if #names == 0 then HB.print("no team member in the group to share the layout with") return end
@@ -432,22 +438,17 @@ function HB.ShareUI()
 	for i, n in ipairs(names) do short[i] = n:gsub("%-.*$", "") end
 	confirm = { names = names, text = HB.ShareText() }
 	HB.print("share this layout with " .. table.concat(short, ", ") .. "? Confirm in the popup.")
-	if StaticPopupDialogs and StaticPopup_Show then
-		StaticPopupDialogs[SHARE_POPUP] = {
-			text = "HaploBox: share your team frame layout with %s?\n\nShared: %s",
-			button1 = ACCEPT or "Accept",
-			button2 = CANCEL or "Cancel",
-			OnAccept = function()
-				local c = confirm
-				confirm = nil
-				if c then startShare(c.names, c.text) end
-			end,
-			OnCancel = function() confirm = nil end,
-			timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-		}
-		if StaticPopup_Hide then StaticPopup_Hide(SHARE_POPUP) end
-		StaticPopup_Show(SHARE_POPUP, table.concat(short, ", "), HB.SHARE_PREVIEW)
-	end
+	HB.UI.Ask({
+		id = SHARE_POPUP,
+		text = "Share your team frame layout with " .. table.concat(short, ", ") .. "?\n\nShared: " .. HB.SHARE_PREVIEW,
+		declineText = CANCEL or "Cancel",
+		accept = function()
+			local c = confirm
+			confirm = nil
+			if c then startShare(c.names, c.text) end
+		end,
+		decline = function() confirm = nil end,
+	})
 end
 
 local function onAnswer(sender, msg)
@@ -463,8 +464,14 @@ local function onAnswer(sender, msg)
 	report(name, state)
 end
 
-function HB.OnShareMessage(kind, sender, msg)
-	if kind == "U" then onPiece(sender, msg) else onAnswer(sender, msg) end
-end
 
 function HB.ShareJob() return job end
+
+function M:OnEnable()
+	self:RegisterComm("U", onPiece)
+	self:RegisterComm("A", onAnswer)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", applyQueued)
+	self:RegisterEvent("PLAYER_LOGIN", function()
+		C_Timer.After(2, reconcile)  -- after HaploBox has read its saved settings
+	end)
+end

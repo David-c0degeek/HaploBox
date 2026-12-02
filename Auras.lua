@@ -70,7 +70,6 @@ local function observable(u)
 	local ok, connected = pcall(UnitIsConnected, u)
 	return ok and not secret(connected) and connected ~= false
 end
-HB.AurasObservable = observable
 
 local function nameSet(text)
 	local set, n = {}, 0
@@ -127,9 +126,9 @@ local function iconFrame(parent, size)
 	b.tex = b:CreateTexture(nil, "ARTWORK")
 	b.tex:SetAllPoints()
 	b.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	b.time = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	b.time = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	b.time:SetPoint("BOTTOM", 0, -1)  -- HoT icons move it inside the icon (see size)
-	b.time:SetFont(b.time:GetFont(), 8, "OUTLINE")
+	HB.Style.SetFont(b.time, 8, "OUTLINE")
 	return b
 end
 
@@ -198,7 +197,7 @@ local function create(r)
 	holder:SetAllPoints(r.health)
 	holder:EnableMouse(false)
 	holder:SetFrameLevel(r.health:GetFrameLevel() + 3)
-	r.required = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	r.required = holder:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	r.required:SetWordWrap(false)
 	r.requiredHolder = holder
 end
@@ -235,7 +234,6 @@ local function size(r)
 		r.required:SetJustifyH("LEFT")
 	end
 end
-HB.SizeRowAuras = size
 
 -- ---------------------------------------------------------------- overviews
 local DISPEL_COLOR = {
@@ -262,22 +260,21 @@ local function place(o)
 	end
 end
 
-local function savePos(o)
-	o:StopMovingOrSizing()
-	local left, top, w, h = o:GetLeft(), o:GetTop(), UIParent:GetWidth(), UIParent:GetHeight()
-	if type(left) ~= "number" or type(top) ~= "number" or not w or not h or w <= 0 or h <= 0 then return end
+-- saves the top-left corner (UIParent units) as fractions of the screen
+local function savePos(kind, left, top)
+	local w, h = HB.ScreenSize()
+	if type(left) ~= "number" or type(top) ~= "number" or not w then return end
 	HB.db.auraPos = HB.db.auraPos or {}
-	HB.db.auraPos[o.kind] = clampPos({ x = left / w, y = top / h })
-	place(o)
+	HB.db.auraPos[kind] = clampPos({ x = left / w, y = top / h })
+	if overviews[kind] then place(overviews[kind]) end
 end
 
 local function createOverview(kind)
 	local T = HB.THEME
 	local o = CreateFrame("Frame", "HaploBox" .. (kind == "buffs" and "Buff" or "Debuff") .. "Overview", UIParent)
 	o.kind, o.lines = kind, {}
-	o:SetMovable(true)
 	o:SetClampedToScreen(true)
-	o:EnableMouse(false)  -- only the title bar takes the mouse
+	o:EnableMouse(false)  -- moved in unlock mode
 	o:SetWidth(32 + 70 + LINE_ICONS * (ICON + 2))
 	local bg = o:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
@@ -285,19 +282,15 @@ local function createOverview(kind)
 	local title = CreateFrame("Frame", nil, o)
 	title:SetPoint("TOPLEFT") title:SetPoint("TOPRIGHT")
 	title:SetHeight(16)
-	title:EnableMouse(true)
-	title:RegisterForDrag("LeftButton")
-	title:SetScript("OnDragStart", function() if not HB.db.teamLocked then o:StartMoving() end end)
-	title:SetScript("OnDragStop", function() savePos(o) end)
 	local tbg = title:CreateTexture(nil, "BACKGROUND")
 	tbg:SetAllPoints()
 	tbg:SetColorTexture(T.footer[1], T.footer[2], T.footer[3], 1)
-	local text = title:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local text = title:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
 	text:SetPoint("LEFT", 6, 0)
 	text:SetText(kind == "buffs" and "Team buffs" or "Team debuffs")
 	text:SetTextColor(T.gold[1], T.gold[2], T.gold[3])
 	o.title = title
-	o.more = o:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	o.more = o:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontDisableSmall")
 	o:Hide()
 	overviews[kind] = o
 	place(o)
@@ -312,7 +305,7 @@ local function overviewLine(o, i)
 	l:SetHeight(ICON + 2)
 	l:SetPoint("TOPLEFT", 4, -18 - (i - 1) * (ICON + 4))
 	l:SetPoint("RIGHT", o, "RIGHT", -4, 0)
-	l.name = l:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	l.name = l:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	l.name:SetPoint("LEFT", 2, 0)
 	l.name:SetWidth(66)
 	l.name:SetJustifyH("LEFT")
@@ -323,7 +316,7 @@ local function overviewLine(o, i)
 		b:SetPoint("LEFT", 70 + (k - 1) * (ICON + 2), 0)
 		l.icons[k] = b
 	end
-	l.note = l:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	l.note = l:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontDisableSmall")
 	l.note:SetPoint("LEFT", 70, 0)
 	o.lines[i] = l
 	return l
@@ -359,8 +352,10 @@ local function fillLine(o, l, r)
 	end
 end
 
+local previewing = false  -- unlock mode shows both windows
+
 local function refreshOverview(kind)
-	local on = kind == "buffs" and HB.db.teamBuffOverview or kind == "debuffs" and HB.db.teamDebuffOverview
+	local on = previewing or kind == "buffs" and HB.db.teamBuffOverview or kind == "debuffs" and HB.db.teamDebuffOverview
 	local o = overviews[kind]
 	if not on then if o then o:Hide() end return end
 	o = o or createOverview(kind)
@@ -387,6 +382,27 @@ HB.RefreshAuraOverviews = function()
 end
 HB.AuraOverview = function(kind) return overviews[kind] end
 
+-- unlock mode: one mover per window
+local function unlockElement(kind)
+	return {
+		title = kind == "buffs" and "Team buffs" or "Team debuffs",
+		frame = function() return overviews[kind] end,
+		place = function(left, top) savePos(kind, left, top) end,
+		reset = function()
+			if HB.db.auraPos then HB.db.auraPos[kind] = nil end
+			if overviews[kind] then place(overviews[kind]) end
+		end,
+		preview = function(on)
+			previewing = on
+			HB.RefreshAuraOverviews()
+		end,
+	}
+end
+table.insert(HB.RowHooks.enable, function()
+	HB.Unlock.Register("buffs", unlockElement("buffs"))
+	HB.Unlock.Register("debuffs", unlockElement("debuffs"))
+end)
+
 -- ---------------------------------------------------------------- hooks and timers
 local pending = false
 local function refreshSoon()
@@ -402,7 +418,8 @@ table.insert(HB.RowHooks.refresh, function(r) updateRow(r) refreshSoon() end)
 HB.AddRowEvent("UNIT_AURA", function(r) updateRow(r) refreshSoon() end)
 
 -- Once a second: timers count down and expired auras drop out of every display.
-C_Timer.NewTicker(1, function()
+-- Started by the team frame module, so nothing ticks while it is off.
+table.insert(HB.RowHooks.enable, function() C_Timer.NewTicker(1, function()
 	if not HB.db then return end
 	local rows = HB.ShownRows()
 	if HB.db.teamShowHots or HB.db.teamRequiredBuffs ~= "" then
@@ -413,4 +430,4 @@ C_Timer.NewTicker(1, function()
 	elseif overviews.buffs or overviews.debuffs then
 		HB.RefreshAuraOverviews()
 	end
-end)
+end) end)

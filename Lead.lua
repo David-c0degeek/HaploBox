@@ -18,6 +18,19 @@
 -- before the group is confirmed. HaploBox never presses them.
 local HB = HaploBox
 
+local M = HB.NewModule("lead", {
+	title = "Leader handover and follow/assist keys",
+	defaults = {
+		leadButton = true,  -- a Lead button on team members that are not the leader (#4)
+	},
+	options = {
+		follow = {
+			{ "leadButton", "toggle", "Lead button: click it to take over as leader", who = "followers",
+				help = "Shown on team members that are not the leader, in a party (also with someone outside the team in it). Works in combat; Shift-drag to move. Same as /hb lead." },
+		},
+	},
+})
+
 local MAX_EPOCH = 4102444800  -- year 2100; anything larger is not a real time
 
 local function now()
@@ -70,6 +83,7 @@ end
 
 -- ---------------------------------------------------------------- handover
 function HB.TakeLead()
+	if not M.enabled then HB.print("leader handover is switched off") return end
 	local me = HB.UnitIdent("player")
 	if not IsInGroup() then HB.print("join a party with your team first") return end
 	if IsInRaid() then HB.print("taking over as leader works in a party, not in a raid") return end
@@ -140,18 +154,15 @@ local function handCrown(sender)
 	promoteNow(sender, token, seq)
 end
 
-local crownEv = CreateFrame("Frame")
-crownEv:SetScript("OnEvent", function()
+local function onCombatEnd()
 	local p = pendingCrown
 	pendingCrown = nil
 	if not p or p.seq ~= crownSeq or not HB.IsLeaderName(p.sender) then return end
 	local token = crownToken(p.sender)
 	if token then promoteNow(p.sender, token, p.seq) end
-end)
-pcall(crownEv.RegisterEvent, crownEv, "PLAYER_REGEN_ENABLED")
-HB.HandCrown = handCrown
+end
 
-function HB.OnHandover(sender, msg)
+local function onHandover(sender, msg)
 	local epoch, hash = msg:match("^H|(%d+)|(%d+)$")
 	epoch = tonumber(epoch)
 	if not epoch or #msg > 40 or epoch ~= epoch or epoch > MAX_EPOCH then
@@ -183,13 +194,15 @@ local CONTROLS = {
 	{ key = "followHealer", button = "HaploBoxFollowHealer", verb = "/follow", label = "Follow healer" },
 }
 local buttons, applied, pending = {}, {}, false
-for _, c in ipairs(CONTROLS) do
-	local b = CreateFrame("Button", c.button, UIParent, "SecureActionButtonTemplate")
-	b:RegisterForClicks("AnyUp", "AnyDown")
-	-- act once, on the up edge: a key binding sends both edges, /click only an up one
-	b:SetAttribute("useOnKeyDown", false)
-	b:Hide()  -- reached through its key binding, or /click in the player's own macro
-	buttons[c.key] = b
+local function makeButtons()
+	for _, c in ipairs(CONTROLS) do
+		local b = CreateFrame("Button", c.button, UIParent, "SecureActionButtonTemplate")
+		b:RegisterForClicks("AnyUp", "AnyDown")
+		-- act once, on the up edge: a key binding sends both edges, /click only an up one
+		b:SetAttribute("useOnKeyDown", false)
+		b:Hide()  -- reached through its key binding, or /click in the player's own macro
+		buttons[c.key] = b
+	end
 end
 
 local function units()
@@ -266,6 +279,7 @@ function HB.ResolveRoleControls()
 end
 
 function HB.UpdateRoleControls()
+	if not M.enabled then return end
 	if InCombatLockdown() then
 		if not pending then
 			pending = true
@@ -309,9 +323,8 @@ function HB.PrintRoleControls()
 	HB.print("Key bindings: Keybindings > AddOns > HaploBox")
 end
 
-local ev = CreateFrame("Frame")
 local crown
-ev:SetScript("OnEvent", function(_, event)
+local function onGroupEvent(event)
 	if event == "PARTY_LEADER_CHANGED" then
 		for _, r in ipairs(HB.ShownRows()) do if r.partyLead then crown(r) end end
 		return
@@ -322,37 +335,32 @@ ev:SetScript("OnEvent", function(_, event)
 	else
 		C_Timer.After(0.2, HB.UpdateRoleControls)
 	end
-end)
-for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_REGEN_ENABLED",
-	"UNIT_NAME_UPDATE", "PARTY_LEADER_CHANGED" }) do
-	pcall(ev.RegisterEvent, ev, e)
 end
 
 -- ---------------------------------------------------------------- team frame
 -- The Blizzard party leader gets a small crown on its row (it can differ from the
 -- HaploBox leader). Pending controls show as a line under the team frame.
 local CROWN = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
-table.insert(HB.RowHooks.create, function(r)
+local function makeCrown(r)
 	r.partyLead = r:CreateTexture(nil, "OVERLAY")
 	r.partyLead:SetSize(12, 12)
 	r.partyLead:SetTexture(CROWN)
 	r.partyLead:SetPoint("TOPRIGHT", r.bg, "TOPRIGHT", -2, -2)
 	r.partyLead:Hide()
-end)
+end
 function crown(r)
 	local ok, lead = false, false
 	if r.unit and UnitIsGroupLeader then ok, lead = pcall(UnitIsGroupLeader, r.unit) end
 	r.partyLead:SetShown(ok and not HB.secret(lead) and lead and IsInGroup() and true or false)
 end
-table.insert(HB.RowHooks.refresh, crown)
-table.insert(HB.RowHooks.clear, function(r) r.partyLead:Hide() end)
 
 local note
 function HB.OnRoleControlsPending(on)
+	if not M.enabled then return end
 	local frame = HaploBoxPartyFrame
 	if not frame then return end
 	if not note then
-		note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		note = frame:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 		note:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -2)
 		note:SetText("|cffffaa00follow/assist keys: updated after combat|r")
 	end
@@ -364,7 +372,7 @@ end
 -- outside the team in it changes nothing): clicking it takes over as leader (the same as /hb lead), also in
 -- combat. Mouse clicks reach the game even when a window tool keeps the F keys.
 -- Not secure: it only sends the handover; the followers' secure buttons follow
--- once combat ends. Shift-drag moves it; Settings > Follow & alerts hides it.
+-- once combat ends. Unlock mode moves it; its setting hides it.
 local leadBtn
 local function leadPlace(b)
 	b:ClearAllPoints()
@@ -385,37 +393,69 @@ local function leadWanted()
 	return not HB.IAmLeader()
 end
 
-function HB.UpdateLeadButton()
+local function ensureLeadButton()
 	if not leadBtn then
 		local b = CreateFrame("Button", "HaploBoxLeadButton", UIParent, "UIPanelButtonTemplate")
 		b:SetSize(64, 22)
 		b:SetText("Lead")
-		b:SetMovable(true)
 		b:SetClampedToScreen(true)
-		b:RegisterForDrag("LeftButton")
-		b:SetScript("OnDragStart", function(self) if IsShiftKeyDown() then self:StartMoving() end end)
-		b:SetScript("OnDragStop", function(self)
-			self:StopMovingOrSizing()
-			local x, y = self:GetCenter()
-			if x and y then HB.db.leadPos = { "CENTER", "BOTTOMLEFT", x, y } end
-		end)
 		b:SetScript("OnClick", function() HB.TakeLead() HB.UpdateLeadButton() end)
 		b:SetScript("OnEnter", function(self)
 			if not GameTooltip then return end
 			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
 			GameTooltip:SetText("Take over as leader")
-			GameTooltip:AddLine("The team follows and assists this toon. Shift-drag to move.", 1, 1, 1, true)
+			GameTooltip:AddLine("The team follows and assists this toon. Move it in unlock mode (/hb unlock).", 1, 1, 1, true)
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 		leadPlace(b)
 		leadBtn = b
 	end
-	leadBtn:SetShown(leadWanted())
+	return leadBtn
 end
 
-local leadEv = CreateFrame("Frame")
-leadEv:SetScript("OnEvent", function() C_Timer.After(0.2, HB.UpdateLeadButton) end)
-for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED" }) do
-	pcall(leadEv.RegisterEvent, leadEv, e)
+function HB.PlaceLeadButton() if leadBtn then leadPlace(leadBtn) end end
+
+local previewing = false  -- unlock mode shows the button wherever it will appear
+
+function HB.UpdateLeadButton()
+	if not M.enabled then return end
+	ensureLeadButton():SetShown(previewing or leadWanted())
+end
+
+M.unlock = {
+	title = "Lead button",
+	frame = function() return leadBtn end,
+	place = function(left, top)
+		local b = ensureLeadButton()
+		HB.db.leadPos = { "CENTER", "BOTTOMLEFT", left + (b:GetWidth() or 0) / 2, top - (b:GetHeight() or 0) / 2 }
+		leadPlace(b)
+	end,
+	reset = function()
+		HB.db.leadPos = nil
+		if leadBtn then leadPlace(leadBtn) end
+	end,
+	preview = function(on)
+		previewing = on
+		HB.UpdateLeadButton()
+	end,
+}
+
+function M:OnEnable()
+	self:RegisterComm("H", onHandover)
+	self:RegisterSlash("lead", HB.TakeLead, "- take over as leader; the team keeps its order and roles")
+	self:RegisterSlash("controls", HB.PrintRoleControls, "- what the Follow leader, Assist leader and Follow healer keys do now")
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", onCombatEnd)
+	for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_REGEN_ENABLED",
+		"UNIT_NAME_UPDATE", "PARTY_LEADER_CHANGED" }) do
+		self:RegisterEvent(e, function() onGroupEvent(e) end)
+	end
+	for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED" }) do
+		self:RegisterEvent(e, function() C_Timer.After(0.2, HB.UpdateLeadButton) end)
+	end
+	makeButtons()
+	HB.Unlock.Register("lead", M.unlock)
+	table.insert(HB.RowHooks.create, makeCrown)
+	table.insert(HB.RowHooks.refresh, crown)
+	table.insert(HB.RowHooks.clear, function(r) r.partyLead:Hide() end)
 end

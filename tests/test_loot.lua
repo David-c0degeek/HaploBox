@@ -205,7 +205,7 @@ test("Send team asks before adding group members who are not in the team", funct
 	login({}, standardTeam("Haplo"))
 	HB.MakeMeLeader()
 	eq(#sentMatching("^M|"), 0, "not sent yet")
-	assert(W.popup and W.popup.text:find("add Mallory to your team"), "names the newcomer only")
+	assert(W.popup and W.popup.text:find("Add Mallory to your team"), "names the newcomer only")
 	clickPopup(1)
 	eq(#sentMatching("^M|Haplo|"), 1, "sent after confirming")
 	eq(HB.IsTeamName("Mallory"), true, "now in the team")

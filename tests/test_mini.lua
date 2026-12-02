@@ -86,8 +86,7 @@ test("Mini Heal at its smallest keeps the bar buttons and buff text inside the f
 	HB.SetOption("teamView", "mini")
 	local frame = HaploBoxPartyFrame
 	eq(frame.sendButton.shown, false, "no Send team in Mini Heal")
-	eq(frame.dragHint.shown, false, "no hint")
-	eq(frame.gearButton.width + 4 + 44 + 2 <= 90, true, "gear and Lock fit 90 px")
+	eq(frame.gearButton.width + 2 <= 90, true, "the gear fits 90 px")
 	eq(r.requiredShort, true, "short required-buff text")
 	W.auras = { party1 = { HELPFUL = {} } }
 	fire("UNIT_AURA", "party1")

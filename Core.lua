@@ -1,7 +1,8 @@
 -- HaploBox: multibox team helper. This file holds names and team state, the addon
 -- message protocol (follow state, focus, stats, team sync, whisper forwarding),
 -- the automations (invites, quests, loot, roles, flights, quest tracker) and the
--- slash commands. Party.lua draws the team frame, Options.lua the options panel.
+-- slash commands, and the module registry every feature file declares itself in.
+-- Party.lua draws the team frame, Options.lua the options panel.
 -- It avoids changing protected frames in combat and avoids known taint paths, but
 -- it calls some Blizzard UI code, so it cannot promise never to taint.
 
@@ -17,14 +18,10 @@ local VERSION = getMetadata and getMetadata(ADDON, "Version") or "?"
 HB.ROLES = { "tank", "healer", "dps" }
 local GAME_ROLE = { tank = "TANK", healer = "HEALER", dps = "DAMAGER" }
 local function validRole(r) return GAME_ROLE[r] and r or nil end
-HB.ValidRole = validRole
 
 -- Sound values: a SOUNDKIT name ("RAID_WARNING"), a sound kit id (8959),
 -- a file id ("file:567397") or a file path ("Interface\\AddOns\\HaploBox\\Sounds\\x.ogg").
 -- false or "" turns the sound off.
--- Gathering nodes on the leader's minimap (Nodes.lua, #5): off for now (owner,
--- 2026-11-17). Off, Nodes.lua stops at load: no events, reports, markers or settings.
-HB.NODES_ON = false
 
 local DEFAULTS = {
 	sounds = {
@@ -39,57 +36,13 @@ local DEFAULTS = {
 		bagsFull     = false,
 		ammoLow      = false,
 	},
-	alertOnFollowStart  = false,  -- leader also gets a (green) message when a follower starts following
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
-	autoAcceptShared    = true,   -- accept quests that a team member shares
-	autoShareQuests     = "leader", -- "leader", "all" or "off"
-	askAbandonQuests    = true,     -- leader: abandoning a quest asks whether the followers abandon it too
-	followAbandonQuests = true,     -- followers: abandon a quest when the leader asks
-	shareErrorAlert     = true,
-	relayErrors         = true,   -- followers send cast errors to the leader
-	showRelayedErrors   = true,   -- leader prints them in chat
 	autoRoleCheck       = true,
-	autoFFA             = true,   -- leader sets free-for-all loot when the group changes
 	autoLeaveWithLeader = false,
-	followFlights       = true,   -- followers: fly to the leader's flight destination when their flight map opens
-	teamFrame           = "auto", -- team frame on this toon: "auto" (only if it is the leader), "show" or "hide"
-	partyFrameSolo      = false,  -- also show it when not in a group
-	partyScale          = 1,
-	teamLocked          = false,  -- team frame: locked in place (unlocked shows a drag bar and resize corner)
-	teamClassColors     = true,   -- team frame: names and health bars in class colours
-	teamShowXP          = true,   -- team frame: level and XP bar
-	teamShowGold        = true,   -- team frame: gold per toon and the team total
-	teamShowBags        = true,   -- team frame: free bag slots per toon and the team total
-	teamShowAmmo        = true,   -- team frame: ammo left, for toons with a bow, gun or crossbow
-	teamShowBuffs       = true,   -- team frame: buffs from the group (a minute or longer) with timers
-	teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's, else the team's own)
-	castAssist          = false,  -- HaploBoxAssist/HaploBoxHelp cast for the leader (opt-in, saved)
-	leadButton          = true,   -- a Lead button on team members that are not the leader (#4)
-	teamSendHeals       = true,   -- announce my own heals to the team for their health bars (estimates)
-	teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
-	teamManaRule        = true,   -- team frame: five-second mana rule timer (Classic Era only)
-	teamHeader          = true,   -- party rows from the game's secure group header (#2)
-	teamView            = "main", -- team frame on this account: "main" or "mini" (Mini Heal: big health tiles)
-	acceptSharedUI      = true,   -- followers: take the team frame layout the leader shares
-	teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
-	teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
-	teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
-	teamBuffOverview    = false,  -- separate window: every member's buffs
-	teamDebuffOverview  = false,  -- separate window: every member's debuffs
 	autoPartyRole       = true,   -- set my party and group finder role from my team role
-	hideQuestTracker    = true,   -- hide Blizzard's quest tracker (objective tracker)
-	bagFullAlert        = true,   -- leader: message when a toon's bags are full
-	ammoAlert           = true,   -- leader: message when a toon's ammo runs low or out
 	ammoLow             = "200",  -- leader: "low" at this many shots or fewer
-	forwardWhispers     = true,   -- followers: forward whispers from outside the team to the leader
-	relayReplies        = true,   -- followers: pass the leader's replies on to the last whisperer
-	nodeShare           = true,   -- followers: send gathering nodes I hover or gather to the leader (#5)
-	nodeUnknown         = false,  -- followers: also share minimap icons whose tooltip the client keeps secret, as "?" (#5)
-	nodeUnknownShow     = true,   -- leader: show those "?" markers
-	nodeShow            = true,   -- leader: show the team's gathering nodes on the minimap
-	nodeHerbs           = true,   -- leader: herbs among them
-	nodeOre             = true,   -- leader: ore among them
-	nodeExpiry          = "10",   -- leader: minutes a marker stays
+	styleFont           = "fira", -- HaploBox frames and tooltips: "fira" (Fira Sans) or "game" (the game's font)
+	styleAccent         = "teal", -- accent colour: "teal" or "class" (this character's class colour)
 	debug               = false,
 }
 
@@ -99,34 +52,6 @@ local SOUND_FALLBACK = {  -- SOUNDKIT ids from the 1.x client, used if the const
 	IG_QUEST_LIST_OPEN = 875, IG_QUEST_LIST_CLOSE = 876, RAID_WARNING = 8959,
 	READY_CHECK = 8960, IG_QUEST_FAILED = 847, IG_PLAYER_INVITE = 880, TELL_MESSAGE = 3081,
 }
-
-local ERRORS = {  -- UI error global -> short code -> text shown to the leader
-	{ "ERR_OUT_OF_RANGE", "R", "out of range" },
-	{ "ERR_SPELL_OUT_OF_RANGE", "R", "out of range" },
-	{ "SPELL_FAILED_LINE_OF_SIGHT", "L", "no line of sight" },
-	{ "SPELL_FAILED_MOVING", "V", "can't cast while moving" },
-	{ "SPELL_FAILED_BAD_TARGETS", "B", "invalid target" },
-	{ "SPELL_FAILED_UNIT_NOT_INFRONT", "F", "target not in front" },
-	{ "ERR_BADATTACKFACING", "F", "target not in front" },
-	{ "ERR_OUT_OF_MANA", "M", "out of mana" },
-	{ "SPELL_FAILED_SILENCED", "S", "silenced" },
-	{ "SPELL_FAILED_STUNNED", "S", "stunned" },
-	{ "ERR_SPELL_COOLDOWN", "C", "spell on cooldown" },
-}
-local ERROR_TEXT = {}
-for _, e in ipairs(ERRORS) do ERROR_TEXT[e[2]] = e[3] end
-
-local QUEST_SHARE_ERRORS = {
-	"ERR_QUEST_PUSH_INVALID_S", "ERR_QUEST_PUSH_DECLINED_S", "ERR_QUEST_PUSH_DEAD_S",
-	"ERR_QUEST_PUSH_LOG_FULL_S", "ERR_QUEST_PUSH_ACCEPTED_S", "ERR_QUEST_PUSH_ONQUEST_S",
-	"ERR_QUEST_PUSH_ALREADY_DONE_S", "ERR_QUEST_PUSH_NOT_DAILY_S", "ERR_QUEST_PUSH_TIMER_EXPIRED_S",
-	"ERR_QUEST_PUSH_NOT_IN_PARTY_S", "ERR_QUEST_PUSH_DIFFERENT_SERVER_DAILY_S",
-	"ERR_QUEST_PUSH_NOT_ALLOWED_S", "ERR_QUEST_PUSH_PREREQUISITE_S", "ERR_QUEST_PUSH_LOW_LEVEL_S",
-	"ERR_QUEST_PUSH_HIGH_LEVEL_S", "ERR_QUEST_PUSH_CLASS_S", "ERR_QUEST_PUSH_RACE_S",
-	"ERR_QUEST_PUSH_LOW_FACTION_S", "ERR_QUEST_PUSH_WRONG_FACTION_S", "ERR_QUEST_PUSH_BUSY_S",
-}
--- Not errors: the quest was accepted or the target already has it.
-local QUEST_SHARE_HARMLESS = { ERR_QUEST_PUSH_ACCEPTED_S = true, ERR_QUEST_PUSH_ONQUEST_S = true }
 
 -- ---------------------------------------------------------------- helpers
 local function secret(v) return issecretvalue and issecretvalue(v) end
@@ -138,7 +63,7 @@ end
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffHaploBox|r " .. msg) end
 local function debug(msg) if HB.db and HB.db.debug then print_("|cff888888" .. msg .. "|r") end end
-HB.print, HB.debug, HB.secret = print_, debug, secret
+HB.print, HB.debug, HB.secret, HB.Str = print_, debug, secret, str
 
 local myRealm = str(GetNormalizedRealmName and GetNormalizedRealmName()) or str(GetRealmName and GetRealmName())
 myRealm = myRealm and myRealm:gsub("%s", ""):lower() or nil
@@ -198,6 +123,18 @@ function HB.IsLeaderName(name)
 	return l ~= nil and l == HB.Norm(name)
 end
 function HB.IAmLeader() return HB.IsLeaderName(HB.UnitIdent("player")) end
+
+-- the screen's size in UI units, or nil before it has one
+function HB.ScreenSize()
+	local w, h = UIParent:GetWidth(), UIParent:GetHeight()
+	if type(w) == "number" and type(h) == "number" and w == w and h == h and w > 0 and h > 0
+		and w < math.huge and h < math.huge then return w, h end
+end
+
+-- a team member who is in my group (someone to send team things to)
+function HB.TeamMemberHere(name) return HB.IsTeamName(name) and HB.InGroup(name) end
+-- a team member in my group, while I am in the team too (someone to take team things from)
+function HB.FromTeamHere(sender) return HB.TeamMemberHere(sender) and HB.IsTeamName(HB.UnitIdent("player")) end
 
 function HB.RoleOf(name)
 	local roles = HaploBoxTeam and HaploBoxTeam.roles
@@ -349,10 +286,12 @@ local function leaderAlert(text, color)
 	end
 	print_(text)
 end
+HB.LeaderAlert = leaderAlert
 
 local function shortName(name)
 	return (str(name) or "?"):gsub("%-.*$", "")
 end
+HB.ShortName = shortName
 
 -- Turns a global format like "%s is already on that quest." into a Lua pattern.
 local function formatToPattern(fmt)
@@ -420,145 +359,13 @@ local function lootMethod()
 	return nil
 end
 HB.LootMethod = lootMethod
+HB.LOOT_NAMES, HB.LOOT_ENUM = LOOT_NAMES, LOOT_ENUM
 
 -- true / false when the client can tell, nil when it cannot read the loot method
 function HB.IsFFA()
 	local m = lootMethod()
 	if m == nil then return nil end
 	return m == "freeforall"
-end
-
--- lootLastSet: the method HaploBox last asked for; lootApplied: the game has shown
--- it since. lootSeen: the method the last check saw. lootByHand: the leader picked
--- a method since (Blizzard's menu or /hb ffa); HaploBox then leaves the method
--- alone until the group ends or turns team-only with a new roster.
-local lootLastSet, lootApplied, lootSeen, lootByHand = nil, false, nil, false
-
--- Asks the game for a loot method. The result is checked a moment later, because a
--- call that does not fail can still be turned down by the server.
-local function setLootMethod(method, quiet)
-	local label = LOOT_NAMES[method]
-	if not IsInGroup() then if not quiet then print_("not in a group") end return end
-	if UnitIsGroupLeader and not UnitIsGroupLeader("player") then
-		if not quiet then print_("only the group leader can change the loot method") end
-		return
-	end
-	if lootMethod() == method then
-		if not quiet then print_("loot is already " .. label) end
-		return true  -- nothing to ask for, but the request was allowed
-	end
-	local tries = {}
-	local enum = Enum and Enum.LootMethod and Enum.LootMethod[LOOT_ENUM[method]]
-	if C_PartyInfo and C_PartyInfo.SetLootMethod then
-		if enum ~= nil then tries[#tries + 1] = function() return C_PartyInfo.SetLootMethod(enum) end end
-		tries[#tries + 1] = function() return C_PartyInfo.SetLootMethod(method) end
-	end
-	if SetLootMethod then tries[#tries + 1] = function() return SetLootMethod(method) end end
-	for i, fn in ipairs(tries) do
-		local ok, r = pcall(fn)
-		debug("SetLootMethod " .. method .. " try " .. i .. ": " .. tostring(ok) .. " " .. tostring(r))
-		if ok and r ~= false then
-			lootLastSet, lootApplied = method, false
-			C_Timer.After(1.5, function()
-				local now = lootMethod()
-				if now == method then
-					if lootLastSet == method then lootApplied = true end
-					print_("loot set to " .. label)
-				elseif now == nil then
-					print_("asked for " .. label .. "; this client cannot show whether it changed")
-				else
-					print_("|cffffaa00could not set loot to " .. label .. "|r (it is " .. (LOOT_NAMES[now] or now) .. ")")
-				end
-			end)
-			return true
-		end
-	end
-	print_("|cffffaa00this client cannot change the loot method to " .. label .. "|r")
-end
-
-local function outsiderText(outsiders)
-	local names = {}
-	for i, n in ipairs(outsiders) do names[i] = shortName(n) end
-	return table.concat(names, ", ")
-end
-
--- /hb ffa: the leader's own choice, so it works with outsiders in the group too
--- (with a warning) and the automatic switch to group loot leaves it alone.
-function HB.SetFFA(quiet)
-	local status, _, outsiders = HB.GroupStatus()
-	if status == "mixed" and not quiet then
-		print_("|cffffaa00note:|r " .. outsiderText(outsiders) .. " is not in the team and can loot freely too")
-	end
-	local ok = setLootMethod("freeforall", quiet)
-	if ok then lootByHand = true end
-	return ok
-end
-
--- Runs after roster, team and loot method changes, on the leader with
--- "Free-for-all loot" on. Team only: free for all, once per new roster or team, so
--- a method chosen by hand stays until the group or team changes. Someone outside
--- the team: free for all becomes group loot, unless the leader picked the method
--- by hand. Unknown names: look again shortly.
-local lootToken, lootDoneKey, lootRetries, lootKeptKey = nil, nil, 0, nil
-local function checkLoot()
-	if not IsInGroup() then lootDoneKey, lootKeptKey = nil, nil return end
-	if not (HB.db and HB.db.autoFFA and HB.IAmLeader()) then
-		debug("loot check skipped: " .. (HB.db and HB.db.autoFFA and "not the HaploBox leader" or "Free-for-all loot is off"))
-		return
-	end
-	if UnitIsGroupLeader and not UnitIsGroupLeader("player") then
-		debug("loot check skipped: not the group leader in the game")
-		return
-	end
-	local status, key, outsiders = HB.GroupStatus()
-	if status == "uncertain" then
-		lootRetries = lootRetries + 1
-		if lootRetries <= 15 then HB.ScheduleLootCheck(2)
-		else debug("loot check gave up: group names still unknown (" .. GetNumGroupMembers() .. " members)") end
-		return
-	end
-	lootRetries = 0
-	local m = lootMethod()
-	-- A change HaploBox did not ask for is the leader's own. A request the server
-	-- has not applied yet does not count as one.
-	if lootLastSet then
-		if m == lootLastSet then lootApplied = true
-		elseif m and lootApplied then lootByHand = true end
-	elseif m and lootSeen and m ~= lootSeen then
-		lootByHand = true
-	end
-	lootSeen = m
-	debug("loot check: " .. status .. ", method " .. tostring(m) .. (lootByHand and ", set by hand" or ""))
-	if status == "mixed" then
-		lootDoneKey = nil
-		if m == "freeforall" and not lootByHand then
-			print_(outsiderText(outsiders) .. " is not in the team: switching free for all to group loot")
-			setLootMethod("group", true)
-		elseif m == "freeforall" and lootKeptKey ~= key then
-			lootKeptKey = key
-			print_(outsiderText(outsiders) .. " is not in the team; free for all stays because you set it yourself")
-		end
-		return
-	end
-	lootKeptKey = nil
-	local teamKey = key .. "|" .. tostring(HB.Norm(HB.Leader()))
-	for _, n in ipairs(HaploBoxTeam.order or {}) do teamKey = teamKey .. "," .. tostring(HB.Norm(n)) end
-	if lootDoneKey == teamKey then return end
-	lootDoneKey, lootByHand = teamKey, false
-	if m ~= "freeforall" then setLootMethod("freeforall", true) end
-end
-
-
-
--- A delayed check looks at the group again when it runs; only the newest one runs.
-function HB.ScheduleLootCheck(delay)
-	local token = {}
-	lootToken = token
-	C_Timer.After(delay or 1, function()
-		if lootToken ~= token then return end
-		lootToken = nil
-		checkLoot()
-	end)
 end
 
 -- ---------------------------------------------------------------- team sync
@@ -625,6 +432,7 @@ local function setRole(name, role)
 end
 
 local function refreshTeam()
+	if HB.Profiles then HB.Profiles.Check() end  -- leader or role changed: maybe another profile
 	if HB.UpdateRoleControls then C_Timer.After(0.2, HB.UpdateRoleControls) end
 	if HB.UpdateLeadButton then C_Timer.After(0.2, HB.UpdateLeadButton) end
 	if HB.UpdateCastButtons then C_Timer.After(0.2, HB.UpdateCastButtons) end
@@ -710,21 +518,18 @@ function HB.SetTeamFromGroup(confirmedKey)
 		enrollKey = key
 		local text = table.concat(new, ", ")
 		print_("add " .. text .. " to the team? Confirm in the popup.")
-		if StaticPopupDialogs and StaticPopup_Show then
-			StaticPopupDialogs[ENROLL_POPUP] = StaticPopupDialogs[ENROLL_POPUP] or {
-				text = "HaploBox: add %s to your team? Add only your own characters.",
-				button1 = ACCEPT or "Accept",
-				button2 = CANCEL or "Cancel",
-				OnAccept = function()
+		if HB.UI then
+			HB.UI.Ask({
+				id = ENROLL_POPUP,
+				text = "Add " .. text .. " to your team? Add only your own characters.",
+				declineText = CANCEL or "Cancel",
+				accept = function()
 					local k = enrollKey
 					enrollKey = nil
 					if k then HB.SetTeamFromGroup(k) end
 				end,
-				OnCancel = function() enrollKey = nil end,
-				timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-			}
-			if StaticPopup_Hide then StaticPopup_Hide(ENROLL_POPUP) end
-			StaticPopup_Show(ENROLL_POPUP, text)
+				decline = function() enrollKey = nil end,
+			})
 		end
 		return
 	end
@@ -843,11 +648,21 @@ end
 local f = CreateFrame("Frame")
 HB.frame = f
 local followEndPending, lastFollowAction
-local suppressShareQuest, suppressUntil = nil, 0
-local shareErrorPatterns
-local errorThrottle = {}
 
 local handlers = {}
+local enableModules  -- the module registry below fills this in
+-- Team news for modules: notify(name, ...) runs every handler a module registered
+-- with RegisterCallback. FollowChanged(sender, "S" or "X"): a team member started
+-- or stopped following (not the answers to F|?). StatsChanged(name, new, old).
+-- StyleChanged(): the player picked another font or accent (HB.Style).
+local callbacks = {}
+local function notify(name, ...)
+	for _, fn in ipairs(callbacks[name] or {}) do
+		local ok, err = pcall(fn, ...)
+		if not ok then debug(name .. ": " .. tostring(err)) end
+	end
+end
+HB.Notify = notify  -- ProfileChanged(name): another profile is in use (Profiles.lua)
 
 -- Follow state of every team member: "S" following, "X" not following, plus who
 -- they follow. Messages: F|S|<target> and F|X on a change, F|? asks everyone,
@@ -987,22 +802,7 @@ local function setStats(name, s)
 	if not k then return end
 	local old = HB.stats[k]
 	HB.stats[k] = s
-	if HB.db.bagFullAlert and HB.IAmLeader() and s.free == 0 and (s.slots or 0) > 0
-		and old and (old.free or 0) > 0 then
-		print_("|cffff4444" .. shortName(name) .. ": bags are full|r")
-		HB.PlaySound("bagsFull")
-	end
-	-- ammo: once on going low and once on running out; going back up re-arms
-	local low = tonumber(HB.db.ammoLow) or 200
-	if HB.db.ammoAlert and HB.IAmLeader() and s.ammo and old and old.ammo then
-		if s.ammo == 0 and old.ammo > 0 then
-			print_("|cffff4444" .. shortName(name) .. ": out of ammo|r")
-			HB.PlaySound("ammoLow")
-		elseif s.ammo > 0 and s.ammo <= low and old.ammo > low then
-			print_("|cffffaa33" .. shortName(name) .. ": ammo low (" .. s.ammo .. ")|r")
-			HB.PlaySound("ammoLow")
-		end
-	end
+	notify("StatsChanged", name, s, old)
 	if HB.OnStatsChanged then HB.OnStatsChanged(k) end
 end
 
@@ -1085,22 +885,15 @@ end
 -- item data that arrives late can tell whether the ranged weapon takes ammo
 handlers.GET_ITEM_INFO_RECEIVED = updateMyStats
 
--- ---------------------------------------------------------------- whisper forwarding
--- A follower forwards whispers from outside the team to the leader:
---   W|<flags>|<from>|<i>|<n>|<text>   flags: GM (from a GM), H (text hidden by the game)
--- The leader answers with /hb r <text>, which sends Y|<toon>|<to>|<i>|<n>|<text>, or by
--- whispering the toon directly within 5 minutes of the last whisper it forwarded.
--- The toon whispers the text on and answers K|<to>|ok, fail, hidden or off (relaying
--- turned off). "ok" only means the game took the whisper and did not say, within a
--- second, that nobody by that name is online: the game never confirms delivery.
--- W, Y and K are addon whispers between the two toons, never sent to the group.
--- Long text is split: one addon message holds at most 255 bytes, and a receiver
--- joins at most 10 pieces.
-local MAX_MSG, MAX_PIECES, RELAY_WINDOW = 255, 10, 300
+-- ---------------------------------------------------------------- text over addon whispers
+-- Long text goes to one toon in pieces: one addon message holds at most 255 bytes,
+-- and a receiver joins at most 10 pieces. Used by whisper forwarding (Whispers.lua)
+-- and the layout share (Share.lua).
+local MAX_MSG, MAX_PIECES = 255, 10
 
 -- Pieces for head|i|n|piece, each within MAX_MSG; nil when it cannot fit.
-local function splitText(head, text)
-	for n = 1, MAX_PIECES do
+local function splitText(head, text, limit)
+	for n = 1, limit or MAX_PIECES do
 		local room = MAX_MSG - #head - #("|" .. n .. "|" .. n .. "|")
 		if room < 1 then return nil end
 		local pieces, pos = {}, 1
@@ -1119,7 +912,6 @@ local function splitText(head, text)
 	return nil
 end
 HB.SplitText = splitText
-HB.MAX_MSG = MAX_MSG
 
 -- Whispers text to one toon in pieces. onFail runs once if any piece fails; onDone
 -- runs once when the game has taken every piece.
@@ -1152,118 +944,7 @@ local function joinText(key, i, n, piece)
 	for j = 1, n do if not p[j] then return nil end end
 	return table.concat(p, "", 1, n)
 end
-
-local lastWhisperer, lastWhisperAt, forwardedTo = nil, 0, nil
-local forwardSeq, armedSeq = 0, 0  -- forwards started / the newest one that reached the leader
-local relayWatch = {}  -- normalized name -> { who, leader, token } while we wait for "not online"
-local notFoundPattern
-
-local function relayTo(who, text, leader)
-	local fn = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-	local ok = fn and pcall(fn, text, "WHISPER", nil, who)
-	if not ok then whisper(leader, "K|" .. who .. "|fail") return end
-	local key = HB.Norm(who) or who
-	local w = { who = who, leader = leader }
-	relayWatch[key] = w
-	C_Timer.After(1, function()
-		if relayWatch[key] ~= w then return end
-		relayWatch[key] = nil
-		whisper(leader, "K|" .. who .. "|ok")
-	end)
-end
-
--- CHAT_MSG_SYSTEM: "No player named X is currently playing." right after a relay.
-local function relayNotFound(msg)
-	local name = notFoundPattern and msg:match(notFoundPattern)
-	local w = name and relayWatch[HB.Norm(name) or name]
-	if not w then return false end
-	relayWatch[HB.Norm(name) or name] = nil
-	whisper(w.leader, "K|" .. w.who .. "|fail")
-	return true
-end
-
-function handlers.CHAT_MSG_WHISPER(text, sender, _, _, _, flag)
-	sender = str(sender)
-	local leader = HB.Leader()
-	if not sender or not leader or not IsInGroup() or HB.IAmLeader() then return end
-	if HB.IsLeaderName(sender) then
-		-- the leader answers a forwarded whisper by whispering this toon
-		if not HB.db.relayReplies or not lastWhisperer or GetTime() - lastWhisperAt > RELAY_WINDOW then return end
-		if HB.Norm(sender) ~= HB.Norm(forwardedTo) then return end  -- forwarded to a previous leader
-		if secret(text) or type(text) ~= "string" then whisper(sender, "K|" .. lastWhisperer .. "|hidden") return end
-		relayTo(lastWhisperer, text, sender)
-		return
-	end
-	if not HB.db.forwardWhispers or isTeamName(sender) then return end
-	-- The direct-reply window opens only once the whole whisper has gone to the leader
-	-- (until then the leader has not seen it), and it runs from the stranger's whisper:
-	-- relaying a reply does not extend it. A forward that finishes after a newer one
-	-- does not take the window back.
-	forwardSeq = forwardSeq + 1
-	local seq, at = forwardSeq, GetTime()
-	local function done()
-		if seq < armedSeq then return end
-		armedSeq = seq
-		lastWhisperer, lastWhisperAt, forwardedTo = sender, at, leader
-	end
-	local flags = (flag == "GM" or flag == "DEV") and "GM" or ""
-	local function failed() print_("|cffff4444could not forward the whisper from " .. shortName(sender) .. " to the leader|r") end
-	if secret(text) or type(text) ~= "string" then
-		sendText(leader, "W|" .. flags .. "H|" .. sender, "", failed, done)
-	else
-		sendText(leader, "W|" .. flags .. "|" .. sender, text, failed, done)
-	end
-end
-
-local function onWhisperForward(sender, msg)
-	if not HB.IAmLeader() then return end
-	local flags, who, i, n, piece = msg:match("^W|([^|]*)|([^|]*)|(%d+)|(%d+)|(.*)$")
-	if not who or who == "" then return end
-	local text = joinText("W" .. sender, i, n, piece)
-	if not text then return end
-	HB.lastRelay = { toon = sender, who = who }
-	local gm = flags:find("GM") and "|cff00ccff<GM>|r " or ""
-	local body = flags:find("H") and "|cff999999(the game hid the text)|r" or text
-	local c = (ChatTypeInfo and ChatTypeInfo.WHISPER) or { r = 1, g = 0.5, b = 1 }
-	DEFAULT_CHAT_FRAME:AddMessage("|cff33ccff[" .. shortName(sender) .. "]|r " .. gm .. shortName(who)
-		.. " whispers: " .. body, c.r, c.g, c.b)
-	HB.PlaySound("whisperIn")
-end
-
-local function onReplyRequest(sender, msg)
-	if not HB.IsLeaderName(sender) then return end
-	local toon, who, i, n, piece = msg:match("^Y|([^|]*)|([^|]*)|(%d+)|(%d+)|(.*)$")
-	if not who or who == "" or HB.Norm(toon) ~= HB.Norm(HB.UnitIdent("player")) then return end
-	local text = joinText("Y" .. sender, i, n, piece)
-	if not text or text == "" then return end
-	if not HB.db.relayReplies then whisper(sender, "K|" .. who .. "|off") return end
-	relayTo(who, text, sender)
-end
-
-local function onRelayResult(sender, who, result)
-	if not HB.IAmLeader() then return end
-	if result == "ok" then
-		print_("|cffff80ffreply passed to " .. shortName(sender) .. " for " .. shortName(who) .. "|r")
-	elseif result == "hidden" then
-		print_("|cffff4444" .. shortName(sender) .. " could not read your reply (hidden by the game); use /hb r|r")
-	elseif result == "off" then
-		print_("|cffff4444" .. shortName(sender) .. " has reply relaying turned off|r")
-	else
-		print_("|cffff4444" .. shortName(sender) .. " could not whisper " .. shortName(who) .. "|r")
-	end
-end
-
-function HB.Reply(text)
-	local lr = HB.lastRelay
-	if not lr then print_("no forwarded whisper to reply to") return end
-	if not text or text == "" then
-		print_("/hb r <text> replies to " .. shortName(lr.who) .. " via " .. shortName(lr.toon))
-		return
-	end
-	sendText(lr.toon, "Y|" .. lr.toon .. "|" .. lr.who, text, function()
-		print_("|cffff4444could not send your reply to " .. shortName(lr.toon) .. " (too long, or the message failed)|r")
-	end)
-end
+HB.SendText, HB.JoinText = sendText, joinText
 
 local lastQuery = 0
 local function queryFollowStates()
@@ -1289,28 +970,33 @@ local function answerQuery()
 	end)
 end
 
+-- every default (core and modules) a settings table does not have yet
+function HB.FillDefaults(t)
+	for k, v in pairs(DEFAULTS) do
+		if t[k] == nil then
+			t[k] = type(v) == "table" and CopyTable(v) or v
+		end
+	end
+	if type(t.sounds) ~= "table" then t.sounds = CopyTable(DEFAULTS.sounds) end
+	for k, v in pairs(DEFAULTS.sounds) do
+		if t.sounds[k] == nil then t.sounds[k] = v end
+	end
+	if type(t.modules) ~= "table" then t.modules = {} end
+end
+
 function handlers.ADDON_LOADED(name)
 	if name ~= ADDON then return end
 	HaploBoxDB = HaploBoxDB or {}
 	HaploBoxTeam = HaploBoxTeam or {}
-	for k, v in pairs(DEFAULTS) do
-		if HaploBoxDB[k] == nil then
-			HaploBoxDB[k] = type(v) == "table" and CopyTable(v) or v
-		end
-	end
-	for k, v in pairs(DEFAULTS.sounds) do
-		if HaploBoxDB.sounds[k] == nil then HaploBoxDB.sounds[k] = v end
-	end
+	HB.FillDefaults(HaploBoxDB)
 	HB.db = HaploBoxDB
 	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
-	shareErrorPatterns = {}
-	for _, g in ipairs(QUEST_SHARE_ERRORS) do
-		local fmt = _G[g]
-		if type(fmt) == "string" then
-			shareErrorPatterns[#shareErrorPatterns + 1] = { formatToPattern(fmt), QUEST_SHARE_HARMLESS[g] }
-		end
-	end
-	if type(ERR_CHAT_PLAYER_NOT_FOUND_S) == "string" then notFoundPattern = formatToPattern(ERR_CHAT_PLAYER_NOT_FOUND_S) end
+	-- fixed order: saved settings (with every module's defaults, merged above) and the
+	-- profile this character uses, then the modules that are on, then the options,
+	-- which list every module
+	if HB.Profiles then HB.Profiles.Start() end
+	if HB.Style then HB.Style.Apply() end  -- before any module makes a frame
+	enableModules()
 	if HB.CreateOptions then HB.CreateOptions() end
 end
 
@@ -1321,8 +1007,6 @@ end
 
 function handlers.PLAYER_LOGIN()
 	C_Timer.After(2, HB.ApplyRoles)
-	HB.ApplyQuestTracker()
-	C_Timer.After(3, HB.ApplyQuestTracker)  -- some clients build the tracker late
 	local leader = HB.Leader()
 	if leader then
 		print_(VERSION .. " loaded. Leader: |cffffff00" .. leader .. "|r" .. (HB.IAmLeader() and " (you)" or ""))
@@ -1368,36 +1052,19 @@ function handlers.PARTY_INVITE_REQUEST(inviter)
 end
 
 local ffaGroupSize = 0
-function handlers.PARTY_LOOT_METHOD_CHANGED()
-	if IsInGroup() then HB.ScheduleLootCheck(1) end
-end
-
--- the crown moved (for example handed over with the HaploBox lead): the new party
--- leader runs its loot check
-function handlers.PARTY_LEADER_CHANGED()
-	if IsInGroup() then HB.ScheduleLootCheck(1) end
-end
-
 function handlers.GROUP_ROSTER_UPDATE()
 	-- Follow queries and roles only when someone joins: every roster update resets
-	-- other addons' party state. The loot check is safe to repeat (see checkLoot).
+	-- other addons' party state.
 	if not IsInGroup() then
 		HB.wasLeaderPresent = nil  -- a later group starts without a leader to wait for
 		dropQueued(true, false)    -- group messages queued for the group we left
 	end
-	lootRetries = 0
 	local size = IsInGroup() and GetNumGroupMembers() or 0
 	local grew = size > ffaGroupSize
 	ffaGroupSize = size
 	if grew then
 		C_Timer.After(2, queryFollowStates)
 		C_Timer.After(1.5, HB.ApplyRoles)
-	end
-	if IsInGroup() then
-		HB.ScheduleLootCheck(1)
-	else
-		lootDoneKey, lootToken = nil, nil  -- a new group gets free for all again
-		lootLastSet, lootApplied, lootSeen, lootByHand = nil, false, nil, false
 	end
 	if HB.db.autoLeaveWithLeader and not HB.IAmLeader() and IsInGroup() and HB.Leader() then
 		local present = inGroup(HB.Leader())
@@ -1409,213 +1076,6 @@ function handlers.GROUP_ROSTER_UPDATE()
 	end
 end
 
-local function questFromPlayer()
-	return UnitExists("questnpc") and UnitIsPlayer("questnpc")
-end
-
-function handlers.QUEST_DETAIL()
-	if not questFromPlayer() then return end
-	-- Quests shared by a player are never shared back.
-	local id = GetQuestID and GetQuestID()
-	if id and id > 0 then suppressShareQuest, suppressUntil = id, GetTime() + 5 end
-	-- only quests from the team; a quest from anyone else stays open to decide
-	if HB.db.autoAcceptShared and isTeamName(HB.UnitIdent("questnpc")) then
-		AcceptQuest()
-		HideUIPanel(QuestFrame)
-	end
-end
-
-function handlers.QUEST_ACCEPTED(a, b)
-	-- Classic sends (questLogIndex, questID), newer clients only (questID).
-	local questID = b or a
-	local mode = HB.db.autoShareQuests
-	if mode == "off" or (mode == "leader" and not HB.IAmLeader()) or not IsInGroup() then return end
-	if questID and questID == suppressShareQuest and GetTime() < suppressUntil then return end
-	debug("QUEST_ACCEPTED " .. tostring(a) .. " " .. tostring(b) .. ", sharing")
-	C_Timer.After(0.5, function() HB.ShareQuest(b and a or nil, questID, true) end)
-end
-
-local function questTitle(questID, index)
-	if questID and C_QuestLog and C_QuestLog.GetTitleForQuestID then
-		local ok, t = pcall(C_QuestLog.GetTitleForQuestID, questID)
-		if ok and t then return t end
-	end
-	if index and GetQuestLogTitle then
-		local t = GetQuestLogTitle(index)
-		if t then return t end
-	end
-	return "quest " .. tostring(questID or index)
-end
-
--- Share one quest with the party. Tries the modern API, then the log-index API.
--- retry: try once more a second later (the quest log can lag behind QUEST_ACCEPTED).
-function HB.ShareQuest(index, questID, retry)
-	if not IsInGroup() then return end
-	if questID and not index and C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
-		local ok, i = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
-		if ok and i and i > 0 then index = i end
-	end
-	local pushed = false
-	if questID and C_QuestLog and C_QuestLog.IsPushableQuest and C_QuestLog.IsPushableQuest(questID) then
-		if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(questID) end
-		QuestLogPushQuest()
-		pushed = true
-	elseif index and SelectQuestLogEntry and GetQuestLogPushable then
-		SelectQuestLogEntry(index)
-		if GetQuestLogPushable() then
-			QuestLogPushQuest(index)
-			pushed = true
-		end
-	end
-	if pushed then
-		print_("shared: " .. questTitle(questID, index))
-	elseif retry then
-		C_Timer.After(1, function() HB.ShareQuest(index, questID, false) end)
-	else
-		print_("|cffffaa00not shareable:|r " .. questTitle(questID, index))
-	end
-end
-
-function handlers.CHAT_MSG_SYSTEM(msg)
-	if secret(msg) or type(msg) ~= "string" then return end
-	if relayNotFound(msg) or not HB.db.shareErrorAlert then return end
-	for _, p in ipairs(shareErrorPatterns) do
-		local who = msg:match(p[1])
-		if who then
-			if not p[2] then
-				HB.PlaySound("shareError")
-				print_("|cffff4444quest share failed:|r " .. msg)
-			end
-			return
-		end
-	end
-end
-
-function handlers.UI_ERROR_MESSAGE(_, msg)
-	if not HB.db.relayErrors or HB.IAmLeader() or secret(msg) then return end
-	for _, e in ipairs(ERRORS) do
-		if _G[e[1]] and msg == _G[e[1]] then
-			local now = GetTime()
-			if (errorThrottle[e[2]] or 0) < now then
-				errorThrottle[e[2]] = now + 2
-				send("E|" .. e[2])
-			end
-			return
-		end
-	end
-end
-
--- ---------------------------------------------------------------- flights
--- When the leader takes a flight, it sends the destination name ("P|<name>").
--- A follower flies there as soon as its own flight map is open: right away when it
--- already is, or when it opens within PENDING_FLIGHT seconds. Names are sent instead
--- of node indexes, because the index list differs per toon (known flight paths).
-local PENDING_FLIGHT = 120
-local pendingFlight, pendingFlightUntil
-local taxiNames = {}  -- node index -> name, from the open flight map
-
-local function taxiNodes()
-	local list = {}
-	if NumTaxiNodes and TaxiNodeName then
-		for i = 1, NumTaxiNodes() do
-			local name = TaxiNodeName(i)
-			local kind = TaxiNodeGetType and TaxiNodeGetType(i)
-			if str(name) then list[#list + 1] = { index = i, name = name, ok = kind == nil or kind == "REACHABLE" } end
-		end
-	end
-	if #list == 0 and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and GetTaxiMapID then
-		local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, GetTaxiMapID())
-		if ok and type(nodes) == "table" then
-			local reachable = Enum and Enum.FlightPathState and Enum.FlightPathState.Reachable
-			for _, n in ipairs(nodes) do
-				if str(n.name) and n.slotIndex then
-					list[#list + 1] = { index = n.slotIndex, name = n.name, ok = reachable == nil or n.state == reachable }
-				end
-			end
-		end
-	end
-	return list
-end
-
-local function tryPendingFlight()
-	if not pendingFlight then return end
-	if GetTime() > pendingFlightUntil then pendingFlight = nil return end
-	if UnitOnTaxi and UnitOnTaxi("player") then pendingFlight = nil return end
-	local nodes = taxiNodes()
-	if #nodes == 0 then return end  -- flight map not open yet
-	local want = pendingFlight
-	pendingFlight = nil
-	for _, n in ipairs(nodes) do
-		if n.name == want then
-			if n.ok then
-				print_("flying with the leader to |cffffff00" .. want .. "|r")
-				TakeTaxiNode(n.index)
-			else
-				print_("|cffffaa00can't fly to " .. want .. ":|r not reachable from here")
-			end
-			return
-		end
-	end
-	print_("|cffffaa00can't fly to " .. want .. ":|r flight path not known")
-end
-
-function handlers.TAXIMAP_OPENED()
-	wipe(taxiNames)
-	for _, n in ipairs(taxiNodes()) do taxiNames[n.index] = n.name end
-	if pendingFlight then C_Timer.After(0.2, tryPendingFlight) end
-end
-
-local function onLeaderFlight(sender, dest)
-	if not HB.db.followFlights or not HB.IsLeaderName(sender) or not str(dest) then return end
-	pendingFlight, pendingFlightUntil = dest, GetTime() + PENDING_FLIGHT
-	debug("leader flies to " .. dest)
-	tryPendingFlight()
-end
-
-if TakeTaxiNode then
-	hooksecurefunc("TakeTaxiNode", function(index)
-		if not HB.db or not HB.IAmLeader() then return end
-		local name = taxiNames[index] or (TaxiNodeName and TaxiNodeName(index))
-		if str(name) then send("P|" .. name:gsub("|", "")) end
-	end)
-end
-
--- ---------------------------------------------------------------- team death controls
--- One-shot requests: a toon that is not ready waits for another click.
--- Never queue a resurrection for later or accept spirit-healer penalties.
-local function deathAction(action)
-	if not UnitIsDeadOrGhost("player") then return end
-	local ghost = UnitIsGhost and UnitIsGhost("player")
-	if action == "release" then
-		if not UnitIsGhost or ghost or not RepopMe then return end
-		if IsEncounterSuppressingRelease and IsEncounterSuppressingRelease() then return end
-		if HasNoReleaseAura and HasNoReleaseAura() then return end
-		if IsFalling and IsFalling() and not (IsOutOfBounds and IsOutOfBounds()) then return end
-		RepopMe()
-	elseif action == "resurrect" then
-		if not StaticPopup_Visible or not GetCorpseRecoveryDelay then return end
-		local noTimer = StaticPopup_Visible("RESURRECT_NO_TIMER")
-		if AcceptResurrect and (noTimer or StaticPopup_Visible("RESURRECT")
-			or StaticPopup_Visible("RESURRECT_NO_SICKNESS")) then
-			if noTimer or GetCorpseRecoveryDelay() == 0 then
-				AcceptResurrect()
-				StaticPopup_Hide("RESURRECT")
-				StaticPopup_Hide("RESURRECT_NO_SICKNESS")
-				StaticPopup_Hide("RESURRECT_NO_TIMER")
-			end
-		elseif ghost and RetrieveCorpse and StaticPopup_Visible("RECOVER_CORPSE")
-			and GetCorpseRecoveryDelay() == 0 then
-			RetrieveCorpse()
-		end
-	end
-end
-
-function HB.TeamDeathAction(action)
-	if action ~= "release" and action ~= "resurrect" then return end
-	if not HB.IAmLeader() then print_("only the team leader can do that") return end
-	send("D|" .. action)
-	deathAction(action)
-end
 
 -- ---------------------------------------------------------------- protocol
 -- Every addon message is <kind>|<fields>. The table says who sends each kind to whom,
@@ -1628,7 +1088,7 @@ end
 --                              F|? asks all; F|s|<target>, F|x answer
 --   T     toon -> group        T|<focus name> (empty: no focus)        team
 --   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo team
---   E     follower -> group    E|<error code> (see ERRORS)             team
+--   E     follower -> group    E|<error code> (see Alerts.lua)         team
 --   P     leader -> group      P|<flight destination name>             leader
 --   D     leader -> group      D|release or D|resurrect                 leader
 --   W     follower -> leader   W|<flags>|<from>|<i>|<n>|<text>         team
@@ -1639,17 +1099,149 @@ end
 --   Q     leader -> group      Q|<questID>|<title> (abandon it too)    leader
 --   H     toon -> group        H|<epoch>|<rosterHash> (takes the lead) team, in my group, same team
 --   B     toon -> leader       B|done|missing|off|failed|<title>       team, whisper only
+--   G     toon -> toon         G|<id>|<i>|<n>|<piece> (profiles sent)   team, whisper only
 -- Group kinds count only on the group channel. W, Y and K go out as addon whispers
 -- (0.9.0 and later); they are also taken from the group channel, where older
 -- versions send them. Anything else (older HELLO messages included) is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
-	U = "leader", A = "team", Q = "leader", B = "team", H = "team", N = "team", I = "team",
+	U = "leader", A = "team", Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, U = true, A = true, B = true, N = true, S = true, I = true }
-local WHISPER_ONLY = { U = true, A = true, B = true, N = true }  -- shared UI settings: never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, U = true, A = true, B = true, N = true, S = true, I = true, G = true }
+local WHISPER_ONLY = { U = true, A = true, B = true, N = true, G = true }  -- shared UI settings: never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+
+-- ---------------------------------------------------------------- modules
+-- Every feature is a module the player can switch off. A file declares its module
+-- with HB.NewModule when it loads and does all its work in OnEnable, which runs at
+-- ADDON_LOADED only when the module is on, so a module that is off registers no
+-- events, message kinds or slash words. Switching a module on or off takes a /reload.
+local modules, moduleById = {}, {}
+local moduleEvents = {}   -- event -> handlers of modules that are on
+local commHandlers = {}   -- message kind -> handler(sender, msg, channel)
+local slashHandlers = {}  -- /hb word -> { run = fn(rest), help = text }
+local slashOrder = {}     -- the words in the order modules registered them, for /hb help
+HB.modules = modules
+
+-- Message kinds and /hb words the core still handles itself. A feature that moves
+-- into a module takes its kind or word out of these lists in the same change, so
+-- each kind and word has one owner.
+local CORE_KINDS = {
+	M = true, R = true, F = true, T = true, S = true,
+}
+local CORE_WORDS = {}
+for w in ("leader accept role team "
+	.. "sound test frame who status options config quick debug help profile"):gmatch("%S+") do CORE_WORDS[w] = true end
+
+-- While a module starts, its registrations wait here and take effect only if its
+-- OnEnable finishes without an error; a module that fails leaves nothing behind.
+local staged
+
+local Module = {}
+Module.__index = Module
+
+local function addEvent(event, fn)
+	local list = moduleEvents[event]
+	if not list then
+		list = {}
+		moduleEvents[event] = list
+		pcall(HB.frame.RegisterEvent, HB.frame, event)  -- some events do not exist on every client
+	end
+	list[#list + 1] = fn
+end
+
+local function register(apply)
+	if staged then staged.list[#staged.list + 1] = apply else apply() end
+end
+
+function Module:RegisterEvent(event, fn)
+	register(function() addEvent(event, fn) end)
+end
+
+function Module:RegisterCallback(name, fn)
+	register(function()
+		callbacks[name] = callbacks[name] or {}
+		table.insert(callbacks[name], fn)
+	end)
+end
+
+-- The kind must be in the protocol table above: who may send it stays decided there.
+function Module:RegisterComm(kind, fn)
+	assert(POLICY[kind], "unknown message kind " .. tostring(kind))
+	assert(not CORE_KINDS[kind] and not commHandlers[kind] and not (staged and staged.kinds[kind]),
+		"message kind " .. kind .. " is already handled")
+	if staged then staged.kinds[kind] = true end
+	register(function() commHandlers[kind] = fn end)
+end
+
+function Module:RegisterSlash(word, fn, helpText)
+	word = word:lower()
+	assert(not CORE_WORDS[word] and not slashHandlers[word] and not (staged and staged.words[word]),
+		"/hb " .. word .. " is already taken")
+	if staged then staged.words[word] = true end
+	register(function()
+		slashHandlers[word] = { run = fn, help = helpText }
+		slashOrder[#slashOrder + 1] = word
+	end)
+end
+
+-- RegisterSlash help: what follows the word in /hb help, e.g. "<text> - reply".
+-- def: title, default (true unless false), defaults (settings, merged into the
+-- saved settings like the core ones), OnEnable.
+function HB.NewModule(id, def)
+	assert(type(id) == "string" and not moduleById[id], "module " .. tostring(id) .. " declared twice")
+	local m = setmetatable(def or {}, Module)
+	m.id, m.enabled = id, false
+	if m.default == nil then m.default = true end
+	for k, v in pairs(m.defaults or {}) do
+		assert(DEFAULTS[k] == nil, "setting " .. k .. " declared twice")
+		DEFAULTS[k] = v
+	end
+	moduleById[id] = m
+	modules[#modules + 1] = m
+	return m
+end
+
+function HB.GetModule(id) return moduleById[id] end
+
+-- The saved choice; it takes effect at the next load.
+function HB.IsModuleOn(id)
+	local m = moduleById[id]
+	if not m then return false end
+	local v = HB.db and HB.db.modules and HB.db.modules[id]
+	if v == nil then return m.default end
+	return v == true
+end
+
+function HB.SetModuleOn(id, on)
+	local m = moduleById[id]
+	if not m or not HB.db then return end
+	HB.db.modules[id] = on and true or false
+	if m.enabled ~= (on and true or false) then
+		print_((m.title or id) .. (on and " on" or " off") .. " after |cffffff00/reload|r")
+	end
+end
+
+-- Validations and plain registrations come first in an OnEnable; frames, secure
+-- buttons and hooks, which cannot be undone, come after them.
+function enableModules()
+	for _, m in ipairs(modules) do
+		if HB.IsModuleOn(m.id) then
+			staged = { list = {}, kinds = {}, words = {} }
+			local ok, err = true, nil
+			if m.OnEnable then ok, err = pcall(m.OnEnable, m) end
+			local list = staged.list
+			staged = nil
+			if ok then
+				m.enabled = true
+				for _, apply in ipairs(list) do apply() end
+			else
+				print_("module " .. m.id .. " did not start: " .. tostring(err))
+			end
+		end
+	end
+end
 
 local function accepted(kind, channel, sender)
 	local policy = POLICY[kind]
@@ -1669,26 +1261,9 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 		debug("ignored " .. kind:sub(1, 8) .. " from " .. tostring(sender) .. " (" .. tostring(channel) .. ")")
 		return
 	end
-	-- whisper messages carry free text (which may contain "|"), so they are matched whole
-	if kind == "W" then onWhisperForward(sender, msg) return end
-	if kind == "U" or kind == "A" then
-		if HB.OnShareMessage then HB.OnShareMessage(kind, sender, msg) end
-		return
-	end
-	if kind == "Y" then onReplyRequest(sender, msg) return end
-	if kind == "H" then if HB.OnHandover then HB.OnHandover(sender, msg) end return end
-	if kind == "Q" then if HB.OnQuestAbandon then HB.OnQuestAbandon(sender, msg) end return end
-	if kind == "B" then if HB.OnAbandonResult then HB.OnAbandonResult(sender, msg) end return end
-	if kind == "I" then if HB.OnIncomingHeal then HB.OnIncomingHeal(sender, msg) end return end
-	if kind == "N" then if HB.OnNodeReport then HB.OnNodeReport(sender, msg) end return end
+	if commHandlers[kind] then commHandlers[kind](sender, msg, channel) return end
 	if kind == "S" then onStats(sender, select(2, strsplit("|", msg))) return end
-	if kind == "P" then onLeaderFlight(sender, msg:sub(3)) return end
 	local _, code, arg = strsplit("|", msg)
-	if kind == "D" then
-		if msg == "D|release" or msg == "D|resurrect" then deathAction(code) end
-		return
-	end
-	if kind == "K" then onRelayResult(sender, code, arg) return end
 	if kind == "M" then onTeamMessage(sender, code, arg) return end
 	if kind == "R" then onRoleMessage(sender, code, arg) return end
 	if kind == "T" then setFocus(sender, code ~= "" and code or nil) return end
@@ -1699,49 +1274,7 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 	end
 	if kind == "F" and (code == "S" or code == "X") then
 		setFollowState(sender, code, arg)
-		if not HB.IAmLeader() then return end
-		if code == "X" then
-			HB.PlaySound("leaderAlert")
-			leaderAlert(shortName(sender) .. " stopped following!")
-		elseif HB.db.alertOnFollowStart then
-			leaderAlert(shortName(sender) .. " is following", { r = 0.2, g = 1, b = 0.2 })
-		end
-	elseif kind == "E" and HB.IAmLeader() and HB.db.showRelayedErrors then
-		print_("|cffffaa00" .. shortName(sender) .. ":|r " .. (ERROR_TEXT[code] or code or "?"))
-	end
-end
-
--- ---------------------------------------------------------------- quest tracker
--- Hides Blizzard's quest tracker. On WoW Forever the objective tracker shows itself
--- again on updates, so an OnShow hook hides it each time. A protected tracker can only
--- be hidden or shown out of combat; that waits for PLAYER_REGEN_ENABLED. Never calls
--- the tracker's Update(): on Forever that runs Blizzard's layout and taints it.
-local trackerHooked, trackerHidden = false, false
-local function questTracker()
-	return ObjectiveTrackerFrame or WatchFrame or QuestWatchFrame
-end
-
-function HB.ApplyQuestTracker()
-	local t = questTracker()
-	if not t then return end
-	local hide = HB.db.hideQuestTracker and true or false
-	if not hide and not trackerHidden then return end  -- never touch a tracker we did not hide
-	if InCombatLockdown() and t.IsProtected and t:IsProtected() then
-		f:RegisterEvent("PLAYER_REGEN_ENABLED")
-		return
-	end
-	if hide and not trackerHooked then
-		t:HookScript("OnShow", function()
-			if HB.db.hideQuestTracker then HB.ApplyQuestTracker() end
-		end)
-		trackerHooked = true
-	end
-	if hide then
-		if t:IsShown() then t:Hide() end
-		trackerHidden = true
-	else
-		t:Show()
-		trackerHidden = false
+		notify("FollowChanged", sender, code)
 	end
 end
 
@@ -1753,35 +1286,28 @@ local offerAfterCombat = false
 
 function HB.ShowTeamOffer()
 	local leader, names = HB.PendingTeamText()
-	if not leader or not (StaticPopupDialogs and StaticPopup_Show) then return end
+	if not leader or not HB.UI then return end
 	if InCombatLockdown() then
-		offerAfterCombat = true
-		f:RegisterEvent("PLAYER_REGEN_ENABLED")
+		offerAfterCombat = true  -- shown by PLAYER_REGEN_ENABLED
 		return
 	end
 	offerAfterCombat = false
-	StaticPopupDialogs[OFFER_POPUP] = StaticPopupDialogs[OFFER_POPUP] or {
-		text = "HaploBox: %s wants to lead your team (%s).",
-		button1 = ACCEPT or "Accept",
-		button2 = DECLINE or "Decline",
-		OnAccept = function() HB.AcceptTeam() end,
-		OnCancel = function(_, _, reason)
-			if reason == "clicked" then HB.DeclineTeam() end  -- not when another popup replaces it
-		end,
-		timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-	}
-	if StaticPopup_Hide then StaticPopup_Hide(OFFER_POPUP) end  -- a newer offer replaces the shown one
-	StaticPopup_Show(OFFER_POPUP, leader, names)
+	HB.UI.Ask({  -- a newer offer replaces the shown one
+		id = OFFER_POPUP,
+		text = leader .. " wants to lead your team (" .. names .. ").",
+		accept = function() HB.AcceptTeam() end,
+		decline = function() HB.DeclineTeam() end,  -- a click only, not Esc or a newer question
+	})
 end
 
 function HB.HideTeamOffer()
 	offerAfterCombat = false
-	if StaticPopup_Hide then StaticPopup_Hide(OFFER_POPUP) end
+	if HB.UI then HB.UI.HideAsk(OFFER_POPUP) end
 end
 
 function handlers.PLAYER_REGEN_ENABLED()
-	f:UnregisterEvent("PLAYER_REGEN_ENABLED")
-	HB.ApplyQuestTracker()
+	-- before the parts' handlers: a profile switch that waited comes first
+	if HB.Profiles then HB.Profiles.CombatEnded() end
 	if offerAfterCombat then HB.ShowTeamOffer() end
 end
 
@@ -1838,6 +1364,10 @@ f:SetScript("OnEvent", function(_, event, ...)
 		local ok, err = pcall(h, ...)
 		if not ok then debug(event .. ": " .. tostring(err)) end
 	end
+	for _, mh in ipairs(moduleEvents[event] or {}) do
+		local ok, err = pcall(mh, ...)
+		if not ok then debug(event .. ": " .. tostring(err)) end
+	end
 end)
 for event in pairs(handlers) do
 	pcall(f.RegisterEvent, f, event)  -- some events do not exist on every client
@@ -1851,6 +1381,7 @@ BINDING_NAME_HAPLOBOX_TAKE_LEAD = "Take over as leader (keep the team)"
 _G["BINDING_NAME_CLICK HaploBoxFollowLeader:LeftButton"] = "Follow the leader"
 _G["BINDING_NAME_CLICK HaploBoxAssistLeader:LeftButton"] = "Assist the leader"
 _G["BINDING_NAME_CLICK HaploBoxFollowHealer:LeftButton"] = "Follow the healer (the healer follows the leader)"
+BINDING_NAME_HAPLOBOX_UNLOCK = "Unlock mode: move HaploBox frames"
 BINDING_NAME_HAPLOBOX_VIEW = "Team frame: switch Main / Mini Heal view"
 BINDING_NAME_HAPLOBOX_ACCEPT = "Accept the team offered by a new leader"
 BINDING_NAME_HAPLOBOX_TARGET_LEADER = "Make my target the leader"
@@ -1869,17 +1400,19 @@ local CHOICES = {
 	teamView = { main = true, mini = true },
 	ammoLow = { ["100"] = true, ["200"] = true, ["400"] = true, ["1000"] = true },
 	nodeExpiry = { ["5"] = true, ["10"] = true, ["20"] = true, ["30"] = true },
+	styleFont = { fira = true, game = true },
+	styleAccent = { teal = true, class = true },
 }
 HB.SCALE_MIN, HB.SCALE_MAX = 0.5, 2
 local FRAME_KEYS = {
-	teamFrame = true, partyFrameSolo = true, partyScale = true, teamLocked = true,
+	teamFrame = true, partyFrameSolo = true, partyScale = true,
 	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
 	teamShowAmmo = true, teamView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamManaRule = true, teamShowHots = true,
 	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
 }
-HB.FRAME_KEYS = FRAME_KEYS
 
-function HB.SetOption(key, value)
+-- a value a setting may take, cleaned (trimmed, rounded), or nil
+function HB.CheckOption(key, value)
 	local default = DEFAULTS[key]
 	if default == nil or type(default) == "table" then return nil end
 	if CHOICES[key] then
@@ -1896,20 +1429,33 @@ function HB.SetOption(key, value)
 	else
 		return nil
 	end
-	HB.db[key] = value
-	if key == "teamLocked" and HB.ApplyTeamFrameLock then
-		HB.ApplyTeamFrameLock()
-	elseif FRAME_KEYS[key] and HB.LayoutPartyFrame then
+	return value
+end
+
+-- what a changed setting does at once (also after a profile switch)
+function HB.OptionEffects(key, value)
+	if FRAME_KEYS[key] and HB.LayoutPartyFrame then
 		HB.LayoutPartyFrame()
 	end
-	if key == "hideQuestTracker" then HB.ApplyQuestTracker() end
-	if key == "autoFFA" and value then HB.ScheduleLootCheck(0.5) end
+	if key == "hideQuestTracker" and HB.ApplyQuestTracker then HB.ApplyQuestTracker() end
+	if (key == "styleFont" or key == "styleAccent") and HB.Style then
+		HB.Style.Apply()
+		notify("StyleChanged")
+	end
+	if key == "autoFFA" and value and HB.ScheduleLootCheck then HB.ScheduleLootCheck(0.5) end
 	if key == "autoPartyRole" and value and HB.ApplyRoles then HB.ApplyRoles() end
 	if key == "teamSendHeals" and not value and HB.StopHealAnnouncements then HB.StopHealAnnouncements() end
 	if key == "nodeShare" and not value and HB.ClearNodeQueue then HB.ClearNodeQueue() end
 	if key == "castAssist" and HB.UpdateCastButtons then HB.UpdateCastButtons() end
 	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
+end
+
+function HB.SetOption(key, value)
+	value = HB.CheckOption(key, value)
+	if value == nil then return nil end
+	HB.db[key] = value
+	HB.OptionEffects(key, value)
 	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 	return value
 end
@@ -1941,31 +1487,24 @@ local function help()
 	print_("  /hb status - leader, role and settings")
 	print_("  /hb leader [name] - set the leader (no name: your target)")
 	print_("  /hb accept - accept the team offered by a new leader (or click Accept in the popup)")
-	print_("  /hb lead - take over as leader; the team keeps its order and roles")
-	print_("  /hb controls - what the Follow leader, Assist leader and Follow healer keys do now")
-	print_("  /hb macros - drag spell macros for this character to the action bar")
-	if HB.NODES_ON then
-		print_("  /hb nodes [clear] - gathering nodes the followers found (not yet checked in the game)")
-	end
-	print_("  /hb cast [on|off] - /click HaploBoxAssist <spell> and /click HaploBoxHelp <spell> cast for the leader (not yet checked in the game)")
 	print_("  /hb team - on the leader, in a party: make this group the team and send it to every toon")
 	print_("  /hb team show - list the team")
 	print_("  /hb role tank|healer|dps - your role (also in the options panel); sent to the group, sets your party role")
-	print_("  /hb ffa - set free-for-all loot (group leader only); HaploBox then leaves it alone")
-	print_("  /hb share - share every quest in your log with the group")
 	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow mountOn mountOff")
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: only when it is the leader)")
-	print_("  /hb frame lock | unlock - unlocked: drag the bar to move, drag the corner to resize")
+	print_("  /hb profile [name|auto] - the profile this character uses; a name picks one, auto goes back to the role's")
+	print_("  /hb unlock - unlock mode: move and resize HaploBox frames (also /hb frame unlock; /hb frame lock closes it)")
 	print_("  /hb frame main | mini - the full view, or Mini Heal: big health tiles for small windows")
 	print_("  /hb frame share - leader: send this layout to the team; /hb frame undo - put yours back")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
 	print_("  /hb frame xp | gold | bags | ammo | buffs - show or hide level and XP, gold, free bag slots, ammo, buffs")
-	print_("  /hb r <text> - leader: reply to the last forwarded whisper, through the toon that got it")
-	print_("  /hb tracker - hide or show Blizzard's quest tracker")
 	print_("  /hb who - show how the game names you and your target")
 	print_("  /hb options [section] - open the settings (team, frame, follow, group, quests, whispers, sounds, advanced)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
+	for _, word in ipairs(slashOrder) do
+		if slashHandlers[word].help then print_("  /hb " .. word .. " " .. slashHandlers[word].help) end
+	end
 	print_("  Key bindings: Esc > Options > Keybindings > AddOns > HaploBox")
 end
 
@@ -1973,49 +1512,19 @@ SLASH_HAPLOBOX1, SLASH_HAPLOBOX2 = "/hb", "/haplobox"
 SlashCmdList.HAPLOBOX = function(input)
 	local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	cmd = cmd:lower()
-	if cmd == "leader" then
+	if slashHandlers[cmd] then
+		slashHandlers[cmd].run(rest)
+	elseif cmd == "leader" then
 		HB.SetLeaderName(rest ~= "" and rest or HB.UnitIdent("target"))
 	elseif cmd == "accept" then
 		HB.AcceptTeam()
-	elseif cmd == "lead" then
-		HB.TakeLead()
-	elseif cmd == "controls" then
-		HB.PrintRoleControls()
-	elseif cmd == "cast" then
-		HB.CastCommand(rest)
-	elseif cmd == "macros" then
-		HB.ToggleSpellMacros()
-	elseif cmd == "nodes" then
-		if HB.NodesCommand then HB.NodesCommand(rest) else print_("gathering nodes are turned off in this version") end
+	elseif cmd == "profile" then
+		HB.Profiles.Slash(rest)
 	elseif cmd == "role" then
 		HB.SetMyRole(rest:lower())
 	elseif cmd == "team" then
 		if rest:lower() == "show" then print_("team: " .. HB.TeamSummary()) return end
 		HB.SetTeamFromGroup()
-	elseif cmd == "r" or cmd == "reply" then
-		HB.Reply(rest)
-	elseif cmd == "tracker" then
-		HB.SetOption("hideQuestTracker", not HB.db.hideQuestTracker)
-		print_("quest tracker " .. (HB.db.hideQuestTracker and "hidden" or "shown")
-			.. (InCombatLockdown() and " (after combat)" or ""))
-	elseif cmd == "ffa" then
-		HB.SetFFA(false)
-	elseif cmd == "share" then
-		if not IsInGroup() then print_("not in a group") return end
-		local n = C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries()
-			or (GetNumQuestLogEntries and GetNumQuestLogEntries()) or 0
-		local i = 0
-		C_Timer.NewTicker(0.4, function()
-			i = i + 1
-			if C_QuestLog and C_QuestLog.GetInfo then
-				local info = C_QuestLog.GetInfo(i)
-				if info and not info.isHeader then HB.ShareQuest(i, info.questID) end
-			else
-				local _, _, _, isHeader = GetQuestLogTitle(i)
-				if not isHeader then HB.ShareQuest(i) end
-			end
-		end, n)
-		print_("sharing " .. n .. " quest log entries")
 	elseif cmd == "sound" then
 		local event, value = rest:match("^(%S+)%s*(.-)$")
 		if not event or HB.db.sounds[event] == nil and DEFAULTS.sounds[event] == nil then
@@ -2051,8 +1560,10 @@ SlashCmdList.HAPLOBOX = function(input)
 		elseif a == "solo" then
 			HB.SetOption("partyFrameSolo", not HB.db.partyFrameSolo)
 			print_("team frame when solo: " .. (HB.db.partyFrameSolo and "shown" or "hidden") .. later)
-		elseif a == "lock" or a == "unlock" then
-			if HB.SetTeamFrameLocked then HB.SetTeamFrameLocked(a == "lock") end
+		elseif a == "unlock" then
+			HB.Unlock.Open()
+		elseif a == "lock" then
+			HB.Unlock.Close()
 		elseif a == "colors" or a == "colours" then
 			HB.SetOption("teamClassColors", not HB.db.teamClassColors)
 			print_("team frame class colours: " .. (HB.db.teamClassColors and "on" or "off") .. later)
@@ -2069,7 +1580,7 @@ SlashCmdList.HAPLOBOX = function(input)
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
 			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.db.partyScale)
-				.. ". Use /hb frame auto|show|hide|lock|unlock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
+				.. ". Use /hb frame auto|show|hide|unlock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
 		end
 	elseif cmd == "who" then
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))
@@ -2081,6 +1592,8 @@ SlashCmdList.HAPLOBOX = function(input)
 			.. "  role: " .. tostring(HB.MyRole()) .. "  loot: " .. (IsInGroup() and loot or "not in a group"))
 	elseif cmd == "options" or cmd == "config" then
 		if HB.OpenOptions then HB.OpenOptions(rest ~= "" and rest:lower() or nil) end
+	elseif cmd == "unlock" or cmd == "move" then
+		HB.Unlock.Toggle()
 	elseif cmd == "quick" then
 		if HB.ToggleQuickSettings then HB.ToggleQuickSettings() end
 	elseif cmd == "debug" then

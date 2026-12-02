@@ -41,6 +41,19 @@
 -- HaploBox arms it again only out of combat, after checking the group again.
 local HB = HaploBox
 
+local M = HB.NewModule("cast", {
+	title = "Assisted casting (/click HaploBoxAssist, HaploBoxHelp, HaploBoxHealTank)",
+	defaults = {
+		castAssist = false,  -- HaploBoxAssist/HaploBoxHelp cast for the leader (opt-in, saved)
+	},
+	options = {
+		follow = {
+			{ "castAssist", "toggle", "HaploBoxAssist and HaploBoxHelp cast for the leader", who = "followers",
+				help = "Your own macros: /click HaploBoxAssist Frostbolt, /click HaploBoxHelp Flash_Heal (_ for spaces). Not yet checked in the game." },
+		},
+	},
+})
+
 local pending = false
 local warned = false
 
@@ -53,9 +66,7 @@ local function newButton(name)
 	b:SetAttribute("hb-prefix", "")
 	return b
 end
-local assistBtn = newButton("HaploBoxAssist")
-local helpBtn = newButton("HaploBoxHelp")
-local tankBtn = newButton("HaploBoxHealTank")
+local assistBtn, helpBtn, tankBtn  -- made in OnEnable
 
 local DISARM = [[
 local b = self:GetFrameRef("assist")
@@ -67,7 +78,6 @@ if b and b:GetAttribute("hb-armed") then
 	b:SetAttribute("hb-armed", nil)
 end
 ]]
-HB.CAST_DISARM = DISARM
 
 
 -- Runs before the button's own click: the clicked "button" is the spell.
@@ -92,7 +102,6 @@ else
 	self:SetAttribute("unit", nil)
 end
 ]==]
-HB.CAST_BUILD = BUILD
 
 -- ---------------------------------------------------------------- secure parts
 local leaderHeader
@@ -204,7 +213,7 @@ local function showState()
 	local frame = HaploBoxPartyFrame
 	if not frame then return end
 	if not note then
-		note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		note = frame:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 		note:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -16)
 	end
 	local text
@@ -221,6 +230,7 @@ end
 HB.CastStateText = function() return note and note:IsShown() and note:GetText() or nil end
 
 function HB.UpdateCastButtons()
+	if not M.enabled then return end
 	-- solo, a raid or a group not confirmed yet make the buttons cast normally
 	local leader, token = context()
 	if InCombatLockdown() then
@@ -306,8 +316,7 @@ function HB.CastCommand(rest)
 		.. (pending and ", |cffffaa00waits for the end of combat|r" or "") .. ". /hb cast on|off")
 end
 
-local ev = CreateFrame("Frame")
-ev:SetScript("OnEvent", function(_, event, name)
+local function onEvent(event, name)
 	if event == "CVAR_UPDATE" then
 		-- only the self-cast setting matters; other settings never touch the buttons
 		if type(name) ~= "string" or name:lower() ~= "autoselfcast" then return end
@@ -320,7 +329,14 @@ ev:SetScript("OnEvent", function(_, event, name)
 		HB.UpdateCastButtons()  -- at once: a group change in combat marks the update pending
 		C_Timer.After(0.2, HB.UpdateCastButtons)
 	end
-end)
-for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "UNIT_NAME_UPDATE", "PARTY_LEADER_CHANGED", "CVAR_UPDATE" }) do
-	pcall(ev.RegisterEvent, ev, e)
+end
+
+function M:OnEnable()
+	self:RegisterSlash("cast", HB.CastCommand, "[on|off] - /click HaploBoxAssist <spell> and /click HaploBoxHelp <spell> cast for the leader (not yet checked in the game)")
+	for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "UNIT_NAME_UPDATE", "PARTY_LEADER_CHANGED", "CVAR_UPDATE" }) do
+		self:RegisterEvent(e, function(name) onEvent(e, name) end)
+	end
+	assistBtn = newButton("HaploBoxAssist")
+	helpBtn = newButton("HaploBoxHelp")
+	tankBtn = newButton("HaploBoxHealTank")
 end

@@ -1,3 +1,6 @@
+-- Quest sharing and team abandon.
+-- Sharing: quests this toon accepts are shared with the group (setting autoShareQuests),
+-- quests a team member shares are accepted, and a failed share plays a sound.
 -- Abandon a quest on the whole team. When the leader abandons a quest, a popup asks
 -- whether the followers should abandon it too. Yes sends it to the group; No does
 -- nothing on the followers. A follower acts only on its own stored leader's message,
@@ -5,6 +8,27 @@
 --   Q|<questID>|<title>      leader -> group
 --   B|<result>|<title>       toon -> leader, addon whisper: done, missing, off
 local HB = HaploBox
+
+local M = HB.NewModule("quests", {
+	title = "Quests",
+	defaults = {
+		autoAcceptShared    = true,     -- accept quests that a team member shares
+		autoShareQuests     = "leader", -- "leader", "all" or "off"
+		askAbandonQuests    = true,     -- leader: abandoning a quest asks whether the followers abandon it too
+		followAbandonQuests = true,     -- followers: abandon a quest when the leader asks
+		shareErrorAlert     = true,
+	},
+	options = {
+		quests = {
+			{ "autoAcceptShared", "toggle", "Accept quests shared by a team member" },
+			{ "autoShareQuests", "cycle", "Share quests I accept", choices = { "leader", "all", "off" },
+				text = { leader = "if I lead", all = "always", off = "never" } },
+			{ "askAbandonQuests", "toggle", "When I abandon a quest, ask to abandon it on the followers", who = "leader" },
+			{ "followAbandonQuests", "toggle", "Abandon a quest when the leader asks", who = "followers" },
+			{ "shareErrorAlert", "toggle", "Sound and message when a quest share fails" },
+		},
+	},
+})
 
 local POPUP = "HAPLOBOX_ABANDON_TEAM"
 local abandoning = false   -- true while this toon abandons for its leader
@@ -104,30 +128,20 @@ local function afterAbandon()
 	if not q or not HB.db or not HB.db.askAbandonQuests then return end
 	if not (HB.IAmLeader() and IsInGroup() and teamInGroup()) then return end
 	offer = q
-	if StaticPopupDialogs and StaticPopup_Show then
-		StaticPopupDialogs[POPUP] = {
-			text = "HaploBox: abandon \"%s\" on all followers too?",
-			button1 = YES or "Yes",
-			button2 = NO or "No",
-			OnAccept = function()
-				local o = offer
-				offer = nil
-				if o then HB.SendAbandon(o) end
-			end,
-			OnCancel = function() offer = nil end,
-			timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-		}
-		StaticPopup_Show(POPUP, q.title)
-	end
+	HB.UI.Ask({
+		id = POPUP,
+		text = "Abandon \"" .. q.title .. "\" on all followers too?",
+		acceptText = YES or "Yes",
+		declineText = NO or "No",
+		accept = function()
+			local o = offer
+			offer = nil
+			if o then HB.SendAbandon(o) end
+		end,
+		decline = function() offer = nil end,
+	})
 end
 
-if C_QuestLog and C_QuestLog.SetAbandonQuest and C_QuestLog.AbandonQuest then
-	hooksecurefunc(C_QuestLog, "SetAbandonQuest", capture)
-	hooksecurefunc(C_QuestLog, "AbandonQuest", afterAbandon)
-elseif SetAbandonQuest and AbandonQuest then
-	hooksecurefunc("SetAbandonQuest", capture)
-	hooksecurefunc("AbandonQuest", afterAbandon)
-end
 
 -- ---------------------------------------------------------------- follower
 local RESULT = { done = "abandoned it", missing = "did not have it", off = "has this turned off", failed = "could not abandon it" }
@@ -157,4 +171,141 @@ function HB.OnAbandonResult(sender, msg)
 	local result, title = msg:match("^B|(%a+)|(.+)$")
 	if not RESULT[result] then return end
 	HB.print("|cffffff00" .. sender:gsub("%-.*$", "") .. "|r " .. RESULT[result] .. ": " .. title)
+end
+
+-- ---------------------------------------------------------------- sharing
+local QUEST_SHARE_ERRORS = {
+	"ERR_QUEST_PUSH_INVALID_S", "ERR_QUEST_PUSH_DECLINED_S", "ERR_QUEST_PUSH_DEAD_S",
+	"ERR_QUEST_PUSH_LOG_FULL_S", "ERR_QUEST_PUSH_ACCEPTED_S", "ERR_QUEST_PUSH_ONQUEST_S",
+	"ERR_QUEST_PUSH_ALREADY_DONE_S", "ERR_QUEST_PUSH_NOT_DAILY_S", "ERR_QUEST_PUSH_TIMER_EXPIRED_S",
+	"ERR_QUEST_PUSH_NOT_IN_PARTY_S", "ERR_QUEST_PUSH_DIFFERENT_SERVER_DAILY_S",
+	"ERR_QUEST_PUSH_NOT_ALLOWED_S", "ERR_QUEST_PUSH_PREREQUISITE_S", "ERR_QUEST_PUSH_LOW_LEVEL_S",
+	"ERR_QUEST_PUSH_HIGH_LEVEL_S", "ERR_QUEST_PUSH_CLASS_S", "ERR_QUEST_PUSH_RACE_S",
+	"ERR_QUEST_PUSH_LOW_FACTION_S", "ERR_QUEST_PUSH_WRONG_FACTION_S", "ERR_QUEST_PUSH_BUSY_S",
+}
+-- Not errors: the quest was accepted or the target already has it.
+local QUEST_SHARE_HARMLESS = { ERR_QUEST_PUSH_ACCEPTED_S = true, ERR_QUEST_PUSH_ONQUEST_S = true }
+local suppressShareQuest, suppressUntil = nil, 0
+local shareErrorPatterns = {}
+
+local function questFromPlayer()
+	return UnitExists("questnpc") and UnitIsPlayer("questnpc")
+end
+
+local function onQuestDetail()
+	if not questFromPlayer() then return end
+	-- Quests shared by a player are never shared back.
+	local id = GetQuestID and GetQuestID()
+	if id and id > 0 then suppressShareQuest, suppressUntil = id, GetTime() + 5 end
+	-- only quests from the team; a quest from anyone else stays open to decide
+	if HB.db.autoAcceptShared and HB.IsTeamName(HB.UnitIdent("questnpc")) then
+		AcceptQuest()
+		HideUIPanel(QuestFrame)
+	end
+end
+
+local function onQuestAccepted(a, b)
+	-- Classic sends (questLogIndex, questID), newer clients only (questID).
+	local questID = b or a
+	local mode = HB.db.autoShareQuests
+	if mode == "off" or (mode == "leader" and not HB.IAmLeader()) or not IsInGroup() then return end
+	if questID and questID == suppressShareQuest and GetTime() < suppressUntil then return end
+	HB.debug("QUEST_ACCEPTED " .. tostring(a) .. " " .. tostring(b) .. ", sharing")
+	C_Timer.After(0.5, function() HB.ShareQuest(b and a or nil, questID, true) end)
+end
+
+local function questTitle(questID, index)
+	if questID and C_QuestLog and C_QuestLog.GetTitleForQuestID then
+		local ok, t = pcall(C_QuestLog.GetTitleForQuestID, questID)
+		if ok and t then return t end
+	end
+	if index and GetQuestLogTitle then
+		local t = GetQuestLogTitle(index)
+		if t then return t end
+	end
+	return "quest " .. tostring(questID or index)
+end
+
+-- Share one quest with the party. Tries the modern API, then the log-index API.
+-- retry: try once more a second later (the quest log can lag behind QUEST_ACCEPTED).
+function HB.ShareQuest(index, questID, retry)
+	if not IsInGroup() then return end
+	if questID and not index and C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
+		local ok, i = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
+		if ok and i and i > 0 then index = i end
+	end
+	local pushed = false
+	if questID and C_QuestLog and C_QuestLog.IsPushableQuest and C_QuestLog.IsPushableQuest(questID) then
+		if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(questID) end
+		QuestLogPushQuest()
+		pushed = true
+	elseif index and SelectQuestLogEntry and GetQuestLogPushable then
+		SelectQuestLogEntry(index)
+		if GetQuestLogPushable() then
+			QuestLogPushQuest(index)
+			pushed = true
+		end
+	end
+	if pushed then
+		HB.print("shared: " .. questTitle(questID, index))
+	elseif retry then
+		C_Timer.After(1, function() HB.ShareQuest(index, questID, false) end)
+	else
+		HB.print("|cffffaa00not shareable:|r " .. questTitle(questID, index))
+	end
+end
+
+local function onSystem(msg)
+	if HB.secret(msg) or type(msg) ~= "string" then return end
+	if not HB.db.shareErrorAlert then return end
+	for _, p in ipairs(shareErrorPatterns) do
+		local who = msg:match(p[1])
+		if who then
+			if not p[2] then
+				HB.PlaySound("shareError")
+				HB.print("|cffff4444quest share failed:|r " .. msg)
+			end
+			return
+		end
+	end
+end
+
+local function shareAll()
+	if not IsInGroup() then HB.print("not in a group") return end
+	local n = C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries()
+		or (GetNumQuestLogEntries and GetNumQuestLogEntries()) or 0
+	local i = 0
+	C_Timer.NewTicker(0.4, function()
+		i = i + 1
+		if C_QuestLog and C_QuestLog.GetInfo then
+			local info = C_QuestLog.GetInfo(i)
+			if info and not info.isHeader then HB.ShareQuest(i, info.questID) end
+		else
+			local _, _, _, isHeader = GetQuestLogTitle(i)
+			if not isHeader then HB.ShareQuest(i) end
+		end
+	end, n)
+	HB.print("sharing " .. n .. " quest log entries")
+end
+
+function M:OnEnable()
+	self:RegisterComm("Q", function(sender, msg) HB.OnQuestAbandon(sender, msg) end)
+	self:RegisterComm("B", function(sender, msg) HB.OnAbandonResult(sender, msg) end)
+	self:RegisterSlash("share", shareAll, "- share every quest in your log with the group")
+	self:RegisterEvent("QUEST_DETAIL", onQuestDetail)
+	self:RegisterEvent("QUEST_ACCEPTED", onQuestAccepted)
+	self:RegisterEvent("CHAT_MSG_SYSTEM", onSystem)
+		for _, g in ipairs(QUEST_SHARE_ERRORS) do
+		local fmt = _G[g]
+		if type(fmt) == "string" then
+			shareErrorPatterns[#shareErrorPatterns + 1] = { HB.formatToPattern(fmt), QUEST_SHARE_HARMLESS[g] }
+		end
+	end
+	if C_QuestLog and C_QuestLog.SetAbandonQuest and C_QuestLog.AbandonQuest then
+		hooksecurefunc(C_QuestLog, "SetAbandonQuest", capture)
+		hooksecurefunc(C_QuestLog, "AbandonQuest", afterAbandon)
+	elseif SetAbandonQuest and AbandonQuest then
+		hooksecurefunc("SetAbandonQuest", capture)
+		hooksecurefunc("AbandonQuest", afterAbandon)
+	end
 end

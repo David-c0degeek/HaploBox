@@ -193,6 +193,7 @@ end
 Enum = {
 	SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 },
 	LootMethod = { Freeforall = 0, Group = 3 },
+	TooltipDataType = { Item = 0, Unit = 2 },
 }
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = function() end,
@@ -218,14 +219,31 @@ local frameMethods = {
 	GetFrameStrata = function() return "DIALOG" end,
 	SetPoint = function(self, ...) self.point = { ... } end,
 	ClearAllPoints = function(self) self.point = nil end,
-	GetFont = function() return "font", 10 end,
-	GetEffectiveScale = function() return 1 end,
+	GetFont = function(self) return self.font or "font", self.fontSize or 10, self.fontFlags end,
+	-- a font file the client cannot load: W.badFonts[path] = true
+	SetFont = function(self, path, size, flags)
+		if W.badFonts and W.badFonts[path] then return false end
+		self.font, self.fontSize, self.fontFlags = path, size, flags
+		if self.isGameFont then W.gameFontChanged = (W.gameFontChanged or 0) + 1 end
+		return true
+	end,
+	CopyFontObject = function(self, other) self.font, self.fontSize, self.fontFlags = other:GetFont() end,
+	GetEffectiveScale = function(self) return self.scale or 1 end,
+	SetScale = function(self, v) self.scale = v end,
 	GetStringWidth = function() return 10 end,
 	IsShown = function(self) return self.shown ~= false end,
 	Show = function(self) self.shown = true if self.isHeader then headerUpdate(self) end end,
 	Hide = function(self) self.shown = false end,
 	SetShown = function(self, v) self.shown = v and true or false end,
 	SetText = function(self, t) self.text = t end,
+	SetWordWrap = function(self, on) self.wordWrap = on end,
+	SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
+	SetSnapToPixelGrid = function(self, on) self.snap = on end,
+	-- scroll frames: a test sets scrollRange to say how far the content reaches
+	SetVerticalScroll = function(self, v) self.vscroll = v end,
+	GetVerticalScroll = function(self) return self.vscroll or 0 end,
+	GetVerticalScrollRange = function(self) return self.scrollRange or 0 end,
+	SetTextColor = function(self, r, g, b) self.textColor = { r, g, b } end,
 	GetText = function(self) return self.text end,
 	SetAlpha = function(self, a) self.alpha = a end,
 	SetAttribute = function(self, k, v)
@@ -247,12 +265,34 @@ local frameMethods = {
 	SetChecked = function(self, v) self.checked = v and true or false end,
 	SetValue = function(self, v) self.value = v end,
 	SetSize = function(self, w, h) self.width, self.height = w, h end,
+	SetWidth = function(self, w) self.width = w end,
+	SetHeight = function(self, h) self.height = h end,
 	GetWidth = function(self) return self.width end,
+	-- positions only for points on UIParent's bottom-left corner (unlock mode)
+	GetLeft = function(self)
+		local p = self.point
+		if not (p and p[2] == UIParent and p[3] == "BOTTOMLEFT") then return nil end
+		if p[1] == "CENTER" then return p[4] - (self.width or 0) / 2 end
+		return p[4]
+	end,
+	GetTop = function(self)
+		local p = self.point
+		if not (p and p[2] == UIParent and p[3] == "BOTTOMLEFT") then return nil end
+		if p[1] == "TOPLEFT" then return p[5] end
+		if p[1] == "CENTER" then return p[5] + (self.height or 0) / 2 end
+		return p[5] + (self.height or 0)
+	end,
+	GetBottom = function(self)
+		local t = self.GetTop(self)
+		return t and t - (self.height or 0)
+	end,
 	GetHeight = function(self) return self.height end,
 	EnableMouse = function(self, v) self.mouse = v and true or false end,
 	GetValue = function(self) return self.value end,
 	SetMinMaxValues = function(self, a, b) self.min, self.max = a, b end,
 	GetChecked = function(self) return self.checked end,
+	SetEnabled = function(self, on) self.disabled = not on end,
+	IsEnabled = function(self) return not self.disabled end,
 	GetName = function(self) return self.frameName end,
 	GetParent = function(self) return self.parentFrame end,
 }
@@ -405,6 +445,17 @@ function CreateFrame(_, name, parent, template)
 	return f
 end
 UIParent = newFrame()
+STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+function GetPhysicalScreenSize() return W.screenW or 1920, W.screenH or 1080 end
+function CreateFont(name) return newFrame(name) end
+-- the game's shared font objects; W.gameFontChanged counts SetFont calls on them
+for _, n in ipairs({ "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal", "GameFontNormalSmall",
+	"GameFontNormalLarge", "GameFontDisableSmall", "GameTooltipHeaderText", "GameTooltipText", "GameTooltipTextSmall" }) do
+	local o = newFrame(n)
+	o.font, o.fontSize, o.isGameFont = STANDARD_TEXT_FONT, n:find("Large") and 16 or n:find("Small") and 10 or 12, true
+	if n == "GameFontDisableSmall" then o.fontFlags = "OUTLINE" end
+end
+RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 }, PALADIN = { r = 0.96, g = 0.55, b = 0.73 } }
 frameMethods.HookScript = function(self, k, fn)
 	self.hooks = self.hooks or {}
 	self.hooks[k] = self.hooks[k] or {}
@@ -424,6 +475,44 @@ Minimap.width, Minimap.height, Minimap.cx, Minimap.cy = 140, 140, 1000, 700
 Minimap.GetZoom = function() return W.zoom or 0 end
 GameTooltip = newFrame("GameTooltip")
 GameTooltipTextLeft1 = newFrame("GameTooltipTextLeft1")
+-- tooltips with their own lines and NineSlice; W.tipPostCalls[type] = { fn, ... }
+for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
+	"ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do
+	local tip = _G[n] or newFrame(n)
+	tip.frameName = n
+	tip.NineSlice = newFrame()
+	tip.NineSlice.SetCenterColor = function(self, r, g, b, a) self.center = { r, g, b, a } end
+	tip.NineSlice.SetBorderColor = function(self, r, g, b, a) self.borderColor = { r, g, b, a } end
+	tip.NumLines = function(self) return self.numLines or 0 end
+	tip.GetUnit = function(self) return self.unitName, self.unit end
+	for i = 1, 3 do
+		for _, side in ipairs({ "Left", "Right" }) do
+			local fs = _G[n .. "Text" .. side .. i] or newFrame(n .. "Text" .. side .. i)
+			fs.font, fs.fontSize = STANDARD_TEXT_FONT, i == 1 and 14 or 12
+			fs.SetTextColor = function(self, r, g, b) self.color = { r, g, b } end
+		end
+	end
+end
+function SharedTooltip_SetBackdropStyle(tip) if tip.NineSlice then tip.NineSlice:SetCenterColor(0.1, 0.1, 0.1, 1) end end
+TooltipDataProcessor = {
+	AllTypes = "ALL",
+	AddTooltipPostCall = function(t, fn)
+		W.tipPostCalls = W.tipPostCalls or {}
+		W.tipPostCalls[t] = W.tipPostCalls[t] or {}
+		table.insert(W.tipPostCalls[t], fn)
+	end,
+}
+-- shows tip with n lines like the game: backdrop style, OnShow, then the post-calls
+function showTooltip(tip, n, dataType)
+	tip.numLines = n
+	tip.shown = true
+	SharedTooltip_SetBackdropStyle(tip)
+	for _, fn in ipairs((tip.hooks or {}).OnShow or {}) do fn(tip) end
+	for _, t in ipairs({ "ALL", dataType }) do
+		for _, fn in ipairs((W.tipPostCalls or {})[t] or {}) do fn(tip) end
+	end
+end
+function IsShiftKeyDown() return W.shift end
 function GetCursorPosition() return W.cursorX or 0, W.cursorY or 0 end
 function GetServerTime() return math.floor(W.now) + 1000000 end
 function GetCVar(k)
@@ -474,6 +563,11 @@ function registeredEvents()
 	return t
 end
 
+-- /reload: frames made before it never get another event
+function clearEvents()
+	for e in pairs(events) do events[e] = nil end
+end
+
 function fire(e, ...)
 	if e == "GROUP_ROSTER_UPDATE" or e == "UNIT_NAME_UPDATE" then
 		evalStates()
@@ -492,15 +586,16 @@ SOUNDKIT = { RAID_WARNING = 8959 }
 
 -- popups
 StaticPopupDialogs = {}
-W.popup = nil  -- { which, text } while shown
-function StaticPopup_Show(which, a, b)
-	W.popup = { which = which, text = StaticPopupDialogs[which].text:format(a, b) }
+function StaticPopup_Show(which, a, b, data)
+	W.popup = { which = which, text = StaticPopupDialogs[which].text:format(a, b), data = data }
 end
 function StaticPopup_Hide(which) if W.popup and W.popup.which == which then W.popup = nil end end
+-- HaploBox's own questions (HB.UI.Ask) show as W.popup
+setmetatable(W, { __index = function(_, k)
+	if k == "popup" then return HaploBox and HaploBox.UI and HaploBox.UI.Asking() end
+end })
 function clickPopup(button)  -- 1 = Accept, 2 = Decline
-	local d = StaticPopupDialogs[W.popup.which]
-	W.popup = nil
-	if button == 1 then d.OnAccept() else d.OnCancel(nil, nil, "clicked") end
+	HaploBox.UI.Answer(button == 1)
 end
 
 -- automations

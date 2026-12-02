@@ -7,15 +7,26 @@
 ## IconTexture: Interface\Icons\Ability_Hunter_BeastCall
 
 Core.lua
+Profiles.lua
+Style.lua
+Widgets.lua
+Unlock.lua
+Whispers.lua
+Alerts.lua
+Flights.lua
+Loot.lua
 Death.lua
 Party.lua
 Indicators.lua
 Auras.lua
 Share.lua
+ProfileShare.lua
 Quests.lua
+QuestTracker.lua
 Lead.lua
 Cast.lua
 SpellMacros.lua
 Nodes.lua
 Heals.lua
+Tooltips.lua
 Options.lua

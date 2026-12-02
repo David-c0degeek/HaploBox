@@ -1,6 +1,15 @@
 -- Build ordinary character macros from the player's spellbook on demand.
 local HB = HaploBox
 
+local M = HB.NewModule("spellmacros", {
+	title = "Spell macros from the spellbook",
+	options = {
+		follow = {
+			{ "spellMacros", "action", "Open Spell Macros", run = function() HB.ToggleSpellMacros() end },
+		},
+	},
+})
+
 local modes = {
 	{ label = "Assist leader", tag = "AL", click = "HaploBoxAssist",
 		hint = "Enable assisted casting with /hb cast on for this follower." },
@@ -73,7 +82,19 @@ local function trimName(name, limit)
 	return (name:sub(1, limit):gsub("%s+$", ""))
 end
 
+-- Modes that /click a HaploBox cast button need the "cast" module; the focus modes
+-- work without it.
+local CAST_OFF = "Assist leader, Heal tank and Heal leader need assisted casting, which is switched off."
+-- The cast module running now, not the choice saved for the next /reload: only a
+-- running module has made its buttons.
+local function castRunning()
+	local m = HB.GetModule("cast")
+	return m and m.enabled and true or false
+end
+local function available(choice) return not choice.click or castRunning() end
+
 local function pickMacro(mode, spell)
+	if not available(mode) then return nil, CAST_OFF end
 	if InCombatLockdown() then return nil, "Drag spell macros out of combat." end
 	if not (GetNumMacros and GetMacroInfo and CreateMacro and PickupMacro and GetCursorInfo) then
 		return nil, "Macro creation is unavailable on this client."
@@ -194,7 +215,7 @@ local function createWindow()
 	local background = f:CreateTexture(nil, "BACKGROUND")
 	background:SetAllPoints()
 	background:SetColorTexture(0.10, 0.11, 0.13, 0.97)
-	local title = f:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+	local title = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
 	title:SetPoint("TOPLEFT", 17, -11)
 	title:SetText("HaploBox Spell Macros")
 	local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
@@ -207,14 +228,19 @@ local function createWindow()
 		local button = panelButton(f, choice.label, 104, 16 + (i - 1) * 107, -34)
 		button:SetScript("OnClick", function()
 			mode = choice
-			for other, control in pairs(modesUI) do control:SetEnabled(other ~= mode) end
+			for other, control in pairs(modesUI) do control:SetEnabled(other ~= mode and available(other)) end
 			render()
 		end)
 		modesUI[choice] = button
-		button:SetEnabled(choice ~= mode)
+		button:SetEnabled(choice ~= mode and available(choice))
+	end
+	if not castRunning() then
+		local why = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+		why:SetPoint("TOPLEFT", 17, -60)
+		why:SetText("|cff999999" .. CAST_OFF .. "|r")
 	end
 
-	local searchLabel = f:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+	local searchLabel = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	searchLabel:SetPoint("TOPLEFT", 17, -71)
 	searchLabel:SetText("Search")
 	filter = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
@@ -223,7 +249,7 @@ local function createWindow()
 	filter:SetAutoFocus(false)
 	filter:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	filter:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-	local instruction = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	local instruction = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	instruction:SetPoint("TOPRIGHT", -17, -71)
 	instruction:SetText("Drag a spell to your action bar")
 
@@ -236,7 +262,7 @@ local function createWindow()
 		row.icon = row:CreateTexture(nil, "ARTWORK")
 		row.icon:SetSize(24, 24)
 		row.icon:SetPoint("LEFT", 4, 0)
-		row.label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		row.label = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		row.label:SetPoint("LEFT", row.icon, "RIGHT", 9, 0)
 		row:RegisterForDrag("LeftButton")
 		row:SetScript("OnDragStart", function(self)
@@ -247,13 +273,13 @@ local function createWindow()
 		rows[i] = row
 	end
 
-	pageText = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	pageText = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	pageText:SetPoint("TOP", 0, -384)
 	prev = panelButton(f, "Previous", 83, 150, -375)
 	nextPage = panelButton(f, "Next", 83, 331, -375)
 	prev:SetScript("OnClick", function() page = page - 1 render() end)
 	nextPage:SetScript("OnClick", function() page = page + 1 render() end)
-	status = f:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	status = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	status:SetPoint("TOPLEFT", 17, -413)
 	status:SetWidth(530)
 	status:SetJustifyH("LEFT")
@@ -274,7 +300,11 @@ local function createWindow()
 end
 
 function HB.ToggleSpellMacros()
+	if not M.enabled then HB.print("spell macros are switched off") return end
 	if window and window:IsShown() then window:Hide() return end
+	if not available(mode) then
+		for _, choice in ipairs(modes) do if available(choice) then mode = choice break end end
+	end
 	window = window or createWindow()
 	spells = learnedSpells()
 	applyFilter()
@@ -332,12 +362,14 @@ local function attachSpellbookTab()
 	return true
 end
 
-if not attachSpellbookTab() then
-	local load = CreateFrame("Frame")
-	load:RegisterEvent("PLAYER_LOGIN")
-	load:RegisterEvent("ADDON_LOADED")
-	load:SetScript("OnEvent", function(self, event, name)
-		if event == "ADDON_LOADED" and name ~= "Blizzard_PlayerSpells" and name ~= "Blizzard_UIPanels_Game" then return end
-		if attachSpellbookTab() then self:UnregisterAllEvents() end
-	end)
+function M:OnEnable()
+	self:RegisterSlash("macros", HB.ToggleSpellMacros, "- drag spell macros for this character to the action bar")
+	local attached = attachSpellbookTab()
+	local function retry(name)
+		if attached then return end
+		if name and name ~= "Blizzard_PlayerSpells" and name ~= "Blizzard_UIPanels_Game" then return end
+		attached = attachSpellbookTab()
+	end
+	self:RegisterEvent("PLAYER_LOGIN", function() retry() end)
+	self:RegisterEvent("ADDON_LOADED", retry)
 end

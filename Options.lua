@@ -1,7 +1,9 @@
--- HaploBox settings: one window in sections (Esc > Options > AddOns > HaploBox, or
--- /hb options [section]), and a quick settings popup on the team frame (/hb quick).
--- Both read the same list below and change settings only through HB.SetOption, so
--- they always show the same values.
+-- HaploBox settings: one window (/hb options [page], or the button under Esc >
+-- Options > AddOns > HaploBox) with a sidebar of pages: the core's own pages, then one
+-- page per part (module) with its switch and its settings, and search over all of
+-- them. Plus a quick settings popup on the team frame (/hb quick). Every view reads
+-- the same lists and changes settings only through HB.SetOption, so they always show
+-- the same values.
 local HB = HaploBox
 
 -- who: whom a setting affects. Settings are saved in HaploBoxDB, which WoW keeps per
@@ -12,97 +14,39 @@ local WHO = {
 	followers = "on followers",
 }
 
-local FRAME_MODES = { "auto", "show", "hide" }
-local SHARE_MODES = { "leader", "all", "off" }
-local FRAME_MODE_TEXT = { auto = "leader only", show = "always", hide = "never" }
-local SHARE_MODE_TEXT = { leader = "if I lead", all = "always", off = "never" }
-
--- kinds: toggle (checkbox), cycle (button through choices), scale, action (button).
+-- kinds: toggle (checkbox), cycle (button through choices), scale, text, action (button).
+-- Sections with content of their own are the core's pages. The others (Team frame,
+-- Follow & alerts, Gathering, Quests & travel, Whispers) only name and order the
+-- settings that modules declare in HB.NewModule(id, { options = { [section id] =
+-- { items } } }); a module's page shows them under those headings while it runs.
 local SECTIONS = {
-	{ id = "team", title = "Team & roles", team = true },
-	{ id = "frame", title = "Team frame", items = {
-		{ "teamFrame", "cycle", "Show the team frame", choices = FRAME_MODES, text = FRAME_MODE_TEXT,
-			help = "leader only: shown on the team leader. Also /hb frame auto|show|hide." },
-		{ "teamView", "cycle", "View", choices = { "main", "mini" }, text = { main = "main", mini = "Mini Heal" },
-			help = "Mini Heal: one big health tile per member for small windows. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini." },
-		{ "teamLocked", "toggle", "Lock it in place (unlock to move and resize)" },
-		{ "partyScale", "scale", "Scale" },
-		{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
-		{ "teamClassColors", "toggle", "Class colours" },
-		{ "teamShowXP", "toggle", "Level and XP bar" },
-		{ "teamShowGold", "toggle", "Gold per character and team total" },
-		{ "teamShowBags", "toggle", "Free bag slots per character and team total" },
-		{ "teamShowAmmo", "toggle", "Ammo left (characters with a bow, gun or crossbow)",
-			help = "Shown after the bag slots. Amber at the low mark, red when out." },
-		{ "teamShowBuffs", "toggle", "Group buffs with timers" },
-		{ "teamHealPrediction", "toggle", "Incoming heals on the health bars",
-			help = "From the game where it reports them, else from the team's own healers (estimates)." },
-		{ "teamSendHeals", "toggle", "Tell the team about my heals (estimated sizes)",
-			help = "Single-target heals with a cast time, sized from the spell's description." },
-		{ "teamCastBars", "toggle", "Cast and channel bar on the health bars" },
-		{ "teamManaRule", "toggle", "Five-second mana rule timer on the mana bars (Classic Era only)" },
-		{ "teamShowHots", "toggle", "Heal-over-time icons on the health bars" },
-		{ "teamHotNames", "text", "Heal-over-time spells",
-			help = "Spell names, comma separated. Empty: Renew, Rejuvenation, Regrowth, Lifebloom, Wild Growth, Riptide." },
-		{ "teamRequiredBuffs", "text", "Buffs everyone should have",
-			help = "Buff names, comma separated, e.g. Power Word: Fortitude, Arcane Intellect. A row names the missing ones. Empty: off." },
-		{ "teamBuffOverview", "toggle", "Window: every member's buffs" },
-		{ "teamDebuffOverview", "toggle", "Window: every member's debuffs" },
-		{ "reset", "action", "Reset position and size", run = function() HB.ResetPartyPosition() end },
-		{ "acceptSharedUI", "toggle", "Take the layout the leader shares", who = "followers" },
-		{ "shareUI", "action", "Share this layout with the team", run = function() HB.ShareUI() end,
-			help = "Leader: sends to the team" },
-		{ "undoUI", "action", "Undo the shared layout", run = function() HB.UndoSharedUI() end },
+	{ id = "team", title = "Team & roles", team = true,
+		search = { "My role: tank, healer or damage", "Leader and team", "Make this character the leader" } },
+	{ id = "profiles", title = "Profiles", profiles = true,
+		search = { "Profile in use on this character", "Profile by role: leader, tank, healer, damage", "Main game window",
+			"New, rename, delete, reset or copy a profile", "Export or import a profile string" } },
+	{ id = "look", title = "Look", items = {
+		{ "styleFont", "cycle", "Font", choices = { "fira", "game" }, text = { fira = "Fira Sans", game = "game font" },
+			help = "HaploBox frames and, with the Tooltips part on, the game's tooltips." },
+		{ "styleAccent", "cycle", "Accent colour", choices = { "teal", "class" }, text = { teal = "teal", class = "class colour" },
+			help = "Headers, highlights and names. Class colour: each character's own." },
+		{ "unlock", "action", "Move frames (unlock mode)", run = function() HB.OpenUnlockFromSettings() end,
+			help = "Move and resize HaploBox frames on screen. Also /hb unlock or a key binding." },
 	} },
-	{ id = "follow", title = "Follow & alerts", items = {
-		{ "alertOnFollowStart", "toggle", "Also show a message when a follower starts following", who = "leader" },
-		{ "relayErrors", "toggle", "Send my cast errors (range, line of sight, mana) to the leader", who = "followers" },
-		{ "leadButton", "toggle", "Lead button: click it to take over as leader", who = "followers",
-			help = "Shown on team members that are not the leader, in a party (also with someone outside the team in it). Works in combat; Shift-drag to move. Same as /hb lead." },
-		{ "castAssist", "toggle", "HaploBoxAssist and HaploBoxHelp cast for the leader", who = "followers",
-			help = "Your own macros: /click HaploBoxAssist Frostbolt, /click HaploBoxHelp Flash_Heal (_ for spaces). Not yet checked in the game." },
-		{ "spellMacros", "action", "Open Spell Macros", run = function() HB.ToggleSpellMacros() end },
-		{ "showRelayedErrors", "toggle", "Show followers' cast errors in chat", who = "leader" },
-		{ "bagFullAlert", "toggle", "Message when a character's bags are full", who = "leader" },
-		{ "ammoAlert", "toggle", "Message when a character's ammo runs low or out", who = "leader" },
-		{ "ammoLow", "cycle", "Ammo is low at", choices = { "100", "200", "400", "1000" },
-			text = { ["100"] = "100", ["200"] = "200", ["400"] = "400", ["1000"] = "1000" }, who = "leader",
-			help = "Shots left. The count reaches the leader within about 5 seconds." },
-		{ "testAlert", "action", "Test leader alert", run = function() SlashCmdList.HAPLOBOX("test alert") end },
-	} },
-	{ id = "nodes", title = "Gathering", items = {
-		{ "nodeShare", "toggle", "Send herbs and ore I hover on the minimap or gather to the leader", who = "followers",
-			help = "Only what you yourself hover or gather. Not yet checked in the game." },
-		{ "nodeUnknown", "toggle", "Also send minimap icons whose name the game hides, as \"?\"", who = "followers",
-			help = "WoW Forever hides the name of minimap nodes from addons. This sends only where you hovered such an icon (a herb, ore, a chest...), never what it is. Off by default." },
-		{ "nodeShow", "toggle", "Show the team's herbs and ore on my minimap", who = "leader" },
-		{ "nodeUnknownShow", "toggle", "Unknown \"?\" icons", who = "leader" },
-		{ "nodeHerbs", "toggle", "Herbs", who = "leader" },
-		{ "nodeOre", "toggle", "Ore", who = "leader" },
-		{ "nodeExpiry", "cycle", "Markers last", choices = { "5", "10", "20", "30" },
-			text = { ["5"] = "5 min", ["10"] = "10 min", ["20"] = "20 min", ["30"] = "30 min" }, who = "leader" },
-		{ "clearNodes", "action", "Clear the markers", run = function() HB.ClearNodeMarkers() end },
-	} },
+	{ id = "frame", title = "Team frame" },
+	{ id = "follow", title = "Follow & alerts" },
+	{ id = "nodes", title = "Gathering" },
 	{ id = "group", title = "Group & loot", items = {
 		{ "autoAcceptInvite", "toggle", "Accept group invites from the leader", who = "followers" },
-		{ "autoFFA", "toggle", "Free-for-all loot for the team only, group loot when someone else joins", who = "leader" },
 		{ "autoLeaveWithLeader", "toggle", "Leave the group when the leader leaves", who = "followers" },
 		{ "autoRoleCheck", "toggle", "Answer group finder role checks with my team role" },
 		{ "autoPartyRole", "toggle", "Set my party role and group finder role from my team role" },
+		{ "ammoLow", "cycle", "Ammo is low at", choices = { "100", "200", "400", "1000" },
+			text = { ["100"] = "100", ["200"] = "200", ["400"] = "400", ["1000"] = "1000" }, who = "leader",
+			help = "Shots left, for the leader's alert and the team frame. The count reaches the leader within about 5 seconds." },
 	} },
-	{ id = "quests", title = "Quests & travel", items = {
-		{ "autoAcceptShared", "toggle", "Accept quests shared by a team member" },
-		{ "autoShareQuests", "cycle", "Share quests I accept", choices = SHARE_MODES, text = SHARE_MODE_TEXT },
-		{ "askAbandonQuests", "toggle", "When I abandon a quest, ask to abandon it on the followers", who = "leader" },
-		{ "followAbandonQuests", "toggle", "Abandon a quest when the leader asks", who = "followers" },
-		{ "shareErrorAlert", "toggle", "Sound and message when a quest share fails" },
-		{ "followFlights", "toggle", "Fly to the leader's flight destination when my flight map opens", who = "followers" },
-		{ "hideQuestTracker", "toggle", "Hide Blizzard's quest tracker" },
-	} },
-	{ id = "whispers", title = "Whispers", items = {
-		{ "forwardWhispers", "toggle", "Forward whispers from outside the team to the leader", who = "followers" },
-		{ "relayReplies", "toggle", "Pass the leader's replies on (leader whispers this character, or /hb r)", who = "followers" },
-	} },
+	{ id = "quests", title = "Quests & travel" },
+	{ id = "whispers", title = "Whispers" },
 	{ id = "sounds", title = "Sounds", sounds = {
 		{ "followOn", "Follow started (this character)" },
 		{ "followOff", "Follow stopped (this character)" },
@@ -115,115 +59,158 @@ local SECTIONS = {
 		{ "mountOn", "Passenger mount: on" },
 		{ "mountOff", "Passenger mount: off" },
 	} },
+	{ id = "modules", title = "Parts on or off", modules = true },
 	{ id = "advanced", title = "Advanced", items = {
-		{ "teamHeader", "toggle", "Secure team rows in a party (turn off if the team frame misbehaves)",
-			help = "On: the game keeps each row on its character, also in combat. Off: the older rows, which dim and show ? when the group changes in combat." },
 		{ "debug", "toggle", "Debug messages in chat (ignored addon messages, failed sends)" },
 	} },
 }
--- the Gathering section only while the nodes module is on
-if not HB.NODES_ON then
-	for i = #SECTIONS, 1, -1 do if SECTIONS[i].id == "nodes" then table.remove(SECTIONS, i) end end
+local sectionById = {}
+for _, sec in ipairs(SECTIONS) do sectionById[sec.id] = sec end
+
+-- a core page: a section with content of its own
+local function isCorePage(sec) return sec.team or sec.profiles or sec.sounds or sec.modules or (sec.items and #sec.items > 0) end
+
+-- a module's settings in section order: { { sec = section, items = items }, ... }
+local function moduleGroups(m)
+	local out = {}
+	for _, sec in ipairs(SECTIONS) do
+		local items = m.options and m.options[sec.id]
+		if items and #items > 0 then out[#out + 1] = { sec = sec, items = items } end
+	end
+	return out
 end
-HB.SETTINGS = SECTIONS
+
+-- every section a module names must exist
+local function checkModuleSections()
+	for _, m in ipairs(HB.modules) do
+		for secId in pairs(m.options or {}) do
+			assert(sectionById[secId], "module " .. m.id .. ": no settings section " .. tostring(secId))
+		end
+	end
+end
+
+-- The window's pages in sidebar order: the core's pages, then one per module. A
+-- module that is not running has a page with its switch only.
+function HB.SettingPages()
+	local pages = {}
+	for _, sec in ipairs(SECTIONS) do
+		if isCorePage(sec) then pages[#pages + 1] = { id = sec.id, title = sec.title, sec = sec } end
+	end
+	for _, m in ipairs(HB.modules) do
+		pages[#pages + 1] = { id = m.id, title = m.title or m.id, module = m, groups = m.enabled and moduleGroups(m) or {} }
+	end
+	return pages
+end
 
 -- the quick settings popup: display settings of the team frame on this account
 local QUICK = {
-	"teamView", "teamFrame", "teamLocked", "partyScale", "teamClassColors", "teamShowXP", "teamShowGold", "teamShowBags",
+	"teamView", "teamFrame", "partyScale", "teamClassColors", "teamShowXP", "teamShowGold", "teamShowBags",
 	"teamShowAmmo", "teamShowBuffs", "teamHealPrediction", "teamCastBars", "teamManaRule", "teamShowHots",
 	"teamBuffOverview", "teamDebuffOverview",
 }
 
+-- a setting's item, its section and its module; nil for a module that is not running
 local function findItem(key)
 	for _, sec in ipairs(SECTIONS) do
 		for _, it in ipairs(sec.items or {}) do if it[1] == key then return it, sec end end
 	end
+	for _, m in ipairs(HB.modules) do
+		if m.enabled then
+			for _, g in ipairs(moduleGroups(m)) do
+				for _, it in ipairs(g.items) do if it[1] == key then return it, g.sec, m end end
+			end
+		end
+	end
 end
 HB.FindSetting = findItem
 
-local function nextChoice(it)
-	local cur = HB.db[it[1]]
-	for i, m in ipairs(it.choices) do
-		if m == cur then return it.choices[i % #it.choices + 1] end
-	end
-	return it.choices[1]
-end
+local UI = HB.UI
 
 local function whoText(who) return who and WHO[who] ~= "" and (" |cff888888(" .. WHO[who] .. ")|r") or "" end
 
-local function themed(f, color)
-	local t = f:CreateTexture(nil, "BACKGROUND")
-	t:SetAllPoints()
-	t:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
-	return t
+local function showTooltip(owner, title, text)
+	if not GameTooltip then return end
+	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+	GameTooltip:SetText(title)
+	if text then GameTooltip:AddLine(text, 1, 1, 1, true) end
+	GameTooltip:Show()
 end
 
+-- adds a tooltip; a widget's own hover look (UI.Button) stays
 local function tooltip(owner, title, text)
-	owner:SetScript("OnEnter", function(self)
-		if not GameTooltip then return end
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetText(title)
-		if text then GameTooltip:AddLine(text, 1, 1, 1, true) end
-		GameTooltip:Show()
-	end)
-	owner:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	local set = owner:GetScript("OnEnter") and owner.HookScript or owner.SetScript
+	set(owner, "OnEnter", function(self) showTooltip(self, title, text) end)
+	set(owner, "OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 end
 
--- Builds one setting control inside parent at y. Returns the new y and a refresher.
+-- A setting's row: the label on the left (one line, whole in the tooltip with the
+-- help), the control on the right (ctrlW wide), a faint highlight under the mouse.
+local function settingRow(parent, y, width, h, ctrlW)
+	local row = CreateFrame("Frame", nil, parent)
+	row:SetPoint("TOPLEFT", 0, y)
+	row:SetSize(width, h)
+	row:EnableMouse(true)
+	row.hl = row:CreateTexture(nil, "BACKGROUND")
+	row.hl:SetAllPoints()
+	row.hl:SetColorTexture(1, 1, 1, 0)
+	row.label = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+	row.label:SetPoint("LEFT", 8, 0)
+	row.label:SetPoint("RIGHT", row, "RIGHT", -(ctrlW + 16), 0)
+	row.label:SetJustifyH("LEFT")
+	row.label:SetWordWrap(false)
+	row:SetScript("OnEnter", function(self)
+		self.hl:SetColorTexture(1, 1, 1, 0.04)
+		if self.tip then showTooltip(self, self.tip, self.help) end
+	end)
+	row:SetScript("OnLeave", function(self)
+		self.hl:SetColorTexture(1, 1, 1, 0)
+		if GameTooltip then GameTooltip:Hide() end
+	end)
+	return row
+end
+
+-- Builds one setting control inside parent at y. Returns the new y, a refresher and
+-- the control(s).
 local function control(parent, it, y, width)
 	local key, kind, label = it[1], it[2], it[3]
 	if kind == "toggle" then
-		local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-		cb:SetPoint("TOPLEFT", 4, y)
-		cb:SetSize(24, 24)
-		local text = (type(cb.Text) == "table" and cb.Text) or (type(cb.text) == "table" and cb.text)
-			or cb:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-		text:ClearAllPoints()
-		text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-		text:SetWidth(width - 34)
-		text:SetJustifyH("LEFT")
-		text:SetText(label .. whoText(it.who))
-		cb:SetScript("OnClick", function(self) HB.SetOption(key, self:GetChecked() and true or false) end)
-		cb.key = key
-		return y - 26, function() cb:SetChecked(HB.db[key] and true or false) end, cb
+		local row = settingRow(parent, y, width, 26, 34)
+		row.label:SetText(label .. whoText(it.who))
+		row.tip, row.help = label, it.help
+		local t = UI.Toggle(row)
+		t:SetPoint("RIGHT", -8, 0)
+		t:SetScript("OnClick", function(self) HB.SetOption(key, self:GetChecked() and true or false) end)
+		t.key = key
+		return y - 28, function() t:SetChecked(HB.db[key] and true or false) end, t
 	elseif kind == "cycle" then
-		local l = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-		l:SetPoint("TOPLEFT", 8, y - 5)
-		l:SetText(label .. ":")
-		local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-		b:SetSize(96, 22)
-		b:SetPoint("LEFT", l, "RIGHT", 10, 0)
-		b:SetScript("OnClick", function() HB.SetOption(key, nextChoice(it)) end)
-		b.key = key
-		tooltip(b, label, it.help or "Click to change.")
-		return y - 28, function() b:SetText(it.text[HB.db[key]] or tostring(HB.db[key])) end, b
+		local row = settingRow(parent, y, width, 26, 130)
+		row.label:SetText(label .. whoText(it.who))
+		row.tip, row.help = label, it.help
+		local d = UI.Dropdown(row, 130, it.choices, it.text, function(v) HB.SetOption(key, v) end)
+		d:SetPoint("RIGHT", -8, 0)
+		d.key = key
+		return y - 28, function() d:SetValue(HB.db[key]) end, d
 	elseif kind == "scale" then
-		local l = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-		l:SetPoint("TOPLEFT", 8, y - 5)
-		l:SetText(label .. ":")
-		local minus = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-		minus:SetSize(24, 22)
-		minus:SetPoint("LEFT", l, "RIGHT", 10, 0)
-		minus:SetText("-")
-		local value = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-		value:SetPoint("LEFT", minus, "RIGHT", 6, 0)
-		value:SetWidth(40)
-		local plus = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-		plus:SetSize(24, 22)
-		plus:SetPoint("LEFT", value, "RIGHT", 6, 0)
-		plus:SetText("+")
+		local row = settingRow(parent, y, width, 26, 100)
+		row.label:SetText(label .. whoText(it.who))
+		row.tip, row.help = label, it.help
+		local plus = UI.Button(row, "+", 22, 20)
+		plus:SetPoint("RIGHT", -8, 0)
+		local value = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+		value:SetPoint("RIGHT", plus, "LEFT", -4, 0)
+		value:SetWidth(48)
+		local minus = UI.Button(row, "-", 22, 20)
+		minus:SetPoint("RIGHT", value, "LEFT", -4, 0)
 		minus:SetScript("OnClick", function() HB.SetOption(key, (HB.db[key] or 1) - 0.1) end)
 		plus:SetScript("OnClick", function() HB.SetOption(key, (HB.db[key] or 1) + 0.1) end)
 		minus.key, plus.key = key, key
 		return y - 28, function() value:SetText(string.format("%.0f%%", (HB.db[key] or 1) * 100)) end, plus, minus
 	elseif kind == "text" then
-		local l = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		local l = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 4)
-		l:SetText(label .. ":")
-		local eb = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-		eb:SetSize(width - 30, 20)
-		eb:SetPoint("TOPLEFT", 14, y - 20)
-		eb:SetAutoFocus(false)
+		l:SetText(label .. whoText(it.who))
+		local eb = UI.Input(parent, width - 16)
+		eb:SetPoint("TOPLEFT", 8, y - 22)
 		local function save(self)
 			HB.SetOption(key, self:GetText() or "")
 			self:ClearFocus()
@@ -232,21 +219,20 @@ local function control(parent, it, y, width)
 		eb:SetScript("OnEditFocusLost", save)
 		eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 		eb.key = key
-		local hint = parent:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-		hint:SetPoint("TOPLEFT", 8, y - 42)
+		local hint = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
+		hint:SetPoint("TOPLEFT", 8, y - 46)
 		hint:SetWidth(width - 16)
 		hint:SetJustifyH("LEFT")
 		hint:SetText(it.help or "")
-		return y - 70, function()
+		return y - 72, function()
 			if eb.HasFocus and eb:HasFocus() then return end
 			eb:SetText(HB.db[key] or "")
 			eb:SetCursorPosition(0)
+			eb:Paint()
 		end, eb
 	elseif kind == "action" then
-		local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-		b:SetSize(math.min(width - 16, 190), 22)
+		local b = UI.Button(parent, label, math.min(width - 16, 200), 22)
 		b:SetPoint("TOPLEFT", 8, y - 2)
-		b:SetText(label)
 		b:SetScript("OnClick", it.run)
 		b.key = key
 		return y - 30, nil, b
@@ -270,7 +256,7 @@ pcall(combatWatch.RegisterEvent, combatWatch, "PLAYER_REGEN_DISABLED")
 pcall(combatWatch.RegisterEvent, combatWatch, "PLAYER_REGEN_ENABLED")
 
 local function note(parent, y, width, text)
-	local n = parent:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+	local n = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 	n:SetPoint("TOPLEFT", 8, y)
 	n:SetWidth(width - 16)
 	n:SetJustifyH("LEFT")
@@ -280,13 +266,12 @@ end
 
 local function teamSection(pane, width, refreshers)
 	local y = -4
-	local roleLabel = pane:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+	local roleLabel = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	roleLabel:SetPoint("TOPLEFT", 8, y - 5)
 	roleLabel:SetText("My role:")
 	local roleBtns, prev = {}, nil
 	for _, r in ipairs(HB.ROLES) do
-		local b = CreateFrame("Button", nil, pane, "UIPanelButtonTemplate")
-		b:SetSize(70, 22)
+		local b = UI.Button(pane, r, 70, 22)
 		if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", roleLabel, "RIGHT", 10, 0) end
 		b:SetScript("OnClick", function() HB.SetMyRole(r) HB.RefreshSettingsViews() end)
 		tooltip(b, "Role: " .. r, "Saved for this character and sent to the group.")
@@ -295,14 +280,18 @@ local function teamSection(pane, width, refreshers)
 	end
 	refreshers[#refreshers + 1] = function()
 		local mine = HB.MyRole()
-		for r, b in pairs(roleBtns) do b:SetText(r == mine and ("|cff33ff33" .. r:upper() .. "|r") or r) end
+		for r, b in pairs(roleBtns) do
+			b:SetText(r == mine and r:upper() or r)
+			b.highlight = r == mine
+			b:Paint()
+		end
 	end
 	y = y - 32
-	local leaderLabel = pane:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+	local leaderLabel = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	leaderLabel:SetPoint("TOPLEFT", 8, y)
 	leaderLabel:SetWidth(width - 16)
 	leaderLabel:SetJustifyH("LEFT")
-	local teamLabel = pane:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	local teamLabel = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	teamLabel:SetPoint("TOPLEFT", 8, y - 18)
 	teamLabel:SetWidth(width - 16)
 	teamLabel:SetJustifyH("LEFT")
@@ -313,14 +302,9 @@ local function teamSection(pane, width, refreshers)
 	end
 	y = y - 52
 	-- a team action, not a setting: kept apart and coloured
-	local head = pane:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-	head:SetPoint("TOPLEFT", 8, y)
-	head:SetText("Team action")
-	y = y - 20
-	local leaderBtn = CreateFrame("Button", nil, pane, "UIPanelButtonTemplate")
-	leaderBtn:SetSize(math.min(width - 16, 220), 22)
+	y = UI.SectionHeader(pane, "Team action", y + 8, width)
+	local leaderBtn = UI.Button(pane, "Make this character the leader", math.min(width - 16, 240), 22)
 	leaderBtn:SetPoint("TOPLEFT", 8, y)
-	leaderBtn:SetText("Make this character the leader")
 	leaderBtn:SetScript("OnClick", function() HB.MakeMeLeader() HB.RefreshSettingsViews() end)
 	tooltip(leaderBtn, "Make this character the leader",
 		"Sends to the group: in a party, the group becomes the team and every character gets it. New members are confirmed in a popup first.")
@@ -328,25 +312,251 @@ local function teamSection(pane, width, refreshers)
 	return note(pane, y, width, "Each follower accepts a new leader once in a popup (or /hb accept). The healer is the character with the healer role.")
 end
 
+-- ---------------------------------------------------------------- profiles page
+local ROLE_TEXT = {
+	leader = "Leader and main window", ["lead:tank"] = "Leading as tank", ["lead:healer"] = "Leading as healer",
+	["lead:dps"] = "Leading as damage", tank = "Tank", healer = "Healer", dps = "Damage",
+}
+local WHY_TEXT = {
+	picked = "picked for this character", leader = "this character leads", ["main window"] = "main game window",
+	tank = "tank role", healer = "healer role", dps = "damage role", ["no role"] = "no role set",
+}
+local WIDTH_TEXT = { [0] = "off" }
+for _, w in ipairs(HB.Profiles.WIDTHS) do if w > 0 then WIDTH_TEXT[w] = w .. " px or wider" end end
+
+-- A button that asks for a second click before it acts. target() names what it acts
+-- on; when that changed between the clicks (another profile came into use), the
+-- second click asks again instead of acting on the new one.
+local function sureButton(parent, text, w, target, run)
+	local b = UI.Button(parent, text, w, 22)
+	local function disarm(self)
+		self.armedFor = nil
+		self:SetText(text)
+	end
+	b:SetScript("OnClick", function(self)
+		local now = target()
+		if self.armedFor ~= now then
+			self.armedFor = now
+			self:SetText("Sure? Click again")
+			return
+		end
+		disarm(self)
+		run()
+	end)
+	b:HookScript("OnLeave", disarm)
+	b:HookScript("OnHide", disarm)
+	return b
+end
+
+local function profileSection(pane, width, refreshers)
+	local P = HB.Profiles
+	local y = -4
+	local status = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+	status:SetPoint("TOPLEFT", 8, y)
+	status:SetWidth(width - 16)
+	status:SetJustifyH("LEFT")
+	local window = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	window:SetPoint("TOPLEFT", 8, y - 18)
+	window:SetWidth(width - 16)
+	window:SetJustifyH("LEFT")
+	refreshers[#refreshers + 1] = function()
+		local name, why = P.Active()
+		status:SetText("In use: |cffffff00" .. name .. "|r (" .. (WHY_TEXT[why] or why) .. ")"
+			.. (P.Waiting() and " |cffffaa00- another one after combat|r" or ""))
+		local w, h = GetPhysicalScreenSize()
+		window:SetText(("This game window: %d x %d pixels (%s)"):format(w or 0, h or 0,
+			P.IsMainWindow() and "main window" or "not the main window"))
+	end
+	y = y - 44
+	local msg  -- the last action's result, made below
+	local function say(ok, err)
+		msg:SetText(ok and "" or ("|cffff5555" .. tostring(err) .. "|r"))
+		HB.RefreshSettingsViews()
+	end
+	local function dropdown(key, label, help, choices, text, current, pick)
+		local row = settingRow(pane, y, width, 26, 170)
+		row.label:SetText(label)
+		row.tip, row.help = label, help
+		local d = UI.Dropdown(row, 170, choices(), text, pick)
+		d:SetPoint("RIGHT", -8, 0)
+		d.key = key
+		controls[key] = { d }
+		refreshers[#refreshers + 1] = function()
+			d.choices = choices()
+			d:SetValue(current())
+		end
+		y = y - 28
+		return d
+	end
+	local function pickChoices()
+		local out = { "auto" }
+		for _, n in ipairs(P.List()) do out[#out + 1] = n end
+		return out
+	end
+
+	y = UI.SectionHeader(pane, "This character", y, width)
+	dropdown("profile:pick", "Profile on this character", "Automatic: the leader profile while it leads or plays in the main window, else its role's.",
+		pickChoices, { auto = "automatic" }, function() return P.Picked() or "auto" end,
+		function(v) say(P.Pick(v ~= "auto" and v or nil)) end)
+	dropdown("profile:width", "Main game window", "A game window at least this wide uses the leader profile, also when it does not lead.",
+		function() return P.WIDTHS end, WIDTH_TEXT, P.MainWindowWidth, function(v) say(P.SetMainWindowWidth(v)) end)
+
+	y = UI.SectionHeader(pane, "Profile by role", y - 4, width)
+	for _, role in ipairs(P.ROLES) do
+		if role:match("^lead:") then
+			dropdown("profile:role:" .. role, ROLE_TEXT[role],
+				"A character of this role uses it while it leads or plays in the main window. Same as Leader: the leader profile.",
+				function() local out = { false } for _, n in ipairs(P.List()) do out[#out + 1] = n end return out end,
+				{ [false] = "same as Leader" }, function() return P.For(role) or false end,
+				function(v) say(P.Assign(role, v or nil)) end)
+		else
+			dropdown("profile:role:" .. role, ROLE_TEXT[role], "Every character of the team with this role uses it, unless it has its own pick.",
+				P.List, nil, function() return P.For(role) or P.DEFAULT end, function(v) say(P.Assign(role, v)) end)
+		end
+	end
+
+	y = UI.SectionHeader(pane, "The profile in use", y - 4, width)
+	local nameBox = UI.Input(pane, 200, "name for New, Rename, Import")
+	nameBox:SetPoint("TOPLEFT", 8, y - 2)
+	nameBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	controls["profile:name"] = { nameBox }
+	y = y - 30
+	local bw = math.floor((width - 16 - 12) / 4)
+	local function place(b, i, key)
+		b:SetPoint("TOPLEFT", 8 + (i - 1) * (bw + 4), y)
+		controls[key] = { b }
+	end
+	local function typed() return nameBox:GetText() or "" end
+	local new = UI.Button(pane, "New copy", bw, 22)
+	new:SetScript("OnClick", function() say(P.New(typed())) end)
+	tooltip(new, "New copy", "A new profile, a copy of the one in use, named as typed above.")
+	place(new, 1, "profile:new")
+	local rename = UI.Button(pane, "Rename", bw, 22)
+	rename:SetScript("OnClick", function() say(P.Rename(P.Active(), typed())) end)
+	place(rename, 2, "profile:rename")
+	local function inUse() return (P.Active()) end
+	local reset = sureButton(pane, "Reset", bw, inUse, function() say(P.Reset()) end)
+	tooltip(reset, "Reset", "Settings, sounds, part switches and positions back to the defaults.")
+	place(reset, 3, "profile:reset")
+	local delete = sureButton(pane, "Delete", bw, inUse, function() say(P.Delete(P.Active())) end)
+	place(delete, 4, "profile:delete")
+	y = y - 30
+	local copySrc
+	local copyFrom = dropdown("profile:copyfrom", "Copy settings from", "Pick a profile, then click Copy into this one.",
+		P.List, nil, function() return copySrc or "" end, function(v) copySrc = v HB.RefreshSettingsViews() end)
+	local copy = sureButton(pane, "Copy into this one", 200, function() return inUse() .. "\n" .. tostring(copySrc) end,
+		function() say(P.CopyFrom(copySrc)) end)
+	copy:SetPoint("TOPLEFT", 8, y - 2)
+	controls["profile:copy"] = { copy }
+	copyFrom.SetValue = function(self, v) self.value = v self:SetText(v ~= "" and v or "pick one") end
+	y = y - 32
+
+	local share = HB.GetModule("profileshare")
+	if share and share.enabled then
+		y = UI.SectionHeader(pane, "Team", y - 4, width)
+		local which  -- nil: the profile in use
+		local function whichNow() if which and which ~= false and not P.Content(which) then which = nil end return which end
+		local sendWhich = dropdown("profile:sendwhich", "Profile to send", "One profile, or all of them (not Default: each toon keeps its own).",
+			function()
+				local out = { false }
+				for _, n in ipairs(P.List()) do if n ~= P.DEFAULT then out[#out + 1] = n end end
+				return out
+			end, { [false] = "all profiles" },
+			function()
+				local w = whichNow()
+				if w == nil then local a = P.Active() return a ~= P.DEFAULT and a or false end
+				return w
+			end,
+			function(v) which = v HB.RefreshSettingsViews() end)
+		local send = UI.Button(pane, "Send to the team", 200, 22)
+		send:SetPoint("TOPLEFT", 8, y - 2)
+		send:SetScript("OnClick", function() HB.SendProfilesToTeam(sendWhich.value or nil) end)
+		tooltip(send, "Send to the team",
+			"The picked profile (or all), and the roles that use it, to each team member in the group. Each one asks before taking them.")
+		controls["profile:send"] = { send }
+		local undo = UI.Button(pane, "Undo received", 140, 22)
+		undo:SetPoint("LEFT", send, "RIGHT", 6, 0)
+		undo:SetScript("OnClick", function() HB.UndoReceivedProfiles() HB.RefreshSettingsViews() end)
+		tooltip(undo, "Undo received", "Puts back what the last profiles taken from a team member replaced.")
+		controls["profile:undo"] = { undo }
+		y = y - 32
+	end
+
+	y = UI.SectionHeader(pane, "Profile string", y - 4, width)
+	local box = UI.Input(pane, width - 16, "export fills this; paste one here to import")
+	box:SetPoint("TOPLEFT", 8, y - 2)
+	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	controls["profile:string"] = { box }
+	y = y - 30
+	local export = UI.Button(pane, "Export", bw, 22)
+	export:SetScript("OnClick", function()
+		local text, err = P.Export()
+		if not text then say(nil, err) return end
+		box:SetText(text)
+		box:SetFocus()
+		box:HighlightText()
+		msg:SetText("Copy it with Ctrl+C.")
+	end)
+	place(export, 1, "profile:export")
+	local import = UI.Button(pane, "Import as new", bw, 22)
+	import:SetScript("OnClick", function() say(P.Import(box:GetText() or "", typed())) end)
+	tooltip(import, "Import as new", "A new profile from the string, named as typed above. Only known settings come in; anything else is left out.")
+	place(import, 2, "profile:import")
+	y = y - 30
+	msg = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	msg:SetPoint("TOPLEFT", 8, y)
+	msg:SetWidth(width - 16)
+	msg:SetJustifyH("LEFT")
+	controls["profile:message"] = { msg }
+	y = y - 20
+	return note(pane, y, width, "A profile holds every HaploBox setting, the sounds, the part switches and the frame positions. "
+		.. "The same in every profile: spell macros, profile picks and roles, the main window width. Not in combat.")
+end
+
+-- A part's on/off switch; a change takes effect at the next /reload. text: the row's
+-- label (the part's title by default).
+local function moduleSwitch(parent, m, y, width, refreshers, text)
+	local row = settingRow(parent, y, width, 26, 34)
+	local t = UI.Toggle(row)
+	t:SetPoint("RIGHT", -8, 0)
+	t:SetScript("OnClick", function(self)
+		HB.SetModuleOn(m.id, self:GetChecked() and true or false)
+		HB.RefreshSettingsViews()
+	end)
+	t.key = "module:" .. m.id
+	controls[t.key] = controls[t.key] or {}
+	table.insert(controls[t.key], t)
+	refreshers[#refreshers + 1] = function()
+		local on = HB.IsModuleOn(m.id)
+		t:SetChecked(on)
+		row.label:SetText((text or m.title or m.id) .. (m.default and "" or " |cff888888(off by default)|r")
+			.. (on ~= m.enabled and " |cffffaa00(after /reload)|r" or ""))
+	end
+	return y - 28
+end
+
+-- One switch per part.
+local function moduleSection(pane, width, refreshers)
+	local y = note(pane, -4, width, "Switch a part of HaploBox off or on. Takes effect after /reload.")
+	for _, m in ipairs(HB.modules) do y = moduleSwitch(pane, m, y, width, refreshers) end
+	return y
+end
+
 local function soundSection(pane, width, sec, refreshers)
 	local y = note(pane, -4, width, "A SOUNDKIT name (RAID_WARNING), a sound kit id, file:<id> or a file path. Empty = off.")
 	for _, s in ipairs(sec.sounds) do
 		local key, label = s[1], s[2]
-		local l = pane:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		local l = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 4)
 		l:SetWidth(math.max(120, width - 250))
 		l:SetJustifyH("LEFT")
 		l:SetWordWrap(false)
 		l:SetText(label .. whoText(s.who))
-		local test = CreateFrame("Button", nil, pane, "UIPanelButtonTemplate")
-		test:SetSize(44, 20)
-		test:SetPoint("TOPRIGHT", pane, "TOPRIGHT", -8, y)
-		test:SetText("Test")
+		local test = UI.Button(pane, "Test", 44, 20)
+		test:SetPoint("TOPLEFT", width - 52, y)
 		test:SetScript("OnClick", function() HB.lastSound = {} HB.PlaySound(key) end)
-		local eb = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
-		eb:SetSize(170, 20)
+		local eb = UI.Input(pane, 170)
 		eb:SetPoint("RIGHT", test, "LEFT", -8, 0)
-		eb:SetAutoFocus(false)
 		local function save(self)
 			HB.SetSound(key, self:GetText())
 			self:ClearFocus()
@@ -359,186 +569,445 @@ local function soundSection(pane, width, sec, refreshers)
 			local v = HB.db.sounds[key]
 			eb:SetText(v and tostring(v) or "")
 			eb:SetCursorPosition(0)
+			eb:Paint()
 		end
 		y = y - 26
 	end
 	return y
 end
 
+-- ---------------------------------------------------------------- the window
+local WIN_W, WIN_H, SIDE_W, HEAD_H, FOOT_H, ROW_H = 820, 580, 200, 58, 44, 22
+local CONTENT_W = WIN_W - SIDE_W - 44
+
+-- old section names still open the page that holds those settings now
+local ALIASES = { frame = "teamframe", follow = "alerts", config = "team", profile = "profiles" }
+
+local win, scroll, sideRows, searchBox, results
+local pages, pageById, panes, current, lastPage = nil, {}, {}, nil, "team"
+local refreshers = {}  -- page id -> list of refreshers of that page
+
+local function accentText(fs) fs:SetTextColor(HB.Style.Color("accent")) end
+
+-- settings items as rows from y down; their refreshers go to list
+local function addItems(body, items, y, list)
+	for _, it in ipairs(items) do
+		local r, c1, c2
+		y, r, c1, c2 = control(body, it, y, CONTENT_W)
+		if r then list[#list + 1] = r end
+		controls[it[1]] = controls[it[1]] or {}
+		if c1 then table.insert(controls[it[1]], c1) end
+		if c2 then table.insert(controls[it[1]], c2) end
+	end
+	return y
+end
+
+-- the module page: its switch, then its settings under their section headings
+local function modulePage(body, page, list)
+	local m = page.module
+	local y = moduleSwitch(body, m, -4, CONTENT_W, list, "On")
+	if not m.enabled then
+		return note(body, y - 4, CONTENT_W, "Switched off. Switch it on and /reload to change its settings.")
+	end
+	if #page.groups == 0 then return note(body, y - 4, CONTENT_W, "Nothing to set.") end
+	for _, g in ipairs(page.groups) do
+		y = UI.SectionHeader(body, g.sec.title, y, CONTENT_W)
+		y = addItems(body, g.items, y, list)
+	end
+	if m.id == "teamframe" then
+		y = note(body, y - 4, CONTENT_W, "Team frame changes made in combat apply when combat ends. /hb quick opens these on the frame.")
+	end
+	return y
+end
+
+-- builds a page the first time it is shown
+local function buildPage(page)
+	local pane = CreateFrame("Frame", nil, scroll)
+	pane:SetSize(CONTENT_W, 400)
+	pane:Hide()
+	local head = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
+	head:SetPoint("TOPLEFT", 8, -4)
+	head:SetText(page.title)
+	local list = { function() accentText(head) end }
+	local body = CreateFrame("Frame", nil, pane)
+	body:SetPoint("TOPLEFT", 0, -30)
+	body:SetPoint("RIGHT", pane, "RIGHT")
+	body:SetHeight(1)
+	local y
+	if page.module then
+		y = modulePage(body, page, list)
+	elseif page.sec.team then
+		y = teamSection(body, CONTENT_W, list)
+	elseif page.sec.profiles then
+		y = profileSection(body, CONTENT_W, list)
+	elseif page.sec.sounds then
+		y = soundSection(body, CONTENT_W, page.sec, list)
+	elseif page.sec.modules then
+		y = moduleSection(body, CONTENT_W, list)
+	else
+		y = addItems(body, page.sec.items, -4, list)
+	end
+	pane:SetHeight(-y + 40)
+	panes[page.id], refreshers[page.id] = pane, list
+	return pane
+end
+
+-- a part switched since the last /reload
+local function reloadPending()
+	for _, m in ipairs(HB.modules) do if HB.IsModuleOn(m.id) ~= m.enabled then return true end end
+	return false
+end
+
+-- Sidebar rows: the open page has an accent bar and accent text. A part's dot is
+-- accent while on, grey while off, amber while a switch waits for /reload.
+local function refreshSide()
+	local r, g, b = HB.Style.Color("accent")
+	for id, row in pairs(sideRows) do
+		local open = id == current
+		row.bg:SetColorTexture(r, g, b, open and 0.12 or 0)
+		row.bar:SetShown(open)
+		row.bar:SetColorTexture(r, g, b, 1)
+		local m = pageById[id].module
+		local on = not m or HB.IsModuleOn(m.id)
+		if open then row.label:SetTextColor(r, g, b)
+		elseif on then row.label:SetTextColor(HB.Style.Color("text"))
+		else row.label:SetTextColor(HB.Style.Color("textDim")) end
+		if m then
+			if on ~= m.enabled then row.dot:SetColorTexture(UI.AMBER[1], UI.AMBER[2], UI.AMBER[3], 1)
+			elseif on then row.dot:SetColorTexture(r, g, b, 1)
+			else row.dot:SetColorTexture(HB.Style.Color("unknown")) end
+			row.dot.state = on ~= m.enabled and "reload" or (on and "on" or "off")
+		end
+	end
+end
+
+local function refresh()
+	if not win then return end
+	local pending = reloadPending()
+	win.status:SetText(HB.SettingsDeferred() and "|cffffaa00In combat: team frame changes wait|r"
+		or pending and "|cffffaa00Parts switched on or off: reload to apply|r" or "")
+	win.reload.highlight = pending
+	win.reload:Paint()
+	accentText(win.title)
+	refreshSide()
+	for _, fn in ipairs(current and refreshers[current] or {}) do fn() end
+end
+
+local function showPage(id)
+	local page = pageById[id]
+	if not page then return end
+	UI.CloseMenus()
+	for pid, pane in pairs(panes) do if pid ~= id then pane:Hide() end end
+	if results then results:Hide() end
+	local pane = panes[id] or buildPage(page)
+	pane:Show()
+	scroll:SetScrollChild(pane)
+	scroll:SetVerticalScroll(0)
+	scroll:UpdateBar()
+	current, lastPage = id, id
+	refresh()
+end
+
+-- ---------------------------------------------------------------- search
+-- label, help and page title; plain text, any case
+local function searchItems(query)
+	local q, out = query:lower(), {}
+	local function consider(page, sectionTitle, it)
+		local hay = ((it[3] or "") .. " " .. (it.help or "") .. " " .. page.title .. " " .. (sectionTitle or "")):lower()
+		if hay:find(q, 1, true) then out[#out + 1] = { page = page, item = it } end
+	end
+	for _, page in ipairs(pages or HB.SettingPages()) do
+		if page.module then
+			consider(page, nil, { "module:" .. page.module.id, "module", page.title .. ": on or off" })
+			for _, g in ipairs(page.groups) do
+				for _, it in ipairs(g.items) do consider(page, g.sec.title, it) end
+			end
+		elseif page.sec.items then
+			for _, it in ipairs(page.sec.items) do consider(page, nil, it) end
+		elseif page.sec.sounds then
+			for _, s in ipairs(page.sec.sounds) do consider(page, nil, { "sound:" .. s[1], "sound", s[2] }) end
+		elseif page.sec.search then
+			for i, label in ipairs(page.sec.search) do consider(page, nil, { page.id .. ":" .. i, "label", label }) end
+		end
+	end
+	return out
+end
+HB.SearchSettings = searchItems
+
+local function showResults(query)
+	if query == "" then showPage(lastPage) return end
+	if not results then
+		results = CreateFrame("Frame", nil, scroll)
+		results:SetSize(CONTENT_W, 400)
+		results.head = results:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
+		results.head:SetPoint("TOPLEFT", 8, -4)
+		results.rows = {}
+	end
+	local found = searchItems(query)
+	for _, pane in pairs(panes) do pane:Hide() end
+	current = nil
+	results.head:SetText(#found == 0 and "Nothing found" or ("Found " .. #found))
+	accentText(results.head)
+	for i = 1, math.max(#found, #results.rows) do
+		local row = results.rows[i]
+		local hit = found[i]
+		if hit then
+			if not row then
+				row = CreateFrame("Button", nil, results)
+				row:SetSize(CONTENT_W - 16, 20)
+				row:SetPoint("TOPLEFT", 8, -30 - (i - 1) * 22)
+				row.label = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+				row.label:SetPoint("LEFT", 4, 0)
+				row.label:SetPoint("RIGHT", -4, 0)
+				row.label:SetJustifyH("LEFT")
+				row.label:SetWordWrap(false)
+				row.hl = row:CreateTexture(nil, "BACKGROUND")
+				row.hl:SetAllPoints()
+				row.hl:SetColorTexture(1, 1, 1, 0)
+				row:SetScript("OnEnter", function(self) local r, g, b = HB.Style.Color("accent") self.hl:SetColorTexture(r, g, b, 0.12) end)
+				row:SetScript("OnLeave", function(self) self.hl:SetColorTexture(1, 1, 1, 0) end)
+				row:SetScript("OnClick", function(self)
+					if searchBox then searchBox:SetText("") searchBox:ClearFocus() end
+					showPage(self.pageId)
+				end)
+				results.rows[i] = row
+			end
+			row.pageId = hit.page.id
+			row.label:SetText(hit.item[3] .. "  |cff888888" .. hit.page.title .. "|r")
+			row:Show()
+		elseif row then
+			row:Hide()
+		end
+	end
+	results:SetHeight(40 + #found * 22)
+	UI.CloseMenus()
+	results:Show()
+	scroll:SetScrollChild(results)
+	scroll:SetVerticalScroll(0)
+	scroll:UpdateBar()
+	refreshSide()
+end
+HB.ShowSettingsSearch = function(q) if win then searchBox:SetText(q) showResults(q) end end
+
+-- ---------------------------------------------------------------- building
+local function createWindow()
+	pages = HB.SettingPages()
+	for _, p in ipairs(pages) do pageById[p.id] = p end
+	win = CreateFrame("Frame", "HaploBoxSettings", UIParent)
+	win:SetSize(WIN_W, WIN_H)
+	win:SetPoint("CENTER")
+	win:SetFrameStrata("DIALOG")
+	win:SetClampedToScreen(true)
+	win:SetMovable(true)
+	win:EnableMouse(true)
+	win:Hide()
+	HB.Style.Border(win, "bg", "border")
+	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxSettings") end  -- Esc closes it
+
+	local head = CreateFrame("Frame", nil, win)
+	head:SetPoint("TOPLEFT")
+	head:SetPoint("TOPRIGHT")
+	head:SetHeight(HEAD_H)
+	head:EnableMouse(true)
+	head:RegisterForDrag("LeftButton")
+	head:SetScript("OnDragStart", function() win:StartMoving() end)
+	head:SetScript("OnDragStop", function() win:StopMovingOrSizing() end)
+	win.title = head:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
+	win.title:SetPoint("TOPLEFT", 16, -12)
+	win.title:SetText("HaploBox")
+	local sub = head:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	sub:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -4)
+	sub:SetText("Saved for this WoW account, not sent to the team. Grey notes say where a setting does something.")
+	local line = head:CreateTexture(nil, "ARTWORK")
+	line:SetPoint("BOTTOMLEFT")
+	line:SetPoint("BOTTOMRIGHT")
+	line:SetHeight(1)
+	line:SetColorTexture(HB.Style.Color("unknown"))
+	win.head = head
+	-- on the header, so the header's drag area does not take its clicks
+	local close = UI.Button(head, "X", 24, 24)
+	close:SetPoint("TOPRIGHT", -10, -10)
+	close:SetScript("OnClick", function() win:Hide() end)
+	win.close = close
+	searchBox = UI.Input(head, 200, "Search settings")
+	searchBox:SetPoint("RIGHT", close, "LEFT", -10, 0)
+	searchBox:SetScript("OnTextChanged", function(self) showResults(self:GetText() or "") end)
+	searchBox:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() end)
+	win.search = searchBox
+
+	local side = CreateFrame("Frame", nil, win)
+	side:SetPoint("TOPLEFT", 1, -HEAD_H)
+	side:SetPoint("BOTTOMLEFT", 1, 1)
+	side:SetWidth(SIDE_W)
+	HB.Style.Border(side, "footer", "none")
+	-- the page list scrolls, so any number of parts fits
+	local sideScroll = UI.ScrollArea(side)
+	sideScroll:SetPoint("TOPLEFT", 0, -4)
+	sideScroll:SetPoint("BOTTOMRIGHT", -12, 4)
+	local list = CreateFrame("Frame", nil, sideScroll)
+	list:SetWidth(SIDE_W - 12)
+	sideScroll:SetScrollChild(list)
+	win.sideList = list
+	sideRows = {}
+	local y = -6
+	local function groupLabel(text)
+		local l = list:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
+		l:SetPoint("TOPLEFT", 12, y - 8)
+		l:SetText(text)
+		l:SetTextColor(HB.Style.Color("textDim"))
+		y = y - ROW_H - 4
+	end
+	local inParts = false
+	groupLabel("GENERAL")
+	for _, p in ipairs(pages) do
+		if p.module and not inParts then inParts = true groupLabel("PARTS") end
+		local row = CreateFrame("Button", nil, list)
+		row:SetSize(SIDE_W - 16, ROW_H)
+		row:SetPoint("TOPLEFT", 4, y)
+		row.bg = row:CreateTexture(nil, "BACKGROUND")
+		row.bg:SetAllPoints()
+		row.bar = row:CreateTexture(nil, "ARTWORK")
+		row.bar:SetPoint("TOPLEFT")
+		row.bar:SetPoint("BOTTOMLEFT")
+		row.bar:SetWidth(2)
+		if p.module then
+			row.dot = row:CreateTexture(nil, "ARTWORK")
+			row.dot:SetSize(6, 6)
+			row.dot:SetPoint("RIGHT", -8, 0)
+		end
+		row.label = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+		row.label:SetPoint("LEFT", 12, 0)
+		row.label:SetPoint("RIGHT", p.module and -20 or -4, 0)
+		row.label:SetJustifyH("LEFT")
+		row.label:SetWordWrap(false)  -- one line per row; a long name ends in "..." and shows whole on hover
+		row.label:SetText(p.title)
+		tooltip(row, p.title)
+		row:SetScript("OnClick", function()
+			if searchBox:GetText() ~= "" then searchBox:SetText("") end
+			showPage(p.id)
+		end)
+		sideRows[p.id] = row
+		y = y - ROW_H
+	end
+	list:SetHeight(-y + 6)
+
+	local foot = CreateFrame("Frame", nil, win)
+	foot:SetPoint("BOTTOMLEFT", side, "BOTTOMRIGHT", 0, 0)
+	foot:SetPoint("BOTTOMRIGHT", -1, 1)
+	foot:SetHeight(FOOT_H)
+	HB.Style.Border(foot, "footer", "none")
+	win.reload = UI.Button(foot, "Reload UI", 120, 24)
+	win.reload:SetPoint("LEFT", 12, 0)
+	win.reload:SetScript("OnClick", function() if ReloadUI then ReloadUI() end end)
+	win.status = foot:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
+	win.status:SetPoint("LEFT", win.reload, "RIGHT", 12, 0)
+
+	scroll = UI.ScrollArea(win)
+	scroll:SetPoint("TOPLEFT", side, "TOPRIGHT", 12, -8)
+	scroll:SetPoint("BOTTOMRIGHT", -20, FOOT_H + 6)
+
+	views[#views + 1] = { shown = function() return win:IsShown() end, refresh = refresh }
+	win:SetScript("OnShow", function() if current then refresh() end end)
+	win:SetScript("OnHide", function() UI.CloseMenus() end)
+end
+
+-- the page an id opens: a page id, an old section name, or the last page
+local function resolve(id)
+	id = id and ALIASES[id] or id
+	if id == "nodes" and not (HB.GetModule("nodes") or {}).enabled then id = "modules" end
+	if id and pageById[id] then return id end
+	return lastPage
+end
+
+-- Opens the window at a page (see resolve); also from /hb options [page].
+function HB.OpenOptions(id)
+	if not win then createWindow() end
+	win:Show()
+	showPage(resolve(id))
+end
+HB.OptionsSelect = HB.OpenOptions
+
+-- closes the window so the frames behind it can be moved
+function HB.OpenUnlockFromSettings()
+	if HB.Unlock.Open() and win then win:Hide() end
+end
+HB.SettingsWindow = function() return win end
+HB.SettingsPage = function() return current end
+HB.SettingsSideRows = function() return sideRows end
+HB.SettingsResults = function() return results end
+
+-- The entry under Esc > Options > AddOns: a button that opens the window.
 function HB.CreateOptions()
-	local T = HB.THEME or {}
+	checkModuleSections()
 	local outer = CreateFrame("Frame", "HaploBoxOptions")
 	outer.name = "HaploBox"
-	themed(outer, T.footer or { 0.10, 0.11, 0.13, 0.95 })
-
-	local title = outer:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-	title:SetPoint("TOPLEFT", 16, -14)
+	local title = outer:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
+	title:SetPoint("TOPLEFT", 16, -16)
 	title:SetText("HaploBox")
-	if T.gold then title:SetTextColor(T.gold[1], T.gold[2], T.gold[3]) end
-	local sub = outer:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-	sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-	sub:SetPoint("RIGHT", outer, "RIGHT", -16, 0)
-	sub:SetJustifyH("LEFT")
-	sub:SetText("Saved for this WoW account, not sent to the team. Grey notes say where a setting does something.")
-	local status = outer:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-	status:SetPoint("TOPRIGHT", -16, -18)
-
-	local NAV_W = 130
-	local nav = CreateFrame("Frame", nil, outer)
-	nav:SetPoint("TOPLEFT", 10, -54)
-	nav:SetPoint("BOTTOMLEFT", 10, 10)
-	nav:SetWidth(NAV_W)
-	themed(nav, T.rowBg or { 0.16, 0.17, 0.20, 0.92 })
-
-	local scroll = CreateFrame("ScrollFrame", nil, outer, "UIPanelScrollFrameTemplate")
-	scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 10, 0)
-	scroll:SetPoint("BOTTOMRIGHT", -30, 10)
-
-	local panes, navButtons, refreshers, current = {}, {}, {}, nil
-	local function paneWidth() return math.max(300, (scroll:GetWidth() or 0) > 0 and scroll:GetWidth() or 440) end
-
-	local function showSection(id)
-		for _, sec in ipairs(SECTIONS) do
-			local on = sec.id == id
-			panes[sec.id]:SetShown(on)
-			local b = navButtons[sec.id]
-			b.bg:SetColorTexture(on and 0.36 or 0, on and 0.30 or 0, on and 0.10 or 0, on and 0.95 or 0)
-			if on then
-				scroll:SetScrollChild(panes[sec.id])
-				panes[sec.id]:SetWidth(paneWidth())
-			end
-		end
-		current = id
-		if scroll.SetVerticalScroll then scroll:SetVerticalScroll(0) end
-	end
-
-	local width = 400  -- fits the narrowest settings canvas (Classic) next to the section list
-	for i, sec in ipairs(SECTIONS) do
-		local b = CreateFrame("Button", nil, nav)
-		b:SetSize(NAV_W - 8, 22)
-		b:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 24)
-		b.bg = b:CreateTexture(nil, "BACKGROUND")
-		b.bg:SetAllPoints()
-		b.bg:SetColorTexture(0, 0, 0, 0)
-		local fs = b:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-		fs:SetPoint("LEFT", 8, 0)
-		fs:SetPoint("RIGHT", -4, 0)
-		fs:SetJustifyH("LEFT")
-		fs:SetText(sec.title)
-		b:SetScript("OnClick", function() showSection(sec.id) end)
-		navButtons[sec.id] = b
-
-		local pane = CreateFrame("Frame", nil, scroll)
-		pane:SetSize(width, 400)
-		pane:Hide()
-		local head = pane:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-		head:SetPoint("TOPLEFT", 8, -4)
-		head:SetText(sec.title)
-		if T.name then head:SetTextColor(T.name[1], T.name[2], T.name[3]) end
-		local body = CreateFrame("Frame", nil, pane)
-		body:SetPoint("TOPLEFT", 0, -30)
-		body:SetPoint("RIGHT", pane, "RIGHT")
-		body:SetHeight(1)
-		local y
-		if sec.team then
-			y = teamSection(body, width, refreshers)
-		elseif sec.sounds then
-			y = soundSection(body, width, sec, refreshers)
-		else
-			y = -4
-			for _, it in ipairs(sec.items) do
-				local r, c1, c2
-				y, r, c1, c2 = control(body, it, y, width)
-				if r then refreshers[#refreshers + 1] = r end
-				controls[it[1]] = controls[it[1]] or {}
-				if c1 then table.insert(controls[it[1]], c1) end
-				if c2 then table.insert(controls[it[1]], c2) end
-			end
-		end
-		if sec.id == "frame" then
-			y = note(body, y - 4, width, "Team frame changes made in combat apply when combat ends. /hb quick opens these on the frame.")
-		end
-		pane:SetHeight(-y + 40)
-		panes[sec.id] = pane
-	end
-
-	local function refresh()
-		status:SetText(HB.SettingsDeferred() and "|cffffaa00In combat: team frame changes wait|r" or "")
-		for _, r in ipairs(refreshers) do r() end
-	end
-	views[#views + 1] = { shown = function() return outer:IsShown() end, refresh = refresh }
-	outer:SetScript("OnShow", function()
-		showSection(current or "team")
-		refresh()
+	local text = outer:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+	text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+	text:SetText("HaploBox has its own settings window (also /hb options).")
+	local open = UI.Button(outer, "Open HaploBox settings", 200, 24)
+	open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+	open:SetScript("OnClick", function()
+		if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
+		HB.OpenOptions()
 	end)
-	HB.OptionsSelect = function(id) if panes[id] then showSection(id) refresh() end end
-
+	outer.open = open
 	if Settings and Settings.RegisterCanvasLayoutCategory then
 		local category = Settings.RegisterCanvasLayoutCategory(outer, outer.name)
 		Settings.RegisterAddOnCategory(category)
-		HB.OpenOptions = function(id)
-			if id and panes[id] then current = id end
-			Settings.OpenToCategory(category:GetID())
-			if id then HB.OptionsSelect(id) end
-		end
 	elseif InterfaceOptions_AddCategory then
 		InterfaceOptions_AddCategory(outer)
-		HB.OpenOptions = function(id)
-			if id and panes[id] then current = id end
-			InterfaceOptionsFrame_OpenToCategory(outer)
-			InterfaceOptionsFrame_OpenToCategory(outer)
-			if id then HB.OptionsSelect(id) end
-		end
 	end
 end
 
 -- ---------------------------------------------------------------- quick settings
 local quick
+local QUICK_W = 300
 
 local function createQuick()
 	local T = HB.THEME or {}
 	quick = CreateFrame("Frame", "HaploBoxQuickSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-	quick:SetSize(260, 10)
+	quick:SetSize(QUICK_W, 10)
 	quick:SetFrameStrata("DIALOG")
 	quick:SetClampedToScreen(true)
 	quick:EnableMouse(true)
 	quick:Hide()
-	themed(quick, T.footer or { 0.10, 0.11, 0.13, 0.97 })
+	HB.Style.Border(quick, "bg", "border")
 	local edge = quick:CreateTexture(nil, "BORDER")
 	edge:SetPoint("TOPLEFT") edge:SetPoint("TOPRIGHT") edge:SetHeight(1)
-	local g = T.gold or { 1, 0.82, 0.3 }
-	edge:SetColorTexture(g[1], g[2], g[3], 1)
-	local title = quick:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+	quick.edge = edge
+	local title = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
 	title:SetPoint("TOPLEFT", 10, -8)
 	title:SetText("Team frame")
-	title:SetTextColor(g[1], g[2], g[3])
-	local scope = quick:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-	scope:SetPoint("TOPRIGHT", -10, -10)
+	quick.title = title
+	local scope = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
+	scope:SetPoint("TOPRIGHT", -28, -10)
 	scope:SetText("this account only")
-	local close = CreateFrame("Button", nil, quick, "UIPanelCloseButton")
-	close:SetSize(20, 20)
-	close:SetPoint("TOPRIGHT", 2, 2)
+	local close = UI.Button(quick, "X", 18, 18)
+	close:SetPoint("TOPRIGHT", -4, -4)
 	close:SetScript("OnClick", function() quick:Hide() end)
 
 	local refreshers = {}
 	quick.controls = {}
 	local y = -28
 	for _, key in ipairs(QUICK) do
-		local it = findItem(key)
-		local r, c1, c2
-		y, r, c1, c2 = control(quick, it, y, 260)
-		if r then refreshers[#refreshers + 1] = r end
-		quick.controls[key] = c1
-		if c2 then quick.controls[key .. "-"] = c2 end
+		local it = findItem(key)  -- nil while the team frame module is off
+		if it then
+			local r, c1, c2
+			y, r, c1, c2 = control(quick, it, y, QUICK_W)
+			if r then refreshers[#refreshers + 1] = r end
+			quick.controls[key] = c1
+			if c2 then quick.controls[key .. "-"] = c2 end
+		end
 	end
-	quick.deferred = quick:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+	quick.deferred = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
 	quick.deferred:SetPoint("TOPLEFT", 10, y - 2)
 	quick.deferred:SetText("")
 	y = y - 18
-	local full = CreateFrame("Button", nil, quick, "UIPanelButtonTemplate")
-	full:SetSize(240, 22)
+	local full = UI.Button(quick, "Open full settings", QUICK_W - 20, 22)
 	full:SetPoint("TOPLEFT", 10, y)
-	full:SetText("Open full settings")
 	full:SetScript("OnClick", function()
 		quick:Hide()
 		if HB.OpenOptions then HB.OpenOptions("frame") end
@@ -547,6 +1016,8 @@ local function createQuick()
 	quick:SetHeight(-y + 32)
 
 	quick.refresh = function()
+		quick.edge:SetColorTexture(HB.Style.Color("accent"))
+		quick.title:SetTextColor(HB.Style.Color("accent"))
 		quick.deferred:SetText(HB.SettingsDeferred() and "|cffffaa00In combat: changes apply after combat|r" or "")
 		for _, r in ipairs(refreshers) do r() end
 	end
@@ -555,7 +1026,9 @@ local function createQuick()
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxQuickSettings") end  -- Escape closes it
 	-- A click anywhere outside closes it. Clicks on its own controls keep it open.
 	quick:SetScript("OnEvent", function(self, event)
+		local list = UI.OpenMenu()  -- a dropdown list of the popup counts as inside it
 		if event == "GLOBAL_MOUSE_DOWN" and self:IsShown() and not self:IsMouseOver()
+			and not (list and list:IsMouseOver())
 			and not (self.anchor and self.anchor.IsMouseOver and self.anchor:IsMouseOver()) then
 			self:Hide()
 		end
@@ -564,12 +1037,16 @@ local function createQuick()
 		pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN")
 		self.refresh()
 	end)
-	quick:SetScript("OnHide", function(self) pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
+	quick:SetScript("OnHide", function(self)
+		pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
+		UI.CloseMenus()
+	end)
 end
 
 -- Opens the quick settings next to anchor (the gear, the TEAM line), or in the middle
 -- of the screen. Pressing the same place again closes it.
 function HB.ToggleQuickSettings(anchor)
+	if not HB.GetModule("teamframe").enabled then HB.print("the team frame is switched off") return end
 	if not quick then createQuick() end
 	if quick:IsShown() and (anchor == nil or quick.anchor == anchor) then quick:Hide() return end
 	quick.anchor = anchor

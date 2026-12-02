@@ -132,8 +132,7 @@ test("an older share that completes late is refused, also after a reload", funct
 	deliver(nogold, "Haplo", 101)
 	eq(HB.db.teamShowGold, false, "older id did not win")
 	eq(answers()[2], "A|101|rejected:stale", "stale")
-	login(HB.db, HaploBoxTeam)
-	reloadAddonFile("Share.lua")  -- reload: fresh module state, the newest id is saved
+	reloadUI()  -- fresh module state, the newest id is saved
 	deliver(nogold, "Haplo", 100)
 	eq(HB.db.teamShowGold, false, "replay after reload refused")
 	deliver(gold, "Haplo", 102)
@@ -164,12 +163,9 @@ test("a share left waiting by a reload is answered as lost, without a resend", f
 	local followerDb = { shareNewest = { haplo = { id = id, result = "waiting", name = "Haplo" } } }
 	W.me = "Elya"
 	party("Haplo", "Nyra")
-	reloadAddonFile("Share.lua")
 	W.sent = {}
 	HaploBoxDB, HaploBoxTeam = followerDb, standardTeam("Haplo")
-	fire("ADDON_LOADED", "HaploBox")
-	fire("PLAYER_LOGIN")
-	advance(5)
+	reloadUI()
 	eq(followerDb.shareNewest.haplo.result, "rejected:reload", "saved record updated")
 	local a = sentMatching("^A|")
 	eq(a[1] and a[1].msg, "A|" .. id .. "|rejected:reload", "leader told")
@@ -183,9 +179,11 @@ test("a share left waiting by a reload is taken again when resent", function()
 	deliver(text, "Haplo", 99)
 	eq(answers()[1], "A|99|waiting", "waiting")
 	W.combat = false
-	reloadAddonFile("Share.lua")  -- reload before combat ended: the waiting share is gone
-	deliver(text, "Haplo", 99)
+	reloadUI(0)  -- reload before combat ended: the waiting share is gone
+	deliver(text, "Haplo", 99)  -- the leader's resend arrives right after the login
 	eq(answers()[2], "A|99|applied", "resend processed, not 'waiting' forever")
+	advance(5)
+	eq(#answers(), 2, "the reload check finds nothing waiting any more")
 	eq(HB.db.teamW, 320, "applied")
 end)
 
@@ -194,9 +192,11 @@ test("ids keep growing across a leader reload in the same second", function()
 	HB.ShareUI()
 	clickPopup(1)
 	local first = HB.ShareJob().id
-	reloadAddonFile("Share.lua")
+	local second = GetServerTime()
+	reloadUI(0)
 	HB.ShareUI()
 	clickPopup(1)
+	eq(GetServerTime(), second, "still the same second")
 	eq(HB.ShareJob().id > first, true, "newer id after reload")
 end)
 
@@ -295,4 +295,56 @@ test("a member who leaves before the queued send gets nothing", function()
 	advance(1)
 	for _, s in ipairs(pieces()) do assert(s.target ~= "Nyra", "nothing to Nyra") end
 	eq(printedMatching("Nyra|r: left the group"), 1, "said")
+end)
+
+-- ---------------------------------------------------------------- profiles
+test("share ids belong to the account; undo stays with the profile the share changed", function()
+	local text = leaderPayload()
+	asFollower({ teamShowGold = true })
+	HB.Profiles.New("Other")
+	deliver(text)
+	eq(HB.db.teamW, 320, "applied to Default")
+	HB.Profiles.Pick("Other")
+	eq(HB.db.teamW, nil, "Other was copied before the share")
+	deliver(text)
+	eq(answers()[2], "A|5|applied", "the same answer again")
+	eq(HB.db.teamW, nil, "not applied again in another profile")
+	SlashCmdList.HAPLOBOX("frame undo")
+	eq(HB.db.teamShowGold, true, "nothing to undo in Other")
+	HB.Profiles.Pick(nil)
+	eq(HB.db.teamW, 320, "Default still has it")
+	SlashCmdList.HAPLOBOX("frame undo")
+	eq(HB.db.teamW, nil, "undone in Default")
+	eq(HB.db.teamShowGold, true, "all of it")
+end)
+
+test("a share waiting for the end of combat is skipped when the profile changed first", function()
+	local text = leaderPayload()
+	asFollower({ teamShowGold = true })
+	HB.Profiles.New("Other")
+	W.combat = true
+	deliver(text)
+	eq(answers()[1], "A|5|waiting", "waits")
+	HB.Profiles.Pick("Other")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")  -- the waiting profile switch comes first
+	eq(HB.Profiles.Active(), "Other", "switched")
+	eq(answers()[2], "A|5|rejected:profile", "the leader is told")
+	eq(HB.db.teamW, nil, "not applied to Other")
+	eq(HaploBoxDB.teamW, nil, "nor to Default")
+	deliver(text)
+	eq(answers()[3], "A|5|rejected:profile", "a resend gets the same answer")
+end)
+
+test("a share waiting for the end of combat goes to the profile still in use", function()
+	local text = leaderPayload()
+	asFollower({ teamShowGold = true })
+	HB.Profiles.New("Other")
+	W.combat = true
+	deliver(text)
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(answers()[2], "A|5|applied", "applied")
+	eq(HB.db.teamW, 320, "in Default")
+	eq(HaploBoxDB.profiles.Other.teamW, nil, "not in Other")
 end)

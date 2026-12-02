@@ -5,6 +5,21 @@ function reloadAddonFile(name)
 	f("HaploBox")
 end
 
+-- /reload: every addon file runs again in TOC order with fresh locals and frames,
+-- then the game loads the saved variables (HaploBoxDB, HaploBoxTeam: kept, as in
+-- the game) and logs in; then `seconds` pass (default 5). Pending timers are
+-- dropped. hooksecurefunc hooks from the first load stay on the stubs (the game
+-- would drop them).
+function reloadUI(seconds)
+	clearEvents()
+	W.timers = {}
+	for _, name in ipairs(ADDON_FILES) do reloadAddonFile(name) end
+	HB = HaploBox
+	fire("ADDON_LOADED", "HaploBox")
+	fire("PLAYER_LOGIN")
+	advance(seconds or 5)
+end
+
 function test(name, fn)
 	TEST_NAMES[#TEST_NAMES + 1] = name
 	TEST_FNS[#TEST_FNS + 1] = fn
@@ -20,6 +35,8 @@ HB = HaploBox
 
 -- Loads the saved variables and logs in, as the game does.
 function login(db, team)
+	-- tests written before the starter profiles per role: none unless asked for
+	if db and db.profilesSeeded == nil then db.profilesSeeded = true end
 	HaploBoxDB, HaploBoxTeam = db, team
 	fire("ADDON_LOADED", "HaploBox")
 	fire("PLAYER_LOGIN")

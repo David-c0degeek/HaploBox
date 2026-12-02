@@ -16,6 +16,19 @@
 -- The client's own UnitGetIncomingHeals always wins where it exists.
 local HB = HaploBox
 
+local M = HB.NewModule("heals", {
+	title = "Incoming heals from the team",
+	defaults = {
+		teamSendHeals = true,  -- announce my own heals to the team for their health bars (estimates)
+	},
+	options = {
+		frame = {
+			{ "teamSendHeals", "toggle", "Tell the team about my heals (estimated sizes)",
+				help = "Single-target heals with a cast time, sized from the spell's description." },
+		},
+	},
+})
+
 -- Single-target heals with a cast time, by base spell ID; the client gives the
 -- localized names, and every rank shares the name.
 local SUPPORTED_IDS = { 2050, 2054, 2060, 2061, 5185, 8936, 331, 8004, 635, 19750 }
@@ -130,7 +143,7 @@ function HB.TeamIncoming(name)
 	return sum
 end
 
-function HB.OnIncomingHeal(sender, msg)
+local function onIncomingHeal(sender, msg)
 	if #msg > 80 or not HB.InGroup(sender) then return end
 	local id, rest = msg:match("^I|(%d+)|(.+)$")
 	if not id or #id > 4 then return end
@@ -304,13 +317,13 @@ function HB.StopHealAnnouncements()
 	for guid in pairs(casts) do stopCast(guid) end
 end
 
-local ev = CreateFrame("Frame")
-ev:SetScript("OnEvent", function(_, event, ...)
-	if event == "GROUP_ROSTER_UPDATE" or event == "UNIT_NAME_UPDATE" then revalidate() return end
-	onCast(event, ...)
-end)
-for _, e in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP",
-	"UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_INTERRUPTED", "GROUP_ROSTER_UPDATE", "UNIT_NAME_UPDATE" }) do
+function M:OnEnable()
+	self:RegisterComm("I", onIncomingHeal)
 	-- never COMBAT_LOG_EVENT_UNFILTERED: WoW Forever forbids it to addons
-	pcall(ev.RegisterEvent, ev, e)
+	for _, e in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_SUCCEEDED",
+		"UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_INTERRUPTED" }) do
+		self:RegisterEvent(e, function(...) onCast(e, ...) end)
+	end
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", function() revalidate() end)
+	self:RegisterEvent("UNIT_NAME_UPDATE", function() revalidate() end)
 end

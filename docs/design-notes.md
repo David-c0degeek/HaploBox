@@ -230,7 +230,7 @@ real cursor is over it. This is the author's report, not Blizzard guidance.
 
 ### Built (offline, 2026-11-17): `Nodes.lua`
 
-Turned off for now (owner, 2026-11-17): `HB.NODES_ON = false` in Core.lua makes Nodes.lua stop at load, hides the Gathering settings and makes `/hb nodes` say it is off. Saved node settings are kept. `tests/test_nodes.lua` turns it on to keep the code tested.
+Turned off for now (owner, 2026-11-17): the "nodes" module is off by default (`default = false` in Nodes.lua). Off, it registers nothing, has no Gathering settings and no `/hb nodes`; Settings > Modules switches it on after `/reload`. Saved node settings are kept. `tests/test_nodes.lua` switches it on to keep the code tested.
 
 - **hover:** a read-only hook on `GameTooltip` (OnShow, SetText, and OnUpdate every
   0.2 s, since WoW Forever changes the shown text natively). Owner `Minimap`, or
@@ -414,3 +414,14 @@ enemy can be alive.
 
 - **PM-1 — Macro ownership.** The fork review found that rewriting managed macros could erase later edits. The picker creates character macros on demand and remembers their names per toon. Repeated drags resolve the current macro index by name. Existing macros are picked up as-is. Tests cover name collisions, body edits, and a retry after pickup fails.
 - **PM-2 — Stale tank slots.** Heal tank first cast at the tank's party token, guarded by a secure roster header like Assist. That header disarmed on every refresh, so a level-up in combat (a roster or name update) silenced the macro until combat ended. Heal tank now aims at the tank by name, as Heal leader aims at the leader, so a moved slot cannot retarget it and it needs no header. The name is picked out of combat; in combat it stays, even if a second team tank joins, until the next update after combat. A missing, ambiguous or dead tank falls back to the Heal leader fallback (Shift for yourself, then Auto Self Cast). When this toon is the tank it uses @player. A name with a space is covered offline; the live parse on WoW Forever is still to be tried.
+
+## Style kit: how HaploBox frames get their look
+
+`Style.lua` is core and loads right after `Core.lua`. Frames ask it for their look instead of hard-coding one:
+
+- **Fonts.** Make font strings with HaploBox's own font objects: `CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")`. The objects are HaploBoxGameFontHighlight, HaploBoxGameFontHighlightSmall, HaploBoxGameFontNormal, HaploBoxGameFontNormalSmall, HaploBoxGameFontNormalLarge and HaploBoxGameFontDisableSmall. Each copies the game's object of the same name and swaps only the typeface, so sizes and colours stay the game's. A string that needs its own size uses `HB.Style.SetFont(fs, size, flags)`. Never call SetFont on a game font object: other UI shares them.
+- **Colours.** `HB.Style.Color(token)` returns r, g, b, a. The tokens are accent, bg, border, text, textDim, none and the team frame's status colours. `HB.THEME` is the same table. The accent is teal or the character's class colour, and falls back to teal when the class is unknown or secret.
+- **Borders and pixels.** `HB.Style.Border(frame, bg, border)` draws a flat background and four one-pixel edges once and recolours them on later calls. `HB.Style.Pixel(frame)` is one screen pixel in the frame's units.
+- **Changes.** A font or accent change re-applies the font objects and the tracked strings at once, then fires the core callback `StyleChanged`. A module that colours something itself registers it in OnEnable (`self:RegisterCallback("StyleChanged", fn)`), as the team frame does.
+- **Tooltips.** The "tooltips" module restyles GameTooltip, ItemRefTooltip and ShoppingTooltip1/2 after the game's own SharedTooltip_SetBackdropStyle, on OnShow and in TooltipDataProcessor post-calls. It recolours the NineSlice, draws the one-pixel edge, and sets the kit font on each tooltip's own line strings. It leaves the shared tooltip Font objects and the secure unit health bar alone. Class-coloured names skip units the game keeps secret.
+- **Media.** Fira Sans Medium and Bold 4.2 (SIL OFL 1.1) are in `Media/Fonts` with their licence. No LibSharedMedia.
