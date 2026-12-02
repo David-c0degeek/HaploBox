@@ -157,7 +157,7 @@ Out of scope here: every feature group in docs/roadmap.md plans 2-9 (WoWWindowKi
 | [x] | 02 | `docs/plans/foundation/02-style-kit.md` | DONE | agent: 5; product-owner: 1 | yes |
 | [x] | 03 | `docs/plans/foundation/03-options-window.md` | DONE | agent: 5; product-owner: 1 | yes |
 | [x] | 04 | `docs/plans/foundation/04-unlock-mode.md` | DONE | agent: 4; product-owner: 1 | yes |
-| [ ] | 05 | `docs/plans/foundation/05-profiles-and-layout-share.md` | TODO | agent: 4; product-owner: 1 | yes |
+| [x] | 05 | `docs/plans/foundation/05-profiles-and-layout-share.md` | DONE | agent: 4; product-owner: 1 | yes |
 
 ---
 

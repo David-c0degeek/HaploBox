@@ -11,3 +11,5 @@ Append as they happen. Durable ones move to docs/lessons.md at the gate.
 - 2026-12-02 · One-pixel border textures on frames at fractional positions lose a side to pixel-grid snapping; draw them with SetSnapToPixelGrid(false) and SetTexelSnappingBias(0). (subject 03)
 - 2026-12-02 · WoW sends one OnKeyDown per key press and no repeats while the key is held; a held-key action needs its own timer (OnUpdate) that stops on OnKeyUp. (subject 04)
 - 2026-12-02 · When a change removes a control, list everything else that control's frame carries before asking the owner (the drag bar also held Send team). (subject 04)
+- 2026-12-02 · Every toon of the team is its own game account, so anything saved (profiles, settings) exists only on the toon where it was made; plan how it reaches the others from the start. (subject 05)
+- 2026-12-02 · The priest's class colour is white; a "class colour" test on a priest looks like no colour. Pick a coloured class or teal for visual checks. (subject 05)
