@@ -9,3 +9,5 @@ Append as they happen. Durable ones move to docs/lessons.md at the gate.
 - 2026-12-02 · 02 tooltips (codex #41): the game reuses tooltip line strings with other font objects. A restore cache must record the newest base face whenever the face on the line is not ours, restore only while ours is still applied, and then forget the record.
 - 2026-12-02 · A mouse-enabled frame (a drag header) at the same frame level as a sibling button can take the button's clicks; templates such as UIPanelCloseButton hid this by sitting higher. Put small buttons on the frame that takes the mouse, or raise them. (subject 03)
 - 2026-12-02 · One-pixel border textures on frames at fractional positions lose a side to pixel-grid snapping; draw them with SetSnapToPixelGrid(false) and SetTexelSnappingBias(0). (subject 03)
+- 2026-12-02 · WoW sends one OnKeyDown per key press and no repeats while the key is held; a held-key action needs its own timer (OnUpdate) that stops on OnKeyUp. (subject 04)
+- 2026-12-02 · When a change removes a control, list everything else that control's frame carries before asking the owner (the drag bar also held Send team). (subject 04)
