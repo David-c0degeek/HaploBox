@@ -425,3 +425,18 @@ enemy can be alive.
 - **Changes.** A font or accent change re-applies the font objects and the tracked strings at once, then fires the core callback `StyleChanged`. A module that colours something itself registers it in OnEnable (`self:RegisterCallback("StyleChanged", fn)`), as the team frame does.
 - **Tooltips.** The "tooltips" module restyles GameTooltip, ItemRefTooltip and ShoppingTooltip1/2 after the game's own SharedTooltip_SetBackdropStyle, on OnShow and in TooltipDataProcessor post-calls. It recolours the NineSlice, draws the one-pixel edge, and sets the kit font on each tooltip's own line strings. It leaves the shared tooltip Font objects and the secure unit health bar alone. Class-coloured names skip units the game keeps secret.
 - **Media.** Fira Sans Medium and Bold 4.2 (SIL OFL 1.1) are in `Media/Fonts` with their licence. No LibSharedMedia.
+
+## Forever API standard
+
+Rules every addon change follows on WoW Forever (Interface 16001, 12.1 engine). Sources: warcraft.wiki.gg Patch 12.0.0 and Patch 1.60.1 API change notes (read 2026-12-02) and Blizzard's UI source, forever branch 1.60.1.
+
+| ID | Area | Rule | Tier | Why | Source |
+|---|---|---|---|---|---|
+| S-1 | correctness | Never compare, do arithmetic on, tonumber or SetTexture a secret value; test with `issecretvalue` and show "unknown" instead | Mandatory | Lua error or blocked call | 12.0.0 notes Oct 1, Oct 27, Nov 4 |
+| S-2 | correctness | Anchor HaploBox frames to UIParent or other HaploBox frames, never to Blizzard frames that can carry secret anchors or aspects (FrameStrata is a secret aspect on Forever) | Mandatory | Secret anchors propagate; position APIs become inaccessible to tainted code | 12.0.0 Oct 1; 1.60.1 Oct 8 |
+| S-3 | correctness | Every comm path tolerates a refused addon send: `C_ChatInfo.AreOutgoingAddonChatMessagesRestricted` reports the restriction and `SendAddonMessage` can return `AddOnMessageLockdown` (11). Replay or reissue only where the path's existing or explicitly designed semantics allow it, after rechecking sender/receiver context and expiry; one-shot messages are dropped, not replayed. The exact Forever trigger matrix (encounter, instance type) is an in-game question; only the Midnight notes describe it | Mandatory | Silent loss, or stale one-shot actions replayed into a changed group | forever UI source Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua:11, :516; ChatConstantsDocumentation.lua:165; 12.0.0 notes Oct 1/Oct 11 (Midnight) |
+| S-4 | correctness | Never store secret values in SavedVariables (they serialize to nil); profile export carries only plain settings | Mandatory | Data loss in profiles | 12.0.0 Nov 4/Nov 11 |
+| S-5 | correctness | No combat log events; use the sanctioned APIs (C_DamageMeter, aura containers) | Mandatory | API absent | 12.0.0 Oct 1 |
+| S-6 | correctness | Add tooltip content with TooltipDataProcessor.AddTooltipPostCall (addon calls go to separate insecure pre/post-call lists) and style with hooksecurefunc; never replace GameTooltip methods | Mandatory | Taint and broken tooltips | forever UI source Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua:15-26, :199; 12.0.0 notes Dec 10 (summary) |
+| S-7 | quality | Check Blizzard behaviour in the forever UI source before relying on it (Settings, EditMode, GameTooltip, SharedXML) | Recommended | Memory and retail docs drift from Forever | wow-ui-source forever 1.60.1 |
+| S-8 | correctness | Forever reskinned player, target, pet, ToT, focus frames and the minimap header in 1.60.1; skins that anchor to them adjust | Context-dependent (later plans) | Broken anchors | 1.60.1 Oct 16 |

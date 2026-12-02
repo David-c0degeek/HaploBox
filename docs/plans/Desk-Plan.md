@@ -98,6 +98,7 @@ Rollback: main keeps the Foundation merge (0177e49); this plan works on branch a
 | D:/repos/WoWWindowKit (main, 8904051) and github.com/David-c0degeek/WoWWindowKit | Source of Desk: README (features, policy), docs/implementation.md (threads, locks, decisions), settings.default.json, build.ps1, test.ps1, smoke-test.ps1 |
 | docs/roadmap.md | Program file: plan order, rules, backlog R001-R005, decisions P001-P009, lessons |
 | Profiles.lua, Core.lua | Main window detection today (GetPhysicalScreenSize), roles, team names, saved settings layout |
+| docs/plans/desk/pre-mortem.md | PM-1..3 for moving WoWWindowKit in (subject 01) |
 | D:/repos/HaploBox-refs/index | Addon index; EllesmereUI layout sets (ideas only) |
 | D:/repos/HaploBox-refs/clones/wow-ui-source-forever | Blizzard UI source for display size APIs and events |
 | README.md, docs/design-notes.md, docs/compliance.md | Project conventions and constraints |
@@ -108,9 +109,9 @@ Rollback: main keeps the Foundation merge (0177e49); this plan works on branch a
 |---|---|---|
 | Build (addon) | `python tests/run.py` (compile step) | Lua 5.1 syntax of every TOC file |
 | Test (addon) | `python tests/run.py` | 430/430 at 0177e49 |
-| Build (Desk) | TBD in 00.3 (WoWWindowKit: `build.ps1`, `dotnet build`) | .NET 10 SDK |
-| Test (Desk) | TBD in 00.3 (WoWWindowKit: `test.ps1`, `smoke-test.ps1`) | |
-| Lint/format | n/a for Lua; Desk: build warnings | confirm in 00.3 |
+| Build (Desk) | `dotnet build desk/src/<project>.csproj -c Release` (also run by test.ps1); publish: `desk/build.ps1` | .NET SDK 10.0.403 |
+| Test (Desk) | `desk/test.ps1`; `desk/smoke-test.ps1` only with the live app closed | 233 pass, 4 live groups skipped at 8904051 while the owner's app ran |
+| Lint/format | n/a for Lua; Desk: no new build warnings | |
 | Plan-specific gate | Owner checks in game and on the desktop | manual-actions.md |
 
 ---
@@ -141,7 +142,7 @@ Rollback: main keeps the Foundation merge (0177e49); this plan works on branch a
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/desk/00-tooling-research-and-readiness.md` | TODO | agent: 8 | n/a |
+| [x] | 00 | `docs/plans/desk/00-tooling-research-and-readiness.md` | DONE | agent: 9 | n/a |
 | [ ] | 01 | `docs/plans/desk/01-bring-in-desk.md` | TODO | agent: 5; product-owner: 2 | yes |
 | [ ] | 02 | `docs/plans/desk/02-main-window-detection.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/desk/03-desk-knows-the-team.md` | TODO | agent: 3; product-owner: 1 | yes |
@@ -182,7 +183,7 @@ Rollback: main keeps the Foundation merge (0177e49); this plan works on branch a
 20. **Learn from the best, licence-clean.** For every feature several installed addons implement, the subject's Integration analysis compares all of them (index: D:/repos/HaploBox-refs/index) and names the approach taken and why. All-rights-reserved code (EllesmereUI, Bagnon, Clique, Details, BigWigs, ...) is studied for ideas only, never copied. Syndicator and LegacyTracker forbid AI-derived use: their source is not opened at all.
 21. **WoW Forever only.** Interface 16001, 12.1 engine with vanilla content. No combat log for addons; secret values in combat; no warband bank. Verify every API on Forever evidence (installed addons, EllesmereUI Forever paths) or an in-game check box.
 22. **Pair-programmed.** Work runs in a pair session with Codex (review snapshot on); a box closes only after the navigator's AGREE on the real diff.
-23. ~~Pre-Mortem obligations~~ (no pre-mortem for this plan yet; add one before subject 01 if the owner or navigator asks)
+23. Pre-Mortem obligations live in docs/plans/desk/pre-mortem.md; every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.
 24. **Program file.** docs/roadmap.md is the persistent plan of plans. This plan's close-out updates it: plan table row (status, closing commit, plan-level hindsight summary), lasting decisions and lessons, and refactor-backlog items for earlier work.
 25. **Forever API standard.** Rules S-1..S-8 (made in the Foundation plan's subject 00; 00.8 here copies them into docs/design-notes.md so they outlive plan folders) bind every addon change (secrets, anchors, addon-message blackout in encounters, no secrets in saved data, no combat log, tooltip secure delegates, check the forever UI source).
 
