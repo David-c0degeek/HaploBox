@@ -20,6 +20,7 @@ local MAX_NAME = 32
 local ACCOUNT = {
 	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
 	shareNewest = true, shareLastId = true, classCache = true, spellMacros = true, nodeNames = true,
+	profileShareLastId = true, profileShareNewest = true, profileBackup = true,
 }
 P.ACCOUNT = ACCOUNT
 
@@ -265,7 +266,7 @@ local function cleanName(s)
 end
 local BAD_NAME = "a name of 1 to " .. MAX_NAME .. " letters"
 
-local RESERVED = { [DEFAULT:lower()] = true, auto = true, list = true }  -- /hb profile auto|list
+local RESERVED = { [DEFAULT:lower()] = true, auto = true, list = true, send = true, undo = true }  -- /hb profile words
 local function taken(name, except)
 	if RESERVED[name:lower()] then return true end
 	for n in pairs(store()) do
@@ -415,13 +416,31 @@ local function flatten(t, prefix, out)
 	end
 end
 
+-- checked content as a profile string; values equal to the default are left out
+-- (an import fills them in again)
+function P.Encode(content)
+	local c = P.Clean(content)
+	for k, default in pairs(HB.DEFAULTS) do
+		if type(default) ~= "table" and c[k] == default then c[k] = nil end
+	end
+	if c.sounds then
+		for k, v in pairs(c.sounds) do if HB.DEFAULTS.sounds[k] == v then c.sounds[k] = nil end end
+		if next(c.sounds) == nil then c.sounds = nil end
+	end
+	if c.modules then
+		for _, m in ipairs(HB.modules) do if c.modules[m.id] == m.default then c.modules[m.id] = nil end end
+		if next(c.modules) == nil then c.modules = nil end
+	end
+	local out = {}
+	flatten(c, "", out)
+	table.sort(out)
+	return PREFIX .. table.concat(out, ";")
+end
+
 function P.Export(name)
 	name = name or active
 	if not exists(name) then return nil, "no profile " .. tostring(name) end
-	local out = {}
-	flatten(P.Clean(tableOf(name)), "", out)
-	table.sort(out)
-	return PREFIX .. table.concat(out, ";")
+	return P.Encode(tableOf(name))
 end
 
 -- a profile string back into checked content
@@ -470,9 +489,66 @@ function P.Import(text, name)
 	return name
 end
 
+-- ---------------------------------------------------------------- for sending profiles
+P.Escape, P.Unescape = esc, unesc
+
+-- a name a new profile may have (not Default, auto, list, send or undo)
+function P.FreeName(name)
+	return type(name) == "string" and cleanName(name) == name and not RESERVED[name:lower()]
+end
+
+-- a profile's checked content (fresh tables), or nil (no such profile, or Default)
+function P.Content(name)
+	if name ~= DEFAULT and exists(name) then return P.Clean(tableOf(name)) end
+end
+
+-- puts content in as profile name (not Default); nil content removes it
+function P.Put(name, content)
+	if name == DEFAULT or not P.FreeName(name) then return end
+	if content == nil then
+		store()[name] = nil
+	elseif exists(name) then
+		replace(name, content)
+	else
+		store()[name] = content
+	end
+	views()
+end
+
+-- the existing profile with this name in any case, or nil
+function P.Find(name)
+	if type(name) ~= "string" then return nil end
+	if name:lower() == DEFAULT:lower() then return DEFAULT end
+	for n in pairs(store()) do if n:lower() == name:lower() then return n end end
+end
+
+-- a profile's layout share undo (never sent): read, or set with a value
+function P.ShareUndo(name, ...)
+	if name == DEFAULT or not exists(name) then return nil end
+	if select("#", ...) > 0 then rawset(store()[name], "uiBackup", (...)) end
+	return rawget(store()[name], "uiBackup")
+end
+
+-- a role assignment as is (P.Check afterwards)
+function P.SetFor(role, name) refs("profileFor")[role] = name end
+
+-- true when a pick or a role assignment names the profile
+function P.Used(name)
+	for _, key in ipairs({ "profileFor", "profilePin" }) do
+		for _, v in pairs(refs(key)) do if v == name then return true end end
+	end
+	return false
+end
+
 -- ---------------------------------------------------------------- /hb profile
 function P.Slash(rest)
 	local word = (rest or ""):match("^(.-)%s*$")
+	local lower = word:lower()
+	if lower == "send" or lower == "undo" then
+		local fn = lower == "send" and HB.SendProfilesToTeam or HB.UndoReceivedProfiles
+		if fn and HB.IsModuleOn("profileshare") and HB.GetModule("profileshare").enabled then fn() else HB.print("profile sharing is switched off") end
+		return
+	end
 	if word == "" or word == "list" then
 		local name, reason = P.Active()
 		HB.print("profile: |cffffff00" .. name .. "|r (" .. reason .. (waiting and ", another after combat" or "") .. ")")

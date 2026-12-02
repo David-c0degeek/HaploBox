@@ -884,8 +884,8 @@ handlers.GET_ITEM_INFO_RECEIVED = updateMyStats
 local MAX_MSG, MAX_PIECES = 255, 10
 
 -- Pieces for head|i|n|piece, each within MAX_MSG; nil when it cannot fit.
-local function splitText(head, text)
-	for n = 1, MAX_PIECES do
+local function splitText(head, text, limit)
+	for n = 1, limit or MAX_PIECES do
 		local room = MAX_MSG - #head - #("|" .. n .. "|" .. n .. "|")
 		if room < 1 then return nil end
 		local pieces, pos = {}, 1
@@ -1092,16 +1092,17 @@ end
 --   Q     leader -> group      Q|<questID>|<title> (abandon it too)    leader
 --   H     toon -> group        H|<epoch>|<rosterHash> (takes the lead) team, in my group, same team
 --   B     toon -> leader       B|done|missing|off|failed|<title>       team, whisper only
+--   G     toon -> toon         G|<id>|<i>|<n>|<piece> (profiles sent)   team, whisper only
 -- Group kinds count only on the group channel. W, Y and K go out as addon whispers
 -- (0.9.0 and later); they are also taken from the group channel, where older
 -- versions send them. Anything else (older HELLO messages included) is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
-	U = "leader", A = "team", Q = "leader", B = "team", H = "team", N = "team", I = "team",
+	U = "leader", A = "team", Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, U = true, A = true, B = true, N = true, S = true, I = true }
-local WHISPER_ONLY = { U = true, A = true, B = true, N = true }  -- shared UI settings: never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, U = true, A = true, B = true, N = true, S = true, I = true, G = true }
+local WHISPER_ONLY = { U = true, A = true, B = true, N = true, G = true }  -- shared UI settings: never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- ---------------------------------------------------------------- modules

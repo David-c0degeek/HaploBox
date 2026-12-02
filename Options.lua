@@ -452,6 +452,23 @@ local function profileSection(pane, width, refreshers)
 	copyFrom.SetValue = function(self, v) self.value = v self:SetText(v ~= "" and v or "pick one") end
 	y = y - 32
 
+	local share = HB.GetModule("profileshare")
+	if share and share.enabled then
+		y = UI.SectionHeader(pane, "Team", y - 4, width)
+		local send = UI.Button(pane, "Send profiles to the team", 200, 22)
+		send:SetPoint("TOPLEFT", 8, y - 2)
+		send:SetScript("OnClick", function() HB.SendProfilesToTeam() end)
+		tooltip(send, "Send profiles to the team",
+			"Every profile on this toon except Default, and the roles that use them, to each team member in the group. Each one asks before taking them.")
+		controls["profile:send"] = { send }
+		local undo = UI.Button(pane, "Undo received", 140, 22)
+		undo:SetPoint("LEFT", send, "RIGHT", 6, 0)
+		undo:SetScript("OnClick", function() HB.UndoReceivedProfiles() HB.RefreshSettingsViews() end)
+		tooltip(undo, "Undo received", "Puts back what the last profiles taken from a team member replaced.")
+		controls["profile:undo"] = { undo }
+		y = y - 32
+	end
+
 	y = UI.SectionHeader(pane, "Profile string", y - 4, width)
 	local box = UI.Input(pane, width - 16, "export fills this; paste one here to import")
 	box:SetPoint("TOPLEFT", 8, y - 2)

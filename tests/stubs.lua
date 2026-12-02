@@ -587,14 +587,14 @@ SOUNDKIT = { RAID_WARNING = 8959 }
 -- popups
 StaticPopupDialogs = {}
 W.popup = nil  -- { which, text } while shown
-function StaticPopup_Show(which, a, b)
-	W.popup = { which = which, text = StaticPopupDialogs[which].text:format(a, b) }
+function StaticPopup_Show(which, a, b, data)
+	W.popup = { which = which, text = StaticPopupDialogs[which].text:format(a, b), data = data }
 end
 function StaticPopup_Hide(which) if W.popup and W.popup.which == which then W.popup = nil end end
 function clickPopup(button)  -- 1 = Accept, 2 = Decline
-	local d = StaticPopupDialogs[W.popup.which]
+	local d, data = StaticPopupDialogs[W.popup.which], W.popup.data
 	W.popup = nil
-	if button == 1 then d.OnAccept() else d.OnCancel(nil, nil, "clicked") end
+	if button == 1 then d.OnAccept(nil, data) else d.OnCancel(nil, data, "clicked") end
 end
 
 -- automations
