@@ -11,6 +11,8 @@ internal sealed class SettingsForm : Form
     private readonly ComboBox profiles = new() { Name = "profiles", DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 };
     private readonly CheckBox mouseFocus = new() { Text = "Focus follows mouse over WoW", AutoSize = true };
     private readonly CheckBox borderless = new() { Text = "Borderless windows", AutoSize = true };
+    private readonly CheckBox byRole = new() { Name = "byRole", Text = "Place windows by role", AutoSize = true };
+    private readonly NumericUpDown healerSlot = new() { Name = "healerSlot", Minimum = 2, Maximum = 10, Width = 50 };
     private readonly HotkeyGrid grid = new() { Name = "layout", Dock = DockStyle.Fill, AutoGenerateColumns = false, AllowUserToAddRows = false, AllowUserToDeleteRows = false, RowHeadersVisible = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, BorderStyle = BorderStyle.FixedSingle };
     private readonly HotkeyBox toggleKey = new() { Name = "toggleKey", Width = 150, ReadOnly = true };
     private readonly Label hint = new() { Name = "hint", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
@@ -26,7 +28,7 @@ internal sealed class SettingsForm : Form
         Icon = Program.AppIcon;
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(18), ColumnCount = 1, RowCount = 8 };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 70)); // options wrap to a second line
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 150));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
@@ -44,7 +46,9 @@ internal sealed class SettingsForm : Form
         mouseFocus.Checked = draft.MouseFocus; borderless.Checked = draft.Borderless;
         toggleKey.Text = draft.MouseToggleHotkey;
         toggleKey.HotkeyPressed = CaptureToggleKey;
-        options.Controls.AddRange([mouseFocus, borderless, new Label { Text = "   Mouse focus toggle key", AutoSize = true, Padding = new Padding(0, 5, 0, 0) }, toggleKey]);
+        byRole.Checked = draft.PlaceByRole; healerSlot.Value = draft.HealerSlot;
+        options.Controls.AddRange([mouseFocus, borderless, new Label { Text = "   Mouse focus toggle key", AutoSize = true, Padding = new Padding(0, 5, 0, 0) }, toggleKey,
+            byRole, new Label { Text = "Healer slot", AutoSize = true, Padding = new Padding(0, 5, 0, 0) }, healerSlot]);
         root.Controls.Add(options, 0, 1);
         preview = new LayoutPreview(() => draft.Current) { Dock = DockStyle.Fill }; root.Controls.Add(preview, 0, 2);
         grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Slot", Name = "Slot", ReadOnly = true, FillWeight = 45 });
@@ -146,6 +150,7 @@ internal sealed class SettingsForm : Form
         {
             if (!grid.EndEdit()) return;
             draft.DisplayName = displayName.Text.Trim(); draft.MouseFocus = mouseFocus.Checked; draft.Borderless = borderless.Checked;
+            draft.PlaceByRole = byRole.Checked; draft.HealerSlot = (int)healerSlot.Value;
             draft.Validate();
             var selections = assignments.Controls.Cast<FlowLayoutPanel>().SelectMany(p => p.Controls.OfType<ComboBox>())
                 .Where(c => c.SelectedItem is WindowChoice).Select(c => ((int)c.Tag!, ((WindowChoice)c.SelectedItem!).Window.Handle)).ToList();

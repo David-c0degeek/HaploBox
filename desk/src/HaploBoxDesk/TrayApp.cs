@@ -106,6 +106,7 @@ internal sealed class TrayApp : ApplicationContext
             if (!manager.Paused) { manager.Rescan(); manager.ObserveLayout(); }
             if (editor == null && manager.ForceEndDue() is { } pid) AskForceEnd(pid);
             if (teamTicks++ % 5 == 0) RefreshTeam();
+            PlaceByRole();
             UpdateTray();
         });
         swapTimer.Tick += (_, _) => Safe(manager.ProcessSwaps);
@@ -210,6 +211,22 @@ internal sealed class TrayApp : ApplicationContext
         try { team.Refresh(manager.Settings.WtfFolder ?? accountRoot, manager.Settings.TeamAccount); }
         finally { controls.Team = team.View; controls.TeamAccounts = team.AccountNames; }
     }
+    /// <summary>
+    /// Keeps own slots in step with the team: a valid plan is used once Desk is idle; a missing or
+    /// unclear one moves nothing and says why. Only turning the setting off returns to account slots.
+    /// </summary>
+    private void PlaceByRole()
+    {
+        var settings = manager.Settings;
+        if (!settings.PlaceByRole)
+        {
+            controls.Placement = manager.SetHomes(null) ? null : "back to account slots when idle";
+            return;
+        }
+        var (homes, reason) = RolePlan.Compute(controls.Team.Verified, settings.AccountToons, settings.Current.Slots.Count, settings.HealerSlot);
+        controls.Placement = homes == null ? "by role waiting: " + reason
+            : manager.SetHomes(homes) ? "by role" : "by role when idle";
+    }
     private void SetToon(int account, string? name)
     {
         if (editor is { IsDisposed: false }) { ActivateOwn(editor); return; }
@@ -228,7 +245,9 @@ internal sealed class TrayApp : ApplicationContext
     private void SetProfile(string name)
     {
         if (editor is { IsDisposed: false }) { ActivateOwn(editor); return; }
-        manager.SwitchProfile(name);
+        var target = manager.Settings.Copy();
+        target.ActiveProfile = name;
+        manager.SwitchProfile(name, RolePlan.For(target, controls.Team.Verified));
         manager.Settings.Save(AppSettings.FilePath);
         UpdateTray();
     }
@@ -269,16 +288,8 @@ internal sealed class TrayApp : ApplicationContext
             {
                 using var form = new SettingsForm(manager, draft =>
                 {
-                    var previous = manager.Settings;
-                    var main = manager.MainAccount;
-                    manager.Settings = draft;
-                    try { manager.ApplyLayout(draft.ActiveProfile == previous.ActiveProfile ? main : 1); draft.Save(AppSettings.FilePath); }
-                    catch
-                    {
-                        manager.Settings = previous;
-                        manager.ApplyLayout(main);
-                        throw;
-                    }
+                    // Planned before anything changes: an unclear by-role plan refuses the save and moves nothing.
+                    manager.ApplySettings(draft, RolePlan.For(draft, controls.Team.Verified), () => draft.Save(AppSettings.FilePath));
                     focus.PollMs = draft.MousePollMs;
                     UpdateTray();
                 });

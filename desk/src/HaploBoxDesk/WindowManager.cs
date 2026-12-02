@@ -43,6 +43,68 @@ internal sealed class WindowManager : IDisposable
     internal AppSettings Settings { get => settings; set { CancelSwaps("settings changed"); settings = value; processCache.Clear(); Publish(); } }
     internal Dictionary<int, ManagedWindow> Accounts { get; } = [];
     internal int MainAccount { get; private set; } = 1;
+    /// <summary>Each account's own slot when placed by role (RolePlan); null: account n lives in slot n.</summary>
+    internal IReadOnlyDictionary<int, int>? Homes { get; private set; }
+    private int Home(int account) => Homes != null && Homes.TryGetValue(account, out var home) ? home : account;
+    /// <summary>The account whose own slot is the main slot (the leader when placed by role).</summary>
+    internal int HomeMain => Homes?.Where(p => p.Value == 1).Select(p => p.Key).FirstOrDefault() is int leader and > 0 ? leader : 1;
+    /// <summary>Nothing in progress that a layout change could disturb.</summary>
+    internal bool Idle => !Paused && !Editing && RestartingAccount == null && SwapsSettled;
+    /// <summary>No swap queued, moving or settling.</summary>
+    internal bool SwapsSettled => activeSwap == null && queuedSwap == null && !swapWaiting && !SettlingForTest;
+    /// <summary>Test seam: pretends a swap is still settling.</summary>
+    internal bool SettlingForTest;
+    /// <summary>
+    /// Uses new own slots and lays windows out with the home-main account as main, only while idle.
+    /// Returns false (and changes nothing) when busy; the caller tries again later.
+    /// </summary>
+    internal bool SetHomes(IReadOnlyDictionary<int, int>? homes)
+    {
+        if (RolePlan.Same(homes, Homes)) return true;
+        if (!Idle) return false;
+        ApplyHomes(homes);
+        Changed?.Invoke();
+        return true;
+    }
+    /// <summary>Uses these own slots and lays windows out once; on failure the previous own slots stay.</summary>
+    internal void ApplyHomes(IReadOnlyDictionary<int, int>? homes, int? main = null)
+    {
+        // A by-role layout never starts on top of a swap that is still moving windows.
+        if ((homes != null || Homes != null) && !SwapsSettled)
+            throw new InvalidOperationException("A window swap is still settling. Nothing was moved; try again in a moment.");
+        var previous = Homes;
+        Homes = homes;
+        try { ApplyLayout(main ?? HomeMain); }
+        catch { Homes = previous; throw; }
+    }
+    /// <summary>
+    /// Saved Settings with their own slots: refused before anything changes while own slots are in use
+    /// and a swap is unsettled (replacing Settings cancels swaps, so the check comes first); otherwise
+    /// one layout, and on failure the previous settings and own slots come back.
+    /// </summary>
+    internal void ApplySettings(AppSettings draft, IReadOnlyDictionary<int, int>? homes, Action save)
+    {
+        if ((homes != null || Homes != null) && !SwapsSettled)
+            throw new InvalidOperationException("A window swap is still settling. Nothing was saved or moved; try again in a moment.");
+        var previous = Settings;
+        var previousHomes = Homes;
+        var main = MainAccount;
+        Settings = draft;
+        try
+        {
+            ApplyHomes(homes, draft.ActiveProfile == previous.ActiveProfile && RolePlan.Same(homes, previousHomes) ? main : null);
+            save();
+        }
+        catch
+        {
+            Settings = previous;
+            Homes = previousHomes;
+            ApplyLayout(main);
+            throw;
+        }
+    }
+    /// <summary>Test seam: throws inside ApplyLayout to exercise rollback.</summary>
+    internal Action? FailLayoutForTest;
     internal bool Paused { get => paused; set { if (value) CancelQueuedSwap("paused"); paused = value; Publish(); } }
     internal bool Editing { get => editing; set { if (value) CancelQueuedSwap("editing"); editing = value; Publish(); } }
     internal string Status => focusRefused ? "Windows refused focus — click a WoW window once, then retry" : Message;
@@ -254,7 +316,7 @@ internal sealed class WindowManager : IDisposable
                 if (pair.Value.Valid) Restore(pair.Value);
                 Accounts.Remove(pair.Key);
                 // During a restart nothing else moves, so the main account stays as it was.
-                if (MainAccount == pair.Key && reserved == null) MainAccount = 1;
+                if (MainAccount == pair.Key && reserved == null) MainAccount = HomeMain;
                 changed = true;
             }
         }
@@ -299,7 +361,8 @@ internal sealed class WindowManager : IDisposable
         }
     }
 
-    internal int SlotFor(int account, int main) => account == main ? 1 : account == 1 ? main : account;
+    // Every account returns to its own slot; the main account's own slot goes to whoever owns slot 1.
+    internal int SlotFor(int account, int main) => account == main ? 1 : Home(account) == 1 ? Home(main) : Home(account);
     /// <summary>Thread-safe: checks the published snapshot and that the HWND still belongs to the same process.</summary>
     internal bool IsManaged(nint window) =>
         window != 0 && input.Managed.TryGetValue(window, out var pid) && Native.GetWindowThreadProcessId(window, out var actual) != 0 && actual == pid;
@@ -316,6 +379,7 @@ internal sealed class WindowManager : IDisposable
         var rollback = new List<(ManagedWindow Window, nint? Style, Rectangle? Bounds)>();
         try
         {
+            FailLayoutForTest?.Invoke();
             foreach (var pair in Accounts)
             {
                 var window = pair.Value;
@@ -490,7 +554,7 @@ internal sealed class WindowManager : IDisposable
         settling = null;
         Interlocked.Increment(ref activationGeneration);
     }
-    internal void ResetLayout() { RequireNoRestart("reapplying the layout"); ApplyLayout(1); Changed?.Invoke(); }
+    internal void ResetLayout() { RequireNoRestart("reapplying the layout"); ApplyLayout(HomeMain); Changed?.Invoke(); }
     /// <summary>
     /// Reports game-driven layout changes without touching client geometry or styles.
     /// Automatic frame/size corrections can cause WoW to repeatedly resize itself.
@@ -537,12 +601,13 @@ internal sealed class WindowManager : IDisposable
             Program.LogLine($"Observed layout drift: account {pair.Key}, PID {window.Pid}, main {MainAccount}, slot {slot}: {actual} style 0x{style:X8}{(zoomed ? " maximized" : "")}; expected {bounds}. No automatic correction.");
         }
     }
-    internal void SwitchProfile(string name)
+    /// <summary>Switches layout and own slots together (null: account slots), so windows move once.</summary>
+    internal void SwitchProfile(string name, IReadOnlyDictionary<int, int>? homes = null)
     {
         RequireNoRestart("switching profiles");
         var previous = Settings.ActiveProfile;
         Settings.ActiveProfile = name;
-        try { ApplyLayout(1); }
+        try { ApplyHomes(homes); }
         catch { Settings.ActiveProfile = previous; throw; }
         Rescan();
         Changed?.Invoke();

@@ -26,6 +26,8 @@ internal sealed class ControlsForm : Form
     internal TeamView Team = TeamView.Nothing;
     internal IReadOnlyList<string> TeamAccounts = [];
     internal Action<int, string?>? SetToon;
+    /// <summary>How windows are placed now (by account, by role, or why by role is waiting).</summary>
+    internal string? Placement;
     internal Action<string?>? SetTeamAccount;
     internal ControlsForm(WindowManager manager, Action<Action> run, Action<string> switchProfile, Action toggleMouse, Action togglePause, Action settings, Action exit, Func<string, bool>? confirm = null)
     {
@@ -115,7 +117,7 @@ internal sealed class ControlsForm : Form
             if (!profile.Items.Cast<string>().SequenceEqual(names)) { profile.Items.Clear(); profile.Items.AddRange(names); }
             profile.SelectedItem = manager.Settings.ActiveProfile;
             mouseFocus.Checked = manager.Settings.MouseFocus; pause.Text = manager.Paused ? "Resume" : "Pause";
-            status.Text = manager.Paused ? "Paused · " + manager.Status : manager.Status;
+            status.Text = (manager.Paused ? "Paused · " + manager.Status : manager.Status) + (Placement != null ? " · " + Placement : "");
             var selected = SelectedSlot ?? 1;
             // Avoid replacing rows while the user is selecting one.
             if (slots.Rows.Count != manager.Settings.Current.Slots.Count)

@@ -41,6 +41,10 @@ public sealed class AppSettings
     public string? TeamAccount { get; set; }
     /// <summary>Which team member plays on each Desk account number (shown only; it routes nothing).</summary>
     public Dictionary<int, string> AccountToons { get; set; } = [];
+    /// <summary>Place windows by role (RolePlan) instead of account n in slot n.</summary>
+    public bool PlaceByRole { get; set; }
+    /// <summary>The healer's own slot when placing by role.</summary>
+    public int HealerSlot { get; set; } = 2;
     [System.Text.Json.Serialization.JsonIgnore] public LayoutProfile Current => Profiles.Single(p => p.Name == ActiveProfile);
     /// <summary>The profile's exact name, matched case-insensitively (profile names are unique that way); null if none.</summary>
     internal string? FindProfile(string name) => Profiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
@@ -63,6 +67,7 @@ public sealed class AppSettings
         if (Profiles.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Profiles.Count) throw new InvalidDataException("Profile names must be unique.");
         if (!Profiles.Any(p => p.Name == ActiveProfile)) throw new InvalidDataException("Active profile was not found.");
         AccountToons ??= [];
+        if (HealerSlot < 2 || HealerSlot > 10) throw new InvalidDataException("The healer slot must be 2–10.");
         if (AccountToons.Any(p => p.Key < 1 || p.Key > 40 || string.IsNullOrWhiteSpace(p.Value) || p.Value.Length > 100)) throw new InvalidDataException("Each account's toon needs an account number 1–40 and a name of 1–100 characters.");
         if (TeamAccount is { } team && (team.Length > 100 || team.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) throw new InvalidDataException("The team account must be an account folder name.");
         foreach (var profile in Profiles)

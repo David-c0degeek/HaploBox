@@ -245,11 +245,29 @@ change to the team after that. Every account has its own copy:
 - **Not confirmed**: a file cannot be read, is missing, or the chosen account has no
   readable team. Desk shows the last good team it read and says which account.
 
+**Place windows by role** (in **Settings & layout**, off by default) uses the team to
+choose each account's own slot: the leader's account gets the main slot, the first
+healer who is not the leader gets the **Healer slot**, and the other toons fill the
+remaining slots in team order. Swaps work as before: the account you bring to main
+takes slot 1, every other toon goes back to its own slot, and the leader takes the
+new main's own slot. So the healer stays in its slot until you bring the healer to
+main. Account keys (F1–F5) stay with their accounts.
+
+Desk places by role only when every account agrees on the team (or you chose one),
+every slot of the layout has its toon set, each toon is set once and the team has
+as many toons as the layout has slots. Otherwise nothing moves and the status line
+says *by role waiting:* and why. A new plan waits until no swap, restart or settings
+edit is in progress. Turning the setting off moves windows back to account slots.
+While placing by role, switching to a layout the team does not fit (a 10-man layout
+for five toons) and saving Settings while the plan is waiting are refused, and nothing
+moves. The healer slot is one setting for every layout. A toon whose role HaploBox has
+not saved yet is never taken for the healer; with no known healer, the healer slot is
+filled in team order like the others.
+
 Desk cannot tell which account a WoW window belongs to, so you say which toon plays
 on each Desk account: select the slot, then pick the toon in the **Toon** list. The
 slot then shows the toon, its role and whether it leads. A toon that has left the
-team is marked *not in the team now*. This is shown only; Desk does not move
-windows by it.
+team is marked *not in the team now*.
 
 ### Changing hotkeys
 
@@ -305,7 +323,9 @@ writable. Saves are validated and atomic, and the previous version is kept as
 | `Profiles` | list | Each has a `Name` (unique, ignoring case) and 1–10 `Slots`. |
 | `WtfFolder` | text, not set | The `WTF\Account` folder to read the HaploBox team from. Not set: the one next to the first WoW client Desk sees. |
 | `TeamAccount` (**Team** list in controls) | text, not set | The account folder whose team counts when accounts disagree. Not set: a team counts only when every account agrees. |
-| `AccountToons` (**Toon** list in controls) | account number to toon name | Which team member plays on each Desk account; account 1–40, name 1–100 characters. Shown only. |
+| `AccountToons` (**Toon** list in controls) | account number to toon name | Which team member plays on each Desk account; account 1–40, name 1–100 characters. Used by placing by role. |
+| `PlaceByRole` (**Place windows by role**) | true/false, `false` | Each account's own slot comes from the team (see *The HaploBox team*). |
+| `HealerSlot` (**Healer slot**) | number, `2` | The healer's own slot when placing by role; 2–10, and at most the layout's slot count. |
 | `Profiles[].Slots[]` | `X`, `Y`, `Width`, `Height`, `Hotkey` | Slot 1 is the main window. Width and height 100–32768 pixels, X and Y within ±100000; each slot's `Hotkey` is unique in its profile. |
 
 You can rename `HaploBoxDesk.exe` while it is closed; update the four generated

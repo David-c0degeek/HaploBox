@@ -101,6 +101,30 @@ paths or contents. Which toon plays on a Desk account is the owner's `AccountToo
 map; a window cannot prove its WTF account, so nothing guesses it, and the map is
 shown only.
 
+## Windows by role
+
+`WindowManager.SlotFor(account, main)` works from each account's own slot (`Homes`):
+the main account takes slot 1, the account that owns slot 1 takes the main account's
+own slot, and everyone else stays in its own slot. With no `Homes` (account n owns slot
+n) this is exactly the earlier formula, so swaps behave as before; the owner confirmed
+that behavior (after F2 then F3, account 2 is back in slot 2 and account 1 is in slot 3).
+`RolePlan.Compute` turns a verified team, the owner's `AccountToons`, the layout's slot
+count and `HealerSlot` into `Homes` (leader: slot 1; first healer who is not the leader:
+`HealerSlot`; others in team order), or a reason. A reason moves nothing: `Homes` stay
+as last applied and the controls status says why. A new plan is applied only through
+`SetHomes` while `Idle` (no swap queued, active or settling; not paused, editing or
+restarting), checked from the tray's 1-second timer; only `PlaceByRole` off returns to
+account slots. Account hotkeys stay with account numbers. Profile switches and Settings
+saves plan first (`RolePlan.For` throws before anything changes) and then set the
+layout and `Homes` in one `ApplyLayout` (`SwitchProfile(name, homes)`, `ApplyHomes`);
+a failed layout restores the previous `Homes` and profile, so a retry is not mistaken
+for "already applied". `ApplyHomes` refuses while a swap is queued, moving or settling
+(`SwapsSettled`) whenever own slots are in use, and Settings saves go through
+`ApplySettings`, which checks before replacing `Settings` (whose setter cancels swaps), so a profile switch, tray or launcher
+command, or Settings save never starts a second set of moves on top of a swap; account
+mode keeps its old behavior. `HealerSlot` is global (simpler than per layout): a layout with
+fewer slots is refused by role. A toon without a known role is never inferred to heal.
+
 ## Restart this client (v1.0.11)
 
 Incident, 2026-11-17: account 1 (PID 50256) hit `AllocDescriptors` / `RTV view

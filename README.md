@@ -151,7 +151,7 @@ Open **Settings > Profiles** (or `/hb options profiles`):
 
 - **Profile by role**: pick a profile for the leader, the tanks, the healers and the damage dealers. Every character of the team uses the profile of its role. A small follower window can show little while the healer gets a bigger frame.
 - **Leader and main window**: the character that leads uses the leader profile. So does the character in the main (big) game window, even when it does not lead. **Main game window** sets how wide a window must be to count (1600 pixels by default; off turns this check off). The page shows how big this game window is.
-- **Leading as tank, healer or damage**: you can lead from any role. A healer that leads can use its own leading profile (for example the leader's layout plus the healer frame); **same as Leader** uses the leader profile. The main window counts as leading.
+- **Leading as tank, healer or damage**: you can lead from any role. A healer that leads can use its own leading profile (for example the leader's layout plus the healer frame); **same as Leader** uses the leader profile. The main window counts as leading. With HaploBox Desk, a toon you swap into the main window switches to the leader profile and back to its role's profile when it returns to a small window (after combat if it is in one), so set the role profiles up as small follower layouts.
 - **Profile on this character**: give one character its own profile; **automatic** goes back to its role's.
 - **New copy**, **Rename**, **Reset** and **Delete** change the profile in use. **Copy settings from** copies another profile into it. Reset, Delete and Copy ask for a second click.
 - **Send to the team** (any toon): every toon is its own game account, so a profile made on the healer is only on the healer. Pick a profile under **Profile to send** (or all profiles; never Default) and it goes, with the roles that use it, to each team member in the group. Each one gets a popup naming the sender and what is new or replaced; **Accept** takes it all, positions fitted to that toon's window, and **Undo received** (or `/hb profile undo`) puts back what it replaced. Turn receiving off on the **Profile sharing** part's page.
@@ -194,7 +194,8 @@ windows. It never sends keys or clicks to a game. It is built separately from th
 addon (.NET 10) and installs into its own folder, not the AddOns folder. See
 [desk/README.md](desk/README.md) to build, install and move over from WoWWindowKit.
 Desk also shows your HaploBox team (leader, members and roles) by reading the
-addon's saved settings, which WoW writes at logout and `/reload`.
+addon's saved settings, which WoW writes at logout and `/reload`, and can place each
+window by role: the leader in the main window, the healer in a slot you pick.
 
 ## Quick start
 

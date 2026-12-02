@@ -34,6 +34,7 @@ internal static class SelfTest
         ("tracking-marker", TrackingMarkerGroup),
         ("legacy", LegacyGroup),
         ("team", TeamGroup),
+        ("roles", RolesGroup),
         ("swaps", SwapsGroup),
         ("hotkeys", HotkeysGroup),
         ("hover", HoverGroup),
@@ -419,6 +420,91 @@ internal static class SelfTest
         Check(controls.ToonText(1) == "Haplina Wildheart · tank · leader" && controls.ToonText(2) == "Haplina Pureheart · healer"
             && controls.ToonText(3) == "Someone Else · not in the team now" && controls.ToonText(4) == "",
             "Controls show each account's toon with role and leader, and flag a toon no longer in the team");
+    }
+    private static void RolesGroup(Context context)
+    {
+        var five = new TeamSnapshot("Haplina Wildheart", ["Haplina Wildheart", "Haplina Pureheart", "Haplina Darkheart", "Haplina Runeheart", "Haplina Nightheart"],
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Haplina Wildheart"] = "tank", ["Haplina Pureheart"] = "healer", ["Haplina Darkheart"] = "dps" });
+        var toons = new Dictionary<int, string> { [1] = "Haplina Wildheart", [2] = "Haplina Pureheart", [3] = "Haplina Darkheart", [4] = "Haplina Runeheart", [5] = "Haplina Nightheart" };
+        var (homes, reason) = RolePlan.Compute(five, toons, 5, 4);
+        Check(reason == null && homes![1] == 1 && homes[2] == 4 && homes[3] == 2 && homes[4] == 3 && homes[5] == 5,
+            "By role: the leader owns the main slot, the healer the chosen slot, the others fill the rest in team order");
+        Check(RolePlan.Compute(five with { Leader = "Haplina Pureheart" }, toons, 5, 4).Homes is { } leaderHeals && leaderHeals[2] == 1 && leaderHeals[1] == 2 && leaderHeals[4] == 4,
+            "A leader who heals stays main; the healer slot goes to the next toon in order");
+        string? Why(TeamSnapshot? team, Dictionary<int, string> map, int slots = 5, int healer = 2) => RolePlan.Compute(team, map, slots, healer).Reason;
+        Check(Why(null, toons) == "the team is not confirmed"
+            && Why(five, new Dictionary<int, string>(toons) { [5] = "Someone Else" })!.Contains("not in the team", StringComparison.Ordinal)
+            && Why(five, new Dictionary<int, string>(toons) { [5] = "Haplina Darkheart" })!.Contains("two accounts", StringComparison.Ordinal)
+            && Why(five, toons.Where(p => p.Key != 3).ToDictionary())!.Contains("account 3 has no toon", StringComparison.Ordinal)
+            && Why(five, toons, slots: 10)!.Contains("10 slots", StringComparison.Ordinal)
+            && Why(five, toons, healer: 6)!.Contains("healer slot", StringComparison.Ordinal)
+            && Why(five with { Leader = "Nobody" }, toons)!.Contains("leader", StringComparison.Ordinal)
+            && Why(five with { Order = [.. five.Order.Take(4), "haplina wildheart"] }, toons)!.Contains("twice", StringComparison.Ordinal),
+            "Every unclear team or toon list gives a reason and no plan");
+
+        var settings = AppSettings.Load(Path.Combine(AppContext.BaseDirectory, "settings.default.json"));
+        using var manager = new WindowManager(settings, _ => false);
+        int[] Slots(int main) => [.. Enumerable.Range(1, 5).Select(a => manager.SlotFor(a, main))];
+        Check(Slots(1).SequenceEqual([1, 2, 3, 4, 5]) && Slots(2).SequenceEqual([2, 1, 3, 4, 5]) && Slots(3).SequenceEqual([3, 2, 1, 4, 5]) && manager.HomeMain == 1,
+            "By account, as today: after F2 then F3 account 2 is back in slot 2, account 1 is in slot 3 and account 3 is main");
+        Check(manager.SetHomes(homes) && manager.HomeMain == 1, "Own slots are used while Desk is idle");
+        Check(Slots(1).SequenceEqual([1, 4, 2, 3, 5]) && Slots(3).SequenceEqual([2, 4, 1, 3, 5]) && Slots(4).SequenceEqual([3, 4, 2, 1, 5]) && Slots(2).SequenceEqual([4, 1, 2, 3, 5]),
+            "By role: each swap sends every toon back to its own slot, the healer stays in its slot until it goes main, and the leader takes the new main's slot");
+        manager.Paused = true;
+        var (other, _) = RolePlan.Compute(five, toons, 5, 5);
+        Check(!manager.SetHomes(other) && RolePlan.Same(manager.Homes, homes), "While Desk is busy (paused, editing, restarting or swapping) own slots do not change");
+        manager.Paused = false;
+        Check(manager.SetHomes(other) && manager.Homes![2] == 5 && manager.SetHomes(null) && manager.Homes == null && manager.HomeMain == 1,
+            "Once idle the new plan is used; turning placement by role off returns to account slots");
+        var noRoles = five with { Roles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Haplina Wildheart"] = "tank" } };
+        Check(RolePlan.Compute(noRoles, toons, 5, 4).Homes is { } unknown && Enumerable.Range(1, 5).All(a => unknown[a] == a),
+            "A toon without a known role is never taken for the healer; with no known healer the slots follow team order");
+
+        settings.PlaceByRole = true; settings.HealerSlot = 4; settings.AccountToons = toons;
+        var planned = RolePlan.For(settings, five);
+        manager.SwitchProfile("5-man", planned);
+        Check(RolePlan.Same(manager.Homes, planned) && manager.MainAccount == 1, "Switching layout by role sets the layout and its own slots in one step");
+        var tenMan = settings.Copy(); tenMan.ActiveProfile = "10-man";
+        var refusedSwitch = false;
+        try { RolePlan.For(tenMan, five); } catch (InvalidOperationException ex) { refusedSwitch = ex.Message.Contains("10 slots", StringComparison.Ordinal); }
+        Check(refusedSwitch && manager.Settings.ActiveProfile == "5-man" && RolePlan.Same(manager.Homes, planned),
+            "A layout the team does not fit is refused by role before anything moves");
+        settings.PlaceByRole = false;
+        Check(RolePlan.For(settings, null) == null, "By account, the plan is account slots and needs no team");
+        manager.SettlingForTest = true;
+        var busySwitch = false; var busyApply = false;
+        try { manager.SwitchProfile("5-man", other); } catch (InvalidOperationException ex) { busySwitch = ex.Message.Contains("settling", StringComparison.Ordinal); }
+        try { manager.ApplyHomes(null); } catch (InvalidOperationException ex) { busyApply = ex.Message.Contains("settling", StringComparison.Ordinal); }
+        var before = manager.Settings;
+        var draft = before.Copy(); draft.HealerSlot = 5;
+        var busySave = false; var saved = 0;
+        try { manager.ApplySettings(draft, other, () => saved++); } catch (InvalidOperationException ex) { busySave = ex.Message.Contains("settling", StringComparison.Ordinal); }
+        Check(busySwitch && busyApply && busySave && saved == 0 && ReferenceEquals(manager.Settings, before) && RolePlan.Same(manager.Homes, planned),
+            "While a swap is settling, a by-role profile switch or settings save changes and moves nothing");
+        manager.SettlingForTest = false;
+        manager.ApplySettings(draft, other, () => saved++);
+        Check(saved == 1 && ReferenceEquals(manager.Settings, draft) && RolePlan.Same(manager.Homes, other), "Once settled the same settings save succeeds");
+        manager.FailLayoutForTest = () => throw new InvalidOperationException("test failure");
+        var failedSave = false;
+        try { manager.ApplySettings(before, planned, () => saved++); } catch (InvalidOperationException) { failedSave = true; }
+        manager.FailLayoutForTest = null;
+        Check(failedSave && saved == 1 && ReferenceEquals(manager.Settings, draft) && RolePlan.Same(manager.Homes, other), "A save whose layout fails keeps the previous settings and own slots");
+        manager.ApplySettings(before, planned, () => { });
+        manager.SwitchProfile("5-man", other);
+        Check(RolePlan.Same(manager.Homes, other), "Once the swap has settled the same switch succeeds");
+        manager.SwitchProfile("5-man", planned);
+        manager.FailLayoutForTest = () => throw new InvalidOperationException("test failure");
+        var failed = false;
+        try { manager.ApplyHomes(other); } catch (InvalidOperationException) { failed = true; }
+        var failedSwitch = false;
+        try { manager.SwitchProfile("10-man", null); } catch (InvalidOperationException) { failedSwitch = true; }
+        Check(failed && failedSwitch && RolePlan.Same(manager.Homes, planned) && manager.Settings.ActiveProfile == "5-man",
+            "A layout that fails keeps the previous own slots and layout");
+        manager.FailLayoutForTest = null;
+        Check(manager.SetHomes(other) && RolePlan.Same(manager.Homes, other), "The retry after a failed layout uses the new own slots");
+        manager.SetHomes(null);
+        settings.HealerSlot = 1;
+        Check(Throws(settings.Validate), "The healer slot must be 2 or more");
     }
     private static bool Throws(Action action)
     {
