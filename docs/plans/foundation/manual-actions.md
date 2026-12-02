@@ -1,0 +1,9 @@
+| Box ID | Owner | Action | Source subject | Status | Deferral rationale |
+|---|---|---|---|---|---|
+| 01.7 | product-owner | Play the branch in game on the team; toggle a module off and on | 01 | TODO | |
+| 02.6 | product-owner | Check the style kit and tooltips in game against concept/UI.webp | 02 | TODO | |
+| 03.6 | product-owner | Check every setting in the new options window | 03 | TODO | |
+| 04.5 | product-owner | Move, snap and reset every element; check after /reload | 04 | TODO | |
+| 05.5 | product-owner | Switch profiles and share from the leader to the followers, then undo | 05 | TODO | |
+| §7a | product-owner | Grant commit/push for checkpoints | plan | DONE | Granted 2026-12-02 for these sessions |
+| §7b | product-owner | Decide merge of all-in-one into main | plan | TODO | |

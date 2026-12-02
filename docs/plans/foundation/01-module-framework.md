@@ -1,0 +1,32 @@
+# 01 — Module framework
+
+## Goal
+A small core that every feature uses once (events, addon comms, saved settings, options, slash words) and a module registry where each module has an on/off switch. Today's features become modules with no behaviour change, settings keys or protocol change. A switched-off module never runs its enable step.
+
+## Integration analysis
+Pair-agreed design (PLAN claude:1/rev, DESIGN_AGREED codex:3). To be completed with evidence before 01.1:
+- **Existing code found** — Core.lua (2092 lines; sections helpers :131, sending :234, loot :366, team sync :564, events :842, whisper forwarding :1088, flights :1508, death controls :1583, protocol :1620, quest tracker :1714, team offer :1748, bindings :1846, settings :1861, slash :1938); one CHAT_MSG_ADDON if-chain dispatch (Core.lua:1664); Options.lua SECTIONS table and HB.SetOption; file-scope frames in Death.lua:39, Lead.lua:143, Heals.lua:307, Nodes.lua:636; HB.NODES_ON flag; Party.lua events :1187.
+- **Behaviour to preserve** — 281 tests; flat HaploBoxDB keys and explicit false values; protocol kinds and the accepted() channel/sender policy; send queue semantics; global secure frame names used by Bindings.xml and macros; ADDON_LOADED/PLAYER_LOGIN timing.
+- **Reuse / extend** — the existing send queue, accepted() policy, Options item kinds and HB.SetOption; the CHAT_MSG_ADDON dispatch becomes a kind->handler table.
+- **Do not duplicate** — no second event frame per module, no second options system, no second send queue.
+- **Integration point + why** — Core.lua owns the registry and the fixed startup order (ADDON_LOADED: db with all module defaults, resolve enabled set, OnEnable in TOC order, build options); modules are files that only declare at file scope.
+- **Vision fit** — EllesmereUI's registry/options pattern (ideas only), D003, D004, owner's "fully modular, KISS, DRY".
+- **Risks** — PM-1, PM-2, PM-3 (pre-mortem.md).
+
+## Boxes
+- [ ] **01.1** (agent) Registry, shared event dispatcher, comm-kind and slash registries and the fixed startup order in Core.lua; tests/test_modules.lua proves: cold load with one module off and one on with a login handler (runs once), off module registers no events/comm kinds/slash, kind conflict errors at load (PM-1).
+- [ ] **01.2** (agent) Core.lua features moved into module files with pure moves (whispers, flights, death controls, group/loot, quests and tracker, follow alerts); protocol and share tests green after each move (PM-3).
+- [ ] **01.3** (agent) Existing files wrapped as modules (Party/Indicators/Auras/Heals as teamframe, Cast/SpellMacros, Share, Lead, Quests, Death, Nodes default off replacing HB.NODES_ON); every file-scope frame, event, hook and timer moved into the enable step; secure frame names unchanged (PM-2).
+- [ ] **01.4** (agent) Dependency-off tests: teamframe off with follow on, death off, nodes off; no errors on events; secure buttons exist only when their module is on (PM-2).
+- [ ] **01.5** (agent) Options built from the registry: settings items live in their module file, plus a Modules section with one on/off toggle per module and a /reload prompt (shown in today's settings page; subject 03 moves it into the new window). Acceptance: a table in the Progress log maps every existing setting and independent switch to its module and option after the refactor (none lost), and lists every feature inside a module that has no switch of its own today; each gets a switch or a recorded decision why not.
+- [ ] **01.6** (agent) README "Modules" section and docs/design-notes.md updated for the module structure.
+- [ ] **01.7** (product-owner) Play the branch in game on the team (junction to the worktree): follow, invites, loot, quests, heals, macros, team frame unchanged; toggle one module off and on.
+
+## Hindsight checkpoint
+> Run after all boxes are complete, before marking the subject DONE in §5, with the plan's Captain Hindsight prompt. Sections: Keep; Fix before closing; Record; Risk; Verdict.
+
+- [ ] Captain Hindsight review recorded
+- [ ] Verdict is `CLOSE`
+
+## Progress log
+> One line per slice: date · slice number · box IDs · what shipped · how verified · checkpoint commit/push status.
