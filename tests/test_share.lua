@@ -132,8 +132,7 @@ test("an older share that completes late is refused, also after a reload", funct
 	deliver(nogold, "Haplo", 101)
 	eq(HB.db.teamShowGold, false, "older id did not win")
 	eq(answers()[2], "A|101|rejected:stale", "stale")
-	login(HB.db, HaploBoxTeam)
-	reloadAddonFile("Share.lua")  -- reload: fresh module state, the newest id is saved
+	reloadUI()  -- fresh module state, the newest id is saved
 	deliver(nogold, "Haplo", 100)
 	eq(HB.db.teamShowGold, false, "replay after reload refused")
 	deliver(gold, "Haplo", 102)
@@ -164,12 +163,9 @@ test("a share left waiting by a reload is answered as lost, without a resend", f
 	local followerDb = { shareNewest = { haplo = { id = id, result = "waiting", name = "Haplo" } } }
 	W.me = "Elya"
 	party("Haplo", "Nyra")
-	reloadAddonFile("Share.lua")
 	W.sent = {}
 	HaploBoxDB, HaploBoxTeam = followerDb, standardTeam("Haplo")
-	fire("ADDON_LOADED", "HaploBox")
-	fire("PLAYER_LOGIN")
-	advance(5)
+	reloadUI()
 	eq(followerDb.shareNewest.haplo.result, "rejected:reload", "saved record updated")
 	local a = sentMatching("^A|")
 	eq(a[1] and a[1].msg, "A|" .. id .. "|rejected:reload", "leader told")
@@ -183,9 +179,11 @@ test("a share left waiting by a reload is taken again when resent", function()
 	deliver(text, "Haplo", 99)
 	eq(answers()[1], "A|99|waiting", "waiting")
 	W.combat = false
-	reloadAddonFile("Share.lua")  -- reload before combat ended: the waiting share is gone
-	deliver(text, "Haplo", 99)
+	reloadUI(0)  -- reload before combat ended: the waiting share is gone
+	deliver(text, "Haplo", 99)  -- the leader's resend arrives right after the login
 	eq(answers()[2], "A|99|applied", "resend processed, not 'waiting' forever")
+	advance(5)
+	eq(#answers(), 2, "the reload check finds nothing waiting any more")
 	eq(HB.db.teamW, 320, "applied")
 end)
 
@@ -194,9 +192,11 @@ test("ids keep growing across a leader reload in the same second", function()
 	HB.ShareUI()
 	clickPopup(1)
 	local first = HB.ShareJob().id
-	reloadAddonFile("Share.lua")
+	local second = GetServerTime()
+	reloadUI(0)
 	HB.ShareUI()
 	clickPopup(1)
+	eq(GetServerTime(), second, "still the same second")
 	eq(HB.ShareJob().id > first, true, "newer id after reload")
 end)
 

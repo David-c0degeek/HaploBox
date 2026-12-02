@@ -1141,7 +1141,7 @@ HB.modules = modules
 -- each kind and word has one owner.
 local CORE_KINDS = {
 	M = true, R = true, F = true, T = true, S = true,
-	U = true, A = true, H = true, I = true, N = true,
+	H = true, I = true, N = true,
 }
 local CORE_WORDS = {}
 for w in ("leader accept lead controls cast macros nodes role team "
@@ -1275,10 +1275,6 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 		return
 	end
 	if commHandlers[kind] then commHandlers[kind](sender, msg, channel) return end
-	if kind == "U" or kind == "A" then
-		if HB.OnShareMessage then HB.OnShareMessage(kind, sender, msg) end
-		return
-	end
 	if kind == "H" then if HB.OnHandover then HB.OnHandover(sender, msg) end return end
 	if kind == "I" then if HB.OnIncomingHeal then HB.OnIncomingHeal(sender, msg) end return end
 	if kind == "N" then if HB.OnNodeReport then HB.OnNodeReport(sender, msg) end return end

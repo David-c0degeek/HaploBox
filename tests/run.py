@@ -71,9 +71,10 @@ def fresh(test_file):
     load(lua, TESTS / "stubs.lua")
     for path in addon_files():
         load(lua, path, "HaploBox")
-    # reloadAddonFile("Share.lua") runs a file again: its locals start fresh, as after /reload
+    # reloadUI() (helpers.lua) runs every file again, as after /reload
     src = {p.name: p.read_text(encoding="utf-8") for p in addon_files()}
     lua.globals().ADDON_SOURCE = lua.table_from(src)
+    lua.globals().ADDON_FILES = lua.table_from([p.name for p in addon_files()])
     load(lua, TESTS / "helpers.lua")
     load(lua, test_file)
     return lua

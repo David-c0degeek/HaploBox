@@ -7,6 +7,8 @@
 --   A|<id>|<result>          toon -> leader: applied, waiting, rejected:<why>
 local HB = HaploBox
 
+local M = HB.NewModule("layoutshare", { title = "Share the team frame layout" })
+
 local VERSION = 1
 local MAX_PIECES, PIECE_TTL, MAX_ASSEMBLIES, SEEN_PER_SENDER = 8, 30, 4, 8
 local RETRY_AFTER = 8
@@ -342,16 +344,6 @@ local function reconcile()
 end
 HB.ReconcileShares = reconcile
 
-local combat = CreateFrame("Frame")
-combat:SetScript("OnEvent", function(_, event)
-	if event == "PLAYER_LOGIN" then
-		C_Timer.After(2, reconcile)  -- after HaploBox has read its saved settings
-	else
-		applyQueued()
-	end
-end)
-pcall(combat.RegisterEvent, combat, "PLAYER_REGEN_ENABLED")
-pcall(combat.RegisterEvent, combat, "PLAYER_LOGIN")
 
 -- ---------------------------------------------------------------- leader side
 local job       -- the newest share: { id, text, members = { name = state } }
@@ -425,6 +417,7 @@ HB.SHARE_PREVIEW = "what the team frame shows, its size, scale and position, and
 	.. ". Not shared: Main / Mini Heal, team and roles, automation, sounds and key bindings."
 
 function HB.ShareUI()
+	if not M.enabled then HB.print("sharing the layout is switched off") return end
 	if not HB.IAmLeader() then HB.print("only the team leader can share the layout") return end
 	local names = recipients()
 	if #names == 0 then HB.print("no team member in the group to share the layout with") return end
@@ -463,8 +456,14 @@ local function onAnswer(sender, msg)
 	report(name, state)
 end
 
-function HB.OnShareMessage(kind, sender, msg)
-	if kind == "U" then onPiece(sender, msg) else onAnswer(sender, msg) end
-end
 
 function HB.ShareJob() return job end
+
+function M:OnEnable()
+	self:RegisterComm("U", onPiece)
+	self:RegisterComm("A", onAnswer)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", applyQueued)
+	self:RegisterEvent("PLAYER_LOGIN", function()
+		C_Timer.After(2, reconcile)  -- after HaploBox has read its saved settings
+	end)
+end

@@ -474,6 +474,11 @@ function registeredEvents()
 	return t
 end
 
+-- /reload: frames made before it never get another event
+function clearEvents()
+	for e in pairs(events) do events[e] = nil end
+end
+
 function fire(e, ...)
 	if e == "GROUP_ROSTER_UPDATE" or e == "UNIT_NAME_UPDATE" then
 		evalStates()
