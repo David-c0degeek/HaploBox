@@ -249,7 +249,7 @@ test("gathering nodes are off by default: no reports, no markers, no word, no se
 	HB.SetOption("nodeShow", false)
 	SlashCmdList.HAPLOBOX("nodes")
 	eq(printedMatch("gathering markers"), false, "off: /hb nodes is not taken")
-	for _, sec in ipairs(HB.SETTINGS) do assert(sec.id ~= "nodes", "no Gathering section") end
+	eq(HB.FindSetting("nodeShare"), nil, "no Gathering settings")
 end)
 
 test("incoming heals switched off: no announcements and none taken", function()

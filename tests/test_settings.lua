@@ -6,11 +6,18 @@ local INTERNAL = {}  -- saved keys that are not settings (none today; position a
 test("every saved setting appears exactly once in the settings window", function()
 	login({}, standardTeam("Haplo"))
 	local seen = {}
-	for _, sec in ipairs(HB.SETTINGS) do
-		for _, it in ipairs(sec.items or {}) do
+	local function count(items)
+		for _, it in ipairs(items or {}) do
 			if it[2] ~= "action" then seen[it[1]] = (seen[it[1]] or 0) + 1 end
 		end
-		for _, snd in ipairs(sec.sounds or {}) do seen["sound:" .. snd[1]] = (seen["sound:" .. snd[1]] or 0) + 1 end
+	end
+	for _, page in ipairs(HB.SettingPages()) do
+		if page.module then
+			for _, g in ipairs(page.groups) do count(g.items) end
+		else
+			count(page.sec.items)
+			for _, snd in ipairs(page.sec.sounds or {}) do seen["sound:" .. snd[1]] = (seen["sound:" .. snd[1]] or 0) + 1 end
+		end
 	end
 	for key, default in pairs(HB.DEFAULTS) do
 		if key == "sounds" then
@@ -130,7 +137,7 @@ end
 
 test("the Modules section switches a module for the next load only", function()
 	login({}, standardTeam("Haplo"))
-	HB.RefreshSettingsViews()
+	HB.OpenOptions("modules")
 	local cb = HB.SettingControls["module:loot"][1]
 	eq(cb:GetChecked(), true, "shows the module on")
 	cb:SetChecked(false)
@@ -141,6 +148,7 @@ test("the Modules section switches a module for the next load only", function()
 	reloadUI(0)
 	eq(HB.GetModule("loot").enabled, false, "off after the reload")
 	eq(HB.FindSetting("autoFFA"), nil, "its setting is gone")
+	HB.OpenOptions("modules")
 	local nodes = HB.SettingControls["module:nodes"][1]
 	nodes:SetChecked(true)
 	nodes.scripts.OnClick(nodes)
