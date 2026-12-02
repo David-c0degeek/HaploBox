@@ -3,19 +3,30 @@
 param([string[]]$Groups)
 $ErrorActionPreference = 'Stop'
 
-# smoke-test.ps1 keeps a PowerShell copy of the single-instance mutex name; both test scripts
-# rely on it to avoid touching a live session, so a rename must update both.
-$programSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\WoWWindowKit\Program.cs') -Raw
+# smoke-test.ps1 keeps PowerShell copies of the single-instance mutex names (Desk's own and the
+# old WoWWindowKit name Desk holds as a lease); both scripts rely on them to avoid touching a live
+# session, so a rename must update both.
+$programSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\HaploBoxDesk\Program.cs') -Raw
+$legacySource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\HaploBoxDesk\LegacyApp.cs') -Raw
 $smokeSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'smoke-test.ps1') -Raw
 $instanceId = [regex]::Match($programSource, 'InstanceId = "([0-9A-Za-z]+)"').Groups[1].Value
-if (-not $instanceId -or -not $programSource.Contains('InstanceMutexName = @"Local\WoWWindowKit." + InstanceId') -or -not $smokeSource.Contains("'Local\WoWWindowKit.$instanceId'")) {
-    throw 'smoke-test.ps1 and Program.InstanceMutexName disagree on the single-instance mutex name.'
+$deskMutex = "Local\HaploBoxDesk.$instanceId"
+$legacyMutex = [regex]::Match($legacySource, 'MutexName = @"([^"]+)"').Groups[1].Value
+if (-not $instanceId -or -not $programSource.Contains('InstanceMutexName = @"Local\HaploBoxDesk." + InstanceId') -or -not $legacyMutex -or -not $smokeSource.Contains("'$deskMutex'") -or -not $smokeSource.Contains("'$legacyMutex'")) {
+    throw 'smoke-test.ps1, Program.InstanceMutexName and LegacyApp.MutexName disagree on the single-instance mutex names.'
+}
+foreach ($name in @($deskMutex, $legacyMutex)) {
+    $existing = $null
+    if ([Threading.Mutex]::TryOpenExisting($name, [ref]$existing)) {
+        $existing.Dispose()
+        Write-Host "A live session holds $name; tests that need the desktop are skipped."
+    }
 }
 
-$project = Join-Path $PSScriptRoot 'src\WoWWindowKit\WoWWindowKit.csproj'
+$project = Join-Path $PSScriptRoot 'src\HaploBoxDesk\HaploBoxDesk.csproj'
 & dotnet build $project -c Release --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
-$binary = Join-Path $PSScriptRoot 'src\WoWWindowKit\bin\Release\net10.0-windows\WoWWindowKit.exe'
+$binary = Join-Path $PSScriptRoot 'src\HaploBoxDesk\bin\Release\net10.0-windows\HaploBoxDesk.exe'
 $arguments = @('--self-test')
 if ($Groups) { $arguments += ($Groups -join ',') }
 $process = Start-Process -FilePath $binary -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru

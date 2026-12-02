@@ -1,9 +1,11 @@
 $ErrorActionPreference = 'Stop'
-# Copy of Program.InstanceMutexName (C#); test.ps1 checks that the two still match.
-$existingApp = $null
-if ([Threading.Mutex]::TryOpenExisting('Local\WoWWindowKit.1C825122', [ref]$existingApp)) {
-    $existingApp.Dispose()
-    throw 'Exit the running app before smoke testing; tests must not switch or stop your live session.'
+# Copies of Program.InstanceMutexName and LegacyApp.MutexName (C#); test.ps1 checks that they still match.
+foreach ($name in @('Local\HaploBoxDesk.D35C0B0E', 'Local\WoWWindowKit.1C825122')) {
+    $existingApp = $null
+    if ([Threading.Mutex]::TryOpenExisting($name, [ref]$existingApp)) {
+        $existingApp.Dispose()
+        throw 'Exit HaploBox Desk and the old WoWWindowKit before smoke testing; tests must not switch or stop your live session.'
+    }
 }
 Add-Type -TypeDefinition @'
 using System;
@@ -69,8 +71,8 @@ public static class KitSmokeWindows {
 $root = Join-Path $PSScriptRoot 'artifacts'
 $scratch = Join-Path $root ('smoke-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch -Force | Out-Null
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dist\WoWWindowKit.exe'), (Join-Path $PSScriptRoot 'dist\settings.default.json') -Destination $scratch
-$exe = Join-Path $scratch 'WoWWindowKit.exe'
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dist\HaploBoxDesk.exe'), (Join-Path $PSScriptRoot 'dist\settings.default.json') -Destination $scratch
+$exe = Join-Path $scratch 'HaploBoxDesk.exe'
 $settingsPath = Join-Path $scratch 'settings.json'
 $running = $null
 # The app replaces settings.json atomically; a read can briefly hit the file in use and retries.

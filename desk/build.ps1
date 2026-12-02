@@ -1,6 +1,6 @@
 param([switch]$Portable, [string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
-$project = Join-Path $PSScriptRoot 'src\WoWWindowKit\WoWWindowKit.csproj'
+$project = Join-Path $PSScriptRoot 'src\HaploBoxDesk\HaploBoxDesk.csproj'
 $output = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $PSScriptRoot 'dist' }
 $arguments = @('publish', $project, '-c', 'Release', '-r', 'win-x64', '-o', $output, '--nologo', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true')
 if ($Portable) {
@@ -13,9 +13,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'README.md') -Destination $output
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install shortcut.cmd'), (Join-Path $PSScriptRoot 'install-shortcut.ps1') -Destination $output
 foreach ($profileName in @('5-man','10-man')) {
-    $lines = @('@echo off', 'cd /d "%~dp0"', "start `"`" `"%~dp0WoWWindowKit.exe`" --profile $profileName")
+    $lines = @('@echo off', 'cd /d "%~dp0"', "start `"`" `"%~dp0HaploBoxDesk.exe`" --profile $profileName")
     [IO.File]::WriteAllLines((Join-Path $output "Start $profileName.cmd"), $lines, [Text.Encoding]::ASCII)
 }
-[IO.File]::WriteAllLines((Join-Path $output 'Settings.cmd'), @('@echo off', 'cd /d "%~dp0"', 'start "" "%~dp0WoWWindowKit.exe" --settings'), [Text.Encoding]::ASCII)
-[IO.File]::WriteAllLines((Join-Path $output 'Controls.cmd'), @('@echo off', 'cd /d "%~dp0"', 'start "" "%~dp0WoWWindowKit.exe" --controls'), [Text.Encoding]::ASCII)
+[IO.File]::WriteAllLines((Join-Path $output 'Settings.cmd'), @('@echo off', 'cd /d "%~dp0"', 'start "" "%~dp0HaploBoxDesk.exe" --settings'), [Text.Encoding]::ASCII)
+[IO.File]::WriteAllLines((Join-Path $output 'Controls.cmd'), @('@echo off', 'cd /d "%~dp0"', 'start "" "%~dp0HaploBoxDesk.exe" --controls'), [Text.Encoding]::ASCII)
 Write-Host "Built in $output"

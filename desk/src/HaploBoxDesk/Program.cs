@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 /// <summary>What a launch asks the (first or already running) instance to do.</summary>
 internal enum ControlCommand { ShowControls = 1, ShowSettings = 2, Exit = 3, Tray = 4 }
@@ -24,9 +24,9 @@ internal static class Program
 {
     // The suffix ties the mutex and the IPC window to this application. smoke-test.ps1 keeps a
     // PowerShell copy of InstanceMutexName; test.ps1 checks that the two still match.
-    private const string InstanceId = "1C825122";
-    internal const string InstanceMutexName = @"Local\WoWWindowKit." + InstanceId;
-    internal const string ControlWindowName = "WoWWindowKit.Control." + InstanceId;
+    private const string InstanceId = "D35C0B0E";
+    internal const string InstanceMutexName = @"Local\HaploBoxDesk." + InstanceId;
+    internal const string ControlWindowName = "HaploBoxDesk.Control." + InstanceId;
 
     internal static Icon AppIcon { get; } = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
 
@@ -58,11 +58,30 @@ internal static class Program
         using var mutex = new Mutex(true, InstanceMutexName, out var first);
         if (!first) return SendToRunningInstance(options);
         if (options.Command == ControlCommand.Exit) return 0;
+        // Held for the whole run, so the old WoWWindowKit cannot start beside Desk either.
+        using var lease = LegacyApp.TakeLease();
+        if (lease == null)
+        {
+            DarkTheme.Message(null, "WoWWindowKit is running. Exit it from its tray icon (Exit and restore windows), then start HaploBox Desk.", AppSettings.DefaultDisplayName);
+            return 1;
+        }
 
         AppSettings settings;
+        string? startupNote = null;
+        var carriedOver = false;
         try
         {
-            if (!File.Exists(AppSettings.FilePath)) AppSettings.Load(Path.Combine(AppContext.BaseDirectory, "settings.default.json")).Save(AppSettings.FilePath);
+            if (!File.Exists(AppSettings.FilePath))
+            {
+                // First start: carry over an old WoWWindowKit install's settings, or start fresh.
+                // Never silently: one install found is named in the tray; several, or none, ask.
+                var start = LegacyApp.Begin(LegacyApp.ValidInstalls(LegacyApp.ShortcutFolders(), AppContext.BaseDirectory), LegacyChooser.Ask,
+                    AppSettings.FilePath, Path.Combine(AppContext.BaseDirectory, "settings.default.json"));
+                if (start.Cancelled) return 0; // nothing written; no hooks or windows touched
+                carriedOver = start.CarriedOver;
+                startupNote = start.Note;
+                LogLine(start.Note!);
+            }
             settings = AppSettings.Load(AppSettings.FilePath);
             if (options.Profile != null)
             {
@@ -81,7 +100,7 @@ internal static class Program
         try
         {
             Application.ThreadException += (_, e) => { Log(e.Exception); DarkTheme.Message(null, e.Exception.Message, settings.DisplayName); };
-            using var app = new TrayApp(settings);
+            using var app = new TrayApp(settings, startupNote, carriedOver);
             System.Windows.Forms.Timer? initial = null;
             if (options.Command is ControlCommand.ShowControls or ControlCommand.ShowSettings)
             {

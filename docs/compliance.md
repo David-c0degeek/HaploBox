@@ -14,7 +14,7 @@ Lua API does not make something allowed.
 ## Ground rules for new work
 
 - No input broadcasting, key forwarding or injected input, in HaploBox or in
-  WoWWindowKit. A switch key that also sends a game or leader command is a
+  HaploBox Desk (`desk/`, formerly WoWWindowKit). A switch key that also sends a game or leader command is a
   separate proposal and is not approved by this review.
 - No bypass of client restrictions: no simulated hover, minimap sweeps, memory
   or pixel reading, and no in-combat rewriting of protected actions.

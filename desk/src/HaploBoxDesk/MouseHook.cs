@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 // Observe only: never consume, move, or inject mouse input. The callback receives the
 // position Windows is about to apply, before it processes the movement.

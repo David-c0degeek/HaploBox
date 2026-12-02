@@ -9,7 +9,8 @@
     <ApplicationIcon>../../docs/assets/logo.ico</ApplicationIcon>
     <Version>1.0.12</Version>
     <Company>David-c0degeek</Company>
-    <Description>WoW layouts, main-window swapping, and mouse focus.</Description>
+    <Product>HaploBox Desk</Product>
+    <Description>HaploBox Desk: WoW layouts, main-window swapping, and mouse focus.</Description>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="../../settings.default.json" Link="settings.default.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

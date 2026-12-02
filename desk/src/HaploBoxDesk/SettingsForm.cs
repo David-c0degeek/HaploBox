@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 internal sealed class SettingsForm : Form
 {

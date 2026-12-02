@@ -1,6 +1,8 @@
 <#
 .SYNOPSIS
-Adds WoWWindowKit to Start and the desktop, ready to pin to the taskbar.
+Adds HaploBox Desk to Start and the desktop, ready to pin to the taskbar.
+Renames old WoWWindowKit shortcuts to "WoWWindowKit (old)" so the old app stays reachable
+until you have switched; delete them when you no longer need them.
 .DESCRIPTION
 Run again after moving the application. Shortcuts launch the executable directly
 and keep the last selected profile. No administrator access is needed.
@@ -13,7 +15,9 @@ $ErrorActionPreference = 'Stop'
 
 $places = @([Environment]::GetFolderPath('Programs'))
 if (-not $NoDesktop) { $places += [Environment]::GetFolderPath('Desktop') }
-$name = 'WoWWindowKit.lnk'
+$name = 'HaploBox Desk.lnk'
+$oldName = 'WoWWindowKit.lnk'
+$keptName = 'WoWWindowKit (old).lnk'
 
 if ($Remove) {
     foreach ($place in $places) {
@@ -27,10 +31,10 @@ if ($Remove) {
 }
 
 $appRoot = $PSScriptRoot
-if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'WoWWindowKit.exe'))) {
+if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'HaploBoxDesk.exe'))) {
     $appRoot = Join-Path $PSScriptRoot 'dist'
 }
-$exe = Join-Path $appRoot 'WoWWindowKit.exe'
+$exe = Join-Path $appRoot 'HaploBoxDesk.exe'
 if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
     throw 'Build the application first with .\build.ps1 -Portable, then run Install shortcut.cmd again.'
 }
@@ -43,10 +47,20 @@ foreach ($place in $places) {
     $shortcut.Arguments = '--controls'
     $shortcut.WorkingDirectory = $appRoot
     $shortcut.IconLocation = "$exe,0"
-    $shortcut.Description = 'Open WoWWindowKit controls using the last selected profile.'
+    $shortcut.Description = 'Open HaploBox Desk controls using the last selected profile.'
     $shortcut.Save()
     Write-Host "Created $path"
 }
 Write-Host ''
-Write-Host 'To pin it: find WoWWindowKit in Start, right-click it, then choose Pin to taskbar.'
+foreach ($place in $places) {
+    $old = Join-Path $place $oldName
+    $kept = Join-Path $place $keptName
+    if ((Test-Path -LiteralPath $old) -and -not (Test-Path -LiteralPath $kept)) {
+        Rename-Item -LiteralPath $old -NewName $keptName
+        Write-Host "Renamed $old to $keptName"
+    }
+}
+Write-Host ''
+Write-Host 'To pin it: find HaploBox Desk in Start, right-click it, then choose Pin to taskbar.'
+Write-Host 'If WoWWindowKit is pinned to the taskbar, unpin it: that pin still starts the old app.'
 Write-Host 'The desktop shortcut also works (look under Show more options if needed).'

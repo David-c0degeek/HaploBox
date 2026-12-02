@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="docs/assets/logo.png" width="200" alt="WoWWindowKit — a gold-framed main window with four blue companion panes">
+  <img src="docs/assets/logo.png" width="200" alt="HaploBox Desk — a gold-framed main window with four blue companion panes">
 </p>
 
-<h1 align="center">WoWWindowKit</h1>
+<h1 align="center">HaploBox Desk</h1>
+
+<p align="center">The desktop half of HaploBox. Formerly WoWWindowKit.</p>
 
 <p align="center">
   <strong>Your party. Your windows. One place to take the lead.</strong><br>
@@ -23,7 +25,7 @@
 
 ## Multiboxing policy and input broadcasting
 
-**No input broadcasting. No gameplay automation.** WoWWindowKit arranges game
+**No input broadcasting. No gameplay automation.** HaploBox Desk arranges game
 windows and changes which window has focus. It does not copy keystrokes or mouse
 clicks to multiple clients, send gameplay commands to background clients, or
 perform rotations, movement, or other gameplay actions for you. You control each
@@ -35,7 +37,7 @@ However, its
 [official input-broadcasting policy](https://us.forums.blizzard.com/en/wow/t/policy-update-for-input-broadcasting-may-2021/956613)
 also prohibits software or hardware that mirrors commands across accounts or
 automates or streamlines multiboxing. **The absence of broadcasting alone does
-not establish compliance.** Blizzard has not approved WoWWindowKit; this README
+not establish compliance.** Blizzard has not approved HaploBox Desk; this README
 cannot guarantee that its window-switching or hover-focus features are permitted
 under Blizzard's interpretation of that policy.
 
@@ -51,7 +53,7 @@ focus it. Account numbers stay the same as windows change position.
 | **Live controls** | See assignments, catch or forget clients, switch profiles, and pause from a compact panel or the tray. |
 | **Restore on exit** | Return managed windows to their original styles and positions. |
 
-WoWWindowKit manages windows and focus. It does not move the mouse, inject clicks,
+HaploBox Desk manages windows and focus. It does not move the mouse, inject clicks,
 broadcast input, or automate gameplay. For mouse focus it switches on Windows'
 active window tracking only while the pointer is over a managed WoW window, never
 saves that change to your profile, and restores your own setting everywhere else.
@@ -61,17 +63,20 @@ saves that change to your profile, and restores your own setting everywhere else
 Build from source on Windows with the **.NET 10 SDK**:
 
 ```powershell
-git clone https://github.com/David-c0degeek/WoWWindowKit.git
-cd WoWWindowKit
-.\build.ps1 -Portable
-& ".\dist\Start 5-man.cmd"
+git clone https://github.com/David-c0degeek/HaploBox.git
+cd HaploBox\desk
+.\build.ps1 -Portable -OutputDirectory "$env:LOCALAPPDATA\HaploBox Desk"
+& "$env:LOCALAPPDATA\HaploBox Desk\Install shortcut.cmd"
 ```
 
-The portable build includes the runtime. If you already have a built `dist` folder,
-start with the launchers below.
+Desk lives in the `desk` folder of the HaploBox repository, which is also the addon
+folder the game loads. Build it into its own install folder, as above, not into the
+repository: settings, logs and the recovery record sit beside the executable. The
+portable build includes the runtime. Start it from the shortcut or the launchers in
+the install folder.
 
-**Install a shortcut:** double-click **Install shortcut.cmd** in the repository or
-the built `dist` folder. This adds **WoWWindowKit** to your Start menu and desktop
+**Install a shortcut:** double-click **Install shortcut.cmd** in the install folder.
+This adds **HaploBox Desk** to your Start menu and desktop
 with the project icon. Find it in Start, right-click it and choose **Pin to taskbar**.
 You can also right-click the desktop shortcut (under **Show more options** if needed).
 The shortcut opens controls with your last selected profile; it also reopens controls
@@ -81,7 +86,7 @@ to remove both shortcuts. The app stays in its existing folder; no administrator
 is needed. Pinning is the manual final step.
 
 1. **Close other window-management tools.** Tools that also control window
-   layouts or mouse focus can compete with WoWWindowKit.
+   layouts or mouse focus can compete with HaploBox Desk.
 2. **Choose your party size.** Run `Start 5-man.cmd` or `Start 10-man.cmd` in `dist`.
 3. **Start your WoW clients normally.** They attach automatically in process-start
    order. Existing `WoW 1` … `WoW 10` titles retain their numbers where possible.
@@ -92,6 +97,29 @@ is needed. Pinning is the manual final step.
 > **Settings & layout → App name**. Look for that name in the controls and tray.
 > The bundled layouts target a 2560 × 1440 desktop; adjust their coordinates in
 > Settings for your own display.
+
+### Moving from WoWWindowKit
+
+HaploBox Desk is WoWWindowKit under a new name, with its settings and behaviour.
+
+- **One at a time.** Desk will not start while WoWWindowKit runs, and WoWWindowKit will
+  not start while Desk runs. Exit the old app from its tray (**Exit and restore windows**).
+- **Your settings come along.** On its first start Desk looks for the old app through
+  its shortcuts. One old install found: Desk copies its `settings.json` and says so in
+  the tray. Several, or none: Desk asks you to pick one, choose a folder, or start
+  fresh. The old files are never changed.
+- **Crash recovery.** If the old app left a `window-tracking.restore` record, Desk
+  restores Windows' setting from it during the start that copies the settings, and
+  renames it `.migrated`. Any other old record (Desk stopped before using it, or the
+  old app wrote a new one after you went back to it) is never used on its own:
+  window tracking stays off and the tray menu offers **apply** or **discard**.
+- **Closing the first-start question** exits Desk without writing anything.
+- **Shortcuts.** `Install shortcut.cmd` renames old `WoWWindowKit` shortcuts to
+  `WoWWindowKit (old)`, so you can go back until you are happy. Unpin WoWWindowKit
+  from the taskbar yourself. An old shortcut can still open Desk's controls or
+  settings, but it cannot stop Desk.
+- **Going back.** Exit Desk, then start the old app from its own folder; its settings
+  are as you left them.
 
 ## Layouts and swapping
 
@@ -182,7 +210,7 @@ same core actions.
 | Restore windows and quit | **Exit** in controls or the tray menu |
 
 Closing the control window or choosing **Hide to tray** keeps the app running.
-Use `WoWWindowKit.exe --tray` on first launch to start hidden. Only one instance
+Use `HaploBoxDesk.exe --tray` on first launch to start hidden. Only one instance
 runs per Windows session, and later launches are handed to it:
 
 | Command line | First launch | App already running |
@@ -251,7 +279,7 @@ writable. Saves are validated and atomic, and the previous version is kept as
 | `Profiles` | list | Each has a `Name` (unique, ignoring case) and 1–10 `Slots`. |
 | `Profiles[].Slots[]` | `X`, `Y`, `Width`, `Height`, `Hotkey` | Slot 1 is the main window. Width and height 100–32768 pixels, X and Y within ±100000; each slot's `Hotkey` is unique in its profile. |
 
-You can rename `WoWWindowKit.exe` while it is closed; update the four generated
+You can rename `HaploBoxDesk.exe` while it is closed; update the four generated
 `.cmd` launchers to use the new filename. Settings are located relative to the
 executable regardless of its name. Windows Task Manager may show the executable
 name or embedded product metadata separately from the configured app name.
@@ -265,7 +293,7 @@ reset* once two observations a second apart have seen the game's frame back.
 That is a hint, not proof.
 
 **Restart client** (in controls, for the selected slot) asks for confirmation,
-then closes only that client, as Alt+F4 would. WoWWindowKit never starts WoW
+then closes only that client, as Alt+F4 would. HaploBox Desk never starts WoW
 itself, so start WoW again the way you normally do and log in. The next WoW client
 that opens takes the restarted account's number and slot, main or not; no other
 client is moved or restyled. While a restart is pending, the same button reads
@@ -283,7 +311,7 @@ client is moved or restyled. While a restart is pending, the same button reads
 
 | Symptom | What to check |
 | --- | --- |
-| **Windows refuses focus changes** | Click a WoW window once and retry. Run WoWWindowKit at the same privilege level as WoW; it does not request elevation automatically. |
+| **Windows refuses focus changes** | Click a WoW window once and retry. Run HaploBox Desk at the same privilege level as WoW; it does not request elevation automatically. |
 | **A client has the wrong number** | Use **Catch / assign** to select the intended account slot. |
 | **A client is not discovered** | Check `ProcessNames` and whether the client was forgotten during this session. |
 | **The app seems to have disappeared** | Check Windows' hidden tray icons, or run `Controls.cmd`. Closing controls hides the panel. |
@@ -317,13 +345,13 @@ account identity, client restarts, overlapping non-game windows, contextual hotk
 profile changes, settings validation, and restoration of styles and positions.
 They do not attach to real WoW clients.
 
-Self-test groups, in run order: `settings`, `tracking-marker`, `swaps`, `hotkeys`,
+Self-test groups, in run order: `settings`, `tracking-marker`, `legacy`, `swaps`, `hotkeys`,
 `hover`, `activation`, `assignment`, `controls-ui`, `hooks` and `live-tracking`.
-The first two need no windows. Each other group starts the same three mock clients
+The first three need no windows. Each other group starts the same three mock clients
 first, so it can also run alone; in a full run, later groups reuse what earlier
 ones left behind (more clients, the 10-man profile, edited settings).
 
-Exit the tray app before testing to exercise the foreground and synthetic pointer
+Exit the tray app (and any old WoWWindowKit) before testing to exercise the foreground and synthetic pointer
 groups. When it is already running, tests skip those groups and use simulated
 pointer / focus input to avoid competing with the live session. Real WoW focus
 behavior and rendering after resize require a live-session check.

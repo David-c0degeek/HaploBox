@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 internal sealed class ManagedWindow
 {

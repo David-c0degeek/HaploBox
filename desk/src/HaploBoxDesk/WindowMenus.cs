@@ -1,4 +1,4 @@
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 internal static class WindowMenus
 {

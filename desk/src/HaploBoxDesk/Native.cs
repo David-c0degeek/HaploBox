@@ -5,7 +5,7 @@ using System.Text;
 // user32, kernel32 and dwmapi are system DLLs: never resolve them from the application folder.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 internal static class Native
 {

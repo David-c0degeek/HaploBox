@@ -1,4 +1,4 @@
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 /// <summary>
 /// Owns the low-level keyboard and mouse hooks on a dedicated thread. Windows holds every

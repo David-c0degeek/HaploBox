@@ -1,4 +1,4 @@
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 internal sealed class ControlsForm : Form
 {

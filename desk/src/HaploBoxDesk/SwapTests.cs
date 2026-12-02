@@ -1,4 +1,4 @@
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 /// <summary>Delayed geometry, controlled time and focus; never touches the user's game clients.</summary>
 internal static class SwapTests

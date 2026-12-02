@@ -185,6 +185,15 @@ Team, leader, roles, follow state, invites, role checks, sounds, the look of Hap
 
 ---
 
+## HaploBox Desk: the desktop half
+
+HaploBox Desk (the `desk` folder, formerly WoWWindowKit) is a small Windows app that
+arranges your WoW windows: one large main window and the others beside it, a key per
+account to bring it to the main slot, and focus that follows the mouse over game
+windows. It never sends keys or clicks to a game. It is built separately from the
+addon (.NET 10) and installs into its own folder, not the AddOns folder. See
+[desk/README.md](desk/README.md) to build, install and move over from WoWWindowKit.
+
 ## Quick start
 
 1. **Install** HaploBox on every account (see [Install](#install)).

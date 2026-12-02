@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 public sealed class Slot
 {
@@ -29,6 +29,12 @@ public sealed class AppSettings
     public string MouseToggleHotkey { get; set; } = "Ctrl+Shift+F";
     public List<string> ProcessNames { get; set; } = ["Wow", "WowClassic", "WowClassicT"];
     public List<LayoutProfile> Profiles { get; set; } = [];
+    /// <summary>The old WoWWindowKit folder these settings were carried over from, if any.</summary>
+    public string? MigratedFrom { get; set; }
+    /// <summary>What became of that folder's crash-recovery record (see LegacyApp); null when there was none.</summary>
+    public string? LegacyMarker { get; set; }
+    /// <summary>Which record file that outcome was about (content and write time), so a newer one is not mistaken for it.</summary>
+    public string? LegacyMarkerStamp { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public LayoutProfile Current => Profiles.Single(p => p.Name == ActiveProfile);
     /// <summary>The profile's exact name, matched case-insensitively (profile names are unique that way); null if none.</summary>
     internal string? FindProfile(string name) => Profiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;

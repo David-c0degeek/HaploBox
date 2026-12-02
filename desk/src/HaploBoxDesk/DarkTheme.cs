@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 internal static class DarkTheme
 {

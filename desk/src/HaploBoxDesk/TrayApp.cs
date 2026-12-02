@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 /// <summary>Hidden window that later launches find by title and send WM_COPYDATA commands to.</summary>
 internal sealed class ControlWindow : NativeWindow, IDisposable
@@ -9,7 +9,12 @@ internal sealed class ControlWindow : NativeWindow, IDisposable
     private const int MaxProfileChars = 32767;
     /// <summary>Raised on the UI thread inside the sender's SendMessage; handlers must not block.</summary>
     internal Action<ControlCommand, string?>? Command;
-    internal ControlWindow() => CreateHandle(new CreateParams { Caption = Program.ControlWindowName });
+    /// <summary>Commands this window takes; others are refused (the sender sees 0).</summary>
+    internal Func<ControlCommand, bool> Accepts = _ => true;
+    /// <summary>Raised on the UI thread for a known command that Accepts refused.</summary>
+    internal Action<ControlCommand>? Refused;
+    internal ControlWindow() : this(Program.ControlWindowName) { }
+    internal ControlWindow(string caption) => CreateHandle(new CreateParams { Caption = caption });
     protected override void WndProc(ref Message message)
     {
         if ((uint)message.Msg == Native.WmCopyData && message.LParam != 0)
@@ -18,6 +23,7 @@ internal sealed class ControlWindow : NativeWindow, IDisposable
             var command = (ControlCommand)(int)data.Data;
             if (Enum.IsDefined(command) && data.Size is >= 0 and <= MaxProfileChars * sizeof(char) && data.Size % sizeof(char) == 0)
             {
+                if (!Accepts(command)) { Refused?.Invoke(command); return; }
                 var profile = data.Size == 0 ? null : Marshal.PtrToStringUni(data.Pointer, data.Size / sizeof(char));
                 Command?.Invoke(command, profile);
                 message.Result = 1;
@@ -39,14 +45,17 @@ internal sealed class TrayApp : ApplicationContext
     private readonly HookThread hooks;
     private readonly FocusWorker focus;
     private readonly WindowTracking tracking;
+    private readonly string ownMarker = Path.Combine(AppContext.BaseDirectory, "window-tracking.restore");
     private readonly ControlWindow commands = new();
+    // Old WoWWindowKit shortcuts still find the app under its old name; they cannot stop it.
+    private readonly ControlWindow legacyCommands = new(LegacyApp.ControlWindowName) { Accepts = LegacyApp.Allowed };
     private readonly Control dispatcher = new();
     private readonly ControlsForm controls;
     private readonly string? startupWarning;
     private SettingsForm? editor;
     private string lastError = "";
     private volatile bool disposed;
-    internal TrayApp(AppSettings settings)
+    internal TrayApp(AppSettings settings, string? startupNote = null, bool carriedOverThisRun = false)
     {
         manager = new WindowManager(settings);
         DarkTheme.Apply(menu);
@@ -58,10 +67,13 @@ internal sealed class TrayApp : ApplicationContext
         // Every production activation runs on the focus worker; the job revalidates its target there.
         manager.RequestActivation = focus.Run;
         // Records the original values here on the UI thread, before any hook can enable tracking.
-        tracking = new WindowTracking(Path.Combine(AppContext.BaseDirectory, "window-tracking.restore"));
+        var legacy = LegacyApp.HandleMarker(settings, AppSettings.FilePath, ownMarker, carriedOverThisRun, WindowTracking.ApplySystem);
+        tracking = legacy.BlockTracking ? new WindowTracking(ownMarker, legacy.Note!) : new WindowTracking(ownMarker);
+        if (!legacy.BlockTracking && legacy.Note != null) startupNote = startupNote == null ? legacy.Note : startupNote + " " + legacy.Note;
         AppDomain.CurrentDomain.ProcessExit += (_, _) => tracking.Dispose();
         AppDomain.CurrentDomain.UnhandledException += (_, _) => tracking.Dispose();
-        if (tracking.Unavailable is { } reason)
+        if (legacy.BlockTracking) startupWarning = legacy.Note;
+        else if (tracking.Unavailable is { } reason)
             startupWarning = $"Windows' active window tracking is off for this run ({reason}). The app activates hovered clients itself. Keep the application folder writable.";
         else
         {
@@ -82,6 +94,10 @@ internal sealed class TrayApp : ApplicationContext
         menu.Opening += (_, _) => { manager.Editing = true; Safe(BuildMenu); };
         menu.Closed += (_, _) => { if (editor == null) manager.Editing = false; };
         commands.Command = (command, profile) => dispatcher.BeginInvoke(() => Safe(() => HandleCommand(command, profile)));
+        legacyCommands.Command = commands.Command;
+        legacyCommands.Refused = command => Post(() => Warn(command == ControlCommand.Exit
+            ? "An old WoWWindowKit shortcut asked to exit; HaploBox Desk keeps running. Use Exit in Desk's tray menu."
+            : $"An old WoWWindowKit shortcut sent {command}; HaploBox Desk ignored it."));
         timer.Tick += (_, _) => Safe(() =>
         {
             if (!manager.Paused) { manager.Rescan(); manager.ObserveLayout(); }
@@ -95,6 +111,7 @@ internal sealed class TrayApp : ApplicationContext
         swapTimer.Start();
         tray.Visible = true;
         if (startupWarning != null) Warn(startupWarning);
+        else if (startupNote != null) Warn(startupNote);
     }
     /// <summary>Queues work for the UI thread from any thread without waiting.</summary>
     private void Post(Action action)
@@ -149,6 +166,12 @@ internal sealed class TrayApp : ApplicationContext
         menu.Items.Add("Reapply layout / reset main", null, (_, _) => Safe(() => { manager.Rescan(); manager.ResetLayout(); }));
         menu.Items.Add("Save current window positions", null, (_, _) => Safe(SaveCurrentPositions));
         menu.Items.Add("Settings && layout…", null, (_, _) => ShowSettings());
+        if (LegacyApp.Waiting(manager.Settings))
+        {
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Old WoWWindowKit tracking record: apply", null, (_, _) => Safe(() => Warn(LegacyApp.Resolve(manager.Settings, AppSettings.FilePath, ownMarker, true, WindowTracking.ApplySystem))));
+            menu.Items.Add("Old WoWWindowKit tracking record: discard", null, (_, _) => Safe(() => Warn(LegacyApp.Resolve(manager.Settings, AppSettings.FilePath, ownMarker, false, WindowTracking.ApplySystem))));
+        }
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit and restore windows", null, (_, _) => ExitThread());
     }
@@ -278,6 +301,7 @@ internal sealed class TrayApp : ApplicationContext
             swapTimer.Dispose();
             menu.Dispose();
             commands.Dispose();
+            legacyCommands.Dispose();
             dispatcher.Dispose();
         }
         base.ExitThreadCore();

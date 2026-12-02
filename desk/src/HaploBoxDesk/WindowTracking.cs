@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 /// <summary>
 /// Controls Windows' own active window tracking ("activate the window under the mouse"),
@@ -27,6 +27,14 @@ internal sealed class WindowTracking : IDisposable
     private bool on, dirty, failed, disposed;
 
     internal WindowTracking(string marker) : this(marker, ReadSystem, ApplySystem) { }
+
+    /// <summary>Tracking off for the whole run without touching any record (an old record waits for the owner).</summary>
+    internal WindowTracking(string marker, string reason)
+    {
+        this.marker = marker; apply = _ => { };
+        Unavailable = reason;
+        failed = true;
+    }
 
     internal WindowTracking(string marker, Func<Values> read, Action<Values> apply)
     {
@@ -111,15 +119,20 @@ internal sealed class WindowTracking : IDisposable
     {
         values = default;
         if (!File.Exists(marker)) return false;
-        var parts = File.ReadAllText(marker).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 3 && int.TryParse(parts[0], out var tracking) && int.TryParse(parts[1], out var zOrder) && int.TryParse(parts[2], out var timeout))
-        {
-            values = new(tracking, zOrder, timeout);
-            return true;
-        }
+        if (TryParse(File.ReadAllText(marker), out values)) return true;
         // Unreadable content cannot be repaired; it is replaced by this run's marker.
         Program.LogLine($"Ignored malformed {Path.GetFileName(marker)}.");
         return false;
+    }
+
+    /// <summary>Reads a record's three values ("tracking zOrder timeout").</summary>
+    internal static bool TryParse(string text, out Values values)
+    {
+        values = default;
+        var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 3 || !int.TryParse(parts[0], out var tracking) || !int.TryParse(parts[1], out var zOrder) || !int.TryParse(parts[2], out var timeout)) return false;
+        values = new(tracking, zOrder, timeout);
+        return true;
     }
 
     private const uint GetTracking = 0x1000, SetTracking = 0x1001, GetZOrder = 0x100C, SetZOrder = 0x100D, GetTimeout = 0x2002, SetTimeout = 0x2003;
@@ -133,7 +146,7 @@ internal sealed class WindowTracking : IDisposable
         return new(tracking != 0 ? 1 : 0, zOrder != 0 ? 1 : 0, timeout);
     }
 
-    private static void ApplySystem(Values values)
+    internal static void ApplySystem(Values values)
     {
         // These set-actions take the value itself in pvParam. winIni 0: memory only, no broadcast.
         if (values.Tracking == 0) Check(Native.SystemParametersInfo(SetTracking, 0, 0, 0));

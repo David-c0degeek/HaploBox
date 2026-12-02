@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace WoWWindowKit;
+namespace HaploBoxDesk;
 
 /// <summary>
 /// In-process integration suite (<c>--self-test [group,group…]</c>). A bare <c>--self-test</c>
@@ -32,6 +32,7 @@ internal static class SelfTest
     [
         ("settings", SettingsGroup),
         ("tracking-marker", TrackingMarkerGroup),
+        ("legacy", LegacyGroup),
         ("swaps", SwapsGroup),
         ("hotkeys", HotkeysGroup),
         ("hover", HoverGroup),
@@ -155,6 +156,8 @@ internal static class SelfTest
         var report = Path.Combine(AppContext.BaseDirectory, "self-test-results.txt");
         var liveApp = Mutex.TryOpenExisting(Program.InstanceMutexName, out var liveMutex);
         liveMutex?.Dispose();
+        // The old WoWWindowKit counts as a live session too.
+        if (Mutex.TryOpenExisting(LegacyApp.MutexName, out var legacyMutex)) { liveApp = true; legacyMutex.Dispose(); }
         var selected = Groups.Select(g => g.Name).ToList();
         if (filter != null)
         {
@@ -167,7 +170,7 @@ internal static class SelfTest
             }
             selected = selected.Where(requested.Contains).ToList();
         }
-        var temporary = Path.Combine(Path.GetTempPath(), "WoWWindowKit-test-" + Guid.NewGuid().ToString("N"));
+        var temporary = Path.Combine(Path.GetTempPath(), "HaploBoxDesk-test-" + Guid.NewGuid().ToString("N"));
         Native.GetCursorPos(out var originalCursor);
         Directory.CreateDirectory(temporary);
         var context = new Context(liveApp, temporary);
@@ -198,7 +201,7 @@ internal static class SelfTest
             }
             // Only the explicitly created test scratch folder is removed; keep the results report.
             var resolvedScratch = Path.GetFullPath(temporary);
-            var scratchRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "WoWWindowKit-test-"));
+            var scratchRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "HaploBoxDesk-test-"));
             if (resolvedScratch.StartsWith(scratchRoot, StringComparison.OrdinalIgnoreCase) && resolvedScratch.Length == scratchRoot.Length + 32)
                 Directory.Delete(resolvedScratch, true);
         }
@@ -256,6 +259,157 @@ internal static class SelfTest
                 && received.SequenceEqual([(ControlCommand.Tray, longName), (ControlCommand.Exit, (string?)null)]),
                 "IPC accepts long profile names, rejects unknown commands, and reports acceptance to the sender");
         }
+    }
+
+    private static void LegacyGroup(Context context)
+    {
+        Check(LegacyApp.MutexName == @"Local\WoWWindowKit.1C825122" && LegacyApp.ControlWindowName == "WoWWindowKit.Control.1C825122"
+            && Program.InstanceMutexName != LegacyApp.MutexName && Program.ControlWindowName != LegacyApp.ControlWindowName,
+            "Desk has its own names and keeps the old app's names for the lease and old shortcuts");
+        var leaseName = @"Local\HaploBoxDesk.test-lease." + Guid.NewGuid().ToString("N");
+        using (var first = LegacyApp.TakeLease(leaseName))
+        {
+            using var second = LegacyApp.TakeLease(leaseName);
+            Check(first != null && second == null, "While one app holds the lease, the other start is refused (either launch order)");
+        }
+        using (var again = LegacyApp.TakeLease(leaseName)) Check(again != null, "The lease is free again once its holder exits");
+
+        using (var control = new ControlWindow("HaploBoxDesk.test-legacy." + Guid.NewGuid().ToString("N")) { Accepts = LegacyApp.Allowed })
+        {
+            var received = new List<ControlCommand>();
+            var refused = new List<ControlCommand>();
+            control.Command = (command, _) => received.Add(command);
+            control.Refused = refused.Add;
+            nint Send(ControlCommand command)
+            {
+                var data = new Native.CopyData { Data = (int)command, Size = 0, Pointer = 0 };
+                return Native.SendMessageTimeout(control.Handle, Native.WmCopyData, 0, ref data, Native.SmtoAbortIfHung, 2000, out var result) != 0 ? result : -1;
+            }
+            Check(Send(ControlCommand.Exit) == 0 && Send(ControlCommand.ShowControls) == 1 && Send(ControlCommand.ShowSettings) == 1 && Send(ControlCommand.Tray) == 1
+                && received.SequenceEqual([ControlCommand.ShowControls, ControlCommand.ShowSettings, ControlCommand.Tray]) && refused.SequenceEqual([ControlCommand.Exit]),
+                "An old shortcut can open controls or settings but cannot stop Desk");
+        }
+
+        var root = Path.Combine(context.Temporary, "legacy");
+        string Folder(string name) { var path = Path.Combine(root, name); Directory.CreateDirectory(path); return path; }
+        var defaults = AppSettings.Load(Path.Combine(AppContext.BaseDirectory, "settings.default.json"));
+        var old = Folder("old");
+        var oldSettings = defaults.Copy(); oldSettings.DisplayName = "Old layouts"; oldSettings.Save(Path.Combine(old, "settings.json"));
+        var broken = Folder("broken"); File.WriteAllText(Path.Combine(broken, "settings.json"), "{ not json");
+        var empty = Folder("empty");
+        var own = Folder("desk"); defaults.Save(Path.Combine(own, "settings.json"));
+        Check(LegacyApp.ValidInstalls([old, old + Path.DirectorySeparatorChar, broken, empty, own], own).SequenceEqual([Path.GetFullPath(old)]),
+            "Only distinct old folders with valid settings are offered, never Desk's own folder");
+
+        WindowTracking.Values? applied = null;
+        var applyCount = 0;
+        void Apply(WindowTracking.Values v) { applyCount++; applied = v; }
+        (AppSettings Settings, string Path, string OldMarker, string OwnMarker) Fresh(string name)
+        {
+            var from = Folder(name + "-old");
+            oldSettings.Save(Path.Combine(from, "settings.json"));
+            File.WriteAllText(Path.Combine(from, LegacyApp.MarkerName), "0 0 30");
+            var desk = Folder(name + "-desk");
+            var path = Path.Combine(desk, "settings.json");
+            var before = File.ReadAllBytes(Path.Combine(from, "settings.json"));
+            LegacyApp.CarryOver(from, path);
+            Check(File.ReadAllBytes(Path.Combine(from, "settings.json")).SequenceEqual(before), $"{name}: the old settings file is only read");
+            return (AppSettings.Load(path), path, Path.Combine(from, LegacyApp.MarkerName), Path.Combine(desk, LegacyApp.MarkerName));
+        }
+
+        var run = Fresh("carry");
+        Check(run.Settings.DisplayName == "Old layouts" && run.Settings.MigratedFrom != null && run.Settings.LegacyMarker == LegacyApp.Pending,
+            "Carried-over settings and where they came from are saved together (a stop right after still finds the old record)");
+        var restarted = LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply);
+        Check(restarted.BlockTracking && applyCount == 0 && LegacyApp.Waiting(AppSettings.Load(run.Path)) && AppSettings.Load(run.Path).MigratedFrom != null,
+            "Stopped right after the carry-over: the next start keeps the origin, applies nothing and keeps tracking off until the owner chooses");
+        var outcome = LegacyApp.HandleMarker(run.Settings, run.Path, run.OwnMarker, true, Apply);
+        Check(!outcome.BlockTracking && applyCount == 1 && applied == new WindowTracking.Values(0, 0, 30) && AppSettings.Load(run.Path).LegacyMarker == LegacyApp.Applied
+            && !File.Exists(run.OldMarker) && File.Exists(run.OldMarker + ".migrated"),
+            "The migration run restores the old record once, saves that, then retires the file");
+        outcome = LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply);
+        Check(!outcome.BlockTracking && applyCount == 1, "A later start never replays it");
+        File.WriteAllText(run.OldMarker, "0 1 200");
+        outcome = LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply);
+        Check(outcome.BlockTracking && applyCount == 1 && LegacyApp.Waiting(AppSettings.Load(run.Path)),
+            "A record the old app writes after a rollback is new: it waits for the owner and tracking stays off");
+
+        run = Fresh("rename-fails");
+        applyCount = 0;
+        using (new FileStream(run.OldMarker, FileMode.Open, FileAccess.Read, FileShare.Read))
+            outcome = LegacyApp.HandleMarker(run.Settings, run.Path, run.OwnMarker, true, Apply);
+        Check(!outcome.BlockTracking && applyCount == 1 && File.Exists(run.OldMarker) && AppSettings.Load(run.Path).LegacyMarker == LegacyApp.Applied && outcome.Note!.Contains("kept"),
+            "Restored but not renamed: the record stays as evidence and is marked used");
+        outcome = LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply);
+        Check(!outcome.BlockTracking && applyCount == 1 && !LegacyApp.Waiting(AppSettings.Load(run.Path)), "The kept record is not applied on the next start");
+        Thread.Sleep(20);
+        File.WriteAllText(run.OldMarker, "0 0 30");
+        Check(LegacyApp.Waiting(AppSettings.Load(run.Path)) && LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply).BlockTracking && applyCount == 1,
+            "The same path rewritten later is not mistaken for the kept evidence");
+
+        run = Fresh("apply-fails");
+        applyCount = 0;
+        outcome = LegacyApp.HandleMarker(run.Settings, run.Path, run.OwnMarker, true, _ => { applyCount++; throw new InvalidOperationException("refused"); });
+        Check(outcome.BlockTracking && applyCount == 1 && File.Exists(run.OldMarker) && AppSettings.Load(run.Path).LegacyMarker == LegacyApp.Failed,
+            "A failed restore keeps the record, saves the failure and keeps tracking off");
+        outcome = LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply);
+        Check(outcome.BlockTracking && applyCount == 1 && LegacyApp.Waiting(AppSettings.Load(run.Path)), "The next start keeps tracking off and does not retry on its own");
+
+        run = Fresh("conflict");
+        applyCount = 0;
+        File.WriteAllText(run.OwnMarker, "1 0 0");
+        var first2 = LegacyApp.HandleMarker(run.Settings, run.Path, run.OwnMarker, true, Apply);
+        var second2 = LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply);
+        Check(first2.BlockTracking && second2.BlockTracking && applyCount == 0 && File.Exists(run.OldMarker) && File.ReadAllText(run.OwnMarker) == "1 0 0",
+            "With both records present, two starts in a row apply neither old record automatically and keep tracking off");
+        string lockedAnswer;
+        using (new FileStream(run.OwnMarker, FileMode.Open, FileAccess.Read, FileShare.Read))
+            lockedAnswer = LegacyApp.Resolve(AppSettings.Load(run.Path), run.Path, run.OwnMarker, true, Apply);
+        Check(lockedAnswer.StartsWith("Nothing was changed", StringComparison.Ordinal) && applyCount == 0 && File.Exists(run.OwnMarker) && File.Exists(run.OldMarker)
+            && LegacyApp.Waiting(AppSettings.Load(run.Path)) && LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply).BlockTracking,
+            "If Desk's own record cannot be set aside, apply changes nothing and the next start still waits");
+        var unknown = AppSettings.Load(run.Path); unknown.LegacyMarker = LegacyApp.Applied; unknown.LegacyMarkerStamp = null;
+        Check(LegacyApp.Waiting(unknown), "An unknown stamp never counts as already handled");
+        Check(LegacyApp.Resolve(AppSettings.Load(run.Path), run.Path, run.OwnMarker, true, Apply).Contains("Restored") && applyCount == 1 && File.Exists(run.OldMarker + ".migrated")
+            && !LegacyApp.Waiting(AppSettings.Load(run.Path)) && !File.Exists(run.OwnMarker) && File.Exists(run.OwnMarker + ".superseded"),
+            "Applying the waiting record also sets Desk's own record aside, so the next start cannot undo the choice");
+
+        run = Fresh("discard");
+        applyCount = 0;
+        File.WriteAllText(run.OwnMarker, "1 0 0");
+        LegacyApp.HandleMarker(run.Settings, run.Path, run.OwnMarker, true, Apply);
+        Check(LegacyApp.Resolve(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply).Contains("Discarded") && applyCount == 0 && File.Exists(run.OldMarker + ".discarded")
+            && AppSettings.Load(run.Path).LegacyMarker == LegacyApp.Discarded && !LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, false, Apply).BlockTracking
+            && File.ReadAllText(run.OwnMarker) == "1 0 0",
+            "The owner can discard the waiting record; tracking comes back on the next start");
+
+        run = Fresh("later-record");
+        var later = run.Settings; later.LegacyMarker = null; later.Save(run.Path);
+        applyCount = 0;
+        Check(LegacyApp.HandleMarker(AppSettings.Load(run.Path), run.Path, run.OwnMarker, true, Apply).BlockTracking && applyCount == 0 && LegacyApp.Waiting(AppSettings.Load(run.Path)),
+            "A record the old app left after the move is never applied on its own; the owner is asked");
+
+        var defaultsPath = Path.Combine(AppContext.BaseDirectory, "settings.default.json");
+        var asked = 0;
+        var firstDir = Folder("first-one");
+        var single = LegacyApp.Begin([Path.GetFullPath(old)], _ => { asked++; return LegacyApp.Choice.Cancel; }, Path.Combine(firstDir, "settings.json"), defaultsPath);
+        Check(!single.Cancelled && single.CarriedOver && asked == 0 && AppSettings.Load(Path.Combine(firstDir, "settings.json")).DisplayName == "Old layouts" && single.Note!.Contains(Path.GetFullPath(old)),
+            "First start with one old install: carried over without a question and named in the note");
+        var cancelDir = Folder("first-cancel");
+        var cancelled = LegacyApp.Begin([old, broken], _ => { asked++; return LegacyApp.Choice.Cancel; }, Path.Combine(cancelDir, "settings.json"), defaultsPath);
+        Check(cancelled.Cancelled && asked == 1 && !File.Exists(Path.Combine(cancelDir, "settings.json")), "Closing the first-start question writes nothing (Desk exits)");
+        var freshDir = Folder("first-fresh");
+        var fresh = LegacyApp.Begin([], _ => { asked++; return LegacyApp.Choice.StartFresh; }, Path.Combine(freshDir, "settings.json"), defaultsPath);
+        Check(!fresh.Cancelled && !fresh.CarriedOver && asked == 2 && AppSettings.Load(Path.Combine(freshDir, "settings.json")).MigratedFrom == null,
+            "No old install: the owner is asked, and Start fresh writes the defaults");
+        var pickDir = Folder("first-pick");
+        var picked = LegacyApp.Begin([old, broken], list => { asked++; return LegacyApp.Choice.Use(list[0]); }, Path.Combine(pickDir, "settings.json"), defaultsPath);
+        Check(picked.CarriedOver && asked == 3 && AppSettings.Load(Path.Combine(pickDir, "settings.json")).MigratedFrom == Path.GetFullPath(old),
+            "Several candidates: the owner's pick is carried over, never the first one silently");
+
+        var off = new WindowTracking(Path.Combine(root, "off.restore"), "waiting");
+        Check(off.Unavailable == "waiting" && !off.Set(true) && !File.Exists(Path.Combine(root, "off.restore")), "Tracking can be kept off for a run without writing a record");
+        off.Dispose();
     }
 
     private static void TrackingMarkerGroup(Context context)
