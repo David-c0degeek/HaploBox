@@ -237,3 +237,17 @@ test("layout sharing switched off: U and A are ignored and the leader cannot sha
 	addon("Haplo", "U|5|1|1|v=1", "WHISPER")
 	eq(#sentMatching("^A|"), 0, "off: U is not answered")
 end)
+
+test("gathering nodes are off by default: no reports, no markers, no word, no settings section", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	eq(HB.IsModuleOn("nodes"), false, "off by default")
+	HB.db.debug = true
+	addon("Elya", "N|bad", "WHISPER")  -- on, debug says "node report from Elya ignored: bad format"
+	eq(printedMatch("node report"), false, "off: N is ignored")
+	eq(HB.RefreshNodePins, nil, "no pins to refresh")
+	HB.SetOption("nodeShow", false)
+	SlashCmdList.HAPLOBOX("nodes")
+	eq(printedMatch("gathering markers"), false, "off: /hb nodes is not taken")
+	for _, sec in ipairs(HB.SETTINGS) do assert(sec.id ~= "nodes", "no Gathering section") end
+end)

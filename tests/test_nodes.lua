@@ -1,7 +1,12 @@
 -- Gathering nodes found by followers, shown on the leader's minimap (#5).
--- The module is off for now; these tests turn it on and load it again.
-HB.NODES_ON = true
-reloadAddonFile("Nodes.lua")
+-- The module is off by default; these tests switch it on in the saved settings.
+local baseLogin = login
+local function login(db, team)
+	db = db or {}
+	db.modules = db.modules or {}
+	if db.modules.nodes == nil then db.modules.nodes = true end
+	baseLogin(db, team)
+end
 
 local MAP = 1429
 local function where(x, y) W.map = { id = MAP, x = x or 0.5, y = y or 0.5, w = 3000, h = 2000 } end

@@ -23,9 +23,6 @@ HB.ValidRole = validRole
 -- Sound values: a SOUNDKIT name ("RAID_WARNING"), a sound kit id (8959),
 -- a file id ("file:567397") or a file path ("Interface\\AddOns\\HaploBox\\Sounds\\x.ogg").
 -- false or "" turns the sound off.
--- Gathering nodes on the leader's minimap (Nodes.lua, #5): off for now (owner,
--- 2026-11-17). Off, Nodes.lua stops at load: no events, reports, markers or settings.
-HB.NODES_ON = false
 
 local DEFAULTS = {
 	sounds = {
@@ -69,13 +66,6 @@ local DEFAULTS = {
 	teamDebuffOverview  = false,  -- separate window: every member's debuffs
 	autoPartyRole       = true,   -- set my party and group finder role from my team role
 	ammoLow             = "200",  -- leader: "low" at this many shots or fewer
-	nodeShare           = true,   -- followers: send gathering nodes I hover or gather to the leader (#5)
-	nodeUnknown         = false,  -- followers: also share minimap icons whose tooltip the client keeps secret, as "?" (#5)
-	nodeUnknownShow     = true,   -- leader: show those "?" markers
-	nodeShow            = true,   -- leader: show the team's gathering nodes on the minimap
-	nodeHerbs           = true,   -- leader: herbs among them
-	nodeOre             = true,   -- leader: ore among them
-	nodeExpiry          = "10",   -- leader: minutes a marker stays
 	debug               = false,
 }
 
@@ -1141,10 +1131,10 @@ HB.modules = modules
 -- each kind and word has one owner.
 local CORE_KINDS = {
 	M = true, R = true, F = true, T = true, S = true,
-	H = true, I = true, N = true,
+	H = true, I = true,
 }
 local CORE_WORDS = {}
-for w in ("leader accept lead controls cast macros nodes role team "
+for w in ("leader accept lead controls cast macros role team "
 	.. "sound test frame who status options config quick debug help"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
@@ -1277,7 +1267,6 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 	if commHandlers[kind] then commHandlers[kind](sender, msg, channel) return end
 	if kind == "H" then if HB.OnHandover then HB.OnHandover(sender, msg) end return end
 	if kind == "I" then if HB.OnIncomingHeal then HB.OnIncomingHeal(sender, msg) end return end
-	if kind == "N" then if HB.OnNodeReport then HB.OnNodeReport(sender, msg) end return end
 	if kind == "S" then onStats(sender, select(2, strsplit("|", msg))) return end
 	local _, code, arg = strsplit("|", msg)
 	if kind == "M" then onTeamMessage(sender, code, arg) return end
@@ -1494,9 +1483,6 @@ local function help()
 	print_("  /hb lead - take over as leader; the team keeps its order and roles")
 	print_("  /hb controls - what the Follow leader, Assist leader and Follow healer keys do now")
 	print_("  /hb macros - drag spell macros for this character to the action bar")
-	if HB.NODES_ON then
-		print_("  /hb nodes [clear] - gathering nodes the followers found (not yet checked in the game)")
-	end
 	print_("  /hb cast [on|off] - /click HaploBoxAssist <spell> and /click HaploBoxHelp <spell> cast for the leader (not yet checked in the game)")
 	print_("  /hb team - on the leader, in a party: make this group the team and send it to every toon")
 	print_("  /hb team show - list the team")
@@ -1536,8 +1522,6 @@ SlashCmdList.HAPLOBOX = function(input)
 		HB.CastCommand(rest)
 	elseif cmd == "macros" then
 		HB.ToggleSpellMacros()
-	elseif cmd == "nodes" then
-		if HB.NodesCommand then HB.NodesCommand(rest) else print_("gathering nodes are turned off in this version") end
 	elseif cmd == "role" then
 		HB.SetMyRole(rest:lower())
 	elseif cmd == "team" then
