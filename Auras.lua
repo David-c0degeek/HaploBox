@@ -402,7 +402,8 @@ table.insert(HB.RowHooks.refresh, function(r) updateRow(r) refreshSoon() end)
 HB.AddRowEvent("UNIT_AURA", function(r) updateRow(r) refreshSoon() end)
 
 -- Once a second: timers count down and expired auras drop out of every display.
-C_Timer.NewTicker(1, function()
+-- Started by the team frame module, so nothing ticks while it is off.
+table.insert(HB.RowHooks.enable, function() C_Timer.NewTicker(1, function()
 	if not HB.db then return end
 	local rows = HB.ShownRows()
 	if HB.db.teamShowHots or HB.db.teamRequiredBuffs ~= "" then
@@ -413,4 +414,4 @@ C_Timer.NewTicker(1, function()
 	elseif overviews.buffs or overviews.debuffs then
 		HB.RefreshAuraOverviews()
 	end
-end)
+end) end)

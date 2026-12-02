@@ -6,6 +6,8 @@
 -- FontStrings, never into Lua arithmetic or comparisons.
 local HB = HaploBox
 
+local M = HB.NewModule("teamframe", { title = "Team frame" })
+
 local BOX_W, GAP = 56, 3  -- row width and height are settings (teamW, teamRowH)
 local MEDIA = "Interface\\AddOns\\HaploBox\\Media\\"
 
@@ -44,9 +46,10 @@ local container, rows = nil, {}
 -- growing this file. Each list holds functions called with the row:
 --   create: once, after the row is built      size: after every resize (out of combat)
 --   refresh: full update                       clear: the row is stale or its unit changed
+--   enable: once (no row), when the team frame module starts: timers of the add-ons
 -- HB.AddRowEvent(event, fn) calls fn(row, ...) for unit events of a shown row.
 -- Hooks only add textures and status bars; they never touch the secure row itself.
-HB.RowHooks = { create = {}, size = {}, refresh = {}, clear = {} }
+HB.RowHooks = { create = {}, size = {}, refresh = {}, clear = {}, enable = {} }
 local function runHooks(list, r, ...)
 	for _, fn in ipairs(HB.RowHooks[list]) do
 		local ok, err = pcall(fn, r, ...)
@@ -845,6 +848,7 @@ function HB.ApplyTeamFrameLock()
 end
 
 function HB.SetTeamFrameLocked(locked)
+	if not M.enabled then HB.print("the team frame is switched off") return end
 	HB.SetOption("teamLocked", locked)
 	HB.print("team frame " .. (HB.db.teamLocked and "locked (/hb frame unlock to move it)"
 		or "unlocked: drag the bar or a row to move it, drag the corner to resize")
@@ -1185,13 +1189,13 @@ function HB.ResetPartyPosition()
 end
 
 -- ---------------------------------------------------------------- events
-local ev = CreateFrame("Frame")
 local rowEvents = {}  -- event -> hook functions (HB.AddRowEvent)
+local onEvent
+-- Call it while the files load: the module registers every row event once when it
+-- starts, so a later call would not be heard.
 function HB.AddRowEvent(event, fn)
-	if not rowEvents[event] then
-		rowEvents[event] = {}
-		pcall(ev.RegisterEvent, ev, event)  -- some events do not exist on every client
-	end
+	assert(not M.enabled, "HB.AddRowEvent after the team frame started")
+	rowEvents[event] = rowEvents[event] or {}
 	table.insert(rowEvents[event], fn)
 end
 local unitEvents = {
@@ -1202,7 +1206,7 @@ local unitEvents = {
 	UNIT_AURA = updateBuffs,
 }
 
-ev:SetScript("OnEvent", function(_, event, arg1, ...)
+function onEvent(event, arg1, ...)
 	if event == "PLAYER_LOGIN" then
 		container = CreateFrame("Frame", "HaploBoxPartyFrame", UIParent)
 		container:SetMovable(true)
@@ -1249,8 +1253,15 @@ ev:SetScript("OnEvent", function(_, event, arg1, ...)
 		or (type(arg1) == "string" and (arg1:match("^party%d$") or arg1:match("^raid%d+$"))) then
 		HB.LayoutPartyFrame()  -- GROUP_ROSTER_UPDATE, PLAYER_ENTERING_WORLD, a group member's name
 	end
-end)
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE" }) do
-	pcall(ev.RegisterEvent, ev, e)
 end
-for e in pairs(unitEvents) do pcall(ev.RegisterEvent, ev, e) end
+
+function M:OnEnable()
+	local events = {}
+	for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE" }) do
+		events[e] = true
+	end
+	for e in pairs(unitEvents) do events[e] = true end
+	for e in pairs(rowEvents) do events[e] = true end
+	for e in pairs(events) do self:RegisterEvent(e, function(...) onEvent(e, ...) end) end
+	runHooks("enable")
+end
