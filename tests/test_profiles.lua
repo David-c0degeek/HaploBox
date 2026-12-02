@@ -344,3 +344,26 @@ test("/hb profile picks a profile whose name starts with a command word", functi
 	SlashCmdList.HAPLOBOX("profile auto")
 	eq(P.Picked(), nil, "automatic")
 end)
+
+test("a window swap: growing to the main slot switches to the leader profile, after combat if needed; shrinking switches back", function()
+	W.screenW = 680
+	party("Elya", "Nyra")
+	start()
+	HB.SetLeaderName("Elya")
+	P.New("Lead") P.New("Heal")
+	P.Assign("leader", "Lead")
+	P.Assign("tank", "Heal")
+	eq(P.Active(), "Heal", "a small companion window: the role's profile")
+	W.combat = true
+	W.screenW = 1880
+	fire("DISPLAY_SIZE_CHANGED")
+	eq(P.Active(), "Heal", "never in combat")
+	assert(P.Waiting(), "waits for the end of combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(P.Active(), "Lead", "after combat: the main window's profile")
+	eq(select(2, P.Active()), "main window", "why")
+	W.screenW = 680
+	fire("DISPLAY_SIZE_CHANGED")
+	eq(P.Active(), "Heal", "swapped back to a companion slot: the role's profile again")
+end)

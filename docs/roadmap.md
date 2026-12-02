@@ -64,7 +64,7 @@ Items raised by a plan's hindsight about earlier work. Each is pulled into a pla
 | R001 | Foundation, 2026-12-02 (cleanup audit P3) | Text sent in pieces is assembled three ways (Core joinText, Share.lua, ProfileShare.lua) with their own limits and timers, and ids are made twice; one bounded assembler and one id helper in Core | Core, Share, ProfileShare | OPEN | |
 | R002 | Foundation, 2026-12-02 (cleanup audit S2) | docs/unlocked.png shows the old drag bar; re-render for unlock mode | docs, README | OPEN | |
 | R003 | Foundation, 2026-12-02 | SetOption value checks should come from each settings item's choices (one list, not CHOICES plus the item) | Core, Options | OPEN | |
-| R004 | Foundation, 2026-12-02 | Main window detection (GetPhysicalScreenSize) not yet shown to report a small window's own size; check before the follower UI relies on it | Profiles | PULLED into plan 2 (subject 02) | |
+| R004 | Foundation, 2026-12-02 | Main window detection (GetPhysicalScreenSize) not yet shown to report a small window's own size; check before the follower UI relies on it | Profiles | RESOLVED: owner saw profiles switch on Desk swaps (GetPhysicalScreenSize reports the client window) | plan 2, subject 02 |
 | R005 | Foundation, 2026-12-02 | The leader layout share (v1) still sends today's set; font, accent and Lead button position would need a v2 message | Share | OPEN (owner: today's set is enough for now) | |
 
 ## Program decision log
