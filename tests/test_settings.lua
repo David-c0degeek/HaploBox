@@ -109,3 +109,55 @@ test("locking in combat waits for the end of combat", function()
 	fire("PLAYER_REGEN_DISABLED")
 	assert(HB.QuickSettingsFrame().deferred.text:find("after combat"), "and shows it again in combat")
 end)
+
+-- one test per module: each login builds the window once, as in the game
+for _, m in ipairs(HB.modules) do
+	local id = m.id
+	test("module " .. id .. " switched off takes its settings out of the window; the others stay", function()
+		login({ modules = { [id] = false, nodes = id ~= "nodes" } }, standardTeam("Haplo"))
+		for _, items in pairs(HB.GetModule(id).options or {}) do
+			for _, it in ipairs(items) do eq(HB.FindSetting(it[1]), nil, it[1] .. " hidden") end
+		end
+		for _, other in ipairs(HB.modules) do
+			if other.id ~= id then
+				for _, items in pairs(other.options or {}) do
+					for _, it in ipairs(items) do assert(HB.FindSetting(it[1]), it[1] .. " still shown") end
+				end
+			end
+		end
+	end)
+end
+
+test("the Modules section switches a module for the next load only", function()
+	login({}, standardTeam("Haplo"))
+	HB.RefreshSettingsViews()
+	local cb = HB.SettingControls["module:loot"][1]
+	eq(cb:GetChecked(), true, "shows the module on")
+	cb:SetChecked(false)
+	cb.scripts.OnClick(cb)
+	eq(HB.db.modules.loot, false, "saved off")
+	eq(HB.GetModule("loot").enabled, true, "still running until /reload")
+	assert(printedMatching("after |cffffff00/reload") > 0, "says when")
+	reloadUI(0)
+	eq(HB.GetModule("loot").enabled, false, "off after the reload")
+	eq(HB.FindSetting("autoFFA"), nil, "its setting is gone")
+	local nodes = HB.SettingControls["module:nodes"][1]
+	nodes:SetChecked(true)
+	nodes.scripts.OnClick(nodes)
+	eq(HB.IsModuleOn("nodes"), true, "a module off by default can be switched on")
+end)
+
+test("quick settings with the team frame switched off say so", function()
+	login({ modules = { teamframe = false } }, standardTeam("Haplo"))
+	HB.ToggleQuickSettings()
+	eq(HB.QuickSettingsFrame(), nil, "no popup")
+	assert(printedMatching("team frame is switched off") > 0, "says why")
+end)
+
+test("a module with settings for a section that does not exist is reported", function()
+	HB.NewModule("probe", { options = { nowhere = { { "probeX", "toggle", "x" } } } })
+	login({}, standardTeam("Haplo"))
+	eq(HB.FindSetting("probeX"), nil, "not added")
+	local ok, err = pcall(HB.CreateOptions)
+	assert(not ok and tostring(err):find("module probe: no settings section nowhere"), "the error names module and section: " .. tostring(err))
+end)

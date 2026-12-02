@@ -7,7 +7,20 @@
 --   A|<id>|<result>          toon -> leader: applied, waiting, rejected:<why>
 local HB = HaploBox
 
-local M = HB.NewModule("layoutshare", { title = "Share the team frame layout" })
+local M = HB.NewModule("layoutshare", {
+	title = "Share the team frame layout",
+	defaults = {
+		acceptSharedUI      = true,   -- followers: take the team frame layout the leader shares
+	},
+	options = {
+		frame = {
+			{ "acceptSharedUI", "toggle", "Take the layout the leader shares", who = "followers" },
+			{ "shareUI", "action", "Share this layout with the team", run = function() HB.ShareUI() end,
+				help = "Leader: sends to the team" },
+			{ "undoUI", "action", "Undo the shared layout", run = function() HB.UndoSharedUI() end },
+		},
+	},
+})
 
 local VERSION = 1
 local MAX_PIECES, PIECE_TTL, MAX_ASSEMBLIES, SEEN_PER_SENDER = 8, 30, 4, 8

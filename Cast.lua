@@ -46,6 +46,12 @@ local M = HB.NewModule("cast", {
 	defaults = {
 		castAssist = false,  -- HaploBoxAssist/HaploBoxHelp cast for the leader (opt-in, saved)
 	},
+	options = {
+		follow = {
+			{ "castAssist", "toggle", "HaploBoxAssist and HaploBoxHelp cast for the leader", who = "followers",
+				help = "Your own macros: /click HaploBoxAssist Frostbolt, /click HaploBoxHelp Flash_Heal (_ for spaces). Not yet checked in the game." },
+		},
+	},
 })
 
 local pending = false

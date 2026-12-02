@@ -8,6 +8,11 @@ local M = HB.NewModule("loot", {
 	defaults = {
 		autoFFA = true,  -- leader sets free-for-all loot when the group changes
 	},
+	options = {
+		group = {
+			{ "autoFFA", "toggle", "Free-for-all loot for the team only, group loot when someone else joins", who = "leader" },
+		},
+	},
 })
 
 -- lootLastSet: the method HaploBox last asked for; lootApplied: the game has shown

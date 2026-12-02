@@ -13,6 +13,16 @@ local M = HB.NewModule("alerts", {
 		bagFullAlert       = true,   -- leader: message when a toon's bags are full
 		ammoAlert          = true,   -- leader: message when a toon's ammo runs low or out
 	},
+	options = {
+		follow = {
+			{ "alertOnFollowStart", "toggle", "Also show a message when a follower starts following", who = "leader" },
+			{ "relayErrors", "toggle", "Send my cast errors (range, line of sight, mana) to the leader", who = "followers" },
+			{ "showRelayedErrors", "toggle", "Show followers' cast errors in chat", who = "leader" },
+			{ "bagFullAlert", "toggle", "Message when a character's bags are full", who = "leader" },
+			{ "ammoAlert", "toggle", "Message when a character's ammo runs low or out", who = "leader" },
+			{ "testAlert", "action", "Test leader alert", run = function() SlashCmdList.HAPLOBOX("test alert") end },
+		},
+	},
 })
 
 local ERRORS = {  -- UI error global -> short code -> text shown to the leader

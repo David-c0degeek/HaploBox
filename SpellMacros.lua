@@ -1,7 +1,14 @@
 -- Build ordinary character macros from the player's spellbook on demand.
 local HB = HaploBox
 
-local M = HB.NewModule("spellmacros", { title = "Spell macros from the spellbook" })
+local M = HB.NewModule("spellmacros", {
+	title = "Spell macros from the spellbook",
+	options = {
+		follow = {
+			{ "spellMacros", "action", "Open Spell Macros", run = function() HB.ToggleSpellMacros() end },
+		},
+	},
+})
 
 local modes = {
 	{ label = "Assist leader", tag = "AL", click = "HaploBoxAssist",

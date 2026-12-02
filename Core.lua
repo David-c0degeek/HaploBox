@@ -40,27 +40,6 @@ local DEFAULTS = {
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
 	autoRoleCheck       = true,
 	autoLeaveWithLeader = false,
-	teamFrame           = "auto", -- team frame on this toon: "auto" (only if it is the leader), "show" or "hide"
-	partyFrameSolo      = false,  -- also show it when not in a group
-	partyScale          = 1,
-	teamLocked          = false,  -- team frame: locked in place (unlocked shows a drag bar and resize corner)
-	teamClassColors     = true,   -- team frame: names and health bars in class colours
-	teamShowXP          = true,   -- team frame: level and XP bar
-	teamShowGold        = true,   -- team frame: gold per toon and the team total
-	teamShowBags        = true,   -- team frame: free bag slots per toon and the team total
-	teamShowAmmo        = true,   -- team frame: ammo left, for toons with a bow, gun or crossbow
-	teamShowBuffs       = true,   -- team frame: buffs from the group (a minute or longer) with timers
-	teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's, else the team's own)
-	teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
-	teamManaRule        = true,   -- team frame: five-second mana rule timer (Classic Era only)
-	teamHeader          = true,   -- party rows from the game's secure group header (#2)
-	teamView            = "main", -- team frame on this account: "main" or "mini" (Mini Heal: big health tiles)
-	acceptSharedUI      = true,   -- followers: take the team frame layout the leader shares
-	teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
-	teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
-	teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
-	teamBuffOverview    = false,  -- separate window: every member's buffs
-	teamDebuffOverview  = false,  -- separate window: every member's debuffs
 	autoPartyRole       = true,   -- set my party and group finder role from my team role
 	ammoLow             = "200",  -- leader: "low" at this many shots or fewer
 	debug               = false,

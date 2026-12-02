@@ -21,6 +21,12 @@ local M = HB.NewModule("heals", {
 	defaults = {
 		teamSendHeals = true,  -- announce my own heals to the team for their health bars (estimates)
 	},
+	options = {
+		frame = {
+			{ "teamSendHeals", "toggle", "Tell the team about my heals (estimated sizes)",
+				help = "Single-target heals with a cast time, sized from the spell's description." },
+		},
+	},
 })
 
 -- Single-target heals with a cast time, by base spell ID; the client gives the

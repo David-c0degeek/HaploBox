@@ -28,6 +28,21 @@ local M = HB.NewModule("nodes", {
 		nodeOre = true,   -- leader: ore among them
 		nodeExpiry = "10",   -- leader: minutes a marker stays
 	},
+	options = {
+		nodes = {
+			{ "nodeShare", "toggle", "Send herbs and ore I hover on the minimap or gather to the leader", who = "followers",
+				help = "Only what you yourself hover or gather. Not yet checked in the game." },
+			{ "nodeUnknown", "toggle", "Also send minimap icons whose name the game hides, as \"?\"", who = "followers",
+				help = "WoW Forever hides the name of minimap nodes from addons. This sends only where you hovered such an icon (a herb, ore, a chest...), never what it is. Off by default." },
+			{ "nodeShow", "toggle", "Show the team's herbs and ore on my minimap", who = "leader" },
+			{ "nodeUnknownShow", "toggle", "Unknown \"?\" icons", who = "leader" },
+			{ "nodeHerbs", "toggle", "Herbs", who = "leader" },
+			{ "nodeOre", "toggle", "Ore", who = "leader" },
+			{ "nodeExpiry", "cycle", "Markers last", choices = { "5", "10", "20", "30" },
+				text = { ["5"] = "5 min", ["10"] = "10 min", ["20"] = "20 min", ["30"] = "30 min" }, who = "leader" },
+			{ "clearNodes", "action", "Clear the markers", run = function() HB.ClearNodeMarkers() end },
+		},
+	},
 })
 
 local MERGE = 0.003      -- map units: reports this close together are the same node

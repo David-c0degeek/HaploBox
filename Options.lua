@@ -12,96 +12,30 @@ local WHO = {
 	followers = "on followers",
 }
 
-local FRAME_MODES = { "auto", "show", "hide" }
-local SHARE_MODES = { "leader", "all", "off" }
-local FRAME_MODE_TEXT = { auto = "leader only", show = "always", hide = "never" }
-local SHARE_MODE_TEXT = { leader = "if I lead", all = "always", off = "never" }
-
--- kinds: toggle (checkbox), cycle (button through choices), scale, action (button).
+-- kinds: toggle (checkbox), cycle (button through choices), scale, text, action (button).
+-- The sections below hold the core's own settings. Each module declares its settings
+-- in HB.NewModule(id, { options = { [section id] = { items } } }); they join their
+-- section when the window is built, only while the module runs.
 local SECTIONS = {
 	{ id = "team", title = "Team & roles", team = true },
 	{ id = "frame", title = "Team frame", items = {
-		{ "teamFrame", "cycle", "Show the team frame", choices = FRAME_MODES, text = FRAME_MODE_TEXT,
-			help = "leader only: shown on the team leader. Also /hb frame auto|show|hide." },
-		{ "teamView", "cycle", "View", choices = { "main", "mini" }, text = { main = "main", mini = "Mini Heal" },
-			help = "Mini Heal: one big health tile per member for small windows. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini." },
-		{ "teamLocked", "toggle", "Lock it in place (unlock to move and resize)" },
-		{ "partyScale", "scale", "Scale" },
-		{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
-		{ "teamClassColors", "toggle", "Class colours" },
-		{ "teamShowXP", "toggle", "Level and XP bar" },
-		{ "teamShowGold", "toggle", "Gold per character and team total" },
-		{ "teamShowBags", "toggle", "Free bag slots per character and team total" },
-		{ "teamShowAmmo", "toggle", "Ammo left (characters with a bow, gun or crossbow)",
-			help = "Shown after the bag slots. Amber at the low mark, red when out." },
-		{ "teamShowBuffs", "toggle", "Group buffs with timers" },
-		{ "teamHealPrediction", "toggle", "Incoming heals on the health bars",
-			help = "From the game where it reports them, else from the team's own healers (estimates)." },
-		{ "teamSendHeals", "toggle", "Tell the team about my heals (estimated sizes)",
-			help = "Single-target heals with a cast time, sized from the spell's description." },
-		{ "teamCastBars", "toggle", "Cast and channel bar on the health bars" },
-		{ "teamManaRule", "toggle", "Five-second mana rule timer on the mana bars (Classic Era only)" },
-		{ "teamShowHots", "toggle", "Heal-over-time icons on the health bars" },
-		{ "teamHotNames", "text", "Heal-over-time spells",
-			help = "Spell names, comma separated. Empty: Renew, Rejuvenation, Regrowth, Lifebloom, Wild Growth, Riptide." },
-		{ "teamRequiredBuffs", "text", "Buffs everyone should have",
-			help = "Buff names, comma separated, e.g. Power Word: Fortitude, Arcane Intellect. A row names the missing ones. Empty: off." },
-		{ "teamBuffOverview", "toggle", "Window: every member's buffs" },
-		{ "teamDebuffOverview", "toggle", "Window: every member's debuffs" },
-		{ "reset", "action", "Reset position and size", run = function() HB.ResetPartyPosition() end },
-		{ "acceptSharedUI", "toggle", "Take the layout the leader shares", who = "followers" },
-		{ "shareUI", "action", "Share this layout with the team", run = function() HB.ShareUI() end,
-			help = "Leader: sends to the team" },
-		{ "undoUI", "action", "Undo the shared layout", run = function() HB.UndoSharedUI() end },
 	} },
 	{ id = "follow", title = "Follow & alerts", items = {
-		{ "alertOnFollowStart", "toggle", "Also show a message when a follower starts following", who = "leader" },
-		{ "relayErrors", "toggle", "Send my cast errors (range, line of sight, mana) to the leader", who = "followers" },
-		{ "leadButton", "toggle", "Lead button: click it to take over as leader", who = "followers",
-			help = "Shown on team members that are not the leader, in a party (also with someone outside the team in it). Works in combat; Shift-drag to move. Same as /hb lead." },
-		{ "castAssist", "toggle", "HaploBoxAssist and HaploBoxHelp cast for the leader", who = "followers",
-			help = "Your own macros: /click HaploBoxAssist Frostbolt, /click HaploBoxHelp Flash_Heal (_ for spaces). Not yet checked in the game." },
-		{ "spellMacros", "action", "Open Spell Macros", run = function() HB.ToggleSpellMacros() end },
-		{ "showRelayedErrors", "toggle", "Show followers' cast errors in chat", who = "leader" },
-		{ "bagFullAlert", "toggle", "Message when a character's bags are full", who = "leader" },
-		{ "ammoAlert", "toggle", "Message when a character's ammo runs low or out", who = "leader" },
 		{ "ammoLow", "cycle", "Ammo is low at", choices = { "100", "200", "400", "1000" },
 			text = { ["100"] = "100", ["200"] = "200", ["400"] = "400", ["1000"] = "1000" }, who = "leader",
 			help = "Shots left. The count reaches the leader within about 5 seconds." },
-		{ "testAlert", "action", "Test leader alert", run = function() SlashCmdList.HAPLOBOX("test alert") end },
 	} },
 	{ id = "nodes", title = "Gathering", items = {
-		{ "nodeShare", "toggle", "Send herbs and ore I hover on the minimap or gather to the leader", who = "followers",
-			help = "Only what you yourself hover or gather. Not yet checked in the game." },
-		{ "nodeUnknown", "toggle", "Also send minimap icons whose name the game hides, as \"?\"", who = "followers",
-			help = "WoW Forever hides the name of minimap nodes from addons. This sends only where you hovered such an icon (a herb, ore, a chest...), never what it is. Off by default." },
-		{ "nodeShow", "toggle", "Show the team's herbs and ore on my minimap", who = "leader" },
-		{ "nodeUnknownShow", "toggle", "Unknown \"?\" icons", who = "leader" },
-		{ "nodeHerbs", "toggle", "Herbs", who = "leader" },
-		{ "nodeOre", "toggle", "Ore", who = "leader" },
-		{ "nodeExpiry", "cycle", "Markers last", choices = { "5", "10", "20", "30" },
-			text = { ["5"] = "5 min", ["10"] = "10 min", ["20"] = "20 min", ["30"] = "30 min" }, who = "leader" },
-		{ "clearNodes", "action", "Clear the markers", run = function() HB.ClearNodeMarkers() end },
 	} },
 	{ id = "group", title = "Group & loot", items = {
 		{ "autoAcceptInvite", "toggle", "Accept group invites from the leader", who = "followers" },
-		{ "autoFFA", "toggle", "Free-for-all loot for the team only, group loot when someone else joins", who = "leader" },
 		{ "autoLeaveWithLeader", "toggle", "Leave the group when the leader leaves", who = "followers" },
 		{ "autoRoleCheck", "toggle", "Answer group finder role checks with my team role" },
 		{ "autoPartyRole", "toggle", "Set my party role and group finder role from my team role" },
 	} },
 	{ id = "quests", title = "Quests & travel", items = {
-		{ "autoAcceptShared", "toggle", "Accept quests shared by a team member" },
-		{ "autoShareQuests", "cycle", "Share quests I accept", choices = SHARE_MODES, text = SHARE_MODE_TEXT },
-		{ "askAbandonQuests", "toggle", "When I abandon a quest, ask to abandon it on the followers", who = "leader" },
-		{ "followAbandonQuests", "toggle", "Abandon a quest when the leader asks", who = "followers" },
-		{ "shareErrorAlert", "toggle", "Sound and message when a quest share fails" },
-		{ "followFlights", "toggle", "Fly to the leader's flight destination when my flight map opens", who = "followers" },
-		{ "hideQuestTracker", "toggle", "Hide Blizzard's quest tracker" },
 	} },
 	{ id = "whispers", title = "Whispers", items = {
-		{ "forwardWhispers", "toggle", "Forward whispers from outside the team to the leader", who = "followers" },
-		{ "relayReplies", "toggle", "Pass the leader's replies on (leader whispers this character, or /hb r)", who = "followers" },
 	} },
 	{ id = "sounds", title = "Sounds", sounds = {
 		{ "followOn", "Follow started (this character)" },
@@ -115,13 +49,32 @@ local SECTIONS = {
 		{ "mountOn", "Passenger mount: on" },
 		{ "mountOff", "Passenger mount: off" },
 	} },
+	{ id = "modules", title = "Modules", modules = true },
 	{ id = "advanced", title = "Advanced", items = {
-		{ "teamHeader", "toggle", "Secure team rows in a party (turn off if the team frame misbehaves)",
-			help = "On: the game keeps each row on its character, also in combat. Off: the older rows, which dim and show ? when the group changes in combat." },
 		{ "debug", "toggle", "Debug messages in chat (ignored addon messages, failed sends)" },
 	} },
 }
 HB.SETTINGS = SECTIONS
+
+-- Adds the settings of every running module to its sections (registry order) and
+-- drops item sections left empty. Runs once, when the window is built.
+local function addModuleSettings()
+	local byId = {}
+	for _, sec in ipairs(SECTIONS) do byId[sec.id] = sec end
+	for _, m in ipairs(HB.modules) do
+		if m.enabled then
+			for secId, items in pairs(m.options or {}) do
+				local sec = byId[secId]
+				assert(sec and sec.items, "module " .. m.id .. ": no settings section " .. tostring(secId))
+				for _, it in ipairs(items) do sec.items[#sec.items + 1] = it end
+			end
+		end
+	end
+	for i = #SECTIONS, 1, -1 do
+		local sec = SECTIONS[i]
+		if sec.items and #sec.items == 0 then table.remove(SECTIONS, i) end
+	end
+end
 
 -- the quick settings popup: display settings of the team frame on this account
 local QUICK = {
@@ -324,6 +277,36 @@ local function teamSection(pane, width, refreshers)
 	return note(pane, y, width, "Each follower accepts a new leader once in a popup (or /hb accept). The healer is the character with the healer role.")
 end
 
+-- One switch per module. A change takes effect at the next /reload.
+local function moduleSection(pane, width, refreshers)
+	local y = note(pane, -4, width, "Switch a part of HaploBox off or on. Takes effect after /reload.")
+	for _, m in ipairs(HB.modules) do
+		local cb = CreateFrame("CheckButton", nil, pane, "UICheckButtonTemplate")
+		cb:SetPoint("TOPLEFT", 4, y)
+		cb:SetSize(24, 24)
+		local text = (type(cb.Text) == "table" and cb.Text) or (type(cb.text) == "table" and cb.text)
+			or cb:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		text:ClearAllPoints()
+		text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
+		text:SetWidth(width - 34)
+		text:SetJustifyH("LEFT")
+		cb:SetScript("OnClick", function(self)
+			HB.SetModuleOn(m.id, self:GetChecked() and true or false)
+			HB.RefreshSettingsViews()
+		end)
+		cb.key = "module:" .. m.id
+		controls[cb.key] = { cb }
+		refreshers[#refreshers + 1] = function()
+			local on = HB.IsModuleOn(m.id)
+			cb:SetChecked(on)
+			text:SetText((m.title or m.id) .. (m.default and "" or " |cff888888(off by default)|r")
+				.. (on ~= m.enabled and " |cffffaa00(after /reload)|r" or ""))
+		end
+		y = y - 26
+	end
+	return y
+end
+
 local function soundSection(pane, width, sec, refreshers)
 	local y = note(pane, -4, width, "A SOUNDKIT name (RAID_WARNING), a sound kit id, file:<id> or a file path. Empty = off.")
 	for _, s in ipairs(sec.sounds) do
@@ -362,10 +345,7 @@ local function soundSection(pane, width, sec, refreshers)
 end
 
 function HB.CreateOptions()
-	-- the Gathering section only while the nodes module is on
-	if not HB.IsModuleOn("nodes") then
-		for i = #SECTIONS, 1, -1 do if SECTIONS[i].id == "nodes" then table.remove(SECTIONS, i) end end
-	end
+	addModuleSettings()
 	local T = HB.THEME or {}
 	local outer = CreateFrame("Frame", "HaploBoxOptions")
 	outer.name = "HaploBox"
@@ -444,6 +424,8 @@ function HB.CreateOptions()
 			y = teamSection(body, width, refreshers)
 		elseif sec.sounds then
 			y = soundSection(body, width, sec, refreshers)
+		elseif sec.modules then
+			y = moduleSection(body, width, refreshers)
 		else
 			y = -4
 			for _, it in ipairs(sec.items) do
@@ -524,12 +506,14 @@ local function createQuick()
 	quick.controls = {}
 	local y = -28
 	for _, key in ipairs(QUICK) do
-		local it = findItem(key)
-		local r, c1, c2
-		y, r, c1, c2 = control(quick, it, y, 260)
-		if r then refreshers[#refreshers + 1] = r end
-		quick.controls[key] = c1
-		if c2 then quick.controls[key .. "-"] = c2 end
+		local it = findItem(key)  -- nil while the team frame module is off
+		if it then
+			local r, c1, c2
+			y, r, c1, c2 = control(quick, it, y, 260)
+			if r then refreshers[#refreshers + 1] = r end
+			quick.controls[key] = c1
+			if c2 then quick.controls[key .. "-"] = c2 end
+		end
 	end
 	quick.deferred = quick:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
 	quick.deferred:SetPoint("TOPLEFT", 10, y - 2)
@@ -570,6 +554,7 @@ end
 -- Opens the quick settings next to anchor (the gear, the TEAM line), or in the middle
 -- of the screen. Pressing the same place again closes it.
 function HB.ToggleQuickSettings(anchor)
+	if not HB.GetModule("teamframe").enabled then HB.print("the team frame is switched off") return end
 	if not quick then createQuick() end
 	if quick:IsShown() and (anchor == nil or quick.anchor == anchor) then quick:Hide() return end
 	quick.anchor = anchor

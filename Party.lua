@@ -6,7 +6,66 @@
 -- FontStrings, never into Lua arithmetic or comparisons.
 local HB = HaploBox
 
-local M = HB.NewModule("teamframe", { title = "Team frame" })
+local M = HB.NewModule("teamframe", {
+	title = "Team frame",
+	defaults = {
+		teamFrame           = "auto", -- team frame on this toon: "auto" (only if it is the leader), "show" or "hide"
+		partyFrameSolo      = false,  -- also show it when not in a group
+		partyScale          = 1,
+		teamLocked          = false,  -- team frame: locked in place (unlocked shows a drag bar and resize corner)
+		teamClassColors     = true,   -- team frame: names and health bars in class colours
+		teamShowXP          = true,   -- team frame: level and XP bar
+		teamShowGold        = true,   -- team frame: gold per toon and the team total
+		teamShowBags        = true,   -- team frame: free bag slots per toon and the team total
+		teamShowAmmo        = true,   -- team frame: ammo left, for toons with a bow, gun or crossbow
+		teamShowBuffs       = true,   -- team frame: buffs from the group (a minute or longer) with timers
+		teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's, else the team's own)
+		teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
+		teamManaRule        = true,   -- team frame: five-second mana rule timer (Classic Era only)
+		teamHeader          = true,   -- party rows from the game's secure group header (#2)
+		teamView            = "main", -- team frame on this account: "main" or "mini" (Mini Heal: big health tiles)
+		teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
+		teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
+		teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
+		teamBuffOverview    = false,  -- separate window: every member's buffs
+		teamDebuffOverview  = false,  -- separate window: every member's debuffs
+	},
+	options = {
+		frame = {
+			{ "teamFrame", "cycle", "Show the team frame", choices = { "auto", "show", "hide" },
+				text = { auto = "leader only", show = "always", hide = "never" },
+				help = "leader only: shown on the team leader. Also /hb frame auto|show|hide." },
+			{ "teamView", "cycle", "View", choices = { "main", "mini" }, text = { main = "main", mini = "Mini Heal" },
+				help = "Mini Heal: one big health tile per member for small windows. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini." },
+			{ "teamLocked", "toggle", "Lock it in place (unlock to move and resize)" },
+			{ "partyScale", "scale", "Scale" },
+			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
+			{ "teamClassColors", "toggle", "Class colours" },
+			{ "teamShowXP", "toggle", "Level and XP bar" },
+			{ "teamShowGold", "toggle", "Gold per character and team total" },
+			{ "teamShowBags", "toggle", "Free bag slots per character and team total" },
+			{ "teamShowAmmo", "toggle", "Ammo left (characters with a bow, gun or crossbow)",
+				help = "Shown after the bag slots. Amber at the low mark, red when out." },
+			{ "teamShowBuffs", "toggle", "Group buffs with timers" },
+			{ "teamHealPrediction", "toggle", "Incoming heals on the health bars",
+				help = "From the game where it reports them, else from the team's own healers (estimates)." },
+			{ "teamCastBars", "toggle", "Cast and channel bar on the health bars" },
+			{ "teamManaRule", "toggle", "Five-second mana rule timer on the mana bars (Classic Era only)" },
+			{ "teamShowHots", "toggle", "Heal-over-time icons on the health bars" },
+			{ "teamHotNames", "text", "Heal-over-time spells",
+				help = "Spell names, comma separated. Empty: Renew, Rejuvenation, Regrowth, Lifebloom, Wild Growth, Riptide." },
+			{ "teamRequiredBuffs", "text", "Buffs everyone should have",
+				help = "Buff names, comma separated, e.g. Power Word: Fortitude, Arcane Intellect. A row names the missing ones. Empty: off." },
+			{ "teamBuffOverview", "toggle", "Window: every member's buffs" },
+			{ "teamDebuffOverview", "toggle", "Window: every member's debuffs" },
+			{ "reset", "action", "Reset position and size", run = function() HB.ResetPartyPosition() end },
+		},
+		advanced = {
+			{ "teamHeader", "toggle", "Secure team rows in a party (turn off if the team frame misbehaves)",
+				help = "On: the game keeps each row on its character, also in combat. Off: the older rows, which dim and show ? when the group changes in combat." },
+		},
+	},
+})
 
 local BOX_W, GAP = 56, 3  -- row width and height are settings (teamW, teamRowH)
 local MEDIA = "Interface\\AddOns\\HaploBox\\Media\\"

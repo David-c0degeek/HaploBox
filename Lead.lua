@@ -23,6 +23,12 @@ local M = HB.NewModule("lead", {
 	defaults = {
 		leadButton = true,  -- a Lead button on team members that are not the leader (#4)
 	},
+	options = {
+		follow = {
+			{ "leadButton", "toggle", "Lead button: click it to take over as leader", who = "followers",
+				help = "Shown on team members that are not the leader, in a party (also with someone outside the team in it). Works in combat; Shift-drag to move. Same as /hb lead." },
+		},
+	},
 })
 
 local MAX_EPOCH = 4102444800  -- year 2100; anything larger is not a real time

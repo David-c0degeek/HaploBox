@@ -18,6 +18,16 @@ local M = HB.NewModule("quests", {
 		followAbandonQuests = true,     -- followers: abandon a quest when the leader asks
 		shareErrorAlert     = true,
 	},
+	options = {
+		quests = {
+			{ "autoAcceptShared", "toggle", "Accept quests shared by a team member" },
+			{ "autoShareQuests", "cycle", "Share quests I accept", choices = { "leader", "all", "off" },
+				text = { leader = "if I lead", all = "always", off = "never" } },
+			{ "askAbandonQuests", "toggle", "When I abandon a quest, ask to abandon it on the followers", who = "leader" },
+			{ "followAbandonQuests", "toggle", "Abandon a quest when the leader asks", who = "followers" },
+			{ "shareErrorAlert", "toggle", "Sound and message when a quest share fails" },
+		},
+	},
 })
 
 local POPUP = "HAPLOBOX_ABANDON_TEAM"

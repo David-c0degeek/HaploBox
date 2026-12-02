@@ -15,6 +15,12 @@ local M = HB.NewModule("whispers", {
 		forwardWhispers = true,  -- followers: forward whispers from outside the team to the leader
 		relayReplies    = true,  -- followers: pass the leader's replies on to the last whisperer
 	},
+	options = {
+		whispers = {
+			{ "forwardWhispers", "toggle", "Forward whispers from outside the team to the leader", who = "followers" },
+			{ "relayReplies", "toggle", "Pass the leader's replies on (leader whispers this character, or /hb r)", who = "followers" },
+		},
+	},
 })
 
 local RELAY_WINDOW = 300

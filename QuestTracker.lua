@@ -6,6 +6,11 @@ local M = HB.NewModule("questtracker", {
 	defaults = {
 		hideQuestTracker = true,  -- hide Blizzard's quest tracker (objective tracker)
 	},
+	options = {
+		quests = {
+			{ "hideQuestTracker", "toggle", "Hide Blizzard's quest tracker" },
+		},
+	},
 })
 
 -- Hides Blizzard's quest tracker. On WoW Forever the objective tracker shows itself

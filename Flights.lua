@@ -6,6 +6,11 @@ local M = HB.NewModule("flights", {
 	defaults = {
 		followFlights = true,  -- followers: fly to the leader's flight destination when their flight map opens
 	},
+	options = {
+		quests = {
+			{ "followFlights", "toggle", "Fly to the leader's flight destination when my flight map opens", who = "followers" },
+		},
+	},
 })
 
 -- When the leader takes a flight, it sends the destination name ("P|<name>").
