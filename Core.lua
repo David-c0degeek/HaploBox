@@ -35,6 +35,7 @@ local DEFAULTS = {
 		whisperIn    = "TELL_MESSAGE",
 		bagsFull     = false,
 		ammoLow      = false,
+		suppliesLow  = false,
 	},
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
 	autoRoleCheck       = true,
@@ -712,7 +713,10 @@ end
 -- and when asked with F|?. ammo is empty when unknown or not used; older builds send
 -- seven fields and ignore the eighth.
 HB.stats = {}
-local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo" }
+-- water, food and stones (conjured supplies, Supplies.lua) are empty when that part
+-- is off; older builds ignore them.
+local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones" }
+local SUPPLY_FIELDS = { water = true, food = true, stones = true }
 local function num(v)
 	if v == nil or secret(v) then return nil end
 	return tonumber(v)
@@ -788,12 +792,14 @@ local function myStats()
 	s.copper = num(GetMoney and GetMoney())
 	s.free, s.slots = bagSpace()
 	s.ammo = ammoCount()
+	if HB.SupplyCounts then s.water, s.food, s.stones = HB.SupplyCounts() end
 	return s
 end
 
-local function statsMsg(s)
+-- omit: keys left out (for comparing the rest)
+local function statsMsg(s, omit)
 	local t = {}
-	for i, k in ipairs(STAT_FIELDS) do t[i] = s[k] and tostring(math.floor(s[k])) or "" end
+	for i, k in ipairs(STAT_FIELDS) do t[i] = (s[k] and not (omit and omit[k])) and tostring(math.floor(s[k])) or "" end
 	return "S|" .. table.concat(t, "|")
 end
 
@@ -810,6 +816,10 @@ local function onStats(sender, ...)
 	if not inGroup(sender) then return end  -- a team member, and in my group
 	local v, s = { ... }, {}
 	for i, k in ipairs(STAT_FIELDS) do s[k] = tonumber(v[i]) end
+	for k in pairs(SUPPLY_FIELDS) do  -- whole counts 0..9999, else unknown
+		local n = s[k]
+		if n and (n ~= math.floor(n) or n < 0 or n > 9999) then s[k] = nil end
+	end
 	setStats(sender, s)
 end
 
@@ -820,8 +830,10 @@ local statsPending, lastStatsMsg = false, nil
 -- is not certain yet, a follower sends them to the leader alone and the leader sends
 -- none. Each queued copy is checked again when it goes out.
 local function mixedParty() return HB.GroupStatus() == "mixed" and not IsInRaid() end
+local lastStatsSent  -- the stats in lastStatsMsg
 local function sendStats()
-	lastStatsMsg = statsMsg(myStats())
+	lastStatsSent = myStats()
+	lastStatsMsg = statsMsg(lastStatsSent)
 	if not IsInGroup() then return end
 	if HB.GroupStatus() == "team" then
 		enqueue(lastStatsMsg, nil, "S", nil, nil, function() return HB.GroupStatus() == "team" end)
@@ -848,21 +860,32 @@ local function sendStats()
 end
 -- Every shot changes the ammo count, so a change in ammo alone goes out at most every
 -- 5 seconds (the last count always follows); running out goes at once.
+-- Supply counts alone wait for the end of combat (no extra messages in a fight);
+-- any other change carries the newest counts with it.
 local AMMO_EVERY = 5
-local lastStatsAt, ammoWait = nil, false
-local function withoutAmmo(msg) return msg and msg:match("^(.*)|[^|]*$") end
+local AMMO_AND_SUPPLIES = { ammo = true, water = true, food = true, stones = true }
+local lastStatsAt, ammoWait, supplyWait = nil, false, false
 local function flushStats()
-	local msg = statsMsg(myStats())
-	if msg == lastStatsMsg then return end
-	local ammo = myStats().ammo
-	local wait = lastStatsAt and (lastStatsAt + AMMO_EVERY - GetTime()) or 0
-	if withoutAmmo(msg) == withoutAmmo(lastStatsMsg) and ammo ~= 0 and wait > 0 then
-		if not ammoWait then
-			ammoWait = true
-			C_Timer.After(wait, function() ammoWait = false flushStats() end)
+	local s = myStats()
+	local msg = statsMsg(s)
+	if msg == lastStatsMsg then supplyWait = false return end
+	local last = lastStatsSent
+	if last and statsMsg(s, AMMO_AND_SUPPLIES) == statsMsg(last, AMMO_AND_SUPPLIES) then
+		if s.ammo ~= last.ammo then
+			local wait = lastStatsAt and (lastStatsAt + AMMO_EVERY - GetTime()) or 0
+			if s.ammo ~= 0 and wait > 0 then
+				if not ammoWait then
+					ammoWait = true
+					C_Timer.After(wait, function() ammoWait = false flushStats() end)
+				end
+				return
+			end
+		elseif InCombatLockdown() then
+			supplyWait = true
+			return
 		end
-		return
 	end
+	supplyWait = false
 	lastStatsAt = GetTime()
 	sendStats()
 end
@@ -1087,7 +1110,7 @@ end
 --   F     toon -> group        F|S|<target>, F|X: follow changes;      team
 --                              F|? asks all; F|s|<target>, F|x answer
 --   T     toon -> group        T|<focus name> (empty: no focus)        team
---   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo team
+--   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones team
 --   E     follower -> group    E|<error code> (see Alerts.lua)         team
 --   P     leader -> group      P|<flight destination name>             leader
 --   D     leader -> group      D|release or D|resurrect                 leader
@@ -1309,6 +1332,7 @@ function handlers.PLAYER_REGEN_ENABLED()
 	-- before the parts' handlers: a profile switch that waited comes first
 	if HB.Profiles then HB.Profiles.CombatEnded() end
 	if offerAfterCombat then HB.ShowTeamOffer() end
+	if supplyWait then flushStats() end  -- supply counts held during the fight
 end
 
 -- Party role icon and group finder roles from my team role.
@@ -1410,6 +1434,7 @@ local FRAME_KEYS = {
 	teamShowAmmo = true, teamView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamManaRule = true, teamShowHots = true,
 	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
 	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true,
+	teamShowSupplies = true,
 }
 
 -- a value a setting may take, cleaned (trimmed, rounded), or nil
@@ -1494,7 +1519,7 @@ local function help()
 	print_("  /hb team - on the leader, in a party: make this group the team and send it to every toon")
 	print_("  /hb team show - list the team")
 	print_("  /hb role tank|healer|dps - your role (also in the options panel); sent to the group, sets your party role")
-	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow mountOn mountOff")
+	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow suppliesLow mountOn mountOff")
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: only when it is the leader)")
 	print_("  /hb profile [name|auto] - the profile this character uses; a name picks one, auto goes back to the role's")

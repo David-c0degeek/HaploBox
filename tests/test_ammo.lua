@@ -30,7 +30,7 @@ local function lastStats()
 	local s = sentMatching("^S|")
 	return s[#s] and s[#s].msg
 end
-local function ammoField() return (lastStats() or ""):match("|([^|]*)$") end
+local function ammoField() return (lastStats() or ""):match("^S|" .. ("[^|]*|"):rep(7) .. "([^|]*)") end
 local function statsNow()
 	addon("Haplo", "F|?")
 	advance(1.5)

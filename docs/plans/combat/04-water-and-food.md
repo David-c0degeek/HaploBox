@@ -14,7 +14,7 @@ The team sees each member's water, food and healthstones, and the conjurer (mage
 ## Boxes
 - [ ] **04.1** (agent) Team stock: each toon reports its water, food and healthstone counts on change; the team frame shows them; low-stock alert to the leader; tests including cold load.
 - [ ] **04.2** (agent) Trade fill: on a trade with a teammate, each click places one stack of that member's configured item (split to the amount still needed) or starts one conjure when stock is short; accepting the trade stays the player's own click. Before every click HaploBox re-checks the trade partner, that the trade is still the same one (closing and reopening starts over), and the bag slot and count. Never in combat; only configured items. Stock counts and team messages only inform; they never start an action. Tests.
-- [ ] **04.3** (product-owner) In game: the mage feeds the team through trades.
+- [ ] **04.3** (product-owner) In game: the mage feeds the team through trades; also confirm the counts on the team frame and that no healthstone warning is wanted (D013).
 
 ## Hindsight checkpoint
 - [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
@@ -23,3 +23,7 @@ The team sees each member's water, food and healthstones, and the conjurer (mage
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-02 · slice 1 · — · owner answers recorded (D013); integration analysis filled.
+- 2026-12-02 · slice 2 · 04.1 · Supplies.lua (module supplies, Water Dispenser tables with MIT credit): bag counts of conjured water, food and healthstones in three new S fields (unknown vs 0 kept, values checked, held in combat when alone), team-frame text with low/out colours for who needs it, the leader's low/out warning between known counts while a mage is in the team (no healthstone warning, owner confirms in 04.3), sound event suppliesLow; README credits. Tests 493/493 (9 new; the ammo test reads its field by position now).
+- 2026-12-02 · slice 3 · 04.1 · review round 1: full MIT notice shipped (Licenses/Water-Dispenser-LICENSE.txt, pointed to from Supplies.lua and README); the stats line measures its text: all counts when they fit before the gold, else only the low ones, else none, and the buffs get the measured room between; full counts in the member's unit tooltip and /hb supplies; a failed item read makes that kind unknown; mixed-party and part-off receiver tests; unused helper dropped. Tests 498/498.
+- 2026-12-02 · slice 4 · 04.1 · review round 2: when auras cannot be read, the last good buff list is laid out again in the room there is now (not left in place). Tests 499/499.
+- 2026-12-02 · slice 5 · 04.1 · review round 3: the kept buff list is tied to the character and unit it was read for; someone else behind the same unit gets none. Tests 500/500.

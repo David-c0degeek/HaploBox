@@ -28,6 +28,7 @@ Lead.lua
 Cast.lua
 Dispels.lua
 ClickCast.lua
+Supplies.lua
 SpellMacros.lua
 Nodes.lua
 Heals.lua

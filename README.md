@@ -32,6 +32,7 @@ Each row is one character:
 - **XP bar** in purple with the percentage on it, and rested XP as a blue extension. Hidden at max level.
 - **Free bag slots** (bottom left). Amber at 5 or fewer, red when the bags are full.
 - **Ammo left** (after the bag slots), only for a character with a bow, gun or crossbow: the count of the ammo in its ammo slot, all stacks in the bags included. Amber at the low mark (200 unless you pick 100, 400 or 1000 in Settings > Group & loot), red at 0. Changes in ammo alone reach the leader at most every 5 seconds; running out shows at once. Not yet checked in the game.
+- **Conjured water, food and healthstones** (after the ammo): what each character carries in its bags of the mage's water and food and the warlock's healthstones. For a member who needs it (water: mana users except mages; food: everyone but mages) amber below 5 and red at 0. Counts that change in a fight are sent when it ends. On a narrow frame only the low ones show; the full counts are in the member's tooltip and `/hb supplies`. Settings > Team frame, part **Water, food and healthstones**.
 - **Buffs** (bottom middle) cast by your group, with the time left on each icon. Only buffs of a minute or longer, so procs, stances and food stay out. A buff with 2 minutes or less turns red. When there is no room, `+2` shows how many more there are.
 - **Gold** (bottom right), kept short: `128g`, `52g 13s`, `85s 20c`.
 - **Focus** (crosshair, top right): the target that character has on focus. A dash means no focus.
@@ -117,7 +118,7 @@ When a follower stops following, the leader gets a raid warning and a sound. Onl
 
 ![Raid warning on the leader's screen: Nyra stopped following!](docs/leader-alert.png)
 
-Followers also send their cast errors (out of range, no line of sight, out of mana, target not in front) to the leader's chat, so you know why the mage is not casting. And when a follower's bags fill up, or its ammo runs low or out, the leader gets a message (once each; a refill re-arms it).
+Followers also send their cast errors (out of range, no line of sight, out of mana, target not in front) to the leader's chat, so you know why the mage is not casting. And when a follower's bags fill up, its ammo runs low or out, or it runs low on (below 5) or out of conjured water or food while a mage is in the team, the leader gets a message (once each; a refill to 5 or more re-arms it; the first count heard never warns).
 
 ---
 
@@ -195,6 +196,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Assisted casting | the HaploBoxAssist, HaploBoxHelp and HaploBoxHealTank buttons; `/hb cast` | on |
 | Dispels | team rows coloured by the harmful effects you can remove, and the decurse bar | on |
 | Click-casting | spells and macros on mouse buttons on the team rows and pet bars | on |
+| Water, food and healthstones | conjured supplies per member on the team frame, low-stock warning for the leader | on |
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |
@@ -304,6 +306,7 @@ Every sound can be changed or switched off in the options panel or with `/hb sou
 | `whisperIn` | Leader: a forwarded whisper came in. |
 | `bagsFull` | Leader: a character's bags are full (off by default). |
 | `ammoLow` | Leader: a character's ammo is low or out (off by default). |
+| `suppliesLow` | Leader: a character's conjured water or food is low or out (off by default). |
 | `mountOn` / `mountOff` | Passenger mount on or off (off by default). |
 
 A sound value can be:
@@ -337,7 +340,7 @@ To check changes outside the game, run `python tests/run.py` (needs `pip install
 
 - **Communication:** every character talks over a hidden addon channel (`HaploBox`) in party or raid. Nothing appears in chat. Messages wait in a short queue so that a whole team logging in at once stays under the game's limit for addon messages.
 - **Trust:** a character takes a team only from the leader it already has, or after `/hb accept`. Invites, flights and reply relays come only from that leader, and follow, focus, stats and error reports count only from team members.
-- **Each character reports itself:** follow state, follow target, focus, level, XP, gold, bag space and ammo are sent when they change (stats at most once a second, ammo alone at most every 5 seconds), and again when someone joins or logs in. The game only gives these numbers for your own character, so every character needs HaploBox, ideally the same version.
+- **Each character reports itself:** follow state, follow target, focus, level, XP, gold, bag space, ammo and conjured supplies are sent when they change (stats at most once a second, ammo alone at most every 5 seconds, supplies alone not during a fight), and again when someone joins or logs in. The game only gives these numbers for your own character, so every character needs HaploBox, ideally the same version.
 - **Whispers:** a follower forwards a whisper to the leader as a private addon whisper, not to the group. Long whispers are split into parts and joined again on the leader. If the game hides a whisper's text from addons, the leader still sees who whispered.
 - **Secret values:** newer clients can hide health values from addons. HaploBox only passes them to status bars and text, never to its own calculations, so it keeps working where other frames throw errors.
 - **Combat:** the rows are secure unit buttons. WoW does not allow them to be moved, resized or rebuilt in combat, so those changes wait until combat ends.
@@ -361,4 +364,5 @@ To check changes outside the game, run `python tests/run.py` (needs `pip install
 ## Credits
 
 - **JCDR**: the visual concepts for the team frame (layout, status box, focus display), plus brainstorming and many of the ideas behind HaploBox.
+- **Water Dispenser** by Gogo1951 (MIT License, Copyright (c) 2026-present Gogo1951; full text in `Licenses/Water-Dispenser-LICENSE.txt`): the conjured water, food and healthstone tables and the default amounts per class.
 - Fira Sans (Medium and Bold), © The Mozilla Foundation and Telefonica S.A., under the SIL Open Font License 1.1 (`Media/Fonts/FiraSans-OFL.txt`).

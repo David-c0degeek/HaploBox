@@ -262,7 +262,8 @@ local frameMethods = {
 	CopyFontObject = function(self, other) self.font, self.fontSize, self.fontFlags = other:GetFont() end,
 	GetEffectiveScale = function(self) return self.scale or 1 end,
 	SetScale = function(self, v) self.scale = v end,
-	GetStringWidth = function() return 10 end,
+	-- W.textWidth(text): a width model for layout tests; else 10
+	GetStringWidth = function(self) return W.textWidth and W.textWidth(self.text or "") or 10 end,
 	IsShown = function(self) return self.shown ~= false end,
 	Show = function(self) self.shown = true if self.isHeader then headerUpdate(self) end end,
 	Hide = function(self) self.shown = false end,

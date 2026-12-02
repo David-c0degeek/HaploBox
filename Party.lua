@@ -340,7 +340,7 @@ local function sizeRow(r)
 	r.buffMax = math.max(1, math.floor((W - 120) / BUFF_STEP))
 	r.moneyText:SetShown(not small and HB.db.teamShowGold and true or false)
 	r.bagIcon:SetShown(not small and HB.db.teamShowBags and true or false)
-	r.bagText:SetShown(not small and (HB.db.teamShowBags or HB.db.teamShowAmmo) and true or false)
+	r.bagText:SetShown(not small and (HB.db.teamShowBags or HB.db.teamShowAmmo or HB.db.teamShowSupplies) and true or false)
 	r.box:ClearAllPoints()
 	r.box:SetPoint("TOPLEFT", r, "TOPLEFT", W + GAP, 0)
 	r.box:SetSize(BOX_W, FH)
@@ -728,20 +728,43 @@ local function updateStats(r)
 	-- ammo after the bag count, only for a toon that reports some (a bow, gun or crossbow)
 	local ammo = HB.db.teamShowAmmo and s and s.ammo
 	local ammoText = ammo and (AMMO_ICON .. ammoColor(ammo) .. ammo .. "|r") or ""
-	if not HB.db.teamShowBags then
-		r.bagText:SetText(ammoText)  -- the text is shown for the ammo alone; the bag icon is hidden
-	elseif s and s.free then
-		r.bagText:SetText(bagColor(s.free) .. s.free .. "|r" .. (ammo and "  " or "") .. ammoText)
-		r.bagIcon:SetAlpha(1)
-	else
-		r.bagText:SetText("|cff777777-|r" .. (ammo and "  " or "") .. ammoText)
-		r.bagIcon:SetAlpha(0.35)
-	end
-	if (ammo and true or false) ~= (r.ammoShown or false) then
-		r.ammoShown = ammo and true or false
-		updateBuffs(r)  -- the ammo count takes room from the buffs
-	end
 	r.moneyText:SetText(s and s.copper and HB.FormatMoney(s.copper, true) or "|cff777777-|r")
+	local function line(extra)
+		local tail = ammoText .. ((extra ~= "" and ammoText ~= "") and "  " or "") .. extra
+		local some = tail ~= ""
+		if not HB.db.teamShowBags then
+			r.bagText:SetText(tail)  -- the text is shown for the ammo alone; the bag icon is hidden
+		elseif s and s.free then
+			r.bagText:SetText(bagColor(s.free) .. s.free .. "|r" .. (some and "  " or "") .. tail)
+			r.bagIcon:SetAlpha(1)
+		else
+			r.bagText:SetText("|cff777777-|r" .. (some and "  " or "") .. tail)
+			r.bagIcon:SetAlpha(0.35)
+		end
+	end
+	-- conjured water, food and healthstones after that (Supplies.lua), when that part
+	-- runs: all of them when they fit before the gold, else only the low ones, else none
+	local leftX = 6 + 13 + 3
+	local moneyW = r.moneyText:IsShown() and (r.moneyText:GetStringWidth() or 0) + 8 or 0
+	local room = rowW() - 6 - moneyW - leftX
+	line("")
+	if HB.SupplyText then
+		for _, short in ipairs({ false, true }) do
+			local extra = HB.SupplyText(r.name, s, short)
+			if extra ~= "" then
+				line(extra)
+				if (r.bagText:GetStringWidth() or 0) <= room then break end
+				line("")
+			end
+		end
+	end
+	local textW = r.bagText:IsShown() and (r.bagText:GetStringWidth() or 0) or 0
+	local lineLeft, lineRight = leftX + textW, moneyW + 6
+	if (ammo and true or false) ~= (r.ammoShown or false) or lineLeft ~= r.lineLeft or lineRight ~= r.lineRight then
+		r.ammoShown = ammo and true or false
+		r.lineLeft, r.lineRight = lineLeft, lineRight
+		updateBuffs(r)  -- the counts on the left and the gold on the right take room from the buffs
+	end
 end
 
 -- ---------------------------------------------------------------- buffs
@@ -831,13 +854,27 @@ function updateBuffs(r)
 	local list = {}
 	if show then
 		local ok, res = pcall(readBuffs, r.unit)
-		if not ok then return end  -- hidden right now: keep what is shown
-		list = res
+		-- hidden right now: keep the last good list, laid out again in the room there is now,
+		-- but only while the same character is behind the same unit (a list never moves
+		-- to someone else)
+		local who = HB.UnitIdent(r.unit)
+		who = type(who) == "string" and not secret(who) and HB.Norm(who) or nil
+		if ok then
+			r.lastBuffs = { unit = r.unit, who = who, list = res }
+			list = res
+		else
+			local c = r.lastBuffs
+			list = (c and who and c.who == who and c.unit == r.unit) and c.list or {}
+		end
 	end
+	-- the buffs sit centred between the counts on the left and the gold on the right
 	local max = r.buffMax or 5
-	if r.ammoShown then max = math.max(1, max - 2) end
+	if r.lineLeft then
+		local half = math.min(rowW() / 2 - r.lineLeft, rowW() / 2 - (r.lineRight or 0)) - 4
+		max = math.min(max, math.max(0, math.floor((2 * half + 2) / BUFF_STEP)))
+	end
 	local n = #list
-	local shown = n > max and (max - 1) or n
+	local shown = n > max and math.max(0, max - 1) or n
 	local width = shown * BUFF_STEP - 2 + (n > shown and 20 or 0)
 	local x = rowW() / 2 - width / 2
 	local y = lineH() / 2
@@ -853,7 +890,7 @@ function updateBuffs(r)
 			b:Hide()
 		end
 	end
-	if n > shown then
+	if n > shown and max > 0 then  -- no room at all: no "+n" either
 		r.buffMore:ClearAllPoints()
 		r.buffMore:SetPoint("LEFT", r, "BOTTOMLEFT", x + shown * BUFF_STEP, y)
 		r.buffMore:SetText("+" .. (n - shown))
