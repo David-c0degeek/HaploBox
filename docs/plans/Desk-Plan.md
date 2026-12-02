@@ -146,7 +146,7 @@ Rollback: main keeps the Foundation merge (0177e49); this plan works on branch a
 | [x] | 01 | `docs/plans/desk/01-bring-in-desk.md` | DONE | agent: 5; product-owner: 2 | yes |
 | [x] | 02 | `docs/plans/desk/02-main-window-detection.md` | DONE | agent: 2; product-owner: 1 | yes |
 | [x] | 03 | `docs/plans/desk/03-desk-knows-the-team.md` | DONE | agent: 3; product-owner: 1 | yes |
-| [ ] | 04 | `docs/plans/desk/04-window-slots-per-role.md` | TODO | agent: 3; product-owner: 2 | yes |
+| [x] | 04 | `docs/plans/desk/04-window-slots-per-role.md` | DONE | agent: 3; product-owner: 2 | yes |
 
 ---
 

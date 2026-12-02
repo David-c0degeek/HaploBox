@@ -14,11 +14,18 @@ Found (2026-12-02): WindowManager.SlotFor(account, main) gave account n slot n a
 - [x] **04.2** (agent) Desk places windows by role from 03's team data, with the owner's rules from 04.1; account hotkeys and swaps keep working; tests.
 - [x] **04.3** (agent) The addon picks a layout per window size (main or follower slot) on top of the profile by role; switching follows 02's detection; tests.
 - [x] **04.4** (agent) Docs for team layouts in README and desk/README.md.
-- [ ] **04.5** (product-owner) Owner plays with layouts per role and confirms.
+- [x] **04.5** (product-owner) Owner plays with layouts per role and confirms.
 
 ## Hindsight checkpoint
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+Captain Hindsight, 2026-12-02:
+- Keep: own slots generalise today's swap formula (account mode unchanged); plans are made before anything changes and applied once, only when swaps have settled; unclear input freezes placement and says why; owner checks on real windows caught two intent gaps (Settings-first launch, account-key order).
+- Fix before closing: none.
+- Record: lessons below; R006 stays open in the roadmap (equal follower slots are a mitigation, not a fix).
+- Risk: 04.3 adds no addon code; follower windows get minimal layouts only when the owner sets up the role profiles, and the follower features (decurse bar, healer frames, node map) belong to later plans.
+- Verdict: CLOSE.
 
 ## Progress log
 - 2026-12-02 · slice 1 · 04.1 · owner answers: slots by role (leader main, healer in a fixed slot the owner picks, tank and damage in the other slots in team order; only with a verified team and every slot's toon set); a swap stays a plain swap (the two windows trade slots); follower windows minimal plus the main-plan asks: decurse bar, healers keep frames to heal, gatherers keep the transparent big node "minimap". Follower-window content (decurse bar, healer frames, gatherer node map) is feature work of its later roadmap plans; 04.3 only makes the addon pick a layout per window size, so those features can use it.
@@ -31,3 +38,4 @@ Found (2026-12-02): WindowManager.SlotFor(account, main) gave account n slot n a
 - 2026-12-02 · slice 8 · 04.5 · owner's first try: Save refused "Placing windows by role is waiting: the team is not confirmed" although the five files agree (team group with HAPLOBOX_DESK_WTF: every account agrees). Likely cause: Desk started with Settings open (Editing skips Rescan), so no client was assigned and the WTF folder was never found. Fix: the WTF folder is found from any running WoW client (Discover), assigned or not; the refusal now includes what Desk sees of the team (TeamView.Describe) so the next one is diagnosable.
 - 2026-12-02 · slice 9 · 04.5, R006 · owner: placing by role works with a toon running ("done"). Owner closed Desk: published 87946c2 build; owner approved equal follower slots: 5-man slots 2-5 now Y 0/348/696/1044, 680x348 each (were 348/347/347/347 with 1 px gaps at 348, 696, 1044) in the install settings.json (copy kept as settings.json.before-equal-slots) and in desk/settings.default.json.
 - 2026-12-02 · slice 10 · 04.5 · owner screenshot: by role put Runeheart in slot 3, Nightheart in 4, Darkheart in 5, because "team order" followed the HaploBox team list (Wildheart, Pureheart, Runeheart, Nightheart, Darkheart) instead of the account keys (F3 Darkheart, F4 Runeheart, F5 Nightheart). Owner's intent ("they always try to be in their own position"): the toons that are not leader or healer keep account-key order. RolePlan now fills the remaining slots by account number; test with a team list in a different order; README and implementation notes updated.
+- 2026-12-02 · slice 11 · 04.5 · owner after a1c6cec: "approved, all good" (leader main, healer slot 2, others in account-key order, swaps right).
