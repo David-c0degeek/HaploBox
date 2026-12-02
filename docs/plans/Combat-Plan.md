@@ -150,7 +150,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/combat/00-tooling-research-and-readiness.md` | IN PROGRESS | agent: 9 | n/a |
+| [x] | 00 | `docs/plans/combat/00-tooling-research-and-readiness.md` | DONE | agent: 9 | n/a |
 | [ ] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | TODO | agent: 3; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/combat/02-healer-frame.md` | TODO | agent: 1; product-owner: 2 | yes |
 | [ ] | 03 | `docs/plans/combat/03-click-casting.md` | TODO | agent: 2; product-owner: 2 | yes |

@@ -31,9 +31,17 @@ Research the stack and the Forever APIs this plan needs before implementation: a
 Baseline green; nothing adopted; commands: `python tests/run.py`; no blockers; the live checks sit in 01.4, 05.4 and 06.1.
 
 ## Hindsight checkpoint
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+Captain Hindsight, 2026-12-02:
+- Keep: source-pinned API notes with file:line; the line between what Lua can read in combat and what it can only display; live checks placed beside the features that need them.
+- Fix before closing: none (review round 1 moved the probe and removed the trade-accept experiment).
+- Record: D008; lesson below.
+- Risk: colour-curve numbers, threat and meter values in combat are still source-only until 01.4 and 06.1; team messages may be blocked for whole instances (05.3).
+- Verdict: CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-02 · slice 1 · 00.1-00.8 · repo, baseline (431/431), API research (api-research.md), capability discovery, D008, live checks placed with their features; owner confirmed decurse buttons like Decursive.
+- 2026-12-02 · slice 2 · 00 close · Hindsight CLOSE after Codex AGREE round 2.
