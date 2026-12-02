@@ -149,7 +149,7 @@ local function commit(m, l, t)
 	lay(m)
 end
 
-local function stopHold(m) if m then m.held, m.holdTime = nil, nil end end
+local function stopHold(m) if m then m.held, m.holdTime, m.heldFor = nil, nil, nil end end
 
 local function select(m)
 	local old = selected
@@ -163,10 +163,11 @@ end
 -- ---------------------------------------------------------------- movers
 local NUDGE = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
 local REPEAT_DELAY, REPEAT_STEP = 0.35, 0.04  -- a held arrow key: first repeat, then every step
+local FAST_AFTER, FAST_STEP = 2, 3  -- held this many seconds: plain steps grow to FAST_STEP
 
--- one step (Shift: ten) in direction d
-local function nudge(m, d)
-	local step = IsShiftKeyDown() and 10 or 1
+-- one step (Shift: ten) in direction d; fast: a key held for a while
+local function nudge(m, d, fast)
+	local step = IsShiftKeyDown() and 10 or (fast and FAST_STEP or 1)
 	local l, t = m:GetLeft(), m:GetTop()
 	if l and t then commit(m, l + d[1] * step, t + d[2] * step) end
 end
@@ -254,7 +255,7 @@ local function createMover(el)
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
 		if self.dragging then return end
 		nudge(self, d)
-		self.held, self.holdTime = key, 0  -- held down: repeats after REPEAT_DELAY
+		self.held, self.holdTime, self.heldFor = key, 0, 0  -- held down: repeats after REPEAT_DELAY
 	end)
 	m:SetScript("OnKeyUp", function(self, key) if self.held == key then stopHold(self) end end)
 	-- runs every frame: repeats a held arrow key, draws guides while dragging
@@ -263,10 +264,11 @@ local function createMover(el)
 		if self.dragging then showGuides(self) return end
 		if not self.held then return end
 		self.holdTime = self.holdTime + (elapsed or 0)
+		self.heldFor = self.heldFor + (elapsed or 0)
 		local n = 0
 		while self.held and self.holdTime >= REPEAT_DELAY and n < 5 do  -- at most 5 steps after a stutter
 			self.holdTime = self.holdTime - REPEAT_STEP
-			nudge(self, NUDGE[self.held])
+			nudge(self, NUDGE[self.held], self.heldFor >= FAST_AFTER)
 			n = n + 1
 		end
 		if n == 5 then self.holdTime = REPEAT_DELAY - REPEAT_STEP end

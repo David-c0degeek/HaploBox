@@ -289,7 +289,7 @@ test("holding an arrow key keeps moving the frame until the key comes up", funct
 	m.scripts.OnUpdate(m, 0.04)
 	W.shift = nil
 	eq(HB.db.partyPos[3], 413, "Shift pressed while held: ten")
-	m.scripts.OnUpdate(m, 5)
+	m.scripts.OnUpdate(m, 1)  -- held 1.43 s: still plain steps
 	eq(HB.db.partyPos[3], 418, "a long stutter adds at most five steps")
 	m.scripts.OnKeyUp(m, "LEFT")
 	m.scripts.OnUpdate(m, 0.04)
@@ -351,5 +351,30 @@ test("while dragging, a red line shows where the frame lines up; none far away, 
 	fire("PLAYER_REGEN_DISABLED")
 	eq(L.x.shown, false, "gone after a combat cancel")
 	W.combat = false
+	done()
+end)
+
+test("an arrow key held for 2 seconds moves a little faster", function()
+	screen()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	HB.Unlock.Open()
+	local m = HB.Unlock.Mover("teamframe")
+	drop(m, 400, 600)
+	m.scripts.OnClick(m, "LeftButton")
+	m.scripts.OnKeyDown(m, "RIGHT")
+	for _ = 1, 49 do m.scripts.OnUpdate(m, 0.04) end  -- 1.96 s
+	local before = HB.db.partyPos[3]
+	m.scripts.OnUpdate(m, 0.04)
+	eq(HB.db.partyPos[3] - before, 3, "after 2 s: 3 per step")
+	W.shift = true
+	m.scripts.OnUpdate(m, 0.04)
+	W.shift = nil
+	eq(HB.db.partyPos[3] - before, 13, "Shift stays 10")
+	m.scripts.OnKeyUp(m, "RIGHT")
+	m.scripts.OnKeyDown(m, "RIGHT")
+	before = HB.db.partyPos[3]
+	m.scripts.OnUpdate(m, 0.35)
+	eq(HB.db.partyPos[3] - before, 1, "a new press starts slow again")
 	done()
 end)
