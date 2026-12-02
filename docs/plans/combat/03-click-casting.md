@@ -8,7 +8,7 @@ To fill before the first box: existing code, behaviour to keep, what is reused o
 Starting points: Party.lua registers rows in ClickCastFrames for Clique today; SpellMacros.lua; the healer frame from 02; EllesmereUI RaidFrames ClickCast (ideas only); Clique (ideas only, all rights reserved).
 
 ## Boxes
-- [ ] **03.1** (product-owner) Choose the binding set to start with and how to edit it (per role profile or per toon).
+- [x] **03.1** (product-owner) Choose the binding set to start with and how to edit it (per role profile or per toon).
 - [ ] **03.2** (agent) Click-cast engine: bindings applied as secure attributes out of combat on HaploBox rows; HaploBox frames stop registering with Clique while this module is on; conflicts with Blizzard click bindings reported; tests including cold load.
 - [ ] **03.3** (agent) Binding editor in the options window (mouse button, modifiers, spell or macro), saved in the profile; tests.
 - [ ] **03.4** (product-owner) In game: the healer heals and removes effects by clicking the healer frame, in combat.
@@ -19,3 +19,4 @@ Starting points: Party.lua registers rows in ClickCastFrames for Clique today; S
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-02 · slice 1 · 03.1 · owner: start with no bindings (left still targets), saved per character, on team rows and pet bars (the decurse bar keeps its fixed cures). Pre-mortem PM-5..PM-7 added.

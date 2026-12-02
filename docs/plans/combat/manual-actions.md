@@ -5,7 +5,7 @@
 | 01.4 | product-owner | In game, in combat: each toon removes what its class can with the decurse bar (one press = one cast, key-down setting on and off); colours per type; a Blizzard click binding does not take over; decide on the warlock pet cure | 01 | TODO | |
 | 02.1 | product-owner | Brainstorm the healer frame | 02 | DONE | Owner 2026-12-02: see D010 |
 | 02.3 | product-owner | Play a dungeon with the healer frame: default on the healer, missing health, aggro, pet bars (summon/dismiss in combat, own pet, click and Clique on pets, range follows owner) | 02 | TODO | |
-| 03.1 | product-owner | Choose the starting bindings and how to edit them | 03 | TODO | |
+| 03.1 | product-owner | Choose the starting bindings and how to edit them | 03 | DONE | Owner 2026-12-02: empty start, per character, rows and pets (D012) |
 | 03.4 | product-owner | Heal and remove effects by clicking the healer frame in combat | 03 | TODO | |
 | 04.3 | product-owner | Mage feeds the team through trades | 04 | TODO | |
 | 05.4 | product-owner | Hazard warnings in a dungeon for player and leader | 05 | TODO | |
