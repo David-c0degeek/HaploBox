@@ -1,0 +1,14 @@
+# Manual actions (Combat plan)
+
+| Box ID | Owner | Action | Source subject | Status | Deferral rationale |
+|---|---|---|---|---|---|
+| 01.4 | product-owner | In game: remove curse, poison, disease and magic with the decurse bar in combat | 01 | TODO | |
+| 02.1 | product-owner | Brainstorm the healer frame | 02 | TODO | |
+| 02.3 | product-owner | Play a dungeon with the healer frame | 02 | TODO | |
+| 03.1 | product-owner | Choose the starting bindings and how to edit them | 03 | TODO | |
+| 03.4 | product-owner | Heal and remove effects by clicking the healer frame in combat | 03 | TODO | |
+| 04.3 | product-owner | Mage feeds the team through trades | 04 | TODO | |
+| 05.4 | product-owner | Hazard warnings in a dungeon for player and leader | 05 | TODO | |
+| 06.3 | product-owner | Use one, two and three meter windows in a dungeon | 06 | TODO | |
+| G.1 | product-owner | Play the branch in game and confirm no regression | gate | TODO | |
+| G.2 | product-owner | Switch off Decursive, Details, GTFO and Water Dispenser once their replacements are checked (Clique stays) | gate | TODO | |
