@@ -126,3 +126,23 @@ test("whisper forwarding switched off: no forwards, no handling of W, no /hb r",
 	SlashCmdList.HAPLOBOX("r")
 	eq(printedMatch("replies to"), false, "off: /hb r is not taken")
 end)
+
+test("team death controls switched off: no buttons and followers ignore D", function()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	login({ modules = { death = false } }, standardTeam("Haplo"))
+	eq(HaploBoxDeathControls, nil, "off: no death controls frame")
+	W.dead = true
+	addon("Haplo", "D|release")
+	eq(W.released, nil, "off: D is ignored")
+end)
+
+test("flights switched off: followers ignore the leader's destination", function()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	login({ modules = { flights = false } }, standardTeam("Haplo"))
+	HB.db.debug = true
+	addon("Haplo", "P|Goldshire")
+	eq(HB.GetModule("flights").enabled, false, "off")
+	eq(printedMatch("leader flies to Goldshire"), false, "off: P is ignored (on, the same message is taken: test_protocol)")
+end)

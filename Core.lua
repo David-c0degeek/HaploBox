@@ -52,7 +52,6 @@ local DEFAULTS = {
 	autoRoleCheck       = true,
 	autoFFA             = true,   -- leader sets free-for-all loot when the group changes
 	autoLeaveWithLeader = false,
-	followFlights       = true,   -- followers: fly to the leader's flight destination when their flight map opens
 	teamFrame           = "auto", -- team frame on this toon: "auto" (only if it is the leader), "show" or "hide"
 	partyFrameSolo      = false,  -- also show it when not in a group
 	partyScale          = 1,
@@ -1391,118 +1390,6 @@ function handlers.UI_ERROR_MESSAGE(_, msg)
 	end
 end
 
--- ---------------------------------------------------------------- flights
--- When the leader takes a flight, it sends the destination name ("P|<name>").
--- A follower flies there as soon as its own flight map is open: right away when it
--- already is, or when it opens within PENDING_FLIGHT seconds. Names are sent instead
--- of node indexes, because the index list differs per toon (known flight paths).
-local PENDING_FLIGHT = 120
-local pendingFlight, pendingFlightUntil
-local taxiNames = {}  -- node index -> name, from the open flight map
-
-local function taxiNodes()
-	local list = {}
-	if NumTaxiNodes and TaxiNodeName then
-		for i = 1, NumTaxiNodes() do
-			local name = TaxiNodeName(i)
-			local kind = TaxiNodeGetType and TaxiNodeGetType(i)
-			if str(name) then list[#list + 1] = { index = i, name = name, ok = kind == nil or kind == "REACHABLE" } end
-		end
-	end
-	if #list == 0 and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and GetTaxiMapID then
-		local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, GetTaxiMapID())
-		if ok and type(nodes) == "table" then
-			local reachable = Enum and Enum.FlightPathState and Enum.FlightPathState.Reachable
-			for _, n in ipairs(nodes) do
-				if str(n.name) and n.slotIndex then
-					list[#list + 1] = { index = n.slotIndex, name = n.name, ok = reachable == nil or n.state == reachable }
-				end
-			end
-		end
-	end
-	return list
-end
-
-local function tryPendingFlight()
-	if not pendingFlight then return end
-	if GetTime() > pendingFlightUntil then pendingFlight = nil return end
-	if UnitOnTaxi and UnitOnTaxi("player") then pendingFlight = nil return end
-	local nodes = taxiNodes()
-	if #nodes == 0 then return end  -- flight map not open yet
-	local want = pendingFlight
-	pendingFlight = nil
-	for _, n in ipairs(nodes) do
-		if n.name == want then
-			if n.ok then
-				print_("flying with the leader to |cffffff00" .. want .. "|r")
-				TakeTaxiNode(n.index)
-			else
-				print_("|cffffaa00can't fly to " .. want .. ":|r not reachable from here")
-			end
-			return
-		end
-	end
-	print_("|cffffaa00can't fly to " .. want .. ":|r flight path not known")
-end
-
-function handlers.TAXIMAP_OPENED()
-	wipe(taxiNames)
-	for _, n in ipairs(taxiNodes()) do taxiNames[n.index] = n.name end
-	if pendingFlight then C_Timer.After(0.2, tryPendingFlight) end
-end
-
-local function onLeaderFlight(sender, dest)
-	if not HB.db.followFlights or not HB.IsLeaderName(sender) or not str(dest) then return end
-	pendingFlight, pendingFlightUntil = dest, GetTime() + PENDING_FLIGHT
-	debug("leader flies to " .. dest)
-	tryPendingFlight()
-end
-
-if TakeTaxiNode then
-	hooksecurefunc("TakeTaxiNode", function(index)
-		if not HB.db or not HB.IAmLeader() then return end
-		local name = taxiNames[index] or (TaxiNodeName and TaxiNodeName(index))
-		if str(name) then send("P|" .. name:gsub("|", "")) end
-	end)
-end
-
--- ---------------------------------------------------------------- team death controls
--- One-shot requests: a toon that is not ready waits for another click.
--- Never queue a resurrection for later or accept spirit-healer penalties.
-local function deathAction(action)
-	if not UnitIsDeadOrGhost("player") then return end
-	local ghost = UnitIsGhost and UnitIsGhost("player")
-	if action == "release" then
-		if not UnitIsGhost or ghost or not RepopMe then return end
-		if IsEncounterSuppressingRelease and IsEncounterSuppressingRelease() then return end
-		if HasNoReleaseAura and HasNoReleaseAura() then return end
-		if IsFalling and IsFalling() and not (IsOutOfBounds and IsOutOfBounds()) then return end
-		RepopMe()
-	elseif action == "resurrect" then
-		if not StaticPopup_Visible or not GetCorpseRecoveryDelay then return end
-		local noTimer = StaticPopup_Visible("RESURRECT_NO_TIMER")
-		if AcceptResurrect and (noTimer or StaticPopup_Visible("RESURRECT")
-			or StaticPopup_Visible("RESURRECT_NO_SICKNESS")) then
-			if noTimer or GetCorpseRecoveryDelay() == 0 then
-				AcceptResurrect()
-				StaticPopup_Hide("RESURRECT")
-				StaticPopup_Hide("RESURRECT_NO_SICKNESS")
-				StaticPopup_Hide("RESURRECT_NO_TIMER")
-			end
-		elseif ghost and RetrieveCorpse and StaticPopup_Visible("RECOVER_CORPSE")
-			and GetCorpseRecoveryDelay() == 0 then
-			RetrieveCorpse()
-		end
-	end
-end
-
-function HB.TeamDeathAction(action)
-	if action ~= "release" and action ~= "resurrect" then return end
-	if not HB.IAmLeader() then print_("only the team leader can do that") return end
-	send("D|" .. action)
-	deathAction(action)
-end
-
 -- ---------------------------------------------------------------- protocol
 -- Every addon message is <kind>|<fields>. The table says who sends each kind to whom,
 -- and whom a receiver accepts it from ("team": a name in this toon's team list,
@@ -1553,7 +1440,7 @@ HB.modules = modules
 -- into a module takes its kind or word out of these lists in the same change, so
 -- each kind and word has one owner.
 local CORE_KINDS = {
-	M = true, R = true, F = true, T = true, S = true, E = true, P = true, D = true,
+	M = true, R = true, F = true, T = true, S = true, E = true,
 	U = true, A = true, Q = true, B = true, H = true, I = true, N = true,
 }
 local CORE_WORDS = {}
@@ -1691,12 +1578,7 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 	if kind == "I" then if HB.OnIncomingHeal then HB.OnIncomingHeal(sender, msg) end return end
 	if kind == "N" then if HB.OnNodeReport then HB.OnNodeReport(sender, msg) end return end
 	if kind == "S" then onStats(sender, select(2, strsplit("|", msg))) return end
-	if kind == "P" then onLeaderFlight(sender, msg:sub(3)) return end
 	local _, code, arg = strsplit("|", msg)
-	if kind == "D" then
-		if msg == "D|release" or msg == "D|resurrect" then deathAction(code) end
-		return
-	end
 	if kind == "M" then onTeamMessage(sender, code, arg) return end
 	if kind == "R" then onRoleMessage(sender, code, arg) return end
 	if kind == "T" then setFocus(sender, code ~= "" and code or nil) return end

@@ -1,6 +1,46 @@
--- Team controls below Blizzard's death/resurrection dialog. Keep our own frame:
--- do not resize, reparent or replace scripts on Blizzard's shared popup frames.
+-- Team death controls: the leader's Release team and Rezz team buttons below
+-- Blizzard's death/resurrection dialog, and the followers' answer to them
+-- (D|release, D|resurrect). Keep our own frame: do not resize, reparent or replace
+-- scripts on Blizzard's shared popup frames.
 local HB = HaploBox
+
+local M = HB.NewModule("death", { title = "Team death controls" })
+
+-- One-shot requests: a toon that is not ready waits for another click.
+-- Never queue a resurrection for later or accept spirit-healer penalties.
+local function deathAction(action)
+	if not UnitIsDeadOrGhost("player") then return end
+	local ghost = UnitIsGhost and UnitIsGhost("player")
+	if action == "release" then
+		if not UnitIsGhost or ghost or not RepopMe then return end
+		if IsEncounterSuppressingRelease and IsEncounterSuppressingRelease() then return end
+		if HasNoReleaseAura and HasNoReleaseAura() then return end
+		if IsFalling and IsFalling() and not (IsOutOfBounds and IsOutOfBounds()) then return end
+		RepopMe()
+	elseif action == "resurrect" then
+		if not StaticPopup_Visible or not GetCorpseRecoveryDelay then return end
+		local noTimer = StaticPopup_Visible("RESURRECT_NO_TIMER")
+		if AcceptResurrect and (noTimer or StaticPopup_Visible("RESURRECT")
+			or StaticPopup_Visible("RESURRECT_NO_SICKNESS")) then
+			if noTimer or GetCorpseRecoveryDelay() == 0 then
+				AcceptResurrect()
+				StaticPopup_Hide("RESURRECT")
+				StaticPopup_Hide("RESURRECT_NO_SICKNESS")
+				StaticPopup_Hide("RESURRECT_NO_TIMER")
+			end
+		elseif ghost and RetrieveCorpse and StaticPopup_Visible("RECOVER_CORPSE")
+			and GetCorpseRecoveryDelay() == 0 then
+			RetrieveCorpse()
+		end
+	end
+end
+
+function HB.TeamDeathAction(action)
+	if action ~= "release" and action ~= "resurrect" then return end
+	if not HB.IAmLeader() then HB.print("only the team leader can do that") return end
+	HB.SendGroup("D|" .. action)
+	deathAction(action)
+end
 local controls, anchor
 local DEATH_POPUPS = {
 	DEATH = true, SKINNED_REPOP = true,
@@ -36,9 +76,7 @@ function HB.RefreshDeathControls()
 	controls:Show()
 end
 
-local driver = CreateFrame("Frame")
-driver:RegisterEvent("PLAYER_LOGIN")
-driver:SetScript("OnEvent", function()
+local function createControls()
 	controls = CreateFrame("Frame", "HaploBoxDeathControls", UIParent)
 	controls:SetSize(204, 21)
 	controls:Hide()
@@ -64,6 +102,7 @@ driver:SetScript("OnEvent", function()
 	-- Poll visible dialogs so reused popup slots and delayed corpse dialogs work
 	-- without hooking or changing Blizzard's popup lifecycle.
 	local elapsed = 0
+	local driver = CreateFrame("Frame")
 	driver:SetScript("OnUpdate", function(_, dt)
 		elapsed = elapsed + dt
 		if elapsed < 0.1 then return end
@@ -71,4 +110,11 @@ driver:SetScript("OnEvent", function()
 		HB.RefreshDeathControls()
 	end)
 	HB.RefreshDeathControls()
-end)
+end
+
+function M:OnEnable()
+	self:RegisterComm("D", function(_, msg)
+		if msg == "D|release" or msg == "D|resurrect" then deathAction(msg:sub(3)) end
+	end)
+	self:RegisterEvent("PLAYER_LOGIN", createControls)
+end
