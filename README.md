@@ -100,6 +100,16 @@ Team rows light up in the game's own colour when a member has an effect this cha
 
 Characters that know a cure also get the **decurse bar**: one button per team member. Like Decursive, each mouse button is set to one cure before combat: left click casts your first cure, right click the second, then Shift and Ctrl with left and right. Hover a button to see which. The button lights in the colour of the effect, and you pick the cure with the button you press; HaploBox never picks a cure for you, because the game hides which effect a unit has from addons in combat. The buttons follow the team by name, also when someone joins, leaves or swaps places in combat; while that happens in a fight, the colour on that button waits until combat ends so it never belongs to someone else. Move the bar in unlock mode; **Combat** in the settings turns the row colours, the bar or its column layout on and off. A warlock's Felhunter (Devour Magic) is not on the bar yet. Not yet checked in the game.
 
+## Click-casting on the team frame
+
+Bind a mouse button, with Shift, Ctrl or Alt if you like, to a spell or a macro on HaploBox's own frames: the team rows (main and healer view) and the pet bars. One click is one cast: a spell goes to that row's member; a macro follows its own targeting (for example `[@mouseover]`). You start with no bindings, so a left click still targets; the bindings are kept per character.
+
+- `/hb click add 2 spell Renew` (right click casts Renew), `/hb click add 1 shift- spell Flash Heal`, `/hb click add 3 ctrl-alt- macro /cast [@mouseover] Renew`
+- `/hb click list`, `/hb click remove 2`, `/hb click clear`
+- Changes made in combat are saved at once and take effect when combat ends.
+- While you have at least one binding, HaploBox's frames are taken away from Clique (or another click-casting addon) so two addons never bind the same click; clear the list and they go back. Clique keeps Blizzard's frames.
+- Blizzard's own click bindings (Options > Click Casting) run before any addon's. HaploBox never changes them; it tells you when one of them covers a button you bound, and `/hb click list` marks those.
+
 ## Never lose a follower
 
 When a follower stops following, the leader gets a raid warning and a sound. Only the leader sees it, and nothing is posted in group chat.
@@ -183,6 +193,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Leader handover and follow/assist keys | the Lead button, `/hb lead`, `/hb controls`, the Follow and Assist key bindings | on |
 | Assisted casting | the HaploBoxAssist, HaploBoxHelp and HaploBoxHealTank buttons; `/hb cast` | on |
 | Dispels | team rows coloured by the harmful effects you can remove, and the decurse bar | on |
+| Click-casting | spells and macros on mouse buttons on the team rows and pet bars | on |
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |

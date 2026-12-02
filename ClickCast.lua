@@ -1,0 +1,298 @@
+-- Click-casting on HaploBox's own frames: team rows (main and healer view) and the
+-- pet bars under them. A mouse button with optional modifiers casts one chosen spell
+-- or macro on that row's unit; one click is one cast. Clique keeps Blizzard's frames.
+--
+--   * Bindings are kept per character (HaploBoxCharDB) and start empty: a plain left
+--     click still targets.
+--   * Secure attributes change only out of combat. An edit in combat is saved at
+--     once and applied, in one pass, when combat ends.
+--   * While at least one binding exists, HaploBox's frames are taken out of
+--     ClickCastFrames (Clique and others then let go of them) before HaploBox writes
+--     its own keys; when the last binding goes they are handed back.
+--   * Blizzard's own click bindings are never changed. The game runs them before a
+--     frame's attributes, so HaploBox names every binding of ours they override.
+local HB = HaploBox
+
+local M = HB.NewModule("clickcast", {
+	title = "Click-casting on HaploBox frames",
+})
+
+local MAX = 30
+local BUTTONS = { "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5" }
+local BUTTON_TEXT = { "Left", "Right", "Middle", "Button 4", "Button 5" }
+local MOD_ORDER = { "alt", "ctrl", "shift" }   -- the game's order for attribute prefixes
+
+local pending = false
+
+-- ---------------------------------------------------------------- the saved list
+-- "Shift-Ctrl" or "ctrl-shift-" -> "ctrl-shift-"; nil for anything else
+local function normMods(s)
+	s = type(s) == "string" and s:lower() or ""
+	local have = {}
+	for w in s:gmatch("%a+") do
+		if w == "control" then w = "ctrl" end
+		if w ~= "alt" and w ~= "ctrl" and w ~= "shift" then return nil end
+		have[w] = true
+	end
+	local out = ""
+	for _, m in ipairs(MOD_ORDER) do if have[m] then out = out .. m .. "-" end end
+	return out
+end
+
+local function clean(e)
+	if type(e) ~= "table" then return nil end
+	local n = tonumber(e.button)
+	if not n or n < 1 or n > #BUTTONS or n ~= math.floor(n) then return nil end
+	local mods = normMods(e.mods)
+	if not mods then return nil end
+	if e.kind ~= "spell" and e.kind ~= "macro" then return nil end
+	if type(e.value) ~= "string" then return nil end
+	local v = e.value:gsub("^%s+", ""):gsub("%s+$", "")
+	if v == "" or #v > (e.kind == "macro" and 255 or 100) then return nil end
+	return { button = n, mods = mods, kind = e.kind, value = v }
+end
+
+-- The list, cleaned: bad entries dropped, one entry per button and modifiers (the
+-- later one wins), at most MAX.
+local function list()
+	HaploBoxCharDB = type(HaploBoxCharDB) == "table" and HaploBoxCharDB or {}
+	local raw = type(HaploBoxCharDB.clickBindings) == "table" and HaploBoxCharDB.clickBindings or {}
+	local out, at = {}, {}
+	for _, e in ipairs(raw) do
+		local c = clean(e)
+		if c then
+			local key = c.mods .. c.button
+			if at[key] then out[at[key]] = c else
+				if #out < MAX then out[#out + 1] = c at[key] = #out end
+			end
+		end
+	end
+	HaploBoxCharDB.clickBindings = out
+	return out
+end
+HB.ClickBindings = list
+
+local function describe(e)
+	local mods = e.mods:gsub("(%a+)%-", function(m) return m:sub(1, 1):upper() .. m:sub(2) .. "+" end)
+	return mods .. BUTTON_TEXT[e.button] .. ": " .. (e.kind == "macro" and ("macro " .. e.value) or e.value)
+end
+HB.DescribeClickBinding = describe
+
+-- ---------------------------------------------------------------- frames and Clique
+-- HaploBox owns the clicks on its frames while this module runs with a binding.
+function HB.ClickCastOwnsFrames() return M.enabled and #list() > 0 end
+
+local function frames()
+	local out = {}
+	for _, r in ipairs(HB.AllPartyRows and HB.AllPartyRows() or {}) do
+		if not r.awayRow then
+			out[#out + 1] = r
+			if r.pet then out[#out + 1] = r.pet end
+		end
+	end
+	return out
+end
+
+local function clearOurs(f)
+	for _, key in ipairs(f.hbClickKeys or {}) do f:SetAttribute(key, nil) end
+	f.hbClickKeys = nil
+	f:SetAttribute("type1", "target")   -- the frame's own plain left click
+end
+
+local function write(f, binds)
+	local keys = {}
+	local function set(k, v) f:SetAttribute(k, v) keys[#keys + 1] = k end
+	for _, e in ipairs(binds) do
+		local n = e.button
+		set(e.mods .. "type" .. n, e.kind)
+		if e.kind == "spell" then set(e.mods .. "spell" .. n, e.value)
+		else set(e.mods .. "macrotext" .. n, e.value) end
+	end
+	f.hbClickKeys = keys
+end
+
+-- Blizzard's click bindings that change what a click on our frames does, by our key
+-- (modifiers .. button): "wins" for a spell, macro or pet action on the same click
+-- (the game runs it before the frame's attributes), "remap" for an interaction
+-- binding that turns the click into another button. An interaction that maps a
+-- button to itself (the default target and menu) changes nothing. The modifier text
+-- comes from the game's GetStringFromModifiers; its wording per locale is not yet
+-- checked in the game.
+local BTYPE = Enum and Enum.ClickBindingType or {}
+local NONE, INTERACTION = BTYPE.None or 0, BTYPE.Interaction or 3
+local function blizzardBindings()
+	local out = {}
+	if not (C_ClickBindings and C_ClickBindings.GetProfileInfo) then return out end
+	local ok, info = pcall(C_ClickBindings.GetProfileInfo)
+	if not ok or type(info) ~= "table" then return out end
+	local toString = GetStringFromModifiers or C_ClickBindings.GetStringFromModifiers
+	local effective = C_ClickBindings.GetEffectiveInteractionButton
+	for _, b in ipairs(info) do
+		local n
+		for i, name in ipairs(BUTTONS) do if name == b.button then n = i end end
+		local mods = ""
+		if toString and b.modifiers then
+			local ok2, s = pcall(toString, b.modifiers)
+			mods = ok2 and normMods((s or ""):gsub("[^%a]+", " ")) or nil
+		end
+		if n and mods and b.type ~= NONE then
+			if b.type == INTERACTION then
+				local ok3, to = false, nil
+				if effective then ok3, to = pcall(effective, b.button, b.modifiers) end
+				if ok3 and type(to) == "string" and to ~= b.button then out[mods .. n] = { remap = to } end
+			else
+				out[mods .. n] = { wins = true }
+			end
+		end
+	end
+	return out
+end
+
+local function conflicts()
+	local blizz, out = blizzardBindings(), {}
+	for _, e in ipairs(list()) do
+		local c = blizz[e.mods .. e.button]
+		if c then out[#out + 1] = { e = e, remap = c.remap } end
+	end
+	return out
+end
+HB.ClickCastConflicts = conflicts
+
+local function clickName(e) return describe(e):match("^[^:]+") end
+local function reportConflicts()
+	for _, c in ipairs(conflicts()) do
+		if c.remap then
+			HB.print("click-casting: Blizzard's click bindings turn " .. clickName(c.e) .. " into " .. c.remap
+				.. ", so HaploBox's binding there does not run (Options > Click Casting in the game)")
+		else
+			HB.print("click-casting: Blizzard's click binding on " .. clickName(c.e)
+				.. " wins over HaploBox's (Options > Click Casting in the game)")
+		end
+	end
+end
+
+-- One frame: taken from click-casting addons and bound, or handed back. Out of combat.
+local function applyFrame(f, binds, own)
+	local given = HB.ClickCastGiven or {}
+	do
+		if own then
+			if given[f] then
+				ClickCastFrames[f] = nil   -- a click-casting addon lets go of it first
+				given[f] = nil
+			end
+			clearOurs(f)
+			write(f, binds)
+			f:RegisterForClicks("AnyUp")
+		elseif f.hbClickKeys or f.hbTaken then
+			clearOurs(f)
+			f:RegisterForClicks("AnyUp")
+			ClickCastFrames = ClickCastFrames or {}
+			ClickCastFrames[f] = true      -- handed back as it was before
+			given[f] = true
+		end
+		f.hbTaken = own or nil
+	end
+end
+
+-- The one way bindings reach the frames: out of combat, in one pass.
+local function apply()
+	if InCombatLockdown() then pending = true return end
+	pending = false
+	local binds = list()
+	local own = M.enabled and #binds > 0
+	for _, f in ipairs(frames()) do applyFrame(f, binds, own) end
+end
+HB.UpdateClickCast = apply
+HB.ClickCastPending = function() return pending end
+
+-- ---------------------------------------------------------------- editing
+local function changed()
+	if InCombatLockdown() then
+		pending = true
+		HB.print("click-casting: saved, applies after combat")
+	else
+		apply()
+	end
+	reportConflicts()
+	if HB.RefreshOptions then HB.RefreshOptions() end
+end
+
+-- Adds or replaces the binding for this button and modifiers. Returns it, or nil and why.
+function HB.AddClickBinding(button, mods, kind, value)
+	local e = clean({ button = button, mods = mods, kind = kind, value = value })
+	if not e then return nil, "use a button 1-5, modifiers alt/ctrl/shift, and spell <name> or macro <text>" end
+	local l = list()
+	local replaced = false
+	for i, old in ipairs(l) do
+		if old.button == e.button and old.mods == e.mods then l[i] = e replaced = true end
+	end
+	if not replaced then
+		if #l >= MAX then return nil, "at most " .. MAX .. " bindings" end
+		l[#l + 1] = e
+	end
+	changed()
+	return e
+end
+
+function HB.RemoveClickBinding(i)
+	local l = list()
+	if not l[i] then return nil end
+	local e = table.remove(l, i)
+	changed()
+	return e
+end
+
+function HB.ClearClickBindings()
+	HaploBoxCharDB.clickBindings = {}
+	changed()
+end
+
+-- /hb click list | add <1-5> [alt-ctrl-shift-] spell <name> | add ... macro <text> | remove <n> | clear
+local function command(rest)
+	local verb, args = (rest or ""):match("^(%S*)%s*(.-)$")
+	verb = verb:lower()
+	if verb == "add" then
+		local button, tail = args:match("^(%d)%s+(.+)$")
+		local mods = ""
+		local m, after = (tail or ""):match("^([%a%-%+]+%-)%s+(.+)$")
+		if m and normMods(m:gsub("[%-%+]", " ")) then mods, tail = normMods(m:gsub("[%-%+]", " ")), after end
+		local kind, value = (tail or ""):match("^(%a+)%s+(.+)$")
+		local e, why = HB.AddClickBinding(button, mods, kind and kind:lower(), value)
+		if e then HB.print("click-casting: " .. describe(e)) else HB.print("click-casting: " .. why) end
+	elseif verb == "remove" then
+		local e = HB.RemoveClickBinding(tonumber(args) or 0)
+		HB.print(e and ("click-casting: removed " .. describe(e)) or "click-casting: no such binding")
+	elseif verb == "clear" then
+		HB.ClearClickBindings()
+		if not pending then HB.print("click-casting: all bindings removed; HaploBox frames are back with your click-casting addon") end
+	else
+		local l = list()
+		if #l == 0 then HB.print("click-casting: no bindings (a left click targets). /hb click add 2 spell Renew") end
+		local blizz = blizzardBindings()
+		for i, e in ipairs(l) do
+			local c = blizz[e.mods .. e.button]
+			local note = c and (c.remap and (" |cffff8800(Blizzard turns it into " .. c.remap .. ")|r") or " |cffff8800(Blizzard wins)|r") or ""
+			HB.print(i .. ". " .. describe(e) .. note)
+		end
+		if pending then HB.print("click-casting: changes apply after combat") end
+	end
+end
+
+function M:OnEnable()
+	list()
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if pending then apply() end end)
+	-- the game's click-binding window hides its highlights when it closes: check again
+	self:RegisterEvent("CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN", function(shown) if shown == false then reportConflicts() end end)
+	self:RegisterSlash("click", command, "list | add <1-5> [shift-ctrl-alt-] spell <name> | add <1-5> [mods] macro <text> | remove <n> | clear - click-casting on HaploBox frames")
+	-- a row made later (the group header, a bigger team): bound like the others
+	table.insert(HB.RowHooks.create, function(r)
+		if r.awayRow then return end
+		if InCombatLockdown() then pending = true return end
+		local binds = list()
+		local own = #binds > 0
+		applyFrame(r, binds, own)
+		if r.pet then applyFrame(r.pet, binds, own) end
+	end)
+	apply()
+	reportConflicts()
+end

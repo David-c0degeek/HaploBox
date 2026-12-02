@@ -1,0 +1,270 @@
+-- Click-casting on HaploBox frames: bindings per character, Clique hand-over, combat.
+
+local function rowFor(unit)
+	for i = 1, 10 do
+		local r = _G["HaploBoxPartyRow" .. i]
+		if r and r.unit == unit then return r end
+	end
+	error("no row for " .. unit)
+end
+
+-- A stand-in for Clique's ClickCastFrames: register and unregister like a real owner,
+-- changing the click edge and writing its own attribute.
+local function fakeClique()
+	local reg, log = {}, {}
+	ClickCastFrames = setmetatable({}, {
+		__index = function(_, f) return reg[f] end,
+		__newindex = function(_, f, v)
+			if v then
+				log[#log + 1] = "register:" .. tostring(f.clicks)
+				reg[f] = true
+				f:RegisterForClicks("AnyDown")
+				f:SetAttribute("ctrl-type3", "clique")
+			elseif reg[f] then
+				log[#log + 1] = "unregister"
+				reg[f] = nil
+				f:SetAttribute("ctrl-type3", nil)   -- its attributes go; the edge stays
+			end
+		end,
+	})
+	return reg, log
+end
+
+local function setup(binds, db, opts)
+	opts = opts or {}
+	HaploBoxCharDB = binds and { clickBindings = binds } or nil
+	if opts.clique ~= false then fakeClique() else ClickCastFrames = nil end
+	party("Elya", "Nyra")
+	W.combat = opts.combat
+	login(db or {}, standardTeam("Haplo"))
+	return rowFor("party1")
+end
+
+test("no bindings: rows target on left click and stay with Clique", function()
+	local r = setup()
+	eq(r.attrs.type1, "target", "left targets")
+	eq(ClickCastFrames[r], true, "Clique has the row")
+	eq(ClickCastFrames[r.pet], true, "and the pet bar")
+	eq(r.attrs["shift-type2"], nil, "nothing of ours")
+end)
+
+test("a spell binding takes the rows and pet bars from Clique, then writes the spell", function()
+	local r = setup()
+	eq(r.attrs["ctrl-type3"], "clique", "Clique bound it")
+	local e = HB.AddClickBinding(2, "shift", "spell", "Renew")
+	eq(e.mods, "shift-", "modifier cleaned")
+	eq(ClickCastFrames[r], nil, "Clique let go of the row")
+	eq(ClickCastFrames[r.pet], nil, "and the pet bar")
+	eq(r.attrs["ctrl-type3"], nil, "Clique's attribute gone")
+	eq(r.attrs["shift-type2"], "spell", "our type")
+	eq(r.attrs["shift-spell2"], "Renew", "our spell")
+	eq(r.pet.attrs["shift-spell2"], "Renew", "pet bar too")
+	eq(r.attrs.type1, "target", "plain left still targets")
+	eq(r.clicks, "AnyUp", "HaploBox's own click edge back")
+end)
+
+test("removing the last binding hands the frames back to Clique as they were", function()
+	local reg, log
+	local r = setup({ { button = 2, mods = "shift-", kind = "spell", value = "Renew" } })
+	eq(r.attrs["shift-spell2"], "Renew", "bound on load")
+	reg = getmetatable(ClickCastFrames)
+	HB.RemoveClickBinding(1)
+	eq(r.attrs["shift-type2"], nil, "our type cleared")
+	eq(r.attrs["shift-spell2"], nil, "our spell cleared")
+	eq(r.attrs.type1, "target", "left target restored")
+	eq(ClickCastFrames[r], true, "Clique owns it again")
+	eq(r.attrs["ctrl-type3"], "clique", "with its own bindings")
+	eq(r.clicks, "AnyDown", "and the edge Clique chose")
+end)
+
+test("hand-back gives Clique the frame with the AnyUp baseline", function()
+	HaploBoxCharDB = { clickBindings = { { button = 2, mods = "", kind = "spell", value = "Renew" } } }
+	local _, log = fakeClique()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	local r = rowFor("party1")
+	r:RegisterForClicks("AnyDown")   -- something changed the edge meanwhile
+	HB.ClearClickBindings()
+	local saw = false
+	for _, l in ipairs(log) do if l == "register:AnyUp" then saw = true end end
+	eq(saw, true, "Clique got the frame at AnyUp")
+end)
+
+test("cold load with saved bindings never gives the rows to Clique", function()
+	local _, log = fakeClique()
+	HaploBoxCharDB = { clickBindings = { { button = 1, mods = "ctrl-", kind = "spell", value = "Heal" } } }
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	local r = rowFor("party1")
+	eq(#log, 0, "no register or unregister")
+	eq(r.attrs["ctrl-spell1"], "Heal", "bound")
+	HaploBoxCharDB = nil
+end)
+
+test("plain table first, Clique later: the rows are not in the table it reads", function()
+	ClickCastFrames = nil
+	HaploBoxCharDB = { clickBindings = { { button = 2, mods = "", kind = "spell", value = "Renew" } } }
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	local r = rowFor("party1")
+	eq(ClickCastFrames == nil or ClickCastFrames[r] == nil, true, "not listed for an addon loading later")
+	eq(r.attrs.spell2, "Renew", "bound")
+end)
+
+test("an edit in combat is saved at once and applied when combat ends", function()
+	local r = setup()
+	W.combat = true
+	HB.AddClickBinding(2, "", "spell", "Renew")
+	eq(#HB.ClickBindings(), 1, "saved")
+	eq(r.attrs.spell2, nil, "not written in combat")
+	eq(ClickCastFrames[r], true, "ownership unchanged in combat")
+	eq(printedMatching("applies after combat"), 1, "says so")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(r.attrs.spell2, "Renew", "written after combat")
+	eq(ClickCastFrames[r], nil, "taken after combat")
+end)
+
+test("a reload in combat with saved bindings applies them when combat ends", function()
+	HaploBoxCharDB = { clickBindings = { { button = 2, mods = "", kind = "spell", value = "Renew" } } }
+	fakeClique()
+	party("Elya", "Nyra")
+	W.combat = true
+	login({}, standardTeam("Haplo"))
+	eq(HB.ClickCastPending(), true, "waiting for the end of combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	local r = rowFor("party1")
+	eq(r.attrs.spell2, "Renew", "written after combat")
+	eq(ClickCastFrames[r], nil, "never left with Clique")
+end)
+
+test("module off: rows go to Clique as today and nothing of ours is written", function()
+	local r = setup({ { button = 2, mods = "", kind = "spell", value = "Renew" } }, { modules = { clickcast = false } })
+	eq(ClickCastFrames[r], true, "Clique has the row")
+	eq(r.attrs.spell2, nil, "no binding")
+	eq(r.attrs.type1, "target", "left targets")
+end)
+
+test("one binding per button and modifiers; bad saved entries are dropped", function()
+	setup({
+		{ button = 2, mods = "shift-", kind = "spell", value = "Renew" },
+		{ button = 9, mods = "", kind = "spell", value = "Heal" },
+		{ button = 1, mods = "meta-", kind = "spell", value = "Heal" },
+		{ button = 1, mods = "", kind = "target", value = "x" },
+		{ button = 1, mods = "", kind = "spell", value = "   " },
+		"junk",
+	})
+	eq(#HB.ClickBindings(), 1, "only the good one kept")
+	HB.AddClickBinding(2, "Shift", "spell", "Flash Heal")
+	local l = HB.ClickBindings()
+	eq(#l, 1, "same button and modifiers replaced")
+	eq(l[1].value, "Flash Heal", "the later one")
+	eq(rowFor("party1").attrs["shift-spell2"], "Flash Heal", "applied")
+end)
+
+test("a left-click binding replaces targeting until it is removed", function()
+	local r = setup()
+	HB.AddClickBinding(1, "", "spell", "Flash Heal")
+	eq(r.attrs.type1, "spell", "left casts")
+	eq(r.attrs.spell1, "Flash Heal", "the spell")
+	HB.RemoveClickBinding(1)
+	eq(r.attrs.type1, "target", "left targets again")
+end)
+
+test("macro bindings go through the game's macro handler", function()
+	local r = setup()
+	HB.AddClickBinding(3, "alt-ctrl", "macro", "/cast [@mouseover] Renew")
+	eq(r.attrs["alt-ctrl-type3"], "macro", "macro type")
+	eq(r.attrs["alt-ctrl-macrotext3"], "/cast [@mouseover] Renew", "the text")
+end)
+
+test("the command adds, lists, removes and clears", function()
+	local r = setup()
+	SlashCmdList.HAPLOBOX("click add 2 ctrl-shift- spell Renew")
+	eq(r.attrs["ctrl-shift-spell2"], "Renew", "added")
+	SlashCmdList.HAPLOBOX("click add 4 macro /cast Heal")
+	eq(r.attrs.macrotext4, "/cast Heal", "macro added")
+	SlashCmdList.HAPLOBOX("click add 7 spell Heal")
+	eq(printedMatching("use a button 1%-5"), 1, "bad button refused")
+	SlashCmdList.HAPLOBOX("click list")
+	eq(printedMatching("1%. Ctrl%+Shift%+Right: Renew"), 1, "listed")
+	SlashCmdList.HAPLOBOX("click remove 1")
+	eq(r.attrs["ctrl-shift-spell2"], nil, "removed")
+	SlashCmdList.HAPLOBOX("click clear")
+	eq(#HB.ClickBindings(), 0, "cleared")
+	eq(ClickCastFrames[r], true, "back with Clique")
+end)
+
+test("Blizzard interaction bindings: a button kept as itself is no conflict, a real remap is named", function()
+	C_ClickBindings = {
+		GetProfileInfo = function() return {
+			{ type = 3, actionID = 1, button = "LeftButton", modifiers = 0 },
+			{ type = 3, actionID = 2, button = "RightButton", modifiers = 0 },
+			{ type = 0, actionID = 0, button = "MiddleButton", modifiers = 0 },
+		} end,
+		GetEffectiveInteractionButton = function(b) return b == "RightButton" and "LeftButton" or b end,
+	}
+	GetStringFromModifiers = function() return "" end
+	setup()
+	HB.AddClickBinding(1, "", "spell", "Flash Heal")
+	HB.AddClickBinding(3, "", "spell", "Renew")
+	eq(printedMatching("Left"), 0, "the default left target maps to itself: nothing to say")
+	eq(printedMatching("Middle"), 0, "None is ignored")
+	HB.AddClickBinding(2, "", "spell", "Heal")
+	eq(printedMatching("turn Right into LeftButton"), 1, "a real remap is named")
+	C_ClickBindings, GetStringFromModifiers = nil, nil
+end)
+
+test("the click-binding window closing checks again; opening does not", function()
+	local rows = {}
+	C_ClickBindings = { GetProfileInfo = function() return rows end }
+	GetStringFromModifiers = function(m) return m == 1 and "SHIFT-" or "" end
+	setup()
+	HB.AddClickBinding(2, "shift", "spell", "Renew")
+	rows = { { type = 1, actionID = 2061, button = "RightButton", modifiers = 1 } }
+	fire("CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN", true)
+	eq(printedMatching("wins over"), 0, "not while the window opens")
+	fire("CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN", false)
+	eq(printedMatching("wins over"), 1, "when it closes")
+	C_ClickBindings, GetStringFromModifiers = nil, nil
+end)
+
+test("clear in combat says it waits, and the frames go back after combat", function()
+	local r = setup({ { button = 2, mods = "", kind = "spell", value = "Renew" } })
+	W.combat = true
+	SlashCmdList.HAPLOBOX("click clear")
+	eq(printedMatching("are back with"), 0, "does not claim the hand-back yet")
+	eq(printedMatching("applies after combat"), 1, "says it waits")
+	SlashCmdList.HAPLOBOX("click list")
+	eq(printedMatching("changes apply after combat"), 1, "the empty list still shows the wait")
+	eq(ClickCastFrames[r], nil, "still HaploBox's in combat")
+	eq(r.attrs.spell2, "Renew", "binding still in place in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(ClickCastFrames[r], true, "back with Clique")
+	eq(r.attrs.spell2, nil, "ours cleared")
+end)
+
+test("Blizzard's click binding on the same button is named as the winner", function()
+	C_ClickBindings = { GetProfileInfo = function()
+		return { { type = 1, actionID = 2061, button = "RightButton", modifiers = 1 } }
+	end }
+	GetStringFromModifiers = function(m) return m == 1 and "SHIFT-" or "" end
+	setup()
+	HB.AddClickBinding(2, "shift", "spell", "Renew")
+	eq(printedMatching("Blizzard's click binding on Shift%+Right wins"), 1, "told")
+	SlashCmdList.HAPLOBOX("click list")
+	eq(printedMatching("Blizzard wins"), 1, "marked in the list")
+	C_ClickBindings, GetStringFromModifiers = nil, nil
+end)
+
+test("a new row made later gets the bindings", function()
+	local r = setup({ { button = 2, mods = "", kind = "spell", value = "Renew" } })
+	party("Elya", "Nyra", "Brann")
+	HaploBoxTeam.order = { "Haplo", "Elya", "Nyra", "Brann" }
+	fire("GROUP_ROSTER_UPDATE")
+	local b = rowFor("party3")
+	eq(b.attrs.spell2, "Renew", "bound")
+	eq(ClickCastFrames[b], nil, "not given to Clique")
+end)

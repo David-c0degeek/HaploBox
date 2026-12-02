@@ -362,6 +362,17 @@ end
 
 -- existing: a button the group header made (decorated here); plain: a row for a team
 -- member outside the group, which has nothing to click
+-- Clique and other click-casting addons bind the frames listed in ClickCastFrames
+-- (also when they load after HaploBox: they read the table at load). HaploBox's own
+-- click-casting takes them back while it has bindings (ClickCast.lua).
+HB.ClickCastGiven = {}  -- frames HaploBox has listed there now
+local function giveToClickCasters(f)
+	if HB.ClickCastOwnsFrames and HB.ClickCastOwnsFrames() then f.hbTaken = true return end
+	ClickCastFrames = ClickCastFrames or {}
+	ClickCastFrames[f] = true
+	HB.ClickCastGiven[f] = true
+end
+
 local function createRow(i, existing, plain)
 	local r = existing or CreateFrame("Button", (plain and "HaploBoxAwayRow" or "HaploBoxPartyRow") .. i, container,
 		not plain and "SecureUnitButtonTemplate" or nil)
@@ -371,10 +382,7 @@ local function createRow(i, existing, plain)
 		-- only set here, never by the header: a header button this code has not
 		-- decorated has no click action
 		r:SetAttribute("type1", "target")
-		-- Clique and other click-casting addons bind the frames listed here (also when
-		-- they load after HaploBox: they read the table at load)
-		ClickCastFrames = ClickCastFrames or {}
-		ClickCastFrames[r] = true
+		giveToClickCasters(r)
 	end
 
 	r.bg = solid(r, "BACKGROUND", C.rowBg)
@@ -457,7 +465,7 @@ local function createRow(i, existing, plain)
 		p:SetAttribute("unitsuffix", "pet")
 		p:SetAttribute("type1", "target")
 		p:RegisterForClicks("AnyUp")
-		ClickCastFrames[p] = true
+		giveToClickCasters(p)
 		p.health = bar(p, C.pet or { 0.45, 0.7, 0.35 }, C.healthBg)
 		p.health:SetAllPoints()
 		p.nameText = p.health:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")

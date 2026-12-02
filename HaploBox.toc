@@ -4,6 +4,7 @@
 ## Author: Haplo
 ## Version: 0.9.0
 ## SavedVariables: HaploBoxDB, HaploBoxTeam
+## SavedVariablesPerCharacter: HaploBoxCharDB
 ## IconTexture: Interface\Icons\Ability_Hunter_BeastCall
 
 Core.lua
@@ -26,6 +27,7 @@ QuestTracker.lua
 Lead.lua
 Cast.lua
 Dispels.lua
+ClickCast.lua
 SpellMacros.lua
 Nodes.lua
 Heals.lua

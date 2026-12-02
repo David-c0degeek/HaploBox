@@ -4,13 +4,17 @@
 Click-casting on HaploBox frames only (team frame, healer frame; D003): a mouse button with optional modifiers casts a chosen spell or macro on that row's unit. One click is one cast. Clique keeps Blizzard frames.
 
 ## Integration analysis
-To fill before the first box: existing code, behaviour to keep, what is reused or extended, what must not be duplicated, the chosen integration point and why, fit with the roadmap rules, and risks. Compare every installed addon doing this feature (index: D:/repos/HaploBox-refs/index) and name the approach taken (§6.20).
-Starting points: Party.lua registers rows in ClickCastFrames for Clique today; SpellMacros.lua; the healer frame from 02; EllesmereUI RaidFrames ClickCast (ideas only); Clique (ideas only, all rights reserved).
+- Existing code: Party.lua rows and pet bars (SecureUnitButtonTemplate, type1 target, listed in ClickCastFrames for Clique), RowHooks create, HB.AllPartyRows, module and slash framework, Dispels' combat-queue pattern.
+- Compared: Clique (all rights reserved, ideas only): binding list with button+modifier+action, frame registration through ClickCastFrames, Blizzard conflict warnings; EllesmereUI RaidFrames ClickCast (ideas only): header-wrapped hover-cast. Chosen: Clique's model (attributes on registered frames) limited to HaploBox's own frames, with Clique's own interop contract for hand-over; no hover-cast (not asked).
+- Reused: Party rows and pet bars, RowHooks, the module switch, slash registration, per-character storage (new HaploBoxCharDB). Not duplicated: no second row set; Party's Clique registration goes through one helper.
+- New: ClickCast.lua (module "clickcast").
+- Fit: one click = one cast; switchable; secure changes out of combat; Blizzard bindings untouched.
+- Risks: PM-5..PM-7 in pre-mortem.md.
 
 ## Boxes
 - [x] **03.1** (product-owner) Choose the binding set to start with and how to edit it (per role profile or per toon).
 - [ ] **03.2** (agent) Click-cast engine: bindings applied as secure attributes out of combat on HaploBox rows; HaploBox frames stop registering with Clique while this module is on; conflicts with Blizzard click bindings reported; tests including cold load.
-- [ ] **03.3** (agent) Binding editor in the options window (mouse button, modifiers, spell or macro), saved in the profile; tests.
+- [ ] **03.3** (agent) Binding editor in the options window (mouse button, modifiers, spell or macro), saved per character (D012); tests.
 - [ ] **03.4** (product-owner) In game: the healer heals and removes effects by clicking the healer frame, in combat.
 
 ## Hindsight checkpoint
@@ -20,3 +24,5 @@ Starting points: Party.lua registers rows in ClickCastFrames for Clique today; S
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-02 · slice 1 · 03.1 · owner: start with no bindings (left still targets), saved per character, on team rows and pet bars (the decurse bar keeps its fixed cures). Pre-mortem PM-5..PM-7 added.
+- 2026-12-02 · slice 2 · 03.2 · ClickCast.lua (module clickcast): per-character binding list (spell or macro, button 1-5, alt/ctrl/shift), applied out of combat to team rows and pet bars, Clique hand-over both ways with the AnyUp baseline, combat queue, rows made later, Blizzard click-binding conflicts named; /hb click; README and design notes. Tests 477/477 (16 new). The options-window editor is 03.3.
+- 2026-12-02 · slice 3 · 03.2 · review round 1: interaction bindings count only when GetEffectiveInteractionButton remaps the click (None ignored, own wording); the highlight event reads its one payload and checks only on close; clear and list in combat report the wait; README says a macro follows its own targeting. Tests 480/480.
