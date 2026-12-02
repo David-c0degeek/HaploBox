@@ -70,26 +70,7 @@ local M = HB.NewModule("teamframe", {
 local BOX_W, GAP = 56, 3  -- row width and height are settings (teamW, teamRowH)
 local MEDIA = "Interface\\AddOns\\HaploBox\\Media\\"
 
-local C = {
-	rowBg    = { 0.16, 0.17, 0.20, 0.92 },
-	name     = { 1.00, 0.60, 0.20 },
-	health   = { 0.98, 0.55, 0.13 },
-	healthBg = { 0.30, 0.17, 0.08, 0.90 },
-	power    = { 0.30, 0.55, 0.95 },
-	powerBg  = { 0.12, 0.14, 0.20, 0.90 },
-	ok       = { 0.17, 0.33, 0.20, 0.95 },  -- following the leader
-	chain    = { 0.10, 0.30, 0.33, 0.95 },  -- following the healer or another toon (teal)
-	lead     = { 0.36, 0.30, 0.10, 0.95 },
-	paused   = { 0.55, 0.38, 0.08, 0.95 },
-	broken   = { 0.55, 0.16, 0.14, 0.95 },
-	unknown  = { 0.25, 0.25, 0.28, 0.95 },
-	xp       = { 0.65, 0.30, 0.90 },
-	rested   = { 0.25, 0.47, 0.86 },
-	xpBg     = { 0.16, 0.12, 0.22, 0.90 },
-	footer   = { 0.10, 0.11, 0.13, 0.95 },
-	gold     = { 1.00, 0.82, 0.30 },
-}
-HB.THEME = C  -- the options window and quick settings use the same colours
+local C = HB.THEME  -- colours from the style kit (Style.lua)
 local BAG_ICON = "Interface\\Buttons\\Button-Backpack-Up"
 local GEAR_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 local FOOT_H = 22
@@ -279,7 +260,7 @@ local function updateColors(r)
 	if HB.db.teamClassColors then
 		r.nameText:SetTextColor(math.min(1, cr * 1.1 + 0.08), math.min(1, cg * 1.1 + 0.08), math.min(1, cb * 1.1 + 0.08))
 	else
-		r.nameText:SetTextColor(C.name[1], C.name[2], C.name[3])
+		r.nameText:SetTextColor(HB.Style.Color("accent"))
 	end
 end
 
@@ -376,12 +357,12 @@ local function createRow(i, existing, plain)
 	r.bg = solid(r, "BACKGROUND", C.rowBg)
 	r.bg:SetPoint("TOPLEFT")
 
-	r.nameText = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	r.nameText = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormal")
 	r.nameText:SetPoint("TOPLEFT", 6, -4)
 	r.nameText:SetJustifyH("LEFT")
 
 	-- focus: crosshair + name, top right of the bar area
-	r.focusText = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	r.focusText = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	r.focusText:SetJustifyH("RIGHT")
 	r.focusText:SetWordWrap(false)
 	r.focusText:SetTextColor(1, 0.82, 0.3)
@@ -396,7 +377,7 @@ local function createRow(i, existing, plain)
 	r.focusIcon:SetPoint("RIGHT", r.focusText, "LEFT", -3, 0)
 
 	-- health percent sits inside the health bar, right side
-	r.pctText = r.health:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	r.pctText = r.health:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	r.pctText:SetPoint("RIGHT", r.health, "RIGHT", -3, 0)
 	r.pctText:SetJustifyH("RIGHT")
 	r.pctText:SetShadowOffset(1, -1)
@@ -410,18 +391,18 @@ local function createRow(i, existing, plain)
 	r.xp = bar(r.rested, C.xp, { 0, 0, 0, 0 })
 	r.xp:SetAllPoints(r.rested)
 	r.xp:SetFrameLevel(r.rested:GetFrameLevel() + 1)
-	r.xpText = r.xp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	r.xpText = r.xp:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	r.xpText:SetPoint("CENTER", r.rested, "CENTER", 0, 0)
-	r.xpText:SetFont(r.xpText:GetFont(), 8, "OUTLINE")
+	HB.Style.SetFont(r.xpText, 8, "OUTLINE")
 	r.bagIcon = r:CreateTexture(nil, "OVERLAY")
 	r.bagIcon:SetSize(12, 12)
 	r.bagIcon:SetTexture(BAG_ICON)
 	-- team buffs, centred on the bottom line; created when needed
 	r.buffs = {}
-	r.buffMore = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	r.bagText = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	r.buffMore = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	r.bagText = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	r.bagText:SetPoint("LEFT", r.bagIcon, "RIGHT", 3, 0)
-	r.moneyText = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	r.moneyText = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	r.moneyText:SetJustifyH("RIGHT")
 
 	local box = CreateFrame("Frame", nil, r)
@@ -430,9 +411,9 @@ local function createRow(i, existing, plain)
 	box.icon = box:CreateTexture(nil, "ARTWORK")
 	box.icon:SetSize(16, 16)
 	box.icon:SetPoint("TOP", 0, -4)
-	box.label = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	box.label = box:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	box.label:SetPoint("BOTTOM", 0, 4)
-	box.label:SetFont(box.label:GetFont(), 9, "")
+	HB.Style.SetFont(box.label, 9, "")
 	r.box = box
 	runHooks("create", r)
 	sizeRow(r)
@@ -664,9 +645,9 @@ local function buffButton(r, i)
 	b.tex = b:CreateTexture(nil, "ARTWORK")
 	b.tex:SetAllPoints()
 	b.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	b.time = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	b.time = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	b.time:SetPoint("BOTTOM", 0, 1)
-	b.time:SetFont(b.time:GetFont(), 9, "OUTLINE")
+	HB.Style.SetFont(b.time, 9, "OUTLINE")
 	r.buffs[i] = b
 	return b
 end
@@ -869,7 +850,7 @@ local function createFooter()
 	solid(ft, "BACKGROUND", C.footer):SetAllPoints()
 	local line = solid(ft, "BORDER", C.gold)
 	line:SetPoint("TOPLEFT") line:SetPoint("TOPRIGHT") line:SetHeight(1)
-	local label = ft:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local label = ft:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
 	label:SetPoint("LEFT", 8, 0)
 	label:SetText("TEAM")
 	label:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
@@ -877,11 +858,11 @@ local function createFooter()
 	ft.bagIcon:SetSize(13, 13)
 	ft.bagIcon:SetTexture(BAG_ICON)
 	ft.bagIcon:SetPoint("LEFT", label, "RIGHT", 10, 0)
-	ft.bagText = ft:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	ft.bagText = ft:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	ft.bagText:SetPoint("LEFT", ft.bagIcon, "RIGHT", 3, 0)
-	ft.moneyText = ft:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	ft.moneyText = ft:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	ft.moneyText:SetPoint("RIGHT", -8, 0)
-	ft.known = ft:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	ft.known = ft:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	ft.known:SetPoint("RIGHT", ft.moneyText, "LEFT", -8, 0)
 	container.footer = ft
 end
@@ -958,7 +939,7 @@ local function createChrome()
 	send:SetSize(76, 16)
 	send:SetPoint("RIGHT", gear, "LEFT", -4, 0)
 	-- the hint gives way first when the frame is narrow
-	local t = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local t = h:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	t:SetPoint("LEFT", 6, 0)
 	t:SetPoint("RIGHT", send, "LEFT", -4, 0)
 	t:SetJustifyH("LEFT")
@@ -1315,6 +1296,7 @@ function onEvent(event, arg1, ...)
 end
 
 function M:OnEnable()
+	self:RegisterCallback("StyleChanged", function() HB.RefreshPartyFrame() end)
 	local events = {}
 	for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE" }) do
 		events[e] = true

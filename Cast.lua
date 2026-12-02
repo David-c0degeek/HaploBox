@@ -215,7 +215,7 @@ local function showState()
 	local frame = HaploBoxPartyFrame
 	if not frame then return end
 	if not note then
-		note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		note = frame:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 		note:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -16)
 	end
 	local text

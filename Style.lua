@@ -1,0 +1,147 @@
+-- The style kit: one place for HaploBox's fonts, colours, borders and pixel sizes.
+-- Frames ask the kit instead of hard-coding a look, so a change here (or the
+-- player's font and accent choice) restyles every HaploBox frame.
+--
+-- Fonts: HaploBox's own font objects (HaploBoxGameFontHighlight and so on) copy the
+-- game's GameFont* objects and only swap the typeface, so sizes and colours stay as
+-- the game sets them. Never call SetFont on a game font object: other UI uses them.
+-- Settings: styleFont ("fira" or "game"), styleAccent ("teal" or "class").
+local HB = HaploBox
+
+local S = {}
+HB.Style = S
+
+local FONT_DIR = "Interface\\AddOns\\HaploBox\\Media\\Fonts\\"
+S.FONTS = {
+	fira = { normal = FONT_DIR .. "FiraSans-Medium.ttf", bold = FONT_DIR .. "FiraSans-Bold.ttf" },
+}
+S.TEAL = { 0.047, 0.824, 0.616 }  -- #0CD29D
+S.BAR = "Interface\\Buttons\\WHITE8X8"
+
+-- Colour tokens. The team frame's status colours live here too, so every frame
+-- reads one table (HB.THEME is the same table).
+S.COLORS = {
+	bg       = { 0.06, 0.06, 0.07, 0.92 },  -- window and tooltip background
+	border   = { 0.00, 0.00, 0.00, 1.00 },  -- one-pixel frame edge
+	text     = { 1.00, 1.00, 1.00 },
+	textDim  = { 0.60, 0.60, 0.60 },
+	rowBg    = { 0.16, 0.17, 0.20, 0.92 },
+	health   = { 0.98, 0.55, 0.13 },
+	healthBg = { 0.30, 0.17, 0.08, 0.90 },
+	power    = { 0.30, 0.55, 0.95 },
+	powerBg  = { 0.12, 0.14, 0.20, 0.90 },
+	ok       = { 0.17, 0.33, 0.20, 0.95 },  -- following the leader
+	chain    = { 0.10, 0.30, 0.33, 0.95 },  -- following the healer or another toon (teal)
+	lead     = { 0.36, 0.30, 0.10, 0.95 },
+	paused   = { 0.55, 0.38, 0.08, 0.95 },
+	broken   = { 0.55, 0.16, 0.14, 0.95 },
+	unknown  = { 0.25, 0.25, 0.28, 0.95 },
+	xp       = { 0.65, 0.30, 0.90 },
+	rested   = { 0.25, 0.47, 0.86 },
+	xpBg     = { 0.16, 0.12, 0.22, 0.90 },
+	footer   = { 0.10, 0.11, 0.13, 0.95 },
+	gold     = { 1.00, 0.82, 0.30 },
+}
+HB.THEME = S.COLORS
+
+-- the class colour of a class file name ("MAGE"), or nil
+function S.ClassColor(classFile)
+	if classFile == nil or (issecretvalue and issecretvalue(classFile)) then return nil end
+	local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
+	if c then return c.r, c.g, c.b end
+end
+
+-- the accent: teal, or this character's class colour when the player picked that
+function S.Accent()
+	if HB.db and HB.db.styleAccent == "class" then
+		local _, classFile = UnitClass("player")
+		local r, g, b = S.ClassColor(classFile)
+		if r then return r, g, b end
+	end
+	return S.TEAL[1], S.TEAL[2], S.TEAL[3]
+end
+
+-- r, g, b, a of a colour token; "accent" follows the player's choice
+function S.Color(token)
+	if token == "accent" then
+		local r, g, b = S.Accent()
+		return r, g, b, 1
+	end
+	local c = S.COLORS[token] or S.COLORS.text
+	return c[1], c[2], c[3], c[4] or 1
+end
+
+-- the font file for kind "normal" or "bold"; nil means the game's own font
+function S.Font(kind)
+	local set = S.FONTS[HB.db and HB.db.styleFont or "fira"]
+	return set and (set[kind or "normal"] or set.normal) or nil
+end
+
+-- the size of one screen pixel in frame's coordinates (UIParent when nil)
+function S.Pixel(frame)
+	local _, h = GetPhysicalScreenSize()
+	local scale = (frame or UIParent):GetEffectiveScale()
+	if not h or h <= 0 or not scale or scale <= 0 then return 1 end
+	return 768 / h / scale
+end
+
+-- ---------------------------------------------------------------- fonts
+local function setFace(target, path, size, flags, fallbackPath)
+	if path and target:SetFont(path, size, flags or "") then return end
+	target:SetFont(fallbackPath or STANDARD_TEXT_FONT, size, flags or "")
+end
+
+-- HaploBox's copies of the game font objects; CreateFontString(nil, layer, name)
+-- takes these names
+local TEMPLATES = { "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal", "GameFontNormalSmall",
+	"GameFontNormalLarge", "GameFontDisableSmall" }
+local objects = {}
+for _, name in ipairs(TEMPLATES) do
+	local o = CreateFont("HaploBox" .. name)
+	if _G[name] then o:CopyFontObject(_G[name]) end
+	objects[name] = o
+end
+
+-- font strings that set their own size (S.SetFont); weak, so frames can go away
+local tracked = setmetatable({}, { __mode = "k" })
+
+function S.SetFont(fs, size, flags, kind)
+	tracked[fs] = { size, flags, kind }
+	setFace(fs, S.Font(kind), size, flags)
+end
+
+-- Re-applies the player's choice to the font objects and every tracked string.
+-- Runs once the settings are loaded and after a style setting changes.
+function S.Apply()
+	for name, o in pairs(objects) do
+		local base = _G[name]
+		local basePath, size, flags
+		if base then basePath, size, flags = base:GetFont() end  -- all three values
+		size = size or 12
+		setFace(o, S.Font(name:find("Large") and "bold" or "normal") or basePath, size, flags, basePath)
+	end
+	for fs, t in pairs(tracked) do setFace(fs, S.Font(t[3]), t[1], t[2]) end
+end
+
+-- ---------------------------------------------------------------- borders
+-- A flat background and a one-pixel edge, drawn with the frame's own textures.
+function S.Border(frame, bgToken, borderToken)
+	local b = frame.hbBorder
+	if not b then
+		b = { bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8) }
+		b.bg:SetAllPoints()
+		for _, side in ipairs({ "top", "bottom", "left", "right" }) do
+			b[side] = frame:CreateTexture(nil, "BORDER", nil, 7)
+		end
+		frame.hbBorder = b
+	end
+	b.bgToken, b.borderToken = bgToken or "bg", borderToken or "border"
+	local px = S.Pixel(frame)
+	b.top:ClearAllPoints() b.top:SetPoint("TOPLEFT") b.top:SetPoint("TOPRIGHT") b.top:SetHeight(px)
+	b.bottom:ClearAllPoints() b.bottom:SetPoint("BOTTOMLEFT") b.bottom:SetPoint("BOTTOMRIGHT") b.bottom:SetHeight(px)
+	b.left:ClearAllPoints() b.left:SetPoint("TOPLEFT") b.left:SetPoint("BOTTOMLEFT") b.left:SetWidth(px)
+	b.right:ClearAllPoints() b.right:SetPoint("TOPRIGHT") b.right:SetPoint("BOTTOMRIGHT") b.right:SetWidth(px)
+	b.bg:SetColorTexture(S.Color(b.bgToken))
+	for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetColorTexture(S.Color(b.borderToken)) end
+	return b
+end

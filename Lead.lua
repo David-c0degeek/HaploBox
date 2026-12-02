@@ -361,7 +361,7 @@ function HB.OnRoleControlsPending(on)
 	local frame = HaploBoxPartyFrame
 	if not frame then return end
 	if not note then
-		note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		note = frame:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 		note:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -2)
 		note:SetText("|cffffaa00follow/assist keys: updated after combat|r")
 	end

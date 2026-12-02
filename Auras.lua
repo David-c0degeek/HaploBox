@@ -127,9 +127,9 @@ local function iconFrame(parent, size)
 	b.tex = b:CreateTexture(nil, "ARTWORK")
 	b.tex:SetAllPoints()
 	b.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	b.time = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	b.time = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	b.time:SetPoint("BOTTOM", 0, -1)  -- HoT icons move it inside the icon (see size)
-	b.time:SetFont(b.time:GetFont(), 8, "OUTLINE")
+	HB.Style.SetFont(b.time, 8, "OUTLINE")
 	return b
 end
 
@@ -198,7 +198,7 @@ local function create(r)
 	holder:SetAllPoints(r.health)
 	holder:EnableMouse(false)
 	holder:SetFrameLevel(r.health:GetFrameLevel() + 3)
-	r.required = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	r.required = holder:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	r.required:SetWordWrap(false)
 	r.requiredHolder = holder
 end
@@ -292,12 +292,12 @@ local function createOverview(kind)
 	local tbg = title:CreateTexture(nil, "BACKGROUND")
 	tbg:SetAllPoints()
 	tbg:SetColorTexture(T.footer[1], T.footer[2], T.footer[3], 1)
-	local text = title:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	local text = title:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
 	text:SetPoint("LEFT", 6, 0)
 	text:SetText(kind == "buffs" and "Team buffs" or "Team debuffs")
 	text:SetTextColor(T.gold[1], T.gold[2], T.gold[3])
 	o.title = title
-	o.more = o:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	o.more = o:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontDisableSmall")
 	o:Hide()
 	overviews[kind] = o
 	place(o)
@@ -312,7 +312,7 @@ local function overviewLine(o, i)
 	l:SetHeight(ICON + 2)
 	l:SetPoint("TOPLEFT", 4, -18 - (i - 1) * (ICON + 4))
 	l:SetPoint("RIGHT", o, "RIGHT", -4, 0)
-	l.name = l:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	l.name = l:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	l.name:SetPoint("LEFT", 2, 0)
 	l.name:SetWidth(66)
 	l.name:SetJustifyH("LEFT")
@@ -323,7 +323,7 @@ local function overviewLine(o, i)
 		b:SetPoint("LEFT", 70 + (k - 1) * (ICON + 2), 0)
 		l.icons[k] = b
 	end
-	l.note = l:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	l.note = l:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontDisableSmall")
 	l.note:SetPoint("LEFT", 70, 0)
 	o.lines[i] = l
 	return l

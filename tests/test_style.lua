@@ -1,0 +1,96 @@
+-- The style kit (Style.lua): colour tokens, the accent, fonts with fallbacks, pixel
+-- size and borders. The game's own font objects are never changed.
+
+local S
+local FIRA = "Interface\\AddOns\\HaploBox\\Media\\Fonts\\FiraSans-Medium.ttf"
+local FIRA_BOLD = "Interface\\AddOns\\HaploBox\\Media\\Fonts\\FiraSans-Bold.ttf"
+
+local function near(a, b, what) assert(math.abs(a - b) < 1e-6, what .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
+
+test("colour tokens, unknown tokens and the teal accent", function()
+	login({}, standardTeam("Haplo"))
+	S = HB.Style
+	local r, g, b, a = S.Color("health")
+	eq(r, 0.98, "health red") eq(a, 1, "alpha defaults to 1")
+	r, g, b = S.Color("no such token")
+	eq(r + g + b, 3, "unknown token falls back to white text")
+	r, g, b = S.Color("accent")
+	near(r, 0.047, "teal r") near(g, 0.824, "teal g") near(b, 0.616, "teal b")
+	eq(HB.THEME, S.COLORS, "HB.THEME is the kit's table")
+end)
+
+test("class accent: this character's class colour, teal when the class is unknown or secret", function()
+	login({ styleAccent = "class" }, standardTeam("Haplo"))
+	S = HB.Style
+	local r, g, b = S.Color("accent")
+	near(r, 0.25, "mage r") near(b, 0.92, "mage b")
+	W.secrets = { MAGE = true }
+	r = S.Color("accent")
+	near(r, 0.047, "secret class: teal")
+	W.secrets = nil
+	local saved = RAID_CLASS_COLORS
+	RAID_CLASS_COLORS = nil
+	r = S.Color("accent")
+	near(r, 0.047, "no class colours: teal")
+	RAID_CLASS_COLORS = saved
+end)
+
+test("HaploBox fonts use Fira Sans, keep the game's sizes and never change the game's font objects", function()
+	login({}, standardTeam("Haplo"))
+	local path, size = HaploBoxGameFontHighlight:GetFont()
+	eq(path, FIRA, "normal text in Fira Sans Medium")
+	eq(size, 12, "size copied from GameFontHighlight")
+	local p, sz = HaploBoxGameFontNormalLarge:GetFont()
+	eq(p, FIRA_BOLD, "large headings in Fira Sans Bold")
+	eq(sz, 16, "large size kept")
+	local _, small, flags = HaploBoxGameFontDisableSmall:GetFont()
+	eq(small, 10, "small size kept") eq(flags, "OUTLINE", "flags kept")
+	eq((GameFontHighlight:GetFont()), STANDARD_TEXT_FONT, "the game's object is untouched")
+	eq(W.gameFontChanged, nil, "no SetFont on any game font object")
+end)
+
+test("the game font choice and a font file the client cannot load both fall back to the game's font", function()
+	login({ styleFont = "game" }, standardTeam("Haplo"))
+	eq((HaploBoxGameFontHighlight:GetFont()), STANDARD_TEXT_FONT, "game font chosen")
+	local _, sz, flags = HaploBoxGameFontDisableSmall:GetFont()
+	eq(sz, 10, "game font: size kept") eq(flags, "OUTLINE", "game font: flags kept")
+	HB.SetOption("styleFont", "fira")
+	eq((HaploBoxGameFontHighlight:GetFont()), FIRA, "switching applies at once")
+	W.badFonts = { [FIRA] = true }
+	HB.Style.Apply()
+	eq((HaploBoxGameFontHighlight:GetFont()), STANDARD_TEXT_FONT, "unloadable file: game font")
+	W.badFonts = nil
+end)
+
+test("a string with its own size follows a font change and keeps its size and outline", function()
+	login({}, standardTeam("Haplo"))
+	local fs = UIParent:CreateFontString()
+	HB.Style.SetFont(fs, 8, "OUTLINE")
+	eq(fs.font, FIRA, "kit font") eq(fs.fontSize, 8, "size") eq(fs.fontFlags, "OUTLINE", "flags")
+	HB.SetOption("styleFont", "game")
+	eq(fs.font, STANDARD_TEXT_FONT, "followed the change")
+	eq(fs.fontSize, 8, "same size")
+end)
+
+test("a style change tells the modules and refuses unknown values", function()
+	local seen = 0
+	HB.NewModule("probe", { OnEnable = function(m) m:RegisterCallback("StyleChanged", function() seen = seen + 1 end) end })
+	login({}, standardTeam("Haplo"))
+	eq(HB.SetOption("styleAccent", "class"), "class", "class accepted")
+	eq(seen, 1, "StyleChanged once")
+	eq(HB.SetOption("styleAccent", "pink"), nil, "unknown accent refused")
+	eq(HB.SetOption("styleFont", "comic"), nil, "unknown font refused")
+	eq(seen, 1, "refused values change nothing")
+end)
+
+test("one screen pixel and a one-pixel border", function()
+	login({}, standardTeam("Haplo"))
+	W.screenH = 1440
+	near(HB.Style.Pixel(), 768 / 1440, "pixel at scale 1")
+	local f = CreateFrame("Frame", nil, UIParent)
+	local b = HB.Style.Border(f)
+	near(b.top.height, 768 / 1440, "top edge one pixel high")
+	near(b.left.width, 768 / 1440, "left edge one pixel wide")
+	eq(HB.Style.Border(f), b, "made once, reused")
+	W.screenH = nil
+end)

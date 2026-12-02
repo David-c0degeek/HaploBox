@@ -42,6 +42,8 @@ local DEFAULTS = {
 	autoLeaveWithLeader = false,
 	autoPartyRole       = true,   -- set my party and group finder role from my team role
 	ammoLow             = "200",  -- leader: "low" at this many shots or fewer
+	styleFont           = "fira", -- HaploBox frames and tooltips: "fira" (Fira Sans) or "game" (the game's font)
+	styleAccent         = "teal", -- accent colour: "teal" or "class" (this character's class colour)
 	debug               = false,
 }
 
@@ -643,6 +645,7 @@ local enableModules  -- the module registry below fills this in
 -- Team news for modules: notify(name, ...) runs every handler a module registered
 -- with RegisterCallback. FollowChanged(sender, "S" or "X"): a team member started
 -- or stopped following (not the answers to F|?). StatsChanged(name, new, old).
+-- StyleChanged(): the player picked another font or accent (HB.Style).
 local callbacks = {}
 local function notify(name, ...)
 	for _, fn in ipairs(callbacks[name] or {}) do
@@ -975,6 +978,7 @@ function handlers.ADDON_LOADED(name)
 	-- fixed order: saved settings (with every module's defaults, merged above), then
 	-- the modules that are on, then the options, which list every module
 	HaploBoxDB.modules = HaploBoxDB.modules or {}
+	if HB.Style then HB.Style.Apply() end  -- before any module makes a frame
 	enableModules()
 	if HB.CreateOptions then HB.CreateOptions() end
 end
@@ -1381,6 +1385,8 @@ local CHOICES = {
 	teamView = { main = true, mini = true },
 	ammoLow = { ["100"] = true, ["200"] = true, ["400"] = true, ["1000"] = true },
 	nodeExpiry = { ["5"] = true, ["10"] = true, ["20"] = true, ["30"] = true },
+	styleFont = { fira = true, game = true },
+	styleAccent = { teal = true, class = true },
 }
 HB.SCALE_MIN, HB.SCALE_MAX = 0.5, 2
 local FRAME_KEYS = {
@@ -1415,6 +1421,10 @@ function HB.SetOption(key, value)
 		HB.LayoutPartyFrame()
 	end
 	if key == "hideQuestTracker" and HB.ApplyQuestTracker then HB.ApplyQuestTracker() end
+	if (key == "styleFont" or key == "styleAccent") and HB.Style then
+		HB.Style.Apply()
+		notify("StyleChanged")
+	end
 	if key == "autoFFA" and value and HB.ScheduleLootCheck then HB.ScheduleLootCheck(0.5) end
 	if key == "autoPartyRole" and value and HB.ApplyRoles then HB.ApplyRoles() end
 	if key == "teamSendHeals" and not value and HB.StopHealAnnouncements then HB.StopHealAnnouncements() end

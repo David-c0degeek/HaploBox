@@ -304,3 +304,4 @@ To check changes outside the game, run `python tests/run.py` (needs `pip install
 ## Credits
 
 - **JCDR**: the visual concepts for the team frame (layout, status box, focus display), plus brainstorming and many of the ideas behind HaploBox.
+- Fira Sans (Medium and Bold), © The Mozilla Foundation and Telefonica S.A., under the SIL Open Font License 1.1 (`Media/Fonts/FiraSans-OFL.txt`).

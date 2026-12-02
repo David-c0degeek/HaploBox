@@ -18,6 +18,12 @@ local WHO = {
 -- section when the window is built, only while the module runs.
 local SECTIONS = {
 	{ id = "team", title = "Team & roles", team = true },
+	{ id = "look", title = "Look", items = {
+		{ "styleFont", "cycle", "Font", choices = { "fira", "game" }, text = { fira = "Fira Sans", game = "game font" },
+			help = "HaploBox frames and, with the Tooltips part on, the game's tooltips." },
+		{ "styleAccent", "cycle", "Accent colour", choices = { "teal", "class" }, text = { teal = "teal", class = "class colour" },
+			help = "Headers, highlights and names. Class colour: each character's own." },
+	} },
 	{ id = "frame", title = "Team frame", items = {
 	} },
 	{ id = "follow", title = "Follow & alerts", items = {
@@ -126,7 +132,7 @@ local function control(parent, it, y, width)
 		cb:SetPoint("TOPLEFT", 4, y)
 		cb:SetSize(24, 24)
 		local text = (type(cb.Text) == "table" and cb.Text) or (type(cb.text) == "table" and cb.text)
-			or cb:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+			or cb:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		text:ClearAllPoints()
 		text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
 		text:SetWidth(width - 34)
@@ -136,7 +142,7 @@ local function control(parent, it, y, width)
 		cb.key = key
 		return y - 26, function() cb:SetChecked(HB.db[key] and true or false) end, cb
 	elseif kind == "cycle" then
-		local l = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		local l = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 5)
 		l:SetText(label .. ":")
 		local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -147,14 +153,14 @@ local function control(parent, it, y, width)
 		tooltip(b, label, it.help or "Click to change.")
 		return y - 28, function() b:SetText(it.text[HB.db[key]] or tostring(HB.db[key])) end, b
 	elseif kind == "scale" then
-		local l = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		local l = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 5)
 		l:SetText(label .. ":")
 		local minus = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
 		minus:SetSize(24, 22)
 		minus:SetPoint("LEFT", l, "RIGHT", 10, 0)
 		minus:SetText("-")
-		local value = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		local value = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		value:SetPoint("LEFT", minus, "RIGHT", 6, 0)
 		value:SetWidth(40)
 		local plus = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -166,7 +172,7 @@ local function control(parent, it, y, width)
 		minus.key, plus.key = key, key
 		return y - 28, function() value:SetText(string.format("%.0f%%", (HB.db[key] or 1) * 100)) end, plus, minus
 	elseif kind == "text" then
-		local l = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		local l = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 4)
 		l:SetText(label .. ":")
 		local eb = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
@@ -181,7 +187,7 @@ local function control(parent, it, y, width)
 		eb:SetScript("OnEditFocusLost", save)
 		eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 		eb.key = key
-		local hint = parent:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+		local hint = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 		hint:SetPoint("TOPLEFT", 8, y - 42)
 		hint:SetWidth(width - 16)
 		hint:SetJustifyH("LEFT")
@@ -219,7 +225,7 @@ pcall(combatWatch.RegisterEvent, combatWatch, "PLAYER_REGEN_DISABLED")
 pcall(combatWatch.RegisterEvent, combatWatch, "PLAYER_REGEN_ENABLED")
 
 local function note(parent, y, width, text)
-	local n = parent:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+	local n = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 	n:SetPoint("TOPLEFT", 8, y)
 	n:SetWidth(width - 16)
 	n:SetJustifyH("LEFT")
@@ -229,7 +235,7 @@ end
 
 local function teamSection(pane, width, refreshers)
 	local y = -4
-	local roleLabel = pane:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+	local roleLabel = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	roleLabel:SetPoint("TOPLEFT", 8, y - 5)
 	roleLabel:SetText("My role:")
 	local roleBtns, prev = {}, nil
@@ -247,11 +253,11 @@ local function teamSection(pane, width, refreshers)
 		for r, b in pairs(roleBtns) do b:SetText(r == mine and ("|cff33ff33" .. r:upper() .. "|r") or r) end
 	end
 	y = y - 32
-	local leaderLabel = pane:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+	local leaderLabel = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	leaderLabel:SetPoint("TOPLEFT", 8, y)
 	leaderLabel:SetWidth(width - 16)
 	leaderLabel:SetJustifyH("LEFT")
-	local teamLabel = pane:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	local teamLabel = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	teamLabel:SetPoint("TOPLEFT", 8, y - 18)
 	teamLabel:SetWidth(width - 16)
 	teamLabel:SetJustifyH("LEFT")
@@ -262,7 +268,7 @@ local function teamSection(pane, width, refreshers)
 	end
 	y = y - 52
 	-- a team action, not a setting: kept apart and coloured
-	local head = pane:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+	local head = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
 	head:SetPoint("TOPLEFT", 8, y)
 	head:SetText("Team action")
 	y = y - 20
@@ -285,7 +291,7 @@ local function moduleSection(pane, width, refreshers)
 		cb:SetPoint("TOPLEFT", 4, y)
 		cb:SetSize(24, 24)
 		local text = (type(cb.Text) == "table" and cb.Text) or (type(cb.text) == "table" and cb.text)
-			or cb:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+			or cb:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		text:ClearAllPoints()
 		text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
 		text:SetWidth(width - 34)
@@ -311,7 +317,7 @@ local function soundSection(pane, width, sec, refreshers)
 	local y = note(pane, -4, width, "A SOUNDKIT name (RAID_WARNING), a sound kit id, file:<id> or a file path. Empty = off.")
 	for _, s in ipairs(sec.sounds) do
 		local key, label = s[1], s[2]
-		local l = pane:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		local l = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 4)
 		l:SetWidth(math.max(120, width - 250))
 		l:SetJustifyH("LEFT")
@@ -351,16 +357,15 @@ function HB.CreateOptions()
 	outer.name = "HaploBox"
 	themed(outer, T.footer or { 0.10, 0.11, 0.13, 0.95 })
 
-	local title = outer:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+	local title = outer:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
 	title:SetPoint("TOPLEFT", 16, -14)
 	title:SetText("HaploBox")
-	if T.gold then title:SetTextColor(T.gold[1], T.gold[2], T.gold[3]) end
-	local sub = outer:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	local sub = outer:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
 	sub:SetPoint("RIGHT", outer, "RIGHT", -16, 0)
 	sub:SetJustifyH("LEFT")
 	sub:SetText("Saved for this WoW account, not sent to the team. Grey notes say where a setting does something.")
-	local status = outer:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+	local status = outer:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
 	status:SetPoint("TOPRIGHT", -16, -18)
 
 	local NAV_W = 130
@@ -375,6 +380,11 @@ function HB.CreateOptions()
 	scroll:SetPoint("BOTTOMRIGHT", -30, 10)
 
 	local panes, navButtons, refreshers, current = {}, {}, {}, nil
+	refreshers[1] = function()
+		title:SetTextColor(HB.Style.Color("accent"))
+		local b = current and navButtons[current]
+		if b then local r, g, bl = HB.Style.Color("accent") b.bg:SetColorTexture(r, g, bl, 0.35) end
+	end
 	local function paneWidth() return math.max(300, (scroll:GetWidth() or 0) > 0 and scroll:GetWidth() or 440) end
 
 	local function showSection(id)
@@ -382,7 +392,8 @@ function HB.CreateOptions()
 			local on = sec.id == id
 			panes[sec.id]:SetShown(on)
 			local b = navButtons[sec.id]
-			b.bg:SetColorTexture(on and 0.36 or 0, on and 0.30 or 0, on and 0.10 or 0, on and 0.95 or 0)
+			local r, g, bl = HB.Style.Color("accent")
+			b.bg:SetColorTexture(r, g, bl, on and 0.35 or 0)
 			if on then
 				scroll:SetScrollChild(panes[sec.id])
 				panes[sec.id]:SetWidth(paneWidth())
@@ -400,7 +411,7 @@ function HB.CreateOptions()
 		b.bg = b:CreateTexture(nil, "BACKGROUND")
 		b.bg:SetAllPoints()
 		b.bg:SetColorTexture(0, 0, 0, 0)
-		local fs = b:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		local fs = b:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		fs:SetPoint("LEFT", 8, 0)
 		fs:SetPoint("RIGHT", -4, 0)
 		fs:SetJustifyH("LEFT")
@@ -411,10 +422,10 @@ function HB.CreateOptions()
 		local pane = CreateFrame("Frame", nil, scroll)
 		pane:SetSize(width, 400)
 		pane:Hide()
-		local head = pane:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+		local head = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
 		head:SetPoint("TOPLEFT", 8, -4)
 		head:SetText(sec.title)
-		if T.name then head:SetTextColor(T.name[1], T.name[2], T.name[3]) end
+		refreshers[#refreshers + 1] = function() head:SetTextColor(HB.Style.Color("accent")) end
 		local body = CreateFrame("Frame", nil, pane)
 		body:SetPoint("TOPLEFT", 0, -30)
 		body:SetPoint("RIGHT", pane, "RIGHT")
@@ -488,13 +499,12 @@ local function createQuick()
 	themed(quick, T.footer or { 0.10, 0.11, 0.13, 0.97 })
 	local edge = quick:CreateTexture(nil, "BORDER")
 	edge:SetPoint("TOPLEFT") edge:SetPoint("TOPRIGHT") edge:SetHeight(1)
-	local g = T.gold or { 1, 0.82, 0.3 }
-	edge:SetColorTexture(g[1], g[2], g[3], 1)
-	local title = quick:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+	quick.edge = edge
+	local title = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
 	title:SetPoint("TOPLEFT", 10, -8)
 	title:SetText("Team frame")
-	title:SetTextColor(g[1], g[2], g[3])
-	local scope = quick:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+	quick.title = title
+	local scope = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 	scope:SetPoint("TOPRIGHT", -10, -10)
 	scope:SetText("this account only")
 	local close = CreateFrame("Button", nil, quick, "UIPanelCloseButton")
@@ -515,7 +525,7 @@ local function createQuick()
 			if c2 then quick.controls[key .. "-"] = c2 end
 		end
 	end
-	quick.deferred = quick:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+	quick.deferred = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
 	quick.deferred:SetPoint("TOPLEFT", 10, y - 2)
 	quick.deferred:SetText("")
 	y = y - 18
@@ -531,6 +541,8 @@ local function createQuick()
 	quick:SetHeight(-y + 32)
 
 	quick.refresh = function()
+		quick.edge:SetColorTexture(HB.Style.Color("accent"))
+		quick.title:SetTextColor(HB.Style.Color("accent"))
 		quick.deferred:SetText(HB.SettingsDeferred() and "|cffffaa00In combat: changes apply after combat|r" or "")
 		for _, r in ipairs(refreshers) do r() end
 	end

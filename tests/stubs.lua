@@ -218,7 +218,15 @@ local frameMethods = {
 	GetFrameStrata = function() return "DIALOG" end,
 	SetPoint = function(self, ...) self.point = { ... } end,
 	ClearAllPoints = function(self) self.point = nil end,
-	GetFont = function() return "font", 10 end,
+	GetFont = function(self) return self.font or "font", self.fontSize or 10, self.fontFlags end,
+	-- a font file the client cannot load: W.badFonts[path] = true
+	SetFont = function(self, path, size, flags)
+		if W.badFonts and W.badFonts[path] then return false end
+		self.font, self.fontSize, self.fontFlags = path, size, flags
+		if self.isGameFont then W.gameFontChanged = (W.gameFontChanged or 0) + 1 end
+		return true
+	end,
+	CopyFontObject = function(self, other) self.font, self.fontSize, self.fontFlags = other:GetFont() end,
 	GetEffectiveScale = function() return 1 end,
 	GetStringWidth = function() return 10 end,
 	IsShown = function(self) return self.shown ~= false end,
@@ -247,6 +255,8 @@ local frameMethods = {
 	SetChecked = function(self, v) self.checked = v and true or false end,
 	SetValue = function(self, v) self.value = v end,
 	SetSize = function(self, w, h) self.width, self.height = w, h end,
+	SetWidth = function(self, w) self.width = w end,
+	SetHeight = function(self, h) self.height = h end,
 	GetWidth = function(self) return self.width end,
 	GetHeight = function(self) return self.height end,
 	EnableMouse = function(self, v) self.mouse = v and true or false end,
@@ -407,6 +417,17 @@ function CreateFrame(_, name, parent, template)
 	return f
 end
 UIParent = newFrame()
+STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+function GetPhysicalScreenSize() return W.screenW or 1920, W.screenH or 1080 end
+function CreateFont(name) return newFrame(name) end
+-- the game's shared font objects; W.gameFontChanged counts SetFont calls on them
+for _, n in ipairs({ "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal", "GameFontNormalSmall",
+	"GameFontNormalLarge", "GameFontDisableSmall", "GameTooltipHeaderText", "GameTooltipText", "GameTooltipTextSmall" }) do
+	local o = newFrame(n)
+	o.font, o.fontSize, o.isGameFont = STANDARD_TEXT_FONT, n:find("Large") and 16 or n:find("Small") and 10 or 12, true
+	if n == "GameFontDisableSmall" then o.fontFlags = "OUTLINE" end
+end
+RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 }, PALADIN = { r = 0.96, g = 0.55, b = 0.73 } }
 frameMethods.HookScript = function(self, k, fn)
 	self.hooks = self.hooks or {}
 	self.hooks[k] = self.hooks[k] or {}
