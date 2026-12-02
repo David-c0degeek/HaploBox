@@ -40,11 +40,18 @@ internal static class RolePlan
     }
 
     /// <summary>The own slots these settings ask for: null for account slots. Throws, before anything moves, when by role has no plan.</summary>
-    internal static IReadOnlyDictionary<int, int>? For(AppSettings settings, TeamSnapshot? verified)
+    internal static IReadOnlyDictionary<int, int>? For(AppSettings settings, TeamView view)
     {
         if (!settings.PlaceByRole) return null;
-        var (homes, reason) = Compute(verified, settings.AccountToons, settings.Current.Slots.Count, settings.HealerSlot);
+        var (homes, reason) = Plan(settings, view);
         return homes ?? throw new InvalidOperationException($"Placing windows by role is waiting: {reason}. Nothing was moved; fix that first, or turn off Place windows by role.");
+    }
+
+    /// <summary>Compute for these settings; when the team is not confirmed the reason says what Desk sees.</summary>
+    internal static (IReadOnlyDictionary<int, int>? Homes, string? Reason) Plan(AppSettings settings, TeamView view)
+    {
+        var (homes, reason) = Compute(view.Verified, settings.AccountToons, settings.Current.Slots.Count, settings.HealerSlot);
+        return (homes, view.Verified == null ? $"{reason} ({view.Describe()})" : reason);
     }
 
     internal static bool Same(IReadOnlyDictionary<int, int>? a, IReadOnlyDictionary<int, int>? b) =>

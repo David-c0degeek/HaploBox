@@ -84,7 +84,8 @@ the IPC window.
 through `SavedVariablesReader`, a data-only reader for what WoW writes (strings,
 numbers, booleans, nil, tables; at most 2 MB, read with a bounded buffer; depth 32;
 200,000 values). It never evaluates Lua. The tray's 1-second timer refreshes it every
-fifth tick; a file is parsed again only when its length or write time changes, and a
+fifth tick (the WoW folder is taken from any running client, assigned or not, since
+Settings can be open before the first assignment); a file is parsed again only when its length or write time changes, and a
 failed read is retried on the next refresh instead of being cached.
 
 Accounts can hold different snapshots. `TeamView.Verified` is the only team anything

@@ -461,16 +461,21 @@ internal static class SelfTest
             "A toon without a known role is never taken for the healer; with no known healer the slots follow team order");
 
         settings.PlaceByRole = true; settings.HealerSlot = 4; settings.AccountToons = toons;
-        var planned = RolePlan.For(settings, five);
+        var planned = RolePlan.For(settings, new TeamView(TeamState.Agreed, five, "#1", [], []));
         manager.SwitchProfile("5-man", planned);
         Check(RolePlan.Same(manager.Homes, planned) && manager.MainAccount == 1, "Switching layout by role sets the layout and its own slots in one step");
         var tenMan = settings.Copy(); tenMan.ActiveProfile = "10-man";
         var refusedSwitch = false;
-        try { RolePlan.For(tenMan, five); } catch (InvalidOperationException ex) { refusedSwitch = ex.Message.Contains("10 slots", StringComparison.Ordinal); }
+        try { RolePlan.For(tenMan, new TeamView(TeamState.Agreed, five, "#1", [], [])); } catch (InvalidOperationException ex) { refusedSwitch = ex.Message.Contains("10 slots", StringComparison.Ordinal); }
         Check(refusedSwitch && manager.Settings.ActiveProfile == "5-man" && RolePlan.Same(manager.Homes, planned),
             "A layout the team does not fit is refused by role before anything moves");
         settings.PlaceByRole = false;
-        Check(RolePlan.For(settings, null) == null, "By account, the plan is account slots and needs no team");
+        Check(RolePlan.For(settings, TeamView.Nothing) == null, "By account, the plan is account slots and needs no team");
+        settings.PlaceByRole = true;
+        var why = "";
+        try { RolePlan.For(settings, TeamView.Nothing with { Problems = ["no WoW client seen yet"] }); } catch (InvalidOperationException ex) { why = ex.Message; }
+        Check(why.Contains("not confirmed (No HaploBox team: no WoW client seen yet)", StringComparison.Ordinal), "A refusal says what Desk sees of the team");
+        settings.PlaceByRole = false;
         manager.SettlingForTest = true;
         var busySwitch = false; var busyApply = false;
         try { manager.SwitchProfile("5-man", other); } catch (InvalidOperationException ex) { busySwitch = ex.Message.Contains("settling", StringComparison.Ordinal); }

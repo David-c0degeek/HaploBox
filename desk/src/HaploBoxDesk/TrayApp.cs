@@ -205,7 +205,8 @@ internal sealed class TrayApp : ApplicationContext
     /// <summary>Reads the HaploBox team again (only changed files are parsed), from WtfFolder or next to a WoW client.</summary>
     private void RefreshTeam()
     {
-        accountRoot ??= manager.Accounts.Values.Where(w => w.Valid).Select(w => Native.ProcessPath(w.Pid)).OfType<string>()
+        // Any running WoW client will do, assigned or not: Settings can open before the first assignment.
+        accountRoot ??= manager.Accounts.Values.Where(w => w.Valid).Concat(manager.Discover()).Select(w => Native.ProcessPath(w.Pid)).OfType<string>()
             .Select(TeamSource.AccountRoot).FirstOrDefault(Directory.Exists);
         // Refresh clears its view first, so even an unexpected error leaves no verified team on show.
         try { team.Refresh(manager.Settings.WtfFolder ?? accountRoot, manager.Settings.TeamAccount); }
@@ -223,7 +224,7 @@ internal sealed class TrayApp : ApplicationContext
             controls.Placement = manager.SetHomes(null) ? null : "back to account slots when idle";
             return;
         }
-        var (homes, reason) = RolePlan.Compute(controls.Team.Verified, settings.AccountToons, settings.Current.Slots.Count, settings.HealerSlot);
+        var (homes, reason) = RolePlan.Plan(settings, controls.Team);
         controls.Placement = homes == null ? "by role waiting: " + reason
             : manager.SetHomes(homes) ? "by role" : "by role when idle";
     }
@@ -247,7 +248,7 @@ internal sealed class TrayApp : ApplicationContext
         if (editor is { IsDisposed: false }) { ActivateOwn(editor); return; }
         var target = manager.Settings.Copy();
         target.ActiveProfile = name;
-        manager.SwitchProfile(name, RolePlan.For(target, controls.Team.Verified));
+        manager.SwitchProfile(name, RolePlan.For(target, controls.Team));
         manager.Settings.Save(AppSettings.FilePath);
         UpdateTray();
     }
@@ -289,7 +290,7 @@ internal sealed class TrayApp : ApplicationContext
                 using var form = new SettingsForm(manager, draft =>
                 {
                     // Planned before anything changes: an unclear by-role plan refuses the save and moves nothing.
-                    manager.ApplySettings(draft, RolePlan.For(draft, controls.Team.Verified), () => draft.Save(AppSettings.FilePath));
+                    manager.ApplySettings(draft, RolePlan.For(draft, controls.Team), () => draft.Save(AppSettings.FilePath));
                     focus.PollMs = draft.MousePollMs;
                     UpdateTray();
                 });
