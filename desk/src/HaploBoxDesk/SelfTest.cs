@@ -5,7 +5,7 @@ namespace HaploBoxDesk;
 
 /// <summary>
 /// In-process integration suite (<c>--self-test [group,group…]</c>). A bare <c>--self-test</c>
-/// runs every group in order. <c>settings</c> and <c>tracking-marker</c> need no windows. Every
+/// runs every group in order. <c>settings</c>, <c>tracking-marker</c>, <c>legacy</c>, <c>team</c> and <c>roles</c> need no windows. Every
 /// other group first builds the shared mock-window fixture (three separate client processes,
 /// 5-man layout) and so can also run alone; in a full run later groups inherit the state that
 /// earlier ones leave behind (extra clients, the 10-man profile, edited settings), which their

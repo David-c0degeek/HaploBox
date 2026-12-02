@@ -83,7 +83,7 @@ secure rows. Until then the current mitigation stays, and #2 stays open.
 
 ### Policy line
 
-Switching game windows belongs to the window tool (WoWWindowKit), not to the
+Switching game windows belongs to the window tool (HaploBox Desk, formerly WoWWindowKit), not to the
 addon. HaploBox does not forward or inject keys. In the game, a handover is one
 explicit key press or click on the toon that becomes the leader.
 

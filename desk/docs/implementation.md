@@ -564,8 +564,8 @@ No focus-only bindings. Original app folders, launchers, and settings remain unt
 Profile coordinates and bindings were read from the two existing wowopenboxSettings.tcl files.
 No upstream source is copied into the implementation.
 
-The editable display name defaults to Notepad++ to match the existing rename
-script. This controls app window/tray/dialog titles; executable renaming is
+The editable display name defaults to Notepad++ to match the owner's earlier
+setup. This controls app window/tray/dialog titles; executable renaming is
 supported independently. Single-instance IPC uses a fixed hidden control window
 name, independent of the display name and executable filename.
 

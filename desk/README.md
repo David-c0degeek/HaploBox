@@ -87,7 +87,7 @@ is needed. Pinning is the manual final step.
 
 1. **Close other window-management tools.** Tools that also control window
    layouts or mouse focus can compete with HaploBox Desk.
-2. **Choose your party size.** Run `Start 5-man.cmd` or `Start 10-man.cmd` in `dist`.
+2. **Choose your party size.** Run `Start 5-man.cmd` or `Start 10-man.cmd` in the install folder.
 3. **Start your WoW clients normally.** They attach automatically in process-start
    order. Existing `WoW 1` … `WoW 10` titles retain their numbers where possible.
 4. **Pick your main.** With a managed WoW window active, press F1–F5 or F1–F10.
@@ -133,7 +133,8 @@ Layouts use physical desktop pixels:
 An account's number is its identity, independent of its current position. Select
 account **N** and it moves to the main slot; account **1** moves to slot **N**;
 the previous main returns to its numbered slot. Selecting account **1** restores
-the numbered layout.
+the numbered layout. (When placing by role, the leader's account takes the place of
+account 1 and each account has its own slot; see *The HaploBox team*.)
 
 Swaps run one transition at a time. During a burst of hotkeys, the latest account
 selection replaces any waiting selection. The next transition starts after all
@@ -297,7 +298,8 @@ with the newest client first and labelled **Newest**.
 
 - Catching an outside client into an occupied slot releases and forgets the old client.
 - Choosing a client already assigned elsewhere exchanges the assignments.
-- Catching a client returns the layout to numbered positions, with account 1 as main.
+- Catching a client returns the layout to each account's own slot, with account 1 (or,
+  placing by role, the leader) as main.
 - Forgotten clients stay excluded from discovery, hotkeys, and mouse focus until
   explicitly caught again or the app restarts.
 
@@ -394,9 +396,10 @@ account identity, client restarts, overlapping non-game windows, contextual hotk
 profile changes, settings validation, and restoration of styles and positions.
 They do not attach to real WoW clients.
 
-Self-test groups, in run order: `settings`, `tracking-marker`, `legacy`, `swaps`, `hotkeys`,
-`hover`, `activation`, `assignment`, `controls-ui`, `hooks` and `live-tracking`.
-The first three need no windows. Each other group starts the same three mock clients
+Self-test groups, in run order: `settings`, `tracking-marker`, `legacy`, `team`, `roles`,
+`swaps`, `hotkeys`, `hover`, `activation`, `assignment`, `controls-ui`, `hooks`, `live-tracking`
+and `restart`. The first five need no windows: `.\test.ps1 -Groups settings,tracking-marker,legacy,team,roles`
+is a quick run that never moves a window. Each other group starts the same three mock clients
 first, so it can also run alone; in a full run, later groups reuse what earlier
 ones left behind (more clients, the 10-man profile, edited settings).
 

@@ -12,7 +12,7 @@ internal static class LegacyApp
 {
     internal const string MutexName = @"Local\WoWWindowKit.1C825122";
     internal const string ControlWindowName = "WoWWindowKit.Control.1C825122";
-    internal const string MarkerName = "window-tracking.restore";
+    internal const string MarkerName = "window-tracking.restore"; // also the name of Desk's own record (TrayApp)
     internal static readonly string[] ShortcutNames = ["WoWWindowKit.lnk", "WoWWindowKit (old).lnk"];
 
     // Outcome of the old tracking record, saved in settings so it is never replayed.

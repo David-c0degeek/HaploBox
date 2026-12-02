@@ -354,9 +354,11 @@ internal sealed class WindowManager : IDisposable
             // While a restart is pending (or completed in this scan) only newly assigned clients
             // are placed: a full layout pass would write to every other client, including one
             // whose graphics device is failing.
-            if (Paused) { }
-            else if (reserved != null) foreach (var account in added) PlaceAccount(account, Accounts[account]);
-            else ApplyLayout();
+            if (!Paused)
+            {
+                if (reserved != null) foreach (var account in added) PlaceAccount(account, Accounts[account]);
+                else ApplyLayout();
+            }
             Changed?.Invoke();
         }
     }

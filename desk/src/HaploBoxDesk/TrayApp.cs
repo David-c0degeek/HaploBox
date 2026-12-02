@@ -42,13 +42,13 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ContextMenuStrip menu = new();
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 1000 };
     private readonly System.Windows.Forms.Timer swapTimer = new() { Interval = 25 };
-    private readonly TeamSource team = new() { Log = line => System.Diagnostics.Trace.WriteLine("HaploBox Desk team: " + line) };
+    private readonly TeamSource team = new() { Log = line => Program.LogLine("Team: " + line) };
     private string? accountRoot;
     private int teamTicks;
     private readonly HookThread hooks;
     private readonly FocusWorker focus;
     private readonly WindowTracking tracking;
-    private readonly string ownMarker = Path.Combine(AppContext.BaseDirectory, "window-tracking.restore");
+    private readonly string ownMarker = Path.Combine(AppContext.BaseDirectory, LegacyApp.MarkerName);
     private readonly ControlWindow commands = new();
     // Old WoWWindowKit shortcuts still find the app under its old name; they cannot stop it.
     private readonly ControlWindow legacyCommands = new(LegacyApp.ControlWindowName) { Accepts = LegacyApp.Allowed };

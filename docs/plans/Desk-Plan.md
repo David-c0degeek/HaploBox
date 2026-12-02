@@ -87,7 +87,7 @@ Out of scope: input broadcasting or any key or click sent to a game client (docs
 | A small window reports the monitor size | Followers use the leader profile | Subject 02 proves the detection in game before anything depends on it. |
 | Licence or policy | Provenance or ToS problem | EllesmereUI ideas only; Desk keeps "no input broadcasting, no automation". |
 
-Rollback: main keeps the Foundation merge (0177e49); this plan works on branch all-in-one. The old WoWWindowKit repository and build stay usable until the owner archives it.
+Rollback: main keeps the Foundation merge (0177e49); this plan works on branch all-in-one. The old WoWWindowKit repository is archived (it can be unarchived on GitHub) and its build in D:/repos/WoWWindowKit/dist still runs; Desk's install keeps settings.json.bak and settings.json.before-equal-slots.
 
 ---
 
@@ -135,6 +135,7 @@ Rollback: main keeps the Foundation merge (0177e49); this plan works on branch a
 | D001 | 2026-12-02 | Plan order kept | Desk (former WoWWindowKit link) is plan 2, before the follower UI | Owner: "keep" | roadmap P004 |
 | D002 | 2026-12-02 | WoWWindowKit joins HaploBox | Moves into the HaploBox repo as `desk/`, named HaploBox Desk, history kept (git subtree), old GitHub repo gets a pointer and is archived | Owner: "bring it into HaploBox and give it a good name"; chose HaploBox Desk and keep history + archive | 01 |
 | D003 | 2026-12-02 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as Foundation; owner merged Foundation to main 2026-12-02 | §6.19 |
+| D004 | 2026-12-02 | Gate cleanup audit split | desk/ swept now (docs/cleanup-audit-2026-12-02-desk.md); the addon relies on the same day's Foundation sweep, as no addon code changed since | Avoids repeating a same-day sweep of unchanged code | §7 |
 
 ---
 
@@ -198,35 +199,37 @@ Rollback: main keeps the Foundation merge (0177e49); this plan works on branch a
 > A row that asserts a process was followed is checked against the artefacts
 > that would show it.
 
-- [ ] All §5 subjects done (or explicitly `ABANDONED` with a §4 row)
-- [ ] Subject 00 completed, or explicitly waived/abandoned with a §4 row
-- [ ] Build command from the §2 Verification-commands table passes with 0 errors and 0 new warnings
-- [ ] Test command from the §2 Verification-commands table passes; coverage gate met if the repo enforces one
-- [ ] Behaviour verification done for every box that changed runtime behaviour — the changed flow was exercised end-to-end with observed-vs-expected output recorded, not closed on a green build/test exit code alone (see the Checkpoint gate)
-- [ ] Remaining §2 Verification-commands rows (lint/format, plan-specific gates) pass or are recorded `n/a`
-- [ ] §1 Risks-and-rollback table reviewed; rollback steps still accurate for what actually shipped
-- [ ] Cross-cutting principles from §6 reviewed; any plan-specific architecture tests/rules hold
-- [ ] Every implementation subject recorded an `## Integration analysis`; no unjustified duplication or new parallel code where an existing surface fit (see §6.17)
-- [ ] New public surface added by this plan is wired to a non-test caller, or is explicitly disclosed as library-only/unwired (in the docs or a §4 decision) — no undisclosed dead surface shipped (see §6.17 "Wire or delete")
-- [ ] Every non-abandoned subject has a recorded Captain Hindsight checkpoint with verdict `CLOSE`
-- [ ] Every ticked box has a Progress-log entry and is covered by a pushed checkpoint commit
-- [ ] Durable architecture decisions promoted to the project's decision log / ADR file (see §4 ADR promotion)
-- [ ] Documentation-impact review done for every shipped box — user- and developer-facing docs updated to match shipped behaviour (see §6.16 for scope), or recorded `n/a` with a one-line reason
-- [ ] Current plan/integration branch is pushed (or the no-remote note from the Checkpoint gate applies); `git status --short` has no uncommitted plan/code changes except explicitly deferred or ignored artefacts
-- [ ] If Collaboration mode is `parallel`, the Parallel work tracker has no stale active owners, unmerged subject branches, or unresolved handoff notes
-- [ ] Shipped code/tests/comments/identifiers are plan-agnostic — grep the repo **excluding `docs/plans/`** for box IDs (`\b\d\d\.\d+\b`), decision IDs (`\bD\d{3}\b`), the literal `docs/plans/desk/`, the plan filename `Desk-Plan.md`, and `\bslices?\b`; zero hits after triaging false positives (version strings can match the box-ID pattern; "slice" may be a legit domain term). See §6.11
-- [ ] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/desk/`, `Desk-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages)
-- [ ] Branch names and public PR titles/descriptions are plan-agnostic if used
-- [ ] `docs/plans/desk/manual-actions.md` — every human-owned box resolved or explicitly deferred
-- [ ] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row (e.g. a sweep ran recently, or the repo is too young to have accrued cruft). Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Findings that warrant real work open a **new** plan — never this one, which is disposable and about to be deleted (see Purpose). Report-only: a non-empty report does not block sign-off, but an un-run (un-waived) or un-triaged audit does. Distinct from the per-subject Captain Hindsight checkpoints — this is the one whole-repo pass
-- [ ] `docs/plans/desk/lessons.md` reconciled; lasting lessons migrated to the permanent `docs/lessons.md` (create it if missing) before the `docs/plans/desk/` folder is deleted (see Disposable note). Each migrated lesson ends with its origin: a commit whose tree still holds the record it came from, such as the checkpoint that added it to `docs/plans/desk/lessons.md` — never a link into `docs/plans/desk/`, which is deleted or archived after sign-off
-- [ ] If docs/plans/desk/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
-- [ ] Every module can be switched off; a cold-load test per module proves a disabled module registers nothing.
-- [ ] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
-- [ ] Branch `all-in-one` merged to main only by the owner's decision.
-- [ ] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
-- [ ] HaploBox Desk builds and its tests pass from desk/; the owner ran a play session with Desk instead of WoWWindowKit and confirmed no regression (mirrored in manual-actions.md).
-- [ ] Plan handed to reviewer for §8 sign-off
+- [x] All §5 subjects done (or explicitly `ABANDONED` with a §4 row)
+- [x] Subject 00 completed, or explicitly waived/abandoned with a §4 row
+- [x] Build command from the §2 Verification-commands table passes with 0 errors and 0 new warnings
+- [x] Test command from the §2 Verification-commands table passes; coverage gate met if the repo enforces one
+- [x] Behaviour verification done for every box that changed runtime behaviour — the changed flow was exercised end-to-end with observed-vs-expected output recorded, not closed on a green build/test exit code alone (see the Checkpoint gate)
+- [x] Remaining §2 Verification-commands rows (lint/format, plan-specific gates) pass or are recorded `n/a`
+- [x] §1 Risks-and-rollback table reviewed; rollback steps still accurate for what actually shipped
+- [x] Cross-cutting principles from §6 reviewed; any plan-specific architecture tests/rules hold
+- [x] Every implementation subject recorded an `## Integration analysis`; no unjustified duplication or new parallel code where an existing surface fit (see §6.17)
+- [x] New public surface added by this plan is wired to a non-test caller, or is explicitly disclosed as library-only/unwired (in the docs or a §4 decision) — no undisclosed dead surface shipped (see §6.17 "Wire or delete")
+- [x] Every non-abandoned subject has a recorded Captain Hindsight checkpoint with verdict `CLOSE`
+- [x] Every ticked box has a Progress-log entry and is covered by a pushed checkpoint commit
+- [x] Durable architecture decisions promoted to the project's decision log / ADR file (see §4 ADR promotion)
+- [x] Documentation-impact review done for every shipped box — user- and developer-facing docs updated to match shipped behaviour (see §6.16 for scope), or recorded `n/a` with a one-line reason
+- [x] Current plan/integration branch is pushed (or the no-remote note from the Checkpoint gate applies); `git status --short` has no uncommitted plan/code changes except explicitly deferred or ignored artefacts
+- [x] If Collaboration mode is `parallel`, the Parallel work tracker has no stale active owners, unmerged subject branches, or unresolved handoff notes
+- [x] Shipped code/tests/comments/identifiers are plan-agnostic — grep the repo **excluding `docs/plans/`** for box IDs (`\b\d\d\.\d+\b`), decision IDs (`\bD\d{3}\b`), the literal `docs/plans/desk/`, the plan filename `Desk-Plan.md`, and `\bslices?\b`; zero hits after triaging false positives (version strings can match the box-ID pattern; "slice" may be a legit domain term). See §6.11
+- [x] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/desk/`, `Desk-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages)
+- [x] Branch names and public PR titles/descriptions are plan-agnostic if used
+- [x] `docs/plans/desk/manual-actions.md` — every human-owned box resolved or explicitly deferred
+- [x] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row (e.g. a sweep ran recently, or the repo is too young to have accrued cruft). Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Findings that warrant real work open a **new** plan — never this one, which is disposable and about to be deleted (see Purpose). Report-only: a non-empty report does not block sign-off, but an un-run (un-waived) or un-triaged audit does. Distinct from the per-subject Captain Hindsight checkpoints — this is the one whole-repo pass
+- [x] `docs/plans/desk/lessons.md` reconciled; lasting lessons migrated to the permanent `docs/lessons.md` (create it if missing) before the `docs/plans/desk/` folder is deleted (see Disposable note). Each migrated lesson ends with its origin: a commit whose tree still holds the record it came from, such as the checkpoint that added it to `docs/plans/desk/lessons.md` — never a link into `docs/plans/desk/`, which is deleted or archived after sign-off
+- [x] If docs/plans/desk/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
+- [x] Every module can be switched off; a cold-load test per module proves a disabled module registers nothing.
+- [x] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
+- [x] Branch `all-in-one` merged to main only by the owner's decision.
+- [x] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
+- [x] HaploBox Desk builds and its tests pass from desk/; the owner ran a play session with Desk instead of WoWWindowKit and confirmed no regression (mirrored in manual-actions.md).
+- [x] Plan handed to reviewer for §8 sign-off
+
+Gate evidence (2026-12-02): desk/test.ps1 319 checks, 0 groups skipped (Desk closed); quick window-free run 109 checks; desk build 0 warnings; python tests/run.py 431/431; smoke-test.ps1 passed at G.3 (later changes touched RolePlan, TrayApp's team path, settings defaults and docs, all covered by the full self-test run); git grep outside docs/plans and git log since c11d0a8: no plan IDs, D-IDs, plan paths or "slice" (roadmap names Desk-Plan.md as the program file, by design); one type per file for new Desk code (TeamSnapshot, TeamView, TeamState, TeamSource, LuaTable split at the gate); cleanup audit run for desk/ (docs/cleanup-audit-2026-12-02-desk.md, triaged; fix-now items done, the rest in R007), addon covered by the same day's Foundation sweep (no addon code changed since); lessons migrated to the roadmap's Program lessons with origin commits; decisions P010-P012 in the roadmap; PM-1..PM-3 Prevented with calibration, CH-MISS-1 and -2 with lessons; modules: no addon module added or changed (cold-load tests from Foundation still pass in the 431); G.1 and all manual actions DONE.
 
 ---
 
@@ -235,7 +238,7 @@ Rollback: main keeps the Foundation merge (0177e49); this plan works on branch a
 
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-02 | Owner (product-owner) | Accepted | "approved, all good" on the role layouts; "go, yes" to the final check, sign-off and merge to main |
 
 ---
 
