@@ -45,7 +45,6 @@ local DEFAULTS = {
 	relayErrors         = true,   -- followers send cast errors to the leader
 	showRelayedErrors   = true,   -- leader prints them in chat
 	autoRoleCheck       = true,
-	autoFFA             = true,   -- leader sets free-for-all loot when the group changes
 	autoLeaveWithLeader = false,
 	teamFrame           = "auto", -- team frame on this toon: "auto" (only if it is the leader), "show" or "hide"
 	partyFrameSolo      = false,  -- also show it when not in a group
@@ -401,145 +400,13 @@ local function lootMethod()
 	return nil
 end
 HB.LootMethod = lootMethod
+HB.LOOT_NAMES, HB.LOOT_ENUM = LOOT_NAMES, LOOT_ENUM
 
 -- true / false when the client can tell, nil when it cannot read the loot method
 function HB.IsFFA()
 	local m = lootMethod()
 	if m == nil then return nil end
 	return m == "freeforall"
-end
-
--- lootLastSet: the method HaploBox last asked for; lootApplied: the game has shown
--- it since. lootSeen: the method the last check saw. lootByHand: the leader picked
--- a method since (Blizzard's menu or /hb ffa); HaploBox then leaves the method
--- alone until the group ends or turns team-only with a new roster.
-local lootLastSet, lootApplied, lootSeen, lootByHand = nil, false, nil, false
-
--- Asks the game for a loot method. The result is checked a moment later, because a
--- call that does not fail can still be turned down by the server.
-local function setLootMethod(method, quiet)
-	local label = LOOT_NAMES[method]
-	if not IsInGroup() then if not quiet then print_("not in a group") end return end
-	if UnitIsGroupLeader and not UnitIsGroupLeader("player") then
-		if not quiet then print_("only the group leader can change the loot method") end
-		return
-	end
-	if lootMethod() == method then
-		if not quiet then print_("loot is already " .. label) end
-		return true  -- nothing to ask for, but the request was allowed
-	end
-	local tries = {}
-	local enum = Enum and Enum.LootMethod and Enum.LootMethod[LOOT_ENUM[method]]
-	if C_PartyInfo and C_PartyInfo.SetLootMethod then
-		if enum ~= nil then tries[#tries + 1] = function() return C_PartyInfo.SetLootMethod(enum) end end
-		tries[#tries + 1] = function() return C_PartyInfo.SetLootMethod(method) end
-	end
-	if SetLootMethod then tries[#tries + 1] = function() return SetLootMethod(method) end end
-	for i, fn in ipairs(tries) do
-		local ok, r = pcall(fn)
-		debug("SetLootMethod " .. method .. " try " .. i .. ": " .. tostring(ok) .. " " .. tostring(r))
-		if ok and r ~= false then
-			lootLastSet, lootApplied = method, false
-			C_Timer.After(1.5, function()
-				local now = lootMethod()
-				if now == method then
-					if lootLastSet == method then lootApplied = true end
-					print_("loot set to " .. label)
-				elseif now == nil then
-					print_("asked for " .. label .. "; this client cannot show whether it changed")
-				else
-					print_("|cffffaa00could not set loot to " .. label .. "|r (it is " .. (LOOT_NAMES[now] or now) .. ")")
-				end
-			end)
-			return true
-		end
-	end
-	print_("|cffffaa00this client cannot change the loot method to " .. label .. "|r")
-end
-
-local function outsiderText(outsiders)
-	local names = {}
-	for i, n in ipairs(outsiders) do names[i] = shortName(n) end
-	return table.concat(names, ", ")
-end
-
--- /hb ffa: the leader's own choice, so it works with outsiders in the group too
--- (with a warning) and the automatic switch to group loot leaves it alone.
-function HB.SetFFA(quiet)
-	local status, _, outsiders = HB.GroupStatus()
-	if status == "mixed" and not quiet then
-		print_("|cffffaa00note:|r " .. outsiderText(outsiders) .. " is not in the team and can loot freely too")
-	end
-	local ok = setLootMethod("freeforall", quiet)
-	if ok then lootByHand = true end
-	return ok
-end
-
--- Runs after roster, team and loot method changes, on the leader with
--- "Free-for-all loot" on. Team only: free for all, once per new roster or team, so
--- a method chosen by hand stays until the group or team changes. Someone outside
--- the team: free for all becomes group loot, unless the leader picked the method
--- by hand. Unknown names: look again shortly.
-local lootToken, lootDoneKey, lootRetries, lootKeptKey = nil, nil, 0, nil
-local function checkLoot()
-	if not IsInGroup() then lootDoneKey, lootKeptKey = nil, nil return end
-	if not (HB.db and HB.db.autoFFA and HB.IAmLeader()) then
-		debug("loot check skipped: " .. (HB.db and HB.db.autoFFA and "not the HaploBox leader" or "Free-for-all loot is off"))
-		return
-	end
-	if UnitIsGroupLeader and not UnitIsGroupLeader("player") then
-		debug("loot check skipped: not the group leader in the game")
-		return
-	end
-	local status, key, outsiders = HB.GroupStatus()
-	if status == "uncertain" then
-		lootRetries = lootRetries + 1
-		if lootRetries <= 15 then HB.ScheduleLootCheck(2)
-		else debug("loot check gave up: group names still unknown (" .. GetNumGroupMembers() .. " members)") end
-		return
-	end
-	lootRetries = 0
-	local m = lootMethod()
-	-- A change HaploBox did not ask for is the leader's own. A request the server
-	-- has not applied yet does not count as one.
-	if lootLastSet then
-		if m == lootLastSet then lootApplied = true
-		elseif m and lootApplied then lootByHand = true end
-	elseif m and lootSeen and m ~= lootSeen then
-		lootByHand = true
-	end
-	lootSeen = m
-	debug("loot check: " .. status .. ", method " .. tostring(m) .. (lootByHand and ", set by hand" or ""))
-	if status == "mixed" then
-		lootDoneKey = nil
-		if m == "freeforall" and not lootByHand then
-			print_(outsiderText(outsiders) .. " is not in the team: switching free for all to group loot")
-			setLootMethod("group", true)
-		elseif m == "freeforall" and lootKeptKey ~= key then
-			lootKeptKey = key
-			print_(outsiderText(outsiders) .. " is not in the team; free for all stays because you set it yourself")
-		end
-		return
-	end
-	lootKeptKey = nil
-	local teamKey = key .. "|" .. tostring(HB.Norm(HB.Leader()))
-	for _, n in ipairs(HaploBoxTeam.order or {}) do teamKey = teamKey .. "," .. tostring(HB.Norm(n)) end
-	if lootDoneKey == teamKey then return end
-	lootDoneKey, lootByHand = teamKey, false
-	if m ~= "freeforall" then setLootMethod("freeforall", true) end
-end
-
-
-
--- A delayed check looks at the group again when it runs; only the newest one runs.
-function HB.ScheduleLootCheck(delay)
-	local token = {}
-	lootToken = token
-	C_Timer.After(delay or 1, function()
-		if lootToken ~= token then return end
-		lootToken = nil
-		checkLoot()
-	end)
 end
 
 -- ---------------------------------------------------------------- team sync
@@ -1224,36 +1091,19 @@ function handlers.PARTY_INVITE_REQUEST(inviter)
 end
 
 local ffaGroupSize = 0
-function handlers.PARTY_LOOT_METHOD_CHANGED()
-	if IsInGroup() then HB.ScheduleLootCheck(1) end
-end
-
--- the crown moved (for example handed over with the HaploBox lead): the new party
--- leader runs its loot check
-function handlers.PARTY_LEADER_CHANGED()
-	if IsInGroup() then HB.ScheduleLootCheck(1) end
-end
-
 function handlers.GROUP_ROSTER_UPDATE()
 	-- Follow queries and roles only when someone joins: every roster update resets
-	-- other addons' party state. The loot check is safe to repeat (see checkLoot).
+	-- other addons' party state.
 	if not IsInGroup() then
 		HB.wasLeaderPresent = nil  -- a later group starts without a leader to wait for
 		dropQueued(true, false)    -- group messages queued for the group we left
 	end
-	lootRetries = 0
 	local size = IsInGroup() and GetNumGroupMembers() or 0
 	local grew = size > ffaGroupSize
 	ffaGroupSize = size
 	if grew then
 		C_Timer.After(2, queryFollowStates)
 		C_Timer.After(1.5, HB.ApplyRoles)
-	end
-	if IsInGroup() then
-		HB.ScheduleLootCheck(1)
-	else
-		lootDoneKey, lootToken = nil, nil  -- a new group gets free for all again
-		lootLastSet, lootApplied, lootSeen, lootByHand = nil, false, nil, false
 	end
 	if HB.db.autoLeaveWithLeader and not HB.IAmLeader() and IsInGroup() and HB.Leader() then
 		local present = inGroup(HB.Leader())
@@ -1333,7 +1183,7 @@ local CORE_KINDS = {
 	U = true, A = true, H = true, I = true, N = true,
 }
 local CORE_WORDS = {}
-for w in ("leader accept lead controls cast macros nodes role team ffa "
+for w in ("leader accept lead controls cast macros nodes role team "
 	.. "sound test frame who status options config quick debug help"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
@@ -1647,7 +1497,7 @@ function HB.SetOption(key, value)
 		HB.LayoutPartyFrame()
 	end
 	if key == "hideQuestTracker" and HB.ApplyQuestTracker then HB.ApplyQuestTracker() end
-	if key == "autoFFA" and value then HB.ScheduleLootCheck(0.5) end
+	if key == "autoFFA" and value and HB.ScheduleLootCheck then HB.ScheduleLootCheck(0.5) end
 	if key == "autoPartyRole" and value and HB.ApplyRoles then HB.ApplyRoles() end
 	if key == "teamSendHeals" and not value and HB.StopHealAnnouncements then HB.StopHealAnnouncements() end
 	if key == "nodeShare" and not value and HB.ClearNodeQueue then HB.ClearNodeQueue() end
@@ -1695,7 +1545,6 @@ local function help()
 	print_("  /hb team - on the leader, in a party: make this group the team and send it to every toon")
 	print_("  /hb team show - list the team")
 	print_("  /hb role tank|healer|dps - your role (also in the options panel); sent to the group, sets your party role")
-	print_("  /hb ffa - set free-for-all loot (group leader only); HaploBox then leaves it alone")
 	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow mountOn mountOff")
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: only when it is the leader)")
@@ -1738,8 +1587,6 @@ SlashCmdList.HAPLOBOX = function(input)
 	elseif cmd == "team" then
 		if rest:lower() == "show" then print_("team: " .. HB.TeamSummary()) return end
 		HB.SetTeamFromGroup()
-	elseif cmd == "ffa" then
-		HB.SetFFA(false)
 	elseif cmd == "sound" then
 		local event, value = rest:match("^(%S+)%s*(.-)$")
 		if not event or HB.db.sounds[event] == nil and DEFAULTS.sounds[event] == nil then
