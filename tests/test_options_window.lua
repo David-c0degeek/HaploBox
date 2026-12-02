@@ -10,7 +10,7 @@ end
 test("pages: the core's pages first, then one per part in load order", function()
 	login({}, standardTeam("Haplo"))
 	local ids = pageIds()
-	assert(ids:find("^team,look,group,sounds,modules,advanced,whispers,"), "order: " .. ids)
+	assert(ids:find("^team,profiles,look,group,sounds,modules,advanced,whispers,"), "order: " .. ids)
 	assert(ids:find("teamframe") < ids:find("tooltips"), "registry order")
 end)
 

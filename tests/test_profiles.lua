@@ -118,6 +118,9 @@ test("rename, delete, reset and copy keep picks and roles pointing right", funct
 	eq(P.Rename("Default", "X"), nil, "Default keeps its name")
 	eq(P.New("default"), nil, "taken")
 	eq(P.New("tanky"), nil, "taken, any case")
+	eq(P.New("Auto"), nil, "auto is the slash word for automatic")
+	eq(P.New("list"), nil, "list too")
+	eq(select(2, P.Import("HB1:teamW=n:1", "AUTO")), "that name is taken", "also on import")
 	eq(P.New("  "), nil, "empty")
 	eq(P.New(("x"):rep(33)), nil, "too long")
 	HB.db.teamW = 400
@@ -212,4 +215,68 @@ test("copying into or resetting the profile in use says when parts need a reload
 	W.printed = {}
 	P.Reset()
 	assert(not said("/reload"), "reset: parts match the running ones again")
+end)
+
+local function choose(key, value)
+	local d = HB.SettingControls[key][1]
+	d.scripts.OnClick(d)
+	local menu = HB.UI.OpenMenu()
+	assert(menu, key .. ": the list opens")
+	for _, row in ipairs(menu.rows) do
+		if row:IsShown() and row.value == value then row.scripts.OnClick(row) return end
+	end
+	error(key .. ": no " .. tostring(value) .. " in the list")
+end
+local function click(key) local b = HB.SettingControls[key][1] b.scripts.OnClick(b) end
+
+test("the Profiles page makes, picks, assigns, deletes and shares profiles", function()
+	start()
+	HB.OpenOptions("profiles")
+	local C = HB.SettingControls
+	C["profile:name"][1]:SetText("Healer")
+	click("profile:new")
+	assert(HaploBoxDB.profiles.Healer, "made")
+	choose("profile:pick", "Healer")
+	eq(P.Active(), "Healer", "picked from the list")
+	choose("profile:role:tank", "Healer")
+	eq(P.For("tank"), "Healer", "assigned to the tank role")
+	choose("profile:width", 0)
+	eq(P.MainWindowWidth(), 0, "main window check off")
+	click("profile:delete")
+	eq(P.Active(), "Healer", "the first click only asks")
+	click("profile:delete")
+	eq(P.Active(), "Default", "deleted")
+	eq(HaploBoxDB.profiles.Healer, nil, "gone")
+	click("profile:export")
+	local box = C["profile:string"][1]
+	assert(box:GetText():match("^HB1:"), "exported into the box")
+	C["profile:name"][1]:SetText("Copy")
+	click("profile:import")
+	assert(HaploBoxDB.profiles.Copy, "imported")
+	box:SetText("junk")
+	C["profile:name"][1]:SetText("Other")
+	click("profile:import")
+	assert(C["profile:message"][1]:GetText():find("not a HaploBox profile string"), "the reason shows")
+	HB.db.teamW = 400
+	choose("profile:copyfrom", "Copy")
+	click("profile:copy")
+	click("profile:copy")
+	eq(HB.db.teamW, nil, "copied into the one in use")
+	choose("profile:pick", "auto")
+	eq(P.Picked(), nil, "automatic again")
+end)
+
+test("a second click on Delete does nothing to a profile that came into use after the first", function()
+	start()
+	P.New("A") P.New("B")
+	P.Pick("A")
+	HB.OpenOptions("profiles")
+	click("profile:delete")
+	P.Pick("B")
+	click("profile:delete")
+	eq(P.Active(), "B", "still B")
+	assert(HaploBoxDB.profiles.B and HaploBoxDB.profiles.A, "both kept; it asks again")
+	click("profile:delete")
+	eq(HaploBoxDB.profiles.B, nil, "a second click for B deletes B")
+	assert(HaploBoxDB.profiles.A, "A kept")
 end)

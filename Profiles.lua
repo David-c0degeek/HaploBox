@@ -262,8 +262,9 @@ local function cleanName(s)
 end
 local BAD_NAME = "a name of 1 to " .. MAX_NAME .. " letters"
 
+local RESERVED = { [DEFAULT:lower()] = true, auto = true, list = true }  -- /hb profile auto|list
 local function taken(name, except)
-	if name:lower() == DEFAULT:lower() then return true end
+	if RESERVED[name:lower()] then return true end
 	for n in pairs(store()) do
 		if n ~= except and n:lower() == name:lower() then return true end
 	end

@@ -143,6 +143,20 @@ HaploBox's frames use one style: the Fira Sans font, a teal accent for headers, 
 
 With the **Tooltip look** part on (the default), the game's tooltips get the same look: a dark flat background, a thin edge, HaploBox's font and player names in their class colour. It only changes how tooltips look; switch it off on its page or under **Settings > Parts on or off** to get the game's tooltips back after `/reload`.
 
+## Profiles: one look per role
+
+A profile holds every HaploBox setting, the sounds, the parts switched on or off and the frame positions. Your settings so far are the profile **Default**, so nothing changes until you make another one.
+
+Open **Settings > Profiles** (or `/hb options profiles`):
+
+- **Profile by role**: pick a profile for the leader, the tanks, the healers and the damage dealers. Every character of the team uses the profile of its role. A small follower window can show little while the healer gets a bigger frame.
+- **Leader and main window**: the character that leads uses the leader profile. So does the character in the main (big) game window, even when it does not lead. **Main game window** sets how wide a window must be to count (1600 pixels by default; off turns this check off). The page shows how big this game window is.
+- **Profile on this character**: give one character its own profile; **automatic** goes back to its role's.
+- **New copy**, **Rename**, **Reset** and **Delete** change the profile in use. **Copy settings from** copies another profile into it. Reset, Delete and Copy ask for a second click.
+- **Export** puts the profile in a string to copy; **Import as new** makes a new profile from a pasted string. Only known settings come in; anything else is left out.
+
+A character switches profile when it takes or gives up the lead, when its role changes or when its window size changes, never in combat (it switches when combat ends). Parts switched on or off by the new profile start or stop after `/reload`. Some things are the same in every profile: spell macros, the profile picks and roles, and the main window width. The leader's layout share writes into the profile each follower uses, and `/hb frame undo` undoes it there.
+
 ## Modules: switch off what you do not use
 
 HaploBox is built from parts you can switch off one by one: each part's page in the settings has an **On** switch, and **Settings > Parts on or off** lists them all. A change takes effect after `/reload`. A part that is off does nothing at all: it registers no events, takes no addon messages, adds no `/hb` word, makes no frames or buttons and its page in the settings shows only its switch. The rest keeps working; saved settings of a part that is off are kept for when you switch it back on.
@@ -223,7 +237,8 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb sound <event> <value\|off>` | Change a sound. |
 | `/hb test alert` / `/hb test <event>` | Try the leader alert or a sound. |
 | `/hb who` | Show how the game names you and your target. |
-| `/hb options [page]` | Open the settings window, optionally at a page: team, look, group, sounds, modules, advanced, or a part such as frame (the team frame), loot, quests, whispers. |
+| `/hb profile [name\|auto]` | Show the profile in use and why. A name picks that profile for this character; `auto` goes back to its role's. |
+| `/hb options [page]` | Open the settings window, optionally at a page: team, profiles, look, group, sounds, modules, advanced, or a part such as frame (the team frame), loot, quests, whispers. |
 | `/hb quick` | Open the team frame quick settings. |
 | `/hb debug` | Toggle debug output. |
 

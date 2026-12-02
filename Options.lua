@@ -22,6 +22,9 @@ local WHO = {
 local SECTIONS = {
 	{ id = "team", title = "Team & roles", team = true,
 		search = { "My role: tank, healer or damage", "Leader and team", "Make this character the leader" } },
+	{ id = "profiles", title = "Profiles", profiles = true,
+		search = { "Profile in use on this character", "Profile by role: leader, tank, healer, damage", "Main game window",
+			"New, rename, delete, reset or copy a profile", "Export or import a profile string" } },
 	{ id = "look", title = "Look", items = {
 		{ "styleFont", "cycle", "Font", choices = { "fira", "game" }, text = { fira = "Fira Sans", game = "game font" },
 			help = "HaploBox frames and, with the Tooltips part on, the game's tooltips." },
@@ -66,7 +69,7 @@ local sectionById = {}
 for _, sec in ipairs(SECTIONS) do sectionById[sec.id] = sec end
 
 -- a core page: a section with content of its own
-local function isCorePage(sec) return sec.team or sec.sounds or sec.modules or (sec.items and #sec.items > 0) end
+local function isCorePage(sec) return sec.team or sec.profiles or sec.sounds or sec.modules or (sec.items and #sec.items > 0) end
 
 -- a module's settings in section order: { { sec = section, items = items }, ... }
 local function moduleGroups(m)
@@ -310,6 +313,165 @@ local function teamSection(pane, width, refreshers)
 	return note(pane, y, width, "Each follower accepts a new leader once in a popup (or /hb accept). The healer is the character with the healer role.")
 end
 
+-- ---------------------------------------------------------------- profiles page
+local ROLE_TEXT = { leader = "Leader and main window", tank = "Tank", healer = "Healer", dps = "Damage" }
+local WHY_TEXT = {
+	picked = "picked for this character", leader = "this character leads", ["main window"] = "main game window",
+	tank = "tank role", healer = "healer role", dps = "damage role", ["no role"] = "no role set",
+}
+local WIDTH_TEXT = { [0] = "off" }
+for _, w in ipairs(HB.Profiles.WIDTHS) do if w > 0 then WIDTH_TEXT[w] = w .. " px or wider" end end
+
+-- A button that asks for a second click before it acts. target() names what it acts
+-- on; when that changed between the clicks (another profile came into use), the
+-- second click asks again instead of acting on the new one.
+local function sureButton(parent, text, w, target, run)
+	local b = UI.Button(parent, text, w, 22)
+	local function disarm(self)
+		self.armedFor = nil
+		self:SetText(text)
+	end
+	b:SetScript("OnClick", function(self)
+		local now = target()
+		if self.armedFor ~= now then
+			self.armedFor = now
+			self:SetText("Sure? Click again")
+			return
+		end
+		disarm(self)
+		run()
+	end)
+	b:HookScript("OnLeave", disarm)
+	b:HookScript("OnHide", disarm)
+	return b
+end
+
+local function profileSection(pane, width, refreshers)
+	local P = HB.Profiles
+	local y = -4
+	local status = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+	status:SetPoint("TOPLEFT", 8, y)
+	status:SetWidth(width - 16)
+	status:SetJustifyH("LEFT")
+	local window = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	window:SetPoint("TOPLEFT", 8, y - 18)
+	window:SetWidth(width - 16)
+	window:SetJustifyH("LEFT")
+	refreshers[#refreshers + 1] = function()
+		local name, why = P.Active()
+		status:SetText("In use: |cffffff00" .. name .. "|r (" .. (WHY_TEXT[why] or why) .. ")"
+			.. (P.Waiting() and " |cffffaa00- another one after combat|r" or ""))
+		local w, h = GetPhysicalScreenSize()
+		window:SetText(("This game window: %d x %d pixels (%s)"):format(w or 0, h or 0,
+			P.IsMainWindow() and "main window" or "not the main window"))
+	end
+	y = y - 44
+	local msg  -- the last action's result, made below
+	local function say(ok, err)
+		msg:SetText(ok and "" or ("|cffff5555" .. tostring(err) .. "|r"))
+		HB.RefreshSettingsViews()
+	end
+	local function dropdown(key, label, help, choices, text, current, pick)
+		local row = settingRow(pane, y, width, 26, 170)
+		row.label:SetText(label)
+		row.tip, row.help = label, help
+		local d = UI.Dropdown(row, 170, choices(), text, pick)
+		d:SetPoint("RIGHT", -8, 0)
+		d.key = key
+		controls[key] = { d }
+		refreshers[#refreshers + 1] = function()
+			d.choices = choices()
+			d:SetValue(current())
+		end
+		y = y - 28
+		return d
+	end
+	local function pickChoices()
+		local out = { "auto" }
+		for _, n in ipairs(P.List()) do out[#out + 1] = n end
+		return out
+	end
+
+	y = UI.SectionHeader(pane, "This character", y, width)
+	dropdown("profile:pick", "Profile on this character", "Automatic: the leader profile while it leads or plays in the main window, else its role's.",
+		pickChoices, { auto = "automatic" }, function() return P.Picked() or "auto" end,
+		function(v) say(P.Pick(v ~= "auto" and v or nil)) end)
+	dropdown("profile:width", "Main game window", "A game window at least this wide uses the leader profile, also when it does not lead.",
+		function() return P.WIDTHS end, WIDTH_TEXT, P.MainWindowWidth, function(v) say(P.SetMainWindowWidth(v)) end)
+
+	y = UI.SectionHeader(pane, "Profile by role", y - 4, width)
+	for _, role in ipairs(P.ROLES) do
+		dropdown("profile:role:" .. role, ROLE_TEXT[role], "Every character of the team with this role uses it, unless it has its own pick.",
+			P.List, nil, function() return P.For(role) or P.DEFAULT end, function(v) say(P.Assign(role, v)) end)
+	end
+
+	y = UI.SectionHeader(pane, "The profile in use", y - 4, width)
+	local nameBox = UI.Input(pane, 200, "name for New, Rename, Import")
+	nameBox:SetPoint("TOPLEFT", 8, y - 2)
+	nameBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	controls["profile:name"] = { nameBox }
+	y = y - 30
+	local bw = math.floor((width - 16 - 12) / 4)
+	local function place(b, i, key)
+		b:SetPoint("TOPLEFT", 8 + (i - 1) * (bw + 4), y)
+		controls[key] = { b }
+	end
+	local function typed() return nameBox:GetText() or "" end
+	local new = UI.Button(pane, "New copy", bw, 22)
+	new:SetScript("OnClick", function() say(P.New(typed())) end)
+	tooltip(new, "New copy", "A new profile, a copy of the one in use, named as typed above.")
+	place(new, 1, "profile:new")
+	local rename = UI.Button(pane, "Rename", bw, 22)
+	rename:SetScript("OnClick", function() say(P.Rename(P.Active(), typed())) end)
+	place(rename, 2, "profile:rename")
+	local function inUse() return (P.Active()) end
+	local reset = sureButton(pane, "Reset", bw, inUse, function() say(P.Reset()) end)
+	tooltip(reset, "Reset", "Settings, sounds, part switches and positions back to the defaults.")
+	place(reset, 3, "profile:reset")
+	local delete = sureButton(pane, "Delete", bw, inUse, function() say(P.Delete(P.Active())) end)
+	place(delete, 4, "profile:delete")
+	y = y - 30
+	local copySrc
+	local copyFrom = dropdown("profile:copyfrom", "Copy settings from", "Pick a profile, then click Copy into this one.",
+		P.List, nil, function() return copySrc or "" end, function(v) copySrc = v HB.RefreshSettingsViews() end)
+	local copy = sureButton(pane, "Copy into this one", 200, function() return inUse() .. "\n" .. tostring(copySrc) end,
+		function() say(P.CopyFrom(copySrc)) end)
+	copy:SetPoint("TOPLEFT", 8, y - 2)
+	controls["profile:copy"] = { copy }
+	copyFrom.SetValue = function(self, v) self.value = v self:SetText(v ~= "" and v or "pick one") end
+	y = y - 32
+
+	y = UI.SectionHeader(pane, "Profile string", y - 4, width)
+	local box = UI.Input(pane, width - 16, "export fills this; paste one here to import")
+	box:SetPoint("TOPLEFT", 8, y - 2)
+	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	controls["profile:string"] = { box }
+	y = y - 30
+	local export = UI.Button(pane, "Export", bw, 22)
+	export:SetScript("OnClick", function()
+		local text, err = P.Export()
+		if not text then say(nil, err) return end
+		box:SetText(text)
+		box:SetFocus()
+		box:HighlightText()
+		msg:SetText("Copy it with Ctrl+C.")
+	end)
+	place(export, 1, "profile:export")
+	local import = UI.Button(pane, "Import as new", bw, 22)
+	import:SetScript("OnClick", function() say(P.Import(box:GetText() or "", typed())) end)
+	tooltip(import, "Import as new", "A new profile from the string, named as typed above. Only known settings come in; anything else is left out.")
+	place(import, 2, "profile:import")
+	y = y - 30
+	msg = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	msg:SetPoint("TOPLEFT", 8, y)
+	msg:SetWidth(width - 16)
+	msg:SetJustifyH("LEFT")
+	controls["profile:message"] = { msg }
+	y = y - 20
+	return note(pane, y, width, "A profile holds every HaploBox setting, the sounds, the part switches and the frame positions. "
+		.. "The same in every profile: spell macros, profile picks and roles, the main window width. Not in combat.")
+end
+
 -- A part's on/off switch; a change takes effect at the next /reload. text: the row's
 -- label (the part's title by default).
 local function moduleSwitch(parent, m, y, width, refreshers, text)
@@ -378,7 +540,7 @@ local WIN_W, WIN_H, SIDE_W, HEAD_H, FOOT_H, ROW_H = 820, 580, 200, 58, 44, 22
 local CONTENT_W = WIN_W - SIDE_W - 44
 
 -- old section names still open the page that holds those settings now
-local ALIASES = { frame = "teamframe", follow = "alerts", config = "team" }
+local ALIASES = { frame = "teamframe", follow = "alerts", config = "team", profile = "profiles" }
 
 local win, scroll, sideRows, searchBox, results
 local pages, pageById, panes, current, lastPage = nil, {}, {}, nil, "team"
@@ -435,6 +597,8 @@ local function buildPage(page)
 		y = modulePage(body, page, list)
 	elseif page.sec.team then
 		y = teamSection(body, CONTENT_W, list)
+	elseif page.sec.profiles then
+		y = profileSection(body, CONTENT_W, list)
 	elseif page.sec.sounds then
 		y = soundSection(body, CONTENT_W, page.sec, list)
 	elseif page.sec.modules then
