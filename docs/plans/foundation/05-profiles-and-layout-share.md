@@ -8,7 +8,7 @@ TBD before 05.1. Starting points: Share.lua (current layout share with accept, u
 
 ## Boxes
 - [ ] **05.1** (agent) Integration analysis and data model (HaploBoxDB.profiles, active profile per character). First-profile compatibility decision recorded in §4: existing flat values stay intact (kept as, or copied into, the default profile), with rollback to v0.9.0 still reading them.
-- [ ] **05.2** (agent) Profiles: create, copy, rename, delete, reset, switch; import/export string; tests including the first-run conversion keeps every value.
+- [ ] **05.2** (agent) Profiles: create, copy, rename, delete, reset, switch; import/export string (LibSerialize + LibDeflate, D009; plain values only, no secrets, S-4); tests including the first-run conversion keeps every value. Layout share tolerates a refused send (S-3): it tells the leader and lets them send again; no automatic replay.
 - [ ] **05.3** (agent) Layout share sends an allowlist projection of the profile (layout/look fields and positions) with accept and undo; legacy wire contract kept for older peers, or a separately versioned path with an explicit fallback; mixed-party privacy as today. Tests: personal and unsupported settings are neither sent nor applied; undo restores the previous profile state; an old peer still gets today's share.
 - [ ] **05.4** (agent) README profiles section.
 - [ ] **05.5** (product-owner) In game: switch profiles, share from the leader to the 4 followers, undo.

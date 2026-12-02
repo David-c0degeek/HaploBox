@@ -94,6 +94,7 @@ Out of scope here: every feature group in docs/roadmap.md plans 2-9 (WoWWindowKi
 | D:/repos/HaploBox-refs/index/README.md | Addon index: families, verdicts, licences, overlaps, usage on the 5 accounts |
 | D:/repos/HaploBox-refs/index/ellesmereui/{core,frames,ui}.md | EllesmereUI deep dive: module registry, options panel, bags, offline view |
 | D:/repos/HaploBox/concept/UI.webp, "UI - unlocked.webp" | Target look and unlock-mode look (untracked, main checkout only) |
+| D:/repos/HaploBox-refs/clones/wow-ui-source-forever | Blizzard UI source, forever branch 1.60.1 (71139), matching the installed client: reference for Settings, EditMode, GameTooltip, SharedXML |
 | docs/roadmap.md | Program file: plan order, rules, refactor backlog, program decisions and lessons |
 | D:/repos/HaploBox/concept/EllesmereUI | Reference source (all rights reserved, ideas only) |
 | docs/plans/foundation/pre-mortem.md | PM-1..3 from Codex's pre-mortem of the module framework |
@@ -134,6 +135,8 @@ Out of scope here: every feature group in docs/roadmap.md plans 2-9 (WoWWindowKi
 | D005 | 2026-12-02 | Item tracking is clean-room | No Syndicator/Baganator source opened | Syndicator's licence forbids AI-derived use | docs/roadmap.md (Inventory plan) |
 | D006 | 2026-12-02 | WoWWindowKit is a companion repo | Work in D:/repos/WoWWindowKit needs its own branch/worktree decision before it starts | The HaploBox worktree rule does not cover other repos | docs/roadmap.md (WoWWindowKit plan), §6.19 |
 | D007 | 2026-12-02 | Plan restructured before any box started | This plan became the Foundation plan (modules, style kit, options window, unlock mode, profiles); item locations, search, bags and the WoWWindowKit merge moved to later plans in docs/roadmap.md. Order of later plans: WoWWindowKit link, combat, inventory, frames & bars, screen info, questing, world, boss timers | Owner: the options window and styles come first because they set how everything looks, tooltips included; the WoWWindowKit link next, then combat | docs/roadmap.md, §1, §3 |
+| D008 | 2026-12-02 | TOC interface lines unchanged in this plan | HaploBox.toc keeps 16001, 11508, 120105; new work targets and is checked on 16001 only, Era/retail compatibility is not maintained | No behaviour change for the owner; a Forever-only TOC (e.g. a _Forever.toc) is a later decision | HaploBox.toc, 00.2 |
+| D009 | 2026-12-02 | Library choices | No Ace3. LibSerialize (MIT) + LibDeflate (zlib) for profile strings in 05. LibSharedMedia decided in 02.1, LibEditMode vs an own unlock mode in 04.1 | KISS; own registry and options window; permissive licences only | 00.6, 02.1, 04.1, 05.2 |
 
 ---
 
@@ -185,6 +188,7 @@ Out of scope here: every feature group in docs/roadmap.md plans 2-9 (WoWWindowKi
 22. **Pair-programmed.** Work runs in a pair session with Codex (review snapshot on); a box closes only after the navigator's AGREE on the real diff.
 23. Pre-Mortem obligations live in docs/plans/foundation/pre-mortem.md; every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.
 24. **Program file.** docs/roadmap.md is the persistent plan of plans. This plan's close-out updates it: plan table row (status, closing commit, plan-level hindsight summary), lasting decisions and lessons, and refactor-backlog items for earlier work.
+25. **Forever API standard.** Rules S-1..S-8 in docs/plans/foundation/00-tooling-research-and-readiness.md bind every subject (secrets, anchors, addon-message blackout in encounters, no secrets in saved data, no combat log, tooltip secure delegates, check the forever UI source).
 
 ---
 
