@@ -251,3 +251,19 @@ test("gathering nodes are off by default: no reports, no markers, no word, no se
 	eq(printedMatch("gathering markers"), false, "off: /hb nodes is not taken")
 	for _, sec in ipairs(HB.SETTINGS) do assert(sec.id ~= "nodes", "no Gathering section") end
 end)
+
+test("incoming heals switched off: no announcements and none taken", function()
+	UnitGetIncomingHeals = nil
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	login({ modules = { heals = false } }, standardTeam("Haplo"))
+	W.spellDesc = { [6064] = "Heal your target for 790 to 810." }
+	W.sent = {}
+	fire("UNIT_SPELLCAST_SENT", "player", "Haplo", "Cast-1", 6064)
+	W.casts = { player = { "Heal", W.now * 1000, W.now * 1000 + 2500 } }
+	fire("UNIT_SPELLCAST_START", "player", "Cast-1", 6064)
+	advance(0.1)
+	eq(#sentMatching("^I|"), 0, "off: nothing announced")
+	addon("Nyra", "I|7|Haplo|500|2000", "PARTY")
+	eq(HB.TeamIncoming("Haplo"), 0, "off: I is ignored")
+end)

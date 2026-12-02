@@ -53,7 +53,6 @@ local DEFAULTS = {
 	teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's, else the team's own)
 	castAssist          = false,  -- HaploBoxAssist/HaploBoxHelp cast for the leader (opt-in, saved)
 	leadButton          = true,   -- a Lead button on team members that are not the leader (#4)
-	teamSendHeals       = true,   -- announce my own heals to the team for their health bars (estimates)
 	teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
 	teamManaRule        = true,   -- team frame: five-second mana rule timer (Classic Era only)
 	teamHeader          = true,   -- party rows from the game's secure group header (#2)
@@ -1131,7 +1130,7 @@ HB.modules = modules
 -- each kind and word has one owner.
 local CORE_KINDS = {
 	M = true, R = true, F = true, T = true, S = true,
-	H = true, I = true,
+	H = true,
 }
 local CORE_WORDS = {}
 for w in ("leader accept lead controls cast macros role team "
@@ -1266,7 +1265,6 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 	end
 	if commHandlers[kind] then commHandlers[kind](sender, msg, channel) return end
 	if kind == "H" then if HB.OnHandover then HB.OnHandover(sender, msg) end return end
-	if kind == "I" then if HB.OnIncomingHeal then HB.OnIncomingHeal(sender, msg) end return end
 	if kind == "S" then onStats(sender, select(2, strsplit("|", msg))) return end
 	local _, code, arg = strsplit("|", msg)
 	if kind == "M" then onTeamMessage(sender, code, arg) return end
