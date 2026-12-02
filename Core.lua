@@ -421,6 +421,7 @@ local function setRole(name, role)
 end
 
 local function refreshTeam()
+	if HB.Profiles then HB.Profiles.Check() end  -- leader or role changed: maybe another profile
 	if HB.UpdateRoleControls then C_Timer.After(0.2, HB.UpdateRoleControls) end
 	if HB.UpdateLeadButton then C_Timer.After(0.2, HB.UpdateLeadButton) end
 	if HB.UpdateCastButtons then C_Timer.After(0.2, HB.UpdateCastButtons) end
@@ -653,6 +654,7 @@ local function notify(name, ...)
 		if not ok then debug(name .. ": " .. tostring(err)) end
 	end
 end
+HB.Notify = notify  -- ProfileChanged(name): another profile is in use (Profiles.lua)
 
 -- Follow state of every team member: "S" following, "X" not following, plus who
 -- they follow. Messages: F|S|<target> and F|X on a change, F|? asks everyone,
@@ -961,23 +963,31 @@ local function answerQuery()
 	end)
 end
 
+-- every default (core and modules) a settings table does not have yet
+function HB.FillDefaults(t)
+	for k, v in pairs(DEFAULTS) do
+		if t[k] == nil then
+			t[k] = type(v) == "table" and CopyTable(v) or v
+		end
+	end
+	if type(t.sounds) ~= "table" then t.sounds = CopyTable(DEFAULTS.sounds) end
+	for k, v in pairs(DEFAULTS.sounds) do
+		if t.sounds[k] == nil then t.sounds[k] = v end
+	end
+	if type(t.modules) ~= "table" then t.modules = {} end
+end
+
 function handlers.ADDON_LOADED(name)
 	if name ~= ADDON then return end
 	HaploBoxDB = HaploBoxDB or {}
 	HaploBoxTeam = HaploBoxTeam or {}
-	for k, v in pairs(DEFAULTS) do
-		if HaploBoxDB[k] == nil then
-			HaploBoxDB[k] = type(v) == "table" and CopyTable(v) or v
-		end
-	end
-	for k, v in pairs(DEFAULTS.sounds) do
-		if HaploBoxDB.sounds[k] == nil then HaploBoxDB.sounds[k] = v end
-	end
+	HB.FillDefaults(HaploBoxDB)
 	HB.db = HaploBoxDB
 	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
-	-- fixed order: saved settings (with every module's defaults, merged above), then
-	-- the modules that are on, then the options, which list every module
-	HaploBoxDB.modules = HaploBoxDB.modules or {}
+	-- fixed order: saved settings (with every module's defaults, merged above) and the
+	-- profile this character uses, then the modules that are on, then the options,
+	-- which list every module
+	if HB.Profiles then HB.Profiles.Start() end
 	if HB.Style then HB.Style.Apply() end  -- before any module makes a frame
 	enableModules()
 	if HB.CreateOptions then HB.CreateOptions() end
@@ -1114,7 +1124,7 @@ local CORE_KINDS = {
 }
 local CORE_WORDS = {}
 for w in ("leader accept role team "
-	.. "sound test frame who status options config quick debug help"):gmatch("%S+") do CORE_WORDS[w] = true end
+	.. "sound test frame who status options config quick debug help profile"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
 -- OnEnable finishes without an error; a module that fails leaves nothing behind.
@@ -1294,6 +1304,8 @@ function HB.HideTeamOffer()
 end
 
 function handlers.PLAYER_REGEN_ENABLED()
+	-- before the parts' handlers: a profile switch that waited comes first
+	if HB.Profiles then HB.Profiles.CombatEnded() end
 	if offerAfterCombat then HB.ShowTeamOffer() end
 end
 
@@ -1398,7 +1410,8 @@ local FRAME_KEYS = {
 }
 HB.FRAME_KEYS = FRAME_KEYS
 
-function HB.SetOption(key, value)
+-- a value a setting may take, cleaned (trimmed, rounded), or nil
+function HB.CheckOption(key, value)
 	local default = DEFAULTS[key]
 	if default == nil or type(default) == "table" then return nil end
 	if CHOICES[key] then
@@ -1415,7 +1428,11 @@ function HB.SetOption(key, value)
 	else
 		return nil
 	end
-	HB.db[key] = value
+	return value
+end
+
+-- what a changed setting does at once (also after a profile switch)
+function HB.OptionEffects(key, value)
 	if FRAME_KEYS[key] and HB.LayoutPartyFrame then
 		HB.LayoutPartyFrame()
 	end
@@ -1431,6 +1448,13 @@ function HB.SetOption(key, value)
 	if key == "castAssist" and HB.UpdateCastButtons then HB.UpdateCastButtons() end
 	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
+end
+
+function HB.SetOption(key, value)
+	value = HB.CheckOption(key, value)
+	if value == nil then return nil end
+	HB.db[key] = value
+	HB.OptionEffects(key, value)
 	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 	return value
 end
@@ -1468,6 +1492,7 @@ local function help()
 	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow mountOn mountOff")
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: only when it is the leader)")
+	print_("  /hb profile [name|auto] - the profile this character uses; a name picks one, auto goes back to the role's")
 	print_("  /hb unlock - unlock mode: move and resize HaploBox frames (also /hb frame unlock; /hb frame lock closes it)")
 	print_("  /hb frame main | mini - the full view, or Mini Heal: big health tiles for small windows")
 	print_("  /hb frame share - leader: send this layout to the team; /hb frame undo - put yours back")
@@ -1492,6 +1517,8 @@ SlashCmdList.HAPLOBOX = function(input)
 		HB.SetLeaderName(rest ~= "" and rest or HB.UnitIdent("target"))
 	elseif cmd == "accept" then
 		HB.AcceptTeam()
+	elseif cmd == "profile" then
+		HB.Profiles.Slash(rest)
 	elseif cmd == "role" then
 		HB.SetMyRole(rest:lower())
 	elseif cmd == "team" then

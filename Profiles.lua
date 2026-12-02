@@ -1,0 +1,487 @@
+-- Profiles: named sets of HaploBox settings and frame positions.
+-- The saved settings themselves (HaploBoxDB) are the profile "Default", so an older
+-- HaploBox still reads them as they are; the others live in HaploBoxDB.profiles.
+-- Which one a character uses: its own pick, else the leader profile while it leads
+-- or plays in the main (big) game window, else the profile of its team role, else
+-- Default. Some saved things belong to the account, not to a profile (ACCOUNT): every
+-- profile reads and writes them in the same place.
+local HB = HaploBox
+local P = {}
+HB.Profiles = P
+
+local DEFAULT = "Default"
+P.DEFAULT = DEFAULT
+P.ROLES = { "leader", "tank", "healer", "dps" }
+P.WIDTHS = { 0, 1280, 1600, 1920, 2560 }  -- main window from this width (physical pixels); 0: never
+local MAIN_WIDTH = 1600
+local MAX_NAME = 32
+local ACCOUNT = {
+	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
+	shareNewest = true, shareLastId = true, classCache = true, spellMacros = true, nodeNames = true,
+}
+P.ACCOUNT = ACCOUNT
+
+local active, why = DEFAULT, "no role"
+local waiting = false  -- a switch waits for the end of combat
+
+local function root() return HaploBoxDB end
+local function store()
+	local r = root()
+	if type(r.profiles) ~= "table" then r.profiles = {} end
+	return r.profiles
+end
+local function exists(name)
+	return name == DEFAULT or (type(name) == "string" and type(store()[name]) == "table")
+end
+local function refs(key)
+	local r = root()
+	if type(r[key]) ~= "table" then r[key] = {} end
+	return r[key]
+end
+
+-- a profile other than Default: account things go to the saved settings themselves
+local proxy = {
+	__index = function(_, k) if ACCOUNT[k] then return HaploBoxDB[k] end end,
+	__newindex = function(t, k, v) if ACCOUNT[k] then HaploBoxDB[k] = v else rawset(t, k, v) end end,
+}
+local function tableOf(name)
+	if name == DEFAULT then return root() end
+	local t = store()[name]
+	for k in pairs(ACCOUNT) do rawset(t, k, nil) end
+	return setmetatable(t, proxy)
+end
+
+local function me() return HB.Norm(HB.UnitIdent("player")) end
+
+-- ---------------------------------------------------------------- which profile
+function P.MainWindowWidth()
+	local w = tonumber(root().mainWindowWidth)
+	return w or MAIN_WIDTH
+end
+
+function P.IsMainWindow()
+	local min = P.MainWindowWidth()
+	if min <= 0 or not GetPhysicalScreenSize then return false end
+	local w = GetPhysicalScreenSize()
+	return type(w) == "number" and w >= min
+end
+
+-- the profile this character should use, and why
+function P.Wanted()
+	local key = me()
+	local pin = key and refs("profilePin")[key]
+	if pin and exists(pin) then return pin, "picked" end
+	local f = refs("profileFor")
+	local function of(k) return exists(f[k]) and f[k] or DEFAULT end
+	if HB.IAmLeader() then return of("leader"), "leader" end
+	if P.IsMainWindow() then return of("leader"), "main window" end
+	local role = HB.MyRole()
+	if role then return of(role), role end
+	return DEFAULT, "no role"
+end
+
+function P.Active() return active, why end
+function P.Picked() local key = me() return key and refs("profilePin")[key] end
+function P.For(role) return refs("profileFor")[role] end
+function P.Waiting() return waiting end
+
+function P.List()
+	local out, rest = { DEFAULT }, {}
+	for n in pairs(store()) do rest[#rest + 1] = n end
+	table.sort(rest)
+	for _, n in ipairs(rest) do out[#out + 1] = n end
+	return out
+end
+
+-- ---------------------------------------------------------------- switching
+-- Everything that draws from the settings draws again.
+local REDRAW = {
+	"LayoutPartyFrame", "ApplyPartyPosition", "PlaceAuraOverviews", "RefreshAuraOverviews", "ApplyQuestTracker",
+	"PlaceLeadButton", "UpdateLeadButton", "UpdateCastButtons", "RefreshNodePins",
+}
+local function redraw()
+	if HB.Style then HB.Style.Apply() end
+	HB.Notify("StyleChanged")
+	for _, fn in ipairs(REDRAW) do
+		if HB[fn] then
+			local ok, err = pcall(HB[fn])
+			if not ok then HB.print(fn .. ": " .. tostring(err)) end
+		end
+	end
+	HB.Notify("ProfileChanged", active)
+	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
+end
+
+local function partsDiffer()
+	for _, m in ipairs(HB.modules) do
+		if HB.IsModuleOn(m.id) ~= m.enabled then return true end
+	end
+	return false
+end
+
+-- the settings' values now, to see afterwards which ones changed
+local function values()
+	local out = {}
+	for k, default in pairs(HB.DEFAULTS) do
+		if type(default) ~= "table" then out[k] = HB.db[k] end
+	end
+	return out
+end
+
+-- After the settings in use changed: each changed setting does what it does when set
+-- by hand, then everything draws again. Returns the /reload notice, if parts differ.
+local function settle(before)
+	for k, default in pairs(HB.DEFAULTS) do
+		if type(default) ~= "table" and HB.db[k] ~= before[k] then
+			local ok, err = pcall(HB.OptionEffects, k, HB.db[k])
+			if not ok then HB.print(k .. ": " .. tostring(err)) end
+		end
+	end
+	redraw()
+	return partsDiffer() and ": parts switched on or off, |cffffff00/reload|r to apply" or ""
+end
+
+local function use(name, reason)
+	if HB.Unlock and HB.Unlock.IsActive() then HB.Unlock.Close() end
+	local before = values()
+	local t = tableOf(name)
+	HB.FillDefaults(t)
+	HB.db, active, why = t, name, reason
+	HB.print("profile |cffffff00" .. name .. "|r (" .. reason .. ")" .. settle(before))
+end
+
+-- At load, before any part starts: the parts start with this profile's switches.
+function P.Start()
+	local name, reason = P.Wanted()
+	local t = tableOf(name)
+	HB.FillDefaults(t)
+	HB.db, active, why, waiting = t, name, reason, false
+end
+
+-- Switches when the wanted profile changed; in combat when combat ends.
+function P.CombatEnded() if waiting then P.Check() end end  -- Core, before the parts
+
+function P.Check()
+	if not HB.db or not HaploBoxDB then return end
+	local name, reason = P.Wanted()
+	if name == active then
+		why, waiting = reason, false
+		if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
+		return
+	end
+	if InCombatLockdown() then waiting = true return end
+	waiting = false
+	use(name, reason)
+end
+
+local events = CreateFrame("Frame")
+events:SetScript("OnEvent", function() P.Check() end)
+pcall(events.RegisterEvent, events, "DISPLAY_SIZE_CHANGED")
+
+-- ---------------------------------------------------------------- what a profile holds
+-- Only these, each checked: the settings (as the settings window sets them), the
+-- sounds, the part switches and the frame positions and sizes. Unknown keys and bad
+-- values are left out; a value left out is the default.
+local POINTS = {}
+for p in ("TOPLEFT TOP TOPRIGHT LEFT CENTER RIGHT BOTTOMLEFT BOTTOM BOTTOMRIGHT"):gmatch("%S+") do POINTS[p] = true end
+
+local function finite(v, lo, hi)
+	if type(v) == "number" and v == v and v >= lo and v <= hi then return v end
+end
+local function point(p)
+	if type(p) ~= "table" or not POINTS[p[1]] or not POINTS[p[2]] then return nil end
+	local x, y = finite(p[3], -10000, 10000), finite(p[4], -10000, 10000)
+	if x and y then return { p[1], p[2], x, y } end
+end
+local function frac(p)
+	if type(p) ~= "table" then return nil end
+	local x, y = finite(p.x, 0, 1), finite(p.y, 0, 1)
+	if x and y then return { x = x, y = y } end
+end
+local function size(v) return finite(v, 1, 4000) end
+local LAYOUT = {
+	partyPos = point, leadPos = point,
+	auraPos = function(v)
+		if type(v) ~= "table" then return nil end
+		local out = { buffs = frac(v.buffs), debuffs = frac(v.debuffs) }
+		if out.buffs or out.debuffs then return out end
+	end,
+	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size,
+}
+
+local function sound(v)
+	if v == false then return false end
+	if type(v) == "number" then return finite(v, 1, 1e8) and math.floor(v) or nil end
+	if type(v) == "string" then
+		v = v:gsub("|", ""):sub(1, 100)
+		if v ~= "" then return v end
+	end
+end
+
+local function setting(k, v, default)
+	if type(v) ~= type(default) then return nil end
+	if type(default) == "number" and k ~= "partyScale" then return finite(v, -1e9, 1e9) end
+	return HB.CheckOption(k, v)
+end
+
+-- a fresh, checked copy of a profile's content
+function P.Clean(src)
+	local out = {}
+	if type(src) ~= "table" then return out end
+	for k, default in pairs(HB.DEFAULTS) do
+		if type(default) ~= "table" and src[k] ~= nil then
+			local v = setting(k, src[k], default)
+			if v ~= nil then out[k] = v end
+		end
+	end
+	if type(src.sounds) == "table" then
+		out.sounds = {}
+		for k in pairs(HB.DEFAULTS.sounds) do
+			local v = sound(src.sounds[k])
+			if v ~= nil then out.sounds[k] = v end
+		end
+	end
+	if type(src.modules) == "table" then
+		out.modules = {}
+		for _, m in ipairs(HB.modules) do
+			if type(src.modules[m.id]) == "boolean" then out.modules[m.id] = src.modules[m.id] end
+		end
+	end
+	for k, fn in pairs(LAYOUT) do
+		if src[k] ~= nil then out[k] = fn(src[k]) end
+	end
+	return out
+end
+
+-- ---------------------------------------------------------------- changing profiles
+local function cleanName(s)
+	if type(s) ~= "string" then return nil end
+	s = s:gsub("[|%c]", ""):match("^%s*(.-)%s*$")
+	if s == "" or #s > MAX_NAME then return nil end
+	return s
+end
+local BAD_NAME = "a name of 1 to " .. MAX_NAME .. " letters"
+
+local function taken(name, except)
+	if name:lower() == DEFAULT:lower() then return true end
+	for n in pairs(store()) do
+		if n ~= except and n:lower() == name:lower() then return true end
+	end
+	return false
+end
+
+local function views() if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end end
+
+-- puts content in place of a profile's settings (account things stay)
+local function replace(name, content)
+	local before = name == active and values()
+	local t = tableOf(name)
+	for k in pairs(t) do
+		if not ACCOUNT[k] then t[k] = nil end
+	end
+	for k, v in pairs(content) do t[k] = v end
+	if before then
+		if HB.Unlock and HB.Unlock.IsActive() then HB.Unlock.Close() end
+		HB.FillDefaults(t)
+		HB.print("profile |cffffff00" .. name .. "|r changed" .. settle(before))
+	end
+end
+
+-- Each returns the profile's name, or nil and why not.
+function P.New(name, from)
+	if InCombatLockdown() then return nil, "not in combat" end
+	name = cleanName(name)
+	if not name then return nil, BAD_NAME end
+	if taken(name) then return nil, "that name is taken" end
+	from = from or active
+	if not exists(from) then return nil, "no profile " .. tostring(from) end
+	store()[name] = P.Clean(tableOf(from))
+	views()
+	return name
+end
+
+function P.Rename(old, new)
+	if InCombatLockdown() then return nil, "not in combat" end
+	if old == DEFAULT then return nil, "Default keeps its name" end
+	if not exists(old) then return nil, "no profile " .. tostring(old) end
+	new = cleanName(new)
+	if not new then return nil, BAD_NAME end
+	if taken(new, old) then return nil, "that name is taken" end
+	local s = store()
+	s[old], s[new] = nil, s[old]
+	for _, key in ipairs({ "profileFor", "profilePin" }) do
+		for k, v in pairs(refs(key)) do if v == old then refs(key)[k] = new end end
+	end
+	if active == old then active = new end
+	views()
+	return new
+end
+
+function P.Delete(name)
+	if InCombatLockdown() then return nil, "not in combat" end
+	if name == DEFAULT then return nil, "Default cannot be deleted" end
+	if not exists(name) then return nil, "no profile " .. tostring(name) end
+	store()[name] = nil
+	for _, key in ipairs({ "profileFor", "profilePin" }) do
+		for k, v in pairs(refs(key)) do if v == name then refs(key)[k] = nil end end
+	end
+	P.Check()
+	views()
+	return name
+end
+
+-- back to the defaults: settings, sounds, part switches and positions
+function P.Reset(name)
+	if InCombatLockdown() then return nil, "not in combat" end
+	name = name or active
+	if not exists(name) then return nil, "no profile " .. tostring(name) end
+	replace(name, {})
+	views()
+	return name
+end
+
+-- the active profile becomes a copy of another
+function P.CopyFrom(src)
+	if InCombatLockdown() then return nil, "not in combat" end
+	if not exists(src) then return nil, "no profile " .. tostring(src) end
+	if src == active then return nil, "that is the profile in use" end
+	replace(active, P.Clean(tableOf(src)))
+	views()
+	return active
+end
+
+-- this character's own pick (nil: automatic)
+function P.Pick(name)
+	if name ~= nil and not exists(name) then return nil, "no profile " .. tostring(name) end
+	local key = me()
+	if not key then return nil, "no character name yet" end
+	refs("profilePin")[key] = name
+	P.Check()
+	return name or "automatic"
+end
+
+-- the profile of a role ("leader", "tank", "healer", "dps"; nil: Default)
+function P.Assign(role, name)
+	local known = false
+	for _, r in ipairs(P.ROLES) do if r == role then known = true end end
+	if not known then return nil, "no role " .. tostring(role) end
+	if name ~= nil and not exists(name) then return nil, "no profile " .. tostring(name) end
+	refs("profileFor")[role] = name ~= DEFAULT and name or nil
+	P.Check()
+	return name or DEFAULT
+end
+
+function P.SetMainWindowWidth(w)
+	for _, x in ipairs(P.WIDTHS) do
+		if x == w then
+			root().mainWindowWidth = w
+			P.Check()
+			return w
+		end
+	end
+	return nil, "width must be one of 0, 1280, 1600, 1920, 2560"
+end
+
+-- ---------------------------------------------------------------- profile strings
+-- "HB1:" then path=type:value entries, sorted, separated by ";"; paths and values
+-- are percent-escaped, so the text has letters, digits and _ - % . : = ; only.
+local PREFIX = "HB1:"
+local MAX_TEXT = 16384
+local MAX_ENTRIES = 500
+
+local function esc(s)
+	return (tostring(s):gsub("[^%w_%-]", function(c) return ("%%%02X"):format(c:byte()) end))
+end
+local function unesc(s)
+	return (s:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+
+local function flatten(t, prefix, out)
+	for k, v in pairs(t) do
+		local path = prefix .. esc(k)
+		if type(v) == "table" then
+			flatten(v, path .. ".", out)
+		elseif type(v) == "boolean" then
+			out[#out + 1] = path .. "=b:" .. (v and "1" or "0")
+		elseif type(v) == "number" then
+			out[#out + 1] = path .. "=n:" .. esc(("%.10g"):format(v))
+		else
+			out[#out + 1] = path .. "=s:" .. esc(v)
+		end
+	end
+end
+
+function P.Export(name)
+	name = name or active
+	if not exists(name) then return nil, "no profile " .. tostring(name) end
+	local out = {}
+	flatten(P.Clean(tableOf(name)), "", out)
+	table.sort(out)
+	return PREFIX .. table.concat(out, ";")
+end
+
+-- a profile string back into checked content
+function P.Decode(text)
+	if type(text) ~= "string" then return nil, "not a profile string" end
+	if #text > MAX_TEXT then return nil, "too long" end
+	text = text:gsub("%s", "")
+	if text:sub(1, #PREFIX) ~= PREFIX then return nil, "not a HaploBox profile string" end
+	local t, n = {}, 0
+	for entry in text:sub(#PREFIX + 1):gmatch("[^;]+") do
+		n = n + 1
+		if n > MAX_ENTRIES then return nil, "too long" end
+		local path, kind, raw = entry:match("^([%w_%-%%%.]+)=([bns]):([%w_%-%%]*)$")
+		if not path then return nil, "damaged" end
+		local v = unesc(raw)
+		if kind == "b" then
+			if v ~= "1" and v ~= "0" then return nil, "damaged" end
+			v = v == "1"
+		elseif kind == "n" then
+			v = tonumber(v)
+			if not v then return nil, "damaged" end
+		end
+		local parts = {}
+		for p in path:gmatch("[^%.]+") do parts[#parts + 1] = unesc(p) end
+		if #parts == 0 or #parts > 3 then return nil, "damaged" end
+		local node = t
+		for i = 1, #parts - 1 do
+			local k = tonumber(parts[i]) or parts[i]
+			if type(node[k]) ~= "table" then node[k] = {} end
+			node = node[k]
+		end
+		node[tonumber(parts[#parts]) or parts[#parts]] = v
+	end
+	return P.Clean(t)
+end
+
+function P.Import(text, name)
+	if InCombatLockdown() then return nil, "not in combat" end
+	local content, err = P.Decode(text)
+	if not content then return nil, err end
+	name = cleanName(name)
+	if not name then return nil, BAD_NAME end
+	if taken(name) then return nil, "that name is taken" end
+	store()[name] = content
+	views()
+	return name
+end
+
+-- ---------------------------------------------------------------- /hb profile
+function P.Slash(rest)
+	local word = (rest or ""):match("^(.-)%s*$")
+	if word == "" or word == "list" then
+		local name, reason = P.Active()
+		HB.print("profile: |cffffff00" .. name .. "|r (" .. reason .. (waiting and ", another after combat" or "") .. ")")
+		HB.print("profiles: " .. table.concat(P.List(), ", "))
+		return
+	end
+	local name, err
+	if word:lower() == "auto" then
+		name, err = P.Pick(nil)
+	else
+		for _, n in ipairs(P.List()) do if n:lower() == word:lower() then word = n end end
+		name, err = P.Pick(word)
+	end
+	if not name then HB.print(err) return end
+	HB.print("this character's profile: " .. name)
+end

@@ -295,7 +295,7 @@ local function onPayload(sender, id, text)
 			remember(queued.sender, queued.id, "rejected:superseded")
 			answer(queued.sender, queued.id, "rejected:superseded")
 		end
-		queued = { sender = sender, id = id }
+		queued = { sender = sender, id = id, profile = HB.Profiles and HB.Profiles.Active() }
 		remember(sender, id, "waiting")
 		answer(sender, id, "waiting")
 		queued.text = text
@@ -333,6 +333,12 @@ local function applyQueued()
 	local q = queued
 	queued = nil
 	if not q then return end
+	if HB.Profiles and q.profile ~= HB.Profiles.Active() then  -- it was meant for the profile in use then
+		remember(q.sender, q.id, "rejected:profile")
+		answer(q.sender, q.id, "rejected:profile")
+		HB.print("layout share from |cffffff00" .. q.sender:gsub("%-.*$", "") .. "|r skipped: this character changed profile in combat. The leader can share again.")
+		return
+	end
 	local values = HB.DecodeShare(q.text)  -- checked again, as at arrival
 	if not values then
 		remember(q.sender, q.id, "rejected:format")

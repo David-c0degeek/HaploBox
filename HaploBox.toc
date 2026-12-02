@@ -7,6 +7,7 @@
 ## IconTexture: Interface\Icons\Ability_Hunter_BeastCall
 
 Core.lua
+Profiles.lua
 Style.lua
 Widgets.lua
 Unlock.lua

@@ -1,0 +1,215 @@
+-- Profiles: named sets of settings and positions, picked per character or by role.
+
+local P
+local function said(pat)
+	for _, line in ipairs(W.printed or {}) do
+		if tostring(line):find(pat) then return true end
+	end
+	return false
+end
+local function start(db, team)
+	login(db or {}, team or standardTeam("Haplo"))
+	P = HB.Profiles
+end
+
+test("the saved settings are the profile Default: a first run keeps every value", function()
+	start({ teamW = 300, styleAccent = "class", partyPos = { "TOPLEFT", "BOTTOMLEFT", 10, 20 }, modules = { tooltips = false } })
+	eq(HB.db, HaploBoxDB, "the settings stay where they were")
+	eq(P.Active(), "Default", "Default")
+	eq(HB.db.teamW, 300, "size")
+	eq(HB.db.styleAccent, "class", "accent")
+	eq(HB.db.partyPos[3], 10, "position")
+	eq(HB.GetModule("tooltips").enabled, false, "part switch")
+end)
+
+test("a new profile is a separate copy; the saved settings stay as an older HaploBox reads them", function()
+	start({ teamW = 300 })
+	eq(P.New("Healer"), "Healer", "made")
+	eq(P.Pick("Healer"), "Healer", "picked")
+	eq(P.Active(), "Healer", "in use")
+	assert(said("profile .*Healer"), "said so")
+	eq(HB.db.teamW, 300, "copied")
+	HB.SetOption("styleAccent", "class")
+	HB.db.teamW = 500
+	eq(HaploBoxDB.teamW, 300, "Default untouched")
+	eq(HaploBoxDB.styleAccent, "teal", "Default untouched")
+	P.Pick(nil)
+	eq(P.Active(), "Default", "automatic again")
+	eq(HB.db.teamW, 300, "Default's own")
+	P.Pick("Healer")
+	eq(HB.db.teamW, 500, "Healer's own")
+end)
+
+test("which profile: own pick, then leader (leading or main window), then the team role", function()
+	W.screenW = 1280
+	party("Elya", "Nyra")
+	start()
+	P.New("Lead") P.New("Tank") P.New("Heal")
+	P.Assign("tank", "Tank")
+	eq(P.Active(), "Default", "leading, and no leader profile yet")
+	eq(select(2, P.Active()), "leader", "why")
+	P.Assign("leader", "Lead")
+	eq(P.Active(), "Lead", "the leader profile")
+	HB.SetLeaderName("Elya")
+	eq(P.Active(), "Tank", "no longer leading: the tank's")
+	W.screenW = 2560
+	fire("DISPLAY_SIZE_CHANGED")
+	eq(P.Active(), "Lead", "the main window uses the leader profile")
+	eq(select(2, P.Active()), "main window", "why")
+	P.SetMainWindowWidth(0)
+	eq(P.Active(), "Tank", "main window check off")
+	eq(P.SetMainWindowWidth(1000), nil, "only the listed widths")
+	P.Pick("Heal")
+	eq(P.Active(), "Heal", "own pick first")
+	eq(select(2, P.Active()), "picked", "why")
+	P.Pick(nil)
+	eq(P.Active(), "Tank", "back to the role")
+	eq(P.Assign("boss", "Heal"), nil, "unknown role")
+	eq(P.Pick("Nope"), nil, "unknown profile")
+end)
+
+test("in combat the switch waits for the end of combat", function()
+	start()
+	P.New("B")
+	W.combat = true
+	P.Pick("B")
+	eq(P.Active(), "Default", "not in combat")
+	eq(P.Waiting(), true, "waiting")
+	eq(P.New("C"), nil, "no changes in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(P.Active(), "B", "after combat")
+	eq(P.Waiting(), false, "done")
+end)
+
+test("a character that logs in with its own profile starts that profile's parts", function()
+	local key = HB.Norm(HB.UnitIdent("player"))
+	start({ profiles = { Lean = { modules = { tooltips = false } } }, profilePin = { [key] = "Lean" } })
+	eq(P.Active(), "Lean", "picked at load")
+	eq(HB.GetModule("tooltips").enabled, false, "the part did not start")
+	eq(HB.GetModule("lead").enabled, true, "the others did")
+	P.Pick(nil)
+	eq(P.Active(), "Default", "switched")
+	eq(HB.GetModule("tooltips").enabled, false, "a part starts only at a reload")
+	assert(said("/reload"), "says to reload")
+end)
+
+test("account things are the same in every profile and never in a profile", function()
+	start({ shareLastId = 7, spellMacros = { Haplo = {} } })
+	P.New("B")
+	P.Pick("B")
+	eq(HB.db.shareLastId, 7, "read from the account")
+	HB.db.shareLastId = 9
+	eq(HaploBoxDB.shareLastId, 9, "written to the account")
+	eq(rawget(HB.db, "shareLastId"), nil, "not in the profile")
+	eq(HB.db.spellMacros, HaploBoxDB.spellMacros, "spell macros too")
+	assert(not P.Export():find("shareLastId"), "not exported")
+end)
+
+test("rename, delete, reset and copy keep picks and roles pointing right", function()
+	start({ teamW = 300 })
+	P.New("A")
+	P.Assign("tank", "A")
+	P.Pick("A")
+	eq(P.Rename("A", "Tanky"), "Tanky", "renamed")
+	eq(P.Active(), "Tanky", "still in use")
+	eq(P.For("tank"), "Tanky", "role follows")
+	eq(P.Picked(), "Tanky", "pick follows")
+	eq(P.Rename("Default", "X"), nil, "Default keeps its name")
+	eq(P.New("default"), nil, "taken")
+	eq(P.New("tanky"), nil, "taken, any case")
+	eq(P.New("  "), nil, "empty")
+	eq(P.New(("x"):rep(33)), nil, "too long")
+	HB.db.teamW = 400
+	HB.SetOption("styleAccent", "class")
+	eq(P.CopyFrom("Tanky"), nil, "not from itself")
+	eq(P.CopyFrom("Default"), "Tanky", "copied")
+	eq(HB.db.teamW, 300, "from Default")
+	eq(HB.db.styleAccent, "teal", "all of it")
+	HB.db.teamW = 400
+	P.Reset()
+	eq(HB.db.teamW, nil, "reset")
+	eq(HB.db.styleFont, "fira", "defaults back")
+	eq(P.Delete("Default"), nil, "Default stays")
+	eq(P.Delete("Tanky"), "Tanky", "deleted")
+	eq(P.Active(), "Default", "back to Default")
+	eq(P.For("tank"), nil, "role cleared")
+	eq(HaploBoxDB.teamW, 300, "Default untouched by all of it")
+end)
+
+test("a profile string carries the profile and nothing else", function()
+	start({
+		teamW = 310, styleAccent = "class", partyPos = { "TOPLEFT", "BOTTOMLEFT", 12.5, -40 },
+		auraPos = { buffs = { x = 0.25, y = 0.5 } }, sounds = { followOn = false, whisperIn = 1234 },
+		modules = { nodes = false }, teamHotNames = "Renew; Earth Shield", shareLastId = 3,
+	})
+	local s = P.Export()
+	assert(s:match("^HB1:"), "marked")
+	assert(not s:find("[|%s]"), "no pipes or spaces: " .. s)
+	assert(not s:find("shareLastId"), "no account things")
+	eq(P.Import(s, "Copy"), "Copy", "imported")
+	P.Pick("Copy")
+	eq(HB.db.teamW, 310, "size")
+	eq(HB.db.styleAccent, "class", "accent")
+	eq(HB.db.partyPos[3], 12.5, "x")
+	eq(HB.db.partyPos[4], -40, "y")
+	eq(HB.db.auraPos.buffs.x, 0.25, "aura window")
+	eq(HB.db.sounds.followOn, false, "sound off")
+	eq(HB.db.sounds.whisperIn, 1234, "sound id")
+	eq(HB.IsModuleOn("nodes"), false, "part switch")
+	eq(HB.db.teamHotNames, "Renew; Earth Shield", "text")
+	eq(P.Export(), s, "the same string again")
+end)
+
+test("a bad profile string is refused; bad values in it are left out", function()
+	start()
+	eq(select(2, P.Import("hello", "X")), "not a HaploBox profile string", "not ours")
+	eq(select(2, P.Import(("x"):rep(20000), "X")), "too long", "too long")
+	eq(select(2, P.Import("HB1:" .. ("a=b:1;"):rep(600), "X")), "too long", "too many entries")
+	eq(select(2, P.Import("HB1:teamW=q:1", "X")), "damaged", "unknown type")
+	eq(select(2, P.Import("HB1:teamW=n:abc", "X")), "damaged", "not a number")
+	eq(select(2, P.Import("HB1:a.b.c.d=b:1", "X")), "damaged", "too deep")
+	eq(select(2, P.Import("HB1:acceptSharedUI=b:yes", "X")), "damaged", "a yes/no is 1 or 0")
+	eq(select(2, P.Import("HB1:teamW=n:1", "Default")), "that name is taken", "name")
+	eq(P.Import("HB1:teamW=n:1e999;styleAccent=s:pink;teamShowGold=s:yes;autoFFA=b:1;shareLastId=n:99;"
+		.. "profilePin.x=s:y;partyPos.1=s:NOWHERE;teamRowH=n:40;sounds.followOn=s:a%7Cb", "X"), "X", "imported")
+	local t = HaploBoxDB.profiles.X
+	eq(t.teamW, nil, "infinite size left out")
+	eq(t.styleAccent, nil, "unknown choice left out")
+	eq(t.teamShowGold, nil, "wrong type left out")
+	eq(t.autoFFA, true, "good value kept")
+	eq(t.shareLastId, nil, "account thing left out")
+	eq(t.profilePin, nil, "picks left out")
+	eq(t.partyPos, nil, "bad position left out")
+	eq(t.teamRowH, 40, "good size kept")
+	eq(t.sounds.followOn, "ab", "no pipes in text")
+	eq(HaploBoxDB.shareLastId, nil, "account untouched")
+end)
+
+test("a switch does what each changed setting does when set by hand, and only for changed ones", function()
+	start({ teamSendHeals = true, nodeShare = true, castAssist = true })
+	P.New("Quiet")
+	HaploBoxDB.profiles.Quiet.teamSendHeals = false
+	HaploBoxDB.profiles.Quiet.nodeShare = false
+	local calls = {}
+	local function spy(name) HB[name] = function() calls[name] = (calls[name] or 0) + 1 end end
+	spy("StopHealAnnouncements") spy("ClearNodeQueue") spy("UpdateCastButtons") spy("ApplyRoles")
+	P.Pick("Quiet")
+	eq(calls.StopHealAnnouncements, 1, "heal announcements stop")
+	eq(calls.ClearNodeQueue, 1, "node queue cleared")
+	eq(calls.ApplyRoles, nil, "unchanged setting: nothing")
+	eq(calls.UpdateCastButtons, 1, "the redraw only")
+end)
+
+test("copying into or resetting the profile in use says when parts need a reload", function()
+	start()
+	P.New("B")
+	HaploBoxDB.profiles.B.modules = { tooltips = false }
+	W.printed = {}
+	P.CopyFrom("B")
+	assert(said("/reload"), "copy: reload notice")
+	eq(HB.IsModuleOn("tooltips"), false, "switch copied")
+	W.printed = {}
+	P.Reset()
+	assert(not said("/reload"), "reset: parts match the running ones again")
+end)

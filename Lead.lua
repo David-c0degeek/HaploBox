@@ -415,6 +415,8 @@ local function ensureLeadButton()
 	return leadBtn
 end
 
+function HB.PlaceLeadButton() if leadBtn then leadPlace(leadBtn) end end
+
 local previewing = false  -- unlock mode shows the button wherever it will appear
 
 function HB.UpdateLeadButton()
