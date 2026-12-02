@@ -25,7 +25,14 @@ One style layer that every HaploBox frame uses: fonts, colours (accent, class, q
 ## Hindsight checkpoint
 > Run after all boxes are complete, before marking the subject DONE in §5, with the plan's Captain Hindsight prompt. Sections: Keep; Fix before closing; Record; Risk; Verdict.
 
-- [ ] Captain Hindsight review recorded
+- [x] Captain Hindsight review recorded
+
+Captain Hindsight, 2026-12-02 (02.1-02.5; 02.6 open):
+- Keep: one core kit that every frame asks; HaploBox's own font objects instead of SetFont on the game's; the accent is the owner's pick with a secret-safe fallback; tooltips are a cosmetic-only module with an allowlist; mutation checks for each test.
+- Fix before closing: nothing in code or docs. 02.6 (owner, in game) is open.
+- Record: D011 (style defaults), D009 (no LibSharedMedia); two lessons (multi-return collapse, reused tooltip lines).
+- Risk: offline only so far. Fira Sans has to render in game, and the tooltip NineSlice recolour and edge textures must not taint or misplace. The visible change also has to match the concept (dark flat, thin edge, teal).
+- Verdict: DO NOT CLOSE until 02.6.
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
