@@ -30,7 +30,7 @@ The addon index in D:/repos/HaploBox-refs/index lists every installed addon, wha
 
 | # | Plan | Replaces / covers | Status | Closing commit | Hindsight summary |
 |---|---|---|---|---|---|
-| 1 | Foundation: module system, style kit, options window, unlock mode, profiles and layout sharing | EllesmereUI core, options panel and unlock mode (ideas); HaploBox's own settings and layout share | ACTIVE: docs/plans/Foundation-Plan.md | | |
+| 1 | Foundation: module system, style kit, options window, unlock mode, profiles and layout sharing | EllesmereUI core, options panel and unlock mode (ideas); HaploBox's own settings and layout share | DONE (gate passed; awaiting owner sign-off) | see change log | Every feature became a switchable module; one style kit, widget kit and settings window; unlock mode is the one way to move HaploBox frames; profiles per role (with leading profiles per role and starter profiles), sent between the team's accounts with a popup and undo. Worked well: owner checks after each slice caught what tests could not (clipped text, close button, key repeat, per-account saves). Should have been seen earlier: each toon is its own account, so anything saved needs a way to reach the others; WoW's popups and window sizes need in-game checks. Open: main window detection on small windows (R004), one assembler for text sent in pieces (R001). |
 | 2 | WoWWindowKit link | Team layouts with window slots (EllesmereUI layout sets plus WoWWindowKit slot sizes) | PLANNED | | |
 | 3 | Combat | Clique (click-casting), Decursive (dispels), Details (damage meter, via C_DamageMeter), GTFO (warnings), Water Dispenser (mage water for the team) | PLANNED | | |
 | 4 | Inventory | Syndicator features (item locations: bags, bank, mail, auctions, equipped, gold, currencies; team sync across the five accounts and own-account alts; tooltip owner lines as in concept/itemlocationss.webp; search window; then merging every account's item data on disk through WoWWindowKit, after this plan defines the versioned format), Bagnon/BagBrother (one-bag window, bank, offline view, EllesmereUI look), DeleteCheapestItem, Faster Loot | PLANNED | | |
@@ -44,7 +44,9 @@ Kept as separate addons: TradeSkillMaster, Nova Instance Tracker, Wowhead.
 
 ## Notes carried into later plans
 
-- **Multibox visuals (owner, 2026-12-02), discuss and brainstorm with the owner before designing:** follower toons get a very minimal UI with no clutter (no quest display and similar). Healers get a special, larger party frame that is easy to click. The leader view comes up in the same talk. Touches Foundation profiles (05.1 starts with this talk), the WoWWindowKit link (window slots per role) and Frames & bars.
+- **Multibox visuals (owner brainstorm 2026-12-02, profiles are built for it):** followers that are not healers see their action bars and, when they can remove debuffs, a decurse bar (one button per team member, lit in the debuff's colour, one click casts the dispel). Healers get a bigger party frame: health only in class colour, big click targets, click-casting, dispel colours, range fade and aggro; a column by default, row or column, placed in unlock mode. Gatherers get a see-through full-screen minimap (always on, key toggle, never on the main window). Followers hide the quest tracker and keep the Lead button. A follower window can become the main window and then shows the leader view. Touches the WoWWindowKit link (window slots per role), Combat (decurse, click-casting) and Frames & bars.
+- **Main-window minimap (owner, 2026-12-02: "I LOVE this"):** square minimap with the clock top left and zone name top centre, system buttons down its right side, an info bar below (bag slots, gold, durability, fps, latency) with coordinates above it, the player's buffs with timers to its left, tracking and calendar buttons. EllesmereUIMinimap is the closest reference (ideas only). Screen info plan.
+- **Bags (owner, 2026-12-02):** EllesmereUIBags (one bag and bank window, offline view, keyring) joins Bagnon/BagBrother in the Inventory comparison.
 
 - **Inventory:** Forever has no warband bank. The bank is CharacterBankTab_1..9 and the keyring is bag -1.
 - **Inventory, sync privacy:** inventory digests, requests and chunks go only to accepted team peers who are currently grouped, as addon whispers. The check is repeated at send and at receive, so an outsider in a mixed party receives no inventory packet.
@@ -59,6 +61,11 @@ Items raised by a plan's hindsight about earlier work. Each is pulled into a pla
 
 | ID | Raised by (plan, date) | What and why | Affects | Status | Resolved in |
 |---|---|---|---|---|---|
+| R001 | Foundation, 2026-12-02 (cleanup audit P3) | Text sent in pieces is assembled three ways (Core joinText, Share.lua, ProfileShare.lua) with their own limits and timers, and ids are made twice; one bounded assembler and one id helper in Core | Core, Share, ProfileShare | OPEN | |
+| R002 | Foundation, 2026-12-02 (cleanup audit S2) | docs/unlocked.png shows the old drag bar; re-render for unlock mode | docs, README | OPEN | |
+| R003 | Foundation, 2026-12-02 | SetOption value checks should come from each settings item's choices (one list, not CHOICES plus the item) | Core, Options | OPEN | |
+| R004 | Foundation, 2026-12-02 | Main window detection (GetPhysicalScreenSize) not yet shown to report a small window's own size; check before the follower UI relies on it | Profiles | OPEN | |
+| R005 | Foundation, 2026-12-02 | The leader layout share (v1) still sends today's set; font, accent and Lead button position would need a v2 message | Share | OPEN (owner: today's set is enough for now) | |
 
 ## Program decision log
 
@@ -69,11 +76,28 @@ Decisions that outlive a single plan. Plan-local decisions stay in the plan.
 | P001 | 2026-12-02 | Own addon (HaploBox), not EllesmereUI | Own code and control, multibox-first, EllesmereUI too heavy and has gaps on Forever |
 | P002 | 2026-12-02 | One addon folder with an in-addon module registry; module on/off applies after /reload | One junction; hooks cannot be undone; KISS |
 | P003 | 2026-12-02 | Work on branch `all-in-one` in worktree D:/repos/HaploBox-dev; `v0.9.0` is the rollback point | The owner keeps playing main through the junction |
+| P005 | 2026-12-02 | Look: Fira Sans (shipped, OFL) or the game font; accent teal or class colour; status colours keep their meaning; HaploBox's own popups use the HaploBox question widget | Owner choices in Foundation |
+| P006 | 2026-12-02 | Unlock mode is the only way to move HaploBox frames; each frame keeps its own saved position format | Owner choice in Foundation; layout share untouched |
+| P007 | 2026-12-02 | Profiles: the saved settings are the profile Default (rollback to v0.9.0 reads them); profiles per role with starter copies, leading profiles per role, own pick per character; switches never in combat; some saved things belong to the account | Owner choices in Foundation |
+| P008 | 2026-12-02 | Every toon is its own account: profiles reach the others only by sending (whispers to team members in the group), and the receiver accepts in a popup, with undo; positions travel as screen fractions | Owner choices in Foundation |
+| P009 | 2026-12-02 | Profile strings are HaploBox's own plain text (HB1), checked by one schema; no serialisation libraries | Small data, enforceable limits |
 | P004 | 2026-12-02 | Plan order: foundation (options window and styles first), WoWWindowKit link, combat, inventory, frames & bars, screen info, questing, world, boss timers last | Owner: the options window is used from the start, and styles set how everything looks, tooltips included; the WoWWindowKit link is made from the start, so it comes before combat |
 
 ## Program lessons
 
 Lessons that outlive a plan, each ending with its origin commit.
+
+- Blizzard's UI source has a `forever` branch (Gethe/wow-ui-source) that matches the installed client build; check Forever behaviour there instead of retail docs or memory. (origin a8843b6)
+- A feature that depends on another module must ask whether that module is running now (HB.GetModule(id).enabled), not HB.IsModuleOn(id), which is the choice saved for the next /reload. A pending switch otherwise offers actions whose frames do not exist yet, or hides working ones too early. (origin 0b42839)
+- A "reload" test must not advance time past what the case needs; a default 5-second wait hid a wall-clock regression in share ids. Pin the clock (reloadUI(0) plus a same-second assertion) when the behaviour depends on time. (origin 0b42839)
+- In Lua 5.1, `a and obj:Method()` keeps only the first return value. Read multi-value APIs such as GetFont in a separate if block, and give test stubs non-default sizes and flags so the loss shows. (origin 9a39d01)
+- The game reuses tooltip line strings with other font objects. A restore cache must record the newest base face whenever the face on the line is not ours, restore only while ours is still applied, and then forget the record. (origin 9a39d01)
+- A mouse-enabled frame (a drag header) at the same frame level as a sibling button can take the button's clicks; templates such as UIPanelCloseButton hid this by sitting higher. Put small buttons on the frame that takes the mouse, or raise them. (origin b7cc8d6)
+- One-pixel border textures on frames at fractional positions lose a side to pixel-grid snapping; draw them with SetSnapToPixelGrid(false) and SetTexelSnappingBias(0). (origin b7cc8d6)
+- WoW sends one OnKeyDown per key press and no repeats while the key is held; a held-key action needs its own timer (OnUpdate) that stops on OnKeyUp. (origin 8efe6f0)
+- When a change removes a control, list everything else that control's frame carries before asking the owner (the drag bar also held Send team). (origin 8efe6f0)
+- Every toon of the team is its own game account, so anything saved (profiles, settings) exists only on the toon where it was made; plan how it reaches the others from the start. (origin 392ecda)
+- The priest's class colour is white; a "class colour" test on a priest looks like no colour. Pick a coloured class or teal for visual checks. (origin 392ecda)
 
 ## Change log
 
@@ -82,3 +106,4 @@ Lessons that outlive a plan, each ending with its origin commit.
 | 2026-12-02 | Program created; first plan (Foundation) written | owner + Claude |
 | 2026-12-02 | Multibox visuals per role noted for discussion (minimal followers, large healer party frame) | owner |
 | 2026-12-02 | WoWWindowKit link moved before Combat (now plans 2 and 3): the link should be made from the start | owner |
+| 2026-12-02 | Foundation plan passed its gate (cleanup audit in docs/cleanup-audit-2026-12-02.md); decisions P005-P009, lessons and backlog R001-R005 added; owner: final check first, merge to main not yet | owner + Claude |

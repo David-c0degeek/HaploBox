@@ -64,7 +64,6 @@ local SECTIONS = {
 		{ "debug", "toggle", "Debug messages in chat (ignored addon messages, failed sends)" },
 	} },
 }
-HB.SETTINGS = SECTIONS
 local sectionById = {}
 for _, sec in ipairs(SECTIONS) do sectionById[sec.id] = sec end
 

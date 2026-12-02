@@ -22,10 +22,7 @@ local IDLE, LIFE = 60, 900      -- an assembly is dropped this long after its la
 local MAX_ASSEMBLIES, SEEN = 4, 8
 
 -- ---------------------------------------------------------------- positions
-local function screen()
-	local w, h = UIParent:GetWidth(), UIParent:GetHeight()
-	if type(w) == "number" and type(h) == "number" and w > 0 and h > 0 then return w, h end
-end
+local screen = HB.ScreenSize
 
 -- Team frame and Lead button offsets as fractions of the screen and back. The team
 -- frame's offsets are in its own scale. Any point pair: the anchor on the screen moves
@@ -41,7 +38,6 @@ local function fromFractions(c, w, h)
 	if c.partyPos then c.partyPos[3], c.partyPos[4] = c.partyPos[3] * w / s, c.partyPos[4] * h / s end
 	if c.leadPos then c.leadPos[3], c.leadPos[4] = c.leadPos[3] * w, c.leadPos[4] * h end
 end
-HB.ProfileFractions = { to = toFractions, from = fromFractions }
 
 -- ---------------------------------------------------------------- batch text
 -- "HBP1,<count>" then records separated by "!": "P,<name>,<profile string>" and
@@ -104,7 +100,7 @@ end
 -- ---------------------------------------------------------------- sending
 local transfer  -- the newest: { id, pieces, members = { name = state } }
 
-local function stillTarget(name) return HB.IsTeamName(name) and HB.InGroup(name) end
+local stillTarget = HB.TeamMemberHere
 
 local STATE_TEXT = { sent = "sent", left = "left the group, not sent", failed = "could not be sent" }
 local function report(name, state)
@@ -167,9 +163,7 @@ local assemblies = {}  -- sender:id -> { first, last, n, pieces, count }
 local offer            -- { sender, id, batch, shown } waiting for Accept
 local POPUP = "HAPLOBOX_PROFILES"
 
-local function senderOk(sender)
-	return HB.IsTeamName(sender) and HB.InGroup(sender) and HB.IsTeamName(HB.UnitIdent("player"))
-end
+local senderOk = HB.FromTeamHere
 
 local function newest()
 	if type(HB.db.profileShareNewest) ~= "table" then HB.db.profileShareNewest = {} end

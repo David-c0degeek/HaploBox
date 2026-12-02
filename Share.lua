@@ -39,13 +39,11 @@ local FIELDS = {
 local ORDER = {}
 for k in pairs(FIELDS) do ORDER[#ORDER + 1] = k end
 table.sort(ORDER)
-HB.SHARE_FIELDS = FIELDS
 local BOUNDS = { width = { 150, 500 }, miniwidth = { 90, 500 }, height = { 28, 70 }, scale = { 0.5, 2 } }
 
 -- "d" on the wire: the leader uses the default here, so the follower drops its own
 -- override instead of keeping it
 local DEFAULT = {}
-HB.SHARE_DEFAULT = DEFAULT
 
 local function finite(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
 
@@ -58,10 +56,7 @@ local function checksum(s)
 	return tostring(b * 65536 + a)
 end
 
-local function screenSize()
-	local w, h = UIParent:GetWidth(), UIParent:GetHeight()
-	if finite(w) and finite(h) and w > 0 and h > 0 then return w, h end
-end
+local screenSize = HB.ScreenSize
 
 -- ---------------------------------------------------------------- encode / decode
 -- This toon's current values for the allowlist, as wire text.
@@ -361,7 +356,6 @@ local function reconcile()
 		end
 	end
 end
-HB.ReconcileShares = reconcile
 
 
 -- ---------------------------------------------------------------- leader side
@@ -376,7 +370,7 @@ local RESULT_TEXT = {
 	["rejected:reload"] = "was waiting, then the UI reloaded; share again",
 }
 
-local function stillTarget(name) return HB.IsTeamName(name) and HB.InGroup(name) end
+local stillTarget = HB.TeamMemberHere
 
 local function report(name, state)
 	local text = RESULT_TEXT[state] or ("refused: " .. tostring(state):gsub("^rejected:", ""))

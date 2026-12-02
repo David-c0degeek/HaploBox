@@ -18,7 +18,6 @@ local VERSION = getMetadata and getMetadata(ADDON, "Version") or "?"
 HB.ROLES = { "tank", "healer", "dps" }
 local GAME_ROLE = { tank = "TANK", healer = "HEALER", dps = "DAMAGER" }
 local function validRole(r) return GAME_ROLE[r] and r or nil end
-HB.ValidRole = validRole
 
 -- Sound values: a SOUNDKIT name ("RAID_WARNING"), a sound kit id (8959),
 -- a file id ("file:567397") or a file path ("Interface\\AddOns\\HaploBox\\Sounds\\x.ogg").
@@ -124,6 +123,18 @@ function HB.IsLeaderName(name)
 	return l ~= nil and l == HB.Norm(name)
 end
 function HB.IAmLeader() return HB.IsLeaderName(HB.UnitIdent("player")) end
+
+-- the screen's size in UI units, or nil before it has one
+function HB.ScreenSize()
+	local w, h = UIParent:GetWidth(), UIParent:GetHeight()
+	if type(w) == "number" and type(h) == "number" and w == w and h == h and w > 0 and h > 0
+		and w < math.huge and h < math.huge then return w, h end
+end
+
+-- a team member who is in my group (someone to send team things to)
+function HB.TeamMemberHere(name) return HB.IsTeamName(name) and HB.InGroup(name) end
+-- a team member in my group, while I am in the team too (someone to take team things from)
+function HB.FromTeamHere(sender) return HB.TeamMemberHere(sender) and HB.IsTeamName(HB.UnitIdent("player")) end
 
 function HB.RoleOf(name)
 	local roles = HaploBoxTeam and HaploBoxTeam.roles
@@ -901,7 +912,6 @@ local function splitText(head, text, limit)
 	return nil
 end
 HB.SplitText = splitText
-HB.MAX_MSG = MAX_MSG
 
 -- Whispers text to one toon in pieces. onFail runs once if any piece fails; onDone
 -- runs once when the game has taken every piece.
@@ -1400,7 +1410,6 @@ local FRAME_KEYS = {
 	teamShowAmmo = true, teamView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamManaRule = true, teamShowHots = true,
 	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
 }
-HB.FRAME_KEYS = FRAME_KEYS
 
 -- a value a setting may take, cleaned (trimmed, rounded), or nil
 function HB.CheckOption(key, value)

@@ -78,7 +78,6 @@ if b and b:GetAttribute("hb-armed") then
 	b:SetAttribute("hb-armed", nil)
 end
 ]]
-HB.CAST_DISARM = DISARM
 
 
 -- Runs before the button's own click: the clicked "button" is the spell.
@@ -103,7 +102,6 @@ else
 	self:SetAttribute("unit", nil)
 end
 ]==]
-HB.CAST_BUILD = BUILD
 
 -- ---------------------------------------------------------------- secure parts
 local leaderHeader

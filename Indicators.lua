@@ -94,7 +94,6 @@ local function updateCast(r)
 	r.cast:SetScript("OnUpdate", castTick)
 	castTick(r.cast)
 end
-HB.UpdateCastBar = updateCast
 
 -- ---------------------------------------------------------------- five-second rule
 -- Classic Era: mana regeneration from spirit stops for five seconds after mana is
@@ -148,7 +147,6 @@ local function sampleMana(r, fromEvent)
 	end
 	r.manaKey, r.manaLast = key, mana
 end
-HB.SampleMana = sampleMana
 
 -- ---------------------------------------------------------------- hooks
 local function create(r)

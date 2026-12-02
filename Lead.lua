@@ -161,7 +161,6 @@ local function onCombatEnd()
 	local token = crownToken(p.sender)
 	if token then promoteNow(p.sender, token, p.seq) end
 end
-HB.HandCrown = handCrown
 
 local function onHandover(sender, msg)
 	local epoch, hash = msg:match("^H|(%d+)|(%d+)$")

@@ -10,3 +10,4 @@
 | §7a | product-owner | Grant commit/push for checkpoints | plan | DONE | Granted 2026-12-02 for these sessions |
 | §7b | product-owner | Decide merge of all-in-one into main | plan | TODO | |
 | 05.6 | product-owner | Check that a small follower window counts as "not the main window" (Settings > Profiles shows it; or the /run line from the 2026-12-02 chat) | 05 | DEFERRED | Owner reports profiles work; detection not shown separately. Check when the follower UI work starts |
+| G.1 | product-owner | Play the branch in game and confirm no regression | gate | DONE | Owner checked each subject in game on 2026-12-02 ("all good", "good", "yes all works") |

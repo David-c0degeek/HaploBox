@@ -150,7 +150,6 @@ local function minimapScale()
 	end
 	return yards / width, facing, width
 end
-HB.NodeMinimapScale = minimapScale
 
 -- Screen offset on the minimap (pixels, y up) to a map position.
 local function offsetToMap(sx, sy)
@@ -180,7 +179,6 @@ local function mapToOffset(mapID, x, y, snap)
 	local east, north = (x - snap.px) * snap.w, (snap.py - y) * snap.h
 	return (east * snap.c + north * snap.s) / snap.ypp, (-east * snap.s + north * snap.c) / snap.ypp
 end
-HB.NodeMapToOffset = mapToOffset
 
 -- ---------------------------------------------------------------- follower: send
 local queue, recent = {}, {}
@@ -247,7 +245,6 @@ local function report(src, name, kind, mapID, x, y)
 end
 
 function HB.ClearNodeQueue() wipe(queue) end
-function HB.NodeQueueSize() return #queue end
 
 -- hover: the game's minimap tooltip, while the player's own cursor is on it
 local function stripEscapes(s)

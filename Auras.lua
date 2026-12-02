@@ -70,7 +70,6 @@ local function observable(u)
 	local ok, connected = pcall(UnitIsConnected, u)
 	return ok and not secret(connected) and connected ~= false
 end
-HB.AurasObservable = observable
 
 local function nameSet(text)
 	local set, n = {}, 0
@@ -235,7 +234,6 @@ local function size(r)
 		r.required:SetJustifyH("LEFT")
 	end
 end
-HB.SizeRowAuras = size
 
 -- ---------------------------------------------------------------- overviews
 local DISPEL_COLOR = {
@@ -264,8 +262,8 @@ end
 
 -- saves the top-left corner (UIParent units) as fractions of the screen
 local function savePos(kind, left, top)
-	local w, h = UIParent:GetWidth(), UIParent:GetHeight()
-	if type(left) ~= "number" or type(top) ~= "number" or not w or not h or w <= 0 or h <= 0 then return end
+	local w, h = HB.ScreenSize()
+	if type(left) ~= "number" or type(top) ~= "number" or not w then return end
 	HB.db.auraPos = HB.db.auraPos or {}
 	HB.db.auraPos[kind] = clampPos({ x = left / w, y = top / h })
 	if overviews[kind] then place(overviews[kind]) end

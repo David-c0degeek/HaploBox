@@ -1117,16 +1117,6 @@ function HB.LayoutPartyFrame()
 end
 
 -- Position is stored as the top-left corner, so resizing grows right and down.
-function HB.SavePartyPosition()
-	if not container then return end
-	container:StopMovingOrSizing()
-	local left, top = container:GetLeft(), container:GetTop()
-	if not left or not top then return end
-	HB.db.partyPos = { "TOPLEFT", "BOTTOMLEFT", left, top }
-	container:ClearAllPoints()
-	container:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-end
-
 local function applyPosition()
 	local p = HB.db.partyPos
 	container:ClearAllPoints()
