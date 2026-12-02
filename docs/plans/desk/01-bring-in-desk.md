@@ -20,11 +20,18 @@ Found (2026-12-02): names in namespace, project and exe, InstanceMutexName/Contr
 - [x] **01.4** (agent) Docs: README (repo root) gains a HaploBox Desk section; desk/README.md is Desk's guide; roadmap and compliance mention Desk.
 - [x] **01.5** (product-owner) Owner installs Desk (shortcut), plays a session with it instead of WoWWindowKit and confirms layouts, hotkeys, mouse focus and restore on exit.
 - [x] **01.6** (agent) After 01.5 and once the HaploBox repository with desk/ is pushed and reachable, the old WoWWindowKit repository's README points to HaploBox Desk (one commit there, the only edit to that repository).
-- [ ] **01.7** (product-owner) Owner confirms archiving github.com/David-c0degeek/WoWWindowKit, then it is archived (by the owner, or by the agent with gh after that confirmation).
+- [x] **01.7** (product-owner) Owner confirms archiving github.com/David-c0degeek/WoWWindowKit, then it is archived (by the owner, or by the agent with gh after that confirmation).
 
 ## Hindsight checkpoint
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+Captain Hindsight, 2026-12-02:
+- Keep: subtree without squash (ancestry and tree equality proven); the lease on the old name plus a filtered old control window; the one-save carry-over; the old record used only by the carry-over process, stamped outcomes, and "nothing changes" when the competing record cannot be set aside. Codex's three review rounds found real recovery holes before the owner touched it.
+- Fix before closing: none blocking.
+- Record: PM calibration in pre-mortem.md; lessons (installer location, no edits after AGREE).
+- Risk: desk/smoke-test.ps1 (packaged app) has not run, because the owner's old app and then Desk were live; the four desktop test groups were skipped for the same reason. Both run when Desk is closed (manual-actions G.2). The first-start chooser dialog was not seen by the owner if one old install was found through its shortcut.
+- Verdict: CLOSE.
 
 ## Progress log
 - 2026-12-02 · slice 1 · 01.1 · subtree add 22fc224 (no squash): `git merge-base --is-ancestor 8904051 HEAD` = 0; HEAD:desk tree == 8904051^{tree} (60a934da415b); desk/test.ps1 from desk/ 233 pass, 4 live groups skipped; git status clean after build (desk/.gitignore keeps bin/obj/dist/artifacts out); addon 430/430 independent of the Desk build.
@@ -32,3 +39,4 @@ Found (2026-12-02): names in namespace, project and exe, InstanceMutexName/Contr
 - 2026-12-02 · slice 3 · 01.3 · codex #9: the old record is auto-applied only in the process that did the carry-over (in-memory flag), a restart before that waits for the owner; applied/discarded outcomes carry the record's stamp so a new record at the same path waits again; applying a waiting record sets Desk's own record aside (.superseded); first-start question returns Use/Start fresh/Cancel and Cancel exits before writing (LegacyApp.Begin, tested without the dialog). desk/test.ps1 full: SUCCESS: 263 checks passed; 4 test groups skipped. (legacy group 30 checks); addon 430 of 430 behaviour tests passed.
 - 2026-12-02 · slice 4 · 01.3 · codex #10: apply sets Desk's own record aside before any Windows write and changes nothing if it cannot (locked-record test, next start still waits); an unknown stamp never counts as handled. desk/test.ps1 full: SUCCESS: 265 checks passed; 4 test groups skipped..
 - 2026-12-02 · slice 5 · 01.5, 01.6 · owner after a48bc05 (installer now finds the install folder; first try from the repo folder failed with "Build the application first"): Desk installed and in play, "works well!", with swaps moving toons between the main and companion slots (screenshots show profile switches on each swap). Old repository README points to HaploBox Desk (WoWWindowKit eece2b3, link fixed to the all-in-one branch in a01aef9; link answers 200). 01.7 (archive) waits for the owner.
+- 2026-12-02 · slice 6 · 01.7 · owner chose "Archive it now"; `gh repo archive David-c0degeek/WoWWindowKit --yes`, `gh repo view --json isArchived` = true.
