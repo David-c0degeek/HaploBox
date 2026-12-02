@@ -42,6 +42,9 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ContextMenuStrip menu = new();
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 1000 };
     private readonly System.Windows.Forms.Timer swapTimer = new() { Interval = 25 };
+    private readonly TeamSource team = new() { Log = line => System.Diagnostics.Trace.WriteLine("HaploBox Desk team: " + line) };
+    private string? accountRoot;
+    private int teamTicks;
     private readonly HookThread hooks;
     private readonly FocusWorker focus;
     private readonly WindowTracking tracking;
@@ -62,7 +65,7 @@ internal sealed class TrayApp : ApplicationContext
         _ = dispatcher.Handle;
         // Made visible only once construction succeeded, so a failed start leaves no stale icon.
         tray = new NotifyIcon { Icon = Program.AppIcon, ContextMenuStrip = menu };
-        controls = new ControlsForm(manager, Safe, SetProfile, ToggleMouse, TogglePause, ShowSettings, ExitThread);
+        controls = new ControlsForm(manager, Safe, SetProfile, ToggleMouse, TogglePause, ShowSettings, ExitThread) { SetToon = SetToon, SetTeamAccount = SetTeamAccount };
         focus = new FocusWorker(manager.MouseTick, settings.MousePollMs);
         // Every production activation runs on the focus worker; the job revalidates its target there.
         manager.RequestActivation = focus.Run;
@@ -102,6 +105,7 @@ internal sealed class TrayApp : ApplicationContext
         {
             if (!manager.Paused) { manager.Rescan(); manager.ObserveLayout(); }
             if (editor == null && manager.ForceEndDue() is { } pid) AskForceEnd(pid);
+            if (teamTicks++ % 5 == 0) RefreshTeam();
             UpdateTray();
         });
         swapTimer.Tick += (_, _) => Safe(manager.ProcessSwaps);
@@ -196,6 +200,30 @@ internal sealed class TrayApp : ApplicationContext
         var text = $"{manager.Settings.DisplayName} · {manager.Settings.ActiveProfile}{(manager.Paused ? " · Paused" : "")}";
         tray.Text = text.Length > 63 ? text[..63] : text;
         controls.RefreshState();
+    }
+    /// <summary>Reads the HaploBox team again (only changed files are parsed), from WtfFolder or next to a WoW client.</summary>
+    private void RefreshTeam()
+    {
+        accountRoot ??= manager.Accounts.Values.Where(w => w.Valid).Select(w => Native.ProcessPath(w.Pid)).OfType<string>()
+            .Select(TeamSource.AccountRoot).FirstOrDefault(Directory.Exists);
+        // Refresh clears its view first, so even an unexpected error leaves no verified team on show.
+        try { team.Refresh(manager.Settings.WtfFolder ?? accountRoot, manager.Settings.TeamAccount); }
+        finally { controls.Team = team.View; controls.TeamAccounts = team.AccountNames; }
+    }
+    private void SetToon(int account, string? name)
+    {
+        if (editor is { IsDisposed: false }) { ActivateOwn(editor); return; }
+        if (name == null) manager.Settings.AccountToons.Remove(account); else manager.Settings.AccountToons[account] = name;
+        manager.Settings.Save(AppSettings.FilePath);
+        UpdateTray();
+    }
+    private void SetTeamAccount(string? account)
+    {
+        if (editor is { IsDisposed: false }) { ActivateOwn(editor); return; }
+        manager.Settings.TeamAccount = account;
+        manager.Settings.Save(AppSettings.FilePath);
+        RefreshTeam();
+        UpdateTray();
     }
     private void SetProfile(string name)
     {

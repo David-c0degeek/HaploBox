@@ -33,6 +33,7 @@ internal static class SelfTest
         ("settings", SettingsGroup),
         ("tracking-marker", TrackingMarkerGroup),
         ("legacy", LegacyGroup),
+        ("team", TeamGroup),
         ("swaps", SwapsGroup),
         ("hotkeys", HotkeysGroup),
         ("hover", HoverGroup),
@@ -261,6 +262,168 @@ internal static class SelfTest
         }
     }
 
+    private static void TeamGroup(Context context)
+    {
+        const string saved = """
+            HaploBoxDB = {
+            ["teamW"] = 300,
+            ["scale"] = -1.5e-2,
+            ["debug"] = false,
+            ["note"] = "say \"hi\"\\ \195\169 done",
+            ["empty"] = nil,
+            }
+            HaploBoxTeam = {
+            ["leaderEpoch"] = 1796219217,
+            ["order"] = {
+            "Haplina Wildheart", -- [1]
+            "Haplina Pureheart", -- [2]
+            "Haplina Runeheart", -- [3]
+            },
+            ["leader"] = "Haplina Wildheart",
+            ["roles"] = {
+            ["Haplina Pureheart"] = "healer",
+            ["Haplina Wildheart"] = "tank",
+            ["Haplina Runeheart"] = "dps",
+            },
+            }
+            """;
+        var parsed = SavedVariablesReader.Parse(saved);
+        var db = (LuaTable)parsed["HaploBoxDB"]!;
+        Check((double)db["teamW"]! == 300 && (double)db["scale"]! == -0.015 && (bool)db["debug"]! == false && (string)db["note"]! == "say \"hi\"\\ \u00e9 done" && db["empty"] == null,
+            "SavedVariables reader reads numbers, booleans, nil and escaped strings as WoW writes them");
+        var team = TeamSnapshot.From(parsed)!;
+        Check(team.Leader == "Haplina Wildheart" && team.Order.SequenceEqual(["Haplina Wildheart", "Haplina Pureheart", "Haplina Runeheart"]) && team.RoleOf("haplina pureheart") == "healer",
+            "The HaploBox team is read: leader, order and roles");
+        Check(TeamSnapshot.From(SavedVariablesReader.Parse("HaploBoxDB = {}")) == null, "A file without a team has no team");
+        var hostile = new[]
+        {
+            "X = os.execute(\"calc\")", "X = \"unterminated", "X = { 1, 2", "X = [[long]]", "X = 1 + 2", "X = \"\\999\"", "X = { [{}] = 1 }",
+            "X = 1\n--[[ block ]]", "X = function() end", "X = \"a\nb\"", "= 1", "X = 0x10", "X = 1e999",
+            "X = " + new string('{', SavedVariablesReader.MaxDepth + 1) + new string('}', SavedVariablesReader.MaxDepth + 1),
+            "X = {" + string.Concat(Enumerable.Repeat("1,", SavedVariablesReader.MaxValues)) + "}",
+        };
+        var refused = hostile.Count(text => { try { SavedVariablesReader.Parse(text); return false; } catch (InvalidDataException) { return true; } });
+        Check(refused == hostile.Length, $"The reader runs nothing and refuses code, broken text, deep nesting and too many values ({refused}/{hostile.Length})");
+
+        var root = Path.Combine(context.Temporary, "wtf", "Account");
+        string File(string account) => Path.Combine(root, account, "SavedVariables", TeamSource.FileName);
+        var stamp = DateTime.UtcNow.AddMinutes(-10);
+        void Save(string account, string text, int minute)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(File(account))!);
+            System.IO.File.WriteAllText(File(account), text);
+            System.IO.File.SetLastWriteTimeUtc(File(account), stamp.AddMinutes(minute));
+        }
+        const string reordered = """
+            HaploBoxTeam = {
+            ["roles"] = { ["haplina runeheart"] = "DPS", ["Haplina Wildheart"] = "tank", ["Haplina Pureheart"] = "healer" },
+            ["leader"] = "haplina wildheart",
+            ["order"] = { "Haplina Wildheart", "haplina pureheart", "Haplina Runeheart" },
+            }
+            """;
+        var stale = saved.Replace("[\"Haplina Pureheart\"] = \"healer\"", "[\"Haplina Pureheart\"] = \"dps\"", StringComparison.Ordinal);
+        Save("#1", saved, 1); Save("#3", reordered, 2);
+        Directory.CreateDirectory(Path.Combine(root, "#9", "SavedVariables"));
+        var logged = new List<string>();
+        var source = new TeamSource { Log = logged.Add };
+        var view = source.Refresh(root, null);
+        Check(view.State == TeamState.Agreed && view.Verified != null && source.AccountNames.SequenceEqual(["#1", "#3"]),
+            "Accounts that saved the same team in another field order and letter case agree; an account without HaploBox is not a source");
+        var partial = saved.Replace("[\"Haplina Runeheart\"] = \"dps\",", "", StringComparison.Ordinal);
+        Save("#5", partial, 3);
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Agreed && view.From == "#5" && view.Verified?.RoleOf("Haplina Runeheart") == "dps",
+            "An account that has not learned a role yet agrees, and the team takes the role another account knows");
+        var tankHealer = saved.Replace("[\"Haplina Pureheart\"] = \"healer\",", "", StringComparison.Ordinal);
+        var dpsHealer = stale;
+        Save("#5", tankHealer, 9);
+        Save("#3", dpsHealer, 2);
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Disputed && view.Verified == null && view.From == "#5" && view.Disputing.SequenceEqual(["#1"]),
+            "Two older accounts that give one toon different roles disagree, even when the newest save has no role for it");
+        Save("#3", reordered, 2);
+        System.IO.File.Delete(File("#5")); Directory.Delete(Path.Combine(root, "#5"), true);
+        source = new TeamSource { Log = logged.Add };
+        source.Refresh(root, null);
+        Save("#4", stale, 3);
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Disputed && view.Verified == null && view.From == "#4" && view.Disputing.SequenceEqual(["#3", "#1"]) && view.Team!.RoleOf("Haplina Pureheart") == "dps",
+            "An account with an old team that saved last is only the newest candidate: disputed, never verified");
+        view = source.Refresh(root, "#1");
+        Check(view.State == TeamState.Chosen && view.Verified?.RoleOf("Haplina Pureheart") == "healer", "The account the owner chose counts while accounts disagree");
+        Save("#4", saved, 4);
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Agreed, "A changed file is read again: the accounts agree once the old one saves the new team");
+        Save("#3", reordered, 6);
+        using (new FileStream(File("#3"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            view = source.Refresh(root, null);
+            var chosenLocked = source.Refresh(root, "#3");
+            Check(view.State == TeamState.Unconfirmed && view.Verified == null && chosenLocked.State == TeamState.Unconfirmed && chosenLocked.Verified == null,
+                "A changed account file that cannot be read (locked) blocks a verified team, also as the chosen account");
+        }
+        System.IO.File.WriteAllText(File("#3"), "HaploBoxTeam = { [\"leader\"] = ");
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Unconfirmed && view.Verified == null && view.Team != null && view.Problems.Any(p => p.StartsWith("#3 unreadable", StringComparison.Ordinal) && p.Contains("last good", StringComparison.Ordinal)),
+            "A broken file keeps its last good team for display only, and nothing is verified");
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Unconfirmed, "A failed read is never cached as fresh: the same broken file stays unconfirmed");
+        System.IO.File.WriteAllText(File("#3"), reordered);
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Agreed, "Once the file is readable again it is retried and the accounts agree");
+        System.IO.File.WriteAllText(File("#3"), "HaploBoxDB = { [\"teamW\"] = 300 }");
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Unconfirmed && view.Verified == null && view.Problems.Any(p => p.StartsWith("#3 the team is missing", StringComparison.Ordinal)),
+            "A file that held a team and is saved again without it blocks a verified team");
+        System.IO.File.WriteAllText(File("#3"), "HaploBoxTeam = { [\"order\"] = {} }");
+        view = source.Refresh(root, null);
+        var chosenEmpty = source.Refresh(root, "#3");
+        Check(view.Verified == null && chosenEmpty.Verified == null && view.Problems.Any(p => p.Contains("no leader or members", StringComparison.Ordinal)),
+            "A team without a leader or members is never a team, also as the chosen account");
+        System.IO.File.WriteAllText(File("#3"), reordered);
+        Check(source.Refresh(root, null).State == TeamState.Agreed, "Recovered once the file has the team again");
+        var moved = root + "-away";
+        Directory.Move(root, moved);
+        view = source.Refresh(root, null);
+        Directory.Move(moved, root);
+        Check(view.State == TeamState.None && view.Verified == null && source.Refresh(root, null).State == TeamState.Agreed,
+            "While the account folder is unavailable there is no team; it comes back when the folder does");
+        System.IO.File.Delete(File("#4"));
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Unconfirmed && view.Verified == null && view.Problems.Any(p => p.StartsWith("#4 HaploBox file missing", StringComparison.Ordinal)),
+            "A known account whose file disappears blocks a verified team");
+        using (var big = new FileStream(File("#4"), FileMode.Create)) big.SetLength(SavedVariablesReader.MaxBytes + 1);
+        view = source.Refresh(root, null);
+        Check(view.Verified == null && view.Problems.Any(p => p.Contains("larger than 2 MB", StringComparison.Ordinal)), "A file over 2 MB is refused while reading");
+        Check(logged.Count > 0 && logged.All(l => l.StartsWith('#') && !l.Contains(root, StringComparison.OrdinalIgnoreCase) && !l.Contains("Haplina", StringComparison.Ordinal)),
+            "Team log lines name only the account folder and a reason");
+        // Optional: HAPLOBOX_DESK_WTF=<WoW>\WTF\Account also reads a real install (read-only).
+        if (Environment.GetEnvironmentVariable("HAPLOBOX_DESK_WTF") is { Length: > 0 } real)
+        {
+            var live = new TeamSource().Refresh(real, null);
+            results.Add("INFO: " + live.Describe());
+            Check(live.Team != null, "The real WoW folder gives a team");
+        }
+        Check(new TeamSource().Refresh(null, null).Verified == null && new TeamSource().Refresh(Path.Combine(root, "nowhere"), null).State == TeamState.None, "No WoW folder: no team");
+
+        var settings = AppSettings.Load(Path.Combine(AppContext.BaseDirectory, "settings.default.json"));
+        settings.AccountToons = new() { [0] = "Haplina Wildheart" };
+        Check(Throws(settings.Validate), "An account toon needs an account number of 1 or more");
+        settings.AccountToons = new() { [1] = "Haplina Wildheart", [2] = "Haplina Pureheart", [3] = "Someone Else" };
+        settings.TeamAccount = "..\\x";
+        Check(Throws(settings.Validate), "The chosen team account must be a folder name");
+        settings.TeamAccount = null;
+        settings.Validate();
+        using var manager = new WindowManager(settings, _ => false);
+        using var controls = new ControlsForm(manager, a => a(), _ => { }, () => { }, () => { }, () => { }, () => { }) { Team = new TeamView(TeamState.Agreed, team, "#1", [], []) };
+        Check(controls.ToonText(1) == "Haplina Wildheart · tank · leader" && controls.ToonText(2) == "Haplina Pureheart · healer"
+            && controls.ToonText(3) == "Someone Else · not in the team now" && controls.ToonText(4) == "",
+            "Controls show each account's toon with role and leader, and flag a toon no longer in the team");
+    }
+    private static bool Throws(Action action)
+    {
+        try { action(); return false; } catch (InvalidDataException) { return true; }
+    }
     private static void LegacyGroup(Context context)
     {
         Check(LegacyApp.MutexName == @"Local\WoWWindowKit.1C825122" && LegacyApp.ControlWindowName == "WoWWindowKit.Control.1C825122"
@@ -980,7 +1143,7 @@ internal static class SelfTest
             panel.Show(); Pump();
             var rows = (DataGridView)panel.Controls.Find("controlSlots", true).Single();
             var button = (Button)panel.Controls.Find("controlRestart", true).Single();
-            Check(rows.Rows[2].Cells[2].Value?.ToString()?.Contains("suspected graphics reset", StringComparison.Ordinal) == true, "Controls name the client with a suspected graphics reset");
+            Check(rows.Rows[2].Cells["Window"].Value?.ToString()?.Contains("suspected graphics reset", StringComparison.Ordinal) == true, "Controls name the client with a suspected graphics reset");
             rows.CurrentCell = rows.Rows[1].Cells[0];
             button.PerformClick();
             Check(manager.RestartingAccount == null, "Declining the confirmation leaves the client alone");
@@ -1000,7 +1163,7 @@ internal static class SelfTest
             manager.Assign(2, confirmed.Handle); Pump();
             rows.CurrentCell = rows.Rows[1].Cells[0];
             answer = true; button.PerformClick();
-            Check(manager.RestartingAccount == 2 && button.Text == "Cancel restart" && rows.Rows[1].Cells[2].Value?.ToString()?.StartsWith("Restarting", StringComparison.Ordinal) == true,
+            Check(manager.RestartingAccount == 2 && button.Text == "Cancel restart" && rows.Rows[1].Cells["Window"].Value?.ToString()?.StartsWith("Restarting", StringComparison.Ordinal) == true,
                 "Confirmed Restart client starts the restart and shows it");
             button.PerformClick();
             Check(manager.RestartingAccount == null && manager.Accounts.ContainsKey(2) && button.Text == "Restart client", "Cancel restart returns the client to its slot");

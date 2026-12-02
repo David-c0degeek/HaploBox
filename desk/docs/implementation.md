@@ -78,6 +78,29 @@ stop the focus worker, restore Windows tracking, close the editor and controls,
 stop discovery, restore every managed window, then dispose the tray, timers and
 the IPC window.
 
+## The HaploBox team
+
+`TeamSource` reads `HaploBoxTeam` from every account's `SavedVariables\HaploBox.lua`
+through `SavedVariablesReader`, a data-only reader for what WoW writes (strings,
+numbers, booleans, nil, tables; at most 2 MB, read with a bounded buffer; depth 32;
+200,000 values). It never evaluates Lua. The tray's 1-second timer refreshes it every
+fifth tick; a file is parsed again only when its length or write time changes, and a
+failed read is retried on the next refresh instead of being cached.
+
+Accounts can hold different snapshots. `TeamView.Verified` is the only team anything
+may act on: it needs every known account read now and agreeing (same leader and
+order, no toon with two roles; a role one account lacks is unknown, not a conflict,
+and the agreed team takes the known roles), or the owner's `TeamAccount` read now.
+Each account is checked against everything the accounts before it said, so two older
+accounts that give one toon different roles disagree even when the newest has none. A
+team without a leader or members is an error, a file that once held a team and loses it
+is a problem, and a failed pass over the folder leaves no verified team.
+Newer-saved is never treated as more correct. A missing or unreadable file keeps its
+last good team for display only. Log lines name the account folder and a reason, never
+paths or contents. Which toon plays on a Desk account is the owner's `AccountToons`
+map; a window cannot prove its WTF account, so nothing guesses it, and the map is
+shown only.
+
 ## Restart this client (v1.0.11)
 
 Incident, 2026-11-17: account 1 (PID 50256) hit `AllocDescriptors` / `RTV view

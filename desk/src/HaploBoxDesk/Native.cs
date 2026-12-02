@@ -127,10 +127,18 @@ internal static class Native
         }
     }
     /// <summary>Executable name without extension, or null when the process cannot be queried.</summary>
-    internal static string? ProcessName(nint process)
+    internal static string? ProcessName(nint process) => ProcessPath(process) is { } path ? Path.GetFileNameWithoutExtension(path) : null;
+    /// <summary>Full executable path, or null when the process cannot be queried.</summary>
+    internal static string? ProcessPath(nint process)
     {
         var text = new StringBuilder(1024); var size = text.Capacity;
-        return QueryFullProcessImageName(process, 0, text, ref size) ? Path.GetFileNameWithoutExtension(text.ToString(0, size)) : null;
+        return QueryFullProcessImageName(process, 0, text, ref size) ? text.ToString(0, size) : null;
+    }
+    internal static string? ProcessPath(int pid)
+    {
+        var handle = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+        if (handle == 0) return null;
+        try { return ProcessPath(handle); } finally { CloseHandle(handle); }
     }
     internal static void Position(nint window, Rectangle bounds, bool frameChanged = true, bool asynchronous = false)
     {

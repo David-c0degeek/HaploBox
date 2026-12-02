@@ -35,6 +35,12 @@ public sealed class AppSettings
     public string? LegacyMarker { get; set; }
     /// <summary>Which record file that outcome was about (content and write time), so a newer one is not mistaken for it.</summary>
     public string? LegacyMarkerStamp { get; set; }
+    /// <summary>The WoW WTF\Account folder to read the HaploBox team from; null: next to the first WoW client seen.</summary>
+    public string? WtfFolder { get; set; }
+    /// <summary>The account folder whose HaploBox team counts when accounts disagree; null: only when all agree.</summary>
+    public string? TeamAccount { get; set; }
+    /// <summary>Which team member plays on each Desk account number (shown only; it routes nothing).</summary>
+    public Dictionary<int, string> AccountToons { get; set; } = [];
     [System.Text.Json.Serialization.JsonIgnore] public LayoutProfile Current => Profiles.Single(p => p.Name == ActiveProfile);
     /// <summary>The profile's exact name, matched case-insensitively (profile names are unique that way); null if none.</summary>
     internal string? FindProfile(string name) => Profiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
@@ -56,6 +62,9 @@ public sealed class AppSettings
         var toggle = KeyBinding.Parse(MouseToggleHotkey);
         if (Profiles.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Profiles.Count) throw new InvalidDataException("Profile names must be unique.");
         if (!Profiles.Any(p => p.Name == ActiveProfile)) throw new InvalidDataException("Active profile was not found.");
+        AccountToons ??= [];
+        if (AccountToons.Any(p => p.Key < 1 || p.Key > 40 || string.IsNullOrWhiteSpace(p.Value) || p.Value.Length > 100)) throw new InvalidDataException("Each account's toon needs an account number 1–40 and a name of 1–100 characters.");
+        if (TeamAccount is { } team && (team.Length > 100 || team.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) throw new InvalidDataException("The team account must be an account folder name.");
         foreach (var profile in Profiles)
         {
             if (profile.Slots is null || profile.Slots.Count < 1 || profile.Slots.Count > 10) throw new InvalidDataException("A profile must have 1–10 slots.");

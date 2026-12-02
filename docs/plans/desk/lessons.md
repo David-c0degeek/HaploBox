@@ -5,3 +5,4 @@ Append as they happen. Durable ones move to the roadmap's Program lessons at the
 - 2026-12-02 · With review snapshots on, do not edit a reviewed file after the AGREE (not even its progress line): the unit then cannot close until a new review. Write the log line before asking for review. (subject 00)
 - 2026-12-02 · GetPhysicalScreenSize on WoW Forever reports the game window's own size, not the monitor's: a toon swapped into Desk's main slot switched to the main-window profile and back. (subject 02)
 - 2026-12-02 · A shortcut installer copied into both the repo and the install folder gets run from the repo; make it find the install folder from either place. (subject 01)
+- 2026-12-02 · Test a data-agreement rule on the owner's real files before review: HaploBox accounts learn roles at different times, so "all role sets equal" called five matching accounts disputed. (subject 03)

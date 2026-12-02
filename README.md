@@ -193,6 +193,8 @@ account to bring it to the main slot, and focus that follows the mouse over game
 windows. It never sends keys or clicks to a game. It is built separately from the
 addon (.NET 10) and installs into its own folder, not the AddOns folder. See
 [desk/README.md](desk/README.md) to build, install and move over from WoWWindowKit.
+Desk also shows your HaploBox team (leader, members and roles) by reading the
+addon's saved settings, which WoW writes at logout and `/reload`.
 
 ## Quick start
 

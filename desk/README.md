@@ -207,6 +207,7 @@ same core actions.
 | Change profile, pause, or reapply layout | Controls or tray menu |
 | Edit layout, hotkeys, or app name | **Settings & layout**, or `Settings.cmd` |
 | Reopen controls | Double-click the tray icon, **Show controls**, or `Controls.cmd` |
+| Name the toon on an account | Select the slot, then pick the toon in the **Toon** list (see *The HaploBox team*) |
 | Restore windows and quit | **Exit** in controls or the tray menu |
 
 Closing the control window or choosing **Hide to tray** keeps the app running.
@@ -224,6 +225,31 @@ runs per Windows session, and later launches are handed to it:
 `--profile` accepts any profile name in `settings.json`, ignoring case, so a
 launcher for a custom profile works too. An unknown name stops a first launch with
 an error; a running instance keeps its profile and shows a tray warning.
+
+### The HaploBox team
+
+Desk reads the team that the HaploBox addon saves (leader, members and roles) and
+shows it in the control window. It reads `WTF\Account\<account>\SavedVariables\HaploBox.lua`
+in the WoW folder of the first client it sees, every 5 seconds, and only files that
+changed. It never writes them and runs nothing in them: it reads plain data only,
+up to 2 MB per file.
+
+WoW saves these files when a character logs out or types `/reload`, so Desk sees a
+change to the team after that. Every account has its own copy:
+
+- **Every account agrees**: the team line shows the leader and the number of toons.
+  A role that one account has not learned yet is not a disagreement.
+- **Disagrees**: an account saved a different leader, order or role for a toon. The
+  newest save is shown, but not trusted. `/reload` every toon, or pick the account
+  that is right in the **Team** list to the left of the team line.
+- **Not confirmed**: a file cannot be read, is missing, or the chosen account has no
+  readable team. Desk shows the last good team it read and says which account.
+
+Desk cannot tell which account a WoW window belongs to, so you say which toon plays
+on each Desk account: select the slot, then pick the toon in the **Toon** list. The
+slot then shows the toon, its role and whether it leads. A toon that has left the
+team is marked *not in the team now*. This is shown only; Desk does not move
+windows by it.
 
 ### Changing hotkeys
 
@@ -277,6 +303,9 @@ writable. Saves are validated and atomic, and the previous version is kept as
 | `MouseToggleHotkey` (**Mouse focus toggle key**) | text, `Ctrl+Shift+F` | Same rules as swap keys (see *Changing hotkeys*); must differ from every swap key. |
 | `ProcessNames` | list of text, `Wow`, `WowClassic`, `WowClassicT` | Exact allowed executable names, without `.exe`; at least one. |
 | `Profiles` | list | Each has a `Name` (unique, ignoring case) and 1–10 `Slots`. |
+| `WtfFolder` | text, not set | The `WTF\Account` folder to read the HaploBox team from. Not set: the one next to the first WoW client Desk sees. |
+| `TeamAccount` (**Team** list in controls) | text, not set | The account folder whose team counts when accounts disagree. Not set: a team counts only when every account agrees. |
+| `AccountToons` (**Toon** list in controls) | account number to toon name | Which team member plays on each Desk account; account 1–40, name 1–100 characters. Shown only. |
 | `Profiles[].Slots[]` | `X`, `Y`, `Width`, `Height`, `Hotkey` | Slot 1 is the main window. Width and height 100–32768 pixels, X and Y within ±100000; each slot's `Hotkey` is unique in its profile. |
 
 You can rename `HaploBoxDesk.exe` while it is closed; update the four generated
