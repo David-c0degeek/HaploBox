@@ -178,4 +178,4 @@ Captain Hindsight (2026-12-02, after 00.1-00.8):
 > One line per slice. Date · slice number (per-subject, starting at 1) · box IDs touched · what
 > shipped · how verified · checkpoint commit/push status. Append a
 > `docs/plans/foundation/lessons.md` line here too whenever the slice taught something.
-- 2026-12-02 · slice 1 · 00.1-00.8 · readiness research, Forever API standard, capability discovery, plan updates (D008, D009, §6.25, boxes 02.1/02.4/04.1/04.2/05.2, manual-actions 00.7a/b) · `python tests/run.py` 281/281; forever UI source cloned and checked · checkpoint commit after navigator AGREE
+- 2026-12-02 · slice 1 · 00.1-00.8 · readiness research, Forever API standard, capability discovery, plan updates (D008, D009, §6.25, boxes 02.1/02.4/04.1/04.2/05.2, manual-actions 00.7a/b) · `python tests/run.py` 281/281; forever UI source cloned and checked · navigator AGREE codex:10; checkpoint warning: pushed

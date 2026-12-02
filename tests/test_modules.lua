@@ -1,0 +1,106 @@
+-- The module registry: a module that is on starts once at load, before the options
+-- are built; a module that is off registers nothing; a module that fails to start
+-- leaves nothing behind; each event handler, message kind and /hb word has one owner;
+-- switching a module takes a /reload.
+
+local function declare(id, def)
+	def = def or {}
+	local calls = { enable = 0, login = 0, slash = 0 }
+	def.OnEnable = function(m)
+		calls.enable = calls.enable + 1
+		m:RegisterEvent("PLAYER_LOGIN", function() calls.login = calls.login + 1 end)
+		m:RegisterSlash("probe", function() calls.slash = calls.slash + 1 end, "probe module")
+		if def.fail then error("probe failure") end
+	end
+	return HB.NewModule(id, def), calls
+end
+
+local function printedMatch(text)
+	for _, l in ipairs(W.printed) do if l:find(text, 1, true) then return true end end
+	return false
+end
+
+test("a module that is on starts once at load, before the options, and gets its login event once", function()
+	local order = {}
+	local create = HB.CreateOptions
+	HB.CreateOptions = function() order[#order + 1] = "options" create() end
+	local m, calls = declare("probe")
+	local enable = m.OnEnable
+	m.OnEnable = function(self) order[#order + 1] = "module" enable(self) end
+	login({}, standardTeam())
+	eq(calls.enable, 1, "enabled once")
+	eq(calls.login, 1, "login handler ran once")
+	eq(order[1], "module", "module started first")
+	eq(order[2], "options", "options built after")
+	eq(m.enabled, true, "marked on")
+	SlashCmdList.HAPLOBOX("probe")
+	eq(calls.slash, 1, "slash word handled")
+end)
+
+test("a module that is off registers no events or slash words", function()
+	local m, calls = declare("probe")
+	login({ modules = { probe = false } }, standardTeam())
+	eq(calls.enable, 0, "never started")
+	eq(calls.login, 0, "no login handler")
+	SlashCmdList.HAPLOBOX("probe")
+	eq(calls.slash, 0, "slash word not taken")
+	eq(m.enabled, false, "marked off")
+end)
+
+test("a module that fails to start leaves no handlers, and the next module can take its word", function()
+	local m, calls = declare("probe", { fail = true })
+	local next = { slash = 0 }
+	HB.NewModule("probe2", { OnEnable = function(m2)
+		m2:RegisterSlash("probe", function() next.slash = next.slash + 1 end)
+	end })
+	HaploBoxDB, HaploBoxTeam = {}, standardTeam()
+	fire("ADDON_LOADED", "HaploBox")
+	assert(printedMatch("probe did not start"), "the failure is reported")
+	fire("PLAYER_LOGIN")
+	eq(calls.enable, 1, "it tried to start")
+	eq(m.enabled, false, "marked off")
+	eq(calls.login, 0, "its login handler never ran")
+	SlashCmdList.HAPLOBOX("probe")
+	eq(calls.slash, 0, "the failed module does not own the word")
+	eq(next.slash, 1, "the next module took it")
+end)
+
+test("a word or message kind has one owner: a second claim and a core claim are refused", function()
+	local _, first = declare("probe")
+	local tries = {}
+	HB.NewModule("probe2", { OnEnable = function(m) m:RegisterSlash("probe", function() end) end })
+	HB.NewModule("probe3", { OnEnable = function(m) m:RegisterSlash("leader", function() end) end })
+	HB.NewModule("probe4", { OnEnable = function(m) m:RegisterComm("F", function() tries.f = true end) end })
+	HB.NewModule("probe5", { OnEnable = function(m) m:RegisterComm("Z", function() end) end })
+	login({}, standardTeam())
+	eq(HB.GetModule("probe2").enabled, false, "second claim on a word refused")
+	eq(HB.GetModule("probe3").enabled, false, "a word the core still handles refused")
+	eq(HB.GetModule("probe4").enabled, false, "a kind the core still handles refused")
+	eq(HB.GetModule("probe5").enabled, false, "a kind outside the protocol table refused")
+	SlashCmdList.HAPLOBOX("probe")
+	eq(first.slash, 1, "first module keeps its word")
+	addon("Elya", "F|?")
+	eq(tries.f, nil, "the core keeps F")
+	local ok = pcall(HB.NewModule, "probe")
+	eq(ok, false, "same module id twice is refused")
+end)
+
+test("a module that is off by default stays off until switched on, and switching asks for /reload", function()
+	local _, calls = declare("probe", { default = false })
+	login({}, standardTeam())
+	eq(calls.enable, 0, "off by default")
+	HB.SetModuleOn("probe", true)
+	eq(HB.db.modules.probe, true, "choice saved")
+	eq(HB.IsModuleOn("probe"), true, "on after the next load")
+	eq(calls.enable, 0, "not started before /reload")
+	assert(printedMatch("/reload"), "asks for /reload")
+end)
+
+test("module settings join the saved settings and an explicit false stays false", function()
+	HB.NewModule("probe", { defaults = { probeShown = true, probeSize = 3 } })
+	login({ probeShown = false }, standardTeam())
+	eq(HB.db.probeShown, false, "explicit false kept")
+	eq(HB.db.probeSize, 3, "missing value from the module default")
+	local ok = pcall(HB.NewModule, "probe2", { defaults = { teamLocked = true } })
+	eq(ok, false, "a setting name already used is refused")
+end)

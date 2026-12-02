@@ -144,7 +144,7 @@ Out of scope here: every feature group in docs/roadmap.md plans 2-9 (WoWWindowKi
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/foundation/00-tooling-research-and-readiness.md` | TODO | agent: 8 | n/a |
+| [x] | 00 | `docs/plans/foundation/00-tooling-research-and-readiness.md` | DONE | agent: 8 | n/a |
 | [ ] | 01 | `docs/plans/foundation/01-module-framework.md` | TODO | agent: 6; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/foundation/02-style-kit.md` | TODO | agent: 5; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/foundation/03-options-window.md` | TODO | agent: 5; product-owner: 1 | yes |

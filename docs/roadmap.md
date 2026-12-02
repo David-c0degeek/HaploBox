@@ -44,6 +44,8 @@ Kept as separate addons: TradeSkillMaster, Nova Instance Tracker, Wowhead.
 
 ## Notes carried into later plans
 
+- **Multibox visuals (owner, 2026-12-02), discuss and brainstorm with the owner before designing:** follower toons get a very minimal UI with no clutter (no quest display and similar). Healers get a special, larger party frame that is easy to click. The leader view comes up in the same talk. Touches Foundation profiles (05.1 starts with this talk), the WoWWindowKit link (window slots per role) and Frames & bars.
+
 - **Inventory:** Forever has no warband bank. The bank is CharacterBankTab_1..9 and the keyring is bag -1.
 - **Inventory, sync privacy:** inventory digests, requests and chunks go only to accepted team peers who are currently grouped, as addon whispers. The check is repeated at send and at receive, so an outsider in a mixed party receives no inventory packet.
 - **Inventory, data ownership:** each toon is authoritative for the characters its own WoW account owns.
@@ -78,4 +80,5 @@ Lessons that outlive a plan, each ending with its origin commit.
 | Date | Change | By |
 |---|---|---|
 | 2026-12-02 | Program created; first plan (Foundation) written | owner + Claude |
+| 2026-12-02 | Multibox visuals per role noted for discussion (minimal followers, large healer party frame) | owner |
 | 2026-12-02 | WoWWindowKit link moved before Combat (now plans 2 and 3): the link should be made from the start | owner |

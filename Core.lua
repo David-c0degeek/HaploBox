@@ -1,7 +1,8 @@
 -- HaploBox: multibox team helper. This file holds names and team state, the addon
 -- message protocol (follow state, focus, stats, team sync, whisper forwarding),
 -- the automations (invites, quests, loot, roles, flights, quest tracker) and the
--- slash commands. Party.lua draws the team frame, Options.lua the options panel.
+-- slash commands, and the module registry every feature file declares itself in.
+-- Party.lua draws the team frame, Options.lua the options panel.
 -- It avoids changing protected frames in combat and avoids known taint paths, but
 -- it calls some Blizzard UI code, so it cannot promise never to taint.
 
@@ -848,6 +849,7 @@ local shareErrorPatterns
 local errorThrottle = {}
 
 local handlers = {}
+local enableModules  -- the module registry below fills this in
 
 -- Follow state of every team member: "S" following, "X" not following, plus who
 -- they follow. Messages: F|S|<target> and F|X on a change, F|? asks everyone,
@@ -1311,6 +1313,10 @@ function handlers.ADDON_LOADED(name)
 		end
 	end
 	if type(ERR_CHAT_PLAYER_NOT_FOUND_S) == "string" then notFoundPattern = formatToPattern(ERR_CHAT_PLAYER_NOT_FOUND_S) end
+	-- fixed order: saved settings (with every module's defaults, merged above), then
+	-- the modules that are on, then the options, which list every module
+	HaploBoxDB.modules = HaploBoxDB.modules or {}
+	enableModules()
 	if HB.CreateOptions then HB.CreateOptions() end
 end
 
@@ -1651,6 +1657,130 @@ local WHISPER_KINDS = { W = true, Y = true, K = true, U = true, A = true, B = tr
 local WHISPER_ONLY = { U = true, A = true, B = true, N = true }  -- shared UI settings: never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
+-- ---------------------------------------------------------------- modules
+-- Every feature is a module the player can switch off. A file declares its module
+-- with HB.NewModule when it loads and does all its work in OnEnable, which runs at
+-- ADDON_LOADED only when the module is on, so a module that is off registers no
+-- events, message kinds or slash words. Switching a module on or off takes a /reload.
+local modules, moduleById = {}, {}
+local moduleEvents = {}   -- event -> handlers of modules that are on
+local commHandlers = {}   -- message kind -> handler(sender, msg, channel)
+local slashHandlers = {}  -- /hb word -> { run = fn(rest), help = text }
+local slashOrder = {}     -- the words in the order modules registered them, for /hb help
+HB.modules = modules
+
+-- Message kinds and /hb words the core still handles itself. A feature that moves
+-- into a module takes its kind or word out of these lists in the same change, so
+-- each kind and word has one owner.
+local CORE_KINDS = {
+	M = true, R = true, F = true, T = true, S = true, E = true, P = true, D = true,
+	W = true, Y = true, K = true, U = true, A = true, Q = true, B = true, H = true, I = true, N = true,
+}
+local CORE_WORDS = {}
+for w in ("leader accept lead controls cast macros nodes role team r reply tracker ffa share "
+	.. "sound test frame who status options config quick debug help"):gmatch("%S+") do CORE_WORDS[w] = true end
+
+-- While a module starts, its registrations wait here and take effect only if its
+-- OnEnable finishes without an error; a module that fails leaves nothing behind.
+local staged
+
+local Module = {}
+Module.__index = Module
+
+local function addEvent(event, fn)
+	local list = moduleEvents[event]
+	if not list then
+		list = {}
+		moduleEvents[event] = list
+		pcall(HB.frame.RegisterEvent, HB.frame, event)  -- some events do not exist on every client
+	end
+	list[#list + 1] = fn
+end
+
+local function register(apply)
+	if staged then staged.list[#staged.list + 1] = apply else apply() end
+end
+
+function Module:RegisterEvent(event, fn)
+	register(function() addEvent(event, fn) end)
+end
+
+-- The kind must be in the protocol table above: who may send it stays decided there.
+function Module:RegisterComm(kind, fn)
+	assert(POLICY[kind], "unknown message kind " .. tostring(kind))
+	assert(not CORE_KINDS[kind] and not commHandlers[kind] and not (staged and staged.kinds[kind]),
+		"message kind " .. kind .. " is already handled")
+	if staged then staged.kinds[kind] = true end
+	register(function() commHandlers[kind] = fn end)
+end
+
+function Module:RegisterSlash(word, fn, helpText)
+	word = word:lower()
+	assert(not CORE_WORDS[word] and not slashHandlers[word] and not (staged and staged.words[word]),
+		"/hb " .. word .. " is already taken")
+	if staged then staged.words[word] = true end
+	register(function()
+		slashHandlers[word] = { run = fn, help = helpText }
+		slashOrder[#slashOrder + 1] = word
+	end)
+end
+
+-- def: title, default (true unless false), defaults (settings, merged into the
+-- saved settings like the core ones), OnEnable.
+function HB.NewModule(id, def)
+	assert(type(id) == "string" and not moduleById[id], "module " .. tostring(id) .. " declared twice")
+	local m = setmetatable(def or {}, Module)
+	m.id, m.enabled = id, false
+	if m.default == nil then m.default = true end
+	for k, v in pairs(m.defaults or {}) do
+		assert(DEFAULTS[k] == nil, "setting " .. k .. " declared twice")
+		DEFAULTS[k] = v
+	end
+	moduleById[id] = m
+	modules[#modules + 1] = m
+	return m
+end
+
+function HB.GetModule(id) return moduleById[id] end
+
+-- The saved choice; it takes effect at the next load.
+function HB.IsModuleOn(id)
+	local m = moduleById[id]
+	if not m then return false end
+	local v = HB.db and HB.db.modules and HB.db.modules[id]
+	if v == nil then return m.default end
+	return v == true
+end
+
+function HB.SetModuleOn(id, on)
+	local m = moduleById[id]
+	if not m or not HB.db then return end
+	HB.db.modules[id] = on and true or false
+	if m.enabled ~= (on and true or false) then
+		print_((m.title or id) .. (on and " on" or " off") .. " after |cffffff00/reload|r")
+	end
+end
+
+-- Validations and plain registrations come first in an OnEnable; frames, secure
+-- buttons and hooks, which cannot be undone, come after them.
+function enableModules()
+	for _, m in ipairs(modules) do
+		if HB.IsModuleOn(m.id) then
+			staged = { list = {}, kinds = {}, words = {} }
+			local ok, err = true, nil
+			if m.OnEnable then ok, err = pcall(m.OnEnable, m) end
+			local list = staged.list
+			staged = nil
+			if ok then
+				m.enabled = true
+				for _, apply in ipairs(list) do apply() end
+			else
+				print_("module " .. m.id .. " did not start: " .. tostring(err))
+			end
+		end
+	end
+end
+
 local function accepted(kind, channel, sender)
 	local policy = POLICY[kind]
 	if not policy then return false end
@@ -1669,6 +1799,7 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 		debug("ignored " .. kind:sub(1, 8) .. " from " .. tostring(sender) .. " (" .. tostring(channel) .. ")")
 		return
 	end
+	if commHandlers[kind] then commHandlers[kind](sender, msg, channel) return end
 	-- whisper messages carry free text (which may contain "|"), so they are matched whole
 	if kind == "W" then onWhisperForward(sender, msg) return end
 	if kind == "U" or kind == "A" then
@@ -1838,6 +1969,10 @@ f:SetScript("OnEvent", function(_, event, ...)
 		local ok, err = pcall(h, ...)
 		if not ok then debug(event .. ": " .. tostring(err)) end
 	end
+	for _, mh in ipairs(moduleEvents[event] or {}) do
+		local ok, err = pcall(mh, ...)
+		if not ok then debug(event .. ": " .. tostring(err)) end
+	end
 end)
 for event in pairs(handlers) do
 	pcall(f.RegisterEvent, f, event)  -- some events do not exist on every client
@@ -1966,6 +2101,9 @@ local function help()
 	print_("  /hb who - show how the game names you and your target")
 	print_("  /hb options [section] - open the settings (team, frame, follow, group, quests, whispers, sounds, advanced)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
+	for _, word in ipairs(slashOrder) do
+		if slashHandlers[word].help then print_("  /hb " .. word .. " - " .. slashHandlers[word].help) end
+	end
 	print_("  Key bindings: Esc > Options > Keybindings > AddOns > HaploBox")
 end
 
@@ -1973,7 +2111,9 @@ SLASH_HAPLOBOX1, SLASH_HAPLOBOX2 = "/hb", "/haplobox"
 SlashCmdList.HAPLOBOX = function(input)
 	local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	cmd = cmd:lower()
-	if cmd == "leader" then
+	if slashHandlers[cmd] then
+		slashHandlers[cmd].run(rest)
+	elseif cmd == "leader" then
 		HB.SetLeaderName(rest ~= "" and rest or HB.UnitIdent("target"))
 	elseif cmd == "accept" then
 		HB.AcceptTeam()
