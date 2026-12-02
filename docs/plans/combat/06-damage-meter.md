@@ -8,9 +8,10 @@ To fill before the first box: existing code, behaviour to keep, what is reused o
 Starting points: Death.lua (deaths), Party.lua; EllesmereUIDamageMeters and its ForeverThreat (ideas only); Details and Tiny Threat (ideas only); Blizzard's own damage meter.
 
 ## Boxes
-- [ ] **06.1** (agent) Meter window: damage and healing from C_DamageMeter (secret-safe display), team members first, current and overall fight, deaths; one or more windows each with its kind; main window only; tests including cold load.
-- [ ] **06.2** (agent) Threat kind: threat per team member on the current target, with a warning when a follower pulls aggro from the tank; tests.
-- [ ] **06.3** (product-owner) In game: the owner uses one, two and three windows in a dungeon.
+- [ ] **06.1** (product-owner) Before the windows are built: run a read-only probe command (added by the agent, removed after) in combat and report whether threat per team member and C_DamageMeter damage and healing show values.
+- [ ] **06.2** (agent) Meter window: damage and healing from C_DamageMeter (secret-safe display), team members first, current and overall fight, deaths; one or more windows each with its kind; main window only; tests including cold load.
+- [ ] **06.3** (agent) Threat kind: threat per team member on the current target, with a warning when a follower pulls aggro from the tank; tests.
+- [ ] **06.4** (product-owner) In game: the owner uses one, two and three windows in a dungeon.
 
 ## Hindsight checkpoint
 - [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)

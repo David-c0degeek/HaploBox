@@ -113,7 +113,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | Build (addon) | `python tests/run.py` (compile step) | Lua 5.1 syntax of every TOC file |
 | Test (addon) | `python tests/run.py` | 431/431 at 72ae7a2 |
 | Lint/format | n/a for Lua | |
-| Plan-specific gate | Owner checks in game, in and out of combat | manual-actions.md |
+| Plan-specific gate | Owner checks in game, in and out of combat | manual-actions.md; API notes in docs/plans/combat/api-research.md |
 
 ---
 
@@ -141,6 +141,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | D004 | 2026-12-02 | Healer frame placement | Built in this plan | Owner choice | 02 |
 | D005 | 2026-12-02 | Damage meter | Compact window, main window only | Owner choice | 06 |
 | D007 | 2026-12-02 | Threat on the meters | Meters show damage, healing or threat; one window switches between them, or one window per kind (1, 2 or 3 windows) | Owner: "also need to have threat display on the meters" | 06 |
+| D008 | 2026-12-02 | Decurse buttons like Decursive | Each mouse button (with modifiers) is set to one cure spell before combat; the player picks the cure by the button pressed; HaploBox never picks a cure in combat | Owner: "yes - just like Decursive"; Lua cannot read debuff types in combat (api-research.md) | 01 |
 | D006 | 2026-12-02 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
 
 ---
@@ -149,13 +150,13 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/combat/00-tooling-research-and-readiness.md` | TODO | agent: 8 | n/a |
+| [ ] | 00 | `docs/plans/combat/00-tooling-research-and-readiness.md` | IN PROGRESS | agent: 9 | n/a |
 | [ ] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | TODO | agent: 3; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/combat/02-healer-frame.md` | TODO | agent: 1; product-owner: 2 | yes |
 | [ ] | 03 | `docs/plans/combat/03-click-casting.md` | TODO | agent: 2; product-owner: 2 | yes |
 | [ ] | 04 | `docs/plans/combat/04-water-and-food.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 05 | `docs/plans/combat/05-hazard-warnings.md` | TODO | agent: 3; product-owner: 1 | yes |
-| [ ] | 06 | `docs/plans/combat/06-damage-meter.md` | TODO | agent: 2; product-owner: 1 | yes |
+| [ ] | 06 | `docs/plans/combat/06-damage-meter.md` | TODO | agent: 2; product-owner: 2 | yes |
 
 ---
 
