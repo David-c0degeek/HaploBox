@@ -143,6 +143,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | D007 | 2026-12-02 | Threat on the meters | Meters show damage, healing or threat; one window switches between them, or one window per kind (1, 2 or 3 windows) | Owner: "also need to have threat display on the meters" | 06 |
 | D008 | 2026-12-02 | Decurse buttons like Decursive | Each mouse button (with modifiers) is set to one cure spell before combat; the player picks the cure by the button pressed; HaploBox never picks a cure in combat | Owner: "yes - just like Decursive"; Lua cannot read debuff types in combat (api-research.md) | 01 |
 | D009 | 2026-12-02 | Felhunter Devour Magic | Not on the decurse bar for now: a pet spell needs a check that a secure button can cast it; the owner decides in 01.4 whether it is wanted | Codex review of the 01 design | 01 |
+| D010 | 2026-12-02 | Healer frame content | Health in class colour, incoming heals, missing health as a number, about 180×46 in team order, pets smaller under their owners, replaces the team frame on the healer | Owner 02.1 answers | 02 |
 | D006 | 2026-12-02 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
 
 ---

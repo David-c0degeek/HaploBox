@@ -2,7 +2,7 @@
 
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
-| 01.4 | product-owner | In game: remove curse, poison, disease and magic with the decurse bar in combat | 01 | TODO | |
+| 01.4 | product-owner | In game, in combat: each toon removes what its class can with the decurse bar (one press = one cast, key-down setting on and off); colours per type; a Blizzard click binding does not take over; decide on the warlock pet cure | 01 | TODO | |
 | 02.1 | product-owner | Brainstorm the healer frame | 02 | TODO | |
 | 02.3 | product-owner | Play a dungeon with the healer frame | 02 | TODO | |
 | 03.1 | product-owner | Choose the starting bindings and how to edit them | 03 | TODO | |
