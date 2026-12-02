@@ -1153,6 +1153,7 @@ function HB.LayoutPartyFrame()
 	pendingLayout = false
 	appliedView = HB.db.teamView == "mini" and "mini" or "main"
 	container:SetScale(HB.db.partyScale or 1)
+	HB.Style.Border(container, "bg", "border")  -- the edge stays one screen pixel at any scale
 	if not wanted() then container:Hide() return end
 	local names = HB.TeamOrder()
 	displayPrefix = sharedPrefix(names)
@@ -1249,6 +1250,8 @@ local unitEvents = {
 function onEvent(event, arg1, ...)
 	if event == "PLAYER_LOGIN" then
 		container = CreateFrame("Frame", "HaploBoxPartyFrame", UIParent)
+		-- the kit's dark background behind the rows fills the gaps between rows and boxes
+		HB.Style.Border(container, "bg", "border")
 		container:SetMovable(true)
 		container:SetClampedToScreen(true)
 		applyPosition()

@@ -71,3 +71,12 @@ test("a line the game gives another font while styled gets that font back with t
 	showTooltip(GameTooltip, 1)
 	eq(GameTooltipTextLeft1.font, "Fonts\\SKURRI.TTF", "nothing to restore")
 end)
+
+test("every item tooltip is styled, also the comparison tooltips next to a linked item", function()
+	login({}, standardTeam("Haplo"))
+	for _, n in ipairs({ "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do
+		showTooltip(_G[n], 1, Enum.TooltipDataType.Item)
+		assert(_G[n].NineSlice.hbBorder, n .. " styled")
+		eq(_G[n .. "TextLeft1"].font, FIRA, n .. " font")
+	end
+end)

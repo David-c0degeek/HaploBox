@@ -228,7 +228,8 @@ local frameMethods = {
 		return true
 	end,
 	CopyFontObject = function(self, other) self.font, self.fontSize, self.fontFlags = other:GetFont() end,
-	GetEffectiveScale = function() return 1 end,
+	GetEffectiveScale = function(self) return self.scale or 1 end,
+	SetScale = function(self, v) self.scale = v end,
 	GetStringWidth = function() return 10 end,
 	IsShown = function(self) return self.shown ~= false end,
 	Show = function(self) self.shown = true if self.isHeader then headerUpdate(self) end end,
@@ -449,7 +450,8 @@ Minimap.GetZoom = function() return W.zoom or 0 end
 GameTooltip = newFrame("GameTooltip")
 GameTooltipTextLeft1 = newFrame("GameTooltipTextLeft1")
 -- tooltips with their own lines and NineSlice; W.tipPostCalls[type] = { fn, ... }
-for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2" }) do
+for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
+	"ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do
 	local tip = _G[n] or newFrame(n)
 	tip.frameName = n
 	tip.NineSlice = newFrame()

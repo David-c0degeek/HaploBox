@@ -9,7 +9,9 @@ local HB = HaploBox
 
 local M = HB.NewModule("tooltips", { title = "Tooltip look" })
 
-local TIPS = { GameTooltip = true, ItemRefTooltip = true, ShoppingTooltip1 = true, ShoppingTooltip2 = true }
+-- the comparison tooltips next to a linked item are ItemRefShoppingTooltip1/2
+local TIPS = { GameTooltip = true, ItemRefTooltip = true, ShoppingTooltip1 = true, ShoppingTooltip2 = true,
+	ItemRefShoppingTooltip1 = true, ItemRefShoppingTooltip2 = true }
 -- line string -> { base = the game's font file under ours, ours = the file we set };
 -- addon-owned and weak, so nothing on the game's strings is written
 local applied = setmetatable({}, { __mode = "k" })
