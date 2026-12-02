@@ -146,6 +146,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | D010 | 2026-12-02 | Healer frame content | Health in class colour, incoming heals, missing health as a number, about 180×46 in team order, pets smaller under their owners, replaces the team frame on the healer | Owner 02.1 answers | 02 |
 | D011 | 2026-12-02 | Healer frame visibility and pet range | On "auto", the team frame also shows on the team healer while the view is by role; pet bars share their owner's range fade instead of reading the pet's own range | Review: the healer is usually a follower; pets stay close to owners. Owner confirms both in 02.3 | 02 |
 | D012 | 2026-12-02 | Click-casting bindings | Start empty (left click still targets), saved per character, on team rows and pet bars; the decurse bar keeps its fixed cures | Owner 03.1 answers | 03 |
+| D013 | 2026-12-02 | Water and food | Count conjured items only (mage water and food, warlock healthstones); trade amounts are Water Dispenser's defaults (water 20 to mana users except mages, food 20 to all but mages, 1 healthstone to all but warlocks, the mage keeps 20 water); the leader is warned below 5 | Owner answers before 04.1 | 04 |
 | D006 | 2026-12-02 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
 
 ---
