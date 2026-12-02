@@ -12,15 +12,23 @@ Existing: Options.lua drew one canvas inside the Blizzard Settings panel: sectio
 - [x] **03.3** (agent) Search across all settings; tests.
 - [x] **03.4** (agent) Blizzard Settings entry, /hb options [module] and the quick popup open or share the same data; old settings page removed only when nothing is lost.
 - [x] **03.5** (agent) README options section and screenshots list updated.
-- [ ] **03.6** (product-owner) In game: every setting found and working; look matches the style kit.
+- [x] **03.6** (product-owner) In game: every setting found and working; look matches the style kit.
 
 ## Hindsight checkpoint
+
+Captain Hindsight, 2026-12-02:
+- Keep: one setter and one item list behind every view; module pages built from the registry in SECTIONS order; old section names kept as aliases; the widget kit in its own core file so later windows (unlock mode, profiles) reuse it.
+- Fix before closing: none. Owner findings (sidebar overlap, plain look, close button, border edges) were fixed with tests and checked in game.
+- Record: lessons (a mouse-enabled frame at the same level takes clicks from a sibling button; one-pixel textures need pixel-grid snapping off). README settings section matches the window. No screenshot list exists for the window (n/a).
+- Risk: the scroll thumb drag and typing in inputs are only checked by the owner by hand; SetOption value checks still do not come from the item's choices (carried as a follow-up).
+- Verdict: CLOSE.
 > Run after all boxes are complete, before marking the subject DONE in §5, with the plan's Captain Hindsight prompt. Sections: Keep; Fix before closing; Record; Risk; Verdict.
 
-- [ ] Captain Hindsight review recorded
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded
+- [x] Verdict is `CLOSE`
 
 ## Progress log
 > One line per slice: date · slice number · box IDs · what shipped · how verified · checkpoint commit/push status.
-- 2026-12-02 · slice 1 · 03.1-03.5 · Own settings window (sidebar General + Parts, module pages with switch and sub-headed settings, search over label/help/page, old section aliases, Blizzard Settings button), ammoLow moved to Group & loot, README settings text and page references updated; no screenshots list exists for the options window (n/a) · tests 364/364, mutation checks of aliases, help search, off-module pages and the Blizzard button each fail one test · codex #49 REVISE: all results listed (no cap) and a later result clicked in the test, search covers part names (also when off) and the Team & roles actions, the sidebar scrolls (test with 30 extra parts) · 365/365 · pending review
-- 2026-12-02 · slice 2 · 03.6 feedback · Owner: sidebar text overlapped (fixed: one-line labels, full name on hover, ffc68ed), and the window looked plain next to EllesmereUI. New widget kit Widgets.lua (flat buttons, on/off switches, dropdowns for choices, flat input boxes with a hint, thin scroll bars, section headers); setting rows with the label left and the control right; sidebar with accent bar, part dots and a Reload UI footer; quick popup uses the same widgets · 371/371 tests, dropdown-close mutation fails its test · pending review
+- 2026-12-02 · slice 1 · 03.1-03.5 · Own settings window (sidebar General + Parts, module pages with switch and sub-headed settings, search over label/help/page, old section aliases, Blizzard Settings button), ammoLow moved to Group & loot, README settings text and page references updated; no screenshots list exists for the options window (n/a) · tests 364/364, mutation checks of aliases, help search, off-module pages and the Blizzard button each fail one test · codex #49 REVISE: all results listed (no cap) and a later result clicked in the test, search covers part names (also when off) and the Team & roles actions, the sidebar scrolls (test with 30 extra parts) · 365/365 · AGREE codex #50, #52 · pushed 3b896fa, ffc68ed
+- 2026-12-02 · slice 2 · 03.6 feedback · Owner: sidebar text overlapped (fixed: one-line labels, full name on hover, ffc68ed), and the window looked plain next to EllesmereUI. New widget kit Widgets.lua (flat buttons, on/off switches, dropdowns for choices, flat input boxes with a hint, thin scroll bars, section headers); setting rows with the label left and the control right; sidebar with accent bar, part dots and a Reload UI footer; quick popup uses the same widgets · 371/371 tests, dropdown-close mutation fails its test · AGREE codex #55 · pushed 582d749
+- 2026-12-02 · slice 3 · 03.6 · Owner in game after 582d749: X close did nothing (header drag area took the click; close moved onto the header) and thin border edges vanished on some sides (edges drawn unsnapped); after b5331eb owner: "all good" · 374/374, AGREE codex #56 · pushed b5331eb · subject closed
