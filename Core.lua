@@ -82,8 +82,6 @@ local DEFAULTS = {
 	bagFullAlert        = true,   -- leader: message when a toon's bags are full
 	ammoAlert           = true,   -- leader: message when a toon's ammo runs low or out
 	ammoLow             = "200",  -- leader: "low" at this many shots or fewer
-	forwardWhispers     = true,   -- followers: forward whispers from outside the team to the leader
-	relayReplies        = true,   -- followers: pass the leader's replies on to the last whisperer
 	nodeShare           = true,   -- followers: send gathering nodes I hover or gather to the leader (#5)
 	nodeUnknown         = false,  -- followers: also share minimap icons whose tooltip the client keeps secret, as "?" (#5)
 	nodeUnknownShow     = true,   -- leader: show those "?" markers
@@ -139,7 +137,7 @@ end
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffHaploBox|r " .. msg) end
 local function debug(msg) if HB.db and HB.db.debug then print_("|cff888888" .. msg .. "|r") end end
-HB.print, HB.debug, HB.secret = print_, debug, secret
+HB.print, HB.debug, HB.secret, HB.Str = print_, debug, secret, str
 
 local myRealm = str(GetNormalizedRealmName and GetNormalizedRealmName()) or str(GetRealmName and GetRealmName())
 myRealm = myRealm and myRealm:gsub("%s", ""):lower() or nil
@@ -354,6 +352,7 @@ end
 local function shortName(name)
 	return (str(name) or "?"):gsub("%-.*$", "")
 end
+HB.ShortName = shortName
 
 -- Turns a global format like "%s is already on that quest." into a Lua pattern.
 local function formatToPattern(fmt)
@@ -1087,18 +1086,11 @@ end
 -- item data that arrives late can tell whether the ranged weapon takes ammo
 handlers.GET_ITEM_INFO_RECEIVED = updateMyStats
 
--- ---------------------------------------------------------------- whisper forwarding
--- A follower forwards whispers from outside the team to the leader:
---   W|<flags>|<from>|<i>|<n>|<text>   flags: GM (from a GM), H (text hidden by the game)
--- The leader answers with /hb r <text>, which sends Y|<toon>|<to>|<i>|<n>|<text>, or by
--- whispering the toon directly within 5 minutes of the last whisper it forwarded.
--- The toon whispers the text on and answers K|<to>|ok, fail, hidden or off (relaying
--- turned off). "ok" only means the game took the whisper and did not say, within a
--- second, that nobody by that name is online: the game never confirms delivery.
--- W, Y and K are addon whispers between the two toons, never sent to the group.
--- Long text is split: one addon message holds at most 255 bytes, and a receiver
--- joins at most 10 pieces.
-local MAX_MSG, MAX_PIECES, RELAY_WINDOW = 255, 10, 300
+-- ---------------------------------------------------------------- text over addon whispers
+-- Long text goes to one toon in pieces: one addon message holds at most 255 bytes,
+-- and a receiver joins at most 10 pieces. Used by whisper forwarding (Whispers.lua)
+-- and the layout share (Share.lua).
+local MAX_MSG, MAX_PIECES = 255, 10
 
 -- Pieces for head|i|n|piece, each within MAX_MSG; nil when it cannot fit.
 local function splitText(head, text)
@@ -1154,118 +1146,7 @@ local function joinText(key, i, n, piece)
 	for j = 1, n do if not p[j] then return nil end end
 	return table.concat(p, "", 1, n)
 end
-
-local lastWhisperer, lastWhisperAt, forwardedTo = nil, 0, nil
-local forwardSeq, armedSeq = 0, 0  -- forwards started / the newest one that reached the leader
-local relayWatch = {}  -- normalized name -> { who, leader, token } while we wait for "not online"
-local notFoundPattern
-
-local function relayTo(who, text, leader)
-	local fn = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-	local ok = fn and pcall(fn, text, "WHISPER", nil, who)
-	if not ok then whisper(leader, "K|" .. who .. "|fail") return end
-	local key = HB.Norm(who) or who
-	local w = { who = who, leader = leader }
-	relayWatch[key] = w
-	C_Timer.After(1, function()
-		if relayWatch[key] ~= w then return end
-		relayWatch[key] = nil
-		whisper(leader, "K|" .. who .. "|ok")
-	end)
-end
-
--- CHAT_MSG_SYSTEM: "No player named X is currently playing." right after a relay.
-local function relayNotFound(msg)
-	local name = notFoundPattern and msg:match(notFoundPattern)
-	local w = name and relayWatch[HB.Norm(name) or name]
-	if not w then return false end
-	relayWatch[HB.Norm(name) or name] = nil
-	whisper(w.leader, "K|" .. w.who .. "|fail")
-	return true
-end
-
-function handlers.CHAT_MSG_WHISPER(text, sender, _, _, _, flag)
-	sender = str(sender)
-	local leader = HB.Leader()
-	if not sender or not leader or not IsInGroup() or HB.IAmLeader() then return end
-	if HB.IsLeaderName(sender) then
-		-- the leader answers a forwarded whisper by whispering this toon
-		if not HB.db.relayReplies or not lastWhisperer or GetTime() - lastWhisperAt > RELAY_WINDOW then return end
-		if HB.Norm(sender) ~= HB.Norm(forwardedTo) then return end  -- forwarded to a previous leader
-		if secret(text) or type(text) ~= "string" then whisper(sender, "K|" .. lastWhisperer .. "|hidden") return end
-		relayTo(lastWhisperer, text, sender)
-		return
-	end
-	if not HB.db.forwardWhispers or isTeamName(sender) then return end
-	-- The direct-reply window opens only once the whole whisper has gone to the leader
-	-- (until then the leader has not seen it), and it runs from the stranger's whisper:
-	-- relaying a reply does not extend it. A forward that finishes after a newer one
-	-- does not take the window back.
-	forwardSeq = forwardSeq + 1
-	local seq, at = forwardSeq, GetTime()
-	local function done()
-		if seq < armedSeq then return end
-		armedSeq = seq
-		lastWhisperer, lastWhisperAt, forwardedTo = sender, at, leader
-	end
-	local flags = (flag == "GM" or flag == "DEV") and "GM" or ""
-	local function failed() print_("|cffff4444could not forward the whisper from " .. shortName(sender) .. " to the leader|r") end
-	if secret(text) or type(text) ~= "string" then
-		sendText(leader, "W|" .. flags .. "H|" .. sender, "", failed, done)
-	else
-		sendText(leader, "W|" .. flags .. "|" .. sender, text, failed, done)
-	end
-end
-
-local function onWhisperForward(sender, msg)
-	if not HB.IAmLeader() then return end
-	local flags, who, i, n, piece = msg:match("^W|([^|]*)|([^|]*)|(%d+)|(%d+)|(.*)$")
-	if not who or who == "" then return end
-	local text = joinText("W" .. sender, i, n, piece)
-	if not text then return end
-	HB.lastRelay = { toon = sender, who = who }
-	local gm = flags:find("GM") and "|cff00ccff<GM>|r " or ""
-	local body = flags:find("H") and "|cff999999(the game hid the text)|r" or text
-	local c = (ChatTypeInfo and ChatTypeInfo.WHISPER) or { r = 1, g = 0.5, b = 1 }
-	DEFAULT_CHAT_FRAME:AddMessage("|cff33ccff[" .. shortName(sender) .. "]|r " .. gm .. shortName(who)
-		.. " whispers: " .. body, c.r, c.g, c.b)
-	HB.PlaySound("whisperIn")
-end
-
-local function onReplyRequest(sender, msg)
-	if not HB.IsLeaderName(sender) then return end
-	local toon, who, i, n, piece = msg:match("^Y|([^|]*)|([^|]*)|(%d+)|(%d+)|(.*)$")
-	if not who or who == "" or HB.Norm(toon) ~= HB.Norm(HB.UnitIdent("player")) then return end
-	local text = joinText("Y" .. sender, i, n, piece)
-	if not text or text == "" then return end
-	if not HB.db.relayReplies then whisper(sender, "K|" .. who .. "|off") return end
-	relayTo(who, text, sender)
-end
-
-local function onRelayResult(sender, who, result)
-	if not HB.IAmLeader() then return end
-	if result == "ok" then
-		print_("|cffff80ffreply passed to " .. shortName(sender) .. " for " .. shortName(who) .. "|r")
-	elseif result == "hidden" then
-		print_("|cffff4444" .. shortName(sender) .. " could not read your reply (hidden by the game); use /hb r|r")
-	elseif result == "off" then
-		print_("|cffff4444" .. shortName(sender) .. " has reply relaying turned off|r")
-	else
-		print_("|cffff4444" .. shortName(sender) .. " could not whisper " .. shortName(who) .. "|r")
-	end
-end
-
-function HB.Reply(text)
-	local lr = HB.lastRelay
-	if not lr then print_("no forwarded whisper to reply to") return end
-	if not text or text == "" then
-		print_("/hb r <text> replies to " .. shortName(lr.who) .. " via " .. shortName(lr.toon))
-		return
-	end
-	sendText(lr.toon, "Y|" .. lr.toon .. "|" .. lr.who, text, function()
-		print_("|cffff4444could not send your reply to " .. shortName(lr.toon) .. " (too long, or the message failed)|r")
-	end)
-end
+HB.SendText, HB.JoinText = sendText, joinText
 
 local lastQuery = 0
 local function queryFollowStates()
@@ -1312,7 +1193,6 @@ function handlers.ADDON_LOADED(name)
 			shareErrorPatterns[#shareErrorPatterns + 1] = { formatToPattern(fmt), QUEST_SHARE_HARMLESS[g] }
 		end
 	end
-	if type(ERR_CHAT_PLAYER_NOT_FOUND_S) == "string" then notFoundPattern = formatToPattern(ERR_CHAT_PLAYER_NOT_FOUND_S) end
 	-- fixed order: saved settings (with every module's defaults, merged above), then
 	-- the modules that are on, then the options, which list every module
 	HaploBoxDB.modules = HaploBoxDB.modules or {}
@@ -1484,7 +1364,7 @@ end
 
 function handlers.CHAT_MSG_SYSTEM(msg)
 	if secret(msg) or type(msg) ~= "string" then return end
-	if relayNotFound(msg) or not HB.db.shareErrorAlert then return end
+	if not HB.db.shareErrorAlert then return end
 	for _, p in ipairs(shareErrorPatterns) do
 		local who = msg:match(p[1])
 		if who then
@@ -1674,10 +1554,10 @@ HB.modules = modules
 -- each kind and word has one owner.
 local CORE_KINDS = {
 	M = true, R = true, F = true, T = true, S = true, E = true, P = true, D = true,
-	W = true, Y = true, K = true, U = true, A = true, Q = true, B = true, H = true, I = true, N = true,
+	U = true, A = true, Q = true, B = true, H = true, I = true, N = true,
 }
 local CORE_WORDS = {}
-for w in ("leader accept lead controls cast macros nodes role team r reply tracker ffa share "
+for w in ("leader accept lead controls cast macros nodes role team tracker ffa share "
 	.. "sound test frame who status options config quick debug help"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
@@ -1725,6 +1605,7 @@ function Module:RegisterSlash(word, fn, helpText)
 	end)
 end
 
+-- RegisterSlash help: what follows the word in /hb help, e.g. "<text> - reply".
 -- def: title, default (true unless false), defaults (settings, merged into the
 -- saved settings like the core ones), OnEnable.
 function HB.NewModule(id, def)
@@ -1800,13 +1681,10 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 		return
 	end
 	if commHandlers[kind] then commHandlers[kind](sender, msg, channel) return end
-	-- whisper messages carry free text (which may contain "|"), so they are matched whole
-	if kind == "W" then onWhisperForward(sender, msg) return end
 	if kind == "U" or kind == "A" then
 		if HB.OnShareMessage then HB.OnShareMessage(kind, sender, msg) end
 		return
 	end
-	if kind == "Y" then onReplyRequest(sender, msg) return end
 	if kind == "H" then if HB.OnHandover then HB.OnHandover(sender, msg) end return end
 	if kind == "Q" then if HB.OnQuestAbandon then HB.OnQuestAbandon(sender, msg) end return end
 	if kind == "B" then if HB.OnAbandonResult then HB.OnAbandonResult(sender, msg) end return end
@@ -1819,7 +1697,6 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 		if msg == "D|release" or msg == "D|resurrect" then deathAction(code) end
 		return
 	end
-	if kind == "K" then onRelayResult(sender, code, arg) return end
 	if kind == "M" then onTeamMessage(sender, code, arg) return end
 	if kind == "R" then onRoleMessage(sender, code, arg) return end
 	if kind == "T" then setFocus(sender, code ~= "" and code or nil) return end
@@ -2096,13 +1973,12 @@ local function help()
 	print_("  /hb frame share - leader: send this layout to the team; /hb frame undo - put yours back")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
 	print_("  /hb frame xp | gold | bags | ammo | buffs - show or hide level and XP, gold, free bag slots, ammo, buffs")
-	print_("  /hb r <text> - leader: reply to the last forwarded whisper, through the toon that got it")
 	print_("  /hb tracker - hide or show Blizzard's quest tracker")
 	print_("  /hb who - show how the game names you and your target")
 	print_("  /hb options [section] - open the settings (team, frame, follow, group, quests, whispers, sounds, advanced)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
 	for _, word in ipairs(slashOrder) do
-		if slashHandlers[word].help then print_("  /hb " .. word .. " - " .. slashHandlers[word].help) end
+		if slashHandlers[word].help then print_("  /hb " .. word .. " " .. slashHandlers[word].help) end
 	end
 	print_("  Key bindings: Esc > Options > Keybindings > AddOns > HaploBox")
 end
@@ -2132,8 +2008,6 @@ SlashCmdList.HAPLOBOX = function(input)
 	elseif cmd == "team" then
 		if rest:lower() == "show" then print_("team: " .. HB.TeamSummary()) return end
 		HB.SetTeamFromGroup()
-	elseif cmd == "r" or cmd == "reply" then
-		HB.Reply(rest)
 	elseif cmd == "tracker" then
 		HB.SetOption("hideQuestTracker", not HB.db.hideQuestTracker)
 		print_("quest tracker " .. (HB.db.hideQuestTracker and "hidden" or "shown")
