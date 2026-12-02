@@ -238,6 +238,7 @@ local frameMethods = {
 	SetText = function(self, t) self.text = t end,
 	SetWordWrap = function(self, on) self.wordWrap = on end,
 	SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
+	SetSnapToPixelGrid = function(self, on) self.snap = on end,
 	-- scroll frames: a test sets scrollRange to say how far the content reaches
 	SetVerticalScroll = function(self, v) self.vscroll = v end,
 	GetVerticalScroll = function(self) return self.vscroll or 0 end,

@@ -616,7 +616,9 @@ local function createWindow()
 	line:SetPoint("BOTTOMRIGHT")
 	line:SetHeight(1)
 	line:SetColorTexture(HB.Style.Color("unknown"))
-	local close = UI.Button(win, "X", 24, 24)
+	win.head = head
+	-- on the header, so the header's drag area does not take its clicks
+	local close = UI.Button(head, "X", 24, 24)
 	close:SetPoint("TOPRIGHT", -10, -10)
 	close:SetScript("OnClick", function() win:Hide() end)
 	win.close = close

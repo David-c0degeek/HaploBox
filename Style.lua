@@ -132,7 +132,12 @@ function S.Border(frame, bgToken, borderToken)
 		b = { bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8) }
 		b.bg:SetAllPoints()
 		for _, side in ipairs({ "top", "bottom", "left", "right" }) do
-			b[side] = frame:CreateTexture(nil, "BORDER", nil, 7)
+			local t = frame:CreateTexture(nil, "BORDER", nil, 7)
+			-- a one-pixel line on a frame that does not start on a whole pixel would be
+			-- snapped away on some sides; drawn unsnapped it always shows
+			if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
+			if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
+			b[side] = t
 		end
 		frame.hbBorder = b
 	end

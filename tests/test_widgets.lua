@@ -144,3 +144,19 @@ test("a scroll area: the bar hides while the content fits, the wheel stops at bo
 	area.bar.scripts.OnValueChanged(area.bar, 120)
 	eq(area:GetVerticalScroll(), 120, "dragging the thumb scrolls")
 end)
+
+test("the close button sits on the header so its clicks are not taken by the drag area, and closes", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions()
+	local win = HB.SettingsWindow()
+	eq(win.close:GetParent(), win.head, "on the header")
+	win.close.scripts.OnClick(win.close)
+	eq(win:IsShown(), false, "closed")
+end)
+
+test("one-pixel edges are drawn unsnapped so no side disappears", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("team")
+	local b = HB.SettingsWindow().close.hbBorder
+	for _, side in ipairs({ "top", "bottom", "left", "right" }) do eq(b[side].snap, false, side) end
+end)
