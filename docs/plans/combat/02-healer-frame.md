@@ -10,7 +10,7 @@ Starting points: Party.lua team frame (SecureGroupHeaderTemplate rows), Profiles
 ## Boxes
 - [x] **02.1** (product-owner) Brainstorm: what the healer frame shows and how it looks (sizes, order, names, mana, pets), with a mock-up to react to.
 - [ ] **02.2** (agent) Healer frame module as agreed: secure rows built out of combat, secret-safe health, dispel colours, range fade, aggro, row or column, unlock mode, healer profile default; tests including cold load.
-- [ ] **02.3** (product-owner) In game: the healer plays a dungeon with the frame and confirms it.
+- [ ] **02.3** (product-owner) In game: the healer plays a dungeon with the frame and confirms it: shown on the healer by default; missing health in and out of combat; aggro edge; pet bars appear and go with summon/dismiss in combat (also the healer's own pet: the game may name it "playerpet" for the unit watch, not yet confirmed), click and Clique/mouseover on a pet bar hit that pet; pet range following the owner is acceptable (D011).
 
 ## Hindsight checkpoint
 - [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
@@ -19,3 +19,6 @@ Starting points: Party.lua team frame (SecureGroupHeaderTemplate rows), Profiles
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-02 · slice 1 · 02.1 · owner brainstorm: health in class colour with incoming heals and the missing health as a number; big (about 180×46), team order; pets as smaller bars under their owners; on the healer it replaces the normal team frame. Name not ticked: kept as today (inside the tile) until the owner says otherwise in 02.3.
+- 2026-12-02 · slice 2 · 02.2 · Mini Heal grown into the healer frame (D010): "by role" view default, 180×46 tiles, missing health (UnitHealthMissing in combat), aggro edge, per-owner pet bars with unit watch and a fixed pet strip, members-in-a-row; Core validator, toggle and /hb frame role; README and design notes. Tests 458/458 (13 new). 02.2 stays open until the owner's dungeon check (02.3).
+- 2026-12-02 · slice 3 · 02.2 · review round 1: frame shown on the follower healer by default (auto + by role, D011); pet bars refresh on UNIT_PET and pet health/name events and clear when the pet is gone; pet range shares the owner's fade (D011, owner confirms). Tests 460/460.
+- 2026-12-02 · slice 4 · 02.2 · review round 2: pet bars use the game's partypetN/raidpetN tokens and accept the party1pet alias in events. Tests 460/460.

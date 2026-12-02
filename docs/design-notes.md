@@ -450,3 +450,14 @@ Rules every addon change follows on WoW Forever (Interface 16001, 12.1 engine). 
 | S-6 | correctness | Add tooltip content with TooltipDataProcessor.AddTooltipPostCall (addon calls go to separate insecure pre/post-call lists) and style with hooksecurefunc; never replace GameTooltip methods | Mandatory | Taint and broken tooltips | forever UI source Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua:15-26, :199; 12.0.0 notes Dec 10 (summary) |
 | S-7 | quality | Check Blizzard behaviour in the forever UI source before relying on it (Settings, EditMode, GameTooltip, SharedXML) | Recommended | Memory and retail docs drift from Forever | wow-ui-source forever 1.60.1 |
 | S-8 | correctness | Forever reskinned player, target, pet, ToT, focus frames and the minimap header in 1.60.1; skins that anchor to them adjust | Context-dependent (later plans) | Broken anchors | 1.60.1 Oct 16 |
+
+## Healer frame: Mini Heal grown, not a second frame
+
+The healer frame is the team frame's Mini Heal view, so it shares the secure header rows, click-casting registration, incoming heals and dispel colours instead of duplicating them. The view setting defaults to "by role" (Mini Heal when this character's team role is healer); a saved main or mini choice still wins. The view is applied on the existing layout path, so a role change in combat waits for combat to end.
+
+- Missing health: plain numbers out of combat; in combat the game's `UnitHealthMissing` goes straight to `SetFormattedText` (display only, never compared), falling back to the percent.
+- Aggro: `UnitThreatSituation` 2 or 3 on `UNIT_THREAT_SITUATION_UPDATE`; nil or secret shows nothing.
+- Pets: each secure row owns a pet child made out of combat (`useparent-unit` + `unitsuffix=pet`, so the game resolves the owner's pet at click time) and shown by `RegisterUnitWatch`. Every row reserves a fixed pet strip in Mini Heal, so a summon or dismiss in combat never resizes anything. Its label and bar read the same owner token plus "pet".
+- Visibility: with "Show the team frame" on auto, the frame shows on the leader and, while the view is by role, on the team's healer. Explicit show and hide still win.
+- Pet bars use the game's own pet tokens (`pet`, `partypetN`, `raidpetN`, as `SecureButton_GetUnit` resolves them) and also accept the `party1pet` form in events. They refresh on `UNIT_PET` (the owner) and on the pet's own health and name events, always from the owner row's current token; with no pet there they clear. A pet bar shares its owner row's range fade instead of reading the pet's range (to be confirmed in game).
+- The new Mini Heal switches are local to this account and are not part of the shared layout.

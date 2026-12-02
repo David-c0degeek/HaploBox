@@ -144,6 +144,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | D008 | 2026-12-02 | Decurse buttons like Decursive | Each mouse button (with modifiers) is set to one cure spell before combat; the player picks the cure by the button pressed; HaploBox never picks a cure in combat | Owner: "yes - just like Decursive"; Lua cannot read debuff types in combat (api-research.md) | 01 |
 | D009 | 2026-12-02 | Felhunter Devour Magic | Not on the decurse bar for now: a pet spell needs a check that a secure button can cast it; the owner decides in 01.4 whether it is wanted | Codex review of the 01 design | 01 |
 | D010 | 2026-12-02 | Healer frame content | Health in class colour, incoming heals, missing health as a number, about 180×46 in team order, pets smaller under their owners, replaces the team frame on the healer | Owner 02.1 answers | 02 |
+| D011 | 2026-12-02 | Healer frame visibility and pet range | On "auto", the team frame also shows on the team healer while the view is by role; pet bars share their owner's range fade instead of reading the pet's own range | Review: the healer is usually a follower; pets stay close to owners. Owner confirms both in 02.3 | 02 |
 | D006 | 2026-12-02 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
 
 ---

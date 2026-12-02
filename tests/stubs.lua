@@ -107,6 +107,34 @@ function UnitPower(u) return W.mana and W.mana[u] or 10 end
 function UnitPowerMax() return 20 end
 function UnitPowerType(u) if W.rage and W.rage[u] then return 1, "RAGE" end return 0, "MANA" end
 -- W.incoming[u]: incoming heals; W.casts[u] / W.channels[u]: { name, startMS, endMS }
+-- W.threat[u]: UnitThreatSituation; missing health follows UnitHealth
+function UnitThreatSituation(u) return W.threat and W.threat[u] end
+function UnitHealthMissing(u) return UnitHealthMax(u) - UnitHealth(u) end
+-- unit watch: shown while the frame's unit exists (unitWatchTick plays the game's driver)
+local function watchedUnit(f)
+	local a = f.attrs or {}
+	local u = a.unit
+	if not u and a["useparent-unit"] then
+		local p = f:GetParent()
+		u = p and p.attrs and p.attrs.unit
+		if u and a.unitsuffix then
+			-- SecureButton_GetUnit: numbered owners give partypetN / raidpetN; the player keeps playerpet
+			local kind, n = u:match("^(%a+)(%d+)$")
+			if a.unitsuffix == "pet" and (kind == "party" or kind == "raid") then u = kind .. "pet" .. n
+			elseif u == "player" and a.unitsuffix == "pet" then u = "playerpet"
+			else u = u .. a.unitsuffix end
+		end
+	end
+	return u
+end
+function unitWatchTick()
+	for f in pairs(W.watched or {}) do
+		local u = watchedUnit(f)
+		if u and UnitExists(u) then f:Show() else f:Hide() end
+	end
+end
+function RegisterUnitWatch(f) W.watched = W.watched or {} W.watched[f] = true unitWatchTick() end
+function UnregisterUnitWatch(f) if W.watched then W.watched[f] = nil end end
 function UnitGetIncomingHeals(u) return W.incoming and W.incoming[u] end
 local function castInfo(t)
 	if not t then return nil end
@@ -240,6 +268,7 @@ local frameMethods = {
 	Hide = function(self) self.shown = false end,
 	SetShown = function(self, v) self.shown = v and true or false end,
 	SetText = function(self, t) self.text = t end,
+	SetFormattedText = function(self, fmt, ...) self.text = string.format(fmt, ...) end,
 	SetWordWrap = function(self, on) self.wordWrap = on end,
 	SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
 	SetSnapToPixelGrid = function(self, on) self.snap = on end,

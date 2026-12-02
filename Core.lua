@@ -1397,7 +1397,7 @@ BINDING_NAME_HAPLOBOX_ROLE_DPS = "My role: dps"
 local CHOICES = {
 	teamFrame = { auto = true, show = true, hide = true },
 	autoShareQuests = { leader = true, all = true, off = true },
-	teamView = { main = true, mini = true },
+	teamView = { main = true, mini = true, role = true },
 	ammoLow = { ["100"] = true, ["200"] = true, ["400"] = true, ["1000"] = true },
 	nodeExpiry = { ["5"] = true, ["10"] = true, ["20"] = true, ["30"] = true },
 	styleFont = { fira = true, game = true },
@@ -1409,6 +1409,7 @@ local FRAME_KEYS = {
 	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
 	teamShowAmmo = true, teamView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamManaRule = true, teamShowHots = true,
 	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
+	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true,
 }
 
 -- a value a setting may take, cleaned (trimmed, rounded), or nil
@@ -1463,7 +1464,9 @@ end
 
 -- Key binding and /hb frame main|mini: this account's view only; nothing is sent.
 function HB.ToggleView()
-	local v = HB.SetOption("teamView", HB.db.teamView == "mini" and "main" or "mini")
+	-- from "by role" it goes to the opposite of what is shown now
+	local now = HB.WantedView and HB.WantedView() or HB.db.teamView
+	local v = HB.SetOption("teamView", now == "mini" and "main" or "mini")
 	print_("team frame view: " .. (v == "mini" and "Mini Heal" or "main") .. (HB.SettingsDeferred() and " (after combat)" or ""))
 end
 
@@ -1550,9 +1553,9 @@ SlashCmdList.HAPLOBOX = function(input)
 		local alias = { on = "show", off = "hide", all = "show", leader = "auto" }
 		a = alias[a] or a
 		local later = HB.SettingsDeferred() and " (after combat)" or ""
-		if a == "main" or a == "mini" then
+		if a == "main" or a == "mini" or a == "role" then
 			HB.SetOption("teamView", a)
-			print_("team frame view: " .. (a == "mini" and "Mini Heal" or "main") .. later)
+			print_("team frame view: " .. (a == "mini" and "Mini Heal" or a == "role" and "by role (Mini Heal on the healer)" or "main") .. later)
 		elseif a == "auto" or a == "show" or a == "hide" then
 			HB.SetOption("teamFrame", a)
 			print_("team frame on this toon: " .. a .. later)

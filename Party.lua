@@ -22,7 +22,11 @@ local M = HB.NewModule("teamframe", {
 		teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
 		teamManaRule        = true,   -- team frame: five-second mana rule timer (Classic Era only)
 		teamHeader          = true,   -- party rows from the game's secure group header (#2)
-		teamView            = "main", -- team frame on this account: "main" or "mini" (Mini Heal: big health tiles)
+		teamView            = "role", -- team frame on this account: "main", "mini" (Mini Heal: big health tiles) or "role" (Mini Heal on the healer)
+		teamMiniRow         = false,  -- Mini Heal: members side by side instead of a column
+		teamMiniDeficit     = true,   -- Mini Heal: missing health ("-1200") instead of percent
+		teamMiniAggro       = true,   -- Mini Heal: red edge on a member with aggro
+		teamMiniPets        = true,   -- Mini Heal: pets as small bars under their owners
 		teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
 		teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
 		teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
@@ -32,10 +36,14 @@ local M = HB.NewModule("teamframe", {
 	options = {
 		frame = {
 			{ "teamFrame", "cycle", "Show the team frame", choices = { "auto", "show", "hide" },
-				text = { auto = "leader only", show = "always", hide = "never" },
-				help = "leader only: shown on the team leader. Also /hb frame auto|show|hide." },
-			{ "teamView", "cycle", "View", choices = { "main", "mini" }, text = { main = "main", mini = "Mini Heal" },
-				help = "Mini Heal: one big health tile per member for small windows. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini." },
+				text = { auto = "leader and healer", show = "always", hide = "never" },
+				help = "leader and healer: shown on the team leader, and on the healer while the view is by role. Also /hb frame auto|show|hide." },
+			{ "teamView", "cycle", "View", choices = { "role", "main", "mini" }, text = { role = "by role", main = "main", mini = "Mini Heal" },
+				help = "Mini Heal: one big health tile per member, the healer frame. By role: Mini Heal when this character's team role is healer, else main. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini|role." },
+			{ "teamMiniRow", "toggle", "Mini Heal: members in a row" },
+			{ "teamMiniDeficit", "toggle", "Mini Heal: missing health instead of percent" },
+			{ "teamMiniAggro", "toggle", "Mini Heal: red edge on a member with aggro" },
+			{ "teamMiniPets", "toggle", "Mini Heal: pets under their owners" },
 			{ "partyScale", "scale", "Scale" },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
 			{ "teamClassColors", "toggle", "Class colours" },
@@ -183,17 +191,29 @@ local MINI_MIN_W = 90
 local appliedView = "main"
 local function mini() return appliedView == "mini" end
 function HB.AppliedView() return appliedView end
+-- The view the settings ask for now: "role" is Mini Heal on the team's healer.
+function HB.WantedView()
+	local v = HB.db.teamView
+	if v == "role" then
+		local me = HB.UnitIdent("player")
+		return (me and HB.RoleOf(me) == "healer") and "mini" or "main"
+	end
+	return v == "mini" and "mini" or "main"
+end
+local function horizontal() return mini() and HB.db.teamMiniRow and true or false end
+local PET_H = 14
+local function petStrip() return mini() and HB.db.teamMiniPets and (PET_H + 2) or 0 end
 local function dim(v, lo, hi, default)
 	if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then v = default end
 	return math.min(hi, math.max(lo, v))
 end
 local function sizeKeys() if mini() then return "teamMiniW", "teamMiniH" end return "teamW", "teamRowH" end
 local function rowW()
-	if mini() then return dim(HB.db.teamMiniW, MINI_MIN_W, MAX_W, 140) end
+	if mini() then return dim(HB.db.teamMiniW, MINI_MIN_W, MAX_W, 180) end
 	return dim(HB.db.teamW, MIN_W, MAX_W, 250)
 end
 local function rowH()
-	if mini() then return dim(HB.db.teamMiniH, MIN_H, MAX_H, 40) end
+	if mini() then return dim(HB.db.teamMiniH, MIN_H, MAX_H, 46) end
 	return dim(HB.db.teamRowH, MIN_H, MAX_H, 38)
 end
 local function boxW() return mini() and 0 or BOX_W end
@@ -202,7 +222,7 @@ local function showTotals() return not mini() and (HB.db.teamShowGold or HB.db.t
 local function showLine() return showTotals() or HB.db.teamShowBuffs end
 local function lineH() return HB.db.teamShowBuffs and (BUFF_SIZE + 3) or 15 end
 local function stripH()
-	if mini() then return 0 end
+	if mini() then return petStrip() end
 	return (HB.db.teamShowXP and (XP_H + 3) or 0) + (showLine() and lineH() or 0)
 end
 local function fullH() return rowH() + stripH() end
@@ -325,6 +345,18 @@ local function sizeRow(r)
 	r.box:SetPoint("TOPLEFT", r, "TOPLEFT", W + GAP, 0)
 	r.box:SetSize(BOX_W, FH)
 	r.box.label:SetShown(FH >= 32)
+	if r.pet then
+		local p = r.pet
+		if small and HB.db.teamMiniPets then
+			p:ClearAllPoints()
+			p:SetPoint("TOPLEFT", r.health, "BOTTOMLEFT", 0, -2)
+			p:SetSize(W - 6, PET_H)
+			if not p.watched and RegisterUnitWatch then RegisterUnitWatch(p) p.watched = true end
+		else
+			if p.watched and UnregisterUnitWatch then UnregisterUnitWatch(p) p.watched = nil end
+			p:Hide()
+		end
+	end
 	runHooks("size", r)
 end
 
@@ -406,6 +438,34 @@ local function createRow(i, existing, plain)
 	box.label:SetPoint("BOTTOM", 0, 4)
 	HB.Style.SetFont(box.label, 9, "")
 	r.box = box
+	-- aggro: a red edge around the health tile (Mini Heal)
+	r.aggro = {}
+	for i, pt in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 2 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 2 },
+		{ "TOPLEFT", "BOTTOMLEFT", 2, 0 }, { "TOPRIGHT", "BOTTOMRIGHT", 2, 0 } }) do
+		local t = solid(r.health, "OVERLAY", { 0.95, 0.15, 0.1, 1 })
+		t:SetPoint(pt[1], r.health, pt[1])
+		t:SetPoint(pt[2], r.health, pt[2])
+		if pt[3] > 0 then t:SetWidth(pt[3]) else t:SetHeight(pt[4]) end
+		t:Hide()
+		r.aggro[i] = t
+	end
+	-- the owner's pet, under the tile (Mini Heal): the game resolves the unit from the
+	-- row at click time (row unit + "pet") and shows it only while the pet exists
+	if not plain then
+		local p = CreateFrame("Button", nil, r, "SecureUnitButtonTemplate")
+		p:SetAttribute("useparent-unit", true)
+		p:SetAttribute("unitsuffix", "pet")
+		p:SetAttribute("type1", "target")
+		p:RegisterForClicks("AnyUp")
+		ClickCastFrames[p] = true
+		p.health = bar(p, C.pet or { 0.45, 0.7, 0.35 }, C.healthBg)
+		p.health:SetAllPoints()
+		p.nameText = p.health:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+		p.nameText:SetPoint("LEFT", 4, 0)
+		HB.Style.SetFont(p.nameText, 9, "OUTLINE")
+		p:Hide()
+		r.pet = p
+	end
 	runHooks("create", r)
 	sizeRow(r)
 	return r
@@ -499,6 +559,16 @@ local function updateHealth(r)
 	local h, m = UnitHealth(u), UnitHealthMax(u)
 	r.health:SetMinMaxValues(0, m)
 	r.health:SetValue(h)
+	if mini() and HB.db.teamMiniDeficit then
+		-- missing health: plain numbers out of combat, the game's own number (display
+		-- only) when they are secret; else the percent below
+		if not secret(h) and not secret(m) then
+			r.pctText:SetText(m - h > 0 and ("-" .. (m - h)) or "")
+			return
+		elseif UnitHealthMissing and pcall(function() r.pctText:SetFormattedText("-%d", UnitHealthMissing(u, true)) end) then
+			return
+		end
+	end
 	if not secret(h) and not secret(m) then
 		r.pctText:SetText(m > 0 and (math.floor(h / m * 100 + 0.5) .. "%") or "")
 	elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
@@ -540,6 +610,52 @@ local function updateStatus(r)
 	else
 		setBox(r, C.paused, "pause", label)
 	end
+end
+
+-- Aggro: threat 2 (has aggro, others close) or 3 (tanking). Unknown or secret: no edge.
+local function updateAggro(r)
+	if not r.aggro then return end
+	local show = false
+	if mini() and HB.db.teamMiniAggro and r.unit and not r.stale then
+		local ok, s = pcall(UnitThreatSituation, r.unit)
+		show = ok and type(s) == "number" and not secret(s) and s >= 2
+	end
+	for _, t in ipairs(r.aggro) do t:SetShown(show) end
+end
+
+-- the game's own pet token for an owner: player -> pet, party1 -> partypet1, raid7 -> raidpet7
+local function petUnit(r)
+	local u = r.unit
+	if not u then return nil end
+	if u == "player" then return "pet" end
+	local kind, n = u:match("^(%a+)(%d+)$")
+	if kind == "party" or kind == "raid" then return kind .. "pet" .. n end
+	return u .. "pet"
+end
+-- Drawn from the owner row's unit now, the same token the game resolves for a click.
+-- The bar shares the owner row's range fade (pets stay close to their owners).
+local function updatePet(r)
+	local p = r.pet
+	if not (p and p.watched) then return end
+	local u = petUnit(r)
+	if not (u and UnitExists(u)) then
+		p.health:SetMinMaxValues(0, 1) p.health:SetValue(0)
+		p.nameText:SetText("")
+		return
+	end
+	p.health:SetMinMaxValues(0, UnitHealthMax(u))
+	p.health:SetValue(UnitHealth(u))
+	local n = UnitName(u)
+	p.nameText:SetText(type(n) == "string" and not secret(n) and n or "?")
+end
+-- the owner unit of a pet token: pet/playerpet -> player, partypet1 or party1pet -> party1,
+-- raidpet7 or raid7pet -> raid7
+local function petOwner(u)
+	if type(u) ~= "string" then return nil end
+	if u == "pet" or u == "playerpet" then return "player" end
+	local kind, n = u:match("^(%a+)pet(%d+)$")
+	if kind == "party" or kind == "raid" then return kind .. n end
+	return u:match("^(party%d)pet$") or u:match("^(raid%d+)pet$")
 end
 
 local function updateRange(r)
@@ -765,6 +881,7 @@ end
 
 local function updateRow(r)
 	updateColors(r) updateHealth(r) updatePower(r) updateStatus(r) updateFocus(r) updateStats(r) updateBuffs(r) updateRange(r)
+	updateAggro(r) updatePet(r)
 	if r.stale then return end
 	runHooks("refresh", r)
 end
@@ -807,10 +924,11 @@ end
 local function sizeContainer()
 	local n = math.max(1, shownRows())
 	local W, FH = rowW() + (mini() and 0 or GAP) + boxW(), fullH()
-	local rowsH = n * (FH + GAP) - GAP
+	local across = horizontal()
+	local rowsH = across and FH or (n * (FH + GAP) - GAP)
 	local ft = container.footer
 	ft:SetShown(showTotals() and true or false)
-	container:SetSize(W, rowsH + (ft:IsShown() and (GAP + FOOT_H) or 0))
+	container:SetSize(across and (n * (W + GAP) - GAP) or W, rowsH + (ft:IsShown() and (GAP + FOOT_H) or 0))
 	local i = 0
 	for _, r in ipairs(rows) do
 		if r.headerChild then
@@ -819,7 +937,8 @@ local function sizeContainer()
 		elseif r:IsShown() then
 			sizeRow(r)
 			r:ClearAllPoints()
-			r:SetPoint("TOPLEFT", container, "TOPLEFT", 0, -i * (FH + GAP))
+			if across then r:SetPoint("TOPLEFT", container, "TOPLEFT", i * (W + GAP), 0)
+			else r:SetPoint("TOPLEFT", container, "TOPLEFT", 0, -i * (FH + GAP)) end
 			i = i + 1
 		end
 	end
@@ -917,7 +1036,9 @@ local unlockPreview = false
 local function wanted()
 	local mode = HB.db.teamFrame
 	if mode == "hide" then return false end
-	if mode ~= "show" and not HB.IAmLeader() then return false end  -- "auto": leader only
+	-- "auto": the leader, and the healer when the view follows the role (the healer frame)
+	local healerFrame = HB.db.teamView == "role" and HB.WantedView() == "mini"
+	if mode ~= "show" and not HB.IAmLeader() and not healerFrame then return false end
 	if not IsInGroup() and not HB.db.partyFrameSolo then return false end
 	return #HB.TeamOrder() > 0
 end
@@ -1075,7 +1196,7 @@ function HB.LayoutPartyFrame()
 		return
 	end
 	pendingLayout = false
-	appliedView = HB.db.teamView == "mini" and "mini" or "main"
+	appliedView = HB.WantedView()
 	container:SetScale(HB.db.partyScale or 1)
 	HB.Style.Border(container, "bg", "border")  -- the edge stays one screen pixel at any scale
 	if not wanted() then
@@ -1089,6 +1210,10 @@ function HB.LayoutPartyFrame()
 	local useHeader = HB.db.teamHeader ~= false and not IsInRaid() and #team > 0
 	if useHeader and not header then container:Show() end  -- the header makes rows only while visible
 	if useHeader and createHeader() then
+		local across = horizontal()
+		header:SetAttribute("point", across and "LEFT" or "TOP")
+		header:SetAttribute("xOffset", across and GAP or 0)
+		header:SetAttribute("yOffset", across and 0 or -GAP)
 		layoutHeader(team)
 		sizeContainer()
 		updateStrip()
@@ -1206,6 +1331,7 @@ local unitEvents = {
 	UNIT_MAXPOWER = updatePower, UNIT_DISPLAYPOWER = updatePower,
 	UNIT_FLAGS = updateHealth,
 	UNIT_AURA = updateBuffs,
+	UNIT_THREAT_SITUATION_UPDATE = updateAggro,
 }
 
 function onEvent(event, arg1, ...)
@@ -1225,7 +1351,7 @@ function onEvent(event, arg1, ...)
 			tick = not tick
 			for _, r in ipairs(rows) do
 				if r:IsShown() then
-					updateRange(r) updateHealth(r)
+					updateRange(r) updateHealth(r) updatePet(r)
 					if tick then updateBuffTimers(r) end  -- once a second
 				end
 			end
@@ -1233,6 +1359,13 @@ function onEvent(event, arg1, ...)
 		return
 	end
 	if not container then return end
+	-- the pet under its owner: a summon or swap (UNIT_PET names the owner) or a change on the pet itself
+	local owner = event == "UNIT_PET" and arg1 or petOwner(arg1)
+	if owner and (event == "UNIT_PET" or event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" or event == "UNIT_NAME_UPDATE") then
+		local r = unitRow[owner]
+		if r and r:IsShown() then pcall(updatePet, r) end
+		if event == "UNIT_PET" or event == "UNIT_NAME_UPDATE" then return end
+	end
 	local fn = unitEvents[event]
 	local extra = rowEvents[event]
 	if extra then
@@ -1261,8 +1394,9 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("StyleChanged", function() HB.RefreshPartyFrame() end)
+	self:RegisterCallback("ProfileChanged", function() HB.LayoutPartyFrame() end)  -- the view can follow the role
 	local events = {}
-	for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE" }) do
+	for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE", "UNIT_PET" }) do
 		events[e] = true
 	end
 	for e in pairs(unitEvents) do events[e] = true end
