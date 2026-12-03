@@ -1635,6 +1635,7 @@ function HB.OptionEffects(key, value)
 	if key == "teamSendHeals" and not value and HB.StopHealAnnouncements then HB.StopHealAnnouncements() end
 	if key == "nodeShare" and not value and HB.ClearNodeQueue then HB.ClearNodeQueue() end
 	if key == "castAssist" and HB.UpdateCastButtons then HB.UpdateCastButtons() end
+	if key == "clickBlizzard" and HB.ApplyClickCast then HB.ApplyClickCast() end
 	if (key == "dispelRows" or key == "decurseBar" or key == "decurseVertical" or key == "decurseSize") and HB.UpdateDispels then HB.UpdateDispels() end
 	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
 	if (key == "tradeFill" or key == "tradeAutoFill") and HB.RevalidateTrade then HB.RevalidateTrade() end

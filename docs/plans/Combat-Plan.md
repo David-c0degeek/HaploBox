@@ -74,12 +74,12 @@ Plan 3 of the roadmap in docs/roadmap.md: Combat. HaploBox replaces Decursive, C
 In scope, in build order (owner, 2026-12-02: order ours to pick):
 1. Dispels: team rows show every harmful effect a toon can remove (magic, curse, poison, disease, per class and known spells), and followers that can remove something get a decurse bar: one button per team member, lit in the effect's colour, one click removes it.
 2. A big healer party frame: health in class colour, big click targets, dispel colours, range fade and aggro; column or row, placed in unlock mode (owner: built in this plan, not in Frames & bars).
-3. Click-casting on HaploBox frames only (team frame, healer frame); Clique stays for Blizzard frames until the Frames & bars plan.
+3. Click-casting on HaploBox frames (team frame, healer frame) and, since D017 (owner 2026-12-03), on Blizzard's unit frames while Clique is not loaded; Clique is retired only after the owner's in-game check (03.6).
 4. Water and food for the team: stock per member on the team frame, and the conjurer fills trades with team amounts.
 5. Hazard warnings (GTFO): a sound when standing in something harmful, and the leader hears when a follower is.
 6. Compact meter windows on the main window: damage and healing on WoW's C_DamageMeter, plus threat. One window can switch between damage, healing and threat, or the player opens one window per kind (one, two or all three) (owner, 2026-12-02).
 
-Out of scope: input broadcasting or any action not started by the player's own click or key (docs/compliance.md); Blizzard frames and hover-casting in the world (owner chose HaploBox frames only); boss timers (plan 9); the other unit frames and action bars (Frames & bars).
+Out of scope: input broadcasting or any action not started by the player's own click or key (docs/compliance.md); hover-casting in the world (Blizzard's unit frames came into scope by D017); boss timers (plan 9); the other unit frames and action bars (Frames & bars).
 
 ### Risks and rollback
 
@@ -150,6 +150,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | D014 | 2026-12-03 | Leader hazard alert without messages | The leader's client registers the hazard aura sounds on the party tokens of team followers, with its own sound; no team messages; party only; the sound does not name the follower | AddAuraSound gives no addon callback, follower aura reads are secret in combat, addon messages can be refused in instances (S-3); the client-side sound works in combat | 05-hazard-warnings.md |
 | D015 | 2026-12-03 | Trade fills itself on open | A trade with a team member fills itself when it opens (water, food, healthstones the member needs, in a rank they can use), Give adds by hand, the mage's own reserve is a setting (0/10/20/40, water and food); accepting stays the player's click | Owner: the one-click rule is about multiboxing across toons; what single-client addons such as Water Dispenser do is fine | 04-water-and-food.md, docs/compliance.md |
 | D016 | 2026-12-03 | Felhunter Devour Magic on the bar | Yes: Devour Magic is a Magic cure on the warlock's decurse bar while a living Felhunter is out (pet spellbook only), on Classic Era and WoW Forever; replaces D009 | Owner: "yes" (01.5) | 01 |
+| D017 | 2026-12-03 | Click-casting on Blizzard's frames | HaploBox bindings also on Blizzard's unit frames while Clique is not loaded (setting, on by default); replaces D003's "Clique stays for Blizzard frames"; Clique is switched off only after the owner's check (03.6) | Owner: "clicking on blizz frames has no clique effect", "clique can still go no?" | 03 |
 | D006 | 2026-12-02 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
 
 ---
@@ -161,7 +162,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | [x] | 00 | `docs/plans/combat/00-tooling-research-and-readiness.md` | DONE | agent: 9 | n/a |
 | [ ] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | IN PROGRESS (01.6: owner checks the Felhunter cure in game) | agent: 3; product-owner: 3 | yes |
 | [ ] | 02 | `docs/plans/combat/02-healer-frame.md` | IN PROGRESS (owner check 02.3 passed 2026-12-03; Captain Hindsight next) | agent: 1; product-owner: 2 | yes |
-| [ ] | 03 | `docs/plans/combat/03-click-casting.md` | IN PROGRESS (owner check 03.4 passed 2026-12-03; Captain Hindsight next) | agent: 2; product-owner: 2 | yes |
+| [ ] | 03 | `docs/plans/combat/03-click-casting.md` | IN PROGRESS (03.6: owner checks Blizzard-frame click-casting in game) | agent: 3; product-owner: 3 | yes |
 | [ ] | 04 | `docs/plans/combat/04-water-and-food.md` | IN PROGRESS (owner check 04.4, then Captain Hindsight for 04.4) | agent: 2; product-owner: 2 | yes |
 | [ ] | 05 | `docs/plans/combat/05-hazard-warnings.md` | IN PROGRESS (owner check 05.4 passed 2026-12-03; Captain Hindsight next) | agent: 3; product-owner: 1 | yes |
 | [ ] | 06 | `docs/plans/combat/06-damage-meter.md` | IN PROGRESS (owner check 06.4 passed 2026-12-03; Captain Hindsight next) | agent: 2; product-owner: 2 | yes |
@@ -245,7 +246,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 - [ ] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
 - [ ] Branch `all-in-one` merged to main only by the owner's decision.
 - [ ] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
-- [ ] The owner switched off each replaced addon after checking its replacement (Decursive, Details, GTFO, Water Dispenser; Clique stays for Blizzard frames), mirrored in manual-actions.md.
+- [ ] The owner switched off each replaced addon after checking its replacement (Decursive, Details, GTFO, Water Dispenser; Clique too if the owner decides so after 03.6, where Clique is switched off only for the test), mirrored in manual-actions.md.
 - [ ] Plan handed to reviewer for §8 sign-off
 
 ---

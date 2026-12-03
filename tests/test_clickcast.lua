@@ -377,3 +377,135 @@ test("a real reload keeps this character's saved table and fields; a broken one 
 	login({}, standardTeam("Haplo"))
 	eq(type(HaploBoxCharDB), "table", "a table again")
 end)
+
+-- ---------------------------------------------------------------- Blizzard's unit frames
+-- A Blizzard unit frame as SecureUnitButton_OnLoad leaves it: wildcard target and menu.
+local function blizz(name, extra)
+	local f = CreateFrame("Button", name)
+	f.attrs = { ["*type1"] = "target", ["*type2"] = "menu", unit = "player" }
+	for k, v in pairs(extra or {}) do f.attrs[k] = v end
+	return f
+end
+local function cliqueAddon(on)
+	W.cliqueLoaded = on
+	C_AddOns = C_AddOns or {}
+	C_AddOns.IsAddOnLoaded = function(n) return n == "Clique" and W.cliqueLoaded == true end
+end
+
+test("Blizzard's frames get the bindings over their own defaults, and get them back as they were", function()
+	cliqueAddon(false)
+	local player = blizz("PlayerFrame", { ["shift-type2"] = "focus" })
+	local member = blizz("CompactPartyFrameMember1")
+	setup(nil, nil, { clique = false })
+	HB.AddClickBinding(2, "shift", "spell", "Renew")
+	HB.AddClickBinding(3, "", "menu")
+	eq(player.attrs["shift-type2"], "spell", "player frame: our spell")
+	eq(player.attrs["shift-spell2"], "Renew", "Renew")
+	eq(member.attrs["shift-type2"], "spell", "party frame too")
+	eq(player.attrs["*type1"], "target", "Blizzard's target untouched")
+	eq(player.attrs["*type2"], "menu", "Blizzard's menu untouched")
+	eq(player.attrs.type3, "hbmenu", "Menu on the middle button")
+	eq(type(player.hbmenu), "function", "with our helper")
+	HB.ClearClickBindings()
+	eq(player.attrs["shift-type2"], "focus", "the frame's own value back")
+	eq(player.attrs["shift-spell2"], nil, "our spell gone")
+	eq(member.attrs["shift-type2"], nil, "party frame clean")
+	eq(player.attrs.type3, nil, "Menu gone")
+	eq(player.hbmenu, nil, "helper gone")
+	eq(player.attrs["*type2"], "menu", "Blizzard's menu still there")
+end)
+
+test("Clique loaded: Blizzard's frames stay Clique's; Clique loading later gets them back, keeping what it wrote", function()
+	cliqueAddon(true)
+	local player = blizz("PlayerFrame")
+	local r = setup({ { button = 2, mods = "shift-", kind = "spell", value = "Renew" } }, nil, { clique = false })
+	eq(player.attrs["shift-type2"], nil, "untouched while Clique is loaded")
+	eq(r.attrs["shift-type2"], "spell", "our rows still bound")
+	-- next session without Clique, then Clique loads late and writes the same key
+	cliqueAddon(false)
+	HB.ApplyClickCast()
+	eq(player.attrs["shift-type2"], "spell", "bound without Clique")
+	player.attrs["shift-spell2"] = "Clique's spell"
+	cliqueAddon(true)
+	fire("ADDON_LOADED", "Clique")
+	eq(player.attrs["shift-type2"], nil, "our key back to what it was")
+	eq(player.attrs["shift-spell2"], "Clique's spell", "Clique's write kept")
+end)
+
+test("party and raid frames the game sets up later are bound, also in combat after it ends; never nameplates", function()
+	cliqueAddon(false)
+	CompactUnitFrame_SetUnit = function(f, unit) f.attrs.unit = unit end
+	setup({ { button = 1, mods = "ctrl-", kind = "spell", value = "Renew" } }, nil, { clique = false })
+	local raid = blizz("CompactRaidFrame45")
+	raid.attrs.unit = nil
+	CompactUnitFrame_SetUnit(raid, nil)
+	eq(raid.attrs["ctrl-type1"], "spell", "bound before it has a unit")
+	CompactUnitFrame_SetUnit(raid, "raid12")
+	eq(raid.attrs["ctrl-spell1"], "Renew", "still bound with its unit")
+	local plate = blizz("NamePlate1UnitFrame")
+	CompactUnitFrame_SetUnit(plate, "nameplate1")
+	eq(plate.attrs["ctrl-type1"], nil, "a nameplate is never touched")
+	W.combat = true
+	local late = blizz("CompactRaidGroup2Member3")
+	CompactUnitFrame_SetUnit(late, "raid8")
+	eq(late.attrs["ctrl-type1"], nil, "nothing in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(late.attrs["ctrl-type1"], "spell", "bound when combat ends")
+end)
+
+test("party rows shown later and their pet frames are bound", function()
+	cliqueAddon(false)
+	local active = {}
+	PartyFrame = {
+		PartyMemberFramePool = { EnumerateActive = function() local i = 0 return function() i = i + 1 return active[i] end end },
+		UpdateMemberFrames = function() end,
+	}
+	setup({ { button = 2, mods = "alt-", kind = "spell", value = "Renew" } }, nil, { clique = false })
+	local row = blizz(nil)
+	row.PetFrame = blizz(nil)
+	active[1] = row
+	PartyFrame:UpdateMemberFrames()
+	eq(row.attrs["alt-type2"], "spell", "the shown party row")
+	eq(row.PetFrame.attrs["alt-type2"], "spell", "its pet frame")
+end)
+
+test("the setting turns Blizzard's frames off and on, waiting for the end of combat", function()
+	cliqueAddon(false)
+	local target = blizz("TargetFrame")
+	setup({ { button = 2, mods = "shift-", kind = "spell", value = "Renew" } }, nil, { clique = false })
+	eq(target.attrs["shift-type2"], "spell", "on by default")
+	W.combat = true
+	HB.SetOption("clickBlizzard", false)
+	eq(target.attrs["shift-type2"], "spell", "not in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(target.attrs["shift-type2"], nil, "off after combat")
+	local r = rowFor("party1")
+	eq(r.attrs["shift-type2"], "spell", "our rows keep theirs")
+	HB.SetOption("clickBlizzard", true)
+	eq(target.attrs["shift-type2"], "spell", "on again")
+end)
+
+test("another addon's helper of the same name on a Blizzard frame: no Menu there, spells still bound, helper kept", function()
+	cliqueAddon(false)
+	local player = blizz("PlayerFrame")
+	local theirs = function() end
+	player.hbmenu = theirs
+	setup(nil, nil, { clique = false })
+	HB.AddClickBinding(2, "shift", "spell", "Renew")
+	HB.AddClickBinding(3, "", "menu")
+	eq(player.attrs.type3, nil, "no Menu type on this frame")
+	eq(player.attrs["shift-type2"], "spell", "the spell is bound")
+	eq(player.hbmenu, theirs, "their helper stays")
+	-- the helper appears after ours was bound: Menu is released at the next pass
+	local target = blizz("TargetFrame")
+	HB.ApplyClickCast()
+	eq(target.attrs.type3, "hbmenu", "Menu on a frame without one")
+	target.hbmenu = theirs
+	HB.ApplyClickCast()
+	eq(target.attrs.type3, nil, "released once theirs is there")
+	HB.ClearClickBindings()
+	eq(player.hbmenu, theirs, "theirs survives the release")
+	eq(target.hbmenu, theirs, "on both frames")
+end)

@@ -120,7 +120,8 @@ Bind a mouse button, with Shift, Ctrl or Alt if you like, to a spell or a macro 
 - Or in the settings, **Click-casting on HaploBox frames** page: pick the mouse button, modifiers, spell or macro, type the name or text and click **Add**; pick a binding and click **Remove**.
 - `/hb click list`, `/hb click remove 2`, `/hb click clear`
 - Changes made in combat are saved at once and take effect when combat ends.
-- While you have at least one binding, HaploBox's frames are taken away from Clique (or another click-casting addon) so two addons never bind the same click; clear the list and they go back. Clique keeps Blizzard's frames.
+- While you have at least one binding, HaploBox's frames are taken away from Clique (or another click-casting addon) so two addons never bind the same click; clear the list and they go back.
+- Blizzard's unit frames (player, pet, target, target of target, focus, party and raid frames) get the same bindings while Clique is not loaded (**Combat > Click-casting also on Blizzard's unit frames**, on by default). Their own left click (target) and right click (menu) stay unless you bind those clicks; clear the list or turn the setting off and each frame gets back what it had. With Clique loaded, Clique keeps Blizzard's frames. Not yet checked in the game.
 - Blizzard's own click bindings (Options > Click Casting) run before any addon's. HaploBox never changes them; it tells you when one of them covers a button you bound, and `/hb click list` marks those.
 
 ## Never lose a follower

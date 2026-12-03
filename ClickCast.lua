@@ -1,6 +1,7 @@
 -- Click-casting on HaploBox's own frames: team rows (main and healer view) and the
--- pet bars under them. A mouse button with optional modifiers casts one chosen spell
--- or macro on that row's unit; one click is one cast. Clique keeps Blizzard's frames.
+-- pet bars under them, and on Blizzard's unit frames while Clique is not loaded. A
+-- mouse button with optional modifiers casts one chosen spell or macro on that
+-- frame's unit; one click is one cast.
 --
 --   * Bindings are kept per character (HaploBoxCharDB) and start empty: a plain left
 --     click still targets.
@@ -9,16 +10,26 @@
 --   * While at least one binding exists, HaploBox's frames are taken out of
 --     ClickCastFrames (Clique and others then let go of them) before HaploBox writes
 --     its own keys; when the last binding goes they are handed back.
+--   * Blizzard's unit frames (player, pet, target, target of target, focus, party and
+--     raid frames) get the same keys while Clique is not loaded and the setting is on.
+--     Their own defaults are wildcard keys ("*type1", "*type2"), which ours override
+--     without touching them. Each key's value from before is saved and put back when
+--     HaploBox lets go, unless someone else has written that key since.
 --   * Blizzard's own click bindings are never changed. The game runs them before a
 --     frame's attributes, so HaploBox names every binding of ours they override.
 local HB = HaploBox
 
 local M = HB.NewModule("clickcast", {
 	title = "Click-casting on HaploBox frames",
+	defaults = {
+		clickBlizzard = true,   -- also on Blizzard's unit frames while Clique is not loaded
+	},
 	options = {
 		combat = {
 			{ "clickEditor", "custom", "Click-casting on the team rows and pet bars",
 				build = function(...) return HB.BuildClickEditor(...) end },
+			{ "clickBlizzard", "toggle", "Click-casting also on Blizzard's unit frames",
+				help = "Player, pet, target, target of target, focus, party and raid frames get the same bindings. Off while Clique is loaded: Clique keeps them then." },
 		},
 	},
 })
@@ -134,9 +145,10 @@ local function openMenu(self, unit)
 	if ok and which then pcall(UnitPopup_OpenMenu, which, { ownerFrame = self, unit = unit }) end
 end
 
-local function write(f, binds)
-	local keys = {}
-	local function set(k, v) f:SetAttribute(k, v) keys[#keys + 1] = k end
+-- The keys and values for a list of bindings, in order, and whether Menu is used.
+local function attrs(binds)
+	local out, menu = {}, false
+	local function set(k, v) out[#out + 1] = { k, v } end
 	for _, e in ipairs(binds) do
 		local n = e.button
 		-- The game runs "target" and "menu" only on the clicks its own click bindings
@@ -148,7 +160,7 @@ local function write(f, binds)
 			set(e.mods .. "type" .. n, "macro")
 			set(e.mods .. "macrotext" .. n, TARGET_MACRO)
 		elseif e.kind == "menu" then
-			f.hbmenu = openMenu   -- the game calls it by the type name
+			menu = true   -- the frame's hbmenu field, which the game calls by the type name
 			set(e.mods .. "type" .. n, "hbmenu")
 		elseif e.kind == "spell" then
 			set(e.mods .. "type" .. n, "spell")
@@ -158,7 +170,111 @@ local function write(f, binds)
 			set(e.mods .. "macrotext" .. n, e.value)
 		end
 	end
+	return out, menu
+end
+
+local function write(f, binds)
+	local keys = {}
+	local list_, menu = attrs(binds)
+	for _, kv in ipairs(list_) do f:SetAttribute(kv[1], kv[2]) keys[#keys + 1] = kv[1] end
+	if menu then f.hbmenu = openMenu end
 	f.hbClickKeys = keys
+end
+
+-- ---------------------------------------------------------------- Blizzard's unit frames
+local STATIC = { "PlayerFrame", "PetFrame", "TargetFrame", "TargetFrameToT", "FocusFrame", "FocusFrameToT" }
+local COMPACT = { "^CompactPartyFrameMember%d+$", "^CompactPartyFramePet%d+$", "^CompactRaidFrame%d+$",
+	"^CompactRaidGroup%d+Member%d+$" }
+local seen = {}      -- party and raid frames the game set up, kept across combat
+local managed = {}   -- every Blizzard frame HaploBox wrote to: { keys = { key = { orig, wrote } }, menu }
+
+local function cliqueLoaded()
+	local isLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+	if not isLoaded then return false end
+	local ok, v = pcall(isLoaded, "Clique")
+	return ok and v and true or false
+end
+local function blizzardAllowed() return M.enabled and HB.db.clickBlizzard ~= false and not cliqueLoaded() end
+
+-- a party or raid frame of Blizzard's (never a nameplate or a forbidden frame)
+local function compactFrame(f)
+	if type(f) ~= "table" or not f.SetAttribute then return false end
+	if f.IsForbidden then
+		local ok, forbidden = pcall(f.IsForbidden, f)
+		if not ok or forbidden then return false end
+	end
+	local name = f.GetName and f:GetName()
+	if type(name) ~= "string" then return false end
+	for _, p in ipairs(COMPACT) do if name:match(p) then return true end end
+	return false
+end
+
+local function blizzardFrames()
+	local out, got = {}, {}
+	local function add(f)
+		if type(f) == "table" and f.SetAttribute and not got[f] then got[f] = true out[#out + 1] = f end
+	end
+	for _, n in ipairs(STATIC) do add(_G[n]) end
+	for i = 1, 4 do add(_G["PartyMemberFrame" .. i]) add(_G["PartyMemberFrame" .. i .. "PetFrame"]) end
+	local pool = PartyFrame and PartyFrame.PartyMemberFramePool
+	if pool and pool.EnumerateActive then
+		for f in pool:EnumerateActive() do add(f) add(f.PetFrame) end
+	end
+	local function addCompact(f) if compactFrame(f) then add(f) end end
+	for i = 1, 5 do addCompact(_G["CompactPartyFrameMember" .. i]) addCompact(_G["CompactPartyFramePet" .. i]) end
+	for i = 1, 40 do addCompact(_G["CompactRaidFrame" .. i]) end
+	for g = 1, 8 do for m = 1, 5 do addCompact(_G["CompactRaidGroup" .. g .. "Member" .. m]) end end
+	for f in pairs(seen) do add(f) end
+	return out
+end
+
+-- Our keys on a Blizzard frame. A key we no longer want goes back to what it was; a
+-- key someone else has written since we did is theirs (a fresh snapshot if we take it again).
+local function blizzardWrite(f, binds)
+	local own = managed[f] or { keys = {} }
+	managed[f] = own
+	local want, menu = attrs(binds)
+	-- another addon's hbmenu field on this frame: the game would run it for our Menu
+	-- type, so Menu bindings are left out on this frame (spells and macros still go on)
+	if menu and f.hbmenu ~= nil and f.hbmenu ~= openMenu then
+		local kept = {}
+		for _, kv in ipairs(want) do if kv[2] ~= "hbmenu" then kept[#kept + 1] = kv end end
+		want, menu = kept, false
+	end
+	local wanted = {}
+	for _, kv in ipairs(want) do wanted[kv[1]] = true end
+	for k, o in pairs(own.keys) do
+		if not wanted[k] then
+			if f:GetAttribute(k) == o.wrote then f:SetAttribute(k, o.orig) end
+			own.keys[k] = nil
+		end
+	end
+	for _, kv in ipairs(want) do
+		local k, v = kv[1], kv[2]
+		local o, now = own.keys[k], f:GetAttribute(k)
+		if not o or now ~= o.wrote then
+			o = { orig = now }
+			own.keys[k] = o
+		end
+		f:SetAttribute(k, v)
+		o.wrote = v
+	end
+	if menu and (f.hbmenu == nil or f.hbmenu == openMenu) then
+		f.hbmenu, own.menu = openMenu, true
+	elseif not menu and own.menu then
+		if f.hbmenu == openMenu then f.hbmenu = nil end
+		own.menu = nil
+	end
+end
+
+local function blizzardRestore(f)
+	local own = managed[f]
+	if not own then return end
+	for k, o in pairs(own.keys) do
+		if f:GetAttribute(k) == o.wrote then f:SetAttribute(k, o.orig) end
+	end
+	if own.menu and f.hbmenu == openMenu then f.hbmenu = nil end
+	managed[f] = nil
 end
 
 -- Blizzard's click bindings that change what a click on our frames does, by our key
@@ -250,9 +366,24 @@ local function apply()
 	local binds = list()
 	local own = M.enabled and #binds > 0
 	for _, f in ipairs(frames()) do applyFrame(f, binds, own) end
+	if own and blizzardAllowed() then
+		for _, f in ipairs(blizzardFrames()) do blizzardWrite(f, binds) end
+	else
+		for f in pairs(managed) do blizzardRestore(f) end
+	end
 	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end  -- an open editor drops "after combat"
 end
 HB.ClickCastPending = function() return pending end
+HB.ApplyClickCast = apply
+
+-- the game set up a party or raid frame (also a recycled one, or one whose unit comes later)
+local function blizzardSeen(f)
+	if not compactFrame(f) then return end
+	seen[f] = true
+	if not (M.enabled and #list() > 0 and blizzardAllowed()) then return end
+	if InCombatLockdown() then pending = true return end
+	blizzardWrite(f, list())
+end
 
 -- ---------------------------------------------------------------- editing
 local function changed()
@@ -434,6 +565,15 @@ function M:OnEnable()
 	-- the game's click-binding window hides its highlights when it closes: check again
 	self:RegisterEvent("CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN", function(shown) if shown == false then reportConflicts() end end)
 	if HB.SetupClickBind then HB.SetupClickBind(self) end
+	-- Blizzard's frames: party and raid frames as the game sets them up, party rows as
+	-- they are shown, a profile switch, and Clique loading late (it keeps them then)
+	if CompactUnitFrame_SetUnit then hooksecurefunc("CompactUnitFrame_SetUnit", blizzardSeen) end
+	for _, name in ipairs({ "InitializePartyMemberFrames", "UpdateMemberFrames" }) do
+		if PartyFrame and type(PartyFrame[name]) == "function" then hooksecurefunc(PartyFrame, name, apply) end
+	end
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", apply)
+	self:RegisterEvent("ADDON_LOADED", function(name) if name == "Clique" then apply() end end)
+	self:RegisterCallback("ProfileChanged", apply)
 	self:RegisterSlash("click", command, "list | add <1-5> [shift-ctrl-alt-] spell <name> | add <1-5> [mods] macro <text> | add <1-5> [mods] target | add <1-5> [mods] menu | remove <n> | clear - click-casting on HaploBox frames")
 	-- a row made later (the group header, a bigger team): bound like the others
 	table.insert(HB.RowHooks.create, function(r)
@@ -450,5 +590,7 @@ function M:OnEnable()
 		applyFrame(p, binds, #binds > 0)
 	end)
 	apply()
+	-- Blizzard's frames once the module counts as running (right after this start)
+	C_Timer.After(0, apply)
 	reportConflicts()
 end
