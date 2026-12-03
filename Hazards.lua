@@ -206,13 +206,27 @@ local function noteMyDebuffs()
 	end
 end
 
-local function editList(key, id, on)
-	local list = idList(HB.db[key])
-	list[id] = on or nil
-	local ids = {}
-	for n in pairs(list) do ids[#ids + 1] = n end
-	table.sort(ids)
-	HB.SetOption(key, table.concat(ids, ","))   -- refreshes the sounds and the settings view
+-- Puts one spell ID on the add list, the ignore list or neither. Both lists are
+-- checked against the setting's length limit before either changes, so a list is
+-- never cut short and the other one not changed alone. Returns true when saved.
+local TEXT_MAX = 200   -- what a text setting keeps (Core CheckOption)
+local function setId(id, add, ignore)
+	local function text(key, on)
+		local list = idList(HB.db[key])
+		list[id] = on or nil
+		local ids = {}
+		for n in pairs(list) do ids[#ids + 1] = n end
+		table.sort(ids)
+		return table.concat(ids, ",")
+	end
+	local a, g = text("hazardAdd", add), text("hazardIgnore", ignore)
+	if #a > TEXT_MAX or #g > TEXT_MAX then
+		HB.print(("hazards: the list would be longer than %d characters; remove some IDs first (Settings or /hb hazards remove <id>)"):format(TEXT_MAX))
+		return false
+	end
+	HB.SetOption("hazardAdd", a)      -- refreshes the sounds and the settings view
+	HB.SetOption("hazardIgnore", g)
+	return true
 end
 
 local function report()
@@ -228,16 +242,19 @@ end
 
 local function command(rest)
 	local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
-	local id = tonumber(arg)
+	-- a spell ID: digits only, 1 to 2^31-1 (no fractions or exponents)
+	local id = arg:match("^%d+$") and tonumber(arg)
+	if id and (id < 1 or id > 2147483647) then id = nil end
+	if (word == "add" or word == "ignore" or word == "remove") and not id then
+		HB.print("hazards: " .. word .. " needs a spell ID (a whole number), e.g. /hb hazards " .. word .. " 12345")
+		return
+	end
 	if word == "add" and id then
-		editList("hazardAdd", id, true) editList("hazardIgnore", id, false)
-		HB.print("hazards: warning about " .. id)
+		if setId(id, true, false) then HB.print("hazards: warning about " .. id) end
 	elseif word == "ignore" and id then
-		editList("hazardIgnore", id, true) editList("hazardAdd", id, false)
-		HB.print("hazards: ignoring " .. id)
+		if setId(id, false, true) then HB.print("hazards: ignoring " .. id) end
 	elseif word == "remove" and id then
-		editList("hazardAdd", id, false) editList("hazardIgnore", id, false)
-		HB.print("hazards: " .. id .. " back to the built-in list")
+		if setId(id, false, false) then HB.print("hazards: " .. id .. " back to the built-in list") end
 	elseif word == "seen" then
 		noteMyDebuffs()
 		local now, any = GetTime(), false

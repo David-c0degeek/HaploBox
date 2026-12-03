@@ -60,8 +60,9 @@ local CAST_COLOR, CHANNEL_COLOR = { 1.00, 0.82, 0.30 }, { 0.40, 0.85, 0.45 }
 local function readCast(u)
 	for _, entry in ipairs({ { "cast", UnitCastingInfo }, { "channel", UnitChannelInfo } }) do
 		local name, _, _, startMS, endMS = safeCall(entry[2], u)
+		if secret(name) then return nil end   -- checked before any comparison
 		if name ~= nil then
-			if secret(name) or not (num(startMS) and num(endMS)) or endMS <= startMS then return nil end
+			if not (num(startMS) and num(endMS)) or endMS <= startMS then return nil end
 			return entry[1], startMS / 1000, endMS / 1000
 		end
 	end

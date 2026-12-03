@@ -445,3 +445,32 @@ test("auto-fill: switched off during a trade, it stays idle there even when swit
 	eq(W.clicks, 1, "idle until a new trade")
 	eq(HB.TradeState().pending, nil, "the placed stack still counted")
 end)
+
+test("auto-fill: an error in one trade never stops it in the next", function()
+	auto({ bags = { [0] = { [1] = { id = WATER, count = 40 }, [2] = { id = FOOD, count = 40 } } } })
+	local click = ClickTradeButton
+	ClickTradeButton = function() error("client refused") end
+	openTrade("Elya")
+	fire("TRADE_CLOSED")
+	ClickTradeButton = click
+	W.trade, W.cursor, W.clicks = {}, nil, 0
+	openTrade("Elya")
+	assert(W.trade[1] ~= nil, "the next trade fills")
+	eq(HB.TradeState().autoBusy, false, "not stuck busy")
+end)
+
+test("auto-fill: an error before anything is picked up leaves a held item alone", function()
+	auto({ bags = { [0] = { [1] = { id = WATER, count = 40 } } } })
+	local isTeam, thrown = HB.IsTeamName, false
+	HB.IsTeamName = function(...)   -- fails only inside the auto-fill step, before any pickup
+		if HB.TradeState().autoBusy then thrown = true error("read failed") end
+		return isTeam(...)
+	end
+	W.cursor = { id = 999, count = 1 }   -- the player's own item
+	openTrade("Elya")
+	HB.IsTeamName = isTeam
+	assert(thrown, "the error happened inside the step")
+	eq(W.cursor and W.cursor.id, 999, "still held")
+	eq(HB.TradeState().autoBusy, false, "not stuck busy")
+	eq(HB.TradeState().autoSession, nil, "auto-fill stopped for this trade")
+end)

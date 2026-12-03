@@ -228,7 +228,11 @@ local function paint(i)
 	local kind, seg = kindOf(i), segOf(i)
 	w.title:SetText(KIND_TEXT[kind] .. (kind ~= "threat" and (seg == "overall" and " - all fights" or " - this fight") or ""))
 	local ok = pcall(kind == "threat" and paintThreat or paintMeter, w, kind, seg)
-	if not ok then for r = 1, ROWS do w.rows[r]:Hide() end end
+	if not ok then   -- nothing half-painted stays: rows and the death line go
+		for r = 1, ROWS do w.rows[r]:Hide() end
+		w.foot:SetText("")
+		w.foot:Hide()
+	end
 end
 local function paintAll() for i = 1, MAXWIN do paint(i) end end
 HB.PaintMeters = paintAll

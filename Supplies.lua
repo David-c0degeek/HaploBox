@@ -443,13 +443,19 @@ local function autoStep(session)
 	if trade.autoBusy or not (M.enabled and HB.db.tradeFill and HB.db.tradeAutoFill) then return end
 	if not trade.open or trade.autoSession ~= session or trade.session ~= session then return end
 	trade.autoBusy = true
-	for _ = 1, TRADE_SLOTS do
-		-- anything but a placed stack ends auto-fill for this trade (Give goes on by hand)
-		if give() ~= "placed" then trade.autoSession = nil break end
-		resolvePending()   -- a confirmation that came at once
-		if trade.advance ~= session then break end   -- waits for its own stack only
-	end
+	local ok, err = pcall(function()
+		for _ = 1, TRADE_SLOTS do
+			-- anything but a placed stack ends auto-fill for this trade (Give goes on by hand)
+			if give() ~= "placed" then trade.autoSession = nil break end
+			resolvePending()   -- a confirmation that came at once
+			if trade.advance ~= session then break end   -- waits for its own stack only
+		end
+	end)
 	trade.autoBusy = false
+	if not ok then   -- an error stops auto-fill for this trade only, never for later ones
+		trade.autoSession = nil   -- nothing is tried again; the cursor is left as it is
+		HB.debug("trade auto-fill stopped: " .. tostring(err))
+	end
 end
 -- a confirmation that came later: the driver goes on, once
 local function advanceLater()

@@ -133,3 +133,56 @@ test("the role keys update once for a burst of name events, and not for other un
 	eq(calls, 1, "a target's name changes nothing")
 	HB.UpdateRoleControls = upd
 end)
+
+test("a team member outside the group gets a plain row, never a secure row without a unit", function()
+	party("Elya")
+	login({ teamHeader = false }, standardTeam("Haplo"))
+	for i = 1, 3 do
+		local r = _G["HaploBoxPartyRow" .. i]
+		if r and r:IsShown() then assert(r.attrs.unit, "shown secure row " .. i .. " has a unit") end
+	end
+	eq(HaploBoxAwayRow1.name, "Nyra", "Nyra on a plain row")
+	assert(HaploBoxAwayRow1:IsShown(), "shown")
+end)
+
+test("an absent early team member: every secure row is listed, and all go when the header takes over", function()
+	W.header = true   -- the client has group headers (switched on below)
+	W.units = { party1 = "Nyra" }   -- Elya (before Nyra in the order) is not in the group
+	login({ teamHeader = false }, standardTeam("Haplo"))
+	local seen = {}
+	for _, r in ipairs(HB.AllPartyRows()) do if r.unit then seen[r.unit] = true end end
+	assert(seen.player and seen.party1, "both secure rows listed")
+	HB.SetOption("teamHeader", true)
+	advance(1)
+	HB.LayoutPartyFrame()
+	for i = 1, 3 do
+		local r = _G["HaploBoxPartyRow" .. i]
+		if r then
+			eq(r:IsShown(), false, "secure row " .. i .. " hidden")
+			eq(r.attrs.unit, nil, "secure row " .. i .. " unbound")
+		end
+	end
+end)
+
+test("hazards: a list that would pass the setting's limit changes neither list", function()
+	login({}, standardTeam("Haplo"))
+	local ids = {}
+	for i = 1, 40 do ids[#ids + 1] = tostring(100000 + i) end
+	HB.SetOption("hazardAdd", table.concat(ids, ","):sub(1, 196))
+	HB.SetOption("hazardIgnore", "555")
+	local add, ign = HB.db.hazardAdd, HB.db.hazardIgnore
+	SlashCmdList.HAPLOBOX("hazards add 999999")
+	eq(HB.db.hazardAdd, add, "add list unchanged")
+	eq(HB.db.hazardIgnore, ign, "ignore list unchanged")
+end)
+
+test("hazards: only whole spell IDs are taken", function()
+	login({}, standardTeam("Haplo"))
+	HB.SetOption("hazardAdd", "")
+	for _, bad in ipairs({ "1.5", "1e3", "-4", "0", "99999999999" }) do
+		SlashCmdList.HAPLOBOX("hazards add " .. bad)
+		eq(HB.db.hazardAdd, "", bad .. " refused")
+	end
+	SlashCmdList.HAPLOBOX("hazards add 1234")
+	eq(HB.db.hazardAdd, "1234", "a whole ID taken")
+end)

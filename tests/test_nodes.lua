@@ -482,8 +482,10 @@ test("the leader marks world sightings as near, until an exact one merges in", f
 	addon("Nyra", N("h", 5010, 5000, "h", 0, "Earthroot"), "WHISPER")
 	eq(#HB.NodeMarkers(), 1, "merged")
 	eq(HB.NodeMarkers()[1].src, "h", "exact now")
+	eq(HB.NodeMarkers()[1].x, 0.501, "at the exact sighting's place")
 	addon("Elya", N("h", 5005, 5000, "w", 0, "Earthroot"), "WHISPER")
 	eq(HB.NodeMarkers()[1].src, "h", "stays exact")
+	eq(HB.NodeMarkers()[1].x, 0.501, "a rough sighting does not move it")
 end)
 
 test("a missing, failing or odd focus API falls back to the minimap circle", function()

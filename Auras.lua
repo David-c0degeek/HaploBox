@@ -12,10 +12,10 @@ local HOT_SIZE, HOT_MAX = 12, 4
 local LINE_ICONS, LINE_MAX, ICON = 8, 10, 16
 
 -- ---------------------------------------------------------------- reading
-local function plain(v) return v == nil or not secret(v) end
+local function plain(v) return not secret(v) end   -- nil is plain too
 
 local function fromGroup(src)
-	if not src or secret(src) then return false end
+	if secret(src) or not src then return false end
 	local ok, v = pcall(function()
 		return UnitIsUnit(src, "player") or UnitInParty(src) or UnitInRaid(src) ~= nil
 	end)
@@ -32,9 +32,13 @@ function HB.ReadAuras(unit, filter)
 		local name, icon, duration, expires, source, dispel
 		if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
 			local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, filter)
-			if not ok then return nil end
+			if not ok or secret(a) then return nil end
 			if not a then complete = true break end
-			name, icon, duration, expires, source, dispel = a.name, a.icon, a.duration, a.expirationTime, a.sourceUnit, a.dispelName
+			-- the fields are read under protection too: the record can be inaccessible
+			local okRead = pcall(function()
+				name, icon, duration, expires, source, dispel = a.name, a.icon, a.duration, a.expirationTime, a.sourceUnit, a.dispelName
+			end)
+			if not okRead then return nil end
 		else
 			local api = filter == "HARMFUL" and UnitDebuff or UnitBuff
 			if not api then return nil end

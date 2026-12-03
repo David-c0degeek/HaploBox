@@ -34,7 +34,7 @@ local M = HB.NewModule("heals", {
 local SUPPORTED_IDS = { 2050, 2054, 2060, 2061, 5185, 8936, 331, 8004, 635, 19750 }
 local supported
 local secret = HB.secret
-local function plain(v) return v ~= nil and not secret(v) end
+local function plain(v) return not secret(v) and v ~= nil end   -- secret first
 local function spellName(id)
 	if not plain(id) then return nil end
 	local n
@@ -295,7 +295,7 @@ end
 
 local function onCast(event, unit, a, b, c)
 	if not plain(unit) or unit ~= "player" then return end
-	if (a ~= nil and secret(a)) or (b ~= nil and secret(b)) or (c ~= nil and secret(c)) then return end
+	if secret(a) or secret(b) or secret(c) then return end   -- before any comparison
 	if event == "UNIT_SPELLCAST_SENT" then
 		local target, guid, spellID = a, b, c
 		if not (guid and spellID and isSupported(spellID)) then return end

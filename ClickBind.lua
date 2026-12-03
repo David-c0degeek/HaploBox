@@ -318,14 +318,14 @@ makeToggle = function()
 	toggle:SetClampedToScreen(true)
 	toggle:Hide()
 	toggle:SetScript("OnClick", HB.ToggleClickBind)
-	toggle:SetScript("OnEnter", function(self)
+	toggle:HookScript("OnEnter", function(self)   -- hooked: the button keeps its hover look
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
 		GameTooltip:AddLine("HaploBox click-casting")
 		GameTooltip:AddLine("Click, then click spells with the mouse button and keys that should cast them on the team rows.", 1, 1, 1, true)
 		GameTooltip:Show()
 	end)
-	toggle:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	toggle:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	if toggle.SetFrameStrata then toggle:SetFrameStrata("DIALOG") end
 	setToggleText()
 	-- the first time the spellbook opens with no bindings, one line says where to start

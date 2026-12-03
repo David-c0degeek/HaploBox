@@ -593,7 +593,10 @@ local function onNodeReport(sender, msg)
 		for _, m in ipairs(markers) do
 			if m.name == name and near(m, obs) then
 				if t > m.t then m.t, m.by = t, sender end
-				if src ~= "w" then m.src = src end  -- an exact sighting makes it exact
+				-- an exact sighting makes it exact, with its own place; a later rough
+				-- one only refreshes the age and keeps the exact place
+				if src ~= "w" and m.src == "w" then m.x, m.y = obs.x, obs.y end
+				if src ~= "w" then m.src = src end
 				merged = true
 			end
 		end

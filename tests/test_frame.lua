@@ -24,9 +24,12 @@ test("a roster change in combat marks moved rows stale until combat ends", funct
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(row(2).stale, nil, "cleared after combat")
-	eq(row(2).attrs.unit, nil, "Elya's row now unbound (AWAY)")
-	eq(row(3).name, "Nyra", "Nyra's row")
-	eq(row(3).attrs.unit, "party1", "rebound to party1 after combat")
+	eq(HaploBoxAwayRow1.name, "Elya", "Elya shows on a plain AWAY row")
+	eq(HaploBoxAwayRow1.unit, nil, "with nothing to click")
+	eq(row(2).name, "Nyra", "the secure rows close up: Nyra's row")
+	eq(row(2).attrs.unit, "party1", "rebound to party1 after combat")
+	eq(row(3):IsShown(), false, "the spare secure row is hidden")
+	eq(row(3).attrs.unit, nil, "and unbound")
 end)
 
 test("UNIT_NAME_UPDATE relays out only for group units", function()

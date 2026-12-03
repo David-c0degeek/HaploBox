@@ -1370,24 +1370,46 @@ function HB.LayoutPartyFrame()
 	hideHeader()
 	wipe(rows)
 	wipe(unitRow)
+	-- a team member outside the group gets a plain row: a secure row without a unit
+	-- would pass a nil unit to its click actions (the game then uses the target)
+	-- secure rows stay a dense list (slots 1..n); roster order lives in rows
+	local secureN, awayN = 0, 0
 	for i, name in ipairs(names) do
-		local r = slots[i] or createRow(i)
-		slots[i] = r
-		rows[i] = r
 		local unit = unitForName(name)
-		if r.name ~= name or r.unit ~= unit then runHooks("clear", r) end
-		r.name = name
-		r.stale = nil
-		r.unit = unit
-		r:SetAttribute("unit", r.unit)
-		r.nameText:SetText(displayName(name))
-		if r.unit then unitRow[r.unit] = r end
-		r:Show()
+		if unit then
+			secureN = secureN + 1
+			local r = slots[secureN] or createRow(secureN)
+			slots[secureN] = r
+			rows[i] = r
+			if r.name ~= name or r.unit ~= unit then runHooks("clear", r) end
+			r.name = name
+			r.stale = nil
+			r.unit = unit
+			r:SetAttribute("unit", r.unit)
+			r.nameText:SetText(displayName(name))
+			unitRow[r.unit] = r
+			r:Show()
+		else
+			awayN = awayN + 1
+			local r = awayRows[awayN] or createRow(awayN, nil, true)
+			awayRows[awayN] = r
+			if r.name ~= name then runHooks("clear", r) end
+			r.name, r.unit, r.stale = name, nil, nil
+			r.nameText:SetText(displayName(name))
+			r:Show()
+			rows[i] = r
+		end
 	end
-	for i = #names + 1, #slots do
+	for i = awayN + 1, #awayRows do
+		local r = awayRows[i]
+		if r.name then runHooks("clear", r) end
+		r.name = nil
+		r:Hide()
+	end
+	for i = secureN + 1, #slots do
 		local r = slots[i]
 		if r.name or r.unit then runHooks("clear", r) end
-		r.name, r.unit = nil, nil
+		r.name, r.unit, r.stale = nil, nil, nil
 		r:Hide()
 		r:SetAttribute("unit", nil)
 	end

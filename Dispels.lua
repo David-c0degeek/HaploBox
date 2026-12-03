@@ -232,10 +232,10 @@ end
 
 local rowCuesOn, barOn  -- what is shown now (settings applied out of combat)
 
+-- uses the plan update() just read
 local function applyAll()
 	if InCombatLockdown() then pending = true return end
 	pending = false
-	plan, curable = HB.DispelPlan()
 	rowCuesOn = HB.db.dispelRows and next(curable) ~= nil
 	for _, cue in ipairs(cues) do
 		local on

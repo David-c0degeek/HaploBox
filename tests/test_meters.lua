@@ -185,6 +185,15 @@ test("deaths: who and when; the damage window names who died", function()
 	eq(row(1).right.text, "1:15", "when")
 end)
 
+test("a paint that fails half way leaves no old death line", function()
+	setup({ meter = { [0] = DAMAGE, [9] = { { name = "Nyra", deathTimeSeconds = 75, classFilename = "PRIEST" } } } })
+	eq(win(1).foot.text, "Died: Nyra", "footer first")
+	row(1).left.SetText = function() error("paint failed") end
+	HB.PaintMeters()
+	eq(shown(win(1).foot), false, "death line hidden")
+	eq(shown(row(1)), false, "rows hidden")
+end)
+
 test("no meter in the client: empty rows, no error", function()
 	setup({ meter = {} })
 	C_DamageMeter = nil
