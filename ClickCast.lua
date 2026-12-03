@@ -291,7 +291,7 @@ function HB.BuildClickEditor(parent, y, width)
 	head:SetPoint("TOPLEFT", 8, y - 4)
 	head:SetWidth(width - 16)
 	head:SetJustifyH("LEFT")
-	head:SetText("Click-casting on the team rows and pet bars (this character). Easiest: the HaploBox click-cast button at the top of your spellbook.")
+	head:SetText("Click-casting on the team rows and pet bars (this character). Easiest: the HaploBox click-cast button beside your spellbook.")
 	y = y - 24
 
 	-- the easy way: from the spellbook

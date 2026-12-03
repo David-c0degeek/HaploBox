@@ -250,7 +250,7 @@ local frameMethods = {
 	GetFrameLevel = function() return 1 end,
 	GetFrameStrata = function() return "DIALOG" end,
 	SetPoint = function(self, ...) self.point = { ... } end,
-	ClearAllPoints = function(self) self.point = nil end,
+	ClearAllPoints = function(self) self.point = nil self.anchors = nil end,
 	GetFont = function(self) return self.font or "font", self.fontSize or 10, self.fontFlags end,
 	-- a font file the client cannot load: W.badFonts[path] = true
 	SetFont = function(self, path, size, flags)
@@ -465,6 +465,10 @@ function headerUpdate(h)
 		else
 			c:SetAttribute("unit", u)
 			c.shown = true
+			-- like the real header: a shown child gets SetPoint for the header's point and
+			-- keeps any earlier anchor on another point until ClearAllPoints
+			c.anchors = c.anchors or {}
+			c.anchors[h.attrs.point or "TOP"] = true
 			if c.attrs and type(c.attrs.refreshUnitChange) == "string" then
 				runSnippet(c, "local self = ...\n" .. c.attrs.refreshUnitChange)
 			end

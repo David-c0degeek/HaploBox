@@ -190,3 +190,21 @@ test("WoW Forever names with a surname get their secure rows", function()
 	eq(#shownKids(), 2, "both toons in the party have rows")
 	eq(HaploBoxAwayRow1.name, "Haplina Vex", "the absent one is away")
 end)
+
+local function anchorCount(c)
+	local n = 0
+	for _ in pairs(c.anchors or {}) do n = n + 1 end
+	return n
+end
+
+test("switching Mini Heal between a column and a row leaves every tile one anchor (no staircase)", function()
+	setup({ teamView = "mini" })
+	HB.SetOption("teamMiniRow", true)
+	HB.SetOption("teamMiniRow", false)
+	HB.SetOption("teamMiniRow", true)
+	for i = 1, 3 do
+		local c = HaploBoxHeader.attrs["child" .. i]
+		eq(anchorCount(c), 1, "child " .. i .. " has one anchor")
+		eq(next(c.anchors), "LEFT", "in a row")
+	end
+end)

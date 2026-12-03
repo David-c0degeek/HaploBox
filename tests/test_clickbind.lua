@@ -207,3 +207,52 @@ test("the first spellbook open with no bindings points at the button, once", fun
 	for _, fn in ipairs(b.hooks.OnShow) do fn() end
 	eq(printedMatching("HaploBox click%-cast"), 1, "once")
 end)
+
+test("the controls sit beside the spellbook: panel with Done and the bindings, on the side with room", function()
+	setup()
+	local book = PlayerSpellsFrame
+	book.shown = true
+	book.SpellBookFrame.shown = true
+	HB.StartClickBind()
+	local p = HaploBoxClickBindPanel
+	eq(p.shown ~= false, true, "panel shown")
+	eq(p.point[1], "TOPLEFT", "docked")
+	eq(p.point[2], book, "to the spellbook")
+	eq(p.point[3], "TOPRIGHT", "on its right")
+	click(2061, "RightButton")
+	eq(p.list.text, "Right: Flash Heal", "lists the bindings")
+	HB.StopClickBind()
+	eq(p.shown, false, "hidden with the mode")
+	UIParent.width = 1920
+	book.GetRight = function() return 1910 end
+	book.GetEffectiveScale = function() return 1 end
+	HB.StartClickBind()
+	eq(p.point[1], "TOPRIGHT", "no room on the right: left side")
+	eq(p.point[3], "TOPLEFT", "of the spellbook")
+end)
+
+test("a long binding list stops at 12 lines", function()
+	setup()
+	HB.StartClickBind()
+	for b = 1, 5 do
+		for _, m in ipairs({ "", "shift-", "ctrl-" }) do HB.AddClickBinding(b, m, "spell", "Renew") end
+	end
+	local lines = 0
+	for _ in HaploBoxClickBindPanel.list.text:gmatch("[^\n]+") do lines = lines + 1 end
+	eq(lines, 13, "12 and a 'more' line")
+end)
+
+test("the entry button shows with the spellbook tab only, not with talents", function()
+	setup()
+	local book, sb = PlayerSpellsFrame, PlayerSpellsFrame.SpellBookFrame
+	book.shown, sb.shown = true, true
+	for _, fn in ipairs(sb.hooks.OnShow) do fn() end
+	for _, fn in ipairs(book.hooks.OnShow) do fn() end
+	eq(HB.ClickBindEntryShown(), true, "shown with the spellbook")
+	sb.shown = false   -- talents tab: the parent stays shown
+	for _, fn in ipairs(sb.hooks.OnHide) do fn() end
+	eq(HB.ClickBindEntryShown(), false, "hidden on talents")
+	sb.shown = true
+	for _, fn in ipairs(sb.hooks.OnShow) do fn() end
+	eq(HB.ClickBindEntryShown(), true, "back on the spellbook")
+end)

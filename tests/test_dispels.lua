@@ -213,3 +213,15 @@ test("bar square size is a setting, applied out of combat", function()
 	eq(c.width, 48, "big squares")
 	eq(HaploBoxDecurseBar.width, 5 * (48 + 2), "the bar fits them")
 end)
+
+test("the decurse bar switching to a column and back keeps one anchor per square", function()
+	setup("MAGE", { 475 })
+	HB.SetOption("decurseVertical", true)
+	HB.SetOption("decurseVertical", false)
+	for i = 1, 3 do
+		local c = kid(i)
+		local n = 0
+		for _ in pairs(c.anchors or {}) do n = n + 1 end
+		eq(n, 1, "square " .. i)
+	end
+end)

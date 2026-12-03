@@ -1258,7 +1258,13 @@ function HB.LayoutPartyFrame()
 	if useHeader and not header then container:Show() end  -- the header makes rows only while visible
 	if useHeader and createHeader() then
 		local across = horizontal()
-		header:SetAttribute("point", across and "LEFT" or "TOP")
+		local point = across and "LEFT" or "TOP"
+		-- the header re-anchors only on its own point: a child keeps an anchor from the
+		-- other direction (a diagonal staircase) unless it is cleared first
+		if header:GetAttribute("point") ~= point then
+			for _, c in ipairs(kids) do c:ClearAllPoints() end
+		end
+		header:SetAttribute("point", point)
 		header:SetAttribute("xOffset", across and GAP or 0)
 		header:SetAttribute("yOffset", across and 0 or -GAP)
 		layoutHeader(team)

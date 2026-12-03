@@ -351,7 +351,12 @@ end
 local function layoutBar()
 	if not header then return end
 	local vertical = HB.db.decurseVertical
-	header:SetAttribute("point", vertical and "TOP" or "LEFT")
+	local point = vertical and "TOP" or "LEFT"
+	-- the header keeps a child's anchor from the other direction unless it is cleared
+	if header:GetAttribute("point") ~= point then
+		for _, c in ipairs(kids) do c:ClearAllPoints() end
+	end
+	header:SetAttribute("point", point)
 	header:SetAttribute("xOffset", vertical and 0 or GAP)
 	header:SetAttribute("yOffset", vertical and -GAP or 0)
 	local sz = size()

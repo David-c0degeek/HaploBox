@@ -5,11 +5,13 @@
 -- mouse and draws a layer of its own on top (keys and the mouse wheel pass through).
 local HB = HaploBox
 
+local PANEL_W = 220
+local MAX_LINES = 12   -- the list stops here, so the panel stays on screen
 local BUTTON_N = { LeftButton = 1, RightButton = 2, MiddleButton = 3, Button4 = 4, Button5 = 5 }
 local SHORT = { "L", "R", "M", "4", "5" }
 
 local active = false
-local overlay, toggle   -- overlay: a holder for our click targets and the banner, no mouse
+local overlay, toggle   -- overlay: holds our click targets (no mouse of its own) and the side panel
 local hits = {}         -- one click target of ours over each castable spell on the page
 local hookedPages, hookedBook = nil, false
 
@@ -107,6 +109,14 @@ refreshLabels = function()
 		end
 	end
 	overlay.target.label:SetText(#targets > 0 and ("|cff33ff99" .. table.concat(targets, " ") .. "|r") or "")
+	local lines, all = {}, HB.ClickBindings()
+	for i, e in ipairs(all) do
+		if i > MAX_LINES then lines[#lines + 1] = "... and " .. (#all - MAX_LINES) .. " more (/hb click list)" break end
+		lines[#lines + 1] = HB.DescribeClickBinding(e)
+	end
+	local panel = overlay.panel
+	panel.list:SetText(#lines > 0 and table.concat(lines, "\n") or "No bindings yet: a left click targets, a right click opens the menu.")
+	panel:SetHeight(110 + 12 * math.max(1, #lines))
 	local n = 0
 	for _, f in ipairs(items()) do
 		local name, id = spellOf(f)
@@ -172,18 +182,55 @@ local function create()
 	overlay:SetFrameStrata("DIALOG")
 	overlay:EnableMouse(false)
 	overlay:SetScript("OnHide", onLeave)
-	overlay.banner = overlay:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlight")
-	overlay.banner:SetPoint("BOTTOM", overlay, "TOP", 0, 4)
-	overlay.banner:SetText("|cff33ff99Click-casting:|r click a spell (or Target) with the mouse button and keys you want for the team rows. The same again removes it.")
+	-- the side panel: what to do, Target, the bindings and Done, beside the spellbook
+	local p = CreateFrame("Frame", "HaploBoxClickBindPanel", UIParent)
+	p:SetFrameStrata("DIALOG")
+	p:SetSize(PANEL_W, 120)
+	p:SetClampedToScreen(true)
+	p:EnableMouse(true)
+	HB.Style.Border(p, "bg", "border")
+	p.title = p:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormal")
+	p.title:SetPoint("TOPLEFT", 8, -8)
+	p.title:SetText("|cff33ff99HaploBox|r click-casting")
+	p.done = HB.UI.Button(p, "Done", 60, 20)
+	p.done:SetPoint("TOPRIGHT", -6, -5)
+	p.done:SetScript("OnClick", function() HB.StopClickBind() end)
+	p.help = p:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	p.help:SetPoint("TOPLEFT", 8, -32)
+	p.help:SetWidth(PANEL_W - 16)
+	p.help:SetJustifyH("LEFT")
+	p.help:SetText("Click a spell in the spellbook with the mouse button and keys that should cast it on the team rows. The same click again removes it.")
 	-- a tile for "target the row", bound the same way as a spell
-	local t = HB.UI.Button(overlay, "Target", 70, 20)
-	t:SetPoint("BOTTOMRIGHT", overlay, "TOPRIGHT", 0, 22)
+	local t = HB.UI.Button(p, "Target", 70, 20)
+	t:SetPoint("TOPLEFT", p.help, "BOTTOMLEFT", 0, -8)
 	t:RegisterForClicks("AnyUp")
 	t:SetScript("OnMouseDown", onTargetTile)
 	t.label = t:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
-	t.label:SetPoint("RIGHT", t, "LEFT", -4, 0)
+	t.label:SetPoint("LEFT", t, "RIGHT", 6, 0)
 	overlay.target = t
+	p.list = p:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	p.list:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
+	p.list:SetWidth(PANEL_W - 16)
+	p.list:SetJustifyH("LEFT")
+	p:Hide()
+	overlay.panel = p
 	overlay:Hide()
+end
+
+-- beside the spellbook, on the side with room (right first); clamped to the screen
+local function dock(f, gap)
+	local book = PlayerSpellsFrame
+	if not (book and f) then return end
+	f:ClearAllPoints()
+	local right = book.GetRight and book:GetRight()
+	local screen = UIParent:GetWidth()
+	local w = f:GetWidth() or PANEL_W
+	local scale = (book.GetEffectiveScale and book:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+	if type(right) == "number" and type(screen) == "number" and right * scale + gap + w > screen then
+		f:SetPoint("TOPRIGHT", book, "TOPLEFT", -gap, -10)
+	else
+		f:SetPoint("TOPLEFT", book, "TOPRIGHT", gap, -10)
+	end
 end
 
 local function setToggleText()
@@ -193,7 +240,8 @@ end
 function HB.StopClickBind()
 	if not active then return end
 	active = false
-	if overlay then overlay:Hide() end
+	if overlay then overlay:Hide() overlay.panel:Hide() end
+	if toggle and bookShown() then dock(toggle, 4) toggle:Show() end
 	refreshLabels()
 	setToggleText()
 end
@@ -233,6 +281,9 @@ function HB.StartClickBind()
 	overlay:SetAllPoints(pages() or book())
 	active = true
 	overlay:Show()
+	dock(overlay.panel, 4)
+	overlay.panel:Show()
+	if toggle then toggle:Hide() end
 	refreshLabels()
 	setToggleText()
 	return true
@@ -242,13 +293,15 @@ function HB.ToggleClickBind()
 	if active then HB.StopClickBind() else HB.StartClickBind() end
 end
 function HB.ClickBindActive() return active end
+function HB.ClickBindEntryShown() return toggle ~= nil and toggle:IsShown() end
 
 -- the button on the spellbook, made once the spellbook exists
 makeToggle = function()
 	local b = book()
 	if toggle or not b then return end
-	toggle = HB.UI.Button(b, "", 140, 22)
-	toggle:SetPoint("TOPRIGHT", b, "TOPRIGHT", -60, -30)
+	toggle = HB.UI.Button(UIParent, "", 150, 22)
+	toggle:SetClampedToScreen(true)
+	toggle:Hide()
 	toggle:SetScript("OnClick", HB.ToggleClickBind)
 	toggle:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
@@ -261,11 +314,20 @@ makeToggle = function()
 	if toggle.SetFrameStrata then toggle:SetFrameStrata("DIALOG") end
 	setToggleText()
 	-- the first time the spellbook opens with no bindings, one line says where to start
+	-- the entry shows only with the spellbook tab itself (not talents), and not while binding
+	local function showEntry()
+		if bookShown() and not active then dock(toggle, 4) toggle:Show() else toggle:Hide() end
+	end
+	PlayerSpellsFrame:HookScript("OnShow", showEntry)
+	PlayerSpellsFrame:HookScript("OnHide", showEntry)
+	b:HookScript("OnShow", showEntry)
+	b:HookScript("OnHide", showEntry)
+	showEntry()
 	b:HookScript("OnShow", function()
 		HaploBoxCharDB = type(HaploBoxCharDB) == "table" and HaploBoxCharDB or {}
 		if HaploBoxCharDB.clickBindHint or #HB.ClickBindings() > 0 then return end
 		HaploBoxCharDB.clickBindHint = true
-		say("set it up here: click |cff33ff99HaploBox click-cast|r at the top of the spellbook, then click spells with the buttons and keys you want")
+		say("set it up here: click |cff33ff99HaploBox click-cast|r beside the spellbook, then click spells with the buttons and keys you want")
 	end)
 end
 
