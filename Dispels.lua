@@ -23,6 +23,7 @@ local M = HB.NewModule("dispels", {
 		dispelRows = true,   -- colour team rows by the effects I can remove
 		decurseBar = true,   -- the decurse bar, when I know a cure
 		decurseVertical = false,
+		decurseSize = "20",  -- side of a bar square in pixels
 		decursePos = nil,    -- { left, top } in UIParent units
 	},
 	options = {
@@ -32,6 +33,9 @@ local M = HB.NewModule("dispels", {
 			{ "decurseBar", "toggle", "Decurse bar: one button per team member",
 				help = "Shown when this character knows a cure. Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
 			{ "decurseVertical", "toggle", "Decurse bar as a column" },
+			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64" },
+				text = { ["16"] = "16", ["20"] = "20", ["28"] = "28", ["36"] = "36", ["48"] = "48", ["64"] = "64" },
+				help = "Bigger squares are easier to click. Per profile, so followers can have big ones." },
 		},
 	},
 })
@@ -210,8 +214,10 @@ local function applyAll()
 	end
 end
 
+local recolorAll   -- the bar's class colours (below)
 local function checkAll()
 	for _, cue in ipairs(cues) do check(cue) end
+	if recolorAll then recolorAll() end
 end
 
 -- ---------------------------------------------------------------- team rows
@@ -222,9 +228,38 @@ end
 
 -- ---------------------------------------------------------------- decurse bar
 local MAX = 5
-local SIZE, GAP = 20, 2   -- small plain squares, no names (the tooltip names the unit)
 local bar, header
 local kids = {}
+local GAP = 2   -- plain squares, no names (the tooltip names the unit)
+local function size() return math.max(12, math.min(96, math.floor(tonumber(HB.db.decurseSize) or 20))) end
+local function edge(sz) return sz >= 36 and 3 or 2 end
+
+-- The outer edge shows the class colour of whoever the button casts on now (also in
+-- combat: only a texture colour changes); grey when the class cannot be read.
+local function recolor(b)
+	if not b.border then return end
+	local unit = b:GetAttribute("unit")
+	local r, g, bl
+	if unit then
+		local ok, _, class = pcall(UnitClass, unit)
+		if ok and type(class) == "string" and not HB.secret(class) then r, g, bl = HB.Style.ClassColor(class) end
+	end
+	if r then b.border:SetColorTexture(r, g, bl, 1) else b.border:SetColorTexture(0.35, 0.35, 0.38, 1) end
+end
+recolorAll = function() for _, b in ipairs(kids) do recolor(b) end end
+
+-- the dark square and the dispel colour inside the class-coloured edge
+local function inset(b, sz)
+	local e = edge(sz)
+	b.inner:ClearAllPoints()
+	b.inner:SetPoint("TOPLEFT", b, "TOPLEFT", e, -e)
+	b.inner:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -e, e)
+	if b.cue then
+		b.cue.holder:ClearAllPoints()
+		b.cue.holder:SetPoint("TOPLEFT", b, "TOPLEFT", e, -e)
+		b.cue.holder:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -e, e)
+	end
+end
 
 local function tooltip(b)
 	if not GameTooltip then return end
@@ -240,19 +275,24 @@ local function tooltip(b)
 end
 
 local function decorate(b)
-	b:SetSize(SIZE, SIZE)
+	local sz = size()
+	b:SetSize(sz, sz)
 	-- both edges: the secure button acts on the one the game's "cast on key down"
 	-- setting picks, so one press is one cast either way
 	b:RegisterForClicks("AnyUp", "AnyDown")
-	local bg = b:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	bg:SetColorTexture(0.1, 0.1, 0.12, 0.85)
+	b.border = b:CreateTexture(nil, "BACKGROUND", nil, -1)
+	b.border:SetAllPoints()
+	b.inner = b:CreateTexture(nil, "BACKGROUND")
+	b.inner:SetColorTexture(0.1, 0.1, 0.12, 0.85)
 	b.cue = newCue(b, function() return b:GetAttribute("unit") end, true)
 	if b.cue then b.cue.isBar = true end
+	inset(b, sz)
+	recolor(b)
 	b:SetScript("OnEnter", tooltip)
 	b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	b:HookScript("OnAttributeChanged", function(self, key, value)
 		if key ~= "unit" then return end
+		recolor(self)
 		if self.cue then
 			if InCombatLockdown() then check(self.cue) else bind(self.cue, barOn) end
 		end
@@ -284,7 +324,7 @@ end
 local function createBar()
 	if bar ~= nil then return bar end
 	bar = CreateFrame("Frame", "HaploBoxDecurseBar", UIParent)
-	bar:SetSize(MAX * (SIZE + GAP), SIZE)
+	bar:SetSize(MAX * (size() + GAP), size())
 	local ok, h = pcall(CreateFrame, "Frame", "HaploBoxDecurseHeader", bar, "SecureGroupHeaderTemplate")
 	if not ok or not h then bar = false return false end
 	for k, v in pairs({
@@ -314,7 +354,12 @@ local function layoutBar()
 	header:SetAttribute("point", vertical and "TOP" or "LEFT")
 	header:SetAttribute("xOffset", vertical and 0 or GAP)
 	header:SetAttribute("yOffset", vertical and -GAP or 0)
-	bar:SetSize(vertical and SIZE or MAX * (SIZE + GAP), vertical and MAX * (SIZE + GAP) or SIZE)
+	local sz = size()
+	for _, c in ipairs(kids) do
+		c:SetSize(sz, sz)
+		inset(c, sz)
+	end
+	bar:SetSize(vertical and sz or MAX * (sz + GAP), vertical and MAX * (sz + GAP) or sz)
 	local list = {}
 	for _, n in ipairs(HB.TeamOrder()) do list[#list + 1] = HB.HeaderName(n) end
 	for _, c in ipairs(kids) do setSpells(c) end
@@ -343,6 +388,7 @@ local function update()
 	plan, curable = HB.DispelPlan()
 	applyBar()
 	applyAll()
+	recolorAll()
 end
 HB.UpdateDispels = update
 HB.DecurseBarFrame = function() return bar or nil end

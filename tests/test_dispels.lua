@@ -181,3 +181,35 @@ test("switched off, the part makes no bar and touches no rows", function()
 	eq(HaploBoxDecurseBar, nil, "no bar")
 	for _, r in ipairs(HB.AllPartyRows()) do eq(r.dispelCue, nil, "no row cue") end
 end)
+
+test("bar squares: a class-coloured edge for whoever each one casts on", function()
+	setup("MAGE", { 475 }, nil, { "Haplo", "Elya", "Nyra", "Brann" })
+	local c = kidFor("party2")
+	local mage = RAID_CLASS_COLORS.MAGE
+	eq(c.border.color[1], mage.r, "class colour")
+	eq(c.label, nil, "no name")
+	local real = UnitClass
+	UnitClass = function(u) if u == "party2" then return "Paladin", "PALADIN" end return real(u) end
+	W.combat = true
+	W.units.party2 = "Brann"   -- Nyra left, Brann (in the team) took party2: same token, in combat
+	fire("GROUP_ROSTER_UPDATE")
+	eq(c.border.color[1], RAID_CLASS_COLORS.PALADIN.r, "follows the swap in combat")
+	W.combat = false
+	UnitClass = function(u) if u == "party2" then return nil, nil end return real(u) end
+	fire("GROUP_ROSTER_UPDATE")
+	eq(c.border.color[1], 0.35, "grey when unknown")
+	UnitClass = real
+end)
+
+test("bar square size is a setting, applied out of combat", function()
+	setup("MAGE", { 475 })
+	local c = kidFor("party1")
+	eq(c.width, 20, "default")
+	W.combat = true
+	HB.SetOption("decurseSize", "48")
+	eq(c.width, 20, "waits in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(c.width, 48, "big squares")
+	eq(HaploBoxDecurseBar.width, 5 * (48 + 2), "the bar fits them")
+end)
