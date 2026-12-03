@@ -8,7 +8,7 @@
 		HaploBox.AcceptTeam()
 	</Binding>
 	<Binding name="HAPLOBOX_TARGET_LEADER" category="ADDONS">
-		HaploBox.SetLeaderName(HaploBox.UnitIdent("target"))
+		HaploBox.SetLeaderName(HaploBox.UnitIdent("target"), true)
 	</Binding>
 	<Binding name="HAPLOBOX_TAKE_LEAD" category="ADDONS">
 		HaploBox.TakeLead()

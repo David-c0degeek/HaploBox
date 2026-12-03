@@ -240,20 +240,33 @@ function drainQueue()
 	if sendQueue[1] then scheduleDrain() end
 end
 
--- Drops queued messages: group ones (target nil) and/or whispers. Used when the group
--- or the leader changes, so a late message does not reach a group or toon it was not
--- meant for.
-local function dropQueued(groupMsgs, whispers)
+-- Drops queued messages: group ones (target nil) and/or whispers (all of them, or
+-- only those to one name). Used when the group or the leader changes, so a late
+-- message does not reach a group or toon it was not meant for. Each dropped message's
+-- failure callback runs, so its sender can tell the player or clean up.
+local function dropQueued(groupMsgs, whispers, onlyTo)
+	local dropped = {}
 	for i = #sendQueue, 1, -1 do
 		local e = sendQueue[i]
-		if (e.target and whispers) or (not e.target and groupMsgs) then table.remove(sendQueue, i) end
+		local hit = (e.target and whispers and (not onlyTo or HB.Norm(e.target) == HB.Norm(onlyTo)))
+			or (not e.target and groupMsgs)
+		if hit then
+			table.remove(sendQueue, i)
+			table.insert(dropped, 1, e)
+		end
+	end
+	for _, e in ipairs(dropped) do
+		if e.onFail then pcall(e.onFail) end
 	end
 end
 
 local function enqueue(msg, target, key, onFail, onOk, check)
 	if key then
 		for _, e in ipairs(sendQueue) do
-			if e.key == key then e.msg = msg return end
+			if e.key == key then
+				e.msg, e.target, e.onFail, e.onOk, e.check = msg, target, onFail, onOk, check
+				return
+			end
 		end
 	end
 	sendQueue[#sendQueue + 1] = { msg = msg, target = target, key = key, onFail = onFail, onOk = onOk, check = check }
@@ -295,7 +308,7 @@ end
 HB.LeaderAlert = leaderAlert
 
 local function shortName(name)
-	return (str(name) or "?"):gsub("%-.*$", "")
+	return ((str(name) or "?"):gsub("%-.*$", ""))
 end
 HB.ShortName = shortName
 
@@ -429,9 +442,7 @@ function HB.TeamMembersHere()
 end
 
 -- the party or raid unit of that name among the other members of my group, or nil
-local groupUnit
-function HB.GroupUnit(name) return groupUnit(name) end
-function groupUnit(name)
+local function groupUnit(name)
 	local key = HB.Norm(name)
 	if not key or not IsInGroup() then return nil end
 	local raid = IsInRaid()
@@ -441,8 +452,10 @@ function groupUnit(name)
 	end
 	return nil
 end
+HB.GroupUnit = groupUnit
 
--- true when that name is one of the other members of my current group
+-- true when that name is in my current group (in a raid this toon's own name too,
+-- since the raid units include the player)
 local function inGroup(name) return groupUnit(name) ~= nil end
 HB.InGroup = inGroup
 
@@ -492,7 +505,7 @@ HB.RefreshTeam = refreshTeam
 -- leader, and the leader's reply target, are dropped.
 local function setLeader(name)
 	if HB.Norm(name) ~= HB.Norm(HaploBoxTeam.leader) then
-		dropQueued(false, true)
+		if HaploBoxTeam.leader then dropQueued(false, true, HaploBoxTeam.leader) end
 		HB.lastRelay = nil
 	end
 	HaploBoxTeam.leader = name
@@ -529,6 +542,37 @@ function HB.TeamSummary()
 		parts[#parts + 1] = n .. " (" .. (HB.IsLeaderName(n) and "leader, " or "") .. r .. ")"
 	end
 	return #parts > 0 and table.concat(parts, ", ") or "no team set"
+end
+
+-- The team message and the checks every receiver makes (parseTeam), shared by
+-- /hb team and the settings list.
+local TEAM_MAX_BYTES = 255   -- one addon message
+
+local function teamWire(order, roles)
+	local wire = {}
+	for _, n in ipairs(order) do
+		local r = roles and roles[n]
+		if roles == nil then r = HB.RoleOf(n) end
+		wire[#wire + 1] = clean(n) .. "=" .. (validRole(r) or "none")
+	end
+	return "M|" .. clean(HB.UnitIdent("player")) .. "|" .. table.concat(wire, ";")
+end
+local function currentWire() return teamWire(HaploBoxTeam.order or {}) end
+
+-- What every receiver checks (parseTeam), checked before anything is stored or sent:
+-- names usable and unique, this toon (the leader) on the list once, one message long.
+local function checkTeam(order, roles)
+	if #order == 0 then return false, "the list is empty" end
+	local seen, me = {}, HB.Norm(HB.UnitIdent("player"))
+	for _, n in ipairs(order) do
+		local k = HB.Norm(n)
+		if type(n) ~= "string" or n == "" or clean(n) ~= n or not k then return false, "a name on the list cannot be sent" end
+		if seen[k] then return false, "the name " .. n .. " is there twice" end
+		seen[k] = true
+	end
+	if not seen[me] then return false, "you lead but are not on the list (Add yourself under In the group, not in the team)" end
+	if #teamWire(order, roles) > TEAM_MAX_BYTES then return false, "too long" end
+	return true
 end
 
 -- Group members who are not in the team yet join it only after the leader confirms
@@ -582,10 +626,16 @@ function HB.SetTeamFromGroup(confirmedKey)
 		return
 	end
 	enrollKey = nil
+	local order, roles = {}, {}
+	for _, m in ipairs(list) do order[#order + 1] = m.name roles[m.name] = m.role end
+	local ok, why = checkTeam(order, roles)
+	if not ok then
+		print_("team not set: " .. (why == "too long" and "the names are too long for one team message" or why))
+		return
+	end
 	applyTeam(me, list)
-	local msg = "M|" .. me .. "|" .. table.concat(wire, ";")
-	if IsInGroup() then HB.SendGroupChecked(msg, nil, function() HaploBoxTeam.sentWire = msg end) end
-	print_("team set and sent: " .. HB.TeamSummary())
+	print_("team set: " .. HB.TeamSummary())
+	HB.SendTeamList()   -- the same checked send as the settings list
 end
 
 -- My role, from the options panel or /hb role: stored, sent to the group, applied.
@@ -615,34 +665,6 @@ end
 -- A queued send goes out only if the team, the leader and the recipient are still the
 -- same when it leaves. A removed character is not told: it keeps its old team until
 -- it gets a new one.
-local TEAM_MAX_BYTES = 255   -- one addon message
-
-local function teamWire(order, roles)
-	local wire = {}
-	for _, n in ipairs(order) do
-		local r = roles and roles[n]
-		if roles == nil then r = HB.RoleOf(n) end
-		wire[#wire + 1] = clean(n) .. "=" .. (validRole(r) or "none")
-	end
-	return "M|" .. clean(HB.UnitIdent("player")) .. "|" .. table.concat(wire, ";")
-end
-local function currentWire() return teamWire(HaploBoxTeam.order or {}) end
-
--- What every receiver checks (parseTeam), checked before anything is stored or sent:
--- names usable and unique, this toon (the leader) on the list once, one message long.
-local function checkTeam(order, roles)
-	if #order == 0 then return false, "the list is empty" end
-	local seen, me = {}, HB.Norm(HB.UnitIdent("player"))
-	for _, n in ipairs(order) do
-		local k = HB.Norm(n)
-		if type(n) ~= "string" or n == "" or clean(n) ~= n or not k then return false, "a name on the list cannot be sent" end
-		if seen[k] then return false, "the name " .. n .. " is there twice" end
-		seen[k] = true
-	end
-	if not seen[me] then return false, "you lead but are not on the list (Add yourself under In the group, not in the team)" end
-	if #teamWire(order, roles) > TEAM_MAX_BYTES then return false, "too long" end
-	return true
-end
 
 -- "here" (in my group and online), "offline" (in my group, offline) or "away"
 function HB.TeamMemberState(name)
@@ -832,9 +854,15 @@ function HB.DeclineTeam()
 end
 
 -- /hb leader and the "make my target the leader" key binding.
-function HB.SetLeaderName(name)
-	name = str(name)
-	if not name then print_("no target and no name given") return end
+-- fromTarget: the name was taken from the current target (key binding, /hb leader
+-- with no name), which must be a player.
+function HB.SetLeaderName(name, fromTarget)
+	if fromTarget and not (UnitExists("target") and UnitIsPlayer("target")) then
+		print_("target a player character to make it the leader")
+		return
+	end
+	name = str(name) and clean(name)
+	if not name or name == "" then print_("no target and no name given") return end
 	setLeader(name)
 	if HB.BumpLeaderEpoch then HB.BumpLeaderEpoch(name) end
 	refreshTeam()
@@ -1055,6 +1083,11 @@ local function onStats(sender, ...)
 	end
 	if s.pet and (s.pet ~= math.floor(s.pet) or s.pet < 0 or s.pet > 5) then s.pet = nil end
 	if s.win and (s.win ~= math.floor(s.win) or s.win < 1 or s.win > 100000000) then s.win = nil end
+	for _, k in ipairs(STAT_FIELDS) do  -- every other field: a whole number, not negative
+		local n = s[k]
+		local max = k == "copper" and 1e11 or 2147483647   -- the gold cap is 9,999,999 gold
+		if n and (n ~= math.floor(n) or n < 0 or n > max) then s[k] = nil end
+	end
 	setStats(sender, s)
 end
 
@@ -1364,7 +1397,7 @@ function handlers.PARTY_INVITE_REQUEST(inviter)
 	end)
 end
 
-local ffaGroupSize, lastRoute = 0, ""
+local lastGroupSize, lastRoute = 0, ""   -- the group size and team route last seen
 -- The team members here (online or not) and the way sizes travel. A change without
 -- the group growing (a teammate replaced or named late, the party turned into a raid,
 -- someone outside joined or left, a teammate back online) asks again, so every team
@@ -1385,41 +1418,47 @@ local function checkRoute()
 	lastRoute = route
 	return changed
 end
--- a name that resolves late or a teammate going on- or offline: the same check
+-- Follow the leader out of the group (setting). Only on a readable roster: an
+-- unreadable name is not someone leaving; the check runs again when it resolves.
+local function checkLeaderLeft()
+	if not (HB.db.autoLeaveWithLeader and not HB.IAmLeader() and IsInGroup() and HB.Leader()) then return end
+	if HB.GroupStatus() == "uncertain" then return end
+	local present = inGroup(HB.Leader())
+	-- what was seen describes one leader; another leader starts fresh
+	if HB.wasLeaderFor ~= HB.Norm(HB.Leader()) then HB.wasLeaderPresent = nil end
+	HB.wasLeaderFor = HB.Norm(HB.Leader())
+	if HB.wasLeaderPresent and not present then
+		print_("leader left the group, leaving too")
+		C_PartyInfo.LeaveParty()
+	end
+	HB.wasLeaderPresent = present
+end
+
+-- a name that resolves late or a teammate going on- or offline: the same checks
 local function routeEvent(unit)
 	if type(unit) ~= "string" or not (unit:match("^party%d$") or unit:match("^raid%d+$")) then return end
 	if checkRoute() and IsInGroup() then C_Timer.After(2, queryFollowStates) end
+	checkLeaderLeft()
 end
 handlers.UNIT_CONNECTION = routeEvent
-local baseNameUpdate = handlers.UNIT_NAME_UPDATE
-function handlers.UNIT_NAME_UPDATE(unit, ...)
-	if baseNameUpdate then baseNameUpdate(unit, ...) end
-	routeEvent(unit)
-end
+handlers.UNIT_NAME_UPDATE = routeEvent
 function handlers.GROUP_ROSTER_UPDATE()
-	-- Follow queries and roles only when someone joins: every roster update resets
-	-- other addons' party state.
+	-- Follow queries and roles only when someone joins or the team's route changed
+	-- (checkRoute): every roster update resets other addons' party state.
 	if not IsInGroup() then
 		HB.wasLeaderPresent = nil  -- a later group starts without a leader to wait for
 		dropQueued(true, false)    -- group messages queued for the group we left
 	end
 	local size = IsInGroup() and GetNumGroupMembers() or 0
-	local grew = size > ffaGroupSize
-	ffaGroupSize = size
+	local grew = size > lastGroupSize
+	lastGroupSize = size
 	local routeChanged = checkRoute()
 	if routeChanged and not grew and IsInGroup() then C_Timer.After(2, queryFollowStates) end
 	if grew then
 		C_Timer.After(2, queryFollowStates)
 		C_Timer.After(1.5, HB.ApplyRoles)
 	end
-	if HB.db.autoLeaveWithLeader and not HB.IAmLeader() and IsInGroup() and HB.Leader() then
-		local present = inGroup(HB.Leader())
-		if HB.wasLeaderPresent and not present then
-			print_("leader left the group, leaving too")
-			C_PartyInfo.LeaveParty()
-		end
-		HB.wasLeaderPresent = present
-	end
+	checkLeaderLeft()
 end
 
 
@@ -1446,9 +1485,13 @@ end
 --   B     toon -> leader       B|done|missing|off|failed|<title>       team, whisper only
 --   G     toon -> toon         G|<id>|<i>|<n>|<piece> (profiles sent)   team, whisper only
 --   V     toon -> toon         V|<area> (window size; empty: unknown)   team, whisper only, raid only
--- Group kinds count only on the group channel. W, Y and K go out as addon whispers
--- (0.9.0 and later); they are also taken from the group channel, where older
--- versions send them. Anything else (older HELLO messages included) is dropped.
+--   N     toon -> leader       N|<h|o|u>|<map>|<x>|<y>|<src>|<age>|<name> (Nodes.lua)   team, whisper only
+--   I     healer -> team       I|<id>|<target>|<amount>|<ms>, I|<id>|- (Heals.lua)       team
+-- A kind counts on the group channel, and as an addon whisper only when it is in
+-- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M); B, N, G and V never on the group
+-- channel. S and M go by whisper when the group has someone outside the team; W, Y
+-- and K went on the group channel in versions before 0.9.0 and are still taken there.
+-- Anything else (older HELLO messages included) is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
@@ -1474,7 +1517,7 @@ HB.modules = modules
 -- into a module takes its kind or word out of these lists in the same change, so
 -- each kind and word has one owner.
 local CORE_KINDS = {
-	M = true, R = true, F = true, T = true, S = true,
+	M = true, R = true, F = true, T = true, S = true, V = true,
 }
 local CORE_WORDS = {}
 for w in ("leader accept role team "
@@ -1875,7 +1918,7 @@ SlashCmdList.HAPLOBOX = function(input)
 	if slashHandlers[cmd] then
 		slashHandlers[cmd].run(rest)
 	elseif cmd == "leader" then
-		HB.SetLeaderName(rest ~= "" and rest or HB.UnitIdent("target"))
+		if rest ~= "" then HB.SetLeaderName(rest) else HB.SetLeaderName(HB.UnitIdent("target"), true) end
 	elseif cmd == "accept" then
 		HB.AcceptTeam()
 	elseif cmd == "profile" then
