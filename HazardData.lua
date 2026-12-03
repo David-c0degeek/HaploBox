@@ -1,7 +1,8 @@
 -- Hazard spells for Hazards.lua: harmful effects players get from standing in
 -- something avoidable. Built for HaploBox from public game data (Wowhead Classic spell
--- pages, checked 2026-12-03: each has a duration and periodic damage on players in
--- the area). Tune it in game with /hb hazards seen | add | ignore.
+-- pages, checked 2026-12-03: each leaves an aura with a duration on players in the
+-- area, mostly periodic damage; Sand Trap is an instant hit with a lingering hit
+-- penalty). Tune it in game with /hb hazards seen | add | ignore.
 -- [scope][spellID] = { stack = true when more stacks should warn again }
 -- scope 0: everywhere; any other number: that instance (GetInstanceInfo's instance ID).
 HaploBox.HazardData = {
