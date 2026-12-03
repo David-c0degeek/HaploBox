@@ -100,15 +100,17 @@ end
 refreshLabels = function()
 	for _, h in ipairs(hits) do h:Hide() h.item = nil end
 	if not active then return end
-	local by, targets = {}, {}
+	local by, targets, menus = {}, {}, {}
 	for _, e in ipairs(HB.ClickBindings()) do
 		if e.kind == "target" then targets[#targets + 1] = shortOf(e) end
+		if e.kind == "menu" then menus[#menus + 1] = shortOf(e) end
 		if e.kind == "spell" then
 			local k = e.value:lower()
 			by[k] = (by[k] and (by[k] .. " ") or "") .. shortOf(e)
 		end
 	end
 	overlay.target.label:SetText(#targets > 0 and ("|cff33ff99" .. table.concat(targets, " ") .. "|r") or "")
+	overlay.menu.label:SetText(#menus > 0 and ("|cff33ff99" .. table.concat(menus, " ") .. "|r") or "")
 	local lines, all = {}, HB.ClickBindings()
 	for i, e in ipairs(all) do
 		if i > MAX_LINES then lines[#lines + 1] = "... and " .. (#all - MAX_LINES) .. " more (/hb click list)" break end
@@ -116,7 +118,7 @@ refreshLabels = function()
 	end
 	local panel = overlay.panel
 	panel.list:SetText(#lines > 0 and table.concat(lines, "\n") or "No bindings yet: a left click targets, a right click opens the menu.")
-	panel:SetHeight(110 + 12 * math.max(1, #lines))
+	panel:SetHeight(134 + 12 * math.max(1, #lines))
 	local n = 0
 	for _, f in ipairs(items()) do
 		local name, id = spellOf(f)
@@ -154,7 +156,7 @@ local function toggleBinding(n, kind, value)
 	if e then
 		say(HB.DescribeClickBinding(e))
 		if n == 1 and mods == "" and kind ~= "target" then say("a plain left click on the team rows casts it now instead of targeting") end
-		if n == 2 and mods == "" then say("a plain right click on the team rows no longer opens the menu") end
+		if n == 2 and mods == "" and kind ~= "menu" then say("a plain right click on the team rows no longer opens the menu (click Menu with Shift+Right, for example, to put it there)") end
 	else
 		say(why)
 	end
@@ -174,6 +176,11 @@ local function onTargetTile(_, button)
 	if InCombatLockdown() then HB.StopClickBind() return end
 	local n = BUTTON_N[button]
 	if n then toggleBinding(n, "target", "") end
+end
+local function onMenuTile(_, button)
+	if InCombatLockdown() then HB.StopClickBind() return end
+	local n = BUTTON_N[button]
+	if n then toggleBinding(n, "menu", "") end
 end
 
 local function create()
@@ -199,7 +206,7 @@ local function create()
 	p.help:SetPoint("TOPLEFT", 8, -32)
 	p.help:SetWidth(PANEL_W - 16)
 	p.help:SetJustifyH("LEFT")
-	p.help:SetText("Click a spell in the spellbook with the mouse button and keys that should cast it on the team rows. The same click again removes it.")
+	p.help:SetText("Click a spell in the spellbook with the mouse button and keys that should cast it on the team rows. Target and Menu work the same way. The same click again removes it.")
 	-- a tile for "target the row", bound the same way as a spell
 	local t = HB.UI.Button(p, "Target", 70, 20)
 	t:SetPoint("TOPLEFT", p.help, "BOTTOMLEFT", 0, -8)
@@ -208,8 +215,16 @@ local function create()
 	t.label = t:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
 	t.label:SetPoint("LEFT", t, "RIGHT", 6, 0)
 	overlay.target = t
+	-- and one for the unit's menu (trade, whisper, inspect)
+	local mt = HB.UI.Button(p, "Menu", 70, 20)
+	mt:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -4)
+	mt:RegisterForClicks("AnyUp")
+	mt:SetScript("OnMouseDown", onMenuTile)
+	mt.label = mt:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
+	mt.label:SetPoint("LEFT", mt, "RIGHT", 6, 0)
+	overlay.menu = mt
 	p.list = p:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	p.list:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
+	p.list:SetPoint("TOPLEFT", mt, "BOTTOMLEFT", 0, -8)
 	p.list:SetWidth(PANEL_W - 16)
 	p.list:SetJustifyH("LEFT")
 	p:Hide()

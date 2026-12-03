@@ -256,3 +256,16 @@ test("the entry button shows with the spellbook tab only, not with talents", fun
 	for _, fn in ipairs(sb.hooks.OnShow) do fn() end
 	eq(HB.ClickBindEntryShown(), true, "back on the spellbook")
 end)
+
+test("the Menu tile binds the unit menu like a spell", function()
+	setup()
+	HB.StartClickBind()
+	IsAltKeyDown = function() return false end
+	IsControlKeyDown = function() return false end
+	W.shift = true
+	local m = HaploBoxClickBind.menu
+	m.scripts.OnMouseDown(m, "RightButton")
+	eq(HB.ClickBindings()[1].kind, "menu", "bound")
+	eq(m.label.text, "|cff33ff99S-R|r", "the tile shows it")
+	W.shift = false
+end)

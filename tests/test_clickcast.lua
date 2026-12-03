@@ -148,7 +148,7 @@ test("one binding per button and modifiers; bad saved entries are dropped", func
 		{ button = 2, mods = "shift-", kind = "spell", value = "Renew" },
 		{ button = 9, mods = "", kind = "spell", value = "Heal" },
 		{ button = 1, mods = "meta-", kind = "spell", value = "Heal" },
-		{ button = 1, mods = "", kind = "menu", value = "x" },
+		{ button = 1, mods = "", kind = "trade", value = "x" },
 		{ button = 1, mods = "", kind = "spell", value = "   " },
 		"junk",
 	})
@@ -335,4 +335,31 @@ test("Target on the plain left click keeps the game's own target action", functi
 	local r = setup({ { button = 1, mods = "", kind = "target" } })
 	eq(r.attrs.type1, "target", "native target (spell and item cursors still drop on the unit)")
 	eq(r.attrs.macrotext1, nil, "no macro")
+end)
+
+test("Menu: Shift+Right opens the row's unit menu while plain right casts Renew", function()
+	local r = setup()
+	local opened = {}
+	UnitPopup_OpenMenu = function(which, ctx) opened[#opened + 1] = { which = which, unit = ctx.unit, owner = ctx.ownerFrame } end
+	HB.AddClickBinding(2, "", "spell", "Renew")
+	local e = HB.AddClickBinding(2, "shift", "menu")
+	eq(e.kind, "menu", "a menu binding")
+	eq(HB.DescribeClickBinding(e), "Shift+Right: Menu", "described")
+	eq(r.attrs.type2, "spell", "plain right: the spell")
+	eq(r.attrs["shift-type2"], "hbmenu", "shift right: our menu type")
+	eq(type(rawget(r, "hbmenu")), "function", "the game finds it by the type name")
+	r.hbmenu(r, "party1", "RightButton")
+	eq(opened[1].which, "PARTY", "the party member's menu")
+	eq(opened[1].unit, "party1", "for that unit")
+	eq(opened[1].owner, r, "on the row")
+	r.hbmenu(r, "player", "RightButton")
+	eq(opened[2].which, "SELF", "own menu on the player's row")
+	UnitPopup_OpenMenu = nil
+end)
+
+test("Menu by slash and from the spellbook panel", function()
+	setup()
+	SlashCmdList.HAPLOBOX("click add 2 shift- menu")
+	eq(HB.ClickBindings()[1].kind, "menu", "slash")
+	eq(HB.ClickBindings()[1].mods, "shift-", "with shift")
 end)

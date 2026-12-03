@@ -54,6 +54,8 @@ local function clean(e)
 	if not mods then return nil end
 	-- target: the hovered row's unit becomes the target (any button and modifiers)
 	if e.kind == "target" then return { button = n, mods = mods, kind = "target", value = "" } end
+	-- menu: the hovered row's unit menu (trade, whisper, inspect), on any button and modifiers
+	if e.kind == "menu" then return { button = n, mods = mods, kind = "menu", value = "" } end
 	if e.kind ~= "spell" and e.kind ~= "macro" then return nil end
 	if type(e.value) ~= "string" then return nil end
 	local v = e.value:gsub("^%s+", ""):gsub("%s+$", "")
@@ -83,7 +85,7 @@ HB.ClickBindings = list
 
 local function describe(e)
 	local mods = e.mods:gsub("(%a+)%-", function(m) return m:sub(1, 1):upper() .. m:sub(2) .. "+" end)
-	local what = e.kind == "target" and "Target" or e.kind == "macro" and ("macro " .. e.value) or e.value
+	local what = e.kind == "target" and "Target" or e.kind == "menu" and "Menu" or e.kind == "macro" and ("macro " .. e.value) or e.value
 	return mods .. BUTTON_TEXT[e.button] .. ": " .. what
 end
 HB.DescribeClickBinding = describe
@@ -110,6 +112,29 @@ local function clearOurs(f)
 	f:SetAttribute("*type2", "togglemenu")   -- and right click: the unit's menu
 end
 
+-- The unit's menu, chosen the way the game does for unit frames. Our own click type:
+-- the game drops its "menu"/"togglemenu" types on clicks without one of its own
+-- interaction bindings (Shift+Right has none), but runs a frame function by type name.
+local function menuKind(unit)
+	if unit:match("^party%d$") then return "PARTY" end
+	if UnitIsUnit(unit, "player") then return "SELF" end
+	if UnitIsUnit(unit, "pet") then return "PET" end
+	if UnitIsOtherPlayersPet and UnitIsOtherPlayersPet(unit) then return "OTHERPET" end
+	if UnitIsPlayer(unit) then
+		if UnitInRaid(unit) then return "RAID_PLAYER" end
+		if UnitInParty(unit) then return "PARTY" end
+		return "PLAYER"
+	end
+	if UnitIsUnit(unit, "target") then return "TARGET" end
+end
+local function openMenu(self, unit)
+	if type(unit) ~= "string" or not UnitExists(unit) or not UnitPopup_OpenMenu then return end
+	if SpellIsTargeting and SpellIsTargeting() then SpellStopTargeting() return end
+	local ok, which = pcall(menuKind, unit:lower())
+	if ok and which then pcall(UnitPopup_OpenMenu, which, { ownerFrame = self, unit = unit }) end
+end
+HB.OpenUnitMenu = openMenu
+
 local function write(f, binds)
 	local keys = {}
 	local function set(k, v) f:SetAttribute(k, v) keys[#keys + 1] = k end
@@ -123,6 +148,9 @@ local function write(f, binds)
 		elseif e.kind == "target" then
 			set(e.mods .. "type" .. n, "macro")
 			set(e.mods .. "macrotext" .. n, TARGET_MACRO)
+		elseif e.kind == "menu" then
+			f.hbmenu = openMenu   -- the game calls it by the type name
+			set(e.mods .. "type" .. n, "hbmenu")
 		elseif e.kind == "spell" then
 			set(e.mods .. "type" .. n, "spell")
 			set(e.mods .. "spell" .. n, e.value)
@@ -280,7 +308,7 @@ local MOD_TEXT = { [""] = "no modifier", ["shift-"] = "Shift", ["ctrl-"] = "Ctrl
 	["ctrl-shift-"] = "Ctrl+Shift", ["alt-shift-"] = "Alt+Shift", ["alt-ctrl-"] = "Alt+Ctrl", ["alt-ctrl-shift-"] = "Alt+Ctrl+Shift" }
 local BUTTON_CHOICES, BUTTON_TEXT_BY_N = {}, {}
 for i, t in ipairs(BUTTON_TEXT) do BUTTON_CHOICES[i] = i BUTTON_TEXT_BY_N[i] = t end
-local KIND_TEXT = { spell = "spell", macro = "macro", target = "Target" }
+local KIND_TEXT = { spell = "spell", macro = "macro", target = "Target", menu = "Menu" }
 
 function HB.BuildClickEditor(parent, y, width)
 	local UI = HB.UI
@@ -319,7 +347,7 @@ function HB.BuildClickEditor(parent, y, width)
 	ed.button:SetPoint("LEFT")
 	ed.mods = UI.Dropdown(row2, 130, MOD_CHOICES, MOD_TEXT, function(v) ed.form.mods = v ed.mods:SetValue(v) end)
 	ed.mods:SetPoint("LEFT", ed.button, "RIGHT", 6, 0)
-	ed.kind = UI.Dropdown(row2, 80, { "spell", "macro", "target" }, KIND_TEXT, function(v) ed.form.kind = v ed.kind:SetValue(v) end)
+	ed.kind = UI.Dropdown(row2, 80, { "spell", "macro", "target", "menu" }, KIND_TEXT, function(v) ed.form.kind = v ed.kind:SetValue(v) end)
 	ed.kind:SetPoint("LEFT", ed.mods, "RIGHT", 6, 0)
 	local row3 = line(22)
 	ed.value = UI.Input(row3, width - 110, "spell name, or macro text")
@@ -370,7 +398,7 @@ function HB.BuildClickEditor(parent, y, width)
 	return y, ed.refresh, ed
 end
 
--- /hb click list | add <1-5> [alt-ctrl-shift-] spell <name> | add ... macro <text> | remove <n> | clear
+-- /hb click list | add <1-5> [alt-ctrl-shift-] spell <name> | add ... macro <text> | add ... target|menu | remove <n> | clear
 local function command(rest)
 	local verb, args = (rest or ""):match("^(%S*)%s*(.-)$")
 	verb = verb:lower()
@@ -380,7 +408,8 @@ local function command(rest)
 		local m, after = (tail or ""):match("^([%a%-%+]+%-)%s+(.+)$")
 		if m and normMods(m:gsub("[%-%+]", " ")) then mods, tail = normMods(m:gsub("[%-%+]", " ")), after end
 		local kind, value = (tail or ""):match("^(%a+)%s+(.+)$")
-		if not kind and (tail or ""):lower():match("^%s*target%s*$") then kind = "target" end
+		local bare = (tail or ""):lower():match("^%s*(%a+)%s*$")
+		if not kind and (bare == "target" or bare == "menu") then kind = bare end
 		local e, why = HB.AddClickBinding(button, mods, kind and kind:lower(), value)
 		if e then HB.print("click-casting: " .. describe(e)) else HB.print("click-casting: " .. why) end
 	elseif verb == "remove" then
@@ -408,7 +437,7 @@ function M:OnEnable()
 	-- the game's click-binding window hides its highlights when it closes: check again
 	self:RegisterEvent("CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN", function(shown) if shown == false then reportConflicts() end end)
 	if HB.SetupClickBind then HB.SetupClickBind(self) end
-	self:RegisterSlash("click", command, "list | add <1-5> [shift-ctrl-alt-] spell <name> | add <1-5> [mods] macro <text> | add <1-5> [mods] target | remove <n> | clear - click-casting on HaploBox frames")
+	self:RegisterSlash("click", command, "list | add <1-5> [shift-ctrl-alt-] spell <name> | add <1-5> [mods] macro <text> | add <1-5> [mods] target | add <1-5> [mods] menu | remove <n> | clear - click-casting on HaploBox frames")
 	-- a row made later (the group header, a bigger team): bound like the others
 	table.insert(HB.RowHooks.create, function(r)
 		if r.awayRow then return end
