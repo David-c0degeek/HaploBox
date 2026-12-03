@@ -36,8 +36,8 @@ local DEFAULTS = {
 		bagsFull     = false,
 		ammoLow      = false,
 		suppliesLow  = false,
-		hazardSelf     = "Sound\\Interface\\RaidWarning.ogg",       -- played by the game: a file path or file:<id> only
-		hazardFollower = "Sound\\Interface\\AlarmClockWarning3.ogg",
+		hazardSelf     = "file:567458",  -- played by the game: a file ID or path only (alarmclockwarning3.ogg)
+		hazardFollower = "file:567399",  -- alarmclockwarning2.ogg
 	},
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
 	autoRoleCheck       = true,
@@ -742,6 +742,28 @@ local function bagSpace()
 	return free, total
 end
 
+-- Bags that suddenly read 0 free (during a loading screen, or for a moment while the
+-- bags reload, e.g. after the Hearthstone) are not full: a drop to 0 counts only once
+-- it has held for 2 seconds outside a loading screen; until then the last count stays.
+local loadingScreen, zeroSince, steadyFree, steadyTotal = false, nil, nil, nil
+local function steadyBagSpace()
+	-- during a loading screen the bags are not read at all: the last reading stays
+	if loadingScreen then return steadyFree, steadyTotal end
+	local free, total = bagSpace()
+	if free == 0 and total and total > 0 and steadyFree and steadyFree > 0 then
+		local now = GetTime()
+		if not zeroSince then
+			zeroSince = now
+			C_Timer.After(2.1, function() if HB.RecheckStats then HB.RecheckStats() end end)
+		end
+		if now - zeroSince < 2 then return steadyFree, steadyTotal end
+	else
+		zeroSince = nil
+	end
+	steadyFree, steadyTotal = free, total
+	return free, total
+end
+
 -- Ammo left: the count of the item in the ammo slot (the game counts every stack of
 -- it in the bags). Nothing there: 0 when the ranged weapon takes ammo (bow, gun,
 -- crossbow), else nil. nil also when the client or the item data cannot tell.
@@ -792,7 +814,7 @@ local function myStats()
 		s.rest = num(GetXPExhaustion and GetXPExhaustion()) or 0
 	end
 	s.copper = num(GetMoney and GetMoney())
-	s.free, s.slots = bagSpace()
+	s.free, s.slots = steadyBagSpace()
 	s.ammo = ammoCount()
 	if HB.SupplyCounts then s.water, s.food, s.stones = HB.SupplyCounts() end
 	return s
@@ -900,6 +922,8 @@ local function updateMyStats()
 		flushStats()
 	end)
 end
+HB.RecheckStats = updateMyStats
+function handlers.PLAYER_LEAVING_WORLD() loadingScreen = true end
 for _, e in ipairs({ "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "UPDATE_EXHAUSTION", "PLAYER_MONEY",
 	"BAG_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED" }) do
 	handlers[e] = updateMyStats
@@ -1026,6 +1050,7 @@ function handlers.ADDON_LOADED(name)
 end
 
 function handlers.PLAYER_ENTERING_WORLD()
+	loadingScreen, zeroSince = false, nil
 	C_Timer.After(3, queryFollowStates)
 	updateMyStats()
 end
@@ -1477,7 +1502,7 @@ function HB.OptionEffects(key, value)
 	if key == "castAssist" and HB.UpdateCastButtons then HB.UpdateCastButtons() end
 	if (key == "dispelRows" or key == "decurseBar" or key == "decurseVertical") and HB.UpdateDispels then HB.UpdateDispels() end
 	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
-	if key == "tradeFill" and HB.RevalidateTrade then HB.RevalidateTrade() end
+	if (key == "tradeFill" or key == "tradeAutoFill") and HB.RevalidateTrade then HB.RevalidateTrade() end
 	if key:match("^hazard") and HB.RefreshHazards then HB.RefreshHazards() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
 end

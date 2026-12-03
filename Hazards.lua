@@ -250,7 +250,22 @@ local function command(rest)
 	end
 end
 
+-- the first defaults were game file paths the client does not play: move them to IDs
+local OLD_DEFAULTS = {
+	hazardSelf = { ["Sound\\Interface\\RaidWarning.ogg"] = "file:567458" },
+	hazardFollower = { ["Sound\\Interface\\AlarmClockWarning3.ogg"] = "file:567399" },
+}
+local function migrateSounds()
+	local snd = HB.db and HB.db.sounds
+	if not snd then return end
+	for key, map in pairs(OLD_DEFAULTS) do
+		if map[snd[key]] then snd[key] = map[snd[key]] end
+	end
+end
+
 function M:OnEnable()
+	migrateSounds()
+	self:RegisterCallback("ProfileChanged", migrateSounds)
 	for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED" }) do
 		self:RegisterEvent(e, refresh)
 	end

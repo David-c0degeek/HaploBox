@@ -71,11 +71,13 @@ local function setup(opts)
 	W.me = "Haplo"
 	W.classOf = { Elya = "PRIEST", Nyra = "WARRIOR", Mallory = "PRIEST" }
 	W.known = opts.known or { [10140] = true, [10139] = true, [6127] = true, [28612] = true, [6129] = true }
-	W.bags = opts.bags or { [0] = { [1] = { id = WATER, count = 40 }, [2] = { id = FOOD, count = 20 }, [3] = { id = WATER25, count = 20 } } }
+	W.bags = opts.bags or { [0] = { [1] = { id = WATER, count = 40 }, [2] = { id = FOOD, count = 40 }, [3] = { id = WATER25, count = 20 } } }
 	W.trade, W.cursor, W.clicks, W.cleared, W.splits = {}, nil, 0, 0, 0
 	W.npcLevel = opts.level or 60
 	party("Elya", "Nyra", "Mallory")
-	login(opts.db or {}, { leader = "Haplo", order = { "Haplo", "Elya", "Nyra" }, roles = {} })
+	local db = opts.db or {}
+	if db.tradeAutoFill == nil then db.tradeAutoFill = false end   -- the Give tests click by hand
+	login(db, { leader = "Haplo", order = { "Haplo", "Elya", "Nyra" }, roles = {} })
 end
 local function openTrade(who)
 	W.units.NPC = who
@@ -106,10 +108,13 @@ test("the mage keeps 20 water of its own", function()
 	openTrade("Elya")
 	give()
 	eq(W.trade[1].qty, 5, "only 5 to spare")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	give()
+	eq(W.trade[2], nil, "the mage keeps its 20 food too")
 end)
 
 test("the reserve holds across two partial stacks and what is already offered", function()
-	setup({ bags = { [0] = { [1] = { id = WATER, count = 15 }, [2] = { id = WATER, count = 15 }, [3] = { id = FOOD, count = 20 } } } })
+	setup({ bags = { [0] = { [1] = { id = WATER, count = 15 }, [2] = { id = WATER, count = 15 }, [3] = { id = FOOD, count = 40 } } } })
 	openTrade("Elya")
 	give()
 	eq(W.trade[1].qty, 10, "30 carried, 20 kept: 10")
@@ -310,4 +315,108 @@ test("switching the option on during a trade opened with it off shows the panel"
 	HB.SetOption("tradeFill", true)
 	eq(HaploBoxTradePanel.shown, true, "shown")
 	eq(HaploBoxConjure1.attrs.type, "spell", "armed")
+end)
+
+-- ---------------------------------------------------------------- auto-fill
+local function auto(opts)
+	opts = opts or {}
+	opts.db = opts.db or {}
+	opts.db.tradeAutoFill = true
+	setup(opts)
+end
+
+test("auto-fill: the trade fills itself when it opens, confirmation by confirmation", function()
+	auto({ bags = { [0] = { [1] = { id = WATER, count = 40 }, [2] = { id = FOOD, count = 40 } } } })
+	openTrade("Elya")
+	eq(W.trade[1] and W.trade[1].id, WATER, "water at once (the slot showed it at once)")
+	eq(W.trade[2] and W.trade[2].id, FOOD, "then food")
+	eq(W.clicks, 2, "nothing more")
+end)
+
+test("auto-fill: a late confirmation takes one more step, a duplicate none", function()
+	auto({ bags = { [0] = { [1] = { id = WATER, count = 40 }, [2] = { id = FOOD, count = 40 } } } })
+	W.tradeDelay = true
+	openTrade("Elya")
+	eq(W.clicks, 1, "one placed, waiting")
+	W.tradeDelay = nil
+	W.trade[1] = { id = WATER, qty = 20 }
+	W.cursor = nil
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	eq(W.clicks, 2, "the next step after the confirmation")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	fire("BAG_UPDATE_DELAYED")
+	eq(W.clicks, 2, "a duplicate notice adds nothing")
+end)
+
+test("auto-fill: a delayed event of a closed trade never fills the next one", function()
+	auto()
+	W.tradeDelay = true
+	openTrade("Elya")
+	eq(W.clicks, 1, "one placed")
+	fire("TRADE_CLOSED")
+	W.tradeDelay, W.cursor, W.trade = true, nil, {}
+	W.bags[0][1].locked, W.bags[0][1].count = nil, 40
+	W.units.NPC = "Nyra"
+	W.autoFillOff = true
+	HB.SetOption("tradeAutoFill", false)
+	fire("TRADE_SHOW")
+	W.trade[1] = { id = WATER, qty = 20 }
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	eq(W.clicks, 1, "no step for the new trade from the old one's event")
+end)
+
+test("auto-fill: waits for the trade window to show", function()
+	auto()
+	local hooks = {}
+	TradeFrame = { shown = false, IsShown = function(self) return self.shown end,
+		HookScript = function(_, k, fn) hooks[k] = fn end }
+	openTrade("Elya")
+	eq(W.clicks, 0, "not before the window shows")
+	TradeFrame.shown = true
+	hooks.OnShow()
+	eq(W.clicks >= 1, true, "filled once it shows")
+	TradeFrame = nil
+end)
+
+test("auto-fill: off, or in combat, fills nothing", function()
+	setup()
+	openTrade("Elya")
+	eq(W.clicks, 0, "off by option")
+	auto()
+	W.combat = true
+	openTrade("Elya")
+	W.combat = false
+	eq(W.clicks, 0, "combat")
+end)
+
+test("auto-fill: once it stops, a later confirmation never restarts it", function()
+	auto()
+	W.otherCursor = true
+	openTrade("Elya")
+	eq(W.clicks, 0, "stopped: a foreign cursor")
+	W.otherCursor = nil
+	W.tradeDelay = true
+	give()   -- the player goes on by hand
+	eq(W.clicks, 1, "one by hand")
+	W.tradeDelay = nil
+	W.trade[1] = { id = WATER, qty = 20 }
+	W.cursor = nil
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	eq(W.clicks, 1, "no automatic step after a manual one")
+end)
+
+test("auto-fill: switched off during a trade, it stays idle there even when switched on again", function()
+	auto()
+	W.tradeDelay = true
+	openTrade("Elya")
+	eq(W.clicks, 1, "one placed, waiting")
+	HB.SetOption("tradeAutoFill", false)
+	W.tradeDelay = nil
+	W.trade[1] = { id = WATER, qty = 20 }
+	W.cursor = nil
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	HB.SetOption("tradeAutoFill", true)
+	fire("BAG_UPDATE_DELAYED")
+	eq(W.clicks, 1, "idle until a new trade")
+	eq(HB.TradeState().pending, nil, "the placed stack still counted")
 end)

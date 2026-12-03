@@ -14,6 +14,8 @@ local M = HB.NewModule("supplies", {
 		teamShowSupplies = true,  -- team frame: conjured water, food and healthstones per member
 		supplyAlert = true,       -- leader: a member who needs water or food is low (below 5) or out
 		tradeFill = true,         -- conjurer: Give and Conjure buttons by a trade with a team member
+		tradeAutoFill = true,     -- conjurer: fill that trade as soon as it opens
+		tradeReserve = "20",      -- mage: water and food of its own never given away
 	},
 	options = {
 		frame = {
@@ -25,6 +27,10 @@ local M = HB.NewModule("supplies", {
 				help = "Below 5 and at 0, once each; only while a mage is in the team." },
 			{ "tradeFill", "toggle", "Mage and warlock: Give and Conjure buttons by a trade with a team member",
 				help = "Give puts one stack per click (water 20, food 20, one healthstone, as the member needs); Conjure makes more. You still accept the trade yourself." },
+			{ "tradeAutoFill", "toggle", "Fill the trade as soon as it opens",
+				help = "What the member needs goes in by itself, in a rank they can use; Give adds more by hand. Never in combat; you still accept." },
+			{ "tradeReserve", "cycle", "Mage: keep this much water and food of my own", choices = { "0", "10", "20", "40" },
+				text = { ["0"] = "none", ["10"] = "10", ["20"] = "20", ["40"] = "40" } },
 		},
 	},
 })
@@ -170,7 +176,7 @@ end
 -- trade stays the player's own click. Every click re-checks the trade, the partner,
 -- the bag slot and the cursor; nothing happens on its own.
 local GIVE = { water = 20, food = 20, stones = 1 }   -- Water Dispenser's defaults (D013)
-local MAGE_KEEPS = 20                                -- the mage's own water
+local function reserve() return math.max(0, math.floor(tonumber(HB.db.tradeReserve) or 20)) end
 local CONJURE = {  -- [spellId] = item rank's use level, highest first per kind
 	water = { { 468766, 55 }, { 10140, 55 }, { 10139, 45 }, { 10138, 35 }, { 6127, 25 }, { 5506, 15 }, { 5505, 5 }, { 5504, 1 } },
 	food = { { 28612, 55 }, { 10145, 45 }, { 10144, 35 }, { 6129, 25 }, { 990, 15 }, { 597, 5 }, { 587, 1 } },
@@ -294,7 +300,9 @@ local function resolvePending()
 	if not ok or not okL then return end
 	if itemIdOf(link) == p.id and qty == p.count then
 		trade.pending = nil
+		trade.advance = p.session   -- auto-fill may take the next step, once
 		setStatus("Gave " .. p.count .. ".")
+		return "counted"
 	elseif name == nil and link == nil and cursorEmpty() then
 		-- only an observed return counts: the same item and its whole count back in its
 		-- bag slot, unlocked (a split's remainder alone is not a return)
@@ -302,6 +310,7 @@ local function resolvePending()
 		if id == p.id and n == p.srcCount and locked == false then
 			trade.pending = nil
 			setStatus("That stack did not go in: click again.")
+			return "returned"
 		end
 	end
 end
@@ -317,14 +326,15 @@ end
 
 local function tradeWindowShown() return not TradeFrame or (TradeFrame.IsShown and TradeFrame:IsShown()) end
 
--- One Give click: one stack, or nothing with the reason.
-function HB.TradeGive()
+-- One step: one stack, or nothing with the reason. Returns "placed", "done" or nil.
+local function give()
 	if not (M.enabled and HB.db.tradeFill) then return end
 	local session = trade.session
 	local n, lvl, class = tradeStillValid(session)
 	if not n or not tradeWindowShown() then setStatus("Not a team trade any more.") return end
 	resolvePending()
 	resolveSplit()
+	trade.advance = nil   -- this step is the next one
 	if trade.pending or trade.splitWait then setStatus("Waiting for the last stack to land.") return end
 	if (CursorHasItem and CursorHasItem()) or (GetCursorInfo and GetCursorInfo()) then
 		setStatus("Empty the cursor first.") return
@@ -337,9 +347,9 @@ function HB.TradeGive()
 		local want = needs(class, kind) and GIVE[kind] or 0
 		if kind == "stones" then want = (class ~= "WARLOCK") and GIVE.stones or 0 end
 		local need = want - have[kind]
-		if need > 0 and kind == "water" and myClass() == "MAGE" then
-			local left = spare("water")   -- unknown: give none, the reserve cannot be checked
-			need = left and math.min(need, left - MAGE_KEEPS) or 0
+		if need > 0 and (kind == "water" or kind == "food") and myClass() == "MAGE" then
+			local left = spare(kind)   -- unknown: give none, the reserve cannot be checked
+			need = left and math.min(need, left - reserve()) or 0
 		end
 		if need > 0 then
 			local st = bestStack(kind, lvl)
@@ -371,20 +381,48 @@ function HB.TradeGive()
 			trade.pending = { slot = empty, id = st.id, count = take, session = session, bag = st.bag, bslot = st.slot, srcCount = count }
 			ClickTradeButton(empty)
 			setStatus("Placing " .. take .. " " .. kind .. "...")
-			return
+			return "placed"
 		end
 	end
 	setStatus(HB.ShortName(n) .. " has all they need from you.")
+	return "done"
+end
+-- a Give click: the player takes over, auto-fill stops for this trade
+function HB.TradeGive()
+	trade.autoSession, trade.advance = nil, nil
+	give()
+end
+
+-- Auto-fill: one driver per trade. It takes a step, and another only after the last
+-- stack was seen in the trade slot (a confirmation counted once); never re-entered,
+-- never for an older trade, no timers. Anything else stops it; Give goes on by hand.
+local function autoStep(session)
+	if trade.autoBusy or not (M.enabled and HB.db.tradeFill and HB.db.tradeAutoFill) then return end
+	if not trade.open or trade.autoSession ~= session or trade.session ~= session then return end
+	trade.autoBusy = true
+	for _ = 1, TRADE_SLOTS do
+		-- anything but a placed stack ends auto-fill for this trade (Give goes on by hand)
+		if give() ~= "placed" then trade.autoSession = nil break end
+		resolvePending()   -- a confirmation that came at once
+		if trade.advance ~= session then break end   -- waits for its own stack only
+	end
+	trade.autoBusy = false
+end
+-- a confirmation that came later: the driver goes on, once
+local function advanceLater()
+	if trade.advance and trade.advance == trade.session and not trade.autoBusy then autoStep(trade.session) end
 end
 
 -- the trade window and the bags tell what landed; each is read, never assumed
 local function onTradeItemChanged(slot)
 	local p = trade.pending
 	if p and slot == p.slot then resolvePending() end
+	advanceLater()
 end
 local function onBagsChanged()
 	resolveSplit()
 	resolvePending()
+	advanceLater()
 end
 
 -- ---------------------------------------------------------------- conjure buttons
@@ -463,6 +501,8 @@ end
 -- panel shown or hidden and buttons armed or cleared to match the trade; out of combat
 -- (in combat the trade window hides the panel and the secure state disarms the buttons)
 local function revalidate()
+	-- auto-fill switched off ends it for this trade; switching it on again waits for a new one
+	if not (HB.db.tradeFill and HB.db.tradeAutoFill) then trade.autoSession, trade.advance = nil, nil end
 	if InCombatLockdown() then return end
 	local ok = trade.open and HB.db.tradeFill and M.enabled
 	if ok then
@@ -483,6 +523,7 @@ HB.RevalidateTrade = revalidate
 local function onTradeShow()
 	trade.session = trade.session + 1
 	trade.open, trade.partner, trade.pending, trade.splitWait = false, nil, nil, nil
+	trade.autoSession, trade.advance = nil, nil
 	local n = partner()
 	-- the trade is recorded whatever the option says; revalidate applies the option
 	if MAKES[myClass() or ""] and n and HB.IsTeamName(n) and not InCombatLockdown() then
@@ -490,11 +531,25 @@ local function onTradeShow()
 	end
 	revalidate()
 	if trade.open and panel then setStatus("Give: one stack per click. Trade stays your click.") end
+	if trade.open and HB.db.tradeFill and HB.db.tradeAutoFill then
+		local session = trade.session
+		trade.autoSession = session
+		if tradeWindowShown() then
+			autoStep(session)
+		elseif TradeFrame and TradeFrame.HookScript and not trade.hooked then
+			-- the trade window shows after TRADE_SHOW: the first step waits for it
+			trade.hooked = true
+			TradeFrame:HookScript("OnShow", function()
+				if trade.open and trade.autoSession == trade.session then autoStep(trade.session) end
+			end)
+		end
+	end
 end
 
 local function onTradeClosed()
 	trade.session = trade.session + 1
 	trade.open, trade.partner, trade.pending, trade.splitWait = false, nil, nil, nil
+	trade.autoSession, trade.advance = nil, nil
 	revalidate()   -- in combat: the closed trade window hides the panel; cleared at regen
 end
 HB.TradeState = function() return trade end

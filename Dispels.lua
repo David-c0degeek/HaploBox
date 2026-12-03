@@ -117,26 +117,30 @@ local plan, curable = {}, {}
 local pending = false     -- changes wait for the end of combat
 local cues = {}           -- every cue made: { holder, container, unitOf = fn }
 
-local function cueStyle(ab, holder)
+local function cueStyle(ab, holder, fill)
 	ab:EnableMouse(false)
 	ab:ClearAllPoints()
 	ab:SetAllPoints(holder)
 	local t = ab:CreateTexture(nil, "OVERLAY")
 	t:SetAllPoints(ab)
 	local style = Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
+	-- the decurse bar: a white square the game tints in the dispel colour (PreserveAsset);
+	-- without that style, the border like the team rows
+	local preserve = fill and style and style.PreserveAsset
+	if preserve then t:SetColorTexture(1, 1, 1, 0.9) end
 	if ab.ClearDispelTypeTextures then ab:ClearDispelTypeTextures() end
 	if ab.AddDispelTypeTexture then
 		ab:AddDispelTypeTexture(t, {
 			showIcon = false, showWhenHarmful = true, showWhenHelpful = false,
 			showWithoutDispelType = false,
-			style = style and style.Border or nil,
+			style = preserve or (style and style.Border) or nil,
 		})
 	end
 end
 
 -- A cue on a frame: a plain holder (its alpha hides the cue, also in combat) with
 -- an aura container inside. nil when this client has no aura containers.
-local function newCue(parent, unitOf)
+local function newCue(parent, unitOf, fill)
 	local holder = CreateFrame("Frame", nil, parent)
 	holder:SetAllPoints(parent)
 	holder:EnableMouse(false)
@@ -148,7 +152,7 @@ local function newCue(parent, unitOf)
 		c:AddAuraSlot("HB_DISPEL_" .. t, "HARMFUL", {
 			sortMethod = 0, sortDirection = 0,
 			candidateFilters = { includeDispelTypes = {} },
-			initializeFrame = function(ab) cueStyle(ab, holder) end,
+			initializeFrame = function(ab) cueStyle(ab, holder, fill) end,
 		})
 	end
 	local cue = { holder = holder, container = c, unitOf = unitOf }
@@ -206,10 +210,8 @@ local function applyAll()
 	end
 end
 
-local relabelAll  -- the bar's names (below)
 local function checkAll()
 	for _, cue in ipairs(cues) do check(cue) end
-	if relabelAll then relabelAll() end
 end
 
 -- ---------------------------------------------------------------- team rows
@@ -220,25 +222,9 @@ end
 
 -- ---------------------------------------------------------------- decurse bar
 local MAX = 5
-local SIZE, GAP = 30, 3
+local SIZE, GAP = 20, 2   -- small plain squares, no names (the tooltip names the unit)
 local bar, header
 local kids = {}
-
-local function short(name)
-	name = name and name:match("^[^-]+") or ""
-	return name:sub(1, 4)
-end
-
--- The label always names whoever the button casts on now (its unit as the game set
--- it), also in combat; "?" when the name cannot be read.
-local function relabel(b)
-	local unit = b:GetAttribute("unit")
-	if not unit then b.label:SetText("") return end
-	local n = HB.UnitIdent(unit)
-	if type(n) ~= "string" or HB.secret(n) then b.label:SetText("?") return end
-	b.label:SetText(short(n))
-end
-relabelAll = function() for _, b in ipairs(kids) do relabel(b) end end
 
 local function tooltip(b)
 	if not GameTooltip then return end
@@ -261,15 +247,12 @@ local function decorate(b)
 	local bg = b:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetColorTexture(0.1, 0.1, 0.12, 0.85)
-	b.label = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	b.label:SetPoint("CENTER")
-	b.cue = newCue(b, function() return b:GetAttribute("unit") end)
+	b.cue = newCue(b, function() return b:GetAttribute("unit") end, true)
 	if b.cue then b.cue.isBar = true end
 	b:SetScript("OnEnter", tooltip)
 	b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	b:HookScript("OnAttributeChanged", function(self, key, value)
 		if key ~= "unit" then return end
-		relabel(self)
 		if self.cue then
 			if InCombatLockdown() then check(self.cue) else bind(self.cue, barOn) end
 		end
@@ -360,7 +343,6 @@ local function update()
 	plan, curable = HB.DispelPlan()
 	applyBar()
 	applyAll()
-	relabelAll()
 end
 HB.UpdateDispels = update
 HB.DecurseBarFrame = function() return bar or nil end

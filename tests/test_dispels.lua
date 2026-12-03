@@ -108,15 +108,13 @@ test("someone else behind the same party token in combat hides that colour until
 	eq(c.cue.holder.alpha, 1, "shown for Nyra")
 	W.combat = true
 	W.units.party2 = "Brann"  -- Nyra left, Brann (also in the team) took party2: no attribute change
-	eq(c.label.text, "Nyra", "labelled Nyra before")
+	eq(c.label, nil, "no names on the bar")
 	fire("GROUP_ROSTER_UPDATE")
 	eq(c.cue.holder.alpha, 0, "colour hidden: it would belong to the old member")
 	eq(c.cue.container.boundTo, "Nyra", "no container change in combat")
 	eq(c.attrs.unit, "party2", "same token, so the game fired no attribute change")
-	eq(c.label.text, "Bran", "the label names whoever the button casts on, in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(c.label.text, "Bran", "and after combat")
 	eq(c.cue.container.boundTo, "Brann", "colour rebound to the member it casts on")
 	eq(c.cue.holder.alpha, 1, "shown again")
 end)
