@@ -45,7 +45,6 @@ local KINDS = {
 		[9421] = 48, [19012] = 48, [19013] = 48,
 	},
 }
-HB.SupplyItems = KINDS
 local ORDER = { "water", "food", "stones" }
 local LOW = 5
 
@@ -59,7 +58,6 @@ local function needs(class, kind)
 	if kind == "food" then return class ~= "MAGE" end
 	return false  -- healthstones: one each, no "low"
 end
-HB.SupplyNeeds = needs
 
 -- My counts, bags only. A kind is unknown (nil) when any of its items cannot be read,
 -- so a failed read never looks like running out.
@@ -78,10 +76,7 @@ local function counts()
 	return out.water, out.food, out.stones
 end
 
-local function classOf(name)
-	local cache = HB.db.classCache
-	return cache and cache[HB.Norm(name)]
-end
+local function classOf(name) return HB.ClassOf(name) end
 
 -- ---------------------------------------------------------------- team frame text
 local ICON = {
@@ -91,10 +86,11 @@ local ICON = {
 }
 -- The text after bags and ammo. Known counts only; a kind the member does not need is
 -- shown only when they carry some. short: only the kinds that are low or out, for a
--- narrow row (the full counts stay in the unit tooltip and /hb supplies).
-function HB.SupplyText(name, s, short)
+-- narrow row (the full counts stay in the unit tooltip and /hb supplies). unit: the
+-- row's unit when known, so the class is read from it without a group search.
+function HB.SupplyText(name, s, short, unit)
 	if not (M.enabled and HB.db.teamShowSupplies and s) then return "" end
-	local class = classOf(name)
+	local class = HB.ClassOf(name, unit)
 	local parts = {}
 	for _, kind in ipairs(ORDER) do
 		local n = s[kind]

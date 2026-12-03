@@ -104,7 +104,7 @@ local stillTarget = HB.TeamMemberHere
 
 local STATE_TEXT = { sent = "sent", left = "left the group, not sent", failed = "could not be sent" }
 local function report(name, state)
-	HB.print("profiles to |cffffff00" .. name:gsub("%-.*$", "") .. "|r: " .. (STATE_TEXT[state] or state))
+	HB.print("profiles to |cffffff00" .. HB.ShortName(name) .. "|r: " .. (STATE_TEXT[state] or state))
 end
 local function finish(t, name, state)
 	if transfer ~= t or t.members[name] ~= "sending" then return end
@@ -146,7 +146,7 @@ function HB.SendProfilesToTeam(only)
 	local short = {}
 	for i, n in ipairs(to) do
 		t.members[n] = "sending"
-		short[i] = n:gsub("%-.*$", "")
+		short[i] = HB.ShortName(n)
 		sendPiece(t, n, 1)
 	end
 	HB.print("sending profiles " .. table.concat(names, ", ") .. " to " .. table.concat(short, ", ")
@@ -228,7 +228,7 @@ local function apply(o)
 	end
 	HB.db.profileBackup = backup
 	P.Check()
-	HB.print("profiles from |cffffff00" .. o.sender:gsub("%-.*$", "") .. "|r taken: " .. table.concat(b.order, ", ")
+	HB.print("profiles from |cffffff00" .. HB.ShortName(o.sender) .. "|r taken: " .. table.concat(b.order, ", ")
 		.. " (|cffffff00/hb profile undo|r puts back what they replaced)")
 end
 
@@ -243,7 +243,7 @@ local function accept(data)
 	end
 	if not (M.enabled and HB.db.acceptSharedProfiles and senderOk(o.sender)) then
 		offer = nil
-		HB.print("profiles from " .. o.sender:gsub("%-.*$", "") .. " not taken: no longer a team member here, or turned off")
+		HB.print("profiles from " .. HB.ShortName(o.sender) .. " not taken: no longer a team member here, or turned off")
 		return
 	end
 	if describe(o.batch) ~= o.shown then showOffer() return end  -- changed while the popup was open: ask again
@@ -266,7 +266,7 @@ function showOffer()
 	if InCombatLockdown() then offer.waiting = true return end  -- PLAYER_REGEN_ENABLED shows it
 	offer.waiting = false
 	offer.shown = describe(offer.batch)
-	local from = offer.sender:gsub("%-.*$", "")
+	local from = HB.ShortName(offer.sender)
 	if short(offer.shown) ~= offer.shown then HB.print("profiles from " .. from .. ": " .. offer.shown:gsub("\n", "; ")) end
 	local function gone(data) if offer == data then offer = nil end end
 	HB.UI.Ask({
@@ -283,7 +283,7 @@ local function onBatch(sender, id, text)
 	remember(sender, id)  -- before anything else: this id is never taken again
 	if not (HB.db.acceptSharedProfiles and senderOk(sender)) then return end
 	local b = parse(text)
-	if not b then HB.print("profiles from " .. sender:gsub("%-.*$", "") .. " could not be read; nothing changed") return end
+	if not b then HB.print("profiles from " .. HB.ShortName(sender) .. " could not be read; nothing changed") return end
 	offer = { sender = sender, id = id, batch = b }  -- a newer one replaces a waiting one
 	showOffer()
 end

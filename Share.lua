@@ -263,7 +263,7 @@ local function finish(sender, id, values)
 	else
 		local ok, why = apply(values)
 		result = ok and "applied" or ("rejected:" .. why)
-		if ok then HB.print("team frame layout from |cffffff00" .. sender:gsub("%-.*$", "") .. "|r applied (/hb frame undo puts yours back)") end
+		if ok then HB.print("team frame layout from |cffffff00" .. HB.ShortName(sender) .. "|r applied (/hb frame undo puts yours back)") end
 	end
 	remember(sender, id, result)
 	answer(sender, id, result)
@@ -331,7 +331,7 @@ local function applyQueued()
 	if HB.Profiles and q.profile ~= HB.Profiles.Active() then  -- it was meant for the profile in use then
 		remember(q.sender, q.id, "rejected:profile")
 		answer(q.sender, q.id, "rejected:profile")
-		HB.print("layout share from |cffffff00" .. q.sender:gsub("%-.*$", "") .. "|r skipped: this character changed profile in combat. The leader can share again.")
+		HB.print("layout share from |cffffff00" .. HB.ShortName(q.sender) .. "|r skipped: this character changed profile in combat. The leader can share again.")
 		return
 	end
 	local values = HB.DecodeShare(q.text)  -- checked again, as at arrival
@@ -374,7 +374,7 @@ local stillTarget = HB.TeamMemberHere
 
 local function report(name, state)
 	local text = RESULT_TEXT[state] or ("refused: " .. tostring(state):gsub("^rejected:", ""))
-	HB.print("shared layout, |cffffff00" .. name:gsub("%-.*$", "") .. "|r: " .. text)
+	HB.print("shared layout, |cffffff00" .. HB.ShortName(name) .. "|r: " .. text)
 end
 
 local function sendTo(j, name)
@@ -435,7 +435,7 @@ function HB.ShareUI()
 	local names = recipients()
 	if #names == 0 then HB.print("no team member in the group to share the layout with") return end
 	local short = {}
-	for i, n in ipairs(names) do short[i] = n:gsub("%-.*$", "") end
+	for i, n in ipairs(names) do short[i] = HB.ShortName(n) end
 	confirm = { names = names, text = HB.ShareText() }
 	HB.print("share this layout with " .. table.concat(short, ", ") .. "? Confirm in the popup.")
 	HB.UI.Ask({

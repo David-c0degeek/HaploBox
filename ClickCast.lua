@@ -133,7 +133,6 @@ local function openMenu(self, unit)
 	local ok, which = pcall(menuKind, unit:lower())
 	if ok and which then pcall(UnitPopup_OpenMenu, which, { ownerFrame = self, unit = unit }) end
 end
-HB.OpenUnitMenu = openMenu
 
 local function write(f, binds)
 	local keys = {}
@@ -207,7 +206,6 @@ local function conflicts()
 	end
 	return out
 end
-HB.ClickCastConflicts = conflicts
 
 local function clickName(e) return describe(e):match("^[^:]+") end
 local function reportConflicts()
@@ -254,7 +252,6 @@ local function apply()
 	for _, f in ipairs(frames()) do applyFrame(f, binds, own) end
 	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end  -- an open editor drops "after combat"
 end
-HB.UpdateClickCast = apply
 HB.ClickCastPending = function() return pending end
 
 -- ---------------------------------------------------------------- editing

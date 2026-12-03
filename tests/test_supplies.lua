@@ -283,3 +283,25 @@ test("kept buffs never move to someone else behind the same unit", function()
 	eq(shown(), 0, "Elya's buffs not shown for Brann")
 	W.auraError, W.combat, W.auras = nil, false, nil
 end)
+
+test("with class colours off and no class seen yet, the leader is still warned", function()
+	W.classOf = { Elya = "PRIEST", Nyra = "WARRIOR", Haplo = "MAGE" }
+	party("Elya", "Nyra")
+	login({ teamClassColors = false }, standardTeam("Haplo"))
+	HB.db.classCache = {}
+	addon("Elya", "S|10|5|20|0|100|8|16||20|20|")
+	addon("Elya", "S|10|5|20|0|100|8|16||4|20|")
+	eq(printedMatching("Elya: water low %(4%)"), 1, "warned")
+	eq(HB.db.classCache.elya, "PRIEST", "learned from the group unit")
+end)
+
+test("a class seen before stays known while the member is away or unreadable", function()
+	W.classOf = { Haplo = "MAGE" }
+	party("Nyra")
+	login({ teamClassColors = false }, standardTeam("Haplo"))
+	HB.db.classCache = { elya = "PRIEST" }
+	eq(HB.ClassOf("Elya"), "PRIEST", "away: the cached class")
+	W.classOf.Nyra = "?"
+	HB.db.classCache.nyra = "WARRIOR"
+	eq(HB.ClassOf("Nyra"), "WARRIOR", "an unreadable class keeps the cached one")
+end)

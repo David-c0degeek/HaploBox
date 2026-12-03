@@ -326,7 +326,7 @@ local function overviewLine(o, i)
 end
 
 local function fillLine(o, l, r)
-	l.name:SetText((r.name or "?"):gsub("%-.*$", ""))
+	l.name:SetText((HB.ShortName(r.name)))
 	local list, complete
 	if r.unit and not r.stale and observable(r.unit) then
 		list, complete = HB.ReadAuras(r.unit, o.kind == "buffs" and "HELPFUL" or "HARMFUL")

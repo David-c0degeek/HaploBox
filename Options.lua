@@ -981,7 +981,6 @@ local quick
 local QUICK_W = 300
 
 local function createQuick()
-	local T = HB.THEME or {}
 	quick = CreateFrame("Frame", "HaploBoxQuickSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 	quick:SetSize(QUICK_W, 10)
 	quick:SetFrameStrata("DIALOG")

@@ -232,3 +232,12 @@ test("the team frame shows hunter happiness and missing pets, not on Mini Heal",
 		if r and r.petIcon then eq(r.petIcon:IsShown(), false, "Mini Heal: none") end
 	end
 end)
+
+test("with class colours off a missing demon still shows the warlock's pet icon", function()
+	W.classOf = { Elya = "HUNTER", Nyra = "WARLOCK" }
+	party("Elya", "Nyra")
+	login({ teamClassColors = false }, standardTeam("Haplo"))
+	HB.db.classCache = {}
+	addon("Nyra", S("0"))
+	eq(row("Nyra").petIcon.texture, "Interface\\Icons\\Spell_Shadow_SummonImp", "the warlock's icon, not the hunter fallback")
+end)

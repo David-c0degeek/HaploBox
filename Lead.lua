@@ -133,7 +133,7 @@ local function promoteNow(sender, token, seq)
 		if not (UnitExists(token) and HB.Norm(HB.UnitIdent(token)) == key) then return end
 		if UnitIsGroupLeader(token) then return end
 		if not UnitIsGroupLeader("player") then return end  -- the crown went elsewhere meanwhile
-		HB.print("give the party lead to |cffffff00" .. sender:gsub("%-.*$", "")
+		HB.print("give the party lead to |cffffff00" .. HB.ShortName(sender)
 			.. "|r by hand: right-click its portrait, Promote to Party Leader")
 	end)
 end
@@ -148,7 +148,7 @@ local function handCrown(sender)
 	if not token then return end
 	if InCombatLockdown() then
 		pendingCrown = { seq = seq, sender = sender }
-		HB.print("the party lead goes to |cffffff00" .. sender:gsub("%-.*$", "") .. "|r when combat ends")
+		HB.print("the party lead goes to |cffffff00" .. HB.ShortName(sender) .. "|r when combat ends")
 		return
 	end
 	promoteNow(sender, token, seq)
@@ -172,7 +172,7 @@ local function onHandover(sender, msg)
 	if IsInRaid() then HB.debug("handover from " .. sender .. " ignored: in a raid") return end
 	if not HB.InGroup(sender) then HB.debug("handover from " .. sender .. " ignored: not in my group") return end
 	if hash ~= teamHash() then
-		HB.print("|cffffff00" .. sender:gsub("%-.*$", "") .. "|r took the lead, but its team is different from mine. Ask it for /hb team.")
+		HB.print("|cffffff00" .. HB.ShortName(sender) .. "|r took the lead, but its team is different from mine. Ask it for /hb team.")
 		return
 	end
 	if not newer(epoch, HB.Norm(sender)) then
@@ -184,7 +184,7 @@ local function onHandover(sender, msg)
 	HB.SetLeaderRaw(sender)
 	HB.RefreshTeam()
 	handCrown(sender)
-	HB.print("|cffffff00" .. sender:gsub("%-.*$", "") .. "|r is the leader now")
+	HB.print("|cffffff00" .. HB.ShortName(sender) .. "|r is the leader now")
 end
 
 -- ---------------------------------------------------------------- role controls

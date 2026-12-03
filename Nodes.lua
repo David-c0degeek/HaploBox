@@ -621,7 +621,7 @@ local function pinTooltip(pin)
 	if not m or not GameTooltip then return end
 	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
 	local mins = math.max(0, math.floor((now() - m.t) / 60))
-	local who = (m.by:gsub("%-.*$", ""))
+	local who = HB.ShortName(m.by)
 	if m.kind == "u" then
 		GameTooltip:SetText("? something on the minimap")
 		GameTooltip:AddLine("seen by " .. who .. " " .. (mins == 0 and "just now" or (mins .. " min ago"))

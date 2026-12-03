@@ -60,7 +60,6 @@ local function put(fs, fmt, ...)
 end
 
 -- ---------------------------------------------------------------- data
-local SESSION = { current = 1, overall = 0 }   -- DamageMeterSessionType
 local TYPE = { damage = 0, healing = 2, deaths = 9 }   -- DamageMeterType
 
 local function enumValue(enum, key, fallback)
@@ -131,7 +130,7 @@ end
 
 local function nameInto(fs, name)
 	if secret(name) then put(fs, "%s", name)
-	elseif type(name) == "string" then fs:SetText((name:gsub("%-.*$", "")))
+	elseif type(name) == "string" then fs:SetText((HB.ShortName(name)))
 	else fs:SetText("?") end
 end
 
@@ -175,7 +174,7 @@ local function paintMeter(w, kind, seg)
 			local first, name = dsrc[1], nil
 			if type(first) == "table" then name = first.name end
 			if dn == 1 and secret(name) then put(w.foot, "Died: %s", name)
-			elseif dn == 1 and type(name) == "string" then w.foot:SetText("Died: " .. (name:gsub("%-.*$", "")))
+			elseif dn == 1 and type(name) == "string" then w.foot:SetText("Died: " .. HB.ShortName(name))
 			else w.foot:SetText("Deaths: " .. dn) end
 			w.foot:Show()
 			return shown
@@ -237,16 +236,14 @@ HB.PaintMeters = paintAll
 local function cycleKind(i, step)
 	local k = kindOf(i)
 	for idx, v in ipairs(KINDS) do
-		if v == k then HB.db["meterKind" .. i] = KINDS[(idx - 1 + step) % #KINDS + 1] break end
+		if v == k then HB.SetOption("meterKind" .. i, KINDS[(idx - 1 + step) % #KINDS + 1]) break end
 	end
-	if HB.UpdateMeters then HB.UpdateMeters() end
 end
 
 -- a click on window i's title: left the next kind (Shift: back), right this fight / all fights
 function HB.MeterTitleClick(i, button)
 	if button == "RightButton" then
-		HB.db["meterSeg" .. i] = segOf(i) == "overall" and "current" or "overall"
-		if HB.UpdateMeters then HB.UpdateMeters() end
+		HB.SetOption("meterSeg" .. i, segOf(i) == "overall" and "current" or "overall")
 	else
 		cycleKind(i, IsShiftKeyDown and IsShiftKeyDown() and -1 or 1)
 	end
@@ -345,7 +342,6 @@ local function checkAggro()
 		end
 	end
 end
-HB.CheckAggro = checkAggro
 
 -- ---------------------------------------------------------------- the combat ticker
 local function threatShown()

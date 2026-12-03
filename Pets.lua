@@ -123,10 +123,6 @@ local PET_ICON = {
 	WARLOCK = "Interface\\Icons\\Spell_Shadow_SummonImp",
 }
 
-local function classOf(name)
-	local cache = HB.db.classCache
-	return cache and cache[HB.Norm(name)]
-end
 
 local function setFace(ic, v)
 	if ic.SetDesaturated then ic:SetDesaturated(false) end
@@ -157,7 +153,7 @@ local function update(r)
 		ic:Hide()
 		return
 	end
-	if v >= 1 and v <= 3 then setFace(ic, v) else setMissing(ic, classOf(r.name)) end
+	if v >= 1 and v <= 3 then setFace(ic, v) else setMissing(ic, HB.ClassOf(r.name, r.unit)) end
 	r.petShown = v
 	ic:Show()
 end

@@ -66,7 +66,6 @@ local CURES = {
 		{ ids = { 475 }, types = { Curse = true } },
 	},
 }
-HB.DispelCures = CURES
 
 -- Mouse buttons in the order cures take them: attribute prefix and button number.
 local BUTTONS = {
@@ -396,8 +395,6 @@ local function update()
 	recolorAll()
 end
 HB.UpdateDispels = update
-HB.DecurseBarFrame = function() return bar or nil end
-HB.DecurseButtons = function() return kids end
 HB.DispelPending = function() return pending end
 
 -- ---------------------------------------------------------------- unlock

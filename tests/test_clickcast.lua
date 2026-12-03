@@ -363,3 +363,17 @@ test("Menu by slash and from the spellbook panel", function()
 	eq(HB.ClickBindings()[1].kind, "menu", "slash")
 	eq(HB.ClickBindings()[1].mods, "shift-", "with shift")
 end)
+
+test("a real reload keeps this character's saved table and fields; a broken one is replaced", function()
+	local saved = { clickBindings = { { button = 2, mods = "", kind = "spell", value = "Renew" } }, clickBindHint = true }
+	HaploBoxCharDB = saved
+	fakeClique()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	eq(HaploBoxCharDB, saved, "the same table")
+	eq(HaploBoxCharDB.clickBindHint, true, "other fields kept")
+	eq(HaploBoxCharDB.clickBindings[1].value, "Renew", "bindings kept")
+	HaploBoxCharDB = "broken"
+	login({}, standardTeam("Haplo"))
+	eq(type(HaploBoxCharDB), "table", "a table again")
+end)

@@ -183,7 +183,7 @@ local function displayName(name)
 		local rest = name:match("^" .. displayPrefix:gsub("(%W)", "%%%1") .. "%s+(.+)$")
 		if rest then return rest end
 	end
-	return (name:gsub("%-.*$", ""))
+	return (HB.ShortName(name))
 end
 
 -- ---------------------------------------------------------------- sizes
@@ -266,15 +266,7 @@ function HB.FormatMoney(copper, compact)
 end
 
 -- ---------------------------------------------------------------- class colours
-local function classFileFor(r)
-	local key = HB.Norm(r.name)
-	HB.db.classCache = HB.db.classCache or {}
-	if r.unit then
-		local ok, _, file = pcall(UnitClass, r.unit)
-		if ok and type(file) == "string" and not secret(file) then HB.db.classCache[key] = file return file end
-	end
-	return HB.db.classCache[key]
-end
+local function classFileFor(r) return HB.ClassOf(r.name, r.unit) end
 
 local function classColor(file)
 	if not file then return nil end
@@ -718,7 +710,7 @@ local function updateStats(r)
 	line("")
 	if HB.SupplyText then
 		for _, short in ipairs({ false, true }) do
-			local extra = HB.SupplyText(r.name, s, short)
+			local extra = HB.SupplyText(r.name, s, short, r.unit)
 			if extra ~= "" then
 				line(extra)
 				if (r.bagText:GetStringWidth() or 0) <= room then break end

@@ -170,7 +170,7 @@ end
 function HB.OnAbandonResult(sender, msg)
 	local result, title = msg:match("^B|(%a+)|(.+)$")
 	if not RESULT[result] then return end
-	HB.print("|cffffff00" .. sender:gsub("%-.*$", "") .. "|r " .. RESULT[result] .. ": " .. title)
+	HB.print("|cffffff00" .. HB.ShortName(sender) .. "|r " .. RESULT[result] .. ": " .. title)
 end
 
 -- ---------------------------------------------------------------- sharing

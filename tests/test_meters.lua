@@ -320,3 +320,22 @@ test("a new fight's ticker survives the old one's last callback", function()
 	advance(2)
 	eq(row(1).right.text, "60%", "still updating")
 end)
+
+test("a title click goes through the settings: an open settings page shows the new choice, one redraw", function()
+	setup({ db = { meterWindows = "2" } })
+	HB.OpenOptions("meters")
+	local kind = HB.SettingControls["meterKind1"][1]
+	local seg = HB.SettingControls["meterSeg2"][1]
+	eq(kind.value, "damage", "before")
+	local redraws, update = 0, HB.UpdateMeters
+	HB.UpdateMeters = function(...) redraws = redraws + 1 return update(...) end
+	HB.MeterTitleClick(1, "LeftButton")
+	HB.UpdateMeters = update
+	eq(HB.db.meterKind1, "healing", "next kind saved")
+	eq(kind.value, "healing", "the open page follows")
+	eq(redraws, 1, "one redraw")
+	HB.MeterTitleClick(2, "RightButton")
+	eq(HB.db.meterSeg2, "overall", "all fights saved")
+	eq(seg.value, "overall", "the open page follows")
+	eq(win(2).title.text, "Healing - all fights", "the window follows")
+end)

@@ -368,3 +368,16 @@ test("heal tank takes a Forever name with a space (live parsing still to be trie
 	eq(HaploBoxHealTank.attrs["hb-prefix"]:match("%[@([^,%]]+),help"), "Haplina Wildheart")
 	eq(healTank("Flash_Heal"), "Flash Heal@Haplina Wildheart")
 end)
+
+test("switched on in combat: saved through the settings, said to wait, armed when combat ends", function()
+	setup()
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	HB.CastCommand("on")
+	eq(HB.db.castAssist, true, "saved")
+	eq(printedMatching("takes effect when combat ends"), 1, "said once")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	advance(1)
+	eq(assist("Frostbolt"), "Frostbolt@party1target", "armed after combat")
+end)

@@ -1,7 +1,8 @@
 -- HaploBox: multibox team helper. This file holds names and team state, the addon
 -- message protocol (follow state, focus, stats, team sync, whisper forwarding),
--- the automations (invites, quests, loot, roles, flights, quest tracker) and the
--- slash commands, and the module registry every feature file declares itself in.
+-- invites and roles, the settings, the slash commands, and the module registry every
+-- feature file declares itself in (quests, loot, flights, the quest tracker and the
+-- rest are modules in their own files).
 -- Party.lua draws the team frame, Options.lua the options panel.
 -- It avoids changing protected frames in combat and avoids known taint paths, but
 -- it calls some Blizzard UI code, so it cannot promise never to taint.
@@ -264,7 +265,7 @@ local function send(msg, key)
 	if not IsInGroup() then return end
 	enqueue(msg, nil, key)
 end
-HB.SendGroup = send  -- for Quests.lua
+HB.SendGroup = send
 -- To the group, with a check made when it actually goes out, a callback once sent
 -- and one when the check failed or the send did not go out.
 function HB.SendGroupChecked(msg, key, onOk, check, onFail)
@@ -281,7 +282,7 @@ local function whisper(target, msg, onFail, onOk, check)
 	end
 	enqueue(msg, target, nil, onFail, onOk, check)
 end
-HB.Whisper = whisper  -- for Share.lua
+HB.Whisper = whisper
 
 local function leaderAlert(text, color)
 	if RaidNotice_AddMessage and RaidWarningFrame then
@@ -307,7 +308,7 @@ local function formatToPattern(fmt)
 end
 HB.formatToPattern = formatToPattern
 
--- ---------------------------------------------------------------- loot
+-- ---------------------------------------------------------------- group trust
 -- Who is in my group. "solo"; "team" when every member is in the team list;
 -- "mixed" when someone is not; "uncertain" when a name is not known yet (the game
 -- reports "Unknown" for a moment after a join) or the unit count does not add up.
@@ -414,18 +415,42 @@ local function teamMembersInGroup()
 end
 HB.TeamMembersInGroup = teamMembersInGroup
 
--- true when that name is one of the other members of my current group
-local function inGroup(name)
+-- the party or raid unit of that name among the other members of my group, or nil
+local function groupUnit(name)
 	local key = HB.Norm(name)
-	if not key or not IsInGroup() then return false end
+	if not key or not IsInGroup() then return nil end
 	local raid = IsInRaid()
 	for i = 1, raid and GetNumGroupMembers() or 4 do
 		local u = raid and ("raid" .. i) or ("party" .. i)
-		if UnitExists(u) and HB.Norm(HB.UnitIdent(u)) == key then return true end
+		if UnitExists(u) and HB.Norm(HB.UnitIdent(u)) == key then return u end
 	end
-	return false
+	return nil
 end
+
+-- true when that name is one of the other members of my current group
+local function inGroup(name) return groupUnit(name) ~= nil end
 HB.InGroup = inGroup
+
+-- A character's class file (MAGE, HUNTER...). Read from its unit when the game gives
+-- it (the unit passed in, else the player or the group member of that name) and kept
+-- in classCache, so it stays known while they are away or the unit is unreadable.
+-- nil while never seen. The team frame, pets and supplies all use this one cache.
+function HB.ClassOf(name, unit)
+	local key = HB.Norm(name)
+	if not key then return nil end
+	HB.db.classCache = HB.db.classCache or {}
+	if not unit then
+		unit = HB.Norm(HB.UnitIdent("player")) == key and "player" or groupUnit(name)
+	end
+	if unit then
+		local ok, _, file = pcall(UnitClass, unit)
+		if ok and type(file) == "string" and not secret(file) and file:match("^%u+$") then
+			HB.db.classCache[key] = file
+			return file
+		end
+	end
+	return HB.db.classCache[key]
+end
 
 local function setRole(name, role)
 	HaploBoxTeam.roles = HaploBoxTeam.roles or {}
@@ -1042,6 +1067,8 @@ function handlers.ADDON_LOADED(name)
 	if name ~= ADDON then return end
 	HaploBoxDB = HaploBoxDB or {}
 	HaploBoxTeam = HaploBoxTeam or {}
+	-- per character: click-casting bindings; kept as it is, made only when missing
+	if type(HaploBoxCharDB) ~= "table" then HaploBoxCharDB = {} end
 	HB.FillDefaults(HaploBoxDB)
 	HB.db = HaploBoxDB
 	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
@@ -1187,7 +1214,7 @@ local CORE_KINDS = {
 }
 local CORE_WORDS = {}
 for w in ("leader accept role team "
-	.. "sound test frame who status options config quick debug help profile"):gmatch("%S+") do CORE_WORDS[w] = true end
+	.. "sound test frame who status options config quick debug help profile unlock move"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
 -- OnEnable finishes without an error; a module that fails leaves nothing behind.
@@ -1555,18 +1582,20 @@ local function help()
 	print_("  /hb team - on the leader, in a party: make this group the team and send it to every toon")
 	print_("  /hb team show - list the team")
 	print_("  /hb role tank|healer|dps - your role (also in the options panel); sent to the group, sets your party role")
-	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow suppliesLow petAlert mountOn mountOff")
+	local events = {}
+	for k in pairs(DEFAULTS.sounds) do events[#events + 1] = k end
+	table.sort(events)
+	print_("  /hb sound <event> <value|off> - events: " .. table.concat(events, " "))
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: the leader, and by role the healer and a dps follower)")
 	print_("  /hb frame main|mini|simple|role - the view: main, Mini Heal, Simple, or by role (healer Mini Heal, dps follower Simple)")
 	print_("  /hb profile [name|auto] - the profile this character uses; a name picks one, auto goes back to the role's")
 	print_("  /hb unlock - unlock mode: move and resize HaploBox frames (also /hb frame unlock; /hb frame lock closes it)")
-	print_("  /hb frame main | mini - the full view, or Mini Heal: big health tiles for small windows")
 	print_("  /hb frame share - leader: send this layout to the team; /hb frame undo - put yours back")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
 	print_("  /hb frame xp | gold | bags | ammo | buffs - show or hide level and XP, gold, free bag slots, ammo, buffs")
 	print_("  /hb who - show how the game names you and your target")
-	print_("  /hb options [section] - open the settings (team, frame, follow, group, quests, whispers, sounds, advanced)")
+	print_("  /hb options [page] - open the settings (team, profiles, look, group, sounds, modules, advanced, or a part's page such as frame, quests, whispers)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
 	for _, word in ipairs(slashOrder) do
 		if slashHandlers[word].help then print_("  /hb " .. word .. " " .. slashHandlers[word].help) end
@@ -1646,7 +1675,7 @@ SlashCmdList.HAPLOBOX = function(input)
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
 			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.db.partyScale)
-				.. ". Use /hb frame auto|show|hide|unlock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
+				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|unlock|lock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|share|undo|reset")
 		end
 	elseif cmd == "who" then
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))

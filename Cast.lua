@@ -291,14 +291,13 @@ function HB.AssistCastOn() return HB.db.castAssist and true or false end
 function HB.SetAssistCast(on)
 	if on then
 		local leader, _, why = context()
-		HB.db.castAssist = true
+		HB.SetOption("castAssist", true)
 		HB.print("assisted casting on (kept after logging in). Not yet checked in the game."
 			.. (leader and "" or (" Casting normally for now: " .. why .. ".")))
 	else
-		HB.db.castAssist = false
+		HB.SetOption("castAssist", false)
 		HB.print("assisted casting off")
 	end
-	HB.UpdateCastButtons()
 	if pending then HB.print("|cffffaa00takes effect when combat ends|r") end
 end
 

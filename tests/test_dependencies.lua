@@ -87,3 +87,13 @@ test("every module off: the core alone runs without errors and no secure button 
 	for _, id in ipairs(ids) do off[id] = true end
 	check(off)
 end)
+
+test("/hb help lists every sound event once and no line twice", function()
+	login({}, standardTeam("Haplo"))
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("help")
+	local all, seen, twice = table.concat(W.printed, "\n"), {}, nil
+	for _, l in ipairs(W.printed) do if seen[l] then twice = l end seen[l] = true end
+	eq(twice, nil, "no repeated line")
+	for event in pairs(HB.DEFAULTS.sounds) do assert(all:find(event, 1, true), "lists " .. event) end
+end)
