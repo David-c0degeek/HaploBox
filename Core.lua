@@ -36,6 +36,8 @@ local DEFAULTS = {
 		bagsFull     = false,
 		ammoLow      = false,
 		suppliesLow  = false,
+		hazardSelf     = "Sound\\Interface\\RaidWarning.ogg",       -- played by the game: a file path or file:<id> only
+		hazardFollower = "Sound\\Interface\\AlarmClockWarning3.ogg",
 	},
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
 	autoRoleCheck       = true,
@@ -1476,6 +1478,7 @@ function HB.OptionEffects(key, value)
 	if (key == "dispelRows" or key == "decurseBar" or key == "decurseVertical") and HB.UpdateDispels then HB.UpdateDispels() end
 	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
 	if key == "tradeFill" and HB.RevalidateTrade then HB.RevalidateTrade() end
+	if key:match("^hazard") and HB.RefreshHazards then HB.RefreshHazards() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
 end
 
@@ -1507,6 +1510,7 @@ function HB.SetSound(key, value)
 		value = tonumber(value)
 	end
 	HB.db.sounds[key] = value
+	if key:match("^hazard") and HB.RefreshHazards then HB.RefreshHazards() end
 	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 	return value
 end

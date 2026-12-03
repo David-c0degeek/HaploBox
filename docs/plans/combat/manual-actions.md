@@ -8,7 +8,7 @@
 | 03.1 | product-owner | Choose the starting bindings and how to edit them | 03 | DONE | Owner 2026-12-02: empty start, per character, rows and pets (D012) |
 | 03.4 | product-owner | Heal and remove effects by clicking the healer frame in combat | 03 | TODO | |
 | 04.3 | product-owner | Mage feeds the team through trades (Give per stack, accept by hand, rank by level, split timing, Conjure after a fight); team-frame counts; no healthstone warning (D013) | 04 | TODO | |
-| 05.4 | product-owner | Hazard warnings in a dungeon for player and leader | 05 | TODO | |
+| 05.4 | product-owner | Hazard warnings in a dungeon: player sound in combat; leader hears a team follower (party token, D014); default sounds play; /hb hazards shows Map restriction and refusals | 05 | TODO | |
 | 06.1 | product-owner | Run the meter probe in combat and report threat and damage/healing values | 06 | TODO | |
 | 06.4 | product-owner | Use one, two and three meter windows in a dungeon | 06 | TODO | |
 | G.1 | product-owner | Play the branch in game and confirm no regression | gate | TODO | |

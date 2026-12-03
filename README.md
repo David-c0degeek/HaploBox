@@ -33,6 +33,7 @@ Each row is one character:
 - **Free bag slots** (bottom left). Amber at 5 or fewer, red when the bags are full.
 - **Ammo left** (after the bag slots), only for a character with a bow, gun or crossbow: the count of the ammo in its ammo slot, all stacks in the bags included. Amber at the low mark (200 unless you pick 100, 400 or 1000 in Settings > Group & loot), red at 0. Changes in ammo alone reach the leader at most every 5 seconds; running out shows at once. Not yet checked in the game.
 - **Trade fill (mage and warlock):** open a trade with a team member and a small panel appears by the trade window. Each click on **Give** puts one stack into the trade: water 20 for mana users (not mages; the mage keeps 20 of its own), food 20 for everyone but mages, one healthstone for everyone but warlocks, minus what is already offered, in the best rank the member can use. **Conjure** buttons make more (the best rank for that member's level). You still accept the trade yourself. Out of combat only; a full cursor, a changed trade or bags that are still moving stop a click with the reason. Settings > Group & loot.
+- **Hazard warnings:** a sound when you stand in something harmful (fire, poison clouds and the like). The game plays the sound itself, so it works in combat; HaploBox registers the sounds out of combat and again after each fight, zone change or group change. The leader also hears a second sound when a team follower in the party stands in one (it cannot say who; not in a raid). Tune the list: `/hb hazards` shows what is registered here, `/hb hazards seen` lists what hit you in the last minute, `/hb hazards add <spell id>`, `ignore <spell id>`, `remove <spell id>`. The hazard sounds must be a file path or `file:<id>` (the game does not take a sound kit here). Settings > Combat, part **Hazard warnings**.
 - **Conjured water, food and healthstones** (after the ammo): what each character carries in its bags of the mage's water and food and the warlock's healthstones. For a member who needs it (water: mana users except mages; food: everyone but mages) amber below 5 and red at 0. Counts that change in a fight are sent when it ends. On a narrow frame only the low ones show; the full counts are in the member's tooltip and `/hb supplies`. Settings > Team frame, part **Water, food and healthstones**.
 - **Buffs** (bottom middle) cast by your group, with the time left on each icon. Only buffs of a minute or longer, so procs, stances and food stay out. A buff with 2 minutes or less turns red. When there is no room, `+2` shows how many more there are.
 - **Gold** (bottom right), kept short: `128g`, `52g 13s`, `85s 20c`.
@@ -198,6 +199,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Dispels | team rows coloured by the harmful effects you can remove, and the decurse bar | on |
 | Click-casting | spells and macros on mouse buttons on the team rows and pet bars | on |
 | Water, food and healthstones | conjured supplies per member on the team frame, low-stock warning for the leader | on |
+| Hazard warnings | a sound when you, or (leader) a team follower, stand in something harmful | on |
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |
@@ -308,6 +310,8 @@ Every sound can be changed or switched off in the options panel or with `/hb sou
 | `bagsFull` | Leader: a character's bags are full (off by default). |
 | `ammoLow` | Leader: a character's ammo is low or out (off by default). |
 | `suppliesLow` | Leader: a character's conjured water or food is low or out (off by default). |
+| `hazardSelf` | You stand in something harmful. Played by the game: a file path or `file:<id>` only. |
+| `hazardFollower` | Leader: a team follower in the party stands in something harmful. File path or `file:<id>` only. |
 | `mountOn` / `mountOff` | Passenger mount on or off (off by default). |
 
 A sound value can be:

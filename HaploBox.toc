@@ -29,6 +29,8 @@ Cast.lua
 Dispels.lua
 ClickCast.lua
 Supplies.lua
+HazardData.lua
+Hazards.lua
 SpellMacros.lua
 Nodes.lua
 Heals.lua
