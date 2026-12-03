@@ -390,6 +390,7 @@ end
 function M:OnEnable()
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", update)
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED", update)
+	self:RegisterCallback("MainWindowChanged", update)   -- meters show in the main window
 	-- the team, its roles or its leader may have changed: repaint, and the warning may
 	-- have become possible in the middle of a fight
 	local function teamChanged() paintSoon() startTicker() end

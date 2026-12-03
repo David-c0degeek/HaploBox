@@ -330,8 +330,15 @@ local WHY_TEXT = {
 	picked = "picked for this character", leader = "this character leads", ["main window"] = "main game window",
 	tank = "tank role", healer = "healer role", dps = "damage role", ["no role"] = "no role set",
 }
-local WIDTH_TEXT = { [0] = "off" }
-for _, w in ipairs(HB.Profiles.WIDTHS) do if w > 0 then WIDTH_TEXT[w] = w .. " px or wider" end end
+local WIDTH_TEXT = { [0] = "off", biggest = "the biggest in the team" }
+for _, w in ipairs(HB.Profiles.WIDTHS) do if type(w) == "number" and w > 0 then WIDTH_TEXT[w] = w .. " px or wider" end end
+local MAIN_STATE_TEXT = {
+	main = "main window: the biggest in the team", alone = "main window: no other team window",
+	["not"] = "not the main window: another team window is bigger", tie = "not the main window: as big as another",
+	waiting = "not the main window yet: waiting for the team's window sizes",
+	unknown = "not the main window: sizes are not compared in a raid or an unsure group",
+	off = "main window check off", width = "main window", narrow = "not the main window",
+}
 
 -- A button that asks for a second click before it acts. target() names what it acts
 -- on; when that changed between the clicks (another profile came into use), the
@@ -374,7 +381,7 @@ local function profileSection(pane, width, refreshers)
 			.. (P.Waiting() and " |cffffaa00- another one after combat|r" or ""))
 		local w, h = GetPhysicalScreenSize()
 		window:SetText(("This game window: %d x %d pixels (%s)"):format(w or 0, h or 0,
-			P.IsMainWindow() and "main window" or "not the main window"))
+			MAIN_STATE_TEXT[P.MainWindowState()] or ""))
 	end
 	y = y - 44
 	local msg  -- the last action's result, made below
@@ -407,7 +414,7 @@ local function profileSection(pane, width, refreshers)
 	dropdown("profile:pick", "Profile on this character", "Automatic: the leader profile while it leads or plays in the main window, else its role's.",
 		pickChoices, { auto = "automatic" }, function() return P.Picked() or "auto" end,
 		function(v) say(P.Pick(v ~= "auto" and v or nil)) end)
-	dropdown("profile:width", "Main game window", "A game window at least this wide uses the leader profile, also when it does not lead.",
+	dropdown("profile:width", "Main game window", "The main window uses the leader profile, also when it does not lead. The biggest in the team: the game window with the most pixels among the team members in your party (every toon tells the others its size). A width: every game window at least this wide.",
 		function() return P.WIDTHS end, WIDTH_TEXT, P.MainWindowWidth, function(v) say(P.SetMainWindowWidth(v)) end)
 
 	y = UI.SectionHeader(pane, "Profile by role", y - 4, width)
@@ -519,7 +526,7 @@ local function profileSection(pane, width, refreshers)
 	controls["profile:message"] = { msg }
 	y = y - 20
 	return note(pane, y, width, "A profile holds every HaploBox setting, the sounds, the part switches and the frame positions. "
-		.. "The same in every profile: spell macros, profile picks and roles, the main window width. Not in combat.")
+		.. "The same in every profile: spell macros, profile picks and roles, the main window setting. Not in combat.")
 end
 
 -- A part's on/off switch; a change takes effect at the next /reload. text: the row's

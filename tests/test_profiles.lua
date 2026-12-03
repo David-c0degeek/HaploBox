@@ -43,7 +43,7 @@ end)
 test("which profile: own pick, then leader (leading or main window), then the team role", function()
 	W.screenW = 1280
 	party("Elya", "Nyra")
-	start()
+	start({ mainWindowWidth = 1600 })
 	P.New("Lead") P.New("Tank") P.New("Heal")
 	P.Assign("tank", "Tank")
 	eq(P.Active(), "Default", "leading, and no leader profile yet")
@@ -284,7 +284,7 @@ end)
 test("a character that leads uses the leading profile of its role, else the leader profile", function()
 	W.screenW = 1280
 	party("Elya", "Nyra")
-	start()  -- Haplo leads and is the tank
+	start({ mainWindowWidth = 1600 })  -- Haplo leads and is the tank
 	P.New("Lead") P.New("LeadHeal") P.New("Heal")
 	P.Assign("leader", "Lead")
 	P.Assign("healer", "Heal")
@@ -348,7 +348,7 @@ end)
 test("a window swap: growing to the main slot switches to the leader profile, after combat if needed; shrinking switches back", function()
 	W.screenW = 680
 	party("Elya", "Nyra")
-	start()
+	start({ mainWindowWidth = 1600 })
 	HB.SetLeaderName("Elya")
 	P.New("Lead") P.New("Heal")
 	P.Assign("leader", "Lead")
@@ -366,4 +366,150 @@ test("a window swap: growing to the main slot switches to the leader profile, af
 	W.screenW = 680
 	fire("DISPLAY_SIZE_CHANGED")
 	eq(P.Active(), "Heal", "swapped back to a companion slot: the role's profile again")
+end)
+
+-- ---------------------------------------------------------------- the biggest window
+-- a team member's stats with only its window area (the 13th field)
+local function reports(name, area) addon(name, "S|" .. ("|"):rep(12) .. tostring(area)) end
+
+test("the biggest window: by default the team's biggest game window by area is the main window", function()
+	W.screenW, W.screenH = 1920, 1080
+	party("Elya", "Nyra")
+	start()
+	HB.SetLeaderName("Elya")
+	P.New("Lead") P.New("Tank")
+	P.Assign("leader", "Lead")
+	P.Assign("tank", "Tank")
+	eq(P.MainWindowWidth(), "biggest", "the default")
+	eq(P.MainWindowState(), "waiting", "nobody reported yet: not the main window")
+	eq(P.Active(), "Tank", "the role's profile meanwhile")
+	reports("Elya", 1280 * 720)
+	eq(P.MainWindowState(), "waiting", "one still missing")
+	reports("Nyra", 1280 * 720)
+	eq(P.MainWindowState(), "main", "bigger than both")
+	eq(P.Active(), "Lead", "the leader profile")
+	-- an ultrawide but short window is smaller by area than 1920x1080
+	reports("Nyra", 2560 * 400)
+	eq(P.MainWindowState(), "main", "area, not width")
+	reports("Nyra", 1920 * 1080)
+	eq(P.MainWindowState(), "tie", "as big: no main window")
+	eq(P.Active(), "Tank", "back to the role's")
+	W.combat = true
+	reports("Nyra", 2560 * 1440)
+	eq(P.MainWindowState(), "not", "another is bigger")
+	reports("Nyra", 100)
+	eq(P.Active(), "Tank", "never switches in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(P.Active(), "Lead", "after combat")
+end)
+
+test("the biggest window: alone it is the main window, in a raid sizes are not compared", function()
+	W.screenW = 1280
+	start()
+	eq(P.MainWindowState(), "alone", "no group: the only window, whatever its size")
+	assert(P.IsMainWindow(), "main")
+	party("Elya", "Nyra")
+	W.raid = true
+	fire("GROUP_ROSTER_UPDATE")
+	eq(P.MainWindowState(), "unknown", "raid")
+	assert(not P.IsMainWindow(), "not main")
+	W.raid = false
+end)
+
+test("the biggest window: a member who leaves or goes offline is forgotten until it reports again", function()
+	W.screenW, W.screenH = 1920, 1080
+	party("Elya", "Nyra")
+	start()
+	reports("Elya", 100)
+	reports("Nyra", 2560 * 1440)
+	eq(P.MainWindowState(), "not", "Nyra is bigger")
+	party("Elya")
+	fire("GROUP_ROSTER_UPDATE")
+	eq(P.MainWindowState(), "main", "Nyra left")
+	party("Elya", "Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	eq(P.MainWindowState(), "waiting", "back, size unknown until it reports")
+	reports("Nyra", 100)
+	eq(P.MainWindowState(), "main", "reported smaller")
+	local online = UnitIsConnected
+	UnitIsConnected = function(u) return W.units[u] ~= "Nyra" end
+	reports("Nyra", 2560 * 1440)
+	fire("UNIT_CONNECTION", "party2", false)
+	eq(P.MainWindowState(), "main", "an offline member's late size is not taken")
+	UnitIsConnected = online
+end)
+
+test("the biggest window: a name the game does not know for a moment keeps the sizes", function()
+	W.screenW, W.screenH = 1920, 1080
+	party("Elya", "Nyra")
+	start()
+	reports("Elya", 100) reports("Nyra", 100)
+	eq(P.MainWindowState(), "main", "biggest")
+	W.units.party2 = "Unknown"
+	fire("UNIT_NAME_UPDATE", "party2")
+	eq(P.MainWindowState(), "unknown", "unsure roster: no comparison")
+	reports("Elya", 200)   -- the readable teammate reports during the gap
+	W.units.party2 = "Nyra"
+	fire("UNIT_NAME_UPDATE", "party2")
+	eq(P.MainWindowState(), "main", "the same members: the sizes still count, no resend needed")
+	party("Elya", "Mallory")
+	fire("GROUP_ROSTER_UPDATE")
+	eq(P.MainWindowState(), "main", "Nyra left; Mallory is not on the team")
+end)
+
+test("the biggest window: an offline member's size is dropped also while another name is unknown", function()
+	W.screenW, W.screenH = 1920, 1080
+	party("Elya", "Nyra")
+	start()
+	reports("Elya", 100) reports("Nyra", 100)
+	eq(P.MainWindowState(), "main", "biggest")
+	W.units.party1 = "Unknown"
+	fire("UNIT_NAME_UPDATE", "party1")
+	local online = UnitIsConnected
+	UnitIsConnected = function(u) return u ~= "party2" end
+	fire("UNIT_CONNECTION", "party2", false)
+	reports("Nyra", 2560 * 1440)   -- a late report from the offline member
+	UnitIsConnected = online
+	fire("UNIT_CONNECTION", "party2", true)
+	W.units.party1 = "Elya"
+	fire("UNIT_NAME_UPDATE", "party1")
+	eq(P.MainWindowState(), "waiting", "Nyra's size is unknown until a fresh report")
+	reports("Nyra", 100)
+	eq(P.MainWindowState(), "main", "fresh report")
+end)
+
+test("a fixed width saved as text still counts", function()
+	W.screenW = 1920
+	party("Elya", "Nyra")
+	start({ mainWindowWidth = "1600" })
+	eq(P.MainWindowWidth(), 1600, "read as a number")
+	eq(P.MainWindowState(), "width", "wide enough")
+end)
+
+test("the biggest window: each toon sends its area; old stats leave it unknown", function()
+	W.screenW, W.screenH = 1600, 900
+	party("Elya", "Nyra")
+	start()
+	addon("Elya", "F|?")
+	advance(1.5)
+	local s = sentMatching("^S|")
+	eq(s[#s].msg:match("|(%d+)$"), tostring(1600 * 900), "the area last")
+	addon("Elya", "S|10|1|2|0|100|5|20||||||")   -- twelve fields: an older build
+	eq(HB.stats.elya and HB.stats.elya.lvl, 10, "old fields kept")
+	eq(HB.stats.elya.win, nil, "no area")
+	addon("Elya", "S|10|1|2|0|100|5|20|||||||3.5")
+	eq(HB.stats.elya.win, nil, "not whole: unknown")
+end)
+
+test("a fixed width replaces the comparison", function()
+	W.screenW = 1920
+	party("Elya", "Nyra")
+	start()
+	reports("Elya", 1) reports("Nyra", 2560 * 1440)
+	eq(P.IsMainWindow(), false, "biggest: Nyra")
+	eq(P.SetMainWindowWidth(1600), 1600, "a width")
+	eq(P.MainWindowState(), "width", "1920 is wide enough")
+	eq(P.SetMainWindowWidth("biggest"), "biggest", "back")
+	eq(HaploBoxDB.mainWindowWidth, nil, "the default is stored as nothing")
 end)

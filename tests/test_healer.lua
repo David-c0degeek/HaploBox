@@ -58,29 +58,33 @@ test("a follower who becomes healer in combat gets the frame after combat", func
 	eq(HB.AppliedView(), "mini", "as the healer frame")
 end)
 
+-- a team member's stats with only its window area (the 13th field)
+local function reports(name, area) addon(name, "S|" .. ("|"):rep(12) .. tostring(area)) end
+
 test("by role in the main window: the healer gets the main view, and the frame still shows", function()
-	W.screenW = 1920
+	W.screenW, W.screenH = 1920, 1080
 	setup(nil, "Elya")
-	eq(HB.AppliedView(), "main", "main window: main view")
+	eq(HB.AppliedView(), "mini", "sizes not known yet: a small window")
+	reports("Haplo", 1280 * 720)
+	reports("Nyra", 1280 * 720)
+	eq(HB.AppliedView(), "main", "the biggest window: main view")
 	eq(HaploBoxPartyFrame.shown, true, "the healer still sees the frame")
-	W.screenW = 1280
-	fire("DISPLAY_SIZE_CHANGED")
-	eq(HB.AppliedView(), "mini", "a small window: the healer frame")
-	W.screenW = 1920
+	reports("Nyra", 2560 * 1440)
+	eq(HB.AppliedView(), "mini", "another window is bigger: the healer frame")
 	W.combat = true
-	fire("DISPLAY_SIZE_CHANGED")
+	reports("Nyra", 100)
 	eq(HB.AppliedView(), "mini", "no change in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(HB.AppliedView(), "main", "after combat")
 end)
 
-test("a new main window width picks the view again, also when the profile stays", function()
+test("a fixed main window width picks the view again, also when the profile stays", function()
 	W.screenW = 1920
 	setup(nil, "Elya")
-	eq(HB.AppliedView(), "main", "1920 is a main window at 1600")
-	eq(HB.Profiles.SetMainWindowWidth(2560), 2560, "width set")
-	eq(HB.AppliedView(), "mini", "now a small window")
+	eq(HB.AppliedView(), "mini", "not known as the biggest")
+	eq(HB.Profiles.SetMainWindowWidth(1600), 1600, "width set")
+	eq(HB.AppliedView(), "main", "1920 is wide enough")
 end)
 
 test("explicit views ignore the window", function()

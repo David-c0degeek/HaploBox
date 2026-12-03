@@ -1577,8 +1577,9 @@ end
 function M:OnEnable()
 	self:RegisterCallback("StyleChanged", function() HB.RefreshPartyFrame() end)
 	self:RegisterCallback("ProfileChanged", function() HB.LayoutPartyFrame() end)  -- the view can follow the role
+	self:RegisterCallback("MainWindowChanged", function() HB.LayoutPartyFrame() end)  -- and the window
 	local events = {}
-	for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE", "UNIT_PET", "DISPLAY_SIZE_CHANGED" }) do
+	for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE", "UNIT_PET" }) do
 		events[e] = true
 	end
 	for e in pairs(unitEvents) do events[e] = true end

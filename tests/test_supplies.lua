@@ -189,7 +189,7 @@ test("mixed party: supplies ride the per-member whispers, nothing to the outside
 	local toMallory, toTeam = 0, 0
 	for _, m in ipairs(sentMatching("^S|")) do
 		if m.target == "Mallory" then toMallory = toMallory + 1 end
-		if m.target == "Haplo" and m.msg:match("|7|%d*|%d*|%d*$") then toTeam = toTeam + 1 end
+		if m.target == "Haplo" and m.msg:match("|7|%d*|%d*|%d*|%d*$") then toTeam = toTeam + 1 end
 	end
 	eq(toMallory, 0, "nothing to the outsider")
 	eq(toTeam >= 1, true, "the leader gets the counts")

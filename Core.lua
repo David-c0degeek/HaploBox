@@ -416,7 +416,9 @@ end
 HB.TeamMembersInGroup = teamMembersInGroup
 
 -- the party or raid unit of that name among the other members of my group, or nil
-local function groupUnit(name)
+local groupUnit
+function HB.GroupUnit(name) return groupUnit(name) end
+function groupUnit(name)
 	local key = HB.Norm(name)
 	if not key or not IsInGroup() then return nil end
 	local raid = IsInRaid()
@@ -745,7 +747,9 @@ HB.stats = {}
 -- water, food and stones (conjured supplies, Supplies.lua) are empty when that part
 -- is off; older builds ignore them.
 -- pet (Pets.lua) is the pet state 0..5, empty when that part is off or nothing applies.
-local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet" }
+-- win is this game window's physical pixel area (Profiles.lua: the biggest window of
+-- the team is the main window); older builds leave it out or ignore it.
+local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet", "win" }
 local SUPPLY_FIELDS = { water = true, food = true, stones = true }
 local function num(v)
 	if v == nil or secret(v) then return nil end
@@ -846,6 +850,7 @@ local function myStats()
 	s.ammo = ammoCount()
 	if HB.SupplyCounts then s.water, s.food, s.stones = HB.SupplyCounts() end
 	if HB.PetState then s.pet = HB.PetState() end
+	s.win = HB.Profiles and HB.Profiles.MyArea()
 	return s
 end
 
@@ -863,6 +868,7 @@ local function setStats(name, s)
 	HB.stats[k] = s
 	notify("StatsChanged", name, s, old)
 	if HB.OnStatsChanged then HB.OnStatsChanged(k) end
+	if HB.Profiles and HB.Profiles.OnStats then HB.Profiles.OnStats(name, s) end  -- the biggest window
 end
 
 local function onStats(sender, ...)
@@ -874,6 +880,7 @@ local function onStats(sender, ...)
 		if n and (n ~= math.floor(n) or n < 0 or n > 9999) then s[k] = nil end
 	end
 	if s.pet and (s.pet ~= math.floor(s.pet) or s.pet < 0 or s.pet > 5) then s.pet = nil end
+	if s.win and (s.win ~= math.floor(s.win) or s.win < 1 or s.win > 100000000) then s.win = nil end
 	setStats(sender, s)
 end
 
@@ -955,7 +962,7 @@ end
 HB.RecheckStats = updateMyStats
 function handlers.PLAYER_LEAVING_WORLD() loadingScreen = true end
 for _, e in ipairs({ "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "UPDATE_EXHAUSTION", "PLAYER_MONEY",
-	"BAG_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED" }) do
+	"BAG_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
 	handlers[e] = updateMyStats
 end
 function handlers.UNIT_INVENTORY_CHANGED(unit)
@@ -1169,7 +1176,7 @@ end
 --   F     toon -> group        F|S|<target>, F|X: follow changes;      team
 --                              F|? asks all; F|s|<target>, F|x answer
 --   T     toon -> group        T|<focus name> (empty: no focus)        team
---   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones|pet team
+--   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones|pet|win team
 --   E     follower -> group    E|<error code> (see Alerts.lua)         team
 --   P     leader -> group      P|<flight destination name>             leader
 --   D     leader -> group      D|release or D|resurrect                 leader

@@ -14,8 +14,10 @@ P.DEFAULT = DEFAULT
 -- "lead:<role>": the profile of a character of that role while it leads (or plays in
 -- the main window); not set: the leader profile
 P.ROLES = { "leader", "lead:tank", "lead:healer", "lead:dps", "tank", "healer", "dps" }
-P.WIDTHS = { 0, 1280, 1600, 1920, 2560 }  -- main window from this width (physical pixels); 0: never
-local MAIN_WIDTH = 1600
+-- the main window: "biggest" (the default) is the team's biggest game window by
+-- physical pixel area; a number is a fixed width (physical pixels); 0: never
+P.WIDTHS = { "biggest", 0, 1280, 1600, 1920, 2560 }
+local BIGGEST = "biggest"
 local MAX_NAME = 32
 local ACCOUNT = {
 	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
@@ -58,15 +60,101 @@ local function me() return HB.Norm(HB.UnitIdent("player")) end
 
 -- ---------------------------------------------------------------- which profile
 function P.MainWindowWidth()
-	local w = tonumber(root().mainWindowWidth)
-	return w or MAIN_WIDTH
+	return tonumber(root().mainWindowWidth) or BIGGEST
+end
+
+-- this game window's physical pixel area, or nil
+local function myArea()
+	if not GetPhysicalScreenSize then return nil end
+	local w, h = GetPhysicalScreenSize()
+	if type(w) ~= "number" or type(h) ~= "number" or w <= 0 or h <= 0 then return nil end
+	return math.floor(w) * math.floor(h)
+end
+P.MyArea = myArea  -- sent with the stats (Core)
+
+-- The other team members in my group who are online, by key; {} when there are none;
+-- nil when the areas cannot be compared: in a raid or while the group is uncertain the
+-- stats go to the leader alone (Core), so the followers never see each other's.
+local function present()
+	local status = HB.GroupStatus()
+	if status == "solo" then return {} end
+	if IsInRaid() or (status ~= "team" and status ~= "mixed") then return nil end
+	local out = {}
+	for i = 1, 4 do
+		local u = "party" .. i
+		local ident = UnitExists(u) and HB.UnitIdent(u)
+		if ident and HB.IsTeamName(ident) and not (UnitIsConnected and UnitIsConnected(u) == false) then
+			out[HB.Norm(ident)] = true
+		end
+	end
+	return out
+end
+
+-- the areas the other team members reported (Core stats), kept only while they are
+-- in my group and online; a rejoin is unknown until its next report
+local areas = {}
+-- An unsure roster (a raid, a name not known yet) drops nothing: the sizes come back
+-- into use as they were once the group is readable; who left meanwhile goes then.
+local function prune()
+	local now = present()
+	if not now then return end
+	for k in pairs(areas) do if not now[k] then areas[k] = nil end end
+end
+function P.OnStats(name, s)
+	local k = HB.Norm(name)
+	if not k or k == HB.Norm(HB.UnitIdent("player")) then return end
+	local now = present()
+	local area = type(s) == "table" and s.win or nil
+	local u = HB.GroupUnit(name)
+	local offline = u and UnitIsConnected and UnitIsConnected(u) == false
+	if offline or (now and not now[k]) then area = nil end   -- left, offline or not on the team
+	-- an unsure roster (Core takes stats from group members only): a size is kept, a
+	-- report without one changes nothing; prune() sorts out who left once it is readable
+	if not now and area == nil and not offline then return end
+	if area == areas[k] then return end   -- most stats carry no new size
+	areas[k] = area
+	P.Check()
+end
+
+-- Is this the main window, and why: "main", "alone" (no other team member in the
+-- group: the only window), "not", "tie" (an equal biggest: none is the main window),
+-- "waiting" (a member has not reported yet), "unknown" (a raid or an uncertain group:
+-- no comparison), "off", or "width" / "narrow" for a fixed width.
+function P.MainWindowState()
+	local setting = P.MainWindowWidth()
+	if setting ~= BIGGEST then
+		if setting <= 0 then return "off" end
+		local w = GetPhysicalScreenSize and GetPhysicalScreenSize()
+		return (type(w) == "number" and w >= setting) and "width" or "narrow"
+	end
+	local others = present()
+	if not others then return "unknown" end
+	if next(others) == nil then return "alone" end
+	local mine = myArea()
+	if not mine then return "unknown" end
+	local missing, tie = false, false
+	for k in pairs(others) do
+		local a = areas[k]
+		if not a then missing = true
+		elseif a > mine then return "not"
+		elseif a == mine then tie = true end
+	end
+	if tie then return "tie" end
+	if missing then return "waiting" end
+	return "main"
 end
 
 function P.IsMainWindow()
-	local min = P.MainWindowWidth()
-	if min <= 0 or not GetPhysicalScreenSize then return false end
-	local w = GetPhysicalScreenSize()
-	return type(w) == "number" and w >= min
+	local st = P.MainWindowState()
+	return st == "main" or st == "alone" or st == "width"
+end
+local lastMain  -- the last answer: the parts hear when it changes
+local function mainChanged()
+	local now = P.IsMainWindow()
+	if now ~= lastMain then
+		lastMain = now
+		HB.Notify("MainWindowChanged", now)
+	end
 end
 
 -- the profile this character should use, and why
@@ -179,6 +267,7 @@ function P.Start()
 	local t = tableOf(name)
 	HB.FillDefaults(t)
 	HB.db, active, why, waiting = t, name, reason, false
+	lastMain = P.IsMainWindow()
 end
 
 -- Switches when the wanted profile changed; in combat when combat ends.
@@ -186,6 +275,7 @@ function P.CombatEnded() if waiting then P.Check() end end  -- Core, before the 
 
 function P.Check()
 	if not HB.db or not HaploBoxDB then return end
+	mainChanged()
 	local name, reason = P.Wanted()
 	if name == active then
 		why, waiting = reason, false
@@ -198,8 +288,18 @@ function P.Check()
 end
 
 local events = CreateFrame("Frame")
-events:SetScript("OnEvent", function() P.Check() end)
-pcall(events.RegisterEvent, events, "DISPLAY_SIZE_CHANGED")
+events:SetScript("OnEvent", function(_, event, unit)
+	-- gone offline: forgotten at once, also while another name is unknown
+	if event == "UNIT_CONNECTION" and type(unit) == "string" and UnitIsConnected and UnitIsConnected(unit) == false then
+		local k = HB.Norm(HB.UnitIdent(unit))
+		if k then areas[k] = nil end
+	end
+	prune()
+	P.Check()
+end)
+for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "GROUP_ROSTER_UPDATE", "UNIT_CONNECTION", "UNIT_NAME_UPDATE" }) do
+	pcall(events.RegisterEvent, events, e)
+end
 
 -- ---------------------------------------------------------------- what a profile holds
 -- Only these, each checked: the settings (as the settings window sets them), the
@@ -398,14 +498,12 @@ end
 function P.SetMainWindowWidth(w)
 	for _, x in ipairs(P.WIDTHS) do
 		if x == w then
-			root().mainWindowWidth = w
+			root().mainWindowWidth = (w ~= BIGGEST) and w or nil
 			P.Check()
-			-- the team frame's view by role follows the window, also when the profile stays
-			if HB.LayoutPartyFrame then HB.LayoutPartyFrame() end
 			return w
 		end
 	end
-	return nil, "width must be one of 0, 1280, 1600, 1920, 2560"
+	return nil, "must be biggest, or a width: 0, 1280, 1600, 1920, 2560"
 end
 
 -- ---------------------------------------------------------------- profile strings

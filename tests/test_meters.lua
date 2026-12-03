@@ -37,7 +37,9 @@ local function setup(opts)
 	W.me = opts.me or "Haplo"
 	meter(opts.meter or { [0] = DAMAGE, [2] = {}, [9] = {} })
 	party("Elya", "Nyra")
-	login(opts.db or {}, opts.team or TEAM)
+	local db = opts.db or {}
+	if db.mainWindowWidth == nil then db.mainWindowWidth = 1600 end  -- these tests use a fixed width
+	login(db, opts.team or TEAM)
 	advance(1)
 end
 
