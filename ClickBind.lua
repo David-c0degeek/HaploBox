@@ -98,13 +98,15 @@ end
 refreshLabels = function()
 	for _, h in ipairs(hits) do h:Hide() h.item = nil end
 	if not active then return end
-	local by = {}
+	local by, targets = {}, {}
 	for _, e in ipairs(HB.ClickBindings()) do
+		if e.kind == "target" then targets[#targets + 1] = shortOf(e) end
 		if e.kind == "spell" then
 			local k = e.value:lower()
 			by[k] = (by[k] and (by[k] .. " ") or "") .. shortOf(e)
 		end
 	end
+	overlay.target.label:SetText(#targets > 0 and ("|cff33ff99" .. table.concat(targets, " ") .. "|r") or "")
 	local n = 0
 	for _, f in ipairs(items()) do
 		local name, id = spellOf(f)
@@ -126,29 +128,42 @@ local function say(msg) HB.print("click-casting: " .. msg) end
 
 -- a click on a spell: bind that button and those keys to it, or remove the binding
 -- when it is already exactly that
-onMouseDown = function(hit, button)
-	if InCombatLockdown() then HB.StopClickBind() return end
-	local n = BUTTON_N[button]
-	local name = current(hit)
-	if not name then refreshLabels() return end
-	if not n then return end
+-- bind this button and the held keys to kind/value, or remove that binding when it is
+-- already exactly that
+local function toggleBinding(n, kind, value)
 	local mods = heldMods()
 	for i, e in ipairs(HB.ClickBindings()) do
-		if e.button == n and e.mods == mods and e.kind == "spell" and e.value:lower() == name:lower() then
+		if e.button == n and e.mods == mods and e.kind == kind and e.value:lower() == value:lower() then
 			HB.RemoveClickBinding(i)
 			say("removed " .. HB.DescribeClickBinding(e))
 			refreshLabels()
 			return
 		end
 	end
-	local e, why = HB.AddClickBinding(n, mods, "spell", name)
+	local e, why = HB.AddClickBinding(n, mods, kind, value)
 	if e then
 		say(HB.DescribeClickBinding(e))
-		if n == 1 and mods == "" then say("a plain left click on the team rows casts it now instead of targeting") end
+		if n == 1 and mods == "" and kind ~= "target" then say("a plain left click on the team rows casts it now instead of targeting") end
+		if n == 2 and mods == "" then say("a plain right click on the team rows no longer opens the menu") end
 	else
 		say(why)
 	end
 	refreshLabels()
+end
+
+onMouseDown = function(hit, button)
+	if InCombatLockdown() then HB.StopClickBind() return end
+	local n = BUTTON_N[button]
+	local name = current(hit)
+	if not name then refreshLabels() return end
+	if not n then return end
+	toggleBinding(n, "spell", name)
+end
+
+local function onTargetTile(_, button)
+	if InCombatLockdown() then HB.StopClickBind() return end
+	local n = BUTTON_N[button]
+	if n then toggleBinding(n, "target", "") end
 end
 
 local function create()
@@ -159,12 +174,20 @@ local function create()
 	overlay:SetScript("OnHide", onLeave)
 	overlay.banner = overlay:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlight")
 	overlay.banner:SetPoint("BOTTOM", overlay, "TOP", 0, 4)
-	overlay.banner:SetText("|cff33ff99Click-casting:|r click a spell with the mouse button and keys that should cast it on the team rows. The same again removes it.")
+	overlay.banner:SetText("|cff33ff99Click-casting:|r click a spell (or Target) with the mouse button and keys you want for the team rows. The same again removes it.")
+	-- a tile for "target the row", bound the same way as a spell
+	local t = HB.UI.Button(overlay, "Target", 70, 20)
+	t:SetPoint("BOTTOMRIGHT", overlay, "TOPRIGHT", 0, 22)
+	t:RegisterForClicks("AnyUp")
+	t:SetScript("OnMouseDown", onTargetTile)
+	t.label = t:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
+	t.label:SetPoint("RIGHT", t, "LEFT", -4, 0)
+	overlay.target = t
 	overlay:Hide()
 end
 
 local function setToggleText()
-	if toggle then toggle:SetText(active and "Done" or "Click-cast") end
+	if toggle then toggle:SetText(active and "|cff33ff99Done|r" or "|cff33ff99HaploBox|r click-cast") end
 end
 
 function HB.StopClickBind()
@@ -224,10 +247,26 @@ function HB.ClickBindActive() return active end
 makeToggle = function()
 	local b = book()
 	if toggle or not b then return end
-	toggle = HB.UI.Button(b, "Click-cast", 90, 20)
+	toggle = HB.UI.Button(b, "", 140, 22)
 	toggle:SetPoint("TOPRIGHT", b, "TOPRIGHT", -60, -30)
 	toggle:SetScript("OnClick", HB.ToggleClickBind)
+	toggle:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:AddLine("HaploBox click-casting")
+		GameTooltip:AddLine("Click, then click spells with the mouse button and keys that should cast them on the team rows.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	toggle:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	if toggle.SetFrameStrata then toggle:SetFrameStrata("DIALOG") end
+	setToggleText()
+	-- the first time the spellbook opens with no bindings, one line says where to start
+	b:HookScript("OnShow", function()
+		HaploBoxCharDB = type(HaploBoxCharDB) == "table" and HaploBoxCharDB or {}
+		if HaploBoxCharDB.clickBindHint or #HB.ClickBindings() > 0 then return end
+		HaploBoxCharDB.clickBindHint = true
+		say("set it up here: click |cff33ff99HaploBox click-cast|r at the top of the spellbook, then click spells with the buttons and keys you want")
+	end)
 end
 
 -- called by the click-casting part when it starts

@@ -183,3 +183,27 @@ test("an item that became passive or hidden binds nothing and the targets are re
 	fire("SPELLS_CHANGED")
 	eq(shownHits(), 1, "spell changes rebuild too")
 end)
+
+test("Target: a tile bound like a spell; written as a mouseover macro", function()
+	setup()
+	HB.StartClickBind()
+	IsAltKeyDown = function() return false end
+	IsControlKeyDown = function() return false end
+	W.shift = true
+	local t = HaploBoxClickBind.target
+	t.scripts.OnMouseDown(t, "LeftButton")
+	eq(binds(), "shift-1=", "shift-left targets")
+	eq(t.label.text, "|cff33ff99S-L|r", "the tile shows it")
+	t.scripts.OnMouseDown(t, "LeftButton")
+	eq(binds(), "", "same again removes")
+	W.shift = false
+end)
+
+test("the first spellbook open with no bindings points at the button, once", function()
+	setup()
+	W.printed = {}
+	local b = PlayerSpellsFrame.SpellBookFrame
+	for _, fn in ipairs(b.hooks.OnShow) do fn() end
+	for _, fn in ipairs(b.hooks.OnShow) do fn() end
+	eq(printedMatching("HaploBox click%-cast"), 1, "once")
+end)

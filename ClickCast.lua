@@ -29,6 +29,7 @@ local BUTTON_TEXT = { "Left", "Right", "Middle", "Button 4", "Button 5" }
 local MOD_ORDER = { "alt", "ctrl", "shift" }   -- the game's order for attribute prefixes
 
 local pending = false
+local TARGET_MACRO = "/target [@mouseover,exists]"
 
 -- ---------------------------------------------------------------- the saved list
 -- "Shift-Ctrl" or "ctrl-shift-" -> "ctrl-shift-"; nil for anything else
@@ -51,6 +52,8 @@ local function clean(e)
 	if not n or n < 1 or n > #BUTTONS or n ~= math.floor(n) then return nil end
 	local mods = normMods(e.mods)
 	if not mods then return nil end
+	-- target: the hovered row's unit becomes the target (any button and modifiers)
+	if e.kind == "target" then return { button = n, mods = mods, kind = "target", value = "" } end
 	if e.kind ~= "spell" and e.kind ~= "macro" then return nil end
 	if type(e.value) ~= "string" then return nil end
 	local v = e.value:gsub("^%s+", ""):gsub("%s+$", "")
@@ -80,7 +83,8 @@ HB.ClickBindings = list
 
 local function describe(e)
 	local mods = e.mods:gsub("(%a+)%-", function(m) return m:sub(1, 1):upper() .. m:sub(2) .. "+" end)
-	return mods .. BUTTON_TEXT[e.button] .. ": " .. (e.kind == "macro" and ("macro " .. e.value) or e.value)
+	local what = e.kind == "target" and "Target" or e.kind == "macro" and ("macro " .. e.value) or e.value
+	return mods .. BUTTON_TEXT[e.button] .. ": " .. what
 end
 HB.DescribeClickBinding = describe
 
@@ -103,6 +107,7 @@ local function clearOurs(f)
 	for _, key in ipairs(f.hbClickKeys or {}) do f:SetAttribute(key, nil) end
 	f.hbClickKeys = nil
 	f:SetAttribute("type1", "target")   -- the frame's own plain left click
+	f:SetAttribute("*type2", "togglemenu")   -- and right click: the unit's menu
 end
 
 local function write(f, binds)
@@ -110,9 +115,21 @@ local function write(f, binds)
 	local function set(k, v) f:SetAttribute(k, v) keys[#keys + 1] = k end
 	for _, e in ipairs(binds) do
 		local n = e.button
-		set(e.mods .. "type" .. n, e.kind)
-		if e.kind == "spell" then set(e.mods .. "spell" .. n, e.value)
-		else set(e.mods .. "macrotext" .. n, e.value) end
+		-- The game runs "target" and "menu" only on the clicks its own click bindings
+		-- route there, so a Target on another button is a macro on the hovered row
+		-- (nothing happens when nothing is hovered).
+		if e.kind == "target" and n == 1 and e.mods == "" then
+			set("type1", "target")   -- the frame's own left click (it also drops a spell or item on the unit)
+		elseif e.kind == "target" then
+			set(e.mods .. "type" .. n, "macro")
+			set(e.mods .. "macrotext" .. n, TARGET_MACRO)
+		elseif e.kind == "spell" then
+			set(e.mods .. "type" .. n, "spell")
+			set(e.mods .. "spell" .. n, e.value)
+		else
+			set(e.mods .. "type" .. n, "macro")
+			set(e.mods .. "macrotext" .. n, e.value)
+		end
 	end
 	f.hbClickKeys = keys
 end
@@ -263,7 +280,7 @@ local MOD_TEXT = { [""] = "no modifier", ["shift-"] = "Shift", ["ctrl-"] = "Ctrl
 	["ctrl-shift-"] = "Ctrl+Shift", ["alt-shift-"] = "Alt+Shift", ["alt-ctrl-"] = "Alt+Ctrl", ["alt-ctrl-shift-"] = "Alt+Ctrl+Shift" }
 local BUTTON_CHOICES, BUTTON_TEXT_BY_N = {}, {}
 for i, t in ipairs(BUTTON_TEXT) do BUTTON_CHOICES[i] = i BUTTON_TEXT_BY_N[i] = t end
-local KIND_TEXT = { spell = "spell", macro = "macro" }
+local KIND_TEXT = { spell = "spell", macro = "macro", target = "Target" }
 
 function HB.BuildClickEditor(parent, y, width)
 	local UI = HB.UI
@@ -274,7 +291,7 @@ function HB.BuildClickEditor(parent, y, width)
 	head:SetPoint("TOPLEFT", 8, y - 4)
 	head:SetWidth(width - 16)
 	head:SetJustifyH("LEFT")
-	head:SetText("Click-casting on the team rows and pet bars (this character)")
+	head:SetText("Click-casting on the team rows and pet bars (this character). Easiest: the HaploBox click-cast button at the top of your spellbook.")
 	y = y - 24
 
 	-- the easy way: from the spellbook
@@ -302,7 +319,7 @@ function HB.BuildClickEditor(parent, y, width)
 	ed.button:SetPoint("LEFT")
 	ed.mods = UI.Dropdown(row2, 130, MOD_CHOICES, MOD_TEXT, function(v) ed.form.mods = v ed.mods:SetValue(v) end)
 	ed.mods:SetPoint("LEFT", ed.button, "RIGHT", 6, 0)
-	ed.kind = UI.Dropdown(row2, 80, { "spell", "macro" }, KIND_TEXT, function(v) ed.form.kind = v ed.kind:SetValue(v) end)
+	ed.kind = UI.Dropdown(row2, 80, { "spell", "macro", "target" }, KIND_TEXT, function(v) ed.form.kind = v ed.kind:SetValue(v) end)
 	ed.kind:SetPoint("LEFT", ed.mods, "RIGHT", 6, 0)
 	local row3 = line(22)
 	ed.value = UI.Input(row3, width - 110, "spell name, or macro text")
@@ -363,6 +380,7 @@ local function command(rest)
 		local m, after = (tail or ""):match("^([%a%-%+]+%-)%s+(.+)$")
 		if m and normMods(m:gsub("[%-%+]", " ")) then mods, tail = normMods(m:gsub("[%-%+]", " ")), after end
 		local kind, value = (tail or ""):match("^(%a+)%s+(.+)$")
+		if not kind and (tail or ""):lower():match("^%s*target%s*$") then kind = "target" end
 		local e, why = HB.AddClickBinding(button, mods, kind and kind:lower(), value)
 		if e then HB.print("click-casting: " .. describe(e)) else HB.print("click-casting: " .. why) end
 	elseif verb == "remove" then
@@ -390,7 +408,7 @@ function M:OnEnable()
 	-- the game's click-binding window hides its highlights when it closes: check again
 	self:RegisterEvent("CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN", function(shown) if shown == false then reportConflicts() end end)
 	if HB.SetupClickBind then HB.SetupClickBind(self) end
-	self:RegisterSlash("click", command, "list | add <1-5> [shift-ctrl-alt-] spell <name> | add <1-5> [mods] macro <text> | remove <n> | clear - click-casting on HaploBox frames")
+	self:RegisterSlash("click", command, "list | add <1-5> [shift-ctrl-alt-] spell <name> | add <1-5> [mods] macro <text> | add <1-5> [mods] target | remove <n> | clear - click-casting on HaploBox frames")
 	-- a row made later (the group header, a bigger team): bound like the others
 	table.insert(HB.RowHooks.create, function(r)
 		if r.awayRow then return end

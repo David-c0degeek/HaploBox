@@ -14,7 +14,7 @@ The team sees each member's water, food and healthstones, and the conjurer (mage
 ## Boxes
 - [x] **04.1** (agent) Team stock: each toon reports its water, food and healthstone counts on change; the team frame shows them; low-stock alert to the leader; tests including cold load.
 - [x] **04.2** (agent) Trade fill: on a trade with a teammate, each click places one stack of that member's configured item (split to the amount still needed) or starts one conjure when stock is short; accepting the trade stays the player's own click. Before every click HaploBox re-checks the trade partner, that the trade is still the same one (closing and reopening starts over), and the bag slot and count. Never in combat; only configured items. Stock counts and team messages only inform; they never start an action. Tests.
-- [ ] **04.3** (product-owner) In game: the mage feeds the team through trades (Give per stack, both players accept by hand, a low-level member gets a rank it can use, split timing on the live client, Conjure buttons usable after a fight); also confirm the counts on the team frame and that no healthstone warning is wanted (D013).
+- [x] **04.3** (product-owner) In game: the mage feeds the team through trades (Give per stack, both players accept by hand, a low-level member gets a rank it can use, split timing on the live client, Conjure buttons usable after a fight); also confirm the counts on the team frame and that no healthstone warning is wanted (D013).
 
 ## Hindsight checkpoint
 - [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
@@ -34,3 +34,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-03 · slice 10 · 04.2 · owner feedback (D015): the trade fills itself when it opens, through one driver per trade that takes the next step only after the last stack was seen in its slot (no re-entry, no timers, never for an older trade; waits for the trade window to show); Give stays for adding by hand; the mage's reserve covers water and food and is a setting (default 20). Tests 551/551.
 - 2026-12-03 · slice 11 · 04.2 · review round 1: auto-fill ends for that trade when a step does anything but place a stack, or when the player clicks Give; it only waits for a stack it placed itself. Bag space is not read during a loading screen (the last reading stays). Tests 552/552.
 - 2026-12-03 · slice 12 · 04.2 · review round 2: switching auto-fill (or trade fill) off ends it for the open trade; switching it on again waits for a new trade. Tests 553/553.
+- 2026-12-03 · owner check · 04.3 · owner: the trade fills itself when it opens: good.

@@ -382,6 +382,7 @@ local function createRow(i, existing, plain)
 		-- only set here, never by the header: a header button this code has not
 		-- decorated has no click action
 		r:SetAttribute("type1", "target")
+		r:SetAttribute("*type2", "togglemenu")   -- right click: the unit's menu, like the game's frames
 		giveToClickCasters(r)
 	end
 
@@ -464,6 +465,7 @@ local function createRow(i, existing, plain)
 		p:SetAttribute("useparent-unit", true)
 		p:SetAttribute("unitsuffix", "pet")
 		p:SetAttribute("type1", "target")
+		p:SetAttribute("*type2", "togglemenu")
 		p:RegisterForClicks("AnyUp")
 		giveToClickCasters(p)
 		p.health = bar(p, C.pet or { 0.45, 0.7, 0.35 }, C.healthBg)

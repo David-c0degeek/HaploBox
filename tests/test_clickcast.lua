@@ -151,7 +151,7 @@ test("one binding per button and modifiers; bad saved entries are dropped", func
 		{ button = 2, mods = "shift-", kind = "spell", value = "Renew" },
 		{ button = 9, mods = "", kind = "spell", value = "Heal" },
 		{ button = 1, mods = "meta-", kind = "spell", value = "Heal" },
-		{ button = 1, mods = "", kind = "target", value = "x" },
+		{ button = 1, mods = "", kind = "menu", value = "x" },
 		{ button = 1, mods = "", kind = "spell", value = "   " },
 		"junk",
 	})
@@ -322,4 +322,20 @@ test("the editor shows Blizzard's mark before a long macro", function()
 	eq(t:find("^1%. %[Blizzard wins%] Middle: macro") ~= nil, true, "mark first: " .. t)
 	eq(#t <= 70, true, "shortened")
 	C_ClickBindings, GetStringFromModifiers = nil, nil
+end)
+
+test("Target on any button and keys: a macro on the hovered row; right click opens the menu", function()
+	local r = setup({ { button = 1, mods = "shift-", kind = "target" } })
+	eq(r.attrs["shift-type1"], "macro", "a macro, which the game runs on any click")
+	eq(r.attrs["shift-macrotext1"], "/target [@mouseover,exists]", "only the hovered row")
+	eq(r.attrs["*type2"], "togglemenu", "right click: the menu")
+	SlashCmdList.HAPLOBOX("click add 3 ctrl- target")
+	eq(r.attrs["ctrl-macrotext3"], "/target [@mouseover,exists]", "from /hb click")
+	eq(HB.DescribeClickBinding(HB.ClickBindings()[2]), "Ctrl+Middle: Target", "described")
+end)
+
+test("Target on the plain left click keeps the game's own target action", function()
+	local r = setup({ { button = 1, mods = "", kind = "target" } })
+	eq(r.attrs.type1, "target", "native target (spell and item cursors still drop on the unit)")
+	eq(r.attrs.macrotext1, nil, "no macro")
 end)
