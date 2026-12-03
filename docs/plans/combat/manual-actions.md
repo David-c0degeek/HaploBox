@@ -8,7 +8,8 @@
 | 02.3 | product-owner | Play a dungeon with the healer frame: default on the healer, missing health, aggro, pet bars (summon/dismiss in combat, own pet, click and Clique on pets, range follows owner) | 02 | TODO | |
 | 03.1 | product-owner | Choose the starting bindings and how to edit them | 03 | DONE | Owner 2026-12-02: empty start, per character, rows and pets (D012) |
 | 03.4 | product-owner | Heal and remove effects by clicking the healer frame in combat, and binding from the spellbook (Click-cast button, page turns, wheel paging, tooltips); then Target on another button (rows and pet bars) and right-click menu | 03 | TODO | |
-| 04.3 | product-owner | Mage feeds the team through trades (Give per stack, accept by hand, rank by level, split timing, Conjure after a fight); team-frame counts; no healthstone warning (D013) | 04 | DONE | Owner 2026-12-03: good |
+| 04.3 | product-owner | Mage's trade with a team member fills itself when it opens (D015); the other checks moved to 04.4 | 04 | DONE | Owner 2026-12-03: the trade fills itself, good; the rest moved to 04.4 |
+| 04.4 | product-owner | The parts of 04.3 not yet confirmed: Give one stack per click, both players accept by hand, Conjure after a fight, rank for a low-level member, split timing, team-frame counts, no healthstone warning (D013) | 04 | TODO | |
 | 05.4 | product-owner | Hazard warnings in a dungeon: player sound in combat; leader hears a team follower (party token, D014); default sounds play; /hb hazards shows Map restriction and refusals | 05 | TODO | |
 | 06.1 | product-owner | Run the meter probe in combat and report threat and damage/healing values | 06 | DONE | Owner 2026-12-03: probe screenshot in combat, see 06 progress log |
 | 06.4 | product-owner | Use one, two and three meter windows in a dungeon | 06 | TODO | |

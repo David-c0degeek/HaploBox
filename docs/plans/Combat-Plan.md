@@ -161,7 +161,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | [ ] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | IN PROGRESS (01.5: owner decides on the Felhunter cure, D009) | agent: 3; product-owner: 2 | yes |
 | [ ] | 02 | `docs/plans/combat/02-healer-frame.md` | IN PROGRESS (02.2 built and reviewed; closes with the owner check 02.3) | agent: 1; product-owner: 2 | yes |
 | [ ] | 03 | `docs/plans/combat/03-click-casting.md` | IN PROGRESS (03.4: live check of Target and the right-click menu) | agent: 2; product-owner: 2 | yes |
-| [ ] | 04 | `docs/plans/combat/04-water-and-food.md` | IN PROGRESS (all boxes done; Captain Hindsight next) | agent: 2; product-owner: 1 | yes |
+| [ ] | 04 | `docs/plans/combat/04-water-and-food.md` | IN PROGRESS (owner check 04.4, then Captain Hindsight for 04.4) | agent: 2; product-owner: 2 | yes |
 | [ ] | 05 | `docs/plans/combat/05-hazard-warnings.md` | IN PROGRESS (owner check 05.4) | agent: 3; product-owner: 1 | yes |
 | [ ] | 06 | `docs/plans/combat/06-damage-meter.md` | IN PROGRESS (owner check 06.4) | agent: 2; product-owner: 2 | yes |
 

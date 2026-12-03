@@ -73,6 +73,10 @@
 
 | PM ID | Outcome | Observed impact | Actual detection | Mitigation effectiveness | Severity calibration | Hindsight note / evidence |
 |---|---|---|---|---|---|---|
+| PM-8 | Prevented Prediction | None | Prevented | Effective | Accurate | Tests reopen the trade with another partner and with a non-team partner; every Give and every auto-fill step re-checks the session, partner and team. The owner used auto-fill live with no wrong-partner trade (04.3). |
+| PM-9 | Prevented Prediction | None | Before merge | Effective | Accurate | Review rounds tightened the guard before merge (placed only when the slot shows the item and amount; released only when the whole stack is back). The planned ClearCursor before a pick-up was replaced by refusing a cursor HaploBox did not fill, so the player's own cursor is never cleared. No stuck cursor reported live. |
+| PM-10 | Prevented Prediction | None | Before merge | Effective | Accurate | The guardrail's timeout was dropped: a stack waits until it is seen; review found the split-remainder case before merge. Auto-fill (D015) reuses the same wait, so it never doubles a stack. |
+| PM-11 | Inconclusive | Unknown | Not observed | Not exercised | Not observable | Tests cover the out-of-combat set and the combat clear; the owner's 04.3 answer did not name the Conjure buttons after a fight or a low-level rank. |
 
 ## Misses
 

@@ -175,7 +175,7 @@ end
 -- into one empty trade slot. Conjure: secure buttons that only conjure. Accepting the
 -- trade stays the player's own click. Every click re-checks the trade, the partner,
 -- the bag slot and the cursor; nothing happens on its own.
-local GIVE = { water = 20, food = 20, stones = 1 }   -- Water Dispenser's defaults (D013)
+local GIVE = { water = 20, food = 20, stones = 1 }   -- Water Dispenser's defaults (the owner's choice)
 local function reserve() return math.max(0, math.floor(tonumber(HB.db.tradeReserve) or 20)) end
 local CONJURE = {  -- [spellId] = item rank's use level, highest first per kind
 	water = { { 468766, 55 }, { 10140, 55 }, { 10139, 45 }, { 10138, 35 }, { 6127, 25 }, { 5506, 15 }, { 5505, 5 }, { 5504, 1 } },
