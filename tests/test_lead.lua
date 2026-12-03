@@ -426,3 +426,43 @@ test("the same leader's team twice in one second keeps the epoch, so a handover 
 	addon("Haplo", "M|Haplo|Haplo=tank;Elya=healer;Nyra=dps", "PARTY")
 	eq(HaploBoxTeam.leaderEpoch, e, "the same epoch")
 end)
+
+test("a name that reads Unknown: the party lead is tried again, then the leader is told to pass it by hand", function()
+	asToon("Haplo")
+	W.partyLeader = "Haplo"
+	W.units.party1 = "Unknown"   -- Elya's name not read yet: the group is not certain
+	handover("Nyra")
+	eq(HaploBoxTeam.leader, "Nyra", "the handover itself is taken")
+	eq(#W.promotes, 0, "not passed yet")
+	W.units.party1 = "Elya"
+	advance(1)
+	eq(#W.promotes, 1, "the next try passes it")
+	eq(W.promotes[1].unit, "party2", "to Nyra")
+end)
+
+test("a name that stays Unknown ends with one hint", function()
+	asToon("Haplo")
+	W.partyLeader = "Haplo"
+	W.units.party1 = "Unknown"
+	handover("Nyra")
+	advance(1) advance(1) advance(1)
+	eq(#W.promotes, 0, "never promoted a guess")
+	eq(printedMatching("by hand"), 1, "one hint")
+end)
+
+test("a handover queued in combat: a name unknown when combat ends is retried, then passed once", function()
+	asToon("Haplo")
+	W.partyLeader = "Haplo"
+	W.combat = true
+	handover("Nyra")
+	eq(#W.promotes, 0, "waits for the end of combat")
+	W.units.party1 = "Unknown"
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(#W.promotes, 0, "not yet: a name is unknown")
+	W.units.party1 = "Elya"
+	advance(1)
+	eq(#W.promotes, 1, "passed once")
+	advance(3)
+	eq(#W.promotes, 1, "only once")
+end)

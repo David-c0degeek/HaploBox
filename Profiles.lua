@@ -306,16 +306,27 @@ function P.Check()
 	local name, reason = P.Wanted()
 	if name == active then
 		why, waiting = reason, false
-		if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
+		-- the settings show why this profile is on, the window sizes and what waits:
+		-- redrawn once for a burst of checks
+		if HB.RefreshSettingsViewsSoon then HB.RefreshSettingsViewsSoon() end
 		return
 	end
-	if InCombatLockdown() then waiting = true return end
+	if InCombatLockdown() then
+		waiting = true
+		if HB.RefreshSettingsViewsSoon then HB.RefreshSettingsViewsSoon() end   -- shows what waits
+		return
+	end
 	waiting = false
 	use(name, reason)
 end
 
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, unit)
+	-- names: only the player's and the group's (not every nameplate or target)
+	if event == "UNIT_NAME_UPDATE" and not (type(unit) == "string"
+		and (unit == "player" or unit:match("^party%d$") or unit:match("^raid%d+$"))) then
+		return
+	end
 	-- gone offline: forgotten at once, also while another name is unknown
 	if event == "UNIT_CONNECTION" and type(unit) == "string" and UnitIsConnected and UnitIsConnected(unit) == false then
 		local k = HB.Norm(HB.UnitIdent(unit))

@@ -35,9 +35,9 @@ Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-d
 | 23 | Core.lua myRealm | Read once at file load; before login it can be nil and fall back to a hyphenated realm name | Resolve on first use after login | later: verify on a hyphenated realm |
 | 24 | Core.lua pendingTeam | A later offer replaces the waiting one, so Accept may take the last arrival | Tie Accept to the offer shown | later: protocol change |
 | 25 | Widgets.lua UI.Ask | A new question silently cancels the one on screen (leader offer vs profile offer) | Queue questions | later: UI behaviour |
-| 26 | Lead.lua handCrown | Party lead is not passed while a name reads Unknown, with no retry and no hint | Retry a few times, then print the hint | later |
+| 26 | Lead.lua handCrown | Party lead is not passed while a name reads Unknown, with no retry and no hint | Retry a few times, then print the hint | done later (a follow-up change) |
 | 27 | Quests.lua:239 | QuestLogPushQuest() without the index | Pass the index | later: in-game check |
-| 28 | Unlock.lua grid | Grid built once; stale after a resolution or UI scale change | Rebuild on open when the size changed | later |
+| 28 | Unlock.lua grid | Grid built once; stale after a resolution or UI scale change | Rebuild on open when the size changed | done later (a follow-up change) |
 
 ## Duplication
 
@@ -72,7 +72,7 @@ Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-d
 | # | What | Triage |
 |---|---|---|
 | E1 | Death.lua polls 10 times a second, leader check first | now: cheap check first |
-| E2 | Profiles and Options refresh the settings views on every roster, connection and name event | later |
+| E2 | Profiles and Options refresh the settings views on every roster, connection and name event | done later: one coalesced redraw per burst (Options events and Profiles checks share it); ClickCast redraws only when a change waited for combat |
 | E3 | Tooltips restyle up to three times per show | later: in-game check |
 
 ## Runtime checks for the owner (not defects yet)

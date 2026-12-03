@@ -25,6 +25,7 @@ test("everyone sees the team with the leader, roles and who is here; a follower 
 	eq(v.send.shown, false, "no Send on a follower")
 	W.units.party2 = nil
 	fire("GROUP_ROSTER_UPDATE")
+	advance(1)   -- one redraw for the burst
 	assert(v.rows[3].info.text:find("not in the group"), "Nyra left")
 end)
 

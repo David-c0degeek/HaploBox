@@ -309,18 +309,24 @@ local function cancelGestures()
 end
 
 -- ---------------------------------------------------------------- grid and banner
-local function createGrid()
-	grid = CreateFrame("Frame", nil, UIParent)
-	grid:SetAllPoints(UIParent)
-	grid:SetFrameStrata("BACKGROUND")
-	grid.lines = {}
+-- Lays the grid lines out for the screen size now; textures are reused, spares hidden.
+-- Called again when unlock mode opens after a resolution or UI scale change.
+local function layoutGrid()
 	local w, h = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
+	grid.w, grid.h = w, h
+	local n = 0
 	local function line(x, y, lw, lh, centre)
-		local t = grid:CreateTexture(nil, "ARTWORK")
+		n = n + 1
+		local t = grid.lines[n]
+		if not t then
+			t = grid:CreateTexture(nil, "ARTWORK")
+			grid.lines[n] = t
+		end
+		t:ClearAllPoints()
 		t:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
 		t:SetSize(lw, lh)
-		t.centre = centre
-		grid.lines[#grid.lines + 1] = t
+		t.centre = centre or nil
+		t:Show()
 	end
 	for i = 0, math.ceil(w / 2 / LINES) do
 		line(w / 2 + i * LINES, 0, 1, h, i == 0)
@@ -330,6 +336,15 @@ local function createGrid()
 		line(0, h / 2 + i * LINES, w, 1, i == 0)
 		if i > 0 then line(0, h / 2 - i * LINES, w, 1) end
 	end
+	for i = n + 1, #grid.lines do grid.lines[i]:Hide() end
+end
+
+local function createGrid()
+	grid = CreateFrame("Frame", nil, UIParent)
+	grid:SetAllPoints(UIParent)
+	grid:SetFrameStrata("BACKGROUND")
+	grid.lines = {}
+	layoutGrid()
 	grid:Hide()
 end
 
@@ -386,7 +401,8 @@ end
 function U.Open()
 	if active then return true end
 	if InCombatLockdown() then HB.print("unlock mode: not in combat") return false end
-	if not grid then createGrid() end
+	if not grid then createGrid()
+	elseif grid.w ~= (UIParent:GetWidth() or 0) or grid.h ~= (UIParent:GetHeight() or 0) then layoutGrid() end
 	if not banner then createBanner() end
 	active = true
 	for _, el in ipairs(order) do if el.preview then el.preview(true) end end

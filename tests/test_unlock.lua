@@ -378,3 +378,14 @@ test("an arrow key held for 2 seconds moves a little faster", function()
 	eq(HB.db.partyPos[3] - before, 1, "a new press starts slow again")
 	done()
 end)
+
+test("a new screen size gets a new grid when unlock mode opens again", function()
+	login({}, standardTeam("Haplo"))
+	HB.Unlock.Open()
+	local w = HB.Unlock.Grid().w
+	HB.Unlock.Close()
+	UIParent.width = (UIParent.width or 0) + 640
+	HB.Unlock.Open()
+	eq(HB.Unlock.Grid().w, w + 640, "laid out for the new width")
+	HB.Unlock.Close()
+end)

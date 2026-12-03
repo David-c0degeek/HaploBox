@@ -362,6 +362,7 @@ end
 -- The one way bindings reach the frames: out of combat, in one pass.
 local function apply()
 	if InCombatLockdown() then pending = true return end
+	local waited = pending
 	pending = false
 	local binds = list()
 	local own = M.enabled and #binds > 0
@@ -371,7 +372,8 @@ local function apply()
 	else
 		for f in pairs(managed) do blizzardRestore(f) end
 	end
-	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end  -- an open editor drops "after combat"
+	-- an open editor drops "after combat" (other changes redraw it themselves)
+	if waited and HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 end
 HB.ClickCastPending = function() return pending end
 HB.ApplyClickCast = apply

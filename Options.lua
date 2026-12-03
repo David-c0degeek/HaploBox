@@ -260,12 +260,29 @@ end
 
 -- open views show whether team frame changes wait for the end of combat
 local combatWatch = CreateFrame("Frame")
-combatWatch:SetScript("OnEvent", function() HB.RefreshSettingsViews() end)
+local refreshQueued = false
+-- one redraw for a burst of events (roster, connection, names, profile checks)
+function HB.RefreshSettingsViewsSoon()
+	if refreshQueued then return end
+	refreshQueued = true
+	C_Timer.After(0.2, function()
+		refreshQueued = false
+		HB.RefreshSettingsViews()
+	end)
+end
+combatWatch:SetScript("OnEvent", function(_, event, unit)
+	if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then HB.RefreshSettingsViews() return end
+	if event == "UNIT_NAME_UPDATE" and not (type(unit) == "string" and (unit:match("^party%d$") or unit:match("^raid%d+$"))) then
+		return   -- names of group members only (the team list), not every nameplate
+	end
+	HB.RefreshSettingsViewsSoon()
+end)
 pcall(combatWatch.RegisterEvent, combatWatch, "PLAYER_REGEN_DISABLED")
 pcall(combatWatch.RegisterEvent, combatWatch, "PLAYER_REGEN_ENABLED")
 -- and the team list who is in the group and online
 pcall(combatWatch.RegisterEvent, combatWatch, "GROUP_ROSTER_UPDATE")
 pcall(combatWatch.RegisterEvent, combatWatch, "UNIT_CONNECTION")
+pcall(combatWatch.RegisterEvent, combatWatch, "UNIT_NAME_UPDATE")
 
 local function note(parent, y, width, text)
 	local n = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")

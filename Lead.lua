@@ -143,12 +143,37 @@ end
 
 -- The game refuses to pass the party lead in combat (checked in the game), so a
 -- handover accepted in combat passes it when combat ends.
-local function handCrown(sender)
-	crownSeq = crownSeq + 1  -- a newer handover makes older checks and pending work obsolete
-	pendingCrown = nil
-	local seq = crownSeq
+-- a party member whose name the game does not know yet ("Unknown")
+local function nameUnknown()
+	for i = 1, 4 do
+		local u = "party" .. i
+		if UnitExists(u) then
+			local n = HB.Norm(HB.UnitIdent(u))
+			if not n or n == HB.Norm(UNKNOWNOBJECT or "Unknown") then return true end
+		end
+	end
+	return false
+end
+
+-- One attempt to pass the party lead for handover seq; in combat it waits for the
+-- end of combat. While a name reads Unknown it tries again shortly, then says what
+-- to do. Never promotes a guess.
+local CROWN_TRIES = 3
+local function tryCrown(sender, seq, try)
+	if seq ~= crownSeq or not HB.IsLeaderName(sender) then return end   -- a newer handover won
 	local token = crownToken(sender)
-	if not token then return end
+	if not token then
+		if UnitIsGroupLeader and UnitIsGroupLeader("player") and not IsInRaid() and nameUnknown() then
+			try = (try or 0) + 1
+			if try < CROWN_TRIES then
+				C_Timer.After(1, function() tryCrown(sender, seq, try) end)
+			else
+				HB.print("a group member's name is still unknown: pass the party lead to |cffffff00"
+					.. HB.ShortName(sender) .. "|r by hand: right-click its portrait, Promote to Party Leader")
+			end
+		end
+		return
+	end
 	if InCombatLockdown() then
 		pendingCrown = { seq = seq, sender = sender }
 		HB.print("the party lead goes to |cffffff00" .. HB.ShortName(sender) .. "|r when combat ends")
@@ -157,12 +182,16 @@ local function handCrown(sender)
 	promoteNow(sender, token, seq)
 end
 
+local function handCrown(sender)
+	crownSeq = crownSeq + 1  -- a newer handover makes older checks and pending work obsolete
+	pendingCrown = nil
+	tryCrown(sender, crownSeq)
+end
+
 local function onCombatEnd()
 	local p = pendingCrown
 	pendingCrown = nil
-	if not p or p.seq ~= crownSeq or not HB.IsLeaderName(p.sender) then return end
-	local token = crownToken(p.sender)
-	if token then promoteNow(p.sender, token, p.seq) end
+	if p then tryCrown(p.sender, p.seq) end
 end
 
 local function onHandover(sender, msg)

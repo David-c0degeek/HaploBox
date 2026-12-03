@@ -220,3 +220,44 @@ test("the group units: party1-4 that exist, raid1-N in a raid, none solo", funct
 	eq(table.concat(HB.GroupUnits(), ","), "raid1,raid2,raid3", "raid: the player's own raid unit too, a missing one skipped")
 	W.raid = nil
 end)
+
+test("the settings window redraws once for a burst of roster events, and not for a nameplate's name", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	advance(1)
+	local n, refresh = 0, HB.RefreshSettingsViews
+	HB.RefreshSettingsViews = function(...) n = n + 1 return refresh(...) end
+	for _ = 1, 5 do fire("GROUP_ROSTER_UPDATE") fire("UNIT_CONNECTION", "party1") end
+	fire("UNIT_NAME_UPDATE", "nameplate4")
+	advance(1)
+	HB.RefreshSettingsViews = refresh
+	eq(n, 1, "one redraw")
+end)
+
+test("a profile check that keeps the same profile still redraws the settings (sizes, what waits)", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	advance(1)
+	local n, refresh = 0, HB.RefreshSettingsViews
+	HB.RefreshSettingsViews = function(...) n = n + 1 return refresh(...) end
+	fire("DISPLAY_SIZE_CHANGED")   -- same side of the main-window width
+	advance(1)
+	eq(n, 1, "a display change redraws once")
+	HB.Profiles.Check()
+	advance(1)
+	eq(n, 2, "a check with the same profile and reason redraws too")
+	fire("UNIT_NAME_UPDATE", "nameplate7")   -- alone, after the burst settled
+	advance(1)
+	eq(n, 2, "a nameplate's name redraws nothing")
+	HB.Profiles.New("B")
+	advance(1)
+	n = 0
+	W.combat = true
+	HB.Profiles.Pick("B")
+	advance(1)
+	assert(HB.Profiles.Waiting(), "the switch waits for combat")
+	assert(n >= 1, "the settings show it waiting")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	HB.RefreshSettingsViews = refresh
+end)
