@@ -404,17 +404,136 @@ test("the biggest window: by default the team's biggest game window by area is t
 	eq(P.Active(), "Lead", "after combat")
 end)
 
-test("the biggest window: alone it is the main window, in a raid sizes are not compared", function()
-	W.screenW = 1280
+test("the biggest window: alone it is the main window; a team-only raid compares like a party", function()
+	W.screenW, W.screenH = 1280, 720
 	start()
 	eq(P.MainWindowState(), "alone", "no group: the only window, whatever its size")
 	assert(P.IsMainWindow(), "main")
-	party("Elya", "Nyra")
+	W.units = { raid1 = "Haplo", raid2 = "Elya", raid3 = "Nyra" }
 	W.raid = true
 	fire("GROUP_ROSTER_UPDATE")
-	eq(P.MainWindowState(), "unknown", "raid")
-	assert(not P.IsMainWindow(), "not main")
+	eq(P.MainWindowState(), "waiting", "a raid: the team's sizes are awaited")
+	reports("Elya", 100) reports("Nyra", 100)
+	eq(P.MainWindowState(), "main", "biggest in the raid team")
+end)
+
+test("the biggest window in a raid with others: sizes go by whisper to the team only", function()
+	W.screenW, W.screenH = 1920, 1080
+	W.units = { raid1 = "Haplo", raid2 = "Elya", raid3 = "Nyra", raid4 = "Mallory" }
+	W.raid = true
+	start()
+	W.sent = {}
+	fire("DISPLAY_SIZE_CHANGED")
+	advance(3)
+	local to = {}
+	for _, m in ipairs(sentMatching("^V|")) do to[m.target] = m.msg end
+	eq(to.Elya, "V|" .. 1920 * 1080, "to Elya")
+	eq(to.Nyra, "V|" .. 1920 * 1080, "to Nyra")
+	eq(to.Mallory, nil, "never to the outsider")
+	eq(#sentMatching("^S|"), 0, "the stats keep their leader-only route (Haplo leads)")
+	eq(P.MainWindowState(), "waiting", "nothing heard yet")
+	addon("Elya", "V|100", "WHISPER")
+	addon("Mallory", "V|99999999", "WHISPER")
+	addon("Nyra", "V|99999999", "RAID")
+	eq(P.MainWindowState(), "waiting", "the outsider and a group-channel V count for nothing")
+	addon("Nyra", "V|200", "WHISPER")
+	eq(P.MainWindowState(), "main", "biggest")
+	addon("Nyra", "V|", "WHISPER")
+	eq(P.MainWindowState(), "waiting", "an empty V: Nyra's size is unknown again")
+	addon("Nyra", "V|200", "WHISPER")
+	-- a member who joins asks with F|? and gets my size
+	W.sent = {}
+	addon("Nyra", "F|?")
+	advance(3)
+	eq(#sentMatching("^V|"), 2, "answered with my size")
+	-- back to a party: an old raid whisper does nothing
 	W.raid = false
+	W.units = { party1 = "Elya", party2 = "Nyra" }
+	fire("GROUP_ROSTER_UPDATE")
+	addon("Nyra", "V|99999999", "WHISPER")
+	eq(P.MainWindowState(), "main", "V is for raids only")
+end)
+
+test("the biggest window in a raid: malformed V is dropped, an explicit unknown counts also while names are unreadable", function()
+	W.screenW, W.screenH = 1920, 1080
+	W.units = { raid1 = "Haplo", raid2 = "Elya", raid3 = "Nyra", raid4 = "Mallory" }
+	W.raid = true
+	start()
+	addon("Elya", "V|100", "WHISPER") addon("Nyra", "V|100", "WHISPER")
+	eq(P.MainWindowState(), "main", "biggest")
+	for _, bad in ipairs({ "V|unreadable", "V|100|5", "V|0", "V|-5", "V|1.5" }) do addon("Nyra", bad, "WHISPER") end
+	eq(P.MainWindowState(), "main", "malformed sizes change nothing")
+	W.units.raid4 = "Unknown"
+	fire("UNIT_NAME_UPDATE", "raid4")
+	addon("Nyra", "V|", "WHISPER")   -- Nyra's size became unknown during the gap
+	W.units.raid4 = "Mallory"
+	fire("UNIT_NAME_UPDATE", "raid4")
+	eq(P.MainWindowState(), "waiting", "the old size is gone")
+end)
+
+test("the biggest window in a raid: a teammate replaced at the same size of group asks again", function()
+	W.screenW, W.screenH = 1920, 1080
+	W.units = { raid1 = "Haplo", raid2 = "Elya", raid3 = "Mallory" }
+	W.raid = true
+	start()
+	addon("Elya", "V|100", "WHISPER")
+	eq(P.MainWindowState(), "main", "biggest")
+	W.sent = {}
+	W.units.raid2 = "Nyra"   -- Elya out, Nyra in: still three
+	fire("GROUP_ROSTER_UPDATE")
+	advance(10)
+	eq(#sentMatching("^F|%?"), 1, "asked again")
+	eq(#sentMatching("^V|"), 1, "and sent my size to Nyra")
+	eq(P.MainWindowState(), "waiting", "Nyra's size is not known yet")
+	addon("Nyra", "V|100", "WHISPER")
+	eq(P.MainWindowState(), "main", "known")
+	-- the outsider leaves: a team-only raid, the sizes travel in the stats now
+	W.sent = {}
+	W.units.raid3 = nil
+	fire("GROUP_ROSTER_UPDATE")
+	advance(10)
+	eq(#sentMatching("^F|%?"), 1, "the route changed: asked again")
+	eq(#sentMatching("^S|"), 1, "my stats to the raid carry the size")
+end)
+
+test("the biggest window in a raid: a teammate named late is asked for its size", function()
+	W.screenW, W.screenH = 1920, 1080
+	W.units = { raid1 = "Haplo", raid2 = "Unknown", raid3 = "Mallory" }
+	W.raid = true
+	start()
+	advance(10)
+	W.sent = {}
+	W.units.raid2 = "Elya"
+	fire("UNIT_NAME_UPDATE", "raid2")
+	advance(10)
+	eq(#sentMatching("^F|%?"), 1, "asked again")
+	eq(#sentMatching("^V|"), 1, "my size to Elya")
+	eq(P.MainWindowState(), "waiting", "Elya's size next")
+	addon("Elya", "V|100", "WHISPER")
+	eq(P.MainWindowState(), "main", "known")
+end)
+
+test("the biggest window: a short unreadable moment keeps the main window, a long one does not", function()
+	W.screenW, W.screenH = 1920, 1080
+	party("Elya", "Nyra")
+	start()
+	reports("Elya", 100) reports("Nyra", 100)
+	assert(P.IsMainWindow(), "main")
+	W.units.party2 = "Unknown"
+	fire("UNIT_NAME_UPDATE", "party2")
+	eq(P.MainWindowReason(), "kept", "kept for a moment")
+	assert(P.IsMainWindow(), "still main")
+	advance(31)
+	eq(P.MainWindowReason(), "unknown", "after 30 seconds: unknown")
+	assert(not P.IsMainWindow(), "not main any more")
+	W.units.party2 = "Nyra"
+	fire("UNIT_NAME_UPDATE", "party2")
+	assert(P.IsMainWindow(), "readable again: main")
+	W.units.party2 = "Unknown"
+	fire("UNIT_NAME_UPDATE", "party2")
+	P.SetMainWindowWidth(0)
+	P.SetMainWindowWidth("biggest")
+	eq(P.MainWindowReason(), "unknown", "a new setting keeps nothing")
 end)
 
 test("the biggest window: a member who leaves or goes offline is forgotten until it reports again", function()

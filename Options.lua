@@ -336,8 +336,9 @@ local MAIN_STATE_TEXT = {
 	main = "main window: the biggest in the team", alone = "main window: no other team window",
 	["not"] = "not the main window: another team window is bigger", tie = "not the main window: as big as another",
 	waiting = "not the main window yet: waiting for the team's window sizes",
-	unknown = "not the main window: sizes are not compared in a raid or an unsure group",
+	unknown = "not the main window: the group is not readable yet",
 	off = "main window check off", width = "main window", narrow = "not the main window",
+	kept = "main window (kept while the team's sizes cannot be read for a moment)",
 }
 
 -- A button that asks for a second click before it acts. target() names what it acts
@@ -381,7 +382,7 @@ local function profileSection(pane, width, refreshers)
 			.. (P.Waiting() and " |cffffaa00- another one after combat|r" or ""))
 		local w, h = GetPhysicalScreenSize()
 		window:SetText(("This game window: %d x %d pixels (%s)"):format(w or 0, h or 0,
-			MAIN_STATE_TEXT[P.MainWindowState()] or ""))
+			MAIN_STATE_TEXT[P.MainWindowReason()] or ""))
 	end
 	y = y - 44
 	local msg  -- the last action's result, made below

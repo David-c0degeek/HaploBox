@@ -414,6 +414,19 @@ local function teamMembersInGroup()
 	return out
 end
 HB.TeamMembersInGroup = teamMembersInGroup
+-- the other team members in my party or raid, by name
+function HB.TeamMembersHere()
+	local out = {}
+	if not IsInGroup() then return out end
+	local raid = IsInRaid()
+	local me = HB.Norm(HB.UnitIdent("player"))
+	for i = 1, raid and GetNumGroupMembers() or 4 do
+		local u = raid and ("raid" .. i) or ("party" .. i)
+		local ident = UnitExists(u) and HB.UnitIdent(u)
+		if ident and isTeamName(ident) and HB.Norm(ident) ~= me then out[#out + 1] = HB.Norm(ident) end
+	end
+	return out
+end
 
 -- the party or raid unit of that name among the other members of my group, or nil
 local groupUnit
@@ -919,6 +932,41 @@ local function sendStats()
 			and not HB.IAmLeader()
 	end)
 end
+-- In a raid with someone outside the team the stats go to the leader alone, so the
+-- window size (the team's biggest window is the main window, Profiles.lua) goes to
+-- each other team member in the raid by whisper. A team-only raid has it in S.
+local function raidMixed() return IsInRaid() and HB.GroupStatus() ~= "team" end
+local function teamMembersInRaid()
+	local out = {}
+	if not IsInRaid() then return out end
+	local me = HB.Norm(HB.UnitIdent("player"))
+	for i = 1, GetNumGroupMembers() do
+		local ident = UnitExists("raid" .. i) and HB.UnitIdent("raid" .. i)
+		if ident and isTeamName(ident) and HB.Norm(ident) ~= me then out[#out + 1] = ident end
+	end
+	return out
+end
+local function sendArea()
+	if not raidMixed() or not isTeamName(HB.UnitIdent("player")) then return end
+	local area = HB.Profiles and HB.Profiles.MyArea()
+	local msg = "V|" .. (area and tostring(area) or "")
+	for _, name in ipairs(teamMembersInRaid()) do
+		enqueue(msg, name, "V>" .. HB.Norm(name), nil, nil, function()
+			return raidMixed() and isTeamName(HB.UnitIdent("player")) and isTeamName(name) and inGroup(name)
+		end)
+	end
+end
+HB.SendArea = sendArea
+-- V|<digits> or V| (unknown); anything else is dropped
+local function onArea(sender, msg)
+	if not IsInRaid() or not HB.FromTeamHere(sender) then return end
+	local digits = type(msg) == "string" and msg:match("^V|(%d*)$")
+	if not digits then return end
+	local area = tonumber(digits)
+	if digits ~= "" and not (area and area >= 1 and area <= 100000000) then return end
+	if HB.Profiles and HB.Profiles.TakeArea then HB.Profiles.TakeArea(sender, area, true) end
+end
+
 -- Every shot changes the ammo count, so a change in ammo alone goes out at most every
 -- 5 seconds (the last count always follows); running out goes at once.
 -- Supply counts alone wait for the end of combat (no extra messages in a fight);
@@ -964,6 +1012,11 @@ function handlers.PLAYER_LEAVING_WORLD() loadingScreen = true end
 for _, e in ipairs({ "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "UPDATE_EXHAUSTION", "PLAYER_MONEY",
 	"BAG_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
 	handlers[e] = updateMyStats
+end
+local baseSizeChanged = handlers.DISPLAY_SIZE_CHANGED
+function handlers.DISPLAY_SIZE_CHANGED(...)
+	baseSizeChanged(...)
+	sendArea()
 end
 function handlers.UNIT_INVENTORY_CHANGED(unit)
 	if unit == "player" then updateMyStats() end
@@ -1031,14 +1084,24 @@ local function joinText(key, i, n, piece)
 end
 HB.SendText, HB.JoinText = sendText, joinText
 
-local lastQuery = 0
+-- At most one query in 3 seconds; one asked for meanwhile goes out when they are over.
+local lastQuery, queryWaiting = 0, false
 local function queryFollowStates()
-	if not IsInGroup() or GetTime() - lastQuery < 3 then return end
+	if not IsInGroup() then return end
+	local wait = lastQuery + 3 - GetTime()
+	if wait > 0 then
+		if not queryWaiting then
+			queryWaiting = true
+			C_Timer.After(wait, function() queryWaiting = false queryFollowStates() end)
+		end
+		return
+	end
 	lastQuery = GetTime()
 	send("F|?")
 	if not HB.IAmLeader() then send(myFollowMsg(true), "f") end
 	send(focusMsg(), "T")
 	sendStats()
+	sendArea()
 end
 
 -- F|? from each toon that logs in or joins: one answer per second at most, so a
@@ -1052,6 +1115,7 @@ local function answerQuery()
 		if not HB.IAmLeader() then send(myFollowMsg(true), "f") end
 		send(focusMsg(), "T")
 		sendStats()
+		sendArea()
 	end)
 end
 
@@ -1139,7 +1203,38 @@ function handlers.PARTY_INVITE_REQUEST(inviter)
 	end)
 end
 
-local ffaGroupSize = 0
+local ffaGroupSize, lastRoute = 0, ""
+-- The team members here (online or not) and the way sizes travel. A change without
+-- the group growing (a teammate replaced or named late, the party turned into a raid,
+-- someone outside joined or left, a teammate back online) asks again, so every team
+-- toon sends its stats and window size. Returns true on a change.
+local function checkRoute()
+	local route = ""
+	if IsInGroup() then
+		local raid = IsInRaid()
+		local names = {}
+		for _, n in ipairs(HB.TeamMembersHere()) do
+			local u = groupUnit(n)
+			names[#names + 1] = n .. ((u and UnitIsConnected and UnitIsConnected(u) == false) and "~off" or "")
+		end
+		table.sort(names)
+		route = (raid and "raid" or "party") .. ":" .. HB.GroupStatus() .. ":" .. table.concat(names, ",")
+	end
+	local changed = route ~= lastRoute
+	lastRoute = route
+	return changed
+end
+-- a name that resolves late or a teammate going on- or offline: the same check
+local function routeEvent(unit)
+	if type(unit) ~= "string" or not (unit:match("^party%d$") or unit:match("^raid%d+$")) then return end
+	if checkRoute() and IsInGroup() then C_Timer.After(2, queryFollowStates) end
+end
+handlers.UNIT_CONNECTION = routeEvent
+local baseNameUpdate = handlers.UNIT_NAME_UPDATE
+function handlers.UNIT_NAME_UPDATE(unit, ...)
+	if baseNameUpdate then baseNameUpdate(unit, ...) end
+	routeEvent(unit)
+end
 function handlers.GROUP_ROSTER_UPDATE()
 	-- Follow queries and roles only when someone joins: every roster update resets
 	-- other addons' party state.
@@ -1150,6 +1245,8 @@ function handlers.GROUP_ROSTER_UPDATE()
 	local size = IsInGroup() and GetNumGroupMembers() or 0
 	local grew = size > ffaGroupSize
 	ffaGroupSize = size
+	local routeChanged = checkRoute()
+	if routeChanged and not grew and IsInGroup() then C_Timer.After(2, queryFollowStates) end
 	if grew then
 		C_Timer.After(2, queryFollowStates)
 		C_Timer.After(1.5, HB.ApplyRoles)
@@ -1186,16 +1283,17 @@ end
 --   H     toon -> group        H|<epoch>|<rosterHash> (takes the lead) team, in my group, same team
 --   B     toon -> leader       B|done|missing|off|failed|<title>       team, whisper only
 --   G     toon -> toon         G|<id>|<i>|<n>|<piece> (profiles sent)   team, whisper only
+--   V     toon -> toon         V|<area> (window size; empty: unknown)   team, whisper only, raid only
 -- Group kinds count only on the group channel. W, Y and K go out as addon whispers
 -- (0.9.0 and later); they are also taken from the group channel, where older
 -- versions send them. Anything else (older HELLO messages included) is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
-	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team",
+	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true }
-local WHISPER_ONLY = { B = true, N = true, G = true }  -- never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true }
+local WHISPER_ONLY = { B = true, N = true, G = true, V = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- ---------------------------------------------------------------- modules
@@ -1349,6 +1447,7 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 	end
 	if commHandlers[kind] then commHandlers[kind](sender, msg, channel) return end
 	if kind == "S" then onStats(sender, select(2, strsplit("|", msg))) return end
+	if kind == "V" then onArea(sender, msg) return end
 	local _, code, arg = strsplit("|", msg)
 	if kind == "M" then onTeamMessage(sender, code, arg) return end
 	if kind == "R" then onRoleMessage(sender, code, arg) return end

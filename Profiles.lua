@@ -74,17 +74,21 @@ end
 P.MyArea = myArea  -- sent with the stats (Core)
 
 -- The other team members in my group who are online, by key; {} when there are none;
--- nil when the areas cannot be compared: in a raid or while the group is uncertain the
--- stats go to the leader alone (Core), so the followers never see each other's.
+-- nil while the group is uncertain (a name the game does not know yet). In a party the
+-- sizes come with the stats; in a raid with someone outside the team as V whispers
+-- (Core), so a raid compares like a party.
 local function present()
 	local status = HB.GroupStatus()
 	if status == "solo" then return {} end
-	if IsInRaid() or (status ~= "team" and status ~= "mixed") then return nil end
+	if status ~= "team" and status ~= "mixed" then return nil end
 	local out = {}
-	for i = 1, 4 do
-		local u = "party" .. i
+	local raid = IsInRaid()
+	local me = HB.Norm(HB.UnitIdent("player"))
+	for i = 1, raid and GetNumGroupMembers() or 4 do
+		local u = raid and ("raid" .. i) or ("party" .. i)
 		local ident = UnitExists(u) and HB.UnitIdent(u)
-		if ident and HB.IsTeamName(ident) and not (UnitIsConnected and UnitIsConnected(u) == false) then
+		if ident and HB.IsTeamName(ident) and HB.Norm(ident) ~= me
+			and not (UnitIsConnected and UnitIsConnected(u) == false) then
 			out[HB.Norm(ident)] = true
 		end
 	end
@@ -101,17 +105,20 @@ local function prune()
 	if not now then return end
 	for k in pairs(areas) do if not now[k] then areas[k] = nil end end
 end
-function P.OnStats(name, s)
+function P.OnStats(name, s) P.TakeArea(name, type(s) == "table" and s.win or nil) end
+-- a member's window area (nil: unknown), from its stats or its V whisper (Core)
+-- explicit: the member said its size is unknown (V|), which counts even while the
+-- roster cannot be read; a stats message without a size never clears one then
+function P.TakeArea(name, area, explicit)
 	local k = HB.Norm(name)
 	if not k or k == HB.Norm(HB.UnitIdent("player")) then return end
 	local now = present()
-	local area = type(s) == "table" and s.win or nil
 	local u = HB.GroupUnit(name)
 	local offline = u and UnitIsConnected and UnitIsConnected(u) == false
 	if offline or (now and not now[k]) then area = nil end   -- left, offline or not on the team
 	-- an unsure roster (Core takes stats from group members only): a size is kept, a
 	-- report without one changes nothing; prune() sorts out who left once it is readable
-	if not now and area == nil and not offline then return end
+	if not now and area == nil and not offline and not explicit then return end
 	if area == areas[k] then return end   -- most stats carry no new size
 	areas[k] = area
 	P.Check()
@@ -145,9 +152,30 @@ function P.MainWindowState()
 	return "main"
 end
 
-function P.IsMainWindow()
+-- "kept": the state is unknown for a moment (a name not known yet, the party turning
+-- into a raid) and this window was the main window just before: it stays so for at
+-- most KEEP seconds, never across a change of the setting.
+local KEEP = 30
+local known, unknownSince   -- the last answer from a known state; when unknown began
+local function state()
 	local st = P.MainWindowState()
-	return st == "main" or st == "alone" or st == "width"
+	if st ~= "unknown" then
+		known, unknownSince = (st == "main" or st == "alone" or st == "width"), nil
+		return st
+	end
+	if P.MainWindowWidth() ~= BIGGEST or not known then return st end
+	local now = GetTime()
+	if not unknownSince then
+		unknownSince = now
+		C_Timer.After(KEEP + 0.5, function() P.Check() end)   -- look again when it runs out
+	end
+	if now - unknownSince <= KEEP then return "kept" end
+	return st
+end
+P.MainWindowReason = state
+function P.IsMainWindow()
+	local st = state()
+	return st == "main" or st == "alone" or st == "width" or st == "kept"
 end
 local lastMain  -- the last answer: the parts hear when it changes
 local function mainChanged()
@@ -500,6 +528,7 @@ function P.SetMainWindowWidth(w)
 	for _, x in ipairs(P.WIDTHS) do
 		if x == w then
 			root().mainWindowWidth = (w ~= BIGGEST) and w or nil
+			known, unknownSince = nil, nil   -- a new setting starts fresh
 			P.Check()
 			return w
 		end
