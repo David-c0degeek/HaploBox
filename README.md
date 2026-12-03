@@ -272,6 +272,9 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb ffa` | Set free-for-all loot (group leader only). Warns when someone outside the team is in the group. |
 | `/hb share` | Share every quest in your log with the group. |
 | `/hb tracker` | Hide or show Blizzard's quest tracker (hidden by default). |
+| `/hb supplies` | Every team member's conjured water, food and healthstones. |
+| `/hb hazards [seen\|add\|ignore\|remove <spell id>]` | Hazard warnings: what is registered here; tune the list. |
+| `/hb meterprobe [print]` | Temporary: shows what the damage meter and threat give (run it in a fight and report it); removed when the meters are built. |
 | `/hb sound <event> <value\|off>` | Change a sound. |
 | `/hb test alert` / `/hb test <event>` | Try the leader alert or a sound. |
 | `/hb who` | Show how the game names you and your target. |

@@ -31,6 +31,7 @@ ClickCast.lua
 Supplies.lua
 HazardData.lua
 Hazards.lua
+MeterProbe.lua
 SpellMacros.lua
 Nodes.lua
 Heals.lua

@@ -4,8 +4,13 @@
 Compact meter windows on the main window (D005, D007): damage and healing from C_DamageMeter, threat from the threat API. A window switches between damage, healing and threat, or the player opens one window per kind (one, two or all three). Deaths shown with damage. Placed in unlock mode; switchable.
 
 ## Integration analysis
-To fill before the first box: existing code, behaviour to keep, what is reused or extended, what must not be duplicated, the chosen integration point and why, fit with the roadmap rules, and risks. Compare every installed addon doing this feature (index: D:/repos/HaploBox-refs/index) and name the approach taken (§6.20).
-Starting points: Death.lua (deaths), Party.lua; EllesmereUIDamageMeters and its ForeverThreat (ideas only); Details and Tiny Threat (ideas only); Blizzard's own damage meter.
+- Existing code: Death.lua (deaths and release/rezz controls), Party.lua (team rows, secret-safe health display with StatusBar and SetFormattedText), Unlock.lua (placing frames), Core module framework and team order. No meter or threat display exists.
+- Compared: Details (installed; on Forever a layer over C_DamageMeter, all rights reserved, families/details.md), EllesmereUIDamageMeters and its ForeverThreat type (ideas only, ellesmereui index), TinyThreat (Details plugin, UnitDetailedThreatSituation), Blizzard's own Blizzard_DamageMeter (passes totals straight to StatusBar and text). Approach taken: a lean team meter directly on C_DamageMeter like EllesmereUI, threat from UnitDetailedThreatSituation like TinyThreat; no reset monkeypatching (Details does it; a taint and conflict risk).
+- Client facts (api-research.md sections 3 and 6): session tables are SecretWhenInCombat (totals, names possibly secret; classFilename and isLocalPlayer never secret); display only in combat (StatusBar and SetFormattedText), no sorting or arithmetic until combat ends; DamageMeterType DamageDone 0, HealingDone 2, Deaths 9; session Overall 0, Current 1; UnitDetailedThreatSituation is SecretWhenUnitThreatValuesRestricted. Whether values show at all in combat on Forever, whether sources come sorted and whether threat is secret are unverified: the 06.1 probe settles them before the windows are built.
+- Reused: Party.lua's secret-safe display pattern, Unlock.lua placement, Death.lua for deaths where C_DamageMeter Deaths falls short, team order for "team members first".
+- New: a temporary probe (MeterProbe.lua, module "meterprobe", removed after 06.1); then Meters.lua for 06.2/06.3.
+- Fit: switchable; display only; no actions.
+- Risks: to be added to pre-mortem.md before 06.2, from the probe's findings.
 
 ## Boxes
 - [ ] **06.1** (product-owner) Before the windows are built: run a read-only probe command (added by the agent, removed after) in combat and report whether threat per team member and C_DamageMeter damage and healing show values.
@@ -19,3 +24,6 @@ Starting points: Death.lua (deaths), Party.lua; EllesmereUIDamageMeters and its 
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-03 · slice 1 · 06.1 (agent part) · integration analysis; MeterProbe.lua (module meterprobe, temporary): /hb meterprobe frame and print with damage, healing and deaths sessions and threat for player and party, unavailable, empty, no session, cannot-inspect, display error and secret told apart, no secret in chat; README row. Tests 539/539 (4 new).
+- 2026-12-03 · slice 2 · 06.1 (agent part) · review round 1: plain values reach the frame as words (secrets unchanged), each meter read on its own so a throwing field ends only its lines, a secret threat status shows as secret, not as nothing; tests read the frame text. Tests 541/541.
+- 2026-12-03 · slice 3 · 06.1 (agent part) · review round 2: no truth test on a value before handing it to the frame (a secret false reaches the sink unchanged; chat still says secret); sink-capture test. Tests 542/542.
