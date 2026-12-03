@@ -538,7 +538,10 @@ local ENROLL_POPUP = "HAPLOBOX_TEAM_ENROLL"
 local enrollKey
 
 function HB.SetTeamFromGroup(confirmedKey)
-	if not IsInGroup() or IsInRaid() then print_("join a party (not a raid) with your team first") return end
+	if not IsInGroup() or IsInRaid() then
+		print_("join a party (not a raid) with your team first; in a raid, add members and send the list under Team & roles in the settings")
+		return
+	end
 	local status, key = HB.GroupStatus()
 	if status == "uncertain" then print_("a group member's name is not known yet, try again in a moment") return end
 	if confirmedKey and confirmedKey ~= key then
@@ -580,7 +583,8 @@ function HB.SetTeamFromGroup(confirmedKey)
 	end
 	enrollKey = nil
 	applyTeam(me, list)
-	send("M|" .. me .. "|" .. table.concat(wire, ";"))
+	local msg = "M|" .. me .. "|" .. table.concat(wire, ";")
+	if IsInGroup() then HB.SendGroupChecked(msg, nil, function() HaploBoxTeam.sentWire = msg end) end
 	print_("team set and sent: " .. HB.TeamSummary())
 end
 
@@ -601,6 +605,163 @@ function HB.MakeMeLeader()
 	setLeader(clean(HB.UnitIdent("player")))
 	refreshTeam()
 	print_("you are the leader. Group up and press it again (or /hb team) to send the team to every toon.")
+end
+
+-- ---------------------------------------------------------------- the team list (settings)
+-- The leader edits the team in the settings and sends it. An edit changes this toon's
+-- team at once; the others get it with "Send": over the group channel only when every
+-- group member is in the team, else as one addon whisper per team member in the group
+-- (a raid, or a party with someone else), so nobody outside the team gets the names.
+-- A queued send goes out only if the team, the leader and the recipient are still the
+-- same when it leaves. A removed character is not told: it keeps its old team until
+-- it gets a new one.
+local TEAM_MAX_BYTES = 255   -- one addon message
+
+local function teamWire(order, roles)
+	local wire = {}
+	for _, n in ipairs(order) do
+		local r = roles and roles[n]
+		if roles == nil then r = HB.RoleOf(n) end
+		wire[#wire + 1] = clean(n) .. "=" .. (validRole(r) or "none")
+	end
+	return "M|" .. clean(HB.UnitIdent("player")) .. "|" .. table.concat(wire, ";")
+end
+local function currentWire() return teamWire(HaploBoxTeam.order or {}) end
+
+-- What every receiver checks (parseTeam), checked before anything is stored or sent:
+-- names usable and unique, this toon (the leader) on the list once, one message long.
+local function checkTeam(order, roles)
+	if #order == 0 then return false, "the list is empty" end
+	local seen, me = {}, HB.Norm(HB.UnitIdent("player"))
+	for _, n in ipairs(order) do
+		local k = HB.Norm(n)
+		if type(n) ~= "string" or n == "" or clean(n) ~= n or not k then return false, "a name on the list cannot be sent" end
+		if seen[k] then return false, "the name " .. n .. " is there twice" end
+		seen[k] = true
+	end
+	if not seen[me] then return false, "you lead but are not on the list (Add yourself under In the group, not in the team)" end
+	if #teamWire(order, roles) > TEAM_MAX_BYTES then return false, "too long" end
+	return true
+end
+
+-- "here" (in my group and online), "offline" (in my group, offline) or "away"
+function HB.TeamMemberState(name)
+	local unit = groupUnit(name)
+	if HB.Norm(name) == HB.Norm(HB.UnitIdent("player")) then return "here" end
+	if not unit then return "away" end
+	local ok, on = pcall(UnitIsConnected, unit)
+	if ok and on == false then return "offline" end
+	return "here"
+end
+
+-- the leader changed the list since it last went out
+function HB.TeamUnsent()
+	return HB.IAmLeader() and #(HaploBoxTeam.order or {}) > 0 and HaploBoxTeam.sentWire ~= currentWire()
+end
+
+-- op: "up", "down", "remove" or "add", on the member (or group member) of that name.
+-- Returns true, or false and why.
+function HB.EditTeam(op, name)
+	if not HB.IAmLeader() then return false, "only the leader changes the team" end
+	local key = HB.Norm(name)
+	if not key then return false, "no name" end
+	local me = clean(HB.UnitIdent("player"))
+	local order, at = {}, nil
+	for _, n in ipairs(HaploBoxTeam.order or {}) do order[#order + 1] = n end
+	for i, n in ipairs(order) do if HB.Norm(n) == key then at = i end end
+	if op == "add" and not at and key == HB.Norm(me) then
+		table.insert(order, 1, me)   -- the leader puts itself back on the list, first
+		op = nil
+	end
+	local hasMe = false
+	for _, n in ipairs(order) do if HB.Norm(n) == HB.Norm(me) then hasMe = true end end
+	if not hasMe then
+		table.insert(order, 1, me)
+		if at then at = at + 1 end
+	end
+	if op == nil then
+		-- done above
+	elseif op == "up" or op == "down" then
+		if not at then return false, "not in the team" end
+		local to = op == "up" and at - 1 or at + 1
+		if to < 1 or to > #order then return false, "already at the " .. (op == "up" and "top" or "bottom") end
+		order[at], order[to] = order[to], order[at]
+	elseif op == "remove" then
+		if not at then return false, "not in the team" end
+		if HB.IsLeaderName(order[at]) then return false, "the leader stays in the team" end
+		table.remove(order, at)
+	elseif op == "add" then
+		if at then return false, "already in the team" end
+		local unit = groupUnit(name)
+		local real = unit and clean(HB.UnitIdent(unit)) or ""
+		if real == "" or HB.Norm(real) ~= key or HB.Norm(real) == HB.Norm(UNKNOWNOBJECT or "Unknown") then
+			return false, "not in your group now"
+		end
+		order[#order + 1] = real
+	else
+		return false, "unknown change"
+	end
+	local roles = {}
+	for _, n in ipairs(order) do roles[n] = HB.RoleOf(n) end
+	local ok, why = checkTeam(order, roles)
+	if not ok then return false, why == "too long" and "the team would be too long to send" or why end
+	HaploBoxTeam.order, HaploBoxTeam.roles = order, roles
+	refreshTeam()
+	return true
+end
+
+-- every group member is in the team (a plain team party)
+local function onlyTeamHere()
+	if IsInRaid() then return false end
+	local status = HB.GroupStatus()
+	return status == "team"
+end
+
+-- "Send": the list to the team. Returns true when something was queued.
+function HB.SendTeamList()
+	if not HB.IAmLeader() then print_("only the leader sends the team") return false end
+	if not IsInGroup() then print_("not in a group: nobody to send the team to") return false end
+	if HB.GroupStatus() == "uncertain" then print_("a group member's name is not known yet, try again in a moment") return false end
+	local msg = currentWire()
+	local ok, why = checkTeam(HaploBoxTeam.order or {})
+	if not ok and why == "too long" then
+		print_(("the team is too long to send (%d bytes, at most %d): remove a member"):format(#msg, TEAM_MAX_BYTES))
+		return false
+	elseif not ok then
+		print_("team not sent: " .. why)
+		return false
+	end
+	local function same() return HB.IAmLeader() and currentWire() == msg end
+	local told = false
+	local function failed()
+		if told then return end
+		told = true
+		print_("team not sent: the team or the group changed; press Send again")
+		if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
+	end
+	local function sent()
+		if same() then HaploBoxTeam.sentWire = msg end
+		if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
+	end
+	if onlyTeamHere() then
+		HB.SendGroupChecked(msg, nil, sent, function() return same() and onlyTeamHere() end, failed)
+		print_("sending the team to the group: " .. HB.TeamSummary())
+		return true
+	end
+	local to = {}
+	for _, n in ipairs(HaploBoxTeam.order or {}) do
+		if not HB.IsLeaderName(n) and groupUnit(n) then to[#to + 1] = n end
+	end
+	if #to == 0 then print_("no other team member is in your group") return false end
+	local left, bad = #to, false
+	for _, n in ipairs(to) do
+		whisper(n, msg, function() bad = true failed() end, function()
+			left = left - 1
+			if left == 0 and not bad then sent() end
+		end, function() return same() and groupUnit(n) ~= nil and HB.InTeamOrder(n) end)
+	end
+	print_("sending the team to " .. #to .. " team member" .. (#to == 1 and "" or "s") .. " (by whisper): " .. HB.TeamSummary())
+	return true
 end
 
 -- Parses and checks an M| team. Returns the member list, or nil and the reason.
@@ -1268,6 +1429,7 @@ end
 -- "leader": this toon's stored leader).
 --   kind  direction            fields                                  accepted from
 --   M     leader -> group      M|<leader>|<name>=<role>;...            see onTeamMessage
+--         (the settings list goes by whisper to each team member when the group has outsiders)
 --   R     toon -> group        R|<role>|<name>                         team, naming itself
 --   F     toon -> group        F|S|<target>, F|X: follow changes;      team
 --                              F|? asks all; F|s|<target>, F|x answer
@@ -1292,7 +1454,7 @@ local POLICY = {
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true }
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true }
 local WHISPER_ONLY = { B = true, N = true, G = true, V = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 

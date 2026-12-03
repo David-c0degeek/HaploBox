@@ -263,6 +263,9 @@ local combatWatch = CreateFrame("Frame")
 combatWatch:SetScript("OnEvent", function() HB.RefreshSettingsViews() end)
 pcall(combatWatch.RegisterEvent, combatWatch, "PLAYER_REGEN_DISABLED")
 pcall(combatWatch.RegisterEvent, combatWatch, "PLAYER_REGEN_ENABLED")
+-- and the team list who is in the group and online
+pcall(combatWatch.RegisterEvent, combatWatch, "GROUP_ROSTER_UPDATE")
+pcall(combatWatch.RegisterEvent, combatWatch, "UNIT_CONNECTION")
 
 local function note(parent, y, width, text)
 	local n = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
@@ -271,6 +274,168 @@ local function note(parent, y, width, text)
 	n:SetJustifyH("LEFT")
 	n:SetText(text)
 	return y - 30
+end
+
+-- A button that asks for a second click before it acts. target() names what it acts
+-- on; when that changed between the clicks (another profile came into use), the
+-- second click asks again instead of acting on the new one.
+local function sureButton(parent, text, w, target, run)
+	local b = UI.Button(parent, text, w, 22)
+	local function disarm(self)
+		self.armedFor = nil
+		self:SetText(text)
+	end
+	b:SetScript("OnClick", function(self)
+		local now = target()
+		if self.armedFor ~= now then
+			self.armedFor = now
+			self:SetText("Sure? Click again")
+			return
+		end
+		disarm(self)
+		run()
+	end)
+	b:HookScript("OnLeave", disarm)
+	b:HookScript("OnHide", disarm)
+	return b
+end
+
+-- The team list: every member in team order with class colour, leader, role and where
+-- they are; the leader also orders, removes, adds group members and sends the list.
+local TEAM_STATE_TEXT = { here = "here", offline = "|cffff5555offline|r", away = "|cff888888not in the group|r" }
+local function short(n) return (tostring(n):match("^[^-]+")) end
+-- the name without its realm, unless another name shown has the same one
+local function classText(n, clash)
+	local file = HB.ClassOf(n)
+	local c = file and RAID_CLASS_COLORS and RAID_CLASS_COLORS[file]
+	local text = clash[short(n):lower()] and tostring(n) or short(n)
+	if not c then return text end
+	return ("|cff%02x%02x%02x%s|r"):format(c.r * 255, c.g * 255, c.b * 255, text)
+end
+local function editTeam(op, name)
+	local ok, why = HB.EditTeam(op, name)
+	if not ok then HB.print("team: " .. why) end
+	HB.RefreshSettingsViews()
+end
+
+local function teamList(pane, y, width, refreshers)
+	local view = { rows = {}, extra = {} }
+	HB.TeamListView = view
+	local top = y
+	local function row(list, i, add)
+		local r = list[i]
+		if r then return r end
+		r = CreateFrame("Frame", nil, pane)
+		r:SetSize(width - 16, 22)
+		r.name = r:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+		r.name:SetPoint("LEFT", 0, 0)
+		r.name:SetWidth(140)
+		r.name:SetJustifyH("LEFT")
+		r.info = r:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+		r.info:SetPoint("LEFT", 146, 0)
+		r.info:SetWidth(200)
+		r.info:SetJustifyH("LEFT")
+		local function target() return r.forName end
+		if add then
+			r.add = sureButton(r, "Add", 70, target, function() editTeam("add", r.forName) end)
+			r.add:SetPoint("RIGHT", 0, 0)
+			tooltip(r.add, "Add to the team", "Only your own characters. Then press Send.")
+		else
+			r.remove = sureButton(r, "Remove", 70, target, function() editTeam("remove", r.forName) end)
+			r.remove:SetPoint("RIGHT", 0, 0)
+			tooltip(r.remove, "Remove from the team", "That character is not told: it keeps its old team until it gets a new one. Then press Send.")
+			r.down = UI.Button(r, "v", 24, 22)
+			r.down:SetPoint("RIGHT", r.remove, "LEFT", -4, 0)
+			r.down:SetScript("OnClick", function() editTeam("down", r.forName) end)
+			tooltip(r.down, "Move down", "The team frame shows the team in this order.")
+			r.up = UI.Button(r, "^", 24, 22)
+			r.up:SetPoint("RIGHT", r.down, "LEFT", -4, 0)
+			r.up:SetScript("OnClick", function() editTeam("up", r.forName) end)
+			tooltip(r.up, "Move up", "The team frame shows the team in this order.")
+		end
+		list[i] = r
+		return r
+	end
+	local unsent = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	unsent:SetJustifyH("LEFT")
+	unsent:SetWidth(width - 120)
+	local sendBtn = UI.Button(pane, "Send", 90, 22)
+	sendBtn:SetScript("OnClick", function() HB.SendTeamList() HB.RefreshSettingsViews() end)
+	tooltip(sendBtn, "Send this list to the team",
+		"Only the characters on the list get it (in a raid by whisper). Unlike Make this character the leader, the group does not become the team.")
+	view.send, view.unsent = sendBtn, unsent
+	local outsideHead = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+	outsideHead:SetText("In the group, not in the team")
+	refreshers[#refreshers + 1] = function()
+		local lead = HB.IAmLeader()
+		local yy = top
+		local order = HaploBoxTeam and HaploBoxTeam.order or {}
+		local _, _, outsiders = HB.GroupStatus()
+		outsiders = lead and outsiders or {}
+		if lead and not HB.InTeamOrder(HB.UnitIdent("player")) and #order > 0 then
+			table.insert(outsiders, 1, HB.UnitIdent("player"))   -- the leader is missing from its own list
+		end
+		local count, clash = {}, {}
+		for _, list in ipairs({ order, outsiders }) do
+			for _, n in ipairs(list) do
+				local k = short(n):lower()
+				count[k] = (count[k] or 0) + 1
+				if count[k] > 1 then clash[k] = true end
+			end
+		end
+		for i, n in ipairs(order) do
+			local r = row(view.rows, i)
+			r.forName = n
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", 8, yy)
+			r.name:SetText(classText(n, clash))
+			r.info:SetText((HB.IsLeaderName(n) and "|cffffff00leader|r, " or "") .. (HB.RoleOf(n) or "no role")
+				.. ", " .. (TEAM_STATE_TEXT[HB.TeamMemberState(n)] or ""))
+			r.up:SetShown(lead)
+			r.down:SetShown(lead)
+			r.remove:SetShown(lead and not HB.IsLeaderName(n))
+			r:Show()
+			yy = yy - 24
+		end
+		for i = #order + 1, #view.rows do view.rows[i]:Hide() view.rows[i].forName = nil end
+		if #order == 0 then
+			local r = row(view.rows, 1)
+			r.forName = nil
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", 8, yy)
+			r.name:SetText("|cff888888no team yet|r")
+			r.info:SetText("")
+			r.up:Hide() r.down:Hide() r.remove:Hide()
+			r:Show()
+			yy = yy - 24
+		end
+		sendBtn:ClearAllPoints()
+		sendBtn:SetPoint("TOPLEFT", 8, yy - 4)
+		sendBtn:SetShown(lead)
+		unsent:ClearAllPoints()
+		unsent:SetPoint("LEFT", sendBtn, "RIGHT", 10, 0)
+		unsent:SetText(HB.TeamUnsent() and "|cffffaa00changed since it was last sent|r" or "")
+		unsent:SetShown(lead)
+		if lead then yy = yy - 32 end
+		outsideHead:ClearAllPoints()
+		outsideHead:SetPoint("TOPLEFT", 8, yy - 4)
+		outsideHead:SetShown(#outsiders > 0)
+		if #outsiders > 0 then yy = yy - 24 end
+		for i, n in ipairs(outsiders) do
+			local r = row(view.extra, i, true)
+			r.forName = n
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", 8, yy)
+			r.name:SetText(classText(n, clash))
+			r.info:SetText("")
+			r:Show()
+			yy = yy - 24
+		end
+		for i = #outsiders + 1, #view.extra do view.extra[i]:Hide() view.extra[i].forName = nil end
+		local holder = pane:GetParent()
+		if holder and holder.SetHeight then holder:SetHeight(-yy + 70) end
+	end
+	return y
 end
 
 local function teamSection(pane, width, refreshers)
@@ -318,7 +483,9 @@ local function teamSection(pane, width, refreshers)
 	tooltip(leaderBtn, "Make this character the leader",
 		"Sends to the group: in a party, the group becomes the team and every character gets it. New members are confirmed in a popup first.")
 	y = y - 28
-	return note(pane, y, width, "Each follower accepts a new leader once in a popup (or /hb accept). The healer is the character with the healer role.")
+	y = note(pane, y, width, "Each follower accepts a new leader once in a popup (or /hb accept). The healer is the character with the healer role.")
+	y = UI.SectionHeader(pane, "Team members", y, width)
+	return teamList(pane, y, width, refreshers)
 end
 
 -- ---------------------------------------------------------------- profiles page
@@ -340,30 +507,6 @@ local MAIN_STATE_TEXT = {
 	off = "main window check off", width = "main window", narrow = "not the main window",
 	kept = "main window (kept while the team's sizes cannot be read for a moment)",
 }
-
--- A button that asks for a second click before it acts. target() names what it acts
--- on; when that changed between the clicks (another profile came into use), the
--- second click asks again instead of acting on the new one.
-local function sureButton(parent, text, w, target, run)
-	local b = UI.Button(parent, text, w, 22)
-	local function disarm(self)
-		self.armedFor = nil
-		self:SetText(text)
-	end
-	b:SetScript("OnClick", function(self)
-		local now = target()
-		if self.armedFor ~= now then
-			self.armedFor = now
-			self:SetText("Sure? Click again")
-			return
-		end
-		disarm(self)
-		run()
-	end)
-	b:HookScript("OnLeave", disarm)
-	b:HookScript("OnHide", disarm)
-	return b
-end
 
 local function profileSection(pane, width, refreshers)
 	local P = HB.Profiles

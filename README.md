@@ -243,6 +243,8 @@ window by role: the leader in the main window, the healer in a slot you pick.
 
 Group members who are not on the team yet are named in a confirmation popup first. Add only your own characters: team members are trusted with team messages. If the group changes before you click, nothing is added and you press the button again.
 
+**Team members** on the same page lists the team in order: each character in its class colour, the leader, its role and whether it is here, offline or not in the group. Every character sees it. On the leader, ^ and v change the order (the team frame follows it), **Remove** takes a character out (click twice; that character is not told and keeps its old team until it gets a new one), and **In the group, not in the team** lists group members with **Add** (click twice, only your own characters). Nothing goes out until **Send**, which sends the list only to the characters on it: in a party of only your team over the party channel, in a raid or with someone else in the party as a whisper to each of them, so you can be a team inside a raid. A list longer than one addon message (255 bytes, about 15 to 20 characters) cannot be sent; HaploBox says so before sending anything.
+
 That's all. The leader alert, the team frame and the automation now know who is who. Swapped a character? Group the new team and click **Make this character the leader** (or **Send team** on the frame, or `/hb team`) again; followers that already know the leader take it without a popup. Changed the leader? Each follower accepts the popup once.
 
 > Using the `multibox-team-setup` skill? It writes the team for you, along with macros, keybindings and settings, so you can skip steps 3 to 5.
