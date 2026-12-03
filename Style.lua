@@ -16,7 +16,6 @@ S.FONTS = {
 	fira = { normal = FONT_DIR .. "FiraSans-Medium.ttf", bold = FONT_DIR .. "FiraSans-Bold.ttf" },
 }
 S.TEAL = { 0.047, 0.824, 0.616 }  -- #0CD29D
-S.BAR = "Interface\\Buttons\\WHITE8X8"
 
 -- Colour tokens. The team frame's status colours live here too, so every frame
 -- reads one table (HB.THEME is the same table).
@@ -45,10 +44,17 @@ S.COLORS = {
 }
 HB.THEME = S.COLORS
 
--- the class colour of a class file name ("MAGE"), or nil
+-- the class colour of a class file name ("MAGE"), or nil: the game's own colour,
+-- then a class-colour addon's table, then the built-in one
 function S.ClassColor(classFile)
-	if classFile == nil or (issecretvalue and issecretvalue(classFile)) then return nil end
-	local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
+	if (issecretvalue and issecretvalue(classFile)) or classFile == nil then return nil end
+	if C_ClassColor and C_ClassColor.GetClassColor then
+		local ok, c = pcall(C_ClassColor.GetClassColor, classFile)
+		if ok and c then return c.r, c.g, c.b end
+	end
+	-- each table on its own: a class-colour addon may list only some classes
+	local c = (CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[classFile])
+		or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile])
 	if c then return c.r, c.g, c.b end
 end
 

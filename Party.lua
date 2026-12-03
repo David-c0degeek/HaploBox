@@ -275,15 +275,7 @@ end
 -- ---------------------------------------------------------------- class colours
 local function classFileFor(r) return HB.ClassOf(r.name, r.unit) end
 
-local function classColor(file)
-	if not file then return nil end
-	if C_ClassColor and C_ClassColor.GetClassColor then
-		local c = C_ClassColor.GetClassColor(file)
-		if c then return c.r, c.g, c.b end
-	end
-	local c = (CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS or {})[file]
-	if c then return c.r, c.g, c.b end
-end
+local classColor = HB.Style.ClassColor
 
 local function updateColors(r)
 	if r.stale then return end

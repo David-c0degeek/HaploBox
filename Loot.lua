@@ -170,5 +170,5 @@ function M:OnEnable()
 	-- leader runs its loot check
 	self:RegisterEvent("PARTY_LEADER_CHANGED", onLootChange)
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", onRoster)
-	HB.ScheduleLootCheck, HB.SetFFA = scheduleLootCheck, setFFA
+	HB.ScheduleLootCheck = scheduleLootCheck
 end

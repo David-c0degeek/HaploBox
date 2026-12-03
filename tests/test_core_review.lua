@@ -186,3 +186,37 @@ test("hazards: only whole spell IDs are taken", function()
 	SlashCmdList.HAPLOBOX("hazards add 1234")
 	eq(HB.db.hazardAdd, "1234", "a whole ID taken")
 end)
+
+test("one class colour for every view: the game's, then a class-colour addon's, then the built-in one", function()
+	login({}, standardTeam("Haplo"))
+	local savedC, savedCustom = C_ClassColor, CUSTOM_CLASS_COLORS
+	C_ClassColor = nil
+	CUSTOM_CLASS_COLORS = { MAGE = { r = 0.1, g = 0.2, b = 0.3 } }
+	local r, g, b = HB.Style.ClassColor("MAGE")
+	eq(r, 0.1, "the addon's table")
+	C_ClassColor = { GetClassColor = function() return { r = 0.5, g = 0.5, b = 0.5 } end }
+	eq((HB.Style.ClassColor("MAGE")), 0.5, "the game's own colour first")
+	C_ClassColor = { GetClassColor = function() error("no") end }
+	eq((HB.Style.ClassColor("MAGE")), 0.1, "a failing game API falls back")
+	C_ClassColor = nil
+	eq((HB.Style.ClassColor("PALADIN")), RAID_CLASS_COLORS.PALADIN.r, "a class the addon's table lacks: the built-in colour")
+	C_ClassColor, CUSTOM_CLASS_COLORS = savedC, savedCustom
+end)
+
+test("a message field loses its separators; anything but text is nil", function()
+	login({}, standardTeam("Haplo"))
+	eq(HB.CleanField("a|b||c"), "abc", "pipes gone")
+	eq(HB.CleanField(nil), nil, "nil")
+	eq(HB.CleanField(5), nil, "a number")
+end)
+
+test("the group units: party1-4 that exist, raid1-N in a raid, none solo", function()
+	login({}, standardTeam("Haplo"))
+	eq(#HB.GroupUnits(), 0, "solo")
+	party("Elya", "Nyra")
+	eq(table.concat(HB.GroupUnits(), ","), "party1,party2", "party")
+	W.raid = true
+	W.units = { player = "Haplo", raid1 = "Haplo", raid2 = "Elya", raid3 = "Nyra", raid5 = "Vex" }   -- raid4 missing
+	eq(table.concat(HB.GroupUnits(), ","), "raid1,raid2,raid3", "raid: the player's own raid unit too, a missing one skipped")
+	W.raid = nil
+end)

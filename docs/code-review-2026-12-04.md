@@ -2,6 +2,8 @@
 
 Whole-codebase review of the addon (all Lua files, with tests and docs checked for drift) at commit 26ff5c5. Report first; fixes land as separate reviewed changes. Claude reviewed Core, Profiles, Options, Widgets, Style, Unlock, ProfileShare, Lead, Whispers, Alerts, Death, Flights, QuestTracker, Quests, Loot and Tooltips. Codex reviewed Party, ClickCast, ClickBind, Cast, SpellMacros, Dispels, Auras, Heals, Indicators, Pets, Supplies, Nodes, Hazards, HazardData and Meters, against the exact Forever 1.60.1 client source. Findings already in docs/cleanup-audit-2026-12-03.md are not repeated.
 
+Status: every **now** item is fixed and reviewed, in five changes after this report. The last one adds the shared helpers: HB.GroupUnits (Core team lists, group unit lookup, Profiles), HB.CleanField (focus name, quest abandon, flight messages), one S.ClassColor (Party, Options, Meters, Tooltips, Dispels), HB.ShortName (Options, Heals) and HB.secret (Tooltips, Meters). Quests checks for the team through HB.TeamMembersHere. The **later** items stay open.
+
 Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-data care or an in-game check, **won't** = left as is, with the reason.
 
 ## Correctness

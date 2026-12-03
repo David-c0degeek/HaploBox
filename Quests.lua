@@ -35,7 +35,6 @@ local abandoning = false   -- true while this toon abandons for its leader
 local captured             -- { id, title } of the quest the player is abandoning
 local offer                -- what the popup shows: { id, title }
 
-local function clean(s) return type(s) == "string" and s:gsub("|", "") or nil end
 
 -- ---------------------------------------------------------------- quest log
 local function entries()
@@ -129,13 +128,7 @@ local function abandon(q)
 end
 
 -- ---------------------------------------------------------------- leader
-local function teamInGroup()
-	local me = HB.Norm(HB.UnitIdent("player"))
-	for _, n in ipairs(HaploBoxTeam and HaploBoxTeam.order or {}) do
-		if HB.Norm(n) ~= me and HB.InGroup(n) then return true end
-	end
-	return false
-end
+local function teamInGroup() return #HB.TeamMembersHere() > 0 end
 
 local function capture()
 	if abandoning then return end
@@ -154,8 +147,8 @@ local function capture()
 	if type(name) == "string" and name ~= "" then captured = { title = name } end
 end
 
-function HB.SendAbandon(q)
-	local title = clean(q and q.title)
+local function sendAbandon(q)
+	local title = HB.CleanField(q and q.title)
 	if not title or title == "" then return end
 	HB.SendGroup("Q|" .. (tonumber(q.id) or "") .. "|" .. title)
 	HB.print("asked the team to abandon |cffffff00" .. title .. "|r")
@@ -176,7 +169,7 @@ local function afterAbandon()
 		accept = function()
 			local o = offer
 			offer = nil
-			if o then HB.SendAbandon(o) end
+			if o then sendAbandon(o) end
 		end,
 		decline = function() offer = nil end,
 	})
@@ -186,7 +179,7 @@ end
 -- ---------------------------------------------------------------- follower
 local RESULT = { done = "abandoned it", missing = "did not have it", off = "has this turned off", failed = "could not abandon it" }
 
-function HB.OnQuestAbandon(sender, msg)
+local function onQuestAbandon(sender, msg)
 	local id, title = msg:match("^Q|(%d*)|(.+)$")
 	if not title then return end
 	id = tonumber(id)
@@ -207,7 +200,7 @@ function HB.OnQuestAbandon(sender, msg)
 	HB.Whisper(sender, "B|" .. result .. "|" .. title)
 end
 
-function HB.OnAbandonResult(sender, msg)
+local function onAbandonResult(sender, msg)
 	local result, title = msg:match("^B|(%a+)|(.+)$")
 	if not RESULT[result] then return end
 	HB.print("|cffffff00" .. HB.ShortName(sender) .. "|r " .. RESULT[result] .. ": " .. title)
@@ -244,6 +237,7 @@ local function onQuestDetail()
 	end
 end
 
+local shareQuest   -- below
 local function onQuestAccepted(a, b)
 	-- Classic sends (questLogIndex, questID), newer clients only (questID).
 	local questID = b or a
@@ -251,7 +245,7 @@ local function onQuestAccepted(a, b)
 	if mode == "off" or (mode == "leader" and not HB.IAmLeader()) or not IsInGroup() then return end
 	if questID and questID == suppressShareQuest and GetTime() < suppressUntil then return end
 	HB.debug("QUEST_ACCEPTED " .. tostring(a) .. " " .. tostring(b) .. ", sharing")
-	C_Timer.After(0.5, function() HB.ShareQuest(b and a or nil, questID, true) end)
+	C_Timer.After(0.5, function() shareQuest(b and a or nil, questID, true) end)
 end
 
 local function questTitle(questID, index)
@@ -268,7 +262,7 @@ end
 
 -- Share one quest with the party. Tries the modern API, then the log-index API.
 -- retry: try once more a second later (the quest log can lag behind QUEST_ACCEPTED).
-function HB.ShareQuest(index, questID, retry)
+shareQuest = function(index, questID, retry)
 	if not IsInGroup() then return end
 	if questID and not index and C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
 		local ok, i = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
@@ -289,7 +283,7 @@ function HB.ShareQuest(index, questID, retry)
 	if pushed then
 		HB.print("shared: " .. questTitle(questID, index))
 	elseif retry then
-		C_Timer.After(1, function() HB.ShareQuest(index, questID, false) end)
+		C_Timer.After(1, function() shareQuest(index, questID, false) end)
 	else
 		HB.print("|cffffaa00not shareable:|r " .. questTitle(questID, index))
 	end
@@ -319,18 +313,18 @@ local function shareAll()
 		i = i + 1
 		if C_QuestLog and C_QuestLog.GetInfo then
 			local info = C_QuestLog.GetInfo(i)
-			if info and not info.isHeader then HB.ShareQuest(i, info.questID) end
+			if info and not info.isHeader then shareQuest(i, info.questID) end
 		else
 			local _, _, _, isHeader = GetQuestLogTitle(i)
-			if not isHeader then HB.ShareQuest(i) end
+			if not isHeader then shareQuest(i) end
 		end
 	end, n)
 	HB.print("sharing " .. n .. " quest log entries")
 end
 
 function M:OnEnable()
-	self:RegisterComm("Q", function(sender, msg) HB.OnQuestAbandon(sender, msg) end)
-	self:RegisterComm("B", function(sender, msg) HB.OnAbandonResult(sender, msg) end)
+	self:RegisterComm("Q", onQuestAbandon)
+	self:RegisterComm("B", onAbandonResult)
 	self:RegisterSlash("share", shareAll, "- share every quest in your log with the group")
 	self:RegisterEvent("QUEST_DETAIL", onQuestDetail)
 	self:RegisterEvent("QUEST_ACCEPTED", onQuestAccepted)

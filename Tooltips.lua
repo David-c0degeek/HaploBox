@@ -21,7 +21,7 @@ local function managed(tip)
 	return name and TIPS[name] and name or nil
 end
 
-local function secret(v) return issecretvalue and issecretvalue(v) end
+local secret = HB.secret
 
 -- One line string: the kit font at the string's own size, or with the game font
 -- chosen, the game's font back. The game can give a reused line another font at any

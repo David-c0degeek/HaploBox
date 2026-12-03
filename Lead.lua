@@ -240,7 +240,7 @@ end
 HB.TeamHealer = healer
 
 -- What each control should do now: { target = name } or { reason = text }.
-function HB.ResolveRoleControls()
+local function resolveRoleControls()
 	local out = {}
 	local function all(why)
 		for _, c in ipairs(CONTROLS) do out[c.key] = { reason = why } end
@@ -290,7 +290,7 @@ function HB.UpdateRoleControls()
 		end
 		return
 	end
-	local want = HB.ResolveRoleControls()
+	local want = resolveRoleControls()
 	for _, c in ipairs(CONTROLS) do
 		local w, b = want[c.key], buttons[c.key]
 		if w.target and c.action then

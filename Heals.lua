@@ -188,7 +188,7 @@ local function resolve(name)
 	for _, u in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
 		local ident = UnitExists(u) and HB.UnitIdent(u)
 		if ident then
-			local short = ident:gsub("%-.*$", "")
+			local short = HB.ShortName(ident)
 			local bare = not name:find("-", 1, true)
 			if HB.Norm(ident) == key or (bare and HB.Norm(short) == key) then
 				if found then return nil end  -- two people fit that name: unknown

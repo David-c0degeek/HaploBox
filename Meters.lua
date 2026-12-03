@@ -37,7 +37,7 @@ local M = HB.NewModule("meters", {
 	},
 })
 
-local function secret(v) return HB.secret(v) and true or false end
+local secret = HB.secret
 local function plainNumber(v) return not secret(v) and type(v) == "number" end
 -- a value for a sink, or the fallback when it is missing; a secret is never truth-tested
 local function orDefault(v, fallback)

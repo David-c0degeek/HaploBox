@@ -312,6 +312,12 @@ local function shortName(name)
 end
 HB.ShortName = shortName
 
+-- a text field for an addon message: the separator "|" taken out; nil when not a string
+function HB.CleanField(s)
+	if type(s) ~= "string" or secret(s) then return nil end
+	return (s:gsub("|", ""))
+end
+
 -- Turns a global format like "%s is already on that quest." into a Lua pattern.
 local function formatToPattern(fmt)
 	local p = fmt:gsub("%%%d+%$", "%%")                       -- "%1$s" -> "%s"
@@ -427,15 +433,26 @@ local function teamMembersInGroup()
 	return out
 end
 HB.TeamMembersInGroup = teamMembersInGroup
--- the other team members in my party or raid, by name
-function HB.TeamMembersHere()
+-- The units of my group that exist, in order: party1-4, or raid1-N in a raid (the
+-- raid units include the player). Empty solo.
+local function groupUnits()
 	local out = {}
 	if not IsInGroup() then return out end
 	local raid = IsInRaid()
-	local me = HB.Norm(HB.UnitIdent("player"))
 	for i = 1, raid and GetNumGroupMembers() or 4 do
 		local u = raid and ("raid" .. i) or ("party" .. i)
-		local ident = UnitExists(u) and HB.UnitIdent(u)
+		if UnitExists(u) then out[#out + 1] = u end
+	end
+	return out
+end
+HB.GroupUnits = groupUnits
+
+-- the other team members in my party or raid, by name
+function HB.TeamMembersHere()
+	local out = {}
+	local me = HB.Norm(HB.UnitIdent("player"))
+	for _, u in ipairs(groupUnits()) do
+		local ident = HB.UnitIdent(u)
 		if ident and isTeamName(ident) and HB.Norm(ident) ~= me then out[#out + 1] = HB.Norm(ident) end
 	end
 	return out
@@ -444,11 +461,9 @@ end
 -- the party or raid unit of that name among the other members of my group, or nil
 local function groupUnit(name)
 	local key = HB.Norm(name)
-	if not key or not IsInGroup() then return nil end
-	local raid = IsInRaid()
-	for i = 1, raid and GetNumGroupMembers() or 4 do
-		local u = raid and ("raid" .. i) or ("party" .. i)
-		if UnitExists(u) and HB.Norm(HB.UnitIdent(u)) == key then return u end
+	if not key then return nil end
+	for _, u in ipairs(groupUnits()) do
+		if HB.Norm(HB.UnitIdent(u)) == key then return u end
 	end
 	return nil
 end
@@ -930,8 +945,7 @@ local function setFocus(name, target)
 	if HB.OnFocusChanged then HB.OnFocusChanged() end
 end
 local function myFocusName()
-	local n = str(UnitExists("focus") and HB.UnitIdent("focus") or nil)
-	return n and n:gsub("|", "") or nil
+	return HB.CleanField(str(UnitExists("focus") and HB.UnitIdent("focus") or nil))
 end
 local function focusMsg() return "T|" .. (myFocusName() or "") end
 
@@ -1150,7 +1164,6 @@ local function sendArea()
 		end)
 	end
 end
-HB.SendArea = sendArea
 -- V|<digits> or V| (unknown); anything else is dropped
 local function onArea(sender, msg)
 	if not IsInRaid() or not HB.FromTeamHere(sender) then return end
@@ -1420,18 +1433,19 @@ local function checkRoute()
 end
 -- Follow the leader out of the group (setting). Only on a readable roster: an
 -- unreadable name is not someone leaving; the check runs again when it resolves.
+local wasLeaderPresent, wasLeaderFor   -- what the last check saw, for which leader
 local function checkLeaderLeft()
 	if not (HB.db.autoLeaveWithLeader and not HB.IAmLeader() and IsInGroup() and HB.Leader()) then return end
 	if HB.GroupStatus() == "uncertain" then return end
 	local present = inGroup(HB.Leader())
 	-- what was seen describes one leader; another leader starts fresh
-	if HB.wasLeaderFor ~= HB.Norm(HB.Leader()) then HB.wasLeaderPresent = nil end
-	HB.wasLeaderFor = HB.Norm(HB.Leader())
-	if HB.wasLeaderPresent and not present then
+	if wasLeaderFor ~= HB.Norm(HB.Leader()) then wasLeaderPresent = nil end
+	wasLeaderFor = HB.Norm(HB.Leader())
+	if wasLeaderPresent and not present then
 		print_("leader left the group, leaving too")
 		C_PartyInfo.LeaveParty()
 	end
-	HB.wasLeaderPresent = present
+	wasLeaderPresent = present
 end
 
 -- a name that resolves late or a teammate going on- or offline: the same checks
@@ -1446,7 +1460,7 @@ function handlers.GROUP_ROSTER_UPDATE()
 	-- Follow queries and roles only when someone joins or the team's route changed
 	-- (checkRoute): every roster update resets other addons' party state.
 	if not IsInGroup() then
-		HB.wasLeaderPresent = nil  -- a later group starts without a leader to wait for
+		wasLeaderPresent = nil  -- a later group starts without a leader to wait for
 		dropQueued(true, false)    -- group messages queued for the group we left
 	end
 	local size = IsInGroup() and GetNumGroupMembers() or 0
@@ -1794,7 +1808,7 @@ local CHOICES = {
 	styleFont = { fira = true, game = true },
 	styleAccent = { teal = true, class = true },
 }
-HB.SCALE_MIN, HB.SCALE_MAX = 0.5, 2
+local SCALE_MIN, SCALE_MAX = 0.5, 2
 local FRAME_KEYS = {
 	teamFrame = true, partyFrameSolo = true, partyScale = true,
 	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
@@ -1813,7 +1827,7 @@ function HB.CheckOption(key, value)
 	elseif key == "partyScale" then
 		value = tonumber(value)
 		if not value or value ~= value or value == math.huge or value == -math.huge then return nil end
-		value = math.floor(math.min(HB.SCALE_MAX, math.max(HB.SCALE_MIN, value)) * 100 + 0.5) / 100
+		value = math.floor(math.min(SCALE_MAX, math.max(SCALE_MIN, value)) * 100 + 0.5) / 100
 	elseif type(default) == "boolean" then
 		value = value and true or false
 	elseif type(default) == "string" then

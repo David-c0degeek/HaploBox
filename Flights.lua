@@ -86,7 +86,8 @@ function M:OnEnable()
 		hooksecurefunc("TakeTaxiNode", function(index)
 			if not HB.db or not HB.IAmLeader() then return end
 			local name = taxiNames[index] or (TaxiNodeName and TaxiNodeName(index))
-			if HB.Str(name) then HB.SendGroup("P|" .. name:gsub("|", "")) end
+			local field = HB.CleanField(HB.Str(name))
+			if field then HB.SendGroup("P|" .. field) end
 		end)
 	end
 end

@@ -82,11 +82,9 @@ local function present()
 	if status == "solo" then return {} end
 	if status ~= "team" and status ~= "mixed" then return nil end
 	local out = {}
-	local raid = IsInRaid()
 	local me = HB.Norm(HB.UnitIdent("player"))
-	for i = 1, raid and GetNumGroupMembers() or 4 do
-		local u = raid and ("raid" .. i) or ("party" .. i)
-		local ident = UnitExists(u) and HB.UnitIdent(u)
+	for _, u in ipairs(HB.GroupUnits()) do
+		local ident = HB.UnitIdent(u)
 		if ident and HB.IsTeamName(ident) and HB.Norm(ident) ~= me
 			and not (UnitIsConnected and UnitIsConnected(u) == false) then
 			out[HB.Norm(ident)] = true

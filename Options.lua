@@ -303,14 +303,13 @@ end
 -- The team list: every member in team order with class colour, leader, role and where
 -- they are; the leader also orders, removes, adds group members and sends the list.
 local TEAM_STATE_TEXT = { here = "here", offline = "|cffff5555offline|r", away = "|cff888888not in the group|r" }
-local function short(n) return (tostring(n):match("^[^-]+")) end
 -- the name without its realm, unless another name shown has the same one
 local function classText(n, clash)
 	local file = HB.ClassOf(n)
-	local c = file and RAID_CLASS_COLORS and RAID_CLASS_COLORS[file]
-	local text = clash[short(n):lower()] and tostring(n) or short(n)
-	if not c then return text end
-	return ("|cff%02x%02x%02x%s|r"):format(c.r * 255, c.g * 255, c.b * 255, text)
+	local r, g, b = HB.Style.ClassColor(file)
+	local text = clash[HB.ShortName(n):lower()] and tostring(n) or HB.ShortName(n)
+	if not r then return text end
+	return ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, text)
 end
 local function editTeam(op, name)
 	local ok, why = HB.EditTeam(op, name)
@@ -378,7 +377,7 @@ local function teamList(pane, y, width, refreshers)
 		local count, clash = {}, {}
 		for _, list in ipairs({ order, outsiders }) do
 			for _, n in ipairs(list) do
-				local k = short(n):lower()
+				local k = HB.ShortName(n):lower()
 				count[k] = (count[k] or 0) + 1
 				if count[k] > 1 then clash[k] = true end
 			end
