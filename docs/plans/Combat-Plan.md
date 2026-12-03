@@ -158,12 +158,12 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/combat/00-tooling-research-and-readiness.md` | DONE | agent: 9 | n/a |
-| [ ] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | IN PROGRESS | agent: 3; product-owner: 1 | yes |
-| [ ] | 02 | `docs/plans/combat/02-healer-frame.md` | TODO | agent: 1; product-owner: 2 | yes |
-| [ ] | 03 | `docs/plans/combat/03-click-casting.md` | TODO | agent: 2; product-owner: 2 | yes |
-| [ ] | 04 | `docs/plans/combat/04-water-and-food.md` | TODO | agent: 2; product-owner: 1 | yes |
-| [ ] | 05 | `docs/plans/combat/05-hazard-warnings.md` | TODO | agent: 3; product-owner: 1 | yes |
-| [ ] | 06 | `docs/plans/combat/06-damage-meter.md` | TODO | agent: 2; product-owner: 2 | yes |
+| [ ] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | IN PROGRESS (01.2, 01.3 built and reviewed; they close with the owner check 01.4) | agent: 3; product-owner: 1 | yes |
+| [ ] | 02 | `docs/plans/combat/02-healer-frame.md` | IN PROGRESS (02.2 built and reviewed; closes with the owner check 02.3) | agent: 1; product-owner: 2 | yes |
+| [ ] | 03 | `docs/plans/combat/03-click-casting.md` | IN PROGRESS (03.2, 03.3 built and reviewed; they close with the owner check 03.4) | agent: 2; product-owner: 2 | yes |
+| [ ] | 04 | `docs/plans/combat/04-water-and-food.md` | IN PROGRESS (owner check 04.3) | agent: 2; product-owner: 1 | yes |
+| [ ] | 05 | `docs/plans/combat/05-hazard-warnings.md` | IN PROGRESS (owner check 05.4) | agent: 3; product-owner: 1 | yes |
+| [ ] | 06 | `docs/plans/combat/06-damage-meter.md` | IN PROGRESS (owner check 06.4) | agent: 2; product-owner: 2 | yes |
 
 ---
 
