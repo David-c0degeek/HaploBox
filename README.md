@@ -111,6 +111,7 @@ Up to three small meter windows in the main game window (Settings > Combat: **Me
 
 Bind a mouse button, with Shift, Ctrl or Alt if you like, to a spell or a macro on HaploBox's own frames: the team rows (main and healer view) and the pet bars. One click is one cast: a spell goes to that row's member; a macro follows its own targeting (for example `[@mouseover]`). You start with no bindings, so a left click still targets; the bindings are kept per character.
 
+- **The easy way, from the spellbook:** open the spellbook and click **Click-cast** (or `/hb bind`, or **Bind from the spellbook** in the settings). Hover a spell and click it with the mouse button and keys that should cast it: right-click Flash Heal binds right click, Shift+left-click Renew binds Shift+left click. Each spell shows its bindings (`S-L`, `C-R`, `4`...); the same click again removes one. Close the spellbook or click **Done** to stop; it stops in combat. Passive and unlearned spells are skipped. Bind a plain left click only if you want it to cast instead of target.
 - `/hb click add 2 spell Renew` (right click casts Renew), `/hb click add 1 shift- spell Flash Heal`, `/hb click add 3 ctrl-alt- macro /cast [@mouseover] Renew`
 - Or in the settings, **Click-casting on HaploBox frames** page: pick the mouse button, modifiers, spell or macro, type the name or text and click **Add**; pick a binding and click **Remove**.
 - `/hb click list`, `/hb click remove 2`, `/hb click clear`

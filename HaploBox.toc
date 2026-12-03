@@ -28,6 +28,7 @@ Lead.lua
 Cast.lua
 Dispels.lua
 ClickCast.lua
+ClickBind.lua
 Supplies.lua
 HazardData.lua
 Hazards.lua

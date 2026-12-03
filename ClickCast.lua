@@ -222,6 +222,7 @@ local function changed()
 	end
 	reportConflicts()
 	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
+	if HB.RefreshClickBindLabels then HB.RefreshClickBindLabels() end
 end
 
 -- Adds or replaces the binding for this button and modifiers. Returns it, or nil and why.
@@ -275,6 +276,15 @@ function HB.BuildClickEditor(parent, y, width)
 	head:SetJustifyH("LEFT")
 	head:SetText("Click-casting on the team rows and pet bars (this character)")
 	y = y - 24
+
+	-- the easy way: from the spellbook
+	local row0 = line(22)
+	ed.bind = UI.Button(row0, "Bind from the spellbook", 180, 20)
+	ed.bind:SetPoint("LEFT")
+	ed.bind:SetScript("OnClick", function() if HB.StartClickBind then HB.StartClickBind() end end)
+	local hint = row0:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
+	hint:SetPoint("LEFT", ed.bind, "RIGHT", 8, 0)
+	hint:SetText("hover a spell, click with the buttons and keys you want")
 
 	-- the saved bindings: pick one, then Remove
 	local row1 = line(22)
@@ -379,6 +389,7 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if pending then apply() end end)
 	-- the game's click-binding window hides its highlights when it closes: check again
 	self:RegisterEvent("CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN", function(shown) if shown == false then reportConflicts() end end)
+	if HB.SetupClickBind then HB.SetupClickBind(self) end
 	self:RegisterSlash("click", command, "list | add <1-5> [shift-ctrl-alt-] spell <name> | add <1-5> [mods] macro <text> | remove <n> | clear - click-casting on HaploBox frames")
 	-- a row made later (the group header, a bigger team): bound like the others
 	table.insert(HB.RowHooks.create, function(r)
