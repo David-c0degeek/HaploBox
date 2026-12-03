@@ -132,7 +132,8 @@ explicit key press or click on the toon that becomes the leader.
 - Key bindings live under Keybindings > AddOns > HaploBox, with no keys
   assigned. Existing bindings and the focus target are left alone.
 - **Safe states (from the JCDR fork):** role controls are inert solo, in raids,
-  and in a group that is not the accepted team. They become inert again at
+  and before the group is confirmed; someone outside the team in the party
+  changes nothing (owner decision). They become inert again at
   login until the group is confirmed. Attribute changes happen only out of
   combat; a change asked for in combat waits and is shown as pending.
 - **Not from the fork:** it targets `party1` as the leader. `party1` is only the

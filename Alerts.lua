@@ -88,7 +88,9 @@ end
 local function onError(sender, msg)
 	if not (HB.IAmLeader() and HB.db.showRelayedErrors) then return end
 	local _, code = strsplit("|", msg)
-	HB.print("|cffffaa00" .. HB.ShortName(sender) .. ":|r " .. (ERROR_TEXT[code] or code or "?"))
+	local text = ERROR_TEXT[code]
+	if not text then return end   -- only the errors this version knows, never the sender's own text
+	HB.print("|cffffaa00" .. HB.ShortName(sender) .. ":|r " .. text)
 end
 
 function M:OnEnable()

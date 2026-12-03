@@ -85,3 +85,34 @@ test("the leader sees who abandoned it", function()
 	eq(printedMatching("Elya|r abandoned it"), 1, "done")
 	eq(printedMatching("Nyra|r did not have it"), 1, "missing")
 end)
+
+test("a follower's quest log keeps its selection after the team abandon, also when it moved up", function()
+	asFollower()
+	SelectQuestLogEntry(3)   -- Wolves selected; Kobold (above it) goes
+	addon("Haplo", "Q|7|Kobold Camp Cleanup", "PARTY")
+	eq(W.abandoned and W.abandoned[1], "Kobold Camp Cleanup", "abandoned")
+	eq(GetQuestLogTitle(GetQuestLogSelection()), "Wolves Across the Border", "the same quest is selected")
+end)
+
+test("a failed abandon puts the selection back too", function()
+	asFollower()
+	SelectQuestLogEntry(2)
+	AbandonQuest = function() error("refused") end
+	addon("Haplo", "Q|33|Wolves Across the Border", "PARTY")
+	eq(GetQuestLogSelection(), 2, "Kobold still selected")
+	eq(sentMatching("^B|")[1].msg, "B|failed|Wolves Across the Border", "reported as failed")
+end)
+
+test("two quests with the same title: the selected one stays selected, by its ID", function()
+	asFollower()
+	W.quests = {
+		{ title = "Elwynn", header = true },
+		{ title = "Wolves Across the Border", id = 33 },
+		{ title = "Kobold Camp Cleanup", id = 7 },
+		{ title = "Wolves Across the Border", id = 34 },
+	}
+	SelectQuestLogEntry(4)   -- the second Wolves (34)
+	addon("Haplo", "Q|7|Kobold Camp Cleanup", "PARTY")
+	local _, _, _, _, _, _, _, id = GetQuestLogTitle(GetQuestLogSelection())
+	eq(id, 34, "still quest 34")
+end)

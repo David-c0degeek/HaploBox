@@ -86,7 +86,7 @@ test("a full team never lowers the epoch", function()
 	asToon("Elya")
 	HaploBoxTeam.leaderEpoch = 4000000000
 	addon("Haplo", "M|Haplo|Haplo=tank;Elya=healer;Nyra=dps", "PARTY")
-	eq(HaploBoxTeam.leaderEpoch, 4000000000, "kept")
+	assert(HaploBoxTeam.leaderEpoch >= 4000000000, "never lower")
 end)
 
 test("the roster hash ignores order and roles, and names cannot run together", function()
@@ -416,4 +416,13 @@ test("a stored leader outside the team order gives no keys", function()
 	fire("GROUP_ROSTER_UPDATE") advance(1)
 	eq(attrs("HaploBoxFollowLeader").type, nil, "no follow")
 	eq(attrs("HaploBoxAssistLeader").type, nil, "no assist")
+end)
+
+test("the same leader's team twice in one second keeps the epoch, so a handover from a peer still counts", function()
+	asToon("Elya")
+	addon("Haplo", "M|Haplo|Haplo=tank;Elya=healer;Nyra=dps", "PARTY")
+	local e = HaploBoxTeam.leaderEpoch
+	addon("Haplo", "M|Haplo|Haplo=tank;Elya=healer;Nyra=dps", "PARTY")
+	addon("Haplo", "M|Haplo|Haplo=tank;Elya=healer;Nyra=dps", "PARTY")
+	eq(HaploBoxTeam.leaderEpoch, e, "the same epoch")
 end)

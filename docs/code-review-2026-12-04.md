@@ -20,7 +20,7 @@ Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-d
 | 10 | Core.lua /hb leader | Accepts an NPC or pet target | Player targets only, cleaned name | now |
 | 11 | Core.lua SetTeamFromGroup | Builds its own team message without the size and name checks | Use the shared checkTeam | now |
 | 12 | Lead.lua BumpLeaderEpoch | max(have, now) can keep the same epoch in one second, so a late handover can win the tie | max(have + 1, now) | now |
-| 13 | Lead.lua UNIT_NAME_UPDATE | Every name update of any unit rebuilds the secure buttons through its own timer | Group units only, one coalesced timer, skip unchanged attributes | now |
+| 13 | Lead.lua UNIT_NAME_UPDATE | Every name update of any unit rebuilds the secure buttons through its own timer | Group units only, one coalesced timer (skipping unchanged attributes: later) | now |
 | 14 | Loot.lua onRoster | lootKeptKey survives the end of the group | Reset it | now |
 | 15 | Alerts.lua:91 | An unknown E code prints the sender's raw text in the leader's chat | Ignore unknown codes | now |
 | 16 | Quests.lua:74-89 | Abandon changes the selected quest and never restores it | Save and restore the selection | now |

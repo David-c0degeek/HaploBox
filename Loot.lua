@@ -159,6 +159,7 @@ local function onRoster()
 	else
 		lootDoneKey, lootToken = nil, nil  -- a new group gets free for all again
 		lootLastSet, lootApplied, lootSeen, lootByHand = nil, false, nil, false
+		lootKeptKey = nil
 	end
 end
 

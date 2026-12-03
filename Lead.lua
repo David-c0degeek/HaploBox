@@ -14,8 +14,8 @@
 --                          own macro, where a type "macro" button would be ignored)
 --   HaploBoxFollowHealer   /follow <the team's one healer> (the healer follows the leader;
 --                          on the leader it follows the healer, owner decision)
--- They do nothing solo, in a raid, in a group with someone outside the team, and
--- before the group is confirmed. HaploBox never presses them.
+-- They do nothing solo, in a raid and before the group is confirmed; someone outside
+-- the team in the party changes nothing. HaploBox never presses them.
 local HB = HaploBox
 
 local M = HB.NewModule("lead", {
@@ -26,7 +26,7 @@ local M = HB.NewModule("lead", {
 	options = {
 		follow = {
 			{ "leadButton", "toggle", "Lead button: click it to take over as leader", who = "followers",
-				help = "Shown on team members that are not the leader, in a party (also with someone outside the team in it). Works in combat; Shift-drag to move. Same as /hb lead." },
+				help = "Shown on team members that are not the leader, in a party (also with someone outside the team in it). Works in combat; move it in unlock mode (/hb unlock). Same as /hb lead." },
 		},
 	},
 })
@@ -77,7 +77,10 @@ end
 -- Called by Core whenever a full team (M) or /hb leader sets the leader: the epoch
 -- only ever goes up, so an older handover arriving late cannot undo it.
 function HB.BumpLeaderEpoch(name)
-	local e = math.max(tonumber(HaploBoxTeam.leaderEpoch) or 0, now())
+	-- a new leader always moves the epoch up; the same leader again (a team message
+	-- sent twice) keeps it, so every toon counts the same however many it received
+	local have = tonumber(HaploBoxTeam.leaderEpoch) or 0
+	local e = HB.Norm(name) ~= HaploBoxTeam.leaderEpochName and math.max(have + 1, now()) or math.max(have, now())
 	record(e, name)
 end
 
@@ -165,7 +168,7 @@ end
 local function onHandover(sender, msg)
 	local epoch, hash = msg:match("^H|(%d+)|(%d+)$")
 	epoch = tonumber(epoch)
-	if not epoch or #msg > 40 or epoch ~= epoch or epoch > MAX_EPOCH then
+	if not epoch or #msg > 40 or epoch > MAX_EPOCH then
 		HB.debug("handover from " .. tostring(sender) .. " ignored: malformed")
 		return
 	end
@@ -323,6 +326,17 @@ function HB.PrintRoleControls()
 	HB.print("Key bindings: Keybindings > AddOns > HaploBox")
 end
 
+-- one update for a burst of group events
+local controlsQueued = false
+local function scheduleControls()
+	if controlsQueued then return end
+	controlsQueued = true
+	C_Timer.After(0.2, function()
+		controlsQueued = false
+		HB.UpdateRoleControls()
+	end)
+end
+
 local crown
 local function onGroupEvent(event)
 	if event == "PARTY_LEADER_CHANGED" then
@@ -333,7 +347,7 @@ local function onGroupEvent(event)
 	if event == "PLAYER_LOGIN" then
 		C_Timer.After(3, HB.UpdateRoleControls)  -- after the roster is known
 	else
-		C_Timer.After(0.2, HB.UpdateRoleControls)
+		scheduleControls()
 	end
 end
 
@@ -445,9 +459,15 @@ function M:OnEnable()
 	self:RegisterSlash("controls", HB.PrintRoleControls, "- what the Follow leader, Assist leader and Follow healer keys do now")
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", onCombatEnd)
 	for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_REGEN_ENABLED",
-		"UNIT_NAME_UPDATE", "PARTY_LEADER_CHANGED" }) do
+		"PARTY_LEADER_CHANGED" }) do
 		self:RegisterEvent(e, function() onGroupEvent(e) end)
 	end
+	-- a group member's name read late (not every nameplate or target)
+	self:RegisterEvent("UNIT_NAME_UPDATE", function(unit)
+		if type(unit) == "string" and (unit == "player" or unit:match("^party%d$") or unit:match("^raid%d+$")) then
+			onGroupEvent("UNIT_NAME_UPDATE")
+		end
+	end)
 	for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED" }) do
 		self:RegisterEvent(e, function() C_Timer.After(0.2, HB.UpdateLeadButton) end)
 	end

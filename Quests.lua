@@ -6,7 +6,7 @@
 -- nothing on the followers. A follower acts only on its own stored leader's message,
 -- only for a quest it has, and only with "Abandon quests when the leader does" on.
 --   Q|<questID>|<title>      leader -> group
---   B|<result>|<title>       toon -> leader, addon whisper: done, missing, off
+--   B|<result>|<title>       toon -> leader, addon whisper: done, missing, off, failed
 local HB = HaploBox
 
 local M = HB.NewModule("quests", {
@@ -71,10 +71,49 @@ local function find(id, title)
 	end
 end
 
+-- The quest log's selection, by something that survives entries moving (in the
+-- classic log indexes shift when one goes): { id = quest ID, title = title }.
+local function selection(modern)
+	if modern then
+		local ok, id = pcall(C_QuestLog.GetSelectedQuest)
+		return ok and id and id ~= 0 and { id = id } or nil
+	end
+	local ok, i = pcall(GetQuestLogSelection)
+	if not ok or not i or i == 0 then return nil end
+	local ok2, title, _, _, header, _, _, _, id = pcall(GetQuestLogTitle, i)
+	if not ok2 or not title or header then return nil end
+	return { id = id, title = title }
+end
+local function reselect(modern, before)
+	if not before then return end
+	if modern then pcall(C_QuestLog.SetSelectedQuest, before.id) return end
+	local ok, n = pcall(GetNumQuestLogEntries)
+	local byTitle = {}
+	for i = 1, ok and n or 0 do
+		local ok2, title, _, _, header, _, _, _, id = pcall(GetQuestLogTitle, i)
+		if ok2 and not header then
+			if before.id and id == before.id then pcall(SelectQuestLogEntry, i) return end
+			if title == before.title then byTitle[#byTitle + 1] = i end
+		end
+	end
+	-- without an ID, only a title that names one quest
+	if not before.id and #byTitle == 1 then pcall(SelectQuestLogEntry, byTitle[1]) end
+end
+local function same(a, q)
+	if a.id and q.id then return a.id == q.id end
+	return a.title == q.title
+end
+
+-- Abandons the quest and puts the quest log's selection back as it was, also when
+-- abandoning failed.
 local function abandon(q)
 	abandoning = true
+	local modern = C_QuestLog and C_QuestLog.SetSelectedQuest and C_QuestLog.SetAbandonQuest
+		and C_QuestLog.AbandonQuest and q.id and true or false
+	local before = selection(modern)
+	if before and same(before, q) then before = nil end
 	local ok = pcall(function()
-		if C_QuestLog and C_QuestLog.SetAbandonQuest and C_QuestLog.AbandonQuest and q.id then
+		if modern then
 			C_QuestLog.SetSelectedQuest(q.id)
 			C_QuestLog.SetAbandonQuest()
 			C_QuestLog.AbandonQuest()
@@ -84,6 +123,7 @@ local function abandon(q)
 			AbandonQuest()
 		end
 	end)
+	reselect(modern, before)
 	abandoning = false
 	return ok
 end

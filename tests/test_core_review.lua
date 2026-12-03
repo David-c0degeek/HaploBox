@@ -102,3 +102,34 @@ test("leaving with the leader: a new leader outside the group is not someone lea
 	fire("UNIT_CONNECTION", "party1")
 	eq(W.left, 0, "stays")
 end)
+
+test("an unknown error code from a team member is not printed", function()
+	party("Elya", "Nyra")
+	login({ showRelayedErrors = true }, standardTeam("Haplo"))
+	W.printed = {}
+	addon("Elya", "E|\124cffff0000you are hacked")
+	eq(#W.printed, 0, "nothing printed")
+end)
+
+test("two leader changes in the same second still order: the second one is newer", function()
+	login({}, standardTeam("Haplo"))
+	HB.SetLeaderName("Elya")
+	local first = HaploBoxTeam.leaderEpoch
+	HB.SetLeaderName("Nyra")
+	assert(HaploBoxTeam.leaderEpoch > first, "epoch went up")
+end)
+
+test("the role keys update once for a burst of name events, and not for other units", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	local calls, upd = 0, HB.UpdateRoleControls
+	HB.UpdateRoleControls = function(...) calls = calls + 1 return upd(...) end
+	for _ = 1, 5 do fire("UNIT_NAME_UPDATE", "party1") end
+	fire("UNIT_NAME_UPDATE", "nameplate3")
+	advance(1)
+	eq(calls, 1, "one update")
+	fire("UNIT_NAME_UPDATE", "target")
+	advance(1)
+	eq(calls, 1, "a target's name changes nothing")
+	HB.UpdateRoleControls = upd
+end)
