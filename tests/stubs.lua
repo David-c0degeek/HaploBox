@@ -152,7 +152,8 @@ C_UnitAuras = {
 		return t and t[i]
 	end,
 }
-local SPELLS = { [527] = "Dispel Magic", [988] = "Dispel Magic", [528] = "Cure Disease", [552] = "Abolish Disease",
+local SPELLS = { [19505] = "Devour Magic", [19731] = "Devour Magic", [19734] = "Devour Magic", [19736] = "Devour Magic",
+	[527] = "Dispel Magic", [988] = "Dispel Magic", [528] = "Cure Disease", [552] = "Abolish Disease",
 	[1152] = "Purify", [4987] = "Cleanse", [2782] = "Remove Curse", [8946] = "Cure Poison", [2893] = "Abolish Poison",
 	[526] = "Cure Poison", [2870] = "Cure Disease", [475] = "Remove Lesser Curse", [139] = "Renew", [774] = "Rejuvenation", [8936] = "Regrowth", [2366] = "Herb Gathering",
 	[2575] = "Mining", [133] = "Fireball", [2054] = "Heal", [6064] = "Heal", [2050] = "Lesser Heal",

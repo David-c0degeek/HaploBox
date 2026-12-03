@@ -225,3 +225,89 @@ test("the decurse bar switching to a column and back keeps one anchor per square
 		eq(n, 1, "square " .. i)
 	end
 end)
+
+-- ---------------------------------------------------------------- the Felhunter
+-- W.petBook[id]: the pet's spellbook; W.petDead: the pet is dead
+local function petApis(modern)
+	UnitIsDead = function(u) return u == "pet" and W.petDead == true end
+	if modern then
+		Enum.SpellBookSpellBank = { Player = 0, Pet = 1 }
+		C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 1 and (W.petBook or {})[id] == true end }
+		IsSpellKnown = function() error("the legacy API is not used when the modern one exists") end
+	else
+		C_SpellBook = nil
+		IsSpellKnown = function(id, pet) return pet == true and (W.petBook or {})[id] == true end
+	end
+end
+local function cureNames()
+	local out = {}
+	for _, c in ipairs(HB.DispelPlan()) do out[#out + 1] = c.name end
+	return table.concat(out, ",")
+end
+
+test("warlock: Devour Magic is a cure while the Felhunter is out (modern pet spellbook)", function()
+	petApis(true)
+	W.petBook = { [19505] = true, [19731] = true }
+	setup("WARLOCK", {})
+	W.units.pet = "Felhunter"
+	fire("UNIT_PET", "player")
+	eq(cureNames(), "Devour Magic", "the best known rank, by name")
+	eq(HaploBoxDecurseBar ~= nil and HaploBoxDecurseBar.shown ~= false, true, "the bar shows")
+	local c = kidFor("party1")
+	eq(c.attrs.type1, "spell", "left click casts")
+	eq(c.attrs.spell1, "Devour Magic", "Devour Magic")
+	-- dismissed: the cure and the bar go, out of combat at once
+	W.units.pet = nil
+	fire("UNIT_PET", "player")
+	eq(cureNames(), "", "no pet: no cure")
+	eq(HaploBoxDecurseBar.shown, false, "no bar")
+	-- summoned in combat: nothing changes until combat ends
+	W.units.pet = "Felhunter"
+	W.combat = true
+	fire("UNIT_PET", "player")
+	eq(HaploBoxDecurseBar.shown, false, "not in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(HaploBoxDecurseBar.shown ~= false, true, "after combat")
+	eq(c.attrs.spell1, "Devour Magic", "casting Devour Magic")
+end)
+
+test("warlock: the legacy pet spellbook works too; another pet, a dead one or the player's book do not", function()
+	petApis(false)
+	W.petBook = { [19505] = true }
+	setup("WARLOCK", {})
+	W.units.pet = "Felhunter"
+	fire("UNIT_PET", "player")
+	eq(cureNames(), "Devour Magic", "legacy IsSpellKnown(id, true)")
+	W.petBook = {}   -- the Imp: no Devour Magic in its book
+	fire("UNIT_PET", "player")
+	eq(cureNames(), "", "another pet")
+	W.petBook = { [19505] = true }
+	W.petDead = true
+	fire("PET_BAR_UPDATE")
+	eq(cureNames(), "", "a dead Felhunter")
+	W.petDead, W.petBook = false, {}
+	W.known[19505] = true   -- the player's spellbook alone does not count
+	fire("PET_BAR_UPDATE")
+	eq(cureNames(), "", "never from the player's book")
+end)
+
+test("warlock: Devour Magic only on Classic Era and WoW Forever, never on other clients", function()
+	petApis(true)
+	W.petBook = { [19505] = true }
+	local project, getBuild = WOW_PROJECT_ID, GetBuildInfo
+	WOW_PROJECT_CAMELOT, WOW_PROJECT_ID = 18, 18
+	GetBuildInfo = function() return "1.60.1", "1", "", 16001 end
+	setup("WARLOCK", {})
+	W.units.pet = "Felhunter"
+	fire("UNIT_PET", "player")
+	eq(cureNames(), "Devour Magic", "Forever")
+	WOW_PROJECT_ID = 99
+	fire("PET_BAR_UPDATE")
+	eq(cureNames(), "Devour Magic", "Forever by its interface number")
+	WOW_PROJECT_ID = WOW_PROJECT_MAINLINE
+	GetBuildInfo = function() return "12.0.5", "1", "", 120005 end
+	fire("PET_BAR_UPDATE")
+	eq(cureNames(), "", "mainline: not a friendly cure")
+	WOW_PROJECT_ID, GetBuildInfo, WOW_PROJECT_CAMELOT = project, getBuild, nil
+end)

@@ -149,6 +149,7 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | D013 | 2026-12-02 | Water and food | Count conjured items only (mage water and food, warlock healthstones); trade amounts are Water Dispenser's defaults (water 20 to mana users except mages, food 20 to all but mages, 1 healthstone to all but warlocks, the mage keeps 20 water); the leader is warned below 5 | Owner answers before 04.1 | 04 |
 | D014 | 2026-12-03 | Leader hazard alert without messages | The leader's client registers the hazard aura sounds on the party tokens of team followers, with its own sound; no team messages; party only; the sound does not name the follower | AddAuraSound gives no addon callback, follower aura reads are secret in combat, addon messages can be refused in instances (S-3); the client-side sound works in combat | 05-hazard-warnings.md |
 | D015 | 2026-12-03 | Trade fills itself on open | A trade with a team member fills itself when it opens (water, food, healthstones the member needs, in a rank they can use), Give adds by hand, the mage's own reserve is a setting (0/10/20/40, water and food); accepting stays the player's click | Owner: the one-click rule is about multiboxing across toons; what single-client addons such as Water Dispenser do is fine | 04-water-and-food.md, docs/compliance.md |
+| D016 | 2026-12-03 | Felhunter Devour Magic on the bar | Yes: Devour Magic is a Magic cure on the warlock's decurse bar while a living Felhunter is out (pet spellbook only), on Classic Era and WoW Forever; replaces D009 | Owner: "yes" (01.5) | 01 |
 | D006 | 2026-12-02 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
 
 ---
@@ -158,12 +159,12 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/combat/00-tooling-research-and-readiness.md` | DONE | agent: 9 | n/a |
-| [ ] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | IN PROGRESS (01.5: owner decides on the Felhunter cure, D009) | agent: 3; product-owner: 2 | yes |
-| [ ] | 02 | `docs/plans/combat/02-healer-frame.md` | IN PROGRESS (02.2 built and reviewed; closes with the owner check 02.3) | agent: 1; product-owner: 2 | yes |
-| [ ] | 03 | `docs/plans/combat/03-click-casting.md` | IN PROGRESS (03.4: live check of Target and the right-click menu) | agent: 2; product-owner: 2 | yes |
+| [ ] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | IN PROGRESS (01.6: owner checks the Felhunter cure in game) | agent: 3; product-owner: 3 | yes |
+| [ ] | 02 | `docs/plans/combat/02-healer-frame.md` | IN PROGRESS (owner check 02.3 passed 2026-12-03; Captain Hindsight next) | agent: 1; product-owner: 2 | yes |
+| [ ] | 03 | `docs/plans/combat/03-click-casting.md` | IN PROGRESS (owner check 03.4 passed 2026-12-03; Captain Hindsight next) | agent: 2; product-owner: 2 | yes |
 | [ ] | 04 | `docs/plans/combat/04-water-and-food.md` | IN PROGRESS (owner check 04.4, then Captain Hindsight for 04.4) | agent: 2; product-owner: 2 | yes |
-| [ ] | 05 | `docs/plans/combat/05-hazard-warnings.md` | IN PROGRESS (owner check 05.4) | agent: 3; product-owner: 1 | yes |
-| [ ] | 06 | `docs/plans/combat/06-damage-meter.md` | IN PROGRESS (owner check 06.4) | agent: 2; product-owner: 2 | yes |
+| [ ] | 05 | `docs/plans/combat/05-hazard-warnings.md` | IN PROGRESS (owner check 05.4 passed 2026-12-03; Captain Hindsight next) | agent: 3; product-owner: 1 | yes |
+| [ ] | 06 | `docs/plans/combat/06-damage-meter.md` | IN PROGRESS (owner check 06.4 passed 2026-12-03; Captain Hindsight next) | agent: 2; product-owner: 2 | yes |
 
 ---
 

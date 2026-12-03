@@ -31,7 +31,7 @@ local M = HB.NewModule("dispels", {
 			{ "dispelRows", "toggle", "Colour team rows by the harmful effects I can remove",
 				help = "Magic, curse, poison or disease, in the game's colours. Also in combat." },
 			{ "decurseBar", "toggle", "Decurse bar: one button per team member",
-				help = "Shown when this character knows a cure. Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
+				help = "Shown when this character knows a cure (a warlock: while the Felhunter is out, Devour Magic). Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
 			{ "decurseVertical", "toggle", "Decurse bar as a column" },
 			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64" },
 				text = { ["16"] = "16", ["20"] = "20", ["28"] = "28", ["36"] = "36", ["48"] = "48", ["64"] = "64" },
@@ -65,6 +65,10 @@ local CURES = {
 	MAGE = {
 		{ ids = { 475 }, types = { Curse = true } },
 	},
+	-- the Felhunter's Devour Magic (ranks 1-4): a pet spell, so only while it is out
+	WARLOCK = {
+		{ ids = { 19505, 19731, 19734, 19736 }, types = { Magic = true }, pet = true },
+	},
 }
 
 -- Mouse buttons in the order cures take them: attribute prefix and button number.
@@ -82,6 +86,33 @@ local function known(id)
 	if IsSpellKnown then
 		local ok, v = pcall(IsSpellKnown, id)
 		if ok and v then return true end
+	end
+	return false
+end
+
+-- Devour Magic removes magic from a friend only on Classic Era and WoW Forever (the
+-- Camelot game type, interface 16000-19999); on other clients it is not a cure.
+local function classicRules()
+	if WOW_PROJECT_ID ~= nil then
+		if WOW_PROJECT_CLASSIC ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CLASSIC then return true end
+		if WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then return true end
+	end
+	local toc = GetBuildInfo and select(4, GetBuildInfo())
+	return type(toc) == "number" and toc >= 16000 and toc < 20000
+end
+
+-- A pet spell: known only from the pet's own spellbook while a living pet is out (the
+-- pet book can be stale after a reload or a dismiss); never from the player's.
+local function petKnown(id)
+	if not classicRules() or not UnitExists("pet") or (UnitIsDead and UnitIsDead("pet")) then return false end
+	local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Pet
+	if C_SpellBook and C_SpellBook.IsSpellKnown and bank ~= nil then
+		local ok, v = pcall(C_SpellBook.IsSpellKnown, id, bank)
+		return ok and v == true
+	end
+	if IsSpellKnown then
+		local ok, v = pcall(IsSpellKnown, id, true)
+		return ok and v == true
 	end
 	return false
 end
@@ -104,7 +135,7 @@ function HB.DispelPlan()
 	local plan, curable = {}, {}
 	for _, cure in ipairs(CURES[class] or {}) do
 		local best
-		for _, id in ipairs(cure.ids) do if known(id) then best = id end end
+		for _, id in ipairs(cure.ids) do if (cure.pet and petKnown or known)(id) then best = id end end
 		local name = best and spellName(best)
 		if name and #plan < #BUTTONS then
 			local types = cure.upgrade and cure.upgrade[best] or cure.types
@@ -422,6 +453,9 @@ function M:OnEnable()
 	end)
 	self:RegisterEvent("UNIT_NAME_UPDATE", function() if InCombatLockdown() then checkAll() else update() end end)
 	self:RegisterEvent("SPELLS_CHANGED", update)
+	-- the Felhunter summoned, dismissed or swapped (its cure comes and goes with it)
+	self:RegisterEvent("UNIT_PET", function(unit) if unit == "player" then update() end end)
+	self:RegisterEvent("PET_BAR_UPDATE", update)
 	self:RegisterEvent("LEARNED_SPELL_IN_TAB", update)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", update)
 	self:RegisterCallback("ProfileChanged", update)

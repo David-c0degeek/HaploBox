@@ -17,7 +17,7 @@ Compact meter windows on the main window (D005, D007): damage and healing from C
 - [x] **06.1** (product-owner) Before the windows are built: run a read-only probe command (added by the agent, removed after) in combat and report whether threat per team member and C_DamageMeter damage and healing show values.
 - [x] **06.2** (agent) Meter window: damage and healing from C_DamageMeter (secret-safe display), team members first, current and overall fight, deaths; one or more windows each with its kind; main window only; tests including cold load.
 - [x] **06.3** (agent) Threat kind: threat per team member on the current target, with a warning when a follower pulls aggro from the tank; tests.
-- [ ] **06.4** (product-owner) In game: the owner uses one, two and three windows in a dungeon.
+- [x] **06.4** (product-owner) In game: the owner uses one, two and three windows in a dungeon.
 
 ## Hindsight checkpoint
 - [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
@@ -32,3 +32,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-03 · slice 5 · 06.2, 06.3 · Meters.lua (module meters): 0-3 windows in the main game window only, each damage, healing, deaths or threat, this fight or all fights (title click and settings), rows in the game's order, plain values shortened out of combat, secrets only to StatusBar and SetFormattedText; damage window footer names who died; threat on the team tank's target, sorted only when plain; leader aggro warning (sound aggroPulled) on a shared combat ticker that also runs with no window; unlock placement; probe removed. Tests 565/565 (17 new, incl. secret traps that fail on any Lua compare, sum or join).
 - 2026-12-03 · slice 6 · 06.2, 06.3 · review round 1: a title click goes through the same refresh as a setting (paint and the combat ticker), the ticker keeps one chain and also starts on roster and team changes in a fight; unlock preview only in the main game window; no truth test or nil compare on a possibly secret value (threat reader checks secrecy first; bar values through a secret-safe default); tests capture what reaches the text sinks, hidden threat order, the real title click, a tank set mid-fight, unlock both ways. Tests 570/570.
 - 2026-12-03 · slice 7 · 06.2, 06.3 · review round 2: threat repaints on PLAYER_TARGET_CHANGED and UNIT_TARGET (player, party), so cleared targets clear the view also out of combat; an older ticker chain returns at once and never clears the current one's flag. Tests 573/573.
+- 2026-12-03 · owner check · 06.4 · owner played a dungeon: "all seems good"; box ticked.

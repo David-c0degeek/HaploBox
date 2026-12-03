@@ -9,8 +9,8 @@ Starting points: Party.lua team frame (SecureGroupHeaderTemplate rows), Profiles
 
 ## Boxes
 - [x] **02.1** (product-owner) Brainstorm: what the healer frame shows and how it looks (sizes, order, names, mana, pets), with a mock-up to react to.
-- [ ] **02.2** (agent) Healer frame module as agreed: secure rows built out of combat, secret-safe health, dispel colours, range fade, aggro, row or column, unlock mode, healer profile default; tests including cold load.
-- [ ] **02.3** (product-owner) In game: the healer plays a dungeon with the frame and confirms it: shown on the healer by default; missing health in and out of combat; aggro edge; pet bars appear and go with summon/dismiss in combat (also the healer's own pet: the game may name it "playerpet" for the unit watch, not yet confirmed), click and Clique/mouseover on a pet bar hit that pet; pet range following the owner is acceptable (D011).
+- [x] **02.2** (agent) Healer frame module as agreed: secure rows built out of combat, secret-safe health, dispel colours, range fade, aggro, row or column, unlock mode, healer profile default; tests including cold load.
+- [x] **02.3** (product-owner) In game: the healer plays a dungeon with the frame and confirms it: shown on the healer by default; missing health in and out of combat; aggro edge; pet bars appear and go with summon/dismiss in combat (also the healer's own pet: the game may name it "playerpet" for the unit watch, not yet confirmed), click and Clique/mouseover on a pet bar hit that pet; pet range following the owner is acceptable (D011).
 
 ## Hindsight checkpoint
 - [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
@@ -23,3 +23,5 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-02 · slice 3 · 02.2 · review round 1: frame shown on the follower healer by default (auto + by role, D011); pet bars refresh on UNIT_PET and pet health/name events and clear when the pet is gone; pet range shares the owner's fade (D011, owner confirms). Tests 460/460.
 - 2026-12-02 · slice 4 · 02.2 · review round 2: pet bars use the game's partypetN/raidpetN tokens and accept the party1pet alias in events. Tests 460/460.
 - 2026-12-03 · owner feedback · "Healer frames shouldnt have names ... the pets should be on the right end of the row or the bottom of the column ... standalone": Mini Heal tiles are health only (1 px inset, class colour; names behind a switch); pets moved from bars under their owners to their own secure pet header (owner name list = the team, after the members, anchored to the member header's far edge); click-casting covers the pet tiles. Tests 595/595.
+- 2026-12-03 · owner check · 02.3 · owner played a dungeon: "all seems good"; box ticked.
+- 2026-12-03 · owner check · 02.2 · ticked with 02.3: the stated condition (owner's dungeon check) passed.
