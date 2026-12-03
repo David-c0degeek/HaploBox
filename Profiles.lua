@@ -20,6 +20,7 @@ P.WIDTHS = { "biggest", 0, 1280, 1600, 1920, 2560 }
 local BIGGEST = "biggest"
 local MAX_NAME = 32
 local ACCOUNT = {
+	-- shareNewest and shareLastId: left by the removed layout share, kept out of profiles
 	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
 	shareNewest = true, shareLastId = true, classCache = true, spellMacros = true, nodeNames = true,
 	profileShareLastId = true, profileShareNewest = true, profileBackup = true, profilesSeeded = true,
@@ -641,7 +642,8 @@ function P.Find(name)
 	for n in pairs(store()) do if n:lower() == name:lower() then return n end end
 end
 
--- a profile's layout share undo (never sent): read, or set with a value
+-- a profile's layout share undo, left by an older HaploBox's layout share (nothing
+-- writes a new one; profile undo keeps it intact): read, or set with a value
 function P.ShareUndo(name, ...)
 	if name == DEFAULT or not exists(name) then return nil end
 	if select("#", ...) > 0 then rawset(store()[name], "uiBackup", (...)) end

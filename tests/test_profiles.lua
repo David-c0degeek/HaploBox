@@ -172,7 +172,7 @@ test("a bad profile string is refused; bad values in it are left out", function(
 	eq(select(2, P.Import("HB1:teamW=q:1", "X")), "damaged", "unknown type")
 	eq(select(2, P.Import("HB1:teamW=n:abc", "X")), "damaged", "not a number")
 	eq(select(2, P.Import("HB1:a.b.c.d=b:1", "X")), "damaged", "too deep")
-	eq(select(2, P.Import("HB1:acceptSharedUI=b:yes", "X")), "damaged", "a yes/no is 1 or 0")
+	eq(select(2, P.Import("HB1:teamClassColors=b:yes", "X")), "damaged", "a yes/no is 1 or 0")
 	eq(select(2, P.Import("HB1:teamW=n:1", "Default")), "that name is taken", "name")
 	eq(P.Import("HB1:teamW=n:1e999;styleAccent=s:pink;teamShowGold=s:yes;autoFFA=b:1;shareLastId=n:99;"
 		.. "profilePin.x=s:y;partyPos.1=s:NOWHERE;teamRowH=n:40;sounds.followOn=s:a%7Cb", "X"), "X", "imported")

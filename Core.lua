@@ -973,8 +973,7 @@ handlers.GET_ITEM_INFO_RECEIVED = updateMyStats
 
 -- ---------------------------------------------------------------- text over addon whispers
 -- Long text goes to one toon in pieces: one addon message holds at most 255 bytes,
--- and a receiver joins at most 10 pieces. Used by whisper forwarding (Whispers.lua)
--- and the layout share (Share.lua).
+-- and a receiver joins at most 10 pieces. Used by whisper forwarding (Whispers.lua).
 local MAX_MSG, MAX_PIECES = 255, 10
 
 -- Pieces for head|i|n|piece, each within MAX_MSG; nil when it cannot fit.
@@ -1183,8 +1182,6 @@ end
 --   W     follower -> leader   W|<flags>|<from>|<i>|<n>|<text>         team
 --   Y     leader -> toon       Y|<toon>|<to>|<i>|<n>|<text>            leader
 --   K     toon -> leader       K|<to>|ok|fail|hidden|off               team
---   U     leader -> toon       U|<id>|<i>|<n>|<piece> (UI settings)    leader, whisper only
---   A     toon -> leader       A|<id>|<result>                         team, whisper only
 --   Q     leader -> group      Q|<questID>|<title> (abandon it too)    leader
 --   H     toon -> group        H|<epoch>|<rosterHash> (takes the lead) team, in my group, same team
 --   B     toon -> leader       B|done|missing|off|failed|<title>       team, whisper only
@@ -1195,10 +1192,10 @@ end
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
-	U = "leader", A = "team", Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team",
+	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, U = true, A = true, B = true, N = true, S = true, I = true, G = true }
-local WHISPER_ONLY = { U = true, A = true, B = true, N = true, G = true }  -- shared UI settings: never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true }
+local WHISPER_ONLY = { B = true, N = true, G = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- ---------------------------------------------------------------- modules
@@ -1598,7 +1595,6 @@ local function help()
 	print_("  /hb frame main|mini|simple|role - the view: main, Mini Heal, Simple, or by role (main window: main; small window: healer Mini Heal, dps follower Simple)")
 	print_("  /hb profile [name|auto] - the profile this character uses; a name picks one, auto goes back to the role's")
 	print_("  /hb unlock - unlock mode: move and resize HaploBox frames (also /hb frame unlock; /hb frame lock closes it)")
-	print_("  /hb frame share - leader: send this layout to the team; /hb frame undo - put yours back")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
 	print_("  /hb frame xp | gold | bags | ammo | buffs - show or hide level and XP, gold, free bag slots, ammo, buffs")
 	print_("  /hb who - show how the game names you and your target")
@@ -1674,15 +1670,13 @@ SlashCmdList.HAPLOBOX = function(input)
 				buffs = "teamShowBuffs" })[a]
 			HB.SetOption(key, not HB.db[key])
 			print_("team frame " .. a .. ": " .. (HB.db[key] and "shown" or "hidden") .. later)
-		elseif a == "share" then
-			if HB.ShareUI then HB.ShareUI() end
-		elseif a == "undo" then
-			if HB.UndoSharedUI then HB.UndoSharedUI() end
+		elseif a == "share" or a == "undo" then
+			print_("layout sharing is gone: send profiles instead (Settings > Profiles, Send profiles to the team; /hb profile undo)")
 		elseif a == "reset" then
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
 			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.db.partyScale)
-				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|unlock|lock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|share|undo|reset")
+				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|unlock|lock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
 		end
 	elseif cmd == "who" then
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))

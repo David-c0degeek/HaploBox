@@ -67,7 +67,7 @@ When the game restricts aura data (retail does this in combat), or a member is o
 
 **Simple view (the dps followers):** small rows (140×24 unless you resize them) with the name and the health bar in the class colour and the missing health; incoming heals, a thin cast line and the aggro edge stay on the bar, HoT icons and buff text do not. Left click targets (to buff), right click opens the game's menu (trade, whisper, inspect), and click-casting bindings work on them. By role, a follower whose team role is dps gets it in a small window (the main window gets the main view), and with **Show** on auto the frame then shows on that follower too; a follower tank or a toon without a role keeps the old rule (frame on the leader and healer only). Any toon can pick it with `/hb frame simple`. Its size is kept apart from the other views.
 
-**Sharing the layout:** set the frame up once on the leader, then click **Share this layout with the team** (settings, **Team frame**) or type `/hb frame share`. A popup names who gets it and what is shared: what the frame shows, its size, scale and position (as a fraction of the screen, so it fits other window sizes) and the aura windows. Not shared: Main / Mini Heal, team and roles, automation, sounds and key bindings. It goes by private addon whisper to team members in your group, and the leader sees per character whether it was applied, waits for the end of combat, was refused, or got no answer (older HaploBox, offline). A follower takes it only from its own leader, can turn **Take the layout the leader shares** off, and can put its own layout back with **Undo the shared layout** or `/hb frame undo`.
+**Sharing the layout:** set the frame up on one toon, then send it with the profiles (Settings > Profiles, **Send profiles to the team**; see Profiles below). Frame positions travel as fractions of the screen, so they fit other window sizes.
 
 **Rows in combat:** in a party, the rows come from the game's own secure group header, which keeps each row on its character even when someone joins or leaves in combat (not yet confirmed in the game; see issue #2). Only your accepted team gets a row there; anyone else in the group does not. In a raid, or with **Advanced > Secure team rows** turned off, HaploBox uses its older rows: WoW does not let addons rebind those in combat, so a row that now points at a different character turns dim and shows `?` until combat ends. Do not click it until then.
 
@@ -186,7 +186,7 @@ Open **Settings > Profiles** (or `/hb options profiles`):
 - **Send to the team** (any toon): every toon is its own game account, so a profile made on the healer is only on the healer. Pick a profile under **Profile to send** (or all profiles; never Default) and it goes, with the roles that use it, to each team member in the group. Each one gets a popup naming the sender and what is new or replaced; **Accept** takes it all, positions fitted to that toon's window, and **Undo received** (or `/hb profile undo`) puts back what it replaced. Turn receiving off on the **Profile sharing** part's page.
 - **Export** puts the profile in a string to copy; **Import as new** makes a new profile from a pasted string. Only known settings come in; anything else is left out.
 
-A character switches profile when it takes or gives up the lead, when its role changes or when its window size changes, never in combat (it switches when combat ends). Parts switched on or off by the new profile start or stop after `/reload`. Some things are the same in every profile: spell macros, the profile picks and roles, and the main window setting. The leader's layout share writes into the profile each follower uses, and `/hb frame undo` undoes it there.
+A character switches profile when it takes or gives up the lead, when its role changes or when its window size changes, never in combat (it switches when combat ends). Parts switched on or off by the new profile start or stop after `/reload`. Some things are the same in every profile: spell macros, the profile picks and roles, and the main window setting.
 
 ## Modules: switch off what you do not use
 
@@ -200,7 +200,6 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Free-for-all loot | free for all for the team, group loot with outsiders; `/hb ffa` | on |
 | Team death controls | Release team and Rezz team buttons on the leader | on |
 | Team frame | the team frame, Mini Heal, buff and debuff windows, quick settings | on |
-| Share the team frame layout | the leader shares the frame's look with the team | on |
 | Quests | share, accept and abandon quests with the team; `/hb share` | on |
 | Quest tracker | hides Blizzard's quest tracker; `/hb tracker` | on |
 | Leader handover and follow/assist keys | the Lead button, `/hb lead`, `/hb controls`, the Follow and Assist key bindings | on |
@@ -276,8 +275,6 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb frame scale 0.8` | Scale the whole frame (0.5 to 2). |
 | `/hb frame solo` | Also show the frame when you are not in a group. |
 | `/hb frame reset` | Put the frame back to its starting position and size. |
-| `/hb frame share` | Leader: send this team frame layout to the team. |
-| `/hb frame undo` | Put back the layout you had before the last one shared with you. |
 
 **Everything else**
 

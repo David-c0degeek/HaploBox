@@ -61,14 +61,24 @@ end
 
 -- My counts, bags only. A kind is unknown (nil) when any of its items cannot be read,
 -- so a failed read never looks like running out.
+-- C_Item.GetItemCount on newer clients (the global is gone there), else the global.
+-- An id the client says does not exist (C_Item.DoesItemExistByID false: items of
+-- another game version in the list) is skipped; any other failed read stays unknown.
 local function counts()
-	if not GetItemCount then return nil end
+	local getCount = (C_Item and C_Item.GetItemCount) or GetItemCount
+	if not getCount then return nil end
+	local exists = C_Item and C_Item.DoesItemExistByID
 	local out = {}
 	for kind, items in pairs(KINDS) do
 		local n = 0
 		for id in pairs(items) do
-			local ok, c = pcall(GetItemCount, id)
-			if not ok or type(c) ~= "number" or HB.secret(c) or c < 0 then n = nil break end
+			local ok, c = pcall(getCount, id)
+			if not ok or type(c) ~= "number" or HB.secret(c) or c < 0 then
+				local okE, e = false, nil
+				if exists then okE, e = pcall(exists, id) end
+				if not (okE and e == false) then n = nil break end
+				c = 0   -- not in this client
+			end
 			n = n + c
 		end
 		out[kind] = n

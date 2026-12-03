@@ -225,17 +225,22 @@ test("a module callback runs only for a module that started", function()
 	eq(got[1], "2X")
 end)
 
-test("layout sharing switched off: U and A are ignored and the leader cannot share", function()
-	party("Elya", "Nyra")
-	login({ modules = { layoutshare = false } }, standardTeam("Haplo"))
-	HB.ShareUI()
-	assert(printedMatch("switched off"), "says why")
-	eq(W.popup, nil, "no confirmation popup")
-	advance(20)
-	eq(#sentMatching("^U|"), 0, "nothing sent")
+test("the layout share is gone: an older leader's U and A do nothing, the old words point to profiles", function()
 	W.me = "Elya"
-	addon("Haplo", "U|5|1|1|v=1", "WHISPER")
-	eq(#sentMatching("^A|"), 0, "off: U is not answered")
+	party("Haplo", "Nyra")
+	login({ modules = { layoutshare = false } }, standardTeam("Haplo"))   -- an old saved switch is harmless
+	HB.db.debug = true
+	local teamW = HB.db.teamW
+	addon("Haplo", "U|5|1|1|v=1;teamW=n:400", "WHISPER")
+	addon("Haplo", "A|5|applied", "WHISPER")
+	advance(20)
+	eq(#sentMatching("^A|"), 0, "U is not answered")
+	eq(HB.db.teamW, teamW, "nothing applied")
+	eq(W.popup, nil, "no popup")
+	SlashCmdList.HAPLOBOX("frame share")
+	assert(printedMatch("layout sharing is gone"), "frame share says where it went")
+	SlashCmdList.HAPLOBOX("frame undo")
+	eq(#sentMatching("^U|"), 0, "nothing sent")
 end)
 
 test("gathering nodes are off by default: no reports, no markers, no word, no settings section", function()

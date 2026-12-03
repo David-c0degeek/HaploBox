@@ -61,13 +61,13 @@ Items raised by a plan's hindsight about earlier work. Each is pulled into a pla
 
 | ID | Raised by (plan, date) | What and why | Affects | Status | Resolved in |
 |---|---|---|---|---|---|
-| R001 | Foundation, 2026-12-02 (cleanup audit P3) | Text sent in pieces is assembled three ways (Core joinText, Share.lua, ProfileShare.lua) with their own limits and timers, and ids are made twice; one bounded assembler and one id helper in Core | Core, Share, ProfileShare | OPEN | |
+| R001 | Foundation, 2026-12-02 (cleanup audit P3) | Text sent in pieces is assembled two ways (Core joinText, ProfileShare.lua) with their own limits and timers; one bounded assembler in Core (the layout share and its third assembler were removed on 2026-12-03) | Core, ProfileShare | OPEN | |
 | R002 | Foundation, 2026-12-02 (cleanup audit S2) | docs/unlocked.png shows the old drag bar; re-render for unlock mode | docs, README | DONE | the owner deleted the picture on 2026-12-03; its render step is gone |
 | R003 | Foundation, 2026-12-02 | SetOption value checks should come from each settings item's choices (one list, not CHOICES plus the item) | Core, Options | OPEN | |
 | R004 | Foundation, 2026-12-02 | Main window detection (GetPhysicalScreenSize) not yet shown to report a small window's own size; check before the follower UI relies on it | Profiles | RESOLVED: owner saw profiles switch on Desk swaps (GetPhysicalScreenSize reports the client window) | plan 2, subject 02 |
 | R006 | Desk, 2026-12-02 (owner live swap) | A swap can trigger WoW's DX12 device recovery ("OutOfMemory: AllocDescriptors Failed", then "Device context was lost", GxRestart): the client stays up but restores its saved window size and frame. Seen 2026-11-15 and 2026-12-02. Ideas to test with the owner: equal follower slot sizes so moves between companion slots never resize (the 5-man profile has 348 vs 347 px), fewer simultaneous resizes per swap, or gxApi D3D11 on followers. Restart client is the recovery today | desk WindowManager, owner WoW settings | IN TEST: 2026-12-02 owner approved equal 680x348 follower slots (no 1 px gaps, no resize between follower slots) in the install settings and the 5-man default; D3D11 not chosen | |
 | R007 | Desk, 2026-12-02 (Desk cleanup audit) | Desk cleanup from docs/cleanup-audit-2026-12-02-desk.md: test-only Native declarations and the RestartClock seam; one borderless rule, one dialog builder, one window picker; smoke title and launcher list; self-test out of the product exe; one way to assign windows; when to drop the WoWWindowKit migration and the WOB title pattern; split WindowManager; implementation.md history notes | desk | OPEN (R1, R2, R5 need the owner) | |
-| R005 | Foundation, 2026-12-02 | The leader layout share (v1) still sends today's set; font, accent and Lead button position would need a v2 message | Share | OPEN (owner: today's set is enough for now) | |
+| R005 | Foundation, 2026-12-02 | The leader layout share (v1) still sends today's set; font, accent and Lead button position would need a v2 message | Share | DONE | the owner dropped the layout share for profile sharing on 2026-12-03 |
 
 ## Program decision log
 

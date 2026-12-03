@@ -330,7 +330,8 @@ function HB.UndoReceivedProfiles()
 		if P.For(role) == e.wrote then P.SetFor(role, e.before or nil) else kept[#kept + 1] = role end
 	end
 	for name, e in pairs(b.profiles or {}) do
-		if P.Export(name) ~= e.wrote or P.ShareUndo(name) ~= nil then  -- changed, or a layout share came since
+		-- changed, or a layout share of an older HaploBox came since (no longer sent)
+		if P.Export(name) ~= e.wrote or P.ShareUndo(name) ~= nil then
 			kept[#kept + 1] = name
 		elseif e.before then
 			P.Put(name, P.Clean(e.before))

@@ -462,7 +462,7 @@ The main window is the team's biggest game window by physical pixel area, not a 
 - Pets: each secure row owns a pet child made out of combat (`useparent-unit` + `unitsuffix=pet`, so the game resolves the owner's pet at click time) and shown by `RegisterUnitWatch`. Every row reserves a fixed pet strip in Mini Heal, so a summon or dismiss in combat never resizes anything. Its label and bar read the same owner token plus "pet".
 - Visibility: with "Show the team frame" on auto, the frame shows on the leader and, while the view is by role, on the team's healer. Explicit show and hide still win.
 - Pet bars use the game's own pet tokens (`pet`, `partypetN`, `raidpetN`, as `SecureButton_GetUnit` resolves them) and also accept the `party1pet` form in events. They refresh on `UNIT_PET` (the owner) and on the pet's own health and name events, always from the owner row's current token; with no pet there they clear. A pet bar shares its owner row's range fade instead of reading the pet's range (to be confirmed in game).
-- The new Mini Heal switches are local to this account and are not part of the shared layout.
+- The Mini Heal switches are profile settings, so they travel with profile sharing like the rest of the team frame.
 
 ## Click-casting: one writer per frame
 

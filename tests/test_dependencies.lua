@@ -49,7 +49,6 @@ local function busyDay()
 	end
 	HB.TakeLead()
 	HB.ToggleView()
-	HB.ShareUI()
 	HB.ToggleSpellMacros()
 	advance(10)
 end

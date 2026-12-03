@@ -20,7 +20,6 @@ Death.lua
 Party.lua
 Indicators.lua
 Auras.lua
-Share.lua
 ProfileShare.lua
 Quests.lua
 QuestTracker.lua
