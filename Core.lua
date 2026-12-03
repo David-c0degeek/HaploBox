@@ -1475,6 +1475,7 @@ function HB.OptionEffects(key, value)
 	if key == "castAssist" and HB.UpdateCastButtons then HB.UpdateCastButtons() end
 	if (key == "dispelRows" or key == "decurseBar" or key == "decurseVertical") and HB.UpdateDispels then HB.UpdateDispels() end
 	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
+	if key == "tradeFill" and HB.RevalidateTrade then HB.RevalidateTrade() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
 end
 

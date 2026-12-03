@@ -353,6 +353,7 @@ local frameMethods = {
 	IsEnabled = function(self) return not self.disabled end,
 	GetName = function(self) return self.frameName end,
 	GetParent = function(self) return self.parentFrame end,
+	GetFrameRef = function(self, k) return self.attrs and self.attrs["frameref-" .. k] end,
 }
 local events = {}
 local newFrame
@@ -475,7 +476,7 @@ local stateFrames = {}
 local function groupState() return W.raid and "raid" or (IsInGroup() and "party" or "solo") end
 function evalStates()
 	for _, f in ipairs(stateFrames) do
-		local s = groupState()
+		local s = (f.stateCond or ""):find("%[combat%]") and (W.combat and "1" or "0") or groupState()
 		if f.state ~= s then
 			f.state = s
 			local code = f.attrs and f.attrs["_onstate-" .. f.stateId]
@@ -485,7 +486,7 @@ function evalStates()
 end
 function RegisterStateDriver(f, id, cond)
 	if f.isHeader then f.driver = cond headerUpdate(f) return end
-	f.stateId = id
+	f.stateId, f.stateCond = id, cond
 	stateFrames[#stateFrames + 1] = f
 	evalStates()
 end

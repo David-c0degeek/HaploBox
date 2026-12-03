@@ -13,6 +13,7 @@ local M = HB.NewModule("supplies", {
 	defaults = {
 		teamShowSupplies = true,  -- team frame: conjured water, food and healthstones per member
 		supplyAlert = true,       -- leader: a member who needs water or food is low (below 5) or out
+		tradeFill = true,         -- conjurer: Give and Conjure buttons by a trade with a team member
 	},
 	options = {
 		frame = {
@@ -22,6 +23,8 @@ local M = HB.NewModule("supplies", {
 		group = {
 			{ "supplyAlert", "toggle", "Tell me when a member runs low on water or food", who = "leader",
 				help = "Below 5 and at 0, once each; only while a mage is in the team." },
+			{ "tradeFill", "toggle", "Mage and warlock: Give and Conjure buttons by a trade with a team member",
+				help = "Give puts one stack per click (water 20, food 20, one healthstone, as the member needs); Conjure makes more. You still accept the trade yourself." },
 		},
 	},
 })
@@ -159,8 +162,354 @@ local function onStatsChanged(name, s, old)
 	end
 end
 
+
+-- ---------------------------------------------------------------- trade fill
+-- On the conjurer, a trade with a team member out of combat shows a small panel by the
+-- trade window. Give: one click puts one stack (split to the amount still needed)
+-- into one empty trade slot. Conjure: secure buttons that only conjure. Accepting the
+-- trade stays the player's own click. Every click re-checks the trade, the partner,
+-- the bag slot and the cursor; nothing happens on its own.
+local GIVE = { water = 20, food = 20, stones = 1 }   -- Water Dispenser's defaults (D013)
+local MAGE_KEEPS = 20                                -- the mage's own water
+local CONJURE = {  -- [spellId] = item rank's use level, highest first per kind
+	water = { { 468766, 55 }, { 10140, 55 }, { 10139, 45 }, { 10138, 35 }, { 6127, 25 }, { 5506, 15 }, { 5505, 5 }, { 5504, 1 } },
+	food = { { 28612, 55 }, { 10145, 45 }, { 10144, 35 }, { 6129, 25 }, { 990, 15 }, { 597, 5 }, { 587, 1 } },
+	stones = { { 11730, 48 }, { 11729, 36 }, { 5699, 24 }, { 6202, 12 }, { 6201, 1 } },
+}
+local MAKES = { MAGE = { "water", "food" }, WARLOCK = { "stones" } }
+local TRADE_SLOTS = 6   -- slot 7 is "will not be traded": never used
+
+local trade = { session = 0 }   -- open: session number, partner; pending: a placed stack not yet confirmed
+local panel, conjureHandler
+local conjureButtons = {}
+
+local function myClass()
+	local ok, _, c = pcall(UnitClass, "player")
+	return ok and type(c) == "string" and not HB.secret(c) and c or nil
+end
+
+local function readable(v) return v ~= nil and not HB.secret(v) end
+
+-- the partner's class and level now; nil when unreadable
+local function partner()
+	local n = HB.UnitIdent("NPC")
+	if type(n) ~= "string" or HB.secret(n) then return nil end
+	local okL, lvl = pcall(UnitLevel, "NPC")
+	local okC, _, class = pcall(UnitClass, "NPC")
+	return n, okL and readable(lvl) and tonumber(lvl) or nil, okC and readable(class) and class or nil
+end
+
+local function itemIdOf(link)
+	return type(link) == "string" and not HB.secret(link) and tonumber(link:match("item:(%d+)")) or nil
+end
+
+-- What is in trade slots 1-6 now: per kind the amount, nil when a slot cannot be read;
+-- and the first empty slot.
+local function offered()
+	local out, empty = { water = 0, food = 0, stones = 0 }, nil
+	for slot = 1, TRADE_SLOTS do
+		local ok, name, _, qty = pcall(GetTradePlayerItemInfo, slot)
+		local okL, link = pcall(GetTradePlayerItemLink, slot)
+		if not ok or not okL then return nil end
+		if name == nil and link == nil then
+			empty = empty or slot
+		else
+			local id = itemIdOf(link)
+			if not id or not readable(qty) or type(qty) ~= "number" then return nil end
+			for kind, items in pairs(KINDS) do
+				if items[id] then out[kind] = out[kind] + qty end
+			end
+		end
+	end
+	return out, empty
+end
+
+local function CC() return C_Container or {} end
+local function bagSlots(fn)
+	for bag = 0, NUM_BAG_SLOTS or 4 do
+		local ok, n = pcall(CC().GetContainerNumSlots, bag)
+		if ok and type(n) == "number" then
+			for slot = 1, n do fn(bag, slot) end
+		end
+	end
+end
+local function slotInfo(bag, slot)
+	local ok, info = pcall(CC().GetContainerItemInfo, bag, slot)
+	if not ok or type(info) ~= "table" then return nil end
+	return info.itemID, info.stackCount, info.isLocked
+end
+
+-- What I can still give of a kind: unlocked stacks in my bags (a stack in the trade
+-- window is locked; a split part is no longer in the bags). nil when a slot cannot be read.
+local function spare(kind)
+	local n, bad = 0, false
+	bagSlots(function(bag, slot)
+		local ok, info = pcall(CC().GetContainerItemInfo, bag, slot)
+		if not ok then bad = true return end
+		if type(info) == "table" and info.itemID and KINDS[kind][info.itemID] then
+			if type(info.stackCount) ~= "number" or HB.secret(info.stackCount) then bad = true return end
+			if not info.isLocked then n = n + info.stackCount end
+		end
+	end)
+	if bad then return nil end
+	return n
+end
+
+-- The best stack I carry of this kind for a partner of this level: bag, slot, item, count.
+local function bestStack(kind, level)
+	local best
+	bagSlots(function(bag, slot)
+		local id, count, locked = slotInfo(bag, slot)
+		local use = id and KINDS[kind][id]
+		if use and not locked and type(count) == "number" and count > 0 and use <= level then
+			if not best or use > best.use or (use == best.use and count > best.count) then
+				best = { bag = bag, slot = slot, id = id, count = count, use = use }
+			end
+		end
+	end)
+	return best
+end
+
+local function setStatus(text) if panel then panel.status:SetText(text or "") end end
+
+-- Still the trade this click belongs to? Returns the partner's name, level and class.
+local function tradeStillValid(session)
+	if InCombatLockdown() or not trade.open or trade.session ~= session then return nil end
+	local n, lvl, class = partner()
+	if not n or HB.Norm(n) ~= HB.Norm(trade.partner) or not HB.IsTeamName(n) then return nil end
+	return n, lvl, class
+end
+
+local function cursorEmpty() return not (GetCursorInfo and GetCursorInfo()) and not (CursorHasItem and CursorHasItem()) end
+
+-- A placed stack counts once the trade slot shows that item and amount; it counts as
+-- not placed once the slot is empty, the cursor empty and the bag slot unlocked.
+-- Anything else keeps waiting (a fresh click or event looks again).
+local function resolvePending()
+	local p = trade.pending
+	if not p then return end
+	if p.session ~= trade.session then trade.pending = nil return end
+	local ok, name, _, qty = pcall(GetTradePlayerItemInfo, p.slot)
+	local okL, link = pcall(GetTradePlayerItemLink, p.slot)
+	if not ok or not okL then return end
+	if itemIdOf(link) == p.id and qty == p.count then
+		trade.pending = nil
+		setStatus("Gave " .. p.count .. ".")
+	elseif name == nil and link == nil and cursorEmpty() then
+		-- only an observed return counts: the same item and its whole count back in its
+		-- bag slot, unlocked (a split's remainder alone is not a return)
+		local id, n, locked = slotInfo(p.bag, p.bslot)
+		if id == p.id and n == p.srcCount and locked == false then
+			trade.pending = nil
+			setStatus("That stack did not go in: click again.")
+		end
+	end
+end
+
+-- a split is settled when its bag slot is back (same item, unlocked) and the cursor is empty
+local function resolveSplit()
+	local w = trade.splitWait
+	if not w then return end
+	if w.session ~= trade.session then trade.splitWait = nil return end
+	local id, count, locked = slotInfo(w.bag, w.slot)
+	if id == w.id and count == w.count and not locked and cursorEmpty() then trade.splitWait = nil end
+end
+
+local function tradeWindowShown() return not TradeFrame or (TradeFrame.IsShown and TradeFrame:IsShown()) end
+
+-- One Give click: one stack, or nothing with the reason.
+function HB.TradeGive()
+	if not (M.enabled and HB.db.tradeFill) then return end
+	local session = trade.session
+	local n, lvl, class = tradeStillValid(session)
+	if not n or not tradeWindowShown() then setStatus("Not a team trade any more.") return end
+	resolvePending()
+	resolveSplit()
+	if trade.pending or trade.splitWait then setStatus("Waiting for the last stack to land.") return end
+	if (CursorHasItem and CursorHasItem()) or (GetCursorInfo and GetCursorInfo()) then
+		setStatus("Empty the cursor first.") return
+	end
+	if not lvl or not class then setStatus("Cannot read the partner's level or class.") return end
+	local have, empty = offered()
+	if not have then setStatus("Cannot read the trade window.") return end
+	if not empty then setStatus("No free trade slot.") return end
+	for _, kind in ipairs(MAKES[myClass() or ""] or {}) do
+		local want = needs(class, kind) and GIVE[kind] or 0
+		if kind == "stones" then want = (class ~= "WARLOCK") and GIVE.stones or 0 end
+		local need = want - have[kind]
+		if need > 0 and kind == "water" and myClass() == "MAGE" then
+			local left = spare("water")   -- unknown: give none, the reserve cannot be checked
+			need = left and math.min(need, left - MAGE_KEEPS) or 0
+		end
+		if need > 0 then
+			local st = bestStack(kind, lvl)
+			if not st then setStatus("No " .. kind .. " for level " .. lvl .. ": conjure some.") return end
+			-- the bag slot is read again right before the pick-up
+			local id, count, locked = slotInfo(st.bag, st.slot)
+			if id ~= st.id or count ~= st.count or locked then setStatus("Bags changed: click again.") return end
+			local take = math.min(need, count)
+			if take < count then
+				CC().SplitContainerItem(st.bag, st.slot, take)
+			else
+				CC().PickupContainerItem(st.bag, st.slot)
+			end
+			local kindC, curId = nil, nil
+			if GetCursorInfo then kindC, curId = GetCursorInfo() end
+			if not (CursorHasItem and CursorHasItem()) or kindC ~= "item" or curId ~= st.id then
+				-- the split may land later: no more gives until the bags settle
+				if take < count then trade.splitWait = { bag = st.bag, slot = st.slot, id = st.id, count = count, session = session } end
+				setStatus("Not ready: wait a moment.")
+				return
+			end
+			-- still the same trade, same partner, same empty slot?
+			local _, empty2 = offered()
+			if not tradeStillValid(session) or empty2 ~= empty then
+				ClearCursor()   -- our own pick-up goes back to its bag slot
+				setStatus("The trade changed: nothing given.")
+				return
+			end
+			trade.pending = { slot = empty, id = st.id, count = take, session = session, bag = st.bag, bslot = st.slot, srcCount = count }
+			ClickTradeButton(empty)
+			setStatus("Placing " .. take .. " " .. kind .. "...")
+			return
+		end
+	end
+	setStatus(HB.ShortName(n) .. " has all they need from you.")
+end
+
+-- the trade window and the bags tell what landed; each is read, never assumed
+local function onTradeItemChanged(slot)
+	local p = trade.pending
+	if p and slot == p.slot then resolvePending() end
+end
+local function onBagsChanged()
+	resolveSplit()
+	resolvePending()
+end
+
+-- ---------------------------------------------------------------- conjure buttons
+local function bestRank(kind, level)
+	for _, r in ipairs(CONJURE[kind]) do
+		if r[2] <= level and IsPlayerSpell and IsPlayerSpell(r[1]) then return r[1] end
+	end
+end
+
+local function disarm()
+	for _, b in ipairs(conjureButtons) do
+		b:SetAttribute("type", nil)
+		b:SetAttribute("spell", nil)
+		b:Hide()
+	end
+end
+
+-- out of combat only: bound for this partner, or cleared
+local function arm()
+	if InCombatLockdown() then return end
+	disarm()
+	if not (trade.open and HB.db.tradeFill) then return end
+	local n, lvl = partner()
+	if not n or not lvl or HB.Norm(n) ~= HB.Norm(trade.partner) or not HB.IsTeamName(n) then return end
+	for _, b in ipairs(conjureButtons) do
+		local spell = bestRank(b.kind, lvl)
+		if spell then
+			b:SetAttribute("type", "spell")
+			b:SetAttribute("spell", spell)
+			b:Show()
+		end
+	end
+end
+
+local function createPanel()
+	if panel then return end
+	local UI = HB.UI
+	panel = CreateFrame("Frame", "HaploBoxTradePanel", TradeFrame or UIParent)
+	panel:SetSize(170, 96)
+	if TradeFrame then panel:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", 4, -20) end
+	HB.Style.Border(panel, "bg", "border")
+	panel.give = UI.Button(panel, "Give", 70, 22)
+	panel.give:SetPoint("TOPLEFT", 8, -8)
+	panel.give:SetScript("OnClick", function() HB.TradeGive() end)
+	panel.status = panel:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	panel.status:SetPoint("TOPLEFT", 8, -62)
+	panel.status:SetWidth(154)
+	panel.status:SetJustifyH("LEFT")
+	-- secure conjure buttons, disarmed by the game itself on entering combat
+	conjureHandler = CreateFrame("Frame", nil, panel, "SecureHandlerStateTemplate")
+	local kinds = MAKES[myClass() or ""] or {}
+	for i, kind in ipairs(kinds) do
+		local b = CreateFrame("Button", "HaploBoxConjure" .. i, conjureHandler, "SecureActionButtonTemplate")
+		b:SetSize(70, 22)
+		b:SetPoint("TOPLEFT", panel, "TOPLEFT", 8 + (i - 1) * 76, -34)
+		b:RegisterForClicks("AnyUp", "AnyDown")
+		b.kind = kind
+		b.label = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+		b.label:SetPoint("CENTER")
+		b.label:SetText(kind == "stones" and "Healthstone" or ("Conjure " .. kind))
+		b:Hide()
+		conjureButtons[i] = b
+		SecureHandlerSetFrameRef(conjureHandler, "conjure" .. i, b)
+	end
+	conjureHandler:SetAttribute("_onstate-combat", [[
+		if newstate == "1" then
+			for i = 1, 2 do
+				local b = self:GetFrameRef("conjure" .. i)
+				if b then b:SetAttribute("type", nil) b:SetAttribute("spell", nil) b:Hide() end
+			end
+		end
+	]])
+	RegisterStateDriver(conjureHandler, "combat", "[combat] 1; 0")
+end
+
+-- panel shown or hidden and buttons armed or cleared to match the trade; out of combat
+-- (in combat the trade window hides the panel and the secure state disarms the buttons)
+local function revalidate()
+	if InCombatLockdown() then return end
+	local ok = trade.open and HB.db.tradeFill and M.enabled
+	if ok then
+		local n = partner()
+		ok = n and HB.Norm(n) == HB.Norm(trade.partner) and HB.IsTeamName(n)
+	end
+	if not ok then
+		disarm()
+		if panel then panel:Hide() end
+		return
+	end
+	createPanel()
+	panel:Show()
+	arm()
+end
+HB.RevalidateTrade = revalidate
+
+local function onTradeShow()
+	trade.session = trade.session + 1
+	trade.open, trade.partner, trade.pending, trade.splitWait = false, nil, nil, nil
+	local n = partner()
+	-- the trade is recorded whatever the option says; revalidate applies the option
+	if MAKES[myClass() or ""] and n and HB.IsTeamName(n) and not InCombatLockdown() then
+		trade.open, trade.partner = true, n
+	end
+	revalidate()
+	if trade.open and panel then setStatus("Give: one stack per click. Trade stays your click.") end
+end
+
+local function onTradeClosed()
+	trade.session = trade.session + 1
+	trade.open, trade.partner, trade.pending, trade.splitWait = false, nil, nil, nil
+	revalidate()   -- in combat: the closed trade window hides the panel; cleared at regen
+end
+HB.TradeState = function() return trade end
+
 function M:OnEnable()
 	HB.SupplyCounts = counts
+	self:RegisterEvent("TRADE_SHOW", onTradeShow)
+	self:RegisterEvent("TRADE_CLOSED", onTradeClosed)
+	self:RegisterEvent("TRADE_PLAYER_ITEM_CHANGED", onTradeItemChanged)
+	self:RegisterEvent("BAG_UPDATE_DELAYED", onBagsChanged)
+	self:RegisterEvent("ITEM_LOCK_CHANGED", onBagsChanged)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", revalidate)   -- conjure buttons only after a fresh check
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", revalidate)
+	self:RegisterCallback("ProfileChanged", revalidate)
+	hooksecurefunc(HB, "LayoutPartyFrame", revalidate)
 	self:RegisterCallback("StatsChanged", onStatsChanged)
 	self:RegisterSlash("supplies", command, "- every team member's conjured water, food and healthstones")
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then

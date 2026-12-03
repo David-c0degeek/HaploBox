@@ -1,0 +1,313 @@
+-- Trade fill: Give puts one stack per click into a trade with a team member; Conjure
+-- buttons only conjure; accepting stays the player's click.
+
+local WATER, WATER25, FOOD, STONE = 8079, 3772, 22895, 9421
+
+-- bags: W.bags[bag][slot] = { id, count, locked }; cursor: W.cursor = { id, count, bag, slot }
+C_Container = {
+	GetContainerNumSlots = function(bag) return W.bags and W.bags[bag] and 16 or 0 end,
+	GetContainerItemInfo = function(bag, slot)
+		local it = W.bags and W.bags[bag] and W.bags[bag][slot]
+		return it and { itemID = it.id, stackCount = it.count, isLocked = it.locked == true } or nil
+	end,
+	-- a whole stack stays in its bag slot, locked, while it is on the cursor or in the trade
+	PickupContainerItem = function(bag, slot)
+		local it = W.bags[bag][slot]
+		it.locked = true
+		W.cursor = { id = it.id, count = it.count, bag = bag, slot = slot, whole = true }
+	end,
+	-- a split part leaves the bag slot at once
+	SplitContainerItem = function(bag, slot, n)
+		W.splits = (W.splits or 0) + 1
+		if W.splitDelay then W.bags[bag][slot].locked = true return end
+		local it = W.bags[bag][slot]
+		it.count = it.count - n
+		W.cursor = { id = it.id, count = n, bag = bag, slot = slot }
+	end,
+}
+function CursorHasItem() return W.cursor ~= nil or W.otherCursor == true end
+function GetCursorInfo()
+	if W.otherCursor then return "item", 6948 end
+	if W.cursor then return "item", W.cursor.id end
+end
+function ClearCursor()
+	local c = W.cursor
+	if c then
+		local it = W.bags[c.bag][c.slot]
+		if c.whole then it.locked = nil else it.count = it.count + c.count end
+	end
+	W.cursor = nil
+	W.cleared = (W.cleared or 0) + 1
+end
+function GetItemCount(id)
+	local n = 0
+	for _, bag in pairs(W.bags or {}) do for _, it in pairs(bag) do if it.id == id then n = n + it.count end end end
+	return n
+end
+-- trade slots: W.trade[slot] = { id, qty }
+function GetTradePlayerItemInfo(slot) local t = (W.trade or {})[slot] if t then return "item", 1, t.qty end end
+function GetTradePlayerItemLink(slot) local t = (W.trade or {})[slot] if t then return "|Hitem:" .. t.id .. ":0|h[x]|h" end end
+function ClickTradeButton(slot)
+	W.clicks = (W.clicks or 0) + 1
+	assert(slot >= 1 and slot <= 6, "never slot 7")
+	if W.cursor and not W.tradeDelay then
+		W.trade = W.trade or {}
+		W.trade[slot] = { id = W.cursor.id, qty = W.cursor.count }
+		W.cursor = nil
+	end
+end
+local baseUnitClass, baseUnitLevel = UnitClass, UnitLevel
+function UnitClass(u)
+	if u == "player" and W.class then return W.class, W.class end
+	local c = W.classOf and W.classOf[UnitName(u) or ""]
+	if c then return c, c end
+	return baseUnitClass(u)
+end
+function UnitLevel(u) if u == "NPC" and W.npcLevel then return W.npcLevel end return baseUnitLevel(u) end
+
+local function setup(opts)
+	opts = opts or {}
+	W.class = opts.class or "MAGE"
+	W.me = "Haplo"
+	W.classOf = { Elya = "PRIEST", Nyra = "WARRIOR", Mallory = "PRIEST" }
+	W.known = opts.known or { [10140] = true, [10139] = true, [6127] = true, [28612] = true, [6129] = true }
+	W.bags = opts.bags or { [0] = { [1] = { id = WATER, count = 40 }, [2] = { id = FOOD, count = 20 }, [3] = { id = WATER25, count = 20 } } }
+	W.trade, W.cursor, W.clicks, W.cleared, W.splits = {}, nil, 0, 0, 0
+	W.npcLevel = opts.level or 60
+	party("Elya", "Nyra", "Mallory")
+	login(opts.db or {}, { leader = "Haplo", order = { "Haplo", "Elya", "Nyra" }, roles = {} })
+end
+local function openTrade(who)
+	W.units.NPC = who
+	fire("TRADE_SHOW")
+end
+local function status() return HaploBoxTradePanel and HaploBoxTradePanel.status.text or "" end
+local function give() HaploBoxTradePanel.give.scripts.OnClick(HaploBoxTradePanel.give) end
+
+test("a mage gives a priest 20 water, then 20 food, one stack per click", function()
+	setup()
+	openTrade("Elya")
+	eq(HaploBoxTradePanel.shown, true, "panel shown")
+	give()
+	eq(W.trade[1].id, WATER, "the best water")
+	eq(W.trade[1].qty, 20, "split to 20: the mage keeps 20")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	give()
+	eq(W.trade[2].id, FOOD, "then food")
+	eq(W.trade[2].qty, 20, "a whole stack of 20")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 2)
+	give()
+	eq(W.clicks, 2, "nothing more")
+	eq(status():find("has all they need") ~= nil, true, "done")
+end)
+
+test("the mage keeps 20 water of its own", function()
+	setup({ bags = { [0] = { [1] = { id = WATER, count = 25 }, [2] = { id = FOOD, count = 20 } } } })
+	openTrade("Elya")
+	give()
+	eq(W.trade[1].qty, 5, "only 5 to spare")
+end)
+
+test("the reserve holds across two partial stacks and what is already offered", function()
+	setup({ bags = { [0] = { [1] = { id = WATER, count = 15 }, [2] = { id = WATER, count = 15 }, [3] = { id = FOOD, count = 20 } } } })
+	openTrade("Elya")
+	give()
+	eq(W.trade[1].qty, 10, "30 carried, 20 kept: 10")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	give()
+	eq(W.trade[2].id, FOOD, "no more water; food next")
+	eq(W.bags[0][1].count + W.bags[0][2].count, 20, "20 water left in the bags")
+end)
+
+test("unreadable bags give no water", function()
+	setup()
+	openTrade("Elya")
+	local real = C_Container.GetContainerItemInfo
+	C_Container.GetContainerItemInfo = function() error("blocked") end
+	give()
+	C_Container.GetContainerItemInfo = real
+	eq(W.trade[1], nil, "nothing given")
+end)
+
+test("a warrior gets food, no water", function()
+	setup()
+	openTrade("Nyra")
+	give()
+	eq(W.trade[1].id, FOOD, "food first")
+end)
+
+test("the partner's level picks the rank", function()
+	setup({ level = 30 })
+	openTrade("Elya")
+	give()
+	eq(W.trade[1].id, WATER25, "Spring Water for level 30")
+end)
+
+test("no panel for someone outside the team, or in combat, or with the option off", function()
+	setup()
+	openTrade("Mallory")
+	eq(HaploBoxTradePanel == nil or HaploBoxTradePanel.shown == false, true, "not a team member")
+	setup({ db = { tradeFill = false } })
+	openTrade("Elya")
+	eq(HaploBoxTradePanel == nil or HaploBoxTradePanel.shown == false, true, "option off")
+end)
+
+test("a reopened trade with someone else gives nothing from the old click", function()
+	setup()
+	openTrade("Elya")
+	fire("TRADE_CLOSED")
+	W.units.NPC = "Mallory"
+	give()
+	eq(W.clicks, 0, "closed: nothing")
+	openTrade("Nyra")
+	W.units.NPC = "Mallory"   -- the window now shows someone else
+	give()
+	eq(W.clicks, 0, "partner changed: nothing")
+end)
+
+test("a placed stack counts only once the slot shows it; events alone release nothing", function()
+	setup()
+	openTrade("Elya")
+	W.tradeDelay = true
+	give()
+	eq(W.clicks, 1, "placed")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)   -- the slot still empty, our item still on the cursor
+	give()
+	eq(W.clicks, 1, "still waiting")
+	eq(status():find("Waiting") ~= nil, true, "says so")
+	W.trade[1] = { id = 2589, qty = 1 }   -- something else shows in that slot
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	give()
+	eq(W.clicks, 1, "a wrong item does not count")
+	W.tradeDelay = nil
+	W.trade[1] = { id = WATER, qty = 20 }
+	W.cursor = nil
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	give()
+	eq(W.clicks, 2, "released once the slot shows the stack")
+end)
+
+test("a closed trade's wait never carries into the next trade", function()
+	setup()
+	openTrade("Elya")
+	W.tradeDelay = true
+	give()
+	fire("TRADE_CLOSED")
+	W.tradeDelay, W.cursor = nil, nil
+	W.bags[0][1].locked, W.bags[0][1].count = nil, 40
+	W.trade = {}
+	openTrade("Elya")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)   -- a late event from the old trade
+	give()
+	eq(W.clicks, 2, "the new trade starts clean")
+	eq(W.trade[1].qty, 20, "its own stack landed in its own slot")
+end)
+
+test("switching the option off in an open trade clears the buttons at once", function()
+	setup()
+	openTrade("Elya")
+	eq(HaploBoxConjure1.attrs.type, "spell", "armed")
+	HB.SetOption("tradeFill", false)
+	eq(HaploBoxConjure1.attrs.type, nil, "cleared")
+	eq(HaploBoxTradePanel.shown, false, "panel hidden")
+	HB.SetOption("tradeFill", true)
+	eq(HaploBoxConjure1.attrs.type, "spell", "back")
+end)
+
+test("something already on the cursor is never cleared", function()
+	setup()
+	openTrade("Elya")
+	W.otherCursor = true
+	give()
+	eq(W.cleared, 0, "not touched")
+	eq(W.clicks, 0, "nothing given")
+	eq(status():find("Empty the cursor") ~= nil, true, "says why")
+	W.otherCursor = nil
+end)
+
+test("a split that does not land at once blocks until the bags settle", function()
+	setup()
+	openTrade("Elya")
+	W.splitDelay = true
+	give()
+	eq(W.clicks, 0, "nothing placed")
+	give()
+	eq(W.splits, 1, "no second split while waiting")
+	W.bags[0][1].locked = nil
+	W.bags[0][1].id = FOOD   -- the slot now shows something else: still not settled
+	fire("BAG_UPDATE_DELAYED")
+	give()
+	eq(W.splits, 1, "still waiting")
+	W.splitDelay = nil
+	W.bags[0][1].id = WATER
+	fire("BAG_UPDATE_DELAYED")
+	give()
+	eq(W.clicks, 1, "released once the bags settled")
+end)
+
+test("full trade slots: nothing given, slot 7 never used", function()
+	setup()
+	openTrade("Elya")
+	for i = 1, 6 do W.trade[i] = { id = 2589, qty = 1 } end
+	give()
+	eq(W.clicks, 0, "nothing")
+	eq(status():find("No free trade slot") ~= nil, true, "says why")
+end)
+
+test("conjure buttons: best rank for the partner, disarmed in combat until checked again", function()
+	setup({ level = 40 })
+	openTrade("Elya")
+	local b1 = HaploBoxConjure1
+	eq(b1.attrs.spell, 6127, "Conjure Water rank 4 (level 25 water) for a level 40 partner, the best known")
+	eq(HaploBoxConjure2.attrs.spell, 6129, "food rank 4")
+	W.combat = true
+	evalStates()
+	eq(b1.attrs.type, nil, "disarmed on entering combat")
+	eq(b1.shown, false, "hidden")
+	W.combat = false
+	evalStates()
+	eq(b1.attrs.type, nil, "the state change alone does not re-arm")
+	fire("PLAYER_REGEN_ENABLED")
+	eq(b1.attrs.spell, 6127, "armed again after the check")
+	fire("TRADE_CLOSED")
+	eq(b1.attrs.type, nil, "cleared when the trade closes")
+end)
+
+test("a warlock gives one healthstone; the conjure button makes stones", function()
+	setup({ class = "WARLOCK", known = { [11730] = true }, bags = { [0] = { [1] = { id = STONE, count = 1 } } } })
+	openTrade("Elya")
+	give()
+	eq(W.trade[1].id, STONE, "a healthstone")
+	eq(W.trade[1].qty, 1, "one")
+	eq(HaploBoxConjure1.attrs.spell, 11730, "Create Healthstone")
+end)
+
+test("a failed bag read never releases a placed stack's wait", function()
+	setup()
+	openTrade("Elya")
+	W.tradeDelay = true
+	give()
+	eq(W.clicks, 1, "placed")
+	W.cursor = nil   -- the cursor is empty, the slot too, but the bag cannot be read
+	local real = C_Container.GetContainerItemInfo
+	C_Container.GetContainerItemInfo = function() error("blocked") end
+	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
+	give()
+	C_Container.GetContainerItemInfo = real
+	eq(W.clicks, 1, "still waiting")
+	W.tradeDelay = nil
+	give()
+	eq(W.clicks, 1, "the split's unlocked remainder alone is not a return")
+	W.bags[0][1].count = 40   -- the split part seen back in its bag slot
+	give()
+	eq(W.clicks, 2, "released after the whole return is seen")
+end)
+
+test("switching the option on during a trade opened with it off shows the panel", function()
+	setup({ db = { tradeFill = false } })
+	openTrade("Elya")
+	eq(HaploBoxTradePanel == nil or HaploBoxTradePanel.shown == false, true, "off")
+	HB.SetOption("tradeFill", true)
+	eq(HaploBoxTradePanel.shown, true, "shown")
+	eq(HaploBoxConjure1.attrs.type, "spell", "armed")
+end)
