@@ -138,3 +138,25 @@ test("release respects client restrictions and missing APIs are harmless", funct
 	HB.TeamDeathAction("resurrect")
 	eq(W.released, nil)
 end)
+
+test("Release team and Rezz team are HaploBox kit buttons that keep their tooltips and clicks", function()
+	party("Elya")
+	login({}, standardTeam("Haplo"))
+	local controls = HaploBoxDeathControls
+	for action, text in pairs({ release = "Release team", resurrect = "Rezz team" }) do
+		local b = controls[action]
+		assert(b.Paint and b.label, action .. " is a kit button")
+		eq(b:GetText(), text, "label")
+		b.scripts.OnEnter(b)
+		eq(b.hover, true, "hover paint kept")
+		eq(GameTooltip:IsShown(), true, "tooltip shown")
+		b.scripts.OnLeave(b)
+		eq(b.hover, false, "hover cleared")
+	end
+	StaticPopup1 = CreateFrame("Frame")
+	StaticPopup1.which = "DEATH"
+	W.dead = true
+	HB.RefreshDeathControls()
+	controls.release.scripts.OnClick()
+	eq(#sentMatching("^D|release$"), 1, "the click still sends the team release")
+end)

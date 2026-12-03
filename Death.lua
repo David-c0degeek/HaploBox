@@ -85,18 +85,17 @@ local function createControls()
 		{ "resurrect", "Rezz team", "Accept available resurrections or reclaim corpses in range once the timer expires" },
 	}) do
 		local action, label, tooltip = unpack(entry)
-		local button = CreateFrame("Button", nil, controls, "UIPanelButtonTemplate")
-		button:SetSize(100, 21)
+		local button = HB.UI.Button(controls, label, 100, 21)
 		button:SetPoint("LEFT", (i - 1) * 104, 0)
-		button:SetText(label)
 		button:SetScript("OnClick", function() HB.TeamDeathAction(action) end)
-		button:SetScript("OnEnter", function(self)
+		-- hooked, so the kit's hover paint stays
+		button:HookScript("OnEnter", function(self)
 			if not GameTooltip then return end
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
 			GameTooltip:SetText(tooltip)
 			GameTooltip:Show()
 		end)
-		button:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+		button:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 		controls[action] = button
 	end
 	-- Poll visible dialogs so reused popup slots and delayed corpse dialogs work

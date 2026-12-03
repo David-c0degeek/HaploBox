@@ -56,6 +56,11 @@ function UI.Button(parent, text, w, h, name)
 	end
 	b:SetScript("OnEnter", function(self) self.hover = true self:Paint() end)
 	b:SetScript("OnLeave", function(self) self.hover = false self:Paint() end)
+	-- repaint on an enable change, so a disabled button looks dimmed and a re-enabled one does not
+	for _, method in ipairs({ "SetEnabled", "Enable", "Disable" }) do
+		local original = b[method]
+		if original then b[method] = function(self, ...) original(self, ...) self:Paint() end end
+	end
 	b:Paint()
 	return b
 end

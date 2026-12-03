@@ -160,3 +160,13 @@ test("one-pixel edges are drawn unsnapped so no side disappears", function()
 	local b = HB.SettingsWindow().close.hbBorder
 	for _, side in ipairs({ "top", "bottom", "left", "right" }) do eq(b[side].snap, false, side) end
 end)
+
+test("a kit button repaints when it is disabled and enabled again", function()
+	login({}, standardTeam("Haplo"))
+	local b = HB.UI.Button(UIParent, "Try", 60, 20)
+	eq(b.alpha, 1, "enabled")
+	b:SetEnabled(false)
+	eq(b.alpha, 0.45, "dimmed at once")
+	b:SetEnabled(true)
+	eq(b.alpha, 1, "bright again")
+end)

@@ -73,7 +73,7 @@ test("spell picker lists learned active spells and generates all targeting modes
 	eq(#character, 0, "opening creates no macros")
 	for _, unavailable in ipairs({ "Passive", "Future", "Off Spec" }) do eq(find(unavailable), nil) end
 	local shown = 0
-	for _, frame in ipairs(frames) do if frame.label and frame:IsShown() then shown = shown + 1 end end
+	for _, frame in ipairs(frames) do if frame.icon and frame.label and frame:IsShown() then shown = shown + 1 end end
 	eq(shown, 3, "ranks with the same base name appear once")
 	local cases = {
 		{ "Assist leader", "Fireball", "/click HaploBoxAssist Fireball" },
@@ -219,4 +219,42 @@ test("switching assisted casting off keeps its modes until the /reload", functio
 	local find = openPicker()
 	selectMode(find, "Cast at focus")
 	eq(find("Assist leader"):IsEnabled(), true, "the buttons still work until /reload")
+end)
+
+test("the picker window uses the HaploBox look: kit buttons dim when disabled, the search box still filters", function()
+	login({ modules = { cast = false } }, {})
+	modernBook()
+	macroAPI()
+	local boxes = {}
+	local createFrame = CreateFrame
+	function CreateFrame(kind, name, parent, template)
+		local frame = createFrame(kind, name, parent, template)
+		if kind == "EditBox" then boxes[#boxes + 1] = frame end
+		return frame
+	end
+	local find = openPicker()
+	CreateFrame = createFrame
+	local off, focus, cast = find("Assist leader"), find("Assist focus"), find("Cast at focus")
+	assert(off.Paint and off.label, "a kit button")
+	eq(off.alpha, 0.45, "a mode that cannot be used is dimmed")
+	eq(focus.alpha, 1, "a usable mode is not")
+	selectMode(find, "Assist focus")
+	eq(focus:IsEnabled(), false, "the picked mode is greyed out")
+	eq(focus.alpha, 0.45, "and dimmed at once")
+	selectMode(find, "Cast at focus")
+	eq(focus:IsEnabled(), true, "the earlier mode can be picked again")
+	eq(focus.alpha, 1, "and is bright again")
+	eq(cast.alpha, 0.45, "the new pick is dimmed")
+	local search = assert(boxes[#boxes], "a search box")
+	assert(search.Paint, "a kit input")
+	eq(search.width, 230, "same width")
+	search:SetText("Fire")
+	for _, fn in ipairs(search.hooks.OnTextChanged) do fn(search) end
+	assert(find("Fireball"), "the match is listed")
+	eq(find("Polymorph"), nil, "the others are not")
+	search.scripts.OnEnterPressed(search)
+	local win = HaploBoxSpellMacros
+	assert(win.close.Paint, "a kit close button")
+	win.close.scripts.OnClick(win.close)
+	eq(win:IsShown(), false, "closed")
 end)

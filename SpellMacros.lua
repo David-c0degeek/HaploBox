@@ -193,10 +193,8 @@ local function applyFilter()
 end
 
 local function panelButton(parent, label, width, x, y)
-	local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-	button:SetSize(width, 23)
+	local button = HB.UI.Button(parent, label, width, 23)
 	button:SetPoint("TOPLEFT", x, y)
-	button:SetText(label)
 	return button
 end
 
@@ -212,15 +210,14 @@ local function createWindow()
 	f:RegisterForDrag("LeftButton")
 	f:SetScript("OnDragStart", f.StartMoving)
 	f:SetScript("OnDragStop", f.StopMovingOrSizing)
-	local background = f:CreateTexture(nil, "BACKGROUND")
-	background:SetAllPoints()
-	background:SetColorTexture(0.10, 0.11, 0.13, 0.97)
+	HB.Style.Border(f, "bg", "border")
 	local title = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
 	title:SetPoint("TOPLEFT", 17, -11)
 	title:SetText("HaploBox Spell Macros")
-	local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-	close:SetPoint("TOPRIGHT")
+	local close = HB.UI.Button(f, "X", 24, 24)
+	close:SetPoint("TOPRIGHT", -8, -8)
 	close:SetScript("OnClick", function() f:Hide() end)
+	f.close = close
 	if UISpecialFrames then table.insert(UISpecialFrames, f:GetName()) end
 
 	modesUI = {}
@@ -243,10 +240,9 @@ local function createWindow()
 	local searchLabel = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	searchLabel:SetPoint("TOPLEFT", 17, -71)
 	searchLabel:SetText("Search")
-	filter = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+	filter = HB.UI.Input(f, 230)
 	filter:SetPoint("LEFT", searchLabel, "RIGHT", 10, 0)
 	filter:SetSize(230, 22)
-	filter:SetAutoFocus(false)
 	filter:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	filter:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 	local instruction = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
@@ -283,7 +279,8 @@ local function createWindow()
 	status:SetPoint("TOPLEFT", 17, -413)
 	status:SetWidth(530)
 	status:SetJustifyH("LEFT")
-	filter:SetScript("OnTextChanged", applyFilter)
+	-- hooked, so the kit input keeps its own paint on a text change
+	filter:HookScript("OnTextChanged", applyFilter)
 	f:RegisterEvent("SPELLS_CHANGED")
 	pcall(f.RegisterEvent, f, "LEARNED_SPELL_IN_TAB")
 	f:SetScript("OnEvent", function(self)
