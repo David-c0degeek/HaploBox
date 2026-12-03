@@ -62,7 +62,7 @@ Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-d
 | X4 | Profiles numeric branch never used | now |
 | X5 | Legacy layout-share undo (uiBackup, ShareUndo, shareNewest, shareLastId) | later: touches saved data |
 | X6 | Stale comments: Core protocol table (N, I, whisper kinds), Lead header ("someone outside the team"), Lead help ("Shift-drag"), Quests header (B results), Options header (settings per account, cycle), Core leader-change comment | now |
-| X7 | Options "nodes" page special case | now |
+| X7 | Options "nodes" page special case | won't: deliberate and tested (Gathering is off by default; /hb options nodes then opens Parts on or off, where it can be switched on) |
 | X8 | ClickBind replaces the button's hover scripts | now: hook instead |
 
 ## Efficiency

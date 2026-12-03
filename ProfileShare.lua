@@ -27,16 +27,23 @@ local screen = HB.ScreenSize
 -- Team frame and Lead button offsets as fractions of the screen and back. The team
 -- frame's offsets are in its own scale. Any point pair: the anchor on the screen moves
 -- with the screen's size.
+local CORNERS = { "decursePos", "meterPos1", "meterPos2", "meterPos3" }   -- { left, top }
 local function scaleOf(c) return tonumber(c.partyScale) or HB.DEFAULTS.partyScale or 1 end
 local function toFractions(c, w, h)
 	local s = scaleOf(c)
 	if c.partyPos then c.partyPos[3], c.partyPos[4] = c.partyPos[3] * s / w, c.partyPos[4] * s / h end
 	if c.leadPos then c.leadPos[3], c.leadPos[4] = c.leadPos[3] / w, c.leadPos[4] / h end
+	for _, k in ipairs(CORNERS) do
+		if c[k] then c[k][1], c[k][2] = c[k][1] / w, c[k][2] / h end
+	end
 end
 local function fromFractions(c, w, h)
 	local s = scaleOf(c)
 	if c.partyPos then c.partyPos[3], c.partyPos[4] = c.partyPos[3] * w / s, c.partyPos[4] * h / s end
 	if c.leadPos then c.leadPos[3], c.leadPos[4] = c.leadPos[3] * w, c.leadPos[4] * h end
+	for _, k in ipairs(CORNERS) do
+		if c[k] then c[k][1], c[k][2] = c[k][1] * w, c[k][2] * h end
+	end
 end
 
 -- ---------------------------------------------------------------- batch text

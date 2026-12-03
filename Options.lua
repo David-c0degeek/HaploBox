@@ -6,15 +6,17 @@
 -- the same values.
 local HB = HaploBox
 
--- who: whom a setting affects. Settings are saved in HaploBoxDB, which WoW keeps per
--- account (every character on this WoW account shares them), and never sent to the team.
+-- who: whom a setting affects. Settings live in the profile this character uses
+-- (Profiles.lua; saved in HaploBoxDB per WoW account) and are never sent to the team
+-- except as a profile the player sends.
 local WHO = {
 	me = "",
 	leader = "on the leader",
 	followers = "on followers",
 }
 
--- kinds: toggle (checkbox), cycle (button through choices), scale, text, action (button).
+-- kinds: toggle (checkbox), cycle (a dropdown of choices), scale, text, action (button),
+-- custom (a builder function draws the control).
 -- Sections with content of their own are the core's pages. The others (Team frame,
 -- Follow & alerts, Gathering, Quests & travel, Whispers) only name and order the
 -- settings that modules declare in HB.NewModule(id, { options = { [section id] =
@@ -217,12 +219,10 @@ local function control(parent, it, y, width)
 		l:SetText(label .. whoText(it.who))
 		local eb = UI.Input(parent, width - 16)
 		eb:SetPoint("TOPLEFT", 8, y - 22)
-		local function save(self)
-			HB.SetOption(key, self:GetText() or "")
-			self:ClearFocus()
-		end
-		eb:SetScript("OnEnterPressed", save)
-		eb:SetScript("OnEditFocusLost", save)
+		-- saved once, when the box loses focus (Enter only drops the focus); hooked so
+		-- the box's own focus painting stays
+		eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+		eb:HookScript("OnEditFocusLost", function(self) HB.SetOption(key, self:GetText() or "") end)
 		eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 		eb.key = key
 		local hint = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
@@ -722,12 +722,8 @@ local function soundSection(pane, width, sec, refreshers)
 		end)
 		local eb = UI.Input(pane, 170)
 		eb:SetPoint("RIGHT", test, "LEFT", -8, 0)
-		local function save(self)
-			HB.SetSound(key, self:GetText())
-			self:ClearFocus()
-		end
-		eb:SetScript("OnEnterPressed", save)
-		eb:SetScript("OnEditFocusLost", save)
+		eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+		eb:HookScript("OnEditFocusLost", function(self) HB.SetSound(key, self:GetText()) end)
 		eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 		refreshers[#refreshers + 1] = function()
 			if eb:HasFocus() then return end
@@ -996,7 +992,7 @@ local function createWindow()
 	win.close = close
 	searchBox = UI.Input(head, 200, "Search settings")
 	searchBox:SetPoint("RIGHT", close, "LEFT", -10, 0)
-	searchBox:SetScript("OnTextChanged", function(self) showResults(self:GetText() or "") end)
+	searchBox:HookScript("OnTextChanged", function(self) showResults(self:GetText() or "") end)
 	searchBox:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() end)
 	win.search = searchBox
 

@@ -351,8 +351,15 @@ local function frac(p)
 	if x and y then return { x = x, y = y } end
 end
 local function size(v) return finite(v, 1, 4000) end
+-- { left, top } in UIParent units (the decurse bar, the meter windows)
+local function corner(p)
+	if type(p) ~= "table" then return nil end
+	local l, t = finite(p[1], -10000, 10000), finite(p[2], -10000, 10000)
+	if l and t then return { l, t } end
+end
 local LAYOUT = {
 	partyPos = point, leadPos = point,
+	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner,
 	auraPos = function(v)
 		if type(v) ~= "table" then return nil end
 		local out = { buffs = frac(v.buffs), debuffs = frac(v.debuffs) }
@@ -372,7 +379,6 @@ end
 
 local function setting(k, v, default)
 	if type(v) ~= type(default) then return nil end
-	if type(default) == "number" and k ~= "partyScale" then return finite(v, -1e9, 1e9) end
 	return HB.CheckOption(k, v)
 end
 

@@ -130,3 +130,27 @@ test("the entry under Esc > Options opens the window", function()
 	assert(HB.SettingsWindow() and HB.SettingsWindow():IsShown(), "opened")
 	eq(HB.SettingsPage(), "team", "first page")
 end)
+
+test("a text setting saves once when it loses focus and keeps its own focus painting", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("teamframe")
+	local eb
+	local list = HB.SettingControls.teamHotNames or {}
+	eb = list[#list]
+	assert(eb and eb.hooks and eb.hooks.OnEditFocusLost, "the text box")
+	-- the game runs a frame's script, then its hooks
+	local function run(k)
+		if eb.scripts and eb.scripts[k] then eb.scripts[k](eb) end
+		for _, fn in ipairs(eb.hooks[k] or {}) do fn(eb) end
+	end
+	local saves, set = 0, HB.SetOption
+	HB.SetOption = function(...) saves = saves + 1 return set(...) end
+	run("OnEditFocusGained")
+	eq(eb.focused, true, "painted as focused")
+	eb:SetText("Renew")
+	run("OnEnterPressed")
+	run("OnEditFocusLost")   -- what ClearFocus makes the game do
+	eq(saves, 1, "saved once")
+	eq(eb.focused, false, "painted as not focused")
+	HB.SetOption = set
+end)
