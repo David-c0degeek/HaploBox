@@ -60,6 +60,7 @@ local SECTIONS = {
 		{ "suppliesLow", "A character's water or food is low or out", who = "leader" },
 		{ "hazardSelf", "I stand in something harmful (file path or file:<id>)" },
 		{ "hazardFollower", "A team follower stands in something harmful (file path or file:<id>)", who = "leader" },
+		{ "aggroPulled", "A team member pulled aggro from the tank", who = "leader" },
 		{ "mountOn", "Passenger mount: on" },
 		{ "mountOff", "Passenger mount: off" },
 	} },

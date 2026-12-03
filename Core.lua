@@ -38,6 +38,7 @@ local DEFAULTS = {
 		suppliesLow  = false,
 		hazardSelf     = "file:567458",  -- played by the game: a file ID or path only (alarmclockwarning3.ogg)
 		hazardFollower = "file:567399",  -- alarmclockwarning2.ogg
+		aggroPulled    = "RAID_WARNING",
 	},
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
 	autoRoleCheck       = true,
@@ -1505,6 +1506,7 @@ function HB.OptionEffects(key, value)
 	if (key == "tradeFill" or key == "tradeAutoFill") and HB.RevalidateTrade then HB.RevalidateTrade() end
 	if key:match("^hazard") and HB.RefreshHazards then HB.RefreshHazards() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
+	if key:match("^meter") and HB.UpdateMeters then HB.UpdateMeters() end
 end
 
 function HB.SetOption(key, value)

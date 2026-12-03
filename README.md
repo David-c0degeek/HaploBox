@@ -103,6 +103,10 @@ Team rows light up in the game's own colour when a member has an effect this cha
 
 Characters that know a cure also get the **decurse bar**: one square per team member, no names, with an edge in that member's class colour (hover one to see who and which cure). The square size is a setting (16 to 64 pixels, per profile, so followers can have big ones). Like Decursive, each mouse button is set to one cure before combat: left click casts your first cure, right click the second, then Shift and Ctrl with left and right. Hover a button to see which. The square fills with the colour of the effect, and you pick the cure with the button you press; HaploBox never picks a cure for you, because the game hides which effect a unit has from addons in combat. The buttons follow the team by name, also when someone joins, leaves or swaps places in combat; while that happens in a fight, the colour on that button waits until combat ends so it never belongs to someone else. Move the bar in unlock mode; **Combat** in the settings turns the row colours, the bar or its column layout on and off. A warlock's Felhunter (Devour Magic) is not on the bar yet. Not yet checked in the game.
 
+## Meters: damage, healing, deaths and threat
+
+Up to three small meter windows in the main game window (Settings > Combat: **Meter windows**, none to 3; default one). Each shows damage, healing, deaths or threat: click a window's title to switch (Shift-click goes back), right-click for this fight or all fights. The numbers come from the game's own damage meter, so they match what the game counts. In combat the game hides those numbers and names from addons; HaploBox hands them straight to the window, which still shows them, in the game's own order (largest first). The damage window also says who died. Threat is read on the team tank's target (else yours); the tank's row is marked `*`. On the leader, a team member who is not the tank and pulls aggro from the tank's target gets a warning in chat and a sound (**Warn when a team member pulls aggro from the tank**), once per mob and at most every 5 seconds per member; it needs a team tank in the party, and works with no meter window open. Move the windows in unlock mode. Not yet checked in the game.
+
 ## Click-casting on the team frame
 
 Bind a mouse button, with Shift, Ctrl or Alt if you like, to a spell or a macro on HaploBox's own frames: the team rows (main and healer view) and the pet bars. One click is one cast: a spell goes to that row's member; a macro follows its own targeting (for example `[@mouseover]`). You start with no bindings, so a left click still targets; the bindings are kept per character.
@@ -200,6 +204,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Click-casting | spells and macros on mouse buttons on the team rows and pet bars | on |
 | Water, food and healthstones | conjured supplies per member on the team frame, low-stock warning for the leader | on |
 | Hazard warnings | a sound when you, or (leader) a team follower, stand in something harmful | on |
+| Meters | damage, healing, deaths and threat windows; the leader's aggro warning | on |
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |
@@ -274,7 +279,6 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb tracker` | Hide or show Blizzard's quest tracker (hidden by default). |
 | `/hb supplies` | Every team member's conjured water, food and healthstones. |
 | `/hb hazards [seen\|add\|ignore\|remove <spell id>]` | Hazard warnings: what is registered here; tune the list. |
-| `/hb meterprobe [print]` | Temporary: shows what the damage meter and threat give (run it in a fight and report it); removed when the meters are built. |
 | `/hb sound <event> <value\|off>` | Change a sound. |
 | `/hb test alert` / `/hb test <event>` | Try the leader alert or a sound. |
 | `/hb who` | Show how the game names you and your target. |
@@ -315,6 +319,7 @@ Every sound can be changed or switched off in the options panel or with `/hb sou
 | `suppliesLow` | Leader: a character's conjured water or food is low or out (off by default). |
 | `hazardSelf` | You stand in something harmful. Played by the game: a file path or `file:<id>` only. |
 | `hazardFollower` | Leader: a team follower in the party stands in something harmful. File path or `file:<id>` only. |
+| `aggroPulled` | Leader: a team member who is not the tank pulled aggro from the tank's target. |
 | `mountOn` / `mountOff` | Passenger mount on or off (off by default). |
 
 A sound value can be:
