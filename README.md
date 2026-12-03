@@ -93,7 +93,7 @@ Every HaploBox frame on screen (the team frame, the **Lead** button and the buff
 The slim strip above the team frame keeps the gear and the **Send team** button: the gear opens quick settings for the frame (what it shows, scale) with a link to the full settings, and **Send team** makes the current group the team and sends it to every character, like `/hb team`. Right-clicking the **TEAM** line or typing `/hb quick` opens the quick settings too. Changes made in combat apply when combat ends.
 
 
-By default the frame shows on the leader, and on the team's healer as the healer frame (Mini Heal, see below). Any other character can show it too: `/hb frame show` on that character; `/hb frame hide` hides it anywhere.
+By default the frame shows on the leader, and on the team's healer as the healer frame (Mini Heal, see below). Any other character can show it too: `/hb frame show` on that character; `/hb frame hide` hides it anywhere. While it shows, Blizzard's own party frames (also the raid-style party frames) are hidden and come back when it hides; **Hide Blizzard's party frames while the team frame shows** turns that off. This happens out of combat, so a change in combat waits for its end. Raid frames are not touched.
 
 ---
 

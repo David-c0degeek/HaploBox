@@ -28,6 +28,7 @@ local M = HB.NewModule("teamframe", {
 		teamMiniAggro       = true,   -- Mini Heal: red edge on a member with aggro
 		teamMiniPets        = true,   -- Mini Heal: pets as their own tiles after the members
 		teamMiniNames       = false,  -- Mini Heal: names on the tiles (off: health only)
+		teamHideBlizzard    = true,   -- hide Blizzard's party frames while the team frame shows
 		teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
 		teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
 		teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
@@ -46,6 +47,7 @@ local M = HB.NewModule("teamframe", {
 			{ "teamMiniAggro", "toggle", "Mini Heal: red edge on a member with aggro" },
 			{ "teamMiniPets", "toggle", "Mini Heal: pets as their own tiles" },
 			{ "teamMiniNames", "toggle", "Mini Heal: names on the tiles" },
+			{ "teamHideBlizzard", "toggle", "Hide Blizzard's party frames while the team frame shows" },
 			{ "partyScale", "scale", "Scale" },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
 			{ "teamClassColors", "toggle", "Class colours" },
@@ -1378,6 +1380,27 @@ function HB.LayoutPartyFrame()
 	HB.RefreshPartyFrame()
 end
 
+-- Blizzard's party frames (PartyFrame; the raid-style CompactPartyFrame is its child)
+-- go under a hidden parent of ours while the team frame shows, and back when it hides.
+-- Only reparented, so the game's own logic stays; out of combat only (secure buttons).
+local blizzHidden, blizzParent   -- our hidden parent; PartyFrame's parent before us
+local function applyBlizzardParty()
+	local pf = PartyFrame
+	if not pf or not container or InCombatLockdown() then return end   -- the layout after combat applies it
+	local hide = HB.db.teamHideBlizzard ~= false and wanted() and container:IsShown()
+	if hide and pf:GetParent() ~= blizzHidden then
+		blizzHidden = blizzHidden or CreateFrame("Frame")
+		blizzHidden:Hide()
+		blizzParent = pf:GetParent()
+		pf:SetParent(blizzHidden)
+	elseif not hide and blizzHidden and pf:GetParent() == blizzHidden then
+		-- only while it is still ours: another UI that moved it keeps its choice
+		pf:SetParent(blizzParent or UIParent)
+		blizzParent = nil
+		if pf.UpdatePartyFrames then pcall(pf.UpdatePartyFrames, pf) end
+	end
+end
+
 -- Position is stored as the top-left corner, so resizing grows right and down.
 local function applyPosition()
 	local p = HB.db.partyPos
@@ -1544,5 +1567,6 @@ function M:OnEnable()
 	for e in pairs(rowEvents) do events[e] = true end
 	for e in pairs(events) do self:RegisterEvent(e, function(...) onEvent(e, ...) end) end
 	runHooks("enable")
+	hooksecurefunc(HB, "LayoutPartyFrame", applyBlizzardParty)   -- every path, also the early returns
 	HB.Unlock.Register("teamframe", M.unlock)
 end

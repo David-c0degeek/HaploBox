@@ -353,6 +353,7 @@ local frameMethods = {
 	IsEnabled = function(self) return not self.disabled end,
 	GetName = function(self) return self.frameName end,
 	GetParent = function(self) return self.parentFrame end,
+	SetParent = function(self, p) self.parentFrame = p end,
 	GetFrameRef = function(self, k) return self.attrs and self.attrs["frameref-" .. k] end,
 }
 local events = {}
