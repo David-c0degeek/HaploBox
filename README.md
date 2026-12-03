@@ -214,6 +214,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |
+| Profile sharing | send profiles to the team's other accounts, with a popup and undo; `/hb profile send` | on |
 | Tooltip look | the game's tooltips in HaploBox's style | on |
 
 Team, leader, roles, follow state, invites, role checks, sounds, the look of HaploBox's own frames and the settings window are the core and are always on.
@@ -269,18 +270,27 @@ That's all. The leader alert, the team frame and the automation now know who is 
 |---|---|
 | `/hb frame auto\|show\|hide` | Show the frame on this character: `auto` = on the leader, and with the view by role also on the healer and on a dps follower. |
 | `/hb frame main\|mini\|simple\|role` | The view: main, Mini Heal, Simple, or by role (healer Mini Heal, dps follower Simple, else main). |
-| `/hb unlock` | Unlock mode: move and resize HaploBox frames (again to close; also `/hb frame unlock`, and `/hb frame lock` closes it). |
+| `/hb unlock` (or `/hb move`) | Unlock mode: move and resize HaploBox frames (again to close; also `/hb frame unlock`, and `/hb frame lock` closes it). |
 | `/hb frame colors` | Turn class colours on or off. |
 | `/hb frame xp\|gold\|bags\|ammo\|buffs` | Show or hide level and XP, gold, free bag slots, ammo, or buffs. |
 | `/hb frame scale 0.8` | Scale the whole frame (0.5 to 2). |
 | `/hb frame solo` | Also show the frame when you are not in a group. |
 | `/hb frame reset` | Put the frame back to its starting position and size. |
+| `/hb frame share` | Leader: send this team frame layout to the team. |
+| `/hb frame undo` | Put back the layout you had before the last one shared with you. |
 
 **Everything else**
 
 | Command | What it does |
 |---|---|
-| `/hb r <text>` | Leader: reply to the last forwarded whisper. |
+| `/hb r <text>` | Leader: reply to the last forwarded whisper (also `/hb reply`). |
+| `/hb lead` | Take over as leader; the team keeps its order and roles. |
+| `/hb controls` | What the Follow leader, Assist leader and Follow healer keys do now. |
+| `/hb cast [on\|off]` | Assisted casting: `/click HaploBoxAssist <spell>` and `/click HaploBoxHelp <spell>` cast for the leader. |
+| `/hb macros` | Open the spell macro picker: drag a spell macro to the action bar. |
+| `/hb bind` | Click-casting: bind spells from the spellbook. |
+| `/hb click list\|add\|remove <n>\|clear` | Click-casting bindings by slash (see Click-casting above). |
+| `/hb nodes [clear]` | Gathering nodes the followers found (part off by default). |
 | `/hb ffa` | Set free-for-all loot (group leader only). Warns when someone outside the team is in the group. |
 | `/hb share` | Share every quest in your log with the group. |
 | `/hb tracker` | Hide or show Blizzard's quest tracker (hidden by default). |
@@ -290,7 +300,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb test alert` / `/hb test <event>` | Try the leader alert or a sound. |
 | `/hb who` | Show how the game names you and your target. |
 | `/hb profile [name\|auto]` | Show the profile in use and why. A name picks that profile for this character; `auto` goes back to its role's. `send [name]` sends one profile (or all) to the team; `undo` undoes the last profiles received. |
-| `/hb options [page]` | Open the settings window, optionally at a page: team, profiles, look, group, sounds, modules, advanced, or a part such as frame (the team frame), loot, quests, whispers. |
+| `/hb options [page]` (or `/hb config`) | Open the settings window, optionally at a page: team, profiles, look, group, sounds, modules, advanced, or a part such as frame (the team frame), loot, quests, whispers. |
 | `/hb quick` | Open the team frame quick settings. |
 | `/hb debug` | Toggle debug output. |
 
@@ -307,6 +317,11 @@ Prefer keys to typing? Bind them under **Esc > Options > Keybindings > AddOns > 
 | Make my target the leader | Same as `/hb leader` with the leader targeted. |
 | My role: tank / healer / dps | Same as the role buttons or `/hb role`. |
 | Unlock mode: move HaploBox frames | Same as `/hb unlock`: opens unlock mode, or closes it. |
+| Take over as leader (keep the team) | Same as the Lead button or `/hb lead`: this character leads, the team keeps its order and roles. |
+| Team frame: switch Main / Mini Heal view | Switches this character's team frame between the main view and Mini Heal. |
+| Follow the leader | A follower follows the leader (`/hb controls` says what the keys do now). |
+| Assist the leader | A follower targets the leader's target. |
+| Follow the healer (the healer follows the leader) | Follows the team's healer; on the healer it follows the leader. |
 
 ---
 
@@ -365,7 +380,7 @@ To check changes outside the game, run `python tests/run.py` (needs `pip install
 - **Whispers:** a follower forwards a whisper to the leader as a private addon whisper, not to the group. Long whispers are split into parts and joined again on the leader. If the game hides a whisper's text from addons, the leader still sees who whispered.
 - **Secret values:** newer clients can hide health values from addons. HaploBox only passes them to status bars and text, never to its own calculations, so it keeps working where other frames throw errors.
 - **Combat:** the rows are secure unit buttons. WoW does not allow them to be moved, resized or rebuilt in combat, so those changes wait until combat ends.
-- **Settings:** stored per account in `HaploBoxDB`. The team (leader, roles, order) is stored in `HaploBoxTeam`.
+- **Settings:** stored per account in `HaploBoxDB`. The team (leader, roles, order) is stored in `HaploBoxTeam`. Click-casting bindings are kept per character in `HaploBoxCharDB`.
 - **Modules:** each part is a module in its own file, declared with `HB.NewModule(id, { title, default, defaults, options, OnEnable })`. A module registers its events, addon message kinds, `/hb` words and core callbacks in `OnEnable`, which runs once while the addon loads (ADDON_LOADED, before PLAYER_LOGIN) and only when the module is on. If `OnEnable` fails, none of those registrations take effect; frames or hooks it made before the error stay, so a module registers first and makes frames last. `options` lists its settings by section; the settings window shows them only while the module runs. `HB.IsModuleOn(id)` is the saved choice for the next load, `HB.GetModule(id).enabled` whether it runs now.
 
 **Taking over as leader:** on the toon that should lead, click its **Lead** button, press **Take over as leader** (a key binding you set) or type `/hb lead` (also from a macro). The Lead button shows on every team member that is not the leader, in a party (also with someone outside the team in it); unlock mode moves it, and its setting on the **Leader handover and follow/assist keys** page hides it. A mouse click reaches the game even when a window tool such as WoWWindowKit keeps the F keys, so after a window swap one click is enough, also in combat. The team keeps its order and roles; every toon with the same team switches to the new leader at once, and their Follow, Assist and cast buttons follow when combat ends. The toon holding the game's party lead (the crown) passes it to the new leader too, so the loot setting follows. In combat the game does not allow that, so it happens when combat ends; if the game still refuses, it asks you to promote the new leader by hand. Nothing changes by itself when a leader dies or disconnects. The HaploBox leader can differ from the party leader, whose row has a small crown.

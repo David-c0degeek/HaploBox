@@ -120,17 +120,17 @@ complete outsider guards, and follower-discovered gathering nodes (#5).
 
 ## Pre-mortem retained for any later implementation
 
-- **PM-1 — High — trust/privacy/protocol regression.** Evidence: Core comparison
+- **Risk 1 (high): trust, privacy or protocol regression.** Evidence: Core comparison
   and overlapping D/Y/P meanings. A wholesale merge loses established security
   and messaging behaviour. Guardrail: selective adaptation, preserve accepted
   roster and private routing, verify current protocol tests. Current disposition:
   **Prevented for this review** because no code was merged; implementation still
   requires those guards.
-- **PM-2 — High — wrong leader/healer.** Evidence: BoxMode buildSpell/followBody,
+- **Risk 2 (high): wrong leader or healer.** Evidence: BoxMode buildSpell/followBody,
   Core Healer/ExpectedFollowTarget and the party3 reproduction. Guardrail: one
   consistent role resolver, explicit leader semantics and tests with reordered
   parties and changed Blizzard roles. Disposition: **Unresolved for integration**.
-- **PM-3 — High — stale or overwritten macros.** Evidence: combat deferral and the
+- **Risk 3 (high): stale or overwritten macros.** Evidence: combat deferral and the
   ownership reproduction. Guardrail: preserve external edits, safe solo/party
   transitions, visible pending state and explicit combat limitations.
   Disposition: **Unresolved for integration**.

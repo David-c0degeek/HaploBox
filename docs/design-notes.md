@@ -166,7 +166,7 @@ explicit key press or click on the toon that becomes the leader.
 - **Succession (planned, not built; owner request: off by default, owner picks
   the order).** Follower buttons would pick, at click time, the first living toon
   of a succession order. Pre-mortem risks from the review, kept as written:
-  - PM-1 High — secure disarm can be undone by candidate BUILD logic [evidence:
+  - Risk 1 (high): secure disarm can be undone by candidate BUILD logic [evidence:
     Cast.lua DISARM/BUILD and test_cast combat-disarm tests]. Existing tests prove
     blank prefix remains blank; a new candidate-selection pre-click can
     accidentally repopulate it. Guardrail: separate OOC-granted
@@ -174,7 +174,7 @@ explicit key press or click on the toon that becomes the leader.
     candidate tokens, every subsequent click stays inert until OOC refresh. Test
     multiple post-disarm clicks and roster-token reassignment, plus succession
     off preserves current behavior.
-  - PM-2 High — order-authority divergence [evidence: Lead.lua handover
+  - Risk 2 (high): order-authority divergence [evidence: Lead.lua handover
     validates rosterHash; proposal O omits it and allows editing any toon while
     only leader publishes]. Follower edits can remain local forever; delayed
     old-roster O can apply if names overlap. Guardrail: define one published
@@ -326,13 +326,13 @@ This replaces the `/assist` candidate below, which stays for the record.
   changes nothing (owner decision, 2026-11-17: only the loot changes); the toon
   itself must be in the team.
 - **Mixed parties, pre-mortem (2026-11-17), kept as resolved:**
-  - PM-3 High — with "team" no longer required, nothing proves that this toon
+  - Risk 3 (high): with "team" no longer required, nothing proves that this toon
     and the stored leader belong to the accepted team. Resolution: assisted
     casting and the role keys require `HB.IsTeamName(player)` and
     `HB.InTeamOrder(leader)`; the healer role counts team names only. Tests: a
     toon outside the team gets plain casts and no keys; a stored leader outside
     the team order arms nothing.
-  - PM-4 Medium — fan-out to each team member loses the old queue and
+  - Risk 4 (medium): fan-out to each team member loses the old queue and
     cancellation rules. Resolution: per-recipient stats keys (`Sm>` for the
     mixed route, `S>` for the leader-only route, never merged); heal routes
     tracked per recipient; every stop is checked again when it goes out (a
@@ -412,8 +412,8 @@ enemy can be alive.
 
 ## Spell macro picker
 
-- **PM-1 — Macro ownership.** The fork review found that rewriting managed macros could erase later edits. The picker creates character macros on demand and remembers their names per toon. Repeated drags resolve the current macro index by name. Existing macros are picked up as-is. Tests cover name collisions, body edits, and a retry after pickup fails.
-- **PM-2 — Stale tank slots.** Heal tank first cast at the tank's party token, guarded by a secure roster header like Assist. That header disarmed on every refresh, so a level-up in combat (a roster or name update) silenced the macro until combat ended. Heal tank now aims at the tank by name, as Heal leader aims at the leader, so a moved slot cannot retarget it and it needs no header. The name is picked out of combat; in combat it stays, even if a second team tank joins, until the next update after combat. A missing, ambiguous or dead tank falls back to the Heal leader fallback (Shift for yourself, then Auto Self Cast). When this toon is the tank it uses @player. A name with a space is covered offline; the live parse on WoW Forever is still to be tried.
+- **Risk: macro ownership.** The fork review found that rewriting managed macros could erase later edits. The picker creates character macros on demand and remembers their names per toon. Repeated drags resolve the current macro index by name. Existing macros are picked up as-is. Tests cover name collisions, body edits, and a retry after pickup fails.
+- **Risk: stale tank slots.** Heal tank first cast at the tank's party token, guarded by a secure roster header like Assist. That header disarmed on every refresh, so a level-up in combat (a roster or name update) silenced the macro until combat ended. Heal tank now aims at the tank by name, as Heal leader aims at the leader, so a moved slot cannot retarget it and it needs no header. The name is picked out of combat; in combat it stays, even if a second team tank joins, until the next update after combat. A missing, ambiguous or dead tank falls back to the Heal leader fallback (Shift for yourself, then Auto Self Cast). When this toon is the tank it uses @player. A name with a space is covered offline; the live parse on WoW Forever is still to be tried.
 
 ## Style kit: how HaploBox frames get their look
 
