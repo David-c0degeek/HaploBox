@@ -16,7 +16,25 @@ Enum.UnitAuraSoundTrigger = { Added = 0, ApplicationsIncreased = 1, Removed = 2 
 C_RestrictedActions = { GetAddOnRestrictionState = function(t) return (W.restrict or {})[t] or 0 end }
 function GetInstanceInfo() return "x", "party", 1, "", 5, 0, false, W.instanceId or 0 end
 
-HaploBox.HazardData[0][1001] = {}
+-- the shipped list is well formed: numeric scopes and spell IDs, entries are tables
+local shipped = {}
+for k, v in pairs(HaploBox.HazardData) do shipped[k] = v end
+test("the shipped hazard list is well formed", function()
+	local n = 0
+	for scope, spells in pairs(shipped) do
+		eq(type(scope), "number", "scope")
+		for id, e in pairs(spells) do
+			eq(type(id) == "number" and id > 0 and id == math.floor(id), true, "spell id " .. tostring(id))
+			eq(type(e), "table", "entry " .. id)
+			n = n + 1
+		end
+	end
+	eq(n >= 8, true, "the seed is there")
+end)
+
+-- the tests below use their own list
+for k in pairs(HaploBox.HazardData) do HaploBox.HazardData[k] = nil end
+HaploBox.HazardData[0] = { [1001] = {} }
 HaploBox.HazardData[90] = { [2002] = { stack = true } }
 
 local function count(pred)
