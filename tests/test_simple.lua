@@ -11,8 +11,10 @@ local function rowFor(unit)
 end
 
 -- Haplo leads (tank), Elya heals, Nyra is dps; me: who plays
+-- a small (follower) window: the view by role applies there; the main window gets main
 local function setup(me, db, roles)
 	W.me = me
+	W.screenW = W.screenW or 1280
 	if me == "Haplo" then party("Elya", "Nyra")
 	elseif me == "Nyra" then party("Haplo", "Elya")
 	else party("Haplo", "Nyra") end

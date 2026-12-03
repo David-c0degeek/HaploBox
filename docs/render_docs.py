@@ -238,15 +238,7 @@ text(d, ((ax + int(8 * K)) / K, chain.height / K / 2), ">", font("segoeuib.ttf",
 chain.alpha_composite(b, (a.width + int(20 * K), 0))
 save(chain, "follow-chain.png")
 
-# 3. unlocked: drag bar, lock button, resize corner
-mixed = [
-    dict(name="Mael", **{"class": "druid"}, hp=100, mp=72, power=RAGE, status=("lead", "crown", "LEADER"), **STATS[0]),
-    dict(name="Lyra", **{"class": "priest"}, hp=100, mp=100, status=("ok", "crown", "> LEAD"), **STATS[1]),
-    dict(name="Elya", **{"class": "warlock"}, hp=0, mp=0, pct="dead", status=("broken", "link-broken", "BROKEN"), **STATS[2]),
-]
-save(frame(mixed, chrome=True), "unlocked.png")
-
-# 4. leader alert
+# 3. leader alert
 W, H = 620, 120
 al = Image.new("RGBA", (W * K, H * K), (24, 30, 38, 255))
 d = ImageDraw.Draw(al)

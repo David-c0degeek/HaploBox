@@ -26,7 +26,7 @@ local M = HB.NewModule("supplies", {
 			{ "supplyAlert", "toggle", "Tell me when a member runs low on water or food", who = "leader",
 				help = "Below 5 and at 0, once each; only while a mage is in the team." },
 			{ "tradeFill", "toggle", "Mage and warlock: Give and Conjure buttons by a trade with a team member",
-				help = "Give puts one stack per click (water 20, food 20, one healthstone, as the member needs); Conjure makes more. You still accept the trade yourself." },
+				help = "Give puts one stack per click (water 20, food 20, one healthstone, as the member needs), and one more stack of water or food once they have that; Conjure makes more. You still accept the trade yourself." },
 			{ "tradeAutoFill", "toggle", "Fill the trade as soon as it opens",
 				help = "What the member needs goes in by itself, in a rank they can use; Give adds more by hand. Never in combat; you still accept." },
 			{ "tradeReserve", "cycle", "Mage: keep this much water and food of my own", choices = { "0", "10", "20", "40" },
@@ -297,7 +297,7 @@ local function resolvePending()
 	if itemIdOf(link) == p.id and qty == p.count then
 		trade.pending = nil
 		trade.advance = p.session   -- auto-fill may take the next step, once
-		setStatus("Gave " .. p.count .. ".")
+		setStatus("Gave " .. p.count .. (p.extra and " more." or "."))
 		return "counted"
 	elseif name == nil and link == nil and cursorEmpty() then
 		-- only an observed return counts: the same item and its whole count back in its
@@ -322,8 +322,45 @@ end
 
 local function tradeWindowShown() return not TradeFrame or (TradeFrame.IsShown and TradeFrame:IsShown()) end
 
+-- One stack (or part of one) of this kind into the empty trade slot. Returns "placed",
+-- "none" when no stack in the bags suits the partner's level, or nil with the reason
+-- in the status. extra: a stack beyond what the member needs (a hand Give).
+local function place(kind, need, lvl, session, empty, extra)
+	local st = bestStack(kind, lvl)
+	if not st then return "none" end
+	-- the bag slot is read again right before the pick-up
+	local id, count, locked = slotInfo(st.bag, st.slot)
+	if id ~= st.id or count ~= st.count or locked then setStatus("Bags changed: click again.") return end
+	local take = math.min(need, count)
+	if take < count then
+		CC().SplitContainerItem(st.bag, st.slot, take)
+	else
+		CC().PickupContainerItem(st.bag, st.slot)
+	end
+	local kindC, curId = nil, nil
+	if GetCursorInfo then kindC, curId = GetCursorInfo() end
+	if not (CursorHasItem and CursorHasItem()) or kindC ~= "item" or curId ~= st.id then
+		-- the split may land later: no more gives until the bags settle
+		if take < count then trade.splitWait = { bag = st.bag, slot = st.slot, id = st.id, count = count, session = session } end
+		setStatus("Not ready: wait a moment.")
+		return
+	end
+	-- still the same trade, same partner, same empty slot?
+	local _, empty2 = offered()
+	if not tradeStillValid(session) or empty2 ~= empty then
+		ClearCursor()   -- our own pick-up goes back to its bag slot
+		setStatus("The trade changed: nothing given.")
+		return
+	end
+	trade.pending = { slot = empty, id = st.id, count = take, session = session, bag = st.bag, bslot = st.slot, srcCount = count, extra = extra }
+	ClickTradeButton(empty)
+	setStatus("Placing " .. take .. " " .. kind .. "...")
+	return "placed"
+end
+
 -- One step: one stack, or nothing with the reason. Returns "placed", "done" or nil.
-local function give()
+-- byHand: a Give click, which may add one stack beyond the need.
+local function give(byHand)
 	if not (M.enabled and HB.db.tradeFill) then return end
 	local session = trade.session
 	local n, lvl, class = tradeStillValid(session)
@@ -339,6 +376,7 @@ local function give()
 	local have, empty = offered()
 	if not have then setStatus("Cannot read the trade window.") return end
 	if not empty then setStatus("No free trade slot.") return end
+	local kept = false   -- a need left open by the mage's reserve
 	for _, kind in ipairs(MAKES[myClass() or ""] or {}) do
 		local want = needs(class, kind) and GIVE[kind] or 0
 		if kind == "stones" then want = (class ~= "WARLOCK") and GIVE.stones or 0 end
@@ -346,39 +384,38 @@ local function give()
 		if need > 0 and (kind == "water" or kind == "food") and myClass() == "MAGE" then
 			local left = spare(kind)   -- unknown: give none, the reserve cannot be checked
 			need = left and math.min(need, left - reserve()) or 0
+			if need <= 0 then kept = true end
 		end
 		if need > 0 then
-			local st = bestStack(kind, lvl)
-			if not st then setStatus("No " .. kind .. " for level " .. lvl .. ": conjure some.") return end
-			-- the bag slot is read again right before the pick-up
-			local id, count, locked = slotInfo(st.bag, st.slot)
-			if id ~= st.id or count ~= st.count or locked then setStatus("Bags changed: click again.") return end
-			local take = math.min(need, count)
-			if take < count then
-				CC().SplitContainerItem(st.bag, st.slot, take)
-			else
-				CC().PickupContainerItem(st.bag, st.slot)
-			end
-			local kindC, curId = nil, nil
-			if GetCursorInfo then kindC, curId = GetCursorInfo() end
-			if not (CursorHasItem and CursorHasItem()) or kindC ~= "item" or curId ~= st.id then
-				-- the split may land later: no more gives until the bags settle
-				if take < count then trade.splitWait = { bag = st.bag, slot = st.slot, id = st.id, count = count, session = session } end
-				setStatus("Not ready: wait a moment.")
-				return
-			end
-			-- still the same trade, same partner, same empty slot?
-			local _, empty2 = offered()
-			if not tradeStillValid(session) or empty2 ~= empty then
-				ClearCursor()   -- our own pick-up goes back to its bag slot
-				setStatus("The trade changed: nothing given.")
-				return
-			end
-			trade.pending = { slot = empty, id = st.id, count = take, session = session, bag = st.bag, bslot = st.slot, srcCount = count }
-			ClickTradeButton(empty)
-			setStatus("Placing " .. take .. " " .. kind .. "...")
-			return "placed"
+			local r = place(kind, need, lvl, session, empty)
+			if r == "none" then setStatus("No " .. kind .. " for level " .. lvl .. ": conjure some.") return end
+			return r
 		end
+	end
+	if kept then setStatus("Keeping your reserve: nothing more to give.") return "done" end
+	if byHand then
+		-- every target is met: one more stack, the kind with fewer in the trade first
+		local kinds = {}
+		for _, kind in ipairs(MAKES[myClass() or ""] or {}) do
+			if (kind == "water" or kind == "food") and needs(class, kind) then kinds[#kinds + 1] = kind end
+		end
+		table.sort(kinds, function(a, b)
+			if have[a] ~= have[b] then return have[a] < have[b] end
+			return a == "water" and b ~= "water"
+		end)
+		for _, kind in ipairs(kinds) do
+			local more = GIVE[kind]
+			if myClass() == "MAGE" then
+				local left = spare(kind)   -- unknown: none, the reserve cannot be checked
+				more = left and math.min(more, left - reserve()) or 0
+			end
+			if more > 0 then
+				local r = place(kind, more, lvl, session, empty, true)
+				if r ~= "none" then return r end
+			end
+		end
+		setStatus(HB.ShortName(n) .. " has all they need, and you have none to spare.")
+		return "done"
 	end
 	setStatus(HB.ShortName(n) .. " has all they need from you.")
 	return "done"
@@ -386,7 +423,7 @@ end
 -- a Give click: the player takes over, auto-fill stops for this trade
 function HB.TradeGive()
 	trade.autoSession, trade.advance = nil, nil
-	give()
+	give(true)
 end
 
 -- Auto-fill: one driver per trade. It takes a step, and another only after the last

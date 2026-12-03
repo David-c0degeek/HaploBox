@@ -98,9 +98,33 @@ test("a mage gives a priest 20 water, then 20 food, one stack per click", functi
 	eq(W.trade[2].id, FOOD, "then food")
 	eq(W.trade[2].qty, 20, "a whole stack of 20")
 	fire("TRADE_PLAYER_ITEM_CHANGED", 2)
+	W.tradeDelay = true
 	give()
-	eq(W.clicks, 2, "nothing more")
-	eq(status():find("has all they need") ~= nil, true, "done")
+	eq(W.clicks, 3, "all they need: a hand click gives one more stack")
+	give()
+	eq(status():find("Waiting") ~= nil, true, "the extra stack is pending: nothing else")
+	W.tradeDelay = nil
+	W.trade[3] = { id = W.cursor.id, qty = W.cursor.count }
+	W.cursor = nil
+	eq(W.trade[3].qty, 20, "a stack of 20")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 3)
+	eq(status(), "Gave 20 more.", "said once it landed")
+end)
+
+test("extra stacks stop at the reserve and skip a kind with no usable rank", function()
+	-- level 30 partner: the level 55 water does not suit, the level 25 food does
+	setup({ level = 30, bags = { [0] = { [1] = { id = WATER, count = 60 }, [2] = { id = 1487, count = 60 } } } })
+	openTrade("Elya")
+	W.trade = { [1] = { id = WATER25, qty = 20 }, [2] = { id = 1487, qty = 20 } }
+	give()
+	eq(W.trade[3] and W.trade[3].id, 1487, "water first on a tie, but none suits: food")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 3)
+	give()
+	eq(W.trade[4] and W.trade[4].id, 1487, "food again")
+	fire("TRADE_PLAYER_ITEM_CHANGED", 4)
+	give()
+	eq(W.trade[5], nil, "20 food left: the reserve")
+	eq(status():find("none to spare") ~= nil, true, "says so")
 end)
 
 test("the mage keeps 20 water of its own", function()
@@ -111,6 +135,7 @@ test("the mage keeps 20 water of its own", function()
 	fire("TRADE_PLAYER_ITEM_CHANGED", 1)
 	give()
 	eq(W.trade[2], nil, "the mage keeps its 20 food too")
+	eq(status():find("Keeping your reserve") ~= nil, true, "a need held back by the reserve is not 'all they need'")
 end)
 
 test("the reserve holds across two partial stacks and what is already offered", function()

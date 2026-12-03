@@ -20,7 +20,7 @@ Triaged with the owner's "go" and reviewed with Codex.
 
 **Left for later:**
 - New plan or owner decision: P3 (one "unit for this name" helper), P4 and P5 (one sharing system, one assembler), P6 and O2 (one registry for settings flags and slash words).
-- S7: delete docs/unlocked.png or render a new screenshot. Needs the owner's choice.
+- S7: done. The owner deleted docs/unlocked.png; its render step in docs/render_docs.py is removed.
 
 **Won't fix, as triaged above:** M3, M4, R1 to R3, P7, P10, S9, S10.
 

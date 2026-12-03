@@ -10,8 +10,10 @@ local function rowFor(unit)
 	error("no row for " .. unit)
 end
 
+-- a small (follower) window: the view by role applies there; the main window gets main
 local function setup(db, me)
 	W.me = me or "Haplo"
+	W.screenW = W.screenW or 1280
 	party("Elya", "Nyra")
 	if me == "Elya" then W.units.party1 = "Haplo" end
 	db = db or {}
@@ -30,6 +32,7 @@ end)
 
 test("an untouched follower healer sees the healer frame; hide still hides it", function()
 	W.me = "Elya"
+	W.screenW = 1280
 	party("Haplo", "Nyra")
 	login({}, standardTeam("Haplo"))
 	eq(HaploBoxPartyFrame.shown, true, "shown on the healer by default")
@@ -43,6 +46,7 @@ end)
 
 test("a follower who becomes healer in combat gets the frame after combat", function()
 	W.me = "Nyra"
+	W.screenW = 1280
 	party("Haplo", "Elya")
 	login({}, standardTeam("Haplo"))
 	eq(HB.AppliedView(), "simple", "a dps follower: the simple rows")
@@ -52,6 +56,41 @@ test("a follower who becomes healer in combat gets the frame after combat", func
 	fire("PLAYER_REGEN_ENABLED")
 	eq(HaploBoxPartyFrame.shown, true, "shown after combat")
 	eq(HB.AppliedView(), "mini", "as the healer frame")
+end)
+
+test("by role in the main window: the healer gets the main view, and the frame still shows", function()
+	W.screenW = 1920
+	setup(nil, "Elya")
+	eq(HB.AppliedView(), "main", "main window: main view")
+	eq(HaploBoxPartyFrame.shown, true, "the healer still sees the frame")
+	W.screenW = 1280
+	fire("DISPLAY_SIZE_CHANGED")
+	eq(HB.AppliedView(), "mini", "a small window: the healer frame")
+	W.screenW = 1920
+	W.combat = true
+	fire("DISPLAY_SIZE_CHANGED")
+	eq(HB.AppliedView(), "mini", "no change in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(HB.AppliedView(), "main", "after combat")
+end)
+
+test("a new main window width picks the view again, also when the profile stays", function()
+	W.screenW = 1920
+	setup(nil, "Elya")
+	eq(HB.AppliedView(), "main", "1920 is a main window at 1600")
+	eq(HB.Profiles.SetMainWindowWidth(2560), 2560, "width set")
+	eq(HB.AppliedView(), "mini", "now a small window")
+end)
+
+test("explicit views ignore the window", function()
+	W.screenW = 1920
+	setup({ teamView = "mini" }, nil)
+	eq(HB.AppliedView(), "mini", "mini in the main window")
+	W.screenW = 1280
+	fire("DISPLAY_SIZE_CHANGED")
+	HB.SetOption("teamView", "main")
+	eq(HB.AppliedView(), "main", "main in a small window")
 end)
 
 test("a saved main or mini choice still wins over the role", function()

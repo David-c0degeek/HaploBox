@@ -1588,7 +1588,7 @@ local function help()
 	print_("  /hb sound <event> <value|off> - events: " .. table.concat(events, " "))
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: the leader, and by role the healer and a dps follower)")
-	print_("  /hb frame main|mini|simple|role - the view: main, Mini Heal, Simple, or by role (healer Mini Heal, dps follower Simple)")
+	print_("  /hb frame main|mini|simple|role - the view: main, Mini Heal, Simple, or by role (main window: main; small window: healer Mini Heal, dps follower Simple)")
 	print_("  /hb profile [name|auto] - the profile this character uses; a name picks one, auto goes back to the role's")
 	print_("  /hb unlock - unlock mode: move and resize HaploBox frames (also /hb frame unlock; /hb frame lock closes it)")
 	print_("  /hb frame share - leader: send this layout to the team; /hb frame undo - put yours back")
@@ -1646,7 +1646,7 @@ SlashCmdList.HAPLOBOX = function(input)
 		local later = HB.SettingsDeferred() and " (after combat)" or ""
 		if a == "main" or a == "mini" or a == "simple" or a == "role" then
 			HB.SetOption("teamView", a)
-			print_("team frame view: " .. (a == "mini" and "Mini Heal" or a == "simple" and "simple" or a == "role" and "by role (Mini Heal on the healer, simple on a dps follower)" or "main") .. later)
+			print_("team frame view: " .. (a == "mini" and "Mini Heal" or a == "simple" and "simple" or a == "role" and "by role (main in the main window; Mini Heal on the healer, simple on a dps follower in a small window)" or "main") .. later)
 		elseif a == "auto" or a == "show" or a == "hide" then
 			HB.SetOption("teamFrame", a)
 			print_("team frame on this toon: " .. a .. later)

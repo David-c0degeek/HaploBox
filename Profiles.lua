@@ -400,6 +400,8 @@ function P.SetMainWindowWidth(w)
 		if x == w then
 			root().mainWindowWidth = w
 			P.Check()
+			-- the team frame's view by role follows the window, also when the profile stays
+			if HB.LayoutPartyFrame then HB.LayoutPartyFrame() end
 			return w
 		end
 	end

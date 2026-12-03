@@ -453,7 +453,7 @@ Rules every addon change follows on WoW Forever (Interface 16001, 12.1 engine). 
 
 ## Healer frame: Mini Heal grown, not a second frame
 
-The healer frame is the team frame's Mini Heal view, so it shares the secure header rows, click-casting registration, incoming heals and dispel colours instead of duplicating them. The view setting defaults to "by role" (Mini Heal when this character's team role is healer); a saved main or mini choice still wins. The view is applied on the existing layout path, so a role change in combat waits for combat to end.
+The healer frame is the team frame's Mini Heal view, so it shares the secure header rows, click-casting registration, incoming heals and dispel colours instead of duplicating them. The view setting defaults to "by role": the main window always gets the main view, and in a small window the team's healer gets Mini Heal; a saved main or mini choice still wins. The view is applied on the existing layout path, so a role change in combat waits for combat to end.
 
 - Missing health: plain numbers out of combat; in combat the game's `UnitHealthMissing` goes straight to `SetFormattedText` (display only, never compared), falling back to the percent.
 - Aggro: `UnitThreatSituation` 2 or 3 on `UNIT_THREAT_SITUATION_UPDATE`; nil or secret shows nothing.
