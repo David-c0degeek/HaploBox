@@ -26,7 +26,8 @@ local M = HB.NewModule("teamframe", {
 		teamMiniRow         = false,  -- Mini Heal: members side by side instead of a column
 		teamMiniDeficit     = true,   -- Mini Heal: missing health ("-1200") instead of percent
 		teamMiniAggro       = true,   -- Mini Heal: red edge on a member with aggro
-		teamMiniPets        = true,   -- Mini Heal: pets as small bars under their owners
+		teamMiniPets        = true,   -- Mini Heal: pets as their own tiles after the members
+		teamMiniNames       = false,  -- Mini Heal: names on the tiles (off: health only)
 		teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
 		teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
 		teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
@@ -43,7 +44,8 @@ local M = HB.NewModule("teamframe", {
 			{ "teamMiniRow", "toggle", "Mini Heal: members in a row" },
 			{ "teamMiniDeficit", "toggle", "Mini Heal: missing health instead of percent" },
 			{ "teamMiniAggro", "toggle", "Mini Heal: red edge on a member with aggro" },
-			{ "teamMiniPets", "toggle", "Mini Heal: pets under their owners" },
+			{ "teamMiniPets", "toggle", "Mini Heal: pets as their own tiles" },
+			{ "teamMiniNames", "toggle", "Mini Heal: names on the tiles" },
 			{ "partyScale", "scale", "Scale" },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
 			{ "teamClassColors", "toggle", "Class colours" },
@@ -95,7 +97,7 @@ local container, rows = nil, {}
 --   enable: once (no row), when the team frame module starts: timers of the add-ons
 -- HB.AddRowEvent(event, fn) calls fn(row, ...) for unit events of a shown row.
 -- Hooks only add textures and status bars; they never touch the secure row itself.
-HB.RowHooks = { create = {}, size = {}, refresh = {}, clear = {}, enable = {} }
+HB.RowHooks = { create = {}, size = {}, refresh = {}, clear = {}, enable = {}, petCreate = {} }
 local function runHooks(list, r, ...)
 	for _, fn in ipairs(HB.RowHooks[list]) do
 		local ok, err = pcall(fn, r, ...)
@@ -201,8 +203,6 @@ function HB.WantedView()
 	return v == "mini" and "mini" or "main"
 end
 local function horizontal() return mini() and HB.db.teamMiniRow and true or false end
-local PET_H = 14
-local function petStrip() return mini() and HB.db.teamMiniPets and (PET_H + 2) or 0 end
 local function dim(v, lo, hi, default)
 	if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then v = default end
 	return math.min(hi, math.max(lo, v))
@@ -222,7 +222,7 @@ local function showTotals() return not mini() and (HB.db.teamShowGold or HB.db.t
 local function showLine() return showTotals() or HB.db.teamShowBuffs end
 local function lineH() return HB.db.teamShowBuffs and (BUFF_SIZE + 3) or 15 end
 local function stripH()
-	if mini() then return petStrip() end
+	if mini() then return 0 end
 	return (HB.db.teamShowXP and (XP_H + 3) or 0) + (showLine() and lineH() or 0)
 end
 local function fullH() return rowH() + stripH() end
@@ -310,9 +310,9 @@ local function sizeRow(r)
 	r.health:ClearAllPoints()
 	r.nameText:ClearAllPoints()
 	if small then
-		-- Mini Heal: one big health bar per row, name and percent inside it
-		r.health:SetPoint("TOPLEFT", 3, -3)
-		r.health:SetSize(W - 6, H - 6)
+		-- Mini Heal: the health bar fills the tile in the class colour; the name only on request
+		r.health:SetPoint("TOPLEFT", 1, -1)
+		r.health:SetSize(W - 2, H - 2)
 		r.nameText:SetParent(r.health)
 		r.nameText:SetPoint("TOPLEFT", r.health, "TOPLEFT", 4, -2)  -- HoT icons sit at the bottom
 		r.nameText:SetWidth(math.floor(W * 0.65))
@@ -323,6 +323,7 @@ local function sizeRow(r)
 		r.nameText:SetWidth(math.floor(W * 0.45))
 	end
 	r.nameText:SetDrawLayer("OVERLAY")
+	r.nameText:SetShown(not small or HB.db.teamMiniNames and true or false)
 	r.power:SetShown(not small)
 	r.focusText:SetShown(not small)
 	r.focusIcon:SetShown(not small)
@@ -345,18 +346,6 @@ local function sizeRow(r)
 	r.box:SetPoint("TOPLEFT", r, "TOPLEFT", W + GAP, 0)
 	r.box:SetSize(BOX_W, FH)
 	r.box.label:SetShown(FH >= 32)
-	if r.pet then
-		local p = r.pet
-		if small and HB.db.teamMiniPets then
-			p:ClearAllPoints()
-			p:SetPoint("TOPLEFT", r.health, "BOTTOMLEFT", 0, -2)
-			p:SetSize(W - 6, PET_H)
-			if not p.watched and RegisterUnitWatch then RegisterUnitWatch(p) p.watched = true end
-		else
-			if p.watched and UnregisterUnitWatch then UnregisterUnitWatch(p) p.watched = nil end
-			p:Hide()
-		end
-	end
 	runHooks("size", r)
 end
 
@@ -457,24 +446,6 @@ local function createRow(i, existing, plain)
 		if pt[3] > 0 then t:SetWidth(pt[3]) else t:SetHeight(pt[4]) end
 		t:Hide()
 		r.aggro[i] = t
-	end
-	-- the owner's pet, under the tile (Mini Heal): the game resolves the unit from the
-	-- row at click time (row unit + "pet") and shows it only while the pet exists
-	if not plain then
-		local p = CreateFrame("Button", nil, r, "SecureUnitButtonTemplate")
-		p:SetAttribute("useparent-unit", true)
-		p:SetAttribute("unitsuffix", "pet")
-		p:SetAttribute("type1", "target")
-		p:SetAttribute("*type2", "togglemenu")
-		p:RegisterForClicks("AnyUp")
-		giveToClickCasters(p)
-		p.health = bar(p, C.pet or { 0.45, 0.7, 0.35 }, C.healthBg)
-		p.health:SetAllPoints()
-		p.nameText = p.health:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-		p.nameText:SetPoint("LEFT", 4, 0)
-		HB.Style.SetFont(p.nameText, 9, "OUTLINE")
-		p:Hide()
-		r.pet = p
 	end
 	runHooks("create", r)
 	sizeRow(r)
@@ -633,44 +604,20 @@ local function updateAggro(r)
 	for _, t in ipairs(r.aggro) do t:SetShown(show) end
 end
 
--- the game's own pet token for an owner: player -> pet, party1 -> partypet1, raid7 -> raidpet7
-local function petUnit(r)
-	local u = r.unit
-	if not u then return nil end
-	if u == "player" then return "pet" end
-	local kind, n = u:match("^(%a+)(%d+)$")
-	if kind == "party" or kind == "raid" then return kind .. "pet" .. n end
-	return u .. "pet"
-end
--- Drawn from the owner row's unit now, the same token the game resolves for a click.
--- The bar shares the owner row's range fade (pets stay close to their owners).
-local function updatePet(r)
-	local p = r.pet
-	if not (p and p.watched) then return end
-	local u = petUnit(r)
-	if not (u and UnitExists(u)) then
-		p.health:SetMinMaxValues(0, 1) p.health:SetValue(0)
-		p.nameText:SetText("")
-		return
-	end
-	p.health:SetMinMaxValues(0, UnitHealthMax(u))
-	p.health:SetValue(UnitHealth(u))
-	local n = UnitName(u)
-	p.nameText:SetText(type(n) == "string" and not secret(n) and n or "?")
-end
--- the owner unit of a pet token: pet/playerpet -> player, partypet1 or party1pet -> party1,
--- raidpet7 or raid7pet -> raid7
-local function petOwner(u)
+-- The game's pet token for any spelling of it: playerpet -> pet, party1pet -> partypet1,
+-- raid7pet -> raidpet7 (the pet header binds the first form, events may use either).
+local function petToken(u)
 	if type(u) ~= "string" then return nil end
-	if u == "pet" or u == "playerpet" then return "player" end
-	local kind, n = u:match("^(%a+)pet(%d+)$")
-	if kind == "party" or kind == "raid" then return kind .. n end
-	return u:match("^(party%d)pet$") or u:match("^(raid%d+)pet$")
+	if u == "playerpet" then return "pet" end
+	local kind, n = u:match("^(%a+)(%d+)pet$")
+	if kind == "party" or kind == "raid" then return kind .. "pet" .. n end
+	return u
 end
 
-local function updateRange(r)
+-- unit: whose range counts (a pet tile fades with its owner); the row's own by default
+local function updateRange(r, unit)
 	if r.stale then return end
-	local u = r.unit
+	local u = unit or r.unit
 	if not u then r:SetAlpha(0.45) return end
 	if u == "player" then r:SetAlpha(1) return end
 	local ok, inRange, checked = pcall(UnitInRange, u)
@@ -928,7 +875,7 @@ end
 
 local function updateRow(r)
 	updateColors(r) updateHealth(r) updatePower(r) updateStatus(r) updateFocus(r) updateStats(r) updateBuffs(r) updateRange(r)
-	updateAggro(r) updatePet(r)
+	updateAggro(r)
 	if r.stale then return end
 	runHooks("refresh", r)
 end
@@ -968,6 +915,23 @@ local function shownRows()
 	return n
 end
 
+-- Pet tiles (Mini Heal): the game's pet header shows one per team member's pet, after
+-- the members: at the end of a row, under a column.
+local petHeader     -- the pet header once its five tiles exist; false: none on this client
+local petKids = {}   -- the pet header's five tiles
+local petTile = {}   -- pet unit -> tile
+local function petSize()
+	local W, H = rowW(), rowH()
+	if horizontal() then return math.floor(W * 0.6), H end
+	return W, math.floor(H * 0.6)
+end
+local function shownPets()
+	local n = 0
+	if not (petHeader and petHeader:IsShown()) then return 0 end
+	for _, p in ipairs(petKids) do if p:IsShown() then n = n + 1 end end
+	return n
+end
+
 local function sizeContainer()
 	local n = math.max(1, shownRows())
 	local W, FH = rowW() + (mini() and 0 or GAP) + boxW(), fullH()
@@ -975,7 +939,10 @@ local function sizeContainer()
 	local rowsH = across and FH or (n * (FH + GAP) - GAP)
 	local ft = container.footer
 	ft:SetShown(showTotals() and true or false)
-	container:SetSize(across and (n * (W + GAP) - GAP) or W, rowsH + (ft:IsShown() and (GAP + FOOT_H) or 0))
+	-- pets out now; one summoned in combat sits past the edge until the next layout
+	local pets, pw, ph = shownPets(), petSize()
+	container:SetSize(across and (n * (W + GAP) - GAP + pets * (pw + GAP)) or W,
+		rowsH + (across and 0 or pets * (ph + GAP)) + (ft:IsShown() and (GAP + FOOT_H) or 0))
 	local i = 0
 	for _, r in ipairs(rows) do
 		if r.headerChild then
@@ -1170,6 +1137,110 @@ local function createHeader()
 	return h
 end
 
+-- the owner of a pet token: pet -> player, partypet1 -> party1, raidpet7 -> raid7
+local function petOwner(u)
+	if u == "pet" then return "player" end
+	if type(u) ~= "string" then return nil end
+	local kind, n = u:match("^(%a+)pet(%d+)$")
+	if kind then return kind .. n end
+end
+local function updatePetTile(p)
+	updateHealth(p)
+	updateRange(p, petOwner(p.unit))  -- pets stay close to their owners: the owner's range
+	local u = p.unit
+	local n = u and UnitExists(u) and UnitName(u)
+	p.nameText:SetText(type(n) == "string" and not secret(n) and n or "")
+end
+local function bindPet(p, unit)
+	for u, t in pairs(petTile) do if t == p then petTile[u] = nil end end
+	p.unit = unit
+	if unit then petTile[unit] = p end
+	updatePetTile(p)
+end
+local function sizePet(p)
+	p:SetSize(petSize())
+end
+local function createPetTile(p)
+	p:RegisterForClicks("AnyUp")
+	p:SetAttribute("type1", "target")
+	p:SetAttribute("*type2", "togglemenu")
+	giveToClickCasters(p)
+	p.petTile = true
+	p.bg = solid(p, "BACKGROUND", C.rowBg)
+	p.bg:SetAllPoints()
+	p.health = bar(p, C.pet or { 0.45, 0.7, 0.35 }, C.healthBg)
+	p.health:SetPoint("TOPLEFT", 1, -1)
+	p.health:SetPoint("BOTTOMRIGHT", -1, 1)
+	-- pets have no class colour: the name tells them apart
+	p.nameText = p.health:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	p.nameText:SetPoint("LEFT", 3, 0)
+	HB.Style.SetFont(p.nameText, 9, "OUTLINE")
+	p.pctText = p.health:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	p.pctText:SetPoint("RIGHT", -2, 0)
+	HB.Style.SetFont(p.pctText, 9, "OUTLINE")
+	p:SetScript("OnAttributeChanged", function(self, key, value)
+		if key == "unit" then bindPet(self, value) end
+	end)
+	sizePet(p)
+end
+-- Out of combat, with the member header made. Like the member header, all five tiles
+-- are made now so the game never has to make one in combat.
+local function createPetHeader()
+	if petHeader ~= nil then return petHeader end
+	local ok, h = pcall(CreateFrame, "Frame", "HaploBoxPetHeader", container, "SecureGroupPetHeaderTemplate")
+	if not ok or not h then petHeader = false return false end
+	for k, v in pairs({
+		template = "SecureUnitButtonTemplate", templateType = "Button",
+		showPlayer = true, showParty = true, showRaid = false, showSolo = true,
+		nameList = "", point = "TOP", yOffset = -GAP,
+		unitsPerColumn = MAX_PARTY, maxColumns = 1,
+	}) do h:SetAttribute(k, v) end
+	h:SetAttribute("startingIndex", -(MAX_PARTY - 1))
+	h:Show()
+	h:SetAttribute("startingIndex", 1)
+	for i = 1, MAX_PARTY do
+		local c = h:GetAttribute("child" .. i)
+		if not c then h:Hide() wipe(petKids) petHeader = false return false end
+		petKids[i] = c
+	end
+	for _, c in ipairs(petKids) do createPetTile(c) runHooks("petCreate", c) end
+	petHeader = h
+	return h
+end
+function HB.AllPetTiles() return petKids end
+
+local function hidePets()
+	if not petHeader then return end
+	if UnregisterStateDriver then UnregisterStateDriver(petHeader, "visibility") end
+	petHeader:Hide()
+	for _, p in ipairs(petKids) do bindPet(p, nil) end
+end
+
+-- The pets of the team members (owner names, the member header's list) after the
+-- members: anchored to the member header's far edge, which the game moves itself when
+-- someone joins in combat. Team members outside the group (away rows) come first.
+local function layoutPets(nameList, awayN)
+	if not (mini() and HB.db.teamMiniPets) or not createPetHeader() then hidePets() return end
+	local across = horizontal()
+	local point = across and "LEFT" or "TOP"
+	if petHeader:GetAttribute("point") ~= point then
+		for _, c in ipairs(petKids) do c:ClearAllPoints() end
+	end
+	petHeader:SetAttribute("point", point)
+	petHeader:SetAttribute("xOffset", across and GAP or 0)
+	petHeader:SetAttribute("yOffset", across and 0 or -GAP)
+	for _, p in ipairs(petKids) do sizePet(p) end
+	petHeader:ClearAllPoints()
+	if across then
+		petHeader:SetPoint("TOPLEFT", header, "TOPRIGHT", GAP + awayN * (rowW() + GAP), 0)
+	else
+		petHeader:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(GAP + awayN * (fullH() + GAP)))
+	end
+	if RegisterStateDriver then RegisterStateDriver(petHeader, "visibility", "[group:raid] hide; show") end
+	petHeader:SetAttribute("nameList", nameList)
+	for _, p in ipairs(petKids) do bindPet(p, p:IsShown() and p:GetAttribute("unit") or nil) end
+end
+
 -- The name the header compares: short on this realm, Name-Realm elsewhere.
 local function headerName(n) return HB.HeaderName(n) end
 
@@ -1219,12 +1290,14 @@ local function layoutHeader(names)
 		r.name = nil
 		r:Hide()
 	end
+	layoutPets(table.concat(list, ","), #away)
 end
 
 local function hideHeader()
 	if not header then return end
 	if UnregisterStateDriver then UnregisterStateDriver(header, "visibility") end
 	header:Hide()
+	hidePets()
 	for _, c in ipairs(kids) do bindKid(c, nil) end
 	for _, r in ipairs(awayRows) do
 		if r.name then runHooks("clear", r) end
@@ -1267,6 +1340,7 @@ function HB.LayoutPartyFrame()
 		header:SetAttribute("point", point)
 		header:SetAttribute("xOffset", across and GAP or 0)
 		header:SetAttribute("yOffset", across and 0 or -GAP)
+		for _, c in ipairs(kids) do sizeRow(c) end  -- the header sizes itself from them
 		layoutHeader(team)
 		sizeContainer()
 		updateStrip()
@@ -1402,9 +1476,10 @@ function onEvent(event, arg1, ...)
 		C_Timer.NewTicker(0.5, function()
 			if not container:IsShown() then return end
 			tick = not tick
+			for _, p in ipairs(petKids) do if p:IsShown() then updatePetTile(p) end end
 			for _, r in ipairs(rows) do
 				if r:IsShown() then
-					updateRange(r) updateHealth(r) updatePet(r)
+					updateRange(r) updateHealth(r)
 					if tick then updateBuffTimers(r) end  -- once a second
 				end
 			end
@@ -1412,12 +1487,25 @@ function onEvent(event, arg1, ...)
 		return
 	end
 	if not container then return end
-	-- the pet under its owner: a summon or swap (UNIT_PET names the owner) or a change on the pet itself
-	local owner = event == "UNIT_PET" and arg1 or petOwner(arg1)
-	if owner and (event == "UNIT_PET" or event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" or event == "UNIT_NAME_UPDATE") then
-		local r = unitRow[owner]
-		if r and r:IsShown() then pcall(updatePet, r) end
-		if event == "UNIT_PET" or event == "UNIT_NAME_UPDATE" then return end
+	-- pet tiles: the game shows and binds them; a swap on the same token, or a change
+	-- on the pet itself, is drawn here; out of combat the frame then fits the pets
+	if event == "UNIT_PET" then
+		for _, p in ipairs(petKids) do if p:IsShown() then pcall(updatePetTile, p) end end
+		if InCombatLockdown() then
+			pendingLayout = true   -- the frame fits the pets after combat
+		else
+			C_Timer.After(0, function()
+				if not InCombatLockdown() and container:IsShown() then sizeContainer() end
+			end)
+		end
+		return
+	end
+	local pet = petTile[petToken(arg1)]
+	if pet then
+		if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" or event == "UNIT_NAME_UPDATE" or event == "UNIT_CONNECTION" then
+			pcall(updatePetTile, pet)
+		end
+		return
 	end
 	local fn = unitEvents[event]
 	local extra = rowEvents[event]

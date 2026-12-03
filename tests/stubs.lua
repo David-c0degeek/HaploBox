@@ -438,7 +438,12 @@ local function headerUnits(h)
 			-- the game's key: UnitName plus "-realm" when it has one, compared exactly
 			local name, server = UnitName(u)
 			if name and server and server ~= "" then name = name .. "-" .. server end
-			if name == n and not (u == "player" and h.attrs.showPlayer == false) and (u == "player" or IsInGroup() or h.attrs.showSolo) then out[#out + 1] = u end
+			if name == n and not (u == "player" and h.attrs.showPlayer == false) and (u == "player" or IsInGroup() or h.attrs.showSolo) then
+				-- the pet header: the owner's name picks the pet's own unit, shown while it exists
+				local pu = u == "player" and "pet" or u:gsub("^party", "partypet")
+				if not h.isPet then out[#out + 1] = u
+				elseif UnitExists(pu) then out[#out + 1] = pu end
+			end
 		end
 	end
 	return out
@@ -497,10 +502,11 @@ end
 function UnregisterStateDriver(f) f.driver = nil end
 function CreateFrame(kind, name, parent, template)
 	if kind == "AuraContainer" and W.noAuraContainer then error("unknown frame type AuraContainer") end
-	if template == "SecureGroupHeaderTemplate" then
+	if template == "SecureGroupHeaderTemplate" or template == "SecureGroupPetHeaderTemplate" then
 		if not W.header then error("unknown template " .. template) end
 		local h = newFrame(name)
 		h.isHeader, h.name, h.attrs, h.parent = true, name, {}, parent
+		h.isPet = template == "SecureGroupPetHeaderTemplate"
 		headers[#headers + 1] = h
 		return h
 	end
@@ -633,7 +639,7 @@ function clearEvents()
 end
 
 function fire(e, ...)
-	if e == "GROUP_ROSTER_UPDATE" or e == "UNIT_NAME_UPDATE" then
+	if e == "GROUP_ROSTER_UPDATE" or e == "UNIT_NAME_UPDATE" or e == "UNIT_PET" then
 		evalStates()
 		for _, h in ipairs(headers) do headerUpdate(h) end  -- the game's header goes first
 	end

@@ -81,12 +81,18 @@ test("a role change waits for the end of combat", function()
 	eq(HB.AppliedView(), "mini", "after combat")
 end)
 
-test("big tiles by default", function()
+test("big tiles by default: health fills the tile, no name unless asked", function()
 	local r = setup({ teamView = "mini" })
 	eq(r.bg.width, 180, "180 wide")
-	eq(r.bg.height, 46 + 16, "46 high plus the pet strip")
-	HB.SetOption("teamMiniPets", false)
-	eq(r.bg.height, 46, "no pet strip with pets off")
+	eq(r.bg.height, 46, "46 high, nothing under it")
+	eq(r.health.width, 178, "health fills the tile")
+	eq(r.health.height, 44, "edge to edge")
+	eq(r.nameText.shown, false, "no name")
+	HB.SetOption("teamMiniNames", true)
+	eq(r.nameText.shown, true, "names on request")
+	HB.SetOption("teamView", "main")
+	HB.SetOption("teamMiniNames", false)
+	eq(r.nameText.shown ~= false, true, "the main view keeps its names")
 end)
 
 test("missing health as a number, blank when full, the game's number when secret", function()
@@ -145,56 +151,117 @@ test("aggro edge for threat 2 and 3, none for 0, 1, nothing or secret, and it go
 	eq(lit(), false, "switched off")
 end)
 
-test("pets: a small bar under the owner while the pet is out, clicks aim at the owner's pet", function()
-	local r = setup({ teamView = "mini" })
-	local p = r.pet
-	eq(p.attrs["useparent-unit"], true, "unit from the owner row")
-	eq(p.attrs.unitsuffix, "pet", "the owner's pet")
-	eq(p.attrs.type1, "target", "click targets it")
-	eq(ClickCastFrames[p], true, "click-casting addons see it")
-	eq(p.shown, false, "no pet yet")
+local function petTile(unit)
+	for i = 1, 5 do
+		local p = _G["HaploBoxPetHeaderUnitButton" .. i]
+		if p and p.unit == unit then return p end
+	end
+end
+
+test("pets: their own tiles after the members, the game shows them while the pet is out", function()
+	W.header = true
+	setup({ teamView = "mini" })
+	eq(HaploBoxPetHeader ~= nil, true, "a pet header")
+	eq(HaploBoxPetHeader.attrs.nameList, HaploBoxHeader.attrs.nameList, "the team members' pets only")
+	eq(HaploBoxPetHeader.point[2], HaploBoxHeader, "anchored to the members")
+	eq(HaploBoxPetHeader.point[3], "BOTTOMLEFT", "under the column")
+	eq(petTile("partypet1"), nil, "no pet yet")
 	W.units.partypet1 = "Wolfie"
 	W.health = { partypet1 = 30 }
-	unitWatchTick()
 	fire("UNIT_PET", "party1")
-	eq(p.shown, true, "summoned")
-	eq(p.nameText.text, "Wolfie", "named from the owner's token on UNIT_PET")
+	local p = petTile("partypet1")
+	eq(p ~= nil, true, "summoned: a tile")
+	eq(p.attrs.type1, "target", "click targets it")
+	eq(p.attrs["*type2"], "togglemenu", "right click: its menu")
+	eq(p.nameText.text, "Wolfie", "named")
 	eq(p.health.value, 30, "its own health")
+	eq(p.width, 180, "a column: full width")
+	eq(p.height, math.floor(46 * 0.6), "and smaller")
 	W.health.partypet1 = 20
-	fire("UNIT_HEALTH", "partypet1")
-	eq(p.health.value, 20, "pet health event")
-	W.units.partypet1 = "Fang"
-	fire("UNIT_NAME_UPDATE", "partypet1")
-	eq(p.nameText.text, "Fang", "pet name event (the game's partypet1)")
-	W.units.partypet1 = "Fenris"
-	fire("UNIT_NAME_UPDATE", "party1pet")
-	eq(p.nameText.text, "Fenris", "the party1pet alias too")
+	fire("UNIT_HEALTH", "party1pet")
+	eq(p.health.value, 20, "either spelling of the pet token")
+	advance(0.1)
+	eq(HaploBoxPartyFrame.height, 2 * (46 + 3) + 46 + (math.floor(46 * 0.6) + 3), "the frame fits the pet")
 	W.units.partypet1 = nil
-	unitWatchTick()
 	fire("UNIT_PET", "party1")
-	eq(p.shown, false, "dismissed")
-	eq(p.nameText.text, "", "old name cleared")
-	eq(p.health.value, 0, "old health cleared")
+	eq(petTile("partypet1"), nil, "dismissed")
+	W.header = false
 end)
 
-test("pets: a new owner on the same token brings their own pet, and pets off hides them", function()
-	local r = setup({ teamView = "mini" })
-	W.units.partypet1 = "Wolfie"
-	unitWatchTick()
+test("pets: members in a row put the pets at the end of the row", function()
+	W.header = true
+	W.units = W.units or {}
+	setup({ teamView = "mini", teamMiniRow = true })
+	W.units.pet = "Imp"
+	fire("UNIT_PET", "player")
+	eq(HaploBoxPetHeader.attrs.point, "LEFT", "side by side")
+	eq(HaploBoxPetHeader.point[3], "TOPRIGHT", "after the last member")
+	local p = petTile("pet")
+	eq(p.width, math.floor(180 * 0.6), "narrower")
+	eq(p.height, 46, "as high as the members")
+	W.header = false
+end)
+
+test("pets: someone outside the team gets no pet tile; pets off hides them", function()
+	W.header = true
+	setup({ teamView = "mini" })
+	W.units.party3 = "Brann"
+	W.units.partypet3 = "Boar"
+	W.units.partypet2 = "Cat"
+	fire("GROUP_ROSTER_UPDATE")
+	eq(petTile("partypet3"), nil, "not a team member's pet")
+	eq(petTile("partypet2") ~= nil, true, "a team member's pet")
+	HB.SetOption("teamMiniPets", false)
+	eq(HaploBoxPetHeader.shown, false, "pets off")
+	W.header = false
+end)
+
+test("pets: summoned or dismissed in combat, the frame fits after combat; pets off shrinks it", function()
+	W.header = true
+	setup({ teamView = "mini" })
+	local base = HaploBoxPartyFrame.height
 	W.combat = true
-	W.units.party1 = "Brann"          -- someone else on party1, no attribute change
-	W.units.partypet1 = "Imp"
-	unitWatchTick()
+	W.units.partypet1 = "Wolfie"
 	fire("UNIT_PET", "party1")
-	eq(r.pet.shown, true, "still a pet on party1")
-	eq(r.pet.nameText.text, "Imp", "the label follows the same token as the click")
+	eq(petTile("partypet1") ~= nil, true, "the game shows it in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
+	eq(HaploBoxPartyFrame.height, base + math.floor(46 * 0.6) + 3, "fits after combat")
+	W.combat = true
+	W.units.partypet1 = nil
+	fire("UNIT_PET", "party1")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(HaploBoxPartyFrame.height, base, "and shrinks after a dismiss")
+	W.units.partypet1 = "Wolfie"
+	fire("UNIT_PET", "party1")
+	advance(0.1)
 	HB.SetOption("teamMiniPets", false)
-	eq(r.pet.shown, false, "pets off")
-	W.units.partypet1 = "Imp"
-	unitWatchTick()
-	eq(r.pet.shown, false, "no longer watched")
+	eq(HaploBoxPartyFrame.height, base, "pets off: no room kept for them")
+	W.header = false
+end)
+
+test("pets: a pet tile fades with its owner's range", function()
+	W.header = true
+	setup({ teamView = "mini" })
+	W.units.partypet1 = "Wolfie"
+	fire("UNIT_PET", "party1")
+	local old = UnitInRange
+	UnitInRange = function(u) return u ~= "party1", true end
+	fire("UNIT_HEALTH", "partypet1")
+	eq(petTile("partypet1").alpha, 0.5, "owner out of range: faded")
+	UnitInRange = old
+	W.header = false
+end)
+
+test("pets: a click-cast spell works on a pet tile too", function()
+	W.header = true
+	setup({ teamView = "mini" })
+	HB.AddClickBinding(2, "shift", "spell", "Renew")
+	W.units.partypet1 = "Wolfie"
+	fire("UNIT_PET", "party1")
+	eq(petTile("partypet1").attrs["shift-spell2"], "Renew", "bound")
+	W.header = false
 end)
 
 test("main view never shows pets or the aggro edge", function()
@@ -203,7 +270,7 @@ test("main view never shows pets or the aggro edge", function()
 	unitWatchTick()
 	W.threat = { party1 = 3 }
 	fire("UNIT_THREAT_SITUATION_UPDATE", "party1")
-	eq(r.pet.shown, false, "no pet bar")
+	eq(HaploBoxPetHeader == nil or HaploBoxPetHeader.shown == false, true, "no pet tiles")
 	eq(r.aggro[1].shown, false, "no aggro edge")
 end)
 

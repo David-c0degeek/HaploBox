@@ -97,9 +97,9 @@ local function frames()
 	for _, r in ipairs(HB.AllPartyRows and HB.AllPartyRows() or {}) do
 		if not r.awayRow then
 			out[#out + 1] = r
-			if r.pet then out[#out + 1] = r.pet end
 		end
 	end
+	for _, p in ipairs(HB.AllPetTiles and HB.AllPetTiles() or {}) do out[#out + 1] = p end
 	return out
 end
 
@@ -416,7 +416,12 @@ function M:OnEnable()
 		local binds = list()
 		local own = #binds > 0
 		applyFrame(r, binds, own)
-		if r.pet then applyFrame(r.pet, binds, own) end
+	end)
+	-- the Mini Heal pet tiles: spells on a pet tile go to the pet
+	table.insert(HB.RowHooks.petCreate, function(p)
+		if InCombatLockdown() then pending = true return end
+		local binds = list()
+		applyFrame(p, binds, #binds > 0)
 	end)
 	apply()
 	reportConflicts()
