@@ -9,11 +9,11 @@ The team sees each member's water, food and healthstones, and the conjurer (mage
 - Reused: the S message gets three more fields (water, food, healthstones), as ammo did before (older builds ignore extra fields); Party's stats line; the StatsChanged callback for the low alert. Not duplicated: no second stats message or routing.
 - New: Supplies.lua (module "supplies"): the counts, the text on the line, the leader's low alert, and (04.2) the trade fill.
 - Fit: switchable; counts only inform, never start an action; trades never in combat.
-- Risks: trade-fill risks to be added before 04.2.
+- Risks: PM-8 to PM-11 in pre-mortem.md (trade fill).
 
 ## Boxes
-- [ ] **04.1** (agent) Team stock: each toon reports its water, food and healthstone counts on change; the team frame shows them; low-stock alert to the leader; tests including cold load.
-- [ ] **04.2** (agent) Trade fill: on a trade with a teammate, each click places one stack of that member's configured item (split to the amount still needed) or starts one conjure when stock is short; accepting the trade stays the player's own click. Before every click HaploBox re-checks the trade partner, that the trade is still the same one (closing and reopening starts over), and the bag slot and count. Never in combat; only configured items. Stock counts and team messages only inform; they never start an action. Tests.
+- [x] **04.1** (agent) Team stock: each toon reports its water, food and healthstone counts on change; the team frame shows them; low-stock alert to the leader; tests including cold load.
+- [x] **04.2** (agent) Trade fill: on a trade with a teammate, each click places one stack of that member's configured item (split to the amount still needed) or starts one conjure when stock is short; accepting the trade stays the player's own click. Before every click HaploBox re-checks the trade partner, that the trade is still the same one (closing and reopening starts over), and the bag slot and count. Never in combat; only configured items. Stock counts and team messages only inform; they never start an action. Tests.
 - [ ] **04.3** (product-owner) In game: the mage feeds the team through trades (Give per stack, both players accept by hand, a low-level member gets a rank it can use, split timing on the live client, Conjure buttons usable after a fight); also confirm the counts on the team frame and that no healthstone warning is wanted (D013).
 
 ## Hindsight checkpoint
