@@ -395,19 +395,17 @@ end
 
 local function ensureLeadButton()
 	if not leadBtn then
-		local b = CreateFrame("Button", "HaploBoxLeadButton", UIParent, "UIPanelButtonTemplate")
-		b:SetSize(64, 22)
-		b:SetText("Lead")
+		local b = HB.UI.Button(UIParent, "Lead", 64, 22, "HaploBoxLeadButton")
 		b:SetClampedToScreen(true)
 		b:SetScript("OnClick", function() HB.TakeLead() HB.UpdateLeadButton() end)
-		b:SetScript("OnEnter", function(self)
+		b:HookScript("OnEnter", function(self)
 			if not GameTooltip then return end
 			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
 			GameTooltip:SetText("Take over as leader")
 			GameTooltip:AddLine("The team follows and assists this toon. Move it in unlock mode (/hb unlock).", 1, 1, 1, true)
 			GameTooltip:Show()
 		end)
-		b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+		b:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 		leadPlace(b)
 		leadBtn = b
 	end

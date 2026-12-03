@@ -1046,18 +1046,18 @@ local function createChrome()
 	gear:SetPoint("RIGHT", -2, 0)
 	container.gearButton = gear
 	-- Send team: the same as "Make this toon the leader" (and /hb team in a party)
-	local send = CreateFrame("Button", nil, h, "UIPanelButtonTemplate")
-	send:SetSize(76, 16)
+	local send = HB.UI.Button(h, "", 76, 16)
+	HB.Style.SetFont(send.label, 10)
 	send:SetPoint("RIGHT", gear, "LEFT", -4, 0)
 	send:SetScript("OnClick", function() HB.MakeMeLeader() end)
-	send:SetScript("OnEnter", function(self)
+	send:HookScript("OnEnter", function(self)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:SetText(HB.IAmLeader() and "Make this group the team and send it to every toon"
 			or "Make this toon the leader and send the team")
 		GameTooltip:Show()
 	end)
-	send:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	send:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	container.sendButton = send
 	container.handle = h
 	updateStrip()

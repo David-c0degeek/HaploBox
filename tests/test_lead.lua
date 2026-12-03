@@ -275,6 +275,24 @@ test("clicking Lead takes over, also in combat, and the button moves to the old 
 	eq(HB.RoleControlsPending(), true, "secure buttons wait for the end of combat")
 end)
 
+test("the Lead button and the team frame's Lead team button use the HaploBox button look", function()
+	asToon("Nyra")
+	advance(1)
+	local b = HaploBoxLeadButton
+	assert(b and b.Paint and b.label, "a kit button under its own name")
+	eq(b:GetText(), "Lead", "text")
+	b.scripts.OnEnter(b)
+	eq(b.hover, true, "hover paint kept")
+	for _, fn in ipairs(b.hooks and b.hooks.OnEnter or {}) do fn(b) end
+	eq(GameTooltip.text, "Take over as leader", "tooltip kept")
+	local send = HaploBoxPartyFrame.sendButton
+	assert(send.Paint and send.label, "header button is a kit button")
+	eq(send:GetText(), "Lead team", "a follower's label")
+	W.sent = {}
+	b.scripts.OnClick(b)
+	eq(#sentMatching("^H|"), 1, "click still takes over")
+end)
+
 test("the Lead button can be turned off", function()
 	asToon("Nyra", { leadButton = false })
 	advance(1)

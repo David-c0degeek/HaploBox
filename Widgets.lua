@@ -36,8 +36,10 @@ local function label(frame, template)
 end
 
 -- A flat button: dark fill, one-pixel edge; accent edge and text while the mouse is on it.
-function UI.Button(parent, text, w, h)
-	local b = CreateFrame("Button", nil, parent)
+-- name: an optional global frame name. A caller that wants a tooltip adds it with
+-- HookScript, so the hover paint stays.
+function UI.Button(parent, text, w, h, name)
+	local b = CreateFrame("Button", name, parent)
 	b:SetSize(w or 120, h or 22)
 	S.Border(b, "footer", "unknown")
 	b.label = label(b)
