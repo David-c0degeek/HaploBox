@@ -141,6 +141,8 @@ end
 
 local function updateRow(r)
 	if not r.hots then return end
+	-- the simple view is name and health only
+	if HB.AppliedView and HB.AppliedView() == "simple" then return hideRow(r) end
 	local u = r.unit
 	local wantHots = HB.db.teamShowHots
 	local required, nRequired = nameSet(HB.db.teamRequiredBuffs)
@@ -213,6 +215,7 @@ local function size(r)
 	-- HoT icons fit inside the health bar: centred on the thin main bar, along the
 	-- bottom of the tall Mini Heal tile (the name sits at its top)
 	local mini = HB.AppliedView and HB.AppliedView() == "mini"
+	if HB.AppliedView and HB.AppliedView() == "simple" then hideRow(r) end   -- switching into it
 	local s = math.max(8, math.min(mini and 16 or HOT_SIZE, math.floor(h - 2)))
 	for i, b in ipairs(r.hots) do
 		b:SetSize(s, s)

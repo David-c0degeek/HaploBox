@@ -1449,7 +1449,7 @@ BINDING_NAME_HAPLOBOX_ROLE_DPS = "My role: dps"
 local CHOICES = {
 	teamFrame = { auto = true, show = true, hide = true },
 	autoShareQuests = { leader = true, all = true, off = true },
-	teamView = { main = true, mini = true, role = true },
+	teamView = { main = true, mini = true, simple = true, role = true },
 	ammoLow = { ["100"] = true, ["200"] = true, ["400"] = true, ["1000"] = true },
 	nodeExpiry = { ["5"] = true, ["10"] = true, ["20"] = true, ["30"] = true },
 	styleFont = { fira = true, game = true },
@@ -1518,7 +1518,7 @@ function HB.SetOption(key, value)
 	return value
 end
 
--- Key binding and /hb frame main|mini: this account's view only; nothing is sent.
+-- Key binding: main <-> Mini Heal; /hb frame main|mini|simple|role. This account's view only; nothing is sent.
 function HB.ToggleView()
 	-- from "by role" it goes to the opposite of what is shown now
 	local now = HB.WantedView and HB.WantedView() or HB.db.teamView
@@ -1553,7 +1553,8 @@ local function help()
 	print_("  /hb role tank|healer|dps - your role (also in the options panel); sent to the group, sets your party role")
 	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow suppliesLow mountOn mountOff")
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
-	print_("  /hb frame auto|show|hide - team frame on this toon (auto: only when it is the leader)")
+	print_("  /hb frame auto|show|hide - team frame on this toon (auto: the leader, and by role the healer and a dps follower)")
+	print_("  /hb frame main|mini|simple|role - the view: main, Mini Heal, Simple, or by role (healer Mini Heal, dps follower Simple)")
 	print_("  /hb profile [name|auto] - the profile this character uses; a name picks one, auto goes back to the role's")
 	print_("  /hb unlock - unlock mode: move and resize HaploBox frames (also /hb frame unlock; /hb frame lock closes it)")
 	print_("  /hb frame main | mini - the full view, or Mini Heal: big health tiles for small windows")
@@ -1610,9 +1611,9 @@ SlashCmdList.HAPLOBOX = function(input)
 		local alias = { on = "show", off = "hide", all = "show", leader = "auto" }
 		a = alias[a] or a
 		local later = HB.SettingsDeferred() and " (after combat)" or ""
-		if a == "main" or a == "mini" or a == "role" then
+		if a == "main" or a == "mini" or a == "simple" or a == "role" then
 			HB.SetOption("teamView", a)
-			print_("team frame view: " .. (a == "mini" and "Mini Heal" or a == "role" and "by role (Mini Heal on the healer)" or "main") .. later)
+			print_("team frame view: " .. (a == "mini" and "Mini Heal" or a == "simple" and "simple" or a == "role" and "by role (Mini Heal on the healer, simple on a dps follower)" or "main") .. later)
 		elseif a == "auto" or a == "show" or a == "hide" then
 			HB.SetOption("teamFrame", a)
 			print_("team frame on this toon: " .. a .. later)

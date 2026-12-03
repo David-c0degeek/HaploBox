@@ -128,7 +128,7 @@ end
 local function sampleMana(r, fromEvent)
 	local u = r.unit
 	-- its bar sits on the mana bar, which Mini Heal hides
-	if not (HB.db.teamManaRule and HB.ManaRuleSupported() and HB.AppliedView() ~= "mini" and u and UnitExists(u)) then
+	if not (HB.db.teamManaRule and HB.ManaRuleSupported() and HB.AppliedView() == "main" and u and UnitExists(u)) then
 		r.manaKey, r.manaLast = nil, nil
 		return hideRule(r)
 	end

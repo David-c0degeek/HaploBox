@@ -22,7 +22,7 @@ local M = HB.NewModule("teamframe", {
 		teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
 		teamManaRule        = true,   -- team frame: five-second mana rule timer (Classic Era only)
 		teamHeader          = true,   -- party rows from the game's secure group header (#2)
-		teamView            = "role", -- team frame on this account: "main", "mini" (Mini Heal: big health tiles) or "role" (Mini Heal on the healer)
+		teamView            = "role", -- team frame on this account: "main", "mini" (Mini Heal: big health tiles), "simple" (small name and health rows) or "role" (Mini Heal on the healer, simple on a dps follower)
 		teamMiniRow         = false,  -- Mini Heal: members side by side instead of a column
 		teamMiniDeficit     = true,   -- Mini Heal: missing health ("-1200") instead of percent
 		teamMiniAggro       = true,   -- Mini Heal: red edge on a member with aggro
@@ -38,10 +38,10 @@ local M = HB.NewModule("teamframe", {
 	options = {
 		frame = {
 			{ "teamFrame", "cycle", "Show the team frame", choices = { "auto", "show", "hide" },
-				text = { auto = "leader and healer", show = "always", hide = "never" },
-				help = "leader and healer: shown on the team leader, and on the healer while the view is by role. Also /hb frame auto|show|hide." },
-			{ "teamView", "cycle", "View", choices = { "role", "main", "mini" }, text = { role = "by role", main = "main", mini = "Mini Heal" },
-				help = "Mini Heal: one big health tile per member, the healer frame. By role: Mini Heal when this character's team role is healer, else main. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini|role." },
+				text = { auto = "leader, healer, dps", show = "always", hide = "never" },
+				help = "leader, healer, dps: shown on the team leader, and while the view is by role also on the healer (Mini Heal) and on a dps follower (Simple). Also /hb frame auto|show|hide." },
+			{ "teamView", "cycle", "View", choices = { "role", "main", "mini", "simple" }, text = { role = "by role", main = "main", mini = "Mini Heal", simple = "Simple" },
+				help = "Mini Heal: one big health tile per member, the healer frame. Simple: small name and health rows (target, buff, right click for trade or whisper). By role: Mini Heal when this character's team role is healer, Simple on a dps follower, else main; with Show on 'auto' the frame then shows on the healer and the dps followers too. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini|simple|role." },
 			{ "teamMiniRow", "toggle", "Mini Heal: members in a row" },
 			{ "teamMiniDeficit", "toggle", "Mini Heal: missing health instead of percent" },
 			{ "teamMiniAggro", "toggle", "Mini Heal: red edge on a member with aggro" },
@@ -189,32 +189,48 @@ end
 -- ---------------------------------------------------------------- sizes
 local MIN_W, MAX_W, MIN_H, MAX_H = 150, 500, 28, 70
 local MINI_MIN_W = 90
--- Main or Mini Heal view. "applied" is the layout the rows have now; HB.db.teamView
+local SIMPLE_MIN_H = 18
+-- Main, Mini Heal or Simple view. "applied" is the layout the rows have now; HB.db.teamView
 -- is the one asked for. They differ only while a change waits for the end of combat,
 -- so updates in combat keep drawing the layout the rows really have.
 local appliedView = "main"
-local function mini() return appliedView == "mini" end
+-- mini(): a tile view (Mini Heal or Simple share the tile layout); simple(): the small
+-- rows for the dps followers (names always, no pets); healer(): Mini Heal itself
+local function mini() return appliedView ~= "main" end
+local function simple() return appliedView == "simple" end
+local function healer() return appliedView == "mini" end
 function HB.AppliedView() return appliedView end
--- The view the settings ask for now: "role" is Mini Heal on the team's healer.
+-- The view the settings ask for now: "role" is Mini Heal on the team's healer (also when
+-- leading), Simple on a dps follower, main for everyone else.
 function HB.WantedView()
 	local v = HB.db.teamView
 	if v == "role" then
 		local me = HB.UnitIdent("player")
-		return (me and HB.RoleOf(me) == "healer") and "mini" or "main"
+		local role = me and HB.RoleOf(me)
+		if role == "healer" then return "mini" end
+		if role == "dps" and not HB.IAmLeader() then return "simple" end
+		return "main"
 	end
-	return v == "mini" and "mini" or "main"
+	if v == "mini" or v == "simple" then return v end
+	return "main"
 end
-local function horizontal() return mini() and HB.db.teamMiniRow and true or false end
+local function horizontal() return healer() and HB.db.teamMiniRow and true or false end
 local function dim(v, lo, hi, default)
 	if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then v = default end
 	return math.min(hi, math.max(lo, v))
 end
-local function sizeKeys() if mini() then return "teamMiniW", "teamMiniH" end return "teamW", "teamRowH" end
+local function sizeKeys()
+	if simple() then return "teamSimpleW", "teamSimpleH" end
+	if mini() then return "teamMiniW", "teamMiniH" end
+	return "teamW", "teamRowH"
+end
 local function rowW()
+	if simple() then return dim(HB.db.teamSimpleW, MINI_MIN_W, MAX_W, 140) end
 	if mini() then return dim(HB.db.teamMiniW, MINI_MIN_W, MAX_W, 180) end
 	return dim(HB.db.teamW, MIN_W, MAX_W, 250)
 end
 local function rowH()
+	if simple() then return dim(HB.db.teamSimpleH, SIMPLE_MIN_H, MAX_H, 24) end
 	if mini() then return dim(HB.db.teamMiniH, MIN_H, MAX_H, 46) end
 	return dim(HB.db.teamRowH, MIN_H, MAX_H, 38)
 end
@@ -316,7 +332,8 @@ local function sizeRow(r)
 		r.health:SetPoint("TOPLEFT", 1, -1)
 		r.health:SetSize(W - 2, H - 2)
 		r.nameText:SetParent(r.health)
-		r.nameText:SetPoint("TOPLEFT", r.health, "TOPLEFT", 4, -2)  -- HoT icons sit at the bottom
+		if simple() then r.nameText:SetPoint("LEFT", r.health, "LEFT", 4, 0)
+		else r.nameText:SetPoint("TOPLEFT", r.health, "TOPLEFT", 4, -2) end  -- HoT icons sit at the bottom
 		r.nameText:SetWidth(math.floor(W * 0.65))
 	else
 		r.health:SetPoint("TOPLEFT", 6, -19)
@@ -325,7 +342,7 @@ local function sizeRow(r)
 		r.nameText:SetWidth(math.floor(W * 0.45))
 	end
 	r.nameText:SetDrawLayer("OVERLAY")
-	r.nameText:SetShown(not small or HB.db.teamMiniNames and true or false)
+	r.nameText:SetShown(not small or simple() or HB.db.teamMiniNames and true or false)
 	r.power:SetShown(not small)
 	r.focusText:SetShown(not small)
 	r.focusIcon:SetShown(not small)
@@ -1053,7 +1070,8 @@ local function wanted()
 	local mode = HB.db.teamFrame
 	if mode == "hide" then return false end
 	-- "auto": the leader, and the healer when the view follows the role (the healer frame)
-	local healerFrame = HB.db.teamView == "role" and HB.WantedView() == "mini"
+	-- by role: the healer frame, and the simple rows on a dps follower
+	local healerFrame = HB.db.teamView == "role" and HB.WantedView() ~= "main"
 	if mode ~= "show" and not HB.IAmLeader() and not healerFrame then return false end
 	if not IsInGroup() and not HB.db.partyFrameSolo then return false end
 	return #HB.TeamOrder() > 0
@@ -1222,7 +1240,7 @@ end
 -- members: anchored to the member header's far edge, which the game moves itself when
 -- someone joins in combat. Team members outside the group (away rows) come first.
 local function layoutPets(nameList, awayN)
-	if not (mini() and HB.db.teamMiniPets) or not createPetHeader() then hidePets() return end
+	if not (healer() and HB.db.teamMiniPets) or not createPetHeader() then hidePets() return end
 	local across = horizontal()
 	local point = across and "LEFT" or "TOP"
 	if petHeader:GetAttribute("point") ~= point then
@@ -1418,6 +1436,7 @@ function HB.PartyFrameScale() return container and container:GetScale() or HB.db
 function HB.ResetPartyPosition()
 	if InCombatLockdown() then HB.print("not in combat") return end
 	HB.db.partyPos, HB.db.teamW, HB.db.teamRowH, HB.db.teamMiniW, HB.db.teamMiniH = nil, nil, nil, nil, nil
+	HB.db.teamSimpleW, HB.db.teamSimpleH = nil, nil
 	applyPosition()
 	HB.LayoutPartyFrame()
 end
@@ -1452,7 +1471,7 @@ M.unlock = {
 			if InCombatLockdown() or not sizing or not container then return end
 			local k = toOwn()
 			HB.db[sizing.wKey] = math.floor(math.min(MAX_W, math.max(mini() and MINI_MIN_W or MIN_W, sizing.w + dx * k)) + 0.5)
-			HB.db[sizing.hKey] = math.floor(math.min(MAX_H, math.max(MIN_H, sizing.h - dy * k / sizing.n)) + 0.5)
+			HB.db[sizing.hKey] = math.floor(math.min(MAX_H, math.max(simple() and SIMPLE_MIN_H or MIN_H, sizing.h - dy * k / sizing.n)) + 0.5)
 			sizeContainer()
 		end,
 		stop = function() sizing = nil end,

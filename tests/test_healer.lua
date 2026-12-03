@@ -45,7 +45,7 @@ test("a follower who becomes healer in combat gets the frame after combat", func
 	W.me = "Nyra"
 	party("Haplo", "Elya")
 	login({}, standardTeam("Haplo"))
-	eq(HaploBoxPartyFrame.shown, false, "a dps follower: hidden")
+	eq(HB.AppliedView(), "simple", "a dps follower: the simple rows")
 	W.combat = true
 	SlashCmdList.HAPLOBOX("role healer")
 	W.combat = false

@@ -229,7 +229,7 @@ local LAYOUT = {
 		local out = { buffs = frac(v.buffs), debuffs = frac(v.debuffs) }
 		if out.buffs or out.debuffs then return out end
 	end,
-	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size,
+	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size, teamSimpleW = size, teamSimpleH = size,
 }
 
 local function sound(v)
