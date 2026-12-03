@@ -35,6 +35,7 @@ Each row is one character:
 - **Trade fill (mage and warlock):** open a trade with a team member and it fills itself (setting **Fill the trade as soon as it opens**); a small panel by the trade window shows what went in, and each click on **Give** adds one more stack by hand: water 20 for mana users (not mages), food 20 for everyone but mages (the mage keeps 20 water and 20 food of its own; setting **keep this much**: none, 10, 20 or 40), one healthstone for everyone but warlocks, minus what is already offered, in the best rank the member can use. **Conjure** buttons make more (the best rank for that member's level). You still accept the trade yourself. Out of combat only; a full cursor, a changed trade or bags that are still moving stop a click with the reason. Settings > Group & loot.
 - **Hazard warnings:** a sound when you stand in something harmful (fire, poison clouds and the like). The game plays the sound itself, so it works in combat; HaploBox registers the sounds out of combat and again after each fight, zone change or group change. The leader also hears a second sound when a team follower in the party stands in one (it cannot say who; not in a raid). Tune the list: `/hb hazards` shows what is registered here, `/hb hazards seen` lists what hit you in the last minute, `/hb hazards add <spell id>`, `ignore <spell id>`, `remove <spell id>`. The hazard sounds must be a file path or `file:<id>` (the game does not take a sound kit here). Settings > Combat, part **Hazard warnings**.
 - **Conjured water, food and healthstones** (after the ammo): what each character carries in its bags of the mage's water and food and the warlock's healthstones. For a member who needs it (water: mana users except mages; food: everyone but mages) amber below 5 and red at 0. Counts that change in a fight are sent when it ends. On a narrow frame only the low ones show; the full counts are in the member's tooltip and `/hb supplies`. Settings > Team frame, part **Water, food and healthstones**.
+- **Pets** (by the health text, on the normal and simple rows): a face for each hunter's pet, green happy, yellow content (time to feed it) and red unhappy; a red pet icon for a hunter or warlock with no pet or a dead one. A warlock who sacrificed the demon for its buff counts as not missing it. Not on Mini Heal tiles. Each character reads its own pet and sends the state with its stats. Settings > Team frame, part **Pets**. Not yet checked in the game.
 - **Buffs** (bottom middle) cast by your group, with the time left on each icon. Only buffs of a minute or longer, so procs, stances and food stay out. A buff with 2 minutes or less turns red. When there is no room, `+2` shows how many more there are.
 - **Gold** (bottom right), kept short: `128g`, `52g 13s`, `85s 20c`.
 - **Focus** (crosshair, top right): the target that character has on focus. A dash means no focus.
@@ -128,7 +129,7 @@ When a follower stops following, the leader gets a raid warning and a sound. Onl
 
 ![Raid warning on the leader's screen: Nyra stopped following!](docs/leader-alert.png)
 
-Followers also send their cast errors (out of range, no line of sight, out of mana, target not in front) to the leader's chat, so you know why the mage is not casting. And when a follower's bags fill up, its ammo runs low or out, or it runs low on (below 5) or out of conjured water or food while a mage is in the team, the leader gets a message (once each; a refill to 5 or more re-arms it; the first count heard never warns).
+Followers also send their cast errors (out of range, no line of sight, out of mana, target not in front) to the leader's chat, so you know why the mage is not casting. And when a follower's bags fill up, its ammo runs low or out, or it runs low on (below 5) or out of conjured water or food while a mage is in the team, or a hunter's pet drops to content or unhappy, or a pet dies or is gone, the leader gets a message (once each; a refill to 5 or more re-arms it; the first count heard never warns). When a fight starts the leader is also reminded once of each member in the group still without a pet, and again only after that member had a pet in between.
 
 ---
 
@@ -207,6 +208,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Dispels | team rows coloured by the harmful effects you can remove, and the decurse bar | on |
 | Click-casting | spells and macros on mouse buttons on the team rows and pet tiles | on |
 | Water, food and healthstones | conjured supplies per member on the team frame, low-stock warning for the leader | on |
+| Pets | hunter pet happiness and missing pets on the team frame; the leader's pet messages and the reminder at a pull | on |
 | Hazard warnings | a sound when you, or (leader) a team follower, stand in something harmful | on |
 | Meters | damage, healing, deaths and threat windows; the leader's aggro warning | on |
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
@@ -322,6 +324,7 @@ Every sound can be changed or switched off in the options panel or with `/hb sou
 | `bagsFull` | Leader: a character's bags are full (off by default). |
 | `ammoLow` | Leader: a character's ammo is low or out (off by default). |
 | `suppliesLow` | Leader: a character's conjured water or food is low or out (off by default). |
+| `petAlert` | Leader: a pet is hungry, unhappy, dead or missing, and the reminder at a pull (off by default). |
 | `hazardSelf` | You stand in something harmful. Played by the game: a file path or `file:<id>` only. |
 | `hazardFollower` | Leader: a team follower in the party stands in something harmful. File path or `file:<id>` only. |
 | `aggroPulled` | Leader: a team member who is not the tank pulled aggro from the tank's target. |
@@ -358,7 +361,7 @@ To check changes outside the game, run `python tests/run.py` (needs `pip install
 
 - **Communication:** every character talks over a hidden addon channel (`HaploBox`) in party or raid. Nothing appears in chat. Messages wait in a short queue so that a whole team logging in at once stays under the game's limit for addon messages.
 - **Trust:** a character takes a team only from the leader it already has, or after `/hb accept`. Invites, flights and reply relays come only from that leader, and follow, focus, stats and error reports count only from team members.
-- **Each character reports itself:** follow state, follow target, focus, level, XP, gold, bag space, ammo and conjured supplies are sent when they change (stats at most once a second, ammo alone at most every 5 seconds, supplies alone not during a fight), and again when someone joins or logs in. The game only gives these numbers for your own character, so every character needs HaploBox, ideally the same version.
+- **Each character reports itself:** follow state, follow target, focus, level, XP, gold, bag space, ammo, conjured supplies and pet state are sent when they change (stats at most once a second, ammo alone at most every 5 seconds, supplies alone not during a fight), and again when someone joins or logs in. The game only gives these numbers for your own character, so every character needs HaploBox, ideally the same version.
 - **Whispers:** a follower forwards a whisper to the leader as a private addon whisper, not to the group. Long whispers are split into parts and joined again on the leader. If the game hides a whisper's text from addons, the leader still sees who whispered.
 - **Secret values:** newer clients can hide health values from addons. HaploBox only passes them to status bars and text, never to its own calculations, so it keeps working where other frames throw errors.
 - **Combat:** the rows are secure unit buttons. WoW does not allow them to be moved, resized or rebuilt in combat, so those changes wait until combat ends.

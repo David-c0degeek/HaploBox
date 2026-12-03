@@ -36,6 +36,7 @@ local DEFAULTS = {
 		bagsFull     = false,
 		ammoLow      = false,
 		suppliesLow  = false,
+		petAlert     = false,
 		hazardSelf     = "file:567458",  -- played by the game: a file ID or path only (alarmclockwarning3.ogg)
 		hazardFollower = "file:567399",  -- alarmclockwarning2.ogg
 		aggroPulled    = "RAID_WARNING",
@@ -718,7 +719,8 @@ end
 HB.stats = {}
 -- water, food and stones (conjured supplies, Supplies.lua) are empty when that part
 -- is off; older builds ignore them.
-local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones" }
+-- pet (Pets.lua) is the pet state 0..5, empty when that part is off or nothing applies.
+local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet" }
 local SUPPLY_FIELDS = { water = true, food = true, stones = true }
 local function num(v)
 	if v == nil or secret(v) then return nil end
@@ -818,6 +820,7 @@ local function myStats()
 	s.free, s.slots = steadyBagSpace()
 	s.ammo = ammoCount()
 	if HB.SupplyCounts then s.water, s.food, s.stones = HB.SupplyCounts() end
+	if HB.PetState then s.pet = HB.PetState() end
 	return s
 end
 
@@ -845,6 +848,7 @@ local function onStats(sender, ...)
 		local n = s[k]
 		if n and (n ~= math.floor(n) or n < 0 or n > 9999) then s[k] = nil end
 	end
+	if s.pet and (s.pet ~= math.floor(s.pet) or s.pet < 0 or s.pet > 5) then s.pet = nil end
 	setStats(sender, s)
 end
 
@@ -1138,7 +1142,7 @@ end
 --   F     toon -> group        F|S|<target>, F|X: follow changes;      team
 --                              F|? asks all; F|s|<target>, F|x answer
 --   T     toon -> group        T|<focus name> (empty: no focus)        team
---   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones team
+--   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones|pet team
 --   E     follower -> group    E|<error code> (see Alerts.lua)         team
 --   P     leader -> group      P|<flight destination name>             leader
 --   D     leader -> group      D|release or D|resurrect                 leader
@@ -1462,7 +1466,7 @@ local FRAME_KEYS = {
 	teamShowAmmo = true, teamView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamManaRule = true, teamShowHots = true,
 	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
 	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true,
-	teamShowSupplies = true,
+	teamShowSupplies = true, teamShowPets = true,
 }
 
 -- a value a setting may take, cleaned (trimmed, rounded), or nil
@@ -1551,7 +1555,7 @@ local function help()
 	print_("  /hb team - on the leader, in a party: make this group the team and send it to every toon")
 	print_("  /hb team show - list the team")
 	print_("  /hb role tank|healer|dps - your role (also in the options panel); sent to the group, sets your party role")
-	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow suppliesLow mountOn mountOff")
+	print_("  /hb sound <event> <value|off> - " .. "events: followOn followOff leaderAlert shareError inviteAccept whisperIn bagsFull ammoLow suppliesLow petAlert mountOn mountOff")
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: the leader, and by role the healer and a dps follower)")
 	print_("  /hb frame main|mini|simple|role - the view: main, Mini Heal, Simple, or by role (healer Mini Heal, dps follower Simple)")

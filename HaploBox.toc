@@ -30,6 +30,7 @@ Dispels.lua
 ClickCast.lua
 ClickBind.lua
 Supplies.lua
+Pets.lua
 HazardData.lua
 Hazards.lua
 Meters.lua

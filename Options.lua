@@ -58,6 +58,7 @@ local SECTIONS = {
 		{ "bagsFull", "A character's bags are full", who = "leader" },
 		{ "ammoLow", "A character's ammo is low or out", who = "leader" },
 		{ "suppliesLow", "A character's water or food is low or out", who = "leader" },
+		{ "petAlert", "A character's pet is hungry, unhappy, dead or missing", who = "leader" },
 		{ "hazardSelf", "I stand in something harmful (file path or file:<id>)" },
 		{ "hazardFollower", "A team follower stands in something harmful (file path or file:<id>)", who = "leader" },
 		{ "aggroPulled", "A team member pulled aggro from the tank", who = "leader" },
