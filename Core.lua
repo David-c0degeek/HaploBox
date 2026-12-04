@@ -1021,8 +1021,10 @@ end
 
 -- every default (core and modules) a settings table does not have yet
 function HB.FillDefaults(t)
+	local inLayout = HB.Profiles and HB.Profiles.InLayout
 	for k, v in pairs(DEFAULTS) do
-		if t[k] == nil then
+		-- a setting kept in the layouts has its default from HB.Option, never in a profile
+		if t[k] == nil and not (inLayout and inLayout(k)) then
 			t[k] = type(v) == "table" and CopyTable(v) or v
 		end
 	end
