@@ -563,7 +563,16 @@ local function updateHealth(r)
 		if not secret(h) and not secret(m) then
 			r.pctText:SetText(m - h > 0 and ("-" .. (m - h)) or "")
 			return
-		elseif UnitHealthMissing and pcall(function() r.pctText:SetFormattedText("-%d", UnitHealthMissing(u, true)) end) then
+		elseif UnitHealthMissing and pcall(function()
+			local missing = UnitHealthMissing(u, true)
+			local su = C_StringUtil
+			-- secret: nothing at full health (no Lua comparison; both take secrets)
+			if su and su.TruncateWhenZero and su.WrapString then
+				r.pctText:SetFormattedText("%s", su.WrapString(su.TruncateWhenZero(missing), "-"))
+			else
+				r.pctText:SetFormattedText("-%d", missing)
+			end
+		end) then
 			return
 		end
 	end

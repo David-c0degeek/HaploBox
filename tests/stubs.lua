@@ -110,6 +110,14 @@ function UnitPowerType(u) if W.rage and W.rage[u] then return 1, "RAGE" end retu
 -- W.threat[u]: UnitThreatSituation; missing health follows UnitHealth
 function UnitThreatSituation(u) return W.threat and W.threat[u] end
 function UnitHealthMissing(u) return UnitHealthMax(u) - UnitHealth(u) end
+-- the client's string helpers that take secret numbers
+C_StringUtil = {
+	TruncateWhenZero = function(n) n = math.floor(n) return n == 0 and "" or tostring(n) end,
+	WrapString = function(infix, prefix, suffix)
+		if infix == "" then return "" end
+		return (prefix or "") .. infix .. (suffix or "")
+	end,
+}
 function UnitGetIncomingHeals(u) return W.incoming and W.incoming[u] end
 local function castInfo(t)
 	if not t then return nil end
@@ -234,7 +242,12 @@ local frameMethods = {
 		return true
 	end,
 	CopyFontObject = function(self, other) self.font, self.fontSize, self.fontFlags = other:GetFont() end,
-	SetFontObject = function(self, name) self.fontObject, self.font, self.fontSize, self.fontFlags = name, nil, nil, nil end,
+	-- the game keeps a string's own font (SetFont) over a SetFontObject to the object
+	-- it already has
+	SetFontObject = function(self, name)
+		if self.fontObject == name then return end
+		self.fontObject, self.font, self.fontSize, self.fontFlags = name, nil, nil, nil
+	end,
 	GetEffectiveScale = function(self) return self.scale or 1 end,
 	SetScale = function(self, v) self.scale = v end,
 	-- W.textWidth(text): a width model for layout tests; else 10

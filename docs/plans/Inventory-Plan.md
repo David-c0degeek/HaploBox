@@ -151,6 +151,7 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | 15 | `docs/plans/inventory/15-delete-cheapest-item.md` | Delete the cheapest item | 10 |
 | 16 | `docs/plans/inventory/16-faster-loot.md` | Faster loot | 02, 03, 04, 05, 07, 09 |
 | 17 | `docs/plans/inventory/17-owner-requests.md` | Owner requests before item data (done before 10, D007) | 09 |
+| 18 | `docs/plans/inventory/18-owner-requests-2.md` | Owner requests, second batch (done before 10, D007) | 17 |
 
 ---
 
@@ -190,6 +191,7 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | [ ] | 15 | `docs/plans/inventory/15-delete-cheapest-item.md` | TODO | agent: 1; product-owner: 1 | yes |
 | [ ] | 16 | `docs/plans/inventory/16-faster-loot.md` | TODO | agent: 1; product-owner: 1 | yes |
 | [ ] | 17 | `docs/plans/inventory/17-owner-requests.md` | IN PROGRESS (17.1 and 17.3 done; owner checks 17.2 and 17.4 open) | agent: 2; product-owner: 2 | yes |
+| [ ] | 18 | `docs/plans/inventory/18-owner-requests-2.md` | IN PROGRESS | agent: 4; product-owner: 1 | yes |
 
 ---
 

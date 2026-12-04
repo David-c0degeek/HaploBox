@@ -326,6 +326,26 @@ local function unitOf(i)
 	return set
 end
 local function lone(i) return not dockOf(i) and #children(i) == 0 end
+-- window i and every window joined to it by docks above and below (column) or left and
+-- right (row), as a set
+local function linked(i, column)
+	local set, todo = { [i] = true }, { i }
+	local function along(side) return (side == "below" or side == "above") == column end
+	while #todo > 0 do
+		local j = table.remove(todo)
+		local to, side = dockOf(j)
+		local near = {}
+		if to and along(side) then near[#near + 1] = to end
+		for _, c in ipairs(children(j)) do
+			local _, cs = dockOf(c)
+			if along(cs) then near[#near + 1] = c end
+		end
+		for _, k in ipairs(near) do
+			if not set[k] then set[k], todo[#todo + 1] = true, k end
+		end
+	end
+	return set
+end
 
 -- window i's width and row count from the profile (a window on its own also fits the
 -- room at its corner; in a unit the unit as a whole is kept on the screen)
@@ -664,7 +684,12 @@ local function unlockElement(i)
 				local w = windows[i]
 				if not w then return end
 				local wd, n = dims(i)
-				sizing = { i = i, w = wd, n = n, oldW = rawget(HB.db, wKey), oldN = rawget(HB.db, nKey) }
+				sizing = { i = i, w = wd, n = n, old = {} }
+				-- windows that share an edge with it take the same size along that edge:
+				-- above and below the same width, left and right the same rows
+				sizing.cols, sizing.rows = linked(i, true), linked(i, false)
+				for j in pairs(sizing.cols) do sizing.old["meterW" .. j] = HB.layout["meterW" .. j] end
+				for j in pairs(sizing.rows) do sizing.old["meterRows" .. j] = HB.layout["meterRows" .. j] end
 				-- the top-left corner stays put: a window on its own still at its default
 				-- place keeps its current corner, saved on the first real change (undone by
 				-- a cancel); in a unit the unit keeps its place
@@ -694,14 +719,19 @@ local function unlockElement(i)
 				end
 				-- an axis left at its starting size keeps its saved value (a window held
 				-- smaller by the screen edge keeps its wish for when it moves inward)
-				HB.layout[wKey] = nw ~= sizing.w and nw or sizing.oldW
-				HB.layout[nKey] = nn ~= sizing.n and nn or sizing.oldN
+				for j in pairs(sizing.cols) do
+					HB.layout["meterW" .. j] = nw ~= sizing.w and nw or sizing.old["meterW" .. j]
+				end
+				for j in pairs(sizing.rows) do
+					HB.layout["meterRows" .. j] = nn ~= sizing.n and nn or sizing.old["meterRows" .. j]
+				end
 				placeAll()   -- windows docked to it follow its edges
 			end,
 			stop = function() sizing = nil end,
 			cancel = function()
 				if not sizing or sizing.i ~= i then return end
-				HB.layout[wKey], HB.layout[nKey] = sizing.oldW, sizing.oldN
+				for j in pairs(sizing.cols) do HB.layout["meterW" .. j] = sizing.old["meterW" .. j] end
+				for j in pairs(sizing.rows) do HB.layout["meterRows" .. j] = sizing.old["meterRows" .. j] end
 				if sizing.madePos then HB.layout[pKey] = nil end
 				sizing = nil
 				placeAll()

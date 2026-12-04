@@ -31,11 +31,11 @@ local M = HB.NewModule("dispels", {
 				help = "Magic, curse, poison or disease, in the game's colours. Also in combat." },
 			{ "decurseBar", "toggle", "Decurse bar: one button per team member",
 				help = "Shown when this character knows a cure (a warlock: while the Felhunter is out, Devour Magic). Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
-			{ "decurseVertical", "toggle", "Decurse bar as a column" },
+			{ "decurseVertical", "toggle", "Decurse bar as a column", help = "Kept in this window's layout." },
 			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64", "80", "96", "128" },
-				range = { 12, 160 },   -- presets; a profile may hold another size the bar can draw
+				range = { 12, 160 },   -- presets; a layout may hold another size the bar can draw
 				text = { ["16"] = "16", ["20"] = "20", ["28"] = "28", ["36"] = "36", ["48"] = "48", ["64"] = "64", ["80"] = "80", ["96"] = "96", ["128"] = "128" },
-				help = "Bigger squares are easier to click. Per profile, so followers can have big ones." },
+				help = "Bigger squares are easier to click. Kept in this window's layout with the bar's place (and sent with the layouts), so small windows can have big ones." },
 		},
 	},
 })
@@ -261,7 +261,7 @@ local MAX = 5
 local bar, header
 local kids = {}
 local GAP = 2   -- plain squares, no names (the tooltip names the unit)
-local function size() return math.max(12, math.min(160, math.floor(tonumber(HB.db.decurseSize) or 20))) end
+local function size() return math.max(12, math.min(160, math.floor(tonumber(HB.Option("decurseSize")) or 20))) end
 local function edge(sz) return sz >= 36 and 3 or 2 end
 
 -- The outer edge shows the class colour of whoever the button casts on now (also in
@@ -380,7 +380,7 @@ end
 
 local function layoutBar()
 	if not header then return end
-	local vertical = HB.db.decurseVertical
+	local vertical = HB.Option("decurseVertical")
 	local point = vertical and "TOP" or "LEFT"
 	-- the header keeps a child's anchor from the other direction unless it is cleared
 	if header:GetAttribute("point") ~= point then
@@ -407,6 +407,7 @@ local function applyBar()
 	if barOn then
 		if createBar() and header then
 			layoutBar()
+			place()   -- the layout in use may have changed (a window swap, layouts received)
 			bar:Show()
 			header:Show()  -- hidden when the bar was turned off
 			if RegisterStateDriver then RegisterStateDriver(header, "visibility", "[group:raid] hide; show") end
@@ -415,6 +416,7 @@ local function applyBar()
 		if header and UnregisterStateDriver then UnregisterStateDriver(header, "visibility") end
 		if header then header:Hide() end
 		bar:SetShown(previewing)
+		place()
 	end
 end
 

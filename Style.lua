@@ -117,10 +117,14 @@ function S.SetFont(fs, size, flags, kind)
 	setFace(fs, S.Font(kind), size, flags)
 end
 
--- Back to a shared font object (which follows the player's choice by itself).
+-- Back to a shared font object. The game keeps a size set with SetFont over a
+-- SetFontObject to the object the string already has, so the object's font is copied
+-- onto the string too, and S.Apply copies it again after a style change.
 function S.UseFontObject(fs, name)
-	tracked[fs] = nil
+	local o = _G[name]
+	if o then fs:SetFont(o:GetFont()) end
 	fs:SetFontObject(name)
+	tracked[fs] = o and { object = name } or nil
 end
 
 -- Re-applies the player's choice to the font objects and every tracked string.
@@ -133,7 +137,11 @@ function S.Apply()
 		size = size or 12
 		setFace(o, S.Font(name:find("Large") and "bold" or "normal") or basePath, size, flags, basePath)
 	end
-	for fs, t in pairs(tracked) do setFace(fs, S.Font(t[3]), t[1], t[2]) end
+	for fs, t in pairs(tracked) do
+		local o = t.object and _G[t.object]
+		if o then fs:SetFont(o:GetFont())
+		elseif not t.object then setFace(fs, S.Font(t[3]), t[1], t[2]) end
+	end
 end
 
 -- ---------------------------------------------------------------- borders

@@ -155,6 +155,10 @@ test("missing health as a number, blank when full, the game's number when secret
 	W.secrets = { [49] = true }
 	fire("UNIT_HEALTH", "party1")
 	eq(r.pctText.text, "-51", "secret health: the game's missing-health number")
+	W.health.party1 = 100
+	W.secrets = { [100] = true }
+	fire("UNIT_HEALTH", "party1")
+	eq(r.pctText.text, "", "secret and full: blank, never -0")
 	W.secrets = nil
 	HB.SetOption("teamMiniDeficit", false)
 	W.health.party1 = 70

@@ -20,3 +20,4 @@
 | 06.6 | product-owner | If WoWWindowKit is still installed (D:/repos/WoWWindowKit/dist, Start or desktop shortcuts, a taskbar pin), remove it: Desk no longer keeps it from running beside Desk. | 06 | DONE (2026-12-04, agent at the owner's request: folder and Start-menu shortcut deleted) | |
 | 17.2 | product-owner | In game: set a class amount and trade; resize Mini Heal tiles big; pick a 96 or 128 decurse square | 17 | TODO | |
 | 17.4 | product-owner | In game: set up the small-window layout from the big window, swap with Desk, layouts stay | 17 | TODO | |
+| 18.5 | product-owner | In game: Mini Heal dispel fill, ding report, loot with full bags, vendor gossip, quest accepted reports, decurse stops a cast, linked meters resize together, sent layouts carry the decurse bar, no "-0", team frame text after editing layouts | 18 | TODO | |

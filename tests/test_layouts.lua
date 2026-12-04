@@ -188,3 +188,31 @@ test("a profile never gets the layout's settings filled in as defaults", functio
 	HB.Profiles.Pick(nil)
 	done()
 end)
+
+test("the decurse bar goes to the place and size of the layout in use after a window swap", function()
+	W.header, W.class, W.known = true, "MAGE", { [475] = true }
+	start(1280)
+	HaploBoxDB.layouts.main = { decursePos = { 300, 500 }, decurseSize = "48", screen = { 1600, 900 } }
+	HB.layout.decursePos = { 100, 200 }
+	HB.UpdateDispels()
+	local bar = _G.HaploBoxDecurseBar
+	assert(bar, "the bar exists (the healer knows a cure)")
+	windowTo(1920)
+	eq(bar.point[4], 300, "moved to the main window's place")
+	eq(HB.Option("decurseSize"), "48", "and its size")
+	done()
+end)
+
+test("main rows go back to the shared font after a tile preview, also when the game keeps a set size", function()
+	start(1920, { teamFrameView = "role" })
+	HB.Unlock.Open()
+	HB.Unlock.EditLayout("healer")
+	HB.layout.teamMiniH = 150
+	HB.LayoutPartyFrame()
+	local r = _G.HaploBoxPartyRow1
+	assert(r and r.nameText.fontSize and r.nameText.fontSize > 12, "big text on the tall tiles")
+	HB.Unlock.Close()
+	local _, size = HaploBoxGameFontNormal:GetFont()
+	eq(r.nameText.fontSize, size, "the shared font's size again")
+	done()
+end)

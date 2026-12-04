@@ -412,6 +412,13 @@ local function corner(p, lim)
 	local l, t = finite(p[1], -lim, lim), finite(p[2], -lim, lim)
 	if l and t then return { l, t } end
 end
+-- a setting kept in the layout: of its default's type, then the setting's own check
+local function option(key)
+	return function(v)
+		local default = HB.DEFAULTS[key]
+		if default ~= nil and type(v) == type(default) then return HB.CheckOption(key, v) end
+	end
+end
 local LAYOUT = {
 	partyPos = point, leadPos = point,
 	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner,
@@ -424,7 +431,8 @@ local LAYOUT = {
 	meterRows1 = meterRows, meterRows2 = meterRows, meterRows3 = meterRows,
 	meterDock1 = meterDock(1), meterDock2 = meterDock(2), meterDock3 = meterDock(3),
 	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size, teamSimpleW = size, teamSimpleH = size,
-	partyScale = function(v) return finite(v, 0.5, 2) end,   -- a setting that belongs to the layout (HB.Option)
+	-- settings that belong to the layout (read with HB.Option), checked as settings
+	partyScale = option("partyScale"), decurseSize = option("decurseSize"), decurseVertical = option("decurseVertical"),
 }
 
 -- true for a value kept in the layouts, not in a profile (a setting among them is read

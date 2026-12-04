@@ -458,8 +458,8 @@ test("a resize cut short by combat restores the exact saved values, the default 
 	eq(HB.layout.meterW1, 210, "resizing")
 	W.combat = true
 	fire("PLAYER_REGEN_DISABLED")
-	eq(rawget(HB.db, "meterW1"), nil, "no width saved, as before")
-	eq(rawget(HB.db, "meterRows1"), nil, "no rows saved")
+	eq(HB.layout.meterW1, nil, "no width saved, as before")
+	eq(HB.layout.meterRows1, nil, "no rows saved")
 	eq(HB.layout.meterPos1, nil, "back to the default corner")
 	eq(win(1).width, 200, "the default size again")
 	eq(win(1).point[1], "BOTTOMRIGHT", "at the default place")
@@ -760,5 +760,38 @@ test("a meter dropped far right on a very wide screen keeps its place", function
 	HB.Unlock.Close()
 	HB.Unlock.snap = true
 	eq(HB.Profiles.CleanLayout({ meterPos1 = { 11000, 500 } }).meterPos1, nil, "an import still keeps the 10000 limit")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("linked meters resize together: a window above or below takes the width, one beside takes the rows", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterWindows = "3", meterPos1 = { 100, 800 }, meterRows3 = 5,
+		meterDock2 = { to = 1, side = "below", off = 0 }, meterDock3 = { to = 1, side = "right", off = 0 } } })
+	HB.Unlock.Open()
+	local g = grip(1)
+	drag(g, 40, -28)
+	eq(HB.layout.meterW1, 240, "wider")
+	eq(HB.layout.meterW2, 240, "the window below too")
+	eq(HB.layout.meterW3, nil, "the window beside keeps its width")
+	eq(HB.layout.meterRows1, 10, "two rows more")
+	eq(HB.layout.meterRows3, 10, "the window beside too")
+	eq(HB.layout.meterRows2, nil, "the window below keeps its rows")
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	eq(HB.layout.meterW2, nil, "cut short: the window below back to its own width")
+	eq(HB.layout.meterRows3, 5, "the window beside back to its own rows")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("a width-only resize keeps the saved rows", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterPos1 = { 100, 800 }, meterRows1 = 12 } })
+	HB.Unlock.Open()
+	drag(grip(1), 30, 0)
+	eq(HB.layout.meterW1, 230, "wider")
+	eq(HB.layout.meterRows1, 12, "the rows saved before stay")
+	HB.Unlock.Close()
 	UIParent.width, UIParent.height = nil, nil
 end)
