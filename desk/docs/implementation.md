@@ -5,38 +5,47 @@
 The rest of this file is a decision log, newest first; some entries were later
 reversed. This section is the current state. Update it when the architecture changes.
 
+Parts: `WindowManager` owns the accounts, discovery, layout and rollback, drift
+observation, own slots and assignment, and the published `InputState`. Three
+parts it holds own their state: `SwapScheduler` (`manager.Swaps`: queued and
+active swaps, the published settling state), `HoverFocus` (`manager.Hover`: the
+Windows tracking gate, hover decisions and activation) and `ClientRestart`
+(`manager.Restart`: the restart reservation). They reach each other only through
+the manager.
+
 Threads:
 
 - **UI thread** (`TrayApp`, forms, `WindowManager` mutation). Owns `Accounts`,
   settings, the forgotten set, the process cache, drift observation, the swap
-  scheduler (25 ms timer, `ProcessSwaps`) and the 1 s discovery timer. All
+  scheduler (25 ms timer, `Swaps.Process`) and the 1 s discovery timer. All
   placement and style writes happen here.
 - **Hook thread** (`HookThread`). Both low-level hooks. Callbacks never do file
   I/O and never wait for a game. The keyboard callback reads the published
   `InputState` snapshot and posts swaps and toggles to the UI thread. The mouse
-  callback calls `WindowManager.PointerMoved` (the synchronous Windows tracking
+  callback calls `Hover.PointerMoved` (the synchronous Windows tracking
   gate, which must act before Windows handles the move) and wakes the focus worker.
-- **Focus worker** (`FocusWorker`). Hover decisions (`MouseTick`) and every
+- **Focus worker** (`FocusWorker`). Hover decisions (`Hover.MouseTick`) and every
   production window activation. UI-thread activations (keyboard swap, Make main,
   showing controls or Settings) are queued to it in a single latest-wins slot
-  and revalidated when they run (`ActivateQueued`: not paused, not editing, still
-  managed). A game that blocks activation for seconds delays only later
+  and revalidated when they run (`Hover.ActivateQueued`: not paused, not editing, still
+  managed, and no swap cancelled since: every cancellation goes through `Swaps.Cancel`,
+  which calls `Hover.DropQueued`). A game that blocks activation for seconds delays only later
   activations and hover decisions, never input delivery or the UI thread.
 
 Locks and what they guard:
 
 | Lock | Holders | Guards | Rule |
 | --- | --- | --- | --- |
-| `WindowManager.trackingLock` | hook thread (`PointerMoved`), UI thread (`HoldTracking`) | `trackingOn`, `trackingHeldAt` | Held only for those fields plus one SystemParametersInfo call. Window and rectangle reads happen before it; inside, a published swap is detected by `settling != null`. |
-| `WindowManager.focusLock` | focus worker (`MouseTick`), UI thread (`StartSwap`) | hover bookkeeping (`mouseAtSwap`, `lastHover`, `hoverSince`, `retryFocusAfter`) | No activation inside it. |
+| `HoverFocus.trackingLock` | hook thread (`PointerMoved`), UI thread (`Hold`, from a starting swap) | `trackingOn`, `trackingHeldAt` | Held only for those fields plus one SystemParametersInfo call. Window and rectangle reads (`Swaps.LayoutSettling`) happen before it; inside, a published swap is detected by the lock-free `Swaps.Published` (`settling != null`). |
+| `HoverFocus.focusLock` | focus worker (`MouseTick`), UI thread (`AnchorForSwap`, from a starting swap) | hover bookkeeping (`mouseAtSwap`, `lastHover`, `hoverSince`, `retryFocusAfter`) | No activation inside it. |
 | `Native.activationGate` | focus worker (and test threads) | the attach / activate / detach sequence | The whole sequence stays serialized; detach is in `finally`. The UI thread never takes it. |
 | `WindowTracking.gate` | hook thread (`Set`), UI / exit paths (`Dispose`) | `on`, `dirty`, `failed` | System calls only; no file I/O on the hook thread. |
 | `Program.logGate` | UI and focus threads | `app.log` writes and rotation | Never taken from a hook callback. |
 
 Publication: the UI thread republishes the immutable `InputState` after every
 change to accounts, settings, pause or editing. Off-UI code reads that snapshot
-and a few volatile fields (`settling`, `swapWaiting`, `trackingOn`,
-`focusRefused`) and never touches UI-owned collections.
+and a few volatile fields (`SwapScheduler.settling` and `swapWaiting`, `HoverFocus.trackingOn`
+and `focusRefused`) and never touches UI-owned collections.
 
 Windows tracking recovery: `WindowTracking` reads and records the original
 values in `window-tracking.restore` on the UI thread at startup, before any hook
@@ -52,7 +61,7 @@ window (`Program.ControlWindowName`). Later launches send `WM_COPYDATA` with a
 `ControlCommand` and an optional profile name; the running instance switches to
 any existing profile and warns about unknown names.
 
-Client restart: one UI-owned reservation (`WindowManager.restart`) holds the old
+Client restart: one UI-owned reservation (`ClientRestart`, `manager.Restart`) holds the old
 client's process handle, blocks conflicting layout and assignment actions, and is
 serviced by `Rescan` on the 1 s discovery timer. Only the restarted client's window
 is written to (WM_CLOSE, then `PlaceAccount` for its replacement).
@@ -106,7 +115,7 @@ saves plan first (`RolePlan.For` throws before anything changes) and then set th
 layout and `Homes` in one `ApplyLayout` (`SwitchProfile(name, homes)`, `ApplyHomes`);
 a failed layout restores the previous `Homes` and profile, so a retry is not mistaken
 for "already applied". `ApplyHomes` refuses while a swap is queued, moving or settling
-(`SwapsSettled`) whenever own slots are in use, and Settings saves go through
+(`Swaps.Settled`) whenever own slots are in use, and Settings saves go through
 `ApplySettings`, which checks before replacing `Settings` (whose setter cancels swaps), so a profile switch, tray or launcher
 command, or Settings save never starts a second set of moves on top of a swap; account
 mode keeps its old behavior. `HealerSlot` is global (simpler than per layout): a layout with

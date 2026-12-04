@@ -23,3 +23,21 @@ Evidence read: LegacyApp.cs, LegacyChooser.cs, Program.Main, TrayApp constructor
 ### Verdict
 
 PROCEED WITH GUARDRAILS: the removal is sound; PM-1 to PM-3 travel with 06.2 as listed.
+
+## Subject 09: splitting WindowManager (box 09.1, 2026-12-04)
+
+Failed future: after the split, a swap hands focus straight back to the old main window, or a queued activation from before a cancelled swap still runs, because an order or a lock changed while the code moved between classes, and only the owner's live play shows it.
+
+Evidence read: WindowManager.cs (all), implementation.md "Current architecture" (threads, lock table), SelfTest groups swaps, hover, live-tracking, activation, restart. On this desktop with Desk closed the full suite passes (296 checks), so it is the before-and-after guard.
+
+### Prediction register
+
+| ID | Severity | Failure | Cause | Basis | Predicted detection | Guardrail | Plan refs | Resolution |
+|---|---|---|---|---|---|---|---|---|
+| PM-4 | High | Hover focus gives focus back to the old main right after a swap. | StartSwap's order (pointer anchor under focusLock, published settling, tracking hold, activation request, moves, settling with targets) changes when it calls into the new hover and layout parts. | [evidence: the comments in StartSwap on why each hold comes first] [inference] | Before merge: swaps, hover and live-tracking groups | Keep the order call for call; side-by-side read in the review; full suite before and after. | 09.1 | Mitigated: StartSwap keeps its order call for call (anchor, settling, hold, activation, moves, settling with targets); the full suite, swaps, hover and live-tracking included, gives the same 296 checks before and after |
+| PM-5 | Medium | Two objects guard the same state with different locks, or a lock-free read moves inside a lock. | Fields and their locks split across classes; LayoutSettling (reads rectangles, compare-exchange) confused with the lock-free settling check under trackingLock. | [evidence: implementation.md lock table] [inference] | Silent; review only | Each lock lives in one class with every field it guards; the trackingLock check uses only the lock-free Published read. | 09.1; implementation.md | Mitigated: trackingLock and focusLock live in HoverFocus with every field they guard; the check under trackingLock uses only Swaps.Published; implementation.md names the new owners |
+| PM-6 | Medium | A test sets a seam that nothing reads any more. | Seams renamed or moved; a leftover field with the old name keeps compiling. | [inference] | Before merge: build | No forwarding or leftover members on the manager, so every old name fails to compile; the full suite runs. | 09.1 | Prevented: the manager keeps no member with an old name, so a stale test seam fails to compile |
+
+### Verdict
+
+PROCEED WITH GUARDRAILS.

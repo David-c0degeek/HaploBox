@@ -58,9 +58,9 @@ internal sealed class TrayApp : ApplicationContext
         // Made visible only once construction succeeded, so a failed start leaves no stale icon.
         tray = new NotifyIcon { Icon = Program.AppIcon, ContextMenuStrip = menu };
         controls = new ControlsForm(manager, Safe, SetProfile, ToggleMouse, TogglePause, ShowSettings, ExitThread) { SetToon = SetToon, SetTeamAccount = SetTeamAccount };
-        focus = new FocusWorker(manager.MouseTick, settings.MousePollMs);
+        focus = new FocusWorker(manager.Hover.MouseTick, settings.MousePollMs);
         // Every production activation runs on the focus worker; the job revalidates its target there.
-        manager.RequestActivation = focus.Run;
+        manager.Hover.RequestActivation = focus.Run;
         // Records the original values here on the UI thread, before any hook can enable tracking.
         tracking = new WindowTracking(ownMarker);
         AppDomain.CurrentDomain.ProcessExit += (_, _) => tracking.Dispose();
@@ -71,17 +71,17 @@ internal sealed class TrayApp : ApplicationContext
         {
             // Raised on the hook thread: logging and the balloon run on the UI thread.
             tracking.Failed = error => Post(() => Warn($"Windows' active window tracking was turned off for this run: {error.Message} The app activates hovered clients itself."));
-            manager.SystemTracking = tracking.Set;
+            manager.Hover.SystemTracking = tracking.Set;
         }
         // Hook callbacks never do I/O. Keys read the snapshot and post to the UI thread; mouse
         // moves gate Windows' tracking (a short trackingLock section) and wake the focus worker.
         hooks = new HookThread(installed =>
         {
-            installed.Add(new KeyboardHook(manager, account => Post(() => manager.Swap(account, requireGameForeground: true)), () => Post(ToggleMouse)));
-            installed.Add(new MouseHook(point => { manager.PointerMoved(point); focus.Wake(); }));
+            installed.Add(new KeyboardHook(manager, account => Post(() => manager.Swaps.Request(account, requireGameForeground: true)), () => Post(ToggleMouse)));
+            installed.Add(new MouseHook(point => { manager.Hover.PointerMoved(point); focus.Wake(); }));
         });
         manager.Changed = UpdateTray;
-        manager.FocusWarningChanged = () => Post(UpdateTray);
+        manager.Hover.FocusWarningChanged = () => Post(UpdateTray);
         tray.DoubleClick += (_, _) => ShowControls();
         menu.Opening += (_, _) => { manager.Editing = true; Safe(BuildMenu); };
         menu.Closed += (_, _) => { if (editor == null) manager.Editing = false; };
@@ -89,12 +89,12 @@ internal sealed class TrayApp : ApplicationContext
         timer.Tick += (_, _) => Safe(() =>
         {
             if (!manager.Paused) { manager.Rescan(); manager.ObserveLayout(); }
-            if (editor == null && manager.ForceEndDue() is { } pid) AskForceEnd(pid);
+            if (editor == null && manager.Restart.ForceEndDue() is { } pid) AskForceEnd(pid);
             if (teamTicks++ % 5 == 0) RefreshTeam();
             PlaceByRole();
             UpdateTray();
         });
-        swapTimer.Tick += (_, _) => Safe(manager.ProcessSwaps);
+        swapTimer.Tick += (_, _) => Safe(manager.Swaps.Process);
         UpdateTray();
         Safe(manager.Rescan);
         timer.Start();
@@ -162,12 +162,12 @@ internal sealed class TrayApp : ApplicationContext
     /// <summary>Asked once per restart when the old client ignores the close request.</summary>
     private void AskForceEnd(int pid)
     {
-        var account = manager.RestartingAccount;
+        var account = manager.Restart.Account;
         var end = DarkTheme.Confirm(controls.Visible ? controls : null,
-            $"WoW for account {account} (PID {pid}) has not closed {manager.RestartForceAfterMs / 1000} seconds after Restart client.\r\n\r\nEnd that process now? Only this client is ended. Keep it cancels the restart and leaves it in its slot.",
+            $"WoW for account {account} (PID {pid}) has not closed {manager.Restart.ForceAfterMs / 1000} seconds after Restart client.\r\n\r\nEnd that process now? Only this client is ended. Keep it cancels the restart and leaves it in its slot.",
             manager.Settings.DisplayName, "End process", "Keep it");
-        if (end) manager.ForceEndRestart();
-        else manager.CancelRestart();
+        if (end) manager.Restart.ForceEnd();
+        else manager.Restart.Cancel();
     }
     private void SaveCurrentPositions()
     {
@@ -262,7 +262,7 @@ internal sealed class TrayApp : ApplicationContext
         Safe(() =>
         {
             if (editor is { IsDisposed: false }) { ActivateOwn(editor); return; }
-            if (manager.RestartingAccount is { } restarting) throw new InvalidOperationException($"Account {restarting} is restarting. Wait for its new WoW window, or click Cancel restart, before opening Settings.");
+            if (manager.Restart.Account is { } restarting) throw new InvalidOperationException($"Account {restarting} is restarting. Wait for its new WoW window, or click Cancel restart, before opening Settings.");
             manager.Editing = true;
             try
             {

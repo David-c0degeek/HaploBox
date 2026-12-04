@@ -117,10 +117,10 @@ internal static class SelfTest
                 One = StartClient(1); Two = StartClient(2); Three = StartClient(3);
                 Eligible = [One.Id, Two.Id, Three.Id];
                 manager = new WindowManager(Imported, pid => Eligible.Contains(pid));
-                pumpSwaps = manager.ProcessSwaps;
-                RealPointer = manager.ReadPointer;
+                pumpSwaps = manager.Swaps.Process;
+                RealPointer = manager.Hover.ReadPointer;
                 // Do not steal focus or move the pointer during the user's live session.
-                DefaultActivate = LiveApp ? static _ => true : manager.ActivateWindow;
+                DefaultActivate = LiveApp ? static _ => true : manager.Hover.ActivateWindow;
                 manager.Rescan(); Pump();
                 Check(manager.Accounts.Count == 3 && manager.Accounts[2].Pid == Two.Id, "Separate-process discovery and existing numbered titles");
                 First = manager.Accounts[1].Handle;
@@ -133,9 +133,9 @@ internal static class SelfTest
             m.Paused = false; m.Editing = false;
             // Live user button state must not make the mock-window assertions nondeterministic.
             m.MouseInputHeld = static () => false;
-            m.ReadPointer = RealPointer;
-            m.ActivateWindow = DefaultActivate;
-            m.SystemTracking = null; m.RequestActivation = null;
+            m.Hover.ReadPointer = RealPointer;
+            m.Hover.ActivateWindow = DefaultActivate;
+            m.Hover.SystemTracking = null; m.Hover.RequestActivation = null;
             return m;
         }
 
@@ -522,7 +522,7 @@ internal static class SelfTest
         try { RolePlan.For(settings, TeamView.Nothing with { Problems = ["no WoW client seen yet"] }); } catch (InvalidOperationException ex) { why = ex.Message; }
         Check(why.Contains("not confirmed (No HaploBox team: no WoW client seen yet)", StringComparison.Ordinal), "A refusal says what Desk sees of the team");
         settings.PlaceByRole = false;
-        manager.SettlingForTest = true;
+        manager.Swaps.SettlingForTest = true;
         var busySwitch = false; var busyApply = false;
         try { manager.SwitchProfile("5-man", other); } catch (InvalidOperationException ex) { busySwitch = ex.Message.Contains("settling", StringComparison.Ordinal); }
         try { manager.ApplyHomes(null); } catch (InvalidOperationException ex) { busyApply = ex.Message.Contains("settling", StringComparison.Ordinal); }
@@ -532,7 +532,7 @@ internal static class SelfTest
         try { manager.ApplySettings(draft, other, () => saved++); } catch (InvalidOperationException ex) { busySave = ex.Message.Contains("settling", StringComparison.Ordinal); }
         Check(busySwitch && busyApply && busySave && saved == 0 && ReferenceEquals(manager.Settings, before) && RolePlan.Same(manager.Homes, planned),
             "While a swap is settling, a by-role profile switch or settings save changes and moves nothing");
-        manager.SettlingForTest = false;
+        manager.Swaps.SettlingForTest = false;
         manager.ApplySettings(draft, other, () => saved++);
         Check(saved == 1 && ReferenceEquals(manager.Settings, draft) && RolePlan.Same(manager.Homes, other), "Once settled the same settings save succeeds");
         manager.FailLayoutForTest = () => throw new InvalidOperationException("test failure");
@@ -626,14 +626,14 @@ internal static class SelfTest
         manager.ResetLayout(); Pump();
         context.AssertLayout(1);
         Check(((long)Native.GetWindowLongPtr(manager.Accounts[1].Handle, Native.GwlStyle) & Native.BorderMask) == 0, "Borderless game window style applied");
-        foreach (var main in new[] { 2, 3, 2, 1 }) { manager.Swap(main); Pump(); context.AssertLayout(main); }
+        foreach (var main in new[] { 2, 3, 2, 1 }) { manager.Swaps.Request(main); Pump(); context.AssertLayout(main); }
         Check(manager.Accounts[2].Handle == context.OriginalHandle, "F-key account identity survives repeated swaps");
         // These counters live in the separate mock-client processes, not the manager.
         foreach (var client in manager.Accounts.Values) TestNative.SendMessage(client.Handle, TestClientForm.CounterMessage, 2, 0);
-        manager.Swap(2); Pump();
+        manager.Swaps.Request(2); Pump();
         Check(TestNative.SendMessage(manager.Accounts[3].Handle, TestClientForm.CounterMessage, 0, 0) == 0, "Swap leaves unrelated client's native position untouched");
         Check(manager.Accounts.Values.All(w => TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0), "Swaps do not rewrite any client's window style");
-        foreach (var main in new[] { 3, 1, 2, 3, 2, 1 }) manager.Swap(main);
+        foreach (var main in new[] { 3, 1, 2, 3, 2, 1 }) manager.Swaps.Request(main);
         Pump(200); context.AssertLayout(1);
         Check(manager.MainAccount == 1, "Rapid async swaps preserve the final logical layout");
         SwapTests.Run(manager, Check);
@@ -641,7 +641,7 @@ internal static class SelfTest
         // Incident: WoW re-adds frame bits even at correct bounds. Polling must not
         // rewrite that style and trigger another game-driven resize.
         var settle = Environment.TickCount64 + 2000;
-        while (manager.LayoutSettling() && Environment.TickCount64 < settle) Pump(20);
+        while (manager.Swaps.LayoutSettling() && Environment.TickCount64 < settle) Pump(20);
         var drifting = manager.Accounts[2].Handle;
         void GameChangesItself(Rectangle bounds)
         {
@@ -679,11 +679,11 @@ internal static class SelfTest
         manager.ResetLayout(); Pump(); context.AssertLayout(1);
         Check(((long)Native.GetWindowLongPtr(drifting, Native.GwlStyle) & Native.BorderMask) == 0,
             "Explicit Reapply layout still restores borderless slot placement");
-        foreach (var main in new[] { 2, 3, 2, 3, 1 }) { manager.Swap(main); manager.ObserveLayout(); }
+        foreach (var main in new[] { 2, 3, 2, 3, 1 }) { manager.Swaps.Request(main); manager.ObserveLayout(); }
         Pump(200); context.AssertLayout(1);
         Check(manager.MainAccount == 1, "Rapid swaps with interleaved observation preserve the final layout");
-        Check(!manager.Swap(5), "Missing account swap does nothing");
-        manager.Paused = true; Check(!manager.Swap(2), "Pause blocks swaps"); manager.Paused = false;
+        Check(!manager.Swaps.Request(5), "Missing account swap does nothing");
+        manager.Paused = true; Check(!manager.Swaps.Request(2), "Pause blocks swaps"); manager.Paused = false;
     }
 
     private static void HotkeysGroup(Context context)
@@ -739,83 +739,83 @@ internal static class SelfTest
         Expose(first); Pump();
         Check(manager.HoverTarget(point) == first, "Exposed managed window qualifies for hover focus");
         var simulatedPointer = point;
-        manager.ReadPointer = () => simulatedPointer;
+        manager.Hover.ReadPointer = () => simulatedPointer;
         {
             // Windows' tracking is gated in the mouse hook; a fake records what the system would get.
             var requested = new List<bool>();
-            manager.SystemTracking = on => { requested.Add(on); return true; };
-            manager.PointerMoved(point);
-            manager.PointerMoved(new Native.Point(point.X + 1, point.Y));
+            manager.Hover.SystemTracking = on => { requested.Add(on); return true; };
+            manager.Hover.PointerMoved(point);
+            manager.Hover.PointerMoved(new Native.Point(point.X + 1, point.Y));
             Check(requested.SequenceEqual([true]), "Windows tracking turns on once over an exposed managed window");
-            manager.PointerMoved(new Native.Point(-30000, -30000));
+            manager.Hover.PointerMoved(new Native.Point(-30000, -30000));
             Check(requested.SequenceEqual([true, false]), "Windows tracking turns off outside managed windows");
-            manager.Paused = true; manager.PointerMoved(point); manager.Paused = false;
-            manager.Editing = true; manager.PointerMoved(point); manager.Editing = false;
-            var heldInput = manager.MouseInputHeld; manager.MouseInputHeld = static () => true; manager.PointerMoved(point); manager.MouseInputHeld = heldInput;
+            manager.Paused = true; manager.Hover.PointerMoved(point); manager.Paused = false;
+            manager.Editing = true; manager.Hover.PointerMoved(point); manager.Editing = false;
+            var heldInput = manager.MouseInputHeld; manager.MouseInputHeld = static () => true; manager.Hover.PointerMoved(point); manager.MouseInputHeld = heldInput;
             Check(requested.SequenceEqual([true, false]), "Pause, Settings and held mouse buttons keep Windows tracking off");
-            manager.PointerMoved(point);
-            var activations = 0; var activate = manager.ActivateWindow;
-            manager.ActivateWindow = _ => { activations++; return true; };
-            manager.TrackingGraceMs = 60;
+            manager.Hover.PointerMoved(point);
+            var activations = 0; var activate = manager.Hover.ActivateWindow;
+            manager.Hover.ActivateWindow = _ => { activations++; return true; };
+            manager.Hover.TrackingGraceMs = 60;
             if (Native.GetForegroundWindow() != first)
             {
-                manager.MouseTick();
-                Check(manager.MouseDecision == "Windows tracking" && activations == 0, "App leaves activation to Windows while its tracking is on");
-                Thread.Sleep(80); manager.MouseTick();
+                manager.Hover.MouseTick();
+                Check(manager.Hover.MouseDecision == "Windows tracking" && activations == 0, "App leaves activation to Windows while its tracking is on");
+                Thread.Sleep(80); manager.Hover.MouseTick();
                 Check(activations == 1, "App activates directly if Windows' tracking did not within the grace period");
             }
             // Swap under a stationary pointer (activation stubbed): tracking must stay off until real movement.
             requested.Clear();
-            manager.Swap(2); Pump(200);
+            manager.Swaps.Request(2); Pump(200);
             // Activation is stubbed while the user's app runs; expose only our mock main
             // for the native hit-test without activating any live game window.
             if (liveApp) { Expose(manager.Accounts[2].Handle); Pump(20); }
-            manager.PointerMoved(point);
+            manager.Hover.PointerMoved(point);
             Check(requested.SequenceEqual([false]), "Keyboard swap holds Windows tracking off under a stationary pointer");
-            manager.PointerMoved(point with { X = point.X + 1 });
+            manager.Hover.PointerMoved(point with { X = point.X + 1 });
             Check(requested.SequenceEqual([false, true]), "First real mouse movement after a swap re-enables Windows tracking");
             if (liveApp) Unexpose(manager.Accounts[2].Handle);
-            manager.Swap(1); manager.PointerMoved(point with { X = point.X + 2 });
+            manager.Swaps.Request(1); manager.Hover.PointerMoved(point with { X = point.X + 2 });
             // Real games resize a frame or more later. Until then the old main is still under the pointer.
             var realBounds = manager.ReadBounds; var stale = true;
             manager.ReadBounds = h => stale ? Rectangle.Empty : realBounds(h);
             Pump(200); requested.Clear();
-            manager.Swap(2);
+            manager.Swaps.Request(2);
             var activationsBefore = activations; // the swap's own activation is not hover focus
-            manager.PointerMoved(point with { X = point.X + 7 }); // sensor jitter during the resize
-            Check(manager.LayoutSettling() && !requested.Contains(true), "Mouse movement while swapped windows resize keeps Windows tracking off");
-            manager.MouseTick();
-            Check(manager.MouseDecision == "Layout settling" && activations == activationsBefore, "App hover focus waits for swapped windows to reach their slots");
+            manager.Hover.PointerMoved(point with { X = point.X + 7 }); // sensor jitter during the resize
+            Check(manager.Swaps.LayoutSettling() && !requested.Contains(true), "Mouse movement while swapped windows resize keeps Windows tracking off");
+            manager.Hover.MouseTick();
+            Check(manager.Hover.MouseDecision == "Layout settling" && activations == activationsBefore, "App hover focus waits for swapped windows to reach their slots");
             stale = false; Pump(200);
-            manager.PointerMoved(point with { X = point.X + 8 });
-            Check(!manager.LayoutSettling() && requested.LastOrDefault(), "Hover focus resumes once swapped windows reach their slots");
-            stale = true; manager.SettleTimeoutMs = 60;
-            manager.Swap(1); Thread.Sleep(80);
-            Check(!manager.LayoutSettling(), "A game that never applies its resize cannot block hover focus past the timeout");
-            manager.ReadBounds = realBounds; manager.SettleTimeoutMs = 1000; Pump(200);
-            manager.PointerMoved(point with { X = point.X + 9 });
-            manager.PointerMoved(new Native.Point(-30000, -30000));
+            manager.Hover.PointerMoved(point with { X = point.X + 8 });
+            Check(!manager.Swaps.LayoutSettling() && requested.LastOrDefault(), "Hover focus resumes once swapped windows reach their slots");
+            stale = true; manager.Swaps.SettleTimeoutMs = 60;
+            manager.Swaps.Request(1); Thread.Sleep(80);
+            Check(!manager.Swaps.LayoutSettling(), "A game that never applies its resize cannot block hover focus past the timeout");
+            manager.ReadBounds = realBounds; manager.Swaps.SettleTimeoutMs = 1000; Pump(200);
+            manager.Hover.PointerMoved(point with { X = point.X + 9 });
+            manager.Hover.PointerMoved(new Native.Point(-30000, -30000));
 
             // Tracking that refuses (unavailable or failed) must not leave hover waiting for Windows.
             requested.Clear();
-            manager.SystemTracking = on => { requested.Add(on); return false; };
-            manager.PointerMoved(point with { X = point.X + 10 });
+            manager.Hover.SystemTracking = on => { requested.Add(on); return false; };
+            manager.Hover.PointerMoved(point with { X = point.X + 10 });
             if (Native.GetForegroundWindow() != first)
             {
                 var before = activations;
                 simulatedPointer = point with { X = point.X + 10 };
-                manager.MouseTick();
-                Check(requested.SequenceEqual([true]) && manager.MouseDecision.StartsWith("Activating", StringComparison.Ordinal) && activations == before + 1,
+                manager.Hover.MouseTick();
+                Check(requested.SequenceEqual([true]) && manager.Hover.MouseDecision.StartsWith("Activating", StringComparison.Ordinal) && activations == before + 1,
                     "Refused Windows tracking leaves hover to the app's own activation without a grace delay");
                 simulatedPointer = point;
             }
-            manager.SystemTracking = null; manager.ActivateWindow = activate; manager.TrackingGraceMs = 150;
+            manager.Hover.SystemTracking = null; manager.Hover.ActivateWindow = activate; manager.Hover.TrackingGraceMs = 150;
         }
-        manager.Swap(2); Pump(); manager.MouseTick();
-        Check(manager.MouseDecision == "Stationary after swap", "Stationary pointer does not undo a keyboard swap");
+        manager.Swaps.Request(2); Pump(); manager.Hover.MouseTick();
+        Check(manager.Hover.MouseDecision == "Stationary after swap", "Stationary pointer does not undo a keyboard swap");
         var movement = Stopwatch.StartNew();
-        simulatedPointer.X++; manager.MouseTick();
-        Check(manager.MouseDecision != "Stationary after swap" && manager.MouseDecision != "Paused", "First mouse movement resumes hover without a 350 ms delay");
+        simulatedPointer.X++; manager.Hover.MouseTick();
+        Check(manager.Hover.MouseDecision != "Stationary after swap" && manager.Hover.MouseDecision != "Paused", "First mouse movement resumes hover without a 350 ms delay");
         results.Add($"INFO: First movement handled after {movement.Elapsed.TotalMilliseconds:F2} ms (mock windows).");
         manager.ResetLayout(); Pump();
         Unexpose(first);
@@ -828,17 +828,17 @@ internal static class SelfTest
             if (!liveApp) TestNative.SetCursorPos(point.X, point.Y);
             Pump(100);
             var foreground = Native.GetForegroundWindow();
-            manager.MouseTick();
+            manager.Hover.MouseTick();
             if (!liveApp) Check(Native.GetForegroundWindow() == foreground, "Mouse focus does not steal focus outside WoW");
             else results.Add("SKIP: Foreground assertions while the user's app is running; simulated focus does not interrupt live clients.");
             Native.SetWindowPos(blocker.Handle, TestNative.HwndTopMost, context.Working.Right - 250, context.Working.Bottom - 180, 165, 150, 0);
             Expose(first);
             Pump(400);
             var focusDeadline = Environment.TickCount64 + 1500;
-            do { manager.MouseTick(); Pump(50); } while (!liveApp && Native.GetForegroundWindow() != first && Environment.TickCount64 < focusDeadline);
+            do { manager.Hover.MouseTick(); Pump(50); } while (!liveApp && Native.GetForegroundWindow() != first && Environment.TickCount64 < focusDeadline);
             Native.GetCursorPos(out var observed);
             if (!liveApp && Native.GetForegroundWindow() != first)
-                throw new InvalidOperationException($"Focus resume failed: {manager.MouseDecision}; expected={first}; hover={manager.HoverTarget(observed)}; {manager.Status}; foreground={Native.Title(Native.GetForegroundWindow())}");
+                throw new InvalidOperationException($"Focus resume failed: {manager.Hover.MouseDecision}; expected={first}; hover={manager.HoverTarget(observed)}; {manager.Status}; foreground={Native.Title(Native.GetForegroundWindow())}");
             if (!liveApp) Check(true, "Returning pointer to exposed WoW resumes actual cross-process focus");
             var second = manager.Accounts[2].Handle;
             Expose(second);
@@ -847,7 +847,7 @@ internal static class SelfTest
             if (!liveApp) TestNative.SetCursorPos(secondSlot.X + 20, secondSlot.Y + 20);
             Pump();
             focusDeadline = Environment.TickCount64 + 1500;
-            do { manager.MouseTick(); Pump(50); } while (!liveApp && Native.GetForegroundWindow() != second && Environment.TickCount64 < focusDeadline);
+            do { manager.Hover.MouseTick(); Pump(50); } while (!liveApp && Native.GetForegroundWindow() != second && Environment.TickCount64 < focusDeadline);
             if (!liveApp) Check(Native.GetForegroundWindow() == second, "Mouse hover transfers actual focus between client processes");
             Unexpose(second);
         }
@@ -859,7 +859,7 @@ internal static class SelfTest
         var manager = context.Windows();
         manager.ResetLayout(); Pump();
         var calls = new List<nint>();
-        manager.ActivateWindow = h => { lock (calls) calls.Add(h); return true; };
+        manager.Hover.ActivateWindow = h => { lock (calls) calls.Add(h); return true; };
         using var release = new ManualResetEventSlim();
         using var busy = new ManualResetEventSlim();
         var worker = new FocusWorker(static () => { }, 1000);
@@ -867,13 +867,13 @@ internal static class SelfTest
         {
             string? ranOn = null;
             using var ran = new ManualResetEventSlim();
-            manager.RequestActivation = job => worker.Run(() => { ranOn = Thread.CurrentThread.Name; job(); ran.Set(); });
+            manager.Hover.RequestActivation = job => worker.Run(() => { ranOn = Thread.CurrentThread.Name; job(); ran.Set(); });
             // The worker is stuck in an activation of a busy game.
             worker.Run(() => { busy.Set(); release.Wait(5000); });
             Check(busy.Wait(2000), "Focus worker accepted a blocking activation");
             var target = manager.Accounts[2].Handle;
             var timer = Stopwatch.StartNew();
-            Check(manager.Swap(2) && timer.ElapsedMilliseconds < 500 && !ran.IsSet,
+            Check(manager.Swaps.Request(2) && timer.ElapsedMilliseconds < 500 && !ran.IsSet,
                 $"Keyboard swap returns while the focus worker is blocked in an activation ({timer.ElapsedMilliseconds} ms)");
             release.Set();
             Check(ran.Wait(2000) && ranOn == "Mouse focus" && (calls.Contains(target) || Native.GetForegroundWindow() == target), "The swap's activation runs on the focus worker once it is free");
@@ -884,7 +884,7 @@ internal static class SelfTest
             lock (calls) calls.Clear();
             worker.Run(() => { busy.Set(); release.Wait(5000); });
             busy.Wait(2000);
-            manager.Swap(3);
+            manager.Swaps.Request(3);
             manager.ResetLayout();
             release.Set();
             Check(ran.Wait(2000) && calls.Count == 0, "Reapply layout while an activation is queued drops the stale swap activation");
@@ -903,22 +903,28 @@ internal static class SelfTest
 
             // Queued work is revalidated when it runs.
             lock (calls) calls.Clear();
-            var generation = manager.ActivationGeneration;
-            manager.Paused = true; manager.ActivateQueued(target, generation); manager.Paused = false;
-            manager.Editing = true; manager.ActivateQueued(target, generation); manager.Editing = false;
+            var generation = manager.Hover.ActivationGeneration;
+            manager.Paused = true; manager.Hover.ActivateQueued(target, generation); manager.Paused = false;
+            manager.Editing = true; manager.Hover.ActivateQueued(target, generation); manager.Editing = false;
             using (var stranger = new Form { Text = "Not a client", ShowInTaskbar = false })
             {
                 stranger.Show(); Pump(20);
-                manager.ActivateQueued(stranger.Handle, generation);
+                manager.Hover.ActivateQueued(stranger.Handle, generation);
             }
             Check(calls.Count == 0, "A queued activation is dropped after pause, Settings, or for an unmanaged window");
+            // Every swap cancellation drops activations queued before it.
+            var generations = new List<long> { manager.Hover.ActivationGeneration };
+            manager.ResetLayout(); generations.Add(manager.Hover.ActivationGeneration);
+            manager.Settings = manager.Settings; generations.Add(manager.Hover.ActivationGeneration);
+            manager.SwitchProfile(manager.Settings.ActiveProfile); generations.Add(manager.Hover.ActivationGeneration);
+            Check(generations.Zip(generations.Skip(1)).All(p => p.Second > p.First), "An explicit layout, new settings and a profile switch each drop queued activations");
         }
         finally
         {
             release.Set();
             worker.Dispose();
-            manager.RequestActivation = null;
-            manager.ActivateWindow = context.DefaultActivate;
+            manager.Hover.RequestActivation = null;
+            manager.Hover.ActivateWindow = context.DefaultActivate;
             manager.ResetLayout(); Pump();
         }
     }
@@ -958,7 +964,7 @@ internal static class SelfTest
         manager.Rescan(); Pump();
         Check(manager.Accounts.Count == 5, "All five clients attached before rapid F2–F5 regression sequence");
         foreach (var client in manager.Accounts.Values) TestNative.SendMessage(client.Handle, TestClientForm.CounterMessage, 2, 0);
-        using (var rapidKeys = new KeyboardHook(manager, n => { manager.Swap(n); manager.ObserveLayout(); }, () => { }, false))
+        using (var rapidKeys = new KeyboardHook(manager, n => { manager.Swaps.Request(n); manager.ObserveLayout(); }, () => { }, false))
             foreach (var key in new[] { Keys.F2, Keys.F3, Keys.F4, Keys.F5 })
             {
                 var binding = new KeyBinding((int)key, false, false, false);
@@ -999,7 +1005,7 @@ internal static class SelfTest
             try { catchChoice.PerformClick(); } catch (InvalidOperationException) { staleRejected = true; }
             Check(staleRejected && manager.Accounts[10].Pid == originalTen.Pid, "Closed tray candidate is rejected without disturbing the current client");
         }
-        manager.Swap(10); Pump(); context.AssertLayout(10);
+        manager.Swaps.Request(10); Pump(); context.AssertLayout(10);
         manager.ResetLayout(); manager.SaveCurrentPositions();
         Check(manager.Settings.Current.Slots[0].Width == 165, "Save current window positions reads native bounds");
         manager.Assign(2, manager.Accounts[3].Handle); Pump();
@@ -1018,7 +1024,7 @@ internal static class SelfTest
         for (var n = 1; n <= 3; n++)
             if (!manager.Accounts.ContainsKey(n)) { eligible.Add(StartClient(n).Id); manager.Rescan(); }
         manager.ResetLayout(); Pump();
-        var defaultClose = manager.CloseClient;
+        var defaultClose = manager.Restart.CloseClient;
         void ResetCounters() { foreach (var w in manager.Accounts.Values) TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 2, 0); }
         bool Untouched(IEnumerable<ManagedWindow> windows) => windows.All(w => TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 0, 0) == 0 && TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0);
         Rectangle Bounds(ManagedWindow w) { Native.GetWindowRect(w.Handle, out var r); return r.Rectangle; }
@@ -1029,37 +1035,37 @@ internal static class SelfTest
         var old = manager.Accounts[2];
         var others = manager.Accounts.Where(p => p.Key != 2).Select(p => p.Value).ToList();
         ResetCounters();
-        Check(Refused(() => manager.BeginRestart(2, others[0])) && manager.RestartingAccount == null && ReferenceEquals(manager.Accounts[2], old),
+        Check(Refused(() => manager.Restart.Begin(2, others[0])) && manager.Restart.Account == null && ReferenceEquals(manager.Accounts[2], old),
             "Restart refuses when the slot no longer holds the confirmed client");
-        manager.BeginRestart(2, old);
-        Check(manager.RestartingAccount == 2 && !manager.Accounts.ContainsKey(2) && !manager.Input.Managed.ContainsKey(old.Handle) && !manager.Swap(2),
+        manager.Restart.Begin(2, old);
+        Check(manager.Restart.Account == 2 && !manager.Accounts.ContainsKey(2) && !manager.Input.Managed.ContainsKey(old.Handle) && !manager.Swaps.Request(2),
             "Restart detaches only the chosen account and removes it from keys and hover");
-        Check(Refused(() => manager.BeginRestart(3)) && Refused(manager.ResetLayout) && Refused(() => manager.Forget(3)) && Refused(() => manager.SwitchProfile("10-man"))
-            && Refused(() => manager.Assign(4, others[0].Handle)) && manager.Settings.ActiveProfile == "5-man" && manager.RestartingAccount == 2,
+        Check(Refused(() => manager.Restart.Begin(3)) && Refused(manager.ResetLayout) && Refused(() => manager.Forget(3)) && Refused(() => manager.SwitchProfile("10-man"))
+            && Refused(() => manager.Assign(4, others[0].Handle)) && manager.Settings.ActiveProfile == "5-man" && manager.Restart.Account == 2,
             "A pending restart blocks other restarts, layout, forget, assign and profile changes without side effects");
         Process.GetProcessById(old.Pid).WaitForExit(5000); Pump(); manager.Rescan();
-        Check(manager.RestartAwaitingClient && !manager.Accounts.Values.Any(w => w.Pid == old.Pid), "Restart sees the old client exit and waits for a new one");
+        Check(manager.Restart.AwaitingClient && !manager.Accounts.Values.Any(w => w.Pid == old.Pid), "Restart sees the old client exit and waits for a new one");
         eligible.Add(decoy.Id); manager.Rescan(); Pump();
-        Check(!manager.Accounts.ContainsKey(2) && manager.RestartAwaitingClient, "A client started before the restart never takes the reserved account");
+        Check(!manager.Accounts.ContainsKey(2) && manager.Restart.AwaitingClient, "A client started before the restart never takes the reserved account");
         var decoyAccount = manager.Accounts.FirstOrDefault(p => p.Value.Pid == decoy.Id).Key;
         Check(decoyAccount == 0 || Bounds(manager.Accounts[decoyAccount]) == manager.Settings.Current.Slots[decoyAccount - 1].Bounds, "A client discovered during a restart is placed in its own slot");
         var replacement = StartClient(7); eligible.Add(replacement.Id); manager.Rescan(); Pump();
-        Check(manager.RestartingAccount == null && manager.Accounts[2].Pid == replacement.Id && Bounds(manager.Accounts[2]) == manager.Settings.Current.Slots[1].Bounds,
+        Check(manager.Restart.Account == null && manager.Accounts[2].Pid == replacement.Id && Bounds(manager.Accounts[2]) == manager.Settings.Current.Slots[1].Bounds,
             "The next new client takes the restarted account and its slot");
         Check(Untouched(others), "From close to adoption, including other discovery, no other client gets a position or style change");
         if (decoyAccount != 0) manager.Forget(decoyAccount);
         manager.ResetLayout(); Pump();
 
         // Restarting the main client keeps the main account and returns the new client to slot 1.
-        manager.Swap(3); Pump(400);
+        manager.Swaps.Request(3); Pump(400);
         Check(manager.MainAccount == 3, "Account 3 is main before its restart");
         old = manager.Accounts[3];
         others = manager.Accounts.Values.Where(w => w != old).ToList();
         var otherBounds = others.ToDictionary(w => w.Handle, Bounds);
         ResetCounters();
-        manager.BeginRestart(3);
+        manager.Restart.Begin(3);
         Process.GetProcessById(old.Pid).WaitForExit(5000); Pump(); manager.Rescan();
-        Check(manager.MainAccount == 3 && !manager.Accounts.ContainsKey(3) && manager.RestartAwaitingClient, "Restarting the main client keeps it the main account");
+        Check(manager.MainAccount == 3 && !manager.Accounts.ContainsKey(3) && manager.Restart.AwaitingClient, "Restarting the main client keeps it the main account");
         replacement = StartClient(8); eligible.Add(replacement.Id); manager.Rescan(); Pump();
         Check(manager.MainAccount == 3 && manager.Accounts[3].Pid == replacement.Id && Bounds(manager.Accounts[3]) == manager.Settings.Current.Slots[0].Bounds,
             "The restarted main client returns to the main slot");
@@ -1070,35 +1076,35 @@ internal static class SelfTest
         manager.ResetLayout(); Pump();
 
         // A client that ignores the close request: offered once; Keep it restores the exact mapping.
-        manager.CloseClient = static _ => true;
-        manager.RestartForceAfterMs = 0;
+        manager.Restart.CloseClient = static _ => true;
+        manager.Restart.ForceAfterMs = 0;
         old = manager.Accounts[2];
         var everyone = manager.Accounts.Values.ToList();
         ResetCounters();
-        manager.BeginRestart(2);
-        Check(manager.ForceEndDue() == old.Pid && manager.ForceEndDue() == null, "A client that does not close is offered for ending once");
-        manager.CancelRestart();
-        Check(manager.RestartingAccount == null && ReferenceEquals(manager.Accounts[2], old) && manager.MainAccount == 1 && manager.Input.Managed.ContainsKey(old.Handle) && Untouched(everyone),
+        manager.Restart.Begin(2);
+        Check(manager.Restart.ForceEndDue() == old.Pid && manager.Restart.ForceEndDue() == null, "A client that does not close is offered for ending once");
+        manager.Restart.Cancel();
+        Check(manager.Restart.Account == null && ReferenceEquals(manager.Accounts[2], old) && manager.MainAccount == 1 && manager.Input.Managed.ContainsKey(old.Handle) && Untouched(everyone),
             "Keeping a client that did not close restores its account with no window changes");
-        manager.RestartTimeoutMs = 0;
-        manager.BeginRestart(2); manager.Rescan();
-        Check(manager.RestartingAccount == null && ReferenceEquals(manager.Accounts[2], old) && manager.Message.Contains("expired", StringComparison.Ordinal) && manager.Message.Contains($"PID {old.Pid}", StringComparison.Ordinal),
+        manager.Restart.TimeoutMs = 0;
+        manager.Restart.Begin(2); manager.Rescan();
+        Check(manager.Restart.Account == null && ReferenceEquals(manager.Accounts[2], old) && manager.Message.Contains("expired", StringComparison.Ordinal) && manager.Message.Contains($"PID {old.Pid}", StringComparison.Ordinal),
             "An expired restart restores a still-running client to its account and says so");
-        manager.RestartTimeoutMs = 10 * 60 * 1000;
-        manager.BeginRestart(2);
-        Check(manager.ForceEndDue() == old.Pid, "Force-end offered for the restart");
+        manager.Restart.TimeoutMs = 10 * 60 * 1000;
+        manager.Restart.Begin(2);
+        Check(manager.Restart.ForceEndDue() == old.Pid, "Force-end offered for the restart");
         using (var oldProcess = Process.GetProcessById(old.Pid))
         {
-            manager.ForceEndRestart();
+            manager.Restart.ForceEnd();
             Check(oldProcess.WaitForExit(5000), "End process ends only the restarting client");
         }
         manager.Rescan();
-        Check(manager.RestartAwaitingClient && manager.Accounts.Values.All(w => w.Valid), "Other clients keep running after a forced end");
-        manager.CancelRestart(); manager.Rescan();
-        Check(manager.RestartingAccount == null && !manager.Accounts.ContainsKey(2) && manager.Message.Contains("Catch / assign", StringComparison.Ordinal), "Cancelling after the client exited leaves the slot empty and says what to do");
-        Check(Refused(() => manager.BeginRestart(2)) && manager.RestartingAccount == null, "Restart refuses an empty slot without side effects");
-        manager.CloseClient = defaultClose;
-        manager.RestartForceAfterMs = 20000;
+        Check(manager.Restart.AwaitingClient && manager.Accounts.Values.All(w => w.Valid), "Other clients keep running after a forced end");
+        manager.Restart.Cancel(); manager.Rescan();
+        Check(manager.Restart.Account == null && !manager.Accounts.ContainsKey(2) && manager.Message.Contains("Catch / assign", StringComparison.Ordinal), "Cancelling after the client exited leaves the slot empty and says what to do");
+        Check(Refused(() => manager.Restart.Begin(2)) && manager.Restart.Account == null, "Restart refuses an empty slot without side effects");
+        manager.Restart.CloseClient = defaultClose;
+        manager.Restart.ForceAfterMs = 20000;
         eligible.Add(StartClient(2).Id); manager.Rescan(); Pump();
         Check(manager.Accounts.ContainsKey(2), "Normal discovery refills the slot after a cancelled restart");
 
@@ -1122,7 +1128,7 @@ internal static class SelfTest
         manager.ResetLayout(); Pump();
 
         // Controls: confirmation gates the restart; the same button cancels it.
-        manager.CloseClient = static _ => true;
+        manager.Restart.CloseClient = static _ => true;
         var answer = false;
         using (var panel = new ControlsForm(manager, action => action(), _ => { }, () => { }, () => { }, () => { }, () => { }, _ => answer))
         {
@@ -1132,7 +1138,7 @@ internal static class SelfTest
             Check(rows.Rows[2].Cells["Window"].Value?.ToString()?.Contains("suspected graphics reset", StringComparison.Ordinal) == true, "Controls name the client with a suspected graphics reset");
             rows.CurrentCell = rows.Rows[1].Cells[0];
             button.PerformClick();
-            Check(manager.RestartingAccount == null, "Declining the confirmation leaves the client alone");
+            Check(manager.Restart.Account == null, "Declining the confirmation leaves the client alone");
             // The confirmation runs a nested message loop: the slot can change before Yes returns.
             var confirmed = manager.Accounts[2];
             var swappedIn = manager.Accounts[3];
@@ -1144,17 +1150,17 @@ internal static class SelfTest
                 swappedRows.CurrentCell = swappedRows.Rows[1].Cells[0];
                 ((Button)swapped.Controls.Find("controlRestart", true).Single()).PerformClick();
             }
-            Check(manager.RestartingAccount == null && confirmed.Valid && swappedIn.Valid && ReferenceEquals(manager.Accounts[2], swappedIn),
+            Check(manager.Restart.Account == null && confirmed.Valid && swappedIn.Valid && ReferenceEquals(manager.Accounts[2], swappedIn),
                 "A slot changed during confirmation closes neither client");
             manager.Assign(2, confirmed.Handle); Pump();
             rows.CurrentCell = rows.Rows[1].Cells[0];
             answer = true; button.PerformClick();
-            Check(manager.RestartingAccount == 2 && button.Text == "Cancel restart" && rows.Rows[1].Cells["Window"].Value?.ToString()?.StartsWith("Restarting", StringComparison.Ordinal) == true,
+            Check(manager.Restart.Account == 2 && button.Text == "Cancel restart" && rows.Rows[1].Cells["Window"].Value?.ToString()?.StartsWith("Restarting", StringComparison.Ordinal) == true,
                 "Confirmed Restart client starts the restart and shows it");
             button.PerformClick();
-            Check(manager.RestartingAccount == null && manager.Accounts.ContainsKey(2) && button.Text == "Restart client", "Cancel restart returns the client to its slot");
+            Check(manager.Restart.Account == null && manager.Accounts.ContainsKey(2) && button.Text == "Restart client", "Cancel restart returns the client to its slot");
         }
-        manager.CloseClient = defaultClose;
+        manager.Restart.CloseClient = defaultClose;
     }
 
     private static void ControlsUiGroup(Context context)
@@ -1263,14 +1269,14 @@ internal static class SelfTest
         {
             // Production runs MouseTick on the focus worker; a wake must produce a decision without UI pumping.
             var stationary = new Native.Point(-30000, -30000);
-            manager.ReadPointer = () => stationary;
-            manager.Swap(1);
-            using var worker = new FocusWorker(manager.MouseTick, 1000);
+            manager.Hover.ReadPointer = () => stationary;
+            manager.Swaps.Request(1);
+            using var worker = new FocusWorker(manager.Hover.MouseTick, 1000);
             stationary.X++; worker.Wake();
             var deadline = Environment.TickCount64 + 1000;
-            while (manager.MouseDecision != "Outside" && Environment.TickCount64 < deadline) Thread.Sleep(5);
-            Check(manager.MouseDecision == "Outside", "Focus worker evaluates hover on wake, off the UI thread");
-            manager.ReadPointer = context.RealPointer;
+            while (manager.Hover.MouseDecision != "Outside" && Environment.TickCount64 < deadline) Thread.Sleep(5);
+            Check(manager.Hover.MouseDecision == "Outside", "Focus worker evaluates hover on wake, off the UI thread");
+            manager.Hover.ReadPointer = context.RealPointer;
         }
         var threadedEvents = 0;
         using (var hookThread = new HookThread(installed => installed.Add(new MouseHook(_ => Interlocked.Increment(ref threadedEvents)))))
@@ -1325,8 +1331,8 @@ internal static class SelfTest
             return;
         }
         // End to end with the real system setting: Windows, not the app, activates the hovered client.
-        var activateBefore = manager.ActivateWindow; var appActivations = 0;
-        manager.ActivateWindow = _ => { appActivations++; return false; };
+        var activateBefore = manager.Hover.ActivateWindow; var appActivations = 0;
+        manager.Hover.ActivateWindow = _ => { appActivations++; return false; };
         var working = context.Working;
         using var other = new Form { Text = "Foreground placeholder", StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(working.Right - 260, working.Bottom - 200, 200, 150), ShowInTaskbar = false };
         other.Show(); Native.Activate(other.Handle); Pump();
@@ -1339,8 +1345,8 @@ internal static class SelfTest
         {
             Check(system.Unavailable == null, $"Live tracking test can record the user's setting ({system.Unavailable})");
             var before = system.Original;
-            manager.SystemTracking = system.Set;
-            using (new HookThread(installed => installed.Add(new MouseHook(manager.PointerMoved))))
+            manager.Hover.SystemTracking = system.Set;
+            using (new HookThread(installed => installed.Add(new MouseHook(manager.Hover.PointerMoved))))
             {
                 for (var attempt = 0; attempt < 40 && Native.GetForegroundWindow() != tracked.Handle; attempt++)
                 {
@@ -1352,26 +1358,26 @@ internal static class SelfTest
                 Check(Native.GetForegroundWindow() == tracked.Handle && appActivations == 0, $"Windows' active window tracking focuses the hovered client by itself (tracking={system.Enabled}; input={manager.Input.MouseFocus}/{manager.Input.Paused}/{manager.Input.Editing}; hover={manager.HoverTarget(cursorNow)}; target={tracked.Handle}; managed={manager.IsManaged(tracked.Handle)}; foreground={Native.Title(Native.GetForegroundWindow())}; appActivations={appActivations}; original={system.Original})");
                 // Regression: a keyboard swap under the stationary pointer must keep the chosen account
                 // focused; Windows' re-check of the window under the pointer must not hand focus back.
-                manager.ActivateWindow = activateBefore;
+                manager.Hover.ActivateWindow = activateBefore;
                 var swapTo = manager.Accounts.Where(p => p.Key != 1 && p.Key <= manager.Settings.Current.Slots.Count && p.Value.Valid).Select(p => p.Key).First();
                 // Production route: the swap's activation runs on the focus worker.
-                using (var worker = new FocusWorker(manager.MouseTick, 50))
+                using (var worker = new FocusWorker(manager.Hover.MouseTick, 50))
                 {
-                    manager.RequestActivation = worker.Run;
-                    manager.Swap(swapTo); Pump(700);
+                    manager.Hover.RequestActivation = worker.Run;
+                    manager.Swaps.Request(swapTo); Pump(700);
                     Check(Native.GetForegroundWindow() == manager.Accounts[swapTo].Handle,
                         $"Keyboard swap keeps the chosen account focused with Windows tracking on (foreground={Native.Title(Native.GetForegroundWindow())}; expected=account {swapTo})");
-                    manager.Swap(1); Pump(300);
-                    manager.RequestActivation = null;
+                    manager.Swaps.Request(1); Pump(300);
+                    manager.Hover.RequestActivation = null;
                 }
             }
-            manager.SystemTracking = null;
+            manager.Hover.SystemTracking = null;
             system.Dispose();
             using var after = new WindowTracking(marker);
             Check(after.Original == before, "Live tracking test restores the user's system setting");
         }
         Check(!File.Exists(marker), "Live tracking test removes its marker");
-        manager.ActivateWindow = activateBefore;
+        manager.Hover.ActivateWindow = activateBefore;
         Unexpose(tracked.Handle);
     }
 

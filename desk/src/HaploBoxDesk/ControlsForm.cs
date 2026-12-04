@@ -88,13 +88,13 @@ internal sealed class ControlsForm : Form
             manager.Assign(slot, choice.Window.Handle); RefreshState(); RefreshWindows();
         });
         forget.Click += (_, _) => run(() => { if (SelectedSlot is { } slot) manager.Forget(slot); RefreshState(); RefreshWindows(); });
-        main.Click += (_, _) => run(() => { if (SelectedSlot is { } slot) manager.Swap(slot); RefreshState(); });
+        main.Click += (_, _) => run(() => { if (SelectedSlot is { } slot) manager.Swaps.Request(slot); RefreshState(); });
         restartClient.Click += (_, _) => run(() =>
         {
-            if (manager.RestartingAccount != null) manager.CancelRestart();
+            if (manager.Restart.Account != null) manager.Restart.Cancel();
             else if (SelectedSlot is { } slot && manager.Accounts.TryGetValue(slot, out var client) && client.Valid
                 && this.confirm($"Close WoW for account {slot} (PID {client.Pid})?\r\n\r\nThe client closes as with Alt+F4. Then start WoW again yourself and log in: the next WoW client that opens takes account {slot}'s place. Other clients are not touched."))
-                manager.BeginRestart(slot, client);
+                manager.Restart.Begin(slot, client);
             RefreshState(); RefreshWindows();
         });
         FormClosing += (_, e) =>
@@ -130,7 +130,7 @@ internal sealed class ControlsForm : Form
                 manager.Accounts.TryGetValue(i + 1, out var client);
                 slots.Rows[i].Cells[1].Value = manager.Settings.Current.Slots[i].Hotkey;
                 slots.Rows[i].Cells["Toon"].Value = ToonText(i + 1);
-                slots.Rows[i].Cells["Window"].Value = manager.RestartingAccount == i + 1 ? (manager.RestartAwaitingClient ? "Restarting · waiting for the next WoW client" : "Restarting · closing WoW")
+                slots.Rows[i].Cells["Window"].Value = manager.Restart.Account == i + 1 ? (manager.Restart.AwaitingClient ? "Restarting · waiting for the next WoW client" : "Restarting · closing WoW")
                     : client?.Valid != true ? "Empty"
                     : $"{(manager.MainAccount == i + 1 ? "Main · " : "")}PID {client.Pid} · {client.Title}{(manager.GraphicsResetSuspected(client) ? " · frame restored by game, suspected graphics reset: restart may help" : "")}";
             }
@@ -187,7 +187,7 @@ internal sealed class ControlsForm : Form
         var slot = SelectedSlot;
         var assigned = slot.HasValue && manager.Accounts.TryGetValue(slot.Value, out var client) && client.Valid;
         catchWindow.Enabled = slot.HasValue && windows.SelectedItem is WindowChoice choice && choice.Window.Valid;
-        var restarting = manager.RestartingAccount != null;
+        var restarting = manager.Restart.Account != null;
         forget.Enabled = assigned && !restarting; main.Enabled = assigned && !manager.Paused;
         restartClient.Text = restarting ? "Cancel restart" : "Restart client";
         restartClient.Enabled = restarting || assigned && !manager.Editing;
