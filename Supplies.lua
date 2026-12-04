@@ -31,8 +31,13 @@ for _, kind in ipairs({ "Water", "Food" }) do
 		DEFAULTS[key] = "20"
 		giveItems[#giveItems + 1] = { key, "cycle", kind .. " for a " .. class:lower(), choices = AMOUNTS,
 			range = { 0, 120 }, text = AMOUNT_TEXT,
-			help = "What the trade fills in for this class. 20 (one stack) unless you change it; none gives no " .. kind:lower() .. ", also by hand." }
+			help = "What the trade fills in for this class. 20 (one stack) unless you change it; none gives no " .. kind:lower() .. ", also by hand. This character's own, the same in every profile." }
 	end
+end
+
+-- this toon's own: a window swap that changes the profile keeps them
+for key in pairs(DEFAULTS) do
+	if key:match("^give") or key == "tradeReserve" then HB.Profiles.AccountKey(key) end
 end
 
 local M = HB.NewModule("supplies", {

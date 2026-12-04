@@ -275,7 +275,7 @@ test("every choice setting accepts its default and refuses values its list lacks
 	eq(checked, 16, "all checked")
 end)
 
-test("preset lists with a range keep another valid number through a profile export and import", function()
+test("preset lists with a range keep another valid number, through a profile export and import too", function()
 	login({}, standardTeam("Haplo"))
 	HB.SetOption("tradeReserve", "30")
 	HB.SetOption("decurseSize", "24")
@@ -284,12 +284,9 @@ test("preset lists with a range keep another valid number through a profile expo
 	local text = HB.Profiles.Export(HB.Profiles.Active())
 	assert(type(text) == "string", "exported")
 	assert(HB.Profiles.Import(text, "Copy"), "imported")
-	eq(HaploBoxDB.profiles.Copy.tradeReserve, "30", "reserve survives the round trip")
 	eq(HaploBoxDB.profiles.Copy.decurseSize, "24", "size survives the round trip")
-	HB.SetOption("tradeReserve", "5000")
-	local big = HB.Profiles.Export(HB.Profiles.Active())
-	assert(HB.Profiles.Import(big, "Keep"), "imported")
-	eq(HaploBoxDB.profiles.Keep.tradeReserve, "5000", "a big reserve (keep everything) survives too")
+	eq(HaploBoxDB.profiles.Copy.tradeReserve, nil, "the reserve is this toon's own: not in the string")
+	eq(HB.SetOption("tradeReserve", "5000"), "5000", "a big reserve (keep everything) is kept")
 	for _, bad in ipairs({ "abc", "2.5", "-1", "1e3", string.rep("9", 400) }) do
 		eq(HB.CheckOption("tradeReserve", bad), nil, bad:sub(1, 12) .. " refused")
 	end

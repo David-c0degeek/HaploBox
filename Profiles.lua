@@ -25,6 +25,11 @@ local ACCOUNT = {
 	profileShareLastId = true, profileShareNewest = true, profileBackup = true, profilesSeeded = true,
 }
 
+-- A part's setting that belongs to this toon (each toon is its own WoW account), not to
+-- a profile: the same in every profile, never in a profile string. Call it while the
+-- files load, before the saved settings are read.
+function P.AccountKey(key) ACCOUNT[key] = true end
+
 local active, why = DEFAULT, "no role"
 local waiting = false  -- a switch waits: for the end of combat, or for unlock mode to close
 local waitFor          -- "combat" or "unlock" while waiting
