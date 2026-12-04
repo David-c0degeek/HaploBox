@@ -250,10 +250,8 @@ local overviews = {}
 
 local function clampPos(p)
 	if type(p) ~= "table" then return nil end
-	local x, y = p.x, p.y
-	if type(x) ~= "number" or type(y) ~= "number" or x ~= x or y ~= y then return nil end
-	if x == math.huge or x == -math.huge or y == math.huge or y == -math.huge then return nil end
-	return { x = math.min(1, math.max(0, x)), y = math.min(1, math.max(0, y)) }
+	local x, y = HB.Clamp(p.x, 0, 1), HB.Clamp(p.y, 0, 1)
+	if x and y then return { x = x, y = y } end
 end
 HB.Test.ClampAuraPos = clampPos
 

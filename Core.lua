@@ -65,6 +65,21 @@ local SOUND_FALLBACK = {  -- SOUNDKIT ids from the 1.x client, used if the const
 -- ---------------------------------------------------------------- helpers
 local function secret(v) return issecretvalue and issecretvalue(v) end
 
+-- v when it is a plain number (not secret, not NaN, not infinite) within lo..hi
+-- (each bound optional, inclusive); otherwise nil
+local function finite(v, lo, hi)
+	if type(v) ~= "number" or secret(v) or v ~= v or v == math.huge or v == -math.huge then return nil end
+	if (lo and v < lo) or (hi and v > hi) then return nil end
+	return v
+end
+HB.Finite = finite
+-- a usable number v moved into lo..hi; fallback (default nil) for anything else
+function HB.Clamp(v, lo, hi, fallback)
+	v = finite(v)
+	if not v then return fallback end
+	return math.min(hi, math.max(lo, v))
+end
+
 local function str(v)
 	if v == nil or secret(v) or type(v) ~= "string" or v == "" then return nil end
 	return v
@@ -112,8 +127,8 @@ end
 function HB.HeaderName(n)
 	local key = HB.Norm(n)
 	if not key then return n end
-	for _, u in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
-		if UnitExists(u) and HB.Norm(HB.UnitIdent(u)) == key then
+	for _, u in ipairs(HB.PartyUnits(true)) do
+		if HB.Norm(HB.UnitIdent(u)) == key then
 			local ok, name, server = pcall(UnitName, u)
 			if ok and type(name) == "string" and not HB.secret(name) and name ~= "" then
 				if type(server) == "string" and not HB.secret(server) and server ~= "" then return name .. "-" .. server end
@@ -148,8 +163,7 @@ function HB.IAmLeader() return HB.IsLeaderName(HB.UnitIdent("player")) end
 -- the screen's size in UI units, or nil before it has one
 function HB.ScreenSize()
 	local w, h = UIParent:GetWidth(), UIParent:GetHeight()
-	if type(w) == "number" and type(h) == "number" and w == w and h == h and w > 0 and h > 0
-		and w < math.huge and h < math.huge then return w, h end
+	if finite(w) and finite(h) and w > 0 and h > 0 then return w, h end
 end
 
 -- a team member who is in my group (someone to send team things to)
@@ -350,6 +364,8 @@ HB.formatToPattern = formatToPattern
 function HB.GroupStatus()
 	if not IsInGroup() then return "solo", "", {} end
 	local raid = IsInRaid()
+	-- every slot, not only up to the group size: the count found is checked against
+	-- GetNumGroupMembers below, so a gap in the raid tokens reads as "uncertain"
 	local units = { "player" }
 	for i = 1, raid and 40 or 4 do units[#units + 1] = raid and ("raid" .. i) or ("party" .. i) end
 	local unknown = HB.Norm(UNKNOWNOBJECT or "Unknown")
@@ -436,9 +452,9 @@ function HB.InTeamOrder(name)
 	return false
 end
 
--- party1-4 that exist, in order (in a raid: my own subgroup)
-local function partyUnits()
-	local out = {}
+-- party1-4 that exist, in order (in a raid: my own subgroup); "player" first with withMe
+local function partyUnits(withMe)
+	local out = (withMe and UnitExists("player")) and { "player" } or {}
 	for i = 1, 4 do
 		local u = "party" .. i
 		if UnitExists(u) then out[#out + 1] = u end
@@ -446,17 +462,6 @@ local function partyUnits()
 	return out
 end
 HB.PartyUnits = partyUnits
--- the other team members in my party (never raid members, never outsiders)
-local function teamMembersInGroup()
-	local out = {}
-	if not IsInGroup() or IsInRaid() then return out end
-	for _, u in ipairs(partyUnits()) do
-		local ident = HB.UnitIdent(u)
-		if ident and isTeamName(ident) then out[#out + 1] = ident end
-	end
-	return out
-end
-HB.TeamMembersInGroup = teamMembersInGroup
 -- The units of my group that exist, in order: party1-4, or raid1-N in a raid (the
 -- raid units include the player). Empty solo.
 local function groupUnits()
@@ -471,16 +476,19 @@ local function groupUnits()
 end
 HB.GroupUnits = groupUnits
 
--- the other team members in my party or raid, by name
-function HB.TeamMembersHere()
+-- The other team members in my group by name, never me, never outsiders. scope:
+-- "party" (empty in a raid), "raid" (empty outside a raid) or "any".
+local function teamMembersInGroup(scope)
 	local out = {}
+	if not IsInGroup() or (scope == "party" and IsInRaid()) or (scope == "raid" and not IsInRaid()) then return out end
 	local me = HB.Norm(HB.UnitIdent("player"))
 	for _, u in ipairs(groupUnits()) do
 		local ident = HB.UnitIdent(u)
-		if ident and isTeamName(ident) and HB.Norm(ident) ~= me then out[#out + 1] = HB.Norm(ident) end
+		if ident and isTeamName(ident) and HB.Norm(ident) ~= me then out[#out + 1] = ident end
 	end
 	return out
 end
+HB.TeamMembersInGroup = teamMembersInGroup
 
 -- the party or raid unit of that name among the other members of my group, or nil
 local function groupUnit(name)
@@ -632,16 +640,13 @@ function HB.SetTeamFromGroup(confirmedKey)
 		return
 	end
 	local me = clean(HB.UnitIdent("player"))
-	local units = { "player", "party1", "party2", "party3", "party4" }
 	local list, new = {}, {}
-	for _, u in ipairs(units) do
-		if UnitExists(u) then
-			local name = clean(HB.UnitIdent(u))
-			if name ~= "" then
-				local role = HB.RoleOf(name)
-				list[#list + 1] = { name = name, role = role }
-				if u ~= "player" and not isTeamName(name) then new[#new + 1] = shortName(name) end
-			end
+	for _, u in ipairs(partyUnits(true)) do
+		local name = clean(HB.UnitIdent(u))
+		if name ~= "" then
+			local role = HB.RoleOf(name)
+			list[#list + 1] = { name = name, role = role }
+			if u ~= "player" and not isTeamName(name) then new[#new + 1] = shortName(name) end
 		end
 	end
 	if #new > 0 and confirmedKey ~= key then
@@ -1152,7 +1157,7 @@ local function sendStats()
 	end
 	if mixedParty() then
 		if not isTeamName(HB.UnitIdent("player")) then return end
-		for _, name in ipairs(teamMembersInGroup()) do
+		for _, name in ipairs(teamMembersInGroup("party")) do
 			-- its own key: a copy from the leader-only route (raid, uncertain) never
 			-- merges into this one and keeps the wrong check
 			enqueue(lastStatsMsg, name, "Sm>" .. HB.Norm(name), nil, nil, function()
@@ -1173,21 +1178,11 @@ end
 -- window size (the team's biggest window is the main window, Profiles.lua) goes to
 -- each other team member in the raid by whisper. A team-only raid has it in S.
 local function raidMixed() return IsInRaid() and HB.GroupStatus() ~= "team" end
-local function teamMembersInRaid()
-	local out = {}
-	if not IsInRaid() then return out end
-	local me = HB.Norm(HB.UnitIdent("player"))
-	for _, u in ipairs(groupUnits()) do
-		local ident = HB.UnitIdent(u)
-		if ident and isTeamName(ident) and HB.Norm(ident) ~= me then out[#out + 1] = ident end
-	end
-	return out
-end
 local function sendArea()
 	if not raidMixed() or not isTeamName(HB.UnitIdent("player")) then return end
 	local area = HB.Profiles and HB.Profiles.MyArea()
 	local msg = "V|" .. (area and tostring(area) or "")
-	for _, name in ipairs(teamMembersInRaid()) do
+	for _, name in ipairs(teamMembersInGroup("raid")) do
 		enqueue(msg, name, "V>" .. HB.Norm(name), nil, nil, function()
 			return raidMixed() and isTeamName(HB.UnitIdent("player")) and isTeamName(name) and inGroup(name)
 		end)
@@ -1449,7 +1444,8 @@ local function checkRoute()
 	if IsInGroup() then
 		local raid = IsInRaid()
 		local names = {}
-		for _, n in ipairs(HB.TeamMembersHere()) do
+		for _, ident in ipairs(teamMembersInGroup("any")) do
+			local n = HB.Norm(ident)
 			local u = groupUnit(n)
 			names[#names + 1] = n .. ((u and UnitIsConnected and UnitIsConnected(u) == false) and "~off" or "")
 		end
@@ -1641,7 +1637,7 @@ end
 local function inRange(key, value)
 	local r = RANGES[key]
 	local n = r and type(value) == "string" and #value <= 200 and value:match("^%d+$") and tonumber(value)
-	return n and n < math.huge and n >= r[1] and n <= (r[2] or math.huge) or false
+	return n and finite(n, r[1], r[2]) ~= nil or false
 end
 
 function HB.NewModule(id, def)
@@ -1903,9 +1899,9 @@ function HB.CheckOption(key, value)
 	if CHOICES[key] then
 		if not (CHOICES[key][value] or inRange(key, value)) then return nil end
 	elseif key == "partyScale" then
-		value = tonumber(value)
-		if not value or value ~= value or value == math.huge or value == -math.huge then return nil end
-		value = math.floor(math.min(SCALE_MAX, math.max(SCALE_MIN, value)) * 100 + 0.5) / 100
+		value = HB.Clamp(tonumber(value), SCALE_MIN, SCALE_MAX)
+		if not value then return nil end
+		value = math.floor(value * 100 + 0.5) / 100
 	elseif type(default) == "boolean" then
 		value = value and true or false
 	elseif type(default) == "string" then

@@ -128,7 +128,7 @@ local function abandon(q)
 end
 
 -- ---------------------------------------------------------------- leader
-local function teamInGroup() return #HB.TeamMembersHere() > 0 end
+local function teamInGroup() return #HB.TeamMembersInGroup("any") > 0 end
 
 local function capture()
 	if abandoning then return end

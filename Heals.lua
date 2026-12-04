@@ -44,7 +44,7 @@ local function spellName(id)
 end
 -- a size usable in arithmetic: a plain finite positive number
 local function goodSize(v)
-	return type(v) == "number" and not secret(v) and v == v and v > 0 and v < 1000000
+	return HB.Finite(v) ~= nil and v > 0 and v < 1000000
 end
 local function isSupported(id)
 	if not supported then
@@ -185,8 +185,8 @@ local function resolve(name)
 	if type(name) ~= "string" or name == "" or HB.secret(name) then return nil end
 	local key = HB.Norm(name)
 	local found
-	for _, u in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
-		local ident = UnitExists(u) and HB.UnitIdent(u)
+	for _, u in ipairs(HB.PartyUnits(true)) do
+		local ident = HB.UnitIdent(u)
 		if ident then
 			local short = HB.ShortName(ident)
 			local bare = not name:find("-", 1, true)
@@ -209,7 +209,7 @@ local function route()
 	if status == "team" then return { "group" } end
 	if status == "mixed" then
 		if not HB.IsTeamName(HB.UnitIdent("player")) then return nil end
-		local list = HB.TeamMembersInGroup()
+		local list = HB.TeamMembersInGroup("party")
 		return #list > 0 and list or nil
 	end
 	if HB.IAmLeader() then return nil end
@@ -251,7 +251,7 @@ local function stopCast(guid)
 		HB.Whisper(to, stop, nil, nil, function() return private(to) end)
 	end
 	local function tellTeam()
-		for _, name in ipairs(HB.TeamMembersInGroup()) do tell(name) end
+		for _, name in ipairs(HB.TeamMembersInGroup("party")) do tell(name) end
 	end
 	local function teamOnly() return IsInGroup() and not IsInRaid() and HB.GroupStatus() == "team" end
 	for to in pairs(c.routes) do

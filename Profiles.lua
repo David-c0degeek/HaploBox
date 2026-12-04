@@ -357,9 +357,7 @@ end
 local POINTS = {}
 for p in ("TOPLEFT TOP TOPRIGHT LEFT CENTER RIGHT BOTTOMLEFT BOTTOM BOTTOMRIGHT"):gmatch("%S+") do POINTS[p] = true end
 
-local function finite(v, lo, hi)
-	if type(v) == "number" and v == v and v >= lo and v <= hi then return v end
-end
+local finite = HB.Finite
 local function point(p)
 	if type(p) ~= "table" or not POINTS[p[1]] or not POINTS[p[2]] then return nil end
 	local x, y = finite(p[3], -10000, 10000), finite(p[4], -10000, 10000)

@@ -259,7 +259,7 @@ function HB.MeterTitleClick(i, button)
 	end
 end
 
-local function clamp(v, lo, hi) return math.min(hi, math.max(lo, v)) end
+local clamp = HB.Clamp
 local function height(n) return TITLEH + n * ROWH + 16 end
 
 -- the saved top-left corner of window i, or nil (the default place)
@@ -271,8 +271,8 @@ end
 -- corner itself is never rewritten)
 local function onScreen(l, t, wd, h)
 	local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
-	if sw then l = clamp(l, 0, math.max(0, sw - wd)) end
-	if sh then t = clamp(t, math.min(h, sh), sh) end
+	if sw then l = clamp(l, 0, math.max(0, sw - wd), 0) end
+	if sh then t = clamp(t, math.min(h, sh), sh, math.min(h, sh)) end
 	return l, t
 end
 -- the largest size that keeps a window standing at corner l, t on the screen (its
@@ -290,7 +290,7 @@ end
 -- a width and row count within the bounds and the room at corner l, t
 local function fit(wd, n, l, t)
 	local maxW, maxN = caps(l, t)
-	return clamp(wd, MINW, maxW), clamp(n, MINROWS, maxN)
+	return clamp(wd, MINW, maxW, MINW), clamp(n, MINROWS, maxN, MINROWS)
 end
 -- ---------------------------------------------------------------- docking
 -- Windows click together in unlock mode: a window docked to another (meterDock) hangs
@@ -393,7 +393,7 @@ local function place(i)
 	-- a unit: all of it on the screen when it fits; one bigger than the screen may
 	-- move as far as its overflow, so every member can be brought into view
 	local minX, maxX, minY, maxY = extent(i)
-	local function within(v, a, b) return clamp(v, math.min(a, b), math.max(a, b)) end
+	local function within(v, a, b) return clamp(v, math.min(a, b), math.max(a, b), math.min(a, b)) end
 	if sw then l = within(l, -minX, sw - maxX) end
 	if sh then t = within(t, -minY, sh - maxY) end
 	w:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)

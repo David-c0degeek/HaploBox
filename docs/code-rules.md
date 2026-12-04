@@ -24,9 +24,10 @@ checks the ones a tool can check; the review checks the rest.
 | Need | Use | Where |
 |---|---|---|
 | Run something once combat ends | `HB.AfterCombat(key, fn)`, `HB.CancelAfterCombat(key)` | Core.lua |
-| Party units that exist | `HB.PartyUnits()` | Core.lua |
+| Party units that exist (the player first with `true`) | `HB.PartyUnits(withMe)` | Core.lua |
 | Party or raid units that exist | `HB.GroupUnits()` | Core.lua |
-| Team members in my party | `HB.TeamMembersInGroup()` | Core.lua |
+| Team members in my group, never me | `HB.TeamMembersInGroup("party" \| "raid" \| "any")` | Core.lua |
+| A usable number (not secret, NaN or infinite), in bounds | `HB.Finite(v, lo, hi)`, `HB.Clamp(v, lo, hi, fallback)` | Core.lua |
 | Compare names | `HB.Norm(name)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |

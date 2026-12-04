@@ -193,14 +193,12 @@ local function teamTank()
 	if status ~= "team" and status ~= "mixed" then return nil end
 	if not HB.InTeamOrder(HB.UnitIdent("player")) then return nil end
 	local tank, token
-	for _, unit in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
-		if UnitExists(unit) then
-			local name = HB.UnitIdent(unit)
-			if not name then return nil end
-			if HB.InTeamOrder(name) and HB.RoleOf(name) == "tank" then
-				if tank then return nil end
-				tank, token = name, unit
-			end
+	for _, unit in ipairs(HB.PartyUnits(true)) do
+		local name = HB.UnitIdent(unit)
+		if not name then return nil end
+		if HB.InTeamOrder(name) and HB.RoleOf(name) == "tank" then
+			if tank then return nil end
+			tank, token = name, unit
 		end
 	end
 	return tank, token

@@ -102,8 +102,7 @@ end
 local function followerUnits()
 	local out = {}
 	if not (HB.db.hazardFollowers and HB.IAmLeader()) or IsInRaid() then return out end
-	for i = 1, 4 do
-		local u = "party" .. i
+	for _, u in ipairs(HB.PartyUnits()) do
 		local n = HB.UnitIdent(u)
 		if type(n) == "string" and not HB.secret(n) and HB.IsTeamName(n) then out[#out + 1] = { unit = u, who = HB.Norm(n) } end
 	end

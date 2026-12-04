@@ -214,11 +214,7 @@ local function onlineMembers()
 		end
 	end
 	add("player")
-	if IsInRaid() then
-		for i = 1, GetNumGroupMembers() do add("raid" .. i) end
-	elseif IsInGroup() then
-		for i = 1, 4 do add("party" .. i) end
-	end
+	for _, u in ipairs(HB.GroupUnits()) do add(u) end
 	return out
 end
 

@@ -210,8 +210,7 @@ function HB.WantedView()
 end
 local function horizontal() return healer() and HB.db.teamMiniRow and true or false end
 local function dim(v, lo, hi, default)
-	if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then v = default end
-	return math.min(hi, math.max(lo, v))
+	return HB.Clamp(HB.Finite(v) or default, lo, hi)
 end
 local function sizeKeys()
 	if simple() then return "teamSimpleW", "teamSimpleH" end
