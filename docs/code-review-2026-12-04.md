@@ -2,7 +2,7 @@
 
 Whole-codebase review of the addon (all Lua files, with tests and docs checked for drift) at commit 26ff5c5. Report first; fixes land as separate reviewed changes. Claude reviewed Core, Profiles, Options, Widgets, Style, Unlock, ProfileShare, Lead, Whispers, Alerts, Death, Flights, QuestTracker, Quests, Loot and Tooltips. Codex reviewed Party, ClickCast, ClickBind, Cast, SpellMacros, Dispels, Auras, Heals, Indicators, Pets, Supplies, Nodes, Hazards, HazardData and Meters, against the exact Forever 1.60.1 client source. Findings already in docs/cleanup-audit-2026-12-03.md are not repeated.
 
-Status: every **now** item is fixed and reviewed, in five changes after this report. The last one adds the shared helpers: HB.GroupUnits (Core team lists, group unit lookup, Profiles), HB.CleanField (focus name, quest abandon, flight messages), one S.ClassColor (Party, Options, Meters, Tooltips, Dispels), HB.ShortName (Options, Heals) and HB.secret (Tooltips, Meters). Quests checks for the team through HB.TeamMembersHere. The **later** items stay open.
+Status: every **now** item is fixed and reviewed, in five changes after this report. The last one adds the shared helpers: HB.GroupUnits (Core team lists, group unit lookup, Profiles), HB.CleanField (focus name, quest abandon, flight messages), one S.ClassColor (Party, Options, Meters, Tooltips, Dispels), HB.ShortName (Options, Heals) and HB.secret (Tooltips, Meters). Quests checks for the team through HB.TeamMembersHere. The **later** items were then decided by the owner and done too (marked "done later"); two still want an in-game check (27, E3).
 
 Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-data care or an in-game check, **won't** = left as is, with the reason.
 
@@ -29,26 +29,26 @@ Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-d
 | 17 | Indicators.lua:63, Heals.lua:292, Auras.lua:19, 34-37 | Possibly secret values compared before the secret check; an aura result indexed outside its protected read | Check secret first; read inside pcall like Pets.lua | now |
 | 18 | Meters.lua:230 | A failed paint hides rows but keeps the old death footer | Reset the footer too | now |
 | 19 | Nodes.lua:592-599 | An approximate node upgraded to exact keeps its approximate coordinates | Take the exact coordinates with the source; keep exact ones on a later approximate report | now |
-| 20 | Profiles.lua use() | A profile switch caused by a teammate's message closes unlock mode | Hold the switch while unlock mode is open, as in combat | later: needs a transition plan (when role settings apply, recheck on close) |
-| 21 | Profiles.lua Rename/Delete | The profile-share undo backup is not re-keyed | Re-key on rename, drop on delete | later: the backup holds before/after values; needs a compatibility design |
+| 20 | Profiles.lua use() | A profile switch caused by a teammate's message closes unlock mode | Hold the switch while unlock mode is open, as in combat | done later (owner: wait): an automatic switch waits while unlock mode is open and is looked at again when it closes; the player's own pick switches at once |
+| 21 | Profiles.lua Rename/Delete | The profile-share undo backup is not re-keyed | Re-key on rename, drop on delete | done later: the undo record follows a rename (stale records under the new name dropped) and forgets a deleted profile |
 | 22 | Core.lua autoLeaveWithLeader | Acts on a roster that is not readable yet (Unknown name, party to raid) | Skip while GroupStatus is uncertain | now |
-| 23 | Core.lua myRealm | Read once at file load; before login it can be nil and fall back to a hyphenated realm name | Resolve on first use after login | later: verify on a hyphenated realm |
-| 24 | Core.lua pendingTeam | A later offer replaces the waiting one, so Accept may take the last arrival | Tie Accept to the offer shown | later: protocol change |
-| 25 | Widgets.lua UI.Ask | A new question silently cancels the one on screen (leader offer vs profile offer) | Queue questions | later: UI behaviour |
+| 23 | Core.lua myRealm | Read once at file load; before login it can be nil and fall back to a hyphenated realm name | Resolve on first use after login | done later: the game's normalized realm name is kept once readable; before that the plain name without spaces or hyphens stands in |
+| 24 | Core.lua pendingTeam | A later offer replaces the waiting one, so Accept may take the last arrival | Tie Accept to the offer shown | done later (owner: first offer stays): another leader's offer is ignored with a chat line while one waits; the popup answers only the offer it shows |
+| 25 | Widgets.lua UI.Ask | A new question silently cancels the one on screen (leader offer vs profile offer) | Queue questions | done later: questions wait in line; the same id takes its place |
 | 26 | Lead.lua handCrown | Party lead is not passed while a name reads Unknown, with no retry and no hint | Retry a few times, then print the hint | done later (a follow-up change) |
-| 27 | Quests.lua:239 | QuestLogPushQuest() without the index | Pass the index | later: in-game check |
+| 27 | Quests.lua:239 | QuestLogPushQuest() without the index | Pass the index | done later: pushed by the quest's log index, looked up when it is shared; in-game check open |
 | 28 | Unlock.lua grid | Grid built once; stale after a resolution or UI scale change | Rebuild on open when the size changed | done later (a follow-up change) |
 
 ## Duplication
 
 | # | Copies | Survivor | Triage |
 |---|---|---|---|
-| D1 | Group member loops: Core (teamMembersInGroup, teamMembersInRaid, TeamMembersHere), Profiles present(), Quests teamInGroup, Party unitForName, Cast partyToken, Lead units/crownToken | HB.GroupUnit plus one team-members helper with scope and online options | now for Core, Profiles, Quests; later for the secure-button code in Party, Cast and Lead |
+| D1 | Group member loops: Core (teamMembersInGroup, teamMembersInRaid, TeamMembersHere), Profiles present(), Quests teamInGroup, Party unitForName, Cast partyToken, Lead units/crownToken | HB.GroupUnit plus one team-members helper with scope and online options | now for Core, Profiles, Quests; done later for Party, Cast and Lead through HB.PartyUnits / HB.GroupUnit, same tokens and order |
 | D2 | Class colours: Options classText, Party classColor, Style S.ClassColor | S.ClassColor with Party's fallback chain | now |
 | D3 | Short names: Options short, Heals | HB.ShortName | now |
 | D4 | secret: Tooltips local, Meters wrapper | HB.secret | now |
 | D5 | Pipe stripping: Quests clean, Flights, Core clean | one HB.CleanField | now |
-| D6 | Combat-deferral flags in Profiles, ProfileShare, Core, Unlock | one HB.AfterCombat(key, fn) | later |
+| D6 | Combat-deferral flags in Profiles, ProfileShare, Core, Unlock | one HB.AfterCombat(key, fn) | done later for the team and profile offers; Profiles' waiting (shown in the settings), Lead's sequence-checked crown and the event-driven redraws stay |
 | D7 | Outside-click closing in Widgets and Options | UI.CloseOnOutsideClick | done later (a follow-up change) |
 | D8 | CHOICES in Core repeats the items' choices; module choices are not checked on import | build allowed values from items | done later: HB.RegisterChoices from module and settings-window items; every choice key checked, also on import; preset lists with a range (trade reserve, decurse square size) keep other whole numbers in range |
 | D9 | Dispels computes the cure plan twice per update | reuse the first | now |
@@ -62,7 +62,7 @@ Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-d
 | X2b | HB.OptionsSelect | won't: kept as a public macro alias (cleanup audits of 2026-12-02 and 2026-12-03) |
 | X3 | Lead.lua NaN check on an integer capture | now |
 | X4 | Profiles numeric branch never used | now |
-| X5 | Legacy layout-share undo (uiBackup, ShareUndo, shareNewest, shareLastId) | later: touches saved data |
+| X5 | Legacy layout-share undo (uiBackup, ShareUndo, shareNewest, shareLastId) | done later (owner: remove): removed at load, code gone |
 | X6 | Stale comments: Core protocol table (N, I, whisper kinds), Lead header ("someone outside the team"), Lead help ("Shift-drag"), Quests header (B results), Options header (settings per account, cycle), Core leader-change comment | now |
 | X7 | Options "nodes" page special case | won't: deliberate and tested (Gathering is off by default; /hb options nodes then opens Parts on or off, where it can be switched on) |
 | X8 | ClickBind replaces the button's hover scripts | now: hook instead |
@@ -73,7 +73,7 @@ Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-d
 |---|---|---|
 | E1 | Death.lua polls 10 times a second, leader check first | now: cheap check first |
 | E2 | Profiles and Options refresh the settings views on every roster, connection and name event | done later: one coalesced redraw per burst (Options events and Profiles checks share it); ClickCast redraws only when a change waited for combat |
-| E3 | Tooltips restyle up to three times per show | later: in-game check |
+| E3 | Tooltips restyle up to three times per show | done later: each hook does its own part (background, lines); in-game check open |
 
 ## Runtime checks for the owner (not defects yet)
 

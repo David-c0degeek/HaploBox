@@ -309,3 +309,52 @@ test("before login only the plain realm name is known: a name with my realm stil
 	GetNormalizedRealmName = savedN
 	W.realm = savedRealm
 end)
+
+test("after combat: one call per key in the order first asked; cancel, replace, re-ask and errors", function()
+	login({}, standardTeam("Haplo"))
+	local ran = {}
+	W.combat = true
+	HB.AfterCombat("a", function() ran[#ran + 1] = "a" HB.CancelAfterCombat("c") HB.AfterCombat("a", function() ran[#ran + 1] = "a again" end) end)
+	HB.AfterCombat("b", function() error("broken b") end)
+	HB.AfterCombat("c", function() ran[#ran + 1] = "c" end)
+	HB.AfterCombat("d", function() ran[#ran + 1] = "d old" end)
+	HB.AfterCombat("d", function() ran[#ran + 1] = "d" end)
+	local errs = {}
+	local savedHandler = geterrorhandler
+	geterrorhandler = function() return function(e) errs[#errs + 1] = tostring(e) end end
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(table.concat(ran, ","), "a,d", "in order; c cancelled by a; d replaced in its place")
+	eq(#errs, 1, "the error reported")
+	assert(errs[1]:find("broken b"), errs[1])
+	fire("PLAYER_REGEN_ENABLED")
+	eq(table.concat(ran, ","), "a,d,a again", "a's re-ask waited for the next end of combat")
+	fire("PLAYER_REGEN_ENABLED")
+	eq(#ran, 3, "nothing runs twice")
+	geterrorhandler = savedHandler
+end)
+
+test("after combat: cancel and re-ask before or during the drain never runs a key twice or early", function()
+	login({}, standardTeam("Haplo"))
+	local ran = {}
+	W.combat = true
+	HB.AfterCombat("x", function() ran[#ran + 1] = "x1" end)
+	HB.CancelAfterCombat("x")
+	HB.AfterCombat("x", function() ran[#ran + 1] = "x2" HB.AfterCombat("x", function() ran[#ran + 1] = "x3" end) end)
+	HB.AfterCombat("a", function()
+		ran[#ran + 1] = "a"
+		HB.CancelAfterCombat("b")
+		HB.AfterCombat("b", function() ran[#ran + 1] = "b new" end)
+	end)
+	HB.AfterCombat("b", function() ran[#ran + 1] = "b old" end)
+	local savedHandler = geterrorhandler
+	geterrorhandler = function() return function() error("the handler itself fails") end end
+	HB.AfterCombat("c", function() error("c fails") end)
+	HB.AfterCombat("d", function() ran[#ran + 1] = "d" end)
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(table.concat(ran, ","), "x2,a,d", "x once, b neither old nor new now; a failing handler stops nothing")
+	fire("PLAYER_REGEN_ENABLED")
+	eq(table.concat(ran, ","), "x2,a,d,x3,b new", "the re-asks at the next end of combat, in order")
+	geterrorhandler = savedHandler
+end)

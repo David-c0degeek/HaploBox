@@ -589,3 +589,20 @@ test("a callback that asks, hides that, and asks again: its last question still 
 	clickPopup(1)
 	eq(W.popup, nil, "nothing after")
 end)
+
+test("a profile offer and then a team offer in combat: neither shows until combat ends, then in the order they came", function()
+	local got = fromElya()
+	asHaplo()
+	party("Elya", "Mallory")
+	W.combat = true
+	deliver(got)
+	addon("Mallory", "M|Mallory|Mallory=tank;Haplo=none;Elya=none")
+	eq(W.popup, nil, "nothing in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	assert(W.popup and W.popup.text:find("sends profiles"), "the profile offer first: " .. tostring(W.popup and W.popup.text))
+	clickPopup(2)
+	assert(W.popup and W.popup.text:find("Mallory wants to lead"), "then the team offer")
+	clickPopup(1)
+	eq(HB.Leader(), "Mallory", "the team offer answered is Mallory's")
+end)

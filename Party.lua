@@ -142,9 +142,7 @@ function HB.TeamOrder()
 	-- group members who are not in the team list (a swapped-in toon) still get a row
 	if IsInGroup() and not IsInRaid() then
 		add(HB.UnitIdent("player"))
-		for i = 1, 4 do
-			if UnitExists("party" .. i) then add(HB.UnitIdent("party" .. i)) end
-		end
+		for _, u in ipairs(HB.PartyUnits()) do add(HB.UnitIdent(u)) end
 	end
 	return out
 end
@@ -153,18 +151,7 @@ local function unitForName(name)
 	local key = HB.Norm(name)
 	if not key then return nil end
 	if HB.Norm(HB.UnitIdent("player")) == key then return "player" end
-	if not IsInGroup() then return nil end
-	if IsInRaid() then
-		for i = 1, GetNumGroupMembers() do
-			local u = "raid" .. i
-			if HB.Norm(HB.UnitIdent(u)) == key then return u end
-		end
-	else
-		for i = 1, 4 do
-			local u = "party" .. i
-			if UnitExists(u) and HB.Norm(HB.UnitIdent(u)) == key then return u end
-		end
-	end
+	return HB.GroupUnit(name)   -- party1-4, or raid1-N in a raid
 end
 
 local function sharedPrefix(names)

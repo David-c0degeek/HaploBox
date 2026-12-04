@@ -433,13 +433,22 @@ function HB.InTeamOrder(name)
 	return false
 end
 
+-- party1-4 that exist, in order (in a raid: my own subgroup)
+local function partyUnits()
+	local out = {}
+	for i = 1, 4 do
+		local u = "party" .. i
+		if UnitExists(u) then out[#out + 1] = u end
+	end
+	return out
+end
+HB.PartyUnits = partyUnits
 -- the other team members in my party (never raid members, never outsiders)
 local function teamMembersInGroup()
 	local out = {}
 	if not IsInGroup() or IsInRaid() then return out end
-	for i = 1, 4 do
-		local u = "party" .. i
-		local ident = UnitExists(u) and HB.UnitIdent(u)
+	for _, u in ipairs(partyUnits()) do
+		local ident = HB.UnitIdent(u)
 		if ident and isTeamName(ident) then out[#out + 1] = ident end
 	end
 	return out
@@ -448,11 +457,11 @@ HB.TeamMembersInGroup = teamMembersInGroup
 -- The units of my group that exist, in order: party1-4, or raid1-N in a raid (the
 -- raid units include the player). Empty solo.
 local function groupUnits()
+	if not IsInGroup() then return {} end
+	if not IsInRaid() then return partyUnits() end
 	local out = {}
-	if not IsInGroup() then return out end
-	local raid = IsInRaid()
-	for i = 1, raid and GetNumGroupMembers() or 4 do
-		local u = raid and ("raid" .. i) or ("party" .. i)
+	for i = 1, GetNumGroupMembers() do
+		local u = "raid" .. i
 		if UnitExists(u) then out[#out + 1] = u end
 	end
 	return out
@@ -1730,17 +1739,16 @@ end
 -- A team offer from a new leader shows an Accept / Decline popup on this toon, after
 -- combat if it arrives in combat. /hb accept and the key binding do the same.
 local OFFER_POPUP = "HAPLOBOX_TEAM_OFFER"
-local offerAfterCombat = false
 
 function HB.ShowTeamOffer()
 	local leader, names = HB.PendingTeamText()
 	if not leader or not HB.UI then return end
 	if InCombatLockdown() then
 		HB.UI.HideAsk(OFFER_POPUP)   -- an older text never stays up for a newer offer
-		offerAfterCombat = true      -- shown by PLAYER_REGEN_ENABLED
+		HB.AfterCombat("teamOffer", HB.ShowTeamOffer)
 		return
 	end
-	offerAfterCombat = false
+	HB.CancelAfterCombat("teamOffer")
 	-- the popup answers the offer it shows, and no other
 	local shown = pendingTeam
 	HB.UI.Ask({  -- a newer offer from the same leader takes this one's place
@@ -1753,14 +1761,45 @@ function HB.ShowTeamOffer()
 end
 
 function HB.HideTeamOffer()
-	offerAfterCombat = false
+	HB.CancelAfterCombat("teamOffer")
 	if HB.UI then HB.UI.HideAsk(OFFER_POPUP) end
 end
 
+-- ---------------------------------------------------------------- after combat
+-- One call per key that waits for the end of combat; a later call for the same key
+-- takes its place. They run once combat ends, in the order they were first asked for.
+local afterCombat, afterOrder = {}, {}   -- key -> its waiting entry; entries in order
+function HB.AfterCombat(key, fn)
+	local e = afterCombat[key]
+	if e then e.fn = fn return end   -- the same key again: its call changes, its place stays
+	e = { key = key, fn = fn }
+	afterCombat[key] = e
+	afterOrder[#afterOrder + 1] = e
+end
+function HB.CancelAfterCombat(key) afterCombat[key] = nil end
+-- Runs the entries that waited when this drain started, each only while it is still
+-- its key's entry (a cancel drops it; a new ask is a new entry for the next end of
+-- combat). An error in one is reported and the rest still run.
+local function runAfterCombat()
+	local order = afterOrder
+	afterOrder = {}
+	for _, e in ipairs(order) do
+		if afterCombat[e.key] == e then
+			afterCombat[e.key] = nil
+			local ok, err = pcall(e.fn)
+			if not ok then
+				local h = geterrorhandler and geterrorhandler()
+				if not (h and pcall(h, err)) then print_("after combat: " .. tostring(err)) end
+			end
+		end
+	end
+end
+
 function handlers.PLAYER_REGEN_ENABLED()
-	-- before the parts' handlers: a profile switch that waited comes first
+	-- before the parts' handlers: a profile switch that waited comes first, then what
+	-- waited for the end of combat (team and profile offers, in the order they came)
 	if HB.Profiles then HB.Profiles.CombatEnded() end
-	if offerAfterCombat then HB.ShowTeamOffer() end
+	runAfterCombat()
 	if supplyWait then flushStats() end  -- supply counts held during the fight
 end
 

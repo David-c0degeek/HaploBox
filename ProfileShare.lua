@@ -252,7 +252,7 @@ local function accept(data)
 	local o = offer
 	if not o or (data and data ~= o) then return end  -- a popup for an older offer
 	if InCombatLockdown() then
-		o.waiting = true  -- PLAYER_REGEN_ENABLED shows it again
+		HB.AfterCombat("profileOffer", showOffer)  -- shown again when combat ends
 		HB.print("not in combat: the profiles popup comes back after combat")
 		return
 	end
@@ -278,8 +278,8 @@ end
 
 function showOffer()
 	if not offer then return end
-	if InCombatLockdown() then offer.waiting = true return end  -- PLAYER_REGEN_ENABLED shows it
-	offer.waiting = false
+	if InCombatLockdown() then HB.AfterCombat("profileOffer", showOffer) return end
+	HB.CancelAfterCombat("profileOffer")
 	offer.shown = describe(offer.batch)
 	local from = HB.ShortName(offer.sender)
 	if short(offer.shown) ~= offer.shown then HB.print("profiles from " .. from .. ": " .. offer.shown:gsub("\n", "; ")) end
@@ -371,5 +371,4 @@ function HB.ProfileOffer() return offer end
 
 function M:OnEnable()
 	self:RegisterComm("G", onPiece)
-	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if offer and offer.waiting then showOffer() end end)
 end

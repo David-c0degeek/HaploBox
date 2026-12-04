@@ -153,9 +153,8 @@ end
 -- ---------------------------------------------------------------- state
 local function partyToken(name)
 	local key = HB.Norm(name)
-	for i = 1, 4 do
-		local u = "party" .. i
-		if UnitExists(u) and HB.Norm(HB.UnitIdent(u)) == key then return u end
+	for _, u in ipairs(HB.PartyUnits()) do
+		if HB.Norm(HB.UnitIdent(u)) == key then return u end
 	end
 end
 

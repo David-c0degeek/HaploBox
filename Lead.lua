@@ -116,9 +116,8 @@ local function crownToken(sender)
 	local status = HB.GroupStatus()
 	if status ~= "team" and status ~= "mixed" then return end
 	local key, token = HB.Norm(sender), nil
-	for i = 1, 4 do
-		local u = "party" .. i
-		if UnitExists(u) and HB.Norm(HB.UnitIdent(u)) == key then
+	for _, u in ipairs(HB.PartyUnits()) do
+		if HB.Norm(HB.UnitIdent(u)) == key then
 			if token then return end  -- two fit: do nothing
 			token = u
 		end
@@ -145,12 +144,9 @@ end
 -- handover accepted in combat passes it when combat ends.
 -- a party member whose name the game does not know yet ("Unknown")
 local function nameUnknown()
-	for i = 1, 4 do
-		local u = "party" .. i
-		if UnitExists(u) then
-			local n = HB.Norm(HB.UnitIdent(u))
-			if not n or n == HB.Norm(UNKNOWNOBJECT or "Unknown") then return true end
-		end
+	for _, u in ipairs(HB.PartyUnits()) do
+		local n = HB.Norm(HB.UnitIdent(u))
+		if not n or n == HB.Norm(UNKNOWNOBJECT or "Unknown") then return true end
 	end
 	return false
 end
@@ -239,7 +235,7 @@ end
 
 local function units()
 	local out = { "player" }
-	for i = 1, 4 do if UnitExists("party" .. i) then out[#out + 1] = "party" .. i end end
+	for _, u in ipairs(HB.PartyUnits()) do out[#out + 1] = u end
 	return out
 end
 
