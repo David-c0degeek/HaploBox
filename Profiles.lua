@@ -28,7 +28,8 @@ local ACCOUNT = {
 P.ACCOUNT = ACCOUNT
 
 local active, why = DEFAULT, "no role"
-local waiting = false  -- a switch waits for the end of combat
+local waiting = false  -- a switch waits: for the end of combat, or for unlock mode to close
+local waitFor          -- "combat" or "unlock" while waiting
 
 local function root() return HaploBoxDB end
 local function store()
@@ -203,6 +204,9 @@ function P.Active() return active, why end
 function P.Picked() local key = me() return key and refs("profilePin")[key] end
 function P.For(role) return refs("profileFor")[role] end
 function P.Waiting() return waiting end
+function P.WaitingFor() return waiting and waitFor or nil end
+-- "after combat" or "after unlock mode", for what a waiting switch waits for
+function P.WaitText() return waitFor == "unlock" and "after unlock mode" or "after combat" end
 
 function P.List()
 	local out, rest = { DEFAULT }, {}
@@ -293,30 +297,37 @@ function P.Start()
 	local name, reason = P.Wanted()
 	local t = tableOf(name)
 	HB.FillDefaults(t)
-	HB.db, active, why, waiting = t, name, reason, false
+	HB.db, active, why, waiting, waitFor = t, name, reason, false, nil
 	lastMain = P.IsMainWindow()
 end
 
 -- Switches when the wanted profile changed; in combat when combat ends.
 function P.CombatEnded() if waiting then P.Check() end end  -- Core, before the parts
 
-function P.Check()
+-- byUser: the player's own action (a pick, a role's profile, a delete, accepted shared
+-- profiles), which switches at once; any other switch waits while unlock mode is open.
+function P.Check(byUser)
 	if not HB.db or not HaploBoxDB then return end
 	mainChanged()
 	local name, reason = P.Wanted()
 	if name == active then
-		why, waiting = reason, false
+		why, waiting, waitFor = reason, false, nil
 		-- the settings show why this profile is on, the window sizes and what waits:
 		-- redrawn once for a burst of checks
 		if HB.RefreshSettingsViewsSoon then HB.RefreshSettingsViewsSoon() end
 		return
 	end
 	if InCombatLockdown() then
-		waiting = true
+		waiting, waitFor = true, "combat"
 		if HB.RefreshSettingsViewsSoon then HB.RefreshSettingsViewsSoon() end   -- shows what waits
 		return
 	end
-	waiting = false
+	if not byUser and HB.Unlock and HB.Unlock.IsActive() then
+		waiting, waitFor = true, "unlock"   -- Unlock.Close looks again
+		if HB.RefreshSettingsViewsSoon then HB.RefreshSettingsViewsSoon() end
+		return
+	end
+	waiting, waitFor = false, nil   -- before use(): its Unlock.Close finds nothing waiting
 	use(name, reason)
 end
 
@@ -502,7 +513,7 @@ function P.Delete(name)
 	for _, key in ipairs({ "profileFor", "profilePin" }) do
 		for k, v in pairs(refs(key)) do if v == name then refs(key)[k] = nil end end
 	end
-	P.Check()
+	P.Check(true)
 	views()
 	return name
 end
@@ -533,7 +544,7 @@ function P.Pick(name)
 	local key = me()
 	if not key then return nil, "no character name yet" end
 	refs("profilePin")[key] = name
-	P.Check()
+	P.Check(true)
 	return name or "automatic"
 end
 
@@ -544,7 +555,7 @@ function P.Assign(role, name)
 	if not known then return nil, "no role " .. tostring(role) end
 	if name ~= nil and not exists(name) then return nil, "no profile " .. tostring(name) end
 	refs("profileFor")[role] = name
-	P.Check()
+	P.Check(true)
 	return name or "not set"
 end
 
@@ -553,7 +564,7 @@ function P.SetMainWindowWidth(w)
 		if x == w then
 			root().mainWindowWidth = (w ~= BIGGEST) and w or nil
 			known, unknownSince = nil, nil   -- a new setting starts fresh
-			P.Check()
+			P.Check(true)
 			return w
 		end
 	end
@@ -734,7 +745,7 @@ function P.Slash(rest)
 	end
 	if word == "" or word == "list" then
 		local name, reason = P.Active()
-		HB.print("profile: |cffffff00" .. name .. "|r (" .. reason .. (waiting and ", another after combat" or "") .. ")")
+		HB.print("profile: |cffffff00" .. name .. "|r (" .. reason .. (waiting and (", another " .. P.WaitText()) or "") .. ")")
 		HB.print("profiles: " .. table.concat(P.List(), ", "))
 		return
 	end

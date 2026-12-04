@@ -272,9 +272,26 @@ end
 
 -- ---------------------------------------------------------------- questions
 -- HaploBox's own popups, in HaploBox's look: a title, the question and two buttons.
--- One at a time: a newer question replaces the shown one, which then gets no answer.
--- Esc hides it without an answer.
+-- One at a time; the others wait in line and show in turn once the shown one is
+-- answered, hidden or closed with Esc (no answer). A question with the id of the shown
+-- or a waiting one takes that one's place.
 local askFrame, asking
+local queue = {}      -- questions waiting their turn, oldest first
+local quiet = false   -- our own Hide: not an Esc
+local hold = 0        -- > 0: between one question and the next (an answer's callback, Esc)
+local front           -- in a callback: where its own new questions go (ahead of the line)
+
+-- runs an answer's or a dismissal's callback: its new questions go first, nothing else
+-- shows meanwhile, and the next one shows afterwards, also when the callback fails
+-- (the error is then raised again)
+local function settle(fn, data)
+	local outer = front
+	hold, front = hold + 1, 1
+	local ok, err = true, nil
+	if fn then ok, err = pcall(fn, data) end
+	hold, front = hold - 1, outer
+	return ok, err
+end
 local function createAsk()
 	local f = CreateFrame("Frame", "HaploBoxQuestion", UIParent)
 	f:SetSize(380, 110)
@@ -295,10 +312,14 @@ local function createAsk()
 	f.no = UI.Button(f, "Decline", 130, 22)
 	f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 4, 10)
 	f.no:SetScript("OnClick", function() UI.Answer(false) end)
-	f:SetScript("OnHide", function()  -- Esc: no answer
+	f:SetScript("OnHide", function()  -- Esc: no answer; the next question after this frame
+		if quiet then return end
 		local a = asking
 		asking = nil
-		if a and a.q.dismiss then a.q.dismiss(a.data) end
+		local ok, err = settle(a and a.q.dismiss, a and a.data)
+		hold = hold + 1   -- the next one waits for the next frame, in line
+		C_Timer.After(0, function() hold = hold - 1 UI.ShowNextQuestion() end)
+		if not ok then error(err, 0) end
 	end)
 	f:Hide()
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxQuestion") end  -- Escape hides it
@@ -308,37 +329,87 @@ end
 -- q: id, text, accept(data), decline(data) (a click on the second button), dismiss(data)
 -- (hidden without an answer: Esc, or a newer question), acceptText, declineText, data.
 -- Keep the text short (a few lines): the buttons stay below it.
-function UI.Ask(q)
-	if not askFrame then createAsk() end
-	local old = asking
-	asking = nil
+local function hideQuietly()
+	quiet = true
 	askFrame:Hide()
-	if old and old.q.dismiss then old.q.dismiss(old.data) end
-	askFrame.text:SetText(q.text)
-	askFrame.yes:SetText(q.acceptText or ACCEPT or "Accept")
-	askFrame.no:SetText(q.declineText or DECLINE or "Decline")
+	quiet = false
+end
+
+local function present(a)
+	asking = a
+	askFrame.text:SetText(a.q.text)
+	askFrame.yes:SetText(a.q.acceptText or ACCEPT or "Accept")
+	askFrame.no:SetText(a.q.declineText or DECLINE or "Decline")
 	askFrame:SetHeight(math.max(100, (askFrame.text:GetStringHeight() or 14) + 80))
 	askFrame.title:SetTextColor(S.Color("accent"))
 	edge(askFrame, "accent")
 	askFrame:Show()
-	asking = { which = q.id, text = q.text, data = q.data, q = q }
+end
+
+-- the next waiting question, when none is shown
+function UI.ShowNextQuestion()
+	if asking or hold > 0 or #queue == 0 or not askFrame then return end
+	present(table.remove(queue, 1))
+end
+
+-- a replaced question is told (dismiss), unless both carry the same data object
+local function replaced(old, new)
+	if old.q.dismiss and not (new.data ~= nil and old.data == new.data) then old.q.dismiss(old.data) end
+end
+
+function UI.Ask(q)
+	if not askFrame then createAsk() end
+	local item = { which = q.id, text = q.text, data = q.data, q = q }
+	if q.id ~= nil and asking and asking.which == q.id then
+		local old = asking
+		present(item)
+		replaced(old, item)
+		return
+	end
+	if q.id ~= nil then
+		for i, w in ipairs(queue) do
+			if w.which == q.id then
+				queue[i] = item
+				replaced(w, item)
+				return
+			end
+		end
+	end
+	if front then   -- asked in a callback: ahead of the line, in its own order
+		table.insert(queue, front, item)
+		front = front + 1
+		return
+	end
+	if asking or hold > 0 then queue[#queue + 1] = item return end
+	present(item)
 end
 
 function UI.Answer(yes)
 	local a = asking
 	if not a then return end
 	asking = nil
-	askFrame:Hide()
-	local fn = yes and a.q.accept or (not yes and a.q.decline)
-	if fn then fn(a.data) end
+	hideQuietly()
+	local ok, err = settle(yes and a.q.accept or (not yes and a.q.decline), a.data)
+	UI.ShowNextQuestion()   -- after the answer: its own new question first
+	if not ok then error(err, 0) end
 end
 
--- hides the question with this id (any question without one) without an answer
+-- hides the question with this id (any question without one) without an answer,
+-- and drops waiting ones with that id; the next one then shows
 function UI.HideAsk(id)
 	if asking and (id == nil or asking.which == id) then
 		asking = nil
-		askFrame:Hide()
+		hideQuietly()
 	end
+	if id ~= nil then
+		for i = #queue, 1, -1 do
+			if queue[i].which == id then
+				table.remove(queue, i)
+				if front and i < front then front = front - 1 end   -- a callback's own question went
+			end
+		end
+	end
+	UI.ShowNextQuestion()
 end
 
 function UI.Asking() return asking end

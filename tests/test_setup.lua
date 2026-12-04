@@ -75,3 +75,63 @@ test("Send team button sends the team from the leader", function()
 	button.scripts.OnClick()
 	eq(#sentMatching("^M|Haplo|"), 1, "team sent")
 end)
+
+test("the first team offer stays; another leader's is ignored with a line; the same leader's newer one replaces it", function()
+	W.me = "Elya"
+	party("Haplo", "Mallory", "Nyra")
+	login({}, standardTeam("Haplo"))
+	offer()
+	addon("Nyra", "M|Nyra|Nyra=tank;Elya=none")
+	eq(printedMatching("team offer from Nyra ignored"), 1, "said so")
+	assert(W.popup.text:find("Mallory wants to lead"), "still Mallory's offer")
+	addon("Mallory", "M|Mallory|Mallory=tank;Elya=none;Haplo=dps")
+	assert(W.popup.text:find("Mallory, Elya, Haplo"), "the newer list shows: " .. W.popup.text)
+	clickPopup(1)
+	eq(HB.Leader(), "Mallory", "Mallory's team")
+	eq(HB.IsTeamName("Haplo"), true, "the newer list was taken")
+end)
+
+test("a newer offer in combat takes the old popup down; after combat the popup answers the newer one", function()
+	W.me = "Elya"
+	party("Haplo", "Mallory")
+	login({}, standardTeam("Haplo"))
+	offer()
+	assert(W.popup, "shown")
+	W.combat = true
+	addon("Mallory", "M|Mallory|Mallory=tank;Elya=none;Haplo=dps")
+	eq(W.popup, nil, "the old text is not left up")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	assert(W.popup and W.popup.text:find("Haplo"), "the newer offer after combat")
+	clickPopup(1)
+	eq(HB.IsTeamName("Haplo"), true, "the shown one was taken")
+end)
+
+test("an offer from a leader who left the group no longer holds the line", function()
+	W.me = "Elya"
+	party("Haplo", "Mallory", "Nyra")
+	login({}, standardTeam("Haplo"))
+	offer()
+	party("Haplo", "Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	addon("Nyra", "M|Nyra|Nyra=tank;Elya=none")
+	assert(W.popup.text:find("Nyra wants to lead"), "Nyra's offer shows: " .. W.popup.text)
+	clickPopup(1)
+	eq(HB.Leader(), "Nyra", "Nyra's team")
+end)
+
+test("a popup bound to an older offer never answers a newer one", function()
+	W.me = "Elya"
+	party("Haplo", "Mallory")
+	login({}, standardTeam("Haplo"))
+	local seen
+	local realAsk = HB.UI.Ask
+	HB.UI.Ask = function(q) seen = seen or q return realAsk(q) end
+	offer()
+	HB.UI.Ask = realAsk
+	addon("Mallory", "M|Mallory|Mallory=tank;Elya=none;Haplo=dps")
+	seen.accept(seen.data)   -- the first popup's button, late
+	eq(HB.Leader(), "Haplo", "the old popup accepted nothing")
+	clickPopup(1)
+	eq(HB.Leader(), "Mallory", "the shown one does")
+end)

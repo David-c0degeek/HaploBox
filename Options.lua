@@ -539,7 +539,7 @@ local function profileSection(pane, width, refreshers)
 	refreshers[#refreshers + 1] = function()
 		local name, why = P.Active()
 		status:SetText("In use: |cffffff00" .. name .. "|r (" .. (WHY_TEXT[why] or why) .. ")"
-			.. (P.Waiting() and " |cffffaa00- another one after combat|r" or ""))
+			.. (P.Waiting() and (" |cffffaa00- another one " .. P.WaitText() .. "|r") or ""))
 		local w, h = GetPhysicalScreenSize()
 		window:SetText(("This game window: %d x %d pixels (%s)"):format(w or 0, h or 0,
 			MAIN_STATE_TEXT[P.MainWindowReason()] or ""))

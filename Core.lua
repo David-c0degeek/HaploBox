@@ -833,6 +833,14 @@ local function onTeamMessage(sender, leader, body)
 		print_("team set by |cffffff00" .. shortName(leader) .. "|r: " .. HB.TeamSummary())
 		return
 	end
+	-- the first offer stays until answered: another leader's waits for that (24a); a newer
+	-- offer from the same leader takes its place; one from a leader who left the group
+	-- no longer holds the line
+	local p = pendingTeam
+	if p and HB.Norm(p.leader) ~= HB.Norm(leader) and inGroup(p.leader) then
+		print_("team offer from " .. shortName(leader) .. " ignored: answer " .. shortName(p.leader) .. "'s offer first")
+		return
+	end
 	pendingTeam = { leader = leader, list = list }
 	local names = {}
 	for i, m in ipairs(list) do names[i] = shortName(m.name) end
@@ -1716,15 +1724,19 @@ function HB.ShowTeamOffer()
 	local leader, names = HB.PendingTeamText()
 	if not leader or not HB.UI then return end
 	if InCombatLockdown() then
-		offerAfterCombat = true  -- shown by PLAYER_REGEN_ENABLED
+		HB.UI.HideAsk(OFFER_POPUP)   -- an older text never stays up for a newer offer
+		offerAfterCombat = true      -- shown by PLAYER_REGEN_ENABLED
 		return
 	end
 	offerAfterCombat = false
-	HB.UI.Ask({  -- a newer offer replaces the shown one
+	-- the popup answers the offer it shows, and no other
+	local shown = pendingTeam
+	HB.UI.Ask({  -- a newer offer from the same leader takes this one's place
 		id = OFFER_POPUP,
 		text = leader .. " wants to lead your team (" .. names .. ").",
-		accept = function() HB.AcceptTeam() end,
-		decline = function() HB.DeclineTeam() end,  -- a click only, not Esc or a newer question
+		data = shown,
+		accept = function(d) if pendingTeam == d then HB.AcceptTeam() end end,
+		decline = function(d) if pendingTeam == d then HB.DeclineTeam() end end,  -- a click only, not Esc
 	})
 end
 

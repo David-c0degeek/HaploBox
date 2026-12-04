@@ -234,7 +234,7 @@ local function apply(o)
 		backup.roles[role].wrote = target(name)
 	end
 	HB.db.profileBackup = backup
-	P.Check()
+	P.Check(true)
 	HB.print("profiles from |cffffff00" .. HB.ShortName(o.sender) .. "|r taken: " .. table.concat(b.order, ", ")
 		.. " (|cffffff00/hb profile undo|r puts back what they replaced)")
 end
@@ -350,7 +350,7 @@ function HB.UndoReceivedProfiles()
 		end
 	end
 	HB.db.profileBackup = nil
-	P.Check()
+	P.Check(true)
 	HB.print("received profiles undone" .. (#kept > 0 and ("; kept as changed since: " .. table.concat(kept, ", ")) or ""))
 end
 

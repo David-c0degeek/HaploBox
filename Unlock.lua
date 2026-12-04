@@ -429,6 +429,9 @@ function U.Close()
 	if grid then grid:Hide() end
 	if banner and banner:IsShown() then banner:Hide() end
 	for _, el in ipairs(order) do if el.preview then el.preview(false) end end
+	-- a profile switch that waited for unlock mode, looked at again after the cleanup
+	-- (in combat it waits for the end of combat)
+	if HB.Profiles and HB.Profiles.Waiting() then HB.Profiles.Check() end
 end
 
 function U.Toggle() if active then U.Close() else U.Open() end end
