@@ -71,8 +71,20 @@ local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffHaploBox|r "
 local function debug(msg) if HB.db and HB.db.debug then print_("|cff888888" .. msg .. "|r") end end
 HB.print, HB.debug, HB.secret, HB.Str = print_, debug, secret, str
 
-local myRealm = str(GetNormalizedRealmName and GetNormalizedRealmName()) or str(GetRealmName and GetRealmName())
-myRealm = myRealm and myRealm:gsub("%s", ""):lower() or nil
+-- My realm, lowercased without spaces or hyphens (as in addon senders' names). The
+-- game's normalized name is kept once it is readable (after login); before that the
+-- plain realm name stands in, read again each time.
+local realmKnown
+local function myRealm()
+	if realmKnown then return realmKnown end
+	local n = str(GetNormalizedRealmName and GetNormalizedRealmName())
+	if n then
+		realmKnown = n:gsub("[%s%-]", ""):lower()
+		return realmKnown
+	end
+	local r = str(GetRealmName and GetRealmName())
+	return r and r:gsub("[%s%-]", ""):lower() or nil
+end
 
 -- Names are compared case-insensitively. A realm suffix loses its spaces (addon
 -- senders never have them, unit names may), and our own realm suffix is removed, so
@@ -85,7 +97,7 @@ function HB.Norm(name)
 	local base, realm = name:match("^(.-)%-([^%-]+)$")
 	if base and realm and base ~= "" then
 		realm = realm:gsub("%s", "")
-		name = (realm == myRealm or realm == "") and base or (base .. "-" .. realm)
+		name = (realm == myRealm() or realm == "") and base or (base .. "-" .. realm)
 	end
 	return name
 end
@@ -2026,7 +2038,7 @@ SlashCmdList.HAPLOBOX = function(input)
 		end
 	elseif cmd == "who" then
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))
-			.. "  realm: " .. tostring(myRealm))
+			.. "  realm: " .. tostring(myRealm()))
 	elseif cmd == "status" then
 		local ffa = HB.IsFFA()
 		local loot = ffa == true and "free for all" or ffa == false and "not free for all" or "unknown"

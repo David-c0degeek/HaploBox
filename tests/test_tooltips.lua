@@ -80,3 +80,41 @@ test("every item tooltip is styled, also the comparison tooltips next to a linke
 		eq(_G[n .. "TextLeft1"].font, FIRA, n .. " font")
 	end
 end)
+
+local function countPaints(tip)
+	local ns = tip.NineSlice
+	local real = ns.SetCenterColor
+	local n = 0
+	ns.SetCenterColor = function(self, r, ...)
+		if r == 0.06 then n = n + 1 end
+		return real(self, r, ...)
+	end
+	return function() return n end, function() ns.SetCenterColor = real end
+end
+
+test("each show paints the background once; new lines from the data are styled too", function()
+	login({}, standardTeam("Haplo"))
+	local paints, undo = countPaints(GameTooltip)
+	showTooltip(GameTooltip, 1)
+	eq(paints(), 1, "once, after the game's own style")
+	showTooltip(GameTooltip, 1)
+	eq(paints(), 2, "once per show")
+	GameTooltip.numLines = 3
+	for _, fn in ipairs(W.tipPostCalls.ALL or {}) do fn(GameTooltip) end
+	eq(paints(), 2, "new lines alone: no background paint")
+	eq(GameTooltipTextLeft3.font, FIRA, "the new line is styled")
+	undo()
+end)
+
+test("a first show the game's background hook never saw still gets the background", function()
+	login({}, standardTeam("Haplo"))
+	local tip = ItemRefTooltip
+	local paints, undo = countPaints(tip)
+	tip.numLines, tip.shown = 1, true
+	for _, fn in ipairs((tip.hooks or {}).OnShow or {}) do fn(tip) end   -- a plain show
+	eq(paints(), 1, "painted on its first show")
+	eq(tip.NineSlice.center[1], 0.06, "the kit background")
+	for _, fn in ipairs((tip.hooks or {}).OnShow or {}) do fn(tip) end
+	eq(paints(), 1, "a second plain show: already ours")
+	undo()
+end)

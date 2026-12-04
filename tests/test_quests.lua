@@ -116,3 +116,46 @@ test("two quests with the same title: the selected one stays selected, by its ID
 	local _, _, _, _, _, _, _, id = GetQuestLogTitle(GetQuestLogSelection())
 	eq(id, 34, "still quest 34")
 end)
+
+-- ---------------------------------------------------------------- sharing
+local function modernLog(index)
+	W.pushes = {}
+	C_QuestLog = C_QuestLog or {}
+	local saved = {}
+	for _, k in ipairs({ "GetLogIndexForQuestID", "IsPushableQuest", "SetSelectedQuest" }) do saved[k] = C_QuestLog[k] end
+	local savedPush = QuestLogPushQuest
+	C_QuestLog.GetLogIndexForQuestID = function() return W.logIndex end
+	C_QuestLog.IsPushableQuest = function() return true end
+	C_QuestLog.SetSelectedQuest = function(id) W.selectedQuest = id end
+	QuestLogPushQuest = function(...) W.pushes[#W.pushes + 1] = { n = select("#", ...), index = (...) } end
+	W.logIndex = index
+	return function()
+		for k, v in pairs(saved) do C_QuestLog[k] = v end
+		QuestLogPushQuest = savedPush
+	end
+end
+
+test("a shared quest is pushed by its log index, looked up when it is shared", function()
+	asLeader()
+	local undo = modernLog(4)
+	fire("QUEST_ACCEPTED", 33)
+	W.logIndex = 6   -- the log moved before the share
+	advance(1)
+	eq(#W.pushes, 1, "pushed once")
+	eq(W.pushes[1].index, 6, "the index now, not an older one")
+	eq(W.selectedQuest, 33, "selected first, as the game's own share button")
+	undo()
+end)
+
+test("no log index yet: tried again a second later, then pushed with it", function()
+	asLeader()
+	local undo = modernLog(nil)
+	fire("QUEST_ACCEPTED", 33)
+	advance(0.6)
+	eq(#W.pushes, 0, "not yet")
+	W.logIndex = 5
+	advance(1.5)
+	eq(#W.pushes, 1, "pushed on the retry")
+	eq(W.pushes[1].index, 5, "with its index")
+	undo()
+end)

@@ -264,12 +264,20 @@ end
 -- retry: try once more a second later (the quest log can lag behind QUEST_ACCEPTED).
 shareQuest = function(index, questID, retry)
 	if not IsInGroup() then return end
-	if questID and not index and C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
+	-- with the quest's id, its log index is looked up now: an index from earlier may
+	-- point at another quest after the log changed
+	local modern = questID and C_QuestLog and C_QuestLog.GetLogIndexForQuestID
+	if modern then
 		local ok, i = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
-		if ok and i and i > 0 then index = i end
+		index = (ok and type(i) == "number" and i > 0) and i or nil
 	end
 	local pushed = false
-	if questID and C_QuestLog and C_QuestLog.IsPushableQuest and C_QuestLog.IsPushableQuest(questID) then
+	if modern and index and C_QuestLog.IsPushableQuest and C_QuestLog.IsPushableQuest(questID) then
+		-- as the game's own share button: select the quest, then push it by its index
+		if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(questID) end
+		QuestLogPushQuest(index)
+		pushed = true
+	elseif not modern and questID and C_QuestLog and C_QuestLog.IsPushableQuest and C_QuestLog.IsPushableQuest(questID) then
 		if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(questID) end
 		QuestLogPushQuest()
 		pushed = true

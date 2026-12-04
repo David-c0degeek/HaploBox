@@ -54,16 +54,33 @@ local function styleLines(tip, name)
 	end
 end
 
-local function restyle(tip)
-	local name = managed(tip)
-	if not name then return end
+-- tooltips whose background is ours since the game last set its own; weak
+local painted = setmetatable({}, { __mode = "k" })
+local backdropHook = false   -- the game tells us when it sets a tooltip's background
+
+local function styleBackdrop(tip)
+	if not managed(tip) then return end
 	local ns = tip.NineSlice
 	if ns and ns.SetCenterColor then
 		ns:SetCenterColor(HB.Style.Color("bg"))
 		ns:SetBorderColor(0, 0, 0, 0)
 		HB.Style.Border(ns, "none", "border")
+		painted[tip] = true
 	end
-	styleLines(tip, name)
+end
+local function restyleLines(tip)
+	local name = managed(tip)
+	if name then styleLines(tip, name) end
+end
+local function restyle(tip)
+	styleBackdrop(tip)
+	restyleLines(tip)
+end
+-- a show: the lines, and the background unless the game's hook already gave it ours
+-- (the game sets a background at load, before any hook: the first show paints it)
+local function onShow(tip)
+	if not (backdropHook and painted[tip]) then styleBackdrop(tip) end
+	restyleLines(tip)
 end
 
 -- a player's name in its class colour; nothing when the game keeps the unit secret
@@ -87,14 +104,18 @@ function M:OnEnable()
 			if tip and tip:IsShown() then restyle(tip) end
 		end
 	end)
-	-- the game re-applies its own look on every show and hide; ours follows it
-	if SharedTooltip_SetBackdropStyle then hooksecurefunc("SharedTooltip_SetBackdropStyle", restyle) end
+	-- each hook does its own part once: the game setting a background (ours follows),
+	-- a show (lines; the background when ours is not on yet), new lines (lines only)
+	if SharedTooltip_SetBackdropStyle then
+		backdropHook = true
+		hooksecurefunc("SharedTooltip_SetBackdropStyle", styleBackdrop)
+	end
 	for name in pairs(TIPS) do
 		local tip = _G[name]
-		if tip and tip.HookScript then tip:HookScript("OnShow", restyle) end
+		if tip and tip.HookScript then tip:HookScript("OnShow", onShow) end
 	end
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
-		TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes or "ALL", restyle)
+		TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes or "ALL", restyleLines)
 		local unitType = Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit
 		if unitType then TooltipDataProcessor.AddTooltipPostCall(unitType, colourName) end
 	end

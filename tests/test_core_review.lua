@@ -296,3 +296,16 @@ test("preset lists with a range keep another valid number through a profile expo
 	eq(HB.CheckOption("decurseSize", "8"), nil, "below the range")
 	eq(HB.CheckOption("teamView", "7"), nil, "a list without a range stays strict")
 end)
+
+test("before login only the plain realm name is known: a name with my realm still matches", function()
+	local savedN, savedRealm = GetNormalizedRealmName, W.realm
+	GetNormalizedRealmName = function() return nil end
+	W.realm = "Azjol-Nerub"
+	login({}, standardTeam("Haplo"))
+	eq(HB.Norm("Bob-AzjolNerub"), "bob", "my realm, written without the hyphen")
+	eq(HB.Norm("Bob-Other"), "bob-other", "another realm stays")
+	GetNormalizedRealmName = function() return "AzjolNerub" end
+	eq(HB.Norm("Bob-AzjolNerub"), "bob", "after login, the game's own spelling")
+	GetNormalizedRealmName = savedN
+	W.realm = savedRealm
+end)
