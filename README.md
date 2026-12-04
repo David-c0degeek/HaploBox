@@ -156,7 +156,7 @@ Forwarded whispers and replies go privately between the follower and the leader,
 ## Automation
 
 - **Invites:** followers accept group invites from the leader.
-- **Quests:** when the leader accepts a quest, it is shared with the group and the followers accept it. Followers accept shared quests only from your team, not from other players in the group. A failed share plays a sound and tells you why. Prefer every character to share? Set **Share quests I accept** to `always` in the settings, on the **Quests** page.
+- **Quests:** when the leader accepts a quest, it is shared with the group and the followers accept it. Followers accept shared quests only from your team, not from other players in the group. A failed share plays a sound and tells you why. Each follower tells the leader which quests it took, so the leader sees one line per quest ("Kernobee: taken by ..."), also for escort quests the game offers to the group without a share. Prefer every character to share? Set **Share quests I accept** to `always` in the settings, on the **Quests** page.
 - **Someone outside the team in the party:** only the loot changes (below). Keys, macros, the Lead button and passing the party lead work as usual; stats and incoming heals go to each team member by addon whisper instead of the party channel.
 - **Loot:** when the group changes, the leader sets free-for-all loot if everyone in the group is on the team. If someone from outside the team is in the group, free for all becomes group loot. HaploBox also waits while a member's name still shows as Unknown. With someone outside the team in the group, every team toon sends its level, XP, gold and bag space to each team member by addon whisper instead of to the whole group. A loot method you pick yourself, in Blizzard's menu or with `/hb ffa`, is never overwritten: it stays until you leave the group or a new group of only your team forms. `/hb ffa` with outsiders in the group works, with a warning. HaploBox reads the method back and tells you if the change did not take. WoW Forever has no `/ffa` command.
 - **Roles:** each character sets its own party role (tank, healer or damage) and its group finder roles from its team role, answers role polls and answers group finder role checks.
@@ -196,12 +196,13 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Part | What it does | Default |
 |---|---|---|
 | Whispers | followers forward whispers to the leader; `/hb r` answers | on |
-| Leader alerts | follow alerts, followers' cast errors, full bags, low ammo | on |
+| Leader alerts | follow alerts, followers' cast errors, full bags, low ammo, a team member's level-up (on every team client) | on |
 | Flights | followers fly where the leader flew | on |
 | Free-for-all loot | free for all for the team, group loot with outsiders; `/hb ffa` | on |
 | Team death controls | Release team and Rezz team buttons on the leader | on |
 | Team frame | the team frame, Mini Heal, buff and debuff windows, quick settings | on |
-| Quests | share, accept and abandon quests with the team; `/hb share` | on |
+| Quests | share, accept and abandon quests with the team; followers tell the leader which quests they took (one line per quest, escort quests too); `/hb share` | on |
+| Vendor gossip | a vendor's goods open without the gossip when that is the only option that sells and the NPC has no quests (hold Shift for the gossip) | on |
 | Quest tracker | hides Blizzard's quest tracker; `/hb tracker` | on |
 | Leader handover and follow/assist keys | the Lead button, `/hb lead`, `/hb controls`, the Follow and Assist key bindings | on |
 | Assisted casting | the HaploBoxAssist, HaploBoxHelp and HaploBoxHealTank buttons; `/hb cast` | on |

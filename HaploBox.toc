@@ -23,6 +23,7 @@ Indicators.lua
 Auras.lua
 ProfileShare.lua
 Quests.lua
+Gossip.lua
 QuestTracker.lua
 Lead.lua
 Cast.lua

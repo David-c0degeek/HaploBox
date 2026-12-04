@@ -7,6 +7,7 @@
 -- only for a quest it has, and only with "Abandon quests when the leader does" on.
 --   Q|<questID>|<title>      leader -> group
 --   B|<result>|<title>       toon -> leader, addon whisper: done, missing, off, failed
+--   A|<title>                follower -> leader, addon whisper: a quest it took
 local HB = HaploBox
 
 local M = HB.NewModule("quests", {
@@ -17,6 +18,7 @@ local M = HB.NewModule("quests", {
 		askAbandonQuests    = true,     -- leader: abandoning a quest asks whether the followers abandon it too
 		followAbandonQuests = true,     -- followers: abandon a quest when the leader asks
 		shareErrorAlert     = true,
+		reportQuestAccepts  = true,     -- a follower tells the leader which quests it takes
 	},
 	options = {
 		quests = {
@@ -26,6 +28,8 @@ local M = HB.NewModule("quests", {
 			{ "askAbandonQuests", "toggle", "When I abandon a quest, ask to abandon it on the followers", who = "leader" },
 			{ "followAbandonQuests", "toggle", "Abandon a quest when the leader asks", who = "followers" },
 			{ "shareErrorAlert", "toggle", "Sound and message when a quest share fails" },
+			{ "reportQuestAccepts", "toggle", "Tell the leader which quests I take", who = "followers",
+				help = "The leader sees one line per quest with every follower that took it, also for escort quests the game offers without a share." },
 		},
 	},
 })
@@ -237,10 +241,11 @@ local function onQuestDetail()
 	end
 end
 
-local shareQuest   -- below
+local shareQuest, reportAccepted   -- below
 local function onQuestAccepted(a, b)
 	-- Classic sends (questLogIndex, questID), newer clients only (questID).
 	local questID = b or a
+	reportAccepted(b and a or nil, questID)
 	local mode = HB.db.autoShareQuests
 	if mode == "off" or (mode == "leader" and not HB.IAmLeader()) or not IsInGroup() then return end
 	if questID and questID == suppressShareQuest and GetTime() < suppressUntil then return end
@@ -293,8 +298,47 @@ shareQuest = function(index, questID, retry)
 	elseif retry then
 		C_Timer.After(1, function() shareQuest(index, questID, false) end)
 	else
-		HB.print("|cffffaa00not shareable:|r " .. questTitle(questID, index))
+		HB.print("|cffffaa00not shareable:|r " .. questTitle(questID, index)
+			.. " (followers that get it anyway, as with escort quests, say so)")
 	end
+end
+
+-- ---------------------------------------------------------------- accepted quests
+-- A follower tells the leader which quest it took (A|<title>); the leader prints one
+-- line per quest once the reports have come in.
+-- the leader to report to now, or nil
+local function reportTo()
+	if not (HB.db.reportQuestAccepts and IsInGroup()) or HB.IAmLeader() then return nil end
+	local leader = HB.Leader()
+	if leader and HB.TeamMemberHere(leader) then return leader end
+end
+reportAccepted = function(index, questID)
+	if not reportTo() then return end
+	C_Timer.After(0.5, function()   -- the quest log can lag behind QUEST_ACCEPTED
+		local leader = reportTo()   -- looked at again: the group can change meanwhile
+		local title = HB.CleanField(questTitle(questID, index))
+		if not (leader and title and title ~= "") then return end
+		HB.Whisper(leader, "A|" .. title, nil, nil, function() return HB.IsLeaderName(leader) and reportTo() ~= nil end)
+	end)
+end
+
+local taken = {}   -- title -> { names in arrival order } while the line waits
+local function onAccepted(sender, msg)
+	if not (HB.IAmLeader() and HB.FromTeamHere(sender)) then return end
+	local title = msg:match("^A|(.+)$")
+	if not title or HB.CleanField(title) ~= title then return end
+	local list = taken[title]
+	if not list then
+		list = {}
+		taken[title] = list
+		C_Timer.After(2, function()
+			taken[title] = nil
+			HB.print("|cffffff00" .. title .. "|r: taken by " .. table.concat(list, ", "))
+		end)
+	end
+	local who = HB.ShortName(sender)
+	for _, n in ipairs(list) do if n == who then return end end
+	list[#list + 1] = who
 end
 
 local function onSystem(msg)
@@ -333,6 +377,7 @@ end
 function M:OnEnable()
 	self:RegisterComm("Q", onQuestAbandon)
 	self:RegisterComm("B", onAbandonResult)
+	self:RegisterComm("A", onAccepted)
 	self:RegisterSlash("share", shareAll, "- share every quest in your log with the group")
 	self:RegisterEvent("QUEST_DETAIL", onQuestDetail)
 	self:RegisterEvent("QUEST_ACCEPTED", onQuestAccepted)

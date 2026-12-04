@@ -1204,10 +1204,10 @@ end
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
-	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team",
+	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team", A = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true }
-local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true }  -- never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true, A = true }
+local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true, A = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- ---------------------------------------------------------------- modules

@@ -1,7 +1,8 @@
 -- Leader alerts: what the leader hears about the team. A follower that stops (or,
 -- with alertOnFollowStart, starts) following; followers' cast errors (E|<code>,
 -- sent by each follower with relayErrors on, shown with showRelayedErrors on); a
--- toon's bags filling up; a hunter's ammo running low or out.
+-- toon's bags filling up; a hunter's ammo running low or out; and, on every team
+-- client, a team member's level-up.
 local HB = HaploBox
 
 local M = HB.NewModule("alerts", {
@@ -12,6 +13,7 @@ local M = HB.NewModule("alerts", {
 		showRelayedErrors  = true,   -- leader prints them in chat
 		bagFullAlert       = true,   -- leader: message when a toon's bags are full
 		ammoAlert          = true,   -- leader: message when a toon's ammo runs low or out
+		dingAlert          = true,   -- message when another team member levels up
 	},
 	options = {
 		follow = {
@@ -20,6 +22,8 @@ local M = HB.NewModule("alerts", {
 			{ "showRelayedErrors", "toggle", "Show followers' cast errors in chat", who = "leader" },
 			{ "bagFullAlert", "toggle", "Message when a character's bags are full", who = "leader" },
 			{ "ammoAlert", "toggle", "Message when a character's ammo runs low or out", who = "leader" },
+			{ "dingAlert", "toggle", "Message when a team member levels up",
+				help = "Read from the stats the team sends; your own level-up the game shows." },
 			{ "testAlert", "action", "Test leader alert", run = function() SlashCmdList.HAPLOBOX("test alert") end },
 		},
 	},
@@ -52,6 +56,11 @@ local function onFollowChanged(sender, code)
 end
 
 local function onStatsChanged(name, s, old)
+	-- a level-up of another team member (the game shows this toon's own)
+	if HB.db.dingAlert and old and old.lvl and s.lvl and s.lvl > old.lvl
+		and HB.Norm(name) ~= HB.Norm(HB.UnitIdent("player")) then
+		HB.print("|cffffff00" .. HB.ShortName(name) .. "|r reached level " .. s.lvl .. "!")
+	end
 	if HB.db.bagFullAlert and HB.IAmLeader() and s.free == 0 and (s.slots or 0) > 0
 		and old and (old.free or 0) > 0 then
 		HB.print("|cffff4444" .. HB.ShortName(name) .. ": bags are full|r")
