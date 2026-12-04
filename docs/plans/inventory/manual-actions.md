@@ -6,8 +6,8 @@
 | 03.2 | product-owner | In game: send a profile to a team member; the popup and undo work as before. | 03 | DONE (owner, 2026-12-04: "Everything works perfectly") | |
 | 05.3 | product-owner | After /reload on every toon: no Lua errors, settings as expected. | 05 | DONE (owner, 2026-12-04: "Everything works perfectly") | |
 | 06.3 | product-owner | Desk starts, swaps and restarts a client as before. | 06 | DONE (owner, 2026-12-04: "Everything works perfectly") | |
-| 07.2 | product-owner | Assign and forget a window from Controls and tray. | 07 | TODO | |
-| 09.2 | product-owner | Live swaps and a client restart behave as before. | 09 | TODO | |
+| 07.2 | product-owner | Assign and forget a window from Controls and tray. | 07 | DONE (owner, 2026-12-04: "Checked: both fine") | |
+| 09.2 | product-owner | Live swaps and a client restart behave as before. | 09 | DONE (owner, 2026-12-04: "Checked: both fine") | |
 | 10.2 | product-owner | In game: visit the bank, mailbox and auction house; the data matches what the character has. Also report: is there a reagent bag slot, is the keyring shown, is the guild bank in use. | 10 | TODO | |
 | 11.2 | product-owner | In game, also in combat (the item template is not secure, so this is the check that item use works): use, move, split and sell items; bank and keyring; offline view of an alt. | 11 | TODO | |
 | 11.3 | product-owner | Switch Bagnon/BagBrother off after the check. | 11 | TODO | |

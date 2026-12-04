@@ -12,11 +12,12 @@ Recorded before the first box:
 
 ## Boxes
 - [x] **07.1** (agent) Settings assignment rows and their save path removed; README matches.
-- [ ] **07.2** (product-owner) Assign and forget a window from Controls and tray.
+- [x] **07.2** (product-owner) Assign and forget a window from Controls and tray.
 
 ## Hindsight checkpoint
 - [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
 - [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
 
 Sweep: no WindowChoice, staged assignment or "assignment failed" text left in SettingsForm; WindowManager.Assign keeps its callers (ControlsForm, WindowMenus); Native.IsWindow keeps three callers.
 
@@ -24,10 +25,10 @@ Captain Hindsight, 2026-12-04:
 - Keep: the test that Save & apply leaves assignments alone (Codex's ask) guards the removed path.
 - Fix before closing: none.
 - Record: M3 closed with R2.
-- Risk: none in code; the owner's Controls and tray check (07.2) is open.
-- Verdict: CLOSE once 07.2 passes.
-- [ ] Verdict is `CLOSE`
+- Risk: none open; the owner's Controls and tray check (07.2) passed 2026-12-04.
+- Verdict: CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-04 · slice 1 · 07.1 · Settings assignment panel removed (rows, staging, save path, its WindowChoice); window reaches 10 grid rows at the new size. Verified: dotnet format and Release build 0 warnings; groups settings, fixtures, tracking-marker, team, roles, controls-ui, assignment, restart, hotkeys, activation, hooks pass (205 checks, two synthetic-pointer checks skipped because Desk is running); settings-preview.png checked by eye.
+- 2026-12-04 · owner check · 07.2 · the owner assigned and forgot windows from Controls and tray: fine.

@@ -177,9 +177,9 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | [x] | 04 | `docs/plans/inventory/04-settings-choices-and-team-list.md` | DONE | agent: 2 | n/a |
 | [x] | 05 | `docs/plans/inventory/05-no-compatibility-paths.md` | DONE (Captain Hindsight CLOSE 2026-12-04, owner check passed) | agent: 3; product-owner: 1 | yes |
 | [x] | 06 | `docs/plans/inventory/06-desk-cleanup-and-legacy.md` | DONE (Captain Hindsight CLOSE 2026-12-04, owner check passed, WoWWindowKit removed) | agent: 5; product-owner: 2 | yes |
-| [ ] | 07 | `docs/plans/inventory/07-desk-assignment-ui.md` | IN PROGRESS (07.1 reviewed, Codex AGREE; 07.2 owner check open) | agent: 1; product-owner: 1 | yes |
+| [x] | 07 | `docs/plans/inventory/07-desk-assignment-ui.md` | DONE (Captain Hindsight CLOSE 2026-12-04, owner check passed) | agent: 1; product-owner: 1 | yes |
 | [x] | 08 | `docs/plans/inventory/08-desk-test-exe.md` | DONE (Captain Hindsight CLOSE 2026-12-04, Codex AGREE) | agent: 1 | n/a |
-| [ ] | 09 | `docs/plans/inventory/09-desk-windowmanager-split.md` | IN PROGRESS (09.1 in review; 09.2 owner check) | agent: 1; product-owner: 1 | yes |
+| [x] | 09 | `docs/plans/inventory/09-desk-windowmanager-split.md` | DONE (Captain Hindsight CLOSE 2026-12-04, owner check passed) | agent: 1; product-owner: 1 | yes |
 | [ ] | 10 | `docs/plans/inventory/10-item-data.md` | TODO | agent: 1; product-owner: 1 | yes |
 | [ ] | 11 | `docs/plans/inventory/11-bag-and-bank-window.md` | TODO | agent: 1; product-owner: 2 | yes |
 | [ ] | 12 | `docs/plans/inventory/12-team-sync.md` | TODO | agent: 1; product-owner: 1 | yes |
