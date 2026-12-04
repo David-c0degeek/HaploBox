@@ -234,17 +234,17 @@ end
 
 -- beside the spellbook, on the side with room (right first); clamped to the screen
 local function dock(f, gap)
-	local book = PlayerSpellsFrame
-	if not (book and f) then return end
+	local spells = PlayerSpellsFrame
+	if not (spells and f) then return end
 	f:ClearAllPoints()
-	local right = book.GetRight and book:GetRight()
+	local right = spells.GetRight and spells:GetRight()
 	local screen = UIParent:GetWidth()
 	local w = f:GetWidth() or PANEL_W
-	local scale = (book.GetEffectiveScale and book:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+	local scale = (spells.GetEffectiveScale and spells:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
 	if type(right) == "number" and type(screen) == "number" and right * scale + gap + w > screen then
-		f:SetPoint("TOPRIGHT", book, "TOPLEFT", -gap, -10)
+		f:SetPoint("TOPRIGHT", spells, "TOPLEFT", -gap, -10)
 	else
-		f:SetPoint("TOPLEFT", book, "TOPRIGHT", gap, -10)
+		f:SetPoint("TOPLEFT", spells, "TOPRIGHT", gap, -10)
 	end
 end
 
@@ -304,7 +304,7 @@ function HB.StartClickBind()
 	return true
 end
 
-function HB.ToggleClickBind()
+local function ToggleClickBind()
 	if active then HB.StopClickBind() else HB.StartClickBind() end
 end
 function HB.ClickBindActive() return active end
@@ -317,7 +317,7 @@ makeToggle = function()
 	toggle = HB.UI.Button(UIParent, "", 150, 22)
 	toggle:SetClampedToScreen(true)
 	toggle:Hide()
-	toggle:SetScript("OnClick", HB.ToggleClickBind)
+	toggle:SetScript("OnClick", ToggleClickBind)
 	toggle:HookScript("OnEnter", function(self)   -- hooked: the button keeps its hover look
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -352,6 +352,6 @@ function HB.SetupClickBind(m)
 	m:RegisterEvent("PLAYER_REGEN_DISABLED", HB.StopClickBind)
 	-- spells learned, unlearned or changed in place: the targets follow
 	m:RegisterEvent("SPELLS_CHANGED", function() if active then refreshLabels() end end)
-	m:RegisterSlash("bind", HB.ToggleClickBind, "- click-casting: bind spells from the spellbook (hover a spell, click with the buttons and keys you want)")
+	m:RegisterSlash("bind", ToggleClickBind, "- click-casting: bind spells from the spellbook (hover a spell, click with the buttons and keys you want)")
 	makeToggle()
 end

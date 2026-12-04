@@ -18,6 +18,7 @@
 --   * Blizzard's own click bindings are never changed. The game runs them before a
 --     frame's attributes, so HaploBox names every binding of ours they override.
 local HB = HaploBox
+local BuildClickEditor  -- defined further down, called earlier
 
 local M = HB.NewModule("clickcast", {
 	title = "Click-casting on HaploBox frames",
@@ -27,7 +28,7 @@ local M = HB.NewModule("clickcast", {
 	options = {
 		combat = {
 			{ "clickEditor", "custom", "Click-casting on the team rows and pet bars",
-				build = function(...) return HB.BuildClickEditor(...) end },
+				build = function(...) return BuildClickEditor(...) end },
 			{ "clickBlizzard", "toggle", "Click-casting also on Blizzard's unit frames",
 				help = "Player, pet, target, target of target, focus, party and raid frames get the same bindings. Off while Clique is loaded: Clique keeps them then." },
 		},
@@ -440,7 +441,7 @@ local BUTTON_CHOICES, BUTTON_TEXT_BY_N = {}, {}
 for i, t in ipairs(BUTTON_TEXT) do BUTTON_CHOICES[i] = i BUTTON_TEXT_BY_N[i] = t end
 local KIND_TEXT = { spell = "spell", macro = "macro", target = "Target", menu = "Menu" }
 
-function HB.BuildClickEditor(parent, y, width)
+function BuildClickEditor(parent, y, width)
 	local UI = HB.UI
 	local ed = { form = { button = 2, mods = "", kind = "spell" } }
 	local function line(h) local f = CreateFrame("Frame", nil, parent) f:SetPoint("TOPLEFT", 8, y) f:SetSize(width - 16, h) y = y - h - 4 return f end

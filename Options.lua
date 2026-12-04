@@ -5,6 +5,7 @@
 -- the same lists and changes settings only through HB.SetOption, so they always show
 -- the same values.
 local HB = HaploBox
+local OpenUnlockFromSettings  -- defined further down, called earlier
 
 -- who: whom a setting affects. Settings live in the profile this character uses
 -- (Profiles.lua; saved in HaploBoxDB per WoW account) and are never sent to the team
@@ -32,7 +33,7 @@ local SECTIONS = {
 			help = "HaploBox frames and, with the Tooltips part on, the game's tooltips." },
 		{ "styleAccent", "cycle", "Accent colour", choices = { "teal", "class" }, text = { teal = "teal", class = "class colour" },
 			help = "Headers, highlights and names. Class colour: each character's own." },
-		{ "unlock", "action", "Move frames (unlock mode)", run = function() HB.OpenUnlockFromSettings() end,
+		{ "unlock", "action", "Move frames (unlock mode)", run = function() OpenUnlockFromSettings() end,
 			help = "Move and resize HaploBox frames on screen. Also /hb unlock or a key binding." },
 	} },
 	{ id = "frame", title = "Team frame" },
@@ -1106,7 +1107,7 @@ end
 HB.OptionsSelect = HB.OpenOptions
 
 -- closes the window so the frames behind it can be moved
-function HB.OpenUnlockFromSettings()
+function OpenUnlockFromSettings()
 	if HB.Unlock.Open() and win then win:Hide() end
 end
 HB.SettingsWindow = function() return win end
@@ -1166,7 +1167,7 @@ local function createQuick()
 	close:SetPoint("TOPRIGHT", -4, -4)
 	close:SetScript("OnClick", function() quick:Hide() end)
 
-	local refreshers = {}
+	local quickRefreshers = {}
 	quick.controls = {}
 	local y = -28
 	for _, key in ipairs(QUICK) do
@@ -1174,7 +1175,7 @@ local function createQuick()
 		if it then
 			local r, c1, c2
 			y, r, c1, c2 = control(quick, it, y, QUICK_W)
-			if r then refreshers[#refreshers + 1] = r end
+			if r then quickRefreshers[#quickRefreshers + 1] = r end
 			quick.controls[key] = c1
 			if c2 then quick.controls[key .. "-"] = c2 end
 		end
@@ -1196,7 +1197,7 @@ local function createQuick()
 		quick.edge:SetColorTexture(HB.Style.Color("accent"))
 		quick.title:SetTextColor(HB.Style.Color("accent"))
 		quick.deferred:SetText(HB.SettingsDeferred() and "|cffffaa00In combat: changes apply after combat|r" or "")
-		for _, r in ipairs(refreshers) do r() end
+		for _, r in ipairs(quickRefreshers) do r() end
 	end
 	views[#views + 1] = { shown = function() return quick:IsShown() end, refresh = quick.refresh }
 

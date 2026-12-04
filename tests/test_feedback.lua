@@ -62,10 +62,10 @@ test("0 free during a loading screen never counts", function()
 	eq(full(), true, "normal again: full bags are told")
 end)
 
-test("the old hazard sound paths move to file IDs; Test on an off sound says so", function()
+test("the hazard sound defaults are file IDs the client plays", function()
 	W.me = "Haplo"
 	party("Elya")
-	login({ sounds = { hazardSelf = "Sound\\Interface\\RaidWarning.ogg", hazardFollower = "Sound\\Interface\\AlarmClockWarning3.ogg" } }, standardTeam("Haplo"))
+	login({}, standardTeam("Haplo"))
 	eq(HB.db.sounds.hazardSelf, "file:567458", "mine")
 	eq(HB.db.sounds.hazardFollower, "file:567399", "follower")
 	W.sounds = {}

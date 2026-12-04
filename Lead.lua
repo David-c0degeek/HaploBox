@@ -17,6 +17,7 @@
 -- They do nothing solo, in a raid and before the group is confirmed; someone outside
 -- the team in the party changes nothing. HaploBox never presses them.
 local HB = HaploBox
+local OnRoleControlsPending  -- defined further down, called earlier
 
 local M = HB.NewModule("lead", {
 	title = "Leader handover and follow/assist keys",
@@ -311,7 +312,7 @@ function HB.UpdateRoleControls()
 	if InCombatLockdown() then
 		if not pending then
 			pending = true
-			if HB.OnRoleControlsPending then HB.OnRoleControlsPending(true) end
+			OnRoleControlsPending(true)
 		end
 		return
 	end
@@ -334,7 +335,7 @@ function HB.UpdateRoleControls()
 	end
 	if pending then
 		pending = false
-		if HB.OnRoleControlsPending then HB.OnRoleControlsPending(false) end
+		OnRoleControlsPending(false)
 	end
 end
 
@@ -394,7 +395,7 @@ function crown(r)
 end
 
 local note
-function HB.OnRoleControlsPending(on)
+function OnRoleControlsPending(on)
 	if not M.enabled then return end
 	local frame = HaploBoxPartyFrame
 	if not frame then return end

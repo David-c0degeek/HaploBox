@@ -98,7 +98,7 @@ local function spellName(id)
 		if ok and type(n) == "string" then return n end
 	end
 end
-function HB.HotNames()
+local function HotNames()
 	if HB.db.teamHotNames ~= "" then return HB.db.teamHotNames end
 	if not builtinHots then
 		local names = {}
@@ -156,7 +156,7 @@ local function updateRow(r)
 	-- heal over time icons
 	local shown = 0
 	if wantHots and buffs then
-		local hots = nameSet(HB.HotNames())
+		local hots = nameSet(HotNames())
 		for _, a in ipairs(buffs) do
 			if shown < HOT_MAX and hots[a.name:lower()] and fromGroup(a.source) then
 				shown = shown + 1

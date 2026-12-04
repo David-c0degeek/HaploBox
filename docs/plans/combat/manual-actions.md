@@ -16,4 +16,6 @@
 | 06.1 | product-owner | Run the meter probe in combat and report threat and damage/healing values | 06 | DONE | Owner 2026-12-03: probe screenshot in combat, see 06 progress log |
 | 06.4 | product-owner | Use one, two and three meter windows in a dungeon | 06 | DONE | Owner 2026-12-03: played a dungeon, all good |
 | G.1 | product-owner | Play the branch in game and confirm no regression | gate | DONE | Owner 2026-12-03: "yes", no regression |
-| G.2 | product-owner | Switch off Decursive, Details, GTFO and Water Dispenser once their replacements are checked (Clique only if the owner decides so after 03.6) | gate | TODO | |
+| G.2 | product-owner | Switch off Decursive, Details, GTFO and Water Dispenser once their replacements are checked (Clique only if the owner decides so after 03.6) | gate | DONE | Owner 2026-12-04: "both done and approved" (Decursive, Details, GTFO, Water Dispenser and Clique switched off) |
+| G.3 | product-owner | In game after the gate's clean-up: with the decurse bar switched off, open unlock mode, have someone join or leave the party: the bar stays shown to be placed and hides when unlock mode closes; meter windows keep their saved places after /reload; /hb frame and profile sending still work | gate | TODO | |
+| G.4 | product-owner | Merge the gate's changes to main (owner's word) | gate | TODO | |

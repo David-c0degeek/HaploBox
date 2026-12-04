@@ -321,7 +321,7 @@ local function decorate(b)
 	recolor(b)
 	b:SetScript("OnEnter", tooltip)
 	b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-	b:HookScript("OnAttributeChanged", function(self, key, value)
+	b:HookScript("OnAttributeChanged", function(self, key)
 		if key ~= "unit" then return end
 		recolor(self)
 		if self.cue then
@@ -402,6 +402,7 @@ local function layoutBar()
 	header:SetAttribute("nameList", table.concat(list, ","))
 end
 
+local previewing = false   -- unlock mode shows the bar also when it is off
 local function applyBar()
 	barOn = HB.db.decurseBar and #plan > 0
 	if barOn then
@@ -414,7 +415,7 @@ local function applyBar()
 	elseif bar then
 		if header and UnregisterStateDriver then UnregisterStateDriver(header, "visibility") end
 		if header then header:Hide() end
-		bar:Hide()
+		bar:SetShown(previewing)
 	end
 end
 
@@ -430,7 +431,6 @@ HB.UpdateDispels = update
 HB.DispelPending = function() return pending end
 
 -- ---------------------------------------------------------------- unlock
-local previewing = false
 local function unlockElement()
 	return {
 		title = "Decurse bar",

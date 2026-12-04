@@ -2,7 +2,11 @@
 
 Usage: python tests/run.py
 Needs Python 3 and lupa (pip install lupa), which embeds a real Lua 5.1, the
-dialect WoW clients run. Two stages:
+dialect WoW clients run. Three stages:
+  0. Lint: luacheck (settings in .luacheckrc) over every Lua file in the TOC; any
+     warning fails. luacheck is found through the LUACHECK variable, then PATH,
+     then %LOCALAPPDATA%/Programs/luacheck/luacheck.exe. Set HAPLOBOX_SKIP_LINT=1
+     to skip it (the skip is printed).
   1. Syntax: every Lua file in the TOC must compile under Lua 5.1, and every
      key binding in Bindings.xml must compile, call an existing function and
      have a name for the keybinding menu.
@@ -10,8 +14,11 @@ dialect WoW clients run. Two stages:
      WoW API stubs from tests/stubs.lua and the addon loaded as the game loads it.
 This checks logic only. Drawing, taint and real server behaviour need the game.
 """
+import os
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
@@ -29,6 +36,46 @@ def addon_files():
 def load(lua, path, *args):
     loader = lua.eval("function(s, n) local f, e = loadstring(s, n) if not f then error(e, 0) end return f end")
     return loader(path.read_text(encoding="utf-8"), "@" + path.name)(*args)
+
+
+def find_luacheck():
+    found = os.environ.get("LUACHECK") or shutil.which("luacheck")
+    if found:
+        return found
+    local = os.environ.get("LOCALAPPDATA")
+    default = pathlib.Path(local, "Programs", "luacheck", "luacheck.exe") if local else None
+    return str(default) if default and default.exists() else None
+
+
+def lint():
+    if os.environ.get("HAPLOBOX_SKIP_LINT"):
+        print("SKIP lint: HAPLOBOX_SKIP_LINT is set")
+        return 0
+    exe = find_luacheck()
+    if not exe:
+        print("FAIL lint: luacheck not found. Install luacheck 1.2.0 "
+              "(https://github.com/lunarmodules/luacheck/releases) and put it on PATH or in LUACHECK, "
+              "or set HAPLOBOX_SKIP_LINT=1 to skip")
+        return 1
+    files = [str(p.relative_to(ROOT)) for p in addon_files()]
+    try:
+        run = subprocess.run([exe, "--config", str(ROOT / ".luacheckrc"), "--codes", "--no-color",
+                              "--formatter", "plain", "--", *files],
+                             cwd=ROOT, capture_output=True, text=True)
+    except OSError as e:
+        print("FAIL lint: cannot run luacheck at " + exe + ": " + str(e)
+              + ". Fix LUACHECK or PATH, or set HAPLOBOX_SKIP_LINT=1 to skip")
+        return 1
+    warnings = [ln for ln in run.stdout.splitlines() if ln.strip()]
+    for ln in warnings:
+        print("FAIL lint " + ln)
+    if run.stderr.strip():
+        print("lint stderr: " + run.stderr.strip())
+    if run.returncode != 0 and not warnings:
+        print("FAIL lint: luacheck exited with " + str(run.returncode) + " and no warnings")
+        return 1
+    print("ok   lint: %d files, %d warnings" % (len(files), len(warnings)))
+    return len(warnings)
 
 
 def syntax():
@@ -96,7 +143,7 @@ def behaviour():
 
 
 if __name__ == "__main__":
-    bad = syntax()
+    bad = lint() + syntax()
     if not bad:
         bad = behaviour()
     sys.exit(1 if bad else 0)

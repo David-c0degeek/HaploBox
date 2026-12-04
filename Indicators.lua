@@ -103,7 +103,7 @@ end
 local FSR = 5
 local MANA = (Enum and Enum.PowerType and Enum.PowerType.Mana) or 0
 
-function HB.ManaRuleSupported()
+local function ManaRuleSupported()
 	return WOW_PROJECT_ID ~= nil and WOW_PROJECT_CLASSIC ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CLASSIC
 end
 
@@ -129,7 +129,7 @@ end
 local function sampleMana(r, fromEvent)
 	local u = r.unit
 	-- its bar sits on the mana bar, which Mini Heal hides
-	if not (HB.db.teamManaRule and HB.ManaRuleSupported() and HB.AppliedView() == "main" and u and UnitExists(u)) then
+	if not (HB.db.teamManaRule and ManaRuleSupported() and HB.AppliedView() == "main" and u and UnitExists(u)) then
 		r.manaKey, r.manaLast = nil, nil
 		return hideRule(r)
 	end

@@ -9,6 +9,7 @@
 
 local ADDON = ...
 local HB = {}
+local ShowTeamOffer, HideTeamOffer  -- defined further down, called earlier
 _G.HaploBox = HB
 
 local PREFIX = "HaploBox"
@@ -399,7 +400,7 @@ HB.LootMethod = lootMethod
 HB.LOOT_NAMES, HB.LOOT_ENUM = LOOT_NAMES, LOOT_ENUM
 
 -- true / false when the client can tell, nil when it cannot read the loot method
-function HB.IsFFA()
+local function IsFFA()
 	local m = lootMethod()
 	if m == nil then return nil end
 	return m == "freeforall"
@@ -630,14 +631,13 @@ function HB.SetTeamFromGroup(confirmedKey)
 	end
 	local me = clean(HB.UnitIdent("player"))
 	local units = { "player", "party1", "party2", "party3", "party4" }
-	local list, wire, new = {}, {}, {}
+	local list, new = {}, {}
 	for _, u in ipairs(units) do
 		if UnitExists(u) then
 			local name = clean(HB.UnitIdent(u))
 			if name ~= "" then
 				local role = HB.RoleOf(name)
 				list[#list + 1] = { name = name, role = role }
-				wire[#wire + 1] = name .. "=" .. (role or "none")
 				if u ~= "player" and not isTeamName(name) then new[#new + 1] = shortName(name) end
 			end
 		end
@@ -737,9 +737,7 @@ function HB.EditTeam(op, name)
 		table.insert(order, 1, me)
 		if at then at = at + 1 end
 	end
-	if op == nil then
-		-- done above
-	elseif op == "up" or op == "down" then
+	if op == "up" or op == "down" then
 		if not at then return false, "not in the team" end
 		local to = op == "up" and at - 1 or at + 1
 		if to < 1 or to > #order then return false, "already at the " .. (op == "up" and "top" or "bottom") end
@@ -756,7 +754,7 @@ function HB.EditTeam(op, name)
 			return false, "not in your group now"
 		end
 		order[#order + 1] = real
-	else
+	elseif op ~= nil then   -- nil: only the missing self was added above
 		return false, "unknown change"
 	end
 	local roles = {}
@@ -849,7 +847,7 @@ local function onTeamMessage(sender, leader, body)
 	if not list then debug("team from " .. tostring(sender) .. " ignored: " .. why) return end
 	if HB.IsLeaderName(sender) then
 		pendingTeam = nil
-		if HB.HideTeamOffer then HB.HideTeamOffer() end
+		HideTeamOffer()
 		applyTeam(leader, list)
 		print_("team set by |cffffff00" .. shortName(leader) .. "|r: " .. HB.TeamSummary())
 		return
@@ -867,7 +865,7 @@ local function onTeamMessage(sender, leader, body)
 	for i, m in ipairs(list) do names[i] = shortName(m.name) end
 	print_("|cffffff00" .. shortName(leader) .. "|r wants to lead the team (" .. table.concat(names, ", ")
 		.. "). Accept in the popup, or type |cffffff00/hb accept|r.")
-	if HB.ShowTeamOffer then HB.ShowTeamOffer() end
+	ShowTeamOffer()
 end
 
 -- The waiting offer as text for the popup: leader, member names. nil when none.
@@ -883,7 +881,7 @@ end
 -- not (yet) this toon's leader.
 function HB.AcceptTeam()
 	local p = pendingTeam
-	if HB.HideTeamOffer then HB.HideTeamOffer() end
+	HideTeamOffer()
 	if not p then print_("no team offer to accept") return end
 	pendingTeam = nil
 	if not inGroup(p.leader) then print_(shortName(p.leader) .. " is no longer in your group") return end
@@ -891,7 +889,7 @@ function HB.AcceptTeam()
 	print_("team accepted from |cffffff00" .. shortName(p.leader) .. "|r: " .. HB.TeamSummary())
 end
 
-function HB.DeclineTeam()
+local function DeclineTeam()
 	if not pendingTeam then return end
 	print_("team from " .. shortName(pendingTeam.leader) .. " declined")
 	pendingTeam = nil
@@ -1009,11 +1007,11 @@ local function bagSpace()
 	local free, total = 0, 0
 	for bag = 0, NUM_BAG_SLOTS or 4 do
 		local okS, slots = pcall(numSlots, bag)
-		local okF, f, family = pcall(numFree, bag)
-		slots, f = okS and num(slots), okF and num(f)
+		local okF, n, family = pcall(numFree, bag)
+		slots, n = okS and num(slots), okF and num(n)
 		-- only general bags: quivers, ammo pouches and soul bags hold one kind of item
-		if slots and f and (family == nil or secret(family) or family == 0) then
-			total, free = total + slots, free + f
+		if slots and n and (family == nil or secret(family) or family == 0) then
+			total, free = total + slots, free + n
 		end
 	end
 	return free, total
@@ -1177,8 +1175,8 @@ local function teamMembersInRaid()
 	local out = {}
 	if not IsInRaid() then return out end
 	local me = HB.Norm(HB.UnitIdent("player"))
-	for i = 1, GetNumGroupMembers() do
-		local ident = UnitExists("raid" .. i) and HB.UnitIdent("raid" .. i)
+	for _, u in ipairs(groupUnits()) do
+		local ident = HB.UnitIdent(u)
 		if ident and isTeamName(ident) and HB.Norm(ident) ~= me then out[#out + 1] = ident end
 	end
 	return out
@@ -1740,12 +1738,12 @@ end
 -- combat if it arrives in combat. /hb accept and the key binding do the same.
 local OFFER_POPUP = "HAPLOBOX_TEAM_OFFER"
 
-function HB.ShowTeamOffer()
+function ShowTeamOffer()
 	local leader, names = HB.PendingTeamText()
 	if not leader or not HB.UI then return end
 	if InCombatLockdown() then
 		HB.UI.HideAsk(OFFER_POPUP)   -- an older text never stays up for a newer offer
-		HB.AfterCombat("teamOffer", HB.ShowTeamOffer)
+		HB.AfterCombat("teamOffer", ShowTeamOffer)
 		return
 	end
 	HB.CancelAfterCombat("teamOffer")
@@ -1756,11 +1754,11 @@ function HB.ShowTeamOffer()
 		text = leader .. " wants to lead your team (" .. names .. ").",
 		data = shown,
 		accept = function(d) if pendingTeam == d then HB.AcceptTeam() end end,
-		decline = function(d) if pendingTeam == d then HB.DeclineTeam() end end,  -- a click only, not Esc
+		decline = function(d) if pendingTeam == d then DeclineTeam() end end,  -- a click only, not Esc
 	})
 end
 
-function HB.HideTeamOffer()
+function HideTeamOffer()
 	HB.CancelAfterCombat("teamOffer")
 	if HB.UI then HB.UI.HideAsk(OFFER_POPUP) end
 end
@@ -2067,8 +2065,6 @@ SlashCmdList.HAPLOBOX = function(input)
 				buffs = "teamShowBuffs" })[a]
 			HB.SetOption(key, not HB.db[key])
 			print_("team frame " .. a .. ": " .. (HB.db[key] and "shown" or "hidden") .. later)
-		elseif a == "share" or a == "undo" then
-			print_("layout sharing is gone: send profiles instead (Settings > Profiles, Send profiles to the team; /hb profile undo)")
 		elseif a == "reset" then
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
@@ -2079,7 +2075,7 @@ SlashCmdList.HAPLOBOX = function(input)
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))
 			.. "  realm: " .. tostring(myRealm()))
 	elseif cmd == "status" then
-		local ffa = HB.IsFFA()
+		local ffa = IsFFA()
 		local loot = ffa == true and "free for all" or ffa == false and "not free for all" or "unknown"
 		print_("leader: " .. tostring(HB.Leader()) .. (HB.IAmLeader() and " (you)" or "")
 			.. "  role: " .. tostring(HB.MyRole()) .. "  loot: " .. (IsInGroup() and loot or "not in a group"))

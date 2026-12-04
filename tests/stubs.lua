@@ -110,31 +110,6 @@ function UnitPowerType(u) if W.rage and W.rage[u] then return 1, "RAGE" end retu
 -- W.threat[u]: UnitThreatSituation; missing health follows UnitHealth
 function UnitThreatSituation(u) return W.threat and W.threat[u] end
 function UnitHealthMissing(u) return UnitHealthMax(u) - UnitHealth(u) end
--- unit watch: shown while the frame's unit exists (unitWatchTick plays the game's driver)
-local function watchedUnit(f)
-	local a = f.attrs or {}
-	local u = a.unit
-	if not u and a["useparent-unit"] then
-		local p = f:GetParent()
-		u = p and p.attrs and p.attrs.unit
-		if u and a.unitsuffix then
-			-- SecureButton_GetUnit: numbered owners give partypetN / raidpetN; the player keeps playerpet
-			local kind, n = u:match("^(%a+)(%d+)$")
-			if a.unitsuffix == "pet" and (kind == "party" or kind == "raid") then u = kind .. "pet" .. n
-			elseif u == "player" and a.unitsuffix == "pet" then u = "playerpet"
-			else u = u .. a.unitsuffix end
-		end
-	end
-	return u
-end
-function unitWatchTick()
-	for f in pairs(W.watched or {}) do
-		local u = watchedUnit(f)
-		if u and UnitExists(u) then f:Show() else f:Hide() end
-	end
-end
-function RegisterUnitWatch(f) W.watched = W.watched or {} W.watched[f] = true unitWatchTick() end
-function UnregisterUnitWatch(f) if W.watched then W.watched[f] = nil end end
 function UnitGetIncomingHeals(u) return W.incoming and W.incoming[u] end
 local function castInfo(t)
 	if not t then return nil end
@@ -158,9 +133,7 @@ local SPELLS = { [19505] = "Devour Magic", [19731] = "Devour Magic", [19734] = "
 	[526] = "Cure Poison", [2870] = "Cure Disease", [475] = "Remove Lesser Curse", [139] = "Renew", [774] = "Rejuvenation", [8936] = "Regrowth", [2366] = "Herb Gathering",
 	[2575] = "Mining", [133] = "Fireball", [2054] = "Heal", [6064] = "Heal", [2050] = "Lesser Heal",
 	[2061] = "Flash Heal", [596] = "Prayer of Healing" }
--- combat log: W.clog holds the current event's values
 function UnitGUID(u) local n = unitName(u) return n and ("Player-" .. n) or nil end
-function CombatLogGetCurrentEventInfo() return unpack(W.clog or {}) end
 -- spell descriptions as the client gives them: W.spellDesc[id]
 C_Spell = { GetSpellName = function(id) return SPELLS[id] end,
 	GetSpellDescription = function(id) return W.spellDesc and W.spellDesc[id] or "" end }
@@ -691,10 +664,6 @@ function PlaySoundFile(f) W.sounds[#W.sounds + 1] = f end
 SOUNDKIT = { RAID_WARNING = 8959 }
 
 -- popups
-StaticPopupDialogs = {}
-function StaticPopup_Show(which, a, b, data)
-	W.popup = { which = which, text = StaticPopupDialogs[which].text:format(a, b), data = data }
-end
 function StaticPopup_Hide(which) if W.popup and W.popup.which == which then W.popup = nil end end
 -- HaploBox's own questions (HB.UI.Ask) show as W.popup
 setmetatable(W, { __index = function(_, k)

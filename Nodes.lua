@@ -365,7 +365,7 @@ end
 
 -- A minimap icon whose tooltip text the client keeps secret (owner opt-in,
 -- nodeUnknown): reported as "?" with kind "u" at the hovered spot, nothing else.
-unknownHover = function(fromMinimap)
+unknownHover = function()
 	local label = " (unknown icon)"
 	-- always the visible round minimap under the cursor, whoever owns the tooltip
 	local sx, sy = minimapOffset(false, label)
@@ -399,7 +399,7 @@ local function onTooltip()
 			why("the minimap tooltip is secret on this client: hover nodes in the world instead")
 			return
 		end
-		unknownHover(fromMinimap)
+		unknownHover()
 		return
 	end
 	if type(line) ~= "string" then return end

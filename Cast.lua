@@ -287,7 +287,7 @@ end
 function HB.CastPending() return pending end
 function HB.AssistCastOn() return HB.db.castAssist and true or false end
 
-function HB.SetAssistCast(on)
+local function SetAssistCast(on)
 	if on then
 		local leader, _, why = context()
 		HB.SetOption("castAssist", true)
@@ -303,7 +303,7 @@ end
 function HB.CastCommand(rest)
 	local cmd = ((rest or ""):match("^(%S*)") or ""):lower()
 	if cmd == "on" or cmd == "off" then
-		HB.SetAssistCast(cmd == "on")
+		SetAssistCast(cmd == "on")
 		return
 	end
 	HB.print("make your own macros, for example:")

@@ -55,10 +55,10 @@ local function batchText(only)
 	if not w then return nil end
 	local records, names, sent = {}, {}, {}
 	for _, name in ipairs(P.List()) do
-		if only and name ~= only then  -- not this one
-		elseif name ~= P.DEFAULT and not P.FreeName(name) then
+		local wanted = name ~= P.DEFAULT and (not only or name == only)
+		if wanted and not P.FreeName(name) then
 			HB.print("profile |cffffff00" .. name .. "|r not sent: that name is a command word now; rename it to send it")
-		elseif name ~= P.DEFAULT then
+		elseif wanted then
 			local c = P.Content(name)
 			toFractions(c, w, h)
 			records[#records + 1] = "P," .. P.Escape(name) .. "," .. P.Encode(c)

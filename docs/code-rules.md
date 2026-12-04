@@ -1,0 +1,65 @@
+# Code rules
+
+Rules for every change to the addon, by a person or an agent. They keep each step
+free of the clean-up work that a later audit would otherwise find. `python tests/run.py`
+checks the ones a tool can check; the review checks the rest.
+
+## Before writing code
+
+- **Reuse first.** Before writing a helper, search for one that already does the job
+  (`git grep -n -E "function HB\.|HB\.[A-Za-z]+ ="`, and the list below). Extend a shared
+  helper instead of writing a second one next to it.
+- **Local by default.** A function or value used in one file is `local` in that file.
+  An `HB.*` export needs a caller in another file, in Bindings.xml or in the settings
+  tables. A test alone is not a reason to export.
+- **No old paths.** Do not keep code for removed features, old saved formats or old
+  message kinds "for compatibility". When a feature goes, everything that only served it
+  goes in the same change: functions, settings keys, slash words, sounds, stubs, tests and
+  docs.
+
+## Shared helpers to use
+
+| Need | Use | Where |
+|---|---|---|
+| Run something once combat ends | `HB.AfterCombat(key, fn)`, `HB.CancelAfterCombat(key)` | Core.lua |
+| Party units that exist | `HB.PartyUnits()` | Core.lua |
+| Party or raid units that exist | `HB.GroupUnits()` | Core.lua |
+| Team members in my party | `HB.TeamMembersInGroup()` | Core.lua |
+| Compare names | `HB.Norm(name)` | Core.lua |
+| A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
+| A name without its realm | `HB.ShortName(name)` | Core.lua |
+| A member's class | `HB.ClassOf(name, unit)` | Core.lua |
+| A member's role, the team order | `HB.RoleOf(name)`, `HB.TeamOrder()` | Core.lua, Party.lua |
+| Change a setting | `HB.SetOption(key, value)` (checks the value, redraws once) | Core.lua |
+| Play a HaploBox sound | `HB.PlaySound(key)` | Core.lua |
+| A frame's rectangle in UIParent units | `HB.Unlock.RectOf(frame)` | Unlock.lua |
+| Check a saved position or size | `HB.Profiles.CheckLayout(key, value)` | Profiles.lua |
+| Move a frame in unlock mode | `HB.Unlock.Register(id, element)` | Unlock.lua |
+| Colours, fonts, borders | `HB.Style.Color`, `HB.Style.SetFont`, `HB.Style.Border` | Style.lua |
+| Buttons, switches, questions | `HB.UI.Button`, `HB.UI.Toggle`, `HB.UI.Ask` | Widgets.lua |
+
+Add a row when a new helper is shared by two or more files.
+
+## Game rules
+
+- Secure attributes change only out of combat (`HB.AfterCombat` for the rest).
+- Values the game hides in combat (secrets) only reach StatusBar values and
+  `SetFormattedText`; no Lua compare, sort, sum or join on them.
+- Every module can be switched off, and a module that is off registers nothing.
+- One hardware click or key press is one action across the team (docs/compliance.md).
+
+## Before every review request
+
+1. `python tests/run.py` passes: lint (luacheck, settings in `.luacheckrc`), syntax,
+   bindings and behaviour tests.
+2. Reuse check: for each new function, say which existing helper was searched for and
+   why none fits.
+3. Orphan check: for each removed or renamed thing, search for what used it and remove
+   what is now unused.
+4. No plan labels in shipped files: no decision, box or risk numbers from a plan.
+5. The README and docs say what the code now does.
+
+## At the end of each piece of work
+
+Run a quick sweep for unused code and duplicated helpers over the files the work
+touched, before closing it, instead of leaving it for the plan's final audit.

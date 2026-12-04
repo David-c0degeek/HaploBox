@@ -243,12 +243,13 @@ local function fullH() return rowH() + stripH() end
 local function coin(kind) return "|TInterface\\MoneyFrame\\UI-" .. kind .. "Icon:0:0:1:0|t" end
 local GOLD, SILVER, COPPER = coin("Gold"), coin("Silver"), coin("Copper")
 local function commas(n)
-	local s, k = tostring(n), 0
+	local s = tostring(n)
+	local k
 	repeat s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2") until k == 0
 	return s
 end
 -- compact: 100g and up shows gold only, under 100g gold and silver (if any), under 1g silver and copper
-function HB.FormatMoney(copper, compact)
+local function FormatMoney(copper, compact)
 	copper = math.floor(copper)
 	local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
 	local parts = {}
@@ -435,14 +436,14 @@ local function createRow(i, existing, plain)
 	r.box = box
 	-- aggro: a red edge around the health tile (Mini Heal)
 	r.aggro = {}
-	for i, pt in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 2 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 2 },
+	for side, pt in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 2 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 2 },
 		{ "TOPLEFT", "BOTTOMLEFT", 2, 0 }, { "TOPRIGHT", "BOTTOMRIGHT", 2, 0 } }) do
 		local t = solid(r.health, "OVERLAY", { 0.95, 0.15, 0.1, 1 })
 		t:SetPoint(pt[1], r.health, pt[1])
 		t:SetPoint(pt[2], r.health, pt[2])
 		if pt[3] > 0 then t:SetWidth(pt[3]) else t:SetHeight(pt[4]) end
 		t:Hide()
-		r.aggro[i] = t
+		r.aggro[side] = t
 	end
 	runHooks("create", r)
 	sizeRow(r)
@@ -674,7 +675,7 @@ local function updateStats(r)
 	-- ammo after the bag count, only for a toon that reports some (a bow, gun or crossbow)
 	local ammo = HB.db.teamShowAmmo and s and s.ammo
 	local ammoText = ammo and (AMMO_ICON .. ammoColor(ammo) .. ammo .. "|r") or ""
-	r.moneyText:SetText(s and s.copper and HB.FormatMoney(s.copper, true) or "|cff777777-|r")
+	r.moneyText:SetText(s and s.copper and FormatMoney(s.copper, true) or "|cff777777-|r")
 	local function line(extra)
 		local tail = ammoText .. ((extra ~= "" and ammoText ~= "") and "  " or "") .. extra
 		local some = tail ~= ""
@@ -751,7 +752,7 @@ local function readBuffs(u)
 		if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
 			local a = C_UnitAuras.GetAuraDataByIndex(u, i, "HELPFUL")
 			if not a then break end
-			name, icon, duration, expires, source = a.name, a.icon, a.duration, a.expirationTime, a.sourceUnit
+			icon, duration, expires, source = a.icon, a.duration, a.expirationTime, a.sourceUnit
 		elseif UnitBuff then
 			local _
 			name, icon, _, _, duration, expires, source = UnitBuff(u, i)
@@ -866,7 +867,7 @@ local function updateFooter()
 	ft.bagText:SetShown(HB.db.teamShowBags and true or false)
 	ft.bagText:SetText(bagColor(free) .. free .. "|r|cff888888 / " .. slots .. " free|r")
 	ft.moneyText:SetShown(HB.db.teamShowGold and true or false)
-	ft.moneyText:SetText(HB.FormatMoney(copper, false))
+	ft.moneyText:SetText(FormatMoney(copper, false))
 	ft.known:SetText(known < total and ("|cff777777" .. known .. " of " .. total .. "|r") or "")
 end
 
@@ -1431,7 +1432,6 @@ end
 function HB.ApplyPartyPosition()
 	if container and not InCombatLockdown() then applyPosition() end
 end
-function HB.PartyFrameScale() return container and container:GetScale() or HB.db.partyScale or 1 end
 
 function HB.ResetPartyPosition()
 	if InCombatLockdown() then HB.print("not in combat") return end

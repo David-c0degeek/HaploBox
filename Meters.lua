@@ -91,18 +91,18 @@ local function sources(kind, seg)
 	return src, n
 end
 
--- the party units that exist: player first
-local function groupUnits()
+-- me and the party units that exist (never raid units)
+local function partyWithMe()
 	local out = { "player" }
 	if IsInGroup() and not IsInRaid() then
-		for i = 1, 4 do if UnitExists("party" .. i) then out[#out + 1] = "party" .. i end end
+		for _, u in ipairs(HB.PartyUnits()) do out[#out + 1] = u end
 	end
 	return out
 end
 
 -- the team tank's unit in my party, or nil
 local function tankUnit()
-	for _, u in ipairs(groupUnits()) do
+	for _, u in ipairs(partyWithMe()) do
 		local name = HB.UnitIdent(u)
 		if name and HB.IsTeamName(name) and HB.RoleOf(name) == "tank" then return u end
 	end
@@ -194,7 +194,7 @@ local function paintThreat(w)
 	local mob = threatMob()
 	local list, allPlain = {}, true
 	if UnitExists(mob) then
-		for _, u in ipairs(groupUnits()) do
+		for _, u in ipairs(partyWithMe()) do
 			local tanking, status, scaled, hidden = threat(u, mob)
 			if hidden or tanking ~= nil or status ~= nil or scaled ~= nil then
 				if hidden then allPlain = false end
@@ -264,8 +264,8 @@ local function height(n) return TITLEH + n * ROWH + 16 end
 
 -- the saved top-left corner of window i, or nil (the default place)
 local function savedCorner(i)
-	local p = HB.db["meterPos" .. i]
-	if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) then return p[1], p[2] end
+	local p = HB.Profiles.CheckLayout("meterPos" .. i, HB.db["meterPos" .. i])
+	if p then return p[1], p[2] end
 end
 -- where a window of this size may stand: the corner moved onto the screen (the saved
 -- corner itself is never rewritten)
@@ -298,12 +298,8 @@ end
 -- hang together are a unit; its root keeps the saved corner.
 local OPPOSITE = { right = "left", left = "right", below = "above", above = "below" }
 local function rawDock(i)
-	local d = HB.db["meterDock" .. i]
-	if type(d) ~= "table" then return nil end
-	local to, off = tonumber(d.to), tonumber(d.off)
-	if not to or to ~= math.floor(to) or to < 1 or to > MAXWIN or to == i or not OPPOSITE[d.side] then return nil end
-	if not off or off ~= off or math.abs(off) > 10000 then return nil end
-	return to, d.side, off
+	local d = HB.Profiles.CheckLayout("meterDock" .. i, HB.db["meterDock" .. i])
+	if d then return d.to, d.side, d.off end
 end
 -- window i's dock (to, side, off) when it is valid and leads to a root (a loop: none)
 local function dockOf(i)
@@ -491,7 +487,7 @@ local function checkAggro()
 	local okG, guid = pcall(UnitGUID, mob)
 	if not okG or secret(guid) then guid = "?" end
 	local now = GetTime()
-	for _, u in ipairs(groupUnits()) do
+	for _, u in ipairs(partyWithMe()) do
 		if u ~= tank then
 			local name = HB.UnitIdent(u)
 			if name and HB.IsTeamName(name) then
@@ -549,12 +545,10 @@ local function placeAll()
 	for j = 1, MAXWIN do if windows[j] then place(j) end end
 	paintAll()
 end
+-- window j's top-left corner in UIParent units, or nil
 local function topLeft(j)
-	local w = windows[j]
-	local l, t = w and w:GetLeft(), w and w:GetTop()
-	if not (l and t) then return nil end
-	local k = (w:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
-	return l * k, t * k
+	local l, b, _, h = HB.Unlock.RectOf(windows[j])
+	if l then return l, b + h end
 end
 local function setDock(j, to, side, off)
 	HB.db["meterDock" .. j] = to and { to = to, side = side, off = math.floor(off + 0.5) } or nil
@@ -679,11 +673,8 @@ local function unlockElement(i)
 				-- place keeps its current corner, saved on the first real change (undone by
 				-- a cancel); in a unit the unit keeps its place
 				if not HB.db[pKey] and lone(i) then
-					local l, t = w:GetLeft(), w:GetTop()
-					if l and t then
-						local k = (w:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
-						sizing.corner = { l * k, t * k }
-					end
+					local l, t = topLeft(i)
+					if l then sizing.corner = { l, t } end
 				end
 			end,
 			-- dx, dy: how far the corner moved, in UIParent units (y up). Nothing is saved

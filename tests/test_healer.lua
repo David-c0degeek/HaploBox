@@ -310,7 +310,6 @@ end)
 test("main view never shows pets or the aggro edge", function()
 	local r = setup({ teamView = "main" })
 	W.units.partypet1 = "Wolfie"
-	unitWatchTick()
 	W.threat = { party1 = 3 }
 	fire("UNIT_THREAT_SITUATION_UPDATE", "party1")
 	eq(HaploBoxPetHeader == nil or HaploBoxPetHeader.shown == false, true, "no pet tiles")

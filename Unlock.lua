@@ -45,6 +45,8 @@ local function rectOf(f)
 	return l * k, b * k, w * k, h * k
 end
 
+U.RectOf = rectOf   -- the one place that turns a frame's position into UIParent units
+
 local function lay(m)
 	local l, b, w, h = rectOf(m.el.frame())
 	if not l then

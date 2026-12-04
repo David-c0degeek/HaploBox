@@ -190,25 +190,6 @@ test("a name in another case replaces the profile that is here; a batch with bot
 	eq(W.popup, nil, "both cases in one batch: refused")
 end)
 
-test("old saved data: the removed layout share's leftovers go at load; current share records stay", function()
-	asHaplo({ shareNewest = { Elya = 5 }, shareLastId = 7, uiBackup = { teamW = { value = 1 } },
-		profileShareNewest = { Elya = 9 }, profileShareLastId = 11,
-		profiles = { Healer = { teamW = 250, uiBackup = { teamW = { value = 222 } } } } })
-	eq(HaploBoxDB.shareNewest, nil, "old counters gone")
-	eq(HaploBoxDB.shareLastId, nil, "old id gone")
-	eq(rawget(HaploBoxDB, "uiBackup"), nil, "Default's old undo gone")
-	eq(rawget(HaploBoxDB.profiles.Healer, "uiBackup"), nil, "a profile's old undo gone")
-	eq(HaploBoxDB.profileShareNewest.Elya, 9, "current counters kept")
-	eq(HaploBoxDB.profileShareLastId, 11, "current id kept")
-	eq(HaploBoxDB.profiles.Healer.teamW, 250, "settings kept")
-	deliver(crafted(9999999970, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
-	clickPopup(1)
-	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Healer.teamW, 250, "undo works without them")
-	HB.Profiles.Start()   -- a second load
-	eq(HaploBoxDB.profileShareLastId, 11, "nothing current touched the second time")
-end)
-
 test("undo follows a renamed received profile; a stale record under the new name is dropped", function()
 	asHaplo({ profiles = { Healer = { teamW = 250 }, Spare = { teamW = 200 } }, profileFor = { healer = "Healer" } })
 	deliver(crafted(9999999972, "HBP1,2!P,Healer,HB1:teamW=n:310!R,healer,Healer"), "Elya")

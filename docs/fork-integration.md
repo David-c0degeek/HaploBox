@@ -188,6 +188,6 @@ Recorded in [design-notes.md](design-notes.md) under #4 and #8:
   changes. Our controls resolve the leader by name, out of combat.
 - **`/assist party1` then `/cast`.** If assisting fails, the cast can go to an
   old, unrelated enemy (see #8).
-- **Binding sync.** Layout sharing (#14) leaves key bindings out on purpose.
+- **Binding sync.** Profile sharing leaves key bindings out on purpose.
 - **A wholesale merge.** The branches build on an older Core and a separate
   HaploBar/Quick Menu structure; ideas are taken one at a time.

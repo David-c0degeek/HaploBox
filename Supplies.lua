@@ -454,7 +454,7 @@ local function give(byHand)
 	return "done"
 end
 -- a Give click: the player takes over, auto-fill stops for this trade
-function HB.TradeGive()
+local function TradeGive()
 	trade.autoSession, trade.advance = nil, nil
 	give(true)
 end
@@ -538,7 +538,7 @@ local function createPanel()
 	HB.Style.Border(panel, "bg", "border")
 	panel.give = UI.Button(panel, "Give", 70, 22)
 	panel.give:SetPoint("TOPLEFT", 8, -8)
-	panel.give:SetScript("OnClick", function() HB.TradeGive() end)
+	panel.give:SetScript("OnClick", function() TradeGive() end)
 	panel.status = panel:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	panel.status:SetPoint("TOPLEFT", 8, -62)
 	panel.status:SetWidth(154)

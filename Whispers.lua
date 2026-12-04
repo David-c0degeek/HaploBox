@@ -126,7 +126,7 @@ local function onRelayResult(sender, msg)
 	end
 end
 
-function HB.Reply(text)
+local function Reply(text)
 	local lr = HB.lastRelay
 	if not lr then HB.print("no forwarded whisper to reply to") return end
 	if not text or text == "" then
@@ -149,8 +149,8 @@ function M:OnEnable()
 	self:RegisterComm("W", function(sender, msg) onWhisperForward(sender, msg) end)
 	self:RegisterComm("Y", function(sender, msg) onReplyRequest(sender, msg) end)
 	self:RegisterComm("K", function(sender, msg) onRelayResult(sender, msg) end)
-	self:RegisterSlash("r", HB.Reply, "<text> - leader: reply to the last forwarded whisper, through the toon that got it")
-	self:RegisterSlash("reply", HB.Reply)
+	self:RegisterSlash("r", Reply, "<text> - leader: reply to the last forwarded whisper, through the toon that got it")
+	self:RegisterSlash("reply", Reply)
 	self:RegisterEvent("CHAT_MSG_WHISPER", onWhisper)
 	self:RegisterEvent("CHAT_MSG_SYSTEM", onSystem)
 	if type(ERR_CHAT_PLAYER_NOT_FOUND_S) == "string" then notFoundPattern = HB.formatToPattern(ERR_CHAT_PLAYER_NOT_FOUND_S) end

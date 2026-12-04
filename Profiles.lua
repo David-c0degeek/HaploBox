@@ -83,10 +83,10 @@ local function present()
 	if status == "solo" then return {} end
 	if status ~= "team" and status ~= "mixed" then return nil end
 	local out = {}
-	local me = HB.Norm(HB.UnitIdent("player"))
+	local mine = me()
 	for _, u in ipairs(HB.GroupUnits()) do
 		local ident = HB.UnitIdent(u)
-		if ident and HB.IsTeamName(ident) and HB.Norm(ident) ~= me
+		if ident and HB.IsTeamName(ident) and HB.Norm(ident) ~= mine
 			and not (UnitIsConnected and UnitIsConnected(u) == false) then
 			out[HB.Norm(ident)] = true
 		end
@@ -292,19 +292,7 @@ local function seed()
 end
 
 -- At load, before any part starts: the parts start with this profile's switches.
--- What the removed layout share left in older saved settings: its undo copy in each
--- profile and its message counters. Only these three keys; safe to run every load.
-local function dropLegacy()
-	local r = root()
-	r.shareNewest, r.shareLastId = nil, nil
-	rawset(r, "uiBackup", nil)
-	for _, t in pairs(store()) do
-		if type(t) == "table" then rawset(t, "uiBackup", nil) end
-	end
-end
-
 function P.Start()
-	dropLegacy()
 	seed()
 	local name, reason = P.Wanted()
 	local t = tableOf(name)
@@ -401,10 +389,12 @@ local function meterDock(i)
 		return { to = to, side = v.side, off = off }
 	end
 end
--- { left, top } in UIParent units (the decurse bar, the meter windows)
-local function corner(p)
+-- { left, top } in UIParent units (the decurse bar, the meter windows); lim: the
+-- largest size allowed (imports: 10000; the toon's own saved values: any finite number)
+local function corner(p, lim)
 	if type(p) ~= "table" then return nil end
-	local l, t = finite(p[1], -10000, 10000), finite(p[2], -10000, 10000)
+	lim = lim or 10000
+	local l, t = finite(p[1], -lim, lim), finite(p[2], -lim, lim)
 	if l and t then return { l, t } end
 end
 local LAYOUT = {
@@ -420,6 +410,15 @@ local LAYOUT = {
 	meterDock1 = meterDock(1), meterDock2 = meterDock(2), meterDock3 = meterDock(3),
 	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size, teamSimpleW = size, teamSimpleH = size,
 }
+
+-- a saved position or size of this toon, checked as an import checks it but with no
+-- size limit on corners (the screen can be wider than an import allows): the clean value, or nil
+function P.CheckLayout(key, value)
+	local check = LAYOUT[key]
+	if not check or value == nil then return nil end
+	if check == corner then return corner(value, 1e300) end
+	return check(value)
+end
 
 local function sound(v)
 	if v == false then return false end
@@ -618,9 +617,9 @@ end
 
 -- the profile of a role (P.ROLES; nil: not set, so Default or, for lead:<role>, the leader profile)
 function P.Assign(role, name)
-	local known = false
-	for _, r in ipairs(P.ROLES) do if r == role then known = true end end
-	if not known then return nil, "no role " .. tostring(role) end
+	local isRole = false
+	for _, r in ipairs(P.ROLES) do if r == role then isRole = true end end
+	if not isRole then return nil, "no role " .. tostring(role) end
 	if name ~= nil and not exists(name) then return nil, "no profile " .. tostring(name) end
 	refs("profileFor")[role] = name
 	P.Check(true)

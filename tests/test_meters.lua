@@ -725,3 +725,41 @@ test("Undo during an unfinished meter resize puts the window and its box back", 
 	HB.Unlock.Close()
 	UIParent.width, UIParent.height = nil, nil
 end)
+
+test("a saved meter corner that is not a finite number is ignored: the window stands at its default place", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterPos1 = { 0 / 0, 100 } } })
+	eq(win(1).point[1], "BOTTOMRIGHT", "default place")
+	HB.db.meterPos1 = { math.huge, 100 }
+	HB.UpdateMeters()
+	eq(win(1).point[1], "BOTTOMRIGHT", "an endless corner too")
+	HB.db.meterPos1 = { 300, 500 }
+	HB.UpdateMeters()
+	eq(win(1).point[4], 300, "a good corner is used")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("saved meter corners load as saved: a good one is used, one past the screen edge is shown on the screen and kept", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterWindows = "2", meterPos1 = { 300, 500 }, meterPos2 = { 1550, 500 } } })
+	eq(win(1).point[4], 300, "used as saved")
+	eq(win(1).point[5], 500, "both ways")
+	eq(win(2).point[4] + win(2).width, 1600, "past the right edge: shown on the screen")
+	eq(HB.db.meterPos2[1], 1550, "the saved corner is kept for a bigger screen")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("a meter dropped far right on a very wide screen keeps its place", function()
+	UIParent.width, UIParent.height = 12000, 900
+	setup({ screenW = 12000, db = { mainWindowWidth = 1600 } })
+	HB.Unlock.Open()
+	HB.Unlock.snap = false
+	dropAt(HB.Unlock.Mover("meter1"), 11000, 500)
+	eq(HB.db.meterPos1[1], 11000, "saved")
+	eq(win(1).point[1], "TOPLEFT", "placed at its corner")
+	eq(win(1).point[4], 11000, "where it was dropped")
+	HB.Unlock.Close()
+	HB.Unlock.snap = true
+	eq(HB.Profiles.Clean({ meterPos1 = { 11000, 500 } }).meterPos1, nil, "an import still keeps the 10000 limit")
+	UIParent.width, UIParent.height = nil, nil
+end)
