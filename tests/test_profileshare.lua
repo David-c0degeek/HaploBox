@@ -14,7 +14,7 @@ local function fromElya(db, members)
 	party(unpack(members or { "Haplo", "Nyra" }))
 	UIParent:SetSize(1000, 800)
 	db = db or {}
-	db.profiles = db.profiles or { Healer = { teamW = 300, partyPos = { "TOPLEFT", "BOTTOMLEFT", 100, 600 } } }
+	db.profiles = db.profiles or { Healer = { decurseSize = "30", partyPos = { "TOPLEFT", "BOTTOMLEFT", 100, 600 } } }
 	db.profileFor = db.profileFor or { healer = "Healer" }
 	login(db, standardTeam("Haplo"))
 	HB.SendProfilesToTeam()
@@ -25,8 +25,8 @@ end
 local function asHaplo(db)
 	W.me = "Haplo"
 	party("Elya", "Nyra")
-	login(db or {}, standardTeam("Haplo"))
 	UIParent:SetSize(2000, 1000)
+	login(db or {}, standardTeam("Haplo"))
 end
 
 local function deliver(msgs, from, channel)
@@ -41,7 +41,7 @@ local function crafted(id, text)
 end
 
 test("a profile made on the healer reaches the leader, scaled to its window, after Accept", function()
-	local got = fromElya({ teamW = 999 })
+	local got = fromElya({ decurseSize = "100" })
 	assert(#got > 0, "sent to Haplo")
 	eq(#sends("Nyra"), #got, "and to Nyra")
 	eq(HB.Test.ProfileTransfer().members.Haplo, "sent", "reported")
@@ -53,11 +53,10 @@ test("a profile made on the healer reaches the leader, scaled to its window, aft
 	eq(HaploBoxDB.profiles and HaploBoxDB.profiles.Healer, nil, "nothing before Accept")
 	clickPopup(1)
 	local t = HaploBoxDB.profiles.Healer
-	eq(t.teamW, 300, "the profile came")
-	eq(t.partyPos[3], 200, "x scaled to this window")
-	eq(t.partyPos[4], 750, "y scaled to this window")
+	eq(t.decurseSize, "30", "the profile came")
+	eq(t.partyPos, nil, "a profile carries no positions: they belong to each toon's layouts")
 	eq(HB.Profiles.For("healer"), "Healer", "the role assignment came")
-	eq(HB.db.teamW, nil, "Default is never sent")
+	eq(HB.db.decurseSize, "20", "Default is never sent")
 	eq(HB.Profiles.Active(), "Default", "Haplo leads: not the healer's")
 end)
 
@@ -94,14 +93,14 @@ test("if what Accept would replace changed while the popup was open, it asks aga
 	asHaplo()
 	deliver(got)
 	HB.Profiles.New("Healer")
-	HaploBoxDB.profiles.Healer.teamW = 250
+	HaploBoxDB.profiles.Healer.decurseSize = "25"
 	clickPopup(1)
 	assert(W.popup and W.popup.text:find("Replaces: Healer"), "asks again with the new picture")
-	eq(HaploBoxDB.profiles.Healer.teamW, 250, "nothing taken yet")
+	eq(HaploBoxDB.profiles.Healer.decurseSize, "25", "nothing taken yet")
 	clickPopup(1)
-	eq(HaploBoxDB.profiles.Healer.teamW, 300, "taken")
+	eq(HaploBoxDB.profiles.Healer.decurseSize, "30", "taken")
 	SlashCmdList.HAPLOBOX("profile undo")
-	eq(HaploBoxDB.profiles.Healer.teamW, 250, "undo puts the old one back")
+	eq(HaploBoxDB.profiles.Healer.decurseSize, "25", "undo puts the old one back")
 	eq(HB.Profiles.For("healer"), nil, "and the role")
 end)
 
@@ -115,11 +114,11 @@ test("undo keeps what changed since and a new profile that is now in use", funct
 	assert(HaploBoxDB.profiles.Healer, "kept: the tank role uses it now")
 	eq(HB.Profiles.For("healer"), nil, "the received role assignment is undone")
 	asHaplo()
-	deliver(crafted(9999999990, "HBP1,1!P,Lead,HB1:teamW=n:310"), "Elya")
+	deliver(crafted(9999999990, "HBP1,1!P,Lead,HB1:decurseSize=s:31"), "Elya")
 	clickPopup(1)
-	HaploBoxDB.profiles.Lead.teamW = 280
+	HaploBoxDB.profiles.Lead.decurseSize = "28"
 	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Lead.teamW, 280, "edited since: kept")
+	eq(HaploBoxDB.profiles.Lead.decurseSize, "28", "edited since: kept")
 end)
 
 test("a toon that leaves while the profiles go out gets nothing more", function()
@@ -147,7 +146,7 @@ test("too much to send, an incomplete batch and a damaged one change nothing", f
 	HB.SendProfilesToTeam()
 	eq(#sends(), 0, "nothing sent")
 	asHaplo()
-	local good = crafted(9999999991, "HBP1,1!P,Lead,HB1:teamHotNames=s:" .. ("a"):rep(190) .. "%20" .. ("b"):rep(190) .. ";teamW=n:310")
+	local good = crafted(9999999991, "HBP1,1!P,Lead,HB1:teamHotNames=s:" .. ("a"):rep(190) .. "%20" .. ("b"):rep(190) .. ";decurseSize=s:31")
 	assert(#good > 1, "more than one piece")
 	local last = table.remove(good)
 	deliver(good)
@@ -155,11 +154,11 @@ test("too much to send, an incomplete batch and a damaged one change nothing", f
 	deliver({ last })
 	eq(W.popup, nil, "the start expired")
 	W.printed = {}
-	deliver(crafted(9999999992, "HBP1,2!P,Lead,HB1:teamW=n:310"))
+	deliver(crafted(9999999992, "HBP1,2!P,Lead,HB1:decurseSize=s:31"))
 	eq(W.popup, nil, "wrong count")
-	deliver(crafted(9999999993, "HBP1,2!P,Lead,HB1:teamW=n:310!R,boss,Lead"))
+	deliver(crafted(9999999993, "HBP1,2!P,Lead,HB1:decurseSize=s:31!R,boss,Lead"))
 	eq(W.popup, nil, "unknown role")
-	deliver(crafted(9999999994, "HBP1,1!P,Default,HB1:teamW=n:310"))
+	deliver(crafted(9999999994, "HBP1,1!P,Default,HB1:decurseSize=s:31"))
 	eq(W.popup, nil, "Default never comes in")
 	eq(HaploBoxDB.profiles and HaploBoxDB.profiles.Lead, nil, "nothing taken")
 end)
@@ -177,40 +176,40 @@ test("a role given another profile while the popup is open asks again", function
 end)
 
 test("a name in another case replaces the profile that is here; a batch with both cases is refused", function()
-	asHaplo({ profiles = { Healer = { teamW = 250 } } })
-	deliver(crafted(9999999980, "HBP1,2!P,healer,HB1:teamW=n:310!R,healer,healer"), "Elya")
+	asHaplo({ profiles = { Healer = { decurseSize = "25" } } })
+	deliver(crafted(9999999980, "HBP1,2!P,healer,HB1:decurseSize=s:31!R,healer,healer"), "Elya")
 	assert(W.popup.text:find("Replaces: Healer %(as healer%)"), "says which one")
 	clickPopup(1)
-	eq(HaploBoxDB.profiles.Healer.teamW, 310, "the one here replaced")
+	eq(HaploBoxDB.profiles.Healer.decurseSize, "31", "the one here replaced")
 	eq(HaploBoxDB.profiles.healer, nil, "no second one")
 	eq(HB.Profiles.For("healer"), "Healer", "the role names the one here")
 	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Healer.teamW, 250, "undo")
-	deliver(crafted(9999999981, "HBP1,2!P,Lead,HB1:teamW=n:310!P,LEAD,HB1:teamW=n:320"), "Elya")
+	eq(HaploBoxDB.profiles.Healer.decurseSize, "25", "undo")
+	deliver(crafted(9999999981, "HBP1,2!P,Lead,HB1:decurseSize=s:31!P,LEAD,HB1:decurseSize=s:32"), "Elya")
 	eq(W.popup, nil, "both cases in one batch: refused")
 end)
 
 test("undo follows a renamed received profile; a stale record under the new name is dropped", function()
-	asHaplo({ profiles = { Healer = { teamW = 250 }, Spare = { teamW = 200 } }, profileFor = { healer = "Healer" } })
-	deliver(crafted(9999999972, "HBP1,2!P,Healer,HB1:teamW=n:310!R,healer,Healer"), "Elya")
+	asHaplo({ profiles = { Healer = { decurseSize = "25" }, Spare = { decurseSize = "20" } }, profileFor = { healer = "Healer" } })
+	deliver(crafted(9999999972, "HBP1,2!P,Healer,HB1:decurseSize=s:31!R,healer,Healer"), "Elya")
 	clickPopup(1)
-	HaploBoxDB.profileBackup.profiles.Renamed = { before = { teamW = 1 }, wrote = "stale" }
+	HaploBoxDB.profileBackup.profiles.Renamed = { before = { decurseSize = "0" }, wrote = "stale" }
 	eq(HB.Profiles.Rename("Healer", "Renamed"), "Renamed", "renamed")
 	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Renamed.teamW, 250, "its content before the share is back under the new name")
+	eq(HaploBoxDB.profiles.Renamed.decurseSize, "25", "its content before the share is back under the new name")
 	eq(HaploBoxDB.profiles.Healer, nil, "no profile under the old name")
-	eq(HaploBoxDB.profiles.Spare.teamW, 200, "others untouched")
+	eq(HaploBoxDB.profiles.Spare.decurseSize, "20", "others untouched")
 	eq(HB.Profiles.For("healer"), "Renamed", "the role follows the rename")
 end)
 
 test("a stale role record naming the new name never moves a role on undo; the same name renames nothing", function()
-	asHaplo({ profiles = { Healer = { teamW = 250 }, Spare = {} }, profileFor = { tank = "Spare" } })
-	deliver(crafted(9999999976, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	asHaplo({ profiles = { Healer = { decurseSize = "25" }, Spare = {} }, profileFor = { tank = "Spare" } })
+	deliver(crafted(9999999976, "HBP1,1!P,Healer,HB1:decurseSize=s:31"), "Elya")
 	clickPopup(1)
 	HaploBoxDB.profileBackup.roles = { tank = { before = "Spare", wrote = "Gone" }, dps = { before = "Gone", wrote = "Healer" } }
 	HB.Profiles.SetFor("dps", "Healer")
 	eq(HB.Profiles.Rename("Healer", "Healer"), "Healer", "the same name")
-	eq(HaploBoxDB.profiles.Healer.teamW, 310, "the profile is still there")
+	eq(HaploBoxDB.profiles.Healer.decurseSize, "31", "the profile is still there")
 	eq(HB.Profiles.Rename("Healer", "healer"), "healer", "a case change is a rename")
 	eq(HaploBoxDB.profileBackup.profiles.healer ~= nil, true, "the record follows the case change")
 	HB.Profiles.SetFor("tank", "Gone")   -- a role naming a profile that is not there (yet)
@@ -222,77 +221,30 @@ test("a stale role record naming the new name never moves a role on undo; the sa
 	eq(HB.Profiles.For("tank"), "Gone", "the tank role is not moved by the stale record")
 end)
 
-test("accepting a replacement of the active profile during a resize backs up the size before the drag", function()
-	asHaplo({ profiles = { Healer = { teamW = 250 } } })
-	HB.Profiles.Pick("Healer")
-	HB.Unlock.Open()
-	local grip = HB.Test.UnlockMover("teamframe").grip
-	W.cursorX, W.cursorY = 0, 0
-	grip.scripts.OnMouseDown(grip)
-	W.cursorX = 40
-	grip.scripts.OnUpdate(grip)
-	eq(HB.db.teamW, 290, "resizing")
-	deliver(crafted(9999999977, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
-	clickPopup(1)
-	eq(HaploBoxDB.profiles.Healer.teamW, 310, "taken")
-	eq(HaploBoxDB.profileBackup.profiles.Healer.before.teamW, 250, "the backup holds the size before the drag")
-	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Healer.teamW, 250, "undo restores it")
-end)
-
-test("undo during a resize of the active received profile ignores the unfinished size", function()
-	asHaplo({ profiles = { Healer = { teamW = 250 } } })
-	HB.Profiles.Pick("Healer")
-	deliver(crafted(9999999978, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
-	clickPopup(1)
-	HB.Unlock.Open()
-	local grip = HB.Test.UnlockMover("teamframe").grip
-	W.cursorX, W.cursorY = 0, 0
-	grip.scripts.OnMouseDown(grip)
-	W.cursorX = 40
-	grip.scripts.OnUpdate(grip)
-	eq(HB.db.teamW, 350, "resizing")
-	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Healer.teamW, 250, "undone: the drag did not count as an edit")
-	eq(HB.Unlock.IsActive(), false, "unlock mode closed")
-	-- a finished edit still counts
-	deliver(crafted(9999999979, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
-	clickPopup(1)
-	HB.Unlock.Open()
-	W.cursorX, W.cursorY = 0, 0
-	grip.scripts.OnMouseDown(grip)
-	W.cursorX = 40
-	grip.scripts.OnUpdate(grip)
-	grip.scripts.OnMouseUp(grip)
-	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Healer.teamW, 350, "a finished resize is an edit: kept")
-	HB.Unlock.Close()
-end)
-
 test("a renamed received profile edited since is kept by undo", function()
-	asHaplo({ profiles = { Healer = { teamW = 250 } } })
-	deliver(crafted(9999999973, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	asHaplo({ profiles = { Healer = { decurseSize = "25" } } })
+	deliver(crafted(9999999973, "HBP1,1!P,Healer,HB1:decurseSize=s:31"), "Elya")
 	clickPopup(1)
-	HaploBoxDB.profiles.Healer.teamW = 330
+	HaploBoxDB.profiles.Healer.decurseSize = "33"
 	HB.Profiles.Rename("Healer", "Mine")
 	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Mine.teamW, 330, "the edit stays")
+	eq(HaploBoxDB.profiles.Mine.decurseSize, "33", "the edit stays")
 	eq(printedMatching("kept as changed since: Mine"), 1, "named")
 end)
 
 test("undo forgets a deleted received profile and never brings it back", function()
-	asHaplo({ profiles = { Other = { teamW = 200 } } })
-	deliver(crafted(9999999974, "HBP1,2!P,Lead,HB1:teamW=n:310!R,healer,Lead"), "Elya")
+	asHaplo({ profiles = { Other = { decurseSize = "20" } } })
+	deliver(crafted(9999999974, "HBP1,2!P,Lead,HB1:decurseSize=s:31!R,healer,Lead"), "Elya")
 	clickPopup(1)
 	eq(HB.Profiles.Delete("Lead"), "Lead", "deleted")
 	eq(HaploBoxDB.profileBackup, nil, "nothing left to undo")
 	HB.UndoReceivedProfiles()
 	eq(HaploBoxDB.profiles.Lead, nil, "not back")
-	eq(HaploBoxDB.profiles.Other.teamW, 200, "others untouched")
+	eq(HaploBoxDB.profiles.Other.decurseSize, "20", "others untouched")
 end)
 
 test("accepting a replacement of the active profile while unlock mode waits on a switch keeps things whole", function()
-	asHaplo({ profiles = { Healer = { teamW = 250 }, Next = { teamW = 280 } }, profilePin = {} })
+	asHaplo({ profiles = { Healer = { decurseSize = "25" }, Next = { decurseSize = "28" } }, profilePin = {} })
 	HB.Profiles.Pick("Healer")
 	HB.Profiles.Pick(nil)
 	HB.Profiles.Pick("Healer")
@@ -301,25 +253,95 @@ test("accepting a replacement of the active profile while unlock mode waits on a
 	HaploBoxDB.profilePin = {}   -- the pick goes: an automatic switch to Next waits
 	HB.Profiles.Check()
 	eq(HB.Test.ProfilesWaitingFor(), "unlock", "waits for unlock mode")
-	deliver(crafted(9999999975, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	deliver(crafted(9999999975, "HBP1,1!P,Healer,HB1:decurseSize=s:31"), "Elya")
 	clickPopup(1)
-	eq(HaploBoxDB.profiles.Healer.teamW, 310, "the batch written whole")
-	eq(HaploBoxDB.profileBackup.profiles.Healer.before.teamW, 250, "the backup holds the old content")
+	eq(HaploBoxDB.profiles.Healer.decurseSize, "31", "the batch written whole")
+	eq(HaploBoxDB.profileBackup.profiles.Healer.before.decurseSize, "25", "the backup holds the old content")
 	eq(HB.Profiles.Active(), "Next", "then the waiting switch, once")
 	eq(HB.Unlock.IsActive(), false, "unlock mode closed")
 end)
 
-test("positions with other point pairs land in the same place on another window", function()
-	local got = fromElya({ profiles = { Healer = { partyScale = 0.5, partyPos = { "TOP", "TOP", 50, -80 }, leadPos = { "CENTER", "CENTER", -100, 40 } } } })
+-- Elya sends her layouts; returns what Haplo got
+local function layoutsFromElya(layouts)
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	UIParent:SetSize(1000, 800)
+	local db = { layouts = layouts }
+	for _, set in pairs(layouts) do set.screen = { 1000, 800 } end
+	login(db, standardTeam("Haplo"))
+	HB.SendLayoutsToTeam()
+	advance(60)
+	return sends("Haplo")
+end
+
+test("layouts reach a team member, fitted to its window, with other point pairs and the corners too", function()
+	local got = layoutsFromElya({
+		main = { partyPos = { "TOP", "TOP", 50, -80 }, leadPos = { "CENTER", "CENTER", -100, 40 } },
+		healer = { decursePos = { 100, 600 }, meterPos2 = { 50, 300 }, teamMiniW = 400 },
+	})
+	assert(#got > 0, "sent")
 	asHaplo()
 	deliver(got)
+	assert(W.popup and W.popup.text:find("Elya sends layouts"), "asks first")
+	assert(W.popup.text:find("main window, tank, healer, damage"), "names them")
 	clickPopup(1)
-	local t = HaploBoxDB.profiles.Healer
-	eq(t.partyPos[1] .. t.partyPos[2], "TOPTOP", "points kept")
-	eq(t.partyPos[3], 100, "x: twice as wide here")
-	eq(t.partyPos[4], -100, "y: 1000 / 800 as tall")
-	eq(t.leadPos[3], -200, "lead x")
-	eq(t.leadPos[4], 50, "lead y")
+	local main, healer = HaploBoxDB.layouts.main, HaploBoxDB.layouts.healer
+	eq(main.partyPos[1] .. main.partyPos[2], "TOPTOP", "points kept")
+	eq(main.partyPos[3], 100, "x: twice as wide here")
+	eq(main.partyPos[4], -100, "y: 1000 / 800 as tall")
+	eq(main.leadPos[3], -200, "lead x")
+	eq(main.leadPos[4], 50, "lead y")
+	eq(healer.decursePos[1], 200, "decurse x scaled")
+	eq(healer.decursePos[2], 750, "decurse y scaled")
+	eq(healer.meterPos2[1], 100, "meter x scaled")
+	eq(healer.meterPos2[2], 375, "meter y scaled")
+	eq(healer.teamMiniW, 400, "sizes stay")
+	eq(HaploBoxDB.profiles, nil, "no profile came with them")
+end)
+
+test("undo of received layouts puts them back; a layout moved since stays and is named", function()
+	local got = layoutsFromElya({ main = { decursePos = { 100, 600 } }, healer = { decursePos = { 10, 60 } } })
+	asHaplo({ layouts = { main = { decursePos = { 300, 300 }, screen = { 2000, 1000 } },
+		healer = { decursePos = { 40, 40 }, screen = { 2000, 1000 } } } })
+	deliver(got)
+	clickPopup(1)
+	eq(HaploBoxDB.layouts.main.decursePos[1], 200, "taken")
+	HaploBoxDB.layouts.healer.decursePos = { 5, 5 }   -- moved after Accept
+	SlashCmdList.HAPLOBOX("layout undo")
+	eq(HaploBoxDB.layouts.main.decursePos[1], 300, "the main window's layout is back")
+	eq(HaploBoxDB.layouts.healer.decursePos[1], 5, "the moved one stays")
+	eq(printedMatching("kept as changed since: healer"), 1, "named")
+	eq(HaploBoxDB.layoutBackup, nil, "nothing left to undo")
+end)
+
+test("a received layout refitted to another screen size still counts as unchanged for undo", function()
+	local got = layoutsFromElya({ dps = { decursePos = { 100, 600 } } })
+	asHaplo({ layouts = { dps = { decursePos = { 300, 300 }, screen = { 2000, 1000 } } } })
+	deliver(got)
+	clickPopup(1)
+	UIParent:SetSize(1000, 500)
+	HB.Profiles.SetPreviewLayout("dps")   -- used on another screen: fitted
+	HB.Profiles.SetPreviewLayout(nil)
+	eq(HaploBoxDB.layouts.dps.decursePos[1], 100, "fitted to the smaller screen")
+	HB.UndoReceivedLayouts()
+	eq(HaploBoxDB.layouts.dps.decursePos[1], 150, "a refit is not an edit: undone, in this screen's units")
+end)
+
+test("accepting layouts during a resize undoes the unfinished drag first", function()
+	local got = layoutsFromElya({ main = { teamW = 310 } })
+	asHaplo({ teamW = 250 })
+	HB.Unlock.Open()
+	local grip = HB.Test.UnlockMover("teamframe").grip
+	W.cursorX, W.cursorY = 0, 0
+	grip.scripts.OnMouseDown(grip)
+	W.cursorX = 40
+	grip.scripts.OnUpdate(grip)
+	deliver(got)
+	clickPopup(1)
+	eq(HB.Unlock.IsActive(), false, "unlock mode closed")
+	eq(HaploBoxDB.layouts.main.teamW, 310, "taken")
+	HB.UndoReceivedLayouts()
+	eq(HaploBoxDB.layouts.main.teamW, 250, "undo: the size before the drag")
 end)
 
 test("a big batch to two toons at the real sending pace arrives whole after more than a minute", function()
@@ -356,7 +378,7 @@ test("an older profile named like a command word is named and left out; the rest
 	W.me = "Elya"
 	party("Haplo")
 	UIParent:SetSize(1000, 800)
-	login({ profiles = { send = { teamW = 300 }, Healer = { teamW = 310 } } }, standardTeam("Haplo"))
+	login({ profiles = { send = { decurseSize = "30" }, Healer = { decurseSize = "31" } } }, standardTeam("Haplo"))
 	HB.SendProfilesToTeam()
 	advance(30)
 	local said = false
@@ -372,7 +394,7 @@ test("one profile can be sent alone; Default never", function()
 	W.me = "Elya"
 	party("Haplo")
 	UIParent:SetSize(1000, 800)
-	login({ profiles = { Healer = { teamW = 300 }, Lead = { teamW = 310 } }, profileFor = { healer = "Healer", leader = "Lead" } }, standardTeam("Haplo"))
+	login({ profiles = { Healer = { decurseSize = "30" }, Lead = { decurseSize = "31" } }, profileFor = { healer = "Healer", leader = "Lead" } }, standardTeam("Haplo"))
 	HB.SendProfilesToTeam("Default")
 	eq(HB.Test.ProfileTransfer(), nil, "Default not sent")
 	SlashCmdList.HAPLOBOX("profile send healer")
@@ -446,7 +468,7 @@ end)
 test("a long list is shortened in the popup and given whole in chat", function()
 	asHaplo()
 	local recs = {}
-	for i = 1, 9 do recs[i] = "P,N" .. i .. ",HB1:teamW=n:30" .. i end
+	for i = 1, 9 do recs[i] = "P,N" .. i .. ",HB1:decurseSize=s:3" .. i end
 	W.printed = {}
 	deliver(crafted(9999999950, "HBP1,9!" .. table.concat(recs, "!")), "Elya")
 	assert(W.popup.text:find("New: N1, N2, N3, N4, N5, N6 and 3 more"), W.popup.text)
@@ -473,25 +495,14 @@ test("Accept clicked in combat changes nothing and the same offer comes back aft
 	assert(HaploBoxDB.profiles.Healer, "taken")
 end)
 
-test("the decurse bar and meter windows travel with a profile, scaled like the other positions", function()
-	local got = fromElya({ profiles = { Healer = { decursePos = { 100, 600 }, meterPos2 = { 50, 300 } } } })
-	asHaplo()
-	deliver(got)
-	clickPopup(1)
-	local t = HaploBoxDB.profiles.Healer
-	eq(t.decursePos[1], 200, "x scaled")
-	eq(t.decursePos[2], 750, "y scaled")
-	eq(t.meterPos2[1], 100, "meter x scaled")
-	eq(t.meterPos2[2], 375, "meter y scaled")
-end)
-
-test("a profile copy keeps the decurse bar and meter positions; bad ones are dropped", function()
+test("a layout copy keeps the decurse bar and meter positions; bad ones are dropped", function()
 	login({}, standardTeam("Haplo"))
-	local c = HB.Profiles.Clean({ decursePos = { 10, 20 }, meterPos1 = { 1, 2 }, meterPos3 = { "x", 2 }, meterPos2 = 5 })
+	local c = HB.Profiles.CleanLayout({ decursePos = { 10, 20 }, meterPos1 = { 1, 2 }, meterPos3 = { "x", 2 }, meterPos2 = 5 })
 	eq(c.decursePos[1] .. "," .. c.decursePos[2], "10,20", "kept")
 	eq(c.meterPos1[2], 2, "kept")
 	eq(c.meterPos3, nil, "not numbers")
 	eq(c.meterPos2, nil, "not a pair")
+	eq(HB.Profiles.Clean({ decursePos = { 10, 20 } }).decursePos, nil, "a profile holds none")
 end)
 
 test("a profile offer waits behind another question and shows once it is answered", function()
@@ -586,4 +597,27 @@ test("a profile offer and then a team offer in combat: neither shows until comba
 	assert(W.popup and W.popup.text:find("Mallory wants to lead"), "then the team offer")
 	clickPopup(1)
 	eq(HB.Leader(), "Mallory", "the team offer answered is Mallory's")
+end)
+
+test("profiles and then layouts sent back to back both arrive, each with its own popup", function()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	UIParent:SetSize(1000, 800)
+	local db = { profiles = { Healer = { decurseSize = "30" } }, layouts = { main = { decursePos = { 100, 600 }, screen = { 1000, 800 } } } }
+	for i = 1, 6 do db.profiles["P" .. i] = { teamHotNames = ("Renew Rejuvenation "):rep(9) .. i } end
+	login(db, standardTeam("Haplo"))
+	HB.SendProfilesToTeam()
+	HB.SendLayoutsToTeam()
+	eq(printedMatching("layouts go out once the profiles are sent"), 1, "the layouts wait for the profiles")
+	advance(120)
+	eq(HB.Test.ProfileTransfer().what, "layouts", "then went out")
+	local got = sends("Haplo")
+	asHaplo()
+	deliver(got)
+	assert(W.popup and W.popup.text:find("Elya sends profiles"), "the profiles ask first")
+	clickPopup(1)
+	assert(HaploBoxDB.profiles.Healer, "profiles taken")
+	assert(W.popup and W.popup.text:find("Elya sends layouts"), "then the layouts ask")
+	clickPopup(1)
+	eq(HaploBoxDB.layouts.main.decursePos[1], 200, "layouts taken")
 end)

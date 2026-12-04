@@ -21,7 +21,7 @@ local BIGGEST = "biggest"
 local MAX_NAME = 32
 local ACCOUNT = {
 	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
-	classCache = true, spellMacros = true, nodeNames = true, teamFrameView = true,
+	classCache = true, spellMacros = true, nodeNames = true, teamFrameView = true, layouts = true, layoutBackup = true,
 	profileShareLastId = true, profileShareNewest = true, profileBackup = true, profilesSeeded = true,
 }
 
@@ -31,6 +31,9 @@ local ACCOUNT = {
 function P.AccountKey(key) ACCOUNT[key] = true end
 
 local active, why = DEFAULT, "no role"
+local preview      -- unlock mode shows and edits this layout instead of the window's own
+local layoutWaits  -- a layout change waits for the end of combat
+local useLayout    -- (layouts, below)
 local waiting = false  -- a switch waits: for the end of combat, or for unlock mode to close
 local waitFor          -- "combat" or "unlock" while waiting
 local holding = 0      -- > 0: profiles are being written; an automatic switch waits for the end
@@ -274,6 +277,7 @@ local function use(name, reason)
 	local t = tableOf(name)
 	HB.FillDefaults(t)
 	HB.db, active, why = t, name, reason
+	useLayout(false)   -- the window may have changed with the profile
 	HB.print("profile |cffffff00" .. name .. "|r (" .. reason .. ")" .. settle(before))
 end
 
@@ -303,10 +307,15 @@ function P.Start()
 	HB.FillDefaults(t)
 	HB.db, active, why, waiting, waitFor = t, name, reason, false, nil
 	lastMain = P.IsMainWindow()
+	preview = nil
+	useLayout(false)
 end
 
 -- Switches when the wanted profile changed; in combat when combat ends.
-function P.CombatEnded() if waiting then P.Check() end end  -- Core, before the parts
+function P.CombatEnded()  -- Core, before the parts
+	if waiting then P.Check() end
+	if layoutWaits then useLayout(true) end
+end
 
 -- byUser: the player's own action (a pick, a role's profile, a delete, accepted shared
 -- profiles), which switches at once; any other switch waits while unlock mode is open.
@@ -317,6 +326,9 @@ function P.Check(byUser)
 	local name, reason = P.Wanted()
 	if name == active then
 		why, waiting, waitFor = reason, false, nil
+		-- the same profile in another window (a swap): the window's layout; in unlock mode
+		-- the layout being edited stays until it closes
+		if not (HB.Unlock and HB.Unlock.IsActive()) then useLayout(true) end
 		-- the settings show why this profile is on, the window sizes and what waits:
 		-- redrawn once for a burst of checks
 		if HB.RefreshSettingsViewsSoon then HB.RefreshSettingsViewsSoon() end
@@ -349,9 +361,10 @@ events:SetScript("OnEvent", function(_, event, unit)
 		if k then areas[k] = nil end
 	end
 	prune()
+	if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then P.ScreenChanged() end
 	P.Check()
 end)
-for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "GROUP_ROSTER_UPDATE", "UNIT_CONNECTION", "UNIT_NAME_UPDATE" }) do
+for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "GROUP_ROSTER_UPDATE", "UNIT_CONNECTION", "UNIT_NAME_UPDATE" }) do
 	pcall(events.RegisterEvent, events, e)
 end
 
@@ -411,7 +424,12 @@ local LAYOUT = {
 	meterRows1 = meterRows, meterRows2 = meterRows, meterRows3 = meterRows,
 	meterDock1 = meterDock(1), meterDock2 = meterDock(2), meterDock3 = meterDock(3),
 	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size, teamSimpleW = size, teamSimpleH = size,
+	partyScale = function(v) return finite(v, 0.5, 2) end,   -- a setting that belongs to the layout (HB.Option)
 }
+
+-- true for a value kept in the layouts, not in a profile (a setting among them is read
+-- with HB.Option and written with HB.SetOption like any other)
+function P.InLayout(key) return LAYOUT[key] ~= nil end
 
 -- a saved position or size of this toon, checked as an import checks it but with no
 -- size limit on corners (the screen can be wider than an import allows): the clean value, or nil
@@ -420,6 +438,132 @@ function P.CheckLayout(key, value)
 	if not check or value == nil then return nil end
 	if check == corner then return corner(value, 1e300) end
 	return check(value)
+end
+
+-- ---------------------------------------------------------------- layouts
+-- Frame positions and sizes belong to the window, not to a profile: each toon keeps one
+-- layout for the main (big) window and one per role for small windows, the same in
+-- every profile (HaploBoxDB.layouts). HB.layout is the one in use. Positions are in
+-- UIParent units of the screen the layout was last used on (screen = { w, h }); used
+-- on another screen size, a layout is fitted once (positions as fractions of the
+-- screen; sizes stay).
+P.LAYOUTS = { "main", "tank", "healer", "dps" }
+local LAYOUT_OK = { main = true, tank = true, healer = true, dps = true }
+local function layoutSet(kind)
+	local all = root().layouts
+	if type(all) ~= "table" then all = {} root().layouts = all end
+	if type(all[kind]) ~= "table" then all[kind] = {} end
+	return all[kind]
+end
+
+-- the layout this window uses: the main window's, else my role's (no role: damage)
+local function ownLayout()
+	if P.IsMainWindow() then return "main" end
+	local role = HB.MyRole()
+	return LAYOUT_OK[role] and role ~= "main" and role or "dps"
+end
+function P.LayoutKind() return preview or ownLayout() end
+P.OwnLayout = ownLayout
+function P.PreviewLayout() return preview end
+
+-- in place: positions as fractions of a w x h screen, and back
+local CORNERS = { "decursePos", "meterPos1", "meterPos2", "meterPos3" }   -- { left, top }
+local POINTED = { "partyPos", "leadPos" }                                -- { point, relative, x, y }
+local function scalePositions(c, kx, ky)
+	for _, k in ipairs(POINTED) do
+		if type(c[k]) == "table" then c[k][3], c[k][4] = c[k][3] * kx, c[k][4] * ky end
+	end
+	for _, k in ipairs(CORNERS) do
+		if type(c[k]) == "table" then c[k][1], c[k][2] = c[k][1] * kx, c[k][2] * ky end
+	end
+	for i = 1, 3 do   -- a dock offset runs along the side it hangs on
+		local d = c["meterDock" .. i]
+		if type(d) == "table" then d.off = d.off * ((d.side == "left" or d.side == "right") and ky or kx) end
+	end
+end
+function P.ToFractions(c, w, h) scalePositions(c, 1 / w, 1 / h) end
+function P.FromFractions(c, w, h) scalePositions(c, w, h) end
+
+-- a fresh, checked copy of a layout's positions and sizes (no screen stamp); own: this
+-- toon's own values, whose corners may lie past what a received layout may hold
+function P.CleanLayout(src, own)
+	local out = {}
+	if type(src) ~= "table" then return out end
+	for k, fn in pairs(LAYOUT) do
+		if src[k] ~= nil then out[k] = (own and fn == corner) and corner(src[k], 1e300) or fn(src[k]) end
+	end
+	return out
+end
+
+-- fits a layout to the screen now and stamps it
+local function fit(set)
+	local w, h = HB.ScreenSize()
+	if not w then return end
+	local s = set.screen
+	if type(s) == "table" and finite(s[1], 1) and finite(s[2], 1) and (s[1] ~= w or s[2] ~= h) then
+		scalePositions(set, w / s[1], h / s[2])
+	end
+	set.screen = { w, h }
+end
+
+-- Puts the wanted layout in use; a change redraws every frame (after combat).
+-- Returns true when the layout in use changed.
+function useLayout(redrawNow)
+	local set = layoutSet(P.LayoutKind())
+	if InCombatLockdown() then
+		-- frames move after combat; until then a frame that asks reads the new one
+		if HB.layout ~= set then HB.layout, layoutWaits = set, true end
+		return false
+	end
+	fit(set)
+	if HB.layout == set and not layoutWaits then return false end
+	layoutWaits = false
+	HB.layout = set
+	if redrawNow then redraw() end
+	return true
+end
+
+-- the screen size or UI scale changed: the layout in use is fitted again
+function P.ScreenChanged()
+	if not HB.layout then return end
+	if InCombatLockdown() then layoutWaits = true return end
+	local w, h = HB.ScreenSize()
+	local s = HB.layout.screen
+	if not w or (type(s) == "table" and s[1] == w and s[2] == h) then return end
+	-- steps and drags in unlock mode hold coordinates of the old size: it closes first
+	if HB.Unlock and HB.Unlock.IsActive() then HB.Unlock.Close() end
+	local before = HB.layout.screen
+	fit(HB.layout)
+	local now = HB.layout.screen
+	if before and now and (before[1] ~= now[1] or before[2] ~= now[2]) then redraw() end
+end
+
+-- unlock mode: show and edit another layout (nil: this window's own again)
+function P.SetPreviewLayout(kind)
+	if kind ~= nil and not LAYOUT_OK[kind] then return nil end
+	if InCombatLockdown() and kind ~= nil then return nil end
+	preview = kind   -- in combat (unlock mode closes): back to the window's own, frames after combat
+	useLayout(true)
+	HB.Notify("LayoutPreviewChanged", kind)
+	return P.LayoutKind()
+end
+
+-- a layout's content in this screen's units, comparable between calls (for undo)
+function P.LayoutContent(kind)
+	if not LAYOUT_OK[kind] then return nil end
+	local set = layoutSet(kind)
+	fit(set)
+	return P.CleanLayout(set, true)
+end
+
+-- replaces a layout with content in this screen's units (nil: empty, every frame at its start)
+function P.PutLayout(kind, content)
+	if not LAYOUT_OK[kind] then return end
+	local set = layoutSet(kind)
+	for k in pairs(set) do set[k] = nil end
+	for k, v in pairs(P.CleanLayout(content, true)) do set[k] = v end
+	fit(set)
+	if set == HB.layout then redraw() end
 end
 
 local function sound(v)
@@ -441,7 +585,7 @@ function P.Clean(src)
 	local out = {}
 	if type(src) ~= "table" then return out end
 	for k, default in pairs(HB.DEFAULTS) do
-		if type(default) ~= "table" and not ACCOUNT[k] and src[k] ~= nil then
+		if type(default) ~= "table" and not ACCOUNT[k] and not LAYOUT[k] and src[k] ~= nil then
 			local v = setting(k, src[k], default)
 			if v ~= nil then out[k] = v end
 		end
@@ -458,9 +602,6 @@ function P.Clean(src)
 		for _, m in ipairs(HB.modules) do
 			if type(src.modules[m.id]) == "boolean" then out.modules[m.id] = src.modules[m.id] end
 		end
-	end
-	for k, fn in pairs(LAYOUT) do
-		if src[k] ~= nil then out[k] = fn(src[k]) end
 	end
 	return out
 end
@@ -698,14 +839,14 @@ function P.Export(name)
 	return P.Encode(tableOf(name))
 end
 
--- a profile string back into checked content
-function P.Decode(text)
+-- a string of flattened entries back into a table (unchecked), or nil and why
+local function unflatten(text, prefix)
 	if type(text) ~= "string" then return nil, "not a profile string" end
 	if #text > MAX_TEXT then return nil, "too long" end
 	text = text:gsub("%s", "")
-	if text:sub(1, #PREFIX) ~= PREFIX then return nil, "not a HaploBox profile string" end
+	if text:sub(1, #prefix) ~= prefix then return nil, "not a HaploBox profile string" end
 	local t, n = {}, 0
-	for entry in text:sub(#PREFIX + 1):gmatch("[^;]+") do
+	for entry in text:sub(#prefix + 1):gmatch("[^;]+") do
 		n = n + 1
 		if n > MAX_ENTRIES then return nil, "too long" end
 		local path, kind, raw = entry:match("^([%w_%-%%%.]+)=([bns]):([%w_%-%%]*)$")
@@ -729,7 +870,38 @@ function P.Decode(text)
 		end
 		node[tonumber(parts[#parts]) or parts[#parts]] = v
 	end
+	return t
+end
+
+-- a profile string back into checked content
+function P.Decode(text)
+	local t, err = unflatten(text, PREFIX)
+	if not t then return nil, err end
 	return P.Clean(t)
+end
+
+-- A layout's checked content as a string (for sending and comparing): equal layouts
+-- give equal strings.
+local LAYOUT_PREFIX = "HBL1:"
+function P.EncodeLayout(content)
+	local out = {}
+	flatten(P.CleanLayout(content, true), "", out)
+	table.sort(out)
+	return LAYOUT_PREFIX .. table.concat(out, ";")
+end
+function P.DecodeLayout(text)
+	local t, err = unflatten(text, LAYOUT_PREFIX)
+	if not t then return nil, err end
+	return P.CleanLayout(t)
+end
+
+-- a layout as screen fractions in a string: the same for the same layout at any screen
+-- size (to see whether it changed since)
+function P.LayoutString(kind)
+	local c, w, h = P.LayoutContent(kind), HB.ScreenSize()
+	if not (c and w) then return nil end
+	P.ToFractions(c, w, h)
+	return P.EncodeLayout(c)
 end
 
 function P.Import(text, name)

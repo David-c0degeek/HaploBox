@@ -192,7 +192,7 @@ local function control(parent, it, y, width)
 		t:SetPoint("RIGHT", -8, 0)
 		t:SetScript("OnClick", function(self) HB.SetOption(key, self:GetChecked() and true or false) end)
 		t.key = key
-		return y - 28, function() t:SetChecked(HB.db[key] and true or false) end, t
+		return y - 28, function() t:SetChecked(HB.Option(key) and true or false) end, t
 	elseif kind == "cycle" then
 		local row = settingRow(parent, y, width, 26, 130)
 		row.label:SetText(label .. whoText(it.who))
@@ -200,7 +200,7 @@ local function control(parent, it, y, width)
 		local d = UI.Dropdown(row, 130, it.choices, it.text, function(v) HB.SetOption(key, v) end)
 		d:SetPoint("RIGHT", -8, 0)
 		d.key = key
-		return y - 28, function() d:SetValue(HB.db[key]) end, d
+		return y - 28, function() d:SetValue(HB.Option(key)) end, d
 	elseif kind == "scale" then
 		local row = settingRow(parent, y, width, 26, 100)
 		row.label:SetText(label .. whoText(it.who))
@@ -212,10 +212,10 @@ local function control(parent, it, y, width)
 		value:SetWidth(48)
 		local minus = UI.Button(row, "-", 22, 20)
 		minus:SetPoint("RIGHT", value, "LEFT", -4, 0)
-		minus:SetScript("OnClick", function() HB.SetOption(key, (HB.db[key] or 1) - 0.1) end)
-		plus:SetScript("OnClick", function() HB.SetOption(key, (HB.db[key] or 1) + 0.1) end)
+		minus:SetScript("OnClick", function() HB.SetOption(key, (HB.Option(key) or 1) - 0.1) end)
+		plus:SetScript("OnClick", function() HB.SetOption(key, (HB.Option(key) or 1) + 0.1) end)
 		minus.key, plus.key = key, key
-		return y - 28, function() value:SetText(string.format("%.0f%%", (HB.db[key] or 1) * 100)) end, plus, minus
+		return y - 28, function() value:SetText(string.format("%.0f%%", (HB.Option(key) or 1) * 100)) end, plus, minus
 	elseif kind == "text" then
 		local l = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 4)
@@ -235,7 +235,7 @@ local function control(parent, it, y, width)
 		hint:SetText(it.help or "")
 		return y - 72, function()
 			if eb.HasFocus and eb:HasFocus() then return end
-			eb:SetText(HB.db[key] or "")
+			eb:SetText(HB.Option(key) or "")
 			eb:SetCursorPosition(0)
 			eb:Paint()
 		end, eb
@@ -615,7 +615,7 @@ local function profileSection(pane, width, refreshers)
 	place(rename, 2, "profile:rename")
 	local function inUse() return (P.Active()) end
 	local reset = sureButton(pane, "Reset", bw, inUse, function() say(P.Reset()) end)
-	tooltip(reset, "Reset", "Settings, sounds, part switches and positions back to the defaults.")
+	tooltip(reset, "Reset", "Settings, sounds and part switches back to the defaults (layouts stay).")
 	place(reset, 3, "profile:reset")
 	local delete = sureButton(pane, "Delete", bw, inUse, function() say(P.Delete(P.Active())) end)
 	place(delete, 4, "profile:delete")
@@ -659,6 +659,18 @@ local function profileSection(pane, width, refreshers)
 		tooltip(undo, "Undo received", "Puts back what the last profiles taken from a team member replaced.")
 		controls["profile:undo"] = { undo }
 		y = y - 32
+		local sendLayouts = UI.Button(pane, "Send layouts to the team", 200, 22)
+		sendLayouts:SetPoint("TOPLEFT", 8, y - 2)
+		sendLayouts:SetScript("OnClick", function() HB.SendLayoutsToTeam() end)
+		tooltip(sendLayouts, "Send layouts to the team",
+			"Frame positions and sizes: the main window's layout and each role's small-window layout, to each team member in the group. Each one asks before taking them. Set them up in unlock mode (Layout picks which one you edit).")
+		controls["profile:sendlayouts"] = { sendLayouts }
+		local undoLayouts = UI.Button(pane, "Undo received layouts", 160, 22)
+		undoLayouts:SetPoint("LEFT", sendLayouts, "RIGHT", 6, 0)
+		undoLayouts:SetScript("OnClick", function() HB.UndoReceivedLayouts() end)
+		tooltip(undoLayouts, "Undo received layouts", "Puts back the layouts the last ones taken from a team member replaced (a layout changed since stays).")
+		controls["profile:undolayouts"] = { undoLayouts }
+		y = y - 32
 	end
 
 	y = UI.SectionHeader(pane, "Profile string", y - 4, width)
@@ -688,8 +700,8 @@ local function profileSection(pane, width, refreshers)
 	msg:SetJustifyH("LEFT")
 	controls["profile:message"] = { msg }
 	y = y - 20
-	return note(pane, y, width, "A profile holds every HaploBox setting, the sounds, the part switches and the frame positions. "
-		.. "The same in every profile: spell macros, profile picks and roles, the main window setting. Not in combat.")
+	return note(pane, y, width, "A profile holds every HaploBox setting, the sounds and the part switches. "
+		.. "The same in every profile: frame positions and sizes (one layout for the main window and one per role for small windows; edit them in unlock mode), spell macros, profile picks and roles, the main window setting, the team frame view and trade amounts. Not in combat.")
 end
 
 -- A part's on/off switch; a change takes effect at the next /reload. text: the row's

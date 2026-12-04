@@ -1,6 +1,7 @@
 -- Unlock mode: one place to move every HaploBox frame on screen. A faint grid, one
 -- mover per frame (drag it, arrow keys nudge, right-click puts it back), snapping to
--- the grid and to the other frames, and a banner with Grid, Snap, Reset all and Done.
+-- the grid and to the other frames, and a banner with Grid, Snap, Layout (which window's
+-- layout is shown and edited), Undo, Reset all and Done.
 -- Frames register with HB.Unlock.Register; each keeps its position in its own saved
 -- format. Not in combat: it refuses to open, and closes when combat starts.
 local HB = HaploBox
@@ -14,13 +15,14 @@ local elements, order = {}, {}
 local movers = {}
 local active, selected = false, nil
 local grid, banner
+local LAYOUT_TEXT = { main = "Main window", tank = "Small window: tank", healer = "Small window: healer", dps = "Small window: damage" }
 U.grid, U.snap = true, true  -- banner switches, this session only
 
 -- id: a unique name. el: { title, frame = fn() -> frame or nil, place = fn(left, top, how)
 -- in UIParent units (the element saves it in its own format and moves its frame; how:
 -- "drop" after a drag, "nudge" for an arrow key), reset = fn(), preview = fn(on) to
 -- show the frame while unlocked (optional), resize = { start, drag(dx, dy), stop,
--- cancel } (optional), keys = list or fn() -> list of HB.db keys the element saves
+-- cancel } (optional), keys = list or fn() -> list of HB.layout keys the element saves
 -- and apply = fn() that re-reads them (both for Undo), unit = fn() -> set of element
 -- ids moved together with it (optional), extra = { text, shown = fn(), click = fn() }:
 -- a small button on its mover (optional) }.
@@ -84,7 +86,7 @@ local function same(a, b)
 	for k in pairs(b) do if a[k] == nil then return false end end
 	return true
 end
-local function raw(k) return rawget(HB.db, k) end   -- the saved value, not a default
+local function raw(k) return rawget(HB.layout, k) end   -- the saved value, not a default
 local function keysOf(el)
 	local k = el.keys
 	if type(k) == "function" then k = k() end
@@ -95,7 +97,7 @@ local function refreshUndo()
 end
 -- a new step before an action on these elements (nil: none of them can be undone)
 local function begin(els)
-	local step = { db = HB.db, keys = {}, vals = {}, els = {} }
+	local step = { db = HB.layout, keys = {}, vals = {}, els = {} }
 	for _, el in ipairs(els) do
 		local ks = keysOf(el)
 		if ks then
@@ -114,7 +116,7 @@ local function begin(els)
 	return step
 end
 local function changed(step)
-	if step.db ~= HB.db then return true end
+	if step.db ~= HB.layout then return true end
 	for _, k in ipairs(step.keys) do
 		if not same(step.vals[k], raw(k)) then return true end
 	end
@@ -444,20 +446,20 @@ local function cancelGestures()
 end
 
 -- Puts back what the newest step changed (a gesture still going is stopped first:
--- a drag where it was, a resize back to its size, a held key ends). Steps of another
--- profile are dropped.
+-- a drag where it was, a resize back to its size, a held key ends). Steps taken on
+-- another layout (another window, or another one being edited) are dropped.
 function U.Undo()
 	if not active or InCombatLockdown() then return end
 	local keep = selected
 	cancelGestures()
 	if keep then select(keep) end
 	local step = table.remove(history)
-	if step and step.db ~= HB.db then
+	if step and step.db ~= HB.layout then
 		history = {}
 		step = nil
 	end
 	if step then
-		for _, k in ipairs(step.keys) do HB.db[k] = copy(step.vals[k]) end
+		for _, k in ipairs(step.keys) do HB.layout[k] = copy(step.vals[k]) end
 		for _, el in ipairs(step.els) do if el.apply then el.apply() end end
 	end
 	layAll()   -- also after a cancelled resize with no step left
@@ -525,7 +527,7 @@ end
 
 local function createBanner()
 	banner = CreateFrame("Frame", "HaploBoxUnlockBanner", UIParent)
-	banner:SetSize(460, 74)
+	banner:SetSize(460, 102)
 	banner:SetPoint("TOP", 0, -24)
 	banner:SetFrameStrata("FULLSCREEN_DIALOG")
 	banner:EnableMouse(true)
@@ -541,6 +543,13 @@ local function createBanner()
 		grid:SetShown(on)
 	end)
 	banner.snapSwitch = switch(banner, "Snap", 90, function() return U.snap end, function(on) U.snap = on end)
+	-- which layout is shown and edited: this window's own, or another one (a small
+	-- window's per role, or the main window's) seen here
+	local label = banner:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	label:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
+	label:SetText("Layout")
+	banner.layout = UI.Dropdown(banner, 170, HB.Profiles.LAYOUTS, LAYOUT_TEXT, function(kind) U.EditLayout(kind) end)
+	banner.layout:SetPoint("LEFT", label, "RIGHT", 8, 0)
 	banner.done = UI.Button(banner, "Done", 80, 22)
 	banner.done:SetPoint("BOTTOMRIGHT", -10, 10)
 	banner.done:SetScript("OnClick", function() U.Close() end)
@@ -555,6 +564,24 @@ local function createBanner()
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxUnlockBanner") end  -- Esc closes it
 	banner:SetScript("OnHide", function() if active then U.Close() end end)
 	banner:Hide()
+end
+
+-- ---------------------------------------------------------------- which layout
+-- Shows and edits another layout: the frames move to its places (the team frame in
+-- that window's view), and Undo keeps only the steps taken on it.
+function U.EditLayout(kind)
+	if not active or InCombatLockdown() then return end
+	if busy() then
+		if banner and banner.layout then banner.layout:SetValue(HB.Profiles.LayoutKind()) end
+		return
+	end
+	endHolds()
+	local P = HB.Profiles
+	P.SetPreviewLayout(kind ~= P.OwnLayout() and kind or nil)
+	for _, el in ipairs(order) do if el.apply then el.apply() end end
+	layAll()
+	refreshUndo()
+	if banner and banner.layout then banner.layout:SetValue(P.LayoutKind()) end
 end
 
 -- ---------------------------------------------------------------- open and close
@@ -579,6 +606,7 @@ function U.Open()
 	grid:SetShown(U.grid)
 	UI.Edge(banner, "accent")
 	banner.title:SetTextColor(S.Color("accent"))
+	banner.layout:SetValue(HB.Profiles.LayoutKind())
 	banner:Show()
 	return true
 end
@@ -592,6 +620,7 @@ function U.Close()
 	if grid then grid:Hide() end
 	if banner and banner:IsShown() then banner:Hide() end
 	for _, el in ipairs(order) do if el.preview then el.preview(false) end end
+	HB.Profiles.SetPreviewLayout(nil)   -- this window's own layout again
 	-- a profile switch that waited for unlock mode, looked at again after the cleanup
 	-- (in combat it waits for the end of combat)
 	if HB.Profiles and HB.Profiles.Waiting() then HB.Profiles.Check() end

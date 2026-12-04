@@ -1574,10 +1574,24 @@ function HB.OptionEffects(key, value)
 	if key:match("^meter") and HB.UpdateMeters then HB.UpdateMeters() end
 end
 
+-- where a setting is kept: the layout in use for one that belongs to the window (the
+-- team frame scale), else the profile
+local function optionStore(key)
+	if HB.layout and HB.Profiles and HB.Profiles.InLayout(key) then return HB.layout end
+	return HB.db
+end
+
+-- a setting's value now (its default when the layout has none)
+function HB.Option(key)
+	local v = optionStore(key)[key]
+	if v == nil then return DEFAULTS[key] end
+	return v
+end
+
 function HB.SetOption(key, value)
 	value = HB.CheckOption(key, value)
 	if value == nil then return nil end
-	HB.db[key] = value
+	optionStore(key)[key] = value
 	HB.OptionEffects(key, value)
 	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 	return value
@@ -1684,7 +1698,7 @@ SlashCmdList.HAPLOBOX = function(input)
 			HB.SetOption("teamFrame", a)
 			print_("team frame on this toon: " .. a .. later)
 		elseif a == "scale" and HB.SetOption("partyScale", b) then
-			print_("team frame scale: " .. HB.db.partyScale .. later)
+			print_("team frame scale: " .. HB.Option("partyScale") .. later)
 		elseif a == "solo" then
 			HB.SetOption("partyFrameSolo", not HB.db.partyFrameSolo)
 			print_("team frame when solo: " .. (HB.db.partyFrameSolo and "shown" or "hidden") .. later)
@@ -1703,7 +1717,7 @@ SlashCmdList.HAPLOBOX = function(input)
 		elseif a == "reset" then
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
-			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.db.partyScale)
+			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.Option("partyScale"))
 				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|unlock|lock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
 		end
 	elseif cmd == "who" then

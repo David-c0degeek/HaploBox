@@ -31,18 +31,18 @@ test("unlock mode does not open in combat and closes when combat starts", functi
 	done()
 end)
 
-test("dropping the team frame snaps to the grid and saves its corner in the frame's own scale", function()
+test("dropping the team frame snaps to the grid and saves its corner in screen units at any frame scale", function()
 	screen()
 	party("Elya", "Nyra")
 	login({ partyScale = 1.25 }, standardTeam("Haplo"))
 	HB.Unlock.Open()
 	drop(HB.Test.UnlockMover("teamframe"), 203, 597)
-	eq(HB.db.partyPos[1], "TOPLEFT", "same saved format")
-	eq(HB.db.partyPos[3], 160, "x: 200 on screen at scale 1.25")
-	eq(HB.db.partyPos[4], 480, "y: 600 on screen at scale 1.25")
-	eq(HaploBoxPartyFrame.point[4], 160, "the frame moved")
+	eq(HB.layout.partyPos[1], "TOPLEFT", "same saved format")
+	eq(HB.layout.partyPos[3], 200, "x: 200 on screen")
+	eq(HB.layout.partyPos[4], 600, "y: 600 on screen")
+	eq(HaploBoxPartyFrame.point[4], 160, "the frame moved: 200 in its own scale of 1.25")
 	reloadUI(0)
-	eq(HB.db.partyPos[3], 160, "kept after a reload")
+	eq(HB.layout.partyPos[3], 200, "kept after a reload")
 	done()
 end)
 
@@ -76,11 +76,11 @@ test("arrow keys nudge the selected frame, other keys reach the game", function(
 	drop(m, 400, 600)
 	m.scripts.OnClick(m, "LeftButton")
 	m.scripts.OnKeyDown(m, "RIGHT")
-	eq(HB.db.partyPos[3], 401, "1 to the right")
+	eq(HB.layout.partyPos[3], 401, "1 to the right")
 	W.shift = true
 	m.scripts.OnKeyDown(m, "UP")
 	W.shift = nil
-	eq(HB.db.partyPos[4], 610, "Shift: 10 up")
+	eq(HB.layout.partyPos[4], 610, "Shift: 10 up")
 	local passed
 	m.SetPropagateKeyboardInput = function(_, on) passed = on end
 	m.scripts.OnKeyDown(m, "W")
@@ -96,12 +96,12 @@ test("right-click puts one frame back, Reset all puts every frame back", functio
 	local m = HB.Test.UnlockMover("teamframe")
 	drop(m, 400, 600)
 	m.scripts.OnClick(m, "RightButton")
-	eq(HB.db.partyPos, nil, "team frame back")
-	eq(type(HB.db.leadPos), "table", "the others stay")
+	eq(HB.layout.partyPos, nil, "team frame back")
+	eq(type(HB.layout.leadPos), "table", "the others stay")
 	local banner = HB.Test.UnlockBanner()
 	banner.reset.scripts.OnClick(banner.reset)
-	eq(HB.db.leadPos, nil, "Lead button back")
-	eq(HB.db.auraPos.buffs, nil, "buff window back")
+	eq(HB.layout.leadPos, nil, "Lead button back")
+	eq(HB.layout.auraPos.buffs, nil, "buff window back")
 	done()
 end)
 
@@ -115,12 +115,12 @@ test("the Lead button and the aura windows show while unlocked, move, and hide a
 	eq(HB.Test.AuraOverview("buffs").shown, true, "buff window shown while unlocked")
 	eq(HB.Test.AuraOverview("debuffs").shown, true, "debuff window too")
 	drop(HB.Test.UnlockMover("lead"), 400, 600)
-	eq(HB.db.leadPos[1], "CENTER", "same saved format")
-	eq(HB.db.leadPos[3], 432, "centre x")
-	eq(HB.db.leadPos[4], 589, "centre y")
+	eq(HB.layout.leadPos[1], "CENTER", "same saved format")
+	eq(HB.layout.leadPos[3], 432, "centre x")
+	eq(HB.layout.leadPos[4], 589, "centre y")
 	drop(HB.Test.UnlockMover("buffs"), 97, 203)
-	eq(HB.db.auraPos.buffs.x, 96 / 1600, "screen fraction x, on the grid")
-	eq(HB.db.auraPos.buffs.y, 200 / 896, "screen fraction y, on the grid")
+	eq(HB.layout.auraPos.buffs.x, 96 / 1600, "screen fraction x, on the grid")
+	eq(HB.layout.auraPos.buffs.y, 200 / 896, "screen fraction y, on the grid")
 	done()
 	eq(HaploBoxLeadButton.shown, false, "hidden again")
 	eq(HB.Test.AuraOverview("buffs").shown, false, "buff window hidden again (turned off)")
@@ -139,12 +139,12 @@ test("combat in the middle of a drag cancels it; unlock mode opens and drags aga
 	fire("PLAYER_REGEN_DISABLED")
 	eq(m.dragging, false, "the drag stopped")
 	m.scripts.OnDragStop(m)
-	eq(HB.db.partyPos, nil, "nothing placed")
+	eq(HB.layout.partyPos, nil, "nothing placed")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(HB.Unlock.Open(), true, "opens again")
 	drop(m, 400, 600)
-	eq(HB.db.partyPos[3], 400, "and drags again")
+	eq(HB.layout.partyPos[3], 400, "and drags again")
 	done()
 end)
 
@@ -159,10 +159,10 @@ test("combat in the middle of a resize puts the size back; a finished resize is 
 	grip.scripts.OnMouseDown(grip)
 	W.cursorX, W.cursorY = 40, -20
 	grip.scripts.OnUpdate(grip)
-	eq(HB.db.teamW, 280, "wider while dragging")
+	eq(HB.layout.teamW, 280, "wider while dragging")
 	W.combat = true
 	fire("PLAYER_REGEN_DISABLED")
-	eq(HB.db.teamW, 240, "back to the size before")
+	eq(HB.layout.teamW, 240, "back to the size before")
 	eq(grip.resizing, false, "resize stopped")
 	eq(grip.scripts.OnUpdate, nil, "no more updates")
 	W.combat = false
@@ -173,9 +173,9 @@ test("combat in the middle of a resize puts the size back; a finished resize is 
 	W.cursorX = 20
 	grip.scripts.OnUpdate(grip)
 	grip.scripts.OnMouseUp(grip)
-	eq(HB.db.teamW, 260, "kept")
+	eq(HB.layout.teamW, 260, "kept")
 	done()
-	eq(HB.db.teamW, 260, "still after closing")
+	eq(HB.layout.teamW, 260, "still after closing")
 end)
 
 test("/hb unlock, /hb frame unlock|lock, Esc, the Look page and a key binding open and close it", function()
@@ -214,7 +214,7 @@ test("a release that arrives after combat started commits nothing, before the co
 	m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 500, 500)
 	W.combat = true
 	m.scripts.OnDragStop(m)
-	eq(HB.db.partyPos, nil, "drop in combat: nothing placed")
+	eq(HB.layout.partyPos, nil, "drop in combat: nothing placed")
 	eq(m.dragging, false, "the drag stopped")
 	W.combat = false
 	local grip = m.grip
@@ -222,14 +222,14 @@ test("a release that arrives after combat started commits nothing, before the co
 	grip.scripts.OnMouseDown(grip)
 	W.cursorX = 40
 	grip.scripts.OnUpdate(grip)
-	eq(HB.db.teamW, 280, "resizing")
+	eq(HB.layout.teamW, 280, "resizing")
 	W.combat = true
 	grip.scripts.OnMouseUp(grip)
-	eq(HB.db.teamW, 240, "release in combat: back to the size before")
+	eq(HB.layout.teamW, 240, "release in combat: back to the size before")
 	eq(grip.resizing, false, "resize stopped")
 	fire("PLAYER_REGEN_DISABLED")
 	eq(HB.Unlock.IsActive(), false, "then the combat event closes it")
-	eq(HB.db.teamW, 240, "still the size before")
+	eq(HB.layout.teamW, 240, "still the size before")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(HB.Unlock.Open(), true, "opens again after combat")
@@ -264,7 +264,7 @@ test("keys in combat do nothing and never touch keyboard propagation", function(
 	m.scripts.OnKeyDown(m, "RIGHT")
 	m.scripts.OnKeyDown(m, "W")
 	eq(touched, false, "not called in combat")
-	eq(HB.db.partyPos[3], 400, "not moved")
+	eq(HB.layout.partyPos[3], 400, "not moved")
 	W.combat = false
 	done()
 end)
@@ -278,25 +278,25 @@ test("holding an arrow key keeps moving the frame until the key comes up", funct
 	drop(m, 400, 600)
 	m.scripts.OnClick(m, "LeftButton")
 	m.scripts.OnKeyDown(m, "RIGHT")
-	eq(HB.db.partyPos[3], 401, "one step at once")
+	eq(HB.layout.partyPos[3], 401, "one step at once")
 	m.scripts.OnUpdate(m, 0.30)
-	eq(HB.db.partyPos[3], 401, "nothing before the repeat delay")
+	eq(HB.layout.partyPos[3], 401, "nothing before the repeat delay")
 	m.scripts.OnUpdate(m, 0.05)
-	eq(HB.db.partyPos[3], 402, "then it repeats")
+	eq(HB.layout.partyPos[3], 402, "then it repeats")
 	m.scripts.OnUpdate(m, 0.04)
-	eq(HB.db.partyPos[3], 403, "every step")
+	eq(HB.layout.partyPos[3], 403, "every step")
 	W.shift = true
 	m.scripts.OnUpdate(m, 0.04)
 	W.shift = nil
-	eq(HB.db.partyPos[3], 413, "Shift pressed while held: ten")
+	eq(HB.layout.partyPos[3], 413, "Shift pressed while held: ten")
 	m.scripts.OnUpdate(m, 1)  -- held 1.43 s: still plain steps
-	eq(HB.db.partyPos[3], 418, "a long stutter adds at most five steps")
+	eq(HB.layout.partyPos[3], 418, "a long stutter adds at most five steps")
 	m.scripts.OnKeyUp(m, "LEFT")
 	m.scripts.OnUpdate(m, 0.04)
-	eq(HB.db.partyPos[3], 419, "another key coming up does not stop it")
+	eq(HB.layout.partyPos[3], 419, "another key coming up does not stop it")
 	m.scripts.OnKeyUp(m, "RIGHT")
 	m.scripts.OnUpdate(m, 1)
-	eq(HB.db.partyPos[3], 419, "stops on key up")
+	eq(HB.layout.partyPos[3], 419, "stops on key up")
 	m.scripts.OnKeyDown(m, "UP")
 	m.scripts.OnDragStart(m)
 	m.scripts.OnUpdate(m, 1)
@@ -304,10 +304,10 @@ test("holding an arrow key keeps moving the frame until the key comes up", funct
 	m.scripts.OnDragStop(m)
 	m.scripts.OnClick(m, "LeftButton")
 	m.scripts.OnKeyDown(m, "UP")
-	local top = HB.db.partyPos[4]
+	local top = HB.layout.partyPos[4]
 	W.combat = true
 	m.scripts.OnUpdate(m, 1)
-	eq(HB.db.partyPos[4], top, "no repeat in combat")
+	eq(HB.layout.partyPos[4], top, "no repeat in combat")
 	fire("PLAYER_REGEN_DISABLED")
 	eq(m.held, nil, "closing ends the hold")
 	W.combat = false
@@ -364,18 +364,18 @@ test("an arrow key held for 2 seconds moves a little faster", function()
 	m.scripts.OnClick(m, "LeftButton")
 	m.scripts.OnKeyDown(m, "RIGHT")
 	for _ = 1, 49 do m.scripts.OnUpdate(m, 0.04) end  -- 1.96 s
-	local before = HB.db.partyPos[3]
+	local before = HB.layout.partyPos[3]
 	m.scripts.OnUpdate(m, 0.04)
-	eq(HB.db.partyPos[3] - before, 3, "after 2 s: 3 per step")
+	eq(HB.layout.partyPos[3] - before, 3, "after 2 s: 3 per step")
 	W.shift = true
 	m.scripts.OnUpdate(m, 0.04)
 	W.shift = nil
-	eq(HB.db.partyPos[3] - before, 13, "Shift stays 10")
+	eq(HB.layout.partyPos[3] - before, 13, "Shift stays 10")
 	m.scripts.OnKeyUp(m, "RIGHT")
 	m.scripts.OnKeyDown(m, "RIGHT")
-	before = HB.db.partyPos[3]
+	before = HB.layout.partyPos[3]
 	m.scripts.OnUpdate(m, 0.35)
-	eq(HB.db.partyPos[3] - before, 1, "a new press starts slow again")
+	eq(HB.layout.partyPos[3] - before, 1, "a new press starts slow again")
 	done()
 end)
 
@@ -466,31 +466,31 @@ test("Undo takes back one step at a time: a drop, a held arrow key, a right-clic
 	eq(undo:IsEnabled(), false, "nothing to undo yet")
 	local team = HB.Test.UnlockMover("teamframe")
 	drop(team, 400, 600)
-	eq(HB.db.partyPos[3], 400, "dropped")
+	eq(HB.layout.partyPos[3], 400, "dropped")
 	eq(undo:IsEnabled(), true, "a step to undo")
 	team.scripts.OnClick(team, "LeftButton")
 	team.scripts.OnKeyDown(team, "RIGHT")
 	team.scripts.OnUpdate(team, 0.5)
-	assert(HB.db.partyPos[3] > 401, "the held key repeats")
+	assert(HB.layout.partyPos[3] > 401, "the held key repeats")
 	undo.scripts.OnClick(undo)   -- the key still held
-	eq(HB.db.partyPos[3], 400, "the press and its repeats are one step")
+	eq(HB.layout.partyPos[3], 400, "the press and its repeats are one step")
 	team.scripts.OnUpdate(team, 0.5)
-	eq(HB.db.partyPos[3], 400, "the hold ended: no more repeats")
+	eq(HB.layout.partyPos[3], 400, "the hold ended: no more repeats")
 	team.scripts.OnKeyUp(team, "RIGHT")
 	team.scripts.OnClick(team, "RightButton")
-	eq(HB.db.partyPos, nil, "right-click: back to where it starts")
+	eq(HB.layout.partyPos, nil, "right-click: back to where it starts")
 	undo.scripts.OnClick(undo)
-	eq(HB.db.partyPos[3], 400, "back where it was dropped")
+	eq(HB.layout.partyPos[3], 400, "back where it was dropped")
 	eq(HaploBoxPartyFrame.point[4], 400, "the frame too")
 	eq(team:GetLeft(), 400, "and its mover")
 	banner.reset.scripts.OnClick(banner.reset)
-	eq(HB.db.partyPos, nil, "Reset all: the team frame")
-	eq(HB.db.leadPos, nil, "and the Lead button")
+	eq(HB.layout.partyPos, nil, "Reset all: the team frame")
+	eq(HB.layout.leadPos, nil, "and the Lead button")
 	undo.scripts.OnClick(undo)
-	eq(HB.db.partyPos[3], 400, "one undo brings back the team frame")
-	eq(HB.db.leadPos[3], 1000, "and the Lead button")
+	eq(HB.layout.partyPos[3], 400, "one undo brings back the team frame")
+	eq(HB.layout.leadPos[3], 1000, "and the Lead button")
 	undo.scripts.OnClick(undo)
-	eq(HB.db.partyPos, nil, "the first drop undone")
+	eq(HB.layout.partyPos, nil, "the first drop undone")
 	eq(undo:IsEnabled(), false, "nothing left")
 	done()
 end)
@@ -508,7 +508,7 @@ test("Undo: a drop that changes nothing adds no step; Ctrl+Z; closing or a profi
 	W.ctrl = true
 	team.scripts.OnKeyDown(team, "Z")
 	W.ctrl = nil
-	eq(HB.db.partyPos, nil, "one step only")
+	eq(HB.layout.partyPos, nil, "one step only")
 	eq(HB.Test.UnlockCanUndo(), false, "none left")
 	drop(team, 400, 600)
 	HB.Unlock.Close()
@@ -529,15 +529,15 @@ test("a grip resize is one step; one cut short adds none", function()
 	login({}, standardTeam("Haplo"))
 	HB.Unlock.Open()
 	local g = HB.Test.UnlockMover("teamframe").grip
-	local w0 = HB.db.teamW
+	local w0 = HB.layout.teamW
 	W.cursorX, W.cursorY = 0, 0
 	g.scripts.OnMouseDown(g)
 	W.cursorX = 30
 	g.scripts.OnUpdate(g)
 	g.scripts.OnMouseUp(g)
-	assert(HB.db.teamW ~= w0, "resized")
+	assert(HB.layout.teamW ~= w0, "resized")
 	HB.Unlock.Undo()
-	eq(HB.db.teamW, w0, "undone")
+	eq(HB.layout.teamW, w0, "undone")
 	W.cursorX, W.cursorY = 0, 0
 	g.scripts.OnMouseDown(g)
 	W.cursorX = 30
@@ -545,7 +545,7 @@ test("a grip resize is one step; one cut short adds none", function()
 	W.combat = true
 	g.scripts.OnMouseUp(g)
 	W.combat = false
-	eq(HB.db.teamW, w0, "cut short by combat")
+	eq(HB.layout.teamW, w0, "cut short by combat")
 	eq(HB.Test.UnlockCanUndo(), false, "no step for it")
 	done()
 end)
@@ -559,7 +559,7 @@ test("one change at a time: a resize ends a held key first and blocks keys; Undo
 	local team = HB.Test.UnlockMover("teamframe")
 	drop(team, 400, 600)
 	local g = team.grip
-	local w0 = HB.db.teamW
+	local w0 = HB.layout.teamW
 	team.scripts.OnClick(team, "LeftButton")
 	team.scripts.OnKeyDown(team, "RIGHT")   -- held
 	W.cursorX, W.cursorY = 0, 0
@@ -567,19 +567,19 @@ test("one change at a time: a resize ends a held key first and blocks keys; Undo
 	W.cursorX = 30
 	g.scripts.OnUpdate(g)
 	team.scripts.OnUpdate(team, 0.5)
-	eq(HB.db.partyPos[3], 401, "no repeats once the resize started")
+	eq(HB.layout.partyPos[3], 401, "no repeats once the resize started")
 	team.scripts.OnKeyDown(team, "LEFT")
-	eq(HB.db.partyPos[3], 401, "keys wait while resizing")
-	local wide = HB.db.teamW
+	eq(HB.layout.partyPos[3], 401, "keys wait while resizing")
+	local wide = HB.layout.teamW
 	assert(wide ~= w0, "resizing")
 	team.scripts.OnClick(team, "RightButton")
-	eq(HB.db.partyPos[3], 401, "a right-click waits too")
+	eq(HB.layout.partyPos[3], 401, "a right-click waits too")
 	HB.Unlock.Undo()   -- mid-resize: the resize is cancelled, then the nudge undone
-	eq(HB.db.teamW, w0, "the size before the resize")
+	eq(HB.layout.teamW, w0, "the size before the resize")
 	eq(g.resizing, false, "the resize ended")
-	eq(HB.db.partyPos[3], 400, "and the nudge undone")
+	eq(HB.layout.partyPos[3], 400, "and the nudge undone")
 	HB.Unlock.Undo()
-	eq(HB.db.partyPos, nil, "then the drop")
+	eq(HB.layout.partyPos, nil, "then the drop")
 	eq(HB.Test.UnlockCanUndo(), false, "nothing left")
 	-- a lone unfinished resize: Undo takes it back and the box follows
 	local box = team:GetWidth()
@@ -588,7 +588,7 @@ test("one change at a time: a resize ends a held key first and blocks keys; Undo
 	W.cursorX = 30
 	g.scripts.OnUpdate(g)
 	HB.Unlock.Undo()
-	eq(HB.db.teamW, w0, "size back")
+	eq(HB.layout.teamW, w0, "size back")
 	eq(team:GetWidth(), box, "the box is back to its size")
 	eq(HB.Test.UnlockCanUndo(), false, "no step left from it")
 	HB.Unlock.snap = true

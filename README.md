@@ -67,7 +67,7 @@ When the game restricts aura data (retail does this in combat), or a member is o
 
 **Simple view (the dps followers):** small rows (140×24 unless you resize them) with the name and the health bar in the class colour and the missing health; incoming heals, a thin cast line and the aggro edge stay on the bar, HoT icons and buff text do not. Left click targets (to buff), right click opens the game's menu (trade, whisper, inspect), and click-casting bindings work on them. By role, a follower whose team role is dps gets it in a small window (the main window gets the main view), and with **Show** on auto the frame then shows on that follower too; a follower tank or a toon without a role keeps the old rule (frame on the leader and healer only). Any toon can pick it with `/hb frame simple`. Its size is kept apart from the other views.
 
-**Sharing the layout:** set the frame up on one toon, then send it with the profiles (Settings > Profiles, **Send profiles to the team**; see Profiles below). Frame positions travel as fractions of the screen, so they fit other window sizes.
+**Layouts:** where frames sit and how big they are belongs to the window, not to a profile. Each toon keeps one layout for the main (big) window and one for small windows per role (tank, healer, damage); every profile uses the same ones, so a swap with HaploBox Desk moves the frames to the other window's layout. In unlock mode, **Layout** in the banner picks which one you see and edit: from the big window you can set up each role's small-window layout (the team frame shows that window's view while you do). **Send layouts to the team** (Settings > Profiles, or `/hb layout send`) sends all four to the team members in the group; each one asks before taking them, positions fitted to its window, and **Undo received layouts** (`/hb layout undo`) puts back what they replaced (a layout moved since stays). The team frame's **Scale** belongs to the layout too. A layout used on another screen size or UI scale keeps its positions as the same fractions of the screen; sizes stay.
 
 **Rows in combat:** in a party, the rows come from the game's own secure group header, which keeps each row on its character even when someone joins or leaves in combat (not yet confirmed in the game; see issue #2). Only your accepted team gets a row there; anyone else in the group does not. In a raid, or with **Advanced > Secure team rows** turned off, HaploBox uses its older rows: WoW does not let addons rebind those in combat, so a row that now points at a different character turns dim and shows `?` until combat ends. Do not click it until then.
 
@@ -175,7 +175,7 @@ With the **Tooltip look** part on (the default), the game's tooltips get the sam
 
 ## Profiles: one look per role
 
-A profile holds every HaploBox setting, the sounds, the parts switched on or off and the frame positions. Your settings so far are the profile **Default**. The first time, HaploBox also makes a profile per role: **Leader**, **Tank**, **Healer** and **Damage**, each a copy of Default and given to its role, so nothing looks different until you change one.
+A profile holds every HaploBox setting, the sounds and the parts switched on or off. Frame positions and sizes are in the layouts (see **Layouts** above), and a few things belong to the toon itself (the team frame view, trade amounts). Your settings so far are the profile **Default**. The first time, HaploBox also makes a profile per role: **Leader**, **Tank**, **Healer** and **Damage**, each a copy of Default and given to its role, so nothing looks different until you change one.
 
 Open **Settings > Profiles** (or `/hb options profiles`):
 
@@ -184,7 +184,7 @@ Open **Settings > Profiles** (or `/hb options profiles`):
 - **Leading as tank, healer or damage**: you can lead from any role. A healer that leads can use its own leading profile (for example the leader's layout plus the healer frame); **same as Leader** uses the leader profile. The main window counts as leading. With HaploBox Desk, a toon you swap into the main window switches to the leader profile and back to its role's profile when it returns to a small window (after combat if it is in one), so set the role profiles up as small follower layouts.
 - **Profile on this character**: give one character its own profile; **automatic** goes back to its role's.
 - **New copy**, **Rename**, **Reset** and **Delete** change the profile in use. **Copy settings from** copies another profile into it. Reset, Delete and Copy ask for a second click.
-- **Send to the team** (any toon): every toon is its own game account, so a profile made on the healer is only on the healer. Pick a profile under **Profile to send** (or all profiles; never Default) and it goes, with the roles that use it, to each team member in the group. Each one gets a popup naming the sender and what is new or replaced; **Accept** takes it all, positions fitted to that toon's window, and **Undo received** (or `/hb profile undo`) puts back what it replaced. Turn receiving off on the **Profile sharing** part's page.
+- **Send to the team** (any toon): every toon is its own game account, so a profile made on the healer is only on the healer. Pick a profile under **Profile to send** (or all profiles; never Default) and it goes, with the roles that use it, to each team member in the group. Each one gets a popup naming the sender and what is new or replaced; **Accept** takes it all, and **Undo received** (or `/hb profile undo`) puts back what it replaced. Turn receiving off on the **Profile sharing** part's page.
 - **Export** puts the profile in a string to copy; **Import as new** makes a new profile from a pasted string. Only known settings come in; anything else is left out.
 
 A character switches profile when it takes or gives up the lead, when its role changes or when its window size changes, never in combat (it switches when combat ends). Parts switched on or off by the new profile start or stop after `/reload`. Some things are the same in every profile: spell macros, the profile picks and roles, the main window setting and the team frame view.
@@ -214,7 +214,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |
-| Profile sharing | send profiles to the team's other accounts, with a popup and undo; `/hb profile send` | on |
+| Profile sharing | send profiles and frame layouts to the team's other accounts, with a popup and undo; `/hb profile send`, `/hb layout send` | on |
 | Tooltip look | the game's tooltips in HaploBox's style | on |
 
 Team, leader, roles, follow state, invites, role checks, sounds, the look of HaploBox's own frames and the settings window are the core and are always on.
@@ -300,6 +300,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb test alert` / `/hb test <event>` | Try the leader alert or a sound. |
 | `/hb who` | Show how the game names you and your target. |
 | `/hb profile [name\|auto]` | Show the profile in use and why. A name picks that profile for this character; `auto` goes back to its role's. `send [name]` sends one profile (or all) to the team; `undo` undoes the last profiles received. |
+| `/hb layout send\|undo` | Send the frame layouts (main window and each role's small window) to the team, or undo the last ones received. |
 | `/hb options [page]` (or `/hb config`) | Open the settings window, optionally at a page: team, profiles, look, group, sounds, modules, advanced, or a part such as frame (the team frame), loot, quests, whispers. |
 | `/hb quick` | Open the team frame quick settings. |
 | `/hb debug` | Toggle debug output. |

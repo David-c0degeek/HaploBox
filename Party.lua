@@ -48,7 +48,8 @@ local M = HB.NewModule("teamframe", {
 			{ "teamMiniPets", "toggle", "Mini Heal: pets as their own tiles" },
 			{ "teamMiniNames", "toggle", "Mini Heal: names on the tiles" },
 			{ "teamHideBlizzard", "toggle", "Hide Blizzard's party frames while the team frame shows" },
-			{ "partyScale", "scale", "Scale", range = { 0.5, 2 } },
+			{ "partyScale", "scale", "Scale", range = { 0.5, 2 },
+				help = "Kept with the frame's place in this window's layout: the main window and each role's small window can each have their own." },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
 			{ "teamClassColors", "toggle", "Class colours" },
 			{ "teamShowXP", "toggle", "Level and XP bar" },
@@ -77,7 +78,7 @@ local M = HB.NewModule("teamframe", {
 	},
 })
 
-local BOX_W, GAP = 56, 3  -- row width and height are settings (teamW, teamRowH)
+local BOX_W, GAP = 56, 3  -- row width and height are in the layout (teamW, teamRowH)
 local MEDIA = "Interface\\AddOns\\HaploBox\\Media\\"
 
 local C = HB.THEME  -- colours from the style kit (Style.lua)
@@ -201,9 +202,13 @@ local function roleView()
 end
 -- The view the settings ask for now: "role" is the main view in the main window (the
 -- big one, see /hb profile) and roleView() in a small window.
+local PREVIEW_VIEW = { main = "main", tank = "main", healer = "mini", dps = "simple" }
 function HB.WantedView()
 	local v = HB.db.teamFrameView
 	if v == "role" then
+		-- unlock mode showing another window's layout: that window's view
+		local shown = HB.Profiles and HB.Profiles.PreviewLayout()
+		if shown then return PREVIEW_VIEW[shown] end
 		if HB.Profiles and HB.Profiles.IsMainWindow() then return "main" end
 		return roleView()
 	end
@@ -220,14 +225,14 @@ local function sizeKeys()
 	return "teamW", "teamRowH"
 end
 local function rowW()
-	if simple() then return dim(HB.db.teamSimpleW, MINI_MIN_W, TILE_MAX_W, 140) end
-	if mini() then return dim(HB.db.teamMiniW, MINI_MIN_W, TILE_MAX_W, 180) end
-	return dim(HB.db.teamW, MIN_W, MAX_W, 250)
+	if simple() then return dim(HB.layout.teamSimpleW, MINI_MIN_W, TILE_MAX_W, 140) end
+	if mini() then return dim(HB.layout.teamMiniW, MINI_MIN_W, TILE_MAX_W, 180) end
+	return dim(HB.layout.teamW, MIN_W, MAX_W, 250)
 end
 local function rowH()
-	if simple() then return dim(HB.db.teamSimpleH, SIMPLE_MIN_H, TILE_MAX_H, 24) end
-	if mini() then return dim(HB.db.teamMiniH, MIN_H, TILE_MAX_H, 46) end
-	return dim(HB.db.teamRowH, MIN_H, MAX_H, 38)
+	if simple() then return dim(HB.layout.teamSimpleH, SIMPLE_MIN_H, TILE_MAX_H, 24) end
+	if mini() then return dim(HB.layout.teamMiniH, MIN_H, TILE_MAX_H, 46) end
+	return dim(HB.layout.teamRowH, MIN_H, MAX_H, 38)
 end
 local function boxW() return mini() and 0 or BOX_W end
 -- the info strip below the bars: XP bar, then a line with free bag slots and gold
@@ -1321,6 +1326,16 @@ end
 
 function HB.Test.TeamHeaderActive() return header and header:IsShown() and HB.db.teamHeader ~= false or false end
 
+-- Position is stored as the top-left corner in UIParent units (so it fits another
+-- screen like every other frame's), so resizing grows right and down.
+local function toOwn() return (UIParent:GetEffectiveScale() or 1) / (container:GetEffectiveScale() or 1) end
+local function applyPosition()
+	local p = HB.layout.partyPos
+	container:ClearAllPoints()
+	if p then container:SetPoint(p[1], UIParent, p[2], p[3] * toOwn(), p[4] * toOwn())
+	else container:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -200) end
+end
+
 function HB.LayoutPartyFrame()
 	if not container then return end
 	if InCombatLockdown() then
@@ -1330,7 +1345,8 @@ function HB.LayoutPartyFrame()
 	end
 	pendingLayout = false
 	appliedView = HB.WantedView()
-	container:SetScale(HB.db.partyScale or 1)
+	container:SetScale(HB.Option("partyScale") or 1)
+	applyPosition()   -- the saved place is in UIParent units: the same spot at any scale
 	HB.Style.Border(container, "bg", "border")  -- the edge stays one screen pixel at any scale
 	if not wanted() then
 		-- unlock mode shows the frame where it will be, also when it is hidden now
@@ -1434,39 +1450,29 @@ local function applyBlizzardParty()
 	end
 end
 
--- Position is stored as the top-left corner, so resizing grows right and down.
-local function applyPosition()
-	local p = HB.db.partyPos
-	container:ClearAllPoints()
-	if p then container:SetPoint(p[1], UIParent, p[2], p[3], p[4])
-	else container:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -200) end
-end
 
--- Puts the frame where HB.db.partyPos says (UI sharing sets it from another toon).
+-- Puts the frame where HB.layout.partyPos says.
 function HB.ApplyPartyPosition()
 	if container and not InCombatLockdown() then applyPosition() end
 end
 
 function HB.ResetPartyPosition()
 	if InCombatLockdown() then HB.print("not in combat") return end
-	HB.db.partyPos, HB.db.teamW, HB.db.teamRowH, HB.db.teamMiniW, HB.db.teamMiniH = nil, nil, nil, nil, nil
-	HB.db.teamSimpleW, HB.db.teamSimpleH = nil, nil
+	HB.layout.partyPos, HB.layout.teamW, HB.layout.teamRowH, HB.layout.teamMiniW, HB.layout.teamMiniH = nil, nil, nil, nil, nil
+	HB.layout.teamSimpleW, HB.layout.teamSimpleH = nil, nil
 	applyPosition()
 	HB.LayoutPartyFrame()
 end
 
 -- ---------------------------------------------------------------- unlock mode
--- Moved and resized in unlock mode. The position keeps its saved format (top-left
--- corner in the frame's own scale), so layout sharing reads it as before.
+-- Moved and resized in unlock mode.
 local sizing  -- the sizes before a resize drag, to put back when it is cancelled
-local function toOwn() return (UIParent:GetEffectiveScale() or 1) / (container:GetEffectiveScale() or 1) end
 M.unlock = {
 	title = "Team frame",
 	frame = function() return container end,
 	place = function(left, top)
 		if not container then return end
-		local k = toOwn()
-		HB.db.partyPos = { "TOPLEFT", "BOTTOMLEFT", left * k, top * k }
+		HB.layout.partyPos = { "TOPLEFT", "BOTTOMLEFT", left, top }
 		applyPosition()
 	end,
 	reset = function() HB.ResetPartyPosition() end,
@@ -1484,7 +1490,7 @@ M.unlock = {
 			local wKey, hKey = sizeKeys()
 			-- the corner moves by every tile along the frame: across a row in a row, down a column
 			local n = math.max(1, shownRows())
-			sizing = { wKey = wKey, hKey = hKey, w = rowW(), h = rowH(), oldW = HB.db[wKey], oldH = HB.db[hKey],
+			sizing = { wKey = wKey, hKey = hKey, w = rowW(), h = rowH(), oldW = HB.layout[wKey], oldH = HB.layout[hKey],
 				nW = horizontal() and n or 1, nH = horizontal() and 1 or n }
 		end,
 		-- dx, dy: how far the corner moved, in UIParent units (y up)
@@ -1492,14 +1498,14 @@ M.unlock = {
 			if InCombatLockdown() or not sizing or not container then return end
 			local k = toOwn()
 			local maxW, maxH = mini() and TILE_MAX_W or MAX_W, mini() and TILE_MAX_H or MAX_H
-			HB.db[sizing.wKey] = math.floor(math.min(maxW, math.max(mini() and MINI_MIN_W or MIN_W, sizing.w + dx * k / sizing.nW)) + 0.5)
-			HB.db[sizing.hKey] = math.floor(math.min(maxH, math.max(simple() and SIMPLE_MIN_H or MIN_H, sizing.h - dy * k / sizing.nH)) + 0.5)
+			HB.layout[sizing.wKey] = math.floor(math.min(maxW, math.max(mini() and MINI_MIN_W or MIN_W, sizing.w + dx * k / sizing.nW)) + 0.5)
+			HB.layout[sizing.hKey] = math.floor(math.min(maxH, math.max(simple() and SIMPLE_MIN_H or MIN_H, sizing.h - dy * k / sizing.nH)) + 0.5)
 			sizeContainer()
 		end,
 		stop = function() sizing = nil end,
 		cancel = function()
 			if not sizing then return end
-			HB.db[sizing.wKey], HB.db[sizing.hKey] = sizing.oldW, sizing.oldH
+			HB.layout[sizing.wKey], HB.layout[sizing.hKey] = sizing.oldW, sizing.oldH
 			sizing = nil
 			HB.LayoutPartyFrame()  -- waits for the end of combat when needed
 		end,

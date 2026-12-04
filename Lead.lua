@@ -416,7 +416,7 @@ end
 local leadBtn
 local function leadPlace(b)
 	b:ClearAllPoints()
-	local p = HB.db.leadPos
+	local p = HB.layout.leadPos
 	if type(p) == "table" and type(p[3]) == "number" and type(p[4]) == "number" then
 		b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", p[3], p[4])
 	else
@@ -466,11 +466,11 @@ M.unlock = {
 	frame = function() return leadBtn end,
 	place = function(left, top)
 		local b = ensureLeadButton()
-		HB.db.leadPos = { "CENTER", "BOTTOMLEFT", left + (b:GetWidth() or 0) / 2, top - (b:GetHeight() or 0) / 2 }
+		HB.layout.leadPos = { "CENTER", "BOTTOMLEFT", left + (b:GetWidth() or 0) / 2, top - (b:GetHeight() or 0) / 2 }
 		leadPlace(b)
 	end,
 	reset = function()
-		HB.db.leadPos = nil
+		HB.layout.leadPos = nil
 		if leadBtn then leadPlace(leadBtn) end
 	end,
 	keys = { "leadPos" },

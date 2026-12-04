@@ -24,7 +24,6 @@ local M = HB.NewModule("dispels", {
 		decurseBar = true,   -- the decurse bar, when I know a cure
 		decurseVertical = false,
 		decurseSize = "20",  -- side of a bar square in pixels
-		decursePos = nil,    -- { left, top } in UIParent units
 	},
 	options = {
 		combat = {
@@ -340,7 +339,7 @@ local function setSpells(b)
 end
 
 local function savedPos()
-	local p = HB.db.decursePos
+	local p = HB.layout.decursePos
 	return p and p[1], p and p[2]
 end
 
@@ -436,10 +435,10 @@ local function unlockElement()
 		title = "Decurse bar",
 		frame = function() return bar or nil end,
 		place = function(left, top)
-			HB.db.decursePos = { left, top }
+			HB.layout.decursePos = { left, top }
 			place()
 		end,
-		reset = function() HB.db.decursePos = nil place() end,
+		reset = function() HB.layout.decursePos = nil place() end,
 		keys = { "decursePos" },
 		apply = function() place() end,
 		preview = function(on)

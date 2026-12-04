@@ -41,3 +41,22 @@ Evidence read: WindowManager.cs (all), implementation.md "Current architecture" 
 ### Verdict
 
 PROCEED WITH GUARDRAILS.
+
+## Subject 17: layout per window type (box 17.3, 2026-12-04)
+
+Failed future: after a Desk swap the team frame jumps to a default place or keeps the big-window spot in a small window, or an Undo in unlock mode writes a position into the layout of another window type, and the owner's carefully placed frames are lost again.
+
+Evidence read: Profiles.lua (ACCOUNT proxy, LAYOUT, Wanted, mainChanged), ProfileShare.lua (fractions, batch, popup, undo), Unlock.lua (raw/step.db undo), 26 HB.db layout reads across Party, Lead, Dispels, Meters, Auras.
+
+### Prediction register
+
+| ID | Severity | Failure | Cause | Basis | Predicted detection | Guardrail | Plan refs | Resolution |
+|---|---|---|---|---|---|---|---|---|
+| PM-7 | High | A frame still reads or writes its position in the profile, so it ignores the layout set or its moves are lost on the next swap. | One of the 26 call sites (or a test seam) keeps HB.db.<layout key>. | [evidence: git grep count 26] [inference] | Before merge: grep + tests | A repo-wide grep for HB.db.<layout key> must be empty outside Profiles' own checks; tests move a frame, swap window type, and swap back. | 17.3 | Prevented: every reader and writer moved to HB.layout; repo grep for HB.db.<layout key> outside tests is empty; tests swap the window and the frame follows its layout |
+| PM-8 | High | Undo in unlock mode after switching the edited set writes into the other set. | Unlock's step holds HB.db identity and rawget(HB.db); the preview switch changes HB.layout under it. | [evidence: Unlock.lua begin/changed/raw] | Before merge: test | Steps hold the layout table they were taken on; undo writes into that table; a test switches sets between move and undo. | 17.3 | Prevented: Unlock steps hold the layout table; a step of another layout is dropped, never written; test switches the edited layout between a resize and Undo |
+| PM-9 | Medium | The window type flips (Desk swap) without a profile change and the frames are not redrawn, or redraw runs in combat on secure frames. | Redraw today hangs on the profile switch only. | [evidence: Profiles use()/redraw] [inference] | Before merge: test | A layout-set change redraws through the same REDRAW path, deferred to combat end like a profile switch. | 17.3 | Mitigated: a layout change redraws through the profile switch's redraw path; in combat HB.layout changes and the frames move when combat ends (test); in unlock mode the layout being edited stays until it closes (test) |
+| PM-10 | High | A layout made or received in one window lands wrong in another (different UIParent size or UI scale), e.g. a healer layout edited in the big window or accepted there. | Positions are stored in raw UIParent units of the window that wrote them; Party passes offsets straight to SetPoint; partyScale lives in the profile. | [evidence: HB.ScreenSize, Party applyPosition, ProfileShare toFractions] (Codex) | Before merge: test with unequal UIParent sizes | Each set records the UIParent size it was written in (screen = { w, h }) and holds partyScale itself; when a set is used under another size it is fitted once (fractions, team frame in its own scale) and re-stamped; sending carries fractions; tests: edit in a 1600x900 UI, use in a 640x360 UI, and accept in big then use in small. | 17.3 | Mitigated: sets are stamped with their UIParent size and fitted when used on another (window type change, preview, UI scale or display change); the team frame position is stored in UIParent units (applied in its own scale), so partyScale no longer enters fitting; sending carries fractions; undo compares fraction strings (tests: 1600x900 to 640x360, UI scale change, refit is not an edit) |
+
+### Verdict
+
+PROCEED WITH GUARDRAILS.

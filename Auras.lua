@@ -256,7 +256,7 @@ end
 HB.Test.ClampAuraPos = clampPos
 
 local function place(o)
-	local saved = clampPos(HB.db.auraPos and HB.db.auraPos[o.kind])
+	local saved = clampPos(HB.layout.auraPos and HB.layout.auraPos[o.kind])
 	o:ClearAllPoints()
 	if saved then
 		o:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", saved.x * (UIParent:GetWidth() or 0), saved.y * (UIParent:GetHeight() or 0))
@@ -269,8 +269,8 @@ end
 local function savePos(kind, left, top)
 	local w, h = HB.ScreenSize()
 	if type(left) ~= "number" or type(top) ~= "number" or not w then return end
-	HB.db.auraPos = HB.db.auraPos or {}
-	HB.db.auraPos[kind] = clampPos({ x = left / w, y = top / h })
+	HB.layout.auraPos = HB.layout.auraPos or {}
+	HB.layout.auraPos[kind] = clampPos({ x = left / w, y = top / h })
 	if overviews[kind] then place(overviews[kind]) end
 end
 
@@ -394,7 +394,7 @@ local function unlockElement(kind)
 		frame = function() return overviews[kind] end,
 		place = function(left, top) savePos(kind, left, top) end,
 		reset = function()
-			if HB.db.auraPos then HB.db.auraPos[kind] = nil end
+			if HB.layout.auraPos then HB.layout.auraPos[kind] = nil end
 			if overviews[kind] then place(overviews[kind]) end
 		end,
 		keys = { "auraPos" },   -- both windows keep their places in it

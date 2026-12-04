@@ -19,10 +19,6 @@ local M = HB.NewModule("meters", {
 		meterWindows = "1",   -- how many windows, main game window only
 		meterKind1 = "damage", meterKind2 = "healing", meterKind3 = "threat",
 		meterSeg1 = "current", meterSeg2 = "current", meterSeg3 = "current",
-		meterPos1 = nil, meterPos2 = nil, meterPos3 = nil,   -- { left, top } in UIParent units
-		meterW1 = nil, meterW2 = nil, meterW3 = nil,         -- width; nil: the default (resized in unlock mode)
-		meterRows1 = nil, meterRows2 = nil, meterRows3 = nil, -- rows shown; nil: the default
-		meterDock1 = nil, meterDock2 = nil, meterDock3 = nil, -- { to, side, off }: docked to another window
 		meterAggroAlert = true,
 	},
 	options = {
@@ -264,7 +260,7 @@ local function height(n) return TITLEH + n * ROWH + 16 end
 
 -- the saved top-left corner of window i, or nil (the default place)
 local function savedCorner(i)
-	local p = HB.Profiles.CheckLayout("meterPos" .. i, HB.db["meterPos" .. i])
+	local p = HB.Profiles.CheckLayout("meterPos" .. i, HB.layout["meterPos" .. i])
 	if p then return p[1], p[2] end
 end
 -- where a window of this size may stand: the corner moved onto the screen (the saved
@@ -298,7 +294,7 @@ end
 -- hang together are a unit; its root keeps the saved corner.
 local OPPOSITE = { right = "left", left = "right", below = "above", above = "below" }
 local function rawDock(i)
-	local d = HB.Profiles.CheckLayout("meterDock" .. i, HB.db["meterDock" .. i])
+	local d = HB.Profiles.CheckLayout("meterDock" .. i, HB.layout["meterDock" .. i])
 	if d then return d.to, d.side, d.off end
 end
 -- window i's dock (to, side, off) when it is valid and leads to a root (a loop: none)
@@ -334,7 +330,7 @@ local function lone(i) return not dockOf(i) and #children(i) == 0 end
 -- window i's width and row count from the profile (a window on its own also fits the
 -- room at its corner; in a unit the unit as a whole is kept on the screen)
 local function dims(i)
-	local wd, n = tonumber(HB.db["meterW" .. i]), tonumber(HB.db["meterRows" .. i])
+	local wd, n = tonumber(HB.layout["meterW" .. i]), tonumber(HB.layout["meterRows" .. i])
 	wd = (wd and wd == wd) and math.floor(wd + 0.5) or WIDTH
 	n = (n and n == n) and math.floor(n + 0.5) or ROWS
 	if lone(i) then return fit(wd, n, savedCorner(i)) end
@@ -551,7 +547,7 @@ local function topLeft(j)
 	if l then return l, b + h end
 end
 local function setDock(j, to, side, off)
-	HB.db["meterDock" .. j] = to and { to = to, side = side, off = math.floor(off + 0.5) } or nil
+	HB.layout["meterDock" .. j] = to and { to = to, side = side, off = math.floor(off + 0.5) } or nil
 end
 -- makes i the root of its unit: every dock on the way up turns around
 local function reroot(i)
@@ -606,7 +602,7 @@ local function tryDock(i)
 				if side and not overlaps(mine, unitOf(o)) then
 					reroot(i)
 					setDock(i, o, side, off)
-					HB.db["meterPos" .. i] = nil   -- its place comes from the unit now
+					HB.layout["meterPos" .. i] = nil   -- its place comes from the unit now
 					placeAll()
 					return
 				end
@@ -632,16 +628,16 @@ local function unlockElement(i)
 			local cl, ct = topLeft(i)
 			local rl, rt = topLeft(r)
 			if r ~= i and cl and rl then
-				HB.db["meterPos" .. r] = { rl + (left - cl), rt + (top - ct) }
+				HB.layout["meterPos" .. r] = { rl + (left - cl), rt + (top - ct) }
 			else
-				HB.db["meterPos" .. r] = { left, top }
+				HB.layout["meterPos" .. r] = { left, top }
 			end
 			placeAll()
 			if how == "drop" then tryDock(i) end
 		end,
 		-- back to its default: its own place, size and dock (windows docked to it stay)
 		reset = function()
-			HB.db[pKey], HB.db[wKey], HB.db[nKey], HB.db["meterDock" .. i] = nil, nil, nil, nil
+			HB.layout[pKey], HB.layout[wKey], HB.layout[nKey], HB.layout["meterDock" .. i] = nil, nil, nil, nil
 			placeAll()
 		end,
 		keys = ALL_KEYS,
@@ -658,7 +654,7 @@ local function unlockElement(i)
 			click = function()
 				local l, t = topLeft(i)
 				setDock(i, nil)
-				if l then HB.db[pKey] = { l, t } end
+				if l then HB.layout[pKey] = { l, t } end
 				placeAll()
 			end,
 		},
@@ -672,7 +668,7 @@ local function unlockElement(i)
 				-- the top-left corner stays put: a window on its own still at its default
 				-- place keeps its current corner, saved on the first real change (undone by
 				-- a cancel); in a unit the unit keeps its place
-				if not HB.db[pKey] and lone(i) then
+				if not HB.layout[pKey] and lone(i) then
 					local l, t = topLeft(i)
 					if l then sizing.corner = { l, t } end
 				end
@@ -693,20 +689,20 @@ local function unlockElement(i)
 					sizing.changed = true
 					if sizing.corner then
 						sizing.madePos = true
-						HB.db[pKey] = sizing.corner
+						HB.layout[pKey] = sizing.corner
 					end
 				end
 				-- an axis left at its starting size keeps its saved value (a window held
 				-- smaller by the screen edge keeps its wish for when it moves inward)
-				HB.db[wKey] = nw ~= sizing.w and nw or sizing.oldW
-				HB.db[nKey] = nn ~= sizing.n and nn or sizing.oldN
+				HB.layout[wKey] = nw ~= sizing.w and nw or sizing.oldW
+				HB.layout[nKey] = nn ~= sizing.n and nn or sizing.oldN
 				placeAll()   -- windows docked to it follow its edges
 			end,
 			stop = function() sizing = nil end,
 			cancel = function()
 				if not sizing or sizing.i ~= i then return end
-				HB.db[wKey], HB.db[nKey] = sizing.oldW, sizing.oldN
-				if sizing.madePos then HB.db[pKey] = nil end
+				HB.layout[wKey], HB.layout[nKey] = sizing.oldW, sizing.oldN
+				if sizing.madePos then HB.layout[pKey] = nil end
 				sizing = nil
 				placeAll()
 			end,

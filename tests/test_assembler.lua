@@ -12,7 +12,7 @@ local function realBatch(id)
 	party("Haplo", "Nyra")
 	UIParent:SetSize(1000, 800)
 	local profiles = {}
-	for i = 1, 8 do profiles["Profile" .. i] = { teamW = 300 + i, teamRowH = 20, partyPos = { "TOPLEFT", "BOTTOMLEFT", 100, 600 }, leadPos = { "CENTER", "CENTER", 10, 20 } } end
+	for i = 1, 8 do profiles["Profile" .. i] = { teamHotNames = ("Renew Rejuvenation Regrowth "):rep(4) .. i } end
 	local db = { profiles = profiles, profileFor = { healer = "Profile1" } }
 	login(db, standardTeam("Haplo"))
 	HB.SendProfilesToTeam()

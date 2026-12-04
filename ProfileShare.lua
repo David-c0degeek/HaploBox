@@ -3,8 +3,9 @@
 -- of this account except Default, and the role assignments that name them, to each
 -- team member in the group. The receiver gets a popup naming the sender and what would
 -- be added or replaced; Accept takes all of it at once, and /hb profile undo puts back
--- what it replaced. Frame positions travel as fractions of the screen, so they land in
--- the same place on a small and a big game window.
+-- what it replaced. "Send layouts to the team" does the same for the frame layouts (the
+-- main window's and each role's small-window one); positions travel as fractions of
+-- the screen, so they land in the same place on a small and a big game window.
 local HB = HaploBox
 local P = HB.Profiles
 
@@ -21,47 +22,19 @@ local MAX_PIECES = 64           -- a whole batch, about 15 000 characters
 local LIFE = 900               -- a batch not put together this long after its first piece is dropped
 local SEEN = 8
 
--- ---------------------------------------------------------------- positions
-local screen = HB.ScreenSize
-
--- Team frame and Lead button offsets as fractions of the screen and back. The team
--- frame's offsets are in its own scale. Any point pair: the anchor on the screen moves
--- with the screen's size.
-local CORNERS = { "decursePos", "meterPos1", "meterPos2", "meterPos3" }   -- { left, top }
-local function scaleOf(c) return tonumber(c.partyScale) or HB.DEFAULTS.partyScale or 1 end
-local function toFractions(c, w, h)
-	local s = scaleOf(c)
-	if c.partyPos then c.partyPos[3], c.partyPos[4] = c.partyPos[3] * s / w, c.partyPos[4] * s / h end
-	if c.leadPos then c.leadPos[3], c.leadPos[4] = c.leadPos[3] / w, c.leadPos[4] / h end
-	for _, k in ipairs(CORNERS) do
-		if c[k] then c[k][1], c[k][2] = c[k][1] / w, c[k][2] / h end
-	end
-end
-local function fromFractions(c, w, h)
-	local s = scaleOf(c)
-	if c.partyPos then c.partyPos[3], c.partyPos[4] = c.partyPos[3] * w / s, c.partyPos[4] * h / s end
-	if c.leadPos then c.leadPos[3], c.leadPos[4] = c.leadPos[3] * w, c.leadPos[4] * h end
-	for _, k in ipairs(CORNERS) do
-		if c[k] then c[k][1], c[k][2] = c[k][1] * w, c[k][2] * h end
-	end
-end
-
 -- ---------------------------------------------------------------- batch text
 -- "HBP1,<count>" then records separated by "!": "P,<name>,<profile string>" and
--- "R,<role>,<name>". Names are percent-escaped, profile strings never hold , or !.
+-- "R,<role>,<name>"; layouts: "HBL1,<count>" then "L,<layout>,<layout string>". Names
+-- are percent-escaped, profile and layout strings never hold , or !.
 -- only: one profile's name, or nil for all of them
 local function batchText(only)
-	local w, h = screen()
-	if not w then return nil end
 	local records, names, sent = {}, {}, {}
 	for _, name in ipairs(P.List()) do
 		local wanted = name ~= P.DEFAULT and (not only or name == only)
 		if wanted and not P.FreeName(name) then
 			HB.print("profile |cffffff00" .. name .. "|r not sent: that name is a command word now; rename it to send it")
 		elseif wanted then
-			local c = P.Content(name)
-			toFractions(c, w, h)
-			records[#records + 1] = "P," .. P.Escape(name) .. "," .. P.Encode(c)
+			records[#records + 1] = "P," .. P.Escape(name) .. "," .. P.Encode(P.Content(name))
 			names[#names + 1], sent[name] = name, true
 		end
 	end
@@ -72,13 +45,44 @@ local function batchText(only)
 	return "HBP1," .. #records .. "!" .. table.concat(records, "!"), names
 end
 
+-- every layout, positions as fractions of this screen
+local function layoutText()
+	local w, h = HB.ScreenSize()
+	if not w then return nil end
+	local records = {}
+	for _, kind in ipairs(P.LAYOUTS) do
+		local c = P.LayoutContent(kind)
+		P.ToFractions(c, w, h)
+		records[#records + 1] = "L," .. kind .. "," .. P.EncodeLayout(c)
+	end
+	return "HBL1," .. #records .. "!" .. table.concat(records, "!")
+end
+
 local ROLE_OK = {}
 for _, r in ipairs(P.ROLES) do ROLE_OK[r] = true end
+local LAYOUT_OK = {}
+for _, k in ipairs(P.LAYOUTS) do LAYOUT_OK[k] = true end
+
+-- a layouts batch, every record checked, or nil
+local function parseLayouts(recs, count)
+	local b = { layouts = {}, order = {} }
+	for i = 2, #recs do
+		local kind, v = recs[i]:match("^L,([^,]*),([^,]*)$")
+		if not LAYOUT_OK[kind] or b.layouts[kind] then return nil end
+		b.layouts[kind] = P.DecodeLayout(v)
+		if not b.layouts[kind] then return nil end
+		b.order[#b.order + 1] = kind
+	end
+	if #b.order == 0 or #b.order ~= count then return nil end
+	return b
+end
 
 -- the batch, every record checked, or nil
 local function parse(text)
 	local recs = {}
 	for r in text:gmatch("[^!]+") do recs[#recs + 1] = r end
+	local layouts = tonumber(recs[1] and recs[1]:match("^HBL1,(%d+)$"))
+	if layouts then return parseLayouts(recs, layouts) end
 	local count = tonumber(recs[1] and recs[1]:match("^HBP1,(%d+)$"))
 	if not count or count ~= #recs - 1 then return nil end
 	local b = { profiles = {}, order = {}, roles = {}, lower = {} }
@@ -110,13 +114,22 @@ local transfer  -- the newest: { id, pieces, members = { name = state } }
 local stillTarget = HB.TeamMemberHere
 
 local STATE_TEXT = { sent = "sent", left = "left the group, not sent", failed = "could not be sent" }
-local function report(name, state)
-	HB.print("profiles to |cffffff00" .. HB.ShortName(name) .. "|r: " .. (STATE_TEXT[state] or state))
+local waitingSend   -- { text, what, names }: a batch of the other kind, sent once the one going out is done
+local sendBatch
+local function sending(t)
+	if not t then return false end
+	for _, state in pairs(t.members) do if state == "sending" then return true end end
+	return false
 end
 local function finish(t, name, state)
 	if transfer ~= t or t.members[name] ~= "sending" then return end
 	t.members[name] = state
-	report(name, state)
+	HB.print(t.what .. " to |cffffff00" .. HB.ShortName(name) .. "|r: " .. (STATE_TEXT[state] or state))
+	if waitingSend and not sending(t) then
+		local w = waitingSend
+		waitingSend = nil
+		C_Timer.After(0, function() sendBatch(w.text, w.what, w.names) end)
+	end
 end
 
 -- one piece at a time per toon, so other messages still go out in between
@@ -131,13 +144,15 @@ local function sendPiece(t, name, k)
 	end, function() return transfer == t and stillTarget(name) end)
 end
 
--- only: one profile's name; nil sends all of them
-function HB.SendProfilesToTeam(only)
-	if not M.enabled then HB.print("profile sharing is switched off") return end
-	if only == P.DEFAULT then HB.print("Default is each toon's own and is not sent; send a copy of it under another name") return end
-	if only and not P.Content(only) then HB.print("no profile " .. tostring(only)) return end
-	local text, names = batchText(only)
-	if not text or #names == 0 then HB.print("no profiles to send (each toon keeps its own Default)") return end
+-- Whispers a batch to every team member in the group. what: "profiles" or "layouts"
+-- (for the chat lines); names: what is in it, for the chat line.
+function sendBatch(text, what, names)
+	-- profiles and layouts each go whole: one of the other kind still going out first
+	if sending(transfer) and transfer.what ~= what then
+		waitingSend = { text = text, what = what, names = names }
+		HB.print(what .. " go out once the " .. transfer.what .. " are sent")
+		return
+	end
 	local now = math.floor((GetServerTime and GetServerTime()) or (time and time()) or 0)
 	local id = math.max((tonumber(HB.db.profileShareLastId) or 0) + 1, now)
 	local pieces = HB.SplitText("G|" .. id, text, MAX_PIECES)
@@ -146,9 +161,9 @@ function HB.SendProfilesToTeam(only)
 	for _, n in ipairs(HaploBoxTeam.order or {}) do
 		if HB.Norm(n) ~= me and stillTarget(n) then to[#to + 1] = n end
 	end
-	if #to == 0 then HB.print("no team member in the group to send profiles to") return end
+	if #to == 0 then HB.print("no team member in the group to send " .. what .. " to") return end
 	HB.db.profileShareLastId = id
-	local t = { id = id, pieces = pieces, members = {} }
+	local t = { id = id, pieces = pieces, members = {}, what = what }
 	transfer = t  -- a newer send replaces the old one
 	local short = {}
 	for i, n in ipairs(to) do
@@ -156,19 +171,41 @@ function HB.SendProfilesToTeam(only)
 		short[i] = HB.ShortName(n)
 		sendPiece(t, n, 1)
 	end
-	HB.print("sending profiles " .. table.concat(names, ", ") .. " to " .. table.concat(short, ", ")
+	HB.print("sending " .. what .. " " .. table.concat(names, ", ") .. " to " .. table.concat(short, ", ")
 		.. " (" .. #pieces .. " messages each)")
 	C_Timer.After(LIFE, function()  -- a send the game never took: say so
 		for n, state in pairs(t.members) do if state == "sending" then finish(t, n, "failed") end end
 	end)
 end
 
+-- only: one profile's name; nil sends all of them
+function HB.SendProfilesToTeam(only)
+	if not M.enabled then HB.print("profile sharing is switched off") return end
+	if only == P.DEFAULT then HB.print("Default is each toon's own and is not sent; send a copy of it under another name") return end
+	if only and not P.Content(only) then HB.print("no profile " .. tostring(only)) return end
+	local text, names = batchText(only)
+	if not text or #names == 0 then HB.print("no profiles to send (each toon keeps its own Default)") return end
+	sendBatch(text, "profiles", names)
+end
+
+local LAYOUT_NAMES = { main = "main window", tank = "tank", healer = "healer", dps = "damage" }
+-- the main window's layout and every role's small-window layout
+function HB.SendLayoutsToTeam()
+	if not M.enabled then HB.print("profile sharing is switched off") return end
+	local text = layoutText()
+	if not text then return end
+	local names = {}
+	for i, kind in ipairs(P.LAYOUTS) do names[i] = LAYOUT_NAMES[kind] end
+	sendBatch(text, "layouts", names)
+end
+
 function HB.Test.ProfileTransfer() return transfer end
 
 -- ---------------------------------------------------------------- receiving
 local incoming = HB.NewAssembler({ pieces = MAX_PIECES, life = LIFE, keep = 4 })
-local offer            -- { sender, id, batch, shown } waiting for Accept
-local POPUP = "HAPLOBOX_PROFILES"
+-- one offer per kind ("profiles", "layouts"): { kind, sender, id, batch, shown } waiting for Accept
+local offers = {}
+local POPUP = { profiles = "HAPLOBOX_PROFILES", layouts = "HAPLOBOX_LAYOUTS" }
 
 local senderOk = HB.FromTeamHere
 
@@ -193,6 +230,11 @@ local function target(name) return P.Find(name) or name end
 -- what Accept would do, as text: new profiles, replaced ones, role changes (with what
 -- each role uses now, so a change while the popup is open shows)
 local function describe(b)
+	if b.layouts then
+		local names = {}
+		for i, kind in ipairs(b.order) do names[i] = LAYOUT_NAMES[kind] end
+		return "Replaces your layouts: " .. table.concat(names, ", ")
+	end
 	local new, replaced, roles = {}, {}, {}
 	for _, name in ipairs(b.order) do
 		local here = target(name)
@@ -213,10 +255,28 @@ local function describe(b)
 	return table.concat(out, "\n")
 end
 
+-- Layouts: each replaces this toon's own, fitted to its screen; the undo record keeps
+-- each as it was and as written, both as screen fractions (the same at any screen size).
+local function applyLayouts(o)
+	local b = o.batch
+	local w, h = HB.ScreenSize()
+	if not w then return end
+	if HB.Unlock and HB.Unlock.IsActive() then HB.Unlock.Close() end   -- a resize still going is undone first
+	local backup = { from = o.sender, layouts = {} }
+	for _, kind in ipairs(b.order) do
+		local before = P.LayoutString(kind)
+		local c = b.layouts[kind]
+		P.FromFractions(c, w, h)
+		P.PutLayout(kind, c)
+		backup.layouts[kind] = { before = before, wrote = P.LayoutString(kind) }
+	end
+	HB.db.layoutBackup = backup
+	HB.print("layouts from |cffffff00" .. HB.ShortName(o.sender) .. "|r taken (|cffffff00/hb layout undo|r puts back what they replaced)")
+end
+
 local function apply(o)
 	local b = o.batch
-	local w, h = screen()
-	if not w then return end
+	if b.layouts then applyLayouts(o) return end
 	-- replacing the profile in use: unlock mode closes first, so a resize still going is
 	-- undone before the backup reads that profile
 	for _, name in ipairs(b.order) do
@@ -232,7 +292,6 @@ local function apply(o)
 	P.Hold(function()
 		for _, name in ipairs(b.order) do
 			local here = target(name)
-			fromFractions(b.profiles[name], w, h)
 			P.Put(here, b.profiles[name])
 			backup.profiles[here].wrote = P.Export(here)
 		end
@@ -249,20 +308,21 @@ end
 
 local showOffer
 local function accept(data)
-	local o = offer
-	if not o or (data and data ~= o) then return end  -- a popup for an older offer
+	local kind = data and data.kind
+	local o = kind and offers[kind]
+	if not o or data ~= o then return end  -- a popup for an older offer
 	if InCombatLockdown() then
-		HB.AfterCombat("profileOffer", showOffer)  -- shown again when combat ends
-		HB.print("not in combat: the profiles popup comes back after combat")
+		HB.AfterCombat(kind .. "Offer", function() showOffer(kind) end)  -- shown again when combat ends
+		HB.print("not in combat: the " .. kind .. " popup comes back after combat")
 		return
 	end
 	if not (M.enabled and HB.db.acceptSharedProfiles and senderOk(o.sender)) then
-		offer = nil
-		HB.print("profiles from " .. HB.ShortName(o.sender) .. " not taken: no longer a team member here, or turned off")
+		offers[kind] = nil
+		HB.print(kind .. " from " .. HB.ShortName(o.sender) .. " not taken: no longer a team member here, or turned off")
 		return
 	end
-	if describe(o.batch) ~= o.shown then showOffer() return end  -- changed while the popup was open: ask again
-	offer = nil
+	if describe(o.batch) ~= o.shown then showOffer(kind) return end  -- changed while the popup was open: ask again
+	offers[kind] = nil
 	apply(o)
 end
 
@@ -276,17 +336,18 @@ local function short(text)
 	end))
 end
 
-function showOffer()
+function showOffer(kind)
+	local offer = offers[kind]
 	if not offer then return end
-	if InCombatLockdown() then HB.AfterCombat("profileOffer", showOffer) return end
-	HB.CancelAfterCombat("profileOffer")
+	if InCombatLockdown() then HB.AfterCombat(kind .. "Offer", function() showOffer(kind) end) return end
+	HB.CancelAfterCombat(kind .. "Offer")
 	offer.shown = describe(offer.batch)
 	local from = HB.ShortName(offer.sender)
-	if short(offer.shown) ~= offer.shown then HB.print("profiles from " .. from .. ": " .. offer.shown:gsub("\n", "; ")) end
-	local function gone(data) if offer == data then offer = nil end end
+	if short(offer.shown) ~= offer.shown then HB.print(kind .. " from " .. from .. ": " .. offer.shown:gsub("\n", "; ")) end
+	local function gone(data) if offers[kind] == data then offers[kind] = nil end end
 	HB.UI.Ask({
-		id = POPUP,
-		text = from .. " sends profiles.\n\n" .. short(offer.shown),
+		id = POPUP[kind],
+		text = from .. " sends " .. kind .. ".\n\n" .. short(offer.shown),
 		data = offer,
 		accept = accept,
 		decline = gone,
@@ -299,8 +360,9 @@ local function onBatch(sender, id, text)
 	if not (HB.db.acceptSharedProfiles and senderOk(sender)) then return end
 	local b = parse(text)
 	if not b then HB.print("profiles from " .. HB.ShortName(sender) .. " could not be read; nothing changed") return end
-	offer = { sender = sender, id = id, batch = b }  -- a newer one replaces a waiting one
-	showOffer()
+	local kind = b.layouts and "layouts" or "profiles"
+	offers[kind] = { kind = kind, sender = sender, id = id, batch = b }  -- a newer one of its kind replaces a waiting one
+	showOffer(kind)
 end
 
 local function onPiece(sender, msg)
@@ -348,8 +410,42 @@ function HB.UndoReceivedProfiles()
 	HB.print("received profiles undone" .. (#kept > 0 and ("; kept as changed since: " .. table.concat(kept, ", ")) or ""))
 end
 
-function HB.Test.ProfileOffer() return offer end
+-- Puts back the layouts the last accepted ones replaced; a layout changed since (a frame
+-- moved after Accept) stays as it is and is named.
+function HB.UndoReceivedLayouts()
+	local b = HB.db.layoutBackup
+	if type(b) ~= "table" or type(b.layouts) ~= "table" then HB.print("no received layouts to undo") return end
+	if InCombatLockdown() then HB.print("not in combat") return end
+	if HB.Unlock and HB.Unlock.IsActive() then HB.Unlock.Close() end
+	local w, h = HB.ScreenSize()
+	if not w then return end
+	local kept = {}
+	for _, kind in ipairs(P.LAYOUTS) do
+		local e = b.layouts[kind]
+		if type(e) == "table" then
+			local before = type(e.before) == "string" and P.DecodeLayout(e.before)
+			if P.LayoutString(kind) ~= e.wrote or not before then
+				kept[#kept + 1] = LAYOUT_NAMES[kind]
+			else
+				P.FromFractions(before, w, h)
+				P.PutLayout(kind, before)
+			end
+		end
+	end
+	HB.db.layoutBackup = nil
+	HB.print("received layouts undone" .. (#kept > 0 and ("; kept as changed since: " .. table.concat(kept, ", ")) or ""))
+end
+
+function HB.Test.ProfileOffer(kind) return offers[kind or "profiles"] end
+
+local function layoutCommand(rest)
+	local word = (rest or ""):match("^%s*(%S*)"):lower()
+	if word == "send" then HB.SendLayoutsToTeam()
+	elseif word == "undo" then HB.UndoReceivedLayouts()
+	else HB.print("/hb layout send | undo") end
+end
 
 function M:OnEnable()
 	self:RegisterComm("G", onPiece)
+	self:RegisterSlash("layout", layoutCommand, "send | undo - send the frame layouts to the team, or undo the last ones received")
 end

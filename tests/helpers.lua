@@ -34,9 +34,25 @@ end
 HB = HaploBox
 
 -- Loads the saved variables and logs in, as the game does.
+LAYOUT_KEYS = { "partyPos", "leadPos", "decursePos", "auraPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH",
+	"teamSimpleW", "teamSimpleH", "meterPos1", "meterPos2", "meterPos3", "meterW1", "meterW2", "meterW3",
+	"meterRows1", "meterRows2", "meterRows3", "meterDock1", "meterDock2", "meterDock3", "partyScale" }
 function login(db, team)
 	-- tests written before the starter profiles per role: none unless asked for
 	if db and db.profilesSeeded == nil then db.profilesSeeded = true end
+	-- frame positions and sizes given with the settings: in every layout, so whichever
+	-- one this window uses has them
+	if db then
+		for _, k in ipairs(LAYOUT_KEYS) do
+			if db[k] ~= nil then
+				db.layouts = db.layouts or {}
+				for _, kind in ipairs({ "main", "tank", "healer", "dps" }) do
+					db.layouts[kind] = db.layouts[kind] or {}
+					db.layouts[kind][k] = CopyTable({ db[k] })[1]
+				end
+			end
+		end
+	end
 	HaploBoxDB, HaploBoxTeam = db, team
 	fire("ADDON_LOADED", "HaploBox")
 	fire("PLAYER_LOGIN")
