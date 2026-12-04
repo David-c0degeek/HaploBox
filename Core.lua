@@ -854,7 +854,7 @@ local function onTeamMessage(sender, leader, body)
 		print_("team set by |cffffff00" .. shortName(leader) .. "|r: " .. HB.TeamSummary())
 		return
 	end
-	-- the first offer stays until answered: another leader's waits for that (24a); a newer
+	-- the first offer stays until answered: another leader's waits for that; a newer
 	-- offer from the same leader takes its place; one from a leader who left the group
 	-- no longer holds the line
 	local p = pendingTeam

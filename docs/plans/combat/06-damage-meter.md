@@ -20,8 +20,15 @@ Compact meter windows on the main window (D005, D007): damage and healing from C
 - [x] **06.4** (product-owner) In game: the owner uses one, two and three windows in a dungeon.
 
 ## Hindsight checkpoint
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+### Captain Hindsight (2026-12-04)
+- **Keep:** secrets only reach StatusBar values and SetFormattedText, rows in the client's order in combat, secret traps in the tests that fail on any Lua compare, sum or join; one shared combat ticker for the windows and the aggro warning; unlock mode resizes each window and keeps it on the screen; windows dock into units.
+- **Fix before closing:** none. Tests 736/736 at 39e52c0.
+- **Record:** after 06.4 the owner asked for resizing, undo and docking, and found that a switched-off window could not be placed in unlock mode (CH-MISS-1); all fixed in 39e52c0 (736/736 tests) and confirmed in game after that commit: the owner's "all works" (2026-12-04) answered a checklist naming undo (button and Ctrl+Z), placing meter 3 while switched off, docking, unit drag and resize, Unlink, and no docking with Snap off. PM-15 to PM-17 calibrated. Lesson added.
+- **Risk:** the aggro warning itself was not named in the owner's checks (PM-16 Inconclusive).
+- **Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -33,3 +40,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-03 · slice 6 · 06.2, 06.3 · review round 1: a title click goes through the same refresh as a setting (paint and the combat ticker), the ticker keeps one chain and also starts on roster and team changes in a fight; unlock preview only in the main game window; no truth test or nil compare on a possibly secret value (threat reader checks secrecy first; bar values through a secret-safe default); tests capture what reaches the text sinks, hidden threat order, the real title click, a tank set mid-fight, unlock both ways. Tests 570/570.
 - 2026-12-03 · slice 7 · 06.2, 06.3 · review round 2: threat repaints on PLAYER_TARGET_CHANGED and UNIT_TARGET (player, party), so cleared targets clear the view also out of combat; an older ticker chain returns at once and never clears the current one's flag. Tests 573/573.
 - 2026-12-03 · owner check · 06.4 · owner played a dungeon: "all seems good"; box ticked.
+- 2026-12-04 · owner feedback · 06 · meter windows resize in unlock mode, undo, docking into units, every window placed in unlock mode (also switched off); owner: all works. Captain Hindsight CLOSE.

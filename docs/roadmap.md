@@ -53,6 +53,7 @@ Kept as separate addons: TradeSkillMaster, Nova Instance Tracker, Wowhead.
 - **Inventory, data ownership:** each toon is authoritative for the characters its own WoW account owns.
 - **Questing, multibox mode:** show shared-credit quests and flag escort steps. Turn off auto-accept on escort steps that one toon could start before the others reach them. Low travel is not required.
 - **WoWWindowKit and Inventory:** the on-disk merge of item data belongs to the Inventory plan (downstream of its versioned format), not to the earlier WoWWindowKit link plan.
+- **World, Spy (owner, 2026-12-04: "one of the best features"):** keep Spy's guild KOS sync, and extend it to the team: a kill-on-sight list shared with the guild and between the team's toons. Verify Spy's licence before reusing any of its code.
 - **HaploBox Desk:** WoWWindowKit moves into this repository as desk/ with its history (owner, 2026-12-02); the old repository gets a pointer and is archived.
 
 ## Refactor backlog

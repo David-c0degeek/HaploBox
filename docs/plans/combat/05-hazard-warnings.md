@@ -20,8 +20,15 @@ A sound when the player stands in something harmful (GTFO), and the leader hears
 - [x] **05.4** (product-owner) In game: warnings fire in a dungeon for the player (a sound registered out of combat plays in combat) and, on the leader's client, for a team follower's party token (D014); the default sound paths play (Test button); /hb hazards shows whether the Map restriction is on there and whether any registration was refused.
 
 ## Hindsight checkpoint
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+### Captain Hindsight (2026-12-04)
+- **Keep:** registrations keyed by token and the follower's name, removed at once on any change, added only while allowed, one owed refresh replayed on the restriction event and after combat; sounds only as file paths or IDs, with refusals shown in /hb hazards; hazard data built independently from spell pages, no addon data.
+- **Fix before closing:** none. Tests 736/736 at 39e52c0.
+- **Record:** PM-12 to PM-14 calibrated.
+- **Risk:** the seed list holds eight hazards; the owner tunes the rest with /hb hazards seen, add and ignore. A follower token swap in the middle of a fight was not seen live.
+- **Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -32,3 +39,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-03 · slice 5 · 05.2 · HazardData.lua seeded with 8 hazards checked on Wowhead Classic spell pages (an aura with a duration on players: periodic damage, except Sand Trap, an instant hit with a lingering hit penalty): Gnomeregan, Zul'Gurub, Maraudon, Molten Core, AQ20, AQ40, plus two everywhere (shared or unconfirmed instance); no addon data used. Candidates whose player aura could not be confirmed were left out; the owner tunes the rest in game (/hb hazards seen, add, ignore). Well-formed test. Tests 533/533.
 - 2026-12-03 · slice 6 · — · 05.1 to 05.3 ticked (4630fb1, 4d367ad); Sand Trap wording corrected; PM-12 to PM-14 resolved. 05.4 is the owner's.
 - 2026-12-03 · owner check · 05.4 · owner played a dungeon: "all seems good"; box ticked.
+- 2026-12-04 · hindsight · — · Captain Hindsight CLOSE.

@@ -160,12 +160,12 @@ Rollback: every feature is its own switchable module; main keeps 72ae7a2 until t
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/combat/00-tooling-research-and-readiness.md` | DONE | agent: 9 | n/a |
-| [ ] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | IN PROGRESS (01.6: owner checks the Felhunter cure in game) | agent: 3; product-owner: 3 | yes |
-| [ ] | 02 | `docs/plans/combat/02-healer-frame.md` | IN PROGRESS (owner check 02.3 passed 2026-12-03; Captain Hindsight next) | agent: 1; product-owner: 2 | yes |
-| [ ] | 03 | `docs/plans/combat/03-click-casting.md` | IN PROGRESS (03.6: owner checks Blizzard-frame click-casting in game) | agent: 3; product-owner: 3 | yes |
-| [ ] | 04 | `docs/plans/combat/04-water-and-food.md` | IN PROGRESS (owner check 04.4, then Captain Hindsight for 04.4) | agent: 2; product-owner: 2 | yes |
-| [ ] | 05 | `docs/plans/combat/05-hazard-warnings.md` | IN PROGRESS (owner check 05.4 passed 2026-12-03; Captain Hindsight next) | agent: 3; product-owner: 1 | yes |
-| [ ] | 06 | `docs/plans/combat/06-damage-meter.md` | IN PROGRESS (owner check 06.4 passed 2026-12-03; Captain Hindsight next) | agent: 2; product-owner: 2 | yes |
+| [x] | 01 | `docs/plans/combat/01-dispels-and-decurse-bar.md` | DONE (Captain Hindsight CLOSE 2026-12-04) | agent: 3; product-owner: 3 | yes |
+| [x] | 02 | `docs/plans/combat/02-healer-frame.md` | DONE (Captain Hindsight CLOSE 2026-12-04) | agent: 1; product-owner: 2 | yes |
+| [x] | 03 | `docs/plans/combat/03-click-casting.md` | DONE (Captain Hindsight CLOSE 2026-12-04) | agent: 3; product-owner: 3 | yes |
+| [x] | 04 | `docs/plans/combat/04-water-and-food.md` | DONE (Captain Hindsight CLOSE 2026-12-04) | agent: 2; product-owner: 2 | yes |
+| [x] | 05 | `docs/plans/combat/05-hazard-warnings.md` | DONE (Captain Hindsight CLOSE 2026-12-04) | agent: 3; product-owner: 1 | yes |
+| [x] | 06 | `docs/plans/combat/06-damage-meter.md` | DONE (Captain Hindsight CLOSE 2026-12-04) | agent: 2; product-owner: 2 | yes |
 
 ---
 

@@ -17,11 +17,18 @@ Click-casting on HaploBox frames only (team frame, healer frame; D003): a mouse 
 - [x] **03.3** (agent) Binding editor in the options window (mouse button, modifiers, spell or macro), saved per character (D012); tests.
 - [x] **03.4** (product-owner) In game: the healer heals and removes effects by clicking the healer frame, in combat.
 - [x] **03.5** (agent) Click-casting also on Blizzard's unit frames while Clique is not loaded (D017): player, pet, target, target of target, focus, party (pool and Classic names) and compact party/raid frames, discovered also when the game sets them up later; earlier values restored on release unless another writer changed them; switchable; tests.
-- [ ] **03.6** (product-owner) In game with Clique switched off: a binding casts from the player, target, focus, party and raid frames (also a raid frame that appears in combat, after combat); Menu on a modified click opens the menu there; the plain left and right clicks still target and open the menu. Then decide whether Clique can be switched off for good (G.2).
+- [x] **03.6** (product-owner) In game with Clique switched off: a binding casts from the player, target, focus, party and raid frames (also a raid frame that appears in combat, after combat); Menu on a modified click opens the menu there; the plain left and right clicks still target and open the menu. Then decide whether Clique can be switched off for good (G.2).
 
 ## Hindsight checkpoint
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+### Captain Hindsight (2026-12-04)
+- **Keep:** one apply function for every row, pet tile and Blizzard frame, out of combat, queued in combat; HaploBox frames leave ClickCastFrames while the module is on and come back when it is off; plain left and right clicks keep targeting and the menu; Blizzard frames keep their earlier values and get them back on release unless another writer changed them; binding from the spellbook with a side panel.
+- **Fix before closing:** README said Blizzard-frame click-casting was not yet checked in game; that sentence is gone. Tests 736/736 at 39e52c0.
+- **Record:** 03.6 passed (owner 2026-12-04: click-casting on Blizzard's frames approved in game). Owner earlier: Clique can go (G.2 is the owner's switch-off). PM-5 to PM-7 calibrated.
+- **Risk:** a raid frame first made in combat gets its bindings after combat (the game forbids earlier); accepted in 03.6.
+- **Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -37,3 +44,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-03 · owner feedback · 03.3 · "still hard to see, messy": nothing of ours over the spellbook's title or tabs any more; the entry button and a side panel (title, Done, instructions, Target tile, bindings list capped at 12 lines) dock beside the spellbook on the side with room, clamped to the screen. Team frame and decurse bar: a row/column switch clears the secure children's anchors first (the game's header keeps the old one, which drew a diagonal staircase). Tests 592/592.
 - 2026-12-03 · owner check · 03.4 · owner played a dungeon: "all seems good"; box ticked.
 - 2026-12-03 · slice 4 · 03.5, 03.6 · owner: Blizzard frames had no click-casting and Clique can go. Blizzard frames bound with saved-value restore, CompactUnitFrame_SetUnit hook, party pool hooks, Clique-late release, setting clickBlizzard. Tests 637/637. 03.6 owner check open.
+- 2026-12-04 · owner check · 03.6 · owner: click-casting on Blizzard's frames works in game; box ticked. Captain Hindsight CLOSE.

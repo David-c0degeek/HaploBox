@@ -18,11 +18,18 @@ Every team row shows the harmful effects this toon can remove (magic, curse, poi
 - [x] **01.4** (product-owner) In game, in combat: each toon removes the types its class can remove (for example the mage curses, the priest magic and disease, the druid curses and poison) from teammates with one click each, choosing with the mouse button when a member has two types; each type shows its own colour; a Blizzard click binding set while HaploBox runs does not take over the bar; one press casts once with the game's "cast on key down" setting both on and off; and whether the warlock Felhunter's Devour Magic should be on the bar (D009).
 
 - [x] **01.5** (product-owner) Decide whether the warlock Felhunter's Devour Magic should be on the decurse bar (D009); split out of 01.4, which the owner passed without answering it. Owner 2026-12-03: yes (D016).
-- [ ] **01.6** (product-owner) In game on the warlock with the Felhunter out: a click on the decurse bar removes magic from a teammate with Devour Magic, with "cast on key down" on and off; with the Imp out or no pet, no bar for the warlock.
+- [x] **01.6** (product-owner) In game on the warlock with the Felhunter out: a click on the decurse bar removes magic from a teammate with Devour Magic, with "cast on key down" on and off; with the Imp out or no pet, no bar for the warlock.
 
 ## Hindsight checkpoint
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+### Captain Hindsight (2026-12-04)
+- **Keep:** one cure table by class and known spell; the decurse bar as a secure group header, so the game moves members to the right button in combat and only the colour waits; a fixed mouse-button map set out of combat, never changed from aura data or messages in combat; the game's own dispel colours instead of custom numbers; the Felhunter's Devour Magic read from the pet's spellbook and re-planned on pet changes, after combat when needed.
+- **Fix before closing:** README said the Felhunter cure was not yet checked in game; that sentence is gone. Shipped files hold no plan IDs (git grep outside docs/plans: only the older Desk audit's own history). Tests 736/736 at 39e52c0.
+- **Record:** 01.6 passed (owner 2026-12-04: Felhunter cure approved in game). PM-1 to PM-4 calibrated in pre-mortem.md.
+- **Risk:** a roster change in the middle of a fight (PM-1) was not seen live; the secure header owns that move, and tests cover token swaps.
+- **Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -33,3 +40,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-03 · owner feedback · 01.2 · bar squares get an edge in the class colour of whoever each one casts on (recoloured on unit change and same-token swaps, also in combat; grey when unknown); square size setting decurseSize 16-64 (default 20, per profile), applied out of combat. Tests 555/555.
 - 2026-12-03 · owner check · 01.2-01.4 · owner: decurse bar good (cures in combat, class-colour edges, square size); boxes ticked.
 - 2026-12-03 · slice 4 · 01.5, 01.6 · owner: yes to the Felhunter (D016). Devour Magic ranks 1-4 as a Magic cure, known only from the pet's spellbook (modern pet bank, legacy fallback) while a living pet is out, on Classic Era and Forever only; re-planned on UNIT_PET and PET_BAR_UPDATE, after combat when in combat. Tests 632/632. 01.6 owner check open.
+- 2026-12-04 · owner check · 01.6 · owner: the Felhunter cure works in game; box ticked. Captain Hindsight CLOSE.

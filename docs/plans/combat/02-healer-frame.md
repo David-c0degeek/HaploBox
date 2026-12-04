@@ -13,8 +13,15 @@ Starting points: Party.lua team frame (SecureGroupHeaderTemplate rows), Profiles
 - [x] **02.3** (product-owner) In game: the healer plays a dungeon with the frame and confirms it: shown on the healer by default; missing health in and out of combat; aggro edge; pet bars appear and go with summon/dismiss in combat (also the healer's own pet: the game may name it "playerpet" for the unit watch, not yet confirmed), click and Clique/mouseover on a pet bar hit that pet; pet range following the owner is acceptable (D011).
 
 ## Hindsight checkpoint
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+### Captain Hindsight (2026-12-04)
+- **Keep:** the healer frame grew out of Mini Heal instead of a second frame (one row builder, one header); secure rows built out of combat; missing health through the client's own value in combat; pets on their own secure header after the members, so the member rows never move; click-casting covers the pet tiles.
+- **Fix before closing:** none. Tests 736/736 at 39e52c0.
+- **Record:** the owner's look changes (no names, pets at the row's end or the column's bottom) are in the progress log. Since 02.3 the frame also gained undo in unlock mode; the owner confirmed it in game on 2026-12-04.
+- **Risk:** the healer's own pet token ("playerpet" or not) was accepted through the owner's dungeon check, not read from the client's source.
+- **Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -25,3 +32,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-03 · owner feedback · "Healer frames shouldnt have names ... the pets should be on the right end of the row or the bottom of the column ... standalone": Mini Heal tiles are health only (1 px inset, class colour; names behind a switch); pets moved from bars under their owners to their own secure pet header (owner name list = the team, after the members, anchored to the member header's far edge); click-casting covers the pet tiles. Tests 595/595.
 - 2026-12-03 · owner check · 02.3 · owner played a dungeon: "all seems good"; box ticked.
 - 2026-12-03 · owner check · 02.2 · ticked with 02.3: the stated condition (owner's dungeon check) passed.
+- 2026-12-04 · hindsight · — · Captain Hindsight CLOSE.
