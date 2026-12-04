@@ -15,7 +15,7 @@ local M = HB.NewModule("supplies", {
 		supplyAlert = true,       -- leader: a member who needs water or food is low (below 5) or out
 		tradeFill = true,         -- conjurer: Give and Conjure buttons by a trade with a team member
 		tradeAutoFill = true,     -- conjurer: fill that trade as soon as it opens
-		tradeReserve = "20",      -- mage: water and food of its own never given away
+		tradeReserve = "20",      -- mage: water and food of its own kept back (a second Give click goes past it)
 	},
 	options = {
 		frame = {
@@ -26,7 +26,7 @@ local M = HB.NewModule("supplies", {
 			{ "supplyAlert", "toggle", "Tell me when a member runs low on water or food", who = "leader",
 				help = "Below 5 and at 0, once each; only while a mage is in the team." },
 			{ "tradeFill", "toggle", "Mage and warlock: Give and Conjure buttons by a trade with a team member",
-				help = "Give puts one stack per click (water 20, food 20, one healthstone, as the member needs), and one more stack of water or food once they have that; Conjure makes more. You still accept the trade yourself." },
+				help = "Give puts one stack per click (water 20, food 20, one healthstone, as the member needs), and one more stack of water or food once they have that; Conjure makes more. When only your reserve is left, a second Give click gives from it anyway, in that trade only. You still accept the trade yourself." },
 			{ "tradeAutoFill", "toggle", "Fill the trade as soon as it opens",
 				help = "What the member needs goes in by itself, in a rank they can use; Give adds more by hand. Never in combat; you still accept." },
 			{ "tradeReserve", "cycle", "Mage: keep this much water and food of my own", choices = { "0", "10", "20", "40" },
@@ -374,6 +374,9 @@ end
 local function give(byHand)
 	if not (M.enabled and HB.db.tradeFill) then return end
 	local session = trade.session
+	-- a second hand Give after "Keeping your reserve" goes past it, in this trade only
+	local keep = (byHand and trade.overReserve == session) and 0 or reserve()
+	local held   -- a kind the reserve alone holds back, with a stack I could still give
 	local n, lvl, class = tradeStillValid(session)
 	if not n or not tradeWindowShown() then setStatus("Not a team trade any more.") return end
 	resolvePending()
@@ -387,25 +390,39 @@ local function give(byHand)
 	local have, empty = offered()
 	if not have then setStatus("Cannot read the trade window.") return end
 	if not empty then setStatus("No free trade slot.") return end
-	local kept = false   -- a need left open by the mage's reserve
+	local kept, missing, unread   -- needs left open: by the reserve, by no stack, by unreadable bags
+	-- a mage's water and food: at most what is left over the reserve. Returns the amount,
+	-- or 0 and why: "unread" (the reserve cannot be checked), "reserve" (only the reserve
+	-- is left and a stack of it would suit: noted for the second-click offer) or "none".
+	local function overReserve(kind, amount)
+		if myClass() ~= "MAGE" then return amount end
+		local left = spare(kind)
+		if not left then return 0, "unread" end
+		local take = math.min(amount, left - keep)
+		if take > 0 then return take end
+		if left > 0 and bestStack(kind, lvl) then held = held or kind return 0, "reserve" end
+		return 0, "none"
+	end
+	-- what the member needs, kind by kind; a kind that cannot be given never stops the next
 	for _, kind in ipairs(MAKES[myClass() or ""] or {}) do
 		local want = needs(class, kind) and GIVE[kind] or 0
 		if kind == "stones" then want = (class ~= "WARLOCK") and GIVE.stones or 0 end
 		local need = want - have[kind]
-		if need > 0 and (kind == "water" or kind == "food") and myClass() == "MAGE" then
-			local left = spare(kind)   -- unknown: give none, the reserve cannot be checked
-			need = left and math.min(need, left - reserve()) or 0
-			if need <= 0 then kept = true end
+		if need > 0 and (kind == "water" or kind == "food") then
+			local take, why = overReserve(kind, need)
+			if why == "unread" then unread = true
+			elseif why == "reserve" then kept = true
+			elseif why == "none" then missing = missing or kind end
+			need = take
 		end
 		if need > 0 then
 			local r = place(kind, need, lvl, session, empty)
-			if r == "none" then setStatus("No " .. kind .. " for level " .. lvl .. ": conjure some.") return end
-			return r
+			if r ~= "none" then return r end
+			missing = missing or kind
 		end
 	end
-	if kept then setStatus("Keeping your reserve: nothing more to give.") return "done" end
 	if byHand then
-		-- every target is met: one more stack, the kind with fewer in the trade first
+		-- one more stack of what I can give, the kind with fewer in the trade first
 		local kinds = {}
 		for _, kind in ipairs(MAKES[myClass() or ""] or {}) do
 			if (kind == "water" or kind == "food") and needs(class, kind) then kinds[#kinds + 1] = kind end
@@ -415,19 +432,24 @@ local function give(byHand)
 			return a == "water" and b ~= "water"
 		end)
 		for _, kind in ipairs(kinds) do
-			local more = GIVE[kind]
-			if myClass() == "MAGE" then
-				local left = spare(kind)   -- unknown: none, the reserve cannot be checked
-				more = left and math.min(more, left - reserve()) or 0
-			end
+			local more, why = overReserve(kind, GIVE[kind])   -- 0 when unread, held or none
+			if why == "unread" then unread = true end
 			if more > 0 then
 				local r = place(kind, more, lvl, session, empty, true)
 				if r ~= "none" then return r end
 			end
 		end
-		setStatus(HB.ShortName(n) .. " has all they need, and you have none to spare.")
-		return "done"
+		-- nothing else to give: the next hand click may go past the reserve
+		if held then
+			trade.overReserve = session
+			setStatus("Keeping your reserve of " .. reserve() .. ". Click Give again to give it anyway.")
+			return "done"
+		end
 	end
+	if unread then setStatus("Cannot read your bags.") return end
+	if missing then setStatus("No " .. missing .. " for level " .. lvl .. ": conjure some.") return end
+	if kept then setStatus("Keeping your reserve: nothing more to give.") return "done" end
+	if byHand then setStatus(HB.ShortName(n) .. " has all they need, and you have none to spare.") return "done" end
 	setStatus(HB.ShortName(n) .. " has all they need from you.")
 	return "done"
 end
