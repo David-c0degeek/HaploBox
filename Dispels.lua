@@ -440,6 +440,8 @@ local function unlockElement()
 			place()
 		end,
 		reset = function() HB.db.decursePos = nil place() end,
+		keys = { "decursePos" },
+		apply = function() place() end,
 		preview = function(on)
 			previewing = on
 			if bar and not InCombatLockdown() then bar:SetShown(on or barOn) end

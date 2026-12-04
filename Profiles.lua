@@ -391,6 +391,16 @@ local function meterRows(v)
 	v = finite(v, P.METER.minRows, P.METER.maxRows)
 	return v and v == math.floor(v) and v or nil
 end
+-- a meter window docked to another: { to = another window 1-3, side, off }
+local DOCK_SIDES = { right = true, left = true, below = true, above = true }
+local function meterDock(i)
+	return function(v)
+		if type(v) ~= "table" then return nil end
+		local to, off = finite(v.to, 1, 3), finite(v.off, -10000, 10000)
+		if not to or to ~= math.floor(to) or to == i or not DOCK_SIDES[v.side] or not off then return nil end
+		return { to = to, side = v.side, off = off }
+	end
+end
 -- { left, top } in UIParent units (the decurse bar, the meter windows)
 local function corner(p)
 	if type(p) ~= "table" then return nil end
@@ -407,6 +417,7 @@ local LAYOUT = {
 	end,
 	meterW1 = meterW, meterW2 = meterW, meterW3 = meterW,
 	meterRows1 = meterRows, meterRows2 = meterRows, meterRows3 = meterRows,
+	meterDock1 = meterDock(1), meterDock2 = meterDock(2), meterDock3 = meterDock(3),
 	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size, teamSimpleW = size, teamSimpleH = size,
 }
 

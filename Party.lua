@@ -1456,6 +1456,11 @@ M.unlock = {
 		applyPosition()
 	end,
 	reset = function() HB.ResetPartyPosition() end,
+	keys = { "partyPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH", "teamSimpleW", "teamSimpleH" },
+	apply = function()
+		if container and not InCombatLockdown() then applyPosition() end
+		HB.LayoutPartyFrame()
+	end,
 	preview = function(on)
 		unlockPreview = on
 		HB.LayoutPartyFrame()

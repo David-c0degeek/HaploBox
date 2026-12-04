@@ -454,3 +454,143 @@ test("a switch waiting for unlock mode then waits for combat when combat closes 
 	eq(P.Active(), "Healer", "switched after combat")
 	done()
 end)
+
+
+test("Undo takes back one step at a time: a drop, a held arrow key, a right-click, Reset all", function()
+	screen()
+	party("Elya", "Nyra")
+	login({ leadPos = { "CENTER", "BOTTOMLEFT", 1000, 300 } }, standardTeam("Haplo"))
+	HB.Unlock.Open()
+	local banner = HB.Unlock.Banner()
+	local undo = banner.undo
+	eq(undo:IsEnabled(), false, "nothing to undo yet")
+	local team = HB.Unlock.Mover("teamframe")
+	drop(team, 400, 600)
+	eq(HB.db.partyPos[3], 400, "dropped")
+	eq(undo:IsEnabled(), true, "a step to undo")
+	team.scripts.OnClick(team, "LeftButton")
+	team.scripts.OnKeyDown(team, "RIGHT")
+	team.scripts.OnUpdate(team, 0.5)
+	assert(HB.db.partyPos[3] > 401, "the held key repeats")
+	undo.scripts.OnClick(undo)   -- the key still held
+	eq(HB.db.partyPos[3], 400, "the press and its repeats are one step")
+	team.scripts.OnUpdate(team, 0.5)
+	eq(HB.db.partyPos[3], 400, "the hold ended: no more repeats")
+	team.scripts.OnKeyUp(team, "RIGHT")
+	team.scripts.OnClick(team, "RightButton")
+	eq(HB.db.partyPos, nil, "right-click: back to where it starts")
+	undo.scripts.OnClick(undo)
+	eq(HB.db.partyPos[3], 400, "back where it was dropped")
+	eq(HaploBoxPartyFrame.point[4], 400, "the frame too")
+	eq(team:GetLeft(), 400, "and its mover")
+	banner.reset.scripts.OnClick(banner.reset)
+	eq(HB.db.partyPos, nil, "Reset all: the team frame")
+	eq(HB.db.leadPos, nil, "and the Lead button")
+	undo.scripts.OnClick(undo)
+	eq(HB.db.partyPos[3], 400, "one undo brings back the team frame")
+	eq(HB.db.leadPos[3], 1000, "and the Lead button")
+	undo.scripts.OnClick(undo)
+	eq(HB.db.partyPos, nil, "the first drop undone")
+	eq(undo:IsEnabled(), false, "nothing left")
+	done()
+end)
+
+test("Undo: a drop that changes nothing adds no step; Ctrl+Z; closing or a profile change starts afresh", function()
+	screen()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	HB.Unlock.Open()
+	local team = HB.Unlock.Mover("teamframe")
+	HB.Unlock.snap = false   -- exact drops
+	drop(team, 400, 600)
+	drop(team, 400, 600)
+	team.scripts.OnClick(team, "LeftButton")
+	W.ctrl = true
+	team.scripts.OnKeyDown(team, "Z")
+	W.ctrl = nil
+	eq(HB.db.partyPos, nil, "one step only")
+	eq(HB.Unlock.CanUndo(), false, "none left")
+	drop(team, 400, 600)
+	HB.Unlock.Close()
+	HB.Unlock.Open()
+	eq(HB.Unlock.CanUndo(), false, "a new unlock session starts with nothing to undo")
+	drop(team, 480, 600)
+	HB.Profiles.Reset(HB.Profiles.Active())
+	eq(HB.Unlock.IsActive(), false, "the profile reset closed unlock mode")
+	HB.Unlock.Open()
+	eq(HB.Unlock.CanUndo(), false, "nothing from before the reset")
+	HB.Unlock.snap = true
+	done()
+end)
+
+test("a grip resize is one step; one cut short adds none", function()
+	screen()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	HB.Unlock.Open()
+	local g = HB.Unlock.Mover("teamframe").grip
+	local w0 = HB.db.teamW
+	W.cursorX, W.cursorY = 0, 0
+	g.scripts.OnMouseDown(g)
+	W.cursorX = 30
+	g.scripts.OnUpdate(g)
+	g.scripts.OnMouseUp(g)
+	assert(HB.db.teamW ~= w0, "resized")
+	HB.Unlock.Undo()
+	eq(HB.db.teamW, w0, "undone")
+	W.cursorX, W.cursorY = 0, 0
+	g.scripts.OnMouseDown(g)
+	W.cursorX = 30
+	g.scripts.OnUpdate(g)
+	W.combat = true
+	g.scripts.OnMouseUp(g)
+	W.combat = false
+	eq(HB.db.teamW, w0, "cut short by combat")
+	eq(HB.Unlock.CanUndo(), false, "no step for it")
+	done()
+end)
+
+test("one change at a time: a resize ends a held key first and blocks keys; Undo mid-resize puts the size back", function()
+	screen()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	HB.Unlock.Open()
+	HB.Unlock.snap = false
+	local team = HB.Unlock.Mover("teamframe")
+	drop(team, 400, 600)
+	local g = team.grip
+	local w0 = HB.db.teamW
+	team.scripts.OnClick(team, "LeftButton")
+	team.scripts.OnKeyDown(team, "RIGHT")   -- held
+	W.cursorX, W.cursorY = 0, 0
+	g.scripts.OnMouseDown(g)   -- the hold ends with its own step
+	W.cursorX = 30
+	g.scripts.OnUpdate(g)
+	team.scripts.OnUpdate(team, 0.5)
+	eq(HB.db.partyPos[3], 401, "no repeats once the resize started")
+	team.scripts.OnKeyDown(team, "LEFT")
+	eq(HB.db.partyPos[3], 401, "keys wait while resizing")
+	local wide = HB.db.teamW
+	assert(wide ~= w0, "resizing")
+	team.scripts.OnClick(team, "RightButton")
+	eq(HB.db.partyPos[3], 401, "a right-click waits too")
+	HB.Unlock.Undo()   -- mid-resize: the resize is cancelled, then the nudge undone
+	eq(HB.db.teamW, w0, "the size before the resize")
+	eq(g.resizing, false, "the resize ended")
+	eq(HB.db.partyPos[3], 400, "and the nudge undone")
+	HB.Unlock.Undo()
+	eq(HB.db.partyPos, nil, "then the drop")
+	eq(HB.Unlock.CanUndo(), false, "nothing left")
+	-- a lone unfinished resize: Undo takes it back and the box follows
+	local box = team:GetWidth()
+	W.cursorX, W.cursorY = 0, 0
+	g.scripts.OnMouseDown(g)
+	W.cursorX = 30
+	g.scripts.OnUpdate(g)
+	HB.Unlock.Undo()
+	eq(HB.db.teamW, w0, "size back")
+	eq(team:GetWidth(), box, "the box is back to its size")
+	eq(HB.Unlock.CanUndo(), false, "no step left from it")
+	HB.Unlock.snap = true
+	done()
+end)

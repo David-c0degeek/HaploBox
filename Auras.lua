@@ -399,6 +399,12 @@ local function unlockElement(kind)
 			if HB.db.auraPos then HB.db.auraPos[kind] = nil end
 			if overviews[kind] then place(overviews[kind]) end
 		end,
+		keys = { "auraPos" },   -- both windows keep their places in it
+		apply = function()
+			for _, k in ipairs({ "buffs", "debuffs" }) do
+				if overviews[k] then place(overviews[k]) end
+			end
+		end,
 		preview = function(on)
 			previewing = on
 			HB.RefreshAuraOverviews()

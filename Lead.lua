@@ -472,6 +472,8 @@ M.unlock = {
 		HB.db.leadPos = nil
 		if leadBtn then leadPlace(leadBtn) end
 	end,
+	keys = { "leadPos" },
+	apply = function() if leadBtn then leadPlace(leadBtn) end end,
 	preview = function(on)
 		previewing = on
 		HB.UpdateLeadButton()

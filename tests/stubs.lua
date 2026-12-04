@@ -330,6 +330,13 @@ local frameMethods = {
 	-- positions only for points on UIParent's bottom-left corner (unlock mode)
 	GetLeft = function(self)
 		local p = self.point
+		if p and type(p[2]) == "table" and p[2] ~= UIParent then   -- anchored to another frame
+			local x = anchorX(p[2], p[3])
+			if not x then return nil end
+			x = x + (p[4] or 0)
+			if p[1]:find("RIGHT") then return x - (self.width or 0) end
+			return x
+		end
 		if p and p[1] == "BOTTOMRIGHT" and p[2] == UIParent and p[3] == "BOTTOMRIGHT" and UIParent.width then
 			return UIParent.width + p[4] - (self.width or 0)
 		end
@@ -339,6 +346,13 @@ local frameMethods = {
 	end,
 	GetTop = function(self)
 		local p = self.point
+		if p and type(p[2]) == "table" and p[2] ~= UIParent then
+			local y = anchorY(p[2], p[3])
+			if not y then return nil end
+			y = y + (p[5] or 0)
+			if p[1]:find("BOTTOM") then return y + (self.height or 0) end
+			return y
+		end
 		if p and p[1] == "BOTTOMRIGHT" and p[2] == UIParent and p[3] == "BOTTOMRIGHT" and UIParent.width then
 			return p[5] + (self.height or 0)
 		end
@@ -522,6 +536,19 @@ function CreateFrame(kind, name, parent, template)
 	f.frameName, f.parentFrame = name, parent
 	return f
 end
+-- a named point of a frame, in UIParent units (nil when the frame has no position)
+function anchorX(f, point)
+	local l = f:GetLeft()
+	if not l then return nil end
+	if point:find("RIGHT") then return l + (f.width or 0) end
+	return l
+end
+function anchorY(f, point)
+	local t = f:GetTop()
+	if not t then return nil end
+	if point:find("BOTTOM") then return t - (f.height or 0) end
+	return t
+end
 UIParent = newFrame()
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 function GetPhysicalScreenSize() return W.screenW or 1920, W.screenH or 1080 end
@@ -591,6 +618,7 @@ function showTooltip(tip, n, dataType)
 	end
 end
 function IsShiftKeyDown() return W.shift end
+function IsControlKeyDown() return W.ctrl end
 function GetCursorPosition() return W.cursorX or 0, W.cursorY or 0 end
 function GetServerTime() return math.floor(W.now) + 1000000 end
 function GetCVar(k)

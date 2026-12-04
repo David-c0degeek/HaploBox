@@ -16,10 +16,14 @@ local active, selected = false, nil
 local grid, banner
 U.grid, U.snap = true, true  -- banner switches, this session only
 
--- id: a unique name. el: { title, frame = fn() -> frame or nil, place = fn(left, top)
--- in UIParent units (the element saves it in its own format and moves its frame),
--- reset = fn(), preview = fn(on) to show the frame while unlocked (optional),
--- resize = { start, drag(dx, dy), stop, cancel } (optional) }.
+-- id: a unique name. el: { title, frame = fn() -> frame or nil, place = fn(left, top, how)
+-- in UIParent units (the element saves it in its own format and moves its frame; how:
+-- "drop" after a drag, "nudge" for an arrow key), reset = fn(), preview = fn(on) to
+-- show the frame while unlocked (optional), resize = { start, drag(dx, dy), stop,
+-- cancel } (optional), keys = list or fn() -> list of HB.db keys the element saves
+-- and apply = fn() that re-reads them (both for Undo), unit = fn() -> set of element
+-- ids moved together with it (optional), extra = { text, shown = fn(), click = fn() }:
+-- a small button on its mover (optional) }.
 function U.Register(id, el)
 	assert(not elements[id], "unlock element " .. tostring(id) .. " is already registered")
 	el.id = id
@@ -52,6 +56,78 @@ local function lay(m)
 	m:SetSize(math.max(w, 24), math.max(h, 16))
 end
 
+-- every mover follows its frame again (a move may carry others with it), and each
+-- extra button shows when it applies
+local function layAll()
+	for _, m in pairs(movers) do
+		if m:IsShown() or active then lay(m) end
+		if m.extra then m.extra:SetShown(m.el.extra.shown() and true or false) end
+	end
+end
+
+-- ---------------------------------------------------------------- undo
+-- One step per finished action (a drop, one arrow key press, a resize, a right-click,
+-- Reset all, an extra button): copies of the elements' saved keys before it, for the
+-- profile they belong to. A step that changed nothing is not kept. One unlock session.
+local history = {}
+local function copy(v)
+	if type(v) ~= "table" then return v end
+	local t = {}
+	for k, x in pairs(v) do t[k] = copy(x) end
+	return t
+end
+local function same(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+	for k in pairs(b) do if a[k] == nil then return false end end
+	return true
+end
+local function raw(k) return rawget(HB.db, k) end   -- the saved value, not a default
+local function keysOf(el)
+	local k = el.keys
+	if type(k) == "function" then k = k() end
+	return type(k) == "table" and k or nil
+end
+local function refreshUndo()
+	if banner and banner.undo then banner.undo:SetEnabled(#history > 0) end
+end
+-- a new step before an action on these elements (nil: none of them can be undone)
+local function begin(els)
+	local step = { db = HB.db, keys = {}, vals = {}, els = {} }
+	for _, el in ipairs(els) do
+		local ks = keysOf(el)
+		if ks then
+			step.els[#step.els + 1] = el
+			for _, k in ipairs(ks) do
+				if step.vals[k] == nil then
+					step.keys[#step.keys + 1] = k
+					step.vals[k] = copy(raw(k))
+				end
+			end
+		end
+	end
+	if #step.els == 0 then return nil end
+	history[#history + 1] = step
+	refreshUndo()
+	return step
+end
+local function changed(step)
+	if step.db ~= HB.db then return true end
+	for _, k in ipairs(step.keys) do
+		if not same(step.vals[k], raw(k)) then return true end
+	end
+	return false
+end
+-- after the action: a step that changed nothing goes
+local function settle(step)
+	if step and not changed(step) then
+		for n = #history, 1, -1 do
+			if history[n] == step then table.remove(history, n) break end
+		end
+	end
+	refreshUndo()
+end
+
 local function paint(m)
 	local r, g, b = S.Color("accent")
 	m.fill:SetColorTexture(r, g, b, m == selected and 0.40 or 0.22)
@@ -66,6 +142,7 @@ local function snapped(m, l, t)
 	if not U.snap then return l, t end
 	local w, h = m:GetWidth(), m:GetHeight()
 	local bx, by, gx, gy
+	local unit = m.el.unit and m.el.unit()   -- frames that move with it are not targets
 	-- nl: the corner that lines up, line: where the shared edge or centre is
 	local function tryX(nl, line)
 		if math.abs(nl - l) <= SNAP and (not bx or math.abs(nl - l) < math.abs(bx - l)) then bx, gx = nl, line end
@@ -74,7 +151,7 @@ local function snapped(m, l, t)
 		if math.abs(nt - t) <= SNAP and (not by or math.abs(nt - t) < math.abs(by - t)) then by, gy = nt, line end
 	end
 	for _, o in pairs(movers) do
-		if o ~= m and o:IsShown() then
+		if o ~= m and o:IsShown() and not (unit and unit[o.el.id]) then
 			local ol, ot, ow, oh = o:GetLeft(), o:GetTop(), o:GetWidth(), o:GetHeight()
 			if ol and ot then
 				tryX(ol, ol) tryX(ol + ow, ol + ow) tryX(ol - w, ol) tryX(ol + ow - w, ol + ow)
@@ -143,13 +220,28 @@ local function showGuides(m)
 end
 U.Guides = function() return guides and guides.lines end
 
--- the element takes the new corner; the mover follows its frame
-local function commit(m, l, t)
-	m.el.place(l, t)
-	lay(m)
+-- the element takes the new corner; the movers follow their frames
+local function commit(m, l, t, how)
+	m.el.place(l, t, how)
+	layAll()
 end
 
-local function stopHold(m) if m then m.held, m.holdTime, m.heldFor = nil, nil, nil end end
+-- a held arrow key ends: its one undo step is settled
+local function stopHold(m)
+	if not m then return end
+	m.held, m.holdTime, m.heldFor = nil, nil, nil
+	if m.step then settle(m.step) m.step = nil end
+end
+
+-- one change at a time: a drag or resize in progress blocks the others
+local function busy()
+	for _, o in pairs(movers) do
+		if o.dragging or (o.grip and o.grip.resizing) then return true end
+	end
+	return false
+end
+-- a held arrow key ends (and its step is settled) before another change starts
+local function endHolds() for _, o in pairs(movers) do stopHold(o) end end
 
 local function select(m)
 	local old = selected
@@ -169,7 +261,7 @@ local FAST_AFTER, FAST_STEP = 2, 3  -- held this many seconds: plain steps grow 
 local function nudge(m, d, fast)
 	local step = IsShiftKeyDown() and 10 or (fast and FAST_STEP or 1)
 	local l, t = m:GetLeft(), m:GetTop()
-	if l and t then commit(m, l + d[1] * step, t + d[2] * step) end
+	if l and t then commit(m, l + d[1] * step, t + d[2] * step, "nudge") end
 end
 
 local function resizeGrip(m)
@@ -179,17 +271,19 @@ local function resizeGrip(m)
 	g.tex = g:CreateTexture(nil, "OVERLAY")
 	g.tex:SetAllPoints()
 	g:SetScript("OnMouseDown", function(self)
-		if InCombatLockdown() then return end
+		if InCombatLockdown() or busy() then return end
+		endHolds()
 		local s = UIParent:GetEffectiveScale() or 1
 		local x, y = GetCursorPosition()
 		self.start = { x = x / s, y = y / s, s = s }
 		self.resizing = true
+		self.step = begin({ m.el })
 		m.el.resize.start()
 		self:SetScript("OnUpdate", function()
 			if InCombatLockdown() then return end
 			local cx, cy = GetCursorPosition()
 			m.el.resize.drag(cx / self.start.s - self.start.x, cy / self.start.s - self.start.y)
-			lay(m)
+			layAll()
 		end)
 	end)
 	g:SetScript("OnMouseUp", function(self)
@@ -198,9 +292,27 @@ local function resizeGrip(m)
 		self.resizing = false
 		-- released after combat started: back to the size before, applied after combat
 		if InCombatLockdown() then m.el.resize.cancel() else m.el.resize.stop() end
-		lay(m)
+		layAll()
+		settle(self.step)
+		self.step = nil
 	end)
 	m.grip = g
+end
+
+-- the element's extra button (Unlink for a docked meter): one undo step
+local function extraButton(m)
+	local b = UI.Button(m, m.el.extra.text, 56, 16)
+	b:SetPoint("TOPRIGHT", m, "TOPRIGHT", -2, -2)
+	b:SetScript("OnClick", function()
+		if InCombatLockdown() or busy() then return end
+		endHolds()
+		local step = begin({ m.el })
+		m.el.extra.click()
+		layAll()
+		settle(step)
+	end)
+	b:Hide()
+	m.extra = b
 end
 
 local function createMover(el)
@@ -219,7 +331,8 @@ local function createMover(el)
 	m.label:SetPoint("CENTER")
 	m.label:SetText(el.title)
 	m:SetScript("OnDragStart", function(self)
-		if InCombatLockdown() then return end
+		if InCombatLockdown() or busy() then return end
+		endHolds()
 		select(self)
 		stopHold(self)
 		self.dragging = true
@@ -233,13 +346,23 @@ local function createMover(el)
 		-- a release that comes after combat started moves nothing: the frame may be protected
 		if InCombatLockdown() then lay(self) return end
 		local l, t = self:GetLeft(), self:GetTop()
-		if l and t then commit(self, snapped(self, l, t)) end
+		if l and t then
+			local step = begin({ self.el })
+			local sl, st = snapped(self, l, t)
+			commit(self, sl, st, "drop")
+			settle(step)
+		else
+			lay(self)
+		end
 	end)
 	m:SetScript("OnClick", function(self, button)
 		if button == "RightButton" then
-			if InCombatLockdown() then return end
+			if InCombatLockdown() or busy() then return end
+			endHolds()
+			local step = begin({ self.el })
 			self.el.reset()
-			lay(self)
+			layAll()
+			settle(step)
 		else
 			select(self)
 		end
@@ -247,13 +370,20 @@ local function createMover(el)
 	m:SetScript("OnKeyDown", function(self, key)
 		-- the game restricts SetPropagateKeyboardInput in combat; unlock mode closes then
 		if InCombatLockdown() then return end
+		if key == "Z" and IsControlKeyDown and IsControlKeyDown() then   -- Ctrl+Z: undo
+			if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
+			U.Undo()
+			return
+		end
 		local d = NUDGE[key]
 		if not d then
 			if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(true) end
 			return
 		end
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
-		if self.dragging then return end
+		if busy() then return end
+		endHolds()   -- another key's hold ends with its own step
+		self.step = begin({ self.el })   -- one step for this press and its repeats
 		nudge(self, d)
 		self.held, self.holdTime, self.heldFor = key, 0, 0  -- held down: repeats after REPEAT_DELAY
 	end)
@@ -278,11 +408,12 @@ local function createMover(el)
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:SetText(self.el.title)
 		GameTooltip:AddLine("Drag to move. Click, then arrow keys nudge (Shift: 10). Right-click: back to where it starts."
-			.. (self.el.resize and " Drag the corner to resize." or ""), 1, 1, 1, true)
+			.. (self.el.resize and " Drag the corner to resize." or "") .. " Ctrl+Z: undo.", 1, 1, 1, true)
 		GameTooltip:Show()
 	end)
 	m:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	if el.resize then resizeGrip(m) end
+	if el.extra then extraButton(m) end
 	m:Hide()
 	movers[el.id] = m
 	return m
@@ -300,6 +431,8 @@ local function cancelGestures()
 			m.grip:SetScript("OnUpdate", nil)
 			m.grip.resizing = false
 			m.el.resize.cancel()
+			settle(m.grip.step)
+			m.grip.step = nil
 		end
 		stopHold(m)
 		m:EnableKeyboard(false)
@@ -307,6 +440,28 @@ local function cancelGestures()
 	hideGuides()
 	selected = nil
 end
+
+-- Puts back what the newest step changed (a gesture still going is stopped first:
+-- a drag where it was, a resize back to its size, a held key ends). Steps of another
+-- profile are dropped.
+function U.Undo()
+	if not active or InCombatLockdown() then return end
+	local keep = selected
+	cancelGestures()
+	if keep then select(keep) end
+	local step = table.remove(history)
+	if step and step.db ~= HB.db then
+		history = {}
+		step = nil
+	end
+	if step then
+		for _, k in ipairs(step.keys) do HB.db[k] = copy(step.vals[k]) end
+		for _, el in ipairs(step.els) do if el.apply then el.apply() end end
+	end
+	layAll()   -- also after a cancelled resize with no step left
+	refreshUndo()
+end
+function U.CanUndo() return #history > 0 end
 
 -- ---------------------------------------------------------------- grid and banner
 -- Lays the grid lines out for the screen size now; textures are reused, spares hidden.
@@ -378,7 +533,7 @@ local function createBanner()
 	banner.title:SetText("HaploBox unlock mode")
 	local hint = banner:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 	hint:SetPoint("TOPLEFT", banner.title, "BOTTOMLEFT", 0, -4)
-	hint:SetText("Drag a frame. Arrow keys nudge it, right-click puts it back.")
+	hint:SetText("Drag a frame. Arrow keys nudge it, right-click puts it back, Undo (Ctrl+Z) takes back a step.")
 	banner.gridSwitch = switch(banner, "Grid", 12, function() return U.grid end, function(on)
 		U.grid = on
 		grid:SetShown(on)
@@ -392,6 +547,9 @@ local function createBanner()
 	banner.reset = UI.Button(banner, "Reset all", 90, 22)
 	banner.reset:SetPoint("RIGHT", banner.done, "LEFT", -8, 0)
 	banner.reset:SetScript("OnClick", function() U.ResetAll() end)
+	banner.undo = UI.Button(banner, "Undo", 70, 22)
+	banner.undo:SetPoint("RIGHT", banner.reset, "LEFT", -8, 0)
+	banner.undo:SetScript("OnClick", function() U.Undo() end)
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxUnlockBanner") end  -- Esc closes it
 	banner:SetScript("OnHide", function() if active then U.Close() end end)
 	banner:Hide()
@@ -406,13 +564,15 @@ function U.Open()
 	if not banner then createBanner() end
 	active = true
 	for _, el in ipairs(order) do if el.preview then el.preview(true) end end
+	history = {}
 	for _, el in ipairs(order) do
 		local m = movers[el.id] or createMover(el)
-		lay(m)
 		paint(m)
 		if m.grip then m.grip.tex:SetColorTexture(S.Color("accent")) end
 		m:Show()
 	end
+	layAll()
+	refreshUndo()
 	paintGrid()
 	grid:SetShown(U.grid)
 	UI.Edge(banner, "accent")
@@ -425,6 +585,7 @@ function U.Close()
 	if not active then return end
 	cancelGestures()
 	active = false
+	history = {}
 	for _, m in pairs(movers) do m:Hide() end
 	if grid then grid:Hide() end
 	if banner and banner:IsShown() then banner:Hide() end
@@ -438,10 +599,14 @@ function U.Toggle() if active then U.Close() else U.Open() end end
 
 function U.ResetAll()
 	if InCombatLockdown() then return end
-	for _, el in ipairs(order) do
-		el.reset()
-		if movers[el.id] then lay(movers[el.id]) end
+	if active then
+		if busy() then return end
+		endHolds()
 	end
+	local step = active and begin(order)
+	for _, el in ipairs(order) do el.reset() end
+	layAll()
+	if step then settle(step) end
 end
 
 -- combat closes it: protected frames cannot move in combat

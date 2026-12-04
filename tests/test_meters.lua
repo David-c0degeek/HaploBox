@@ -536,3 +536,192 @@ test("a resize in one direction keeps the other direction's saved size", functio
 	HB.Unlock.Close()
 	UIParent.width, UIParent.height = nil, nil
 end)
+
+
+-- drops a mover with its top-left corner at (left, top)
+local function dropAt(m, left, top)
+	m.scripts.OnDragStart(m)
+	m:ClearAllPoints()
+	m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+	m.scripts.OnDragStop(m)
+end
+
+test("unlock mode shows every meter window, also one switched off, and keeps where it is put", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterWindows = "2" } })
+	eq(win(3), nil, "two windows")
+	HB.Unlock.Open()
+	eq(shown(win(3)), true, "the third shows in unlock mode")
+	eq(win(3).title.text:find("(off)", 1, true) ~= nil, true, "marked as switched off")
+	eq(win(2).title.text:find("(off)", 1, true), nil, "the second is on")
+	HB.Unlock.snap = false   -- exact drops
+	local m = HB.Unlock.Mover("meter3")
+	dropAt(m, 400, 600)
+	eq(HB.db.meterPos3[1], 400, "saved")
+	eq(m:GetLeft(), 400, "the mover stays where it was put")
+	eq(m:GetTop(), 600, "both ways")
+	HB.Unlock.Close()
+	eq(shown(win(3)), false, "hidden after")
+	eq(HB.db.meterWindows, "2", "the count is unchanged")
+	HB.Unlock.Open()
+	eq(HB.Unlock.Mover("meter3"):GetLeft(), 400, "still there next time")
+	HB.Unlock.Close()
+	HB.Unlock.snap = true
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("meter windows click together: a drop on an edge docks, the unit moves as one, Unlink frees it", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterWindows = "2", meterPos1 = { 400, 600 } } })
+	HB.Unlock.Open()
+	local m1, m2 = HB.Unlock.Mover("meter1"), HB.Unlock.Mover("meter2")
+	eq(m2.extra:IsShown(), false, "no Unlink while on its own")
+	HB.Unlock.snap = false
+	dropAt(m2, 600, 600)
+	eq(HB.db.meterDock2, nil, "Snap off: placed freely, not docked")
+	HB.Unlock.snap = true
+	dropAt(m2, 603, 598)
+	eq(m2:GetLeft(), 600, "snapped to meter 1's right edge")
+	HB.Unlock.snap = false   -- exact drops from here
+	local d = HB.db.meterDock2
+	assert(d, "docked")
+	eq(d.to, 1, "to meter 1")
+	eq(d.side, "right", "on its right")
+	eq(d.off, 0, "tops lined up")
+	eq(m2.extra:IsShown(), true, "Unlink shows")
+	dropAt(m1, 200, 504)
+	eq(HB.db.meterPos1[1], 200, "meter 1 moved")
+	eq(m2:GetLeft(), 400, "meter 2 came along")
+	eq(m2:GetTop(), 504, "both ways")
+	dropAt(m2, 600, 400)   -- dragging the docked one moves the unit
+	eq(HB.db.meterPos1[1], 400, "its root moved by the same amount")
+	eq(HB.db.meterPos1[2], 400, "both ways")
+	eq(HB.db.meterDock2.to, 1, "still docked")
+	eq(HB.db.meterPos2, nil, "the docked window saves no corner of its own")
+	local g = m1.grip
+	drag(g, 40, 0)
+	g.scripts.OnMouseUp(g)
+	eq(win(1).width, 240, "meter 1 wider")
+	eq(m2:GetLeft(), 640, "meter 2 stays on its edge")
+	m2.extra.scripts.OnClick(m2.extra)
+	eq(HB.db.meterDock2, nil, "unlinked")
+	eq(HB.db.meterPos2[1], 640, "where it stood")
+	eq(HB.db.meterPos2[2], 400, "both ways")
+	eq(m2.extra:IsShown(), false, "no Unlink any more")
+	dropAt(m1, 200, 600)
+	eq(m2:GetLeft(), 640, "meter 2 no longer follows")
+	HB.Unlock.Undo()
+	HB.Unlock.Undo()
+	eq(HB.db.meterDock2.to, 1, "Undo links it again")
+	eq(m2:GetLeft(), 640, "on meter 1's edge")
+	HB.Unlock.Close()
+	HB.Unlock.snap = true
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("docked meters: a chain through a switched-off window, the unit kept on the screen, loops ignored", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterWindows = "2", meterPos3 = { 400, 800 },
+		meterDock1 = { to = 3, side = "below", off = 0 }, meterDock2 = { to = 1, side = "right", off = 0 } } })
+	eq(shown(win(3)), false, "meter 3 is off")
+	eq(win(1):GetLeft(), 400, "meter 1 hangs below it")
+	eq(win(1):GetTop(), 800 - win(3).height, "right below")
+	eq(win(2):GetLeft(), 600, "meter 2 to the right of meter 1")
+	eq(win(2):GetTop(), win(1):GetTop(), "tops lined up")
+	HB.db.meterPos3 = { 1500, 800 }
+	HB.UpdateMeters()
+	eq(win(2):GetLeft() + win(2).width, 1600, "the unit is held on the screen as a whole")
+	eq(win(1):GetLeft(), 1200, "its members keep their shared edges")
+	eq(HB.db.meterPos3[1], 1500, "the saved corner is not rewritten")
+	HB.db.meterDock1 = { to = 2, side = "left", off = 0 }   -- 1 -> 2 -> 1: a loop
+	HB.db.meterPos1, HB.db.meterPos2 = { 100, 600 }, { 900, 600 }
+	HB.UpdateMeters()
+	eq(win(1).point[2], UIParent, "a loop: meter 1 on its own")
+	eq(win(1):GetLeft(), 100, "at its own corner")
+	eq(win(2):GetLeft(), 900, "meter 2 too")
+	HB.db.meterDock1 = { to = 1, side = "left", off = 0 }   -- to itself
+	HB.UpdateMeters()
+	eq(win(1):GetLeft(), 100, "a dock to itself is ignored")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("imported meter docks are checked: another window 1-3, a known side, a number offset", function()
+	local c = HB.Profiles.Clean({
+		meterDock1 = { to = 2, side = "right", off = 12 },
+		meterDock2 = { to = 2, side = "left", off = 0 },
+		meterDock3 = { to = 4, side = "below", off = 0 },
+	})
+	eq(c.meterDock1 and c.meterDock1.to, 2, "kept")
+	eq(c.meterDock1.off, 12, "with its offset")
+	eq(c.meterDock2, nil, "to itself: dropped")
+	eq(c.meterDock3, nil, "no window 4: dropped")
+	c = HB.Profiles.Clean({ meterDock1 = { to = 2, side = "middle", off = 0 }, meterDock2 = { to = 1, side = "above", off = 0 / 0 },
+		meterDock3 = "x" })
+	eq(c.meterDock1, nil, "unknown side")
+	eq(c.meterDock2, nil, "NaN offset")
+	eq(c.meterDock3, nil, "not a table")
+	setup()
+	local P = HB.Profiles
+	HB.db.meterDock2 = { to = 1, side = "below", off = 0, extra = "x" }
+	eq(P.Import(P.Export(P.Active()), "Docked"), "Docked", "imported")
+	local got = P.Content("Docked").meterDock2
+	eq(got.to, 1, "the dock travels with the profile")
+	eq(got.extra, nil, "only its own fields")
+end)
+
+test("docked meters: a unit wider than the screen pans over its overflow; bad saved offsets are ignored", function()
+	UIParent.width, UIParent.height = 500, 900
+	setup({ db = { meterWindows = "3", meterPos1 = { 0, 600 },
+		meterDock2 = { to = 1, side = "right", off = 0 }, meterDock3 = { to = 2, side = "right", off = 0 } } })
+	eq(win(1):GetLeft(), 0, "600 wide on a 500 screen: the left end shows")
+	HB.db.meterPos1 = { -100, 600 }
+	HB.UpdateMeters()
+	eq(win(3):GetLeft() + win(3).width, 500, "moved left as far as the overflow: the right end shows")
+	HB.db.meterPos1 = { -400, 600 }
+	HB.UpdateMeters()
+	eq(win(1):GetLeft(), -100, "no further than the overflow")
+	HB.db.meterDock2 = { to = 1, side = "right", off = math.huge }
+	HB.db.meterPos2 = { 50, 300 }
+	HB.UpdateMeters()
+	eq(win(2).point[2], UIParent, "an endless offset: meter 2 on its own")
+	HB.db.meterDock2 = { to = 1.5, side = "right", off = 0 }
+	HB.UpdateMeters()
+	eq(win(2).point[2], UIParent, "no window 1.5")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("a drop that would make two units cover each other does not dock", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterWindows = "3", meterPos1 = { 100, 800 }, meterPos3 = { 600, 600 }, meterRows3 = 20,
+		meterDock2 = { to = 1, side = "below", off = 100 } } })
+	HB.Unlock.Open()
+	local m1 = HB.Unlock.Mover("meter1")
+	dropAt(m1, 400, 600)   -- meter 1's right edge on meter 3's left edge; meter 2 below reaches into meter 3
+	eq(win(1):GetLeft() + win(1).width, 600, "meter 1 touches meter 3")
+	eq(HB.db.meterDock1, nil, "no dock: meter 2 would cover meter 3")
+	eq(HB.db.meterDock3, nil, "either way")
+	HB.db.meterDock2.off = 0   -- meter 2 straight below meter 1: clear of meter 3
+	HB.UpdateMeters()
+	dropAt(m1, 400, 600)
+	eq(HB.db.meterDock1 and HB.db.meterDock1.to, 3, "now it docks")
+	eq(HB.db.meterDock1.side, "left", "on meter 3's left")
+	HB.Unlock.Close()
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("Undo during an unfinished meter resize puts the window and its box back", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterPos1 = { 400, 600 } } })
+	HB.Unlock.Open()
+	local m = HB.Unlock.Mover("meter1")
+	eq(m:GetWidth(), 200, "box at the window's size")
+	drag(m.grip, 40, 0)
+	eq(m:GetWidth(), 240, "the box grows with the window")
+	HB.Unlock.Undo()
+	eq(win(1).width, 200, "window back")
+	eq(m:GetWidth(), 200, "box back")
+	eq(rawget(HB.db, "meterW1"), nil, "nothing saved")
+	eq(HB.Unlock.CanUndo(), false, "no step")
+	HB.Unlock.Close()
+	UIParent.width, UIParent.height = nil, nil
+end)
