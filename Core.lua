@@ -432,7 +432,7 @@ end
 -- applies it at once only when it comes from the leader this toon already has (set
 -- here with /hb leader, the options button, /hb accept or the setup skill). From
 -- anyone else it waits for /hb accept. A role the leader does not know is sent as
--- "none" (older versions parse letters only), and every toon keeps its own stored
+-- "none", and every toon keeps its own stored
 -- role for that name. /hb role sends R|<role>|<name>.
 local function clean(n) return (str(n) or ""):gsub("[|;=]", "") end
 HB.CleanName = clean   -- a name for the team message: no | ; =
@@ -618,14 +618,13 @@ end
 -- Level, XP, money and bag space of every team member. The game only gives these
 -- for your own character, so each toon sends S|level|xp|xpMax|rested|copper|free|slots|ammo
 -- when one of them changes (at most once a second; ammo alone at most every 5 seconds)
--- and when asked with F|?. ammo is empty when unknown or not used; older builds send
--- seven fields and ignore the eighth.
+-- and when asked with F|?. ammo is empty when unknown or not used.
 HB.stats = {}
 -- water, food and stones (conjured supplies, Supplies.lua) are empty when that part
--- is off; older builds ignore them.
+-- is off.
 -- pet (Pets.lua) is the pet state 0..5, empty when that part is off or nothing applies.
 -- win is this game window's physical pixel area (Profiles.lua: the biggest window of
--- the team is the main window); older builds leave it out or ignore it.
+-- the team is the main window), empty when unknown. A field left out reads as unknown.
 local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet", "win" }
 local SUPPLY_FIELDS = { water = true, food = true, stones = true }
 local function num(v)
@@ -1197,17 +1196,16 @@ end
 --   N     toon -> leader       N|<h|o|u>|<map>|<x>|<y>|<src>|<age>|<name> (Nodes.lua)   team, whisper only
 --   I     healer -> team       I|<id>|<target>|<amount>|<ms>, I|<id>|- (Heals.lua)       team
 -- A kind counts on the group channel, and as an addon whisper only when it is in
--- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M); B, N, G and V never on the group
--- channel. S and M go by whisper when the group has someone outside the team; W, Y
--- and K went on the group channel in versions before 0.9.0 and are still taken there.
--- Anything else (older HELLO messages included) is dropped.
+-- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M); W, Y, K, B, N, G and V never on the
+-- group channel. S and M go by whisper when the group has someone outside the team.
+-- Anything else is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team",
 }
 local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true }
-local WHISPER_ONLY = { B = true, N = true, G = true, V = true }  -- never on a group channel
+local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- ---------------------------------------------------------------- modules

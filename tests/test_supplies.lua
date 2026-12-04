@@ -64,10 +64,10 @@ test("the part switched off sends empty supply fields", function()
 	W.bag = nil
 end)
 
-test("older 8-field stats and bad values read as unknown, a known 0 stays 0", function()
+test("8-field stats and bad values read as unknown, a known 0 stays 0", function()
 	asLeader()
 	addon("Elya", "S|10|5|20|0|100|8|16|")
-	eq(HB.stats.elya.water, nil, "old format: unknown")
+	eq(HB.stats.elya.water, nil, "left out: unknown")
 	addon("Elya", "S|10|5|20|0|100|8|16||0|2.5|-1")
 	eq(HB.stats.elya.water, 0, "known zero")
 	eq(HB.stats.elya.food, nil, "fraction refused")

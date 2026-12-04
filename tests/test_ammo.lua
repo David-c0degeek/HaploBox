@@ -130,7 +130,7 @@ test("the leader is told once when ammo runs low and once when out, and again af
 	eq(HB.SetOption("ammoLow", "250"), nil, "only the listed thresholds")
 end)
 
-test("older stats without ammo, an empty field, or the alert off say nothing", function()
+test("stats without ammo, an empty field, or the alert off say nothing", function()
 	party("Elya", "Nyra")
 	login({}, standardTeam("Haplo"))
 	addon("Elya", "S|10|5|20|0|100|8|16")

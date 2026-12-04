@@ -22,7 +22,7 @@ test("the saved settings are the profile Default: a first run keeps every value"
 	eq(HB.GetModule("tooltips").enabled, false, "part switch")
 end)
 
-test("a new profile is a separate copy; the saved settings stay as an older HaploBox reads them", function()
+test("a new profile is a separate copy; the saved settings stay in place", function()
 	start({ teamW = 300 })
 	eq(P.New("Healer"), "Healer", "made")
 	eq(P.Pick("Healer"), "Healer", "picked")
@@ -614,7 +614,7 @@ test("the biggest window: each toon sends its area; old stats leave it unknown",
 	advance(1.5)
 	local s = sentMatching("^S|")
 	eq(s[#s].msg:match("|(%d+)$"), tostring(1600 * 900), "the area last")
-	addon("Elya", "S|10|1|2|0|100|5|20||||||")   -- twelve fields: an older build
+	addon("Elya", "S|10|1|2|0|100|5|20||||||")   -- twelve fields: the area left out
 	eq(HB.stats.elya and HB.stats.elya.lvl, 10, "old fields kept")
 	eq(HB.stats.elya.win, nil, "no area")
 	addon("Elya", "S|10|1|2|0|100|5|20|||||||3.5")

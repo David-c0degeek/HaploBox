@@ -578,7 +578,7 @@ local function updateStatus(r)
 	local st, target = HB.followState[k], HB.followTarget[k]
 	if st == "X" then setBox(r, C.broken, "link-broken", "BROKEN") return end
 	if st ~= "S" then setBox(r, C.unknown, nil, "?") return end
-	if not target then setBox(r, C.ok, "link", "FOLLOW") return end   -- old version: no target
+	if not target then setBox(r, C.ok, "link", "FOLLOW") return end   -- target not known
 	local icon, label
 	if HB.IsLeaderName(target) then icon, label = "crown", "> LEAD"
 	elseif HB.TeamHealer and HB.Norm(HB.TeamHealer() or "") == HB.Norm(target) then icon, label = "cross", "> HEAL"

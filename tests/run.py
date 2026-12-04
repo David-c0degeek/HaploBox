@@ -153,6 +153,9 @@ def fresh(test_file):
     src = {p.name: p.read_text(encoding="utf-8") for p in addon_files()}
     lua.globals().ADDON_SOURCE = lua.table_from(src)
     lua.globals().ADDON_FILES = lua.table_from([p.name for p in addon_files()])
+    # saved files as the game wrote them (tests/fixtures/savedvariables/README.md)
+    fixtures = {p.stem: p.read_text(encoding="utf-8") for p in (TESTS / "fixtures" / "savedvariables").glob("*.lua")}
+    lua.globals().FIXTURES = lua.table_from(fixtures)
     load(lua, TESTS / "helpers.lua")
     load(lua, test_file)
     return lua

@@ -140,7 +140,7 @@ test("a pet state out of range is dropped", function()
 	addon("Elya", S("2.5"))
 	eq(HB.stats.elya.pet, nil, "not whole")
 	addon("Elya", "S|10|5|20|0|100|8|16")
-	eq(HB.stats.elya.pet, nil, "older builds: unknown")
+	eq(HB.stats.elya.pet, nil, "left out: unknown")
 end)
 
 test("the leader is told when a pet gets hungry, unhappy, dies or goes", function()

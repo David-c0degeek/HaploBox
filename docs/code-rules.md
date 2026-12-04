@@ -18,6 +18,11 @@ checks the ones a tool can check; the review checks the rest.
   message kinds "for compatibility". When a feature goes, everything that only served it
   goes in the same change: functions, settings keys, slash words, sounds, stubs, tests and
   docs.
+- **No compatibility code before the first stable release.** Every character runs the
+  latest build, so no code, comment or test is kept for older HaploBox builds, older
+  saved data or a team on mixed versions. Client API fallbacks (one game client has an
+  API another lacks) are not compatibility code. tests/test_saved_fixtures.lua loads the
+  owner's saved files (tests/fixtures/savedvariables) to show a change loses nothing.
 
 ## Shared helpers to use
 
