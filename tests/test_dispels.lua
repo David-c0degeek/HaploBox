@@ -12,6 +12,12 @@ local function setup(class, known, db, order)
 end
 
 local function bar() return HaploBoxDecurseHeader end
+-- the cure a slot casts ("1": left, "2": right): kept for the click's macro, or a plain spell
+local function cure(c, slot) return c.attrs["hb-cure-" .. slot] or c.attrs["spell" .. slot] end
+-- runs the bar button's click wrap, as the game does when the click starts
+local function clickWrap(c, button)
+	runSnippet(c, "local self, button, down = ... " .. c.wraps.OnClick, button or "LeftButton", false)
+end
 local function kid(i) return bar().attrs["child" .. i] end
 local function kidFor(unit)
 	for i = 1, 5 do
@@ -51,12 +57,12 @@ test("a druid: curses on left, poison on right; the bar casts them on its member
 	setup("DRUID", { 2782, 8946 })
 	local c = kidFor("party1")
 	eq(c ~= nil, true, "a button for the leader")
-	eq(c.attrs.type1, "spell", "left casts a spell")
-	eq(c.attrs.spell1, "Remove Curse", "left: Remove Curse")
-	eq(c.attrs.type2, "spell", "right casts a spell")
-	eq(c.attrs.spell2, "Cure Poison", "right: Cure Poison")
+	eq(c.attrs.type1, "macro", "left casts (a macro that stops a cast first)")
+	eq(cure(c, "1"), "Remove Curse", "left: Remove Curse")
+	eq(c.attrs.type2, "macro", "right casts")
+	eq(cure(c, "2"), "Cure Poison", "right: Cure Poison")
 	eq(c.attrs["shift-type1"], nil, "no third cure")
-	eq(kidFor("player").attrs.spell1, "Remove Curse", "the same cures on every button, also for yourself")
+	eq(cure(kidFor("player"), "1"), "Remove Curse", "the same cures on every button, also for yourself")
 	eq(ClickCastFrames == nil or ClickCastFrames[c] == nil, true, "never handed to Clique")
 	eq(c.attrs.useOnKeyDown, nil, "the game's own down/up setting picks the edge")
 	eq(c.clicks, "AnyUp,AnyDown", "both edges registered, so either setting casts once")
@@ -88,17 +94,17 @@ end)
 test("in combat nothing on the bar changes; it is applied after combat", function()
 	setup("DRUID", { 2782 })
 	local c = kidFor("party1")
-	eq(c.attrs.spell2, nil, "one cure: nothing on right")
+	eq(cure(c, "2"), nil, "one cure: nothing on right")
 	W.combat = true
 	W.known[8946] = true
 	fire("SPELLS_CHANGED")
 	HB.SetOption("decurseVertical", true)
-	eq(c.attrs.spell2, nil, "unchanged in combat")
+	eq(cure(c, "2"), nil, "unchanged in combat")
 	eq(bar().attrs.point, "LEFT", "layout unchanged in combat")
 	eq(HB.Test.DispelPending(), true, "waiting")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(c.attrs.spell2, "Cure Poison", "after combat")
+	eq(cure(c, "2"), "Cure Poison", "after combat")
 	eq(bar().attrs.point, "TOP", "column after combat")
 end)
 
@@ -172,7 +178,7 @@ test("a client without aura containers still gets a working bar, without colours
 	setup("MAGE", { 475 })
 	W.noAuraContainer = nil
 	local c = kidFor("party1")
-	eq(c.attrs.spell1, "Remove Lesser Curse", "the cure still works")
+	eq(cure(c, "1"), "Remove Lesser Curse", "the cure still works")
 	eq(c.cue, nil, "no colour")
 end)
 
@@ -258,8 +264,10 @@ test("warlock: Devour Magic is a cure while the Felhunter is out (modern pet spe
 	eq(cureNames(), "Devour Magic", "the best known rank, by name")
 	eq(HaploBoxDecurseBar ~= nil and HaploBoxDecurseBar.shown ~= false, true, "the bar shows")
 	local c = kidFor("party1")
-	eq(c.attrs.type1, "spell", "left click casts")
-	eq(c.attrs.spell1, "Devour Magic", "Devour Magic")
+	eq(c.attrs.type1, "macro", "left click casts")
+	eq(cure(c, "1"), "Devour Magic", "Devour Magic")
+	clickWrap(c)
+	eq(c.attrs.macrotext1:find("/stopcasting", 1, true), nil, "a pet's cure leaves the warlock's own cast alone")
 	-- dismissed: the cure and the bar go, out of combat at once
 	W.units.pet = nil
 	fire("UNIT_PET", "player")
@@ -273,7 +281,7 @@ test("warlock: Devour Magic is a cure while the Felhunter is out (modern pet spe
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(HaploBoxDecurseBar.shown ~= false, true, "after combat")
-	eq(c.attrs.spell1, "Devour Magic", "casting Devour Magic")
+	eq(cure(c, "1"), "Devour Magic", "casting Devour Magic")
 end)
 
 test("warlock: the legacy pet spellbook works too; another pet, a dead one or the player's book do not", function()
@@ -332,4 +340,47 @@ test("unlock mode keeps a switched-off decurse bar shown through a redraw, and h
 	fire("GROUP_ROSTER_UPDATE")
 	advance(1)
 	eq(HaploBoxDecurseBar.shown, false, "and stays hidden")
+end)
+
+
+test("a click on the bar stops the cast in progress first, like Decursive; the unit is read at the click", function()
+	setup("DRUID", { 2782, 8946 })
+	local c = kidFor("party1")
+	eq(c.attrs.type1, "macro", "left: a macro")
+	eq(c.attrs.spell1, nil, "no plain spell")
+	eq(c.attrs["shift-type1"], nil, "no third cure: nothing")
+	clickWrap(c)
+	eq(c.attrs.macrotext1, "/stopcasting\n/cast [@party1,help][@party1,harm] Remove Curse", "left")
+	eq(c.attrs.macrotext2, "/stopcasting\n/cast [@party1,help][@party1,harm] Cure Poison", "right")
+	eq(c.attrs["shift-macrotext1"], nil, "an unused slot has no macro")
+	W.combat = true
+	c.attrs.unit = "party2"   -- the header moved the button in combat
+	clickWrap(c)
+	eq(c.attrs.macrotext1, "/stopcasting\n/cast [@party2,help][@party2,harm] Remove Curse", "follows the unit")
+	c.attrs.unit = nil
+	clickWrap(c)
+	eq(c.attrs.macrotext1, nil, "no unit: no macro left over")
+	W.combat = false
+end)
+
+test("stopping the cast is a setting; off casts the plain spell", function()
+	setup("DRUID", { 2782, 8946 })
+	local c = kidFor("party1")
+	clickWrap(c)
+	HB.SetOption("decurseStopCast", false)
+	eq(c.attrs.type1, "spell", "off: the spell")
+	eq(c.attrs.spell1, "Remove Curse", "by name")
+	eq(c.attrs.macrotext1, nil, "the armed macro is gone")
+	eq(c.attrs["hb-cure-1"], nil, "and its cure")
+end)
+
+test("a client that rejects the click wrap casts the plain spell", function()
+	local was = SecureHandlerWrapScript
+	SecureHandlerWrapScript = function() error("not on this client") end
+	setup("DRUID", { 2782, 8946 })
+	SecureHandlerWrapScript = was
+	local c = kidFor("party1")
+	eq(c.attrs.type1, "spell", "the spell")
+	eq(c.attrs.spell1, "Remove Curse", "by name")
+	eq(c.attrs["hb-cure-1"], nil, "no macro cure")
 end)

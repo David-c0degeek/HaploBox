@@ -24,6 +24,7 @@ local M = HB.NewModule("dispels", {
 		decurseBar = true,   -- the decurse bar, when I know a cure
 		decurseVertical = false,
 		decurseSize = "20",  -- side of a bar square in pixels
+		decurseStopCast = true,  -- a click stops the cast in progress first, as Decursive does
 	},
 	options = {
 		combat = {
@@ -32,6 +33,8 @@ local M = HB.NewModule("dispels", {
 			{ "decurseBar", "toggle", "Decurse bar: one button per team member",
 				help = "Shown when this character knows a cure (a warlock: while the Felhunter is out, Devour Magic). Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
 			{ "decurseVertical", "toggle", "Decurse bar as a column", help = "Kept in this window's layout." },
+			{ "decurseStopCast", "toggle", "Decurse bar: stop the cast in progress first",
+				help = "Like Decursive: a click on the bar stops what you are casting and casts the cure at once (a pet's cure leaves your own cast alone)." },
 			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64", "80", "96", "128" },
 				range = { 12, 160 },   -- presets; a layout may hold another size the bar can draw
 				text = { ["16"] = "16", ["20"] = "20", ["28"] = "28", ["36"] = "36", ["48"] = "48", ["64"] = "64", ["80"] = "80", ["96"] = "96", ["128"] = "128" },
@@ -139,7 +142,7 @@ function HB.DispelPlan()
 		local name = best and spellName(best)
 		if name and #plan < #BUTTONS then
 			local types = cure.upgrade and cure.upgrade[best] or cure.types
-			plan[#plan + 1] = { name = name, types = types, button = BUTTONS[#plan + 1] }
+			plan[#plan + 1] = { name = name, types = types, button = BUTTONS[#plan + 1], pet = cure.pet }
 			for t in pairs(types) do curable[t] = true end
 		end
 	end
@@ -329,12 +332,49 @@ local function decorate(b)
 	end)
 end
 
+-- Stopping the cast first takes a macro with the unit in it. The header changes a
+-- button's unit (also in combat), so the macro text is written when the click starts,
+-- from the cures stored out of combat (hb-cure-<slot>; hb-pet-<slot> for a pet's cure,
+-- which leaves the player's own cast alone).
+local STOP_BODY = {}
+for _, btn in ipairs(BUTTONS) do
+	local slot = btn[1] .. btn[2]
+	STOP_BODY[#STOP_BODY + 1] = ([[
+cure = self:GetAttribute("hb-cure-%s")
+if cure and unit then
+	self:SetAttribute("%smacrotext%s", (self:GetAttribute("hb-pet-%s") and "" or "/stopcasting\n")
+		.. "/cast [@" .. unit .. ",help][@" .. unit .. ",harm] " .. cure)
+else
+	self:SetAttribute("%smacrotext%s", nil)
+end]]):format(slot, btn[1], btn[2], slot, btn[1], btn[2])
+end
+local STOP_SNIPPET = "local unit = self:GetAttribute(\"unit\")\nlocal cure\n" .. table.concat(STOP_BODY, "\n")
+local stopWrap = nil   -- the wrap handler; false: this client has none
+local function wrapStop(b)
+	if b.hbStopWrapped ~= nil then return b.hbStopWrapped end
+	b.hbStopWrapped = false
+	if stopWrap == nil then
+		stopWrap = false
+		if SecureHandlerWrapScript then
+			local ok, w = pcall(CreateFrame, "Frame", "HaploBoxDecurseWrap", UIParent, "SecureHandlerBaseTemplate")
+			if ok and w then stopWrap = w end
+		end
+	end
+	if stopWrap and pcall(SecureHandlerWrapScript, b, "OnClick", stopWrap, STOP_SNIPPET) then b.hbStopWrapped = true end
+	return b.hbStopWrapped
+end
+
 -- Every button gets the same cures; unused buttons and modifiers cast nothing.
 local function setSpells(b)
+	local stop = HB.db.decurseStopCast and wrapStop(b)
 	for i, btn in ipairs(BUTTONS) do
 		local cure = plan[i]
-		b:SetAttribute(btn[1] .. "type" .. btn[2], cure and "spell" or nil)
-		b:SetAttribute(btn[1] .. "spell" .. btn[2], cure and cure.name or nil)
+		local slot = btn[1] .. btn[2]
+		b:SetAttribute(btn[1] .. "type" .. btn[2], cure and (stop and "macro" or "spell") or nil)
+		b:SetAttribute(btn[1] .. "spell" .. btn[2], cure and not stop and cure.name or nil)
+		b:SetAttribute("hb-cure-" .. slot, cure and stop and cure.name or nil)
+		b:SetAttribute("hb-pet-" .. slot, cure and stop and cure.pet and true or nil)
+		b:SetAttribute(btn[1] .. "macrotext" .. btn[2], nil)   -- written at the click
 	end
 end
 
