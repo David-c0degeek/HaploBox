@@ -26,15 +26,10 @@ internal sealed class WindowTracking : IDisposable
     // failed: a system call failed; Set refuses further changes for the rest of the run.
     private bool on, dirty, failed, disposed;
 
-    internal WindowTracking(string marker) : this(marker, ReadSystem, ApplySystem) { }
+    /// <summary>The record's file name, in Desk's folder.</summary>
+    internal const string MarkerName = "window-tracking.restore";
 
-    /// <summary>Tracking off for the whole run without touching any record (an old record waits for the owner).</summary>
-    internal WindowTracking(string marker, string reason)
-    {
-        this.marker = marker; apply = _ => { };
-        Unavailable = reason;
-        failed = true;
-    }
+    internal WindowTracking(string marker) : this(marker, ReadSystem, ApplySystem) { }
 
     internal WindowTracking(string marker, Func<Values> read, Action<Values> apply)
     {
@@ -126,7 +121,7 @@ internal sealed class WindowTracking : IDisposable
     }
 
     /// <summary>Reads a record's three values ("tracking zOrder timeout").</summary>
-    internal static bool TryParse(string text, out Values values)
+    private static bool TryParse(string text, out Values values)
     {
         values = default;
         var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -146,7 +141,7 @@ internal sealed class WindowTracking : IDisposable
         return new(tracking != 0 ? 1 : 0, zOrder != 0 ? 1 : 0, timeout);
     }
 
-    internal static void ApplySystem(Values values)
+    private static void ApplySystem(Values values)
     {
         // These set-actions take the value itself in pvParam. winIni 0: memory only, no broadcast.
         if (values.Tracking == 0) Check(Native.SystemParametersInfo(SetTracking, 0, 0, 0));

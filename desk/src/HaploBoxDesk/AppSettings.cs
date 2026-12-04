@@ -29,12 +29,6 @@ public sealed class AppSettings
     public string MouseToggleHotkey { get; set; } = "Ctrl+Shift+F";
     public List<string> ProcessNames { get; set; } = ["Wow", "WowClassic", "WowClassicT"];
     public List<LayoutProfile> Profiles { get; set; } = [];
-    /// <summary>The old WoWWindowKit folder these settings were carried over from, if any.</summary>
-    public string? MigratedFrom { get; set; }
-    /// <summary>What became of that folder's crash-recovery record (see LegacyApp); null when there was none.</summary>
-    public string? LegacyMarker { get; set; }
-    /// <summary>Which record file that outcome was about (content and write time), so a newer one is not mistaken for it.</summary>
-    public string? LegacyMarkerStamp { get; set; }
     /// <summary>The WoW WTF\Account folder to read the HaploBox team from; null: next to the first WoW client seen.</summary>
     public string? WtfFolder { get; set; }
     /// <summary>The account folder whose HaploBox team counts when accounts disagree; null: only when all agree.</summary>
@@ -91,6 +85,12 @@ public sealed class AppSettings
         File.WriteAllText(temporary, JsonSerializer.Serialize(this, JsonOptions));
         if (File.Exists(path)) File.Replace(temporary, path, path + ".bak");
         else File.Move(temporary, path);
+    }
+    /// <summary>First start: the bundled defaults become the settings file. Returns the note for the tray; writes nothing when the defaults do not load.</summary>
+    internal static string CreateFromDefaults(string settingsPath, string defaultsPath)
+    {
+        Load(defaultsPath).Save(settingsPath);
+        return "Started with the default settings. The bundled layouts target a 2560 × 1440 desktop; adjust them in Settings & layout.";
     }
     internal AppSettings Copy() => JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this, JsonOptions), JsonOptions)!;
 }

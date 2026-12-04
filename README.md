@@ -228,7 +228,7 @@ arranges your WoW windows: one large main window and the others beside it, a key
 account to bring it to the main slot, and focus that follows the mouse over game
 windows. It never sends keys or clicks to a game. It is built separately from the
 addon (.NET 10) and installs into its own folder, not the AddOns folder. See
-[desk/README.md](desk/README.md) to build, install and move over from WoWWindowKit.
+[desk/README.md](desk/README.md) to build and install it.
 Desk also shows your HaploBox team (leader, members and roles) by reading the
 addon's saved settings, which WoW writes at logout and `/reload`, and can place each
 window by role: the leader in the main window, the healer in a slot you pick.

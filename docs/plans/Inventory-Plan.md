@@ -111,6 +111,7 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | docs/plans/inventory/research.md | Subject 00 findings with file:line evidence |
 | D:/repos/HaploBox/concept/EllesmereUI (EllesmereUIBags; main checkout, read only) | Ideas only (all rights reserved) |
 | D:/repos/HaploBox/concept/itemlocationss.webp (main checkout, read only) | Tooltip owner lines |
+| docs/plans/inventory/pre-mortem.md | PM-* predictions and their guardrails (subject 06 onwards); every PM-* gets a resolution before sign-off |
 | D:/repos/HaploBox-refs/clones/wow-ui-source-forever | Blizzard UI source: containers, bank tabs, mail, auctions, currencies, loot |
 | Addon Lua files, desk/ (src, test.ps1, smoke-test.ps1, docs) | Existing code |
 | README.md, docs/design-notes.md (S-1..S-8), docs/compliance.md | Conventions and constraints |

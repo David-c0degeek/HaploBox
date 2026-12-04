@@ -1,11 +1,9 @@
 $ErrorActionPreference = 'Stop'
-# Copies of Program.InstanceMutexName and LegacyApp.MutexName (C#); test.ps1 checks that they still match.
-foreach ($name in @('Local\HaploBoxDesk.D35C0B0E', 'Local\WoWWindowKit.1C825122')) {
-    $existingApp = $null
-    if ([Threading.Mutex]::TryOpenExisting($name, [ref]$existingApp)) {
-        $existingApp.Dispose()
-        throw 'Exit HaploBox Desk and the old WoWWindowKit before smoke testing; tests must not switch or stop your live session.'
-    }
+# A copy of Program.InstanceMutexName (C#); test.ps1 checks that it still matches.
+$existingApp = $null
+if ([Threading.Mutex]::TryOpenExisting('Local\HaploBoxDesk.D35C0B0E', [ref]$existingApp)) {
+    $existingApp.Dispose()
+    throw 'Exit HaploBox Desk before smoke testing; tests must not switch or stop your live session.'
 }
 Add-Type -AssemblyName System.Drawing  # previews below; Windows PowerShell 5.1 does not load it by itself
 Add-Type -TypeDefinition @'
@@ -75,8 +73,8 @@ New-Item -ItemType Directory -Path $scratch -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dist\HaploBoxDesk.exe'), (Join-Path $PSScriptRoot 'dist\settings.default.json') -Destination $scratch
 $exe = Join-Path $scratch 'HaploBoxDesk.exe'
 $settingsPath = Join-Path $scratch 'settings.json'
-# Start from seeded settings, so the copy never runs the first-start move from an old WoWWindowKit
-# install on this PC (that path is covered by the self-test's legacy group).
+# Start from seeded settings, so the copy does not take the first-start path (the self-test's
+# settings group covers it).
 # It also manages no real game: the only allowed process name matches no program, so a WoW
 # client running without Desk is never moved.
 $seed = Get-Content -LiteralPath (Join-Path $scratch 'settings.default.json') -Raw | ConvertFrom-Json

@@ -3,24 +3,19 @@
 param([string[]]$Groups)
 $ErrorActionPreference = 'Stop'
 
-# smoke-test.ps1 keeps PowerShell copies of the single-instance mutex names (Desk's own and the
-# old WoWWindowKit name Desk holds as a lease); both scripts rely on them to avoid touching a live
-# session, so a rename must update both.
+# smoke-test.ps1 keeps a PowerShell copy of Desk's single-instance mutex name; both scripts rely
+# on it to avoid touching a live session, so a rename must update both.
 $programSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\HaploBoxDesk\Program.cs') -Raw
-$legacySource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\HaploBoxDesk\LegacyApp.cs') -Raw
 $smokeSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'smoke-test.ps1') -Raw
 $instanceId = [regex]::Match($programSource, 'InstanceId = "([0-9A-Za-z]+)"').Groups[1].Value
 $deskMutex = "Local\HaploBoxDesk.$instanceId"
-$legacyMutex = [regex]::Match($legacySource, 'MutexName = @"([^"]+)"').Groups[1].Value
-if (-not $instanceId -or -not $programSource.Contains('InstanceMutexName = @"Local\HaploBoxDesk." + InstanceId') -or -not $legacyMutex -or -not $smokeSource.Contains("'$deskMutex'") -or -not $smokeSource.Contains("'$legacyMutex'")) {
-    throw 'smoke-test.ps1, Program.InstanceMutexName and LegacyApp.MutexName disagree on the single-instance mutex names.'
+if (-not $instanceId -or -not $programSource.Contains('InstanceMutexName = @"Local\HaploBoxDesk." + InstanceId') -or -not $smokeSource.Contains("'$deskMutex'")) {
+    throw 'smoke-test.ps1 and Program.InstanceMutexName disagree on the single-instance mutex name.'
 }
-foreach ($name in @($deskMutex, $legacyMutex)) {
-    $existing = $null
-    if ([Threading.Mutex]::TryOpenExisting($name, [ref]$existing)) {
-        $existing.Dispose()
-        Write-Host "A live session holds $name; tests that need the desktop are skipped."
-    }
+$existing = $null
+if ([Threading.Mutex]::TryOpenExisting($deskMutex, [ref]$existing)) {
+    $existing.Dispose()
+    Write-Host "A live session holds $deskMutex; tests that need the desktop are skipped."
 }
 
 $project = Join-Path $PSScriptRoot 'src\HaploBoxDesk\HaploBoxDesk.csproj'

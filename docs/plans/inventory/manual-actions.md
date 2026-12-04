@@ -17,3 +17,4 @@
 | 14.3 | product-owner | After a merge and login: each toon sees every account's items. | 14 | TODO | |
 | 15.2 | product-owner | In game: it deletes the expected item, and a Rare item asks for the typed confirmation; switch DeleteCheapestItem off after the check. | 15 | TODO | |
 | 16.2 | product-owner | In game: loot is fast; full bags and bind-on-pickup prompts still work; switch Faster Loot and Leatrix Plus "faster auto loot" off after the check. | 16 | TODO | |
+| 06.6 | product-owner | If WoWWindowKit is still installed (D:/repos/WoWWindowKit/dist, Start or desktop shortcuts, a taskbar pin), remove it: Desk no longer keeps it from running beside Desk. | 06 | TODO | |

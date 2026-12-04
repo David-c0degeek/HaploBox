@@ -58,29 +58,15 @@ internal static class Program
         using var mutex = new Mutex(true, InstanceMutexName, out var first);
         if (!first) return SendToRunningInstance(options);
         if (options.Command == ControlCommand.Exit) return 0;
-        // Held for the whole run, so the old WoWWindowKit cannot start beside Desk either.
-        using var lease = LegacyApp.TakeLease();
-        if (lease == null)
-        {
-            DarkTheme.Message(null, "WoWWindowKit is running. Exit it from its tray icon (Exit and restore windows), then start HaploBox Desk.", AppSettings.DefaultDisplayName);
-            return 1;
-        }
-
         AppSettings settings;
         string? startupNote = null;
-        var carriedOver = false;
         try
         {
             if (!File.Exists(AppSettings.FilePath))
             {
-                // First start: carry over an old WoWWindowKit install's settings, or start fresh.
-                // Never silently: one install found is named in the tray; several, or none, ask.
-                var start = LegacyApp.Begin(LegacyApp.ValidInstalls(LegacyApp.ShortcutFolders(), AppContext.BaseDirectory), LegacyChooser.Ask,
-                    AppSettings.FilePath, Path.Combine(AppContext.BaseDirectory, "settings.default.json"));
-                if (start.Cancelled) return 0; // nothing written; no hooks or windows touched
-                carriedOver = start.CarriedOver;
-                startupNote = start.Note;
-                LogLine(start.Note!);
+                // First start: the bundled default settings.
+                startupNote = AppSettings.CreateFromDefaults(AppSettings.FilePath, Path.Combine(AppContext.BaseDirectory, "settings.default.json"));
+                LogLine(startupNote);
             }
             settings = AppSettings.Load(AppSettings.FilePath);
             if (options.Profile != null)
@@ -100,7 +86,7 @@ internal static class Program
         try
         {
             Application.ThreadException += (_, e) => { Log(e.Exception); DarkTheme.Message(null, e.Exception.Message, settings.DisplayName); };
-            using var app = new TrayApp(settings, startupNote, carriedOver);
+            using var app = new TrayApp(settings, startupNote);
             System.Windows.Forms.Timer? initial = null;
             if (options.Command is ControlCommand.ShowControls or ControlCommand.ShowSettings)
             {

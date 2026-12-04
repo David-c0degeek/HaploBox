@@ -1,8 +1,6 @@
 <#
 .SYNOPSIS
 Adds HaploBox Desk to Start and the desktop, ready to pin to the taskbar.
-Renames old WoWWindowKit shortcuts to "WoWWindowKit (old)" so the old app stays reachable
-until you have switched; delete them when you no longer need them.
 .DESCRIPTION
 Run again after moving the application. Shortcuts launch the executable directly
 and keep the last selected profile. No administrator access is needed.
@@ -16,8 +14,6 @@ $ErrorActionPreference = 'Stop'
 $places = @([Environment]::GetFolderPath('Programs'))
 if (-not $NoDesktop) { $places += [Environment]::GetFolderPath('Desktop') }
 $name = 'HaploBox Desk.lnk'
-$oldName = 'WoWWindowKit.lnk'
-$keptName = 'WoWWindowKit (old).lnk'
 
 if ($Remove) {
     foreach ($place in $places) {
@@ -53,15 +49,5 @@ foreach ($place in $places) {
     Write-Host "Created $path"
 }
 Write-Host ''
-foreach ($place in $places) {
-    $old = Join-Path $place $oldName
-    $kept = Join-Path $place $keptName
-    if ((Test-Path -LiteralPath $old) -and -not (Test-Path -LiteralPath $kept)) {
-        Rename-Item -LiteralPath $old -NewName $keptName
-        Write-Host "Renamed $old to $keptName"
-    }
-}
-Write-Host ''
 Write-Host 'To pin it: find HaploBox Desk in Start, right-click it, then choose Pin to taskbar.'
-Write-Host 'If WoWWindowKit is pinned to the taskbar, unpin it: that pin still starts the old app.'
 Write-Host 'The desktop shortcut also works (look under Show more options if needed).'

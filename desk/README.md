@@ -4,7 +4,7 @@
 
 <h1 align="center">HaploBox Desk</h1>
 
-<p align="center">The desktop half of HaploBox. Formerly WoWWindowKit.</p>
+<p align="center">The desktop half of HaploBox.</p>
 
 <p align="center">
   <strong>Your party. Your windows. One place to take the lead.</strong><br>
@@ -97,29 +97,6 @@ is needed. Pinning is the manual final step.
 > **Settings & layout → App name**. Look for that name in the controls and tray.
 > The bundled layouts target a 2560 × 1440 desktop; adjust their coordinates in
 > Settings for your own display.
-
-### Moving from WoWWindowKit
-
-HaploBox Desk is WoWWindowKit under a new name, with its settings and behaviour.
-
-- **One at a time.** Desk will not start while WoWWindowKit runs, and WoWWindowKit will
-  not start while Desk runs. Exit the old app from its tray (**Exit and restore windows**).
-- **Your settings come along.** On its first start Desk looks for the old app through
-  its shortcuts. One old install found: Desk copies its `settings.json` and says so in
-  the tray. Several, or none: Desk asks you to pick one, choose a folder, or start
-  fresh. The old files are never changed.
-- **Crash recovery.** If the old app left a `window-tracking.restore` record, Desk
-  restores Windows' setting from it during the start that copies the settings, and
-  renames it `.migrated`. Any other old record (Desk stopped before using it, or the
-  old app wrote a new one after you went back to it) is never used on its own:
-  window tracking stays off and the tray menu offers **apply** or **discard**.
-- **Closing the first-start question** exits Desk without writing anything.
-- **Shortcuts.** `Install shortcut.cmd` renames old `WoWWindowKit` shortcuts to
-  `WoWWindowKit (old)`, so you can go back until you are happy. Unpin WoWWindowKit
-  from the taskbar yourself. An old shortcut can still open Desk's controls or
-  settings, but it cannot stop Desk.
-- **Going back.** Exit Desk, then start the old app from its own folder; its settings
-  are as you left them.
 
 ## Layouts and swapping
 
@@ -396,14 +373,14 @@ account identity, client restarts, overlapping non-game windows, contextual hotk
 profile changes, settings validation, and restoration of styles and positions.
 They do not attach to real WoW clients.
 
-Self-test groups, in run order: `settings`, `tracking-marker`, `legacy`, `team`, `roles`,
+Self-test groups, in run order: `settings`, `fixtures`, `tracking-marker`, `team`, `roles`,
 `swaps`, `hotkeys`, `hover`, `activation`, `assignment`, `controls-ui`, `hooks`, `live-tracking`
-and `restart`. The first five need no windows: `.\test.ps1 -Groups settings,tracking-marker,legacy,team,roles`
+and `restart`. The first five need no windows: `.\test.ps1 -Groups settings,fixtures,tracking-marker,team,roles`
 is a quick run that never moves a window. Each other group starts the same three mock clients
 first, so it can also run alone; in a full run, later groups reuse what earlier
 ones left behind (more clients, the 10-man profile, edited settings).
 
-Exit the tray app (and any old WoWWindowKit) before testing to exercise the foreground and synthetic pointer
+Exit the tray app before testing to exercise the foreground and synthetic pointer
 groups. When it is already running, tests skip those groups and use simulated
 pointer / focus input to avoid competing with the live session. Real WoW focus
 behavior and rendering after resize require a live-session check.

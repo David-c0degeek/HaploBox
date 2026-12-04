@@ -57,21 +57,7 @@ client's process handle, blocks conflicting layout and assignment actions, and i
 serviced by `Rescan` on the 1 s discovery timer. Only the restarted client's window
 is written to (WM_CLOSE, then `PlaceAccount` for its replacement).
 
-Moving from WoWWindowKit (HaploBox Desk 1.0.12): Desk has its own single-instance
-names (`Local\HaploBoxDesk.D35C0B0E`, `HaploBoxDesk.Control.D35C0B0E`) and also holds
-the old `Local\WoWWindowKit.1C825122` mutex for its whole run (`LegacyApp.TakeLease`),
-so neither app starts beside the other in either order. A second control window
-under the old name answers old shortcuts for show controls, show settings and tray
-only; Exit is refused. First start without settings.json: one valid old install found
-through the old shortcuts is carried over in one save (`MigratedFrom`, `LegacyMarker`),
-several or none ask (`LegacyChooser`). Closing that question exits before anything is written. The old
-`window-tracking.restore` is applied automatically only in the process that did the
-carry-over (an in-memory flag; apply, save "applied" with the record's stamp, rename
-.migrated). Any other record at that path (a restart before it was used, or a new
-one the old app wrote after a rollback, told apart by its content and write time)
-keeps tracking off until the tray menu applies or discards it; applying it first
-sets Desk's own record aside (.superseded), and changes nothing if that fails, so the
-next start cannot undo the choice.
+Desk has its own single-instance names (`Local\HaploBoxDesk.D35C0B0E`, `HaploBoxDesk.Control.D35C0B0E`). First start without settings.json copies settings.default.json (`AppSettings.CreateFromDefaults`); nothing is written when the defaults do not load. The move from WoWWindowKit (1.0.12: a lease on the old mutex, carry-over of the old settings and its tracking record) was removed on 2026-12-04, once no old install was left.
 
 Shutdown order (`TrayApp.ExitThreadCore`): stop the swap timer, remove the hooks,
 stop the focus worker, restore Windows tracking, close the editor and controls,
