@@ -171,8 +171,8 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/inventory/00-tooling-research-and-readiness.md` | DONE (Captain Hindsight CLOSE 2026-12-04, Codex AGREE) | agent: 8 | n/a |
 | [x] | 01 | `docs/plans/inventory/01-test-seams.md` | DONE (Captain Hindsight CLOSE 2026-12-04, Codex AGREE) | agent: 3 | n/a |
-| [ ] | 02 | `docs/plans/inventory/02-group-and-number-helpers.md` | IN PROGRESS (02.4 owner check open) | agent: 3; product-owner: 1 | yes |
-| [ ] | 03 | `docs/plans/inventory/03-text-assembler.md` | TODO | agent: 1; product-owner: 1 | yes |
+| [ ] | 02 | `docs/plans/inventory/02-group-and-number-helpers.md` | IN PROGRESS (02.1-02.3 reviewed, Codex AGREE; 02.4 owner check open) | agent: 3; product-owner: 1 | yes |
+| [ ] | 03 | `docs/plans/inventory/03-text-assembler.md` | IN PROGRESS (03.2 owner check open) | agent: 1; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/inventory/04-settings-choices-and-team-list.md` | TODO | agent: 2 | n/a |
 | [ ] | 05 | `docs/plans/inventory/05-no-compatibility-paths.md` | TODO | agent: 3; product-owner: 1 | yes |
 | [ ] | 06 | `docs/plans/inventory/06-desk-cleanup-and-legacy.md` | TODO | agent: 5; product-owner: 1 | yes |

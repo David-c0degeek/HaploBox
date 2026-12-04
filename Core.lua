@@ -1300,20 +1300,63 @@ local function sendText(target, head, text, onFail, onDone)
 	for i, p in ipairs(pieces) do whisper(target, head .. "|" .. i .. "|" .. #pieces .. "|" .. p, fail, ok) end
 end
 
-local partial = {}
-local function joinText(key, i, n, piece)
-	i, n = tonumber(i), tonumber(n)
-	if not i or not n or n < 1 or n > MAX_PIECES or i < 1 or i > n then return nil end
-	if n == 1 then return piece end
-	if i == 1 or not partial[key] then partial[key] = {} end
-	partial[key][i] = piece
-	if i < n then return nil end
-	local p = partial[key]
-	partial[key] = nil
-	for j = 1, n do if not p[j] then return nil end end
-	return table.concat(p, "", 1, n)
+HB.SendText = sendText
+
+-- Puts text sent in pieces ("piece i of n") back together; one assembler per kind of
+-- message. opts: pieces (most pieces in one text, default as SplitText), idle and
+-- life (seconds after the last and the first piece before an unfinished text is
+-- dropped, default 60 and 900), keep (most unfinished texts held; the oldest goes,
+-- default 8). By default pieces may come in any order and a repeated piece is
+-- ignored. ordered = true is for texts without an id: piece 1 starts that key over,
+-- and the text ends with piece n, whole or dropped.
+-- :Add(key, i, n, piece) returns the whole text once it is complete, else nil.
+function HB.NewAssembler(opts)
+	opts = opts or {}
+	local most, idle, life = opts.pieces or MAX_PIECES, opts.idle or 60, opts.life or 900
+	local keep, ordered = opts.keep or 8, opts.ordered
+	local held = {}
+	local function start(key, n, now)
+		if not held[key] then  -- a key started over keeps its place; a new one may need room
+			local count, oldest, oldestKey = 0, nil, nil
+			for k, x in pairs(held) do
+				count = count + 1
+				if not oldest or x.last < oldest then oldest, oldestKey = x.last, k end
+			end
+			if count >= keep then held[oldestKey] = nil end
+		end
+		held[key] = { first = now, last = now, n = n, pieces = {}, count = 0 }
+		return held[key]
+	end
+	local function finish(key, a, n)
+		held[key] = nil
+		for j = 1, n do if not a.pieces[j] then return nil end end
+		return table.concat(a.pieces, "", 1, n)
+	end
+	local A = {}
+	function A:Add(key, i, n, piece)
+		i, n = tonumber(i), tonumber(n)
+		if not i or not n or n < 1 or n > most or i < 1 or i > n then return nil end
+		if ordered and n == 1 then return piece end
+		local now = GetTime()
+		for k, x in pairs(held) do
+			if now - x.last > idle or now - x.first > life then held[k] = nil end
+		end
+		local a = held[key]
+		if ordered then
+			if i == 1 or not a then a = start(key, n, now) end
+			a.pieces[i], a.last = piece, now
+			if i < n then return nil end
+			return finish(key, a, n)
+		end
+		if n == 1 and not a then return piece end
+		a = a or start(key, n, now)
+		if a.n ~= n or a.pieces[i] then return nil end
+		a.pieces[i], a.count, a.last = piece, a.count + 1, now
+		if a.count < n then return nil end
+		return finish(key, a, n)
+	end
+	return A
 end
-HB.SendText, HB.JoinText = sendText, joinText
 
 -- At most one query in 3 seconds; one asked for meanwhile goes out when they are over.
 local lastQuery, queryWaiting = 0, false

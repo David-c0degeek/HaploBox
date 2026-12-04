@@ -9,6 +9,9 @@
 -- text goes in pieces (HB.SendText in Core.lua).
 local HB = HaploBox
 
+-- W and Y carry no id, so a new first piece starts the text over
+local pieces = HB.NewAssembler({ ordered = true })
+
 local M = HB.NewModule("whispers", {
 	title = "Whispers",
 	defaults = {
@@ -91,7 +94,7 @@ local function onWhisperForward(sender, msg)
 	if not HB.IAmLeader() then return end
 	local flags, who, i, n, piece = msg:match("^W|([^|]*)|([^|]*)|(%d+)|(%d+)|(.*)$")
 	if not who or who == "" then return end
-	local text = HB.JoinText("W" .. sender, i, n, piece)
+	local text = pieces:Add("W" .. sender, i, n, piece)
 	if not text then return end
 	HB.lastRelay = { toon = sender, who = who }
 	local gm = flags:find("GM") and "|cff00ccff<GM>|r " or ""
@@ -106,7 +109,7 @@ local function onReplyRequest(sender, msg)
 	if not HB.IsLeaderName(sender) then return end
 	local toon, who, i, n, piece = msg:match("^Y|([^|]*)|([^|]*)|(%d+)|(%d+)|(.*)$")
 	if not who or who == "" or HB.Norm(toon) ~= HB.Norm(HB.UnitIdent("player")) then return end
-	local text = HB.JoinText("Y" .. sender, i, n, piece)
+	local text = pieces:Add("Y" .. sender, i, n, piece)
 	if not text or text == "" then return end
 	if not HB.db.relayReplies then HB.Whisper(sender, "K|" .. who .. "|off") return end
 	relayTo(who, text, sender)

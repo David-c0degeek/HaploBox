@@ -33,6 +33,7 @@ checks the ones a tool can check; the review checks the rest.
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
 | A member's role, the team order | `HB.RoleOf(name)`, `HB.TeamOrder()` | Core.lua, Party.lua |
+| Put text sent in pieces back together | `HB.NewAssembler(opts)` with `:Add(key, i, n, piece)`; `HB.SplitText`, `HB.SendText` to send | Core.lua |
 | Change a setting | `HB.SetOption(key, value)` (checks the value, redraws once) | Core.lua |
 | Play a HaploBox sound | `HB.PlaySound(key)` | Core.lua |
 | A frame's rectangle in UIParent units | `HB.Unlock.RectOf(frame)` | Unlock.lua |

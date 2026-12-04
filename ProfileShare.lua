@@ -18,8 +18,8 @@ local M = HB.NewModule("profileshare", {
 })
 
 local MAX_PIECES = 64           -- a whole batch, about 15 000 characters
-local IDLE, LIFE = 60, 900      -- an assembly is dropped this long after its last piece, or its first
-local MAX_ASSEMBLIES, SEEN = 4, 8
+local LIFE = 900               -- a batch not put together this long after its first piece is dropped
+local SEEN = 8
 
 -- ---------------------------------------------------------------- positions
 local screen = HB.ScreenSize
@@ -166,7 +166,7 @@ end
 function HB.Test.ProfileTransfer() return transfer end
 
 -- ---------------------------------------------------------------- receiving
-local assemblies = {}  -- sender:id -> { first, last, n, pieces, count }
+local incoming = HB.NewAssembler({ pieces = MAX_PIECES, life = LIFE, keep = 4 })
 local offer            -- { sender, id, batch, shown } waiting for Accept
 local POPUP = "HAPLOBOX_PROFILES"
 
@@ -309,27 +309,8 @@ local function onPiece(sender, msg)
 	if not (id and i and n) or id > 9999999999 or n < 1 or n > MAX_PIECES or i < 1 or i > n then return end
 	local last = newest()[HB.Norm(sender)]
 	if last and id <= last then return end  -- old or seen: never again
-	local now = GetTime()
-	for key, a in pairs(assemblies) do
-		if now - a.last > IDLE or now - a.first > LIFE then assemblies[key] = nil end
-	end
-	local key = HB.Norm(sender) .. ":" .. id
-	local a = assemblies[key]
-	if not a then
-		local count, oldest, oldestKey = 0, nil, nil
-		for k, x in pairs(assemblies) do
-			count = count + 1
-			if not oldest or x.last < oldest then oldest, oldestKey = x.last, k end
-		end
-		if count >= MAX_ASSEMBLIES then assemblies[oldestKey] = nil end
-		a = { first = now, last = now, n = n, pieces = {}, count = 0 }
-		assemblies[key] = a
-	end
-	if a.n ~= n or a.pieces[i] then return end
-	a.pieces[i], a.count, a.last = piece, a.count + 1, now
-	if a.count < n then return end
-	assemblies[key] = nil
-	onBatch(sender, id, table.concat(a.pieces, "", 1, n))
+	local text = incoming:Add(HB.Norm(sender) .. ":" .. id, i, n, piece)
+	if text then onBatch(sender, id, text) end
 end
 
 -- ---------------------------------------------------------------- undo
