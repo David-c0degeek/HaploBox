@@ -14,12 +14,12 @@ Recorded before the first box:
 - [x] **05.0** (agent) Before any edit: capture sanitized fixtures of the owner's current HaploBox saved files (research.md, Fixtures) with source path, date and build recorded; a test loads them as they are today. Find out which build really wrote each file (the game loads main; merges are the owner's), and if that format differs from all-in-one, cover it too. Provenance paths are redacted, and the fixture content is checked for private values (names, realms, whispers, notes) before it is committed.
 - [x] **05.1** (agent) The fixtures from 05.0 (owner's current saved data) load with no loss after the change; W, Y and K whisper-only, test_protocol's old-peer case removed, older-build comments and test titles reworded; orphan search repo-wide.
 - [x] **05.2** (agent) docs/code-rules.md: no compatibility code before the first stable release.
-- [ ] **05.3** (product-owner) After /reload on every toon: no Lua errors, settings as expected.
+- [x] **05.3** (product-owner) After /reload on every toon: no Lua errors, settings as expected.
 
 ## Hindsight checkpoint
 - [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
 - [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Verdict is `CLOSE`
 
 Sweep: nothing left reads the removed group-channel path for W, Y and K; git grep for older-build wording (older build/version/HaploBox, old peer/format, 0.9.0 or later) finds only docs/plans, the roadmap, the changelog and a dated audit report, which record history. No new helper: the fixture test uses login() from tests/helpers.lua.
 
@@ -28,8 +28,9 @@ Captain Hindsight, 2026-12-04:
 - Fix before closing: none in code.
 - Record: lesson on the junction (lessons.md); AGENTS.md's "the game loads it" is wrong, for the owner to reword.
 - Risk: the fixtures are a snapshot; a later change that renames a setting will fail the test, which is the point, but the fixture must then be refreshed from the game, not edited by hand.
-- Verdict: CLOSE after the navigator's AGREE, except 05.3 (owner /reload check), which keeps the subject IN PROGRESS.
+- Verdict: CLOSE (navigator AGREE; the owner's /reload check 05.3 passed 2026-12-04).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-04 · slice 1 · 05.0-05.2 · fixtures + test_saved_fixtures.lua (passes before and after); W, Y, K whisper only, the group-channel test replaced by a denial test for all three (Codex); older-build comments in Core, Party, README and test titles reworded; code-rules rule. python tests/run.py 765/765, lint 0.
+- 2026-12-04 · owner check · 05.3 · the owner reported every in-game and Desk check fine ("Everything works perfectly").
