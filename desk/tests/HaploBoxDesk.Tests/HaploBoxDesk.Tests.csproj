@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Desk's in-process integration suite and its mock WoW client (desk/test.ps1); never published. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationManifest>../../src/HaploBoxDesk/app.manifest</ApplicationManifest>
+    <RootNamespace>HaploBoxDesk</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/HaploBoxDesk/HaploBoxDesk.csproj" />
+    <None Include="../fixtures/settings.json" Link="fixtures/settings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

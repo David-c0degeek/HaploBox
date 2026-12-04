@@ -1,24 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>../../docs/assets/logo.ico</ApplicationIcon>
     <Version>1.0.12</Version>
     <Company>David-c0degeek</Company>
     <Product>HaploBox Desk</Product>
     <Description>HaploBox Desk: WoW layouts, main-window swapping, and mouse focus.</Description>
-    <!-- lint: the recommended .NET analyzers and code style, any finding fails the build -->
-    <AnalysisLevel>latest-recommended</AnalysisLevel>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="../../settings.default.json" Link="settings.default.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <!-- for the self-test only: never published -->
-    <None Include="../../tests/fixtures/settings.json" Link="fixtures/settings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <InternalsVisibleTo Include="HaploBoxDesk.Tests" />
   </ItemGroup>
 </Project>

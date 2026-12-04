@@ -15,8 +15,17 @@ Recorded before the first box:
 - [ ] **07.2** (product-owner) Assign and forget a window from Controls and tray.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+
+Sweep: no WindowChoice, staged assignment or "assignment failed" text left in SettingsForm; WindowManager.Assign keeps its callers (ControlsForm, WindowMenus); Native.IsWindow keeps three callers.
+
+Captain Hindsight, 2026-12-04:
+- Keep: the test that Save & apply leaves assignments alone (Codex's ask) guards the removed path.
+- Fix before closing: none.
+- Record: M3 closed with R2.
+- Risk: none in code; the owner's Controls and tray check (07.2) is open.
+- Verdict: CLOSE once 07.2 passes.
 - [ ] Verdict is `CLOSE`
 
 ## Progress log

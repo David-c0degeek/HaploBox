@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 namespace HaploBoxDesk;
 
 /// <summary>
-/// In-process integration suite (<c>--self-test [group,group…]</c>). A bare <c>--self-test</c>
-/// runs every group in order. <c>settings</c>, <c>fixtures</c>, <c>tracking-marker</c>, <c>team</c> and <c>roles</c> need no windows. Every
+/// In-process integration suite, run by the test exe (<c>HaploBoxDesk.Tests.exe [group,group…]</c>).
+/// With no argument it runs every group in order. <c>settings</c>, <c>fixtures</c>, <c>tracking-marker</c>, <c>team</c> and <c>roles</c> need no windows. Every
 /// other group first builds the shared mock-window fixture (three separate client processes,
 /// 5-man layout) and so can also run alone; in a full run later groups inherit the state that
 /// earlier ones leave behind (extra clients, the 10-man profile, edited settings), which their
@@ -233,6 +233,10 @@ internal static class SelfTest
 
     private static void SettingsGroup(Context context)
     {
+        // The product exe carries none of this suite (it lives in the test exe).
+        var product = typeof(Program).Assembly;
+        Check(product != typeof(SelfTest).Assembly && product.GetType("HaploBoxDesk.SelfTest") == null && product.GetType("HaploBoxDesk.TestClientForm") == null
+            && product.GetType("HaploBoxDesk.TestNative") == null, "The Desk exe ships without the self-test and the mock client");
         // First start: the bundled defaults become the settings file; nothing is written when they do not load.
         var defaultsPath = Path.Combine(AppContext.BaseDirectory, "settings.default.json");
         var firstPath = Path.Combine(context.Temporary, "first-start", "settings.json");
@@ -1381,23 +1385,5 @@ internal static class SelfTest
         var restored = new Native.Placement { Length = Marshal.SizeOf<Native.Placement>() };
         Native.GetWindowPlacement(first, ref restored);
         Check(restored.Normal.Rectangle == context.InitialPlacement.Normal.Rectangle, "Exit restores original window placement");
-    }
-}
-
-internal sealed class TestClientForm : Form
-{
-    internal const uint CounterMessage = 0x8141;
-    private int positionChanges, styleChanges;
-    protected override void WndProc(ref Message message)
-    {
-        if ((uint)message.Msg == CounterMessage)
-        {
-            if ((int)message.WParam == 2) { positionChanges = styleChanges = 0; message.Result = 0; }
-            else message.Result = (int)message.WParam == 0 ? positionChanges : styleChanges;
-            return;
-        }
-        if ((uint)message.Msg == TestNative.WmWindowPosChanged) positionChanges++;
-        if ((uint)message.Msg == TestNative.WmStyleChanged) styleChanges++;
-        base.WndProc(ref message);
     }
 }

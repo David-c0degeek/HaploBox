@@ -1,4 +1,4 @@
-# Builds Release and runs the in-process integration suite.
+# Builds Release and runs Desk's in-process integration suite from its test exe (tests/HaploBoxDesk.Tests).
 # -Groups runs a comma-separated subset (for example 'settings,tracking-marker'); see SelfTest.cs.
 param([string[]]$Groups)
 $ErrorActionPreference = 'Stop'
@@ -18,17 +18,24 @@ if ([Threading.Mutex]::TryOpenExisting($deskMutex, [ref]$existing)) {
     Write-Host "A live session holds $deskMutex; tests that need the desktop are skipped."
 }
 
-$project = Join-Path $PSScriptRoot 'src\HaploBoxDesk\HaploBoxDesk.csproj'
+$product = Join-Path $PSScriptRoot 'src\HaploBoxDesk\HaploBoxDesk.csproj'
+$tests = Join-Path $PSScriptRoot 'tests\HaploBoxDesk.Tests\HaploBoxDesk.Tests.csproj'
 # Lint: formatting and code style (desk/.editorconfig); the analyzers run in the build and fail it on any finding.
-& dotnet format $project --verify-no-changes
-if ($LASTEXITCODE -ne 0) { throw 'dotnet format found changes to make; run dotnet format on the project.' }
-& dotnet build $project -c Release --nologo
+foreach ($project in $product, $tests) {
+    & dotnet format $project --verify-no-changes
+    if ($LASTEXITCODE -ne 0) { throw "dotnet format found changes to make; run dotnet format on $project." }
+}
+# The test exe builds Desk with it; the suite runs against Desk's own assembly.
+& dotnet build $tests -c Release --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
-$binary = Join-Path $PSScriptRoot 'src\HaploBoxDesk\bin\Release\net10.0-windows\HaploBoxDesk.exe'
-# The fixtures group skips itself without the fixture (a published exe); a build must have it.
-if (-not (Test-Path -LiteralPath (Join-Path (Split-Path $binary) 'fixtures\settings.json'))) { throw 'The settings fixture is missing from the build output.' }
-$arguments = @('--self-test')
+$binary = Join-Path $PSScriptRoot 'tests\HaploBoxDesk.Tests\bin\Release\net10.0-windows\HaploBoxDesk.Tests.exe'
+# The fixtures group skips itself without the fixture; the test build must have it and Desk's defaults.
+foreach ($file in 'fixtures\settings.json', 'settings.default.json') {
+    if (-not (Test-Path -LiteralPath (Join-Path (Split-Path $binary) $file))) { throw "$file is missing from the test build output." }
+}
+$arguments = @()
 if ($Groups) { $arguments += ($Groups -join ',') }
-$process = Start-Process -FilePath $binary -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
+$process = if ($arguments) { Start-Process -FilePath $binary -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru }
+           else { Start-Process -FilePath $binary -WindowStyle Hidden -Wait -PassThru }
 Get-Content -LiteralPath (Join-Path (Split-Path $binary) 'self-test-results.txt')
 if ($process.ExitCode -ne 0) { throw "Integration tests failed ($($process.ExitCode))." }

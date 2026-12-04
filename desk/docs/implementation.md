@@ -211,7 +211,7 @@ Queued activations also carry a generation that every swap cancellation bumps, s
 an explicit layout, profile or settings change drops a stale swap activation.
 
 Verification: Release build 0 warnings. Full self-test 213 checks, no groups
-skipped (tray app closed); it now runs in named groups (`--self-test <group,…>`)
+skipped (tray app closed); it now runs in named groups (then `--self-test <group,…>`; since 2026-12-04 the suite is its own exe, `HaploBoxDesk.Tests.exe <group,…>`)
 and adds fault injection for the tracking marker and SPI failures, a worker
 blocked in activation, stale and coalesced activation requests, swap rollback,
 launch parsing and shared picker labels. Packaged smoke test: 15 checks, adding a

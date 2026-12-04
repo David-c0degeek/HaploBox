@@ -368,7 +368,9 @@ Requires **Windows x64** and the **.NET 10 SDK**. There are no third-party packa
 .\smoke-test.ps1           # Packaged app, launchers, renaming, and clean shutdown
 ```
 
-Build output goes to `dist`. Tests cover native window movement, repeated swaps,
+Build output goes to `dist`. The tests live in their own exe, `tests/HaploBoxDesk.Tests`, which
+`test.ps1` builds together with Desk and runs; Desk's exe has no test switches and `dist`
+never holds the test exe. Tests cover native window movement, repeated swaps,
 account identity, client restarts, overlapping non-game windows, contextual hotkeys,
 profile changes, settings validation, and restoration of styles and positions.
 They do not attach to real WoW clients.

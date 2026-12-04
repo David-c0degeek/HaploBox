@@ -30,8 +30,8 @@ internal static class Program
 
     internal static Icon AppIcon { get; } = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
 
-    [STAThread]
-    private static int Main(string[] args)
+    /// <summary>WinForms start-up shared with the test exe: DPI, visual styles and the dark theme.</summary>
+    internal static void ConfigureApplication()
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
@@ -40,18 +40,12 @@ internal static class Program
 #pragma warning disable WFO5001
         Application.SetColorMode(SystemColorMode.Dark);
 #pragma warning restore WFO5001
-        if (args.Contains("--test-client"))
-        {
-            var number = int.Parse(Option(args, "--test-client")!, System.Globalization.CultureInfo.InvariantCulture);
-            using var client = new TestClientForm { Text = $"WoW {number}", StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(80 + number * 8, 80 + number * 8, 280, 180) };
-            Application.Run(client);
-            return 0;
-        }
-        if (args.Contains("--self-test"))
-        {
-            var index = Array.IndexOf(args, "--self-test");
-            return SelfTest.Run(index + 1 < args.Length && !args[index + 1].StartsWith("--", StringComparison.Ordinal) ? args[index + 1] : null);
-        }
+    }
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        ConfigureApplication();
         LaunchOptions options;
         try { options = LaunchOptions.Parse(args); }
         catch (ArgumentException ex) { DarkTheme.Message(null, ex.Message, AppSettings.DefaultDisplayName); return 1; }
