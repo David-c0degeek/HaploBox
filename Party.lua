@@ -48,7 +48,7 @@ local M = HB.NewModule("teamframe", {
 			{ "teamMiniPets", "toggle", "Mini Heal: pets as their own tiles" },
 			{ "teamMiniNames", "toggle", "Mini Heal: names on the tiles" },
 			{ "teamHideBlizzard", "toggle", "Hide Blizzard's party frames while the team frame shows" },
-			{ "partyScale", "scale", "Scale" },
+			{ "partyScale", "scale", "Scale", range = { 0.5, 2 } },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
 			{ "teamClassColors", "toggle", "Class colours" },
 			{ "teamShowXP", "toggle", "Level and XP bar" },

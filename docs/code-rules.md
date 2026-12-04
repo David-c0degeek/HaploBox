@@ -29,6 +29,7 @@ checks the ones a tool can check; the review checks the rest.
 | Team members in my group, never me | `HB.TeamMembersInGroup("party" \| "raid" \| "any")` | Core.lua |
 | A usable number (not secret, NaN or infinite), in bounds | `HB.Finite(v, lo, hi)`, `HB.Clamp(v, lo, hi, fallback)` | Core.lua |
 | Compare names | `HB.Norm(name)` | Core.lua |
+| A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |

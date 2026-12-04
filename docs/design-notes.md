@@ -418,7 +418,7 @@ enemy can be alive.
 
 ## Style kit: how HaploBox frames get their look
 
-`Style.lua` is core and loads right after `Core.lua`. Frames ask it for their look instead of hard-coding one:
+`Style.lua` is core and loads early, after `Core.lua`, `Team.lua` and `Profiles.lua`. Frames ask it for their look instead of hard-coding one:
 
 - **Fonts.** Make font strings with HaploBox's own font objects: `CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")`. The objects are HaploBoxGameFontHighlight, HaploBoxGameFontHighlightSmall, HaploBoxGameFontNormal, HaploBoxGameFontNormalSmall, HaploBoxGameFontNormalLarge and HaploBoxGameFontDisableSmall. Each copies the game's object of the same name and swaps only the typeface, so sizes and colours stay the game's. A string that needs its own size uses `HB.Style.SetFont(fs, size, flags)`. Never call SetFont on a game font object: other UI shares them.
 - **Colours.** `HB.Style.Color(token)` returns r, g, b, a. The tokens are accent, bg, border, text, textDim, none and the team frame's status colours. `HB.THEME` is the same table. The accent is teal or the character's class colour, and falls back to teal when the class is unknown or secret.

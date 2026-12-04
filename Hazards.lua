@@ -208,7 +208,6 @@ end
 -- Puts one spell ID on the add list, the ignore list or neither. Both lists are
 -- checked against the setting's length limit before either changes, so a list is
 -- never cut short and the other one not changed alone. Returns true when saved.
-local TEXT_MAX = 200   -- what a text setting keeps (Core CheckOption)
 local function setId(id, add, ignore)
 	local function text(key, on)
 		local list = idList(HB.db[key])
@@ -219,8 +218,8 @@ local function setId(id, add, ignore)
 		return table.concat(ids, ",")
 	end
 	local a, g = text("hazardAdd", add), text("hazardIgnore", ignore)
-	if #a > TEXT_MAX or #g > TEXT_MAX then
-		HB.print(("hazards: the list would be longer than %d characters; remove some IDs first (Settings or /hb hazards remove <id>)"):format(TEXT_MAX))
+	if #a > HB.TEXT_MAX or #g > HB.TEXT_MAX then
+		HB.print(("hazards: the list would be longer than %d characters; remove some IDs first (Settings or /hb hazards remove <id>)"):format(HB.TEXT_MAX))
 		return false
 	end
 	HB.SetOption("hazardAdd", a)      -- refreshes the sounds and the settings view
