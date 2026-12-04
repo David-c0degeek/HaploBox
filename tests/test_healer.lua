@@ -24,10 +24,15 @@ end
 
 test("by role: Mini Heal on the healer, main on the others", function()
 	setup(nil, "Elya")
-	eq(HB.db.teamView, "role", "the default follows the role")
+	eq(HB.db.teamFrameView, "role", "the default follows the role")
 	eq(HB.AppliedView(), "mini", "the healer gets the healer frame")
 	setup(nil, nil)
 	eq(HB.AppliedView(), "main", "the tank (leader) keeps the main view")
+end)
+
+test("a stale teamView = 'main' in the settings or a profile is not read: the healer still gets the healer frame", function()
+	setup({ teamView = "main", profiles = { Healer = { teamView = "main" } } }, "Elya")
+	eq(HB.AppliedView(), "mini", "by role in a small window")
 end)
 
 test("an untouched follower healer sees the healer frame; hide still hides it", function()
@@ -40,7 +45,7 @@ test("an untouched follower healer sees the healer frame; hide still hides it", 
 	HB.SetOption("teamFrame", "hide")
 	eq(HaploBoxPartyFrame.shown, false, "an explicit hide wins")
 	HB.SetOption("teamFrame", "auto")
-	HB.SetOption("teamView", "main")
+	HB.SetOption("teamFrameView", "main")
 	eq(HaploBoxPartyFrame.shown, false, "a follower in main view keeps the leader-only rule")
 end)
 
@@ -89,27 +94,27 @@ end)
 
 test("explicit views ignore the window", function()
 	W.screenW = 1920
-	setup({ teamView = "mini" }, nil)
+	setup({ teamFrameView = "mini" }, nil)
 	eq(HB.AppliedView(), "mini", "mini in the main window")
 	W.screenW = 1280
 	fire("DISPLAY_SIZE_CHANGED")
-	HB.SetOption("teamView", "main")
+	HB.SetOption("teamFrameView", "main")
 	eq(HB.AppliedView(), "main", "main in a small window")
 end)
 
 test("a saved main or mini choice still wins over the role", function()
-	setup({ teamView = "main" }, "Elya")
+	setup({ teamFrameView = "main" }, "Elya")
 	eq(HB.AppliedView(), "main", "saved main kept on the healer")
-	setup({ teamView = "mini" }, nil)
+	setup({ teamFrameView = "mini" }, nil)
 	eq(HB.AppliedView(), "mini", "saved mini kept on the tank")
 end)
 
 test("the toggle from by role goes to the other view, and /hb frame role brings it back", function()
 	setup(nil, "Elya")
 	HB.ToggleView()
-	eq(HB.db.teamView, "main", "from the healer frame to main")
+	eq(HB.db.teamFrameView, "main", "from the healer frame to main")
 	SlashCmdList.HAPLOBOX("frame role")
-	eq(HB.db.teamView, "role", "back to by role")
+	eq(HB.db.teamFrameView, "role", "back to by role")
 	eq(HB.AppliedView(), "mini", "healer frame again")
 end)
 
@@ -125,7 +130,7 @@ test("a role change waits for the end of combat", function()
 end)
 
 test("big tiles by default: health fills the tile, no name unless asked", function()
-	local r = setup({ teamView = "mini" })
+	local r = setup({ teamFrameView = "mini" })
 	eq(r.bg.width, 180, "180 wide")
 	eq(r.bg.height, 46, "46 high, nothing under it")
 	eq(r.health.width, 178, "health fills the tile")
@@ -133,13 +138,13 @@ test("big tiles by default: health fills the tile, no name unless asked", functi
 	eq(r.nameText.shown, false, "no name")
 	HB.SetOption("teamMiniNames", true)
 	eq(r.nameText.shown, true, "names on request")
-	HB.SetOption("teamView", "main")
+	HB.SetOption("teamFrameView", "main")
 	HB.SetOption("teamMiniNames", false)
 	eq(r.nameText.shown ~= false, true, "the main view keeps its names")
 end)
 
 test("missing health as a number, blank when full, the game's number when secret", function()
-	local r = setup({ teamView = "mini" })
+	local r = setup({ teamFrameView = "mini" })
 	W.health = { party1 = 70 }
 	fire("UNIT_HEALTH", "party1")
 	eq(r.pctText.text, "-30", "30 missing")
@@ -158,7 +163,7 @@ test("missing health as a number, blank when full, the game's number when secret
 end)
 
 test("missing health falls back to the percent when the game has no number", function()
-	local r = setup({ teamView = "mini" })
+	local r = setup({ teamFrameView = "mini" })
 	local was = UnitHealthMissing
 	UnitHealthMissing = nil
 	W.health = { party1 = 49 }
@@ -170,7 +175,7 @@ test("missing health falls back to the percent when the game has no number", fun
 end)
 
 test("aggro edge for threat 2 and 3, none for 0, 1, nothing or secret, and it goes away", function()
-	local r = setup({ teamView = "mini" })
+	local r = setup({ teamFrameView = "mini" })
 	local function lit() return r.aggro[1].shown end
 	W.threat = { party1 = 3 }
 	fire("UNIT_THREAT_SITUATION_UPDATE", "party1")
@@ -203,7 +208,7 @@ end
 
 test("pets: their own tiles after the members, the game shows them while the pet is out", function()
 	W.header = true
-	setup({ teamView = "mini" })
+	setup({ teamFrameView = "mini" })
 	eq(HaploBoxPetHeader ~= nil, true, "a pet header")
 	eq(HaploBoxPetHeader.attrs.nameList, HaploBoxHeader.attrs.nameList, "the team members' pets only")
 	eq(HaploBoxPetHeader.point[2], HaploBoxHeader, "anchored to the members")
@@ -234,7 +239,7 @@ end)
 test("pets: members in a row put the pets at the end of the row", function()
 	W.header = true
 	W.units = W.units or {}
-	setup({ teamView = "mini", teamMiniRow = true })
+	setup({ teamFrameView = "mini", teamMiniRow = true })
 	W.units.pet = "Imp"
 	fire("UNIT_PET", "player")
 	eq(HaploBoxPetHeader.attrs.point, "LEFT", "side by side")
@@ -247,7 +252,7 @@ end)
 
 test("pets: someone outside the team gets no pet tile; pets off hides them", function()
 	W.header = true
-	setup({ teamView = "mini" })
+	setup({ teamFrameView = "mini" })
 	W.units.party3 = "Brann"
 	W.units.partypet3 = "Boar"
 	W.units.partypet2 = "Cat"
@@ -261,7 +266,7 @@ end)
 
 test("pets: summoned or dismissed in combat, the frame fits after combat; pets off shrinks it", function()
 	W.header = true
-	setup({ teamView = "mini" })
+	setup({ teamFrameView = "mini" })
 	local base = HaploBoxPartyFrame.height
 	W.combat = true
 	W.units.partypet1 = "Wolfie"
@@ -286,7 +291,7 @@ end)
 
 test("pets: a pet tile fades with its owner's range", function()
 	W.header = true
-	setup({ teamView = "mini" })
+	setup({ teamFrameView = "mini" })
 	W.units.partypet1 = "Wolfie"
 	fire("UNIT_PET", "party1")
 	local old = UnitInRange
@@ -299,7 +304,7 @@ end)
 
 test("pets: a click-cast spell works on a pet tile too", function()
 	W.header = true
-	setup({ teamView = "mini" })
+	setup({ teamFrameView = "mini" })
 	HB.AddClickBinding(2, "shift", "spell", "Renew")
 	W.units.partypet1 = "Wolfie"
 	fire("UNIT_PET", "party1")
@@ -308,7 +313,7 @@ test("pets: a click-cast spell works on a pet tile too", function()
 end)
 
 test("main view never shows pets or the aggro edge", function()
-	local r = setup({ teamView = "main" })
+	local r = setup({ teamFrameView = "main" })
 	W.units.partypet1 = "Wolfie"
 	W.threat = { party1 = 3 }
 	fire("UNIT_THREAT_SITUATION_UPDATE", "party1")
@@ -318,7 +323,7 @@ end)
 
 test("members in a row: the header goes sideways and the frame fits them", function()
 	W.header = true
-	setup({ teamView = "mini", teamMiniRow = true })
+	setup({ teamFrameView = "mini", teamMiniRow = true })
 	local h = HaploBoxHeader
 	eq(h.attrs.point, "LEFT", "side by side")
 	eq(HaploBoxPartyFrame.width, 3 * 180 + 2 * 3, "three tiles wide, gaps between")
@@ -329,7 +334,7 @@ test("members in a row: the header goes sideways and the frame fits them", funct
 end)
 
 test("members in a row also for rows without the group header", function()
-	setup({ teamView = "mini", teamMiniRow = true, teamHeader = false })
+	setup({ teamFrameView = "mini", teamMiniRow = true, teamHeader = false })
 	local a, b = rowFor("party1"), rowFor("party2")
 	eq(a.point[4] ~= b.point[4], true, "placed side by side")
 	eq(a.point[5], 0, "same height")

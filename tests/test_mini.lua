@@ -17,7 +17,7 @@ end
 test("Mini Heal hides everything but the health tile, and main brings it back", function()
 	local r = setup()
 	eq(r.power.shown, true, "main: power bar shown")
-	HB.SetOption("teamView", "mini")
+	HB.SetOption("teamFrameView", "mini")
 	eq(HB.AppliedView(), "mini", "applied out of combat")
 	eq(r.power.shown, false, "power hidden")
 	eq(r.rested.shown, false, "XP hidden")
@@ -26,7 +26,7 @@ test("Mini Heal hides everything but the health tile, and main brings it back", 
 	eq(r.moneyText.shown, false, "gold hidden")
 	eq(HaploBoxPartyFrame.footer.shown, false, "TEAM line hidden")
 	eq(r.attrs.unit, "party1", "the tile targets the same unit")
-	HB.SetOption("teamView", "main")
+	HB.SetOption("teamFrameView", "main")
 	eq(r.power.shown, true, "power back")
 	eq(r.box.shown, true, "follow box back")
 	eq(r.focusText.shown, true, "focus back")
@@ -35,7 +35,7 @@ test("Mini Heal hides everything but the health tile, and main brings it back", 
 end)
 
 test("updates in Mini Heal do not bring hidden parts back", function()
-	local r = setup({ teamView = "mini" })
+	local r = setup({ teamFrameView = "mini" })
 	W.auras = { party1 = { HELPFUL = {
 		{ name = "Fort", icon = 1, duration = 3600, expirationTime = W.now + 3000, sourceUnit = "player" },
 	} } }
@@ -56,7 +56,7 @@ test("a view change in combat waits, and the rows keep their layout until then",
 	local r = setup()
 	W.combat = true
 	HB.ToggleView()
-	eq(HB.db.teamView, "mini", "asked for")
+	eq(HB.db.teamFrameView, "mini", "asked for")
 	eq(HB.AppliedView(), "main", "not applied in combat")
 	eq(printedMatching("after combat"), 1, "says so")
 	fire("UNIT_AURA", "party1")
@@ -70,11 +70,11 @@ end)
 
 test("each view keeps its own size, and bad saved sizes fall back", function()
 	setup({ teamW = 300, teamMiniW = 120, teamMiniH = 0 / 0 })
-	HB.SetOption("teamView", "mini")
+	HB.SetOption("teamFrameView", "mini")
 	local r = rowFor("party1")
 	eq(r.bg.width, 120, "mini width")
 	eq(r.bg.height, 46, "NaN height falls back to 46")
-	HB.SetOption("teamView", "main")
+	HB.SetOption("teamFrameView", "main")
 	eq(r.bg.width, 300, "main width kept")
 	HB.ResetPartyPosition()
 	eq(HB.db.teamMiniW, nil, "reset clears the mini size too")
@@ -83,7 +83,7 @@ end)
 test("Mini Heal at its smallest keeps the bar buttons and buff text inside the frame", function()
 	local r = setup({ teamMiniW = 90 })
 	HB.SetOption("teamRequiredBuffs", "Arcane Intellect")
-	HB.SetOption("teamView", "mini")
+	HB.SetOption("teamFrameView", "mini")
 	local frame = HaploBoxPartyFrame
 	eq(frame.sendButton.shown, false, "no Send team in Mini Heal")
 	eq(frame.gearButton.width + 2 <= 90, true, "the gear fits 90 px")
@@ -91,13 +91,13 @@ test("Mini Heal at its smallest keeps the bar buttons and buff text inside the f
 	W.auras = { party1 = { HELPFUL = {} } }
 	fire("UNIT_AURA", "party1")
 	assert(r.required.text:find("%-1"), "count only: " .. tostring(r.required.text))
-	HB.SetOption("teamView", "main")
+	HB.SetOption("teamFrameView", "main")
 	eq(frame.sendButton.shown, true, "Send team back")
 	eq(r.requiredShort, false, "full text on the main bar")
 end)
 
 test("rows are registered for Clique in both views", function()
-	setup({ teamView = "mini" })
+	setup({ teamFrameView = "mini" })
 	eq(ClickCastFrames[HaploBoxPartyRow1], true, "row registered")
 end)
 

@@ -77,7 +77,7 @@ test("HoT icons sit inside the health bar, with the time on the icon", function(
 	eq(r.hots[1].height <= barH - 2, true, "fits the main bar (" .. tostring(r.hots[1].height) .. " in " .. tostring(barH) .. ")")
 	eq(r.hots[1].point[1], "LEFT", "centred on the bar")
 	eq(r.hots[1].time.point[1], "CENTER", "time inside the icon")
-	HB.SetOption("teamView", "mini")
+	HB.SetOption("teamFrameView", "mini")
 	eq(r.hots[1].point[1], "BOTTOMLEFT", "Mini Heal: along the bottom of the tile")
 end)
 
@@ -86,11 +86,11 @@ test("the simple view drops HoT icons, also ones already showing; main brings th
 	W.auras = { party1 = { HELPFUL = { aura("Renew", 12, "player") } } }
 	fire("UNIT_AURA", "party1")
 	eq(r.hots[1].shown, true, "main: shown")
-	HB.SetOption("teamView", "simple")
+	HB.SetOption("teamFrameView", "simple")
 	eq(r.hots[1].shown, false, "switched into simple: hidden")
 	fire("UNIT_AURA", "party1")
 	eq(r.hots[1].shown, false, "and stays hidden")
-	HB.SetOption("teamView", "main")
+	HB.SetOption("teamFrameView", "main")
 	fire("UNIT_AURA", "party1")
 	eq(r.hots[1].shown, true, "main again")
 end)

@@ -21,7 +21,7 @@ local BIGGEST = "biggest"
 local MAX_NAME = 32
 local ACCOUNT = {
 	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
-	classCache = true, spellMacros = true, nodeNames = true,
+	classCache = true, spellMacros = true, nodeNames = true, teamFrameView = true,
 	profileShareLastId = true, profileShareNewest = true, profileBackup = true, profilesSeeded = true,
 }
 
@@ -436,7 +436,7 @@ function P.Clean(src)
 	local out = {}
 	if type(src) ~= "table" then return out end
 	for k, default in pairs(HB.DEFAULTS) do
-		if type(default) ~= "table" and src[k] ~= nil then
+		if type(default) ~= "table" and not ACCOUNT[k] and src[k] ~= nil then
 			local v = setting(k, src[k], default)
 			if v ~= nil then out[k] = v end
 		end
@@ -500,7 +500,9 @@ local function replace(name, content)
 	for k in pairs(t) do
 		if not ACCOUNT[k] then t[k] = nil end
 	end
-	for k, v in pairs(content) do t[k] = v end
+	for k, v in pairs(content) do
+		if not ACCOUNT[k] then t[k] = v end
+	end
 	if before then
 		HB.FillDefaults(t)
 		HB.print("profile |cffffff00" .. name .. "|r changed" .. settle(before))
@@ -758,6 +760,7 @@ function P.Put(name, content)
 	elseif exists(name) then
 		replace(name, content)
 	else
+		for k in pairs(ACCOUNT) do content[k] = nil end
 		store()[name] = content
 	end
 	views()

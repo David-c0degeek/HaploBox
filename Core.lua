@@ -1522,7 +1522,7 @@ BINDING_NAME_HAPLOBOX_ROLE_DPS = "My role: dps"
 local FRAME_KEYS = {
 	teamFrame = true, partyFrameSolo = true, partyScale = true,
 	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
-	teamShowAmmo = true, teamView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamManaRule = true, teamShowHots = true,
+	teamShowAmmo = true, teamFrameView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamManaRule = true, teamShowHots = true,
 	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
 	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true,
 	teamShowSupplies = true, teamShowPets = true,
@@ -1586,8 +1586,8 @@ end
 -- Key binding: main <-> Mini Heal; /hb frame main|mini|simple|role. This account's view only; nothing is sent.
 function HB.ToggleView()
 	-- from "by role" it goes to the opposite of what is shown now
-	local now = HB.WantedView and HB.WantedView() or HB.db.teamView
-	local v = HB.SetOption("teamView", now == "mini" and "main" or "mini")
+	local now = HB.WantedView and HB.WantedView() or HB.db.teamFrameView
+	local v = HB.SetOption("teamFrameView", now == "mini" and "main" or "mini")
 	print_("team frame view: " .. (v == "mini" and "Mini Heal" or "main") .. (HB.SettingsDeferred() and " (after combat)" or ""))
 end
 
@@ -1678,7 +1678,7 @@ SlashCmdList.HAPLOBOX = function(input)
 		a = alias[a] or a
 		local later = HB.SettingsDeferred() and " (after combat)" or ""
 		if a == "main" or a == "mini" or a == "simple" or a == "role" then
-			HB.SetOption("teamView", a)
+			HB.SetOption("teamFrameView", a)
 			print_("team frame view: " .. (a == "mini" and "Mini Heal" or a == "simple" and "simple" or a == "role" and "by role (main in the main window; Mini Heal on the healer, simple on a dps follower in a small window)" or "main") .. later)
 		elseif a == "auto" or a == "show" or a == "hide" then
 			HB.SetOption("teamFrame", a)

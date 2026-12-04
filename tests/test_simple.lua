@@ -57,7 +57,7 @@ test("a follower tank or a follower with no role keeps the old rule; simple can 
 	eq(HB.AppliedView(), "main", "no role: main")
 	eq(HaploBoxPartyFrame.shown, false, "hidden as before")
 	SlashCmdList.HAPLOBOX("frame simple")
-	eq(HB.db.teamView, "simple", "picked")
+	eq(HB.db.teamFrameView, "simple", "picked")
 	HB.SetOption("teamFrame", "show")
 	eq(HB.AppliedView(), "simple", "shown simple")
 end)

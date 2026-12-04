@@ -114,7 +114,7 @@ end
 
 -- the quick settings popup: display settings of the team frame on this account
 local QUICK = {
-	"teamView", "teamFrame", "partyScale", "teamClassColors", "teamShowXP", "teamShowGold", "teamShowBags",
+	"teamFrameView", "teamFrame", "partyScale", "teamClassColors", "teamShowXP", "teamShowGold", "teamShowBags",
 	"teamShowAmmo", "teamShowBuffs", "teamHealPrediction", "teamCastBars", "teamManaRule", "teamShowHots",
 	"teamBuffOverview", "teamDebuffOverview",
 }

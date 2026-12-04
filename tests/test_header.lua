@@ -131,7 +131,7 @@ test("a header row the game made but HaploBox did not set up cannot be clicked",
 end)
 
 test("Mini Heal and sizes apply to the header rows; turning it off uses direct rows", function()
-	setup({ teamView = "mini", teamMiniW = 120 })
+	setup({ teamFrameView = "mini", teamMiniW = 120 })
 	eq(kid(2).bg.width, 120, "mini width")
 	eq(kid(2).power.shown, false, "mini layout")
 	HB.SetOption("teamHeader", false)
@@ -198,7 +198,7 @@ local function anchorCount(c)
 end
 
 test("switching Mini Heal between a column and a row leaves every tile one anchor (no staircase)", function()
-	setup({ teamView = "mini" })
+	setup({ teamFrameView = "mini" })
 	HB.SetOption("teamMiniRow", true)
 	HB.SetOption("teamMiniRow", false)
 	HB.SetOption("teamMiniRow", true)

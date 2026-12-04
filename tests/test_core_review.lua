@@ -265,7 +265,7 @@ end)
 test("every choice setting accepts its default and refuses values its list lacks, module settings too", function()
 	login({}, standardTeam("Haplo"))
 	local checked = 0
-	for _, key in ipairs({ "teamFrame", "teamView", "autoShareQuests", "ammoLow", "nodeExpiry", "styleFont",
+	for _, key in ipairs({ "teamFrame", "teamFrameView", "autoShareQuests", "ammoLow", "nodeExpiry", "styleFont",
 		"styleAccent", "decurseSize", "meterWindows", "meterKind1", "meterSeg1", "meterKind2", "meterSeg2",
 		"meterKind3", "meterSeg3", "tradeReserve" }) do
 		eq(HB.CheckOption(key, HB.DEFAULTS[key]), HB.DEFAULTS[key], key .. " default allowed")
@@ -294,7 +294,7 @@ test("preset lists with a range keep another valid number through a profile expo
 		eq(HB.CheckOption("tradeReserve", bad), nil, bad:sub(1, 12) .. " refused")
 	end
 	eq(HB.CheckOption("decurseSize", "8"), nil, "below the range")
-	eq(HB.CheckOption("teamView", "7"), nil, "a list without a range stays strict")
+	eq(HB.CheckOption("teamFrameView", "7"), nil, "a list without a range stays strict")
 end)
 
 test("before login only the plain realm name is known: a name with my realm still matches", function()

@@ -226,7 +226,7 @@ test("the team frame shows hunter happiness and missing pets, not on Mini Heal",
 	eq(elya.petIcon:IsShown(), false, "off")
 	HB.SetOption("teamShowPets", true)
 	eq(elya.petIcon:IsShown(), true, "on again")
-	HB.SetOption("teamView", "mini")
+	HB.SetOption("teamFrameView", "mini")
 	for i = 1, 5 do
 		local r = _G["HaploBoxPartyRow" .. i]
 		if r and r.petIcon then eq(r.petIcon:IsShown(), false, "Mini Heal: none") end

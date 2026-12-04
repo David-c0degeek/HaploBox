@@ -103,19 +103,19 @@ test("the quick settings use the same widgets", function()
 	login({}, standardTeam("Haplo"))
 	HB.ToggleQuickSettings()
 	local quick = HB.Test.QuickSettingsFrame()
-	local view = quick.controls.teamView
+	local view = quick.controls.teamFrameView
 	assert(view.choices, "a dropdown for a choice")
 	view.scripts.OnClick(view)
 	local menu = HB.UI.OpenMenu()
 	assert(menu, "opens its list")
 	local other
-	for _, row in ipairs(menu.rows) do if row:IsShown() and row.value ~= HB.db.teamView then other = row end end
+	for _, row in ipairs(menu.rows) do if row:IsShown() and row.value ~= HB.db.teamFrameView then other = row end end
 	menu.IsMouseOver = function() return true end
 	quick.scripts.OnEvent(quick, "GLOBAL_MOUSE_DOWN")
 	menu.IsMouseOver = nil
 	eq(quick:IsShown(), true, "a click in its list keeps the popup open")
 	other.scripts.OnClick(other)
-	eq(HB.db.teamView, other.value, "the pick saves")
+	eq(HB.db.teamFrameView, other.value, "the pick saves")
 	eq(HB.UI.OpenMenu(), nil, "and closes the list")
 	view.scripts.OnClick(view)
 	assert(HB.UI.OpenMenu(), "open again")
