@@ -95,15 +95,15 @@ test("a character that logs in with its own profile starts that profile's parts"
 end)
 
 test("account things are the same in every profile and never in a profile", function()
-	start({ shareLastId = 7, spellMacros = { Haplo = {} } })
+	start({ profileShareLastId = 7, spellMacros = { Haplo = {} } })
 	P.New("B")
 	P.Pick("B")
-	eq(HB.db.shareLastId, 7, "read from the account")
-	HB.db.shareLastId = 9
-	eq(HaploBoxDB.shareLastId, 9, "written to the account")
-	eq(rawget(HB.db, "shareLastId"), nil, "not in the profile")
+	eq(HB.db.profileShareLastId, 7, "read from the account")
+	HB.db.profileShareLastId = 9
+	eq(HaploBoxDB.profileShareLastId, 9, "written to the account")
+	eq(rawget(HB.db, "profileShareLastId"), nil, "not in the profile")
 	eq(HB.db.spellMacros, HaploBoxDB.spellMacros, "spell macros too")
-	assert(not P.Export():find("shareLastId"), "not exported")
+	assert(not P.Export():find("profileShareLastId"), "not exported")
 end)
 
 test("rename, delete, reset and copy keep picks and roles pointing right", function()
@@ -144,12 +144,12 @@ test("a profile string carries the profile and nothing else", function()
 	start({
 		teamW = 310, styleAccent = "class", partyPos = { "TOPLEFT", "BOTTOMLEFT", 12.5, -40 },
 		auraPos = { buffs = { x = 0.25, y = 0.5 } }, sounds = { followOn = false, whisperIn = 1234 },
-		modules = { nodes = false }, teamHotNames = "Renew; Earth Shield", shareLastId = 3,
+		modules = { nodes = false }, teamHotNames = "Renew; Earth Shield", profileShareLastId = 3,
 	})
 	local s = P.Export()
 	assert(s:match("^HB1:"), "marked")
 	assert(not s:find("[|%s]"), "no pipes or spaces: " .. s)
-	assert(not s:find("shareLastId"), "no account things")
+	assert(not s:find("profileShareLastId"), "no account things")
 	eq(P.Import(s, "Copy"), "Copy", "imported")
 	P.Pick("Copy")
 	eq(HB.db.teamW, 310, "size")
@@ -174,19 +174,19 @@ test("a bad profile string is refused; bad values in it are left out", function(
 	eq(select(2, P.Import("HB1:a.b.c.d=b:1", "X")), "damaged", "too deep")
 	eq(select(2, P.Import("HB1:teamClassColors=b:yes", "X")), "damaged", "a yes/no is 1 or 0")
 	eq(select(2, P.Import("HB1:teamW=n:1", "Default")), "that name is taken", "name")
-	eq(P.Import("HB1:teamW=n:1e999;styleAccent=s:pink;teamShowGold=s:yes;autoFFA=b:1;shareLastId=n:99;"
+	eq(P.Import("HB1:teamW=n:1e999;styleAccent=s:pink;teamShowGold=s:yes;autoFFA=b:1;profileShareLastId=n:99;"
 		.. "profilePin.x=s:y;partyPos.1=s:NOWHERE;teamRowH=n:40;sounds.followOn=s:a%7Cb", "X"), "X", "imported")
 	local t = HaploBoxDB.profiles.X
 	eq(t.teamW, nil, "infinite size left out")
 	eq(t.styleAccent, nil, "unknown choice left out")
 	eq(t.teamShowGold, nil, "wrong type left out")
 	eq(t.autoFFA, true, "good value kept")
-	eq(t.shareLastId, nil, "account thing left out")
+	eq(t.profileShareLastId, nil, "account thing left out")
 	eq(t.profilePin, nil, "picks left out")
 	eq(t.partyPos, nil, "bad position left out")
 	eq(t.teamRowH, 40, "good size kept")
 	eq(t.sounds.followOn, "ab", "no pipes in text")
-	eq(HaploBoxDB.shareLastId, nil, "account untouched")
+	eq(HaploBoxDB.profileShareLastId, nil, "account untouched")
 end)
 
 test("a switch does what each changed setting does when set by hand, and only for changed ones", function()

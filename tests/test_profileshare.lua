@@ -190,22 +190,142 @@ test("a name in another case replaces the profile that is here; a batch with bot
 	eq(W.popup, nil, "both cases in one batch: refused")
 end)
 
-test("undo brings back the layout share undo of a replaced profile", function()
-	local backup = { teamW = { value = 222 } }
-	asHaplo({ profiles = { Healer = { teamW = 250, uiBackup = backup } } })
+test("old saved data: the removed layout share's leftovers go at load; current share records stay", function()
+	asHaplo({ shareNewest = { Elya = 5 }, shareLastId = 7, uiBackup = { teamW = { value = 1 } },
+		profileShareNewest = { Elya = 9 }, profileShareLastId = 11,
+		profiles = { Healer = { teamW = 250, uiBackup = { teamW = { value = 222 } } } } })
+	eq(HaploBoxDB.shareNewest, nil, "old counters gone")
+	eq(HaploBoxDB.shareLastId, nil, "old id gone")
+	eq(rawget(HaploBoxDB, "uiBackup"), nil, "Default's old undo gone")
+	eq(rawget(HaploBoxDB.profiles.Healer, "uiBackup"), nil, "a profile's old undo gone")
+	eq(HaploBoxDB.profileShareNewest.Elya, 9, "current counters kept")
+	eq(HaploBoxDB.profileShareLastId, 11, "current id kept")
+	eq(HaploBoxDB.profiles.Healer.teamW, 250, "settings kept")
 	deliver(crafted(9999999970, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
 	clickPopup(1)
-	eq(rawget(HaploBoxDB.profiles.Healer, "uiBackup"), nil, "the received one has none")
 	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Healer.uiBackup.teamW.value, 222, "back")
-	asHaplo({ profiles = { Healer = { teamW = 250, uiBackup = backup } } })
-	deliver(crafted(9999999971, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	eq(HaploBoxDB.profiles.Healer.teamW, 250, "undo works without them")
+	HB.Profiles.Start()   -- a second load
+	eq(HaploBoxDB.profileShareLastId, 11, "nothing current touched the second time")
+end)
+
+test("undo follows a renamed received profile; a stale record under the new name is dropped", function()
+	asHaplo({ profiles = { Healer = { teamW = 250 }, Spare = { teamW = 200 } }, profileFor = { healer = "Healer" } })
+	deliver(crafted(9999999972, "HBP1,2!P,Healer,HB1:teamW=n:310!R,healer,Healer"), "Elya")
 	clickPopup(1)
-	HaploBoxDB.profiles.Healer.teamW = 330  -- a newer layout share, say
-	HaploBoxDB.profiles.Healer.uiBackup = { teamW = { value = 310 } }
+	HaploBoxDB.profileBackup.profiles.Renamed = { before = { teamW = 1 }, wrote = "stale" }
+	eq(HB.Profiles.Rename("Healer", "Renamed"), "Renamed", "renamed")
 	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Healer.uiBackup.teamW.value, 310, "a newer change is not overwritten")
-	eq(HaploBoxDB.profiles.Healer.teamW, 330, "nor its values")
+	eq(HaploBoxDB.profiles.Renamed.teamW, 250, "its content before the share is back under the new name")
+	eq(HaploBoxDB.profiles.Healer, nil, "no profile under the old name")
+	eq(HaploBoxDB.profiles.Spare.teamW, 200, "others untouched")
+	eq(HB.Profiles.For("healer"), "Renamed", "the role follows the rename")
+end)
+
+test("a stale role record naming the new name never moves a role on undo; the same name renames nothing", function()
+	asHaplo({ profiles = { Healer = { teamW = 250 }, Spare = {} }, profileFor = { tank = "Spare" } })
+	deliver(crafted(9999999976, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	clickPopup(1)
+	HaploBoxDB.profileBackup.roles = { tank = { before = "Spare", wrote = "Gone" }, dps = { before = "Gone", wrote = "Healer" } }
+	HB.Profiles.SetFor("dps", "Healer")
+	eq(HB.Profiles.Rename("Healer", "Healer"), "Healer", "the same name")
+	eq(HaploBoxDB.profiles.Healer.teamW, 310, "the profile is still there")
+	eq(HB.Profiles.Rename("Healer", "healer"), "healer", "a case change is a rename")
+	eq(HaploBoxDB.profileBackup.profiles.healer ~= nil, true, "the record follows the case change")
+	HB.Profiles.SetFor("tank", "Gone")   -- a role naming a profile that is not there (yet)
+	eq(HB.Profiles.Rename("healer", "Gone"), "Gone", "renamed onto the stale name")
+	eq(HaploBoxDB.profileBackup.roles.tank, nil, "the stale write to Gone is dropped")
+	eq(HaploBoxDB.profileBackup.roles.dps.before, false, "a stale before naming Gone is cleared")
+	eq(HaploBoxDB.profileBackup.roles.dps.wrote, "Gone", "the real one follows")
+	HB.UndoReceivedProfiles()
+	eq(HB.Profiles.For("tank"), "Gone", "the tank role is not moved by the stale record")
+end)
+
+test("accepting a replacement of the active profile during a resize backs up the size before the drag", function()
+	asHaplo({ profiles = { Healer = { teamW = 250 } } })
+	HB.Profiles.Pick("Healer")
+	HB.Unlock.Open()
+	local grip = HB.Unlock.Mover("teamframe").grip
+	W.cursorX, W.cursorY = 0, 0
+	grip.scripts.OnMouseDown(grip)
+	W.cursorX = 40
+	grip.scripts.OnUpdate(grip)
+	eq(HB.db.teamW, 290, "resizing")
+	deliver(crafted(9999999977, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	clickPopup(1)
+	eq(HaploBoxDB.profiles.Healer.teamW, 310, "taken")
+	eq(HaploBoxDB.profileBackup.profiles.Healer.before.teamW, 250, "the backup holds the size before the drag")
+	HB.UndoReceivedProfiles()
+	eq(HaploBoxDB.profiles.Healer.teamW, 250, "undo restores it")
+end)
+
+test("undo during a resize of the active received profile ignores the unfinished size", function()
+	asHaplo({ profiles = { Healer = { teamW = 250 } } })
+	HB.Profiles.Pick("Healer")
+	deliver(crafted(9999999978, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	clickPopup(1)
+	HB.Unlock.Open()
+	local grip = HB.Unlock.Mover("teamframe").grip
+	W.cursorX, W.cursorY = 0, 0
+	grip.scripts.OnMouseDown(grip)
+	W.cursorX = 40
+	grip.scripts.OnUpdate(grip)
+	eq(HB.db.teamW, 350, "resizing")
+	HB.UndoReceivedProfiles()
+	eq(HaploBoxDB.profiles.Healer.teamW, 250, "undone: the drag did not count as an edit")
+	eq(HB.Unlock.IsActive(), false, "unlock mode closed")
+	-- a finished edit still counts
+	deliver(crafted(9999999979, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	clickPopup(1)
+	HB.Unlock.Open()
+	W.cursorX, W.cursorY = 0, 0
+	grip.scripts.OnMouseDown(grip)
+	W.cursorX = 40
+	grip.scripts.OnUpdate(grip)
+	grip.scripts.OnMouseUp(grip)
+	HB.UndoReceivedProfiles()
+	eq(HaploBoxDB.profiles.Healer.teamW, 350, "a finished resize is an edit: kept")
+	HB.Unlock.Close()
+end)
+
+test("a renamed received profile edited since is kept by undo", function()
+	asHaplo({ profiles = { Healer = { teamW = 250 } } })
+	deliver(crafted(9999999973, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	clickPopup(1)
+	HaploBoxDB.profiles.Healer.teamW = 330
+	HB.Profiles.Rename("Healer", "Mine")
+	HB.UndoReceivedProfiles()
+	eq(HaploBoxDB.profiles.Mine.teamW, 330, "the edit stays")
+	eq(printedMatching("kept as changed since: Mine"), 1, "named")
+end)
+
+test("undo forgets a deleted received profile and never brings it back", function()
+	asHaplo({ profiles = { Other = { teamW = 200 } } })
+	deliver(crafted(9999999974, "HBP1,2!P,Lead,HB1:teamW=n:310!R,healer,Lead"), "Elya")
+	clickPopup(1)
+	eq(HB.Profiles.Delete("Lead"), "Lead", "deleted")
+	eq(HaploBoxDB.profileBackup, nil, "nothing left to undo")
+	HB.UndoReceivedProfiles()
+	eq(HaploBoxDB.profiles.Lead, nil, "not back")
+	eq(HaploBoxDB.profiles.Other.teamW, 200, "others untouched")
+end)
+
+test("accepting a replacement of the active profile while unlock mode waits on a switch keeps things whole", function()
+	asHaplo({ profiles = { Healer = { teamW = 250 }, Next = { teamW = 280 } }, profilePin = {} })
+	HB.Profiles.Pick("Healer")
+	HB.Profiles.Pick(nil)
+	HB.Profiles.Pick("Healer")
+	HB.Unlock.Open()
+	HB.Profiles.SetFor("leader", "Next")
+	HaploBoxDB.profilePin = {}   -- the pick goes: an automatic switch to Next waits
+	HB.Profiles.Check()
+	eq(HB.Profiles.WaitingFor(), "unlock", "waits for unlock mode")
+	deliver(crafted(9999999975, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
+	clickPopup(1)
+	eq(HaploBoxDB.profiles.Healer.teamW, 310, "the batch written whole")
+	eq(HaploBoxDB.profileBackup.profiles.Healer.before.teamW, 250, "the backup holds the old content")
+	eq(HB.Profiles.Active(), "Next", "then the waiting switch, once")
+	eq(HB.Unlock.IsActive(), false, "unlock mode closed")
 end)
 
 test("positions with other point pairs land in the same place on another window", function()
@@ -250,15 +370,6 @@ test("a big batch to two toons at the real sending pace arrives whole after more
 	eq(#HB.ProfileOffer().batch.order, 40, "complete")
 end)
 
-test("undo leaves a profile alone when a layout share came since, even with the same values", function()
-	asHaplo({ profiles = { Healer = { teamW = 250 } } })
-	deliver(crafted(9999999960, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
-	clickPopup(1)
-	HaploBoxDB.profiles.Healer.uiBackup = { teamW = { value = 310 } }  -- a share that changed nothing visible
-	HB.UndoReceivedProfiles()
-	eq(HaploBoxDB.profiles.Healer.teamW, 310, "kept")
-	eq(HaploBoxDB.profiles.Healer.uiBackup.teamW.value, 310, "its undo kept")
-end)
 
 test("an older profile named like a command word is named and left out; the rest go", function()
 	W.me = "Elya"

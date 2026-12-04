@@ -20,9 +20,8 @@ P.WIDTHS = { "biggest", 0, 1280, 1600, 1920, 2560 }
 local BIGGEST = "biggest"
 local MAX_NAME = 32
 local ACCOUNT = {
-	-- shareNewest and shareLastId: left by the removed layout share, kept out of profiles
 	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
-	shareNewest = true, shareLastId = true, classCache = true, spellMacros = true, nodeNames = true,
+	classCache = true, spellMacros = true, nodeNames = true,
 	profileShareLastId = true, profileShareNewest = true, profileBackup = true, profilesSeeded = true,
 }
 P.ACCOUNT = ACCOUNT
@@ -30,6 +29,7 @@ P.ACCOUNT = ACCOUNT
 local active, why = DEFAULT, "no role"
 local waiting = false  -- a switch waits: for the end of combat, or for unlock mode to close
 local waitFor          -- "combat" or "unlock" while waiting
+local holding = 0      -- > 0: profiles are being written; an automatic switch waits for the end
 
 local function root() return HaploBoxDB end
 local function store()
@@ -292,7 +292,19 @@ local function seed()
 end
 
 -- At load, before any part starts: the parts start with this profile's switches.
+-- What the removed layout share left in older saved settings: its undo copy in each
+-- profile and its message counters. Only these three keys; safe to run every load.
+local function dropLegacy()
+	local r = root()
+	r.shareNewest, r.shareLastId = nil, nil
+	rawset(r, "uiBackup", nil)
+	for _, t in pairs(store()) do
+		if type(t) == "table" then rawset(t, "uiBackup", nil) end
+	end
+end
+
 function P.Start()
+	dropLegacy()
 	seed()
 	local name, reason = P.Wanted()
 	local t = tableOf(name)
@@ -308,6 +320,7 @@ function P.CombatEnded() if waiting then P.Check() end end  -- Core, before the 
 -- profiles), which switches at once; any other switch waits while unlock mode is open.
 function P.Check(byUser)
 	if not HB.db or not HaploBoxDB then return end
+	if holding > 0 then return end   -- in the middle of writing profiles: the writer checks after
 	mainChanged()
 	local name, reason = P.Wanted()
 	if name == active then
@@ -461,18 +474,59 @@ end
 local function views() if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end end
 
 -- puts content in place of a profile's settings (account things stay)
+-- Runs fn while profiles are written: no automatic switch comes in between (one that
+-- waits is looked at by the caller afterwards). Errors are raised again after.
+function P.Hold(fn, ...)
+	holding = holding + 1
+	local ok, a, b = pcall(fn, ...)
+	holding = holding - 1
+	if not ok then error(a, 0) end
+	return a, b
+end
+
 local function replace(name, content)
-	local before = name == active and values()
+	local isActive = name == active
+	-- unlock mode closes on the profile as it was, before anything is written
+	if isActive and HB.Unlock and HB.Unlock.IsActive() then P.Hold(HB.Unlock.Close) end
+	local before = isActive and values()
 	local t = tableOf(name)
 	for k in pairs(t) do
 		if not ACCOUNT[k] then t[k] = nil end
 	end
 	for k, v in pairs(content) do t[k] = v end
 	if before then
-		if HB.Unlock and HB.Unlock.IsActive() then HB.Unlock.Close() end
 		HB.FillDefaults(t)
 		HB.print("profile |cffffff00" .. name .. "|r changed" .. settle(before))
 	end
+	if waiting then P.Check() end   -- a switch that waited for unlock mode (inside P.Hold: the caller's)
+end
+
+-- The received-profiles undo record follows a renamed profile (new) and forgets a
+-- deleted one (new nil). A stale record under the new name is dropped either way.
+local function rekeyBackup(old, new)
+	local b = root().profileBackup
+	if type(b) ~= "table" or old == new then return end
+	if type(b.profiles) == "table" then
+		local e = b.profiles[old]
+		b.profiles[old] = nil
+		if new then b.profiles[new] = e end   -- a stale record under the new name goes
+	end
+	if type(b.roles) == "table" then
+		for role, e in pairs(b.roles) do
+			if type(e) ~= "table" then
+				b.roles[role] = nil
+			else
+				-- stale references to the new name (no such profile until now) go first
+				if new and e.wrote == new then e.wrote = nil end
+				if new and e.before == new then e.before = false end
+				if e.wrote == old then e.wrote = new end
+				if e.before == old then e.before = new or false end
+				if e.wrote == nil then b.roles[role] = nil end
+			end
+		end
+	end
+	local function empty(t) return type(t) ~= "table" or next(t) == nil end
+	if empty(b.profiles) and empty(b.roles) then root().profileBackup = nil end
 end
 
 -- Each returns the profile's name, or nil and why not.
@@ -495,6 +549,8 @@ function P.Rename(old, new)
 	new = cleanName(new)
 	if not new then return nil, BAD_NAME end
 	if taken(new, old) then return nil, "that name is taken" end
+	if new == old then return new end   -- the same name: nothing to do
+	rekeyBackup(old, new)   -- first: an error there leaves the profile as it was
 	local s = store()
 	s[old], s[new] = nil, s[old]
 	for _, key in ipairs({ "profileFor", "profilePin" }) do
@@ -509,6 +565,7 @@ function P.Delete(name)
 	if InCombatLockdown() then return nil, "not in combat" end
 	if name == DEFAULT then return nil, "Default cannot be deleted" end
 	if not exists(name) then return nil, "no profile " .. tostring(name) end
+	rekeyBackup(name, nil)
 	store()[name] = nil
 	for _, key in ipairs({ "profileFor", "profilePin" }) do
 		for k, v in pairs(refs(key)) do if v == name then refs(key)[k] = nil end end
@@ -704,14 +761,6 @@ function P.Find(name)
 	if type(name) ~= "string" then return nil end
 	if name:lower() == DEFAULT:lower() then return DEFAULT end
 	for n in pairs(store()) do if n:lower() == name:lower() then return n end end
-end
-
--- a profile's layout share undo, left by an older HaploBox's layout share (nothing
--- writes a new one; profile undo keeps it intact): read, or set with a value
-function P.ShareUndo(name, ...)
-	if name == DEFAULT or not exists(name) then return nil end
-	if select("#", ...) > 0 then rawset(store()[name], "uiBackup", (...)) end
-	return rawget(store()[name], "uiBackup")
 end
 
 -- a role assignment as is (P.Check afterwards)

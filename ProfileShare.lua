@@ -217,23 +217,31 @@ local function apply(o)
 	local b = o.batch
 	local w, h = screen()
 	if not w then return end
+	-- replacing the profile in use: unlock mode closes first, so a resize still going is
+	-- undone before the backup reads that profile
+	for _, name in ipairs(b.order) do
+		if target(name) == P.Active() and HB.Unlock and HB.Unlock.IsActive() then P.Hold(HB.Unlock.Close) break end
+	end
 	local backup = { from = o.sender, profiles = {}, roles = {} }
 	for _, name in ipairs(b.order) do
 		local here = target(name)
-		backup.profiles[here] = { before = P.Content(here) or false, shareUndo = P.ShareUndo(here) }
+		backup.profiles[here] = { before = P.Content(here) or false }
 	end
 	for role in pairs(b.roles) do backup.roles[role] = { before = P.For(role) or false } end
-	for _, name in ipairs(b.order) do
-		local here = target(name)
-		fromFractions(b.profiles[name], w, h)
-		P.Put(here, b.profiles[name])
-		backup.profiles[here].wrote = P.Export(here)
-	end
-	for role, name in pairs(b.roles) do
-		P.SetFor(role, target(name))
-		backup.roles[role].wrote = target(name)
-	end
-	HB.db.profileBackup = backup
+	-- the whole batch is written before any automatic switch may come
+	P.Hold(function()
+		for _, name in ipairs(b.order) do
+			local here = target(name)
+			fromFractions(b.profiles[name], w, h)
+			P.Put(here, b.profiles[name])
+			backup.profiles[here].wrote = P.Export(here)
+		end
+		for role, name in pairs(b.roles) do
+			P.SetFor(role, target(name))
+			backup.roles[role].wrote = target(name)
+		end
+		HB.db.profileBackup = backup
+	end)
 	P.Check(true)
 	HB.print("profiles from |cffffff00" .. HB.ShortName(o.sender) .. "|r taken: " .. table.concat(b.order, ", ")
 		.. " (|cffffff00/hb profile undo|r puts back what they replaced)")
@@ -333,23 +341,28 @@ function HB.UndoReceivedProfiles()
 	if type(b) ~= "table" then HB.print("no received profiles to undo") return end
 	if InCombatLockdown() then HB.print("not in combat") return end
 	local kept = {}
-	for role, e in pairs(b.roles or {}) do
-		if P.For(role) == e.wrote then P.SetFor(role, e.before or nil) else kept[#kept + 1] = role end
+	-- undoing the profile in use: unlock mode closes first, so a resize still going is
+	-- undone before the edited-since check reads that profile
+	if type(b.profiles) == "table" and b.profiles[P.Active()] and HB.Unlock and HB.Unlock.IsActive() then
+		P.Hold(HB.Unlock.Close)
 	end
-	for name, e in pairs(b.profiles or {}) do
-		-- changed, or a layout share of an older HaploBox came since (no longer sent)
-		if P.Export(name) ~= e.wrote or P.ShareUndo(name) ~= nil then
-			kept[#kept + 1] = name
-		elseif e.before then
-			P.Put(name, P.Clean(e.before))
-			P.ShareUndo(name, e.shareUndo)
-		elseif P.Used(name) then
-			kept[#kept + 1] = name
-		else
-			P.Put(name, nil)
+	P.Hold(function()
+		for role, e in pairs(b.roles or {}) do
+			if P.For(role) == e.wrote then P.SetFor(role, e.before or nil) else kept[#kept + 1] = role end
 		end
-	end
-	HB.db.profileBackup = nil
+		for name, e in pairs(b.profiles or {}) do
+			if P.Export(name) ~= e.wrote then   -- changed since: kept
+				kept[#kept + 1] = name
+			elseif e.before then
+				P.Put(name, P.Clean(e.before))
+			elseif P.Used(name) then
+				kept[#kept + 1] = name
+			else
+				P.Put(name, nil)
+			end
+		end
+		HB.db.profileBackup = nil
+	end)
 	P.Check(true)
 	HB.print("received profiles undone" .. (#kept > 0 and ("; kept as changed since: " .. table.concat(kept, ", ")) or ""))
 end
