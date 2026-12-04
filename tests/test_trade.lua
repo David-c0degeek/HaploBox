@@ -577,3 +577,20 @@ test("unreadable bags after every need is met say so, not 'none to spare'", func
 	eq(W.trade[3], nil, "nothing given")
 	eq(status():find("Cannot read") ~= nil, true, "says the bags cannot be read")
 end)
+
+test("water and food amounts follow the partner's class settings", function()
+	setup({ db = { giveWaterPRIEST = "40", tradeReserve = "0", tradeAutoFill = true },
+		bags = { [0] = { [1] = { id = WATER, count = 60 }, [2] = { id = FOOD, count = 40 } } } })
+	openTrade("Elya")
+	local water = 0
+	for _, t in pairs(W.trade) do if t.id == WATER then water = water + t.qty end end
+	eq(water, 40, "a priest set to 40 water gets 40")
+end)
+
+test("a class set to none gets none of that kind, also by hand", function()
+	setup({ db = { giveFoodWARRIOR = "0" } })
+	openTrade("Nyra")
+	give()
+	give()
+	eq(next(W.trade), nil, "a warrior set to no food gets nothing")
+end)

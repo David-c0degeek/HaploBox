@@ -45,7 +45,7 @@ checks the ones a tool can check; the review checks the rest.
 | A frame's rectangle in UIParent units | `HB.Unlock.RectOf(frame)` | Unlock.lua |
 | Check a saved position or size | `HB.Profiles.CheckLayout(key, value)` | Profiles.lua |
 | Move a frame in unlock mode | `HB.Unlock.Register(id, element)` | Unlock.lua |
-| Colours, fonts, borders | `HB.Style.Color`, `HB.Style.SetFont`, `HB.Style.Border` | Style.lua |
+| Colours, fonts, borders | `HB.Style.Color`, `HB.Style.SetFont` (and `HB.Style.UseFontObject` to go back to a shared font object), `HB.Style.Border` | Style.lua |
 | Buttons, switches, questions | `HB.UI.Button`, `HB.UI.Toggle`, `HB.UI.Ask` | Widgets.lua |
 
 Add a row when a new helper is shared by two or more files.

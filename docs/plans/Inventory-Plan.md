@@ -150,6 +150,7 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | 14 | `docs/plans/inventory/14-desk-item-merge.md` | Desk merges every account's item data on disk | 12 |
 | 15 | `docs/plans/inventory/15-delete-cheapest-item.md` | Delete the cheapest item | 10 |
 | 16 | `docs/plans/inventory/16-faster-loot.md` | Faster loot | 02, 03, 04, 05, 07, 09 |
+| 17 | `docs/plans/inventory/17-owner-requests.md` | Owner requests before item data (done before 10, D007) | 09 |
 
 ---
 
@@ -162,6 +163,7 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | D003 | 2026-12-04 | No compatibility code | No migrations, old-format readers, version-mismatch handling between toons, or kept-for-one-release paths until the first stable release; this removes the Hazards sound migration and the layout-share leftovers, and drops the cross-version saved-data guarantee: a rollback to v0.9.0 restores the code together with the saved files from that time (roadmap P003) | Owner: "the only one using this addon is me. and i always use latest" | 05, 06, roadmap P017 |
 | D004 | 2026-12-04 | Desk cleanup choices | Self-test to its own test exe (R1); Controls window and tray keep window assignment, Settings loses it (R2); WoWWindowKit migration and the WOB title pattern removed, "WoW n" titles kept (R3, R5); WindowManager split (R4) | Owner answers; Codex asked for R4 so R007 closes whole | 06-09 |
 | D005 | 2026-12-04 | Desk subject numbering | The Desk cleanup runs as subjects 06-09 (agreed in the pair as 06a-06d) | One subject file per review boundary | §3 |
+| D007 | 2026-12-04 | Owner requests before 10 | Per-class water and food amounts, bigger Mini Heal tiles, bigger decurse squares, and an easier layout setup for profiles (one layout per window type with a big/small preview in unlock mode) are done before subject 10 | Owner messages after the refactors closed | 17 |
 | D006 | 2026-12-04 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
 
 ---
@@ -187,6 +189,7 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | [ ] | 14 | `docs/plans/inventory/14-desk-item-merge.md` | TODO | agent: 1; product-owner: 2 | yes |
 | [ ] | 15 | `docs/plans/inventory/15-delete-cheapest-item.md` | TODO | agent: 1; product-owner: 1 | yes |
 | [ ] | 16 | `docs/plans/inventory/16-faster-loot.md` | TODO | agent: 1; product-owner: 1 | yes |
+| [ ] | 17 | `docs/plans/inventory/17-owner-requests.md` | IN PROGRESS (17.1 in review) | agent: 2; product-owner: 2 | yes |
 
 ---
 

@@ -8,15 +8,36 @@
 -- The full license text is in Licenses/Water-Dispenser-LICENSE.txt.
 local HB = HaploBox
 
+-- What a conjurer gives each class by default: one stack of each (Water Dispenser's
+-- defaults); the owner sets other amounts per class.
+local AMOUNTS = { "0", "20", "40", "60" }
+local AMOUNT_TEXT = { ["0"] = "none", ["20"] = "20", ["40"] = "40", ["60"] = "60" }
+local DEFAULTS = {
+	teamShowSupplies = true,  -- team frame: conjured water, food and healthstones per member
+	supplyAlert = true,       -- leader: a member who needs water or food is low (below 5) or out
+	tradeFill = true,         -- conjurer: Give and Conjure buttons by a trade with a team member
+	tradeAutoFill = true,     -- conjurer: fill that trade as soon as it opens
+	tradeReserve = "20",      -- mage: water and food of its own kept back (a second Give click goes past it)
+}
+-- give<Kind><CLASS>: water or food a conjurer gives that class; only classes that need it
+local GIVE_CLASSES = {
+	Water = { "PALADIN", "HUNTER", "PRIEST", "SHAMAN", "WARLOCK", "DRUID" },
+	Food = { "WARRIOR", "ROGUE", "PALADIN", "HUNTER", "PRIEST", "SHAMAN", "WARLOCK", "DRUID" },
+}
+local giveItems = {}
+for _, kind in ipairs({ "Water", "Food" }) do
+	for _, class in ipairs(GIVE_CLASSES[kind]) do
+		local key = "give" .. kind .. class
+		DEFAULTS[key] = "20"
+		giveItems[#giveItems + 1] = { key, "cycle", kind .. " for a " .. class:lower(), choices = AMOUNTS,
+			range = { 0, 120 }, text = AMOUNT_TEXT,
+			help = "What the trade fills in for this class. 20 (one stack) unless you change it; none gives no " .. kind:lower() .. ", also by hand." }
+	end
+end
+
 local M = HB.NewModule("supplies", {
 	title = "Water, food and healthstones",
-	defaults = {
-		teamShowSupplies = true,  -- team frame: conjured water, food and healthstones per member
-		supplyAlert = true,       -- leader: a member who needs water or food is low (below 5) or out
-		tradeFill = true,         -- conjurer: Give and Conjure buttons by a trade with a team member
-		tradeAutoFill = true,     -- conjurer: fill that trade as soon as it opens
-		tradeReserve = "20",      -- mage: water and food of its own kept back (a second Give click goes past it)
-	},
+	defaults = DEFAULTS,
 	options = {
 		frame = {
 			{ "teamShowSupplies", "toggle", "Conjured water, food and healthstones",
@@ -26,13 +47,14 @@ local M = HB.NewModule("supplies", {
 			{ "supplyAlert", "toggle", "Tell me when a member runs low on water or food", who = "leader",
 				help = "Below 5 and at 0, once each; only while a mage is in the team." },
 			{ "tradeFill", "toggle", "Mage and warlock: Give and Conjure buttons by a trade with a team member",
-				help = "Give puts one stack per click (water 20, food 20, one healthstone, as the member needs), and one more stack of water or food once they have that; Conjure makes more. When only your reserve is left, a second Give click gives from it anyway, in that trade only. You still accept the trade yourself." },
+				help = "Give puts one stack per click (water and food as set per class under Amounts to give, 20 each unless you change it; one healthstone), and one more stack of water or food once they have that; Conjure makes more. When only your reserve is left, a second Give click gives from it anyway, in that trade only. You still accept the trade yourself." },
 			{ "tradeAutoFill", "toggle", "Fill the trade as soon as it opens",
 				help = "What the member needs goes in by itself, in a rank they can use; Give adds more by hand. Never in combat; you still accept." },
 			{ "tradeReserve", "cycle", "Mage: keep this much water and food of my own", choices = { "0", "10", "20", "40" },
 				range = { 0 },   -- presets; a profile may hold any other whole number (a big one keeps everything)
 				text = { ["0"] = "none", ["10"] = "10", ["20"] = "20", ["40"] = "40" } },
 		},
+		give = giveItems,
 	},
 })
 
@@ -182,7 +204,15 @@ end
 -- into one empty trade slot. Conjure: secure buttons that only conjure. Accepting the
 -- trade stays the player's own click. Every click re-checks the trade, the partner,
 -- the bag slot and the cursor; nothing happens on its own.
-local GIVE = { water = 20, food = 20, stones = 1 }   -- Water Dispenser's defaults (the owner's choice)
+-- How much of a kind this class gets: the class's setting for water and food (20 for a
+-- class with no setting of its own), one healthstone.
+local STACK = 20
+local function giveAmount(class, kind)
+	if kind == "stones" then return 1 end
+	local v = HB.db["give" .. (kind == "water" and "Water" or "Food") .. class]
+	if v == nil then return STACK end
+	return math.max(0, math.floor(tonumber(v) or STACK))
+end
 local function reserve() return math.max(0, math.floor(tonumber(HB.db.tradeReserve) or 20)) end
 local CONJURE = {  -- [spellId] = item rank's use level, highest first per kind
 	water = { { 468766, 55 }, { 10140, 55 }, { 10139, 45 }, { 10138, 35 }, { 6127, 25 }, { 5506, 15 }, { 5505, 5 }, { 5504, 1 } },
@@ -405,8 +435,8 @@ local function give(byHand)
 	end
 	-- what the member needs, kind by kind; a kind that cannot be given never stops the next
 	for _, kind in ipairs(MAKES[myClass() or ""] or {}) do
-		local want = needs(class, kind) and GIVE[kind] or 0
-		if kind == "stones" then want = (class ~= "WARLOCK") and GIVE.stones or 0 end
+		local want = needs(class, kind) and giveAmount(class, kind) or 0
+		if kind == "stones" then want = (class ~= "WARLOCK") and giveAmount(class, kind) or 0 end
 		local need = want - have[kind]
 		if need > 0 and (kind == "water" or kind == "food") then
 			local take, why = overReserve(kind, need)
@@ -425,14 +455,14 @@ local function give(byHand)
 		-- one more stack of what I can give, the kind with fewer in the trade first
 		local kinds = {}
 		for _, kind in ipairs(MAKES[myClass() or ""] or {}) do
-			if (kind == "water" or kind == "food") and needs(class, kind) then kinds[#kinds + 1] = kind end
+			if (kind == "water" or kind == "food") and needs(class, kind) and giveAmount(class, kind) > 0 then kinds[#kinds + 1] = kind end
 		end
 		table.sort(kinds, function(a, b)
 			if have[a] ~= have[b] then return have[a] < have[b] end
 			return a == "water" and b ~= "water"
 		end)
 		for _, kind in ipairs(kinds) do
-			local more, why = overReserve(kind, GIVE[kind])   -- 0 when unread, held or none
+			local more, why = overReserve(kind, STACK)   -- 0 when unread, held or none
 			if why == "unread" then unread = true end
 			if more > 0 then
 				local r = place(kind, more, lvl, session, empty, true)

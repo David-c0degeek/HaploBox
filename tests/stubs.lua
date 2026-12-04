@@ -234,6 +234,7 @@ local frameMethods = {
 		return true
 	end,
 	CopyFontObject = function(self, other) self.font, self.fontSize, self.fontFlags = other:GetFont() end,
+	SetFontObject = function(self, name) self.fontObject, self.font, self.fontSize, self.fontFlags = name, nil, nil, nil end,
 	GetEffectiveScale = function(self) return self.scale or 1 end,
 	SetScale = function(self, v) self.scale = v end,
 	-- W.textWidth(text): a width model for layout tests; else 10

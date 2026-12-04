@@ -176,6 +176,8 @@ end
 -- ---------------------------------------------------------------- sizes
 local MIN_W, MAX_W, MIN_H, MAX_H = 150, 500, 28, 70
 local MINI_MIN_W = 90
+local TILE_MAX_W, TILE_MAX_H = 900, 200   -- Mini Heal and simple tiles may grow much bigger than main rows
+local TILE_TEXT_H = 46   -- tile height the tile text was drawn for; taller tiles scale it up
 local SIMPLE_MIN_H = 18
 -- Main, Mini Heal or Simple view. "applied" is the layout the rows have now; HB.db.teamFrameView
 -- is the one asked for. They differ only while a change waits for the end of combat,
@@ -218,13 +220,13 @@ local function sizeKeys()
 	return "teamW", "teamRowH"
 end
 local function rowW()
-	if simple() then return dim(HB.db.teamSimpleW, MINI_MIN_W, MAX_W, 140) end
-	if mini() then return dim(HB.db.teamMiniW, MINI_MIN_W, MAX_W, 180) end
+	if simple() then return dim(HB.db.teamSimpleW, MINI_MIN_W, TILE_MAX_W, 140) end
+	if mini() then return dim(HB.db.teamMiniW, MINI_MIN_W, TILE_MAX_W, 180) end
 	return dim(HB.db.teamW, MIN_W, MAX_W, 250)
 end
 local function rowH()
-	if simple() then return dim(HB.db.teamSimpleH, SIMPLE_MIN_H, MAX_H, 24) end
-	if mini() then return dim(HB.db.teamMiniH, MIN_H, MAX_H, 46) end
+	if simple() then return dim(HB.db.teamSimpleH, SIMPLE_MIN_H, TILE_MAX_H, 24) end
+	if mini() then return dim(HB.db.teamMiniH, MIN_H, TILE_MAX_H, 46) end
 	return dim(HB.db.teamRowH, MIN_H, MAX_H, 38)
 end
 local function boxW() return mini() and 0 or BOX_W end
@@ -296,6 +298,18 @@ local function bar(parent, fg, bg)
 	return b
 end
 
+-- Name and health text: their font objects, scaled up on a tile taller than the one
+-- they were drawn for (h 0: main rows, the plain font objects).
+local function tileText(r, h)
+	local k = math.min(h / TILE_TEXT_H, 3)
+	for fs, object in pairs({ [r.nameText] = "HaploBoxGameFontNormal", [r.pctText] = "HaploBoxGameFontHighlightSmall" }) do
+		local base = k > 1 and _G[object] or nil
+		local size = base and select(2, base:GetFont())
+		if size then HB.Style.SetFont(fs, math.floor(size * k + 0.5), "OUTLINE")
+		else HB.Style.UseFontObject(fs, object) end
+	end
+end
+
 -- Sizes and anchors that depend on the row size. Out of combat only (rows are secure).
 local function sizeRow(r)
 	local W, H, FH = rowW(), rowH(), fullH()
@@ -320,6 +334,7 @@ local function sizeRow(r)
 		r.nameText:SetWidth(math.floor(W * 0.45))
 	end
 	r.nameText:SetDrawLayer("OVERLAY")
+	tileText(r, small and H or 0)
 	r.nameText:SetShown(not small or simple() or HB.db.teamMiniNames and true or false)
 	r.power:SetShown(not small)
 	r.focusText:SetShown(not small)
@@ -1467,15 +1482,18 @@ M.unlock = {
 	resize = {
 		start = function()
 			local wKey, hKey = sizeKeys()
+			-- the corner moves by every tile along the frame: across a row in a row, down a column
+			local n = math.max(1, shownRows())
 			sizing = { wKey = wKey, hKey = hKey, w = rowW(), h = rowH(), oldW = HB.db[wKey], oldH = HB.db[hKey],
-				n = math.max(1, shownRows()) }
+				nW = horizontal() and n or 1, nH = horizontal() and 1 or n }
 		end,
 		-- dx, dy: how far the corner moved, in UIParent units (y up)
 		drag = function(dx, dy)
 			if InCombatLockdown() or not sizing or not container then return end
 			local k = toOwn()
-			HB.db[sizing.wKey] = math.floor(math.min(MAX_W, math.max(mini() and MINI_MIN_W or MIN_W, sizing.w + dx * k)) + 0.5)
-			HB.db[sizing.hKey] = math.floor(math.min(MAX_H, math.max(simple() and SIMPLE_MIN_H or MIN_H, sizing.h - dy * k / sizing.n)) + 0.5)
+			local maxW, maxH = mini() and TILE_MAX_W or MAX_W, mini() and TILE_MAX_H or MAX_H
+			HB.db[sizing.wKey] = math.floor(math.min(maxW, math.max(mini() and MINI_MIN_W or MIN_W, sizing.w + dx * k / sizing.nW)) + 0.5)
+			HB.db[sizing.hKey] = math.floor(math.min(maxH, math.max(simple() and SIMPLE_MIN_H or MIN_H, sizing.h - dy * k / sizing.nH)) + 0.5)
 			sizeContainer()
 		end,
 		stop = function() sizing = nil end,

@@ -117,6 +117,12 @@ function S.SetFont(fs, size, flags, kind)
 	setFace(fs, S.Font(kind), size, flags)
 end
 
+-- Back to a shared font object (which follows the player's choice by itself).
+function S.UseFontObject(fs, name)
+	tracked[fs] = nil
+	fs:SetFontObject(name)
+end
+
 -- Re-applies the player's choice to the font objects and every tracked string.
 -- Runs once the settings are loaded and after a style setting changes.
 function S.Apply()

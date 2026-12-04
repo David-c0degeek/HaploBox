@@ -108,3 +108,45 @@ test("the view is local: switching sends nothing", function()
 	advance(2)
 	eq(#W.sent, 0, "no addon message")
 end)
+
+local function resize(dx, dy)
+	UIParent:SetSize(1600, 896)
+	HB.Unlock.Open()
+	local g = HB.Test.UnlockMover("teamframe").grip
+	W.cursorX, W.cursorY = 0, 0
+	g.scripts.OnMouseDown(g)
+	W.cursorX, W.cursorY = dx, dy
+	g.scripts.OnUpdate(g)
+	g.scripts.OnMouseUp(g)
+	HB.Unlock.Close()
+	UIParent.width, UIParent.height = nil, nil
+end
+
+test("Mini Heal tiles grow far past the main rows' limit; main rows keep theirs", function()
+	setup({ teamFrameView = "mini" })
+	resize(2000, -2000)
+	eq(HB.db.teamMiniW, 900, "tile width up to 900")
+	eq(HB.db.teamMiniH, 200, "tile height up to 200")
+	HB.SetOption("teamFrameView", "main")
+	resize(2000, -2000)
+	eq(HB.db.teamW, 500, "main width still stops at 500")
+	eq(HB.db.teamRowH, 70, "main height still stops at 70")
+end)
+
+test("a resize of Mini Heal in a row splits the width over the tiles, not the height", function()
+	setup({ teamFrameView = "mini", teamMiniRow = true, teamMiniW = 100, teamMiniH = 46 })
+	resize(90, -30)   -- three tiles side by side, one row high
+	eq(HB.db.teamMiniW, 130, "each tile gets a third of the width")
+	eq(HB.db.teamMiniH, 76, "the one row gets all the height")
+end)
+
+test("tall tiles get bigger name and health text, and main rows the plain fonts again", function()
+	local r = setup({ teamFrameView = "mini", teamMiniH = 92 })
+	local base = select(2, HaploBoxGameFontHighlightSmall:GetFont())
+	eq(r.pctText.fontSize, base * 2, "twice as tall: twice the text")
+	HB.SetOption("teamFrameView", "main")
+	eq(r.pctText.fontObject, "HaploBoxGameFontHighlightSmall", "main: the shared font again")
+	eq(r.pctText.fontSize, nil, "no size of its own")
+	HB.SetOption("teamFrameView", "mini")
+	HB.SetOption("teamMiniH", 46)
+end)

@@ -33,9 +33,9 @@ local M = HB.NewModule("dispels", {
 			{ "decurseBar", "toggle", "Decurse bar: one button per team member",
 				help = "Shown when this character knows a cure (a warlock: while the Felhunter is out, Devour Magic). Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
 			{ "decurseVertical", "toggle", "Decurse bar as a column" },
-			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64" },
-				range = { 12, 96 },   -- presets; a profile may hold another size the bar can draw
-				text = { ["16"] = "16", ["20"] = "20", ["28"] = "28", ["36"] = "36", ["48"] = "48", ["64"] = "64" },
+			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64", "80", "96", "128" },
+				range = { 12, 160 },   -- presets; a profile may hold another size the bar can draw
+				text = { ["16"] = "16", ["20"] = "20", ["28"] = "28", ["36"] = "36", ["48"] = "48", ["64"] = "64", ["80"] = "80", ["96"] = "96", ["128"] = "128" },
 				help = "Bigger squares are easier to click. Per profile, so followers can have big ones." },
 		},
 	},
@@ -262,7 +262,7 @@ local MAX = 5
 local bar, header
 local kids = {}
 local GAP = 2   -- plain squares, no names (the tooltip names the unit)
-local function size() return math.max(12, math.min(96, math.floor(tonumber(HB.db.decurseSize) or 20))) end
+local function size() return math.max(12, math.min(160, math.floor(tonumber(HB.db.decurseSize) or 20))) end
 local function edge(sz) return sz >= 36 and 3 or 2 end
 
 -- The outer edge shows the class colour of whoever the button casts on now (also in
