@@ -9,7 +9,9 @@ local HB = HaploBox
 
 local KINDS = { "damage", "healing", "deaths", "threat" }
 local KIND_TEXT = { damage = "Damage", healing = "Healing", deaths = "Deaths", threat = "Threat" }
-local MAXWIN, ROWS, WIDTH, ROWH, TITLEH = 3, 8, 200, 14, 16
+local MAXWIN, ROWS, WIDTH, ROWH, TITLEH = 3, 8, 200, 14, 16   -- ROWS, WIDTH: a window's default size
+local B = HB.Profiles.METER                                       -- resize bounds (unlock mode)
+local MINROWS, MAXROWS, MINW, MAXW = B.minRows, B.maxRows, B.minW, B.maxW
 
 local M = HB.NewModule("meters", {
 	title = "Meters (damage, healing, deaths, threat)",
@@ -18,13 +20,15 @@ local M = HB.NewModule("meters", {
 		meterKind1 = "damage", meterKind2 = "healing", meterKind3 = "threat",
 		meterSeg1 = "current", meterSeg2 = "current", meterSeg3 = "current",
 		meterPos1 = nil, meterPos2 = nil, meterPos3 = nil,   -- { left, top } in UIParent units
+		meterW1 = nil, meterW2 = nil, meterW3 = nil,         -- width; nil: the default (resized in unlock mode)
+		meterRows1 = nil, meterRows2 = nil, meterRows3 = nil, -- rows shown; nil: the default
 		meterAggroAlert = true,
 	},
 	options = {
 		combat = {
 			{ "meterWindows", "cycle", "Meter windows", choices = { "0", "1", "2", "3" },
 				text = { ["0"] = "none", ["1"] = "1", ["2"] = "2", ["3"] = "3" },
-				help = "Only in the main game window. Click a window's title for damage, healing, deaths or threat; right-click for this fight or all fights. Move them in unlock mode." },
+				help = "Only in the main game window. Click a window's title for damage, healing, deaths or threat; right-click for this fight or all fights. Move and resize them in unlock mode." },
 			{ "meterKind1", "cycle", "Meter window 1 shows", choices = KINDS, text = KIND_TEXT },
 			{ "meterSeg1", "cycle", "Meter window 1 counts", choices = { "current", "overall" }, text = { current = "this fight", overall = "all fights" } },
 			{ "meterKind2", "cycle", "Meter window 2 shows", choices = KINDS, text = KIND_TEXT },
@@ -140,7 +144,7 @@ local function paintMeter(w, kind, seg)
 	if src then
 		local top, max = src[1], nil
 		if type(top) == "table" then max = top.totalAmount end
-		for i = 1, math.min(ROWS, n) do
+		for i = 1, math.min(w.n, n) do
 			local e, row = src[i], w.rows[i]
 			if type(e) == "table" then
 				shown = i
@@ -166,7 +170,7 @@ local function paintMeter(w, kind, seg)
 			end
 		end
 	end
-	for i = shown + 1, ROWS do w.rows[i]:Hide() end
+	for i = shown + 1, MAXROWS do w.rows[i]:Hide() end
 	-- the damage window also says who died in this fight
 	if kind == "damage" then
 		local dsrc, dn = sources("deaths", seg)
@@ -200,9 +204,9 @@ local function paintThreat(w)
 	if allPlain then
 		table.sort(list, function(a, b) return (tonumber(a.scaled) or 0) > (tonumber(b.scaled) or 0) end)
 	end
-	for i = 1, ROWS do
+	for i = 1, MAXROWS do
 		local e, row = list[i], w.rows[i]
-		if e then
+		if e and i <= w.n then
 			local _, class = UnitClass(e.unit)
 			local r, g, b = HB.Style.ClassColor(not secret(class) and class or nil)
 			nameInto(row.left, HB.UnitIdent(e.unit) or "?")
@@ -229,7 +233,7 @@ local function paint(i)
 	w.title:SetText(KIND_TEXT[kind] .. (kind ~= "threat" and (seg == "overall" and " - all fights" or " - this fight") or ""))
 	local ok = pcall(kind == "threat" and paintThreat or paintMeter, w, kind, seg)
 	if not ok then   -- nothing half-painted stays: rows and the death line go
-		for r = 1, ROWS do w.rows[r]:Hide() end
+		for r = 1, MAXROWS do w.rows[r]:Hide() end
 		w.foot:SetText("")
 		w.foot:Hide()
 	end
@@ -253,13 +257,69 @@ function HB.MeterTitleClick(i, button)
 	end
 end
 
+local function clamp(v, lo, hi) return math.min(hi, math.max(lo, v)) end
+local function height(n) return TITLEH + n * ROWH + 16 end
+
+-- the saved top-left corner of window i, or nil (the default place)
+local function savedCorner(i)
+	local p = HB.db["meterPos" .. i]
+	if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) then return p[1], p[2] end
+end
+-- where a window of this size may stand: the corner moved onto the screen (the saved
+-- corner itself is never rewritten)
+local function onScreen(l, t, wd, h)
+	local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+	if sw then l = clamp(l, 0, math.max(0, sw - wd)) end
+	if sh then t = clamp(t, math.min(h, sh), sh) end
+	return l, t
+end
+-- the largest size that keeps a window standing at corner l, t on the screen (its
+-- corner grip reachable), never below the minimum. No corner: the bounds alone.
+local function caps(l, t)
+	local maxW, maxN = MAXW, MAXROWS
+	if l then
+		l, t = onScreen(l, t, MINW, height(MINROWS))
+		local sw = UIParent:GetWidth()
+		if sw then maxW = math.max(MINW, math.min(maxW, math.floor(sw - l))) end
+		maxN = math.max(MINROWS, math.min(maxN, math.floor((t - TITLEH - 16) / ROWH)))
+	end
+	return maxW, maxN
+end
+-- a width and row count within the bounds and the room at corner l, t
+local function fit(wd, n, l, t)
+	local maxW, maxN = caps(l, t)
+	return clamp(wd, MINW, maxW), clamp(n, MINROWS, maxN)
+end
+-- window i's width and row count from the profile
+local function dims(i)
+	local wd, n = tonumber(HB.db["meterW" .. i]), tonumber(HB.db["meterRows" .. i])
+	wd = (wd and wd == wd) and math.floor(wd + 0.5) or WIDTH
+	n = (n and n == n) and math.floor(n + 0.5) or ROWS
+	return fit(wd, n, savedCorner(i))
+end
+
 local function place(i)
 	local w = windows[i]
 	if not w then return end
 	w:ClearAllPoints()
-	local p = HB.db["meterPos" .. i]
-	if p and p[1] and p[2] then w:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", p[1], p[2])
+	local l, t = savedCorner(i)
+	if l then
+		local wd, n = dims(i)
+		w:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", onScreen(l, t, wd, height(n)))
 	else w:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -20 - (i - 1) * (WIDTH + 8), 220) end
+end
+
+-- the window's size and its rows' width; rows past the count are hidden
+local function layout(i)
+	local w = windows[i]
+	if not w then return end
+	local wd, n = dims(i)
+	w.n = n
+	w:SetSize(wd, height(n))
+	for r = 1, MAXROWS do
+		w.rows[r]:SetWidth(wd - 4)
+		if r > n then w.rows[r]:Hide() end
+	end
 end
 
 local function create(i)
@@ -277,7 +337,7 @@ local function create(i)
 	w.title = title:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
 	w.title:SetPoint("LEFT", title, "LEFT", 6, 0)
 	w.rows = {}
-	for r = 1, ROWS do
+	for r = 1, MAXROWS do
 		local row = CreateFrame("Frame", nil, w)
 		row:SetSize(WIDTH - 4, ROWH - 1)
 		row:SetPoint("TOPLEFT", w, "TOPLEFT", 2, -TITLEH - (r - 1) * ROWH)
@@ -294,6 +354,7 @@ local function create(i)
 	w.foot = w:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontDisableSmall")
 	w.foot:SetPoint("BOTTOMLEFT", w, "BOTTOMLEFT", 6, 3)
 	windows[i] = w
+	layout(i)
 	place(i)
 	return w
 end
@@ -306,6 +367,7 @@ local function update()
 	if not M.enabled then return end
 	local n = wanted()
 	for i = 1, MAXWIN do
+		if windows[i] then layout(i) place(i) end   -- a profile switch may bring other sizes and corners
 		if i <= n or (previewing and HB.Profiles.IsMainWindow() and i <= math.max(n, 1)) then create(i):Show()
 		elseif windows[i] then windows[i]:Hide() end
 	end
@@ -381,13 +443,67 @@ local function paintSoon()
 end
 
 -- ---------------------------------------------------------------- unlock
+local sizing   -- a resize in progress: the window, its start size and the saved values before it
 local function unlockElement(i)
+	local wKey, nKey, pKey = "meterW" .. i, "meterRows" .. i, "meterPos" .. i
 	return {
 		title = "Meter " .. i,
 		frame = function() return windows[i] end,
-		place = function(left, top) HB.db["meterPos" .. i] = { left, top } place(i) end,
-		reset = function() HB.db["meterPos" .. i] = nil place(i) end,
+		-- a move may give the window room for its saved size again
+		place = function(left, top) HB.db[pKey] = { left, top } layout(i) place(i) paint(i) end,
+		reset = function() HB.db[pKey], HB.db[wKey], HB.db[nKey] = nil, nil, nil layout(i) place(i) paint(i) end,
 		preview = function(on) previewing = on update() end,
+		resize = {
+			start = function()
+				local w = windows[i]
+				if not w then return end
+				local wd, n = dims(i)
+				sizing = { i = i, w = wd, n = n, oldW = rawget(HB.db, wKey), oldN = rawget(HB.db, nKey) }
+				-- the top-left corner stays put: a window still at its default place keeps
+				-- its current corner, saved on the first real change (undone by a cancel)
+				if not HB.db[pKey] then
+					local l, t = w:GetLeft(), w:GetTop()
+					if l and t then
+						local k = (w:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+						sizing.corner = { l * k, t * k }
+					end
+				end
+			end,
+			-- dx, dy: how far the corner moved, in UIParent units (y up). Nothing is saved
+			-- until the size really changes, so a click on the grip changes nothing.
+			drag = function(dx, dy)
+				if not sizing or sizing.i ~= i then return end
+				-- the size that fits at the corner the window will stand at
+				local l, t = savedCorner(i)
+				if not l and sizing.corner then l, t = sizing.corner[1], sizing.corner[2] end
+				local nw, nn = fit(math.floor(sizing.w + dx + 0.5), sizing.n + math.floor(-dy / ROWH + 0.5), l, t)
+				if not sizing.changed then
+					if nw == sizing.w and nn == sizing.n then return end   -- no room or no motion
+					sizing.changed = true
+					if sizing.corner then
+						sizing.madePos = true
+						HB.db[pKey] = sizing.corner
+					end
+				end
+				-- an axis left at its starting size keeps its saved value (a window held
+				-- smaller by the screen edge keeps its wish for when it moves inward)
+				HB.db[wKey] = nw ~= sizing.w and nw or sizing.oldW
+				HB.db[nKey] = nn ~= sizing.n and nn or sizing.oldN
+				layout(i)
+				place(i)
+				paint(i)
+			end,
+			stop = function() sizing = nil end,
+			cancel = function()
+				if not sizing or sizing.i ~= i then return end
+				HB.db[wKey], HB.db[nKey] = sizing.oldW, sizing.oldN
+				if sizing.madePos then HB.db[pKey] = nil end
+				sizing = nil
+				layout(i)
+				place(i)
+				paint(i)
+			end,
+		},
 	}
 end
 

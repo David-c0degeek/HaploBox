@@ -330,12 +330,18 @@ local frameMethods = {
 	-- positions only for points on UIParent's bottom-left corner (unlock mode)
 	GetLeft = function(self)
 		local p = self.point
+		if p and p[1] == "BOTTOMRIGHT" and p[2] == UIParent and p[3] == "BOTTOMRIGHT" and UIParent.width then
+			return UIParent.width + p[4] - (self.width or 0)
+		end
 		if not (p and p[2] == UIParent and p[3] == "BOTTOMLEFT") then return nil end
 		if p[1] == "CENTER" then return p[4] - (self.width or 0) / 2 end
 		return p[4]
 	end,
 	GetTop = function(self)
 		local p = self.point
+		if p and p[1] == "BOTTOMRIGHT" and p[2] == UIParent and p[3] == "BOTTOMRIGHT" and UIParent.width then
+			return p[5] + (self.height or 0)
+		end
 		if not (p and p[2] == UIParent and p[3] == "BOTTOMLEFT") then return nil end
 		if p[1] == "TOPLEFT" then return p[5] end
 		if p[1] == "CENTER" then return p[5] + (self.height or 0) / 2 end

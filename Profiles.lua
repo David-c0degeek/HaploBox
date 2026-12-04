@@ -360,6 +360,13 @@ local function frac(p)
 	if x and y then return { x = x, y = y } end
 end
 local function size(v) return finite(v, 1, 4000) end
+-- a meter window's size bounds: Meters resizes within them, import keeps only values inside
+P.METER = { minW = 120, maxW = 500, minRows = 3, maxRows = 20 }
+local function meterW(v) return finite(v, P.METER.minW, P.METER.maxW) end
+local function meterRows(v)
+	v = finite(v, P.METER.minRows, P.METER.maxRows)
+	return v and v == math.floor(v) and v or nil
+end
 -- { left, top } in UIParent units (the decurse bar, the meter windows)
 local function corner(p)
 	if type(p) ~= "table" then return nil end
@@ -374,6 +381,8 @@ local LAYOUT = {
 		local out = { buffs = frac(v.buffs), debuffs = frac(v.debuffs) }
 		if out.buffs or out.debuffs then return out end
 	end,
+	meterW1 = meterW, meterW2 = meterW, meterW3 = meterW,
+	meterRows1 = meterRows, meterRows2 = meterRows, meterRows3 = meterRows,
 	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size, teamSimpleW = size, teamSimpleH = size,
 }
 

@@ -350,3 +350,189 @@ test("a title click goes through the settings: an open settings page shows the n
 	eq(seg.value, "overall", "the open page follows")
 	eq(win(2).title.text, "Healing - all fights", "the window follows")
 end)
+
+local function many(n)
+	local t = {}
+	for i = 1, n do t[i] = { name = "P" .. i, totalAmount = 1000 - i, amountPerSecond = 1, classFilename = "MAGE" } end
+	return t
+end
+local function grip(i) return HB.Unlock.Mover("meter" .. (i or 1)).grip end
+local function drag(g, dx, dy)
+	W.cursorX, W.cursorY = 0, 0
+	g.scripts.OnMouseDown(g)
+	W.cursorX, W.cursorY = dx, dy
+	g.scripts.OnUpdate(g)
+end
+
+test("unlock mode: the corner grip resizes a meter: width and rows, the top-left corner stays", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ meter = { [0] = many(12), [2] = {}, [9] = {} } })
+	eq(win(1).width, 200, "default width")
+	eq(win(1).n, 8, "default rows")
+	HB.Unlock.Open()
+	local g = grip()
+	assert(g, "meter windows can be resized")
+	drag(g, 20, -28)
+	eq(HB.db.meterW1, 220, "wider, up to the screen edge (20 px)")
+	eq(HB.db.meterRows1, 10, "two rows more (14 each)")
+	eq(win(1).width, 220, "the window follows")
+	eq(win(1).height, 16 + 10 * 14 + 16, "and its height")
+	eq(shown(row(10)), true, "the 10th row shows")
+	eq(shown(row(11)), false, "the 11th does not")
+	local p = HB.db.meterPos1
+	assert(p, "the corner it stood at is saved")
+	eq(p[1], 1600 - 20 - 200, "its left edge before the resize")
+	g.scripts.OnMouseUp(g)
+	drag(g, -1000, 1000)
+	eq(HB.db.meterW1, 120, "no narrower than 120")
+	eq(HB.db.meterRows1, 3, "no fewer than 3 rows")
+	eq(shown(row(4)), false, "rows past 3 hidden")
+	g.scripts.OnMouseUp(g)
+	drag(g, 1000, -1000)
+	eq(HB.db.meterW1, 220, "no wider than the screen's right edge (1600 - 1380)")
+	eq(win(1).point[4] + win(1).width, 1600, "the grip stays on the screen")
+	eq(HB.db.meterRows1, 20, "no more than 20 rows")
+	eq(shown(row(12)), true, "all 12 sources show")
+	g.scripts.OnMouseUp(g)
+	HB.db.meterPos1 = { 100, 800 }
+	HB.UpdateMeters()
+	drag(g, 1000, -1000)
+	eq(HB.db.meterW1, 500, "moved inward: up to 500 wide")
+	g.scripts.OnMouseUp(g)
+	HB.db.meterPos1 = { 100, 100 }
+	HB.UpdateMeters()
+	eq(win(1).n, 4, "near the bottom: only the rows that fit (100 - 32) / 14")
+	eq(win(1).point[5] - win(1).height >= 0, true, "the bottom edge stays on the screen")
+	HB.Unlock.Close()
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("a click on the grip without a drag saves nothing", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup()
+	HB.Unlock.Open()
+	local g = grip()
+	drag(g, 0, 0)
+	g.scripts.OnMouseUp(g)
+	eq(rawget(HB.db, "meterW1"), nil, "no width saved")
+	eq(rawget(HB.db, "meterRows1"), nil, "no rows saved")
+	eq(HB.db.meterPos1, nil, "the default place stays")
+	eq(win(1).point[1], "BOTTOMRIGHT", "still at the default place")
+	drag(g, 400, 0)   -- rightward at the default place: 20 px of room
+	g.scripts.OnMouseUp(g)
+	HB.db.meterPos1, HB.db.meterW1, HB.db.meterRows1 = nil, nil, nil
+	HB.UpdateMeters()
+	HB.db.meterPos1 = { 1400, 600 }
+	HB.UpdateMeters()
+	drag(g, 300, 0)   -- already 200 wide at 1400: no room to the right
+	g.scripts.OnMouseUp(g)
+	eq(rawget(HB.db, "meterW1"), nil, "a clamped no-op writes no width")
+	eq(rawget(HB.db, "meterRows1"), nil, "nor rows")
+	HB.Unlock.Close()
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("a saved corner past the screen edge still shows the whole window; moving inward restores its size", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterPos1 = { 1599, 40 }, meterW1 = 300, meterRows1 = 12 } })
+	local w = win(1)
+	eq(w.width, 120, "only the minimum fits there")
+	eq(w.n, 3, "and the minimum rows")
+	eq(w.point[4] + w.width <= 1600, true, "the right edge on the screen")
+	eq(w.point[5] - w.height >= 0, true, "the bottom edge on the screen")
+	eq(HB.db.meterPos1[1], 1599, "the saved corner is not rewritten")
+	HB.Unlock.Open()
+	HB.Unlock.Mover("meter1").el.place(200, 700)
+	eq(w.width, 300, "moved inward: its saved width again")
+	eq(w.n, 12, "and its saved rows")
+	HB.Unlock.Close()
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("a resize cut short by combat restores the exact saved values, the default corner too", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup()
+	HB.Unlock.Open()
+	local g = grip()
+	drag(g, 10, -14)
+	eq(HB.db.meterW1, 210, "resizing")
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	eq(rawget(HB.db, "meterW1"), nil, "no width saved, as before")
+	eq(rawget(HB.db, "meterRows1"), nil, "no rows saved")
+	eq(HB.db.meterPos1, nil, "back to the default corner")
+	eq(win(1).width, 200, "the default size again")
+	eq(win(1).point[1], "BOTTOMRIGHT", "at the default place")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("each profile keeps its own meter sizes; a switch resizes an open window", function()
+	setup({ meter = { [0] = many(12), [2] = {}, [9] = {} } })
+	HB.db.meterW1, HB.db.meterRows1 = 300, 12
+	HB.UpdateMeters()
+	eq(win(1).width, 300, "sized")
+	local first = HB.Profiles.Active()
+	HB.Profiles.New("Small")
+	HB.Profiles.Pick("Small")
+	HB.db.meterW1, HB.db.meterRows1 = 150, 4
+	HB.Profiles.Pick(first)
+	advance(1)
+	eq(win(1).width, 300, "the first profile's width")
+	eq(win(1).n, 12, "and rows")
+	HB.Profiles.Pick("Small")
+	advance(1)
+	eq(win(1).width, 150, "the other profile's width")
+	eq(shown(row(5)), false, "rows from the bigger layout hidden")
+end)
+
+test("imported meter sizes are checked; out-of-range values are held to the bounds", function()
+	local c = HB.Profiles.Clean({ meterW1 = 260, meterRows2 = 6, meterW3 = "x", meterRows1 = 0 / 0 })
+	eq(c.meterW1, 260, "kept")
+	eq(c.meterRows2, 6, "kept")
+	eq(c.meterW3, nil, "not a number")
+	eq(c.meterRows1, nil, "not a number (NaN)")
+	c = HB.Profiles.Clean({ meterW1 = 5000, meterW2 = 100, meterRows1 = 21, meterRows2 = 2, meterRows3 = 4.5 })
+	eq(c.meterW1, nil, "wider than a resize allows: dropped")
+	eq(c.meterW2, nil, "narrower: dropped")
+	eq(c.meterRows1, nil, "too many rows: dropped")
+	eq(c.meterRows2, nil, "too few: dropped")
+	eq(c.meterRows3, nil, "not whole: dropped")
+	setup({ db = { meterW1 = 5000, meterRows1 = 99 } })
+	eq(win(1).width, 500, "held to 500")
+	eq(win(1).n, 20, "held to 20 rows")
+	-- a real export and import keeps sizes inside the bounds and drops the rest
+	local P = HB.Profiles
+	HB.db.meterW1, HB.db.meterRows1, HB.db.meterW2 = 260, 6, 400
+	eq(P.Import(P.Export(P.Active()), "Copy"), "Copy", "imported")
+	local got = P.Content("Copy")
+	eq(got.meterW1, 260, "width kept")
+	eq(got.meterRows1, 6, "rows kept")
+	eq(got.meterW2, 400, "the second window's width kept")
+	P.Import(P.Encode({ meterW1 = 9000, meterRows1 = 2.5, meterKind1 = "healing" }), "Bad")
+	local b = P.Content("Bad")
+	eq(b and b.meterW1, nil, "too wide: dropped on import")
+	eq(b and b.meterRows1, nil, "not whole: dropped on import")
+	P.Import(P.Encode({ meterKind1 = "healing" }), "Old")
+	eq(P.Content("Old").meterW1, nil, "an old profile without sizes stays on the defaults")
+end)
+
+test("a resize in one direction keeps the other direction's saved size", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterPos1 = { 200, 100 }, meterRows1 = 12 } })
+	eq(win(1).n, 4, "near the bottom: 4 of its 12 rows")
+	HB.Unlock.Open()
+	local g = grip()
+	drag(g, 60, -60)   -- wider and down: no room below
+	W.cursorX, W.cursorY = 60, 0   -- back up: only wider
+	g.scripts.OnUpdate(g)
+	g.scripts.OnMouseUp(g)
+	eq(HB.db.meterW1, 260, "the new width")
+	eq(HB.db.meterRows1, 12, "the rows wish kept")
+	HB.Unlock.Mover("meter1").el.place(200, 700)
+	eq(win(1).width, 260, "moved inward: the new width")
+	eq(win(1).n, 12, "and its 12 rows")
+	HB.Unlock.Close()
+	UIParent.width, UIParent.height = nil, nil
+end)
