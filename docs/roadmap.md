@@ -24,7 +24,7 @@ The addon index in D:/repos/HaploBox-refs/index lists every installed addon, wha
 - Keep it simple and do not repeat code. Events, comms, saved settings, options, styles and slash words live once in the core.
 - When several addons do the same thing, compare all of them and build on the best one. Code under all-rights-reserved licences is studied for ideas only. Syndicator and LegacyTracker source is never opened, because their licences forbid AI-derived use.
 - WoW Forever only (Interface 16001).
-- The game loads D:/repos/HaploBox (main) through a junction. It is never edited by the agent. Tag `v0.9.0` is the rollback point for the code; since P017 a rollback also needs the saved files from that time, because newer saved data is not read back by older code. `all-in-one` is merged into main only when the owner decides.
+- The game is meant to load D:/repos/HaploBox (main) through a junction (World of Warcraft/_forever_/Interface/AddOns/HaploBox); on 2026-12-04 it pointed at D:/repos/HaploBox-dev instead, so check its target before an in-game check. D:/repos/HaploBox is never edited by the agent. Tag `v0.9.0` is the rollback point for the code; since P017 a rollback also needs the saved files from that time, because newer saved data is not read back by older code. `all-in-one` is merged into main only when the owner decides.
 
 ## Plan table
 

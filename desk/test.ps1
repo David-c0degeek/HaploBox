@@ -24,9 +24,14 @@ foreach ($name in @($deskMutex, $legacyMutex)) {
 }
 
 $project = Join-Path $PSScriptRoot 'src\HaploBoxDesk\HaploBoxDesk.csproj'
+# Lint: formatting and code style (desk/.editorconfig); the analyzers run in the build and fail it on any finding.
+& dotnet format $project --verify-no-changes
+if ($LASTEXITCODE -ne 0) { throw 'dotnet format found changes to make; run dotnet format on the project.' }
 & dotnet build $project -c Release --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 $binary = Join-Path $PSScriptRoot 'src\HaploBoxDesk\bin\Release\net10.0-windows\HaploBoxDesk.exe'
+# The fixtures group skips itself without the fixture (a published exe); a build must have it.
+if (-not (Test-Path -LiteralPath (Join-Path (Split-Path $binary) 'fixtures\settings.json'))) { throw 'The settings fixture is missing from the build output.' }
 $arguments = @('--self-test')
 if ($Groups) { $arguments += ($Groups -join ',') }
 $process = Start-Process -FilePath $binary -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru

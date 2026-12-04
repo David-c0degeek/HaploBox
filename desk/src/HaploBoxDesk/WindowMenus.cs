@@ -18,7 +18,7 @@ internal static class WindowMenus
                 var selected = window;
                 // '&' marks a mnemonic in menu text; titles may contain it.
                 var choice = new ToolStripMenuItem(manager.Describe(selected, newest: selected == available[0]).Replace("&", "&&"))
-                    { Checked = current?.Handle == selected.Handle, Tag = selected.Handle };
+                { Checked = current?.Handle == selected.Handle, Tag = selected.Handle };
                 choice.Click += (_, _) => run(() =>
                 {
                     if (!selected.Valid) throw new InvalidOperationException("That WoW window closed. Reopen the tray menu to refresh the list.");

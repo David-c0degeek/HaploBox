@@ -5,7 +5,7 @@ namespace HaploBoxDesk;
 
 /// <summary>
 /// In-process integration suite (<c>--self-test [group,group…]</c>). A bare <c>--self-test</c>
-/// runs every group in order. <c>settings</c>, <c>tracking-marker</c>, <c>legacy</c>, <c>team</c> and <c>roles</c> need no windows. Every
+/// runs every group in order. <c>settings</c>, <c>fixtures</c>, <c>tracking-marker</c>, <c>legacy</c>, <c>team</c> and <c>roles</c> need no windows. Every
 /// other group first builds the shared mock-window fixture (three separate client processes,
 /// 5-man layout) and so can also run alone; in a full run later groups inherit the state that
 /// earlier ones leave behind (extra clients, the 10-man profile, edited settings), which their
@@ -31,6 +31,7 @@ internal static class SelfTest
     private static readonly (string Name, Action<Context> Run)[] Groups =
     [
         ("settings", SettingsGroup),
+        ("fixtures", FixturesGroup),
         ("tracking-marker", TrackingMarkerGroup),
         ("legacy", LegacyGroup),
         ("team", TeamGroup),
@@ -76,7 +77,7 @@ internal static class SelfTest
     private static void MoveMouseBy(int dx)
     {
         var input = new TestMouseInput { Type = 0, X = dx, Flags = MouseEventMove };
-        SendInput(1, ref input, Marshal.SizeOf<TestMouseInput>());
+        _ = SendInput(1, ref input, Marshal.SizeOf<TestMouseInput>());   // a nudge only; the checks that follow read the result
     }
 
     /// <summary>State shared between groups. Window-dependent groups call <see cref="Windows"/> first.</summary>
@@ -207,6 +208,26 @@ internal static class SelfTest
             if (resolvedScratch.StartsWith(scratchRoot, StringComparison.OrdinalIgnoreCase) && resolvedScratch.Length == scratchRoot.Length + 32)
                 Directory.Delete(resolvedScratch, true);
         }
+    }
+
+    /// <summary>The owner's settings file (desk/tests/fixtures/README.md) is read with nothing lost.</summary>
+    private static void FixturesGroup(Context context)
+    {
+        var source = Path.Combine(AppContext.BaseDirectory, "fixtures", "settings.json");
+        if (!File.Exists(source))
+        {
+            // A published exe has no fixture (desk/test.ps1 makes sure a build has it).
+            results.Add("SKIP: The owner's settings file: no fixture next to this exe.");
+            return;
+        }
+        var saved = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(source));
+        var loaded = AppSettings.Load(source);
+        Check(System.Text.Json.Nodes.JsonNode.DeepEquals(saved, System.Text.Json.JsonSerializer.SerializeToNode(loaded, AppSettings.JsonOptions)),
+            "The owner's settings file is read with every value kept");
+        var copy = Path.Combine(context.Temporary, "fixture-settings.json");
+        loaded.Save(copy);
+        Check(System.Text.Json.Nodes.JsonNode.DeepEquals(saved, System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(copy))),
+            "Saving it again writes the same values");
     }
 
     private static void SettingsGroup(Context context)
@@ -1116,7 +1137,7 @@ internal static class SelfTest
         Check(!manager.IsManaged(manager.Accounts[10].Handle), "5-man excludes extra clients from mouse focus and hotkeys");
     }
 
-/// <summary>Restart this client: close one client, reserve its account, adopt the next new client, touch nothing else.</summary>
+    /// <summary>Restart this client: close one client, reserve its account, adopt the next new client, touch nothing else.</summary>
     private static void RestartGroup(Context context)
     {
         var manager = context.Windows();

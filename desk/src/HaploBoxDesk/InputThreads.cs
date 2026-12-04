@@ -28,7 +28,8 @@ internal sealed class HookThread : IDisposable
             ready.Set();
             try { if (failure == null) while (Native.GetMessage(out _, 0, 0, 0) > 0) { } }
             finally { foreach (var hook in hooks) hook.Dispose(); }
-        }) { IsBackground = true, Name = "Input hooks", Priority = ThreadPriority.Highest };
+        })
+        { IsBackground = true, Name = "Input hooks", Priority = ThreadPriority.Highest };
         thread.Start();
         ready.Wait();
         if (failure != null) { thread.Join(); throw failure; }
@@ -75,7 +76,8 @@ internal sealed class FocusWorker : IDisposable
                 try { tick(); }
                 catch (Exception ex) { Program.Log(ex); }
             }
-        }) { IsBackground = true, Name = "Mouse focus", Priority = ThreadPriority.AboveNormal };
+        })
+        { IsBackground = true, Name = "Mouse focus", Priority = ThreadPriority.AboveNormal };
         thread.Start();
     }
 

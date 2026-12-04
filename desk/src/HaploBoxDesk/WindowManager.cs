@@ -257,7 +257,7 @@ internal sealed class WindowManager : IDisposable
         Native.EnumWindows((window, _) =>
         {
             if (!Native.IsWindowVisible(window) || Native.GetWindow(window, Native.GwOwner) != 0) return true; // owned dialogs are not clients
-            Native.GetWindowThreadProcessId(window, out var rawPid);
+            if (Native.GetWindowThreadProcessId(window, out var rawPid) == 0) return true; // gone already: as pid 0 before, no client
             var pid = (int)rawPid;
             if (!processes.TryGetValue(pid, out var info)) processes[pid] = info = ProcessInfo(pid);
             if (!info.Eligible) return true;
@@ -266,8 +266,15 @@ internal sealed class WindowManager : IDisposable
             // A just-created visible window can briefly report SW_HIDE during startup.
             // Restoring that transitional state would hide the window when forgotten.
             if (placement.ShowCmd == 0) placement.ShowCmd = Native.SwShowNormal;
-            found.Add(new ManagedWindow { Handle = window, Pid = pid, StartTicks = info.Start,
-                Title = Native.Title(window), OriginalStyle = Native.GetWindowLongPtr(window, Native.GwlStyle), OriginalPlacement = placement });
+            found.Add(new ManagedWindow
+            {
+                Handle = window,
+                Pid = pid,
+                StartTicks = info.Start,
+                Title = Native.Title(window),
+                OriginalStyle = Native.GetWindowLongPtr(window, Native.GwlStyle),
+                OriginalPlacement = placement
+            });
             return true;
         }, 0);
         foreach (var stale in processCache.Keys.Where(pid => !processes.ContainsKey(pid)).ToArray()) processCache.Remove(stale);

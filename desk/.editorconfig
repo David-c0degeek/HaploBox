@@ -1,0 +1,3 @@
+# dotnet format and the analyzers read this (desk/test.ps1). The repository keeps LF line ends.
+[*.cs]
+end_of_line = lf

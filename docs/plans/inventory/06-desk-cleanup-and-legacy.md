@@ -4,13 +4,18 @@
 The Desk audit's safe items are done (H1-H7, M1-M10 as triaged) and the WoWWindowKit migration layer and the WOB title pattern are gone (R3, R5; D003, D004). "WoW n" titles still work.
 
 ## Integration analysis
-TBD before the first box (00.8 seeds it). Known so far:
+Recorded before the first box:
 - docs/cleanup-audit-2026-12-02-desk.md H/M/R3/R5/R6 with locations.
 - Removal order from audit R3: chooser and carry-over, marker reconciliation and tray items, legacy control window, lease last.
+- Split into three review units: 06.5 + 06.0; 06.1; 06.4 then 06.2.
+- Still open from the audit triage for 06.1: H1, H3, M1-M3, M6-M8 and the implementation.md items. R1, R2 and R4 are subjects 08, 07 and 09.
+- 06.5: the owner's settings.json is desk/tests/fixtures/settings.json (sanitized, provenance in the README next to it), copied to the build output only; self-test group "fixtures" reads it back value for value and round-trips a copy in the test's temporary folder. A published exe has no fixture, so the group skips itself there (Codex), and desk/test.ps1 fails when the build output lacks it.
+- 06.0 lint: the analyzers' CA1806 fixes keep each call's old failure handling (discard where the result never mattered, the GetWindowThreadProcessId check matches the other callers); CA1838: char buffers instead of StringBuilder for the two P/Invokes.
+- Desktop self-test groups (swaps) fail in this session on the unchanged code too (checked at HEAD in a separate worktree): a live desktop, not this change. The window-free groups pass (111 checks). A full desk/test.ps1 run needs a quiet desktop; the owner's live check (06.3) stays the gate for swaps.
 
 ## Boxes
-- [ ] **06.5** (agent) Before 06.2: capture a sanitized fixture of the owner's current Desk settings.json (research.md, Fixtures) with source path and date recorded; a self-test loads it as it is today.
-- [ ] **06.0** (agent) Desk lint: `dotnet format --verify-no-changes` and the .NET analyzers run in desk/test.ps1 and fail it on any finding; the 13 current whitespace findings fixed; §2 Lint row filled.
+- [x] **06.5** (agent) Before 06.2: capture a sanitized fixture of the owner's current Desk settings.json (research.md, Fixtures) with source path and date recorded; a self-test loads it as it is today.
+- [x] **06.0** (agent) Desk lint: `dotnet format --verify-no-changes` and the .NET analyzers run in desk/test.ps1 and fail it on any finding; the 13 current whitespace findings fixed; §2 Lint row filled.
 - [ ] **06.1** (agent) H1-H7 and the M items the triage kept; desk/test.ps1 green.
 - [ ] **06.2** (agent) Migration layer removed in the audit's order (LegacyApp, LegacyChooser, settings fields, lease, legacy self-test group, smoke-test mutex copy, install-shortcut rename logic); LegacyApp.MarkerName moved to Desk's own tracking code first; the first start still copies settings.default.json, with a new test for it; WOB alternative dropped; the settings.json fixture from 06.5 still loads with no loss; docs updated.
 - [ ] **06.4** (agent) Pre-mortem, run before 06.2 starts (persistent settings, first start).
@@ -23,3 +28,4 @@ TBD before the first box (00.8 seeds it). Known so far:
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-04 · slice 1 · 06.5, 06.0 · Desk settings fixture + "fixtures" self-test group; dotnet format and analyzers (latest-recommended, warnings as errors) in desk/test.ps1 and the csproj, 13 whitespace + 8 analyzer findings fixed. Verified: dotnet format --verify-no-changes clean, Release build 0 warnings, window-free groups 111/111, the fixture not in publish output; swaps fails on HEAD and on the change alike (live desktop).

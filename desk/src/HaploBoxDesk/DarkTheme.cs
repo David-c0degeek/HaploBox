@@ -32,11 +32,11 @@ internal static class DarkTheme
             {
                 // Cosmetic: older Windows builds ignore these attributes, so results are not checked.
                 var enabled = 1;
-                DwmSetWindowAttribute(form.Handle, DwmUseImmersiveDarkMode, ref enabled, sizeof(int));
+                _ = DwmSetWindowAttribute(form.Handle, DwmUseImmersiveDarkMode, ref enabled, sizeof(int));
                 var caption = ColorRef(Background);
-                DwmSetWindowAttribute(form.Handle, DwmCaptionColor, ref caption, sizeof(int));
+                _ = DwmSetWindowAttribute(form.Handle, DwmCaptionColor, ref caption, sizeof(int));
                 var text = ColorRef(Text);
-                DwmSetWindowAttribute(form.Handle, DwmTextColor, ref text, sizeof(int));
+                _ = DwmSetWindowAttribute(form.Handle, DwmTextColor, ref text, sizeof(int));
             }
             if (form.IsHandleCreated) TitleBar();
             else form.HandleCreated += (_, _) => TitleBar();
