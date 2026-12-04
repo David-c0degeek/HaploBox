@@ -34,6 +34,7 @@ local M = HB.NewModule("dispels", {
 				help = "Shown when this character knows a cure (a warlock: while the Felhunter is out, Devour Magic). Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
 			{ "decurseVertical", "toggle", "Decurse bar as a column" },
 			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64" },
+				range = { 12, 96 },   -- presets; a profile may hold another size the bar can draw
 				text = { ["16"] = "16", ["20"] = "20", ["28"] = "28", ["36"] = "36", ["48"] = "48", ["64"] = "64" },
 				help = "Bigger squares are easier to click. Per profile, so followers can have big ones." },
 		},

@@ -49,8 +49,8 @@ Triage: **now** = fixed in this pass, **later** = needs a design choice, saved-d
 | D4 | secret: Tooltips local, Meters wrapper | HB.secret | now |
 | D5 | Pipe stripping: Quests clean, Flights, Core clean | one HB.CleanField | now |
 | D6 | Combat-deferral flags in Profiles, ProfileShare, Core, Unlock | one HB.AfterCombat(key, fn) | later |
-| D7 | Outside-click closing in Widgets and Options | UI.CloseOnOutsideClick | later |
-| D8 | CHOICES in Core repeats the items' choices; module choices are not checked on import | build allowed values from items | later |
+| D7 | Outside-click closing in Widgets and Options | UI.CloseOnOutsideClick | done later (a follow-up change) |
+| D8 | CHOICES in Core repeats the items' choices; module choices are not checked on import | build allowed values from items | done later: HB.RegisterChoices from module and settings-window items; every choice key checked, also on import; preset lists with a range (trade reserve, decurse square size) keep other whole numbers in range |
 | D9 | Dispels computes the cure plan twice per update | reuse the first | now |
 
 ## Dead code and stale text

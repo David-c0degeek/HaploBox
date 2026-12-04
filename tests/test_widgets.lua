@@ -170,3 +170,17 @@ test("a kit button repaints when it is disabled and enabled again", function()
 	b:SetEnabled(true)
 	eq(b.alpha, 1, "bright again")
 end)
+
+test("a dropdown list closes on a click outside it, not on its own button", function()
+	login({}, standardTeam("Haplo"))
+	local d = HB.UI.Dropdown(UIParent, 100, { "a", "b" }, nil, function() end)
+	d.scripts.OnClick(d)
+	local menu = HB.UI.OpenMenu()
+	assert(menu, "open")
+	d.IsMouseOver = function() return true end
+	menu.scripts.OnEvent(menu, "GLOBAL_MOUSE_DOWN")
+	assert(HB.UI.OpenMenu(), "a click on its button leaves it to the button")
+	d.IsMouseOver = function() return false end
+	menu.scripts.OnEvent(menu, "GLOBAL_MOUSE_DOWN")
+	eq(HB.UI.OpenMenu(), nil, "a click elsewhere closes it")
+end)

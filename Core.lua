@@ -1592,6 +1592,29 @@ end
 -- RegisterSlash help: what follows the word in /hb help, e.g. "<text> - reply".
 -- def: title, default (true unless false), defaults (settings, merged into the
 -- saved settings like the core ones), OnEnable.
+-- The values a choice setting may take, from its settings item ({ key, "cycle",
+-- label, choices = { ... } }): modules register theirs in HB.NewModule, the settings
+-- window its own sections. HB.CheckOption refuses anything else (also on import).
+-- An item with range = { min, max } also takes any whole number in that range (max
+-- left out: no upper bound): its list only offers presets, and a profile may hold
+-- another valid number.
+local CHOICES, RANGES = {}, {}
+function HB.RegisterChoices(items)
+	for _, it in ipairs(items or {}) do
+		if it[2] == "cycle" and type(it.choices) == "table" then
+			local allowed = {}
+			for _, v in ipairs(it.choices) do allowed[v] = true end
+			CHOICES[it[1]] = allowed
+			RANGES[it[1]] = type(it.range) == "table" and it.range or nil
+		end
+	end
+end
+local function inRange(key, value)
+	local r = RANGES[key]
+	local n = r and type(value) == "string" and #value <= 200 and value:match("^%d+$") and tonumber(value)
+	return n and n < math.huge and n >= r[1] and n <= (r[2] or math.huge) or false
+end
+
 function HB.NewModule(id, def)
 	assert(type(id) == "string" and not moduleById[id], "module " .. tostring(id) .. " declared twice")
 	local m = setmetatable(def or {}, Module)
@@ -1601,6 +1624,7 @@ function HB.NewModule(id, def)
 		assert(DEFAULTS[k] == nil, "setting " .. k .. " declared twice")
 		DEFAULTS[k] = v
 	end
+	for _, items in pairs(m.options or {}) do HB.RegisterChoices(items) end
 	moduleById[id] = m
 	modules[#modules + 1] = m
 	return m
@@ -1799,15 +1823,6 @@ BINDING_NAME_HAPLOBOX_ROLE_DPS = "My role: dps"
 -- quick settings popup and the slash commands. It checks the value, saves it, applies
 -- it and refreshes whatever settings view is open. Returns the saved value, or nil
 -- when the value was refused. Team frame changes made in combat apply after combat.
-local CHOICES = {
-	teamFrame = { auto = true, show = true, hide = true },
-	autoShareQuests = { leader = true, all = true, off = true },
-	teamView = { main = true, mini = true, simple = true, role = true },
-	ammoLow = { ["100"] = true, ["200"] = true, ["400"] = true, ["1000"] = true },
-	nodeExpiry = { ["5"] = true, ["10"] = true, ["20"] = true, ["30"] = true },
-	styleFont = { fira = true, game = true },
-	styleAccent = { teal = true, class = true },
-}
 local SCALE_MIN, SCALE_MAX = 0.5, 2
 local FRAME_KEYS = {
 	teamFrame = true, partyFrameSolo = true, partyScale = true,
@@ -1823,7 +1838,7 @@ function HB.CheckOption(key, value)
 	local default = DEFAULTS[key]
 	if default == nil or type(default) == "table" then return nil end
 	if CHOICES[key] then
-		if not CHOICES[key][value] then return nil end
+		if not (CHOICES[key][value] or inRange(key, value)) then return nil end
 	elseif key == "partyScale" then
 		value = tonumber(value)
 		if not value or value ~= value or value == math.huge or value == -math.huge then return nil end

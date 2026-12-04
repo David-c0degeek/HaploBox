@@ -97,6 +97,26 @@ end
 -- UI.CloseMenus() (the settings window calls it when it changes page or hides).
 local menu
 
+-- Closes f on a mouse click outside it. inside(f) may return frames that count as
+-- inside too (a dropdown list it opened, the button that opened it). It owns the
+-- frame's OnEvent; OnShow and OnHide are hooked, so set those first.
+local function anyOver(...)
+	for i = 1, select("#", ...) do
+		local o = select(i, ...)
+		if o and o.IsMouseOver and o:IsMouseOver() then return true end
+	end
+	return false
+end
+function UI.CloseOnOutsideClick(f, inside)
+	f:SetScript("OnEvent", function(self, event)
+		if event ~= "GLOBAL_MOUSE_DOWN" or not self:IsShown() or self:IsMouseOver() then return end
+		if inside and anyOver(inside(self)) then return end
+		self:Hide()
+	end)
+	f:HookScript("OnShow", function(self) pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
+	f:HookScript("OnHide", function(self) pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
+end
+
 local function createMenu()
 	menu = CreateFrame("Frame", "HaploBoxMenu", UIParent)
 	menu:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -106,17 +126,8 @@ local function createMenu()
 	S.Border(menu, "bg", "accent")
 	menu.rows = {}
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxMenu") end
-	menu:SetScript("OnEvent", function(self, event)
-		if event == "GLOBAL_MOUSE_DOWN" and self:IsShown() and not self:IsMouseOver()
-			and not (self.owner and self.owner:IsMouseOver()) then
-			self:Hide()
-		end
-	end)
-	menu:SetScript("OnShow", function(self) pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
-	menu:SetScript("OnHide", function(self)
-		pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
-		self.owner = nil
-	end)
+	menu:SetScript("OnHide", function(self) self.owner = nil end)
+	UI.CloseOnOutsideClick(menu, function(self) return self.owner end)   -- its own button toggles it
 end
 
 function UI.CloseMenus() if menu and menu:IsShown() then menu:Hide() end end

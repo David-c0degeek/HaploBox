@@ -72,6 +72,7 @@ local SECTIONS = {
 		{ "debug", "toggle", "Debug messages in chat (ignored addon messages, failed sends)" },
 	} },
 }
+for _, section in ipairs(SECTIONS) do HB.RegisterChoices(section.items) end   -- their allowed values
 local sectionById = {}
 for _, sec in ipairs(SECTIONS) do sectionById[sec.id] = sec end
 
@@ -1200,23 +1201,11 @@ local function createQuick()
 	views[#views + 1] = { shown = function() return quick:IsShown() end, refresh = quick.refresh }
 
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxQuickSettings") end  -- Escape closes it
-	-- A click anywhere outside closes it. Clicks on its own controls keep it open.
-	quick:SetScript("OnEvent", function(self, event)
-		local list = UI.OpenMenu()  -- a dropdown list of the popup counts as inside it
-		if event == "GLOBAL_MOUSE_DOWN" and self:IsShown() and not self:IsMouseOver()
-			and not (list and list:IsMouseOver())
-			and not (self.anchor and self.anchor.IsMouseOver and self.anchor:IsMouseOver()) then
-			self:Hide()
-		end
-	end)
-	quick:SetScript("OnShow", function(self)
-		pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN")
-		self.refresh()
-	end)
-	quick:SetScript("OnHide", function(self)
-		pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
-		UI.CloseMenus()
-	end)
+	quick:SetScript("OnShow", function(self) self.refresh() end)
+	quick:SetScript("OnHide", function() UI.CloseMenus() end)
+	-- A click anywhere outside closes it; its own controls, a dropdown list it opened
+	-- and the place that opened it count as inside.
+	UI.CloseOnOutsideClick(quick, function(self) return UI.OpenMenu(), self.anchor end)
 end
 
 -- Opens the quick settings next to anchor (the gear, the TEAM line), or in the middle

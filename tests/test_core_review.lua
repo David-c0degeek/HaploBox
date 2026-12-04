@@ -261,3 +261,38 @@ test("a profile check that keeps the same profile still redraws the settings (si
 	fire("PLAYER_REGEN_ENABLED")
 	HB.RefreshSettingsViews = refresh
 end)
+
+test("every choice setting accepts its default and refuses values its list lacks, module settings too", function()
+	login({}, standardTeam("Haplo"))
+	local checked = 0
+	for _, key in ipairs({ "teamFrame", "teamView", "autoShareQuests", "ammoLow", "nodeExpiry", "styleFont",
+		"styleAccent", "decurseSize", "meterWindows", "meterKind1", "meterSeg1", "meterKind2", "meterSeg2",
+		"meterKind3", "meterSeg3", "tradeReserve" }) do
+		eq(HB.CheckOption(key, HB.DEFAULTS[key]), HB.DEFAULTS[key], key .. " default allowed")
+		eq(HB.CheckOption(key, "bogus"), nil, key .. " refuses an unknown value")
+		checked = checked + 1
+	end
+	eq(checked, 16, "all checked")
+end)
+
+test("preset lists with a range keep another valid number through a profile export and import", function()
+	login({}, standardTeam("Haplo"))
+	HB.SetOption("tradeReserve", "30")
+	HB.SetOption("decurseSize", "24")
+	eq(HB.db.tradeReserve, "30", "a whole number in range is kept")
+	eq(HB.db.decurseSize, "24", "another size the bar can draw")
+	local text = HB.Profiles.Export(HB.Profiles.Active())
+	assert(type(text) == "string", "exported")
+	assert(HB.Profiles.Import(text, "Copy"), "imported")
+	eq(HaploBoxDB.profiles.Copy.tradeReserve, "30", "reserve survives the round trip")
+	eq(HaploBoxDB.profiles.Copy.decurseSize, "24", "size survives the round trip")
+	HB.SetOption("tradeReserve", "5000")
+	local big = HB.Profiles.Export(HB.Profiles.Active())
+	assert(HB.Profiles.Import(big, "Keep"), "imported")
+	eq(HaploBoxDB.profiles.Keep.tradeReserve, "5000", "a big reserve (keep everything) survives too")
+	for _, bad in ipairs({ "abc", "2.5", "-1", "1e3", string.rep("9", 400) }) do
+		eq(HB.CheckOption("tradeReserve", bad), nil, bad:sub(1, 12) .. " refused")
+	end
+	eq(HB.CheckOption("decurseSize", "8"), nil, "below the range")
+	eq(HB.CheckOption("teamView", "7"), nil, "a list without a range stays strict")
+end)

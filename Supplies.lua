@@ -30,6 +30,7 @@ local M = HB.NewModule("supplies", {
 			{ "tradeAutoFill", "toggle", "Fill the trade as soon as it opens",
 				help = "What the member needs goes in by itself, in a rank they can use; Give adds more by hand. Never in combat; you still accept." },
 			{ "tradeReserve", "cycle", "Mage: keep this much water and food of my own", choices = { "0", "10", "20", "40" },
+				range = { 0 },   -- presets; a profile may hold any other whole number (a big one keeps everything)
 				text = { ["0"] = "none", ["10"] = "10", ["20"] = "20", ["40"] = "40" } },
 		},
 	},
