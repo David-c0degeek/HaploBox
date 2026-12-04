@@ -13,7 +13,7 @@ using System;
 using System.Text;
 using System.Runtime.InteropServices;
 using System.Collections.Generic;
-public static class KitSmokeWindows {
+public static class DeskSmokeWindows {
     private delegate bool Callback(IntPtr window, IntPtr state);
     [DllImport("user32.dll")] private static extern bool EnumWindows(Callback callback, IntPtr state);
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr window, Callback callback, IntPtr state);
@@ -43,14 +43,14 @@ public static class KitSmokeWindows {
             return true;
         }, IntPtr.Zero);
     }
-    public static int[] Bounds(int pid) {
+    public static int[] Bounds(int pid, string title) {
         int[] result = null;
         EnumWindows((window, state) => {
             uint owner; GetWindowThreadProcessId(window, out owner);
             if (owner == pid && IsWindowVisible(window)) {
                 var text = new StringBuilder(1024); GetWindowText(window, text, 1024);
                 Rect rect;
-                if (text.ToString() == "Notepad++" && GetWindowRect(window, out rect)) result = new[] { rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top };
+                if (text.ToString() == title && GetWindowRect(window, out rect)) result = new[] { rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top };
             }
             return true;
         }, IntPtr.Zero);
@@ -93,7 +93,7 @@ function Get-ActiveProfile {
 }
 function Save-WindowImage([string]$Name) {
     Start-Sleep -Milliseconds 250
-    $bounds = [KitSmokeWindows]::Bounds($running.Id)
+    $bounds = [DeskSmokeWindows]::Bounds($running.Id, $seed.DisplayName)
     $preview = [Drawing.Bitmap]::new($bounds[2], $bounds[3])
     $graphics = [Drawing.Graphics]::FromImage($preview)
     try {
@@ -107,12 +107,12 @@ function Wait-Condition([scriptblock]$Condition, [string]$Name) {
         if (& $Condition) { Write-Output "PASS: $Name"; return }
         Start-Sleep -Milliseconds 100
     } while ([DateTime]::UtcNow -lt $deadline)
-    throw "Timed out: $Name; windows=$([KitSmokeWindows]::Titles($running.Id, $false) -join ', '); exited=$($running.HasExited)"
+    throw "Timed out: $Name; windows=$([DeskSmokeWindows]::Titles($running.Id, $false) -join ', '); exited=$($running.HasExited)"
 }
 try {
     $running = Start-Process -FilePath $exe -ArgumentList '--profile 5-man' -WindowStyle Hidden -PassThru
     Wait-Condition { (Test-Path -LiteralPath $settingsPath) -and ((Get-ActiveProfile) -eq '5-man') } 'Packaged app starts with fresh settings'
-    Wait-Condition { [KitSmokeWindows]::HasControl($running.Id, 'Catch / assign') } 'Compact controls open automatically on startup'
+    Wait-Condition { [DeskSmokeWindows]::HasControl($running.Id, 'Catch / assign') } 'Compact controls open automatically on startup'
     Save-WindowImage 'controls-dark.png'
     # A third, custom profile proves that launchers can switch to any profile, not only 5-man/10-man.
     Start-Process -FilePath $exe -ArgumentList '--exit' -WindowStyle Hidden -Wait
@@ -121,34 +121,34 @@ try {
     $edited.Profiles += [pscustomobject]@{ Name = 'Raid'; Slots = $edited.Profiles[0].Slots }
     [IO.File]::WriteAllText($settingsPath, ($edited | ConvertTo-Json -Depth 10))
     $running = Start-Process -FilePath $exe -WindowStyle Hidden -PassThru
-    Wait-Condition { [KitSmokeWindows]::HasControl($running.Id, 'Catch / assign') } 'App restarts with a hand-edited custom profile'
-    [KitSmokeWindows]::CloseControls($running.Id)
-    Wait-Condition { -not [KitSmokeWindows]::HasControl($running.Id, 'Catch / assign') -and -not $running.HasExited } 'Closing controls keeps the tray app running'
+    Wait-Condition { [DeskSmokeWindows]::HasControl($running.Id, 'Catch / assign') } 'App restarts with a hand-edited custom profile'
+    [DeskSmokeWindows]::CloseControls($running.Id)
+    Wait-Condition { -not [DeskSmokeWindows]::HasControl($running.Id, 'Catch / assign') -and -not $running.HasExited } 'Closing controls keeps the tray app running'
     Start-Process -FilePath $exe -ArgumentList '--controls' -WindowStyle Hidden -Wait
-    Wait-Condition { [KitSmokeWindows]::HasControl($running.Id, 'Catch / assign') } 'A second launch reopens existing controls'
+    Wait-Condition { [DeskSmokeWindows]::HasControl($running.Id, 'Catch / assign') } 'A second launch reopens existing controls'
     $second = Start-Process -FilePath $exe -ArgumentList '--profile 10-man' -WindowStyle Hidden -PassThru -Wait
     if ($second.ExitCode -ne 0) { throw 'Second instance did not exit cleanly.' }
     Wait-Condition { (Get-ActiveProfile) -eq '10-man' } 'Second shortcut switches the running instance to 10-man'
-    [KitSmokeWindows]::CloseControls($running.Id)
-    Wait-Condition { -not [KitSmokeWindows]::HasControl($running.Id, 'Catch / assign') } 'Controls hidden before tray-only switches'
+    [DeskSmokeWindows]::CloseControls($running.Id)
+    Wait-Condition { -not [DeskSmokeWindows]::HasControl($running.Id, 'Catch / assign') } 'Controls hidden before tray-only switches'
     Start-Process -FilePath $exe -ArgumentList '--profile raid --tray' -WindowStyle Hidden -Wait
     Wait-Condition { (Get-ActiveProfile) -eq 'Raid' } 'Launcher switches the running instance to a custom profile'
     Start-Sleep -Milliseconds 500
-    if ([KitSmokeWindows]::HasControl($running.Id, 'Catch / assign')) { throw '--tray on a second launch opened the controls.' }
+    if ([DeskSmokeWindows]::HasControl($running.Id, 'Catch / assign')) { throw '--tray on a second launch opened the controls.' }
     Write-Output 'PASS: --tray on a second launch switches without opening controls'
     Start-Process -FilePath $exe -ArgumentList '--profile nope --tray' -WindowStyle Hidden -Wait
     Wait-Condition { (Test-Path -LiteralPath (Join-Path $scratch 'app.log')) -and (Get-Content -LiteralPath (Join-Path $scratch 'app.log') -Raw).Contains("Profile 'nope' was not found") } 'Unknown profile name is reported'
     if ((Get-ActiveProfile) -ne 'Raid') { throw 'Unknown profile name changed the active profile.' }
     Write-Output 'PASS: Unknown profile name leaves the active profile unchanged'
     Start-Process -FilePath $exe -ArgumentList '--settings' -WindowStyle Hidden -Wait
-    Wait-Condition { [KitSmokeWindows]::HasControl($running.Id, 'App name') } 'Settings command opens the editor separately from controls'
+    Wait-Condition { [DeskSmokeWindows]::HasControl($running.Id, 'App name') } 'Settings command opens the editor separately from controls'
     $renamed = Join-Path $scratch 'notepad++.exe'
     Copy-Item -LiteralPath $exe -Destination $renamed
     Start-Process -FilePath $renamed -ArgumentList '--exit' -WindowStyle Hidden -Wait
     if (-not $running.WaitForExit(10000)) { throw 'Original app did not quit via renamed executable.' }
     Write-Output 'PASS: Single-instance communication works across executable names'
     $running = Start-Process -FilePath $renamed -ArgumentList '--settings' -WindowStyle Hidden -PassThru
-    Wait-Condition { [KitSmokeWindows]::Titles($running.Id) -contains 'Notepad++' } 'Renamed executable opens the custom Settings window title'
+    Wait-Condition { [DeskSmokeWindows]::Titles($running.Id) -contains $seed.DisplayName } 'Renamed executable opens the custom Settings window title'
     Save-WindowImage 'settings-dark.png'
     Start-Process -FilePath $renamed -ArgumentList '--exit' -WindowStyle Hidden -Wait
     if (-not $running.WaitForExit(10000)) { throw 'App did not quit cleanly while Settings was open.' }

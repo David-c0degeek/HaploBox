@@ -3,7 +3,7 @@
 ## Current architecture
 
 The rest of this file is a decision log, newest first; some entries were later
-reversed. This section is the current state. Update it with each release entry.
+reversed. This section is the current state. Update it when the architecture changes.
 
 Threads:
 
@@ -138,7 +138,7 @@ VRAM. As on 2026-11-15, only a new process recovers the client. The user does no
 want `gxApi d3d11`.
 
 Decision (user, 2026-11-17): WoWWindowKit has never launched WoW and does not start.
-It closes the stuck client, the user starts WoW again and logs in, and the kit puts
+It closes the stuck client, the user starts WoW again and logs in, and Desk puts
 the next new client in the reserved place. No command lines are captured or logged.
 
 Design (paired with Codex as navigator):
@@ -173,7 +173,7 @@ Design (paired with Codex as navigator):
   at two the controls and app.log report a *suspected* graphics reset.
   Frame bits alone do not prove a device loss, so the text says "restart may help".
 
-Residual risk: the kit cannot verify which account a new client logs into. If the
+Residual risk: Desk cannot verify which account a new client logs into. If the
 user starts two WoW clients while a restart is pending, the first one created takes
 the reserved account; app.log records its PID and Catch / assign corrects it.
 
@@ -574,7 +574,7 @@ name, independent of the display name and executable filename.
 After several swaps, F3 selects the wrong account, or moving over a browser steals
 focus back to a game behind it. Compilation alone would not expose these mistakes.
 
-## PM-1 — Medium — Account identity and swap semantics
+## PM-1 — Medium — Account identity and swap semantics (history; later entries supersede it where they say so)
 
 Basis: [evidence: original WowOpenBox.tkapp, SetAsMainInt]. An account's identity
 is independent of its current position. Selecting N restores the previous main
@@ -586,7 +586,7 @@ process-start order. Provide manual account assignment for ambiguous starts.
 Detection: synthetic real-window integration tests and real-client acceptance.
 Resolution: Mitigated; stable mapping and repeated-swap/restart tests.
 
-## PM-2 — Medium — Focus escapes the game boundary
+## PM-2 — Medium — Focus escapes the game boundary (history; reversed in v1.0.6, see there and v1.0.10)
 
 Basis: [evidence: original ShouldPause/PeriodicChecks/UpdateMouseFollow]. Original
 uses system-wide active-window tracking and pauses outside managed windows.

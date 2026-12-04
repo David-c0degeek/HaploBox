@@ -71,8 +71,8 @@ internal static class SelfTest
         } while (!process.HasExited && Environment.TickCount64 < until);
         throw new InvalidOperationException($"Test client did not start. Exited={process.HasExited}, exit code={(process.HasExited ? process.ExitCode : 0)}");
     }
-    private static void Expose(nint window) => Native.SetWindowPos(window, Native.HwndTopMost, 0, 0, 0, 0, Native.NoActivate | Native.SwpNoSize | Native.SwpNoMove);
-    private static void Unexpose(nint window) => Native.SetWindowPos(window, Native.HwndNoTopMost, 0, 0, 0, 0, Native.NoActivate | Native.SwpNoSize | Native.SwpNoMove);
+    private static void Expose(nint window) => Native.SetWindowPos(window, TestNative.HwndTopMost, 0, 0, 0, 0, Native.NoActivate | Native.SwpNoSize | Native.SwpNoMove);
+    private static void Unexpose(nint window) => Native.SetWindowPos(window, TestNative.HwndNoTopMost, 0, 0, 0, 0, Native.NoActivate | Native.SwpNoSize | Native.SwpNoMove);
     private static Keys ToKeys(KeyBinding binding) => (Keys)binding.Key | (binding.Ctrl ? Keys.Control : 0) | (binding.Shift ? Keys.Shift : 0) | (binding.Alt ? Keys.Alt : 0);
     private static void MoveMouseBy(int dx)
     {
@@ -195,7 +195,7 @@ internal static class SelfTest
         {
             pumpSwaps = null;
             // Window-free groups never move the pointer, so they leave it alone too.
-            if (!liveApp && context.HasWindows) Native.SetCursorPos(originalCursor.X, originalCursor.Y);
+            if (!liveApp && context.HasWindows) TestNative.SetCursorPos(originalCursor.X, originalCursor.Y);
             context.Dispose();
             foreach (var child in children)
             {
@@ -758,10 +758,10 @@ internal static class SelfTest
         foreach (var main in new[] { 2, 3, 2, 1 }) { manager.Swap(main); Pump(); context.AssertLayout(main); }
         Check(manager.Accounts[2].Handle == context.OriginalHandle, "F-key account identity survives repeated swaps");
         // These counters live in the separate mock-client processes, not the manager.
-        foreach (var client in manager.Accounts.Values) Native.SendMessage(client.Handle, TestClientForm.CounterMessage, 2, 0);
+        foreach (var client in manager.Accounts.Values) TestNative.SendMessage(client.Handle, TestClientForm.CounterMessage, 2, 0);
         manager.Swap(2); Pump();
-        Check(Native.SendMessage(manager.Accounts[3].Handle, TestClientForm.CounterMessage, 0, 0) == 0, "Swap leaves unrelated client's native position untouched");
-        Check(manager.Accounts.Values.All(w => Native.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0), "Swaps do not rewrite any client's window style");
+        Check(TestNative.SendMessage(manager.Accounts[3].Handle, TestClientForm.CounterMessage, 0, 0) == 0, "Swap leaves unrelated client's native position untouched");
+        Check(manager.Accounts.Values.All(w => TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0), "Swaps do not rewrite any client's window style");
         foreach (var main in new[] { 3, 1, 2, 3, 2, 1 }) manager.Swap(main);
         Pump(200); context.AssertLayout(1);
         Check(manager.MainAccount == 1, "Rapid async swaps preserve the final logical layout");
@@ -785,12 +785,12 @@ internal static class SelfTest
             var style = Native.GetWindowLongPtr(drifting, Native.GwlStyle);
             var foreground = Native.GetForegroundWindow();
             var zoomed = Native.IsZoomed(drifting);
-            Native.SendMessage(drifting, TestClientForm.CounterMessage, 2, 0);
+            TestNative.SendMessage(drifting, TestClientForm.CounterMessage, 2, 0);
             for (var tick = 0; tick < 8; tick++) { manager.Rescan(); manager.ObserveLayout(); Pump(20); }
             Check(manager.ReadBounds(drifting) == before && Native.GetWindowLongPtr(drifting, Native.GwlStyle) == style
                 && Native.IsZoomed(drifting) == zoomed && Native.GetForegroundWindow() == foreground
-                && Native.SendMessage(drifting, TestClientForm.CounterMessage, 0, 0) == 0
-                && Native.SendMessage(drifting, TestClientForm.CounterMessage, 1, 0) == 0, scenario);
+                && TestNative.SendMessage(drifting, TestClientForm.CounterMessage, 0, 0) == 0
+                && TestNative.SendMessage(drifting, TestClientForm.CounterMessage, 1, 0) == 0, scenario);
         }
         GameChangesItself(manager.Settings.Current.Slots[1].Bounds);
         AssertObservationDoesNotWrite("Polling leaves game frame bits alone at already-correct slot bounds");
@@ -951,16 +951,16 @@ internal static class SelfTest
         using (var blocker = new Form { Text = "Non-game overlap", StartPosition = FormStartPosition.Manual, Bounds = imported.Current.Slots[0].Bounds, TopMost = true, ShowInTaskbar = false })
         {
             blocker.Show(); blocker.Activate();
-            Native.SetWindowPos(blocker.Handle, Native.HwndTopMost, point.X - 20, point.Y - 20, 165, 150, 0); Pump();
+            Native.SetWindowPos(blocker.Handle, TestNative.HwndTopMost, point.X - 20, point.Y - 20, 165, 150, 0); Pump();
             Check(manager.HoverTarget(point) == 0, "Overlapping non-game window blocks focus even inside WoW rectangle");
             simulatedPointer = point;
-            if (!liveApp) Native.SetCursorPos(point.X, point.Y);
+            if (!liveApp) TestNative.SetCursorPos(point.X, point.Y);
             Pump(100);
             var foreground = Native.GetForegroundWindow();
             manager.MouseTick();
             if (!liveApp) Check(Native.GetForegroundWindow() == foreground, "Mouse focus does not steal focus outside WoW");
             else results.Add("SKIP: Foreground assertions while the user's app is running; simulated focus does not interrupt live clients.");
-            Native.SetWindowPos(blocker.Handle, Native.HwndTopMost, context.Working.Right - 250, context.Working.Bottom - 180, 165, 150, 0);
+            Native.SetWindowPos(blocker.Handle, TestNative.HwndTopMost, context.Working.Right - 250, context.Working.Bottom - 180, 165, 150, 0);
             Expose(first);
             Pump(400);
             var focusDeadline = Environment.TickCount64 + 1500;
@@ -973,7 +973,7 @@ internal static class SelfTest
             Expose(second);
             var secondSlot = imported.Current.Slots[1];
             simulatedPointer = new Native.Point(secondSlot.X + 20, secondSlot.Y + 20);
-            if (!liveApp) Native.SetCursorPos(secondSlot.X + 20, secondSlot.Y + 20);
+            if (!liveApp) TestNative.SetCursorPos(secondSlot.X + 20, secondSlot.Y + 20);
             Pump();
             focusDeadline = Environment.TickCount64 + 1500;
             do { manager.MouseTick(); Pump(50); } while (!liveApp && Native.GetForegroundWindow() != second && Environment.TickCount64 < focusDeadline);
@@ -1086,7 +1086,7 @@ internal static class SelfTest
         for (var i = 4; i <= 5; i++) eligible.Add(StartClient(i).Id);
         manager.Rescan(); Pump();
         Check(manager.Accounts.Count == 5, "All five clients attached before rapid F2–F5 regression sequence");
-        foreach (var client in manager.Accounts.Values) Native.SendMessage(client.Handle, TestClientForm.CounterMessage, 2, 0);
+        foreach (var client in manager.Accounts.Values) TestNative.SendMessage(client.Handle, TestClientForm.CounterMessage, 2, 0);
         using (var rapidKeys = new KeyboardHook(manager, n => { manager.Swap(n); manager.ObserveLayout(); }, () => { }, false))
             foreach (var key in new[] { Keys.F2, Keys.F3, Keys.F4, Keys.F5 })
             {
@@ -1095,7 +1095,7 @@ internal static class SelfTest
                 rapidKeys.HandleKey(binding, false, 0);
             }
         Pump(200); context.AssertLayout(5);
-        Check(manager.MainAccount == 5 && manager.Accounts.Values.All(w => Native.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0),
+        Check(manager.MainAccount == 5 && manager.Accounts.Values.All(w => TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0),
             "Rapid F2–F5 ends with account 5 main and no frame-style rewrites");
         manager.ResetLayout(); Pump();
         for (var i = 6; i <= 10; i++) eligible.Add(StartClient(i).Id);
@@ -1148,8 +1148,8 @@ internal static class SelfTest
             if (!manager.Accounts.ContainsKey(n)) { eligible.Add(StartClient(n).Id); manager.Rescan(); }
         manager.ResetLayout(); Pump();
         var defaultClose = manager.CloseClient;
-        void ResetCounters() { foreach (var w in manager.Accounts.Values) Native.SendMessage(w.Handle, TestClientForm.CounterMessage, 2, 0); }
-        bool Untouched(IEnumerable<ManagedWindow> windows) => windows.All(w => Native.SendMessage(w.Handle, TestClientForm.CounterMessage, 0, 0) == 0 && Native.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0);
+        void ResetCounters() { foreach (var w in manager.Accounts.Values) TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 2, 0); }
+        bool Untouched(IEnumerable<ManagedWindow> windows) => windows.All(w => TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 0, 0) == 0 && TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0);
         Rectangle Bounds(ManagedWindow w) { Native.GetWindowRect(w.Handle, out var r); return r.Rectangle; }
         bool Refused(Action action) { try { action(); return false; } catch (InvalidOperationException) { return true; } }
 
@@ -1192,9 +1192,9 @@ internal static class SelfTest
         replacement = StartClient(8); eligible.Add(replacement.Id); manager.Rescan(); Pump();
         Check(manager.MainAccount == 3 && manager.Accounts[3].Pid == replacement.Id && Bounds(manager.Accounts[3]) == manager.Settings.Current.Slots[0].Bounds,
             "The restarted main client returns to the main slot");
-        // Closing the focused client lets Windows activate another one (a Z-order message the kit does
+        // Closing the focused client lets Windows activate another one (a Z-order message Desk does
         // not send), so here geometry and style writes are checked rather than every position message.
-        Check(others.All(w => Bounds(w) == otherBounds[w.Handle] && Native.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0),
+        Check(others.All(w => Bounds(w) == otherBounds[w.Handle] && TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0),
             "Restarting the main client moves and restyles no other client");
         manager.ResetLayout(); Pump();
 
@@ -1458,7 +1458,7 @@ internal static class SelfTest
         Expose(tracked.Handle);
         Native.GetWindowRect(tracked.Handle, out var trackedRect);
         // Start outside the client, as a real sweep from another window does.
-        Native.SetCursorPos(trackedRect.Left - 40, trackedRect.Top + 30); Pump();
+        TestNative.SetCursorPos(trackedRect.Left - 40, trackedRect.Top + 30); Pump();
         var marker = Path.Combine(context.Temporary, "live-tracking.restore");
         using (var system = new WindowTracking(marker))
         {
@@ -1525,8 +1525,8 @@ internal sealed class TestClientForm : Form
             else message.Result = (int)message.WParam == 0 ? positionChanges : styleChanges;
             return;
         }
-        if ((uint)message.Msg == Native.WmWindowPosChanged) positionChanges++;
-        if ((uint)message.Msg == Native.WmStyleChanged) styleChanges++;
+        if ((uint)message.Msg == TestNative.WmWindowPosChanged) positionChanges++;
+        if ((uint)message.Msg == TestNative.WmStyleChanged) styleChanges++;
         base.WndProc(ref message);
     }
 }

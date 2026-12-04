@@ -61,29 +61,30 @@ internal static class DarkTheme
     }
     internal static void Message(IWin32Window? owner, string message, string title)
     {
-        using var dialog = new Form { Text = title, Font = CreateFont(), Size = new Size(540, 280), MinimumSize = new Size(420, 220), StartPosition = owner == null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false };
-        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(18), RowCount = 2, ColumnCount = 1 };
-        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-        panel.Controls.Add(new TextBox { Text = message, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, TabStop = false }, 0, 0);
         var close = new Button { Text = "OK", DialogResult = DialogResult.OK, Anchor = AnchorStyles.Right, Size = new Size(90, 32) };
-        panel.Controls.Add(close, 0, 1); dialog.Controls.Add(panel); dialog.AcceptButton = close; dialog.CancelButton = close;
-        Apply(dialog); dialog.Shown += (_, _) => Native.ShowWindow(dialog.Handle, Native.SwShowNormal);
+        using var dialog = Dialog(owner, message, title, new Size(540, 280), new Size(420, 220), close, close, close, null);
         dialog.ShowDialog(owner);
     }
     /// <summary>A dark Yes/No question; true only when the first button is chosen.</summary>
     internal static bool Confirm(IWin32Window? owner, string message, string title, string yes, string no)
     {
-        using var dialog = new Form { Text = title, Font = CreateFont(), Size = new Size(560, 280), MinimumSize = new Size(440, 220), StartPosition = owner == null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false };
-        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(18), RowCount = 2, ColumnCount = 1 };
-        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-        panel.Controls.Add(new TextBox { Text = message, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, TabStop = false }, 0, 0);
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
         var cancel = new Button { Text = no, DialogResult = DialogResult.Cancel, AutoSize = true, MinimumSize = new Size(90, 32) };
         var accept = new Button { Text = yes, DialogResult = DialogResult.OK, AutoSize = true, MinimumSize = new Size(90, 32) };
         buttons.Controls.AddRange([cancel, accept]);
-        panel.Controls.Add(buttons, 0, 1); dialog.Controls.Add(panel); dialog.AcceptButton = accept; dialog.CancelButton = cancel;
-        Apply(dialog); dialog.Shown += (_, _) => { Native.ShowWindow(dialog.Handle, Native.SwShowNormal); cancel.Focus(); };
+        using var dialog = Dialog(owner, message, title, new Size(560, 280), new Size(440, 220), buttons, accept, cancel, cancel);
         return dialog.ShowDialog(owner) == DialogResult.OK;
+    }
+    /// <summary>The dark message window Message and Confirm share: the text above, the button row below.</summary>
+    private static Form Dialog(IWin32Window? owner, string message, string title, Size size, Size minimum, Control buttonRow, IButtonControl accept, IButtonControl cancel, Control? focus)
+    {
+        var dialog = new Form { Text = title, Font = CreateFont(), Size = size, MinimumSize = minimum, StartPosition = owner == null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false };
+        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(18), RowCount = 2, ColumnCount = 1 };
+        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        panel.Controls.Add(new TextBox { Text = message, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, TabStop = false }, 0, 0);
+        panel.Controls.Add(buttonRow, 0, 1); dialog.Controls.Add(panel); dialog.AcceptButton = accept; dialog.CancelButton = cancel;
+        Apply(dialog); dialog.Shown += (_, _) => { Native.ShowWindow(dialog.Handle, Native.SwShowNormal); focus?.Focus(); };
+        return dialog;
     }
     private sealed class DarkColors : ProfessionalColorTable
     {

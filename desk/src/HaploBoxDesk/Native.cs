@@ -15,14 +15,13 @@ internal static class Native
     // SetWindowPos flags and insert-after handles.
     internal const uint SwpNoSize = 0x1, SwpNoMove = 0x2, NoZOrder = 0x4, NoActivate = 0x10, FrameChanged = 0x20,
         SwpNoOwnerZOrder = 0x200, SwpNoSendChanging = 0x400, SwpDeferErase = 0x2000, SwpAsyncWindowPos = 0x4000;
-    internal const nint HwndTopMost = -1, HwndNoTopMost = -2;
 
     // ShowWindow commands.
     internal const int SwShowNormal = 1, SwShowMinimized = 2, SwShowMaximized = 3, SwShowNoActivate = 4, SwShow = 5, SwShowMinNoActive = 7, SwShowNa = 8;
 
     internal const uint GwOwner = 4, GaRoot = 2;
     internal const int WhKeyboardLl = 13, WhMouseLl = 14;
-    internal const uint WmCopyData = 0x4A, WmQuit = 0x12, WmWindowPosChanged = 0x47, WmStyleChanged = 0x7D;
+    internal const uint WmCopyData = 0x4A, WmQuit = 0x12;
     internal const int WmKeyDown = 0x100, WmKeyUp = 0x101, WmSysKeyDown = 0x104, WmSysKeyUp = 0x105;
     internal const int WmMouseMove = 0x200, WmLButtonUp = 0x202, WmRButtonUp = 0x205, WmMButtonUp = 0x208, WmXButtonUp = 0x20C;
     internal const uint ProcessQueryLimitedInformation = 0x1000, ProcessTerminate = 0x1, Synchronize = 0x00100000, WaitObject0 = 0;
@@ -53,7 +52,6 @@ internal static class Native
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern int GetWindowText(nint window, [Out] char[] text, int count);
     [DllImport("user32.dll")] internal static extern bool GetWindowRect(nint window, out Rect rect);
     [DllImport("user32.dll")] internal static extern bool GetCursorPos(out Point point);
-    [DllImport("user32.dll")] internal static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] internal static extern nint WindowFromPoint(Point point);
     [DllImport("user32.dll")] internal static extern nint GetAncestor(nint window, uint flags);
     [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
@@ -88,7 +86,6 @@ internal static class Native
     [DllImport("user32.dll")] internal static extern nint CallNextHookEx(nint hook, int code, nint message, nint data);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] internal static extern nint GetModuleHandle(string? name);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern nint FindWindow(string? className, string title);
-    [DllImport("user32.dll")] internal static extern nint SendMessage(nint window, uint message, nint wp, nint lp);
     [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW", SetLastError = true)]
     internal static extern nint SendMessageTimeout(nint window, uint message, nint wp, ref CopyData lp, uint flags, uint timeout, out nint result);
     internal static string Title(nint window) { var text = new char[1024]; var length = GetWindowText(window, text, text.Length); return new string(text, 0, Math.Max(0, length)); }

@@ -185,7 +185,7 @@ internal sealed class WindowManager : IDisposable
     internal Action<string> TraceSwap = Program.LogLine;
 
     // ---- Client restart: UI thread only. One reservation at a time (see "Restart this client"
-    // in docs/implementation.md). The kit closes the client; the user starts WoW again and logs in. ----
+    // in docs/implementation.md). Desk closes the client; the user starts WoW again and logs in. ----
     private sealed class PendingRestart(int account, ManagedWindow old, nint process, long since, long closedAt)
     {
         internal readonly int Account = account;
@@ -203,7 +203,6 @@ internal sealed class WindowManager : IDisposable
     internal int RestartForceAfterMs = 20000;
     /// <summary>How long a reservation waits for the old client to close and a new one to open.</summary>
     internal int RestartTimeoutMs = 10 * 60 * 1000;
-    internal Func<long> RestartClock = static () => Environment.TickCount64;
     /// <summary>Asks the client to close (WM_CLOSE); tests replace it to simulate a client that ignores it.</summary>
     internal Func<nint, bool> CloseClient = static window => Native.PostMessage(window, Native.WmClose, 0, 0);
     internal int? RestartingAccount => restart?.Account;
@@ -399,7 +398,7 @@ internal sealed class WindowManager : IDisposable
                 if (slot < 1 || slot > Settings.Current.Slots.Count) continue;
                 Rectangle? before = Native.GetWindowRect(window.Handle, out var rect) ? rect.Rectangle : null;
                 var style = Native.GetWindowLongPtr(window.Handle, Native.GwlStyle);
-                var desiredStyle = Settings.Borderless ? (nint)((long)window.OriginalStyle & ~Native.BorderMask) : window.OriginalStyle;
+                var desiredStyle = DesiredStyle(window);
                 var styleChanged = !swapOnly && style != desiredStyle;
                 rollback.Add((window, styleChanged ? style : null, before));
                 if (styleChanged) Native.SetWindowLongPtr(window.Handle, Native.GwlStyle, desiredStyle);
@@ -584,7 +583,7 @@ internal sealed class WindowManager : IDisposable
             var bounds = Settings.Current.Slots[slot - 1].Bounds;
             if (ReadBounds(window.Handle) is not { } actual) continue;
             var style = (long)Native.GetWindowLongPtr(window.Handle, Native.GwlStyle);
-            var frame = (Settings.Borderless ? 0 : (long)window.OriginalStyle) & Native.BorderMask;
+            var frame = (long)DesiredStyle(window) & Native.BorderMask;
             var zoomed = Native.IsZoomed(window.Handle);
             var styleWrong = (style & Native.BorderMask) != frame;
             if (actual == bounds && !styleWrong && !zoomed)
@@ -681,7 +680,7 @@ internal sealed class WindowManager : IDisposable
         }
         CancelSwaps($"restart of account {account}");
         Accounts.Remove(account);
-        restart = new PendingRestart(account, window, process, DateTime.UtcNow.Ticks, RestartClock());
+        restart = new PendingRestart(account, window, process, DateTime.UtcNow.Ticks, Environment.TickCount64);
         if (!CloseClient(window.Handle))
         {
             restart = null;
@@ -700,11 +699,11 @@ internal sealed class WindowManager : IDisposable
         if (restart is not { } r) return;
         if (r.ExitedAt == null && Native.WaitForSingleObject(r.Process, 0) == Native.WaitObject0)
         {
-            r.ExitedAt = RestartClock();
+            r.ExitedAt = Environment.TickCount64;
             Program.LogLine($"Restart of account {r.Account}: PID {r.Old.Pid} exited after {r.ExitedAt - r.ClosedAt} ms. Waiting for a new WoW client.");
             Changed?.Invoke();
         }
-        if (RestartClock() - r.ClosedAt >= RestartTimeoutMs) EndRestart($"expired after {RestartTimeoutMs / 60000.0:0.#} min");
+        if (Environment.TickCount64 - r.ClosedAt >= RestartTimeoutMs) EndRestart($"expired after {RestartTimeoutMs / 60000.0:0.#} min");
     }
     /// <summary>
     /// Once per restart: the PID whose client has ignored the close request for
@@ -713,7 +712,7 @@ internal sealed class WindowManager : IDisposable
     internal int? ForceEndDue()
     {
         RefreshRestart();
-        if (restart is not { ExitedAt: null, ForceOffered: false } r || RestartClock() - r.ClosedAt < RestartForceAfterMs) return null;
+        if (restart is not { ExitedAt: null, ForceOffered: false } r || Environment.TickCount64 - r.ClosedAt < RestartForceAfterMs) return null;
         r.ForceOffered = true;
         return r.Old.Pid;
     }
@@ -759,19 +758,21 @@ internal sealed class WindowManager : IDisposable
         restart = null;
         Native.CloseHandle(r.Process);
         Accounts[r.Account] = window;
-        Program.LogLine($"Restart of account {r.Account}: took PID {window.Pid} (HWND {window.Handle}, \"{window.Title}\"), the first WoW client opened since the restart, after {RestartClock() - r.ClosedAt} ms. Placing only this window.");
+        Program.LogLine($"Restart of account {r.Account}: took PID {window.Pid} (HWND {window.Handle}, \"{window.Title}\"), the first WoW client opened since the restart, after {Environment.TickCount64 - r.ClosedAt} ms. Placing only this window.");
         PlaceAccount(r.Account, window);
         status = LayoutStatus();
         Publish();
         Changed?.Invoke();
     }
+    /// <summary>The window style a placed client should have: its own, without the frame when borderless.</summary>
+    private nint DesiredStyle(ManagedWindow window) => Settings.Borderless ? (nint)((long)window.OriginalStyle & ~Native.BorderMask) : window.OriginalStyle;
     /// <summary>Puts one client in its current slot, as an explicit layout would, without touching any other.</summary>
     private void PlaceAccount(int account, ManagedWindow window)
     {
         if (account > Settings.Current.Slots.Count || !window.Valid) return;
         var bounds = Settings.Current.Slots[SlotFor(account, MainAccount) - 1].Bounds;
         var style = Native.GetWindowLongPtr(window.Handle, Native.GwlStyle);
-        var desired = Settings.Borderless ? (nint)((long)window.OriginalStyle & ~Native.BorderMask) : window.OriginalStyle;
+        var desired = DesiredStyle(window);
         var styleChanged = style != desired;
         if (styleChanged) Native.SetWindowLongPtr(window.Handle, Native.GwlStyle, desired);
         if (Native.IsIconic(window.Handle)) Native.ShowWindow(window.Handle, Native.SwShowNoActivate);

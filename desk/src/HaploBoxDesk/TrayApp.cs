@@ -200,7 +200,7 @@ internal sealed class TrayApp : ApplicationContext
     {
         var text = $"{manager.Settings.DisplayName} · {manager.Settings.ActiveProfile}{(manager.Paused ? " · Paused" : "")}";
         tray.Text = text.Length > 63 ? text[..63] : text;
-        controls.RefreshState();
+        if (controls.Visible) controls.RefreshState();   // ShowControls refreshes it before showing
     }
     /// <summary>Reads the HaploBox team again (only changed files are parsed), from WtfFolder or next to a WoW client.</summary>
     private void RefreshTeam()
