@@ -218,7 +218,7 @@ test("copying into or resetting the profile in use says when parts need a reload
 end)
 
 local function choose(key, value)
-	local d = HB.SettingControls[key][1]
+	local d = HB.Test.SettingControls[key][1]
 	d.scripts.OnClick(d)
 	local menu = HB.UI.OpenMenu()
 	assert(menu, key .. ": the list opens")
@@ -227,12 +227,12 @@ local function choose(key, value)
 	end
 	error(key .. ": no " .. tostring(value) .. " in the list")
 end
-local function click(key) local b = HB.SettingControls[key][1] b.scripts.OnClick(b) end
+local function click(key) local b = HB.Test.SettingControls[key][1] b.scripts.OnClick(b) end
 
 test("the Profiles page makes, picks, assigns, deletes and shares profiles", function()
 	start()
 	HB.OpenOptions("profiles")
-	local C = HB.SettingControls
+	local C = HB.Test.SettingControls
 	C["profile:name"][1]:SetText("Healer")
 	click("profile:new")
 	assert(HaploBoxDB.profiles.Healer, "made")

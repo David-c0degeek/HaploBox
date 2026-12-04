@@ -376,7 +376,7 @@ local function apply()
 	-- an open editor drops "after combat" (other changes redraw it themselves)
 	if waited and HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 end
-HB.ClickCastPending = function() return pending end
+HB.Test.ClickCastPending = function() return pending end
 HB.ApplyClickCast = apply
 
 -- the game set up a party or raid frame (also a recycled one, or one whose unit comes later)

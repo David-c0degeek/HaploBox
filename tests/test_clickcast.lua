@@ -128,7 +128,7 @@ test("a reload in combat with saved bindings applies them when combat ends", fun
 	party("Elya", "Nyra")
 	W.combat = true
 	login({}, standardTeam("Haplo"))
-	eq(HB.ClickCastPending(), true, "waiting for the end of combat")
+	eq(HB.Test.ClickCastPending(), true, "waiting for the end of combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	local r = rowFor("party1")
@@ -269,7 +269,7 @@ end)
 test("the settings editor adds, shows, and removes bindings, and says when they wait", function()
 	local r = setup()
 	HB.OpenOptions("clickcast")
-	local ed = HB.SettingControls.clickEditor[1]
+	local ed = HB.Test.SettingControls.clickEditor[1]
 	eq(ed.pick.choiceText[false], "no bindings: a left click targets", "empty list shown")
 	local function choose(d, value)
 		d.scripts.OnClick(d)                 -- opens the menu
@@ -314,7 +314,7 @@ test("the editor shows Blizzard's mark before a long macro", function()
 	setup()
 	HB.AddClickBinding(3, "", "macro", "/cast [@mouseover,help,nodead] Renew; [@target] Renew; Lesser Heal")
 	HB.OpenOptions("clickcast")
-	local ed = HB.SettingControls.clickEditor[1]
+	local ed = HB.Test.SettingControls.clickEditor[1]
 	local t = ed.pick.label.text
 	eq(t:find("^1%. %[Blizzard wins%] Middle: macro") ~= nil, true, "mark first: " .. t)
 	eq(#t <= 70, true, "shortened")

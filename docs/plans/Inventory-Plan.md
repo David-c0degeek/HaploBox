@@ -169,8 +169,8 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/inventory/00-tooling-research-and-readiness.md` | IN PROGRESS (boxes done, Hindsight open) | agent: 8 | n/a |
-| [ ] | 01 | `docs/plans/inventory/01-test-seams.md` | TODO | agent: 3 | n/a |
+| [x] | 00 | `docs/plans/inventory/00-tooling-research-and-readiness.md` | DONE (Captain Hindsight CLOSE 2026-12-04, Codex AGREE) | agent: 8 | n/a |
+| [ ] | 01 | `docs/plans/inventory/01-test-seams.md` | IN PROGRESS | agent: 3 | n/a |
 | [ ] | 02 | `docs/plans/inventory/02-group-and-number-helpers.md` | TODO | agent: 3; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/inventory/03-text-assembler.md` | TODO | agent: 1; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/inventory/04-settings-choices-and-team-list.md` | TODO | agent: 2 | n/a |

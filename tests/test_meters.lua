@@ -89,7 +89,7 @@ test("in combat the hidden values go to the bar and the text as they are", funct
 	W.combat = true
 	capture(row(1).left)
 	capture(row(1).right)
-	HB.PaintMeters()
+	HB.Test.PaintMeters()
 	eq(shown(row(1)), true, "row shown, nothing in Lua touched the secrets")
 	eq(row(1).bar.value, total, "bar gets the secret")
 	eq(row(1).bar.max, total, "scaled by the top row")
@@ -110,7 +110,7 @@ test("threat in combat with hidden values: shown in the client's order, through 
 	end
 	W.combat = true
 	capture(row(1).right)
-	HB.PaintMeters()
+	HB.Test.PaintMeters()
 	eq(shown(row(2)), true, "both rows")
 	eq(row(1).left.text, "Haplo", "player first: no sort")
 	eq(row(1).bar.value, p1, "bar gets the secret")
@@ -180,7 +180,7 @@ test("deaths: who and when; the damage window names who died", function()
 	setup({ meter = { [0] = DAMAGE, [9] = { { name = "Nyra", deathTimeSeconds = 75, classFilename = "PRIEST" } } } })
 	eq(win(1).foot.text, "Died: Nyra", "footer")
 	HB.db.meterKind1 = "deaths"
-	HB.PaintMeters()
+	HB.Test.PaintMeters()
 	eq(row(1).left.text, "Nyra", "who")
 	eq(row(1).right.text, "1:15", "when")
 end)
@@ -189,7 +189,7 @@ test("a paint that fails half way leaves no old death line", function()
 	setup({ meter = { [0] = DAMAGE, [9] = { { name = "Nyra", deathTimeSeconds = 75, classFilename = "PRIEST" } } } })
 	eq(win(1).foot.text, "Died: Nyra", "footer first")
 	row(1).left.SetText = function() error("paint failed") end
-	HB.PaintMeters()
+	HB.Test.PaintMeters()
 	eq(shown(win(1).foot), false, "death line hidden")
 	eq(shown(row(1)), false, "rows hidden")
 end)
@@ -197,7 +197,7 @@ end)
 test("no meter in the client: empty rows, no error", function()
 	setup({ meter = {} })
 	C_DamageMeter = nil
-	HB.PaintMeters()
+	HB.Test.PaintMeters()
 	eq(shown(row(1)), false, "nothing")
 end)
 
@@ -215,7 +215,7 @@ end)
 test("threat: the tank's target, highest first", function()
 	setup({ db = { meterKind1 = "threat" } })
 	threatWorld({ player = { false, 1, 40 }, party1 = { true, 3, 100 }, party2 = { false, 0, 10 } })
-	HB.PaintMeters()
+	HB.Test.PaintMeters()
 	eq(row(1).left.text, "Elya", "tank first")
 	eq(row(1).right.text, "100% *", "tanking")
 	eq(row(2).left.text, "Haplo", "then me")
@@ -294,7 +294,7 @@ test("threat follows my target out of combat (no team tank)", function()
 	setup({ db = { meterKind1 = "threat" }, team = { leader = "Haplo", order = TEAM.order, roles = {} } })
 	W.units.target = "Boar"
 	UnitDetailedThreatSituation = function(u) if u == "player" then return false, 1, 40 end end
-	HB.PaintMeters()
+	HB.Test.PaintMeters()
 	eq(row(1).right.text, "40%", "shown")
 	W.units.target = nil
 	fire("PLAYER_TARGET_CHANGED")
@@ -306,7 +306,7 @@ test("threat follows the tank's target", function()
 	setup({ db = { meterKind1 = "threat" } })
 	W.units.party1target = "Boar"
 	UnitDetailedThreatSituation = function(u) if u == "party1" then return true, 3, 100 end end
-	HB.PaintMeters()
+	HB.Test.PaintMeters()
 	eq(row(1).left.text, "Elya", "tank's mob")
 	W.units.party1target = nil
 	fire("UNIT_TARGET", "party1")
@@ -335,8 +335,8 @@ end)
 test("a title click goes through the settings: an open settings page shows the new choice, one redraw", function()
 	setup({ db = { meterWindows = "2" } })
 	HB.OpenOptions("meters")
-	local kind = HB.SettingControls["meterKind1"][1]
-	local seg = HB.SettingControls["meterSeg2"][1]
+	local kind = HB.Test.SettingControls["meterKind1"][1]
+	local seg = HB.Test.SettingControls["meterSeg2"][1]
 	eq(kind.value, "damage", "before")
 	local redraws, update = 0, HB.UpdateMeters
 	HB.UpdateMeters = function(...) redraws = redraws + 1 return update(...) end
@@ -356,7 +356,7 @@ local function many(n)
 	for i = 1, n do t[i] = { name = "P" .. i, totalAmount = 1000 - i, amountPerSecond = 1, classFilename = "MAGE" } end
 	return t
 end
-local function grip(i) return HB.Unlock.Mover("meter" .. (i or 1)).grip end
+local function grip(i) return HB.Test.UnlockMover("meter" .. (i or 1)).grip end
 local function drag(g, dx, dy)
 	W.cursorX, W.cursorY = 0, 0
 	g.scripts.OnMouseDown(g)
@@ -442,7 +442,7 @@ test("a saved corner past the screen edge still shows the whole window; moving i
 	eq(w.point[5] - w.height >= 0, true, "the bottom edge on the screen")
 	eq(HB.db.meterPos1[1], 1599, "the saved corner is not rewritten")
 	HB.Unlock.Open()
-	HB.Unlock.Mover("meter1").el.place(200, 700)
+	HB.Test.UnlockMover("meter1").el.place(200, 700)
 	eq(w.width, 300, "moved inward: its saved width again")
 	eq(w.n, 12, "and its saved rows")
 	HB.Unlock.Close()
@@ -530,7 +530,7 @@ test("a resize in one direction keeps the other direction's saved size", functio
 	g.scripts.OnMouseUp(g)
 	eq(HB.db.meterW1, 260, "the new width")
 	eq(HB.db.meterRows1, 12, "the rows wish kept")
-	HB.Unlock.Mover("meter1").el.place(200, 700)
+	HB.Test.UnlockMover("meter1").el.place(200, 700)
 	eq(win(1).width, 260, "moved inward: the new width")
 	eq(win(1).n, 12, "and its 12 rows")
 	HB.Unlock.Close()
@@ -555,7 +555,7 @@ test("unlock mode shows every meter window, also one switched off, and keeps whe
 	eq(win(3).title.text:find("(off)", 1, true) ~= nil, true, "marked as switched off")
 	eq(win(2).title.text:find("(off)", 1, true), nil, "the second is on")
 	HB.Unlock.snap = false   -- exact drops
-	local m = HB.Unlock.Mover("meter3")
+	local m = HB.Test.UnlockMover("meter3")
 	dropAt(m, 400, 600)
 	eq(HB.db.meterPos3[1], 400, "saved")
 	eq(m:GetLeft(), 400, "the mover stays where it was put")
@@ -564,7 +564,7 @@ test("unlock mode shows every meter window, also one switched off, and keeps whe
 	eq(shown(win(3)), false, "hidden after")
 	eq(HB.db.meterWindows, "2", "the count is unchanged")
 	HB.Unlock.Open()
-	eq(HB.Unlock.Mover("meter3"):GetLeft(), 400, "still there next time")
+	eq(HB.Test.UnlockMover("meter3"):GetLeft(), 400, "still there next time")
 	HB.Unlock.Close()
 	HB.Unlock.snap = true
 	UIParent.width, UIParent.height = nil, nil
@@ -574,7 +574,7 @@ test("meter windows click together: a drop on an edge docks, the unit moves as o
 	UIParent.width, UIParent.height = 1600, 900
 	setup({ db = { meterWindows = "2", meterPos1 = { 400, 600 } } })
 	HB.Unlock.Open()
-	local m1, m2 = HB.Unlock.Mover("meter1"), HB.Unlock.Mover("meter2")
+	local m1, m2 = HB.Test.UnlockMover("meter1"), HB.Test.UnlockMover("meter2")
 	eq(m2.extra:IsShown(), false, "no Unlink while on its own")
 	HB.Unlock.snap = false
 	dropAt(m2, 600, 600)
@@ -695,7 +695,7 @@ test("a drop that would make two units cover each other does not dock", function
 	setup({ db = { meterWindows = "3", meterPos1 = { 100, 800 }, meterPos3 = { 600, 600 }, meterRows3 = 20,
 		meterDock2 = { to = 1, side = "below", off = 100 } } })
 	HB.Unlock.Open()
-	local m1 = HB.Unlock.Mover("meter1")
+	local m1 = HB.Test.UnlockMover("meter1")
 	dropAt(m1, 400, 600)   -- meter 1's right edge on meter 3's left edge; meter 2 below reaches into meter 3
 	eq(win(1):GetLeft() + win(1).width, 600, "meter 1 touches meter 3")
 	eq(HB.db.meterDock1, nil, "no dock: meter 2 would cover meter 3")
@@ -713,7 +713,7 @@ test("Undo during an unfinished meter resize puts the window and its box back", 
 	UIParent.width, UIParent.height = 1600, 900
 	setup({ db = { meterPos1 = { 400, 600 } } })
 	HB.Unlock.Open()
-	local m = HB.Unlock.Mover("meter1")
+	local m = HB.Test.UnlockMover("meter1")
 	eq(m:GetWidth(), 200, "box at the window's size")
 	drag(m.grip, 40, 0)
 	eq(m:GetWidth(), 240, "the box grows with the window")
@@ -721,7 +721,7 @@ test("Undo during an unfinished meter resize puts the window and its box back", 
 	eq(win(1).width, 200, "window back")
 	eq(m:GetWidth(), 200, "box back")
 	eq(rawget(HB.db, "meterW1"), nil, "nothing saved")
-	eq(HB.Unlock.CanUndo(), false, "no step")
+	eq(HB.Test.UnlockCanUndo(), false, "no step")
 	HB.Unlock.Close()
 	UIParent.width, UIParent.height = nil, nil
 end)
@@ -754,7 +754,7 @@ test("a meter dropped far right on a very wide screen keeps its place", function
 	setup({ screenW = 12000, db = { mainWindowWidth = 1600 } })
 	HB.Unlock.Open()
 	HB.Unlock.snap = false
-	dropAt(HB.Unlock.Mover("meter1"), 11000, 500)
+	dropAt(HB.Test.UnlockMover("meter1"), 11000, 500)
 	eq(HB.db.meterPos1[1], 11000, "saved")
 	eq(win(1).point[1], "TOPLEFT", "placed at its corner")
 	eq(win(1).point[4], 11000, "where it was dropped")

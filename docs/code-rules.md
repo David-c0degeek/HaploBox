@@ -11,7 +11,9 @@ checks the ones a tool can check; the review checks the rest.
   helper instead of writing a second one next to it.
 - **Local by default.** A function or value used in one file is `local` in that file.
   An `HB.*` export needs a caller in another file, in Bindings.xml or in the settings
-  tables. A test alone is not a reason to export.
+  tables. A test alone is not a reason to export: a value only a test reads goes on
+  `HB.Test` (`HB.Test.Name = fn`). Shipped files only define `HB.Test` entries and never
+  read them; `python tests/run.py` fails otherwise.
 - **No old paths.** Do not keep code for removed features, old saved formats or old
   message kinds "for compatibility". When a feature goes, everything that only served it
   goes in the same change: functions, settings keys, slash words, sounds, stubs, tests and
@@ -51,7 +53,7 @@ Add a row when a new helper is shared by two or more files.
 ## Before every review request
 
 1. `python tests/run.py` passes: lint (luacheck, settings in `.luacheckrc`), syntax,
-   bindings and behaviour tests.
+   bindings, test hooks and behaviour tests.
 2. Reuse check: for each new function, say which existing helper was searched for and
    why none fits.
 3. Orphan check: for each removed or renamed thing, search for what used it and remove

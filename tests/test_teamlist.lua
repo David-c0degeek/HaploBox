@@ -2,7 +2,7 @@
 
 local function openTeamPage()
 	HaploBoxOptions.open.scripts.OnClick(HaploBoxOptions.open)
-	return HB.TeamListView
+	return HB.Test.TeamListView
 end
 local function names(rows)
 	local out = {}

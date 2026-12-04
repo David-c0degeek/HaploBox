@@ -241,7 +241,7 @@ local function paint(i)
 	end
 end
 local function paintAll() for i = 1, MAXWIN do paint(i) end end
-HB.PaintMeters = paintAll
+HB.Test.PaintMeters = paintAll
 
 local function cycleKind(i, step)
 	local k = kindOf(i)

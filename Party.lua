@@ -1305,7 +1305,7 @@ local function hideHeader()
 	end
 end
 
-function HB.TeamHeaderActive() return header and header:IsShown() and HB.db.teamHeader ~= false or false end
+function HB.Test.TeamHeaderActive() return header and header:IsShown() and HB.db.teamHeader ~= false or false end
 
 function HB.LayoutPartyFrame()
 	if not container then return end

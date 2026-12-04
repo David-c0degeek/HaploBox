@@ -32,9 +32,9 @@ function U.Register(id, el)
 end
 
 function U.IsActive() return active end
-function U.Mover(id) return movers[id] end
-function U.Banner() return banner end
-function U.Grid() return grid end
+function HB.Test.UnlockMover(id) return movers[id] end
+function HB.Test.UnlockBanner() return banner end
+function HB.Test.UnlockGrid() return grid end
 
 -- a frame's rectangle in UIParent units, or nil
 local function rectOf(f)
@@ -220,7 +220,7 @@ local function showGuides(m)
 	if gx then placeLine(L.x, gx) end
 	if gy then placeLine(L.y, gy) end
 end
-U.Guides = function() return guides and guides.lines end
+HB.Test.UnlockGuides = function() return guides and guides.lines end
 
 -- the element takes the new corner; the movers follow their frames
 local function commit(m, l, t, how)
@@ -463,7 +463,7 @@ function U.Undo()
 	layAll()   -- also after a cancelled resize with no step left
 	refreshUndo()
 end
-function U.CanUndo() return #history > 0 end
+function HB.Test.UnlockCanUndo() return #history > 0 end
 
 -- ---------------------------------------------------------------- grid and banner
 -- Lays the grid lines out for the screen size now; textures are reused, spares hidden.

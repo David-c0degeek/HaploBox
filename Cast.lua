@@ -226,7 +226,7 @@ local function showState()
 	note:SetText(text or "")
 	note:SetShown(text and true or false)
 end
-HB.CastStateText = function() return note and note:IsShown() and note:GetText() or nil end
+HB.Test.CastStateText = function() return note and note:IsShown() and note:GetText() or nil end
 
 function HB.UpdateCastButtons()
 	if not M.enabled then return end
@@ -284,7 +284,7 @@ function HB.UpdateCastButtons()
 	showState()
 end
 
-function HB.CastPending() return pending end
+function HB.Test.CastPending() return pending end
 function HB.AssistCastOn() return HB.db.castAssist and true or false end
 
 local function SetAssistCast(on)

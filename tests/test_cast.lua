@@ -197,7 +197,7 @@ test("without the secure header, assisted damage does nothing instead of casting
 	eq(HB.AssistCastOn(), true, "on")
 	eq(assist("Frostbolt"), nil, "inert")
 	eq(help("Flash_Heal"), "Flash Heal@Haplo", "heals still work")
-	assert(HB.CastStateText():find("heals only"), "frame says so")
+	assert(HB.Test.CastStateText():find("heals only"), "frame says so")
 end)
 
 test("without wrapped clicks both buttons do nothing, and that is said once", function()
@@ -213,12 +213,12 @@ end)
 
 test("the team frame shows the state; changes wait for the end of combat", function()
 	setup()
-	eq(HB.CastStateText(), nil, "nothing while off")
+	eq(HB.Test.CastStateText(), nil, "nothing while off")
 	on()
-	assert(HB.CastStateText():find("on"), "on shown")
+	assert(HB.Test.CastStateText():find("on"), "on shown")
 	W.combat = true
 	fire("GROUP_ROSTER_UPDATE")
-	assert(HB.CastStateText():find("after combat"), "pending shown")
+	assert(HB.Test.CastStateText():find("after combat"), "pending shown")
 	HB.CastCommand("")
 	eq(printedMatching("/click HaploBoxAssist Frostbolt"), 1, "examples shown")
 end)
@@ -278,9 +278,9 @@ test("changing the setting updates the button; in combat after combat; other set
 	W.combat = true
 	autoSelf(false)
 	fire("CVAR_UPDATE", "cameraDistanceMaxZoomFactor")
-	eq(HB.CastPending(), false, "an unrelated setting sets nothing pending")
+	eq(HB.Test.CastPending(), false, "an unrelated setting sets nothing pending")
 	fire("CVAR_UPDATE", "autoSelfCast")
-	eq(HB.CastPending(), true, "pending in combat")
+	eq(HB.Test.CastPending(), true, "pending in combat")
 	eq(help("Renew"), "Renew@player", "the old prefix until combat ends")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")

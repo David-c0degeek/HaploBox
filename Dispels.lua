@@ -428,7 +428,7 @@ local function update()
 	recolorAll()
 end
 HB.UpdateDispels = update
-HB.DispelPending = function() return pending end
+HB.Test.DispelPending = function() return pending end
 
 -- ---------------------------------------------------------------- unlock
 local function unlockElement()

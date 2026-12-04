@@ -339,7 +339,7 @@ function HB.UpdateRoleControls()
 	end
 end
 
-function HB.RoleControlsPending() return pending end
+function HB.Test.RoleControlsPending() return pending end
 
 function HB.PrintRoleControls()
 	for _, c in ipairs(CONTROLS) do

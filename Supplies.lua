@@ -624,7 +624,7 @@ local function onTradeClosed()
 	trade.autoSession, trade.advance = nil, nil
 	revalidate()   -- in combat: the closed trade window hides the panel; cleared at regen
 end
-HB.TradeState = function() return trade end
+HB.Test.TradeState = function() return trade end
 
 function M:OnEnable()
 	HB.SupplyCounts = counts

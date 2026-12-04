@@ -187,7 +187,7 @@ local function updateRow(r)
 		end
 	end
 end
-HB.UpdateRowAuras = updateRow
+HB.Test.UpdateRowAuras = updateRow
 
 local function create(r)
 	r.hots = {}
@@ -255,7 +255,7 @@ local function clampPos(p)
 	if x == math.huge or x == -math.huge or y == math.huge or y == -math.huge then return nil end
 	return { x = math.min(1, math.max(0, x)), y = math.min(1, math.max(0, y)) }
 end
-HB.ClampAuraPos = clampPos
+HB.Test.ClampAuraPos = clampPos
 
 local function place(o)
 	local saved = clampPos(HB.db.auraPos and HB.db.auraPos[o.kind])
@@ -387,7 +387,7 @@ HB.RefreshAuraOverviews = function()
 	refreshOverview("buffs")
 	refreshOverview("debuffs")
 end
-HB.AuraOverview = function(kind) return overviews[kind] end
+HB.Test.AuraOverview = function(kind) return overviews[kind] end
 
 -- unlock mode: one mover per window
 local function unlockElement(kind)

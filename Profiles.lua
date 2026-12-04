@@ -24,7 +24,6 @@ local ACCOUNT = {
 	classCache = true, spellMacros = true, nodeNames = true,
 	profileShareLastId = true, profileShareNewest = true, profileBackup = true, profilesSeeded = true,
 }
-P.ACCOUNT = ACCOUNT
 
 local active, why = DEFAULT, "no role"
 local waiting = false  -- a switch waits: for the end of combat, or for unlock mode to close
@@ -204,7 +203,7 @@ function P.Active() return active, why end
 function P.Picked() local key = me() return key and refs("profilePin")[key] end
 function P.For(role) return refs("profileFor")[role] end
 function P.Waiting() return waiting end
-function P.WaitingFor() return waiting and waitFor or nil end
+function HB.Test.ProfilesWaitingFor() return waiting and waitFor or nil end
 -- "after combat" or "after unlock mode", for what a waiting switch waits for
 function P.WaitText() return waitFor == "unlock" and "after unlock mode" or "after combat" end
 

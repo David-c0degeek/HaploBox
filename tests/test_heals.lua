@@ -47,11 +47,11 @@ test("a learned heal is announced to the team when the cast starts, and stopped 
 end)
 
 test("sizes come from each rank's description: the first range, else a single amount", function()
-	eq(HB.HealSizeFromText("Heal your target for 135 to 158."), 146.5, "range midpoint")
-	eq(HB.HealSizeFromText("Heals for 1,200 to 1,400."), 1300, "grouped digits")
-	eq(HB.HealSizeFromText("Heals for 1,200."), 1200, "single grouped amount, not 1")
-	eq(HB.HealSizeFromText("Heals a friendly target for 93 to 108 and another 98 over 21 sec."), 100.5, "Regrowth: the direct heal")
-	eq(HB.HealSizeFromText("Soigne la cible de 135 à 158."), nil, "another language: nothing")
+	eq(HB.Test.HealSizeFromText("Heal your target for 135 to 158."), 146.5, "range midpoint")
+	eq(HB.Test.HealSizeFromText("Heals for 1,200 to 1,400."), 1300, "grouped digits")
+	eq(HB.Test.HealSizeFromText("Heals for 1,200."), 1200, "single grouped amount, not 1")
+	eq(HB.Test.HealSizeFromText("Heals a friendly target for 93 to 108 and another 98 over 21 sec."), 100.5, "Regrowth: the direct heal")
+	eq(HB.Test.HealSizeFromText("Soigne la cible de 135 à 158."), nil, "another language: nothing")
 	asElya("Haplo", "Nyra")
 	W.spellDesc = { [6064] = "Heal your target for 712 to 813.", [2054] = "Heal your target for 295 to 341." }
 	W.sent = {}

@@ -101,7 +101,7 @@ test("a HoT that runs out disappears on the next tick", function()
 	fire("UNIT_AURA", "party1")
 	eq(r.hots[1].shown, true, "shown")
 	advance(3)
-	HB.UpdateRowAuras(r)  -- what the one-second ticker does
+	HB.Test.UpdateRowAuras(r)  -- what the one-second ticker does
 	eq(r.hots[1].shown, false, "gone, not shown at zero")
 end)
 
@@ -143,7 +143,7 @@ test("a required buff beyond the 40 read is unknown, not missing", function()
 	assert(r.required.text:find("buffs %?"), "partial list: " .. tostring(r.required.text))
 	HB.SetOption("teamBuffOverview", true)
 	advance(1)
-	eq(HB.AuraOverview("buffs").lines[2].icons[8].time.text, "+33?", "overview says it is partial")
+	eq(HB.Test.AuraOverview("buffs").lines[2].icons[8].time.text, "+33?", "overview says it is partial")
 	W.auraEndless = nil
 end)
 
@@ -155,18 +155,18 @@ test("an offline member's auras are unknown, also when the client returns old da
 	eq(r.hots[1].shown, true, "online: shown")
 	local online = UnitIsConnected
 	UnitIsConnected = function(u) return u ~= "party1" end
-	HB.UpdateRowAuras(r)
+	HB.Test.UpdateRowAuras(r)
 	eq(r.hots[1].shown, false, "offline: cached HoT hidden")
 	assert(r.required.text:find("buffs %?"), "offline: unknown, not present")
 	W.auras.party1.HELPFUL = {}
-	HB.UpdateRowAuras(r)
+	HB.Test.UpdateRowAuras(r)
 	assert(r.required.text:find("buffs %?"), "offline with an empty list: unknown, not missing")
 	HB.SetOption("teamBuffOverview", true)
 	advance(1)
-	eq(HB.AuraOverview("buffs").lines[2].note.text, "offline", "overview")
+	eq(HB.Test.AuraOverview("buffs").lines[2].note.text, "offline", "overview")
 	UnitIsConnected = online
 	W.auras.party1.HELPFUL = { aura("Renew", 12, "player") }
-	HB.UpdateRowAuras(r)
+	HB.Test.UpdateRowAuras(r)
 	eq(r.required.text, "", "back online: present")
 	eq(r.hots[1].shown, true, "back online: HoT")
 end)
@@ -187,11 +187,11 @@ end)
 -- ---------------------------------------------------------------- overviews
 test("overviews list every row in team order, off by default", function()
 	setup()
-	eq(HB.AuraOverview("debuffs"), nil, "not created while off")
+	eq(HB.Test.AuraOverview("debuffs"), nil, "not created while off")
 	W.auras = { party1 = { HARMFUL = { aura("Curse of Agony", 10, nil, "Curse") } } }
 	HB.SetOption("teamDebuffOverview", true)
 	advance(1)
-	local o = HB.AuraOverview("debuffs")
+	local o = HB.Test.AuraOverview("debuffs")
 	eq(o.shown, true, "shown")
 	eq(o.lines[1].name.text, "Haplo", "leader first")
 	eq(o.lines[2].name.text, "Elya", "then the team order")
@@ -214,7 +214,7 @@ test("overview lines overflow with a count and say unknown when data is restrict
 	W.auras = { party1 = { HELPFUL = many } }
 	HB.SetOption("teamBuffOverview", true)
 	advance(1)
-	local line = HB.AuraOverview("buffs").lines[2]
+	local line = HB.Test.AuraOverview("buffs").lines[2]
 	eq(line.icons[8].time.text, "+5", "seven icons and +5")
 	W.auraError = true
 	HB.RefreshAuraOverviews()
@@ -223,10 +223,10 @@ test("overview lines overflow with a count and say unknown when data is restrict
 end)
 
 test("saved overview positions are checked", function()
-	eq(HB.ClampAuraPos({ x = 0.5, y = 0.25 }).x, 0.5, "kept")
-	eq(HB.ClampAuraPos({ x = 3, y = -1 }).x, 1, "clamped x")
-	eq(HB.ClampAuraPos({ x = 3, y = -1 }).y, 0, "clamped y")
-	eq(HB.ClampAuraPos({ x = 0 / 0, y = 0.5 }), nil, "NaN refused")
-	eq(HB.ClampAuraPos({ x = math.huge, y = 0.5 }), nil, "infinity refused")
-	eq(HB.ClampAuraPos("left"), nil, "not a position")
+	eq(HB.Test.ClampAuraPos({ x = 0.5, y = 0.25 }).x, 0.5, "kept")
+	eq(HB.Test.ClampAuraPos({ x = 3, y = -1 }).x, 1, "clamped x")
+	eq(HB.Test.ClampAuraPos({ x = 3, y = -1 }).y, 0, "clamped y")
+	eq(HB.Test.ClampAuraPos({ x = 0 / 0, y = 0.5 }), nil, "NaN refused")
+	eq(HB.Test.ClampAuraPos({ x = math.huge, y = 0.5 }), nil, "infinity refused")
+	eq(HB.Test.ClampAuraPos("left"), nil, "not a position")
 end)

@@ -132,7 +132,7 @@ local function findItem(key)
 		end
 	end
 end
-HB.FindSetting = findItem
+HB.Test.FindSetting = findItem
 
 local UI = HB.UI
 
@@ -254,7 +254,7 @@ end
 -- ---------------------------------------------------------------- full settings
 local views = {}  -- open views: { refresh = fn }
 local controls = {}  -- key -> list of controls, for tests and focus
-HB.SettingControls = controls
+HB.Test.SettingControls = controls
 
 function HB.RefreshSettingsViews()
 	for _, v in ipairs(views) do if v.shown() then v.refresh() end end
@@ -338,7 +338,7 @@ end
 
 local function teamList(pane, y, width, refreshers)
 	local view = { rows = {}, extra = {} }
-	HB.TeamListView = view
+	HB.Test.TeamListView = view
 	local top = y
 	local function row(list, i, add)
 		local r = list[i]
@@ -911,7 +911,7 @@ local function searchItems(query)
 	end
 	return out
 end
-HB.SearchSettings = searchItems
+HB.Test.SearchSettings = searchItems
 
 local function showResults(query)
 	if query == "" then showPage(lastPage) return end
@@ -966,7 +966,7 @@ local function showResults(query)
 	scroll:UpdateBar()
 	refreshSide()
 end
-HB.ShowSettingsSearch = function(q) if win then searchBox:SetText(q) showResults(q) end end
+HB.Test.ShowSettingsSearch = function(q) if win then searchBox:SetText(q) showResults(q) end end
 
 -- ---------------------------------------------------------------- building
 local function createWindow()
@@ -1104,16 +1104,15 @@ function HB.OpenOptions(id)
 	win:Show()
 	showPage(resolve(id))
 end
-HB.OptionsSelect = HB.OpenOptions
 
 -- closes the window so the frames behind it can be moved
 function OpenUnlockFromSettings()
 	if HB.Unlock.Open() and win then win:Hide() end
 end
-HB.SettingsWindow = function() return win end
-HB.SettingsPage = function() return current end
-HB.SettingsSideRows = function() return sideRows end
-HB.SettingsResults = function() return results end
+HB.Test.SettingsWindow = function() return win end
+HB.Test.SettingsPage = function() return current end
+HB.Test.SettingsSideRows = function() return sideRows end
+HB.Test.SettingsResults = function() return results end
 
 -- The entry under Esc > Options > AddOns: a button that opens the window.
 function HB.CreateOptions()
@@ -1226,4 +1225,4 @@ function HB.ToggleQuickSettings(anchor)
 	quick.refresh()
 end
 
-function HB.QuickSettingsFrame() return quick end
+function HB.Test.QuickSettingsFrame() return quick end

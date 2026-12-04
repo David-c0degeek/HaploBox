@@ -131,12 +131,12 @@ test("not in combat; combat ends it; closing the spellbook ends it", function()
 	HB.StartClickBind()
 	W.combat = true
 	fire("PLAYER_REGEN_DISABLED")
-	eq(HB.ClickBindActive(), false, "combat ends it")
+	eq(HB.Test.ClickBindActive(), false, "combat ends it")
 	W.combat = false
 	HB.StartClickBind()
 	PlayerSpellsFrame.SpellBookFrame.shown = false
 	for _, fn in ipairs(PlayerSpellsFrame.SpellBookFrame.hooks.OnHide) do fn() end
-	eq(HB.ClickBindActive(), false, "closed")
+	eq(HB.Test.ClickBindActive(), false, "closed")
 end)
 
 test("a click that comes in combat binds nothing", function()
@@ -145,15 +145,15 @@ test("a click that comes in combat binds nothing", function()
 	W.combat = true
 	click(2061, "RightButton")
 	eq(binds(), "", "nothing")
-	eq(HB.ClickBindActive(), false, "ended")
+	eq(HB.Test.ClickBindActive(), false, "ended")
 end)
 
 test("the spellbook button and /hb bind toggle it", function()
 	setup()
 	SlashCmdList.HAPLOBOX("bind")
-	eq(HB.ClickBindActive(), true, "slash starts")
+	eq(HB.Test.ClickBindActive(), true, "slash starts")
 	SlashCmdList.HAPLOBOX("bind")
-	eq(HB.ClickBindActive(), false, "slash stops")
+	eq(HB.Test.ClickBindActive(), false, "slash stops")
 end)
 
 test("click-casting switched off: no spellbook button, no binding mode", function()
@@ -248,13 +248,13 @@ test("the entry button shows with the spellbook tab only, not with talents", fun
 	book.shown, sb.shown = true, true
 	for _, fn in ipairs(sb.hooks.OnShow) do fn() end
 	for _, fn in ipairs(book.hooks.OnShow) do fn() end
-	eq(HB.ClickBindEntryShown(), true, "shown with the spellbook")
+	eq(HB.Test.ClickBindEntryShown(), true, "shown with the spellbook")
 	sb.shown = false   -- talents tab: the parent stays shown
 	for _, fn in ipairs(sb.hooks.OnHide) do fn() end
-	eq(HB.ClickBindEntryShown(), false, "hidden on talents")
+	eq(HB.Test.ClickBindEntryShown(), false, "hidden on talents")
 	sb.shown = true
 	for _, fn in ipairs(sb.hooks.OnShow) do fn() end
-	eq(HB.ClickBindEntryShown(), true, "back on the spellbook")
+	eq(HB.Test.ClickBindEntryShown(), true, "back on the spellbook")
 end)
 
 test("the Menu tile binds the unit menu like a spell", function()

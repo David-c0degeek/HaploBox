@@ -95,7 +95,7 @@ test("in combat nothing on the bar changes; it is applied after combat", functio
 	HB.SetOption("decurseVertical", true)
 	eq(c.attrs.spell2, nil, "unchanged in combat")
 	eq(bar().attrs.point, "LEFT", "layout unchanged in combat")
-	eq(HB.DispelPending(), true, "waiting")
+	eq(HB.Test.DispelPending(), true, "waiting")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(c.attrs.spell2, "Cure Poison", "after combat")

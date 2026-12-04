@@ -412,4 +412,4 @@ function UI.HideAsk(id)
 	UI.ShowNextQuestion()
 end
 
-function UI.Asking() return asking end
+function HB.Test.UIAsking() return asking end

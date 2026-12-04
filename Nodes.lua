@@ -277,7 +277,7 @@ local function cleanName(part)
 	end
 	return n
 end
-HB.NodeCleanName = cleanName
+HB.Test.NodeCleanName = cleanName
 
 local function knownNames(line)
 	local names = {}
@@ -610,7 +610,7 @@ local function onNodeReport(sender, msg)
 	refresh()
 end
 
-function HB.NodeMarkers() return markers end
+function HB.Test.NodeMarkers() return markers end
 local function clearMarkers() wipe(markers) wipe(tombs) refresh() end
 
 local function shown(m)
@@ -695,12 +695,12 @@ function refresh()
 	updater:SetShown(#markers > 0)
 end
 
-function HB.NodePinsShown()
+function HB.Test.NodePinsShown()
 	local out = {}
 	for _, p in ipairs(pins) do if p:IsShown() then out[#out + 1] = p end end
 	return out
 end
-HB.NodePinTooltip = pinTooltip
+HB.Test.NodePinTooltip = pinTooltip
 
 
 local function nodesCommand(rest)

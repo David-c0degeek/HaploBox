@@ -11,6 +11,8 @@ local ADDON = ...
 local HB = {}
 local ShowTeamOffer, HideTeamOffer  -- defined further down, called earlier
 _G.HaploBox = HB
+-- Hooks the tests read; shipped code only defines entries here (tests/run.py checks).
+HB.Test = {}
 
 local PREFIX = "HaploBox"
 local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata

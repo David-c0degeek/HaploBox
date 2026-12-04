@@ -307,8 +307,8 @@ end
 local function ToggleClickBind()
 	if active then HB.StopClickBind() else HB.StartClickBind() end
 end
-function HB.ClickBindActive() return active end
-function HB.ClickBindEntryShown() return toggle ~= nil and toggle:IsShown() end
+function HB.Test.ClickBindActive() return active end
+function HB.Test.ClickBindEntryShown() return toggle ~= nil and toggle:IsShown() end
 
 -- the button on the spellbook, made once the spellbook exists
 makeToggle = function()

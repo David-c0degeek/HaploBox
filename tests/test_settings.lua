@@ -68,7 +68,7 @@ test("quick settings open from the gear and the TEAM line, and change the same s
 	login({}, standardTeam("Haplo"))
 	local frame = HaploBoxPartyFrame
 	frame.gearButton.scripts.OnClick(frame.gearButton)
-	local quick = HB.QuickSettingsFrame()
+	local quick = HB.Test.QuickSettingsFrame()
 	assert(quick and quick:IsShown(), "opened from the gear")
 	local xp = quick.controls.teamShowXP
 	eq(xp.checked, true, "shows the current value")
@@ -105,17 +105,17 @@ test("a team frame change in combat waits for the end of combat", function()
 	login({}, standardTeam("Haplo"))
 	W.combat = true
 	HB.ToggleQuickSettings()
-	local colors = HB.QuickSettingsFrame().controls.teamClassColors
+	local colors = HB.Test.QuickSettingsFrame().controls.teamClassColors
 	colors:SetChecked(false)
 	colors.scripts.OnClick(colors)
 	eq(HB.db.teamClassColors, false, "saved")
-	assert(HB.QuickSettingsFrame().deferred.text:find("after combat"), "popup says it waits")
+	assert(HB.Test.QuickSettingsFrame().deferred.text:find("after combat"), "popup says it waits")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(HB.QuickSettingsFrame().deferred.text, "", "the open popup drops the combat note")
+	eq(HB.Test.QuickSettingsFrame().deferred.text, "", "the open popup drops the combat note")
 	W.combat = true
 	fire("PLAYER_REGEN_DISABLED")
-	assert(HB.QuickSettingsFrame().deferred.text:find("after combat"), "and shows it again in combat")
+	assert(HB.Test.QuickSettingsFrame().deferred.text:find("after combat"), "and shows it again in combat")
 end)
 
 -- one test per module: each login builds the window once, as in the game
@@ -124,12 +124,12 @@ for _, m in ipairs(HB.modules) do
 	test("module " .. id .. " switched off takes its settings out of the window; the others stay", function()
 		login({ modules = { [id] = false, nodes = id ~= "nodes" } }, standardTeam("Haplo"))
 		for _, items in pairs(HB.GetModule(id).options or {}) do
-			for _, it in ipairs(items) do eq(HB.FindSetting(it[1]), nil, it[1] .. " hidden") end
+			for _, it in ipairs(items) do eq(HB.Test.FindSetting(it[1]), nil, it[1] .. " hidden") end
 		end
 		for _, other in ipairs(HB.modules) do
 			if other.id ~= id then
 				for _, items in pairs(other.options or {}) do
-					for _, it in ipairs(items) do assert(HB.FindSetting(it[1]), it[1] .. " still shown") end
+					for _, it in ipairs(items) do assert(HB.Test.FindSetting(it[1]), it[1] .. " still shown") end
 				end
 			end
 		end
@@ -139,7 +139,7 @@ end
 test("the Modules section switches a module for the next load only", function()
 	login({}, standardTeam("Haplo"))
 	HB.OpenOptions("modules")
-	local cb = HB.SettingControls["module:loot"][1]
+	local cb = HB.Test.SettingControls["module:loot"][1]
 	eq(cb:GetChecked(), true, "shows the module on")
 	cb:SetChecked(false)
 	cb.scripts.OnClick(cb)
@@ -148,9 +148,9 @@ test("the Modules section switches a module for the next load only", function()
 	assert(printedMatching("after |cffffff00/reload") > 0, "says when")
 	reloadUI(0)
 	eq(HB.GetModule("loot").enabled, false, "off after the reload")
-	eq(HB.FindSetting("autoFFA"), nil, "its setting is gone")
+	eq(HB.Test.FindSetting("autoFFA"), nil, "its setting is gone")
 	HB.OpenOptions("modules")
-	local nodes = HB.SettingControls["module:nodes"][1]
+	local nodes = HB.Test.SettingControls["module:nodes"][1]
 	nodes:SetChecked(true)
 	nodes.scripts.OnClick(nodes)
 	eq(HB.IsModuleOn("nodes"), true, "a module off by default can be switched on")
@@ -159,14 +159,14 @@ end)
 test("quick settings with the team frame switched off say so", function()
 	login({ modules = { teamframe = false } }, standardTeam("Haplo"))
 	HB.ToggleQuickSettings()
-	eq(HB.QuickSettingsFrame(), nil, "no popup")
+	eq(HB.Test.QuickSettingsFrame(), nil, "no popup")
 	assert(printedMatching("team frame is switched off") > 0, "says why")
 end)
 
 test("a module with settings for a section that does not exist is reported", function()
 	HB.NewModule("probe", { options = { nowhere = { { "probeX", "toggle", "x" } } } })
 	login({}, standardTeam("Haplo"))
-	eq(HB.FindSetting("probeX"), nil, "not added")
+	eq(HB.Test.FindSetting("probeX"), nil, "not added")
 	local ok, err = pcall(HB.CreateOptions)
 	assert(not ok and tostring(err):find("module probe: no settings section nowhere"), "the error names module and section: " .. tostring(err))
 end)

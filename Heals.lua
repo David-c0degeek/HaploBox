@@ -73,7 +73,7 @@ local function parseSize(text)
 	if lo and hi then return (lo + hi) / 2 end
 	return number(text:match("for (%d[%d,]*)"))
 end
-HB.HealSizeFromText = parseSize
+HB.Test.HealSizeFromText = parseSize
 local function sizeOf(spellID)
 	if not plain(spellID) then return nil end
 	if sizeCache[spellID] then return sizeCache[spellID] end

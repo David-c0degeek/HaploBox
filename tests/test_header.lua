@@ -29,7 +29,7 @@ test("five header rows are made out of combat and follow the team order", functi
 	eq(k[2].attrs.unit, "party1", "Elya's row targets party1")
 	eq(k[2].attrs.type1, "target", "clickable")
 	eq(ClickCastFrames[k[2]], true, "Clique")
-	eq(HB.TeamHeaderActive(), true, "header in use")
+	eq(HB.Test.TeamHeaderActive(), true, "header in use")
 end)
 
 test("someone outside the team gets no row; a team member outside the group gets AWAY", function()
@@ -114,7 +114,7 @@ test("a raid hides the header rows and falls back to direct rows after combat", 
 	eq(#shownKids(), 0, "no header rows in a raid, not wrong ones")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(HB.TeamHeaderActive(), false, "direct rows")
+	eq(HB.Test.TeamHeaderActive(), false, "direct rows")
 	assert(HaploBoxPartyRow1 and HaploBoxPartyRow1.shown, "direct rows shown")
 end)
 
@@ -135,7 +135,7 @@ test("Mini Heal and sizes apply to the header rows; turning it off uses direct r
 	eq(kid(2).bg.width, 120, "mini width")
 	eq(kid(2).power.shown, false, "mini layout")
 	HB.SetOption("teamHeader", false)
-	eq(HB.TeamHeaderActive(), false, "off")
+	eq(HB.Test.TeamHeaderActive(), false, "off")
 	eq(#shownKids(), 0, "header rows hidden")
 	assert(HaploBoxPartyRow1.shown, "direct rows")
 end)
@@ -146,7 +146,7 @@ test("logging in solo, then grouping, still gets the header rows", function()
 	eq(HaploBoxPartyFrame.shown, false, "hidden solo")
 	party("Elya", "Nyra")
 	fire("GROUP_ROSTER_UPDATE")
-	eq(HB.TeamHeaderActive(), true, "header rows after joining")
+	eq(HB.Test.TeamHeaderActive(), true, "header rows after joining")
 	eq(#shownKids(), 3, "three rows")
 end)
 

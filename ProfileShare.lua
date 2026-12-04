@@ -163,7 +163,7 @@ function HB.SendProfilesToTeam(only)
 	end)
 end
 
-function HB.ProfileTransfer() return transfer end
+function HB.Test.ProfileTransfer() return transfer end
 
 -- ---------------------------------------------------------------- receiving
 local assemblies = {}  -- sender:id -> { first, last, n, pieces, count }
@@ -367,7 +367,7 @@ function HB.UndoReceivedProfiles()
 	HB.print("received profiles undone" .. (#kept > 0 and ("; kept as changed since: " .. table.concat(kept, ", ")) or ""))
 end
 
-function HB.ProfileOffer() return offer end
+function HB.Test.ProfileOffer() return offer end
 
 function M:OnEnable()
 	self:RegisterComm("G", onPiece)

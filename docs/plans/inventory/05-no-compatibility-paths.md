@@ -9,7 +9,7 @@ TBD before the first box (00.8 seeds it). Known so far:
 - Roadmap P007 rollback clause superseded by P017.
 
 ## Boxes
-- [ ] **05.0** (agent) Before any edit: capture sanitized fixtures of the owner's current HaploBox saved files (research.md, Fixtures) with source path, date and build recorded; a test loads them as they are today.
+- [ ] **05.0** (agent) Before any edit: capture sanitized fixtures of the owner's current HaploBox saved files (research.md, Fixtures) with source path, date and build recorded; a test loads them as they are today. Find out which build really wrote each file (the game loads main; merges are the owner's), and if that format differs from all-in-one, cover it too. Provenance paths are redacted, and the fixture content is checked for private values (names, realms, whispers, notes) before it is committed.
 - [ ] **05.1** (agent) The fixtures from 05.0 (owner's current saved data) load with no loss after the change; W, Y and K whisper-only, test_protocol's old-peer case removed, older-build comments and test titles reworded; orphan search repo-wide.
 - [ ] **05.2** (agent) docs/code-rules.md: no compatibility code before the first stable release.
 - [ ] **05.3** (product-owner) After /reload on every toon: no Lua errors, settings as expected.

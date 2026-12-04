@@ -44,7 +44,7 @@ test("a profile made on the healer reaches the leader, scaled to its window, aft
 	local got = fromElya({ teamW = 999 })
 	assert(#got > 0, "sent to Haplo")
 	eq(#sends("Nyra"), #got, "and to Nyra")
-	eq(HB.ProfileTransfer().members.Haplo, "sent", "reported")
+	eq(HB.Test.ProfileTransfer().members.Haplo, "sent", "reported")
 	asHaplo()
 	deliver(got)
 	assert(W.popup and W.popup.text:find("Elya sends profiles"), "asks first")
@@ -133,8 +133,8 @@ test("a toon that leaves while the profiles go out gets nothing more", function(
 	advance(2)
 	party("Haplo")  -- Nyra left
 	advance(120)
-	eq(HB.ProfileTransfer().members.Nyra, "left", "Nyra: left")
-	eq(HB.ProfileTransfer().members.Haplo, "sent", "Haplo got all of it")
+	eq(HB.Test.ProfileTransfer().members.Nyra, "left", "Nyra: left")
+	eq(HB.Test.ProfileTransfer().members.Haplo, "sent", "Haplo got all of it")
 	assert(#sends("Nyra") < #sends("Haplo"), "Nyra's pieces stopped")
 end)
 
@@ -226,7 +226,7 @@ test("accepting a replacement of the active profile during a resize backs up the
 	asHaplo({ profiles = { Healer = { teamW = 250 } } })
 	HB.Profiles.Pick("Healer")
 	HB.Unlock.Open()
-	local grip = HB.Unlock.Mover("teamframe").grip
+	local grip = HB.Test.UnlockMover("teamframe").grip
 	W.cursorX, W.cursorY = 0, 0
 	grip.scripts.OnMouseDown(grip)
 	W.cursorX = 40
@@ -246,7 +246,7 @@ test("undo during a resize of the active received profile ignores the unfinished
 	deliver(crafted(9999999978, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
 	clickPopup(1)
 	HB.Unlock.Open()
-	local grip = HB.Unlock.Mover("teamframe").grip
+	local grip = HB.Test.UnlockMover("teamframe").grip
 	W.cursorX, W.cursorY = 0, 0
 	grip.scripts.OnMouseDown(grip)
 	W.cursorX = 40
@@ -300,7 +300,7 @@ test("accepting a replacement of the active profile while unlock mode waits on a
 	HB.Profiles.SetFor("leader", "Next")
 	HaploBoxDB.profilePin = {}   -- the pick goes: an automatic switch to Next waits
 	HB.Profiles.Check()
-	eq(HB.Profiles.WaitingFor(), "unlock", "waits for unlock mode")
+	eq(HB.Test.ProfilesWaitingFor(), "unlock", "waits for unlock mode")
 	deliver(crafted(9999999975, "HBP1,1!P,Healer,HB1:teamW=n:310"), "Elya")
 	clickPopup(1)
 	eq(HaploBoxDB.profiles.Healer.teamW, 310, "the batch written whole")
@@ -330,8 +330,8 @@ test("a big batch to two toons at the real sending pace arrives whole after more
 	for i = 1, 40 do db.profiles["P" .. i] = { teamHotNames = ("Renew Rejuvenation Regrowth "):rep(6) .. i } end
 	login(db, standardTeam("Haplo"))
 	HB.SendProfilesToTeam()
-	assert(HB.ProfileTransfer(), "sent")
-	local n = #HB.ProfileTransfer().pieces
+	assert(HB.Test.ProfileTransfer(), "sent")
+	local n = #HB.Test.ProfileTransfer().pieces
 	assert(n * 2 > 70, "more than a minute of sending: " .. n)
 	local seen, t = {}, 0
 	while t < 400 and (#sends("Haplo") < n or #sends("Nyra") < n) do
@@ -339,8 +339,8 @@ test("a big batch to two toons at the real sending pace arrives whole after more
 		t = t + 1
 	end
 	assert(t > 60, "took " .. t .. " s")
-	eq(HB.ProfileTransfer().members.Haplo, "sent", "Haplo")
-	eq(HB.ProfileTransfer().members.Nyra, "sent", "Nyra")
+	eq(HB.Test.ProfileTransfer().members.Haplo, "sent", "Haplo")
+	eq(HB.Test.ProfileTransfer().members.Nyra, "sent", "Nyra")
 	local got = sends("Haplo")
 	asHaplo()
 	for _, m in ipairs(got) do
@@ -348,7 +348,7 @@ test("a big batch to two toons at the real sending pace arrives whole after more
 		advance(2)  -- slow, but never 60 s between pieces
 	end
 	assert(W.popup, "asks")
-	eq(#HB.ProfileOffer().batch.order, 40, "complete")
+	eq(#HB.Test.ProfileOffer().batch.order, 40, "complete")
 end)
 
 
@@ -374,7 +374,7 @@ test("one profile can be sent alone; Default never", function()
 	UIParent:SetSize(1000, 800)
 	login({ profiles = { Healer = { teamW = 300 }, Lead = { teamW = 310 } }, profileFor = { healer = "Healer", leader = "Lead" } }, standardTeam("Haplo"))
 	HB.SendProfilesToTeam("Default")
-	eq(HB.ProfileTransfer(), nil, "Default not sent")
+	eq(HB.Test.ProfileTransfer(), nil, "Default not sent")
 	SlashCmdList.HAPLOBOX("profile send healer")
 	advance(30)
 	local got = sends("Haplo")
@@ -431,7 +431,7 @@ test("an offer closed with Esc does not come back after a fight; one that waited
 	local q = _G.HaploBoxQuestion
 	q:Hide()
 	q.scripts.OnHide(q)
-	eq(HB.ProfileOffer(), nil, "dropped")
+	eq(HB.Test.ProfileOffer(), nil, "dropped")
 	fire("PLAYER_REGEN_ENABLED")
 	eq(W.popup, nil, "not back after a fight")
 	local got2 = fromElya()
@@ -461,14 +461,14 @@ test("Accept clicked in combat changes nothing and the same offer comes back aft
 	local got = fromElya()
 	asHaplo()
 	deliver(got)
-	local o = HB.ProfileOffer()
+	local o = HB.Test.ProfileOffer()
 	W.combat = true
 	clickPopup(1)
 	eq(HaploBoxDB.profiles and HaploBoxDB.profiles.Healer, nil, "nothing in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	assert(W.popup, "back after combat")
-	eq(HB.ProfileOffer(), o, "the same offer")
+	eq(HB.Test.ProfileOffer(), o, "the same offer")
 	clickPopup(1)
 	assert(HaploBoxDB.profiles.Healer, "taken")
 end)

@@ -31,14 +31,14 @@ test("every page opens without errors and a part's page holds its switch and its
 		-- "nodes" is also the old Gathering section name: while that part is off it
 		-- opens the parts list
 		local want = (p.id == "nodes" and not HB.GetModule("nodes").enabled) and "modules" or p.id
-		eq(HB.SettingsPage(), want, "opened " .. p.id)
+		eq(HB.Test.SettingsPage(), want, "opened " .. p.id)
 	end
 	HB.OpenOptions("loot")
-	local box = HB.SettingControls.autoFFA[1]
+	local box = HB.Test.SettingControls.autoFFA[1]
 	box:SetChecked(false)
 	box.scripts.OnClick(box)
 	eq(HB.db.autoFFA, false, "a setting on a part's page saves")
-	local switch = HB.SettingControls["module:loot"][1]
+	local switch = HB.Test.SettingControls["module:loot"][1]
 	switch:SetChecked(false)
 	switch.scripts.OnClick(switch)
 	eq(HB.db.modules.loot, false, "the part's switch saves for the next load")
@@ -48,37 +48,37 @@ end)
 test("a part that is off shows its switch and a note, no settings", function()
 	login({ modules = { loot = false } }, standardTeam("Haplo"))
 	HB.OpenOptions("loot")
-	eq(HB.SettingsPage(), "loot", "its page opens")
-	eq(HB.SettingControls.autoFFA, nil, "no settings")
-	assert(HB.SettingControls["module:loot"], "its switch")
+	eq(HB.Test.SettingsPage(), "loot", "its page opens")
+	eq(HB.Test.SettingControls.autoFFA, nil, "no settings")
+	assert(HB.Test.SettingControls["module:loot"], "its switch")
 end)
 
 test("old section names and the quick settings button open the page that holds those settings", function()
 	party("Elya", "Nyra")
 	login({ teamFrame = "show" }, standardTeam("Haplo"))
 	SlashCmdList.HAPLOBOX("options frame")
-	eq(HB.SettingsPage(), "teamframe", "/hb options frame")
+	eq(HB.Test.SettingsPage(), "teamframe", "/hb options frame")
 	SlashCmdList.HAPLOBOX("options follow")
-	eq(HB.SettingsPage(), "alerts", "follow & alerts")
+	eq(HB.Test.SettingsPage(), "alerts", "follow & alerts")
 	SlashCmdList.HAPLOBOX("options nodes")
-	eq(HB.SettingsPage(), "modules", "gathering is off: the parts list")
+	eq(HB.Test.SettingsPage(), "modules", "gathering is off: the parts list")
 	SlashCmdList.HAPLOBOX("options group")
-	eq(HB.SettingsPage(), "group", "core page by id")
+	eq(HB.Test.SettingsPage(), "group", "core page by id")
 	SlashCmdList.HAPLOBOX("options nonsense")
-	eq(HB.SettingsPage(), "group", "unknown: the last page")
-	HB.SettingsWindow():Hide()
+	eq(HB.Test.SettingsPage(), "group", "unknown: the last page")
+	HB.Test.SettingsWindow():Hide()
 	HB.ToggleQuickSettings()
-	local quick = HB.QuickSettingsFrame()
+	local quick = HB.Test.QuickSettingsFrame()
 	quick.full.scripts.OnClick(quick.full)
-	eq(HB.SettingsPage(), "teamframe", "quick settings: all team frame settings")
-	assert(HB.SettingsWindow():IsShown(), "window shown")
+	eq(HB.Test.SettingsPage(), "teamframe", "quick settings: all team frame settings")
+	assert(HB.Test.SettingsWindow():IsShown(), "window shown")
 end)
 
 test("search finds settings by label, help text and page, and a result opens its page", function()
 	login({}, standardTeam("Haplo"))
 	local function keys(q)
 		local t = {}
-		for _, hit in ipairs(HB.SearchSettings(q)) do t[#t + 1] = hit.item[1] end
+		for _, hit in ipairs(HB.Test.SearchSettings(q)) do t[#t + 1] = hit.item[1] end
 		return table.concat(t, ",")
 	end
 	assert(keys("free-for-all"):find("autoFFA"), "label")
@@ -88,54 +88,54 @@ test("search finds settings by label, help text and page, and a result opens its
 	eq(keys("zzz no such thing"), "", "nothing")
 	assert(keys("make this character"):find("team:"), "the Team & roles page")
 	assert(keys("tooltip look"):find("module:tooltips"), "a part by its name")
-	local many = HB.SearchSettings("e")
+	local many = HB.Test.SearchSettings("e")
 	assert(#many > 20, "a broad search: " .. #many)
 	HB.OpenOptions("look")
-	HB.ShowSettingsSearch("free-for-all")
-	eq(HB.SettingsPage(), nil, "results shown")
-	HB.ShowSettingsSearch("e")
-	local rows = HB.SettingsResults().rows
+	HB.Test.ShowSettingsSearch("free-for-all")
+	eq(HB.Test.SettingsPage(), nil, "results shown")
+	HB.Test.ShowSettingsSearch("e")
+	local rows = HB.Test.SettingsResults().rows
 	local last = rows[#many]
 	assert(last and last:IsShown(), "every result has a row, the last one too")
 	last.scripts.OnClick(last)
-	eq(HB.SettingsPage(), many[#many].page.id, "clicking a result opens its page")
+	eq(HB.Test.SettingsPage(), many[#many].page.id, "clicking a result opens its page")
 	HB.OpenOptions("look")
-	HB.ShowSettingsSearch("tooltip look")
-	HB.SettingsResults().rows[1].scripts.OnClick(HB.SettingsResults().rows[1])
-	eq(HB.SettingsPage(), "tooltips", "a part found by name opens its page")
+	HB.Test.ShowSettingsSearch("tooltip look")
+	HB.Test.SettingsResults().rows[1].scripts.OnClick(HB.Test.SettingsResults().rows[1])
+	eq(HB.Test.SettingsPage(), "tooltips", "a part found by name opens its page")
 	HB.OpenOptions("look")
-	HB.ShowSettingsSearch("x")
-	HB.ShowSettingsSearch("")
-	eq(HB.SettingsPage(), "look", "empty search: back to the last page")
+	HB.Test.ShowSettingsSearch("x")
+	HB.Test.ShowSettingsSearch("")
+	eq(HB.Test.SettingsPage(), "look", "empty search: back to the last page")
 end)
 
 test("a long list of parts scrolls in the sidebar, every part has a row", function()
 	for i = 1, 30 do HB.NewModule("probe" .. i, { title = "Probe " .. i }) end
 	login({}, standardTeam("Haplo"))
 	HB.OpenOptions()
-	local rows, n = HB.SettingsSideRows(), 0
+	local rows, n = HB.Test.SettingsSideRows(), 0
 	for _ in pairs(rows) do n = n + 1 end
 	eq(n, #HB.SettingPages(), "one row per page")
 	assert(rows.probe30, "the last part")
 	for id, row in pairs(rows) do eq(row.label.wordWrap, false, id .. ": one line, long names do not overlap the next row") end
-	assert(HB.SettingsWindow().sideList:GetHeight() >= n * 20, "the list is as tall as its rows")
+	assert(HB.Test.SettingsWindow().sideList:GetHeight() >= n * 20, "the list is as tall as its rows")
 	HB.OpenOptions("probe30")
-	eq(HB.SettingsPage(), "probe30", "and opens")
+	eq(HB.Test.SettingsPage(), "probe30", "and opens")
 end)
 
 test("the entry under Esc > Options opens the window", function()
 	login({}, standardTeam("Haplo"))
-	eq(HB.SettingsWindow(), nil, "built on first use")
+	eq(HB.Test.SettingsWindow(), nil, "built on first use")
 	HaploBoxOptions.open.scripts.OnClick(HaploBoxOptions.open)
-	assert(HB.SettingsWindow() and HB.SettingsWindow():IsShown(), "opened")
-	eq(HB.SettingsPage(), "team", "first page")
+	assert(HB.Test.SettingsWindow() and HB.Test.SettingsWindow():IsShown(), "opened")
+	eq(HB.Test.SettingsPage(), "team", "first page")
 end)
 
 test("a text setting saves once when it loses focus and keeps its own focus painting", function()
 	login({}, standardTeam("Haplo"))
 	HB.OpenOptions("teamframe")
 	local eb
-	local list = HB.SettingControls.teamHotNames or {}
+	local list = HB.Test.SettingControls.teamHotNames or {}
 	eb = list[#list]
 	assert(eb and eb.hooks and eb.hooks.OnEditFocusLost, "the text box")
 	-- the game runs a frame's script, then its hooks

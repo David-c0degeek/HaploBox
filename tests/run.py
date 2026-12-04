@@ -9,7 +9,8 @@ dialect WoW clients run. Three stages:
      to skip it (the skip is printed).
   1. Syntax: every Lua file in the TOC must compile under Lua 5.1, and every
      key binding in Bindings.xml must compile, call an existing function and
-     have a name for the keybinding menu.
+     have a name for the keybinding menu. Shipped files may only define test
+     hooks (HB.Test.Name = ... or function HB.Test.Name(...)), never read them.
   2. Behaviour: each test in tests/test_*.lua runs in a fresh Lua state with the
      WoW API stubs from tests/stubs.lua and the addon loaded as the game loads it.
 This checks logic only. Drawing, taint and real server behaviour need the game.
@@ -86,7 +87,35 @@ def syntax():
         err = loader(path.read_text(encoding="utf-8"), "@" + path.name)
         print(("ok   " if err is None else "FAIL ") + path.name + ("" if err is None else ": " + err))
         bad += err is not None
-    return bad + bindings()
+    return bad + bindings() + test_hooks()
+
+
+HOOK = r"(?:HB|HaploBox)\s*\.\s*Test"
+TEST_HOOK = re.compile(r"\b" + HOOK + r"\b")
+TEST_HOOK_DEFINED = re.compile(HOOK + r"\s*\.\s*\w+\s*=(?!=)")
+
+
+def hook_misuse(name, text):
+    """Lines of one file that use HB.Test other than to define a hook; each use is checked on its own."""
+    bad = []
+    for no, line in enumerate(text.splitlines(), 1):
+        for m in TEST_HOOK.finditer(line):
+            rest, before = line[m.start():], line[:m.start()]
+            table = name == "Core.lua" and re.match(HOOK + r"\s*=\s*\{\s*\}", rest)
+            defined = TEST_HOOK_DEFINED.match(rest) or (
+                re.search(r"\bfunction\s+$", before) and re.match(HOOK + r"\s*\.\s*\w+\s*\(", rest))
+            if not (table or defined):
+                bad.append("%s:%d: %s" % (name, no, line.strip()))
+    return bad
+
+
+def test_hooks():
+    bad = [b for p in addon_files() for b in hook_misuse(p.name, p.read_text(encoding="utf-8"))]
+    for b in bad:
+        print("FAIL test hook read in shipped code " + b)
+    if not bad:
+        print("ok   test hooks: shipped files only define them")
+    return len(bad)
 
 
 def bindings():
@@ -106,6 +135,8 @@ def bindings():
         for fn in re.findall(r"HaploBox\.(\w+)\(", body):
             if not exists(fn):
                 problems.append("HaploBox." + fn + " missing")
+        if TEST_HOOK.search(body):
+            problems.append("uses a test hook")
         if not defined("BINDING_NAME_" + name):
             problems.append("no BINDING_NAME_" + name)
         print(("ok   " if not problems else "FAIL ") + "binding " + name + ("" if not problems else ": " + ", ".join(problems)))
