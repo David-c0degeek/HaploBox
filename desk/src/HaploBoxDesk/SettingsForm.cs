@@ -4,7 +4,6 @@ namespace HaploBoxDesk;
 
 internal sealed class SettingsForm : Form
 {
-    private readonly WindowManager manager;
     private readonly AppSettings draft;
     private readonly Action<AppSettings> save;
     private readonly TextBox displayName = new() { Name = "displayName", Width = 230 };
@@ -17,22 +16,19 @@ internal sealed class SettingsForm : Form
     private readonly HotkeyBox toggleKey = new() { Name = "toggleKey", Width = 150, ReadOnly = true };
     private readonly Label hint = new() { Name = "hint", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
     private const string DefaultHint = "To change a key, select it and press the new combination. Mouse focus and hotkeys pause while this window is open.";
-    private readonly FlowLayoutPanel assignments = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
     private readonly LayoutPreview preview;
     private bool loading;
     internal SettingsForm(WindowManager manager, Action<AppSettings> save)
     {
-        this.manager = manager; this.save = save; draft = manager.Settings.Copy();
+        this.save = save; draft = manager.Settings.Copy();
         Text = draft.DisplayName; Font = DarkTheme.CreateFont(); StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(850, 740); Size = new Size(940, 820); AutoScaleMode = AutoScaleMode.Dpi;
+        MinimumSize = new Size(850, 560); Size = new Size(940, 690); AutoScaleMode = AutoScaleMode.Dpi;
         Icon = Program.AppIcon;
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(18), ColumnCount = 1, RowCount = 8 };
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(18), ColumnCount = 1, RowCount = 6 };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 70)); // options wrap to a second line
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 150));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         Controls.Add(root);
@@ -60,13 +56,11 @@ internal sealed class SettingsForm : Form
         grid.CellValueChanged += (_, _) => preview.Invalidate();
         grid.DataBindingComplete += (_, _) => { foreach (DataGridViewRow row in grid.Rows) row.Cells[0].Value = row.Index + 1; };
         root.Controls.Add(grid, 0, 3);
-        root.Controls.Add(new Label { Text = "Account assignment — numbers stay with accounts when swapping", AutoSize = true, Padding = new Padding(0, 8, 0, 0) }, 0, 4);
-        root.Controls.Add(assignments, 0, 5);
-        root.Controls.Add(hint, 0, 6);
+        root.Controls.Add(hint, 0, 4);
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
         var apply = new Button { Name = "save", Text = "Save && apply", AutoSize = true };
         var cancel = new Button { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
-        apply.Click += (_, _) => SaveAndApply(); buttons.Controls.AddRange([apply, cancel]); root.Controls.Add(buttons, 0, 7);
+        apply.Click += (_, _) => SaveAndApply(); buttons.Controls.AddRange([apply, cancel]); root.Controls.Add(buttons, 0, 5);
         AcceptButton = apply; CancelButton = cancel;
         profiles.SelectedIndexChanged += (_, _) =>
         {
@@ -126,23 +120,7 @@ internal sealed class SettingsForm : Form
     private void BindLayout()
     {
         grid.DataSource = new BindingList<Slot>(draft.Current.Slots);
-        preview.Invalidate(); assignments.Controls.Clear();
-        var available = manager.Discover();
-        for (var account = 1; account <= draft.Current.Slots.Count; account++)
-        {
-            var number = account;
-            var row = new FlowLayoutPanel { Width = 810, Height = 36, WrapContents = false };
-            manager.Accounts.TryGetValue(number, out var current);
-            row.Controls.Add(new Label { Text = $"{number}  {(current == null ? "Not running" : $"PID {current.Pid} · {current.Title}")}", Width = 340, AutoEllipsis = true, Padding = new Padding(0, 5, 0, 0) });
-            var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300 };
-            foreach (var window in available) combo.Items.Add(new WindowChoice(window));
-            combo.SelectedItem = combo.Items.Cast<WindowChoice>().FirstOrDefault(c => c.Window.Handle == current?.Handle);
-            row.Controls.Add(combo);
-            // Assignments are staged and committed only by Save & apply.
-            combo.Tag = number;
-            assignments.Controls.Add(row);
-        }
-        DarkTheme.Apply(assignments);
+        preview.Invalidate();
     }
     private void SaveAndApply()
     {
@@ -152,25 +130,13 @@ internal sealed class SettingsForm : Form
             draft.DisplayName = displayName.Text.Trim(); draft.MouseFocus = mouseFocus.Checked; draft.Borderless = borderless.Checked;
             draft.PlaceByRole = byRole.Checked; draft.HealerSlot = (int)healerSlot.Value;
             draft.Validate();
-            var selections = assignments.Controls.Cast<FlowLayoutPanel>().SelectMany(p => p.Controls.OfType<ComboBox>())
-                .Where(c => c.SelectedItem is WindowChoice).Select(c => ((int)c.Tag!, ((WindowChoice)c.SelectedItem!).Window.Handle)).ToList();
-            if (selections.Select(s => s.Handle).Distinct().Count() != selections.Count)
-                throw new InvalidDataException("Choose a different WoW window for each account.");
-            if (selections.Any(s => !Native.IsWindow(s.Handle))) throw new InvalidOperationException("A selected WoW window closed. Cancel and reopen settings to refresh the list.");
             // The live settings get their own copy: this form's draft never becomes the live object,
             // so later edits and Cancel cannot change what was saved.
             save(draft.Copy());
-            try
-            {
-                foreach (var (number, handle) in selections)
-                    if (!manager.Accounts.TryGetValue(number, out var current) || current.Handle != handle) manager.Assign(number, handle);
-            }
-            catch (Exception ex) { throw new InvalidOperationException($"Settings were saved, but an account assignment failed: {ex.Message}", ex); }
             DialogResult = DialogResult.OK; Close();
         }
         catch (Exception ex) { DarkTheme.Message(this, ex.Message, Text); }
     }
-    private sealed record WindowChoice(ManagedWindow Window) { public override string ToString() => $"PID {Window.Pid} · {Window.Title}"; }
 }
 
 /// <summary>Records a key combination when the swap-key column is selected.</summary>

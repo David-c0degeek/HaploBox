@@ -1235,7 +1235,11 @@ internal static class SelfTest
             using var bitmap = new Bitmap(form.Width, form.Height);
             form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size));
             bitmap.Save(Path.Combine(AppContext.BaseDirectory, "settings-preview.png"));
+            static int Pickers(Control c) => c.Controls.Cast<Control>().Sum(x => (x is ComboBox ? 1 : 0) + Pickers(x));
+            Check(Pickers(form) == 1, "Settings has no window pickers, only the layout list: assignment lives in the controls and tray");
+            var assigned = manager.Accounts.ToDictionary(p => p.Key, p => p.Value.Handle);
             ((Button)form.Controls.Find("save", true).Single()).PerformClick(); Pump();
+            Check(manager.Accounts.Count == assigned.Count && manager.Accounts.All(p => assigned.TryGetValue(p.Key, out var h) && h == p.Value.Handle), "Save & apply leaves every window assignment as it was");
             Check(edited?.DisplayName == AppSettings.DefaultDisplayName && edited.ActiveProfile == "10-man", "Settings editor saves custom name and selected profile");
             Check(edited!.MouseToggleHotkey == "NumPad0" && edited.Current.Slots[0].Hotkey == slotTwoKey && edited.Current.Slots[2].Hotkey == "Ctrl+3" && edited.Current.Slots[3].Hotkey == "Alt+1" && manager.Input.Toggle == KeyBinding.Parse("NumPad0"),
                 "Recorded keys save and reach the hook snapshot");

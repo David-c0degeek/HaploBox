@@ -184,7 +184,7 @@ internal sealed class TrayApp : ApplicationContext
     /// <summary>Reads the HaploBox team again (only changed files are parsed), from WtfFolder or next to a WoW client.</summary>
     private void RefreshTeam()
     {
-        // Any running WoW client will do, assigned or not: Settings can open before the first assignment.
+        // Any running WoW client will do, assigned or not: the controls can open before the first assignment.
         accountRoot ??= manager.Accounts.Values.Where(w => w.Valid).Concat(manager.Discover()).Select(w => Native.ProcessPath(w.Pid)).OfType<string>()
             .Select(TeamSource.AccountRoot).FirstOrDefault(Directory.Exists);
         // Refresh clears its view first, so even an unexpected error leaves no verified team on show.
