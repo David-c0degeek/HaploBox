@@ -1,0 +1,19 @@
+# Manual actions (Inventory plan)
+
+| Box ID | Owner | Action | Source subject | Status | Deferral rationale |
+|---|---|---|---|---|---|
+| 02.4 | product-owner | In a group in game: team frame, tank pick, hazard sounds and pet bars behave as before. | 02 | TODO | |
+| 03.2 | product-owner | In game: send a profile to a team member; the popup and undo work as before. | 03 | TODO | |
+| 05.3 | product-owner | After /reload on every toon: no Lua errors, settings as expected. | 05 | TODO | |
+| 06.3 | product-owner | Desk starts, swaps and restarts a client as before. | 06 | TODO | |
+| 07.2 | product-owner | Assign and forget a window from Controls and tray. | 07 | TODO | |
+| 09.2 | product-owner | Live swaps and a client restart behave as before. | 09 | TODO | |
+| 10.2 | product-owner | In game: visit the bank, mailbox and auction house; the data matches what the character has. Also report: is there a reagent bag slot, is the keyring shown, is the guild bank in use. | 10 | TODO | |
+| 11.2 | product-owner | In game, also in combat (the item template is not secure, so this is the check that item use works): use, move, split and sell items; bank and keyring; offline view of an alt. | 11 | TODO | |
+| 11.3 | product-owner | Switch Bagnon/BagBrother off after the check. | 11 | TODO | |
+| 12.2 | product-owner | Five toons grouped: each sees the others' items after a change. | 12 | TODO | |
+| 13.2 | product-owner | In game: tooltip lines and search match the data; switch Syndicator off after the check. | 13 | TODO | |
+| 14.1 | product-owner | Decide when Desk may write SavedVariables (for example only while no client is running). | 14 | TODO | |
+| 14.3 | product-owner | After a merge and login: each toon sees every account's items. | 14 | TODO | |
+| 15.2 | product-owner | In game: it deletes the expected item, and a Rare item asks for the typed confirmation; switch DeleteCheapestItem off after the check. | 15 | TODO | |
+| 16.2 | product-owner | In game: loot is fast; full bags and bind-on-pickup prompts still work; switch Faster Loot and Leatrix Plus "faster auto loot" off after the check. | 16 | TODO | |
