@@ -219,8 +219,10 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Assisted casting | the HaploBoxAssist, HaploBoxHelp and HaploBoxHealTank buttons; `/hb cast` | on |
 | Dispels | team rows coloured by the harmful effects you can remove, and the decurse bar | on |
 | Click-casting | spells and macros on mouse buttons on the team rows and pet tiles | on |
-| Item data | each character records its own bags and keyring, bank tabs and the shared account bank (when the bank opens), mail, owned auctions, equipped items, gold and currencies, for the bag window, the team's item search and HaploBox Desk (WoW Forever only; nothing is shown yet). The format is in [docs/item-data.md](docs/item-data.md) | on |
+| Item data | each character records its own bags and keyring, bank tabs and the shared account bank (when the bank opens), mail, owned auctions, equipped items, gold and currencies, for the bag window, item tooltips, the item search and HaploBox Desk (WoW Forever only). The format is in [docs/item-data.md](docs/item-data.md) | on |
 | Item data from the team | team members grouped with you exchange their characters' item data (by addon whisper, only between team members), so the bag window's character menu shows every team character, not only this account's | on |
+| Item owners on tooltips | an item's tooltip lists who of your characters and team has it, and where (bags, bank, equipped, mail, auctions, the account bank), from Item data (WoW Forever) | on |
+| Item search | `/hb find [text]` (or **Find** on the bag window): find an item by name on every known character, with who has how many | on |
 | Bag window | one window for the bags and keyring, one for the bank and account bank, and any other character's items offline (WoW Forever; replaces another bag addon) | off |
 | Water, food and healthstones | conjured supplies per member on the team frame, low-stock warning for the leader | on |
 | Pets | hunter pet happiness and missing pets on the team frame; the leader's pet messages and the reminder at a pull | on |

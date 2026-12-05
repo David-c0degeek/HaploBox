@@ -38,6 +38,8 @@ checks the ones a tool can check; the review checks the rest.
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |
 | Every known character's item data (own account's and the team's); the saved item data | `HB.ItemCharacters()`, `HB.ItemStore()` | Items.lua |
+| Read an item entry (saved or received), with its bounds | `HB.ParseItemEntry(e)` -> id, count, item string | Items.lua |
+| Who has an item and where; every known item id | `HB.ItemOwners(id)`, `HB.KnownItemIds()`, `HB.ItemPlaces` | Items.lua |
 | This character's item data key; which bags, bank tabs and account bank tabs exist; can it see the account bank | `HB.CharKey()`, `HB.BagContainers()`, `HB.BankContainers()`, `HB.AccountBankContainers()`, `HB.AccountBankShown()` | Items.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
@@ -50,6 +52,7 @@ checks the ones a tool can check; the review checks the rest.
 | Frame positions and sizes (read and write) | `HB.layout.<key>` (the layout in use, kept by Profiles; never `HB.db`); `HB.Profiles.LayoutKind()`, `SetPreviewLayout(kind)`; a setting kept in the layout (the team frame scale, the decurse square size and column) is read with `HB.Option(key)` | Profiles.lua, Core.lua |
 | A setting that belongs to the toon, not to a profile (same in every profile, never in a profile string) | `HB.Profiles.AccountKey(key)`, called while the files load | Profiles.lua |
 | Move a frame in unlock mode | `HB.Unlock.Register(id, element)` | Unlock.lua |
+| A window at a saved top-left corner (w.posKey, w.defaultPoint): place it; its unlock element | `HB.Unlock.PlaceWindow(w)`, `HB.Unlock.WindowElement(w, title)` | Unlock.lua |
 | Colours, fonts, borders | `HB.Style.Color`, `HB.Style.SetFont` (and `HB.Style.UseFontObject` to go back to a shared font object), `HB.Style.Border` | Style.lua |
 | Buttons, switches, questions | `HB.UI.Button`, `HB.UI.Toggle`, `HB.UI.Ask` | Widgets.lua |
 

@@ -267,3 +267,11 @@ test("the bank's tab buttons wrap inside the window", function()
 	end
 	assert(right <= w.width, "every tab inside the window: " .. right .. " of " .. w.width)
 end)
+
+test("the bag window's Find button opens the item search", function()
+	forever()
+	local bags = HB.Test.BagWindows().Bags
+	assert(bags.findButton, "Find button with the item search on")
+	bags.findButton.scripts.OnClick(bags.findButton)
+	assert(HB.Test.ItemSearch():IsShown(), "item search shown")
+end)

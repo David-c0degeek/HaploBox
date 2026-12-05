@@ -33,6 +33,37 @@ function U.Register(id, el)
 	order[#order + 1] = el
 end
 
+-- A window kept at a saved top-left corner: w.posKey names the HB.layout key holding
+-- { left, top } in UIParent units, w.defaultPoint = { point, x, y } on UIParent while
+-- none is saved. PlaceWindow puts it there; WindowElement registers it for unlock mode
+-- (shown while unlocked when hidden). Used by the bag, bank and item search windows.
+function U.PlaceWindow(w)
+	w:ClearAllPoints()
+	local p = HB.layout[w.posKey]
+	if type(p) == "table" and p[1] and p[2] then
+		w:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", p[1], p[2])
+	else
+		w:SetPoint(w.defaultPoint[1], UIParent, w.defaultPoint[1], w.defaultPoint[2], w.defaultPoint[3])
+	end
+end
+function U.WindowElement(w, title)
+	return {
+		title = title,
+		frame = function() return w end,
+		place = function(left, top)
+			HB.layout[w.posKey] = { left, top }
+			U.PlaceWindow(w)
+		end,
+		reset = function() HB.layout[w.posKey] = nil U.PlaceWindow(w) end,
+		keys = { w.posKey },
+		apply = function() U.PlaceWindow(w) end,
+		preview = function(on)
+			if on then w.previewing = not w:IsShown() w:Show()
+			elseif w.previewing then w.previewing = nil w:Hide() end
+		end,
+	}
+end
+
 function U.IsActive() return active end
 function HB.Test.UnlockMover(id) return movers[id] end
 function HB.Test.UnlockBanner() return banner end

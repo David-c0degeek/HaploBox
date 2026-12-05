@@ -33,6 +33,7 @@ ClickBind.lua
 Supplies.lua
 Items.lua
 ItemSync.lua
+ItemOwners.lua
 Bags.lua
 Pets.lua
 HazardData.lua

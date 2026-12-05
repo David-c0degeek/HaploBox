@@ -51,15 +51,6 @@ local hidden, tiny
 
 local myKey = HB.CharKey
 
--- an item entry from Item data: id, count, item string
-local function parseEntry(e)
-	if type(e) ~= "string" then return nil end
-	local item, count = e:match("^([^;]+);?(%d*)$")
-	if not item then return nil end
-	local id = tonumber(item) or tonumber(item:match("^item:(%d+)"))
-	if not id then return nil end
-	return id, tonumber(count) or 1, item:find("^item:") and item or ("item:" .. id)
-end
 
 -- the game's bank button must exist here; otherwise Blizzard's bank stays
 local bankTemplate
@@ -72,15 +63,6 @@ end
 
 local redrawWindow   -- redraw, for the tab buttons made before it
 
-local function placeWindow(w)
-	w:ClearAllPoints()
-	local p = HB.layout[w.posKey]
-	if type(p) == "table" and p[1] and p[2] then
-		w:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", p[1], p[2])
-	else
-		w:SetPoint(w.defaultPoint[1], UIParent, w.defaultPoint[1], w.defaultPoint[2], w.defaultPoint[3])
-	end
-end
 
 local function columns()
 	return HB.Clamp(tonumber(HB.Option("bagColumns")), 4, 24, 10)
@@ -301,7 +283,7 @@ local function redraw(w)
 			if offline then
 				plainN = plainN + 1
 				local b = plainButton(w, plainN)
-				local id, count, link = parseEntry(g.entries[slot])
+				local id, count, link = HB.ParseItemEntry(g.entries[slot])
 				b.link = link
 				b.icon:SetTexture(id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or nil)
 				b.count:SetText(count and count > 1 and count or "")
@@ -403,7 +385,7 @@ local function newWindow(id, title, posKey, defaultPoint)
 	w:SetScript("OnShow", function(self)
 		self.viewing = self.viewing or myKey()
 		self.who:SetValue(self.viewing)
-		placeWindow(self)
+		HB.Unlock.PlaceWindow(self)
 		redraw(self)
 	end)
 	if UISpecialFrames then table.insert(UISpecialFrames, w:GetName()) end
@@ -477,25 +459,6 @@ local function onBankClosed()
 	if w and w:IsShown() then w.closing = true w:Hide() w.closing = nil end
 end
 
--- ---------------------------------------------------------------- unlock
-local function unlockElement(w, title)
-	return {
-		title = title,
-		frame = function() return w end,
-		place = function(left, top)
-			HB.layout[w.posKey] = { left, top }
-			placeWindow(w)
-		end,
-		reset = function() HB.layout[w.posKey] = nil placeWindow(w) end,
-		keys = { w.posKey },
-		apply = function() placeWindow(w) end,
-		preview = function(on)
-			if on then w.previewing = not w:IsShown() w:Show()
-			elseif w.previewing then w.previewing = nil w:Hide() end
-		end,
-	}
-end
-
 HB.Test.BagWindows = function() return windows end
 HB.Test.BagView = function(id, key)
 	windows[id].viewing = key
@@ -537,6 +500,11 @@ function M:OnEnable()
 		bank.viewing = bags.viewing
 		bank:Show()
 	end)
+	if HB.IsModuleOn("itemsearch") then
+		bags.findButton = HB.UI.Button(bags, "Find", 44, 20)
+		bags.findButton:SetPoint("RIGHT", bags.bankButton, "LEFT", -4, 0)
+		bags.findButton:SetScript("OnClick", function() HB.ShowItemSearch() end)
+	end
 	for _, f in ipairs(blizzardBagFrames()) do
 		f:SetParent(hidden)
 		hooksecurefunc(f, "Show", queueSync)
@@ -554,7 +522,7 @@ function M:OnEnable()
 		self:RegisterEvent(e, queueRefresh)
 	end
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", queueRefresh)
-	self:RegisterCallback("ProfileChanged", function() for _, w in pairs(windows) do placeWindow(w) end queueRefresh() end)
-	HB.Unlock.Register("bags", unlockElement(bags, "Bag window"))
-	HB.Unlock.Register("bank", unlockElement(bank, "Bank window"))
+	self:RegisterCallback("ProfileChanged", function() for _, w in pairs(windows) do HB.Unlock.PlaceWindow(w) end queueRefresh() end)
+	HB.Unlock.Register("bags", HB.Unlock.WindowElement(bags, "Bag window"))
+	HB.Unlock.Register("bank", HB.Unlock.WindowElement(bank, "Bank window"))
 end

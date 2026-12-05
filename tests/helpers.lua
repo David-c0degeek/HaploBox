@@ -36,7 +36,7 @@ HB = HaploBox
 -- Loads the saved variables and logs in, as the game does.
 LAYOUT_KEYS = { "partyPos", "leadPos", "decursePos", "auraPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH",
 	"teamSimpleW", "teamSimpleH", "meterPos1", "meterPos2", "meterPos3", "meterW1", "meterW2", "meterW3",
-	"meterRows1", "meterRows2", "meterRows3", "meterDock1", "meterDock2", "meterDock3", "partyScale", "decurseSize", "decurseVertical", "bagsPos", "bankPos" }
+	"meterRows1", "meterRows2", "meterRows3", "meterDock1", "meterDock2", "meterDock3", "partyScale", "decurseSize", "decurseVertical", "bagsPos", "bankPos", "itemSearchPos" }
 function login(db, team)
 	-- tests written before the starter profiles per role: none unless asked for
 	if db and db.profilesSeeded == nil then db.profilesSeeded = true end

@@ -72,6 +72,7 @@ end
 local function encode(key, rec)
 	local parts = { "v1", "k/" .. key, "t/" .. stampOf(rec) }
 	if type(rec.money) == "number" then parts[#parts + 1] = "m/" .. rec.money end
+	if type(rec.class) == "string" then parts[#parts + 1] = "x/" .. rec.class end
 	for _, field in ipairs({ { "b", rec.bags }, { "n", rec.bank } }) do
 		if type(field[2]) == "table" then
 			for _, bag in ipairs(sortedKeys(field[2])) do
@@ -96,11 +97,7 @@ local function int(s, lo, hi)
 	if not n or n ~= math.floor(n) or n < lo or n > hi then return nil end
 	return n
 end
-local function entry(e)
-	if type(e) ~= "string" or #e > 200 then return nil end
-	if e:match("^%d+$") or e:match("^%d+;%d+$") or e:match("^item:[%-%d:]+$") or e:match("^item:[%-%d:]+;%d+$") then return e end
-	return nil
-end
+local function entry(e) return HB.ParseItemEntry(e) and e or nil end
 local function items(s, check)
 	local out = {}
 	if s == "" then return out end
@@ -136,6 +133,9 @@ local function decode(text)
 		if tag == "k" then key = cleanKey(rest)
 		elseif tag == "t" then stamp = int(rest, 0, 4e9)
 		elseif tag == "m" then rec.money = int(rest, 0, 1e13) if not rec.money then return nil end
+		elseif tag == "x" then
+			if #rest > 20 or not rest:match("^%u+$") then return nil end
+			rec.class = rest
 		elseif tag == "b" or tag == "n" then
 			local bag, list = rest:match("^(%-?%d+)/(.*)$")
 			bag = bag and int(bag, -1, 40)
@@ -330,6 +330,7 @@ local function onPiece(sender, id, i, n, piece)
 	local held = team()[key]
 	if held and (held.stamp or 0) >= stamp then return end
 	team()[key] = { stamp = stamp, from = sender, data = rec }
+	HB.Notify("TeamItemsChanged", key)
 end
 
 -- the regular digest (and the next requests): every DIGEST_EVERY seconds, sent only while team members are grouped

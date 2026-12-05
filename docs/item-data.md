@@ -15,6 +15,7 @@ HaploBoxItems = {
       auctions   = { entry, ... },
       money      = copper,
       currencies = { list = { [currencyID] = quantity }, partial = true | nil },
+      class      = "MAGE",   -- the character's class file name
     },
   },
   team = {
@@ -29,7 +30,7 @@ HaploBoxItems = {
 
 - **Format.** A table whose `format` is not the current one is replaced as a whole and rebuilt from the game; there is no reader for older formats.
 - **Key.** The character's name as the game gives it (a Forever surname included, `"First Last"`), a dash, and `GetNormalizedRealmName()`. Nothing is written until both are known.
-- **Entry.** `"itemID"` or `"itemID;count"` when the count is above 1. When the item's link carries more than the id (an enchant, gems, a random suffix or bonus IDs), the item string (`"item:..."`, no colour or name) takes the place of the id: `"item:1234:250:0:0:0:0:0:0:20:0:0:0:0:0"`.
+- **Entry.** `"itemID"` or `"itemID;count"` when the count is above 1. When the item's link carries more than the id (an enchant, gems, a random suffix or bonus IDs), the item string (`"item:..."`, no colour or name) takes the place of the id: `"item:1234:250:0:0:0:0:0:0:20:0:0:0:0:0"`. A reader takes an entry only through `HB.ParseItemEntry`: the id must be a whole number 1..2147483647 and the count 1..1000000; anything else (saved or received) counts nowhere.
 - **Containers.** Bag numbers are the game's `Enum.BagIndex` values: backpack 0, bags 1-4, the reagent bag 5 when the client has it, the keyring -1 only while the game shows it; bank tabs 6-14 (`CharacterBankTab_1..9`). An empty container is an empty table.
 - **Bank.** Read only while the bank is open; the last full read stays after it closes.
 - **Account bank.** The bank window's shared account bank, tabs 15-23 (`AccountBankTab_1..9`), kept once under `account`, not per character: it belongs to every character that can open it. Read while the bank is open and `C_Bank.CanViewBank(Enum.BankType.Account)` is true, with the same keep-the-last-read rules. Each WoW account's file holds the copy its own characters last saw; when several WoW accounts share one account bank, the newest `scanned.accountBank` is the current one.
@@ -52,6 +53,10 @@ Messages (addon whispers of kind X, only between accepted team members who are g
 
 Record text (`~` between fields, `/` inside a field, `,` between list items):
 
-`v1~k/<key>~t/<stamp>~m/<money>~b/<bag>/<slot>=<entry>,...~n/<bag>/<slot>=<entry>,...~e/<slot>=<entry>,...~a/<entry>,...~l/<loaded>/<total>/<entry>,...~c/<0|1>/<currencyID>=<quantity>,...~s/<kind>=<time>,...`
+`v1~k/<key>~t/<stamp>~m/<money>~x/<CLASS>~b/<bag>/<slot>=<entry>,...~n/<bag>/<slot>=<entry>,...~e/<slot>=<entry>,...~a/<entry>,...~l/<loaded>/<total>/<entry>,...~c/<0|1>/<currencyID>=<quantity>,...~s/<kind>=<time>,...`
 
 One `b` or `n` field per bag. A receiver checks every field (entries as above, numbers in range, known kinds) and drops the whole record on anything else.
+
+## Who has what (ItemOwners.lua)
+
+`HB.ItemOwners(id)` counts an item over every character `HB.ItemCharacters()` gives (bags, bank, equipped, mail, auctions) plus the account bank, from an index built when first asked after `ItemDataChanged` or `TeamItemsChanged`. The "Item owners on tooltips" part adds those lines to the item tooltip (GameTooltip and ItemRefTooltip only, not the comparison tooltips; at most ten characters, the hearthstone never). The "Item search" part (`/hb find [text]`, or **Find** on the bag window) lists items whose name holds the text; names not loaded yet are asked for once (C_Item.RequestLoadItemDataByID) and appear when ITEM_DATA_LOAD_RESULT says the game has them; a name that fails to load is left out.

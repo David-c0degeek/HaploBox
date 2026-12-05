@@ -46,6 +46,8 @@ local function charData()
 		HaploBoxItems.chars[key] = c
 	end
 	c.scanned = type(c.scanned) == "table" and c.scanned or {}
+	local _, class = UnitClass("player")
+	if type(class) == "string" and class:match("^%u+$") then c.class = class end
 	return c
 end
 
@@ -97,6 +99,26 @@ local function entry(id, count, link)
 	end
 	if count > 1 then value = value .. ";" .. count end
 	return value
+end
+
+-- An entry read back (saved, received from the team or shown): id, count, item
+-- string. nil unless it is "id", "id;count", "item:..." or "item:...;count" with an id
+-- the item functions take (1..2147483647) and a count of 1..1000000.
+local MAX_ID, MAX_COUNT = 2147483647, 1000000
+local function wholeIn(s, lo, hi)
+	local n = tonumber(s)
+	if n and n >= lo and n <= hi and n == math.floor(n) then return n end
+	return nil
+end
+function HB.ParseItemEntry(e)
+	if type(e) ~= "string" or #e > 200 then return nil end
+	local item, count = e:match("^([^;]+);(%d+)$")
+	item = item or e
+	local s = item:match("^item:[%-%d:]+$") and item or nil
+	local id = wholeIn(s and s:match("^item:(%d+)") or item:match("^%d+$"), 1, MAX_ID)
+	local n = (count == nil) and 1 or wholeIn(count, 1, MAX_COUNT)
+	if not id or not n then return nil end
+	return id, n, s or ("item:" .. id)
 end
 
 -- ---------------------------------------------------------------- containers
@@ -315,6 +337,82 @@ function scans.currencies(c)
 	return true
 end
 
+-- ---------------------------------------------------------------- who has what
+-- id -> { [character key] = { bags = n, bank = n, equipped = n, mail = n, auctions = n } }
+-- over every known character, and id -> n in the account bank; built when first
+-- asked after a change. An entry the parser rejects counts nowhere.
+local PLACES = { "bags", "bank", "equipped", "mail", "auctions" }
+local index
+local function stale() index = nil end
+local function each(t, fn)
+	if type(t) == "table" then for _, v in pairs(t) do fn(v) end end
+end
+local function buildIndex()
+	local chars, account, classes = {}, {}, {}
+	local function add(key, place, e)
+		local id, n = HB.ParseItemEntry(e)
+		if not id then return end
+		local byKey = chars[id] or {}
+		chars[id] = byKey
+		local row = byKey[key] or {}
+		byKey[key] = row
+		row[place] = (row[place] or 0) + n
+	end
+	for key, c in pairs(HB.ItemCharacters()) do
+		classes[key] = type(c.class) == "string" and c.class or nil
+		for _, place in ipairs({ "bags", "bank" }) do
+			each(c[place], function(bag) each(bag, function(e) add(key, place, e) end) end)
+		end
+		each(c.equipped, function(e) add(key, "equipped", e) end)
+		each(type(c.mail) == "table" and c.mail.items, function(e) add(key, "mail", e) end)
+		each(c.auctions, function(e) add(key, "auctions", e) end)
+	end
+	local store = type(HaploBoxItems) == "table" and HaploBoxItems.format == FORMAT and HaploBoxItems or nil
+	each(store and type(store.account) == "table" and store.account.bank, function(bag)
+		each(bag, function(e)
+			local id, n = HB.ParseItemEntry(e)
+			if id then account[id] = (account[id] or 0) + n end
+		end)
+	end)
+	index = { chars = chars, account = account, classes = classes }
+end
+
+-- Who has the item and where: nil when nobody known has it, else { total, account
+-- (count in the account bank), rows = { { key, class, count, places = { bags = n, ... } } } },
+-- most first, then by key. The places in order: HB.ItemPlaces.
+HB.ItemPlaces = PLACES
+function HB.ItemOwners(id)
+	if not index then buildIndex() end
+	local rows, total = {}, 0
+	for key, places in pairs(index.chars[id] or {}) do
+		local n = 0
+		for _, p in ipairs(PLACES) do n = n + (places[p] or 0) end
+		rows[#rows + 1] = { key = key, class = index.classes[key], places = places, count = n }
+		total = total + n
+	end
+	local account = index.account[id] or 0
+	total = total + account
+	if total == 0 then return nil end
+	table.sort(rows, function(a, b)
+		if a.count ~= b.count then return a.count > b.count end
+		return a.key < b.key
+	end)
+	return { total = total, account = account, rows = rows }
+end
+
+-- every item id some known character (or the account bank) has
+function HB.KnownItemIds()
+	if not index then buildIndex() end
+	local seen, out = {}, {}
+	for _, t in ipairs({ index.chars, index.account }) do
+		for id in pairs(t) do
+			if not seen[id] then seen[id] = true out[#out + 1] = id end
+		end
+	end
+	table.sort(out)
+	return out
+end
+
 -- ---------------------------------------------------------------- scheduling
 local waiting = {}
 local function run(kind)
@@ -343,6 +441,8 @@ end
 
 function M:OnEnable()
 	if not HB.IsForever() or not (Enum and Enum.BagIndex) then return end
+	self:RegisterCallback("ItemDataChanged", stale)
+	self:RegisterCallback("TeamItemsChanged", stale)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", on("bags", "equipped", "money", "currencies"))
 	self:RegisterEvent("BAG_UPDATE_DELAYED", function()
 		schedule("bags")

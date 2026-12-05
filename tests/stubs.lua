@@ -166,6 +166,16 @@ function GetMoney() return W.money or 12345 end
 -- the game's clock in seconds (time()), moving with advance()
 function time() return 1700000000 + math.floor(W.now) end
 function GetNormalizedRealmName() return W.realm or "Forever" end
+-- items the client knows: W.itemInfo[id] = { name, quality, icon }; others are loading
+C_Item = {
+	GetItemInfo = function(id)
+		local i = (W.itemInfo or {})[id]
+		if not i then return nil end
+		return i[1], "|Hitem:" .. id .. "|h[" .. i[1] .. "]|h", i[2], 1, 1, "", "", 1, "", i[3]
+	end,
+	RequestLoadItemDataByID = function(id) W.itemRequests = W.itemRequests or {} W.itemRequests[#W.itemRequests + 1] = id end,
+}
+CLASS_ICON_TCOORDS = { MAGE = { 0.25, 0.5, 0, 0.25 }, PALADIN = { 0, 0.25, 0.5, 0.75 } }
 local function groupSize()
 	local n = 0
 	for u in pairs(W.units) do if u:match("^party%d$") or u:match("^raid%d+$") then n = n + 1 end end
@@ -582,6 +592,7 @@ frameMethods.GetOwner = function(self) return self.owner end
 frameMethods.SetOwner = function(self, o) self.owner = o end
 frameMethods.SetTexture = function(self, t) self.texture = t end
 frameMethods.AddLine = function(self, t) self.lines = self.lines or {} table.insert(self.lines, t) end
+frameMethods.AddDoubleLine = function(self, l, r) self.lines = self.lines or {} table.insert(self.lines, l .. " | " .. r) end
 
 -- minimap and map position (#5): W.map = { id, x, y, w, h }, W.zoom, W.rotate, W.facing
 Minimap = newFrame("Minimap")
@@ -619,13 +630,13 @@ TooltipDataProcessor = {
 	end,
 }
 -- shows tip with n lines like the game: backdrop style, OnShow, then the post-calls
-function showTooltip(tip, n, dataType)
+function showTooltip(tip, n, dataType, data)
 	tip.numLines = n
 	tip.shown = true
 	SharedTooltip_SetBackdropStyle(tip)
 	for _, fn in ipairs((tip.hooks or {}).OnShow or {}) do fn(tip) end
 	for _, t in ipairs({ "ALL", dataType }) do
-		for _, fn in ipairs((W.tipPostCalls or {})[t] or {}) do fn(tip) end
+		for _, fn in ipairs((W.tipPostCalls or {})[t] or {}) do fn(tip, data) end
 	end
 end
 function IsShiftKeyDown() return W.shift end
