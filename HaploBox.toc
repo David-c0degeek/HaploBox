@@ -20,6 +20,7 @@ Flights.lua
 Loot.lua
 Death.lua
 Party.lua
+UnitFrames.lua
 Indicators.lua
 Auras.lua
 ProfileShare.lua

@@ -3,7 +3,7 @@
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
 | 01.3 | product-owner | In a group in game: team frame, click-casting, decurse colours, pet bars and indicators behave as before. | 01 | OPEN | |
-| 02.4 | product-owner | In game: the four unit frames show the right units in and out of combat, menus and click-casting work, no blocked-action message; part off and /reload brings Blizzard's back. | 02 | OPEN | |
+| 02.4 | product-owner | Switch the Unit frames part on (Settings > Parts on or off, /reload). In game: the four unit frames show the right units in and out of combat, menus and click-casting work, no blocked-action message; part off and /reload brings Blizzard's back. | 02 | OPEN | |
 | 03.0 | product-owner | Probe in game: in combat, can addon code feed UnitCastingDuration / UnitChannelDuration into SetTimerDuration (cast and channel)? | 03 | OPEN | |
 | 03.3 | product-owner | In game: casts, channels and interrupts on the player, target and focus bars; Blizzard's cast bar gone while on. | 03 | OPEN | |
 | 04.3 | product-owner | In game: auras, timers and stacks match the game's; right-click cancels a buff out of combat, and in combat (with buffs changing) cancels nothing. | 04 | OPEN | |

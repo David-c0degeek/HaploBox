@@ -414,6 +414,7 @@ local function option(key)
 end
 local LAYOUT = {
 	partyPos = point, leadPos = point,
+	ufPlayerPos = corner, ufTargetPos = corner, ufTargetTargetPos = corner, ufFocusPos = corner,
 	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner,
 	auraPos = function(v)
 		if type(v) ~= "table" then return nil end

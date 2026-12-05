@@ -1762,6 +1762,7 @@ function HB.OptionEffects(key, value)
 	if key:match("^hazard") and HB.RefreshHazards then HB.RefreshHazards() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
 	if key:match("^meter") and HB.UpdateMeters then HB.UpdateMeters() end
+	if key:match("^uf") and HB.UpdateUnitFrames then HB.UpdateUnitFrames() end
 end
 
 -- where a setting is kept: the layout in use for one that belongs to the window (the

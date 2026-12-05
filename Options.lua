@@ -37,6 +37,7 @@ local SECTIONS = {
 			help = "Move and resize HaploBox frames on screen. Also /hb unlock or a key binding." },
 	} },
 	{ id = "frame", title = "Team frame" },
+	{ id = "unitframes", title = "Unit frames" },
 	{ id = "combat", title = "Combat" },
 	{ id = "follow", title = "Follow & alerts" },
 	{ id = "nodes", title = "Gathering" },

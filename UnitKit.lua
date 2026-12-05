@@ -5,6 +5,7 @@
 --     only reach StatusBar values and SetFormattedText, never a Lua compare or sum.
 --   * Secure unit buttons: left click targets, right click opens the unit's menu, and
 --     click-casting finds every one of them (HB.Kit.Buttons, HB.Kit.Created).
+--   * Hiding a game frame that a HaploBox frame replaces (HB.Kit.HideBlizzard).
 -- Secure attributes are only set out of combat, by the caller.
 local HB = HaploBox
 local secret = HB.secret
@@ -142,4 +143,54 @@ function K.Buttons()
 	local out = {}
 	for i, f in ipairs(buttons) do out[i] = f end
 	return out
+end
+
+-- ---------------------------------------------------------------- the game's frames
+-- The game's unit frames, cast bar and bars are Edit Mode frames: Edit Mode replaces
+-- their Hide and SetShown with its own code, which lays the frames out again and can
+-- be blocked in combat. So a replaced frame is muted (its events unregistered) and put
+-- under one hidden frame instead, out of combat and never while Edit Mode is open; it
+-- waits for both to end, and is hidden then only if still wanted (still(), when given).
+-- It comes back with a /reload.
+local hiddenParent
+local waiting = {}
+local exitHooked = false
+
+local function editModeOpen()
+	local e = EditModeManagerFrame
+	return e and e.IsEditModeActive and e:IsEditModeActive() and true or false
+end
+
+local function hideNow(f)
+	if not hiddenParent then
+		hiddenParent = CreateFrame("Frame", nil, UIParent)
+		hiddenParent:Hide()
+	end
+	f:UnregisterAllEvents()
+	f:SetParent(hiddenParent)
+	f.hbHidden = true
+end
+
+local function flush()
+	if InCombatLockdown() or editModeOpen() then return end   -- both are checked again
+	for f, still in pairs(waiting) do
+		if still == true or still() then hideNow(f) end
+	end
+	wipe(waiting)
+end
+
+local function later()
+	if InCombatLockdown() then HB.AfterCombat("kitHideBlizzard", function() later() end) return end
+	flush()
+end
+
+function K.HideBlizzard(f, still)
+	if not f or f.hbHidden then return end
+	if not InCombatLockdown() and not editModeOpen() then hideNow(f) return end
+	waiting[f] = still or true
+	if InCombatLockdown() then HB.AfterCombat("kitHideBlizzard", later) end
+	if editModeOpen() and not exitHooked and EditModeManagerFrame.ExitEditMode then
+		exitHooked = true
+		hooksecurefunc(EditModeManagerFrame, "ExitEditMode", later)
+	end
 end

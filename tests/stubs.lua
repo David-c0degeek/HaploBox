@@ -175,7 +175,16 @@ function UnitGUID(u) local n = unitName(u) return n and ("Player-" .. n) or nil 
 C_Spell = { GetSpellName = function(id) return SPELLS[id] end,
 	GetSpellDescription = function(id) return W.spellDesc and W.spellDesc[id] or "" end }
 function UnitInRange() return true, true end
-function UnitLevel() return 10 end
+function UnitLevel(u) return W.levels and W.levels[u] or 10 end
+function UnitClassification(u) return W.classification and W.classification[u] or "normal" end
+function UnitReaction() return 4 end
+function GetRaidTargetIndex(u) return W.raidIcons and W.raidIcons[u] end
+function SetRaidTargetIconTexture(t, i) t.raidIcon = i end
+function IsResting() return W.resting or false end
+function UnitAffectingCombat(u) return u == "player" and W.combat or false end
+-- a unit watch shows the frame while its unit exists (checked when it is set here)
+function RegisterUnitWatch(f) f.unitWatch = true f.shown = UnitExists(f.attrs and f.attrs.unit) end
+function UnregisterUnitWatch(f) f.unitWatch = nil end
 function UnitXP() return 5 end
 function UnitXPMax() return 10 end
 function GetMoney() return W.money or 12345 end
@@ -413,6 +422,8 @@ local frameMethods = {
 	GetName = function(self) return self.frameName end,
 	GetParent = function(self) return self.parentFrame end,
 	SetParent = function(self, p) self.parentFrame = p end,
+	UnregisterAllEvents = function(self) self.events = {} self.allEventsOff = true end,
+	SetTexCoord = function(self, ...) self.texCoord = { ... } end,
 	GetFrameRef = function(self, k) return self.attrs and self.attrs["frameref-" .. k] end,
 }
 local events = {}
