@@ -233,7 +233,7 @@ test("a stored leader outside the team order arms nothing, also with someone els
 	eq(help("Renew"), "Renew@", "never Mallory")
 end)
 
-local function autoSelf(on) GetCVarBool = function(n) if n == "autoSelfCast" then return on end end end
+local function autoSelf(on) C_CVar.GetCVarBool = function(n) if n == "autoSelfCast" then return on end end end
 
 test("Auto Self Cast on: help falls back to a friendly target, else yourself", function()
 	autoSelf(true)
@@ -249,7 +249,7 @@ test("Auto Self Cast on: help falls back to a friendly target, else yourself", f
 	eq(help("Renew"), "Renew@Haplo", "the leader still comes first")
 	W.shift = true
 	eq(help("Renew"), "Renew@player", "Shift still yourself")
-	GetCVarBool = nil
+	C_CVar.GetCVarBool = nil
 end)
 
 test("Auto Self Cast off: unchanged; solo follows the setting too", function()
@@ -264,7 +264,7 @@ test("Auto Self Cast off: unchanged; solo follows the setting too", function()
 	advance(1)
 	eq(help("Renew"), "Renew@player", "solo with auto self-cast: yourself")
 	eq(assist("Frostbolt"), "Frostbolt@", "damage untouched")
-	GetCVarBool = nil
+	C_CVar.GetCVarBool = nil
 end)
 
 test("changing the setting updates the button; in combat after combat; other settings do nothing", function()
@@ -286,11 +286,10 @@ test("changing the setting updates the button; in combat after combat; other set
 	fire("PLAYER_REGEN_ENABLED")
 	advance(1)
 	eq(help("Renew"), "Renew@", "the new one after")
-	GetCVarBool = nil
-	GetCVar = function(n) if n == "autoSelfCast" then return "1" end end
+	C_CVar.GetCVarBool = function() error("not ready") end
 	HB.UpdateCastButtons()
-	eq(help("Renew"), "Renew@player", "GetCVar works as a fallback")
-	GetCVar = nil
+	eq(help("Renew"), "Renew@", "an unreadable setting counts as off")
+	C_CVar.GetCVarBool = nil
 end)
 
 test("heal tank aims at the unique team tank by name, even when the caster leads or is the tank", function()
@@ -307,7 +306,7 @@ test("heal tank aims at the unique team tank by name, even when the caster leads
 	HB.UpdateCastButtons()
 	eq(healTank("Renew"), "Renew@player", "the caster is the tank: the player token, not its own name")
 	eq(HaploBoxTankHeader, nil, "no group header for Heal tank")
-	GetCVarBool = nil
+	C_CVar.GetCVarBool = nil
 end)
 
 test("heal tank falls back like Heal leader: a dead, missing or ambiguous tank casts normally", function()
@@ -333,7 +332,7 @@ test("heal tank falls back like Heal leader: a dead, missing or ambiguous tank c
 	fire("GROUP_ROSTER_UPDATE")
 	advance(1)
 	eq(healTank("Renew"), "Renew@player", "solo")
-	GetCVarBool = nil
+	C_CVar.GetCVarBool = nil
 end)
 
 test("heal tank keeps its name through roster changes in combat", function()

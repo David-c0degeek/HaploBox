@@ -41,7 +41,3 @@ test("a follower's saved files load with nothing lost", function()
 	loads("follower", "Toon Two", "follower-character")
 	eq(#HaploBoxCharDB.clickBindings, 5, "click bindings kept")
 end)
-
-test("a follower's file from the day before loads with nothing lost", function()
-	loads("follower-older", "Toon Four")
-end)

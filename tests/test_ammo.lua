@@ -14,7 +14,7 @@ function GetInventoryItemCount(_, slot)
 	if slot == 0 then return W.ammoItem and W.ammoCount or 1 end  -- the game returns 1 for an empty slot
 	return 0
 end
-function GetItemInfoInstant(id)
+function C_Item.GetItemInfoInstant(id)
 	if W.noItemInfo then return nil end
 	local sub = SUBCLASS[id]
 	if not sub then return nil end

@@ -2,7 +2,7 @@
 -- required buffs on the rows, and two optional overview windows listing every
 -- member's buffs or debuffs. Additive displays only (all off or empty by default
 -- where they add windows); Blizzard's own frames are left alone.
--- When the client restricts aura data (secret values, as retail does in combat)
+-- When the client restricts aura data (secret values, in combat)
 -- the displays show "unknown" rather than a guess or an old snapshot.
 local HB = HaploBox
 local secret = HB.secret

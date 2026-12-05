@@ -43,7 +43,7 @@ local function busyDay()
 	addon("Elya", "S|10|100|1000|0|500|0|16|")
 	addon("Elya", "E|R")
 	advance(10)
-	for _, word in ipairs({ "help", "status", "who", "frame lock", "frame unlock", "r hi", "share", "ffa",
+	for _, word in ipairs({ "help", "status", "who", "r hi", "share", "ffa",
 		"tracker", "tracker", "nodes", "lead", "controls", "cast", "macros" }) do
 		SlashCmdList.HAPLOBOX(word)
 	end

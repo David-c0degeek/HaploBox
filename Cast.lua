@@ -159,17 +159,7 @@ local function partyToken(name)
 end
 
 -- The game's Auto Self Cast setting; off when it cannot be read.
-local function autoSelfCast()
-	if GetCVarBool then
-		local ok, v = pcall(GetCVarBool, "autoSelfCast")
-		if ok and v ~= nil then return v and true or false end
-	end
-	if GetCVar then
-		local ok, v = pcall(GetCVar, "autoSelfCast")
-		if ok and type(v) == "string" then return v == "1" end
-	end
-	return false
-end
+local function autoSelfCast() return HB.CVarBool("autoSelfCast") == true end
 
 -- The leader's name and token when assisted casting applies, else nil and why.
 local function context()

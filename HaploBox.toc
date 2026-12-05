@@ -1,4 +1,4 @@
-## Interface: 16001, 11508, 120105
+## Interface: 16001
 ## Title: HaploBox
 ## Notes: Multibox team helper: team frame with follow status, follow alerts on the leader's screen, XP, gold, bag space and buffs, whisper forwarding, auto roles, invites, quest sharing, free-for-all loot, role checks.
 ## Author: Haplo

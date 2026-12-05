@@ -2,7 +2,8 @@
 -- as the leader's low-stock warning.
 
 -- W.bag[itemId] = count in the bags
-function GetItemCount(id) return (W.bag or {})[id] or 0 end
+local function bagCount(id) return (W.bag or {})[id] or 0 end
+C_Item.GetItemCount = bagCount
 
 local WATER, FOOD, STONE = 8079, 22895, 9421
 
@@ -169,35 +170,30 @@ test("supplies off on the team frame hides them", function()
 	eq(rowFor("Elya").bagText.text:find("INV_Drink"), nil, "hidden")
 end)
 
-test("newer clients: C_Item.GetItemCount counts; an id the client does not have is skipped", function()
-	local base = GetItemCount
-	GetItemCount = nil
-	C_Item = {
-		GetItemCount = function(id) if id == 231778 then return nil end return (W.bag or {})[id] or 0 end,
-		DoesItemExistByID = function(id) return id ~= 231778 end,
-	}
+test("an id the client does not have is skipped; a known item without a count is unknown", function()
+	C_Item.GetItemCount = function(id) if id == 231778 then return nil end return bagCount(id) end
+	C_Item.DoesItemExistByID = function(id) return id ~= 231778 end
 	W.bag = { [WATER] = 6, [FOOD] = 4 }
 	asElya("Haplo", "Nyra")
 	statsNow()
 	eq(field(9), "6", "water counted without the absent id")
 	eq(field(10), "4", "food")
-	C_Item.GetItemCount = function(id) if id == FOOD then return nil end return (W.bag or {})[id] or 0 end
+	C_Item.GetItemCount = function(id) if id == FOOD then return nil end return bagCount(id) end
 	W.bag = { [WATER] = 7 }
 	fire("BAG_UPDATE_DELAYED")
 	advance(2)
 	eq(field(10), "", "a known item without a count: unknown, never 0")
-	GetItemCount, C_Item, W.bag = base, nil, nil
+	C_Item.GetItemCount, C_Item.DoesItemExistByID, W.bag = bagCount, nil, nil
 end)
 
 test("a failed read makes that kind unknown, never 0", function()
-	local base = GetItemCount
-	GetItemCount = function(id) if id == 8078 then error("not ready") end return (W.bag or {})[id] or 0 end
+	C_Item.GetItemCount = function(id) if id == 8078 then error("not ready") end return bagCount(id) end
 	W.bag = { [FOOD] = 4 }
 	asElya("Haplo", "Nyra")
 	statsNow()
 	eq(field(9), "", "water unknown")
 	eq(field(10), "4", "food fine")
-	GetItemCount, W.bag = base, nil
+	C_Item.GetItemCount, W.bag = bagCount, nil
 end)
 
 test("mixed party: supplies ride the per-member whispers, nothing to the outsider", function()

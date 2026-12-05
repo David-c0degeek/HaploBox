@@ -353,7 +353,7 @@ test("Sort uses the game's sort: bags at once, bank per type, asking first when 
 	W.combat = false
 	W.accountBank = true
 	local confirm = false
-	GetCVarBool = function(name) return name == "bankConfirmTabCleanUp" and confirm end
+	C_CVar.GetCVarBool = function(name) return name == "bankConfirmTabCleanUp" and confirm end
 	fire("BANKFRAME_OPENED")
 	advance(0)
 	local w = HB.Test.BagWindows().Bank
@@ -372,7 +372,7 @@ test("Sort uses the game's sort: bags at once, bank per type, asking first when 
 	advance(0)
 	HB.UI.Answer(true)
 	eq(#calls, 3, "a question from an ended visit is gone, even after the bank opens again")
-	GetCVarBool = nil
+	C_CVar.GetCVarBool = nil
 	C_Container.SortBags, C_Container.SortBank = nil, nil
 end)
 

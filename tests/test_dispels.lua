@@ -238,16 +238,13 @@ end)
 
 -- ---------------------------------------------------------------- the Felhunter
 -- W.petBook[id]: the pet's spellbook; W.petDead: the pet is dead
-local function petApis(modern)
+local function petApis()
 	UnitIsDead = function(u) return u == "pet" and W.petDead == true end
-	if modern then
-		Enum.SpellBookSpellBank = { Player = 0, Pet = 1 }
-		C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 1 and (W.petBook or {})[id] == true end }
-		IsSpellKnown = function() error("the legacy API is not used when the modern one exists") end
-	else
-		C_SpellBook = nil
-		IsSpellKnown = function(id, pet) return pet == true and (W.petBook or {})[id] == true end
-	end
+	Enum.SpellBookSpellBank = { Player = 0, Pet = 1 }
+	C_SpellBook = { IsSpellKnown = function(id, bank)
+		if W.petBookError then error("not ready") end
+		return bank == 1 and (W.petBook or {})[id] == true
+	end }
 end
 local function cureNames()
 	local out = {}
@@ -255,8 +252,8 @@ local function cureNames()
 	return table.concat(out, ",")
 end
 
-test("warlock: Devour Magic is a cure while the Felhunter is out (modern pet spellbook)", function()
-	petApis(true)
+test("warlock: Devour Magic is a cure while the Felhunter is out", function()
+	petApis()
 	W.petBook = { [19505] = true, [19731] = true }
 	setup("WARLOCK", {})
 	W.units.pet = "Felhunter"
@@ -284,13 +281,17 @@ test("warlock: Devour Magic is a cure while the Felhunter is out (modern pet spe
 	eq(cure(c, "1"), "Devour Magic", "casting Devour Magic")
 end)
 
-test("warlock: the legacy pet spellbook works too; another pet, a dead one or the player's book do not", function()
-	petApis(false)
+test("warlock: another pet, a dead one, an unreadable book or the player's book give no cure", function()
+	petApis()
 	W.petBook = { [19505] = true }
 	setup("WARLOCK", {})
 	W.units.pet = "Felhunter"
 	fire("UNIT_PET", "player")
-	eq(cureNames(), "Devour Magic", "legacy IsSpellKnown(id, true)")
+	eq(cureNames(), "Devour Magic", "the Felhunter")
+	W.petBookError = true
+	fire("PET_BAR_UPDATE")
+	eq(cureNames(), "", "an unreadable pet book")
+	W.petBookError = nil
 	W.petBook = {}   -- the Imp: no Devour Magic in its book
 	fire("UNIT_PET", "player")
 	eq(cureNames(), "", "another pet")
@@ -302,26 +303,6 @@ test("warlock: the legacy pet spellbook works too; another pet, a dead one or th
 	W.known[19505] = true   -- the player's spellbook alone does not count
 	fire("PET_BAR_UPDATE")
 	eq(cureNames(), "", "never from the player's book")
-end)
-
-test("warlock: Devour Magic only on Classic Era and WoW Forever, never on other clients", function()
-	petApis(true)
-	W.petBook = { [19505] = true }
-	local project, getBuild = WOW_PROJECT_ID, GetBuildInfo
-	WOW_PROJECT_CAMELOT, WOW_PROJECT_ID = 18, 18
-	GetBuildInfo = function() return "1.60.1", "1", "", 16001 end
-	setup("WARLOCK", {})
-	W.units.pet = "Felhunter"
-	fire("UNIT_PET", "player")
-	eq(cureNames(), "Devour Magic", "Forever")
-	WOW_PROJECT_ID = 99
-	fire("PET_BAR_UPDATE")
-	eq(cureNames(), "Devour Magic", "Forever by its interface number")
-	WOW_PROJECT_ID = WOW_PROJECT_MAINLINE
-	GetBuildInfo = function() return "12.0.5", "1", "", 120005 end
-	fire("PET_BAR_UPDATE")
-	eq(cureNames(), "", "mainline: not a friendly cure")
-	WOW_PROJECT_ID, GetBuildInfo, WOW_PROJECT_CAMELOT = project, getBuild, nil
 end)
 
 test("unlock mode keeps a switched-off decurse bar shown through a redraw, and hides it after", function()

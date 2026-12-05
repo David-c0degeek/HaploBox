@@ -89,11 +89,10 @@ end
 
 -- My counts, bags only. A kind is unknown (nil) when any of its items cannot be read,
 -- so a failed read never looks like running out.
--- C_Item.GetItemCount on newer clients (the global is gone there), else the global.
 -- An id the client says does not exist (C_Item.DoesItemExistByID false: items of
 -- another game version in the list) is skipped; any other failed read stays unknown.
 local function counts()
-	local getCount = (C_Item and C_Item.GetItemCount) or GetItemCount
+	local getCount = C_Item and C_Item.GetItemCount
 	if not getCount then return nil end
 	local exists = C_Item and C_Item.DoesItemExistByID
 	local out = {}

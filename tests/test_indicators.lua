@@ -1,4 +1,4 @@
--- Incoming heals (#11), cast bars and the five-second mana rule (#13) on the rows.
+-- Incoming heals (#11) and cast bars (#13) on the rows.
 
 local function rowFor(unit)
 	for i = 1, 10 do
@@ -66,12 +66,10 @@ test("restricted alive or online state shows no prediction", function()
 	W.secrets = nil
 end)
 
-test("a member removed from the team and added back starts with fresh readings", function()
-	local r = setup()
+test("a member removed from the team stops its cast bar", function()
+	setup()
 	local nyra = rowFor("party2")
 	local now = W.now * 1000
-	W.mana = { party2 = 100 }
-	fire("UNIT_POWER_FREQUENT", "party2", "MANA")
 	W.casts = { party2 = { "Heal", now, now + 3000 } }
 	fire("UNIT_SPELLCAST_START", "party2")
 	-- Nyra leaves the team and the group: her row goes
@@ -83,27 +81,6 @@ test("a member removed from the team and added back starts with fresh readings",
 	eq(nyra.cast.scripts.OnUpdate, nil, "cast updates stopped on removal")
 	eq(nyra.cast.shown, false, "cast hidden")
 	W.casts = nil
-	-- she comes back with less mana; no event saw it go down
-	W.mana.party2 = 20
-	W.units.party2 = "Nyra"
-	HaploBoxTeam.order = { "Haplo", "Elya", "Nyra" }
-	HB.LayoutPartyFrame()
-	eq(rowFor("party2").fsr.shown, false, "not after the layout")
-	W.mana.party2 = 25
-	fire("UNIT_POWER_FREQUENT", "party2", "MANA")
-	eq(rowFor("party2").fsr.shown, false, "the old reading is not compared")
-end)
-
-test("a full refresh never starts the mana timer from an old reading", function()
-	local r = setup()
-	W.mana = { party1 = 100 }
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	W.mana.party1 = 20  -- changed while no event reached the row
-	HB.RefreshPartyFrame()
-	eq(r.fsr.shown, false, "refresh only takes a reading")
-	W.mana.party1 = 10
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, true, "the next drop counts")
 end)
 
 test("predictions clear on death, and the setting turns them off", function()
@@ -162,89 +139,14 @@ test("secret cast timing shows no bar", function()
 	eq(r.cast.shown, false, "unknown timing stays unknown")
 end)
 
--- ---------------------------------------------------------------- five-second rule
-test("spending mana starts the five-second timer; regeneration does not", function()
-	local r = setup()
-	W.mana = { party1 = 100 }
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, false, "first reading only")
-	W.mana.party1 = 120
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, false, "regeneration")
-	W.mana.party1 = 90
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, true, "mana went down")
-	advance(2.5)
-	r.fsr.scripts.OnUpdate(r.fsr)
-	assert(math.abs(r.fsr.value - 0.5) < 0.01, "half the time left")
-	advance(3)
-	r.fsr.scripts.OnUpdate(r.fsr)
-	eq(r.fsr.shown, false, "over after five seconds")
-end)
-
-test("a free cast, a rage user and other clients show no mana timer", function()
-	local r = setup()
-	W.mana = { party1 = 100 }
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	fire("UNIT_SPELLCAST_START", "party1")  -- a free spell: mana unchanged
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, false, "free cast")
-	W.rage = { party1 = true }
-	W.mana.party1 = 50
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, false, "not a mana user")
-	W.rage = nil
-	WOW_PROJECT_ID = WOW_PROJECT_MAINLINE
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	W.mana.party1 = 10
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, false, "retail has no five-second rule")
-	WOW_PROJECT_ID = nil
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	W.mana.party1 = 5
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, false, "an unknown client stays unknown")
-	WOW_PROJECT_ID = WOW_PROJECT_CLASSIC
-end)
-
-test("secret mana readings are not compared", function()
-	local r = setup()
-	W.mana = { party1 = 100 }
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	W.mana.party1 = 51
-	W.secrets = { [51] = true }
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, false, "no timer from a secret value")
-	W.secrets = nil
-	W.mana.party1 = 40
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, false, "the secret reading reset the comparison")
-end)
-
-test("a row that now shows someone else starts over", function()
-	local r = setup()
-	W.mana = { party1 = 100 }
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	W.units.party1, W.units.party2 = "Nyra", "Elya"  -- the group order changed
-	W.mana = { party1 = 20, party2 = 100 }
-	fire("GROUP_ROSTER_UPDATE")
-	local nyra = rowFor("party1")
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(nyra.fsr.shown, false, "Elya's old reading is not compared with Nyra's mana")
-end)
-
 -- ---------------------------------------------------------------- stale rows
 test("a stale row in combat drops every indicator at once", function()
 	local r = setup()
 	local now = W.now * 1000
 	W.incoming = { party1 = 30 }
 	W.casts = { party1 = { "Frostbolt", now, now + 2000 } }
-	W.mana = { party1 = 100 }
 	fire("UNIT_HEAL_PREDICTION", "party1")
 	fire("UNIT_SPELLCAST_START", "party1")
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	W.mana.party1 = 50
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
 	W.combat = true
 	W.units.party1 = "Mallory"  -- someone else took the token in combat
 	fire("GROUP_ROSTER_UPDATE")
@@ -252,8 +154,6 @@ test("a stale row in combat drops every indicator at once", function()
 	eq(r.incoming.shown, false, "prediction gone")
 	eq(r.cast.shown, false, "cast gone")
 	eq(r.cast.scripts.OnUpdate, nil, "cast updates stopped")
-	eq(r.fsr.shown, false, "mana timer gone")
-	eq(r.fsr.scripts.OnUpdate, nil, "timer updates stopped")
 	fire("UNIT_HEAL_PREDICTION", "party1")
 	eq(r.incoming.shown, false, "no updates for a stale row")
 	W.combat = false

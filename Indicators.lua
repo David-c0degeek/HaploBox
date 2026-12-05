@@ -1,6 +1,6 @@
 -- Extra displays on the team frame rows, all from the game's own unit data (no addon
--- messages): incoming heals on the health bar (#11), a slim cast/channel bar and the
--- five-second mana rule timer (#13). Display only: nothing here targets or casts.
+-- messages): incoming heals on the health bar (#11) and a slim cast/channel bar
+-- (#13). Display only: nothing here targets or casts.
 -- Values the client marks secret are never compared or used in arithmetic; the
 -- display then shows nothing rather than a guess.
 local HB = HaploBox
@@ -96,59 +96,6 @@ local function updateCast(r)
 	castTick(r.cast)
 end
 
--- ---------------------------------------------------------------- five-second rule
--- Classic Era: mana regeneration from spirit stops for five seconds after mana is
--- spent. Only shown on that client; elsewhere (retail, WoW Forever unless it reports
--- itself as Classic, unknown clients) the mechanic is not known to apply.
-local FSR = 5
-local MANA = (Enum and Enum.PowerType and Enum.PowerType.Mana) or 0
-
-local function ManaRuleSupported()
-	return WOW_PROJECT_ID ~= nil and WOW_PROJECT_CLASSIC ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CLASSIC
-end
-
-local function hideRule(r)
-	r.fsr:SetScript("OnUpdate", nil)
-	r.fsr:Hide()
-	r.fsrUntil = nil
-end
-
-local function ruleTick(bar)
-	local r = bar.row
-	local left = (r.fsrUntil or 0) - GetTime()
-	if left <= 0 then return hideRule(r) end
-	bar:SetValue(left / FSR)
-end
-
--- One mana reading. A drop starts the timer; regeneration and free casts do not. A drop
--- is not proof of a spend (enemy drains lower mana too), so the timer is an estimate.
--- Only a power event (fromEvent) can start it: a full refresh only takes a new
--- reading, because the last one may be old (row hidden, team changed, reload).
--- Readings are kept per character and unit, so a row that now shows someone else
--- starts over instead of comparing two characters' mana.
-local function sampleMana(r, fromEvent)
-	local u = r.unit
-	-- its bar sits on the mana bar, which Mini Heal hides
-	if not (HB.db.teamManaRule and ManaRuleSupported() and HB.AppliedView() == "main" and u and UnitExists(u)) then
-		r.manaKey, r.manaLast = nil, nil
-		return hideRule(r)
-	end
-	local ptype = safeCall(UnitPowerType, u)
-	local mana = safeCall(UnitPower, u, MANA)
-	if not (num(ptype) and num(mana)) or ptype ~= MANA then
-		r.manaKey, r.manaLast = nil, nil
-		return hideRule(r)
-	end
-	local key = tostring(HB.Norm(r.name)) .. "@" .. u
-	if fromEvent and r.manaKey == key and r.manaLast and mana < r.manaLast then
-		r.fsrUntil = GetTime() + FSR
-		r.fsr:Show()
-		r.fsr:SetScript("OnUpdate", ruleTick)
-		ruleTick(r.fsr)
-	end
-	r.manaKey, r.manaLast = key, mana
-end
-
 -- ---------------------------------------------------------------- hooks
 local function create(r)
 	local T = HB.THEME
@@ -175,31 +122,17 @@ local function create(r)
 	cast.row = r
 	r.cast = cast
 
-	local fsr = noMouse(CreateFrame("StatusBar", nil, r))
-	fsr:SetPoint("TOPLEFT", r.power, "TOPLEFT")
-	fsr:SetPoint("TOPRIGHT", r.power, "TOPRIGHT")
-	fsr:SetHeight(2)
-	fsr:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-	fsr:SetStatusBarColor(0.85, 0.92, 1, 0.9)
-	fsr:SetMinMaxValues(0, 1)
-	fsr:SetFrameLevel(r.power:GetFrameLevel() + 2)
-	fsr:Hide()
-	fsr.row = r
-	r.fsr = fsr
 end
 
 local function clear(r)
 	if not r.incoming then return end
 	setPrediction(r)
 	hideCast(r)
-	hideRule(r)
-	r.manaKey, r.manaLast = nil, nil
 end
 
 local function refresh(r)
 	updatePrediction(r)
 	updateCast(r)
-	sampleMana(r)
 end
 
 table.insert(HB.RowHooks.create, create)
@@ -216,7 +149,3 @@ for _, e in ipairs({
 }) do
 	HB.AddRowEvent(e, updateCast)
 end
-HB.AddRowEvent("UNIT_POWER_FREQUENT", function(r, _, powerType)
-	if powerType == nil or (not secret(powerType) and powerType == "MANA") then sampleMana(r, true) end
-end)
-HB.AddRowEvent("UNIT_DISPLAYPOWER", function(r) sampleMana(r) end)

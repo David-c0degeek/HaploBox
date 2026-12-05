@@ -608,7 +608,7 @@ end
 -- asks first while the game's own "confirm bank clean up" choice is on
 local function askSortBank(t, what)
 	if inCombat() or not canSortBank(t) then return end
-	if GetCVarBool and GetCVarBool("bankConfirmTabCleanUp") then
+	if HB.CVarBool("bankConfirmTabCleanUp") then
 		HB.UI.Ask({ id = "bankSort", text = "Sort " .. what .. "?", accept = function() sortBank(t) end })
 	else
 		sortBank(t)
@@ -710,7 +710,7 @@ local function makeStrip(w)
 end
 
 local function closeBank()
-	local close = (C_Bank and C_Bank.CloseBankFrame) or CloseBankFrame
+	local close = C_Bank and C_Bank.CloseBankFrame
 	if close then pcall(close) end
 end
 

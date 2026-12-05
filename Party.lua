@@ -20,7 +20,6 @@ local M = HB.NewModule("teamframe", {
 		teamShowBuffs       = true,   -- team frame: buffs from the group (a minute or longer) with timers
 		teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's, else the team's own)
 		teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
-		teamManaRule        = true,   -- team frame: five-second mana rule timer (Classic Era only)
 		teamHeader          = true,   -- party rows from the game's secure group header (#2)
 		teamFrameView            = "role", -- team frame on this account: "main", "mini" (Mini Heal: big health tiles), "simple" (small name and health rows) or "role" (main view in the main window; in a small window Mini Heal on the healer, simple on a dps follower)
 		teamMiniRow         = false,  -- Mini Heal: members side by side instead of a column
@@ -61,7 +60,6 @@ local M = HB.NewModule("teamframe", {
 			{ "teamHealPrediction", "toggle", "Incoming heals on the health bars",
 				help = "From the game where it reports them, else from the team's own healers (estimates)." },
 			{ "teamCastBars", "toggle", "Cast and channel bar on the health bars" },
-			{ "teamManaRule", "toggle", "Five-second mana rule timer on the mana bars (Classic Era only)" },
 			{ "teamShowHots", "toggle", "Heal-over-time icons on the health bars" },
 			{ "teamHotNames", "text", "Heal-over-time spells",
 				help = "Spell names, comma separated. Empty: Renew, Rejuvenation, Regrowth, Lifebloom, Wild Growth, Riptide." },

@@ -39,7 +39,7 @@ function ClearCursor()
 	W.cursor = nil
 	W.cleared = (W.cleared or 0) + 1
 end
-function GetItemCount(id)
+function C_Item.GetItemCount(id)
 	local n = 0
 	for _, bag in pairs(W.bags or {}) do for _, it in pairs(bag) do if it.id == id then n = n + it.count end end end
 	return n

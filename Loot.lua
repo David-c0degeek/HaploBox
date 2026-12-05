@@ -193,11 +193,10 @@ local function onLootClosed() lootWindow = nil end
 -- Does auto loot apply now: the game's setting, turned around while its key is
 -- held. nil when either cannot be read.
 local function autoLootNow()
-	local get = (C_CVar and C_CVar.GetCVarBool) or GetCVarBool
-	if not (get and IsModifiedClick) then return nil end
-	local ok1, on = pcall(get, "autoLootDefault")
+	if not IsModifiedClick then return nil end
+	local on = HB.CVarBool("autoLootDefault")
 	local ok2, held = pcall(IsModifiedClick, "AUTOLOOTTOGGLE")
-	if not (ok1 and ok2) or type(on) ~= "boolean" or type(held) ~= "boolean" then return nil end
+	if on == nil or not ok2 or type(held) ~= "boolean" then return nil end
 	return on ~= held
 end
 

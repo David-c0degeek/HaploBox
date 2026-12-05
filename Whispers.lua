@@ -34,7 +34,7 @@ local relayWatch = {}  -- normalized name -> { who, leader, token } while we wai
 local notFoundPattern
 
 local function relayTo(who, text, leader)
-	local fn = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+	local fn = C_ChatInfo and C_ChatInfo.SendChatMessage
 	local ok = fn and pcall(fn, text, "WHISPER", nil, who)
 	if not ok then HB.Whisper(leader, "K|" .. who .. "|fail") return end
 	local key = HB.Norm(who) or who

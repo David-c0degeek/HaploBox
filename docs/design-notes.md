@@ -66,7 +66,7 @@ still goes to the wrong unit.
 ### Risks and checks
 
 - **verify:** that `SecureGroupHeaderTemplate` exists and behaves the same on
-  Forever 16001, Classic Era 11508 and retail 120105.
+  Forever 16001.
 - `initialConfigFunction` runs in a restricted environment. Anything that is not
   secure setup must happen in an insecure callback after the child exists.
 - The header can create children in combat. Those children must work with no Lua
@@ -280,7 +280,7 @@ Turned off for now (owner, 2026-11-17): the "nodes" module is off by default (`d
   - `GetPlayerFacing` with a rotating minimap;
   - `C_Map.GetWorldPosFromMapPos` for map size;
   - the accuracy of the position;
-  - the event arguments for the cast GUID on Forever and Classic Era.
+  - the event arguments for the cast GUID on Forever.
 
 ### Fallback
 
@@ -342,7 +342,7 @@ This replaces the `/assist` candidate below, which stays for the record.
     team, when the group turns team-only, and a queued party stop after an
     outsider joins.
 - **verify:** that the header, `refreshUnitChange`, `_onattributechanged` and the
-  state driver behave like this on Forever and Classic Era. Also verify
+  state driver behave like this on Forever. Also verify
   `@<token>target` and `@<name>` in macro conditionals, and that `/click` reaches
   a hidden secure button there.
 - **Gap:** a leader change by handover in combat (#4) is not a group change, so it

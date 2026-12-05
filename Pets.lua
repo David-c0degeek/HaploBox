@@ -70,7 +70,7 @@ local function sacrificed()
 end
 
 local function happiness()
-	local get = (C_PetInfo and C_PetInfo.GetPetHappiness) or GetPetHappiness
+	local get = C_PetInfo and C_PetInfo.GetPetHappiness
 	local h = safe(get)
 	if type(h) == "number" and h >= 1 and h <= 3 and h == math.floor(h) then return h end
 end

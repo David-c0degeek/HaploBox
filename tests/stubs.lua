@@ -65,7 +65,7 @@ function AbandonQuest()
 	W.abandoned = W.abandoned or {}
 	if q then W.abandoned[#W.abandoned + 1] = q.title end
 end
-function GetAddOnMetadata(_, field) return field == "Version" and "test" or nil end
+C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Version" and "test" or nil end }
 
 -- units
 local function unitName(u)
@@ -156,8 +156,6 @@ function UnitGUID(u) local n = unitName(u) return n and ("Player-" .. n) or nil 
 -- spell descriptions as the client gives them: W.spellDesc[id]
 C_Spell = { GetSpellName = function(id) return SPELLS[id] end,
 	GetSpellDescription = function(id) return W.spellDesc and W.spellDesc[id] or "" end }
-WOW_PROJECT_CLASSIC, WOW_PROJECT_MAINLINE = 2, 1
-WOW_PROJECT_ID = 2
 function UnitInRange() return true, true end
 function UnitLevel() return 10 end
 function UnitXP() return 5 end
@@ -643,11 +641,11 @@ function IsShiftKeyDown() return W.shift end
 function IsControlKeyDown() return W.ctrl end
 function GetCursorPosition() return W.cursorX or 0, W.cursorY or 0 end
 function GetServerTime() return math.floor(W.now) + 1000000 end
-function GetCVar(k)
+C_CVar = { GetCVar = function(k)
 	if k == "rotateMinimap" then return W.rotate and "1" or "0" end
 	if k == "minimapZoom" then return tostring(W.outZoom or 0) end
 	if k == "minimapInsideZoom" then return tostring(W.inZoom or 0) end
-end
+end }
 function GetPlayerFacing() return W.facing or 0 end
 function IsIndoors() return W.indoors or false end
 function IsInInstance() return W.instance or false end

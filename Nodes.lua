@@ -133,7 +133,7 @@ local function minimapScale()
 		local zoom = Minimap:GetZoom() or 0
 		-- indoor or outdoor zoom, as HereBeDragons reads it: whichever CVar the
 		-- current zoom matches; IsIndoors only when both match
-		local out, inside = tonumber(GetCVar and GetCVar("minimapZoom")), tonumber(GetCVar and GetCVar("minimapInsideZoom"))
+		local out, inside = tonumber(HB.CVar("minimapZoom")), tonumber(HB.CVar("minimapInsideZoom"))
 		local indoors
 		if out ~= inside and (out == zoom or inside == zoom) then
 			indoors = inside == zoom
@@ -144,7 +144,7 @@ local function minimapScale()
 	end
 	if not yards then return end
 	local facing = 0
-	if GetCVar and GetCVar("rotateMinimap") == "1" then
+	if HB.CVar("rotateMinimap") == "1" then
 		facing = GetPlayerFacing and GetPlayerFacing()
 		if not facing then return end
 	end

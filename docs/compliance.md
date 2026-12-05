@@ -24,14 +24,14 @@ Lua API does not make something allowed.
 
 ## Client evidence
 
-`HaploBox.toc` declares `## Interface: 16001, 11508, 120105` (WoW Forever,
-Classic Era, retail). That is a load declaration, not verification.
+`HaploBox.toc` declares `## Interface: 16001` (WoW Forever only). That is a
+load declaration, not verification.
 
 - Offline: every Lua file compiles under Lua 5.1, and `tests/run.py` runs the
   behaviour tests against stubbed APIs. The stubs model what the code expects,
   not what a client does.
 - In game: earlier releases were built against WoW Forever. Nothing in this
-  review was checked live on any client, Classic Era and retail included.
+  review was checked live.
 - API use is feature-detected (`C_PartyInfo.SetLootMethod`, `SetLootMethod`,
   `GetLootMethod`, `UnitIsGhost`, taxi and quest-log APIs). A missing API means
   the feature does nothing and says so. Whether an API is protected says
@@ -121,7 +121,6 @@ issues stay open until then. UI-only work (#6, #9 to #14) does not depend on the
   again on the next roster change.
 - Only the HaploBox leader who is also the group leader acts. The result is read
   back: "set", "could not set (it is ...)" or "cannot show whether it changed".
-  Clients without loot methods (retail parties) are left alone.
 
 ## Privacy in mixed groups
 
@@ -154,6 +153,6 @@ names, delayed checks, missing authority, refused and unsupported loot APIs,
 
 ## Still needs the game
 
-- Loot changes and read-back on Forever (16001), Classic Era and retail.
+- Loot changes and read-back on Forever (16001).
 - Cross-realm names (#1): run `/hb who` on two connected realms and watch
   `/hb debug` for `ignored ... from` lines.

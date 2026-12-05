@@ -93,27 +93,15 @@ local function known(id)
 	return false
 end
 
--- Devour Magic removes magic from a friend only on Classic Era and WoW Forever (the
--- Camelot game type, interface 16000-19999); on other clients it is not a cure.
-local function classicRules()
-	if WOW_PROJECT_CLASSIC ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CLASSIC then return true end
-	return HB.IsForever()
-end
 
 -- A pet spell: known only from the pet's own spellbook while a living pet is out (the
 -- pet book can be stale after a reload or a dismiss); never from the player's.
 local function petKnown(id)
-	if not classicRules() or not UnitExists("pet") or (UnitIsDead and UnitIsDead("pet")) then return false end
+	if not UnitExists("pet") or (UnitIsDead and UnitIsDead("pet")) then return false end
 	local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Pet
-	if C_SpellBook and C_SpellBook.IsSpellKnown and bank ~= nil then
-		local ok, v = pcall(C_SpellBook.IsSpellKnown, id, bank)
-		return ok and v == true
-	end
-	if IsSpellKnown then
-		local ok, v = pcall(IsSpellKnown, id, true)
-		return ok and v == true
-	end
-	return false
+	if not (C_SpellBook and C_SpellBook.IsSpellKnown and bank ~= nil) then return false end
+	local ok, v = pcall(C_SpellBook.IsSpellKnown, id, bank)
+	return ok and v == true
 end
 
 local spellName = HB.SpellName

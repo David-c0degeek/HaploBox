@@ -125,7 +125,7 @@ end
 
 local function promoteNow(sender, token, seq)
 	local key = HB.Norm(sender)
-	local promote = (C_PartyInfo and C_PartyInfo.PromoteToLeader) or PromoteToLeader
+	local promote = C_PartyInfo and C_PartyInfo.PromoteToLeader
 	if type(promote) == "function" then pcall(promote, token, true) end
 	C_Timer.After(2, function()
 		if seq ~= crownSeq or not HB.IsLeaderName(sender) then return end

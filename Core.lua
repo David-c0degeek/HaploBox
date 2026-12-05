@@ -15,7 +15,7 @@ _G.HaploBox = HB
 HB.Test = {}
 
 local PREFIX = "HaploBox"
-local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+local getMetadata = C_AddOns and C_AddOns.GetAddOnMetadata
 local VERSION = getMetadata and getMetadata(ADDON, "Version") or "?"
 
 -- The team roles. GAME_ROLE is the single validator: anything else is "no role".
@@ -651,8 +651,8 @@ end
 -- bags hold one kind of item and do not count). nil when the client cannot tell.
 function HB.BagSpace()
 	local CC = C_Container
-	local numSlots = (CC and CC.GetContainerNumSlots) or GetContainerNumSlots
-	local numFree = (CC and CC.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
+	local numSlots = CC and CC.GetContainerNumSlots
+	local numFree = CC and CC.GetContainerNumFreeSlots
 	if not numSlots or not numFree then return nil end
 	local free, total = 0, 0
 	for bag = 0, NUM_BAG_SLOTS or 4 do
@@ -739,7 +739,7 @@ local function askItem(id)
 end
 
 function HB.ItemInfo(item)
-	local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	local get = C_Item and C_Item.GetItemInfo
 	if not (get and item) then return nil end
 	local r = { pcall(get, item) }
 	local name = r[1] and type(r[2]) == "string" and not secret(r[2]) and r[2] or nil
@@ -762,24 +762,37 @@ function handlers.ITEM_DATA_LOAD_RESULT(id)
 end
 
 function HB.ItemClass(item)
-	local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+	local instant = C_Item and C_Item.GetItemInfoInstant
 	if not (instant and item) then return nil end
 	local ok, _, _, _, _, _, classID, subclassID = pcall(instant, item)
 	if not ok then return nil end
 	return itemNum(classID), itemNum(subclassID)
 end
 
--- A spell's name, nil when the id or every answer is unreadable (secret, empty or
--- not a string); C_Spell first, then GetSpellInfo.
+-- A spell's name, nil when the id or the answer is unreadable (secret, empty or not
+-- a string).
 function HB.SpellName(id)
 	if secret(id) or id == nil then return nil end   -- secret first: no comparison on it
-	for _, get in ipairs({ C_Spell and C_Spell.GetSpellName or false, GetSpellInfo or false }) do
-		if get then
-			local ok, n = pcall(get, id)
-			if ok and type(n) == "string" and not secret(n) and n ~= "" then return n end
-		end
-	end
+	local get = C_Spell and C_Spell.GetSpellName
+	if not get then return nil end
+	local ok, n = pcall(get, id)
+	if ok and type(n) == "string" and not secret(n) and n ~= "" then return n end
 	return nil
+end
+
+-- A game setting (CVar) as text, or as true/false; nil when it cannot be read.
+function HB.CVar(name)
+	local get = C_CVar and C_CVar.GetCVar
+	if not get then return nil end
+	local ok, v = pcall(get, name)
+	return ok and type(v) == "string" and not secret(v) and v or nil
+end
+function HB.CVarBool(name)
+	local get = C_CVar and C_CVar.GetCVarBool
+	if not get then return nil end
+	local ok, v = pcall(get, name)
+	if not ok or secret(v) or type(v) ~= "boolean" then return nil end
+	return v
 end
 
 -- Is this unit token (an aura's source, say) me or in my party or raid; false when
@@ -1682,7 +1695,7 @@ BINDING_NAME_HAPLOBOX_CHEAPEST = "Show or hide the cheapest items (Delete cheape
 local FRAME_KEYS = {
 	teamFrame = true, partyFrameSolo = true, partyScale = true,
 	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
-	teamShowAmmo = true, teamFrameView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamManaRule = true, teamShowHots = true,
+	teamShowAmmo = true, teamFrameView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamShowHots = true,
 	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
 	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true,
 	teamShowSupplies = true, teamShowPets = true,
@@ -1799,7 +1812,7 @@ local function help()
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: the leader, and by role the healer and a dps follower)")
 	print_("  /hb frame main|mini|simple|role - the view: main, Mini Heal, Simple, or by role (main window: main; small window: healer Mini Heal, dps follower Simple)")
 	print_("  /hb profile [name|auto] - the profile this character uses; a name picks one, auto goes back to the role's")
-	print_("  /hb unlock - unlock mode: move and resize HaploBox frames (also /hb frame unlock; /hb frame lock closes it)")
+	print_("  /hb unlock - unlock mode: move and resize HaploBox frames")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
 	print_("  /hb frame xp | gold | bags | ammo | buffs - show or hide level and XP, gold, free bag slots, ammo, buffs")
 	print_("  /hb who - show how the game names you and your target")
@@ -1863,10 +1876,6 @@ SlashCmdList.HAPLOBOX = function(input)
 		elseif a == "solo" then
 			HB.SetOption("partyFrameSolo", not HB.db.partyFrameSolo)
 			print_("team frame when solo: " .. (HB.db.partyFrameSolo and "shown" or "hidden") .. later)
-		elseif a == "unlock" then
-			HB.Unlock.Open()
-		elseif a == "lock" then
-			HB.Unlock.Close()
 		elseif a == "colors" or a == "colours" then
 			HB.SetOption("teamClassColors", not HB.db.teamClassColors)
 			print_("team frame class colours: " .. (HB.db.teamClassColors and "on" or "off") .. later)
@@ -1879,7 +1888,7 @@ SlashCmdList.HAPLOBOX = function(input)
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
 			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.Option("partyScale"))
-				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|unlock|lock|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
+				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
 		end
 	elseif cmd == "who" then
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))

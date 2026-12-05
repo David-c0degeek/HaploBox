@@ -57,23 +57,20 @@ test("the item class comes from the instant info, nil when unreadable", function
 	C_Item.GetItemInfoInstant = nil
 end)
 
-test("a spell name: C_Spell first, then GetSpellInfo; secret, empty or thrown answers are unreadable", function()
+test("a spell name; secret, empty or thrown answers are unreadable", function()
 	start()
-	C_Spell = C_Spell or {}
-	local old, oldInfo = C_Spell.GetSpellName, GetSpellInfo
+	local old = C_Spell.GetSpellName
 	C_Spell.GetSpellName = function(id) if id == 1 then return "Flash Heal" end if id == 2 then error("no") end if id == 3 then return "" end end
-	GetSpellInfo = function(id) if id == 2 or id == 3 then return "Renew" end end
-	eq(HB.SpellName(1), "Flash Heal", "C_Spell")
-	eq(HB.SpellName(2), "Renew", "C_Spell threw: GetSpellInfo")
-	eq(HB.SpellName(3), "Renew", "empty: GetSpellInfo")
-	eq(HB.SpellName(4), nil, "neither knows it")
+	eq(HB.SpellName(1), "Flash Heal", "known")
+	eq(HB.SpellName(2), nil, "thrown")
+	eq(HB.SpellName(3), nil, "empty")
+	eq(HB.SpellName(4), nil, "not known")
 	W.secrets = { secretId = true, ["Secret Name"] = true }
 	eq(HB.SpellName("secretId"), nil, "a secret id")
 	C_Spell.GetSpellName = function() return "Secret Name" end
-	GetSpellInfo = nil
 	eq(HB.SpellName(1), nil, "a secret name")
 	W.secrets = nil
-	C_Spell.GetSpellName, GetSpellInfo = old, oldInfo
+	C_Spell.GetSpellName = old
 end)
 
 test("a part waits for /reload while its saved switch differs from how it was loaded, either way", function()
@@ -101,6 +98,22 @@ test("money: coin icons with commas; compact drops the smaller coins; anything b
 	eq(plain(HB.FormatMoney(123456, true)), "12" .. G .. " 34" .. S, "compact, under 100g")
 	eq(plain(HB.FormatMoney(0, true)), "0" .. C, "zero")
 	eq(HB.FormatMoney(nil) .. HB.FormatMoney(0 / 0) .. HB.FormatMoney(math.huge) .. HB.FormatMoney(-5), "", "unusable")
+end)
+
+test("game settings: text and true/false; unreadable or secret answers give nil", function()
+	start()
+	local get, getBool = C_CVar.GetCVar, C_CVar.GetCVarBool
+	C_CVar.GetCVar = function(k) if k == "a" then return "1" end if k == "b" then error("no") end if k == "s" then return "secretValue" end end
+	C_CVar.GetCVarBool = function(k) if k == "a" then return true end if k == "b" then error("no") end return "1" end
+	W.secrets = { secretValue = true }
+	eq(HB.CVar("a"), "1", "text")
+	eq(HB.CVar("b"), nil, "thrown")
+	eq(HB.CVar("s"), nil, "secret")
+	eq(HB.CVarBool("a"), true, "true/false")
+	eq(HB.CVarBool("b"), nil, "thrown")
+	eq(HB.CVarBool("c"), nil, "not a boolean")
+	W.secrets = nil
+	C_CVar.GetCVar, C_CVar.GetCVarBool = get, getBool
 end)
 
 test("from my group, my class and the server clock", function()

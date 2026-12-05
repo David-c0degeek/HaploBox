@@ -45,11 +45,6 @@ test("updates in Mini Heal do not bring hidden parts back", function()
 	HB.RefreshPartyFrame()
 	eq(r.power.shown, false, "power still hidden")
 	for _, b in ipairs(r.buffs) do eq(b.shown, false, "no buff strip") end
-	W.mana = { party1 = 100 }
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	W.mana.party1 = 50
-	fire("UNIT_POWER_FREQUENT", "party1", "MANA")
-	eq(r.fsr.shown, false, "no mana timer on a hidden mana bar")
 end)
 
 test("a view change in combat waits, and the rows keep their layout until then", function()
