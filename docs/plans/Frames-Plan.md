@@ -143,7 +143,10 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 | ID | Date | Title | Decision | Rationale | Refs (box IDs / files / ADR#) |
 |---|---|---|---|---|---|
 | D001 | 2026-12-05 | Scope | Own unit frames (player, target, target of target, focus) with Blizzard's hidden while on; own action bars on secure action buttons; the team frame grows to raid; Myslot replaced by a team send plus a text string | Owner answers at the plan start ("Own frames", "Own bars", "Grow to raid", "Team send + string") | §1 |
-| D002 | 2026-12-05 | Backlog before features | The only open backlog item, R006 (Desk DX12 recovery, IN TEST with the owner's equal follower slot sizes), waits on the owner's live swaps, not on code. Subject 00 research may start; no implementation subject (01-08) starts until R006 has its live result or the owner's explicit deferral recorded here | P018 | roadmap R006 |
+| D002 | 2026-12-05 | Backlog before features | The only open backlog item, R006 (Desk DX12 recovery, IN TEST with the owner's equal follower slot sizes), waits on the owner's live swaps, not on code. Subject 00 research may start; no implementation subject (01-08) starts until R006 has its live result or the owner's explicit deferral recorded here. Owner, 2026-12-05: "Defer, start" (not settled yet; defer R006 and start the frames and bars work) | P018 | roadmap R006 |
+| D004 | 2026-12-05 | Hiding Blizzard's frames and bars | Out of combat only: unregister the frame's events and reparent it to one hidden HaploBox frame (Blizzard buttons also get `statehidden`); never the Edit Mode-overridden Hide/SetShown; held off while Edit Mode is open; switching the part off and /reload gives them back | 00.4: every Blizzard frame and bar on camelot is an Edit Mode system with Lua Hide/SetShown overrides that re-lay out and can block in combat | 02, 03, 04, 06, 07 |
+| D005 | 2026-12-05 | Cancelling a buff | Requirement: the player's buff icons cancel by right-click only out of combat; in combat right-click never cancels. SecureAuraHeaderTemplate is classic only on camelot, so the cancel buttons are secure `cancelaura` buttons whose index is written only out of combat, and a secure state driver (`[combat]`) disables them in combat, so nothing insecure is written at combat entry. Mechanism unverified until the live combat-transition check (04.3) proves right-click cannot cancel a stale aura | 00.4; docs/code-rules.md (no secure changes in combat) | 04.2, 04.3 |
+| D006 | 2026-12-05 | No libraries | Frames, bars and sharing are HaploBox's own code; LibActionButton-1.0 and oUF are not embedded | P001, P009; licences not confirmed (00.6) | all |
 | D003 | 2026-12-05 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
 
 ---
@@ -152,10 +155,10 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/frames/00-tooling-research-and-readiness.md` | TODO | agent: 8 | n/a |
+| [x] | 00 | `docs/plans/frames/00-tooling-research-and-readiness.md` | DONE (Captain Hindsight CLOSE 2026-12-05, Codex AGREE) | agent: 8 | n/a |
 | [ ] | 01 | `docs/plans/frames/01-unit-frame-kit.md` | TODO | agent: 3; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/frames/02-unit-frames.md` | TODO | agent: 3; product-owner: 1 | yes |
-| [ ] | 03 | `docs/plans/frames/03-cast-bars.md` | TODO | agent: 2; product-owner: 1 | yes |
+| [ ] | 03 | `docs/plans/frames/03-cast-bars.md` | TODO | agent: 2; product-owner: 2 | yes |
 | [ ] | 04 | `docs/plans/frames/04-auras.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 05 | `docs/plans/frames/05-resource-bars.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 06 | `docs/plans/frames/06-raid.md` | TODO | agent: 3; product-owner: 1 | yes |

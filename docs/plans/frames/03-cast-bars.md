@@ -8,8 +8,9 @@ To be completed before the first box (seeds from 00):
 - Indicators.lua's slim row cast bar (reuse its cast reading); the kit (01).
 
 ## Boxes
-- [ ] **03.1** (agent) One cast bar builder (cast, channel, interrupt, not-interruptible shield, spell name and time), shared with the row cast bar.
-- [ ] **03.2** (agent) Player, target and focus cast bars; Blizzard's player cast bar hidden while on; options and unlock placement.
+- [ ] **03.0** (product-owner) Probe in game (a temporary /hb probe, removed after): in combat, addon code reads `UnitCastingDuration` and `UnitChannelDuration` for the target and feeds `SetTimerDuration` on a status bar; report whether the bar runs or an error appears, for a cast and for a channel.
+- [ ] **03.1** (agent) One cast bar builder (cast, channel, interrupt, not-interruptible shield, spell name and time), shared with the row cast bar; when cast times are secret (combat), the bar runs from `UnitCastingDuration`/`UnitChannelDuration` with `SetTimerDuration` only if 03.0 proved it works from addon code; otherwise the existing fallback stays (show nothing it cannot read). No number it cannot read is shown.
+- [ ] **03.2** (agent) Player, target and focus cast bars; Blizzard's player cast bar (`PlayerCastingBarFrame`) hidden while on by `SetUnit(nil)` and D004; options and unlock placement.
 - [ ] **03.3** (product-owner) In game: casts, channels and interrupts show on all three bars; Blizzard's cast bar is gone while on.
 
 ## Hindsight checkpoint

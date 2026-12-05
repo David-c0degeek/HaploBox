@@ -9,7 +9,7 @@ To be completed before the first box (seeds from 00):
 
 ## Boxes
 - [ ] **08.0** (agent) Pre-mortem on overwriting bars, bindings and macros; PM-* records.
-- [ ] **08.1** (agent) Read and write action slots (spells by ID, items, macros, flyouts, mounts and companions as Forever has them), bindings and macros; a backup before every write and an undo.
+- [ ] **08.1** (agent) Read and write action slots (spells by ID then name through C_Spell.PickupSpell, items through C_Item.PickupItem, macros matched by name and body, flyouts, mounts and companions as Forever has them), bindings (per key, one SaveBindings) and macros (account 120, character 30); a backup before every write and an undo; an import that meets combat stops and reports what was not applied.
 - [ ] **08.2** (agent) Text export and import window with a preview per category (bars 1-n, bindings, account macros, character macros), checked by one schema.
 - [ ] **08.3** (agent) Team send: the chosen categories to a team toon in the group, popup to accept, undo.
 - [ ] **08.4** (product-owner) In game: export on one toon, import on another; a team send accepted and undone; spells the receiver does not know are reported, not placed.

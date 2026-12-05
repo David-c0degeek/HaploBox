@@ -9,10 +9,10 @@ To be completed before the first box (seeds from 00):
 
 ## Boxes
 - [ ] **07.0** (agent) Pre-mortem on owning the action bars (taint, paging, bindings, slots); PM-* records.
-- [ ] **07.1** (agent) Bar builder on secure action buttons with paging by state driver; main bar plus the extra bars mapped to Blizzard's action slots and binding names.
-- [ ] **07.2** (agent) Stance and pet bars; cooldown, count, range and usable display; keybind text.
+- [ ] **07.1** (agent) Test stubs (bindings, action slots, C_ActionBar, cursor). Bar builder on `ActionBarButtonTemplate`/`SecureActionButtonTemplate` with paging by a state driver (vehicle, override, possess, bonus bars 1-4 to pages 7-10, `[form:N]` clauses); main bar plus the six extra bars on Blizzard's action pages (6, 5, 3, 4, 13, 14, 15); keys as override bindings on one owner frame, read from Blizzard's binding names (`ACTIONBUTTON`, `MULTIACTIONBAR1-7`), set out of combat.
+- [ ] **07.2** (agent) Stance and pet bars (secure `type="pet"`; stance through the path 07.0 settles); cooldown, count, range and usable display from C_ActionBar (secret-safe, never reading a button's action in combat); keybind text.
 - [ ] **07.3** (product-owner) In game with Blizzard's bars still shown: HaploBox bars show the same actions, page with forms and stealth, and key bindings press the HaploBox buttons; no blocked-action message.
-- [ ] **07.4** (agent) Blizzard's bars hidden while on (00.4 path); options and unlock placement; per-profile layout.
+- [ ] **07.4** (agent) Blizzard's bars (MainActionBar, MultiBar*, StanceBar, PetActionBar) hidden while on (D004); options and unlock placement; per-profile layout.
 - [ ] **07.5** (product-owner) In a dungeon: bars, paging, pet and stance bars work in combat; switching the part off and /reload brings Blizzard's back.
 
 ## Hindsight checkpoint

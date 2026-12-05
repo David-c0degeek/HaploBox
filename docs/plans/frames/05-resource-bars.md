@@ -8,7 +8,7 @@ To be completed before the first box (seeds from 00):
 - The kit (01) bar builder; the player frame (02).
 
 ## Boxes
-- [ ] **05.1** (agent) Resource display per class from 00.4, secret-safe.
+- [ ] **05.1** (agent) Combo points (rogue; druid in cat form; read from the target, `COMBO_TARGET_CHANGED`) and druid mana while shapeshifted (`UnitPower("player", Enum.PowerType.Mana)`), secret-safe; any other class need the owner's team shows is a new box.
 - [ ] **05.2** (agent) Options and unlock placement; switchable.
 - [ ] **05.3** (product-owner) In game on a rogue or druid (and each class 00 names): the resource matches the game's.
 

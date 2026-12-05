@@ -11,7 +11,7 @@ To be completed before the first box (seeds from 00):
 ## Boxes
 - [ ] **01.0** (agent) Pre-mortem (pre-mortem skill) on moving the row code; PM-* records into pre-mortem.md.
 - [ ] **01.1** (agent) Tests pin the team frame rows (secure attributes, painting, secret traps, row hooks, click-casting) before the move.
-- [ ] **01.2** (agent) The kit in its own file, the team frame built on it; the pinned tests pass unchanged; code-rules row.
+- [ ] **01.2** (agent) The kit in its own file (bars, text, secret-safe health/power/range painting, per-unit event routing, header pre-create), the team frame built on it; click-casting gets one public way for kit frames to join (today ClickCast reads only party rows and pet tiles); the pinned tests pass unchanged; code-rules row.
 - [ ] **01.3** (product-owner) In a group in game: team frame, click-casting, decurse colours, pet bars and indicators behave as before.
 
 ## Hindsight checkpoint
