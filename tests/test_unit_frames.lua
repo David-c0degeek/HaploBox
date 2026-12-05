@@ -27,6 +27,19 @@ local function start(db, opts)
 	login(db, standardTeam("Haplo"))
 end
 
+local function startAs(class, powerType, db, opts)
+	W.class, W.powerType = class, powerType
+	start(db, opts or { target = "Boar" })
+end
+
+local function shownDividers()
+	local n = 0
+	for _, d in ipairs(HaploBoxClassResources.dividers) do if d:IsShown() then n = n + 1 end end
+	return n
+end
+
+local function resetClass() W.class, W.powerType, W.combo, W.powerOf, W.maxOf = nil, nil, nil, nil, nil end
+
 test("switched off (the default): no HaploBox unit frames, the game's left alone", function()
 	start({ modules = {} })
 	eq(HB.GetModule("unitframes").enabled, false, "off by default")
@@ -42,7 +55,19 @@ test("on: player and target frames show their unit; the game's frames are hidden
 	eq(HaploBoxPlayerFrame.nameText.text, W.me, "my name")
 	eq(HaploBoxTargetFrame.nameText.text, "Boar", "the target")
 	eq(HaploBoxTargetFrame.health.value, 30, "its health")
-	eq(HaploBoxTargetFrame.healthText.text, "30%", "and percent")
+	eq(HaploBoxTargetFrame.healthText.text, "30 30%", "value and percent")
+	eq(HaploBoxTargetFrame.portrait.model.unit, "target", "its portrait")
+	eq(HaploBoxTargetFrame.powerText.text, "10", "its power")
+	local model = HaploBoxTargetFrame.portrait.model
+	model.unit = nil
+	fire("UNIT_HEALTH", "target")
+	fire("UNIT_POWER_UPDATE", "target")
+	eq(model.unit, nil, "health and power changes leave the portrait alone")
+	fire("PLAYER_TARGET_CHANGED")
+	eq(model.unit, "target", "a new target refreshes it")
+	model.unit = nil
+	fire("UNIT_PORTRAIT_UPDATE", "target")
+	eq(model.unit, "target", "and so does the game's portrait event")
 	eq(HaploBoxTargetFrame.attrs.unit, "target", "a secure unit button for the target")
 	eq(HaploBoxTargetFrame.unitWatch, true, "shown while the target exists")
 	eq(hidden(PlayerFrame), true, "the game's player frame muted and hidden")
@@ -58,18 +83,18 @@ test("a new target repaints; level, elite mark and raid icon", function()
 	W.raidIcons = { target = 8 }
 	fire("PLAYER_TARGET_CHANGED")
 	eq(HaploBoxTargetFrame.nameText.text, "Wolf", "the new target")
-	eq(HaploBoxTargetFrame.levelText.text, "12+", "level with the elite mark")
+	eq(HaploBoxTargetFrame.levelText.text, "12+ 50%", "level with the elite mark, then power percent")
 	eq(HaploBoxTargetFrame.raidIcon.raidIcon, 8, "skull")
 	W.levels, W.classification, W.raidIcons = nil, nil, nil
 end)
 
-test("in combat the target's health is secret: the bar takes it, no guessed text", function()
+test("in combat the target's health is secret: the bar and the game's number formatting take it", function()
 	start(nil, { target = "Boar" })
 	W.health = { target = 37 }
 	W.secrets = { [37] = true }
 	fire("UNIT_HEALTH", "target")
 	eq(HaploBoxTargetFrame.health.value, 37, "the bar")
-	eq(HaploBoxTargetFrame.healthText.text, "", "no number it cannot read")
+	eq(HaploBoxTargetFrame.healthText.text, "37", "the game's own formatting of the hidden value, no Lua arithmetic")
 	W.secrets = nil
 end)
 
@@ -197,62 +222,73 @@ test("the unit frames get click-casting like the team rows", function()
 	HaploBoxCharDB = nil
 end)
 
-test("aura rows: your buffs and debuffs replace the game's; target and focus auras under their frames", function()
+test("your buff and debuff windows replace the game's; aura blocks also under each frame", function()
 	start(nil, { target = "Boar", focus = "Elya" })
-	eq(group(HaploBoxBuffs).filter, "HELPFUL", "your buffs")
-	eq(group(HaploBoxDebuffs).filter, "HARMFUL", "your debuffs")
-	eq(HaploBoxBuffs.container.unit, "player", "on you")
+	eq(group(HaploBoxBuffs).filter, "HELPFUL", "your buffs window")
+	eq(group(HaploBoxDebuffs).filter, "HARMFUL", "your debuffs window")
+	eq(HaploBoxBuffs.point[1], "TOPRIGHT", "top right, placed by its right edge")
 	eq(hidden(BuffFrame), true, "the game's buff frame hidden")
 	eq(hidden(DebuffFrame), true, "and its debuff frame")
-	eq(HaploBoxTargetAuras.container.unit, "target", "the target's auras")
-	eq(HaploBoxTargetAuras:GetParent(), HaploBoxTargetFrame, "go with the target frame")
+	eq(group(HaploBoxPlayerAuras, "buffs").filter, "HELPFUL", "also your buffs under the player frame")
+	eq(group(HaploBoxPlayerAuras, "debuffs").layout.forceNewLine, true, "then your debuffs on a new line")
+	eq(HaploBoxPlayerAuras:GetParent(), HaploBoxPlayerFrame, "under the player frame")
+	eq(HaploBoxTargetAuras:GetParent(), HaploBoxTargetFrame, "the target's under the target frame")
 	eq(group(HaploBoxTargetAuras, "debuffs").filter, "HARMFUL", "its debuffs")
 	eq(group(HaploBoxTargetAuras, "buffs").filter, "HELPFUL", "then its buffs")
-	eq(group(HaploBoxTargetAuras, "buffs").layout.forceNewLine, true, "the buffs start on a new line")
 	eq(HaploBoxFocusAuras.container.unit, "focus", "the focus's debuffs")
 	local ab = group(HaploBoxDebuffs).buttons[1]
-	eq(ab.iconTexture ~= nil and ab.durationCooldown ~= nil and ab.countText ~= nil, true, "icon, time left and stacks drawn by the game")
+	eq(ab.width, 24, "each icon sized (the game only lays them out)")
+	eq(ab.height, 24, "square")
+	eq(ab.iconTexture ~= nil and ab.durationText ~= nil and ab.countText ~= nil, true, "icon, time left as text and stacks drawn by the game")
 	eq(#(ab.dispelTextures or {}), 1, "a debuff gets the dispel colour border")
-	eq(group(HaploBoxBuffs).layout.elementWidth, 24, "24 pixel icons")
 end)
 
-test("aura rows wrap: every buff shows, 16 to a line", function()
+test("your auras under the player frame switched off: the windows stay", function()
+	start({ ufPlayerAuras = false }, { target = "Boar" })
+	eq(HaploBoxPlayerAuras == nil or not HaploBoxPlayerAuras:IsShown(), true, "no block under the frame")
+	eq(HaploBoxBuffs:IsShown(), true, "the buff window")
+	eq(hidden(BuffFrame), true, "still replacing the game's")
+end)
+
+test("aura blocks wrap at the frame's width, so every aura shows", function()
 	start(nil, { target = "Boar" })
-	eq(group(HaploBoxBuffs).opts.maxFrameCount, 32, "up to 32 buffs (the game's limit)")
-	eq(HaploBoxBuffs.container.lineSize, 16 * 24 + 15 * 2 + 0.5, "lines break after 16 icons")
-	eq(HaploBoxBuffs.width, 16 * 24 + 15 * 2, "the row is 16 icons wide")
-	eq(HaploBoxBuffs.height, 2 * 24 + 2, "and two lines high")
-	eq(HaploBoxBuffs.point[1], "TOPRIGHT", "placed by its right edge, so it stays on screen")
-	eq(HaploBoxTargetAuras.width, 8 * 24 + 7 * 2, "the target's auras: as wide as its frame")
-	eq(HaploBoxTargetAuras.height, 4 * 24 + 3 * 2, "two lines of debuffs, two of buffs")
+	eq(group(HaploBoxPlayerAuras, "buffs").opts.maxFrameCount, 32, "up to 32 buffs (the game's limit)")
+	local per = math.floor((250 + 2) / (24 + 2))
+	eq(per, 9, "nine 24 pixel icons under a 250 wide frame")
+	eq(HaploBoxPlayerAuras.container.lineSize, per * 24 + (per - 1) * 2 + 0.5, "lines break after them")
+	eq(HaploBoxPlayerAuras.width, per * 24 + (per - 1) * 2, "the block as wide")
+	eq(HaploBoxPlayerAuras.height, 6 * 24 + 5 * 2, "four lines of buffs, two of debuffs")
+	eq(HaploBoxFocusAuras.container.lineSize, 7 * 24 + 6 * 2 + 0.5, "the focus's: seven to a line")
+	eq(HaploBoxBuffs.width, 16 * 24 + 15 * 2, "your buff window: 16 to a line")
+	eq(HaploBoxBuffs.height, 2 * 24 + 2, "two lines for 32")
 end)
 
 test("the game will not wrap: each group on one long line, nothing capped", function()
 	W.noLineWrap = true
 	start(nil, { target = "Boar" })
 	W.noLineWrap = nil
-	eq(group(HaploBoxBuffs).opts.maxFrameCount, 32, "still 32 buffs")
-	eq(HaploBoxBuffs.width, 32 * 24 + 31 * 2, "on one line")
-	eq(HaploBoxBuffs.height, 24, "one line high")
+	eq(group(HaploBoxPlayerAuras, "buffs").opts.maxFrameCount, 32, "still 32 buffs")
+	eq(HaploBoxPlayerAuras.width, 32 * 24 + 31 * 2, "on one line")
+	eq(HaploBoxPlayerAuras.height, 2 * 24 + 2, "buffs and debuffs, a line each")
 end)
 
 test("right click cancels your buffs only", function()
 	start(nil, { target = "Boar" })
-	eq(group(HaploBoxBuffs).buttons[1].cancelButtons, "RightButtonUp", "your buffs: right click cancels")
-	eq(group(HaploBoxDebuffs).buttons[1].cancelButtons, nil, "your debuffs: no")
+	eq(group(HaploBoxPlayerAuras, "buffs").buttons[1].cancelButtons, "RightButtonUp", "your buffs: right click cancels")
+	eq(group(HaploBoxPlayerAuras, "debuffs").buttons[1].cancelButtons, nil, "your debuffs: no")
 	eq(group(HaploBoxTargetAuras, "buffs").buttons[1].cancelButtons, nil, "the target's buffs: no")
 end)
 
-test("the game refuses your buff row: its buff frame stays, the debuff row still replaces its own", function()
+test("the game refuses your buff window: its buff frame stays, the debuff window still replaces its own", function()
 	W.failAuraFilter = "HELPFUL"
 	start(nil, { target = "Boar" })
 	W.failAuraFilter = nil
-	eq(HaploBoxBuffs == nil or not HaploBoxBuffs:IsShown(), true, "no buff row")
+	eq(HaploBoxBuffs == nil or not HaploBoxBuffs:IsShown(), true, "no buff window")
 	eq(hidden(BuffFrame), false, "the game's buff frame stays")
 	eq(hidden(DebuffFrame), true, "the debuff frame replaced")
 end)
 
-test("the game refuses your debuff row: its debuff frame stays", function()
+test("the game refuses your debuff window: its debuff frame stays", function()
 	W.failAuraFilter = "HARMFUL"
 	start(nil, { target = "Boar" })
 	W.failAuraFilter = nil
@@ -260,7 +296,15 @@ test("the game refuses your debuff row: its debuff frame stays", function()
 	eq(hidden(BuffFrame), true, "the buff frame replaced")
 end)
 
-test("no aura containers in this client: no rows, the game's buff frames stay", function()
+test("the game will not give the icons an icon: no block, the game's frames stay", function()
+	W.failSetIcon = true
+	start(nil, { target = "Boar" })
+	W.failSetIcon = nil
+	eq(hidden(BuffFrame), false, "the game's buff frame stays")
+	eq(hidden(DebuffFrame), false, "and its debuff frame")
+end)
+
+test("no aura containers in this client: no blocks, the game's buff frames stay", function()
 	W.noAuraContainer = true
 	start(nil, { target = "Boar" })
 	W.noAuraContainer = nil
@@ -273,7 +317,16 @@ test("your buffs switched off: the game's buff and debuff frames stay", function
 	start({ ufBuffs = false }, { target = "Boar" })
 	eq(hidden(BuffFrame), false, "buff frame stays")
 	eq(hidden(DebuffFrame), false, "debuff frame stays")
-	eq(HaploBoxBuffs == nil or not HaploBoxBuffs:IsShown(), true, "no row of ours")
+	eq(HaploBoxBuffs == nil or not HaploBoxBuffs:IsShown(), true, "no window of ours")
+end)
+
+test("unlock mode shows your buff windows to place, also switched off", function()
+	start({ ufBuffs = false }, { target = "Boar" })
+	HB.Unlock.Open()
+	eq(HaploBoxBuffs ~= nil and HaploBoxBuffs:IsShown(), true, "buff window to place")
+	eq(hidden(BuffFrame), false, "switched off: the game's buff frame stays")
+	HB.Unlock.Close()
+	eq(HaploBoxBuffs:IsShown(), false, "hidden again")
 end)
 
 test("switched off while the hide waits for Edit Mode: the game's buff frame stays", function()
@@ -316,50 +369,60 @@ test("target auras switched off: none; target frame off takes them too", functio
 	eq(HaploBoxTargetAuras == nil or not HaploBoxTargetAuras:IsShown(), true, "none without the target frame")
 end)
 
-test("unlock mode shows your aura rows to place, also switched off", function()
-	start({ ufBuffs = false }, { target = "Boar" })
-	HB.Unlock.Open()
-	eq(HaploBoxBuffs ~= nil and HaploBoxBuffs:IsShown(), true, "buff row to place")
-	eq(hidden(BuffFrame), false, "switched off: the game's buff frame stays")
-	HB.Unlock.Close()
-	eq(HaploBoxBuffs:IsShown(), false, "hidden again")
-end)
-
-test("a new icon size waits for /reload, so a row is never half resized", function()
+test("a new icon size waits for /reload, so a block is never half resized", function()
 	start(nil, { target = "Boar" })
 	HB.SetOption("ufAuraSize", "32")
-	eq(group(HaploBoxBuffs).layout.elementWidth, 24, "the icons keep their size")
-	eq(HaploBoxBuffs.width, 16 * 24 + 15 * 2, "the row too")
-	eq(HaploBoxBuffs.container.lineSize, 16 * 24 + 15 * 2 + 0.5, "and its line break")
+	eq(group(HaploBoxPlayerAuras).layout.elementWidth, 24, "the icons keep their size")
+	eq(group(HaploBoxPlayerAuras).buttons[1].width, 24, "the buttons too")
 end)
 
-test("a row first built after a size change still has the size of this session", function()
+test("a block first built after a size change still has the size of this session", function()
 	start({ ufBuffs = false }, { target = "Boar" })
 	HB.SetOption("ufAuraSize", "32")
 	HB.SetOption("ufBuffs", true)
-	eq(group(HaploBoxBuffs).layout.elementWidth, 24, "your new buff row: 24 like the target's")
+	eq(group(HaploBoxPlayerAuras).layout.elementWidth, 24, "your new block: 24 like the target's")
 	eq(group(HaploBoxTargetAuras).layout.elementWidth, 24, "the target's")
 end)
 
-test("after /reload the rows have the new icon size", function()
+test("after /reload the blocks have the new icon size, the widest one too", function()
 	start({ ufAuraSize = "32" }, { target = "Boar" })
-	eq(group(HaploBoxBuffs).layout.elementWidth, 32, "after /reload: 32 pixel icons")
-	eq(HaploBoxBuffs.width, 16 * 32 + 15 * 2, "the row 16 of them wide")
-	eq(HaploBoxBuffs.container.lineSize, 16 * 32 + 15 * 2 + 0.5, "breaking after 16")
+	eq(group(HaploBoxPlayerAuras).layout.elementWidth, 32, "32 pixel icons")
+	eq(group(HaploBoxPlayerAuras).buttons[1].width, 32, "32 pixel buttons")
+	local per = math.floor((250 + 2) / (32 + 2))
+	eq(HaploBoxPlayerAuras.width, per * 32 + (per - 1) * 2, "as many as fit under the frame")
+	eq(HaploBoxPlayerAuras.height, (math.ceil(32 / per) + math.ceil(16 / per)) * 34 - 2, "lines for all 32 buffs and 16 debuffs")
 end)
 
-local function startAs(class, powerType, db, opts)
-	W.class, W.powerType = class, powerType
-	start(db, opts or { target = "Boar" })
-end
+test("the class resources start above the player frame, clear of its aura block", function()
+	startAs("ROGUE", 3)
+	local res, player = HaploBoxClassResources, HaploBoxPlayerFrame
+	eq(res.defaultPoint[1], "CENTER", "centre based")
+	local resBottom = res.defaultPoint[3] - res.height / 2
+	local playerTop = player.defaultPoint[3] + player.height / 2
+	eq(resBottom > playerTop, true, "its bottom above the player frame's top (the auras hang below)")
+	resetClass()
+end)
 
-local function shownDividers()
-	local n = 0
-	for _, d in ipairs(HaploBoxClassResources.dividers) do if d:IsShown() then n = n + 1 end end
-	return n
-end
+test("a saved place for the class resources wins", function()
+	startAs("ROGUE", 3, { ufResourcesPos = { 100, 500 } })
+	eq(HaploBoxClassResources.point[1], "TOPLEFT", "a saved place")
+	eq(HaploBoxClassResources.point[4], 100, "where it was put")
+	resetClass()
+end)
 
-local function resetClass() W.class, W.powerType, W.combo, W.powerOf, W.maxOf = nil, nil, nil, nil, nil end
+test("the leader's crown follows group changes", function()
+	W.notGroupLeader = true
+	start(nil, { target = "Boar" })
+	eq(HaploBoxPlayerFrame.leader:IsShown(), false, "not the leader")
+	W.notGroupLeader = nil
+	fire("PARTY_LEADER_CHANGED")
+	eq(HaploBoxPlayerFrame.leader:IsShown(), true, "the crown")
+	W.notGroupLeader = true
+	fire("GROUP_ROSTER_UPDATE")
+	eq(HaploBoxPlayerFrame.leader:IsShown(), false, "gone again")
+	W.notGroupLeader = nil
+end)
+
 
 test("a rogue: combo points on the target in a bar, the game's combo points hidden", function()
 	W.combo, W.maxOf = 3, { [4] = 5 }

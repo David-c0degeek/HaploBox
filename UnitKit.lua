@@ -39,7 +39,12 @@ end
 -- ---------------------------------------------------------------- painters
 -- Health into a bar and its text: "offline", "dead", the percent, or with deficit the
 -- missing health ("-1234"); the game's own numbers when the values are secret.
+-- stands in for a text a caller does not show (text nil)
+local noText = { SetText = function() end, SetFormattedText = function() end }
+
+-- The bar, and when given its text: percent, or missing health (deficit).
 function K.PaintHealth(bar, text, u, deficit)
+	text = text or noText
 	if not u or not UnitExists(u) then
 		bar:SetMinMaxValues(0, 1) bar:SetValue(0)
 		text:SetText("")
@@ -90,6 +95,81 @@ function K.PaintPower(bar, u)
 	if col then bar:SetStatusBarColor(col.r, col.g, col.b) else bar:SetStatusBarColor(base[1], base[2], base[3]) end
 	bar:SetMinMaxValues(0, UnitPowerMax(u))
 	bar:SetValue(UnitPower(u))
+end
+
+-- A unit's health or power as a text: "6663 100%" (value and percent) or the value only.
+-- Values the game hides in combat go through the game's own formatting, never Lua
+-- arithmetic or comparisons.
+local function percentOf(u, kind)
+	local v, m
+	if kind == "health" then v, m = UnitHealth(u), UnitHealthMax(u) else v, m = UnitPower(u), UnitPowerMax(u) end
+	if not secret(v) and not secret(m) then return (m and m > 0) and v / m * 100 or 0, true end
+	local scale = CurveConstants and CurveConstants.ScaleTo100
+	if not scale then return nil, false end
+	local ok, p
+	if kind == "health" then
+		if UnitHealthPercent then ok, p = pcall(UnitHealthPercent, u, true, scale) end
+	elseif UnitPowerPercent then
+		ok, p = pcall(UnitPowerPercent, u, nil, false, scale)
+	end
+	if ok then return p, true end
+	return nil, false
+end
+
+local function abbreviated(v)
+	if AbbreviateNumbers then
+		local ok, s = pcall(AbbreviateNumbers, v)
+		if ok then return s, true end
+	end
+	if not secret(v) then return tostring(v), true end
+	return nil, false
+end
+
+-- prefix: text before the percent instead of the value (the level: "60 100%")
+function K.PaintValue(text, u, kind, withPercent, prefix)
+	if not u or not UnitExists(u) then text:SetText("") return end
+	if kind == "health" then
+		if safe(UnitIsConnected, u) == false then text:SetText("|cff999999offline|r") return end
+		if safe(UnitIsDeadOrGhost, u) then text:SetText("|cffff5555dead|r") return end
+	end
+	local s, hasValue
+	if prefix then s, hasValue = prefix, true
+	elseif kind == "health" then s, hasValue = abbreviated(UnitHealth(u))
+	else s, hasValue = abbreviated(UnitPower(u)) end
+	local p, hasPercent = nil, false
+	if withPercent then p, hasPercent = percentOf(u, kind) end
+	local ok = pcall(function()
+		if hasValue and hasPercent then text:SetFormattedText("%s %.0f%%", s, p)
+		elseif hasValue then text:SetFormattedText("%s", s)
+		else text:SetText("") end
+	end)
+	if not ok then text:SetText("") end
+end
+
+-- A unit's face: the 3D model when the client has one, else the game's 2D portrait.
+function K.Portrait(parent)
+	local ok, m = pcall(CreateFrame, "PlayerModel", nil, parent)
+	if ok and m and m.SetUnit then return { model = m, frame = m } end
+	local t = parent:CreateTexture(nil, "ARTWORK")
+	t:SetTexCoord(0.15, 0.85, 0.15, 0.85)
+	return { texture = t, frame = t }
+end
+
+function K.PaintPortrait(p, u)
+	if p.model then
+		if u and UnitExists(u) then
+			pcall(p.model.SetUnit, p.model, u)
+			if p.model.SetPortraitZoom then pcall(p.model.SetPortraitZoom, p.model, 1) end
+			p.model:Show()
+		else
+			p.model:Hide()
+		end
+	elseif u and UnitExists(u) and SetPortraitTexture then
+		pcall(SetPortraitTexture, p.texture, u)
+		p.texture:Show()
+	else
+		p.texture:Hide()
+	end
 end
 
 -- Out of range fades the frame to half; no unit dims it more; unknown range keeps it full.
@@ -155,17 +235,19 @@ end
 -- opts: name, size, perLine, groups = { { key, filter ("HELPFUL", "HARMFUL", "HARMFUL|PLAYER"),
 -- max, debuff (dispel border), cancel (right click cancels the aura, as on the game's buff
 -- frame; the game does it, on that exact aura) }, ... }
+-- the game lays the buttons out but never sizes them: each is sized here
 local function auraButton(ab, opts)
+	ab:SetSize(opts.size, opts.size)
 	local icon = ab:CreateTexture(nil, "ARTWORK")
 	icon:SetAllPoints(ab)
 	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	pcall(ab.SetIcon, ab, icon)
-	local ok, cd = pcall(CreateFrame, "Cooldown", nil, ab, "CooldownFrameTemplate")
-	if ok and cd then
-		cd:SetAllPoints(ab)
-		if cd.SetDrawEdge then cd:SetDrawEdge(false) end
-		pcall(ab.SetDurationCooldown, ab, cd)
-	end
+	local okIcon, err = pcall(ab.SetIcon, ab, icon)
+	if not okIcon then opts.broken = true HB.debug("aura icon refused: " .. tostring(err)) return end
+	-- time left as text on the icon (the game's formatting: 53m, 1h), no swipe
+	local left = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	left:SetPoint("CENTER", ab, "CENTER", 0, 0)
+	local okLeft, errLeft = pcall(ab.SetDurationText, ab, left)
+	if not okLeft then HB.debug("aura time text refused: " .. tostring(errLeft)) end
 	local count = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	count:SetPoint("BOTTOMRIGHT", ab, "BOTTOMRIGHT", -1, 1)
 	pcall(ab.SetApplicationCount, ab, count)
@@ -208,13 +290,14 @@ function K.AuraRow(parent, unit, opts)
 	c:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
 	holder.container, holder.size, holder.perLine, holder.groups = c, opts.size, opts.perLine, opts.groups
 	for i, g in ipairs(opts.groups) do
-		local style = { debuff = g.debuff, cancel = g.cancel }
+		local style = { debuff = g.debuff, cancel = g.cancel, size = opts.size }
 		local okGroup = pcall(c.AddAuraGroup, c, g.key, g.filter, {
 			maxFrameCount = g.max, sortMethod = 0, sortDirection = 0,
 			layout = auraLayout(opts.size, i > 1),
 			initializeFrame = function(ab) auraButton(ab, style) end,
 		})
-		if not okGroup then holder:Hide() return nil end
+		-- the game makes the first buttons at once: one it would not give an icon fails the block
+		if not okGroup or style.broken then holder:Hide() return nil end
 	end
 	if not pcall(c.SetUnit, c, unit) then holder:Hide() return nil end
 	holder.wraps = c.SetFlowLayoutMaximumLineSize ~= nil

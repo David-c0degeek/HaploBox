@@ -21,6 +21,7 @@ local M = HB.NewModule("unitframes", {
 		ufTargetTarget = true,
 		ufFocus = true,
 		ufBuffs = true,
+		ufPlayerAuras = true,
 		ufTargetAuras = true,
 		ufTargetMine = false,
 		ufFocusAuras = true,
@@ -39,7 +40,9 @@ local M = HB.NewModule("unitframes", {
 			{ "ufFocus", "toggle", "Focus frame",
 				help = "Replaces the game's focus frame and the focus target shown with it (HaploBox has no focus target frame). Switched off, the game's comes back after /reload." },
 			{ "ufBuffs", "toggle", "Your buffs and debuffs",
-				help = "Two rows of your buffs and debuffs in place of the game's. Right-click a buff to cancel it, also in combat. Move them in unlock mode. Switched off, the game's come back after /reload." },
+				help = "Two windows of your buffs and debuffs in place of the game's; move them in unlock mode. Right-click a buff to cancel it, also in combat. Switched off, the game's come back after /reload." },
+			{ "ufPlayerAuras", "toggle", "Your auras under the player frame",
+				help = "Also your buffs and debuffs under the player frame (needs it), besides the windows." },
 			{ "ufTargetAuras", "toggle", "Target's buffs and debuffs",
 				help = "Under the target frame (needs it): its debuffs, then its buffs." },
 			{ "ufTargetMine", "toggle", "Target: only my debuffs",
@@ -56,33 +59,37 @@ local M = HB.NewModule("unitframes", {
 	},
 })
 
--- point: the default place (centre of the screen based) while none is saved
+-- point: the default place (centre of the screen based) while none is saved; portrait: its side
 local FRAMES = {
-	{ id = "player", unit = "player", key = "ufPlayer", posKey = "ufPlayerPos", title = "Player frame",
-		w = 220, h = 46, point = { "CENTER", -370, -150 }, blizzard = "PlayerFrame" },
-	{ id = "target", unit = "target", key = "ufTarget", posKey = "ufTargetPos", title = "Target frame",
-		w = 220, h = 46, point = { "CENTER", 150, -150 }, blizzard = "TargetFrame", watch = true },
+	{ id = "player", unit = "player", key = "ufPlayer", posKey = "ufPlayerPos", title = "Player frame", big = true,
+		w = 250, h = 46, portrait = "LEFT", point = { "CENTER", -300, -180 }, blizzard = "PlayerFrame" },
+	{ id = "target", unit = "target", key = "ufTarget", posKey = "ufTargetPos", title = "Target frame", big = true,
+		w = 250, h = 46, portrait = "RIGHT", point = { "CENTER", 300, -180 }, blizzard = "TargetFrame", watch = true },
 	{ id = "targettarget", unit = "targettarget", key = "ufTargetTarget", needs = "ufTarget", posKey = "ufTargetTargetPos",
-		title = "Target of target", w = 140, h = 30, point = { "CENTER", 300, -150 }, watch = true },
+		title = "Target of target", w = 150, h = 24, portrait = "RIGHT", point = { "CENTER", 350, -140 }, watch = true },
 	{ id = "focus", unit = "focus", key = "ufFocus", posKey = "ufFocusPos", title = "Focus frame",
-		w = 140, h = 30, point = { "CENTER", -370, -60 }, blizzard = "FocusFrame", watch = true },
+		w = 180, h = 28, portrait = "LEFT", point = { "CENTER", -300, -60 }, blizzard = "FocusFrame", watch = true },
 }
 local NAMES = { player = "HaploBoxPlayerFrame", target = "HaploBoxTargetFrame",
 	targettarget = "HaploBoxTargetTargetFrame", focus = "HaploBoxFocusFrame" }
 
--- Aura rows. A row on a unit frame (on) goes with that frame; the player's are windows
--- of their own (posKey) that replace the game's buff and debuff frames.
+-- Aura blocks. Your buffs and debuffs each get a window of their own (moved in unlock
+-- mode) in place of the game's buff and debuff frames; the blocks under the unit frames
+-- (on: the frame) are as wide as their frame, the player's an extra beside the windows.
 local ROWS = {
 	{ id = "buffs", unit = "player", key = "ufBuffs", perLine = 16, posKey = "ufBuffsPos", title = "Your buffs",
-		point = { "TOPRIGHT", -220, -20 }, blizzard = "BuffFrame",
+		point = { "TOPRIGHT", -220, -20 }, blizzard = { "BuffFrame" },
 		groups = { { key = "buffs", filter = "HELPFUL", max = 32, cancel = true } } },
 	{ id = "debuffs", unit = "player", key = "ufBuffs", perLine = 16, posKey = "ufDebuffsPos", title = "Your debuffs",
-		point = { "TOPRIGHT", -220, -80 }, blizzard = "DebuffFrame",
+		point = { "TOPRIGHT", -220, -80 }, blizzard = { "DebuffFrame" },
 		groups = { { key = "debuffs", filter = "HARMFUL", max = 16, debuff = true } } },
-	{ id = "targetAuras", unit = "target", key = "ufTargetAuras", on = "target", perLine = 8,
+	{ id = "playerAuras", unit = "player", key = "ufPlayerAuras", on = "player",
+		groups = { { key = "buffs", filter = "HELPFUL", max = 32, cancel = true },
+			{ key = "debuffs", filter = "HARMFUL", max = 16, debuff = true } } },
+	{ id = "targetAuras", unit = "target", key = "ufTargetAuras", on = "target",
 		groups = { { key = "debuffs", filter = "HARMFUL", mine = "ufTargetMine", max = 16, debuff = true },
 			{ key = "buffs", filter = "HELPFUL", max = 16 } } },
-	{ id = "focusAuras", unit = "focus", key = "ufFocusAuras", on = "focus", perLine = 5,
+	{ id = "focusAuras", unit = "focus", key = "ufFocusAuras", on = "focus",
 		groups = { { key = "debuffs", filter = "HARMFUL", max = 10, debuff = true } } },
 }
 
@@ -110,27 +117,35 @@ local function nameColor(u)
 	return C.health[1], C.health[2], C.health[3]
 end
 
+local function levelText(u)
+	local level = UnitLevel(u)
+	if type(level) ~= "number" or secret(level) then return nil end
+	local kind = UnitClassification and UnitClassification(u)
+	return (level < 0 and "??" or tostring(level)) .. (type(kind) == "string" and CLASS_TEXT[kind] or "")
+end
+
 local function paint(f)
 	local u = f.unit
 	if not UnitExists(u) then
 		f.nameText:SetText(previewing and f.def.title or "")
-		f.levelText:SetText("")
+		f.healthText:SetText("")
+		if f.power then f.levelText:SetText("") f.powerText:SetText("") end
 		f.raidIcon:Hide()
-		Kit.PaintHealth(f.health, f.healthText, nil)
-		Kit.PaintPower(f.power, nil)
+		f.leader:Hide()
+		Kit.PaintHealth(f.health, nil, nil)
+		if f.power then Kit.PaintPower(f.power, nil) end
 		return
 	end
 	local name = UnitName(u)
 	f.nameText:SetText(type(name) == "string" and not secret(name) and name or "")
-	local r, g, b = nameColor(u)
-	f.health:SetStatusBarColor(r, g, b)
-	f.health.back:SetColorTexture(r * 0.28, g * 0.28, b * 0.28, 0.9)
-	local level = UnitLevel(u)
-	local kind = UnitClassification and UnitClassification(u)
-	if type(level) == "number" and not secret(level) then
-		f.levelText:SetText((level < 0 and "??" or tostring(level)) .. (type(kind) == "string" and CLASS_TEXT[kind] or ""))
-	else
-		f.levelText:SetText("")
+	f.nameText:SetTextColor(nameColor(u))
+	Kit.PaintHealth(f.health, nil, u)
+	Kit.PaintValue(f.healthText, u, "health", f.def.big)
+	if f.power then
+		Kit.PaintPower(f.power, u)
+		local lv = levelText(u)
+		if lv then Kit.PaintValue(f.levelText, u, "power", true, lv) else f.levelText:SetText("") end
+		Kit.PaintValue(f.powerText, u, "power", false)
 	end
 	local icon = GetRaidTargetIndex and GetRaidTargetIndex(u)
 	if type(icon) == "number" and not secret(icon) and SetRaidTargetIconTexture then
@@ -139,8 +154,8 @@ local function paint(f)
 	else
 		f.raidIcon:Hide()
 	end
-	Kit.PaintHealth(f.health, f.healthText, u)
-	Kit.PaintPower(f.power, u)
+	local ok, lead = pcall(UnitIsGroupLeader, u)
+	f.leader:SetShown(ok and not secret(lead) and lead == true)
 	if f.state then
 		-- the player: in combat (red) or resting (gold), like the game's player frame
 		if UnitAffectingCombat("player") then
@@ -150,6 +165,15 @@ local function paint(f)
 		else
 			f.state:Hide()
 		end
+	end
+end
+
+-- the face only when the unit's identity or model changes (the model is costly)
+local function facePortrait(f) Kit.PaintPortrait(f.portrait, UnitExists(f.unit) and f.unit or nil) end
+
+local function faceUnit(unit)
+	for _, f in pairs(frames) do
+		if f.unit == unit and f:IsShown() then facePortrait(f) end
 	end
 end
 
@@ -164,38 +188,61 @@ local function paintAll()
 end
 
 -- ---------------------------------------------------------------- frames
+local function text(parent, template, point, x)
+	local t = parent:CreateFontString(nil, "OVERLAY", template)
+	t:SetPoint(point, parent, point, x, 0)
+	t:SetJustifyH(point)
+	t:SetWordWrap(false)
+	return t
+end
+
+-- A portrait square on one side, the health bar (name left, value right) and, on the
+-- big frames, the power bar (level and percent left, value right) beside it.
 local function build(def)
 	local f = Kit.UnitButton(CreateFrame("Button", NAMES[def.id], UIParent, "SecureUnitButtonTemplate"))
 	f.def, f.unit, f.posKey, f.defaultPoint = def, def.unit, def.posKey, def.point
 	f:SetAttribute("unit", def.unit)
 	f:SetSize(def.w, def.h)
 	S.Border(f, "rowBg", "border")
-	local big = def.h >= 40
-	local nameH = big and 16 or 0
+	local side, other = def.portrait, def.portrait == "LEFT" and "RIGHT" or "LEFT"
+	local inner = def.h - 2
+	f.portrait = Kit.Portrait(f)
+	local pf = f.portrait.frame
+	pf:SetSize(inner, inner)
+	pf:SetPoint(side, f, side, side == "LEFT" and 1 or -1, 0)
+	local barLeft = side == "LEFT" and (inner + 2) or 1
+	local barRight = side == "LEFT" and -1 or -(inner + 2)
 	f.health = Kit.Bar(f, C.health, C.healthBg)
-	f.health:SetPoint("TOPLEFT", 2, -2 - nameH)
-	f.health:SetPoint("BOTTOMRIGHT", -2, big and 8 or 6)
-	f.power = Kit.Bar(f, C.power, C.powerBg)
-	f.power:SetPoint("TOPLEFT", f.health, "BOTTOMLEFT", 0, -1)
-	f.power:SetPoint("BOTTOMRIGHT", -2, 2)
-	f.healthText = f.health:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	f.healthText:SetPoint("RIGHT", f.health, "RIGHT", -3, 0)
-	f.nameText = (big and f or f.health):CreateFontString(nil, "OVERLAY", big and "HaploBoxGameFontNormal" or "HaploBoxGameFontHighlightSmall")
-	f.nameText:SetPoint("LEFT", big and f or f.health, big and "TOPLEFT" or "LEFT", 4, big and -9 or 0)
-	f.nameText:SetJustifyH("LEFT")
-	f.nameText:SetWidth(def.w * 0.62)
-	f.nameText:SetWordWrap(false)
-	f.levelText = (big and f or f.health):CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	if big then f.levelText:SetPoint("RIGHT", f, "TOPRIGHT", -4, -9) else f.levelText:Hide() end
+	f.health:SetPoint("TOPLEFT", f, "TOPLEFT", barLeft, -1)
+	f.health:SetPoint("RIGHT", f, "RIGHT", barRight, 0)
+	local small = "HaploBoxGameFontHighlightSmall"
+	if def.big then
+		f.health:SetHeight(inner - 13)
+		f.power = Kit.Bar(f, C.power, C.powerBg)
+		f.power:SetPoint("TOPLEFT", f.health, "BOTTOMLEFT", 0, -1)
+		f.power:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", barRight, 1)
+		f.levelText = text(f.power, small, "LEFT", 4)
+		f.powerText = text(f.power, small, "RIGHT", -4)
+	else
+		f.health:SetPoint("BOTTOM", f, "BOTTOM", 0, 1)
+	end
+	f.nameText = text(f.health, def.big and "HaploBoxGameFontNormal" or small, "LEFT", 4)
+	f.nameText:SetWidth((def.w - inner) * 0.55)
+	f.healthText = text(f.health, small, "RIGHT", -4)
 	f.raidIcon = f:CreateTexture(nil, "OVERLAY")
 	f.raidIcon:SetSize(16, 16)
-	f.raidIcon:SetPoint("CENTER", f, "TOP", 0, 0)
+	f.raidIcon:SetPoint("CENTER", f.health, "TOP", 0, 0)
 	f.raidIcon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
 	f.raidIcon:Hide()
+	f.leader = f:CreateTexture(nil, "OVERLAY")
+	f.leader:SetSize(14, 14)
+	f.leader:SetPoint("CENTER", pf, "TOP" .. other, 0, 0)
+	f.leader:SetTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
+	f.leader:Hide()
 	if def.id == "player" then
 		f.state = f:CreateTexture(nil, "OVERLAY")
 		f.state:SetSize(16, 16)
-		f.state:SetPoint("CENTER", f, "TOPLEFT", 0, 0)
+		f.state:SetPoint("CENTER", pf, "BOTTOM" .. side, 0, 0)
 		f.state:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
 		f.state:Hide()
 	end
@@ -235,6 +282,11 @@ local function placeRow(row, r)
 	r:SetPoint("TOPLEFT", frames[row.on], "BOTTOMLEFT", 0, -3)
 end
 
+-- a window's own count, else as many icons to a line as fit under the frame
+local function perLine(row)
+	return row.perLine or math.max(1, math.floor((FRAME_OF[row.on].w + 2) / (auraSize() + 2)))
+end
+
 local function buildRow(row)
 	local parent = row.on and frames[row.on] or UIParent
 	local groups = {}
@@ -244,7 +296,7 @@ local function buildRow(row)
 	end
 	local r = Kit.AuraRow(parent, row.unit, {
 		name = "HaploBox" .. row.id:gsub("^%l", string.upper),
-		size = auraSize(), perLine = row.perLine, groups = groups,
+		size = auraSize(), perLine = perLine(row), groups = groups,
 	})
 	if not r then rowFailed[row.id] = true return nil end
 	r.posKey, r.defaultPoint = row.posKey, row.point
@@ -257,7 +309,8 @@ end
 local function applyRows()
 	for _, row in ipairs(ROWS) do
 		local on = rowWanted(row)
-		local show = on or (previewing and row.posKey ~= nil)
+		local show
+		if row.posKey then show = on or previewing else show = on and frames[row.on] ~= nil end
 		local r = rows[row.id]
 		if not r and show and not rowFailed[row.id] then r = buildRow(row) end
 		if r then
@@ -266,7 +319,9 @@ local function applyRows()
 			r:SetShown(show)
 		end
 		if on and r and row.blizzard then
-			Kit.HideBlizzard(_G[row.blizzard], function() return rowWanted(row) and rows[row.id] ~= nil end)
+			for _, name in ipairs(row.blizzard) do
+				Kit.HideBlizzard(_G[name], function() return rowWanted(row) and rows[row.id] ~= nil end)
+			end
 		end
 	end
 end
@@ -354,7 +409,8 @@ end
 
 local function buildResources()
 	res = CreateFrame("Frame", "HaploBoxClassResources", UIParent)
-	res.posKey, res.defaultPoint = "ufResourcesPos", { "CENTER", -370, -185 }
+	-- above the player frame, clear of its aura block below it
+	res.posKey, res.defaultPoint = "ufResourcesPos", { "CENTER", -300, -140 }
 	res:SetSize(220, 22)
 	res.combo = Kit.Bar(res, COMBO_COLOR, { 0.15, 0.12, 0.02 })
 	res.combo:SetPoint("TOPLEFT", res, "TOPLEFT", 0, 0)
@@ -401,7 +457,7 @@ local function apply()
 			else
 				f:SetShown(on)
 			end
-			if f:IsShown() then paint(f) end
+			if f:IsShown() then paint(f) facePortrait(f) end
 		end
 		if on and def.blizzard then Kit.HideBlizzard(_G[def.blizzard], function() return wanted(def) end) end
 	end
@@ -434,7 +490,19 @@ local function element(def, get)
 	}
 end
 
-local function onTargetChanged() paintUnit("target") paintUnit("targettarget") refreshRows("target") paintResources() end
+local function onTargetChanged()
+	paintUnit("target") paintUnit("targettarget") faceUnit("target") faceUnit("targettarget")
+	refreshRows("target") paintResources()
+end
+
+-- the target of target changes without an event of its own: its face follows its name
+local lastToT
+local function totTick()
+	paintUnit("targettarget")
+	local ok, n = pcall(UnitName, "targettarget")
+	local name = ok and type(n) == "string" and not secret(n) and n or nil
+	if name ~= lastToT then lastToT = name faceUnit("targettarget") end
+end
 
 function M:OnEnable()
 	auraSize()   -- fixes the icon size for this session
@@ -444,13 +512,22 @@ function M:OnEnable()
 		self:RegisterEvent(event, paintUnit)
 	end
 	self:RegisterEvent("PLAYER_TARGET_CHANGED", onTargetChanged)
-	self:RegisterEvent("UNIT_TARGET", function(unit) if unit == "target" then paintUnit("targettarget") end end)
-	self:RegisterEvent("PLAYER_FOCUS_CHANGED", function() paintUnit("focus") refreshRows("focus") end)
+	self:RegisterEvent("UNIT_TARGET", function(unit)
+		if unit == "target" then paintUnit("targettarget") faceUnit("targettarget") end
+	end)
+	self:RegisterEvent("PLAYER_FOCUS_CHANGED", function() paintUnit("focus") faceUnit("focus") refreshRows("focus") end)
 	self:RegisterEvent("RAID_TARGET_UPDATE", paintAll)
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", paintAll)
+	self:RegisterEvent("PARTY_LEADER_CHANGED", paintAll)
+	self:RegisterEvent("UNIT_PORTRAIT_UPDATE", faceUnit)
+	self:RegisterEvent("UNIT_MODEL_CHANGED", faceUnit)
 	self:RegisterEvent("PLAYER_REGEN_DISABLED", function() paintUnit("player") end)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() paintUnit("player") end)
 	self:RegisterEvent("PLAYER_UPDATE_RESTING", function() paintUnit("player") end)
-	self:RegisterEvent("PLAYER_ENTERING_WORLD", function() apply() paintAll() end)
+	self:RegisterEvent("PLAYER_ENTERING_WORLD", function()
+		apply() paintAll()
+		for _, f in pairs(frames) do if f:IsShown() then facePortrait(f) end end
+	end)
 	local function playerPower(unit) if unit == "player" then paintResources() end end
 	for _, event in ipairs({ "UNIT_POWER_FREQUENT", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_POWER_POINT_CHARGE" }) do
 		self:RegisterEvent(event, playerPower)
@@ -459,7 +536,7 @@ function M:OnEnable()
 	self:RegisterEvent("COMBO_TARGET_CHANGED", paintResources)
 	self:RegisterCallback("ProfileChanged", apply)
 	-- the target of target has no events of its own: the game's frame polls it too
-	C_Timer.NewTicker(0.2, function() paintUnit("targettarget") end)
+	C_Timer.NewTicker(0.2, totTick)
 	for _, def in ipairs(FRAMES) do
 		HB.Unlock.Register("unitframe-" .. def.id, element(def, function() return frames[def.id] end))
 	end

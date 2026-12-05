@@ -135,6 +135,11 @@ function UnitPowerType(u)
 	return 0, "MANA"
 end
 function GetComboPoints() return W.combo or 0 end
+-- the game's number formatting takes hidden values too
+function AbbreviateNumbers(v)
+	if v >= 1000 then return string.format("%.1fk", v / 1000) end
+	return tostring(v)
+end
 -- W.incoming[u]: incoming heals; W.casts[u] / W.channels[u]: { name, startMS, endMS }
 -- W.threat[u]: UnitThreatSituation; missing health follows UnitHealth
 function UnitThreatSituation(u) return W.threat and W.threat[u] end
@@ -381,9 +386,14 @@ local frameMethods = {
 		if W.noLineWrap then error("refused") end
 		self.lineSize = n
 	end,
-	SetIcon = function(self, t) self.iconTexture = t end,
+	SetIcon = function(self, t)
+		if W.failSetIcon then error("refused") end
+		self.iconTexture = t
+	end,
 	SetApplicationCount = function(self, fs) self.countText = fs end,
 	SetCancelAuraButtons = function(self, b) self.cancelButtons = b end,
+	SetDurationText = function(self, fs) self.durationText = fs end,
+	SetPortraitZoom = function(self, z) self.zoom = z end,
 	-- aura buttons: what the addon asks the game to draw
 	ClearDispelTypeTextures = function(self) self.dispelTextures = {} end,
 	AddDispelTypeTexture = function(self, t, opts)
