@@ -152,3 +152,9 @@ test("the team's record carries the class, and a bad class drops the record", fu
 	eq(decode("v1~k/Elya~t/5~x/mage"), nil, "lower case refused")
 	eq(decode("v1~k/Elya~t/5~b/0/1=99999999999999;5"), nil, "an id beyond the item range refused")
 end)
+
+test("the window drags by itself, keeps the place, and closes with Esc", function()
+	start()
+	HB.ShowItemSearch()
+	checkWindowDrag(HB.Test.ItemSearch(), "itemSearchPos")
+end)

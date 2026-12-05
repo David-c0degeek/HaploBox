@@ -225,20 +225,10 @@ local function redrawSoon()
 end
 
 local function build()
-	win = CreateFrame("Frame", "HaploBoxCheapestWindow", UIParent)
-	win.posKey, win.defaultPoint, win.rows = "cheapestPos", { "CENTER", -260, 80 }, {}
+	win = HB.Unlock.Window("HaploBoxCheapestWindow", { id = "cheapest", title = "Cheapest items",
+		posKey = "cheapestPos", defaultPoint = { "CENTER", -260, 80 }, onShow = function() redraw() end })
+	win.rows = {}
 	win:SetSize(W, 330)
-	win:SetFrameStrata("HIGH")
-	win:SetClampedToScreen(true)
-	win:EnableMouse(true)
-	win:Hide()
-	S.Border(win)
-	win.title = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormal")
-	win.title:SetPoint("TOPLEFT", PAD, -8)
-	win.title:SetText("Cheapest items")
-	win.close = HB.UI.Button(win, "x", 20, 20)
-	win.close:SetPoint("TOPRIGHT", -4, -4)
-	win.close:SetScript("OnClick", function() win:Hide() end)
 	win.info = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	win.info:SetPoint("TOPLEFT", PAD, -30)
 	win.info:SetPoint("RIGHT", -PAD, 0)
@@ -249,10 +239,7 @@ local function build()
 	win.content = CreateFrame("Frame", nil, win.scroll)
 	win.content:SetSize(W - 2 * PAD - 12, 1)
 	win.scroll:SetScrollChild(win.content)
-	win:SetScript("OnShow", function() HB.Unlock.PlaceWindow(win) redraw() end)
 	win:HookScript("OnHide", function() win.openedFor = nil end)
-	if UISpecialFrames then table.insert(UISpecialFrames, win:GetName()) end
-	HB.Unlock.Register("cheapest", HB.Unlock.WindowElement(win, "Cheapest items"))
 end
 
 local function open(reason)

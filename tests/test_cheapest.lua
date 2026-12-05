@@ -367,3 +367,9 @@ test("another item's info arriving between the click and the bag update does not
 	eq(printedMatching("deleted |Hitem"), 1, "settled by the bag update")
 	eq(printedMatching("could not delete"), 0, "never said it failed")
 end)
+
+test("the window drags by itself, keeps the place, and closes with Esc", function()
+	start()
+	HB.ToggleCheapest()
+	checkWindowDrag(HB.Test.Cheapest(), "cheapestPos")
+end)

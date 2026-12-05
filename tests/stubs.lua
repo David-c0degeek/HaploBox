@@ -72,6 +72,7 @@ C_QuestLog = {
 	IsPushableQuest = function() return true end,
 }
 function QuestLogPushQuest(i) W.pushes = W.pushes or {} W.pushes[#W.pushes + 1] = { n = 1, index = i } end
+UISpecialFrames = {}   -- frames Esc closes
 C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Version" and "test" or nil end }
 
 -- units
@@ -734,6 +735,27 @@ function StaticPopup_Hide(which) if W.popup and W.popup.which == which then W.po
 setmetatable(W, { __index = function(_, k)
 	if k == "popup" then return HaploBox and HaploBox.UI and HaploBox.Test.UIAsking() end
 end })
+-- A HaploBox window (HB.Unlock.Window) that is open: a drag saves its top-left corner
+-- in HB.layout[key], a hide while held saves nothing, and Esc closes it.
+function checkWindowDrag(w, key)
+	w.GetLeft = function() return 100 end
+	w.GetBottom = function() return 200 end
+	w.GetWidth = function() return 300 end
+	w.GetHeight = function() return 150 end
+	w.scripts.OnDragStart(w)
+	w.scripts.OnDragStop(w)
+	eq(HB.layout[key][1] .. "," .. HB.layout[key][2], "100,350", "top-left corner saved")
+	HB.layout[key] = nil
+	w.scripts.OnDragStart(w)
+	w:Hide()
+	for _, fn in ipairs(w.hooks and w.hooks.OnHide or {}) do fn(w) end   -- as the game runs it
+	w.scripts.OnDragStop(w)
+	eq(HB.layout[key], nil, "closed while held: nothing saved")
+	local esc = false
+	for _, n in ipairs(UISpecialFrames) do if n == w:GetName() then esc = true end end
+	eq(esc, true, "Esc closes it")
+end
+
 function clickPopup(button)  -- 1 = Accept, 2 = Decline
 	HaploBox.UI.Answer(button == 1)
 end

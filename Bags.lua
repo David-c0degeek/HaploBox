@@ -714,22 +714,16 @@ local function closeBank()
 	if close then pcall(close) end
 end
 
-local function newWindow(id, title, posKey, defaultPoint)
-	local w = CreateFrame("Frame", "HaploBox" .. id .. "Window", UIParent)
-	w.id, w.posKey, w.defaultPoint = id, posKey, defaultPoint
+local function newWindow(id, label, posKey, defaultPoint)
+	local w = HB.Unlock.Window("HaploBox" .. id .. "Window", {
+		id = id:lower(), title = id, label = label, posKey = posKey, defaultPoint = defaultPoint,
+		onShow = function(self)
+			self.placedKey = nil   -- a fresh layout on every open, even with an item held
+			redraw(self)
+		end,
+	})
+	w.id = id
 	w.holders, w.plain, w.live, w.titles = {}, {}, {}, {}
-	w:SetFrameStrata("HIGH")
-	w:SetClampedToScreen(true)
-	w:EnableMouse(true)
-	w:Hide()
-	S.Border(w)
-	HB.Unlock.DragWindow(w)
-	w.title = w:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormal")
-	w.title:SetPoint("TOPLEFT", PAD, -8)
-	w.title:SetText(title)
-	w.close = HB.UI.Button(w, "x", 20, 20)
-	w.close:SetPoint("TOPRIGHT", -4, -4)
-	w.close:SetScript("OnClick", function() w:Hide() end)
 	w.who = HB.UI.Dropdown(w, 150, {}, nil, function(v)
 		w.viewing = v
 		w.who:SetValue(v)
@@ -762,12 +756,6 @@ local function newWindow(id, title, posKey, defaultPoint)
 	w.search = HB.UI.Input(w, 200, "Search")
 	w.search:HookScript("OnTextChanged", function() redraw(w) end)
 	w.search:Hide()
-	w:SetScript("OnShow", function(self)
-		self.placedKey = nil   -- a fresh layout on every open, even with an item held
-		HB.Unlock.PlaceWindow(self)
-		redraw(self)
-	end)
-	if UISpecialFrames then table.insert(UISpecialFrames, w:GetName()) end
 	windows[id] = w
 	return w
 end
@@ -860,8 +848,8 @@ function M:OnEnable()
 	tiny = CreateFrame("Frame", nil, UIParent)
 	tiny:SetScale(0.001)
 	tiny:SetAlpha(0)
-	local bags = newWindow("Bags", "Bags", "bagsPos", { "BOTTOMRIGHT", -60, 120 })
-	local bank = newWindow("Bank", "Bank", "bankPos", { "TOPLEFT", 40, -120 })
+	local bags = newWindow("Bags", "Bag window", "bagsPos", { "BOTTOMRIGHT", -60, 120 })
+	local bank = newWindow("Bank", "Bank window", "bankPos", { "TOPLEFT", 40, -120 })
 	bags:HookScript("OnHide", function(w)
 		if not w.syncing and blizzardBagsOpen() and CloseAllBags then CloseAllBags() end
 	end)
@@ -924,6 +912,4 @@ function M:OnEnable()
 	-- names and levels the game loads later (search, item level, quality edges)
 	self:RegisterCallback("ItemInfoLoaded", queueRefresh)
 	self:RegisterCallback("ProfileChanged", function() for _, w in pairs(windows) do HB.Unlock.PlaceWindow(w) end queueRefresh() end)
-	HB.Unlock.Register("bags", HB.Unlock.WindowElement(bags, "Bag window"))
-	HB.Unlock.Register("bank", HB.Unlock.WindowElement(bank, "Bank window"))
 end

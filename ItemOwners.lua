@@ -157,20 +157,10 @@ local function redrawSoon()
 end
 
 local function build()
-	win = CreateFrame("Frame", "HaploBoxItemSearchWindow", UIParent)
-	win.posKey, win.defaultPoint, win.rows = "itemSearchPos", { "CENTER", 0, 80 }, {}
+	win = HB.Unlock.Window("HaploBoxItemSearchWindow", { id = "itemsearch", title = "Item search",
+		posKey = "itemSearchPos", defaultPoint = { "CENTER", 0, 80 }, onShow = function() redraw() end })
+	win.rows = {}
 	win:SetSize(W, 380)
-	win:SetFrameStrata("HIGH")
-	win:SetClampedToScreen(true)
-	win:EnableMouse(true)
-	win:Hide()
-	S.Border(win)
-	win.title = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormal")
-	win.title:SetPoint("TOPLEFT", PAD, -8)
-	win.title:SetText("Item search")
-	win.close = HB.UI.Button(win, "x", 20, 20)
-	win.close:SetPoint("TOPRIGHT", -4, -4)
-	win.close:SetScript("OnClick", function() win:Hide() end)
 	win.input = HB.UI.Input(win, W - 2 * PAD, "Item name")
 	win.input:SetPoint("TOPLEFT", PAD, -30)
 	win.input:HookScript("OnTextChanged", redrawSoon)
@@ -183,9 +173,6 @@ local function build()
 	win.scroll:SetScrollChild(win.content)
 	win.info = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	win.info:SetPoint("BOTTOMLEFT", PAD, 8)
-	win:SetScript("OnShow", function() HB.Unlock.PlaceWindow(win) redraw() end)
-	if UISpecialFrames then table.insert(UISpecialFrames, win:GetName()) end
-	HB.Unlock.Register("itemsearch", HB.Unlock.WindowElement(win, "Item search"))
 end
 
 -- Opens the search window, with text in the box when given (the bag window's Find

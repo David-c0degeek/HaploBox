@@ -35,10 +35,9 @@ end
 
 -- A window kept at a saved top-left corner: w.posKey names the HB.layout key holding
 -- { left, top } in UIParent units, w.defaultPoint = { point, x, y } on UIParent while
--- none is saved. PlaceWindow puts it there; WindowElement registers it for unlock mode
--- (shown while unlocked when hidden). Used by the bag, bank and item search windows.
+-- none is saved. PlaceWindow puts it there (also after a profile change).
 function U.PlaceWindow(w)
-	-- a header drag in progress ends without saving (a layout change while held)
+	-- a drag in progress ends without saving (a layout change while held)
 	if w.dragLayout then
 		w.dragLayout = nil
 		w:StopMovingOrSizing()
@@ -51,9 +50,11 @@ function U.PlaceWindow(w)
 		w:SetPoint(w.defaultPoint[1], UIParent, w.defaultPoint[1], w.defaultPoint[2], w.defaultPoint[3])
 	end
 end
-function U.WindowElement(w, title)
+
+-- its unlock element (shown while unlocked when hidden)
+local function windowElement(w, label)
 	return {
-		title = title,
+		title = label,
 		frame = function() return w end,
 		place = function(left, top)
 			HB.layout[w.posKey] = { left, top }
@@ -69,12 +70,11 @@ function U.WindowElement(w, title)
 	}
 end
 
--- Drag a window by any part no child takes the mouse on (header, edges, footer),
--- outside unlock mode too (the bag and bank windows); the corner is saved as an unlock
--- move saves it. A layout change or a hide while held drops the move without saving.
-function U.DragWindow(w)
+-- Drag by any part no child takes the mouse on (header, edges, footer), outside unlock
+-- mode too; the corner is saved as an unlock move saves it. A layout change or a hide
+-- while held drops the move without saving.
+local function dragWindow(w)
 	w:SetMovable(true)
-	w:EnableMouse(true)
 	w:RegisterForDrag("LeftButton")
 	w:SetScript("OnDragStart", function()
 		w.dragLayout = HB.layout
@@ -97,6 +97,35 @@ function U.DragWindow(w)
 			w:StopMovingOrSizing()
 		end
 	end)
+end
+
+-- A HaploBox window (the bag, bank, cheapest items and item search windows): border,
+-- title, close button, at its saved corner on every show, draggable, closed by Esc,
+-- and moved in unlock mode. opts = { id (unlock element id), title, label (the unlock
+-- mover's name; default title), posKey, defaultPoint, onShow = fn(w) after placing }.
+-- The caller adds its content and sets its size.
+function U.Window(name, opts)
+	local w = CreateFrame("Frame", name, UIParent)
+	w.posKey, w.defaultPoint = opts.posKey, opts.defaultPoint
+	w:SetFrameStrata("HIGH")
+	w:SetClampedToScreen(true)
+	w:EnableMouse(true)
+	w:Hide()
+	S.Border(w)
+	dragWindow(w)
+	w.title = w:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormal")
+	w.title:SetPoint("TOPLEFT", 8, -8)
+	w.title:SetText(opts.title)
+	w.close = UI.Button(w, "x", 20, 20)
+	w.close:SetPoint("TOPRIGHT", -4, -4)
+	w.close:SetScript("OnClick", function() w:Hide() end)
+	w:SetScript("OnShow", function(self)
+		U.PlaceWindow(self)
+		if opts.onShow then opts.onShow(self) end
+	end)
+	if UISpecialFrames then table.insert(UISpecialFrames, name) end
+	U.Register(opts.id, windowElement(w, opts.label or opts.title))
+	return w
 end
 
 function U.IsActive() return active end
