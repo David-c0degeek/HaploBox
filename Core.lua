@@ -890,7 +890,8 @@ handlers.GET_ITEM_INFO_RECEIVED = updateMyStats
 
 -- ---------------------------------------------------------------- text over addon whispers
 -- Long text goes to one toon in pieces: one addon message holds at most 255 bytes,
--- and a receiver joins at most 10 pieces. Used by whisper forwarding (Whispers.lua).
+-- and a receiver joins at most 10 pieces unless the kind says more. Used by whisper
+-- forwarding (Whispers.lua) and the team's item data (ItemSync.lua).
 local MAX_MSG, MAX_PIECES = 255, 10
 
 -- Pieces for head|i|n|piece, each within MAX_MSG; nil when it cannot fit.
@@ -916,21 +917,40 @@ end
 HB.SplitText = splitText
 
 -- Whispers text to one toon in pieces. onFail runs once if any piece fails; onDone
--- runs once when the game has taken every piece.
-local function sendText(target, head, text, onFail, onDone)
-	local pieces = splitText(head, text or "")
+-- runs once when the game has taken every piece. opts (optional): limit, the most
+-- pieces (default 10); check, asked again when each piece goes out (false fails the
+-- text); paced, one piece in the queue at a time, the next only once the game took
+-- the last, so other messages are not held behind a long text.
+local function sendText(target, head, text, onFail, onDone, opts)
+	opts = opts or {}
+	local pieces = splitText(head, text or "", opts.limit)
 	local failed, left = false, pieces and #pieces or 0
 	local function fail()
 		if failed then return end
 		failed = true
 		if onFail then onFail() end
 	end
+	if not pieces then fail() return end
+	local function piece(i) return head .. "|" .. i .. "|" .. #pieces .. "|" .. pieces[i] end
+	if opts.paced then
+		local function sendPiece(i)
+			if failed then return end
+			whisper(target, piece(i), fail, function()
+				if i == #pieces then
+					if not failed and onDone then onDone() end
+				else
+					C_Timer.After(0, function() sendPiece(i + 1) end)
+				end
+			end, opts.check)
+		end
+		sendPiece(1)
+		return
+	end
 	local function ok()
 		left = left - 1
 		if left == 0 and not failed and onDone then onDone() end
 	end
-	if not pieces then fail() return end
-	for i, p in ipairs(pieces) do whisper(target, head .. "|" .. i .. "|" .. #pieces .. "|" .. p, fail, ok) end
+	for i = 1, #pieces do whisper(target, piece(i), fail, ok, opts.check) end
 end
 
 HB.SendText = sendText
@@ -1204,17 +1224,20 @@ end
 --   V     toon -> toon         V|<area> (window size; empty: unknown)   team, whisper only, raid only
 --   N     toon -> leader       N|<h|o|u>|<map>|<x>|<y>|<src>|<age>|<name> (Nodes.lua)   team, whisper only
 --   I     healer -> team       I|<id>|<target>|<amount>|<ms>, I|<id>|- (Heals.lua)       team
+--   X     toon -> toon         X|d|<key>=<stamp>,..., X|r|<key>, X|c|<id>|<i>|<n>|<piece>  team, whisper only
+--                              (item data of the team, ItemSync.lua)
 -- A kind counts on the group channel, and as an addon whisper only when it is in
--- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M); W, Y, K, B, N, G and V never on the
--- group channel. S and M go by whisper when the group has someone outside the team.
+-- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M, A, X); W, Y, K, B, N, G, V, A and X never
+-- on the group channel. S and M go by whisper when the group has someone outside the team.
 -- Anything else is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team", A = "team",
+	X = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true, A = true }
-local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true, A = true }  -- never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true, A = true, X = true }
+local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true, A = true, X = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- ---------------------------------------------------------------- modules

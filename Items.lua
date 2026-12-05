@@ -49,6 +49,25 @@ local function charData()
 	return c
 end
 
+-- The saved item data (made when needed); the team's sync keeps what it receives
+-- under .team. Shared with ItemSync.lua.
+HB.ItemStore = root
+
+-- Every character known: the team's (received) and this account's own, which win.
+-- key -> record in the chars shape (docs/item-data.md).
+function HB.ItemCharacters()
+	local out = {}
+	local store = type(HaploBoxItems) == "table" and HaploBoxItems.format == FORMAT and HaploBoxItems or nil
+	if not store then return out end
+	for key, t in pairs(type(store.team) == "table" and store.team or {}) do
+		if type(t) == "table" and type(t.data) == "table" then out[key] = t.data end
+	end
+	for key, c in pairs(type(store.chars) == "table" and store.chars or {}) do
+		if type(c) == "table" then out[key] = c end
+	end
+	return out
+end
+
 -- the account bank's table: shared by the account's characters, not one character's
 local function accountData()
 	if not charKey() then return nil end
@@ -304,7 +323,10 @@ local function run(kind)
 		return
 	end
 	local c = (kind == "accountBank" and accountData or charData)()
-	if c and scans[kind](c) then c.scanned[kind] = time() end
+	if c and scans[kind](c) then
+		c.scanned[kind] = time()
+		HB.Notify("ItemDataChanged", kind)
+	end
 end
 local function schedule(kind)
 	if waiting[kind] then return end

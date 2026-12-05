@@ -198,7 +198,7 @@ local function liveGroups(w)
 	return out
 end
 local function offlineGroups(w, key)
-	local data = type(HaploBoxItems) == "table" and type(HaploBoxItems.chars) == "table" and HaploBoxItems.chars[key]
+	local data = HB.ItemCharacters()[key]
 	local out = {}
 	local function add(src)
 		if type(src) ~= "table" then return end
@@ -344,9 +344,8 @@ redrawWindow = redraw
 local function knownChars()
 	local list, me = {}, myKey()
 	if me then list[1] = me end
-	local chars = type(HaploBoxItems) == "table" and type(HaploBoxItems.chars) == "table" and HaploBoxItems.chars or {}
 	local others = {}
-	for k in pairs(chars) do if k ~= me then others[#others + 1] = k end end
+	for k in pairs(HB.ItemCharacters()) do if k ~= me then others[#others + 1] = k end end
 	table.sort(others)
 	for _, k in ipairs(others) do list[#list + 1] = k end
 	return list

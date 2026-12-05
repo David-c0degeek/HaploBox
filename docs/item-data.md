@@ -17,6 +17,9 @@ HaploBoxItems = {
       currencies = { list = { [currencyID] = quantity }, partial = true | nil },
     },
   },
+  team = {
+    ["Name-Realm"] = { stamp = t, from = "Sender", data = { ...as in chars... } },
+  },
   account = {
     scanned = { accountBank = t },
     bank    = { [bag] = { [slot] = entry } },
@@ -36,3 +39,19 @@ HaploBoxItems = {
 - **When.** Bags, equipped items, gold and currencies at login and on their game events; the bank, mail and auctions when their windows show them. A burst of events makes one read 0.2 s later; in combat the read waits until combat ends.
 - **Never half a read.** When any slot of a kind cannot be read (an error, a secret value, an item not loaded yet), that kind keeps its previous data and its `scanned` time.
 - **Size.** A full character (six 20-slot bags, a 32-slot keyring, nine 98-slot bank tabs with one enchanted item in ten) takes about 21 KB as Lua text.
+
+## The team's characters (ItemSync.lua)
+
+Characters of the other WoW accounts in the team arrive through the "Item data from the team" part and are kept under `team`, newest `stamp` (the record's newest `scanned` time) wins. A key that is one of this account's own characters is never taken from the team: the own account's alts always come from `chars`. `HB.ItemCharacters()` gives both, own first. The account bank is not sent (which WoW accounts share one account bank cannot be known).
+
+Messages (addon whispers of kind X, only between accepted team members who are grouped now, checked when each message goes out and when it arrives):
+
+- `X|d|<key>=<stamp>,...`: the sender's own characters; as many messages as needed, each within 255 bytes. Sent at login, on a group change, 10 s after the data changed and every 5 minutes while team members are grouped, at most every 10 s; its messages go one at a time.
+- `X|r|<key>`: asks the sender of a newer digest entry for that character. At most two requests wait for an answer at a time, each for 300 s from when it went out; the other newer characters wait their turn (at most 200 remembered).
+- `X|c|<id>|<i>|<n>|<piece>`: the answer, up to 128 pieces, one piece queued at a time. A record is kept only as the answer to a request this toon made to that sender.
+
+Record text (`~` between fields, `/` inside a field, `,` between list items):
+
+`v1~k/<key>~t/<stamp>~m/<money>~b/<bag>/<slot>=<entry>,...~n/<bag>/<slot>=<entry>,...~e/<slot>=<entry>,...~a/<entry>,...~l/<loaded>/<total>/<entry>,...~c/<0|1>/<currencyID>=<quantity>,...~s/<kind>=<time>,...`
+
+One `b` or `n` field per bag. A receiver checks every field (entries as above, numbers in range, known kinds) and drops the whole record on anything else.
