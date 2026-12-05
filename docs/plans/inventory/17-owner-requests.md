@@ -11,9 +11,9 @@ The owner's requests of 2026-12-04, done before subject 10 (D007): (1) water and
 
 ## Boxes
 - [x] **17.1** (agent) Requests 1-3 with tests; README and code-rules updated.
-- [ ] **17.2** (product-owner) In game: set a class amount and trade; resize Mini Heal tiles big; pick a 96 or 128 decurse square.
+- [x] **17.2** (product-owner) In game: set a class amount and trade; resize Mini Heal tiles big; pick a 96 or 128 decurse square.
 - [x] **17.3** (agent) Layout per window type and the big/small preview in unlock mode (plan and pre-mortem first).
-- [ ] **17.4** (product-owner) In game: set up the small-window layout from the big window, swap with Desk, layouts stay.
+- [x] **17.4** (product-owner) In game: set up the small-window layout from the big window, swap with Desk, layouts stay.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

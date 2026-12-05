@@ -33,14 +33,14 @@ checks the ones a tool can check; the review checks the rest.
 | Party or raid units that exist | `HB.GroupUnits()` | Core.lua |
 | Team members in my group, never me | `HB.TeamMembersInGroup("party" \| "raid" \| "any")` | Core.lua |
 | A usable number (not secret, NaN or infinite), in bounds | `HB.Finite(v, lo, hi)`, `HB.Clamp(v, lo, hi, fallback)` | Core.lua |
-| Compare names | `HB.Norm(name)` | Core.lua |
+| Compare names; my realm without spaces or hyphens (normalized when the game gives it) | `HB.Norm(name)`, `HB.RealmName()` | Core.lua |
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |
 | Every known character's item data (own account's and the team's); the saved item data | `HB.ItemCharacters()`, `HB.ItemStore()` | Items.lua |
 | Read an item entry (saved or received), with its bounds | `HB.ParseItemEntry(e)` -> id, count, item string | Items.lua |
 | Who has an item and where; every known item id | `HB.ItemOwners(id)`, `HB.KnownItemIds()`, `HB.ItemPlaces` | Items.lua |
-| This character's item data key; which bags, bank tabs and account bank tabs exist; can it see the account bank | `HB.CharKey()`, `HB.BagContainers()`, `HB.BankContainers()`, `HB.AccountBankContainers()`, `HB.AccountBankShown()` | Items.lua |
+| This character's item data key; which bags, bank tabs and account bank tabs exist and their usable slots (keyring: `GetKeyRingSize`); can it see the account bank | `HB.CharKey()`, `HB.BagContainers()`, `HB.BankContainers()`, `HB.AccountBankContainers()`, `HB.ContainerSlots(bag)`, `HB.AccountBankShown()` | Items.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
 | Free and total slots of the general bags; money as text with coin icons | `HB.BagSpace()`, `HB.FormatMoney(copper)` | Core.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |

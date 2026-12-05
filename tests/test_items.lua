@@ -65,6 +65,28 @@ test("the item string is kept only when it carries more than the id", function()
 	eq(b[4], "item:1234:0:0:0:0:0:0:0:20:0:0:0:1:42", "bonus IDs")
 end)
 
+test("on WoW Forever the realm comes from the plain realm name (no normalized name there)", function()
+	local savedN, savedR = GetNormalizedRealmName, W.realm
+	GetNormalizedRealmName = function() return nil end
+	W.realm = "Pv P"
+	W.containers = { [0] = { size = 1, [1] = { 6948 } } }
+	forever()
+	local c = HaploBoxItems.chars["Haplo-PvP"]
+	assert(c, "saved under the plain realm name without spaces")
+	eq(c.bags[0][1], "6948", "with the bags")
+	GetNormalizedRealmName, W.realm = savedN, savedR
+end)
+
+test("the keyring keeps only the slots the game gives it", function()
+	W.containers = { [0] = { size = 1 }, [-1] = { size = 32, [2] = { 5396 } } }
+	C_ActionBar = { ShouldShowKeyring = function() return true end }
+	GetKeyRingSize = function() return 4 end
+	forever()
+	eq(data().bags[-1][2], "5396", "keyring read")
+	eq(HB.ContainerSlots(-1), 4, "GetKeyRingSize, not the container's 32")
+	GetKeyRingSize, C_ActionBar = nil, nil
+end)
+
 test("the keyring is read only when the game shows it", function()
 	W.containers = { [0] = { size = 1 }, [-1] = { size = 4, [1] = { 5396 } } }
 	forever()

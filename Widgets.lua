@@ -185,7 +185,7 @@ function UI.Dropdown(parent, w, choices, text, pick)
 	d.SetValue = function(self, v)
 		self.value = v
 		local t = self.choiceText
-		self:SetText(t and t[v] or tostring(v))
+		self:SetText(t and t[v] or (v == nil and "" or tostring(v)))
 	end
 	d:SetScript("OnClick", function(self) openMenu(self, self.choices, self.choiceText, self.value, pick) end)
 	return d

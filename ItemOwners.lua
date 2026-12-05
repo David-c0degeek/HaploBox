@@ -21,7 +21,7 @@ local function usable() return HB.IsModuleOn("items") and HB.IsForever() end
 
 -- a key without the realm when it is this character's realm
 local function shortName(key)
-	local realm = GetNormalizedRealmName and GetNormalizedRealmName()
+	local realm = HB.RealmName()
 	if realm and key:sub(-#realm - 1) == "-" .. realm then return key:sub(1, -#realm - 2) end
 	return key
 end

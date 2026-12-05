@@ -98,19 +98,28 @@ function HB.IsForever()
 end
 HB.TEXT_MAX = 200   -- what a text setting keeps
 
--- My realm, lowercased without spaces or hyphens (as in addon senders' names). The
--- game's normalized name is kept once it is readable (after login); before that the
--- plain realm name stands in, read again each time.
+-- My realm without spaces or hyphens: the game's normalized name once it is readable
+-- (after login), else the plain realm name (WoW Forever never gives a normalized one).
+-- Second value: it was the normalized name. nil when neither is readable.
+local function realmName()
+	local n = str(GetNormalizedRealmName and GetNormalizedRealmName())
+	if n then return (n:gsub("[%s%-]", "")), true end
+	local r = str(GetRealmName and GetRealmName())
+	if r then return (r:gsub("[%s%-]", "")), false end
+	return nil, false
+end
+function HB.RealmName() return (realmName()) end
+
+-- My realm as in addon senders' names (realmName lowercased). The normalized name is
+-- kept once read; the plain name is read again each time.
 local realmKnown
 local function myRealm()
 	if realmKnown then return realmKnown end
-	local n = str(GetNormalizedRealmName and GetNormalizedRealmName())
-	if n then
-		realmKnown = n:gsub("[%s%-]", ""):lower()
-		return realmKnown
-	end
-	local r = str(GetRealmName and GetRealmName())
-	return r and r:gsub("[%s%-]", ""):lower() or nil
+	local r, normalized = realmName()
+	if not r then return nil end
+	r = r:lower()
+	if normalized then realmKnown = r end
+	return r
 end
 
 -- Names are compared case-insensitively. A realm suffix loses its spaces (addon
@@ -1611,6 +1620,7 @@ function HB.OptionEffects(key, value)
 	if key == "clickBlizzard" and HB.ApplyClickCast then HB.ApplyClickCast() end
 	if (key == "dispelRows" or key == "decurseBar" or key == "decurseVertical" or key == "decurseSize" or key == "decurseStopCast") and HB.UpdateDispels then HB.UpdateDispels() end
 	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
+	if (key == "bagColumns" or key == "bagLayout") and HB.RefreshBagWindows then HB.RefreshBagWindows() end
 	if (key == "tradeFill" or key == "tradeAutoFill") and HB.RevalidateTrade then HB.RevalidateTrade() end
 	if key:match("^hazard") and HB.RefreshHazards then HB.RefreshHazards() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end

@@ -20,9 +20,7 @@ end
 -- this character's key: "Name-Realm" as the game spells them (a Forever surname
 -- included), nil until both are known. Shared: the bag window reads the same keys.
 function HB.CharKey()
-	local name = HB.UnitIdent("player")
-	local ok, realm = call(GetNormalizedRealmName)
-	realm = ok and HB.Str(realm) or nil
+	local name, realm = HB.UnitIdent("player"), HB.RealmName()
 	if not (name and realm) then return nil end
 	return name .. "-" .. realm
 end
@@ -124,10 +122,25 @@ end
 -- ---------------------------------------------------------------- containers
 local function CC() return C_Container or {} end
 
+-- A container's usable slots, nil when unreadable. Shared with the bag window. The
+-- keyring's are GetKeyRingSize(), as in the game's own bag frame: the container reports
+-- more, and the game's slot button shows the rest as locked.
+function HB.ContainerSlots(bag)
+	local B = Enum and Enum.BagIndex
+	local ok, n
+	if B and bag == B.Keyring and GetKeyRingSize then
+		ok, n = pcall(GetKeyRingSize)
+	else
+		ok, n = call(CC().GetContainerNumSlots, bag)
+	end
+	if not ok or not readable(n) or type(n) ~= "number" then return nil end
+	return n
+end
+
 -- one container's entries by slot, or nil when any of it cannot be read
 local function readContainer(bag)
-	local ok, n = call(CC().GetContainerNumSlots, bag)
-	if not ok or not readable(n) or type(n) ~= "number" then return nil end
+	local n = HB.ContainerSlots(bag)
+	if not n then return nil end
 	local out = {}
 	for slot = 1, n do
 		local ok2, info = call(CC().GetContainerItemInfo, bag, slot)

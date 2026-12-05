@@ -25,12 +25,16 @@ local M = HB.NewModule("bags", {
 	default = false,
 	defaults = {
 		bagColumns = "10",  -- slots per row in the bag and bank windows
+		bagLayout = "one",  -- "one": every bag's slots in one grid; "split": each bag starts a row
 	},
 	options = {
 		bags = {
 			{ "bagColumns", "cycle", "Slots per row", choices = { "8", "10", "12", "14", "16" }, range = { 4, 24 },
 				text = { ["8"] = "8", ["10"] = "10", ["12"] = "12", ["14"] = "14", ["16"] = "16" },
 				help = "In the bag window and the bank window." },
+			{ "bagLayout", "cycle", "Bag layout", choices = { "one", "split" },
+				text = { one = "One grid", split = "Each bag on its own rows" },
+				help = "In the bag window and the bank window (each bank tab counts as a bag)." },
 		},
 	},
 })
@@ -38,10 +42,7 @@ local M = HB.NewModule("bags", {
 local SIZE, GAP, PAD, HEAD, FOOT = 37, 4, 8, 30, 24
 
 local function CC() return C_Container or {} end
-local function numSlots(bag)
-	local ok, n = pcall(CC().GetContainerNumSlots, bag)
-	return ok and type(n) == "number" and not HB.secret(n) and n or 0
-end
+local function numSlots(bag) return HB.ContainerSlots(bag) or 0 end
 
 -- ---------------------------------------------------------------- windows
 local windows = {}      -- id -> window
@@ -60,9 +61,6 @@ local function bankTemplateWorks()
 	end
 	return bankTemplate
 end
-
-local redrawWindow   -- redraw, for the tab buttons made before it
-
 
 local function columns()
 	return HB.Clamp(tonumber(HB.Option("bagColumns")), 4, 24, 10)
@@ -202,44 +200,11 @@ local function offlineGroups(w, key)
 	return out, data
 end
 
--- the bank's tab strip: one button per tab (character tabs by number, account tabs A1..)
-local TAB = 24
--- wrapped to the window's width; returns the rows it takes
-local function showTabs(w, groups, width)
-	local B = Enum.BagIndex
-	local perRow = math.max(1, math.floor((width - PAD * 2 + 2) / 32))
-	for i, g in ipairs(groups) do
-		local t = w.tabs[i]
-		if not t then
-			t = HB.UI.Button(w, "", 30, 20)
-			t:SetScript("OnClick", function(self)
-				w.tab = self.index
-				redrawWindow(w)
-			end)
-			w.tabs[i] = t
-		end
-		t.index = i
-		t:ClearAllPoints()
-		t:SetPoint("TOPLEFT", PAD + ((i - 1) % perRow) * 32, -HEAD + 2 - math.floor((i - 1) / perRow) * TAB)
-		local account = B.AccountBankTab_1 and g.bag >= B.AccountBankTab_1
-		t:SetText(account and ("A" .. (g.bag - B.AccountBankTab_1 + 1)) or tostring(g.bag - (B.CharacterBankTab_1 or 6) + 1))
-		t.highlight = i == w.tab
-		t:Paint()
-		t:Show()
-	end
-	for i = #groups + 1, #w.tabs do w.tabs[i]:Hide() end
-	return math.max(1, math.ceil(#groups / perRow))
-end
-
 local function footer(w, data)
 	if w.viewing == myKey() and not w.offline then
-		local free = 0
 		if w.id ~= "Bank" then
-			for _, bag in ipairs(HB.BagContainers()) do
-				local ok, n = pcall(CC().GetContainerNumFreeSlots, bag)
-				if ok and type(n) == "number" and not HB.secret(n) then free = free + n end
-			end
-			w.info:SetText(free .. " free   " .. HB.FormatMoney(GetMoney and GetMoney()))
+			-- free slots in the general bags (what loot and trades can use)
+			w.info:SetText((HB.BagSpace() or "?") .. " free   " .. HB.FormatMoney(GetMoney and GetMoney()))
 		else
 			w.info:SetText("")
 		end
@@ -254,26 +219,24 @@ local function redraw(w)
 	if not w or not w:IsShown() then return end
 	local me = myKey()
 	w.viewing = w.viewing or me
+	w.who:SetValue(w.viewing)
 	local offline = w.viewing ~= me or (w.id == "Bank" and not (bankOpen and bankTemplateWorks()))
 	w.offline = offline
 	w.needsLayout = nil
 	local groups, data
 	if offline then groups, data = offlineGroups(w, w.viewing) else groups = liveGroups(w) end
-	-- the bank shows one tab at a time (nine tabs of up to 98 slots would not fit)
+	-- every bag (every bank tab) in one scrolling grid; "split" starts each on a new row
 	local cols = columns()
 	local width = math.max(cols, 8) * (SIZE + GAP) - GAP + PAD * 2 + 10
-	local tabRows = 0
-	if w.tabs then
-		w.tab = math.min(w.tab or 1, math.max(#groups, 1))
-		tabRows = showTabs(w, groups, width)
-		groups = { groups[w.tab] }
-	end
+	local split = HB.Option("bagLayout") == "split"
 	hideAll(w)
-	local row, plainN, maxCol = 0, 0, 0
+	local row, run, plainN = 0, 0, 0   -- run: slots placed since row
 	for _, g in ipairs(groups) do
+		if split and run > 0 then row, run = row + math.ceil(run / cols), 0 end
 		for slot = 1, g.n do
-			local col = (slot - 1) % cols
-			local r = row + math.floor((slot - 1) / cols)
+			local col = run % cols
+			local r = row + math.floor(run / cols)
+			run = run + 1
 			if offline then
 				plainN = plainN + 1
 				local b = plainButton(w, plainN)
@@ -293,14 +256,13 @@ local function redraw(w)
 					w.needsLayout = true
 				end
 			end
-			if col + 1 > maxCol then maxCol = col + 1 end
 		end
-		row = row + math.ceil(g.n / cols)
 	end
+	row = row + math.ceil(run / cols)
 	-- a slot that has no button yet waits for the end of combat
 	if w.needsLayout then HB.AfterCombat("bags:" .. w.id, function() redraw(w) end) end
 	w:SetWidth(width)
-	local top = HEAD + tabRows * TAB
+	local top = HEAD
 	local gridH = math.max(row, 1) * (SIZE + GAP) - GAP
 	local gridW = math.max(cols, 8) * (SIZE + GAP) - GAP
 	w.content:SetSize(gridW, gridH)
@@ -314,8 +276,6 @@ local function redraw(w)
 	footer(w, data)
 	w.blizzardBank:SetShown(w.id == "Bank" and bankOpen)
 end
-
-redrawWindow = redraw
 
 local function knownChars()
 	local list, me = {}, myKey()
@@ -347,7 +307,6 @@ local function newWindow(id, title, posKey, defaultPoint)
 	local w = CreateFrame("Frame", "HaploBox" .. id .. "Window", UIParent)
 	w.id, w.posKey, w.defaultPoint = id, posKey, defaultPoint
 	w.holders, w.plain, w.live = {}, {}, {}
-	if id == "Bank" then w.tabs = {} end
 	w:SetFrameStrata("HIGH")
 	w:SetClampedToScreen(true)
 	w:EnableMouse(true)
@@ -377,8 +336,6 @@ local function newWindow(id, title, posKey, defaultPoint)
 	w.info = w:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	w.info:SetPoint("BOTTOMLEFT", PAD, 7)
 	w:SetScript("OnShow", function(self)
-		self.viewing = self.viewing or myKey()
-		self.who:SetValue(self.viewing)
 		HB.Unlock.PlaceWindow(self)
 		redraw(self)
 	end)
@@ -452,6 +409,8 @@ local function onBankClosed()
 	local w = windows.Bank
 	if w and w:IsShown() then w.closing = true w:Hide() w.closing = nil end
 end
+
+HB.RefreshBagWindows = queueRefresh
 
 HB.Test.BagWindows = function() return windows end
 HB.Test.BagView = function(id, key)

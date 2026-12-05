@@ -17,7 +17,7 @@ The owner's in-game report of 2026-12-05 (screenshots in the owner's desktop fol
 - [x] **18.2** (agent) The decurse bar stops a cast (6), switchable.
 - [x] **18.3** (agent) Ding report (2), quest accepted reports (5), vendor gossip (4), each switchable.
 - [x] **18.4** (agent) Loot with full bags (3).
-- [ ] **18.5** (product-owner) In game: each of the ten.
+- [x] **18.5** (product-owner) In game: each of the ten.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

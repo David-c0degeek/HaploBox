@@ -12,7 +12,7 @@ A HaploBox-styled window lists the cheapest stacks in the bags by vendor value, 
 
 ## Boxes
 - [x] **15.1** (agent) Pre-mortem (deleting the wrong item); feature with tests.
-- [ ] **15.2** (product-owner) In game: the window lists and deletes the expected item; it opens by itself with full bags while looting and for a trade that needs more slots than are free; switch DeleteCheapestItem off after the check.
+- [x] **15.2** (product-owner) In game: the window lists and deletes the expected item; it opens by itself with full bags while looting and for a trade that needs more slots than are free; switch DeleteCheapestItem off after the check.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

@@ -11,7 +11,7 @@ Looting takes every item at once without the loot window delay (Faster Loot's fe
 
 ## Boxes
 - [x] **16.1** (agent) Feature with tests.
-- [ ] **16.2** (product-owner) In game: loot is fast; full bags and bind-on-pickup prompts still work; switch Faster Loot and Leatrix Plus "faster auto loot" off after the check.
+- [x] **16.2** (product-owner) In game: loot is fast; full bags and bind-on-pickup prompts still work; switch Faster Loot and Leatrix Plus "faster auto loot" off after the check.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

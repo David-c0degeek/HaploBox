@@ -143,7 +143,6 @@ test("the bank window uses the game's bank buttons; Blizzard's bank stays shown 
 	local bank = {}
 	for _, f in ipairs(made) do if f.template == "CamelotBankItemButtonTemplate" and f.init then bank[#bank + 1] = f end end
 	eq(#bank, 2, "the character's tab only (account bank not viewable)")
-	eq(#w.tabs, 1, "one tab button")
 	eq(table.concat(bank[2].init, ","), "0,6,2", "Init(Character, tab, slot)")
 	assert(bank[1].refreshed, "refreshed the game's way")
 	fire("BANKFRAME_CLOSED")
@@ -153,14 +152,12 @@ test("the bank window uses the game's bank buttons; Blizzard's bank stays shown 
 	W.accountBank = true
 	fire("BANKFRAME_OPENED")
 	advance(0)
-	eq(w.tabs[2]:IsShown(), true, "a second tab for the account bank")
-	eq(w.tabs[2]:GetText(), "A1", "named A1")
-	w.tabs[2].scripts.OnClick(w.tabs[2])
 	local account
 	for _, f in ipairs(made) do if f.init and f.init[2] == 15 then account = f end end
-	assert(account, "account bank tab shown")
-	for _, f in ipairs(made) do if f.init and f.init[2] == 6 then eq(f:IsShown(), false, "one tab at a time") end end
+	assert(account and account:IsShown(), "the account bank tab shown")
+	for _, f in ipairs(made) do if f.init and f.init[2] == 6 then eq(f:IsShown(), true, "with the character's tab") end end
 	eq(account.init[1], 2, "as the account bank")
+	eq(account.point[4], 2 * (37 + 4), "right after the character's two slots, same row")
 	w.close.scripts.OnClick(w.close)
 	eq(W.bankClosedBy, "addon", "closing the window ends the bank visit")
 end)
@@ -252,20 +249,81 @@ test("an error while the bank window builds gives the game's bank back", functio
 	eq(W.bankClosedBy, nil, "the visit goes on")
 end)
 
-test("the bank's tab buttons wrap inside the window", function()
+test("every bank tab shows at once; each button keeps its own tab and slot", function()
 	W.sizes = { [0] = 1 }
-	for bag = 6, 23 do W.sizes[bag] = 1 end
+	for bag = 6, 23 do W.sizes[bag] = 3 end
 	W.accountBank = true
 	forever({ bagColumns = "8" })
 	fire("BANKFRAME_OPENED")
 	advance(0)
-	local w = HB.Test.BagWindows().Bank
-	eq(#w.tabs, 18, "eighteen tabs")
-	local right = 0
-	for _, t in ipairs(w.tabs) do
-		right = math.max(right, t.point[2] + 30)   -- SetPoint("TOPLEFT", x, y)
+	local shown, seen = 0, {}
+	for _, f in ipairs(made) do
+		if f.init and f:IsShown() then
+			shown = shown + 1
+			local id = f.init[2] .. ":" .. f.init[3]
+			assert(not seen[id], "one button per tab and slot: " .. id)
+			seen[id] = true
+			eq(f.init[1], f.init[2] >= 15 and 2 or 0, "bank type of tab " .. f.init[2])
+		end
 	end
-	assert(right <= w.width, "every tab inside the window: " .. right .. " of " .. w.width)
+	eq(shown, 18 * 3, "every slot of every tab")
+end)
+
+-- a slot's grid cell from its TOPLEFT offset
+local function cellOf(b) return math.floor(-b.point[5] / 41 + 0.5), math.floor(b.point[4] / 41 + 0.5) end
+
+test("one grid by default: the next bag goes on in the same row; split starts a new row", function()
+	W.sizes = { [0] = 12, [1] = 3 }
+	forever({ bagColumns = "8" })
+	OpenAllBags()
+	advance(0)
+	local function find(bag, slot)
+		for _, b in ipairs(bagButtons()) do if b.bagAttr == bag and b.slot == slot then return b end end
+	end
+	local r, c = cellOf(find(1, 1))
+	eq(r .. "," .. c, "1,4", "bag 1 starts mid-row after the backpack's 12 slots")
+	HB.SetOption("bagLayout", "split")
+	advance(0)
+	r, c = cellOf(find(1, 1))
+	eq(r .. "," .. c, "2,0", "split: its own row")
+	r, c = cellOf(find(0, 12))
+	eq(r .. "," .. c, "1,3", "the backpack itself is unchanged")
+end)
+
+test("the keyring shows only the slots the game gives it", function()
+	W.sizes = { [0] = 2, [-1] = 32 }
+	C_ActionBar = { ShouldShowKeyring = function() return true end }
+	GetKeyRingSize = function() return 4 end
+	forever()
+	OpenAllBags()
+	advance(0)
+	local keys = 0
+	for _, b in ipairs(bagButtons()) do if b.bagAttr == -1 and b:IsShown() then keys = keys + 1 end end
+	eq(keys, 4, "GetKeyRingSize slots, not the container's 32")
+	GetKeyRingSize = function() return 0 end
+	fire("BAG_UPDATE_DELAYED")
+	advance(0)
+	keys = 0
+	for _, b in ipairs(bagButtons()) do if b.bagAttr == -1 and b:IsShown() then keys = keys + 1 end end
+	eq(keys, 0, "an empty keyring shows no slots")
+	GetKeyRingSize, C_ActionBar = nil, nil
+end)
+
+test("before the character's name is known the picker shows no text, and fills in after", function()
+	local savedN = GetNormalizedRealmName
+	local savedR = W.realm
+	GetNormalizedRealmName = function() return nil end
+	W.realm = nil
+	forever()
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	eq(w.who:GetText(), "", "no literal nil")
+	W.realm = "PvP"
+	fire("BAG_UPDATE_DELAYED")
+	advance(0)
+	eq(w.who:GetText(), "Haplo-PvP", "the key once the realm is readable")
+	GetNormalizedRealmName, W.realm = savedN, savedR
 end)
 
 test("the bag window's Find button opens the item search", function()
