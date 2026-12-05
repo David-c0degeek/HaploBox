@@ -69,23 +69,18 @@ function U.WindowElement(w, title)
 	}
 end
 
--- Drag a window by its header, outside unlock mode too (the bag and bank windows); the
--- corner is saved as an unlock move saves it. A layout change while held drops the
--- move without saving into the new layout.
-function U.DragWindow(w, height)
+-- Drag a window by any part no child takes the mouse on (header, edges, footer),
+-- outside unlock mode too (the bag and bank windows); the corner is saved as an unlock
+-- move saves it. A layout change or a hide while held drops the move without saving.
+function U.DragWindow(w)
 	w:SetMovable(true)
-	local head = CreateFrame("Frame", nil, w)
-	head:SetPoint("TOPLEFT")
-	head:SetPoint("TOPRIGHT")
-	head:SetHeight(height)
-	head:SetFrameLevel(w:GetFrameLevel())   -- under the window's buttons
-	head:EnableMouse(true)
-	head:RegisterForDrag("LeftButton")
-	head:SetScript("OnDragStart", function()
+	w:EnableMouse(true)
+	w:RegisterForDrag("LeftButton")
+	w:SetScript("OnDragStart", function()
 		w.dragLayout = HB.layout
 		w:StartMoving()
 	end)
-	head:SetScript("OnDragStop", function()
+	w:SetScript("OnDragStop", function()
 		if not w.dragLayout then return end   -- ended by a layout change or a hide
 		w:StopMovingOrSizing()
 		local same = w.dragLayout == HB.layout
@@ -102,8 +97,6 @@ function U.DragWindow(w, height)
 			w:StopMovingOrSizing()
 		end
 	end)
-	w.head = head
-	return head
 end
 
 function U.IsActive() return active end

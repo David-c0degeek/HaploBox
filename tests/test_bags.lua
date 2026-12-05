@@ -397,7 +397,7 @@ test("a redraw while an item is dragged never hides the buttons under the drag",
 	eq(hides, 2, "only the slots that went are hidden")
 end)
 
-test("the bag window moves by dragging its header and keeps the place", function()
+test("the bag window moves by dragging it and keeps the place", function()
 	forever()
 	OpenAllBags()
 	advance(0)
@@ -406,30 +406,30 @@ test("the bag window moves by dragging its header and keeps the place", function
 	w.GetBottom = function() return 200 end
 	w.GetWidth = function() return 300 end
 	w.GetHeight = function() return 150 end
-	w.head.scripts.OnDragStart(w.head)
-	w.head.scripts.OnDragStop(w.head)
+	w.scripts.OnDragStart(w)
+	w.scripts.OnDragStop(w)
 	eq(HB.layout.bagsPos[1] .. "," .. HB.layout.bagsPos[2], "100,350", "top-left corner saved")
 	HB.layout.bagsPos = nil
-	w.head.scripts.OnDragStart(w.head)
+	w.scripts.OnDragStart(w)
 	local before = HB.layout
 	HB.layout = {}   -- another layout while held
-	w.head.scripts.OnDragStop(w.head)
+	w.scripts.OnDragStop(w)
 	eq(HB.layout.bagsPos, nil, "nothing saved into the other layout")
 	eq(before.bagsPos, nil, "nor into the old one")
 	HB.layout = before
 	-- a profile change to another layout and back while held: still nothing saved
-	w.head.scripts.OnDragStart(w.head)
+	w.scripts.OnDragStart(w)
 	local a = HB.layout
 	HB.layout = {}
 	HB.Notify("ProfileChanged")
 	HB.layout = a
 	HB.Notify("ProfileChanged")
-	w.head.scripts.OnDragStop(w.head)
+	w.scripts.OnDragStop(w)
 	eq(a.bagsPos, nil, "A to B to A while held saves nothing")
 	-- closed while held
-	w.head.scripts.OnDragStart(w.head)
+	w.scripts.OnDragStart(w)
 	w:Hide()
-	w.head.scripts.OnDragStop(w.head)
+	w.scripts.OnDragStop(w)
 	eq(a.bagsPos, nil, "a window closed while held saves nothing")
 end)
 
