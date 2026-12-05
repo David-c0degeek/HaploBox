@@ -89,6 +89,13 @@ end
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffHaploBox|r " .. msg) end
 local function debug(msg) if HB.db and HB.db.debug then print_("|cff888888" .. msg .. "|r") end end
 HB.print, HB.debug, HB.secret, HB.Str = print_, debug, secret, str
+
+-- WoW Forever: the Camelot game type, or interface 16000-19999
+function HB.IsForever()
+	if WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then return true end
+	local toc = GetBuildInfo and select(4, GetBuildInfo())
+	return type(toc) == "number" and toc >= 16000 and toc < 20000
+end
 HB.TEXT_MAX = 200   -- what a text setting keeps
 
 -- My realm, lowercased without spaces or hyphens (as in addon senders' names). The

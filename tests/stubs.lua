@@ -162,7 +162,10 @@ function UnitInRange() return true, true end
 function UnitLevel() return 10 end
 function UnitXP() return 5 end
 function UnitXPMax() return 10 end
-function GetMoney() return 12345 end
+function GetMoney() return W.money or 12345 end
+-- the game's clock in seconds (time()), moving with advance()
+function time() return 1700000000 + math.floor(W.now) end
+function GetNormalizedRealmName() return W.realm or "Forever" end
 local function groupSize()
 	local n = 0
 	for u in pairs(W.units) do if u:match("^party%d$") or u:match("^raid%d+$") then n = n + 1 end end

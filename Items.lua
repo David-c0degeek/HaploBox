@@ -1,0 +1,291 @@
+-- Item data: each toon records where its own items are (bags and keyring, bank tabs,
+-- mail, owned auctions, equipped), its gold and currencies, in HaploBoxItems (shared
+-- by the account's characters). Data only: nothing is shown or sent here. The format
+-- is written down in docs/item-data.md; a table in another format is replaced, never
+-- read. WoW Forever only: other clients number their containers differently, so this
+-- part writes nothing there.
+local HB = HaploBox
+
+local M = HB.NewModule("items", { title = "Item data" })
+
+local FORMAT = 1
+local DELAY = 0.2   -- events in a burst make one scan
+
+local function readable(v) return v ~= nil and not HB.secret(v) end
+local function call(fn, ...)
+	if not fn then return false end
+	return pcall(fn, ...)
+end
+
+-- this character's key: "Name-Realm" as the game spells them (a Forever surname
+-- included), nil until both are known
+local function charKey()
+	local name = HB.UnitIdent("player")
+	local ok, realm = call(GetNormalizedRealmName)
+	realm = ok and HB.Str(realm) or nil
+	if not (name and realm) then return nil end
+	return name .. "-" .. realm
+end
+
+-- the character's table, made when needed; a table in another format starts over
+local function charData()
+	local key = charKey()
+	if not key then return nil end
+	if type(HaploBoxItems) ~= "table" or HaploBoxItems.format ~= FORMAT or type(HaploBoxItems.chars) ~= "table" then
+		HaploBoxItems = { format = FORMAT, chars = {} }
+	end
+	local c = HaploBoxItems.chars[key]
+	if type(c) ~= "table" then
+		c = { scanned = {} }
+		HaploBoxItems.chars[key] = c
+	end
+	c.scanned = type(c.scanned) == "table" and c.scanned or {}
+	return c
+end
+
+-- An item as stored: "id" or "id;count"; the item string instead of the id when it
+-- carries more than the id (an enchant, gems, a random suffix or bonus IDs).
+-- nil: unreadable.
+local function entry(id, count, link)
+	id, count = tonumber(id), tonumber(count) or 1
+	if not id or id <= 0 or id ~= math.floor(id) or count < 1 or count ~= math.floor(count) then return nil end
+	local value = tostring(id)
+	local s = type(link) == "string" and (link:match("|H(item:[^|]+)|h") or link:match("^(item:[%-%d:]+)$"))
+	if s then
+		local f = {}
+		for part in (s .. ":"):gmatch("([^:]*):") do f[#f + 1] = part end
+		local more = false
+		for i = 3, 8 do if f[i] and f[i] ~= "" and f[i] ~= "0" then more = true end end
+		local bonuses = tonumber(f[14])
+		if bonuses and bonuses > 0 then more = true end
+		if more and tonumber(f[2]) == id then value = s end
+	end
+	if count > 1 then value = value .. ";" .. count end
+	return value
+end
+
+-- ---------------------------------------------------------------- containers
+local function CC() return C_Container or {} end
+
+-- one container's entries by slot, or nil when any of it cannot be read
+local function readContainer(bag)
+	local ok, n = call(CC().GetContainerNumSlots, bag)
+	if not ok or not readable(n) or type(n) ~= "number" then return nil end
+	local out = {}
+	for slot = 1, n do
+		local ok2, info = call(CC().GetContainerItemInfo, bag, slot)
+		if not ok2 then return nil end
+		if info ~= nil then
+			if type(info) ~= "table" or not readable(info.itemID) or not readable(info.stackCount)
+				or (info.hyperlink ~= nil and HB.secret(info.hyperlink)) then return nil end
+			local e = entry(info.itemID, info.stackCount, info.hyperlink)
+			if not e then return nil end
+			out[slot] = e
+		end
+	end
+	return out
+end
+
+-- the container IDs by their names in Enum.BagIndex (only those this client has)
+local function bagIDs(names)
+	local out = {}
+	local B = Enum and Enum.BagIndex
+	if not B then return out end
+	for _, name in ipairs(names) do
+		if type(B[name]) == "number" then out[#out + 1] = B[name] end
+	end
+	return out
+end
+local BAG_NAMES = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4", "ReagentBag" }
+local BANK_NAMES = {}
+for i = 1, 9 do BANK_NAMES[i] = "CharacterBankTab_" .. i end
+
+local function keyringShown()
+	local A = C_ActionBar
+	if not (A and A.ShouldShowKeyring) then return false end
+	local ok, v = pcall(A.ShouldShowKeyring)
+	return ok and v == true
+end
+
+-- the containers' entries, or nil when one of them cannot be read
+local function readAll(ids)
+	local out = {}
+	for _, bag in ipairs(ids) do
+		local t = readContainer(bag)
+		if not t then return nil end
+		out[bag] = t
+	end
+	return out
+end
+
+local bankOpen = false
+local scans = {}
+
+function scans.bags(c)
+	local names = { unpack(BAG_NAMES) }
+	if keyringShown() then names[#names + 1] = "Keyring" end
+	local t = readAll(bagIDs(names))
+	if not t then return false end
+	c.bags = t
+	return true
+end
+
+-- the bank only while it is open; what was seen last stays after it closes
+function scans.bank(c)
+	if not bankOpen then return false end
+	local t = readAll(bagIDs(BANK_NAMES))
+	if not t then return false end
+	c.bank = t
+	return true
+end
+
+local EQUIPPED_SLOTS = 19
+function scans.equipped(c)
+	local out = {}
+	for slot = 1, EQUIPPED_SLOTS do
+		local ok, id = call(GetInventoryItemID, "player", slot)
+		if not ok or HB.secret(id) then return false end
+		if id then
+			local ok2, link = call(GetInventoryItemLink, "player", slot)
+			if not ok2 or HB.secret(link) then return false end
+			local e = entry(id, 1, link)
+			if not e then return false end
+			out[slot] = e
+		end
+	end
+	c.equipped = out
+	return true
+end
+
+function scans.money(c)
+	local ok, m = call(GetMoney)
+	if not ok or not readable(m) or type(m) ~= "number" or m < 0 then return false end
+	c.money = math.floor(m)
+	return true
+end
+
+-- Mail: the inbox shows only part of a big one, so the scan says how much it saw
+-- (loaded of total); readers never take an unseen attachment as gone. Read only while
+-- the mailbox is open: a closed one is not an empty one.
+local ATTACHMENTS = 16
+local mailOpen = false
+function scans.mail(c)
+	if not mailOpen then return false end
+	local ok, shown, total = call(GetInboxNumItems)
+	if not ok or not readable(shown) or not readable(total) or type(shown) ~= "number" or type(total) ~= "number" then
+		return false
+	end
+	local items = {}
+	for i = 1, shown do
+		for a = 1, (ATTACHMENTS_MAX_RECEIVE or ATTACHMENTS) do
+			local ok2, _, id, _, count, _, _, isCurrency = call(GetInboxItem, i, a)
+			if not ok2 or HB.secret(id) or HB.secret(count) or HB.secret(isCurrency) then return false end
+			if id and not isCurrency then   -- a currency attachment is not an item
+				local ok3, link = call(GetInboxItemLink, i, a)
+				local e = entry(id, count, ok3 and not HB.secret(link) and link or nil)
+				if not e then return false end
+				items[#items + 1] = e
+			end
+		end
+	end
+	c.mail = { items = items, loaded = shown, total = math.max(total, shown) }
+	return true
+end
+
+-- owned auctions once the game has all of them (an empty full answer included)
+function scans.auctions(c)
+	local AH = C_AuctionHouse
+	if AH and AH.HasFullOwnedAuctionResults then
+		local okFull, full = pcall(AH.HasFullOwnedAuctionResults)
+		if not okFull or full ~= true then return false end
+	end
+	local ok, list = call(AH and AH.GetOwnedAuctions)
+	if not ok or type(list) ~= "table" then return false end
+	-- only auctions still up: a sold one is no longer the character's
+	local active = Enum and Enum.AuctionStatus and Enum.AuctionStatus.Active or 0
+	local items = {}
+	for _, a in ipairs(list) do
+		if type(a) ~= "table" or not readable(a.status) then return false end
+		if a.status == active then
+			local id = type(a.itemKey) == "table" and a.itemKey.itemID
+			if HB.secret(id) or HB.secret(a.quantity) then return false end
+			local e = id and entry(id, a.quantity or 1, not HB.secret(a.itemLink) and a.itemLink or nil)
+			if not e then return false end
+			items[#items + 1] = e
+		end
+	end
+	c.auctions = items
+	return true
+end
+
+-- Currencies from the player's list; a collapsed header hides its rows, so the scan
+-- then says it is partial (the list is never opened for the player).
+function scans.currencies(c)
+	local CI = C_CurrencyInfo
+	if not (CI and CI.GetCurrencyListSize and CI.GetCurrencyListInfo) then return false end
+	local ok, n = pcall(CI.GetCurrencyListSize)
+	if not ok or not readable(n) or type(n) ~= "number" then return false end
+	local list, partial = {}, false
+	for i = 1, n do
+		local ok2, info = pcall(CI.GetCurrencyListInfo, i)
+		if not ok2 or type(info) ~= "table" or HB.secret(info.isHeader) or HB.secret(info.isHeaderExpanded) then return false end
+		if info.isHeader then
+			if not info.isHeaderExpanded then partial = true end
+		else
+			local id = info.currencyID
+			if id == nil and CI.GetCurrencyListLink then
+				local ok3, link = pcall(CI.GetCurrencyListLink, i)
+				id = ok3 and type(link) == "string" and not HB.secret(link) and tonumber(link:match("currency:(%d+)")) or nil
+			end
+			local q = info.quantity
+			-- a row that cannot be read: the whole list keeps its last read
+			if not readable(id) or not readable(q) or type(id) ~= "number" or type(q) ~= "number" then return false end
+			list[id] = q
+		end
+	end
+	c.currencies = { list = list, partial = partial or nil }
+	return true
+end
+
+-- ---------------------------------------------------------------- scheduling
+local waiting = {}
+local function run(kind)
+	if InCombatLockdown() then
+		HB.AfterCombat("items:" .. kind, function() run(kind) end)
+		return
+	end
+	local c = charData()
+	if c and scans[kind](c) then c.scanned[kind] = time() end
+end
+local function schedule(kind)
+	if waiting[kind] then return end
+	waiting[kind] = true
+	C_Timer.After(DELAY, function()
+		waiting[kind] = nil
+		run(kind)
+	end)
+end
+local function on(...)
+	local kinds = { ... }
+	return function() for _, k in ipairs(kinds) do schedule(k) end end
+end
+
+function M:OnEnable()
+	if not HB.IsForever() or not (Enum and Enum.BagIndex) then return end
+	self:RegisterEvent("PLAYER_ENTERING_WORLD", on("bags", "equipped", "money", "currencies"))
+	self:RegisterEvent("BAG_UPDATE_DELAYED", function()
+		schedule("bags")
+		if bankOpen then schedule("bank") end
+	end)
+	self:RegisterEvent("BANKFRAME_OPENED", function() bankOpen = true schedule("bank") end)
+	self:RegisterEvent("BANKFRAME_CLOSED", function() bankOpen = false end)
+	self:RegisterEvent("PLAYERBANKSLOTS_CHANGED", on("bank"))
+	self:RegisterEvent("BANK_TABS_CHANGED", on("bank"))
+	self:RegisterEvent("MAIL_SHOW", function() mailOpen = true schedule("mail") end)
+	self:RegisterEvent("MAIL_CLOSED", function() mailOpen = false end)
+	self:RegisterEvent("MAIL_INBOX_UPDATE", on("mail"))
+	self:RegisterEvent("OWNED_AUCTIONS_UPDATED", on("auctions"))
+	self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", on("equipped"))
+	self:RegisterEvent("PLAYER_MONEY", on("money"))
+	self:RegisterEvent("CURRENCY_DISPLAY_UPDATE", on("currencies"))
+end

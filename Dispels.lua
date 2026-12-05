@@ -96,12 +96,8 @@ end
 -- Devour Magic removes magic from a friend only on Classic Era and WoW Forever (the
 -- Camelot game type, interface 16000-19999); on other clients it is not a cure.
 local function classicRules()
-	if WOW_PROJECT_ID ~= nil then
-		if WOW_PROJECT_CLASSIC ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CLASSIC then return true end
-		if WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then return true end
-	end
-	local toc = GetBuildInfo and select(4, GetBuildInfo())
-	return type(toc) == "number" and toc >= 16000 and toc < 20000
+	if WOW_PROJECT_CLASSIC ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CLASSIC then return true end
+	return HB.IsForever()
 end
 
 -- A pet spell: known only from the pet's own spellbook while a living pet is out (the

@@ -36,6 +36,7 @@ checks the ones a tool can check; the review checks the rest.
 | Compare names | `HB.Norm(name)` | Core.lua |
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
+| Is this WoW Forever | `HB.IsForever()` | Core.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
 | A member's role, the team order | `HB.RoleOf(name)`, `HB.TeamOrder()` | Core.lua, Party.lua |

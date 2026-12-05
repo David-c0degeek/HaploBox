@@ -3,7 +3,7 @@
 ## Notes: Multibox team helper: team frame with follow status, follow alerts on the leader's screen, XP, gold, bag space and buffs, whisper forwarding, auto roles, invites, quest sharing, free-for-all loot, role checks.
 ## Author: Haplo
 ## Version: 0.9.0
-## SavedVariables: HaploBoxDB, HaploBoxTeam
+## SavedVariables: HaploBoxDB, HaploBoxTeam, HaploBoxItems
 ## SavedVariablesPerCharacter: HaploBoxCharDB
 ## IconTexture: Interface\Icons\Ability_Hunter_BeastCall
 
@@ -31,6 +31,7 @@ Dispels.lua
 ClickCast.lua
 ClickBind.lua
 Supplies.lua
+Items.lua
 Pets.lua
 HazardData.lua
 Hazards.lua

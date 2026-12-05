@@ -4,12 +4,14 @@
 Each toon records its own characters' items where they are (bags, bank tabs CharacterBankTab_1..9, keyring bag -1, mail, owned auctions, equipped), gold and currencies, in a compact versioned saved format. A version change rebuilds from the game; no old-format readers (D003). Switchable module.
 
 ## Integration analysis
-TBD before the first box (00.8 seeds it). Known so far:
-- Feature comparison from 00.6.
-- Uses the group, number and assembler helpers from 02 and 03.
+- Existing code: Supplies.lua reads bags (C_Container through pcall, only for conjured supplies); Core.lua counts free slots. Neither keeps item data; nothing to extend into a store.
+- Reused: HB.NewModule (switch), HB.secret and HB.Str, HB.UnitIdent (key name), HB.AfterCombat (combat wait). New shared helper HB.IsForever (Core), also used by Dispels' client check, which had its own copy.
+- Integration point: own module Items.lua and its own saved variable HaploBoxItems, outside settings and profiles, so profile strings and Desk read stay apart.
+- Client scope: WoW Forever only (Codex: Classic Era and Retail container numbers collide with Forever's); containers by Enum.BagIndex names, never literals.
+- Mail and currency coverage recorded (loaded/total, partial) so 12 and 13 never take unseen data as removed.
 
 ## Boxes
-- [ ] **10.1** (agent) Characters keyed like the game names them on Forever (name and ruleset); items stored compactly as item ID and count, the full link only when it carries more; bags 0-5 and keyring -1, bank tabs 6-14 while the bank is open, mail, owned auctions (C_AuctionHouse.GetOwnedAuctions), equipped, money, currencies. Format written down (docs) and recorded on each scan; tests; saved size measured on a full character.
+- [x] **10.1** (agent) Characters keyed like the game names them on Forever (name and ruleset); items stored compactly as item ID and count, the full link only when it carries more; bags 0-5 and keyring -1, bank tabs 6-14 while the bank is open, mail, owned auctions (C_AuctionHouse.GetOwnedAuctions), equipped, money, currencies. Format written down (docs) and recorded on each scan; tests; saved size measured on a full character.
 - [ ] **10.2** (product-owner) In game: visit the bank, mailbox and auction house; the data matches what the character has. Also report: is there a reagent bag slot, is the keyring shown, is the guild bank in use.
 
 ## Hindsight checkpoint
@@ -19,3 +21,4 @@ TBD before the first box (00.8 seeds it). Known so far:
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-05 · slice 1 · 10.1 · Items.lua module "items", HaploBoxItems format 1 (docs/item-data.md), HB.IsForever shared with Dispels, README row, code-rules row. Tests test_items.lua (16): compact entries, link rule, keyring gate, unreadable and secret keep previous, bank kept after close, combat wait, equipped/money/currencies with partial, mail partial and complete empty, mailbox closed before the read and unknown total keep the last mail, auctions only on a full answer (partial then full empty) and only active ones (sold skipped), currency mail attachments skipped, an unreadable currency row keeps the last list,  format replace, other client and module off write nothing, full character 20975 bytes. python tests/run.py lint 0, 828/828.
