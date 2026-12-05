@@ -9,11 +9,11 @@ local function quests()
 end
 
 local function leaderAbandons(title)
-	for i, q in ipairs(W.quests) do
-		if q.title == title then SelectQuestLogEntry(i) end
+	for _, q in ipairs(W.quests) do
+		if q.title == title then C_QuestLog.SetSelectedQuest(q.id) end
 	end
-	SetAbandonQuest()
-	AbandonQuest()
+	C_QuestLog.SetAbandonQuest()
+	C_QuestLog.AbandonQuest()
 end
 
 local function asLeader(db)
@@ -88,19 +88,21 @@ end)
 
 test("a follower's quest log keeps its selection after the team abandon, also when it moved up", function()
 	asFollower()
-	SelectQuestLogEntry(3)   -- Wolves selected; Kobold (above it) goes
+	C_QuestLog.SetSelectedQuest(33)   -- Wolves selected; Kobold (above it) goes
 	addon("Haplo", "Q|7|Kobold Camp Cleanup", "PARTY")
 	eq(W.abandoned and W.abandoned[1], "Kobold Camp Cleanup", "abandoned")
-	eq(GetQuestLogTitle(GetQuestLogSelection()), "Wolves Across the Border", "the same quest is selected")
+	eq(C_QuestLog.GetSelectedQuest(), 33, "the same quest is selected")
 end)
 
 test("a failed abandon puts the selection back too", function()
 	asFollower()
-	SelectQuestLogEntry(2)
-	AbandonQuest = function() error("refused") end
+	C_QuestLog.SetSelectedQuest(7)
+	local abandonQuest = C_QuestLog.AbandonQuest
+	C_QuestLog.AbandonQuest = function() error("refused") end
 	addon("Haplo", "Q|33|Wolves Across the Border", "PARTY")
-	eq(GetQuestLogSelection(), 2, "Kobold still selected")
+	eq(C_QuestLog.GetSelectedQuest(), 7, "Kobold still selected")
 	eq(sentMatching("^B|")[1].msg, "B|failed|Wolves Across the Border", "reported as failed")
+	C_QuestLog.AbandonQuest = abandonQuest
 end)
 
 test("two quests with the same title: the selected one stays selected, by its ID", function()
@@ -111,16 +113,14 @@ test("two quests with the same title: the selected one stays selected, by its ID
 		{ title = "Kobold Camp Cleanup", id = 7 },
 		{ title = "Wolves Across the Border", id = 34 },
 	}
-	SelectQuestLogEntry(4)   -- the second Wolves (34)
+	C_QuestLog.SetSelectedQuest(34)   -- the second Wolves
 	addon("Haplo", "Q|7|Kobold Camp Cleanup", "PARTY")
-	local _, _, _, _, _, _, _, id = GetQuestLogTitle(GetQuestLogSelection())
-	eq(id, 34, "still quest 34")
+	eq(C_QuestLog.GetSelectedQuest(), 34, "still quest 34")
 end)
 
 -- ---------------------------------------------------------------- sharing
-local function modernLog(index)
+local function shareLog(index)
 	W.pushes = {}
-	C_QuestLog = C_QuestLog or {}
 	local saved = {}
 	for _, k in ipairs({ "GetLogIndexForQuestID", "IsPushableQuest", "SetSelectedQuest" }) do saved[k] = C_QuestLog[k] end
 	local savedPush = QuestLogPushQuest
@@ -137,7 +137,7 @@ end
 
 test("a shared quest is pushed by its log index, looked up when it is shared", function()
 	asLeader()
-	local undo = modernLog(4)
+	local undo = shareLog(4)
 	fire("QUEST_ACCEPTED", 33)
 	W.logIndex = 6   -- the log moved before the share
 	advance(1)
@@ -149,7 +149,7 @@ end)
 
 test("no log index yet: tried again a second later, then pushed with it", function()
 	asLeader()
-	local undo = modernLog(nil)
+	local undo = shareLog(nil)
 	fire("QUEST_ACCEPTED", 33)
 	advance(0.6)
 	eq(#W.pushes, 0, "not yet")
@@ -162,7 +162,7 @@ end)
 
 test("a follower tells the leader which quest it took; the leader prints one line per quest", function()
 	asFollower()
-	fire("QUEST_ACCEPTED", 3, 33)
+	fire("QUEST_ACCEPTED", 33)
 	advance(1)
 	local got = sentMatching("^A|")
 	eq(#got, 1, "reported once")
@@ -173,11 +173,11 @@ end)
 
 test("the report is a setting, and the leader itself reports nothing", function()
 	asFollower({ reportQuestAccepts = false, autoShareQuests = "off" })
-	fire("QUEST_ACCEPTED", 3, 33)
+	fire("QUEST_ACCEPTED", 33)
 	advance(1)
 	eq(#sentMatching("^A|"), 0, "off: nothing")
 	asLeader()
-	fire("QUEST_ACCEPTED", 3, 33)
+	fire("QUEST_ACCEPTED", 33)
 	advance(1)
 	eq(#sentMatching("^A|"), 0, "the leader: nothing")
 end)
@@ -195,7 +195,7 @@ end)
 
 test("a report waits for the quest log and is dropped when the leader left the group meanwhile", function()
 	asFollower()
-	fire("QUEST_ACCEPTED", 3, 33)
+	fire("QUEST_ACCEPTED", 33)
 	party("Nyra")   -- the leader left before the report went out
 	fire("GROUP_ROSTER_UPDATE")
 	advance(1)

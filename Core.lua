@@ -780,6 +780,22 @@ function HB.SpellName(id)
 	return nil
 end
 
+-- Does this character know a spell. mode nil: known; "book": known or in the
+-- spellbook (no overrides); "pet": the pet knows it. false when it cannot be read.
+function HB.SpellKnown(id, mode)
+	local book, bank = C_SpellBook, Enum and Enum.SpellBookSpellBank
+	if secret(id) or not (book and bank) then return false end
+	local ok, v
+	if mode == "book" then
+		if not book.IsSpellKnownOrInSpellBook then return false end
+		ok, v = pcall(book.IsSpellKnownOrInSpellBook, id, bank.Player, false)
+	else
+		if not book.IsSpellKnown then return false end
+		ok, v = pcall(book.IsSpellKnown, id, mode == "pet" and bank.Pet or bank.Player)
+	end
+	return ok and not secret(v) and v == true
+end
+
 -- A game setting (CVar) as text, or as true/false; nil when it cannot be read.
 function HB.CVar(name)
 	local get = C_CVar and C_CVar.GetCVar

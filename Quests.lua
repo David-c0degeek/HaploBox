@@ -43,19 +43,11 @@ local offer                -- what the popup shows: { id, title }
 -- ---------------------------------------------------------------- quest log
 local function entries()
 	local list = {}
-	if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo then
-		local n = C_QuestLog.GetNumQuestLogEntries() or 0
-		for i = 1, n do
-			local info = C_QuestLog.GetInfo(i)
-			if info and not info.isHeader and info.title then
-				list[#list + 1] = { index = i, id = info.questID, title = info.title }
-			end
-		end
-	elseif GetNumQuestLogEntries and GetQuestLogTitle then
-		local n = GetNumQuestLogEntries() or 0
-		for i = 1, n do
-			local title, _, _, isHeader, _, _, _, id = GetQuestLogTitle(i)
-			if title and not isHeader then list[#list + 1] = { index = i, id = id, title = title } end
+	local ok, n = pcall(C_QuestLog.GetNumQuestLogEntries)
+	for i = 1, ok and tonumber(n) or 0 do
+		local okInfo, info = pcall(C_QuestLog.GetInfo, i)
+		if okInfo and info and not info.isHeader and info.title then
+			list[#list + 1] = { id = info.questID, title = info.title }
 		end
 	end
 	return list
@@ -69,64 +61,28 @@ local function find(id, title)
 		if id and q.id and q.id == id then return q end
 		if q.title == title then byTitle[#byTitle + 1] = q end
 	end
-	if not id or not list[1] or not list[1].id then
-		if #byTitle == 1 then return byTitle[1] end
-	end
+	if not id and #byTitle == 1 then return byTitle[1] end
 end
 
--- The quest log's selection, by something that survives entries moving (in the
--- classic log indexes shift when one goes): { id = quest ID, title = title }.
-local function selection(modern)
-	if modern then
-		local ok, id = pcall(C_QuestLog.GetSelectedQuest)
-		return ok and id and id ~= 0 and { id = id } or nil
-	end
-	local ok, i = pcall(GetQuestLogSelection)
-	if not ok or not i or i == 0 then return nil end
-	local ok2, title, _, _, header, _, _, _, id = pcall(GetQuestLogTitle, i)
-	if not ok2 or not title or header then return nil end
-	return { id = id, title = title }
-end
-local function reselect(modern, before)
-	if not before then return end
-	if modern then pcall(C_QuestLog.SetSelectedQuest, before.id) return end
-	local ok, n = pcall(GetNumQuestLogEntries)
-	local byTitle = {}
-	for i = 1, ok and n or 0 do
-		local ok2, title, _, _, header, _, _, _, id = pcall(GetQuestLogTitle, i)
-		if ok2 and not header then
-			if before.id and id == before.id then pcall(SelectQuestLogEntry, i) return end
-			if title == before.title then byTitle[#byTitle + 1] = i end
-		end
-	end
-	-- without an ID, only a title that names one quest
-	if not before.id and #byTitle == 1 then pcall(SelectQuestLogEntry, byTitle[1]) end
-end
-local function same(a, q)
-	if a.id and q.id then return a.id == q.id end
-	return a.title == q.title
+-- The quest log's selected quest ID (it survives entries moving), or nil.
+local function selection()
+	local ok, id = pcall(C_QuestLog.GetSelectedQuest)
+	return ok and type(id) == "number" and id ~= 0 and id or nil
 end
 
 -- Abandons the quest and puts the quest log's selection back as it was, also when
 -- abandoning failed.
 local function abandon(q)
+	if not q.id then return false end
 	abandoning = true
-	local modern = C_QuestLog and C_QuestLog.SetSelectedQuest and C_QuestLog.SetAbandonQuest
-		and C_QuestLog.AbandonQuest and q.id and true or false
-	local before = selection(modern)
-	if before and same(before, q) then before = nil end
+	local before = selection()
+	if before == q.id then before = nil end
 	local ok = pcall(function()
-		if modern then
-			C_QuestLog.SetSelectedQuest(q.id)
-			C_QuestLog.SetAbandonQuest()
-			C_QuestLog.AbandonQuest()
-		else
-			SelectQuestLogEntry(q.index)
-			SetAbandonQuest()
-			AbandonQuest()
-		end
+		C_QuestLog.SetSelectedQuest(q.id)
+		C_QuestLog.SetAbandonQuest()
+		C_QuestLog.AbandonQuest()
 	end)
-	reselect(modern, before)
+	if before then pcall(C_QuestLog.SetSelectedQuest, before) end
 	abandoning = false
 	return ok
 end
@@ -137,18 +93,10 @@ local function teamInGroup() return #HB.TeamMembersInGroup("any") > 0 end
 local function capture()
 	if abandoning then return end
 	captured = nil
-	if C_QuestLog and C_QuestLog.GetAbandonQuest then
-		local ok, id = pcall(C_QuestLog.GetAbandonQuest)
-		local title = ok and id and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(id)
-		if title then captured = { id = id, title = title } return end
-	end
-	local i = GetQuestLogSelection and GetQuestLogSelection()
-	if i and GetQuestLogTitle then
-		local title, _, _, isHeader, _, _, _, id = GetQuestLogTitle(i)
-		if title and not isHeader then captured = { id = id, title = title } return end
-	end
-	local name = GetAbandonQuestName and GetAbandonQuestName()
-	if type(name) == "string" and name ~= "" then captured = { title = name } end
+	local ok, id = pcall(C_QuestLog.GetAbandonQuest)
+	if not ok or type(id) ~= "number" or id == 0 then return end
+	local okTitle, title = pcall(C_QuestLog.GetTitleForQuestID, id)
+	if okTitle and type(title) == "string" and title ~= "" then captured = { id = id, title = title } end
 end
 
 local function sendAbandon(q)
@@ -242,63 +190,41 @@ local function onQuestDetail()
 end
 
 local shareQuest, reportAccepted   -- below
-local function onQuestAccepted(a, b)
-	-- Classic sends (questLogIndex, questID), newer clients only (questID).
-	local questID = b or a
-	reportAccepted(b and a or nil, questID)
+local function onQuestAccepted(questID)
+	reportAccepted(questID)
 	local mode = HB.db.autoShareQuests
 	if mode == "off" or (mode == "leader" and not HB.IAmLeader()) or not IsInGroup() then return end
-	if questID and questID == suppressShareQuest and GetTime() < suppressUntil then return end
-	HB.debug("QUEST_ACCEPTED " .. tostring(a) .. " " .. tostring(b) .. ", sharing")
-	C_Timer.After(0.5, function() shareQuest(b and a or nil, questID, true) end)
+	if questID == suppressShareQuest and GetTime() < suppressUntil then return end
+	HB.debug("QUEST_ACCEPTED " .. tostring(questID) .. ", sharing")
+	C_Timer.After(0.5, function() shareQuest(questID, true) end)
 end
 
-local function questTitle(questID, index)
-	if questID and C_QuestLog and C_QuestLog.GetTitleForQuestID then
-		local ok, t = pcall(C_QuestLog.GetTitleForQuestID, questID)
-		if ok and t then return t end
-	end
-	if index and GetQuestLogTitle then
-		local t = GetQuestLogTitle(index)
-		if t then return t end
-	end
-	return "quest " .. tostring(questID or index)
+local function questTitle(questID)
+	local ok, t = pcall(C_QuestLog.GetTitleForQuestID, questID)
+	if ok and type(t) == "string" and t ~= "" then return t end
+	return "quest " .. tostring(questID)
 end
 
--- Share one quest with the party. Tries the modern API, then the log-index API.
--- retry: try once more a second later (the quest log can lag behind QUEST_ACCEPTED).
-shareQuest = function(index, questID, retry)
+-- Share one quest with the party: push it by its log index, as the game's own share
+-- does, looked up now (an older index may point at another quest after the log
+-- changed); HaploBox also selects it first. retry: try once more a second later (the quest log
+-- can lag behind QUEST_ACCEPTED).
+shareQuest = function(questID, retry)
 	if not IsInGroup() then return end
-	-- with the quest's id, its log index is looked up now: an index from earlier may
-	-- point at another quest after the log changed
-	local modern = questID and C_QuestLog and C_QuestLog.GetLogIndexForQuestID
-	if modern then
-		local ok, i = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
-		index = (ok and type(i) == "number" and i > 0) and i or nil
-	end
+	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
+	index = (ok and type(index) == "number" and index > 0) and index or nil
+	local okPush, pushable = pcall(C_QuestLog.IsPushableQuest, questID)
 	local pushed = false
-	if modern and index and C_QuestLog.IsPushableQuest and C_QuestLog.IsPushableQuest(questID) then
-		-- as the game's own share button: select the quest, then push it by its index
-		if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(questID) end
-		QuestLogPushQuest(index)
-		pushed = true
-	elseif not modern and questID and C_QuestLog and C_QuestLog.IsPushableQuest and C_QuestLog.IsPushableQuest(questID) then
-		if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(questID) end
-		QuestLogPushQuest()
-		pushed = true
-	elseif index and SelectQuestLogEntry and GetQuestLogPushable then
-		SelectQuestLogEntry(index)
-		if GetQuestLogPushable() then
-			QuestLogPushQuest(index)
-			pushed = true
-		end
+	if index and okPush and pushable == true then
+		pcall(C_QuestLog.SetSelectedQuest, questID)
+		pushed = pcall(QuestLogPushQuest, index)
 	end
 	if pushed then
-		HB.print("shared: " .. questTitle(questID, index))
+		HB.print("shared: " .. questTitle(questID))
 	elseif retry then
-		C_Timer.After(1, function() shareQuest(index, questID, false) end)
+		C_Timer.After(1, function() shareQuest(questID, false) end)
 	else
-		HB.print("|cffffaa00not shareable:|r " .. questTitle(questID, index)
+		HB.print("|cffffaa00not shareable:|r " .. questTitle(questID)
 			.. " (followers that get it anyway, as with escort quests, say so)")
 	end
 end
@@ -312,11 +238,11 @@ local function reportTo()
 	local leader = HB.Leader()
 	if leader and HB.TeamMemberHere(leader) then return leader end
 end
-reportAccepted = function(index, questID)
+reportAccepted = function(questID)
 	if not reportTo() then return end
 	C_Timer.After(0.5, function()   -- the quest log can lag behind QUEST_ACCEPTED
 		local leader = reportTo()   -- looked at again: the group can change meanwhile
-		local title = HB.CleanField(questTitle(questID, index))
+		local title = HB.CleanField(questTitle(questID))
 		if not (leader and title and title ~= "") then return end
 		HB.Whisper(leader, "A|" .. title, nil, nil, function() return HB.IsLeaderName(leader) and reportTo() ~= nil end)
 	end)
@@ -358,20 +284,15 @@ end
 
 local function shareAll()
 	if not IsInGroup() then HB.print("not in a group") return end
-	local n = C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries()
-		or (GetNumQuestLogEntries and GetNumQuestLogEntries()) or 0
+	local list = entries()
 	local i = 0
-	C_Timer.NewTicker(0.4, function()
-		i = i + 1
-		if C_QuestLog and C_QuestLog.GetInfo then
-			local info = C_QuestLog.GetInfo(i)
-			if info and not info.isHeader then shareQuest(i, info.questID) end
-		else
-			local _, _, _, isHeader = GetQuestLogTitle(i)
-			if not isHeader then shareQuest(i) end
-		end
-	end, n)
-	HB.print("sharing " .. n .. " quest log entries")
+	if #list > 0 then
+		C_Timer.NewTicker(0.4, function()
+			i = i + 1
+			if list[i] and list[i].id then shareQuest(list[i].id) end
+		end, #list)
+	end
+	HB.print("sharing " .. #list .. " quests")
 end
 
 function M:OnEnable()
@@ -388,11 +309,6 @@ function M:OnEnable()
 			shareErrorPatterns[#shareErrorPatterns + 1] = { HB.formatToPattern(fmt), QUEST_SHARE_HARMLESS[g] }
 		end
 	end
-	if C_QuestLog and C_QuestLog.SetAbandonQuest and C_QuestLog.AbandonQuest then
-		hooksecurefunc(C_QuestLog, "SetAbandonQuest", capture)
-		hooksecurefunc(C_QuestLog, "AbandonQuest", afterAbandon)
-	elseif SetAbandonQuest and AbandonQuest then
-		hooksecurefunc("SetAbandonQuest", capture)
-		hooksecurefunc("AbandonQuest", afterAbandon)
-	end
+	hooksecurefunc(C_QuestLog, "SetAbandonQuest", capture)
+	hooksecurefunc(C_QuestLog, "AbandonQuest", afterAbandon)
 end

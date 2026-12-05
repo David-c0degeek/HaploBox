@@ -81,27 +81,14 @@ local BUTTONS = {
 	{ "ctrl-", "1", "Ctrl + left click" }, { "ctrl-", "2", "Ctrl + right click" },
 }
 
-local function known(id)
-	if IsPlayerSpell then
-		local ok, v = pcall(IsPlayerSpell, id)
-		if ok and v then return true end
-	end
-	if IsSpellKnown then
-		local ok, v = pcall(IsSpellKnown, id)
-		if ok and v then return true end
-	end
-	return false
-end
+local function known(id) return HB.SpellKnown(id, "book") end
 
 
 -- A pet spell: known only from the pet's own spellbook while a living pet is out (the
 -- pet book can be stale after a reload or a dismiss); never from the player's.
 local function petKnown(id)
 	if not UnitExists("pet") or (UnitIsDead and UnitIsDead("pet")) then return false end
-	local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Pet
-	if not (C_SpellBook and C_SpellBook.IsSpellKnown and bank ~= nil) then return false end
-	local ok, v = pcall(C_SpellBook.IsSpellKnown, id, bank)
-	return ok and v == true
+	return HB.SpellKnown(id, "pet")
 end
 
 local spellName = HB.SpellName

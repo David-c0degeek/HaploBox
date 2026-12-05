@@ -531,7 +531,7 @@ end
 -- ---------------------------------------------------------------- conjure buttons
 local function bestRank(kind, level)
 	for _, r in ipairs(CONJURE[kind]) do
-		if r[2] <= level and IsPlayerSpell and IsPlayerSpell(r[1]) then return r[1] end
+		if r[2] <= level and HB.SpellKnown(r[1]) then return r[1] end
 	end
 end
 

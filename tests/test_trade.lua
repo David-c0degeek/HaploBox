@@ -619,3 +619,11 @@ test("a reserve saved in a named profile gives way to the toon's own and is drop
 	eq(rawget(HaploBoxDB.profiles.Old, "tradeReserve"), nil, "the profile's copy is gone")
 	HB.Profiles.Pick(nil)
 end)
+
+test("a conjure rank only in the spellbook never displaces a known lower rank", function()
+	W.inBook = { [10138] = true }   -- Conjure Water rank 5: in the book, not known
+	setup({ level = 40 })
+	openTrade("Elya")
+	eq(HaploBoxConjure1.attrs.spell, 6127, "the known rank 4")
+	W.inBook = nil
+end)

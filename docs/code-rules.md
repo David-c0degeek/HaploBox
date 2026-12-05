@@ -38,6 +38,7 @@ checks the ones a tool can check; the review checks the rest.
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |
 | A spell's name (secret, empty or failing answers give nil) | `HB.SpellName(id)` | Core.lua |
+| Does this character know a spell (nil: known; "book": known or in the spellbook; "pet": the pet's); false when unreadable | `HB.SpellKnown(id, mode)` | Core.lua |
 | A game setting (CVar) as text or true/false; nil when unreadable | `HB.CVar(name)`, `HB.CVarBool(name)` | Core.lua |
 | Is a unit token me or in my group; this character's class file; the server clock in seconds (one clock for anything sent between toons) | `HB.FromGroup(src)`, `HB.MyClass()`, `HB.ServerTime()` | Core.lua |
 | Does a part's saved switch differ from how it was loaded (a /reload applies it) | `HB.ModulesWaitReload()` | Core.lua |

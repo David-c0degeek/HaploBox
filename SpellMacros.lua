@@ -44,18 +44,6 @@ local function learnedSpells()
 				end
 			end
 		end
-	elseif GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemInfo and GetSpellBookItemName then
-		local bank = BOOKTYPE_SPELL or "spell"
-		for i = 1, GetNumSpellTabs() do
-			local _, _, offset, count, _, offSpec = GetSpellTabInfo(i)
-			if not offSpec or offSpec == 0 then
-				for slot = offset + 1, offset + count do
-					if GetSpellBookItemInfo(slot, bank) == "SPELL" and not (IsPassiveSpell and IsPassiveSpell(slot, bank)) then
-						add(GetSpellBookItemName(slot, bank), GetSpellBookItemTexture and GetSpellBookItemTexture(slot, bank))
-					end
-				end
-			end
-		end
 	end
 	table.sort(spells, function(a, b) return a.name:lower() < b.name:lower() end)
 	return spells
@@ -308,11 +296,10 @@ function HB.ToggleSpellMacros()
 	window:Show()
 end
 
--- The modern spellbook loads on demand. Parent the tab to its spellbook page
--- so switching to talents hides it along with the page.
+-- The spellbook loads on demand. Parent the tab to its spellbook page so switching
+-- to talents hides it along with the page.
 local function attachSpellbookTab()
-	local modern = PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame
-	local book = modern or SpellBookFrame
+	local book = PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame
 	if not book then return false end
 	if HaploBoxSpellbookTab then return true end
 
@@ -333,29 +320,9 @@ local function attachSpellbookTab()
 	tab:SetScript("OnClick", function()
 		GameTooltip:Hide()
 		HB.ToggleSpellMacros()
-		if not InCombatLockdown() and window:IsShown() then HideUIPanel(modern and PlayerSpellsFrame or book) end
+		if not InCombatLockdown() and window:IsShown() then HideUIPanel(PlayerSpellsFrame) end
 	end)
-
-	-- Leave the first addon position available for Clique.
-	if modern then
-		tab:SetPoint("LEFT", PlayerSpellsFrame, "TOPRIGHT", 0, -174)
-	else
-		local function anchor()
-			local last = GetNumSpellTabs and _G["SpellBookSkillLineTab" .. GetNumSpellTabs()]
-			tab:ClearAllPoints()
-			if last then
-				tab:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -64)
-			else
-				tab:SetPoint("LEFT", book, "TOPRIGHT", 0, -174)
-			end
-		end
-		book:HookScript("OnShow", anchor)
-		tab:RegisterEvent("SPELLS_CHANGED")
-		tab:SetScript("OnEvent", function()
-			if book:IsShown() then anchor() end
-		end)
-		anchor()
-	end
+	tab:SetPoint("LEFT", PlayerSpellsFrame, "TOPRIGHT", 0, -174)   -- the first addon position stays Clique's
 	return true
 end
 
@@ -364,7 +331,7 @@ function M:OnEnable()
 	local attached = attachSpellbookTab()
 	local function retry(name)
 		if attached then return end
-		if name and name ~= "Blizzard_PlayerSpells" and name ~= "Blizzard_UIPanels_Game" then return end
+		if name and name ~= "Blizzard_PlayerSpells" then return end
 		attached = attachSpellbookTab()
 	end
 	self:RegisterEvent("PLAYER_LOGIN", function() retry() end)

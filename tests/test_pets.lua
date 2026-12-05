@@ -241,3 +241,13 @@ test("with class colours off a missing demon still shows the warlock's pet icon"
 	addon("Nyra", S("0"))
 	eq(row("Nyra").petIcon.texture, "Interface\\Icons\\Spell_Shadow_SummonImp", "the warlock's icon, not the hunter fallback")
 end)
+
+test("a hunter whose Call Pet is only in the spellbook still reports its pet", function()
+	W.known, W.inBook = {}, { [883] = true }
+	W.units.pet, W.happy = "Wolf", 3
+	asElya("HUNTER", "Haplo", "Nyra")
+	W.units.pet = "Wolf"
+	statsNow()
+	eq(petField(), "3", "happy")
+	W.inBook = nil
+end)

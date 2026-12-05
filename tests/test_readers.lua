@@ -100,6 +100,24 @@ test("money: coin icons with commas; compact drops the smaller coins; anything b
 	eq(HB.FormatMoney(nil) .. HB.FormatMoney(0 / 0) .. HB.FormatMoney(math.huge) .. HB.FormatMoney(-5), "", "unusable")
 end)
 
+test("a known spell: known, known or in the book, the pet's; unreadable answers are false", function()
+	start()
+	W.known, W.inBook, W.petBook = { [1] = true }, { [2] = true }, { [3] = true }
+	eq(HB.SpellKnown(1), true, "known")
+	eq(HB.SpellKnown(2), false, "only in the book: not known")
+	eq(HB.SpellKnown(2, "book"), true, "in the book")
+	eq(HB.SpellKnown(3), false, "the pet's is not mine")
+	eq(HB.SpellKnown(3, "pet"), true, "the pet's")
+	local known = C_SpellBook.IsSpellKnown
+	C_SpellBook.IsSpellKnown = function() error("no") end
+	eq(HB.SpellKnown(1), false, "thrown")
+	C_SpellBook.IsSpellKnown = function() return "secretAnswer" end
+	W.secrets = { secretAnswer = true }
+	eq(HB.SpellKnown(1), false, "secret")
+	W.secrets, W.known, W.inBook, W.petBook = nil, nil, nil, nil
+	C_SpellBook.IsSpellKnown = known
+end)
+
 test("game settings: text and true/false; unreadable or secret answers give nil", function()
 	start()
 	local get, getBool = C_CVar.GetCVar, C_CVar.GetCVarBool

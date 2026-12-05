@@ -41,9 +41,7 @@ local function safe(fn, ...)
 	if ok and not secret(a) then return a, b end
 end
 
-local function knows(id)
-	return safe(IsPlayerSpell, id) == true or safe(IsSpellKnown, id) == true
-end
+local function knows(id) return HB.SpellKnown(id, "book") end
 
 -- true when a sacrifice buff is on, false when every buff was read and none is one;
 -- nil when that cannot be told (the buffs or a spell ID unreadable, or more buffs

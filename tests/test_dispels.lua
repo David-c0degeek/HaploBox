@@ -240,11 +240,11 @@ end)
 -- W.petBook[id]: the pet's spellbook; W.petDead: the pet is dead
 local function petApis()
 	UnitIsDead = function(u) return u == "pet" and W.petDead == true end
-	Enum.SpellBookSpellBank = { Player = 0, Pet = 1 }
-	C_SpellBook = { IsSpellKnown = function(id, bank)
+	local known = C_SpellBook.IsSpellKnown
+	C_SpellBook.IsSpellKnown = function(id, bank)
 		if W.petBookError then error("not ready") end
-		return bank == 1 and (W.petBook or {})[id] == true
-	end }
+		return known(id, bank)
+	end
 end
 local function cureNames()
 	local out = {}
@@ -424,4 +424,13 @@ test("a client without colour curves keeps the game's colours and a plain toolti
 	C_CurveUtil = was
 	eq(lines[2].rgb, "1,1,1", "no curves: plain white")
 	eq(barTexture(c).customDispelColorCurve, nil, "and the game's own colours")
+end)
+
+test("a cure that is only in the spellbook counts", function()
+	setup("MAGE", {})
+	W.inBook = { [475] = true }
+	local names = {}
+	for _, c in ipairs(HB.DispelPlan()) do names[#names + 1] = c.name end
+	eq(table.concat(names, ","), "Remove Lesser Curse", "in the book")
+	W.inBook = nil
 end)

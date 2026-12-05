@@ -46,25 +46,32 @@ function hooksecurefunc(a, b, c)
 	end
 end
 
--- quest log (Classic style): W.quests = { { title, id, header } }
-function GetNumQuestLogEntries() return #(W.quests or {}) end
-function GetQuestLogTitle(i)
-	local q = (W.quests or {})[i]
-	if not q then return nil end
-	return q.title, 10, 0, q.header or false, false, false, 0, q.id
+-- quest log: W.quests = { { title, id, header } }; W.questSel: the selected quest ID;
+-- W.pushes: the log indexes pushed to the party
+local function questIndex(id)
+	for i, q in ipairs(W.quests or {}) do if not q.header and q.id == id then return i end end
 end
-function SelectQuestLogEntry(i) W.questSel = i end
-function GetQuestLogSelection() return W.questSel or 0 end
-function SetAbandonQuest() W.abandonSel = W.questSel end
-function GetAbandonQuestName()
-	local q = (W.quests or {})[W.abandonSel or 0]
-	return q and q.title or ""
-end
-function AbandonQuest()
-	local q = table.remove(W.quests or {}, W.abandonSel or 0)
-	W.abandoned = W.abandoned or {}
-	if q then W.abandoned[#W.abandoned + 1] = q.title end
-end
+C_QuestLog = {
+	GetNumQuestLogEntries = function() return #(W.quests or {}) end,
+	GetInfo = function(i)
+		local q = (W.quests or {})[i]
+		if q then return { title = q.title, questID = q.id or 0, isHeader = q.header == true, questLogIndex = i } end
+	end,
+	GetSelectedQuest = function() return W.questSel or 0 end,
+	SetSelectedQuest = function(id) W.questSel = id end,
+	SetAbandonQuest = function() W.abandonSel = W.questSel end,
+	GetAbandonQuest = function() return W.abandonSel or 0 end,
+	GetTitleForQuestID = function(id) local i = questIndex(id) return i and W.quests[i].title or nil end,
+	AbandonQuest = function()
+		local i = questIndex(W.abandonSel)
+		local q = i and table.remove(W.quests, i)
+		W.abandoned = W.abandoned or {}
+		if q then W.abandoned[#W.abandoned + 1] = q.title end
+	end,
+	GetLogIndexForQuestID = function(id) return questIndex(id) end,
+	IsPushableQuest = function() return true end,
+}
+function QuestLogPushQuest(i) W.pushes = W.pushes or {} W.pushes[#W.pushes + 1] = { n = 1, index = i } end
 C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Version" and "test" or nil end }
 
 -- units
@@ -92,7 +99,17 @@ function UnitInParty() return true end
 function UnitInRaid() return nil end
 function UnitClass(u) if u == "player" and W.class then return W.class, W.class end return "Mage", "MAGE" end
 -- spells this character knows: W.known[id]
-function IsPlayerSpell(id) return (W.known or {})[id] == true end
+-- C_SpellBook: W.known[id] known; W.inBook[id] only in the spellbook; W.petBook[id] the pet's
+C_SpellBook = {
+	IsSpellKnown = function(id, bank)
+		if bank == 1 then return (W.petBook or {})[id] == true end
+		return (W.known or {})[id] == true
+	end,
+	IsSpellKnownOrInSpellBook = function(id, bank, overrides)
+		assert(bank == 0 and overrides == false, "the player's book without overrides")
+		return (W.known or {})[id] == true or (W.inBook or {})[id] == true
+	end,
+}
 function UnitIsConnected() return true end
 function UnitIsDeadOrGhost(u) return u == "player" and (W.dead or W.ghost) or false end
 function UnitIsGhost(u) return u == "player" and W.ghost or false end
@@ -232,6 +249,7 @@ Enum = {
 	TooltipDataType = { Item = 0, Unit = 2 },
 	LuaCurveType = { Linear = 0, Step = 1 },
 	CustomAuraButtonDispelTypeTextureStyle = { Border = 0, BorderWithIcon = 1, Icon = 2, PreserveAsset = 3, CustomAsset = 4 },
+	SpellBookSpellBank = { Player = 0, Pet = 1 },
 }
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = function() end,

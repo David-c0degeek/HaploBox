@@ -16,8 +16,7 @@ local function openPicker()
 	return find, frames
 end
 
-local function modernBook()
-	Enum.SpellBookSpellBank = { Player = 0 }
+local function spellbook()
 	Enum.SpellBookItemType = { Spell = 1, FutureSpell = 2 }
 	local items = {
 		{ name = "Fireball", iconID = 133, itemType = 1 },
@@ -28,11 +27,9 @@ local function modernBook()
 		{ name = "Future", itemType = 2 },
 		{ name = "Off Spec", itemType = 1, isOffSpec = true },
 	}
-	C_SpellBook = {
-		GetNumSpellBookSkillLines = function() return 1 end,
-		GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #items } end,
-		GetSpellBookItemInfo = function(slot, bank) eq(bank, 0) return items[slot] end,
-	}
+	C_SpellBook.GetNumSpellBookSkillLines = function() return 1 end
+	C_SpellBook.GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #items } end
+	C_SpellBook.GetSpellBookItemInfo = function(slot, bank) eq(bank, 0) return items[slot] end
 end
 
 local function macroAPI()
@@ -67,7 +64,7 @@ end
 
 test("spell picker lists learned active spells and generates all targeting modes", function()
 	login({}, {})
-	modernBook()
+	spellbook()
 	local _, character, clear = macroAPI()
 	local find, frames = openPicker()
 	eq(#character, 0, "opening creates no macros")
@@ -96,7 +93,7 @@ end)
 
 test("macro creation handles collisions, edited bodies, reordered indices and pickup retries", function()
 	login({}, {})
-	modernBook()
+	spellbook()
 	local account, character, clear = macroAPI()
 	account[1] = { "HB AL Fireball", 123, "/say existing" }
 	local find = openPicker()
@@ -125,26 +122,9 @@ test("macro creation handles collisions, edited bodies, reordered indices and pi
 	eq(#character, 2, "full")
 end)
 
-test("legacy player spellbook uses localized names without rank suffixes", function()
+test("the spellbook tab attaches on demand and opens the same macro picker", function()
 	login({}, {})
-	macroAPI()
-	GetNumSpellTabs = function() return 1 end
-	GetSpellTabInfo = function() return "Fire", 1, 0, 1 end
-	GetSpellBookItemInfo = function() return "SPELL" end
-	GetSpellBookItemName = function() return "Éclair de givre", "Rang 1" end
-	GetSpellBookItemTexture = function() return "icon" end
-	local find = openPicker()
-	drag(find, "Éclair de givre")
-	local _, index = GetCursorInfo()
-	local name, icon, body = GetMacroInfo(index)
-	eq(name, "HB AL Éclair de")
-	eq(icon, "icon")
-	eq(body, "#showtooltip Éclair de givre\n/click HaploBoxAssist Éclair_de_givre")
-end)
-
-test("the modern spellbook tab attaches on demand and opens the same macro picker", function()
-	login({}, {})
-	modernBook()
+	spellbook()
 	eq(HaploBoxSpellbookTab, nil)
 	PlayerSpellsFrame = CreateFrame("Frame")
 	PlayerSpellsFrame.SpellBookFrame = CreateFrame("Frame", nil, PlayerSpellsFrame)
@@ -164,24 +144,9 @@ test("the modern spellbook tab attaches on demand and opens the same macro picke
 	eq(HaploBoxSpellMacros:IsShown(), false, "slash command opens and closes the same window")
 end)
 
-test("the legacy tab follows the last native skill line and leaves room for Clique", function()
-	SpellBookFrame = CreateFrame("Frame")
-	local lastTab = CreateFrame("Button", "SpellBookSkillLineTab2", SpellBookFrame)
-	GetNumSpellTabs = function() return 2 end
-	login({}, {})
-	local tab = assert(HaploBoxSpellbookTab)
-	eq(tab:GetParent(), SpellBookFrame)
-	eq(tab.point[2], lastTab)
-	eq(tab.point[5], -64)
-	local newLastTab = CreateFrame("Button", "SpellBookSkillLineTab3", SpellBookFrame)
-	GetNumSpellTabs = function() return 3 end
-	fire("SPELLS_CHANGED")
-	eq(tab.point[2], newLastTab)
-end)
-
 test("with assisted casting off the picker offers only the focus modes", function()
 	login({ modules = { cast = false } }, {})
-	modernBook()
+	spellbook()
 	local _, character, clear = macroAPI()
 	local find = openPicker()
 	eq(find("Assist leader"):IsEnabled(), false, "Assist leader is greyed out")
@@ -201,7 +166,7 @@ end)
 
 test("switching assisted casting takes a /reload before the picker follows it", function()
 	login({ modules = { cast = false } }, {})
-	modernBook()
+	spellbook()
 	local _, character = macroAPI()
 	HB.SetModuleOn("cast", true)  -- saved for the next load; no buttons yet
 	local find = openPicker()
@@ -213,7 +178,7 @@ end)
 
 test("switching assisted casting off keeps its modes until the /reload", function()
 	login({}, {})
-	modernBook()
+	spellbook()
 	macroAPI()
 	HB.SetModuleOn("cast", false)  -- the buttons stay until the next load
 	local find = openPicker()
@@ -223,7 +188,7 @@ end)
 
 test("the picker window uses the HaploBox look: kit buttons dim when disabled, the search box still filters", function()
 	login({ modules = { cast = false } }, {})
-	modernBook()
+	spellbook()
 	macroAPI()
 	local boxes = {}
 	local createFrame = CreateFrame
