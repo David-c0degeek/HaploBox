@@ -146,14 +146,15 @@ function K.Buttons()
 end
 
 -- ---------------------------------------------------------------- aura rows
--- A row of aura icons the game itself fills and paints (an aura container): icon, time
+-- A block of aura icons the game itself fills and paints (an aura container): icon, time
 -- left, stacks and, on debuffs, the dispel colour, so it keeps working in combat while
--- aura data is secret. One line, growing right from its top left corner. Out of combat:
--- the game refuses unit and filter changes in combat. nil when this client has no aura
--- containers or the game refused the setup, so a caller keeps whatever it would replace.
--- opts: name, filter ("HELPFUL", "HARMFUL", "HARMFUL|PLAYER"), size, max, debuff (dispel border),
--- cancel (right click cancels the aura, as on the game's buff frame; the game does it,
--- on that exact aura).
+-- aura data is secret. Each group (debuffs, buffs...) starts on a new line and wraps after
+-- perLine icons, growing right and down from the top left corner. Out of combat: the game
+-- refuses unit and filter changes in combat. nil when this client has no aura containers
+-- or the game refused the setup, so a caller keeps whatever it would replace.
+-- opts: name, size, perLine, groups = { { key, filter ("HELPFUL", "HARMFUL", "HARMFUL|PLAYER"),
+-- max, debuff (dispel border), cancel (right click cancels the aura, as on the game's buff
+-- frame; the game does it, on that exact aura) }, ... }
 local function auraButton(ab, opts)
 	local icon = ab:CreateTexture(nil, "ARTWORK")
 	icon:SetAllPoints(ab)
@@ -180,44 +181,57 @@ local function auraButton(ab, opts)
 	if opts.cancel then pcall(ab.SetCancelAuraButtons, ab, "RightButtonUp") end
 end
 
--- the whole row at its most icons, so the holder moved in unlock mode spans every icon
--- the game may draw
-local function rowWidth(size, max) return max * size + (max - 1) * 2 end
+local GAP = 2
+local function span(size, n) return n * size + (n - 1) * GAP end
 
-local function auraLayout(size)
-	return { elementWidth = size, elementHeight = size, elementSpacing = 2, lineSpacing = 2 }
+local function auraLayout(size, newLine)
+	return { elementWidth = size, elementHeight = size, elementSpacing = GAP, lineSpacing = GAP,
+		groupLineSpacing = GAP, forceNewLine = newLine or nil }
+end
+
+-- The holder (moved in unlock mode) spans every icon the game may draw: perLine wide
+-- and every group's lines high; without wrapping, each group is one long line.
+local function fit(holder)
+	local size, lines, widest = holder.size, 0, 0
+	for _, g in ipairs(holder.groups) do
+		local per = holder.wraps and holder.perLine or g.max
+		lines = lines + math.ceil(g.max / per)
+		widest = math.max(widest, math.min(per, g.max))
+	end
+	holder:SetSize(span(size, widest), span(size, lines))
 end
 
 function K.AuraRow(parent, unit, opts)
 	local holder = CreateFrame("Frame", opts.name, parent)
-	holder:SetSize(rowWidth(opts.size, opts.max), opts.size)
 	local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
 	if not ok or not c then holder:Hide() return nil end
 	c:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
-	holder.container, holder.size, holder.max = c, opts.size, opts.max
-	local style = { debuff = opts.debuff, cancel = opts.cancel }
-	local okGroup = pcall(c.AddAuraGroup, c, "HB_AURAS", opts.filter, {
-		maxFrameCount = opts.max, sortMethod = 0, sortDirection = 0,
-		layout = auraLayout(opts.size),
-		initializeFrame = function(ab) auraButton(ab, style) end,
-	})
-	if not okGroup or not pcall(c.SetUnit, c, unit) then holder:Hide() return nil end
+	holder.container, holder.size, holder.perLine, holder.groups = c, opts.size, opts.perLine, opts.groups
+	for i, g in ipairs(opts.groups) do
+		local style = { debuff = g.debuff, cancel = g.cancel }
+		local okGroup = pcall(c.AddAuraGroup, c, g.key, g.filter, {
+			maxFrameCount = g.max, sortMethod = 0, sortDirection = 0,
+			layout = auraLayout(opts.size, i > 1),
+			initializeFrame = function(ab) auraButton(ab, style) end,
+		})
+		if not okGroup then holder:Hide() return nil end
+	end
+	if not pcall(c.SetUnit, c, unit) then holder:Hide() return nil end
+	holder.wraps = c.SetFlowLayoutMaximumLineSize ~= nil
+		and pcall(c.SetFlowLayoutMaximumLineSize, c, span(opts.size, opts.perLine) + 0.5)
+	fit(holder)
 	return holder
 end
 
--- Out of combat: a new filter or icon size for a row K.AuraRow made.
-function K.SetAuraRow(holder, filter, size)
+-- Out of combat: new filters (key -> filter) for a block K.AuraRow made. Its icon size is
+-- fixed when it is made (a new size takes a /reload): the game takes each group's layout
+-- and the line break one by one, and a refused part would leave the block half resized.
+function K.SetAuraRow(holder, filters)
 	local c = holder.container
-	if filter then pcall(c.SetAuraGroupFilterString, c, "HB_AURAS", filter) end
-	if size and size ~= holder.size then
-		if pcall(c.SetAuraGroupLayout, c, "HB_AURAS", auraLayout(size)) then
-			holder.size = size
-			holder:SetSize(rowWidth(size, holder.max), size)
-		end
-	end
+	for key, filter in pairs(filters) do pcall(c.SetAuraGroupFilterString, c, key, filter) end
 end
 
--- Any time: the row reads its unit again (the target or focus changed).
+-- Any time: the block reads its unit again (the target or focus changed).
 function K.RefreshAuraRow(holder)
 	local c = holder.container
 	if c.UpdateAllAuras then pcall(c.UpdateAllAuras, c) end

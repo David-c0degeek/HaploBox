@@ -121,9 +121,20 @@ function GetCorpseRecoveryDelay() return W.corpseDelay or 0 end
 function StaticPopup_Visible(which) return W.deathPopup == which end
 function UnitHealth(u) return W.health and W.health[u] or 50 end
 function UnitHealthMax() return 100 end
-function UnitPower(u) return W.mana and W.mana[u] or 10 end
-function UnitPowerMax() return 20 end
-function UnitPowerType(u) if W.rage and W.rage[u] then return 1, "RAGE" end return 0, "MANA" end
+function UnitPower(u, kind)
+	if u == "player" and kind and W.powerOf and W.powerOf[kind] ~= nil then return W.powerOf[kind] end
+	return W.mana and W.mana[u] or 10
+end
+function UnitPowerMax(u, kind)
+	if u == "player" and kind and W.maxOf and W.maxOf[kind] ~= nil then return W.maxOf[kind] end
+	return 20
+end
+function UnitPowerType(u)
+	if u == "player" and W.powerType ~= nil then return W.powerType end
+	if W.rage and W.rage[u] then return 1, "RAGE" end
+	return 0, "MANA"
+end
+function GetComboPoints() return W.combo or 0 end
 -- W.incoming[u]: incoming heals; W.casts[u] / W.channels[u]: { name, startMS, endMS }
 -- W.threat[u]: UnitThreatSituation; missing health follows UnitHealth
 function UnitThreatSituation(u) return W.threat and W.threat[u] end
@@ -365,11 +376,11 @@ local frameMethods = {
 		if W.combat then error("aura group filter changed in combat") end
 		self.groups[key].filter = f
 	end,
-	SetAuraGroupLayout = function(self, key, l)
-		if W.combat then error("aura group layout changed in combat") end
-		self.groups[key].layout = l
-	end,
 	UpdateAllAuras = function(self) self.refreshed = (self.refreshed or 0) + 1 end,
+	SetFlowLayoutMaximumLineSize = function(self, n)
+		if W.noLineWrap then error("refused") end
+		self.lineSize = n
+	end,
 	SetIcon = function(self, t) self.iconTexture = t end,
 	SetApplicationCount = function(self, fs) self.countText = fs end,
 	SetCancelAuraButtons = function(self, b) self.cancelButtons = b end,

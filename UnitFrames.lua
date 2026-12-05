@@ -25,6 +25,8 @@ local M = HB.NewModule("unitframes", {
 		ufTargetMine = false,
 		ufFocusAuras = true,
 		ufAuraSize = "24",
+		ufCombo = true,
+		ufDruidMana = true,
 	},
 	options = {
 		unitframes = {
@@ -44,7 +46,12 @@ local M = HB.NewModule("unitframes", {
 				help = "The target's debuff row shows only the debuffs you put on it." },
 			{ "ufFocusAuras", "toggle", "Focus's debuffs",
 				help = "Under the focus frame (needs it)." },
-			{ "ufAuraSize", "cycle", "Aura icon size", choices = { "20", "24", "28", "32" } },
+			{ "ufAuraSize", "cycle", "Aura icon size", choices = { "20", "24", "28", "32" },
+				help = "Takes effect after /reload." },
+			{ "ufCombo", "toggle", "Combo points",
+				help = "Rogues, and druids in cat form: a bar of your combo points on the target, in place of the game's. Switched off with the Target frame on there are none: the game's combo points sit on its target frame." },
+			{ "ufDruidMana", "toggle", "Druid mana in forms",
+				help = "Druids: your mana while a form shows energy or rage." },
 		},
 	},
 })
@@ -66,15 +73,17 @@ local NAMES = { player = "HaploBoxPlayerFrame", target = "HaploBoxTargetFrame",
 -- Aura rows. A row on a unit frame (on) goes with that frame; the player's are windows
 -- of their own (posKey) that replace the game's buff and debuff frames.
 local ROWS = {
-	{ id = "buffs", unit = "player", key = "ufBuffs", filter = "HELPFUL", max = 24, cancel = true,
-		posKey = "ufBuffsPos", title = "Your buffs", point = { "TOPRIGHT", -220, -20 }, blizzard = "BuffFrame" },
-	{ id = "debuffs", unit = "player", key = "ufBuffs", filter = "HARMFUL", max = 12, debuff = true,
-		posKey = "ufDebuffsPos", title = "Your debuffs", point = { "TOPRIGHT", -220, -90 }, blizzard = "DebuffFrame" },
-	{ id = "targetDebuffs", unit = "target", key = "ufTargetAuras", on = "target", line = 0,
-		filter = "HARMFUL", mine = "ufTargetMine", max = 16, debuff = true },
-	{ id = "targetBuffs", unit = "target", key = "ufTargetAuras", on = "target", line = 1, filter = "HELPFUL", max = 16 },
-	{ id = "focusDebuffs", unit = "focus", key = "ufFocusAuras", on = "focus", line = 0,
-		filter = "HARMFUL", max = 8, debuff = true },
+	{ id = "buffs", unit = "player", key = "ufBuffs", perLine = 16, posKey = "ufBuffsPos", title = "Your buffs",
+		point = { "TOPRIGHT", -220, -20 }, blizzard = "BuffFrame",
+		groups = { { key = "buffs", filter = "HELPFUL", max = 32, cancel = true } } },
+	{ id = "debuffs", unit = "player", key = "ufBuffs", perLine = 16, posKey = "ufDebuffsPos", title = "Your debuffs",
+		point = { "TOPRIGHT", -220, -80 }, blizzard = "DebuffFrame",
+		groups = { { key = "debuffs", filter = "HARMFUL", max = 16, debuff = true } } },
+	{ id = "targetAuras", unit = "target", key = "ufTargetAuras", on = "target", perLine = 8,
+		groups = { { key = "debuffs", filter = "HARMFUL", mine = "ufTargetMine", max = 16, debuff = true },
+			{ key = "buffs", filter = "HELPFUL", max = 16 } } },
+	{ id = "focusAuras", unit = "focus", key = "ufFocusAuras", on = "focus", perLine = 5,
+		groups = { { key = "debuffs", filter = "HARMFUL", max = 10, debuff = true } } },
 }
 
 local frames = {}        -- id -> frame
@@ -203,25 +212,39 @@ local function rowWanted(row)
 	return not row.on or wanted(FRAME_OF[row.on])
 end
 
-local function rowFilter(row)
-	if row.mine and HB.db[row.mine] then return row.filter .. "|PLAYER" end
-	return row.filter
+-- each group's filter: "only mine" narrows the target's debuffs to the player's own
+local function rowFilters(row)
+	local out = {}
+	for _, g in ipairs(row.groups) do
+		out[g.key] = (g.mine and HB.db[g.mine]) and (g.filter .. "|PLAYER") or g.filter
+	end
+	return out
 end
 
-local function auraSize() return tonumber(HB.db.ufAuraSize) or 24 end
+-- the icon size read when the part starts: a new one takes a /reload, so every block
+-- (also one built later in the session) has the same size
+local loadedAuraSize
+local function auraSize()
+	loadedAuraSize = loadedAuraSize or tonumber(HB.db.ufAuraSize) or 24
+	return loadedAuraSize
+end
 
 local function placeRow(row, r)
 	if row.posKey then HB.Unlock.PlaceWindow(r) return end
-	local f = frames[row.on]
 	r:ClearAllPoints()
-	r:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -3 - row.line * (auraSize() + 2))
+	r:SetPoint("TOPLEFT", frames[row.on], "BOTTOMLEFT", 0, -3)
 end
 
 local function buildRow(row)
 	local parent = row.on and frames[row.on] or UIParent
+	local groups = {}
+	local filters = rowFilters(row)
+	for i, g in ipairs(row.groups) do
+		groups[i] = { key = g.key, filter = filters[g.key], max = g.max, debuff = g.debuff, cancel = g.cancel }
+	end
 	local r = Kit.AuraRow(parent, row.unit, {
 		name = "HaploBox" .. row.id:gsub("^%l", string.upper),
-		filter = rowFilter(row), size = auraSize(), max = row.max, debuff = row.debuff, cancel = row.cancel,
+		size = auraSize(), perLine = row.perLine, groups = groups,
 	})
 	if not r then rowFailed[row.id] = true return nil end
 	r.posKey, r.defaultPoint = row.posKey, row.point
@@ -238,7 +261,7 @@ local function applyRows()
 		local r = rows[row.id]
 		if not r and show and not rowFailed[row.id] then r = buildRow(row) end
 		if r then
-			Kit.SetAuraRow(r, rowFilter(row), auraSize())
+			Kit.SetAuraRow(r, rowFilters(row))
 			placeRow(row, r)
 			r:SetShown(show)
 		end
@@ -252,6 +275,113 @@ local function refreshRows(unit)
 	for _, row in ipairs(ROWS) do
 		if row.unit == unit and rows[row.id] then Kit.RefreshAuraRow(rows[row.id]) end
 	end
+end
+
+-- ---------------------------------------------------------------- class resources
+-- One window under the player frame with what this character has beyond its power bar:
+-- combo points (rogue; druid while its power is energy) and a druid's mana in forms.
+-- Both are plain status bars fed straight from the game, which take values the game
+-- hides in combat, so nothing here compares a number.
+local POWER = Enum and Enum.PowerType or {}
+local MANA, ENERGY, COMBO = POWER.Mana or 0, POWER.Energy or 3, POWER.ComboPoints or 4
+local COMBO_COLOR, MANA_COLOR = { 1, 0.82, 0.1 }, { 0.2, 0.45, 1 }
+
+local res              -- the window, once built
+local lastDruidForm    -- the druid's last readable "power is not mana", kept through secrets
+
+local function powerIs(kind)
+	local ok, p = pcall(UnitPowerType, "player")
+	if not ok or secret(p) then return nil end
+	return p == kind
+end
+
+local function comboWanted()
+	if not HB.db.ufCombo then return false end
+	local class = HB.MyClass()
+	if class == "ROGUE" then return true end
+	return class == "DRUID" and powerIs(ENERGY) == true
+end
+
+local function druidManaWanted()
+	if not HB.db.ufDruidMana or HB.MyClass() ~= "DRUID" then return false end
+	local mana = powerIs(MANA)
+	if mana ~= nil then lastDruidForm = not mana end
+	return lastDruidForm == true
+end
+
+-- the game's combo points are replaced only for a class that has them, with our bar built
+local function comboReplaces() return HB.db.ufCombo and res ~= nil and (HB.MyClass() == "ROGUE" or HB.MyClass() == "DRUID") end
+
+local function dividers(max)
+	local n = (type(max) == "number" and not secret(max) and max >= 2 and max <= 10) and max or 5
+	local w = res.combo:GetWidth() or 0
+	if n == res.comboMax and w == res.comboWidth then return end   -- nothing moved
+	res.comboWidth = w
+	for i = 1, 9 do
+		local d = res.dividers[i]
+		if i < n then
+			d:ClearAllPoints()
+			d:SetPoint("TOP", res.combo, "TOPLEFT", w * i / n, 0)
+			d:SetPoint("BOTTOM", res.combo, "BOTTOMLEFT", w * i / n, 0)
+			d:Show()
+		else
+			d:Hide()
+		end
+	end
+	res.comboMax = n
+end
+
+local function paintResources()
+	if not res then return end
+	local combo, mana = comboWanted() or previewing, druidManaWanted() or (previewing and HB.MyClass() == "DRUID")
+	res.combo:SetShown(combo)
+	if combo then
+		local max = UnitPowerMax("player", COMBO)
+		res.combo:SetMinMaxValues(0, max)
+		res.combo:SetValue(GetComboPoints("player", "target") or 0)
+		dividers(max)
+	end
+	res.mana:ClearAllPoints()
+	res.mana:SetPoint("TOPLEFT", combo and res.combo or res, combo and "BOTTOMLEFT" or "TOPLEFT", 0, combo and -2 or 0)
+	res.mana:SetPoint("RIGHT", res, "RIGHT", 0, 0)
+	res.mana:SetShown(mana)
+	if mana then
+		res.mana:SetMinMaxValues(0, UnitPowerMax("player", MANA))
+		res.mana:SetValue(UnitPower("player", MANA))
+	end
+	res:SetShown(combo or mana)
+end
+
+local function buildResources()
+	res = CreateFrame("Frame", "HaploBoxClassResources", UIParent)
+	res.posKey, res.defaultPoint = "ufResourcesPos", { "CENTER", -370, -185 }
+	res:SetSize(220, 22)
+	res.combo = Kit.Bar(res, COMBO_COLOR, { 0.15, 0.12, 0.02 })
+	res.combo:SetPoint("TOPLEFT", res, "TOPLEFT", 0, 0)
+	res.combo:SetPoint("TOPRIGHT", res, "TOPRIGHT", 0, 0)
+	res.combo:SetHeight(10)
+	res.dividers = {}
+	for i = 1, 9 do
+		local d = res.combo:CreateTexture(nil, "OVERLAY")
+		d:SetColorTexture(0, 0, 0, 1)
+		d:SetWidth(2)
+		res.dividers[i] = d
+	end
+	res.mana = Kit.Bar(res, MANA_COLOR, { 0.03, 0.07, 0.18 })
+	res.mana:SetHeight(8)
+	return res
+end
+
+-- Out of combat, from apply(): builds and places the window, hides the game's combo points
+-- only while ours replace them.
+local function applyResources()
+	local class = HB.MyClass()
+	local any = (HB.db.ufCombo and (class == "ROGUE" or class == "DRUID")) or (HB.db.ufDruidMana and class == "DRUID")
+	if not res and (any or previewing) then buildResources() end
+	if not res then return end
+	HB.Unlock.PlaceWindow(res)
+	paintResources()
+	if comboReplaces() then Kit.HideBlizzard(ComboFrame, comboReplaces) end
 end
 
 -- Puts every frame where it belongs and shows the wanted ones; hides the game's frames
@@ -276,6 +406,7 @@ local function apply()
 		if on and def.blizzard then Kit.HideBlizzard(_G[def.blizzard], function() return wanted(def) end) end
 	end
 	applyRows()
+	applyResources()
 end
 
 -- ---------------------------------------------------------------- unlock
@@ -303,9 +434,10 @@ local function element(def, get)
 	}
 end
 
-local function onTargetChanged() paintUnit("target") paintUnit("targettarget") refreshRows("target") end
+local function onTargetChanged() paintUnit("target") paintUnit("targettarget") refreshRows("target") paintResources() end
 
 function M:OnEnable()
+	auraSize()   -- fixes the icon size for this session
 	HB.UpdateUnitFrames = apply   -- setting changes reach the frames only while the part runs
 	for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER",
 		"UNIT_NAME_UPDATE", "UNIT_LEVEL", "UNIT_CONNECTION", "UNIT_FACTION", "UNIT_CLASSIFICATION_CHANGED" }) do
@@ -319,12 +451,19 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() paintUnit("player") end)
 	self:RegisterEvent("PLAYER_UPDATE_RESTING", function() paintUnit("player") end)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", function() apply() paintAll() end)
+	local function playerPower(unit) if unit == "player" then paintResources() end end
+	for _, event in ipairs({ "UNIT_POWER_FREQUENT", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_POWER_POINT_CHARGE" }) do
+		self:RegisterEvent(event, playerPower)
+	end
+	self:RegisterEvent("UPDATE_SHAPESHIFT_FORM", paintResources)
+	self:RegisterEvent("COMBO_TARGET_CHANGED", paintResources)
 	self:RegisterCallback("ProfileChanged", apply)
 	-- the target of target has no events of its own: the game's frame polls it too
 	C_Timer.NewTicker(0.2, function() paintUnit("targettarget") end)
 	for _, def in ipairs(FRAMES) do
 		HB.Unlock.Register("unitframe-" .. def.id, element(def, function() return frames[def.id] end))
 	end
+	HB.Unlock.Register("unitframe-resources", element({ title = "Class resources", posKey = "ufResourcesPos" }, function() return res end))
 	for _, row in ipairs(ROWS) do
 		if row.posKey then HB.Unlock.Register("unitframe-" .. row.id, element(row, function() return rows[row.id] end)) end
 	end
