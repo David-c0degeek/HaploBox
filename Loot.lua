@@ -1,16 +1,21 @@
 -- Free-for-all loot for the team: the leader sets free for all when only the team is
 -- in the group and switches to group loot when someone else joins, unless the leader
 -- picked the method by hand (Blizzard's menu or /hb ffa). Setting autoFFA.
+-- Full bags: an auto loot that cannot take everything closes the loot window, so the
+-- toon is not left looting while the team moves on. Setting closeLootWhenFull.
 local HB = HaploBox
 
 local M = HB.NewModule("loot", {
 	title = "Free-for-all loot",
 	defaults = {
 		autoFFA = true,  -- leader sets free-for-all loot when the group changes
+		closeLootWhenFull = true,  -- close an auto loot window the bags have no room for
 	},
 	options = {
 		group = {
 			{ "autoFFA", "toggle", "Free-for-all loot for the team only, group loot when someone else joins", who = "leader" },
+			{ "closeLootWhenFull", "toggle", "Close the loot window when my bags are full",
+				help = "Auto loot takes what fits; the rest stays where it was and the window closes, so this character is not left looting." },
 		},
 	},
 })
@@ -163,7 +168,29 @@ local function onRoster()
 	end
 end
 
+-- ---------------------------------------------------------------- full bags
+local lootWindow   -- a token for the open auto loot window, nil when none is open
+local function onLootOpened(autoLoot)
+	lootWindow = autoLoot and {} or nil
+end
+local function onLootClosed() lootWindow = nil end
+local function onUIError(_, msg)
+	local w = lootWindow
+	if not (w and not w.closing and HB.db.closeLootWhenFull) then return end
+	if HB.secret(msg) or type(msg) ~= "string" or type(ERR_INV_FULL) ~= "string" or msg ~= ERR_INV_FULL then return end
+	w.closing = true
+	-- a moment for the other slots of the same auto loot
+	C_Timer.After(0.3, function()
+		if lootWindow ~= w or not HB.db.closeLootWhenFull then return end
+		HB.print("bags full: the rest of the loot stays where it was")
+		CloseLoot()
+	end)
+end
+
 function M:OnEnable()
+	self:RegisterEvent("LOOT_OPENED", onLootOpened)
+	self:RegisterEvent("LOOT_CLOSED", onLootClosed)
+	self:RegisterEvent("UI_ERROR_MESSAGE", onUIError)
 	self:RegisterSlash("ffa", function() setFFA(false) end, "- set free-for-all loot (group leader only); HaploBox then leaves it alone")
 	self:RegisterEvent("PARTY_LOOT_METHOD_CHANGED", onLootChange)
 	-- the crown moved (for example handed over with the HaploBox lead): the new party

@@ -16,7 +16,7 @@ The owner's in-game report of 2026-12-05 (screenshots in the owner's desktop fol
 - [x] **18.1** (agent) Visual fixes (10), (9), (8), (7) with tests; (1) waits for the owner's detail.
 - [x] **18.2** (agent) The decurse bar stops a cast (6), switchable.
 - [x] **18.3** (agent) Ding report (2), quest accepted reports (5), vendor gossip (4), each switchable.
-- [ ] **18.4** (agent) Loot with full bags (3).
+- [x] **18.4** (agent) Loot with full bags (3).
 - [ ] **18.5** (product-owner) In game: each of the ten.
 
 ## Hindsight checkpoint
@@ -29,3 +29,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-05 · slice 1 · 18.1 · UseFontObject copies the object's font (stub models the game keeping a set size); secret deficit through C_StringUtil.TruncateWhenZero/WrapString; decurse bar placed on every update, decurseSize/decurseVertical in the layout; meter resize reads HB.layout and linked windows share width (above/below) or rows (beside), cancel restores all. Verified: python tests/run.py lint clean, 791/791; the font and bar tests fail with the fixes reverted (checked).
 - 2026-12-05 · slice 2 · 18.2 · setting decurseStopCast (on): used bar slots are macros; a SecureHandlerWrapScript OnClick pre-body writes "/stopcasting\n/cast [@unit,help][@unit,harm] cure" from hb-cure-<slot> and the header's unit at the click (pet cure without /stopcasting; no unit or cure: macro cleared); off or no wrap: plain spell. README. Verified: python tests/run.py lint clean, 793/793.
 - 2026-12-05 · slice 3 · 18.3 · ding from the stats on every team client (dingAlert, not this toon's own, chat only); followers whisper A|<title> to the leader on QUEST_ACCEPTED (reportQuestAccepts), the leader checks FromTeamHere and prints one line per quest after 2 s; "not shareable" says followers report; new Gossip.lua module picks the one vendor-icon option when the NPC has no quests (Shift skips). README. Verified: python tests/run.py lint clean (33 files), 801/801.
+- 2026-12-05 · slice 4 · 18.4 · closeLootWhenFull (on): an auto loot window (LOOT_OPENED autoLoot) that gets ERR_INV_FULL closes 0.3 s later, once, unless it closed or another opened meanwhile; generic chat notice. My reading of the report, checked by the owner in 18.5. README. Verified: python tests/run.py lint clean, 806/806.
