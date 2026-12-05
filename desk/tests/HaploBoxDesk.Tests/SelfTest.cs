@@ -1,3 +1,4 @@
+using System.Text;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -5,7 +6,7 @@ namespace HaploBoxDesk;
 
 /// <summary>
 /// In-process integration suite, run by the test exe (<c>HaploBoxDesk.Tests.exe [group,group…]</c>).
-/// With no argument it runs every group in order. <c>settings</c>, <c>fixtures</c>, <c>tracking-marker</c>, <c>team</c> and <c>roles</c> need no windows. Every
+/// With no argument it runs every group in order. <c>settings</c>, <c>fixtures</c>, <c>tracking-marker</c>, <c>team</c>, <c>roles</c> and <c>item-merge</c> need no windows. Every
 /// other group first builds the shared mock-window fixture (three separate client processes,
 /// 5-man layout) and so can also run alone; in a full run later groups inherit the state that
 /// earlier ones leave behind (extra clients, the 10-man profile, edited settings), which their
@@ -35,6 +36,7 @@ internal static class SelfTest
         ("tracking-marker", TrackingMarkerGroup),
         ("team", TeamGroup),
         ("roles", RolesGroup),
+        ("item-merge", ItemMergeGroup),
         ("swaps", SwapsGroup),
         ("hotkeys", HotkeysGroup),
         ("hover", HoverGroup),
@@ -222,6 +224,9 @@ internal static class SelfTest
         string[] removed = ["MigratedFrom", "LegacyMarker", "LegacyMarkerStamp"];
         Check(removed.All(saved.ContainsKey), "The fixture holds the removed keys");
         foreach (var key in removed) saved.Remove(key);
+        // Settings added after the fixture was taken load with their defaults.
+        Check(!saved.ContainsKey("MergeItemData"), "The fixture predates the item merge setting");
+        saved["MergeItemData"] = true;
         var loaded = AppSettings.Load(source);
         Check(System.Text.Json.Nodes.JsonNode.DeepEquals(saved, System.Text.Json.JsonSerializer.SerializeToNode(loaded, AppSettings.JsonOptions)),
             "The owner's settings file is read with every value kept");
@@ -304,6 +309,155 @@ internal static class SelfTest
                 && received.SequenceEqual([(ControlCommand.Tray, longName), (ControlCommand.Exit, (string?)null)]),
                 "IPC accepts long profile names, rejects unknown commands, and reports acceptance to the sender");
         }
+    }
+
+    private static void ItemMergeGroup(Context context)
+    {
+        var root = Path.Combine(context.Temporary, "merge", "Account");
+        string FileOf(string account) => Path.Combine(root, account, "SavedVariables", TeamSource.FileName);
+        string Items(string own, string team = "") => $$"""
+            HaploBoxDB = {
+            ["teamW"] = 300,
+            ["note"] = "caf\195\169 \"x\"",
+            }
+            HaploBoxItems = {
+            ["format"] = 1,
+            ["chars"] = {
+            {{own}}
+            },
+            ["team"] = {
+            {{team}}
+            },
+            ["account"] = {
+            ["bank"] = { [15] = { [1] = "2589;23" } },
+            },
+            }
+            HaploBoxTeam = {
+            ["leader"] = "Alpha-Realm",
+            }
+            """;
+        static string Char(string key, int stamp, string item) => $$"""["{{key}}"] = { ["scanned"] = { ["bags"] = {{stamp}} }, ["bags"] = { [0] = { [1] = "{{item}}" } }, ["class"] = "MAGE" },""";
+        void Save(string account, string text)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FileOf(account))!);
+            File.WriteAllText(FileOf(account), text);
+        }
+        void Reset()
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+            Save("ACCOUNT1", Items(Char("Alpha-Realm", 100, "2589;12")));
+            Save("ACCOUNT2", Items(Char("Beta-Realm", 200, "6948"), """["Alpha-Realm"] = { ["stamp"] = 50, ["from"] = "Alpha", ["data"] = { ["scanned"] = { ["bags"] = 50 } } },"""));
+            Save("ACCOUNT3", Items(Char("Gamma-Realm", 300, "item:1234:250:0:0:0:0:0:0:20:0:0:0:0:0;3"), """["Beta-Realm"] = { ["stamp"] = 999, ["from"] = "Beta", ["data"] = { ["scanned"] = { ["bags"] = 999 } } },"""));
+        }
+        var lines = new List<string>();
+        LuaTable ItemsOf(string account) => (LuaTable)SavedVariablesReader.Parse(SavedVariablesReader.ReadFile(FileOf(account)))["HaploBoxItems"]!;
+        LuaTable? TeamEntry(string account, string key) => (ItemsOf(account)["team"] as LuaTable)?[key] as LuaTable;
+        bool NoTemp(string account) => !Directory.EnumerateFiles(Path.GetDirectoryName(FileOf(account))!, "*.desk-new").Any() && !Directory.EnumerateFiles(Path.GetDirectoryName(FileOf(account))!, "*.desk-undo").Any();
+        try
+        {
+            Reset();
+            var before = File.ReadAllBytes(FileOf("ACCOUNT1"));
+            var result = ItemMerge.Run(root, () => false, lines.Add);
+            Check(result.FilesWritten == 3 && !result.Stopped, $"Item merge writes every account that gains characters ({result.FilesWritten})");
+            var a1 = ItemsOf("ACCOUNT1");
+            Check(TeamEntry("ACCOUNT1", "Beta-Realm") is { } beta && (double)beta["stamp"]! == 999 && (string)beta["from"]! == ItemMerge.From
+                && TeamEntry("ACCOUNT1", "Gamma-Realm") is { } gamma && gamma["data"] is LuaTable gd && gd["bags"] is LuaTable gb
+                && gb.Entries[0.0] is LuaTable bag0 && bag0.Entries[1.0] as string == "item:1234:250:0:0:0:0:0:0:20:0:0:0:0:0;3",
+                "Item merge copies the other accounts' characters, newest copy winning (a team copy newer than the owner's file counts)");
+            Check(TeamEntry("ACCOUNT1", "Alpha-Realm") == null && ((LuaTable)a1["chars"]!)["Alpha-Realm"] is LuaTable,
+                "Item merge never writes an account's own character into its team");
+            Check(TeamEntry("ACCOUNT3", "Beta-Realm") is { } kept && (string)kept["from"]! == "Beta" && (double)kept["stamp"]! == 999,
+                "Item merge keeps a team entry that is as new as the best copy");
+            Check(TeamEntry("ACCOUNT2", "Alpha-Realm") is { } a2 && (double)a2["stamp"]! == 100, "Item merge replaces an older team entry");
+            Check(ItemMerge.Same(((LuaTable)ItemsOf("ACCOUNT1")["account"]!)["bank"], ((LuaTable)SavedVariablesReader.Parse(before)["HaploBoxItems"]! as LuaTable)!["account"] is LuaTable acc ? acc["bank"] : null)
+                && TeamEntry("ACCOUNT1", "Beta-Realm")!["data"] is LuaTable bd && bd["account"] == null,
+                "Item merge never copies the account bank");
+            var after = File.ReadAllBytes(FileOf("ACCOUNT1"));
+            var (_, spansBefore, _) = SavedVariablesReader.ParseWithSpans(before);
+            var (_, spansAfter, _) = SavedVariablesReader.ParseWithSpans(after);
+            var sb = spansBefore[ItemMerge.Variable]; var sa = spansAfter[ItemMerge.Variable];
+            Check(before.AsSpan(0, sb.Start).SequenceEqual(after.AsSpan(0, sa.Start)) && before.AsSpan(sb.End).SequenceEqual(after.AsSpan(sa.End)),
+                "Item merge leaves every byte outside HaploBoxItems as it was");
+            Check(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(FileOf("ACCOUNT1"))!, ItemMerge.BackupName)).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
+                "Item merge keeps the displaced file as the backup and leaves no temp file");
+            var stamps = Enumerable.Range(1, 3).Select(n => File.GetLastWriteTimeUtc(FileOf("ACCOUNT" + n))).ToList();
+            var again = ItemMerge.Run(root, () => false, lines.Add);
+            Check(again.FilesWritten == 0 && Enumerable.Range(1, 3).All(n => File.GetLastWriteTimeUtc(FileOf("ACCOUNT" + n)) == stamps[n - 1]), "A second item merge writes nothing");
+
+            Reset();
+            before = File.ReadAllBytes(FileOf("ACCOUNT1"));
+            Check(ItemMerge.Run(root, () => true, lines.Add).FilesWritten == 0 && File.ReadAllBytes(FileOf("ACCOUNT1")).AsSpan().SequenceEqual(before),
+                "Item merge writes nothing while a WoW client runs");
+            var calls = 0;
+            result = ItemMerge.Run(root, () => ++calls > 1, lines.Add);
+            Check(result.FilesWritten == 0 && File.ReadAllBytes(FileOf("ACCOUNT1")).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
+                "A WoW client starting after the file was staged stops the write and leaves no temp file");
+
+            Reset();
+            var path1 = FileOf("ACCOUNT1");
+            before = File.ReadAllBytes(path1);
+            var write = File.GetLastWriteTimeUtc(path1);
+            var edited = (byte[])before.Clone();
+            var at = Array.IndexOf(edited, (byte)'3');
+            edited[at] = (byte)'4'; // teamW 300 -> 400: same length
+            ItemMerge.TestStep = step => { if (step == "staged") { File.WriteAllBytes(path1, edited); File.SetLastWriteTimeUtc(path1, write); } };
+            ItemMerge.Run(root, () => false, lines.Add);
+            ItemMerge.TestStep = null;
+            Check(File.ReadAllBytes(path1).AsSpan().SequenceEqual(edited) && NoTemp("ACCOUNT1"),
+                "A change that keeps the file's length and write time is seen; nothing is written over it");
+
+            Reset();
+            ItemMerge.TestStep = step => { if (step == "before-replace" && File.Exists(path1)) File.WriteAllBytes(path1, edited); };
+            result = ItemMerge.Run(root, () => false, lines.Add);
+            ItemMerge.TestStep = null;
+            Check(result.Stopped && File.ReadAllBytes(path1).AsSpan().SequenceEqual(edited) && NoTemp("ACCOUNT1"),
+                "A change in the last moment before the replace is put back exactly, and merging stops");
+
+            Reset();
+            before = File.ReadAllBytes(path1);
+            ItemMerge.TestReadBack = bytes => [.. bytes.Take(bytes.Length - 2)];
+            result = ItemMerge.Run(root, () => false, lines.Add);
+            Check(result.Stopped && File.ReadAllBytes(path1).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
+                "A file that does not read back right is put back as it was, and merging stops");
+            Reset();
+            var running = false;
+            ItemMerge.TestStep = step => { if (step == "replaced") running = true; };
+            result = ItemMerge.Run(root, () => running, lines.Add);
+            ItemMerge.TestStep = null; ItemMerge.TestReadBack = null;
+            Check(result.Stopped && !File.ReadAllBytes(path1).AsSpan().SequenceEqual(before) && lines.Any(l => l.Contains("left as it is", StringComparison.Ordinal)),
+                "With a client started, a file that does not read back right is left alone and logged");
+
+            Reset();
+            Save("ACCOUNT2", "HaploBoxItems = { [\"format\"] = 2, [\"chars\"] = {} }");
+            var raw = Encoding.ASCII.GetBytes("HaploBoxItems = { [\"format\"] = 1, [\"chars\"] = { [\"G\"] = { [\"scanned\"] = { [\"bags\"] = 5 }, [\"name\"] = \"x\" } } }");
+            raw[Array.LastIndexOf(raw, (byte)'x')] = 0xFF; // a raw byte that is not UTF-8
+            File.WriteAllBytes(FileOf("ACCOUNT3"), raw);
+            before = File.ReadAllBytes(FileOf("ACCOUNT2"));
+            ItemMerge.Run(root, () => false, lines.Add);
+            Check(File.ReadAllBytes(FileOf("ACCOUNT2")).AsSpan().SequenceEqual(before) && File.ReadAllBytes(FileOf("ACCOUNT3")).AsSpan().SequenceEqual(raw)
+                && TeamEntry("ACCOUNT1", "G") == null,
+                "Item merge skips another format and a file whose item strings are not valid UTF-8, and copies nothing from it");
+
+            // Not UTF-8 through a Lua escape (plain ASCII source): skipped as donor and as destination.
+            Reset();
+            var escaped = Items(Char("Delta-Realm", 400, "\\255"));
+            Save("ACCOUNT2", escaped);
+            var escapedBytes = File.ReadAllBytes(FileOf("ACCOUNT2"));
+            ItemMerge.Run(root, () => false, lines.Add);
+            Check(File.ReadAllBytes(FileOf("ACCOUNT2")).AsSpan().SequenceEqual(escapedBytes) && TeamEntry("ACCOUNT1", "Delta-Realm") == null,
+                "A string that is not UTF-8 through a Lua escape keeps the file out of the merge, as donor and as destination");
+
+            // When: at the first look, 15 s after the last client closed, and only once the WoW folder is known.
+            var schedule = new ItemMerge.Schedule();
+            Check(!schedule.Due(true, false, false, 0) && schedule.Due(true, false, true, 5000) && !schedule.Due(true, false, true, 10000),
+                "A merge due at the start waits for the WoW folder, then runs once");
+            Check(!schedule.Due(true, true, true, 20000) && !schedule.Due(true, false, true, 25000) && !schedule.Due(true, false, true, 25000 + ItemMerge.Schedule.AfterExitMs - 1)
+                && schedule.Due(true, false, true, 25000 + ItemMerge.Schedule.AfterExitMs), "A merge runs 15 seconds after the last client closed");
+            Check(!schedule.Due(false, false, true, 60000) && schedule.Due(true, false, true, 65000), "Switching item sharing on again looks afresh");
+            schedule.Stopped = true;
+            Check(!schedule.Due(true, false, true, 70000), "A stopped merge stays stopped");
+        }
+        finally { ItemMerge.TestStep = null; ItemMerge.TestReadBack = null; }
     }
 
     private static void TeamGroup(Context context)

@@ -45,6 +45,8 @@ HaploBoxItems = {
 
 Characters of the other WoW accounts in the team arrive through the "Item data from the team" part and are kept under `team`, newest `stamp` (the record's newest `scanned` time) wins. A key that is one of this account's own characters is never taken from the team: the own account's alts always come from `chars`. `HB.ItemCharacters()` gives both, own first. The account bank is not sent (which WoW accounts share one account bank cannot be known).
 
+HaploBox Desk also fills `team`, on disk, while no WoW client runs: each account gets the other accounts' characters as `{ stamp, from = "Desk", data }`, only for keys that are not its own characters and only when newer than what it holds (desk/README.md, "Item data between accounts").
+
 Messages (addon whispers of kind X, only between accepted team members who are grouped now, checked when each message goes out and when it arrives):
 
 - `X|d|<key>=<stamp>,...`: the sender's own characters; as many messages as needed, each within 255 bytes. Sent at login, on a group change, 10 s after the data changed and every 5 minutes while team members are grouped, at most every 10 s; its messages go one at a time.

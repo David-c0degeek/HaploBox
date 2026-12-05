@@ -209,8 +209,8 @@ an error; a running instance keeps its profile and shows a tray warning.
 Desk reads the team that the HaploBox addon saves (leader, members and roles) and
 shows it in the control window. It reads `WTF\Account\<account>\SavedVariables\HaploBox.lua`
 in the WoW folder of the first client it sees, every 5 seconds, and only files that
-changed. It never writes them and runs nothing in them: it reads plain data only,
-up to 2 MB per file.
+changed. It runs nothing in them: it reads plain data only, up to 2 MB per file. The
+only thing it ever writes there is the item data (see *Item data between accounts*).
 
 WoW saves these files when a character logs out or types `/reload`, so Desk sees a
 change to the team after that. Every account has its own copy:
@@ -246,6 +246,34 @@ Desk cannot tell which account a WoW window belongs to, so you say which toon pl
 on each Desk account: select the slot, then pick the toon in the **Toon** list. The
 slot then shows the toon, its role and whether it leads. A toon that has left the
 team is marked *not in the team now*.
+
+### Item data between accounts
+
+With **Share item data between accounts while WoW is closed** (in **Settings & layout**,
+on by default), Desk copies each account's characters into the other accounts' HaploBox
+item data, so every toon sees every account's items in the bag window, the item tooltips
+and the item search, without being grouped. It does this when Desk starts (only when
+`WtfFolder` is set, because without a running client Desk does not know the WoW folder),
+and 15 seconds after the last WoW client closed. Each time it first checks that no WoW
+client runs (any process named in `ProcessNames`), because the game rewrites the whole
+file at logout and would undo the change.
+
+What it writes, per account file: only the `HaploBoxItems` value; every other byte of
+the file stays as it was (the addon's settings and the team are never touched). The
+other accounts' characters go under `team`, marked `from = "Desk"`. An account's own
+characters are never overwritten, a copy is replaced only by a newer one, and the
+account bank is never copied. Nothing changes when there is nothing newer, and then no
+file is written.
+
+How it writes: the new file is staged next to the old one and checked; the old file must
+still be byte for byte what Desk read; a last client check runs; then the file is
+replaced in one step, and the replaced file is kept as `HaploBox.lua.desk-backup`. The
+written file is read back. If it does not check out, Desk puts the old file back when no
+client runs, or leaves it alone otherwise, logs it to `app.log`, shows a tray warning
+and shares no more item data until it starts again. The checks are not a lock: a
+launcher that starts WoW in the few milliseconds between the last check and the replace
+is not seen. A file in another format, or whose item text is not valid UTF-8, is left
+alone. `app.log` names only the account folder and how many characters it got.
 
 ### Changing hotkeys
 
@@ -305,6 +333,7 @@ writable. Saves are validated and atomic, and the previous version is kept as
 | `AccountToons` (**Toon** list in controls) | account number to toon name | Which team member plays on each Desk account; account 1–40, name 1–100 characters. Used by placing by role. |
 | `PlaceByRole` (**Place windows by role**) | true/false, `false` | Each account's own slot comes from the team (see *The HaploBox team*). |
 | `HealerSlot` (**Healer slot**) | number, `2` | The healer's own slot when placing by role; 2–10, and at most the layout's slot count. |
+| `MergeItemData` (**Share item data between accounts while WoW is closed**) | true/false, `true` | Copies each account's characters into the other accounts' HaploBox item data while no WoW client runs (see *Item data between accounts*). |
 | `Profiles[].Slots[]` | `X`, `Y`, `Width`, `Height`, `Hotkey` | Slot 1 is the main window. Width and height 100–32768 pixels, X and Y within ±100000; each slot's `Hotkey` is unique in its profile. |
 
 You can rename `HaploBoxDesk.exe` while it is closed; update the four generated

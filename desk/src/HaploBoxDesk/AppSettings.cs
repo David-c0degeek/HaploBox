@@ -39,6 +39,8 @@ public sealed class AppSettings
     public bool PlaceByRole { get; set; }
     /// <summary>The healer's own slot when placing by role.</summary>
     public int HealerSlot { get; set; } = 2;
+    /// <summary>Copy every account's characters into the other accounts' HaploBox item data while no WoW client runs (ItemMerge).</summary>
+    public bool MergeItemData { get; set; } = true;
     [System.Text.Json.Serialization.JsonIgnore] public LayoutProfile Current => Profiles.Single(p => p.Name == ActiveProfile);
     /// <summary>The profile's exact name, matched case-insensitively (profile names are unique that way); null if none.</summary>
     internal string? FindProfile(string name) => Profiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;

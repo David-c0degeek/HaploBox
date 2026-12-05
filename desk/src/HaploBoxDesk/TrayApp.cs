@@ -39,6 +39,7 @@ internal sealed class TrayApp : ApplicationContext
     private readonly TeamSource team = new() { Log = line => Program.LogLine("Team: " + line) };
     private string? accountRoot;
     private int teamTicks;
+    private readonly ItemMerge.Schedule mergeSchedule = new();
     private readonly HookThread hooks;
     private readonly FocusWorker focus;
     private readonly WindowTracking tracking;
@@ -90,7 +91,7 @@ internal sealed class TrayApp : ApplicationContext
         {
             if (!manager.Paused) { manager.Rescan(); manager.ObserveLayout(); }
             if (editor == null && manager.Restart.ForceEndDue() is { } pid) AskForceEnd(pid);
-            if (teamTicks++ % 5 == 0) RefreshTeam();
+            if (teamTicks++ % 5 == 0) { RefreshTeam(); WatchItemMerge(); }
             PlaceByRole();
             UpdateTray();
         });
@@ -190,6 +191,20 @@ internal sealed class TrayApp : ApplicationContext
         // Refresh clears its view first, so even an unexpected error leaves no verified team on show.
         try { team.Refresh(manager.Settings.WtfFolder ?? accountRoot, manager.Settings.TeamAccount); }
         finally { controls.Team = team.View; controls.TeamAccounts = team.AccountNames; }
+    }
+    /// <summary>
+    /// Merges item data at the start and 15 seconds after the last WoW client closed (the game writes
+    /// its SavedVariables as it exits), each time only while no client runs. A merge that could not
+    /// check or put back a file stops merging until Desk starts again.
+    /// </summary>
+    private void WatchItemMerge()
+    {
+        var settings = manager.Settings;
+        var root = settings.WtfFolder ?? accountRoot;
+        var running = settings.MergeItemData && !mergeSchedule.Stopped && ItemMerge.ClientRunning(settings.ProcessNames);
+        if (!mergeSchedule.Due(settings.MergeItemData, running, root != null && Directory.Exists(root), Environment.TickCount64)) return;
+        var result = ItemMerge.Run(root!, () => ItemMerge.ClientRunning(settings.ProcessNames), line => Program.LogLine(line));
+        if (result.Stopped) { mergeSchedule.Stopped = true; Warn("Item data sharing stopped for this run: a file did not check out after writing. See app.log."); }
     }
     /// <summary>
     /// Keeps own slots in step with the team: a valid plan is used once Desk is idle; a missing or

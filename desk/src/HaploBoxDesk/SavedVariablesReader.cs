@@ -30,9 +30,24 @@ internal static class SavedVariablesReader
         return new Parser(data).Top();
     }
 
+    /// <summary>
+    /// Parses like <see cref="Parse(byte[])"/> and also gives each top-level value's byte span (start, end
+    /// exclusive). A name assigned twice is an error here, so a span always belongs to the value read.
+    /// </summary>
+    /// <remarks>Lossy lists where a string starts whose bytes, after its escapes, are not valid UTF-8 (it reads with U+FFFD).</remarks>
+    internal static (Dictionary<string, object?> Values, Dictionary<string, (int Start, int End)> Spans, List<int> Lossy) ParseWithSpans(byte[] data)
+    {
+        if (data.Length > MaxBytes) throw new InvalidDataException("the file is larger than 2 MB");
+        var parser = new Parser(data) { Spans = new(StringComparer.Ordinal), Lossy = [] };
+        return (parser.Top(), parser.Spans, parser.Lossy);
+    }
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+
     private sealed class Parser(byte[] s)
     {
         private int i, values;
+        internal Dictionary<string, (int Start, int End)>? Spans;
+        internal List<int>? Lossy;
 
         internal Dictionary<string, object?> Top()
         {
@@ -44,7 +59,11 @@ internal static class SavedVariablesReader
                 if (i >= s.Length) return result;
                 var name = Name() ?? throw Fail("a variable name");
                 Skip(); Expect((byte)'=');
+                Skip();
+                var start = i;
+                if (Spans != null && Spans.ContainsKey(name)) throw Fail("each name assigned once");
                 result[name] = Value(0);
+                Spans?.Add(name, (start, i));
             }
         }
 
@@ -94,13 +113,13 @@ internal static class SavedVariablesReader
 
         private string Text()
         {
-            i++; // "
+            var start = i++; // "
             var bytes = new List<byte>();
             while (true)
             {
                 if (i >= s.Length || s[i] == '\n' || s[i] == '\r') throw Fail("the end of the string");
                 var c = s[i++];
-                if (c == '"') return Encoding.UTF8.GetString(bytes.ToArray());
+                if (c == '"') return Decode(bytes.ToArray(), start);
                 if (c != '\\') { bytes.Add(c); continue; }
                 if (i >= s.Length) throw Fail("an escape");
                 var e = s[i++];
@@ -124,6 +143,16 @@ internal static class SavedVariablesReader
                     default: throw Fail("a known escape");
                 }
             }
+        }
+
+        private string Decode(byte[] bytes, int start)
+        {
+            if (Lossy != null)
+            {
+                try { return StrictUtf8.GetString(bytes); }
+                catch (DecoderFallbackException) { Lossy.Add(start); }
+            }
+            return Encoding.UTF8.GetString(bytes);
         }
 
         private double Number()

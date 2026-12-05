@@ -97,3 +97,21 @@ Evidence read: Forever Blizzard_StaticPopup_Game GameDialogDefs.lua (DELETE_ITEM
 ### Verdict
 
 PROCEED WITH GUARDRAILS.
+
+## Subject 14: Desk merges item data on disk (box 14.2, 2026-12-05)
+
+Failed future: after Desk's first merge, a toon logs in and loses its settings or its team. Or the merged characters vanish at the next logout. Or a later merge brings back data the game had already replaced, because Desk wrote a file the game was about to overwrite, or rewrote more than the item data.
+
+Evidence read: SavedVariablesReader.cs (data-only parser, 2 MB cap, UTF-8 decode), LuaTable.cs, TeamSource.cs (account folders, account root from a running client or WtfFolder), TrayApp.RefreshTeam, AppSettings.ProcessNames, docs/item-data.md (team entries, own characters always win), Items.lua HB.ItemCharacters, ItemSync.lua (stored team entries: stamp, from, data).
+
+### Prediction register
+
+| ID | Severity | Failure | Cause | Basis | Predicted detection | Guardrail | Plan refs | Resolution |
+|---|---|---|---|---|---|---|---|---|
+| PM-18 | Critical | HaploBoxDB or HaploBoxTeam (settings, profiles, the team) changes or is lost in an account's file. | Desk re-serializes the whole file, or its splice of the item data shifts the bytes around it. | [evidence: the three account-wide variables share SavedVariables/HaploBox.lua (HaploBox.toc)] [inference] | Silent until a toon logs in | Desk replaces only the byte span of the top-level HaploBoxItems value; every other byte stays. Before writing, the new bytes are parsed: every other top-level variable must equal the original, value for value, and HaploBoxItems must equal the merged model. After writing, the file is read back and compared; on any mismatch the backup goes back. Self-test checks the bytes outside the span are identical. | 14.2 tests | Prevented: only the HaploBoxItems span is replaced; Valid() compares every top-level value before staging and after the read-back; self-test checks bytes outside the span are identical |
+| PM-19 | High | The merge is lost, or the file is torn. | A client was running (it rewrites the whole file at logout or /reload), one started during the merge, or the file changed between the read and the write. | [evidence: D008; the game writes SavedVariables at logout] | Silent | No process with a Settings.ProcessNames name runs, checked before the read and again before each replace. The file length and write time must still match the read. Desk writes a temp file in the same folder, then File.Replace; HaploBox.lua.desk-backup holds the old bytes. | 14.2 tests | Mitigated (review: byte-for-byte snapshot compare instead of length and time; client check right before File.Replace; File.Replace backup = displaced file; guarded atomic rollback). Self-test: client running, client starting after staging, same-length same-time edit, last-moment edit put back exactly, read-back failure with and without a client. Residual: a launcher starting WoW in the milliseconds before the replace (documented) |
+| PM-20 | High | An own character's data is replaced by an older copy, or stale data keeps returning. | The merge ignores own-characters-win, or compares stamps wrongly. | [evidence: docs/item-data.md own characters always come from chars; newest stamp wins in team] | Before merge (tests) | Keys in the file's own chars are never written to its team. A team entry is replaced only by a strictly newer stamp (the newest scanned time of the record). Account bank data is never merged. A second merge writes nothing (idempotent test). | 14.2 tests | Prevented: own keys skipped, strictly newer only, account bank never copied; self-test for each and for a second run writing nothing |
+
+### Verdict
+
+PROCEED WITH GUARDRAILS.
