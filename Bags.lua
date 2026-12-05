@@ -152,11 +152,13 @@ local function plainButton(w, i)
 	return b
 end
 
-local function hideAll(w)
+-- Hides the buttons a redraw did not use. A button that stays is never hidden: the
+-- redraw after a drag picks an item up (ITEM_LOCK_CHANGED) would end the drag.
+local function hideUnused(w, used)
 	for _, slots in pairs(w.live) do
-		for _, b in pairs(slots) do b:Hide() end
+		for _, b in pairs(slots) do if not used[b] then b:Hide() end end
 	end
-	for _, b in ipairs(w.plain) do b:Hide() end
+	for _, b in ipairs(w.plain) do if not used[b] then b:Hide() end end
 end
 
 -- the groups the window shows: { bag = id, n = slots, entries = {...} (offline) }
@@ -229,7 +231,7 @@ local function redraw(w)
 	local cols = columns()
 	local width = math.max(cols, 8) * (SIZE + GAP) - GAP + PAD * 2 + 10
 	local split = HB.Option("bagLayout") == "split"
-	hideAll(w)
+	local used = {}
 	local row, run, plainN = 0, 0, 0   -- run: slots placed since row
 	for _, g in ipairs(groups) do
 		if split and run > 0 then row, run = row + math.ceil(run / cols), 0 end
@@ -246,11 +248,13 @@ local function redraw(w)
 				b.count:SetText(count and count > 1 and count or "")
 				cell(w.content, b, r, col)
 				b:Show()
+				used[b] = true
 			else
 				local b = liveButton(w, g.bag, slot)
 				if b then
 					cell(w.content, b, r, col)
 					b:Show()
+					used[b] = true
 					drawLive(b, w)
 				else
 					w.needsLayout = true
@@ -259,6 +263,7 @@ local function redraw(w)
 		end
 	end
 	row = row + math.ceil(run / cols)
+	hideUnused(w, used)
 	-- a slot that has no button yet waits for the end of combat
 	if w.needsLayout then HB.AfterCombat("bags:" .. w.id, function() redraw(w) end) end
 	w:SetWidth(width)
@@ -353,6 +358,7 @@ local function newWindow(id, title, posKey, defaultPoint)
 	w:EnableMouse(true)
 	w:Hide()
 	S.Border(w)
+	HB.Unlock.DragWindow(w, HEAD)
 	w.title = w:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormal")
 	w.title:SetPoint("TOPLEFT", PAD, -8)
 	w.title:SetText(title)

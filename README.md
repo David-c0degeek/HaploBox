@@ -114,7 +114,7 @@ Switch it on in **Settings > Parts on or off > Bag window** (it is off at first,
 - **Bank window:** every tab of the character's bank, then the shared account bank, in one scrolling grid, shown while you are at the bank. Right-click an item in your bags to put it in the bank, right-click an item in the bank to take it out. **Blizzard bank** brings back the game's own bank window for the visit (to buy tabs, for example).
 - **Every other character:** the menu at the top shows any character that recorded its items (the Item data part), offline: their bags, or their bank and the account bank with **Bank**. Those slots only show what was seen and when; a click does nothing.
 - **Sort** (bottom right) uses the game's own sort: the bags at once; at the bank, **Sort** for the character's bank and **Sort A** for the account bank (asking first while the game's "confirm bank clean up" choice is on). Not in combat.
-- Slots per row, and **Bag layout** (one grid, or each bag and bank tab on its own rows) in **Settings > Bags**. Move both windows in unlock mode.
+- Slots per row, and **Bag layout** (one grid, or each bag and bank tab on its own rows) in **Settings > Bags**. Drag either window by its top edge to move it (or move them in unlock mode). Drag an item onto another slot to move it, or click to pick up and click to place.
 
 The item slots are the game's own item buttons, so using, moving, splitting and selling items work as in the game's bags, also in combat.
 

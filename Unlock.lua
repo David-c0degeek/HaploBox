@@ -38,6 +38,11 @@ end
 -- none is saved. PlaceWindow puts it there; WindowElement registers it for unlock mode
 -- (shown while unlocked when hidden). Used by the bag, bank and item search windows.
 function U.PlaceWindow(w)
+	-- a header drag in progress ends without saving (a layout change while held)
+	if w.dragLayout then
+		w.dragLayout = nil
+		w:StopMovingOrSizing()
+	end
 	w:ClearAllPoints()
 	local p = HB.layout[w.posKey]
 	if type(p) == "table" and p[1] and p[2] then
@@ -62,6 +67,43 @@ function U.WindowElement(w, title)
 			elseif w.previewing then w.previewing = nil w:Hide() end
 		end,
 	}
+end
+
+-- Drag a window by its header, outside unlock mode too (the bag and bank windows); the
+-- corner is saved as an unlock move saves it. A layout change while held drops the
+-- move without saving into the new layout.
+function U.DragWindow(w, height)
+	w:SetMovable(true)
+	local head = CreateFrame("Frame", nil, w)
+	head:SetPoint("TOPLEFT")
+	head:SetPoint("TOPRIGHT")
+	head:SetHeight(height)
+	head:SetFrameLevel(w:GetFrameLevel())   -- under the window's buttons
+	head:EnableMouse(true)
+	head:RegisterForDrag("LeftButton")
+	head:SetScript("OnDragStart", function()
+		w.dragLayout = HB.layout
+		w:StartMoving()
+	end)
+	head:SetScript("OnDragStop", function()
+		if not w.dragLayout then return end   -- ended by a layout change or a hide
+		w:StopMovingOrSizing()
+		local same = w.dragLayout == HB.layout
+		w.dragLayout = nil
+		if same then
+			local l, b, _, h = U.RectOf(w)
+			if l then HB.layout[w.posKey] = { l, b + h } end
+		end
+		U.PlaceWindow(w)
+	end)
+	w:HookScript("OnHide", function()
+		if w.dragLayout then
+			w.dragLayout = nil
+			w:StopMovingOrSizing()
+		end
+	end)
+	w.head = head
+	return head
 end
 
 function U.IsActive() return active end

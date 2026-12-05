@@ -376,6 +376,63 @@ test("Sort uses the game's sort: bags at once, bank per type, asking first when 
 	C_Container.SortBags, C_Container.SortBank = nil, nil
 end)
 
+test("a redraw while an item is dragged never hides the buttons under the drag", function()
+	W.sizes = { [0] = 4 }
+	forever()
+	OpenAllBags()
+	advance(0)
+	local hides = 0
+	for _, b in ipairs(bagButtons()) do
+		local hide = b.Hide
+		b.Hide = function(self) hides = hides + 1 return hide(self) end
+	end
+	fire("ITEM_LOCK_CHANGED", 0, 1)   -- the pickup at drag start
+	advance(0)
+	fire("ITEM_LOCK_CHANGED", 0, 3)   -- the drop
+	advance(0)
+	eq(hides, 0, "source and destination stay shown")
+	W.sizes[0] = 2
+	fire("BAG_UPDATE_DELAYED")
+	advance(0)
+	eq(hides, 2, "only the slots that went are hidden")
+end)
+
+test("the bag window moves by dragging its header and keeps the place", function()
+	forever()
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	w.GetLeft = function() return 100 end
+	w.GetBottom = function() return 200 end
+	w.GetWidth = function() return 300 end
+	w.GetHeight = function() return 150 end
+	w.head.scripts.OnDragStart(w.head)
+	w.head.scripts.OnDragStop(w.head)
+	eq(HB.layout.bagsPos[1] .. "," .. HB.layout.bagsPos[2], "100,350", "top-left corner saved")
+	HB.layout.bagsPos = nil
+	w.head.scripts.OnDragStart(w.head)
+	local before = HB.layout
+	HB.layout = {}   -- another layout while held
+	w.head.scripts.OnDragStop(w.head)
+	eq(HB.layout.bagsPos, nil, "nothing saved into the other layout")
+	eq(before.bagsPos, nil, "nor into the old one")
+	HB.layout = before
+	-- a profile change to another layout and back while held: still nothing saved
+	w.head.scripts.OnDragStart(w.head)
+	local a = HB.layout
+	HB.layout = {}
+	HB.Notify("ProfileChanged")
+	HB.layout = a
+	HB.Notify("ProfileChanged")
+	w.head.scripts.OnDragStop(w.head)
+	eq(a.bagsPos, nil, "A to B to A while held saves nothing")
+	-- closed while held
+	w.head.scripts.OnDragStart(w.head)
+	w:Hide()
+	w.head.scripts.OnDragStop(w.head)
+	eq(a.bagsPos, nil, "a window closed while held saves nothing")
+end)
+
 test("the bag window's Find button opens the item search", function()
 	forever()
 	local bags = HB.Test.BagWindows().Bags

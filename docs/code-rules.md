@@ -53,7 +53,7 @@ checks the ones a tool can check; the review checks the rest.
 | Frame positions and sizes (read and write) | `HB.layout.<key>` (the layout in use, kept by Profiles; never `HB.db`); `HB.Profiles.LayoutKind()`, `SetPreviewLayout(kind)`; a setting kept in the layout (the team frame scale, the decurse square size and column) is read with `HB.Option(key)` | Profiles.lua, Core.lua |
 | A setting that belongs to the toon, not to a profile (same in every profile, never in a profile string) | `HB.Profiles.AccountKey(key)`, called while the files load | Profiles.lua |
 | Move a frame in unlock mode | `HB.Unlock.Register(id, element)` | Unlock.lua |
-| A window at a saved top-left corner (w.posKey, w.defaultPoint): place it; its unlock element | `HB.Unlock.PlaceWindow(w)`, `HB.Unlock.WindowElement(w, title)` | Unlock.lua |
+| A window at a saved top-left corner (w.posKey, w.defaultPoint): place it; its unlock element; drag it by its header outside unlock mode | `HB.Unlock.PlaceWindow(w)`, `HB.Unlock.WindowElement(w, title)`, `HB.Unlock.DragWindow(w, height)` | Unlock.lua |
 | Colours, fonts, borders | `HB.Style.Color`, `HB.Style.SetFont` (and `HB.Style.UseFontObject` to go back to a shared font object), `HB.Style.Border` | Style.lua |
 | Buttons, switches, questions | `HB.UI.Button`, `HB.UI.Toggle`, `HB.UI.Ask` | Widgets.lua |
 
