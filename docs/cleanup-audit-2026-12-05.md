@@ -37,4 +37,4 @@ Nothing found: dead exports, unread settings or saved keys, unhandled message ki
 - Fixes approved by the owner on 2026-12-05 and done (roadmap R013): H1, H3 (changes the gold text in the bag and delete windows), H4, H5, H6, M1 (Nodes' clock fallback changes from uptime to the clock), M2, L2, L3.
 - New refactor-backlog item: H2 (roadmap R012), done before the next plan's features (P018).
 - Won't fix: L4, because the owner's real Desk settings file still holds those three keys (checked 2026-12-05), so the fixture stays true to it and keeps proving that unknown keys load; Clique interop.
-- Owner decision: M3, M4, L1, and Classic Era / retail support.
+- Owner decision: M3, M4, L1, and Classic Era / retail support. Decided 2026-12-05: M3 archived to concept/archive, M4 deleted, L1 removed, Classic Era and retail removed for now (roadmap P020).

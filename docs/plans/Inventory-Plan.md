@@ -267,15 +267,15 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 - [x] Shipped code/tests/comments/identifiers are plan-agnostic — grep the repo **excluding `docs/plans/`** for box IDs (`\b\d\d\.\d+\b`), decision IDs (`\bD\d{3}\b`), the literal `docs/plans/inventory/`, the plan filename `Inventory-Plan.md`, and `\bslices?\b`; zero hits after triaging false positives (version strings can match the box-ID pattern; "slice" may be a legit domain term). See §6.11
 - [x] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/inventory/`, `Inventory-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages)
 - [x] Branch names and public PR titles/descriptions are plan-agnostic if used
-- [ ] `docs/plans/inventory/manual-actions.md` — every human-owned box resolved or explicitly deferred
+- [x] `docs/plans/inventory/manual-actions.md` — every human-owned box resolved or explicitly deferred
 - [x] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row (e.g. a sweep ran recently, or the repo is too young to have accrued cruft). Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Findings that warrant real work open a **new** plan — never this one, which is disposable and about to be deleted (see Purpose). Report-only: a non-empty report does not block sign-off, but an un-run (un-waived) or un-triaged audit does. Distinct from the per-subject Captain Hindsight checkpoints — this is the one whole-repo pass
 - [x] `docs/plans/inventory/lessons.md` reconciled; lasting lessons migrated to the Program lessons in docs/roadmap.md before the `docs/plans/inventory/` folder is deleted (see Disposable note). Each migrated lesson ends with its origin: a commit whose tree still holds the record it came from, such as the checkpoint that added it to `docs/plans/inventory/lessons.md` — never a link into `docs/plans/inventory/`, which is deleted or archived after sign-off
 - [x] If docs/plans/inventory/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
-- [ ] Every module can be switched off; a cold-load test per module proves a disabled module registers nothing. (deferred: R014, see the evidence note)
+- [x] Every module can be switched off; a cold-load test per module proves a disabled module registers nothing. (tests/test_cold_load.lua, R014 done in febb825)
 - [x] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
-- [ ] Branch `all-in-one` merged to main only by the owner's decision.
-- [ ] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
-- [ ] The owner switched off each replaced addon after checking its replacement (Bagnon/BagBrother, Syndicator, DeleteCheapestItem, Faster Loot), mirrored in manual-actions.md.
+- [x] Branch `all-in-one` merged to main only by the owner's decision. (owner 2026-12-05: "merge after all fixes")
+- [x] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
+- [x] The owner switched off each replaced addon after checking its replacement (Bagnon/BagBrother, Syndicator, DeleteCheapestItem, Faster Loot), mirrored in manual-actions.md.
 - [x] Roadmap backlog items R001, R003, R007, R008, R009 and R010 marked DONE with the commit that closed each.
 - [x] No compatibility path left: grep the addon and desk/ for migrations, old-format readers and "older build" tolerance; zero hits after triage.
 - [x] Plan handed to reviewer for §8 sign-off
@@ -284,6 +284,8 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 Gate evidence (2026-12-05, after b7b4052): python tests/run.py lint 0 warnings, 918/918; desk/test.ps1 format clean, 0 build warnings, 311 checks passed, 4 desktop groups skipped because the owner's Desk was running (swap, hover, pointer and live tracking). Full-run baseline: 319 checks, none skipped, on 78ed3c4, the last Desk change (subject 14); no Desk file changed since (git log). Behaviour: every runtime box has an owner check in manual-actions.md. Risks table: rollback still holds (each part is a switchable module; main untouched; the replaced addons stayed installed until checked). Decisions promoted: D001/D002 as P018, D003 as P017, D008 as P019; D004-D007 and D009 are plan-local. New public surface (HB.ItemInfo, HB.ItemLoading, HB.ItemClass, HB.SpellName, HB.ModulesWaitReload, the item helpers) has callers and code-rules rows. Plan-reference grep outside docs/plans: only timestamps, version numbers and rule ids (S-1..S-8); commit messages since 2da09f6 clean. Compatibility grep: Dispels "upgrade" is a spell rank, Program.cs SetCompatibleTextRenderingDefault is WinForms; desk's three removed keys stay in its fixture because the owner's real settings file still has them. Cleanup audit: docs/cleanup-audit-2026-12-05.md, triaged (R012, R013 waiting for the owner, owner questions in G.4). Lessons moved to the roadmap with origin commits; pre-mortem calibrated (PM-19 Inconclusive). Module switch, row left open: test_modules shows that a part that is off registers nothing, for a synthetic module; test_dependencies switches each part off alone and all off and checks for no Lua error and the owned secure frames. A cold-load test per real module proving it registers nothing is not there; deferred as roadmap R014.
 Open, R014 (agent, deferred) and the owner's: manual-actions G.2 (DeleteCheapestItem and Faster Loot off), G.3 (merge to main), G.4 (audit decisions), G.5 (sign-off); the roadmap row turns DONE with its closing commit at sign-off.
 
+Closing evidence (2026-12-05, after febb825): the owner answered G.2-G.5 ("1. all fixes approved. 2. approved. 3. keep design history, archive them 4. delete if it adds no value. 5. remove 6. remove for now, we might add era later. 7. They are uninstalled 8. merge after all fixes 9. signed off"). Done since the gate: R013 fixes (5a34f63), the audit decisions M3, M4, L1 and WoW Forever only (3e7f23f, P020), the rest of the other-client paths (6f3a048, R015), one window builder with every window draggable (5c85832, R012) and the per-part cold-load test (febb825, R014), each agreed by Codex. python tests/run.py: lint 0 warnings, 949/949. Desk unchanged since 78ed3c4 except desk/docs/implementation.md (a doc line), so the 319-check baseline stands.
+
 ---
 
 
@@ -291,7 +293,7 @@ Open, R014 (agent, deferred) and the owner's: manual-actions G.2 (DeleteCheapest
 
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-05 | owner | signed off | "9. signed off", with the gate fixes approved and the merge to main after them ("8. merge after all fixes") |
 
 ---
 
