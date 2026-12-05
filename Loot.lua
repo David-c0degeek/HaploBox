@@ -3,6 +3,9 @@
 -- picked the method by hand (Blizzard's menu or /hb ffa). Setting autoFFA.
 -- Full bags: an auto loot that cannot take everything closes the loot window, so the
 -- toon is not left looting while the team moves on. Setting closeLootWhenFull.
+-- Faster auto loot: when auto loot applies, every slot is taken at once as soon as the
+-- loot is ready, without waiting for the loot window. Setting fasterLoot. The game's
+-- own prompts (bind on pickup, rolls) stay the game's.
 local HB = HaploBox
 
 local M = HB.NewModule("loot", {
@@ -10,12 +13,15 @@ local M = HB.NewModule("loot", {
 	defaults = {
 		autoFFA = true,  -- leader sets free-for-all loot when the group changes
 		closeLootWhenFull = true,  -- close an auto loot window the bags have no room for
+		fasterLoot = true,  -- take every slot at once when auto loot applies
 	},
 	options = {
 		group = {
 			{ "autoFFA", "toggle", "Free-for-all loot for the team only, group loot when someone else joins", who = "leader" },
 			{ "closeLootWhenFull", "toggle", "Close the loot window when my bags are full",
 				help = "Auto loot takes what fits; the rest stays where it was and the window closes, so this character is not left looting." },
+			{ "fasterLoot", "toggle", "Faster auto loot: take everything at once",
+				help = "When auto loot applies (the game's auto loot setting, or holding its key with it off), every item is taken at once. Bind-on-pickup and roll prompts stay the game's." },
 		},
 	},
 })
@@ -168,12 +174,48 @@ local function onRoster()
 	end
 end
 
--- ---------------------------------------------------------------- full bags
-local lootWindow   -- a token for the open auto loot window, nil when none is open
+-- ---------------------------------------------------------------- full bags and faster loot
+-- A token for the open auto loot window, nil when none is open. A fast pass at
+-- LOOT_READY makes it first (fromReady); the window's own auto LOOT_OPENED then keeps
+-- that one, and any other open gets a new token (none when opened by hand), so an old
+-- close never hits a new window or one the game opened for looting by hand.
+local lootWindow
 local function onLootOpened(autoLoot)
-	lootWindow = autoLoot and {} or nil
+	local w = lootWindow
+	if autoLoot and w and w.fromReady and not w.opened then
+		w.opened = true
+	else
+		lootWindow = autoLoot and { opened = true } or nil
+	end
 end
 local function onLootClosed() lootWindow = nil end
+
+-- Does auto loot apply now: the game's setting, turned around while its key is
+-- held. nil when either cannot be read.
+local function autoLootNow()
+	local get = (C_CVar and C_CVar.GetCVarBool) or GetCVarBool
+	if not (get and IsModifiedClick) then return nil end
+	local ok1, on = pcall(get, "autoLootDefault")
+	local ok2, held = pcall(IsModifiedClick, "AUTOLOOTTOGGLE")
+	if not (ok1 and ok2) or type(on) ~= "boolean" or type(held) ~= "boolean" then return nil end
+	return on ~= held
+end
+
+local lastPass = -math.huge
+local FAST_GAP = 0.3   -- LOOT_READY can come twice for one window
+local function onLootReady()
+	if not HB.db.fasterLoot or autoLootNow() ~= true then return end
+	local now = GetTime()
+	if now - lastPass < FAST_GAP then return end
+	lastPass = now
+	if not lootWindow then lootWindow = { fromReady = true } end
+	local ok, n = pcall(GetNumLootItems)
+	if not ok or type(n) ~= "number" then return end
+	for i = n, 1, -1 do
+		local okInfo, _, _, _, _, _, locked = pcall(GetLootSlotInfo, i)
+		if okInfo and not (HB.secret(locked) or locked) then pcall(LootSlot, i) end
+	end
+end
 local function onUIError(_, msg)
 	local w = lootWindow
 	if not (w and not w.closing and HB.db.closeLootWhenFull) then return end
@@ -188,6 +230,7 @@ local function onUIError(_, msg)
 end
 
 function M:OnEnable()
+	self:RegisterEvent("LOOT_READY", onLootReady)
 	self:RegisterEvent("LOOT_OPENED", onLootOpened)
 	self:RegisterEvent("LOOT_CLOSED", onLootClosed)
 	self:RegisterEvent("UI_ERROR_MESSAGE", onUIError)

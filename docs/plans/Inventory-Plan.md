@@ -189,7 +189,7 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | [ ] | 13 | `docs/plans/inventory/13-tooltips-and-search.md` | IN PROGRESS (13.1 done; 13.2 owner) | agent: 1; product-owner: 1 | yes |
 | [ ] | 14 | `docs/plans/inventory/14-desk-item-merge.md` | TODO | agent: 1; product-owner: 2 | yes |
 | [ ] | 15 | `docs/plans/inventory/15-delete-cheapest-item.md` | TODO | agent: 1; product-owner: 1 | yes |
-| [ ] | 16 | `docs/plans/inventory/16-faster-loot.md` | TODO | agent: 1; product-owner: 1 | yes |
+| [ ] | 16 | `docs/plans/inventory/16-faster-loot.md` | IN PROGRESS (16.1 done; 16.2 owner) | agent: 1; product-owner: 1 | yes |
 | [ ] | 17 | `docs/plans/inventory/17-owner-requests.md` | IN PROGRESS (17.1 and 17.3 done; owner checks 17.2 and 17.4 open) | agent: 2; product-owner: 2 | yes |
 | [ ] | 18 | `docs/plans/inventory/18-owner-requests-2.md` | IN PROGRESS | agent: 4; product-owner: 1 | yes |
 

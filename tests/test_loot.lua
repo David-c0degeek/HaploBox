@@ -310,3 +310,93 @@ test("a window closed and opened again before the close leaves the new one alone
 	advance(0.5)
 	eq(W.lootClosed, 0, "the new window stays")
 end)
+
+-- ---------------------------------------------------------------- faster loot
+-- W.lootSlots = { { locked = bool }, ... }; W.looted lists the slots taken in order
+local function fastStubs(cvar, held)
+	lootStubs()
+	W.cvarAutoLoot, W.autoLootKey = cvar, held
+	C_CVar = C_CVar or {}
+	C_CVar.GetCVarBool = function(k) if k == "autoLootDefault" then return W.cvarAutoLoot end end
+	IsModifiedClick = function(k) return k == "AUTOLOOTTOGGLE" and W.autoLootKey or false end
+	W.lootSlots = { {}, { locked = true }, {} }
+	W.looted = {}
+	GetNumLootItems = function() return #W.lootSlots end
+	GetLootSlotInfo = function(i) return 1, "item", 1, nil, 1, W.lootSlots[i].locked end
+	LootSlot = function(i)
+		W.looted[#W.looted + 1] = i
+		if W.fullOn == i then fire("UI_ERROR_MESSAGE", 0, ERR_INV_FULL) end
+	end
+end
+
+test("faster auto loot takes every slot at once, last first, and skips a locked one", function()
+	fastStubs(true, false)
+	leaderIn("Elya", "Nyra")
+	fire("LOOT_READY", true)
+	eq(table.concat(W.looted, ","), "3,1", "all at once, reverse, locked skipped")
+end)
+
+test("faster loot follows the auto loot setting and its key, both ways", function()
+	local cases = {
+		{ true, false, "3,1", "setting on" },
+		{ true, true, "", "setting on, key held: inspecting, nothing taken" },
+		{ false, true, "3,1", "setting off, key held: auto loot" },
+		{ false, false, "", "setting off" },
+	}
+	for _, c in ipairs(cases) do
+		fastStubs(c[1], c[2])
+		leaderIn("Elya", "Nyra")
+		fire("LOOT_READY", c[1])
+		eq(table.concat(W.looted, ","), c[3], c[4])
+		advance(1)
+	end
+end)
+
+test("faster loot off, an unreadable setting, or a second ready at once: nothing more taken", function()
+	fastStubs(true, false)
+	leaderIn("Elya", "Nyra")
+	fire("LOOT_READY", true)
+	fire("LOOT_READY", true)
+	eq(table.concat(W.looted, ","), "3,1", "one pass for both")
+	advance(0.5)
+	fire("LOOT_READY", true)
+	eq(#W.looted, 4, "a later ready gets its pass")
+	advance(1)
+	W.looted = {}
+	C_CVar.GetCVarBool = function() return nil end
+	fire("LOOT_READY", true)
+	eq(#W.looted, 0, "setting unreadable")
+	C_CVar.GetCVarBool = function() return true end
+	advance(1)
+	HB.SetOption("fasterLoot", false)
+	fire("LOOT_READY", true)
+	eq(#W.looted, 0, "off")
+end)
+
+test("bags full during the fast pass, before the window opens: one close after the moment", function()
+	fastStubs(true, false)
+	leaderIn("Elya", "Nyra")
+	W.fullOn = 1
+	fire("LOOT_READY", true)
+	fire("LOOT_OPENED", true, false)
+	eq(W.lootClosed, 0, "not yet")
+	advance(0.5)
+	eq(W.lootClosed, 1, "closed once")
+	fire("LOOT_CLOSED")
+	fire("LOOT_OPENED", true, false)
+	fire("UI_ERROR_MESSAGE", 0, ERR_INV_FULL)
+	fire("LOOT_CLOSED")
+	fire("LOOT_OPENED", true, false)
+	advance(0.5)
+	eq(W.lootClosed, 1, "a later window gets its own token")
+end)
+
+test("a fast pass whose window then opens for looting by hand never closes it", function()
+	fastStubs(true, false)
+	leaderIn("Elya", "Nyra")
+	W.fullOn = 1
+	fire("LOOT_READY", true)
+	fire("LOOT_OPENED", false, false)
+	advance(0.5)
+	eq(W.lootClosed, 0, "left open")
+end)
