@@ -14,13 +14,7 @@ local LINE_ICONS, LINE_MAX, ICON = 8, 10, 16
 -- ---------------------------------------------------------------- reading
 local function plain(v) return not secret(v) end   -- nil is plain too
 
-local function fromGroup(src)
-	if secret(src) or not src then return false end
-	local ok, v = pcall(function()
-		return UnitIsUnit(src, "player") or UnitInParty(src) or UnitInRaid(src) ~= nil
-	end)
-	return ok and v == true
-end
+local fromGroup = HB.FromGroup
 
 -- Auras on unit, filter "HELPFUL" or "HARMFUL". Returns a list sorted by time left
 -- (lasting auras last), then name, and whether the list is complete (false when the

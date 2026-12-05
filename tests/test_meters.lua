@@ -795,3 +795,13 @@ test("a width-only resize keeps the saved rows", function()
 	HB.Unlock.Close()
 	UIParent.width, UIParent.height = nil, nil
 end)
+
+test("a width or row count that is not a usable number falls back to the default", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ meter = { [0] = many(12), [2] = {}, [9] = {} } })
+	HB.layout.meterW1, HB.layout.meterRows1 = math.huge, 0 / 0
+	HB.Unlock.Open()
+	HB.Unlock.Close()
+	eq(win(1).width, 200, "infinite width: the default")
+	eq(win(1).n, 8, "NaN rows: the default")
+end)

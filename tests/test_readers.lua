@@ -91,3 +91,33 @@ test("a part waits for /reload while its saved switch differs from how it was lo
 	HB.SetModuleOn(off, false)
 	eq(HB.ModulesWaitReload(), false, "back again")
 end)
+
+test("money: coin icons with commas; compact drops the smaller coins; anything but a plain number is empty", function()
+	start()
+	local G, S, C = "UI-GoldIcon", "UI-SilverIcon", "UI-CopperIcon"
+	local plain = function(s) return (s:gsub("|T[^|]*(UI%-%a+Icon)[^|]*|t", "%1")) end
+	eq(plain(HB.FormatMoney(12345678)), "1,234" .. G .. " 56" .. S .. " 78" .. C, "full")
+	eq(plain(HB.FormatMoney(12345678, true)), "1,234" .. G, "compact, 100g and up")
+	eq(plain(HB.FormatMoney(123456, true)), "12" .. G .. " 34" .. S, "compact, under 100g")
+	eq(plain(HB.FormatMoney(0, true)), "0" .. C, "zero")
+	eq(HB.FormatMoney(nil) .. HB.FormatMoney(0 / 0) .. HB.FormatMoney(math.huge) .. HB.FormatMoney(-5), "", "unusable")
+end)
+
+test("from my group, my class and the server clock", function()
+	start()
+	W.secrets = { secretUnit = true }
+	eq(HB.FromGroup("secretUnit"), false, "a secret source")
+	W.secrets = nil
+	eq(HB.FromGroup(nil), false, "no source")
+	eq(HB.FromGroup("player"), true, "me")
+	local uc = UnitClass
+	UnitClass = function() error("no") end
+	eq(HB.MyClass(), nil, "unreadable class")
+	UnitClass = uc
+	eq(type(HB.MyClass()), "string", "my class")
+	local st = GetServerTime
+	GetServerTime = nil
+	eq(HB.ServerTime(), math.floor(time()), "the local clock without the server's")
+	GetServerTime = st
+	eq(HB.ServerTime(), GetServerTime(), "the server's clock")
+end)

@@ -38,6 +38,7 @@ checks the ones a tool can check; the review checks the rest.
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |
 | A spell's name (C_Spell, then GetSpellInfo; secret, empty or failing answers give nil) | `HB.SpellName(id)` | Core.lua |
+| Is a unit token me or in my group; this character's class file; the server clock in seconds (one clock for anything sent between toons) | `HB.FromGroup(src)`, `HB.MyClass()`, `HB.ServerTime()` | Core.lua |
 | Does a part's saved switch differ from how it was loaded (a /reload applies it) | `HB.ModulesWaitReload()` | Core.lua |
 | The game's item info (name, quality, level, icon, price, class), asking the game to load it once; is it still loading (answer: callback `ItemInfoLoaded(id)`); class and subclass from the instant info | `HB.ItemInfo(item)`, `HB.ItemLoading(id)`, `HB.ItemClass(item)` | Core.lua |
 | Every known character's item data (own account's and the team's); the saved item data | `HB.ItemCharacters()`, `HB.ItemStore()` | Items.lua |
@@ -45,7 +46,7 @@ checks the ones a tool can check; the review checks the rest.
 | Who has an item and where; every known item id | `HB.ItemOwners(id)`, `HB.KnownItemIds()`, `HB.ItemPlaces` | Items.lua |
 | This character's item data key; which bags, bank tabs and account bank tabs exist and their usable slots (keyring: `GetKeyRingSize`); can it see the account bank | `HB.CharKey()`, `HB.BagContainers()`, `HB.BankContainers()`, `HB.AccountBankContainers()`, `HB.ContainerSlots(bag)`, `HB.AccountBankShown()` | Items.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
-| Free and total slots of the general bags; money as text with coin icons | `HB.BagSpace()`, `HB.FormatMoney(copper)` | Core.lua |
+| Free and total slots of the general bags; money as text with coin icons and thousands commas (compact: the bigger coins only) | `HB.BagSpace()`, `HB.FormatMoney(copper, compact)` | Core.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
 | A member's role, the team order | `HB.RoleOf(name)`, `HB.TeamOrder()` | Core.lua, Party.lua |
 | Put text sent in pieces back together | `HB.NewAssembler(opts)` with `:Add(key, i, n, piece)`; `HB.SplitText`, `HB.SendText` to send (opts: `limit` pieces, a send-time `check`, `paced` for a long text so other messages are not held) | Core.lua |

@@ -121,7 +121,7 @@ local spellName = HB.SpellName
 -- This character's cures: a list of { name, types, button = {prefix, n, label} }
 -- and the set of types it can remove. Read out of combat only.
 function HB.DispelPlan()
-	local _, class = UnitClass("player")
+	local class = HB.MyClass()
 	local plan, curable = {}, {}
 	for _, cure in ipairs(CURES[class] or {}) do
 		local best
@@ -300,7 +300,7 @@ local MAX = 5
 local bar, header
 local kids = {}
 local GAP = 2   -- plain squares, no names (the tooltip names the unit)
-local function size() return math.max(12, math.min(160, math.floor(tonumber(HB.Option("decurseSize")) or 20))) end
+local function size() return math.floor(HB.Clamp(tonumber(HB.Option("decurseSize")), 12, 160, 20)) end
 local function edge(sz) return sz >= 36 and 3 or 2 end
 
 -- The outer edge shows the class colour of whoever the button casts on now (also in

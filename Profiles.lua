@@ -1,6 +1,6 @@
 -- Profiles: named sets of HaploBox settings and frame positions.
--- The saved settings themselves (HaploBoxDB) are the profile "Default", so an older
--- HaploBox still reads them as they are; the others live in HaploBoxDB.profiles.
+-- The saved settings themselves (HaploBoxDB) are the profile "Default"; the others
+-- live in HaploBoxDB.profiles.
 -- Which one a character uses: its own pick, else the leader profile while it leads
 -- or plays in the main (big) game window, else the profile of its team role, else
 -- Default. Some saved things belong to the account, not to a profile (ACCOUNT): every
@@ -545,7 +545,6 @@ function P.SetPreviewLayout(kind)
 	if InCombatLockdown() and kind ~= nil then return nil end
 	preview = kind   -- in combat (unlock mode closes): back to the window's own, frames after combat
 	useLayout(true)
-	HB.Notify("LayoutPreviewChanged", kind)
 	return P.LayoutKind()
 end
 

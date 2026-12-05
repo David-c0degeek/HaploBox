@@ -61,8 +61,7 @@ end
 -- the accent: teal, or this character's class colour when the player picked that
 function S.Accent()
 	if HB.db and HB.db.styleAccent == "class" then
-		local _, classFile = UnitClass("player")
-		local r, g, b = S.ClassColor(classFile)
+		local r, g, b = S.ClassColor(HB.MyClass())
 		if r then return r, g, b end
 	end
 	return S.TEAL[1], S.TEAL[2], S.TEAL[3]

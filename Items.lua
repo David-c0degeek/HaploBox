@@ -42,8 +42,8 @@ local function charData()
 		HaploBoxItems.chars[key] = c
 	end
 	c.scanned = type(c.scanned) == "table" and c.scanned or {}
-	local _, class = UnitClass("player")
-	if type(class) == "string" and class:match("^%u+$") then c.class = class end
+	local class = HB.MyClass()
+	if class and class:match("^%u+$") then c.class = class end
 	return c
 end
 

@@ -699,3 +699,21 @@ test("the leader arriving within 25 yards clears a ?, not a named marker", funct
 	HB.RefreshNodePins()
 	eq(#HB.Test.NodeMarkers(), 1, "also while markers are hidden")
 end)
+
+test("without the server clock, reports, receiving and expiry all use the local clock", function()
+	local serverTime = GetServerTime
+	GetServerTime = nil   -- time() (epoch) and GetTime() (uptime) differ by far
+	asFollower()
+	hoverMinimap("Peacebloom", 30, 0)
+	advance(2)
+	local msg = reports()[1].msg
+	eq(msg, "N|h|1429|5333|5000|h|" .. (time() - 2) .. "|Peacebloom", "sent with the local clock")
+	W.me = "Haplo"
+	asLeader()
+	addon("Elya", msg, "WHISPER")
+	eq(#HB.Test.NodeMarkers(), 1, "received as a fresh report")
+	W.now = W.now + 11 * 60
+	HB.RefreshNodePins()
+	eq(#HB.Test.NodeMarkers(), 0, "expired on the same clock")
+	GetServerTime = serverTime
+end)

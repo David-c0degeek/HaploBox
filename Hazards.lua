@@ -29,8 +29,7 @@ local M = HB.NewModule("hazards", {
 
 -- [scope][spellID] = { stack = true when more stacks should warn again }
 -- scope 0: everywhere; any other number: that instance (GetInstanceInfo's instance ID).
-local HAZARDS = HB.HazardData or { [0] = {} }
-HB.HazardData = HAZARDS
+local HAZARDS = HB.HazardData
 
 local GATES = { "Combat", "Encounter", "ChallengeMode", "PvPMatch" }
 local THROTTLE = 1

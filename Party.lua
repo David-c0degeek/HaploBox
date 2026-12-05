@@ -245,26 +245,7 @@ local function stripH()
 end
 local function fullH() return rowH() + stripH() end
 
--- ---------------------------------------------------------------- money
-local function coin(kind) return "|TInterface\\MoneyFrame\\UI-" .. kind .. "Icon:0:0:1:0|t" end
-local GOLD, SILVER, COPPER = coin("Gold"), coin("Silver"), coin("Copper")
-local function commas(n)
-	local s = tostring(n)
-	local k
-	repeat s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2") until k == 0
-	return s
-end
--- compact: 100g and up shows gold only, under 100g gold and silver (if any), under 1g silver and copper
-local function FormatMoney(copper, compact)
-	copper = math.floor(copper)
-	local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
-	local parts = {}
-	if g > 0 then parts[#parts + 1] = commas(g) .. GOLD end
-	if compact and g >= 100 then return parts[1] end
-	if (g > 0 and not compact) or s > 0 then parts[#parts + 1] = s .. SILVER end
-	if not (compact and g > 0) then parts[#parts + 1] = c .. COPPER end
-	return table.concat(parts, " ")
-end
+local FormatMoney = HB.FormatMoney
 
 -- ---------------------------------------------------------------- class colours
 local function classFileFor(r) return HB.ClassOf(r.name, r.unit) end
@@ -765,13 +746,7 @@ local function buffButton(r, i)
 	return b
 end
 
-local function fromGroup(src)
-	if not src then return false end
-	local ok, v = pcall(function()
-		return UnitIsUnit(src, "player") or UnitInParty(src) or UnitInRaid(src) ~= nil
-	end)
-	return ok and v == true
-end
+local fromGroup = HB.FromGroup
 
 local function readBuffs(u)
 	local list = {}

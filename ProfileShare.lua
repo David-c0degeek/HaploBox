@@ -153,7 +153,7 @@ function sendBatch(text, what, names)
 		HB.print(what .. " go out once the " .. transfer.what .. " are sent")
 		return
 	end
-	local now = math.floor((GetServerTime and GetServerTime()) or (time and time()) or 0)
+	local now = HB.ServerTime()
 	local id = math.max((tonumber(HB.db.profileShareLastId) or 0) + 1, now)
 	local pieces = HB.SplitText("G|" .. id, text, MAX_PIECES)
 	if not pieces then HB.print("too many profiles to send at once: delete some, or send single ones with Export") return end

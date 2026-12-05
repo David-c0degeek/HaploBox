@@ -75,10 +75,7 @@ local function happiness()
 	if type(h) == "number" and h >= 1 and h <= 3 and h == math.floor(h) then return h end
 end
 
-local function myClass()
-	local ok, _, class = pcall(UnitClass, "player")
-	return ok and type(class) == "string" and not secret(class) and class or nil
-end
+local myClass = HB.MyClass
 
 local function petState()
 	local class = myClass()

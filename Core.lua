@@ -668,11 +668,28 @@ function HB.BagSpace()
 end
 local bagSpace = HB.BagSpace
 
--- Money as the game writes it (coin icons), or as text when it cannot.
-function HB.FormatMoney(m)
-	if type(m) ~= "number" then return "" end
-	if GetCoinTextureString then return GetCoinTextureString(m) end
-	return string.format("%dg %ds %dc", math.floor(m / 10000), math.floor(m / 100) % 100, m % 100)
+-- Money with coin icons and thousands commas; "" for anything but a plain number.
+-- compact: 100g and up shows gold only, under 100g gold and silver (if any), under
+-- 1g silver and copper.
+local function coin(kind) return "|TInterface\\MoneyFrame\\UI-" .. kind .. "Icon:0:0:1:0|t" end
+local GOLD, SILVER, COPPER = coin("Gold"), coin("Silver"), coin("Copper")
+local function commas(n)
+	local s = tostring(n)
+	local k
+	repeat s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2") until k == 0
+	return s
+end
+function HB.FormatMoney(copper, compact)
+	copper = finite(copper, 0)
+	if not copper then return "" end
+	copper = math.floor(copper)
+	local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+	local parts = {}
+	if g > 0 then parts[#parts + 1] = commas(g) .. GOLD end
+	if compact and g >= 100 then return parts[1] end
+	if (g > 0 and not compact) or s > 0 then parts[#parts + 1] = s .. SILVER end
+	if not (compact and g > 0) then parts[#parts + 1] = c .. COPPER end
+	return table.concat(parts, " ")
 end
 
 -- Bags that suddenly read 0 free (during a loading screen, or for a moment while the
@@ -763,6 +780,28 @@ function HB.SpellName(id)
 		end
 	end
 	return nil
+end
+
+-- Is this unit token (an aura's source, say) me or in my party or raid; false when
+-- it cannot be read.
+function HB.FromGroup(src)
+	if secret(src) or not src then return false end
+	local ok, v = pcall(function()
+		return UnitIsUnit(src, "player") or UnitInParty(src) or UnitInRaid(src) ~= nil
+	end)
+	return ok and v == true
+end
+
+-- This character's class file ("MAGE"), nil when unreadable.
+function HB.MyClass()
+	local ok, _, class = pcall(UnitClass, "player")
+	return ok and type(class) == "string" and not secret(class) and class or nil
+end
+
+-- The server's clock in whole seconds (the local clock when the server's is not
+-- there); one clock for everything sent between toons.
+function HB.ServerTime()
+	return math.floor((GetServerTime and GetServerTime()) or (time and time()) or 0)
 end
 
 local AMMO_WEAPONS = { [2] = true, [3] = true, [18] = true }  -- weapon subclasses

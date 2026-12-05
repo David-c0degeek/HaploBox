@@ -351,8 +351,9 @@ end
 -- room at its corner; in a unit the unit as a whole is kept on the screen)
 local function dims(i)
 	local wd, n = tonumber(HB.layout["meterW" .. i]), tonumber(HB.layout["meterRows" .. i])
-	wd = (wd and wd == wd) and math.floor(wd + 0.5) or WIDTH
-	n = (n and n == n) and math.floor(n + 0.5) or ROWS
+	wd, n = HB.Finite(wd), HB.Finite(n)
+	wd = wd and math.floor(wd + 0.5) or WIDTH
+	n = n and math.floor(n + 0.5) or ROWS
 	if lone(i) then return fit(wd, n, savedCorner(i)) end
 	return fit(wd, n)
 end

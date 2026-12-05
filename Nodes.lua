@@ -86,7 +86,7 @@ local function kindOf(name)
 	if (k == "h" or k == "o") and validName(name) then return k end
 end
 
-local function now() return GetServerTime and GetServerTime() or math.floor(GetTime()) end
+local now = HB.ServerTime
 
 local function expirySeconds()
 	return (tonumber(HB.db.nodeExpiry) or 10) * 60

@@ -138,7 +138,7 @@ the next new client in the reserved place. No command lines are captured or logg
 
 Design (paired with Codex as navigator):
 
-- `BeginRestart(n)` opens the old process (SYNCHRONIZE and query only) and
+- `ClientRestart.Begin(n)` opens the old process (SYNCHRONIZE and query only) and
   checks its creation time against the managed identity before doing anything.
   It cancels the active and queued swap, removes only account n (no Restore, no
   layout pass, MainAccount unchanged) and posts WM_CLOSE to that window.
@@ -161,7 +161,7 @@ Design (paired with Codex as navigator):
 - It expires after 10 minutes; a still-running old client then keeps its slot.
   Expiry and cancellation are shown in the status line with what to do next.
 - The confirmation names one client and runs a nested message loop, so
-  `BeginRestart` takes that client and refuses if the slot changed meanwhile.
+  `ClientRestart.Begin` takes that client and refuses if the slot changed meanwhile.
 - Detection is observation only (PM-5 kept): when Borderless is on and the game
   puts frame bits back, each 1 s observation sample that still sees them is counted
   for that client identity (unchanged drift counts too, though it is logged once);

@@ -231,10 +231,7 @@ local trade = { session = 0 }   -- open: session number, partner; pending: a pla
 local panel, conjureHandler
 local conjureButtons = {}
 
-local function myClass()
-	local ok, _, c = pcall(UnitClass, "player")
-	return ok and type(c) == "string" and not HB.secret(c) and c or nil
-end
+local myClass = HB.MyClass
 
 local function readable(v) return v ~= nil and not HB.secret(v) end
 

@@ -34,10 +34,7 @@ local M = HB.NewModule("lead", {
 
 local MAX_EPOCH = 4102444800  -- year 2100; anything larger is not a real time
 
-local function now()
-	local t = (GetServerTime and GetServerTime()) or (time and time()) or 0
-	return math.floor(t)
-end
+local now = HB.ServerTime
 
 -- ---------------------------------------------------------------- roster hash
 -- Same team, any order and any roles: names normalized, sorted, length-prefixed.
