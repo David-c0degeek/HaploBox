@@ -110,6 +110,17 @@ function UnitPowerType(u) if W.rage and W.rage[u] then return 1, "RAGE" end retu
 -- W.threat[u]: UnitThreatSituation; missing health follows UnitHealth
 function UnitThreatSituation(u) return W.threat and W.threat[u] end
 function UnitHealthMissing(u) return UnitHealthMax(u) - UnitHealth(u) end
+-- colour curves (C_CurveUtil): the points as given
+function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a } end
+C_CurveUtil = {
+	CreateColorCurve = function()
+		local c = { points = {} }
+		function c:SetType(t) self.type = t end
+		function c:ClearPoints() self.points = {} end
+		function c:AddPoint(x, color) self.points[x] = color end
+		return c
+	end,
+}
 -- the client's string helpers that take secret numbers
 C_StringUtil = {
 	TruncateWhenZero = function(n) n = math.floor(n) return n == 0 and "" or tostring(n) end,
@@ -208,6 +219,8 @@ Enum = {
 	SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 },
 	LootMethod = { Freeforall = 0, Group = 3 },
 	TooltipDataType = { Item = 0, Unit = 2 },
+	LuaCurveType = { Linear = 0, Step = 1 },
+	CustomAuraButtonDispelTypeTextureStyle = { Border = 0, BorderWithIcon = 1, Icon = 2, PreserveAsset = 3, CustomAsset = 4 },
 }
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = function() end,
@@ -297,6 +310,14 @@ local frameMethods = {
 		self.slots[key] = { filter = filter, filters = opts.candidateFilters, button = ab }
 		if opts.initializeFrame then opts.initializeFrame(ab) end
 	end,
+	-- aura buttons: what the addon asks the game to draw
+	ClearDispelTypeTextures = function(self) self.dispelTextures = {} end,
+	AddDispelTypeTexture = function(self, t, opts)
+		self.dispelTextures = self.dispelTextures or {}
+		self.dispelTextures[#self.dispelTextures + 1] = { texture = t, options = opts }
+	end,
+	SetDurationCooldown = function(self, cd) self.durationCooldown = cd end,
+	SetHideCountdownNumbers = function(self, v) self.hideNumbers = v end,
 	SetUnit = function(self, u)
 		assert(type(u) == "string", "unit token expected")
 		if W.combat then error("aura container unit changed in combat") end

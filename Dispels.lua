@@ -154,6 +154,43 @@ local plan, curable = {}, {}
 local pending = false     -- changes wait for the end of combat
 local cues = {}           -- every cue made: { holder, container, unitOf = fn }
 
+-- The decurse bar's colours, as Decursive's: by the button that removes the effect,
+-- not by its type (the game's magic, curse, poison and disease colours look like the
+-- mage, warlock, hunter and druid class colours on the edge). One curve object for the
+-- whole session: the buttons keep the one they were given, so a new plan only changes
+-- its points. Left red, right blue, Shift+left orange, Shift+right purple, Ctrl white.
+local BUTTON_COLORS = { { 0.8, 0, 0 }, { 0.3, 0.3, 0.8 }, { 0.8, 0.5, 0.25 }, { 1, 0, 1 }, { 1, 1, 1 }, { 1, 1, 1 } }
+local DISPEL_NUMBER = { Magic = 1, Curse = 2, Disease = 3, Poison = 4 }   -- the game's dispel type numbers
+local barCurve   -- nil: not made yet; false: this client has no colour curves
+local function curve()
+	if barCurve == nil then
+		barCurve = false
+		local step = Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step
+		if C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor and step then
+			local ok, c = pcall(C_CurveUtil.CreateColorCurve)
+			if ok and c then
+				c:SetType(step)
+				barCurve = c
+			end
+		end
+	end
+	return barCurve or nil
+end
+local function updateCurve()
+	local c = curve()
+	if not c then return end
+	local colour = {}
+	for i, cure in ipairs(plan) do
+		for t in pairs(cure.types) do colour[t] = colour[t] or BUTTON_COLORS[i] end
+	end
+	c:ClearPoints()
+	c:AddPoint(0, CreateColor(0, 0, 0, 0))
+	for t, n in pairs(DISPEL_NUMBER) do
+		local rgb = colour[t]
+		c:AddPoint(n, rgb and CreateColor(rgb[1], rgb[2], rgb[3], 1) or CreateColor(0, 0, 0, 0))
+	end
+end
+
 local function cueStyle(ab, holder, fill)
 	ab:EnableMouse(false)
 	ab:ClearAllPoints()
@@ -161,17 +198,29 @@ local function cueStyle(ab, holder, fill)
 	local t = ab:CreateTexture(nil, "OVERLAY")
 	t:SetAllPoints(ab)
 	local style = Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
-	-- the decurse bar: a white square the game tints in the dispel colour (PreserveAsset);
-	-- without that style, the border like the team rows
+	-- the decurse bar: a white square the game tints (PreserveAsset), in the button's
+	-- colour from the curve; without that style, the border like the team rows
 	local preserve = fill and style and style.PreserveAsset
-	if preserve then t:SetColorTexture(1, 1, 1, 0.9) end
+	if preserve then t:SetColorTexture(1, 1, 1, 1) end
 	if ab.ClearDispelTypeTextures then ab:ClearDispelTypeTextures() end
 	if ab.AddDispelTypeTexture then
 		ab:AddDispelTypeTexture(t, {
 			showIcon = false, showWhenHarmful = true, showWhenHelpful = false,
 			showWithoutDispelType = false,
 			style = preserve or (style and style.Border) or nil,
+			customDispelColorCurve = preserve and curve() or nil,
 		})
+	end
+	-- the time left on the bar, as Decursive shows it
+	if fill and ab.SetDurationCooldown then
+		local ok, cd = pcall(CreateFrame, "Cooldown", nil, ab, "CooldownFrameTemplate")
+		if ok and cd then
+			cd:SetAllPoints(ab)
+			if cd.SetDrawEdge then cd:SetDrawEdge(false) end
+			if cd.SetSwipeColor then cd:SetSwipeColor(0, 0, 0, 0.5) end
+			if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(false) end
+			pcall(ab.SetDurationCooldown, ab, cd)
+		end
 	end
 end
 
@@ -299,10 +348,13 @@ local function tooltip(b)
 	GameTooltip:SetOwner(b, "ANCHOR_TOP")
 	local unit = b:GetAttribute("unit")
 	GameTooltip:AddLine(unit and HB.UnitIdent(unit) or "Decurse")
-	for _, cure in ipairs(plan) do
+	for i, cure in ipairs(plan) do
 		local kinds = {}
 		for _, t in ipairs(TYPES) do if cure.types[t] then kinds[#kinds + 1] = t:lower() end end
-		GameTooltip:AddLine(cure.button[3] .. ": " .. cure.name .. " (" .. table.concat(kinds, ", ") .. ")", 1, 1, 1)
+		-- in the colour the square fills with for these effects (white when the client
+		-- has no colour curves and the game's type colours show)
+		local c = curve() and BUTTON_COLORS[i] or { 1, 1, 1 }
+		GameTooltip:AddLine(cure.button[3] .. ": " .. cure.name .. " (" .. table.concat(kinds, ", ") .. ")", c[1], c[2], c[3])
 	end
 	GameTooltip:Show()
 end
@@ -464,6 +516,7 @@ end
 local function update()
 	if InCombatLockdown() then pending = true return end
 	plan, curable = HB.DispelPlan()
+	updateCurve()
 	applyBar()
 	applyAll()
 	recolorAll()

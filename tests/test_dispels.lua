@@ -384,3 +384,63 @@ test("a client that rejects the click wrap casts the plain spell", function()
 	eq(c.attrs.spell1, "Remove Curse", "by name")
 	eq(c.attrs["hb-cure-1"], nil, "no macro cure")
 end)
+
+-- the bar button's dispel texture options and its colour curve
+local function barTexture(c)
+	local ab = c.cue.container.slots.HB_DISPEL_Curse.button
+	return ab.dispelTextures[1].options, ab
+end
+local function rgb(color) return color and color.a > 0 and (color.r .. "," .. color.g .. "," .. color.b) or nil end
+
+test("the bar fills in the colour of the button that removes the effect, like Decursive, and shows the time", function()
+	setup("DRUID", { 2782, 8946 })
+	local opts, ab = barTexture(kidFor("party1"))
+	eq(opts.style, Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, "a filled square")
+	local cv = opts.customDispelColorCurve
+	assert(cv, "coloured by the curve, not the game's type colours")
+	eq(cv.type, Enum.LuaCurveType.Step, "one colour per type")
+	eq(rgb(cv.points[2]), "0.8,0,0", "curse: left click, red")
+	eq(rgb(cv.points[4]), "0.3,0.3,0.8", "poison: right click, blue")
+	eq(rgb(cv.points[1]), nil, "magic: no cure, nothing shown")
+	eq(rgb(cv.points[0]), nil, "no type: nothing")
+	assert(ab.durationCooldown, "the time left shows")
+	eq(ab.durationCooldown.hideNumbers, false, "as numbers")
+	local row = HB.AllPartyRows()[1]
+	local rowAb = row.dispelCue.container.slots.HB_DISPEL_Curse.button
+	eq(rowAb.dispelTextures[1].options.customDispelColorCurve, nil, "team rows keep the game's border")
+end)
+
+test("a changed set of cures recolours the same curve the bar buttons were given", function()
+	setup("DRUID", { 2782, 8946 })
+	local opts = barTexture(kidFor("party1"))
+	local cv = opts.customDispelColorCurve
+	W.known = { [8946] = true }   -- Remove Curse forgotten: Cure Poison moves to the left button
+	HB.UpdateDispels()
+	eq(barTexture(kidFor("party1")).customDispelColorCurve, cv, "the same curve object")
+	eq(rgb(cv.points[4]), "0.8,0,0", "poison: now left click, red")
+	eq(rgb(cv.points[2]), nil, "curse: no cure any more")
+end)
+
+test("tooltip lines take the button colours only when the bar uses them", function()
+	setup("DRUID", { 2782, 8946 })
+	local c = kidFor("party1")
+	GameTooltip = GameTooltip or CreateFrame("GameTooltip", "GameTooltip")
+	local lines = {}
+	GameTooltip.AddLine = function(_, text, r, g, b) lines[#lines + 1] = { text = text, rgb = (r or 1) .. "," .. (g or 1) .. "," .. (b or 1) } end
+	c.scripts.OnEnter(c)
+	eq(lines[2].rgb, "0.8,0,0", "left click line in red")
+end)
+
+test("a client without colour curves keeps the game's colours and a plain tooltip", function()
+	local was = C_CurveUtil
+	C_CurveUtil = nil
+	setup("DRUID", { 2782, 8946 })
+	local c = kidFor("party1")
+	GameTooltip = GameTooltip or CreateFrame("GameTooltip", "GameTooltip")
+	local lines = {}
+	GameTooltip.AddLine = function(_, text, r, g, b) lines[#lines + 1] = { text = text, rgb = (r or 1) .. "," .. (g or 1) .. "," .. (b or 1) } end
+	c.scripts.OnEnter(c)
+	C_CurveUtil = was
+	eq(lines[2].rgb, "1,1,1", "no curves: plain white")
+	eq(barTexture(c).customDispelColorCurve, nil, "and the game's own colours")
+end)
