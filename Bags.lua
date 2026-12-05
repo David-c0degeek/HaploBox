@@ -125,28 +125,12 @@ local function extras(b)
 	return b
 end
 
-local asked = {}   -- item ids whose data was asked for
-local function itemInfo(item)
-	local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-	if not (get and item) then return nil end
-	local ok, name, _, quality, level = pcall(get, item)
-	if not ok or type(name) ~= "string" or HB.secret(name) then
-		local id = tonumber(item) or (type(item) == "string" and tonumber(item:match("item:(%d+)")))
-		if id and not asked[id] and C_Item and C_Item.RequestLoadItemDataByID then
-			asked[id] = true
-			pcall(C_Item.RequestLoadItemDataByID, id)
-		end
-		return nil
-	end
-	return name, quality, level
-end
+local itemInfo = HB.ItemInfo   -- name, quality, level, ...
 
 -- a weapon's or armour's item level, nil for anything else
 local function gearLevel(link)
-	local instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
-	if not (link and instant) then return nil end
-	local r = { pcall(instant, link) }
-	if not r[1] or (r[7] ~= 2 and r[7] ~= 4) then return nil end
+	local class = link and HB.ItemClass(link)
+	if class ~= 2 and class ~= 4 then return nil end
 	local level
 	if C_Item and C_Item.GetDetailedItemLevelInfo then
 		local ok, l = pcall(C_Item.GetDetailedItemLevelInfo, link)
@@ -343,13 +327,6 @@ local CATEGORIES = { "Quest", "Equipment", "Consumables", "Trade goods", "Recipe
 local BY_CLASS = { [0] = "Consumables", [1] = "Bags", [2] = "Equipment", [4] = "Equipment", [5] = "Trade goods",
 	[7] = "Trade goods", [9] = "Recipes", [12] = "Quest", [13] = "Keys" }
 
-local function classOf(id)
-	local instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
-	if not (id and instant) then return nil end
-	local r = { pcall(instant, id) }
-	return r[1] and type(r[7]) == "number" and r[7] or nil
-end
-
 -- Sections of the cells: the items by category (quality high to low, then name,
 -- then id), then one empty slot per bag that has free slots, carrying its free count
 -- (live only, so every bag stays a drop target).
@@ -379,7 +356,7 @@ categorize = function(cells, offline)
 			by.Other = by.Other or {}
 			table.insert(by.Other, c)
 		elseif id then
-			local cat = (quality == 0 and "Junk") or (quest and "Quest") or BY_CLASS[classOf(id)] or "Other"
+			local cat = (quality == 0 and "Junk") or (quest and "Quest") or BY_CLASS[HB.ItemClass(id) or -1] or "Other"
 			c.sortQ, c.sortName, c.sortId = quality or -1, name or "", id
 			by[cat] = by[cat] or {}
 			table.insert(by[cat], c)
@@ -945,7 +922,7 @@ function M:OnEnable()
 	-- the categories lay out again once the cursor lets go of an item
 	self:RegisterEvent("CURSOR_CHANGED", function() if not (CursorHasItem and CursorHasItem()) then queueRefresh() end end)
 	-- names and levels the game loads later (search, item level, quality edges)
-	self:RegisterEvent("ITEM_DATA_LOAD_RESULT", function(id) if asked[id] then queueRefresh() end end)
+	self:RegisterCallback("ItemInfoLoaded", queueRefresh)
 	self:RegisterCallback("ProfileChanged", function() for _, w in pairs(windows) do HB.Unlock.PlaceWindow(w) end queueRefresh() end)
 	HB.Unlock.Register("bags", HB.Unlock.WindowElement(bags, "Bag window"))
 	HB.Unlock.Register("bank", HB.Unlock.WindowElement(bank, "Bank window"))

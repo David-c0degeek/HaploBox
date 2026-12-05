@@ -49,26 +49,6 @@ local function generalBag(bag)
 	return ok and readable(family) and family == 0
 end
 
--- names asked of the game: an id is asked for once per session
-local asked = {}
-local function requestItem(id)
-	if asked[id] then return end
-	asked[id] = true
-	if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
-end
-
--- name, vendor price, item class; nil while the game has not loaded the item or a
--- value cannot be read
-local function itemInfo(id)
-	local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-	if not get then return nil end
-	local ok, name, _, _, _, _, _, _, _, _, _, price, classID = pcall(get, id)
-	if not ok or not readable(name) or type(name) ~= "string" then return nil end
-	if not readable(price) or type(price) ~= "number" then return nil end
-	if not readable(classID) or type(classID) ~= "number" then return nil end
-	return name, price, classID
-end
-
 -- The stack in a bag slot; false when the slot is empty; nil when it cannot be read.
 local function readSlot(bag, slot)
 	local ok, info = pcall(CC().GetContainerItemInfo, bag, slot)
@@ -93,8 +73,10 @@ local function listable(it)
 		or (quest.questID ~= nil and (not readable(quest.questID) or quest.questID ~= 0)) then return false end
 	local okS, inSet = pcall(CC().GetContainerItemEquipmentSetInfo, it.bag, it.slot)
 	if not okS or not readable(inSet) or inSet ~= false then return false end
-	local name, price, classID = itemInfo(it.id)
-	if not name then requestItem(it.id) return false end
+	-- read again at every list and click; unreadable name, price or class: not listed
+	-- (the game is asked to load it)
+	local name, _, _, _, price, classID = HB.ItemInfo(it.id)
+	if not (name and price and classID) then return false end
 	if classID == QUEST_CLASS then return false end
 	it.name = name
 	it.value = (it.noValue == true) and 0 or price * it.count
@@ -231,11 +213,15 @@ function redraw()
 end
 
 local soon = false
-local function redrawSoon()
-	if pending then settle(pending) end
+local function queueRedraw()
 	if soon or not (win and win:IsShown()) then return end
 	soon = true
 	C_Timer.After(0.2, function() soon = false if win:IsShown() then redraw() end end)
+end
+-- a bag update settles a waiting delete first; item info arriving only redraws
+local function redrawSoon()
+	if pending then settle(pending) end
+	queueRedraw()
 end
 
 local function build()
@@ -323,6 +309,6 @@ function M:OnEnable()
 	self:RegisterEvent("TRADE_TARGET_ITEM_CHANGED", onTradeItems)
 	self:RegisterEvent("TRADE_CLOSED", onTradeClosed)
 	self:RegisterEvent("BAG_UPDATE_DELAYED", redrawSoon)
-	self:RegisterEvent("ITEM_DATA_LOAD_RESULT", function(id) if asked[id] then redrawSoon() end end)
+	self:RegisterCallback("ItemInfoLoaded", queueRedraw)
 	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)
 end

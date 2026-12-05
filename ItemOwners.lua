@@ -76,24 +76,6 @@ end
 -- ---------------------------------------------------------------- search
 local W, ROW, PAD = 440, 22, 8
 local win
-local function itemInfo(id)
-	local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-	if not get then return nil end
-	local ok, name, _, quality, _, _, _, _, _, _, icon = pcall(get, id)
-	if not ok or type(name) ~= "string" or HB.secret(name) then return nil end
-	return name, quality, icon
-end
--- names asked of the game: id -> true while loading, false once its answer came
--- (ITEM_DATA_LOAD_RESULT, either way); an id is asked for once per session
-local asked = {}
-local function requestItem(id)
-	if asked[id] ~= nil then return end
-	if C_Item and C_Item.RequestLoadItemDataByID and pcall(C_Item.RequestLoadItemDataByID, id) then
-		asked[id] = true
-	else
-		asked[id] = false
-	end
-end
 
 -- items whose name holds the text (any case), by name; pending: some names still loading
 local function find(text)
@@ -101,10 +83,9 @@ local function find(text)
 	local out, pending = {}, false
 	if text == "" then return out, false end
 	for _, id in ipairs(HB.KnownItemIds()) do
-		local name, quality, icon = itemInfo(id)
+		local name, quality, _, icon = HB.ItemInfo(id)
 		if not name then
-			requestItem(id)
-			if asked[id] then pending = true end
+			if HB.ItemLoading(id) then pending = true end
 		elseif name:lower():find(text, 1, true) then
 			out[#out + 1] = { id = id, name = name, quality = quality, icon = icon, owners = HB.ItemOwners(id) }
 		end
@@ -225,12 +206,7 @@ function Search:OnEnable()
 	self:RegisterSlash("find", function(args)
 		HB.ShowItemSearch(args and args ~= "" and args or nil)
 	end, "[text] - find an item on every known character (Item data)")
-	self:RegisterEvent("ITEM_DATA_LOAD_RESULT", function(id)
-		if asked[id] then
-			asked[id] = false
-			redrawSoon()
-		end
-	end)
+	self:RegisterCallback("ItemInfoLoaded", redrawSoon)
 	self:RegisterCallback("ItemDataChanged", redrawSoon)
 	self:RegisterCallback("TeamItemsChanged", redrawSoon)
 	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)

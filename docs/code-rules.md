@@ -37,6 +37,7 @@ checks the ones a tool can check; the review checks the rest.
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |
+| The game's item info (name, quality, level, icon, price, class), asking the game to load it once; is it still loading (answer: callback `ItemInfoLoaded(id)`); class and subclass from the instant info | `HB.ItemInfo(item)`, `HB.ItemLoading(id)`, `HB.ItemClass(item)` | Core.lua |
 | Every known character's item data (own account's and the team's); the saved item data | `HB.ItemCharacters()`, `HB.ItemStore()` | Items.lua |
 | Read an item entry (saved or received), with its bounds | `HB.ParseItemEntry(e)` -> id, count, item string | Items.lua |
 | Who has an item and where; every known item id | `HB.ItemOwners(id)`, `HB.KnownItemIds()`, `HB.ItemPlaces` | Items.lua |

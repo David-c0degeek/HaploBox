@@ -332,3 +332,38 @@ test("off: no window, no events, and the key says it is off", function()
 	HB.ToggleCheapest()
 	eq(printedMatching("Delete cheapest item is off"), 1, "says so")
 end)
+
+test("a named item whose price or class cannot be read is asked for, listed once it loads, and read again at the click", function()
+	local win = start(nil, { ["0:1"] = info(7100), ["0:2"] = info(7101) })
+	W.prices = { [7100] = { "unreadable price" }, [7101] = { 5, "unreadable class" } }
+	HB.ToggleCheapest()
+	eq(ids(win), "", "neither listed")
+	local asked = {}
+	for _, id in ipairs(W.itemRequests or {}) do asked[id] = (asked[id] or 0) + 1 end
+	eq((asked[7100] or 0) .. "," .. (asked[7101] or 0), "1,1", "both asked for once")
+	W.prices = { [7100] = { 3 }, [7101] = { 5 } }
+	fire("ITEM_DATA_LOAD_RESULT", 7100, true)
+	fire("ITEM_DATA_LOAD_RESULT", 7101, true)
+	advance(1)
+	eq(ids(win), "7100x1,7101x1", "listed after the load")
+	W.prices[7100] = { 3, "unreadable class" }
+	shownRows(win)[1].delete.scripts.OnClick(shownRows(win)[1].delete)
+	eq(W.deletes, 0, "a class that became unreadable at the click deletes nothing")
+end)
+
+test("another item's info arriving between the click and the bag update does not settle the delete", function()
+	local win = start(nil, { ["0:1"] = info(2589), ["0:2"] = info(4306) })
+	W.prices = { [2589] = { 10 }, [4306] = { 50 } }
+	HB.ToggleCheapest()
+	W.printed = {}
+	W.keepStack = true   -- the stack is still in its slot after the delete call
+	shownRows(win)[1].delete.scripts.OnClick()
+	HB.ItemInfo(9999)    -- another part asks for an item
+	fire("ITEM_DATA_LOAD_RESULT", 9999, true)
+	advance(0.1)
+	eq(printedMatching("could not delete"), 0, "not settled by the item info")
+	W.slots["0:1"] = nil   -- the stack leaves
+	fire("BAG_UPDATE_DELAYED")
+	eq(printedMatching("deleted |Hitem"), 1, "settled by the bag update")
+	eq(printedMatching("could not delete"), 0, "never said it failed")
+end)

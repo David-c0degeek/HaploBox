@@ -700,6 +700,58 @@ end
 -- Ammo left: the count of the item in the ammo slot (the game counts every stack of
 -- it in the bags). Nothing there: 0 when the ranged weapon takes ammo (bow, gun,
 -- crossbow), else nil. nil also when the client or the item data cannot tell.
+-- ---------------------------------------------------------------- item info
+-- The game's item info, shared by every part that names items. HB.ItemInfo(item) ->
+-- name, quality, level, icon, price, classID, each nil when it cannot be read; item is
+-- an id or a link (a link is passed as given, for its variant). While name, quality,
+-- price or class cannot be read the game is asked to load the item, once per id per
+-- session; HB.ItemLoading(id) is true until its answer comes, and the answer notifies
+-- ItemInfoLoaded(id). HB.ItemClass(item) -> classID, subclassID from the instant info.
+local itemLoading = {}   -- id -> true while asked, false once answered or refused
+local function itemNum(v) return type(v) == "number" and not secret(v) and v or nil end
+local function baseItemId(item)
+	if type(item) == "number" then return item end
+	return type(item) == "string" and tonumber(item:match("item:(%d+)") or item) or nil
+end
+
+local function askItem(id)
+	if not id or itemLoading[id] ~= nil then return end
+	itemLoading[id] = true   -- before the request: an answer during the call settles it
+	local load = C_Item and C_Item.RequestLoadItemDataByID
+	if not (load and pcall(load, id)) then itemLoading[id] = false end
+end
+
+function HB.ItemInfo(item)
+	local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	if not (get and item) then return nil end
+	local r = { pcall(get, item) }
+	local name = r[1] and type(r[2]) == "string" and not secret(r[2]) and r[2] or nil
+	local quality, level, icon, price, classID
+	if r[1] then
+		quality, level, price, classID = itemNum(r[4]), itemNum(r[5]), itemNum(r[12]), itemNum(r[13])
+		icon = not secret(r[11]) and r[11] or nil
+	end
+	if not (name and quality and price and classID) then askItem(baseItemId(item)) end
+	return name, quality, level, icon, price, classID
+end
+
+function HB.ItemLoading(id) return itemLoading[id] == true end
+
+function handlers.ITEM_DATA_LOAD_RESULT(id)
+	if itemLoading[id] then
+		itemLoading[id] = false
+		notify("ItemInfoLoaded", id)
+	end
+end
+
+function HB.ItemClass(item)
+	local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+	if not (instant and item) then return nil end
+	local ok, _, _, _, _, _, classID, subclassID = pcall(instant, item)
+	if not ok then return nil end
+	return itemNum(classID), itemNum(subclassID)
+end
+
 local AMMO_WEAPONS = { [2] = true, [3] = true, [18] = true }  -- weapon subclasses
 local function slotId(name)
 	if not GetInventorySlotInfo then return nil end
@@ -720,10 +772,7 @@ local function ammoCount()
 	end
 	local ranged = itemId(slotId("RangedSlot"))
 	if not ranged then return nil end
-	local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
-	if not info then return nil end
-	local ok, _, _, _, _, _, classId, subId = pcall(info, ranged)
-	classId, subId = ok and num(classId), ok and num(subId)
+	local classId, subId = HB.ItemClass(ranged)
 	if classId ~= 2 or not subId then return nil end
 	return AMMO_WEAPONS[subId] and 0 or nil
 end

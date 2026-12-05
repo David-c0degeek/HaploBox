@@ -115,3 +115,16 @@ Evidence read: SavedVariablesReader.cs (data-only parser, 2 MB cap, UTF-8 decode
 ### Verdict
 
 PROCEED WITH GUARDRAILS.
+
+## Close-out sweep: one shared item info reader (subjects 10-18 close-out, 2026-12-05)
+
+Failed future: after the bag window, the delete window and the item search share one item info reader, the search hangs on "Loading item names...", or the delete window lists an item whose price or class it could not read.
+
+Evidence read: Bags.lua, Cheapest.lua and ItemOwners.lua item info readers and their ITEM_DATA_LOAD_RESULT handlers (Codex #369).
+
+### Prediction register
+
+| ID | Severity | Failure | Cause | Basis | Predicted detection | Guardrail | Plan refs | Resolution |
+|---|---|---|---|---|---|---|---|---|
+| PM-21 | Medium | Cross-character search stays on "Loading item names..." after the bag window asked for the same item. | A missing or throwing loader leaves the shared entry pending, or a load result arrives before pending is recorded. | [evidence: ItemOwners.lua requestItem told a refused request from a pending one] | Before merge (tests) | Mark loading before the request; clear it on a refused request and on either result; tests for two consumers of one id, missing and throwing loaders, and an answer during the call. | close-out sweep unit; tests/test_iteminfo.lua | Pending |
+| PM-22 | High | The delete window lists or deletes an item whose price or class it cannot read. | The shared reader treats a named item with unreadable price or class as complete, or stops asking for it. | [evidence: Cheapest.lua itemInfo failed closed on price and class] | Before merge (tests) | The reader asks while name, quality, price or class is unreadable and returns those fields as nil; Cheapest lists only with name, price and class, at list time and again at the click; partial-data test. | close-out sweep unit; tests/test_cheapest.lua | Pending |
