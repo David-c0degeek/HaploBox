@@ -1,0 +1,145 @@
+-- Unit frame kit: the parts every HaploBox unit frame is built from, so the team
+-- frame and the other unit frames draw and click the same way.
+--   * Bars and plain textures in the style kit's colours.
+--   * Painters for health, power and range. Values the game hides in combat (secrets)
+--     only reach StatusBar values and SetFormattedText, never a Lua compare or sum.
+--   * Secure unit buttons: left click targets, right click opens the unit's menu, and
+--     click-casting finds every one of them (HB.Kit.Buttons, HB.Kit.Created).
+-- Secure attributes are only set out of combat, by the caller.
+local HB = HaploBox
+local secret = HB.secret
+
+local K = {}
+HB.Kit = K
+
+function K.Solid(parent, layer, c)
+	local t = parent:CreateTexture(nil, layer)
+	t:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
+	return t
+end
+
+function K.Bar(parent, fg, bg)
+	local b = CreateFrame("StatusBar", nil, parent)
+	b:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+	b:SetStatusBarColor(fg[1], fg[2], fg[3])
+	b:SetMinMaxValues(0, 1)
+	b:SetValue(0)
+	b.back = K.Solid(b, "BACKGROUND", bg)
+	b.back:SetAllPoints()
+	return b
+end
+
+-- A game answer that is readable: nil when the call fails or the value is secret.
+local function safe(fn, ...)
+	local ok, v = pcall(fn, ...)
+	if ok and not secret(v) then return v end
+end
+
+-- ---------------------------------------------------------------- painters
+-- Health into a bar and its text: "offline", "dead", the percent, or with deficit the
+-- missing health ("-1234"); the game's own numbers when the values are secret.
+function K.PaintHealth(bar, text, u, deficit)
+	if not u or not UnitExists(u) then
+		bar:SetMinMaxValues(0, 1) bar:SetValue(0)
+		text:SetText("")
+		return
+	end
+	if safe(UnitIsConnected, u) == false then text:SetText("|cff999999offline|r") bar:SetValue(0) return end
+	if safe(UnitIsDeadOrGhost, u) then text:SetText("|cffff5555dead|r") bar:SetValue(0) return end
+	local h, m = UnitHealth(u), UnitHealthMax(u)
+	bar:SetMinMaxValues(0, m)
+	bar:SetValue(h)
+	if deficit then
+		-- missing health: plain numbers out of combat, the game's own number (display
+		-- only) when they are secret; else the percent below
+		if not secret(h) and not secret(m) then
+			text:SetText(m - h > 0 and ("-" .. (m - h)) or "")
+			return
+		elseif UnitHealthMissing and pcall(function()
+			local missing = UnitHealthMissing(u, true)
+			local su = C_StringUtil
+			-- secret: nothing at full health (no Lua comparison; both take secrets)
+			if su and su.TruncateWhenZero and su.WrapString then
+				text:SetFormattedText("%s", su.WrapString(su.TruncateWhenZero(missing), "-"))
+			else
+				text:SetFormattedText("-%d", missing)
+			end
+		end) then
+			return
+		end
+	end
+	if not secret(h) and not secret(m) then
+		text:SetText(m > 0 and (math.floor(h / m * 100 + 0.5) .. "%") or "")
+	elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
+		local ok = pcall(function()
+			text:SetFormattedText("%.0f%%", UnitHealthPercent(u, true, CurveConstants.ScaleTo100))
+		end)
+		if not ok then text:SetText("") end
+	else
+		text:SetText("")
+	end
+end
+
+-- Power into a bar, in the game's colour for the power type when it is readable.
+function K.PaintPower(bar, u)
+	if not u or not UnitExists(u) then bar:SetMinMaxValues(0, 1) bar:SetValue(0) return end
+	local _, token = UnitPowerType(u)
+	local col = token and not secret(token) and PowerBarColor and PowerBarColor[token]
+	local base = HB.THEME.power
+	if col then bar:SetStatusBarColor(col.r, col.g, col.b) else bar:SetStatusBarColor(base[1], base[2], base[3]) end
+	bar:SetMinMaxValues(0, UnitPowerMax(u))
+	bar:SetValue(UnitPower(u))
+end
+
+-- Out of range fades the frame to half; no unit dims it more; unknown range keeps it full.
+function K.PaintRange(f, u)
+	if not u then f:SetAlpha(0.45) return end
+	if u == "player" then f:SetAlpha(1) return end
+	local ok, inRange, checked = pcall(UnitInRange, u)
+	if not ok then f:SetAlpha(1) return end
+	if secret(inRange) then
+		if f.SetAlphaFromBoolean then pcall(f.SetAlphaFromBoolean, f, inRange, 1, 0.5) else f:SetAlpha(1) end
+	elseif checked == false or secret(checked) then
+		f:SetAlpha(1)
+	else
+		f:SetAlpha(inRange and 1 or 0.5)
+	end
+end
+
+-- ---------------------------------------------------------------- secure unit buttons
+-- Clique and other click-casting addons bind the frames listed in ClickCastFrames
+-- (also when they load after HaploBox: they read the table at load). HaploBox's own
+-- click-casting takes them back while it has bindings (ClickCast.lua).
+HB.ClickCastGiven = {}  -- frames HaploBox has listed there now
+local buttons = {}
+-- Called with each new button (fn(button)); filled by parts while they start.
+K.Created = {}
+
+-- Makes a SecureUnitButtonTemplate button a HaploBox unit button. Out of combat.
+function K.UnitButton(f)
+	f:RegisterForClicks("AnyUp")
+	-- only set here, never by a group header: a header button this code has not
+	-- set up has no click action
+	f:SetAttribute("type1", "target")
+	f:SetAttribute("*type2", "togglemenu")   -- right click: the unit's menu, like the game's frames
+	if HB.ClickCastOwnsFrames and HB.ClickCastOwnsFrames() then
+		f.hbTaken = true
+	else
+		ClickCastFrames = ClickCastFrames or {}
+		ClickCastFrames[f] = true
+		HB.ClickCastGiven[f] = true
+	end
+	buttons[#buttons + 1] = f   -- listed before the hooks run, so a later apply finds it
+	for _, fn in ipairs(K.Created) do
+		local ok, err = pcall(fn, f)
+		if not ok then HB.debug("unit button hook: " .. tostring(err)) end
+	end
+	return f
+end
+
+-- Every unit button made so far.
+function K.Buttons()
+	local out = {}
+	for i, f in ipairs(buttons) do out[i] = f end
+	return out
+end

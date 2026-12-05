@@ -13,6 +13,7 @@ Profiles.lua
 Style.lua
 Widgets.lua
 Unlock.lua
+UnitKit.lua
 Whispers.lua
 Alerts.lua
 Flights.lua

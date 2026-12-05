@@ -106,16 +106,8 @@ HB.DescribeClickBinding = describe
 -- HaploBox owns the clicks on its frames while this module runs with a binding.
 function HB.ClickCastOwnsFrames() return M.enabled and #list() > 0 end
 
-local function frames()
-	local out = {}
-	for _, r in ipairs(HB.AllPartyRows and HB.AllPartyRows() or {}) do
-		if not r.awayRow then
-			out[#out + 1] = r
-		end
-	end
-	for _, p in ipairs(HB.AllPetTiles and HB.AllPetTiles() or {}) do out[#out + 1] = p end
-	return out
-end
+-- HaploBox's unit buttons: team rows, Mini Heal pet tiles and every other kit button
+local function frames() return HB.Kit.Buttons() end
 
 local function clearOurs(f)
 	for _, key in ipairs(f.hbClickKeys or {}) do f:SetAttribute(key, nil) end
@@ -578,19 +570,12 @@ function M:OnEnable()
 	self:RegisterEvent("ADDON_LOADED", function(name) if name == "Clique" then apply() end end)
 	self:RegisterCallback("ProfileChanged", apply)
 	self:RegisterSlash("click", command, "list | add <1-5> [shift-ctrl-alt-] spell <name> | add <1-5> [mods] macro <text> | add <1-5> [mods] target | add <1-5> [mods] menu | remove <n> | clear - click-casting on HaploBox frames")
-	-- a row made later (the group header, a bigger team): bound like the others
-	table.insert(HB.RowHooks.create, function(r)
-		if r.awayRow then return end
+	-- a unit button made later (the group header, a bigger team, a pet tile, another
+	-- unit frame): bound like the others; spells on a pet tile go to the pet
+	table.insert(HB.Kit.Created, function(f)
 		if InCombatLockdown() then pending = true return end
 		local binds = list()
-		local own = #binds > 0
-		applyFrame(r, binds, own)
-	end)
-	-- the Mini Heal pet tiles: spells on a pet tile go to the pet
-	table.insert(HB.RowHooks.petCreate, function(p)
-		if InCombatLockdown() then pending = true return end
-		local binds = list()
-		applyFrame(p, binds, #binds > 0)
+		applyFrame(f, binds, #binds > 0)
 	end)
 	apply()
 	-- Blizzard's frames once the module counts as running (right after this start)

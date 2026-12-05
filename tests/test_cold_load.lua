@@ -99,6 +99,7 @@ local function coldLoad(offId)
 	for _, list in pairs(HB.RowHooks or {}) do
 		for _, fn in ipairs(list) do count(defined(fn), "rows") end
 	end
+	for _, fn in ipairs(HB.Kit.Created) do count(defined(fn), "rows") end
 	CreateFrame, hooksecurefunc, meta.__index = create, hook, index
 	return did, fileOf, registry
 end
@@ -131,5 +132,6 @@ test("the check sees what a part that is on does", function()
 	assert(((did["Party.lua"] or {}).frames or 0) > 0, "the team frame's frames are counted for its file")
 	assert(((did["Party.lua"] or {}).scripts or 0) > 0, "and its scripts")
 	assert(((did["Indicators.lua"] or {}).rows or 0) > 0, "row hooks count for the file that wrote them")
+	assert(((did["ClickCast.lua"] or {}).rows or 0) > 0, "unit button hooks count for the file that wrote them")
 	assert((registry.quests or 0) > 0, "registry calls count for their part")
 end)

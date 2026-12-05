@@ -98,7 +98,7 @@ local container, rows = nil, {}
 --   enable: once (no row), when the team frame module starts: timers of the add-ons
 -- HB.AddRowEvent(event, fn) calls fn(row, ...) for unit events of a shown row.
 -- Hooks only add textures and status bars; they never touch the secure row itself.
-HB.RowHooks = { create = {}, size = {}, refresh = {}, clear = {}, enable = {}, petCreate = {} }
+HB.RowHooks = { create = {}, size = {}, refresh = {}, clear = {}, enable = {} }
 local function runHooks(list, r, ...)
 	for _, fn in ipairs(HB.RowHooks[list]) do
 		local ok, err = pcall(fn, r, ...)
@@ -265,22 +265,8 @@ local function updateColors(r)
 end
 
 -- ---------------------------------------------------------------- rows
-local function solid(parent, layer, c)
-	local t = parent:CreateTexture(nil, layer)
-	t:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
-	return t
-end
-
-local function bar(parent, fg, bg)
-	local b = CreateFrame("StatusBar", nil, parent)
-	b:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-	b:SetStatusBarColor(fg[1], fg[2], fg[3])
-	b:SetMinMaxValues(0, 1)
-	b:SetValue(0)
-	b.back = solid(b, "BACKGROUND", bg)
-	b.back:SetAllPoints()
-	return b
-end
+local Kit = HB.Kit
+local solid, bar = Kit.Solid, Kit.Bar
 
 -- Name and health text: their font objects, scaled up on a tile taller than the one
 -- they were drawn for (h 0: main rows, the plain font objects).
@@ -347,29 +333,11 @@ end
 
 -- existing: a button the group header made (decorated here); plain: a row for a team
 -- member outside the group, which has nothing to click
--- Clique and other click-casting addons bind the frames listed in ClickCastFrames
--- (also when they load after HaploBox: they read the table at load). HaploBox's own
--- click-casting takes them back while it has bindings (ClickCast.lua).
-HB.ClickCastGiven = {}  -- frames HaploBox has listed there now
-local function giveToClickCasters(f)
-	if HB.ClickCastOwnsFrames and HB.ClickCastOwnsFrames() then f.hbTaken = true return end
-	ClickCastFrames = ClickCastFrames or {}
-	ClickCastFrames[f] = true
-	HB.ClickCastGiven[f] = true
-end
-
 local function createRow(i, existing, plain)
 	local r = existing or CreateFrame("Button", (plain and "HaploBoxAwayRow" or "HaploBoxPartyRow") .. i, container,
 		not plain and "SecureUnitButtonTemplate" or nil)
 	r.awayRow = plain or nil
-	if not plain then
-		r:RegisterForClicks("AnyUp")
-		-- only set here, never by the header: a header button this code has not
-		-- decorated has no click action
-		r:SetAttribute("type1", "target")
-		r:SetAttribute("*type2", "togglemenu")   -- right click: the unit's menu, like the game's frames
-		giveToClickCasters(r)
-	end
+	if not plain then Kit.UnitButton(r) end
 
 	r.bg = solid(r, "BACKGROUND", C.rowBg)
 	r.bg:SetPoint("TOPLEFT")
@@ -518,64 +486,14 @@ local function markStaleRows()
 end
 
 -- ---------------------------------------------------------------- updates
-local function safe(fn, ...)
-	local ok, v = pcall(fn, ...)
-	if ok and not secret(v) then return v end
-end
-
 local function updateHealth(r)
 	if r.stale then return end
-	local u = r.unit
-	if not u or not UnitExists(u) then
-		r.health:SetMinMaxValues(0, 1) r.health:SetValue(0)
-		r.pctText:SetText("")
-		return
-	end
-	if safe(UnitIsConnected, u) == false then r.pctText:SetText("|cff999999offline|r") r.health:SetValue(0) return end
-	if safe(UnitIsDeadOrGhost, u) then r.pctText:SetText("|cffff5555dead|r") r.health:SetValue(0) return end
-	local h, m = UnitHealth(u), UnitHealthMax(u)
-	r.health:SetMinMaxValues(0, m)
-	r.health:SetValue(h)
-	if mini() and HB.db.teamMiniDeficit then
-		-- missing health: plain numbers out of combat, the game's own number (display
-		-- only) when they are secret; else the percent below
-		if not secret(h) and not secret(m) then
-			r.pctText:SetText(m - h > 0 and ("-" .. (m - h)) or "")
-			return
-		elseif UnitHealthMissing and pcall(function()
-			local missing = UnitHealthMissing(u, true)
-			local su = C_StringUtil
-			-- secret: nothing at full health (no Lua comparison; both take secrets)
-			if su and su.TruncateWhenZero and su.WrapString then
-				r.pctText:SetFormattedText("%s", su.WrapString(su.TruncateWhenZero(missing), "-"))
-			else
-				r.pctText:SetFormattedText("-%d", missing)
-			end
-		end) then
-			return
-		end
-	end
-	if not secret(h) and not secret(m) then
-		r.pctText:SetText(m > 0 and (math.floor(h / m * 100 + 0.5) .. "%") or "")
-	elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
-		local ok = pcall(function()
-			r.pctText:SetFormattedText("%.0f%%", UnitHealthPercent(u, true, CurveConstants.ScaleTo100))
-		end)
-		if not ok then r.pctText:SetText("") end
-	else
-		r.pctText:SetText("")
-	end
+	Kit.PaintHealth(r.health, r.pctText, r.unit, mini() and HB.db.teamMiniDeficit)
 end
 
 local function updatePower(r)
 	if r.stale then return end
-	local u = r.unit
-	if not u or not UnitExists(u) then r.power:SetMinMaxValues(0, 1) r.power:SetValue(0) return end
-	local _, token = UnitPowerType(u)
-	local col = token and not secret(token) and PowerBarColor and PowerBarColor[token]
-	if col then r.power:SetStatusBarColor(col.r, col.g, col.b) else r.power:SetStatusBarColor(C.power[1], C.power[2], C.power[3]) end
-	r.power:SetMinMaxValues(0, UnitPowerMax(u))
-	r.power:SetValue(UnitPower(u))
+	Kit.PaintPower(r.power, r.unit)
 end
 
 local function updateStatus(r)
@@ -622,18 +540,7 @@ end
 -- unit: whose range counts (a pet tile fades with its owner); the row's own by default
 local function updateRange(r, unit)
 	if r.stale then return end
-	local u = unit or r.unit
-	if not u then r:SetAlpha(0.45) return end
-	if u == "player" then r:SetAlpha(1) return end
-	local ok, inRange, checked = pcall(UnitInRange, u)
-	if not ok then r:SetAlpha(1) return end
-	if secret(inRange) then
-		if r.SetAlphaFromBoolean then pcall(r.SetAlphaFromBoolean, r, inRange, 1, 0.5) else r:SetAlpha(1) end
-	elseif checked == false or secret(checked) then
-		r:SetAlpha(1)
-	else
-		r:SetAlpha(inRange and 1 or 0.5)
-	end
+	Kit.PaintRange(r, unit or r.unit)
 end
 
 local function updateFocus(r)
@@ -1161,10 +1068,7 @@ local function sizePet(p)
 	p:SetSize(petSize())
 end
 local function createPetTile(p)
-	p:RegisterForClicks("AnyUp")
-	p:SetAttribute("type1", "target")
-	p:SetAttribute("*type2", "togglemenu")
-	giveToClickCasters(p)
+	Kit.UnitButton(p)
 	p.petTile = true
 	p.bg = solid(p, "BACKGROUND", C.rowBg)
 	p.bg:SetAllPoints()
@@ -1203,11 +1107,10 @@ local function createPetHeader()
 		if not c then h:Hide() wipe(petKids) petHeader = false return false end
 		petKids[i] = c
 	end
-	for _, c in ipairs(petKids) do createPetTile(c) runHooks("petCreate", c) end
+	for _, c in ipairs(petKids) do createPetTile(c) end
 	petHeader = h
 	return h
 end
-function HB.AllPetTiles() return petKids end
 
 local function hidePets()
 	if not petHeader then return end
