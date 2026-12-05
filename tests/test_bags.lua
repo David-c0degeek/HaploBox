@@ -574,6 +574,115 @@ test("an offline slot's edge takes its quality colour", function()
 	ITEM_QUALITY_COLORS = nil
 end)
 
+local function shownTitles(w)
+	local out = {}
+	for _, t in ipairs(w.titles) do if t:IsShown() then out[#out + 1] = t:GetText() end end
+	return table.concat(out, ",")
+end
+local function categoryItems()
+	W.sizes = { [0] = 6, [1] = 3 }
+	W.items = {
+		["0:1"] = { itemID = 118, stackCount = 2, iconFileID = 1, quality = 1, itemName = "Potion", hyperlink = "item:118" },
+		["0:2"] = { itemID = 50, stackCount = 1, iconFileID = 1, quality = 2, itemName = "Sword", hyperlink = "item:50" },
+		["0:3"] = { itemID = 51, stackCount = 1, iconFileID = 1, quality = 3, itemName = "Axe", hyperlink = "item:51" },
+		["0:4"] = { itemID = 52, stackCount = 1, iconFileID = 1, quality = 0, itemName = "Broken Sword", hyperlink = "item:52" },
+		["1:1"] = { itemID = 2589, stackCount = 5, iconFileID = 1, quality = 1, itemName = "Linen Cloth", hyperlink = "item:2589" },
+	}
+	local class = { [118] = 0, [50] = 2, [51] = 2, [52] = 2, [2589] = 7 }
+	C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, class[tonumber(id) or tonumber(tostring(id):match("%d+"))] end
+end
+
+test("categories: items under titles by kind, best quality first, junk apart, one empty slot per bag", function()
+	categoryItems()
+	forever({ bagLayout = "categories", bagColumns = "8" })
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	eq(shownTitles(w), "Equipment (2),Consumables (1),Trade goods (1),Junk (1),Empty (4)", "sections in order")
+	local axe, sword = slot(0, 3), slot(0, 2)
+	eq(axe.bagAttr .. ":" .. axe.slot, "0:3", "the game's button keeps its bag and slot")
+	assert(axe.point[4] < sword.point[4], "the better item first")
+	eq(slot(0, 5).hbFree:GetText(), 2, "the backpack's empty target carries its 2 free slots")
+	eq(slot(1, 2).hbFree:GetText(), 2, "bag 1 has its own empty target")
+	local s6 = slot(0, 6)
+	eq(s6 == nil or not s6:IsShown(), true, "the other empty slots are not shown")
+	HB.SetOption("bagLayout", "one")
+	advance(0)
+	eq(shownTitles(w), "", "titles gone in one grid")
+	eq(slot(0, 6):IsShown(), true, "every slot back")
+	eq(slot(0, 5).hbFree:GetText(), "", "no free count in the grid")
+	C_Item.GetItemInfoInstant = nil
+end)
+
+test("categories hold still while an item is on the cursor, and lay out again when it is let go", function()
+	categoryItems()
+	local holding = false
+	CursorHasItem = function() return holding end
+	forever({ bagLayout = "categories", bagColumns = "8" })
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	local target = slot(0, 5)   -- the backpack's empty target
+	local place = target.point[4] .. "," .. target.point[5]
+	holding = true
+	W.items["0:5"] = W.items["0:1"]   -- the potion moves there while held
+	W.items["0:1"] = nil
+	fire("ITEM_LOCK_CHANGED", 0, 1)
+	advance(0)
+	eq(target:IsShown(), true, "the drop target stays")
+	eq(target.point[4] .. "," .. target.point[5], place, "in its place")
+	holding = false
+	fire("CURSOR_CHANGED")
+	advance(0)
+	eq(shownTitles(w), "Equipment (2),Consumables (1),Trade goods (1),Junk (1),Empty (4)", "laid out again")
+	-- a window opened while an item is held still gets its first layout
+	w:Hide()
+	holding = true
+	OpenAllBags()
+	advance(0)
+	eq(shownTitles(w), "Equipment (2),Consumables (1),Trade goods (1),Junk (1),Empty (4)", "first layout while held")
+	-- another character's view never reuses the live placements
+	HaploBoxItems = { format = 1, chars = { Elya = { bags = { [0] = { [1] = "50" } }, scanned = { bags = 1 } } } }
+	HB.Test.BagView("Bags", "Elya")
+	eq(shownTitles(w), "Equipment (1)", "offline categories, no empty section")
+	CursorHasItem, C_Item.GetItemInfoInstant = nil, nil
+end)
+
+test("categories: an unreadable slot stays reachable and never counts as free", function()
+	W.sizes = { [0] = 2 }
+	forever({ bagLayout = "categories" })
+	local get = C_Container.GetContainerItemInfo
+	C_Container.GetContainerItemInfo = function(bag, s) if s == 1 then error("not loaded") end return get(bag, s) end
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	eq(shownTitles(w), "Other (1),Empty (1)", "the unreadable slot under Other, one free")
+	eq(slot(0, 1):IsShown(), true, "reachable")
+	eq(slot(0, 1).hbFree:GetText(), "", "no free count on it")
+	eq(slot(0, 2).hbFree:GetText(), 1, "the real empty slot is the target")
+end)
+
+test("categories: reopening while an item is held lays out afresh", function()
+	categoryItems()
+	local holding = false
+	CursorHasItem = function() return holding end
+	forever({ bagLayout = "categories", bagColumns = "8" })
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	eq(slot(0, 5).hbFree:GetText(), 2, "two free in the backpack")
+	CloseAllBags()
+	advance(0)
+	W.items["0:5"] = { itemID = 118, stackCount = 1, iconFileID = 1, quality = 1, itemName = "Potion", hyperlink = "item:118" }
+	holding = true
+	OpenAllBags()
+	advance(0)
+	eq(slot(0, 5).hbFree:GetText(), "", "the filled slot no longer advertises free slots")
+	eq(slot(0, 6):IsShown(), true, "the real empty slot is shown")
+	eq(slot(0, 6).hbFree:GetText(), 1, "with its count")
+	CursorHasItem, C_Item.GetItemInfoInstant = nil, nil
+end)
+
 test("the bag window's Find button opens the item search", function()
 	forever()
 	local bags = HB.Test.BagWindows().Bags

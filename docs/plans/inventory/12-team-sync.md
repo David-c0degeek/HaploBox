@@ -11,7 +11,7 @@ Item data reaches the team: digests, requests and chunks go only to accepted tea
 
 ## Boxes
 - [x] **12.1** (agent) Sync with tests, including an outsider in a mixed party who receives nothing.
-- [ ] **12.2** (product-owner) Five toons grouped: each sees the others' items after a change.
+- [x] **12.2** (product-owner) Five toons grouped: each sees the others' items after a change.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

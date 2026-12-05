@@ -11,7 +11,7 @@ Item tooltips list who has the item and where (mock-up D:/repos/HaploBox/concept
 
 ## Boxes
 - [x] **13.1** (agent) Tooltip lines and search window; tests.
-- [ ] **13.2** (product-owner) In game: tooltip lines and search match the data; switch Syndicator off after the check.
+- [x] **13.2** (product-owner) In game: tooltip lines and search match the data; switch Syndicator off after the check.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

@@ -13,7 +13,7 @@ Desk merges every account's item data from the SavedVariables files into each ac
 ## Boxes
 - [x] **14.1** (product-owner) Decide when Desk may write SavedVariables (for example only while no client is running). Decided 2026-12-05: only while no WoW client runs, backup and atomic replace, item data only, read back (D008).
 - [x] **14.2** (agent) Pre-mortem; merge with tests; never writes while a client could overwrite the file.
-- [ ] **14.3** (product-owner) After a merge and login: each toon sees every account's items (set WtfFolder in settings.json, or start Desk with one client and close all clients; app.log says "item merge: <account> got N characters").
+- [x] **14.3** (product-owner) After a merge and login: each toon sees every account's items (set WtfFolder in settings.json, or start Desk with one client and close all clients; app.log says "item merge: <account> got N characters").
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

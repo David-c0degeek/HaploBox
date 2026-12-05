@@ -25,7 +25,7 @@ local M = HB.NewModule("bags", {
 	default = false,
 	defaults = {
 		bagColumns = "10",  -- slots per row in the bag and bank windows
-		bagLayout = "one",  -- "one": every bag's slots in one grid; "split": each bag starts a row
+		bagLayout = "one",  -- "one": one grid; "split": each bag starts a row; "categories": by kind
 		bagSearch = true,       -- a search row that dims the slots that do not match
 		bagGoldTooltip = true,  -- every character's gold when hovering the gold
 		bagSlotColors = true,   -- empty slots tinted by bag kind, set marks, quality edges offline
@@ -36,8 +36,8 @@ local M = HB.NewModule("bags", {
 			{ "bagColumns", "cycle", "Slots per row", choices = { "8", "10", "12", "14", "16" }, range = { 4, 24 },
 				text = { ["8"] = "8", ["10"] = "10", ["12"] = "12", ["14"] = "14", ["16"] = "16" },
 				help = "In the bag window and the bank window." },
-			{ "bagLayout", "cycle", "Bag layout", choices = { "one", "split" },
-				text = { one = "One grid", split = "Each bag on its own rows" },
+			{ "bagLayout", "cycle", "Bag layout", choices = { "one", "split", "categories" },
+				text = { one = "One grid", split = "Each bag on its own rows", categories = "Categories" },
 				help = "In the bag window and the bank window (each bank tab counts as a bag)." },
 			{ "bagSearch", "toggle", "Search row in the bag and bank windows" },
 			{ "bagGoldTooltip", "toggle", "Every character's gold when hovering the gold" },
@@ -48,7 +48,7 @@ local M = HB.NewModule("bags", {
 })
 
 local SIZE, GAP, PAD, HEAD, FOOT = 37, 4, 8, 30, 24
-local SEARCH_H, STRIP_H, DIM = 24, 36, 0.25
+local SEARCH_H, STRIP_H, DIM, TITLE_H = 24, 36, 0.25, 16
 
 local function CC() return C_Container or {} end
 local function numSlots(bag) return HB.ContainerSlots(bag) or 0 end
@@ -75,10 +75,10 @@ local function columns()
 	return HB.Clamp(tonumber(HB.Option("bagColumns")), 4, 24, 10)
 end
 
--- grid position of the n-th slot (from 0) of a group that starts on row r
-local function cell(content, b, row, col)
+-- a slot at column col, y pixels below the top of the grid
+local function cellAt(content, b, y, col)
 	b:ClearAllPoints()
-	b:SetPoint("TOPLEFT", content, "TOPLEFT", col * (SIZE + GAP), -row * (SIZE + GAP))
+	b:SetPoint("TOPLEFT", content, "TOPLEFT", col * (SIZE + GAP), -y)
 	b:SetSize(SIZE, SIZE)
 end
 
@@ -120,6 +120,8 @@ local function extras(b)
 	b.hbSet:SetTextColor(0.45, 0.75, 1)
 	b.hbTint = b:CreateTexture(nil, "ARTWORK", nil, -1)
 	b.hbTint:SetAllPoints()
+	b.hbFree = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	b.hbFree:SetPoint("CENTER")
 	return b
 end
 
@@ -335,6 +337,93 @@ local function offlineGroups(w, key)
 	return out, data
 end
 
+-- ---------------------------------------------------------------- categories
+local categorize
+local CATEGORIES = { "Quest", "Equipment", "Consumables", "Trade goods", "Recipes", "Bags", "Keys", "Other", "Junk" }
+local BY_CLASS = { [0] = "Consumables", [1] = "Bags", [2] = "Equipment", [4] = "Equipment", [5] = "Trade goods",
+	[7] = "Trade goods", [9] = "Recipes", [12] = "Quest", [13] = "Keys" }
+
+local function classOf(id)
+	local instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+	if not (id and instant) then return nil end
+	local r = { pcall(instant, id) }
+	return r[1] and type(r[7]) == "number" and r[7] or nil
+end
+
+-- Sections of the cells: the items by category (quality high to low, then name,
+-- then id), then one empty slot per bag that has free slots, carrying its free count
+-- (live only, so every bag stays a drop target).
+categorize = function(cells, offline)
+	local by, empties, emptyOf = {}, {}, {}
+	for _, c in ipairs(cells) do
+		local id, quality, name, quest, unknown
+		if offline then
+			id = HB.ParseItemEntry(c.entry)
+			if id then name, quality = itemInfo(id) end
+		else
+			local ok, info = pcall(CC().GetContainerItemInfo, c.bag, c.slot)
+			-- a slot that cannot be read is not free: it stays reachable under Other
+			unknown = not ok or (info ~= nil and type(info) ~= "table")
+			info = ok and type(info) == "table" and info or nil
+			if info then
+				id = not HB.secret(info.itemID) and type(info.itemID) == "number" and info.itemID or nil
+				if not id then unknown = true end
+				quality = not HB.secret(info.quality) and info.quality or nil
+				name = type(info.itemName) == "string" and not HB.secret(info.itemName) and info.itemName or nil
+				local okQ, q = pcall(CC().GetContainerItemQuestInfo, c.bag, c.slot)
+				quest = okQ and type(q) == "table" and q.isQuestItem == true
+			end
+		end
+		if unknown then
+			c.sortQ, c.sortName, c.sortId = -1, "", 0
+			by.Other = by.Other or {}
+			table.insert(by.Other, c)
+		elseif id then
+			local cat = (quality == 0 and "Junk") or (quest and "Quest") or BY_CLASS[classOf(id)] or "Other"
+			c.sortQ, c.sortName, c.sortId = quality or -1, name or "", id
+			by[cat] = by[cat] or {}
+			table.insert(by[cat], c)
+		elseif not offline then
+			local e = emptyOf[c.bag]
+			if e then e.free = e.free + 1
+			else
+				c.free = 1
+				emptyOf[c.bag] = c
+				empties[#empties + 1] = c
+			end
+		end
+	end
+	local out = {}
+	for _, cat in ipairs(CATEGORIES) do
+		local list = by[cat]
+		if list then
+			table.sort(list, function(a, b)
+				if a.sortQ ~= b.sortQ then return a.sortQ > b.sortQ end
+				if a.sortName ~= b.sortName then return a.sortName < b.sortName end
+				if a.sortId ~= b.sortId then return a.sortId < b.sortId end
+				if a.bag ~= b.bag then return a.bag < b.bag end
+				return a.slot < b.slot
+			end)
+			out[#out + 1] = { title = cat .. " (" .. #list .. ")", cells = list }
+		end
+	end
+	if #empties > 0 then
+		local free = 0
+		for _, e in ipairs(empties) do free = free + e.free end
+		out[#out + 1] = { title = "Empty (" .. free .. ")", cells = empties }
+	end
+	return out
+end
+
+local function sectionTitle(w, i)
+	local t = w.titles[i]
+	if not t then
+		t = w.content:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
+		w.titles[i] = t
+	end
+	return t
+end
+
 local function footer(w, data)
 	if w.viewing == myKey() and not w.offline then
 		if w.id ~= "Bank" then
@@ -360,48 +449,85 @@ local function redraw(w)
 	w.needsLayout = nil
 	local groups, data
 	if offline then groups, data = offlineGroups(w, w.viewing) else groups = liveGroups(w) end
-	-- every bag (every bank tab) in one scrolling grid; "split" starts each on a new row
+	-- every bag (every bank tab) in one scrolling grid; "split" starts each on a new row;
+	-- "categories" groups the items under titles
 	local cols = columns()
 	local width = math.max(cols, 8) * (SIZE + GAP) - GAP + PAD * 2 + 10
-	local split = HB.Option("bagLayout") == "split"
-	local used = {}
-	local row, run, plainN = 0, 0, 0   -- run: slots placed since row
+	local layout = HB.Option("bagLayout")
+	local viewKey = tostring(w.viewing) .. "|" .. tostring(layout) .. "|" .. tostring(offline)
+	-- an item on the cursor keeps the categories where they are, so the slot it was
+	-- picked up over is still the drop target; the cursor clearing lays them out again
+	if layout == "categories" and not offline and w.placedKey == viewKey and w.used
+		and CursorHasItem and CursorHasItem() then
+		for b in pairs(w.used) do
+			drawLive(b, w)
+			dressLive(w, b, b.hbBag, b.hbSlot)
+			b.hbFree:SetText(b.hbFreeCount or "")
+		end
+		applyAlpha(w)
+		footer(w, data)
+		return
+	end
+	local cells = {}
 	for _, g in ipairs(groups) do
-		if split and run > 0 then row, run = row + math.ceil(run / cols), 0 end
 		for slot = 1, g.n do
-			local col = run % cols
-			local r = row + math.floor(run / cols)
+			cells[#cells + 1] = { bag = g.bag, slot = slot, entry = g.entries and g.entries[slot], first = slot == 1 }
+		end
+	end
+	local sections
+	if layout == "categories" then sections = categorize(cells, offline)
+	else sections = { { cells = cells, split = layout == "split" } } end
+	local used, plainN, titleN, y = {}, 0, 0, 0
+	local STEP = SIZE + GAP
+	for _, sec in ipairs(sections) do
+		if sec.title then
+			titleN = titleN + 1
+			local t = sectionTitle(w, titleN)
+			t:ClearAllPoints()
+			t:SetPoint("TOPLEFT", w.content, "TOPLEFT", 0, -y)
+			t:SetText(sec.title)
+			t:Show()
+			y = y + TITLE_H
+		end
+		local run = 0
+		for _, c in ipairs(sec.cells) do
+			if sec.split and c.first and run > 0 then y, run = y + math.ceil(run / cols) * STEP, 0 end
+			local col, cy = run % cols, y + math.floor(run / cols) * STEP
 			run = run + 1
+			local b
 			if offline then
 				plainN = plainN + 1
-				local b = plainButton(w, plainN)
-				local id, count, link = HB.ParseItemEntry(g.entries[slot])
+				b = plainButton(w, plainN)
+				local id, count, link = HB.ParseItemEntry(c.entry)
 				b.link = link
 				b.icon:SetTexture(id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or nil)
 				b.count:SetText(count and count > 1 and count or "")
-				cell(w.content, b, r, col)
-				b:Show()
-				used[b] = true
 				local name, quality = nil, nil
 				if id then name, quality = itemInfo(id) end
-				dress(w, b, g.bag, link, name, quality, false)
+				dress(w, b, c.bag, link, name, quality, false)
 			else
-				local b = liveButton(w, g.bag, slot)
+				b = liveButton(w, c.bag, c.slot)
 				if b then
-					cell(w.content, b, r, col)
-					b:Show()
-					used[b] = true
 					drawLive(b, w)
-					dressLive(w, b, g.bag, slot)
+					dressLive(w, b, c.bag, c.slot)
 				else
 					w.needsLayout = true
 				end
 			end
+			if b then
+				b.hbSlot, b.hbFreeCount = c.slot, c.free
+				b.hbFree:SetText(c.free or "")
+				cellAt(w.content, b, cy, col)
+				b:Show()
+				used[b] = true
+			end
 		end
+		y = y + math.ceil(run / cols) * STEP
 	end
-	row = row + math.ceil(run / cols)
+	for i = titleN + 1, #w.titles do w.titles[i]:Hide() end
 	hideUnused(w, used)
 	w.used = used
+	w.placedKey = viewKey
 	applyAlpha(w)
 	-- a slot that has no button yet waits for the end of combat
 	if w.needsLayout then HB.AfterCombat("bags:" .. w.id, function() redraw(w) end) end
@@ -430,7 +556,7 @@ local function redraw(w)
 			applyAlpha(w)
 		end
 	end
-	local gridH = math.max(row, 1) * (SIZE + GAP) - GAP
+	local gridH = math.max(y - GAP, SIZE)
 	local gridW = math.max(cols, 8) * (SIZE + GAP) - GAP
 	w.content:SetSize(gridW, gridH)
 	w.scroll:ClearAllPoints()
@@ -614,7 +740,7 @@ end
 local function newWindow(id, title, posKey, defaultPoint)
 	local w = CreateFrame("Frame", "HaploBox" .. id .. "Window", UIParent)
 	w.id, w.posKey, w.defaultPoint = id, posKey, defaultPoint
-	w.holders, w.plain, w.live = {}, {}, {}
+	w.holders, w.plain, w.live, w.titles = {}, {}, {}, {}
 	w:SetFrameStrata("HIGH")
 	w:SetClampedToScreen(true)
 	w:EnableMouse(true)
@@ -660,6 +786,7 @@ local function newWindow(id, title, posKey, defaultPoint)
 	w.search:HookScript("OnTextChanged", function() redraw(w) end)
 	w.search:Hide()
 	w:SetScript("OnShow", function(self)
+		self.placedKey = nil   -- a fresh layout on every open, even with an item held
 		HB.Unlock.PlaceWindow(self)
 		redraw(self)
 	end)
@@ -815,6 +942,8 @@ function M:OnEnable()
 		self:RegisterEvent(e, queueRefresh)
 	end
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", queueRefresh)
+	-- the categories lay out again once the cursor lets go of an item
+	self:RegisterEvent("CURSOR_CHANGED", function() if not (CursorHasItem and CursorHasItem()) then queueRefresh() end end)
 	-- names and levels the game loads later (search, item level, quality edges)
 	self:RegisterEvent("ITEM_DATA_LOAD_RESULT", function(id) if asked[id] then queueRefresh() end end)
 	self:RegisterCallback("ProfileChanged", function() for _, w in pairs(windows) do HB.Unlock.PlaceWindow(w) end queueRefresh() end)
