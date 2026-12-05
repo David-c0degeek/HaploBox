@@ -242,13 +242,6 @@ local function redraw()
 	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 end
 
-local function partsDiffer()
-	for _, m in ipairs(HB.modules) do
-		if HB.IsModuleOn(m.id) ~= m.enabled then return true end
-	end
-	return false
-end
-
 -- the settings' values now, to see afterwards which ones changed
 local function values()
 	local out = {}
@@ -268,7 +261,7 @@ local function settle(before)
 		end
 	end
 	redraw()
-	return partsDiffer() and ": parts switched on or off, |cffffff00/reload|r to apply" or ""
+	return HB.ModulesWaitReload() and ": parts switched on or off, |cffffff00/reload|r to apply" or ""
 end
 
 local function use(name, reason)

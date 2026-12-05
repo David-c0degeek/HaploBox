@@ -845,12 +845,6 @@ local function buildPage(page)
 	return pane
 end
 
--- a part switched since the last /reload
-local function reloadPending()
-	for _, m in ipairs(HB.modules) do if HB.IsModuleOn(m.id) ~= m.enabled then return true end end
-	return false
-end
-
 -- Sidebar rows: the open page has an accent bar and accent text. A part's dot is
 -- accent while on, grey while off, amber while a switch waits for /reload.
 local function refreshSide()
@@ -876,7 +870,7 @@ end
 
 local function refresh()
 	if not win then return end
-	local pending = reloadPending()
+	local pending = HB.ModulesWaitReload()
 	win.status:SetText(HB.SettingsDeferred() and "|cffffaa00In combat: team frame changes wait|r"
 		or pending and "|cffffaa00Parts switched on or off: reload to apply|r" or "")
 	win.reload.highlight = pending

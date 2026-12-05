@@ -39,7 +39,7 @@ local function spellOf(item)
 	if T and T.Spell ~= nil and info.itemType ~= T.Spell then return nil end
 	local id = info.spellID
 	if type(id) ~= "number" or HB.secret(id) then return nil end
-	local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id) or info.name
+	local name = HB.SpellName(id) or info.name
 	if type(name) ~= "string" or HB.secret(name) or name == "" then return nil end
 	return name, id
 end

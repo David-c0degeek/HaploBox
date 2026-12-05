@@ -1,3 +1,4 @@
+-- Shared game readers in Core: item info, spell names, parts waiting for /reload.
 -- The shared item info: the game is asked to load an item once per session, the
 -- loading state is shared by every part, and the answer notifies them.
 
@@ -54,4 +55,39 @@ test("the item class comes from the instant info, nil when unreadable", function
 	eq(c .. "," .. s, "2,7", "class and subclass")
 	eq(HB.ItemClass(1), nil, "unreadable")
 	C_Item.GetItemInfoInstant = nil
+end)
+
+test("a spell name: C_Spell first, then GetSpellInfo; secret, empty or thrown answers are unreadable", function()
+	start()
+	C_Spell = C_Spell or {}
+	local old, oldInfo = C_Spell.GetSpellName, GetSpellInfo
+	C_Spell.GetSpellName = function(id) if id == 1 then return "Flash Heal" end if id == 2 then error("no") end if id == 3 then return "" end end
+	GetSpellInfo = function(id) if id == 2 or id == 3 then return "Renew" end end
+	eq(HB.SpellName(1), "Flash Heal", "C_Spell")
+	eq(HB.SpellName(2), "Renew", "C_Spell threw: GetSpellInfo")
+	eq(HB.SpellName(3), "Renew", "empty: GetSpellInfo")
+	eq(HB.SpellName(4), nil, "neither knows it")
+	W.secrets = { secretId = true, ["Secret Name"] = true }
+	eq(HB.SpellName("secretId"), nil, "a secret id")
+	C_Spell.GetSpellName = function() return "Secret Name" end
+	GetSpellInfo = nil
+	eq(HB.SpellName(1), nil, "a secret name")
+	W.secrets = nil
+	C_Spell.GetSpellName, GetSpellInfo = old, oldInfo
+end)
+
+test("a part waits for /reload while its saved switch differs from how it was loaded, either way", function()
+	start()
+	eq(HB.ModulesWaitReload(), false, "as loaded")
+	HB.SetModuleOn("probeItems", false)
+	eq(HB.ModulesWaitReload(), true, "on to off")
+	HB.SetModuleOn("probeItems", true)
+	eq(HB.ModulesWaitReload(), false, "switched back before reload")
+	local off
+	for _, m in ipairs(HB.modules) do if not m.enabled then off = m.id break end end
+	assert(off, "a part that loaded off")
+	HB.SetModuleOn(off, true)
+	eq(HB.ModulesWaitReload(), true, "off to on")
+	HB.SetModuleOn(off, false)
+	eq(HB.ModulesWaitReload(), false, "back again")
 end)

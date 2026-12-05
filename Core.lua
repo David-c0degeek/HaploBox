@@ -752,6 +752,19 @@ function HB.ItemClass(item)
 	return itemNum(classID), itemNum(subclassID)
 end
 
+-- A spell's name, nil when the id or every answer is unreadable (secret, empty or
+-- not a string); C_Spell first, then GetSpellInfo.
+function HB.SpellName(id)
+	if secret(id) or id == nil then return nil end   -- secret first: no comparison on it
+	for _, get in ipairs({ C_Spell and C_Spell.GetSpellName or false, GetSpellInfo or false }) do
+		if get then
+			local ok, n = pcall(get, id)
+			if ok and type(n) == "string" and not secret(n) and n ~= "" then return n end
+		end
+	end
+	return nil
+end
+
 local AMMO_WEAPONS = { [2] = true, [3] = true, [18] = true }  -- weapon subclasses
 local function slotId(name)
 	if not GetInventorySlotInfo then return nil end
@@ -1430,6 +1443,14 @@ function HB.IsModuleOn(id)
 	local v = HB.db and HB.db.modules and HB.db.modules[id]
 	if v == nil then return m.default end
 	return v == true
+end
+
+-- Is any part's saved switch different from how it was loaded (a /reload applies it)
+function HB.ModulesWaitReload()
+	for _, m in ipairs(modules) do
+		if HB.IsModuleOn(m.id) ~= m.enabled then return true end
+	end
+	return false
 end
 
 function HB.SetModuleOn(id, on)

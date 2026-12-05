@@ -116,16 +116,7 @@ local function petKnown(id)
 	return false
 end
 
-local function spellName(id)
-	if C_Spell and C_Spell.GetSpellName then
-		local ok, n = pcall(C_Spell.GetSpellName, id)
-		if ok and type(n) == "string" then return n end
-	end
-	if GetSpellInfo then
-		local ok, n = pcall(GetSpellInfo, id)
-		if ok and type(n) == "string" then return n end
-	end
-end
+local spellName = HB.SpellName
 
 -- This character's cures: a list of { name, types, button = {prefix, n, label} }
 -- and the set of types it can remove. Read out of combat only.

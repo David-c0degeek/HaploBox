@@ -466,10 +466,7 @@ end
 
 -- gather: the player's own Herb Gathering or Mining cast, matched by cast GUID
 local GATHER = {}
-local function spellName(id)
-	if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
-	if GetSpellInfo then return (GetSpellInfo(id)) end
-end
+local spellName = HB.SpellName
 local function gatherKind(id)
 	local n = id and spellName(id)
 	if not n then return end

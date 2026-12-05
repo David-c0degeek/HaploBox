@@ -35,13 +35,7 @@ local SUPPORTED_IDS = { 2050, 2054, 2060, 2061, 5185, 8936, 331, 8004, 635, 1975
 local supported
 local secret = HB.secret
 local function plain(v) return not secret(v) and v ~= nil end   -- secret first
-local function spellName(id)
-	if not plain(id) then return nil end
-	local n
-	if C_Spell and C_Spell.GetSpellName then n = C_Spell.GetSpellName(id)
-	elseif GetSpellInfo then n = (GetSpellInfo(id)) end
-	if type(n) == "string" and not secret(n) then return n end
-end
+local spellName = HB.SpellName
 -- a size usable in arithmetic: a plain finite positive number
 local function goodSize(v)
 	return HB.Finite(v) ~= nil and v > 0 and v < 1000000

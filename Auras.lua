@@ -88,16 +88,7 @@ end
 -- Ids a client does not know are skipped.
 local HOT_IDS = { 139, 774, 8936, 33763, 48438, 61295 }
 local builtinHots
-local function spellName(id)
-	if C_Spell and C_Spell.GetSpellName then
-		local ok, n = pcall(C_Spell.GetSpellName, id)
-		if ok and type(n) == "string" then return n end
-	end
-	if GetSpellInfo then
-		local ok, n = pcall(GetSpellInfo, id)
-		if ok and type(n) == "string" then return n end
-	end
-end
+local spellName = HB.SpellName
 local function HotNames()
 	if HB.db.teamHotNames ~= "" then return HB.db.teamHotNames end
 	if not builtinHots then

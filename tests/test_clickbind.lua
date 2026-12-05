@@ -269,3 +269,13 @@ test("the Menu tile binds the unit menu like a spell", function()
 	eq(m.label.text, "|cff33ff99S-R|r", "the tile shows it")
 	W.shift = false
 end)
+
+test("a spell the game names nowhere still binds by its spellbook name", function()
+	setup()
+	C_Spell.GetSpellName = function() return nil end
+	GetSpellInfo = function() error("gone") end
+	HB.StartClickBind()
+	click(2061, "RightButton")
+	eq(binds(), "2=Flash Heal", "the spellbook entry's name")
+	GetSpellInfo = nil
+end)
