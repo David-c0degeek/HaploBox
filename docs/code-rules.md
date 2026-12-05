@@ -37,6 +37,7 @@ checks the ones a tool can check; the review checks the rest.
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |
+| This character's item data key; which bags, bank tabs and account bank tabs exist; can it see the account bank | `HB.CharKey()`, `HB.BagContainers()`, `HB.BankContainers()`, `HB.AccountBankContainers()`, `HB.AccountBankShown()` | Items.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
 | A member's role, the team order | `HB.RoleOf(name)`, `HB.TeamOrder()` | Core.lua, Party.lua |

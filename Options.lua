@@ -50,6 +50,7 @@ local SECTIONS = {
 			help = "Shots left, for the leader's alert and the team frame. The count reaches the leader within about 5 seconds." },
 	} },
 	{ id = "give", title = "Amounts to give" },
+	{ id = "bags", title = "Bags" },
 	{ id = "quests", title = "Quests & travel" },
 	{ id = "whispers", title = "Whispers" },
 	{ id = "sounds", title = "Sounds", sounds = {

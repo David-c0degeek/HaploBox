@@ -1,0 +1,269 @@
+-- Bag window: the game's own item buttons for live slots, plain ones offline, and the
+-- game's open and close state followed both ways.
+
+local made = {}
+local realCreate = CreateFrame
+CreateFrame = function(kind, name, parent, template)
+	local f = realCreate(kind, name, parent, template)
+	f.template = template
+	if template == "ContainerFrameItemButtonTemplate" then
+		f.SetBagID = function(self, b) self.bagAttr = b end
+		f.GetBagID = function(self) return self.bagAttr end
+		f.SetID = function(self, i) self.slot = i end
+		f.GetID = function(self) return self.slot end
+		f.UpdateExtended = function(self) self.drawn = (self.drawn or 0) + 1 end
+	elseif template == "CamelotBankItemButtonTemplate" then
+		f.Init = function(self, t, tab, slot) self.init = { t, tab, slot } end
+		f.Refresh = function(self) self.refreshed = (self.refreshed or 0) + 1 end
+	end
+	made[#made + 1] = f
+	return f
+end
+
+-- the game's bag frames and functions: W.open = bags open
+local function blizzard()
+	W.open = false
+	for i = 1, 3 do _G["ContainerFrame" .. i] = realCreate("Frame", "ContainerFrame" .. i, UIParent) end
+	NUM_CONTAINER_FRAMES = 3
+	IsBagOpen = function() return W.open end
+	ToggleAllBags = function() W.open = not W.open ContainerFrame1:SetShown(W.open) end
+	CloseAllBags = function() W.open = false ContainerFrame1:Hide() end
+	OpenAllBags = function() W.open = true ContainerFrame1:Show() end
+	BankFrame = realCreate("Frame", "BankFrame", UIParent)
+	C_Bank = {
+		CanViewBank = function(t) return t == Enum.BankType.Account and W.accountBank end,
+		CloseBankFrame = function() W.bankClosedBy = "addon" end,
+	}
+end
+
+local function forever(db)
+	WOW_PROJECT_CAMELOT, WOW_PROJECT_ID = 5, 5
+	Enum.BagIndex = { Keyring = -1, Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4, ReagentBag = 5 }
+	for i = 1, 9 do
+		Enum.BagIndex["CharacterBankTab_" .. i] = 5 + i
+		Enum.BagIndex["AccountBankTab_" .. i] = 14 + i
+	end
+	Enum.BankType = { Character = 0, Account = 2 }
+	W.sizes = W.sizes or { [0] = 4 }
+	C_Container = C_Container or {}
+	C_Container.GetContainerNumSlots = function(bag) return W.sizes[bag] or 0 end
+	C_Container.GetContainerItemInfo = function(bag, slot) return W.items and W.items[bag .. ":" .. slot] end
+	C_Container.GetContainerNumFreeSlots = function() return 0 end
+	blizzard()
+	db = db or {}
+	db.modules = db.modules or { bags = true }
+	login(db, standardTeam("Haplo"))
+	-- the stub frames do not run show and hide scripts; the windows here do
+	for _, w in pairs(HB.Test.BagWindows()) do
+		w.Show = function(self)
+			if self.shown == false then
+				self.shown = true
+				if self.scripts and self.scripts.OnShow then self.scripts.OnShow(self) end
+			end
+		end
+		w.Hide = function(self)
+			if self.shown ~= false then
+				self.shown = false
+				for _, fn in ipairs(self.hooks and self.hooks.OnHide or {}) do fn(self) end
+			end
+		end
+	end
+end
+
+local function bagButtons()
+	local out = {}
+	for _, f in ipairs(made) do if f.template == "ContainerFrameItemButtonTemplate" and f.bagAttr then out[#out + 1] = f end end
+	return out
+end
+
+test("off by default: the game's bags are left alone", function()
+	blizzard()
+	WOW_PROJECT_CAMELOT, WOW_PROJECT_ID = 5, 5
+	Enum.BagIndex = { Backpack = 0 }
+	login({}, standardTeam("Haplo"))
+	eq(ContainerFrame1:GetParent(), UIParent, "not moved")
+	eq(next(HB.Test.BagWindows()), nil, "no window")
+end)
+
+test("opening the bags shows the window with the game's own item buttons", function()
+	W.sizes = { [0] = 4, [1] = 2 }
+	forever()
+	assert(ContainerFrame1:GetParent() ~= UIParent, "Blizzard's bag frame moved under a hidden frame")
+	ToggleAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	eq(w:IsShown(), true, "shown")
+	local b = bagButtons()
+	eq(#b, 6, "one button per slot")
+	eq(b[1].bagAttr, 0, "the bag through the template's SetBagID")
+	eq(b[4].slot, 4, "the slot through SetID")
+	eq(b[5].bagAttr, 1, "the next bag")
+	assert(b[1].drawn and b[1].drawn > 0, "drawn the game's way")
+	ToggleAllBags()
+	advance(0)
+	eq(w:IsShown(), false, "closed with the game's toggle")
+end)
+
+test("closing the window closes the game's bags too", function()
+	forever()
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	w.close.scripts.OnClick(w.close)
+	eq(W.open, false, "the game's bags closed")
+	eq(w:IsShown(), false, "window hidden")
+end)
+
+test("a new bag slot in combat gets its button once combat ends", function()
+	W.sizes = { [0] = 2 }
+	forever()
+	OpenAllBags()
+	advance(0)
+	eq(#bagButtons(), 2, "two slots")
+	W.combat = true
+	W.sizes[1] = 2
+	fire("BAG_UPDATE_DELAYED")
+	advance(0)
+	eq(#bagButtons(), 2, "nothing made in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	advance(0)
+	eq(#bagButtons(), 4, "made after combat")
+end)
+
+test("the bank window uses the game's bank buttons; Blizzard's bank stays shown underneath", function()
+	W.sizes = { [0] = 1, [6] = 2, [15] = 1 }
+	forever()
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	local w = HB.Test.BagWindows().Bank
+	eq(w:IsShown(), true, "bank window shown")
+	assert(BankFrame:GetParent() ~= UIParent, "Blizzard's bank moved under a tiny frame")
+	eq(BankFrame:IsShown(), true, "and still shown, for the deposit click")
+	local bank = {}
+	for _, f in ipairs(made) do if f.template == "CamelotBankItemButtonTemplate" and f.init then bank[#bank + 1] = f end end
+	eq(#bank, 2, "the character's tab only (account bank not viewable)")
+	eq(#w.tabs, 1, "one tab button")
+	eq(table.concat(bank[2].init, ","), "0,6,2", "Init(Character, tab, slot)")
+	assert(bank[1].refreshed, "refreshed the game's way")
+	fire("BANKFRAME_CLOSED")
+	advance(0)
+	eq(w:IsShown(), false, "closed with the bank")
+	eq(BankFrame:GetParent(), UIParent, "Blizzard's bank back")
+	W.accountBank = true
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	eq(w.tabs[2]:IsShown(), true, "a second tab for the account bank")
+	eq(w.tabs[2]:GetText(), "A1", "named A1")
+	w.tabs[2].scripts.OnClick(w.tabs[2])
+	local account
+	for _, f in ipairs(made) do if f.init and f.init[2] == 15 then account = f end end
+	assert(account, "account bank tab shown")
+	for _, f in ipairs(made) do if f.init and f.init[2] == 6 then eq(f:IsShown(), false, "one tab at a time") end end
+	eq(account.init[1], 2, "as the account bank")
+	w.close.scripts.OnClick(w.close)
+	eq(W.bankClosedBy, "addon", "closing the window ends the bank visit")
+end)
+
+test("the Blizzard bank button gives the default bank back for the visit", function()
+	W.sizes = { [0] = 1, [6] = 1 }
+	forever()
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	local w = HB.Test.BagWindows().Bank
+	w.blizzardBank.scripts.OnClick(w.blizzardBank)
+	eq(BankFrame:GetParent(), UIParent, "default bank visible")
+	eq(w:IsShown(), false, "window hidden")
+	eq(W.bankClosedBy, nil, "the bank visit goes on")
+end)
+
+test("another character's bags show as plain buttons that do nothing on a click", function()
+	W.sizes = { [0] = 2 }
+	HaploBoxItems = { format = 1, chars = { ["Elya-Forever"] = { bags = { [0] = { [1] = "6948", [3] = "2589;20" } }, scanned = { bags = 1 } } } }
+	C_Item = C_Item or {}
+	C_Item.GetItemIconByID = function(id) return "icon" .. id end
+	forever()
+	OpenAllBags()
+	advance(0)
+	HB.Test.BagView("Bags", "Elya-Forever")
+	for _, b in ipairs(bagButtons()) do eq(b:IsShown(), false, "live buttons hidden") end
+	local w = HB.Test.BagWindows().Bags
+	local plain = w.plain
+	eq(#plain, 3, "slots up to the last one seen")
+	eq(plain[1].template, nil, "not the item template")
+	eq(plain[1].link, "item:6948", "tooltip link")
+	eq(plain[3].count:GetText(), 20, "count")
+	eq(plain[1].scripts.OnClick, nil, "no click")
+	HB.Test.BagView("Bags", "Haplo-Forever")
+	eq(plain[1]:IsShown(), false, "back to live")
+end)
+
+test("an offline bank never shows the bags when the bank was never seen", function()
+	W.sizes = { [0] = 2 }
+	HaploBoxItems = { format = 1, chars = { ["Elya-Forever"] = { bags = { [0] = { [1] = "6948" } }, scanned = { bags = 1 } } } }
+	forever()
+	local w = HB.Test.BagWindows().Bank
+	w:Show()
+	HB.Test.BagView("Bank", "Elya-Forever")
+	for _, b in ipairs(w.plain) do eq(b:IsShown(), false, "nothing from the bags") end
+end)
+
+test("without the game's bank button Blizzard's bank stays", function()
+	W.sizes = { [0] = 1, [6] = 1 }
+	forever()
+	local create = CreateFrame
+	CreateFrame = function(kind, name, parent, template)
+		if template == "CamelotBankItemButtonTemplate" then error("unknown template") end
+		return create(kind, name, parent, template)
+	end
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	CreateFrame = create
+	eq(BankFrame:GetParent(), UIParent, "default bank left in place")
+	eq(HB.Test.BagWindows().Bank:IsShown(), false, "no bank window")
+end)
+
+test("a bank tab taller than the screen scrolls inside a window that fits", function()
+	W.sizes = { [0] = 1, [6] = 98 }
+	forever()
+	UIParent.height = 360
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	local w = HB.Test.BagWindows().Bank
+	assert(w.height <= 320, "window fits the screen: " .. tostring(w.height))
+	assert(w.content.height > w.height, "the grid is taller and scrolls")
+	eq(w.content:GetParent(), w.scroll, "inside the scroll area")
+end)
+
+test("an error while the bank window builds gives the game's bank back", function()
+	W.sizes = { [0] = 1, [6] = 1 }
+	forever()
+	local w = HB.Test.BagWindows().Bank
+	local create = CreateFrame
+	CreateFrame = function(kind, name, parent, template)
+		if template == "CamelotBankItemButtonTemplate" and name then error("broken") end
+		return create(kind, name, parent, template)
+	end
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	CreateFrame = create
+	eq(BankFrame:GetParent(), UIParent, "default bank back")
+	eq(w:IsShown(), false, "window closed")
+	eq(W.bankClosedBy, nil, "the visit goes on")
+end)
+
+test("the bank's tab buttons wrap inside the window", function()
+	W.sizes = { [0] = 1 }
+	for bag = 6, 23 do W.sizes[bag] = 1 end
+	W.accountBank = true
+	forever({ bagColumns = "8" })
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	local w = HB.Test.BagWindows().Bank
+	eq(#w.tabs, 18, "eighteen tabs")
+	local right = 0
+	for _, t in ipairs(w.tabs) do
+		right = math.max(right, t.point[2] + 30)   -- SetPoint("TOPLEFT", x, y)
+	end
+	assert(right <= w.width, "every tab inside the window: " .. right .. " of " .. w.width)
+end)

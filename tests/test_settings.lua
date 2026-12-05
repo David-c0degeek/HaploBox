@@ -20,11 +20,18 @@ test("every saved setting appears exactly once in the settings window", function
 			for _, snd in ipairs(page.sec.sounds or {}) do seen["sound:" .. snd[1]] = (seen["sound:" .. snd[1]] or 0) + 1 end
 		end
 	end
+	-- the settings of a module that is off (by default) stay out of the window
+	local off = {}
+	for _, m in ipairs(HB.modules) do
+		if not HB.IsModuleOn(m.id) then
+			for _, items in pairs(m.options or {}) do for _, it in ipairs(items) do off[it[1]] = m.id end end
+		end
+	end
 	for key, default in pairs(HB.DEFAULTS) do
 		if key == "sounds" then
 			for s in pairs(default) do eq(seen["sound:" .. s], 1, "sound " .. s) end
-		elseif key:match("^node") and not HB.IsModuleOn("nodes") then
-			eq(seen[key], nil, "nodes module off: " .. key .. " hidden")
+		elseif off[key] then
+			eq(seen[key], nil, off[key] .. " module off: " .. key .. " hidden")
 		elseif not INTERNAL[key] then
 			eq(seen[key], 1, "setting " .. key)
 		end
@@ -123,7 +130,10 @@ end)
 for _, m in ipairs(HB.modules) do
 	local id = m.id
 	test("module " .. id .. " switched off takes its settings out of the window; the others stay", function()
-		login({ modules = { [id] = false, nodes = id ~= "nodes" } }, standardTeam("Haplo"))
+		-- every other module on, those off by default too
+		local mods = {}
+		for _, other in ipairs(HB.modules) do mods[other.id] = other.id ~= id end
+		login({ modules = mods }, standardTeam("Haplo"))
 		for _, items in pairs(HB.GetModule(id).options or {}) do
 			for _, it in ipairs(items) do eq(HB.Test.FindSetting(it[1]), nil, it[1] .. " hidden") end
 		end

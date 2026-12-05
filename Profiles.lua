@@ -421,7 +421,7 @@ local function option(key)
 end
 local LAYOUT = {
 	partyPos = point, leadPos = point,
-	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner,
+	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner,
 	auraPos = function(v)
 		if type(v) ~= "table" then return nil end
 		local out = { buffs = frac(v.buffs), debuffs = frac(v.debuffs) }
@@ -475,7 +475,7 @@ P.OwnLayout = ownLayout
 function P.PreviewLayout() return preview end
 
 -- in place: positions as fractions of a w x h screen, and back
-local CORNERS = { "decursePos", "meterPos1", "meterPos2", "meterPos3" }   -- { left, top }
+local CORNERS = { "decursePos", "meterPos1", "meterPos2", "meterPos3", "bagsPos", "bankPos" }   -- { left, top }
 local POINTED = { "partyPos", "leadPos" }                                -- { point, relative, x, y }
 local function scalePositions(c, kx, ky)
 	for _, k in ipairs(POINTED) do

@@ -184,7 +184,7 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | [x] | 08 | `docs/plans/inventory/08-desk-test-exe.md` | DONE (Captain Hindsight CLOSE 2026-12-04, Codex AGREE) | agent: 1 | n/a |
 | [x] | 09 | `docs/plans/inventory/09-desk-windowmanager-split.md` | DONE (Captain Hindsight CLOSE 2026-12-04, owner check passed) | agent: 1; product-owner: 1 | yes |
 | [ ] | 10 | `docs/plans/inventory/10-item-data.md` | IN PROGRESS (10.1 done; 10.2 owner) | agent: 1; product-owner: 1 | yes |
-| [ ] | 11 | `docs/plans/inventory/11-bag-and-bank-window.md` | TODO | agent: 1; product-owner: 2 | yes |
+| [ ] | 11 | `docs/plans/inventory/11-bag-and-bank-window.md` | IN PROGRESS (11.1 done; 11.2, 11.3 owner) | agent: 1; product-owner: 2 | yes |
 | [ ] | 12 | `docs/plans/inventory/12-team-sync.md` | TODO | agent: 1; product-owner: 1 | yes |
 | [ ] | 13 | `docs/plans/inventory/13-tooltips-and-search.md` | TODO | agent: 1; product-owner: 1 | yes |
 | [ ] | 14 | `docs/plans/inventory/14-desk-item-merge.md` | TODO | agent: 1; product-owner: 2 | yes |

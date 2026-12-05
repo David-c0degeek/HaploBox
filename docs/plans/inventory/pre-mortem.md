@@ -60,3 +60,22 @@ Evidence read: Profiles.lua (ACCOUNT proxy, LAYOUT, Wanted, mainChanged), Profil
 ### Verdict
 
 PROCEED WITH GUARDRAILS.
+
+## Subject 11: bag and bank window (box 11.1, 2026-12-05)
+
+Failed future: with the Bag window on, the owner cannot use a potion from it in combat, or a right-click at the bank does nothing, or an alt's offline slot uses the item in this character's bag, and the game's own bags are gone so there is no way back without switching the part off.
+
+Evidence read: Forever Mainline ContainerFrame.lua (ContainerFrameItemButtonMixin, ContainerFrameItemButton_OnClick, UpdateItems, ToggleAllBags), Mainline BankFrameTemplates.lua (BankPanelItemButtonMixin), Camelot BankFrame.lua and BankFrame.xml (CamelotBankItemButtonTemplate); BagBrother uiOverrides.lua and containerItem.lua (ideas only).
+
+### Prediction register
+
+| ID | Severity | Failure | Cause | Basis | Predicted detection | Guardrail | Plan refs | Resolution |
+|---|---|---|---|---|---|---|---|---|
+| PM-11 | High | Using an item from the window is blocked or taints (in combat above all). | The bag number set as a plain field, or HaploBox calling an item action itself, makes the game see addon-touched arguments. | [evidence: ContainerFrameItemButtonMixin:SetBagID stores the bag as an attribute "to prevent bagID from tainting"] [evidence: research 00.5, SecretArguments AllowedWhenUntainted] | In production (owner, in combat) | Live bag slots are the game's template with SetBagID and SetID only; HaploBox never calls UseContainerItem or PickupContainerItem; buttons made out of combat. | 11.1, 11.2 | Pending |
+| PM-12 | High | The game's bag or bank state and the window disagree: bags reopen invisibly, a deposit click does nothing. | Blizzard frames hidden with Hide, or the window tracking its own toggles instead of the game's. | [evidence: ContainerFrameItemButton_OnClick reads BankFrame:IsShown() and GetActiveBankType()] [evidence: ToggleAllBags decides from IsBagOpen] | Before merge (tests), then owner | Follow IsBagOpen after every bag function and frame show or hide; the window's close calls CloseAllBags or the bank close; BankFrame stays shown under a tiny frame; bank slots are the game's bank template (withdrawal is its own call). | 11.1 tests, 11.2 | Pending |
+| PM-13 | Medium | HaploBox and Bagnon both take the bags over. | The part on by default while Bagnon is still installed. | [inference] | Before merge (test) | Off by default; off means no hooks and no reparenting (test); the owner switches it on after Bagnon is off. | 11.1, 11.2 | Pending |
+| PM-14 | High | An offline slot acts on this character's item in the same bag and slot. | Reusing the live item template for offline data. | [inference] | Before merge (test) | Offline slots are plain buttons with no click; a test checks they are not the template and have no OnClick. | 11.1 tests | Pending |
+
+### Verdict
+
+PROCEED WITH GUARDRAILS.

@@ -18,14 +18,15 @@ local function call(fn, ...)
 end
 
 -- this character's key: "Name-Realm" as the game spells them (a Forever surname
--- included), nil until both are known
-local function charKey()
+-- included), nil until both are known. Shared: the bag window reads the same keys.
+function HB.CharKey()
 	local name = HB.UnitIdent("player")
 	local ok, realm = call(GetNormalizedRealmName)
 	realm = ok and HB.Str(realm) or nil
 	if not (name and realm) then return nil end
 	return name .. "-" .. realm
 end
+local charKey = HB.CharKey
 
 -- the saved table; one in another format starts over
 local function root()
@@ -101,7 +102,8 @@ local function readContainer(bag)
 	return out
 end
 
--- the container IDs by their names in Enum.BagIndex (only those this client has)
+-- Which containers there are, shared with the bag window: IDs by their names in
+-- Enum.BagIndex (only those this client has), never by number.
 local function bagIDs(names)
 	local out = {}
 	local B = Enum and Enum.BagIndex
@@ -125,6 +127,19 @@ local function keyringShown()
 	return ok and v == true
 end
 
+-- the bags (the keyring last, while the game shows it), the character's bank tabs,
+-- the account bank tabs
+function HB.BagContainers()
+	local ids = bagIDs(BAG_NAMES)
+	if keyringShown() then
+		local k = bagIDs({ "Keyring" })[1]
+		if k then ids[#ids + 1] = k end
+	end
+	return ids
+end
+function HB.BankContainers() return bagIDs(BANK_NAMES) end
+function HB.AccountBankContainers() return bagIDs(ACCOUNT_BANK_NAMES) end
+
 -- the containers' entries, or nil when one of them cannot be read
 local function readAll(ids)
 	local out = {}
@@ -140,9 +155,7 @@ local bankOpen = false
 local scans = {}
 
 function scans.bags(c)
-	local names = { unpack(BAG_NAMES) }
-	if keyringShown() then names[#names + 1] = "Keyring" end
-	local t = readAll(bagIDs(names))
+	local t = readAll(HB.BagContainers())
 	if not t then return false end
 	c.bags = t
 	return true
@@ -151,7 +164,7 @@ end
 -- the bank only while it is open; what was seen last stays after it closes
 function scans.bank(c)
 	if not bankOpen then return false end
-	local t = readAll(bagIDs(BANK_NAMES))
+	local t = readAll(HB.BankContainers())
 	if not t then return false end
 	c.bank = t
 	return true
@@ -159,15 +172,15 @@ end
 
 -- the account bank (shared by the account's characters): while the bank is open and the
 -- game lets this character see it; what was seen last stays
-local function accountBankShown()
+function HB.AccountBankShown()
 	local B, T = C_Bank, Enum and Enum.BankType
 	if not (B and B.CanViewBank and T and T.Account ~= nil) then return false end
 	local ok, v = pcall(B.CanViewBank, T.Account)
 	return ok and v == true
 end
 function scans.accountBank(a)
-	if not bankOpen or not accountBankShown() then return false end
-	local ids = bagIDs(ACCOUNT_BANK_NAMES)
+	if not bankOpen or not HB.AccountBankShown() then return false end
+	local ids = HB.AccountBankContainers()
 	if #ids == 0 then return false end
 	local t = readAll(ids)
 	if not t then return false end
