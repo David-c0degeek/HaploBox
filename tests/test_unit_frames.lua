@@ -312,8 +312,44 @@ test("health is green and a player's power bar has the class colour", function()
 	eq(hc ~= nil and hc[2] > hc[1] and hc[2] > hc[3], true, "green health")
 	local r, g = HB.Style.ClassColor("PALADIN")
 	local pc = HaploBoxPlayerFrame.power.barColor
-	eq(pc ~= nil and math.abs(pc[1] - r * 0.85) < 0.001 and math.abs(pc[2] - g * 0.85) < 0.001, true, "paladin pink power bar")
+	eq(pc ~= nil and math.abs(pc[1] - r * 0.6) < 0.001 and math.abs(pc[2] - g * 0.6) < 0.001, true, "paladin pink power bar")
 	W.class = nil
+end)
+
+test("bars are dark by default, brighter on Bright", function()
+	start(nil, { target = "Boar" })
+	local dark = HaploBoxPlayerFrame.health.barColor
+	eq(dark[2] < 0.4, true, "dark green health")
+	HB.db.ufBarTone = "Bright"
+	HB.UpdateUnitFrames()
+	eq(HaploBoxPlayerFrame.health.barColor[2] > dark[2], true, "brighter green")
+end)
+
+test("the frames' border is two pixels thick, the parts inside it", function()
+	start(nil, { target = "Boar" })
+	local b = HaploBoxPlayerFrame.hbBorder
+	local px = HB.Style.Pixel(HaploBoxPlayerFrame)
+	eq(b.top.height, 2 * px, "two pixels")
+	eq(HaploBoxPlayerFrame.portrait.frame.width, 46 - 4 * px, "the portrait fits inside")
+end)
+
+test("shadows round frames and icons, and under texts, switch off and on at once", function()
+	start(nil, { target = "Boar" })
+	local ring = HaploBoxPlayerFrame.hbShadow[1].top
+	eq(ring:IsShown(), true, "a shadow round the frame")
+	eq(HaploBoxPlayerFrame.nameText.shadowColor[4], 1, "a shadow under the name")
+	local ab = HaploBoxBuffs.look.buttons[1]
+	eq(ab.hbShadow[1].left:IsShown(), true, "round each icon")
+	eq(ab.hbTime.shadowColor[4], 1, "under its time")
+	HB.db.ufShadow, HB.db.ufTextShadow = false, false
+	HB.UpdateUnitFrames()
+	eq(ring:IsShown(), false, "frame shadow off")
+	eq(ab.hbShadow[1].left:IsShown(), false, "icon shadow off")
+	eq(HaploBoxPlayerFrame.nameText.shadowColor[4], 0, "name shadow off")
+	eq(ab.hbTime.shadowColor[4], 0, "time shadow off")
+	HB.db.ufShadow = true
+	HB.UpdateUnitFrames()
+	eq(ring:IsShown(), true, "back on")
 end)
 
 test("your auras under the player frame switched off: the windows stay", function()

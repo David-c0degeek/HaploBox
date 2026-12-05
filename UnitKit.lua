@@ -8,6 +8,7 @@
 --   * Hiding a game frame that a HaploBox frame replaces (HB.Kit.HideBlizzard).
 -- Secure attributes are only set out of combat, by the caller.
 local HB = HaploBox
+local S = HB.Style
 local secret = HB.secret
 
 local K = {}
@@ -87,12 +88,14 @@ function K.PaintHealth(bar, text, u, deficit)
 end
 
 -- Power into a bar, in the game's colour for the power type when it is readable.
-function K.PaintPower(bar, u)
+-- dim: a factor (0-1) for darker colours, 1 by default
+function K.PaintPower(bar, u, dim)
 	if not u or not UnitExists(u) then bar:SetMinMaxValues(0, 1) bar:SetValue(0) return end
 	local _, token = UnitPowerType(u)
 	local col = token and not secret(token) and PowerBarColor and PowerBarColor[token]
 	local base = HB.THEME.power
-	if col then bar:SetStatusBarColor(col.r, col.g, col.b) else bar:SetStatusBarColor(base[1], base[2], base[3]) end
+	local d = dim or 1
+	if col then bar:SetStatusBarColor(col.r * d, col.g * d, col.b * d) else bar:SetStatusBarColor(base[1] * d, base[2] * d, base[3] * d) end
 	bar:SetMinMaxValues(0, UnitPowerMax(u))
 	bar:SetValue(UnitPower(u))
 end
@@ -237,6 +240,14 @@ end
 -- frame; the game does it, on that exact aura) }, ... }
 -- the game lays the buttons out but never sizes them: each is sized here
 local EDGE = 2   -- the dark frame round each icon
+-- the look a block's icons share (shadow round them, shadow under their text); later
+-- icons take it too
+local function lookButton(ab, look)
+	S.Shadow(ab, 2, look.shadow)
+	S.TextShadow(ab.hbTime, look.textShadow)
+	S.TextShadow(ab.hbCount, look.textShadow)
+end
+
 local function auraButton(ab, opts)
 	ab:SetSize(opts.size, opts.size)
 	local edge = ab:CreateTexture(nil, "BACKGROUND")
@@ -251,12 +262,14 @@ local function auraButton(ab, opts)
 	-- time left as text on the icon (the game's formatting: 53m, 1h), no swipe
 	local left = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	left:SetPoint("CENTER", ab, "CENTER", 0, 0)
-	if left.SetShadowOffset then left:SetShadowOffset(1, -1) left:SetShadowColor(0, 0, 0, 1) end
 	local okLeft, errLeft = pcall(ab.SetDurationText, ab, left)
 	if not okLeft then HB.debug("aura time text refused: " .. tostring(errLeft)) end
 	local count = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	count:SetPoint("BOTTOMRIGHT", ab, "BOTTOMRIGHT", -1, 1)
 	pcall(ab.SetApplicationCount, ab, count)
+	ab.hbTime, ab.hbCount = left, count
+	opts.look.buttons[#opts.look.buttons + 1] = ab
+	lookButton(ab, opts.look)
 	if opts.debuff and ab.AddDispelTypeTexture then
 		local border = ab:CreateTexture(nil, "BORDER")
 		border:SetAllPoints(ab)
@@ -300,8 +313,9 @@ function K.AuraRow(parent, unit, opts)
 	c:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
 	c:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, 0)
 	holder.container, holder.size, holder.perLine, holder.groups = c, opts.size, opts.perLine, opts.groups
+	holder.look = { shadow = opts.shadow ~= false, textShadow = opts.textShadow ~= false, buttons = {} }
 	for i, g in ipairs(opts.groups) do
-		local style = { debuff = g.debuff, cancel = g.cancel, size = opts.size }
+		local style = { debuff = g.debuff, cancel = g.cancel, size = opts.size, look = holder.look }
 		local okGroup = pcall(c.AddAuraGroup, c, g.key, g.filter, {
 			maxFrameCount = g.max, sortMethod = 0, sortDirection = 0,
 			layout = auraLayout(opts.size, i > 1),
@@ -337,6 +351,13 @@ function K.SetAuraRowGrowth(holder, fromRight)
 	-- half taken: back to what it was, so icons never start on one side and grow from the other
 	pcall(c.SetFlowLayoutAnchorPoint, c, holder.fromRight and "TOPRIGHT" or "TOPLEFT")
 	pcall(c.SetFlowLayoutGrowthDirection, c, holder.fromRight and dir.Left or dir.Right, dir.Down)
+end
+
+-- Any time: shadows round a block's icons and under their text on or off
+function K.SetAuraRowLook(holder, shadow, textShadow)
+	local look = holder.look
+	look.shadow, look.textShadow = shadow, textShadow
+	for _, ab in ipairs(look.buttons) do lookButton(ab, look) end
 end
 
 -- Any time: the block reads its unit again (the target or focus changed).

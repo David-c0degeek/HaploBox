@@ -328,6 +328,8 @@ local frameMethods = {
 	SetText = function(self, t) self.text = t end,
 	SetFormattedText = function(self, fmt, ...) self.text = string.format(fmt, ...) end,
 	SetWordWrap = function(self, on) self.wordWrap = on end,
+	SetShadowOffset = function(self, x, y) self.shadowOffset = { x, y } end,
+	SetShadowColor = function(self, r, g, b, a) self.shadowColor = { r, g, b, a } end,
 	SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
 	SetSnapToPixelGrid = function(self, on) self.snap = on end,
 	-- scroll frames: a test sets scrollRange to say how far the content reaches

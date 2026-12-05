@@ -28,6 +28,9 @@ local M = HB.NewModule("unitframes", {
 		ufAuraSize = "24",
 		ufCombo = true,
 		ufDruidMana = true,
+		ufBarTone = "Dark",
+		ufShadow = true,
+		ufTextShadow = true,
 	},
 	options = {
 		unitframes = {
@@ -55,6 +58,12 @@ local M = HB.NewModule("unitframes", {
 				help = "Rogues, and druids in cat form: a bar of your combo points on the target, in place of the game's. Switched off with the Target frame on there are none: the game's combo points sit on its target frame." },
 			{ "ufDruidMana", "toggle", "Druid mana in forms",
 				help = "Druids: your mana while a form shows energy or rage." },
+			{ "ufBarTone", "cycle", "Bar colours", choices = { "Dark", "Bright" },
+				help = "Dark: deep green health and muted power colours. Bright: lighter ones." },
+			{ "ufShadow", "toggle", "Shadows round frames and icons",
+				help = "A soft dark shadow round each unit frame, aura icon and the class resources." },
+			{ "ufTextShadow", "toggle", "Text shadow",
+				help = "A dark shadow under names, numbers and aura timers." },
 		},
 	},
 })
@@ -104,9 +113,15 @@ end
 
 -- ---------------------------------------------------------------- painting
 -- the unit frames' own colours: green health, the class colour (players) or the power's
--- colour on the power bar
-local HEALTH, HEALTH_BG = { 0.16, 0.62, 0.20 }, { 0.04, 0.14, 0.05, 0.92 }
-local POWER_BG = { 0.06, 0.06, 0.07, 0.92 }
+-- colour on the power bar, each in a dark and a bright tone (ufBarTone)
+local TONES = {
+	Dark = { health = { 0.10, 0.36, 0.13 }, power = 0.6 },
+	Bright = { health = { 0.16, 0.62, 0.20 }, power = 0.85 },
+}
+local function tone() return TONES[HB.db.ufBarTone] or TONES.Dark end
+local HEALTH_BG = { 0.03, 0.08, 0.04, 0.92 }
+local POWER_BG = { 0.05, 0.05, 0.06, 0.92 }
+local BORDER = 2   -- the frames' border, in screen pixels
 
 local CLASS_TEXT = { elite = "+", rareelite = "+ rare", rare = " rare", worldboss = " boss" }
 
@@ -145,13 +160,15 @@ local function paint(f)
 	f.nameText:SetText(type(name) == "string" and not secret(name) and name or "")
 	f.nameText:SetTextColor(nameColor(u))
 	Kit.PaintHealth(f.health, nil, u)
+	local t = tone()
+	f.health:SetStatusBarColor(t.health[1], t.health[2], t.health[3])
 	Kit.PaintValue(f.healthText, u, "health", f.def.big)
 	if f.power then
-		Kit.PaintPower(f.power, u)
+		Kit.PaintPower(f.power, u, t.power)
 		if UnitIsPlayer(u) then
 			local _, class = UnitClass(u)
 			local r, g, b = S.ClassColor(class)
-			if r then f.power:SetStatusBarColor(r * 0.85, g * 0.85, b * 0.85) end
+			if r then f.power:SetStatusBarColor(r * t.power, g * t.power, b * t.power) end
 		end
 		local lv = levelText(u)
 		if lv then Kit.PaintValue(f.levelText, u, "power", true, lv) else f.levelText:SetText("") end
@@ -205,7 +222,7 @@ local function text(parent, template, point, x)
 	t:SetJustifyH(point)
 	t:SetWordWrap(false)
 	t:SetTextColor(1, 1, 1)
-	if t.SetShadowOffset then t:SetShadowOffset(1, -1) t:SetShadowColor(0, 0, 0, 1) end
+	S.TextShadow(t, HB.db.ufTextShadow)
 	return t
 end
 
@@ -216,28 +233,30 @@ local function build(def)
 	f.def, f.unit, f.posKey, f.defaultPoint = def, def.unit, def.posKey, def.point
 	f:SetAttribute("unit", def.unit)
 	f:SetSize(def.w, def.h)
-	S.Border(f, "rowBg", "border")
+	S.Border(f, "rowBg", "border", BORDER)
+	-- the parts sit inside the border: e is its width in this frame's units
+	local e = S.Pixel(f) * BORDER
 	local side, other = def.portrait, def.portrait == "LEFT" and "RIGHT" or "LEFT"
-	local inner = def.h - 2
+	local inner = def.h - 2 * e
 	f.portrait = Kit.Portrait(f)
 	local pf = f.portrait.frame
 	pf:SetSize(inner, inner)
-	pf:SetPoint(side, f, side, side == "LEFT" and 1 or -1, 0)
-	local barLeft = side == "LEFT" and (inner + 2) or 1
-	local barRight = side == "LEFT" and -1 or -(inner + 2)
-	f.health = Kit.Bar(f, HEALTH, HEALTH_BG)
-	f.health:SetPoint("TOPLEFT", f, "TOPLEFT", barLeft, -1)
+	pf:SetPoint(side, f, side, side == "LEFT" and e or -e, 0)
+	local barLeft = side == "LEFT" and (inner + 2 * e) or e
+	local barRight = side == "LEFT" and -e or -(inner + 2 * e)
+	f.health = Kit.Bar(f, tone().health, HEALTH_BG)
+	f.health:SetPoint("TOPLEFT", f, "TOPLEFT", barLeft, -e)
 	f.health:SetPoint("RIGHT", f, "RIGHT", barRight, 0)
 	local small = "HaploBoxGameFontHighlightSmall"
 	if def.big then
 		f.health:SetHeight(inner - 13)
 		f.power = Kit.Bar(f, C.power, POWER_BG)
-		f.power:SetPoint("TOPLEFT", f.health, "BOTTOMLEFT", 0, -1)
-		f.power:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", barRight, 1)
+		f.power:SetPoint("TOPLEFT", f.health, "BOTTOMLEFT", 0, -e)
+		f.power:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", barRight, e)
 		f.levelText = text(f.power, small, "LEFT", 4)
 		f.powerText = text(f.power, small, "RIGHT", -4)
 	else
-		f.health:SetPoint("BOTTOM", f, "BOTTOM", 0, 1)
+		f.health:SetPoint("BOTTOM", f, "BOTTOM", 0, e)
 	end
 	f.nameText = text(f.health, def.big and "HaploBoxGameFontHighlight" or small, "LEFT", 4)
 	f.nameText:SetWidth((def.w - inner) * 0.55)
@@ -259,6 +278,7 @@ local function build(def)
 		f.state:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
 		f.state:Hide()
 	end
+	f.texts = { f.nameText, f.healthText, f.levelText, f.powerText }
 	-- the game shows a watched frame (a new target) after the event that announced it:
 	-- paint it whenever it appears
 	f:HookScript("OnShow", function(self) paint(self) Kit.PaintPortrait(self.portrait, UnitExists(self.unit) and self.unit or nil) end)
@@ -325,6 +345,7 @@ local function buildRow(row)
 	local r = Kit.AuraRow(parent, row.unit, {
 		name = "HaploBox" .. row.id:gsub("^%l", string.upper),
 		size = auraSize(), perLine = perLine(row), groups = groups,
+		shadow = HB.db.ufShadow, textShadow = HB.db.ufTextShadow,
 	})
 	if not r then rowFailed[row.id] = true return nil end
 	r.posKey, r.defaultPoint = row.posKey, row.point
@@ -348,6 +369,7 @@ local function applyRows()
 		if not r and show and not rowFailed[row.id] then r = buildRow(row) end
 		if r then
 			Kit.SetAuraRow(r, rowFilters(row))
+			Kit.SetAuraRowLook(r, HB.db.ufShadow, HB.db.ufTextShadow)
 			placeRow(row, r)
 			r:SetShown(show)
 		end
@@ -469,6 +491,8 @@ local function applyResources()
 	if not res and (any or previewing) then buildResources() end
 	if not res then return end
 	HB.Unlock.PlaceWindow(res)
+	S.Shadow(res.combo, 3, HB.db.ufShadow)
+	S.Shadow(res.mana, 3, HB.db.ufShadow)
 	paintResources()
 	if comboReplaces() then Kit.HideBlizzard(ComboFrame, comboReplaces) end
 end
@@ -490,6 +514,8 @@ local function apply()
 			else
 				f:SetShown(on)
 			end
+			S.Shadow(f, 4, HB.db.ufShadow)
+			for _, t in pairs(f.texts) do S.TextShadow(t, HB.db.ufTextShadow) end
 			if f:IsShown() then paint(f) facePortrait(f) end
 		end
 		if on and def.blizzard then Kit.HideBlizzard(_G[def.blizzard], function() return wanted(def) end) end

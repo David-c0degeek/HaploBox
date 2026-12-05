@@ -91,6 +91,53 @@ function S.Pixel(frame)
 	return 768 / h / scale
 end
 
+-- A soft dark shadow round a frame: size rings of one pixel outside its edge, fading out.
+-- on = false hides it (the rings stay made, for a later on).
+function S.Shadow(frame, size, on)
+	local rings = frame.hbShadow
+	if not rings then
+		rings = {}
+		local px = S.Pixel(frame)
+		for i = 1, size do
+			local a = 0.55 * (1 - (i - 1) / size)
+			local o = i * px
+			local ring = {}
+			for _, side in ipairs({ "top", "bottom", "left", "right" }) do
+				local t = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+				if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
+				if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
+				t:SetColorTexture(0, 0, 0, a)
+				ring[side] = t
+			end
+			ring.top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -o, o - px)
+			ring.top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", o, o - px)
+			ring.top:SetHeight(px)
+			ring.bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -o, -o + px)
+			ring.bottom:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", o, -o + px)
+			ring.bottom:SetHeight(px)
+			ring.left:SetPoint("TOPRIGHT", frame, "TOPLEFT", -o + px, o - px)
+			ring.left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", -o + px, -o + px)
+			ring.left:SetWidth(px)
+			ring.right:SetPoint("TOPLEFT", frame, "TOPRIGHT", o - px, o - px)
+			ring.right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", o - px, -o + px)
+			ring.right:SetWidth(px)
+			rings[i] = ring
+		end
+		frame.hbShadow = rings
+	end
+	for _, ring in ipairs(rings) do
+		for _, t in pairs(ring) do t:SetShown(on ~= false) end
+	end
+	return rings
+end
+
+-- A dark shadow under a text, or none (on = false)
+function S.TextShadow(fs, on)
+	if not fs.SetShadowOffset then return end
+	fs:SetShadowOffset(1, -1)
+	fs:SetShadowColor(0, 0, 0, on == false and 0 or 1)
+end
+
 -- ---------------------------------------------------------------- fonts
 local function setFace(target, path, size, flags, fallbackPath)
 	if path and target:SetFont(path, size, flags or "") then return end
@@ -145,7 +192,8 @@ end
 
 -- ---------------------------------------------------------------- borders
 -- A flat background and a one-pixel edge, drawn with the frame's own textures.
-function S.Border(frame, bgToken, borderToken)
+-- thick: the line width in screen pixels (1 by default)
+function S.Border(frame, bgToken, borderToken, thick)
 	local b = frame.hbBorder
 	if not b then
 		b = { bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8) }
@@ -161,7 +209,7 @@ function S.Border(frame, bgToken, borderToken)
 		frame.hbBorder = b
 	end
 	b.bgToken, b.borderToken = bgToken or "bg", borderToken or "border"
-	local px = S.Pixel(frame)
+	local px = S.Pixel(frame) * (thick or 1)
 	b.top:ClearAllPoints() b.top:SetPoint("TOPLEFT") b.top:SetPoint("TOPRIGHT") b.top:SetHeight(px)
 	b.bottom:ClearAllPoints() b.bottom:SetPoint("BOTTOMLEFT") b.bottom:SetPoint("BOTTOMRIGHT") b.bottom:SetHeight(px)
 	b.left:ClearAllPoints() b.left:SetPoint("TOPLEFT") b.left:SetPoint("BOTTOMLEFT") b.left:SetWidth(px)
