@@ -81,7 +81,7 @@ local ROWS = {
 		point = { "TOPRIGHT", -220, -20 }, blizzard = { "BuffFrame" },
 		groups = { { key = "buffs", filter = "HELPFUL", max = 32, cancel = true } } },
 	{ id = "debuffs", unit = "player", key = "ufBuffs", perLine = 16, posKey = "ufDebuffsPos", title = "Your debuffs",
-		point = { "TOPRIGHT", -220, -80 }, blizzard = { "DebuffFrame" },
+		below = "buffs", point = { "TOPRIGHT", -220, -80 }, blizzard = { "DebuffFrame" },
 		groups = { { key = "debuffs", filter = "HARMFUL", max = 16, debuff = true } } },
 	{ id = "playerAuras", unit = "player", key = "ufPlayerAuras", on = "player",
 		groups = { { key = "buffs", filter = "HELPFUL", max = 32, cancel = true },
@@ -103,6 +103,11 @@ local function wanted(def)
 end
 
 -- ---------------------------------------------------------------- painting
+-- the unit frames' own colours: green health, the class colour (players) or the power's
+-- colour on the power bar
+local HEALTH, HEALTH_BG = { 0.16, 0.62, 0.20 }, { 0.04, 0.14, 0.05, 0.92 }
+local POWER_BG = { 0.06, 0.06, 0.07, 0.92 }
+
 local CLASS_TEXT = { elite = "+", rareelite = "+ rare", rare = " rare", worldboss = " boss" }
 
 local function nameColor(u)
@@ -143,6 +148,11 @@ local function paint(f)
 	Kit.PaintValue(f.healthText, u, "health", f.def.big)
 	if f.power then
 		Kit.PaintPower(f.power, u)
+		if UnitIsPlayer(u) then
+			local _, class = UnitClass(u)
+			local r, g, b = S.ClassColor(class)
+			if r then f.power:SetStatusBarColor(r * 0.85, g * 0.85, b * 0.85) end
+		end
 		local lv = levelText(u)
 		if lv then Kit.PaintValue(f.levelText, u, "power", true, lv) else f.levelText:SetText("") end
 		Kit.PaintValue(f.powerText, u, "power", false)
@@ -188,11 +198,14 @@ local function paintAll()
 end
 
 -- ---------------------------------------------------------------- frames
+-- white text with a dark shadow, readable on any bar colour
 local function text(parent, template, point, x)
 	local t = parent:CreateFontString(nil, "OVERLAY", template)
 	t:SetPoint(point, parent, point, x, 0)
 	t:SetJustifyH(point)
 	t:SetWordWrap(false)
+	t:SetTextColor(1, 1, 1)
+	if t.SetShadowOffset then t:SetShadowOffset(1, -1) t:SetShadowColor(0, 0, 0, 1) end
 	return t
 end
 
@@ -212,13 +225,13 @@ local function build(def)
 	pf:SetPoint(side, f, side, side == "LEFT" and 1 or -1, 0)
 	local barLeft = side == "LEFT" and (inner + 2) or 1
 	local barRight = side == "LEFT" and -1 or -(inner + 2)
-	f.health = Kit.Bar(f, C.health, C.healthBg)
+	f.health = Kit.Bar(f, HEALTH, HEALTH_BG)
 	f.health:SetPoint("TOPLEFT", f, "TOPLEFT", barLeft, -1)
 	f.health:SetPoint("RIGHT", f, "RIGHT", barRight, 0)
 	local small = "HaploBoxGameFontHighlightSmall"
 	if def.big then
 		f.health:SetHeight(inner - 13)
-		f.power = Kit.Bar(f, C.power, C.powerBg)
+		f.power = Kit.Bar(f, C.power, POWER_BG)
 		f.power:SetPoint("TOPLEFT", f.health, "BOTTOMLEFT", 0, -1)
 		f.power:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", barRight, 1)
 		f.levelText = text(f.power, small, "LEFT", 4)
@@ -226,7 +239,7 @@ local function build(def)
 	else
 		f.health:SetPoint("BOTTOM", f, "BOTTOM", 0, 1)
 	end
-	f.nameText = text(f.health, def.big and "HaploBoxGameFontNormal" or small, "LEFT", 4)
+	f.nameText = text(f.health, def.big and "HaploBoxGameFontHighlight" or small, "LEFT", 4)
 	f.nameText:SetWidth((def.w - inner) * 0.55)
 	f.healthText = text(f.health, small, "RIGHT", -4)
 	f.raidIcon = f:CreateTexture(nil, "OVERLAY")
@@ -246,13 +259,17 @@ local function build(def)
 		f.state:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
 		f.state:Hide()
 	end
+	-- the game shows a watched frame (a new target) after the event that announced it:
+	-- paint it whenever it appears
+	f:HookScript("OnShow", function(self) paint(self) Kit.PaintPortrait(self.portrait, UnitExists(self.unit) and self.unit or nil) end)
 	frames[def.id] = f
 	return f
 end
 
 -- ---------------------------------------------------------------- aura rows
-local FRAME_OF = {}
+local FRAME_OF, ROW_OF = {}, {}
 for _, def in ipairs(FRAMES) do FRAME_OF[def.id] = def end
+for _, row in ipairs(ROWS) do ROW_OF[row.id] = row end
 
 local function rowWanted(row)
 	if not HB.db[row.key] then return false end
@@ -276,15 +293,26 @@ local function auraSize()
 	return loadedAuraSize
 end
 
+-- a window on the right half of the screen grows left from its right edge, else right
+local function growsFromRight(row, r)
+	local p, screen = HB.layout[row.posKey], UIParent:GetWidth()
+	if type(p) == "table" and p[1] and screen and screen > 0 then return p[1] + (r:GetWidth() or 0) / 2 > screen / 2 end
+	return row.point[1]:find("RIGHT") ~= nil
+end
+
 local function placeRow(row, r)
-	if row.posKey then HB.Unlock.PlaceWindow(r) return end
+	if row.posKey then
+		HB.Unlock.PlaceWindow(r)
+		Kit.SetAuraRowGrowth(r, growsFromRight(row, r))
+		return
+	end
 	r:ClearAllPoints()
 	r:SetPoint("TOPLEFT", frames[row.on], "BOTTOMLEFT", 0, -3)
 end
 
 -- a window's own count, else as many icons to a line as fit under the frame
 local function perLine(row)
-	return row.perLine or math.max(1, math.floor((FRAME_OF[row.on].w + 2) / (auraSize() + 2)))
+	return row.perLine or Kit.AuraPerLine(FRAME_OF[row.on].w, auraSize())
 end
 
 local function buildRow(row)
@@ -300,6 +328,11 @@ local function buildRow(row)
 	})
 	if not r then rowFailed[row.id] = true return nil end
 	r.posKey, r.defaultPoint = row.posKey, row.point
+	local above = row.below and rows[row.below]
+	if above then
+		-- unsaved, it starts 8 below the other window's full height (as the game lays it out)
+		r.defaultPoint = { row.point[1], row.point[2], ROW_OF[row.below].point[3] - above:GetHeight() - 8 }
+	end
 	rows[row.id] = r
 	return r
 end
@@ -466,9 +499,15 @@ local function apply()
 end
 
 -- ---------------------------------------------------------------- unlock
--- a frame or a row window: get() returns it once built
-local function element(def, get)
-	local function place() if get() then HB.Unlock.PlaceWindow(get()) end end
+-- a frame or a row window: get() returns it once built; after(w) runs once it is placed
+local function element(def, get, after)
+	local function place()
+		local w = get()
+		if w then
+			HB.Unlock.PlaceWindow(w)
+			if after then after(w) end
+		end
+	end
 	return {
 		title = def.title,
 		frame = get,
@@ -542,7 +581,10 @@ function M:OnEnable()
 	end
 	HB.Unlock.Register("unitframe-resources", element({ title = "Class resources", posKey = "ufResourcesPos" }, function() return res end))
 	for _, row in ipairs(ROWS) do
-		if row.posKey then HB.Unlock.Register("unitframe-" .. row.id, element(row, function() return rows[row.id] end)) end
+		if row.posKey then
+			HB.Unlock.Register("unitframe-" .. row.id, element(row, function() return rows[row.id] end,
+				function(w) Kit.SetAuraRowGrowth(w, growsFromRight(row, w)) end))
+		end
 	end
 	apply()
 end

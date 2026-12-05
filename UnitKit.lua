@@ -236,23 +236,29 @@ end
 -- max, debuff (dispel border), cancel (right click cancels the aura, as on the game's buff
 -- frame; the game does it, on that exact aura) }, ... }
 -- the game lays the buttons out but never sizes them: each is sized here
+local EDGE = 2   -- the dark frame round each icon
 local function auraButton(ab, opts)
 	ab:SetSize(opts.size, opts.size)
+	local edge = ab:CreateTexture(nil, "BACKGROUND")
+	edge:SetAllPoints(ab)
+	edge:SetColorTexture(0, 0, 0, 1)
 	local icon = ab:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints(ab)
+	icon:SetPoint("TOPLEFT", ab, "TOPLEFT", EDGE, -EDGE)
+	icon:SetPoint("BOTTOMRIGHT", ab, "BOTTOMRIGHT", -EDGE, EDGE)
 	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	local okIcon, err = pcall(ab.SetIcon, ab, icon)
 	if not okIcon then opts.broken = true HB.debug("aura icon refused: " .. tostring(err)) return end
 	-- time left as text on the icon (the game's formatting: 53m, 1h), no swipe
 	local left = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	left:SetPoint("CENTER", ab, "CENTER", 0, 0)
+	if left.SetShadowOffset then left:SetShadowOffset(1, -1) left:SetShadowColor(0, 0, 0, 1) end
 	local okLeft, errLeft = pcall(ab.SetDurationText, ab, left)
 	if not okLeft then HB.debug("aura time text refused: " .. tostring(errLeft)) end
 	local count = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	count:SetPoint("BOTTOMRIGHT", ab, "BOTTOMRIGHT", -1, 1)
 	pcall(ab.SetApplicationCount, ab, count)
 	if opts.debuff and ab.AddDispelTypeTexture then
-		local border = ab:CreateTexture(nil, "OVERLAY")
+		local border = ab:CreateTexture(nil, "BORDER")
 		border:SetAllPoints(ab)
 		local style = Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
 		pcall(ab.AddDispelTypeTexture, ab, border, {
@@ -263,8 +269,11 @@ local function auraButton(ab, opts)
 	if opts.cancel then pcall(ab.SetCancelAuraButtons, ab, "RightButtonUp") end
 end
 
-local GAP = 2
+local GAP = 4
 local function span(size, n) return n * size + (n - 1) * GAP end
+
+-- how many icons of a size fit in a width, with the gaps between them
+function K.AuraPerLine(width, size) return math.max(1, math.floor((width + GAP) / (size + GAP))) end
 
 local function auraLayout(size, newLine)
 	return { elementWidth = size, elementHeight = size, elementSpacing = GAP, lineSpacing = GAP,
@@ -287,7 +296,9 @@ function K.AuraRow(parent, unit, opts)
 	local holder = CreateFrame("Frame", opts.name, parent)
 	local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
 	if not ok or not c then holder:Hide() return nil end
+	-- as wide as the holder, so icons can start from either side of it (K.SetAuraRowGrowth)
 	c:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+	c:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, 0)
 	holder.container, holder.size, holder.perLine, holder.groups = c, opts.size, opts.perLine, opts.groups
 	for i, g in ipairs(opts.groups) do
 		local style = { debuff = g.debuff, cancel = g.cancel, size = opts.size }
@@ -312,6 +323,20 @@ end
 function K.SetAuraRow(holder, filters)
 	local c = holder.container
 	for key, filter in pairs(filters) do pcall(c.SetAuraGroupFilterString, c, key, filter) end
+end
+
+-- Out of combat: icons start at the right edge and grow left (a block on the right of the
+-- screen), or start at the left and grow right.
+function K.SetAuraRowGrowth(holder, fromRight)
+	if holder.fromRight == fromRight then return end
+	local c, dir = holder.container, AnchorUtil and AnchorUtil.FlowDirection
+	if not (dir and c.SetFlowLayoutAnchorPoint and c.SetFlowLayoutGrowthDirection) then return end
+	local okA = pcall(c.SetFlowLayoutAnchorPoint, c, fromRight and "TOPRIGHT" or "TOPLEFT")
+	local okG = pcall(c.SetFlowLayoutGrowthDirection, c, fromRight and dir.Left or dir.Right, dir.Down)
+	if okA and okG then holder.fromRight = fromRight return end
+	-- half taken: back to what it was, so icons never start on one side and grow from the other
+	pcall(c.SetFlowLayoutAnchorPoint, c, holder.fromRight and "TOPRIGHT" or "TOPLEFT")
+	pcall(c.SetFlowLayoutGrowthDirection, c, holder.fromRight and dir.Left or dir.Right, dir.Down)
 end
 
 -- Any time: the block reads its unit again (the target or focus changed).

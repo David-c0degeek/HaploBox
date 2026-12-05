@@ -135,6 +135,7 @@ function UnitPowerType(u)
 	return 0, "MANA"
 end
 function GetComboPoints() return W.combo or 0 end
+AnchorUtil = { FlowDirection = { Left = 1, Right = 2, Up = 3, Down = 4 } }
 -- the game's number formatting takes hidden values too
 function AbbreviateNumbers(v)
 	if v >= 1000 then return string.format("%.1fk", v / 1000) end
@@ -393,6 +394,9 @@ local frameMethods = {
 	SetApplicationCount = function(self, fs) self.countText = fs end,
 	SetCancelAuraButtons = function(self, b) self.cancelButtons = b end,
 	SetDurationText = function(self, fs) self.durationText = fs end,
+	SetFlowLayoutAnchorPoint = function(self, p) self.flowAnchor = p end,
+	SetStatusBarColor = function(self, r, g, b) self.barColor = { r, g, b } end,
+	SetFlowLayoutGrowthDirection = function(self, h, v) self.flowGrow = { h, v } end,
 	SetPortraitZoom = function(self, z) self.zoom = z end,
 	-- aura buttons: what the addon asks the game to draw
 	ClearDispelTypeTextures = function(self) self.dispelTextures = {} end,

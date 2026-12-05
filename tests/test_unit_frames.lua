@@ -243,6 +243,79 @@ test("your buff and debuff windows replace the game's; aura blocks also under ea
 	eq(#(ab.dispelTextures or {}), 1, "a debuff gets the dispel colour border")
 end)
 
+test("buff windows on the right grow left from their right edge; moved to the left they grow right", function()
+	local width = UIParent.width
+	UIParent.width = 1920
+	start(nil, { target = "Boar" })
+	eq(HaploBoxBuffs.container.flowAnchor, "TOPRIGHT", "top right: icons start at the right edge")
+	eq(HaploBoxBuffs.container.flowGrow[1], AnchorUtil.FlowDirection.Left, "and grow to the left")
+	eq(HaploBoxTargetAuras.container.flowAnchor, nil, "blocks under the frames keep the game's left start")
+	HB.layout.ufBuffsPos = { 20, 700 }
+	HB.UpdateUnitFrames()
+	eq(HaploBoxBuffs.container.flowAnchor, "TOPLEFT", "moved to the left: icons start at the left edge")
+	eq(HaploBoxBuffs.container.flowGrow[1], AnchorUtil.FlowDirection.Right, "and grow to the right")
+	UIParent.width = width
+end)
+
+test("unsaved, the debuff window starts below the buff window's full height", function()
+	start({ ufAuraSize = "28" }, { target = "Boar" })
+	local buffBottom = HaploBoxBuffs.defaultPoint[3] - HaploBoxBuffs.height
+	eq(HaploBoxDebuffs.defaultPoint[3] < buffBottom, true, "28 px: below both buff lines")
+end)
+
+test("at 32 px too", function()
+	start({ ufAuraSize = "32" }, { target = "Boar" })
+	local buffBottom = HaploBoxBuffs.defaultPoint[3] - HaploBoxBuffs.height
+	eq(HaploBoxDebuffs.defaultPoint[3] < buffBottom, true, "32 px: below both buff lines")
+	eq(HaploBoxDebuffs.point[4], -220, "same right edge")
+end)
+
+test("no buff window: the debuff window keeps its own default place", function()
+	W.failAuraFilter = "HELPFUL"
+	start(nil, { target = "Boar" })
+	W.failAuraFilter = nil
+	eq(HaploBoxDebuffs.defaultPoint[3], -80, "its own place")
+end)
+
+test("the game takes only half of a growth change: the old one comes back", function()
+	local width = UIParent.width
+	UIParent.width = 1920
+	start(nil, { target = "Boar" })
+	local c = HaploBoxBuffs.container
+	local real = c.SetFlowLayoutGrowthDirection
+	c.SetFlowLayoutGrowthDirection = function(self, h, v)
+		if h == AnchorUtil.FlowDirection.Right then error("refused") end
+		return real(self, h, v)
+	end
+	HB.layout.ufBuffsPos = { 20, 700 }
+	HB.UpdateUnitFrames()
+	c.SetFlowLayoutGrowthDirection = real
+	eq(c.flowAnchor, "TOPRIGHT", "back to the right edge")
+	eq(c.flowGrow[1], AnchorUtil.FlowDirection.Left, "growing left, as before")
+	UIParent.width = width
+end)
+
+test("a new target that appears after its event is painted when it shows", function()
+	start(nil, {})
+	W.units.target = "Wolf"
+	fire("PLAYER_TARGET_CHANGED")   -- the game has not shown the frame yet
+	HaploBoxTargetFrame.shown = true
+	for _, fn in ipairs(HaploBoxTargetFrame.hooks.OnShow) do fn(HaploBoxTargetFrame) end
+	eq(HaploBoxTargetFrame.nameText.text, "Wolf", "named")
+	eq(HaploBoxTargetFrame.portrait.model.unit, "target", "its face")
+end)
+
+test("health is green and a player's power bar has the class colour", function()
+	W.class = "PALADIN"
+	start(nil, { target = "Boar" })
+	local hc = HaploBoxPlayerFrame.health.barColor
+	eq(hc ~= nil and hc[2] > hc[1] and hc[2] > hc[3], true, "green health")
+	local r, g = HB.Style.ClassColor("PALADIN")
+	local pc = HaploBoxPlayerFrame.power.barColor
+	eq(pc ~= nil and math.abs(pc[1] - r * 0.85) < 0.001 and math.abs(pc[2] - g * 0.85) < 0.001, true, "paladin pink power bar")
+	W.class = nil
+end)
+
 test("your auras under the player frame switched off: the windows stay", function()
 	start({ ufPlayerAuras = false }, { target = "Boar" })
 	eq(HaploBoxPlayerAuras == nil or not HaploBoxPlayerAuras:IsShown(), true, "no block under the frame")
@@ -253,14 +326,14 @@ end)
 test("aura blocks wrap at the frame's width, so every aura shows", function()
 	start(nil, { target = "Boar" })
 	eq(group(HaploBoxPlayerAuras, "buffs").opts.maxFrameCount, 32, "up to 32 buffs (the game's limit)")
-	local per = math.floor((250 + 2) / (24 + 2))
-	eq(per, 9, "nine 24 pixel icons under a 250 wide frame")
-	eq(HaploBoxPlayerAuras.container.lineSize, per * 24 + (per - 1) * 2 + 0.5, "lines break after them")
-	eq(HaploBoxPlayerAuras.width, per * 24 + (per - 1) * 2, "the block as wide")
-	eq(HaploBoxPlayerAuras.height, 6 * 24 + 5 * 2, "four lines of buffs, two of debuffs")
-	eq(HaploBoxFocusAuras.container.lineSize, 7 * 24 + 6 * 2 + 0.5, "the focus's: seven to a line")
-	eq(HaploBoxBuffs.width, 16 * 24 + 15 * 2, "your buff window: 16 to a line")
-	eq(HaploBoxBuffs.height, 2 * 24 + 2, "two lines for 32")
+	local per = math.floor((250 + 4) / (24 + 4))
+	eq(per, 9, "nine 24 pixel icons, 4 apart, under a 250 wide frame")
+	eq(HaploBoxPlayerAuras.container.lineSize, per * 24 + (per - 1) * 4 + 0.5, "lines break after them")
+	eq(HaploBoxPlayerAuras.width, per * 24 + (per - 1) * 4, "the block as wide")
+	eq(HaploBoxPlayerAuras.height, 6 * 24 + 5 * 4, "four lines of buffs, two of debuffs")
+	eq(HaploBoxFocusAuras.container.lineSize, 6 * 24 + 5 * 4 + 0.5, "the focus's: six to a line")
+	eq(HaploBoxBuffs.width, 16 * 24 + 15 * 4, "your buff window: 16 to a line")
+	eq(HaploBoxBuffs.height, 2 * 24 + 4, "two lines for 32")
 end)
 
 test("the game will not wrap: each group on one long line, nothing capped", function()
@@ -268,8 +341,8 @@ test("the game will not wrap: each group on one long line, nothing capped", func
 	start(nil, { target = "Boar" })
 	W.noLineWrap = nil
 	eq(group(HaploBoxPlayerAuras, "buffs").opts.maxFrameCount, 32, "still 32 buffs")
-	eq(HaploBoxPlayerAuras.width, 32 * 24 + 31 * 2, "on one line")
-	eq(HaploBoxPlayerAuras.height, 2 * 24 + 2, "buffs and debuffs, a line each")
+	eq(HaploBoxPlayerAuras.width, 32 * 24 + 31 * 4, "on one line")
+	eq(HaploBoxPlayerAuras.height, 2 * 24 + 4, "buffs and debuffs, a line each")
 end)
 
 test("right click cancels your buffs only", function()
@@ -388,9 +461,9 @@ test("after /reload the blocks have the new icon size, the widest one too", func
 	start({ ufAuraSize = "32" }, { target = "Boar" })
 	eq(group(HaploBoxPlayerAuras).layout.elementWidth, 32, "32 pixel icons")
 	eq(group(HaploBoxPlayerAuras).buttons[1].width, 32, "32 pixel buttons")
-	local per = math.floor((250 + 2) / (32 + 2))
-	eq(HaploBoxPlayerAuras.width, per * 32 + (per - 1) * 2, "as many as fit under the frame")
-	eq(HaploBoxPlayerAuras.height, (math.ceil(32 / per) + math.ceil(16 / per)) * 34 - 2, "lines for all 32 buffs and 16 debuffs")
+	local per = math.floor((250 + 4) / (32 + 4))
+	eq(HaploBoxPlayerAuras.width, per * 32 + (per - 1) * 4, "as many as fit under the frame")
+	eq(HaploBoxPlayerAuras.height, (math.ceil(32 / per) + math.ceil(16 / per)) * 36 - 4, "lines for all 32 buffs and 16 debuffs")
 end)
 
 test("the class resources start above the player frame, clear of its aura block", function()
