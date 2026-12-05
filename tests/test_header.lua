@@ -106,8 +106,8 @@ test("unit events reach the row bound to that unit only", function()
 	eq(nyra.health.value, 10, "Nyra's row got party1's health")
 end)
 
-test("a raid hides the header rows and falls back to direct rows after combat", function()
-	setup()
+test("raid frames off: a raid hides the header rows and falls back to direct rows after combat", function()
+	setup({ teamRaid = false })
 	W.combat = true
 	W.raid = true
 	fire("GROUP_ROSTER_UPDATE")

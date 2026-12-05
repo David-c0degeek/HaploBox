@@ -1713,7 +1713,7 @@ local FRAME_KEYS = {
 	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
 	teamShowAmmo = true, teamFrameView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamShowHots = true,
 	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
-	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true,
+	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true, teamRaid = true,
 	teamShowSupplies = true, teamShowPets = true,
 }
 

@@ -34,7 +34,7 @@ end
 HB = HaploBox
 
 -- Loads the saved variables and logs in, as the game does.
-LAYOUT_KEYS = { "partyPos", "leadPos", "decursePos", "auraPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH",
+LAYOUT_KEYS = { "partyPos", "leadPos", "decursePos", "auraPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH", "teamRaidW", "teamRaidH",
 	"teamSimpleW", "teamSimpleH", "meterPos1", "meterPos2", "meterPos3", "meterW1", "meterW2", "meterW3",
 	"meterRows1", "meterRows2", "meterRows3", "meterDock1", "meterDock2", "meterDock3", "partyScale", "decurseSize", "decurseVertical", "bagsPos", "bankPos", "itemSearchPos", "cheapestPos",
 	"ufPlayerPos", "ufTargetPos", "ufTargetTargetPos", "ufFocusPos", "ufBuffsPos", "ufDebuffsPos", "ufResourcesPos" }

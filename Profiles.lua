@@ -425,7 +425,7 @@ local LAYOUT = {
 	meterW1 = meterW, meterW2 = meterW, meterW3 = meterW,
 	meterRows1 = meterRows, meterRows2 = meterRows, meterRows3 = meterRows,
 	meterDock1 = meterDock(1), meterDock2 = meterDock(2), meterDock3 = meterDock(3),
-	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size, teamSimpleW = size, teamSimpleH = size,
+	teamW = size, teamRowH = size, teamMiniW = size, teamMiniH = size, teamSimpleW = size, teamSimpleH = size, teamRaidW = size, teamRaidH = size,
 	-- settings that belong to the layout (read with HB.Option), checked as settings
 	partyScale = option("partyScale"), decurseSize = option("decurseSize"), decurseVertical = option("decurseVertical"),
 }

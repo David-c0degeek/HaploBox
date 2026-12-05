@@ -550,7 +550,25 @@ end
 -- party when showParty is on, so only the visibility driver hides it there). It rebinds
 -- its children on every roster change, in combat too, and never runs addon layout.
 local headers = {}
+-- the raid header: raid units of the filtered groups, by group then raid index
+-- (W.raidGroup[unit], else five to a group in raid order)
+local function raidUnits(h)
+	if not W.raid then return {} end
+	local list = {}
+	for i = 1, 40 do
+		local u = "raid" .. i
+		if W.units[u] then
+			local g = (W.raidGroup and W.raidGroup[u]) or math.ceil(i / 5)
+			if (h.attrs.groupFilter or ""):find(tostring(g), 1, true) then list[#list + 1] = { u = u, g = g, i = i } end
+		end
+	end
+	table.sort(list, function(a, b) if a.g ~= b.g then return a.g < b.g end return a.i < b.i end)
+	local out = {}
+	for _, e in ipairs(list) do out[#out + 1] = e.u end
+	return out
+end
 local function headerUnits(h)
+	if h.attrs.showRaid then return raidUnits(h) end
 	if h.attrs.nameList == nil then return {} end
 	local order = {}
 	for n in (h.attrs.nameList or ""):gmatch("[^,]+") do order[#order + 1] = n end
@@ -572,15 +590,20 @@ local function headerUnits(h)
 end
 function headerUpdate(h)
 	h.kids = h.kids or {}
+	h.made = h.made or 0
 	-- like the real header: nothing happens while it is not visible (its parent too)
 	if h.parent and h.parent.shown == false then return end
-	local hidden = h.shown == false or (h.driver and W.raid)
+	-- drivers: "[group:raid] hide; show" (party headers) or "[group:raid] show; hide"
+	local raidOnly = h.driver and h.driver:find("^%[group:raid%] show")
+	local hidden = h.shown == false or (h.driver and (raidOnly and not W.raid or not raidOnly and W.raid))
 	local units = hidden and {} or headerUnits(h)
 	local start = h.attrs.startingIndex or 1
 	local cap = (h.attrs.unitsPerColumn or 1) * (h.attrs.maxColumns or 1)
 	local need = math.min(cap, #units - start + 1)
 	for i = #h.kids + 1, need do
 		local c = newFrame((h.name or "Header") .. "UnitButton" .. i)
+		h.made = h.made + 1
+		if W.combat then W.headerMadeInCombat = (W.headerMadeInCombat or 0) + 1 end
 		h.kids[i] = c
 		h.attrs["child" .. i] = c
 	end
@@ -592,6 +615,7 @@ function headerUpdate(h)
 		else
 			c:SetAttribute("unit", u)
 			c.shown = true
+			c.headerIndex = i
 			-- like the real header: a shown child gets SetPoint for the header's point and
 			-- keeps any earlier anchor on another point until ClearAllPoints
 			c.anchors = c.anchors or {}

@@ -27,7 +27,8 @@ local M = HB.NewModule("teamframe", {
 		teamMiniAggro       = true,   -- Mini Heal: red edge on a member with aggro
 		teamMiniPets        = true,   -- Mini Heal: pets as their own tiles after the members
 		teamMiniNames       = false,  -- Mini Heal: names on the tiles (off: health only)
-		teamHideBlizzard    = true,   -- hide Blizzard's party frames while the team frame shows
+		teamHideBlizzard    = true,   -- hide Blizzard's party and raid frames while the team frame shows them
+		teamRaid            = true,   -- in a raid: the whole raid, five to a column by group (off: the team's rows)
 		teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
 		teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
 		teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
@@ -46,7 +47,10 @@ local M = HB.NewModule("teamframe", {
 			{ "teamMiniAggro", "toggle", "Mini Heal: red edge on a member with aggro" },
 			{ "teamMiniPets", "toggle", "Mini Heal: pets as their own tiles" },
 			{ "teamMiniNames", "toggle", "Mini Heal: names on the tiles" },
-			{ "teamHideBlizzard", "toggle", "Hide Blizzard's party frames while the team frame shows" },
+			{ "teamHideBlizzard", "toggle", "Hide Blizzard's party and raid frames while the team frame shows them",
+				help = "The raid manager (markers, ready check, leader tools) always stays." },
+			{ "teamRaid", "toggle", "Raid frames",
+				help = "In a raid the team frame shows the whole raid, five to a column in group order, as Mini Heal tiles. Off: only the team's rows, as in a party." },
 			{ "partyScale", "scale", "Scale", range = { 0.5, 2 },
 				help = "Kept with the frame's place in this window's layout: the main window and each role's small window can each have their own." },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
@@ -90,6 +94,12 @@ local BUFF_WARN = 120          -- red border and timer from 2 minutes left
 
 local secret = HB.secret
 local container, rows = nil, {}
+-- the raid layout (see createRaid): its header, its 40 rows, and whether it shows now
+local MAX_RAID = 40
+local raidHeader      -- the raid header frame; false: no template on this client
+local raidKids = {}
+local raidActive = false
+local fitRaid   -- (below, with the frame's position)
 
 -- Extra row displays (Indicators.lua and later files) plug in here instead of
 -- growing this file. Each list holds functions called with the row:
@@ -218,16 +228,19 @@ local function dim(v, lo, hi, default)
 	return HB.Clamp(HB.Finite(v) or default, lo, hi)
 end
 local function sizeKeys()
+	if raidActive then return "teamRaidW", "teamRaidH" end
 	if simple() then return "teamSimpleW", "teamSimpleH" end
 	if mini() then return "teamMiniW", "teamMiniH" end
 	return "teamW", "teamRowH"
 end
 local function rowW()
+	if raidActive then return dim(HB.layout.teamRaidW, MINI_MIN_W, TILE_MAX_W, 90) end
 	if simple() then return dim(HB.layout.teamSimpleW, MINI_MIN_W, TILE_MAX_W, 140) end
 	if mini() then return dim(HB.layout.teamMiniW, MINI_MIN_W, TILE_MAX_W, 180) end
 	return dim(HB.layout.teamW, MIN_W, MAX_W, 250)
 end
 local function rowH()
+	if raidActive then return dim(HB.layout.teamRaidH, SIMPLE_MIN_H, TILE_MAX_H, 36) end
 	if simple() then return dim(HB.layout.teamSimpleH, SIMPLE_MIN_H, TILE_MAX_H, 24) end
 	if mini() then return dim(HB.layout.teamMiniH, MIN_H, TILE_MAX_H, 46) end
 	return dim(HB.layout.teamRowH, MIN_H, MAX_H, 38)
@@ -305,7 +318,7 @@ local function sizeRow(r)
 	end
 	r.nameText:SetDrawLayer("OVERLAY")
 	tileText(r, small and H or 0)
-	r.nameText:SetShown(not small or simple() or HB.db.teamMiniNames and true or false)
+	r.nameText:SetShown(not small or simple() or raidActive or HB.db.teamMiniNames and true or false)
 	r.power:SetShown(not small)
 	r.focusText:SetShown(not small)
 	r.focusIcon:SetShown(not small)
@@ -838,7 +851,22 @@ local function shownPets()
 	return n
 end
 
+-- the raid's columns and rows of tiles: five to a column, in the header's order
+local function raidGrid()
+	local n = math.max(1, shownRows())
+	return math.min(8, math.ceil(n / 5)), math.min(5, n)
+end
+
 local function sizeContainer()
+	if raidActive then
+		local cols, down = raidGrid()
+		local W, H = rowW(), fullH()
+		container.footer:Hide()
+		container:SetSize(cols * (W + GAP) - GAP, down * (H + GAP) - GAP)
+		for _, r in ipairs(rows) do sizeRow(r) end   -- the header places them
+		fitRaid()
+		return
+	end
 	local n = math.max(1, shownRows())
 	local W, FH = rowW() + (mini() and 0 or GAP) + boxW(), fullH()
 	local across = horizontal()
@@ -983,6 +1011,7 @@ function HB.AllPartyRows()
 	local out = {}
 	for _, r in ipairs(kids) do out[#out + 1] = r end
 	for _, r in ipairs(slots) do out[#out + 1] = r end
+	for _, r in ipairs(raidKids) do out[#out + 1] = r end
 	return out
 end
 
@@ -997,51 +1026,79 @@ function bindKid(r, unit)
 	if unit and r:IsShown() then updateRow(r) end
 end
 
--- Called out of combat with the container shown: the header only makes rows while
--- it is visible. If it still has not made all five, the direct rows are used this
--- time and the next layout tries again.
-local function createHeader()
-	if header ~= nil then return header end
-	if not hframe then
-		local ok, h = pcall(CreateFrame, "Frame", "HaploBoxHeader", container, "SecureGroupHeaderTemplate")
-		if not ok or not h then
-			header = false
-			HB.debug("team frame: no SecureGroupHeaderTemplate, direct rows")
-			return false
-		end
-		hframe = h
+-- A secure group header under the team frame, or nil when this client has none.
+local function newHeader(name, attrs)
+	local ok, h = pcall(CreateFrame, "Frame", name, container, "SecureGroupHeaderTemplate")
+	if not ok or not h then
+		HB.debug("team frame: no SecureGroupHeaderTemplate, direct rows")
+		return nil
 	end
-	local h = hframe
-	for k, v in pairs({
-		template = "SecureUnitButtonTemplate", templateType = "Button",
-		showPlayer = true, showParty = true, showRaid = false, showSolo = true,
-		sortMethod = "NAMELIST", nameList = "", point = "TOP", yOffset = -GAP,
-		unitsPerColumn = MAX_PARTY, maxColumns = 1,
-	}) do h:SetAttribute(k, v) end
+	attrs.template, attrs.templateType = "SecureUnitButtonTemplate", "Button"
+	for k, v in pairs(attrs) do h:SetAttribute(k, v) end
 	h:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
-	-- make all five rows now, out of combat, so the game never has to make one in combat
-	h:SetAttribute("startingIndex", -(MAX_PARTY - 1))
+	return h
+end
+
+-- Makes all n rows of a header now, out of combat, so the game never has to make one in
+-- combat (a row it made then could not be set up). Called with the container shown: a
+-- header only makes rows while it is visible. False when it did not make them all; the
+-- next layout tries again.
+local function fillHeader(h, n, into)
+	h:SetAttribute("startingIndex", -(n - 1))
 	h:Show()
 	h:SetAttribute("startingIndex", 1)
-	for i = 1, MAX_PARTY do
+	for i = 1, n do
 		local c = h:GetAttribute("child" .. i)
 		if not c then
-			HB.debug("team frame: the header made " .. (i - 1) .. " rows, direct rows for now")
+			HB.debug("team frame: a header made " .. (i - 1) .. " of " .. n .. " rows, direct rows for now")
 			h:Hide()
-			wipe(kids)
+			wipe(into)
 			return false
 		end
-		kids[i] = c
+		into[i] = c
 	end
-	for i, c in ipairs(kids) do
+	for i, c in ipairs(into) do
 		createRow(i, c)
 		c.headerChild = true
 		c:SetScript("OnAttributeChanged", function(self, key, value)
 			if key == "unit" then bindKid(self, value) end
 		end)
 	end
-	header = h
-	return h
+	return true
+end
+
+local function createHeader()
+	if header ~= nil then return header end
+	if not hframe then
+		hframe = newHeader("HaploBoxHeader", {
+			showPlayer = true, showParty = true, showRaid = false, showSolo = true,
+			sortMethod = "NAMELIST", nameList = "", point = "TOP", yOffset = -GAP,
+			unitsPerColumn = MAX_PARTY, maxColumns = 1,
+		})
+		if not hframe then header = false return false end
+	end
+	if not fillHeader(hframe, MAX_PARTY, kids) then return false end
+	header = hframe
+	return header
+end
+
+-- In a raid (the Raid frames setting): one header for the whole raid, five to a column in
+-- group order, like the raid frames of unit frame addons. Its 40 rows are made at once.
+
+local function createRaid()
+	if #raidKids == MAX_RAID then return raidHeader end
+	if raidHeader == false then return false end
+	if not raidHeader then
+		raidHeader = newHeader("HaploBoxRaidHeader", {
+			showPlayer = true, showParty = false, showRaid = true, showSolo = false,
+			groupFilter = "1,2,3,4,5,6,7,8", groupBy = "GROUP", groupingOrder = "1,2,3,4,5,6,7,8",
+			sortMethod = "INDEX", point = "TOP", yOffset = -GAP,
+			unitsPerColumn = 5, maxColumns = 8, columnAnchorPoint = "LEFT", columnSpacing = GAP,
+		}) or false
+		if not raidHeader then return false end
+	end
+	if not fillHeader(raidHeader, MAX_RAID, raidKids) then return false end
+	return raidHeader
 end
 
 -- the owner of a pet token: pet -> player, partypet1 -> party1, raidpet7 -> raid7
@@ -1209,16 +1266,67 @@ local function hideHeader()
 	end
 end
 
+local function hideRaid()
+	raidActive = false
+	if #raidKids < MAX_RAID then return end
+	if UnregisterStateDriver then UnregisterStateDriver(raidHeader, "visibility") end
+	raidHeader:Hide()
+	for _, c in ipairs(raidKids) do bindKid(c, nil) end
+end
+
+local function layoutRaid()
+	hideSlots()
+	hideHeader()
+	wipe(rows)
+	wipe(unitRow)
+	for _, c in ipairs(raidKids) do rows[#rows + 1] = c end
+	if RegisterStateDriver then RegisterStateDriver(raidHeader, "visibility", "[group:raid] show; hide") end
+	for _, c in ipairs(raidKids) do bindKid(c, c:IsShown() and c:GetAttribute("unit") or nil) end
+	raidActive = true
+end
+
 function HB.Test.TeamHeaderActive() return header and header:IsShown() and HB.db.teamHeader ~= false or false end
 
 -- Position is stored as the top-left corner in UIParent units (so it fits another
 -- screen like every other frame's), so resizing grows right and down.
 local function toOwn() return (UIParent:GetEffectiveScale() or 1) / (container:GetEffectiveScale() or 1) end
+-- the full eight by five raid at the current raid tile size, in the frame's own units
+local function raidFootprint() return 8 * (rowW() + GAP) - GAP, 5 * (fullH() + GAP) - GAP end
+
+-- In the raid layout the whole eight by five raid must stay on the screen from the frame's
+-- place, also when the raid fills up in combat (all 40 rows exist already): the applied
+-- place moves in from the edges; the saved one stays.
+local function keepRaidOnScreen()
+	local l, t = container:GetLeft(), container:GetTop()
+	local uw, uh = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
+	if not l or not t or uw <= 0 or uh <= 0 then return end
+	local k = toOwn()   -- UIParent units to the frame's own
+	local fw, fh = raidFootprint()
+	local nl = math.max(0, math.min(l, uw * k - fw))
+	local nt = math.min(uh * k, math.max(t, fh))
+	if nl == l and nt == t then return end
+	container:ClearAllPoints()
+	container:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", nl, nt)
+end
+
 local function applyPosition()
 	local p = HB.layout.partyPos
 	container:ClearAllPoints()
 	if p then container:SetPoint(p[1], UIParent, p[2], p[3] * toOwn(), p[4] * toOwn())
 	else container:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -200) end
+	if raidActive then keepRaidOnScreen() end
+end
+
+-- A whole raid can be wider or taller than the screen at the frame's scale or a big saved
+-- tile size: the frame then shrinks for the raid (the saved scale and size stay).
+fitRaid = function()
+	local s = HB.Option("partyScale") or 1
+	local fw, fh = raidFootprint()
+	local uw, uh = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
+	if uw > 0 then s = math.min(s, uw / fw) end
+	if uh > 0 then s = math.min(s, uh / fh) end
+	container:SetScale(s)
+	applyPosition()
 end
 
 function HB.LayoutPartyFrame()
@@ -1234,6 +1342,7 @@ function HB.LayoutPartyFrame()
 	applyPosition()   -- the saved place is in UIParent units: the same spot at any scale
 	HB.Style.Border(container, "bg", "border")  -- the edge stays one screen pixel at any scale
 	if not wanted() then
+		hideRaid()
 		-- unlock mode shows the frame where it will be, also when it is hidden now
 		if unlockPreview then sizeContainer() container:Show() else container:Hide() end
 		return
@@ -1241,6 +1350,21 @@ function HB.LayoutPartyFrame()
 	local names = HB.TeamOrder()
 	displayPrefix = sharedPrefix(names)
 	local team = teamOnly(names)
+	if HB.db.teamRaid ~= false and IsInRaid() then
+		appliedView = "mini"   -- raid rows are named tiles of their own size in every view
+		raidActive = true
+		if #raidKids < MAX_RAID then container:Show() end  -- the header makes rows only while visible
+		if createRaid() then
+			layoutRaid()
+			sizeContainer()
+			updateStrip()
+			container:Show()
+			HB.RefreshPartyFrame()
+			return
+		end
+		appliedView = HB.WantedView()   -- no raid header: the team's rows as before
+	end
+	hideRaid()
 	local useHeader = HB.db.teamHeader ~= false and not IsInRaid() and #team > 0
 	if useHeader and not header then container:Show() end  -- the header makes rows only while visible
 	if useHeader and createHeader() then
@@ -1314,25 +1438,16 @@ function HB.LayoutPartyFrame()
 	HB.RefreshPartyFrame()
 end
 
--- Blizzard's party frames (PartyFrame; the raid-style CompactPartyFrame is its child)
--- go under a hidden parent of ours while the team frame shows, and back when it hides.
--- Only reparented, so the game's own logic stays; out of combat only (secure buttons).
-local blizzHidden, blizzParent   -- our hidden parent; PartyFrame's parent before us
+-- Blizzard's party frames (PartyFrame; the raid-style CompactPartyFrame is its child) and,
+-- in the raid layout, its raid frames (CompactRaidFrameContainer, never the raid manager
+-- with the markers and leader tools) step aside while the team frame shows them, and
+-- come back when it does not: parked, so the game's own logic stays (HB.Kit.ParkBlizzard).
+local function blizzardWanted() return HB.db.teamHideBlizzard ~= false and container:IsShown() end
+local function redrawParty(pf) if pf.UpdatePartyFrames then pf:UpdatePartyFrames() end end
 local function applyBlizzardParty()
-	local pf = PartyFrame
-	if not pf or not container or InCombatLockdown() then return end   -- the layout after combat applies it
-	local hide = HB.db.teamHideBlizzard ~= false and wanted() and container:IsShown()
-	if hide and pf:GetParent() ~= blizzHidden then
-		blizzHidden = blizzHidden or CreateFrame("Frame")
-		blizzHidden:Hide()
-		blizzParent = pf:GetParent()
-		pf:SetParent(blizzHidden)
-	elseif not hide and blizzHidden and pf:GetParent() == blizzHidden then
-		-- only while it is still ours: another UI that moved it keeps its choice
-		pf:SetParent(blizzParent or UIParent)
-		blizzParent = nil
-		if pf.UpdatePartyFrames then pcall(pf.UpdatePartyFrames, pf) end
-	end
+	if not container then return end
+	Kit.ParkBlizzard(PartyFrame, function() return blizzardWanted() and wanted() end, redrawParty)
+	Kit.ParkBlizzard(CompactRaidFrameContainer, function() return blizzardWanted() and raidActive and wanted() end)
 end
 
 
@@ -1345,6 +1460,7 @@ function HB.ResetPartyPosition()
 	if InCombatLockdown() then HB.print("not in combat") return end
 	HB.layout.partyPos, HB.layout.teamW, HB.layout.teamRowH, HB.layout.teamMiniW, HB.layout.teamMiniH = nil, nil, nil, nil, nil
 	HB.layout.teamSimpleW, HB.layout.teamSimpleH = nil, nil
+	HB.layout.teamRaidW, HB.layout.teamRaidH = nil, nil
 	applyPosition()
 	HB.LayoutPartyFrame()
 end
@@ -1361,7 +1477,7 @@ M.unlock = {
 		applyPosition()
 	end,
 	reset = function() HB.ResetPartyPosition() end,
-	keys = { "partyPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH", "teamSimpleW", "teamSimpleH" },
+	keys = { "partyPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH", "teamSimpleW", "teamSimpleH", "teamRaidW", "teamRaidH" },
 	apply = function()
 		if container and not InCombatLockdown() then applyPosition() end
 		HB.LayoutPartyFrame()
@@ -1375,8 +1491,10 @@ M.unlock = {
 			local wKey, hKey = sizeKeys()
 			-- the corner moves by every tile along the frame: across a row in a row, down a column
 			local n = math.max(1, shownRows())
+			local nW, nH = horizontal() and n or 1, horizontal() and 1 or n
+			if raidActive then nW, nH = raidGrid() end
 			sizing = { wKey = wKey, hKey = hKey, w = rowW(), h = rowH(), oldW = HB.layout[wKey], oldH = HB.layout[hKey],
-				nW = horizontal() and n or 1, nH = horizontal() and 1 or n }
+				nW = nW, nH = nH }
 		end,
 		-- dx, dy: how far the corner moved, in UIParent units (y up)
 		drag = function(dx, dy)
