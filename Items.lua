@@ -1,6 +1,6 @@
 -- Item data: each toon records where its own items are (bags and keyring, bank tabs,
--- mail, owned auctions, equipped), its gold and currencies, in HaploBoxItems (shared
--- by the account's characters). Data only: nothing is shown or sent here. The format
+-- mail, owned auctions, equipped), its gold and currencies, and what it sees in the
+-- shared account bank, in HaploBoxItems (shared by the account's characters). Data only: nothing is shown or sent here. The format
 -- is written down in docs/item-data.md; a table in another format is replaced, never
 -- read. WoW Forever only: other clients number their containers differently, so this
 -- part writes nothing there.
@@ -27,20 +27,35 @@ local function charKey()
 	return name .. "-" .. realm
 end
 
--- the character's table, made when needed; a table in another format starts over
-local function charData()
-	local key = charKey()
-	if not key then return nil end
+-- the saved table; one in another format starts over
+local function root()
 	if type(HaploBoxItems) ~= "table" or HaploBoxItems.format ~= FORMAT or type(HaploBoxItems.chars) ~= "table" then
 		HaploBoxItems = { format = FORMAT, chars = {} }
 	end
-	local c = HaploBoxItems.chars[key]
+	return HaploBoxItems
+end
+
+-- the character's table, made when needed
+local function charData()
+	local key = charKey()
+	if not key then return nil end
+	local c = root().chars[key]
 	if type(c) ~= "table" then
 		c = { scanned = {} }
 		HaploBoxItems.chars[key] = c
 	end
 	c.scanned = type(c.scanned) == "table" and c.scanned or {}
 	return c
+end
+
+-- the account bank's table: shared by the account's characters, not one character's
+local function accountData()
+	if not charKey() then return nil end
+	local r = root()
+	local a = type(r.account) == "table" and r.account or {}
+	a.scanned = type(a.scanned) == "table" and a.scanned or {}
+	r.account = a
+	return a
 end
 
 -- An item as stored: "id" or "id;count"; the item string instead of the id when it
@@ -97,8 +112,11 @@ local function bagIDs(names)
 	return out
 end
 local BAG_NAMES = { "Backpack", "Bag_1", "Bag_2", "Bag_3", "Bag_4", "ReagentBag" }
-local BANK_NAMES = {}
-for i = 1, 9 do BANK_NAMES[i] = "CharacterBankTab_" .. i end
+local BANK_NAMES, ACCOUNT_BANK_NAMES = {}, {}
+for i = 1, 9 do
+	BANK_NAMES[i] = "CharacterBankTab_" .. i
+	ACCOUNT_BANK_NAMES[i] = "AccountBankTab_" .. i
+end
 
 local function keyringShown()
 	local A = C_ActionBar
@@ -136,6 +154,24 @@ function scans.bank(c)
 	local t = readAll(bagIDs(BANK_NAMES))
 	if not t then return false end
 	c.bank = t
+	return true
+end
+
+-- the account bank (shared by the account's characters): while the bank is open and the
+-- game lets this character see it; what was seen last stays
+local function accountBankShown()
+	local B, T = C_Bank, Enum and Enum.BankType
+	if not (B and B.CanViewBank and T and T.Account ~= nil) then return false end
+	local ok, v = pcall(B.CanViewBank, T.Account)
+	return ok and v == true
+end
+function scans.accountBank(a)
+	if not bankOpen or not accountBankShown() then return false end
+	local ids = bagIDs(ACCOUNT_BANK_NAMES)
+	if #ids == 0 then return false end
+	local t = readAll(ids)
+	if not t then return false end
+	a.bank = t
 	return true
 end
 
@@ -254,7 +290,7 @@ local function run(kind)
 		HB.AfterCombat("items:" .. kind, function() run(kind) end)
 		return
 	end
-	local c = charData()
+	local c = (kind == "accountBank" and accountData or charData)()
 	if c and scans[kind](c) then c.scanned[kind] = time() end
 end
 local function schedule(kind)
@@ -275,12 +311,13 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", on("bags", "equipped", "money", "currencies"))
 	self:RegisterEvent("BAG_UPDATE_DELAYED", function()
 		schedule("bags")
-		if bankOpen then schedule("bank") end
+		if bankOpen then schedule("bank") schedule("accountBank") end
 	end)
-	self:RegisterEvent("BANKFRAME_OPENED", function() bankOpen = true schedule("bank") end)
+	self:RegisterEvent("BANKFRAME_OPENED", function() bankOpen = true schedule("bank") schedule("accountBank") end)
 	self:RegisterEvent("BANKFRAME_CLOSED", function() bankOpen = false end)
 	self:RegisterEvent("PLAYERBANKSLOTS_CHANGED", on("bank"))
-	self:RegisterEvent("BANK_TABS_CHANGED", on("bank"))
+	self:RegisterEvent("BANK_TABS_CHANGED", on("bank", "accountBank"))
+	self:RegisterEvent("PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED", on("accountBank"))
 	self:RegisterEvent("MAIL_SHOW", function() mailOpen = true schedule("mail") end)
 	self:RegisterEvent("MAIL_CLOSED", function() mailOpen = false end)
 	self:RegisterEvent("MAIL_INBOX_UPDATE", on("mail"))

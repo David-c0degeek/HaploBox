@@ -6,7 +6,11 @@ local KEY = "Haplo-Forever"
 local function forever(db)
 	WOW_PROJECT_CAMELOT, WOW_PROJECT_ID = 5, 5
 	Enum.BagIndex = { Keyring = -1, Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4, ReagentBag = 5 }
-	for i = 1, 9 do Enum.BagIndex["CharacterBankTab_" .. i] = 5 + i end
+	for i = 1, 9 do
+		Enum.BagIndex["CharacterBankTab_" .. i] = 5 + i
+		Enum.BagIndex["AccountBankTab_" .. i] = 14 + i
+	end
+	Enum.BankType = { Character = 0, Account = 2 }
 	W.containers = W.containers or { [0] = { size = 16 } }
 	C_Container = C_Container or {}
 	C_Container.GetContainerNumSlots = function(bag) local c = W.containers[bag] return c and c.size or 0 end
@@ -99,6 +103,34 @@ test("the bank is read while open and kept after it closes", function()
 	fire("BANKFRAME_CLOSED")
 	advance(1)
 	eq(data().bank[6][1], "2770;10", "kept as last seen")
+end)
+
+test("the shared account bank is read while the bank is open and the game shows it", function()
+	W.containers = { [0] = { size = 1 }, [15] = { size = 4, [2] = { 2589, 20 } }, [16] = { size = 0 } }
+	local viewable = false
+	C_Bank = { CanViewBank = function(t) return t == Enum.BankType.Account and viewable end }
+	forever()
+	fire("BANKFRAME_OPENED")
+	advance(1)
+	eq(HaploBoxItems.account and HaploBoxItems.account.bank, nil, "not viewable: nothing")
+	fire("BANKFRAME_CLOSED")
+	viewable = true
+	fire("BANKFRAME_OPENED")
+	advance(1)
+	local a = HaploBoxItems.account
+	same(a.bank[15], { [2] = "2589;20" }, "account tab 1")
+	same(a.bank[16], {}, "a tab not bought: empty")
+	assert(a.scanned.accountBank, "scan time kept")
+	eq(data().bank[15], nil, "not in the character's own bank")
+	W.containers[15][2] = nil
+	fire("PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED")
+	fire("BANKFRAME_CLOSED")
+	advance(1)
+	same(HaploBoxItems.account.bank[15], { [2] = "2589;20" }, "closed before the read: kept")
+	W.containers[15][2] = "fail"
+	fire("BANKFRAME_OPENED")
+	advance(1)
+	same(HaploBoxItems.account.bank[15], { [2] = "2589;20" }, "unreadable: kept")
 end)
 
 test("combat waits: the scan runs once it ends", function()

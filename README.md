@@ -208,7 +208,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Assisted casting | the HaploBoxAssist, HaploBoxHelp and HaploBoxHealTank buttons; `/hb cast` | on |
 | Dispels | team rows coloured by the harmful effects you can remove, and the decurse bar | on |
 | Click-casting | spells and macros on mouse buttons on the team rows and pet tiles | on |
-| Item data | each character records its own bags and keyring, bank tabs (when the bank opens), mail, owned auctions, equipped items, gold and currencies, for the bag window, the team's item search and HaploBox Desk (WoW Forever only; nothing is shown yet). The format is in [docs/item-data.md](docs/item-data.md) | on |
+| Item data | each character records its own bags and keyring, bank tabs and the shared account bank (when the bank opens), mail, owned auctions, equipped items, gold and currencies, for the bag window, the team's item search and HaploBox Desk (WoW Forever only; nothing is shown yet). The format is in [docs/item-data.md](docs/item-data.md) | on |
 | Water, food and healthstones | conjured supplies per member on the team frame, low-stock warning for the leader | on |
 | Pets | hunter pet happiness and missing pets on the team frame; the leader's pet messages and the reminder at a pull | on |
 | Hazard warnings | a sound when you, or (leader) a team follower, stand in something harmful | on |
