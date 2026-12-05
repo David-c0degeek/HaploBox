@@ -6,7 +6,7 @@
 | 02.4 | product-owner | Switch the Unit frames part on (Settings > Parts on or off, /reload). In game: the four unit frames show the right units in and out of combat, menus and click-casting work, no blocked-action message; part off and /reload brings Blizzard's back. | 02 | OPEN | |
 | 03.0 | product-owner | Probe in game: in combat, can addon code feed UnitCastingDuration / UnitChannelDuration into SetTimerDuration (cast and channel)? | 03 | OPEN | |
 | 03.3 | product-owner | In game: casts, channels and interrupts on the player, target and focus bars; Blizzard's cast bar gone while on. | 03 | OPEN | |
-| 04.3 | product-owner | In game: auras, timers and stacks match the game's; right-click cancels a buff out of combat, and in combat (with buffs changing) cancels nothing. | 04 | OPEN | |
+| 04.3 | product-owner | In game: auras, timers and stacks match the game's; right-click cancels the buff clicked, in and out of combat, also while buffs change (no other buff goes); tooltips show; a new target or focus shows its own auras at once. | 04 | OPEN | |
 | 05.3 | product-owner | In game: class resources match the game's on each class 00 names. | 05 | OPEN | |
 | 06.4 | product-owner | In a raid: rows, click-casting and decurse colours work; no blocked-action message; no frame-rate drop with the raid frame on. | 06 | OPEN | |
 | 07.3 | product-owner | With Blizzard's bars still shown: HaploBox bars show the same actions, page with forms and stealth, bindings press them. | 07 | OPEN | |

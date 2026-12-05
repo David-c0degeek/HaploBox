@@ -145,6 +145,84 @@ function K.Buttons()
 	return out
 end
 
+-- ---------------------------------------------------------------- aura rows
+-- A row of aura icons the game itself fills and paints (an aura container): icon, time
+-- left, stacks and, on debuffs, the dispel colour, so it keeps working in combat while
+-- aura data is secret. One line, growing right from its top left corner. Out of combat:
+-- the game refuses unit and filter changes in combat. nil when this client has no aura
+-- containers or the game refused the setup, so a caller keeps whatever it would replace.
+-- opts: name, filter ("HELPFUL", "HARMFUL", "HARMFUL|PLAYER"), size, max, debuff (dispel border),
+-- cancel (right click cancels the aura, as on the game's buff frame; the game does it,
+-- on that exact aura).
+local function auraButton(ab, opts)
+	local icon = ab:CreateTexture(nil, "ARTWORK")
+	icon:SetAllPoints(ab)
+	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	pcall(ab.SetIcon, ab, icon)
+	local ok, cd = pcall(CreateFrame, "Cooldown", nil, ab, "CooldownFrameTemplate")
+	if ok and cd then
+		cd:SetAllPoints(ab)
+		if cd.SetDrawEdge then cd:SetDrawEdge(false) end
+		pcall(ab.SetDurationCooldown, ab, cd)
+	end
+	local count = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	count:SetPoint("BOTTOMRIGHT", ab, "BOTTOMRIGHT", -1, 1)
+	pcall(ab.SetApplicationCount, ab, count)
+	if opts.debuff and ab.AddDispelTypeTexture then
+		local border = ab:CreateTexture(nil, "OVERLAY")
+		border:SetAllPoints(ab)
+		local style = Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
+		pcall(ab.AddDispelTypeTexture, ab, border, {
+			showIcon = false, showWhenHarmful = true, showWhenHelpful = false,
+			showWithoutDispelType = true, style = style and style.Border or nil,
+		})
+	end
+	if opts.cancel then pcall(ab.SetCancelAuraButtons, ab, "RightButtonUp") end
+end
+
+-- the whole row at its most icons, so the holder moved in unlock mode spans every icon
+-- the game may draw
+local function rowWidth(size, max) return max * size + (max - 1) * 2 end
+
+local function auraLayout(size)
+	return { elementWidth = size, elementHeight = size, elementSpacing = 2, lineSpacing = 2 }
+end
+
+function K.AuraRow(parent, unit, opts)
+	local holder = CreateFrame("Frame", opts.name, parent)
+	holder:SetSize(rowWidth(opts.size, opts.max), opts.size)
+	local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
+	if not ok or not c then holder:Hide() return nil end
+	c:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+	holder.container, holder.size, holder.max = c, opts.size, opts.max
+	local style = { debuff = opts.debuff, cancel = opts.cancel }
+	local okGroup = pcall(c.AddAuraGroup, c, "HB_AURAS", opts.filter, {
+		maxFrameCount = opts.max, sortMethod = 0, sortDirection = 0,
+		layout = auraLayout(opts.size),
+		initializeFrame = function(ab) auraButton(ab, style) end,
+	})
+	if not okGroup or not pcall(c.SetUnit, c, unit) then holder:Hide() return nil end
+	return holder
+end
+
+-- Out of combat: a new filter or icon size for a row K.AuraRow made.
+function K.SetAuraRow(holder, filter, size)
+	local c = holder.container
+	if filter then pcall(c.SetAuraGroupFilterString, c, "HB_AURAS", filter) end
+	if size and size ~= holder.size then
+		if pcall(c.SetAuraGroupLayout, c, "HB_AURAS", auraLayout(size)) then
+			holder.size = size
+			holder:SetSize(rowWidth(size, holder.max), size)
+		end
+	end
+end
+
+-- Any time: the row reads its unit again (the target or focus changed).
+function K.RefreshAuraRow(holder)
+	local c = holder.container
+	if c.UpdateAllAuras then pcall(c.UpdateAllAuras, c) end
+end
+
 -- ---------------------------------------------------------------- the game's frames
 -- The game's unit frames, cast bar and bars are Edit Mode frames: Edit Mode replaces
 -- their Hide and SetShown with its own code, which lays the frames out again and can

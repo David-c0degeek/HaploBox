@@ -349,6 +349,30 @@ local frameMethods = {
 		self.slots[key] = { filter = filter, filters = opts.candidateFilters, button = ab }
 		if opts.initializeFrame then opts.initializeFrame(ab) end
 	end,
+	-- aura groups: the game makes a first batch of buttons up front
+	AddAuraGroup = function(self, key, filter, opts)
+		if W.failAuraFilter == filter then error("aura group refused") end
+		self.groups = self.groups or {}
+		local g = { filter = filter, opts = opts, layout = opts.layout, buttons = {} }
+		for i = 1, 2 do
+			local ab = setmetatable({}, getmetatable(self))
+			g.buttons[i] = ab
+			if opts.initializeFrame then opts.initializeFrame(ab) end
+		end
+		self.groups[key] = g
+	end,
+	SetAuraGroupFilterString = function(self, key, f)
+		if W.combat then error("aura group filter changed in combat") end
+		self.groups[key].filter = f
+	end,
+	SetAuraGroupLayout = function(self, key, l)
+		if W.combat then error("aura group layout changed in combat") end
+		self.groups[key].layout = l
+	end,
+	UpdateAllAuras = function(self) self.refreshed = (self.refreshed or 0) + 1 end,
+	SetIcon = function(self, t) self.iconTexture = t end,
+	SetApplicationCount = function(self, fs) self.countText = fs end,
+	SetCancelAuraButtons = function(self, b) self.cancelButtons = b end,
 	-- aura buttons: what the addon asks the game to draw
 	ClearDispelTypeTextures = function(self) self.dispelTextures = {} end,
 	AddDispelTypeTexture = function(self, t, opts)

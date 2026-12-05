@@ -20,6 +20,11 @@ local M = HB.NewModule("unitframes", {
 		ufTarget = true,
 		ufTargetTarget = true,
 		ufFocus = true,
+		ufBuffs = true,
+		ufTargetAuras = true,
+		ufTargetMine = false,
+		ufFocusAuras = true,
+		ufAuraSize = "24",
 	},
 	options = {
 		unitframes = {
@@ -31,6 +36,15 @@ local M = HB.NewModule("unitframes", {
 				help = "Needs the Target frame. With the Target frame on and this off there is no target of target frame (the game's goes with its target frame)." },
 			{ "ufFocus", "toggle", "Focus frame",
 				help = "Replaces the game's focus frame and the focus target shown with it (HaploBox has no focus target frame). Switched off, the game's comes back after /reload." },
+			{ "ufBuffs", "toggle", "Your buffs and debuffs",
+				help = "Two rows of your buffs and debuffs in place of the game's. Right-click a buff to cancel it, also in combat. Move them in unlock mode. Switched off, the game's come back after /reload." },
+			{ "ufTargetAuras", "toggle", "Target's buffs and debuffs",
+				help = "Under the target frame (needs it): its debuffs, then its buffs." },
+			{ "ufTargetMine", "toggle", "Target: only my debuffs",
+				help = "The target's debuff row shows only the debuffs you put on it." },
+			{ "ufFocusAuras", "toggle", "Focus's debuffs",
+				help = "Under the focus frame (needs it)." },
+			{ "ufAuraSize", "cycle", "Aura icon size", choices = { "20", "24", "28", "32" } },
 		},
 	},
 })
@@ -49,8 +63,24 @@ local FRAMES = {
 local NAMES = { player = "HaploBoxPlayerFrame", target = "HaploBoxTargetFrame",
 	targettarget = "HaploBoxTargetTargetFrame", focus = "HaploBoxFocusFrame" }
 
+-- Aura rows. A row on a unit frame (on) goes with that frame; the player's are windows
+-- of their own (posKey) that replace the game's buff and debuff frames.
+local ROWS = {
+	{ id = "buffs", unit = "player", key = "ufBuffs", filter = "HELPFUL", max = 24, cancel = true,
+		posKey = "ufBuffsPos", title = "Your buffs", point = { "TOPRIGHT", -220, -20 }, blizzard = "BuffFrame" },
+	{ id = "debuffs", unit = "player", key = "ufBuffs", filter = "HARMFUL", max = 12, debuff = true,
+		posKey = "ufDebuffsPos", title = "Your debuffs", point = { "TOPRIGHT", -220, -90 }, blizzard = "DebuffFrame" },
+	{ id = "targetDebuffs", unit = "target", key = "ufTargetAuras", on = "target", line = 0,
+		filter = "HARMFUL", mine = "ufTargetMine", max = 16, debuff = true },
+	{ id = "targetBuffs", unit = "target", key = "ufTargetAuras", on = "target", line = 1, filter = "HELPFUL", max = 16 },
+	{ id = "focusDebuffs", unit = "focus", key = "ufFocusAuras", on = "focus", line = 0,
+		filter = "HARMFUL", max = 8, debuff = true },
+}
+
 local frames = {}        -- id -> frame
 local previewing = false -- unlock mode shows every frame, also without a unit
+local rows = {}          -- id -> aura row (K.AuraRow), only once the game took its setup
+local rowFailed = {}     -- id -> true: the game refused it; the game's frame stays
 
 local function wanted(def)
 	return HB.db[def.key] and (not def.needs or HB.db[def.needs]) and true or false
@@ -164,6 +194,66 @@ local function build(def)
 	return f
 end
 
+-- ---------------------------------------------------------------- aura rows
+local FRAME_OF = {}
+for _, def in ipairs(FRAMES) do FRAME_OF[def.id] = def end
+
+local function rowWanted(row)
+	if not HB.db[row.key] then return false end
+	return not row.on or wanted(FRAME_OF[row.on])
+end
+
+local function rowFilter(row)
+	if row.mine and HB.db[row.mine] then return row.filter .. "|PLAYER" end
+	return row.filter
+end
+
+local function auraSize() return tonumber(HB.db.ufAuraSize) or 24 end
+
+local function placeRow(row, r)
+	if row.posKey then HB.Unlock.PlaceWindow(r) return end
+	local f = frames[row.on]
+	r:ClearAllPoints()
+	r:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -3 - row.line * (auraSize() + 2))
+end
+
+local function buildRow(row)
+	local parent = row.on and frames[row.on] or UIParent
+	local r = Kit.AuraRow(parent, row.unit, {
+		name = "HaploBox" .. row.id:gsub("^%l", string.upper),
+		filter = rowFilter(row), size = auraSize(), max = row.max, debuff = row.debuff, cancel = row.cancel,
+	})
+	if not r then rowFailed[row.id] = true return nil end
+	r.posKey, r.defaultPoint = row.posKey, row.point
+	rows[row.id] = r
+	return r
+end
+
+-- Out of combat, after the unit frames: builds, places and shows the wanted rows and
+-- hides the game's buff and debuff frames a working row replaces.
+local function applyRows()
+	for _, row in ipairs(ROWS) do
+		local on = rowWanted(row)
+		local show = on or (previewing and row.posKey ~= nil)
+		local r = rows[row.id]
+		if not r and show and not rowFailed[row.id] then r = buildRow(row) end
+		if r then
+			Kit.SetAuraRow(r, rowFilter(row), auraSize())
+			placeRow(row, r)
+			r:SetShown(show)
+		end
+		if on and r and row.blizzard then
+			Kit.HideBlizzard(_G[row.blizzard], function() return rowWanted(row) and rows[row.id] ~= nil end)
+		end
+	end
+end
+
+local function refreshRows(unit)
+	for _, row in ipairs(ROWS) do
+		if row.unit == unit and rows[row.id] then Kit.RefreshAuraRow(rows[row.id]) end
+	end
+end
+
 -- Puts every frame where it belongs and shows the wanted ones; hides the game's frames
 -- that ours replace. Out of combat (secure frames).
 local function apply()
@@ -185,23 +275,26 @@ local function apply()
 		end
 		if on and def.blizzard then Kit.HideBlizzard(_G[def.blizzard], function() return wanted(def) end) end
 	end
+	applyRows()
 end
 
 -- ---------------------------------------------------------------- unlock
-local function element(def)
+-- a frame or a row window: get() returns it once built
+local function element(def, get)
+	local function place() if get() then HB.Unlock.PlaceWindow(get()) end end
 	return {
 		title = def.title,
-		frame = function() return frames[def.id] end,
+		frame = get,
 		place = function(left, top)
 			HB.layout[def.posKey] = { left, top }
-			if frames[def.id] then HB.Unlock.PlaceWindow(frames[def.id]) end
+			place()
 		end,
 		reset = function()
 			HB.layout[def.posKey] = nil
-			if frames[def.id] then HB.Unlock.PlaceWindow(frames[def.id]) end
+			place()
 		end,
 		keys = { def.posKey },
-		apply = function() if frames[def.id] then HB.Unlock.PlaceWindow(frames[def.id]) end end,
+		apply = place,
 		preview = function(on)
 			if previewing == on then return end
 			previewing = on
@@ -210,7 +303,7 @@ local function element(def)
 	}
 end
 
-local function onTargetChanged() paintUnit("target") paintUnit("targettarget") end
+local function onTargetChanged() paintUnit("target") paintUnit("targettarget") refreshRows("target") end
 
 function M:OnEnable()
 	HB.UpdateUnitFrames = apply   -- setting changes reach the frames only while the part runs
@@ -220,7 +313,7 @@ function M:OnEnable()
 	end
 	self:RegisterEvent("PLAYER_TARGET_CHANGED", onTargetChanged)
 	self:RegisterEvent("UNIT_TARGET", function(unit) if unit == "target" then paintUnit("targettarget") end end)
-	self:RegisterEvent("PLAYER_FOCUS_CHANGED", function() paintUnit("focus") end)
+	self:RegisterEvent("PLAYER_FOCUS_CHANGED", function() paintUnit("focus") refreshRows("focus") end)
 	self:RegisterEvent("RAID_TARGET_UPDATE", paintAll)
 	self:RegisterEvent("PLAYER_REGEN_DISABLED", function() paintUnit("player") end)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() paintUnit("player") end)
@@ -229,6 +322,11 @@ function M:OnEnable()
 	self:RegisterCallback("ProfileChanged", apply)
 	-- the target of target has no events of its own: the game's frame polls it too
 	C_Timer.NewTicker(0.2, function() paintUnit("targettarget") end)
-	for _, def in ipairs(FRAMES) do HB.Unlock.Register("unitframe-" .. def.id, element(def)) end
+	for _, def in ipairs(FRAMES) do
+		HB.Unlock.Register("unitframe-" .. def.id, element(def, function() return frames[def.id] end))
+	end
+	for _, row in ipairs(ROWS) do
+		if row.posKey then HB.Unlock.Register("unitframe-" .. row.id, element(row, function() return rows[row.id] end)) end
+	end
 	apply()
 end
