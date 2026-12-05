@@ -14,9 +14,18 @@ Item data reaches the team: digests, requests and chunks go only to accepted tea
 - [x] **12.2** (product-owner) Five toons grouped: each sees the others' items after a change.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+Sweep (2026-12-05, repo-wide): every HB.* definition checked against all references (string lookups, the REDRAW list, Bindings.xml, tests): none unused, every HB.Test seam has a reader. Identical local function bodies across all files: the item info reader (Bags, Cheapest, ItemOwners) became HB.ItemInfo/ItemLoading/ItemClass (fce93ef); Cheapest queueRedraw and ItemOwners redrawSoon kept (four lines over each window's own state); four spellName copies and Options reloadPending / Profiles partsDiffer predate this plan, recorded as roadmap R011. No plan reference in code, tests or README (git grep); this subject's commit messages are plan-free.
+
+Captain Hindsight, 2026-12-05:
+- Keep: whispers only to accepted team members grouped now, checked at send and at receive; the strict record parser; records taken only as answers to own requests.
+- Fix before closing: none.
+- Record: the owner expected to see alts that were offline; the sync only reaches grouped members by design, and Desk's merge (14) fills the rest. Lesson added: an owner check states what a feature does not cover.
+- Risk: none open; 12.2 passed.
+- Verdict: CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

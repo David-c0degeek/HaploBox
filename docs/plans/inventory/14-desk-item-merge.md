@@ -16,9 +16,18 @@ Desk merges every account's item data from the SavedVariables files into each ac
 - [x] **14.3** (product-owner) After a merge and login: each toon sees every account's items (set WtfFolder in settings.json, or start Desk with one client and close all clients; app.log says "item merge: <account> got N characters").
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+Sweep (2026-12-05, repo-wide): every HB.* definition checked against all references (string lookups, the REDRAW list, Bindings.xml, tests): none unused, every HB.Test seam has a reader. Identical local function bodies across all files: the item info reader (Bags, Cheapest, ItemOwners) became HB.ItemInfo/ItemLoading/ItemClass (fce93ef); Cheapest queueRedraw and ItemOwners redrawSoon kept (four lines over each window's own state); four spellName copies and Options reloadPending / Profiles partsDiffer predate this plan, recorded as roadmap R011. No plan reference in code, tests or README (git grep); this subject's commit messages are plan-free.
+
+Captain Hindsight, 2026-12-05:
+- Keep: only the HaploBoxItems byte span is replaced, with the snapshot compare, the client check right before File.Replace, the read-back and the rollback.
+- Fix before closing: none. Verified again: desk/test.ps1 -Group item-merge, 21 checks passed (2026-12-05, after the last change).
+- Record: PM-18 and PM-20 Prevented Prediction (every account kept its settings and team after the first real merge; own characters never overwritten). PM-19 Inconclusive: no torn or lost merge seen, but the launcher race in the last milliseconds stays possible and the horizon is long.
+- Risk: the documented launcher race (PM-19 residual).
+- Verdict: CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

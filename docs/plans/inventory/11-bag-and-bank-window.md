@@ -19,9 +19,18 @@ One bag window and a bank window, the keyring, and an offline view of any known 
 - [x] **11.6** (product-owner) In game: search, bag strip (swap a bag), gold hover, slot colours and item levels; drag and drop items; move both windows.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+Sweep (2026-12-05, repo-wide): every HB.* definition checked against all references (string lookups, the REDRAW list, Bindings.xml, tests): none unused, every HB.Test seam has a reader. Identical local function bodies across all files: the item info reader (Bags, Cheapest, ItemOwners) became HB.ItemInfo/ItemLoading/ItemClass (fce93ef); Cheapest queueRedraw and ItemOwners redrawSoon kept (four lines over each window's own state); four spellName copies and Options reloadPending / Profiles partsDiffer predate this plan, recorded as roadmap R011. No plan reference in code, tests or README (git grep); this subject's commit messages are plan-free.
+
+Captain Hindsight, 2026-12-05:
+- Keep: the game's own item and bank templates for live slots; hideUnused (a redraw never hides a kept button); categories hold their places while an item is on the cursor.
+- Fix before closing: none.
+- Record: PM-11 to PM-14 Prevented Prediction (the owner used, moved, split and sold items, in combat too, and used the bank, 11.2; off by default and plain offline buttons, tests). CH-MISS-2: a redraw on the pickup hid and showed every button and ended the drag. CH-MISS-3: the drag header sat at the window's frame level, so the window took the press, which a roadmap lesson already warned about. CH-MISS-6: the categories view could show an occupied slot as the only empty drop target, after an unreadable read or when a window was reopened with an item held; Codex found both before merge (tests/test_bags.lua). Lessons added.
+- Risk: none open; the owner confirmed every feature, the categories view included, and removed Bagnon, BagBrother and Syndicator.
+- Verdict: CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

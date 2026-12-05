@@ -185,15 +185,15 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | [x] | 07 | `docs/plans/inventory/07-desk-assignment-ui.md` | DONE (Captain Hindsight CLOSE 2026-12-04, owner check passed) | agent: 1; product-owner: 1 | yes |
 | [x] | 08 | `docs/plans/inventory/08-desk-test-exe.md` | DONE (Captain Hindsight CLOSE 2026-12-04, Codex AGREE) | agent: 1 | n/a |
 | [x] | 09 | `docs/plans/inventory/09-desk-windowmanager-split.md` | DONE (Captain Hindsight CLOSE 2026-12-04, owner check passed) | agent: 1; product-owner: 1 | yes |
-| [ ] | 10 | `docs/plans/inventory/10-item-data.md` | IN PROGRESS (boxes done, owner check passed; hindsight checkpoint open) | agent: 1; product-owner: 1 | yes |
-| [ ] | 11 | `docs/plans/inventory/11-bag-and-bank-window.md` | IN PROGRESS (boxes done, owner checks passed, Bagnon/BagBrother and Syndicator removed; hindsight checkpoint open) | agent: 3; product-owner: 3 | yes |
-| [ ] | 12 | `docs/plans/inventory/12-team-sync.md` | IN PROGRESS (boxes done, owner check passed; hindsight checkpoint open) | agent: 1; product-owner: 1 | yes |
-| [ ] | 13 | `docs/plans/inventory/13-tooltips-and-search.md` | IN PROGRESS (boxes done, owner check passed; hindsight checkpoint open) | agent: 1; product-owner: 1 | yes |
-| [ ] | 14 | `docs/plans/inventory/14-desk-item-merge.md` | IN PROGRESS (boxes done, owner check passed; hindsight checkpoint open) | agent: 1; product-owner: 2 | yes |
-| [ ] | 15 | `docs/plans/inventory/15-delete-cheapest-item.md` | IN PROGRESS (boxes done, owner check passed; hindsight checkpoint open) | agent: 1; product-owner: 1 | yes |
-| [ ] | 16 | `docs/plans/inventory/16-faster-loot.md` | IN PROGRESS (boxes done, owner check passed; hindsight checkpoint open) | agent: 1; product-owner: 1 | yes |
-| [ ] | 17 | `docs/plans/inventory/17-owner-requests.md` | IN PROGRESS (boxes done, owner checks passed; hindsight checkpoint open) | agent: 2; product-owner: 2 | yes |
-| [ ] | 18 | `docs/plans/inventory/18-owner-requests-2.md` | IN PROGRESS (boxes done, owner check passed; hindsight checkpoint open) | agent: 4; product-owner: 1 | yes |
+| [x] | 10 | `docs/plans/inventory/10-item-data.md` | DONE (Captain Hindsight CLOSE 2026-12-05, owner check passed) | agent: 1; product-owner: 1 | yes |
+| [x] | 11 | `docs/plans/inventory/11-bag-and-bank-window.md` | DONE (Captain Hindsight CLOSE 2026-12-05, owner checks passed, Bagnon/BagBrother and Syndicator removed) | agent: 3; product-owner: 3 | yes |
+| [x] | 12 | `docs/plans/inventory/12-team-sync.md` | DONE (Captain Hindsight CLOSE 2026-12-05, owner check passed) | agent: 1; product-owner: 1 | yes |
+| [x] | 13 | `docs/plans/inventory/13-tooltips-and-search.md` | DONE (Captain Hindsight CLOSE 2026-12-05, owner check passed) | agent: 1; product-owner: 1 | yes |
+| [x] | 14 | `docs/plans/inventory/14-desk-item-merge.md` | DONE (Captain Hindsight CLOSE 2026-12-05, owner check passed) | agent: 1; product-owner: 2 | yes |
+| [x] | 15 | `docs/plans/inventory/15-delete-cheapest-item.md` | DONE (Captain Hindsight CLOSE 2026-12-05, owner check passed) | agent: 1; product-owner: 1 | yes |
+| [x] | 16 | `docs/plans/inventory/16-faster-loot.md` | DONE (Captain Hindsight CLOSE 2026-12-05, owner check passed) | agent: 1; product-owner: 1 | yes |
+| [x] | 17 | `docs/plans/inventory/17-owner-requests.md` | DONE (Captain Hindsight CLOSE 2026-12-05, owner checks passed) | agent: 2; product-owner: 2 | yes |
+| [x] | 18 | `docs/plans/inventory/18-owner-requests-2.md` | DONE (Captain Hindsight CLOSE 2026-12-05, owner check passed) | agent: 4; product-owner: 1 | yes |
 
 ---
 

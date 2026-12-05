@@ -11,13 +11,22 @@ Each toon records its own characters' items where they are (bags, bank tabs Char
 - Mail and currency coverage recorded (loaded/total, partial) so 12 and 13 never take unseen data as removed.
 
 ## Boxes
-- [x] **10.1** (agent) Characters keyed like the game names them on Forever (name and ruleset); items stored compactly as item ID and count, the full link only when it carries more; bags 0-5 and keyring -1, bank tabs 6-14 while the bank is open, mail, owned auctions (C_AuctionHouse.GetOwnedAuctions), equipped, money, currencies. Format written down (docs) and recorded on each scan; tests; saved size measured on a full character.
+- [x] **10.1** (agent) Characters keyed like the game names them on Forever (planned: name and ruleset; shipped: the full Forever name, surname included, with no realm or ruleset part, because Forever gives no readable realm, see docs/item-data.md and slice 4); items stored compactly as item ID and count, the full link only when it carries more; bags 0-5 and keyring -1, bank tabs 6-14 while the bank is open, mail, owned auctions (C_AuctionHouse.GetOwnedAuctions), equipped, money, currencies. Format written down (docs) and recorded on each scan; tests; saved size measured on a full character.
 - [x] **10.2** (product-owner) In game: visit the bank, mailbox and auction house; the data matches what the character has. Also report: is there a reagent bag slot, is the keyring shown, is the guild bank in use.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+Sweep (2026-12-05, repo-wide): every HB.* definition checked against all references (string lookups, the REDRAW list, Bindings.xml, tests): none unused, every HB.Test seam has a reader. Identical local function bodies across all files: the item info reader (Bags, Cheapest, ItemOwners) became HB.ItemInfo/ItemLoading/ItemClass (fce93ef); Cheapest queueRedraw and ItemOwners redrawSoon kept (four lines over each window's own state); four spellName copies and Options reloadPending / Profiles partsDiffer predate this plan, recorded as roadmap R011. No plan reference in code, tests or README (git grep); this subject's commit messages are plan-free.
+
+Captain Hindsight, 2026-12-05:
+- Keep: the compact entry format and the keep-the-last-read rules for partial reads (mail, auctions, bank tabs still loading).
+- Fix before closing: none.
+- Record: CH-MISS-1 (pre-mortem.md): the key depended on a realm name WoW Forever does not give, so nothing was saved and only the owner's check showed it, twice. CH-MISS-5: a bank tab still loading (0 slots) replaced a filled tab with nothing; Codex found it before merge, fixed with readTabs keeping the last read (tests/test_items.lua). Lessons added.
+- Risk: the key is the "First Last" name with no realm; two characters of the same name on two realms would share a record. Accepted: Forever gives no readable realm, and the name is unique in the region.
+- Verdict: CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
