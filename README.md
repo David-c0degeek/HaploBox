@@ -136,6 +136,10 @@ Look: **Bar colours** Dark (default) or Bright; **Shadows round frames and icons
 
 Each frame has its own switch under **Settings > Unit frames**. While one is on, the game's frame it replaces is hidden (out of combat, and not while Edit Mode is open); switch it off and `/reload` to get the game's back (the same for your buff and debuff windows and the game's buff frames). The target of target frame needs the target frame: the game's own target of target is a part of its target frame and goes with it, so with the target frame on and the target of target off there is none. The game's focus target goes with its focus frame; HaploBox has no focus target frame. Not yet checked in the game.
 
+## Action bars
+
+With the **Action bars** part on (**Settings > Parts on or off**, then `/reload`), HaploBox draws its own action bars, as Bartender4 does. They show the game's own action slots, so nothing is copied or moved: the main bar shows slots 1-12 and pages like the game's (stances, forms, a druid's prowl, a rogue's stealth, Shift-scroll paging, vehicles, override bars and temporary forms; while you possess a creature its controls stay the game's own), and the bottom left, bottom right, right, left and bars 5-7 show the same pages as the game's bars of those names. The keys you bound to the game's buttons press HaploBox's buttons instead; a key change takes effect at once, or after combat. Each button shows its action's icon, count, cooldown and key, red when out of range and grey when it cannot be used. Drag an action off a button with Shift held (never in combat), or turn **Lock buttons** off. Each bar has its own switch under **Settings > Action bars** (main, bottom left and bottom right on by default); move them in unlock mode. The game's bars stay shown for now. Not yet checked in the game.
+
 ## Click-casting on the team frame
 
 Bind a mouse button, with Shift, Ctrl or Alt if you like, to a spell or a macro on HaploBox's own frames: the team rows (main and healer view), the pet tiles and the unit frames. One click is one cast: a spell goes to that row's member; a macro follows its own targeting (for example `[@mouseover]`). You start with no bindings, so a left click still targets; the bindings are kept per character.
@@ -228,6 +232,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Team death controls | Release team and Rezz team buttons on the leader | on |
 | Team frame | the team frame, Mini Heal, buff and debuff windows, quick settings | on |
 | Unit frames | HaploBox's own player, target, target of target and focus frames in place of the game's (see below) | off |
+| Action bars | HaploBox's own action bars on the game's action slots, with your key bindings (see below) | off |
 | Quests | share, accept and abandon quests with the team; followers tell the leader which quests they took (one line per quest, escort quests too); `/hb share` | on |
 | Vendor gossip | a vendor's goods open without the gossip when that is the only option that sells and the NPC has no quests (hold Shift for the gossip) | on |
 | Quest tracker | hides Blizzard's quest tracker; `/hb tracker` | on |

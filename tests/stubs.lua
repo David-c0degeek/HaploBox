@@ -346,6 +346,7 @@ local frameMethods = {
 		-- an unchanged value does not count on firing the handler (same unit token,
 		-- new person behind it): tests must not depend on it
 		if not same and self.scripts and self.scripts.OnAttributeChanged then self.scripts.OnAttributeChanged(self, k, v) end
+		if not same then for _, fn in ipairs((self.hooks or {}).OnAttributeChanged or {}) do fn(self, k, v) end end
 		if not same and k:sub(1, 1) ~= "_" and type(self.attrs._onattributechanged) == "string" then
 			runSnippet(self, "local self, name, value = ...\n" .. self.attrs._onattributechanged, k, v)
 		end
@@ -420,6 +421,10 @@ local frameMethods = {
 	end,
 	IsProtected = function() return false end,
 	SetChecked = function(self, v) self.checked = v and true or false end,
+	SetID = function(self, id) self.id = id end,
+	GetID = function(self) return self.id or 0 end,
+	SetCooldownFromDurationObject = function(self, d) self.duration = d end,
+	SetVertexColor = function(self, r, g, b) self.vertex = { r, g, b } end,
 	SetValue = function(self, v) self.value = v end,
 	SetSize = function(self, w, h) self.width, self.height = w, h end,
 	SetWidth = function(self, w) self.width = w end,
@@ -492,6 +497,83 @@ function newFrame(name)
 	return fr
 end
 -- Restricted snippets run as plain Lua with the frame itself as "self".
+-- action bars: W.actions[slot] = { texture, count, usable, inRange, current }, W.cooldowns[slot]
+-- (a duration object), W.bindings[name] = { keys }; override click bindings in W.overrides
+-- (key -> { owner, button name }); W.bar (Shift-scroll page), W.bonusbar, W.stealth,
+-- W.vehicle, W.override, W.possess, W.tempShapeshift drive the macro conditions
+local function act(slot) return (W.actions or {})[slot] end
+C_ActionBar = C_ActionBar or {}
+C_ActionBar.HasAction = function(s) return act(s) ~= nil end
+C_ActionBar.GetActionTexture = function(s) return act(s) and act(s).texture end
+C_ActionBar.GetActionDisplayCount = function(s) return act(s) and act(s).count or "" end
+C_ActionBar.IsUsableAction = function(s) local a = act(s) if not a then return false end if a.usable == nil then return true end return a.usable end
+C_ActionBar.IsActionInRange = function(s) local a = act(s) return a and a.inRange end
+C_ActionBar.IsCurrentAction = function(s) return act(s) and act(s).current or false end
+C_ActionBar.IsAutoRepeatAction = function() return false end
+C_ActionBar.GetActionCooldownDuration = function(s) return (W.cooldowns or {})[s] or { zero = true } end
+C_ActionBar.EnableActionRangeCheck = function(s, on) W.rangeChecked = W.rangeChecked or {} W.rangeChecked[s] = on end
+C_ActionBar.GetActionBarPage = function() return W.bar or 1 end
+function GetVehicleBarIndex() return 12 end
+function GetOverrideBarIndex() return 14 end
+function GetTempShapeshiftBarIndex() return 13 end
+function GetBindingKey(name) return unpack((W.bindings or {})[name] or {}) end
+function SetOverrideBindingClick(owner, prio, key, button, mouse)
+	if W.combat then error("override binding in combat") end
+	W.overrides = W.overrides or {}
+	W.overrides[key] = { owner = owner, button = button, mouse = mouse }
+end
+function ClearOverrideBindings(owner)
+	if W.combat then error("override bindings cleared in combat") end
+	for k, v in pairs(W.overrides or {}) do if v.owner == owner then W.overrides[k] = nil end end
+end
+function PickupAction(slot) if W.combat then error("PickupAction in combat") end W.picked = slot end
+function PlaceAction(slot) if W.combat then error("PlaceAction in combat") end W.placed = slot end
+function IsShiftKeyDown() return W.shift == true end
+-- the client's slot for a secure action button (SecureActionButtonMixin:CalculateAction)
+function actionSlotOf(b)
+	if (b.id or 0) > 0 then
+		local page = b.attrs.actionpage
+		if not page and b.attrs["useparent-actionpage"] and b.parentFrame then page = b.parentFrame.attrs.actionpage end
+		page = page or C_ActionBar.GetActionBarPage()
+		return b.id + (page - 1) * 12
+	end
+	return b.attrs.action or 1
+end
+-- macro conditions for state drivers: [a,b]value;...
+local function condTrue(c)
+	local k, v = c:match("^(%w+):?(.*)$")
+	if k == "combat" then return W.combat == true end
+	if k == "group" then
+		if v == "raid" then return W.raid == true end
+		if v == "party" then return IsInGroup() and not W.raid end
+		return IsInGroup()
+	end
+	if k == "bar" then return (W.bar or 1) == tonumber(v) end
+	if k == "bonusbar" then return (W.bonusbar or 0) == tonumber(v) end
+	if k == "stealth" then return (W.stealth == true) == (v ~= "0") end
+	if k == "vehicleui" then return W.vehicle == true end
+	if k == "overridebar" then return W.override == true end
+	if k == "possessbar" then return W.possess == true end
+	if k == "shapeshift" then return W.tempShapeshift == true end
+	error("condition not modelled: " .. c)
+end
+function evalDriver(cond)
+	for part in (cond .. ";"):gmatch("([^;]*);") do
+		part = part:match("^%s*(.-)%s*$")
+		local conds, value = part:match("^(.-)%s*([^%]]*)$")
+		local ok = true
+		for clause in conds:gmatch("%[(.-)%]") do
+			ok = true
+			for c in (clause .. ","):gmatch("([^,]*),") do
+				c = c:match("^%s*(.-)%s*$")
+				if c ~= "" and not condTrue(c) then ok = false break end
+			end
+			if ok then break end
+		end
+		if ok then return value end
+	end
+	return nil
+end
 function runSnippet(frame, code, ...)
 	local fn = assert(loadstring(code))
 	fn(frame, ...)
@@ -628,10 +710,9 @@ function headerUpdate(h)
 end
 -- visibility drivers on headers; other state drivers report party / raid / solo
 local stateFrames = {}
-local function groupState() return W.raid and "raid" or (IsInGroup() and "party" or "solo") end
 function evalStates()
 	for _, f in ipairs(stateFrames) do
-		local s = (f.stateCond or ""):find("%[combat%]") and (W.combat and "1" or "0") or groupState()
+		local s = evalDriver(f.stateCond or "")
 		if f.state ~= s then
 			f.state = s
 			local code = f.attrs and f.attrs["_onstate-" .. f.stateId]
@@ -658,6 +739,15 @@ function CreateFrame(kind, name, parent, template)
 	end
 	local f = newFrame(name)
 	f.frameName, f.parentFrame = name, parent
+	if template and template:find("ActionButtonTemplate") then
+		-- the template's children (ActionButtonTemplate.xml)
+		f.icon, f.Count, f.HotKey, f.cooldown = newFrame(), newFrame(), newFrame(), newFrame()
+		-- its attribute script: a button on one of the game's bars (self.bar) asks that bar
+		-- for the flyout direction unless the button names one; other frames lack the method
+		f.scripts = { OnAttributeChanged = function(self)
+			if self.bar and not (self.attrs or {}).flyoutDirection then error("GetSpellFlyoutDirection: not one of the game's bars") end
+		end }
+	end
 	return f
 end
 -- a named point of a frame, in UIParent units (nil when the frame has no position)
