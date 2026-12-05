@@ -1,6 +1,6 @@
 -- Item data: each toon records its own items, gold and currencies on WoW Forever.
 
-local KEY = "Haplo-Forever"
+local KEY = "Haplo"
 
 -- W.containers[bag] = { size = n, [slot] = { id, count, link } or "fail" }
 local function forever(db)
@@ -65,16 +65,44 @@ test("the item string is kept only when it carries more than the id", function()
 	eq(b[4], "item:1234:0:0:0:0:0:0:0:20:0:0:0:1:42", "bonus IDs")
 end)
 
-test("on WoW Forever the realm comes from the plain realm name (no normalized name there)", function()
+test("the key is the character's name: WoW Forever gives no readable realm", function()
 	local savedN, savedR = GetNormalizedRealmName, W.realm
 	GetNormalizedRealmName = function() return nil end
-	W.realm = "Pv P"
+	W.realm = nil
 	W.containers = { [0] = { size = 1, [1] = { 6948 } } }
 	forever()
-	local c = HaploBoxItems.chars["Haplo-PvP"]
-	assert(c, "saved under the plain realm name without spaces")
-	eq(c.bags[0][1], "6948", "with the bags")
+	eq(HaploBoxItems.chars.Haplo.bags[0][1], "6948", "saved under the name")
 	GetNormalizedRealmName, W.realm = savedN, savedR
+end)
+
+test("a bank tab with no slots yet keeps what was seen before", function()
+	W.containers = { [0] = { size = 1 }, [6] = { size = 2, [1] = { 2589 } } }
+	forever()
+	fire("BANKFRAME_OPENED")
+	fire("BANKFRAME_CLOSED")
+	eq(data().bank[6][1], "2589", "read at once on opening")
+	W.containers[6] = { size = 0 }
+	fire("BANKFRAME_OPENED")
+	advance(1)
+	eq(data().bank[6][1], "2589", "a tab still loading keeps the last read")
+	fire("BANKFRAME_CLOSED")
+end)
+
+test("a partly loaded bank keeps the tabs not loaded yet; a loaded empty tab clears", function()
+	W.containers = { [0] = { size = 1 }, [6] = { size = 2, [1] = { 2589 } }, [7] = { size = 2, [1] = { 2770 } } }
+	forever()
+	fire("BANKFRAME_OPENED")
+	fire("BANKFRAME_CLOSED")
+	W.containers[7] = { size = 0 }
+	fire("BANKFRAME_OPENED")
+	fire("BANKFRAME_CLOSED")
+	advance(1)
+	eq(data().bank[6][1], "2589", "the loaded tab")
+	eq(data().bank[7][1], "2770", "the tab still loading keeps its items")
+	W.containers[7] = { size = 2 }
+	fire("BANKFRAME_OPENED")
+	fire("BANKFRAME_CLOSED")
+	same(data().bank[7], {}, "loaded and empty: cleared")
 end)
 
 test("the keyring keeps only the slots the game gives it", function()
@@ -143,7 +171,7 @@ test("the shared account bank is read while the bank is open and the game shows 
 	same(a.bank[15], { [2] = "2589;20" }, "account tab 1")
 	same(a.bank[16], {}, "a tab not bought: empty")
 	assert(a.scanned.accountBank, "scan time kept")
-	eq(data().bank[15], nil, "not in the character's own bank")
+	eq(data().bank and data().bank[15], nil, "not in the character's own bank")
 	W.containers[15][2] = nil
 	fire("PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED")
 	fire("BANKFRAME_CLOSED")

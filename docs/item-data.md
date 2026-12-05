@@ -6,7 +6,7 @@ The Item data part writes the saved variable `HaploBoxItems` (account-wide: ever
 HaploBoxItems = {
   format = 1,
   chars = {
-    ["Name-Realm"] = {
+    ["First Last"] = {
       scanned    = { bags = t, bank = t, mail = t, auctions = t, equipped = t, money = t, currencies = t },
       bags       = { [bag] = { [slot] = entry } },
       bank       = { [bag] = { [slot] = entry } },
@@ -19,7 +19,7 @@ HaploBoxItems = {
     },
   },
   team = {
-    ["Name-Realm"] = { stamp = t, from = "Sender", data = { ...as in chars... } },
+    ["First Last"] = { stamp = t, from = "Sender", data = { ...as in chars... } },
   },
   account = {
     scanned = { accountBank = t },
@@ -29,7 +29,7 @@ HaploBoxItems = {
 ```
 
 - **Format.** A table whose `format` is not the current one is replaced as a whole and rebuilt from the game; there is no reader for older formats.
-- **Key.** The character's name as the game gives it (a Forever surname included, `"First Last"`), a dash, and the realm without spaces or hyphens: `GetNormalizedRealmName()` when the game gives it, else `GetRealmName()` (WoW Forever gives only the plain name; `HB.RealmName()`). Nothing is written until both are known.
+- **Key.** The character's name as the game gives it, the Forever surname included (`"First Last"`, unique in the region). No realm part: WoW Forever gives no readable realm name. Nothing is written until the name is known.
 - **Entry.** `"itemID"` or `"itemID;count"` when the count is above 1. When the item's link carries more than the id (an enchant, gems, a random suffix or bonus IDs), the item string (`"item:..."`, no colour or name) takes the place of the id: `"item:1234:250:0:0:0:0:0:0:20:0:0:0:0:0"`. A reader takes an entry only through `HB.ParseItemEntry`: the id must be a whole number 1..2147483647 and the count 1..1000000; anything else (saved or received) counts nowhere.
 - **Containers.** Bag numbers are the game's `Enum.BagIndex` values: backpack 0, bags 1-4, the reagent bag 5 when the client has it, the keyring -1 only while the game shows it, with `GetKeyRingSize()` slots; bank tabs 6-14 (`CharacterBankTab_1..9`). An empty container is an empty table.
 - **Bank.** Read only while the bank is open; the last full read stays after it closes.

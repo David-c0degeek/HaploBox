@@ -33,7 +33,7 @@ checks the ones a tool can check; the review checks the rest.
 | Party or raid units that exist | `HB.GroupUnits()` | Core.lua |
 | Team members in my group, never me | `HB.TeamMembersInGroup("party" \| "raid" \| "any")` | Core.lua |
 | A usable number (not secret, NaN or infinite), in bounds | `HB.Finite(v, lo, hi)`, `HB.Clamp(v, lo, hi, fallback)` | Core.lua |
-| Compare names; my realm without spaces or hyphens (normalized when the game gives it) | `HB.Norm(name)`, `HB.RealmName()` | Core.lua |
+| Compare names | `HB.Norm(name)` | Core.lua |
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |

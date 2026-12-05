@@ -17,13 +17,11 @@ local function call(fn, ...)
 	return pcall(fn, ...)
 end
 
--- this character's key: "Name-Realm" as the game spells them (a Forever surname
--- included), nil until both are known. Shared: the bag window reads the same keys.
-function HB.CharKey()
-	local name, realm = HB.UnitIdent("player"), HB.RealmName()
-	if not (name and realm) then return nil end
-	return name .. "-" .. realm
-end
+-- This character's key: its name as the game gives it, the Forever surname included
+-- ("First Last", unique in the region); nil until known. No realm part: WoW Forever
+-- (the only client this part writes on) gives no readable realm name. Shared: the bag
+-- window reads the same keys.
+function HB.CharKey() return HB.UnitIdent("player") end
 local charKey = HB.CharKey
 
 -- the saved table; one in another format starts over
@@ -216,9 +214,24 @@ function scans.bags(c)
 end
 
 -- the bank only while it is open; what was seen last stays after it closes
+-- Tabs that show no slots yet (still loading) keep what was seen before; a tab with
+-- slots and no items is empty. nil when no tab shows slots or one cannot be read.
+local function readTabs(ids, last)
+	local any = false
+	for _, bag in ipairs(ids) do if (HB.ContainerSlots(bag) or 0) > 0 then any = true end end
+	if not any then return nil end
+	local t = readAll(ids)
+	if not t then return nil end
+	for _, bag in ipairs(ids) do
+		if (HB.ContainerSlots(bag) or 0) == 0 and type(last) == "table" and type(last[bag]) == "table" then
+			t[bag] = last[bag]
+		end
+	end
+	return t
+end
 function scans.bank(c)
 	if not bankOpen then return false end
-	local t = readAll(HB.BankContainers())
+	local t = readTabs(HB.BankContainers(), c.bank)
 	if not t then return false end
 	c.bank = t
 	return true
@@ -234,9 +247,7 @@ function HB.AccountBankShown()
 end
 function scans.accountBank(a)
 	if not bankOpen or not HB.AccountBankShown() then return false end
-	local ids = HB.AccountBankContainers()
-	if #ids == 0 then return false end
-	local t = readAll(ids)
+	local t = readTabs(HB.AccountBankContainers(), a.bank)
 	if not t then return false end
 	a.bank = t
 	return true
@@ -461,7 +472,13 @@ function M:OnEnable()
 		schedule("bags")
 		if bankOpen then schedule("bank") schedule("accountBank") end
 	end)
-	self:RegisterEvent("BANKFRAME_OPENED", function() bankOpen = true schedule("bank") schedule("accountBank") end)
+	-- read at once (a quick visit may close before the timer), and again a moment later
+	-- for tabs that load late
+	self:RegisterEvent("BANKFRAME_OPENED", function()
+		bankOpen = true
+		run("bank") run("accountBank")
+		schedule("bank") schedule("accountBank")
+	end)
 	self:RegisterEvent("BANKFRAME_CLOSED", function() bankOpen = false end)
 	self:RegisterEvent("PLAYERBANKSLOTS_CHANGED", on("bank"))
 	self:RegisterEvent("BANK_TABS_CHANGED", on("bank", "accountBank"))

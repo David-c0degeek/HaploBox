@@ -19,13 +19,6 @@ local COUNT = { 0.4, 0.78, 1 }
 
 local function usable() return HB.IsModuleOn("items") and HB.IsForever() end
 
--- a key without the realm when it is this character's realm
-local function shortName(key)
-	local realm = HB.RealmName()
-	if realm and key:sub(-#realm - 1) == "-" .. realm then return key:sub(1, -#realm - 2) end
-	return key
-end
-
 local function placesText(places)
 	local out = {}
 	for _, p in ipairs(HB.ItemPlaces) do
@@ -36,7 +29,7 @@ end
 
 -- the class icon (circle) and the name in its class colour
 local function ownerText(row)
-	local name = shortName(row.key)
+	local name = row.key
 	local class = row.class
 	local c = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
 	local icon = c and string.format("|TInterface\\TargetingFrame\\UI-Classes-Circles:14:14:0:0:256:256:%d:%d:%d:%d|t ",
@@ -123,7 +116,7 @@ end
 
 local function ownersLine(o)
 	local parts = {}
-	for _, row in ipairs(o.rows) do parts[#parts + 1] = shortName(row.key) .. " " .. row.count end
+	for _, row in ipairs(o.rows) do parts[#parts + 1] = row.key .. " " .. row.count end
 	if o.account > 0 then parts[#parts + 1] = "Account bank " .. o.account end
 	return table.concat(parts, ", ")
 end

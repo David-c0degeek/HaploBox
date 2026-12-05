@@ -191,7 +191,7 @@ test("another character's bags show as plain buttons that do nothing on a click"
 	eq(plain[1].link, "item:6948", "tooltip link")
 	eq(plain[3].count:GetText(), 20, "count")
 	eq(plain[1].scripts.OnClick, nil, "no click")
-	HB.Test.BagView("Bags", "Haplo-Forever")
+	HB.Test.BagView("Bags", "Haplo")
 	eq(plain[1]:IsShown(), false, "back to live")
 end)
 
@@ -309,21 +309,71 @@ test("the keyring shows only the slots the game gives it", function()
 	GetKeyRingSize, C_ActionBar = nil, nil
 end)
 
-test("before the character's name is known the picker shows no text, and fills in after", function()
-	local savedN = GetNormalizedRealmName
-	local savedR = W.realm
-	GetNormalizedRealmName = function() return nil end
-	W.realm = nil
+test("a picker with no value shows no text, not nil", function()
 	forever()
+	local w = HB.Test.BagWindows().Bags
+	w.who:SetValue(nil)
+	eq(w.who:GetText(), "", "no literal nil")
+end)
+
+test("the bank seen on a quick visit shows away from the bank, without a reload", function()
+	W.sizes = { [0] = 1, [6] = 2 }
+	W.items = { ["6:2"] = { itemID = 2589, stackCount = 5, iconFileID = 1 } }
+	forever()
+	fire("BANKFRAME_OPENED")
+	fire("BANKFRAME_CLOSED")   -- before any timer runs
+	advance(1)
 	OpenAllBags()
 	advance(0)
-	local w = HB.Test.BagWindows().Bags
-	eq(w.who:GetText(), "", "no literal nil")
-	W.realm = "PvP"
-	fire("BAG_UPDATE_DELAYED")
+	local bags = HB.Test.BagWindows().Bags
+	bags.bankButton.scripts.OnClick(bags.bankButton)
+	local w = HB.Test.BagWindows().Bank
+	eq(w:IsShown(), true, "bank window away from the bank")
+	eq(w.plain[2].link, "item:2589", "the slot seen")
+	assert(HaploBoxItems.chars.Haplo.scanned.bank, "the visit is recorded as seen")
+	eq(w.sortButton:IsShown(), false, "no sorting away from the bank")
+end)
+
+test("Sort uses the game's sort: bags at once, bank per type, asking first when the game's choice says so", function()
+	W.sizes = { [0] = 2, [6] = 1, [15] = 1 }
+	local calls = {}
+	forever()
+	C_Container.SortBags = function() calls[#calls + 1] = "bags" end
+	C_Container.SortBank = function(t) calls[#calls + 1] = "bank" .. t end
+	C_Bank.FetchNumPurchasedBankTabs = function() return 1 end
+	OpenAllBags()
 	advance(0)
-	eq(w.who:GetText(), "Haplo-PvP", "the key once the realm is readable")
-	GetNormalizedRealmName, W.realm = savedN, savedR
+	local bags = HB.Test.BagWindows().Bags
+	eq(bags.sortButton:IsShown(), true, "Sort on the live bags")
+	bags.sortButton.scripts.OnClick(bags.sortButton)
+	eq(calls[1], "bags", "SortBags")
+	W.combat = true
+	bags.sortButton.scripts.OnClick(bags.sortButton)
+	eq(#calls, 1, "not in combat")
+	W.combat = false
+	W.accountBank = true
+	local confirm = false
+	GetCVarBool = function(name) return name == "bankConfirmTabCleanUp" and confirm end
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	local w = HB.Test.BagWindows().Bank
+	eq(w.sortAccount:IsShown(), true, "Sort A with the account bank")
+	w.sortButton.scripts.OnClick(w.sortButton)
+	eq(calls[2], "bank0", "the character's bank only")
+	confirm = true
+	w.sortAccount.scripts.OnClick(w.sortAccount)
+	eq(#calls, 2, "asks first")
+	HB.UI.Answer(true)
+	eq(calls[3], "bank2", "the account bank after yes")
+	w.sortAccount.scripts.OnClick(w.sortAccount)
+	fire("BANKFRAME_CLOSED")
+	advance(0)
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	HB.UI.Answer(true)
+	eq(#calls, 3, "a question from an ended visit is gone, even after the bank opens again")
+	GetCVarBool = nil
+	C_Container.SortBags, C_Container.SortBank = nil, nil
 end)
 
 test("the bag window's Find button opens the item search", function()

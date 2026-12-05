@@ -99,7 +99,7 @@ end
 HB.TEXT_MAX = 200   -- what a text setting keeps
 
 -- My realm without spaces or hyphens: the game's normalized name once it is readable
--- (after login), else the plain realm name (WoW Forever never gives a normalized one).
+-- (after login), else the plain realm name.
 -- Second value: it was the normalized name. nil when neither is readable.
 local function realmName()
 	local n = str(GetNormalizedRealmName and GetNormalizedRealmName())
@@ -108,7 +108,6 @@ local function realmName()
 	if r then return (r:gsub("[%s%-]", "")), false end
 	return nil, false
 end
-function HB.RealmName() return (realmName()) end
 
 -- My realm as in addon senders' names (realmName lowercased). The normalized name is
 -- kept once read; the plain name is read again each time.

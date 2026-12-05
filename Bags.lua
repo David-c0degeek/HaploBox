@@ -275,6 +275,14 @@ local function redraw(w)
 	w.title:SetText((w.id == "Bank" and "Bank" or "Bags") .. (w.viewing ~= me and (": " .. tostring(w.viewing)) or ""))
 	footer(w, data)
 	w.blizzardBank:SetShown(w.id == "Bank" and bankOpen)
+	local CC_ = C_Container or {}
+	if w.id == "Bank" then
+		local live = not offline and bankOpen and CC_.SortBank ~= nil
+		w.sortButton:SetShown(live)
+		w.sortAccount:SetShown(live and HB.AccountBankShown())
+	else
+		w.sortButton:SetShown(not offline and CC_.SortBags ~= nil)
+	end
 end
 
 local function knownChars()
@@ -296,6 +304,39 @@ local function blizzardBagsOpen()
 		if ok and open then return true end
 	end
 	return false
+end
+
+-- ---------------------------------------------------------------- sorting (the game's own)
+local function inCombat()
+	if not InCombatLockdown() then return false end
+	HB.print("not sorted: in combat")
+	return true
+end
+local function sortBags()
+	if inCombat() then return end
+	pcall(C_Container.SortBags)
+end
+-- the live bank of this visit, with bought tabs of that type
+local function canSortBank(t)
+	local w = windows.Bank
+	if not (w and w:IsShown() and not w.offline and bankOpen and not blizzardBank) then return false end
+	if t == Enum.BankType.Account and not HB.AccountBankShown() then return false end
+	local fetch = C_Bank and C_Bank.FetchNumPurchasedBankTabs
+	local ok, n = pcall(fetch, t)
+	return ok and type(n) == "number" and not HB.secret(n) and n > 0
+end
+local function sortBank(t)
+	if inCombat() or not canSortBank(t) then return end
+	pcall(C_Container.SortBank, t)
+end
+-- asks first while the game's own "confirm bank clean up" choice is on
+local function askSortBank(t, what)
+	if inCombat() or not canSortBank(t) then return end
+	if GetCVarBool and GetCVarBool("bankConfirmTabCleanUp") then
+		HB.UI.Ask({ id = "bankSort", text = "Sort " .. what .. "?", accept = function() sortBank(t) end })
+	else
+		sortBank(t)
+	end
 end
 
 local function closeBank()
@@ -328,6 +369,18 @@ local function newWindow(id, title, posKey, defaultPoint)
 	w.blizzardBank = HB.UI.Button(w, "Blizzard bank", 100, 20)
 	w.blizzardBank:SetPoint("RIGHT", w.who, "LEFT", -4, 0)
 	w.blizzardBank:Hide()
+	w.sortButton = HB.UI.Button(w, "Sort", 44, 20)
+	w.sortButton:Hide()
+	w.sortButton:SetPoint("BOTTOMRIGHT", -PAD, 2)   -- in the footer
+	if id == "Bank" then
+		w.sortButton:SetScript("OnClick", function() askSortBank(Enum.BankType.Character, "the bank") end)
+		w.sortAccount = HB.UI.Button(w, "Sort A", 52, 20)
+		w.sortAccount:SetPoint("RIGHT", w.sortButton, "LEFT", -4, 0)
+		w.sortAccount:SetScript("OnClick", function() askSortBank(Enum.BankType.Account, "the account bank") end)
+		w.sortAccount:Hide()
+	else
+		w.sortButton:SetScript("OnClick", sortBags)
+	end
 	-- the grid scrolls when it is taller than the screen allows
 	w.scroll = HB.UI.ScrollArea(w)
 	w.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, FOOT)
@@ -405,6 +458,7 @@ local function onBankOpened()
 end
 local function onBankClosed()
 	bankOpen = false
+	HB.UI.HideAsk("bankSort")   -- a question from this visit ends with it
 	if BankFrame and tiny and BankFrame:GetParent() == tiny then BankFrame:SetParent(UIParent) end
 	local w = windows.Bank
 	if w and w:IsShown() then w.closing = true w:Hide() w.closing = nil end

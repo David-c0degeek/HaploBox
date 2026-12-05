@@ -7,12 +7,12 @@ local function start(db, store)
 	HaploBoxItems = store or {
 		format = 1,
 		chars = {
-			["Haplo-Forever"] = { class = "PALADIN", scanned = { bags = 100 }, bags = { [0] = { [1] = "2589;12", [2] = "6948" } },
+			["Haplo"] = { class = "PALADIN", scanned = { bags = 100 }, bags = { [0] = { [1] = "2589;12", [2] = "6948" } },
 				bank = { [6] = { [1] = "2589;20", [2] = "item:2589:0:0:0:0:0:0:0:20:0:0:0:0:0;9" } } },
-			["Lainka-Forever"] = { class = "MAGE", scanned = { bags = 100 }, mail = { items = { "2589;3" }, loaded = 1, total = 1 } },
+			["Lainka"] = { class = "MAGE", scanned = { bags = 100 }, mail = { items = { "2589;3" }, loaded = 1, total = 1 } },
 		},
 		team = {
-			["Elya-Forever"] = { stamp = 5, from = "Elya", data = { class = "MAGE", bags = { [0] = { [3] = "2589;40", [4] = "99999999999999;5", [5] = "12;0" } } } },
+			["Elya"] = { stamp = 5, from = "Elya", data = { class = "MAGE", bags = { [0] = { [3] = "2589;40", [4] = "99999999999999;5", [5] = "12;0" } } } },
 		},
 		account = { scanned = { accountBank = 9 }, bank = { [15] = { [1] = "2589;23" } } },
 	}
@@ -40,7 +40,6 @@ test("an item tooltip lists every character that has it, where, and the account 
 	assert(l[lainka]:find("Mail: 3", 1, true), "mail")
 	assert(l[haplo]:find("UI%-Classes%-Circles"), "class icon")
 	assert(has(l, "Account bank | Bank: 23"), "account bank")
-	assert(not has(l, "Forever"), "my realm left out")
 end)
 
 test("nothing is added for an unknown item, the hearthstone, a secret id or another tooltip", function()
@@ -71,7 +70,7 @@ end)
 
 test("more than ten characters: ten lines and a count of the rest", function()
 	local store = { format = 1, chars = {} }
-	for i = 1, 13 do store.chars[string.format("Alt%02d-Forever", i)] = { bags = { [0] = { [1] = "2589;" .. i } } } end
+	for i = 1, 13 do store.chars[string.format("Alt%02d", i)] = { bags = { [0] = { [1] = "2589;" .. i } } } end
 	start(nil, store)
 	showTooltip(GameTooltip, 2, 0, { id = 2589 })
 	local l, alts = lines(GameTooltip), 0
@@ -83,8 +82,8 @@ end)
 test("the owners follow new data from this character and from the team", function()
 	start()
 	eq(HB.ItemOwners(2589).total, 107, "before")
-	HaploBoxItems.team["Nyra-Forever"] = { stamp = 1, data = { bags = { [0] = { [1] = "2589;1000" } } } }
-	HB.Notify("TeamItemsChanged", "Nyra-Forever")
+	HaploBoxItems.team["Nyra"] = { stamp = 1, data = { bags = { [0] = { [1] = "2589;1000" } } } }
+	HB.Notify("TeamItemsChanged", "Nyra")
 	eq(HB.ItemOwners(2589).total, 1107, "after a team record")
 end)
 
@@ -110,7 +109,7 @@ test("the search finds items by name, and a name that loads later appears", func
 	assert(r.owners:GetText():find("Elya 40", 1, true), "owners")
 	assert(r.owners:GetText():find("Account bank 23", 1, true), "account bank")
 	-- item 2592 (Wool Cloth) is not loaded yet
-	HaploBoxItems.chars["Haplo-Forever"].bags[0][9] = "2592;2"
+	HaploBoxItems.chars["Haplo"].bags[0][9] = "2592;2"
 	HB.Notify("ItemDataChanged", "bags")
 	w.input:SetText("wool")
 	advance(1)
@@ -124,8 +123,8 @@ end)
 
 test("a name the game cannot load is asked for once, and the search then says nothing found", function()
 	start()
-	HaploBoxItems.chars["Haplo-Forever"].bags[0][9] = "2592;2"
-	HaploBoxItems.chars["Haplo-Forever"].bags[0][10] = "2593"
+	HaploBoxItems.chars["Haplo"].bags[0][9] = "2592;2"
+	HaploBoxItems.chars["Haplo"].bags[0][10] = "2593"
 	HB.Notify("ItemDataChanged", "bags")
 	W.itemInfo = { [2589] = { "Linen Cloth", 1, 132889 }, [6948] = { "Hearthstone", 1, 134414 } }
 	HB.ShowItemSearch("wool")
@@ -148,8 +147,8 @@ end)
 test("the team's record carries the class, and a bad class drops the record", function()
 	start()
 	local encode, decode = HB.Test.ItemRecordCodec()
-	local key, _, rec = decode(encode("Elya-Forever", { class = "MAGE", scanned = { bags = 5 }, bags = { [0] = { [1] = "2589;4" } } }))
-	eq(key .. "/" .. rec.class, "Elya-Forever/MAGE", "class kept")
-	eq(decode("v1~k/Elya-Forever~t/5~x/mage"), nil, "lower case refused")
-	eq(decode("v1~k/Elya-Forever~t/5~b/0/1=99999999999999;5"), nil, "an id beyond the item range refused")
+	local key, _, rec = decode(encode("Elya", { class = "MAGE", scanned = { bags = 5 }, bags = { [0] = { [1] = "2589;4" } } }))
+	eq(key .. "/" .. rec.class, "Elya/MAGE", "class kept")
+	eq(decode("v1~k/Elya~t/5~x/mage"), nil, "lower case refused")
+	eq(decode("v1~k/Elya~t/5~b/0/1=99999999999999;5"), nil, "an id beyond the item range refused")
 end)
