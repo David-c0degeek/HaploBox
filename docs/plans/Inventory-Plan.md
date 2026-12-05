@@ -248,37 +248,41 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 > A row that asserts a process was followed is checked against the artefacts
 > that would show it.
 
-- [ ] All §5 subjects done (or explicitly `ABANDONED` with a §4 row)
-- [ ] Subject 00 completed, or explicitly waived/abandoned with a §4 row
-- [ ] Build command from the §2 Verification-commands table passes with 0 errors and 0 new warnings
-- [ ] Test command from the §2 Verification-commands table passes; coverage gate met if the repo enforces one
-- [ ] Behaviour verification done for every box that changed runtime behaviour — the changed flow was exercised end-to-end with observed-vs-expected output recorded, not closed on a green build/test exit code alone (see the Checkpoint gate)
-- [ ] Remaining §2 Verification-commands rows (lint/format, plan-specific gates) pass or are recorded `n/a`
-- [ ] §1 Risks-and-rollback table reviewed; rollback steps still accurate for what actually shipped
-- [ ] Cross-cutting principles from §6 reviewed; any plan-specific architecture tests/rules hold
-- [ ] Every implementation subject recorded an `## Integration analysis`; no unjustified duplication or new parallel code where an existing surface fit (see §6.17)
-- [ ] New public surface added by this plan is wired to a non-test caller, or is explicitly disclosed as library-only/unwired (in the docs or a §4 decision) — no undisclosed dead surface shipped (see §6.17 "Wire or delete")
-- [ ] Every non-abandoned subject has a recorded Captain Hindsight checkpoint with verdict `CLOSE`
-- [ ] Every ticked box has a Progress-log entry and is covered by a pushed checkpoint commit
-- [ ] Durable architecture decisions promoted to the project's decision log / ADR file (see §4 ADR promotion)
-- [ ] Documentation-impact review done for every shipped box — user- and developer-facing docs updated to match shipped behaviour (see §6.16 for scope), or recorded `n/a` with a one-line reason
-- [ ] Current plan/integration branch is pushed (or the no-remote note from the Checkpoint gate applies); `git status --short` has no uncommitted plan/code changes except explicitly deferred or ignored artefacts
-- [ ] If Collaboration mode is `parallel`, the Parallel work tracker has no stale active owners, unmerged subject branches, or unresolved handoff notes
-- [ ] Shipped code/tests/comments/identifiers are plan-agnostic — grep the repo **excluding `docs/plans/`** for box IDs (`\b\d\d\.\d+\b`), decision IDs (`\bD\d{3}\b`), the literal `docs/plans/inventory/`, the plan filename `Inventory-Plan.md`, and `\bslices?\b`; zero hits after triaging false positives (version strings can match the box-ID pattern; "slice" may be a legit domain term). See §6.11
-- [ ] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/inventory/`, `Inventory-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages)
-- [ ] Branch names and public PR titles/descriptions are plan-agnostic if used
+- [x] All §5 subjects done (or explicitly `ABANDONED` with a §4 row)
+- [x] Subject 00 completed, or explicitly waived/abandoned with a §4 row
+- [x] Build command from the §2 Verification-commands table passes with 0 errors and 0 new warnings
+- [x] Test command from the §2 Verification-commands table passes; coverage gate met if the repo enforces one
+- [x] Behaviour verification done for every box that changed runtime behaviour — the changed flow was exercised end-to-end with observed-vs-expected output recorded, not closed on a green build/test exit code alone (see the Checkpoint gate)
+- [x] Remaining §2 Verification-commands rows (lint/format, plan-specific gates) pass or are recorded `n/a`
+- [x] §1 Risks-and-rollback table reviewed; rollback steps still accurate for what actually shipped
+- [x] Cross-cutting principles from §6 reviewed; any plan-specific architecture tests/rules hold
+- [x] Every implementation subject recorded an `## Integration analysis`; no unjustified duplication or new parallel code where an existing surface fit (see §6.17)
+- [x] New public surface added by this plan is wired to a non-test caller, or is explicitly disclosed as library-only/unwired (in the docs or a §4 decision) — no undisclosed dead surface shipped (see §6.17 "Wire or delete")
+- [x] Every non-abandoned subject has a recorded Captain Hindsight checkpoint with verdict `CLOSE`
+- [x] Every ticked box has a Progress-log entry and is covered by a pushed checkpoint commit
+- [x] Durable architecture decisions promoted to the project's decision log / ADR file (see §4 ADR promotion)
+- [x] Documentation-impact review done for every shipped box — user- and developer-facing docs updated to match shipped behaviour (see §6.16 for scope), or recorded `n/a` with a one-line reason
+- [x] Current plan/integration branch is pushed (or the no-remote note from the Checkpoint gate applies); `git status --short` has no uncommitted plan/code changes except explicitly deferred or ignored artefacts
+- [x] If Collaboration mode is `parallel`, the Parallel work tracker has no stale active owners, unmerged subject branches, or unresolved handoff notes
+- [x] Shipped code/tests/comments/identifiers are plan-agnostic — grep the repo **excluding `docs/plans/`** for box IDs (`\b\d\d\.\d+\b`), decision IDs (`\bD\d{3}\b`), the literal `docs/plans/inventory/`, the plan filename `Inventory-Plan.md`, and `\bslices?\b`; zero hits after triaging false positives (version strings can match the box-ID pattern; "slice" may be a legit domain term). See §6.11
+- [x] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/inventory/`, `Inventory-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages)
+- [x] Branch names and public PR titles/descriptions are plan-agnostic if used
 - [ ] `docs/plans/inventory/manual-actions.md` — every human-owned box resolved or explicitly deferred
-- [ ] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row (e.g. a sweep ran recently, or the repo is too young to have accrued cruft). Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Findings that warrant real work open a **new** plan — never this one, which is disposable and about to be deleted (see Purpose). Report-only: a non-empty report does not block sign-off, but an un-run (un-waived) or un-triaged audit does. Distinct from the per-subject Captain Hindsight checkpoints — this is the one whole-repo pass
-- [ ] `docs/plans/inventory/lessons.md` reconciled; lasting lessons migrated to the Program lessons in docs/roadmap.md before the `docs/plans/inventory/` folder is deleted (see Disposable note). Each migrated lesson ends with its origin: a commit whose tree still holds the record it came from, such as the checkpoint that added it to `docs/plans/inventory/lessons.md` — never a link into `docs/plans/inventory/`, which is deleted or archived after sign-off
-- [ ] If docs/plans/inventory/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
-- [ ] Every module can be switched off; a cold-load test per module proves a disabled module registers nothing.
-- [ ] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
+- [x] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row (e.g. a sweep ran recently, or the repo is too young to have accrued cruft). Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Findings that warrant real work open a **new** plan — never this one, which is disposable and about to be deleted (see Purpose). Report-only: a non-empty report does not block sign-off, but an un-run (un-waived) or un-triaged audit does. Distinct from the per-subject Captain Hindsight checkpoints — this is the one whole-repo pass
+- [x] `docs/plans/inventory/lessons.md` reconciled; lasting lessons migrated to the Program lessons in docs/roadmap.md before the `docs/plans/inventory/` folder is deleted (see Disposable note). Each migrated lesson ends with its origin: a commit whose tree still holds the record it came from, such as the checkpoint that added it to `docs/plans/inventory/lessons.md` — never a link into `docs/plans/inventory/`, which is deleted or archived after sign-off
+- [x] If docs/plans/inventory/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
+- [ ] Every module can be switched off; a cold-load test per module proves a disabled module registers nothing. (deferred: R014, see the evidence note)
+- [x] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
 - [ ] Branch `all-in-one` merged to main only by the owner's decision.
 - [ ] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
 - [ ] The owner switched off each replaced addon after checking its replacement (Bagnon/BagBrother, Syndicator, DeleteCheapestItem, Faster Loot), mirrored in manual-actions.md.
-- [ ] Roadmap backlog items R001, R003, R007, R008, R009 and R010 marked DONE with the commit that closed each.
-- [ ] No compatibility path left: grep the addon and desk/ for migrations, old-format readers and "older build" tolerance; zero hits after triage.
-- [ ] Plan handed to reviewer for §8 sign-off
+- [x] Roadmap backlog items R001, R003, R007, R008, R009 and R010 marked DONE with the commit that closed each.
+- [x] No compatibility path left: grep the addon and desk/ for migrations, old-format readers and "older build" tolerance; zero hits after triage.
+- [x] Plan handed to reviewer for §8 sign-off
+
+
+Gate evidence (2026-12-05, after b7b4052): python tests/run.py lint 0 warnings, 918/918; desk/test.ps1 format clean, 0 build warnings, 311 checks passed, 4 desktop groups skipped because the owner's Desk was running (swap, hover, pointer and live tracking). Full-run baseline: 319 checks, none skipped, on 78ed3c4, the last Desk change (subject 14); no Desk file changed since (git log). Behaviour: every runtime box has an owner check in manual-actions.md. Risks table: rollback still holds (each part is a switchable module; main untouched; the replaced addons stayed installed until checked). Decisions promoted: D001/D002 as P018, D003 as P017, D008 as P019; D004-D007 and D009 are plan-local. New public surface (HB.ItemInfo, HB.ItemLoading, HB.ItemClass, HB.SpellName, HB.ModulesWaitReload, the item helpers) has callers and code-rules rows. Plan-reference grep outside docs/plans: only timestamps, version numbers and rule ids (S-1..S-8); commit messages since 2da09f6 clean. Compatibility grep: Dispels "upgrade" is a spell rank, Program.cs SetCompatibleTextRenderingDefault is WinForms; desk's three removed keys stay in its fixture because the owner's real settings file still has them. Cleanup audit: docs/cleanup-audit-2026-12-05.md, triaged (R012, R013 waiting for the owner, owner questions in G.4). Lessons moved to the roadmap with origin commits; pre-mortem calibrated (PM-19 Inconclusive). Module switch, row left open: test_modules shows that a part that is off registers nothing, for a synthetic module; test_dependencies switches each part off alone and all off and checks for no Lua error and the owned secure frames. A cold-load test per real module proving it registers nothing is not there; deferred as roadmap R014.
+Open, R014 (agent, deferred) and the owner's: manual-actions G.2 (DeleteCheapestItem and Faster Loot off), G.3 (merge to main), G.4 (audit decisions), G.5 (sign-off); the roadmap row turns DONE with its closing commit at sign-off.
 
 ---
 
