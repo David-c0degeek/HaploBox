@@ -433,6 +433,147 @@ test("the bag window moves by dragging its header and keeps the place", function
 	eq(a.bagsPos, nil, "a window closed while held saves nothing")
 end)
 
+local function typeSearch(w, text)
+	w.search:SetText(text)
+	for _, fn in ipairs(w.search.hooks and w.search.hooks.OnTextChanged or {}) do fn(w.search) end
+end
+local function slot(bag, s)
+	for _, b in ipairs(bagButtons()) do if b.bagAttr == bag and b.slot == s then return b end end
+end
+
+test("the search dims what does not match; switched off, it clears and gives its row back", function()
+	W.sizes = { [0] = 3 }
+	W.items = { ["0:1"] = { itemID = 2589, stackCount = 1, iconFileID = 1, itemName = "Linen Cloth", hyperlink = "item:2589" },
+		["0:2"] = { itemID = 118, stackCount = 1, iconFileID = 1, itemName = "Minor Healing Potion", hyperlink = "item:118" } }
+	forever()
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	eq(w.search:IsShown(), true, "search row shown")
+	typeSearch(w, "LINEN")
+	eq(slot(0, 1).alpha, 1, "a match stays")
+	eq(slot(0, 2).alpha, 0.25, "no match: dimmed")
+	eq(slot(0, 3).alpha, 0.25, "an empty slot: dimmed")
+	local withRow = w.height
+	HB.SetOption("bagSearch", false)
+	advance(0)
+	eq(w.search:IsShown(), false, "row hidden")
+	eq(w.search:GetText(), "", "text cleared")
+	eq(slot(0, 2).alpha, 1, "dimming gone")
+	eq(withRow - w.height, 24, "the window gives the row's height back")
+end)
+
+test("the bag strip picks up and puts bags, and hovering one dims the others; search and hover dim apart", function()
+	W.sizes = { [0] = 2, [1] = 2 }
+	W.items = { ["0:1"] = { itemID = 2589, stackCount = 1, iconFileID = 1, itemName = "Linen Cloth", hyperlink = "item:2589" },
+		["1:1"] = { itemID = 2589, stackCount = 1, iconFileID = 1, itemName = "Linen Cloth", hyperlink = "item:2589" } }
+	local did = {}
+	PickupBagFromSlot = function(inv) did[#did + 1] = "pick" .. inv end
+	PutItemInBag = function(inv) did[#did + 1] = "put" .. inv end
+	local holding = false
+	CursorHasItem = function() return holding end
+	forever()
+	C_Container.ContainerIDToInventoryID = function(bag) return 30 + bag end
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	eq(w.strip:IsShown(), false, "closed at first")
+	w.stripButton.scripts.OnClick(w.stripButton)
+	eq(w.strip:IsShown(), true, "opened from the footer")
+	local b1 = w.strip.buttons[1]
+	eq(b1.bag, 1, "first bag slot")
+	b1.scripts.OnClick(b1)
+	holding = true
+	b1.scripts.OnClick(b1)
+	b1.scripts.OnReceiveDrag(b1)
+	eq(table.concat(did, ","), "pick31,put31,put31", "the game's own bag slot actions")
+	W.combat = true
+	b1.scripts.OnClick(b1)
+	eq(#did, 3, "nothing in combat")
+	W.combat = false
+	b1.scripts.OnEnter(b1)
+	eq(slot(0, 1).alpha, 0.25, "another bag's slot dims")
+	eq(slot(1, 2).alpha, 1, "the hovered bag's slots stay")
+	typeSearch(w, "linen")
+	eq(slot(1, 2).alpha, 0.25, "empty slot of the hovered bag: dimmed by the search")
+	w.stripButton.scripts.OnClick(w.stripButton)   -- strip closed while hovered
+	eq(slot(0, 1).alpha, 1, "hover dim gone, the search match stays")
+	eq(slot(0, 2).alpha, 0.25, "the search dim stays")
+	PickupBagFromSlot, PutItemInBag, CursorHasItem, C_Container.ContainerIDToInventoryID = nil, nil, nil, nil
+end)
+
+test("hovering the gold lists every character's gold and the total; switched off it shows nothing", function()
+	HaploBoxItems = { format = 1, chars = { Elya = { money = 50000, scanned = {} }, Nyra = { money = 0, scanned = {} }, Odd = { scanned = {} } } }
+	W.money = 20000
+	forever()
+	OpenAllBags()
+	advance(0)
+	local w = HB.Test.BagWindows().Bags
+	GameTooltip.lines = nil
+	w.goldHover.scripts.OnEnter(w.goldHover)
+	local l = GameTooltip.lines or {}
+	eq(#l, 5, "title, three characters with known gold (a zero one too), total: " .. table.concat(l, " / "))
+	assert(l[2]:find("^Elya"), "most first")
+	assert(l[3]:find("^Haplo"), "this character, live gold")
+	assert(l[4]:find("^Nyra"), "zero gold listed")
+	assert(l[5]:find("^Total"), "total last")
+	eq(GameTooltip:IsShown(), true, "tooltip open")
+	HB.SetOption("bagGoldTooltip", false)   -- switched off while it shows
+	advance(0)
+	eq(GameTooltip:IsShown(), false, "the open tooltip goes")
+	eq(w.goldHover:IsShown(), false, "and the hover target with it")
+	HB.SetOption("bagGoldTooltip", true)
+	advance(0)
+	HaploBoxItems.chars.Elya.money = 0
+	W.money = 0
+	GameTooltip.lines = nil
+	w.goldHover.scripts.OnEnter(w.goldHover)
+	l = GameTooltip.lines or {}
+	assert(l[#l] and l[#l]:find("^Total"), "an all-zero team still gets its tooltip")
+end)
+
+test("item level on gear, set marks and empty-slot tints; each switch takes them away", function()
+	W.sizes = { [0] = 2, [5] = 1 }
+	W.items = { ["0:1"] = { itemID = 50, stackCount = 1, iconFileID = 1, quality = 2, itemName = "Sword", hyperlink = "item:50" } }
+	ITEM_QUALITY_COLORS = { [2] = { r = 0.1, g = 1, b = 0 } }
+	C_Item.GetItemInfoInstant = function(link) return 50, "Weapon", "", "", 1, link == "item:50" and 2 or 0 end
+	C_Item.GetDetailedItemLevelInfo = function() return 25 end
+	forever()
+	C_Container.GetContainerItemEquipmentSetInfo = function(bag, s) return bag == 0 and s == 1 end
+	C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
+	OpenAllBags()
+	advance(0)
+	local sword, reagent = slot(0, 1), slot(5, 1)
+	eq(sword.hbLevel:GetText(), 25, "item level")
+	eq(sword.hbLevel.textColor[2], 1, "in its quality colour")
+	eq(sword.hbSet:IsShown(), true, "set mark")
+	eq(reagent.hbTint:IsShown(), true, "an empty reagent bag slot is tinted")
+	eq(slot(0, 2).hbTint:IsShown(), false, "a normal empty slot is not")
+	HB.SetOption("bagItemLevel", false)
+	HB.SetOption("bagSlotColors", false)
+	advance(0)
+	eq(sword.hbLevel:GetText(), "", "no item level")
+	eq(sword.hbSet:IsShown(), false, "no set mark")
+	eq(reagent.hbTint:IsShown(), false, "no tint")
+	C_Item.GetItemInfoInstant, C_Item.GetDetailedItemLevelInfo, ITEM_QUALITY_COLORS = nil, nil, nil
+	C_Container.GetContainerItemEquipmentSetInfo = nil
+end)
+
+test("an offline slot's edge takes its quality colour", function()
+	W.sizes = { [0] = 1 }
+	W.itemInfo = { [6948] = { "Hearthstone", 1, 1 }, [50] = { "Sword", 2, 1 } }
+	ITEM_QUALITY_COLORS = { [1] = { r = 1, g = 1, b = 1 }, [2] = { r = 0.1, g = 1, b = 0 } }
+	HaploBoxItems = { format = 1, chars = { Elya = { bags = { [0] = { [1] = "50", [2] = "6948" } }, scanned = { bags = 1 } } } }
+	forever()
+	OpenAllBags()
+	advance(0)
+	HB.Test.BagView("Bags", "Elya")
+	local w = HB.Test.BagWindows().Bags
+	eq(w.plain[1].hbBorder.top.color[2], 1, "green edge for the uncommon sword")
+	eq(w.plain[1].hbBorder.top.color[1], 0.1, "its red part")
+	ITEM_QUALITY_COLORS = nil
+end)
+
 test("the bag window's Find button opens the item search", function()
 	forever()
 	local bags = HB.Test.BagWindows().Bags

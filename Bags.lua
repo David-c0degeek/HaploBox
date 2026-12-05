@@ -26,6 +26,10 @@ local M = HB.NewModule("bags", {
 	defaults = {
 		bagColumns = "10",  -- slots per row in the bag and bank windows
 		bagLayout = "one",  -- "one": every bag's slots in one grid; "split": each bag starts a row
+		bagSearch = true,       -- a search row that dims the slots that do not match
+		bagGoldTooltip = true,  -- every character's gold when hovering the gold
+		bagSlotColors = true,   -- empty slots tinted by bag kind, set marks, quality edges offline
+		bagItemLevel = true,    -- weapons' and armour's item level on the slot
 	},
 	options = {
 		bags = {
@@ -35,11 +39,16 @@ local M = HB.NewModule("bags", {
 			{ "bagLayout", "cycle", "Bag layout", choices = { "one", "split" },
 				text = { one = "One grid", split = "Each bag on its own rows" },
 				help = "In the bag window and the bank window (each bank tab counts as a bag)." },
+			{ "bagSearch", "toggle", "Search row in the bag and bank windows" },
+			{ "bagGoldTooltip", "toggle", "Every character's gold when hovering the gold" },
+			{ "bagSlotColors", "toggle", "Colour slots: empty slots by bag kind, items in a set, quality edges offline" },
+			{ "bagItemLevel", "toggle", "Item level on weapons and armour" },
 		},
 	},
 })
 
 local SIZE, GAP, PAD, HEAD, FOOT = 37, 4, 8, 30, 24
+local SEARCH_H, STRIP_H, DIM = 24, 36, 0.25
 
 local function CC() return C_Container or {} end
 local function numSlots(bag) return HB.ContainerSlots(bag) or 0 end
@@ -95,6 +104,130 @@ local function drawBagSlot(b)
 	if b.UpdateCooldown then b:UpdateCooldown(texture) end
 	if b.SetReadable then b:SetReadable(info and info.isReadable) end
 	if b.CheckUpdateTooltip and GameTooltip and GameTooltip.GetOwner then b:CheckUpdateTooltip(GameTooltip:GetOwner()) end
+end
+
+-- ---------------------------------------------------------------- slot extras
+-- What a slot shows besides the game's own drawing: item level, a set mark, an
+-- empty-slot tint by bag kind and the dimming of search and bag hover. Only our own
+-- textures, font strings and alpha; nothing the game's item actions read.
+local function extras(b)
+	if b.hbLevel then return b end
+	b.hbLevel = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	b.hbLevel:SetPoint("TOPLEFT", 2, -2)
+	b.hbSet = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	b.hbSet:SetPoint("BOTTOMLEFT", 2, 2)
+	b.hbSet:SetText("S")
+	b.hbSet:SetTextColor(0.45, 0.75, 1)
+	b.hbTint = b:CreateTexture(nil, "ARTWORK", nil, -1)
+	b.hbTint:SetAllPoints()
+	return b
+end
+
+local asked = {}   -- item ids whose data was asked for
+local function itemInfo(item)
+	local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	if not (get and item) then return nil end
+	local ok, name, _, quality, level = pcall(get, item)
+	if not ok or type(name) ~= "string" or HB.secret(name) then
+		local id = tonumber(item) or (type(item) == "string" and tonumber(item:match("item:(%d+)")))
+		if id and not asked[id] and C_Item and C_Item.RequestLoadItemDataByID then
+			asked[id] = true
+			pcall(C_Item.RequestLoadItemDataByID, id)
+		end
+		return nil
+	end
+	return name, quality, level
+end
+
+-- a weapon's or armour's item level, nil for anything else
+local function gearLevel(link)
+	local instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+	if not (link and instant) then return nil end
+	local r = { pcall(instant, link) }
+	if not r[1] or (r[7] ~= 2 and r[7] ~= 4) then return nil end
+	local level
+	if C_Item and C_Item.GetDetailedItemLevelInfo then
+		local ok, l = pcall(C_Item.GetDetailedItemLevelInfo, link)
+		level = ok and l or nil
+	end
+	if not level then level = select(3, itemInfo(link)) end
+	if type(level) ~= "number" or HB.secret(level) or level <= 1 then return nil end
+	return level
+end
+
+local TINT = { reagent = { 0.2, 0.8, 0.3 }, keyring = { 0.9, 0.75, 0.2 }, special = { 0.3, 0.55, 1 } }
+local function bagKind(bag)
+	local B = Enum.BagIndex
+	if bag == B.ReagentBag then return "reagent" end
+	if bag == B.Keyring then return "keyring" end
+	local ok, _, family = pcall(CC().GetContainerNumFreeSlots, bag)
+	if ok and type(family) == "number" and not HB.secret(family) and family ~= 0 then return "special" end
+	return nil
+end
+
+-- the search text (lower case), or nil when the row is off or empty
+local function query(w)
+	if not (w.search and HB.Option("bagSearch")) then return nil end
+	local t = w.search:GetText()
+	if type(t) ~= "string" or t == "" then return nil end
+	return t:lower()
+end
+
+-- One alpha per slot from both the search and the hovered bag.
+local function applyAlpha(w)
+	for b in pairs(w.used or {}) do
+		local dim = (b.hbMatch == false) or (w.hoverBag ~= nil and b.hbBag ~= w.hoverBag)
+		b:SetAlpha(dim and DIM or 1)
+	end
+end
+
+-- the extras for one slot: link and quality of its item (nil when empty), its bag
+local function dress(w, b, bag, link, name, quality, inSet)
+	extras(b)
+	local q = query(w)
+	b.hbBag = bag
+	if q then
+		name = name or (link and itemInfo(link))
+		b.hbMatch = name ~= nil and name:lower():find(q, 1, true) ~= nil
+	else
+		b.hbMatch = nil
+	end
+	local level = HB.Option("bagItemLevel") and gearLevel(link)
+	b.hbLevel:SetText(level or "")
+	local c = level and quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+	if c then b.hbLevel:SetTextColor(c.r, c.g, c.b) else b.hbLevel:SetTextColor(1, 1, 1) end
+	local colors = HB.Option("bagSlotColors")
+	b.hbSet:SetShown(colors and inSet == true)
+	local kind = colors and not link and not w.offline and bagKind(bag)
+	if kind then
+		local t = TINT[kind]
+		b.hbTint:SetColorTexture(t[1], t[2], t[3], 0.25)
+		b.hbTint:Show()
+	else
+		b.hbTint:Hide()
+	end
+	-- an offline slot's edge in its quality colour
+	if b.hbBorder then
+		local qc = colors and link and quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+		for _, side in ipairs({ "top", "bottom", "left", "right" }) do
+			if qc then b.hbBorder[side]:SetColorTexture(qc.r, qc.g, qc.b, 1)
+			else b.hbBorder[side]:SetColorTexture(S.Color("unknown")) end
+		end
+	end
+end
+
+local function dressLive(w, b, bag, slot)
+	local ok, info = pcall(CC().GetContainerItemInfo, bag, slot)
+	info = ok and type(info) == "table" and info or nil
+	local link = info and not HB.secret(info.hyperlink) and info.hyperlink or nil
+	local name = info and type(info.itemName) == "string" and not HB.secret(info.itemName) and info.itemName or nil
+	local quality = info and not HB.secret(info.quality) and info.quality or nil
+	local inSet = false
+	if link and w.id ~= "Bank" and CC().GetContainerItemEquipmentSetInfo then
+		local okS, isIn = pcall(CC().GetContainerItemEquipmentSetInfo, bag, slot)
+		inSet = okS and isIn == true
+	end
+	dress(w, b, bag, link, name, quality, inSet)
 end
 
 -- live slot buttons, made once per window, bag and slot (never in combat)
@@ -249,6 +382,9 @@ local function redraw(w)
 				cell(w.content, b, r, col)
 				b:Show()
 				used[b] = true
+				local name, quality = nil, nil
+				if id then name, quality = itemInfo(id) end
+				dress(w, b, g.bag, link, name, quality, false)
 			else
 				local b = liveButton(w, g.bag, slot)
 				if b then
@@ -256,6 +392,7 @@ local function redraw(w)
 					b:Show()
 					used[b] = true
 					drawLive(b, w)
+					dressLive(w, b, g.bag, slot)
 				else
 					w.needsLayout = true
 				end
@@ -264,10 +401,35 @@ local function redraw(w)
 	end
 	row = row + math.ceil(run / cols)
 	hideUnused(w, used)
+	w.used = used
+	applyAlpha(w)
 	-- a slot that has no button yet waits for the end of combat
 	if w.needsLayout then HB.AfterCombat("bags:" .. w.id, function() redraw(w) end) end
 	w:SetWidth(width)
+	-- the search row and the bag strip under the header, when shown
 	local top = HEAD
+	local searchOn = HB.Option("bagSearch") and true or false
+	if not searchOn and w.search:GetText() ~= "" then w.search:SetText("") end
+	w.search:SetShown(searchOn)
+	if searchOn then
+		w.search:ClearAllPoints()
+		w.search:SetPoint("TOPLEFT", PAD, -top)
+		w.search:SetPoint("TOPRIGHT", -PAD, -top)
+		top = top + SEARCH_H
+	end
+	local stripOn = w.strip and w.stripOpen and not offline
+	if w.strip then
+		w.strip:SetShown(stripOn and true or false)
+		if stripOn then
+			w.strip:ClearAllPoints()
+			w.strip:SetPoint("TOPLEFT", PAD, -top)
+			top = top + STRIP_H
+			w.strip:Refresh()
+		elseif w.hoverBag ~= nil then
+			w.hoverBag = nil
+			applyAlpha(w)
+		end
+	end
 	local gridH = math.max(row, 1) * (SIZE + GAP) - GAP
 	local gridW = math.max(cols, 8) * (SIZE + GAP) - GAP
 	w.content:SetSize(gridW, gridH)
@@ -287,6 +449,12 @@ local function redraw(w)
 		w.sortAccount:SetShown(live and HB.AccountBankShown())
 	else
 		w.sortButton:SetShown(not offline and CC_.SortBags ~= nil)
+		if w.stripButton then w.stripButton:SetShown(not offline) end
+		if w.goldHover then
+			local on = HB.Option("bagGoldTooltip") and true or false
+			w.goldHover:SetShown(on)
+			if not on and GameTooltip:GetOwner() == w.goldHover then GameTooltip:Hide() end
+		end
 	end
 end
 
@@ -344,6 +512,100 @@ local function askSortBank(t, what)
 	end
 end
 
+-- ---------------------------------------------------------------- gold of every character
+local function showGold(owner)
+	if not HB.Option("bagGoldTooltip") then return end
+	local me, rows, total = myKey(), {}, 0
+	local chars = HB.ItemCharacters()
+	if me and not chars[me] then chars[me] = {} end   -- this character before its first scan
+	for key, c in pairs(chars) do
+		local m = c.money
+		if key == me and GetMoney then
+			local ok, live = pcall(GetMoney)
+			if ok and type(live) == "number" and not HB.secret(live) then m = live end
+		end
+		if type(m) == "number" and not HB.secret(m) and m >= 0 then
+			rows[#rows + 1] = { key = key, money = m }
+			total = total + m
+		end
+	end
+	if #rows == 0 then return end
+	table.sort(rows, function(a, b) if a.money ~= b.money then return a.money > b.money end return a.key < b.key end)
+	GameTooltip:SetOwner(owner, "ANCHOR_TOPLEFT")
+	GameTooltip:AddLine("Gold")
+	for _, r in ipairs(rows) do GameTooltip:AddDoubleLine(r.key, HB.FormatMoney(r.money), 1, 1, 1, 1, 1, 1) end
+	GameTooltip:AddDoubleLine("Total", HB.FormatMoney(total))
+	GameTooltip:Show()
+end
+
+-- ---------------------------------------------------------------- bag strip
+-- The equipped bags, as the game's own bag slots behave: a click picks the bag up or
+-- puts the held one in, dragging works the same; hovering one dims the other bags'
+-- slots.
+local STRIP_BAGS = { "Bag_1", "Bag_2", "Bag_3", "Bag_4", "ReagentBag" }
+local function invSlot(bag)
+	local fn = C_Container and C_Container.ContainerIDToInventoryID
+	if not fn then return nil end
+	local ok, inv = pcall(fn, bag)
+	return ok and type(inv) == "number" and inv or nil
+end
+local function bagAction(inv, put)
+	if InCombatLockdown() then HB.print("bags can not be changed in combat") return end
+	if put == nil then put = CursorHasItem and CursorHasItem() end
+	if put then
+		if PutItemInBag then pcall(PutItemInBag, inv) end
+	elseif PickupBagFromSlot then
+		pcall(PickupBagFromSlot, inv)
+	end
+end
+local function makeStrip(w)
+	local strip = CreateFrame("Frame", nil, w)
+	strip:SetSize(5 * 34, 32)
+	strip.buttons = {}
+	local B = Enum.BagIndex
+	for _, name in ipairs(STRIP_BAGS) do
+		local bag = B[name]
+		if type(bag) == "number" then
+			local b = CreateFrame("Button", nil, strip)
+			b:SetSize(30, 30)
+			b:SetPoint("LEFT", #strip.buttons * 34, 0)
+			S.Border(b, "footer", "unknown")
+			b.icon = b:CreateTexture(nil, "ARTWORK")
+			b.icon:SetPoint("TOPLEFT", 1, -1)
+			b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+			b.bag = bag
+			b:RegisterForDrag("LeftButton")
+			b:SetScript("OnClick", function(self) if self.inv then bagAction(self.inv) end end)
+			b:SetScript("OnDragStart", function(self) if self.inv then bagAction(self.inv, false) end end)
+			b:SetScript("OnReceiveDrag", function(self) if self.inv then bagAction(self.inv, true) end end)
+			b:SetScript("OnEnter", function(self)
+				w.hoverBag = self.bag
+				applyAlpha(w)
+				if self.inv then
+					GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+					GameTooltip:SetInventoryItem("player", self.inv)
+					GameTooltip:Show()
+				end
+			end)
+			b:SetScript("OnLeave", function()
+				w.hoverBag = nil
+				applyAlpha(w)
+				GameTooltip:Hide()
+			end)
+			strip.buttons[#strip.buttons + 1] = b
+		end
+	end
+	function strip:Refresh()
+		for _, b in ipairs(self.buttons) do
+			b.inv = invSlot(b.bag)
+			local tex = b.inv and GetInventoryItemTexture and GetInventoryItemTexture("player", b.inv)
+			b.icon:SetTexture(tex or nil)
+		end
+	end
+	strip:Hide()
+	return strip
+end
+
 local function closeBank()
 	local close = (C_Bank and C_Bank.CloseBankFrame) or CloseBankFrame
 	if close then pcall(close) end
@@ -394,6 +656,9 @@ local function newWindow(id, title, posKey, defaultPoint)
 	w.scroll:SetScrollChild(w.content)
 	w.info = w:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	w.info:SetPoint("BOTTOMLEFT", PAD, 7)
+	w.search = HB.UI.Input(w, 200, "Search")
+	w.search:HookScript("OnTextChanged", function() redraw(w) end)
+	w.search:Hide()
 	w:SetScript("OnShow", function(self)
 		HB.Unlock.PlaceWindow(self)
 		redraw(self)
@@ -506,6 +771,21 @@ function M:OnEnable()
 		bank:Hide()
 		bank.closing = nil
 	end)
+	-- the bag strip, opened from the footer
+	bags.strip = makeStrip(bags)
+	bags.stripButton = HB.UI.Button(bags, "Bags", 44, 20)
+	bags.stripButton:SetPoint("RIGHT", bags.sortButton, "LEFT", -4, 0)
+	bags.stripButton:SetScript("OnClick", function()
+		bags.stripOpen = not bags.stripOpen
+		redraw(bags)
+	end)
+	-- every character's gold when hovering the gold
+	bags.goldHover = CreateFrame("Frame", nil, bags)
+	bags.goldHover:SetPoint("TOPLEFT", bags.info, "TOPLEFT")
+	bags.goldHover:SetPoint("BOTTOMRIGHT", bags.info, "BOTTOMRIGHT")
+	bags.goldHover:EnableMouse(true)
+	bags.goldHover:SetScript("OnEnter", showGold)
+	bags.goldHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	bags.bankButton = HB.UI.Button(bags, "Bank", 50, 20)
 	bags.bankButton:SetPoint("RIGHT", bags.who, "LEFT", -4, 0)
 	bags.bankButton:SetScript("OnClick", function()
@@ -535,6 +815,8 @@ function M:OnEnable()
 		self:RegisterEvent(e, queueRefresh)
 	end
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", queueRefresh)
+	-- names and levels the game loads later (search, item level, quality edges)
+	self:RegisterEvent("ITEM_DATA_LOAD_RESULT", function(id) if asked[id] then queueRefresh() end end)
 	self:RegisterCallback("ProfileChanged", function() for _, w in pairs(windows) do HB.Unlock.PlaceWindow(w) end queueRefresh() end)
 	HB.Unlock.Register("bags", HB.Unlock.WindowElement(bags, "Bag window"))
 	HB.Unlock.Register("bank", HB.Unlock.WindowElement(bank, "Bank window"))
