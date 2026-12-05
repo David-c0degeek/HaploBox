@@ -62,6 +62,7 @@ Mixed group: what changes when someone outside the team is in the group.
 | Role check answer | Game role check | Answer with the stored team role | Group finder | Not affected | Kept |
 | Party role icon | Team change, roster change | Set own role | None (own state only) | Not affected | Kept |
 | Free-for-all loot | Roster or team change, `/hb ffa` | Loot method, leader | Roster change; `/hb ffa` | Switches free for all to group loot, unless the leader picked free for all by hand; `/hb ffa` warns | Changed for #7 |
+| Delete cheapest item | This toon's own click on a row's **Delete** button | `PickupContainerItem` and `DeleteCursorItem` for that one stack in this toon's bags | The click itself; the window opening by itself (full bags while looting, a trade) deletes nothing | Not affected | Single client; off by default (module `cheapest`) |
 | Faster auto loot | This toon's loot is ready with auto loot applying (`LOOT_READY`) | `LootSlot` for each slot of this toon's own loot | This toon opens the loot (its own click or key) | Not affected; the game's bind-on-pickup and roll prompts stay | Single client; on by default (`fasterLoot`) |
 | Leave with leader | Leader leaves the group | `LeaveParty` on the follower | Leader leaves | Only when the stored leader leaves | Off by default; kept |
 | Follow flights | Leader takes a flight (`P`) | `TakeTaxiNode` on the follower, once its flight map is open | Leader's flight; follower opens its map | Only from the stored leader | Owner decision: kept |

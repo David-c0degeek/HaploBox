@@ -166,6 +166,8 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | D005 | 2026-12-04 | Desk subject numbering | The Desk cleanup runs as subjects 06-09 (agreed in the pair as 06a-06d) | One subject file per review boundary | §3 |
 | D007 | 2026-12-04 | Owner requests before 10 | Per-class water and food amounts, bigger Mini Heal tiles, bigger decurse squares, and an easier layout setup for profiles (one layout per window type with a big/small preview in unlock mode) are done before subject 10 | Owner messages after the refactors closed | 17 |
 | D006 | 2026-12-04 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
+| D008 | 2026-12-05 | When Desk writes SavedVariables | Desk writes item data into SavedVariables only while no WoW client runs (at Desk start or when the last client exits), after a backup, by an atomic replace; it changes only the item data and leaves every other byte as it was, reads the file back and restores the backup when the check fails | Owner: "yes" to the no-client-running rule; the game rewrites the whole file at logout or /reload, so a write while a client runs is lost silently | 14 |
+| D009 | 2026-12-05 | Delete cheapest item scope | A window only (no key that deletes on its own, nothing deleted without a click on a row's Delete button), styled as HaploBox: free bag slots, the cheapest stacks by vendor value, a Delete button per row. It opens by command or key, by itself when the bags are full while looting, and when the items offered in a trade need more slots than are free | Owner: the DeleteCheapestItem Reloaded window "is great", "no auto deleting of cheapest items. only using this menu", "styled to haplobox" | 15 |
 
 ---
 
@@ -188,7 +190,7 @@ Rollback: every feature is its own switchable module; main keeps the owner's las
 | [ ] | 12 | `docs/plans/inventory/12-team-sync.md` | IN PROGRESS (12.1 done; 12.2 owner) | agent: 1; product-owner: 1 | yes |
 | [ ] | 13 | `docs/plans/inventory/13-tooltips-and-search.md` | IN PROGRESS (13.1 done; 13.2 owner) | agent: 1; product-owner: 1 | yes |
 | [ ] | 14 | `docs/plans/inventory/14-desk-item-merge.md` | TODO | agent: 1; product-owner: 2 | yes |
-| [ ] | 15 | `docs/plans/inventory/15-delete-cheapest-item.md` | TODO | agent: 1; product-owner: 1 | yes |
+| [ ] | 15 | `docs/plans/inventory/15-delete-cheapest-item.md` | IN PROGRESS (15.1 done; 15.2 owner) | agent: 1; product-owner: 1 | yes |
 | [ ] | 16 | `docs/plans/inventory/16-faster-loot.md` | IN PROGRESS (16.1 done; 16.2 owner) | agent: 1; product-owner: 1 | yes |
 | [ ] | 17 | `docs/plans/inventory/17-owner-requests.md` | IN PROGRESS (17.1 and 17.3 done; owner checks 17.2 and 17.4 open) | agent: 2; product-owner: 2 | yes |
 | [ ] | 18 | `docs/plans/inventory/18-owner-requests-2.md` | IN PROGRESS | agent: 4; product-owner: 1 | yes |

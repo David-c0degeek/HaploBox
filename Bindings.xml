@@ -34,4 +34,7 @@
 	<Binding name="HAPLOBOX_ROLE_DPS" category="ADDONS">
 		HaploBox.SetMyRole("dps")
 	</Binding>
+	<Binding name="HAPLOBOX_CHEAPEST" category="ADDONS">
+		HaploBox.ToggleCheapest()
+	</Binding>
 </Bindings>

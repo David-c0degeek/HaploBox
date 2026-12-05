@@ -8,7 +8,7 @@ TBD before the first box (00.8 seeds it). Known so far:
 - Desk SavedVariablesReader; the versioned format from 10.
 
 ## Boxes
-- [ ] **14.1** (product-owner) Decide when Desk may write SavedVariables (for example only while no client is running).
+- [x] **14.1** (product-owner) Decide when Desk may write SavedVariables (for example only while no client is running). Decided 2026-12-05: only while no WoW client runs, backup and atomic replace, item data only, read back (D008).
 - [ ] **14.2** (agent) Pre-mortem; merge with tests; never writes while a client could overwrite the file.
 - [ ] **14.3** (product-owner) After a merge and login: each toon sees every account's items.
 

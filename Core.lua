@@ -639,7 +639,9 @@ local function num(v)
 	return tonumber(v)
 end
 
-local function bagSpace()
+-- Free and total slots of the general bags (bags 0-4; quivers, ammo pouches and soul
+-- bags hold one kind of item and do not count). nil when the client cannot tell.
+function HB.BagSpace()
 	local CC = C_Container
 	local numSlots = (CC and CC.GetContainerNumSlots) or GetContainerNumSlots
 	local numFree = (CC and CC.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
@@ -655,6 +657,14 @@ local function bagSpace()
 		end
 	end
 	return free, total
+end
+local bagSpace = HB.BagSpace
+
+-- Money as the game writes it (coin icons), or as text when it cannot.
+function HB.FormatMoney(m)
+	if type(m) ~= "number" then return "" end
+	if GetCoinTextureString then return GetCoinTextureString(m) end
+	return string.format("%dg %ds %dc", math.floor(m / 10000), math.floor(m / 100) % 100, m % 100)
 end
 
 -- Bags that suddenly read 0 free (during a loading screen, or for a moment while the
@@ -1545,6 +1555,7 @@ BINDING_NAME_HAPLOBOX_TARGET_LEADER = "Make my target the leader"
 BINDING_NAME_HAPLOBOX_ROLE_TANK = "My role: tank"
 BINDING_NAME_HAPLOBOX_ROLE_HEALER = "My role: healer"
 BINDING_NAME_HAPLOBOX_ROLE_DPS = "My role: dps"
+BINDING_NAME_HAPLOBOX_CHEAPEST = "Show or hide the cheapest items (Delete cheapest item)"
 
 -- ---------------------------------------------------------------- settings
 -- Every change to a saved setting goes through HB.SetOption: the options window, the

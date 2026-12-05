@@ -231,12 +231,6 @@ local function showTabs(w, groups, width)
 	return math.max(1, math.ceil(#groups / perRow))
 end
 
-local function formatMoney(m)
-	if type(m) ~= "number" then return "" end
-	if GetCoinTextureString then return GetCoinTextureString(m) end
-	return string.format("%dg %ds %dc", math.floor(m / 10000), math.floor(m / 100) % 100, m % 100)
-end
-
 local function footer(w, data)
 	if w.viewing == myKey() and not w.offline then
 		local free = 0
@@ -245,14 +239,14 @@ local function footer(w, data)
 				local ok, n = pcall(CC().GetContainerNumFreeSlots, bag)
 				if ok and type(n) == "number" and not HB.secret(n) then free = free + n end
 			end
-			w.info:SetText(free .. " free   " .. formatMoney(GetMoney and GetMoney()))
+			w.info:SetText(free .. " free   " .. HB.FormatMoney(GetMoney and GetMoney()))
 		else
 			w.info:SetText("")
 		end
 	else
 		local seen = data and data.scanned and data.scanned[w.id == "Bank" and "bank" or "bags"]
 		local when = seen and date and date("%d %b %H:%M", seen) or "never"
-		w.info:SetText("seen " .. when .. (data and data.money and ("   " .. formatMoney(data.money)) or ""))
+		w.info:SetText("seen " .. when .. (data and data.money and ("   " .. HB.FormatMoney(data.money)) or ""))
 	end
 end
 

@@ -35,6 +35,7 @@ Items.lua
 ItemSync.lua
 ItemOwners.lua
 Bags.lua
+Cheapest.lua
 Pets.lua
 HazardData.lua
 Hazards.lua

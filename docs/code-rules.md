@@ -42,6 +42,7 @@ checks the ones a tool can check; the review checks the rest.
 | Who has an item and where; every known item id | `HB.ItemOwners(id)`, `HB.KnownItemIds()`, `HB.ItemPlaces` | Items.lua |
 | This character's item data key; which bags, bank tabs and account bank tabs exist; can it see the account bank | `HB.CharKey()`, `HB.BagContainers()`, `HB.BankContainers()`, `HB.AccountBankContainers()`, `HB.AccountBankShown()` | Items.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
+| Free and total slots of the general bags; money as text with coin icons | `HB.BagSpace()`, `HB.FormatMoney(copper)` | Core.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
 | A member's role, the team order | `HB.RoleOf(name)`, `HB.TeamOrder()` | Core.lua, Party.lua |
 | Put text sent in pieces back together | `HB.NewAssembler(opts)` with `:Add(key, i, n, piece)`; `HB.SplitText`, `HB.SendText` to send (opts: `limit` pieces, a send-time `check`, `paced` for a long text so other messages are not held) | Core.lua |

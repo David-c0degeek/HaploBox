@@ -13,9 +13,9 @@
 | 11.3 | product-owner | Keep Bagnon/BagBrother off (uninstall) once 11.2 passes; otherwise switch the Bag window off again and report what failed. | 11 | TODO | |
 | 12.2 | product-owner | Five toons grouped: each sees the others' items after a change. | 12 | TODO | |
 | 13.2 | product-owner | In game: tooltip lines and search match the data; switch Syndicator off after the check. | 13 | TODO | |
-| 14.1 | product-owner | Decide when Desk may write SavedVariables (for example only while no client is running). | 14 | TODO | |
+| 14.1 | product-owner | Decide when Desk may write SavedVariables (for example only while no client is running). | 14 | DONE 2026-12-05: only while no client runs (D008) | |
 | 14.3 | product-owner | After a merge and login: each toon sees every account's items. | 14 | TODO | |
-| 15.2 | product-owner | In game: it deletes the expected item, and a Rare item asks for the typed confirmation; switch DeleteCheapestItem off after the check. | 15 | TODO | |
+| 15.2 | product-owner | In game: the window lists and deletes the expected item; it opens by itself with full bags while looting and for a trade that needs more slots than are free; switch DeleteCheapestItem off after the check. | 15 | TODO | |
 | 16.2 | product-owner | In game: loot is fast; full bags and bind-on-pickup prompts still work; switch Faster Loot and Leatrix Plus "faster auto loot" off after the check. | 16 | TODO | |
 | 06.6 | product-owner | If WoWWindowKit is still installed (D:/repos/WoWWindowKit/dist, Start or desktop shortcuts, a taskbar pin), remove it: Desk no longer keeps it from running beside Desk. | 06 | DONE (2026-12-04, agent at the owner's request: folder and Start-menu shortcut deleted) | |
 | 17.2 | product-owner | In game: set a class amount and trade; resize Mini Heal tiles big; pick a 96 or 128 decurse square | 17 | TODO | |

@@ -79,3 +79,21 @@ Evidence read: Forever Mainline ContainerFrame.lua (ContainerFrameItemButtonMixi
 ### Verdict
 
 PROCEED WITH GUARDRAILS.
+
+## Subject 15: delete the cheapest item (box 15.1, 2026-12-05)
+
+Failed future: the owner clicks Delete on the cheapest row and a different, valuable item is gone, because the bags changed between drawing the row and the click (loot arrived, a stack moved or merged, an item was used), and the click deleted whatever sat in that bag and slot.
+
+Evidence read: Forever Blizzard_StaticPopup_Game GameDialogDefs.lua (DELETE_ITEM, DELETE_GOOD_ITEM call DeleteCursorItem after the game's own question), Classic EventImplementation.lua (DELETE_ITEM_CONFIRM shows those questions only for an item dropped on the world), Core.lua bagSpace, Loot.lua onUIError, Supplies.lua trade handling; the DeleteCheapestItem family notes (behaviour only).
+
+### Prediction register
+
+| ID | Severity | Failure | Cause | Basis | Predicted detection | Guardrail | Plan refs | Resolution |
+|---|---|---|---|---|---|---|---|---|
+| PM-15 | Critical | A different item than the row shows is deleted. | The click acts on the row's bag and slot without checking that the slot still holds the same item and count, or deletes whatever the cursor holds. | [evidence: DeleteCursorItem deletes the cursor item with no question of its own; the game's questions come only from DELETE_ITEM_CONFIRM for a world drop] [inference: BAG_UPDATE can land between redraw and click] | Silent (the item is gone) | At the click: the cursor is empty; the slot still holds the row's item id, count and link and is not locked; the item passes every filter again; after the pick-up the cursor holds an item with the row's id; else nothing is deleted, the cursor is cleared and the window redraws. Tests for each changed case. | 15.1 tests | Mitigated: deleteRow checks cursor, slot (id, count, link, lock, filters), the cursor after the pick-up and after the delete; tests for other count, other item, locked, busy cursor, other item on the cursor |
+| PM-16 | High | An item that must never be offered is listed and deleted (the Hearthstone, a quest item, a soulbound item, an item above Uncommon, an equipment set item). | A filter that reads an unknown or secret value as allowed. | [inference] | Before merge (tests) | Filters fail closed: an unreadable quality, binding, quest flag or set flag leaves the item out; the same filter runs at list time and at the click. | 15.1 tests | Prevented: listable() fails closed on unreadable quality, binding, lock, quest info, set flag or a missing API; tests for each |
+| PM-17 | High | An item is deleted without a click on Delete, or the cursor keeps the item after a refused delete and a later action drops or deletes it. | A delete path reachable from an event (loot, trade, bag update), or a check after the pick-up that returns without clearing the cursor. | [inference] | Before merge (tests) | DeleteCursorItem is called from one place, the Delete button's click; events only show, hide or redraw (test: loot and trade events never delete); every refusal after the pick-up calls ClearCursor (test). | 15.1 tests | Prevented: one caller (the row's Delete OnClick); loot and trade tests count zero deletes; a refused or erroring DeleteCursorItem clears the cursor and never reports a delete |
+
+### Verdict
+
+PROCEED WITH GUARDRAILS.

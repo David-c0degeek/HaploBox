@@ -224,6 +224,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Item owners on tooltips | an item's tooltip lists who of your characters and team has it, and where (bags, bank, equipped, mail, auctions, the account bank), from Item data (WoW Forever) | on |
 | Item search | `/hb find [text]` (or **Find** on the bag window): find an item by name on every known character, with who has how many | on |
 | Bag window | one window for the bags and keyring, one for the bank and account bank, and any other character's items offline (WoW Forever; replaces another bag addon) | off |
+| Delete cheapest item | `/hb cheapest` (or its key): a window with the free bag slots and the cheapest stacks in the bags by vendor value, each with a **Delete** button; it also opens by itself when the bags are full while looting, and when a trade offers more items than there are free slots. Only a click on **Delete** deletes, and only the stack the row shows (the Hearthstone, quest items, soulbound items, anything above Uncommon and equipment set items are never listed) | off |
 | Water, food and healthstones | conjured supplies per member on the team frame, low-stock warning for the leader | on |
 | Pets | hunter pet happiness and missing pets on the team frame; the leader's pet messages and the reminder at a pull | on |
 | Hazard warnings | a sound when you, or (leader) a team follower, stand in something harmful | on |
