@@ -18,7 +18,7 @@ The team frame shows a raid of up to 40 with the same row hooks and click-castin
 - [x] **06.1** (agent) Raid layout on a secure group header; party layout unchanged.
 - [x] **06.2** (agent) Row hooks, indicators and click-casting on raid rows; a test with 40 stubbed members checks the layout and size (rows per group, frame bounds on screen) and that one update touches only the rows it concerns (bounded work). FPS is checked only live (06.4).
 - [x] **06.3** (agent) Options and unlock placement; Blizzard's raid frames hidden while on (00.4 path).
-- [ ] **06.4** (product-owner) In a raid in game: rows, click-casting and decurse colours work; no blocked-action message; no frame-rate drop the owner notices with the raid frame on.
+- [x] **06.4** (product-owner) In a raid in game: rows, click-casting and decurse colours work; no blocked-action message; no frame-rate drop the owner notices with the raid frame on. Owner 2026-12-06: all good.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
@@ -28,3 +28,4 @@ The team frame shows a raid of up to 40 with the same row hooks and click-castin
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-05 · slice 1 · 06.0-06.3 · pre-mortem PM-1..5; one SecureGroupHeaderTemplate for the raid (40 rows made out of combat via the shared fillHeader with the party header), raid tiles with their own size (teamRaidW/H, 90x36), names, no strip or buff line; Raid frames switch (teamRaid; off = the team's direct rows); HB.AllPartyRows lists raid rows; Blizzard's CompactRaidFrameContainer parked reversibly (new Kit.ParkBlizzard, PartyFrame moved onto it), manager untouched · tests/test_raid.lua (11: 40 rows before combat, none in combat, packing and small-screen width, sparse raid order, one row per event, click-casting and dispel on 40, tiles, switch off, leaving the raid, park/restore without reload, combat flip, Edit Mode); mutations (no raid rows listed, 5 rows only, HideBlizzard instead of park) fail · checkpoint pending review
+- 2026-12-06, 06.4: owner checked in game: all good.
