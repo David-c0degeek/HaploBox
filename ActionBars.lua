@@ -124,6 +124,31 @@ local PAGE_SNIPPET = [[
 	self:SetAttribute("actionpage", tonumber(newstate))
 ]]
 
+-- Auto Self Cast, written out: the game's own does not reach these buttons, and a helpful
+-- spell with no friendly target went to the nearest friendly NPC instead. With the game's
+-- Auto Self Cast on, a helpful spell or item with no friendly target (none, or an enemy)
+-- is cast on yourself, as on the game's bars (one that can also harm, as Holy Shock, is
+-- left to the game, which may aim it at an enemy); the focus-cast modifier, or a friendly
+-- mouseover while mouseover casting applies (its modifier held, or none set), still picks
+-- the unit. The action is read at the click, so a change in combat counts at once.
+local SELF_CAST_SNIPPET = [[
+	local id = self:GetID()
+	local slot = self:GetAttribute("action")
+	if id > 0 then slot = id + ((tonumber(owner:GetAttribute("actionpage")) or 1) - 1) * 12 end
+	local unit
+	if owner:GetAttribute("hb-autoself") and not SecureCmdOptionParse("[@target,help] 1")
+		and not IsModifiedClick("FOCUSCAST") then
+		local kind, what = GetActionInfo(slot)
+		local helps = (kind == "spell" and what and IsSpellHelpful(what) and not IsSpellHarmful(what))
+			or (kind == "item" and what and IsHelpfulItem(what) and not IsHarmfulItem(what))
+		local mouseover = owner:GetAttribute("hb-mouseover")
+		mouseover = (mouseover == "always" or (mouseover == "modifier" and IsModifiedClick("MOUSEOVERCAST")))
+			and SecureCmdOptionParse("[@mouseover,help] 1")
+		if helps and not mouseover then unit = "player" end
+	end
+	self:SetAttribute("unit", unit)
+]]
+
 -- the slot a button casts now: the paged main bar from its header's page, else its own
 local function slotOf(b)
 	if b.paged then return b:GetID() + ((tonumber(b.header:GetAttribute("actionpage")) or 1) - 1) * 12 end
@@ -286,6 +311,22 @@ local function bindAll()
 	else UnregisterStateDriver(petBattle, "battle") end
 end
 
+-- ---------------------------------------------------------------- auto self-cast
+-- the game's settings the click reads, on every action bar (out of combat: the bars are
+-- protected): Auto Self Cast, and whether mouseover casting applies always or with its key
+local function selfCastAll()
+	if InCombatLockdown() then HB.AfterCombat("actionbarSelfCast", selfCastAll) return end
+	local auto = HB.CVarBool("autoSelfCast") == true
+	local mouseover = HB.CVarBool("enableMouseoverCast") == true
+		and (GetModifiedClick("MOUSEOVERCAST") == "NONE" and "always" or "modifier") or nil
+	for _, bar in pairs(bars) do
+		if not bar.def.kind then
+			bar:SetAttribute("hb-autoself", auto or nil)
+			bar:SetAttribute("hb-mouseover", mouseover)
+		end
+	end
+end
+
 -- ---------------------------------------------------------------- buttons
 -- Out of combat only, and Shift held while locked: the game picks the action up.
 local function dragStart(b)
@@ -403,6 +444,8 @@ local function makeButton(bar, i)
 	b:SetScript("OnDragStart", dragStart)
 	b:SetScript("OnReceiveDrag", receive)
 	b:SetScript("PostClick", paint)
+	-- a client without click wraps keeps the game's plain cast
+	if SecureHandlerWrapScript then pcall(SecureHandlerWrapScript, b, "OnClick", bar, SELF_CAST_SNIPPET) end
 	return b
 end
 
@@ -486,6 +529,7 @@ function apply()
 	end
 	showStances()
 	bindAll()
+	selfCastAll()
 	paintAll()
 end
 
@@ -554,7 +598,12 @@ function M:OnEnable()
 	for _, e in ipairs({ "UNIT_FLAGS", "UNIT_AURA" }) do
 		self:RegisterEvent(e, function(unit) if unit == "pet" then paintKind("pet")() end end)
 	end
-	self:RegisterEvent("UPDATE_BINDINGS", bindAll)
+	-- a binding change may be the mouseover-cast key
+	self:RegisterEvent("UPDATE_BINDINGS", function() bindAll() selfCastAll() end)
+	self:RegisterEvent("CVAR_UPDATE", function(name)
+		name = type(name) == "string" and name:lower()
+		if name == "autoselfcast" or name == "enablemouseovercast" then selfCastAll() end
+	end)
 	-- another layout (profile, window, unlock mode's preview) places the bars again
 	self:RegisterCallback("ProfileChanged", apply)
 	self:RegisterCallback("MainWindowChanged", apply)

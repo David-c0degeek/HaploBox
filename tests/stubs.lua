@@ -518,6 +518,20 @@ C_ActionBar.IsAutoRepeatAction = function() return false end
 C_ActionBar.GetActionCooldownDuration = function(s) return (W.cooldowns or {})[s] or { zero = true } end
 C_ActionBar.EnableActionRangeCheck = function(s, on) W.rangeChecked = W.rangeChecked or {} W.rangeChecked[s] = on end
 C_ActionBar.GetActionBarPage = function() return W.bar or 1 end
+-- an action's kind and spell or item: W.actions[s].spell or .item
+function GetActionInfo(s)
+	local a = act(s)
+	if not a then return nil end
+	if a.item then return "item", a.item end
+	if a.spell then return "spell", a.spell end
+	return a.kind
+end
+-- W.helpful[id]: the spell or item helps
+function IsSpellHelpful(id) return (W.helpful or {})[id] == true end
+function IsHelpfulItem(id) return (W.helpful or {})[id] == true end
+-- W.harmful[id]: the spell or item harms
+function IsSpellHarmful(id) return (W.harmful or {})[id] == true end
+function IsHarmfulItem(id) return (W.harmful or {})[id] == true end
 function GetVehicleBarIndex() return 12 end
 function GetOverrideBarIndex() return 14 end
 function GetTempShapeshiftBarIndex() return 13 end
@@ -654,9 +668,20 @@ end
 strlen, strfind, gsub = strlen or string.len, strfind or string.find, gsub or string.gsub
 -- a wrapped OnClick: the pre-body runs with self, button, down before the click
 function SecureHandlerWrapScript(frame, script, header, pre)
-	frame.wraps = frame.wraps or {}
-	frame.wraps[script] = pre
+	frame.wraps, frame.wrapOwners = frame.wraps or {}, frame.wrapOwners or {}
+	frame.wraps[script], frame.wrapOwners[script] = pre, header
 end
+-- a wrapped OnClick's pre-body as the game runs it when a click starts: owner is the
+-- frame that wrapped it
+function runClickWrap(b, button)
+	owner = b.wrapOwners.OnClick
+	runSnippet(b, "local self, button, down = ... " .. b.wraps.OnClick, button or "LeftButton", false)
+	owner = nil
+end
+-- W.modified[name]: the modified click (FOCUSCAST, SELFCAST, ...) is held
+function IsModifiedClick(name) return (W.modified or {})[name] == true end
+-- W.modifiedKeys[name]: the key set for a modified click ("NONE" when unset)
+function GetModifiedClick(name) return (W.modifiedKeys or {})[name] or "NONE" end
 -- SecureCmdOptionParse for the clauses HaploBox uses: @unit, harm, help, nodead,
 -- mod:shift and an empty clause. W.hostile[unit] marks enemies, W.dead[unit] the
 -- dead, W.shift a held Shift; a unit exists when it is a party token, "player", a
@@ -943,7 +968,7 @@ function IsShiftKeyDown() return W.shift end
 function IsControlKeyDown() return W.ctrl end
 function GetCursorPosition() return W.cursorX or 0, W.cursorY or 0 end
 function GetServerTime() return math.floor(W.now) + 1000000 end
-C_CVar = { GetCVar = function(k)
+C_CVar = { GetCVarBool = function(k) return (W.cvars or {})[k] end, GetCVar = function(k)
 	if k == "rotateMinimap" then return W.rotate and "1" or "0" end
 	if k == "minimapZoom" then return tostring(W.outZoom or 0) end
 	if k == "minimapInsideZoom" then return tostring(W.inZoom or 0) end

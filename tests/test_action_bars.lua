@@ -60,6 +60,79 @@ test("each bar casts the game's slots: the main bar pages, the others sit on the
 	eq(HaploBoxActionBarright, nil, "bars switched off are not made")
 end)
 
+-- what a click on the button casts at: "player", or nil (the game's own pick)
+local function castAt(b)
+	runClickWrap(b)
+	return b.attrs.unit
+end
+
+test("Auto Self Cast: a helpful spell or item with no friendly target is cast on yourself", function()
+	W.cvars = { autoSelfCast = true }
+	W.helpful, W.harmful = { [774] = true, [5512] = true, [20473] = true, [7] = true }, { [20473] = true, [7] = true }
+	W.actions = { [1] = { spell = 774 }, [2] = { spell = 5176 }, [3] = { item = 5512 }, [4] = { kind = "macro" },
+		[6] = { spell = 20473 }, [7] = { item = 7 }, [61] = { spell = 774 } }
+	start()
+	eq(castAt(btn("main", 6)), nil, "a spell that helps and harms (Holy Shock): the game's pick")
+	eq(castAt(btn("main", 7)), nil, "an item that helps and harms: the game's pick")
+	W.units, W.hostile = { target = "Boar", mouseover = "Wolf" }, { target = true, mouseover = true }
+	eq(castAt(btn("main", 6)), nil, "Holy Shock at an enemy target or mouseover stays the game's")
+	eq(castAt(btn("main", 1)), "player", "Rejuvenation with an enemy targeted: on yourself")
+	W.units, W.hostile = nil, nil
+	eq(castAt(btn("main", 1)), "player", "no target: on yourself")
+	eq(castAt(btn("main", 2)), nil, "a harmful spell: the game's pick")
+	eq(castAt(btn("main", 3)), "player", "a helpful item too")
+	eq(castAt(btn("main", 4)), nil, "a macro picks its own unit")
+	eq(castAt(btn("main", 5)), nil, "an empty slot")
+	eq(castAt(btn("bottomleft", 1)), "player", "a fixed bar too")
+	W.units = { target = "Elya" }
+	eq(castAt(btn("main", 1)), nil, "a friendly target: on it")
+	W.hostile = { target = true }
+	eq(castAt(btn("main", 1)), "player", "an enemy targeted: on yourself, as the game")
+	W.units, W.hostile = nil, nil
+	W.modified = { FOCUSCAST = true }
+	eq(castAt(btn("main", 1)), nil, "the focus-cast modifier picks the focus")
+	W.modified = nil
+	W.units = { mouseover = "Nyra" }
+	eq(castAt(btn("main", 1)), "player", "a mouseover without mouseover casting: on yourself")
+	W.cvars.enableMouseoverCast = true
+	fire("CVAR_UPDATE", "enableMouseoverCast")
+	eq(castAt(btn("main", 1)), nil, "mouseover casting with no key set: the mouseover")
+	W.modifiedKeys = { MOUSEOVERCAST = "SHIFT" }
+	fire("UPDATE_BINDINGS")
+	eq(castAt(btn("main", 1)), "player", "its key set but not held: on yourself")
+	W.modified = { MOUSEOVERCAST = true }
+	eq(castAt(btn("main", 1)), nil, "its key held: the mouseover")
+	W.modified, W.units = nil, nil
+	W.cvars.autoSelfCast = false
+	fire("CVAR_UPDATE", "autoSelfCast")
+	eq(castAt(btn("main", 1)), nil, "Auto Self Cast off: the game's pick")
+end)
+
+test("Auto Self Cast reads the action at the click: pages and changes in combat count at once", function()
+	W.cvars = { autoSelfCast = true }
+	W.helpful = { [774] = true }
+	W.actions = { [1] = { spell = 5176 }, [73] = { spell = 774 } }
+	start(nil, "DRUID")
+	eq(castAt(btn("main", 1)), nil, "page 1: not helpful")
+	W.bonusbar = 1
+	evalStates()
+	eq(castAt(btn("main", 1)), "player", "page 7: the spell there helps")
+	W.bonusbar = nil
+	evalStates()
+	W.combat = true
+	W.actions[1] = { spell = 774 }
+	eq(castAt(btn("main", 1)), "player", "a helpful spell placed in combat")
+	W.actions[1] = { spell = 5176 }
+	eq(castAt(btn("main", 1)), nil, "a harmful one placed in combat: never forced on yourself")
+	W.cvars.autoSelfCast = false
+	fire("CVAR_UPDATE", "autoSelfCast")
+	W.actions[1] = { spell = 774 }
+	eq(castAt(btn("main", 1)), "player", "the setting changed in combat counts after combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(castAt(btn("main", 1)), nil, "after combat")
+end)
+
 test("the main bar pages with stances, forms, Shift-scroll paging and vehicles", function()
 	start(nil, "WARRIOR")
 	eq(page(), 1, "no stance: page 1")
