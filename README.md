@@ -253,6 +253,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |
+| Bars, keys and macros between toons | reads and writes this toon's action bars, key bindings and macros, with a backup and `/hb loadout undo` (the export and import window and the team send are still to come) | off |
 | Profile sharing | send profiles and frame layouts to the team's other accounts, with a popup and undo; `/hb profile send`, `/hb layout send` | on |
 | Tooltip look | the game's tooltips in HaploBox's style | on |
 
@@ -339,6 +340,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb test alert` / `/hb test <event>` | Try the leader alert or a sound. |
 | `/hb who` | Show how the game names you and your target. |
 | `/hb profile [name\|auto]` | Show the profile in use and why. A name picks that profile for this character; `auto` goes back to its role's. `send [name]` sends one profile (or all) to the team; `undo` undoes the last profiles received. |
+| `/hb loadout undo` | Put back the action bars, keys and macros the last import replaced (part off by default). |
 | `/hb layout send\|undo` | Send the frame layouts (main window and each role's small window) to the team, or undo the last ones received. |
 | `/hb options [page]` (or `/hb config`) | Open the settings window, optionally at a page: team, profiles, look, group, sounds, modules, advanced, or a part such as frame (the team frame), loot, quests, whispers. |
 | `/hb quick` | Open the team frame quick settings. |

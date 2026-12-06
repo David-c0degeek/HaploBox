@@ -22,6 +22,7 @@ Death.lua
 Party.lua
 UnitFrames.lua
 ActionBars.lua
+Loadout.lua
 CastProbe.lua
 Indicators.lua
 Auras.lua
