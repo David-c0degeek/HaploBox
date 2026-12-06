@@ -63,7 +63,7 @@ checks the ones a tool can check; the review checks the rest.
 | A HaploBox window: border, title, close, saved corner, drag, Esc, unlock element; put it back at its corner (profile change) | `HB.Unlock.Window(name, opts)`, `HB.Unlock.PlaceWindow(w)` | Unlock.lua |
 | Colours, fonts, borders | `HB.Style.Color`, `HB.Style.SetFont` (and `HB.Style.UseFontObject` to go back to a shared font object), `HB.Style.Border` (optional thickness in pixels), `HB.Style.Shadow` (soft shadow round a frame, on/off), `HB.Style.TextShadow` | Style.lua |
 | Buttons, switches, questions | `HB.UI.Button`, `HB.UI.Toggle`, `HB.UI.Ask` | Widgets.lua |
-| Read this toon's action bars, key bindings and macros into a table, write one back (backup first, spells by ID then name, macros by name and body, keys saved once to the set in use, combat stops it), undo the last import | `HB.Loadout.Capture(cats)`, `HB.Loadout.Apply(data, cats, done)`, `HB.Loadout.Undo()` (while the part is on) | Loadout.lua |
+| Read this toon's action bars, key bindings and macros into a table, write one back (backup first, spells by ID then name, macros by name and body, keys saved once to the set in use, combat stops it), undo the last import | `HB.Loadout.Capture(cats)`, `HB.Loadout.Apply(data, cats, done)`, `HB.Loadout.Undo()`, the text: `HB.Loadout.Encode(data)` -> text, keys left out; `HB.Loadout.Decode(text)` -> data or nil, why (while the part is on) | Loadout.lua |
 
 Add a row when a new helper is shared by two or more files.
 

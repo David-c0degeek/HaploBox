@@ -10,6 +10,11 @@ local HB = HaploBox
 local M = HB.NewModule("loadout", {
 	title = "Bars, keys and macros between toons",
 	default = false,
+	options = {
+		actionbars = {
+			{ "loadoutOpen", "action", "Export or import bars, keys and macros", run = function() HB.ToggleLoadout() end },
+		},
+	},
 })
 
 local PER_BAR = 12   -- bars 1-15 of 12 slots: the game's 180 action slots
@@ -25,6 +30,9 @@ end
 
 -- ---------------------------------------------------------------- macros
 
+-- a macro body as HaploBox compares it: without carriage returns
+local function clean(body) return ((body or ""):gsub("\r", "")) end
+
 local function macroCounts()
 	local a, c = GetNumMacros()
 	return a or 0, c or 0
@@ -36,7 +44,7 @@ local function allMacros()
 	local a, c = macroCounts()
 	local function add(i, char)
 		local name, icon, body = GetMacroInfo(i)
-		if name then out[#out + 1] = { index = i, name = name, icon = icon, body = (body or ""):gsub("\r", ""), char = char } end
+		if name then out[#out + 1] = { index = i, name = name, icon = icon, body = clean(body), char = char } end
 	end
 	for i = 1, a do add(i, false) end
 	for i = ACCOUNT_MAX + 1, ACCOUNT_MAX + c do add(i, true) end
@@ -46,7 +54,7 @@ end
 -- the index of a macro now: name and body first, then body alone (read afresh every time,
 -- since making a macro moves the others)
 local function findMacro(name, body)
-	body = (body or ""):gsub("\r", "")
+	body = clean(body)
 	local byBody
 	for _, m in ipairs(allMacros()) do
 		if m.body == body then
@@ -62,7 +70,7 @@ end
 local function exactMacro(m)
 	local found, count = nil, 0
 	for _, x in ipairs(allMacros()) do
-		if x.name == m.name and x.body == m.body and x.char == (m.char == true) then found, count = x.index, count + 1 end
+		if x.name == m.name and x.body == clean(m.body) and x.char == (m.char == true) then found, count = x.index, count + 1 end
 	end
 	return count == 1 and found or nil, count > 1
 end
@@ -87,7 +95,7 @@ local function readSlot(slot)
 	elseif kind == "macro" then
 		local name, icon, body = GetMacroInfo(id)
 		if not name then return false end
-		return { kind = "macro", name = name, icon = icon, body = (body or ""):gsub("\r", ""), char = id > ACCOUNT_MAX }
+		return { kind = "macro", name = name, icon = icon, body = clean(body), char = id > ACCOUNT_MAX }
 	elseif kind == "flyout" or kind == "summonmount" or kind == "summonpet" then
 		return { kind = kind, id = id }
 	elseif kind == "equipmentset" then
@@ -238,6 +246,167 @@ function Loadout.Capture(cats)
 	return data
 end
 
+
+-- ---------------------------------------------------------------- text
+-- "HBK1,<count>" then records separated by "!", fields by ","; text fields are
+-- percent-escaped (only letters, digits, _ and - stay), so the string has no spaces,
+-- "|", "," or "!" of its own. Records: B,<bar> (a bar that is included; its slots with no
+-- record are empty); S,<slot>,<kind>,<a>[,<b>]; X,<slot> (leave that slot alone);
+-- K,<context>,<key>,<command>; M,<a|c>,<icon>,<name>,<body>.
+local P = HB.Profiles
+local esc, unesc = P.Escape, P.Unescape
+local LIMIT = { name = 16, body = 255, text = 64, digits = 10 }
+local MAX = { bars = 15, keys = 1000, account = ACCOUNT_MAX, char = CHAR_MAX }
+local KINDS = { spell = true, item = true, macro = true, flyout = true, summonmount = true, summonpet = true, equipmentset = true }
+
+-- the longest each record can be once escaped (3 characters a byte), so the longest text
+-- follows from the limits above
+local function escaped(n) return 3 * n end
+local LONGEST = {
+	B = #"B," + 2,
+	S = #"S,180,equipmentset," + math.max(escaped(LIMIT.name) + 1 + escaped(LIMIT.body),
+		LIMIT.digits + 1 + escaped(LIMIT.text)),
+	K = #"K,99," + escaped(LIMIT.text) + 1 + escaped(LIMIT.text),
+	M = #"M,a," + escaped(LIMIT.text) + 1 + escaped(LIMIT.name) + 1 + escaped(LIMIT.body),
+}
+local MAX_TEXT = #"HBK1,99999" + MAX.bars * (LONGEST.B + 1) + MAX.bars * PER_BAR * (LONGEST.S + 1)
+	+ MAX.keys * (LONGEST.K + 1) + (MAX.account + MAX.char) * (LONGEST.M + 1)
+Loadout.MAX_TEXT = MAX_TEXT
+
+local function int(s, lo, hi)
+	if type(s) ~= "string" or not s:match("^%d+$") or #s > LIMIT.digits then return nil end
+	local n = tonumber(s)
+	if n < (lo or 0) or (hi and n > hi) then return nil end
+	return n
+end
+local function txt(s, limit, optional)
+	if type(s) ~= "string" or s:find("[^%w_%-%%]") then return nil end
+	local v = unesc(s)
+	if #v > limit or (v == "" and not optional) or v:find("%z") then return nil end
+	return v
+end
+
+-- a text field within its limit, else nil (a spell's name and a macro's icon are only
+-- helps, so one too long is left out)
+local function fits(s, limit) return type(s) == "string" and #s <= limit and s or nil end
+
+local function slotRecord(slot, e)
+	if e == false then return "X," .. slot end
+	local k = e.kind
+	if k == "spell" then return ("S,%d,spell,%d,%s"):format(slot, e.id, esc(fits(e.name, LIMIT.text) or "")) end
+	if k == "macro" then return ("S,%d,macro,%s,%s"):format(slot, esc(e.name), esc(e.body or "")) end
+	if k == "summonpet" or k == "equipmentset" then return ("S,%d,%s,%s"):format(slot, k, esc(k == "summonpet" and e.id or e.name)) end
+	return ("S,%d,%s,%d"):format(slot, k, e.id)
+end
+
+-- one slot record's entry, or nil when it breaks the schema
+local function readEntry(kind, a, b)
+	if not KINDS[kind] then return nil end
+	if kind == "spell" then
+		local id, name = int(a, 1), txt(b or "", LIMIT.text, true)
+		return id and name and { kind = kind, id = id, name = name ~= "" and name or nil }
+	elseif kind == "macro" then
+		local name, body = txt(a, LIMIT.name), txt(b or "", LIMIT.body, true)
+		return name and body and { kind = kind, name = name, body = clean(body) }
+	elseif b ~= nil then
+		return nil
+	elseif kind == "summonpet" then
+		local id = txt(a, LIMIT.text)
+		return id and { kind = kind, id = id }
+	elseif kind == "equipmentset" then
+		local name = txt(a, LIMIT.text)
+		return name and { kind = kind, name = name }
+	end
+	local id = int(a, 1)
+	return id and { kind = kind, id = id }
+end
+
+-- the data a text holds, every record checked; nil and why when it is not one
+function Loadout.Decode(text)
+	if type(text) ~= "string" then return nil, "not a HaploBox bars text" end
+	if #text > MAX_TEXT then return nil, "too long" end
+	local recs = {}
+	for r in text:gmatch("[^!]+") do recs[#recs + 1] = r end
+	local count = int(recs[1] and recs[1]:match("^HBK1,(%d+)$"))
+	if not count then return nil, "not a HaploBox bars text" end
+	if count ~= #recs - 1 then return nil, "damaged" end
+	local data, slots, seenKey = {}, {}, {}
+	local pools = { a = 0, c = 0 }
+	for i = 2, #recs do
+		local f = {}
+		for v in (recs[i] .. ","):gmatch("([^,]*),") do f[#f + 1] = v end
+		local t = f[1]
+		if t == "B" and #f == 2 then
+			local bar = int(f[2], 1, MAX.bars)
+			data.bars = data.bars or {}
+			if not bar or data.bars[bar] then return nil, "damaged" end
+			data.bars[bar] = {}
+		elseif (t == "S" and (#f == 4 or #f == 5)) or (t == "X" and #f == 2) then
+			local slot = int(f[2], 1, MAX.bars * PER_BAR)
+			if not slot or slots[slot] ~= nil then return nil, "damaged" end
+			local e = false
+			if t == "S" then e = readEntry(f[3], f[4], f[5]) end
+			if e == nil then return nil, "damaged" end
+			slots[slot] = e
+		elseif t == "K" and #f == 4 then
+			local ctx, key, command = int(f[2], 1, 99), txt(f[3], LIMIT.text), txt(f[4], LIMIT.text)
+			if not (ctx and key and command) or seenKey[ctx .. " " .. key] then return nil, "damaged" end
+			seenKey[ctx .. " " .. key] = true
+			data.bindings = data.bindings or {}
+			if #data.bindings >= MAX.keys then return nil, "too many keys" end
+			data.bindings[#data.bindings + 1] = { key = key, command = command, ctx = ctx }
+		elseif t == "M" and #f == 5 and pools[f[2]] then
+			local icon = int(f[3]) or txt(f[3], LIMIT.text)
+			local name, body = txt(f[4], LIMIT.name), txt(f[5], LIMIT.body, true)
+			if not (icon and name and body) then return nil, "damaged" end
+			pools[f[2]] = pools[f[2]] + 1
+			if pools.a > MAX.account or pools.c > MAX.char then return nil, "too many macros" end
+			data.macros = data.macros or {}
+			data.macros[#data.macros + 1] = { name = name, icon = icon, body = clean(body), char = f[2] == "c" }
+		else
+			return nil, "damaged"
+		end
+	end
+	for slot, e in pairs(slots) do
+		local bar = math.floor((slot - 1) / PER_BAR) + 1
+		if not (data.bars and data.bars[bar]) then return nil, "damaged" end
+		data.bars[bar][slot - (bar - 1) * PER_BAR] = e
+	end
+	if not (data.bars or data.bindings or data.macros) then return nil, "empty" end
+	return data
+end
+
+-- the text for data (from Capture), and the keys left out (a key or command longer than
+-- the text allows); nil and why when it would not read back
+function Loadout.Encode(data)
+	local recs, skipped = {}, {}
+	local bars = {}
+	for bar in pairs(data.bars or {}) do bars[#bars + 1] = bar end
+	table.sort(bars)
+	for _, bar in ipairs(bars) do
+		recs[#recs + 1] = "B," .. bar
+		for i = 1, PER_BAR do
+			local e = data.bars[bar][i]
+			if e ~= nil then recs[#recs + 1] = slotRecord((bar - 1) * PER_BAR + i, e) end
+		end
+	end
+	for _, k in ipairs(data.bindings or {}) do
+		if fits(k.key, LIMIT.text) and fits(k.command, LIMIT.text) then
+			recs[#recs + 1] = ("K,%d,%s,%s"):format(k.ctx or 1, esc(k.key), esc(k.command))
+		else
+			skipped[#skipped + 1] = k.key
+		end
+	end
+	for _, m in ipairs(data.macros or {}) do
+		local icon = type(m.icon) == "number" and tostring(m.icon) or esc(fits(m.icon, LIMIT.text) or "134400")
+		recs[#recs + 1] = ("M,%s,%s,%s,%s"):format(m.char and "c" or "a", icon, esc(m.name), esc(m.body or ""))
+	end
+	local text = "HBK1," .. #recs .. "!" .. table.concat(recs, "!")
+	local ok, why = Loadout.Decode(text)
+	if not ok then return nil, why end
+	return text, skipped
+end
+
 -- ---------------------------------------------------------------- apply
 
 local running = false
@@ -261,7 +430,7 @@ local function makeMacros(macros, backup)
 				local ok = pcall(CreateMacro, m.name, m.icon or 134400, m.body, char)
 				if ok and findMacro(m.name, m.body) then
 					made = made + 1
-					backup.created[#backup.created + 1] = { name = m.name, body = m.body, char = char }
+					backup.created[#backup.created + 1] = { name = m.name, body = clean(m.body), char = char }
 				else
 					full[#full + 1] = m.name
 				end
@@ -310,10 +479,8 @@ end
 function Loadout.Apply(data, cats, done)
 	if running then HB.print("an import is still running") return false end
 	if InCombatLockdown() then HB.print("not in combat") return false end
-	running = true
 	local report = newReport()
 	local backup = { set = bindingSet(), slots = {}, keys = {}, created = {} }
-	charDB().loadoutBackup = backup
 	local steps = {}
 	local macros = {}
 	for _, m in ipairs(data.macros or {}) do
@@ -339,6 +506,9 @@ function Loadout.Apply(data, cats, done)
 			setBindings(data.bindings, backup, report)
 		end }
 	end
+	if #steps == 0 then HB.print("nothing to import") return false end
+	running = true
+	charDB().loadoutBackup = backup   -- replaces the last import's only now there is work
 	local n = 0
 	local function finish()
 		running = false
@@ -407,9 +577,185 @@ function Loadout.Undo()
 	return true
 end
 
+-- ---------------------------------------------------------------- window
+-- One line of text (Export fills it; a text pasted in is read at once), a row with an
+-- on/off switch per category (each bar, the keys, the account and the character macros)
+-- showing what this toon has or what the pasted text holds, and Import and Undo.
+local BAR_NAMES = { [1] = "Main bar", [3] = "Right bar", [4] = "Left bar", [5] = "Bottom right bar",
+	[6] = "Bottom left bar", [13] = "Bar 5", [14] = "Bar 6", [15] = "Bar 7" }
+local WIDTH, PAD, ROW_H = 420, 10, 22
+local win
+local view   -- { data, own = true when it is this toon's }
+
+local function allCats()
+	local bars = {}
+	for bar = 1, MAX.bars do bars[bar] = true end
+	return { bars = bars, bindings = true, accountMacros = true, charMacros = true }
+end
+
+-- the rows for data: { cat, bar, label }; this toon's bars only when they hold something
+local function rowsFor(data, own)
+	local rows = {}
+	for bar = 1, MAX.bars do
+		local slots = data.bars and data.bars[bar]
+		if slots then
+			local n = 0
+			for _, e in pairs(slots) do if e then n = n + 1 end end
+			if n > 0 or not own then
+				rows[#rows + 1] = { cat = "bar", bar = bar, label = (BAR_NAMES[bar] or ("Page " .. bar)) .. ": " .. n .. " actions" }
+			end
+		end
+	end
+	if data.bindings then rows[#rows + 1] = { cat = "bindings", label = "Key bindings: " .. #data.bindings } end
+	local a, c = 0, 0
+	for _, m in ipairs(data.macros or {}) do if m.char then c = c + 1 else a = a + 1 end end
+	if data.macros and (a > 0 or not own) then rows[#rows + 1] = { cat = "accountMacros", label = "Account macros: " .. a } end
+	if data.macros and (c > 0 or not own) then rows[#rows + 1] = { cat = "charMacros", label = "Character macros: " .. c } end
+	return rows
+end
+
+-- the categories whose switches are on
+local function ticked()
+	local cats = {}
+	for _, r in ipairs(win.rows) do
+		if r:IsShown() and r.toggle:GetChecked() then
+			if r.info.cat == "bar" then
+				cats.bars = cats.bars or {}
+				cats.bars[r.info.bar] = true
+			else
+				cats[r.info.cat] = true
+			end
+		end
+	end
+	return cats
+end
+
+local function paintButtons()
+	if not win then return end
+	local busy = running or InCombatLockdown()
+	win.import:SetEnabled(view ~= nil and not view.own and not busy and next(ticked()) ~= nil)
+	win.export:SetEnabled(not busy)
+	win.undo:SetEnabled(not busy and type(charDB().loadoutBackup) == "table")
+end
+
+local function show(data, own)
+	view = data and { data = data, own = own } or nil
+	local rows = data and rowsFor(data, own) or {}
+	for i, info in ipairs(rows) do
+		local r = win.rows[i]
+		if not r then
+			r = CreateFrame("Frame", nil, win.content)
+			r:SetSize(WIDTH - 2 * PAD - 12, ROW_H)
+			r.toggle = HB.UI.Toggle(r)
+			r.toggle:SetPoint("LEFT", 0, 0)
+			r.toggle:HookScript("OnClick", function() paintButtons() end)
+			r.label = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlight")
+			r.label:SetPoint("LEFT", r.toggle, "RIGHT", 8, 0)
+			r:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+			win.rows[i] = r
+		end
+		r.info = info
+		r.label:SetText(info.label)
+		r.toggle:SetChecked(true)
+		r:Show()
+	end
+	for i = #rows + 1, #win.rows do win.rows[i]:Hide() end
+	win.content:SetHeight(math.max(1, #rows * ROW_H))
+	paintButtons()
+end
+
+local function showOwn() show(Loadout.Capture(allCats()), true) end
+
+local function say(text) win.msg:SetText(text or "") end
+
+local function export()
+	if not (view and view.own) then showOwn() end
+	local text, why = Loadout.Encode(Loadout.Capture(ticked()))
+	if not text then say("cannot export: " .. why) return end
+	win.box:SetText(text)
+	win.box:HighlightText()
+	win.box:SetFocus()
+	local skipped = why
+	say("Copy it with Ctrl+C." .. (#skipped > 0 and (" Keys left out (too long): " .. table.concat(skipped, ", ")) or ""))
+end
+
+local function pasted(self, userInput)
+	if not userInput then return end
+	local text = self:GetText() or ""
+	if text == "" then say("") showOwn() return end
+	local data, why = Loadout.Decode(text)
+	if not data then say("not imported: " .. why) show(nil) return end
+	say("Pick what to take, then Import.")
+	show(data, false)
+end
+
+local function import()
+	if not (view and not view.own) or not next(ticked()) then return end
+	local started = Loadout.Apply(view.data, ticked(), function(report)
+		if report.stopped then
+			say("Stopped (" .. report.stopped .. "); the chat lists what was not applied. Undo puts back what changed.")
+		else
+			say("Imported; the chat says what changed. Undo puts it back.")
+		end
+		paintButtons()
+	end)
+	if started then say("Importing; the chat says what changed. Undo puts it back.") end
+	paintButtons()
+end
+
+local function build()
+	win = HB.Unlock.Window("HaploBoxLoadoutWindow", { id = "loadout", title = "Bars, keys and macros",
+		posKey = "loadoutPos", defaultPoint = { "CENTER", 0, 60 }, onShow = function()
+			win.box:SetText("")
+			say("Export copies the switched-on rows; paste a text to import it.")
+			showOwn()
+		end })
+	win:SetSize(WIDTH, 420)
+	win.box = HB.UI.Input(win, WIDTH - 2 * PAD, "Export fills this; paste one here to import")
+	win.box:SetPoint("TOPLEFT", PAD, -32)
+	win.box:HookScript("OnTextChanged", pasted)
+	win.box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	local bw = (WIDTH - 2 * PAD - 16) / 3
+	win.export = HB.UI.Button(win, "Export", bw, 22)
+	win.export:SetPoint("TOPLEFT", PAD, -60)
+	win.export:SetScript("OnClick", export)
+	win.import = HB.UI.Button(win, "Import", bw, 22)
+	win.import:SetPoint("LEFT", win.export, "RIGHT", 8, 0)
+	win.import:SetScript("OnClick", import)
+	win.undo = HB.UI.Button(win, "Undo last import", bw, 22)
+	win.undo:SetPoint("LEFT", win.import, "RIGHT", 8, 0)
+	win.undo:SetScript("OnClick", function()
+		say(Loadout.Undo() and "Undone." or "Not all undone; the chat says why.")
+		if view and view.own then showOwn() else paintButtons() end
+	end)
+	win.msg = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	win.msg:SetPoint("TOPLEFT", PAD, -90)
+	win.msg:SetPoint("RIGHT", -PAD, 0)
+	win.msg:SetJustifyH("LEFT")
+	win.scroll = HB.UI.ScrollArea(win)
+	win.scroll:SetPoint("TOPLEFT", PAD, -112)
+	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
+	win.content = CreateFrame("Frame", nil, win.scroll)
+	win.content:SetSize(WIDTH - 2 * PAD - 12, 1)
+	win.scroll:SetScrollChild(win.content)
+	win.rows = {}
+end
+
+-- /hb loadout and the settings button
+function HB.ToggleLoadout()
+	if not win then HB.print("Bars, keys and macros between toons is off (HaploBox options)") return end
+	if win:IsShown() then win:Hide() else win:Show() end
+end
+
+HB.Test.LoadoutWindow = function() return win end
+
 function M:OnEnable()
 	HB.Loadout = Loadout
+	build()
 	self:RegisterSlash("loadout", function(rest)
-		if (rest or ""):match("^%s*undo%s*$") then Loadout.Undo() else HB.print("/hb loadout undo") end
-	end, "undo - put back the bars, keys and macros the last import replaced")
+		if (rest or ""):match("^%s*undo%s*$") then Loadout.Undo() paintButtons() else HB.ToggleLoadout() end
+	end, "[undo] - export or import bars, keys and macros; undo puts back what the last import replaced")
+	self:RegisterEvent("PLAYER_REGEN_DISABLED", paintButtons)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", paintButtons)
+	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)
 end

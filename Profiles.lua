@@ -417,7 +417,7 @@ local LAYOUT = {
 	ufPlayerPos = corner, ufTargetPos = corner, ufTargetTargetPos = corner, ufFocusPos = corner,
 	ufBuffsPos = corner, ufDebuffsPos = corner, ufResourcesPos = corner,
 	abPosmain = corner, abPosbottomleft = corner, abPosbottomright = corner, abPosright = corner, abPosleft = corner, abPosbar5 = corner, abPosbar6 = corner, abPosbar7 = corner, abPosstance = corner, abPospet = corner, abPosvehicle = corner,
-	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner,
+	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner, loadoutPos = corner,
 	auraPos = function(v)
 		if type(v) ~= "table" then return nil end
 		local out = { buffs = frac(v.buffs), debuffs = frac(v.debuffs) }

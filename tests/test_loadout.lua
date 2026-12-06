@@ -384,3 +384,226 @@ test("keys keep their binding context: the same key in another context is left a
 	eq(G.other[2]["1"], nil, "unbound again in its context")
 	eq(G.binds["1"], "TOGGLEBAG1", "the default context still untouched")
 end)
+
+-- ---------------------------------------------------------------- text and window
+
+local function fill()
+	G.known = { [100] = "Fireball", [101] = "Frost Nova" }
+	G.actions[1] = { kind = "spell", id = 100 }
+	G.actions[2] = { kind = "item", id = 6948 }
+	G.actions[3] = { kind = "petaction", id = 1 }
+	G.actions[4] = { kind = "flyout", id = 9 }
+	G.actions[5] = { kind = "summonmount", id = 77 }
+	G.actions[6] = { kind = "summonpet", id = "BattlePet-0-0000AB" }
+	G.macros.account = { macro("Go, now!", "/follow Haplo\n/say hi|r 100%") }
+	G.macros.char = { macro("Mine", "/cast Frost Nova") }
+	G.actions[13] = { kind = "macro", id = 1 }
+	G.actions[14] = { kind = "macro", id = 121 }
+	G.binds = { W = "MOVEFORWARD", ["SHIFT-1"] = "ACTIONBUTTON1" }
+end
+
+test("the text reads back exactly what was exported, every kind and odd characters too", function()
+	setup()
+	fill()
+	local d = HB.Loadout.Capture(ALL)
+	local text = assert(HB.Loadout.Encode(d))
+	assert(not text:find("[ |\n]"), "no spaces, bars or new lines")
+	local back = assert(HB.Loadout.Decode(text))
+	eq(back.bars[1][1].name, "Fireball", "spell")
+	eq(back.bars[1][3], false, "the pet action marked to be left alone")
+	eq(back.bars[1][6].id, "BattlePet-0-0000AB", "pet guid")
+	eq(back.bars[2][1].name, "Go, now!", "macro name with , and !")
+	eq(back.bars[2][1].body, "/follow Haplo\n/say hi|r 100%", "macro body")
+	eq(back.bars[1][7], nil, "an empty slot stays empty")
+	eq(#back.bindings, 2, "keys")
+	eq(#back.macros, 2, "macros")
+	eq(back.macros[2].char, true, "the character pool")
+	eq(HB.Loadout.Encode(back), text, "the same text again")
+end)
+
+test("a big export (every macro, every slot a macro) goes through the edit box and reads back", function()
+	setup()
+	local body = ("/"):rep(255)
+	for i = 1, 120 do G.macros.account[i] = macro(string.format("A%03d", i), body:sub(1, 254) .. string.char(65 + i % 26)) end
+	for i = 1, 30 do G.macros.char[i] = macro(string.format("C%03d", i), body:sub(1, 254) .. string.char(97 + i % 26)) end
+	for s = 1, 180 do G.actions[s] = { kind = "macro", id = (s - 1) % 120 + 1 } end
+	local bars = {}
+	for b = 1, 15 do bars[b] = true end
+	local text = assert(HB.Loadout.Encode(HB.Loadout.Capture({ bars = bars, accountMacros = true, charMacros = true })))
+	assert(#text > 60000, "well over 60 000 characters: " .. #text)
+	assert(#text <= HB.Loadout.MAX_TEXT, "within the limit")
+	local box = CreateFrame("EditBox")
+	box:SetText(text)
+	local back = assert(HB.Loadout.Decode(box:GetText()))
+	eq(#back.macros, 150, "every macro")
+	eq(back.bars[15][12].body, select(3, GetMacroInfo(60)), "the last slot's macro")
+end)
+
+test("the length limit: one character over is refused, at the limit it is read", function()
+	setup()
+	local max = HB.Loadout.MAX_TEXT
+	local over = "HBK1,1!X,1" .. ("!"):rep(max + 1 - #"HBK1,1!X,1")
+	eq(select(2, HB.Loadout.Decode(over)), "too long", "over")
+	local at = over:sub(1, max)
+	eq(select(2, HB.Loadout.Decode(at)), "damaged", "at the limit: read, then found damaged (no bar for the slot)")
+end)
+
+test("the schema refuses a damaged text", function()
+	setup()
+	local bad = {
+		"hello", "HBK1,2!B,1", "HBK1,1!S,1,spell,100,Fire", "HBK1,2!B,1!S,13,item,5", "HBK1,3!B,1!X,1!X,1",
+		"HBK1,2!B,1!S,1,talent,5", "HBK1,2!B,1!S,1,item,abc", "HBK1,1!M,a,1,ABCDEFGHIJKLMNOPQ,x",
+		"HBK1,1!M,x,1,A,x", "HBK1,2!K,1,W,JUMP!K,1,W,MOVEFORWARD", "HBK1,1!K,1,W W,JUMP", "HBK1,1!B,16",
+		"HBK1,2!B,1!S,1,item,5,6",
+	}
+	for _, t in ipairs(bad) do eq(HB.Loadout.Decode(t), nil, t) end
+	local many = { "HBK1,31" }
+	for i = 1, 31 do many[#many + 1] = "M,c,1,M" .. i .. ",x" end
+	eq(select(2, HB.Loadout.Decode(table.concat(many, "!"))), "too many macros", "31 character macros")
+	assert(HB.Loadout.Decode("HBK1,2!B,1!S,1,item,5"), "a good one")
+end)
+
+test("export leaves out a key too long for the text and says so; a long spell name is dropped", function()
+	setup()
+	G.known = { [100] = ("x"):rep(70) }
+	G.actions[1] = { kind = "spell", id = 100 }
+	G.commands[#G.commands + 1] = ("C"):rep(70)
+	G.binds = { W = "MOVEFORWARD", Q = ("C"):rep(70) }
+	local text, skipped = HB.Loadout.Encode(HB.Loadout.Capture(ALL))
+	assert(text, "exported")
+	eq(#skipped, 1, "one key left out")
+	eq(skipped[1], "Q", "Q")
+	local back = HB.Loadout.Decode(text)
+	eq(back.bars[1][1].id, 100, "the spell by ID")
+	eq(back.bars[1][1].name, nil, "without its name")
+end)
+
+local function win() return HB.Test.LoadoutWindow() end
+local function rowsText()
+	local out = {}
+	for _, r in ipairs(win().rows) do if r:IsShown() then out[#out + 1] = r.label.text end end
+	return table.concat(out, "; ")
+end
+local function rowFor(start)
+	for _, r in ipairs(win().rows) do if r:IsShown() and r.label.text:find(start, 1, true) == 1 then return r end end
+end
+local function paste(text)
+	win().box:SetText(text)
+	for _, fn in ipairs(win().box.hooks.OnTextChanged) do fn(win().box, true) end
+end
+-- /hb loadout, then the window's OnShow as the game runs it
+local function open()
+	SlashCmdList.HAPLOBOX("loadout")
+	win().scripts.OnShow(win())
+end
+
+test("the window: this toon's rows, export of the switched-on ones", function()
+	setup()
+	fill()
+	open()
+	eq(win().shown, true, "opened")
+	eq(rowsText(), "Main bar: 5 actions; Page 2: 2 actions; Key bindings: 2; Account macros: 1; Character macros: 1", "rows")
+	eq(win().import:IsEnabled(), false, "nothing to import yet")
+	rowFor("Page 2").toggle:SetChecked(false)
+	rowFor("Key bindings").toggle:SetChecked(false)
+	win().export.scripts.OnClick(win().export)
+	local back = HB.Loadout.Decode(win().box:GetText())
+	assert(back.bars[1], "main bar exported")
+	eq(back.bars[2], nil, "page 2 left out")
+	eq(back.bindings, nil, "keys left out")
+	eq(#back.macros, 2, "macros in")
+	SlashCmdList.HAPLOBOX("loadout")
+	eq(win().shown, false, "closed again")
+end)
+
+test("the window: a pasted text shows its rows; Import takes only the switched-on ones", function()
+	setup()
+	G.known = { [100] = "Fireball" }
+	local text = HB.Loadout.Encode({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } }, [6] = {} },
+		bindings = keys({ ["1"] = "ACTIONBUTTON1" }) })
+	G.actions[61] = { kind = "item", id = 5 }
+	open()
+	paste(text)
+	eq(rowsText(), "Main bar: 1 actions; Bottom left bar: 0 actions; Key bindings: 1", "the text's rows, an empty bar too")
+	eq(win().import:IsEnabled(), true, "Import ready")
+	rowFor("Key bindings").toggle:SetChecked(false)
+	rowFor("Bottom left").toggle:SetChecked(false)
+	win().import.scripts.OnClick(win().import)
+	advance(1)
+	eq(G.actions[1].id, 100, "the main bar taken")
+	eq(G.actions[61].id, 5, "the switched-off empty bar did not clear")
+	eq(G.binds["1"], nil, "keys not taken")
+	eq(win().msg.text, "Imported; the chat says what changed. Undo puts it back.", "says it is done")
+	eq(win().undo:IsEnabled(), true, "undo ready")
+	win().undo.scripts.OnClick(win().undo)
+	eq(G.actions[1], nil, "undone")
+	eq(win().msg.text, "Undone.", "and says so")
+	paste("HBK1,9!nonsense")
+	eq(win().msg.text, "not imported: damaged", "a bad text says why")
+	eq(win().import:IsEnabled(), false, "and cannot be imported")
+	paste("")
+	eq(rowsText():find("Main bar", 1, true), nil, "cleared: this toon's rows again (nothing on its bars now)")
+end)
+
+test("the window's buttons wait in combat", function()
+	setup()
+	G.known = { [100] = "Fireball" }
+	open()
+	paste(HB.Loadout.Encode({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } } } }))
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	eq(win().import:IsEnabled(), false, "Import waits")
+	eq(win().export:IsEnabled(), false, "Export waits")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(win().import:IsEnabled(), true, "back after combat")
+	paste(HB.Loadout.Encode({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } }, [2] = {} } }))
+	win().import.scripts.OnClick(win().import)
+	W.combat = true
+	advance(1)
+	eq(win().msg.text, "Stopped (combat); the chat lists what was not applied. Undo puts back what changed.", "a stop says so")
+	W.combat = false
+end)
+
+test("the window moves like the other HaploBox windows and keeps its place in the layout", function()
+	setup()
+	open()
+	checkWindowDrag(win(), "loadoutPos")
+end)
+
+local function untick(start)
+	local r = rowFor(start)
+	r.toggle:SetChecked(false)
+	for _, fn in ipairs(r.toggle.hooks.OnClick) do fn(r.toggle) end
+end
+
+test("Import waits until a row is on; an import of nothing keeps the last backup", function()
+	setup()
+	G.actions[1] = { kind = "item", id = 5 }
+	open()
+	paste(HB.Loadout.Encode({ bars = { [1] = {} } }))
+	win().import.scripts.OnClick(win().import)
+	advance(1)
+	eq(G.actions[1], nil, "the empty bar cleared the item")
+	paste(HB.Loadout.Encode({ bars = { [1] = {} } }))
+	untick("Main bar")
+	eq(win().import:IsEnabled(), false, "nothing switched on: Import waits")
+	win().import.scripts.OnClick(win().import)
+	eq(HB.Loadout.Apply({ bars = { [1] = {} } }, {}), false, "the engine refuses an import of nothing too")
+	eq(HB.Loadout.Undo(), true, "the earlier import's backup still works")
+	eq(G.actions[1].id, 5, "the item back")
+end)
+
+test("a pasted macro body with carriage returns is made and undone like any other; a NUL is refused", function()
+	setup()
+	open()
+	paste("HBK1,1!M,a,1,Go,%2Fwave%0D%0A%2Fsay%20Hi")
+	win().import.scripts.OnClick(win().import)
+	advance(1)
+	eq(#G.macros.account, 1, "made")
+	eq(G.macros.account[1].body, "/wave\n/say Hi", "without the carriage return")
+	eq(HB.Loadout.Undo(), true, "undone")
+	eq(#G.macros.account, 0, "and gone")
+	eq(HB.Loadout.Decode("HBK1,1!M,a,1,Go,%2Fwave%00x"), nil, "a NUL in a body")
+	eq(HB.Loadout.Decode("HBK1,2!B,1!S,1,macro,Go,%2Fa%00"), nil, "a NUL in a slot's macro")
+end)
