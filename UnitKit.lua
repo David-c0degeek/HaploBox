@@ -151,29 +151,35 @@ function K.PaintValue(text, u, kind, withPercent, prefix)
 end
 
 -- A unit's face: the 3D model when the client has one, else the game's 2D portrait.
+-- a 3D face, with a flat one on the same spot for when the game refuses the model
 function K.Portrait(parent)
-	local ok, m = pcall(CreateFrame, "PlayerModel", nil, parent)
-	if ok and m and m.SetUnit then return { model = m, frame = m } end
 	local t = parent:CreateTexture(nil, "ARTWORK")
 	t:SetTexCoord(0.15, 0.85, 0.15, 0.85)
+	local ok, m = pcall(CreateFrame, "PlayerModel", nil, parent)
+	if ok and m and m.SetUnit then
+		t:SetAllPoints(m)
+		t:Hide()
+		return { model = m, texture = t, frame = m }
+	end
 	return { texture = t, frame = t }
 end
 
+-- The model needs the unit's identity, which the game hides in combat for some units:
+-- then the flat face, and never the last unit's face.
 function K.PaintPortrait(p, u)
+	local has = u and UnitExists(u)
 	if p.model then
-		if u and UnitExists(u) then
-			pcall(p.model.SetUnit, p.model, u)
+		local ok, set = false, false
+		if has then ok, set = pcall(p.model.SetUnit, p.model, u) end
+		if ok and set then   -- SetUnit answers whether it took the unit
 			if p.model.SetPortraitZoom then pcall(p.model.SetPortraitZoom, p.model, 1) end
 			p.model:Show()
-		else
-			p.model:Hide()
+			p.texture:Hide()
+			return
 		end
-	elseif u and UnitExists(u) and SetPortraitTexture then
-		pcall(SetPortraitTexture, p.texture, u)
-		p.texture:Show()
-	else
-		p.texture:Hide()
+		p.model:Hide()
 	end
+	p.texture:SetShown(has and SetPortraitTexture ~= nil and pcall(SetPortraitTexture, p.texture, u) or false)
 end
 
 -- Out of range fades the frame to half; no unit dims it more; unknown range keeps it full.

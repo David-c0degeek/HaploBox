@@ -166,6 +166,7 @@ C_StringUtil = {
 }
 function UnitGetIncomingHeals(u) return W.incoming and W.incoming[u] end
 INTERRUPTED, FAILED = "Interrupted", "Failed"
+function SetPortraitTexture(t, u) t.portraitOf = u end
 -- W.casts[u] / W.channels[u] = { name, startMS, endMS, icon =, id = (cast id), locked = (not interruptible) }
 function UnitCastingInfo(u)
 	local t = W.casts and W.casts[u]
@@ -420,6 +421,15 @@ local frameMethods = {
 	SetHideCountdownNumbers = function(self, v) self.hideNumbers = v end,
 	SetUnit = function(self, u)
 		assert(type(u) == "string", "unit token expected")
+		-- a model: refuses a unit whose identity the game hides (W.hiddenIdentity[u] =
+		-- "error" throws, true answers false) and answers whether it took the unit
+		if self.objectType == "PlayerModel" then
+			local hidden = W.hiddenIdentity and W.hiddenIdentity[u]
+			if hidden == "error" then error("unit identity restricted") end
+			if hidden then return false end
+			self.unit = u
+			return true
+		end
 		if W.combat then error("aura container unit changed in combat") end
 		self.unit = u
 		self.boundTo = UnitName(u)
@@ -853,7 +863,7 @@ function CreateFrame(kind, name, parent, template)
 		return h
 	end
 	local f = newFrame(name)
-	f.frameName, f.parentFrame = name, parent
+	f.frameName, f.parentFrame, f.objectType = name, parent, kind
 	if template and (template:find("ActionButtonTemplate") or template == "StanceButtonTemplate") then
 		-- the template's children (ActionButtonTemplate.xml)
 		f.icon, f.Count, f.HotKey, f.cooldown = newFrame(), newFrame(), newFrame(), newFrame()

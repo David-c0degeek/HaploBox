@@ -156,8 +156,9 @@ local function paint(f)
 		if f.power then Kit.PaintPower(f.power, nil) end
 		return
 	end
+	-- a name the game hides in combat still goes to the text as it is (display only)
 	local name = UnitName(u)
-	f.nameText:SetText(type(name) == "string" and not secret(name) and name or "")
+	if secret(name) then f.nameText:SetText(name) else f.nameText:SetText(type(name) == "string" and name or "") end
 	f.nameText:SetTextColor(nameColor(u))
 	Kit.PaintHealth(f.health, nil, u)
 	local t = tone()
@@ -587,7 +588,11 @@ function M:OnEnable()
 	self:RegisterEvent("UNIT_PORTRAIT_UPDATE", faceUnit)
 	self:RegisterEvent("UNIT_MODEL_CHANGED", faceUnit)
 	self:RegisterEvent("PLAYER_REGEN_DISABLED", function() paintUnit("player") end)
-	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() paintUnit("player") end)
+	-- after combat the game shows every unit's identity again: the 3D faces come back
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+		paintUnit("player")
+		for _, f in pairs(frames) do if f:IsShown() then facePortrait(f) end end
+	end)
 	self:RegisterEvent("PLAYER_UPDATE_RESTING", function() paintUnit("player") end)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", function()
 		apply() paintAll()

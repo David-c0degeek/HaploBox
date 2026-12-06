@@ -630,3 +630,28 @@ test("unlock mode shows the class resources to place, and hides nothing of the g
 	eq(HaploBoxClassResources:IsShown(), false, "hidden again")
 	resetClass()
 end)
+
+for _, refusal in ipairs({ true, "error" }) do
+	test("in combat a target whose identity the game hides: its name and a flat face, never the last target's ("
+		.. (refusal == true and "SetUnit answers false" or "SetUnit throws") .. ")", function()
+		start(nil, { target = "Elya" })
+		local f = HaploBoxTargetFrame
+		eq(f.portrait.model.unit, "target", "Elya's 3D face")
+		eq(f.portrait.model:IsShown(), true, "shown")
+		eq(f.portrait.texture:IsShown(), false, "no flat face while the model works")
+		W.combat = true
+		W.units.target = "Apparition"
+		W.hiddenIdentity = { target = refusal }
+		W.secrets = { Apparition = true }
+		fire("PLAYER_TARGET_CHANGED")
+		eq(f.nameText.text, "Apparition", "the hidden name reaches the text")
+		eq(f.portrait.model:IsShown(), false, "no stale 3D face")
+		eq(f.portrait.texture:IsShown(), true, "the flat face instead")
+		eq(f.portrait.texture.portraitOf, "target", "of the target")
+		W.combat = false
+		W.hiddenIdentity, W.secrets = nil, nil
+		fire("PLAYER_REGEN_ENABLED")
+		eq(f.portrait.model:IsShown(), true, "the 3D face after combat")
+		eq(f.portrait.texture:IsShown(), false, "the flat one goes")
+	end)
+end
