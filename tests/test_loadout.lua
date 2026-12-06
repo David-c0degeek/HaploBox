@@ -607,3 +607,235 @@ test("a pasted macro body with carriage returns is made and undone like any othe
 	eq(HB.Loadout.Decode("HBK1,1!M,a,1,Go,%2Fwave%00x"), nil, "a NUL in a body")
 	eq(HB.Loadout.Decode("HBK1,2!B,1!S,1,macro,Go,%2Fa%00"), nil, "a NUL in a slot's macro")
 end)
+
+-- ---------------------------------------------------------------- team send
+
+local function sendsTo(to)
+	local out = {}
+	for _, s in ipairs(sentMatching("^L|")) do
+		if s.channel == "WHISPER" and s.target == to then out[#out + 1] = s.msg end
+	end
+	return out
+end
+
+-- Haplo sends his main bar and keys to Elya; returns the messages
+local function haploSends(prep)
+	game()
+	W.me = "Haplo"
+	party("Elya", "Nyra")
+	login({ modules = { loadout = true } }, standardTeam("Haplo"))
+	G.known = { [100] = "Fireball" }
+	G.actions[1] = { kind = "spell", id = 100 }
+	G.binds = { Q = "JUMP" }
+	if prep then prep() end
+	open()
+	win().to.scripts.OnClick(win().to)
+	win().to:SetValue("Elya")
+	win().send.scripts.OnClick(win().send)
+	advance(60)
+	return sendsTo("Elya")
+end
+
+local function asElya(db)
+	game()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	db = db or {}
+	db.modules = db.modules or { loadout = true }
+	login(db, standardTeam("Haplo"))
+	G.known = { [100] = "Fireball" }
+end
+
+local function deliver(msgs, from, channel)
+	for _, m in ipairs(msgs) do addon(from or "Haplo", m, channel or "WHISPER") end
+end
+
+local function crafted(id, text)
+	local out = {}
+	local pieces = HB.SplitText("L|" .. id, text, 400)
+	for i, p in ipairs(pieces) do out[i] = "L|" .. id .. "|" .. i .. "|" .. #pieces .. "|" .. p end
+	return out
+end
+
+test("send: the switched-on rows go to the chosen team member in pieces; the chat says when", function()
+	local got = haploSends()
+	assert(#got > 0, "sent to Elya")
+	eq(#sendsTo("Nyra"), 0, "not to Nyra")
+	eq(printedMatching("sent to"), 1, "the chat says it went")
+end)
+
+test("receive: a popup first; Accept imports with the usual undo", function()
+	local got = haploSends()
+	asElya()
+	G.binds = { Q = "TOGGLEBAG1" }
+	deliver(got)
+	assert(W.popup and W.popup.text:find("Haplo sends bars, keys and macros", 1, true), "asks first")
+	assert(W.popup.text:find("Main bar: 1 actions", 1, true), "names what comes")
+	assert(W.popup.text:find("Key bindings: 1", 1, true), "and the keys")
+	eq(G.actions[1], nil, "nothing before Accept")
+	clickPopup(1)
+	advance(1)
+	eq(G.actions[1].id, 100, "the bar came")
+	eq(G.binds.Q, "JUMP", "the key came")
+	SlashCmdList.HAPLOBOX("loadout undo")
+	eq(G.actions[1], nil, "undo")
+	eq(G.binds.Q, "TOGGLEBAG1", "undo for the key too")
+end)
+
+test("decline changes nothing; the same text again, a stranger, the group channel or the setting off are ignored", function()
+	local got = haploSends()
+	asElya()
+	deliver(got, "Haplo", "PARTY")
+	eq(W.popup, nil, "not on the group channel")
+	deliver(got, "Stranger")
+	eq(W.popup, nil, "not from outside the team")
+	deliver(got)
+	clickPopup(2)
+	advance(1)
+	eq(G.actions[1], nil, "declined")
+	deliver(got)
+	eq(W.popup, nil, "the same text again: ignored")
+	asElya({ loadoutTakeSent = false })
+	deliver(crafted(9999999990, HB.Loadout.Encode({ bars = { [1] = {} } })))
+	eq(W.popup, nil, "turned off")
+end)
+
+test("Accept belongs to the offer it showed: a newer one after combat needs its own Accept", function()
+	asElya()
+	G.actions[1] = { kind = "item", id = 5 }
+	deliver(crafted(9999999991, HB.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 6 } } } })))
+	local a = W.popup
+	W.combat = true
+	clickPopup(1)
+	eq(G.actions[1].id, 5, "nothing in combat")
+	deliver(crafted(9999999992, HB.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 7 } } } })))
+	eq(W.popup, nil, "the newer one waits for combat to end")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	assert(W.popup and W.popup.data ~= a.data, "the newer offer is asked")
+	a.q.accept(a.data)
+	advance(1)
+	eq(G.actions[1].id, 5, "the old popup's Accept does nothing")
+	clickPopup(1)
+	advance(1)
+	eq(G.actions[1].id, 7, "the newer one, after its own Accept")
+	deliver(crafted(9999999993, HB.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 8 } } } })))
+	clickPopup(2)
+	advance(1)
+	eq(G.actions[1].id, 7, "a declined one changes nothing")
+	eq(HB.Test.LoadoutOffer(), nil, "and is gone")
+end)
+
+test("a damaged text is reported and changes nothing; a text too big to send says to paste it", function()
+	asElya()
+	deliver(crafted(9999999994, "HBK1,9!nonsense"))
+	eq(W.popup, nil, "no popup")
+	eq(printedMatching("could not be read"), 1, "reported")
+	local got = haploSends(function()
+		local body = ("/"):rep(255)
+		for i = 1, 120 do G.macros.account[i] = macro(string.format("A%03d", i), body) end
+		for i = 1, 30 do G.macros.char[i] = macro(string.format("C%03d", i), body) end
+	end)
+	eq(#got, 0, "nothing sent")
+	eq(win().msg.text, "too big to send: use Export and paste it", "says why")
+end)
+
+test("Send waits for a team member to be picked and for rows to be on", function()
+	game()
+	W.me = "Haplo"
+	party("Elya", "Nyra")
+	login({ modules = { loadout = true } }, standardTeam("Haplo"))
+	G.known = { [100] = "Fireball" }
+	G.actions[1] = { kind = "spell", id = 100 }
+	open()
+	eq(win().send:IsEnabled(), false, "nobody picked")
+	win().to:SetValue("Elya")
+	win().scripts.OnShow(win())
+	eq(win().send:IsEnabled(), true, "picked")
+	untick("Main bar")
+	eq(win().send:IsEnabled(), false, "nothing switched on")
+	party("Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	eq(win().to.value, nil, "Elya left: not picked any more")
+end)
+
+test("a received import updates the open window: Undo ready, counts fresh", function()
+	asElya()
+	open()
+	eq(win().undo:IsEnabled(), false, "nothing to undo yet")
+	deliver(crafted(9999999995, HB.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 6 } } } })))
+	clickPopup(1)
+	advance(1)
+	eq(win().undo:IsEnabled(), true, "Undo ready")
+	eq(rowsText(), "Main bar: 1 actions", "the new counts")
+	win().undo.scripts.OnClick(win().undo)
+	eq(G.actions[1], nil, "undone from the window")
+end)
+
+test("Accept while an import runs keeps the offer and asks again when it ends", function()
+	asElya()
+	G.actions[1] = { kind = "item", id = 5 }
+	HB.Loadout.Apply({ bars = { [1] = {}, [2] = {} } }, { bars = { [1] = true, [2] = true } })
+	deliver(crafted(9999999996, HB.Loadout.Encode({ bars = { [3] = { { kind = "item", id = 9 } } } })))
+	local a = W.popup
+	clickPopup(1)
+	eq(G.actions[25], nil, "not taken while the other import runs")
+	assert(HB.Test.LoadoutOffer(), "the offer is kept")
+	deliver(crafted(9999999997, HB.Loadout.Encode({ bars = { [3] = { { kind = "item", id = 10 } } } })))
+	advance(1)
+	assert(W.popup and W.popup.data ~= a.data, "asked again, for the newest offer")
+	a.q.accept(a.data)
+	advance(1)
+	eq(G.actions[25], nil, "the old popup's Accept does nothing")
+	clickPopup(1)
+	advance(1)
+	eq(G.actions[25].id, 10, "the newest, after its own Accept")
+end)
+
+test("the sender's window says when the send is done or failed", function()
+	haploSends()
+	eq(win().msg.text, "Sent to Elya; they are asked first.", "done")
+	W.sendResults = { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }
+	win().send.scripts.OnClick(win().send)
+	advance(120)
+	assert(win().msg.text:find("^Elya: "), "failed: " .. tostring(win().msg.text))
+end)
+
+test("an offer accepted during an import is asked again when the import ends, with no newer one", function()
+	asElya()
+	HB.Loadout.Apply({ bars = { [1] = {}, [2] = {} } }, { bars = { [1] = true, [2] = true } })
+	deliver(crafted(9999999998, HB.Loadout.Encode({ bars = { [3] = { { kind = "item", id = 9 } } } })))
+	clickPopup(1)
+	eq(W.popup, nil, "the popup closed with the click")
+	advance(1)
+	assert(W.popup and W.popup.text:find("Haplo sends", 1, true), "asked again")
+	clickPopup(1)
+	advance(1)
+	eq(G.actions[25].id, 9, "taken after the fresh Accept")
+end)
+
+test("a profile switch keeps the seen texts and the send id going up", function()
+	local realTime = GetServerTime
+	GetServerTime = function() return 7000000 end   -- both sends in the same server second
+	local got = haploSends()
+	local first = tonumber(got[1]:match("^L|(%d+)|"))
+	HB.Profiles.New("Other")
+	HB.Profiles.Pick("Other")
+	advance(1)
+	open()
+	win().to:SetValue("Elya")
+	win().scripts.OnShow(win())
+	win().send.scripts.OnClick(win().send)
+	advance(60)
+	local again = sendsTo("Elya")
+	assert(tonumber(again[#again]:match("^L|(%d+)|")) > first, "a new id in the other profile")
+	GetServerTime = realTime
+	asElya()
+	deliver(got)
+	clickPopup(2)
+	HB.Profiles.New("Other")
+	HB.Profiles.Pick("Other")
+	advance(1)
+	deliver(got)
+	eq(W.popup, nil, "the declined text again, in another profile: ignored")
+end)

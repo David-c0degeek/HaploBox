@@ -253,7 +253,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |
-| Bars, keys and macros between toons | `/hb loadout` (or the button on its settings page): a window that exports this toon's action bars, key bindings and macros as one line of text and imports one, with a switch per bar, the keys and each macro pool; every import keeps a backup and **Undo last import** (or `/hb loadout undo`) puts it back. Spells the toon does not know are reported, not placed (the team send is still to come) | off |
+| Bars, keys and macros between toons | `/hb loadout` (or the button on its settings page): a window that exports this toon's action bars, key bindings and macros as one line of text and imports one, with a switch per bar, the keys and each macro pool; every import keeps a backup and **Undo last import** (or `/hb loadout undo`) puts it back. **Send** sends the same to one team member in the group, who is asked in a popup first (and can turn that off). Spells the toon does not know are reported, not placed | off |
 | Profile sharing | send profiles and frame layouts to the team's other accounts, with a popup and undo; `/hb profile send`, `/hb layout send` | on |
 | Tooltip look | the game's tooltips in HaploBox's style | on |
 
@@ -340,7 +340,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb test alert` / `/hb test <event>` | Try the leader alert or a sound. |
 | `/hb who` | Show how the game names you and your target. |
 | `/hb profile [name\|auto]` | Show the profile in use and why. A name picks that profile for this character; `auto` goes back to its role's. `send [name]` sends one profile (or all) to the team; `undo` undoes the last profiles received. |
-| `/hb loadout [undo]` | Open the window to export or import action bars, key bindings and macros as text; `undo` puts back what the last import replaced (part off by default). |
+| `/hb loadout [undo]` | Open the window to export, import or send to a team member action bars, key bindings and macros; `undo` puts back what the last import replaced (part off by default). |
 | `/hb layout send\|undo` | Send the frame layouts (main window and each role's small window) to the team, or undo the last ones received. |
 | `/hb options [page]` (or `/hb config`) | Open the settings window, optionally at a page: team, profiles, look, group, sounds, modules, advanced, or a part such as frame (the team frame), loot, quests, whispers. |
 | `/hb quick` | Open the team frame quick settings. |

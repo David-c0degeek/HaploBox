@@ -209,20 +209,7 @@ local POPUP = { profiles = "HAPLOBOX_PROFILES", layouts = "HAPLOBOX_LAYOUTS" }
 
 local senderOk = HB.FromTeamHere
 
-local function newest()
-	if type(HB.db.profileShareNewest) ~= "table" then HB.db.profileShareNewest = {} end
-	return HB.db.profileShareNewest
-end
-local function remember(sender, id)
-	local t, key = newest(), HB.Norm(sender)
-	t[key] = id
-	local count, oldest, oldestKey = 0, nil, nil
-	for k, x in pairs(t) do
-		count = count + 1
-		if not oldest or x < oldest then oldest, oldestKey = x, k end
-	end
-	if count > SEEN then t[oldestKey] = nil end
-end
+local seen = HB.SeenIds("profileShareNewest", SEEN)
 
 -- the name a received profile takes here: an existing one in any case, else its own
 local function target(name) return P.Find(name) or name end
@@ -356,7 +343,7 @@ function showOffer(kind)
 end
 
 local function onBatch(sender, id, text)
-	remember(sender, id)  -- before anything else: this id is never taken again
+	seen.remember(sender, id)  -- before anything else: this id is never taken again
 	if not (HB.db.acceptSharedProfiles and senderOk(sender)) then return end
 	local b = parse(text)
 	if not b then HB.print("profiles from " .. HB.ShortName(sender) .. " could not be read; nothing changed") return end
@@ -369,8 +356,7 @@ local function onPiece(sender, msg)
 	local id, i, n, piece = msg:match("^G|(%d+)|(%d+)|(%d+)|(.*)$")
 	id, i, n = tonumber(id), tonumber(i), tonumber(n)
 	if not (id and i and n) or id > 9999999999 or n < 1 or n > MAX_PIECES or i < 1 or i > n then return end
-	local last = newest()[HB.Norm(sender)]
-	if last and id <= last then return end  -- old or seen: never again
+	if seen.old(sender, id) then return end  -- old or seen: never again
 	local text = incoming:Add(HB.Norm(sender) .. ":" .. id, i, n, piece)
 	if text then onBatch(sender, id, text) end
 end

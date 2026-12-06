@@ -10,9 +10,12 @@ local HB = HaploBox
 local M = HB.NewModule("loadout", {
 	title = "Bars, keys and macros between toons",
 	default = false,
+	defaults = { loadoutTakeSent = true },
 	options = {
 		actionbars = {
-			{ "loadoutOpen", "action", "Export or import bars, keys and macros", run = function() HB.ToggleLoadout() end },
+			{ "loadoutOpen", "action", "Export, import or send bars, keys and macros", run = function() HB.ToggleLoadout() end },
+			{ "loadoutTakeSent", "toggle", "Take bars, keys and macros that team members send",
+				help = "A popup names the sender and what changes; nothing changes without Accept, and Undo puts it back." },
 		},
 	},
 })
@@ -410,6 +413,7 @@ end
 -- ---------------------------------------------------------------- apply
 
 local running = false
+local importChanged   -- (report or nil): an import started (nil) or ended; set by the window
 
 local function newReport()
 	return { placed = 0, missing = {}, kept = {}, macrosMade = 0, macrosFull = {}, keys = 0, refused = {}, left = {}, unsure = {} }
@@ -509,11 +513,13 @@ function Loadout.Apply(data, cats, done)
 	if #steps == 0 then HB.print("nothing to import") return false end
 	running = true
 	charDB().loadoutBackup = backup   -- replaces the last import's only now there is work
+	if importChanged then importChanged() end
 	local n = 0
 	local function finish()
 		running = false
 		summary(report, "import")
 		if done then done(report) end
+		if importChanged then importChanged(report) end
 	end
 	local function step()
 		n = n + 1
@@ -606,7 +612,7 @@ local function rowsFor(data, own)
 			end
 		end
 	end
-	if data.bindings then rows[#rows + 1] = { cat = "bindings", label = "Key bindings: " .. #data.bindings } end
+	if data.bindings and (#data.bindings > 0 or not own) then rows[#rows + 1] = { cat = "bindings", label = "Key bindings: " .. #data.bindings } end
 	local a, c = 0, 0
 	for _, m in ipairs(data.macros or {}) do if m.char then c = c + 1 else a = a + 1 end end
 	if data.macros and (a > 0 or not own) then rows[#rows + 1] = { cat = "accountMacros", label = "Account macros: " .. a } end
@@ -636,6 +642,13 @@ local function paintButtons()
 	win.import:SetEnabled(view ~= nil and not view.own and not busy and next(ticked()) ~= nil)
 	win.export:SetEnabled(not busy)
 	win.undo:SetEnabled(not busy and type(charDB().loadoutBackup) == "table")
+	local members = HB.TeamMembersInGroup("any")
+	local names = {}
+	for _, n in ipairs(members) do names[n] = HB.ShortName(n) end
+	win.to.choices, win.to.choiceText = members, names
+	if win.to.value and not names[win.to.value] then win.to:SetValue(nil) end
+	if not win.to.value then win.to:SetText("send to ...") end
+	win.send:SetEnabled(not busy and view ~= nil and view.own and win.to.value ~= nil and next(ticked()) ~= nil)
 end
 
 local function show(data, own)
@@ -703,6 +716,130 @@ local function import()
 	paintButtons()
 end
 
+-- ---------------------------------------------------------------- team send
+-- The switched-on rows go to one team member in the group as the same text, by addon
+-- whisper in pieces; the receiver is asked in a popup and imports on Accept, with the
+-- usual backup and undo.
+local SEND_PIECES = 400   -- about 95 000 characters: a bigger text goes by Export and paste
+local SEEN = 8
+-- the toon's own, in every profile: a profile switch must not take a text again or reuse an id
+P.AccountKey("loadoutNewest")
+P.AccountKey("loadoutLastId")
+local seen = HB.SeenIds("loadoutNewest", SEEN)
+local incoming = HB.NewAssembler({ pieces = SEND_PIECES, life = 900, keep = 4 })
+local offer   -- the one waiting for Accept: { sender, id, data }
+local offerAfterImport = false   -- Accept came while an import ran: ask again when it ends
+
+local function sendTo(target)
+	if not (target and HB.TeamMemberHere(target)) then say("pick a team member in the group") return end
+	if not (view and view.own) then showOwn() end
+	local text, why = Loadout.Encode(Loadout.Capture(ticked()))
+	if not text then say("cannot send: " .. why) return end
+	local id = math.max((tonumber(HB.db.loadoutLastId) or 0) + 1, HB.ServerTime())
+	local head = "L|" .. id
+	if not HB.SplitText(head, text, SEND_PIECES) then say("too big to send: use Export and paste it") return end
+	HB.db.loadoutLastId = id
+	local who = HB.ShortName(target)
+	say("Sending to " .. who .. " ...")
+	HB.SendText(target, head, text, function()
+		local state = HB.TeamMemberHere(target) and "could not be sent" or "left the group, not sent"
+		HB.print("bars, keys and macros to |cffffff00" .. who .. "|r: " .. state)
+		if HB.db.loadoutLastId == id then say(who .. ": " .. state) end
+	end, function()
+		HB.print("bars, keys and macros sent to |cffffff00" .. who .. "|r; they are asked first")
+		if HB.db.loadoutLastId == id then say("Sent to " .. who .. "; they are asked first.") end
+	end, { limit = SEND_PIECES, paced = true, check = function() return HB.TeamMemberHere(target) end })
+end
+
+-- every category a text holds
+local function catsOf(data)
+	local cats = { bindings = data.bindings ~= nil }
+	if data.bars then
+		cats.bars = {}
+		for bar in pairs(data.bars) do cats.bars[bar] = true end
+	end
+	for _, m in ipairs(data.macros or {}) do
+		if m.char then cats.charMacros = true else cats.accountMacros = true end
+	end
+	return cats
+end
+
+local showOffer
+local function dropOffer(data)
+	if offer ~= data then return end   -- a popup for an older offer
+	offer = nil
+	HB.CancelAfterCombat("loadoutOffer")
+end
+local function acceptOffer(data)
+	if not data or data ~= offer then return end
+	if InCombatLockdown() then
+		HB.AfterCombat("loadoutOffer", function() showOffer() end)
+		HB.print("not in combat: the bars, keys and macros popup comes back after combat")
+		return
+	end
+	if running then   -- kept: asked again once the import going on ends
+		offerAfterImport = true
+		HB.print("an import is still running: the bars, keys and macros popup comes back when it ends")
+		return
+	end
+	offer = nil
+	if not (HB.db.loadoutTakeSent and HB.FromTeamHere(data.sender)) then
+		HB.print("bars, keys and macros from " .. HB.ShortName(data.sender) .. " not taken: no longer a team member here, or turned off")
+		return
+	end
+	Loadout.Apply(data.data, catsOf(data.data))
+end
+
+function showOffer()
+	local o = offer
+	if not o then return end
+	if InCombatLockdown() then HB.AfterCombat("loadoutOffer", function() showOffer() end) return end
+	HB.CancelAfterCombat("loadoutOffer")
+	local lines = {}
+	for _, r in ipairs(rowsFor(o.data, false)) do lines[#lines + 1] = r.label end
+	HB.UI.Ask({
+		id = "HAPLOBOX_LOADOUT",
+		text = HB.ShortName(o.sender) .. " sends bars, keys and macros:\n\n" .. table.concat(lines, "\n")
+			.. "\n\nAccept replaces yours; Undo last import (/hb loadout undo) puts them back.",
+		data = o,
+		accept = acceptOffer,
+		decline = dropOffer,
+		dismiss = dropOffer,
+	})
+end
+
+local function onPiece(sender, msg)
+	local id, i, n, piece = msg:match("^L|(%d+)|(%d+)|(%d+)|(.*)$")
+	id, i, n = tonumber(id), tonumber(i), tonumber(n)
+	if not (id and i and n) or id > 9999999999 or n < 1 or n > SEND_PIECES or i < 1 or i > n then return end
+	if seen.old(sender, id) then return end   -- old or seen: never again
+	if not (HB.db.loadoutTakeSent and HB.FromTeamHere(sender)) then return end
+	local text = incoming:Add(HB.Norm(sender) .. ":" .. id, i, n, piece)
+	if not text then return end
+	seen.remember(sender, id)
+	local data, why = Loadout.Decode(text)
+	if not data then
+		HB.print("bars, keys and macros from " .. HB.ShortName(sender) .. " could not be read (" .. why .. "); nothing changed")
+		return
+	end
+	offer = { sender = sender, id = id, data = data }   -- a newer one replaces a waiting one
+	showOffer()
+end
+
+-- the window follows every import (pasted or received): buttons while it runs, then
+-- Undo and this toon's counts; an offer accepted meanwhile is asked again
+importChanged = function(report)
+	if win then
+		if report and view and view.own then showOwn() else paintButtons() end
+	end
+	if report and offerAfterImport then
+		offerAfterImport = false
+		showOffer()
+	end
+end
+
+function HB.Test.LoadoutOffer() return offer end
+
 local function build()
 	win = HB.Unlock.Window("HaploBoxLoadoutWindow", { id = "loadout", title = "Bars, keys and macros",
 		posKey = "loadoutPos", defaultPoint = { "CENTER", 0, 60 }, onShow = function()
@@ -710,7 +847,7 @@ local function build()
 			say("Export copies the switched-on rows; paste a text to import it.")
 			showOwn()
 		end })
-	win:SetSize(WIDTH, 420)
+	win:SetSize(WIDTH, 446)
 	win.box = HB.UI.Input(win, WIDTH - 2 * PAD, "Export fills this; paste one here to import")
 	win.box:SetPoint("TOPLEFT", PAD, -32)
 	win.box:HookScript("OnTextChanged", pasted)
@@ -728,12 +865,17 @@ local function build()
 		say(Loadout.Undo() and "Undone." or "Not all undone; the chat says why.")
 		if view and view.own then showOwn() else paintButtons() end
 	end)
+	win.to = HB.UI.Dropdown(win, 2 * bw + 8, {}, {}, function(v) win.to:SetValue(v) paintButtons() end)
+	win.to:SetPoint("TOPLEFT", PAD, -88)
+	win.send = HB.UI.Button(win, "Send", bw, 22)
+	win.send:SetPoint("LEFT", win.to, "RIGHT", 8, 0)
+	win.send:SetScript("OnClick", function() sendTo(win.to.value) end)
 	win.msg = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	win.msg:SetPoint("TOPLEFT", PAD, -90)
+	win.msg:SetPoint("TOPLEFT", PAD, -116)
 	win.msg:SetPoint("RIGHT", -PAD, 0)
 	win.msg:SetJustifyH("LEFT")
 	win.scroll = HB.UI.ScrollArea(win)
-	win.scroll:SetPoint("TOPLEFT", PAD, -112)
+	win.scroll:SetPoint("TOPLEFT", PAD, -138)
 	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
 	win.content = CreateFrame("Frame", nil, win.scroll)
 	win.content:SetSize(WIDTH - 2 * PAD - 12, 1)
@@ -755,6 +897,8 @@ function M:OnEnable()
 	self:RegisterSlash("loadout", function(rest)
 		if (rest or ""):match("^%s*undo%s*$") then Loadout.Undo() paintButtons() else HB.ToggleLoadout() end
 	end, "[undo] - export or import bars, keys and macros; undo puts back what the last import replaced")
+	self:RegisterComm("L", onPiece)
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", paintButtons)
 	self:RegisterEvent("PLAYER_REGEN_DISABLED", paintButtons)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", paintButtons)
 	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)

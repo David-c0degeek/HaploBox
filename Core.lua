@@ -1159,6 +1159,32 @@ function HB.NewAssembler(opts)
 	return A
 end
 
+-- The newest id of a text sent in pieces seen from each sender, saved in HB.db[key] for
+-- at most keep senders (the oldest goes), so a text is taken once: old(sender, id) is
+-- true for an id at or below the newest seen; remember(sender, id) records one.
+function HB.SeenIds(key, keep)
+	local function seen()
+		if type(HB.db[key]) ~= "table" then HB.db[key] = {} end
+		return HB.db[key]
+	end
+	local S = {}
+	function S.old(sender, id)
+		local last = seen()[HB.Norm(sender)]
+		return last ~= nil and id <= last
+	end
+	function S.remember(sender, id)
+		local t = seen()
+		t[HB.Norm(sender)] = id
+		local count, oldest, oldestKey = 0, nil, nil
+		for k, x in pairs(t) do
+			count = count + 1
+			if not oldest or x < oldest then oldest, oldestKey = x, k end
+		end
+		if count > keep then t[oldestKey] = nil end
+	end
+	return S
+end
+
 -- At most one query in 3 seconds; one asked for meanwhile goes out when they are over.
 local lastQuery, queryWaiting = 0, false
 local function queryFollowStates()
@@ -1374,18 +1400,19 @@ end
 --   I     healer -> team       I|<id>|<target>|<amount>|<ms>, I|<id>|- (Heals.lua)       team
 --   X     toon -> toon         X|d|<key>=<stamp>,..., X|r|<key>, X|c|<id>|<i>|<n>|<piece>  team, whisper only
 --                              (item data of the team, ItemSync.lua)
+--   L     toon -> toon         L|<id>|<i>|<n>|<piece> (bars, keys and macros sent, Loadout.lua)   team, whisper only
 -- A kind counts on the group channel, and as an addon whisper only when it is in
--- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M, A, X); W, Y, K, B, N, G, V, A and X never
+-- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M, A, X, L); W, Y, K, B, N, G, V, A, X and L never
 -- on the group channel. S and M go by whisper when the group has someone outside the team.
 -- Anything else is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team", A = "team",
-	X = "team",
+	X = "team", L = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true, A = true, X = true }
-local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true, A = true, X = true }  -- never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true, A = true, X = true, L = true }
+local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true, A = true, X = true, L = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- ---------------------------------------------------------------- modules

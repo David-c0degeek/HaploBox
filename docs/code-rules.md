@@ -52,6 +52,7 @@ checks the ones a tool can check; the review checks the rest.
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
 | A member's role, the team order | `HB.RoleOf(name)`, `HB.TeamOrder()` | Core.lua, Party.lua |
 | Put text sent in pieces back together | `HB.NewAssembler(opts)` with `:Add(key, i, n, piece)`; `HB.SplitText`, `HB.SendText` to send (opts: `limit` pieces, a send-time `check`, `paced` for a long text so other messages are not held) | Core.lua |
+| Take a text sent in pieces once: the newest id seen from each sender, saved | `HB.SeenIds(dbKey, keep)` -> `.old(sender, id)`, `.remember(sender, id)` | Core.lua |
 | Change a setting | `HB.SetOption(key, value)` (checks the value, redraws once) | Core.lua |
 | Play a HaploBox sound | `HB.PlaySound(key)` | Core.lua |
 | A frame's rectangle in UIParent units | `HB.Unlock.RectOf(frame)` | Unlock.lua |
