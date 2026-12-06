@@ -831,6 +831,12 @@ function CreateFrame(kind, name, parent, template)
 		if template == "StanceButtonTemplate" or template == "PetActionButtonTemplate" then
 			f.templateClick = function() end   -- the template's own OnClick (cast, autocast, Shift pickup)
 		end
+		-- each listed template that has an OnClick sets it, the last one winning:
+		-- ActionButtonTemplate's comes from FlyoutButtonTemplate and only opens a popup
+		for t in template:gmatch("[^,%s]+") do
+			if t == "SecureActionButtonTemplate" then f.onClickFrom = "SecureActionButton_OnClick"
+			elseif t == "ActionButtonTemplate" then f.onClickFrom = "Flyout_OnClick" end
+		end
 		if template == "PetActionButtonTemplate" then
 			f.AutoCastOverlay = newFrame()
 			f.AutoCastOverlay.ShowAutoCastEnabled = function(o, on) o.autoCastOn = on end

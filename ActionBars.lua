@@ -73,9 +73,11 @@ local GAME_BARS = {
 	bar5 = { "MultiBar5" }, bar6 = { "MultiBar6" }, bar7 = { "MultiBar7" },
 	stance = { "StanceBar" }, pet = { "PetActionBar" },
 }
--- per kind: the game's template, the button count and size, and when the bar hides
+-- per kind: the game's template, the button count and size, and when the bar hides.
+-- The secure template comes last: the last template's OnClick wins, and the action
+-- template's own (from its flyout template) only opens a popup, so nothing would cast.
 local KINDS = {
-	action = { template = "SecureActionButtonTemplate, ActionButtonTemplate", count = 12, size = SIZE,
+	action = { template = "ActionButtonTemplate, SecureActionButtonTemplate", count = 12, size = SIZE,
 		vis = "[petbattle][vehicleui][overridebar]hide; show" },
 	-- the main bar shows on in a vehicle: it takes the vehicle's page
 	main = { vis = "[petbattle]hide; show" },
@@ -377,6 +379,12 @@ local function makeButton(bar, i)
 	b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (SIZE + GAP) / scale, 0)   -- in the button's own scale
 	b:SetAttribute("flyoutDirection", "UP")
 	b:SetAttribute("type", "action")
+	-- as the game's own buttons: the self-cast, focus-cast and mouseover-cast modifiers
+	-- and settings pick the unit, and a held key's release ends a press-and-hold cast
+	b:SetAttribute("typerelease", "actionrelease")
+	b:SetAttribute("checkselfcast", true)
+	b:SetAttribute("checkfocuscast", true)
+	b:SetAttribute("checkmouseovercast", true)
 	if bar.def.page then
 		b.slot = (bar.def.page - 1) * 12 + i
 		b:SetAttribute("action", b.slot)

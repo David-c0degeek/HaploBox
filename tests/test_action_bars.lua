@@ -47,6 +47,13 @@ test("each bar casts the game's slots: the main bar pages, the others sit on the
 	eq(actionSlotOf(btn("bottomleft", 1)), 61, "bottom left: page 6")
 	eq(actionSlotOf(btn("bottomright", 12)), 60, "bottom right: page 5")
 	eq(btn("main", 1).attrs.type, "action", "secure action buttons")
+	eq(btn("main", 1).onClickFrom, "SecureActionButton_OnClick", "a click casts: the secure click, not the flyout's")
+	eq(btn("bottomleft", 1).onClickFrom, "SecureActionButton_OnClick", "a fixed bar's click casts too")
+	for _, b in ipairs({ btn("main", 1), btn("bottomleft", 1) }) do
+		eq(b.attrs.checkselfcast and b.attrs.checkfocuscast and b.attrs.checkmouseovercast, true,
+			"self-cast, focus-cast and mouseover-cast as the game's buttons")
+		eq(b.attrs.typerelease, "actionrelease", "a held key's release reaches the game")
+	end
 	eq(btn("bottomleft", 1).id or 0, 0, "fixed bars keep ID 0, the game reads their slot")
 	eq(btn("main", 1).width, nil, "the template's own size is kept")
 	eq(math.abs(btn("main", 1).scale * 45 - 36) < 0.001, true, "scaled to a 36 tile")
