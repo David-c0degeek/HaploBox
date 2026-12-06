@@ -5,7 +5,7 @@
 -- Fonts: HaploBox's own font objects (HaploBoxGameFontHighlight and so on) copy the
 -- game's GameFont* objects and only swap the typeface, so sizes and colours stay as
 -- the game sets them. Never call SetFont on a game font object: other UI uses them.
--- Settings: styleFont ("fira" or "game"), styleAccent ("teal" or "class").
+-- Settings: styleFont ("fira", "liberation", "atkinson" or "game"), styleAccent ("teal" or "class").
 local HB = HaploBox
 
 local S = {}
@@ -14,6 +14,10 @@ HB.Style = S
 local FONT_DIR = "Interface\\AddOns\\HaploBox\\Media\\Fonts\\"
 S.FONTS = {
 	fira = { normal = FONT_DIR .. "FiraSans-Medium.ttf", bold = FONT_DIR .. "FiraSans-Bold.ttf" },
+	-- Arial's letter widths at full width (the game ships only Arial Narrow)
+	liberation = { normal = FONT_DIR .. "LiberationSans-Regular.ttf", bold = FONT_DIR .. "LiberationSans-Bold.ttf" },
+	-- made for low vision: letters that are hard to mix up
+	atkinson = { normal = FONT_DIR .. "AtkinsonHyperlegible-Regular.ttf", bold = FONT_DIR .. "AtkinsonHyperlegible-Bold.ttf" },
 }
 S.TEAL = { 0.047, 0.824, 0.616 }  -- #0CD29D
 

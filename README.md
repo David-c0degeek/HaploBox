@@ -203,7 +203,7 @@ HaploBox has its own settings window: type `/hb options`, or click **Open HaploB
 
 ## Look
 
-HaploBox's frames use one style: the Fira Sans font, a teal accent for headers, highlights and names, and flat dark backgrounds with a one-pixel edge. Under **Settings > Look** you can switch the font to the game's own and the accent to each character's class colour. Changes show at once.
+HaploBox's frames use one style: the Fira Sans font, a teal accent for headers, highlights and names, and flat dark backgrounds with a one-pixel edge. Under **Settings > Look** you can switch the font to Liberation Sans (built to match Arial's letter widths, at full width; the game itself has only the narrow Arial Narrow), Atkinson Hyperlegible (made for low vision) or the game's own, and the accent to each character's class colour. Changes show at once.
 
 With the **Tooltip look** part on (the default), the game's tooltips get the same look: a dark flat background, a thin edge, HaploBox's font and player names in their class colour. It only changes how tooltips look; switch it off on its page or under **Settings > Parts on or off** to get the game's tooltips back after `/reload`.
 
@@ -449,3 +449,5 @@ To check changes outside the game, run `python tests/run.py` (needs `pip install
 - **JCDR**: the visual concepts for the team frame (layout, status box, focus display), plus brainstorming and many of the ideas behind HaploBox.
 - **Water Dispenser** by Gogo1951 (MIT License, Copyright (c) 2026-present Gogo1951; full text in `Licenses/Water-Dispenser-LICENSE.txt`): the conjured water, food and healthstone tables and the default amounts per class.
 - Fira Sans (Medium and Bold), © The Mozilla Foundation and Telefonica S.A., under the SIL Open Font License 1.1 (`Media/Fonts/FiraSans-OFL.txt`).
+- Liberation Sans 2.1.5 (Regular and Bold), © Google Corporation and Red Hat, Inc., under the SIL Open Font License 1.1 (`Media/Fonts/LiberationSans-OFL.txt`).
+- Atkinson Hyperlegible 1.006 (Regular and Bold), © Braille Institute of America, Inc., under the SIL Open Font License 1.1 (`Media/Fonts/AtkinsonHyperlegible-OFL.txt`).

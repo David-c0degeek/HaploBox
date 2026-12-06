@@ -425,7 +425,7 @@ enemy can be alive.
 - **Borders and pixels.** `HB.Style.Border(frame, bg, border)` draws a flat background and four one-pixel edges once and recolours them on later calls. `HB.Style.Pixel(frame)` is one screen pixel in the frame's units.
 - **Changes.** A font or accent change re-applies the font objects and the tracked strings at once, then fires the core callback `StyleChanged`. A module that colours something itself registers it in OnEnable (`self:RegisterCallback("StyleChanged", fn)`), as the team frame does.
 - **Tooltips.** The "tooltips" module restyles GameTooltip, ItemRefTooltip and ShoppingTooltip1/2 after the game's own SharedTooltip_SetBackdropStyle, on OnShow and in TooltipDataProcessor post-calls. It recolours the NineSlice, draws the one-pixel edge, and sets the kit font on each tooltip's own line strings. It leaves the shared tooltip Font objects and the secure unit health bar alone. Class-coloured names skip units the game keeps secret.
-- **Media.** Fira Sans Medium and Bold 4.2 (SIL OFL 1.1) are in `Media/Fonts` with their licence. No LibSharedMedia.
+- **Media.** Fira Sans Medium and Bold 4.2, Liberation Sans Regular and Bold 2.1.5 and Atkinson Hyperlegible Regular and Bold 1.006 (all SIL OFL 1.1) are in `Media/Fonts` with their licences. No LibSharedMedia.
 
 ## Dispels: aura containers and fixed cure buttons
 

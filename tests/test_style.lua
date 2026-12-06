@@ -105,3 +105,13 @@ test("the team frame has the kit's background behind its rows, so the gaps betwe
 	HB.SetOption("partyScale", 1.5)
 	near(b.top.height, 768 / 1080 / 1.5, "still one screen pixel at scale 1.5")
 end)
+
+test("Liberation Sans (like Arial) and Atkinson Hyperlegible are fonts to pick, normal and bold", function()
+	local DIR = "Interface\\AddOns\\HaploBox\\Media\\Fonts\\"
+	login({}, standardTeam("Haplo"))
+	for choice, file in pairs({ liberation = "LiberationSans", atkinson = "AtkinsonHyperlegible" }) do
+		HB.SetOption("styleFont", choice)
+		eq((HaploBoxGameFontHighlight:GetFont()), DIR .. file .. "-Regular.ttf", choice .. " normal")
+		eq(HB.Style.Font("bold"), DIR .. file .. "-Bold.ttf", choice .. " bold")
+	end
+end)
