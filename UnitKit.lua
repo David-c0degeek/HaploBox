@@ -238,41 +238,42 @@ end
 -- opts: name, size, perLine, groups = { { key, filter ("HELPFUL", "HARMFUL", "HARMFUL|PLAYER"),
 -- max, debuff (dispel border), cancel (right click cancels the aura, as on the game's buff
 -- frame; the game does it, on that exact aura) }, ... }
--- the game lays the buttons out but never sizes them: each is sized here
-local EDGE = 2   -- the dark frame round each icon
+-- the game lays the buttons out but never sizes them: each is sized here. As on the game's
+-- buff frame: the icon on top, the time left under it in small yellow text.
+local TIME_H = 12   -- the line under each icon for its time
 -- the look a block's icons share (shadow round them, shadow under their text); later
 -- icons take it too
 local function lookButton(ab, look)
-	S.Shadow(ab, 2, look.shadow)
+	S.Shadow(ab.hbFace, 2, look.shadow)
 	S.TextShadow(ab.hbTime, look.textShadow)
 	S.TextShadow(ab.hbCount, look.textShadow)
 end
 
 local function auraButton(ab, opts)
-	ab:SetSize(opts.size, opts.size)
-	local edge = ab:CreateTexture(nil, "BACKGROUND")
-	edge:SetAllPoints(ab)
-	edge:SetColorTexture(0, 0, 0, 1)
-	local icon = ab:CreateTexture(nil, "ARTWORK")
-	icon:SetPoint("TOPLEFT", ab, "TOPLEFT", EDGE, -EDGE)
-	icon:SetPoint("BOTTOMRIGHT", ab, "BOTTOMRIGHT", -EDGE, EDGE)
+	ab:SetSize(opts.size, opts.size + TIME_H)
+	local face = CreateFrame("Frame", nil, ab)   -- the icon's square, for its shadow
+	face:SetSize(opts.size, opts.size)
+	face:SetPoint("TOP", ab, "TOP", 0, 0)
+	local icon = face:CreateTexture(nil, "ARTWORK")
+	icon:SetAllPoints(face)
 	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	local okIcon, err = pcall(ab.SetIcon, ab, icon)
 	if not okIcon then opts.broken = true HB.debug("aura icon refused: " .. tostring(err)) return end
-	-- time left as text on the icon (the game's formatting: 53m, 1h), no swipe
-	local left = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	left:SetPoint("CENTER", ab, "CENTER", 0, 0)
+	-- time left under the icon (the game's formatting: 53m, 1h), no swipe
+	local left = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
+	left:SetPoint("TOP", icon, "BOTTOM", 0, -1)
 	local okLeft, errLeft = pcall(ab.SetDurationText, ab, left)
 	if not okLeft then HB.debug("aura time text refused: " .. tostring(errLeft)) end
-	local count = ab:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	count:SetPoint("BOTTOMRIGHT", ab, "BOTTOMRIGHT", -1, 1)
+	local count = face:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
 	pcall(ab.SetApplicationCount, ab, count)
-	ab.hbTime, ab.hbCount = left, count
+	ab.hbFace, ab.hbTime, ab.hbCount = face, left, count
 	opts.look.buttons[#opts.look.buttons + 1] = ab
 	lookButton(ab, opts.look)
 	if opts.debuff and ab.AddDispelTypeTexture then
-		local border = ab:CreateTexture(nil, "BORDER")
-		border:SetAllPoints(ab)
+		local border = face:CreateTexture(nil, "OVERLAY")
+		border:SetPoint("TOPLEFT", icon, "TOPLEFT", -1, 1)
+		border:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 1, -1)
 		local style = Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
 		pcall(ab.AddDispelTypeTexture, ab, border, {
 			showIcon = false, showWhenHarmful = true, showWhenHelpful = false,
@@ -284,12 +285,13 @@ end
 
 local GAP = 4
 local function span(size, n) return n * size + (n - 1) * GAP end
+local function high(size, lines) return span(size + TIME_H, lines) end
 
 -- how many icons of a size fit in a width, with the gaps between them
 function K.AuraPerLine(width, size) return math.max(1, math.floor((width + GAP) / (size + GAP))) end
 
 local function auraLayout(size, newLine)
-	return { elementWidth = size, elementHeight = size, elementSpacing = GAP, lineSpacing = GAP,
+	return { elementWidth = size, elementHeight = size + TIME_H, elementSpacing = GAP, lineSpacing = GAP,
 		groupLineSpacing = GAP, forceNewLine = newLine or nil }
 end
 
@@ -302,7 +304,7 @@ local function fit(holder)
 		lines = lines + math.ceil(g.max / per)
 		widest = math.max(widest, math.min(per, g.max))
 	end
-	holder:SetSize(span(size, widest), span(size, lines))
+	holder:SetSize(span(size, widest), high(size, lines))
 end
 
 function K.AuraRow(parent, unit, opts)

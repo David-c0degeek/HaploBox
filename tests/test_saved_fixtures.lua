@@ -26,7 +26,11 @@ local function loads(name, me, charFile)
 	if charFile then assert(loadstring(FIXTURES[charFile]))() end
 	local before = copy({ db = HaploBoxDB, team = HaploBoxTeam, char = HaploBoxCharDB })
 	login(HaploBoxDB, HaploBoxTeam)
-	local out = lost(before, { db = HaploBoxDB, team = HaploBoxTeam, char = HaploBoxCharDB }, "", {})
+	local out = {}
+	for _, l in ipairs(lost(before, { db = HaploBoxDB, team = HaploBoxTeam, char = HaploBoxCharDB }, "", {})) do
+		-- parts on or off are the toon's own now: a switch a profile still held goes
+		if not l:match("^%.db%.profiles%.[^.]+%.modules%.") then out[#out + 1] = l end
+	end
 	table.sort(out)
 	eq(table.concat(out, "; "), "", name .. ": nothing lost")
 end

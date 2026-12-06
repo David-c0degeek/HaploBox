@@ -23,6 +23,7 @@ local ACCOUNT = {
 	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
 	classCache = true, spellMacros = true, nodeNames = true, teamFrameView = true, layouts = true, layoutBackup = true,
 	profileShareLastId = true, profileShareNewest = true, profileBackup = true, profilesSeeded = true,
+	modules = true,   -- parts on or off: a part starts or stops only at a reload, so never with a profile
 }
 
 -- A part's setting that belongs to this toon (each toon is its own WoW account), not to
@@ -252,7 +253,7 @@ local function values()
 end
 
 -- After the settings in use changed: each changed setting does what it does when set
--- by hand, then everything draws again. Returns the /reload notice, if parts differ.
+-- by hand, then everything draws again.
 local function settle(before)
 	for k, default in pairs(HB.DEFAULTS) do
 		if type(default) ~= "table" and HB.db[k] ~= before[k] then
@@ -261,7 +262,6 @@ local function settle(before)
 		end
 	end
 	redraw()
-	return HB.ModulesWaitReload() and ": parts switched on or off, |cffffff00/reload|r to apply" or ""
 end
 
 local function use(name, reason)
@@ -271,7 +271,8 @@ local function use(name, reason)
 	HB.FillDefaults(t)
 	HB.db, active, why = t, name, reason
 	useLayout(false)   -- the window may have changed with the profile
-	HB.print("profile |cffffff00" .. name .. "|r (" .. reason .. ")" .. settle(before))
+	settle(before)
+	HB.print("profile |cffffff00" .. name .. "|r (" .. reason .. ")")
 end
 
 -- The first time: a profile per role (Leader, Tank, Healer, Damage), each a copy of
@@ -292,7 +293,8 @@ local function seed()
 	end
 end
 
--- At load, before any part starts: the parts start with this profile's switches.
+-- At load, before any part starts: the profile the parts' settings come from (their
+-- switches are the toon's own, the same in every profile).
 function P.Start()
 	seed()
 	local name, reason = P.Wanted()
@@ -601,12 +603,6 @@ function P.Clean(src)
 			if v ~= nil then out.sounds[k] = v end
 		end
 	end
-	if type(src.modules) == "table" then
-		out.modules = {}
-		for _, m in ipairs(HB.modules) do
-			if type(src.modules[m.id]) == "boolean" then out.modules[m.id] = src.modules[m.id] end
-		end
-	end
 	return out
 end
 
@@ -655,7 +651,8 @@ local function replace(name, content)
 	end
 	if before then
 		HB.FillDefaults(t)
-		HB.print("profile |cffffff00" .. name .. "|r changed" .. settle(before))
+		settle(before)
+		HB.print("profile |cffffff00" .. name .. "|r changed")
 	end
 	if waiting then P.Check() end   -- a switch that waited for unlock mode (inside P.Hold: the caller's)
 end
@@ -826,10 +823,6 @@ function P.Encode(content)
 	if c.sounds then
 		for k, v in pairs(c.sounds) do if HB.DEFAULTS.sounds[k] == v then c.sounds[k] = nil end end
 		if next(c.sounds) == nil then c.sounds = nil end
-	end
-	if c.modules then
-		for _, m in ipairs(HB.modules) do if c.modules[m.id] == m.default then c.modules[m.id] = nil end end
-		if next(c.modules) == nil then c.modules = nil end
 	end
 	local out = {}
 	flatten(c, "", out)

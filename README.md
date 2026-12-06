@@ -205,7 +205,7 @@ With the **Tooltip look** part on (the default), the game's tooltips get the sam
 
 ## Profiles: one look per role
 
-A profile holds every HaploBox setting, the sounds and the parts switched on or off. Frame positions and sizes are in the layouts (see **Layouts** above), and a few things belong to the toon itself (the team frame view, trade amounts). Your settings so far are the profile **Default**. The first time, HaploBox also makes a profile per role: **Leader**, **Tank**, **Healer** and **Damage**, each a copy of Default and given to its role, so nothing looks different until you change one.
+A profile holds every HaploBox setting and the sounds. Frame positions and sizes are in the layouts (see **Layouts** above), and a few things belong to the toon itself (the parts switched on or off, the team frame view, trade amounts). Your settings so far are the profile **Default**. The first time, HaploBox also makes a profile per role: **Leader**, **Tank**, **Healer** and **Damage**, each a copy of Default and given to its role, so nothing looks different until you change one.
 
 Open **Settings > Profiles** (or `/hb options profiles`):
 
@@ -217,7 +217,7 @@ Open **Settings > Profiles** (or `/hb options profiles`):
 - **Send to the team** (any toon): every toon is its own game account, so a profile made on the healer is only on the healer. Pick a profile under **Profile to send** (or all profiles; never Default) and it goes, with the roles that use it, to each team member in the group. Each one gets a popup naming the sender and what is new or replaced; **Accept** takes it all, and **Undo received** (or `/hb profile undo`) puts back what it replaced. Turn receiving off on the **Profile sharing** part's page.
 - **Export** puts the profile in a string to copy; **Import as new** makes a new profile from a pasted string. Only known settings come in; anything else is left out.
 
-A character switches profile when it takes or gives up the lead, when its role changes or when its window size changes, never in combat (it switches when combat ends). Parts switched on or off by the new profile start or stop after `/reload`. Some things are the same in every profile: spell macros, the profile picks and roles, the main window setting and the team frame view.
+A character switches profile when it takes or gives up the lead, when its role changes or when its window size changes, never in combat (it switches when combat ends). Some things are the same in every profile: the parts switched on or off, spell macros, the profile picks and roles, the main window setting and the team frame view.
 
 ## Modules: switch off what you do not use
 
