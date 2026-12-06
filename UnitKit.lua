@@ -375,7 +375,7 @@ end
 -- It comes back with a /reload. (K.ParkBlizzard: a frame covered only for a while.)
 local hiddenParent
 local waiting = {}   -- HideBlizzard: frame -> still() or true
-local parks = {}     -- ParkBlizzard: frame -> { want, restored }
+local parks = {}     -- ParkBlizzard: frame -> { want, changed }
 local parkedFrom = {} -- a parked frame -> the parent it had
 local exitHooked = false
 local parkNow
@@ -402,17 +402,19 @@ end
 
 -- park (want true) under the hidden frame, events kept, or give back to the parent it had,
 -- only while it is still ours: another UI that moved it keeps its choice
-parkNow = function(f, want, restored)
+parkNow = function(f, want, changed)
 	if want then
 		if f:GetParent() == hidden() then return end
 		parkedFrom[f] = f:GetParent()
 		f:SetParent(hiddenParent)
+		if changed then pcall(changed, f) end
 	elseif parkedFrom[f] then
+		local from = parkedFrom[f]
+		parkedFrom[f] = nil   -- given back before changed() asks
 		if f:GetParent() == hiddenParent then
-			f:SetParent(parkedFrom[f])
-			if restored then pcall(restored, f) end
+			f:SetParent(from)
+			if changed then pcall(changed, f) end
 		end
-		parkedFrom[f] = nil
 	end
 end
 
@@ -422,7 +424,7 @@ local function flush()
 		if still == true or still() then hideNow(f) end
 	end
 	wipe(waiting)
-	for f, p in pairs(parks) do parkNow(f, p.want(), p.restored) end
+	for f, p in pairs(parks) do parkNow(f, p.want(), p.changed) end
 	wipe(parks)
 end
 
@@ -440,15 +442,19 @@ local function waitForCombatAndEditMode()
 end
 
 -- A game frame HaploBox covers for a while (the party or raid frames): want() true puts
--- it under the hidden frame, false gives it back (restored(f) then lets it redraw). Its
+-- it under the hidden frame, false gives it back; changed(f) runs after either (K.IsParked
+-- tells which, so a given-back frame can redraw). Its
 -- events stay, so it comes back working without a /reload. Out of combat and not while
 -- Edit Mode is open; otherwise want() is asked again when both have ended.
-function K.ParkBlizzard(f, want, restored)
+function K.ParkBlizzard(f, want, changed)
 	if not f then return end
-	if not InCombatLockdown() and not editModeOpen() then parks[f] = nil parkNow(f, want(), restored) return end
-	parks[f] = { want = want, restored = restored }
+	if not InCombatLockdown() and not editModeOpen() then parks[f] = nil parkNow(f, want(), changed) return end
+	parks[f] = { want = want, changed = changed }
 	waitForCombatAndEditMode()
 end
+
+-- is the frame parked under the hidden frame now (not only wanted there)
+function K.IsParked(f) return f ~= nil and parkedFrom[f] ~= nil end
 
 function K.HideBlizzard(f, still)
 	if not f or f.hbHidden then return end

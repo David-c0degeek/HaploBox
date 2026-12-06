@@ -416,6 +416,7 @@ local LAYOUT = {
 	partyPos = point, leadPos = point,
 	ufPlayerPos = corner, ufTargetPos = corner, ufTargetTargetPos = corner, ufFocusPos = corner,
 	ufBuffsPos = corner, ufDebuffsPos = corner, ufResourcesPos = corner,
+	abPosmain = corner, abPosbottomleft = corner, abPosbottomright = corner, abPosright = corner, abPosleft = corner, abPosbar5 = corner, abPosbar6 = corner, abPosbar7 = corner, abPosstance = corner, abPospet = corner, abPosvehicle = corner,
 	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner,
 	auraPos = function(v)
 		if type(v) ~= "table" then return nil end
@@ -470,7 +471,8 @@ P.OwnLayout = ownLayout
 function P.PreviewLayout() return preview end
 
 -- in place: positions as fractions of a w x h screen, and back
-local CORNERS = { "decursePos", "meterPos1", "meterPos2", "meterPos3", "bagsPos", "bankPos", "itemSearchPos", "cheapestPos" }   -- { left, top }
+local CORNERS = {}   -- { left, top }: every layout key checked as a corner
+for k, fn in pairs(LAYOUT) do if fn == corner then CORNERS[#CORNERS + 1] = k end end
 local POINTED = { "partyPos", "leadPos" }                                -- { point, relative, x, y }
 local function scalePositions(c, kx, ky)
 	for _, k in ipairs(POINTED) do

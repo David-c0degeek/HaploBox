@@ -1,7 +1,27 @@
 -- HaploBox action bars: the game's action slots, paged like the game's main bar, keys
 -- taken from the game's bindings (as Bartender4 does).
 
+-- the game's bars, each with a button, under UIParent
+local GAME = { "MainActionBar", "OverrideActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight",
+	"MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7", "StanceBar", "PetActionBar", "PossessActionBar" }
+local function gameBars()
+	for _, n in ipairs(GAME) do
+		local f = CreateFrame("Frame", n, UIParent)
+		_G[n] = f
+		f.button = CreateFrame("CheckButton", n .. "Button1", f)
+	end
+	-- the game's micro menu: in a skinned vehicle it moves onto the vehicle bar
+	MicroMenu = CreateFrame("Frame", "MicroMenu", UIParent)
+	function MicroMenu:OverrideMicroMenuPosition(parent, anchor, anchorTo, relAnchor, x, y)
+		self:SetParent(parent)
+		self:ClearAllPoints()
+		self:SetPoint(anchor, anchorTo, relAnchor, x, y)
+	end
+end
+local function away(name) return _G[name]:GetParent() ~= UIParent end
+
 local function start(db, class)
+	gameBars()
 	W.class = class
 	party("Elya", "Nyra")
 	db = db or {}
@@ -342,4 +362,152 @@ test("stance and pet bars switched off or only previewed take no keys", function
 	eq((W.overrides or {})["CTRL-1"], nil, "no pet key while previewed")
 	HB.Unlock.Close()
 	eq(HaploBoxActionBarpet.shown, false, "hidden again")
+end)
+
+test("each bar on puts its game bar away; default-off bars leave theirs", function()
+	start()
+	for _, n in ipairs({ "MainActionBar", "OverrideActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "StanceBar", "PetActionBar" }) do
+		eq(away(n), true, n .. " put away")
+	end
+	for _, n in ipairs({ "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7", "PossessActionBar" }) do
+		eq(away(n), false, n .. " left alone")
+	end
+	eq(MultiBarBottomLeft.button:GetParent(), MultiBarBottomLeft, "the game's buttons stay on their bar")
+	HB.SetOption("abBottomLeft", false)
+	eq(away("MultiBarBottomLeft"), false, "switched off: the game's bar is back")
+	HB.SetOption("abRight", true)
+	eq(away("MultiBarRight"), true, "switched on: put away")
+	HB.SetOption("abHideBlizzard", false)
+	for _, n in ipairs(GAME) do eq(away(n), false, n .. " back with the setting off") end
+end)
+
+test("the main bar off keeps the game's main and vehicle bars, and needs no exit button", function()
+	start({ abMain = false })
+	eq(away("MainActionBar"), false, "main bar")
+	eq(away("OverrideActionBar"), false, "vehicle bar")
+	eq(HaploBoxActionBarvehicle, nil, "no exit of ours")
+end)
+
+test("in combat or Edit Mode the game's bars wait", function()
+	start({ abRight = false })
+	W.combat = true
+	HB.SetOption("abRight", true)
+	eq(away("MultiBarRight"), false, "not in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(away("MultiBarRight"), true, "after combat")
+	EditModeManagerFrame = { active = true, IsEditModeActive = function(self) return self.active end }
+	EditModeManagerFrame.ExitEditMode = function(self) self.active = false end
+	HB.SetOption("abLeft", true)
+	eq(away("MultiBarLeft"), false, "not while Edit Mode is open")
+	EditModeManagerFrame:ExitEditMode()
+	eq(away("MultiBarLeft"), true, "when it closes")
+	EditModeManagerFrame = nil
+end)
+
+test("the extra bars hide in vehicles and override bars; the main bar takes the vehicle's page", function()
+	start()
+	W.vehicle = true
+	evalStates()
+	eq(HaploBoxActionBarbottomleft.shown, false, "bottom left in a vehicle")
+	eq(HaploBoxActionBarmain.shown, true, "main bar stays")
+	eq(page(), 12, "on the vehicle page")
+	W.vehicle, W.override = nil, true
+	evalStates()
+	eq(HaploBoxActionBarbottomleft.shown, false, "override bar")
+end)
+
+test("the vehicle exit shows in a vehicle or on a flight, also in combat, and leaves", function()
+	start()
+	local b = btn("vehicle", 1)
+	eq(b.shown, false, "nothing to leave")
+	W.canExit, W.combat = true, true
+	fire("UNIT_ENTERED_VEHICLE", "player")
+	eq(b.shown, true, "in a vehicle, in combat")
+	b.scripts.OnClick(b)
+	eq(W.left, 1, "leaves the vehicle")
+	W.canExit = nil
+	fire("UNIT_EXITED_VEHICLE", "player")
+	eq(b.shown, false, "gone after")
+	W.combat, W.onTaxi = false, true
+	fire("VEHICLE_UPDATE")
+	eq(b.shown, true, "on a flight")
+	b.scripts.OnClick(b)
+	eq(W.landing, 1, "asks to land early")
+	eq(b.enabled, false, "and shows the request is in")
+end)
+
+test("the exit stays while the game's exits are put away, and goes with them", function()
+	start()
+	eq(HaploBoxActionBarvehicle.shown, true, "main bar on, game's bars away: exit bar there")
+	HB.SetOption("abHideBlizzard", false)
+	eq(HaploBoxActionBarvehicle.shown, false, "the game's exits back: ours goes")
+	eq(away("MainActionBar"), false, "with the main bar back")
+	HB.SetOption("abHideBlizzard", true)
+	HB.SetOption("abMain", false)
+	eq(HaploBoxActionBarvehicle.shown, false, "main bar off: the game's exits, not ours")
+	eq(away("OverrideActionBar"), false, "the game's vehicle bar is back")
+end)
+
+test("the micro menu stays on screen in a skinned vehicle while the game's vehicle bar is away", function()
+	start()
+	MicroMenu:OverrideMicroMenuPosition(OverrideActionBar, "BOTTOMLEFT", OverrideActionBar, "BOTTOMLEFT", 10, 20)
+	eq(MicroMenu:GetParent(), UIParent, "lifted off the put-away vehicle bar")
+	HB.SetOption("abHideBlizzard", false)
+	MicroMenu:OverrideMicroMenuPosition(OverrideActionBar, "BOTTOMLEFT", OverrideActionBar, "BOTTOMLEFT", 10, 20)
+	eq(MicroMenu:GetParent(), OverrideActionBar, "the game's vehicle bar shown: the game's place")
+	HB.SetOption("abHideBlizzard", true)
+	eq(away("OverrideActionBar"), true, "put away again")
+	eq(MicroMenu:GetParent(), UIParent, "a menu already on it is lifted too")
+end)
+
+test("a park Edit Mode held back still lifts the micro menu when it lands", function()
+	start({ abHideBlizzard = false })
+	MicroMenu:OverrideMicroMenuPosition(OverrideActionBar, "BOTTOMLEFT", OverrideActionBar, "BOTTOMLEFT", 10, 20)
+	EditModeManagerFrame = { active = true, IsEditModeActive = function(self) return self.active end }
+	EditModeManagerFrame.ExitEditMode = function(self) self.active = false end
+	HB.SetOption("abHideBlizzard", true)
+	eq(away("OverrideActionBar"), false, "waits for Edit Mode")
+	EditModeManagerFrame:ExitEditMode()
+	eq(away("OverrideActionBar"), true, "put away when Edit Mode closes")
+	eq(MicroMenu:GetParent(), UIParent, "and the micro menu lifted off it")
+	EditModeManagerFrame = nil
+end)
+
+test("with Edit Mode open the exit stays until the game's exits are really back", function()
+	start()
+	EditModeManagerFrame = { active = true, IsEditModeActive = function(self) return self.active end }
+	EditModeManagerFrame.ExitEditMode = function(self) self.active = false end
+	HB.SetOption("abHideBlizzard", false)
+	eq(away("MainActionBar"), true, "the game's bar waits for Edit Mode")
+	eq(HaploBoxActionBarvehicle.shown, true, "so the exit stays")
+	HB.SetOption("abHideBlizzard", true)
+	HB.SetOption("abMain", false)
+	eq(HaploBoxActionBarvehicle.shown, true, "main bar off: still waiting, the exit stays")
+	EditModeManagerFrame:ExitEditMode()
+	eq(away("MainActionBar"), false, "back when Edit Mode closes")
+	eq(away("OverrideActionBar"), false, "with the vehicle bar")
+	eq(HaploBoxActionBarvehicle.shown, false, "then the exit goes")
+	EditModeManagerFrame = nil
+end)
+
+test("each layout keeps its own bar places; another layout or a closed preview places them again", function()
+	start()
+	HB.layout.abPosmain = { 111, 222 }
+	HB.UpdateActionBars()
+	local other = HB.Profiles.OwnLayout() == "healer" and "dps" or "healer"
+	HB.Profiles.SetPreviewLayout(other)
+	HB.layout.abPosmain = { 333, 444 }
+	HB.UpdateActionBars()
+	eq(HaploBoxActionBarmain:GetLeft(), 333, "the previewed layout's place")
+	HB.Profiles.SetPreviewLayout(nil)
+	eq(HaploBoxActionBarmain:GetLeft(), 111, "this window's place again")
+end)
+
+test("bar places scale with the screen when a layout moves to another size", function()
+	local c = { abPosmain = { 800, 400 }, abPospet = { 160, 90 }, ufPlayerPos = { 400, 300 } }
+	HB.Profiles.ToFractions(c, 1600, 900)
+	eq(c.abPosmain[1], 0.5, "main bar left")
+	eq(c.abPospet[2], 0.1, "pet bar top")
+	eq(c.ufPlayerPos[1], 0.25, "unit frames too")
 end)

@@ -623,6 +623,11 @@ function GetPetActionSlotUsable(i) local p = (W.petActions or {})[i] return p ~=
 function IsPetAttackAction(i) local p = (W.petActions or {})[i] return p ~= nil and p.attack == true end
 function PickupPetAction(i) if W.combat then error("PickupPetAction in combat") end W.pickedPet = i end
 function GetCursorInfo() return W.cursor end
+-- vehicles and flights: W.canExit, W.onTaxi; W.left counts exits, W.landing early landings
+function CanExitVehicle() return W.canExit == true end
+function UnitOnTaxi(u) return u == "player" and W.onTaxi == true end
+function VehicleExit() W.left = (W.left or 0) + 1 end
+function TaxiRequestEarlyLanding() W.landing = (W.landing or 0) + 1 end
 function CooldownFrame_Set(cd, start, duration, enable)
 	if enable and enable ~= 0 and start > 0 and duration > 0 then cd.cd = { start, duration } else cd.cd = nil end
 end
@@ -870,6 +875,13 @@ frameMethods.HookScript = function(self, k, fn)
 	table.insert(self.hooks[k], fn)
 end
 frameMethods.GetCenter = function(self) return self.cx, self.cy end
+-- a button's state textures and enabled state
+frameMethods.SetNormalTexture = function(self, t) self.normalTex = newFrame() self.normalTex.texture = t end
+frameMethods.GetNormalTexture = function(self) return self.normalTex end
+frameMethods.SetPushedTexture = function(self, t) self.pushedTex = newFrame() self.pushedTex.texture = t end
+frameMethods.GetPushedTexture = function(self) return self.pushedTex end
+frameMethods.Enable = function(self) self.enabled = true end
+frameMethods.Disable = function(self) self.enabled = false end
 frameMethods.GetOwner = function(self) return self.owner end
 frameMethods.SetOwner = function(self, o) self.owner = o end
 frameMethods.SetTexture = function(self, t) self.texture = t end

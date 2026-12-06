@@ -11,9 +11,12 @@
 -- them: their clicks are the game's (a pet button's Shift-click picks its action up, as on
 -- the game's pet bar). Every bar hides in pet battles; the stance bar also while the game
 -- replaces the bars (possession, override bar, vehicle), the pet bar without a pet or in a
--- vehicle.
+-- vehicle. While a bar is on its game bar is put away (given back when it goes off, or with
+-- the game's bars switched back on); the main bar also puts away the game's vehicle bar
+-- and takes the vehicle's page, so a vehicle exit button stands in for the game's.
 local HB = HaploBox
 local S = HB.Style
+local Kit = HB.Kit
 local secret = HB.secret
 
 local M = HB.NewModule("actionbars", {
@@ -22,7 +25,7 @@ local M = HB.NewModule("actionbars", {
 	defaults = {
 		abMain = true, abBottomLeft = true, abBottomRight = true, abRight = false, abLeft = false,
 		abBar5 = false, abBar6 = false, abBar7 = false, abStance = true, abPet = true,
-		abLock = true,
+		abLock = true, abHideBlizzard = true,
 	},
 	options = {
 		actionbars = {
@@ -37,6 +40,8 @@ local M = HB.NewModule("actionbars", {
 			{ "abStance", "toggle", "Stance bar", help = "Stances, forms, auras and aspects, as the game's stance bar." },
 			{ "abPet", "toggle", "Pet bar", help = "Shown while you have a pet. Shift-click picks a pet action up, as on the game's pet bar." },
 			{ "abLock", "toggle", "Lock buttons", help = "Locked: hold Shift to drag an action off a button. Never in combat." },
+			{ "abHideBlizzard", "toggle", "Hide the game's bars that HaploBox bars replace",
+				help = "Each HaploBox bar that is on puts the game's bar of the same name away; switched off, the game's bars come back." },
 		},
 	},
 })
@@ -58,17 +63,41 @@ local BARS = {
 	{ id = "bar7", key = "abBar7", title = "Bar 7", page = 15, bind = "MULTIACTIONBAR7BUTTON", y = 440 },
 	{ id = "stance", key = "abStance", title = "Stance bar", kind = "stance", bind = "SHAPESHIFTBUTTON", y = 480 },
 	{ id = "pet", key = "abPet", title = "Pet bar", kind = "pet", bind = "BONUSACTIONBUTTON", y = 520 },
+	-- no switch of its own: there whenever the game's exit buttons are put away
+	{ id = "vehicle", title = "Vehicle exit", kind = "vehicle", y = 560 },
+}
+-- the game's bars each HaploBox bar puts away while it is on
+local GAME_BARS = {
+	main = { "MainActionBar", "OverrideActionBar" }, bottomleft = { "MultiBarBottomLeft" },
+	bottomright = { "MultiBarBottomRight" }, right = { "MultiBarRight" }, left = { "MultiBarLeft" },
+	bar5 = { "MultiBar5" }, bar6 = { "MultiBar6" }, bar7 = { "MultiBar7" },
+	stance = { "StanceBar" }, pet = { "PetActionBar" },
 }
 -- per kind: the game's template, the button count and size, and when the bar hides
 local KINDS = {
 	action = { template = "SecureActionButtonTemplate, ActionButtonTemplate", count = 12, size = SIZE,
-		vis = "[petbattle]hide; show" },
+		vis = "[petbattle][vehicleui][overridebar]hide; show" },
+	-- the main bar shows on in a vehicle: it takes the vehicle's page
+	main = { vis = "[petbattle]hide; show" },
+	vehicle = { count = 1, size = 32, vis = "[petbattle]hide; show" },
 	stance = { template = "StanceButtonTemplate", count = 10, size = SMALL,
 		vis = "[petbattle][possessbar][overridebar][vehicleui]hide; show" },
 	pet = { template = "PetActionButtonTemplate", count = 10, size = SMALL,
 		vis = "[petbattle][nopet][@vehicle,exists]hide; show" },
 }
 local function kindOf(def) return KINDS[def.kind or "action"] end
+local function visOf(def) return (def.id == "main" and KINDS.main or kindOf(def)).vis end
+
+-- a bar switched on; the vehicle exit while the main bar puts the game's exits away, and
+-- on until they are really back (Edit Mode holds their return until it closes)
+local function isOn(def)
+	if def.kind == "vehicle" then
+		return (HB.db.abMain and HB.db.abHideBlizzard) or Kit.IsParked(_G.MainActionBar)
+			or Kit.IsParked(_G.OverrideActionBar) or false
+	end
+	return HB.db[def.key] and true or false
+end
+local apply   -- forward: a game bar given back redraws the bars
 local bars = {}         -- id -> header frame once built
 local bySlot = {}       -- slot -> buttons showing it now (fixed bars, and the main bar's page)
 
@@ -167,12 +196,24 @@ local function paintAction(b)
 	if not secret(current) and not secret(repeating) then b:SetChecked((current or repeating) and true or false) end
 end
 
-local PAINT = { action = paintAction, stance = paintStance, pet = paintPet }
+-- the vehicle exit: shown while there is a vehicle to leave or a flight to cut short
+local function paintVehicle(b)
+	if CanExitVehicle() or UnitOnTaxi("player") then
+		b:Show()
+		b:Enable()
+	else
+		b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+		b:UnlockHighlight()
+		b:Hide()
+	end
+end
+
+local PAINT = { action = paintAction, stance = paintStance, pet = paintPet, vehicle = paintVehicle }
 local function paint(b) PAINT[b.header.def.kind or "action"](b) end
 
 -- a bar switched on or shown by unlock mode (its driver may hide it a while: a pet
 -- battle, no pet), painted so it is right when it shows
-local function active(bar) return HB.db[bar.def.key] or bar.previewing end
+local function active(bar) return isOn(bar.def) or bar.previewing end
 
 -- which buttons show which slot (the main bar's change with its page)
 local function indexSlots()
@@ -206,7 +247,7 @@ end
 -- binding change, out of combat (the game refuses overrides in combat).
 local function bindBar(bar)
 	ClearOverrideBindings(bar)
-	if not HB.db[bar.def.key] then return end   -- a bar shown only in unlock mode takes no keys
+	if not isOn(bar.def) or not bar.def.bind then return end   -- a bar shown only in unlock mode takes no keys
 	for i, b in ipairs(bar.buttons) do
 		local keys = { GetBindingKey(bar.def.bind .. i) }
 		for _, key in ipairs(keys) do
@@ -289,7 +330,45 @@ local function makeSmallButton(bar, i)
 	return b
 end
 
+-- The game's exit and early landing are not protected: a plain button, as Bartender4's.
+local function makeVehicleButton(bar)
+	local b = CreateFrame("Button", "HaploBoxActionvehicle1", bar)
+	b.header = bar
+	b:SetSize(32, 32)
+	b:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
+	b:SetMotionScriptsWhileDisabled(true)
+	b:SetNormalTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
+	b:GetNormalTexture():SetTexCoord(0.140625, 0.859375, 0.140625, 0.859375)
+	b:SetPushedTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Down")
+	b:GetPushedTexture():SetTexCoord(0.140625, 0.859375, 0.140625, 0.859375)
+	b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+	b:SetScript("OnClick", function(self)
+		if UnitOnTaxi("player") then
+			TaxiRequestEarlyLanding()
+			-- the request is in: shown as the game's button shows it
+			self:Disable()
+			self:SetHighlightTexture("Interface\\Buttons\\CheckButtonHilight", "ADD")
+			self:LockHighlight()
+		else
+			VehicleExit()
+		end
+	end)
+	b:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		if UnitOnTaxi("player") then
+			GameTooltip_SetTitle(GameTooltip, TAXI_CANCEL)
+			GameTooltip:AddLine(TAXI_CANCEL_DESCRIPTION, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true)
+		else
+			GameTooltip_SetTitle(GameTooltip, LEAVE_VEHICLE)
+		end
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", GameTooltip_Hide)
+	return b
+end
+
 local function makeButton(bar, i)
+	if bar.def.kind == "vehicle" then return makeVehicleButton(bar) end
 	if bar.def.kind then return makeSmallButton(bar, i) end
 	local b = CreateFrame("CheckButton", "HaploBoxAction" .. bar.def.id .. i, bar, KINDS.action.template)
 	b.header = bar   -- not "bar": the game's template reads that field as one of its own bars
@@ -353,18 +432,44 @@ end
 -- is hidden, one in unlock mode shown whatever the driver says.
 local function showBar(bar, on)
 	if on and not bar.previewing then
-		RegisterStateDriver(bar, "visibility", kindOf(bar.def).vis)
+		RegisterStateDriver(bar, "visibility", visOf(bar.def))
 	else
 		UnregisterStateDriver(bar, "visibility")
 		bar:SetShown(bar.previewing == true)
 	end
 end
 
--- Out of combat: builds, places and shows the wanted bars, binds their keys.
-local function apply()
-	if InCombatLockdown() then HB.AfterCombat("actionbars", apply) return end
+-- In a skinned vehicle the game lays its micro menu onto its vehicle bar; while that bar is
+-- put away the menu stays on screen where the game placed it, under UIParent
+local function keepMicroMenu()
+	local menu, vehicleBar = _G.MicroMenu, _G.OverrideActionBar
+	if menu and vehicleBar and menu:GetParent() == vehicleBar and Kit.IsParked(vehicleBar) then
+		menu:SetParent(UIParent)
+	end
+end
+local microHooked = false
+
+-- a game bar put away lifts the micro menu off it; one given back redraws the bars
+local function gameBarMoved(f)
+	if Kit.IsParked(f) then keepMicroMenu() else apply() end
+end
+
+-- the game's bars put away while their HaploBox bar is on (out of combat and outside Edit
+-- Mode; the game's buttons go with their bar, events and all, so they come back working)
+local function parkGameBars()
 	for _, def in ipairs(BARS) do
-		local on = HB.db[def.key] and true or false
+		for _, name in ipairs(GAME_BARS[def.id] or {}) do
+			Kit.ParkBlizzard(_G[name], function() return HB.db.abHideBlizzard and isOn(def) end, gameBarMoved)
+		end
+	end
+end
+
+-- Out of combat: builds, places and shows the wanted bars, binds their keys.
+function apply()
+	if InCombatLockdown() then HB.AfterCombat("actionbars", apply) return end
+	parkGameBars()   -- first: whether the game's exits are back decides the vehicle exit
+	for _, def in ipairs(BARS) do
+		local on = isOn(def)
 		local bar = bars[def.id] or (on and buildBar(def))
 		if bar then
 			HB.Unlock.PlaceWindow(bar)
@@ -404,7 +509,7 @@ local function element(def)
 			local bar = get() or (on and buildBar(def))
 			if not bar then return end
 			bar.previewing = on or nil
-			showBar(bar, HB.db[def.key] and true or false)
+			showBar(bar, isOn(def))
 			HB.Unlock.PlaceWindow(bar)
 			if on then paintBar(bar) end
 		end,
@@ -434,10 +539,21 @@ function M:OnEnable()
 		self:RegisterEvent(e, paintKind("pet"))
 	end
 	self:RegisterEvent("UNIT_PET", function(unit) if unit == "player" then paintKind("pet")() end end)
+	for _, e in ipairs({ "UPDATE_BONUS_ACTIONBAR", "UPDATE_MULTI_CAST_ACTIONBAR", "UNIT_ENTERED_VEHICLE",
+		"UNIT_EXITED_VEHICLE", "VEHICLE_UPDATE" }) do
+		self:RegisterEvent(e, paintKind("vehicle"))
+	end
 	for _, e in ipairs({ "UNIT_FLAGS", "UNIT_AURA" }) do
 		self:RegisterEvent(e, function(unit) if unit == "pet" then paintKind("pet")() end end)
 	end
 	self:RegisterEvent("UPDATE_BINDINGS", bindAll)
+	-- another layout (profile, window, unlock mode's preview) places the bars again
+	self:RegisterCallback("ProfileChanged", apply)
+	self:RegisterCallback("MainWindowChanged", apply)
 	for _, def in ipairs(BARS) do HB.Unlock.Register("actionbar-" .. def.id, element(def)) end
+	if not microHooked and MicroMenu and MicroMenu.OverrideMicroMenuPosition then
+		microHooked = true
+		hooksecurefunc(MicroMenu, "OverrideMicroMenuPosition", keepMicroMenu)
+	end
 	apply()
 end

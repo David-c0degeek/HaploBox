@@ -1443,7 +1443,7 @@ end
 -- with the markers and leader tools) step aside while the team frame shows them, and
 -- come back when it does not: parked, so the game's own logic stays (HB.Kit.ParkBlizzard).
 local function blizzardWanted() return HB.db.teamHideBlizzard ~= false and container:IsShown() end
-local function redrawParty(pf) if pf.UpdatePartyFrames then pf:UpdatePartyFrames() end end
+local function redrawParty(pf) if not Kit.IsParked(pf) and pf.UpdatePartyFrames then pf:UpdatePartyFrames() end end
 local function applyBlizzardParty()
 	if not container then return end
 	Kit.ParkBlizzard(PartyFrame, function() return blizzardWanted() and wanted() end, redrawParty)
