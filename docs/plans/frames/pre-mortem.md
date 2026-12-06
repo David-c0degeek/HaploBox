@@ -16,6 +16,14 @@ Evidence read: Party.lua createRow 361-449, giveToClickCasters 353-359, updateHe
 
 Verdict: PROCEED WITH GUARDRAILS.
 
+### Captain Hindsight calibration (2026-12-06)
+
+| ID | Outcome | Observed impact | Detection point | Mitigation effectiveness | Severity calibration |
+|---|---|---|---|---|---|
+| PM-1 | Prevented Prediction | none: owner 01.3 click-casting works on rows and pet tiles | before merge (tests), confirmed in game | effective | High was right: a silent dungeon failure |
+| PM-2 | Prevented Prediction | none: health and power show in and out of combat | before merge (painter tests) | effective | Medium right |
+| PM-3 | Prevented Prediction | none | before merge (cold-load test) | effective | Medium right |
+
 ## Subject 06: the team frame in raids (box 06.0, 2026-12-05)
 
 Failed future: in the first raid the healer's team frame shows the raid, but members who joined during a pull have rows that cannot be clicked (or a blocked-action message), Decursive-style dispel colours and click-casting work only on the first five, the leader lost the raid marker and ready check buttons when Blizzard's raid frames were hidden, the multibox leader no longer sees the team's gold, bags and follow state in raids, and the frame rate dips in raid combat.
@@ -33,6 +41,16 @@ Evidence read: Party.lua wanted 956-965, the party header 968-1045 (five rows ma
 | PM-5 | Medium | The frame rate drops in raid combat with the raid frame on. | Every shown row is redrawn twice a second (range, health, buff timers) and UNIT_AURA redraws a row's buff line; at 40 rows with frequent aura events this is work the party never had. | [evidence: Party.lua:1415, 1431-1441] [inference] | In production only (06.4) | Raid rows have no buff line; each unit event touches only its row (test counts updates); the ticker work stays per shown row; owner FPS check in 06.4. | 06.2, 06.4 | Mitigated in code (no buff line, one row per unit event, test); FPS stays with the owner check 06.4 |
 
 Verdict: PROCEED WITH GUARDRAILS. The raid layout reuses the party header's row making and hooks; the five guardrails travel with 06.1-06.4.
+
+### Captain Hindsight calibration (2026-12-06)
+
+| ID | Outcome | Observed impact | Detection point | Mitigation effectiveness | Severity calibration |
+|---|---|---|---|---|---|
+| PM-1 | Prevented Prediction | none: owner 06.4 no blocked action, rows work | before merge (row count test) | effective | High right |
+| PM-2 | False Positive / Noise | the predicted consequence happens by design and is accepted: with Raid frames on, raid rows are tiles without the team extras (gold, bags, follow state); Raid frames off keeps today's team rows. The owner chose that trade-off over a leader/healer split ("overthinking"), so the loss is a decision, not a failure | owner at design (06.1), confirmed 06.4 | n/a under the owner's decision | the risk was real but the owner rated it lower than the plan |
+| PM-3 | Prevented Prediction | none: raid manager stays | before merge (test) | effective | Medium right |
+| PM-4 | Prevented Prediction | none: click-casting and decurse colours on raid rows | before merge, confirmed in game | effective | Medium right |
+| PM-5 | Inconclusive | no drop noticed in the owner's raid | owner 06.4 | likely effective | a full 40-player raid in combat not yet played |
 
 ## Subject 07: action bars (box 07.0, 2026-12-06)
 
@@ -69,3 +87,9 @@ Evidence read: Myslot (Apache-2.0, ideas only) Myslot.lua 254-326 (export kinds,
 | PM-5 | Medium | Keys saved to the wrong binding set, or saved once per key. | The player can switch between account and character bindings; a save per key writes the file many times. | [evidence: Myslot.lua:2366-2407; Keybindings.lua; Codex #459] | Silent | The set is pinned at the import's start; the keys step stops if it changed; one SaveBindings to that set; undo refuses (and keeps the backup) while another set is active. | 08.1 | Pending |
 
 Verdict: PROCEED WITH GUARDRAILS. Myslot's handling is the model; the combat stop and the binding-set pin go beyond it.
+
+## Captain Hindsight misses
+
+| ID | Subject | Failure | Why missed | Future lesson |
+|---|---|---|---|---|
+| CH-MISS-1 | 02 | Switching a part on or off on the hunter kept asking for a reload after every reload: the switch went into the profile chosen a few seconds after login (role, leader, window size), and every login started from the first profile again. Fixed in 04632f4 (parts on or off belong to the toon). | No pre-mortem for 02; part switches were tested per profile, never across the login-time profile switch. | Any setting that needs a reload must live where the next login reads it first; test it across the automatic profile switch after login. |

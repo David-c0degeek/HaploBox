@@ -21,11 +21,19 @@ The team frame shows a raid of up to 40 with the same row hooks and click-castin
 - [x] **06.4** (product-owner) In a raid in game: rows, click-casting and decurse colours work; no blocked-action message; no frame-rate drop the owner notices with the raid frame on. Owner 2026-12-06: all good.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+## Captain Hindsight (2026-12-06)
+**Keep:** one secure raid header with all 40 rows made out of combat; one Raid frames switch (off keeps the team rows); only the raid frame container parked, the raid manager left to the game; rows reached by ClickCast and Dispels through HB.AllPartyRows.
+**Fix before closing:** none. Owner 06.4: all good (rows, click-casting, decurse colours, no blocked action, no frame-rate drop noticed).
+**Record:** PM-1..5 calibrated in pre-mortem.md.
+**Risk:** a full 40-player raid in combat has not been played yet (owner checked in the raid at hand); PM-5 stays Inconclusive and the check is carried into the gate's play check G.1 (manual-actions.md).
+**Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-05 · slice 1 · 06.0-06.3 · pre-mortem PM-1..5; one SecureGroupHeaderTemplate for the raid (40 rows made out of combat via the shared fillHeader with the party header), raid tiles with their own size (teamRaidW/H, 90x36), names, no strip or buff line; Raid frames switch (teamRaid; off = the team's direct rows); HB.AllPartyRows lists raid rows; Blizzard's CompactRaidFrameContainer parked reversibly (new Kit.ParkBlizzard, PartyFrame moved onto it), manager untouched · tests/test_raid.lua (11: 40 rows before combat, none in combat, packing and small-screen width, sparse raid order, one row per event, click-casting and dispel on 40, tiles, switch off, leaving the raid, park/restore without reload, combat flip, Edit Mode); mutations (no raid rows listed, 5 rows only, HideBlizzard instead of park) fail · checkpoint pending review
 - 2026-12-06, 06.4: owner checked in game: all good.
+- 2026-12-06, close-out: touched-files sweep (no dead export, lint 0 warnings), Captain Hindsight CLOSE; python tests/run.py 1120/1120 at 558944d (no code changed since).

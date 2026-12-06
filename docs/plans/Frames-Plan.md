@@ -149,6 +149,7 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 | D006 | 2026-12-05 | No libraries | Frames, bars and sharing are HaploBox's own code; LibActionButton-1.0 and oUF are not embedded | P001, P009; licences not confirmed (00.6) | all |
 | D007 | 2026-12-05 | Cancelling a buff | Replaces D005 entirely. Right-click cancels a buff on HaploBox's buff row at any time, in or out of combat, like the game's own buff frame: the row's game aura buttons get `SetCancelAuraButtons("RightButtonUp")`, so the game cancels the exact aura shown (`C_UnitAuras.CancelAuraByInstanceID`); no index, no stale aura, no secure cancelaura buttons. Owner, 2026-12-05: "1" (behave like the game; the in-combat block was the plan's own rule, never asked for, and its click cover would have cost the tooltips in combat). A native buff or debuff frame is hidden only while its row was built and configured (Codex challenge #415) | Blizzard_AuraButton.lua 22-30, 90-104, 228-241; Codex #415-#418 | 04.2, 04.3 |
 | D008 | 2026-12-05 | Unit frames look | The unit frames' look is accepted for now (dark tone, 2 px border, shadow switches); a full visual styling pass for every HaploBox frame comes at the very end of the program. Owner, 2026-12-05: "good enough. well do a massive visual styling etc at the very end perhaps. for now, keep going." | owner in game, three rounds of screenshots | 02, 04; roadmap notes |
+| D009 | 2026-12-06 | Two ways to put the game's frames away | D004's hide (Kit.HideBlizzard: events unregistered, reparented, back on /reload) stays for frames replaced for the whole session (unit frames, buff and debuff frames, combo frame). Frames that a live switch or state shows and hides again use Kit.ParkBlizzard: reparented only, events kept, given back at once when the switch or state turns (PartyFrame and CompactRaidFrameContainer with the team frame; the game's action bars per HaploBox bar). Both wait out combat and Edit Mode | the raid switch and per-bar switches must give the game's frames back without a /reload; events kept so the given-back frame works at once | 02, 06, 07 |
 | D003 | 2026-12-05 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
 
 ---
@@ -158,12 +159,12 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/frames/00-tooling-research-and-readiness.md` | DONE (Captain Hindsight CLOSE 2026-12-05, Codex AGREE) | agent: 8 | n/a |
-| [ ] | 01 | `docs/plans/frames/01-unit-frame-kit.md` | TODO | agent: 3; product-owner: 1 | yes |
-| [ ] | 02 | `docs/plans/frames/02-unit-frames.md` | TODO | agent: 3; product-owner: 1 | yes |
+| [x] | 01 | `docs/plans/frames/01-unit-frame-kit.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
+| [x] | 02 | `docs/plans/frames/02-unit-frames.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/frames/03-cast-bars.md` | TODO | agent: 2; product-owner: 2 | yes |
-| [ ] | 04 | `docs/plans/frames/04-auras.md` | TODO | agent: 2; product-owner: 1 | yes |
-| [ ] | 05 | `docs/plans/frames/05-resource-bars.md` | TODO | agent: 2; product-owner: 1 | yes |
-| [ ] | 06 | `docs/plans/frames/06-raid.md` | TODO | agent: 3; product-owner: 1 | yes |
+| [x] | 04 | `docs/plans/frames/04-auras.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 2; product-owner: 1 | yes |
+| [x] | 05 | `docs/plans/frames/05-resource-bars.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 2; product-owner: 1 | yes |
+| [x] | 06 | `docs/plans/frames/06-raid.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
 | [ ] | 07 | `docs/plans/frames/07-action-bars.md` | TODO | agent: 4; product-owner: 2 | yes |
 | [ ] | 08 | `docs/plans/frames/08-bars-between-toons.md` | TODO | agent: 3; product-owner: 2 | yes |
 

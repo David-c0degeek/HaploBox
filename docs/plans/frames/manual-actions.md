@@ -13,6 +13,6 @@
 | 07.5 | product-owner | In a dungeon: bars, paging, pet and stance bars work in combat; the game's bars put away while their HaploBox bar is on and back when it goes off; the vehicle exit leaves an ordinary and a skinned vehicle and cuts a flight short, also in combat; in a skinned vehicle the micro menu stays on screen; part off and /reload brings Blizzard's back. | 07 | OPEN | |
 | 08.4 | product-owner | Export on one toon, import on another; a team send accepted and undone; spells the receiver does not know are reported, not placed. | 08 | OPEN | |
 | 08.5 | product-owner | Switch Myslot off after the check. | 08 | OPEN | |
-| G.1 | product-owner | Gate: play the branch in game (dungeon, raid if possible) and confirm no regression and no taint. | gate | OPEN | |
+| G.1 | product-owner | Gate: play the branch in game (dungeon, raid if possible) and confirm no regression and no taint; in a big raid (up to 40) in combat, no frame-rate drop the owner notices with the raid frame on (open from 06, PM-5). | gate | OPEN | |
 | G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | OPEN | |
 | G.3 | product-owner | §8 sign-off of the plan. | gate | OPEN | |

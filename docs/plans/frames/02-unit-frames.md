@@ -16,9 +16,16 @@ HaploBox frames for the player, target, target of target and focus on the kit, i
 - [x] **02.4** (product-owner) In game: the four frames show the right units in and out of combat, the menus work, click-casting works, no blocked-action message; switching the part off and /reload brings Blizzard's back. Owner 2026-12-06: yes to all; switching the part off on the hunter kept asking for a reload, fixed in 04632f4 (parts on or off belong to the toon, owner's choice).
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+## Captain Hindsight (2026-12-06)
+**Keep:** player, target, target-of-target and focus frames on the kit; the game's frames hidden with Kit.HideBlizzard as D004 says (out of combat: events unregistered, reparented to a hidden frame, never the Edit Mode Hide), so Edit Mode cannot bring them back; part off and /reload gives them back. Frames that a live switch or state shows and hides again (party and raid containers, the game's action bars) use Kit.ParkBlizzard instead (D009).
+**Fix before closing:** none left. The owner's part-off check on the hunter exposed a reload notice that never cleared (a profile switch shortly after login moved the part switch into another profile); fixed in 04632f4, parts on or off now belong to the toon (owner's choice).
+**Record:** CH-MISS-1 (below, pre-mortem.md); no pre-mortem ran for this subject.
+**Risk:** none beyond the gate's play check.
+**Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -27,3 +34,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-05 · slice 3 · 02.1-02.3 · owner in game: progress, but "they sometimes don't load the target" and "still look quite bad": green health, class colour on the power bar, font colour. Target paint: a watched frame is shown by the game after PLAYER_TARGET_CHANGED, so frames now paint (and face) on OnShow. Colours: health green, players' power bar class colour, others the power colour; texts white with a shadow · tests: OnShow paint, colours · checkpoint pending review
 - 2026-12-05 · slice 4 · 02.1-02.3 · owner: "much much better", colours still too bright, borders a pixel or two thicker, shadow on/off (Masque Umbra-like feel, ideas only). Dark/Bright bar tone (default Dark), 2 px frame border (S.Border thick), soft outer shadow rings (S.Shadow) round frames, icons and resource bars, text shadow (S.TextShadow); ufBarTone, ufShadow, ufTextShadow apply at once · tests: tone, border width, shadows on/off live; mutation (no frame shadow) fails · checkpoint pending review
 - 2026-12-06, 02.4: owner checked in game: yes to all; switching the part off on the hunter kept asking for a reload, fixed in 04632f4 (parts on or off belong to the toon, owner's choice).
+- 2026-12-06, close-out: touched-files sweep (no dead export, lint 0 warnings), Captain Hindsight CLOSE; python tests/run.py 1120/1120 at 558944d (no code changed since).
