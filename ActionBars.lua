@@ -7,6 +7,11 @@
 -- Buttons are the game's secure action buttons; HaploBox only draws them (icon, count,
 -- cooldown, usable and range tint, key text) and never reads an action in combat beyond
 -- the slot it already knows. Dragging is out of combat only, with Shift while locked.
+-- The stance and pet bars are the game's own stance and pet buttons, as Bartender4 uses
+-- them: their clicks are the game's (a pet button's Shift-click picks its action up, as on
+-- the game's pet bar). Every bar hides in pet battles; the stance bar also while the game
+-- replaces the bars (possession, override bar, vehicle), the pet bar without a pet or in a
+-- vehicle.
 local HB = HaploBox
 local S = HB.Style
 local secret = HB.secret
@@ -16,7 +21,7 @@ local M = HB.NewModule("actionbars", {
 	default = false,
 	defaults = {
 		abMain = true, abBottomLeft = true, abBottomRight = true, abRight = false, abLeft = false,
-		abBar5 = false, abBar6 = false, abBar7 = false,
+		abBar5 = false, abBar6 = false, abBar7 = false, abStance = true, abPet = true,
 		abLock = true,
 	},
 	options = {
@@ -29,15 +34,19 @@ local M = HB.NewModule("actionbars", {
 			{ "abBar5", "toggle", "Bar 5" },
 			{ "abBar6", "toggle", "Bar 6" },
 			{ "abBar7", "toggle", "Bar 7" },
+			{ "abStance", "toggle", "Stance bar", help = "Stances, forms, auras and aspects, as the game's stance bar." },
+			{ "abPet", "toggle", "Pet bar", help = "Shown while you have a pet. Shift-click picks a pet action up, as on the game's pet bar." },
 			{ "abLock", "toggle", "Lock buttons", help = "Locked: hold Shift to drag an action off a button. Never in combat." },
 		},
 	},
 })
 
--- Each bar: the game's page for it (nil: the paged main bar), the game's binding names for
--- its keys, and its default place (bottom centre, above the game's bars).
--- the game's button art is drawn for its own size: buttons keep it and are scaled to the tile
-local SIZE, GAP, TEMPLATE_SIZE = 36, 2, 45
+-- Each bar: its kind (action unless named), the game's page for it (an action bar without
+-- one is the paged main bar), the game's binding names for its keys, and its default place
+-- (bottom centre, above the game's bars).
+-- the game's action button art is drawn for its own size: those buttons keep it and are
+-- scaled to the tile; stance and pet buttons keep the game's small size (30)
+local SIZE, GAP, TEMPLATE_SIZE, SMALL = 36, 2, 45, 30
 local BARS = {
 	{ id = "main", key = "abMain", title = "Main bar", bind = "ACTIONBUTTON", y = 160 },
 	{ id = "bottomleft", key = "abBottomLeft", title = "Bottom left bar", page = 6, bind = "MULTIACTIONBAR1BUTTON", y = 200 },
@@ -47,7 +56,19 @@ local BARS = {
 	{ id = "bar5", key = "abBar5", title = "Bar 5", page = 13, bind = "MULTIACTIONBAR5BUTTON", y = 360 },
 	{ id = "bar6", key = "abBar6", title = "Bar 6", page = 14, bind = "MULTIACTIONBAR6BUTTON", y = 400 },
 	{ id = "bar7", key = "abBar7", title = "Bar 7", page = 15, bind = "MULTIACTIONBAR7BUTTON", y = 440 },
+	{ id = "stance", key = "abStance", title = "Stance bar", kind = "stance", bind = "SHAPESHIFTBUTTON", y = 480 },
+	{ id = "pet", key = "abPet", title = "Pet bar", kind = "pet", bind = "BONUSACTIONBUTTON", y = 520 },
 }
+-- per kind: the game's template, the button count and size, and when the bar hides
+local KINDS = {
+	action = { template = "SecureActionButtonTemplate, ActionButtonTemplate", count = 12, size = SIZE,
+		vis = "[petbattle]hide; show" },
+	stance = { template = "StanceButtonTemplate", count = 10, size = SMALL,
+		vis = "[petbattle][possessbar][overridebar][vehicleui]hide; show" },
+	pet = { template = "PetActionButtonTemplate", count = 10, size = SMALL,
+		vis = "[petbattle][nopet][@vehicle,exists]hide; show" },
+}
+local function kindOf(def) return KINDS[def.kind or "action"] end
 local bars = {}         -- id -> header frame once built
 local bySlot = {}       -- slot -> buttons showing it now (fixed bars, and the main bar's page)
 
@@ -94,7 +115,32 @@ local function paintCooldown(b, slot)
 	end
 end
 
-local function paint(b)
+-- a cooldown from start and duration, left as it was while the game hides them
+local function setCooldown(cd, start, duration, enable)
+	if secret(start) or secret(duration) or secret(enable) then return end
+	CooldownFrame_Set(cd, start, duration, enable)
+end
+
+-- a stance button, as the game's stance bar paints its own
+local function paintStance(b)
+	local id = b:GetID()
+	local texture, active, castable = GetShapeshiftFormInfo(id)
+	b.icon:SetTexture(texture)
+	b.cooldown:SetShown(texture ~= nil)
+	setCooldown(b.cooldown, GetShapeshiftFormCooldown(id))
+	if not secret(active) then b:SetChecked(active and true or false) end
+	if not secret(castable) then
+		if castable then b.icon:SetVertexColor(1, 1, 1) else b.icon:SetVertexColor(0.4, 0.4, 0.4) end
+	end
+end
+
+-- a pet button: the game's own update for it, then its cooldown
+local function paintPet(b)
+	b:UpdateButtonState()
+	setCooldown(b.cooldown, GetPetActionCooldown(b:GetID()))
+end
+
+local function paintAction(b)
 	local slot = slotOf(b)
 	if not C_ActionBar.HasAction(slot) then
 		b.icon:Hide()
@@ -121,11 +167,18 @@ local function paint(b)
 	if not secret(current) and not secret(repeating) then b:SetChecked((current or repeating) and true or false) end
 end
 
+local PAINT = { action = paintAction, stance = paintStance, pet = paintPet }
+local function paint(b) PAINT[b.header.def.kind or "action"](b) end
+
+-- a bar switched on or shown by unlock mode (its driver may hide it a while: a pet
+-- battle, no pet), painted so it is right when it shows
+local function active(bar) return HB.db[bar.def.key] or bar.previewing end
+
 -- which buttons show which slot (the main bar's change with its page)
 local function indexSlots()
 	wipe(bySlot)
 	for _, bar in pairs(bars) do
-		if bar:IsShown() then
+		if active(bar) and not bar.def.kind then
 			for _, b in ipairs(bar.buttons) do
 				local s = slotOf(b)
 				bySlot[s] = bySlot[s] or {}
@@ -139,10 +192,13 @@ end
 local function paintBar(bar) for _, b in ipairs(bar.buttons) do paint(b) end end
 local function paintAll()
 	indexSlots()
-	for _, bar in pairs(bars) do if bar:IsShown() then paintBar(bar) end end
+	for _, bar in pairs(bars) do if active(bar) then paintBar(bar) end end
 end
 local function paintSlot(slot)
 	for _, b in ipairs(bySlot[slot] or {}) do paint(b) end
+end
+local function paintKind(kind)
+	return function() if bars[kind] and active(bars[kind]) then paintBar(bars[kind]) end end
 end
 
 -- ---------------------------------------------------------------- keys
@@ -160,9 +216,31 @@ local function bindBar(bar)
 	end
 end
 
+-- In a pet battle the game's main bar keys drive the battle (the game's ActionButtonDown
+-- hands them to it), so for the battle they go back to the game's buttons, above our
+-- overrides (Bartender4's way); a secure state handler, as a battle can start in combat.
+local PET_BATTLE_SNIPPET = [[
+	self:ClearBindings()
+	if newstate == "battle" then
+		for i = 1, 12 do
+			local command = "ACTIONBUTTON" .. i
+			for k = 1, select("#", GetBindingKey(command)) do
+				self:SetBinding(true, select(k, GetBindingKey(command)), command)
+			end
+		end
+	end
+]]
+local petBattle
+
 local function bindAll()
 	if InCombatLockdown() then HB.AfterCombat("actionbarKeys", bindAll) return end
 	for _, bar in pairs(bars) do bindBar(bar) end
+	-- the battle's keys read again (a binding change during a battle): the driver sets its
+	-- state only when it differs, so it is cleared first (which lets go of the battle's
+	-- keys). Only while the main bar, whose overrides it lifts, is on.
+	petBattle:SetAttribute("state-battle", nil)
+	if HB.db.abMain then RegisterStateDriver(petBattle, "battle", "[petbattle]battle; none")
+	else UnregisterStateDriver(petBattle, "battle") end
 end
 
 -- ---------------------------------------------------------------- buttons
@@ -179,8 +257,41 @@ local function receive(b)
 	paint(b)
 end
 
+-- a pet action: the same rules; only a pet action is taken from the cursor
+local function petDragStart(b)
+	if InCombatLockdown() or (HB.db.abLock and not IsShiftKeyDown()) then return end
+	PickupPetAction(b:GetID())
+	paint(b)
+end
+
+local function petReceive(b)
+	if InCombatLockdown() or GetCursorInfo() ~= "petaction" then return end
+	PickupPetAction(b:GetID())
+	paint(b)
+end
+
+-- The game's stance or pet button, its clicks the game's own. The pet button's own events
+-- go (Bartender4 does the same): HaploBox paints it.
+local function makeSmallButton(bar, i)
+	local kind = bar.def.kind
+	local b = CreateFrame("CheckButton", "HaploBoxAction" .. bar.def.id .. i, bar, KINDS[kind].template)
+	b.header = bar
+	b:SetID(i)
+	b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (SMALL + GAP), 0)
+	b.count, b.hotkey = b.Count, b.HotKey
+	S.TextShadow(b.hotkey, true)
+	if kind == "pet" then
+		b:UnregisterAllEvents()
+		b:SetScript("OnEvent", nil)
+		b:SetScript("OnDragStart", petDragStart)
+		b:SetScript("OnReceiveDrag", petReceive)
+	end
+	return b
+end
+
 local function makeButton(bar, i)
-	local b = CreateFrame("CheckButton", "HaploBoxAction" .. bar.def.id .. i, bar, "SecureActionButtonTemplate, ActionButtonTemplate")
+	if bar.def.kind then return makeSmallButton(bar, i) end
+	local b = CreateFrame("CheckButton", "HaploBoxAction" .. bar.def.id .. i, bar, KINDS.action.template)
 	b.header = bar   -- not "bar": the game's template reads that field as one of its own bars
 	local scale = SIZE / TEMPLATE_SIZE
 	b:SetScale(scale)
@@ -212,10 +323,11 @@ local function buildBar(def)
 	local bar = CreateFrame("Frame", "HaploBoxActionBar" .. def.id, UIParent, "SecureHandlerStateTemplate")
 	bar.def, bar.posKey = def, "abPos" .. def.id
 	bar.defaultPoint = { "BOTTOM", 0, def.y }
-	bar:SetSize(12 * SIZE + 11 * GAP, SIZE)
+	local k = kindOf(def)
+	bar:SetSize(k.count * k.size + (k.count - 1) * GAP, k.size)
 	bar.buttons = {}
-	for i = 1, 12 do bar.buttons[i] = makeButton(bar, i) end
-	if not def.page then
+	for i = 1, k.count do bar.buttons[i] = makeButton(bar, i) end
+	if not def.page and not def.kind then
 		bar:SetAttribute("actionpage", 1)
 		bar:SetAttribute("_onstate-page", PAGE_SNIPPET)
 		RegisterStateDriver(bar, "page", pageDriver())
@@ -229,6 +341,25 @@ local function buildBar(def)
 	return bar
 end
 
+-- the stance buttons for the forms the character has (out of combat)
+local function showStances()
+	local bar = bars.stance
+	if not bar then return end
+	local n = GetNumShapeshiftForms()
+	for i, b in ipairs(bar.buttons) do b:SetShown(i <= n) end
+end
+
+-- A bar on (and not shown by unlock mode) shows by its visibility driver; one switched off
+-- is hidden, one in unlock mode shown whatever the driver says.
+local function showBar(bar, on)
+	if on and not bar.previewing then
+		RegisterStateDriver(bar, "visibility", kindOf(bar.def).vis)
+	else
+		UnregisterStateDriver(bar, "visibility")
+		bar:SetShown(bar.previewing == true)
+	end
+end
+
 -- Out of combat: builds, places and shows the wanted bars, binds their keys.
 local function apply()
 	if InCombatLockdown() then HB.AfterCombat("actionbars", apply) return end
@@ -237,11 +368,17 @@ local function apply()
 		local bar = bars[def.id] or (on and buildBar(def))
 		if bar then
 			HB.Unlock.PlaceWindow(bar)
-			bar:SetShown(on or bar.previewing == true)
+			showBar(bar, on)
 		end
 	end
+	showStances()
 	bindAll()
 	paintAll()
+end
+
+local function stancesChanged()
+	if InCombatLockdown() then HB.AfterCombat("actionbarStances", showStances) else showStances() end
+	paintKind("stance")()
 end
 
 -- one unlock element per bar
@@ -267,14 +404,17 @@ local function element(def)
 			local bar = get() or (on and buildBar(def))
 			if not bar then return end
 			bar.previewing = on or nil
-			bar:SetShown(on or HB.db[def.key] and true or false)
+			showBar(bar, HB.db[def.key] and true or false)
 			HB.Unlock.PlaceWindow(bar)
+			if on then paintBar(bar) end
 		end,
 	}
 end
 
 function M:OnEnable()
 	HB.UpdateActionBars = apply
+	petBattle = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent, "SecureHandlerStateTemplate")
+	petBattle:SetAttribute("_onstate-battle", PET_BATTLE_SNIPPET)
 	for _, e in ipairs({ "ACTIONBAR_SLOT_CHANGED" }) do
 		self:RegisterEvent(e, function(slot)
 			if slot == 0 or not slot then paintAll() else paintSlot(slot) end
@@ -284,6 +424,18 @@ function M:OnEnable()
 	for _, e in ipairs({ "ACTIONBAR_UPDATE_COOLDOWN", "ACTIONBAR_UPDATE_USABLE", "ACTIONBAR_UPDATE_STATE",
 		"UPDATE_SHAPESHIFT_FORM", "PLAYER_ENTERING_WORLD" }) do
 		self:RegisterEvent(e, paintAll)
+	end
+	self:RegisterEvent("UPDATE_SHAPESHIFT_FORMS", stancesChanged)
+	for _, e in ipairs({ "UPDATE_SHAPESHIFT_USABLE", "UPDATE_SHAPESHIFT_COOLDOWN" }) do
+		self:RegisterEvent(e, paintKind("stance"))
+	end
+	for _, e in ipairs({ "PET_BAR_UPDATE", "PET_UI_UPDATE", "PET_BAR_UPDATE_COOLDOWN", "PET_BAR_UPDATE_USABLE",
+		"PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "PLAYER_TARGET_CHANGED" }) do
+		self:RegisterEvent(e, paintKind("pet"))
+	end
+	self:RegisterEvent("UNIT_PET", function(unit) if unit == "player" then paintKind("pet")() end end)
+	for _, e in ipairs({ "UNIT_FLAGS", "UNIT_AURA" }) do
+		self:RegisterEvent(e, function(unit) if unit == "pet" then paintKind("pet")() end end)
 	end
 	self:RegisterEvent("UPDATE_BINDINGS", bindAll)
 	for _, def in ipairs(BARS) do HB.Unlock.Register("actionbar-" .. def.id, element(def)) end

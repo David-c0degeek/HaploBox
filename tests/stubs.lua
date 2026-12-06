@@ -347,6 +347,11 @@ local frameMethods = {
 		-- new person behind it): tests must not depend on it
 		if not same and self.scripts and self.scripts.OnAttributeChanged then self.scripts.OnAttributeChanged(self, k, v) end
 		if not same then for _, fn in ipairs((self.hooks or {}).OnAttributeChanged or {}) do fn(self, k, v) end end
+		-- a state handler: state-<id> runs its _onstate-<id> snippet (SecureHandlerStateTemplate)
+		local stateId = not same and k:match("^state%-(.+)$")
+		if stateId and type(self.attrs["_onstate-" .. stateId]) == "string" then
+			runSnippet(self, "local self, stateid, newstate = ...\n" .. self.attrs["_onstate-" .. stateId], stateId, v)
+		end
 		if not same and k:sub(1, 1) ~= "_" and type(self.attrs._onattributechanged) == "string" then
 			runSnippet(self, "local self, name, value = ...\n" .. self.attrs._onattributechanged, k, v)
 		end
@@ -522,6 +527,16 @@ function SetOverrideBindingClick(owner, prio, key, button, mouse)
 	W.overrides = W.overrides or {}
 	W.overrides[key] = { owner = owner, button = button, mouse = mouse }
 end
+-- a secure handler's own bindings (self:SetBinding in a snippet): W.priority[key] = command
+-- for the priority ones, which win over the plain overrides
+frameMethods.SetBinding = function(self, priority, key, command)
+	if not priority then error("plain snippet bindings not modelled") end
+	W.priority = W.priority or {}
+	W.priority[key] = { owner = self, command = command }
+end
+frameMethods.ClearBindings = function(self)
+	for k, v in pairs(W.priority or {}) do if v.owner == self then W.priority[k] = nil end end
+end
 function ClearOverrideBindings(owner)
 	if W.combat then error("override bindings cleared in combat") end
 	for k, v in pairs(W.overrides or {}) do if v.owner == owner then W.overrides[k] = nil end end
@@ -555,6 +570,9 @@ local function condTrue(c)
 	if k == "overridebar" then return W.override == true end
 	if k == "possessbar" then return W.possess == true end
 	if k == "shapeshift" then return W.tempShapeshift == true end
+	if k == "petbattle" then return W.petBattle == true end
+	if k == "pet" then return W.petActions ~= nil end
+	if k == "nopet" then return W.petActions == nil end
 	error("condition not modelled: " .. c)
 end
 function evalDriver(cond)
@@ -564,15 +582,64 @@ function evalDriver(cond)
 		local ok = true
 		for clause in conds:gmatch("%[(.-)%]") do
 			ok = true
+			local unit
 			for c in (clause .. ","):gmatch("([^,]*),") do
 				c = c:match("^%s*(.-)%s*$")
-				if c ~= "" and not condTrue(c) then ok = false break end
+				if c:sub(1, 1) == "@" then unit = c:sub(2)
+				elseif c == "exists" then
+					if unit ~= "vehicle" then error("unit not modelled: " .. tostring(unit)) end
+					if not W.vehicle then ok = false break end
+				elseif c ~= "" and not condTrue(c) then ok = false break end
 			end
 			if ok then break end
 		end
 		if ok then return value end
 	end
 	return nil
+end
+-- stances and forms: W.forms = { { texture, active, castable, start, duration } }
+function GetNumShapeshiftForms() return #(W.forms or {}) end
+function GetShapeshiftFormInfo(i)
+	local f = (W.forms or {})[i]
+	if not f then return nil end
+	return f.texture, f.active == true, f.castable ~= false, f.spell
+end
+function GetShapeshiftFormCooldown(i)
+	local f = (W.forms or {})[i] or {}
+	return f.start or 0, f.duration or 0, 1
+end
+-- pet actions: W.petActions = { [slot] = { name, texture, token, active, autoAllowed, autoOn,
+-- usable, start, duration } } (nil: no pet); W.cursor what is on the cursor
+function GetPetActionInfo(i)
+	local p = (W.petActions or {})[i]
+	if not p then return nil end
+	return p.name, p.texture, p.token, p.active == true, p.autoAllowed == true, p.autoOn == true, p.spell
+end
+function GetPetActionCooldown(i)
+	local p = (W.petActions or {})[i] or {}
+	return p.start or 0, p.duration or 0, 1
+end
+function GetPetActionSlotUsable(i) local p = (W.petActions or {})[i] return p ~= nil and p.usable ~= false end
+function IsPetAttackAction(i) local p = (W.petActions or {})[i] return p ~= nil and p.attack == true end
+function PickupPetAction(i) if W.combat then error("PickupPetAction in combat") end W.pickedPet = i end
+function GetCursorInfo() return W.cursor end
+function CooldownFrame_Set(cd, start, duration, enable)
+	if enable and enable ~= 0 and start > 0 and duration > 0 then cd.cd = { start, duration } else cd.cd = nil end
+end
+-- PetActionButtonMixin:UpdateButtonState (PetActionBar.lua) as the client runs it
+function petButtonState(self)
+	local _, texture, isToken, isActive, autoCastAllowed, autoCastEnabled = GetPetActionInfo(self:GetID())
+	self.icon:SetTexture(isToken and _G[texture] or texture)
+	self:SetChecked(isActive)
+	self.AutoCastOverlay:SetShown(autoCastAllowed)
+	self.AutoCastOverlay:ShowAutoCastEnabled(autoCastEnabled)
+	if texture then
+		if GetPetActionSlotUsable(self:GetID()) then self.icon:SetVertexColor(1, 1, 1)
+		else self.icon:SetVertexColor(0.4, 0.4, 0.4) end
+		self.icon:Show()
+	else
+		self.icon:Hide()
+	end
 end
 function runSnippet(frame, code, ...)
 	local fn = assert(loadstring(code))
@@ -708,25 +775,39 @@ function headerUpdate(h)
 		end
 	end
 end
--- visibility drivers on headers; other state drivers report party / raid / solo
+-- visibility drivers on headers; on other frames each driver by its id, as the client's
+-- SecureStateDriver resolves it: "visibility" shows or hides the frame, any other sets the
+-- state-<id> attribute when the value differs from the attribute now
 local stateFrames = {}
+local function resolve(f, id, cond)
+	local s = evalDriver(cond)
+	if id == "visibility" then
+		if s == "show" then f:Show() elseif s == "hide" then f:Hide() end
+	elseif s then
+		if s == "nil" then s = nil else s = tonumber(s) or s end
+		if (f.attrs or {})["state-" .. id] ~= s then f:SetAttribute("state-" .. id, s) end
+	end
+end
 function evalStates()
 	for _, f in ipairs(stateFrames) do
-		local s = evalDriver(f.stateCond or "")
-		if f.state ~= s then
-			f.state = s
-			local code = f.attrs and f.attrs["_onstate-" .. f.stateId]
-			if type(code) == "string" then runSnippet(f, "local self, stateid, newstate = ...\n" .. code, f.stateId, s) end
-		end
+		for id, cond in pairs(f.drivers) do resolve(f, id, cond) end
 	end
 end
 function RegisterStateDriver(f, id, cond)
 	if f.isHeader then f.driver = cond headerUpdate(f) return end
-	f.stateId, f.stateCond = id, cond
-	stateFrames[#stateFrames + 1] = f
-	evalStates()
+	if W.combat then error("RegisterStateDriver in combat") end
+	if not f.drivers then
+		f.drivers = {}
+		stateFrames[#stateFrames + 1] = f
+	end
+	f.drivers[id] = cond
+	resolve(f, id, cond)
 end
-function UnregisterStateDriver(f) f.driver = nil end
+function UnregisterStateDriver(f, id)
+	if f.isHeader then f.driver = nil return end
+	if W.combat then error("UnregisterStateDriver in combat") end
+	if f.drivers then f.drivers[id] = nil end
+end
 function CreateFrame(kind, name, parent, template)
 	if kind == "AuraContainer" and W.noAuraContainer then error("unknown frame type AuraContainer") end
 	if template == "SecureGroupHeaderTemplate" or template == "SecureGroupPetHeaderTemplate" then
@@ -739,9 +820,17 @@ function CreateFrame(kind, name, parent, template)
 	end
 	local f = newFrame(name)
 	f.frameName, f.parentFrame = name, parent
-	if template and template:find("ActionButtonTemplate") then
+	if template and (template:find("ActionButtonTemplate") or template == "StanceButtonTemplate") then
 		-- the template's children (ActionButtonTemplate.xml)
 		f.icon, f.Count, f.HotKey, f.cooldown = newFrame(), newFrame(), newFrame(), newFrame()
+		if template == "StanceButtonTemplate" or template == "PetActionButtonTemplate" then
+			f.templateClick = function() end   -- the template's own OnClick (cast, autocast, Shift pickup)
+		end
+		if template == "PetActionButtonTemplate" then
+			f.AutoCastOverlay = newFrame()
+			f.AutoCastOverlay.ShowAutoCastEnabled = function(o, on) o.autoCastOn = on end
+			f.UpdateButtonState = petButtonState
+		end
 		-- its attribute script: a button on one of the game's bars (self.bar) asks that bar
 		-- for the flyout direction unless the button names one; other frames lack the method
 		f.scripts = { OnAttributeChanged = function(self)

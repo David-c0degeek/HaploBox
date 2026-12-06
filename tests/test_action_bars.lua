@@ -7,6 +7,7 @@ local function start(db, class)
 	db = db or {}
 	if db.modules == nil then db.modules = { actionbars = true } end
 	login(db, standardTeam("Haplo"))
+	if db.modules.actionbars then assert(HB.GetModule("actionbars").enabled, "action bars did not start") end
 end
 
 local function btn(bar, i) return _G["HaploBoxAction" .. bar .. i] end
@@ -103,6 +104,11 @@ test("a bar switched off lets its keys go", function()
 	HB.SetOption("abBottomLeft", false)
 	eq(W.overrides["F1"], nil, "let go")
 	eq(HaploBoxActionBarbottomleft.shown, false, "hidden")
+	W.petBattle = true
+	evalStates()
+	W.petBattle = nil
+	evalStates()
+	eq(HaploBoxActionBarbottomleft.shown, false, "its visibility rule is gone too")
 end)
 
 test("unlock mode shows switched-off bars without their keys; combat closing it hides them after combat", function()
@@ -186,4 +192,154 @@ test("dragging: locked needs Shift, never in combat", function()
 	HB.SetOption("abLock", false)
 	drag(b)
 	eq(W.picked, 1, "unlocked: no Shift needed")
+end)
+
+test("the stance bar shows one game stance button per form, painted as the game's", function()
+	W.bindings = { SHAPESHIFTBUTTON2 = { "F6" } }
+	W.forms = { { texture = "battle" }, { texture = "defensive", active = true, castable = false, start = 5, duration = 10 } }
+	start(nil, "WARRIOR")
+	local b1, b2, b3 = btn("stance", 1), btn("stance", 2), btn("stance", 3)
+	eq(b1.shown, true, "form 1")
+	eq(b3.shown, false, "no third form")
+	eq(b2.id, 2, "the game's stance button by its ID")
+	eq(b2.templateClick ~= nil and (b2.scripts or {}).OnClick == nil, true, "its click is the game's")
+	eq(b2.icon.texture, "defensive", "icon")
+	eq(b2.checked, true, "the active form")
+	eq(b2.icon.vertex[1] < 0.5, true, "not castable: grey")
+	eq(b2.cooldown.cd[2], 10, "cooldown")
+	eq(W.overrides["F6"].button, "HaploBoxActionstance2", "the game's stance key")
+	W.forms[3] = { texture = "berserker" }
+	W.combat = true
+	fire("UPDATE_SHAPESHIFT_FORMS")
+	eq(b3.shown, false, "a new form waits for the end of combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(b3.shown, true, "then shows")
+end)
+
+test("the stance bar hides in pet battles and while the game replaces the bars", function()
+	W.forms = { { texture = "cat" } }
+	start(nil, "DRUID")
+	eq(HaploBoxActionBarstance.shown, true, "shown")
+	W.override = true
+	evalStates()
+	eq(HaploBoxActionBarstance.shown, false, "override bar")
+	W.override, W.petBattle = nil, true
+	evalStates()
+	eq(HaploBoxActionBarstance.shown, false, "pet battle")
+	eq(HaploBoxActionBarmain.shown, false, "the action bars too")
+	W.actions = { [1] = { texture = "claw" } }
+	fire("ACTIONBAR_SLOT_CHANGED", 0)
+	W.petBattle = nil
+	evalStates()
+	eq(HaploBoxActionBarmain.shown, true, "back after it")
+	eq(btn("main", 1).icon.texture, "claw", "with what changed meanwhile")
+end)
+
+test("in a pet battle the main bar keys go back to the game's buttons, which drive the battle", function()
+	W.bindings = { ACTIONBUTTON1 = { "1" }, ACTIONBUTTON3 = { "3", "SHIFT-3" } }
+	start()
+	eq((W.priority or {})["1"], nil, "no battle")
+	W.combat, W.petBattle = true, true
+	evalStates()
+	eq(W.priority["1"].command, "ACTIONBUTTON1", "1 drives the battle again")
+	eq(W.priority["SHIFT-3"].command, "ACTIONBUTTON3", "and Shift-3")
+	eq(W.overrides["1"].button, "HaploBoxActionmain1", "our key waits underneath")
+	W.combat = false
+	W.bindings = { ACTIONBUTTON1 = { "Q" } }
+	fire("UPDATE_BINDINGS")
+	eq(W.priority["1"], nil, "a rebind during the battle lets the old key go")
+	eq(W.priority["Q"].command, "ACTIONBUTTON1", "and takes the new one")
+	W.petBattle = nil
+	evalStates()
+	eq(next(W.priority), nil, "battle over: our keys again")
+	eq(W.overrides["Q"].button, "HaploBoxActionmain1", "Q presses our button")
+end)
+
+test("with the main bar off HaploBox takes no main bar key, in a pet battle too", function()
+	W.bindings = { ACTIONBUTTON1 = { "1" } }
+	W.petBattle = true
+	start({ abMain = false })
+	eq((W.priority or {})["1"], nil, "off from the start")
+	HB.SetOption("abMain", true)
+	eq(W.priority["1"].command, "ACTIONBUTTON1", "on during the battle")
+	HB.SetOption("abMain", false)
+	eq(next(W.priority), nil, "switched off during the battle: let go")
+	W.petBattle = nil
+	evalStates()
+	W.petBattle = true
+	evalStates()
+	eq(next(W.priority), nil, "and the next battle takes none")
+end)
+
+test("the pet bar shows the game's pet buttons while there is a pet, painted by the game's own update", function()
+	W.bindings = { BONUSACTIONBUTTON1 = { "CTRL-1" } }
+	start(nil, "HUNTER")
+	eq(HaploBoxActionBarpet.shown, false, "no pet: hidden")
+	W.petActions = { [1] = { name = "PET_ACTION_ATTACK", texture = "PET_ATTACK_TEXTURE", token = true, active = true },
+		[4] = { texture = "growl", autoAllowed = true, autoOn = true, usable = false, start = 2, duration = 6 } }
+	_G.PET_ATTACK_TEXTURE = "attack.blp"
+	evalStates()
+	fire("UNIT_PET", "player")
+	eq(HaploBoxActionBarpet.shown, true, "a pet: shown")
+	local a, g = btn("pet", 1), btn("pet", 4)
+	eq(a.icon.texture, "attack.blp", "a token's texture")
+	eq(a.checked, true, "active")
+	eq(g.AutoCastOverlay.shown, true, "autocast allowed")
+	eq(g.AutoCastOverlay.autoCastOn, true, "autocast on")
+	eq(g.icon.vertex[1] < 0.5, true, "not usable: grey")
+	eq(g.cooldown.cd[2], 6, "cooldown")
+	eq(btn("pet", 2).icon.shown, false, "empty slot")
+	eq(W.overrides["CTRL-1"].button, "HaploBoxActionpet1", "the game's pet key")
+	eq(a.templateClick ~= nil and a.scripts.OnClick == nil, true, "its click is the game's")
+	W.vehicle = true
+	evalStates()
+	eq(HaploBoxActionBarpet.shown, false, "in a vehicle: hidden")
+	_G.PET_ATTACK_TEXTURE = nil
+end)
+
+test("cooldowns the game hides are left as they were", function()
+	local hidden = {}
+	W.secrets = { [hidden] = true }
+	W.forms = { { texture = "cat", start = hidden, duration = 10 } }
+	start(nil, "DRUID")
+	eq(HB.GetModule("actionbars").enabled, true, "started")
+	eq(btn("stance", 1).icon.texture, "cat", "painted")
+	eq(btn("stance", 1).cooldown.cd, nil, "no cooldown set from a hidden start")
+	W.secrets = nil
+end)
+
+test("pet actions drag out of combat with Shift (or unlocked); only a pet action is taken", function()
+	W.petActions = { [1] = { texture = "bite" } }
+	start(nil, "HUNTER")
+	local b = btn("pet", 1)
+	b.scripts.OnDragStart(b)
+	eq(W.pickedPet, nil, "locked")
+	W.shift = true
+	b.scripts.OnDragStart(b)
+	eq(W.pickedPet, 1, "Shift")
+	W.pickedPet, W.combat = nil, true
+	b.scripts.OnDragStart(b)
+	eq(W.pickedPet, nil, "never in combat")
+	W.combat, W.shift = false, nil
+	W.cursor = "spell"
+	b.scripts.OnReceiveDrag(b)
+	eq(W.pickedPet, nil, "a spell is not taken")
+	W.cursor = "petaction"
+	b.scripts.OnReceiveDrag(b)
+	eq(W.pickedPet, 1, "a pet action is")
+end)
+
+test("stance and pet bars switched off or only previewed take no keys", function()
+	W.bindings = { SHAPESHIFTBUTTON1 = { "F5" }, BONUSACTIONBUTTON1 = { "CTRL-1" } }
+	W.forms = { { texture = "cat" } }
+	start({ abStance = false, abPet = false }, "DRUID")
+	eq((W.overrides or {})["F5"], nil, "stance off")
+	HB.Unlock.Open()
+	fire("UPDATE_BINDINGS")
+	eq(HaploBoxActionBarpet.shown, true, "previewed without a pet")
+	eq((W.overrides or {})["F5"], nil, "no stance key while previewed")
+	eq((W.overrides or {})["CTRL-1"], nil, "no pet key while previewed")
+	HB.Unlock.Close()
+	eq(HaploBoxActionBarpet.shown, false, "hidden again")
 end)

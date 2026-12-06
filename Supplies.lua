@@ -590,8 +590,9 @@ local function createPanel()
 		conjureButtons[i] = b
 		SecureHandlerSetFrameRef(conjureHandler, "conjure" .. i, b)
 	end
+	-- the state driver hands a number value over as a number
 	conjureHandler:SetAttribute("_onstate-combat", [[
-		if newstate == "1" then
+		if newstate == 1 then
 			for i = 1, 2 do
 				local b = self:GetFrameRef("conjure" .. i)
 				if b then b:SetAttribute("type", nil) b:SetAttribute("spell", nil) b:Hide() end
