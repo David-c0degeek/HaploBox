@@ -203,7 +203,7 @@ HaploBox has its own settings window: type `/hb options`, or click **Open HaploB
 
 ## Look
 
-HaploBox's frames use one style: the Fira Sans font, a teal accent for headers, highlights and names, and flat dark backgrounds with a one-pixel edge. Under **Settings > Look** you can switch the font to Liberation Sans (built to match Arial's letter widths, at full width; the game itself has only the narrow Arial Narrow), Atkinson Hyperlegible (made for low vision) or the game's own, and the accent to each character's class colour. Changes show at once.
+HaploBox's frames use one style: the Fira Sans font, a teal accent for headers, highlights and names, and flat dark backgrounds with a one-pixel edge. Under **Settings > Look** you can switch the font to Liberation Sans (built to match Arial's letter widths, at full width; the game itself has only the narrow Arial Narrow), Atkinson Hyperlegible (made for low vision), one of the game's own fonts (Arial Narrow, Morpheus, Skurri) or the game's standard font, and the accent to each character's class colour. Changes show at once.
 
 With the **Tooltip look** part on (the default), the game's tooltips get the same look: a dark flat background, a thin edge, HaploBox's font and player names in their class colour. It only changes how tooltips look; switch it off on its page or under **Settings > Parts on or off** to get the game's tooltips back after `/reload`.
 

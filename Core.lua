@@ -51,7 +51,7 @@ local DEFAULTS = {
 	autoLeaveWithLeader = false,
 	autoPartyRole       = true,   -- set my party and group finder role from my team role
 	ammoLow             = "200",  -- leader: "low" at this many shots or fewer
-	styleFont           = "fira", -- HaploBox frames and tooltips: "fira" (Fira Sans), "liberation" (Arial-like), "atkinson" (Atkinson Hyperlegible) or "game"
+	styleFont           = "fira", -- HaploBox frames and tooltips: "fira" (Fira Sans), another font of HB.Style.FONTS, or "game" (the game's standard font)
 	styleAccent         = "teal", -- accent colour: "teal" or "class" (this character's class colour)
 	debug               = false,
 }

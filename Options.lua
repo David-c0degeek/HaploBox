@@ -29,8 +29,9 @@ local SECTIONS = {
 		search = { "Profile in use on this character", "Profile by role: leader, tank, healer, damage", "Main game window",
 			"New, rename, delete, reset or copy a profile", "Export or import a profile string" } },
 	{ id = "look", title = "Look", items = {
-		{ "styleFont", "cycle", "Font", choices = { "fira", "liberation", "atkinson", "game" },
-			text = { fira = "Fira Sans", liberation = "Liberation Sans (like Arial)", atkinson = "Atkinson Hyperlegible", game = "game font" },
+		{ "styleFont", "cycle", "Font", choices = { "fira", "liberation", "atkinson", "arialn", "morpheus", "skurri", "game" },
+			text = { fira = "Fira Sans", liberation = "Liberation Sans (like Arial)", atkinson = "Atkinson Hyperlegible",
+				arialn = "Arial Narrow (game)", morpheus = "Morpheus (game)", skurri = "Skurri (game)", game = "game font" },
 			help = "HaploBox frames and, with the Tooltips part on, the game's tooltips. Liberation Sans has Arial's full-width letter shapes and widths; Atkinson Hyperlegible is made for low vision." },
 		{ "styleAccent", "cycle", "Accent colour", choices = { "teal", "class" }, text = { teal = "teal", class = "class colour" },
 			help = "Headers, highlights and names. Class colour: each character's own." },

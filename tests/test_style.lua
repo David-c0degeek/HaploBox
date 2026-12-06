@@ -115,3 +115,12 @@ test("Liberation Sans (like Arial) and Atkinson Hyperlegible are fonts to pick, 
 		eq(HB.Style.Font("bold"), DIR .. file .. "-Bold.ttf", choice .. " bold")
 	end
 end)
+
+test("the game's own fonts are choices too; their headings use the same file", function()
+	login({}, standardTeam("Haplo"))
+	for choice, path in pairs({ arialn = "Fonts\\ARIALN.TTF", morpheus = "Fonts\\MORPHEUS.TTF", skurri = "Fonts\\SKURRI.TTF" }) do
+		eq(HB.SetOption("styleFont", choice) ~= nil, true, choice .. " accepted")
+		eq((HaploBoxGameFontHighlight:GetFont()), path, choice .. " normal")
+		eq((HaploBoxGameFontNormalLarge:GetFont()), path, choice .. " headings")
+	end
+end)
