@@ -5,6 +5,7 @@
 --     only reach StatusBar values and SetFormattedText, never a Lua compare or sum.
 --   * Secure unit buttons: left click targets, right click opens the unit's menu, and
 --     click-casting finds every one of them (HB.Kit.Buttons, HB.Kit.Created).
+--   * One cast bar driver (HB.Kit.ShowCast) and builder (HB.Kit.CastBar).
 --   * Hiding a game frame that a HaploBox frame replaces (HB.Kit.HideBlizzard).
 -- Secure attributes are only set out of combat, by the caller.
 local HB = HaploBox
@@ -20,8 +21,8 @@ function K.Solid(parent, layer, c)
 	return t
 end
 
-function K.Bar(parent, fg, bg)
-	local b = CreateFrame("StatusBar", nil, parent)
+function K.Bar(parent, fg, bg, name)
+	local b = CreateFrame("StatusBar", name, parent)
 	b:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
 	b:SetStatusBarColor(fg[1], fg[2], fg[3])
 	b:SetMinMaxValues(0, 1)
@@ -366,6 +367,129 @@ end
 function K.RefreshAuraRow(holder)
 	local c = holder.container
 	if c.UpdateAllAuras then pcall(c.UpdateAllAuras, c) end
+end
+
+-- ---------------------------------------------------------------- cast bars
+-- One cast bar driver for every HaploBox cast bar (the cast bars and the team rows'
+-- slim bars): a cast fills, a channel drains, from the game's start and end times; a
+-- pushback (DELAYED, CHANNEL_UPDATE) reads them again. Timing the game hides (secret)
+-- shows no bar rather than a guess.
+local CAST_COLOR, CHANNEL_COLOR = { 1.00, 0.82, 0.30 }, { 0.40, 0.85, 0.45 }
+local LOCKED_COLOR, FAIL_COLOR = { 0.60, 0.60, 0.60 }, { 0.85, 0.20, 0.20 }
+local FLASH_SECONDS = 1
+
+local function readable(v) return type(v) == "number" and not secret(v) end
+
+-- the unit's cast or channel as { kind, name, icon, start, stop, locked, id }, or nil when
+-- there is none or its timing is unknown
+local function readCast(u)
+	for _, kind in ipairs({ "cast", "channel" }) do
+		local ok, name, _, icon, startMS, endMS, _, seventh, eighth = pcall(kind == "cast" and UnitCastingInfo or UnitChannelInfo, u)
+		if ok then
+			if secret(name) then return nil end   -- checked before any comparison
+			if name ~= nil then
+				if not (readable(startMS) and readable(endMS)) or endMS <= startMS then return nil end
+				local locked = kind == "cast" and eighth or seventh   -- notInterruptible
+				return { kind = kind, name = name, icon = icon, start = startMS / 1000, stop = endMS / 1000,
+					locked = not secret(locked) and locked == true,
+					id = kind == "cast" and not secret(seventh) and seventh or nil }
+			end
+		end
+	end
+end
+
+local function setColor(bar, c) bar:SetStatusBarColor(c[1], c[2], c[3]) end
+
+-- forget: also drop what the bar knew of the last cast (another unit on the same token)
+function K.StopCast(bar, forget)
+	bar:SetScript("OnUpdate", nil)
+	bar:Hide()
+	bar.castInfo = nil
+	if forget then bar.lastCast, bar.flashUntil = nil, nil end
+end
+
+local function castTick(bar)
+	local info, now = bar.castInfo, GetTime()
+	if not info or now >= info.stop then return K.StopCast(bar) end
+	local part = (now - info.start) / (info.stop - info.start)
+	bar:SetValue(info.kind == "channel" and (1 - part) or part)
+	if bar.timeText then bar.timeText:SetFormattedText("%.1f", info.stop - now) end
+end
+
+local function flashTick(bar)
+	if GetTime() >= bar.flashUntil then K.StopCast(bar) end
+end
+
+-- the game's word for a cast that ended early, in red, for a moment
+local function flash(bar, event)
+	bar.castInfo = nil
+	bar.flashUntil = GetTime() + FLASH_SECONDS
+	setColor(bar, FAIL_COLOR)
+	bar:SetValue(1)
+	if bar.nameText then
+		bar.nameText:SetText(event == "UNIT_SPELLCAST_FAILED" and FAILED or INTERRUPTED)
+	end
+	if bar.timeText then bar.timeText:SetText("") end
+	bar:Show()
+	bar:SetScript("OnUpdate", flashTick)
+end
+
+-- did this event end the cast the bar showed early (the game's own tests): a cast by an
+-- interrupt or failure with the same cast id; a channel by an interrupt, or by a stop
+-- that names who interrupted it
+local function endedEarly(last, event, castGUID, interruptedBy)
+	if not last or GetTime() >= last.stop then return false end
+	if last.kind == "channel" then
+		if event == "UNIT_SPELLCAST_INTERRUPTED" then return true end
+		return event == "UNIT_SPELLCAST_CHANNEL_STOP" and (secret(interruptedBy) or interruptedBy ~= nil)
+	end
+	if event ~= "UNIT_SPELLCAST_INTERRUPTED" and event ~= "UNIT_SPELLCAST_FAILED" then return false end
+	return last.id ~= nil and not secret(castGUID) and castGUID == last.id
+end
+
+-- Shows the unit's cast on a StatusBar (min 0, max 1) and keeps it running. event,
+-- castGUID and interruptedBy: the unit event that asked and its arguments, if any. A bar
+-- built with flash shows its cast interrupted or failed for a moment; others just go.
+function K.ShowCast(bar, u, event, castGUID, interruptedBy)
+	if bar.flash and endedEarly(bar.lastCast, event, castGUID, interruptedBy) then
+		bar.lastCast = nil
+		return flash(bar, event)
+	end
+	local info = u and UnitExists(u) and readCast(u)
+	if not info or GetTime() >= info.stop then
+		if not (bar.flashUntil and GetTime() < bar.flashUntil) then K.StopCast(bar) end
+		return
+	end
+	bar.castInfo, bar.lastCast, bar.flashUntil = info, info, nil
+	setColor(bar, info.locked and LOCKED_COLOR or info.kind == "channel" and CHANNEL_COLOR or CAST_COLOR)
+	if bar.nameText then bar.nameText:SetText(info.name) end
+	if bar.icon then bar.icon:SetTexture(info.icon) end
+	bar:Show()
+	bar:SetScript("OnUpdate", castTick)
+	castTick(bar)
+end
+
+-- A cast bar with a background, named name when given; opts = { text (spell name and
+-- time), icon (the spell's icon left of the bar, as tall as it; the caller sets its
+-- width), flash }. The caller sizes and places it.
+function K.CastBar(parent, name, opts)
+	local b = K.Bar(parent, CAST_COLOR, HB.THEME.rowBg, name)
+	b:Hide()
+	b.flash = opts.flash
+	if opts.text then
+		b.nameText = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+		b.nameText:SetPoint("LEFT", b, "LEFT", 4, 0)
+		b.nameText:SetPoint("RIGHT", b, "RIGHT", -40, 0)
+		b.nameText:SetJustifyH("LEFT")
+		b.timeText = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+		b.timeText:SetPoint("RIGHT", b, "RIGHT", -4, 0)
+	end
+	if opts.icon then
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetPoint("TOPRIGHT", b, "TOPLEFT", -2, 0)
+		b.icon:SetPoint("BOTTOMRIGHT", b, "BOTTOMLEFT", -2, 0)
+	end
+	return b
 end
 
 -- ---------------------------------------------------------------- the game's frames

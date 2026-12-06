@@ -418,6 +418,7 @@ local LAYOUT = {
 	partyPos = point, leadPos = point,
 	ufPlayerPos = corner, ufTargetPos = corner, ufTargetTargetPos = corner, ufFocusPos = corner,
 	ufBuffsPos = corner, ufDebuffsPos = corner, ufResourcesPos = corner,
+	cbPlayerPos = corner, cbTargetPos = corner, cbFocusPos = corner,
 	abPosmain = corner, abPosbottomleft = corner, abPosbottomright = corner, abPosright = corner, abPosleft = corner, abPosbar5 = corner, abPosbar6 = corner, abPosbar7 = corner, abPosstance = corner, abPospet = corner, abPosvehicle = corner,
 	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner, loadoutPos = corner,
 	auraPos = function(v)

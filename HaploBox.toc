@@ -21,6 +21,7 @@ Loot.lua
 Death.lua
 Party.lua
 UnitFrames.lua
+CastBars.lua
 ActionBars.lua
 Loadout.lua
 CastProbe.lua

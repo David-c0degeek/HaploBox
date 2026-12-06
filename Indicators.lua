@@ -53,47 +53,11 @@ end
 HB.UpdateHealPrediction = updatePrediction
 
 -- ---------------------------------------------------------------- cast bar
-local CAST_COLOR, CHANNEL_COLOR = { 1.00, 0.82, 0.30 }, { 0.40, 0.85, 0.45 }
-
--- kind ("cast" or "channel"), start and end in seconds; nil when there is no cast
--- or its timing is unknown.
-local function readCast(u)
-	for _, entry in ipairs({ { "cast", UnitCastingInfo }, { "channel", UnitChannelInfo } }) do
-		local name, _, _, startMS, endMS = safeCall(entry[2], u)
-		if secret(name) then return nil end   -- checked before any comparison
-		if name ~= nil then
-			if not (num(startMS) and num(endMS)) or endMS <= startMS then return nil end
-			return entry[1], startMS / 1000, endMS / 1000
-		end
-	end
-end
-
-local function hideCast(r)
-	r.cast:SetScript("OnUpdate", nil)
-	r.cast:Hide()
-	r.castInfo = nil
-end
-
-local function castTick(bar)
-	local r = bar.row
-	local info = r.castInfo
-	local now = GetTime()
-	if not info or now >= info.stop then return hideCast(r) end
-	local part = (now - info.start) / (info.stop - info.start)
-	bar:SetValue(info.kind == "channel" and (1 - part) or part)
-end
-
+-- the unit kit's cast bar driver (HB.Kit.ShowCast) on a slim bar under the health
 local function updateCast(r)
 	local u = r.unit
-	if not (HB.db.teamCastBars and u and UnitExists(u)) then return hideCast(r) end
-	local kind, start, stop = readCast(u)
-	if not kind or GetTime() >= stop then return hideCast(r) end
-	r.castInfo = { kind = kind, start = start, stop = stop }
-	local c = kind == "channel" and CHANNEL_COLOR or CAST_COLOR
-	r.cast:SetStatusBarColor(c[1], c[2], c[3])
-	r.cast:Show()
-	r.cast:SetScript("OnUpdate", castTick)
-	castTick(r.cast)
+	if not (HB.db.teamCastBars and u and UnitExists(u)) then return HB.Kit.StopCast(r.cast) end
+	HB.Kit.ShowCast(r.cast, u)
 end
 
 -- ---------------------------------------------------------------- hooks
@@ -119,7 +83,6 @@ local function create(r)
 	cast:SetMinMaxValues(0, 1)
 	cast:SetFrameLevel(r.health:GetFrameLevel() + 2)
 	cast:Hide()
-	cast.row = r
 	r.cast = cast
 
 end
@@ -127,7 +90,7 @@ end
 local function clear(r)
 	if not r.incoming then return end
 	setPrediction(r)
-	hideCast(r)
+	HB.Kit.StopCast(r.cast)
 end
 
 local function refresh(r)

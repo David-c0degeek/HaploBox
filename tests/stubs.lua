@@ -165,12 +165,16 @@ C_StringUtil = {
 	end,
 }
 function UnitGetIncomingHeals(u) return W.incoming and W.incoming[u] end
-local function castInfo(t)
-	if not t then return nil end
-	return t[1], t[1], nil, t[2], t[3]
+INTERRUPTED, FAILED = "Interrupted", "Failed"
+-- W.casts[u] / W.channels[u] = { name, startMS, endMS, icon =, id = (cast id), locked = (not interruptible) }
+function UnitCastingInfo(u)
+	local t = W.casts and W.casts[u]
+	if t then return t[1], t[1], t.icon, t[2], t[3], false, t.id, t.locked end
 end
-function UnitCastingInfo(u) return castInfo(W.casts and W.casts[u]) end
-function UnitChannelInfo(u) return castInfo(W.channels and W.channels[u]) end
+function UnitChannelInfo(u)
+	local t = W.channels and W.channels[u]
+	if t then return t[1], t[1], t.icon, t[2], t[3], false, t.locked end
+end
 -- W.auras[u] = { HELPFUL = { {name=, icon=, duration=, expirationTime=, sourceUnit=, dispelName=}, ... }, HARMFUL = {...} }
 -- W.auraError makes the call fail; W.auraEndless returns an aura for every index.
 C_UnitAuras = {
