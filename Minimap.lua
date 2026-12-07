@@ -1,27 +1,45 @@
 -- The main-window minimap: the game's own minimap, square, in a HaploBox frame with the
 -- clock at its top left and the zone name at its top centre; the game's tracking,
--- calendar, mail and addon-compartment buttons sit on its corners. While the part is on,
--- the game's minimap frame (MinimapCluster, an Edit Mode frame) is parked under a hidden
--- frame. Moves wait until combat ends and Edit Mode is closed. Switched off, the game's
--- minimap is back after /reload.
+-- calendar, mail and addon-compartment buttons sit on its corners, and the system
+-- buttons (character, spellbook, game menu...) run down its right side. While the part
+-- is on, the game's minimap frame (MinimapCluster, an Edit Mode frame) is parked under a
+-- hidden frame, and so is its micro menu while the system buttons are on. Moves wait
+-- until combat ends and Edit Mode is closed. Switched off, the game's minimap is back
+-- after /reload.
 local HB = HaploBox
 local Kit = HB.Kit
+
+-- the game's micro buttons, in its order, each with its own switch (key) and default
+-- (icon: the art for a button the game draws without a texture name, its portrait button)
+local SYSTEM = {
+	{ "CharacterMicroButton", "Character", icon = "Interface\\Icons\\INV_Misc_Head_Human_01" }, { "ProfessionMicroButton", "Professions" },
+	{ "SpellbookMicroButton", "Spellbook" }, { "TalentMicroButton", "Talents" },
+	{ "LegacyMicroButton", "Legacy" }, { "QuestLogMicroButton", "Quest log" },
+	{ "HousingMicroButton", "Housing" }, { "GuildMicroButton", "Guild and communities" },
+	{ "LFDMicroButton", "Group finder" }, { "CollectionsMicroButton", "Collections" },
+	{ "EJMicroButton", "Adventure guide" }, { "HelpMicroButton", "Help" },
+	{ "StoreMicroButton", "Shop", off = true }, { "MainMenuMicroButton", "Game menu" },
+}
+local defaults = { mmClock = true, mmZone = true, mmSystem = true }
+local options = {
+	{ "mmClock", "toggle", "Clock on the minimap",
+		help = "Top left. Local or server time and 24-hour as the game's clock settings say; a click opens the game's alarm and stopwatch." },
+	{ "mmZone", "toggle", "Zone name on the minimap",
+		help = "Top centre, in the game's colour for the zone: friendly, contested, hostile or sanctuary." },
+	{ "mmSystem", "toggle", "System buttons beside the minimap",
+		help = "Down its right side, in place of the game's micro menu (put away while this is on). Each is the game's own button, clicked for you; which ones show is below." },
+}
+for _, s in ipairs(SYSTEM) do
+	s.key = "mmSys" .. s[1]:gsub("MicroButton$", "")
+	defaults[s.key] = not s.off
+	options[#options + 1] = { s.key, "toggle", s[2] .. " button", help = "With the system buttons on; a button the game does not offer stays away." }
+end
 
 local M = HB.NewModule("minimap", {
 	title = "Minimap",
 	default = false,
-	defaults = {
-		mmClock = true,
-		mmZone = true,
-	},
-	options = {
-		screen = {
-			{ "mmClock", "toggle", "Clock on the minimap",
-				help = "Top left. Local or server time and 24-hour as the game's clock settings say; a click opens the game's alarm and stopwatch." },
-			{ "mmZone", "toggle", "Zone name on the minimap",
-				help = "Top centre, in the game's colour for the zone: friendly, contested, hostile or sanctuary." },
-		},
-	},
+	defaults = defaults,
+	options = { screen = options },
 })
 
 local SQUARE = "Interface\\Buttons\\WHITE8X8"
@@ -35,7 +53,11 @@ local ZONE_COLOR = {
 	hostile = { 1, 0.1, 0.1 }, contested = { 1, 0.7, 0 },
 }
 
-local holder, clock, zone
+local BUTTON, GAP = 20, 2
+local EDGE = 16   -- the default place's distance from the screen's top right
+
+local holder, clock, zone, system
+local sysButtons = {}   -- the game's button name -> its HaploBox button
 local owned = false   -- the map is in the HaploBox frame (until then the game's stays as it is)
 local sizing   -- unlock mode's resize in progress
 
@@ -57,9 +79,67 @@ local function seat(f, point, x, y)
 	f:SetFrameLevel(Minimap:GetFrameLevel() + 5)
 end
 
--- the map and the game's buttons into the HaploBox frame (out of combat, Edit Mode closed)
+-- A secure button that clicks the game's own button: a click on it runs the game's button
+-- in the game's secure code, so no HaploBox code opens a panel.
+local function sysButton(s)
+	if sysButtons[s[1]] then return sysButtons[s[1]] end
+	local game = _G[s[1]]
+	local b = CreateFrame("Button", nil, system, "SecureActionButtonTemplate")
+	b:SetSize(BUTTON, BUTTON)
+	b:RegisterForClicks("AnyUp")
+	b:SetAttribute("type", "click")
+	b:SetAttribute("clickbutton", game)
+	if game.textureName then
+		local atlas = "UI-HUD-MicroMenu-" .. game.textureName
+		b:SetNormalAtlas(atlas .. "-Up")
+		b:SetPushedAtlas(atlas .. "-Down")
+		b:SetHighlightAtlas(atlas .. "-Mouseover")
+	else
+		b:SetNormalTexture(s.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+		b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+	end
+	b:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		GameTooltip:SetText(game.tooltipText or s[2])
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	sysButtons[s[1]] = b
+	return b
+end
+
+-- the shown buttons in a column down the map's right side, another column where the map
+-- ends; the game's micro menu put away while they are on (out of combat, Edit Mode closed).
+-- Returns how many columns they take.
+local function layoutSystem()
+	local on = HB.db.mmSystem == true
+	local perColumn = math.max(1, math.floor((size() + GAP) / (BUTTON + GAP)))
+	local n = 0
+	for _, s in ipairs(SYSTEM) do
+		local game = _G[s[1]]
+		-- the game gives a button a layoutIndex when it offers it on this character
+		if on and HB.db[s.key] and game and game.layoutIndex then
+			local b = sysButton(s)
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", system, "TOPLEFT", math.floor(n / perColumn) * (BUTTON + GAP), -(n % perColumn) * (BUTTON + GAP))
+			b:Show()
+			n = n + 1
+		elseif sysButtons[s[1]] then
+			sysButtons[s[1]]:Hide()
+		end
+	end
+	Kit.ParkBlizzard(_G.MicroMenuContainer, function() return HB.db.mmSystem == true end)
+	return math.ceil(n / perColumn)
+end
+
+-- the map, the game's buttons and the system buttons into the HaploBox frame, placed (out
+-- of combat, Edit Mode closed: the frame holds secure buttons)
 local function take()
 	local s = size()
+	-- the default place keeps the system buttons' columns on screen too
+	local columns = layoutSystem()
+	holder.defaultPoint = { "TOPRIGHT", -(EDGE + columns * (BUTTON + GAP)), -EDGE }
+	HB.Unlock.PlaceWindow(holder)
 	holder:SetSize(s, s)
 	Minimap:SetParent(holder)
 	Minimap:ClearAllPoints()
@@ -101,7 +181,7 @@ end
 
 local function build()
 	holder = CreateFrame("Frame", "HaploBoxMinimap", UIParent)
-	holder.posKey, holder.defaultPoint = "minimapPos", { "TOPRIGHT", -16, -16 }
+	holder.posKey = "minimapPos"
 	holder:SetFrameStrata("LOW")
 	HB.Style.Border(holder, "rowBg", "border")
 	-- the texts over the map, above the game's buttons
@@ -120,6 +200,9 @@ local function build()
 		elapsed = elapsed + dt
 		if elapsed >= 1 then elapsed = 0 tick() end
 	end)
+	system = CreateFrame("Frame", nil, holder)
+	system:SetSize(1, 1)
+	system:SetPoint("TOPLEFT", holder, "TOPRIGHT", GAP, 0)
 	zone = over:CreateFontString(nil, "OVERLAY")
 	zone:SetPoint("TOP", 0, -6)
 	zone:SetWordWrap(false)
@@ -127,7 +210,6 @@ local function build()
 end
 
 local function apply()
-	HB.Unlock.PlaceWindow(holder)
 	clock:SetShown(HB.db.mmClock == true)
 	zone:SetShown(HB.db.mmZone == true)
 	tick()
@@ -141,7 +223,7 @@ local function element()
 		frame = function() return holder end,
 		place = function(left, top)
 			HB.layout.minimapPos = { left, top }
-			HB.Unlock.PlaceWindow(holder)
+			Kit.WhenSafe("minimap", take)
 		end,
 		reset = function()
 			HB.layout.minimapPos, HB.layout.minimapSize = nil, nil
@@ -155,7 +237,7 @@ local function element()
 				sizing = { s = size(), oldSize = HB.layout.minimapSize, oldPos = HB.layout.minimapPos }
 				if not HB.layout.minimapPos then
 					local l, b, _, h = HB.Unlock.RectOf(holder)
-					if l then HB.layout.minimapPos = { l, b + h } HB.Unlock.PlaceWindow(holder) end
+					if l then HB.layout.minimapPos = { l, b + h } end
 				end
 			end,
 			drag = function(dx, dy)
@@ -177,6 +259,7 @@ local function element()
 end
 
 function HB.Test.MinimapTexts() return clock, zone end
+function HB.Test.MinimapSystemButton(name) return sysButtons[name] end
 
 function M:OnEnable()
 	if not (Minimap and MinimapCluster) then return end

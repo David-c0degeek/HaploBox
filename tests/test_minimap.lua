@@ -140,3 +140,108 @@ test("unlock mode moves and resizes it; the place and size stay in the layout", 
 	eq(HB.Profiles.CheckLayout("minimapSize", 9999), nil, "an imported size out of bounds is refused")
 	HB.Unlock.Close()
 end)
+
+-- ---------------------------------------------------------------- system buttons
+local function sys(name) return HB.Test.MinimapSystemButton(name) end
+
+test("system buttons: one per button the game offers, each clicking the game's own, the micro menu put away", function()
+	start()
+	local b = sys("CharacterMicroButton")
+	eq(b:IsShown(), true, "character button shown")
+	eq(b.attrs.type, "click", "a secure click")
+	eq(b.attrs.clickbutton, CharacterMicroButton, "of the game's own button")
+	eq(b.scripts.OnClick, nil, "no HaploBox code runs on the click")
+	eq(sys("StoreMicroButton"), nil, "the shop is off by default")
+	eq(HB.Kit.IsParked(MicroMenuContainer), true, "the game's micro menu put away")
+	local p = sys("ProfessionMicroButton").point
+	eq(p[5], -22, "the next one below it")
+end)
+
+test("system buttons: a button the game does not offer stays away; each has its own switch", function()
+	HelpMicroButton = nil
+	start({ modules = { minimap = true }, mmSysSpellbook = false, mmSysStore = true })
+	eq(sys("HelpMicroButton"), nil, "not offered by the game: none")
+	eq(sys("SpellbookMicroButton"), nil, "switched off: none")
+	eq(sys("StoreMicroButton"), nil, "not offered here even when switched on")
+	eq(sys("TalentMicroButton").point[5], -44, "the third shown sits third")
+	HB.SetOption("mmSysTalent", false)
+	eq(sys("TalentMicroButton"):IsShown(), false, "switched off later: hidden")
+end)
+
+test("system buttons off: none shown and the game's micro menu is back", function()
+	start()
+	HB.SetOption("mmSystem", false)
+	eq(sys("CharacterMicroButton"):IsShown(), false, "hidden")
+	eq(HB.Kit.IsParked(MicroMenuContainer), false, "the game's micro menu back")
+end)
+
+test("system buttons wrap into another column beside a small map", function()
+	start()
+	HB.layout.minimapSize = 120
+	HB.UpdateMinimap()
+	local p = sys("QuestLogMicroButton").point   -- the sixth: 5 fit beside a 120 map
+	eq(p[4], 22, "second column")
+	eq(p[5], 0, "at the top")
+end)
+
+test("in combat the secure buttons wait, and a profile change does not move the frame", function()
+	start(nil, { combat = true })
+	eq(sys("CharacterMicroButton"), nil, "no secure buttons made in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(sys("CharacterMicroButton"):IsShown(), true, "made after combat")
+	local before = HaploBoxMinimap.point
+	W.combat = true
+	HB.layout.minimapPos = { 50, 600 }
+	HB.Notify("ProfileChanged")
+	eq(HaploBoxMinimap.point, before, "not moved in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(HaploBoxMinimap.point[4], 50, "moved after combat")
+end)
+
+test("in a vehicle with HaploBox's bars the micro menu still shows, and is put away again after", function()
+	for _, n in ipairs({ "MainActionBar", "OverrideActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight",
+		"MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7", "StanceBar", "PetActionBar", "PossessActionBar" }) do
+		local f = CreateFrame("Frame", n, UIParent)
+		f.button = CreateFrame("CheckButton", n .. "Button1", f)
+	end
+	function MicroMenu:OverrideMicroMenuPosition(parent) self:SetParent(parent) end
+	function MicroMenu:ResetMicroMenuPosition() self:SetParent(MicroMenuContainer) end
+	start({ modules = { minimap = true, actionbars = true } })
+	eq(HB.Kit.IsParked(MicroMenuContainer), true, "micro menu put away")
+	MicroMenu:OverrideMicroMenuPosition(OverrideActionBar)
+	eq(MicroMenu:GetParent(), UIParent, "in the vehicle: on screen, lifted off the put-away vehicle bar")
+	eq(sys("CharacterMicroButton"):IsShown(), true, "the minimap's buttons stay")
+	MicroMenu:ResetMicroMenuPosition()
+	eq(MicroMenu:GetParent(), MicroMenuContainer, "out of the vehicle: back in the put-away menu")
+	eq(HB.Kit.IsParked(MicroMenuContainer), true, "still put away")
+end)
+
+test("the default place keeps the system buttons on screen, one column or two", function()
+	start()
+	local function rightEdge()
+		local p = HaploBoxMinimap.point   -- TOPRIGHT on UIParent's top right: x <= 0 is on screen
+		local columns = 0
+		for _, s in ipairs({ "CharacterMicroButton", "MainMenuMicroButton" }) do
+			local b = sys(s)
+			if b and b:IsShown() then columns = math.max(columns, b.point[4] / 22 + 1) end
+		end
+		return p[1], p[4] + columns * 22
+	end
+	local point, edge = rightEdge()
+	eq(point, "TOPRIGHT", "default: by the screen's top right")
+	assert(edge <= 0, "one column on screen, right edge at " .. edge)
+	HB.layout.minimapSize = 120
+	HB.UpdateMinimap()
+	point, edge = rightEdge()
+	eq(sys("MainMenuMicroButton").point[4], 44, "three columns beside a small map")
+	assert(edge <= 0, "every column on screen, right edge at " .. edge)
+	HB.SetOption("mmSystem", false)
+	eq(HaploBoxMinimap.point[4], -16, "no buttons: the map itself by the edge")
+end)
+
+test("the character button, drawn by the game as a portrait, gets a picture of its own", function()
+	start()
+	eq(sys("CharacterMicroButton").normalTex.texture, "Interface\\Icons\\INV_Misc_Head_Human_01", "a head icon")
+end)

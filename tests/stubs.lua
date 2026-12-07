@@ -967,6 +967,20 @@ Minimap:SetParent(MinimapCluster)
 for _, n in ipairs({ "GameTimeFrame", "AddonCompartmentFrame", "MinimapCompassTexture", "MinimapCompassTextureUnderlay" }) do
 	newFrame(n):SetParent(MinimapCluster)
 end
+-- the game's micro menu (an Edit Mode frame) and its buttons: layoutIndex when the game
+-- offers the button (the shop is not offered here), textureName for its art
+MicroMenuContainer = newFrame("MicroMenuContainer")
+MicroMenuContainer:SetParent(UIParent)
+MicroMenu = MicroMenu or newFrame("MicroMenu")
+MicroMenu:SetParent(MicroMenuContainer)
+for i, n in ipairs({ "Character", "Profession", "Spellbook", "Talent", "Legacy", "QuestLog", "Housing", "Guild",
+	"LFD", "Collections", "EJ", "Help", "Store", "MainMenu" }) do
+	local b = newFrame(n .. "MicroButton")
+	b:SetParent(MicroMenu)
+	-- the character button draws a portrait, not a named texture
+	b.textureName, b.tooltipText = n ~= "Character" and n or nil, n .. " (key)"
+	if n ~= "Store" then b.layoutIndex = i end
+end
 -- the zone name and its kind (W.zone, W.pvp), the clock text (W.clock)
 function GetMinimapZoneText() return W.zone or "Goldshire" end
 C_PvP = C_PvP or {}
