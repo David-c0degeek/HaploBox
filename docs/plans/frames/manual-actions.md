@@ -14,5 +14,5 @@
 | 08.4 | product-owner | Export on one toon, import on another; a team send accepted and undone; spells the receiver does not know are reported, not placed. | 08 | DONE 2026-12-07 | |
 | 08.5 | product-owner | Switch Myslot off after the check. | 08 | DONE 2026-12-07 | |
 | G.1 | product-owner | Gate: play the branch in game (dungeon, raid if possible) and confirm no regression and no taint; in a big raid (up to 40) in combat, no frame-rate drop the owner notices with the raid frame on (open from 06, PM-5). Owner 2026-12-07: big raid, no drop so far; follow-stop notices seemed a little late once, owner watching. | gate | DONE 2026-12-07 (owner after the dungeon and cast bar checks: "merge, go. all good."; no blocked action or frame-rate drop reported) | |
-| G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | DONE 2026-12-07 (owner: merge; origin/main fast-forwarded to f9c13db) | |
+| G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | DONE 2026-12-07 (owner: merge; origin/main fast-forwarded to f9c13db, then to ed5e07c on the second "merge") | |
 | G.3 | product-owner | §8 sign-off of the plan. | gate | OPEN | |
