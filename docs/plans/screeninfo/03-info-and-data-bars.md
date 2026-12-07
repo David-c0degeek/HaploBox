@@ -16,9 +16,15 @@ An info bar under the minimap (bag slots, gold, durability, fps, latency, coordi
 - [x] **03.3** (product-owner) In game: the info bar values match the game's; the XP and reputation bars fill as the game's do.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide): Minimap.lua's info row, DataBars.lua, ActionBars' placeBar, Core's HB.Commas and HB.FormatMoney coins. HB.DataBarsTop and "DataBarsPlaced" have one sender and one receiver; HB.Commas is shared by Core, DataBars and the money text; FormatMoney's new argument has its caller. No finding to fix.
+- [x] Captain Hindsight review recorded (below)
+- [x] Verdict is `CLOSE`
+
+**Keep:** the row packed from measured widths with room reserved for live values; the money coins a choice (all by default); data bars as their own part with the game's containers parked; the action bars stacked on them through a callback, not a hard dependency (ActionBars works without the part).
+**Fix before closing:** none. Verification: python tests/run.py 1223/1223, lint 0 at a31cd2f; owner check 03.3 done.
+**Record:** CH-MISS-1 and two lessons (reserve live values' width; ask what "hide" and "compact" cover) in lessons.md; D019 in the log.
+**Risk:** the test font model (6 px a character) approximates the shipped font; a different font can change where the row wraps.
+**Verdict:** CLOSE
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -29,3 +35,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-07, 5, 03.2 (owner's game check): bars look good; default place centred at the very bottom (y 0, HaploBox's action bars default from y 160 above), the reputation bar off by default and on top of the XP bar while that shows at its default place, at the bottom otherwise; the minimap default 250 (owner: 270 too big). Test added. 1217/1217, lint 0.
 - 2026-12-07, 6, 03.1-03.2 (owner, D019): HB.DataBarsTop() + "DataBarsPlaced" callback; ActionBars placeBar() puts the main bar's default right above it (others +40 each as before; 160 without the part); every game action bar parked while abHideBlizzard (main/override still tied to abMain); macro names (C_ActionBar.UsesActionText/GetActionText) on HaploBox buttons; info row compact (gold only from 1g, "fps"/"ms" unspaced), reserved width for fps/latency ("999fps", "999ms"), the spare width shared between cells. Tests: data bars + action bars stacking, all game bars parked, macro names, no jump on a third digit. 1222/1222, lint 0.
 - 2026-12-07, 7, 03.1 (owner: "I'd rather have the choice, default should show all"): setting mmInfoCoins ("gold, silver, copper" default, "gold and silver", "gold"); HB.FormatMoney gained coins (keep that many, from the largest there is); item icons 12 px, cell pad 2, so all three coins fit one line at 250 (font model: 6 px a character, 3 a space, icons their size). 03.3 DONE (owner "fantastic, all works" before this change). 1223/1223, lint 0.
+- 2026-12-07: Hindsight checkpoint: sweep clean, review recorded, verdict CLOSE; subject DONE.

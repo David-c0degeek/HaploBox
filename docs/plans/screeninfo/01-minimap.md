@@ -19,9 +19,15 @@ A square minimap in the HaploBox look with the clock top left, the zone name top
 - [x] **01.3** (product-owner) In game: the minimap, clock, zone, tracking, calendar, mail and system buttons work in and out of combat; part off and /reload brings the game's minimap back. Each system button opens its panel on a click, in and out of combat (the game may refuse a secure click of its micro buttons: SecureTemplates.lua:557-563 skips a delegate with access constraints). The game menu button opens the game menu out of combat; in combat it does nothing and Esc opens the menu (D018).
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide): Minimap.lua, Nodes.lua's shape check, ActionBars' micro-menu path. Removed names have no users left (HB.MinimapLeftEdge, the click proxies); HB.MinimapEdges/MinimapStack/GetMinimapShape each have their callers (Buffs, MapButtons, Nodes). Three small clamps (Buffs.lua:81, :98, MapButtons.lua:102) differ in what they clamp: won't-fix. No finding to fix.
+- [x] Captain Hindsight review recorded (below)
+- [x] Verdict is `CLOSE`
+
+**Keep:** the real Minimap in a HaploBox frame with the game's re-layout post-hooked (PM-1 prevented); "/click" macros for the system buttons with no OnClick of HaploBox's (D014), the game menu as the one exception (D018); one shared shape answer for Nodes and LibDBIcon; every move through Kit.WhenSafe; tests that run the game's own re-layout.
+**Fix before closing:** none. Verification: python tests/run.py 1223/1223, lint 0 at a31cd2f; owner check 01.3 done.
+**Record:** PM-1..PM-4 calibrated in pre-mortem.md (PM-4 Confirmed: the click proxies failed in game, D013 to D014); CH-MISS-1 (the info row moved with live values) and its lesson in lessons.md; D013, D014, D018 already in the log.
+**Risk:** corner pins on the square map not checked in game (PM-2 Inconclusive); a game patch can change the micro buttons' access rules again.
+**Verdict:** CLOSE
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -33,3 +39,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-07, 6, 01.2 (Codex #529): the tracking, calendar and compartment stack goes outside the right edge when the frame stands closer to the screen's left than the stack is wide (nil frames skipped); test at x=0 and at the default; mutation caught. Subject 09 rewritten onto the Unit frames part's buff windows (D015).
 - 2026-12-07, 7, 01.3 (partial, owner): the look, the system button clicks and the coordinates work in game; vehicle and part-off still to report. Owner asked for the buffs beside the map (subject 09, done next) and the info row (subject 03).
 - 2026-12-07, 8, 01.2 (owner's game check, D018): everything worked except the game menu button; it now shows or hides GameMenuFrame itself out of combat. System buttons in one column down the frame's height (map + info row), smaller to fit down to 14 px, then full size in more columns; default size 270; a saved corner too low for the frame's height is shown higher, the corner kept. Tests: one column at 270 and 210, two columns at 120, game menu open/close/not in combat, low corner. Mutations caught: game menu, column fallback, low corner.
+- 2026-12-07: Hindsight checkpoint: sweep clean, review recorded, verdict CLOSE; subject DONE.

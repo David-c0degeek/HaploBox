@@ -16,9 +16,15 @@ The player's buffs and debuffs sit beside the minimap frame and follow it when t
 - [x] **09.3** (product-owner) In game: buffs beside the minimap in the main window and full screen, cancel out of combat, the game's buffs back with the part off.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide): Buffs.lua and what left UnitFrames.lua; ufBuffs, ufBuffsPos, ufDebuffsPos, ROW_OF and MinimapLeftEdge have no users left anywhere; HB.UpdateBuffs has its callers. No finding to fix.
+- [x] Captain Hindsight review recorded (below)
+- [x] Verdict is `CLOSE`
+
+**Keep:** one owner of the game's buff frames (Buffs.lua); placement from HB.MinimapEdges with a screen-fit fallback; the growth fallback; Kit.AuraRow reused.
+**Fix before closing:** none. Verification: python tests/run.py 1223/1223, lint 0; owner check 09.3 done.
+**Record:** PM-5 calibrated (Prevented) in pre-mortem.md.
+**Risk:** none open.
+**Verdict:** CLOSE
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -28,3 +34,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-07, 4, 09.1 (Codex #533, past the round cap by the owner's standing rule): with no room either side the buff window is placed on the screen by position: under the map, else over it, else at the screen's top, x clamped to the screen, height counting the debuff window; test at four map places in 640x480 with both windows' full rectangles; mutations caught (vertical choice, x clamp). 1184/1184, lint 0.
 - 2026-12-07, 5, 09.1 (Codex #535): both windows are built before either is placed, so the first placement counts the debuff window; beside the map the buff window is raised as far as the screen's bottom needs (both windows' height); tests at login without a second apply (640x480 low map; 1920x1080 low 120 map with 32 px icons, both full rectangles). Mutation of the raise caught. 1186/1186, lint 0.
 - 2026-12-07, 6, 09.3 (owner, partial): in game beside the minimap in full screen and in the HaploBox Desk window, a right click cancels a buff and a new cast shows; the game's buffs with the part off not yet checked.
+- 2026-12-07: Hindsight checkpoint: sweep clean, review recorded, verdict CLOSE; subject DONE.

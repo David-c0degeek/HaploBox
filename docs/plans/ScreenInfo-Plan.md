@@ -178,15 +178,15 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/screeninfo/00-tooling-research-and-readiness.md` | DONE | agent: 8 | n/a |
-| [ ] | 01 | `docs/plans/screeninfo/01-minimap.md` | TODO | agent: 2; product-owner: 1 | yes |
-| [ ] | 02 | `docs/plans/screeninfo/02-minimap-buttons.md` | IN PROGRESS | agent: 2; product-owner: 1 | yes |
-| [ ] | 03 | `docs/plans/screeninfo/03-info-and-data-bars.md` | IN PROGRESS | agent: 2; product-owner: 1 | yes |
+| [x] | 01 | `docs/plans/screeninfo/01-minimap.md` | DONE | agent: 2; product-owner: 1 | yes |
+| [x] | 02 | `docs/plans/screeninfo/02-minimap-buttons.md` | DONE | agent: 2; product-owner: 1 | yes |
+| [x] | 03 | `docs/plans/screeninfo/03-info-and-data-bars.md` | DONE | agent: 2; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/screeninfo/04-chat.md` | TODO | agent: 3; product-owner: 1 | yes |
 | [ ] | 05 | `docs/plans/screeninfo/05-automation.md` | TODO | agent: 2; product-owner: 2 | yes |
 | [ ] | 06 | `docs/plans/screeninfo/06-interface-and-system.md` | TODO | agent: 2; product-owner: 2 | yes |
 | [ ] | 07 | `docs/plans/screeninfo/07-world-map.md` | TODO | agent: 1; product-owner: 1 | yes |
 | [ ] | 08 | `docs/plans/screeninfo/08-gatherer-map.md` | TODO | agent: 2; product-owner: 1 | yes |
-| [ ] | 09 | `docs/plans/screeninfo/09-buffs.md` | IN PROGRESS (boxes done; Hindsight checkpoint left) | agent: 2; product-owner: 1 | yes |
+| [x] | 09 | `docs/plans/screeninfo/09-buffs.md` | DONE | agent: 2; product-owner: 1 | yes |
 
 ---
 
