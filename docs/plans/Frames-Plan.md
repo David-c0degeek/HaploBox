@@ -222,7 +222,7 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 > that would show it.
 
 - [ ] All §5 subjects done (or explicitly `ABANDONED` with a §4 row)
-- [ ] Subject 00 completed, or explicitly waived/abandoned with a §4 row
+- [x] Subject 00 completed, or explicitly waived/abandoned with a §4 row (DONE 2026-12-05)
 - [ ] Build command from the §2 Verification-commands table passes with 0 errors and 0 new warnings
 - [ ] Test command from the §2 Verification-commands table passes; coverage gate met if the repo enforces one
 - [ ] Behaviour verification done for every box that changed runtime behaviour — the changed flow was exercised end-to-end with observed-vs-expected output recorded, not closed on a green build/test exit code alone (see the Checkpoint gate)
@@ -237,9 +237,9 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 - [ ] Documentation-impact review done for every shipped box — user- and developer-facing docs updated to match shipped behaviour (see §6.16 for scope), or recorded `n/a` with a one-line reason
 - [ ] Current plan/integration branch is pushed (or the no-remote note from the Checkpoint gate applies); `git status --short` has no uncommitted plan/code changes except explicitly deferred or ignored artefacts
 - [ ] If Collaboration mode is `parallel`, the Parallel work tracker has no stale active owners, unmerged subject branches, or unresolved handoff notes
-- [ ] Shipped code/tests/comments/identifiers are plan-agnostic — grep the repo **excluding `docs/plans/`** for box IDs (`\b\d\d\.\d+\b`), decision IDs (`\bD\d{3}\b`), the literal `docs/plans/frames/`, the plan filename `Frames-Plan.md`, and `\bslices?\b`; zero hits after triaging false positives (version strings can match the box-ID pattern; "slice" may be a legit domain term). See §6.11
-- [ ] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/frames/`, `Frames-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages)
-- [ ] Branch names and public PR titles/descriptions are plan-agnostic if used
+- [x] Shipped code/tests/comments/identifiers are plan-agnostic — grep the repo **excluding `docs/plans/`** for box IDs (`\b\d\d\.\d+\b`), decision IDs (`\bD\d{3}\b`), the literal `docs/plans/frames/`, the plan filename `Frames-Plan.md`, and `\bslices?\b`; zero hits after triaging false positives (version strings can match the box-ID pattern; "slice" may be a legit domain term). See §6.11 (2026-12-07: only numbers in test data and saved-variable fixtures; re-run at sign-off if code changes)
+- [x] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/frames/`, `Frames-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages) (2026-12-07: 56c6e69..d9d1928 clean; the one hit since main, 1f92d32 "PM-2", is from 2026-11-14, before this plan, and pushed history is not rewritten)
+- [x] Branch names and public PR titles/descriptions are plan-agnostic if used (branch all-in-one; no PR)
 - [ ] `docs/plans/frames/manual-actions.md` — every human-owned box resolved or explicitly deferred
 - [x] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row. Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Report-only. (2026-12-07: docs/cleanup-audit-2026-12-07.md; F1-F3 fixed, F4 roadmap R016, F5 CastProbe removed after the channel sample. Re-run on touched files if 03 or 07 change code before sign-off.)
 - [ ] `docs/plans/frames/lessons.md` reconciled; lasting lessons migrated to the Program lessons in docs/roadmap.md, each ending with its origin commit.
@@ -251,7 +251,7 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 - [ ] Branch `all-in-one` merged to main only by the owner's decision.
 - [ ] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
 - [ ] The owner switched off Myslot after checking its replacement, mirrored in manual-actions.md.
-- [ ] No compatibility path left: grep the addon for migrations, old-format readers and "older build" tolerance; zero hits after triage.
+- [x] No compatibility path left: grep the addon for migrations, old-format readers and "older build" tolerance; zero hits after triage. (2026-12-07: zero hits after triage; re-run at sign-off if code changes)
 - [ ] Plan handed to reviewer for §8 sign-off
 
 ---
