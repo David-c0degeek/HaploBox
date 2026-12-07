@@ -5,6 +5,7 @@ local function start(db, opts)
 	W.combat = opts.combat
 	db = db or {}
 	if db.modules == nil then db.modules = { databars = true } end
+	if db.dbRep == nil and opts.rep ~= false then db.dbRep = true end   -- most cases look at both bars
 	login(db, standardTeam("Haplo"))
 end
 
@@ -116,4 +117,33 @@ test("unlock mode: a hidden bar shows to be placed; the place stays in the layou
 	eq(b.point[1], "BOTTOM", "back at its default")
 	HB.Unlock.Close()
 	eq(b:IsShown(), false, "hidden again")
+end)
+
+test("by default: the XP bar centred at the screen's very bottom, the reputation bar off, on top of it when on", function()
+	game({ faction = "Ironforge" })
+	start(nil, { rep = false })
+	local xp, rep = bar("xp"), bar("rep")
+	eq(xp.point[1] .. xp.point[3] .. xp.point[4] .. "," .. xp.point[5], "BOTTOMBOTTOM0,0", "centred at the very bottom")
+	eq(rep:IsShown(), false, "reputation off by default")
+	HB.SetOption("dbRep", true)
+	eq(rep:IsShown(), true, "switched on")
+	eq(rep.point[2] == xp and rep.point[1] .. rep.point[3] == "BOTTOMTOP", true, "on top of the XP bar")
+	game({ faction = "Ironforge", level = 60, cap = 60 })
+	fire("PLAYER_LEVEL_UP")
+	eq(rep.point[2] == UIParent and rep.point[5] == 0, true, "the XP bar gone at the cap: at the very bottom")
+end)
+
+test("unlock mode at the level cap: the reputation bar back at the bottom when the XP bar hides again", function()
+	game({ faction = "Ironforge", level = 60, cap = 60 })
+	start()
+	local xp, rep = bar("xp"), bar("rep")
+	eq(rep.point[2], UIParent, "at the bottom with the XP bar hidden")
+	HB.Unlock.Open()
+	eq(xp:IsShown(), true, "the XP bar shown to be placed")
+	eq(rep.point[2], xp, "the reputation bar on top of it")
+	fire("UPDATE_FACTION")
+	eq(rep.point[2], xp, "still on top after a repaint")
+	HB.Unlock.Close()
+	eq(xp:IsShown(), false, "hidden again")
+	eq(rep.point[2] == UIParent and rep.point[5] == 0, true, "the reputation bar back at the very bottom")
 end)

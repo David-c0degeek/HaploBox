@@ -61,7 +61,7 @@ local M = HB.NewModule("minimap", {
 })
 
 local SQUARE = "Interface\\Buttons\\WHITE8X8"
-local SIZE = 270   -- the default: the info row in one line, the system buttons in one column at full size
+local SIZE = 250   -- the default: the info row in one line, the system buttons in one column at full size
 local BOUNDS = HB.Profiles.MINIMAP
 local INSET = 2   -- the border round the map
 local NORMAL = { 1, 0.82, 0 }

@@ -11,7 +11,7 @@ local commas = HB.Commas
 local M = HB.NewModule("databars", {
 	title = "XP and reputation bars",
 	default = false,
-	defaults = { dbXP = true, dbRep = true, dbText = true },
+	defaults = { dbXP = true, dbRep = false, dbText = true },
 	options = {
 		screen = {
 			{ "dbXP", "toggle", "XP bar", help = "Your experience, rested experience as a lighter band; hidden at the level cap." },
@@ -29,8 +29,8 @@ local STANDING = {
 	{ 0, 0.6, 0.1 }, { 0, 0.6, 0.1 }, { 0, 0.6, 0.1 }, { 0, 0.6, 0.1 },
 }
 local BARS = {
-	{ id = "xp", key = "dbXP", posKey = "xpBarPos", name = "HaploBoxXPBar", title = "XP bar", point = { "BOTTOM", 0, 4 } },
-	{ id = "rep", key = "dbRep", posKey = "repBarPos", name = "HaploBoxRepBar", title = "Reputation bar", point = { "BOTTOM", 0, 20 } },
+	{ id = "xp", key = "dbXP", posKey = "xpBarPos", name = "HaploBoxXPBar", title = "XP bar", point = { "BOTTOM", 0, 0 } },
+	{ id = "rep", key = "dbRep", posKey = "repBarPos", name = "HaploBoxRepBar", title = "Reputation bar", point = { "BOTTOM", 0, 0 } },
 }
 local bars = {}   -- id -> bar
 
@@ -84,12 +84,27 @@ local PAINT = {
 	end,
 }
 
+-- each bar at its saved place, else centred at the screen's bottom, the reputation bar
+-- on top of the XP bar while that one shows at its own default place
+local function place(def)
+	local b = bars[def.id]
+	if not b then return end
+	local xp = bars.xp
+	if def.id == "rep" and not HB.layout[def.posKey] and xp and xp:IsShown() and not HB.layout.xpBarPos then
+		b:ClearAllPoints()
+		b:SetPoint("BOTTOM", xp, "TOP", 0, 0)
+	else
+		HB.Unlock.PlaceWindow(b)
+	end
+end
+
 local function paint(def)
 	local b = bars[def.id]
 	if not b then return end
 	local on = HB.db[def.key] == true and PAINT[def.id](b)
 	b:SetShown(on or HB.Unlock.IsActive())
 	b.text:SetShown(HB.db.dbText == true)
+	if def.id == "xp" then place(BARS[2]) end   -- the reputation bar sits on it only while it shows
 end
 
 local function paintAll()
@@ -123,26 +138,26 @@ local function build(def)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	HB.Unlock.PlaceWindow(b)
 	bars[def.id] = b
+	place(def)
 end
 
 local function element(def)
-	local function place() if bars[def.id] then HB.Unlock.PlaceWindow(bars[def.id]) end end
+	local function placeAll() for _, d in ipairs(BARS) do place(d) end end
 	return {
 		title = def.title,
 		frame = function() return bars[def.id] end,
 		place = function(left, top)
 			HB.layout[def.posKey] = { left, top }
-			place()
+			placeAll()
 		end,
 		reset = function()
 			HB.layout[def.posKey] = nil
-			place()
+			placeAll()
 		end,
 		keys = { def.posKey },
 		apply = function()
-			place()
+			placeAll()
 			paint(def)
 		end,
 		-- shown while unlocked, so a hidden bar can be placed too
@@ -162,7 +177,7 @@ function M:OnEnable()
 		self:RegisterEvent(e, paintAll)
 	end
 	HB.UpdateDataBars = function()   -- setting changes reach the bars only while the part runs
-		for _, b in pairs(bars) do HB.Unlock.PlaceWindow(b) end
+		for _, def in ipairs(BARS) do place(def) end
 		paintAll()
 	end
 	self:RegisterCallback("ProfileChanged", HB.UpdateDataBars)
