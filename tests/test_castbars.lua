@@ -407,3 +407,38 @@ test("team rows run hidden casts on the game's timer too", function()
 	eq(r.cast.timer.timer.duration, W.durations.party1, "on the game's timer")
 	clearHidden()
 end)
+
+-- ---------------------------------------------------------------- with the unit frames
+local function startWithFrames()
+	for _, n in ipairs({ "PlayerFrame", "BuffFrame", "DebuffFrame", "ComboFrame" }) do _G[n] = CreateFrame("Frame", n, UIParent) end
+	start({ modules = { castbars = true, unitframes = true } }, { target = "Boar" })
+end
+
+test("with the unit frames, the target's cast bar sits right under the target frame and its auras below the bar", function()
+	startWithFrames()
+	local b, p = HaploBoxTargetCastBar, HaploBoxTargetCastBar.point
+	eq(p[1], "TOPRIGHT", "by its right edge")
+	eq(p[2], HaploBoxTargetFrame, "on the target frame")
+	eq(p[3], "BOTTOMRIGHT", "under it")
+	local a = HaploBoxTargetAuras.point
+	eq(a[2], HaploBoxTargetFrame, "the auras still hang on the frame")
+	eq(a[5], p[5] - b:GetHeight() - 3, "below the bar")
+	eq(HaploBoxFocusCastBar.point[2], UIParent, "the focus bar keeps its own place")
+end)
+
+test("a target cast bar placed in unlock mode, or switched off, gives the auras their place under the frame back", function()
+	startWithFrames()
+	HB.layout.cbTargetPos = { 500, 300 }
+	HB.UpdateCastBars()
+	eq(HaploBoxTargetCastBar.point[2], UIParent, "where it was put")
+	eq(HaploBoxTargetAuras.point[5], -3, "the auras right under the frame")
+	HB.layout.cbTargetPos = nil
+	HB.UpdateCastBars()
+	eq(HaploBoxTargetCastBar.point[2], HaploBoxTargetFrame, "back under the frame")
+	HB.SetOption("cbTarget", false)
+	eq(HaploBoxTargetAuras.point[5], -3, "no bar: the auras right under the frame")
+	HB.SetOption("cbTarget", true)
+	HB.SetOption("ufTarget", false)
+	eq(HaploBoxTargetCastBar.point[2], UIParent, "no target frame: its own default place")
+	eq(HaploBoxTargetCastBar.point[5], -230, "as before")
+end)

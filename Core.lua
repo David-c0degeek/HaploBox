@@ -588,6 +588,8 @@ local function notify(name, ...)
 	end
 end
 HB.Notify = notify  -- ProfileChanged(name): another profile or layout is in use, every part redraws (Profiles.lua)
+-- UnitFramesPlaced(), CastBarsPlaced(): the unit frames or the cast bars were put in place
+-- (the target's cast bar sits under the target frame, the frame's auras under the bar)
 
 -- Follow state of every team member: "S" following, "X" not following, plus who
 -- they follow. Messages: F|S|<target> and F|X on a change, F|? asks everyone,

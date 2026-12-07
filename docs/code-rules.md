@@ -55,6 +55,8 @@ checks the ones a tool can check; the review checks the rest.
 | Take a text sent in pieces once: the newest id seen from each sender, saved | `HB.SeenIds(dbKey, keep)` -> `.old(sender, id)`, `.remember(sender, id)` | Core.lua |
 | Change a setting | `HB.SetOption(key, value)` (checks the value, redraws once) | Core.lua |
 | Redraw after another profile or layout is put in use | `self:RegisterCallback("ProfileChanged", fn)` in the part's OnEnable (team frame row files: the module their enable hook gets) | Core.lua, Profiles.lua |
+| The unit frame shown for a unit ("target", ...), nil while off | `HB.UnitFrame(id)` | UnitFrames.lua |
+| Room a cast bar takes right under a unit frame (0 when none) | `HB.CastBarUnder(id)`; news: `CastBarsPlaced`, `UnitFramesPlaced` callbacks | CastBars.lua, UnitFrames.lua |
 | Play a HaploBox sound | `HB.PlaySound(key)` | Core.lua |
 | A frame's rectangle in UIParent units | `HB.Unlock.RectOf(frame)` | Unlock.lua |
 | Check a saved position or size | `HB.Profiles.CheckLayout(key, value)` | Profiles.lua |

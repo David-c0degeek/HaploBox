@@ -328,7 +328,17 @@ local function placeRow(row, r)
 		return
 	end
 	r:ClearAllPoints()
-	r:SetPoint("TOPLEFT", frames[row.on], "BOTTOMLEFT", 0, -3)
+	-- under the frame's cast bar when that sits under the frame (CastBars.lua)
+	local below = HB.CastBarUnder and HB.CastBarUnder(row.on) or 0
+	r:SetPoint("TOPLEFT", frames[row.on], "BOTTOMLEFT", 0, -3 - below)
+end
+
+-- the blocks under the frames again (their frame's cast bar came, went or moved)
+local function placeFrameRows()
+	for _, row in ipairs(ROWS) do
+		local r = rows[row.id]
+		if r and not row.posKey then placeRow(row, r) end
+	end
 end
 
 -- a window's own count, else as many icons to a line as fit under the frame
@@ -523,6 +533,7 @@ local function apply()
 	end
 	applyRows()
 	applyResources()
+	HB.Notify("UnitFramesPlaced")
 end
 
 -- ---------------------------------------------------------------- unlock
@@ -573,6 +584,11 @@ end
 function M:OnEnable()
 	auraSize()   -- fixes the icon size for this session
 	HB.UpdateUnitFrames = apply   -- setting changes reach the frames only while the part runs
+	-- the frame shown for a unit (id: "target", ...), nil while it is off
+	HB.UnitFrame = function(id)
+		local def = FRAME_OF[id]
+		return def and wanted(def) and frames[id] or nil
+	end
 	for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER",
 		"UNIT_NAME_UPDATE", "UNIT_LEVEL", "UNIT_CONNECTION", "UNIT_FACTION", "UNIT_CLASSIFICATION_CHANGED" }) do
 		self:RegisterEvent(event, paintUnit)
@@ -605,6 +621,7 @@ function M:OnEnable()
 	self:RegisterEvent("UPDATE_SHAPESHIFT_FORM", paintResources)
 	self:RegisterEvent("COMBO_TARGET_CHANGED", paintResources)
 	self:RegisterCallback("ProfileChanged", apply)
+	self:RegisterCallback("CastBarsPlaced", placeFrameRows)
 	-- the target of target has no events of its own: the game's frame polls it too
 	C_Timer.NewTicker(0.2, totTick)
 	for _, def in ipairs(FRAMES) do

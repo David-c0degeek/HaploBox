@@ -26,13 +26,15 @@ local M = HB.NewModule("castbars", {
 	},
 })
 
--- point: the default place while none is saved; blizzard(): the game's bar it replaces
+-- point: the default place while none is saved; under: the unit frame it sits right under
+-- instead while that frame shows and no place is saved (the frame's auras move below
+-- it, as in Shadowed Unit Frames); blizzard(): the game's bar it replaces
 local BARS = {
 	{ id = "player", unit = "player", key = "cbPlayer", posKey = "cbPlayerPos", title = "Your cast bar",
 		name = "HaploBoxPlayerCastBar", w = 240, h = 20, point = { "CENTER", 0, -240 },
 		blizzard = function() return PlayerCastingBarFrame end },
 	{ id = "target", unit = "target", key = "cbTarget", posKey = "cbTargetPos", title = "Target's cast bar",
-		name = "HaploBoxTargetCastBar", w = 230, h = 16, point = { "CENTER", 310, -230 },
+		name = "HaploBoxTargetCastBar", w = 230, h = 16, point = { "CENTER", 310, -230 }, under = "target",
 		blizzard = function() return TargetFrame and TargetFrame.spellbar end },
 	{ id = "focus", unit = "focus", key = "cbFocus", posKey = "cbFocusPos", title = "Focus's cast bar",
 		name = "HaploBoxFocusCastBar", w = 160, h = 14, point = { "CENTER", -290, -100 },
@@ -76,36 +78,58 @@ local function previewBar(b, def)
 	b:Show()
 end
 
+local GAP = 3   -- as far under its unit frame as the frame's auras sit
+
+-- the unit frame the bar sits under now, nil when it has a place of its own or none
+local function frameAbove(def)
+	if not (def.under and HB.db[def.key] and HB.UnitFrame) or HB.layout[def.posKey] then return nil end
+	return HB.UnitFrame(def.under)
+end
+
+local function place(def)
+	local b = bars[def.id]
+	if not b then return end
+	local f = frameAbove(def)
+	if f then
+		b:ClearAllPoints()
+		b:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -GAP)   -- its icon hangs off the left, inside the frame's width
+	else
+		HB.Unlock.PlaceWindow(b)
+	end
+end
+
+local function placeAll()
+	for _, def in ipairs(BARS) do place(def) end
+	HB.Notify("CastBarsPlaced")
+end
+
 local function apply()
 	for _, def in ipairs(BARS) do
 		local on = HB.db[def.key]
 		local b = bars[def.id] or ((on or previewing) and build(def))
 		if b then
-			HB.Unlock.PlaceWindow(b)
+			place(def)
 			if previewing then previewBar(b, def) else Kit.StopCast(b) show(def) end
 		end
 		if on then Kit.HideBlizzard(def.blizzard(), function() return M.enabled and HB.db[def.key] end) end
 	end
+	HB.Notify("CastBarsPlaced")
 end
 
 local function element(def)
-	local function place()
-		local b = bars[def.id]
-		if b then HB.Unlock.PlaceWindow(b) end
-	end
 	return {
 		title = def.title,
 		frame = function() return bars[def.id] end,
 		place = function(left, top)
 			HB.layout[def.posKey] = { left, top }
-			place()
+			placeAll()
 		end,
 		reset = function()
 			HB.layout[def.posKey] = nil
-			place()
+			placeAll()
 		end,
 		keys = { def.posKey },
-		apply = place,
+		apply = placeAll,
 		preview = function(on)
 			if previewing == on then return end
 			previewing = on
@@ -115,6 +139,14 @@ local function element(def)
 end
 
 function M:OnEnable()
+	-- the room a cast bar takes right under a unit frame (UnitFrames.lua puts the frame's
+	-- auras below it); 0 when none sits there
+	HB.CastBarUnder = function(id)
+		for _, def in ipairs(BARS) do
+			if def.under == id and frameAbove(def) then return def.h + GAP end
+		end
+		return 0
+	end
 	HB.UpdateCastBars = apply   -- setting changes reach the bars only while the part runs
 	for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED",
 		"UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START",
@@ -130,6 +162,7 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_FOCUS_CHANGED", function() unitChanged(BAR_OF.focus) end)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", apply)
 	self:RegisterCallback("ProfileChanged", apply)
+	self:RegisterCallback("UnitFramesPlaced", placeAll)
 	for _, def in ipairs(BARS) do HB.Unlock.Register("castbar-" .. def.id, element(def)) end
 	apply()
 end
