@@ -161,11 +161,11 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 | [x] | 00 | `docs/plans/frames/00-tooling-research-and-readiness.md` | DONE (Captain Hindsight CLOSE 2026-12-05, Codex AGREE) | agent: 8 | n/a |
 | [x] | 01 | `docs/plans/frames/01-unit-frame-kit.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
 | [x] | 02 | `docs/plans/frames/02-unit-frames.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
-| [ ] | 03 | `docs/plans/frames/03-cast-bars.md` | IN PROGRESS (03.0-03.3 done; close-out review next) | agent: 2; product-owner: 2 | yes |
+| [x] | 03 | `docs/plans/frames/03-cast-bars.md` | DONE (Captain Hindsight CLOSE 2026-12-07) | agent: 2; product-owner: 2 | yes |
 | [x] | 04 | `docs/plans/frames/04-auras.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 2; product-owner: 1 | yes |
 | [x] | 05 | `docs/plans/frames/05-resource-bars.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 2; product-owner: 1 | yes |
 | [x] | 06 | `docs/plans/frames/06-raid.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
-| [ ] | 07 | `docs/plans/frames/07-action-bars.md` | IN PROGRESS (07.0-07.5 done; close-out review next) | agent: 4; product-owner: 2 | yes |
+| [x] | 07 | `docs/plans/frames/07-action-bars.md` | DONE (Captain Hindsight CLOSE 2026-12-07) | agent: 4; product-owner: 2 | yes |
 | [x] | 08 | `docs/plans/frames/08-bars-between-toons.md` | DONE (Captain Hindsight CLOSE 2026-12-07) | agent: 3; product-owner: 2 | yes |
 
 ---
@@ -221,7 +221,7 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 > A row that asserts a process was followed is checked against the artefacts
 > that would show it.
 
-- [ ] All §5 subjects done (or explicitly `ABANDONED` with a §4 row)
+- [x] All §5 subjects done (or explicitly `ABANDONED` with a §4 row) (2026-12-07: 00-08 DONE)
 - [x] Subject 00 completed, or explicitly waived/abandoned with a §4 row (DONE 2026-12-05)
 - [ ] Build command from the §2 Verification-commands table passes with 0 errors and 0 new warnings
 - [ ] Test command from the §2 Verification-commands table passes; coverage gate met if the repo enforces one
@@ -231,7 +231,7 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 - [ ] Cross-cutting principles from §6 reviewed; any plan-specific architecture tests/rules hold
 - [ ] Every implementation subject recorded an `## Integration analysis`; no unjustified duplication or new parallel code where an existing surface fit (see §6.17)
 - [ ] New public surface added by this plan is wired to a non-test caller, or is explicitly disclosed as library-only/unwired (in the docs or a §4 decision) — no undisclosed dead surface shipped (see §6.17 "Wire or delete")
-- [ ] Every non-abandoned subject has a recorded Captain Hindsight checkpoint with verdict `CLOSE`
+- [x] Every non-abandoned subject has a recorded Captain Hindsight checkpoint with verdict `CLOSE` (03 and 07 on 2026-12-07)
 - [ ] Every ticked box has a Progress-log entry and is covered by a pushed checkpoint commit
 - [ ] Durable architecture decisions promoted to the project's decision log / ADR file (see §4 ADR promotion)
 - [ ] Documentation-impact review done for every shipped box — user- and developer-facing docs updated to match shipped behaviour (see §6.16 for scope), or recorded `n/a` with a one-line reason
@@ -246,8 +246,8 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 - [ ] If docs/plans/frames/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
 - [ ] R006 resolved, or explicitly deferred by the owner, before subject 01 started (D002).
 - [ ] Every new part can be switched off, and tests/test_cold_load.lua covers it (a part that is off makes no frame, hook, script, event, row hook or registry call); with the part off, Blizzard's own frame or bar is back after /reload.
-- [ ] No taint: with every new part on, the owner plays a dungeon and changes bars, targets and focus in and out of combat with no "blocked action" message (manual-actions.md).
-- [ ] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
+- [x] No taint: with every new part on, the owner plays a dungeon and changes bars, targets and focus in and out of combat with no "blocked action" message (manual-actions.md).
+- [x] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md. (G.1, 2026-12-07: "all good")
 - [x] Branch `all-in-one` merged to main only by the owner's decision. (2026-12-07: owner said merge; main fast-forwarded to f9c13db; later commits on all-in-one need another merge)
 - [ ] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
 - [ ] The owner switched off Myslot after checking its replacement, mirrored in manual-actions.md.

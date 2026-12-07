@@ -21,9 +21,17 @@ HaploBox action bars on the game's secure action buttons: the same action slots 
 - [x] **07.5** (product-owner) In a dungeon: bars, paging, pet and stance bars work in combat; the game's bars put away while their HaploBox bar is on and back when it goes off; the vehicle exit leaves an ordinary and a skinned vehicle and cuts a flight short, also in combat; in a skinned vehicle the micro menu stays on screen; switching the part off and /reload brings Blizzard's back.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+## Captain Hindsight (2026-12-07)
+**Sweep** (touched files: ActionBars.lua, tests/test_action_bars.lua, stubs for action slots and bindings, Options and Core option effects, README, code-rules): every local has a caller (lint 0 warnings); HB.UpdateActionBars has its Core caller; one button builder, one binding owner and one display updater keyed by slot, as the Integration analysis set; Blizzard's bars through K.HideBlizzard, no parallel hiding code. The whole-repo cleanup audit of 2026-12-07 covered these files too. No finding left.
+**Keep:** Bartender4's model throughout (Blizzard's slots and binding names, override click bindings re-set on UPDATE_BINDINGS and after combat, the page driver order, stance and pet bars on the game's own templates, button lock with Shift to drag); the secure template last in the template list; Auto Self Cast written out in the click wrap; per-bar buttons, rows and size with keys of left-out buttons still casting.
+**Fix before closing:** none.
+**Record:** PM-1..PM-5 calibration and CH-MISS-2, CH-MISS-3 (pre-mortem.md). Lessons already in lessons.md (template script order; Auto Self Cast on addon buttons).
+**Risk:** dragging a spell during combat (PM-5) was not met in game; tests only.
+**Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

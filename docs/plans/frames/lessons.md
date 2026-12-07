@@ -7,3 +7,5 @@ Append as they happen. Durable ones move to the roadmap's Program lessons at the
 - 2026-12-06 · Compare a new widget with the game's own template side by side before the owner check: the aura buttons worked but looked unlike the game's buff frame, which cost an extra owner round.
 - 2026-12-06 · A setting that needs a reload must live where the next login reads it first; test it across the automatic profile switch after login (CH-MISS-1).
 - 2026-12-07 (08 close-out): tests/run.py checks only how HB.Test entries are used, so a value only tests read can still sit on a part's own table (Loadout.MAX_TEXT did). A close-out sweep greps each exported name for a non-test caller.
+- 2026-12-07 (03 close-out): a probe's output can mislead: castprobe never printed "(secret)" because the duration object itself is not flagged secret, so it proved the timer call, not that the values were hidden. Read the API documentation's secret fields before deciding what a probe prints.
+- 2026-12-07 (03 close-out): a fixed default place under a block that wraps (aura lines) cannot clear it; anchor to the block's owner and order the pieces (frame, cast bar, auras) instead.

@@ -19,9 +19,17 @@ Cast and channel bars for the player, target and focus in the HaploBox look, pla
 - [x] **03.3** (product-owner) In game: casts, channels and interrupts show on all three bars; Blizzard's cast bar is gone while on.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+## Captain Hindsight (2026-12-07)
+**Sweep** (touched files: UnitKit.lua cast section, CastBars.lua, Indicators.lua row bar, UnitFrames.lua's HB.UnitFrame and row placement, Core.lua notify comment, README, code-rules): every local has a caller (lint 0 warnings); K.ShowCast, K.StopCast and K.CastBar serve both the cast bars and the team rows, one reader and one tick; HB.CastBarUnder, HB.UnitFrame and HB.UpdateCastBars each have a non-test caller; the placement goes through Unlock.PlaceWindow except the anchored target bar. CastProbe.lua and its TOC line removed once the channel sample came in (the 2026-12-07 cleanup audit's F5). No test-only value on a part's table. No finding left.
+**Keep:** one cast driver for every bar; hidden casts and channels on the game's own timer (UnitCastingDuration/UnitChannelDuration into SetTimerDuration on a child timer bar), never a guessed number; the flash only for the cast the bar showed (cast id; channels by interrupt or a stop naming the interrupter; hidden ones only while their cast is on); the game's cast bars hidden by K.HideBlizzard; the target bar under the target frame with its auras below (Shadowed Unit Frames' order).
+**Fix before closing:** none.
+**Record:** no pre-mortem for 03, no PM rows. Lesson: a probe's own output can mislead; "(secret)" never showed because the duration object itself is not flagged secret, so the probe proved the timer call works but not that the values were hidden; read the API documentation's secret fields before designing what a probe prints. Lesson: a fixed default place under a block that wraps (auras) cannot clear it; anchor to the block's owner and order the pieces instead.
+**Risk:** a cast or channel the game refuses to time still shows no bar (pcall-guarded); not met in game.
+**Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
