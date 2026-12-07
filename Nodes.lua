@@ -109,15 +109,11 @@ end
 
 -- The player's map, position (0..1) and the map's size in yards, or nil.
 local function playerPos()
-	if IsInInstance and IsInInstance() then return end
-	if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
-	local mapID = C_Map.GetBestMapForUnit("player")
+	local mapID, x, y = HB.Kit.PlayerMapPosition()
 	if not mapID then return end
-	local pos = C_Map.GetPlayerMapPosition(mapID, "player")
-	if not pos or not pos.x or not pos.y or (pos.x == 0 and pos.y == 0) then return end
 	local w, h = mapSize(mapID)
 	if not w then return end
-	return mapID, pos.x, pos.y, w, h
+	return mapID, x, y, w, h
 end
 
 -- Yards per minimap pixel, and the facing to rotate by (0 when the minimap is fixed).

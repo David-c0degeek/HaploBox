@@ -28,11 +28,19 @@ test("switched off (the default): the game's minimap is left alone", function()
 	HB.Unlock.Close()
 end)
 
-test("on: the minimap is square in the HaploBox frame, the game's frame parked, its buttons on the corners", function()
+test("on: the minimap is square in the HaploBox frame, the game's frame parked, its buttons round it", function()
 	start()
 	assert(taken(), "square minimap in the HaploBox frame")
-	eq(HaploBoxMinimap.width, 180, "default size")
-	eq(Minimap.width, 176, "the map inside the border")
+	eq(HaploBoxMinimap.height, 196, "default size")
+	eq(HaploBoxMinimap.width, 196 + 42, "and the strip of system buttons (two columns of 20) beside the map")
+	eq(Minimap.width, 192, "the map inside the border")
+	eq(Minimap.point[1] .. Minimap.point[3], "TOPLEFTTOPLEFT", "the map on the frame's left, the strip on its right")
+	local t = MinimapCluster.Tracking.point
+	eq(t[1] .. t[3], "TOPRIGHTTOPLEFT", "tracking outside the left edge")
+	eq(t[2], HaploBoxMinimap, "of the HaploBox frame")
+	eq(GameTimeFrame.point[2], MinimapCluster.Tracking, "the calendar below it")
+	eq(AddonCompartmentFrame.point[2], GameTimeFrame, "the addon compartment below that")
+	eq(MinimapCluster.IndicatorFrame.point[2], Minimap, "mail in the map's corner")
 	eq(HB.Kit.IsParked(MinimapCluster), true, "the game's minimap frame parked")
 	for _, f in ipairs({ MinimapCluster.Tracking, MinimapCluster.IndicatorFrame, GameTimeFrame, AddonCompartmentFrame }) do
 		eq(f:GetParent(), HaploBoxMinimap, "a game button moved onto the HaploBox minimap")
@@ -89,6 +97,18 @@ test("while Edit Mode is open nothing moves; it does when Edit Mode closes", fun
 	EditModeManagerFrame = nil
 end)
 
+test("coordinates: where the player stands on the zone's map, blank where the game gives none", function()
+	W.map = { id = 1429, x = 0.4567, y = 0.123 }
+	start()
+	local _, _, coords = HB.Test.MinimapTexts()
+	eq(coords.text, "45, 12", "x and y in hundredths")
+	W.map = nil
+	HB.UpdateMinimap()
+	eq(coords.text, "", "no position: blank")
+	HB.SetOption("mmCoords", false)
+	eq(coords:IsShown(), false, "switched off")
+end)
+
 test("clock and zone name: shown by their switches, the zone in the game's colours", function()
 	W.zone, W.pvp, W.clock = "Stormwind City", "sanctuary", "21:05"
 	start()
@@ -119,16 +139,16 @@ test("unlock mode moves and resizes it; the place and size stay in the layout", 
 	resize.start()
 	resize.drag(40, -10)
 	resize.stop()
-	eq(HB.layout.minimapSize, 220, "bigger by the larger move")
-	eq(HaploBoxMinimap.width, 220, "applied")
+	eq(HB.layout.minimapSize, 236, "bigger by the larger move")
+	eq(HaploBoxMinimap.height, 236, "applied")
 	resize.start()
 	resize.drag(-40, 0)
 	resize.stop()
-	eq(HB.layout.minimapSize, 180, "a drag to the left shrinks it")
+	eq(HB.layout.minimapSize, 196, "a drag to the left shrinks it")
 	resize.start()
 	resize.drag(0, 30)
 	resize.stop()
-	eq(HB.layout.minimapSize, 150, "and a drag up")
+	eq(HB.layout.minimapSize, 166, "and a drag up")
 	resize.start()
 	resize.drag(-1000, 0)
 	resize.stop()
@@ -148,22 +168,24 @@ test("system buttons: one per button the game offers, each clicking the game's o
 	start()
 	local b = sys("CharacterMicroButton")
 	eq(b:IsShown(), true, "character button shown")
-	eq(b.attrs.type, "click", "a secure click")
-	eq(b.attrs.clickbutton, CharacterMicroButton, "of the game's own button")
+	eq(b.attrs.type, "macro", "a secure macro")
+	eq(b.attrs.macrotext, "/click CharacterMicroButton", "that clicks the game's own button")
 	eq(b.scripts.OnClick, nil, "no HaploBox code runs on the click")
+	eq(b.normalTex.texture, "Interface\\AddOns\\HaploBox\\Media\\system-character", "HaploBox's own icon")
 	eq(sys("StoreMicroButton"), nil, "the shop is off by default")
+	eq(sys("HelpMicroButton"), nil, "and so is help")
 	eq(HB.Kit.IsParked(MicroMenuContainer), true, "the game's micro menu put away")
-	local p = sys("ProfessionMicroButton").point
-	eq(p[5], -22, "the next one below it")
+	eq(b.point[4] .. "," .. b.point[5], "2,-2", "the first at the strip's top")
+	eq(sys("ProfessionMicroButton").point[5], -22, "the next one below it")
 end)
 
 test("system buttons: a button the game does not offer stays away; each has its own switch", function()
 	HelpMicroButton = nil
-	start({ modules = { minimap = true }, mmSysSpellbook = false, mmSysStore = true })
+	start({ modules = { minimap = true }, mmSysSpellbook = false, mmSysStore = true, mmSysHelp = true })
 	eq(sys("HelpMicroButton"), nil, "not offered by the game: none")
 	eq(sys("SpellbookMicroButton"), nil, "switched off: none")
 	eq(sys("StoreMicroButton"), nil, "not offered here even when switched on")
-	eq(sys("TalentMicroButton").point[5], -44, "the third shown sits third")
+	eq(sys("TalentMicroButton").point[5], -42, "the third shown sits third")
 	HB.SetOption("mmSysTalent", false)
 	eq(sys("TalentMicroButton"):IsShown(), false, "switched off later: hidden")
 end)
@@ -181,7 +203,7 @@ test("system buttons wrap into another column beside a small map", function()
 	HB.UpdateMinimap()
 	local p = sys("QuestLogMicroButton").point   -- the sixth: 5 fit beside a 120 map
 	eq(p[4], 22, "second column")
-	eq(p[5], 0, "at the top")
+	eq(p[5], -2, "at the top")
 end)
 
 test("in combat the secure buttons wait, and a profile change does not move the frame", function()
@@ -218,30 +240,33 @@ test("in a vehicle with HaploBox's bars the micro menu still shows, and is put a
 	eq(HB.Kit.IsParked(MicroMenuContainer), true, "still put away")
 end)
 
-test("the default place keeps the system buttons on screen, one column or two", function()
+test("the tracking, calendar and addon buttons stay on screen beside the frame at either screen edge", function()
 	start()
-	local function rightEdge()
-		local p = HaploBoxMinimap.point   -- TOPRIGHT on UIParent's top right: x <= 0 is on screen
-		local columns = 0
-		for _, s in ipairs({ "CharacterMicroButton", "MainMenuMicroButton" }) do
-			local b = sys(s)
-			if b and b:IsShown() then columns = math.max(columns, b.point[4] / 22 + 1) end
-		end
-		return p[1], p[4] + columns * 22
-	end
-	local point, edge = rightEdge()
-	eq(point, "TOPRIGHT", "default: by the screen's top right")
-	assert(edge <= 0, "one column on screen, right edge at " .. edge)
-	HB.layout.minimapSize = 120
-	HB.UpdateMinimap()
-	point, edge = rightEdge()
-	eq(sys("MainMenuMicroButton").point[4], 44, "three columns beside a small map")
-	assert(edge <= 0, "every column on screen, right edge at " .. edge)
-	HB.SetOption("mmSystem", false)
-	eq(HaploBoxMinimap.point[4], -16, "no buttons: the map itself by the edge")
+	HB.Unlock.Open()
+	local el = HB.Test.UnlockMover("minimap").el
+	HB.layout.minimapPos = { 0, 700 }
+	el.apply()
+	local t = MinimapCluster.Tracking.point
+	eq(t[1] .. t[3], "TOPLEFTTOPRIGHT", "at the screen's left edge: outside the right edge")
+	eq(GameTimeFrame.point[1] .. GameTimeFrame.point[3], "TOPLEFTBOTTOMLEFT", "the calendar below it")
+	HB.layout.minimapPos = nil
+	el.apply()
+	t = MinimapCluster.Tracking.point
+	eq(t[1] .. t[3], "TOPRIGHTTOPLEFT", "by the screen's right edge: outside the left edge")
+	HB.Unlock.Close()
 end)
 
-test("the character button, drawn by the game as a portrait, gets a picture of its own", function()
+test("the strip holds every column of buttons, and goes with the buttons off", function()
 	start()
-	eq(sys("CharacterMicroButton").normalTex.texture, "Interface\\Icons\\INV_Misc_Head_Human_01", "a head icon")
+	eq(HaploBoxMinimap.point[1] .. HaploBoxMinimap.point[4], "TOPRIGHT-16", "default: by the screen's top right")
+	HB.layout.minimapSize = 120
+	HB.UpdateMinimap()
+	local b = sys("MainMenuMicroButton")
+	eq(b.point[4], 42, "three columns beside a small map")
+	local strip = b:GetParent()
+	eq(strip.width, 3 * 20 + 2, "the strip as wide as its columns")
+	eq(HaploBoxMinimap.width, 120 + strip.width, "inside the frame")
+	HB.SetOption("mmSystem", false)
+	eq(strip:IsShown(), false, "no buttons: no strip")
+	eq(HaploBoxMinimap.width, 120, "the frame just the map")
 end)

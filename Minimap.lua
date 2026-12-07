@@ -1,7 +1,8 @@
 -- The main-window minimap: the game's own minimap, square, in a HaploBox frame with the
--- clock at its top left and the zone name at its top centre; the game's tracking,
--- calendar, mail and addon-compartment buttons sit on its corners, and the system
--- buttons (character, spellbook, game menu...) run down its right side. While the part
+-- clock at its top left, the zone name at its top centre and the player's coordinates at
+-- its bottom; a strip of system buttons (character, spellbook, game menu...) down its
+-- right side; the game's tracking, calendar and addon-compartment buttons outside its
+-- left edge and its mail icon in the map's bottom right corner. While the part
 -- is on, the game's minimap frame (MinimapCluster, an Edit Mode frame) is parked under a
 -- hidden frame, and so is its micro menu while the system buttons are on. Moves wait
 -- until combat ends and Edit Mode is closed. Switched off, the game's minimap is back
@@ -10,27 +11,29 @@ local HB = HaploBox
 local Kit = HB.Kit
 
 -- the game's micro buttons, in its order, each with its own switch (key) and default
--- (icon: the art for a button the game draws without a texture name, its portrait button)
 local SYSTEM = {
-	{ "CharacterMicroButton", "Character", icon = "Interface\\Icons\\INV_Misc_Head_Human_01" }, { "ProfessionMicroButton", "Professions" },
+	{ "CharacterMicroButton", "Character" }, { "ProfessionMicroButton", "Professions" },
 	{ "SpellbookMicroButton", "Spellbook" }, { "TalentMicroButton", "Talents" },
 	{ "LegacyMicroButton", "Legacy" }, { "QuestLogMicroButton", "Quest log" },
 	{ "HousingMicroButton", "Housing" }, { "GuildMicroButton", "Guild and communities" },
 	{ "LFDMicroButton", "Group finder" }, { "CollectionsMicroButton", "Collections" },
-	{ "EJMicroButton", "Adventure guide" }, { "HelpMicroButton", "Help" },
+	{ "EJMicroButton", "Adventure guide" }, { "HelpMicroButton", "Help", off = true },
 	{ "StoreMicroButton", "Shop", off = true }, { "MainMenuMicroButton", "Game menu" },
 }
-local defaults = { mmClock = true, mmZone = true, mmSystem = true }
+local defaults = { mmClock = true, mmZone = true, mmCoords = true, mmSystem = true }
 local options = {
 	{ "mmClock", "toggle", "Clock on the minimap",
 		help = "Top left. Local or server time and 24-hour as the game's clock settings say; a click opens the game's alarm and stopwatch." },
 	{ "mmZone", "toggle", "Zone name on the minimap",
 		help = "Top centre, in the game's colour for the zone: friendly, contested, hostile or sanctuary." },
+	{ "mmCoords", "toggle", "Coordinates on the minimap",
+		help = "Bottom centre: where you stand on the zone's map, as the world map counts it. Blank where the game gives no position (most instances)." },
 	{ "mmSystem", "toggle", "System buttons beside the minimap",
-		help = "Down its right side, in place of the game's micro menu (put away while this is on). Each is the game's own button, clicked for you; which ones show is below." },
+		help = "A strip down its right side, in place of the game's micro menu (put away while this is on). Each clicks the game's own button, so it works as the game's does; which ones show is below." },
 }
 for _, s in ipairs(SYSTEM) do
-	s.key = "mmSys" .. s[1]:gsub("MicroButton$", "")
+	local short = s[1]:gsub("MicroButton$", "")
+	s.key, s.icon = "mmSys" .. short, "Interface\\AddOns\\HaploBox\\Media\\system-" .. short:lower()
 	defaults[s.key] = not s.off
 	options[#options + 1] = { s.key, "toggle", s[2] .. " button", help = "With the system buttons on; a button the game does not offer stays away." }
 end
@@ -43,7 +46,7 @@ local M = HB.NewModule("minimap", {
 })
 
 local SQUARE = "Interface\\Buttons\\WHITE8X8"
-local SIZE = 180
+local SIZE = 196   -- the default: room for ten system buttons down the strip
 local BOUNDS = HB.Profiles.MINIMAP
 local INSET = 2   -- the border round the map
 local NORMAL = { 1, 0.82, 0 }
@@ -53,10 +56,11 @@ local ZONE_COLOR = {
 	hostile = { 1, 0.1, 0.1 }, contested = { 1, 0.7, 0 },
 }
 
-local BUTTON, GAP = 20, 2
+local BUTTON, GAP = 18, 2   -- a system button and the space round it
 local EDGE = 16   -- the default place's distance from the screen's top right
+local TICK = 0.5   -- seconds between clock and coordinate updates
 
-local holder, clock, zone, system
+local holder, clock, zone, coords, system
 local sysButtons = {}   -- the game's button name -> its HaploBox button
 local owned = false   -- the map is in the HaploBox frame (until then the game's stays as it is)
 local sizing   -- unlock mode's resize in progress
@@ -71,33 +75,29 @@ local function mask()
 	if hybrid and hybrid.CircleMask then hybrid.CircleMask:SetTexture(SQUARE) end
 end
 
-local function seat(f, point, x, y)
+local function seat(f, point, relativeTo, relativePoint, x, y)
 	if not f then return end
 	f:SetParent(holder)
 	f:ClearAllPoints()
-	f:SetPoint(point, holder, point, x, y)
+	f:SetPoint(point, relativeTo, relativePoint, x, y)
 	f:SetFrameLevel(Minimap:GetFrameLevel() + 5)
 end
 
--- A secure button that clicks the game's own button: a click on it runs the game's button
--- in the game's secure code, so no HaploBox code opens a panel.
+-- A secure button that runs "/click" on the game's own button: the game's button runs as
+-- if clicked, so no HaploBox code opens a panel (the secure "click" action refuses the
+-- game's micro buttons).
 local function sysButton(s)
 	if sysButtons[s[1]] then return sysButtons[s[1]] end
 	local game = _G[s[1]]
 	local b = CreateFrame("Button", nil, system, "SecureActionButtonTemplate")
 	b:SetSize(BUTTON, BUTTON)
 	b:RegisterForClicks("AnyUp")
-	b:SetAttribute("type", "click")
-	b:SetAttribute("clickbutton", game)
-	if game.textureName then
-		local atlas = "UI-HUD-MicroMenu-" .. game.textureName
-		b:SetNormalAtlas(atlas .. "-Up")
-		b:SetPushedAtlas(atlas .. "-Down")
-		b:SetHighlightAtlas(atlas .. "-Mouseover")
-	else
-		b:SetNormalTexture(s.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-		b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-	end
+	b:SetAttribute("useOnKeyDown", false)
+	b:SetAttribute("type", "macro")
+	b:SetAttribute("macrotext", "/click " .. s[1])
+	b:SetNormalTexture(s.icon)
+	b:GetNormalTexture():SetVertexColor(0.8, 0.8, 0.8)
+	b:SetHighlightTexture(s.icon, "ADD")
 	b:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:SetText(game.tooltipText or s[2])
@@ -108,12 +108,12 @@ local function sysButton(s)
 	return b
 end
 
--- the shown buttons in a column down the map's right side, another column where the map
--- ends; the game's micro menu put away while they are on (out of combat, Edit Mode closed).
+-- the shown buttons in a column down the strip, another column where the map ends; the
+-- game's micro menu put away while they are on (out of combat, Edit Mode closed).
 -- Returns how many columns they take.
 local function layoutSystem()
 	local on = HB.db.mmSystem == true
-	local perColumn = math.max(1, math.floor((size() + GAP) / (BUTTON + GAP)))
+	local perColumn = math.max(1, math.floor((size() - GAP) / (BUTTON + GAP)))
 	local n = 0
 	for _, s in ipairs(SYSTEM) do
 		local game = _G[s[1]]
@@ -121,7 +121,7 @@ local function layoutSystem()
 		if on and HB.db[s.key] and game and game.layoutIndex then
 			local b = sysButton(s)
 			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", system, "TOPLEFT", math.floor(n / perColumn) * (BUTTON + GAP), -(n % perColumn) * (BUTTON + GAP))
+			b:SetPoint("TOPLEFT", system, "TOPLEFT", GAP + math.floor(n / perColumn) * (BUTTON + GAP), -GAP - (n % perColumn) * (BUTTON + GAP))
 			b:Show()
 			n = n + 1
 		elseif sysButtons[s[1]] then
@@ -136,23 +136,39 @@ end
 -- of combat, Edit Mode closed: the frame holds secure buttons)
 local function take()
 	local s = size()
-	-- the default place keeps the system buttons' columns on screen too
 	local columns = layoutSystem()
-	holder.defaultPoint = { "TOPRIGHT", -(EDGE + columns * (BUTTON + GAP)), -EDGE }
+	local strip = columns > 0 and columns * (BUTTON + GAP) + GAP or 0
+	system:SetWidth(math.max(strip, 1))
+	system:SetShown(columns > 0)
 	HB.Unlock.PlaceWindow(holder)
-	holder:SetSize(s, s)
+	holder:SetSize(s + strip, s)
 	Minimap:SetParent(holder)
 	Minimap:ClearAllPoints()
-	Minimap:SetPoint("CENTER", holder, "CENTER")
+	Minimap:SetPoint("TOPLEFT", holder, "TOPLEFT", INSET, -INSET)
 	Minimap:SetSize(s - 2 * INSET, s - 2 * INSET)
 	mask()
 	-- the round frame art goes; its textures only, so the compass still turns
 	for _, t in ipairs({ _G.MinimapCompassTexture, _G.MinimapCompassTextureUnderlay }) do t:SetAlpha(0) end
 	local c = MinimapCluster
-	seat(c.Tracking, "BOTTOMLEFT", 4, 4)
-	seat(c.IndicatorFrame, "BOTTOMRIGHT", -4, 4)
-	seat(_G.GameTimeFrame, "TOPRIGHT", -4, -4)
-	seat(_G.AddonCompartmentFrame, "TOPRIGHT", -4, -30)
+	-- outside the left edge, top down: tracking, calendar, addon compartment; outside the
+	-- right edge when the frame stands too close to the screen's left
+	local stack, wide = {}, 0
+	for _, f in ipairs({ c.Tracking or false, _G.GameTimeFrame or false, _G.AddonCompartmentFrame or false }) do
+		if f then
+			stack[#stack + 1] = f
+			wide = math.max(wide, f:GetWidth() or 0)
+		end
+	end
+	local l = HB.Unlock.RectOf(holder)
+	local side, edge, x = "RIGHT", "LEFT", -GAP
+	if l and l < wide + GAP then side, edge, x = "LEFT", "RIGHT", GAP end
+	local above
+	for _, f in ipairs(stack) do
+		if above then seat(f, "TOP" .. side, above, "BOTTOM" .. side, 0, -GAP)
+		else seat(f, "TOP" .. side, holder, "TOP" .. edge, x, 0) end
+		above = f
+	end
+	seat(c.IndicatorFrame, "BOTTOMRIGHT", Minimap, "BOTTOMRIGHT", -2, 2)
 	zone:SetWidth(s - 100)
 	if not owned then
 		owned = true
@@ -170,6 +186,8 @@ end
 
 local function tick()
 	if GameTime_GetTime then clock.text:SetText(GameTime_GetTime(false)) end
+	local _, x, y = Kit.PlayerMapPosition()
+	coords:SetText(x and string.format("%d, %d", x * 100, y * 100) or "")
 end
 
 local function paintZone()
@@ -181,7 +199,7 @@ end
 
 local function build()
 	holder = CreateFrame("Frame", "HaploBoxMinimap", UIParent)
-	holder.posKey = "minimapPos"
+	holder.posKey, holder.defaultPoint = "minimapPos", { "TOPRIGHT", -EDGE, -EDGE }
 	holder:SetFrameStrata("LOW")
 	HB.Style.Border(holder, "rowBg", "border")
 	-- the texts over the map, above the game's buttons
@@ -189,22 +207,29 @@ local function build()
 	over:SetAllPoints()
 	over:SetFrameLevel(Minimap:GetFrameLevel() + 10)
 	clock = CreateFrame("Button", nil, over)
-	clock:SetSize(44, 16)
-	clock:SetPoint("TOPLEFT", 4, -4)
+	clock:SetSize(50, 18)
+	clock:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 4, -4)
 	clock.text = clock:CreateFontString(nil, "OVERLAY")
 	clock.text:SetPoint("LEFT")
-	HB.Style.SetFont(clock.text, 12, "OUTLINE")
+	HB.Style.SetFont(clock.text, 14, "OUTLINE")
+	clock.text:SetTextColor(1, 1, 1)
 	clock:SetScript("OnClick", function() if TimeManager_Toggle then TimeManager_Toggle() end end)
 	local elapsed = 0
-	clock:SetScript("OnUpdate", function(_, dt)
+	over:SetScript("OnUpdate", function(_, dt)
 		elapsed = elapsed + dt
-		if elapsed >= 1 then elapsed = 0 tick() end
+		if elapsed >= TICK then elapsed = 0 tick() end
 	end)
+	coords = over:CreateFontString(nil, "OVERLAY")
+	coords:SetPoint("BOTTOM", Minimap, "BOTTOM", 0, 6)
+	HB.Style.SetFont(coords, 12, "OUTLINE")
+	coords:SetTextColor(1, 1, 1)
+	-- the strip down the right side, the map's border round it too
 	system = CreateFrame("Frame", nil, holder)
-	system:SetSize(1, 1)
-	system:SetPoint("TOPLEFT", holder, "TOPRIGHT", GAP, 0)
+	system:SetPoint("TOPRIGHT")
+	system:SetPoint("BOTTOMRIGHT")
+	HB.Style.Border(system, "bg", "border")
 	zone = over:CreateFontString(nil, "OVERLAY")
-	zone:SetPoint("TOP", 0, -6)
+	zone:SetPoint("TOP", Minimap, "TOP", 0, -6)
 	zone:SetWordWrap(false)
 	HB.Style.SetFont(zone, 12, "OUTLINE")
 end
@@ -212,6 +237,7 @@ end
 local function apply()
 	clock:SetShown(HB.db.mmClock == true)
 	zone:SetShown(HB.db.mmZone == true)
+	coords:SetShown(HB.db.mmCoords == true)
 	tick()
 	paintZone()
 	Kit.WhenSafe("minimap", take)
@@ -258,7 +284,7 @@ local function element()
 	}
 end
 
-function HB.Test.MinimapTexts() return clock, zone end
+function HB.Test.MinimapTexts() return clock, zone, coords end
 function HB.Test.MinimapSystemButton(name) return sysButtons[name] end
 
 function M:OnEnable()
