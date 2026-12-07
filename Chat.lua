@@ -1,0 +1,339 @@
+-- Chat: the game's chat windows in the HaploBox look, and tools for them. The game's
+-- frames keep doing the work (every channel, whisper, link, filter and its settings
+-- window); HaploBox only changes how they look and a few of their settings. It writes no
+-- field and sets no script on the game's chat frames, tabs or edit boxes (a typed
+-- secure command such as /target runs from the edit box and must stay untainted): only
+-- widget methods, post-hooks and HaploBox's own frames.
+--   * Look: a HaploBox background behind each window and its edit box, the game's
+--     textures hidden, the chat buttons put away.
+--   * Tools: no fade, whispers and channels not sticky, arrow keys without Alt, the edit
+--     box on top, a copy window with search, and the main window's lines kept across a
+--     /reload.
+-- Each has its own switch; new and reused whisper windows get the same.
+local HB = HaploBox
+local S = HB.Style
+local secret = HB.secret
+
+local M = HB.NewModule("chat", {
+	title = "Chat",
+	default = false,
+	defaults = { chatSkin = true, chatButtons = true, chatNoFade = true, chatNoSticky = true,
+		chatArrows = true, chatEditTop = false, chatCopy = true, chatHistory = true },
+	options = {
+		chat = {
+			{ "chatSkin", "toggle", "HaploBox look for the chat windows", help = "A HaploBox background behind each chat window, its tabs and its edit box in place of the game's." },
+			{ "chatButtons", "toggle", "Hide the chat buttons", help = "The chat menu, voice, social and minimize buttons beside the chat. The chat menu is still on a right click of a tab." },
+			{ "chatNoFade", "toggle", "Chat never fades", help = "Lines stay in the window instead of fading out after a while." },
+			{ "chatNoSticky", "toggle", "Whispers and channels not sticky", help = "Opening the chat box starts in say (or the last party, raid or guild chat) instead of the last whisper or channel." },
+			{ "chatArrows", "toggle", "Arrow keys move in the chat box", help = "Left and right move the cursor without holding Alt; up and down still go through what you typed before." },
+			{ "chatEditTop", "toggle", "Chat box above the chat window", help = "The box you type in sits above the tabs instead of under the window." },
+			{ "chatCopy", "toggle", "Copy button on the chat windows", help = "Opens the window's lines as text you can search, select and copy." },
+			{ "chatHistory", "toggle", "Keep the chat across /reload", help = "The main chat window's last 256 lines come back after a /reload (hidden names and Battle.net names are left out)." },
+		},
+	},
+})
+
+local KEEP = 256
+local SEPARATOR = "|cff999999-- chat from before the /reload --|r"
+local STICKY = { "WHISPER", "BN_WHISPER", "CHANNEL" }   -- the only sticky values that are safe to change
+local BUTTONS = { "ChatFrameMenuButton", "ChatFrameChannelButton", "QuickJoinToastButton" }
+local TAB_TEXTURES = { "Left", "Middle", "Right", "ActiveLeft", "ActiveMiddle", "ActiveRight",
+	"HighlightLeft", "HighlightMiddle", "HighlightRight" }
+local EDIT_TEXTURES = { "Left", "Right", "Mid", "FocusLeft", "FocusRight", "FocusMid" }
+
+local skins = {}       -- chat frame -> HaploBox's backgrounds for it (window, edit box)
+local copies = {}      -- chat frame -> its copy button
+local hooked = {}      -- chat frames whose OnShow is post-hooked
+local fading = {}      -- chat frame -> the game's fading before HaploBox changed it
+local arrows = {}      -- edit box -> the game's Alt-arrow mode before HaploBox changed it
+local parents = {}     -- a put-away button -> its parent
+local sticky = {}      -- chat type -> the game's sticky value
+local tabFonts = {}    -- tab text -> the game's font object before HaploBox's font
+local hidden          -- the parent of put-away buttons, made when first needed
+local copyWindow
+
+local function eachFrame(fn)
+	for _, name in ipairs(CHAT_FRAMES or {}) do
+		local f = _G[name]
+		if f then fn(f, name) end
+	end
+end
+
+-- ---------------------------------------------------------------- look
+local function region(name) return name and _G[name] end
+
+local function look(f, name, on)
+	local own = skins[f]
+	if not on and not own then return end   -- never skinned: the game's look untouched
+	if not own then
+		own = {}
+		own.bg = CreateFrame("Frame", nil, f)
+		own.bg:SetPoint("TOPLEFT", f, "TOPLEFT", -4, 4)
+		own.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 4, -4)
+		own.bg:SetFrameLevel(math.max(0, (f:GetFrameLevel() or 1) - 1))
+		S.Border(own.bg, "bg", "border")
+		local eb = f.editBox
+		if eb then
+			own.edit = CreateFrame("Frame", nil, eb)
+			own.edit:SetPoint("TOPLEFT", eb, "TOPLEFT", 4, -6)
+			own.edit:SetPoint("BOTTOMRIGHT", eb, "BOTTOMRIGHT", -4, 6)
+			own.edit:SetFrameLevel(math.max(0, (eb:GetFrameLevel() or 1) - 1))
+			S.Border(own.edit, "footer", "border")
+		end
+		skins[f] = own
+	end
+	own.bg:SetShown(on)
+	if own.edit then own.edit:SetShown(on) end
+	-- a hidden texture is left alone by the game's fades; the alpha ones the game only shows and hides
+	for _, suffix in ipairs(CHAT_FRAME_TEXTURES or {}) do
+		local t = region(name .. suffix)
+		if t then t:SetShown(not on) end
+	end
+	local tab = region(name .. "Tab")
+	if tab then
+		for _, key in ipairs(TAB_TEXTURES) do
+			local t = tab[key]
+			if t then t:SetAlpha(on and 0 or 1) end
+		end
+		local text = tab.Text
+		if text and on then
+			if tabFonts[text] == nil then tabFonts[text] = text.GetFontObject and text:GetFontObject() or false end
+			S.SetFont(text, 11, "OUTLINE")
+		elseif text and tabFonts[text] ~= nil then
+			local object = tabFonts[text]
+			if object and object.GetName and object:GetName() then S.UseFontObject(text, object:GetName()) end
+			tabFonts[text] = nil
+		end
+	end
+	for _, suffix in ipairs(EDIT_TEXTURES) do
+		local t = region(name .. "EditBox" .. suffix)
+		if t then t:SetAlpha(on and 0 or 1) end
+	end
+end
+
+local function putAway(b, on)
+	if not b then return end
+	if on and not parents[b] then
+		if not hidden then
+			hidden = CreateFrame("Frame")
+			hidden:Hide()
+		end
+		parents[b] = b:GetParent() or UIParent
+		b:SetParent(hidden)
+	elseif not on and parents[b] then
+		b:SetParent(parents[b])
+		parents[b] = nil
+	end
+end
+
+-- ---------------------------------------------------------------- tools
+local function placeEditBox(f)
+	local eb = f.editBox
+	if not eb then return end
+	eb:ClearAllPoints()
+	if HB.db.chatEditTop then
+		eb:SetPoint("BOTTOMLEFT", f, "TOPLEFT", -5, 24)
+	else
+		eb:SetPoint("TOPLEFT", f, "BOTTOMLEFT", -5, -2)   -- the game's own place
+	end
+	if f.ScrollBar then eb:SetPoint("RIGHT", f.ScrollBar, "RIGHT", 8, 0) end
+end
+
+local function tools(f)
+	if HB.db.chatNoFade then
+		if fading[f] == nil and f.GetFading then fading[f] = f:GetFading() and true or false end
+		f:SetFading(false)
+	elseif fading[f] ~= nil then
+		f:SetFading(fading[f])
+		fading[f] = nil
+	end
+	local eb = f.editBox
+	if eb and eb.SetAltArrowKeyMode then
+		if HB.db.chatArrows then
+			if arrows[eb] == nil then
+				local mode = true
+				if eb.GetAltArrowKeyMode then mode = eb:GetAltArrowKeyMode() == true end
+				arrows[eb] = mode
+			end
+			eb:SetAltArrowKeyMode(false)
+		elseif arrows[eb] ~= nil then
+			eb:SetAltArrowKeyMode(arrows[eb])
+			arrows[eb] = nil
+		end
+	end
+	placeEditBox(f)
+end
+
+local function stickyTypes()
+	if not ChatTypeInfo then return end
+	for _, t in ipairs(STICKY) do
+		local info = ChatTypeInfo[t]
+		if info then
+			if HB.db.chatNoSticky then
+				if sticky[t] == nil then sticky[t] = info.sticky or false end
+				info.sticky = 0
+			elseif sticky[t] ~= nil then
+				info.sticky = sticky[t] or nil
+				sticky[t] = nil
+			end
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- copy
+-- a line as plain text: no colours, icons or link codes, the link's own text kept
+local function plain(text)
+	return (text:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|H.-|h(.-)|h", "%1")
+		:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|K.-|k", "?"))
+end
+
+-- the window's readable lines, oldest first; a hidden (secret) line is left out
+local function readLines(f)
+	local out = {}
+	local ok, n = pcall(f.GetNumMessages, f)
+	if not ok or secret(n) or type(n) ~= "number" then return out end
+	for i = 1, n do
+		local got, text, r, g, b = pcall(f.GetMessageInfo, f, i)
+		if got and type(text) == "string" and not secret(text) then
+			out[#out + 1] = { text = text, r = not secret(r) and r or nil, g = not secret(g) and g or nil, b = not secret(b) and b or nil }
+		end
+	end
+	return out
+end
+
+local function fillCopy()
+	local w = copyWindow
+	local find = (w.search:GetText() or ""):lower()
+	local shown = {}
+	for _, l in ipairs(readLines(w.source)) do
+		local text = plain(l.text)
+		if find == "" or text:lower():find(find, 1, true) then shown[#shown + 1] = text end
+	end
+	w.text:SetText(table.concat(shown, "\n"))
+end
+
+local function openCopy(f)
+	if not copyWindow then
+		local w = CreateFrame("Frame", "HaploBoxChatCopy", UIParent)
+		w:SetSize(560, 420)
+		w:SetPoint("CENTER")
+		w:SetFrameStrata("DIALOG")
+		w:SetToplevel(true)
+		w:SetClampedToScreen(true)
+		w:SetMovable(true)
+		w:EnableMouse(true)
+		w:RegisterForDrag("LeftButton")
+		w:SetScript("OnDragStart", w.StartMoving)
+		w:SetScript("OnDragStop", w.StopMovingOrSizing)
+		S.Border(w, "bg", "border")
+		local title = w:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
+		title:SetPoint("TOPLEFT", 14, -11)
+		title:SetText("Copy chat")
+		local close = HB.UI.Button(w, "X", 24, 24)
+		close:SetPoint("TOPRIGHT", -8, -8)
+		close:SetScript("OnClick", function() w:Hide() end)
+		w.search = HB.UI.Input(w, 240, "search")
+		w.search:SetPoint("TOPLEFT", 14, -40)
+		w.search:SetSize(240, 22)
+		w.search:SetScript("OnTextChanged", fillCopy)
+		w.search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+		local area = HB.UI.ScrollArea(w)
+		area:SetPoint("TOPLEFT", 14, -72)
+		area:SetPoint("BOTTOMRIGHT", -24, 14)
+		w.text = CreateFrame("EditBox", nil, area)
+		w.text:SetMultiLine(true)
+		w.text:SetAutoFocus(false)
+		w.text:SetFontObject("HaploBoxGameFontHighlight")
+		w.text:SetWidth(510)
+		w.text:SetScript("OnEscapePressed", function() w:Hide() end)
+		area:SetScrollChild(w.text)
+		if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxChatCopy") end
+		copyWindow = w
+	end
+	copyWindow.source = f
+	copyWindow.search:SetText("")
+	fillCopy()
+	copyWindow:Show()
+end
+
+local function copyButton(f, on)
+	if on and not copies[f] then
+		local b = CreateFrame("Button", nil, f)
+		b:SetSize(18, 18)
+		b:SetPoint("TOPRIGHT", f, "TOPRIGHT", 2, 2)
+		b:SetAlpha(0.4)
+		local icon = b:CreateTexture(nil, "ARTWORK")
+		icon:SetAllPoints()
+		icon:SetAtlas("communities-icon-notification")
+		b:SetScript("OnEnter", function(self)
+			self:SetAlpha(1)
+			GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+			GameTooltip:SetText("Copy chat")
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function(self)
+			self:SetAlpha(0.4)
+			GameTooltip:Hide()
+		end)
+		b:SetScript("OnClick", function() openCopy(f) end)
+		copies[f] = b
+	end
+	if copies[f] then copies[f]:SetShown(on) end
+end
+
+-- ---------------------------------------------------------------- history
+local function saveHistory()
+	if not HB.db.chatHistory or not ChatFrame1 then return end
+	local lines = readLines(ChatFrame1)
+	local keep = {}
+	for i = math.max(1, #lines - KEEP + 1), #lines do
+		local l = lines[i]
+		if not l.text:find("|K", 1, true) and l.text ~= SEPARATOR then keep[#keep + 1] = { l.text, l.r, l.g, l.b } end
+	end
+	HaploBoxCharDB.chatHistory = keep
+end
+
+local function restoreHistory(isReload)
+	local saved = HaploBoxCharDB.chatHistory
+	HaploBoxCharDB.chatHistory = nil
+	if not (isReload and HB.db.chatHistory and type(saved) == "table" and #saved > 0 and ChatFrame1) then return end
+	for _, l in ipairs(saved) do
+		if type(l[1]) == "string" then ChatFrame1:AddMessage(l[1], l[2], l[3], l[4]) end
+	end
+	ChatFrame1:AddMessage(SEPARATOR)
+end
+
+-- ---------------------------------------------------------------- applying
+local function apply(f, name)
+	look(f, name, HB.db.chatSkin == true)
+	copyButton(f, HB.db.chatCopy == true)
+	tools(f)
+	putAway(f.buttonFrame, HB.db.chatButtons == true)
+	if not hooked[f] then
+		hooked[f] = true
+		-- a reused whisper window gets the game's settings copied again before it shows
+		f:HookScript("OnShow", function(self) apply(self, name) end)
+	end
+end
+
+local function applyAll()
+	eachFrame(apply)
+	for _, b in ipairs(BUTTONS) do putAway(_G[b], HB.db.chatButtons == true) end
+	stickyTypes()
+end
+
+function HB.Test.ChatCopy() return copyWindow end
+function HB.Test.ChatOwn(f) return skins[f], copies[f] end
+function HB.Test.ChatOpenCopy(f) openCopy(f) end
+
+function M:OnEnable()
+	self:RegisterEvent("UPDATE_CHAT_WINDOWS", applyAll)
+	self:RegisterEvent("UPDATE_FLOATING_CHAT_WINDOWS", applyAll)
+	-- the saved lines are taken on the first loading screen, so later ones find none
+	self:RegisterEvent("PLAYER_ENTERING_WORLD", function(_, isReload) restoreHistory(isReload == true) end)
+	self:RegisterEvent("PLAYER_LOGOUT", saveHistory)
+	HB.UpdateChat = applyAll
+	self:RegisterCallback("ProfileChanged", applyAll)
+	self:RegisterSlash("copy", function() openCopy(SELECTED_CHAT_FRAME or ChatFrame1) end, "- copy the chat window's lines")
+	applyAll()
+end

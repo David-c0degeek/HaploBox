@@ -1,0 +1,218 @@
+-- Chat: the game's chat windows in HaploBox's look, and tools for them.
+
+-- The game's chat windows, each wrapped so that any field write or SetScript on the
+-- frame, its tab or its edit box fails the test (a typed /target runs from the edit
+-- box; insecure writes there would taint it). Widget methods go to the real table.
+local trapped = {}
+local function trap(real, label)
+	local proxy = {}
+	setmetatable(proxy, {
+		__index = function(_, k)
+			if k == "SetScript" then return function() error("SetScript on the game's " .. label) end end
+			local v = real[k]
+			if type(v) == "function" then
+				return function(self, ...) if self == proxy then self = real end return v(self, ...) end
+			end
+			return v
+		end,
+		__newindex = function(_, k) error("field " .. tostring(k) .. " written on the game's " .. label) end,
+	})
+	trapped[proxy] = real
+	return proxy
+end
+
+local function texture() local t = CreateFrame("Frame") t.shown = true return t end
+
+local function chatWindow(n, opts)
+	opts = opts or {}
+	local name = "ChatFrame" .. n
+	local f = CreateFrame("Frame")
+	f.lines, f.fade = {}, true
+	f.ScrollBar = CreateFrame("Frame")
+	f.SetFading = function(self, v) self.fade = v end
+	f.GetFading = function(self) return self.fade end
+	f.AddMessage = function(self, text, r, g, b) table.insert(self.lines, { text, r, g, b }) end
+	f.GetNumMessages = function(self) return #self.lines end
+	f.GetMessageInfo = function(self, i) local l = self.lines[i] return l[1], l[2], l[3], l[4] end
+	f.Clear = function(self) self.lines = {} end
+	f.buttonFrame = CreateFrame("Frame")
+	f.buttonFrame.parentFrame = f
+	for _, s in ipairs(CHAT_FRAME_TEXTURES) do _G[name .. s] = texture() end
+	local tab = CreateFrame("Frame")
+	for _, k in ipairs({ "Left", "Middle", "Right", "ActiveLeft", "ActiveMiddle", "ActiveRight",
+		"HighlightLeft", "HighlightMiddle", "HighlightRight" }) do tab[k] = texture() end
+	tab.Text = CreateFrame("Frame")
+	_G[name .. "Tab"] = trap(tab, "tab")
+	local eb = CreateFrame("Frame")
+	eb.altArrows = opts.altArrows ~= false
+	eb.ClearAllPoints = function(self) self.pts = {} end
+	eb.SetPoint = function(self, ...) self.pts = self.pts or {} table.insert(self.pts, { ... }) end
+	eb.SetAltArrowKeyMode = function(self, v) self.altArrows = v end
+	eb.GetAltArrowKeyMode = function(self) return self.altArrows end
+	for _, s in ipairs({ "Left", "Right", "Mid", "FocusLeft", "FocusRight", "FocusMid" }) do _G[name .. "EditBox" .. s] = texture() end
+	f.editBox = trap(eb, "edit box")
+	local proxy = trap(f, "chat frame")
+	_G[name] = proxy
+	if not opts.later then table.insert(CHAT_FRAMES, name) end
+	return proxy
+end
+
+local function real(p) return trapped[p] end
+
+local function start(db, opts)
+	opts = opts or {}
+	CHAT_FRAME_TEXTURES = { "Background", "TopLeftTexture", "ButtonFrameBackground" }
+	CHAT_FRAMES = {}
+	ChatTypeInfo = { WHISPER = { sticky = 1 }, BN_WHISPER = { sticky = 1 }, CHANNEL = { sticky = 1 }, SAY = { sticky = 1 } }
+	chatWindow(1, opts)
+	chatWindow(2, opts)
+	ChatFrameMenuButton = CreateFrame("Frame")
+	ChatFrameMenuButton.parentFrame = UIParent
+	db = db or {}
+	if db.modules == nil then db.modules = { chat = true } end
+	HaploBoxCharDB = opts.char or {}
+	login(db, standardTeam("Haplo"))
+end
+
+-- what the game does: fade the shown chat textures in on mouse-over, and show the
+-- selected tab's and the focused edit box's textures
+local function gameFades(n)
+	for _, s in ipairs(CHAT_FRAME_TEXTURES) do
+		local t = _G["ChatFrame" .. n .. s]
+		if t:IsShown() then t:SetAlpha(1) end
+	end
+	local tab = real(_G["ChatFrame" .. n .. "Tab"])
+	tab.ActiveLeft:Show()
+	_G["ChatFrame" .. n .. "EditBoxFocusLeft"]:Show()
+end
+
+test("switched off (the default): the game's chat is left alone", function()
+	start({ modules = {} })
+	eq(HB.GetModule("chat").enabled, false, "off by default")
+	eq(ChatFrame1Background:IsShown(), true, "the game's background")
+	eq(real(ChatFrame1).fade, true, "still fades")
+	eq(ChatTypeInfo.WHISPER.sticky, 1, "whispers sticky")
+end)
+
+test("the look: the game's textures hidden, a HaploBox background, and the game's fades and tab changes do not bring them back", function()
+	start()
+	eq(ChatFrame1Background:IsShown(), false, "the game's background hidden")
+	eq(ChatFrame2TopLeftTexture:IsShown(), false, "on every window")
+	eq(HB.Test.ChatOwn(ChatFrame1).bg:IsShown(), true, "HaploBox's background")
+	gameFades(1)
+	eq(ChatFrame1Background:IsShown(), false, "a fade skips the hidden texture")
+	eq(real(ChatFrame1Tab).ActiveLeft.alpha, 0, "the selected tab's texture shown by the game stays invisible")
+	eq(ChatFrame1EditBoxFocusLeft.alpha, 0, "the focused edit box's texture too")
+	HB.SetOption("chatSkin", false)
+	eq(ChatFrame1Background:IsShown(), true, "switched off: the game's look back")
+	eq(real(ChatFrame1Tab).ActiveLeft.alpha, 1, "tab textures back")
+	eq(HB.Test.ChatOwn(ChatFrame1).bg:IsShown(), false, "HaploBox's background gone")
+end)
+
+test("the chat buttons are put away and come back", function()
+	start()
+	eq(ChatFrameMenuButton:GetParent() ~= UIParent, true, "the chat menu button put away")
+	eq(real(ChatFrame1).buttonFrame:GetParent() ~= real(ChatFrame1), true, "the button frame too")
+	HB.SetOption("chatButtons", false)
+	eq(ChatFrameMenuButton:GetParent(), UIParent, "back")
+	eq(real(ChatFrame1).buttonFrame:GetParent(), real(ChatFrame1), "back on its window")
+end)
+
+test("tools: no fade, arrow keys, not sticky, each switched back to the game's", function()
+	start(nil, { altArrows = false })
+	eq(real(ChatFrame1).fade, false, "no fade")
+	eq(real(real(ChatFrame1).editBox).altArrows, false, "arrow keys without Alt")
+	eq(ChatTypeInfo.WHISPER.sticky, 0, "whispers not sticky")
+	eq(ChatTypeInfo.CHANNEL.sticky, 0, "channels not sticky")
+	eq(ChatTypeInfo.SAY.sticky, 1, "say left alone")
+	HB.SetOption("chatNoFade", false)
+	HB.SetOption("chatArrows", false)
+	HB.SetOption("chatNoSticky", false)
+	eq(real(ChatFrame1).fade, true, "fades again")
+	eq(real(real(ChatFrame1).editBox).altArrows, false, "the game's own mode back (it was off)")
+	eq(ChatTypeInfo.WHISPER.sticky, 1, "sticky again")
+end)
+
+test("the chat box above the window, and back under it", function()
+	start({ chatEditTop = true })
+	local eb = real(real(ChatFrame1).editBox)
+	eq(eb.pts[1][1] .. " " .. eb.pts[1][3], "BOTTOMLEFT TOPLEFT", "above the window")
+	eq(eb.pts[2][1], "RIGHT", "the right edge on the scroll bar")
+	HB.SetOption("chatEditTop", false)
+	eq(eb.pts[1][1] .. " " .. eb.pts[1][3], "TOPLEFT BOTTOMLEFT", "under the window, the game's place")
+	eq(#eb.pts, 2, "two anchors, as the game's")
+end)
+
+test("a new whisper window and a reused one get the look and the tools", function()
+	start()
+	local w = chatWindow(11, { later = true })
+	table.insert(CHAT_FRAMES, "ChatFrame11")
+	fire("UPDATE_CHAT_WINDOWS")
+	eq(ChatFrame11Background:IsShown(), false, "a new window: the look")
+	eq(real(w).fade, false, "and no fade")
+	-- the game reuses it: it copies its settings again, then shows it
+	real(w):Hide()
+	real(w).fade = true
+	ChatFrame11Background:Show()
+	for _, fn in ipairs(real(w).hooks.OnShow) do fn(w) end
+	eq(real(w).fade, false, "reused: no fade again")
+	eq(ChatFrame11Background:IsShown(), false, "and the look again")
+end)
+
+test("the copy window: the lines as plain text, searchable; hidden lines left out", function()
+	start()
+	local f = real(ChatFrame1)
+	f.lines = {
+		{ "|cffff0000[Guild]|r |Hplayer:Aya|h[Aya]|h: hello" },
+		{ "hidden line" },
+		{ "[Party] |T123:0|tpull now" },
+	}
+	W.secrets = { ["hidden line"] = true }
+	HB.Test.ChatOpenCopy(ChatFrame1)
+	local w = HB.Test.ChatCopy()
+	eq(w.text:GetText(), "[Guild] [Aya]: hello\n[Party] pull now", "plain lines, the hidden one left out")
+	w.search:SetText("PULL")
+	w.search.scripts.OnTextChanged(w.search)
+	eq(w.text:GetText(), "[Party] pull now", "search ignores case")
+	HB.SetOption("chatCopy", false)
+	eq(select(2, HB.Test.ChatOwn(ChatFrame1)):IsShown(), false, "the copy button switched off")
+end)
+
+test("history: the main window's lines come back once after a /reload, without hidden or Battle.net names", function()
+	start()
+	local f = real(ChatFrame1)
+	f.lines = { { "one", 1, 1, 1 }, { "hidden line" }, { "|Kq12|k: hi" }, { "two" } }
+	W.secrets = { ["hidden line"] = true }
+	fire("PLAYER_LOGOUT")
+	eq(#HaploBoxCharDB.chatHistory, 2, "two lines kept")
+	local saved = HaploBoxCharDB.chatHistory
+	start(nil, { char = { chatHistory = saved } })
+	fire("PLAYER_ENTERING_WORLD", false, true)
+	local lines = real(ChatFrame1).lines
+	eq(lines[1][1], "one", "restored")
+	eq(lines[2][1], "two", "in order")
+	eq(#lines, 3, "and a separator")
+	fire("PLAYER_ENTERING_WORLD", false, false)
+	eq(#real(ChatFrame1).lines, 3, "a loading screen restores nothing again")
+	-- a second /reload: the separator is not kept, so only one shows
+	fire("PLAYER_LOGOUT")
+	eq(#HaploBoxCharDB.chatHistory, 2, "the separator is not saved")
+end)
+
+test("a fresh login does not bring back the last session's chat", function()
+	start(nil, { char = { chatHistory = { { "old" } } } })
+	fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(#real(ChatFrame1).lines, 0, "nothing restored")
+	eq(HaploBoxCharDB.chatHistory, nil, "and forgotten")
+end)
+
+test("tools without the look: the game's textures untouched, and the look can be switched on later", function()
+	start({ chatSkin = false })
+	eq(ChatFrame1Background:IsShown(), true, "the game's background")
+	eq(real(ChatFrame1Tab).ActiveLeft.alpha, nil, "tab textures never touched")
+	HB.UpdateChat()
+	eq(real(ChatFrame1).fade, false, "a refresh keeps the tools")
+	HB.SetOption("chatSkin", true)
+	eq(ChatFrame1Background:IsShown(), false, "switched on: the look")
+	eq(HB.Test.ChatOwn(ChatFrame1).bg:IsShown(), true, "with HaploBox's background")
+end)

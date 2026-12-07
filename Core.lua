@@ -1799,6 +1799,7 @@ function HB.OptionEffects(key, value)
 	if key:match("^buffs") and HB.UpdateBuffs then HB.UpdateBuffs() end
 	if key:match("^mb") and HB.UpdateButtonBag then HB.UpdateButtonBag() end
 	if key:match("^db") and HB.UpdateDataBars then HB.UpdateDataBars() end
+	if key:match("^chat") and HB.UpdateChat then HB.UpdateChat() end
 	if key:match("^ab") and HB.UpdateActionBars then HB.UpdateActionBars() end
 	if key:match("^cb") and HB.UpdateCastBars then HB.UpdateCastBars() end
 	if key:match("^mm") and HB.UpdateMinimap then HB.UpdateMinimap() end
