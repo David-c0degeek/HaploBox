@@ -292,7 +292,7 @@ test("a cast whose timing the game hides runs on the game's timer, under its nam
 	eq(b.timer.shown, false, "the timer bar too")
 end)
 
-test("a refused timer shows nothing; a hidden channel still shows nothing", function()
+test("a refused timer shows nothing", function()
 	start(nil, { target = "Boar" })
 	local b = HaploBoxTargetCastBar
 	hiddenCast("target", "Shadow Bolt")
@@ -300,12 +300,46 @@ test("a refused timer shows nothing; a hidden channel still shows nothing", func
 	fire("UNIT_SPELLCAST_START", "target", "h1")
 	eq(b.shown, false, "refused: no bar")
 	clearHidden()
-	W.channels = { target = { "Mind Flay", 1234567, 1236567 } }
+end)
+
+local function hiddenChannel(unit, name)
+	W.channels = { [unit] = { name, 1234567, 1236567 } }
 	W.secrets = { [1236567] = true }
-	W.channelDurations = { target = { opaque = true } }
+	W.channelDurations = { [unit] = { opaque = true } }
+end
+local function clearChannel() W.channels, W.secrets, W.channelDurations = nil, nil, nil end
+
+test("a channel whose timing the game hides drains on the game's timer, in the channel colour", function()
+	start(nil, { target = "Boar" })
+	local b = HaploBoxTargetCastBar
+	hiddenChannel("target", "Drain Soul")
 	fire("UNIT_SPELLCAST_CHANNEL_START", "target")
-	eq(b.shown, false, "a hidden channel waits for its own check")
-	W.channels, W.secrets, W.channelDurations = nil, nil, nil
+	eq(b.shown, true, "shown")
+	eq(b.timer.timer.duration, W.channelDurations.target, "fed the game's channel duration as it is")
+	eq(b.timer.timer.direction, Enum.StatusBarTimerDirection.RemainingTime, "it drains, as a readable channel does")
+	eq(b.timer.barColor[2], 0.85, "channel colour")
+	eq(b.nameText.text, "Drain Soul", "named")
+	eq(b.timeText.text, "", "no time")
+	clearChannel()
+	fire("UNIT_SPELLCAST_CHANNEL_STOP", "target")
+	eq(b.shown, false, "gone at its stop")
+end)
+
+test("a hidden channel flashes when interrupted, also by a stop naming who interrupted it", function()
+	start(nil, { target = "Boar" })
+	local b = HaploBoxTargetCastBar
+	hiddenChannel("target", "Drain Soul")
+	fire("UNIT_SPELLCAST_CHANNEL_START", "target")
+	clearChannel()
+	fire("UNIT_SPELLCAST_CHANNEL_STOP", "target", nil, nil, "Player-1-0001")
+	eq(b.nameText.text, "Interrupted", "flashed")
+	advance(1.1)
+	b.scripts.OnUpdate(b)
+	hiddenChannel("target", "Drain Soul")
+	fire("UNIT_SPELLCAST_CHANNEL_START", "target")
+	clearChannel()
+	fire("UNIT_SPELLCAST_CHANNEL_STOP", "target")
+	eq(b.shown, false, "an ordinary end just goes")
 end)
 
 test("from a hidden cast back to a readable one: the timer bar goes", function()
