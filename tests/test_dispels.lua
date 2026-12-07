@@ -386,9 +386,29 @@ test("the bar fills in the colour of the button that removes the effect, like De
 	eq(rgb(cv.points[0]), nil, "no type: nothing")
 	assert(ab.durationCooldown, "the time left shows")
 	eq(ab.durationCooldown.hideNumbers, false, "as numbers")
+end)
+
+test("a team row shows a removable effect as a thin edge in the game's colour of its type", function()
+	setup("DRUID", { 2782, 8946 })
 	local row = HB.AllPartyRows()[1]
 	local rowAb = row.dispelCue.container.slots.HB_DISPEL_Curse.button
-	eq(rowAb.dispelTextures[1].options.customDispelColorCurve, nil, "team rows keep the game's border")
+	eq(#rowAb.dispelTextures, 4, "four edges")
+	for _, d in ipairs(rowAb.dispelTextures) do
+		eq(d.options.style, Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, "a flat strip the game tints")
+		eq(d.options.customDispelColorCurve, nil, "in the type's colour")
+		local w, h = d.texture:GetWidth(), d.texture:GetHeight()
+		assert(w == 2 or h == 2, "thin: " .. tostring(w) .. "x" .. tostring(h))
+	end
+end)
+
+test("without flat strips from the game, a team row falls back to the game's aura border", function()
+	local was = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset
+	Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset = nil
+	setup("DRUID", { 2782, 8946 })
+	Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset = was
+	local rowAb = HB.AllPartyRows()[1].dispelCue.container.slots.HB_DISPEL_Curse.button
+	eq(#rowAb.dispelTextures, 1, "one texture")
+	eq(rowAb.dispelTextures[1].options.style, Enum.CustomAuraButtonDispelTypeTextureStyle.Border, "the game's border")
 end)
 
 test("a changed set of cures recolours the same curve the bar buttons were given", function()

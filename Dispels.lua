@@ -29,7 +29,7 @@ local M = HB.NewModule("dispels", {
 	options = {
 		combat = {
 			{ "dispelRows", "toggle", "Colour team rows by the harmful effects I can remove",
-				help = "Magic, curse, poison or disease, in the game's colours. Also in combat." },
+				help = "A thin edge round the row in the effect's colour: magic, curse, poison or disease, as the game colours them. Also in combat." },
 			{ "decurseBar", "toggle", "Decurse bar: one button per team member",
 				help = "Shown when this character knows a cure (a warlock: while the Felhunter is out, Devour Magic). Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
 			{ "decurseVertical", "toggle", "Decurse bar as a column", help = "Kept in this window's layout." },
@@ -123,6 +123,7 @@ local cues = {}           -- every cue made: { holder, container, unitOf = fn }
 -- its points. Left red, right blue, Shift+left orange, Shift+right purple, Ctrl white.
 local BUTTON_COLORS = { { 0.8, 0, 0 }, { 0.3, 0.3, 0.8 }, { 0.8, 0.5, 0.25 }, { 1, 0, 1 }, { 1, 1, 1 }, { 1, 1, 1 } }
 local DISPEL_NUMBER = { Magic = 1, Curse = 2, Disease = 3, Poison = 4 }   -- the game's dispel type numbers
+local ROW_EDGE = 2   -- the team row's edge, as thick as the aggro edge
 local barCurve   -- nil: not made yet; false: this client has no colour curves
 local function curve()
 	if barCurve == nil then
@@ -157,21 +158,37 @@ local function cueStyle(ab, holder, fill)
 	ab:EnableMouse(false)
 	ab:ClearAllPoints()
 	ab:SetAllPoints(holder)
-	local t = ab:CreateTexture(nil, "OVERLAY")
-	t:SetAllPoints(ab)
 	local style = Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
-	-- the decurse bar: a white square the game tints (PreserveAsset), in the button's
-	-- colour from the curve; without that style, the border like the team rows
-	local preserve = fill and style and style.PreserveAsset
-	if preserve then t:SetColorTexture(1, 1, 1, 1) end
+	-- White the game tints (PreserveAsset): the decurse bar a filled square in the
+	-- button's colour from the curve, a team row a thin edge in the type's colour.
+	-- Without that style, the game's aura border over the whole cue.
+	local preserve = style and style.PreserveAsset
+	local parts = {}
+	if fill or not preserve then
+		local t = ab:CreateTexture(nil, "OVERLAY")
+		t:SetAllPoints(ab)
+		parts[1] = t
+	else
+		for _, pt in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, ROW_EDGE }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, ROW_EDGE },
+			{ "TOPLEFT", "BOTTOMLEFT", ROW_EDGE, 0 }, { "TOPRIGHT", "BOTTOMRIGHT", ROW_EDGE, 0 } }) do
+			local t = ab:CreateTexture(nil, "OVERLAY")
+			t:SetPoint(pt[1], ab, pt[1])
+			t:SetPoint(pt[2], ab, pt[2])
+			if pt[3] > 0 then t:SetWidth(pt[3]) else t:SetHeight(pt[4]) end
+			parts[#parts + 1] = t
+		end
+	end
 	if ab.ClearDispelTypeTextures then ab:ClearDispelTypeTextures() end
-	if ab.AddDispelTypeTexture then
-		ab:AddDispelTypeTexture(t, {
-			showIcon = false, showWhenHarmful = true, showWhenHelpful = false,
-			showWithoutDispelType = false,
-			style = preserve or (style and style.Border) or nil,
-			customDispelColorCurve = preserve and curve() or nil,
-		})
+	for _, t in ipairs(parts) do
+		if preserve then t:SetColorTexture(1, 1, 1, 1) end
+		if ab.AddDispelTypeTexture then
+			ab:AddDispelTypeTexture(t, {
+				showIcon = false, showWhenHarmful = true, showWhenHelpful = false,
+				showWithoutDispelType = false,
+				style = preserve or (style and style.Border) or nil,
+				customDispelColorCurve = fill and preserve and curve() or nil,
+			})
+		end
 	end
 	-- the time left on the bar, as Decursive shows it
 	if fill and ab.SetDurationCooldown then
