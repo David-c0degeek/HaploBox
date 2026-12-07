@@ -4,7 +4,11 @@
 An info bar under the minimap (bag slots, gold, durability, fps, latency, coordinates) and XP and reputation bars, each item and bar its own switch.
 
 ## Integration analysis
-TBD at 00.8 (existing code, behaviour to preserve, reuse, integration point, references compared).
+- Existing: `HB.BagSpace()` and the money text (Core.lua:657-680), team stats fields (Core.lua:645), Bags' MERCHANT and money events (Bags.lua:905); coordinates from `C_Map.GetPlayerMapPosition` as Nodes.lua:113-116 reads them.
+- Preserve: the team stats messages and the bag window's money line.
+- Reuse: BagSpace and the money text unchanged; one coordinate helper shared with 07 (no second copy).
+- Integration point: the info bar is a part of the minimap module under the minimap; the XP and reputation bars are their own module (placed anywhere) with the game's status bar containers parked (Edit Mode systems, StatusTrackingBar.xml:41, :49).
+- References: EllesmereUIDataBars blocks (ideas only); research §4-5.
 
 ## Boxes
 - [ ] **03.1** (agent) Info bar: bag slots free, gold, durability, fps and latency, coordinates; tooltips and clicks (bags, character) like EllesmereUI's; reuses Bags/Items data where it exists; tests.

@@ -4,7 +4,12 @@
 One named Edit Mode layout on every toon, hide red error text, the tooltip anchor, a flight timer bar and max camera zoom, each its own switch; then the owner uninstalls Leatrix Plus.
 
 ## Integration analysis
-TBD at 00.8 (existing code, behaviour to preserve, reuse, integration point, references compared).
+- Existing: Flights.lua already post-hooks `TakeTaxiNode` (:85-86); Core.lua:350 uses UIErrorsFrame for HaploBox's own messages; HB.CVar for CVars (Nodes.lua:136).
+- Preserve: following the leader's flights, HaploBox's own error-frame messages, each toon's Edit Mode layout when the part is off.
+- Reuse: the Flights taxi hook for the timer (no second hook); HB.CVar.
+- Integration point: the flight bar in Flights.lua; layout, error text, tooltip anchor and camera in one Interface module (one job: the game's own interface settings).
+- References: Leatrix Plus (ideas only); D009.
+- Pre-mortem: yes (06.1).
 
 ## Boxes
 - [ ] **06.1** (agent) Pre-mortem on the Edit Mode layout and the flight timer data; PM-* records. Edit Mode layout by name at login; hide error text; tooltip anchor; max camera zoom; tests.

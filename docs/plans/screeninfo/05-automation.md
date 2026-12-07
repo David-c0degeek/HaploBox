@@ -4,12 +4,17 @@
 Sell junk, repair (guild funds first when allowed), accept a summon out of combat, no loot warnings and a train-all button, each its own switch with a modifier key to skip, like Leatrix Plus (ideas only).
 
 ## Integration analysis
-TBD at 00.8 (existing code, behaviour to preserve, reuse, integration point, references compared).
+- Existing: Death.lua (resurrection), Quests.lua (quest dialogs), Core.lua:1301 (invites) show the house style for auto-accepts; Bags.lua:905 already listens to MERCHANT_SHOW; Cheapest.lua knows bag items; compliance.md rows for single-client automation.
+- Preserve: Faster Loot, the bag window at merchants, the delete-cheapest flow.
+- Reuse: Items/Bags item info helpers for quality and value; the Shift-skips convention.
+- Integration point: one new Vendor.lua module (merchant, trainer) and the loot confirms next to Faster Loot in Loot.lua's single-client part, summon next to resurrection in Death.lua's style (decided at 05.1 by where each fits best; no new parallel helpers).
+- References: Leatrix Plus behaviour (ideas only); D004, D009.
 
 ## Boxes
+- [ ] **05.0** (product-owner) Decide whether HaploBox also confirms the sell prompt that ends an item's trade window (CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL) and the mail prompt that ends an item's refund (CONFIRM_MAIL_ITEM_UNREFUNDABLE); off until then.
 - [ ] **05.1** (agent) Merchant: sell grey items (a keep list), repair with guild funds first; a summary line; Shift skips; tests.
-- [ ] **05.2** (agent) Accept summon (not in combat) and train all at trainers; loot warnings only as 00.8 settles them: docs/compliance.md keeps the bind-on-pickup and roll prompts for the player today (Faster Loot), so which prompts, if any, a single toon may confirm on its own is the owner's decision, recorded in §4 and compliance.md before it is built; tests.
-- [ ] **05.3** (product-owner) In game: a vendor visit sells junk and repairs; a summon is accepted; loot prompts behave as decided at 00.8; train all learns every available skill.
+- [ ] **05.2** (agent) Accept summon (not in combat, `CanTeleport`), train all at trainers, and the loot prompts as D004: LOOT_BIND and CONFIRM_LOOT_ROLL confirmed only for the slot or roll id this toon's own loot or roll click started; tests that a stale prompt (no open loot, an id the player did not act on) and Shift held are left to the player; sell and mail prompts only after the owner's answer to 05.0; docs/compliance.md row added.
+- [ ] **05.3** (product-owner) In game: a vendor visit sells junk and repairs; a summon is accepted; bind-on-pickup loot and rolls confirm after the click, Shift still asks; train all learns every available skill.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

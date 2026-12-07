@@ -4,7 +4,13 @@
 A square minimap in the HaploBox look with the clock top left, the zone name top centre, system buttons down its right side, tracking, calendar and mail; placed in unlock mode; the game's minimap decorations put away while the part is on.
 
 ## Integration analysis
-TBD at 00.8 (existing code, behaviour to preserve, reuse, integration point, references compared).
+- Existing: no minimap code but Nodes.lua, which parents pins to `Minimap` (:643) and assumes a round map (circle checks :359, :679); `Kit.ParkBlizzard`/`HideBlizzard` (UnitKit.lua:572-660) for Edit Mode frames; Unlock.PlaceWindow; Style and Widgets for the look; HB.NewModule.
+- Preserve: Nodes' pins and hover reports, the game's tracking, calendar, mail and clock behaviour, LibDBIcon buttons' positions (they read `GetMinimapShape`), encounter tools reading facing (compass texture hidden, never its parent).
+- Reuse: the park helper's out-of-combat and Edit Mode wait for the cluster's alpha and mouse; Unlock for the holder; Style colours and fonts.
+- Integration point: a new Minimap.lua module (one job: the main-window minimap); Nodes.lua learns the shape from one shared helper instead of its own circle tests.
+- References: D006 (EllesmereUI's model, Leatrix's widget reuse); research §4-5.
+- System buttons: plain HaploBox buttons that call the game's toggles, or the game's micro buttons re-anchored, settled by the pre-mortem (protected toggles in combat).
+- Pre-mortem: yes, before 01.1.
 
 ## Boxes
 - [ ] **01.1** (agent) Minimap part (off by default): the real Minimap restyled square with a HaploBox border, clock, zone text, tracking, calendar and mail; the game's cluster decorations parked (P021) out of combat; unlock element; tests including the part off.

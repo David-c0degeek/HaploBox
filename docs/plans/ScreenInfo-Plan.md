@@ -86,7 +86,9 @@ In scope, in build order:
 6. Interface and system (06): one Edit Mode layout on every toon, hide red error text, tooltip anchor, flight timer bar, max camera zoom; then the owner uninstalls Leatrix Plus.
 7. World map (07): player and cursor coordinates, no fade while moving, a movable and scalable map; Leatrix Maps stays for its map data.
 
-Out of scope: Leatrix Plus' cosmetic and media features (media player, info cards, dressup, player chain, mute lists); Leatrix Maps' map data (unexplored areas, points of interest, dungeon maps); the gatherers' see-through full-screen minimap from the roadmap note (asked of the owner at 00.8); anything that acts on more than one toon from one click (docs/compliance.md).
+8. Gatherer map (08): on a gatherer's follower window, a see-through full-screen minimap with the team's gathering pins, always on or toggled by a key, never on the main window (roadmap note; owner 2026-12-07, D005).
+
+Out of scope: Leatrix Plus' cosmetic and media features (media player, info cards, dressup, player chain, mute lists); Leatrix Maps' map data (unexplored areas, points of interest, dungeon maps); anything that acts on more than one toon from one click (docs/compliance.md).
 
 ### Risks and rollback
 
@@ -112,6 +114,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | D:/repos/HaploBox-refs/index/families/mbb.md, leatrix-plus.md, leatrix-maps.md; index/ellesmereui/ui.md (EllesmereUIMinimap, EllesmereUIChat, EllesmereUIDataBars) | What each reference does, its licence and the parts named in scope |
 | D:/repos/HaploBox-refs/clones/wow-ui-source-forever | Blizzard UI source for Forever: Minimap and MinimapCluster, chat frames, tooltips, Edit Mode, world map, merchant, trainer, taxi |
 | docs/plans/screeninfo/research.md | Subject 00 findings with file:line evidence |
+| Nodes.lua, Flights.lua, Death.lua, Quests.lua, Loot.lua, Meters.lua (IsMainWindow) | Existing code the subjects extend (research §2) |
 | docs/plans/screeninfo/pre-mortem.md | PM-* predictions and their guardrails (created at the first pre-mortem) |
 | Addon Lua files (Core, Unlock, Profiles, Style, Widgets, UnitKit, Bags, Items, Loot, Quests, Options) | Existing code |
 
@@ -139,6 +142,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | 05 | `docs/plans/screeninfo/05-automation.md` | Vendor, summon, loot and trainer automation | 00 |
 | 06 | `docs/plans/screeninfo/06-interface-and-system.md` | Interface and system options; Leatrix Plus retired | 05 |
 | 07 | `docs/plans/screeninfo/07-world-map.md` | World map: coordinates, no fade, move and scale | 00 |
+| 08 | `docs/plans/screeninfo/08-gatherer-map.md` | Gatherer map: see-through full-screen minimap on follower windows | 01 |
 
 ---
 
@@ -146,9 +150,17 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 
 | ID | Date | Title | Decision | Rationale | Refs (box IDs / files / ADR#) |
 |---|---|---|---|---|---|
-| D001 | 2026-12-07 | Scope | Leatrix Plus: the useful subset (sell junk, repair, accept summon, no loot warnings (which prompts: 00.8 and docs/compliance.md), train all, one Edit Mode layout on every toon, hide error text, tooltip anchor, flight timer bar, max camera zoom), then uninstall it; Leatrix Maps: coordinates, no map fade, movable and scalable map, Leatrix Maps stays; chat: HaploBox look plus tools | Owner answers at the plan start ("Useful subset", "Small part, keep Maps", "Chat look + tools") | §1 |
+| D001 | 2026-12-07 | Scope | Leatrix Plus: the useful subset (sell junk, repair, accept summon, no loot warnings (bind-on-pickup loot and roll prompts confirmed after the click; sell and mail prompts wait for the owner at 05.0; D004), train all, one Edit Mode layout on every toon, hide error text, tooltip anchor, flight timer bar, max camera zoom), then uninstall it; Leatrix Maps: coordinates, no map fade, movable and scalable map, Leatrix Maps stays; chat: HaploBox look plus tools | Owner answers at the plan start ("Useful subset", "Small part, keep Maps", "Chat look + tools") | §1 |
 | D002 | 2026-12-07 | Backlog before features | The only open backlog item, R006 (Desk DX12 recovery, in test with the owner), is deferred again; it waits on the owner's live swaps, not on code | Owner: "Defer again" (P018) | roadmap R006 |
 | D003 | 2026-12-07 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
+| D004 | 2026-12-07 | Loot prompts | One switch (off by default) confirms the two loot prompts the client has: LOOT_BIND (bind-on-pickup loot, `ConfirmLootSlot`) and CONFIRM_LOOT_ROLL (`ConfirmLootRoll`), each only for the slot or roll this toon's own loot click, key or roll click started (a stale or unrelated prompt is left to the player); Shift held skips it. The sell and mail prompts are not bind-on-pickup prompts (CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL ends a trade window, CONFIRM_MAIL_ITEM_UNREFUNDABLE ends a refund; GameDialogDefs.lua:2213-2219, :2802-2812): they stay off until the owner confirms them with the right description (manual 05.0). docs/compliance.md records it with 05 | Owner: "Confirm all" at 00.8, asked with a wrong description of the sell and mail prompts (Codex #521); single-client, so the one-click rule does not apply | 05.2, docs/compliance.md |
+| D005 | 2026-12-07 | Gatherer map in scope | Build the gatherers' see-through full-screen minimap from the roadmap note as subject 08 | Owner: "Build it" at 00.8 | §1, 08 |
+| D006 | 2026-12-07 | Minimap method | Minimap moved into a HaploBox holder; MinimapCluster kept but alpha 0 and mouse off (an Edit Mode system, never hidden); textures hidden, never their parents; own clock and zone text; the game's tracking, calendar and mail widgets re-anchored; square mask re-applied after the game's `UpdateMinimapConfig`; `GetMinimapShape` answers "SQUARE" while the part is on; everything out of combat with an after-combat queue | research §4-5 (EllesmereUI's model, Leatrix's widget reuse) | 01, 08, Nodes.lua |
+| D007 | 2026-12-07 | Button collection method | LibDBIcon buttons first, then a pcall-guarded scan of minimap children with an ignore list; buttons reparented into the HaploBox flyout and watched by post-hooks; never another addon's methods replaced (MBB's overrides rejected); out of combat only | research §5 | 02 |
+| D008 | 2026-12-07 | Chat method | Skin and filters on the game's chat frames, no own display engine; no `FCF_*` hooks, no window selection or closing from Lua; new temporary windows found from UPDATE_CHAT_WINDOWS; history and copy read `GetMessageInfo` under pcall and drop secret values; only WHISPER, BN_WHISPER and CHANNEL lose stickiness | research §4-5 (EllesmereUI's taint rules, Leatrix's direct settings) | 04 |
+| D009 | 2026-12-07 | Automation and system method | Event-driven and combat-checked like Leatrix Plus, in HaploBox's own code; error text: UI_ERROR_MESSAGE unregistered from UIErrorsFrame while on, an allowlist shown on HaploBox's own line (HaploBox's own messages stay); flight times measured per route by HaploBox from its existing taxi hook, no shipped data (Forever has no duration API); camera by the `cameraDistanceMaxZoomFactor` CVar | research §4-5 | 05, 06 |
+| D010 | 2026-12-07 | Map ownership while Leatrix Maps stays | HaploBox's map parts (coordinates, no fade, move, scale) are each off by default; the options page says which Leatrix Maps option to switch off first when Leatrix Maps is loaded; the move and scale follow Leatrix Maps' design (own mover, `SetPoint` only when the map is not protected or out of combat, after-combat queue) | Owner: "Small part, keep Maps"; Codex #519 | 07 |
+| D011 | 2026-12-07 | No third-party tooling | Forever addons for these parts (NytheraMinimap, SenMinimap, FlareUI, ForeverPlus) are ideas at most; nothing installed | All-in-one goal (roadmap) | research §6 |
 
 ---
 
@@ -156,14 +168,15 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/screeninfo/00-tooling-research-and-readiness.md` | TODO | agent: 8 | n/a |
+| [ ] | 00 | `docs/plans/screeninfo/00-tooling-research-and-readiness.md` | IN PROGRESS (boxes done; Hindsight checkpoint open) | agent: 8 | n/a |
 | [ ] | 01 | `docs/plans/screeninfo/01-minimap.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/screeninfo/02-minimap-buttons.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/screeninfo/03-info-and-data-bars.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/screeninfo/04-chat.md` | TODO | agent: 3; product-owner: 1 | yes |
-| [ ] | 05 | `docs/plans/screeninfo/05-automation.md` | TODO | agent: 2; product-owner: 1 | yes |
+| [ ] | 05 | `docs/plans/screeninfo/05-automation.md` | TODO | agent: 2; product-owner: 2 | yes |
 | [ ] | 06 | `docs/plans/screeninfo/06-interface-and-system.md` | TODO | agent: 2; product-owner: 2 | yes |
 | [ ] | 07 | `docs/plans/screeninfo/07-world-map.md` | TODO | agent: 1; product-owner: 1 | yes |
+| [ ] | 08 | `docs/plans/screeninfo/08-gatherer-map.md` | TODO | agent: 2; product-owner: 1 | yes |
 
 ---
 
@@ -200,7 +213,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 20. **Learn from the best, licence-clean.** For every feature several installed or reference addons implement, the subject's Integration analysis compares them (index: D:/repos/HaploBox-refs/index) and names the approach taken and why. EllesmereUI (all rights reserved) and Leatrix Plus and Leatrix Maps (licence unknown, presumed all rights reserved) are studied for ideas only, never copied; MBB is Unlicense/MIT (reuse allowed, but HaploBox prefers reparenting to its method overrides). Syndicator and LegacyTracker source is never opened.
 21. **WoW Forever only (P020).** Interface 16001, 12.1 engine with vanilla content. No combat log for addons; secret values in combat (P015); call game APIs through the C_ namespaces Forever has. Verify every API on the forever UI source (D:/repos/HaploBox-refs/clones/wow-ui-source-forever) or an in-game check box.
 22. **Pair-programmed.** Work runs in a pair session with Codex (review snapshot on); a box closes only after the navigator's AGREE on the real diff.
-23. Pre-Mortem obligations live in docs/plans/screeninfo/pre-mortem.md (created when a subject runs its pre-mortem: at least 01, 02, 04 and 06); every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.
+23. Pre-Mortem obligations live in docs/plans/screeninfo/pre-mortem.md (created when a subject runs its pre-mortem: 01, 02, 04, 06 and 08); every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.
 24. **Program file.** docs/roadmap.md is the persistent plan of plans. This plan's close-out updates it: plan table row (status, closing commit, plan-level hindsight summary), lasting decisions and lessons, and refactor-backlog items for earlier work.
 25. **Forever API standard.** Rules S-1..S-8 in docs/design-notes.md bind every addon change (secrets, anchors, addon-message blackout in encounters, no secrets in saved data, no combat log, tooltip secure delegates, check the forever UI source).
 26. **Secure and fair.** Secure attributes, bindings and frame changes only out of combat, queued otherwise. One hardware click or key press is one action; nothing casts on its own (docs/compliance.md).
