@@ -546,6 +546,9 @@ local function act(slot) return (W.actions or {})[slot] end
 C_ActionBar = C_ActionBar or {}
 C_ActionBar.HasAction = function(s) return act(s) ~= nil end
 C_ActionBar.GetActionTexture = function(s) return act(s) and act(s).texture end
+-- a macro: W.actions[slot].text, its name
+C_ActionBar.UsesActionText = function(s) return act(s) ~= nil and act(s).text ~= nil end
+C_ActionBar.GetActionText = function(s) return act(s) and act(s).text end
 C_ActionBar.GetActionDisplayCount = function(s) return act(s) and act(s).count or "" end
 C_ActionBar.IsUsableAction = function(s) local a = act(s) if not a then return false end if a.usable == nil then return true end return a.usable end
 C_ActionBar.IsActionInRange = function(s) local a = act(s) return a and a.inRange end
@@ -887,7 +890,7 @@ function CreateFrame(kind, name, parent, template)
 	f.frameName, f.parentFrame, f.objectType = name, parent, kind
 	if template and (template:find("ActionButtonTemplate") or template == "StanceButtonTemplate") then
 		-- the template's children (ActionButtonTemplate.xml)
-		f.icon, f.Count, f.HotKey, f.cooldown = newFrame(), newFrame(), newFrame(), newFrame()
+		f.icon, f.Count, f.HotKey, f.cooldown, f.Name = newFrame(), newFrame(), newFrame(), newFrame(), newFrame()
 		if template == "StanceButtonTemplate" or template == "PetActionButtonTemplate" then
 			f.templateClick = function() end   -- the template's own OnClick (cast, autocast, Shift pickup)
 		end

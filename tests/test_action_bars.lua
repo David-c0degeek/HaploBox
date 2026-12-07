@@ -448,19 +448,16 @@ test("stance and pet bars switched off or only previewed take no keys", function
 	eq(HaploBoxActionBarpet.shown, false, "hidden again")
 end)
 
-test("each bar on puts its game bar away; default-off bars leave theirs", function()
+test("every game bar is put away, also one whose HaploBox bar is off", function()
 	start()
-	for _, n in ipairs({ "MainActionBar", "OverrideActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "StanceBar", "PetActionBar" }) do
+	for _, n in ipairs({ "MainActionBar", "OverrideActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "StanceBar", "PetActionBar",
+		"MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7" }) do
 		eq(away(n), true, n .. " put away")
 	end
-	for _, n in ipairs({ "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7", "PossessActionBar" }) do
-		eq(away(n), false, n .. " left alone")
-	end
+	eq(away("PossessActionBar"), false, "the possess bar left alone")
 	eq(MultiBarBottomLeft.button:GetParent(), MultiBarBottomLeft, "the game's buttons stay on their bar")
 	HB.SetOption("abBottomLeft", false)
-	eq(away("MultiBarBottomLeft"), false, "switched off: the game's bar is back")
-	HB.SetOption("abRight", true)
-	eq(away("MultiBarRight"), true, "switched on: put away")
+	eq(away("MultiBarBottomLeft"), true, "its HaploBox bar off: still away")
 	HB.SetOption("abHideBlizzard", false)
 	for _, n in ipairs(GAME) do eq(away(n), false, n .. " back with the setting off") end
 end)
@@ -473,16 +470,17 @@ test("the main bar off keeps the game's main and vehicle bars, and needs no exit
 end)
 
 test("in combat or Edit Mode the game's bars wait", function()
-	start({ abRight = false })
+	start({ abHideBlizzard = false })
 	W.combat = true
-	HB.SetOption("abRight", true)
+	HB.SetOption("abHideBlizzard", true)
 	eq(away("MultiBarRight"), false, "not in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(away("MultiBarRight"), true, "after combat")
+	HB.SetOption("abHideBlizzard", false)
 	EditModeManagerFrame = { active = true, IsEditModeActive = function(self) return self.active end }
 	EditModeManagerFrame.ExitEditMode = function(self) self.active = false end
-	HB.SetOption("abLeft", true)
+	HB.SetOption("abHideBlizzard", true)
 	eq(away("MultiBarLeft"), false, "not while Edit Mode is open")
 	EditModeManagerFrame:ExitEditMode()
 	eq(away("MultiBarLeft"), true, "when it closes")
@@ -657,4 +655,15 @@ test("the layout settings are per profile and listed under each bar's switch", f
 	eq(HB.db.abSizepet, "30", "small bars default to the game's small size")
 	eq(HB.SetOption("abButtonspet", "11"), nil, "a pet bar has 10 at most")
 	eq(HB.Profiles.InLayout("abButtonsmain"), false, "kept in the profile, not the window layout")
+end)
+
+test("a macro shows its name on the button, as the game's buttons do", function()
+	W.actions = { [1] = { texture = "macro-icon", text = "Group" }, [2] = { texture = "spell" } }
+	start()
+	local b = btn("main", 1)
+	eq(b.name.text, "Group", "the macro's name")
+	eq(btn("main", 2).name.text, "", "a spell: none")
+	W.actions[1] = nil
+	fire("ACTIONBAR_SLOT_CHANGED", 1)
+	eq(b.name.text, "", "emptied: gone")
 end)

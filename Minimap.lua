@@ -28,8 +28,8 @@ local INFO = {
 	{ key = "mmInfoGold", label = "Gold", help = "The money you carry; a click opens your bags." },
 	{ key = "mmInfoDurability", label = "Durability", icon = "Interface\\Icons\\Trade_BlackSmithing",
 		help = "Your most worn equipped item, yellow under 50% and red under 25%; a click opens your character." },
-	{ key = "mmInfoFps", label = "Frame rate", help = "Frames per second." },
-	{ key = "mmInfoLatency", label = "Latency", help = "Your connection's delay to the world server; the tooltip shows home and world." },
+	{ key = "mmInfoFps", label = "Frame rate", reserve = "999fps", help = "Frames per second." },
+	{ key = "mmInfoLatency", label = "Latency", reserve = "999ms", help = "Your connection's delay to the world server; the tooltip shows home and world." },
 }
 local defaults = { mmClock = true, mmZone = true, mmCoords = true, mmSystem = true }
 for _, i in ipairs(INFO) do defaults[i.key] = true end
@@ -74,7 +74,7 @@ local ZONE_COLOR = {
 local BUTTON, MIN_BUTTON, GAP = 18, 14, 2   -- a system button (largest, smallest) and the space round it
 local EDGE = 16   -- the default place's distance from the screen's top right
 local TICK = 0.5   -- seconds between clock, coordinate, frame rate and latency updates
-local ROW, CELL_PAD = 18, 8   -- a line of the row under the map; the room round each item's text
+local ROW, CELL_PAD = 18, 4   -- a line of the row under the map; the room round each item's text
 
 local holder, clock, zone, coords, system, info
 local edges = {}   -- the frame's outer left and right edges, the buttons beside it included
@@ -184,17 +184,22 @@ INFO[1].text = function()
 	local free, total = HB.BagSpace()
 	return free and (free .. "/" .. total) or "?"
 end
-INFO[2].text = function() return HB.FormatMoney(GetMoney and GetMoney(), true) end
+-- gold only, from 1 gold up (the bag window shows it all)
+INFO[2].text = function()
+	local copper = GetMoney and GetMoney() or 0
+	if copper < 10000 then return HB.FormatMoney(copper, true) end
+	return HB.Commas(copper / 10000) .. "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:1:0|t"
+end
 INFO[3].text = function()
 	local d = durability()
 	if not d then return "-" end
 	local colour = d < 25 and "|cffff2020" or d < 50 and "|cffffd000" or "|cffffffff"
 	return colour .. math.floor(d) .. "%|r"
 end
-INFO[4].text = function() return math.floor((GetFramerate and GetFramerate() or 0) + 0.5) .. " fps" end
+INFO[4].text = function() return math.floor((GetFramerate and GetFramerate() or 0) + 0.5) .. "fps" end
 INFO[5].text = function()
 	local _, _, home, world = GetNetStats()
-	return (world or home or 0) .. " ms"
+	return (world or home or 0) .. "ms"
 end
 
 local LIVE = { mmInfoFps = true, mmInfoLatency = true }   -- the items the tick refreshes
@@ -208,7 +213,7 @@ local function packInfo()
 	for _, i in ipairs(INFO) do
 		local cell = i.cell
 		if cell:IsShown() then
-			local w = math.min(width, (cell.text:GetStringWidth() or 0) + CELL_PAD)
+			local w = math.min(width, math.max(cell.least or 0, (cell.text:GetStringWidth() or 0) + CELL_PAD))
 			if not line or used + w > width then
 				line, used = {}, 0
 				lines[#lines + 1] = line
@@ -221,13 +226,14 @@ local function packInfo()
 	return lines
 end
 
--- the cells where packInfo put them, each line centred
+-- the cells where packInfo put them, each line's spare room shared out between its cells
 local function placeInfo(lines)
 	local width = info:GetWidth() or 0
 	for n, l in ipairs(lines) do
-		local x = (width - l.used) / 2
+		local extra = (width - l.used) / #l
+		local x = 0
 		for _, c in ipairs(l) do
-			local cell, w = c[1], c[2]
+			local cell, w = c[1], c[2] + extra
 			cell:SetSize(w, ROW)
 			cell.text:SetWidth(w)
 			cell:ClearAllPoints()
@@ -260,6 +266,12 @@ local function layoutInfo(width)
 	info:SetShown(any)
 	info:SetWidth(width)
 	for _, i in ipairs(INFO) do
+		-- the values that change all the time keep the room of their widest usual text, so
+		-- the row does not jump with them
+		if i.reserve then
+			i.cell.text:SetText(icon(i.icon) .. i.reserve)
+			i.cell.least = (i.cell.text:GetStringWidth() or 0) + CELL_PAD
+		end
 		if i.cell:IsShown() then i.cell.text:SetText(icon(i.icon) .. i.text()) end
 	end
 	local lines = packInfo()

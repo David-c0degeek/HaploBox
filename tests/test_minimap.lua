@@ -336,10 +336,10 @@ test("the info row: bag space, gold, durability, frame rate and latency under th
 	HB.BagSpace = function() return free, total end
 	start()
 	assert(info("mmInfoBags"):find("26/76", 1, true), "free and total bag slots: " .. info("mmInfoBags"))
-	eq(info("mmInfoGold"), HB.FormatMoney(1234567, true), "gold, compact")
+	eq(info("mmInfoGold"), "123|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:1:0|t", "gold only")
 	assert(info("mmInfoDurability"):find("|cffff202010%|r", 1, true), "the most worn item, red under 25%: " .. info("mmInfoDurability"))
-	eq(info("mmInfoFps"), "60 fps", "frame rate")
-	eq(info("mmInfoLatency"), "87 ms", "world latency")
+	eq(info("mmInfoFps"), "60fps", "frame rate")
+	eq(info("mmInfoLatency"), "87ms", "world latency")
 	local row = HB.Test.MinimapInfo("mmInfoBags"):GetParent()
 	eq(row.point[1] .. row.point[3], "BOTTOMLEFTBOTTOMLEFT", "at the bottom of the frame")
 	free = 3
@@ -357,7 +357,7 @@ test("the info row: bag space, gold, durability, frame rate and latency under th
 	W.worldMs = 120
 	local over = (HB.Test.MinimapTexts()):GetParent()
 	over.scripts.OnUpdate(over, 1)
-	eq(info("mmInfoLatency"), "120 ms", "latency refreshed by the tick")
+	eq(info("mmInfoLatency"), "120ms", "latency refreshed by the tick")
 	W.fps, W.worldMs, W.durability, W.money = nil, nil, nil, nil
 	HB.BagSpace = bagSpace
 end)
@@ -466,4 +466,19 @@ test("a saved corner too low for the frame: shown higher, the saved corner kept"
 	local _, b = HB.Unlock.RectOf(HaploBoxMinimap)
 	eq(b >= 0, true, "inside the screen's bottom: " .. b)
 	eq(HB.layout.minimapPos[2], 100, "the saved corner kept")
+end)
+
+test("the info row: frame rate and latency keep their room, so a third digit does not move the row", function()
+	W.textWidth = textWidth
+	W.fps, W.worldMs = 9, 8
+	start()
+	local fps = HB.Test.MinimapInfo("mmInfoFps")
+	local lines, x, w = HB.Test.MinimapInfo("mmInfoBags"):GetParent().height, fps.point[4], fps.width
+	W.fps, W.worldMs = 159, 120
+	local over = (HB.Test.MinimapTexts()):GetParent()
+	over.scripts.OnUpdate(over, 1)
+	eq(HB.Test.MinimapInfo("mmInfoBags"):GetParent().height, lines, "the same lines")
+	eq(fps.point[4] .. "," .. fps.width, x .. "," .. w, "the frame rate's cell where it was")
+	eq(lines, 18, "one line at the default size")
+	W.textWidth, W.fps, W.worldMs = nil, nil, nil
 end)

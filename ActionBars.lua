@@ -72,8 +72,8 @@ local defaults = {
 }
 local barItems = {
 	{ "abLock", "toggle", "Lock buttons", help = "Locked: hold Shift to drag an action off a button. Never in combat." },
-	{ "abHideBlizzard", "toggle", "Hide the game's bars that HaploBox bars replace",
-		help = "Each HaploBox bar that is on puts the game's bar of the same name away; switched off, the game's bars come back." },
+	{ "abHideBlizzard", "toggle", "Hide the game's action bars",
+		help = "Every game action, stance and pet bar is put away while HaploBox's bars run, also those whose HaploBox bar is off (switch that one on to reach its actions); the game's main bar only while HaploBox's main bar is on. Switched off, the game's bars come back." },
 }
 for _, def in ipairs(BARS) do
 	if def.key then
@@ -217,6 +217,7 @@ local function paintAction(b)
 	if not C_ActionBar.HasAction(slot) then
 		b.icon:Hide()
 		b.count:SetText("")
+		if b.name then b.name:SetText("") end
 		if b.cooldown.Clear then b.cooldown:Clear() end
 		b:SetChecked(false)
 		return
@@ -226,6 +227,12 @@ local function paintAction(b)
 	-- passed on as it comes (the game may hide it in combat), as the game's buttons do
 	local ok, n = pcall(C_ActionBar.GetActionDisplayCount, slot)
 	if ok then b.count:SetText(n) else b.count:SetText("") end
+	-- a macro's name under its icon, as the game's buttons show it
+	if b.name then
+		local uses, text = pcall(C_ActionBar.UsesActionText, slot)
+		local got, name = pcall(C_ActionBar.GetActionText, slot)
+		b.name:SetText(uses and text and got and not secret(name) and name or "")
+	end
 	paintCooldown(b, slot)
 	-- usable, in range and active: values the game may hide in combat (secret) are never
 	-- tested; the tint and check then stay as they were
@@ -452,9 +459,10 @@ local function makeButton(bar, i)
 	b:RegisterForClicks("AnyUp", "AnyDown")
 	b:RegisterForDrag("LeftButton")
 	-- the template's own icon, cooldown, count and key text
-	b.count, b.hotkey = b.Count, b.HotKey
+	b.count, b.hotkey, b.name = b.Count, b.HotKey, b.Name
 	S.TextShadow(b.count, true)
 	S.TextShadow(b.hotkey, true)
+	if b.name then S.TextShadow(b.name, true) end
 	b:SetScript("OnDragStart", dragStart)
 	b:SetScript("OnReceiveDrag", receive)
 	b:SetScript("PostClick", paint)
@@ -466,7 +474,6 @@ end
 local function buildBar(def)
 	local bar = CreateFrame("Frame", "HaploBoxActionBar" .. def.id, UIParent, "SecureHandlerStateTemplate")
 	bar.def, bar.posKey = def, "abPos" .. def.id
-	bar.defaultPoint = { "BOTTOM", 0, def.y }
 	bar.buttons = {}
 	for i = 1, kindOf(def).count do bar.buttons[i] = makeButton(bar, i) end
 	if not def.page and not def.kind then
@@ -551,9 +558,21 @@ end
 local function parkGameBars()
 	for _, def in ipairs(BARS) do
 		for _, name in ipairs(GAME_BARS[def.id] or {}) do
-			Kit.ParkBlizzard(_G[name], function() return HB.db.abHideBlizzard and isOn(def) end, gameBarMoved)
+			-- every game bar goes, also one whose HaploBox bar is off; the game's main and
+			-- vehicle bars only while the HaploBox main bar takes their pages
+			local bound = def.id == "main"
+			Kit.ParkBlizzard(_G[name], function() return HB.db.abHideBlizzard and (not bound or isOn(def)) end, gameBarMoved)
 		end
 	end
+end
+
+-- a bar's default place: bottom centre, stacked from def.y; with the XP and reputation
+-- bars part on, the main bar right above those bars and the others as far above it
+local function placeBar(bar)
+	local y = bar.def.y
+	if HB.DataBarsTop then y = y - BARS[1].y + HB.DataBarsTop() + GAP end
+	bar.defaultPoint = { "BOTTOM", 0, y }
+	HB.Unlock.PlaceWindow(bar)
 end
 
 -- Out of combat: builds, places and shows the wanted bars, binds their keys.
@@ -565,7 +584,7 @@ function apply()
 		local bar = bars[def.id] or (on and buildBar(def))
 		if bar then
 			layoutBar(bar)
-			HB.Unlock.PlaceWindow(bar)
+			placeBar(bar)
 			showBar(bar, on)
 		end
 	end
@@ -583,7 +602,7 @@ end
 -- one unlock element per bar
 local function element(def)
 	local function get() return bars[def.id] end
-	local function place() if get() then HB.Unlock.PlaceWindow(get()) end end
+	local function place() if get() then placeBar(get()) end end
 	return {
 		title = def.title,
 		frame = get,
@@ -605,7 +624,7 @@ local function element(def)
 			bar.previewing = on or nil
 			layoutBar(bar)   -- a bar first made here gets its set layout before it is measured
 			showBar(bar, isOn(def))
-			HB.Unlock.PlaceWindow(bar)
+			placeBar(bar)
 			if on then paintBar(bar) end
 		end,
 	}
@@ -650,6 +669,11 @@ function M:OnEnable()
 	-- another layout (profile, window, unlock mode's preview) places the bars again
 	self:RegisterCallback("ProfileChanged", apply)
 	self:RegisterCallback("MainWindowChanged", apply)
+	-- the XP and reputation bars grew or shrank: the bars at their default place follow
+	self:RegisterCallback("DataBarsPlaced", function()
+		if InCombatLockdown() then HB.AfterCombat("actionbars", apply) return end
+		for _, bar in pairs(bars) do placeBar(bar) end
+	end)
 	for _, def in ipairs(BARS) do HB.Unlock.Register("actionbar-" .. def.id, element(def)) end
 	if not microHooked and MicroMenu and MicroMenu.OverrideMicroMenuPosition then
 		microHooked = true

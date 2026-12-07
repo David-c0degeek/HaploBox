@@ -107,8 +107,29 @@ local function paint(def)
 	if def.id == "xp" then place(BARS[2]) end   -- the reputation bar sits on it only while it shows
 end
 
+-- how high the shown bars at their default place reach from the screen's bottom, unlock
+-- mode's previews included (the action bars' default places start above it); told to the
+-- other parts when it changes
+local stackTop
+local function stackHeight()
+	local h = 0
+	for _, def in ipairs(BARS) do
+		local b = bars[def.id]
+		if b and b:IsShown() and not HB.layout[def.posKey] then h = h + HEIGHT end
+	end
+	return h
+end
+local function tell()
+	local h = stackHeight()
+	if h ~= stackTop then
+		stackTop = h
+		HB.Notify("DataBarsPlaced")
+	end
+end
+
 local function paintAll()
 	for _, def in ipairs(BARS) do paint(def) end
+	tell()
 end
 
 local function build(def)
@@ -143,7 +164,10 @@ local function build(def)
 end
 
 local function element(def)
-	local function placeAll() for _, d in ipairs(BARS) do place(d) end end
+	local function placeAll()
+		for _, d in ipairs(BARS) do place(d) end
+		tell()
+	end
 	return {
 		title = def.title,
 		frame = function() return bars[def.id] end,
@@ -161,7 +185,10 @@ local function element(def)
 			paint(def)
 		end,
 		-- shown while unlocked, so a hidden bar can be placed too
-		preview = function() paint(def) end,
+		preview = function()
+			paint(def)
+			tell()
+		end,
 	}
 end
 
@@ -176,6 +203,7 @@ function M:OnEnable()
 		"ENABLE_XP_GAIN", "DISABLE_XP_GAIN", "UPDATE_FACTION", "PLAYER_UPDATE_RESTING" }) do
 		self:RegisterEvent(e, paintAll)
 	end
+	HB.DataBarsTop = function() return stackTop or 0 end
 	HB.UpdateDataBars = function()   -- setting changes reach the bars only while the part runs
 		for _, def in ipairs(BARS) do place(def) end
 		paintAll()
