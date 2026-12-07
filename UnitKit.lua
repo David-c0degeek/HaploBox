@@ -580,6 +580,7 @@ end
 local hiddenParent
 local waiting = {}   -- HideBlizzard: frame -> still() or true
 local parks = {}     -- ParkBlizzard: frame -> { want, changed }
+local pending = {}   -- WhenSafe: key -> fn
 local parkedFrom = {} -- a parked frame -> the parent it had
 local exitHooked = false
 local parkNow
@@ -630,6 +631,9 @@ local function flush()
 	wipe(waiting)
 	for f, p in pairs(parks) do parkNow(f, p.want(), p.changed) end
 	wipe(parks)
+	local run = pending
+	pending = {}
+	for _, fn in pairs(run) do fn() end
 end
 
 local function later()
@@ -659,6 +663,14 @@ end
 
 -- is the frame parked under the hidden frame now (not only wanted there)
 function K.IsParked(f) return f ~= nil and parkedFrom[f] ~= nil end
+
+-- Runs fn now when out of combat and Edit Mode is closed, else once both have ended
+-- (only the newest fn per key): for moving game frames Edit Mode lays out.
+function K.WhenSafe(key, fn)
+	if not InCombatLockdown() and not editModeOpen() then pending[key] = nil fn() return end
+	pending[key] = fn
+	waitForCombatAndEditMode()
+end
 
 function K.HideBlizzard(f, still)
 	if not f or f.hbHidden then return end

@@ -374,6 +374,8 @@ end
 local function size(v) return finite(v, 1, 4000) end
 -- a meter window's size bounds: Meters resizes within them, import keeps only values inside
 P.METER = { minW = 120, maxW = 500, minRows = 3, maxRows = 20 }
+-- the minimap's size bounds (a square)
+P.MINIMAP = { min = 120, max = 360 }
 local function meterW(v) return finite(v, P.METER.minW, P.METER.maxW) end
 local function meterRows(v)
 	v = finite(v, P.METER.minRows, P.METER.maxRows)
@@ -410,6 +412,7 @@ local LAYOUT = {
 	ufBuffsPos = corner, ufDebuffsPos = corner, ufResourcesPos = corner,
 	cbPlayerPos = corner, cbTargetPos = corner, cbFocusPos = corner,
 	abPosmain = corner, abPosbottomleft = corner, abPosbottomright = corner, abPosright = corner, abPosleft = corner, abPosbar5 = corner, abPosbar6 = corner, abPosbar7 = corner, abPosstance = corner, abPospet = corner, abPosvehicle = corner,
+	minimapPos = corner, minimapSize = function(v) return finite(v, P.MINIMAP.min, P.MINIMAP.max) end,
 	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner, loadoutPos = corner,
 	auraPos = function(v)
 		if type(v) ~= "table" then return nil end

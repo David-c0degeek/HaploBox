@@ -953,6 +953,25 @@ WorldFrame = newFrame("WorldFrame")
 WorldFrame.frameName = "WorldFrame"
 Minimap.width, Minimap.height, Minimap.cx, Minimap.cy = 140, 140, 1000, 700
 Minimap.GetZoom = function() return W.zoom or 0 end
+-- a mask (SetMaskTexture) is kept as frame.mask
+frameMethods.SetMaskTexture = function(self, t) self.mask = t end
+-- the game's minimap frame (an Edit Mode frame) round the minimap, its buttons and art;
+-- its re-layout puts the game's round mask back, as the client does
+MinimapCluster = newFrame("MinimapCluster")
+MinimapCluster:SetParent(UIParent)
+MinimapCluster.Tracking = newFrame()
+MinimapCluster.IndicatorFrame = newFrame()
+MinimapCluster.UpdateMinimapConfig = function() Minimap:SetMaskTexture("round") end
+MinimapCluster.SetHeaderUnderneath = function() end
+Minimap:SetParent(MinimapCluster)
+for _, n in ipairs({ "GameTimeFrame", "AddonCompartmentFrame", "MinimapCompassTexture", "MinimapCompassTextureUnderlay" }) do
+	newFrame(n):SetParent(MinimapCluster)
+end
+-- the zone name and its kind (W.zone, W.pvp), the clock text (W.clock)
+function GetMinimapZoneText() return W.zone or "Goldshire" end
+C_PvP = C_PvP or {}
+C_PvP.GetZonePVPInfo = function() return W.pvp end
+function GameTime_GetTime() return W.clock or "12:00" end
 GameTooltip = newFrame("GameTooltip")
 GameTooltipTextLeft1 = newFrame("GameTooltipTextLeft1")
 -- tooltips with their own lines and NineSlice; W.tipPostCalls[type] = { fn, ... }

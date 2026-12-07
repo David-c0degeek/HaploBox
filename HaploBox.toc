@@ -23,6 +23,7 @@ Party.lua
 UnitFrames.lua
 CastBars.lua
 ActionBars.lua
+Minimap.lua
 Loadout.lua
 Indicators.lua
 Auras.lua

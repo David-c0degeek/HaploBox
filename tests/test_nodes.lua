@@ -109,7 +109,7 @@ test("debug says why a minimap hover was dropped, without spam", function()
 	eq(printedMatching("no map position here %(Earthroot%)"), 1, "no position, named")
 	hoverMinimap("Earthroot", 65, 65, "UIParent")    -- the frame's corner: outside the circle
 	hoverMinimap("Earthroot", 66, 64, "UIParent")
-	eq(printedMatching("outside the minimap circle %(dx 65, dy 65, radius 70%)"), 1, "outside, with offsets, once")
+	eq(printedMatching("outside the visible minimap %(dx 65, dy 65, half width 70%)"), 1, "outside, with offsets, once")
 	Minimap:Hide()
 	hoverMinimap("Earthroot", 30, 0, "UIParent")
 	eq(printedMatching("the minimap is hidden %(Earthroot%)"), 1, "hidden, named")
@@ -330,6 +330,25 @@ test("one refresh reads the map once, however many markers", function()
 	HB.RefreshNodePins()
 	C_Map.GetPlayerMapPosition = real
 	eq(calls, 1, "one position read")
+end)
+
+test("on a square minimap the corners count, for hovers and for pins", function()
+	GetMinimapShape = function() return "SQUARE" end
+	asFollower()
+	hoverMinimap("Silverleaf", 65, 65, "UIParent")    -- the frame's corner: on a square map
+	advance(2)
+	eq(#reports(), 1, "a corner hover is reported")
+	GetMinimapShape = nil
+end)
+
+test("the leader's pins fill a square minimap's corners, not a round one's", function()
+	asLeader()
+	addon("Elya", N("h", 5722, 3917, "h", 0, "Peacebloom"), "WHISPER")  -- 65 px east and north
+	eq(#HB.Test.NodePinsShown(), 0, "round: the corner is off the map")
+	GetMinimapShape = function() return "SQUARE" end
+	HB.RefreshNodePins()
+	eq(#HB.Test.NodePinsShown(), 1, "square: shown in the corner")
+	GetMinimapShape = nil
 end)
 
 test("a marker out of minimap range is not drawn", function()

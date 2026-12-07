@@ -273,7 +273,8 @@ Turned off for now (owner, 2026-11-17): the "nodes" module is off by default (`d
   - A gather removes the marker and leaves a tombstone, so an older hover that
     arrives late cannot bring the marker back.
   - At most 100 markers. Pins on the minimap are placed with the same zoom and
-    rotation maths and hidden outside its radius.
+    rotation maths and hidden outside the visible map: its circle, or the whole
+    square when the minimap is square (`GetMinimapShape`, HaploBox's Minimap part).
 - **verify:**
   - the minimap tooltip text for nodes (one line, names split by newlines);
   - the zoom table (yards per zoom level, indoor and outdoor);

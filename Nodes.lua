@@ -340,8 +340,18 @@ end
 
 local unknownHover
 local lastUnknown
--- The cursor's offset from the minimap centre, when it is on the visible round
--- minimap; nil and a debug reason otherwise.
+-- Is an offset from the minimap centre on the visible map: inside the circle on a round
+-- minimap, anywhere in the frame on a square one (GetMinimapShape, the contract minimap
+-- addons share; HaploBox's own minimap answers "SQUARE").
+local function onMap(sx, sy, half)
+	if GetMinimapShape and GetMinimapShape() == "SQUARE" then
+		return math.abs(sx) <= half and math.abs(sy) <= half
+	end
+	return sx * sx + sy * sy <= half * half
+end
+
+-- The cursor's offset from the minimap centre, when it is on the visible minimap; nil
+-- and a debug reason otherwise.
 local function minimapOffset(fromMinimap, label)
 	if not fromMinimap then
 		local ok, visible = pcall(Minimap.IsVisible, Minimap)
@@ -355,8 +365,8 @@ local function minimapOffset(fromMinimap, label)
 	local sx, sy = cx / scale - mx, cy / scale - my
 	if not fromMinimap then
 		local r = (Minimap:GetWidth() or 0) / 2
-		if sx * sx + sy * sy > r * r then  -- a corner of the frame, outside the round map
-			why("the cursor is outside the minimap circle", string.format(" (dx %d, dy %d, radius %d)", sx, sy, r) .. label)
+		if not onMap(sx, sy, r) then  -- a corner of the frame, outside a round map
+			why("the cursor is outside the visible minimap", string.format(" (dx %d, dy %d, half width %d)", sx, sy, r) .. label)
 			return
 		end
 	end
@@ -676,7 +686,7 @@ function refresh()
 		for _, m in ipairs(markers) do
 			if shown(m) then
 				local sx, sy = mapToOffset(m.map, m.x, m.y, snap)
-				if sx and sx * sx + sy * sy <= radius * radius then
+				if sx and onMap(sx, sy, radius) then
 					used = used + 1
 					local p = pin(used)
 					p.marker = m

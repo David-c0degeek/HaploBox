@@ -41,6 +41,7 @@ local SECTIONS = {
 	{ id = "frame", title = "Team frame" },
 	{ id = "unitframes", title = "Unit frames" },
 	{ id = "actionbars", title = "Action bars" },
+	{ id = "screen", title = "Minimap & screen" },
 	{ id = "combat", title = "Combat" },
 	{ id = "follow", title = "Follow & alerts" },
 	{ id = "nodes", title = "Gathering" },
