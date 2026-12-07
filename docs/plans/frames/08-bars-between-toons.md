@@ -20,9 +20,17 @@ Replace Myslot: export this toon's action bars, key bindings and macros (account
 - [x] **08.5** (product-owner) Switch Myslot off after the check. Owner 2026-12-07: "Myslot - uninstalled".
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+## Captain Hindsight (2026-12-07)
+**Sweep** (touched files: Loadout.lua, tests/test_loadout.lua, Core.lua's HB.SeenIds and protocol row, ProfileShare.lua, Profiles.lua, README, code-rules): every local function has a caller; every HB.Loadout entry (Capture, Decode, Encode, Apply, Undo) has a non-test caller; HB.NewAssembler and HB.SeenIds are shared with ProfileShare and ItemSync, no parallel copy; README and code-rules match the shipped behaviour. Two findings, fixed: Loadout.MAX_TEXT was read only by tests (code-rules: test-only values go on HB.Test), now HB.Test.LoadoutMaxText; Loadout.lua re-made HaploBoxCharDB although Core makes it at ADDON_LOADED before any part starts, guard removed. Triaged, not this subject's: ClickBind.lua:342 and ClickCast.lua:81 re-make HaploBoxCharDB the same way (reported to the owner).
+**Keep:** the Myslot model (spells by ID then name, macros by name and body found afresh, place only when the pick-up worked, one SaveBindings) and what goes beyond it: a backup per touched slot, key and made macro with an undo that keeps what it cannot put back yet; slots of a kind HaploBox cannot read back never written; combat and binding-set checks before every step; one schema for pasted and sent texts; a popup that acts only on the offer it showed.
+**Fix before closing:** none left (the two sweep findings above are fixed).
+**Record:** PM-1..PM-5 calibration (pre-mortem.md). Lesson: tests/run.py checks only how HB.Test is used, so a test-only value on a part's own table passes it; the close-out sweep has to look for one.
+**Risk:** an import that meets combat (PM-3) and a binding-set change during one (PM-5) were not met in game; both are covered by tests only.
+**Verdict:** CLOSE.
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -32,3 +40,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-06, owner (partial 08.4 evidence, the box stays open): "Exporting seems to work"; import on another toon, the team send with undo and the unknown-spell report are still to check.
 - 2026-12-07, 08.4: owner checked in game: "loadout - works", answering the 2026-12-06 checklist (import on another toon, team send and undo, unknown spells reported). 08.5 (Myslot off) not confirmed yet.
 - 2026-12-07, 08.5: owner uninstalled Myslot.
+- 2026-12-07, close-out: cleanup sweep and Captain Hindsight (above); HB.Test.LoadoutMaxText replaces Loadout.MAX_TEXT; Loadout.lua's HaploBoxCharDB guard removed (Core makes it). python tests/run.py 1155/1155, lint 0 warnings.

@@ -161,12 +161,12 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 | [x] | 00 | `docs/plans/frames/00-tooling-research-and-readiness.md` | DONE (Captain Hindsight CLOSE 2026-12-05, Codex AGREE) | agent: 8 | n/a |
 | [x] | 01 | `docs/plans/frames/01-unit-frame-kit.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
 | [x] | 02 | `docs/plans/frames/02-unit-frames.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
-| [ ] | 03 | `docs/plans/frames/03-cast-bars.md` | IN PROGRESS (03.2 done; 03.0, 03.1 open) | agent: 2; product-owner: 2 | yes |
+| [ ] | 03 | `docs/plans/frames/03-cast-bars.md` | IN PROGRESS (03.2 done; 03.1 casts done, channels wait on 03.0; 03.3 open) | agent: 2; product-owner: 2 | yes |
 | [x] | 04 | `docs/plans/frames/04-auras.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 2; product-owner: 1 | yes |
 | [x] | 05 | `docs/plans/frames/05-resource-bars.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 2; product-owner: 1 | yes |
 | [x] | 06 | `docs/plans/frames/06-raid.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
-| [ ] | 07 | `docs/plans/frames/07-action-bars.md` | TODO | agent: 4; product-owner: 2 | yes |
-| [ ] | 08 | `docs/plans/frames/08-bars-between-toons.md` | TODO | agent: 3; product-owner: 2 | yes |
+| [ ] | 07 | `docs/plans/frames/07-action-bars.md` | IN PROGRESS (07.0-07.4 done; 07.5 open) | agent: 4; product-owner: 2 | yes |
+| [x] | 08 | `docs/plans/frames/08-bars-between-toons.md` | DONE (Captain Hindsight CLOSE 2026-12-07) | agent: 3; product-owner: 2 | yes |
 
 ---
 

@@ -431,7 +431,7 @@ test("a big export (every macro, every slot a macro) goes through the edit box a
 	for b = 1, 15 do bars[b] = true end
 	local text = assert(HB.Loadout.Encode(HB.Loadout.Capture({ bars = bars, accountMacros = true, charMacros = true })))
 	assert(#text > 60000, "well over 60 000 characters: " .. #text)
-	assert(#text <= HB.Loadout.MAX_TEXT, "within the limit")
+	assert(#text <= HB.Test.LoadoutMaxText, "within the limit")
 	local box = CreateFrame("EditBox")
 	box:SetText(text)
 	local back = assert(HB.Loadout.Decode(box:GetText()))
@@ -441,7 +441,7 @@ end)
 
 test("the length limit: one character over is refused, at the limit it is read", function()
 	setup()
-	local max = HB.Loadout.MAX_TEXT
+	local max = HB.Test.LoadoutMaxText
 	local over = "HBK1,1!X,1" .. ("!"):rep(max + 1 - #"HBK1,1!X,1")
 	eq(select(2, HB.Loadout.Decode(over)), "too long", "over")
 	local at = over:sub(1, max)

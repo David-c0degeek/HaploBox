@@ -26,11 +26,6 @@ local ACCOUNT_MAX, CHAR_MAX = 120, 30
 local secret = HB.secret
 local Loadout = {}   -- HB.Loadout while the part is on
 
-local function charDB()
-	if type(HaploBoxCharDB) ~= "table" then HaploBoxCharDB = {} end
-	return HaploBoxCharDB
-end
-
 -- ---------------------------------------------------------------- macros
 
 -- a macro body as HaploBox compares it: without carriage returns
@@ -274,7 +269,7 @@ local LONGEST = {
 }
 local MAX_TEXT = #"HBK1,99999" + MAX.bars * (LONGEST.B + 1) + MAX.bars * PER_BAR * (LONGEST.S + 1)
 	+ MAX.keys * (LONGEST.K + 1) + (MAX.account + MAX.char) * (LONGEST.M + 1)
-Loadout.MAX_TEXT = MAX_TEXT
+HB.Test.LoadoutMaxText = MAX_TEXT
 
 local function int(s, lo, hi)
 	if type(s) ~= "string" or not s:match("^%d+$") or #s > LIMIT.digits then return nil end
@@ -512,7 +507,7 @@ function Loadout.Apply(data, cats, done)
 	end
 	if #steps == 0 then HB.print("nothing to import") return false end
 	running = true
-	charDB().loadoutBackup = backup   -- replaces the last import's only now there is work
+	HaploBoxCharDB.loadoutBackup = backup   -- replaces the last import's only now there is work
 	if importChanged then importChanged() end
 	local n = 0
 	local function finish()
@@ -545,7 +540,7 @@ end
 -- What cannot be put back yet (a spell not known now, a key the game refuses) stays in the
 -- backup for another undo; the macros the import made go only once every slot is back.
 function Loadout.Undo()
-	local b = charDB().loadoutBackup
+	local b = HaploBoxCharDB.loadoutBackup
 	if type(b) ~= "table" then HB.print("no import to undo") return false end
 	if running then HB.print("an import is still running") return false end
 	if InCombatLockdown() then HB.print("not in combat") return false end
@@ -578,7 +573,7 @@ function Loadout.Undo()
 	end
 	table.sort(doomed, function(x, y) return x > y end)
 	for _, i in ipairs(doomed) do DeleteMacro(i) end
-	charDB().loadoutBackup = nil
+	HaploBoxCharDB.loadoutBackup = nil
 	summary(report, "undone")
 	return true
 end
@@ -641,7 +636,7 @@ local function paintButtons()
 	local busy = running or InCombatLockdown()
 	win.import:SetEnabled(view ~= nil and not view.own and not busy and next(ticked()) ~= nil)
 	win.export:SetEnabled(not busy)
-	win.undo:SetEnabled(not busy and type(charDB().loadoutBackup) == "table")
+	win.undo:SetEnabled(not busy and type(HaploBoxCharDB.loadoutBackup) == "table")
 	local members = HB.TeamMembersInGroup("any")
 	local names = {}
 	for _, n in ipairs(members) do names[n] = HB.ShortName(n) end
