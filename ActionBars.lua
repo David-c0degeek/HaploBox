@@ -19,33 +19,6 @@ local S = HB.Style
 local Kit = HB.Kit
 local secret = HB.secret
 
-local M = HB.NewModule("actionbars", {
-	title = "Action bars",
-	default = false,
-	defaults = {
-		abMain = true, abBottomLeft = true, abBottomRight = true, abRight = false, abLeft = false,
-		abBar5 = false, abBar6 = false, abBar7 = false, abStance = true, abPet = true,
-		abLock = true, abHideBlizzard = true,
-	},
-	options = {
-		actionbars = {
-			{ "abMain", "toggle", "Main bar", help = "Pages like the game's main bar: stances, forms, stealth, Shift-scroll paging, vehicles." },
-			{ "abBottomLeft", "toggle", "Bottom left bar" },
-			{ "abBottomRight", "toggle", "Bottom right bar" },
-			{ "abRight", "toggle", "Right bar" },
-			{ "abLeft", "toggle", "Left bar" },
-			{ "abBar5", "toggle", "Bar 5" },
-			{ "abBar6", "toggle", "Bar 6" },
-			{ "abBar7", "toggle", "Bar 7" },
-			{ "abStance", "toggle", "Stance bar", help = "Stances, forms, auras and aspects, as the game's stance bar." },
-			{ "abPet", "toggle", "Pet bar", help = "Shown while you have a pet. Shift-click picks a pet action up, as on the game's pet bar." },
-			{ "abLock", "toggle", "Lock buttons", help = "Locked: hold Shift to drag an action off a button. Never in combat." },
-			{ "abHideBlizzard", "toggle", "Hide the game's bars that HaploBox bars replace",
-				help = "Each HaploBox bar that is on puts the game's bar of the same name away; switched off, the game's bars come back." },
-		},
-	},
-})
-
 -- Each bar: its kind (action unless named), the game's page for it (an action bar without
 -- one is the paged main bar), the game's binding names for its keys, and its default place
 -- (bottom centre, above the game's bars).
@@ -53,7 +26,8 @@ local M = HB.NewModule("actionbars", {
 -- scaled to the tile; stance and pet buttons keep the game's small size (30)
 local SIZE, GAP, TEMPLATE_SIZE, SMALL = 36, 2, 45, 30
 local BARS = {
-	{ id = "main", key = "abMain", title = "Main bar", bind = "ACTIONBUTTON", y = 160 },
+	{ id = "main", key = "abMain", title = "Main bar", bind = "ACTIONBUTTON", y = 160,
+		help = "Pages like the game's main bar: stances, forms, stealth, Shift-scroll paging, vehicles." },
 	{ id = "bottomleft", key = "abBottomLeft", title = "Bottom left bar", page = 6, bind = "MULTIACTIONBAR1BUTTON", y = 200 },
 	{ id = "bottomright", key = "abBottomRight", title = "Bottom right bar", page = 5, bind = "MULTIACTIONBAR2BUTTON", y = 240 },
 	{ id = "right", key = "abRight", title = "Right bar", page = 3, bind = "MULTIACTIONBAR3BUTTON", y = 280 },
@@ -61,18 +35,14 @@ local BARS = {
 	{ id = "bar5", key = "abBar5", title = "Bar 5", page = 13, bind = "MULTIACTIONBAR5BUTTON", y = 360 },
 	{ id = "bar6", key = "abBar6", title = "Bar 6", page = 14, bind = "MULTIACTIONBAR6BUTTON", y = 400 },
 	{ id = "bar7", key = "abBar7", title = "Bar 7", page = 15, bind = "MULTIACTIONBAR7BUTTON", y = 440 },
-	{ id = "stance", key = "abStance", title = "Stance bar", kind = "stance", bind = "SHAPESHIFTBUTTON", y = 480 },
-	{ id = "pet", key = "abPet", title = "Pet bar", kind = "pet", bind = "BONUSACTIONBUTTON", y = 520 },
+	{ id = "stance", key = "abStance", title = "Stance bar", kind = "stance", bind = "SHAPESHIFTBUTTON", y = 480,
+		help = "Stances, forms, auras and aspects, as the game's stance bar." },
+	{ id = "pet", key = "abPet", title = "Pet bar", kind = "pet", bind = "BONUSACTIONBUTTON", y = 520,
+		help = "Shown while you have a pet. Shift-click picks a pet action up, as on the game's pet bar." },
 	-- no switch of its own: there whenever the game's exit buttons are put away
 	{ id = "vehicle", title = "Vehicle exit", kind = "vehicle", y = 560 },
 }
--- the game's bars each HaploBox bar puts away while it is on
-local GAME_BARS = {
-	main = { "MainActionBar", "OverrideActionBar" }, bottomleft = { "MultiBarBottomLeft" },
-	bottomright = { "MultiBarBottomRight" }, right = { "MultiBarRight" }, left = { "MultiBarLeft" },
-	bar5 = { "MultiBar5" }, bar6 = { "MultiBar6" }, bar7 = { "MultiBar7" },
-	stance = { "StanceBar" }, pet = { "PetActionBar" },
-}
+
 -- per kind: the game's template, the button count and size, and when the bar hides.
 -- The secure template comes last: the last template's OnClick wins, and the action
 -- template's own (from its flyout template) only opens a popup, so nothing would cast.
@@ -86,6 +56,52 @@ local KINDS = {
 		vis = "[petbattle][possessbar][overridebar][vehicleui]hide; show" },
 	pet = { template = "PetActionButtonTemplate", count = 10, size = SMALL,
 		vis = "[petbattle][nopet][@vehicle,exists]hide; show" },
+}
+-- Each bar's layout, as Bartender4's: how many buttons, how many in a row (1 makes a
+-- column), and their size; per profile, listed under the bar's switch.
+local SIZES = { "24", "30", "36", "42", "48" }
+local function numbers(n)
+	local t = {}
+	for i = 1, n do t[i] = tostring(i) end
+	return t
+end
+local defaults = {
+	abMain = true, abBottomLeft = true, abBottomRight = true, abRight = false, abLeft = false,
+	abBar5 = false, abBar6 = false, abBar7 = false, abStance = true, abPet = true,
+	abLock = true, abHideBlizzard = true,
+}
+local barItems = {
+	{ "abLock", "toggle", "Lock buttons", help = "Locked: hold Shift to drag an action off a button. Never in combat." },
+	{ "abHideBlizzard", "toggle", "Hide the game's bars that HaploBox bars replace",
+		help = "Each HaploBox bar that is on puts the game's bar of the same name away; switched off, the game's bars come back." },
+}
+for _, def in ipairs(BARS) do
+	if def.key then
+		local most = KINDS[def.kind or "action"].count
+		defaults["abButtons" .. def.id] = tostring(most)
+		defaults["abPerRow" .. def.id] = tostring(most)
+		defaults["abSize" .. def.id] = def.kind and tostring(SMALL) or tostring(SIZE)
+		barItems[#barItems + 1] = { def.key, "toggle", def.title, help = def.help }
+		barItems[#barItems + 1] = { "abButtons" .. def.id, "cycle", def.title .. ": buttons", choices = numbers(most) }
+		barItems[#barItems + 1] = { "abPerRow" .. def.id, "cycle", def.title .. ": buttons per row", choices = numbers(most),
+			help = "1 makes a column." }
+		barItems[#barItems + 1] = { "abSize" .. def.id, "cycle", def.title .. ": button size", choices = SIZES }
+	end
+end
+
+local M = HB.NewModule("actionbars", {
+	title = "Action bars",
+	default = false,
+	defaults = defaults,
+	options = { actionbars = barItems },
+})
+
+-- the game's bars each HaploBox bar puts away while it is on
+local GAME_BARS = {
+	main = { "MainActionBar", "OverrideActionBar" }, bottomleft = { "MultiBarBottomLeft" },
+	bottomright = { "MultiBarBottomRight" }, right = { "MultiBarRight" }, left = { "MultiBarLeft" },
+	bar5 = { "MultiBar5" }, bar6 = { "MultiBar6" }, bar7 = { "MultiBar7" },
+	stance = { "StanceBar" }, pet = { "PetActionBar" },
 }
 local function kindOf(def) return KINDS[def.kind or "action"] end
 local function visOf(def) return (def.id == "main" and KINDS.main or kindOf(def)).vis end
@@ -275,7 +291,9 @@ end
 local function bindBar(bar)
 	ClearOverrideBindings(bar)
 	if not isOn(bar.def) or not bar.def.bind then return end   -- a bar shown only in unlock mode takes no keys
-	for i, b in ipairs(bar.buttons) do
+	-- a button past the bar's count leaves its keys to the game's own button (same slot)
+	for i = 1, bar.shownCount or #bar.buttons do
+		local b = bar.buttons[i]
 		local keys = { GetBindingKey(bar.def.bind .. i) }
 		for _, key in ipairs(keys) do
 			if key and key ~= "" then SetOverrideBindingClick(bar, false, key, b:GetName(), "LeftButton") end
@@ -361,7 +379,6 @@ local function makeSmallButton(bar, i)
 	local b = CreateFrame("CheckButton", "HaploBoxAction" .. bar.def.id .. i, bar, KINDS[kind].template)
 	b.header = bar
 	b:SetID(i)
-	b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (SMALL + GAP), 0)
 	b.count, b.hotkey = b.Count, b.HotKey
 	S.TextShadow(b.hotkey, true)
 	if kind == "pet" then
@@ -415,9 +432,6 @@ local function makeButton(bar, i)
 	if bar.def.kind then return makeSmallButton(bar, i) end
 	local b = CreateFrame("CheckButton", "HaploBoxAction" .. bar.def.id .. i, bar, KINDS.action.template)
 	b.header = bar   -- not "bar": the game's template reads that field as one of its own bars
-	local scale = SIZE / TEMPLATE_SIZE
-	b:SetScale(scale)
-	b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (SIZE + GAP) / scale, 0)   -- in the button's own scale
 	b:SetAttribute("flyoutDirection", "UP")
 	b:SetAttribute("type", "action")
 	-- as the game's own buttons: the self-cast, focus-cast and mouseover-cast modifiers
@@ -453,10 +467,8 @@ local function buildBar(def)
 	local bar = CreateFrame("Frame", "HaploBoxActionBar" .. def.id, UIParent, "SecureHandlerStateTemplate")
 	bar.def, bar.posKey = def, "abPos" .. def.id
 	bar.defaultPoint = { "BOTTOM", 0, def.y }
-	local k = kindOf(def)
-	bar:SetSize(k.count * k.size + (k.count - 1) * GAP, k.size)
 	bar.buttons = {}
-	for i = 1, k.count do bar.buttons[i] = makeButton(bar, i) end
+	for i = 1, kindOf(def).count do bar.buttons[i] = makeButton(bar, i) end
 	if not def.page and not def.kind then
 		bar:SetAttribute("actionpage", 1)
 		bar:SetAttribute("_onstate-page", PAGE_SNIPPET)
@@ -471,11 +483,40 @@ local function buildBar(def)
 	return bar
 end
 
--- the stance buttons for the forms the character has (out of combat)
+-- the bar's layout setting as a number, never more than the bar has
+local function setting(bar, name, most)
+	return math.min(tonumber(HB.db[name .. bar.def.id]) or most, most)
+end
+
+-- Lays the buttons out in rows from the bar's top-left corner (the corner the layout
+-- keeps), each scaled from the game's art size to the chosen size; buttons past the
+-- count hide (and take no key, bindBar). Out of combat.
+local function layoutBar(bar)
+	local def, k = bar.def, kindOf(bar.def)
+	local n, size, perRow = k.count, k.size, k.count
+	if def.key then
+		n = setting(bar, "abButtons", k.count)
+		size = tonumber(HB.db["abSize" .. def.id]) or k.size
+		perRow = setting(bar, "abPerRow", n)
+	end
+	bar.shownCount = n
+	local rows = math.ceil(n / perRow)
+	bar:SetSize(perRow * size + (perRow - 1) * GAP, rows * size + (rows - 1) * GAP)
+	local scale = size / (def.kind and k.size or TEMPLATE_SIZE)
+	for i, b in ipairs(bar.buttons) do
+		b:SetScale(scale)
+		b:ClearAllPoints()
+		local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
+		b:SetPoint("TOPLEFT", bar, "TOPLEFT", col * (size + GAP) / scale, -row * (size + GAP) / scale)   -- in the button's own scale
+		if def.kind ~= "stance" and def.kind ~= "vehicle" then b:SetShown(i <= n) end
+	end
+end
+
+-- the stance buttons for the forms the character has, up to the bar's count (out of combat)
 local function showStances()
 	local bar = bars.stance
 	if not bar then return end
-	local n = GetNumShapeshiftForms()
+	local n = math.min(GetNumShapeshiftForms(), bar.shownCount or KINDS.stance.count)
 	for i, b in ipairs(bar.buttons) do b:SetShown(i <= n) end
 end
 
@@ -523,6 +564,7 @@ function apply()
 		local on = isOn(def)
 		local bar = bars[def.id] or (on and buildBar(def))
 		if bar then
+			layoutBar(bar)
 			HB.Unlock.PlaceWindow(bar)
 			showBar(bar, on)
 		end
@@ -561,6 +603,7 @@ local function element(def)
 			local bar = get() or (on and buildBar(def))
 			if not bar then return end
 			bar.previewing = on or nil
+			layoutBar(bar)   -- a bar first made here gets its set layout before it is measured
 			showBar(bar, isOn(def))
 			HB.Unlock.PlaceWindow(bar)
 			if on then paintBar(bar) end

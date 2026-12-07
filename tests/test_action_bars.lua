@@ -213,9 +213,13 @@ end)
 
 test("unlock mode shows switched-off bars without their keys; combat closing it hides them after combat", function()
 	W.bindings = { MULTIACTIONBAR3BUTTON1 = { "F1" } }
-	start()
+	start({ modules = { actionbars = true }, abButtonsright = "5", abPerRowright = "2", abSizeright = "48" })
 	HB.Unlock.Open()
 	eq(HaploBoxActionBarright.shown, true, "previewed")
+	eq(HaploBoxActionBarright.width, 2 * 48 + 2, "made in unlock mode with its set width")
+	eq(HaploBoxActionBarright.height, 3 * 48 + 2 * 2, "and height")
+	eq(btn("right", 1).point[1], "TOPLEFT", "its buttons laid out")
+	eq(btn("right", 6).shown, false, "buttons past its count hidden")
 	fire("UPDATE_BINDINGS")
 	eq((W.overrides or {})["F1"], nil, "no key for a previewed bar")
 	HB.Unlock.Close()
@@ -590,4 +594,67 @@ test("bar places scale with the screen when a layout moves to another size", fun
 	eq(c.abPosmain[1], 0.5, "main bar left")
 	eq(c.abPospet[2], 0.1, "pet bar top")
 	eq(c.ufPlayerPos[1], 0.25, "unit frames too")
+end)
+
+-- ---------------------------------------------------------------- layout
+test("each bar's buttons, buttons per row and size: rows from the top-left, an uneven last row, a column", function()
+	start()
+	local bar = HaploBoxActionBarbottomleft
+	HB.SetOption("abButtonsbottomleft", "5")
+	HB.SetOption("abPerRowbottomleft", "2")
+	HB.SetOption("abSizebottomleft", "48")
+	eq(btn("bottomleft", 5).shown, true, "the fifth shows")
+	eq(btn("bottomleft", 6).shown, false, "the sixth hides")
+	eq(bar.width, 2 * 48 + 2, "two columns wide")
+	eq(bar.height, 3 * 48 + 2 * 2, "three rows: 2, 2 and 1")
+	local s = btn("bottomleft", 1).scale
+	eq(math.abs(s * 45 - 48) < 0.001, true, "the art scaled to 48")
+	local p = btn("bottomleft", 4).point
+	eq(p[1] == "TOPLEFT" and math.abs(p[4] * s - 50) < 0.01 and math.abs(p[5] * s + 50) < 0.01, true, "the 4th: second column, second row")
+	local p5 = btn("bottomleft", 5).point
+	eq(math.abs(p5[4]) < 0.01 and math.abs(p5[5] * s + 100) < 0.01, true, "the 5th starts the third row")
+	HB.SetOption("abPerRowbottomleft", "1")
+	eq(bar.width, 48, "a column")
+	eq(bar.height, 5 * 48 + 4 * 2, "five high")
+	HB.SetOption("abPerRowbottomleft", "12")
+	eq(bar.width, 5 * 48 + 4 * 2, "more per row than buttons: one row")
+	eq(bar.height, 48, "one row high")
+end)
+
+test("buttons past the count leave their keys to the game's own buttons, and take them back", function()
+	W.bindings = { MULTIACTIONBAR1BUTTON3 = { "F3" }, MULTIACTIONBAR1BUTTON8 = { "F8" } }
+	start()
+	eq(W.overrides["F8"].button, "HaploBoxActionbottomleft8", "bound while shown")
+	HB.SetOption("abButtonsbottomleft", "6")
+	eq(W.overrides["F8"], nil, "the 8th's key goes back to the game")
+	eq(W.overrides["F3"].button, "HaploBoxActionbottomleft3", "a shown button keeps its key")
+	HB.SetOption("abButtonsbottomleft", "12")
+	eq(W.overrides["F8"].button, "HaploBoxActionbottomleft8", "taken again when it shows")
+end)
+
+test("the stance bar shows the forms the character has, up to its count; a change in combat waits", function()
+	W.forms = { { 1 }, { 2 }, { 3 }, { 4 } }
+	start(nil, "DRUID")
+	HB.SetOption("abButtonsstance", "2")
+	eq(btn("stance", 2).shown, true, "two shown")
+	eq(btn("stance", 3).shown, false, "the third form's button hides")
+	W.combat = true
+	HB.SetOption("abButtonsstance", "4")
+	eq(btn("stance", 3).shown, false, "nothing changes in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(btn("stance", 4).shown, true, "after combat")
+end)
+
+test("the layout settings are per profile and listed under each bar's switch", function()
+	start()
+	local items = HB.GetModule("actionbars").options.actionbars
+	local at
+	for i, it in ipairs(items) do if it[1] == "abPet" then at = i end end
+	eq(items[at + 1][1], "abButtonspet", "buttons right under the switch")
+	eq(items[at + 2][1], "abPerRowpet", "then per row")
+	eq(items[at + 3][1], "abSizepet", "then size")
+	eq(HB.db.abSizepet, "30", "small bars default to the game's small size")
+	eq(HB.SetOption("abButtonspet", "11"), nil, "a pet bar has 10 at most")
+	eq(HB.Profiles.InLayout("abButtonsmain"), false, "kept in the profile, not the window layout")
 end)
