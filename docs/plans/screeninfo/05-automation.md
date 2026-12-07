@@ -11,9 +11,9 @@ Sell junk, repair (guild funds first when allowed), accept a summon out of comba
 - References: Leatrix Plus behaviour (ideas only); D004, D009.
 
 ## Boxes
-- [ ] **05.0** (product-owner) Decide whether HaploBox also confirms the sell prompt that ends an item's trade window (CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL) and the mail prompt that ends an item's refund (CONFIRM_MAIL_ITEM_UNREFUNDABLE); off until then.
+- [x] **05.0** (product-owner) Decide whether HaploBox also confirms the sell prompt that ends an item's trade window (CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL) and the mail prompt that ends an item's refund (CONFIRM_MAIL_ITEM_UNREFUNDABLE); off until then. Owner 2026-12-07: "Loot and rolls only" (both keep asking).
 - [ ] **05.1** (agent) Merchant: sell grey items (a keep list), repair with guild funds first; a summary line; Shift skips; tests.
-- [ ] **05.2** (agent) Accept summon (not in combat, `CanTeleport`), train all at trainers, and the loot prompts as D004: LOOT_BIND and CONFIRM_LOOT_ROLL confirmed only for the slot or roll id this toon's own loot or roll click started; tests that a stale prompt (no open loot, an id the player did not act on) and Shift held are left to the player; sell and mail prompts only after the owner's answer to 05.0; docs/compliance.md row added.
+- [ ] **05.2** (agent) Accept summon (not in combat, `CanTeleport`), train all at trainers, and the loot prompts as D004: LOOT_BIND and CONFIRM_LOOT_ROLL confirmed only for the slot or roll id this toon's own loot or roll click started; tests that a stale prompt (no open loot, an id the player did not act on) and Shift held are left to the player; the sell and mail prompts keep asking (05.0); docs/compliance.md row added.
 - [ ] **05.3** (product-owner) In game: a vendor visit sells junk and repairs; a summon is accepted; bind-on-pickup loot and rolls confirm after the click, Shift still asks; train all learns every available skill.
 
 ## Hindsight checkpoint
@@ -23,3 +23,4 @@ Sell junk, repair (guild funds first when allowed), accept a summon out of comba
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-07, 1, 05.0: owner answer recorded (loot and rolls only); D004 updated. Docs only.

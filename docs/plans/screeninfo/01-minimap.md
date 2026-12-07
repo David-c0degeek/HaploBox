@@ -10,11 +10,11 @@ A square minimap in the HaploBox look with the clock top left, the zone name top
 - Integration point: a new Minimap.lua module (one job: the main-window minimap); Nodes.lua learns the shape from one shared helper instead of its own circle tests.
 - References: D006 (EllesmereUI's model, Leatrix's widget reuse); research §4-5.
 - System buttons: plain HaploBox buttons that call the game's toggles, or the game's micro buttons re-anchored, settled by the pre-mortem (protected toggles in combat).
-- Pre-mortem: yes, before 01.1.
+- Pre-mortem: done 2026-12-07 (pre-mortem.md PM-1..PM-4); 01.1 carries PM-1..PM-3, 01.2 carries PM-4 (the game's own micro buttons, re-anchored).
 
 ## Boxes
-- [ ] **01.1** (agent) Minimap part (off by default): the real Minimap restyled square with a HaploBox border, clock, zone text, tracking, calendar and mail; the game's cluster decorations parked (P021) out of combat; unlock element; tests including the part off.
-- [ ] **01.2** (agent) System buttons (the game menu and its micro buttons) down the minimap's right side, each its own switch; tests.
+- [ ] **01.1** (agent) Minimap part (off by default): the real Minimap restyled square with a HaploBox border, clock, zone text, tracking, calendar and mail; the game's cluster decorations parked (P021) out of combat; unlock element; the mask and size re-applied after the game's re-layout (PM-1); one shape helper for Nodes and `GetMinimapShape` (PM-2); one out-of-combat queue that waits for Edit Mode (PM-3); tests including the part off.
+- [ ] **01.2** (agent) System buttons: the game's own micro buttons re-anchored down the minimap's right side out of combat, each its own switch; no HaploBox code calls a toggle function (PM-4); tests.
 - [ ] **01.3** (product-owner) In game: the minimap, clock, zone, tracking, calendar, mail and system buttons work in and out of combat; part off and /reload brings the game's minimap back.
 
 ## Hindsight checkpoint

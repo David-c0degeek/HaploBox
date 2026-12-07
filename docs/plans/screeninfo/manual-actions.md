@@ -6,7 +6,7 @@
 | 02.3 | product-owner | In game: every addon button opens its addon from the flyout; pinned ones stay; nothing moves in combat. | 02 | OPEN | |
 | 03.3 | product-owner | In game: info bar values match the game's; XP and reputation bars fill as the game's do. | 03 | OPEN | |
 | 04.4 | product-owner | In game: chat reads and sends in every channel and whispers, links and copy work in and out of combat; part off gives the game's chat back. | 04 | OPEN | |
-| 05.0 | product-owner | Decide whether HaploBox also confirms the sell prompt that ends an item's trade window and the mail prompt that ends an item's refund (asked earlier with a wrong description). | 05 | OPEN | |
+| 05.0 | product-owner | Decide whether HaploBox also confirms the sell prompt that ends an item's trade window and the mail prompt that ends an item's refund (asked earlier with a wrong description). | 05 | DONE | Owner 2026-12-07: "Loot and rolls only" |
 | 05.3 | product-owner | In game: vendor sells junk and repairs; summon accepted; bind-on-pickup loot and roll prompts confirmed after the click (Shift asks); train all works. | 05 | OPEN | |
 | 06.3 | product-owner | In game: Edit Mode layout on every toon, error text hidden, tooltip anchor, flight bar, camera zoom. | 06 | OPEN | |
 | 06.4 | product-owner | Uninstall Leatrix Plus after the check. | 06 | OPEN | |
