@@ -165,7 +165,7 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 | [x] | 04 | `docs/plans/frames/04-auras.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 2; product-owner: 1 | yes |
 | [x] | 05 | `docs/plans/frames/05-resource-bars.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 2; product-owner: 1 | yes |
 | [x] | 06 | `docs/plans/frames/06-raid.md` | DONE (Captain Hindsight CLOSE 2026-12-06) | agent: 3; product-owner: 1 | yes |
-| [ ] | 07 | `docs/plans/frames/07-action-bars.md` | IN PROGRESS (07.0-07.4 done; 07.5 open) | agent: 4; product-owner: 2 | yes |
+| [ ] | 07 | `docs/plans/frames/07-action-bars.md` | IN PROGRESS (07.0-07.5 done; close-out review next) | agent: 4; product-owner: 2 | yes |
 | [x] | 08 | `docs/plans/frames/08-bars-between-toons.md` | DONE (Captain Hindsight CLOSE 2026-12-07) | agent: 3; product-owner: 2 | yes |
 
 ---
@@ -248,7 +248,7 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 - [ ] Every new part can be switched off, and tests/test_cold_load.lua covers it (a part that is off makes no frame, hook, script, event, row hook or registry call); with the part off, Blizzard's own frame or bar is back after /reload.
 - [ ] No taint: with every new part on, the owner plays a dungeon and changes bars, targets and focus in and out of combat with no "blocked action" message (manual-actions.md).
 - [ ] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
-- [ ] Branch `all-in-one` merged to main only by the owner's decision.
+- [x] Branch `all-in-one` merged to main only by the owner's decision. (2026-12-07: owner said merge; main fast-forwarded to f9c13db; later commits on all-in-one need another merge)
 - [ ] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
 - [ ] The owner switched off Myslot after checking its replacement, mirrored in manual-actions.md.
 - [x] No compatibility path left: grep the addon for migrations, old-format readers and "older build" tolerance; zero hits after triage. (2026-12-07: zero hits after triage; re-run at sign-off if code changes)
