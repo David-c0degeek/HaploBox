@@ -934,6 +934,8 @@ frameMethods.HookScript = function(self, k, fn)
 	table.insert(self.hooks[k], fn)
 end
 frameMethods.GetCenter = function(self) return self.cx, self.cy end
+frameMethods.GetScript = function(self, k) return self.scripts and self.scripts[k] end
+frameMethods.GetObjectType = function(self) return self.objectType end
 -- a button's state textures and enabled state
 frameMethods.SetNormalTexture = function(self, t) self.normalTex = newFrame() self.normalTex.texture = t end
 frameMethods.GetNormalTexture = function(self) return self.normalTex end

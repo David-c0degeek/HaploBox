@@ -151,15 +151,18 @@ local function take()
 	-- the round frame art goes; its textures only, so the compass still turns
 	for _, t in ipairs({ _G.MinimapCompassTexture, _G.MinimapCompassTextureUnderlay }) do t:SetAlpha(0) end
 	local c = MinimapCluster
-	-- outside the left edge, top down: tracking, calendar, addon compartment; outside the
-	-- right edge when the frame stands too close to the screen's left
+	-- outside the left edge, top down: tracking, calendar, addon compartment and what other
+	-- parts add (HB.MinimapStack); outside the right edge when the frame stands too close
+	-- to the screen's left
 	local stack, wide = {}, 0
-	for _, f in ipairs({ c.Tracking or false, _G.GameTimeFrame or false, _G.AddonCompartmentFrame or false }) do
+	local function add(f)
 		if f then
 			stack[#stack + 1] = f
 			wide = math.max(wide, f:GetWidth() or 0)
 		end
 	end
+	for _, f in ipairs({ c.Tracking or false, _G.GameTimeFrame or false, _G.AddonCompartmentFrame or false }) do add(f) end
+	for _, f in ipairs(HB.MinimapStack) do add(f) end
 	local l = HB.Unlock.RectOf(holder)
 	local side, other, x = "RIGHT", "LEFT", -GAP
 	if l and l < wide + GAP then side, other, x = "LEFT", "RIGHT", GAP end
@@ -308,6 +311,7 @@ function M:OnEnable()
 		self:RegisterEvent(e, paintZone)
 	end
 	HB.UpdateMinimap = apply   -- setting changes reach the minimap only while the part runs
+	HB.MinimapStack = {}
 	-- what sits beside the minimap lines up on these, once the map is in the HaploBox frame
 	HB.MinimapEdges = function()
 		if owned then return edges.left, edges.right, holder end
