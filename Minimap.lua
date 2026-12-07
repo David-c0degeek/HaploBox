@@ -61,6 +61,7 @@ local EDGE = 16   -- the default place's distance from the screen's top right
 local TICK = 0.5   -- seconds between clock and coordinate updates
 
 local holder, clock, zone, coords, system
+local edges = {}   -- the frame's outer left and right edges, the buttons beside it included
 local sysButtons = {}   -- the game's button name -> its HaploBox button
 local owned = false   -- the map is in the HaploBox frame (until then the game's stays as it is)
 local sizing   -- unlock mode's resize in progress
@@ -160,14 +161,19 @@ local function take()
 		end
 	end
 	local l = HB.Unlock.RectOf(holder)
-	local side, edge, x = "RIGHT", "LEFT", -GAP
-	if l and l < wide + GAP then side, edge, x = "LEFT", "RIGHT", GAP end
+	local side, other, x = "RIGHT", "LEFT", -GAP
+	if l and l < wide + GAP then side, other, x = "LEFT", "RIGHT", GAP end
 	local above
 	for _, f in ipairs(stack) do
 		if above then seat(f, "TOP" .. side, above, "BOTTOM" .. side, 0, -GAP)
-		else seat(f, "TOP" .. side, holder, "TOP" .. edge, x, 0) end
+		else seat(f, "TOP" .. side, holder, "TOP" .. other, x, 0) end
 		above = f
 	end
+	local out = #stack > 0 and wide + GAP or 0
+	edges.left:ClearAllPoints()
+	edges.left:SetPoint("TOPRIGHT", holder, "TOPLEFT", side == "RIGHT" and -out or 0, 0)
+	edges.right:ClearAllPoints()
+	edges.right:SetPoint("TOPLEFT", holder, "TOPRIGHT", side == "LEFT" and out or 0, 0)
 	seat(c.IndicatorFrame, "BOTTOMRIGHT", Minimap, "BOTTOMRIGHT", -2, 2)
 	zone:SetWidth(s - 100)
 	if not owned then
@@ -175,6 +181,7 @@ local function take()
 		-- minimap button addons (LibDBIcon) and HaploBox's gathering pins ask the shape
 		GetMinimapShape = function() return "SQUARE" end
 	end
+	HB.Notify("MinimapPlaced")
 end
 
 -- the game laid its minimap frame out again: the mask now on a map already taken, the
@@ -224,6 +231,10 @@ local function build()
 	HB.Style.SetFont(coords, 12, "OUTLINE")
 	coords:SetTextColor(1, 1, 1)
 	-- the strip down the right side, the map's border round it too
+	for _, s in ipairs({ "left", "right" }) do
+		edges[s] = CreateFrame("Frame", nil, holder)
+		edges[s]:SetSize(1, 1)
+	end
 	system = CreateFrame("Frame", nil, holder)
 	system:SetPoint("TOPRIGHT")
 	system:SetPoint("BOTTOMRIGHT")
@@ -297,6 +308,10 @@ function M:OnEnable()
 		self:RegisterEvent(e, paintZone)
 	end
 	HB.UpdateMinimap = apply   -- setting changes reach the minimap only while the part runs
+	-- what sits beside the minimap lines up on these, once the map is in the HaploBox frame
+	HB.MinimapEdges = function()
+		if owned then return edges.left, edges.right, holder end
+	end
 	self:RegisterCallback("ProfileChanged", apply)
 	HB.Unlock.Register("minimap", element())
 	apply()

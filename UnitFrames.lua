@@ -20,7 +20,6 @@ local M = HB.NewModule("unitframes", {
 		ufTarget = true,
 		ufTargetTarget = true,
 		ufFocus = true,
-		ufBuffs = true,
 		ufPlayerAuras = true,
 		ufTargetAuras = true,
 		ufTargetMine = false,
@@ -42,10 +41,8 @@ local M = HB.NewModule("unitframes", {
 				help = "Needs the Target frame. With the Target frame on and this off there is no target of target frame (the game's goes with its target frame)." },
 			{ "ufFocus", "toggle", "Focus frame",
 				help = "Replaces the game's focus frame and the focus target shown with it (HaploBox has no focus target frame). Switched off, the game's comes back after /reload." },
-			{ "ufBuffs", "toggle", "Your buffs and debuffs",
-				help = "Two windows of your buffs and debuffs in place of the game's; move them in unlock mode. Right-click a buff to cancel it, also in combat. Switched off, the game's come back after /reload." },
 			{ "ufPlayerAuras", "toggle", "Your auras under the player frame",
-				help = "Also your buffs and debuffs under the player frame (needs it), besides the windows." },
+				help = "Your buffs and debuffs under the player frame (needs it). The windows in place of the game's buff frames are the Buffs part." },
 			{ "ufTargetAuras", "toggle", "Target's buffs and debuffs",
 				help = "Under the target frame (needs it): its debuffs, then its buffs." },
 			{ "ufTargetMine", "toggle", "Target: only my debuffs",
@@ -82,16 +79,9 @@ local FRAMES = {
 local NAMES = { player = "HaploBoxPlayerFrame", target = "HaploBoxTargetFrame",
 	targettarget = "HaploBoxTargetTargetFrame", focus = "HaploBoxFocusFrame" }
 
--- Aura blocks. Your buffs and debuffs each get a window of their own (moved in unlock
--- mode) in place of the game's buff and debuff frames; the blocks under the unit frames
--- (on: the frame) are as wide as their frame, the player's an extra beside the windows.
+-- Aura blocks under the unit frames (on: the frame), as wide as their frame. The windows
+-- of your buffs and debuffs in place of the game's are the Buffs part (Buffs.lua).
 local ROWS = {
-	{ id = "buffs", unit = "player", key = "ufBuffs", perLine = 16, posKey = "ufBuffsPos", title = "Your buffs",
-		point = { "TOPRIGHT", -220, -20 }, blizzard = { "BuffFrame" },
-		groups = { { key = "buffs", filter = "HELPFUL", max = 32, cancel = true } } },
-	{ id = "debuffs", unit = "player", key = "ufBuffs", perLine = 16, posKey = "ufDebuffsPos", title = "Your debuffs",
-		below = "buffs", point = { "TOPRIGHT", -220, -80 }, blizzard = { "DebuffFrame" },
-		groups = { { key = "debuffs", filter = "HARMFUL", max = 16, debuff = true } } },
 	{ id = "playerAuras", unit = "player", key = "ufPlayerAuras", on = "player",
 		groups = { { key = "buffs", filter = "HELPFUL", max = 32, cancel = true },
 			{ key = "debuffs", filter = "HARMFUL", max = 16, debuff = true } } },
@@ -288,13 +278,11 @@ local function build(def)
 end
 
 -- ---------------------------------------------------------------- aura rows
-local FRAME_OF, ROW_OF = {}, {}
+local FRAME_OF = {}
 for _, def in ipairs(FRAMES) do FRAME_OF[def.id] = def end
-for _, row in ipairs(ROWS) do ROW_OF[row.id] = row end
 
 local function rowWanted(row)
-	if not HB.db[row.key] then return false end
-	return not row.on or wanted(FRAME_OF[row.on])
+	return HB.db[row.key] and wanted(FRAME_OF[row.on])
 end
 
 -- each group's filter: "only mine" narrows the target's debuffs to the player's own
@@ -314,19 +302,7 @@ local function auraSize()
 	return loadedAuraSize
 end
 
--- a window on the right half of the screen grows left from its right edge, else right
-local function growsFromRight(row, r)
-	local p, screen = HB.layout[row.posKey], UIParent:GetWidth()
-	if type(p) == "table" and p[1] and screen and screen > 0 then return p[1] + (r:GetWidth() or 0) / 2 > screen / 2 end
-	return row.point[1]:find("RIGHT") ~= nil
-end
-
 local function placeRow(row, r)
-	if row.posKey then
-		HB.Unlock.PlaceWindow(r)
-		Kit.SetAuraRowGrowth(r, growsFromRight(row, r))
-		return
-	end
 	r:ClearAllPoints()
 	-- under the frame's cast bar when that sits under the frame (CastBars.lua)
 	local below = HB.CastBarUnder and HB.CastBarUnder(row.on) or 0
@@ -337,17 +313,17 @@ end
 local function placeFrameRows()
 	for _, row in ipairs(ROWS) do
 		local r = rows[row.id]
-		if r and not row.posKey then placeRow(row, r) end
+		if r then placeRow(row, r) end
 	end
 end
 
--- a window's own count, else as many icons to a line as fit under the frame
+-- as many icons to a line as fit under the frame
 local function perLine(row)
-	return row.perLine or Kit.AuraPerLine(FRAME_OF[row.on].w, auraSize())
+	return Kit.AuraPerLine(FRAME_OF[row.on].w, auraSize())
 end
 
 local function buildRow(row)
-	local parent = row.on and frames[row.on] or UIParent
+	local parent = frames[row.on]
 	local groups = {}
 	local filters = rowFilters(row)
 	for i, g in ipairs(row.groups) do
@@ -359,23 +335,14 @@ local function buildRow(row)
 		shadow = HB.db.ufShadow, textShadow = HB.db.ufTextShadow,
 	})
 	if not r then rowFailed[row.id] = true return nil end
-	r.posKey, r.defaultPoint = row.posKey, row.point
-	local above = row.below and rows[row.below]
-	if above then
-		-- unsaved, it starts 8 below the other window's full height (as the game lays it out)
-		r.defaultPoint = { row.point[1], row.point[2], ROW_OF[row.below].point[3] - above:GetHeight() - 8 }
-	end
 	rows[row.id] = r
 	return r
 end
 
--- Out of combat, after the unit frames: builds, places and shows the wanted rows and
--- hides the game's buff and debuff frames a working row replaces.
+-- Out of combat, after the unit frames: builds, places and shows the wanted rows.
 local function applyRows()
 	for _, row in ipairs(ROWS) do
-		local on = rowWanted(row)
-		local show
-		if row.posKey then show = on or previewing else show = on and frames[row.on] ~= nil end
+		local show = rowWanted(row) and frames[row.on] ~= nil
 		local r = rows[row.id]
 		if not r and show and not rowFailed[row.id] then r = buildRow(row) end
 		if r then
@@ -383,11 +350,6 @@ local function applyRows()
 			Kit.SetAuraRowLook(r, HB.db.ufShadow, HB.db.ufTextShadow)
 			placeRow(row, r)
 			r:SetShown(show)
-		end
-		if on and r and row.blizzard then
-			for _, name in ipairs(row.blizzard) do
-				Kit.HideBlizzard(_G[name], function() return rowWanted(row) and rows[row.id] ~= nil end)
-			end
 		end
 	end
 end
@@ -538,13 +500,10 @@ end
 
 -- ---------------------------------------------------------------- unlock
 -- a frame or a row window: get() returns it once built; after(w) runs once it is placed
-local function element(def, get, after)
+local function element(def, get)
 	local function place()
 		local w = get()
-		if w then
-			HB.Unlock.PlaceWindow(w)
-			if after then after(w) end
-		end
+		if w then HB.Unlock.PlaceWindow(w) end
 	end
 	return {
 		title = def.title,
@@ -628,11 +587,5 @@ function M:OnEnable()
 		HB.Unlock.Register("unitframe-" .. def.id, element(def, function() return frames[def.id] end))
 	end
 	HB.Unlock.Register("unitframe-resources", element({ title = "Class resources", posKey = "ufResourcesPos" }, function() return res end))
-	for _, row in ipairs(ROWS) do
-		if row.posKey then
-			HB.Unlock.Register("unitframe-" .. row.id, element(row, function() return rows[row.id] end,
-				function(w) Kit.SetAuraRowGrowth(w, growsFromRight(row, w)) end))
-		end
-	end
 	apply()
 end

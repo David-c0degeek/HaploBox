@@ -24,6 +24,7 @@ UnitFrames.lua
 CastBars.lua
 ActionBars.lua
 Minimap.lua
+Buffs.lua
 Loadout.lua
 Indicators.lua
 Auras.lua

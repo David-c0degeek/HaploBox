@@ -222,13 +222,11 @@ test("the unit frames get click-casting like the team rows", function()
 	HaploBoxCharDB = nil
 end)
 
-test("your buff and debuff windows replace the game's; aura blocks also under each frame", function()
+test("aura blocks under each frame; the game's buff frames are the Buffs part's", function()
 	start(nil, { target = "Boar", focus = "Elya" })
-	eq(group(HaploBoxBuffs).filter, "HELPFUL", "your buffs window")
-	eq(group(HaploBoxDebuffs).filter, "HARMFUL", "your debuffs window")
-	eq(HaploBoxBuffs.point[1], "TOPRIGHT", "top right, placed by its right edge")
-	eq(hidden(BuffFrame), true, "the game's buff frame hidden")
-	eq(hidden(DebuffFrame), true, "and its debuff frame")
+	eq(HaploBoxBuffs, nil, "no buff window of the unit frames")
+	eq(hidden(BuffFrame), false, "the game's buff frame stays")
+	eq(hidden(DebuffFrame), false, "and its debuff frame")
 	eq(group(HaploBoxPlayerAuras, "buffs").filter, "HELPFUL", "also your buffs under the player frame")
 	eq(group(HaploBoxPlayerAuras, "debuffs").layout.forceNewLine, true, "then your debuffs on a new line")
 	eq(HaploBoxPlayerAuras:GetParent(), HaploBoxPlayerFrame, "under the player frame")
@@ -236,65 +234,13 @@ test("your buff and debuff windows replace the game's; aura blocks also under ea
 	eq(group(HaploBoxTargetAuras, "debuffs").filter, "HARMFUL", "its debuffs")
 	eq(group(HaploBoxTargetAuras, "buffs").filter, "HELPFUL", "then its buffs")
 	eq(HaploBoxFocusAuras.container.unit, "focus", "the focus's debuffs")
-	local ab = group(HaploBoxDebuffs).buttons[1]
+	local ab = group(HaploBoxPlayerAuras, "debuffs").buttons[1]
 	eq(ab.width, 24, "each icon sized (the game only lays them out)")
 	eq(ab.height, 24 + 12, "a square icon with a line under it for the time, as the game's buff frame")
 	eq(ab.hbTime.point[1], "TOP", "the time under the icon")
 	eq(ab.hbTime.point[3], "BOTTOM", "below its bottom edge")
 	eq(ab.iconTexture ~= nil and ab.durationText ~= nil and ab.countText ~= nil, true, "icon, time left as text and stacks drawn by the game")
 	eq(#(ab.dispelTextures or {}), 1, "a debuff gets the dispel colour border")
-end)
-
-test("buff windows on the right grow left from their right edge; moved to the left they grow right", function()
-	local width = UIParent.width
-	UIParent.width = 1920
-	start(nil, { target = "Boar" })
-	eq(HaploBoxBuffs.container.flowAnchor, "TOPRIGHT", "top right: icons start at the right edge")
-	eq(HaploBoxBuffs.container.flowGrow[1], AnchorUtil.FlowDirection.Left, "and grow to the left")
-	eq(HaploBoxTargetAuras.container.flowAnchor, nil, "blocks under the frames keep the game's left start")
-	HB.layout.ufBuffsPos = { 20, 700 }
-	HB.UpdateUnitFrames()
-	eq(HaploBoxBuffs.container.flowAnchor, "TOPLEFT", "moved to the left: icons start at the left edge")
-	eq(HaploBoxBuffs.container.flowGrow[1], AnchorUtil.FlowDirection.Right, "and grow to the right")
-	UIParent.width = width
-end)
-
-test("unsaved, the debuff window starts below the buff window's full height", function()
-	start({ ufAuraSize = "28" }, { target = "Boar" })
-	local buffBottom = HaploBoxBuffs.defaultPoint[3] - HaploBoxBuffs.height
-	eq(HaploBoxDebuffs.defaultPoint[3] < buffBottom, true, "28 px: below both buff lines")
-end)
-
-test("at 32 px too", function()
-	start({ ufAuraSize = "32" }, { target = "Boar" })
-	local buffBottom = HaploBoxBuffs.defaultPoint[3] - HaploBoxBuffs.height
-	eq(HaploBoxDebuffs.defaultPoint[3] < buffBottom, true, "32 px: below both buff lines")
-	eq(HaploBoxDebuffs.point[4], -220, "same right edge")
-end)
-
-test("no buff window: the debuff window keeps its own default place", function()
-	W.failAuraFilter = "HELPFUL"
-	start(nil, { target = "Boar" })
-	W.failAuraFilter = nil
-	eq(HaploBoxDebuffs.defaultPoint[3], -80, "its own place")
-end)
-
-test("the game takes only half of a growth change: the old one comes back", function()
-	local width = UIParent.width
-	UIParent.width = 1920
-	start(nil, { target = "Boar" })
-	local c = HaploBoxBuffs.container
-	local real = c.SetFlowLayoutGrowthDirection
-	c.SetFlowLayoutGrowthDirection = function(self, h, v)
-		if h == AnchorUtil.FlowDirection.Right then error("refused") end
-		return real(self, h, v)
-	end
-	HB.layout.ufBuffsPos = { 20, 700 }
-	HB.UpdateUnitFrames()
-	c.SetFlowLayoutGrowthDirection = real
-	eq(c.flowAnchor, "TOPRIGHT", "back to the right edge")
-	eq(c.flowGrow[1], AnchorUtil.FlowDirection.Left, "growing left, as before")
-	UIParent.width = width
 end)
 
 test("a new target that appears after its event is painted when it shows", function()
@@ -340,7 +286,7 @@ test("shadows round frames and icons, and under texts, switch off and on at once
 	local ring = HaploBoxPlayerFrame.hbShadow[1].top
 	eq(ring:IsShown(), true, "a shadow round the frame")
 	eq(HaploBoxPlayerFrame.nameText.shadowColor[4], 1, "a shadow under the name")
-	local ab = HaploBoxBuffs.look.buttons[1]
+	local ab = HaploBoxPlayerAuras.look.buttons[1]
 	eq(ab.hbFace.hbShadow[1].left:IsShown(), true, "round each icon")
 	eq(ab.hbTime.shadowColor[4], 1, "under its time")
 	HB.db.ufShadow, HB.db.ufTextShadow = false, false
@@ -354,13 +300,6 @@ test("shadows round frames and icons, and under texts, switch off and on at once
 	eq(ring:IsShown(), true, "back on")
 end)
 
-test("your auras under the player frame switched off: the windows stay", function()
-	start({ ufPlayerAuras = false }, { target = "Boar" })
-	eq(HaploBoxPlayerAuras == nil or not HaploBoxPlayerAuras:IsShown(), true, "no block under the frame")
-	eq(HaploBoxBuffs:IsShown(), true, "the buff window")
-	eq(hidden(BuffFrame), true, "still replacing the game's")
-end)
-
 test("aura blocks wrap at the frame's width, so every aura shows", function()
 	start(nil, { target = "Boar" })
 	eq(group(HaploBoxPlayerAuras, "buffs").opts.maxFrameCount, 32, "up to 32 buffs (the game's limit)")
@@ -370,8 +309,6 @@ test("aura blocks wrap at the frame's width, so every aura shows", function()
 	eq(HaploBoxPlayerAuras.width, per * 24 + (per - 1) * 4, "the block as wide")
 	eq(HaploBoxPlayerAuras.height, 6 * 36 + 5 * 4, "four lines of buffs, two of debuffs, each icon with its time under it")
 	eq(HaploBoxFocusAuras.container.lineSize, 6 * 24 + 5 * 4 + 0.5, "the focus's: six to a line")
-	eq(HaploBoxBuffs.width, 16 * 24 + 15 * 4, "your buff window: 16 to a line")
-	eq(HaploBoxBuffs.height, 2 * 36 + 4, "two lines for 32")
 end)
 
 test("the game will not wrap: each group on one long line, nothing capped", function()
@@ -390,23 +327,6 @@ test("right click cancels your buffs only", function()
 	eq(group(HaploBoxTargetAuras, "buffs").buttons[1].cancelButtons, nil, "the target's buffs: no")
 end)
 
-test("the game refuses your buff window: its buff frame stays, the debuff window still replaces its own", function()
-	W.failAuraFilter = "HELPFUL"
-	start(nil, { target = "Boar" })
-	W.failAuraFilter = nil
-	eq(HaploBoxBuffs == nil or not HaploBoxBuffs:IsShown(), true, "no buff window")
-	eq(hidden(BuffFrame), false, "the game's buff frame stays")
-	eq(hidden(DebuffFrame), true, "the debuff frame replaced")
-end)
-
-test("the game refuses your debuff window: its debuff frame stays", function()
-	W.failAuraFilter = "HARMFUL"
-	start(nil, { target = "Boar" })
-	W.failAuraFilter = nil
-	eq(hidden(DebuffFrame), false, "the game's debuff frame stays")
-	eq(hidden(BuffFrame), true, "the buff frame replaced")
-end)
-
 test("the game will not give the icons an icon: no block, the game's frames stay", function()
 	W.failSetIcon = true
 	start(nil, { target = "Boar" })
@@ -422,34 +342,6 @@ test("no aura containers in this client: no blocks, the game's buff frames stay"
 	eq(hidden(BuffFrame), false, "buff frame stays")
 	eq(hidden(DebuffFrame), false, "debuff frame stays")
 	eq(HaploBoxPlayerFrame:IsShown(), true, "the unit frames still work")
-end)
-
-test("your buffs switched off: the game's buff and debuff frames stay", function()
-	start({ ufBuffs = false }, { target = "Boar" })
-	eq(hidden(BuffFrame), false, "buff frame stays")
-	eq(hidden(DebuffFrame), false, "debuff frame stays")
-	eq(HaploBoxBuffs == nil or not HaploBoxBuffs:IsShown(), true, "no window of ours")
-end)
-
-test("unlock mode shows your buff windows to place, also switched off", function()
-	start({ ufBuffs = false }, { target = "Boar" })
-	HB.Unlock.Open()
-	eq(HaploBoxBuffs ~= nil and HaploBoxBuffs:IsShown(), true, "buff window to place")
-	eq(hidden(BuffFrame), false, "switched off: the game's buff frame stays")
-	HB.Unlock.Close()
-	eq(HaploBoxBuffs:IsShown(), false, "hidden again")
-end)
-
-test("switched off while the hide waits for Edit Mode: the game's buff frame stays", function()
-	W.editMode = true
-	EditModeManagerFrame = { IsEditModeActive = function() return W.editMode end, ExitEditMode = function() end }
-	start(nil, { target = "Boar" })
-	HB.SetOption("ufBuffs", false)
-	W.editMode = false
-	EditModeManagerFrame:ExitEditMode()
-	eq(hidden(BuffFrame), false, "buff frame stays")
-	eq(hidden(DebuffFrame), false, "debuff frame stays")
-	EditModeManagerFrame = nil
 end)
 
 test("target auras: only my debuffs, and a new target refreshes them", function()
@@ -488,9 +380,9 @@ test("a new icon size waits for /reload, so a block is never half resized", func
 end)
 
 test("a block first built after a size change still has the size of this session", function()
-	start({ ufBuffs = false }, { target = "Boar" })
+	start({ ufPlayerAuras = false }, { target = "Boar" })
 	HB.SetOption("ufAuraSize", "32")
-	HB.SetOption("ufBuffs", true)
+	HB.SetOption("ufPlayerAuras", true)
 	eq(group(HaploBoxPlayerAuras).layout.elementWidth, 24, "your new block: 24 like the target's")
 	eq(group(HaploBoxTargetAuras).layout.elementWidth, 24, "the target's")
 end)

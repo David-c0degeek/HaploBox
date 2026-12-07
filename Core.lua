@@ -1792,6 +1792,7 @@ function HB.OptionEffects(key, value)
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
 	if key:match("^meter") and HB.UpdateMeters then HB.UpdateMeters() end
 	if key:match("^uf") and HB.UpdateUnitFrames then HB.UpdateUnitFrames() end
+	if key:match("^buffs") and HB.UpdateBuffs then HB.UpdateBuffs() end
 	if key:match("^ab") and HB.UpdateActionBars then HB.UpdateActionBars() end
 	if key:match("^cb") and HB.UpdateCastBars then HB.UpdateCastBars() end
 	if key:match("^mm") and HB.UpdateMinimap then HB.UpdateMinimap() end
