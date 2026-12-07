@@ -260,7 +260,7 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-07 | Owner | Signed off | "1. yes" after the gate review; code merged to main at ed5e07c |
 
 ---
 
