@@ -9,13 +9,13 @@ The chat in the HaploBox look (EllesmereUI chat style, ideas only) with the game
 - Reuse: Style and Widgets for the look and the copy window; the scroll area widget for history.
 - Integration point: a new Chat.lua module; skin and tools are separate switches inside it.
 - References: D008 (EllesmereUI's taint rules, Leatrix's direct settings); ChatFrame1 is an Edit Mode system, so its place stays the game's (Edit Mode) and HaploBox moves only the edit box.
-- Pre-mortem: yes (04.1).
+- Pre-mortem: done 2026-12-08 (PM-9..PM-12).
 
 ## Boxes
-- [ ] **04.1** (agent) Pre-mortem on owning the chat look (taint, whispers, links, secret values in chat); PM-* records.
+- [x] **04.1** (agent) Pre-mortem on owning the chat look (taint, whispers, links, secret values in chat); PM-* records.
 - [ ] **04.2** (agent) Chat look: background, tabs, edit box, scroll, hidden buttons; no FCF_* hooks and no window selection from Lua; tests.
 - [ ] **04.3** (agent) Tools: copy window with search, history kept across /reload, no fade, no sticky channels, arrow keys, editbox on top or below; tests.
-- [ ] **04.4** (product-owner) In game: chat reads and sends in every channel and whispers, links and copy work, in and out of combat; part off and /reload gives the game's chat look back.
+- [ ] **04.4** (product-owner) In game: chat reads and sends in every channel and whispers, links and copy work, in and out of combat; `/target` and `/cast` typed in the chat box work in combat; a whisper window closed and opened again keeps the look; part off and /reload gives the game's chat look back.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
@@ -24,3 +24,4 @@ The chat in the HaploBox look (EllesmereUI chat style, ideas only) with the game
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-08, 1, 04.1: pre-mortem from the client source (PM-9..PM-12), guardrails mapped to 04.2-04.4.
