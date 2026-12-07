@@ -225,20 +225,10 @@ function P.List()
 end
 
 -- ---------------------------------------------------------------- switching
--- Everything that draws from the settings draws again.
-local REDRAW = {
-	"LayoutPartyFrame", "ApplyPartyPosition", "PlaceAuraOverviews", "RefreshAuraOverviews", "ApplyQuestTracker",
-	"PlaceLeadButton", "UpdateLeadButton", "UpdateCastButtons", "RefreshNodePins",
-}
+-- Everything that draws from the settings draws again: each part redraws on ProfileChanged.
 local function redraw()
 	if HB.Style then HB.Style.Apply() end
 	HB.Notify("StyleChanged")
-	for _, fn in ipairs(REDRAW) do
-		if HB[fn] then
-			local ok, err = pcall(HB[fn])
-			if not ok then HB.print(fn .. ": " .. tostring(err)) end
-		end
-	end
 	HB.Notify("ProfileChanged", active)
 	if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 end

@@ -57,4 +57,5 @@ function M:OnEnable()
 		C_Timer.After(3, HB.ApplyQuestTracker)  -- some clients build the tracker late
 	end)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() HB.ApplyQuestTracker() end)
+	self:RegisterCallback("ProfileChanged", function() HB.ApplyQuestTracker() end)
 end

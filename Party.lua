@@ -105,7 +105,7 @@ local fitRaid   -- (below, with the frame's position)
 -- growing this file. Each list holds functions called with the row:
 --   create: once, after the row is built      size: after every resize (out of combat)
 --   refresh: full update                       clear: the row is stale or its unit changed
---   enable: once (no row), when the team frame module starts: timers of the add-ons
+--   enable: once, called with the team frame module when it starts (no row): timers and callbacks of the add-ons
 -- HB.AddRowEvent(event, fn) calls fn(row, ...) for unit events of a shown row.
 -- Hooks only add textures and status bars; they never touch the secure row itself.
 HB.RowHooks = { create = {}, size = {}, refresh = {}, clear = {}, enable = {} }
@@ -1451,11 +1451,6 @@ local function applyBlizzardParty()
 end
 
 
--- Puts the frame where HB.layout.partyPos says.
-function HB.ApplyPartyPosition()
-	if container and not InCombatLockdown() then applyPosition() end
-end
-
 function HB.ResetPartyPosition()
 	if InCombatLockdown() then HB.print("not in combat") return end
 	HB.layout.partyPos, HB.layout.teamW, HB.layout.teamRowH, HB.layout.teamMiniW, HB.layout.teamMiniH = nil, nil, nil, nil, nil
@@ -1617,7 +1612,7 @@ function M:OnEnable()
 	for e in pairs(unitEvents) do events[e] = true end
 	for e in pairs(rowEvents) do events[e] = true end
 	for e in pairs(events) do self:RegisterEvent(e, function(...) onEvent(e, ...) end) end
-	runHooks("enable")
+	runHooks("enable", M)
 	hooksecurefunc(HB, "LayoutPartyFrame", applyBlizzardParty)   -- every path, also the early returns
 	HB.Unlock.Register("teamframe", M.unlock)
 end

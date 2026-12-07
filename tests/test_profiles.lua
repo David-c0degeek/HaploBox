@@ -667,3 +667,19 @@ test("a fixed width replaces the comparison", function()
 	eq(P.SetMainWindowWidth("biggest"), "biggest", "back")
 	eq(HaploBoxDB.mainWindowWidth, nil, "the default is stored as nothing")
 end)
+
+test("a switch with the same settings redraws each part once, through its own ProfileChanged", function()
+	start({ modules = { questtracker = false } })
+	P.New("Same")
+	local calls = {}
+	for _, name in ipairs({ "LayoutPartyFrame", "RefreshAuraOverviews", "ApplyQuestTracker", "UpdateLeadButton", "UpdateCastButtons" }) do
+		local real = HB[name]
+		HB[name] = function(...) calls[name] = (calls[name] or 0) + 1 return real(...) end
+	end
+	P.Pick("Same")
+	eq(calls.LayoutPartyFrame, 1, "the team frame is laid out once")
+	eq(calls.RefreshAuraOverviews, 1, "team aura windows")
+	eq(calls.UpdateLeadButton, 1, "lead button")
+	eq(calls.UpdateCastButtons, 1, "assist buttons")
+	eq(calls.ApplyQuestTracker, nil, "a part that is off is not asked")
+end)

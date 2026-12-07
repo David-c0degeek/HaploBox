@@ -449,7 +449,6 @@ local function ensureLeadButton()
 	return leadBtn
 end
 
-function HB.PlaceLeadButton() if leadBtn then leadPlace(leadBtn) end end
 
 local previewing = false  -- unlock mode shows the button wherever it will appear
 
@@ -496,6 +495,10 @@ function M:OnEnable()
 	for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED" }) do
 		self:RegisterEvent(e, function() C_Timer.After(0.2, HB.UpdateLeadButton) end)
 	end
+	self:RegisterCallback("ProfileChanged", function()
+		if leadBtn then leadPlace(leadBtn) end
+		HB.UpdateLeadButton()
+	end)
 	makeButtons()
 	HB.Unlock.Register("lead", M.unlock)
 	table.insert(HB.RowHooks.create, makeCrown)

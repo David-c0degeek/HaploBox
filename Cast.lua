@@ -325,4 +325,5 @@ function M:OnEnable()
 	assistBtn = newButton("HaploBoxAssist")
 	helpBtn = newButton("HaploBoxHelp")
 	tankBtn = newButton("HaploBoxHealTank")
+	self:RegisterCallback("ProfileChanged", function() HB.UpdateCastButtons() end)
 end

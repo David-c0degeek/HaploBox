@@ -587,7 +587,7 @@ local function notify(name, ...)
 		if not ok then debug(name .. ": " .. tostring(err)) end
 	end
 end
-HB.Notify = notify  -- ProfileChanged(name): another profile is in use (Profiles.lua)
+HB.Notify = notify  -- ProfileChanged(name): another profile or layout is in use, every part redraws (Profiles.lua)
 
 -- Follow state of every team member: "S" following, "X" not following, plus who
 -- they follow. Messages: F|S|<target> and F|X on a change, F|? asks everyone,

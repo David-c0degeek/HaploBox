@@ -36,7 +36,7 @@ test("a window swap moves the frames to the other layout even when the profile s
 	start(1280, { profilePin = { elya = "Default" } })
 	HaploBoxDB.profilePin = { [HB.Norm("Elya")] = "Default" }
 	HB.layout.partyPos = { "TOPLEFT", "BOTTOMLEFT", 100, 500 }
-	HB.ApplyPartyPosition()
+	HB.LayoutPartyFrame()
 	windowTo(1920)
 	eq(P.Active(), "Default", "the same profile")
 	eq(HB.layout.partyPos, nil, "the main window's layout: nothing placed yet")
@@ -124,7 +124,7 @@ end)
 test("a window swap in combat moves the frames when combat ends", function()
 	start(1280, {})
 	HB.layout.partyPos = { "TOPLEFT", "BOTTOMLEFT", 100, 500 }
-	HB.ApplyPartyPosition()
+	HB.LayoutPartyFrame()
 	W.combat = true
 	windowTo(1920)
 	eq(HaploBoxPartyFrame.point[4], 100, "not moved in combat")
@@ -214,5 +214,16 @@ test("main rows go back to the shared font after a tile preview, also when the g
 	HB.Unlock.Close()
 	local _, size = HaploBoxGameFontNormal:GetFont()
 	eq(r.nameText.fontSize, size, "the shared font's size again")
+	done()
+end)
+
+test("a window swap to another layout moves the lead button and the team aura windows too", function()
+	start(1280, { leadButton = true, teamBuffOverview = true })
+	HaploBoxDB.layouts.main = { leadPos = { "CENTER", "BOTTOMLEFT", 300, 200 }, auraPos = { buffs = { x = 0.25, y = 0.5 } } }
+	windowTo(1920)
+	local lead = HaploBoxLeadButton
+	eq(lead and lead.point and lead.point[4], 300, "the lead button at the main window's place")
+	local buffs = HB.Test.AuraOverview("buffs")
+	eq(buffs and buffs.point and buffs.point[4], 0.25 * UIParent:GetWidth(), "the team buffs window at the main window's place")
 	done()
 end)

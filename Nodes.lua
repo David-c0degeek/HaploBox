@@ -736,4 +736,5 @@ function M:OnEnable()
 		pcall(hooksecurefunc, GameTooltip, "SetText", safeTooltip)
 	end
 	HB.RefreshNodePins, HB.ClearNodeMarkers = refresh, clearMarkers
+	self:RegisterCallback("ProfileChanged", refresh)
 end

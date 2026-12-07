@@ -101,7 +101,7 @@ test("moved in unlock mode, then combat closes it and the raid fills: still on t
 	local f = HaploBoxPartyFrame
 	HB.Unlock.Open()
 	HB.layout.partyPos = { "TOPLEFT", "BOTTOMLEFT", 600, 700 }
-	HB.ApplyPartyPosition()
+	HB.LayoutPartyFrame()
 	W.combat = true
 	HB.Unlock.Close()
 	raid(40)
