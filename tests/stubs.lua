@@ -663,7 +663,6 @@ function GetPetActionCooldown(i)
 	return p.start or 0, p.duration or 0, 1
 end
 function GetPetActionSlotUsable(i) local p = (W.petActions or {})[i] return p ~= nil and p.usable ~= false end
-function IsPetAttackAction(i) local p = (W.petActions or {})[i] return p ~= nil and p.attack == true end
 function PickupPetAction(i) if W.combat then error("PickupPetAction in combat") end W.pickedPet = i end
 function GetCursorInfo() return W.cursor end
 -- vehicles and flights: W.canExit, W.onTaxi; W.left counts exits, W.landing early landings

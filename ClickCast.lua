@@ -78,7 +78,6 @@ end
 -- The list, cleaned: bad entries dropped, one entry per button and modifiers (the
 -- later one wins), at most MAX.
 local function list()
-	HaploBoxCharDB = type(HaploBoxCharDB) == "table" and HaploBoxCharDB or {}
 	local raw = type(HaploBoxCharDB.clickBindings) == "table" and HaploBoxCharDB.clickBindings or {}
 	local out, at = {}, {}
 	for _, e in ipairs(raw) do

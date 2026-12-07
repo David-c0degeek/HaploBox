@@ -241,7 +241,7 @@ Rollback: every feature is its own switchable module; switching it off and /relo
 - [ ] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/frames/`, `Frames-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages)
 - [ ] Branch names and public PR titles/descriptions are plan-agnostic if used
 - [ ] `docs/plans/frames/manual-actions.md` — every human-owned box resolved or explicitly deferred
-- [ ] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row. Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Report-only.
+- [x] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row. Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Report-only. (2026-12-07: docs/cleanup-audit-2026-12-07.md; F1-F3 fixed, F4 roadmap R016, F5 CastProbe removed after the channel sample. Re-run on touched files if 03 or 07 change code before sign-off.)
 - [ ] `docs/plans/frames/lessons.md` reconciled; lasting lessons migrated to the Program lessons in docs/roadmap.md, each ending with its origin commit.
 - [ ] If docs/plans/frames/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
 - [ ] R006 resolved, or explicitly deferred by the owner, before subject 01 started (D002).

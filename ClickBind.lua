@@ -339,7 +339,6 @@ makeToggle = function()
 	b:HookScript("OnHide", showEntry)
 	showEntry()
 	b:HookScript("OnShow", function()
-		HaploBoxCharDB = type(HaploBoxCharDB) == "table" and HaploBoxCharDB or {}
 		if HaploBoxCharDB.clickBindHint or #HB.ClickBindings() > 0 then return end
 		HaploBoxCharDB.clickBindHint = true
 		say("set it up here: click |cff33ff99HaploBox click-cast|r beside the spellbook, then click spells with the buttons and keys you want")
