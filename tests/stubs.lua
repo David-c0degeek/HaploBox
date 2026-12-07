@@ -167,6 +167,10 @@ C_StringUtil = {
 function UnitGetIncomingHeals(u) return W.incoming and W.incoming[u] end
 INTERRUPTED, FAILED = "Interrupted", "Failed"
 function SetPortraitTexture(t, u) t.portraitOf = u end
+-- the game's cast duration objects: W.durations[u] (an opaque table); W.timerRefused makes
+-- SetTimerDuration refuse, as the game could for addon code
+function UnitCastingDuration(u) return W.durations and W.durations[u] end
+function UnitChannelDuration(u) return W.channelDurations and W.channelDurations[u] end
 -- W.casts[u] / W.channels[u] = { name, startMS, endMS, icon =, id = (cast id), locked = (not interruptible) }
 function UnitCastingInfo(u)
 	local t = W.casts and W.casts[u]
@@ -282,6 +286,8 @@ Enum = {
 	LuaCurveType = { Linear = 0, Step = 1 },
 	CustomAuraButtonDispelTypeTextureStyle = { Border = 0, BorderWithIcon = 1, Icon = 2, PreserveAsset = 3, CustomAsset = 4 },
 	SpellBookSpellBank = { Player = 0, Pet = 1 },
+	StatusBarInterpolation = { Immediate = 0, ExponentialEaseOut = 1 },
+	StatusBarTimerDirection = { ElapsedTime = 0, RemainingTime = 1 },
 }
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = function() end,
@@ -304,6 +310,15 @@ end
 -- frames: every method exists; a few keep state the tests read back
 local frameMethods = {
 	GetFrameLevel = function() return 1 end,
+	SetTimerDuration = function(self, d, interpolation, direction)
+		if W.timerRefused or d == nil then error("timer refused") end
+		self.timer = { duration = d, interpolation = interpolation, direction = direction }
+	end,
+	GetStatusBarTexture = function(self)
+		self.barTexture = self.barTexture or CreateFrame("Frame")
+		return self.barTexture
+	end,
+	SetVertexColorFromBoolean = function(self, v, ifTrue, ifFalse) self.colorFromBoolean = { v, ifTrue, ifFalse } end,
 	GetFrameStrata = function() return "DIALOG" end,
 	SetPoint = function(self, ...) self.point = { ... } end,
 	ClearAllPoints = function(self) self.point = nil self.anchors = nil end,

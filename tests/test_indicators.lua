@@ -131,7 +131,7 @@ test("a channel drains, and an interrupted or expired cast leaves nothing behind
 	eq(r.cast.shown, false, "past its end")
 end)
 
-test("secret cast timing shows no bar", function()
+test("secret cast timing with no duration from the game shows no bar", function()
 	local r = setup()
 	W.casts = { party1 = { "Frostbolt", 1234567, 1236567 } }
 	W.secrets = { [1236567] = true }

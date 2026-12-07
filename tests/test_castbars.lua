@@ -207,7 +207,7 @@ test("a cast that cannot be interrupted is grey", function()
 	eq(b.barColor[1] > b.barColor[3], true, "the cast colour again")
 end)
 
-test("secret cast timing shows no bar", function()
+test("secret cast timing with no duration from the game shows no bar", function()
 	start(nil, { target = "Boar" })
 	W.casts = { target = { "Shadow Bolt", 1234567, 1236567, id = "t1" } }
 	W.secrets = { [1236567] = true }
@@ -263,4 +263,113 @@ test("unlock mode shows each bar to move; the place is kept per layout", functio
 	local p = HaploBoxPlayerCastBar.point
 	eq(p[1] == "TOPLEFT" and p[4] == 100 and p[5] == 300, true, "at its saved corner")
 	eq(HB.Profiles.InLayout("cbPlayerPos"), true, "kept in the layout")
+end)
+
+-- ---------------------------------------------------------------- casts the game hides
+local function hiddenCast(unit, name)
+	W.casts = { [unit] = { name, 1234567, 1236567, id = "h1" } }
+	W.secrets = { [1236567] = true, [name] = true }
+	W.durations = { [unit] = { opaque = true } }
+end
+
+local function clearHidden() W.casts, W.secrets, W.durations, W.timerRefused = nil, nil, nil, nil end
+
+test("a cast whose timing the game hides runs on the game's timer, under its name, with no time", function()
+	start(nil, { target = "Boar" })
+	local b = HaploBoxTargetCastBar
+	hiddenCast("target", "Shadow Bolt")
+	fire("UNIT_SPELLCAST_START", "target", "h1")
+	eq(b.shown, true, "shown")
+	eq(b.timer.shown, true, "the timer bar shows")
+	eq(b.timer.timer.duration, W.durations.target, "fed the game's duration object as it is")
+	eq(b.timer.timer.direction, Enum.StatusBarTimerDirection.ElapsedTime, "it fills, as a readable cast does")
+	eq(b.nameText.text, "Shadow Bolt", "the hidden name shown as it is")
+	eq(b.timeText.text, "", "no time the game hides")
+	eq(b.scripts.OnUpdate, nil, "no Lua timing")
+	clearHidden()
+	fire("UNIT_SPELLCAST_STOP", "target", "h1")
+	eq(b.shown, false, "gone at its stop")
+	eq(b.timer.shown, false, "the timer bar too")
+end)
+
+test("a refused timer shows nothing; a hidden channel still shows nothing", function()
+	start(nil, { target = "Boar" })
+	local b = HaploBoxTargetCastBar
+	hiddenCast("target", "Shadow Bolt")
+	W.timerRefused = true
+	fire("UNIT_SPELLCAST_START", "target", "h1")
+	eq(b.shown, false, "refused: no bar")
+	clearHidden()
+	W.channels = { target = { "Mind Flay", 1234567, 1236567 } }
+	W.secrets = { [1236567] = true }
+	W.channelDurations = { target = { opaque = true } }
+	fire("UNIT_SPELLCAST_CHANNEL_START", "target")
+	eq(b.shown, false, "a hidden channel waits for its own check")
+	W.channels, W.secrets, W.channelDurations = nil, nil, nil
+end)
+
+test("from a hidden cast back to a readable one: the timer bar goes", function()
+	start(nil, { target = "Boar" })
+	local b = HaploBoxTargetCastBar
+	hiddenCast("target", "Shadow Bolt")
+	fire("UNIT_SPELLCAST_START", "target", "h1")
+	clearHidden()
+	W.casts = { target = { "Fireball", ms(0), ms(2), id = "r1" } }
+	fire("UNIT_SPELLCAST_START", "target", "r1")
+	eq(b.timer.shown, false, "timer bar hidden")
+	eq(b.nameText.text, "Fireball", "the readable cast")
+	eq(b.scripts.OnUpdate ~= nil, true, "Lua timing again")
+	W.casts = nil
+end)
+
+test("an interrupt of a hidden cast flashes; a new cast already on wins", function()
+	start(nil, { target = "Boar" })
+	local b = HaploBoxTargetCastBar
+	hiddenCast("target", "Shadow Bolt")
+	fire("UNIT_SPELLCAST_START", "target", "h1")
+	clearHidden()
+	fire("UNIT_SPELLCAST_INTERRUPTED", "target", "h1")
+	eq(b.nameText.text, "Interrupted", "flashed")
+	eq(b.timer.shown, false, "the timer bar goes under the flash")
+	advance(1.1)
+	b.scripts.OnUpdate(b)
+	hiddenCast("target", "Shadow Bolt")
+	fire("UNIT_SPELLCAST_START", "target", "h1")
+	hiddenCast("target", "Fear")   -- the game moved on to the next cast before telling us
+	fire("UNIT_SPELLCAST_INTERRUPTED", "target", "h1")
+	eq(b.nameText.text, "Fear", "the new cast, not a flash")
+	clearHidden()
+	fire("UNIT_SPELLCAST_STOP", "target", "h1")
+	eq(b.shown, false, "stopped")
+	advance(60)
+	fire("UNIT_SPELLCAST_INTERRUPTED", "target", "h9")   -- long after, someone else's business
+	eq(b.shown, false, "no flash for a cast that already stopped")
+end)
+
+test("a hidden cast that cannot be interrupted is coloured by the game", function()
+	start(nil, { target = "Boar" })
+	local b = HaploBoxTargetCastBar
+	hiddenCast("target", "Enrage")
+	local locked = {}
+	W.secrets[locked] = true
+	W.casts.target.locked = locked
+	fire("UNIT_SPELLCAST_START", "target", "h1")
+	local c = b.timer:GetStatusBarTexture().colorFromBoolean
+	eq(c and c[1], locked, "the hidden flag goes to the game as it is")
+	eq(c[2].r, c[2].g, "grey when true")
+	clearHidden()
+end)
+
+test("team rows run hidden casts on the game's timer too", function()
+	start()
+	local r
+	for i = 1, 10 do
+		local row = _G["HaploBoxPartyRow" .. i]
+		if row and row.unit == "party1" then r = row end
+	end
+	hiddenCast("party1", "Heal")
+	fire("UNIT_SPELLCAST_START", "party1", "h1")
+	eq(r.cast.shown, true, "row bar shown")
+	eq(r.cast.timer.timer.duration, W.durations.party1, "on the game's timer")
+	clearHidden()
 end)

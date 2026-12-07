@@ -378,26 +378,33 @@ end
 -- ---------------------------------------------------------------- cast bars
 -- One cast bar driver for every HaploBox cast bar (the cast bars and the team rows'
 -- slim bars): a cast fills, a channel drains, from the game's start and end times; a
--- pushback (DELAYED, CHANNEL_UPDATE) reads them again. Timing the game hides (secret)
--- shows no bar rather than a guess.
+-- pushback (DELAYED, CHANNEL_UPDATE) reads them again. A cast whose timing the game hides
+-- (secret, in combat) runs on the game's own timer (UnitCastingDuration into a timer
+-- bar); a channel whose timing is hidden shows no bar rather than a guess.
 local CAST_COLOR, CHANNEL_COLOR = { 1.00, 0.82, 0.30 }, { 0.40, 0.85, 0.45 }
 local LOCKED_COLOR, FAIL_COLOR = { 0.60, 0.60, 0.60 }, { 0.85, 0.20, 0.20 }
 local FLASH_SECONDS = 1
 
 local function readable(v) return type(v) == "number" and not secret(v) end
 
--- the unit's cast or channel as { kind, name, icon, start, stop, locked, id }, or nil when
--- there is none or its timing is unknown
+-- The unit's cast or channel as { kind, name, icon, start, stop, locked, id }; a cast the
+-- game hides as { kind, name, icon, secret = true, lockedRaw } (its values only go to the
+-- game's display calls); nil when there is none or a hidden channel. Whether a value is
+-- secret is asked before any comparison.
 local function readCast(u)
 	for _, kind in ipairs({ "cast", "channel" }) do
 		local ok, name, _, icon, startMS, endMS, _, seventh, eighth = pcall(kind == "cast" and UnitCastingInfo or UnitChannelInfo, u)
 		if ok then
-			if secret(name) then return nil end   -- checked before any comparison
+			local lockedRaw   -- notInterruptible
+			if kind == "cast" then lockedRaw = eighth else lockedRaw = seventh end
+			if secret(name) or (name ~= nil and not (readable(startMS) and readable(endMS))) then
+				if kind == "channel" then return nil end
+				return { kind = kind, name = name, icon = icon, secret = true, lockedRaw = lockedRaw }
+			end
 			if name ~= nil then
-				if not (readable(startMS) and readable(endMS)) or endMS <= startMS then return nil end
-				local locked = kind == "cast" and eighth or seventh   -- notInterruptible
+				if endMS <= startMS then return nil end
 				return { kind = kind, name = name, icon = icon, start = startMS / 1000, stop = endMS / 1000,
-					locked = not secret(locked) and locked == true,
+					locked = not secret(lockedRaw) and lockedRaw == true,
 					id = kind == "cast" and not secret(seventh) and seventh or nil }
 			end
 		end
@@ -406,9 +413,25 @@ end
 
 local function setColor(bar, c) bar:SetStatusBarColor(c[1], c[2], c[3]) end
 
+-- The game's timer runs on a bar of its own over the cast bar (under its texts): a status
+-- bar has no call that clears a timer, so the timer bar is hidden instead.
+local function timerOf(bar)
+	if not bar.timer then
+		local t = CreateFrame("StatusBar", nil, bar)
+		t:SetAllPoints()
+		t:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+		t:SetFrameLevel(bar:GetFrameLevel() + 1)
+		if t.EnableMouse then t:EnableMouse(false) end
+		bar.timer = t
+	end
+	return bar.timer
+end
+local function hideTimer(bar) if bar.timer then bar.timer:Hide() end end
+
 -- forget: also drop what the bar knew of the last cast (another unit on the same token)
 function K.StopCast(bar, forget)
 	bar:SetScript("OnUpdate", nil)
+	hideTimer(bar)
 	bar:Hide()
 	bar.castInfo = nil
 	if forget then bar.lastCast, bar.flashUntil = nil, nil end
@@ -429,6 +452,7 @@ end
 -- the game's word for a cast that ended early, in red, for a moment
 local function flash(bar, event)
 	bar.castInfo = nil
+	hideTimer(bar)
 	bar.flashUntil = GetTime() + FLASH_SECONDS
 	setColor(bar, FAIL_COLOR)
 	bar:SetValue(1)
@@ -444,7 +468,7 @@ end
 -- interrupt or failure with the same cast id; a channel by an interrupt, or by a stop
 -- that names who interrupted it
 local function endedEarly(last, event, castGUID, interruptedBy)
-	if not last or GetTime() >= last.stop then return false end
+	if GetTime() >= last.stop then return false end
 	if last.kind == "channel" then
 		if event == "UNIT_SPELLCAST_INTERRUPTED" then return true end
 		return event == "UNIT_SPELLCAST_CHANNEL_STOP" and (secret(interruptedBy) or interruptedBy ~= nil)
@@ -456,16 +480,56 @@ end
 -- Shows the unit's cast on a StatusBar (min 0, max 1) and keeps it running. event,
 -- castGUID and interruptedBy: the unit event that asked and its arguments, if any. A bar
 -- built with flash shows its cast interrupted or failed for a moment; others just go.
+-- A hidden cast on the game's timer (it fills as the readable cast does); a refused timer
+-- shows nothing. Not interruptible: grey, the game choosing when that too is hidden.
+local function showTimed(bar, u, info)
+	local t = timerOf(bar)
+	local ok, dur = pcall(UnitCastingDuration, u)
+	if not ok or not pcall(t.SetTimerDuration, t, dur, Enum.StatusBarInterpolation.Immediate,
+		Enum.StatusBarTimerDirection.ElapsedTime) then
+		bar.lastCast = nil
+		return K.StopCast(bar)
+	end
+	bar:SetScript("OnUpdate", nil)
+	bar.castInfo, bar.lastCast, bar.flashUntil = info, info, nil
+	bar:SetValue(0)
+	setColor(t, CAST_COLOR)
+	if secret(info.lockedRaw) then
+		local tex = t:GetStatusBarTexture()
+		pcall(tex.SetVertexColorFromBoolean, tex, info.lockedRaw,
+			CreateColor(LOCKED_COLOR[1], LOCKED_COLOR[2], LOCKED_COLOR[3], 1), CreateColor(CAST_COLOR[1], CAST_COLOR[2], CAST_COLOR[3], 1))
+	elseif info.lockedRaw == true then
+		setColor(t, LOCKED_COLOR)
+	end
+	if bar.nameText then bar.nameText:SetText(info.name) end
+	if bar.icon then bar.icon:SetTexture(info.icon) end
+	if bar.timeText then bar.timeText:SetText("") end   -- no number the game hides
+	t:Show()
+	bar:Show()
+end
+
 function K.ShowCast(bar, u, event, castGUID, interruptedBy)
-	if bar.flash and endedEarly(bar.lastCast, event, castGUID, interruptedBy) then
+	local last = bar.lastCast
+	if bar.flash and last and not last.secret and endedEarly(last, event, castGUID, interruptedBy) then
 		bar.lastCast = nil
 		return flash(bar, event)
 	end
 	local info = u and UnitExists(u) and readCast(u)
+	-- a hidden cast has no id to match: an interrupt flashes it unless a new cast is already on
+	if bar.flash and last and last.secret and not info and event == "UNIT_SPELLCAST_INTERRUPTED" then
+		bar.lastCast = nil
+		return flash(bar, event)
+	end
+	if info and info.secret then return showTimed(bar, u, info) end
+	-- a hidden cast ended without an interrupt: the game's own bar takes an interrupt only
+	-- while its cast is on (CastingBarFrame.lua HandleInterruptOrSpellFailed), so later ones
+	-- are another cast's
+	if not info and last and last.secret then bar.lastCast = nil end
 	if not info or GetTime() >= info.stop then
 		if not (bar.flashUntil and GetTime() < bar.flashUntil) then K.StopCast(bar) end
 		return
 	end
+	hideTimer(bar)
 	bar.castInfo, bar.lastCast, bar.flashUntil = info, info, nil
 	setColor(bar, info.locked and LOCKED_COLOR or info.kind == "channel" and CHANNEL_COLOR or CAST_COLOR)
 	if bar.nameText then bar.nameText:SetText(info.name) end
@@ -483,11 +547,15 @@ function K.CastBar(parent, name, opts)
 	b:Hide()
 	b.flash = opts.flash
 	if opts.text then
-		b.nameText = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+		-- above the game's timer bar
+		local texts = CreateFrame("Frame", nil, b)
+		texts:SetAllPoints()
+		texts:SetFrameLevel(b:GetFrameLevel() + 2)
+		b.nameText = texts:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 		b.nameText:SetPoint("LEFT", b, "LEFT", 4, 0)
 		b.nameText:SetPoint("RIGHT", b, "RIGHT", -40, 0)
 		b.nameText:SetJustifyH("LEFT")
-		b.timeText = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+		b.timeText = texts:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 		b.timeText:SetPoint("RIGHT", b, "RIGHT", -4, 0)
 	end
 	if opts.icon then
