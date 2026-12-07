@@ -2,9 +2,9 @@
 
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
-| 01.3 | product-owner | In game: minimap, clock, zone, tracking, calendar, mail and system buttons work in and out of combat; part off and /reload brings the game's minimap back. Each system button opens its panel on a click (the game may refuse a secure click of its buttons; then none opens), in and out of combat. The game menu button opens the game menu out of combat; in combat it does nothing and Esc opens the menu (D018). In a vehicle the game's own micro menu shows. | 01 | PARTIAL (2026-12-07: the owner saw everything work except the game menu, since fixed; left: the game menu again out of combat, combat, vehicle, part off) | |
-| 02.3 | product-owner | In game: every addon button opens its addon from the flyout; pinned ones stay; nothing moves in combat. | 02 | OPEN | |
-| 03.3 | product-owner | In game: info bar values match the game's; XP and reputation bars fill as the game's do. | 03 | OPEN | |
+| 01.3 | product-owner | In game: minimap, clock, zone, tracking, calendar, mail and system buttons work in and out of combat; part off and /reload brings the game's minimap back. Each system button opens its panel on a click (the game may refuse a secure click of its buttons; then none opens), in and out of combat. The game menu button opens the game menu out of combat; in combat it does nothing and Esc opens the menu (D018). In a vehicle the game's own micro menu shows. | 01 | DONE (2026-12-07: owner "all works") | |
+| 02.3 | product-owner | In game: every addon button opens its addon from the flyout; pinned ones stay; nothing moves in combat. | 02 | DONE (2026-12-07: owner "all works"; no pinning, D017) | |
+| 03.3 | product-owner | In game: info bar values match the game's; XP and reputation bars fill as the game's do. | 03 | PARTIAL (2026-12-07: the info row confirmed; XP and reputation bars left) | |
 | 04.4 | product-owner | In game: chat reads and sends in every channel and whispers, links and copy work in and out of combat; part off gives the game's chat back. | 04 | OPEN | |
 | 05.0 | product-owner | Decide whether HaploBox also confirms the sell prompt that ends an item's trade window and the mail prompt that ends an item's refund (asked earlier with a wrong description). | 05 | DONE | Owner 2026-12-07: "Loot and rolls only" |
 | 05.3 | product-owner | In game: vendor sells junk and repairs; summon accepted; bind-on-pickup loot and roll prompts confirmed after the click (Shift asks); train all works. | 05 | OPEN | |
@@ -15,4 +15,4 @@
 | G.1 | product-owner | Gate: play the branch in game (dungeon, whispers, map) and confirm no regression and no taint. | gate | OPEN | |
 | G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | OPEN | |
 | G.3 | product-owner | §8 sign-off of the plan. | gate | OPEN | |
-| 09.3 | product-owner | In game: buffs beside the minimap in the main window and full screen, cancel out of combat, the game's buffs back with the part off. | 09 | PARTIAL (2026-12-07: placement and cancel confirmed; part off left) | |
+| 09.3 | product-owner | In game: buffs beside the minimap in the main window and full screen, cancel out of combat, the game's buffs back with the part off. | 09 | DONE (2026-12-07: owner "all works") | |

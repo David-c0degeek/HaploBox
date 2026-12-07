@@ -26,6 +26,7 @@ ActionBars.lua
 Minimap.lua
 Buffs.lua
 MapButtons.lua
+DataBars.lua
 Loadout.lua
 Indicators.lua
 Auras.lua

@@ -675,8 +675,9 @@ local bagSpace = HB.BagSpace
 -- 1g silver and copper.
 local function coin(kind) return "|TInterface\\MoneyFrame\\UI-" .. kind .. "Icon:0:0:1:0|t" end
 local GOLD, SILVER, COPPER = coin("Gold"), coin("Silver"), coin("Copper")
-local function commas(n)
-	local s = tostring(n)
+-- a whole number with thousands commas: 1234567 -> "1,234,567"
+function HB.Commas(n)
+	local s = tostring(math.floor(n))
 	local k
 	repeat s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2") until k == 0
 	return s
@@ -687,7 +688,7 @@ function HB.FormatMoney(copper, compact)
 	copper = math.floor(copper)
 	local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
 	local parts = {}
-	if g > 0 then parts[#parts + 1] = commas(g) .. GOLD end
+	if g > 0 then parts[#parts + 1] = HB.Commas(g) .. GOLD end
 	if compact and g >= 100 then return parts[1] end
 	if (g > 0 and not compact) or s > 0 then parts[#parts + 1] = s .. SILVER end
 	if not (compact and g > 0) then parts[#parts + 1] = c .. COPPER end
@@ -1794,6 +1795,7 @@ function HB.OptionEffects(key, value)
 	if key:match("^uf") and HB.UpdateUnitFrames then HB.UpdateUnitFrames() end
 	if key:match("^buffs") and HB.UpdateBuffs then HB.UpdateBuffs() end
 	if key:match("^mb") and HB.UpdateButtonBag then HB.UpdateButtonBag() end
+	if key:match("^db") and HB.UpdateDataBars then HB.UpdateDataBars() end
 	if key:match("^ab") and HB.UpdateActionBars then HB.UpdateActionBars() end
 	if key:match("^cb") and HB.UpdateCastBars then HB.UpdateCastBars() end
 	if key:match("^mm") and HB.UpdateMinimap then HB.UpdateMinimap() end

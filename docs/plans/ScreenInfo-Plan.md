@@ -185,7 +185,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | [ ] | 06 | `docs/plans/screeninfo/06-interface-and-system.md` | TODO | agent: 2; product-owner: 2 | yes |
 | [ ] | 07 | `docs/plans/screeninfo/07-world-map.md` | TODO | agent: 1; product-owner: 1 | yes |
 | [ ] | 08 | `docs/plans/screeninfo/08-gatherer-map.md` | TODO | agent: 2; product-owner: 1 | yes |
-| [ ] | 09 | `docs/plans/screeninfo/09-buffs.md` | IN PROGRESS | agent: 2; product-owner: 1 | yes |
+| [ ] | 09 | `docs/plans/screeninfo/09-buffs.md` | IN PROGRESS (boxes done; Hindsight checkpoint left) | agent: 2; product-owner: 1 | yes |
 
 ---
 

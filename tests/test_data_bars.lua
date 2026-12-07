@@ -1,0 +1,119 @@
+-- XP and reputation bars.
+
+local function start(db, opts)
+	opts = opts or {}
+	W.combat = opts.combat
+	db = db or {}
+	if db.modules == nil then db.modules = { databars = true } end
+	login(db, standardTeam("Haplo"))
+end
+
+local function game(o)
+	o = o or {}
+	UnitXP = function() return o.xp or 250 end
+	UnitXPMax = function() return o.max or 1000 end
+	GetXPExhaustion = function() return o.rested end
+	GetMaxPlayerLevel = function() return o.cap or 60 end
+	W.levels = { player = o.level or 20 }
+	C_Reputation = { GetWatchedFactionData = function()
+		if not o.faction then return nil end
+		if o.exalted then
+			return { factionID = 72, name = o.faction, reaction = 8,
+				currentReactionThreshold = 42000, nextReactionThreshold = 42000, currentStanding = 42000 }
+		end
+		return { factionID = 72, name = o.faction, reaction = o.reaction or 5,
+			currentReactionThreshold = 3000, nextReactionThreshold = 9000, currentStanding = o.standing or 4500 }
+	end }
+	FACTION_STANDING_LABEL5 = "Friendly"
+	MainStatusTrackingBarContainer = MainStatusTrackingBarContainer or CreateFrame("Frame", "MainStatusTrackingBarContainer", UIParent)
+	SecondaryStatusTrackingBarContainer = SecondaryStatusTrackingBarContainer or CreateFrame("Frame", "SecondaryStatusTrackingBarContainer", UIParent)
+end
+
+local function bar(id) return HB.Test.DataBar(id) end
+
+test("switched off (the default): no bars, the game's status bars left alone", function()
+	game()
+	start({ modules = {} })
+	eq(HB.GetModule("databars").enabled, false, "off by default")
+	eq(HaploBoxXPBar, nil, "no XP bar")
+	eq(HB.Kit.IsParked(MainStatusTrackingBarContainer), false, "the game's bar stays")
+end)
+
+test("the XP bar: experience, rested as a band, level and percent; the game's bars put away", function()
+	game({ xp = 250, max = 1000, rested = 300, level = 20 })
+	start()
+	local b = bar("xp")
+	eq(b:IsShown(), true, "shown")
+	eq(b.value, 250, "experience")
+	eq(b.max, 1000, "out of the level's")
+	eq(b.rested.value, 550, "rested reaches past it")
+	eq(b.text.text, "Level 20  25%  (30% rested)", "its text")
+	eq(b.lines[1][2], "250 / 1,000 (25%)", "the tooltip's numbers")
+	eq(b.lines[2][2], "750", "to level")
+	eq(HB.Kit.IsParked(MainStatusTrackingBarContainer), true, "the game's main status bar put away")
+	eq(HB.Kit.IsParked(SecondaryStatusTrackingBarContainer), true, "and its second")
+	game({ xp = 900, max = 1000, level = 20 })
+	fire("PLAYER_XP_UPDATE")
+	eq(b.value, 900, "follows the game")
+	eq(b.rested.value, 900, "no rested: the band ends with the experience")
+	eq(b.rested:IsShown() and b.back:GetParent() == b.rested, true, "the bar's track still shown")
+	eq(b.text.text, "Level 20  90%", "no rested in the text")
+end)
+
+test("the XP bar hides at the level cap and with experience turned off", function()
+	game({ level = 60, cap = 60 })
+	start()
+	eq(bar("xp"):IsShown(), false, "at the cap")
+	game({ level = 20 })
+	IsXPUserDisabled = function() return true end
+	fire("DISABLE_XP_GAIN")
+	eq(bar("xp"):IsShown(), false, "experience turned off")
+	IsXPUserDisabled = nil
+	fire("ENABLE_XP_GAIN")
+	eq(bar("xp"):IsShown(), true, "back on")
+end)
+
+test("the reputation bar: the watched faction in its standing's colour; none watched, no bar", function()
+	game({ faction = "Ironforge", reaction = 5, standing = 4500 })
+	start()
+	local b = bar("rep")
+	eq(b:IsShown(), true, "shown")
+	eq(b.value, 1500, "within the standing")
+	eq(b.max, 6000, "the standing's span")
+	eq(b.text.text, "Ironforge  Friendly", "faction and standing")
+	eq(b.lines[1][2], "1,500 / 6,000 (25%)", "the tooltip's numbers")
+	eq(b.barColor[1] .. "," .. b.barColor[2], "0,0.6", "green for friendly")
+	game({ faction = "Ironforge", exalted = true })
+	fire("UPDATE_FACTION")
+	eq(b.value .. "/" .. b.max, "1/1", "the last standing: a full bar")
+	game({})
+	fire("UPDATE_FACTION")
+	eq(b:IsShown(), false, "no watched faction: hidden")
+end)
+
+test("each bar and the text have their own switch", function()
+	game({ faction = "Ironforge" })
+	start()
+	HB.SetOption("dbXP", false)
+	eq(bar("xp"):IsShown(), false, "XP bar off")
+	eq(bar("rep"):IsShown(), true, "reputation still on")
+	HB.SetOption("dbText", false)
+	eq(bar("rep").text:IsShown(), false, "text off")
+end)
+
+test("unlock mode: a hidden bar shows to be placed; the place stays in the layout; reset goes back", function()
+	game({ level = 60, cap = 60 })
+	start()
+	local b = bar("xp")
+	eq(b:IsShown(), false, "hidden at the cap")
+	HB.Unlock.Open()
+	eq(b:IsShown(), true, "shown while unlocked")
+	local el = HB.Test.UnlockMover("xpbar").el
+	el.place(300, 200)
+	eq(b.point[1] .. b.point[4] .. "," .. b.point[5], "TOPLEFT300,200", "placed")
+	eq(HB.Profiles.InLayout("xpBarPos"), true, "in the layout")
+	el.reset()
+	eq(b.point[1], "BOTTOM", "back at its default")
+	HB.Unlock.Close()
+	eq(b:IsShown(), false, "hidden again")
+end)

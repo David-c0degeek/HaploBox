@@ -14,7 +14,7 @@ Addon minimap buttons collected into one flyout by the minimap, with pinned butt
 ## Boxes
 - [x] **02.1** (agent) Collection (its own part): LibDBIcon's buttons and the minimap's named clickable children, minus an ignore list (MinimapButtonBag's, extended for Questie and HaploBox), reparented into a HaploBox panel out of combat; a left click on the bag button opens and closes it; re-placed or newly shown buttons return; tests.
 - [ ] **02.2** (agent) Settings: buttons per row done; which buttons are collected or pinned and unlock placement when detached are left until the owner asks (D017); tests.
-- [ ] **02.3** (product-owner) In game: every addon button opens its addon from the flyout; pinned ones stay; nothing moves in combat.
+- [x] **02.3** (product-owner) In game: every addon button opens its addon from the flyout; pinned ones stay; nothing moves in combat.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

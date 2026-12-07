@@ -13,7 +13,7 @@ The player's buffs and debuffs sit beside the minimap frame and follow it when t
 ## Boxes
 - [x] **09.1** (agent) Buffs part (off by default) with the two windows moved out of Unit frames; unsaved, the buff window sits left of the minimap frame (its left-hand buttons included), growing left, the debuff window below it; both follow the minimap; a saved place wins; tests.
 - [x] **09.2** (agent) Docs and settings text: README section and parts table, Unit frames text pointing to the Buffs part; code-rules row.
-- [ ] **09.3** (product-owner) In game: buffs beside the minimap in the main window and full screen, cancel out of combat, the game's buffs back with the part off.
+- [x] **09.3** (product-owner) In game: buffs beside the minimap in the main window and full screen, cancel out of combat, the game's buffs back with the part off.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

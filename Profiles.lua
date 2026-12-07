@@ -409,7 +409,7 @@ end
 local LAYOUT = {
 	partyPos = point, leadPos = point,
 	ufPlayerPos = corner, ufTargetPos = corner, ufTargetTargetPos = corner, ufFocusPos = corner,
-	buffsPos = corner, debuffsPos = corner, ufResourcesPos = corner,
+	buffsPos = corner, debuffsPos = corner, xpBarPos = corner, repBarPos = corner, ufResourcesPos = corner,
 	cbPlayerPos = corner, cbTargetPos = corner, cbFocusPos = corner,
 	abPosmain = corner, abPosbottomleft = corner, abPosbottomright = corner, abPosright = corner, abPosleft = corner, abPosbar5 = corner, abPosbar6 = corner, abPosbar7 = corner, abPosstance = corner, abPospet = corner, abPosvehicle = corner,
 	minimapPos = corner, minimapSize = function(v) return finite(v, P.MINIMAP.min, P.MINIMAP.max) end,
