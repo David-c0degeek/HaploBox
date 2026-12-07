@@ -33,6 +33,7 @@ local INFO = {
 }
 local defaults = { mmClock = true, mmZone = true, mmCoords = true, mmSystem = true }
 for _, i in ipairs(INFO) do defaults[i.key] = true end
+defaults.mmInfoCoins = "gold, silver, copper"
 local options = {
 	{ "mmClock", "toggle", "Clock on the minimap",
 		help = "Top left. Local or server time and 24-hour as the game's clock settings say; a click opens the game's alarm and stopwatch." },
@@ -45,6 +46,11 @@ local options = {
 }
 for _, i in ipairs(INFO) do
 	options[#options + 1] = { i.key, "toggle", i.label .. " under the minimap", help = i.help }
+	if i.key == "mmInfoGold" then
+		options[#options + 1] = { "mmInfoCoins", "cycle", "Coins shown under the minimap",
+			choices = { "gold, silver, copper", "gold and silver", "gold" },
+			help = "Which coins the gold under the minimap shows (less money than one of them shows the next smaller)." }
+	end
 end
 for _, s in ipairs(SYSTEM) do
 	local short = s[1]:gsub("MicroButton$", "")
@@ -74,7 +80,7 @@ local ZONE_COLOR = {
 local BUTTON, MIN_BUTTON, GAP = 18, 14, 2   -- a system button (largest, smallest) and the space round it
 local EDGE = 16   -- the default place's distance from the screen's top right
 local TICK = 0.5   -- seconds between clock, coordinate, frame rate and latency updates
-local ROW, CELL_PAD = 18, 4   -- a line of the row under the map; the room round each item's text
+local ROW, CELL_PAD = 18, 2   -- a line of the row under the map; the room round each item's text
 
 local holder, clock, zone, coords, system, info
 local edges = {}   -- the frame's outer left and right edges, the buttons beside it included
@@ -167,7 +173,7 @@ local function layoutSystem(height)
 	return n > 0 and math.ceil(n / perColumn) * (button + GAP) + GAP or 0
 end
 
-local function icon(path) return path and "|T" .. path .. ":14:14|t " or "" end
+local function icon(path) return path and "|T" .. path .. ":12:12:0:0|t " or "" end
 
 -- the most worn equipped item's durability in percent; nil with nothing that wears
 local function durability()
@@ -184,12 +190,8 @@ INFO[1].text = function()
 	local free, total = HB.BagSpace()
 	return free and (free .. "/" .. total) or "?"
 end
--- gold only, from 1 gold up (the bag window shows it all)
-INFO[2].text = function()
-	local copper = GetMoney and GetMoney() or 0
-	if copper < 10000 then return HB.FormatMoney(copper, true) end
-	return HB.Commas(copper / 10000) .. "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:1:0|t"
-end
+local COINS = { gold = 1, ["gold and silver"] = 2 }   -- else all three
+INFO[2].text = function() return HB.FormatMoney(GetMoney and GetMoney(), false, COINS[HB.db.mmInfoCoins]) end
 INFO[3].text = function()
 	local d = durability()
 	if not d then return "-" end

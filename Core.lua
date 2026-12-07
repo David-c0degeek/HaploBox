@@ -673,6 +673,7 @@ local bagSpace = HB.BagSpace
 -- Money with coin icons and thousands commas; "" for anything but a plain number.
 -- compact: 100g and up shows gold only, under 100g gold and silver (if any), under
 -- 1g silver and copper.
+-- coins (optional): 1 gold only, 2 gold and silver; with less money, the largest coin there is.
 local function coin(kind) return "|TInterface\\MoneyFrame\\UI-" .. kind .. "Icon:0:0:1:0|t" end
 local GOLD, SILVER, COPPER = coin("Gold"), coin("Silver"), coin("Copper")
 -- a whole number with thousands commas: 1234567 -> "1,234,567"
@@ -682,16 +683,18 @@ function HB.Commas(n)
 	repeat s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2") until k == 0
 	return s
 end
-function HB.FormatMoney(copper, compact)
+function HB.FormatMoney(copper, compact, coins)
 	copper = finite(copper, 0)
 	if not copper then return "" end
 	copper = math.floor(copper)
 	local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
-	local parts = {}
-	if g > 0 then parts[#parts + 1] = HB.Commas(g) .. GOLD end
+	local parts, ranks = {}, {}
+	local function add(rank, text) parts[#parts + 1], ranks[#ranks + 1] = text, rank end
+	if g > 0 then add(1, HB.Commas(g) .. GOLD) end
 	if compact and g >= 100 then return parts[1] end
-	if (g > 0 and not compact) or s > 0 then parts[#parts + 1] = s .. SILVER end
-	if not (compact and g > 0) then parts[#parts + 1] = c .. COPPER end
+	if (g > 0 and not compact) or s > 0 then add(2, s .. SILVER) end
+	if not (compact and g > 0) then add(3, c .. COPPER) end
+	while coins and #parts > 1 and ranks[#parts] > coins do parts[#parts] = nil end
 	return table.concat(parts, " ")
 end
 

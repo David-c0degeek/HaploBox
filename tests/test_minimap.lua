@@ -336,7 +336,7 @@ test("the info row: bag space, gold, durability, frame rate and latency under th
 	HB.BagSpace = function() return free, total end
 	start()
 	assert(info("mmInfoBags"):find("26/76", 1, true), "free and total bag slots: " .. info("mmInfoBags"))
-	eq(info("mmInfoGold"), "123|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:1:0|t", "gold only")
+	eq(info("mmInfoGold"), HB.FormatMoney(1234567), "all coins by default")
 	assert(info("mmInfoDurability"):find("|cffff202010%|r", 1, true), "the most worn item, red under 25%: " .. info("mmInfoDurability"))
 	eq(info("mmInfoFps"), "60fps", "frame rate")
 	eq(info("mmInfoLatency"), "87ms", "world latency")
@@ -385,11 +385,14 @@ test("the info row: a click on bags opens the bags, on durability the character"
 	ToggleAllBags, ToggleCharacter = nil, nil
 end)
 
--- text as wide as the shipped font draws it at 11 px: about 6 px a character, 14 for an icon
+-- text as wide as the shipped font draws it at 11 px: about 6 px a character, 3 a space,
+-- an icon its given size (a coin the font's height, 11)
 local function textWidth(s)
 	local icons = 0
-	s = s:gsub("|T.-|t", function() icons = icons + 1 return "" end):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-	return #s * 6 + icons * 14
+	s = s:gsub("|T[^|]-:(%d+):%d+:0:0|t", function(n) icons = icons + tonumber(n) return "" end)
+	s = s:gsub("|T.-|t", function() icons = icons + 11 return "" end):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	local spaces = select(2, s:gsub(" ", ""))
+	return (#s - spaces) * 6 + spaces * 3 + icons
 end
 
 -- every shown item: its text fits its cell, and its cell lies inside the row's lines
@@ -481,4 +484,26 @@ test("the info row: frame rate and latency keep their room, so a third digit doe
 	eq(fps.point[4] .. "," .. fps.width, x .. "," .. w, "the frame rate's cell where it was")
 	eq(lines, 18, "one line at the default size")
 	W.textWidth, W.fps, W.worldMs = nil, nil, nil
+end)
+
+test("the info row: which coins the gold shows is a choice", function()
+	W.money = 1234567
+	start()
+	local gold = HB.Test.MinimapInfo("mmInfoGold").text
+	eq(select(2, gold.text:gsub("|T", "")), 3, "gold, silver and copper by default")
+	HB.SetOption("mmInfoCoins", "gold and silver")
+	eq(select(2, gold.text:gsub("|T", "")), 2, "gold and silver")
+	W.money = 4512
+	fire("PLAYER_MONEY")
+	eq(select(2, gold.text:gsub("|T", "")), 1, "gold and silver, under a gold: silver only")
+	assert(gold.text:find("^45"), "45 silver: " .. gold.text)
+	W.money = 1234567
+	fire("PLAYER_MONEY")
+	HB.SetOption("mmInfoCoins", "gold")
+	eq(gold.text, HB.FormatMoney(1230000, true), "gold only")
+	W.money = 4512
+	fire("PLAYER_MONEY")
+	eq(select(2, gold.text:gsub("|T", "")), 1, "under a gold: the largest coin there is")
+	assert(gold.text:find("^45"), "45 silver: " .. gold.text)
+	W.money = nil
 end)
