@@ -1,7 +1,8 @@
 -- The main-window minimap: the game's own minimap, square, in a HaploBox frame with the
 -- clock at its top left, the zone name at its top centre and the player's coordinates at
 -- its bottom; a strip of system buttons (character, spellbook, game menu...) down its
--- right side; the game's tracking, calendar and addon-compartment buttons outside its
+-- right side; a row under the map with bag space, gold, durability, frame rate and
+-- latency; the game's tracking, calendar and addon-compartment buttons outside its
 -- left edge and its mail icon in the map's bottom right corner. While the part
 -- is on, the game's minimap frame (MinimapCluster, an Edit Mode frame) is parked under a
 -- hidden frame, and so is its micro menu while the system buttons are on. Moves wait
@@ -18,9 +19,20 @@ local SYSTEM = {
 	{ "HousingMicroButton", "Housing" }, { "GuildMicroButton", "Guild and communities" },
 	{ "LFDMicroButton", "Group finder" }, { "CollectionsMicroButton", "Collections" },
 	{ "EJMicroButton", "Adventure guide" }, { "HelpMicroButton", "Help", off = true },
-	{ "StoreMicroButton", "Shop", off = true }, { "MainMenuMicroButton", "Game menu" },
+	{ "StoreMicroButton", "Shop", off = true }, { "MainMenuMicroButton", "Game menu", own = true },
+}
+-- the row under the map: each item its own switch; text() is what it shows
+local INFO = {
+	{ key = "mmInfoBags", label = "Free bag slots", icon = "Interface\\Buttons\\Button-Backpack-Up",
+		help = "Free and total slots of your general bags; a click opens your bags." },
+	{ key = "mmInfoGold", label = "Gold", help = "The money you carry; a click opens your bags." },
+	{ key = "mmInfoDurability", label = "Durability", icon = "Interface\\Icons\\Trade_BlackSmithing",
+		help = "Your most worn equipped item, yellow under 50% and red under 25%; a click opens your character." },
+	{ key = "mmInfoFps", label = "Frame rate", help = "Frames per second." },
+	{ key = "mmInfoLatency", label = "Latency", help = "Your connection's delay to the world server; the tooltip shows home and world." },
 }
 local defaults = { mmClock = true, mmZone = true, mmCoords = true, mmSystem = true }
+for _, i in ipairs(INFO) do defaults[i.key] = true end
 local options = {
 	{ "mmClock", "toggle", "Clock on the minimap",
 		help = "Top left. Local or server time and 24-hour as the game's clock settings say; a click opens the game's alarm and stopwatch." },
@@ -31,6 +43,9 @@ local options = {
 	{ "mmSystem", "toggle", "System buttons beside the minimap",
 		help = "A strip down its right side, in place of the game's micro menu (put away while this is on). Each clicks the game's own button, so it works as the game's does; which ones show is below." },
 }
+for _, i in ipairs(INFO) do
+	options[#options + 1] = { i.key, "toggle", i.label .. " under the minimap", help = i.help }
+end
 for _, s in ipairs(SYSTEM) do
 	local short = s[1]:gsub("MicroButton$", "")
 	s.key, s.icon = "mmSys" .. short, "Interface\\AddOns\\HaploBox\\Media\\system-" .. short:lower()
@@ -46,7 +61,7 @@ local M = HB.NewModule("minimap", {
 })
 
 local SQUARE = "Interface\\Buttons\\WHITE8X8"
-local SIZE = 196   -- the default: room for ten system buttons down the strip
+local SIZE = 270   -- the default: the info row in one line, the system buttons in one column at full size
 local BOUNDS = HB.Profiles.MINIMAP
 local INSET = 2   -- the border round the map
 local NORMAL = { 1, 0.82, 0 }
@@ -56,11 +71,12 @@ local ZONE_COLOR = {
 	hostile = { 1, 0.1, 0.1 }, contested = { 1, 0.7, 0 },
 }
 
-local BUTTON, GAP = 18, 2   -- a system button and the space round it
+local BUTTON, MIN_BUTTON, GAP = 18, 14, 2   -- a system button (largest, smallest) and the space round it
 local EDGE = 16   -- the default place's distance from the screen's top right
-local TICK = 0.5   -- seconds between clock and coordinate updates
+local TICK = 0.5   -- seconds between clock, coordinate, frame rate and latency updates
+local ROW, CELL_PAD = 18, 8   -- a line of the row under the map; the room round each item's text
 
-local holder, clock, zone, coords, system
+local holder, clock, zone, coords, system, info
 local edges = {}   -- the frame's outer left and right edges, the buttons beside it included
 local sysButtons = {}   -- the game's button name -> its HaploBox button
 local owned = false   -- the map is in the HaploBox frame (until then the game's stays as it is)
@@ -94,8 +110,17 @@ local function sysButton(s)
 	b:SetSize(BUTTON, BUTTON)
 	b:RegisterForClicks("AnyUp")
 	b:SetAttribute("useOnKeyDown", false)
-	b:SetAttribute("type", "macro")
-	b:SetAttribute("macrotext", "/click " .. s[1])
+	if s.own then
+		-- the game's game-menu button opens only with the mouse over it, so this one opens
+		-- the menu as it does (out of combat; Esc opens it in combat)
+		b:SetScript("PostClick", function()
+			if InCombatLockdown() or not GameMenuFrame then return end
+			if GameMenuFrame:IsShown() then HideUIPanel(GameMenuFrame) else ShowUIPanel(GameMenuFrame) end
+		end)
+	else
+		b:SetAttribute("type", "macro")
+		b:SetAttribute("macrotext", "/click " .. s[1])
+	end
 	b:SetNormalTexture(s.icon)
 	b:GetNormalTexture():SetVertexColor(0.8, 0.8, 0.8)
 	b:SetHighlightTexture(s.icon, "ADD")
@@ -109,40 +134,157 @@ local function sysButton(s)
 	return b
 end
 
--- the shown buttons in a column down the strip, another column where the map ends; the
+-- the shown buttons in one column down the strip (the frame's height: the map and the row
+-- under it), smaller to fit, down to MIN_BUTTON; below that full size in more columns. The
 -- game's micro menu put away while they are on (out of combat, Edit Mode closed).
--- Returns how many columns they take.
-local function layoutSystem()
+-- Returns the strip's width.
+local function layoutSystem(height)
 	local on = HB.db.mmSystem == true
-	local perColumn = math.max(1, math.floor((size() - GAP) / (BUTTON + GAP)))
-	local n = 0
+	local shown = {}
 	for _, s in ipairs(SYSTEM) do
 		local game = _G[s[1]]
 		-- the game gives a button a layoutIndex when it offers it on this character
 		if on and HB.db[s.key] and game and game.layoutIndex then
-			local b = sysButton(s)
-			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", system, "TOPLEFT", GAP + math.floor(n / perColumn) * (BUTTON + GAP), -GAP - (n % perColumn) * (BUTTON + GAP))
-			b:Show()
-			n = n + 1
+			shown[#shown + 1] = sysButton(s)
 		elseif sysButtons[s[1]] then
 			sysButtons[s[1]]:Hide()
 		end
 	end
+	local n = #shown
+	local button = math.min(BUTTON, math.floor((height - GAP) / math.max(1, n)) - GAP)
+	local perColumn = n
+	if button < MIN_BUTTON then
+		button = BUTTON
+		perColumn = math.max(1, math.floor((height - GAP) / (BUTTON + GAP)))
+	end
+	for i, b in ipairs(shown) do
+		b:SetSize(button, button)
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", system, "TOPLEFT", GAP + math.floor((i - 1) / perColumn) * (button + GAP), -GAP - ((i - 1) % perColumn) * (button + GAP))
+		b:Show()
+	end
 	Kit.ParkBlizzard(_G.MicroMenuContainer, function() return HB.db.mmSystem == true end)
-	return math.ceil(n / perColumn)
+	return n > 0 and math.ceil(n / perColumn) * (button + GAP) + GAP or 0
+end
+
+local function icon(path) return path and "|T" .. path .. ":14:14|t " or "" end
+
+-- the most worn equipped item's durability in percent; nil with nothing that wears
+local function durability()
+	if not GetInventoryItemDurability then return nil end
+	local low
+	for slot = 1, 19 do
+		local cur, max = GetInventoryItemDurability(slot)
+		if cur and max and max > 0 then low = math.min(low or 100, cur / max * 100) end
+	end
+	return low
+end
+
+INFO[1].text = function()
+	local free, total = HB.BagSpace()
+	return free and (free .. "/" .. total) or "?"
+end
+INFO[2].text = function() return HB.FormatMoney(GetMoney and GetMoney(), true) end
+INFO[3].text = function()
+	local d = durability()
+	if not d then return "-" end
+	local colour = d < 25 and "|cffff2020" or d < 50 and "|cffffd000" or "|cffffffff"
+	return colour .. math.floor(d) .. "%|r"
+end
+INFO[4].text = function() return math.floor((GetFramerate and GetFramerate() or 0) + 0.5) .. " fps" end
+INFO[5].text = function()
+	local _, _, home, world = GetNetStats()
+	return (world or home or 0) .. " ms"
+end
+
+local LIVE = { mmInfoFps = true, mmInfoLatency = true }   -- the items the tick refreshes
+local infoLines = 0   -- the row's lines as the frame was last sized
+
+-- the shown items in order, each as wide as its text, packed into lines as many as the
+-- map's width needs: { { cell, w }, ..., used = width } per line
+local function packInfo()
+	local width = info:GetWidth() or 0
+	local lines, line, used = {}, nil, 0
+	for _, i in ipairs(INFO) do
+		local cell = i.cell
+		if cell:IsShown() then
+			local w = math.min(width, (cell.text:GetStringWidth() or 0) + CELL_PAD)
+			if not line or used + w > width then
+				line, used = {}, 0
+				lines[#lines + 1] = line
+			end
+			line[#line + 1] = { cell, w }
+			used = used + w
+			line.used = used
+		end
+	end
+	return lines
+end
+
+-- the cells where packInfo put them, each line centred
+local function placeInfo(lines)
+	local width = info:GetWidth() or 0
+	for n, l in ipairs(lines) do
+		local x = (width - l.used) / 2
+		for _, c in ipairs(l) do
+			local cell, w = c[1], c[2]
+			cell:SetSize(w, ROW)
+			cell.text:SetWidth(w)
+			cell:ClearAllPoints()
+			cell:SetPoint("TOPLEFT", info, "TOPLEFT", x, -(n - 1) * ROW)
+			x = x + w
+		end
+	end
+end
+
+local take   -- forward: a text that needs another line makes the frame taller
+
+-- the texts again (only the given items, else all), the cells re-packed; texts that need
+-- another number of lines wait for the frame's resize (out of combat), cut short in their
+-- cells until then
+local function paintInfo(only)
+	for _, i in ipairs(INFO) do
+		if i.cell:IsShown() and (not only or only[i.key]) then i.cell.text:SetText(icon(i.icon) .. i.text()) end
+	end
+	local lines = packInfo()
+	if #lines == infoLines then placeInfo(lines) else Kit.WhenSafe("minimap", take) end
+end
+
+-- the row sized for the map's width: its height (0 with every item off)
+local function layoutInfo(width)
+	local any = false
+	for _, i in ipairs(INFO) do
+		i.cell:SetShown(HB.db[i.key] == true)
+		any = any or i.cell:IsShown()
+	end
+	info:SetShown(any)
+	info:SetWidth(width)
+	for _, i in ipairs(INFO) do
+		if i.cell:IsShown() then i.cell.text:SetText(icon(i.icon) .. i.text()) end
+	end
+	local lines = packInfo()
+	placeInfo(lines)
+	infoLines = #lines
+	info:SetHeight(math.max(1, infoLines) * ROW)
+	return infoLines * ROW
 end
 
 -- the map, the game's buttons and the system buttons into the HaploBox frame, placed (out
 -- of combat, Edit Mode closed: the frame holds secure buttons)
-local function take()
+function take()
 	local s = size()
-	local columns = layoutSystem()
-	local strip = columns > 0 and columns * (BUTTON + GAP) + GAP or 0
+	local high = s + layoutInfo(s)
+	local strip = layoutSystem(high)
 	system:SetWidth(math.max(strip, 1))
-	system:SetShown(columns > 0)
+	system:SetShown(strip > 0)
 	HB.Unlock.PlaceWindow(holder)
-	holder:SetSize(s + strip, s)
+	holder:SetSize(s + strip, high)
+	-- a saved corner too low for the frame's height: shown higher, the corner kept
+	local p = HB.layout.minimapPos
+	if type(p) == "table" and p[1] and p[2] and p[2] < high then
+		holder:ClearAllPoints()
+		holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", p[1], high)
+	end
 	Minimap:SetParent(holder)
 	Minimap:ClearAllPoints()
 	Minimap:SetPoint("TOPLEFT", holder, "TOPLEFT", INSET, -INSET)
@@ -196,6 +338,7 @@ end
 
 local function tick()
 	if GameTime_GetTime then clock.text:SetText(GameTime_GetTime(false)) end
+	paintInfo(LIVE)
 	local _, x, y = Kit.PlayerMapPosition()
 	coords:SetText(x and string.format("%d, %d", x * 100, y * 100) or "")
 end
@@ -246,6 +389,35 @@ local function build()
 	zone:SetPoint("TOP", Minimap, "TOP", 0, -6)
 	zone:SetWordWrap(false)
 	HB.Style.SetFont(zone, 12, "OUTLINE")
+	-- the row under the map, inside the frame's border
+	info = CreateFrame("Frame", nil, holder)
+	info:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT")
+	-- the game's functions looked up at the click: bag addons replace them after load
+	local function bags() if ToggleAllBags then ToggleAllBags() end end
+	local clicks = { mmInfoBags = bags, mmInfoGold = bags,
+		mmInfoDurability = function() if ToggleCharacter then ToggleCharacter("PaperDollFrame") end end }
+	for _, i in ipairs(INFO) do
+		local cell = CreateFrame("Button", nil, info)
+		cell.text = cell:CreateFontString(nil, "OVERLAY")
+		cell.text:SetPoint("CENTER")
+		cell.text:SetWordWrap(false)
+		HB.Style.SetFont(cell.text, 11, "OUTLINE")
+		cell.text:SetTextColor(1, 1, 1)
+		if clicks[i.key] then cell:SetScript("OnClick", clicks[i.key]) end
+		cell:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+			GameTooltip:SetText(i.label)
+			if i.key == "mmInfoLatency" then
+				local _, _, home, world = GetNetStats()
+				GameTooltip:AddDoubleLine("Home", (home or 0) .. " ms", 1, 1, 1, 1, 1, 1)
+				GameTooltip:AddDoubleLine("World", (world or 0) .. " ms", 1, 1, 1, 1, 1, 1)
+			end
+			GameTooltip:AddLine(i.help, 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		i.cell = cell
+	end
 end
 
 local function apply()
@@ -299,6 +471,9 @@ local function element()
 end
 
 function HB.Test.MinimapTexts() return clock, zone, coords end
+function HB.Test.MinimapInfo(key)
+	for _, i in ipairs(INFO) do if i.key == key then return i.cell end end
+end
 function HB.Test.MinimapSystemButton(name) return sysButtons[name] end
 
 function M:OnEnable()
@@ -309,6 +484,10 @@ function M:OnEnable()
 	self:RegisterEvent("ADDON_LOADED", function(name) if name == "Blizzard_HybridMinimap" and owned then mask() end end)
 	for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
 		self:RegisterEvent(e, paintZone)
+	end
+	local function repaint() paintInfo() end
+	for _, e in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_MONEY", "UPDATE_INVENTORY_DURABILITY", "PLAYER_ENTERING_WORLD" }) do
+		self:RegisterEvent(e, repaint)
 	end
 	HB.UpdateMinimap = apply   -- setting changes reach the minimap only while the part runs
 	HB.MinimapStack = {}

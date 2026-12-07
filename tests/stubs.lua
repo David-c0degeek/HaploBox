@@ -214,6 +214,13 @@ function UnregisterUnitWatch(f) f.unitWatch = nil end
 function UnitXP() return 5 end
 function UnitXPMax() return 10 end
 function GetMoney() return W.money or 12345 end
+function GetFramerate() return W.fps or 60 end
+function GetNetStats() return 0, 0, W.homeMs or 30, W.worldMs or 45 end
+-- W.durability[slot] = { current, max }
+function GetInventoryItemDurability(slot)
+	local d = (W.durability or {})[slot]
+	if d then return d[1], d[2] end
+end
 -- the game's clock in seconds (time()), moving with advance()
 function time() return 1700000000 + math.floor(W.now) end
 function GetNormalizedRealmName() return W.realm or "Forever" end

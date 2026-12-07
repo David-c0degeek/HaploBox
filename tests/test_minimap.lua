@@ -31,9 +31,10 @@ end)
 test("on: the minimap is square in the HaploBox frame, the game's frame parked, its buttons round it", function()
 	start()
 	assert(taken(), "square minimap in the HaploBox frame")
-	eq(HaploBoxMinimap.height, 196, "default size")
-	eq(HaploBoxMinimap.width, 196 + 42, "and the strip of system buttons (two columns of 20) beside the map")
-	eq(Minimap.width, 192, "the map inside the border")
+	eq(HaploBoxMinimap.height, 270 + 18, "default size, and the info row under the map")
+	local strip = HB.Test.MinimapSystemButton("CharacterMicroButton"):GetParent()
+	eq(HaploBoxMinimap.width, 270 + strip.width, "and the strip of system buttons beside the map")
+	eq(Minimap.width, 266, "the map inside the border")
 	eq(Minimap.point[1] .. Minimap.point[3], "TOPLEFTTOPLEFT", "the map on the frame's left, the strip on its right")
 	local t = MinimapCluster.Tracking.point
 	eq(t[1] .. t[3], "TOPRIGHTTOPLEFT", "tracking outside the left edge")
@@ -139,16 +140,16 @@ test("unlock mode moves and resizes it; the place and size stay in the layout", 
 	resize.start()
 	resize.drag(40, -10)
 	resize.stop()
-	eq(HB.layout.minimapSize, 236, "bigger by the larger move")
-	eq(HaploBoxMinimap.height, 236, "applied")
+	eq(HB.layout.minimapSize, 310, "bigger by the larger move")
+	eq(HaploBoxMinimap.height, 310 + 18, "applied")
 	resize.start()
 	resize.drag(-40, 0)
 	resize.stop()
-	eq(HB.layout.minimapSize, 196, "a drag to the left shrinks it")
+	eq(HB.layout.minimapSize, 270, "a drag to the left shrinks it")
 	resize.start()
 	resize.drag(0, 30)
 	resize.stop()
-	eq(HB.layout.minimapSize, 166, "and a drag up")
+	eq(HB.layout.minimapSize, 240, "and a drag up")
 	resize.start()
 	resize.drag(-1000, 0)
 	resize.stop()
@@ -176,7 +177,54 @@ test("system buttons: one per button the game offers, each clicking the game's o
 	eq(sys("HelpMicroButton"), nil, "and so is help")
 	eq(HB.Kit.IsParked(MicroMenuContainer), true, "the game's micro menu put away")
 	eq(b.point[4] .. "," .. b.point[5], "2,-2", "the first at the strip's top")
-	eq(sys("ProfessionMicroButton").point[5], -22, "the next one below it")
+	eq(sys("ProfessionMicroButton").point[5], -2 - (b.width + 2), "the next one below it")
+end)
+
+-- the shown system buttons, in the game's order
+local function shownSys()
+	local list = {}
+	for _, n in ipairs({ "CharacterMicroButton", "ProfessionMicroButton", "SpellbookMicroButton", "TalentMicroButton",
+		"LegacyMicroButton", "QuestLogMicroButton", "HousingMicroButton", "GuildMicroButton", "LFDMicroButton",
+		"CollectionsMicroButton", "EJMicroButton", "HelpMicroButton", "StoreMicroButton", "MainMenuMicroButton" }) do
+		local b = sys(n)
+		if b and b:IsShown() then list[#list + 1] = b end
+	end
+	return list
+end
+
+test("system buttons: one column down the frame's whole height, smaller to fit", function()
+	start({ modules = { minimap = true }, mmSysHelp = true })
+	local list = shownSys()
+	eq(#list > 10, true, "many buttons shown")
+	for _, b in ipairs(list) do
+		eq(b.point[4], 2, "one column")
+		eq(-b.point[5] + b.height <= HaploBoxMinimap.height, true, "inside the frame: " .. b.point[5])
+	end
+	eq(list[1].width, 18, "full size at the default size")
+	HB.layout.minimapSize = 210
+	HB.UpdateMinimap()
+	list = shownSys()
+	for _, b in ipairs(list) do eq(b.point[4], 2, "still one column on a smaller map") end
+	eq(list[1].width >= 14 and list[1].width < 18, true, "smaller to fit: " .. list[1].width)
+end)
+
+test("system buttons: the game menu opens and closes the game's menu, out of combat", function()
+	start()
+	GameMenuFrame = CreateFrame("Frame", "GameMenuFrame")
+	GameMenuFrame:Hide()
+	ShowUIPanel = function(f) f:Show() end
+	HideUIPanel = function(f) f:Hide() end
+	local b = sys("MainMenuMicroButton")
+	eq(b.attrs.type, nil, "no secure action: the game's button opens only under the mouse")
+	b.scripts.PostClick(b)
+	eq(GameMenuFrame:IsShown(), true, "opened")
+	b.scripts.PostClick(b)
+	eq(GameMenuFrame:IsShown(), false, "closed")
+	W.combat = true
+	b.scripts.PostClick(b)
+	eq(GameMenuFrame:IsShown(), false, "not in combat")
+	W.combat = false
+	GameMenuFrame, ShowUIPanel, HideUIPanel = nil, nil, nil
 end)
 
 test("system buttons: a button the game does not offer stays away; each has its own switch", function()
@@ -185,7 +233,7 @@ test("system buttons: a button the game does not offer stays away; each has its 
 	eq(sys("HelpMicroButton"), nil, "not offered by the game: none")
 	eq(sys("SpellbookMicroButton"), nil, "switched off: none")
 	eq(sys("StoreMicroButton"), nil, "not offered here even when switched on")
-	eq(sys("TalentMicroButton").point[5], -42, "the third shown sits third")
+	eq(sys("TalentMicroButton").point[5], -2 - 2 * (sys("TalentMicroButton").width + 2), "the third shown sits third")
 	HB.SetOption("mmSysTalent", false)
 	eq(sys("TalentMicroButton"):IsShown(), false, "switched off later: hidden")
 end)
@@ -201,9 +249,14 @@ test("system buttons wrap into another column beside a small map", function()
 	start()
 	HB.layout.minimapSize = 120
 	HB.UpdateMinimap()
-	local p = sys("QuestLogMicroButton").point   -- the sixth: 5 fit beside a 120 map
-	eq(p[4], 22, "second column")
-	eq(p[5], -2, "at the top")
+	local list = shownSys()
+	local second
+	for _, b in ipairs(list) do
+		eq(-b.point[5] + b.height <= HaploBoxMinimap.height, true, "inside the frame")
+		if b.point[4] == 22 and not second then second = b end
+	end
+	eq(second ~= nil and second.point[5] == -2, true, "a second column from the top")
+	eq(list[1].width, 18, "full size")
 end)
 
 test("in combat the secure buttons wait, and a profile change does not move the frame", function()
@@ -262,11 +315,155 @@ test("the strip holds every column of buttons, and goes with the buttons off", f
 	HB.layout.minimapSize = 120
 	HB.UpdateMinimap()
 	local b = sys("MainMenuMicroButton")
-	eq(b.point[4], 42, "three columns beside a small map")
+	eq(b.point[4], 22, "two columns beside a small map")
 	local strip = b:GetParent()
-	eq(strip.width, 3 * 20 + 2, "the strip as wide as its columns")
+	eq(strip.width, 2 * 20 + 2, "the strip as wide as its columns")
 	eq(HaploBoxMinimap.width, 120 + strip.width, "inside the frame")
 	HB.SetOption("mmSystem", false)
 	eq(strip:IsShown(), false, "no buttons: no strip")
 	eq(HaploBoxMinimap.width, 120, "the frame just the map")
+end)
+
+-- ---------------------------------------------------------------- the info row
+local function info(key) return HB.Test.MinimapInfo(key).text.text end
+
+test("the info row: bag space, gold, durability, frame rate and latency under the map", function()
+	W.money = 1234567
+	W.fps, W.worldMs = 59.6, 87
+	W.durability = { [1] = { 30, 60 }, [5] = { 90, 100 }, [16] = { 10, 100 } }
+	local free, total = 26, 76
+	local bagSpace = HB.BagSpace
+	HB.BagSpace = function() return free, total end
+	start()
+	assert(info("mmInfoBags"):find("26/76", 1, true), "free and total bag slots: " .. info("mmInfoBags"))
+	eq(info("mmInfoGold"), HB.FormatMoney(1234567, true), "gold, compact")
+	assert(info("mmInfoDurability"):find("|cffff202010%|r", 1, true), "the most worn item, red under 25%: " .. info("mmInfoDurability"))
+	eq(info("mmInfoFps"), "60 fps", "frame rate")
+	eq(info("mmInfoLatency"), "87 ms", "world latency")
+	local row = HB.Test.MinimapInfo("mmInfoBags"):GetParent()
+	eq(row.point[1] .. row.point[3], "BOTTOMLEFTBOTTOMLEFT", "at the bottom of the frame")
+	free = 3
+	fire("BAG_UPDATE_DELAYED")
+	assert(info("mmInfoBags"):find("3/76", 1, true), "bags repainted on their event")
+	W.money = 5
+	fire("PLAYER_MONEY")
+	eq(info("mmInfoGold"), HB.FormatMoney(5, true), "gold repainted on its event")
+	W.durability = { [1] = { 40, 100 } }
+	fire("UPDATE_INVENTORY_DURABILITY")
+	assert(info("mmInfoDurability"):find("|cffffd00040%|r", 1, true), "yellow under 50%")
+	W.durability = {}
+	fire("UPDATE_INVENTORY_DURABILITY")
+	eq(info("mmInfoDurability"):sub(-2), " -", "nothing that wears: a dash")
+	W.worldMs = 120
+	local over = (HB.Test.MinimapTexts()):GetParent()
+	over.scripts.OnUpdate(over, 1)
+	eq(info("mmInfoLatency"), "120 ms", "latency refreshed by the tick")
+	W.fps, W.worldMs, W.durability, W.money = nil, nil, nil, nil
+	HB.BagSpace = bagSpace
+end)
+
+test("the info row: each item has its own switch; all off and the row goes", function()
+	start()
+	HB.SetOption("mmInfoGold", false)
+	eq(HB.Test.MinimapInfo("mmInfoGold"):IsShown(), false, "gold off")
+	for _, k in ipairs({ "mmInfoBags", "mmInfoDurability", "mmInfoFps", "mmInfoLatency" }) do HB.SetOption(k, false) end
+	eq(HB.Test.MinimapInfo("mmInfoBags"):GetParent():IsShown(), false, "the row hidden")
+	eq(HaploBoxMinimap.height, 270, "the frame just the map")
+end)
+
+test("the info row: a click on bags opens the bags, on durability the character", function()
+	start()
+	local bags, char = 0, nil
+	ToggleAllBags = function() bags = bags + 1 end
+	ToggleCharacter = function(tab) char = tab end
+	local cell = HB.Test.MinimapInfo("mmInfoBags")
+	cell.scripts.OnClick(cell)
+	eq(bags, 1, "bags opened")
+	cell = HB.Test.MinimapInfo("mmInfoDurability")
+	cell.scripts.OnClick(cell)
+	eq(char, "PaperDollFrame", "character opened")
+	ToggleAllBags, ToggleCharacter = nil, nil
+end)
+
+-- text as wide as the shipped font draws it at 11 px: about 6 px a character, 14 for an icon
+local function textWidth(s)
+	local icons = 0
+	s = s:gsub("|T.-|t", function() icons = icons + 1 return "" end):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	return #s * 6 + icons * 14
+end
+
+-- every shown item: its text fits its cell, and its cell lies inside the row's lines
+local function rowFits(what, cut)
+	local row = HB.Test.MinimapInfo("mmInfoBags"):GetParent()
+	local lines = row.height / 18
+	for _, k in ipairs({ "mmInfoBags", "mmInfoGold", "mmInfoDurability", "mmInfoFps", "mmInfoLatency" }) do
+		local c = HB.Test.MinimapInfo(k)
+		if c:IsShown() then
+			local p = c.point
+			if not cut then eq(textWidth(c.text.text) <= c.width, true, what .. ": " .. k .. " text fits its cell") end
+			eq(p[2] == row and p[4] >= 0 and p[4] + c.width <= row.width + 0.001 and -p[5] + 18 <= lines * 18, true,
+				what .. ": " .. k .. " cell inside the row " .. p[4] .. "+" .. c.width .. " of " .. row.width)
+		end
+	end
+	return lines
+end
+
+test("the info row: every item legible at the default and the smallest map, a second line when needed", function()
+	W.textWidth = textWidth
+	W.durability = { [1] = { 87, 100 } }
+	local free = 26
+	local bagSpace = HB.BagSpace
+	HB.BagSpace = function() return free, 76 end
+	start()
+	local wide = rowFits("default size")
+	eq(wide, 1, "one line at the default size")
+	eq(HaploBoxMinimap.height, 270 + wide * 18, "the frame holds every line")
+	HB.layout.minimapSize = 120
+	HB.UpdateMinimap()
+	local lines = rowFits("smallest map")
+	eq(lines > wide, true, "more lines on the smallest map")
+	eq(HaploBoxMinimap.height, 120 + lines * 18, "the frame holds every line")
+	HB.layout.minimapSize = nil
+	HB.UpdateMinimap()
+	W.money = 123456789012
+	free = 1234
+	fire("PLAYER_MONEY")
+	lines = rowFits("wider values after an event")
+	eq(HaploBoxMinimap.height, 270 + lines * 18, "the frame follows the row's lines")
+	W.textWidth, W.durability, W.money = nil, nil, nil
+	HB.BagSpace = bagSpace
+end)
+
+test("the info row: a value that needs another line in combat waits, inside the row, for combat's end", function()
+	W.textWidth = textWidth
+	local width, height = UIParent.width, UIParent.height
+	UIParent.width, UIParent.height = 640, 480
+	W.money = 5
+	start({ minimapPos = { 300, 300 }, minimapSize = 200 })
+	local lines = rowFits("before combat")
+	local before = HaploBoxMinimap.height
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	W.money = 123456789012345
+	fire("PLAYER_MONEY")
+	eq(HaploBoxMinimap.height, before, "the frame keeps its size in combat")
+	rowFits("in combat", true)
+	eq(HB.Test.MinimapInfo("mmInfoBags"):GetParent().height, lines * 18, "the row keeps its lines")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	local after = rowFits("after combat")
+	eq(after > lines, true, "another line after combat")
+	eq(HaploBoxMinimap.height, 200 + after * 18, "the frame holds it")
+	local l, b = HB.Unlock.RectOf(HaploBoxMinimap)
+	eq(b >= 0, true, "still on screen at the bottom: " .. b)
+	eq(HB.layout.minimapPos[2], 300, "the saved corner kept")
+	UIParent.width, UIParent.height = width, height
+	W.textWidth, W.money = nil, nil
+end)
+
+test("a saved corner too low for the frame: shown higher, the saved corner kept", function()
+	start({ minimapPos = { 300, 100 } })
+	local _, b = HB.Unlock.RectOf(HaploBoxMinimap)
+	eq(b >= 0, true, "inside the screen's bottom: " .. b)
+	eq(HB.layout.minimapPos[2], 100, "the saved corner kept")
 end)

@@ -15,4 +15,4 @@
 | G.1 | product-owner | Gate: play the branch in game (dungeon, whispers, map) and confirm no regression and no taint. | gate | OPEN | |
 | G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | OPEN | |
 | G.3 | product-owner | §8 sign-off of the plan. | gate | OPEN | |
-| 09.3 | product-owner | In game: buffs beside the minimap in the main window and full screen, cancel out of combat, the game's buffs back with the part off. | 09 | TODO | |
+| 09.3 | product-owner | In game: buffs beside the minimap in the main window and full screen, cancel out of combat, the game's buffs back with the part off. | 09 | PARTIAL (2026-12-07: placement and cancel confirmed; part off left) | |
