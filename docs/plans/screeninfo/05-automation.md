@@ -12,9 +12,9 @@ Sell junk, repair (guild funds first when allowed), accept a summon out of comba
 
 ## Boxes
 - [x] **05.0** (product-owner) Decide whether HaploBox also confirms the sell prompt that ends an item's trade window (CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL) and the mail prompt that ends an item's refund (CONFIRM_MAIL_ITEM_UNREFUNDABLE); off until then. Owner 2026-12-07: "Loot and rolls only" (both keep asking).
-- [ ] **05.1** (agent) Merchant: sell grey items (a keep list), repair with guild funds first; a summary line; Shift skips; tests.
+- [x] **05.1** (agent) Merchant: sell grey items (a keep list), repair with guild funds first; a summary line; Shift skips; tests.
 - [ ] **05.2** (agent) Accept summon (not in combat, `CanTeleport`), train all at trainers, and the loot prompts as D004: LOOT_BIND and CONFIRM_LOOT_ROLL confirmed only for the slot or roll id this toon's own loot or roll click started; tests that a stale prompt (no open loot, an id the player did not act on) and Shift held are left to the player; the sell and mail prompts keep asking (05.0); docs/compliance.md row added.
-- [ ] **05.3** (product-owner) In game: a vendor visit sells junk and repairs; a summon is accepted; bind-on-pickup loot and rolls confirm after the click, Shift still asks; train all learns every available skill.
+- [ ] **05.3** (product-owner) In game: a vendor visit sells junk and repairs; a summon is accepted; bind-on-pickup loot and rolls confirm after the click, Shift still asks; train all learns every available skill (with several skills at once, also after the trainer's list or filter changes).
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
@@ -24,3 +24,4 @@ Sell junk, repair (guild funds first when allowed), accept a summon out of comba
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-07, 1, 05.0: owner answer recorded (loot and rolls only); D004 updated. Docs only.
+- 2026-12-08, 2, 05.1 and the summon and train-all parts of 05.2: Vendor.lua (module "vendor", off by default; Settings > Vendor & trainer): grey items with a price sold one per 0.2 s (keep list of item IDs, stops on MERCHANT_CLOSED or UI_ERROR_MESSAGE), repair guild first (CanGuildBankRepair, withdraw limit and bank money) else own money, Shift at MERCHANT_SHOW skips both, chat summary; CONFIRM_SUMMON accepted out of combat and when PlayerCanTeleport (AfterCombat, else retried each second while time is left; off by default); Train all button on ClassTrainerFrame buying available services within the money. compliance.md rows. Tests: tests/test_vendor.lua (10). The loot prompts (rest of 05.2) follow in Loot.lua.

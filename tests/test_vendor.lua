@@ -1,0 +1,219 @@
+-- Vendor, summon and trainer.
+
+local function start(db, opts)
+	opts = opts or {}
+	W.combat = opts.combat
+	W.money = opts.money or 1000000
+	W.slots = opts.slots or {}
+	W.used, W.repaired, W.summoned, W.bought = {}, {}, 0, {}
+	C_Container = {
+		GetContainerNumSlots = function(bag) return bag == 0 and 16 or 0 end,
+		GetContainerItemInfo = function(bag, slot) return W.slots[bag .. ":" .. slot] end,
+		UseContainerItem = function(bag, slot)
+			table.insert(W.used, bag .. ":" .. slot)
+			if not W.refuse then W.slots[bag .. ":" .. slot] = nil end   -- the vendor takes it
+		end,
+	}
+	Enum.BagIndex = { Backpack = 0 }
+	C_Item = C_Item or {}
+	C_Item.GetItemInfo = function(id) return "item" .. id, nil, 0, 1, 1, nil, nil, 1, nil, 1, 25 * id, 15 end
+	CanMerchantRepair = function() return opts.repairs ~= false end
+	GetRepairAllCost = function() return opts.cost or 500, (opts.cost or 500) > 0 end
+	RepairAllItems = function(guild) table.insert(W.repaired, guild and "guild" or "own") end
+	CanGuildBankRepair = function() return opts.guild == true end
+	GetGuildBankWithdrawMoney = function() return opts.withdraw or -1 end
+	GetGuildBankMoney = function() return opts.bank or 100000 end
+	IsShiftKeyDown = function() return W.shift == true end
+	db = db or {}
+	if db.modules == nil then db.modules = { vendor = true } end
+	login(db, standardTeam("Haplo"))
+end
+
+local function grey(id, extra)
+	local t = { itemID = id, quality = 0, stackCount = 1 }
+	for k, v in pairs(extra or {}) do t[k] = v end
+	return t
+end
+
+test("switched off (the default): nothing sold or repaired", function()
+	start({ modules = {} }, { slots = { ["0:1"] = grey(11) } })
+	eq(HB.GetModule("vendor").enabled, false, "off by default")
+	fire("MERCHANT_SHOW")
+	advance(2)
+	eq(#W.used, 0, "nothing sold")
+	eq(#W.repaired, 0, "nothing repaired")
+end)
+
+test("at a vendor: grey items sold one by one, kept ones and worthless ones stay; repaired", function()
+	start({ vendorKeep = "12, 99" }, { slots = {
+		["0:1"] = grey(11), ["0:2"] = grey(12), ["0:3"] = grey(13, { hasNoValue = true }),
+		["0:4"] = { itemID = 14, quality = 2, stackCount = 1 }, ["0:5"] = grey(15, { stackCount = 2 }) } })
+	fire("MERCHANT_SHOW")
+	eq(W.repaired[1], "own", "repaired with own money")
+	eq(#W.used, 1, "one item at a time")
+	advance(1)
+	eq(table.concat(W.used, " "), "0:1 0:5", "the grey ones with a price, not the kept or worthless or green ones")
+	assert(W.printed[#W.printed]:find("sold 2 grey items"), W.printed[#W.printed])
+end)
+
+test("Shift held: nothing sold or repaired", function()
+	start(nil, { slots = { ["0:1"] = grey(11) } })
+	W.shift = true
+	fire("MERCHANT_SHOW")
+	advance(1)
+	eq(#W.used, 0, "nothing sold")
+	eq(#W.repaired, 0, "nothing repaired")
+end)
+
+test("closing the vendor or an error stops selling", function()
+	start(nil, { slots = { ["0:1"] = grey(11), ["0:2"] = grey(12), ["0:3"] = grey(13) } })
+	fire("MERCHANT_SHOW")
+	fire("MERCHANT_CLOSED")
+	advance(1)
+	eq(#W.used, 1, "stopped when closed")
+	fire("MERCHANT_SHOW")
+	fire("UI_ERROR_MESSAGE", 1, "error")
+	advance(1)
+	eq(#W.used, 2, "stopped on an error")
+end)
+
+test("repair: guild funds first when allowed and enough, else own money, else a message", function()
+	start(nil, { guild = true, withdraw = 1000 })
+	fire("MERCHANT_SHOW")
+	eq(W.repaired[1], "guild", "guild funds")
+	start(nil, { guild = true, withdraw = 100 })
+	fire("MERCHANT_SHOW")
+	eq(W.repaired[1], "own", "not allowed enough: own money")
+	start({ vendorGuildRepair = false }, { guild = true })
+	fire("MERCHANT_SHOW")
+	eq(W.repaired[1], "own", "guild switched off")
+	start(nil, { money = 10 })
+	fire("MERCHANT_SHOW")
+	eq(#W.repaired, 0, "too poor")
+	assert(W.printed[#W.printed]:find("not enough money"), W.printed[#W.printed])
+	start(nil, { repairs = false })
+	fire("MERCHANT_SHOW")
+	eq(#W.repaired, 0, "a vendor that does not repair")
+end)
+
+local function summonGame(can)
+	W.canTeleport = can
+	C_SummonInfo = { GetSummonConfirmTimeLeft = function() return W.summonLeft or 60 end,
+		ConfirmSummon = function() W.summoned = W.summoned + 1 end }
+	PlayerCanTeleport = function() return W.canTeleport end
+	UnitAffectingCombat = function() return W.combat == true end
+end
+
+test("summon: off by default", function()
+	start()
+	summonGame(true)
+	fire("CONFIRM_SUMMON")
+	eq(W.summoned, 0, "not accepted")
+end)
+
+test("summon: accepted out of combat; in combat it waits until combat ends", function()
+	start({ autoSummon = true })
+	summonGame(true)
+	fire("CONFIRM_SUMMON")
+	eq(W.summoned, 1, "accepted")
+	start({ autoSummon = true }, { combat = true })
+	summonGame(true)
+	fire("CONFIRM_SUMMON")
+	eq(W.summoned, 0, "not in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(W.summoned, 1, "after combat")
+end)
+
+test("summon: unable to teleport, it is asked again until able", function()
+	start({ autoSummon = true })
+	summonGame(false)
+	fire("CONFIRM_SUMMON")
+	eq(W.summoned, 0, "unable to teleport")
+	advance(3)
+	eq(W.summoned, 0, "still unable")
+	W.canTeleport = true
+	advance(1)
+	eq(W.summoned, 1, "accepted once able")
+end)
+
+test("summon: one that ran out is not accepted later", function()
+	start({ autoSummon = true })
+	summonGame(false)
+	fire("CONFIRM_SUMMON")
+	W.summonLeft = 0
+	W.canTeleport = true
+	advance(5)
+	eq(W.summoned, 0, "nothing")
+end)
+
+test("train all: every available skill you can afford", function()
+	start(nil, { money = 250 })
+	local services = { { "a", "available", 100 }, { "b", "used", 10 }, { "c", "unavailable", 10 }, { "d", "available", 100 }, { "e", "available", 100 } }
+	GetNumTrainerServices = function() return #services end
+	GetTrainerServiceInfo = function(i) return services[i][1], services[i][2] end
+	GetTrainerServiceCost = function(i) return services[i][3] end
+	BuyTrainerService = function(i) table.insert(W.bought, i) end
+	ClassTrainerFrame = CreateFrame("Frame", "ClassTrainerFrame")
+	ClassTrainerTrainButton = CreateFrame("Button", "ClassTrainerTrainButton")
+	fire("TRAINER_SHOW")
+	local found = HB.Test.TrainButton()
+	assert(found, "a Train all button")
+	found.scripts.OnClick(found)
+	eq(table.concat(W.bought, " "), "1 4", "the available ones within the money")
+	HB.SetOption("trainAll", false)
+	fire("TRAINER_SHOW")
+	eq(found:IsShown(), false, "switched off: hidden")
+end)
+
+test("a slot that changed before its turn is left alone", function()
+	start(nil, { slots = { ["0:1"] = grey(11), ["0:2"] = grey(12) } })
+	fire("MERCHANT_SHOW")
+	W.slots["0:2"] = grey(77)   -- another grey item moved into the slot
+	advance(1)
+	eq(table.concat(W.used, " "), "0:1", "only the first one sold")
+end)
+
+test("a queued item that is no longer grey is left alone", function()
+	start(nil, { slots = { ["0:1"] = grey(11), ["0:2"] = grey(12) } })
+	fire("MERCHANT_SHOW")
+	W.slots["0:2"] = { itemID = 12, quality = 4, stackCount = 1 }   -- the same id, no longer grey
+	advance(1)
+	eq(table.concat(W.used, " "), "0:1", "not grey any more: left alone")
+	assert(W.printed[#W.printed]:find("sold 1 grey item for"), W.printed[#W.printed])
+end)
+
+test("closing and opening the vendor again quickly sells each item once", function()
+	start(nil, { slots = { ["0:1"] = grey(11), ["0:2"] = grey(12), ["0:3"] = grey(13), ["0:4"] = grey(14) } })
+	fire("MERCHANT_SHOW")
+	fire("MERCHANT_CLOSED")
+	fire("MERCHANT_SHOW")
+	eq(table.concat(W.used, " "), "0:1 0:2", "one sale each time it opened")
+	advance(0.2)
+	eq(table.concat(W.used, " "), "0:1 0:2 0:3", "one more at the first tick, not two")
+end)
+
+test("a sale the vendor does not take is not counted", function()
+	start(nil, { slots = { ["0:1"] = grey(11) } })
+	W.refuse = true
+	fire("MERCHANT_SHOW")
+	advance(1)
+	eq(#W.used, 1, "asked once")
+	for _, line in ipairs(W.printed) do assert(not line:find("sold"), line) end
+end)
+
+test("after a sale the vendor does not take, the next item is not asked", function()
+	start(nil, { slots = { ["0:1"] = grey(11), ["0:2"] = grey(12) } })
+	W.refuse = true
+	fire("MERCHANT_SHOW")
+	advance(1)
+	eq(table.concat(W.used, " "), "0:1", "the next one is not asked after a refusal")
+end)
+
+test("selling switched off while selling stops before the next item", function()
+	start(nil, { slots = { ["0:1"] = grey(11), ["0:2"] = grey(12) } })
+	fire("MERCHANT_SHOW")
+	HB.SetOption("vendorSell", false)
+	advance(1)
+	eq(table.concat(W.used, " "), "0:1", "stopped")
+end)

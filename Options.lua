@@ -57,6 +57,7 @@ local SECTIONS = {
 	} },
 	{ id = "give", title = "Amounts to give" },
 	{ id = "bags", title = "Bags" },
+	{ id = "vendor", title = "Vendor & trainer" },
 	{ id = "quests", title = "Quests & travel" },
 	{ id = "whispers", title = "Whispers" },
 	{ id = "sounds", title = "Sounds", sounds = {

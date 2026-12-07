@@ -7,7 +7,7 @@
 | 03.3 | product-owner | In game: info bar values match the game's; XP and reputation bars fill as the game's do. | 03 | DONE (2026-12-07: owner "fantastic, all works", after D019) | |
 | 04.4 | product-owner | In game: chat reads and sends in every channel and whispers, links and copy work in and out of combat; `/target` and `/cast` typed in the chat box work in combat; a whisper window closed and opened again keeps the look; part off gives the game's chat back. | 04 | OPEN | |
 | 05.0 | product-owner | Decide whether HaploBox also confirms the sell prompt that ends an item's trade window and the mail prompt that ends an item's refund (asked earlier with a wrong description). | 05 | DONE | Owner 2026-12-07: "Loot and rolls only" |
-| 05.3 | product-owner | In game: vendor sells junk and repairs; summon accepted; bind-on-pickup loot and roll prompts confirmed after the click (Shift asks); train all works. | 05 | OPEN | |
+| 05.3 | product-owner | In game: vendor sells junk and repairs; summon accepted; bind-on-pickup loot and roll prompts confirmed after the click (Shift asks); train all works (with several skills at once, also after the trainer's list or filter changes). | 05 | OPEN | |
 | 06.3 | product-owner | In game: Edit Mode layout on every toon, error text hidden, tooltip anchor, flight bar, camera zoom. | 06 | OPEN | |
 | 06.4 | product-owner | Uninstall Leatrix Plus after the check. | 06 | OPEN | |
 | 07.2 | product-owner | In game with Leatrix Maps installed and its overlapping options off: HaploBox's coordinates, no fade, move and scale work; HaploBox's off and Leatrix's on restores Leatrix's behaviour without both acting. | 07 | OPEN | |

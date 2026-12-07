@@ -28,6 +28,7 @@ Buffs.lua
 MapButtons.lua
 DataBars.lua
 Chat.lua
+Vendor.lua
 Loadout.lua
 Indicators.lua
 Auras.lua
