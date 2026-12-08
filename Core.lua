@@ -1803,6 +1803,7 @@ function HB.OptionEffects(key, value)
 	if key:match("^ab") and HB.UpdateActionBars then HB.UpdateActionBars() end
 	if key:match("^cb") and HB.UpdateCastBars then HB.UpdateCastBars() end
 	if key:match("^mm") and HB.UpdateMinimap then HB.UpdateMinimap() end
+	if (key == "uiLayout" or key == "hideErrors" or key == "cameraFar") and HB.UpdateInterface then HB.UpdateInterface(key) end
 end
 
 -- where a setting is kept: the layout in use for one that belongs to the window (the

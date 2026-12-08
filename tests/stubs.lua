@@ -257,7 +257,7 @@ LE_PARTY_CATEGORY_INSTANCE = 2
 
 -- chat output
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) W.printed[#W.printed + 1] = m end }
-UIErrorsFrame = { AddMessage = function() end }
+UIErrorsFrame = { AddMessage = function() end, RegisterEvent = function() end, UnregisterEvent = function() end }
 ChatTypeInfo = { RAID_WARNING = {}, WHISPER = { r = 1, g = 1, b = 1 } }
 function printedMatching(pattern)
 	local n = 0
@@ -1040,7 +1040,8 @@ function IsShiftKeyDown() return W.shift end
 function IsControlKeyDown() return W.ctrl end
 function GetCursorPosition() return W.cursorX or 0, W.cursorY or 0 end
 function GetServerTime() return math.floor(W.now) + 1000000 end
-C_CVar = { GetCVarBool = function(k) return (W.cvars or {})[k] end, GetCVar = function(k)
+C_CVar = { SetCVar = function() end, GetCVarDefault = function() end,
+	GetCVarBool = function(k) return (W.cvars or {})[k] end, GetCVar = function(k)
 	if k == "rotateMinimap" then return W.rotate and "1" or "0" end
 	if k == "minimapZoom" then return tostring(W.outZoom or 0) end
 	if k == "minimapInsideZoom" then return tostring(W.inZoom or 0) end

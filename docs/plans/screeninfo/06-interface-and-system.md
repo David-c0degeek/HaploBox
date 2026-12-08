@@ -12,7 +12,7 @@ One named Edit Mode layout on every toon, hide red error text, the tooltip ancho
 - Pre-mortem: yes (06.1).
 
 ## Boxes
-- [ ] **06.1** (agent) Pre-mortem on the Edit Mode layout and the flight timer data; PM-* records. Edit Mode layout by name at login; hide error text; tooltip anchor; max camera zoom; tests.
+- [x] **06.1** (agent) Pre-mortem on the Edit Mode layout and the flight timer data; PM-* records. Edit Mode layout by name at login; hide error text; tooltip anchor; max camera zoom; tests.
 - [ ] **06.2** (agent) Flight timer bar on taxi flights (times learned per route, not shipped data); tests.
 - [ ] **06.3** (product-owner) In game: the layout is applied on every toon; error text hidden; tooltip at the chosen anchor; flight bar counts down; camera zooms out further.
 - [ ] **06.4** (product-owner) Uninstall Leatrix Plus after the check.
@@ -24,3 +24,4 @@ One named Edit Mode layout on every toon, hide red error text, the tooltip ancho
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-08, 1, 06.1: pre-mortem PM-13..16 recorded. Interface.lua (module "interface", off by default; Settings > Interface & camera): Edit Mode layout by name via C_EditMode.SetActiveLayout only (index = presets + saved place), out of combat (else after combat), once at the first EDIT_MODE_LAYOUTS_UPDATED and when the name changes, a missing name said in chat; UI_ERROR_MESSAGE unregistered from UIErrorsFrame while on, inventory full and quest log full shown again (secret text never); GameTooltip_SetDefaultAnchor post-hook puts GameTooltip at the mouse when chosen; cameraDistanceMaxZoomFactor 2.6 while on, the game's default when switched off. The tooltip anchor is in this module (not the Tooltip look part) so each stays switchable on its own. Tests: tests/test_interface.lua (10); mutations caught (preset offset, once-per-login, combat wait, secret check, GameTooltip only). README section and parts row. compliance.md n/a (single-client interface settings, no game action).

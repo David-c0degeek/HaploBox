@@ -66,3 +66,26 @@ Evidence read: Forever Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:244-25
 
 ### Verdict
 PROCEED WITH GUARDRAILS.
+
+## Subject 06: interface and system options (2026-12-08)
+
+Failed future: the owner sets one layout name and the toons log in on the wrong layout, or on the right one but with "Interface action failed because of an AddOn" on the action bars in the first fight; a toon without that layout throws; the owner's own pick in Edit Mode is put back at the next change; the red text is gone but so is "Inventory is full"; the flight bar shows a time learned from a flight cut short. The tests were green because the stubs counted layouts from 1 and never ran the game's Edit Mode code.
+
+Evidence read: Forever Blizzard_APIDocumentationGenerated/EditModeManagerDocumentation.lua:60 (`GetLayouts` returns the saved layouts), :131 (`SetActiveLayout(luaIndex)`), :147 (EDIT_MODE_LAYOUTS_UPDATED, synchronous), :172-181 (`layoutName`, `layoutType`); Blizzard_EditMode/Shared/EditModeManager.lua:1010-1020 (the game's list is the presets followed by the saved layouts, and `activeLayout` indexes that list), :1551-1556 (the game's own switch calls `C_EditMode.SetActiveLayout`), :993-994 (account and character layouts); Blizzard_Gamepad/Core.lua:105-106 (the preset index is `Enum.EditModePresetLayouts.Modern + 1`); Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.lua:3-20 (UI_ERROR_MESSAGE shown by UIErrorsFrame); Blizzard_ChatFrameBase/Shared/SlashCommands.lua:1373-1381 (the game itself unregisters and registers it); Blizzard_SharedXML/SharedTooltipTemplates.lua:87-88 (`GameTooltip_SetDefaultAnchor` sets the owner first); Blizzard_SettingsDefinitions_Frame/Camelot/ControlsOverrides.lua:6-14 (the camera slider goes to 2.0).
+
+### Prediction register
+
+| ID | Severity | Failure | Cause | Basis | Detection | Guardrail | Plan refs | Resolution |
+|---|---|---|---|---|---|---|---|---|
+| PM-13 | High | Switching the layout taints Edit Mode or the action bars (blocked actions in combat), or fails in combat. | Calling the Edit Mode frame's methods or writing its fields from addon code; a layout switch moves protected frames. | [evidence: EditModeManager.lua:1551-1556; inference] | In production | Only the C function `C_EditMode.SetActiveLayout`, never EditModeManagerFrame methods or fields; only out of combat (else after combat); only when the named layout is not already active; owner check in a fight. | 06.1, 06.3 | Mitigated (pending 06.3): only C_EditMode.SetActiveLayout, out of combat or after it, only when not active; no Edit Mode frame method or field touched; combat test |
+| PM-14 | Medium | The wrong layout is switched on, or a toon without the named layout errors. | `GetLayouts().layouts` holds only the saved layouts while `activeLayout` counts the presets first; account layouts differ per account. | [evidence: EditModeManager.lua:1010-1020; Gamepad/Core.lua:105-106] | Before merge if tested | Index = number of presets (`Enum.EditModePresetLayouts`) + the saved layout's place; a missing name is said once in chat, nothing switched; tests with presets before the saved layouts and a missing name. | 06.1 | Mitigated: index = #Enum.EditModePresetLayouts + place; tests with two presets; missing name said once, nothing switched |
+| PM-15 | Medium | The layout the player picks in Edit Mode is put back by HaploBox. | Re-applying on every EDIT_MODE_LAYOUTS_UPDATED, which also fires after the player's own switch. | [evidence: EditModeManagerDocumentation.lua:147; inference] | Silent (owner notices later) | Applied once per login (the first layouts update, or at start when the layouts are there) and when the name setting changes, never on later updates; test. | 06.1 | Mitigated: first layouts update only, then only on a name change; test with the player's own pick |
+| PM-16 | Medium | The flight bar counts down a wrong time. | A time learned from a flight cut short (death, logout, a reload in the air) or from a route that differs only by its start. | [inference] | Silent | Times kept per start and end name, learned only from a flight that ends with the player off the taxi near the planned end, never from a reload in the air; an unknown route counts up instead; tests. | 06.2 | Pending |
+
+### Assumptions that could betray us
+- Account layouts are shared per WoW account, and each toon has its own account, so each needs the layout (the team setup copies it); a character layout is per character.
+- The red error text hidden by unregistering UI_ERROR_MESSAGE from UIErrorsFrame (the game's own /uierrorsoff way) hides only the game's errors: HaploBox's own messages use `AddMessage`, and Loot.lua listens on its own frame.
+- `cameraDistanceMaxZoomFactor` above the slider's 2.0 may be capped by the client; the owner check reads the result.
+
+### Verdict
+PROCEED WITH GUARDRAILS.
