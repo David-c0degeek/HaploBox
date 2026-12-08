@@ -37,4 +37,7 @@
 	<Binding name="HAPLOBOX_CHEAPEST" category="ADDONS">
 		HaploBox.ToggleCheapest()
 	</Binding>
+	<Binding name="HAPLOBOX_GATHER_MAP" category="ADDONS">
+		HaploBox.ToggleGatherMap()
+	</Binding>
 </Bindings>

@@ -736,3 +736,18 @@ test("without the server clock, reports, receiving and expiry all use the local 
 	eq(#HB.Test.NodeMarkers(), 0, "expired on the same clock")
 	GetServerTime = serverTime
 end)
+
+test("the gatherer map's pins let clicks through, and take the mouse again on the normal minimap", function()
+	W.screenW = 1280   -- a window that is not the main window
+	UIParent:SetSize(1600, 900)
+	asLeader({ modules = { nodes = true, minimap = true }, mmGather = "always", mainWindowWidth = 1600 })
+	addon("Elya", N("h", 5333, 5000, "h", 120, "Peacebloom"), "WHISPER")
+	local pins = HB.Test.NodePinsShown()
+	eq(#pins, 1, "one pin")
+	eq(pins[1].mouse, false, "click-through on the gatherer map")
+	HB.SetOption("mmGather", "off")
+	eq(HB.Test.NodePinsShown()[1].mouse, true, "the normal minimap: its tooltip again")
+	W.screenW = nil
+	UIParent.width, UIParent.height = nil, nil
+	GetMinimapShape = nil
+end)

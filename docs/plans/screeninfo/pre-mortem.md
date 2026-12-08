@@ -89,3 +89,25 @@ Evidence read: Forever Blizzard_APIDocumentationGenerated/EditModeManagerDocumen
 
 ### Verdict
 PROCEED WITH GUARDRAILS.
+
+## Subject 08: gatherer map (2026-12-08)
+
+Failed future: the owner swaps the main window to the gatherer in a fight and that window keeps the big see-through map over the game until the fight ends, or for good; the gatherer cannot click a mob because the big map takes the clicks; back at the normal map, the minimap stays half see-through, at the wrong layer or without its ping clicks; the pins sit in the wrong places at the big size. The tests were green because the stubs never swapped the main window in combat and never read the map's mouse, alpha or layer back.
+
+Evidence read: Minimap.lua take() (:288-346: the real Minimap reparented into the HaploBox holder, square mask, HB.Notify "MinimapPlaced"), apply() and its Kit.WhenSafe queue (:437-444; UnitKit.lua K.WhenSafe: now out of combat with Edit Mode closed, else once both end), OnEnable (:493-517); Profiles.lua:183-192 (`IsMainWindow`, the MainWindowChanged callback); Meters.lua:470, :747 and ActionBars.lua:671 (parts that follow the main window); Nodes.lua:119-140 (the pin scale is read from `Minimap:GetWidth()` and the zoom at each refresh), :670-697 (pins anchored to the Minimap's centre; markers live where the reports arrive, the leader), :721-745 (refresh on its own events and an updater while markers exist); Bindings.xml (key bindings call HaploBox functions).
+
+### Prediction register
+
+| ID | Severity | Failure | Cause | Basis | Detection | Guardrail | Plan refs | Resolution |
+|---|---|---|---|---|---|---|---|---|
+| PM-17 | High | The main window shows the gatherer map, or keeps it after a swap. | The wanted state is decided once, or not re-checked on MainWindowChanged; a swap in combat is never re-run after combat. | [evidence: Profiles.lua:183-192; Minimap.lua:437-444] | Before merge if tested | Every placement asks `IsMainWindow` first; MainWindowChanged re-runs it through Kit.WhenSafe (after combat when it falls in a fight); tests for the swap in and out of combat, both ways. | 08.1 | Mitigated (pending 08.3): gatherWanted() asks IsMainWindow in every placement; window swaps re-run it via ProfileChanged through Kit.WhenSafe; tests both ways in and out of combat |
+| PM-18 | Medium | The big map takes the gatherer's clicks or covers the game's windows. | The Minimap keeps its mouse and wheel, or a high layer, at full-screen size. | [inference] | In production | Mouse and wheel off and the lowest layer while big; test reads them back. | 08.1 | Mitigated (pending 08.3): mouse and wheel off, BACKGROUND strata while big; test reads them |
+| PM-19 | Medium | Back at the normal minimap, it stays see-through, mouse-less or at the wrong layer, or the HaploBox frame stays hidden. | The big map's alpha, mouse, wheel and layer are not put back, or the holder hidden for the big map is not shown again. | [inference] | Silent (owner notices later) | The game's own mouse, wheel and layer are read before going big and set back on leaving, alpha 1, the holder shown, then the normal placement; test. | 08.1 | Mitigated: mouse, wheel and strata read before going big and set back, alpha 1, holder shown; test with the wheel on |
+| PM-20 | Medium | The pins sit in the wrong places at the big size. | Nodes reads the map's width at refresh time; without a refresh after the size change the pins keep the small-size offsets. | [evidence: Nodes.lua:119-140, :670-697] | In production | Nodes refreshed after every swap (HB.RefreshNodePins); owner check 08.3 reads the alignment. | 08.1, 08.3 | Mitigated (pending 08.3): HB.RefreshNodePins after each swap; alignment is the owner check |
+
+### Assumptions that could betray us
+- The real Minimap draws correctly at full-screen size with the square mask (unverified until 08.3).
+- On a follower window the HaploBox pins show only what that client's Nodes part holds; reports go to the leader, so a follower has none of its own today. The game's own tracking blips (Find Herbs, Find Minerals) are what the big map shows there.
+
+### Verdict
+PROCEED WITH GUARDRAILS.

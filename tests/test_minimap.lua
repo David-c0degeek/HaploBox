@@ -507,3 +507,120 @@ test("the info row: which coins the gold shows is a choice", function()
 	assert(gold.text:find("^45"), "45 silver: " .. gold.text)
 	W.money = nil
 end)
+
+-- ---------------------------------------------------------------- gatherer map
+-- Elya (healer) on a window 1280 wide is not the main window (mainWindowWidth 1600)
+local function startGather(db, width, opts)
+	W.me = "Elya"
+	W.screenW = width or 1280
+	party("Haplo", "Nyra")
+	UIParent:SetSize(1600, 900)
+	Minimap.mouseOn, Minimap.wheelOn, Minimap.strata = true, true, "LOW"
+	Minimap.IsMouseEnabled = function(self) return self.mouseOn end
+	Minimap.EnableMouse = function(self, v) self.mouseOn = v end
+	Minimap.IsMouseWheelEnabled = function(self) return self.wheelOn end
+	Minimap.EnableMouseWheel = function(self, v) self.wheelOn = v end
+	Minimap.GetFrameStrata = function(self) return self.strata end
+	Minimap.SetFrameStrata = function(self, s) self.strata = s end
+	-- the game's zoom buttons and area take the mouse; another child does not
+	local function child(mouse)
+		local c = { mouse = mouse }
+		c.IsMouseEnabled = function(self) return self.mouse end
+		c.EnableMouse = function(self, v) self.mouse = v end
+		return c
+	end
+	W.mapChildren = { child(true), child(true), child(false) }
+	Minimap.GetChildren = function() return unpack(W.mapChildren) end
+	db = db or {}
+	db.mainWindowWidth = 1600
+	db.modules = { minimap = true }
+	W.combat = opts and opts.combat
+	login(db, standardTeam("Haplo"))
+end
+local function windowTo(width)
+	W.screenW = width
+	fire("DISPLAY_SIZE_CHANGED")
+end
+local function doneGather() W.screenW = nil UIParent.width, UIParent.height = nil, nil W.me = nil end
+
+local function big()
+	return HB.Test.Gathering() and Minimap:GetParent() == UIParent and Minimap.width == 720
+		and Minimap.alpha == 0.5 and Minimap.mouseOn == false and Minimap.wheelOn == false
+		and Minimap.strata == "BACKGROUND" and HaploBoxMinimap.shown == false
+		and not W.mapChildren[1].mouse and not W.mapChildren[2].mouse and not W.mapChildren[3].mouse
+end
+local function normal()
+	return not HB.Test.Gathering() and taken() and (Minimap.alpha or 1) == 1 and Minimap.mouseOn == true
+		and Minimap.wheelOn == true and Minimap.strata == "LOW" and HaploBoxMinimap.shown ~= false
+		and W.mapChildren[1].mouse and W.mapChildren[2].mouse and not W.mapChildren[3].mouse
+end
+
+test("gatherer map: off by default; always on a small window, see-through and click-through", function()
+	startGather({})
+	eq(HB.Test.Gathering(), false, "off by default")
+	HB.SetOption("mmGather", "always")
+	eq(big(), true, "big on a small window")
+	HB.SetOption("mmGather", "off")
+	eq(normal(), true, "the normal minimap back, its own mouse, wheel and layer")
+	doneGather()
+end)
+
+test("gatherer map: never on the main window; a swap either way follows", function()
+	startGather({ mmGather = "always" }, 1920)
+	eq(normal(), true, "main window: normal")
+	windowTo(1280)
+	eq(big(), true, "small window: big")
+	windowTo(1920)
+	eq(normal(), true, "main again: normal")
+	doneGather()
+end)
+
+test("gatherer map: a swap to the main window in combat goes back right after combat", function()
+	startGather({ mmGather = "always" })
+	eq(big(), true, "big")
+	W.combat = true
+	windowTo(1920)
+	eq(HB.Test.Gathering(), true, "the client blocks it in combat: waits")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(normal(), true, "after combat: normal")
+	W.combat = true
+	windowTo(1280)
+	eq(HB.Test.Gathering(), false, "and going big waits too")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(big(), true, "after combat: big")
+	doneGather()
+end)
+
+test("gatherer map: with its key, the key shows and hides it; the key does nothing on the main window", function()
+	startGather({ mmGather = "key" })
+	eq(HB.Test.Gathering(), false, "hidden until the key")
+	HB.ToggleGatherMap()
+	eq(big(), true, "the key shows it")
+	HB.ToggleGatherMap()
+	eq(normal(), true, "and hides it")
+	HB.ToggleGatherMap()
+	windowTo(1920)
+	eq(normal(), true, "main window: never")
+	windowTo(1280)
+	HB.ToggleGatherMap()   -- hidden on the small window
+	windowTo(1920)
+	HB.ToggleGatherMap()   -- pressed on the main window: ignored
+	windowTo(1280)
+	eq(normal(), true, "a press on the main window does not wait for the next small window")
+	doneGather()
+end)
+
+test("gatherer map: size and see-through settings", function()
+	startGather({ mmGather = "always", mmGatherSize = "1", mmGatherAlpha = "0.3" })
+	eq(Minimap.width, 900, "the screen height")
+	eq(Minimap.alpha, 0.3, "faint")
+	doneGather()
+end)
+
+test("gatherer map: the key does nothing while the minimap part is off", function()
+	start({ modules = {}, mmGather = "key" })
+	HB.ToggleGatherMap()
+	eq(Minimap:GetParent(), MinimapCluster, "left alone")
+end)

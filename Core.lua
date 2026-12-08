@@ -1745,6 +1745,7 @@ BINDING_NAME_HAPLOBOX_ROLE_TANK = "My role: tank"
 BINDING_NAME_HAPLOBOX_ROLE_HEALER = "My role: healer"
 BINDING_NAME_HAPLOBOX_ROLE_DPS = "My role: dps"
 BINDING_NAME_HAPLOBOX_CHEAPEST = "Show or hide the cheapest items (Delete cheapest item)"
+BINDING_NAME_HAPLOBOX_GATHER_MAP = "Gatherer map: show or hide (not on the main window)"
 
 -- ---------------------------------------------------------------- settings
 -- Every change to a saved setting goes through HB.SetOption: the options window, the

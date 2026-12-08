@@ -689,6 +689,7 @@ function refresh()
 					p.icon:SetTexture(ICON[m.kind])
 					p:ClearAllPoints()
 					p:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
+					p:EnableMouse(not (HB.MinimapClickThrough and HB.MinimapClickThrough()))   -- the gatherer map is click-through
 					p:Show()
 				end
 			end

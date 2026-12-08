@@ -52,6 +52,14 @@ for _, i in ipairs(INFO) do
 			help = "Which coins the gold under the minimap shows (less money than one of them shows the next smaller)." }
 	end
 end
+defaults.mmGather, defaults.mmGatherSize, defaults.mmGatherAlpha = "off", "0.8", "0.5"
+options[#options + 1] = { "mmGather", "cycle", "Gatherer map (not on the main window)", choices = { "off", "key", "always" },
+	text = { off = "off", key = "with its key", always = "always" },
+	help = "On a window that is not the main window, the minimap fills the screen, see-through and click-through, with the game's tracking (herbs, ore). With its key: Esc > Options > Keybindings > AddOns > Gatherer map. The main window always keeps the normal minimap." }
+options[#options + 1] = { "mmGatherSize", "cycle", "Gatherer map size", choices = { "0.6", "0.8", "1" },
+	text = { ["0.6"] = "60% of the screen height", ["0.8"] = "80%", ["1"] = "the screen height" } }
+options[#options + 1] = { "mmGatherAlpha", "cycle", "Gatherer map see-through", choices = { "0.3", "0.5", "0.7" },
+	text = { ["0.3"] = "faint", ["0.5"] = "half", ["0.7"] = "strong" } }
 for _, s in ipairs(SYSTEM) do
 	local short = s[1]:gsub("MicroButton$", "")
 	s.key, s.icon = "mmSys" .. short, "Interface\\AddOns\\HaploBox\\Media\\system-" .. short:lower()
@@ -283,9 +291,73 @@ local function layoutInfo(width)
 	return infoLines * ROW
 end
 
+local function own()
+	if owned then return end
+	owned = true
+	-- minimap button addons (LibDBIcon) and HaploBox's gathering pins ask the shape
+	GetMinimapShape = function() return "SQUARE" end
+end
+
+-- ---------------------------------------------------------------- gatherer map
+-- On a window that is not the main window: the real minimap fills the screen, see-through,
+-- mouse off (also its children: the game's zoom buttons and area, other addons' and
+-- HaploBox's pins; pins drawn later ask HB.MinimapClickThrough), at the lowest layer; the
+-- HaploBox frame is hidden meanwhile. Leaving it gives the map and those children back
+-- their own mouse, wheel and layer, read before it went big.
+local gatherKey, gathering = false, nil
+
+local function gatherWanted()
+	local mode = HB.db.mmGather
+	if (mode ~= "key" and mode ~= "always") or HB.Profiles.IsMainWindow() then return false end
+	return mode == "always" or gatherKey
+end
+
+local function showGather()
+	if not gathering then
+		gathering = { strata = Minimap:GetFrameStrata(), mouse = Minimap:IsMouseEnabled(), wheel = Minimap:IsMouseWheelEnabled(), quiet = {} }
+		for _, child in ipairs({ Minimap:GetChildren() }) do
+			if child:IsMouseEnabled() then
+				child:EnableMouse(false)
+				gathering.quiet[#gathering.quiet + 1] = child
+			end
+		end
+	end
+	Minimap:SetParent(UIParent)
+	Minimap:ClearAllPoints()
+	Minimap:SetPoint("CENTER", UIParent, "CENTER")
+	local s = (UIParent:GetHeight() or 768) * (tonumber(HB.db.mmGatherSize) or 0.8)
+	Minimap:SetSize(s, s)
+	mask()
+	Minimap:SetAlpha(tonumber(HB.db.mmGatherAlpha) or 0.5)
+	Minimap:EnableMouse(false)
+	Minimap:EnableMouseWheel(false)
+	Minimap:SetFrameStrata("BACKGROUND")
+	holder:Hide()
+	own()
+end
+
+local function leaveGather()
+	local g = gathering
+	gathering = nil
+	Minimap:SetAlpha(1)
+	Minimap:EnableMouse(g.mouse)
+	Minimap:EnableMouseWheel(g.wheel)
+	Minimap:SetFrameStrata(g.strata)
+	for _, child in ipairs(g.quiet) do child:EnableMouse(true) end
+	holder:Show()
+end
+
 -- the map, the game's buttons and the system buttons into the HaploBox frame, placed (out
--- of combat, Edit Mode closed: the frame holds secure buttons)
+-- of combat, Edit Mode closed: the frame holds secure buttons); on a gatherer's window the
+-- big map instead
 function take()
+	if gatherWanted() then
+		showGather()
+		if HB.RefreshNodePins then HB.RefreshNodePins() end
+		return
+	end
+	local wasGathering = gathering ~= nil
+	if wasGathering then leaveGather() end
 	local s = size()
 	local high = s + layoutInfo(s)
 	local strip = layoutSystem(high)
@@ -335,12 +407,9 @@ function take()
 	edges.right:SetPoint("TOPLEFT", holder, "TOPRIGHT", side == "LEFT" and out or 0, 0)
 	seat(c.IndicatorFrame, "BOTTOMRIGHT", Minimap, "BOTTOMRIGHT", -2, 2)
 	zone:SetWidth(s - 100)
-	if not owned then
-		owned = true
-		-- minimap button addons (LibDBIcon) and HaploBox's gathering pins ask the shape
-		GetMinimapShape = function() return "SQUARE" end
-	end
+	own()
 	HB.Notify("MinimapPlaced")
+	if wasGathering and HB.RefreshNodePins then HB.RefreshNodePins() end
 end
 
 -- the game laid its minimap frame out again: the mask now on a map already taken, the
@@ -484,7 +553,23 @@ local function element()
 	}
 end
 
+-- the gatherer map's key; nothing while the part is off
+function HB.ToggleGatherMap()
+	if not M.enabled then return end
+	if HB.Profiles.IsMainWindow() then
+		HB.print("gatherer map: never on the main window")
+		return
+	end
+	if HB.db.mmGather ~= "key" then
+		HB.print("gatherer map: pick \"with its key\" under Settings > Minimap & screen first")
+		return
+	end
+	gatherKey = not gatherKey
+	Kit.WhenSafe("minimap", take)
+end
+
 function HB.Test.MinimapTexts() return clock, zone, coords end
+function HB.Test.Gathering() return gathering ~= nil end
 function HB.Test.MinimapInfo(key)
 	for _, i in ipairs(INFO) do if i.key == key then return i.cell end end
 end
@@ -504,11 +589,13 @@ function M:OnEnable()
 		self:RegisterEvent(e, repaint)
 	end
 	HB.UpdateMinimap = apply   -- setting changes reach the minimap only while the part runs
+	HB.MinimapClickThrough = function() return gathering ~= nil end
 	HB.MinimapStack = {}
 	-- what sits beside the minimap lines up on these, once the map is in the HaploBox frame
 	HB.MinimapEdges = function()
 		if owned then return edges.left, edges.right, holder end
 	end
+	-- also a window swap: the main window has its own layout, so the gatherer map follows it
 	self:RegisterCallback("ProfileChanged", apply)
 	HB.Unlock.Register("minimap", element())
 	apply()
