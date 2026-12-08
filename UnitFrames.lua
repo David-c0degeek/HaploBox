@@ -10,7 +10,7 @@
 local HB = HaploBox
 local Kit, S = HB.Kit, HB.Style
 local secret = HB.secret
-local C = HB.THEME
+local C = HB.Style.COLORS
 
 local M = HB.NewModule("unitframes", {
 	title = "Unit frames (player, target, target of target, focus)",

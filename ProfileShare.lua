@@ -404,7 +404,7 @@ function HB.UndoReceivedLayouts()
 	local b = HB.db.layoutBackup
 	if type(b) ~= "table" or type(b.layouts) ~= "table" then HB.print("no received layouts to undo") return end
 	if InCombatLockdown() then HB.print("not in combat") return end
-	-- a record from before the layout strings' version 2 cannot be compared: dropped whole
+	-- a record that cannot be read is dropped whole
 	for _, e in pairs(b.layouts) do
 		if type(e) ~= "table" or not P.DecodeLayout(e.wrote) then
 			HB.db.layoutBackup = nil
@@ -420,7 +420,7 @@ function HB.UndoReceivedLayouts()
 		local e = b.layouts[kind]
 		if type(e) == "table" then
 			local before = type(e.before) == "string" and P.DecodeLayout(e.before)
-			-- both sides in today's fields: a field no longer kept is no change
+			-- compared as this build reads a layout: a field it does not keep is no change
 			if P.LayoutString(kind) ~= P.EncodeLayout(P.DecodeLayout(e.wrote)) or not before then
 				kept[#kept + 1] = LAYOUT_NAMES[kind]
 			else

@@ -84,7 +84,7 @@ local M = HB.NewModule("teamframe", {
 local BOX_W, GAP = 56, 3  -- row width and height are in the layout (teamW, teamRowH)
 local MEDIA = "Interface\\AddOns\\HaploBox\\Media\\"
 
-local C = HB.THEME  -- colours from the style kit (Style.lua)
+local C = HB.Style.COLORS  -- colours from the style kit (Style.lua)
 local BAG_ICON = "Interface\\Buttons\\Button-Backpack-Up"
 local GEAR_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 local FOOT_H = 22

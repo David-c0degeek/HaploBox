@@ -34,6 +34,7 @@ checks the ones a tool can check; the review checks the rest.
 | Team members in my group, never me | `HB.TeamMembersInGroup("party" \| "raid" \| "any")` | Core.lua |
 | A usable number (not secret, NaN or infinite), in bounds | `HB.Finite(v, lo, hi)`, `HB.Clamp(v, lo, hi, fallback)` | Core.lua |
 | Compare names | `HB.Norm(name)` | Core.lua |
+| Is a value one the game hides (secret); a text that is set, not secret and not empty, else nil | `HB.secret(v)`, `HB.Str(v)` | Core.lua |
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |
@@ -70,11 +71,13 @@ checks the ones a tool can check; the review checks the rest.
 | Sit beside HaploBox's minimap and follow it | `HB.MinimapEdges()` (its outer left and right edges, the buttons beside it included, and the frame; nothing while the part is off or the map not yet taken) and the `MinimapPlaced` callback after each placement | Minimap.lua, Buffs.lua, MapButtons.lua |
 | Add a button to the column beside HaploBox's minimap | `table.insert(HB.MinimapStack, frame)` then `HB.UpdateMinimap()`: placed under the tracking, calendar and addon buttons, counted in the edges; the table exists only while the minimap part runs (enable after it: modules start in TOC order) | Minimap.lua, MapButtons.lua |
 | Move a frame in unlock mode | `HB.Unlock.Register(id, element)` | Unlock.lua |
+| Room the XP and reputation bars take at the bottom of the screen (0 while off); news when it changes | `HB.DataBarsTop()` (exists only while that part runs); callback `DataBarsPlaced` | DataBars.lua, ActionBars.lua |
+| The bag bar: is it on, show or hide it | `HB.BagBarOn()`, `HB.ToggleBagBar()` | Bags.lua, Minimap.lua |
+| A part's setting acts at once when changed (and after a profile switch) | the part sets `HB.Update<Part>` in its OnEnable; route the key to it in `HB.OptionEffects` | Core.lua and each part |
 | A HaploBox window: border, title, close, saved corner, drag, Esc, unlock element; put it back at its corner (profile change) | `HB.Unlock.Window(name, opts)`, `HB.Unlock.PlaceWindow(w)` | Unlock.lua |
 | Drag a frame by a handle outside unlock mode, saved as an unlock move: the frame's registered unlock element `id` gets `apply()` then `place(left, top, "drop")` (nothing saved after a layout change or a hide while held; refused while unlock mode is open) | `HB.Unlock.DragBy(handle, frame, id)` | Unlock.lua |
 | Colours, fonts, borders | `HB.Style.Color`, `HB.Style.SetFont` (and `HB.Style.UseFontObject` to go back to a shared font object), `HB.Style.Border` (optional thickness in pixels), `HB.Style.Shadow` (soft shadow round a frame, on/off), `HB.Style.TextShadow` | Style.lua |
 | Buttons, switches, questions | `HB.UI.Button`, `HB.UI.Toggle`, `HB.UI.Ask` | Widgets.lua |
-| Read this toon's action bars, key bindings and macros into a table, write one back (backup first, spells by ID then name, macros by name and body, keys saved once to the set in use, combat stops it), undo the last import | `HB.Loadout.Capture(cats)`, `HB.Loadout.Apply(data, cats, done)`, `HB.Loadout.Undo()`, the text: `HB.Loadout.Encode(data)` -> text, keys left out; `HB.Loadout.Decode(text)` -> data or nil, why (while the part is on) | Loadout.lua |
 
 Add a row when a new helper is shared by two or more files.
 

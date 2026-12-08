@@ -11,8 +11,8 @@
 local HB = HaploBox
 
 local M = HB.NewModule("loot", {
-	title = "Free-for-all loot",
-	help = "Free-for-all loot while only the team is grouped, and faster auto loot.",
+	title = "Loot",
+	help = "Free-for-all loot while only the team is grouped, faster auto loot, closing the loot window when the bags are full, and the bind-on-pickup questions for loot you took.",
 	defaults = {
 		autoFFA = true,  -- leader sets free-for-all loot when the group changes
 		closeLootWhenFull = true,  -- close an auto loot window the bags have no room for

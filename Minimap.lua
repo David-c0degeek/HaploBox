@@ -568,7 +568,7 @@ function HB.ToggleGatherMap()
 		return
 	end
 	if HB.db.mmGather ~= "key" then
-		HB.print("gatherer map: pick \"with its key\" under Settings > Minimap & screen first")
+		HB.print("gatherer map: pick \"with its key\" under Settings > Minimap first")
 		return
 	end
 	gatherKey = not gatherKey

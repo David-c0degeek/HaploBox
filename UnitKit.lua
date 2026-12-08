@@ -94,7 +94,7 @@ function K.PaintPower(bar, u, dim)
 	if not u or not UnitExists(u) then bar:SetMinMaxValues(0, 1) bar:SetValue(0) return end
 	local _, token = UnitPowerType(u)
 	local col = token and not secret(token) and PowerBarColor and PowerBarColor[token]
-	local base = HB.THEME.power
+	local base = HB.Style.COLORS.power
 	local d = dim or 1
 	if col then bar:SetStatusBarColor(col.r * d, col.g * d, col.b * d) else bar:SetStatusBarColor(base[1] * d, base[2] * d, base[3] * d) end
 	bar:SetMinMaxValues(0, UnitPowerMax(u))
@@ -547,7 +547,7 @@ end
 -- time), icon (the spell's icon left of the bar, as tall as it; the caller sets its
 -- width), flash }. The caller sizes and places it.
 function K.CastBar(parent, name, opts)
-	local b = K.Bar(parent, CAST_COLOR, HB.THEME.rowBg, name)
+	local b = K.Bar(parent, CAST_COLOR, HB.Style.COLORS.rowBg, name)
 	b:Hide()
 	b.flash = opts.flash
 	if opts.text then

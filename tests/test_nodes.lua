@@ -510,12 +510,10 @@ end)
 test("a missing, failing or odd focus API falls back to the minimap circle", function()
 	asFollower()
 	GetMouseFoci = function() error("nope") end
-	GetMouseFocus = nil
 	hoverMinimap("Earthroot", 30, 0, "UIParent")
 	GetMouseFoci = function() return "odd" end
-	GetMouseFocus = function() return Minimap end  -- the legacy API is used instead
 	hoverMinimap("Silverleaf", 0, 30, "UIParent")
-	GetMouseFoci, GetMouseFocus = nil, nil
+	GetMouseFoci = nil
 	hoverMinimap("Peacebloom", 0, -30, "UIParent")
 	hoverMinimap("Copper Vein", 200, 0, "UIParent")  -- outside the circle: still not
 	advance(4)
@@ -579,7 +577,7 @@ test("unknown minimap icons: the world, no focus API, outside the circle or not 
 	local s = opaqueSecret()
 	GetMouseFoci = function() return { WorldFrame } end
 	hoverMinimap(s, 30, 0, "UIParent")
-	GetMouseFoci, GetMouseFocus = nil, nil
+	GetMouseFoci = nil
 	hoverMinimap(s, 0, 30, "UIParent")
 	GetMouseFoci = function() return { Minimap } end
 	hoverMinimap(s, 200, 0, "UIParent")
@@ -639,7 +637,7 @@ end)
 test("unknown icons need the visible round minimap also when the minimap owns the tooltip", function()
 	asFollower({ nodeUnknown = true })
 	local s = opaqueSecret()
-	GetMouseFoci, GetMouseFocus = nil, nil
+	GetMouseFoci = nil
 	hoverMinimap(s, 200, 0)             -- owner Minimap, far outside
 	hoverMinimap(s, 60, 60)             -- owner Minimap, a corner of the frame
 	Minimap.shown = false

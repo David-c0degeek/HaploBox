@@ -879,7 +879,7 @@ end
 
 -- A layout's checked content as a string (for sending and comparing): equal layouts
 -- give equal strings.
-local LAYOUT_PREFIX = "HBL2:"   -- 2: corners as offsets from their anchors (1 held fractions)
+local LAYOUT_PREFIX = "HBL2:"
 function P.EncodeLayout(content)
 	local out = {}
 	flatten(P.CleanLayout(content, true), "", out)

@@ -100,10 +100,10 @@ Evidence read: Minimap.lua take() (:288-346: the real Minimap reparented into th
 
 | ID | Severity | Failure | Cause | Basis | Detection | Guardrail | Plan refs | Resolution |
 |---|---|---|---|---|---|---|---|---|
-| PM-17 | High | The main window shows the gatherer map, or keeps it after a swap. | The wanted state is decided once, or not re-checked on MainWindowChanged; a swap in combat is never re-run after combat. | [evidence: Profiles.lua:183-192; Minimap.lua:437-444] | Before merge if tested | Every placement asks `IsMainWindow` first; MainWindowChanged re-runs it through Kit.WhenSafe (after combat when it falls in a fight); tests for the swap in and out of combat, both ways. | 08.1 | Mitigated (pending 08.3): gatherWanted() asks IsMainWindow in every placement; window swaps re-run it via ProfileChanged through Kit.WhenSafe; tests both ways in and out of combat |
-| PM-18 | Medium | The big map takes the gatherer's clicks or covers the game's windows. | The Minimap keeps its mouse and wheel, or a high layer, at full-screen size. | [inference] | In production | Mouse and wheel off and the lowest layer while big; test reads them back. | 08.1 | Mitigated (pending 08.3): mouse and wheel off, BACKGROUND strata while big; test reads them |
+| PM-17 | High | The main window shows the gatherer map, or keeps it after a swap. | The wanted state is decided once, or not re-checked on MainWindowChanged; a swap in combat is never re-run after combat. | [evidence: Profiles.lua:183-192; Minimap.lua:437-444] | Before merge if tested | Every placement asks `IsMainWindow` first; MainWindowChanged re-runs it through Kit.WhenSafe (after combat when it falls in a fight); tests for the swap in and out of combat, both ways. | 08.1 | Mitigated (08.3 deferred by the owner to after all plans, D024): gatherWanted() asks IsMainWindow in every placement; window swaps re-run it via ProfileChanged through Kit.WhenSafe; tests both ways in and out of combat |
+| PM-18 | Medium | The big map takes the gatherer's clicks or covers the game's windows. | The Minimap keeps its mouse and wheel, or a high layer, at full-screen size. | [inference] | In production | Mouse and wheel off and the lowest layer while big; test reads them back. | 08.1 | Mitigated (08.3 deferred by the owner to after all plans, D024): mouse and wheel off, BACKGROUND strata while big; test reads them |
 | PM-19 | Medium | Back at the normal minimap, it stays see-through, mouse-less or at the wrong layer, or the HaploBox frame stays hidden. | The big map's alpha, mouse, wheel and layer are not put back, or the holder hidden for the big map is not shown again. | [inference] | Silent (owner notices later) | The game's own mouse, wheel and layer are read before going big and set back on leaving, alpha 1, the holder shown, then the normal placement; test. | 08.1 | Mitigated: mouse, wheel and strata read before going big and set back, alpha 1, holder shown; test with the wheel on |
-| PM-20 | Medium | The pins sit in the wrong places at the big size. | Nodes reads the map's width at refresh time; without a refresh after the size change the pins keep the small-size offsets. | [evidence: Nodes.lua:119-140, :670-697] | In production | Nodes refreshed after every swap (HB.RefreshNodePins); owner check 08.3 reads the alignment. | 08.1, 08.3 | Mitigated (pending 08.3): HB.RefreshNodePins after each swap; alignment is the owner check |
+| PM-20 | Medium | The pins sit in the wrong places at the big size. | Nodes reads the map's width at refresh time; without a refresh after the size change the pins keep the small-size offsets. | [evidence: Nodes.lua:119-140, :670-697] | In production | Nodes refreshed after every swap (HB.RefreshNodePins); owner check 08.3 reads the alignment. | 08.1, 08.3 | Mitigated (08.3 deferred by the owner to after all plans, D024): HB.RefreshNodePins after each swap; alignment is the owner check |
 
 ### Assumptions that could betray us
 - The real Minimap draws correctly at full-screen size with the square mask (unverified until 08.3).
@@ -128,3 +128,14 @@ PROCEED WITH GUARDRAILS.
 | ID | Failure not predicted | Why missed | Future lesson |
 |---|---|---|---|
 | CH-MISS-2 | The chat look sat off the game's frame: the background missed the scroll bar's area, the scroll controls kept the game's art, and the copy button overlapped the tab strip's overflow arrow and then the scroll controls; the owner found each | The pre-mortem covered taint and the look coming undone, not where HaploBox's additions sit against the game frame's own children | When restyling a game frame, list its visible children (scroll bar, steppers, tab overflow, buttons) and check each addition against them (lessons.md) |
+
+## Captain Hindsight calibration (2026-12-09, subject 08)
+
+| ID | Outcome | Observed impact | Actual detection | Mitigation effectiveness | Severity calibration |
+|---|---|---|---|---|---|
+| PM-17 | Inconclusive | Not observed: the owner check is deferred (D024) | Harness: main-window swaps both ways, in and out of combat | Effective in the harness | Horizon not elapsed |
+| PM-18 | Inconclusive | Not observed (D024) | Harness: mouse and wheel off, BACKGROUND strata | Effective in the harness | Horizon not elapsed |
+| PM-19 | Inconclusive | Not observed (D024) | Harness: mouse, wheel and strata restored, holder shown | Effective in the harness | Horizon not elapsed |
+| PM-20 | Inconclusive | Not observed (D024); pin alignment is an in-game question | Harness: pins refreshed after each swap | Unknown until the check | Horizon not elapsed |
+
+No unpredicted failure for subject 08 (no CH-MISS row).

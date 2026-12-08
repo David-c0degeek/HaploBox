@@ -26,7 +26,7 @@ S.FONTS = {
 S.TEAL = { 0.047, 0.824, 0.616 }  -- #0CD29D
 
 -- Colour tokens. The team frame's status colours live here too, so every frame
--- reads one table (HB.THEME is the same table).
+-- reads one table.
 S.COLORS = {
 	bg       = { 0.06, 0.06, 0.07, 0.92 },  -- window and tooltip background
 	none     = { 0.00, 0.00, 0.00, 0.00 },  -- no fill (a border without a background)
@@ -50,7 +50,6 @@ S.COLORS = {
 	footer   = { 0.10, 0.11, 0.13, 0.95 },
 	gold     = { 1.00, 0.82, 0.30 },
 }
-HB.THEME = S.COLORS
 
 -- the class colour of a class file name ("MAGE"), or nil: the game's own colour,
 -- then a class-colour addon's table, then the built-in one

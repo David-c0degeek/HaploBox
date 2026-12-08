@@ -293,10 +293,6 @@ local function mouseFocus()
 		local ok, t = pcall(GetMouseFoci)
 		if ok and type(t) == "table" then return "ok", t[1] end
 	end
-	if type(GetMouseFocus) == "function" then
-		local ok, f = pcall(GetMouseFocus)
-		if ok and (f == nil or type(f) == "table") then return "ok", f end
-	end
 end
 
 -- the minimap itself, or a pin or button on it (up to five parents up)

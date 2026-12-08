@@ -62,7 +62,7 @@ end
 
 -- ---------------------------------------------------------------- hooks
 local function create(r)
-	local T = HB.THEME
+	local T = HB.Style.COLORS
 	local inc = noMouse(CreateFrame("StatusBar", nil, r))
 	inc:SetAllPoints(r.health)
 	inc:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")

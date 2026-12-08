@@ -174,6 +174,8 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | D020 | 2026-12-08 | Flight times: shipped leg lengths plus learning | The flight timer estimates a route from the length of its legs (FlightData.lua, built by tools/flight_data.py from the live WoW Forever client's TaxiNodes, TaxiPath and TaxiPathNode tables via wago.tools: 30 yards a second plus 2 s a leg) and counts down the time last measured for that exact route (every stop) by any character on the account; it looks like Leatrix's bar (stop marks, next stop row). Replaces 06.2's "learned per route, not shipped data" and the per-character store | Owner 2026-12-08 (screenshots; chose "own table + learn"); Codex #580/#581 (wowf product, hop checks) | 06 |
 | D022 | 2026-12-08 | Layout positions keep their distance to an anchor | A saved corner keeps its distance to its nearest screen anchor (left, centre or right; bottom, middle or top, chosen once from the screen thirds) when the layout moves to another screen size, instead of being scaled by the screen ratio; layout strings and batches are HBL2, HBL1 refused, no carry-over. The team buff and debuff windows use the same corners (their screen-fraction store removed) | Owner 2026-12-08: the action bar "jumps" onto the main bars in the smaller multibox window (frames keep their size, so scaled corners overlap); "do it" for the aura windows; Codex #599, #603 | Profiles.lua, ProfileShare.lua, Auras.lua |
 | D023 | 2026-12-08 | Bag bar: HaploBox's own, the game's put away | With the Bag window part running and its Bag bar switch on (the default), the game's BagsBar is parked and HaploBox's bar (backpack, equipped bags, keyring when the game offers it) sits bottom right, hidden until the minimap's bag bar button or /hb bagbar shows it; its own switch gives the game's bar back. Not a reskin of BagsBar (an Edit Mode system the game re-lays and shows on override bars) | Owner 2026-12-08 ("hide it", button on the minimap row, keyring included); Codex #605 (plan), #608 (final review) | Bags.lua, Minimap.lua |
+| D024 | 2026-12-09 | Gatherer map check deferred | The owner check of the gatherer map on followers (08.3) moves to a "to check" after all plans (roadmap notes); subject 08 closes with it deferred, and the plan's gate counts it as explicitly deferred | Owner 2026-12-09: "leave a 'to check' when all plans are done for the gathering on followers"; merge approved | 08, manual-actions.md, docs/roadmap.md |
+| D025 | 2026-12-09 | Gate's dungeon run carried forward | The no-taint dungeon run (G.1 and its §7 line) was not done; the plan closes with it unverified and carried to the "to check when all plans are done" note with the gatherer map. A close-out decision taken on the owner's words, not an owner waiver of the check | Owner 2026-12-09: "finish this plan ... then merge to main (approved)" and "finish anything you can without me ... leave what you cant till then"; the owner played the completed subject checks and reported no blocked-action message | §7, manual-actions.md G.1, docs/roadmap.md notes |
 
 ---
 
@@ -189,7 +191,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | [x] | 05 | `docs/plans/screeninfo/05-automation.md` | DONE | agent: 2; product-owner: 2 | yes |
 | [x] | 06 | `docs/plans/screeninfo/06-interface-and-system.md` | DONE | agent: 2; product-owner: 2 | yes |
 | [x] | 07 | `docs/plans/screeninfo/07-world-map.md` | DONE | agent: 1; product-owner: 1 | yes |
-| [ ] | 08 | `docs/plans/screeninfo/08-gatherer-map.md` | IN PROGRESS: agent boxes and sweep done; owner check open | agent: 2; product-owner: 1 | yes |
+| [x] | 08 | `docs/plans/screeninfo/08-gatherer-map.md` | DONE (owner check deferred, D024) | agent: 2; product-owner: 1 | yes |
 | [x] | 09 | `docs/plans/screeninfo/09-buffs.md` | DONE | agent: 2; product-owner: 1 | yes |
 
 ---
@@ -245,46 +247,48 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 > A row that asserts a process was followed is checked against the artefacts
 > that would show it.
 
-- [ ] All §5 subjects done (or explicitly `ABANDONED` with a §4 row)
-- [ ] Subject 00 completed, or explicitly waived/abandoned with a §4 row
-- [ ] Build command from the §2 Verification-commands table passes with 0 errors and 0 new warnings
-- [ ] Test command from the §2 Verification-commands table passes; coverage gate met if the repo enforces one
-- [ ] Behaviour verification done for every box that changed runtime behaviour — the changed flow was exercised end-to-end with observed-vs-expected output recorded, not closed on a green build/test exit code alone (see the Checkpoint gate)
-- [ ] Remaining §2 Verification-commands rows (lint/format, plan-specific gates) pass or are recorded `n/a`
-- [ ] §1 Risks-and-rollback table reviewed; rollback steps still accurate for what actually shipped
-- [ ] Cross-cutting principles from §6 reviewed; any plan-specific architecture tests/rules hold
-- [ ] Every implementation subject recorded an `## Integration analysis`; no unjustified duplication or new parallel code where an existing surface fit (see §6.17)
-- [ ] New public surface added by this plan is wired to a non-test caller, or is explicitly disclosed as library-only/unwired (in the docs or a §4 decision) — no undisclosed dead surface shipped (see §6.17 "Wire or delete")
-- [ ] Every non-abandoned subject has a recorded Captain Hindsight checkpoint with verdict `CLOSE`
-- [ ] Every ticked box has a Progress-log entry and is covered by a pushed checkpoint commit
-- [ ] Durable architecture decisions promoted to the project's decision log / ADR file (see §4 ADR promotion)
-- [ ] Documentation-impact review done for every shipped box — user- and developer-facing docs updated to match shipped behaviour (see §6.16 for scope), or recorded `n/a` with a one-line reason
-- [ ] Current plan/integration branch is pushed (or the no-remote note from the Checkpoint gate applies); `git status --short` has no uncommitted plan/code changes except explicitly deferred or ignored artefacts
-- [ ] If Collaboration mode is `parallel`, the Parallel work tracker has no stale active owners, unmerged subject branches, or unresolved handoff notes
-- [ ] Shipped code/tests/comments/identifiers are plan-agnostic — grep the repo **excluding `docs/plans/`** for box IDs (`\b\d\d\.\d+\b`), decision IDs (`\bD\d{3}\b`), the literal `docs/plans/screeninfo/`, the plan filename `ScreenInfo-Plan.md`, and `\bslices?\b`; zero hits after triaging false positives (version strings can match the box-ID pattern; "slice" may be a legit domain term). See §6.11
-- [ ] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/screeninfo/`, `ScreenInfo-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages)
-- [ ] Branch names and public PR titles/descriptions are plan-agnostic if used
-- [ ] `docs/plans/screeninfo/manual-actions.md` — every human-owned box resolved or explicitly deferred
-- [ ] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row. Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Report-only.
-- [ ] `docs/plans/screeninfo/lessons.md` reconciled; lasting lessons migrated to the Program lessons in docs/roadmap.md, each ending with its origin commit.
-- [ ] If docs/plans/screeninfo/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
-- [ ] R006 explicitly deferred by the owner before subject 01 started (D002).
-- [ ] Every new part can be switched off, and tests/test_cold_load.lua covers it (a part that is off makes no frame, hook, script, event or registry call); with the part off, the game's own minimap, chat and map are back after /reload.
-- [ ] No taint: with every new part on, the owner plays a dungeon, whispers and opens the map in and out of combat with no "blocked action" message (manual-actions.md).
-- [ ] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
-- [ ] Branch `all-in-one` merged to main only by the owner's decision.
-- [ ] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
-- [ ] The owner switched off Leatrix Plus after checking its replacement, mirrored in manual-actions.md.
-- [ ] No compatibility path left: grep the addon for migrations, old-format readers and "older build" tolerance; zero hits after triage.
-- [ ] Plan handed to reviewer for §8 sign-off
+- [x] All §5 subjects done (or explicitly `ABANDONED` with a §4 row)
+- [x] Subject 00 completed, or explicitly waived/abandoned with a §4 row
+- [x] Build command from the §2 Verification-commands table passes with 0 errors and 0 new warnings
+- [x] Test command from the §2 Verification-commands table passes; coverage gate met if the repo enforces one
+- [x] Behaviour verification done for every box that changed runtime behaviour — the changed flow was exercised end-to-end with observed-vs-expected output recorded, not closed on a green build/test exit code alone (see the Checkpoint gate)
+- [x] Remaining §2 Verification-commands rows (lint/format, plan-specific gates) pass or are recorded `n/a`
+- [x] §1 Risks-and-rollback table reviewed; rollback steps still accurate for what actually shipped
+- [x] Cross-cutting principles from §6 reviewed; any plan-specific architecture tests/rules hold
+- [x] Every implementation subject recorded an `## Integration analysis`; no unjustified duplication or new parallel code where an existing surface fit (see §6.17)
+- [x] New public surface added by this plan is wired to a non-test caller, or is explicitly disclosed as library-only/unwired (in the docs or a §4 decision) — no undisclosed dead surface shipped (see §6.17 "Wire or delete")
+- [x] Every non-abandoned subject has a recorded Captain Hindsight checkpoint with verdict `CLOSE`
+- [x] Every ticked box has a Progress-log entry and is covered by a pushed checkpoint commit
+- [x] Durable architecture decisions promoted to the project's decision log / ADR file (see §4 ADR promotion)
+- [x] Documentation-impact review done for every shipped box — user- and developer-facing docs updated to match shipped behaviour (see §6.16 for scope), or recorded `n/a` with a one-line reason
+- [x] Current plan/integration branch is pushed (or the no-remote note from the Checkpoint gate applies); `git status --short` has no uncommitted plan/code changes except explicitly deferred or ignored artefacts
+- [x] If Collaboration mode is `parallel`, the Parallel work tracker has no stale active owners, unmerged subject branches, or unresolved handoff notes
+- [x] Shipped code/tests/comments/identifiers are plan-agnostic — grep the repo **excluding `docs/plans/`** for box IDs (`\b\d\d\.\d+\b`), decision IDs (`\bD\d{3}\b`), the literal `docs/plans/screeninfo/`, the plan filename `ScreenInfo-Plan.md`, and `\bslices?\b`; zero hits after triaging false positives (version strings can match the box-ID pattern; "slice" may be a legit domain term). See §6.11
+- [x] Commit messages are plan-agnostic — `git log <base>..HEAD` mentions no box IDs, decision IDs, `docs/plans/screeninfo/`, `ScreenInfo-Plan.md`, or `slice`/`slices` (apply the same false-positive triage; file grep does not cover commit messages)
+- [x] Branch names and public PR titles/descriptions are plan-agnostic if used
+- [x] `docs/plans/screeninfo/manual-actions.md` — every human-owned box resolved or explicitly deferred
+- [x] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row. Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Report-only.
+- [x] `docs/plans/screeninfo/lessons.md` reconciled; lasting lessons migrated to the Program lessons in docs/roadmap.md, each ending with its origin commit.
+- [x] If docs/plans/screeninfo/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
+- [x] R006 explicitly deferred by the owner before subject 01 started (D002).
+- [x] Every new part can be switched off, and tests/test_cold_load.lua covers it (a part that is off makes no frame, hook, script, event or registry call); with the part off, the game's own minimap, chat and map are back after /reload.
+- [ ] No taint: with every new part on, the owner plays a dungeon, whispers and opens the map in and out of combat with no "blocked action" message (manual-actions.md). NOT DONE: carried to after all plans (D025).
+- [x] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
+- [ ] Branch `all-in-one` merged to main only by the owner's decision. (Approved 2026-12-09; ticked once the push is verified.)
+- [x] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
+- [x] The owner switched off Leatrix Plus after checking its replacement, mirrored in manual-actions.md.
+- [x] No compatibility path left: grep the addon for migrations, old-format readers and "older build" tolerance; zero hits after triage.
+- [x] Plan handed to reviewer for §8 sign-off
 
 ---
+
+Gate notes (2026-12-09): python tests/run.py 1344/1344 behaviour tests, lint 0 warnings, after the audit fixes. Plan-agnostic greps over the repo outside docs/plans: no decision IDs, plan paths or "slice"; commit subjects since the last merge carry none (one commit of the imported WoWWindowKit history (2026-11-14) names that project's own "PM-2": left, pushed history is not rewritten). Compatibility grep: the layout-undo version story and Nodes' GetMouseFocus fallback removed; the remaining "legacy" hits are WoW Forever's Legacy talent tree and micro button. Cleanup audit docs/cleanup-audit-2026-12-09.md triaged (quick fixes shipped, R017-R022 in the backlog). Human-owned boxes: 08.3 deferred by the owner (D024); G.1's dungeon run not done, carried forward by a close-out decision (D025); every other one done. tests/test_cold_load.lua walks every part (HB.modules), the new ones included.
 
 ## 8. Acceptance / sign-off
 
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-09 | owner | Approved: finish and merge to main | The gatherer map check (08.3, D024) deferred by the owner; the dungeon run for taint (G.1) not done and carried to after all plans (D025, roadmap notes) |
 
 ---
 

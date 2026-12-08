@@ -16,7 +16,6 @@ test("colour tokens, unknown tokens and the teal accent", function()
 	eq(r + g + b, 3, "unknown token falls back to white text")
 	r, g, b = S.Color("accent")
 	near(r, 0.047, "teal r") near(g, 0.824, "teal g") near(b, 0.616, "teal b")
-	eq(HB.THEME, S.COLORS, "HB.THEME is the kit's table")
 end)
 
 test("class accent: this character's class colour, teal when the class is unknown or secret", function()

@@ -11,8 +11,8 @@
 | 06.3 | product-owner | In game: Edit Mode layout on every toon, error text hidden, tooltip anchor, flight bar, camera zoom. | 06 | DONE | passed (owner, 2026-12-08) |
 | 06.4 | product-owner | Uninstall Leatrix Plus after the check. | 06 | DONE | owner deleted Leatrix Plus, 2026-12-08 |
 | 07.2 | product-owner | In game with Leatrix Maps installed and its overlapping options off: HaploBox's coordinates, no fade, move and scale work; HaploBox's off and Leatrix's on restores Leatrix's behaviour without both acting. | 07 | DONE | passed (owner, 2026-12-08) |
-| 08.3 | product-owner | On a gatherer's follower window: see-through map at full size, pins in the right places, key toggles it; swapping the main window in and out of combat restores the normal minimap; the main window never shows it. | 08 | OPEN | |
-| G.1 | product-owner | Gate: play the branch in game (dungeon, whispers, map) and confirm no regression and no taint. | gate | OPEN | |
-| G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | OPEN | |
-| G.3 | product-owner | §8 sign-off of the plan. | gate | OPEN | |
+| 08.3 | product-owner | On a gatherer's follower window: see-through map at full size, pins in the right places, key toggles it; swapping the main window in and out of combat restores the normal minimap; the main window never shows it. | 08 | DEFERRED | Owner 2026-12-09: check it when all plans are done (roadmap notes: "To check when all plans are done"); D024 |
+| G.1 | product-owner | Gate: play the branch in game (dungeon, whispers, map) and confirm no regression and no taint. | gate | OPEN (carried forward, D025) | Not done. The owner played the completed subject checks (chat, whispers, map, automation, interface, 2026-12-08) and reported no blocked-action message, but the dungeon run itself was not asked for; the plan closes with it carried to after all plans by a close-out decision on the owner's merge approval (2026-12-09), not an owner waiver. |
+| G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | DONE | Owner 2026-12-09: "merge to main (approved)" |
+| G.3 | product-owner | §8 sign-off of the plan. | gate | DONE | Owner 2026-12-09: "finish this plan ... close out, cleanup sweep, final checklist etc. then merge to main (approved)", with the gatherer map check deferred |
 | 09.3 | product-owner | In game: buffs beside the minimap in the main window and full screen, cancel out of combat, the game's buffs back with the part off. | 09 | DONE (2026-12-07: owner "all works") | |

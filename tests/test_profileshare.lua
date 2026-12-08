@@ -312,15 +312,14 @@ test("undo of received layouts puts them back; a layout moved since stays and is
 	eq(HaploBoxDB.layoutBackup, nil, "nothing left to undo")
 end)
 
-test("an undo record holding a field no longer kept still undoes the frames it moved", function()
+test("a field the layout does not keep, in an undo record, is no change: the frames it moved are undone", function()
 	local got = layoutsFromElya({ main = { decursePos = { 100, 600 } } })
 	asHaplo({ layouts = { main = { decursePos = { 200, 300 }, screen = { 2000, 1000 } } } })
 	deliver(got)
 	clickPopup(1)
 	local e = HaploBoxDB.layoutBackup.layouts.main
-	-- written by the version that still kept the team aura windows as screen fractions
-	e.wrote = e.wrote:gsub("^HBL2:", "HBL2:auraPos.buffs.x=n:0%%2E25;auraPos.buffs.y=n:0%%2E5;")
-	assert(e.wrote:find("auraPos"), "old field in the record")
+	e.wrote = e.wrote:gsub("^HBL2:", "HBL2:notKept.x=n:0%%2E25;")
+	assert(e.wrote:find("notKept"), "the extra field is in the record")
 	HB.UndoReceivedLayouts()
 	eq(HaploBoxDB.layouts.main.decursePos[1], 200, "the decurse bar is back")
 	eq(printedMatching("kept as changed since"), 0, "nothing named as changed")
@@ -635,7 +634,7 @@ test("profiles and then layouts sent back to back both arrive, each with its own
 	eq(HaploBoxDB.layouts.main.decursePos[2], 800, "layouts taken: 200 under the top, as sent")
 end)
 
-test("layouts from an older HaploBox (screen fractions) are refused; nothing changes", function()
+test("layouts in a format this build does not read are refused; nothing changes", function()
 	asHaplo({ layouts = { main = { decursePos = { 300, 300 }, screen = { 2000, 1000 } } } })
 	W.printed = {}
 	deliver(crafted(9999999960, "HBL1,1!L,main,HBL1:decursePos.1=n:0.1;decursePos.2=n:0.5"), "Elya")
@@ -644,10 +643,9 @@ test("layouts from an older HaploBox (screen fractions) are refused; nothing cha
 	eq(HaploBoxDB.layouts.main.decursePos[1], 300, "unchanged")
 end)
 
-test("an undo record from before the layout strings changed is dropped, nothing put back", function()
+test("an unreadable undo record is dropped, nothing put back", function()
 	asHaplo({ layouts = { main = { decursePos = { 300, 300 }, screen = { 2000, 1000 } } } })
-	HB.db.layoutBackup = { from = "Elya", layouts = { main = { before = "HBL1:decursePos.1=n:0.5;decursePos.2=n:0.5",
-		wrote = "HBL1:decursePos.1=n:0.15;decursePos.2=n:0.3" } } }
+	HB.db.layoutBackup = { from = "Elya", layouts = { main = { before = "not a layout", wrote = "not a layout" } } }
 	W.printed = {}
 	SlashCmdList.HAPLOBOX("layout undo")
 	eq(printedMatching("no received layouts to undo"), 1, "said")

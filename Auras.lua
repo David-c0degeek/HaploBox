@@ -239,7 +239,7 @@ local POS_KEY = { buffs = "teamBuffsPos", debuffs = "teamDebuffsPos" }
 local function place(o) HB.Unlock.PlaceWindow(o) end
 
 local function createOverview(kind)
-	local T = HB.THEME
+	local T = HB.Style.COLORS
 	local o = CreateFrame("Frame", "HaploBox" .. (kind == "buffs" and "Buff" or "Debuff") .. "Overview", UIParent)
 	o.kind, o.lines = kind, {}
 	o.posKey, o.defaultPoint = POS_KEY[kind], { "CENTER", kind == "buffs" and -200 or 200, 100 }
@@ -406,9 +406,7 @@ table.insert(HB.RowHooks.enable, function() C_Timer.NewTicker(1, function()
 	if HB.db.teamShowHots or HB.db.teamRequiredBuffs ~= "" then
 		for _, r in ipairs(rows) do if not r.stale then updateRow(r) end end
 	end
-	if HB.db.teamBuffOverview or HB.db.teamDebuffOverview then
-		HB.RefreshAuraOverviews()
-	elseif overviews.buffs or overviews.debuffs then
+	if HB.db.teamBuffOverview or HB.db.teamDebuffOverview or overviews.buffs or overviews.debuffs then
 		HB.RefreshAuraOverviews()
 	end
 end) end)
