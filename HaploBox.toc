@@ -16,6 +16,7 @@ Unlock.lua
 UnitKit.lua
 Whispers.lua
 Alerts.lua
+FlightData.lua
 Flights.lua
 Loot.lua
 Death.lua

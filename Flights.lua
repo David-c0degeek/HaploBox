@@ -11,7 +11,7 @@ local M = HB.NewModule("flights", {
 	options = {
 		quests = {
 			{ "followFlights", "toggle", "Fly to the leader's flight destination when my flight map opens", who = "followers" },
-			{ "flightBar", "toggle", "Flight timer bar", help = "Counts a flight down with the time this character took for that route before; the first flight of a route counts up. Move it in unlock mode." },
+			{ "flightBar", "toggle", "Flight timer bar", help = "Counts a flight down, with a mark for each stop on the way and the next stop below. The time is the last measured flight of that route on this account, else an estimate (~) from the length of the flight path. Move it in unlock mode." },
 		},
 	},
 })
@@ -90,12 +90,16 @@ local function onLeaderFlight(sender, dest)
 end
 
 -- ---------------------------------------------------------------- flight timer bar
--- A flight's time is learned per route (start and end node names) from a flight that
--- ended by itself, kept per character (the game gives no flight times). A flight cut
--- short, a death on the way or a /reload in the air teaches nothing.
+-- The game gives no flight times. A route's time is the one measured on the last
+-- flight of that exact route (every stop on the way) by any character on the account,
+-- else an estimate from the length of its legs (FlightData.lua), shown with a "~".
+-- A flight cut short, a death on the way or a /reload in the air teaches nothing.
 local WAIT_TAXI = 10     -- seconds from the click to the flight starting
 local TICK = 0.2
-local BAR_COLOUR, LEARN_COLOUR, BACK = { 0.2, 0.55, 0.9 }, { 0.5, 0.5, 0.5 }, { 0, 0, 0, 0.6 }
+local SPEED, LEG_EXTRA = 30, 2   -- yards a second along the path; seconds a leg for take-off and landing
+local WIDTH, PAD, BAR_H, ROW = 260, 8, 6, 16
+local BAR_COLOUR, LEARN_COLOUR, BACK = { 0.25, 0.55, 0.95 }, { 0.5, 0.5, 0.5 }, { 0, 0, 0, 0.5 }
+local STOP_COLOUR = { 0.65, 0.65, 0.65 }
 local bar, flight
 local attempt = 0   -- the newest click on a flight; an older one's wait ends
 
@@ -106,44 +110,113 @@ local function usable(v)
 end
 
 local function routes()
-	HaploBoxCharDB.flightTimes = type(HaploBoxCharDB.flightTimes) == "table" and HaploBoxCharDB.flightTimes or {}
-	return HaploBoxCharDB.flightTimes
+	HaploBoxDB.flightTimes = type(HaploBoxDB.flightTimes) == "table" and HaploBoxDB.flightTimes or {}
+	return HaploBoxDB.flightTimes
 end
 
 local function clock(s) return HB.MinSec(math.max(0, s + 0.5)) end
+local function short(name) return name:match("^([^,]+)") or name end
+
+-- seconds a leg takes by its length; nil when the table has no such leg
+local function legSeconds(from, to)
+	local legs = HB.FlightData[UnitFactionGroup("player")]
+	local yards = legs and legs[from] and legs[from][to]
+	return yards and yards / SPEED + LEG_EXTRA
+end
+
+-- The route's time (nil: not known, the flight counts up), whether that is an
+-- estimate, and when each stop on the way comes, in seconds from the start (always
+-- an estimate: a measured time is the whole route's). exact: the stops are the
+-- map's own, so a measured time of that key is this route's.
+local function plan(stops, key, exact)
+	local at, sum = {}, 0
+	for i = 2, #stops do
+		local s = legSeconds(stops[i - 1], stops[i])
+		if not s then at, sum = nil, nil break end
+		sum = sum + s
+		at[i - 1] = sum
+	end
+	local total = exact and usable(routes()[key])
+	local guess = not total and sum ~= nil
+	total = total or sum
+	local stopsAt = {}
+	if at then for i = 1, #at - 1 do stopsAt[i] = at[i] / sum * total end end
+	return total, guess, stopsAt
+end
+
+local function showStopRow(on)
+	bar.stopIcon:SetShown(on)
+	bar.stop:SetShown(on)
+	bar.stopTime:SetShown(on)
+	bar:SetHeight(PAD + ROW + BAR_H + PAD + (on and ROW or 0))
+end
+
+-- a mark on the bar for each stop on the way, where the bar will be when it is reached
+local function placeMarks(f)
+	local width = WIDTH - 2 * PAD
+	for i, mark in ipairs(bar.marks) do mark:SetShown(f ~= nil and f.at[i] ~= nil) end
+	if not (f and f.total) then return end
+	for i, t in ipairs(f.at) do
+		local mark = bar.marks[i]
+		if not mark then
+			mark = Kit.Solid(bar.fill, "OVERLAY", { 0, 0, 0, 0.85 })
+			mark:SetSize(2, BAR_H)
+			bar.marks[i] = mark
+		end
+		mark:ClearAllPoints()
+		mark:SetPoint("CENTER", bar.fill, "LEFT", width * (1 - t / f.total), 0)
+		mark:Show()
+	end
+end
 
 local function paintBar()
 	local f = flight
 	if not f then
 		bar:SetShown(HB.Unlock.IsActive())
-		bar.text:SetText("Flight timer")
+		bar.dest:SetText("Flight timer")
+		bar.time:SetText("")
+		bar.fill:SetValue(1)
+		showStopRow(false)
 		return
 	end
 	local took = GetTime() - f.start
-	if f.known then
-		bar:SetValue(math.max(0, f.known - took) / f.known)
-		bar.text:SetText(f.to .. "  " .. clock(f.known - took))
-	else
-		bar:SetValue(1)
-		bar.text:SetText(f.to .. "  " .. clock(took) .. " (first flight)")
+	bar.dest:SetText(short(f.to))
+	if not f.total then
+		bar.fill:SetValue(1)
+		bar.time:SetText(clock(took))
+		showStopRow(false)
+		return
 	end
+	bar.fill:SetValue(math.max(0, f.total - took) / f.total)
+	bar.time:SetText((f.guess and "~" or "") .. clock(f.total - took))
+	local nextStop
+	for i, t in ipairs(f.at) do
+		if t > took then nextStop = i break end
+	end
+	if nextStop then
+		bar.stop:SetText(short(f.stops[nextStop + 1]))
+		bar.stopTime:SetText("~" .. clock(f.at[nextStop] - took))
+	end
+	showStopRow(nextStop ~= nil)
 end
 
 local function finish()
 	local f = flight
 	flight = nil
 	local took = f and math.floor(GetTime() - f.start + 0.5)
-	if f and HB.db.flightBar and not f.early and not UnitIsDeadOrGhost("player") and took > 0 then routes()[f.key] = took end
+	if f and HB.db.flightBar and not f.early and f.exact and not UnitIsDeadOrGhost("player") and took > 0 then routes()[f.key] = took end
 	bar:SetScript("OnUpdate", nil)
+	placeMarks(nil)
 	paintBar()
 end
 
-local function startFlight(from, to)
-	local key = from .. " > " .. to
-	local known = usable(routes()[key])
-	flight = { key = key, to = to, start = GetTime(), known = known }
-	local c = known and BAR_COLOUR or LEARN_COLOUR
-	bar:SetStatusBarColor(c[1], c[2], c[3])
+local function startFlight(stops, exact)
+	local key = table.concat(stops, " > ")
+	local total, guess, at = plan(stops, key, exact)
+	flight = { key = key, stops = stops, exact = exact, to = stops[#stops], start = GetTime(), total = total, guess = guess, at = at }
+	local c = total and BAR_COLOUR or LEARN_COLOUR
+	bar.fill:SetStatusBarColor(c[1], c[2], c[3])
+	placeMarks(flight)
 	local wait = 0
 	bar:SetScript("OnUpdate", function(_, elapsed)
 		wait = wait + elapsed
@@ -152,6 +225,7 @@ local function startFlight(from, to)
 		if not HB.db.flightBar then   -- switched off on the way: gone, nothing learned
 			flight = nil
 			bar:SetScript("OnUpdate", nil)
+			placeMarks(nil)
 		elseif not UnitOnTaxi("player") then
 			finish()
 			return
@@ -162,31 +236,75 @@ local function startFlight(from, to)
 	paintBar()
 end
 
+-- The stops of the flight to the clicked node, start first, read from the open flight
+-- map: each hop must start where the one before it ended; true when they do. Start and
+-- end only (false) when the map cannot tell.
+local function routeStops(index, from, to)
+	local hops = GetNumRoutes and TaxiGetNodeSlot and GetNumRoutes(index) or 0
+	local stops, slot = { from }, nil
+	for hop = 1, hops do
+		local src, dst = TaxiGetNodeSlot(index, hop, true), TaxiGetNodeSlot(index, hop, false)
+		local name = dst and (taxiNames[dst] or TaxiNodeName(dst))
+		if (hop == 1 and taxiNames[src] ~= from) or (hop > 1 and src ~= slot) or not HB.Str(name) then return { from, to }, false end
+		stops[#stops + 1], slot = name, dst
+	end
+	if slot ~= index then return { from, to }, false end
+	return stops, true
+end
+
 -- after a click on a flight: the flight starts within a few seconds
 local function onTakeTaxi(index)
 	local from, to = taxiHere, taxiNames[index] or (TaxiNodeName and TaxiNodeName(index))
 	if not (HB.db.flightBar and HB.Str(from) and HB.Str(to)) or flight then return end
+	local stops, exact = routeStops(index, from, to)
 	attempt = attempt + 1
 	local mine, until_ = attempt, GetTime() + WAIT_TAXI
 	local function check()
 		if mine ~= attempt or flight or not HB.db.flightBar then return end
-		if UnitOnTaxi("player") then startFlight(from, to)
+		if UnitOnTaxi("player") then startFlight(stops, exact)
 		elseif GetTime() < until_ then C_Timer.After(TICK, check) end
 	end
 	check()
 end
 
+local function text(parent, size, colour)
+	local fs = parent:CreateFontString(nil, "OVERLAY")
+	HB.Style.SetFont(fs, size, "OUTLINE")
+	fs:SetTextColor(colour[1], colour[2], colour[3])
+	return fs
+end
+
 local function buildBar()
-	bar = Kit.Bar(UIParent, BAR_COLOUR, BACK, "HaploBoxFlightBar")
+	bar = CreateFrame("Frame", "HaploBoxFlightBar", UIParent)
 	bar.posKey, bar.defaultPoint = "flightBarPos", { "TOP", 0, -120 }
-	bar:SetSize(240, 16)
+	bar:SetSize(WIDTH, PAD + ROW + BAR_H + PAD)
 	bar:SetFrameStrata("MEDIUM")
 	HB.Style.Border(bar, nil, "border")
-	bar.text = bar:CreateFontString(nil, "OVERLAY")
-	bar.text:SetPoint("CENTER")
-	HB.Style.SetFont(bar.text, 11, "OUTLINE")
-	bar.text:SetTextColor(1, 1, 1)
+	bar.dest = text(bar, 13, { 1, 1, 1 })
+	bar.dest:SetPoint("TOPLEFT", PAD, -PAD + 2)
+	bar.time = text(bar, 13, { 1, 1, 1 })
+	bar.time:SetPoint("TOPRIGHT", -PAD, -PAD + 2)
+	bar.fill = Kit.Bar(bar, BAR_COLOUR, BACK)
+	bar.fill:SetPoint("TOPLEFT", PAD, -(PAD + ROW))
+	bar.fill:SetPoint("TOPRIGHT", -PAD, -(PAD + ROW))
+	bar.fill:SetHeight(BAR_H)
+	bar.spark = bar.fill:CreateTexture(nil, "OVERLAY", nil, 1)
+	bar.spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
+	bar.spark:SetBlendMode("ADD")
+	bar.spark:SetSize(12, BAR_H * 3)
+	bar.spark:SetPoint("CENTER", bar.fill:GetStatusBarTexture(), "RIGHT")
+	bar.marks = {}
+	bar.stopIcon = bar:CreateTexture(nil, "ARTWORK")
+	bar.stopIcon:SetTexture("Interface\\Minimap\\Tracking\\FlightMaster")
+	bar.stopIcon:SetDesaturated(true)
+	bar.stopIcon:SetSize(12, 12)
+	bar.stopIcon:SetPoint("TOPLEFT", PAD, -(PAD + ROW + BAR_H + 3))
+	bar.stop = text(bar, 11, STOP_COLOUR)
+	bar.stop:SetPoint("LEFT", bar.stopIcon, "RIGHT", 4, 0)
+	bar.stopTime = text(bar, 11, STOP_COLOUR)
+	bar.stopTime:SetPoint("TOPRIGHT", -PAD, -(PAD + ROW + BAR_H + 3))
 	bar:Hide()
+	paintBar()
 	HB.Unlock.PlaceWindow(bar)
 	HB.Unlock.Register("flightbar", {
 		title = "Flight timer",
