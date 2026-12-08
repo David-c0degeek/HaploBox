@@ -18,7 +18,7 @@ The chat in the HaploBox look (EllesmereUI chat style, ideas only) with the game
 - [ ] **04.4** (product-owner) In game: chat reads and sends in every channel and whispers, links and copy work, in and out of combat; `/target` and `/cast` typed in the chat box work in combat; a whisper window closed and opened again keeps the look; part off and /reload gives the game's chat look back.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
 - [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
 - [ ] Verdict is `CLOSE`
 
@@ -26,3 +26,4 @@ The chat in the HaploBox look (EllesmereUI chat style, ideas only) with the game
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-08, 1, 04.1: pre-mortem from the client source (PM-9..PM-12), guardrails mapped to 04.2-04.4.
 - 2026-12-08, 2, 04.2-04.3: Chat.lua (module "chat", off by default; Settings > Chat): look (game textures hidden with Hide, tab and edit box textures alpha 0, HaploBox backgrounds on own frames, chat buttons reparented away and back), tools (SetFading, SetAltArrowKeyMode, edit box above or the game's place, WHISPER/BN_WHISPER/CHANNEL sticky 0 and restored, copy window with search, ChatFrame1's last 256 lines kept per character across /reload only, secret and |K lines dropped); new windows on UPDATE_CHAT_WINDOWS, reused ones via an OnShow post-hook; no FCF_* hooks, no field or script writes on the game's frames, tabs or edit boxes (tests trap both). Tests: tests/test_chat.lua (9). Mutations caught: a field write, no OnShow re-apply, no secret check. 1235/1235, lint 0.
+- 2026-12-08, sweep, Hindsight (sweep box): touched-files cleanup sweep over the subject's files (exported HB.* names and test seams checked repo-wide: every one has a caller, Bindings.xml included; luacheck 0 unused); duplicates found and merged: the trim pattern (7 copies -> HB.Trim in Core) and minutes:seconds (Meters, Flights -> HB.MinSec); code-rules row. Captain Hindsight review waits for the owner check.

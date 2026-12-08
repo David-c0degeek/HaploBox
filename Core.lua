@@ -86,6 +86,16 @@ local function str(v)
 	return v
 end
 
+-- a text without its leading and trailing spaces
+local function trim(s) return (s:match("^%s*(.-)%s*$")) end
+HB.Trim = trim
+
+-- seconds as minutes:seconds ("1:05"), whole seconds
+function HB.MinSec(s)
+	s = math.floor(s)
+	return string.format("%d:%02d", math.floor(s / 60), s % 60)
+end
+
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffHaploBox|r " .. msg) end
 local function debug(msg) if HB.db and HB.db.debug then print_("|cff888888" .. msg .. "|r") end end
 HB.print, HB.debug, HB.secret, HB.Str = print_, debug, secret, str
@@ -128,7 +138,7 @@ end
 function HB.Norm(name)
 	name = str(name)
 	if not name then return nil end
-	name = name:match("^%s*(.-)%s*$"):lower()
+	name = trim(name):lower()
 	local base, realm = name:match("^(.-)%-([^%-]+)$")
 	if base and realm and base ~= "" then
 		realm = realm:gsub("%s", "")
@@ -1776,7 +1786,7 @@ function HB.CheckOption(key, value)
 		value = value and true or false
 	elseif type(default) == "string" then
 		if type(value) ~= "string" then return nil end
-		value = value:gsub("|", ""):match("^%s*(.-)%s*$"):sub(1, HB.TEXT_MAX)
+		value = trim((value:gsub("|", ""))):sub(1, HB.TEXT_MAX)
 	else
 		return nil
 	end

@@ -151,7 +151,7 @@ local function paintMeter(w, kind, seg)
 					row.bar:SetMinMaxValues(0, 1)
 					row.bar:SetValue(1)
 					local t = e.deathTimeSeconds
-					if plainNumber(t) then row.right:SetText(string.format("%d:%02d", math.floor(t / 60), math.floor(t % 60)))
+					if plainNumber(t) then row.right:SetText(HB.MinSec(t))
 					else put(row.right, "%s", t) end
 				else
 					pcall(row.bar.SetMinMaxValues, row.bar, 0, orDefault(max, 1))

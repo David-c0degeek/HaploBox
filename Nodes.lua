@@ -260,7 +260,7 @@ end
 -- and spaces are removed, so learned names keep every letter
 local MARKERS = { "\226\150\190", "\226\150\188", "\226\150\184", "\226\150\186", "\226\128\162", "\194\183" }
 local function cleanName(part)
-	local n = part:match("^%s*(.-)%s*$")
+	local n = HB.Trim(part)
 	local again = true
 	while again do
 		again = false

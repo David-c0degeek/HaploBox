@@ -38,7 +38,7 @@ end
 -- The game's list is the presets followed by the saved layouts; its active index counts
 -- the presets too.
 local function applyLayout()
-	local want = HB.Str(tostring(HB.db.uiLayout or ""):match("^%s*(.-)%s*$"))
+	local want = HB.Str(HB.Trim(tostring(HB.db.uiLayout or "")))
 	if not want or not (C_EditMode and C_EditMode.GetLayouts) then return end
 	if InCombatLockdown() then HB.AfterCombat("interfaceLayout", applyLayout) return end
 	local ok, info = pcall(C_EditMode.GetLayouts)

@@ -72,7 +72,7 @@ end
 local function nameSet(text)
 	local set, n = {}, 0
 	for part in (text or ""):gmatch("[^,]+") do
-		local name = part:match("^%s*(.-)%s*$"):lower()
+		local name = HB.Trim(part):lower()
 		if name ~= "" and not set[name] then set[name] = true n = n + 1 end
 	end
 	return set, n

@@ -603,7 +603,7 @@ end
 -- ---------------------------------------------------------------- changing profiles
 local function cleanName(s)
 	if type(s) ~= "string" then return nil end
-	s = s:gsub("[|%c]", ""):match("^%s*(.-)%s*$")
+	s = HB.Trim((s:gsub("[|%c]", "")))
 	if s == "" or #s > MAX_NAME then return nil end
 	return s
 end

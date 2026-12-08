@@ -48,6 +48,7 @@ checks the ones a tool can check; the review checks the rest.
 | Who has an item and where; every known item id | `HB.ItemOwners(id)`, `HB.KnownItemIds()`, `HB.ItemPlaces` | Items.lua |
 | This character's item data key; which bags, bank tabs and account bank tabs exist and their usable slots (keyring: `GetKeyRingSize`); can it see the account bank | `HB.CharKey()`, `HB.BagContainers()`, `HB.BankContainers()`, `HB.AccountBankContainers()`, `HB.ContainerSlots(bag)`, `HB.AccountBankShown()` | Items.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
+| A text without its leading and trailing spaces; seconds as minutes:seconds | `HB.Trim(s)`, `HB.MinSec(seconds)` | Core.lua, Auras.lua, Nodes.lua, ProfileShare.lua, Profiles.lua, Meters.lua, Flights.lua |
 | Free and total slots of the general bags; money as text with coin icons and thousands commas (compact: the bigger coins only); a whole number with thousands commas | `HB.BagSpace()`, `HB.FormatMoney(copper, compact, coins)`, `HB.Commas(n)` | Core.lua, Minimap.lua, Bags.lua, DataBars.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
 | A member's role, the team order | `HB.RoleOf(name)`, `HB.TeamOrder()` | Core.lua, Party.lua |

@@ -317,7 +317,7 @@ end
 local function short(text)
 	return (text:gsub("([^:\n]+: )([^\n]+)", function(head, list)
 		local names = {}
-		for n in list:gmatch("[^,]+") do names[#names + 1] = n:match("^%s*(.-)%s*$") end
+		for n in list:gmatch("[^,]+") do names[#names + 1] = HB.Trim(n) end
 		if #names <= 6 then return head .. list end
 		return head .. table.concat(names, ", ", 1, 6) .. " and " .. (#names - 6) .. " more"
 	end))

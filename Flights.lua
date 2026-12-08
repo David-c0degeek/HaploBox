@@ -110,10 +110,7 @@ local function routes()
 	return HaploBoxCharDB.flightTimes
 end
 
-local function clock(s)
-	s = math.max(0, math.floor(s + 0.5))
-	return string.format("%d:%02d", math.floor(s / 60), s % 60)
-end
+local function clock(s) return HB.MinSec(math.max(0, s + 0.5)) end
 
 local function paintBar()
 	local f = flight
