@@ -22,6 +22,7 @@ local BuildClickEditor  -- defined further down, called earlier
 
 local M = HB.NewModule("clickcast", {
 	title = "Click-casting on HaploBox frames",
+	help = "Click a team or unit frame with a mouse button (and keys) to cast a chosen spell on that unit.",
 	defaults = {
 		clickBlizzard = true,   -- also on Blizzard's unit frames while Clique is not loaded
 	},

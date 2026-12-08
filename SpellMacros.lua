@@ -3,6 +3,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("spellmacros", {
 	title = "Spell macros from the spellbook",
+	help = "Builds ordinary macros from your spellbook when you ask.",
 	options = {
 		follow = {
 			{ "spellMacros", "action", "Open Spell Macros", run = function() HB.ToggleSpellMacros() end },

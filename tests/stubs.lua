@@ -700,7 +700,7 @@ function petButtonState(self)
 end
 function runSnippet(frame, code, ...)
 	local fn = assert(loadstring(code))
-	fn(frame, ...)
+	return fn(frame, ...)
 end
 -- the restricted environment's string functions
 strlen, strfind, gsub = strlen or string.len, strfind or string.find, gsub or string.gsub
@@ -710,11 +710,12 @@ function SecureHandlerWrapScript(frame, script, header, pre)
 	frame.wraps[script], frame.wrapOwners[script] = pre, header
 end
 -- a wrapped OnClick's pre-body as the game runs it when a click starts: owner is the
--- frame that wrapped it
+-- frame that wrapped it. Returns false when the body cancels the click.
 function runClickWrap(b, button)
 	owner = b.wrapOwners.OnClick
-	runSnippet(b, "local self, button, down = ... " .. b.wraps.OnClick, button or "LeftButton", false)
+	local go = runSnippet(b, "local self, button, down = ... " .. b.wraps.OnClick, button or "LeftButton", false)
 	owner = nil
+	return go
 end
 -- W.modified[name]: the modified click (FOCUSCAST, SELFCAST, ...) is held
 function IsModifiedClick(name) return (W.modified or {})[name] == true end
@@ -893,6 +894,7 @@ function CreateFrame(kind, name, parent, template)
 		f.icon, f.Count, f.HotKey, f.cooldown, f.Name = newFrame(), newFrame(), newFrame(), newFrame(), newFrame()
 		if template == "StanceButtonTemplate" or template == "PetActionButtonTemplate" then
 			f.templateClick = function() end   -- the template's own OnClick (cast, autocast, Shift pickup)
+			Mixin(f, QuickKeybindButtonTemplateMixin)   -- both inherit QuickKeybindButtonTemplate
 		end
 		-- each listed template that has an OnClick sets it, the last one winning:
 		-- ActionButtonTemplate's comes from FlyoutButtonTemplate and only opens a popup
@@ -913,6 +915,35 @@ function CreateFrame(kind, name, parent, template)
 	end
 	return f
 end
+-- The game's quick keybind mode (Blizzard_QuickKeybind): W.quickKeybind is the mode;
+-- a hovered button's command is W.keybindCommand, a mouse button it passed on
+-- W.keybindButton; fireRegistry(event) runs the EventRegistry callbacks.
+function KeybindFrames_InQuickKeybindMode() return W.quickKeybind == true end
+function Mixin(o, ...)
+	for _, m in ipairs({ ... }) do for k, v in pairs(m) do o[k] = v end end
+	return o
+end
+QuickKeybindButtonTemplateMixin = {
+	QuickKeybindButtonOnEnter = function(self) if W.quickKeybind then W.keybindCommand = self.commandName end end,
+	QuickKeybindButtonOnLeave = function() W.keybindCommand = nil end,
+	QuickKeybindButtonOnClick = function(_, button)
+		if W.quickKeybind and button ~= "LeftButton" and button ~= "RightButton" then W.keybindButton = button end
+	end,
+	DoModeChange = function(self, on) self.keybindLook = on end,
+	UpdateMouseWheelHandler = function() end,
+}
+local registry = {}
+EventRegistry = {}
+function EventRegistry:RegisterCallback(event, fn, owner)
+	registry[event] = registry[event] or {}
+	table.insert(registry[event], { fn, owner })
+end
+function fireRegistry(event)
+	for _, c in ipairs(registry[event] or {}) do c[1](c[2]) end
+end
+QuickKeybindFrame = newFrame("QuickKeybindFrame")
+QuickKeybindFrame.shown = false
+
 -- a named point of a frame, in UIParent units (nil when the frame has no position)
 function anchorX(f, point)
 	local l = f:GetLeft()

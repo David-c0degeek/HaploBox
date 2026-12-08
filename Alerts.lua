@@ -7,6 +7,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("alerts", {
 	title = "Leader alerts",
+	help = "Tells the leader when a follower stops following, cannot cast, fills its bags or runs low on ammo.",
 	defaults = {
 		alertOnFollowStart = false,  -- leader also gets a (green) message when a follower starts following
 		relayErrors        = true,   -- followers send cast errors to the leader

@@ -7,8 +7,10 @@
 local HB = HaploBox
 local S = HB.Style
 
-local Tips = HB.NewModule("itemowners", { title = "Item owners on tooltips" })
-local Search = HB.NewModule("itemsearch", { title = "Item search" })
+local Tips = HB.NewModule("itemowners", { title = "Item owners on tooltips",
+	help = "Item tooltips list which of your characters have the item, and where." })
+local Search = HB.NewModule("itemsearch", { title = "Item search",
+	help = "A window that finds an item by name across all your characters." })
 
 local HEARTHSTONE = 6948
 local MAX_ROWS = 10        -- character lines on a tooltip

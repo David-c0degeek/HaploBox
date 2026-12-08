@@ -3,6 +3,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("questtracker", {
 	title = "Quest tracker",
+	help = "Hides the game's quest tracker.",
 	defaults = {
 		hideQuestTracker = true,  -- hide Blizzard's quest tracker (objective tracker)
 	},

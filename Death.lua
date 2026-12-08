@@ -4,7 +4,8 @@
 -- scripts on Blizzard's shared popup frames.
 local HB = HaploBox
 
-local M = HB.NewModule("death", { title = "Team death controls" })
+local M = HB.NewModule("death", { title = "Team death controls",
+	help = "Release team and Rezz team buttons for the leader when the team dies." })
 
 -- One-shot requests: a toon that is not ready waits for another click.
 -- Never queue a resurrection for later or accept spirit-healer penalties.

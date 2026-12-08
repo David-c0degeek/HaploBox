@@ -91,6 +91,7 @@ end
 
 local M = HB.NewModule("actionbars", {
 	title = "Action bars",
+	help = "Your own action bars in place of the game's: the same actions and keys, with stance and pet bars.",
 	default = false,
 	defaults = defaults,
 	options = { actionbars = barItems },
@@ -147,7 +148,9 @@ local PAGE_SNIPPET = [[
 -- left to the game, which may aim it at an enemy); the focus-cast modifier, or a friendly
 -- mouseover while mouseover casting applies (its modifier held, or none set), still picks
 -- the unit. The action is read at the click, so a change in combat counts at once.
+-- While the game's quick keybind mode is open a click casts nothing, as on the game's bars.
 local SELF_CAST_SNIPPET = [[
+	if owner:GetAttribute("hb-keybind") then return false end
 	local id = self:GetID()
 	local slot = self:GetAttribute("action")
 	if id > 0 then slot = id + ((tonumber(owner:GetAttribute("actionpage")) or 1) - 1) * 12 end
@@ -379,6 +382,43 @@ local function petReceive(b)
 	paint(b)
 end
 
+-- The game's quick keybind mode (/kb, or its button in the key binding settings) binds the
+-- hovered button's commandName, the game's own command (ACTIONBUTTON1, ...), so the key
+-- lands where bindBar already reads it. The stance and pet templates are the game's quick
+-- keybind buttons; an action button gets the same mixin and highlight without that
+-- template, whose scripts would replace the flyout template's.
+local function quickKeybind(b)
+	Mixin(b, QuickKeybindButtonTemplateMixin)
+	local hl = b:CreateTexture(nil, "OVERLAY")
+	hl:SetAllPoints()
+	hl:SetAtlas("UI-HUD-ActionBar-IconFrame-Mouseover")
+	hl:SetBlendMode("ADD")
+	hl:SetAlpha(0.4)
+	hl:Hide()
+	b.QuickKeybindHighlightTexture = hl
+	b:HookScript("OnEnter", b.QuickKeybindButtonOnEnter)
+	b:HookScript("OnLeave", b.QuickKeybindButtonOnLeave)
+	-- a mouse button other than left or right binds, as on the game's buttons
+	b:SetScript("PreClick", b.QuickKeybindButtonOnClick)
+end
+
+-- The mode's look on every button, and the action bars' click block, from the live mode;
+-- the block is a protected attribute, so in combat it waits for combat's end and reads
+-- the mode again then.
+local function syncKeybind()
+	if InCombatLockdown() then HB.AfterCombat("actionbarKeybind", syncKeybind) return end
+	local on = KeybindFrames_InQuickKeybindMode() and true or false
+	for _, bar in pairs(bars) do
+		if not bar.def.kind then bar:SetAttribute("hb-keybind", on or nil) end
+		if bar.def.kind ~= "vehicle" then
+			for _, b in ipairs(bar.buttons) do
+				b:DoModeChange(on)
+				b:UpdateMouseWheelHandler()
+			end
+		end
+	end
+end
+
 -- The game's stance or pet button, its clicks the game's own. The pet button's own events
 -- go (Bartender4 does the same): HaploBox paints it.
 local function makeSmallButton(bar, i)
@@ -386,6 +426,7 @@ local function makeSmallButton(bar, i)
 	local b = CreateFrame("CheckButton", "HaploBoxAction" .. bar.def.id .. i, bar, KINDS[kind].template)
 	b.header = bar
 	b:SetID(i)
+	b.commandName = bar.def.bind .. i
 	b.count, b.hotkey = b.Count, b.HotKey
 	S.TextShadow(b.hotkey, true)
 	if kind == "pet" then
@@ -439,6 +480,8 @@ local function makeButton(bar, i)
 	if bar.def.kind then return makeSmallButton(bar, i) end
 	local b = CreateFrame("CheckButton", "HaploBoxAction" .. bar.def.id .. i, bar, KINDS.action.template)
 	b.header = bar   -- not "bar": the game's template reads that field as one of its own bars
+	b.commandName = bar.def.bind .. i
+	quickKeybind(b)
 	b:SetAttribute("flyoutDirection", "UP")
 	b:SetAttribute("type", "action")
 	-- as the game's own buttons: the self-cast, focus-cast and mouseover-cast modifiers
@@ -487,6 +530,7 @@ local function buildBar(def)
 		end)
 	end
 	bars[def.id] = bar
+	syncKeybind()
 	return bar
 end
 
@@ -675,6 +719,16 @@ function M:OnEnable()
 		for _, bar in pairs(bars) do placeBar(bar) end
 	end)
 	for _, def in ipairs(BARS) do HB.Unlock.Register("actionbar-" .. def.id, element(def)) end
+	EventRegistry:RegisterCallback("QuickKeybindFrame.QuickKeybindModeEnabled", syncKeybind, M)
+	EventRegistry:RegisterCallback("QuickKeybindFrame.QuickKeybindModeDisabled", syncKeybind, M)
+	-- /kb (and /hb kb) opens the game's quick keybind mode, as Bartender4's /kb opens its own
+	local function openKeybind()
+		if InCombatLockdown() then HB.print("quick keybind mode: not in combat") return end
+		QuickKeybindFrame:Show()
+	end
+	SLASH_HAPLOBOXKB1 = "/kb"
+	SlashCmdList.HAPLOBOXKB = openKeybind
+	self:RegisterSlash("kb", openKeybind, "(or /kb) - the game's quick keybind mode: hover a button, press a key")
 	if not microHooked and MicroMenu and MicroMenu.OverrideMicroMenuPosition then
 		microHooked = true
 		hooksecurefunc(MicroMenu, "OverrideMicroMenuPosition", keepMicroMenu)

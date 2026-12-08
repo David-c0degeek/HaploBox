@@ -19,6 +19,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("dispels", {
 	title = "Dispels (team row colours and the decurse bar)",
+	help = "Team rows show what you can dispel, and a decurse bar gives one button per teammate.",
 	defaults = {
 		dispelRows = true,   -- colour team rows by the effects I can remove
 		decurseBar = true,   -- the decurse bar, when I know a cure

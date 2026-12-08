@@ -14,6 +14,7 @@ local pieces = HB.NewAssembler({ ordered = true })
 
 local M = HB.NewModule("whispers", {
 	title = "Whispers",
+	help = "Followers pass whispers on to the leader, who can answer through them.",
 	defaults = {
 		forwardWhispers = true,  -- followers: forward whispers from outside the team to the leader
 		relayReplies    = true,  -- followers: pass the leader's replies on to the last whisperer

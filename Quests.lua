@@ -12,6 +12,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("quests", {
 	title = "Quests",
+	help = "Share quests with the team, accept shared ones, and abandon a quest on every toon.",
 	defaults = {
 		autoAcceptShared    = true,     -- accept quests that a team member shares
 		autoShareQuests     = "leader", -- "leader", "all" or "off"

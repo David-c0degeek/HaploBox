@@ -306,3 +306,14 @@ test("team frame switched off: no frame, no aura windows, the rest keeps working
 	eq(HB.Test.UnlockMover("buffs"), nil, "no aura window movers")
 	HB.Unlock.Close()
 end)
+
+test("every part says in one line what it does, under its switch", function()
+	login({}, standardTeam("Haplo"))
+	for _, m in ipairs(HB.modules) do
+		assert(type(m.help) == "string" and m.help ~= "", m.id .. " has no help line")
+	end
+	HB.OpenOptions("modules")
+	local row = HB.Test.SettingControls["module:loot"][1]:GetParent()
+	eq(row.about.text, HB.GetModule("loot").help, "the parts list shows it under the switch")
+	eq(row.help, HB.GetModule("loot").help, "and in the row's tooltip")
+end)

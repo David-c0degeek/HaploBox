@@ -7,6 +7,7 @@ local secret = HB.secret
 
 local M = HB.NewModule("pets", {
 	title = "Pets",
+	help = "Hunter pet happiness and missing pets, on the team frame and for the leader.",
 	defaults = {
 		teamShowPets = true,  -- team frame: hunter pet happiness, and a mark for a missing or dead pet
 		petAlert = true,      -- leader: message when a pet gets hungry, unhappy, dies or is missing

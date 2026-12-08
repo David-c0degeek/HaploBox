@@ -18,6 +18,7 @@ local HB = HaploBox
 -- Off by default: not yet checked in the game (owner).
 local M = HB.NewModule("nodes", {
 	title = "Gathering nodes",
+	help = "Herbs and ore your followers point at show on the leader's minimap.",
 	default = false,
 	defaults = {
 		nodeShare = true,   -- followers: send gathering nodes I hover or gather to the leader

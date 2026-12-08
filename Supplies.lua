@@ -42,6 +42,7 @@ end
 
 local M = HB.NewModule("supplies", {
 	title = "Water, food and healthstones",
+	help = "Each toon's water, food and healthstones, with a low-stock warning for the leader.",
 	defaults = DEFAULTS,
 	options = {
 		frame = {

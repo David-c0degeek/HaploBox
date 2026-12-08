@@ -7,7 +7,8 @@
 -- a secure mixin and is left alone.
 local HB = HaploBox
 
-local M = HB.NewModule("tooltips", { title = "Tooltip look" })
+local M = HB.NewModule("tooltips", { title = "Tooltip look",
+	help = "The game's tooltips in the HaploBox look, with class-coloured names." })
 
 -- the comparison tooltips next to a linked item are ItemRefShoppingTooltip1/2
 local TIPS = { GameTooltip = true, ItemRefTooltip = true, ShoppingTooltip1 = true, ShoppingTooltip2 = true,

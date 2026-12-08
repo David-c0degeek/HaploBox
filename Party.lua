@@ -8,6 +8,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("teamframe", {
 	title = "Team frame",
+	help = "One row per team member: health, power, follow status, level, bags and gold.",
 	defaults = {
 		teamFrame           = "auto", -- team frame on this toon: "auto" (only if it is the leader), "show" or "hide"
 		partyFrameSolo      = false,  -- also show it when not in a group

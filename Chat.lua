@@ -16,6 +16,7 @@ local secret = HB.secret
 
 local M = HB.NewModule("chat", {
 	title = "Chat",
+	help = "The game's chat windows in the HaploBox look, with no fade, a copy window and more.",
 	default = false,
 	defaults = { chatSkin = true, chatButtons = true, chatNoFade = true, chatNoSticky = true,
 		chatArrows = true, chatEditTop = false, chatCopy = true, chatHistory = true },

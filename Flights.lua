@@ -4,6 +4,7 @@ local Kit = HB.Kit
 
 local M = HB.NewModule("flights", {
 	title = "Flights",
+	help = "Followers take the leader's flight, and a bar counts the flight down.",
 	defaults = {
 		followFlights = true,  -- followers: fly to the leader's flight destination when their flight map opens
 		flightBar = true,

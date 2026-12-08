@@ -18,6 +18,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("heals", {
 	title = "Incoming heals from the team",
+	help = "Heals on the way from the team's own healers, shown on the team frame.",
 	defaults = {
 		teamSendHeals = true,  -- announce my own heals to the team for their health bars (estimates)
 	},

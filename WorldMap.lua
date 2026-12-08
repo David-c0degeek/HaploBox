@@ -8,6 +8,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("worldmap", {
 	title = "World map",
+	help = "Coordinates on the world map, no fade while moving, and a map you can move and scale.",
 	default = false,
 	defaults = { wmCoords = false, wmNoFade = false, wmMove = false, wmScale = "1" },
 	options = {

@@ -15,6 +15,7 @@ local MINROWS, MAXROWS, MINW, MAXW = B.minRows, B.maxRows, B.minW, B.maxW
 
 local M = HB.NewModule("meters", {
 	title = "Meters (damage, healing, deaths, threat)",
+	help = "Small windows with damage, healing, deaths and threat.",
 	defaults = {
 		meterWindows = "1",   -- how many windows, main game window only
 		meterKind1 = "damage", meterKind2 = "healing", meterKind3 = "threat",

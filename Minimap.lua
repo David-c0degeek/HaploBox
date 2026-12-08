@@ -69,6 +69,7 @@ end
 
 local M = HB.NewModule("minimap", {
 	title = "Minimap",
+	help = "A square minimap with clock, zone, coordinates, system buttons and an info row.",
 	default = false,
 	defaults = defaults,
 	options = { screen = options },

@@ -6,7 +6,8 @@
 -- part writes nothing there.
 local HB = HaploBox
 
-local M = HB.NewModule("items", { title = "Item data" })
+local M = HB.NewModule("items", { title = "Item data",
+	help = "Each character records its bags, bank, mail and gold, for the bag window and item search." })
 
 local FORMAT = 1
 local DELAY = 0.2   -- events in a burst make one scan

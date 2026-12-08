@@ -16,6 +16,7 @@ local S = HB.Style
 
 local M = HB.NewModule("cheapest", {
 	title = "Delete cheapest item",
+	help = "A window that lists your cheapest bag items, to delete one when the bags are full.",
 	default = false,
 	defaults = {
 		cheapestOnLoot = true,   -- open when the bags are full while looting

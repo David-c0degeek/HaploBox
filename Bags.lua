@@ -22,6 +22,7 @@ local S = HB.Style
 
 local M = HB.NewModule("bags", {
 	title = "Bag window",
+	help = "One window for your bags and one for the bank, plus an offline view of your other characters.",
 	default = false,
 	defaults = {
 		bagColumns = "10",  -- slots per row in the bag and bank windows

@@ -667,3 +667,72 @@ test("a macro shows its name on the button, as the game's buttons do", function(
 	fire("ACTIONBAR_SLOT_CHANGED", 1)
 	eq(b.name.text, "", "emptied: gone")
 end)
+
+-- the game's quick keybind mode: each button names the game's command for its keys
+local function hover(b) for _, fn in ipairs((b.hooks or {}).OnEnter or {}) do fn(b) end end
+local function keybindMode(on)
+	W.quickKeybind = on
+	fireRegistry(on and "QuickKeybindFrame.QuickKeybindModeEnabled" or "QuickKeybindFrame.QuickKeybindModeDisabled")
+end
+
+test("quick keybind mode binds the game's command of the hovered button", function()
+	start()
+	eq(btn("main", 1).commandName, "ACTIONBUTTON1", "main bar: the game's action button keys")
+	eq(btn("bottomleft", 3).commandName, "MULTIACTIONBAR1BUTTON3", "a fixed bar: its game bar's keys")
+	eq(btn("stance", 2).commandName, "SHAPESHIFTBUTTON2", "stance bar")
+	eq(btn("pet", 4).commandName, "BONUSACTIONBUTTON4", "pet bar")
+	hover(btn("main", 1))
+	eq(W.keybindCommand, nil, "outside the mode a hover selects nothing")
+	keybindMode(true)
+	hover(btn("bottomleft", 3))
+	eq(W.keybindCommand, "MULTIACTIONBAR1BUTTON3", "a hover in the mode selects the command")
+	btn("main", 1).scripts.PreClick(btn("main", 1), "Button4", true)
+	eq(W.keybindButton, "Button4", "a mouse button is passed on to bind")
+	eq(btn("main", 1).keybindLook and btn("stance", 1).keybindLook and btn("pet", 1).keybindLook, true,
+		"every bar shows the mode")
+	eq(runClickWrap(btn("main", 1)), false, "a click in the mode casts nothing")
+	eq(runClickWrap(btn("bottomleft", 1)), false, "on every action bar")
+	keybindMode(false)
+	eq(btn("main", 1).keybindLook, false, "the mode's look goes")
+	assert(runClickWrap(btn("main", 1)) ~= false, "after the mode a click casts again")
+end)
+
+test("quick keybind mode closed in combat: the click block goes when combat ends", function()
+	start()
+	keybindMode(true)
+	W.combat = true
+	keybindMode(false)
+	eq(runClickWrap(btn("main", 1)), false, "the block is protected: it stays in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	assert(runClickWrap(btn("main", 1)) ~= false, "after combat a click casts again")
+	eq(btn("main", 1).keybindLook, false, "and the look is gone")
+end)
+
+test("bars made while quick keybind mode is open take the mode", function()
+	W.quickKeybind = true
+	start()
+	eq(runClickWrap(btn("main", 1)), false, "a new bar blocks clicks in the mode")
+	eq(btn("main", 1).keybindLook, true, "and shows it")
+end)
+
+test("/kb opens the game's quick keybind mode, not in combat", function()
+	start()
+	SlashCmdList.HAPLOBOXKB()
+	eq(QuickKeybindFrame:IsShown(), true, "/kb opens it")
+	QuickKeybindFrame:Hide()
+	W.combat = true
+	SlashCmdList.HAPLOBOXKB()
+	eq(QuickKeybindFrame:IsShown(), false, "not in combat")
+	assert(printedMatching("not in combat") > 0, "says why")
+	W.combat = false
+	SlashCmdList.HAPLOBOX("kb")
+	eq(QuickKeybindFrame:IsShown(), true, "/hb kb opens it too")
+	SlashCmdList.HAPLOBOX("help")
+	assert(printedMatching("/hb kb") > 0, "/hb help lists it")
+end)
+
+test("/kb belongs to the action bars part", function()
+	start({ modules = {} })
+	eq(SlashCmdList.HAPLOBOXKB, nil, "action bars off: no /kb")
+end)

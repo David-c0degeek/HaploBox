@@ -1446,6 +1446,7 @@ local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 -- with HB.NewModule when it loads and does all its work in OnEnable, which runs at
 -- ADDON_LOADED only when the module is on, so a module that is off registers no
 -- events, message kinds or slash words. Switching a module on or off takes a /reload.
+-- Its def gives a title and a help line (what the part does, shown under its switch).
 local modules, moduleById = {}, {}
 local moduleEvents = {}   -- event -> handlers of modules that are on
 local commHandlers = {}   -- message kind -> handler(sender, msg, channel)

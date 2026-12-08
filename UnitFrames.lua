@@ -14,6 +14,7 @@ local C = HB.THEME
 
 local M = HB.NewModule("unitframes", {
 	title = "Unit frames (player, target, target of target, focus)",
+	help = "Player, target, target of target and focus frames in place of the game's.",
 	default = false,
 	defaults = {
 		ufPlayer = true,

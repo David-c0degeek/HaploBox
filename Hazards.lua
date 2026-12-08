@@ -8,6 +8,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("hazards", {
 	title = "Hazard warnings",
+	help = "A sound when you, or a follower, stand in something harmful.",
 	defaults = {
 		hazardSelf = true,        -- a sound when I stand in a hazard
 		hazardFollowers = true,   -- leader: a sound when a team follower in the party does

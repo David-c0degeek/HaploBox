@@ -7,6 +7,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("interface", {
 	title = "Interface and camera",
+	help = "The game's own settings the same on every toon: Edit Mode layout, error text, tooltips, camera.",
 	default = false,
 	defaults = { uiLayout = "", hideErrors = true, tipAnchor = "game", cameraFar = true },
 	options = {

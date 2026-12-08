@@ -6,6 +6,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("vendor", {
 	title = "Vendor, summon and trainer",
+	help = "Sells grey items, repairs, accepts summons and adds Train all at trainers.",
 	default = false,
 	defaults = { vendorSell = true, vendorRepair = true, vendorGuildRepair = true, vendorKeep = "",
 		autoSummon = false, trainAll = true },

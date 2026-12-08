@@ -713,10 +713,11 @@ local function profileSection(pane, width, refreshers)
 		.. "The same in every profile: frame positions and sizes (one layout for the main window and one per role for small windows; edit them in unlock mode), spell macros, profile picks and roles, the main window setting, the team frame view and trade amounts. Not in combat.")
 end
 
--- A part's on/off switch; a change takes effect at the next /reload. text: the row's
--- label (the part's title by default).
+-- A part's on/off switch, with what the part does in a line under it; a change takes
+-- effect at the next /reload. text: the row's label (the part's title by default).
 local function moduleSwitch(parent, m, y, width, refreshers, text)
 	local row = settingRow(parent, y, width, 26, 34)
+	row.tip, row.help = m.title or m.id, m.help
 	local t = UI.Toggle(row)
 	t:SetPoint("RIGHT", -8, 0)
 	t:SetScript("OnClick", function(self)
@@ -732,7 +733,14 @@ local function moduleSwitch(parent, m, y, width, refreshers, text)
 		row.label:SetText((text or m.title or m.id) .. (m.default and "" or " |cff888888(off by default)|r")
 			.. (on ~= m.enabled and " |cffffaa00(after /reload)|r" or ""))
 	end
-	return y - 28
+	-- under the row, in the row's own frame
+	local about = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
+	about:SetPoint("TOPLEFT", 8, -24)
+	about:SetWidth(width - 16)
+	about:SetJustifyH("LEFT")
+	about:SetText(m.help)
+	row.about = about
+	return y - 32 - math.ceil(about:GetStringHeight() or 12)
 end
 
 -- One switch per part.
@@ -913,7 +921,7 @@ local function searchItems(query)
 	end
 	for _, page in ipairs(pages or HB.SettingPages()) do
 		if page.module then
-			consider(page, nil, { "module:" .. page.module.id, "module", page.title .. ": on or off" })
+			consider(page, nil, { "module:" .. page.module.id, "module", page.title .. ": on or off", help = page.module.help })
 			for _, g in ipairs(page.groups) do
 				for _, it in ipairs(g.items) do consider(page, g.sec.title, it) end
 			end

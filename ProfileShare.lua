@@ -11,6 +11,7 @@ local P = HB.Profiles
 
 local M = HB.NewModule("profileshare", {
 	title = "Profile sharing",
+	help = "Send your profiles and frame layouts to the other toons.",
 	defaults = { acceptSharedProfiles = true },
 	options = { profiles = {
 		{ "acceptSharedProfiles", "toggle", "Take profiles that team members send",

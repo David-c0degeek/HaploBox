@@ -10,6 +10,7 @@ local Kit = HB.Kit
 
 local M = HB.NewModule("mapbuttons", {
 	title = "Minimap button bag",
+	help = "Other addons' minimap buttons gathered behind one button.",
 	default = false,
 	defaults = { mbPerRow = 6 },
 	options = {

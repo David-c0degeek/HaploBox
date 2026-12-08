@@ -5,6 +5,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("gossip", {
 	title = "Vendor gossip",
+	help = "Talking to a vendor opens its goods at once. Hold Shift to talk instead.",
 	defaults = {
 		autoVendorGossip = true,  -- pick "Let me browse your goods" by itself
 	},

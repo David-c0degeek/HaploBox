@@ -8,6 +8,7 @@ local Kit = HB.Kit
 
 local M = HB.NewModule("castbars", {
 	title = "Cast bars (player, target, focus)",
+	help = "Cast bars for you, your target and your focus in place of the game's.",
 	default = false,
 	defaults = {
 		cbPlayer = true,
