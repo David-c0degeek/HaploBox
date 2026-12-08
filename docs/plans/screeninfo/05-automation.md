@@ -18,8 +18,14 @@ Sell junk, repair (guild funds first when allowed), accept a summon out of comba
 
 ## Hindsight checkpoint
 - [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Verdict is `CLOSE`
+
+**Keep:** junk sold at a pace that stops on a closed vendor or an error; guild repair first; Shift skips the visit; the loot prompts confirmed only for this toon's own click (D004), the sell and mail prompts left asking; summons only out of combat and when teleporting is allowed; Train all within the money; the gossip auto-pick (flight master added by the owner, 1fd9019) makes no pick when two kinds qualify.
+**Fix before closing:** none. Verification: python tests/run.py 1340/1340, lint 0 at a3ddbbc; owner check 05.3 passed 2026-12-08.
+**Record:** no pre-mortem for this subject; nothing new to record.
+**Risk:** the loot confirmation pairs a prompt with the game's own loot window and roll buttons (LootFrame fields, GroupLootFrame clicks); a client change there makes the prompts ask again (safe side), not confirm the wrong one.
+**Verdict:** CLOSE
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
@@ -28,3 +34,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-08, 3, 05.2 loot prompts: Loot.lua lootConfirm (off by default): each LootSlot/RollOnLoot call (anyone's) is delimited by a post-hook pairing it with the question it raised; only when the game's loot window (LootFrame.ItemLooted, LootFrame.selectedSlot) or roll button (OnClick post-hooks on GroupLootFrame1-4, same kind) reports its click right after that call, or HaploBox's faster loot pass is the caller, is the question this toon's own; a newer question with Shift held drops a pending answer; a click that raised no question authorises nothing; a slot's question belongs to its loot window (session ends at LOOT_CLOSED); LOOT_BIND_CONFIRM (loot window open) and CONFIRM_LOOT_ROLL (same roll kind) answered a frame later (the events can fire inside the call, before the post-hook) that one question hidden (StaticPopup_Hide with its slot or roll id); Shift skips; sell and mail prompts untouched (05.0). compliance.md row, README loot bullet. Tests: 9 in tests/test_loot.lua with the question raised inside the call (other addons' calls, quiet clicks, same-frame reverse order, roll kind, closed window, Shift, switch off, faster loot before LOOT_OPENED). Codex rounds #563-#566.
 - 2026-12-08, sweep, Hindsight (sweep box): touched-files cleanup sweep over the subject's files (exported HB.* names and test seams checked repo-wide: every one has a caller, Bindings.xml included; luacheck 0 unused); duplicates found and merged: the trim pattern (7 copies -> HB.Trim in Core) and minutes:seconds (Meters, Flights -> HB.MinSec); code-rules row. Captain Hindsight review waits for the owner check.
 - 2026-12-08, owner check, 05.3: owner in game: automation works. Docs only.
+- 2026-12-08, close-out, Hindsight: Captain Hindsight review recorded, verdict CLOSE. Docs only.
