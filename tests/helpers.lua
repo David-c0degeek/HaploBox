@@ -37,7 +37,7 @@ HB = HaploBox
 LAYOUT_KEYS = { "partyPos", "leadPos", "decursePos", "auraPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH", "teamRaidW", "teamRaidH",
 	"teamSimpleW", "teamSimpleH", "meterPos1", "meterPos2", "meterPos3", "meterW1", "meterW2", "meterW3",
 	"meterRows1", "meterRows2", "meterRows3", "meterDock1", "meterDock2", "meterDock3", "partyScale", "decurseSize", "decurseVertical", "bagsPos", "bankPos", "itemSearchPos", "cheapestPos", "loadoutPos",
-	"ufPlayerPos", "ufTargetPos", "ufTargetTargetPos", "ufFocusPos", "buffsPos", "debuffsPos", "xpBarPos", "repBarPos", "ufResourcesPos", "minimapPos", "minimapSize",
+	"ufPlayerPos", "ufTargetPos", "ufTargetTargetPos", "ufFocusPos", "buffsPos", "debuffsPos", "xpBarPos", "repBarPos", "flightBarPos", "ufResourcesPos", "minimapPos", "minimapSize",
 	"abPosmain", "abPosbottomleft", "abPosbottomright", "abPosright", "abPosleft", "abPosbar5", "abPosbar6", "abPosbar7", "abPosstance", "abPospet", "abPosvehicle" }
 function login(db, team)
 	-- tests written before the starter profiles per role: none unless asked for

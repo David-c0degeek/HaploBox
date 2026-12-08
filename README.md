@@ -220,7 +220,7 @@ Forwarded whispers and replies go privately between the follower and the leader,
 - **Roles:** each character sets its own party role (tank, healer or damage) and its group finder roles from its team role, answers role polls and answers group finder role checks.
 - **Abandoning quests:** when the leader abandons a quest, a popup asks whether the followers should abandon it too. **Yes** asks every follower to abandon it; **No** leaves the followers alone. A follower abandons only a quest it has, only when its own leader asks, and only with **Abandon a quest when the leader asks** on. The leader's chat lists who abandoned it and who did not have it. Both settings are on the **Quests** page in the settings.
 - **Quest tracker:** Blizzard's quest tracker is hidden, which keeps five screens tidy. Turn it back on with `/hb tracker` or in the settings.
-- **Flights:** when the leader takes a flight, each follower flies to the same place as soon as it opens its own flight map (within 2 minutes). Followers that do not know that flight path get a message instead.
+- **Flights:** when the leader takes a flight, each follower flies to the same place as soon as it opens its own flight map (within 2 minutes). Followers that do not know that flight path get a message instead. **Flight timer bar** (on; **Settings > Quests & travel**): on a flight you took from a flight master, a bar counts down the time this character took for that route the last time; the first flight of a route counts up, and its time is kept when the flight ends by itself (not when cut short or after dying on the way). Move it in unlock mode. Not yet checked in the game.
 - **Optional:** followers leave the group when the leader leaves.
 - **Vendor, summon and trainer** (a part of its own, off by default; **Settings > Vendor & trainer**): opening a vendor sells your grey items that have a price (one at a time, stopping when you close the vendor or the game refuses one; item IDs on **Grey items never sold** stay) and repairs everything, from guild funds first when the guild allows it and has the money; hold Shift as the vendor opens to do neither. A chat line says what was sold and repaired. **Accept summons** (off by default) accepts a summon from anyone as soon as you are out of combat and able to teleport. Trainers get a **Train all** button that learns every skill you can afford. Each has its own switch. Not yet checked in the game.
 
@@ -256,7 +256,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 |---|---|---|
 | Whispers | followers forward whispers to the leader; `/hb r` answers | on |
 | Leader alerts | follow alerts, followers' cast errors, full bags, low ammo, a team member's level-up (on every team client) | on |
-| Flights | followers fly where the leader flew | on |
+| Flights | followers fly where the leader flew; a flight timer bar | on |
 | Free-for-all loot | free for all for the team, group loot with outsiders; `/hb ffa`; faster auto loot takes everything at once; an auto loot with full bags takes what fits and closes the loot window | on |
 | Team death controls | Release team and Rezz team buttons on the leader | on |
 | Team frame | the team frame, Mini Heal, buff and debuff windows, quick settings | on |
