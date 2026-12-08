@@ -30,6 +30,7 @@ local function blizzard()
 	CloseAllBags = function() W.open = false ContainerFrame1:Hide() end
 	OpenAllBags = function() W.open = true ContainerFrame1:Show() end
 	BankFrame = realCreate("Frame", "BankFrame", UIParent)
+	BagsBar = realCreate("Frame", "BagsBar", UIParent)
 	C_Bank = {
 		CanViewBank = function(t) return t == Enum.BankType.Account and W.accountBank end,
 		CloseBankFrame = function() W.bankClosedBy = "addon" end,
@@ -689,4 +690,114 @@ test("the bag window's Find button opens the item search", function()
 	assert(bags.findButton, "Find button with the item search on")
 	bags.findButton.scripts.OnClick(bags.findButton)
 	assert(HB.Test.ItemSearch():IsShown(), "item search shown")
+end)
+
+test("bag bar: the game's put away, HaploBox's hidden until /hb bagbar, bottom right; no minimap part needed", function()
+	forever()
+	eq(HB.Kit.IsParked(BagsBar), true, "the game's bag bar put away")
+	local bar = HaploBoxBagBar
+	eq(bar:IsShown(), false, "hidden at first")
+	eq(bar.point[1] .. "," .. bar.point[3] .. "," .. bar.point[4] .. "," .. bar.point[5], "BOTTOMRIGHT,BOTTOMRIGHT,-4,4", "bottom right")
+	SlashCmdList.HAPLOBOX("bagbar")
+	eq(bar:IsShown(), true, "shown by /hb bagbar")
+	eq(#bar.strip.buttons, 5, "the four bags and the reagent bag beside the backpack")
+	eq(bar.keyring, nil, "no keyring where the game offers none")
+	bar.pack.scripts.OnClick(bar.pack)
+	eq(W.open, true, "the backpack button opens the bags")
+	SlashCmdList.HAPLOBOX("bagbar")
+	eq(bar:IsShown(), false, "hidden again")
+end)
+
+test("bag bar switched off: the game's bar back, HaploBox's hidden, /hb bagbar says so; on again puts it away", function()
+	forever()
+	SlashCmdList.HAPLOBOX("bagbar")
+	HB.SetOption("bagBar", false)
+	eq(HB.Kit.IsParked(BagsBar), false, "the game's bag bar back")
+	eq(BagsBar:GetParent(), UIParent, "where it was")
+	eq(HaploBoxBagBar:IsShown(), false, "HaploBox's hidden")
+	SlashCmdList.HAPLOBOX("bagbar")
+	eq(HaploBoxBagBar:IsShown(), false, "not shown while off")
+	eq(printedMatching("the bag bar is off"), 1, "says so")
+	UIParent:SetSize(1600, 896)
+	HB.Unlock.Open()
+	eq(HaploBoxBagBar:IsShown(), false, "unlock mode shows only its mover while it is off")
+	assert(HB.Test.UnlockMover("bagbar"), "a mover to place it before switching it on")
+	HB.SetOption("bagBar", true)
+	eq(HB.Kit.IsParked(BagsBar), true, "put away again")
+	HB.SetOption("bagBar", false)
+	eq(HaploBoxBagBar:IsShown(), false, "switched off while unlocked: hidden")
+	HB.Unlock.Close()
+	eq(HaploBoxBagBar:IsShown(), false, "still hidden after unlock mode")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("bag bar off from the start: the same as switched off later", function()
+	UIParent:SetSize(1600, 896)
+	forever({ modules = { bags = true }, bagBar = false })
+	eq(HB.Kit.IsParked(BagsBar), false, "the game's bag bar stays")
+	HB.Unlock.Open()
+	eq(HaploBoxBagBar:IsShown(), false, "unlock mode shows only its mover")
+	assert(HB.Test.UnlockMover("bagbar"), "its mover")
+	HB.Unlock.Close()
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("bag bar: the button beside the minimap shows with it and toggles it", function()
+	forever({ modules = { bags = true, minimap = true } })
+	local b = HB.Test.MinimapSystemButton("BagBar")
+	assert(b and b:IsShown(), "the bag bar button beside the minimap")
+	eq(b.normalTex.texture, "Interface\\AddOns\\HaploBox\\Media\\system-bagbar", "its own icon")
+	b.scripts.PostClick(b)
+	eq(HaploBoxBagBar:IsShown(), true, "a click shows the bar")
+	b.scripts.PostClick(b)
+	eq(HaploBoxBagBar:IsShown(), false, "another hides it")
+	HB.SetOption("bagBar", false)
+	eq(b:IsShown(), false, "no button while the bag bar is off")
+	HB.SetOption("bagBar", true)
+	eq(b:IsShown(), true, "back when it is on again")
+end)
+
+test("bag bar: without the Bag window part the game's bar stays and the minimap has no button for it", function()
+	forever({ modules = { minimap = true } })
+	eq(HB.Kit.IsParked(BagsBar), false, "the game's bag bar stays")
+	eq(HB.Test.MinimapSystemButton("BagBar"), nil, "no button")
+	eq(HaploBoxBagBar, nil, "no HaploBox bar")
+end)
+
+test("bag bar: unlock mode shows it and moves it; the place stays in the layout", function()
+	UIParent:SetSize(1600, 896)
+	forever()
+	HB.Unlock.Open()
+	eq(HaploBoxBagBar:IsShown(), true, "shown while unlocked")
+	local m = HB.Test.UnlockMover("bagbar")
+	m.scripts.OnDragStart(m)
+	m:ClearAllPoints()
+	m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 400, 300)
+	m.scripts.OnDragStop(m)
+	local p = HB.layout.bagBarPos
+	eq(p[1], 400, "kept as a corner")
+	HB.Unlock.Close()
+	eq(HaploBoxBagBar:IsShown(), false, "hidden again")
+	eq(HaploBoxBagBar.point[4] .. "," .. HaploBoxBagBar.point[5], p[1] .. "," .. p[2], "at its new place")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("bag bar: the keyring where the game offers it; a click opens it or puts the held key on it", function()
+	C_ActionBar = C_ActionBar or {}
+	local had = C_ActionBar.ShouldShowKeyring
+	C_ActionBar.ShouldShowKeyring = function() return true end
+	local did = {}
+	ToggleBag = function(bag) did[#did + 1] = "open" .. bag end
+	PutKeyInKeyRing = function() did[#did + 1] = "put" end
+	forever()
+	local k = HaploBoxBagBar.keyring
+	assert(k, "a keyring button")
+	eq(HaploBoxBagBar.width, 5 + 34 * 7 + 1, "the bar fits it")
+	k.scripts.OnClick(k)
+	CursorHasItem = function() return true end
+	k.scripts.OnClick(k)
+	k.scripts.OnReceiveDrag(k)
+	eq(table.concat(did, ","), "open-1,put,put", "opens the keyring, puts held keys on it")
+	CursorHasItem, ToggleBag, PutKeyInKeyRing = nil, nil, nil
+	C_ActionBar.ShouldShowKeyring = had
 end)

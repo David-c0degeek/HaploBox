@@ -19,7 +19,9 @@ local SYSTEM = {
 	{ "HousingMicroButton", "Housing" }, { "GuildMicroButton", "Guild and communities" },
 	{ "LFDMicroButton", "Group finder" }, { "CollectionsMicroButton", "Collections" },
 	{ "EJMicroButton", "Adventure guide" }, { "HelpMicroButton", "Help", off = true },
-	{ "StoreMicroButton", "Shop", off = true }, { "MainMenuMicroButton", "Game menu", own = true },
+	{ "StoreMicroButton", "Shop", off = true },
+	{ "BagBar", "Bag bar", toggle = true, help = "Shows or hides HaploBox's bag bar (with the Bag window part and its bag bar on)." },
+	{ "MainMenuMicroButton", "Game menu", own = true },
 }
 -- the row under the map: each item its own switch; text() is what it shows
 local INFO = {
@@ -64,7 +66,7 @@ for _, s in ipairs(SYSTEM) do
 	local short = s[1]:gsub("MicroButton$", "")
 	s.key, s.icon = "mmSys" .. short, "Interface\\AddOns\\HaploBox\\Media\\system-" .. short:lower()
 	defaults[s.key] = not s.off
-	options[#options + 1] = { s.key, "toggle", s[2] .. " button", help = "With the system buttons on; a button the game does not offer stays away." }
+	options[#options + 1] = { s.key, "toggle", s[2] .. " button", help = s.help or "With the system buttons on; a button the game does not offer stays away." }
 end
 
 local M = HB.NewModule("minimap", {
@@ -120,7 +122,7 @@ end
 -- game's micro buttons).
 local function sysButton(s)
 	if sysButtons[s[1]] then return sysButtons[s[1]] end
-	local game = _G[s[1]]
+	local game = not s.toggle and _G[s[1]] or nil
 	local b = CreateFrame("Button", nil, system, "SecureActionButtonTemplate")
 	b:SetSize(BUTTON, BUTTON)
 	b:RegisterForClicks("AnyUp")
@@ -132,6 +134,8 @@ local function sysButton(s)
 			if InCombatLockdown() or not GameMenuFrame then return end
 			if GameMenuFrame:IsShown() then HideUIPanel(GameMenuFrame) else ShowUIPanel(GameMenuFrame) end
 		end)
+	elseif s.toggle then
+		b:SetScript("PostClick", function() if HB.ToggleBagBar then HB.ToggleBagBar() end end)
 	else
 		b:SetAttribute("type", "macro")
 		b:SetAttribute("macrotext", "/click " .. s[1])
@@ -141,7 +145,7 @@ local function sysButton(s)
 	b:SetHighlightTexture(s.icon, "ADD")
 	b:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		GameTooltip:SetText(game.tooltipText or s[2])
+		GameTooltip:SetText(game and game.tooltipText or s[2])
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -158,8 +162,10 @@ local function layoutSystem(height)
 	local shown = {}
 	for _, s in ipairs(SYSTEM) do
 		local game = _G[s[1]]
-		-- the game gives a button a layoutIndex when it offers it on this character
-		if on and HB.db[s.key] and game and game.layoutIndex then
+		-- the game gives a button a layoutIndex when it offers it on this character; the
+		-- bag bar's button shows while the Bag window part runs its bag bar
+		local offered = s.toggle and HB.BagBarOn and HB.BagBarOn() or not s.toggle and game and game.layoutIndex
+		if on and HB.db[s.key] and offered then
 			shown[#shown + 1] = sysButton(s)
 		elseif sysButtons[s[1]] then
 			sysButtons[s[1]]:Hide()

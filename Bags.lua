@@ -31,6 +31,7 @@ local M = HB.NewModule("bags", {
 		bagGoldTooltip = true,  -- every character's gold when hovering the gold
 		bagSlotColors = true,   -- empty slots tinted by bag kind, set marks, quality edges offline
 		bagItemLevel = true,    -- weapons' and armour's item level on the slot
+		bagBar = true,          -- HaploBox's bag bar in place of the game's
 	},
 	options = {
 		bags = {
@@ -44,6 +45,8 @@ local M = HB.NewModule("bags", {
 			{ "bagGoldTooltip", "toggle", "Every character's gold when hovering the gold" },
 			{ "bagSlotColors", "toggle", "Colour slots: empty slots by bag kind, items in a set, quality edges offline" },
 			{ "bagItemLevel", "toggle", "Item level on weapons and armour" },
+			{ "bagBar", "toggle", "Bag bar in place of the game's",
+				help = "The game's bag bar is put away. HaploBox's (backpack, bags and keyring: click or drag to change bags) shows with the bag bar button beside the minimap or /hb bagbar; bottom right, moved in unlock mode." },
 		},
 	},
 })
@@ -662,8 +665,9 @@ local function bagAction(inv, put)
 		pcall(PickupBagFromSlot, inv)
 	end
 end
-local function makeStrip(w)
-	local strip = CreateFrame("Frame", nil, w)
+-- w: the bag window whose slots a hovered bag dims
+local function makeStrip(parent, w)
+	local strip = CreateFrame("Frame", nil, parent)
 	strip:SetSize(5 * 34, 32)
 	strip.buttons = {}
 	local B = Enum.BagIndex
@@ -791,8 +795,10 @@ local function blizzardBagFrames()
 	return out
 end
 
+local bar   -- the bag bar (below)
 local function refreshShown()
 	for _, w in pairs(windows) do if w:IsShown() then redraw(w) end end
+	if bar and bar:IsShown() then bar.strip:Refresh() end
 end
 local refreshQueued = false
 local function queueRefresh()
@@ -830,6 +836,127 @@ end
 
 HB.RefreshBagWindows = queueRefresh
 
+-- ---------------------------------------------------------------- bag bar
+-- In place of the game's bag bar (BagsBar, put away while this is on): the backpack and
+-- the equipped bags and the keyring in HaploBox's look, hidden until the minimap's bag bar button or
+-- /hb bagbar shows it (to change bags). Bottom right; moved in unlock mode.
+local function barOn() return HB.db.bagBar == true end
+
+local function buildBar()
+	bar = CreateFrame("Frame", "HaploBoxBagBar", UIParent)
+	bar.posKey, bar.defaultPoint = "bagBarPos", { "BOTTOMRIGHT", -4, 4 }
+	bar:SetFrameStrata("MEDIUM")
+	bar:SetClampedToScreen(true)
+	S.Border(bar, nil, "border")
+	local w = windows.Bags
+	local pack = CreateFrame("Button", nil, bar)
+	pack:SetSize(30, 30)
+	pack:SetPoint("LEFT", 5, 0)
+	S.Border(pack, "footer", "unknown")
+	pack.icon = pack:CreateTexture(nil, "ARTWORK")
+	pack.icon:SetPoint("TOPLEFT", 1, -1)
+	pack.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+	pack.icon:SetTexture("Interface\\Buttons\\Button-Backpack-Up")
+	pack:SetScript("OnClick", function() if ToggleAllBags then ToggleAllBags() end end)
+	pack:SetScript("OnEnter", function(self)
+		w.hoverBag = Enum.BagIndex.Backpack
+		applyAlpha(w)
+		local free, total = HB.BagSpace()
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		GameTooltip:SetText("Backpack")
+		if free then GameTooltip:AddLine(free .. "/" .. total .. " free; a click opens your bags", 1, 1, 1) end
+		GameTooltip:Show()
+	end)
+	pack:SetScript("OnLeave", function()
+		w.hoverBag = nil
+		applyAlpha(w)
+		GameTooltip:Hide()
+	end)
+	bar.pack = pack
+	bar.strip = makeStrip(bar, w)
+	bar.strip:SetPoint("LEFT", pack, "RIGHT", 4, 0)
+	bar.strip:Show()
+	local slots = 1 + #bar.strip.buttons
+	-- the keyring, when the game offers it: a click opens it, or puts the held key on it
+	local ring = Enum.BagIndex.Keyring
+	if ring and C_ActionBar and C_ActionBar.ShouldShowKeyring and C_ActionBar.ShouldShowKeyring() then
+		local k = CreateFrame("Button", nil, bar)
+		k:SetSize(30, 30)
+		k:SetPoint("LEFT", 5 + 34 * slots, 0)
+		S.Border(k, "footer", "unknown")
+		k.icon = k:CreateTexture(nil, "ARTWORK")
+		k.icon:SetPoint("TOPLEFT", 1, -1)
+		k.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+		k.icon:SetTexture("Interface\\Icons\\INV_Misc_Key_14")
+		local function putKey() if PutKeyInKeyRing then PutKeyInKeyRing() end end
+		k:SetScript("OnClick", function()
+			if CursorHasItem and CursorHasItem() then putKey() elseif ToggleBag then ToggleBag(ring) end
+		end)
+		k:SetScript("OnReceiveDrag", function() if CursorHasItem and CursorHasItem() then putKey() end end)
+		k:SetScript("OnEnter", function(self)
+			w.hoverBag = ring
+			applyAlpha(w)
+			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+			GameTooltip:SetText(KEYRING or "Keyring")
+			GameTooltip:Show()
+		end)
+		k:SetScript("OnLeave", function()
+			w.hoverBag = nil
+			applyAlpha(w)
+			GameTooltip:Hide()
+		end)
+		bar.keyring = k
+		slots = slots + 1
+	end
+	bar:SetSize(5 + 34 * slots + 1, 40)
+	bar:Hide()
+	HB.Unlock.PlaceWindow(bar)
+	HB.Unlock.Register("bagbar", {
+		title = "Bag bar",
+		frame = function() return bar end,
+		place = function(left, top)
+			HB.layout.bagBarPos = { left, top }
+			HB.Unlock.PlaceWindow(bar)
+		end,
+		reset = function()
+			HB.layout.bagBarPos = nil
+			HB.Unlock.PlaceWindow(bar)
+		end,
+		keys = { "bagBarPos" },
+		apply = function() HB.Unlock.PlaceWindow(bar) end,
+		preview = function(on)
+			-- switched off, only its mover shows: it can be placed before it is switched on
+			if on and barOn() then
+				bar.previewing = not bar:IsShown()
+				bar.strip:Refresh()
+				bar:Show()
+			elseif bar.previewing then
+				bar.previewing = nil
+				bar:Hide()
+			end
+		end,
+	})
+end
+
+-- the setting applied: the game's bar put away or given back, ours hidden when off, and
+-- the minimap's button shown or not
+local function applyBar()
+	HB.Kit.ParkBlizzard(_G.BagsBar, barOn)
+	if not barOn() then
+		bar.previewing = nil
+		bar:Hide()
+	end
+	if HB.UpdateMinimap then HB.UpdateMinimap() end
+end
+
+function HB.ToggleBagBar()
+	if not barOn() then HB.print("the bag bar is off (Settings > Bag window)") return end
+	bar.previewing = nil
+	if bar:IsShown() then bar:Hide() return end
+	bar.strip:Refresh()
+	bar:Show()
+end
+
 HB.Test.BagWindows = function() return windows end
 HB.Test.BagView = function(id, key)
 	windows[id].viewing = key
@@ -865,7 +992,7 @@ function M:OnEnable()
 		bank.closing = nil
 	end)
 	-- the bag strip, opened from the footer
-	bags.strip = makeStrip(bags)
+	bags.strip = makeStrip(bags, bags)
 	bags.stripButton = HB.UI.Button(bags, "Bags", 44, 20)
 	bags.stripButton:SetPoint("RIGHT", bags.sortButton, "LEFT", -4, 0)
 	bags.stripButton:SetScript("OnClick", function()
@@ -912,5 +1039,14 @@ function M:OnEnable()
 	self:RegisterEvent("CURSOR_CHANGED", function() if not (CursorHasItem and CursorHasItem()) then queueRefresh() end end)
 	-- names and levels the game loads later (search, item level, quality edges)
 	self:RegisterCallback("ItemInfoLoaded", queueRefresh)
-	self:RegisterCallback("ProfileChanged", function() for _, w in pairs(windows) do HB.Unlock.PlaceWindow(w) end queueRefresh() end)
+	self:RegisterCallback("ProfileChanged", function()
+		for _, w in pairs(windows) do HB.Unlock.PlaceWindow(w) end
+		if bar then HB.Unlock.PlaceWindow(bar) end
+		queueRefresh()
+	end)
+	HB.BagBarOn = barOn
+	HB.UpdateBagBar = applyBar
+	self:RegisterSlash("bagbar", HB.ToggleBagBar, "- show or hide the bag bar (to change bags)")
+	buildBar()
+	applyBar()
 end

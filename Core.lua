@@ -1813,6 +1813,7 @@ function HB.OptionEffects(key, value)
 	if (key == "dispelRows" or key == "decurseBar" or key == "decurseVertical" or key == "decurseSize" or key == "decurseStopCast") and HB.UpdateDispels then HB.UpdateDispels() end
 	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
 	if key:match("^bag") and key ~= "bagFullAlert" and HB.RefreshBagWindows then HB.RefreshBagWindows() end
+	if key == "bagBar" and HB.UpdateBagBar then HB.UpdateBagBar() end
 	if (key == "tradeFill" or key == "tradeAutoFill") and HB.RevalidateTrade then HB.RevalidateTrade() end
 	if key:match("^hazard") and HB.RefreshHazards then HB.RefreshHazards() end
 	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
