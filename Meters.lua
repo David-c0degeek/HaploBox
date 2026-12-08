@@ -26,7 +26,7 @@ local M = HB.NewModule("meters", {
 		combat = {
 			{ "meterWindows", "cycle", "Meter windows", choices = { "0", "1", "2", "3" },
 				text = { ["0"] = "none", ["1"] = "1", ["2"] = "2", ["3"] = "3" },
-				help = "Only in the main game window. Click a window's title for damage, healing, deaths or threat; right-click for this fight or all fights. Move and resize them in unlock mode." },
+				help = "Only in the main game window. Click a window's title for damage, healing, deaths or threat; right-click for this fight or all fights. Drag a window's title to move it; resize them in unlock mode." },
 			{ "meterKind1", "cycle", "Meter window 1 shows", choices = KINDS, text = KIND_TEXT },
 			{ "meterSeg1", "cycle", "Meter window 1 counts", choices = { "current", "overall" }, text = { current = "this fight", overall = "all fights" } },
 			{ "meterKind2", "cycle", "Meter window 2 shows", choices = KINDS, text = KIND_TEXT },
@@ -442,6 +442,8 @@ function create(i)
 	title:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	title:SetScript("OnClick", function(_, button) HB.MeterTitleClick(i, button) end)
 	w.titleButton = title
+	w:SetClampedToScreen(true)
+	HB.Unlock.DragBy(title, w, "meter" .. i)
 	w.title = title:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
 	w.title:SetPoint("LEFT", title, "LEFT", 6, 0)
 	w.rows = {}

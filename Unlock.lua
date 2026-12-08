@@ -70,31 +70,32 @@ local function windowElement(w, label)
 	}
 end
 
--- Drag by any part no child takes the mouse on (header, edges, footer), outside unlock
--- mode too; the corner is saved as an unlock move saves it. A layout change or a hide
--- while held drops the move without saving.
-local function dragWindow(w)
-	w:SetMovable(true)
-	w:RegisterForDrag("LeftButton")
-	w:SetScript("OnDragStart", function()
-		w.dragLayout = HB.layout
-		w:StartMoving()
+-- Drag frame by handle (the frame itself, or its title) outside unlock mode too; the drop
+-- goes to unlock element id's place(left, top, "drop"), so it is saved as an unlock move
+-- saves it. A layout change or a hide while held drops the move without saving.
+function U.DragBy(handle, frame, id)
+	frame:SetMovable(true)
+	handle:RegisterForDrag("LeftButton")
+	handle:SetScript("OnDragStart", function()
+		if active then return end   -- unlock mode moves it with its mover
+		frame.dragLayout = HB.layout
+		frame:StartMoving()
 	end)
-	w:SetScript("OnDragStop", function()
-		if not w.dragLayout then return end   -- ended by a layout change or a hide
-		w:StopMovingOrSizing()
-		local same = w.dragLayout == HB.layout
-		w.dragLayout = nil
-		if same then
-			local l, b, _, h = U.RectOf(w)
-			if l then HB.layout[w.posKey] = { l, b + h } end
-		end
-		U.PlaceWindow(w)
+	handle:SetScript("OnDragStop", function()
+		if not frame.dragLayout then return end   -- ended by a layout change or a hide
+		frame:StopMovingOrSizing()
+		local same = frame.dragLayout == HB.layout
+		frame.dragLayout = nil
+		local el = elements[id]
+		local l, b, _, h = U.RectOf(frame)
+		-- back to its saved place first: place() measures a unit's move from there
+		el.apply()
+		if same and l then el.place(l, b + h, "drop") end
 	end)
-	w:HookScript("OnHide", function()
-		if w.dragLayout then
-			w.dragLayout = nil
-			w:StopMovingOrSizing()
+	frame:HookScript("OnHide", function()
+		if frame.dragLayout then
+			frame.dragLayout = nil
+			frame:StopMovingOrSizing()
 		end
 	end)
 end
@@ -112,7 +113,6 @@ function U.Window(name, opts)
 	w:EnableMouse(true)
 	w:Hide()
 	S.Border(w)
-	dragWindow(w)
 	w.title = w:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormal")
 	w.title:SetPoint("TOPLEFT", 8, -8)
 	w.title:SetText(opts.title)
@@ -125,6 +125,7 @@ function U.Window(name, opts)
 	end)
 	if UISpecialFrames then table.insert(UISpecialFrames, name) end
 	U.Register(opts.id, windowElement(w, opts.label or opts.title))
+	U.DragBy(w, w, opts.id)
 	return w
 end
 

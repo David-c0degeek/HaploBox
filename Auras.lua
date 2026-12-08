@@ -244,7 +244,7 @@ local function createOverview(kind)
 	o.kind, o.lines = kind, {}
 	o.posKey, o.defaultPoint = POS_KEY[kind], { "CENTER", kind == "buffs" and -200 or 200, 100 }
 	o:SetClampedToScreen(true)
-	o:EnableMouse(false)  -- moved in unlock mode
+	o:EnableMouse(false)  -- clicks pass through; only the title takes the mouse (drag)
 	o:SetWidth(32 + 70 + LINE_ICONS * (ICON + 2))
 	local bg = o:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
@@ -260,6 +260,8 @@ local function createOverview(kind)
 	text:SetText(kind == "buffs" and "Team buffs" or "Team debuffs")
 	text:SetTextColor(T.gold[1], T.gold[2], T.gold[3])
 	o.title = title
+	title:EnableMouse(true)   -- the title drags the window; the rest lets clicks through
+	HB.Unlock.DragBy(title, o, kind)
 	o.more = o:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontDisableSmall")
 	o:Hide()
 	overviews[kind] = o

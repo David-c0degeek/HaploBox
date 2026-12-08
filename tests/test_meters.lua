@@ -805,3 +805,40 @@ test("a width or row count that is not a usable number falls back to the default
 	eq(win(1).width, 200, "infinite width: the default")
 	eq(win(1).n, 8, "NaN rows: the default")
 end)
+
+test("a meter window drags by its title outside unlock mode and keeps its place", function()
+	setup()
+	local f = win(1)
+	f.GetLeft = function() return 100 end
+	f.GetBottom = function() return 200 end
+	f.GetWidth = function() return 300 end
+	f.GetHeight = function() return 150 end
+	local t = f.titleButton
+	t.scripts.OnDragStart(t)
+	t.scripts.OnDragStop(t)
+	eq(HB.layout.meterPos1[1] .. "," .. HB.layout.meterPos1[2], "100,350", "top-left corner saved")
+	local before = HB.layout
+	t.scripts.OnDragStart(t)
+	HB.layout = {}   -- another layout while held
+	t.scripts.OnDragStop(t)
+	eq(HB.layout.meterPos1, nil, "nothing saved into the other layout")
+	HB.layout = before
+end)
+
+test("dragging a docked meter window by its title moves its whole unit and keeps the dock", function()
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterWindows = "2", meterPos1 = { 400, 600 }, meterDock2 = { to = 1, side = "right", off = 0 } } })
+	local child = win(2)
+	local l0 = child:GetLeft()
+	local t = child.titleButton
+	t.scripts.OnDragStart(t)
+	-- the game moves the held frame: anchored to the screen where the cursor took it
+	child:ClearAllPoints()
+	child:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l0 + 110, 600)
+	t.scripts.OnDragStop(t)
+	eq(HB.layout.meterPos1[1], 510, "the root moved by the same amount")
+	eq(HB.layout.meterPos1[2], 600, "and not up or down")
+	eq(HB.layout.meterDock2 and HB.layout.meterDock2.to, 1, "still docked")
+	eq(child:GetLeft(), l0 + 110, "the dragged window where it was dropped")
+	UIParent.width, UIParent.height = nil, nil
+end)
