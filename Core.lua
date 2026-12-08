@@ -809,6 +809,16 @@ function HB.CVar(name)
 	local ok, v = pcall(get, name)
 	return ok and type(v) == "string" and not secret(v) and v or nil
 end
+-- A game setting HaploBox holds while one of its switches is on: value set (want), or,
+-- when the switch was just turned off (changed), the game's default back
+function HB.HoldCVar(name, want, changed)
+	if want ~= nil then
+		C_CVar.SetCVar(name, want)
+	elseif changed then
+		C_CVar.SetCVar(name, C_CVar.GetCVarDefault(name))
+	end
+end
+
 function HB.CVarBool(name)
 	local get = C_CVar and C_CVar.GetCVarBool
 	if not get then return nil end
@@ -1804,6 +1814,7 @@ function HB.OptionEffects(key, value)
 	if key:match("^cb") and HB.UpdateCastBars then HB.UpdateCastBars() end
 	if key:match("^mm") and HB.UpdateMinimap then HB.UpdateMinimap() end
 	if (key == "uiLayout" or key == "hideErrors" or key == "cameraFar") and HB.UpdateInterface then HB.UpdateInterface(key) end
+	if key:match("^wm") and HB.UpdateWorldMap then HB.UpdateWorldMap(key) end
 end
 
 -- where a setting is kept: the layout in use for one that belongs to the window (the

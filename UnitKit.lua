@@ -666,12 +666,12 @@ function K.IsParked(f) return f ~= nil and parkedFrom[f] ~= nil end
 
 -- Runs fn now when out of combat and Edit Mode is closed, else once both have ended
 -- (only the newest fn per key): for moving game frames Edit Mode lays out.
--- The player's map and position on it (0..1), as the world map counts it, or nil where
--- the game gives none (most instances).
-function K.PlayerMapPosition()
+-- The player's map (or the given one) and position on it (0..1), as the world map
+-- counts it, or nil where the game gives none (most instances, a map the player is not on).
+function K.PlayerMapPosition(onMap)
 	if IsInInstance and IsInInstance() then return end
 	if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
-	local mapID = C_Map.GetBestMapForUnit("player")
+	local mapID = onMap or C_Map.GetBestMapForUnit("player")
 	if not mapID then return end
 	local pos = C_Map.GetPlayerMapPosition(mapID, "player")
 	if not pos or not pos.x or not pos.y or (pos.x == 0 and pos.y == 0) then return end

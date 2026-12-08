@@ -79,11 +79,7 @@ end
 
 -- the far distance while on; switched off, the game's default once
 local function applyCamera(changed)
-	if HB.db.cameraFar then
-		C_CVar.SetCVar(CAMERA, CAMERA_FAR)
-	elseif changed then
-		C_CVar.SetCVar(CAMERA, C_CVar.GetCVarDefault(CAMERA))
-	end
+	HB.HoldCVar(CAMERA, HB.db.cameraFar and CAMERA_FAR or nil, changed)
 end
 
 local function update(key)

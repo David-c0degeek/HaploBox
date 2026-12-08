@@ -152,6 +152,10 @@ With the **Minimap** part on (**Settings > Parts on or off**, then `/reload`), H
 
 With the **Minimap button bag** part on (**Settings > Parts on or off**, then `/reload`), other addons' minimap buttons go behind one button: with HaploBox's minimap it sits under the tracking, calendar and addon buttons beside the map, else beside the game's minimap. A left click opens the bag, showing every collected button (**Button bag: buttons per row** under **Settings > Minimap & screen**); another click closes it. Each button still does what its addon does. Buttons registered with LibDBIcon are taken first, then the minimap's other named buttons with a click; the game's own minimap buttons and the pins and arrows other addons draw on the map (quest, gathering and note pins) stay where they are. A button its addon moves back onto the map, or shows later, returns to the bag; buttons are moved only out of combat. Switch the part off and `/reload` to get them back on the map. Use it instead of MinimapButtonBag, not with it.
 
+## World map
+
+With the **World map** part on (**Settings > Parts on or off**, then `/reload`; settings under **Settings > Minimap & screen**, each off by default): **Coordinates on the world map** shows yours and, over the map, the mouse's under the map; **World map does not fade while you move**; **Drag the world map by its title** (its place is kept per layout; switched off, the game's place comes back the next time the map opens); **World map size** makes the small map 60% to 90% (the full-screen map stays the game's). In combat the map is moved and sized only when the game allows it, else right after combat. Leatrix Maps has the same options: switch its own off first, so only one of the two acts on the map. Not yet checked in the game.
+
 ## XP and reputation bars
 
 With the **XP and reputation bars** part on (**Settings > Parts on or off**, then `/reload`), two thin HaploBox bars take the place of the game's status bars, centred at the very bottom of the screen (HaploBox's action bars sit above them): your experience, with rested experience as a lighter band (hidden at the level cap or with experience turned off), and, switched off by default, the faction you watch (tick **Show as experience bar** in the game's reputation window), in its standing's colour, on top of the XP bar (hidden when you watch none). Each shows a short text (level, percent and rested; faction and standing) and its numbers when you hover it. The XP bar, the reputation bar and the text each have a switch (**Settings > Minimap & screen**). Move them in unlock mode, where a hidden bar shows so you can place it. The game's own status bars are put away while the part is on (out of combat, not while Edit Mode is open); switch the part off and `/reload` to get them back.
@@ -266,6 +270,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | XP and reputation bars | your experience and watched faction as thin bars placed anywhere (see below) | off |
 | Chat | the game's chat windows in HaploBox's look, with copy, no fade and other tools (see below) | off |
 | Vendor, summon and trainer | sell grey items and repair at vendors, accept summons, a Train all button | off |
+| World map | coordinates, no fade, drag and size on the game's world map (see below) | off |
 | Interface and camera | one Edit Mode layout by name on every character, red error text hidden, tooltips at the mouse, farthest camera (see below) | off |
 | Your buffs and debuffs | your buff and debuff windows in place of the game's, beside the minimap (see below) | off |
 | Cast bars | HaploBox's own cast bars for you, your target and your focus in place of the game's (see below) | off |

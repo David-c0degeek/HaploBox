@@ -30,6 +30,7 @@ DataBars.lua
 Chat.lua
 Vendor.lua
 Interface.lua
+WorldMap.lua
 Loadout.lua
 Indicators.lua
 Auras.lua
