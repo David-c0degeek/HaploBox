@@ -109,14 +109,22 @@ local function checkModuleSections()
 	end
 end
 
--- The window's pages in sidebar order: the core's pages, then one per module. A
--- module that is not running has a page with its switch only.
+-- the parts by title, for the sidebar and the parts list; HB.modules keeps load order
+local function partsByTitle()
+	local list = {}
+	for i, m in ipairs(HB.modules) do list[i] = m end
+	table.sort(list, function(a, b) return (a.title or a.id):lower() < (b.title or b.id):lower() end)
+	return list
+end
+
+-- The window's pages in sidebar order: the core's pages, then one per module by
+-- title. A module that is not running has a page with its switch only.
 function HB.SettingPages()
 	local pages = {}
 	for _, sec in ipairs(SECTIONS) do
 		if isCorePage(sec) then pages[#pages + 1] = { id = sec.id, title = sec.title, sec = sec } end
 	end
-	for _, m in ipairs(HB.modules) do
+	for _, m in ipairs(partsByTitle()) do
 		pages[#pages + 1] = { id = m.id, title = m.title or m.id, module = m, groups = m.enabled and moduleGroups(m) or {} }
 	end
 	return pages
@@ -746,7 +754,7 @@ end
 -- One switch per part.
 local function moduleSection(pane, width, refreshers)
 	local y = note(pane, -4, width, "Switch a part of HaploBox off or on. Takes effect after /reload.")
-	for _, m in ipairs(HB.modules) do y = moduleSwitch(pane, m, y, width, refreshers) end
+	for _, m in ipairs(partsByTitle()) do y = moduleSwitch(pane, m, y, width, refreshers) end
 	return y
 end
 

@@ -7,11 +7,31 @@ local function pageIds()
 	return table.concat(ids, ",")
 end
 
-test("pages: the core's pages first, then one per part in load order", function()
+test("pages: the core's pages first, then one per part by title", function()
 	login({}, standardTeam("Haplo"))
 	local ids = pageIds()
-	assert(ids:find("^team,profiles,look,group,sounds,modules,advanced,whispers,"), "order: " .. ids)
-	assert(ids:find("teamframe") < ids:find("tooltips"), "registry order")
+	assert(ids:find("^team,profiles,look,group,sounds,modules,advanced,"), "order: " .. ids)
+	local last
+	for _, p in ipairs(HB.SettingPages()) do
+		if p.module then
+			local t = p.title:lower()
+			assert(not last or last <= t, "alphabetical: " .. tostring(last) .. " before " .. t)
+			last = t
+		end
+	end
+	assert(last, "part pages")
+end)
+
+test("the parts list shows the switches by title", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("modules")
+	local rows = {}
+	for _, m in ipairs(HB.modules) do
+		local row = HB.Test.SettingControls["module:" .. m.id][1]:GetParent()
+		rows[#rows + 1] = { t = (m.title or m.id):lower(), y = row.point[3] }
+	end
+	table.sort(rows, function(a, b) return a.y > b.y end)
+	for i = 2, #rows do assert(rows[i - 1].t <= rows[i].t, rows[i - 1].t .. " above " .. rows[i].t) end
 end)
 
 test("a part with settings in several sections shows them in section order", function()
