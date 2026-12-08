@@ -16,14 +16,19 @@ local function start(db)
 		return hops[hop]
 	end
 	UnitFactionGroup = function() return W.side or "Alliance" end
+	Constants = { LegacyConsts = { LEGACY_TREE_ADVENTURE_ID = 1188 } }
+	C_Traits = {
+		GetConfigIDByTreeID = function(tree) return tree == 1188 and 7 or nil end,
+		GetNodeInfo = function(config, node) return config == 7 and node == 110300 and { activeRank = W.flier and 1 or 0 } or nil end,
+	}
 	TakeTaxiNode = function() end
 	TaxiRequestEarlyLanding = function() end
 	UnitOnTaxi = function() return W.onTaxi end
 	UnitIsDeadOrGhost = function() return W.dead end
 	login(db or {}, standardTeam("Haplo"))
-	HB.FlightData = { Alliance = W.legs or {} }
-	HaploBoxDB.flightTimes = W.times
-	W.times, W.legs = nil, nil
+	HB.FlightData = { legs = { Alliance = W.legs or {} }, times = { Alliance = W.inflight or {} } }
+	HaploBoxDB.flightBase = W.times
+	W.times, W.legs, W.inflight = nil, nil, nil
 end
 
 -- seconds of flight: the clock moves and the bar's update runs
@@ -60,7 +65,7 @@ test("flights: a route with no flight data counts up, and its time is learned fo
 	fly(30)
 	land()
 	eq(bar:IsShown(), false, "gone after landing")
-	eq(HaploBoxDB.flightTimes["Stormwind > Ironforge"], 60, "learned")
+	eq(HaploBoxDB.flightBase["Stormwind > Ironforge"], 60, "learned")
 end)
 
 test("flights: a route never flown counts down an estimate from the leg's length", function()
@@ -84,6 +89,39 @@ test("flights: a flown route counts down its measured time", function()
 	near(bar.fill:GetValue(), 0.6, "bar left")
 end)
 
+test("flights: a route never flown here counts down InFlight's time for its start and end", function()
+	W.legs, W.inflight = LEGS, { Stormwind = { Ironforge = 100 } }
+	start()
+	takeOff(2)
+	fly(40)
+	eq(HB.Test.FlightBar().time:GetText(), "1:00", "measured by InFlight's users: no estimate mark")
+end)
+
+test("flights: this account's time of the exact route comes before InFlight's", function()
+	W.inflight, W.times = { Stormwind = { Ironforge = 100 } }, { ["Stormwind > Ironforge"] = 80 }
+	start()
+	takeOff(2)
+	fly(20)
+	eq(HB.Test.FlightBar().time:GetText(), "1:00", "80 s, 20 s gone")
+end)
+
+test("flights: Frequent Flier makes every time 20% shorter, and times are kept without it", function()
+	W.flier, W.inflight = true, { Stormwind = { Ironforge = 120 } }
+	start()
+	HaploBoxDB.flightTimes = { ["Stormwind > Ironforge"] = 30, ["Stormwind > Darkshire"] = 30 }
+	takeOff(2)
+	fly(40)
+	eq(HB.Test.FlightBar().time:GetText(), "1:00", "120 s / 1.2, 40 s gone; the old wall-clock times are not read")
+	TaxiRequestEarlyLanding()
+	land()
+	takeOff(3)
+	fly(50)
+	eq(HB.Test.FlightBar().time:GetText(), "0:50", "no time for this route: counts up")
+	land()
+	eq(HaploBoxDB.flightBase["Stormwind > Darkshire"], 60, "50.2 s flown with the perk: 60 s without it")
+	W.flier = nil
+end)
+
 test("flights: stops on the way are marked, and the next one shows below", function()
 	W.legs, W.hops = LEGS, { [3] = { 2, 3 } }
 	start()
@@ -100,7 +138,7 @@ test("flights: stops on the way are marked, and the next one shows below", funct
 	eq(bar.stop:IsShown(), false, "no stop left")
 	fly(60)
 	land()
-	eq(HaploBoxDB.flightTimes["Stormwind > Ironforge > Darkshire"], 100, "learned for the whole route")
+	eq(HaploBoxDB.flightBase["Stormwind > Ironforge > Darkshire"], 100, "learned for the whole route")
 	W.hops = nil
 end)
 
@@ -126,7 +164,7 @@ test("flights: hops that do not join up are start and end only", function()
 	eq(bar.stop:IsShown(), false, "no stop")
 	fly(98)
 	land()
-	eq(HaploBoxDB.flightTimes["Stormwind > Darkshire"], nil, "a route the map did not tell is not learned")
+	eq(HaploBoxDB.flightBase["Stormwind > Darkshire"], nil, "a route the map did not tell is not learned")
 	W.hops, W.sources = nil, nil
 end)
 
@@ -174,12 +212,12 @@ test("flights: a flight cut short or a death on the way teaches nothing", functi
 	fly(20)
 	TaxiRequestEarlyLanding()
 	land()
-	eq(HaploBoxDB.flightTimes["Stormwind > Ironforge"], nil, "cut short")
+	eq(HaploBoxDB.flightBase["Stormwind > Ironforge"], nil, "cut short")
 	takeOff(2)
 	fly(20)
 	W.dead = true
 	land()
-	eq(HaploBoxDB.flightTimes["Stormwind > Ironforge"], nil, "died")
+	eq(HaploBoxDB.flightBase["Stormwind > Ironforge"], nil, "died")
 end)
 
 test("flights: no flight after the click, or a /reload in the air, shows nothing", function()
@@ -204,7 +242,7 @@ test("flights: switched off, no bar; switched off on the way, gone and nothing l
 	fly(10)
 	eq(HB.Test.FlightBar():IsShown(), false, "gone")
 	land()
-	eq(HaploBoxDB.flightTimes["Stormwind > Ironforge"], nil, "nothing learned")
+	eq(HaploBoxDB.flightBase["Stormwind > Ironforge"], nil, "nothing learned")
 end)
 
 test("flights: a second click before the first flight starts is the flight", function()
@@ -218,8 +256,8 @@ test("flights: a second click before the first flight starts is the flight", fun
 	eq(HB.Test.FlightBar().dest:GetText(), "Darkshire", "the second click")
 	fly(30)
 	land()
-	eq(HaploBoxDB.flightTimes["Stormwind > Darkshire"], 30, "the second route")
-	eq(HaploBoxDB.flightTimes["Stormwind > Ironforge"], nil, "not the first")
+	eq(HaploBoxDB.flightBase["Stormwind > Darkshire"], 30, "the second route")
+	eq(HaploBoxDB.flightBase["Stormwind > Ironforge"], nil, "not the first")
 end)
 
 test("flights: switched off right before landing, nothing learned", function()
@@ -228,7 +266,7 @@ test("flights: switched off right before landing, nothing learned", function()
 	fly(30)
 	HB.SetOption("flightBar", false)
 	land()
-	eq(HaploBoxDB.flightTimes["Stormwind > Ironforge"], nil, "nothing learned")
+	eq(HaploBoxDB.flightBase["Stormwind > Ironforge"], nil, "nothing learned")
 end)
 
 test("flights: a saved time of zero or less is not a time, and a flight under a second is not kept", function()
@@ -243,7 +281,7 @@ test("flights: a saved time of zero or less is not a time, and a flight under a 
 	takeOff(3)
 	land()
 	eq(bar:IsShown(), false, "landed")
-	eq(HaploBoxDB.flightTimes["Stormwind > Darkshire"], -5, "a flight that rounds to 0 s is not saved")
+	eq(HaploBoxDB.flightBase["Stormwind > Darkshire"], -5, "a flight that rounds to 0 s is not saved")
 end)
 
 test("flights: the bar moves to the new layout's place", function()

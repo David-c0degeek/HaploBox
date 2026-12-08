@@ -11,7 +11,7 @@ local M = HB.NewModule("flights", {
 	options = {
 		quests = {
 			{ "followFlights", "toggle", "Fly to the leader's flight destination when my flight map opens", who = "followers" },
-			{ "flightBar", "toggle", "Flight timer bar", help = "Counts a flight down, with a mark for each stop on the way and the next stop below. The time is the last measured flight of that route on this account, else an estimate (~) from the length of the flight path. Move it in unlock mode." },
+			{ "flightBar", "toggle", "Flight timer bar", help = "Counts a flight down, with a mark for each stop on the way and the next stop below. The time is the last measured flight of that route on this account, else InFlight's measured time, else an estimate (~) from the length of the flight path. Move it in unlock mode." },
 		},
 	},
 })
@@ -92,14 +92,17 @@ end
 -- ---------------------------------------------------------------- flight timer bar
 -- The game gives no flight times. A route's time is the one measured on the last
 -- flight of that exact route (every stop on the way) by any character on the account,
--- else an estimate from the length of its legs (FlightData.lua), shown with a "~".
--- A flight cut short, a death on the way or a /reload in the air teaches nothing.
+-- else the one InFlight's users measured from its start to its end, else an estimate
+-- from the length of its legs, shown with a "~" (FlightData.lua). Times are kept
+-- without speed bonuses. A flight cut short, a death on the way or a /reload in the
+-- air teaches nothing.
 local WAIT_TAXI = 10     -- seconds from the click to the flight starting
 local TICK = 0.2
 local SPEED, LEG_EXTRA = 30, 2   -- yards a second along the path; seconds a leg for take-off and landing
 local WIDTH, PAD, BAR_H, ROW = 260, 8, 6, 16
 local BAR_COLOUR, LEARN_COLOUR, BACK = { 0.25, 0.55, 0.95 }, { 0.5, 0.5, 0.5 }, { 0, 0, 0, 0.5 }
 local STOP_COLOUR = { 0.65, 0.65, 0.65 }
+local FREQUENT_FLIER, FREQUENT_FLIER_SPEED = 110300, 1.2   -- WoW Forever's legacy perk: flights 20% faster
 local bar, flight
 local attempt = 0   -- the newest click on a flight; an older one's wait ends
 
@@ -110,24 +113,38 @@ local function usable(v)
 end
 
 local function routes()
-	HaploBoxDB.flightTimes = type(HaploBoxDB.flightTimes) == "table" and HaploBoxDB.flightTimes or {}
-	return HaploBoxDB.flightTimes
+	HaploBoxDB.flightBase = type(HaploBoxDB.flightBase) == "table" and HaploBoxDB.flightBase or {}
+	return HaploBoxDB.flightBase
 end
 
 local function clock(s) return HB.MinSec(math.max(0, s + 0.5)) end
 local function short(name) return name:match("^([^,]+)") or name end
 
+-- a time without speed bonuses times this is the flight's time: 1 / 1.2 with the
+-- Frequent Flier perk (Adventure legacy tree), else 1
+local function speedFactor()
+	local legacy = Constants.LegacyConsts
+	local config = legacy and C_Traits.GetConfigIDByTreeID(legacy.LEGACY_TREE_ADVENTURE_ID)
+	local node = config and C_Traits.GetNodeInfo(config, FREQUENT_FLIER)
+	return node and node.activeRank > 0 and 1 / FREQUENT_FLIER_SPEED or 1
+end
+
+-- this side's part of a FlightData table, [from][to]
+local function data(kind, from, to)
+	local side = HB.FlightData[kind][UnitFactionGroup("player")]
+	return side and side[from] and side[from][to]
+end
+
 -- seconds a leg takes by its length; nil when the table has no such leg
 local function legSeconds(from, to)
-	local legs = HB.FlightData[UnitFactionGroup("player")]
-	local yards = legs and legs[from] and legs[from][to]
+	local yards = data("legs", from, to)
 	return yards and yards / SPEED + LEG_EXTRA
 end
 
--- The route's time (nil: not known, the flight counts up), whether that is an
--- estimate, and when each stop on the way comes, in seconds from the start (always
--- an estimate: a measured time is the whole route's). exact: the stops are the
--- map's own, so a measured time of that key is this route's.
+-- The route's time without speed bonuses (nil: not known, the flight counts up),
+-- whether that is an estimate, and when each stop on the way comes, in seconds from
+-- the start (always an estimate: a measured time is the whole route's). exact: the
+-- stops are the map's own, so a measured time of that key is this route's.
 local function plan(stops, key, exact)
 	local at, sum = {}, 0
 	for i = 2, #stops do
@@ -136,7 +153,7 @@ local function plan(stops, key, exact)
 		sum = sum + s
 		at[i - 1] = sum
 	end
-	local total = exact and usable(routes()[key])
+	local total = exact and usable(routes()[key]) or usable(data("times", stops[1], stops[#stops]))
 	local guess = not total and sum ~= nil
 	total = total or sum
 	local stopsAt = {}
@@ -203,7 +220,7 @@ end
 local function finish()
 	local f = flight
 	flight = nil
-	local took = f and math.floor(GetTime() - f.start + 0.5)
+	local took = f and math.floor((GetTime() - f.start) / f.speed + 0.5)
 	if f and HB.db.flightBar and not f.early and f.exact and not UnitIsDeadOrGhost("player") and took > 0 then routes()[f.key] = took end
 	bar:SetScript("OnUpdate", nil)
 	placeMarks(nil)
@@ -213,7 +230,12 @@ end
 local function startFlight(stops, exact)
 	local key = table.concat(stops, " > ")
 	local total, guess, at = plan(stops, key, exact)
-	flight = { key = key, stops = stops, exact = exact, to = stops[#stops], start = GetTime(), total = total, guess = guess, at = at }
+	local speed = speedFactor()
+	if total then
+		total = total * speed
+		for i, t in ipairs(at) do at[i] = t * speed end
+	end
+	flight = { key = key, stops = stops, exact = exact, to = stops[#stops], start = GetTime(), total = total, guess = guess, at = at, speed = speed }
 	local c = total and BAR_COLOUR or LEARN_COLOUR
 	bar.fill:SetStatusBarColor(c[1], c[2], c[3])
 	placeMarks(flight)
