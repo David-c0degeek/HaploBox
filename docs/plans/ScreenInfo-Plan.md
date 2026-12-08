@@ -181,11 +181,11 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | [x] | 01 | `docs/plans/screeninfo/01-minimap.md` | DONE | agent: 2; product-owner: 1 | yes |
 | [x] | 02 | `docs/plans/screeninfo/02-minimap-buttons.md` | DONE | agent: 2; product-owner: 1 | yes |
 | [x] | 03 | `docs/plans/screeninfo/03-info-and-data-bars.md` | DONE | agent: 2; product-owner: 1 | yes |
-| [ ] | 04 | `docs/plans/screeninfo/04-chat.md` | TODO | agent: 3; product-owner: 1 | yes |
-| [ ] | 05 | `docs/plans/screeninfo/05-automation.md` | TODO | agent: 2; product-owner: 2 | yes |
-| [ ] | 06 | `docs/plans/screeninfo/06-interface-and-system.md` | TODO | agent: 2; product-owner: 2 | yes |
-| [ ] | 07 | `docs/plans/screeninfo/07-world-map.md` | TODO | agent: 1; product-owner: 1 | yes |
-| [ ] | 08 | `docs/plans/screeninfo/08-gatherer-map.md` | TODO | agent: 2; product-owner: 1 | yes |
+| [ ] | 04 | `docs/plans/screeninfo/04-chat.md` | IN PROGRESS: agent boxes and sweep done; owner check open | agent: 3; product-owner: 1 | yes |
+| [ ] | 05 | `docs/plans/screeninfo/05-automation.md` | IN PROGRESS: agent boxes and sweep done; owner check open | agent: 2; product-owner: 2 | yes |
+| [ ] | 06 | `docs/plans/screeninfo/06-interface-and-system.md` | IN PROGRESS: agent boxes and sweep done; owner check open | agent: 2; product-owner: 2 | yes |
+| [ ] | 07 | `docs/plans/screeninfo/07-world-map.md` | IN PROGRESS: agent boxes and sweep done; owner check open | agent: 1; product-owner: 1 | yes |
+| [ ] | 08 | `docs/plans/screeninfo/08-gatherer-map.md` | IN PROGRESS: agent boxes and sweep done; owner check open | agent: 2; product-owner: 1 | yes |
 | [x] | 09 | `docs/plans/screeninfo/09-buffs.md` | DONE | agent: 2; product-owner: 1 | yes |
 
 ---
