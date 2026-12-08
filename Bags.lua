@@ -766,6 +766,15 @@ local function newWindow(id, label, posKey, defaultPoint)
 end
 
 -- ---------------------------------------------------------------- following the game
+-- plays the game's open or close sound when the bags' open state changes
+local function bagSound(w, open)
+	open = open and true or false
+	if open == (w.soundOpen or false) then return end
+	w.soundOpen = open
+	local kit = SOUNDKIT and SOUNDKIT[open and "IG_BACKPACK_OPEN" or "IG_BACKPACK_CLOSE"]
+	if kit and PlaySound then PlaySound(kit) end
+end
+
 local queued = false
 local function sync()
 	queued = false
@@ -773,6 +782,7 @@ local function sync()
 	if not w then return end
 	if blizzardBagsOpen() then
 		if not w:IsShown() then w:Show() end
+		bagSound(w, true)   -- also when an unlock-mode preview had shown it already
 	elseif w:IsShown() then
 		w.syncing = true
 		w:Hide()
@@ -981,6 +991,10 @@ function M:OnEnable()
 	bags:HookScript("OnHide", function(w)
 		if not w.syncing and blizzardBagsOpen() and CloseAllBags then CloseAllBags() end
 	end)
+	-- the game's bag sounds (its own bag frames sit hidden, so theirs never play), only
+	-- when the bags open or close: not for an unlock-mode preview
+	bags:HookScript("OnShow", function(w) bagSound(w, blizzardBagsOpen()) end)
+	bags:HookScript("OnHide", function(w) bagSound(w, false) end)
 	bank:HookScript("OnHide", function(w)
 		if not w.closing and bankOpen and not blizzardBank then closeBank() end
 	end)

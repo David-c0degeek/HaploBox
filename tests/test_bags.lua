@@ -60,6 +60,7 @@ local function forever(db)
 			if self.shown == false then
 				self.shown = true
 				if self.scripts and self.scripts.OnShow then self.scripts.OnShow(self) end
+				for _, fn in ipairs(self.hooks and self.hooks.OnShow or {}) do fn(self) end
 			end
 		end
 		w.Hide = function(self)
@@ -800,4 +801,38 @@ test("bag bar: the keyring where the game offers it; a click opens it or puts th
 	eq(table.concat(did, ","), "open-1,put,put", "opens the keyring, puts held keys on it")
 	CursorHasItem, ToggleBag, PutKeyInKeyRing = nil, nil, nil
 	C_ActionBar.ShouldShowKeyring = had
+end)
+
+test("opening and closing the bags plays the game's bag sounds; an unlock-mode preview plays none", function()
+	SOUNDKIT.IG_BACKPACK_OPEN, SOUNDKIT.IG_BACKPACK_CLOSE = 862, 863
+	ToggleBackpack = function() W.open = not W.open ContainerFrame1:SetShown(W.open) end
+	UIParent:SetSize(1600, 896)
+	forever()
+	W.sounds = {}
+	HB.Unlock.Open()
+	eq(HB.Test.BagWindows().Bags:IsShown(), true, "previewed while unlocked")
+	HB.Unlock.Close()
+	eq(#W.sounds, 0, "no sound for the preview")
+	HB.Unlock.Open()
+	ToggleBackpack()   -- the bags key while the preview shows the window
+	advance(0.1)
+	eq(W.sounds[#W.sounds], 862, "the open sound even though the window was shown already")
+	ToggleBackpack()
+	advance(0.1)
+	eq(W.sounds[#W.sounds], 863, "the close sound")
+	HB.Unlock.Close()
+	eq(#W.sounds, 2, "one each, nothing more when unlock mode closes")
+	W.sounds = {}
+	ToggleAllBags()
+	advance(0.1)
+	eq(HB.Test.BagWindows().Bags:IsShown(), true, "the bag window opens")
+	eq(W.sounds[#W.sounds], 862, "the open sound")
+	ToggleAllBags()
+	advance(0.1)
+	eq(HB.Test.BagWindows().Bags:IsShown(), false, "closed")
+	eq(W.sounds[#W.sounds], 863, "the close sound")
+	eq(#W.sounds, 2, "one sound each")
+	SOUNDKIT.IG_BACKPACK_OPEN, SOUNDKIT.IG_BACKPACK_CLOSE = nil, nil
+	ToggleBackpack = nil
+	UIParent.width, UIParent.height = nil, nil
 end)
