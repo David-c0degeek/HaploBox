@@ -42,6 +42,7 @@ local function chatWindow(n, opts)
 	for _, k in ipairs({ "Left", "Middle", "Right", "ActiveLeft", "ActiveMiddle", "ActiveRight",
 		"HighlightLeft", "HighlightMiddle", "HighlightRight" }) do tab[k] = texture() end
 	tab.Text = CreateFrame("Frame")
+	f.Background = _G[name .. "Background"]   -- the game's background is the frame's own texture too
 	_G[name .. "Tab"] = trap(tab, "tab")
 	local eb = CreateFrame("Frame")
 	eb.altArrows = opts.altArrows ~= false
@@ -215,4 +216,32 @@ test("tools without the look: the game's textures untouched, and the look can be
 	HB.SetOption("chatSkin", true)
 	eq(ChatFrame1Background:IsShown(), false, "switched on: the look")
 	eq(HB.Test.ChatOwn(ChatFrame1).bg:IsShown(), true, "with HaploBox's background")
+end)
+
+test("the background covers the game's background area, the chat box's lines up with it, and its opacity is set", function()
+	-- every anchor of the frames HaploBox makes, kept in order
+	local create = CreateFrame
+	CreateFrame = function(...)
+		local f = create(...)
+		local setPoint = f.SetPoint
+		f.SetPoint = function(self, ...)
+			self.pts = self.pts or {}
+			table.insert(self.pts, { ... })
+			return setPoint(self, ...)
+		end
+		return f
+	end
+	start()
+	CreateFrame = create
+	local own = HB.Test.ChatOwn(ChatFrame1)
+	local area = ChatFrame1Background
+	eq(own.bg.pts[1][2] == area and own.bg.pts[2][2] == area, true, "over the game's background, scroll bar and tabs as the game has them")
+	local sides = {}
+	for _, p in ipairs(own.edit.pts) do sides[p[1]] = p[2] end
+	eq(sides.LEFT == area and sides.RIGHT == area, true, "the chat box's background as wide as the window's")
+	eq(own.bg.hbBorder.bg.alpha, 1, "solid by default")
+	HB.SetOption("chatAlpha", "55")
+	eq(own.bg.hbBorder.bg.alpha, 0.55, "the chosen opacity")
+	eq(own.edit.hbBorder.bg.alpha, 0.55, "on the chat box too")
+	eq(own.bg.hbBorder.top.alpha, nil, "the edge line stays solid")
 end)

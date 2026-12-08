@@ -51,7 +51,7 @@ local KINDS = {
 		vis = "[petbattle][vehicleui][overridebar]hide; show" },
 	-- the main bar shows on in a vehicle: it takes the vehicle's page
 	main = { vis = "[petbattle]hide; show" },
-	vehicle = { count = 1, size = 32, vis = "[petbattle]hide; show" },
+	vehicle = { template = "SmallActionButtonTemplate", count = 1, size = SMALL, vis = "[petbattle]hide; show" },
 	stance = { template = "StanceButtonTemplate", count = 10, size = SMALL,
 		vis = "[petbattle][possessbar][overridebar][vehicleui]hide; show" },
 	pet = { template = "PetActionButtonTemplate", count = 10, size = SMALL,
@@ -249,16 +249,15 @@ local function paintAction(b)
 	if not secret(current) and not secret(repeating) then b:SetChecked((current or repeating) and true or false) end
 end
 
--- the vehicle exit: shown while there is a vehicle to leave or a flight to cut short
+-- the vehicle exit: shown while there is a vehicle to leave or a flight to cut short; an
+-- early landing asked on this flight shows as the game's does, checked and disabled,
+-- until the flight ends
 local function paintVehicle(b)
-	if CanExitVehicle() or UnitOnTaxi("player") then
-		b:Show()
-		b:Enable()
-	else
-		b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-		b:UnlockHighlight()
-		b:Hide()
-	end
+	local onTaxi = UnitOnTaxi("player")
+	if not onTaxi then b.landing = nil end
+	b:SetShown(CanExitVehicle() or onTaxi)
+	b:SetChecked(b.landing == true)
+	if b.landing then b:Disable() else b:Enable() end
 end
 
 local PAINT = { action = paintAction, stance = paintStance, pet = paintPet, vehicle = paintVehicle }
@@ -438,28 +437,25 @@ local function makeSmallButton(bar, i)
 	return b
 end
 
--- The game's exit and early landing are not protected: a plain button, as Bartender4's.
+-- The game's exit and early landing are not protected: a plain (non-secure) button, as
+-- Bartender4's, in the game's small action button frame as the stance and pet buttons;
+-- the exit art is its icon.
+local EXIT_ART = "Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up"
 local function makeVehicleButton(bar)
-	local b = CreateFrame("Button", "HaploBoxActionvehicle1", bar)
+	local b = CreateFrame("CheckButton", "HaploBoxActionvehicle1", bar, KINDS.vehicle.template)
 	b.header = bar
-	b:SetSize(32, 32)
 	b:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
 	b:SetMotionScriptsWhileDisabled(true)
-	b:SetNormalTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
-	b:GetNormalTexture():SetTexCoord(0.140625, 0.859375, 0.140625, 0.859375)
-	b:SetPushedTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Down")
-	b:GetPushedTexture():SetTexCoord(0.140625, 0.859375, 0.140625, 0.859375)
-	b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+	b.icon:SetTexture(EXIT_ART)
+	b.icon:SetTexCoord(0.2, 0.8, 0.2, 0.8)   -- the arrow, without the art's wooden rim
 	b:SetScript("OnClick", function(self)
 		if UnitOnTaxi("player") then
 			TaxiRequestEarlyLanding()
-			-- the request is in: shown as the game's button shows it
-			self:Disable()
-			self:SetHighlightTexture("Interface\\Buttons\\CheckButtonHilight", "ADD")
-			self:LockHighlight()
+			self.landing = true
 		else
 			VehicleExit()
 		end
+		paintVehicle(self)   -- after the check the click itself toggled
 	end)
 	b:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -472,6 +468,7 @@ local function makeVehicleButton(bar)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", GameTooltip_Hide)
+	b:SetScript("OnDragStart", nil)
 	return b
 end
 

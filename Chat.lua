@@ -18,11 +18,13 @@ local M = HB.NewModule("chat", {
 	title = "Chat",
 	help = "The game's chat windows in the HaploBox look, with no fade, a copy window and more.",
 	default = false,
-	defaults = { chatSkin = true, chatButtons = true, chatNoFade = true, chatNoSticky = true,
+	defaults = { chatSkin = true, chatAlpha = "100", chatButtons = true, chatNoFade = true, chatNoSticky = true,
 		chatArrows = true, chatEditTop = false, chatCopy = true, chatHistory = true },
 	options = {
 		chat = {
 			{ "chatSkin", "toggle", "HaploBox look for the chat windows", help = "A HaploBox background behind each chat window, its tabs and its edit box in place of the game's." },
+			{ "chatAlpha", "cycle", "Chat background opacity (%)", choices = { "100", "85", "70", "55", "40" },
+				help = "How solid the HaploBox chat background is; lower lets more of the world through. The edge line stays." },
 			{ "chatButtons", "toggle", "Hide the chat buttons", help = "The chat menu, voice, social and minimize buttons beside the chat. The chat menu is still on a right click of a tab." },
 			{ "chatNoFade", "toggle", "Chat never fades", help = "Lines stay in the window instead of fading out after a while." },
 			{ "chatNoSticky", "toggle", "Whispers and channels not sticky", help = "Opening the chat box starts in say (or the last party, raid or guild chat) instead of the last whisper or channel." },
@@ -69,15 +71,21 @@ local function look(f, name, on)
 	if not own then
 		own = {}
 		own.bg = CreateFrame("Frame", nil, f)
-		own.bg:SetPoint("TOPLEFT", f, "TOPLEFT", -4, 4)
-		own.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 4, -4)
+		-- over the game's own background (hidden below): it covers the scroll bar too, and
+		-- the game docks the tabs on its top
+		local area = f.Background or f
+		own.bg:SetPoint("TOPLEFT", area, "TOPLEFT")
+		own.bg:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT")
 		own.bg:SetFrameLevel(math.max(0, (f:GetFrameLevel() or 1) - 1))
 		S.Border(own.bg, "bg", "border")
 		local eb = f.editBox
 		if eb then
 			own.edit = CreateFrame("Frame", nil, eb)
-			own.edit:SetPoint("TOPLEFT", eb, "TOPLEFT", 4, -6)
-			own.edit:SetPoint("BOTTOMRIGHT", eb, "BOTTOMRIGHT", -4, 6)
+			-- as wide as the window's box, so the two line up
+			own.edit:SetPoint("TOP", eb, "TOP", 0, -6)
+			own.edit:SetPoint("BOTTOM", eb, "BOTTOM", 0, 6)
+			own.edit:SetPoint("LEFT", area, "LEFT")
+			own.edit:SetPoint("RIGHT", area, "RIGHT")
 			own.edit:SetFrameLevel(math.max(0, (eb:GetFrameLevel() or 1) - 1))
 			S.Border(own.edit, "footer", "border")
 		end
@@ -85,6 +93,10 @@ local function look(f, name, on)
 	end
 	own.bg:SetShown(on)
 	if own.edit then own.edit:SetShown(on) end
+	-- the fill only: the edge lines stay solid
+	local alpha = (tonumber(HB.db.chatAlpha) or 100) / 100
+	own.bg.hbBorder.bg:SetAlpha(alpha)
+	if own.edit then own.edit.hbBorder.bg:SetAlpha(alpha) end
 	-- a hidden texture is left alone by the game's fades; the alpha ones the game only shows and hides
 	for _, suffix in ipairs(CHAT_FRAME_TEXTURES or {}) do
 		local t = region(name .. suffix)

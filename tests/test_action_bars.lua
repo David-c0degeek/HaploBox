@@ -517,6 +517,28 @@ test("the vehicle exit shows in a vehicle or on a flight, also in combat, and le
 	b.scripts.OnClick(b)
 	eq(W.landing, 1, "asks to land early")
 	eq(b.enabled, false, "and shows the request is in")
+	eq(b.checked, true, "checked, as the game's exit")
+	fire("VEHICLE_UPDATE")
+	eq(b.enabled == false and b.checked, true, "a repaint on the same flight keeps it")
+	W.onTaxi = nil
+	fire("VEHICLE_UPDATE")
+	eq(b.shown, false, "landed: gone")
+	W.onTaxi = true
+	fire("VEHICLE_UPDATE")
+	eq(b.enabled == true and b.checked == false, true, "the next flight starts fresh")
+	W.onTaxi, W.canExit = nil, true
+	fire("UNIT_ENTERED_VEHICLE", "player")
+	b.checked = true   -- the click's own toggle
+	b.scripts.OnClick(b)
+	eq(b.checked == false and b.enabled == true, true, "a vehicle exit is never left checked")
+end)
+
+test("the vehicle exit is the game's small action button with the exit art as its icon", function()
+	start()
+	local b = btn("vehicle", 1)
+	eq(b.icon.texture, "Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up", "exit art in the icon")
+	eq(b.normalTex, nil, "not the old wooden button art")
+	eq(HaploBoxActionBarvehicle.width, 30, "the small button size")
 end)
 
 test("the exit stays while the game's exits are put away, and goes with them", function()
