@@ -233,36 +233,16 @@ local DISPEL_COLOR = {
 }
 local overviews = {}
 
-local function clampPos(p)
-	if type(p) ~= "table" then return nil end
-	local x, y = HB.Clamp(p.x, 0, 1), HB.Clamp(p.y, 0, 1)
-	if x and y then return { x = x, y = y } end
-end
-HB.Test.ClampAuraPos = clampPos
+-- each window's top-left corner in the layout, as every moved frame keeps it
+local POS_KEY = { buffs = "teamBuffsPos", debuffs = "teamDebuffsPos" }
 
-local function place(o)
-	local saved = clampPos(HB.layout.auraPos and HB.layout.auraPos[o.kind])
-	o:ClearAllPoints()
-	if saved then
-		o:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", saved.x * (UIParent:GetWidth() or 0), saved.y * (UIParent:GetHeight() or 0))
-	else
-		o:SetPoint("CENTER", UIParent, "CENTER", o.kind == "buffs" and -200 or 200, 100)
-	end
-end
-
--- saves the top-left corner (UIParent units) as fractions of the screen
-local function savePos(kind, left, top)
-	local w, h = HB.ScreenSize()
-	if type(left) ~= "number" or type(top) ~= "number" or not w then return end
-	HB.layout.auraPos = HB.layout.auraPos or {}
-	HB.layout.auraPos[kind] = clampPos({ x = left / w, y = top / h })
-	if overviews[kind] then place(overviews[kind]) end
-end
+local function place(o) HB.Unlock.PlaceWindow(o) end
 
 local function createOverview(kind)
 	local T = HB.THEME
 	local o = CreateFrame("Frame", "HaploBox" .. (kind == "buffs" and "Buff" or "Debuff") .. "Overview", UIParent)
 	o.kind, o.lines = kind, {}
+	o.posKey, o.defaultPoint = POS_KEY[kind], { "CENTER", kind == "buffs" and -200 or 200, 100 }
 	o:SetClampedToScreen(true)
 	o:EnableMouse(false)  -- moved in unlock mode
 	o:SetWidth(32 + 70 + LINE_ICONS * (ICON + 2))
@@ -377,17 +357,16 @@ local function unlockElement(kind)
 	return {
 		title = kind == "buffs" and "Team buffs" or "Team debuffs",
 		frame = function() return overviews[kind] end,
-		place = function(left, top) savePos(kind, left, top) end,
-		reset = function()
-			if HB.layout.auraPos then HB.layout.auraPos[kind] = nil end
+		place = function(left, top)
+			HB.layout[POS_KEY[kind]] = { left, top }
 			if overviews[kind] then place(overviews[kind]) end
 		end,
-		keys = { "auraPos" },   -- both windows keep their places in it
-		apply = function()
-			for _, k in ipairs({ "buffs", "debuffs" }) do
-				if overviews[k] then place(overviews[k]) end
-			end
+		reset = function()
+			HB.layout[POS_KEY[kind]] = nil
+			if overviews[kind] then place(overviews[kind]) end
 		end,
+		keys = { POS_KEY[kind] },
+		apply = function() if overviews[kind] then place(overviews[kind]) end end,
 		preview = function(on)
 			previewing = on
 			HB.RefreshAuraOverviews()

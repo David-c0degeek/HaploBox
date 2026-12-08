@@ -312,6 +312,20 @@ test("undo of received layouts puts them back; a layout moved since stays and is
 	eq(HaploBoxDB.layoutBackup, nil, "nothing left to undo")
 end)
 
+test("an undo record holding a field no longer kept still undoes the frames it moved", function()
+	local got = layoutsFromElya({ main = { decursePos = { 100, 600 } } })
+	asHaplo({ layouts = { main = { decursePos = { 200, 300 }, screen = { 2000, 1000 } } } })
+	deliver(got)
+	clickPopup(1)
+	local e = HaploBoxDB.layoutBackup.layouts.main
+	-- written by the version that still kept the team aura windows as screen fractions
+	e.wrote = e.wrote:gsub("^HBL2:", "HBL2:auraPos.buffs.x=n:0%%2E25;auraPos.buffs.y=n:0%%2E5;")
+	assert(e.wrote:find("auraPos"), "old field in the record")
+	HB.UndoReceivedLayouts()
+	eq(HaploBoxDB.layouts.main.decursePos[1], 200, "the decurse bar is back")
+	eq(printedMatching("kept as changed since"), 0, "nothing named as changed")
+end)
+
 test("a received layout refitted to another screen size still counts as unchanged for undo", function()
 	local got = layoutsFromElya({ dps = { decursePos = { 100, 600 } } })
 	asHaplo({ layouts = { dps = { decursePos = { 300, 300 }, screen = { 2000, 1000 } } } })

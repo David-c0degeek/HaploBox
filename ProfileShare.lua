@@ -420,7 +420,8 @@ function HB.UndoReceivedLayouts()
 		local e = b.layouts[kind]
 		if type(e) == "table" then
 			local before = type(e.before) == "string" and P.DecodeLayout(e.before)
-			if P.LayoutString(kind) ~= e.wrote or not before then
+			-- both sides in today's fields: a field no longer kept is no change
+			if P.LayoutString(kind) ~= P.EncodeLayout(P.DecodeLayout(e.wrote)) or not before then
 				kept[#kept + 1] = LAYOUT_NAMES[kind]
 			else
 				P.FromReference(before, w, h)

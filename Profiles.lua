@@ -366,11 +366,6 @@ local function point(p)
 	local x, y = finite(p[3], -10000, 10000), finite(p[4], -10000, 10000)
 	if x and y then return { p[1], p[2], x, y } end
 end
-local function frac(p)
-	if type(p) ~= "table" then return nil end
-	local x, y = finite(p.x, 0, 1), finite(p.y, 0, 1)
-	if x and y then return { x = x, y = y } end
-end
 local function size(v) return finite(v, 1, 4000) end
 -- a meter window's size bounds: Meters resizes within them, import keeps only values inside
 P.METER = { minW = 120, maxW = 500, minRows = 3, maxRows = 20 }
@@ -418,11 +413,7 @@ local LAYOUT = {
 	abPosmain = corner, abPosbottomleft = corner, abPosbottomright = corner, abPosright = corner, abPosleft = corner, abPosbar5 = corner, abPosbar6 = corner, abPosbar7 = corner, abPosstance = corner, abPospet = corner, abPosvehicle = corner,
 	minimapPos = corner, minimapSize = function(v) return finite(v, P.MINIMAP.min, P.MINIMAP.max) end,
 	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner, loadoutPos = corner, flightBarPos = corner, wmPos = corner,
-	auraPos = function(v)
-		if type(v) ~= "table" then return nil end
-		local out = { buffs = frac(v.buffs), debuffs = frac(v.debuffs) }
-		if out.buffs or out.debuffs then return out end
-	end,
+	teamBuffsPos = corner, teamDebuffsPos = corner,
 	meterW1 = meterW, meterW2 = meterW, meterW3 = meterW,
 	meterRows1 = meterRows, meterRows2 = meterRows, meterRows3 = meterRows,
 	meterDock1 = meterDock(1), meterDock2 = meterDock(2), meterDock3 = meterDock(3),

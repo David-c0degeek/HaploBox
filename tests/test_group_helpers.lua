@@ -53,16 +53,6 @@ test("party scale: out-of-range values are clamped and rounded, NaN and infinity
 	eq(HB.CheckOption("partyScale", -100), HB.CheckOption("partyScale", 0), "clamped low")
 end)
 
-test("aura positions: clamped to the screen, NaN and infinity refused", function()
-	login({}, standardTeam("Haplo"))
-	local p = HB.Test.ClampAuraPos({ x = 2, y = -1 })
-	eq(p.x, 1, "x clamped") eq(p.y, 0, "y clamped")
-	eq(HB.Test.ClampAuraPos({ x = 0/0, y = 0.5 }), nil, "NaN")
-	eq(HB.Test.ClampAuraPos({ x = 0.5, y = 1e999 }), nil, "infinity")
-	eq(HB.Test.ClampAuraPos({ x = "1", y = 0 }), nil, "text")
-	eq(HB.Test.ClampAuraPos(nil), nil, "nothing")
-end)
-
 test("screen size: nil until the screen has a real size", function()
 	login({}, standardTeam("Haplo"))
 	local w, h = UIParent:GetWidth(), UIParent:GetHeight()

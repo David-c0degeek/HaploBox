@@ -219,11 +219,11 @@ end)
 
 test("a window swap to another layout moves the lead button and the team aura windows too", function()
 	start(1280, { leadButton = true, teamBuffOverview = true })
-	HaploBoxDB.layouts.main = { leadPos = { "CENTER", "BOTTOMLEFT", 300, 200 }, auraPos = { buffs = { x = 0.25, y = 0.5 } } }
+	HaploBoxDB.layouts.main = { leadPos = { "CENTER", "BOTTOMLEFT", 300, 200 }, teamBuffsPos = { 400, 500 } }
 	windowTo(1920)
 	local lead = HaploBoxLeadButton
 	eq(lead and lead.point and lead.point[4], 300, "the lead button at the main window's place")
 	local buffs = HB.Test.AuraOverview("buffs")
-	eq(buffs and buffs.point and buffs.point[4], 0.25 * UIParent:GetWidth(), "the team buffs window at the main window's place")
+	eq(buffs and buffs.point and buffs.point[4], 400, "the team buffs window at the main window's place")
 	done()
 end)

@@ -222,11 +222,11 @@ test("overview lines overflow with a count and say unknown when data is restrict
 	W.auraError = nil
 end)
 
-test("saved overview positions are checked", function()
-	eq(HB.Test.ClampAuraPos({ x = 0.5, y = 0.25 }).x, 0.5, "kept")
-	eq(HB.Test.ClampAuraPos({ x = 3, y = -1 }).x, 1, "clamped x")
-	eq(HB.Test.ClampAuraPos({ x = 3, y = -1 }).y, 0, "clamped y")
-	eq(HB.Test.ClampAuraPos({ x = 0 / 0, y = 0.5 }), nil, "NaN refused")
-	eq(HB.Test.ClampAuraPos({ x = math.huge, y = 0.5 }), nil, "infinity refused")
-	eq(HB.Test.ClampAuraPos("left"), nil, "not a position")
+test("saved overview positions are corners, checked as every corner", function()
+	eq(HB.Profiles.InLayout("teamBuffsPos"), true, "buffs window in the layout")
+	eq(HB.Profiles.InLayout("teamDebuffsPos"), true, "debuffs window in the layout")
+	eq(HB.Profiles.InLayout("auraPos"), false, "the old screen-fraction key is gone")
+	eq(HB.Profiles.CheckLayout("teamBuffsPos", { 120, 640 })[1], 120, "kept")
+	eq(HB.Profiles.CheckLayout("teamBuffsPos", { 0 / 0, 640 }), nil, "NaN refused")
+	eq(HB.Profiles.CheckLayout("teamDebuffsPos", "left"), nil, "not a position")
 end)

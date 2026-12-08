@@ -180,7 +180,7 @@ end)
 test("a profile string carries the profile and nothing else", function()
 	start({
 		teamW = 310, styleAccent = "class", partyPos = { "TOPLEFT", "BOTTOMLEFT", 12.5, -40 },
-		auraPos = { buffs = { x = 0.25, y = 0.5 } }, sounds = { followOn = false, whisperIn = 1234 },
+		teamBuffsPos = { 400, 500 }, sounds = { followOn = false, whisperIn = 1234 },
 		modules = { nodes = false }, teamHotNames = "Renew; Earth Shield", profileShareLastId = 3,
 	})
 	local s = P.Export()
@@ -193,7 +193,7 @@ test("a profile string carries the profile and nothing else", function()
 	eq(HB.db.styleAccent, "class", "accent")
 	eq(HB.layout.partyPos[3], 12.5, "x")
 	eq(HB.layout.partyPos[4], -40, "y")
-	eq(HB.layout.auraPos.buffs.x, 0.25, "aura window")
+	eq(HB.layout.teamBuffsPos[1], 400, "aura window")
 	eq(HB.db.sounds.followOn, false, "sound off")
 	eq(HB.db.sounds.whisperIn, 1234, "sound id")
 	assert(not s:find("modules"), "no part switches: they are the toon's own")
