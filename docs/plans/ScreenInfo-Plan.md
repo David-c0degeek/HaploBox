@@ -274,7 +274,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 - [x] Every new part can be switched off, and tests/test_cold_load.lua covers it (a part that is off makes no frame, hook, script, event or registry call); with the part off, the game's own minimap, chat and map are back after /reload.
 - [ ] No taint: with every new part on, the owner plays a dungeon, whispers and opens the map in and out of combat with no "blocked action" message (manual-actions.md). NOT DONE: carried to after all plans (D025).
 - [x] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
-- [ ] Branch `all-in-one` merged to main only by the owner's decision. (Approved 2026-12-09; ticked once the push is verified.)
+- [x] Branch `all-in-one` merged to main only by the owner's decision: approved 2026-12-09, fast-forwarded to 3606bee (origin/main and origin/all-in-one both at 3606bee, checked after the push).
 - [x] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
 - [x] The owner switched off Leatrix Plus after checking its replacement, mirrored in manual-actions.md.
 - [x] No compatibility path left: grep the addon for migrations, old-format readers and "older build" tolerance; zero hits after triage.
