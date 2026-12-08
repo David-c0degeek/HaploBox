@@ -65,6 +65,95 @@ end
 -- ---------------------------------------------------------------- look
 local function region(name) return name and _G[name] end
 
+-- The game's scroll bar (MinimalScrollBar) and its jump-to-bottom button in HaploBox's
+-- colours, by widget methods only. The game's own state code sets the arrows' atlas and
+-- desaturation on enable, hover and press, so the stepper arrows are hidden (alpha,
+-- which it never sets) and drawn again on a frame of HaploBox's owned by the scroll bar,
+-- out of the steppers' reach; they take no mouse, so the game's buttons keep the clicks.
+local STEPPERS = { Back = "minimal-scrollbar-arrow-top", Forward = "minimal-scrollbar-arrow-bottom" }
+local BOTTOM_TEXTURES = { "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }
+local scrolls = {}     -- scroll bar -> HaploBox's overlay, track and thumb fills, arrows
+local hookedSteppers = {}
+
+local function tint(t, token) t:SetVertexColor(S.Color(token)) end
+
+local function paintArrow(stepper, arrow)
+	if not arrow then return end
+	arrow:SetAlpha(stepper:IsEnabled() and 1 or 0.35)
+	tint(arrow, stepper:IsMouseOver() and "accent" or "textDim")
+end
+
+local function bottomButton(b, on)
+	if not b then return end
+	local textures = {}
+	for _, getter in ipairs(BOTTOM_TEXTURES) do
+		local t = b[getter] and b[getter](b)
+		if t then textures[#textures + 1] = t end
+	end
+	if b.Flash then textures[#textures + 1] = b.Flash end
+	for _, t in ipairs(textures) do
+		t:SetDesaturated(on)
+		if on then tint(t, t == b.Flash and "accent" or "textDim") else t:SetVertexColor(1, 1, 1) end
+	end
+end
+
+local function scrollLook(f, on)
+	local bar = f.ScrollBar
+	if not (bar and bar.Track and bar.Track.Thumb) then return end
+	local own = scrolls[bar]
+	if not on and not own then return end
+	if not own then
+		own = { arrows = {} }
+		own.overlay = CreateFrame("Frame", nil, bar)
+		own.overlay:SetAllPoints()
+		own.overlay:SetFrameLevel((bar:GetFrameLevel() or 1) + 5)
+		own.overlay:EnableMouse(false)
+		own.track = bar.Track:CreateTexture(nil, "BACKGROUND")
+		own.track:SetPoint("TOP")
+		own.track:SetPoint("BOTTOM")
+		own.track:SetWidth(4)
+		own.thumb = bar.Track.Thumb:CreateTexture(nil, "OVERLAY")
+		own.thumb:SetPoint("TOP")
+		own.thumb:SetPoint("BOTTOM")
+		own.thumb:SetWidth(4)
+		for key, atlas in pairs(STEPPERS) do
+			local stepper = bar[key]
+			if stepper then
+				local arrow = own.overlay:CreateTexture(nil, "OVERLAY")
+				arrow:SetAtlas(atlas, true)
+				arrow:SetPoint("CENTER", stepper, "CENTER")
+				arrow:SetDesaturated(true)
+				own.arrows[key] = arrow
+			end
+		end
+		scrolls[bar] = own
+	end
+	own.overlay:SetShown(on)
+	own.track:SetShown(on)
+	own.thumb:SetShown(on)
+	own.track:SetColorTexture(S.Color("rowBg"))
+	own.thumb:SetColorTexture(S.Color("accent"))
+	for _, part in ipairs({ bar.Track, bar.Track.Thumb }) do
+		for _, key in ipairs({ "Begin", "Middle", "End" }) do
+			if part[key] then part[key]:SetAlpha(on and 0 or 1) end
+		end
+	end
+	for key in pairs(STEPPERS) do
+		local stepper = bar[key]
+		if stepper then
+			if stepper.Texture then stepper.Texture:SetAlpha(on and 0 or 1) end
+			if not hookedSteppers[stepper] then
+				hookedSteppers[stepper] = true
+				for _, script in ipairs({ "OnEnter", "OnLeave", "OnEnable", "OnDisable" }) do
+					stepper:HookScript(script, function(self) paintArrow(self, own.arrows[key]) end)
+				end
+			end
+			paintArrow(stepper, own.arrows[key])
+		end
+	end
+	bottomButton(f.ScrollToBottomButton, on)
+end
+
 local function look(f, name, on)
 	local own = skins[f]
 	if not on and not own then return end   -- never skinned: the game's look untouched
@@ -122,6 +211,7 @@ local function look(f, name, on)
 		local t = region(name .. "EditBox" .. suffix)
 		if t then t:SetAlpha(on and 0 or 1) end
 	end
+	scrollLook(f, on)
 end
 
 local function putAway(b, on)
@@ -273,7 +363,9 @@ local function copyButton(f, on)
 	if on and not copies[f] then
 		local b = CreateFrame("Button", nil, f)
 		b:SetSize(18, 18)
-		b:SetPoint("TOPRIGHT", f, "TOPRIGHT", 2, 2)
+		-- in the window's top-right corner, left of the scroll bar's up arrow (17 wide on
+		-- the 8 wide bar) and below the tab strip, whose right end holds the tab overflow
+		b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, 0)
 		b:SetAlpha(0.4)
 		local icon = b:CreateTexture(nil, "ARTWORK")
 		icon:SetAllPoints()
@@ -337,6 +429,7 @@ end
 
 function HB.Test.ChatCopy() return copyWindow end
 function HB.Test.ChatOwn(f) return skins[f], copies[f] end
+function HB.Test.ChatScroll(f) return scrolls[f.ScrollBar] end
 function HB.Test.ChatOpenCopy(f) openCopy(f) end
 
 function M:OnEnable()

@@ -28,7 +28,21 @@ local function chatWindow(n, opts)
 	local name = "ChatFrame" .. n
 	local f = CreateFrame("Frame")
 	f.lines, f.fade = {}, true
+	-- the game's MinimalScrollBar: track, thumb and the two steppers, each with its textures
 	f.ScrollBar = CreateFrame("Frame")
+	local track = CreateFrame("Frame")
+	track.Thumb = CreateFrame("Frame")
+	for _, part in ipairs({ track, track.Thumb }) do
+		for _, k in ipairs({ "Begin", "Middle", "End" }) do part[k] = texture() end
+	end
+	f.ScrollBar.Track = track
+	for _, k in ipairs({ "Back", "Forward" }) do
+		f.ScrollBar[k] = CreateFrame("Button")
+		f.ScrollBar[k].Texture = texture()
+	end
+	f.ScrollToBottomButton = CreateFrame("Button")
+	f.ScrollToBottomButton:SetNormalTexture("minimal-scrollbar-arrow-returntobottom")
+	f.ScrollToBottomButton.Flash = texture()
 	f.SetFading = function(self, v) self.fade = v end
 	f.GetFading = function(self) return self.fade end
 	f.AddMessage = function(self, text, r, g, b) table.insert(self.lines, { text, r, g, b }) end
@@ -244,4 +258,46 @@ test("the background covers the game's background area, the chat box's lines up 
 	eq(own.bg.hbBorder.bg.alpha, 0.55, "the chosen opacity")
 	eq(own.edit.hbBorder.bg.alpha, 0.55, "on the chat box too")
 	eq(own.bg.hbBorder.top.alpha, nil, "the edge line stays solid")
+end)
+
+test("the scroll bar and its buttons take HaploBox's colours; the game's state changes keep them; off gives the game's back", function()
+	start()
+	local f = real(ChatFrame1)
+	local bar = f.ScrollBar
+	eq(bar.Track.Middle.alpha == 0 and bar.Track.Thumb.Begin.alpha == 0, true, "the game's track and thumb hidden")
+	eq(bar.Back.Texture.alpha, 0, "the game's arrow hidden")
+	local bottom = f.ScrollToBottomButton:GetNormalTexture()
+	eq(bottom.desaturated, true, "the jump-to-bottom button in HaploBox's colour")
+	local function hook(b, script) for _, fn in ipairs(b.hooks[script]) do fn(b) end end
+	local own = HB.Test.ChatScroll(ChatFrame1)
+	local up = own.arrows.Back
+	eq(own.overlay.mouse, false, "HaploBox's arrows leave the clicks to the game's buttons")
+	eq(up.desaturated, true, "HaploBox's arrow")
+	-- the game disables the up arrow at the top and enables it again
+	bar.Back.disabled = true
+	hook(bar.Back, "OnDisable")
+	eq(up.alpha, 0.35, "dimmed while the game's arrow is disabled")
+	bar.Back.disabled = nil
+	hook(bar.Back, "OnEnable")
+	eq(up.alpha, 1, "back when enabled")
+	eq(bar.Back.Texture.alpha, 0, "a state change does not bring the game's arrow back")
+	bar.Back.mouseOver = true
+	hook(bar.Back, "OnEnter")
+	eq(up.vertex[1] == select(1, HB.Style.Color("accent")), true, "hover: the accent colour")
+	bar.Back.mouseOver = nil
+	HB.SetOption("chatSkin", false)
+	eq(bar.Track.Middle.alpha == 1 and bar.Back.Texture.alpha == 1, true, "switched off: the game's scroll bar back")
+	eq(bottom.desaturated, false, "and its jump-to-bottom colours")
+	bar.Back.disabled = true
+	hook(bar.Back, "OnDisable")
+	eq(bar.Back.Texture.alpha, 1, "a later state change leaves the game's look alone")
+end)
+
+test("the copy button sits inside the window, clear of the scroll bar and the tab strip", function()
+	start()
+	local _, copy = HB.Test.ChatOwn(ChatFrame1)
+	local p = copy.point
+	eq(p[1] .. " " .. p[3], "TOPRIGHT TOPRIGHT", "the window's top-right corner")
+	eq(p[2], ChatFrame1, "inside the window, under the tabs")
+	eq(p[4] <= -5 and p[5] <= 0, true, "left of the up arrow's half that reaches into the window")
 end)
