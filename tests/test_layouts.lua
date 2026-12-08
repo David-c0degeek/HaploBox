@@ -94,7 +94,7 @@ test("undo after switching the edited layout never writes into the other one", f
 	done()
 end)
 
-test("a layout made on one screen size fits another: positions as fractions, sizes kept", function()
+test("a layout made on one screen size fits another: positions keep their distance to the nearest screen anchor, sizes kept", function()
 	start(1920)
 	HB.Unlock.Open()
 	HB.Unlock.EditLayout("healer")
@@ -104,8 +104,8 @@ test("a layout made on one screen size fits another: positions as fractions, siz
 	UIParent:SetSize(640, 360)   -- the healer's small window has a smaller UI
 	windowTo(1280)
 	eq(P.LayoutKind(), "healer", "used in the small window")
-	eq(HB.layout.decursePos[1], 480, "x: the same fraction of the screen")
-	eq(HB.layout.decursePos[2], 180, "y too")
+	eq(HB.layout.decursePos[1], 240, "x: right third, 400 from the right edge as before")
+	eq(HB.layout.decursePos[2], 180, "y: middle third, on the middle as before")
 	eq(HB.layout.teamMiniW, 300, "sizes stay")
 	eq(HB.layout.screen[1], 640, "stamped with this screen")
 	done()

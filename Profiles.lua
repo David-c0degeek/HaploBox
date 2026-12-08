@@ -391,13 +391,17 @@ local function meterDock(i)
 		return { to = to, side = v.side, off = off }
 	end
 end
--- { left, top } in UIParent units (the decurse bar, the meter windows); lim: the
+-- { left, top } in UIParent units (the decurse bar, the meter windows), with the two
+-- anchors it keeps its distance to once moved to another screen size; lim: the
 -- largest size allowed (imports: 10000; the toon's own saved values: any finite number)
+local function zoneOk(z) return z == 0 or z == 1 or z == 2 end
 local function corner(p, lim)
 	if type(p) ~= "table" then return nil end
 	lim = lim or 10000
 	local l, t = finite(p[1], -lim, lim), finite(p[2], -lim, lim)
-	if l and t then return { l, t } end
+	if not (l and t) then return nil end
+		if zoneOk(p[3]) and zoneOk(p[4]) then return { l, t, p[3], p[4] } end
+	return { l, t }
 end
 -- a setting kept in the layout: of its default's type, then the setting's own check
 local function option(key)
@@ -445,8 +449,8 @@ end
 -- layout for the main (big) window and one per role for small windows, the same in
 -- every profile (HaploBoxDB.layouts). HB.layout is the one in use. Positions are in
 -- UIParent units of the screen the layout was last used on (screen = { w, h }); used
--- on another screen size, a layout is fitted once (positions as fractions of the
--- screen; sizes stay).
+-- on another screen size, a layout is fitted once (each position keeps its distance to
+-- its nearest screen anchor, see moveCorners; sizes stay).
 P.LAYOUTS = { "main", "tank", "healer", "dps" }
 local LAYOUT_OK = { main = true, tank = true, healer = true, dps = true }
 local function layoutSet(kind)
@@ -466,24 +470,35 @@ function P.LayoutKind() return preview or ownLayout() end
 P.OwnLayout = ownLayout
 function P.PreviewLayout() return preview end
 
--- in place: positions as fractions of a w x h screen, and back
-local CORNERS = {}   -- { left, top }: every layout key checked as a corner
+-- Every corner keeps its distance to the nearest anchor of the screen it was saved on:
+-- left, centre or right (p[3]: 0, 1, 2) and bottom, middle or top (p[4]), by the third
+-- of the screen it lies in, chosen the first time it is moved to another size and kept
+-- after, so a move is a translation (exact both ways). Frame sizes stay in UIParent
+-- units, so a bar placed beside the centred bars stays beside them on any window size.
+-- Point-anchored positions and meter dock offsets already move with their anchors.
+local CORNERS = {}   -- every layout key checked as a corner
 for k, fn in pairs(LAYOUT) do if fn == corner then CORNERS[#CORNERS + 1] = k end end
-local POINTED = { "partyPos", "leadPos" }                                -- { point, relative, x, y }
-local function scalePositions(c, kx, ky)
-	for _, k in ipairs(POINTED) do
-		if type(c[k]) == "table" then c[k][3], c[k][4] = c[k][3] * kx, c[k][4] * ky end
-	end
+local function third(v, extent)
+	if v < extent / 3 then return 0 elseif v > extent * 2 / 3 then return 2 end
+	return 1
+end
+local function anchor(zone, extent) return extent and zone * extent / 2 or 0 end
+-- in place, from a fw x fh screen to a tw x th one; no size: the reference (the offsets
+-- from the anchors, the same at any screen size)
+local function moveCorners(c, fw, fh, tw, th)
 	for _, k in ipairs(CORNERS) do
-		if type(c[k]) == "table" then c[k][1], c[k][2] = c[k][1] * kx, c[k][2] * ky end
-	end
-	for i = 1, 3 do   -- a dock offset runs along the side it hangs on
-		local d = c["meterDock" .. i]
-		if type(d) == "table" then d.off = d.off * ((d.side == "left" or d.side == "right") and ky or kx) end
+		local p = c[k]
+		if type(p) == "table" then
+			if not (zoneOk(p[3]) and zoneOk(p[4])) then
+				p[3], p[4] = fw and third(p[1], fw) or 0, fh and third(p[2], fh) or 0
+			end
+			p[1] = p[1] - anchor(p[3], fw) + anchor(p[3], tw)
+			p[2] = p[2] - anchor(p[4], fh) + anchor(p[4], th)
+		end
 	end
 end
-function P.ToFractions(c, w, h) scalePositions(c, 1 / w, 1 / h) end
-function P.FromFractions(c, w, h) scalePositions(c, w, h) end
+function P.ToReference(c, w, h) moveCorners(c, w, h) end
+function P.FromReference(c, w, h) moveCorners(c, nil, nil, w, h) end
 
 -- a fresh, checked copy of a layout's positions and sizes (no screen stamp); own: this
 -- toon's own values, whose corners may lie past what a received layout may hold
@@ -502,7 +517,7 @@ local function fit(set)
 	if not w then return end
 	local s = set.screen
 	if type(s) == "table" and finite(s[1], 1) and finite(s[2], 1) and (s[1] ~= w or s[2] ~= h) then
-		scalePositions(set, w / s[1], h / s[2])
+		moveCorners(set, s[1], s[2], w, h)
 	end
 	set.screen = { w, h }
 end
@@ -873,7 +888,7 @@ end
 
 -- A layout's checked content as a string (for sending and comparing): equal layouts
 -- give equal strings.
-local LAYOUT_PREFIX = "HBL1:"
+local LAYOUT_PREFIX = "HBL2:"   -- 2: corners as offsets from their anchors (1 held fractions)
 function P.EncodeLayout(content)
 	local out = {}
 	flatten(P.CleanLayout(content, true), "", out)
@@ -886,12 +901,12 @@ function P.DecodeLayout(text)
 	return P.CleanLayout(t)
 end
 
--- a layout as screen fractions in a string: the same for the same layout at any screen
+-- a layout as offsets from the screen anchors in a string: the same for the same layout at any screen
 -- size (to see whether it changed since)
 function P.LayoutString(kind)
 	local c, w, h = P.LayoutContent(kind), HB.ScreenSize()
 	if not (c and w) then return nil end
-	P.ToFractions(c, w, h)
+	P.ToReference(c, w, h)
 	return P.EncodeLayout(c)
 end
 

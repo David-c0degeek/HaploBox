@@ -4,8 +4,9 @@
 -- team member in the group. The receiver gets a popup naming the sender and what would
 -- be added or replaced; Accept takes all of it at once, and /hb profile undo puts back
 -- what it replaced. "Send layouts to the team" does the same for the frame layouts (the
--- main window's and each role's small-window one); positions travel as fractions of
--- the screen, so they land in the same place on a small and a big game window.
+-- main window's and each role's small-window one); positions travel as offsets from the
+-- screen's anchors (left, centre, right; bottom, middle, top), so they keep their place
+-- beside the centred bars on a small and a big game window.
 local HB = HaploBox
 local P = HB.Profiles
 
@@ -25,7 +26,7 @@ local SEEN = 8
 
 -- ---------------------------------------------------------------- batch text
 -- "HBP1,<count>" then records separated by "!": "P,<name>,<profile string>" and
--- "R,<role>,<name>"; layouts: "HBL1,<count>" then "L,<layout>,<layout string>". Names
+-- "R,<role>,<name>"; layouts: "HBL2,<count>" then "L,<layout>,<layout string>". Names
 -- are percent-escaped, profile and layout strings never hold , or !.
 -- only: one profile's name, or nil for all of them
 local function batchText(only)
@@ -46,17 +47,17 @@ local function batchText(only)
 	return "HBP1," .. #records .. "!" .. table.concat(records, "!"), names
 end
 
--- every layout, positions as fractions of this screen
+-- every layout, positions as offsets from this screen's anchors
 local function layoutText()
 	local w, h = HB.ScreenSize()
 	if not w then return nil end
 	local records = {}
 	for _, kind in ipairs(P.LAYOUTS) do
 		local c = P.LayoutContent(kind)
-		P.ToFractions(c, w, h)
+		P.ToReference(c, w, h)
 		records[#records + 1] = "L," .. kind .. "," .. P.EncodeLayout(c)
 	end
-	return "HBL1," .. #records .. "!" .. table.concat(records, "!")
+	return "HBL2," .. #records .. "!" .. table.concat(records, "!")
 end
 
 local ROLE_OK = {}
@@ -82,7 +83,7 @@ end
 local function parse(text)
 	local recs = {}
 	for r in text:gmatch("[^!]+") do recs[#recs + 1] = r end
-	local layouts = tonumber(recs[1] and recs[1]:match("^HBL1,(%d+)$"))
+	local layouts = tonumber(recs[1] and recs[1]:match("^HBL2,(%d+)$"))
 	if layouts then return parseLayouts(recs, layouts) end
 	local count = tonumber(recs[1] and recs[1]:match("^HBP1,(%d+)$"))
 	if not count or count ~= #recs - 1 then return nil end
@@ -244,7 +245,7 @@ local function describe(b)
 end
 
 -- Layouts: each replaces this toon's own, fitted to its screen; the undo record keeps
--- each as it was and as written, both as screen fractions (the same at any screen size).
+-- each as it was and as written, both as offsets from the screen anchors (the same at any screen size).
 local function applyLayouts(o)
 	local b = o.batch
 	local w, h = HB.ScreenSize()
@@ -254,7 +255,7 @@ local function applyLayouts(o)
 	for _, kind in ipairs(b.order) do
 		local before = P.LayoutString(kind)
 		local c = b.layouts[kind]
-		P.FromFractions(c, w, h)
+		P.FromReference(c, w, h)
 		P.PutLayout(kind, c)
 		backup.layouts[kind] = { before = before, wrote = P.LayoutString(kind) }
 	end
@@ -403,6 +404,14 @@ function HB.UndoReceivedLayouts()
 	local b = HB.db.layoutBackup
 	if type(b) ~= "table" or type(b.layouts) ~= "table" then HB.print("no received layouts to undo") return end
 	if InCombatLockdown() then HB.print("not in combat") return end
+	-- a record from before the layout strings' version 2 cannot be compared: dropped whole
+	for _, e in pairs(b.layouts) do
+		if type(e) ~= "table" or not P.DecodeLayout(e.wrote) then
+			HB.db.layoutBackup = nil
+			HB.print("no received layouts to undo")
+			return
+		end
+	end
 	if HB.Unlock and HB.Unlock.IsActive() then HB.Unlock.Close() end
 	local w, h = HB.ScreenSize()
 	if not w then return end
@@ -414,7 +423,7 @@ function HB.UndoReceivedLayouts()
 			if P.LayoutString(kind) ~= e.wrote or not before then
 				kept[#kept + 1] = LAYOUT_NAMES[kind]
 			else
-				P.FromFractions(before, w, h)
+				P.FromReference(before, w, h)
 				P.PutLayout(kind, before)
 			end
 		end

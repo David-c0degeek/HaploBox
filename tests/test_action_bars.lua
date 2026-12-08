@@ -608,12 +608,19 @@ test("each layout keeps its own bar places; another layout or a closed preview p
 	eq(HaploBoxActionBarmain:GetLeft(), 111, "this window's place again")
 end)
 
-test("bar places scale with the screen when a layout moves to another size", function()
-	local c = { abPosmain = { 800, 400 }, abPospet = { 160, 90 }, ufPlayerPos = { 400, 300 } }
-	HB.Profiles.ToFractions(c, 1600, 900)
-	eq(c.abPosmain[1], 0.5, "main bar left")
-	eq(c.abPospet[2], 0.1, "pet bar top")
-	eq(c.ufPlayerPos[1], 0.25, "unit frames too")
+test("a bar placed beside the centred bars stays beside them on a smaller window, and comes back exactly", function()
+	-- the owner's case: the full window 2542 wide, the multibox window 1886
+	local c = { abPosright = { 1580, 150 }, minimapPos = { 2400, 1380 }, ufPlayerPos = { 400, 300 } }
+	HB.Profiles.ToReference(c, 2542, 1388)
+	HB.Profiles.FromReference(c, 1886, 1388)
+	eq(c.abPosright[1], 1580 - 1271 + 943, "309 right of the centre, as the centred bars")
+	eq(c.abPosright[2], 150, "the same height over the bottom")
+	eq(c.minimapPos[1], 2400 - 2542 + 1886, "the minimap keeps its distance to the right edge")
+	eq(c.ufPlayerPos[1], 400, "a frame on the left keeps its distance to the left edge")
+	HB.Profiles.ToReference(c, 1886, 1388)
+	HB.Profiles.FromReference(c, 2542, 1388)
+	eq(c.abPosright[1], 1580, "back on the big window: where it was")
+	eq(c.minimapPos[1], 2400, "the minimap too")
 end)
 
 -- ---------------------------------------------------------------- layout

@@ -287,14 +287,12 @@ test("layouts reach a team member, fitted to its window, with other point pairs 
 	clickPopup(1)
 	local main, healer = HaploBoxDB.layouts.main, HaploBoxDB.layouts.healer
 	eq(main.partyPos[1] .. main.partyPos[2], "TOPTOP", "points kept")
-	eq(main.partyPos[3], 100, "x: twice as wide here")
-	eq(main.partyPos[4], -100, "y: 1000 / 800 as tall")
-	eq(main.leadPos[3], -200, "lead x")
-	eq(main.leadPos[4], 50, "lead y")
-	eq(healer.decursePos[1], 200, "decurse x scaled")
-	eq(healer.decursePos[2], 750, "decurse y scaled")
-	eq(healer.meterPos2[1], 100, "meter x scaled")
-	eq(healer.meterPos2[2], 375, "meter y scaled")
+	eq(main.partyPos[3] .. "," .. main.partyPos[4], "50,-80", "a point's offset kept: its point moves with the screen")
+	eq(main.leadPos[3] .. "," .. main.leadPos[4], "-100,40", "lead too")
+	eq(healer.decursePos[1], 100, "decurse x: left third, its distance to the left edge")
+	eq(healer.decursePos[2], 800, "decurse y: top third, 200 under the top as sent")
+	eq(healer.meterPos2[1], 50, "meter x: left edge")
+	eq(healer.meterPos2[2], 400, "meter y: middle third, 100 under the middle as sent")
 	eq(healer.teamMiniW, 400, "sizes stay")
 	eq(HaploBoxDB.profiles, nil, "no profile came with them")
 end)
@@ -305,7 +303,7 @@ test("undo of received layouts puts them back; a layout moved since stays and is
 		healer = { decursePos = { 40, 40 }, screen = { 2000, 1000 } } } })
 	deliver(got)
 	clickPopup(1)
-	eq(HaploBoxDB.layouts.main.decursePos[1], 200, "taken")
+	eq(HaploBoxDB.layouts.main.decursePos[2], 800, "taken")
 	HaploBoxDB.layouts.healer.decursePos = { 5, 5 }   -- moved after Accept
 	SlashCmdList.HAPLOBOX("layout undo")
 	eq(HaploBoxDB.layouts.main.decursePos[1], 300, "the main window's layout is back")
@@ -324,7 +322,8 @@ test("a received layout refitted to another screen size still counts as unchange
 	HB.Profiles.SetPreviewLayout(nil)
 	eq(HaploBoxDB.layouts.dps.decursePos[1], 100, "fitted to the smaller screen")
 	HB.UndoReceivedLayouts()
-	eq(HaploBoxDB.layouts.dps.decursePos[1], 150, "a refit is not an edit: undone, in this screen's units")
+	eq(HaploBoxDB.layouts.dps.decursePos[1], 300, "a refit is not an edit: undone, in this screen's units")
+	eq(HaploBoxDB.layoutBackup, nil, "undone whole")
 end)
 
 test("accepting layouts during a resize undoes the unfinished drag first", function()
@@ -619,5 +618,25 @@ test("profiles and then layouts sent back to back both arrive, each with its own
 	assert(HaploBoxDB.profiles.Healer, "profiles taken")
 	assert(W.popup and W.popup.text:find("Elya sends layouts"), "then the layouts ask")
 	clickPopup(1)
-	eq(HaploBoxDB.layouts.main.decursePos[1], 200, "layouts taken")
+	eq(HaploBoxDB.layouts.main.decursePos[2], 800, "layouts taken: 200 under the top, as sent")
+end)
+
+test("layouts from an older HaploBox (screen fractions) are refused; nothing changes", function()
+	asHaplo({ layouts = { main = { decursePos = { 300, 300 }, screen = { 2000, 1000 } } } })
+	W.printed = {}
+	deliver(crafted(9999999960, "HBL1,1!L,main,HBL1:decursePos.1=n:0.1;decursePos.2=n:0.5"), "Elya")
+	eq(W.popup, nil, "no offer")
+	eq(printedMatching("could not be read"), 1, "said")
+	eq(HaploBoxDB.layouts.main.decursePos[1], 300, "unchanged")
+end)
+
+test("an undo record from before the layout strings changed is dropped, nothing put back", function()
+	asHaplo({ layouts = { main = { decursePos = { 300, 300 }, screen = { 2000, 1000 } } } })
+	HB.db.layoutBackup = { from = "Elya", layouts = { main = { before = "HBL1:decursePos.1=n:0.5;decursePos.2=n:0.5",
+		wrote = "HBL1:decursePos.1=n:0.15;decursePos.2=n:0.3" } } }
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("layout undo")
+	eq(printedMatching("no received layouts to undo"), 1, "said")
+	eq(HB.db.layoutBackup, nil, "dropped")
+	eq(HaploBoxDB.layouts.main.decursePos[1], 300, "the layout as it is")
 end)
