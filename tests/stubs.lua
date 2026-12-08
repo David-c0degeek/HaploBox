@@ -1110,7 +1110,9 @@ function PlaySoundFile(f) W.sounds[#W.sounds + 1] = f end
 SOUNDKIT = { RAID_WARNING = 8959 }
 
 -- popups
-function StaticPopup_Hide(which) if W.popup and W.popup.which == which then W.popup = nil end end
+function StaticPopup_Hide(which, data)
+	if W.popup and W.popup.which == which and (data == nil or W.popup.data == data) then W.popup = nil end
+end
 -- HaploBox's own questions (HB.UI.Ask) show as W.popup
 setmetatable(W, { __index = function(_, k)
 	if k == "popup" then return HaploBox and HaploBox.UI and HaploBox.Test.UIAsking() end

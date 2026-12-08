@@ -4,8 +4,10 @@
 -- Full bags: an auto loot that cannot take everything closes the loot window, so the
 -- toon is not left looting while the team moves on. Setting closeLootWhenFull.
 -- Faster auto loot: when auto loot applies, every slot is taken at once as soon as the
--- loot is ready, without waiting for the loot window. Setting fasterLoot. The game's
--- own prompts (bind on pickup, rolls) stay the game's.
+-- loot is ready, without waiting for the loot window. Setting fasterLoot.
+-- Loot prompts: the game's bind-on-pickup question for an item and for a roll is
+-- answered for you, only for the item or roll this character's own click (or its own
+-- auto loot) just asked for; hold Shift to see the question. Setting lootConfirm.
 local HB = HaploBox
 
 local M = HB.NewModule("loot", {
@@ -14,6 +16,7 @@ local M = HB.NewModule("loot", {
 		autoFFA = true,  -- leader sets free-for-all loot when the group changes
 		closeLootWhenFull = true,  -- close an auto loot window the bags have no room for
 		fasterLoot = true,  -- take every slot at once when auto loot applies
+		lootConfirm = false,  -- answer the bind-on-pickup questions for my own loot and rolls
 	},
 	options = {
 		group = {
@@ -21,7 +24,9 @@ local M = HB.NewModule("loot", {
 			{ "closeLootWhenFull", "toggle", "Close the loot window when my bags are full",
 				help = "Auto loot takes what fits; the rest stays where it was and the window closes, so this character is not left looting." },
 			{ "fasterLoot", "toggle", "Faster auto loot: take everything at once",
-				help = "When auto loot applies (the game's auto loot setting, or holding its key with it off), every item is taken at once. Bind-on-pickup and roll prompts stay the game's." },
+				help = "When auto loot applies (the game's auto loot setting, or holding its key with it off), every item is taken at once." },
+			{ "lootConfirm", "toggle", "Confirm bind-on-pickup loot and rolls",
+				help = "The game's \"will bind to you\" question is answered for the item or roll you just clicked (or auto looted) yourself; hold Shift to see it. The questions when selling or mailing an item stay." },
 		},
 	},
 })
@@ -174,6 +179,18 @@ local function onRoster()
 	end
 end
 
+-- ---------------------------------------------------------------- loot prompt state
+-- The game asks inside the call that took the item or roll (the events are
+-- synchronous). Each LootSlot or RollOnLoot call, whoever makes it, is delimited by a
+-- post-hook that pairs it with the question it raised (or none); the game's own button
+-- then reports its click right after its call, and only that call's question becomes
+-- this character's own. HaploBox's faster loot pass marks its own calls itself. A
+-- question lives one frame. prompts: slot -> { session, mine }; rollPrompts: id -> { kind, mine }.
+-- A loot session ends when the loot window closes.
+local prompts, rollPrompts, lootOpen, lootSession, fastSlot = {}, {}, false, 0, nil
+local raised, raisedRoll       -- the question raised by the call still running
+local lastCall, lastRoll       -- the last finished call and its question
+
 -- ---------------------------------------------------------------- full bags and faster loot
 -- A token for the open auto loot window, nil when none is open. A fast pass at
 -- LOOT_READY makes it first (fromReady); the window's own auto LOOT_OPENED then keeps
@@ -208,11 +225,16 @@ local function onLootReady()
 	if now - lastPass < FAST_GAP then return end
 	lastPass = now
 	if not lootWindow then lootWindow = { fromReady = true } end
+	lootOpen = true
 	local ok, n = pcall(GetNumLootItems)
 	if not ok or type(n) ~= "number" then return end
 	for i = n, 1, -1 do
 		local okInfo, _, _, _, _, _, locked = pcall(GetLootSlotInfo, i)
-		if okInfo and not (HB.secret(locked) or locked) then pcall(LootSlot, i) end
+		if okInfo and not (HB.secret(locked) or locked) then
+			fastSlot = i   -- a question during this call is for our own auto loot
+			pcall(LootSlot, i)
+			fastSlot = nil
+		end
 	end
 end
 local function onUIError(_, msg)
@@ -228,8 +250,82 @@ local function onUIError(_, msg)
 	end)
 end
 
+-- ---------------------------------------------------------------- loot prompts
+-- Each question is answered a frame later, once the game's button has had its say; a
+-- window closed meanwhile, a newer question with Shift held or the switch turned off
+-- ends it.
+local function onLootBind(slot)
+	if not HB.db.lootConfirm or IsShiftKeyDown() then
+		prompts[slot] = nil
+		return
+	end
+	local p = { session = lootSession, mine = fastSlot == slot }
+	prompts[slot], raised = p, p
+	C_Timer.After(0, function()
+		if prompts[slot] ~= p then return end
+		prompts[slot] = nil
+		if not (p.mine and HB.db.lootConfirm and lootOpen and p.session == lootSession) then return end
+		ConfirmLootSlot(slot)
+		if StaticPopup_Hide then StaticPopup_Hide("LOOT_BIND", slot) end
+	end)
+end
+
+local function onLootRoll(id, rollType)
+	if not HB.db.lootConfirm or IsShiftKeyDown() then
+		rollPrompts[id] = nil
+		return
+	end
+	local p = { kind = rollType }
+	rollPrompts[id], raisedRoll = p, p
+	C_Timer.After(0, function()
+		if rollPrompts[id] ~= p then return end
+		rollPrompts[id] = nil
+		if not (p.mine and HB.db.lootConfirm) then return end
+		ConfirmLootRoll(id, rollType)
+		if StaticPopup_Hide then StaticPopup_Hide("CONFIRM_LOOT_ROLL", id) end
+	end)
+end
+
+local function watchClicks()
+	hooksecurefunc("LootSlot", function(slot)
+		lastCall, raised = { slot = slot, prompt = raised }, nil
+	end)
+	hooksecurefunc("RollOnLoot", function(id, kind)
+		lastRoll, raisedRoll = { id = id, kind = kind, prompt = raisedRoll }, nil
+	end)
+	if EventRegistry and EventRegistry.RegisterCallback then
+		EventRegistry:RegisterCallback("LootFrame.ItemLooted", function()
+			local c = lastCall
+			lastCall = nil
+			if c and c.prompt and LootFrame and c.slot == LootFrame.selectedSlot then c.prompt.mine = true end
+		end, M)
+	end
+	for i = 1, 4 do
+		local frame = _G["GroupLootFrame" .. i]
+		local box = frame and frame.LootButtonContainer
+		for _, key in ipairs({ "NeedButton", "PassButton", "GreedButton", "TransmogButton" }) do
+			local b = box and box[key]
+			if b then
+				b:HookScript("OnClick", function(self)
+					local c = lastRoll
+					lastRoll = nil
+					if c and c.prompt and c.id == frame.rollID and c.kind == self:GetID() then c.prompt.mine = true end
+				end)
+			end
+		end
+	end
+end
+
 function M:OnEnable()
 	self:RegisterEvent("LOOT_READY", onLootReady)
+	self:RegisterEvent("LOOT_BIND_CONFIRM", onLootBind)
+	self:RegisterEvent("CONFIRM_LOOT_ROLL", onLootRoll)
+	self:RegisterEvent("LOOT_OPENED", function() lootOpen = true end)
+	self:RegisterEvent("LOOT_CLOSED", function()
+		lootOpen, lootSession = false, lootSession + 1
+		prompts = {}
+	end)
+	watchClicks()
 	self:RegisterEvent("LOOT_OPENED", onLootOpened)
 	self:RegisterEvent("LOOT_CLOSED", onLootClosed)
 	self:RegisterEvent("UI_ERROR_MESSAGE", onUIError)

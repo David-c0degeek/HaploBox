@@ -400,3 +400,186 @@ test("a fast pass whose window then opens for looting by hand never closes it", 
 	advance(0.5)
 	eq(W.lootClosed, 0, "left open")
 end)
+
+-- ---------------------------------------------------------------- loot prompts
+-- the game's loot window and roll frames: a click on an item or a roll button calls
+-- LootSlot or RollOnLoot, which for a bind-on-pickup item asks at once (inside the call)
+local function promptStubs()
+	W.confirmed, W.rolled = {}, {}
+	local registry = {}
+	EventRegistry = {
+		RegisterCallback = function(_, name, fn) registry[name] = fn end,
+		TriggerEvent = function(_, name) if registry[name] then registry[name]() end end,
+	}
+	LootFrame = {}
+	LootSlot = function(i)
+		if W.quiet then return end   -- an item that asks nothing
+		W.popup = { which = "LOOT_BIND", data = i }
+		fire("LOOT_BIND_CONFIRM", i)
+	end
+	ConfirmLootSlot = function(i) table.insert(W.confirmed, i) end
+	RollOnLoot = function(id, kind)
+		if W.quiet then return end
+		W.popup = { which = "CONFIRM_LOOT_ROLL", data = id }
+		fire("CONFIRM_LOOT_ROLL", id, kind)
+	end
+	ConfirmLootRoll = function(id, kind) table.insert(W.rolled, id .. ":" .. kind) end
+	IsShiftKeyDown = function() return W.shift == true end
+	for i = 1, 4 do
+		local frame = CreateFrame("Frame", "GroupLootFrame" .. i)
+		frame.LootButtonContainer = {}
+		for key, id in pairs({ NeedButton = 1, PassButton = 0, GreedButton = 2, TransmogButton = 4 }) do
+			local b = CreateFrame("Button")
+			b.GetID = function() return id end
+			b:SetScript("OnClick", function(self) RollOnLoot(frame.rollID, self:GetID()) end)
+			frame.LootButtonContainer[key] = b
+		end
+	end
+end
+
+-- the game's loot window: a click on the item in slot i
+local function clickItem(i)
+	LootFrame.selectedSlot = i
+	LootSlot(i)
+	EventRegistry:TriggerEvent("LootFrame.ItemLooted")
+end
+
+-- the game's roll frame n showing roll id, and a click on its button
+local function clickRoll(n, id, key)
+	local frame = _G["GroupLootFrame" .. n]
+	frame.rollID = id
+	local b = frame.LootButtonContainer[key]
+	for _, fn in ipairs({ b.scripts.OnClick, unpack(b.hooks and b.hooks.OnClick or {}) }) do fn(b) end
+end
+
+local function startPrompts(db)
+	promptStubs()
+	party("Elya", "Nyra")
+	login(db or { lootConfirm = true }, standardTeam("Haplo"))
+end
+
+test("loot prompts: off by default, the game asks", function()
+	startPrompts({})
+	fire("LOOT_OPENED", false)
+	clickItem(2)
+	clickRoll(1, 7, "NeedButton")
+	advance(0)
+	eq(#W.confirmed + #W.rolled, 0, "nothing answered")
+end)
+
+test("loot prompts: my own click on an item and on a roll button are confirmed and their question hidden", function()
+	startPrompts()
+	fire("LOOT_OPENED", false)
+	clickItem(2)
+	advance(0)
+	eq(table.concat(W.confirmed, ","), "2", "the item I clicked")
+	eq(W.popup, nil, "its question hidden")
+	clickRoll(1, 7, "NeedButton")
+	advance(0)
+	eq(table.concat(W.rolled, ","), "7:1", "the roll I clicked, with its kind")
+	eq(W.popup, nil, "its question hidden")
+end)
+
+test("loot prompts: Shift held, the game asks, and that question stays", function()
+	startPrompts()
+	clickRoll(1, 7, "NeedButton")
+	W.shift = true
+	clickRoll(2, 8, "GreedButton")
+	advance(0)
+	eq(table.concat(W.rolled, ","), "7:1", "only the roll without Shift")
+	eq(W.popup and W.popup.data, 8, "the Shift roll's question stays")
+end)
+
+test("loot prompts: a call that is not the game's buttons or my auto loot is left to the player", function()
+	startPrompts()
+	fire("LOOT_OPENED", false)
+	LootSlot(3)          -- another addon
+	RollOnLoot(9, 1)
+	advance(0)
+	eq(#W.confirmed + #W.rolled, 0, "nothing answered")
+end)
+
+test("loot prompts: my faster auto loot is mine, also before the loot window opens", function()
+	startPrompts({ lootConfirm = true, fasterLoot = true })
+	W.cvarAutoLoot, W.autoLootKey = true, false
+	C_CVar = C_CVar or {}
+	C_CVar.GetCVarBool = function(k) if k == "autoLootDefault" then return W.cvarAutoLoot end end
+	IsModifiedClick = function(k) return k == "AUTOLOOTTOGGLE" and W.autoLootKey or false end
+	GetNumLootItems = function() return 1 end
+	GetLootSlotInfo = function() return 1, "item", 1, nil, 4, false end
+	fire("LOOT_READY", true)
+	advance(0)
+	eq(table.concat(W.confirmed, ","), "1", "confirmed")
+end)
+
+test("loot prompts: a click that raised no question authorises nothing later", function()
+	startPrompts()
+	fire("LOOT_OPENED", false)
+	W.quiet = true   -- the game's clicks ask nothing
+	clickItem(2)
+	clickRoll(1, 10, "NeedButton")
+	W.quiet = false
+	advance(1)
+	LootSlot(2)          -- another addon, later, same window
+	RollOnLoot(10, 1)
+	advance(0)
+	eq(#W.confirmed + #W.rolled, 0, "nothing answered")
+end)
+
+test("loot prompts: another roll kind than the click, or a window that closed before the answer, is left to the player", function()
+	startPrompts()
+	fire("LOOT_OPENED", false)
+	-- the game's question is for greed while the click was need
+	local frame = GroupLootFrame1
+	frame.rollID = 11
+	RollOnLoot(11, 2)
+	for _, fn in ipairs(frame.LootButtonContainer.NeedButton.hooks.OnClick) do fn(frame.LootButtonContainer.NeedButton) end
+	advance(0)
+	eq(#W.rolled, 0, "another kind")
+	clickItem(2)
+	fire("LOOT_CLOSED")
+	fire("LOOT_OPENED", false)
+	advance(0)
+	eq(#W.confirmed, 0, "the old window's question is not answered")
+	fire("LOOT_CLOSED")
+	clickItem(6)
+	advance(0)
+	eq(#W.confirmed, 0, "no loot window open")
+end)
+
+test("loot prompts: switched off before the answer, nothing is answered", function()
+	startPrompts()
+	fire("LOOT_OPENED", false)
+	clickItem(2)
+	clickRoll(1, 7, "NeedButton")
+	HB.SetOption("lootConfirm", false)
+	advance(0)
+	eq(#W.confirmed + #W.rolled, 0, "nothing answered")
+end)
+
+test("loot prompts: in one frame, another addon's question is not answered by a later click that asked nothing", function()
+	startPrompts()
+	fire("LOOT_OPENED", false)
+	LootSlot(2)          -- another addon: the game asks
+	W.quiet = true
+	clickItem(2)         -- the game's click on the same slot asks nothing
+	RollOnLoot(7, 1)
+	clickRoll(1, 7, "NeedButton")
+	W.quiet = false
+	RollOnLoot(8, 1)     -- an addon's roll asks, then a quiet click on it
+	W.quiet = true
+	clickRoll(2, 8, "NeedButton")
+	W.quiet = false
+	advance(0)
+	eq(#W.confirmed + #W.rolled, 0, "nothing answered")
+end)
+
+test("loot prompts: a newer question with Shift held cancels the pending answer", function()
+	startPrompts()
+	fire("LOOT_OPENED", false)
+	clickItem(2)
+	W.shift = true
+	fire("LOOT_BIND_CONFIRM", 2)
+	advance(0)
+	eq(#W.confirmed, 0, "the player answers")
+end)
