@@ -225,6 +225,78 @@ test("meters show where their choice says: the Main view, the leader only or eve
 	eq(shown(win(1)), true, "every character: a follower in the Follower view")
 end)
 
+-- counts the game's clears
+local function clears()
+	local n = 0
+	C_DamageMeter.ResetAllCombatSessions = function() n = n + 1 end
+	return function() return n end
+end
+
+test("Clear: a button on each meter window's title clears every fight, out of combat only", function()
+	setup()
+	local count = clears()
+	local b = win(1).clear
+	eq(b:IsShown(), true, "shown out of combat")
+	local t = win(1).title
+	eq(t.point[1] .. t.point[3], "RIGHTLEFT", "the title ends at the button")
+	eq(t.point[2], b, "at the Clear button")
+	b.scripts.OnClick(b)
+	eq(count(), 1, "cleared")
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	eq(b:IsShown(), false, "hidden in combat")
+	b.scripts.OnClick(b)
+	eq(count(), 1, "never in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(b:IsShown(), true, "back after combat")
+end)
+
+test("the meters clear themselves 5 minutes after a fight or a login, unless a fight starts first", function()
+	setup()
+	local count = clears()
+	fire("PLAYER_ENTERING_WORLD", true, false)
+	advance(299)
+	eq(count(), 0, "not yet")
+	advance(2)
+	eq(count(), 1, "5 minutes after the login")
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	advance(400)
+	eq(count(), 1, "never in a fight")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	advance(150)
+	fire("PLAYER_ENTERING_WORLD", false, false)   -- a zone change halfway
+	advance(151)
+	eq(count(), 2, "5 minutes after the fight; a zone change does not push it back")
+	fire("PLAYER_REGEN_ENABLED")
+	advance(100)
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	advance(299)
+	eq(count(), 2, "a new fight started the wait again")
+	advance(2)
+	eq(count(), 3, "then cleared")
+	fire("PLAYER_REGEN_ENABLED")
+	HB.SetOption("meterAutoClear", false)
+	advance(301)
+	eq(count(), 3, "switched off: a waiting clear is dropped")
+	HB.SetOption("meterAutoClear", true)
+	fire("PLAYER_REGEN_ENABLED")
+	HB.SetOption("meterWindows", "0")
+	advance(301)
+	eq(count(), 3, "no meter on this character: its data stays")
+	HB.SetOption("meterWindows", "1")
+	fire("PLAYER_REGEN_ENABLED")
+	HB.SetOption("meterShowOn", "leader")
+	SlashCmdList.HAPLOBOX("leader Elya")
+	advance(301)
+	eq(count(), 3, "meters moved to the leader only: this follower's data stays")
+end)
+
 test("threat: the tank's target, highest first", function()
 	setup({ db = { meterKind1 = "threat" } })
 	threatWorld({ player = { false, 1, 40 }, party1 = { true, 3, 100 }, party2 = { false, 0, 10 } })

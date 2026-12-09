@@ -22,6 +22,7 @@ local M = HB.NewModule("meters", {
 		meterKind1 = "damage", meterKind2 = "healing", meterKind3 = "threat",
 		meterSeg1 = "current", meterSeg2 = "current", meterSeg3 = "current",
 		meterAggroAlert = true,
+		meterAutoClear = true, -- clear the meters 5 minutes after a fight, unless another starts
 	},
 	options = {
 		combat = {
@@ -31,6 +32,8 @@ local M = HB.NewModule("meters", {
 			{ "meterShowOn", "cycle", "Meters show on", choices = { "main", "leader", "all" },
 				text = { main = "the Main view", leader = "the leader only", all = "every character" },
 				help = "The Main view: characters you switched to the Main view. The leader only: the character that leads now, in either view." },
+			{ "meterAutoClear", "toggle", "Clear the meters 5 minutes after a fight",
+				help = "Unless another fight starts first; also 5 minutes after a login or /reload. The Clear button on a meter window's title clears them at once, out of combat. Both clear the game's own damage meter too (it is the same data)." },
 			{ "meterKind1", "cycle", "Meter window 1 shows", choices = KINDS, text = KIND_TEXT },
 			{ "meterSeg1", "cycle", "Meter window 1 counts", choices = { "current", "overall" }, text = { current = "this fight", overall = "all fights" } },
 			{ "meterKind2", "cycle", "Meter window 2 shows", choices = KINDS, text = KIND_TEXT },
@@ -434,6 +437,16 @@ local function layout(i)
 	end
 end
 
+-- Clear: the game's damage meter forgets every fight (its own meter window too); out of combat
+local function clearMeters()
+	if InCombatLockdown() or not (C_DamageMeter and C_DamageMeter.ResetAllCombatSessions) then return end
+	C_DamageMeter.ResetAllCombatSessions()
+	paintAll()
+end
+local function showClearButtons()
+	for _, w in pairs(windows) do w.clear:SetShown(not InCombatLockdown()) end
+end
+
 function create(i)
 	if windows[i] then return windows[i] end
 	local w = CreateFrame("Frame", "HaploBoxMeter" .. i, UIParent)
@@ -450,6 +463,22 @@ function create(i)
 	HB.Unlock.DragBy(title, w, "meter" .. i)
 	w.title = title:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
 	w.title:SetPoint("LEFT", title, "LEFT", 6, 0)
+	w.clear = HB.UI.Button(title, "Clear", 36, TITLEH - 4)
+	w.clear.label:SetFontObject("HaploBoxGameFontHighlightSmall")
+	w.clear:SetPoint("RIGHT", title, "RIGHT", -3, 0)
+	w.clear:SetScript("OnClick", clearMeters)
+	w.clear:HookScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Clear the meters: every fight, the game's own meter too")
+		GameTooltip:Show()
+	end)
+	w.clear:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	w.clear:SetShown(not InCombatLockdown())
+	-- the title stops at the button and shortens with "..." on a narrow window
+	w.title:SetPoint("RIGHT", w.clear, "LEFT", -2, 0)
+	w.title:SetJustifyH("LEFT")
+	w.title:SetWordWrap(false)
 	w.rows = {}
 	for r = 1, MAXROWS do
 		local row = CreateFrame("Frame", nil, w)
@@ -476,6 +505,18 @@ end
 local previewing = false
 local function here() return HB.ShownOn("meterShowOn", HB.Profiles.IsMainView) end
 local function wanted() return here() and tonumber(HB.db.meterWindows) or 0 end
+
+-- the automatic clear: CLEAR_AFTER seconds after a fight's end or a login, unless a
+-- fight starts first; it clears only where the meters still show and the setting is on
+local CLEAR_AFTER, clearGen = 300, 0
+local function stopAutoClear() clearGen = clearGen + 1 end
+local function startAutoClear()
+	stopAutoClear()
+	local gen = clearGen
+	C_Timer.After(CLEAR_AFTER, function()
+		if gen == clearGen and M.enabled and HB.db.meterAutoClear and wanted() > 0 then clearMeters() end
+	end)
+end
 
 local startTicker
 local function update()
@@ -751,9 +792,13 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key == "meterAutoClear" and not HB.db.meterAutoClear then stopAutoClear() end
 		if key:match("^meter") and not switching then update() end
 	end)
-	self:RegisterEvent("PLAYER_ENTERING_WORLD", update)
+	self:RegisterEvent("PLAYER_ENTERING_WORLD", function(login, reload)
+		if login or reload then startAutoClear() end   -- not on a zone change
+		update()
+	end)
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED", update)
 	self:RegisterCallback("MainViewChanged", update)   -- where meters show (meterShowOn)
 	self:RegisterCallback("TeamChanged", update)
@@ -769,10 +814,16 @@ function M:OnEnable()
 	self:RegisterEvent("DAMAGE_METER_COMBAT_SESSION_UPDATED", paintSoon)
 	self:RegisterEvent("DAMAGE_METER_CURRENT_SESSION_UPDATED", paintSoon)
 	self:RegisterEvent("DAMAGE_METER_RESET", paintSoon)
-	self:RegisterEvent("PLAYER_REGEN_DISABLED", function() C_Timer.After(0, startTicker) end)
+	self:RegisterEvent("PLAYER_REGEN_DISABLED", function()
+		stopAutoClear()
+		showClearButtons()
+		C_Timer.After(0, startTicker)
+	end)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function()
 		tickGen, ticking = tickGen + 1, false
 		warned, lastWarn = {}, {}
+		showClearButtons()
+		startAutoClear()
 		paintAll()
 	end)
 	self:RegisterCallback("ProfileChanged", update)
