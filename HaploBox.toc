@@ -45,6 +45,7 @@ TeamQuests.lua
 Escorts.lua
 Gossip.lua
 QuestTracker.lua
+QuestTips.lua
 Lead.lua
 Cast.lua
 Dispels.lua

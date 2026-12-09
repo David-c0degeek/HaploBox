@@ -180,10 +180,21 @@ local function places(spawns)
 	return out
 end
 
+local ENTITY = { npc = "Npc", object = "Object", item = "Item" }
+
+-- The name QuestieDB gives an NPC, object or item (kind "npc", "object", "item"); nil
+-- when not known.
+function Q.Name(kind, id)
+	local reader = ENTITY[kind] and record(id, ENTITY[kind])
+	if not reader then return nil end
+	local ok, name = field(reader, id, "name")
+	if ok and type(name) == "string" and name ~= "" then return name end
+end
+
 -- Where an NPC (kind "npc") or object ("object") stands: a list of { map, x, y }; nil when
 -- not known.
 function Q.Spawns(kind, id)
-	local reader = record(id, kind == "object" and "Object" or kind == "npc" and "Npc" or "none")
+	local reader = (kind == "npc" or kind == "object") and record(id, ENTITY[kind])
 	if not reader then return nil end
 	local ok, spawns = field(reader, id, "spawns")
 	if not ok then return nil end
