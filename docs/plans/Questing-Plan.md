@@ -75,31 +75,32 @@ Example commit message shape: `Add provider retry policy tests`, not
 
 ## 1. Subject
 
-Plan 7 of the roadmap in docs/roadmap.md: Questing. HaploBox takes over the questing addons the team uses, as switchable parts in the HaploBox look, with a multibox mode: Questie (quest helper), Zygor (guides, plus a multibox-friendly-quests mode), What's Training, Forever Dungeon Journal, AtlasLoot and LegacyTracker (roadmap row 7; note "Questing, multibox mode": show shared-credit quests, flag escort steps, no auto-accept on escort steps one toon could start before the others reach them; low travel not required).
+Plan 7 of the roadmap in docs/roadmap.md: Questing. HaploBox takes over the questing addons the team uses, as switchable parts in the HaploBox look, with a multibox mode: Questie (quest helper), Zygor (guides, plus a multibox-friendly-quests mode), What's Training, Forever Dungeon Journal, AtlasLoot and LegacyTracker (roadmap row 7; note "Questing, multibox mode": flag escort steps, no auto-accept on escort steps one toon could start before the others reach them, every follower on the same step before an escort starts; low travel not required; shared-credit marks dropped by the owner, D001).
 
-**Scope is not yet decided.** Subject 00's research (docs/plans/questing/research.md) proposes the subjects below and lists the owner's questions (manual-actions.md 00.9). Nothing past subject 00 starts until the owner answers them (D001 records the answers) and every open refactor backlog item has a disposition (P018): R017 and R019 are owner questions; R006 (Desk DX12 recovery, in test with the owner) was deferred by the owner at the Screen info start and needs the owner to carry that deferral forward or pull it in (D002).
+**Scope (D001, owner 2026-12-09).** Nothing past subject 00 starts until every open refactor backlog item is done or deferred by the owner (D002, P018).
 
-Proposed, in build order (research §6):
-1. Quest automation (01): accept and turn in quests, skip quests that cost something, a modifier key skips; the gap Leatrix Plus left (its quest automation was not taken over by the Screen info plan); never beside Zygor's own auto accept. Prerequisite: the pre-accept guard (02.1): an NPC offer is auto-accepted only when it is known not to be an escort or party-accept quest; an offer that cannot be classified is left to the player.
-2. Team quest state and the multibox mode (02): first the pre-accept guard (02.1, also applied to Quests.lua's existing auto-accept of quests a team member shares; C_QuestLog.IsPushableQuest is no proof of escort status); then which toons have, lack or finished a quest; shared-credit marks; escort steps flagged (QuestieDB's party-accept flag when present; QUEST_ACCEPT_CONFIRM is only the followers' prompt after a toon started such a quest, so it cannot classify an offer before it is accepted); whether the leader may confirm that prompt on the followers is a separate owner decision (00.9 question 6).
-3. Quest tracker (03): the owner's choice of a HaploBox tracker with team progress, the game's tracker restyled, or the game's kept hidden.
-4. Map pins and tooltips (04): quest givers, objectives and turn-ins on the world map and minimap from the installed QuestieDB read at runtime (not copied), plus the team layer. Using it as an optional source is a proposed deviation from QuestieDB's own API docs, which ask for a hard dependency (CL/QuestieDB/docs/api.md:5-14); load order and the fallback when it is missing or of another contract version are verified before adopting it.
-5. Training (05): what each toon can train and its cost (What's Training, MIT: its Forever spell tables may be adopted with the notice); extends Train all.
-6. Dungeon journal and loot (06): owner's choice after an in-game probe of the game's Adventure Guide on Forever; loot tables only from the installed AtlasLoot at runtime, the Encounter Journal, or not at all (GPLv2). A separate GPLv2 data addon is outside this proposal: a scope decision of its own if the owner wants it.
-7. Legacy view (07): owner's choice (this toon, the team, or the game's window is enough); LegacyTracker source is never opened.
-8. Guides (08): only if the owner keeps them in scope (Zygor is proprietary: ideas only).
+Subjects (build order: 02.1 first, then 01, then the rest by number):
+1. Quest pickup and team share (01): HaploBox accepts (picks up) a quest offer that passes the pre-accept guard (02.1); the leader shares each quest it picks up with the team; followers accept the quests the leader shares. No automatic turn-in and no reward choice. A modifier key skips. While Zygor is loaded, the part stays passive and says so (§6.27): HaploBox cannot tell whether Zygor's auto accept is on without reading Zygor's data, which §6.28 rules out.
+2. Team quests and escorts (02): first the pre-accept guard (02.1): an offer is accepted automatically only when it is known not to be an escort or party-accept quest; an offer that cannot be classified is left to the player; Quests.lua's existing accept of team-shared quests obeys it (C_QuestLog.IsPushableQuest is no proof of escort status). Then which toons have, lack or finished each quest (feeds the tracker and the guides). Then escorts: an escort usually follows a turn-in, so before the leader starts one HaploBox shows whether every follower is on the same step (prerequisite turned in, escort not yet taken, in range). The leader confirms the followers' escort popup with one click only when every follower is ready, if the game allows it (to verify in 02); this is a new leader-triggered remote action decided by the owner (D001), not one of the actions docs/compliance.md already lists, and compliance.md is updated when it ships. Each follower's own click stays available, and is the only path if the client does not support or the harness and the owner cannot verify the leader's confirm. Shared-credit marks are not wanted (owner).
+3. Quest tracker (03): HaploBox's own tracker with team progress; the game's tracker stays hidden while it is on.
+4. Map pins and tooltips (04): full Questie-style pins (givers, objectives, turn-ins) on the world map and minimap, and objective lines on tooltips, from the installed QuestieDB read at runtime (not copied), plus the team layer. Using QuestieDB as an optional source is a deviation from its own API docs, which ask for a hard dependency (CL/QuestieDB/docs/api.md:5-14); load order and the fallback when it is missing or of another contract version are verified before adopting it.
+5. Training (05): What's Training's job (class spells each toon can learn now and at later levels, with cost) plus professions and recipes: what each toon can learn at its trainers and what it costs, and a per-toon summary on the leader ("Darkheart: 3 spells, 2 recipes, 1g 20s"). What's Training (MIT) data may be adopted with its notice; otherwise the game's trainer API.
+6. ~~Dungeon journal and loot (06)~~: ABANDONED (D001): Forever Dungeon Journal stays installed; no loot browser.
+7. Quest windows in the HaploBox look (07): the game's quest log, quest and gossip dialogs and Legacy window in the HaploBox style; no Legacy view of HaploBox's own. Every other game window (character, spellbook and the rest) is a new roadmap plan after this one (D004).
+8. Guides with the multibox mode (08): HaploBox's own guide steps, generated at runtime from the installed QuestieDB (chains, levels, zones, coordinates), plus HaploBox's own hand-written fixes and routes where the generated order is poor; a multibox-friendly mode that keeps the team on the same step (escort steps as in 02). Zygor is ideas only; it is retired once the owner has checked the guides.
 
-Out of scope until the owner says otherwise: shipping any quest, loot or guide database inside HaploBox; Zygor guide content; anything that acts on more than one toon from one click (docs/compliance.md).
+Out of scope: shipping a copy of any quest, loot or guide database HaploBox does not own (HaploBox's own hand-written guide fixes are its own content); Zygor guide content; a loot browser; a dungeon journal; anything that acts on more than one toon from one click beyond the leader-triggered remote actions the owner accepted (docs/compliance.md).
 
 ### Risks and rollback
 
 | Risk | Impact | Mitigation / rollback |
 |---|---|---|
-| Quest automation accepts or turns in what the player did not want (a quest that costs gold or items, the wrong reward) | Lost gold or items, wrong reward | Each automation its own switch, off where it costs something; a modifier key skips; never picks a reward among several unless the owner asks (D001); never runs beside Zygor's auto accept |
-| Escort and party-accept quests auto-accepted on one toon before the others arrive | The escort starts without the team; failed quest | The pre-accept guard (02.1) before any automation (01): auto-accept only an offer known not to be escort or party-accept (QuestieDB flag when installed); an unknown offer is left to the player; the followers' QUEST_ACCEPT_CONFIRM prompt is never answered by automation; tests for each path, Quests.lua's team-share auto-accept included |
+| Quest pickup accepts a quest the player did not want | Quest log fills, the team chases a quest nobody chose | Its own switch; a modifier key skips; accept only, never turn-in or reward choice (D001); never runs beside Zygor's auto accept |
+| Escort and party-accept quests auto-accepted on one toon before the others arrive, or started while a follower is a step behind | The escort starts without the team; failed quest | The pre-accept guard (02.1) before any automation (01): auto-accept only an offer known not to be escort or party-accept (QuestieDB flag when installed); an unknown offer is left to the player; the followers' QUEST_ACCEPT_CONFIRM prompt is answered by the follower's own click, or by the leader's click only when every follower is on the same step and the client path is verified (02); tests for each path, Quests.lua's team-share auto-accept included |
 | Reading the installed QuestieDB at runtime breaks when it updates, or loads after HaploBox | Pins or tooltips error or vanish | Proposed: optional dependency (a deviation from its docs, which ask for a hard one) with LibQuestieDB.RequireContract and a shape check, load order verified; the part reports what it could not read and stays off for that data; no copy of its data |
-| Licence: GPL or proprietary code or data copied into the MIT addon | Licence breach | Adopt only MIT/permissive (What's Training) with the notice; AtlasLoot, Questie, Zygor, Forever Dungeon Journal: ideas or runtime reads only (§6.20) |
+| Licence: GPL or proprietary code or data copied into the MIT addon | Licence breach | Adopt only MIT/permissive (What's Training) with the notice; QuestieDB read at runtime only; Questie, Zygor, Forever Dungeon Journal, AtlasLoot: ideas only (§6.20, §6.28) |
 | A HaploBox part and the addon it replaces both act (two trackers, two auto accepts) | Double actions, confusion | Each part names the addon it replaces; while both are loaded the part says so and stays passive where both would act |
+| Generated guide steps are in a poor order or point at the wrong place | The team runs back and forth | HaploBox's own hand-written fixes and routes override the generated order (08); the owner checks a zone run in game |
 
 Rollback: every feature is its own switchable part; switching it off and /reload gives the game's (or the old addon's) behaviour back; main keeps the last merge until the owner merges again; the replaced addons stay installed until the owner has checked the HaploBox versions in game.
 
@@ -114,7 +115,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | docs/design-notes.md (S-1..S-8), docs/compliance.md | Forever API standard, one-click rule |
 | docs/plans/questing/research.md | Subject 00 findings with file:line evidence, proposed subjects, owner questions |
 | D:/repos/HaploBox-refs/index (capabilities, inventory, usage, families) | What each reference does, licences, what the team has installed and set |
-| D:/repos/HaploBox-refs/clones (Questie, QuestieDB, QuestieTrace, WhatsTraining, AtlasLootClassic) | Reference code and data (licences in research §1) |
+| D:/repos/HaploBox-refs/clones (Questie, QuestieDB, QuestieTrace, WhatsTraining, AtlasLootClassic) | Reference code and data (licences in research §1); AtlasLoot no longer needed (D001) |
 | D:/repos/HaploBox-refs/clones/wow-ui-source-forever | Blizzard UI source for Forever: quest log, quest frames, gossip, trainer, world map pins, Encounter Journal |
 | Quests.lua, QuestTracker.lua, Gossip.lua, Vendor.lua (Train all), Nodes.lua (pins), Minimap.lua, WorldMap.lua, Items.lua | Existing code the subjects extend (research §2) |
 
@@ -134,14 +135,14 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | # | File | Subject | Depends on |
 |---|---|---|---|
 | 00 | `docs/plans/questing/00-tooling-research-and-readiness.md` | Tooling research and readiness | — |
-| 01 | `docs/plans/questing/01-quest-automation.md` | Quest automation (proposed) | 00, 02.1 (pre-accept guard) |
-| 02 | `docs/plans/questing/02-team-quests.md` | Team quest state and the multibox mode (proposed) | 00 |
-| 03 | `docs/plans/questing/03-quest-tracker.md` | Quest tracker (proposed) | 02 |
-| 04 | `docs/plans/questing/04-map-pins.md` | Map pins and tooltips (proposed) | 02 |
-| 05 | `docs/plans/questing/05-training.md` | Training (proposed) | 00 |
-| 06 | `docs/plans/questing/06-dungeons-and-loot.md` | Dungeon journal and loot (proposed) | 00 |
-| 07 | `docs/plans/questing/07-legacy.md` | Legacy view (proposed) | 00 |
-| 08 | `docs/plans/questing/08-guides.md` | Guides (proposed, only if kept in scope) | 02, 04 |
+| 01 | `docs/plans/questing/01-quest-automation.md` | Quest pickup and team share | 00, 02.1 (pre-accept guard) |
+| 02 | `docs/plans/questing/02-team-quests.md` | Team quests and escorts | 00 |
+| 03 | `docs/plans/questing/03-quest-tracker.md` | Quest tracker with team progress | 02 |
+| 04 | `docs/plans/questing/04-map-pins.md` | Map pins and tooltips | 02 |
+| 05 | `docs/plans/questing/05-training.md` | Training: class spells, professions and recipes | 00 |
+| 06 | `docs/plans/questing/06-dungeons-and-loot.md` | ~~Dungeon journal and loot~~ ABANDONED (D001) | — |
+| 07 | `docs/plans/questing/07-quest-windows.md` | Quest windows in the HaploBox look | 00 |
+| 08 | `docs/plans/questing/08-guides.md` | Guides with the multibox mode | 02, 03, 04 |
 
 ---
 
@@ -151,9 +152,10 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 
 | ID | Date | Title | Decision | Rationale | Refs |
 |---|---|---|---|---|---|
-| D001 | | Scope | Pending: the owner's answers to manual-actions.md 00.9 | | research §6 |
-| D002 | | Backlog before features | Pending: R017 and R019 answered and done, or deferred by the owner; R006 (in test with the owner, deferred at the Screen info start) carried forward or pulled in by the owner (P018) | | roadmap backlog |
+| D001 | 2026-12-09 | Scope | Owner's answers to manual-actions.md 00.9: (1) quest pickup (accept) only, the leader shares with the team and followers accept the leader's shares; no turn-in, no reward choice; (2) full Questie-style pins from the installed QuestieDB; (3) HaploBox's own tracker with team progress; (4) guides recreated: generated from QuestieDB plus HaploBox's own hand-written fixes and routes, with the multibox-friendly mode; (5) no shared-credit marks; (6) the leader confirms the followers' escort popup if the game allows it, and every follower must be on the same step first (an escort usually follows a turn-in); (7) class spells (What's Training's job) plus professions and recipes, with a per-toon cost summary on the leader (owner corrected an earlier "professions only" answer); (8) Forever Dungeon Journal stays: subject 06 abandoned; (9) no loot browser; (10) the game's windows, in the HaploBox look: quest windows here, the rest in a new plan (D004) | Owner's choice after research §8 | research §6, §8; manual-actions.md 00.9 |
+| D002 | 2026-12-09 | Backlog before features | R017: _G.HaploBox is a macro API (owner); HB.CastCommand, HB.PrintRoleControls, HB.ToggleLoadout and HB.TeamDeathAction stay public, the other exports go local; done before subject 01. R019: the chat copy window and the spell macro window become HaploBox windows that keep their place and can be moved, also outside unlock mode (owner); done before subject 01. R006: stays deferred (owner), still in test | P018: backlog before a new plan's features | roadmap backlog, P027 |
 | D003 | 2026-12-09 | Work branch | Branch all-in-one in D:/repos/HaploBox-dev; main updated only on the owner's word | Same as earlier plans | §6.19 |
+| D004 | 2026-12-09 | Window look split | This plan styles the quest windows (quest log, quest and gossip dialogs, Legacy); every other game window (character, spellbook and the rest) gets the HaploBox look in a new roadmap plan after this one | Owner: "all windows should be in haplobox style"; keeps this plan to questing | roadmap plan 8, P028 |
 
 ---
 
@@ -161,15 +163,15 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/questing/00-tooling-research-and-readiness.md` | IN PROGRESS: research written; owner questions open | agent: 8; product-owner: 1 | yes |
-| [ ] | 01 | `docs/plans/questing/01-quest-automation.md` | PROPOSED (D001) | TBD | TBD |
-| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | PROPOSED (D001) | TBD | TBD |
-| [ ] | 03 | `docs/plans/questing/03-quest-tracker.md` | PROPOSED (D001) | TBD | TBD |
-| [ ] | 04 | `docs/plans/questing/04-map-pins.md` | PROPOSED (D001) | TBD | TBD |
-| [ ] | 05 | `docs/plans/questing/05-training.md` | PROPOSED (D001) | TBD | TBD |
-| [ ] | 06 | `docs/plans/questing/06-dungeons-and-loot.md` | PROPOSED (D001) | TBD | TBD |
-| [ ] | 07 | `docs/plans/questing/07-legacy.md` | PROPOSED (D001) | TBD | TBD |
-| [ ] | 08 | `docs/plans/questing/08-guides.md` | PROPOSED (D001) | TBD | TBD |
+| [ ] | 00 | `docs/plans/questing/00-tooling-research-and-readiness.md` | IN PROGRESS: owner answered (D001); subject boxes and harness stubs open | agent: 8; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/questing/01-quest-automation.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
+| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
+| [ ] | 03 | `docs/plans/questing/03-quest-tracker.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
+| [ ] | 04 | `docs/plans/questing/04-map-pins.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
+| [ ] | 05 | `docs/plans/questing/05-training.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
+| [x] | 06 | `docs/plans/questing/06-dungeons-and-loot.md` | ABANDONED (D001) | none | n/a |
+| [ ] | 07 | `docs/plans/questing/07-quest-windows.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
+| [ ] | 08 | `docs/plans/questing/08-guides.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
 
 ---
 
@@ -203,7 +205,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 17. **Reuse and integrate before adding.** No implementation box starts until that subject's `## Integration analysis` records where the change belongs, what already exists, what is reused or extended, the chosen integration point and why, and whether it supports or conflicts with the project vision/ADRs. Prefer expanding, connecting, or refactoring existing code over new parallel code; new code is justified only when no existing surface fits. (Lesson: agents accrete duplicate code when they skip the prior-art check — see the 00.2 prior-art map and 00.1 vision review.) **Wire or delete:** new public surface (a function, endpoint, flag, command, or export) ships wired to a real non-test caller, or is explicitly disclosed as library-only/unwired — in the docs or a §4 decision — never as undisclosed dead surface a later cleanup-audit has to discover.
 18. **Fully modular.** Every module, and every feature inside one, can be switched off by the user. A switched-off module never runs its enable step, so it registers no events, hooks, frames, timers, comm kinds or slash words. No module hard-requires another; shared needs (events, comms, saved settings, options, slash) live once in core.
 19. **No behaviour change to what the owner plays with.** The game is meant to load D:/repos/HaploBox (main) through a junction; on 2026-12-04 the junction (World of Warcraft/_forever_/Interface/AddOns/HaploBox) pointed at D:/repos/HaploBox-dev, so a /reload ran the working tree. Before an in-game check the owner confirms which tree the junction points at. All HaploBox work happens on branch `all-in-one` in the worktree D:/repos/HaploBox-dev; main and the junction are never touched by the agent. No compatibility code until the first stable release (D003): saved data, settings keys and team messages may change freely, since every toon runs the latest build. Behaviour the owner uses stays unless a subject says otherwise.
-20. **Learn from the best, licence-clean.** For every feature several installed or reference addons implement, the subject's Integration analysis compares them (index: D:/repos/HaploBox-refs/index) and names the approach taken and why. What's Training is MIT (adopt with its notice); Questie and QuestieDB, AtlasLoot (GPLv2), Zygor (proprietary) and Forever Dungeon Journal are studied for ideas or read at runtime from the installed addon, never copied (research §1, §7). Syndicator and LegacyTracker source is never opened.
+20. **Learn from the best, licence-clean.** For every feature several installed or reference addons implement, the subject's Integration analysis compares them (index: D:/repos/HaploBox-refs/index) and names the approach taken and why. What's Training is MIT (adopt with its notice); QuestieDB is read at runtime from the installed addon, never copied; Questie, AtlasLoot (GPLv2), Zygor (proprietary) and Forever Dungeon Journal are ideas only (research §1, §7; D001). Syndicator and LegacyTracker source is never opened.
 21. **WoW Forever only (P020).** Interface 16001, 12.1 engine with vanilla content. No combat log for addons; secret values in combat (P015); call game APIs through the C_ namespaces Forever has. Verify every API on the forever UI source (D:/repos/HaploBox-refs/clones/wow-ui-source-forever) or an in-game check box.
 22. **Pair-programmed.** Work runs in a pair session with Codex (review snapshot on); a box closes only after the navigator's AGREE on the real diff.
 23. Pre-Mortem obligations live in docs/plans/questing/pre-mortem.md (created when a subject runs its pre-mortem: at least 01, 02 and 04); every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.
@@ -211,7 +213,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 25. **Forever API standard.** Rules S-1..S-8 in docs/design-notes.md bind every addon change (secrets, anchors, addon-message blackout in encounters, no secrets in saved data, no combat log, tooltip secure delegates, check the forever UI source).
 26. **Secure and fair.** Secure attributes, bindings and frame changes only out of combat, queued otherwise. One hardware click or key press is one action; nothing casts on its own (docs/compliance.md).
 27. **Replace, then hide, then retire.** A HaploBox part that replaces an addon's feature names that addon; while both are loaded, only one acts (the part stays passive where both would, and says so). The owner uninstalls a replaced addon only after checking the HaploBox version in game (manual action).
-28. **Runtime data, not copies.** A quest or loot database HaploBox does not own (QuestieDB, AtlasLoot) is read at runtime from the installed addon (version and shape checked) or not used; HaploBox ships no copy of GPL or proprietary data. Zygor and Forever Dungeon Journal are ideas only: neither their code nor their data is read, at runtime or otherwise (research §7).
+28. **Runtime data, not copies.** A quest database HaploBox does not own (QuestieDB) is read at runtime from the installed addon (version and shape checked) or not used; HaploBox ships no copy of GPL or proprietary data. AtlasLoot is not used (no loot browser, D001). Zygor and Forever Dungeon Journal are ideas only: neither their code nor their data is read, at runtime or otherwise (research §7). HaploBox's own hand-written guide fixes and routes are original content under the addon's MIT licence.
 
 ---
 
@@ -249,7 +251,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 - [ ] If docs/plans/questing/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
 - [ ] Every open refactor backlog item (R017, R019, R006) done, or deferred by the owner with a reason, before subject 01 started (D002, P018).
 - [ ] Every new part can be switched off, and tests/test_cold_load.lua covers it (a part that is off makes no frame, hook, script, event or registry call); with the part off, the game's (or the replaced addon's) behaviour is back after /reload.
-- [ ] No quest is accepted, turned in or rewarded by automation where the owner chose otherwise (D001); escort and party-accept quests are never auto-accepted (tests and an owner check).
+- [ ] No quest is turned in or rewarded by automation, and pickup follows D001; escort and party-accept quests are never auto-accepted, and the leader's escort confirm acts only when every follower is on the same step (tests and an owner check).
 - [ ] No GPL or proprietary code or data shipped: grep the addon for copied tables; runtime reads only (§6.28).
 - [ ] No taint: with every new part on, the owner quests with the team, opens the map and the quest log in and out of combat with no "blocked action" message (manual-actions.md).
 - [ ] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.

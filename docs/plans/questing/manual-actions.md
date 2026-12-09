@@ -2,12 +2,14 @@
 
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
-| 00.9 | product-owner | Answer the scope questions below (research.md §8) and the backlog questions; carry the R006 deferral forward or pull it in. | 00 | OPEN | |
+| 00.9 | product-owner | Answer the scope questions below (research.md §8) and the backlog questions; carry the R006 deferral forward or pull it in. | 00 | DONE 2026-12-09: answers in Questing-Plan.md D001, D002 and D004 | |
 | G.1 | product-owner | Gate: play the branch in game (questing with the team, map, quest log) and confirm no regression and no taint. | gate | OPEN | |
 | G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | OPEN | |
 | G.3 | product-owner | §8 sign-off of the plan. | gate | OPEN | |
 
 ## 00.9 questions for the owner
+
+Answered 2026-12-09 (Questing-Plan.md D001, D002, D004). Follow-ups asked the same day: no shared-credit marks; guides generated from QuestieDB plus HaploBox's own fixes; quest windows styled here, the other windows in a new plan; a per-toon training summary on the leader. The owner then corrected answer 7: class spells are in (What's Training's job) as well as professions and recipes.
 
 1. **Quest automation:** (a) like Leatrix Plus had it: accept, turn in, skip quests that cost something, Shift skips; (b) turn-in only; (c) none. When a quest offers several rewards: pick one by itself, or stop and let you choose? Should HaploBox take over Zygor's auto accept and turn-in (you switch Zygor's off), or stay off while Zygor is loaded?
 2. **Map pins:** (a) full Questie-style pins read from the installed QuestieDB (Questie itself uninstalled, QuestieDB kept); (b) only the game's own quest markers plus the team's objectives; (c) keep Questie for pins and build only the team layer.

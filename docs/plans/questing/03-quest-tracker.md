@@ -1,9 +1,9 @@
-# 03 - Quest Tracker
+# 03 - Quest Tracker With Team Progress
 
-> PROPOSED: boxes are written once the owner's scope answer is in (D001).
+> SCOPED (D001, owner 2026-12-09): boxes are written in 00.8.
 
 ## Goal
-The owner's choice: a HaploBox tracker with team progress, the game's tracker restyled, or the game's kept hidden.
+HaploBox's own quest tracker with team progress; the game's tracker stays hidden while it is on.
 
 ## Integration analysis
 Seeds from research (§2, §6): QuestTracker.lua hides the game's tracker; Questie's tracker (ideas, GPL).

@@ -1,0 +1,20 @@
+# 07 - Quest Windows In The HaploBox Look
+
+> SCOPED (D001, owner 2026-12-09): boxes are written in 00.8.
+
+## Goal
+The game's own quest windows in the HaploBox look: quest log, quest and gossip dialogs, and the Legacy window (no Legacy view of HaploBox's own: the game's window is enough, D001). Every other game window waits for the new window-look plan (D004).
+
+## Integration analysis
+Seeds from research (§2, §6): HB.Style (colours, fonts, borders) and the existing skins (chat, bags, tooltips); Gossip.lua; the Blizzard quest, gossip and Legacy frames in the forever UI source; skin without moving secure frames or replacing their scripts (taint). LegacyTracker index entry only, source never opened.
+
+## Boxes
+- [ ] **07.1** (agent) TBD after D001.
+
+## Hindsight checkpoint
+- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [ ] Verdict is `CLOSE`
+
+## Progress log
+One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

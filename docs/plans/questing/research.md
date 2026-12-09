@@ -202,6 +202,8 @@ These are evidence from the files named above [E]:
 
 ## 4. Multibox questing: shared credit and escorts
 
+> Answered 2026-12-09: where this section differs from the owner's answers, Questing-Plan.md D001 wins (pickup and team share only; no shared-credit marks; full pins; own tracker; guides generated plus own fixes; class spells plus professions and recipes; no journal or loot browser; quest windows styled).
+
 ### 4.1 What the roadmap asks
 
 - Show shared-credit quests.
@@ -259,6 +261,8 @@ These are evidence from the files named above [E]:
 - **Who may still be filling the gap**: Zygor's `autoacceptturnin` is at its default (on) on every account [E: no saved key; I: default on per IX zygor.md], so quests may still be accepted and turned in by Zygor today. A HaploBox version must not run beside it: double turn-in calls, or reward picks that fight [I].
 
 ## 6. Proposed subjects
+
+> Answered 2026-12-09: where this section differs from the owner's answers, Questing-Plan.md D001 wins (pickup and team share only; no shared-credit marks; full pins; own tracker; guides generated plus own fixes; class spells plus professions and recipes; no journal or loot browser; quest windows styled).
 
 Ordered: the cheap gap first, then the owner's multibox note, then the data-heavy parts. Each item gives the goal, the references, and the biggest risk.
 
@@ -328,6 +332,8 @@ Ordered: the cheap gap first, then the owner's multibox note, then the data-heav
 - **FDJ and Zygor data**: unknown licence and proprietary. Nothing may be shipped or read as a data source [IX]. Reading their globals at runtime would couple HaploBox to proprietary content, so it is not proposed.
 
 ## 8. Owner questions (to answer before building)
+
+> Answered 2026-12-09: where this section differs from the owner's answers, Questing-Plan.md D001 wins (pickup and team share only; no shared-credit marks; full pins; own tracker; guides generated plus own fixes; class spells plus professions and recipes; no journal or loot browser; quest windows styled).
 
 1. **Quest automation (01).** How far should HaploBox automate quests now that Leatrix Plus is gone?
    - (a) As Leatrix did: accept, turn in, skip quests with a cost, Shift skips.

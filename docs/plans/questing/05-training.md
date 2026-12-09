@@ -1,9 +1,9 @@
 # 05 - Training
 
-> PROPOSED: boxes are written once the owner's scope answer is in (D001).
+> SCOPED (D001, owner 2026-12-09): boxes are written in 00.8.
 
 ## Goal
-What each toon can train and its cost; extends Train all.
+What's Training's job (class spells each toon can learn now and at later levels, with cost) plus professions and recipes, and a per-toon summary on the leader ("Darkheart: 3 spells, 2 recipes, 1g 20s"); extends Train all.
 
 ## Integration analysis
 Seeds from research (§2, §6): Vendor.lua Train all (150-172); What's Training (MIT) Forever spell tables may be adopted with the notice.

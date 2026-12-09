@@ -1,9 +1,9 @@
 # 04 - Map Pins And Tooltips
 
-> PROPOSED: boxes are written once the owner's scope answer is in (D001).
+> SCOPED (D001, owner 2026-12-09): boxes are written in 00.8.
 
 ## Goal
-Quest givers, objectives and turn-ins on the world map and minimap from the installed QuestieDB read at runtime, plus the team layer.
+Full Questie-style pins: quest givers, objectives and turn-ins on the world map and minimap, and objective lines on tooltips, from the installed QuestieDB read at runtime, plus the team layer.
 
 ## Integration analysis
 Seeds from research (§2, §6): Nodes.lua pins on the minimap and world map; WorldMap.lua; QuestieDB's API docs invite runtime use but ask for a hard dependency (docs/api.md:5-14); an optional dependency is a proposed deviation: verify load order, LibQuestieDB.RequireContract and the fallback when it is missing before adopting it.
