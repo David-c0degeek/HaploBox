@@ -1,6 +1,6 @@
 -- Quest objectives on tooltips: a mob, an object or an item that a quest in the log
--- needs shows that quest and the objective with its progress. Read from the installed
--- QuestieDB into an index when the quest log changes, never while a tooltip builds.
+-- needs shows that quest and the objective with its progress. Indexed from the quest
+-- targets (HB.QuestTargets) when the quest log changes, never while a tooltip builds.
 -- Lines go in through TooltipDataProcessor post-calls; nothing secret is read, and a
 -- quest the game's own tooltip lines already name is not repeated.
 local HB = HaploBox
@@ -11,25 +11,9 @@ local M = HB.NewModule("questtips", {
 })
 
 local MAX_LINES = 6
--- the game's objective type for each kind of QuestieDB objective
-local GAME_TYPE = { creature = "monster", killcredit = "monster", object = "object", item = "item", spell = "item" }
+local T = HB.QuestTargets
+local readable, readField = HB.Readable, HB.ReadField
 local index = { npc = {}, object = {}, item = {}, names = {}, maps = {} }
-
-local function public(v)
-	local isTable = rawget(_G, "issecrettable")
-	return not HB.secret(v) and not (type(v) == "table" and isTable and isTable(v))
-end
-
--- a readable value of that Lua type, else nil
-local function readable(v, kind)
-	if public(v) and type(v) == kind then return v end
-end
-
--- a field of a readable table, itself readable and of that type, else nil
-local function readField(t, key, kind)
-	t = readable(t, "table")
-	return t and readable(t[key], kind)
-end
 
 local function safe(fn, ...)
 	if type(fn) ~= "function" then return nil end
@@ -38,97 +22,36 @@ local function safe(fn, ...)
 end
 
 -- ---------------------------------------------------------------- index
--- the quests in the log not yet complete
-local function activeQuests()
-	local out = {}
-	local n = safe(C_QuestLog.GetNumQuestLogEntries)
-	for i = 1, type(n) == "number" and n or 0 do
-		local info = readable(safe(C_QuestLog.GetInfo, i), "table")
-		local header = info and info.isHeader
-		local id = info and public(header) and not header and readField(info, "questID", "number")
-		if id and id > 0 and readable(safe(C_QuestLog.IsComplete, id), "boolean") == false then out[#out + 1] = id end
-	end
-	return out
-end
-
+-- built from the open quests' targets after each change, never in a tooltip
 local function build()
-	local Q = HB.QuestDB
 	local new = { npc = {}, object = {}, item = {}, names = {}, maps = {} }
 	local function add(key, id, rec)
 		local list = new[key][id] or {}
 		for _, r in ipairs(list) do if r == rec then return end end
 		list[#list + 1] = rec
 		new[key][id] = list
-		if key == "object" and not new.maps[id] then
-			local name = Q.Name("object", id)
-			if name then
-				new.names[name] = new.names[name] or {}
-				table.insert(new.names[name], id)
-			end
-			local maps = {}
-			for _, p in ipairs(Q.Spawns("object", id) or {}) do maps[p.map] = true end
-			new.maps[id] = maps
-		end
 	end
-	for _, questID in ipairs(activeQuests()) do
-		for _, e in ipairs(Q.Objectives(questID) or {}) do
-			local item = e.kind == "item" and e.ids[1] or e.kind == "spell" and e.item or nil
-			local nameKind = (e.kind == "creature" or e.kind == "killcredit") and "npc" or e.kind == "object" and "object" or item and "item"
-			local rec = { questID = questID, entry = e,
-				name = e.text or (nameKind and Q.Name(nameKind, item or e.ids[1])) }
-			if e.kind == "creature" or e.kind == "killcredit" then
-				for _, id in ipairs(e.ids) do add("npc", id, rec) end
-			elseif e.kind == "object" then
-				add("object", e.ids[1], rec)
-			end
-			if item then
-				add("item", item, rec)
-				local from = Q.ItemSources(item)
-				for _, id in ipairs(from and from.npcs or {}) do add("npc", id, rec) end
-				for _, id in ipairs(from and from.objects or {}) do add("object", id, rec) end
+	for _, quest in ipairs(T.Quests()) do
+		if not quest.complete then
+			for _, rec in ipairs(quest.records) do
+				for _, id in ipairs(rec.npcs) do add("npc", id, rec) end
+				for _, id in ipairs(rec.items) do add("item", id, rec) end
+				for _, id in ipairs(rec.objects) do
+					add("object", id, rec)
+					local name = rec.names[id]
+					if name and not new.maps[id] then
+						new.names[name] = new.names[name] or {}
+						table.insert(new.names[name], id)
+					end
+					new.maps[id] = new.maps[id] or {}
+				end
+				for _, p in ipairs(rec.places) do
+					if p.kind == "object" then new.maps[p.id][p.map] = true end
+				end
 			end
 		end
 	end
 	index = new
-end
-
-local pending = false
-local function rebuild()
-	if pending then return end
-	pending = true
-	C_Timer.After(0, function()
-		pending = false
-		build()
-	end)
-end
-
--- ---------------------------------------------------------------- lines
--- the row's text names it: the name alone, "name: count" or "name slain: count" (the
--- game's forms); a longer name that starts the same ("Young Wolfhound") never fits
-local function names(text, name)
-	if text == name then return true end
-	if text:sub(1, #name) ~= name then return false end
-	local rest = text:sub(#name + 1)
-	return rest:sub(1, 1) == ":" or rest:sub(1, 7) == " slain:"
-end
-
--- The game's objective row for an entry, as { text, finished }: of its type and naming
--- it; with no name, the only row of its type. Anything unreadable, two fitting rows or
--- none: nil (never taken for done).
-local function gameRow(rec)
-	local rows = readable(safe(C_QuestLog.GetQuestObjectives, rec.questID), "table")
-	local want = GAME_TYPE[rec.entry.kind]
-	local found
-	for _, row in ipairs(rows or {}) do
-		local kind, text = readField(row, "type", "string"), readField(row, "text", "string")
-		if kind == want and text and (not rec.name or names(text, rec.name)) then
-			if found then return nil end
-			local finished = readField(row, "finished", "boolean")
-			if finished == nil then return nil end
-			found = { text = text, finished = finished }
-		end
-	end
-	return found
 end
 
 -- the quests the tooltip's own lines already name
@@ -148,7 +71,7 @@ local function addLines(tip, recs, skip)
 	local byQuest, order = {}, {}
 	for _, rec in ipairs(recs or {}) do
 		if not skip[rec.questID] then
-			local row = gameRow(rec)
+			local row = T.ObjectiveRow(rec)
 			if not (row and row.finished) then
 				if not byQuest[rec.questID] then
 					byQuest[rec.questID] = {}
@@ -160,8 +83,7 @@ local function addLines(tip, recs, skip)
 	end
 	local out = {}
 	for _, questID in ipairs(order) do
-		local title = readable(safe(C_QuestLog.GetTitleForQuestID, questID), "string") or ("quest " .. questID)
-		out[#out + 1] = { "|cffffd100" .. title .. "|r" }
+		out[#out + 1] = { "|cffffd100" .. T.Title(questID) .. "|r" }
 		for _, text in ipairs(byQuest[questID]) do out[#out + 1] = { "  - " .. text, 1, 1, 1 } end
 	end
 	for i, l in ipairs(out) do
@@ -185,7 +107,7 @@ local NPC_GUIDS, OBJECT_GUIDS = { Creature = true, Vehicle = true }, { GameObjec
 -- be read (nothing else is tried then), nil when it carries none
 local function dataGUID(data)
 	local guid = data.guid
-	if not public(guid) then return false end
+	if HB.secret(guid) then return false end
 	if guid == nil then return nil end
 	return type(guid) == "string" and guid or false
 end
@@ -243,8 +165,7 @@ local function onItem(tip, data)
 end
 
 function M:OnEnable()
-	for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED" }) do self:RegisterEvent(e, rebuild) end
-	rebuild()
+	T.Use(build)
 	local types = Enum and Enum.TooltipDataType
 	if not (types and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall) then return end
 	if types.Unit then TooltipDataProcessor.AddTooltipPostCall(types.Unit, onUnit) end

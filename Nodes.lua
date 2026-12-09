@@ -54,9 +54,6 @@ local MAX_MARKERS, MAX_TOMBS, MAX_QUEUE, MAX_NAMES = 100, 100, 10, 200
 local FUTURE_SKEW = 60   -- seconds a report's time may lie ahead of ours
 local DEDUPE = 60        -- seconds before the same observation is sent again
 
--- Minimap diameter in yards per zoom level (as in HereBeDragons). verify on Forever.
-local OUTDOOR = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
-local INDOOR = { [0] = 300, 240, 180, 120, 80, 50 }
 
 -- English Classic Era node names; more are learned from the player's own gathering.
 local KNOWN = {}
@@ -94,88 +91,8 @@ local function expirySeconds()
 end
 
 -- ---------------------------------------------------------------- position maths
-local sizes = {}  -- map sizes do not change
-local function mapSize(mapID)
-	if sizes[mapID] then return sizes[mapID][1], sizes[mapID][2] end
-	if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return end
-	local ok1, _, tl = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(0, 0))
-	local ok2, _, br = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(1, 1))
-	if not (ok1 and ok2 and tl and br) then return end
-	local w, h = math.abs(tl.y - br.y), math.abs(tl.x - br.x)  -- world y runs along map x
-	if w > 0 and h > 0 then
-		sizes[mapID] = { w, h }
-		return w, h
-	end
-end
-
--- The player's map, position (0..1) and the map's size in yards, or nil.
-local function playerPos()
-	local mapID, x, y = HB.Kit.PlayerMapPosition()
-	if not mapID then return end
-	local w, h = mapSize(mapID)
-	if not w then return end
-	return mapID, x, y, w, h
-end
-
--- Yards per minimap pixel, and the facing to rotate by (0 when the minimap is fixed).
-local function minimapScale()
-	if not (Minimap and Minimap.GetZoom) then return end
-	local width = Minimap:GetWidth()
-	if not width or width <= 0 then return end
-	local yards
-	if C_Minimap and C_Minimap.GetViewRadius then
-		local r = C_Minimap.GetViewRadius()
-		yards = type(r) == "number" and r > 0 and r * 2 or nil
-	else
-		local zoom = Minimap:GetZoom() or 0
-		-- indoor or outdoor zoom, as HereBeDragons reads it: whichever CVar the
-		-- current zoom matches; IsIndoors only when both match
-		local out, inside = tonumber(HB.CVar("minimapZoom")), tonumber(HB.CVar("minimapInsideZoom"))
-		local indoors
-		if out ~= inside and (out == zoom or inside == zoom) then
-			indoors = inside == zoom
-		else
-			indoors = IsIndoors and IsIndoors() or false
-		end
-		yards = (indoors and INDOOR or OUTDOOR)[zoom]
-	end
-	if not yards then return end
-	local facing = 0
-	if HB.CVar("rotateMinimap") == "1" then
-		facing = GetPlayerFacing and GetPlayerFacing()
-		if not facing then return end
-	end
-	return yards / width, facing, width
-end
-
--- Screen offset on the minimap (pixels, y up) to a map position.
-local function offsetToMap(sx, sy)
-	local mapID, px, py, w, h = playerPos()
-	if not mapID then return end
-	local ypp, f = minimapScale()
-	if not ypp then return end
-	local c, s = math.cos(f), math.sin(f)
-	local east = (sx * c - sy * s) * ypp
-	local north = (sx * s + sy * c) * ypp
-	return mapID, px + east / w, py - north / h
-end
-
--- Where the player and the minimap are now, read once per refresh.
-local function snapshot()
-	local m, px, py, w, h = playerPos()
-	if not m then return end
-	local ypp, f, width = minimapScale()
-	if not ypp then return end
-	return { map = m, px = px, py = py, w = w, h = h, ypp = ypp, c = math.cos(f), s = math.sin(f), radius = width / 2 }
-end
-
--- A map position to a minimap offset in pixels, or nil when off this map.
-local function mapToOffset(mapID, x, y, snap)
-	snap = snap or snapshot()
-	if not snap or snap.map ~= mapID then return end
-	local east, north = (x - snap.px) * snap.w, (snap.py - y) * snap.h
-	return (east * snap.c + north * snap.s) / snap.ypp, (-east * snap.s + north * snap.c) / snap.ypp
-end
+local MM = HB.MinimapMath
+local playerPos, snapshot, mapToOffset, offsetToMap, onMap = MM.PlayerPos, MM.Snapshot, MM.ToOffset, MM.ToMap, MM.Inside
 
 -- ---------------------------------------------------------------- follower: send
 local queue, recent = {}, {}
@@ -333,16 +250,6 @@ end
 
 local unknownHover
 local lastUnknown
--- Is an offset from the minimap centre on the visible map: inside the circle on a round
--- minimap, anywhere in the frame on a square one (GetMinimapShape, the contract minimap
--- addons share; HaploBox's own minimap answers "SQUARE").
-local function onMap(sx, sy, half)
-	if GetMinimapShape and GetMinimapShape() == "SQUARE" then
-		return math.abs(sx) <= half and math.abs(sy) <= half
-	end
-	return sx * sx + sy * sy <= half * half
-end
-
 -- The cursor's offset from the minimap centre, when it is on the visible minimap; nil
 -- and a debug reason otherwise.
 local function minimapOffset(fromMinimap, label)

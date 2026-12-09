@@ -86,6 +86,19 @@ local function str(v)
 	return v
 end
 
+-- a value the game lets addons read (not secret, not a secret table) of that Lua type,
+-- else nil; ReadField: the same for one field of a readable table
+local function readable(v, kind)
+	local secretTable = rawget(_G, "issecrettable")
+	if secret(v) or (type(v) == "table" and secretTable and secretTable(v)) then return nil end
+	if type(v) == kind then return v end
+end
+HB.Readable = readable
+function HB.ReadField(t, key, kind)
+	t = readable(t, "table")
+	return t and readable(t[key], kind)
+end
+
 -- the numbers in a text ("123, 456") as a set { [123] = true, [456] = true }
 function HB.IdSet(s)
 	local out = {}

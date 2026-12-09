@@ -26,6 +26,7 @@ UnitFrames.lua
 CastBars.lua
 ActionBars.lua
 Minimap.lua
+MinimapMath.lua
 Buffs.lua
 MapButtons.lua
 DataBars.lua
@@ -40,12 +41,14 @@ Indicators.lua
 Auras.lua
 ProfileShare.lua
 QuestDB.lua
+QuestTargets.lua
 Quests.lua
 TeamQuests.lua
 Escorts.lua
 Gossip.lua
 QuestTracker.lua
 QuestTips.lua
+QuestPins.lua
 Lead.lua
 Cast.lua
 Dispels.lua

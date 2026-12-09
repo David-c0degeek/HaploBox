@@ -3,14 +3,16 @@
 local WOLVES, CAMP = 33, 34
 local WOLF, BEAR, CHEST, PELT = 299, 300, 500, 750
 
-local function start(db)
+local function start(db, crates)
 	W.quests = { { title = "Wolves", id = WOLVES }, { title = "The Camp", id = CAMP } }
+	local objects = { [CHEST] = { name = "Supply Crate", spawns = { [12] = { { 40, 40 } } } } }
+	if crates then objects[501] = objects[CHEST] end
 	questieDB({ [WOLVES] = 8, [CAMP] = 8 }, nil, {
-		[WOLVES] = { objectives = { { { WOLF } }, nil, { { PELT } } } },
-		[CAMP] = { objectives = { nil, { { CHEST } } } },
+		[WOLVES] = { objectives = { { { WOLF } }, nil, { { PELT } } }, finishedBy = { {} } },
+		[CAMP] = { objectives = { nil, crates and { { CHEST }, { 501 } } or { { CHEST } } }, finishedBy = { {} } },
 	}, {
 		Npc = { [WOLF] = { name = "Young Wolf" }, [BEAR] = { name = "Bear" } },
-		Object = { [CHEST] = { name = "Supply Crate", spawns = { [12] = { { 40, 40 } } } } },
+		Object = objects,
 		Item = { [PELT] = { name = "Wolf Pelt", npcDrops = { BEAR } } },
 		zones = { base = "return { [12] = 1429 }", over = "return {}" },
 	})
@@ -86,19 +88,7 @@ test("an object by GUID, or by name alone on the player's map", function()
 end)
 
 test("two quest objects of one name are not guessed", function()
-	start()
-	LibQuestieDB.Object.Get = function(id, key)
-		if key == "name" then return "Supply Crate" end
-		if key == "spawns" then return { [12] = { { 40, 40 } } } end
-	end
-	LibQuestieDB.Object.Exists = function(id) return id == CHEST or id == 501 end
-	local get = LibQuestieDB.Quest.Get
-	LibQuestieDB.Quest.Get = function(id, key)
-		if id == CAMP and key == "objectives" then return { nil, { { CHEST }, { 501 } } } end
-		return get(id, key)
-	end
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
+	start(nil, true)
 	local data = { lines = { { leftText = "Supply Crate" } } }
 	W.primary = data
 	eq(#tip("Object", data), 0, "ambiguous: nothing")
@@ -153,17 +143,22 @@ test("a unit token or GUID the game keeps secret adds nothing", function()
 	finish()
 end)
 
-test("the index is read when the quest log changes, not per tooltip", function()
+test("QuestieDB is read once per quest: never in a tooltip, again only for a new quest", function()
 	start()
 	local reads = 0
 	local get = LibQuestieDB.Quest.Get
+	local exists = LibQuestieDB.Quest.Exists
 	LibQuestieDB.Quest.Get = function(...) reads = reads + 1 return get(...) end
+	LibQuestieDB.Quest.Exists = function(...) reads = reads + 1 return exists(...) end
 	tip("Unit", { guid = guid("Creature", WOLF) })
 	tip("Unit", { guid = guid("Creature", WOLF) })
-	eq(reads, 0, "no QuestieDB read in a tooltip")
 	fire("QUEST_LOG_UPDATE")
 	advance(1)
-	assert(reads > 0, "read again on a change")
+	eq(reads, 0, "no QuestieDB read in a tooltip or for a progress change")
+	table.insert(W.quests, { title = "Bears", id = 35 })
+	fire("QUEST_LOG_UPDATE")
+	advance(1)
+	assert(reads > 0, "the new quest is read")
 	finish()
 end)
 
