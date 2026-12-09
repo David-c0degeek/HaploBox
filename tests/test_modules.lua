@@ -165,9 +165,8 @@ test("the quest tracker module hides Blizzard's tracker; switched off it leaves 
 	ObjectiveTrackerFrame:Show()
 	login({ teamTracker = false }, standardTeam())
 	eq(ObjectiveTrackerFrame:IsShown(), false, "on: hidden at login")
-	SlashCmdList.HAPLOBOX("tracker")
-	eq(ObjectiveTrackerFrame:IsShown(), true, "/hb tracker shows it again")
-	eq(HB.db.hideQuestTracker, false, "and saves the choice")
+	HB.SetOption("hideQuestTracker", false)
+	eq(ObjectiveTrackerFrame:IsShown(), true, "the setting shows it again")
 end)
 
 test("quest tracker switched off: the tracker is never touched", function()

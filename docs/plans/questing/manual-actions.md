@@ -11,7 +11,7 @@
 | 04.9 | product-owner | In game with Questie disabled and QuestieDB kept, after a cold login (log out to the character screen, then in): pins at once, tooltips and the team layer; givers and objectives in Mulgore, Eastern Plaguelands, Redridge or Stormwind sit where the game shows them; after a pass, uninstall Questie (keep QuestieDB). | 04 | OPEN | |
 | 05.4 | product-owner | In game: compare with What's Training at a class and a profession trainer; then uninstall What's Training. | 05 | OPEN | |
 | 07.4 | product-owner | In game: the quest log, quest and gossip dialogs and the Legacy window look right and work in and out of combat, no blocked action. | 07 | OPEN | |
-| 08.3 | product-owner | Agree the guide step model and the multibox mode (design note in 08.2). | 08 | OPEN | |
+| 08.3 | product-owner | Agree the guide step model and the multibox mode (design note in 08.2). | 08 | DONE 2026-12-09: answers in 08-guides.md design note §8 | |
 | 08.7 | product-owner | Trial run: a zone with the team on the generated guide; note each poor step (where, what was wrong). | 08 | OPEN | |
 | 08.9 | product-owner | In game: the same zone with the fixes; then uninstall Zygor. | 08 | OPEN | |
 | B.1 | product-owner | In game: the Copy chat window (`/hb copy`) and the Spell Macros window (Settings > Spell macros > Open Spell Macros, and the spellbook tab) show above the settings window, move by a drag and in unlock mode, and keep their place after /reload. | backlog | OPEN | |

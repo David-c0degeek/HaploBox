@@ -1,7 +1,8 @@
 -- HaploBox's quest tracker (setting teamTracker): the watched quests, their objectives
 -- and each follower's progress, on the main window of the leader (or a toon alone).
--- Hides Blizzard's quest tracker while it shows, or always (setting hideQuestTracker,
--- /hb tracker).
+-- Hides Blizzard's quest tracker while it shows, or always (setting hideQuestTracker).
+-- It moves by a drag on its header, and its close button or /hb tracker switches it off
+-- and on.
 local HB = HaploBox
 
 local M = HB.NewModule("questtracker", {
@@ -54,7 +55,8 @@ local function applyQuestTracker()
 end
 
 -- ---------------------------------------------------------------- HaploBox's tracker
-local WIDTH, LINE, PAD, MAX_H = 250, 14, 6, 420
+local setShown   -- HaploBox's tracker on or off (below)
+local WIDTH, LINE, PAD, MAX_H, HEADER = 250, 14, 6, 420, 16
 local TEXT_W = WIDTH - 2 * PAD - 10
 local GREY, GREEN, YELLOW = { 0.6, 0.6, 0.6 }, { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }
 local frame
@@ -160,7 +162,7 @@ local function draw()
 	end
 	for i = n + 1, #lines do lines[i]:Hide() end
 	frame.content:SetHeight(y)
-	frame:SetHeight(math.min(MAX_H, y + 2 * PAD))
+	frame:SetHeight(math.min(MAX_H, y + 2 * PAD + HEADER))
 	frame.scroll:UpdateBar()
 	frame:Show()
 end
@@ -185,8 +187,22 @@ local function buildFrame()
 	frame:SetFrameStrata("MEDIUM")
 	frame:SetClampedToScreen(true)
 	HB.Style.Border(frame, nil, "border")
+	-- the header: a drag moves the tracker (unlock mode too), x switches it off
+	local header = CreateFrame("Frame", nil, frame)
+	header:SetPoint("TOPLEFT", PAD, -PAD)
+	header:SetPoint("TOPRIGHT", -PAD, -PAD)
+	header:SetHeight(HEADER)
+	header:EnableMouse(true)
+	header.title = HB.Style.Text(header, 11, YELLOW)
+	header.title:SetPoint("LEFT")
+	header.title:SetText("Quests")
+	header.close = HB.UI.Button(header, "x", HEADER, HEADER)
+	header.close:SetPoint("RIGHT")
+	header.close:SetScript("OnClick", function() setShown(false) end)
+	frame.header = header
+	HB.Unlock.DragBy(header, frame, "questtracker")
 	frame.scroll = HB.UI.ScrollArea(frame)
-	frame.scroll:SetPoint("TOPLEFT", PAD, -PAD)
+	frame.scroll:SetPoint("TOPLEFT", PAD, -PAD - HEADER)
 	frame.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
 	frame.content = CreateFrame("Frame", nil, frame.scroll)
 	frame.content:SetSize(TEXT_W, 1)
@@ -203,12 +219,12 @@ function HB.Test.QuestTrackerLines()
 end
 function HB.Test.QuestTracker() return frame end
 
-local function toggle()
-	HB.SetOption("hideQuestTracker", not HB.db.hideQuestTracker)
-	local kept = not HB.db.hideQuestTracker and HB.db.teamTracker
-	HB.print("the game's quest tracker " .. ((HB.db.hideQuestTracker or kept) and "hidden" or "shown")
-		.. (kept and " while HaploBox's tracker is on" or "")
-		.. (InCombatLockdown() and " (after combat)" or ""))
+-- HaploBox's tracker on or off (setting teamTracker), from its close button or /hb tracker
+function setShown(on)
+	HB.SetOption("teamTracker", on)
+	local game = on and "" or (HB.db.hideQuestTracker and "; the game's tracker stays hidden (Settings)"
+		or "; the game's tracker is back" .. (InCombatLockdown() and " after combat" or ""))
+	HB.print("quest tracker " .. (on and "on" or "off: |cffffff00/hb tracker|r brings it back") .. game)
 end
 
 function M:OnEnable()
@@ -218,7 +234,7 @@ function M:OnEnable()
 			update()
 		end
 	end)
-	self:RegisterSlash("tracker", toggle, "- hide or show Blizzard's quest tracker")
+	self:RegisterSlash("tracker", function() setShown(not HB.db.teamTracker) end, "- switch HaploBox's quest tracker off or on")
 	self:RegisterEvent("PLAYER_LOGIN", function()
 		applyQuestTracker()
 		C_Timer.After(3, applyQuestTracker)  -- some clients build the tracker late
