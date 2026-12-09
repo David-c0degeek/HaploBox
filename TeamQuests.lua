@@ -39,14 +39,6 @@ local function wire(s)
 	return whole(n) and n or nil
 end
 
--- the group's readable names with its kind ("party:" or "raid:"), or nil
-local function groupKey()
-	if not IsInGroup() then return nil end
-	local status, key = HB.GroupStatus()
-	if status == "uncertain" then return nil end
-	return (IsInRaid() and "raid:" or "party:") .. key
-end
-
 -- ---------------------------------------------------------------- every toon: report
 local epoch, seq = 0, 0
 local turnIns = {}      -- quest IDs turned in this login, oldest first
@@ -62,7 +54,7 @@ local timerToken = 0
 local function context()
 	local leader = HB.Leader()
 	if not leader or HB.IAmLeader() or not HB.TeamMemberHere(leader) then return nil end
-	local key = groupKey()
+	local key = HB.GroupKey()
 	if not key then return nil end
 	return HB.Norm(leader) .. "@" .. key, leader
 end
@@ -243,7 +235,7 @@ end
 -- changes (also to unreadable names), every report and every half-received one goes,
 -- and a leader of a readable group asks for fresh ones.
 local function checkLeader()
-	local key = HB.IAmLeader() and groupKey() or nil
+	local key = HB.LeadingKey()
 	if key == leaderKey then return end
 	leaderKey = key
 	newAssembler()
@@ -298,7 +290,7 @@ HB.TeamQuests = T
 -- recentTurnIns = { [questID] = true } }, or nil when there is none that is current.
 -- Reports change as a whole (callback "TeamQuestsChanged" with the toon's name).
 function T.Get(name)
-	if not leaderKey or (HB.IAmLeader() and groupKey() or nil) ~= leaderKey then return nil end
+	if not leaderKey or HB.LeadingKey() ~= leaderKey then return nil end
 	local r = name and reports[HB.Norm(name)]
 	if not (r and HB.TeamMemberHere(r.name)) then return nil end
 	if HB.ServerTime() - r.at > LIFE then return nil end
@@ -306,9 +298,7 @@ function T.Get(name)
 end
 
 function M:OnEnable()
-	local saved = HaploBoxCharDB.questEpoch
-	epoch = math.max(whole(saved) and saved + 1 or 0, HB.ServerTime())
-	HaploBoxCharDB.questEpoch = epoch
+	epoch = HB.LoginEpoch("questEpoch")
 	self:RegisterComm("U", onMessage)
 	for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED" }) do self:RegisterEvent(e, onQuestEvent) end
 	self:RegisterEvent("QUEST_TURNED_IN", onTurnedIn)

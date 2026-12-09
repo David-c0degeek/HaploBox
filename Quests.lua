@@ -320,16 +320,12 @@ local function onQuestAccepted(questID)
 	HB.debug("QUEST_ACCEPTED " .. tostring(questID) .. ", sharing")
 	-- dropped when the sharing stops or the group changes before the push; a group whose
 	-- names cannot all be read yet is not known to be the same
-	local function groupNow()
-		local status, key = HB.GroupStatus()
-		if status ~= "uncertain" then return (IsInRaid() and "raid:" or "party:") .. key end
-	end
-	local group = groupNow()
+	local group = HB.GroupKey()
 	if not group then
 		HB.print("|cffffaa00not shared:|r " .. questTitle(questID) .. " (the group's names are not known yet; share it yourself)")
 		return
 	end
-	local function still() return autoShareOn() and groupNow() == group end
+	local function still() return autoShareOn() and HB.GroupKey() == group end
 	C_Timer.After(0.5, function()
 		if still() then shareQuest(questID, still) end
 	end)

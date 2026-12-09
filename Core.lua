@@ -425,6 +425,25 @@ function HB.GroupStatus()
 	return #outsiders > 0 and "mixed" or "team", key, outsiders
 end
 
+-- The group as "party:" or "raid:" with its sorted names, or nil when not in a group or
+-- a name cannot be read yet: something that waits for a reply or a timer keeps it and
+-- gives up when it differs.
+function HB.GroupKey()
+	if not IsInGroup() then return nil end
+	local status, key = HB.GroupStatus()
+	if status == "uncertain" then return nil end
+	return (IsInRaid() and "raid:" or "party:") .. key
+end
+
+-- While this toon leads: its group (HB.GroupKey) and the leadership it holds (the
+-- handover epoch), else nil. Something the leader keeps for a timer or a reply gives up
+-- when it differs, also after leading passed away and back with no change of names.
+function HB.LeadingKey()
+	if not HB.IAmLeader() then return nil end
+	local group = HB.GroupKey()
+	return group and (group .. "#" .. tostring(HaploBoxTeam.leaderEpoch or 0)) or nil
+end
+
 local LOOT_NAMES = { freeforall = "free for all", group = "group loot" }
 local LOOT_ENUM = { freeforall = "Freeforall", group = "Group" }
 
@@ -866,6 +885,17 @@ end
 -- there); one clock for everything sent between toons.
 function HB.ServerTime()
 	return math.floor((GetServerTime and GetServerTime()) or (time and time()) or 0)
+end
+
+-- A number for this login of the character that only grows, also across a /reload in
+-- the same second (kept in HaploBoxCharDB[key]), so a toon's messages from two logins
+-- can be told apart.
+function HB.LoginEpoch(key)
+	local saved = HaploBoxCharDB[key]
+	local ok = type(saved) == "number" and saved >= 0 and saved < 2 ^ 31 and saved == math.floor(saved)
+	local epoch = math.max(ok and saved + 1 or 0, HB.ServerTime())
+	HaploBoxCharDB[key] = epoch
+	return epoch
 end
 
 local AMMO_WEAPONS = { [2] = true, [3] = true, [18] = true }  -- weapon subclasses
@@ -1438,17 +1468,18 @@ end
 --   L     toon -> toon         L|<id>|<i>|<n>|<piece> (bars, keys and macros sent, Loadout.lua)   team, whisper only
 --   C     leader -> group      C|<follower>|<questID>|<time> (escort probe, Quests.lua)   leader
 --   U     toon -> leader       U|<epoch>|<seq>|<time>|<i>|<n>|<piece>; leader -> group U|? (TeamQuests.lua)   team
+--   J     leader -> group      J|?|<epoch>|<seq>|<questID>|<time>; toon -> leader J|<epoch>|<seq>|<questID>|<state>[|<id>] (Escorts.lua)   team
 -- A kind counts on the group channel, and as an addon whisper only when it is in
--- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M, A, X, L, U); W, Y, K, B, N, G, V, A, X and L never
+-- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M, A, X, L, U, J); W, Y, K, B, N, G, V, A, X and L never
 -- on the group channel. S and M go by whisper when the group has someone outside the team.
 -- Anything else is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team", A = "team",
-	X = "team", L = "team", C = "leader", U = "team",
+	X = "team", L = "team", C = "leader", U = "team", J = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true, A = true, X = true, L = true, U = true }
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true, A = true, X = true, L = true, U = true, J = true }
 local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true, A = true, X = true, L = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 

@@ -71,6 +71,8 @@ C_QuestLog = {
 	GetLogIndexForQuestID = function(id) return questIndex(id) end,
 	-- W.quests[i].complete, W.quests[i].objs = { { have, need }, ... }
 	IsComplete = function(id) local i = questIndex(id) return i and W.quests[i].complete == true end,
+	-- W.questsDone: quest IDs turned in
+	IsQuestFlaggedCompleted = function(id) return W.questsDone ~= nil and W.questsDone[id] == true end,
 	GetQuestObjectives = function(id)
 		local i, list = questIndex(id), {}
 		for _, o in ipairs(i and W.quests[i].objs or {}) do
@@ -1219,13 +1221,17 @@ W.confirms = 0
 function ConfirmAcceptQuest() W.confirms = W.confirms + 1 end
 function StaticPopup_FindVisible(which) if W.popup == which then return {} end end
 -- The installed QuestieDB (LibQuestieDB): flags maps a quest ID to its questFlags (a
--- quest not in it has no record); contractOk false refuses every contract.
-function questieDB(flags, contractOk)
+-- quest not in it has no record); contractOk false refuses every contract; fields:
+-- quest ID -> { other field = value }.
+function questieDB(flags, contractOk, fields)
 	LibQuestieDB = {
 		RequireContract = function() if contractOk == false then return false, "too old" end return true end,
 		Quest = {
 			Exists = function(id) return flags[id] ~= nil end,
-			Get = function(id, key) if key == "questFlags" then return flags[id] end end,
+			Get = function(id, key)
+				if key == "questFlags" then return flags[id] end
+				return fields and fields[id] and fields[id][key]
+			end,
 		},
 	}
 end
