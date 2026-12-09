@@ -368,3 +368,19 @@ Ordered: the cheap gap first, then the owner's multibox note, then the data-heav
     - (b) This toon only.
     - (c) The game's own Legacy window is enough.
 11. **Backlog (P018).** R017 and R019 are open owner questions. Should they be answered and done before 01, or deferred with a reason?
+
+## 9. Capability discovery (00.6, 2026-12-09)
+
+Named web searches (no project data sent). Results that name a project are linked so that projects with similar names stay apart; licences not stated below were not checked, so those projects are ideas only until a subject checks the licence before reading any code.
+
+| Reference | Search | Finding | Disposition |
+|---|---|---|---|
+| QuestieDB | "LibQuestieDB QuestieDB library addon API other addons"; "Questie addon GitHub QuestieDB integration docs" | Both queries returned only the unrelated QuestDB database. An exact-name check (review) found the official API docs https://github.com/Questie/QuestieDB/blob/master/docs/api.md and a published integration https://github.com/Questie/Questie/blob/master/docs/questiedb-integration.md | Runtime read as proposed in §7; subject 04 reads both pages before adopting |
+| Quest automation (no single reference) | "WoW addon quest automation auto accept turn in escort quest QUEST_ACCEPT_CONFIRM"; "ForeverAutoQuest addon curseforge escort" | Forever-specific automation addons, not installed here: ForeverAutoQuest https://www.curseforge.com/wow/addons/foreverautoquest (accepts, completes and turns in quests; an escort option; a separate similarly named listing exists, so this link is the one meant); Forever Questing https://www.curseforge.com/wow/addons/forever-questing (confirms escorts a group member starts; skips grey, daily and repeatable quests by default); Quest-o-matic https://github.com/jofner/Questomatic (escort accept off by default). Most pause on Shift. https://warcraft.wiki.gg/wiki/API_ConfirmAcceptQuest: called after QUEST_ACCEPT_CONFIRM to accept a quest a group member started | Ideas for subject 01's Integration analysis; answering QUEST_ACCEPT_CONFIRM by automation stays forbidden unless the owner decides otherwise (00.9 question 6) |
+| Zygor | "Zygor Guides Viewer WoW Forever" | https://zygorguides.com: a guide viewer with a waypoint arrow and step tracking; Forever guides need a paid Elite subscription | Proprietary: ideas only (§6.28) |
+| Forever Dungeon Journal | "ForeverDungeonJournal addon WoW Forever" | The search returned many similarly named Forever dungeon addons. The refs index (index/families/foreverdungeonjournal.md) maps the installed folder to Exehn's DungeonJournal: https://www.curseforge.com/wow/addons/dungeonjournal (ExehnTV, project 1707971, Forever, All Rights Reserved) | Ideas only (§6.28); subject 06 starts with the in-game Adventure Guide probe |
+| AtlasLoot | "AtlasLootClassic GitHub license" | The search found a MoP fork's listing, not the installed one. The refs index (index/families/atlasloot.md) identifies the installed Forever fork as Sliccer's project 1422985: https://www.curseforge.com/wow/addons/atlasloot-forever (GPLv2 in its metadata). The local clone is its upstream ancestor (AtlasLootClassic, GPLv2, §1), so the clone's code may differ from the installed fork | Runtime read or none (§6.28) |
+| LegacyTracker | "LegacyTracker addon WoW Forever legacy" | https://www.curseforge.com/wow/addons/legacy-tracker: tracks Forever Legacy challenges, points, the reward track and alts; several similarly named Legacy addons exist | Source never opened (§6.20); the listing's feature list is the only input |
+| What's Training | "WhatsTraining addon github license classic" | Nothing beyond the local clone (MIT, §1) | Adopt the Forever spell tables with the notice if subject 05 is kept |
+
+Decision: adopt nothing new now.

@@ -9,9 +9,9 @@ Research what this plan needs before implementation: what Questie and QuestieDB,
 - [x] **00.3** (agent) Run the baseline (`python tests/run.py`: 1350/1350, lint 0 at d2b8602) and confirm the §2 Verification-commands table.
 - [x] **00.4** (agent) Verify on the forever UI source the APIs the proposed subjects rely on (quest log, QUEST_DETAIL/PROGRESS/COMPLETE, QUEST_ACCEPT_CONFIRM, C_QuestLog.IsPushableQuest, quest tags, map pin templates, trainer services, Encounter Journal), each with file:line or the in-game check that settles it (research §3, §4).
 - [x] **00.5** (agent) Compare the references per proposed subject and record the approach (research §1, §6).
-- [ ] **00.6** (agent) Capability discovery (named web search for each reference and for runtime QuestieDB use); record adopt/defer/reject.
+- [x] **00.6** (agent) Capability discovery (named web search for each reference and for runtime QuestieDB use); record adopt/defer/reject.
 - [ ] **00.7** (agent) Test harness gaps: stubs the chosen subjects need (quest frames and events, gossip, QuestieDB shape, trainer, map pins).
-- [ ] **00.8** (agent) Bake the owner's answers into the plan: D001, subject boxes, gates, Integration analysis seeds, which subjects run a pre-mortem.
+- [ ] **00.8** (agent) Bake the owner's answers into the plan: D001, subject boxes, gates, Integration analysis seeds, which subjects run a pre-mortem; bring research §4.2, §6-8 and §6.20 in line with the chosen scope or label them superseded alternatives. An unset PARTY_ACCEPT bit in incomplete data does not by itself make an unknown offer safe (review note).
 - [ ] **00.9** (product-owner) Answer the scope questions (manual-actions.md 00.9, research §8) and the backlog questions R017 and R019; carry the R006 deferral forward or pull it in.
 
 ## Hindsight checkpoint
@@ -21,3 +21,4 @@ Research what this plan needs before implementation: what Questie and QuestieDB,
 
 ## Progress log
 - 2026-12-09, 1, 00.1-00.5: docs/plans/questing/research.md written (research subagent, report only); baseline 1350/1350, lint 0 at d2b8602. Owner questions mirrored to manual-actions.md 00.9.
+- 2026-12-09, 2, 00.6: capability discovery recorded in research §9: a named web search per reference (QuestieDB, Zygor, Forever Dungeon Journal, AtlasLoot, LegacyTracker, What's Training) plus quest automation, with links and a disposition each; nothing adopted.
