@@ -34,6 +34,7 @@ MapButtons.lua
 DataBars.lua
 Chat.lua
 Vendor.lua
+SpellbookPages.lua
 Training.lua
 TrainingTab.lua
 Training\Druid.lua

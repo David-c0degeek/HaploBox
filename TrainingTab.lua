@@ -1,16 +1,11 @@
--- The Training page on the spellbook: a tab beside the book opens HaploBox's list of
--- class spells and recipes to train (HB.Training) over the book's spell pages. Nothing of
--- the book is changed: the page is a frame of ours on top, and it closes when the
--- player picks one of the book's own tabs, pages with the controller or searches.
+-- The Training page on the spellbook (HB.SpellbookPages): class spells and recipes to
+-- train (HB.Training), with their cost.
 local HB = HaploBox
 local S = HB.Style
 
-local PAD, ROW, WIDTH_TEXT = 12, 18, 260
-local LEVEL = 500   -- the page's own frame level, above the book's pages (no game value read)
+local ROW, WIDTH_TEXT = 18, 260
 local GREEN, YELLOW, GREY, ORANGE = { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }, { 1, 0.6, 0.2 }
-local book, tab, page
 local rows = {}
-local warned = false
 
 local function spellLine(s)
 	return s.name .. (s.rank and ("  |cff999999" .. s.rank .. "|r") or "")
@@ -29,10 +24,10 @@ local function onClick(self)
 	if link then ChatEdit_InsertLink(link) end
 end
 
-local function row(i)
+local function row(page, i)
 	local r = rows[i]
 	if r then return r end
-	r = CreateFrame("Button", nil, page.content)
+	r = CreateFrame("Button", nil, page.list)
 	r:SetHeight(ROW)
 	r.icon = r:CreateTexture(nil, "ARTWORK")
 	r.icon:SetSize(ROW - 2, ROW - 2)
@@ -52,12 +47,11 @@ local function row(i)
 end
 
 -- fills the page: headings and rows, top to bottom
-local function draw()
-	if not (page and page:IsShown()) then return end
+local function draw(page)
 	local n, y = 0, 0
 	local function add(text, right, colour, spellID, heading)
 		n = n + 1
-		local r = row(n)
+		local r = row(page, n)
 		r.spellID = spellID
 		r.label:SetText(text)
 		r.label:SetTextColor(unpack(colour))
@@ -68,7 +62,7 @@ local function draw()
 		r.label:SetPoint("LEFT", heading and 0 or ROW + 4, 0)
 		r:ClearAllPoints()
 		r:SetPoint("TOPLEFT", 0, -y)
-		r:SetPoint("RIGHT", page.content, "RIGHT")
+		r:SetPoint("RIGHT", page.list, "RIGHT")
 		y = y + ROW + (heading and 4 or 0)
 		r:Show()
 	end
@@ -104,110 +98,30 @@ local function draw()
 		end
 	end
 	for i = n + 1, #rows do rows[i]:Hide() end
-	page.content:SetHeight(math.max(1, y))
+	page.list:SetHeight(math.max(1, y))
 	page.scroll:UpdateBar()
 end
-HB.Training.RedrawTab = draw
-function HB.Test.TrainingRows() return rows end
 
--- over the book's spell pages when that frame is plain, else over the book itself; false
--- when neither may be anchored to
-local function place()
-	local area = book.PagedSpellsFrame
-	page:ClearAllPoints()
-	if type(area) == "table" and HB.WindowSkin.AnchorSafe(area) then
-		page:SetAllPoints(area)
-	elseif HB.WindowSkin.AnchorSafe(book) then
-		page:SetPoint("TOPLEFT", book, "TOPLEFT", 16, -80)
-		page:SetPoint("BOTTOMRIGHT", book, "BOTTOMRIGHT", -16, 16)
-	else
-		return false
-	end
-	return true
-end
-
-local function hidePage() if page then page:Hide() end end
-
-local function toggle()
-	if page:IsShown() then page:Hide() return end
-	if not place() then
-		if not warned then HB.print("the training page cannot open over the spellbook right now") end
-		warned = true
-		return
-	end
-	page:SetFrameLevel(LEVEL)
-	page:Show()
-	draw()
-end
-
-local function build()
-	page = CreateFrame("Frame", "HaploBoxTrainingPage", book)
-	page:EnableMouse(true)
-	page:Hide()
-	S.Border(page, "bg", "border")
-	page.title = S.Text(page, 14, YELLOW)
-	page.title:SetPoint("TOPLEFT", PAD, -PAD)
-	page.title:SetText("Training")
+local function fill(page)
 	page.total = S.Text(page, 11)
-	page.total:SetPoint("TOPRIGHT", -PAD, -PAD - 2)
-	page.scroll = HB.UI.ScrollArea(page)
-	page.scroll:SetPoint("TOPLEFT", PAD, -PAD - 26)
-	page.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
-	page.content = CreateFrame("Frame", nil, page.scroll)
-	page.content:SetSize(WIDTH_TEXT + ROW + 120, 1)
-	page.scroll:SetScrollChild(page.content)
-	page.hint = S.Text(page, 10, GREY)
-	page.hint:SetPoint("BOTTOMLEFT", PAD, 2)
+	page.total:SetPoint("TOPRIGHT", -12, -14)
+	page.scroll = HB.UI.ScrollArea(page.content)
+	page.scroll:SetPoint("TOPLEFT")
+	page.scroll:SetPoint("BOTTOMRIGHT", -10, 12)
+	page.list = CreateFrame("Frame", nil, page.scroll)
+	page.list:SetSize(WIDTH_TEXT + ROW + 120, 1)
+	page.scroll:SetScrollChild(page.list)
+	page.hint = S.Text(page.content, 10, GREY)
+	page.hint:SetPoint("BOTTOMLEFT", 0, -10)
 	page.hint:SetText("Hover a spell for details; Shift-click links it")
-
-	tab = CreateFrame("Button", "HaploBoxTrainingTab", book)
-	tab:SetSize(32, 32)
-	tab:SetNormalTexture("Interface\\Icons\\INV_Misc_Book_11")
-	tab:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-	tab:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetText("HaploBox Training")
-		GameTooltip:Show()
-	end)
-	tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	tab:SetScript("OnClick", toggle)
-
-	-- the book's own navigation closes the page; its refreshes (SetTab on the book, no
-	-- user flag) leave it open
-	if book.CategoryTabSystem then
-		hooksecurefunc(book.CategoryTabSystem, "SetTab", function(_, _, isUserAction)
-			if isUserAction then hidePage() end
-		end)
-	end
-	if type(book.SelectNextTab) == "function" then hooksecurefunc(book, "SelectNextTab", hidePage) end
-	if book.SearchBox then
-		book.SearchBox:HookScript("OnTextChanged", function(_, userInput) if userInput then hidePage() end end)
-	end
 end
 
--- The spellbook loads on demand: attaches once it is there. Shows or hides the tab with
--- the setting trainingTab.
--- under the Spell Macros tab, beside the spells window, or the book; false when neither
--- may be anchored to
-local function placeTab()
-	tab:ClearAllPoints()
-	if HB.WindowSkin.AnchorSafe(PlayerSpellsFrame) then
-		tab:SetPoint("LEFT", PlayerSpellsFrame, "TOPRIGHT", 0, -214)
-	elseif HB.WindowSkin.AnchorSafe(book) then
-		tab:SetPoint("LEFT", book, "TOPRIGHT", 0, -214)
-	else
-		return false
-	end
-	return true
-end
-
-function HB.Training.AttachTab()
-	book = book or (PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame)
-	if not book then return end
-	if not tab and HB.db.trainingTab then build() end
-	if tab then
-		local shown = HB.db.trainingTab and placeTab() or false
-		tab:SetShown(shown)
-		if not shown then hidePage() end
-	end
-end
+local page = HB.SpellbookPages.Add({
+	name = "Training", title = "Training", tooltip = "HaploBox Training", offset = -214,
+	icon = "Interface\\Icons\\INV_Misc_Book_11",
+	shown = function() return HB.db.trainingTab end,
+	fill = fill, draw = draw,
+})
+HB.Training.RedrawTab = page.Redraw
+HB.Training.AttachTab = page.Attach
+function HB.Test.TrainingRows() return rows end

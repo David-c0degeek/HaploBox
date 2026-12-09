@@ -277,12 +277,12 @@ test("assisted casting switched off: no secure cast buttons and /hb cast is free
 	eq(printedMatch("make your own macros"), false, "off: /hb cast is not taken")
 end)
 
-test("spell macros switched off: no window and /hb macros is free", function()
+test("spell macros switched off: no page and /hb macros is free", function()
 	login({ modules = { spellmacros = false } }, standardTeam("Haplo"))
 	SlashCmdList.HAPLOBOX("macros")
-	eq(HaploBoxSpellMacros, nil, "off: no spell macro window")
+	eq(HaploBoxSpellMacrosPage, nil, "off: no spell macro page")
 	HB.ToggleSpellMacros()  -- the settings window's "Open Spell Macros" button
-	eq(HaploBoxSpellMacros, nil, "off: not from the settings button either")
+	eq(HaploBoxSpellMacrosPage, nil, "off: not from the settings button either")
 	assert(printedMatch("switched off"), "says why")
 end)
 

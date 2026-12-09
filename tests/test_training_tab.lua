@@ -137,11 +137,11 @@ test("the setting hides the tab and the page and brings them back", function()
 	eq(HaploBoxTrainingTab:IsShown(), true, "back")
 end)
 
-test("off from the start: no tab, no page, no hook on the book", function()
+test("no page wanted from the start: no tab, no page, no hook on the book", function()
 	HaploBoxCharDB = {}
 	local sb = spellbook()
 	local setTab, nextTab = sb.CategoryTabSystem.SetTab, sb.SelectNextTab
-	login({ trainingTab = false }, standardTeam("Haplo"))
+	login({ trainingTab = false, modules = { spellmacros = false } }, standardTeam("Haplo"))
 	fire("ADDON_LOADED", "Blizzard_PlayerSpells")
 	eq(HaploBoxTrainingTab, nil, "no tab")
 	eq(HaploBoxTrainingPage, nil, "no page")

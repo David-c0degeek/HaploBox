@@ -1,12 +1,16 @@
 -- Build ordinary character macros from the player's spellbook on demand.
 local HB = HaploBox
 
+local openPage
 local M = HB.NewModule("spellmacros", {
 	title = "Spell macros from the spellbook",
 	help = "Builds ordinary macros from your spellbook when you ask.",
 	options = {
 		follow = {
-			{ "spellMacros", "action", "Open Spell Macros", run = function() HB.ToggleSpellMacros() end },
+			-- the page sits on the spellbook, under the settings window: that one closes
+			{ "spellMacros", "action", "Open Spell Macros", run = function()
+				if openPage() and HaploBoxSettings then HaploBoxSettings:Hide() end
+			end },
 		},
 	},
 })
@@ -145,9 +149,10 @@ local function pickMacro(mode, spell)
 	return true
 end
 
-local window, rows, modesUI, filter, status, pageText, prev, nextPage
+local rows, modesUI, filter, status, pageText, prev, nextPage, instruction
 local spells, filtered, mode, page = {}, {}, modes[1], 1
 local pageSize = 9
+local book   -- the Spell Macros page on the spellbook (HB.SpellbookPages)
 
 local function render()
 	local pages = math.max(1, math.ceil(#filtered / pageSize))
@@ -181,48 +186,67 @@ local function applyFilter()
 	render()
 end
 
-local function panelButton(parent, label, width, x, y)
-	local button = HB.UI.Button(parent, label, width, 23)
-	button:SetPoint("TOPLEFT", x, y)
-	return button
+local function refreshModes()
+	for choice, control in pairs(modesUI) do control:SetEnabled(choice ~= mode and available(choice)) end
 end
 
--- the window's content, built on its first opening
-local function fillWindow(f)
-	modesUI = {}
+-- the controls follow the page's width: the compact spellbook is narrower than the full one
+local WIDE = 528
+local function layout(content)
+	local width = content:GetWidth()
+	if type(width) ~= "number" or width <= 0 then width = WIDE end
+	local gap = 3
+	local each = math.floor((width - gap * (#modes - 1)) / #modes)
 	for i, choice in ipairs(modes) do
-		local button = panelButton(f, choice.label, 104, 16 + (i - 1) * 107, -34)
+		local button = modesUI[choice]
+		button:SetWidth(each)
+		button:ClearAllPoints()
+		button:SetPoint("TOPLEFT", (i - 1) * (each + gap), 0)
+	end
+	for _, row in ipairs(rows) do row:SetWidth(width) end
+	status:SetWidth(width)
+	prev:ClearAllPoints()
+	prev:SetPoint("TOP", -width / 4, -341)
+	nextPage:ClearAllPoints()
+	nextPage:SetPoint("TOP", width / 4, -341)
+end
+
+-- the page's content, built on its first opening
+local function fill(f)
+	local c = f.content
+	modesUI = {}
+	for _, choice in ipairs(modes) do
+		local button = HB.UI.Button(c, choice.label, 104, 23)
 		button:SetScript("OnClick", function()
 			mode = choice
-			for other, control in pairs(modesUI) do control:SetEnabled(other ~= mode and available(other)) end
+			refreshModes()
 			render()
 		end)
 		modesUI[choice] = button
-		button:SetEnabled(choice ~= mode and available(choice))
 	end
 	if not castRunning() then
-		local why = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
-		why:SetPoint("TOPLEFT", 17, -60)
+		local why = c:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+		why:SetPoint("TOPLEFT", 1, -26)
 		why:SetText("|cff999999" .. CAST_OFF .. "|r")
 	end
 
-	local searchLabel = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
-	searchLabel:SetPoint("TOPLEFT", 17, -71)
+	local searchLabel = c:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+	searchLabel:SetPoint("TOPLEFT", 1, -37)
 	searchLabel:SetText("Search")
-	filter = HB.UI.Input(f, 230)
+	filter = HB.UI.Input(c, 230)
 	filter:SetPoint("LEFT", searchLabel, "RIGHT", 10, 0)
 	filter:SetSize(230, 22)
 	filter:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	filter:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-	local instruction = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
-	instruction:SetPoint("TOPRIGHT", -17, -71)
+	instruction = c:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	instruction:SetPoint("TOPRIGHT", -1, -37)
 	instruction:SetText("Drag a spell to your action bar")
 
 	rows = {}
 	for i = 1, pageSize do
-		local row = CreateFrame("Button", nil, f)
-		row:SetSize(528, 30)
-		row:SetPoint("TOPLEFT", 17, -94 - (i - 1) * 31)
+		local row = CreateFrame("Button", nil, c)
+		row:SetSize(WIDE, 30)
+		row:SetPoint("TOPLEFT", 1, -60 - (i - 1) * 31)
 		row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
 		row.icon = row:CreateTexture(nil, "ARTWORK")
 		row.icon:SetSize(24, 24)
@@ -238,15 +262,14 @@ local function fillWindow(f)
 		rows[i] = row
 	end
 
-	pageText = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
-	pageText:SetPoint("TOP", 0, -384)
-	prev = panelButton(f, "Previous", 83, 150, -375)
-	nextPage = panelButton(f, "Next", 83, 331, -375)
+	pageText = c:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	pageText:SetPoint("TOP", 0, -350)
+	prev = HB.UI.Button(c, "Previous", 83, 23)
+	nextPage = HB.UI.Button(c, "Next", 83, 23)
 	prev:SetScript("OnClick", function() page = page - 1 render() end)
 	nextPage:SetScript("OnClick", function() page = page + 1 render() end)
-	status = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
-	status:SetPoint("TOPLEFT", 17, -413)
-	status:SetWidth(530)
+	status = c:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	status:SetPoint("TOPLEFT", 1, -379)
 	status:SetJustifyH("LEFT")
 	-- hooked, so the kit input keeps its own paint on a text change
 	filter:HookScript("OnTextChanged", applyFilter)
@@ -255,72 +278,60 @@ local function fillWindow(f)
 	f:SetScript("OnEvent", function(self)
 		if self:IsShown() then spells = learnedSpells() applyFilter() end
 	end)
-	f:EnableMouseWheel(true)
+	c:EnableMouseWheel(true)
 	local function scroll(_, delta) page = page - delta render() end
-	f:SetScript("OnMouseWheel", scroll)
+	c:SetScript("OnMouseWheel", scroll)
 	for _, row in ipairs(rows) do
 		row:EnableMouseWheel(true)
 		row:SetScript("OnMouseWheel", scroll)
 	end
-	f.filled = true
 end
 
-function HB.ToggleSpellMacros()
-	if not M.enabled then HB.print("spell macros are switched off") return end
-	if window and window:IsShown() then window:Hide() return end
+local function draw(f)
 	if not available(mode) then
 		for _, choice in ipairs(modes) do if available(choice) then mode = choice break end end
 	end
-	if not window.filled then fillWindow(window) end
+	refreshModes()
+	layout(f.content)
 	spells = learnedSpells()
 	applyFilter()
-	window:Show()
 end
 
--- The spellbook loads on demand. Parent the tab to its spellbook page so switching
--- to talents hides it along with the page.
-local function attachSpellbookTab()
-	local book = PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame
-	if not book then return false end
-	if HaploBoxSpellbookTab then return true end
+book = HB.SpellbookPages.Add({
+	name = "SpellMacros", title = "HaploBox Spell Macros", tooltip = "HaploBox Spell Macros", offset = -174,
+	icon = "Interface\\Icons\\Ability_Hunter_BeastCall",
+	shown = function() return M.enabled end,
+	fill = fill, draw = draw,
+})
 
-	local tab = CreateFrame("Button", "HaploBoxSpellbookTab", book)
-	tab:SetSize(32, 32)
-	tab:SetNormalTexture("Interface\\Icons\\Ability_Hunter_BeastCall")
-	tab:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-	local edge = tab:CreateTexture(nil, "BACKGROUND")
-	edge:SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
-	edge:SetSize(64, 64)
-	edge:SetPoint("TOPLEFT", -3, 11)
-	tab:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetText("HaploBox Spell Macros")
-		GameTooltip:Show()
-	end)
-	tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	tab:SetScript("OnClick", function()
-		GameTooltip:Hide()
-		HB.ToggleSpellMacros()
-		if not InCombatLockdown() and window:IsShown() then HideUIPanel(PlayerSpellsFrame) end
-	end)
-	tab:SetPoint("LEFT", PlayerSpellsFrame, "TOPRIGHT", 0, -174)   -- the first addon position stays Clique's
-	return true
+local function bookVisible()
+	local frame = PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame
+	return frame ~= nil and frame:IsVisible() and true or false
+end
+
+-- Opens the spellbook on the Spell Macros page; true when the page shows.
+function openPage()
+	if not M.enabled then HB.print("spell macros are switched off") return false end
+	-- the spellbook loads on demand: load it the way the game does, then open it
+	if not PlayerSpellsFrame and PlayerSpellsFrame_LoadUI then pcall(PlayerSpellsFrame_LoadUI) end
+	if not bookVisible() and PlayerSpellsUtil and PlayerSpellsUtil.OpenToSpellBookTab then
+		pcall(PlayerSpellsUtil.OpenToSpellBookTab)
+	end
+	if not bookVisible() then HB.print("open your spellbook first") return false end
+	return book.Attach() and book.Open() or false
+end
+
+-- Opens the spellbook on the Spell Macros page, or closes the page when it is open.
+function HB.ToggleSpellMacros()
+	if M.enabled and bookVisible() and book.IsOpen() then book.Toggle() return end
+	openPage()
 end
 
 function M:OnEnable()
-	window = HB.Unlock.Window("HaploBoxSpellMacros", { id = "spellmacros", title = "HaploBox Spell Macros",
-		posKey = "spellMacrosPos", defaultPoint = { "CENTER", 0, 0 } })
-	window:SetSize(564, 455)
-	window:SetFrameStrata("DIALOG")   -- above the settings window, which opens it
-	window:SetToplevel(true)
-	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(window) end)
 	self:RegisterSlash("macros", HB.ToggleSpellMacros, "- drag spell macros for this character to the action bar")
-	local attached = attachSpellbookTab()
-	local function retry(name)
-		if attached then return end
-		if name and name ~= "Blizzard_PlayerSpells" then return end
-		attached = attachSpellbookTab()
-	end
-	self:RegisterEvent("PLAYER_LOGIN", function() retry() end)
-	self:RegisterEvent("ADDON_LOADED", retry)
+	book.Attach()
+	self:RegisterEvent("PLAYER_LOGIN", function() book.Attach() end)
+	self:RegisterEvent("ADDON_LOADED", function(name)
+		if name == "Blizzard_PlayerSpells" then book.Attach() end
+	end)
 end
