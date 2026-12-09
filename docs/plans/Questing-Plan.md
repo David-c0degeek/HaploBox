@@ -114,6 +114,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | docs/code-rules.md | Shared helpers, review checklist; updated when a helper is added or removed |
 | docs/design-notes.md (S-1..S-8), docs/compliance.md | Forever API standard, one-click rule |
 | docs/plans/questing/research.md | Subject 00 findings with file:line evidence, proposed subjects, owner questions |
+| docs/plans/questing/pre-mortem.md | PM-* risks (PM-1..PM-5 for 01 and 02) with their Plan refs |
 | D:/repos/HaploBox-refs/index (capabilities, inventory, usage, families) | What each reference does, licences, what the team has installed and set |
 | D:/repos/HaploBox-refs/clones (Questie, QuestieDB, QuestieTrace, WhatsTraining, AtlasLootClassic) | Reference code and data (licences in research §1); AtlasLoot no longer needed (D001) |
 | D:/repos/HaploBox-refs/clones/wow-ui-source-forever | Blizzard UI source for Forever: quest log, quest frames, gossip, trainer, world map pins, Encounter Journal |

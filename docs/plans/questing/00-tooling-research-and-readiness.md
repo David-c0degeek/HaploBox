@@ -20,7 +20,7 @@ Research what this plan needs before implementation: what Questie and QuestieDB,
   - Keep: research with file:line evidence; the capability discovery by name; the owner's answers baked into D001, D002 and D004 with the review notes carried into 02 and 01.
   - Fix before closing: none left (Codex rounds fixed the shared-credit note, the escort wording and the data-source rules).
   - Record: lesson L1 in lessons.md (play the owner's answers back before building on them).
-  - Risk: the leader's escort confirm may not be allowed by the client (02.4-02.6 decide it); QuestieDB as an optional dependency is a deviation from its docs (04.2); guide quality depends on our own fixes (08.7).
+  - Risk: the leader's escort confirm may not be allowed by the client (02.4-02.6 decide it); QuestieDB as an optional dependency is a deviation from its docs (the reader, 02.1); guide quality depends on our own fixes (08.8).
   - Verdict: CLOSE.
 - [x] Verdict is `CLOSE`
 
