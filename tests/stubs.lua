@@ -1205,6 +1205,10 @@ function SelectAvailableQuest(i) W.greetPicks[#W.greetPicks + 1] = i end
 function QuestFlagsPVP() return W.questPvP == true end
 function QuestGetAutoAccept() return W.questAuto == true end
 function QuestIsFromAdventureMap() return W.questFromMap == true end
+-- the escort prompt: W.popup names the open static popup; W.confirms counts confirms
+W.confirms = 0
+function ConfirmAcceptQuest() W.confirms = W.confirms + 1 end
+function StaticPopup_FindVisible(which) if W.popup == which then return {} end end
 -- The installed QuestieDB (LibQuestieDB): flags maps a quest ID to its questFlags (a
 -- quest not in it has no record); contractOk false refuses every contract.
 function questieDB(flags, contractOk)

@@ -1436,6 +1436,7 @@ end
 --   X     toon -> toon         X|d|<key>=<stamp>,..., X|r|<key>, X|c|<id>|<i>|<n>|<piece>  team, whisper only
 --                              (item data of the team, ItemSync.lua)
 --   L     toon -> toon         L|<id>|<i>|<n>|<piece> (bars, keys and macros sent, Loadout.lua)   team, whisper only
+--   C     leader -> group      C|<follower>|<questID>|<time> (escort probe, Quests.lua)   leader
 -- A kind counts on the group channel, and as an addon whisper only when it is in
 -- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M, A, X, L); W, Y, K, B, N, G, V, A, X and L never
 -- on the group channel. S and M go by whisper when the group has someone outside the team.
@@ -1444,7 +1445,7 @@ local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team", A = "team",
-	X = "team", L = "team",
+	X = "team", L = "team", C = "leader",
 }
 local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true, A = true, X = true, L = true }
 local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true, A = true, X = true, L = true }  -- never on a group channel
