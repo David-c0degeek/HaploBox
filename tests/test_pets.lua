@@ -16,7 +16,7 @@ local function lastStats()
 	local s = sentMatching("^S|")
 	return s[#s] and s[#s].msg
 end
-local function petField() return (lastStats() or ""):match("^S|" .. ("[^|]*|"):rep(11) .. "([^|]*)|[^|]*$") end
+local function petField() return (lastStats() or ""):match("^S|" .. ("[^|]*|"):rep(11) .. "([^|]*)|") end
 local function asElya(class, ...)
 	W.me, W.class = "Elya", class
 	party(...)

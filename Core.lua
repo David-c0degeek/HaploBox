@@ -693,8 +693,11 @@ HB.stats = {}
 -- is off.
 -- pet (Pets.lua) is the pet state 0..5, empty when that part is off or nothing applies.
 -- win is this game window's physical pixel area (Profiles.lua: the biggest window of
--- the team is the main window), empty when unknown. A field left out reads as unknown.
-local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet", "win" }
+-- the team is the main window), empty when unknown.
+-- tspells, trecipes, tcost (Training.lua): class spells and recipes to learn now and their
+-- cost in copper, empty when that part is off or not known. A field left out reads as unknown.
+local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet", "win",
+	"tspells", "trecipes", "tcost" }
 local SUPPLY_FIELDS = { water = true, food = true, stones = true }
 local function num(v)
 	if v == nil or secret(v) then return nil end
@@ -961,6 +964,7 @@ local function myStats()
 	if HB.SupplyCounts then s.water, s.food, s.stones = HB.SupplyCounts() end
 	if HB.PetState then s.pet = HB.PetState() end
 	s.win = HB.Profiles and HB.Profiles.MyArea()
+	if HB.TrainingCounts then s.tspells, s.trecipes, s.tcost = HB.TrainingCounts() end
 	return s
 end
 
@@ -1463,7 +1467,7 @@ end
 --   F     toon -> group        F|S|<target>, F|X: follow changes;      team
 --                              F|? asks all; F|s|<target>, F|x answer
 --   T     toon -> group        T|<focus name> (empty: no focus)        team
---   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones|pet|win team
+--   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones|pet|win|tspells|trecipes|tcost team
 --   E     follower -> group    E|<error code> (see Alerts.lua)         team
 --   P     leader -> group      P|<flight destination name>             leader
 --   D     leader -> group      D|release or D|resurrect                 leader

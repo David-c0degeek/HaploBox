@@ -693,7 +693,7 @@ test("the biggest window: each toon sends its area; old stats leave it unknown",
 	addon("Elya", "F|?")
 	advance(1.5)
 	local s = sentMatching("^S|")
-	eq(s[#s].msg:match("|(%d+)$"), tostring(1600 * 900), "the area last")
+	eq(s[#s].msg:match("^S|" .. ("[^|]*|"):rep(12) .. "(%d+)"), tostring(1600 * 900), "the area, thirteenth")
 	addon("Elya", "S|10|1|2|0|100|5|20||||||")   -- twelve fields: the area left out
 	eq(HB.stats.elya and HB.stats.elya.lvl, 10, "old fields kept")
 	eq(HB.stats.elya.win, nil, "no area")

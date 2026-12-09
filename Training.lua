@@ -50,6 +50,7 @@ end
 
 -- ---------------------------------------------------------------- trainer visits
 local FILTERS = { "available", "unavailable", "used" }
+local recount   -- the team counts, worked out again (below)
 local session = 0   -- grows when a trainer window opens or closes; 0 is never open
 local open = false
 
@@ -128,6 +129,7 @@ local function record(asked, guid, id)
 		t.latest = seen
 	end
 	HaploBoxCharDB.trainers[id] = t
+	recount()
 end
 
 -- one read per frame, bound to this window and this trainer
@@ -258,10 +260,61 @@ function HB.Training.Recipes()
 end
 
 -- for the team summary: class spells and recipes to learn now and their total cost
-function HB.Training.Summary()
-	local mine, recipes = HB.Training.Mine(), HB.Training.Recipes()
+-- (level as for Mine)
+function HB.Training.Summary(atLevel)
+	local mine, recipes = HB.Training.Mine(atLevel), HB.Training.Recipes()
 	return { spells = mine and #mine.now.spells or 0, recipes = #recipes.now,
 		cost = (mine and mine.now.cost or 0) + recipes.cost, known = mine ~= nil }
+end
+
+-- ---------------------------------------------------------------- the team
+-- This toon's counts go to the leader in its stats (Core.lua S: tspells, trecipes, tcost),
+-- worked out again only when spells, the level or a trainer list change.
+local counts
+
+-- quiet: at login the first stats send carries them anyway
+function recount(level, quiet)
+	local s = HB.Training.Summary(level)
+	local old = counts
+	counts = s.known and { s.spells, s.recipes, s.cost } or nil
+	local same = (old and counts and old[1] == counts[1] and old[2] == counts[2] and old[3] == counts[3]) or old == counts
+	if not same and not quiet and HB.RecheckStats then HB.RecheckStats() end
+end
+
+local function myCounts()
+	if counts then return counts[1], counts[2], counts[3] end
+end
+
+-- "3 spells, 2 recipes, 1g 20s" from a toon's stats, or nil when not known
+local function teamLine(s)
+	if not (s and s.tspells and s.trecipes and s.tcost) then return nil end
+	return s.tspells .. " spell" .. (s.tspells == 1 and "" or "s") .. ", " .. s.trecipes .. " recipe"
+		.. (s.trecipes == 1 and "" or "s") .. ", " .. HB.FormatMoney(s.tcost)
+end
+
+-- a toon that left the group: its training counts are old news (rejoining, it shows
+-- unknown until it sends fresh ones); its other stats stay for their own parts
+local function forgetLeavers()
+	local here = { [HB.Norm(HB.UnitIdent("player")) or ""] = true }
+	for _, n in ipairs(HB.TeamMembersInGroup("any")) do here[HB.Norm(n)] = true end
+	for key, s in pairs(HB.stats) do
+		if not here[key] then s.tspells, s.trecipes, s.tcost = nil, nil, nil end
+	end
+end
+
+-- the leader's tooltip of a teammate in the group
+local function onUnitTooltip(tip)
+	if not (M.enabled and tip == GameTooltip and tip.GetUnit and HB.IAmLeader()) then return end
+	local ok, _, unit = pcall(tip.GetUnit, tip)
+	unit = ok and HB.Readable(unit, "string")
+	if not unit then return end
+	local name = HB.Readable(HB.UnitIdent(unit), "string")
+	local key = name and HB.Norm(name)
+	local inGroup = false
+	for _, n in ipairs(HB.TeamMembersInGroup("any")) do inGroup = inGroup or HB.Norm(n) == key end
+	if not inGroup then return end
+	local line = teamLine(HB.stats[key])
+	if line then tip:AddLine("Training: " .. line, 0.8, 0.8, 0.8) end
 end
 
 local function ago(at)
@@ -298,9 +351,15 @@ local function command()
 			.. " (available at " .. (row.trainer or "a trainer") .. ", seen " .. ago(row.at) .. ")")
 	end
 	if #r.later > 0 then HB.print(#r.later .. " recipes seen at trainers are not available yet") end
+	if HB.IAmLeader() then
+		for _, name in ipairs(HB.TeamMembersInGroup("any")) do
+			HB.print(HB.ShortName(name) .. ": " .. (teamLine(HB.stats[HB.Norm(name)]) or "unknown"))
+		end
+	end
 end
 
 local function onLevelUp(level)
+	recount(level)
 	if not HB.db.trainingNotice then return end
 	local mine = HB.Training.Mine(level)   -- the event's level: UnitLevel may lag behind it
 	if not mine then return end
@@ -324,5 +383,13 @@ function M:OnEnable()
 	self:RegisterEvent("TRAINER_UPDATE", changed)
 	self:RegisterEvent("TRAINER_CLOSED", function() session, open = session + 1, false end)
 	self:RegisterEvent("PLAYER_LEVEL_UP", onLevelUp)
+	for _, e in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" }) do self:RegisterEvent(e, function() recount() end) end
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", forgetLeavers)
+	HB.TrainingCounts = myCounts
+	recount(nil, true)
+	local types = Enum and Enum.TooltipDataType
+	if types and types.Unit and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+		TooltipDataProcessor.AddTooltipPostCall(types.Unit, onUnitTooltip)
+	end
 	self:RegisterSlash("training", command, "- class spells and recipes this character can train")
 end

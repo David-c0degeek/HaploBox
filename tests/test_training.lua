@@ -265,3 +265,119 @@ test("/hb training lists it; a level up says how many spells and their cost", fu
 	eq(printedMatching("Training:"), 0, "notice off")
 	W.known = nil
 end)
+
+-- ---------------------------------------------------------------- the team
+local function S(spells, recipes, cost)
+	return "S|10|5|20|0|100|8|16|||||||" .. (spells or "") .. "|" .. (recipes or "") .. "|" .. (cost or "")
+end
+
+local function asLeader()
+	HaploBoxCharDB = {}
+	W.me = "Haplo"
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+end
+
+local function tooltipLine(name, unit)
+	local lines = {}
+	local tip = GameTooltip
+	tip.GetUnit = function() return name, unit end
+	tip.lines = {}
+	for _, fn in ipairs(W.tipPostCalls and W.tipPostCalls[Enum.TooltipDataType.Unit] or {}) do fn(tip) end
+	for _, l in ipairs(tip.lines) do if l:find("^Training: ") then lines[#lines + 1] = l end end
+	return lines[1]
+end
+
+test("the leader lists each toon's spells, recipes and cost, also on its tooltip", function()
+	asLeader()
+	addon("Elya", S(3, 2, 12000))
+	addon("Nyra", S())
+	SlashCmdList.HAPLOBOX("training")
+	eq(printedMatching("Elya: 3 spells, 2 recipes, " .. HB.FormatMoney(12000):gsub("%p", "%%%0")), 1, "Elya")
+	eq(printedMatching("Nyra: unknown"), 1, "Nyra sent none")
+	eq(tooltipLine("Elya", "party1"), "Training: 3 spells, 2 recipes, " .. HB.FormatMoney(12000), "tooltip")
+	eq(tooltipLine("Nyra", "party2"), nil, "no line when unknown")
+	W.secrets = { [83] = true }
+	eq(tooltipLine("Elya", 83), nil, "a hidden unit token")
+	W.secrets = nil
+	addon("Elya", S(1.5, 2, -1))
+	eq(HB.stats.elya.tspells, nil, "a fraction refused")
+	eq(HB.stats.elya.tcost, nil, "a negative cost refused")
+end)
+
+test("a toon that leaves and rejoins is unknown until it reports again", function()
+	asLeader()
+	addon("Elya", S(3, 2, 12000))
+	party("Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("training")
+	eq(printedMatching("Elya:"), 0, "gone: not listed")
+	party("Elya", "Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("training")
+	eq(printedMatching("Elya: unknown"), 1, "back without a report: unknown")
+	eq(HB.stats.elya.lvl, 10, "its other stats stay")
+	addon("Elya", S(1, 0, 100))
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("training")
+	eq(printedMatching("Elya: 1 spell, 0 recipes"), 1, "a fresh report")
+end)
+
+test("a follower sees no team training line", function()
+	HaploBoxCharDB = {}
+	W.me = "Nyra"
+	party("Haplo", "Elya")
+	login({}, standardTeam("Haplo"))
+	addon("Elya", S(3, 2, 12000))
+	eq(tooltipLine("Elya", "party2"), nil, "not the leader")
+	W.me = nil
+end)
+
+local function sentCounts()
+	local s = sentMatching("^S|")
+	local msg = s[#s] and s[#s].msg or ""
+	return msg:match("^S|" .. ("[^|]*|"):rep(13) .. "([^|]*)|([^|]*)|([^|]*)$")
+end
+
+test("a toon's stats carry its counts; bag changes do not work them out again", function()
+	HaploBoxCharDB = {}
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	login({}, standardTeam("Haplo"))
+	known(MAGE_KNOWN)
+	fire("SPELLS_CHANGED")
+	advance(2)
+	W.sent = {}
+	addon("Haplo", "F|?")
+	advance(1.5)
+	local spells, recipes, cost = sentCounts()
+	eq(spells, "2", "two spells now, sent")
+	eq(recipes, "0", "no recipes")
+	eq(cost, "600", "their cost")
+	local reads = 0
+	local spells = HB.Training.Spells
+	HB.Training.Spells = function(...) reads = reads + 1 return spells(...) end
+	fire("BAG_UPDATE", 0)
+	advance(2)
+	eq(reads, 0, "a bag change reads no spell table")
+	HB.Training.Spells = spells
+	W.known, W.me = nil, nil
+end)
+
+test("with the part off the counts go out empty", function()
+	HaploBoxCharDB = {}
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	login({ modules = { training = false } }, standardTeam("Haplo"))
+	reloadUI(1)
+	W.sent = {}
+	addon("Haplo", "F|?")
+	advance(1.5)
+	local spells, recipes, cost = sentCounts()
+	eq(spells, "", "unknown")
+	eq(recipes, "", "unknown")
+	eq(cost, "", "unknown")
+	W.me = nil
+end)
