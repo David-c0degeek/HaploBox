@@ -315,44 +315,31 @@ local function fillCopy()
 	w.text:SetText(table.concat(shown, "\n"))
 end
 
+local function buildCopy()
+	local w = HB.Unlock.Window("HaploBoxChatCopy", { id = "chatcopy", title = "Copy chat",
+		posKey = "chatCopyPos", defaultPoint = { "CENTER", 0, 0 } })
+	w:SetSize(560, 420)
+	w.search = HB.UI.Input(w, 240, "search")
+	w.search:SetPoint("TOPLEFT", 14, -40)
+	w.search:SetSize(240, 22)
+	w.search:SetScript("OnTextChanged", fillCopy)
+	w.search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	local area = HB.UI.ScrollArea(w)
+	area:SetPoint("TOPLEFT", 14, -72)
+	area:SetPoint("BOTTOMRIGHT", -24, 14)
+	w.text = CreateFrame("EditBox", nil, area)
+	w.text:SetMultiLine(true)
+	w.text:SetAutoFocus(false)
+	w.text:SetFontObject("HaploBoxGameFontHighlight")
+	w.text:SetWidth(510)
+	w.text:SetScript("OnEscapePressed", function() w:Hide() end)
+	area:SetScrollChild(w.text)
+	w:SetFrameStrata("DIALOG")
+	w:SetToplevel(true)
+	copyWindow = w
+end
+
 local function openCopy(f)
-	if not copyWindow then
-		local w = CreateFrame("Frame", "HaploBoxChatCopy", UIParent)
-		w:SetSize(560, 420)
-		w:SetPoint("CENTER")
-		w:SetFrameStrata("DIALOG")
-		w:SetToplevel(true)
-		w:SetClampedToScreen(true)
-		w:SetMovable(true)
-		w:EnableMouse(true)
-		w:RegisterForDrag("LeftButton")
-		w:SetScript("OnDragStart", w.StartMoving)
-		w:SetScript("OnDragStop", w.StopMovingOrSizing)
-		S.Border(w, "bg", "border")
-		local title = w:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
-		title:SetPoint("TOPLEFT", 14, -11)
-		title:SetText("Copy chat")
-		local close = HB.UI.Button(w, "X", 24, 24)
-		close:SetPoint("TOPRIGHT", -8, -8)
-		close:SetScript("OnClick", function() w:Hide() end)
-		w.search = HB.UI.Input(w, 240, "search")
-		w.search:SetPoint("TOPLEFT", 14, -40)
-		w.search:SetSize(240, 22)
-		w.search:SetScript("OnTextChanged", fillCopy)
-		w.search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-		local area = HB.UI.ScrollArea(w)
-		area:SetPoint("TOPLEFT", 14, -72)
-		area:SetPoint("BOTTOMRIGHT", -24, 14)
-		w.text = CreateFrame("EditBox", nil, area)
-		w.text:SetMultiLine(true)
-		w.text:SetAutoFocus(false)
-		w.text:SetFontObject("HaploBoxGameFontHighlight")
-		w.text:SetWidth(510)
-		w.text:SetScript("OnEscapePressed", function() w:Hide() end)
-		area:SetScrollChild(w.text)
-		if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxChatCopy") end
-		copyWindow = w
-	end
 	copyWindow.source = f
 	copyWindow.search:SetText("")
 	fillCopy()
@@ -433,6 +420,8 @@ function HB.Test.ChatScroll(f) return scrolls[f.ScrollBar] end
 function HB.Test.ChatOpenCopy(f) openCopy(f) end
 
 function M:OnEnable()
+	buildCopy()
+	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(copyWindow) end)
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
 		if key:match("^chat") and not switching then HB.UpdateChat() end
 	end)

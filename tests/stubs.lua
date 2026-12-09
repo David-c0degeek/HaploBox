@@ -1153,7 +1153,8 @@ setmetatable(W, { __index = function(_, k)
 	if k == "popup" then return HaploBox and HaploBox.UI and HaploBox.Test.UIAsking() end
 end })
 -- A HaploBox window (HB.Unlock.Window) that is open: a drag saves its top-left corner
--- in HB.layout[key], a hide while held saves nothing, and Esc closes it.
+-- in HB.layout[key], a hide while held saves nothing, Esc closes it, and while open it
+-- moves to the place a new layout gives it.
 function checkWindowDrag(w, key)
 	w.GetLeft = function() return 100 end
 	w.GetBottom = function() return 200 end
@@ -1171,6 +1172,13 @@ function checkWindowDrag(w, key)
 	local esc = false
 	for _, n in ipairs(UISpecialFrames) do if n == w:GetName() then esc = true end end
 	eq(esc, true, "Esc closes it")
+	w:Show()
+	w.scripts.OnDragStart(w)
+	HB.Profiles.PutLayout(HB.Profiles.LayoutKind(), { [key] = { 120, 640 } })
+	local p = w.point
+	eq(p[1] .. "," .. p[4] .. "," .. p[5], "TOPLEFT,120,640", "an open window follows a layout change")
+	w.scripts.OnDragStop(w)
+	eq(HB.layout[key][1] .. "," .. HB.layout[key][2], "120,640", "a drag held through the change saves nothing")
 end
 
 function clickPopup(button)  -- 1 = Accept, 2 = Decline

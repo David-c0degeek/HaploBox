@@ -223,3 +223,11 @@ test("the picker window uses the HaploBox look: kit buttons dim when disabled, t
 	win.close.scripts.OnClick(win.close)
 	eq(win:IsShown(), false, "closed")
 end)
+
+test("the picker window drags by itself, keeps the place, and closes with Esc", function()
+	login({ modules = { cast = false } }, {})
+	spellbook()
+	macroAPI()
+	openPicker()
+	checkWindowDrag(HaploBoxSpellMacros, "spellMacrosPos")
+end)

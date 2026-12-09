@@ -301,3 +301,9 @@ test("the copy button sits inside the window, clear of the scroll bar and the ta
 	eq(p[2], ChatFrame1, "inside the window, under the tabs")
 	eq(p[4] <= -5 and p[5] <= 0, true, "left of the up arrow's half that reaches into the window")
 end)
+
+test("the copy window drags by itself, keeps the place, and closes with Esc", function()
+	start()
+	HB.Test.ChatOpenCopy(ChatFrame1)
+	checkWindowDrag(HB.Test.ChatCopy(), "chatCopyPos")
+end)

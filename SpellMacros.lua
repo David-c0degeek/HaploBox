@@ -187,28 +187,8 @@ local function panelButton(parent, label, width, x, y)
 	return button
 end
 
-local function createWindow()
-	local f = CreateFrame("Frame", "HaploBoxSpellMacros", UIParent)
-	f:SetSize(564, 455)
-	f:SetPoint("CENTER")
-	f:SetFrameStrata("DIALOG")
-	f:SetToplevel(true)
-	f:SetClampedToScreen(true)
-	f:SetMovable(true)
-	f:EnableMouse(true)
-	f:RegisterForDrag("LeftButton")
-	f:SetScript("OnDragStart", f.StartMoving)
-	f:SetScript("OnDragStop", f.StopMovingOrSizing)
-	HB.Style.Border(f, "bg", "border")
-	local title = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
-	title:SetPoint("TOPLEFT", 17, -11)
-	title:SetText("HaploBox Spell Macros")
-	local close = HB.UI.Button(f, "X", 24, 24)
-	close:SetPoint("TOPRIGHT", -8, -8)
-	close:SetScript("OnClick", function() f:Hide() end)
-	f.close = close
-	if UISpecialFrames then table.insert(UISpecialFrames, f:GetName()) end
-
+-- the window's content, built on its first opening
+local function fillWindow(f)
 	modesUI = {}
 	for i, choice in ipairs(modes) do
 		local button = panelButton(f, choice.label, 104, 16 + (i - 1) * 107, -34)
@@ -282,7 +262,7 @@ local function createWindow()
 		row:EnableMouseWheel(true)
 		row:SetScript("OnMouseWheel", scroll)
 	end
-	return f
+	f.filled = true
 end
 
 function HB.ToggleSpellMacros()
@@ -291,7 +271,7 @@ function HB.ToggleSpellMacros()
 	if not available(mode) then
 		for _, choice in ipairs(modes) do if available(choice) then mode = choice break end end
 	end
-	window = window or createWindow()
+	if not window.filled then fillWindow(window) end
 	spells = learnedSpells()
 	applyFilter()
 	window:Show()
@@ -328,6 +308,12 @@ local function attachSpellbookTab()
 end
 
 function M:OnEnable()
+	window = HB.Unlock.Window("HaploBoxSpellMacros", { id = "spellmacros", title = "HaploBox Spell Macros",
+		posKey = "spellMacrosPos", defaultPoint = { "CENTER", 0, 0 } })
+	window:SetSize(564, 455)
+	window:SetFrameStrata("DIALOG")   -- above the settings window, which opens it
+	window:SetToplevel(true)
+	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(window) end)
 	self:RegisterSlash("macros", HB.ToggleSpellMacros, "- drag spell macros for this character to the action bar")
 	local attached = attachSpellbookTab()
 	local function retry(name)
