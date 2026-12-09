@@ -8,7 +8,15 @@ local HB = HaploBox
 
 local M = HB.NewModule("training", {
 	title = "Training",
-	help = "Remembers what each profession trainer offers when you open it.",
+	help = "What this character can train: class spells now and at the next levels, and recipes its profession trainers offered. /hb training lists them.",
+	defaults = {
+		trainingNotice = true,   -- a chat line on level up: spells to learn now and their cost
+	},
+	options = {
+		vendor = {
+			{ "trainingNotice", "toggle", "Say on level up how many class spells I can train, and their cost" },
+		},
+	},
 })
 
 local classes = {}
@@ -136,6 +144,173 @@ local function changed()
 	end)
 end
 
+-- ---------------------------------------------------------------- this toon
+local SOON = 2   -- levels ahead listed as coming
+
+-- known: in the spellbook, or a later rank of the same ability is (ranks that replace
+-- each other: the class table's overriddenGroups)
+local function knownIn(groups)
+	local byId = {}
+	for _, g in ipairs(groups or {}) do
+		for _, id in ipairs(g) do byId[id] = g end
+	end
+	return function(id)
+		if HB.SpellKnown(id, "book") then return true end
+		local g = byId[id]
+		if not g then return false end
+		local at
+		for i, other in ipairs(g) do
+			if other == id then at = i end
+			if at and i > at and HB.SpellKnown(other, "book") then return true end
+		end
+		return false
+	end
+end
+
+local function spellRow(s)
+	local ok, sub = safe(C_Spell and C_Spell.GetSpellSubtext, s.id)
+	return { id = s.id, cost = s.cost, name = HB.SpellName(s.id) or ("spell " .. s.id),
+		rank = ok and HB.Readable(sub, "string") or nil }
+end
+
+-- This toon's class spells: { level, now = { spells, cost }, soon = { [level] = spells },
+-- talent = spells up to the next two levels that need a talent first (never in now or
+-- soon), missing = spells whose earlier rank is not known }; nil when the class, faction, race or level cannot be read. level: the
+-- character's level when the caller knows it better than UnitLevel (on level up).
+function HB.Training.Mine(atLevel)
+	local _, class = UnitClass("player")
+	local faction = UnitFactionGroup("player")
+	local _, _, race = UnitRace("player")
+	local level = HB.Readable(atLevel, "number") or HB.Readable(UnitLevel("player"), "number")
+	class, faction, race = HB.Readable(class, "string"), HB.Readable(faction, "string"), HB.Readable(race, "number")
+	local byLevel = class and faction and race and level and HB.Training.Spells(class, faction, race)
+	if not byLevel then return nil end
+	local known = knownIn(classes[class].overriddenGroups)
+	local out = { level = level, now = { spells = {}, cost = 0 }, soon = {}, talent = {}, missing = {} }
+	local levels = {}
+	for l in pairs(byLevel) do levels[#levels + 1] = l end
+	table.sort(levels)
+	for _, l in ipairs(levels) do
+		for _, s in ipairs(byLevel[l]) do
+			if not known(s.id) then
+				if s.requiredTalentId and not HB.SpellKnown(s.requiredTalentId, "book") then
+					if l <= level + SOON then out.talent[#out.talent + 1] = spellRow(s) end
+				elseif l > level then
+					if l <= level + SOON then
+						out.soon[l] = out.soon[l] or {}
+						table.insert(out.soon[l], spellRow(s))
+					end
+				else
+					local ready = true
+					for _, req in ipairs(s.requiredIds or {}) do ready = ready and known(req) end
+					if ready then
+						table.insert(out.now.spells, spellRow(s))
+						out.now.cost = out.now.cost + (s.cost or 0)
+					else
+						out.missing[#out.missing + 1] = spellRow(s)
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+local KIND_RANK = { used = 3, unavailable = 2, available = 1 }   -- at the same second, used wins
+
+-- Recipes from the profession trainers this toon has seen, each service decided by its
+-- newest sighting (at the same second: used over unavailable over available): { now =
+-- { { name, sub, skill, cost, trainer, at } }, later = { ... with level, rank }, cost }.
+-- "now" is what a trainer last listed as available: seen, not confirmed live.
+function HB.Training.Recipes()
+	local newest = {}
+	for _, t in pairs(HB.Training.Trainers()) do
+		for _, key in ipairs({ "full", "latest" }) do
+			local seen = t[key]
+			for _, s in ipairs(seen and seen.services or {}) do
+				local id = (s.skill or "") .. "|" .. s.name .. "|" .. (s.sub or "")
+				local old = newest[id]
+				local newer = not old or seen.at > old.at
+					or (seen.at == old.at and (KIND_RANK[s.kind] or 0) > (KIND_RANK[old.s.kind] or 0))
+				if newer then newest[id] = { s = s, at = seen.at, trainer = t.name } end
+			end
+		end
+	end
+	local out = { now = {}, later = {}, cost = 0 }
+	for _, o in pairs(newest) do
+		local s = o.s
+		local row = { name = s.name, sub = s.sub, skill = s.skill, cost = s.cost, level = s.level, rank = s.rank,
+			trainer = o.trainer, at = o.at }
+		if s.kind == "available" then
+			out.now[#out.now + 1] = row
+			out.cost = out.cost + s.cost
+		elseif s.kind == "unavailable" then
+			out.later[#out.later + 1] = row
+		end
+	end
+	local function order(a, b)
+		if (a.skill or "") ~= (b.skill or "") then return (a.skill or "") < (b.skill or "") end
+		return a.name < b.name
+	end
+	table.sort(out.now, order)
+	table.sort(out.later, order)
+	return out
+end
+
+-- for the team summary: class spells and recipes to learn now and their total cost
+function HB.Training.Summary()
+	local mine, recipes = HB.Training.Mine(), HB.Training.Recipes()
+	return { spells = mine and #mine.now.spells or 0, recipes = #recipes.now,
+		cost = (mine and mine.now.cost or 0) + recipes.cost, known = mine ~= nil }
+end
+
+local function ago(at)
+	local days = math.floor((GetServerTime() - at) / 86400)
+	return days <= 0 and "today" or days == 1 and "1 day ago" or (days .. " days ago")
+end
+
+local function spellText(s) return s.name .. (s.rank and (" (" .. s.rank .. ")") or "") .. " " .. HB.FormatMoney(s.cost) end
+
+local function command()
+	local mine = HB.Training.Mine()
+	if not mine then
+		HB.print("training: this class, faction, race or level cannot be read")
+	elseif #mine.now.spells == 0 then
+		HB.print("class spells: nothing to train now")
+	else
+		local parts = {}
+		for _, s in ipairs(mine.now.spells) do parts[#parts + 1] = spellText(s) end
+		HB.print("class spells now (" .. HB.FormatMoney(mine.now.cost) .. "): " .. table.concat(parts, ", "))
+	end
+	for l = (mine and mine.level or 0) + 1, (mine and mine.level or 0) + SOON do
+		local list = mine and mine.soon[l]
+		if list then
+			local parts = {}
+			for _, s in ipairs(list) do parts[#parts + 1] = spellText(s) end
+			HB.print("at level " .. l .. ": " .. table.concat(parts, ", "))
+		end
+	end
+	if mine and #mine.talent > 0 then HB.print(#mine.talent .. " more need a talent first") end
+	if mine and #mine.missing > 0 then HB.print(#mine.missing .. " more need an earlier rank first") end
+	local r = HB.Training.Recipes()
+	for _, row in ipairs(r.now) do
+		HB.print((row.skill or "recipe") .. ": " .. row.name .. " " .. HB.FormatMoney(row.cost)
+			.. " (available at " .. (row.trainer or "a trainer") .. ", seen " .. ago(row.at) .. ")")
+	end
+	if #r.later > 0 then HB.print(#r.later .. " recipes seen at trainers are not available yet") end
+end
+
+local function onLevelUp(level)
+	if not HB.db.trainingNotice then return end
+	local mine = HB.Training.Mine(level)   -- the event's level: UnitLevel may lag behind it
+	if not mine then return end
+	local n = #mine.now.spells
+	if n > 0 then
+		HB.print("Training: " .. n .. " class spell" .. (n == 1 and "" or "s") .. " to learn now ("
+			.. HB.FormatMoney(mine.now.cost) .. "). /hb training lists them.")
+	end
+end
+
 -- The profession trainers this toon has seen: { [npcID] = { name, full = { at, services },
 -- latest = { at, services, partial } } }; full is the last complete list, latest a newer
 -- partial one.
@@ -148,4 +323,6 @@ function M:OnEnable()
 	end)
 	self:RegisterEvent("TRAINER_UPDATE", changed)
 	self:RegisterEvent("TRAINER_CLOSED", function() session, open = session + 1, false end)
+	self:RegisterEvent("PLAYER_LEVEL_UP", onLevelUp)
+	self:RegisterSlash("training", command, "- class spells and recipes this character can train")
 end

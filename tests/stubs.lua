@@ -119,6 +119,9 @@ function UnitIsUnit(a, b) return unitName(a) == unitName(b) end
 function UnitInParty() return true end
 function UnitInRaid() return nil end
 function UnitClass(u) if u == "player" and W.class then return W.class, W.class end return "Mage", "MAGE" end
+-- W.faction ("Alliance"), W.race ({ name, file, id })
+function UnitFactionGroup() return W.faction or "Alliance", W.faction or "Alliance" end
+function UnitRace() local r = W.race or { "Human", "Human", 1 } return r[1], r[2], r[3] end
 -- spells this character knows: W.known[id]
 -- C_SpellBook: W.known[id] known; W.inBook[id] only in the spellbook; W.petBook[id] the pet's
 C_SpellBook = {
@@ -219,6 +222,7 @@ local SPELLS = { [19505] = "Devour Magic", [19731] = "Devour Magic", [19734] = "
 function UnitGUID(u) local n = unitName(u) return n and ("Player-" .. n) or nil end
 -- spell descriptions as the client gives them: W.spellDesc[id]
 C_Spell = { GetSpellName = function(id) return SPELLS[id] end,
+	GetSpellSubtext = function(id) return W.spellSub and W.spellSub[id] end,
 	GetSpellDescription = function(id) return W.spellDesc and W.spellDesc[id] or "" end }
 function UnitInRange() return true, true end
 function UnitLevel(u) return W.levels and W.levels[u] or 10 end

@@ -168,3 +168,100 @@ test("a trainer closed before the read, a class trainer, or the part off records
 	eq(HB.Training.Trainers()[1215], nil, "part off")
 	restore()
 end)
+
+-- ---------------------------------------------------------------- this toon
+local MAGE_KNOWN = { 1459, 5504, 116, 587, 2136, 133, 143, 5143, 205, 118, 1296017 }
+local function known(ids)
+	W.known = {}
+	for _, id in ipairs(ids) do W.known[id] = true end
+end
+local function ids(list)
+	local out = {}
+	for _, s in ipairs(list or {}) do out[s.id] = true end
+	return out
+end
+
+test("class spells: the next rank once the earlier one is known, the next levels, talents", function()
+	HaploBoxCharDB = {}
+	login({}, standardTeam("Haplo"))
+	known(MAGE_KNOWN)
+	local m = HB.Training.Mine()
+	local now = ids(m.now.spells)
+	eq(now[5505], true, "Conjure Water rank 2: rank 1 known")
+	eq(now[122], true, "Frost Nova")
+	eq(now[1459], nil, "known already")
+	eq(ids(m.missing)[7300], true, "Frost Armor rank 2 without rank 1")
+	eq(m.now.cost, 600, "cost of what can be learned now")
+	eq(ids(m.soon[12])[604], true, "level 12 is coming")
+	eq(m.soon[11], nil, "nothing at 11")
+	eq(m.soon[14], nil, "only the next two levels")
+	eq(ids(HB.Training.Mine(24).talent)[12505], true, "a talent spell waits for its talent")
+	local at22 = HB.Training.Mine(22)
+	eq(ids(at22.soon[24])[12505], nil, "not listed as coming without its talent")
+	eq(ids(at22.talent)[12505], true, "but as needing it")
+	eq(ids(at22.soon[24])[5145], true, "an ordinary spell at 24 still comes")
+	W.known = nil
+end)
+
+test("a later rank known counts the earlier one as known; faction and race come from the character", function()
+	HaploBoxCharDB = {}
+	W.class = "WARRIOR"
+	login({}, standardTeam("Haplo"))
+	known({ 5242 })   -- Battle Shout rank 2
+	eq(ids(HB.Training.Mine(1).now.spells)[6673], nil, "rank 1 is not offered")
+	W.class, W.faction = "MAGE", "Horde"
+	known(MAGE_KNOWN)
+	local now = ids(HB.Training.Mine(20).now.spells)
+	eq(now[3563], true, "Teleport: Undercity")
+	eq(now[3561], nil, "not Stormwind")
+	W.class, W.faction, W.known = nil, nil, nil
+end)
+
+test("recipes: what a trainer last listed as available; newest sighting wins, used over available", function()
+	HaploBoxCharDB = { trainers = {
+		[1215] = { name = "Mallory", full = { at = 100, services = {
+			{ name = "Elixir", kind = "available", cost = 100, skill = "Alchemy" },
+			{ name = "Swiftness Potion", kind = "unavailable", cost = 1500, level = 5, skill = "Alchemy", rank = 1 },
+			{ name = "Minor Healing Potion", kind = "available", cost = 50, skill = "Alchemy" },
+			{ name = "Rage Potion", kind = "available", cost = 70, skill = "Alchemy" },
+		} } },
+		[1216] = { name = "Kray", full = { at = 200, services = {
+			{ name = "Minor Healing Potion", kind = "used", cost = 50, skill = "Alchemy" },
+			{ name = "Elixir", kind = "available", cost = 100, skill = "Alchemy" },
+		} }, latest = { at = 50, partial = true, services = {
+			{ name = "Rage Potion", kind = "used", cost = 70, skill = "Alchemy" },
+		} } },
+	} }
+	login({}, standardTeam("Haplo"))
+	local r = HB.Training.Recipes()
+	eq(#r.now, 2, "Elixir once and Rage Potion")
+	eq(r.now[1].name, "Elixir", "Elixir")
+	eq(r.now[1].trainer, "Kray", "seen last at Kray")
+	eq(r.now[2].name, "Rage Potion", "Rage Potion")
+	eq(#r.later, 1, "an unavailable one stays later even when level and rank are met")
+	eq(r.cost, 170, "cost")
+	HaploBoxCharDB.trainers[1216].latest.at = 100
+	eq(#HB.Training.Recipes().now, 1, "used and available at the same second: used wins")
+	HaploBoxCharDB.trainers = { [1217] = { name = "Ott", latest = { at = 10, partial = true, services = {
+		{ name = "Elixir", kind = "available", cost = 100, skill = "Alchemy" } } } } }
+	eq(#HB.Training.Recipes().now, 1, "a trainer seen only partly still counts")
+	eq(HB.Training.Recipes().cost, 100, "with its cost")
+end)
+
+test("/hb training lists it; a level up says how many spells and their cost", function()
+	HaploBoxCharDB = {}
+	login({}, standardTeam("Haplo"))
+	known(MAGE_KNOWN)
+	local cost = HB.FormatMoney(600):gsub("%p", "%%%0")
+	SlashCmdList.HAPLOBOX("training")
+	eq(printedMatching("class spells now %(" .. cost .. "%)"), 1, "now with cost")
+	eq(printedMatching("at level 12:"), 1, "next levels")
+	eq(printedMatching("more need an earlier rank first"), 1, "missing ranks")
+	fire("PLAYER_LEVEL_UP", 10)
+	eq(printedMatching("Training: 2 class spells to learn now %(" .. cost .. "%)"), 1, "level-up line")
+	W.printed = {}
+	HB.db.trainingNotice = false
+	fire("PLAYER_LEVEL_UP", 10)
+	eq(printedMatching("Training:"), 0, "notice off")
+	W.known = nil
+end)
