@@ -269,7 +269,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Whispers | followers forward whispers to the leader; `/hb r` answers | on |
 | Leader alerts | follow alerts, followers' cast errors, full bags, low ammo, a team member's level-up (on every team client) | on |
 | Flights | followers fly where the leader flew; a flight timer bar | on |
-| Free-for-all loot | free for all for the team, group loot with outsiders; `/hb ffa`; faster auto loot takes everything at once; an auto loot with full bags takes what fits and closes the loot window | on |
+| Free-for-all loot | free for all for the team, group loot with outsiders; `/hb ffa`; faster auto loot takes everything at once | on |
 | Team death controls | Release team and Rezz team buttons on the leader | on |
 | Team frame | the team frame, Mini Heal, buff and debuff windows, quick settings | on |
 | Unit frames | HaploBox's own player, target, target of target and focus frames in place of the game's (see below) | off |

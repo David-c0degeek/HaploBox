@@ -1,8 +1,6 @@
 -- Free-for-all loot for the team: the leader sets free for all when only the team is
 -- in the group and switches to group loot when someone else joins, unless the leader
 -- picked the method by hand (Blizzard's menu or /hb ffa). Setting autoFFA.
--- Full bags: an auto loot that cannot take everything closes the loot window, so the
--- toon is not left looting while the team moves on. Setting closeLootWhenFull.
 -- Faster auto loot: when auto loot applies, every slot is taken at once as soon as the
 -- loot is ready, without waiting for the loot window. Setting fasterLoot.
 -- Loot prompts: the game's bind-on-pickup question for an item and for a roll is
@@ -12,18 +10,15 @@ local HB = HaploBox
 
 local M = HB.NewModule("loot", {
 	title = "Loot",
-	help = "Free-for-all loot while only the team is grouped, faster auto loot, closing the loot window when the bags are full, and the bind-on-pickup questions for loot you took.",
+	help = "Free-for-all loot while only the team is grouped, faster auto loot and the bind-on-pickup questions for loot you took.",
 	defaults = {
 		autoFFA = true,  -- leader sets free-for-all loot when the group changes
-		closeLootWhenFull = true,  -- close an auto loot window the bags have no room for
 		fasterLoot = true,  -- take every slot at once when auto loot applies
 		lootConfirm = false,  -- answer the bind-on-pickup questions for my own loot and rolls
 	},
 	options = {
 		group = {
 			{ "autoFFA", "toggle", "Free-for-all loot for the team only, group loot when someone else joins", who = "leader" },
-			{ "closeLootWhenFull", "toggle", "Close the loot window when my bags are full",
-				help = "Auto loot takes what fits; the rest stays where it was and the window closes, so this character is not left looting." },
 			{ "fasterLoot", "toggle", "Faster auto loot: take everything at once",
 				help = "When auto loot applies (the game's auto loot setting, or holding its key with it off), every item is taken at once." },
 			{ "lootConfirm", "toggle", "Confirm bind-on-pickup loot and rolls",
@@ -192,23 +187,13 @@ local prompts, rollPrompts, lootSession, fastSlot = {}, {}, 0, nil
 local raised, raisedRoll       -- the question raised by the call still running
 local lastCall, lastRoll       -- the last finished call and its question
 
--- ---------------------------------------------------------------- full bags and faster loot
--- A token for the open loot window, nil when none is open; auto: opened by auto loot.
--- A fast pass at LOOT_READY makes it first (fromReady); the window's own auto
--- LOOT_OPENED then keeps that one, and any other open gets a new token, so an old close
--- never hits a new window or one the game opened for looting by hand. Closing the
--- window ends the loot session (the loot prompts belong to one session).
-local lootWindow
-local function onLootOpened(autoLoot)
-	local w = lootWindow
-	if autoLoot and w and w.fromReady and not w.opened then
-		w.opened = true
-	else
-		lootWindow = { opened = true, auto = autoLoot and true or false }
-	end
-end
+-- ---------------------------------------------------------------- faster loot
+-- Is a loot window open (or a fast pass about to open one): the loot prompts answer
+-- only then. Closing the window ends the loot session (the prompts belong to one).
+local lootOpen = false
+local function onLootOpened() lootOpen = true end
 local function onLootClosed()
-	lootWindow = nil
+	lootOpen = false
 	lootSession = lootSession + 1
 	prompts = {}
 end
@@ -230,7 +215,7 @@ local function onLootReady()
 	local now = GetTime()
 	if now - lastPass < FAST_GAP then return end
 	lastPass = now
-	if not lootWindow then lootWindow = { fromReady = true, auto = true } end
+	lootOpen = true
 	local ok, n = pcall(GetNumLootItems)
 	if not ok or type(n) ~= "number" then return end
 	for i = n, 1, -1 do
@@ -242,19 +227,6 @@ local function onLootReady()
 		end
 	end
 end
-local function onUIError(_, msg)
-	local w = lootWindow
-	if not (w and w.auto and not w.closing and HB.db.closeLootWhenFull) then return end
-	if HB.secret(msg) or type(msg) ~= "string" or type(ERR_INV_FULL) ~= "string" or msg ~= ERR_INV_FULL then return end
-	w.closing = true
-	-- a moment for the other slots of the same auto loot
-	C_Timer.After(0.3, function()
-		if lootWindow ~= w or not HB.db.closeLootWhenFull then return end
-		HB.print("bags full: the rest of the loot stays where it was")
-		CloseLoot()
-	end)
-end
-
 -- ---------------------------------------------------------------- loot prompts
 -- Each question is answered a frame later, once the game's button has had its say; a
 -- window closed meanwhile, a newer question with Shift held or the switch turned off
@@ -269,7 +241,7 @@ local function onLootBind(slot)
 	C_Timer.After(0, function()
 		if prompts[slot] ~= p then return end
 		prompts[slot] = nil
-		if not (p.mine and HB.db.lootConfirm and lootWindow and p.session == lootSession) then return end
+		if not (p.mine and HB.db.lootConfirm and lootOpen and p.session == lootSession) then return end
 		ConfirmLootSlot(slot)
 		if StaticPopup_Hide then StaticPopup_Hide("LOOT_BIND", slot) end
 	end)
@@ -331,7 +303,6 @@ function M:OnEnable()
 	self:RegisterEvent("LOOT_OPENED", onLootOpened)
 	self:RegisterEvent("LOOT_CLOSED", onLootClosed)
 	watchClicks()
-	self:RegisterEvent("UI_ERROR_MESSAGE", onUIError)
 	self:RegisterSlash("ffa", function() setFFA(false) end, "- set free-for-all loot (group leader only); HaploBox then leaves it alone")
 	self:RegisterEvent("PARTY_LOOT_METHOD_CHANGED", onLootChange)
 	-- the crown moved (for example handed over with the HaploBox lead): the new party

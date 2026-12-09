@@ -264,7 +264,7 @@ local function lootStubs(n)
 	GetNumLootItems = function() return W.lootCount end
 end
 
-test("full bags during a fast auto loot open the window and the loot still closes", function()
+test("full bags during a fast auto loot open the window; the loot window stays open", function()
 	lootStubs(2)
 	C_CVar = C_CVar or {}
 	C_CVar.GetCVarBool = function(k) return k == "autoLootDefault" end
@@ -276,7 +276,7 @@ test("full bags during a fast auto loot open the window and the loot still close
 	eq(win:IsShown(), true, "shown although the error came before LOOT_OPENED")
 	fire("LOOT_OPENED", true, false)
 	advance(0.5)
-	eq(W.lootClosed, 1, "the full-bags close still runs")
+	eq(W.lootClosed, 0, "the loot window stays open beside it")
 	eq(W.deletes, 0, "nothing deleted")
 end)
 
