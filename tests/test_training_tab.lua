@@ -13,6 +13,9 @@ local function spellbook()
 	sb.CategoryTabSystem.SetTab = function() end
 	sb.SetTab = function(self, id) self.CategoryTabSystem.current = id end   -- a refresh: no user flag
 	sb.SelectNextTab = function() end
+	sb.current = 1
+	sb.GetTab = function(self) return self.current end
+	sb.OnActiveCategoryChanged = function() end
 	sb.SearchBox = CreateFrame("Frame")
 	sb.calls = {}
 	for m in pairs(LAYOUT) do
@@ -177,4 +180,30 @@ test("a secret spells window: the tab sits on the book; nothing plain: no tab; t
 	HB.Training.AttachTab()
 	eq(HaploBoxTrainingTab:IsShown(), false, "nothing plain to sit on: hidden")
 	eq(HaploBoxTrainingPage:IsShown(), false, "and the page with it")
+end)
+
+test("the page starts under the book's category tabs", function()
+	local sb = open()
+	local pts = {}
+	HaploBoxTrainingPage.SetPoint = function(_, ...) pts[#pts + 1] = { ... } end
+	click()
+	eq(pts[1][1], "TOPLEFT")
+	eq(pts[1][2], sb.PagedSpellsFrame, "on the spell pages")
+	eq(pts[1][5], -14, "below the tab row")
+	eq(pts[2][1], "BOTTOMRIGHT")
+	eq(pts[2][2], sb.PagedSpellsFrame, "to their bottom")
+end)
+
+test("another category however picked closes the page; the same one (a refresh) keeps it", function()
+	local sb = open()
+	click()
+	sb.OnActiveCategoryChanged(sb)
+	eq(HaploBoxTrainingPage:IsShown(), true, "same category: kept")
+	sb.current = 2
+	sb.OnActiveCategoryChanged(sb)
+	eq(HaploBoxTrainingPage:IsShown(), false, "another category: closed")
+	click()
+	sb.current = "secret"
+	sb.OnActiveCategoryChanged(sb)
+	eq(HaploBoxTrainingPage:IsShown(), true, "an unreadable category: kept")
 end)

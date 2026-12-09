@@ -10,10 +10,19 @@ HB.SpellbookPages = PB
 
 local PAD = 12
 local LEVEL = 500   -- the pages' own frame level, above the book's pages (no game value read)
+local TOP_GAP = 14  -- the book's category tabs reach a little into its spell pages: start under them
 local YELLOW = { 1, 0.82, 0 }
 local book
 local pages = {}
 local hooked, warned = false, false
+local openTab   -- the book's category when a page opened
+
+-- the book's category tab ID, nil when it cannot be read
+local function activeTab()
+	if type(book.GetTab) ~= "function" then return nil end
+	local ok, id = pcall(book.GetTab, book)
+	if ok then return HB.Readable(id, "number") end
+end
 
 local function closeAll()
 	for _, p in pairs(pages) do
@@ -36,6 +45,14 @@ local function hookBook()
 		book.SearchBox:HookScript("OnTextChanged", function(_, userInput) if userInput then closeAll() end end)
 	end
 	book:HookScript("OnHide", closeAll)
+	-- however a category was picked: another one closes the pages, the same one (the
+	-- book refreshing its spells) does not
+	if type(book.OnActiveCategoryChanged) == "function" then
+		hooksecurefunc(book, "OnActiveCategoryChanged", function()
+			local id = activeTab()
+			if id and openTab and id ~= openTab then closeAll() end
+		end)
+	end
 end
 
 -- over the book's spell pages when that frame is plain, else over the book itself; false
@@ -44,7 +61,8 @@ local function place(frame)
 	local area = book.PagedSpellsFrame
 	frame:ClearAllPoints()
 	if type(area) == "table" and HB.WindowSkin.AnchorSafe(area) then
-		frame:SetAllPoints(area)
+		frame:SetPoint("TOPLEFT", area, "TOPLEFT", 0, -TOP_GAP)
+		frame:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT")
 	elseif HB.WindowSkin.AnchorSafe(book) then
 		frame:SetPoint("TOPLEFT", book, "TOPLEFT", 16, -80)
 		frame:SetPoint("BOTTOMRIGHT", book, "BOTTOMRIGHT", -16, 16)
@@ -120,6 +138,7 @@ function PB.Add(spec)
 			return false
 		end
 		closeAll()
+		openTab = activeTab()
 		p.frame:SetFrameLevel(LEVEL)
 		p.frame:Show()
 		spec.draw(p.frame)
