@@ -20,8 +20,9 @@ local function find(frame, path)
 	return t
 end
 
--- the window's aspects (anchors, strata, alpha) are all plain: our decoration may anchor to it
-local function anchorSafe(frame)
+-- The frame's aspects (anchors, strata, alpha) are all plain: a frame of ours may anchor
+-- to it. Anything unreadable counts as secret.
+function WS.AnchorSafe(frame)
 	if type(frame.HasAnySecretAspect) ~= "function" then return false end
 	local ok, secretAspect = pcall(frame.HasAnySecretAspect, frame)
 	return ok and not HB.secret(secretAspect) and secretAspect == false
@@ -79,7 +80,7 @@ local function paint(frame, own)
 		local a = region and alphaOf(region)
 		if a then art[region] = a end
 	end
-	if not anchorSafe(frame) then return false end
+	if not WS.AnchorSafe(frame) then return false end
 	if not own.hooked then
 		if not pcall(frame.HookScript, frame, "OnShow", onShow) then return false end
 		own.hooked = true

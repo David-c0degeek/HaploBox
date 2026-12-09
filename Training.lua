@@ -11,10 +11,12 @@ local M = HB.NewModule("training", {
 	help = "What this character can train: class spells now and at the next levels, and recipes its profession trainers offered. /hb training lists them.",
 	defaults = {
 		trainingNotice = true,   -- a chat line on level up: spells to learn now and their cost
+		trainingTab = true,      -- the Training tab on the spellbook (TrainingTab.lua)
 	},
 	options = {
 		vendor = {
 			{ "trainingNotice", "toggle", "Say on level up how many class spells I can train, and their cost" },
+			{ "trainingTab", "toggle", "Training tab on the spellbook", help = "A tab beside the spellbook opens the class spells and recipes you can train, with their cost." },
 		},
 	},
 })
@@ -279,6 +281,7 @@ function recount(level, quiet)
 	counts = s.known and { s.spells, s.recipes, s.cost } or nil
 	local same = (old and counts and old[1] == counts[1] and old[2] == counts[2] and old[3] == counts[3]) or old == counts
 	if not same and not quiet and HB.RecheckStats then HB.RecheckStats() end
+	if HB.Training.RedrawTab then HB.Training.RedrawTab() end
 end
 
 local function myCounts()
@@ -317,7 +320,7 @@ local function onUnitTooltip(tip)
 	if line then tip:AddLine("Training: " .. line, 0.8, 0.8, 0.8) end
 end
 
-local function ago(at)
+function HB.Training.Ago(at)
 	local days = math.floor((GetServerTime() - at) / 86400)
 	return days <= 0 and "today" or days == 1 and "1 day ago" or (days .. " days ago")
 end
@@ -348,7 +351,7 @@ local function command()
 	local r = HB.Training.Recipes()
 	for _, row in ipairs(r.now) do
 		HB.print((row.skill or "recipe") .. ": " .. row.name .. " " .. HB.FormatMoney(row.cost)
-			.. " (available at " .. (row.trainer or "a trainer") .. ", seen " .. ago(row.at) .. ")")
+			.. " (available at " .. (row.trainer or "a trainer") .. ", seen " .. HB.Training.Ago(row.at) .. ")")
 	end
 	if #r.later > 0 then HB.print(#r.later .. " recipes seen at trainers are not available yet") end
 	if HB.IAmLeader() then
@@ -392,4 +395,11 @@ function M:OnEnable()
 		TooltipDataProcessor.AddTooltipPostCall(types.Unit, onUnitTooltip)
 	end
 	self:RegisterSlash("training", command, "- class spells and recipes this character can train")
+	HB.Training.AttachTab()
+	self:RegisterEvent("ADDON_LOADED", function(name)
+		if name == "Blizzard_PlayerSpells" then HB.Training.AttachTab() end
+	end)
+	self:RegisterCallback("SettingChanged", function(key)
+		if key == "trainingTab" then HB.Training.AttachTab() end
+	end)
 end

@@ -35,6 +35,7 @@ DataBars.lua
 Chat.lua
 Vendor.lua
 Training.lua
+TrainingTab.lua
 Training\Druid.lua
 Training\Hunter.lua
 Training\Mage.lua
