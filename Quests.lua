@@ -184,9 +184,16 @@ local function onQuestDetail()
 	local id = GetQuestID and GetQuestID()
 	if id and id > 0 then suppressShareQuest, suppressUntil = id, GetTime() + 5 end
 	-- only quests from the team; a quest from anyone else stays open to decide
-	if HB.db.autoAcceptShared and HB.IsTeamName(HB.UnitIdent("questnpc")) then
+	if not (HB.db.autoAcceptShared and HB.IsTeamName(HB.UnitIdent("questnpc"))) then return end
+	-- only a quest known not to start for the whole group: an escort waits for the team
+	local group = HB.QuestDB.StartsForGroup(id)
+	if group == false then
 		AcceptQuest()
 		HideUIPanel(QuestFrame)
+	elseif group then
+		HB.print("this quest starts for the whole group (an escort): accept it yourself when the team is ready")
+	else
+		HB.print("this shared quest is left to you: without QuestieDB's record for it, HaploBox cannot tell whether it starts for the whole group")
 	end
 end
 

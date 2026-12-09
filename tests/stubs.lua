@@ -1190,6 +1190,17 @@ function AcceptGroup() W.accepted = W.accepted + 1 end
 function AcceptQuest() W.questAccepted = W.questAccepted + 1 end
 function HideUIPanel() end
 function GetQuestID() return 42 end
+-- The installed QuestieDB (LibQuestieDB): flags maps a quest ID to its questFlags (a
+-- quest not in it has no record); contractOk false refuses every contract.
+function questieDB(flags, contractOk)
+	LibQuestieDB = {
+		RequireContract = function() if contractOk == false then return false, "too old" end return true end,
+		Quest = {
+			Exists = function(id) return flags[id] ~= nil end,
+			Get = function(id, key) if key == "questFlags" then return flags[id] end end,
+		},
+	}
+end
 -- loot: W.loot is the method (Enum value); W.lootSets lists every change asked for;
 -- W.lootRefused makes the server ignore changes; W.noLootApi removes both calls.
 W.loot, W.lootSets = 0, {}

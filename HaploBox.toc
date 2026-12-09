@@ -6,6 +6,7 @@
 ## SavedVariables: HaploBoxDB, HaploBoxTeam, HaploBoxItems
 ## SavedVariablesPerCharacter: HaploBoxCharDB
 ## IconTexture: Interface\Icons\Ability_Hunter_BeastCall
+## OptionalDeps: QuestieDB
 
 Core.lua
 Team.lua
@@ -36,6 +37,7 @@ Loadout.lua
 Indicators.lua
 Auras.lua
 ProfileShare.lua
+QuestDB.lua
 Quests.lua
 Gossip.lua
 QuestTracker.lua
