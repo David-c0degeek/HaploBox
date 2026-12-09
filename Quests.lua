@@ -2,7 +2,8 @@
 -- Pickup: a quest an NPC offers is accepted when QuestieDB knows it does not start for
 -- the whole group (setting pickupQuests; Shift skips; does nothing while Zygor is loaded).
 -- Sharing: quests this toon accepts are shared with the group (setting autoShareQuests),
--- quests a team member shares are accepted, and a failed share plays a sound.
+-- quests the leader shares are accepted, and a failed share plays a sound. Both take only
+-- a quest QuestieDB knows does not start for the whole group.
 -- Abandon a quest on the whole team. When the leader abandons a quest, a popup asks
 -- whether the followers should abandon it too. Yes sends it to the group; No does
 -- nothing on the followers. A follower acts only on its own stored leader's message,
@@ -17,7 +18,7 @@ local M = HB.NewModule("quests", {
 	help = "Pick up quests from NPCs, share quests with the team, accept shared ones, and abandon a quest on every toon.",
 	defaults = {
 		pickupQuests        = true,     -- accept the quests NPCs offer
-		autoAcceptShared    = true,     -- accept quests that a team member shares
+		autoAcceptShared    = true,     -- accept quests that the leader shares
 		autoShareQuests     = "leader", -- "leader", "all" or "off"
 		askAbandonQuests    = true,     -- leader: abandoning a quest asks whether the followers abandon it too
 		followAbandonQuests = true,     -- followers: abandon a quest when the leader asks
@@ -28,7 +29,7 @@ local M = HB.NewModule("quests", {
 		quests = {
 			{ "pickupQuests", "toggle", "Accept quests from NPCs",
 				help = "Only quests the QuestieDB addon knows do not start for the whole group, such as escorts. Hold Shift to skip. Does nothing while Zygor is loaded." },
-			{ "autoAcceptShared", "toggle", "Accept quests shared by a team member" },
+			{ "autoAcceptShared", "toggle", "Accept quests the leader shares", who = "followers" },
 			{ "autoShareQuests", "cycle", "Share quests I accept", choices = { "leader", "all", "off" },
 				text = { leader = "if I lead", all = "always", off = "never" } },
 			{ "askAbandonQuests", "toggle", "When I abandon a quest, ask to abandon it on the followers", who = "leader" },
@@ -176,7 +177,7 @@ local QUEST_SHARE_ERRORS = {
 }
 -- Not errors: the quest was accepted or the target already has it.
 local QUEST_SHARE_HARMLESS = { ERR_QUEST_PUSH_ACCEPTED_S = true, ERR_QUEST_PUSH_ONQUEST_S = true }
-local suppressShareQuest, suppressUntil = nil, 0
+local sharedIn = {}   -- quest ID -> true while a player's share of it waits to be accepted
 local shareErrorPatterns = {}
 
 local function questFromPlayer()
@@ -280,24 +281,15 @@ end
 
 local function onQuestDetail(startItemID)
 	local id = GetQuestID and GetQuestID()
+	-- Quests shared by a player are never shared back; an offer from anyone else of
+	-- the same quest is this toon's own again.
+	if type(id) == "number" then sharedIn[id] = questFromPlayer() or nil end
 	if questFromPlayer() then
-		-- Quests shared by a player are never shared back.
-		if id and id > 0 then suppressShareQuest, suppressUntil = id, GetTime() + 5 end
-		-- only quests from the team; a quest from anyone else stays open to decide
-		if HB.db.autoAcceptShared and HB.IsTeamName(HB.UnitIdent("questnpc")) then takeOffer(id, true) end
+		-- only quests the leader shares; one from anyone else stays open to decide
+		if HB.db.autoAcceptShared and HB.IsLeaderName(HB.UnitIdent("questnpc")) then takeOffer(id, true) end
 	elseif npcOffer(startItemID) and pickupOn() then
 		takeOffer(id, false)
 	end
-end
-
-local shareQuest, reportAccepted   -- below
-local function onQuestAccepted(questID)
-	reportAccepted(questID)
-	local mode = HB.db.autoShareQuests
-	if mode == "off" or (mode == "leader" and not HB.IAmLeader()) or not IsInGroup() then return end
-	if questID == suppressShareQuest and GetTime() < suppressUntil then return end
-	HB.debug("QUEST_ACCEPTED " .. tostring(questID) .. ", sharing")
-	C_Timer.After(0.5, function() shareQuest(questID, true) end)
 end
 
 local function questTitle(questID)
@@ -305,11 +297,47 @@ local function questTitle(questID)
 	return ok and HB.Str(t) or "quest " .. tostring(questID)
 end
 
+local shareQuest, reportAccepted   -- below
+-- true while this toon shares the quests it accepts by itself
+local function autoShareOn()
+	local mode = HB.db.autoShareQuests
+	return IsInGroup() and (mode == "all" or (mode == "leader" and HB.IAmLeader()))
+end
+
+local function onQuestAccepted(questID)
+	reportAccepted(questID)
+	local fromPlayer = sharedIn[questID]
+	sharedIn[questID] = nil
+	if fromPlayer or not autoShareOn() then return end
+	-- the followers take only what the guard passes; an escort is started together
+	if HB.QuestDB.StartsForGroup(questID) ~= false then
+		HB.print("|cffffaa00not shared:|r " .. questTitle(questID)
+			.. " (it may start for the whole group, or QuestieDB does not know it; share it yourself)")
+		return
+	end
+	HB.debug("QUEST_ACCEPTED " .. tostring(questID) .. ", sharing")
+	-- dropped when the sharing stops or the group changes before the push; a group whose
+	-- names cannot all be read yet is not known to be the same
+	local function groupNow()
+		local status, key = HB.GroupStatus()
+		if status ~= "uncertain" then return (IsInRaid() and "raid:" or "party:") .. key end
+	end
+	local group = groupNow()
+	if not group then
+		HB.print("|cffffaa00not shared:|r " .. questTitle(questID) .. " (the group's names are not known yet; share it yourself)")
+		return
+	end
+	local function still() return autoShareOn() and groupNow() == group end
+	C_Timer.After(0.5, function()
+		if still() then shareQuest(questID, still) end
+	end)
+end
+
 -- Share one quest with the party: push it by its log index, as the game's own share
 -- does, looked up now (an older index may point at another quest after the log
--- changed); HaploBox also selects it first. retry: try once more a second later (the quest log
--- can lag behind QUEST_ACCEPTED).
-shareQuest = function(questID, retry)
+-- changed); HaploBox also selects it first. retryIf: try once more a second later, if
+-- it still answers true then (the quest log can lag behind QUEST_ACCEPTED).
+shareQuest = function(questID, retryIf)
 	if not IsInGroup() then return end
 	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
 	index = (ok and type(index) == "number" and index > 0) and index or nil
@@ -321,8 +349,8 @@ shareQuest = function(questID, retry)
 	end
 	if pushed then
 		HB.print("shared: " .. questTitle(questID))
-	elseif retry then
-		C_Timer.After(1, function() shareQuest(questID, false) end)
+	elseif retryIf then
+		C_Timer.After(1, function() if retryIf() then shareQuest(questID) end end)
 	else
 		HB.print("|cffffaa00not shareable:|r " .. questTitle(questID)
 			.. " (followers that get it anyway, as with escort quests, say so)")

@@ -136,6 +136,7 @@ local function shareLog(index)
 end
 
 test("a shared quest is pushed by its log index, looked up when it is shared", function()
+	questieDB({ [33] = 8 })
 	asLeader()
 	local undo = shareLog(4)
 	fire("QUEST_ACCEPTED", 33)
@@ -148,6 +149,7 @@ test("a shared quest is pushed by its log index, looked up when it is shared", f
 end)
 
 test("no log index yet: tried again a second later, then pushed with it", function()
+	questieDB({ [33] = 8 })
 	asLeader()
 	local undo = shareLog(nil)
 	fire("QUEST_ACCEPTED", 33)
@@ -157,6 +159,94 @@ test("no log index yet: tried again a second later, then pushed with it", functi
 	advance(1.5)
 	eq(#W.pushes, 1, "pushed on the retry")
 	eq(W.pushes[1].index, 5, "with its index")
+	undo()
+end)
+
+test("the leader shares only a quest QuestieDB knows does not start for the group; followers do not share", function()
+	asLeader()
+	local undo = shareLog(4)
+	questieDB({ [33] = 2 })
+	fire("QUEST_ACCEPTED", 33)
+	advance(2)
+	eq(#W.pushes, 0, "group-start quest: not shared")
+	eq(printedMatching("not shared"), 1, "says so")
+	questieDB({})
+	fire("QUEST_ACCEPTED", 33)
+	advance(2)
+	eq(#W.pushes, 0, "unknown quest: not shared")
+	undo()
+	questieDB({ [33] = 8 })
+	asFollower()
+	undo = shareLog(4)
+	fire("QUEST_ACCEPTED", 33)
+	advance(2)
+	eq(#W.pushes, 0, "a follower does not share")
+	undo()
+end)
+
+test("on always, a follower shares what it picks up itself, never a quest the leader shared", function()
+	questieDB({ [33] = 8, [42] = 8 })
+	asFollower({ autoShareQuests = "all" })
+	local undo = shareLog(4)
+	fire("QUEST_ACCEPTED", 33)
+	advance(2)
+	eq(#W.pushes, 1, "its own quest: shared")
+	W.questnpc = "Haplo"
+	fire("QUEST_DETAIL")       -- the leader shares quest 42
+	advance(6)                 -- accepted late
+	fire("QUEST_ACCEPTED", 42)
+	advance(2)
+	eq(#W.pushes, 1, "the leader's quest: not shared back")
+	fire("QUEST_DETAIL")       -- the leader shares quest 42 again
+	GetQuestID = function() return 33 end
+	W.questFromNpc = true
+	fire("QUEST_DETAIL")       -- an NPC offers 33 before 42 is accepted
+	fire("QUEST_ACCEPTED", 42)
+	advance(2)
+	eq(#W.pushes, 1, "another offer in between: still not shared back")
+	GetQuestID = function() return 42 end
+	fire("QUEST_DETAIL")       -- later an NPC offers 42 itself
+	fire("QUEST_ACCEPTED", 42)
+	advance(2)
+	eq(#W.pushes, 2, "taken from an NPC: shared")
+	undo()
+end)
+
+test("a share waiting for its timer is dropped when this toon stops being the leader or sharing", function()
+	questieDB({ [33] = 8 })
+	asLeader()
+	local undo = shareLog(4)
+	fire("QUEST_ACCEPTED", 33)
+	HaploBoxTeam.leader = "Elya"
+	advance(2)
+	eq(#W.pushes, 0, "no longer the leader: not shared")
+	HaploBoxTeam.leader = "Haplo"
+	W.logIndex = nil
+	fire("QUEST_ACCEPTED", 33)
+	advance(0.6)               -- no log index yet: a retry waits
+	HB.db.autoShareQuests = "off"
+	W.logIndex = 5
+	advance(2)
+	eq(#W.pushes, 0, "sharing switched off before the retry: not shared")
+	HB.db.autoShareQuests = "leader"
+	fire("QUEST_ACCEPTED", 33)
+	party("Mallory")           -- another group before the timer
+	advance(2)
+	eq(#W.pushes, 0, "another group: not shared")
+	party("Elya", "Nyra")
+	W.logIndex = nil
+	fire("QUEST_ACCEPTED", 33)
+	advance(0.6)
+	party("Elya")              -- the group changes before the retry
+	W.logIndex = 5
+	advance(2)
+	eq(#W.pushes, 0, "group changed before the retry: not shared")
+	party("Elya", "Nyra")
+	W.logIndex = 4
+	party("Elya", "Unknown")    -- a member's name not read yet
+	fire("QUEST_ACCEPTED", 33)
+	advance(2)
+	eq(#W.pushes, 0, "a member's name not known yet: not shared")
 	undo()
 end)
 

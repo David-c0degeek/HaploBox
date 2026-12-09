@@ -52,13 +52,18 @@ test("a whole team reloading stays within the allowance", function()
 end)
 
 -- ---------------------------------------------------------------- quests
-test("shared quests are accepted from the team only", function()
+test("shared quests are accepted from the leader only", function()
 	W.me = "Elya"
-	party("Haplo", "Mallory")
+	party("Haplo", "Mallory", "Nyra")
 	login({}, standardTeam("Haplo"))
+	questieDB({ [42] = 8 })
 	W.questnpc = "Mallory"
 	fire("QUEST_DETAIL")
 	eq(W.questAccepted, 0, "not from an outsider")
+	W.questnpc = "Nyra"
+	fire("QUEST_DETAIL")
+	eq(W.questAccepted, 0, "not from another team member")
+	questieDB({})
 	W.questnpc = "Haplo"
 	questieDB({ [42] = 8 })   -- shareable, not for the whole group
 	fire("QUEST_DETAIL")
