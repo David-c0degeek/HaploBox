@@ -10,7 +10,7 @@ Seeds from research (§2, §6): Zygor (proprietary): ideas only (step types, the
 
 ## Boxes
 - [x] **08.1** (agent) Pre-mortem for guides: PM-* risks with Plan refs (a poor generated order, the team split across steps, QuestieDB gaps).
-- [ ] **08.2** (agent) Design note: the step model (accept, turn in, kill, collect, go to, fly; ideas from Zygor's step types), how the order is generated from QuestieDB (level band, zone, chains, distance), the file format of HaploBox's own fixes and routes (MIT, in the repo), and the multibox-friendly mode (a step advances when every toon has done it; escort steps use 02.3). Written to the plan, owner agrees in 08.3.
+- [x] **08.2** (agent) Design note: the step model (accept, turn in, kill, collect, go to, fly; ideas from Zygor's step types), how the order is generated from QuestieDB (level band, zone, chains, distance), the file format of HaploBox's own fixes and routes (MIT, in the repo), and the multibox-friendly mode (a step advances when every toon has done it; escort steps use 02.3). Written to the plan, owner agrees in 08.3.
 - [ ] **08.3** (product-owner) Agree the step model and the multibox mode.
 - [ ] **08.4** (agent) Generator and current step: the leader's current step from its level, zone, quest log and turned-in quests; the game's super-track or waypoint as the arrow. Tests with a QuestieDB stub.
 - [ ] **08.5** (agent) Guide view in the tracker (03): current step, the next few, skip.
@@ -18,6 +18,112 @@ Seeds from research (§2, §6): Zygor (proprietary): ideas only (step types, the
 - [ ] **08.7** (product-owner) Trial run: a zone with the team on the generated guide; note each poor step (where, what was wrong) in manual-actions.md or the chat.
 - [ ] **08.8** (agent) First fixes and routes from the 08.7 notes, as data in the repo.
 - [ ] **08.9** (product-owner) In game: the same zone with the fixes; then Zygor is uninstalled.
+
+## Design note (08.2)
+
+For the owner to agree in 08.3. Zygor is used for ideas only (its step kinds and its party sync); no Zygor text, data, art or arrow is used. QuestieDB is read at runtime only, through QuestDB.lua and QuestTargets.lua (PM-16).
+
+### 1. Steps
+A step is one thing to do, with an optional place on a map:
+
+| Kind | Done when | Place |
+|---|---|---|
+| accept | the quest is in the log or already turned in | its giver (QuestTargets) |
+| do | every objective of the quest is finished (kill, collect, use, interact or event, as QuestieDB lists them) | the objective spawns |
+| turn in | the quest is turned in (C_QuestLog.IsQuestFlaggedCompleted) | its turn-in NPC or object |
+| go to | the player is within a set distance of the place | from a hand-written route |
+| fly | the player is within a set distance of the destination place (Flights.lua keeps no arrival record, so this works like go to) | the departure flight master |
+| train | the toon has no class spells left to learn now (Training.lua, 05) | none: text only |
+
+A step without a place shows as text with no arrow (PM-16).
+
+### 2. One shared check: can this toon take this quest?
+`HB.QuestDB.Available(questID, who)` is a pure function in QuestDB.lua. It does not depend on the map or its release gate.
+- **Inputs** (`who`): level, race, class, faction, and the toon's quests in the log and turned in.
+- **Fields read**:
+  - requiredLevel, requiredMaxLevel, requiredRaces and requiredClasses;
+  - prerequisites (Q.Prerequisites: all and any);
+  - exclusiveTo: none of these taken or turned in;
+  - breadcrumbForQuestId: a breadcrumb whose target is already taken is not offered;
+  - availableUntilCompleted.
+- **Answer**: true, false, or nil when not known.
+  - Any requirement HaploBox cannot read, or does not check (skill, reputation, spell), gives nil.
+  - nil is never offered (PM-14).
+
+The guide ships this check first. The giver pins (04.5) reuse it when their gate (04.4) clears; they do not get a second copy.
+
+### 3. The order, generated
+1. **Quest index.** Built once per session when the guide first needs it.
+   - QuestieDB's GetAllIds, grouped by zoneOrSort. A positive value is an AreaID; a negative one is a quest-sort with no place, used only through a hand-written route.
+   - Each AreaID is turned into a UiMapID through QuestDB.lua's existing AreaID-to-UiMapID table. A quest whose zone maps to no map the client has is left out of the generated order (a route can still name it).
+   - The player's map (the UiMapID from UnitKit's player position) is compared only with these mapped UiMapIDs.
+   - Built a slice at a time across frames, so the game does not stutter (PM-9).
+2. **Candidates.** The quests the leader can take (section 2) whose questLevel is in the level band. Proposed band: level - 2 to level + 3, owner to agree.
+   - The leader's own log is added too.
+3. **Order.**
+   - The current zone first.
+   - Within it, chains in order: a prerequisite's turn-in before the next quest's accept, and nextQuestInChain kept next to its quest.
+   - Then nearest place first from the last step, measured only between places on the same UiMapID (0-1 map units): accept, then do, then turn in, for each quest. Places on other maps follow, map by map, in level order.
+   - Quests whose givers are near each other become one accept run. Turn-ins at one NPC become one turn-in run.
+4. **Hand-written data wins** (section 4). It can skip quests, set an order, add go-to, fly or train steps, and give a place QuestieDB lacks.
+5. **Recomputed only when an input changes**: a level up, a quest accepted, turned in or removed, or a new zone. Never on a timer or in OnUpdate.
+
+### 4. HaploBox's own fixes and routes
+Lua data files in the repo, MIT like the rest of HaploBox: `Guides/<Zone>.lua`, listed in the TOC. Each registers itself:
+```lua
+HB.GuideData(1519, {                       -- AreaID (Stormwind)
+	skip = { 1234 },                       -- never a step
+	order = { 60, 47, 106 },               -- these quests in this order, ahead of the generated rest
+	after = { [106] = { { kind = "fly", text = "Fly to Lakeshire",   -- extra steps after a quest's turn-in
+		from = { map = 1453, x = 0.71, y = 0.73 }, to = { map = 1433, x = 0.30, y = 0.59 } } } },
+	place = { [47] = { giver = { map = 1429, x = 0.41, y = 0.65 } } }, -- a place QuestieDB lacks
+})
+```
+A fly step always carries both places: from (the arrow) and to (done). A go-to step carries one place, at. A test checks every file against this shape: known quest IDs, maps that exist, points in 0-1. The 08.7 trial notes become entries here (08.8).
+
+### 5. The current step and the arrow
+- **Each step has a stable ID**: its kind and quest ID ("turnin:106"), the kind and sorted quest IDs for a run ("accept:47,60"), or the route's zone and position for a hand-written step ("route:1519:3"). A new order keeps the same IDs for the same steps.
+- **Solo (multibox mode off)**: the current step is the first step of the order that is not done for this toon.
+- **Team (multibox mode on)**: see section 6. The current step is pinned by its ID.
+- **The arrow**, set only when the step changes, and only when the player has not picked another target since (PM-17):
+  - the quest's super-track (C_SuperTrack.SetSuperTrackedQuestID) when the quest is in the log;
+  - otherwise a user waypoint on the step's place (C_Map.SetUserWaypoint, then C_SuperTrack.SetSuperTrackedUserWaypoint).
+- **While Zygor is loaded**, the guide's arrow is off and says so once, as pickup does (01).
+- **Go-to and fly steps** are checked only while one is current: on ZONE_CHANGED_NEW_AREA and PLAYER_CONTROL_GAINED (a landing), and by a position check throttled like the minimap pins. The check is the player's map and position against the step's place.
+
+### 6. The multibox mode
+1. **The team queue.** In the multibox mode the leader keeps a queue of step IDs, and its head is the current step.
+   - A new order (a level up, a quest turned in) never drops or reorders a step already in the queue. It stays even when the leader has done it and it left the leader's new order. New steps from the new order join at the end, in their order.
+   - A step leaves the queue only when its barrier clears (below) or the player skips it.
+   - For example, the leader turns in two queued quests before a follower turns in the first. Both stay; the team clears the first, then the second. 08.6 tests this case.
+2. **Asking the team.** The leader asks each team toon in the group about the pinned step.
+   - The request is a short addon request with an ID and a reply window, as for escort readiness (02.3).
+   - It is asked again on a new head of the queue, on a roster change, when a toon's quest report changes (TeamQuestsChanged, sent on its quest events and on TeamQuests' periodic refresh), and for a train step when a toon's stats change its spell count (05.3; the toon counts again on SPELLS_CHANGED, LEARNED_SPELL_IN_TAB and a level up).
+   - A toon that left the group no longer counts; a toon that joined is asked.
+   - A reply that is missing, late, refused or for another request leaves that toon unknown (PM-15).
+3. **What a toon answers**, worked out on the toon itself:
+   - quest steps: in the log, objectives finished, turned in. A toon that is ahead counts as done.
+   - train: no class spells left to learn now (Training.lua).
+   - go to and fly: these are the leader's own steps. The leader's position decides them, and the followers follow the leader. (Owner question 5.)
+   - cannot take it: only for reasons playing cannot change: race, class, faction, too high a level (requiredMaxLevel), or the other quest of an exclusive pair already taken. A missing prerequisite or too low a level is not a reason: that toon is behind. (Owner question 6.)
+4. **The barrier.** The head of the queue clears when every toon in the group answered done or cannot take it.
+   - An unknown toon shows as behind, never done.
+   - The view names the toons that are behind.
+3. Escort steps wait for 02.3's readiness before the accept step, then follow 02's confirm.
+4. **The guide never accepts, completes or turns in anything itself.** Pickup and team share (01) do what the player has switched on.
+
+### 7. The view and the switch
+- **View**: a Guide section in the quest tracker (03) shows the current step, the next three, a Skip button and, in the multibox mode, who is behind.
+- **Skips**: kept per character (HaploBoxCharDB).
+- **Switches**: a new part "Guides", off by default, and a setting for the multibox mode.
+
+### 8. For the owner (08.3)
+1. The level band: level - 2 to level + 3?
+2. The multibox mode: wait for every toon (proposed), or only show who is behind?
+3. Should train steps (a visit to the class trainer when spells are waiting) be in the guide?
+4. Should skips be kept per character (proposed), or for the whole team?
+5. In the multibox mode, should go-to and fly steps be decided by the leader's position alone (proposed), with the followers following?
+6. Should a toon that cannot take a quest for good (race, class, faction, too high a level, the other quest of a pair taken) count as done for the team barrier (proposed)? A missing prerequisite or too low a level never counts as done.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
@@ -27,3 +133,6 @@ Seeds from research (§2, §6): Zygor (proprietary): ideas only (step types, the
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-09, 1, 08.1: pre-mortem PM-14 (poor generated order, ineligible quests), PM-15 (the team split across steps), PM-16 (QuestieDB gaps), PM-17 (the arrow fighting the player or another addon), with guardrails and Plan refs 08.2-08.8. Doc only.
+- 2026-12-09, 2, 08.2: design note written (steps, the shared Available check delivered by the guide first and reused by the giver pins, generation from QuestieDB's index by level band, zone, chains and distance, the Guides/<Zone>.lua data format, the arrow, the multibox mode with fresh replies, the view and switches, four questions for the owner). Doc only; waits for 08.3.
+- 2026-12-09, 3, 08.2: review round 1: stable step IDs and a pinned team step that a new order does not move (cleared only by a complete fresh reply set or Skip); go-to and fly decided by the leader's position, train by each toon's own count; cannot-take only for reasons playing cannot change; AreaID turned into UiMapID before any zone or distance comparison; owner questions 5 and 6.
+- 2026-12-09, 4, 08.2: review round 2: a team queue (steps leave only when their barrier clears or are skipped; a new order only appends), with the two-quests-ahead case for 08.6; fly steps carry from and to places; go-to and fly checked on zone change, landing and a throttled position check; the re-ask triggers for quest and train evidence named.
