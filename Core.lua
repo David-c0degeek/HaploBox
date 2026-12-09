@@ -605,6 +605,7 @@ local function refreshTeam()
 	if HB.LayoutPartyFrame then HB.LayoutPartyFrame() end
 	if HB.OnFollowStateChanged then HB.OnFollowStateChanged() end
 	if HB.UpdateQuestTracker then HB.UpdateQuestTracker() end
+	HB.Notify("TeamChanged")
 end
 HB.RefreshTeam = refreshTeam
 
@@ -640,6 +641,7 @@ local function notify(name, ...)
 	end
 end
 HB.Notify = notify  -- ProfileChanged(name): another profile or layout is in use, every part redraws (Profiles.lua)
+-- TeamChanged(): the leader or a role changed (after the profile check)
 -- UnitFramesPlaced(), CastBarsPlaced(): the unit frames or the cast bars were put in place
 -- (the target's cast bar sits under the target frame, the frame's auras under the bar)
 

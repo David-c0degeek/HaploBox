@@ -34,6 +34,7 @@ local M = HB.NewModule("teamframe", {
 		teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
 		teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
 		teamBuffOverview    = false,  -- separate window: every member's buffs
+		teamAuraShowOn      = "all",  -- where the buffs and debuffs windows show
 		teamDebuffOverview  = false,  -- separate window: every member's debuffs
 	},
 	options = {
@@ -72,6 +73,9 @@ local M = HB.NewModule("teamframe", {
 				help = "Buff names, comma separated, e.g. Power Word: Fortitude, Arcane Intellect. A row names the missing ones. Empty: off." },
 			{ "teamBuffOverview", "toggle", "Window: every member's buffs" },
 			{ "teamDebuffOverview", "toggle", "Window: every member's debuffs" },
+			{ "teamAuraShowOn", "cycle", "Buffs and debuffs windows show on", choices = { "main", "leader", "all" },
+				text = { main = "the Main view", leader = "the leader only", all = "every character" },
+				help = "The Main view: characters you switched to the Main view. The leader only: the character that leads now, in either view." },
 			{ "reset", "action", "Reset position and size", run = function() HB.ResetPartyPosition() end },
 		},
 		advanced = {
@@ -1630,7 +1634,7 @@ local FRAME_KEYS = {
 	teamFrame = true, partyFrameSolo = true, partyScale = true,
 	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
 	teamShowAmmo = true, teamFrameView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamShowHots = true,
-	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
+	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true, teamAuraShowOn = true,
 	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true, teamRaid = true,
 	teamShowSupplies = true, teamShowPets = true,
 }

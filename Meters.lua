@@ -3,7 +3,7 @@
 -- hides the numbers and names from addons ("secret"): they go only to a status bar
 -- or SetFormattedText, which show them, and are never compared, added or joined to
 -- text in Lua then. The game already sorts the meter rows, so in combat they are
--- drawn in its order. Main game window only. On the leader, a warning when a team
+-- drawn in its order. Where they show: meterShowOn (HB.ShownOn). On the leader, a warning when a team
 -- member who is not the tank pulls aggro from the tank's target.
 local HB = HaploBox
 
@@ -17,7 +17,8 @@ local M = HB.NewModule("meters", {
 	title = "Meters (damage, healing, deaths, threat)",
 	help = "Small windows with damage, healing, deaths and threat.",
 	defaults = {
-		meterWindows = "1",   -- how many windows, main game window only
+		meterWindows = "1",   -- how many windows
+		meterShowOn = "main", -- where: the Main view, the leader only or every character
 		meterKind1 = "damage", meterKind2 = "healing", meterKind3 = "threat",
 		meterSeg1 = "current", meterSeg2 = "current", meterSeg3 = "current",
 		meterAggroAlert = true,
@@ -26,7 +27,10 @@ local M = HB.NewModule("meters", {
 		combat = {
 			{ "meterWindows", "cycle", "Meter windows", choices = { "0", "1", "2", "3" },
 				text = { ["0"] = "none", ["1"] = "1", ["2"] = "2", ["3"] = "3" },
-				help = "Only in the main game window. Click a window's title for damage, healing, deaths or threat; right-click for this fight or all fights. Drag a window's title to move it; resize them in unlock mode." },
+				help = "Click a window's title for damage, healing, deaths or threat; right-click for this fight or all fights. Drag a window's title to move it; resize them in unlock mode." },
+			{ "meterShowOn", "cycle", "Meters show on", choices = { "main", "leader", "all" },
+				text = { main = "the Main view", leader = "the leader only", all = "every character" },
+				help = "The Main view: characters you switched to the Main view. The leader only: the character that leads now, in either view." },
 			{ "meterKind1", "cycle", "Meter window 1 shows", choices = KINDS, text = KIND_TEXT },
 			{ "meterSeg1", "cycle", "Meter window 1 counts", choices = { "current", "overall" }, text = { current = "this fight", overall = "all fights" } },
 			{ "meterKind2", "cycle", "Meter window 2 shows", choices = KINDS, text = KIND_TEXT },
@@ -470,7 +474,8 @@ function create(i)
 end
 
 local previewing = false
-local function wanted() return HB.Profiles.IsMainView() and tonumber(HB.db.meterWindows) or 0 end
+local function here() return HB.ShownOn("meterShowOn", HB.Profiles.IsMainView) end
+local function wanted() return here() and tonumber(HB.db.meterWindows) or 0 end
 
 local startTicker
 local function update()
@@ -480,9 +485,9 @@ local function update()
 	for i = 1, MAXWIN do if windows[i] then layout(i) end end
 	for i = 1, MAXWIN do if windows[i] then place(i) end end
 	for i = 1, MAXWIN do
-		-- unlock mode shows every window in the main game window, also one switched off,
-		-- so it can be placed for later
-		if i <= n or (previewing and HB.Profiles.IsMainView()) then create(i):Show()
+		-- unlock mode shows every window where meters show, also one switched off, so it
+		-- can be placed for later
+		if i <= n or (previewing and here()) then create(i):Show()
 		elseif windows[i] then windows[i]:Hide() end
 	end
 	paintAll()
@@ -750,7 +755,8 @@ function M:OnEnable()
 	end)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", update)
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED", update)
-	self:RegisterCallback("MainViewChanged", update)   -- meters show in the Main view
+	self:RegisterCallback("MainViewChanged", update)   -- where meters show (meterShowOn)
+	self:RegisterCallback("TeamChanged", update)
 	-- the team, its roles or its leader may have changed: repaint, and the warning may
 	-- have become possible in the middle of a fight
 	local function teamChanged() paintSoon() startTicker() end

@@ -237,6 +237,15 @@ function P.Check(byUser)
 	use(name, reason)
 end
 
+-- Where a part shows, by its choice setting: "main" by the part's own Main view rule,
+-- "leader" only on the character that leads now (either view), "all" on every character.
+function HB.ShownOn(key, mainRule)
+	local where = HB.db[key]
+	if where == "leader" then return HB.IAmLeader() end
+	if where == "all" then return true end
+	return mainRule()
+end
+
 -- The button: the other view; in combat the press waits for the end of combat, and a
 -- second press in combat takes it back.
 function HB.ToggleMainView()

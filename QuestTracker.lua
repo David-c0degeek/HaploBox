@@ -11,10 +11,14 @@ local M = HB.NewModule("questtracker", {
 	defaults = {
 		teamTracker = true,       -- HaploBox's tracker, with the team's progress
 		hideQuestTracker = true,  -- hide Blizzard's quest tracker (objective tracker)
+		trackerShowOn = "main",   -- where: the Main view, the leader only or every character
 	},
 	options = {
 		quests = {
 			{ "teamTracker", "toggle", "HaploBox quest tracker with the team's progress" },
+			{ "trackerShowOn", "cycle", "Quest tracker shows on", choices = { "main", "leader", "all" },
+				text = { main = "the Main view", leader = "the leader only", all = "every character" },
+				help = "The Main view: characters you switched to the Main view, not a follower of the leader. The leader only: the character that leads now, in either view. Where it does not show, Blizzard's tracker stays hidden too; every character shows HaploBox's tracker everywhere. For Blizzard's tracker instead, switch off HaploBox's tracker and Hide Blizzard's quest tracker." },
 			{ "hideQuestTracker", "toggle", "Hide Blizzard's quest tracker" },
 		},
 	},
@@ -119,10 +123,13 @@ local function line(i)
 	return b
 end
 
--- a follower (the stored leader is someone else) never shows it
-local function shown()
+-- by trackerShowOn; in the Main view a follower (the stored leader is someone else) never shows it
+local function mainRule()
 	local leader = HB.Leader()
-	return M.enabled and HB.db.teamTracker and HB.Profiles.IsMainView() and not (leader and not HB.IAmLeader())
+	return HB.Profiles.IsMainView() and not (leader and not HB.IAmLeader())
+end
+local function shown()
+	return M.enabled and HB.db.teamTracker and HB.ShownOn("trackerShowOn", mainRule)
 end
 
 local function draw()
@@ -229,7 +236,7 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if (key == "hideQuestTracker" or key == "teamTracker") and not switching then
+		if (key == "hideQuestTracker" or key == "teamTracker" or key == "trackerShowOn") and not switching then
 			applyQuestTracker()
 			update()
 		end

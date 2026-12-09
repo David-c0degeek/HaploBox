@@ -327,7 +327,8 @@ end
 local previewing = false  -- unlock mode shows both windows
 
 local function refreshOverview(kind)
-	local on = previewing or kind == "buffs" and HB.db.teamBuffOverview or kind == "debuffs" and HB.db.teamDebuffOverview
+	local on = HB.ShownOn("teamAuraShowOn", HB.Profiles.IsMainView)
+		and (previewing or kind == "buffs" and HB.db.teamBuffOverview or kind == "debuffs" and HB.db.teamDebuffOverview)
 	local o = overviews[kind]
 	if not on then if o then o:Hide() end return end
 	o = o or createOverview(kind)
@@ -371,6 +372,8 @@ table.insert(HB.RowHooks.enable, function(team)
 		placeOverviews()
 		refreshAuraOverviews()
 	end)
+	team:RegisterCallback("MainViewChanged", refreshAuraOverviews)   -- where they show (teamAuraShowOn)
+	team:RegisterCallback("TeamChanged", refreshAuraOverviews)
 end)
 
 -- ---------------------------------------------------------------- hooks and timers
