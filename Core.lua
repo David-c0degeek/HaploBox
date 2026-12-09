@@ -591,6 +591,7 @@ local function refreshTeam()
 	if HB.ScheduleLootCheck then HB.ScheduleLootCheck(1) end
 	if HB.LayoutPartyFrame then HB.LayoutPartyFrame() end
 	if HB.OnFollowStateChanged then HB.OnFollowStateChanged() end
+	if HB.UpdateQuestTracker then HB.UpdateQuestTracker() end
 end
 HB.RefreshTeam = refreshTeam
 

@@ -1,0 +1,153 @@
+-- HaploBox's quest tracker: the watched quests, objectives and the team's progress.
+
+local function setup(opts)
+	opts = opts or {}
+	ObjectiveTrackerFrame = CreateFrame("Frame")
+	ObjectiveTrackerFrame:Show()
+	W.me = opts.me or "Haplo"
+	W.screenW = opts.screenW or 2560
+	party(unpack(opts.party or { "Elya", "Nyra" }))
+	W.quests = {
+		{ title = "Kobold Camp", id = 33, objs = { { 3, 10 } } },
+		{ title = "Wolves", id = 34, objs = { { 8, 8 } }, complete = true },
+	}
+	W.watched = opts.watched or { 33, 34 }
+	local db = opts.db or {}
+	if db.mainWindowWidth == nil then db.mainWindowWidth = 1600 end
+	login(db, opts.team or standardTeam("Haplo"))
+	advance(1)
+end
+
+local function texts()
+	local out = {}
+	for _, b in ipairs(HB.Test.QuestTrackerLines()) do out[#out + 1] = b.text.text end
+	return out
+end
+
+local function report(from, seq, body)
+	addon(from, "U|5|" .. seq .. "|" .. GetServerTime() .. "|1|1|" .. body, "WHISPER")
+end
+
+test("the leader's tracker lists the watched quests, their objectives and each follower's progress", function()
+	setup()
+	report("Elya", 1, "#33:0:5/10#")
+	report("Nyra", 1, "#34:1:8/8#")
+	advance(1)
+	local t = texts()
+	eq(t[1], "Kobold Camp", "first quest")
+	eq(t[2], "  3/10", "its objective")
+	eq(t[3], "  Elya 5/10", "Elya's progress")
+	eq(t[4], "  Nyra -", "Nyra has a whole report without it")
+	eq(t[5], "Wolves (done)", "done")
+	eq(t[7], "  Elya -", "Elya without it")
+	eq(t[8], "  Nyra |cff4ce64cdone|r", "Nyra's done")
+	eq(HB.Test.QuestTracker():IsShown(), true, "shown")
+	eq(ObjectiveTrackerFrame:IsShown(), false, "the game's tracker hidden")
+end)
+
+test("a follower with no report yet is unknown", function()
+	setup()
+	advance(1)
+	eq(texts()[3], "  Elya ?", "no report")
+	eq(texts()[4], "  Nyra ?", "no report")
+end)
+
+test("a follower, a small window or nothing watched shows no tracker; alone on the main window shows it", function()
+	setup({ me = "Elya", party = { "Haplo", "Nyra" } })
+	eq(HB.Test.QuestTracker():IsShown(), false, "follower")
+	setup({ screenW = 1000 })
+	eq(HB.Profiles.IsMainWindow(), false, "a small window")
+	eq(HB.Test.QuestTracker():IsShown(), false, "small window")
+	setup({ watched = {} })
+	eq(HB.Test.QuestTracker():IsShown(), false, "nothing watched")
+	setup({ party = {}, team = { leader = "Haplo", order = { "Haplo" }, roles = {} } })
+	reloadUI(1)   -- a fresh login alone (the window state is not left from the logins above)
+	eq(HB.Profiles.IsMainWindow(), true, "main window")
+	eq(HB.Test.QuestTracker():IsShown(), true, "alone")
+	eq(texts()[3], "Wolves (done)", "no team line alone")
+end)
+
+test("the tracker follows a leader switch with the same profile and window", function()
+	setup()
+	eq(HB.Test.QuestTracker():IsShown(), true, "leader")
+	SlashCmdList.HAPLOBOX("leader Elya")
+	advance(1)
+	eq(HB.Test.QuestTracker():IsShown(), false, "a follower now")
+end)
+
+test("a long list scrolls: every quest gets its lines, the window stays bounded", function()
+	W.quests = {}
+	setup({ watched = {} })
+	local ids = {}
+	for i = 1, 30 do
+		W.quests[i] = { title = "Q" .. i, id = 100 + i, objs = { { 0, 1 }, { 0, 2 } } }
+		ids[i] = 100 + i
+	end
+	W.watched = ids
+	fire("QUEST_WATCH_LIST_CHANGED")
+	advance(1)
+	local t = texts()
+	eq(#t, 150, "five lines per quest")
+	eq(t[146], "Q30", "the last quest is there")
+	local f = HB.Test.QuestTracker()
+	assert(f:GetHeight() <= 420, "bounded")
+	local rows = HB.Test.QuestTrackerLines()
+	local last = rows[#rows]
+	eq(f.content:GetHeight(), last.top + last:GetHeight(), "the scroll child reaches the last row")
+	assert(f.content:GetHeight() > f:GetHeight() - 12, "more than the viewport: it scrolls")
+end)
+
+test("a long objective and a full team with several counts wrap and stay readable", function()
+	W.textHeight = function(text) return #text > 30 and 24 or 12 end
+	setup({ party = { "Elya", "Nyra", "Ayla", "Zed" }, team = { leader = "Haplo", order = { "Haplo", "Elya", "Nyra", "Ayla", "Zed" }, roles = {} } })
+	W.quests[1].objs = nil
+	local getObjectives = C_QuestLog.GetQuestObjectives
+	C_QuestLog.GetQuestObjectives = function(id)
+		if id ~= 33 then return getObjectives(id) end
+		return { { text = "Kobold Vermin slain in the Echo Ridge Mine: 3/10", finished = false },
+			{ text = "Kobold Candles: 1/4", finished = false }, { text = "Gold Dust: 0/6", finished = false } }
+	end
+	for i, name in ipairs({ "Elya", "Nyra", "Ayla", "Zed" }) do report(name, 1, "#33:0:" .. i .. "/10,1/4,0/6#") end
+	HB.UpdateQuestTracker()
+	advance(1)
+	C_QuestLog.GetQuestObjectives = getObjectives
+	W.textHeight = nil
+	local rows = HB.Test.QuestTrackerLines()
+	eq(rows[2].text.text, "  Kobold Vermin slain in the Echo Ridge Mine: 3/10", "the whole objective")
+	eq(rows[2]:GetHeight(), 26, "wrapped onto two lines")
+	eq(rows[3].top, rows[2].top + 26, "the next line below it")
+	eq(rows[5].text.text, "  Elya 1/10 1/4 0/6", "each follower on its own line")
+	eq(rows[8].text.text, "  Zed 4/10 1/4 0/6", "the last follower is there")
+end)
+
+test("left click super-tracks the quest, right click opens the log only out of combat", function()
+	setup()
+	local opened
+	QuestMapFrame_OpenToQuestDetails = function(id) opened = id end
+	local b = HB.Test.QuestTrackerLines()[1]
+	b.scripts.OnClick(b, "LeftButton")
+	eq(W.superTracked, 33, "super-tracked")
+	W.combat = true
+	b.scripts.OnClick(b, "RightButton")
+	eq(opened, nil, "not in combat")
+	eq(printedMatching("right click again after combat"), 1, "says to click again")
+	W.combat = false
+	b.scripts.OnClick(b, "RightButton")
+	eq(opened, 33, "opened")
+	QuestMapFrame_OpenToQuestDetails = nil
+end)
+
+test("switched off in settings: no tracker, the game's tracker back unless asked hidden", function()
+	setup({ db = { hideQuestTracker = false } })
+	eq(ObjectiveTrackerFrame:IsShown(), false, "hidden while HaploBox's shows")
+	HB.SetOption("teamTracker", false)
+	advance(1)
+	eq(HB.Test.QuestTracker():IsShown(), false, "no tracker")
+	eq(ObjectiveTrackerFrame:IsShown(), true, "the game's back")
+end)
+
+test("the part off: no tracker and the game's tracker untouched", function()
+	setup({ db = { modules = { questtracker = false } } })
+	eq(HB.Test.QuestTracker(), nil, "never built")
+	eq(ObjectiveTrackerFrame:IsShown(), true, "the game's untouched")
+end)

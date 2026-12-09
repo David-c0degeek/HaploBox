@@ -81,7 +81,11 @@ C_QuestLog = {
 		return list
 	end,
 	IsPushableQuest = function() return true end,
+	-- W.watched: the watched quest IDs in order
+	GetNumQuestWatches = function() return #(W.watched or {}) end,
+	GetQuestIDForQuestWatchIndex = function(i) return (W.watched or {})[i] end,
 }
+C_SuperTrack = { SetSuperTrackedQuestID = function(id) W.superTracked = id end }
 function QuestLogPushQuest(i) W.pushes = W.pushes or {} W.pushes[#W.pushes + 1] = { n = 1, index = i } end
 UISpecialFrames = {}   -- frames Esc closes
 -- W.addonsLoaded: names of other addons that are loaded
@@ -364,6 +368,8 @@ local frameMethods = {
 	SetScale = function(self, v) self.scale = v end,
 	-- W.textWidth(text): a width model for layout tests; else 10
 	GetStringWidth = function(self) return W.textWidth and W.textWidth(self.text or "") or 10 end,
+	-- W.textHeight(text): the height a text takes once wrapped (default one 12 px line)
+	GetStringHeight = function(self) return W.textHeight and W.textHeight(self.text or "") or 12 end,
 	IsShown = function(self) return self.shown ~= false end,
 	Show = function(self) self.shown = true if self.isHeader then headerUpdate(self) end end,
 	Hide = function(self) self.shown = false end,
