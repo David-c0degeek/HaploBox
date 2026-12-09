@@ -1,4 +1,6 @@
--- Quest sharing and team abandon.
+-- Quest pickup, sharing and team abandon.
+-- Pickup: a quest an NPC offers is accepted when QuestieDB knows it does not start for
+-- the whole group (setting pickupQuests; Shift skips; does nothing while Zygor is loaded).
 -- Sharing: quests this toon accepts are shared with the group (setting autoShareQuests),
 -- quests a team member shares are accepted, and a failed share plays a sound.
 -- Abandon a quest on the whole team. When the leader abandons a quest, a popup asks
@@ -12,8 +14,9 @@ local HB = HaploBox
 
 local M = HB.NewModule("quests", {
 	title = "Quests",
-	help = "Share quests with the team, accept shared ones, and abandon a quest on every toon.",
+	help = "Pick up quests from NPCs, share quests with the team, accept shared ones, and abandon a quest on every toon.",
 	defaults = {
+		pickupQuests        = true,     -- accept the quests NPCs offer
 		autoAcceptShared    = true,     -- accept quests that a team member shares
 		autoShareQuests     = "leader", -- "leader", "all" or "off"
 		askAbandonQuests    = true,     -- leader: abandoning a quest asks whether the followers abandon it too
@@ -23,6 +26,8 @@ local M = HB.NewModule("quests", {
 	},
 	options = {
 		quests = {
+			{ "pickupQuests", "toggle", "Accept quests from NPCs",
+				help = "Only quests the QuestieDB addon knows do not start for the whole group, such as escorts. Hold Shift to skip. Does nothing while Zygor is loaded." },
 			{ "autoAcceptShared", "toggle", "Accept quests shared by a team member" },
 			{ "autoShareQuests", "cycle", "Share quests I accept", choices = { "leader", "all", "off" },
 				text = { leader = "if I lead", all = "always", off = "never" } },
@@ -178,22 +183,110 @@ local function questFromPlayer()
 	return UnitExists("questnpc") and UnitIsPlayer("questnpc")
 end
 
-local function onQuestDetail()
-	if not questFromPlayer() then return end
-	-- Quests shared by a player are never shared back.
-	local id = GetQuestID and GetQuestID()
-	if id and id > 0 then suppressShareQuest, suppressUntil = id, GetTime() + 5 end
-	-- only quests from the team; a quest from anyone else stays open to decide
-	if not (HB.db.autoAcceptShared and HB.IsTeamName(HB.UnitIdent("questnpc"))) then return end
-	-- only a quest known not to start for the whole group: an escort waits for the team
+-- ---------------------------------------------------------------- pickup
+local ZYGOR = "ZygorGuidesViewerForever"
+local zygorSaid = false
+local opened = {}     -- quest IDs pickup opened in this visit to an NPC: each is tried once
+local leftSaid = {}   -- quest IDs already reported as left to the player
+
+-- true only when the game's quest predicate answers no; these older calls answer nil
+-- or false for no, and a failed or missing call is not known
+local function gameSaysNo(fn)
+	if type(fn) ~= "function" then return false end
+	local ok, yes = pcall(fn)
+	return ok and (yes == nil or yes == false)
+end
+
+-- true when pickup may act now: Zygor must be known not loaded or loading
+local function pickupOn()
+	if not HB.db.pickupQuests or IsShiftKeyDown() then return false end
+	local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
+	local ok, loading = false, nil
+	if type(isLoaded) == "function" then ok, loading = pcall(isLoaded, ZYGOR) end
+	if ok and loading == false then return true end
+	if not zygorSaid then
+		zygorSaid = true
+		HB.print("quest pickup does nothing while Zygor is loaded (or the game cannot say whether it is)")
+	end
+	return false
+end
+
+-- Accepts the open quest offer when it is known not to start for the whole group (an
+-- escort waits for the team); anything else stays open for the player. hide: close the
+-- quest window after accepting.
+local function takeOffer(id, hide)
 	local group = HB.QuestDB.StartsForGroup(id)
 	if group == false then
 		AcceptQuest()
-		HideUIPanel(QuestFrame)
-	elseif group then
+		if hide then HideUIPanel(QuestFrame) end
+		return
+	end
+	local key = id or 0
+	if leftSaid[key] then return end
+	leftSaid[key] = true
+	if group then
 		HB.print("this quest starts for the whole group (an escort): accept it yourself when the team is ready")
 	else
-		HB.print("this shared quest is left to you: without QuestieDB's record for it, HaploBox cannot tell whether it starts for the whole group")
+		HB.print("this quest is left to you: without QuestieDB's record for it, HaploBox cannot tell whether it starts for the whole group")
+	end
+end
+
+-- true when pickup opens this offered quest: not tried yet and known safe to take
+local function opens(id)
+	if type(id) ~= "number" or opened[id] or HB.QuestDB.StartsForGroup(id) ~= false then return false end
+	opened[id] = true
+	return true
+end
+
+-- The visit to the NPC ends when the quest window closes or the gossip closes without
+-- going on to a quest; the next visit may try its quests again.
+local function onQuestFinished() opened = {} end
+local function onGossipClosed(continuing)
+	if continuing ~= true then opened = {} end
+end
+
+local function onQuestGreeting()
+	if not pickupOn() then return end
+	local ok, n = pcall(GetNumAvailableQuests)
+	for i = 1, ok and tonumber(n) or 0 do
+		local okInfo, _, _, _, _, id = pcall(GetAvailableQuestInfo, i)
+		if okInfo and opens(id) then
+			SelectAvailableQuest(i)
+			return
+		end
+	end
+end
+
+local function onGossipShow()
+	if not (pickupOn() and C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return end
+	local ok, list = pcall(C_GossipInfo.GetAvailableQuests)
+	if not ok or type(list) ~= "table" then return end
+	for _, q in ipairs(list) do
+		if type(q) == "table" and opens(q.questID) then
+			C_GossipInfo.SelectAvailableQuest(q.questID)
+			return
+		end
+	end
+end
+
+-- true for an ordinary quest offer from an NPC: not one an item starts, not from the
+-- adventure map, not an automatic or a PvP quest (those keep the game's own handling)
+local function npcOffer(startItemID)
+	return UnitExists("questnpc") and not UnitIsPlayer("questnpc")
+		and (startItemID == nil or startItemID == 0)
+		and gameSaysNo(QuestIsFromAdventureMap) and gameSaysNo(QuestGetAutoAccept)
+		and gameSaysNo(QuestFlagsPVP)
+end
+
+local function onQuestDetail(startItemID)
+	local id = GetQuestID and GetQuestID()
+	if questFromPlayer() then
+		-- Quests shared by a player are never shared back.
+		if id and id > 0 then suppressShareQuest, suppressUntil = id, GetTime() + 5 end
+		-- only quests from the team; a quest from anyone else stays open to decide
+		if HB.db.autoAcceptShared and HB.IsTeamName(HB.UnitIdent("questnpc")) then takeOffer(id, true) end
+	elseif npcOffer(startItemID) and pickupOn() then
+		takeOffer(id, false)
 	end
 end
 
@@ -308,6 +401,10 @@ function M:OnEnable()
 	self:RegisterComm("A", onAccepted)
 	self:RegisterSlash("share", shareAll, "- share every quest in your log with the group")
 	self:RegisterEvent("QUEST_DETAIL", onQuestDetail)
+	self:RegisterEvent("QUEST_GREETING", onQuestGreeting)
+	self:RegisterEvent("GOSSIP_SHOW", onGossipShow)
+	self:RegisterEvent("QUEST_FINISHED", onQuestFinished)
+	self:RegisterEvent("GOSSIP_CLOSED", onGossipClosed)
 	self:RegisterEvent("QUEST_ACCEPTED", onQuestAccepted)
 	self:RegisterEvent("CHAT_MSG_SYSTEM", onSystem)
 		for _, g in ipairs(QUEST_SHARE_ERRORS) do

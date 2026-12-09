@@ -3,7 +3,7 @@
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
 | 00.9 | product-owner | Answer the scope questions below (research.md §8) and the backlog questions; carry the R006 deferral forward or pull it in. | 00 | DONE 2026-12-09: answers in Questing-Plan.md D001, D002 and D004 | |
-| 01.5 | product-owner | In game: pickup at an NPC, Shift skips, the leader's pickup reaches the followers and they accept it; an escort offer is left alone; with Zygor loaded the part stays passive. | 01 | OPEN | |
+| 01.5 | product-owner | In game: pickup at an NPC, Shift skips, the leader's pickup reaches the followers and they accept it; an escort offer is left alone; with Zygor loaded the part stays passive; an offer left open (Shift held), then a step back to the greeting, is not opened again, and talking to the NPC again opens it. | 01 | OPEN | |
 | 02.5 | product-owner | In game with an escort: let the followers log the prompt; then (a) type the control probe word on one follower with its prompt open, and (b) with another follower's prompt open, type the leader probe word on the leader without touching that follower. Each accepts that quest. Report what each logged (accepted, refused or blocked) and whether each follower joined. | 02 | OPEN | |
 | 02.7 | product-owner | In game: an escort with the team: readiness shows right, the escort starts with every toon on it. | 02 | OPEN | |
 | 03.2 | product-owner | In game: the tracker follows the quest log and the team's progress, in and out of combat, no blocked action. | 03 | OPEN | |

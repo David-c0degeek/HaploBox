@@ -73,7 +73,11 @@ C_QuestLog = {
 }
 function QuestLogPushQuest(i) W.pushes = W.pushes or {} W.pushes[#W.pushes + 1] = { n = 1, index = i } end
 UISpecialFrames = {}   -- frames Esc closes
-C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Version" and "test" or nil end }
+-- W.addonsLoaded: names of other addons that are loaded
+C_AddOns = {
+	GetAddOnMetadata = function(_, field) return field == "Version" and "test" or nil end,
+	IsAddOnLoaded = function(n) return W.addonsLoaded ~= nil and W.addonsLoaded[n] == true end,
+}
 
 -- units
 local function unitName(u)
@@ -94,7 +98,8 @@ function UnitName(u)
 	if base and realm ~= W.realm then return base, realm end
 	return base or n, nil
 end
-function UnitIsPlayer() return true end
+-- W.questFromNpc: the quest giver ("questnpc") is an NPC
+function UnitIsPlayer(u) return not (u == "questnpc" and W.questFromNpc) end
 function UnitIsUnit(a, b) return unitName(a) == unitName(b) end
 function UnitInParty() return true end
 function UnitInRaid() return nil end
@@ -1190,6 +1195,16 @@ function AcceptGroup() W.accepted = W.accepted + 1 end
 function AcceptQuest() W.questAccepted = W.questAccepted + 1 end
 function HideUIPanel() end
 function GetQuestID() return 42 end
+-- a quest greeting panel: W.greeting lists the offered quest IDs; W.greetPicks the
+-- indexes picked
+W.greeting, W.greetPicks = {}, {}
+function GetNumAvailableQuests() return #W.greeting end
+function GetAvailableQuestInfo(i) return false, 0, false, false, W.greeting[i] end
+function SelectAvailableQuest(i) W.greetPicks[#W.greetPicks + 1] = i end
+-- the open quest offer: W.questPvP, W.questAuto, W.questFromMap
+function QuestFlagsPVP() return W.questPvP == true end
+function QuestGetAutoAccept() return W.questAuto == true end
+function QuestIsFromAdventureMap() return W.questFromMap == true end
 -- The installed QuestieDB (LibQuestieDB): flags maps a quest ID to its questFlags (a
 -- quest not in it has no record); contractOk false refuses every contract.
 function questieDB(flags, contractOk)

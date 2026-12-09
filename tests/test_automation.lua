@@ -102,6 +102,118 @@ test("a shared quest HaploBox cannot classify is left to the player", function()
 	eq(select(1, sharedByLeader()), 1, "a mask without group flags: accepted")
 end)
 
+-- ---------------------------------------------------------------- pickup
+local function npcOffer(settings, startItemID)
+	W.me = "Haplo"
+	login(settings or {}, standardTeam("Haplo"))
+	W.questnpc, W.questFromNpc = "Marshal Dughan", true
+	W.printed = {}
+	fire("QUEST_DETAIL", startItemID)
+	return W.questAccepted, table.concat(W.printed, "\n")
+end
+
+test("pickup accepts an NPC's quest that QuestieDB knows does not start for the group", function()
+	questieDB({ [42] = 8 })
+	eq(select(1, npcOffer()), 1, "accepted")
+end)
+
+test("pickup leaves item-started, PvP, automatic and map offers to the game", function()
+	questieDB({ [42] = 8 })
+	eq(select(1, npcOffer(nil, 1307)), 0, "started by an item")
+	W.questPvP = true
+	eq(select(1, npcOffer()), 0, "PvP quest: the game asks first")
+	W.questPvP, W.questAuto = false, true
+	eq(select(1, npcOffer()), 0, "automatic quest")
+	W.questAuto, W.questFromMap = false, true
+	eq(select(1, npcOffer()), 0, "from the adventure map")
+	W.questFromMap = false
+	W.questnpc = nil
+	W.printed = {}
+	fire("QUEST_DETAIL")
+	eq(W.questAccepted, 0, "no quest giver")
+	QuestFlagsPVP = nil
+	eq(select(1, npcOffer()), 0, "the PvP check is missing: not known")
+end)
+
+test("pickup leaves escorts and unknown quests to the player, and says so once", function()
+	questieDB({ [42] = 2 })
+	local n, said = npcOffer()
+	eq(n, 0, "escort: not accepted")
+	assert(said:find("starts for the whole group"), said)
+	W.printed = {}
+	fire("QUEST_DETAIL")
+	eq(#W.printed, 0, "said once")
+	questieDB({})
+	eq(select(1, npcOffer()), 0, "no record: not accepted")
+end)
+
+test("pickup: Shift skips, the switch turns it off, Zygor loaded keeps it passive", function()
+	questieDB({ [42] = 8 })
+	W.shift = true
+	eq(select(1, npcOffer()), 0, "Shift held")
+	W.shift = false
+	eq(select(1, npcOffer({ pickupQuests = false })), 0, "switched off")
+	W.addonsLoaded = { ZygorGuidesViewerForever = true }
+	local n, said = npcOffer()
+	eq(n, 0, "Zygor loaded")
+	assert(said:find("Zygor"), said)
+	eq(npcOffer() and #W.printed, 0, "Zygor said once")
+	W.addonsLoaded = nil
+	C_AddOns.IsAddOnLoaded = function() error("not now") end
+	eq(select(1, npcOffer()), 0, "the load state cannot be read: not known")
+	C_AddOns.IsAddOnLoaded = function() end
+	eq(select(1, npcOffer()), 0, "no answer: not known")
+end)
+
+test("pickup opens a safe quest from a greeting or gossip panel, each once", function()
+	questieDB({ [5] = 2, [6] = 8, [7] = 8 })
+	W.me = "Haplo"
+	login({}, standardTeam("Haplo"))
+	W.greeting = { 5, 6 }
+	fire("QUEST_GREETING")
+	eq(table.concat(W.greetPicks, ","), "2", "the escort is skipped, the safe quest opened")
+	fire("QUEST_GREETING")
+	eq(#W.greetPicks, 1, "not opened twice")
+	local picked = {}
+	C_GossipInfo = {
+		GetAvailableQuests = function() return { { questID = 5 }, { questID = 9 }, { questID = 7 } } end,
+		SelectAvailableQuest = function(id) picked[#picked + 1] = id end,
+	}
+	fire("GOSSIP_SHOW")
+	eq(table.concat(picked, ","), "7", "gossip: escort and unknown skipped")
+	W.shift = true
+	W.greeting = { 8 }
+	questieDB({ [8] = 8 })
+	fire("QUEST_GREETING")
+	eq(#W.greetPicks, 1, "Shift: an untried safe quest is not opened")
+end)
+
+test("pickup does not reopen a refused quest in the same visit, and tries again on the next", function()
+	questieDB({ [6] = 8 })
+	W.me = "Haplo"
+	login({}, standardTeam("Haplo"))
+	W.greeting = { 6 }
+	fire("QUEST_GREETING")
+	eq(#W.greetPicks, 1, "opened")
+	W.shift = true                  -- the offer is shown but not taken
+	fire("QUEST_DETAIL")
+	W.shift = false
+	fire("QUEST_GREETING")          -- the player steps back to the greeting
+	eq(#W.greetPicks, 1, "same visit: not reopened")
+	advance(30)
+	fire("QUEST_GREETING")          -- slowly
+	eq(#W.greetPicks, 1, "same visit, much later: not reopened")
+	fire("GOSSIP_CLOSED", true)     -- gossip going on to a quest: the visit goes on
+	fire("QUEST_GREETING")
+	eq(#W.greetPicks, 1, "gossip went on to a quest: not reopened")
+	fire("QUEST_FINISHED")          -- the quest window closes: the visit ends
+	fire("QUEST_GREETING")          -- a new visit, at once
+	eq(#W.greetPicks, 2, "next visit: tried again")
+	fire("GOSSIP_CLOSED", false)    -- a visit that ends at the gossip
+	fire("QUEST_GREETING")
+	eq(#W.greetPicks, 3, "after the gossip closed: tried again")
+end)
+
 -- ---------------------------------------------------------------- leave with the leader
 test("leaving a group resets the leader-present flag", function()
 	W.me = "Elya"
