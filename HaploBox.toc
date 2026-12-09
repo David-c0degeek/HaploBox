@@ -33,6 +33,8 @@ Chat.lua
 Vendor.lua
 Interface.lua
 WorldMap.lua
+MapPinProbe.lua
+MapPinProbe.xml
 Loadout.lua
 Indicators.lua
 Auras.lua

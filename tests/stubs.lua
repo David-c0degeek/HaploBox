@@ -944,6 +944,15 @@ end
 -- a hovered button's command is W.keybindCommand, a mouse button it passed on
 -- W.keybindButton; fireRegistry(event) runs the EventRegistry callbacks.
 function KeybindFrames_InQuickKeybindMode() return W.quickKeybind == true end
+function CreateFromMixins(...) return Mixin({}, ...) end
+-- The map canvas's provider base, as Forever's (Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua)
+MapCanvasDataProviderMixin = {
+	OnAdded = function(self, map) self.owningMap = map end,
+	OnRemoved = function(self) self.owningMap = nil end,
+	RemoveAllData = function() end,
+	RefreshAllData = function() end,
+	GetMap = function(self) return self.owningMap end,
+}
 function Mixin(o, ...)
 	for _, m in ipairs({ ... }) do for k, v in pairs(m) do o[k] = v end end
 	return o
