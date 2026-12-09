@@ -921,19 +921,7 @@ local function buildBar()
 	bar:SetSize(5 + 34 * slots + 1, 40)
 	bar:Hide()
 	HB.Unlock.PlaceWindow(bar)
-	HB.Unlock.Register("bagbar", {
-		title = "Bag bar",
-		frame = function() return bar end,
-		place = function(left, top)
-			HB.layout.bagBarPos = { left, top }
-			HB.Unlock.PlaceWindow(bar)
-		end,
-		reset = function()
-			HB.layout.bagBarPos = nil
-			HB.Unlock.PlaceWindow(bar)
-		end,
-		keys = { "bagBarPos" },
-		apply = function() HB.Unlock.PlaceWindow(bar) end,
+	HB.Unlock.Register("bagbar", HB.Unlock.CornerElement("Bag bar", "bagBarPos", function() return bar end, {
 		preview = function(on)
 			-- switched off, only its mover shows: it can be placed before it is switched on
 			if on and barOn() then
@@ -945,7 +933,7 @@ local function buildBar()
 				bar:Hide()
 			end
 		end,
-	})
+	}))
 end
 
 -- the setting applied: the game's bar put away or given back, ours hidden when off, and
@@ -1060,6 +1048,10 @@ function M:OnEnable()
 	end)
 	HB.BagBarOn = barOn
 	HB.UpdateBagBar = applyBar
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^bag") and key ~= "bagFullAlert" then HB.RefreshBagWindows() end
+		if key == "bagBar" then HB.UpdateBagBar() end
+	end)
 	self:RegisterSlash("bagbar", HB.ToggleBagBar, "- show or hide the bag bar (to change bags)")
 	buildBar()
 	applyBar()

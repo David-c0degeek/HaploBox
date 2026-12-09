@@ -66,12 +66,6 @@ local function allowed()
 	return true
 end
 
-local function idList(s)
-	local out = {}
-	for id in tostring(s or ""):gmatch("%d+") do out[tonumber(id)] = true end
-	return out
-end
-
 local function instanceId()
 	if not GetInstanceInfo then return nil end
 	local ok, _, _, _, _, _, _, _, id = pcall(GetInstanceInfo)
@@ -80,11 +74,11 @@ end
 
 -- the spells to warn about here: { [spellID] = entry }
 local function wanted()
-	local out, ignore = {}, idList(HB.db.hazardIgnore)
+	local out, ignore = {}, HB.IdSet(HB.db.hazardIgnore)
 	for id, e in pairs(HAZARDS[0] or {}) do out[id] = e end
 	local here = instanceId()
 	if here and here ~= 0 then for id, e in pairs(HAZARDS[here] or {}) do out[id] = e end end
-	for id in pairs(idList(HB.db.hazardAdd)) do out[id] = out[id] or {} end
+	for id in pairs(HB.IdSet(HB.db.hazardAdd)) do out[id] = out[id] or {} end
 	for id in pairs(ignore) do out[id] = nil end
 	return out
 end
@@ -210,7 +204,7 @@ end
 -- never cut short and the other one not changed alone. Returns true when saved.
 local function setId(id, add, ignore)
 	local function text(key, on)
-		local list = idList(HB.db[key])
+		local list = HB.IdSet(HB.db[key])
 		list[id] = on or nil
 		local ids = {}
 		for n in pairs(list) do ids[#ids + 1] = n end
@@ -266,6 +260,9 @@ local function command(rest)
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^hazard") then HB.RefreshHazards() end
+	end)
 	for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED" }) do
 		self:RegisterEvent(e, refresh)
 	end

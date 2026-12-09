@@ -51,23 +51,27 @@ function U.PlaceWindow(w)
 	end
 end
 
--- its unlock element (shown while unlocked when hidden)
-local function windowElement(w, label)
-	return {
-		title = label,
-		frame = function() return w end,
-		place = function(left, top)
-			HB.layout[w.posKey] = { left, top }
-			U.PlaceWindow(w)
-		end,
-		reset = function() HB.layout[w.posKey] = nil U.PlaceWindow(w) end,
-		keys = { w.posKey },
-		apply = function() U.PlaceWindow(w) end,
+-- The unlock element of a frame kept at a saved corner (its posKey and defaultPoint, as
+-- PlaceWindow reads them); get() returns the frame, nil while it is not built. The
+-- default preview shows a hidden frame while unlocked; extra's fields replace defaults.
+function U.CornerElement(title, posKey, get, extra)
+	local function put() local f = get() if f then U.PlaceWindow(f) end end
+	local el = {
+		title = title,
+		frame = get,
+		place = function(left, top) HB.layout[posKey] = { left, top } put() end,
+		reset = function() HB.layout[posKey] = nil put() end,
+		keys = { posKey },
+		apply = put,
 		preview = function(on)
+			local w = get()
+			if not w then return end
 			if on then w.previewing = not w:IsShown() w:Show()
 			elseif w.previewing then w.previewing = nil w:Hide() end
 		end,
 	}
+	for k, v in pairs(extra or {}) do el[k] = v end
+	return el
 end
 
 -- Drag frame by handle (the frame itself, or its title) outside unlock mode too; the drop
@@ -124,7 +128,7 @@ function U.Window(name, opts)
 		if opts.onShow then opts.onShow(self) end
 	end)
 	if UISpecialFrames then table.insert(UISpecialFrames, name) end
-	U.Register(opts.id, windowElement(w, opts.label or opts.title))
+	U.Register(opts.id, U.CornerElement(opts.label or opts.title, w.posKey, function() return w end))
 	U.DragBy(w, w, opts.id)
 	return w
 end

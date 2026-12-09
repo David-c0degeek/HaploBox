@@ -313,6 +313,9 @@ function HB.StopHealAnnouncements()
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key, value)
+		if key == "teamSendHeals" and not value then HB.StopHealAnnouncements() end
+	end)
 	self:RegisterComm("I", onIncomingHeal)
 	-- never COMBAT_LOG_EVENT_UNFILTERED: WoW Forever forbids it to addons
 	for _, e in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_SUCCEEDED",

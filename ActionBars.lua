@@ -672,6 +672,9 @@ local function element(def)
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^ab") then HB.UpdateActionBars() end
+	end)
 	HB.UpdateActionBars = apply
 	petBattle = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent, "SecureHandlerStateTemplate")
 	petBattle:SetAttribute("_onstate-battle", PET_BATTLE_SNIPPET)

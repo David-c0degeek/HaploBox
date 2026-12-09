@@ -660,6 +660,9 @@ end
 HB.Test.TradeState = function() return trade end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key == "tradeFill" or key == "tradeAutoFill" then HB.RevalidateTrade() end
+	end)
 	HB.SupplyCounts = counts
 	self:RegisterEvent("TRADE_SHOW", onTradeShow)
 	self:RegisterEvent("TRADE_CLOSED", onTradeClosed)

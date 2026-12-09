@@ -148,10 +148,8 @@ local function build(def)
 		b:SetFrameLevel(b:GetFrameLevel() + 1)
 		b.back:SetParent(b.rested)
 	end
-	b.text = b:CreateFontString(nil, "OVERLAY")
+	b.text = HB.Style.Text(b, 10)
 	b.text:SetPoint("CENTER")
-	HB.Style.SetFont(b.text, 10, "OUTLINE")
-	b.text:SetTextColor(1, 1, 1)
 	b:EnableMouse(true)
 	b:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -196,6 +194,9 @@ end
 function HB.Test.DataBar(id) return bars[id] end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^db") then HB.UpdateDataBars() end
+	end)
 	for _, def in ipairs(BARS) do
 		build(def)
 		HB.Unlock.Register(def.id .. "bar", element(def))

@@ -140,6 +140,9 @@ local function element(def)
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^cb") then HB.UpdateCastBars() end
+	end)
 	-- the room a cast bar takes right under a unit frame (UnitFrames.lua puts the frame's
 	-- auras below it); 0 when none sits there
 	HB.CastBarUnder = function(id)

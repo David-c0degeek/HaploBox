@@ -555,6 +555,9 @@ local function command(rest)
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key == "clickBlizzard" then HB.ApplyClickCast() end
+	end)
 	list()
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if pending then apply() end end)
 	-- the game's click-binding window hides its highlights when it closes: check again

@@ -90,6 +90,9 @@ local function update(key)
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key == "uiLayout" or key == "hideErrors" or key == "cameraFar" then HB.UpdateInterface(key) end
+	end)
 	-- the layouts arrive with their first update at login; later updates (the
 	-- player's own switch among them) are left alone
 	local layoutsSeen = false

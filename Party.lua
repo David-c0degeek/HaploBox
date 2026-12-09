@@ -1602,7 +1602,20 @@ function onEvent(event, arg1, ...)
 	end
 end
 
+-- the settings that lay the team frame out again
+local FRAME_KEYS = {
+	teamFrame = true, partyFrameSolo = true, partyScale = true,
+	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
+	teamShowAmmo = true, teamFrameView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamShowHots = true,
+	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
+	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true, teamRaid = true,
+	teamShowSupplies = true, teamShowPets = true,
+}
+
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if FRAME_KEYS[key] then HB.LayoutPartyFrame() end
+	end)
 	self:RegisterCallback("StyleChanged", function() HB.RefreshPartyFrame() end)
 	self:RegisterCallback("ProfileChanged", function() HB.LayoutPartyFrame() end)  -- the view can follow the role
 	self:RegisterCallback("MainWindowChanged", function() HB.LayoutPartyFrame() end)  -- and the window

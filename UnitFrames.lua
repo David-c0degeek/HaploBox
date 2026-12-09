@@ -542,6 +542,9 @@ local function totTick()
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^uf") then HB.UpdateUnitFrames() end
+	end)
 	auraSize()   -- fixes the icon size for this session
 	HB.UpdateUnitFrames = apply   -- setting changes reach the frames only while the part runs
 	-- the frame shown for a unit (id: "target", ...), nil while it is off

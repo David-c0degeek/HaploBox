@@ -717,6 +717,10 @@ local function nodesCommand(rest)
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key, value)
+		if key == "nodeShare" and not value then HB.ClearNodeQueue() end
+		if key:match("^node") then HB.RefreshNodePins() end
+	end)
 	self:RegisterComm("N", onNodeReport)
 	self:RegisterSlash("nodes", nodesCommand, "[clear] - gathering nodes the followers found (not yet checked in the game)")
 	for _, e in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",

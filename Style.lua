@@ -170,6 +170,15 @@ function S.SetFont(fs, size, flags, kind)
 	setFace(fs, S.Font(kind), size, flags)
 end
 
+-- an outlined text on parent (white unless a colour { r, g, b } is given)
+function S.Text(parent, size, colour)
+	local fs = parent:CreateFontString(nil, "OVERLAY")
+	S.SetFont(fs, size, "OUTLINE")
+	colour = colour or { 1, 1, 1 }
+	fs:SetTextColor(colour[1], colour[2], colour[3])
+	return fs
+end
+
 -- Back to a shared font object. The game keeps a size set with SetFont over a
 -- SetFontObject to the object the string already has, so the object's font is copied
 -- onto the string too, and S.Apply copies it again after a style change.

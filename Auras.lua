@@ -356,24 +356,13 @@ HB.Test.AuraOverview = function(kind) return overviews[kind] end
 
 -- unlock mode: one mover per window
 local function unlockElement(kind)
-	return {
-		title = kind == "buffs" and "Team buffs" or "Team debuffs",
-		frame = function() return overviews[kind] end,
-		place = function(left, top)
-			HB.layout[POS_KEY[kind]] = { left, top }
-			if overviews[kind] then place(overviews[kind]) end
-		end,
-		reset = function()
-			HB.layout[POS_KEY[kind]] = nil
-			if overviews[kind] then place(overviews[kind]) end
-		end,
-		keys = { POS_KEY[kind] },
-		apply = function() if overviews[kind] then place(overviews[kind]) end end,
-		preview = function(on)
-			previewing = on
-			HB.RefreshAuraOverviews()
-		end,
-	}
+	return HB.Unlock.CornerElement(kind == "buffs" and "Team buffs" or "Team debuffs", POS_KEY[kind],
+		function() return overviews[kind] end, {
+			preview = function(on)
+				previewing = on
+				HB.RefreshAuraOverviews()
+			end,
+		})
 end
 table.insert(HB.RowHooks.enable, function(team)
 	HB.Unlock.Register("buffs", unlockElement("buffs"))

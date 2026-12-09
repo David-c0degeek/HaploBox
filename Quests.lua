@@ -97,7 +97,7 @@ local function capture()
 	local ok, id = pcall(C_QuestLog.GetAbandonQuest)
 	if not ok or type(id) ~= "number" or id == 0 then return end
 	local okTitle, title = pcall(C_QuestLog.GetTitleForQuestID, id)
-	if okTitle and type(title) == "string" and title ~= "" then captured = { id = id, title = title } end
+	if okTitle and HB.Str(title) then captured = { id = id, title = title } end
 end
 
 local function sendAbandon(q)
@@ -202,8 +202,7 @@ end
 
 local function questTitle(questID)
 	local ok, t = pcall(C_QuestLog.GetTitleForQuestID, questID)
-	if ok and type(t) == "string" and t ~= "" then return t end
-	return "quest " .. tostring(questID)
+	return ok and HB.Str(t) or "quest " .. tostring(questID)
 end
 
 -- Share one quest with the party: push it by its log index, as the game's own share

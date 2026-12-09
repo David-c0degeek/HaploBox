@@ -452,20 +452,16 @@ local function build()
 	clock = CreateFrame("Button", nil, over)
 	clock:SetSize(50, 18)
 	clock:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 4, -4)
-	clock.text = clock:CreateFontString(nil, "OVERLAY")
+	clock.text = HB.Style.Text(clock, 14)
 	clock.text:SetPoint("LEFT")
-	HB.Style.SetFont(clock.text, 14, "OUTLINE")
-	clock.text:SetTextColor(1, 1, 1)
 	clock:SetScript("OnClick", function() if TimeManager_Toggle then TimeManager_Toggle() end end)
 	local elapsed = 0
 	over:SetScript("OnUpdate", function(_, dt)
 		elapsed = elapsed + dt
 		if elapsed >= TICK then elapsed = 0 tick() end
 	end)
-	coords = over:CreateFontString(nil, "OVERLAY")
+	coords = HB.Style.Text(over, 12)
 	coords:SetPoint("BOTTOM", Minimap, "BOTTOM", 0, 6)
-	HB.Style.SetFont(coords, 12, "OUTLINE")
-	coords:SetTextColor(1, 1, 1)
 	-- the strip down the right side, the map's border round it too
 	for _, s in ipairs({ "left", "right" }) do
 		edges[s] = CreateFrame("Frame", nil, holder)
@@ -475,10 +471,9 @@ local function build()
 	system:SetPoint("TOPRIGHT")
 	system:SetPoint("BOTTOMRIGHT")
 	HB.Style.Border(system, "bg", "border")
-	zone = over:CreateFontString(nil, "OVERLAY")
+	zone = HB.Style.Text(over, 12)
 	zone:SetPoint("TOP", Minimap, "TOP", 0, -6)
 	zone:SetWordWrap(false)
-	HB.Style.SetFont(zone, 12, "OUTLINE")
 	-- the row under the map, inside the frame's border
 	info = CreateFrame("Frame", nil, holder)
 	info:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT")
@@ -488,11 +483,9 @@ local function build()
 		mmInfoDurability = function() if ToggleCharacter then ToggleCharacter("PaperDollFrame") end end }
 	for _, i in ipairs(INFO) do
 		local cell = CreateFrame("Button", nil, info)
-		cell.text = cell:CreateFontString(nil, "OVERLAY")
+		cell.text = HB.Style.Text(cell, 11)
 		cell.text:SetPoint("CENTER")
 		cell.text:SetWordWrap(false)
-		HB.Style.SetFont(cell.text, 11, "OUTLINE")
-		cell.text:SetTextColor(1, 1, 1)
 		if clicks[i.key] then cell:SetScript("OnClick", clicks[i.key]) end
 		cell:SetScript("OnEnter", function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -596,6 +589,9 @@ function M:OnEnable()
 		self:RegisterEvent(e, repaint)
 	end
 	HB.UpdateMinimap = apply   -- setting changes reach the minimap only while the part runs
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^mm") then HB.UpdateMinimap() end
+	end)
 	HB.MinimapClickThrough = function() return gathering ~= nil end
 	HB.MinimapStack = {}
 	-- what sits beside the minimap lines up on these, once the map is in the HaploBox frame

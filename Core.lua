@@ -86,6 +86,13 @@ local function str(v)
 	return v
 end
 
+-- the numbers in a text ("123, 456") as a set { [123] = true, [456] = true }
+function HB.IdSet(s)
+	local out = {}
+	for id in tostring(s or ""):gmatch("%d+") do out[tonumber(id)] = true end
+	return out
+end
+
 -- a text without its leading and trailing spaces
 local function trim(s) return (s:match("^%s*(.-)%s*$")) end
 HB.Trim = trim
@@ -590,6 +597,8 @@ local enableModules  -- the module registry below fills this in
 -- with RegisterCallback. FollowChanged(sender, "S" or "X"): a team member started
 -- or stopped following (not the answers to F|?). StatsChanged(name, new, old).
 -- StyleChanged(): the player picked another font or accent (HB.Style).
+-- SettingChanged(key, value): a setting was changed, by hand or by a profile switch; each
+-- part acts on its own keys (HB.OptionEffects).
 local callbacks = {}
 local function notify(name, ...)
 	for _, fn in ipairs(callbacks[name] or {}) do
@@ -1763,15 +1772,6 @@ BINDING_NAME_HAPLOBOX_GATHER_MAP = "Gatherer map: show or hide (not on the main 
 -- quick settings popup and the slash commands. It checks the value, saves it, applies
 -- it and refreshes whatever settings view is open. Returns the saved value, or nil
 -- when the value was refused. Team frame changes made in combat apply after combat.
-local FRAME_KEYS = {
-	teamFrame = true, partyFrameSolo = true, partyScale = true,
-	teamClassColors = true, teamShowXP = true, teamShowGold = true, teamShowBags = true, teamShowBuffs = true,
-	teamShowAmmo = true, teamFrameView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamShowHots = true,
-	teamHotNames = true, teamRequiredBuffs = true, teamBuffOverview = true, teamDebuffOverview = true,
-	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true, teamRaid = true,
-	teamShowSupplies = true, teamShowPets = true,
-}
-
 -- a value a setting may take, cleaned (trimmed, rounded), or nil
 function HB.CheckOption(key, value)
 	local default = DEFAULTS[key]
@@ -1794,40 +1794,16 @@ function HB.CheckOption(key, value)
 	return value
 end
 
--- what a changed setting does at once (also after a profile switch)
+-- What a changed setting does at once (also after a profile switch): the core's own
+-- settings here, then every running part hears SettingChanged(key, value) and acts on
+-- its own keys.
 function HB.OptionEffects(key, value)
-	if FRAME_KEYS[key] and HB.LayoutPartyFrame then
-		HB.LayoutPartyFrame()
-	end
-	if key == "hideQuestTracker" and HB.ApplyQuestTracker then HB.ApplyQuestTracker() end
 	if (key == "styleFont" or key == "styleAccent") and HB.Style then
 		HB.Style.Apply()
 		notify("StyleChanged")
 	end
-	if key == "autoFFA" and value and HB.ScheduleLootCheck then HB.ScheduleLootCheck(0.5) end
-	if key == "autoPartyRole" and value and HB.ApplyRoles then HB.ApplyRoles() end
-	if key == "teamSendHeals" and not value and HB.StopHealAnnouncements then HB.StopHealAnnouncements() end
-	if key == "nodeShare" and not value and HB.ClearNodeQueue then HB.ClearNodeQueue() end
-	if key == "castAssist" and HB.UpdateCastButtons then HB.UpdateCastButtons() end
-	if key == "clickBlizzard" and HB.ApplyClickCast then HB.ApplyClickCast() end
-	if (key == "dispelRows" or key == "decurseBar" or key == "decurseVertical" or key == "decurseSize" or key == "decurseStopCast") and HB.UpdateDispels then HB.UpdateDispels() end
-	if key == "leadButton" and HB.UpdateLeadButton then HB.UpdateLeadButton() end
-	if key:match("^bag") and key ~= "bagFullAlert" and HB.RefreshBagWindows then HB.RefreshBagWindows() end
-	if key == "bagBar" and HB.UpdateBagBar then HB.UpdateBagBar() end
-	if (key == "tradeFill" or key == "tradeAutoFill") and HB.RevalidateTrade then HB.RevalidateTrade() end
-	if key:match("^hazard") and HB.RefreshHazards then HB.RefreshHazards() end
-	if key:match("^node") and HB.RefreshNodePins then HB.RefreshNodePins() end
-	if key:match("^meter") and HB.UpdateMeters then HB.UpdateMeters() end
-	if key:match("^uf") and HB.UpdateUnitFrames then HB.UpdateUnitFrames() end
-	if key:match("^buffs") and HB.UpdateBuffs then HB.UpdateBuffs() end
-	if key:match("^mb") and HB.UpdateButtonBag then HB.UpdateButtonBag() end
-	if key:match("^db") and HB.UpdateDataBars then HB.UpdateDataBars() end
-	if key:match("^chat") and HB.UpdateChat then HB.UpdateChat() end
-	if key:match("^ab") and HB.UpdateActionBars then HB.UpdateActionBars() end
-	if key:match("^cb") and HB.UpdateCastBars then HB.UpdateCastBars() end
-	if key:match("^mm") and HB.UpdateMinimap then HB.UpdateMinimap() end
-	if (key == "uiLayout" or key == "hideErrors" or key == "cameraFar") and HB.UpdateInterface then HB.UpdateInterface(key) end
-	if key:match("^wm") and HB.UpdateWorldMap then HB.UpdateWorldMap(key) end
+	if key == "autoPartyRole" and value then HB.ApplyRoles() end
+	notify("SettingChanged", key, value)
 end
 
 -- where a setting is kept: the layout in use for one that belongs to the window (the

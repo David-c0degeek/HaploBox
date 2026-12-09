@@ -228,7 +228,7 @@ test("a bad profile string is refused; bad values in it are left out", function(
 end)
 
 test("a switch does what each changed setting does when set by hand, and only for changed ones", function()
-	start({ teamSendHeals = true, nodeShare = true, castAssist = true })
+	start({ teamSendHeals = true, nodeShare = true, castAssist = true, modules = { nodes = true } })
 	P.New("Quiet")
 	HaploBoxDB.profiles.Quiet.teamSendHeals = false
 	HaploBoxDB.profiles.Quiet.nodeShare = false
@@ -240,6 +240,14 @@ test("a switch does what each changed setting does when set by hand, and only fo
 	eq(calls.ClearNodeQueue, 1, "node queue cleared")
 	eq(calls.ApplyRoles, nil, "unchanged setting: nothing")
 	eq(calls.UpdateCastButtons, 1, "the redraw only")
+end)
+
+test("a changed setting reaches only the parts that run", function()
+	start({ nodeShare = true, modules = { nodes = false } })
+	local calls = 0
+	HB.ClearNodeQueue = function() calls = calls + 1 end
+	HB.SetOption("nodeShare", false)
+	eq(calls, 0, "the gathering part is off: not asked")
 end)
 
 test("copying into or resetting the profile in use keeps the parts as they are", function()

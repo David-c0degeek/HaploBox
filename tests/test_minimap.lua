@@ -624,3 +624,16 @@ test("gatherer map: the key does nothing while the minimap part is off", functio
 	HB.ToggleGatherMap()
 	eq(Minimap:GetParent(), MinimapCluster, "left alone")
 end)
+
+test("a client without the game's minimap frame: the part makes nothing and its settings do nothing", function()
+	local cluster = MinimapCluster
+	MinimapCluster = nil
+	start({ debug = true, modules = { minimap = true } })
+	W.printed = {}
+	eq(HB.SetOption("mmClock", false), false, "the setting is saved")
+	local errors = 0
+	for _, l in ipairs(W.printed) do if tostring(l):find("SettingChanged") then errors = errors + 1 end end
+	eq(errors, 0, "no setting hook runs without the minimap")
+	eq(HaploBoxMinimap, nil, "nothing made")
+	MinimapCluster = cluster
+end)

@@ -745,6 +745,9 @@ local function unlockElement(i)
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^meter") then HB.UpdateMeters() end
+	end)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", update)
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED", update)
 	self:RegisterCallback("MainWindowChanged", update)   -- meters show in the main window

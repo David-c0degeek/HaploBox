@@ -290,22 +290,15 @@ local function onTakeTaxi(index)
 	check()
 end
 
-local function text(parent, size, colour)
-	local fs = parent:CreateFontString(nil, "OVERLAY")
-	HB.Style.SetFont(fs, size, "OUTLINE")
-	fs:SetTextColor(colour[1], colour[2], colour[3])
-	return fs
-end
-
 local function buildBar()
 	bar = CreateFrame("Frame", "HaploBoxFlightBar", UIParent)
 	bar.posKey, bar.defaultPoint = "flightBarPos", { "TOP", 0, -120 }
 	bar:SetSize(WIDTH, PAD + ROW + BAR_H + PAD)
 	bar:SetFrameStrata("MEDIUM")
 	HB.Style.Border(bar, nil, "border")
-	bar.dest = text(bar, 13, { 1, 1, 1 })
+	bar.dest = HB.Style.Text(bar, 13)
 	bar.dest:SetPoint("TOPLEFT", PAD, -PAD + 2)
-	bar.time = text(bar, 13, { 1, 1, 1 })
+	bar.time = HB.Style.Text(bar, 13)
 	bar.time:SetPoint("TOPRIGHT", -PAD, -PAD + 2)
 	bar.fill = Kit.Bar(bar, BAR_COLOUR, BACK)
 	bar.fill:SetPoint("TOPLEFT", PAD, -(PAD + ROW))
@@ -322,28 +315,17 @@ local function buildBar()
 	bar.stopIcon:SetDesaturated(true)
 	bar.stopIcon:SetSize(12, 12)
 	bar.stopIcon:SetPoint("TOPLEFT", PAD, -(PAD + ROW + BAR_H + 3))
-	bar.stop = text(bar, 11, STOP_COLOUR)
+	bar.stop = HB.Style.Text(bar, 11, STOP_COLOUR)
 	bar.stop:SetPoint("LEFT", bar.stopIcon, "RIGHT", 4, 0)
-	bar.stopTime = text(bar, 11, STOP_COLOUR)
+	bar.stopTime = HB.Style.Text(bar, 11, STOP_COLOUR)
 	bar.stopTime:SetPoint("TOPRIGHT", -PAD, -(PAD + ROW + BAR_H + 3))
 	bar:Hide()
 	paintBar()
 	HB.Unlock.PlaceWindow(bar)
-	HB.Unlock.Register("flightbar", {
-		title = "Flight timer",
-		frame = function() return bar end,
-		place = function(left, top)
-			HB.layout.flightBarPos = { left, top }
-			HB.Unlock.PlaceWindow(bar)
-		end,
-		reset = function()
-			HB.layout.flightBarPos = nil
-			HB.Unlock.PlaceWindow(bar)
-		end,
-		keys = { "flightBarPos" },
+	HB.Unlock.Register("flightbar", HB.Unlock.CornerElement("Flight timer", "flightBarPos", function() return bar end, {
 		apply = function() HB.Unlock.PlaceWindow(bar) paintBar() end,
 		preview = paintBar,
-	})
+	}))
 end
 
 function HB.Test.FlightBar() return bar end

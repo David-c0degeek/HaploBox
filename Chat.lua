@@ -433,6 +433,9 @@ function HB.Test.ChatScroll(f) return scrolls[f.ScrollBar] end
 function HB.Test.ChatOpenCopy(f) openCopy(f) end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^chat") then HB.UpdateChat() end
+	end)
 	self:RegisterEvent("UPDATE_CHAT_WINDOWS", applyAll)
 	self:RegisterEvent("UPDATE_FLOATING_CHAT_WINDOWS", applyAll)
 	-- the saved lines are taken on the first loading screen, so later ones find none

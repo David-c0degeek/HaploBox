@@ -479,6 +479,9 @@ M.unlock = {
 }
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key == "leadButton" then HB.UpdateLeadButton() end
+	end)
 	self:RegisterComm("H", onHandover)
 	self:RegisterSlash("lead", HB.TakeLead, "- take over as leader; the team keeps its order and roles")
 	self:RegisterSlash("controls", HB.PrintRoleControls, "- what the Follow leader, Assist leader and Follow healer keys do now")

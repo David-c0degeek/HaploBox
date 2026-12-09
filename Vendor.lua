@@ -25,12 +25,6 @@ local M = HB.NewModule("vendor", {
 local TICK = 0.2   -- one item sold per tick, as the game's own vendor clicks would
 local queue, session, pending, sold, earned = {}, 0, nil, 0, 0
 
-local function keepList()
-	local keep = {}
-	for id in tostring(HB.db.vendorKeep or ""):gmatch("%d+") do keep[tonumber(id)] = true end
-	return keep
-end
-
 -- the slot's item when it is a grey item worth selling now (not kept, not locked), else nil
 local function sellable(bag, slot, keep)
 	local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
@@ -47,7 +41,7 @@ end
 
 -- the grey items to sell, as { bag, slot, itemID }
 local function junk()
-	local out, keep = {}, keepList()
+	local out, keep = {}, HB.IdSet(HB.db.vendorKeep)
 	if not (C_Container and C_Container.GetContainerItemInfo) then return out end
 	for _, bag in ipairs(HB.BagContainers()) do
 		for slot = 1, HB.ContainerSlots(bag) or 0 do
@@ -84,7 +78,7 @@ local function sellNext(mine)
 		stopSelling()
 		return
 	end
-	local keep = keepList()
+	local keep = HB.IdSet(HB.db.vendorKeep)
 	while #queue > 0 do
 		local item = table.remove(queue, 1)
 		local info = sellable(item[1], item[2], keep)

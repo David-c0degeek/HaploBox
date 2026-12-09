@@ -188,25 +188,30 @@ end
 -- this character's own. HaploBox's faster loot pass marks its own calls itself. A
 -- question lives one frame. prompts: slot -> { session, mine }; rollPrompts: id -> { kind, mine }.
 -- A loot session ends when the loot window closes.
-local prompts, rollPrompts, lootOpen, lootSession, fastSlot = {}, {}, false, 0, nil
+local prompts, rollPrompts, lootSession, fastSlot = {}, {}, 0, nil
 local raised, raisedRoll       -- the question raised by the call still running
 local lastCall, lastRoll       -- the last finished call and its question
 
 -- ---------------------------------------------------------------- full bags and faster loot
--- A token for the open auto loot window, nil when none is open. A fast pass at
--- LOOT_READY makes it first (fromReady); the window's own auto LOOT_OPENED then keeps
--- that one, and any other open gets a new token (none when opened by hand), so an old
--- close never hits a new window or one the game opened for looting by hand.
+-- A token for the open loot window, nil when none is open; auto: opened by auto loot.
+-- A fast pass at LOOT_READY makes it first (fromReady); the window's own auto
+-- LOOT_OPENED then keeps that one, and any other open gets a new token, so an old close
+-- never hits a new window or one the game opened for looting by hand. Closing the
+-- window ends the loot session (the loot prompts belong to one session).
 local lootWindow
 local function onLootOpened(autoLoot)
 	local w = lootWindow
 	if autoLoot and w and w.fromReady and not w.opened then
 		w.opened = true
 	else
-		lootWindow = autoLoot and { opened = true } or nil
+		lootWindow = { opened = true, auto = autoLoot and true or false }
 	end
 end
-local function onLootClosed() lootWindow = nil end
+local function onLootClosed()
+	lootWindow = nil
+	lootSession = lootSession + 1
+	prompts = {}
+end
 
 -- Does auto loot apply now: the game's setting, turned around while its key is
 -- held. nil when either cannot be read.
@@ -225,8 +230,7 @@ local function onLootReady()
 	local now = GetTime()
 	if now - lastPass < FAST_GAP then return end
 	lastPass = now
-	if not lootWindow then lootWindow = { fromReady = true } end
-	lootOpen = true
+	if not lootWindow then lootWindow = { fromReady = true, auto = true } end
 	local ok, n = pcall(GetNumLootItems)
 	if not ok or type(n) ~= "number" then return end
 	for i = n, 1, -1 do
@@ -240,7 +244,7 @@ local function onLootReady()
 end
 local function onUIError(_, msg)
 	local w = lootWindow
-	if not (w and not w.closing and HB.db.closeLootWhenFull) then return end
+	if not (w and w.auto and not w.closing and HB.db.closeLootWhenFull) then return end
 	if HB.secret(msg) or type(msg) ~= "string" or type(ERR_INV_FULL) ~= "string" or msg ~= ERR_INV_FULL then return end
 	w.closing = true
 	-- a moment for the other slots of the same auto loot
@@ -265,7 +269,7 @@ local function onLootBind(slot)
 	C_Timer.After(0, function()
 		if prompts[slot] ~= p then return end
 		prompts[slot] = nil
-		if not (p.mine and HB.db.lootConfirm and lootOpen and p.session == lootSession) then return end
+		if not (p.mine and HB.db.lootConfirm and lootWindow and p.session == lootSession) then return end
 		ConfirmLootSlot(slot)
 		if StaticPopup_Hide then StaticPopup_Hide("LOOT_BIND", slot) end
 	end)
@@ -318,17 +322,15 @@ local function watchClicks()
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key, value)
+		if key == "autoFFA" and value then scheduleLootCheck(0.5) end
+	end)
 	self:RegisterEvent("LOOT_READY", onLootReady)
 	self:RegisterEvent("LOOT_BIND_CONFIRM", onLootBind)
 	self:RegisterEvent("CONFIRM_LOOT_ROLL", onLootRoll)
-	self:RegisterEvent("LOOT_OPENED", function() lootOpen = true end)
-	self:RegisterEvent("LOOT_CLOSED", function()
-		lootOpen, lootSession = false, lootSession + 1
-		prompts = {}
-	end)
-	watchClicks()
 	self:RegisterEvent("LOOT_OPENED", onLootOpened)
 	self:RegisterEvent("LOOT_CLOSED", onLootClosed)
+	watchClicks()
 	self:RegisterEvent("UI_ERROR_MESSAGE", onUIError)
 	self:RegisterSlash("ffa", function() setFFA(false) end, "- set free-for-all loot (group leader only); HaploBox then leaves it alone")
 	self:RegisterEvent("PARTY_LOOT_METHOD_CHANGED", onLootChange)

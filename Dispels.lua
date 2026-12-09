@@ -524,6 +524,10 @@ local function unlockElement()
 end
 
 function M:OnEnable()
+	self:RegisterCallback("SettingChanged", function(key)
+		if key == "dispelRows" or key == "decurseBar" or key == "decurseVertical" or key == "decurseSize"
+			or key == "decurseStopCast" then HB.UpdateDispels() end
+	end)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if pending then update() end end)
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", function()
 		if InCombatLockdown() then checkAll() else update() end

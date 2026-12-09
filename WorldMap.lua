@@ -121,10 +121,8 @@ function M:OnEnable()
 	coordFrame = CreateFrame("Frame", nil, w.ScrollContainer)
 	coordFrame:SetAllPoints()
 	coordFrame:SetFrameLevel(w.ScrollContainer:GetFrameLevel() + 20)
-	coordText = coordFrame:CreateFontString(nil, "OVERLAY")
+	coordText = HB.Style.Text(coordFrame, 12)
 	coordText:SetPoint("BOTTOM", 0, 8)
-	HB.Style.SetFont(coordText, 12, "OUTLINE")
-	coordText:SetTextColor(1, 1, 1)
 	-- the title bar, between the portrait and the buttons at the top right
 	handle = CreateFrame("Frame", nil, w.BorderFrame)
 	handle:SetPoint("TOPLEFT", 60, 0)
@@ -138,6 +136,9 @@ function M:OnEnable()
 	if w.SynchronizeDisplayState then hooksecurefunc(w, "SynchronizeDisplayState", placeMap) end
 	if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() if w:IsShown() then placeMap() end end) end
 	HB.UpdateWorldMap = update   -- a setting changed, also by a profile switch
+	self:RegisterCallback("SettingChanged", function(key)
+		if key:match("^wm") then HB.UpdateWorldMap(key) end
+	end)
 	self:RegisterCallback("ProfileChanged", function()   -- another layout: another place
 		endDrag(false)
 		placeMap()
