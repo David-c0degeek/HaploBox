@@ -39,6 +39,7 @@ Auras.lua
 ProfileShare.lua
 QuestDB.lua
 Quests.lua
+TeamQuests.lua
 Gossip.lua
 QuestTracker.lua
 Lead.lua

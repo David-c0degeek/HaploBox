@@ -69,6 +69,15 @@ C_QuestLog = {
 		if q then W.abandoned[#W.abandoned + 1] = q.title end
 	end,
 	GetLogIndexForQuestID = function(id) return questIndex(id) end,
+	-- W.quests[i].complete, W.quests[i].objs = { { have, need }, ... }
+	IsComplete = function(id) local i = questIndex(id) return i and W.quests[i].complete == true end,
+	GetQuestObjectives = function(id)
+		local i, list = questIndex(id), {}
+		for _, o in ipairs(i and W.quests[i].objs or {}) do
+			list[#list + 1] = { text = "", type = "monster", finished = o[1] >= o[2], numFulfilled = o[1], numRequired = o[2] }
+		end
+		return list
+	end,
 	IsPushableQuest = function() return true end,
 }
 function QuestLogPushQuest(i) W.pushes = W.pushes or {} W.pushes[#W.pushes + 1] = { n = 1, index = i } end
