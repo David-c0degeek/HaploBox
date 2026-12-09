@@ -81,7 +81,7 @@ test("hand-back gives Clique the frame with the AnyUp baseline", function()
 	login({}, standardTeam("Haplo"))
 	local r = rowFor("party1")
 	r:RegisterForClicks("AnyDown")   -- something changed the edge meanwhile
-	HB.ClearClickBindings()
+	HB.Test.ClearClickBindings()
 	local saw = false
 	for _, l in ipairs(log) do if l == "register:AnyUp" then saw = true end end
 	eq(saw, true, "Clique got the frame at AnyUp")
@@ -406,7 +406,7 @@ test("Blizzard's frames get the bindings over their own defaults, and get them b
 	eq(player.attrs["*type2"], "menu", "Blizzard's menu untouched")
 	eq(player.attrs.type3, "hbmenu", "Menu on the middle button")
 	eq(type(player.hbmenu), "function", "with our helper")
-	HB.ClearClickBindings()
+	HB.Test.ClearClickBindings()
 	eq(player.attrs["shift-type2"], "focus", "the frame's own value back")
 	eq(player.attrs["shift-spell2"], nil, "our spell gone")
 	eq(member.attrs["shift-type2"], nil, "party frame clean")
@@ -423,7 +423,7 @@ test("Clique loaded: Blizzard's frames stay Clique's; Clique loading later gets 
 	eq(r.attrs["shift-type2"], "spell", "our rows still bound")
 	-- next session without Clique, then Clique loads late and writes the same key
 	cliqueAddon(false)
-	HB.ApplyClickCast()
+	HB.Test.ApplyClickCast()
 	eq(player.attrs["shift-type2"], "spell", "bound without Clique")
 	player.attrs["shift-spell2"] = "Clique's spell"
 	cliqueAddon(true)
@@ -500,12 +500,12 @@ test("another addon's helper of the same name on a Blizzard frame: no Menu there
 	eq(player.hbmenu, theirs, "their helper stays")
 	-- the helper appears after ours was bound: Menu is released at the next pass
 	local target = blizz("TargetFrame")
-	HB.ApplyClickCast()
+	HB.Test.ApplyClickCast()
 	eq(target.attrs.type3, "hbmenu", "Menu on a frame without one")
 	target.hbmenu = theirs
-	HB.ApplyClickCast()
+	HB.Test.ApplyClickCast()
 	eq(target.attrs.type3, nil, "released once theirs is there")
-	HB.ClearClickBindings()
+	HB.Test.ClearClickBindings()
 	eq(player.hbmenu, theirs, "theirs survives the release")
 	eq(target.hbmenu, theirs, "on both frames")
 end)

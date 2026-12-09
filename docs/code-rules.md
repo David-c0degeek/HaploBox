@@ -11,7 +11,9 @@ checks the ones a tool can check; the review checks the rest.
   helper instead of writing a second one next to it.
 - **Local by default.** A function or value used in one file is `local` in that file.
   An `HB.*` export needs a caller in another file, in Bindings.xml or in the settings
-  tables. A test alone is not a reason to export: a value only a test reads goes on
+  tables, or is one of the macro entry points players may call from `/run HaploBox.X()`
+  (`HB.CastCommand`, `HB.PrintRoleControls`, `HB.ToggleLoadout`, `HB.TeamDeathAction`,
+  `HB.ToggleSpellMacros`). A test alone is not a reason to export: a value only a test reads goes on
   `HB.Test` (`HB.Test.Name = fn`). Shipped files only define `HB.Test` entries and never
   read them; `python tests/run.py` fails otherwise.
 - **No old paths.** Do not keep code for removed features, old saved formats or old

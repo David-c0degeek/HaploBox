@@ -96,7 +96,7 @@ local spellName = HB.SpellName
 
 -- This character's cures: a list of { name, types, button = {prefix, n, label} }
 -- and the set of types it can remove. Read out of combat only.
-function HB.DispelPlan()
+local function dispelPlan()
 	local class = HB.MyClass()
 	local plan, curable = {}, {}
 	for _, cure in ipairs(CURES[class] or {}) do
@@ -495,13 +495,13 @@ end
 -- The one way settings, spells and the team reach the frames: out of combat.
 local function update()
 	if InCombatLockdown() then pending = true return end
-	plan, curable = HB.DispelPlan()
+	plan, curable = dispelPlan()
 	updateCurve()
 	applyBar()
 	applyAll()
 	recolorAll()
 end
-HB.UpdateDispels = update
+HB.Test.UpdateDispels = update
 HB.Test.DispelPending = function() return pending end
 
 -- ---------------------------------------------------------------- unlock
@@ -527,7 +527,7 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
 		if switching then return end   -- ProfileChanged updates it
 		if key == "dispelRows" or key == "decurseBar" or key == "decurseVertical" or key == "decurseSize"
-			or key == "decurseStopCast" then HB.UpdateDispels() end
+			or key == "decurseStopCast" then update() end
 	end)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if pending then update() end end)
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", function()
@@ -554,3 +554,4 @@ function M:OnEnable()
 	HB.Unlock.Register("decurse", unlockElement())
 	update()
 end
+HB.Test.DispelPlan = dispelPlan

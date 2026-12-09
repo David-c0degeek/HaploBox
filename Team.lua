@@ -337,7 +337,7 @@ local function onTeamMessage(sender, leader, body)
 end
 
 -- The waiting offer as text for the popup: leader, member names. nil when none.
-function HB.PendingTeamText()
+local function pendingTeamText()
 	local p = pendingTeam
 	if not p then return nil end
 	local names = {}
@@ -394,7 +394,7 @@ end
 local OFFER_POPUP = "HAPLOBOX_TEAM_OFFER"
 
 function ShowTeamOffer()
-	local leader, names = HB.PendingTeamText()
+	local leader, names = pendingTeamText()
 	if not leader or not HB.UI then return end
 	if InCombatLockdown() then
 		HB.UI.HideAsk(OFFER_POPUP)   -- an older text never stays up for a newer offer
@@ -419,3 +419,4 @@ function HideTeamOffer()
 end
 
 HB.OnTeamMessage, HB.OnRoleMessage = onTeamMessage, onRoleMessage
+HB.Test.PendingTeamText = pendingTeamText

@@ -137,7 +137,7 @@ test("the game takes only half of a growth change: the old one comes back", func
 		return real(self, h, v)
 	end
 	HB.layout.buffsPos = { 20, 700 }
-	HB.UpdateBuffs()
+	HB.Test.UpdateBuffs()
 	c.SetFlowLayoutGrowthDirection = real
 	eq(c.flowAnchor, "TOPRIGHT", "back to the right edge")
 	eq(c.flowGrow[1], AnchorUtil.FlowDirection.Left, "growing left, as before")

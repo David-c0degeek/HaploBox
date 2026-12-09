@@ -369,7 +369,7 @@ local function apply()
 	if waited and HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 end
 HB.Test.ClickCastPending = function() return pending end
-HB.ApplyClickCast = apply
+HB.Test.ApplyClickCast = apply
 
 -- the game set up a party or raid frame (also a recycled one, or one whose unit comes later)
 local function blizzardSeen(f)
@@ -418,7 +418,7 @@ function HB.RemoveClickBinding(i)
 	return e
 end
 
-function HB.ClearClickBindings()
+local function clearClickBindings()
 	HaploBoxCharDB.clickBindings = {}
 	changed()
 end
@@ -539,7 +539,7 @@ local function command(rest)
 		local e = HB.RemoveClickBinding(tonumber(args) or 0)
 		HB.print(e and ("click-casting: removed " .. describe(e)) or "click-casting: no such binding")
 	elseif verb == "clear" then
-		HB.ClearClickBindings()
+		clearClickBindings()
 		if not pending then HB.print("click-casting: all bindings removed; HaploBox frames are back with your click-casting addon") end
 	else
 		local l = list()
@@ -556,7 +556,7 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key == "clickBlizzard" and not switching then HB.ApplyClickCast() end
+		if key == "clickBlizzard" and not switching then apply() end
 	end)
 	list()
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if pending then apply() end end)
@@ -585,3 +585,4 @@ function M:OnEnable()
 	C_Timer.After(0, apply)
 	reportConflicts()
 end
+HB.Test.ClearClickBindings = clearClickBindings

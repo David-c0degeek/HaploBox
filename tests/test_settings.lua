@@ -12,7 +12,7 @@ test("every saved setting appears exactly once in the settings window", function
 			if it[2] ~= "action" and it[2] ~= "custom" then seen[it[1]] = (seen[it[1]] or 0) + 1 end
 		end
 	end
-	for _, page in ipairs(HB.SettingPages()) do
+	for _, page in ipairs(HB.Test.SettingPages()) do
 		if page.module then
 			for _, g in ipairs(page.groups) do count(g.items) end
 		else

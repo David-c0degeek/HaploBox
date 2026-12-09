@@ -844,8 +844,6 @@ local function onBankClosed()
 	if w and w:IsShown() then w.closing = true w:Hide() w.closing = nil end
 end
 
-HB.RefreshBagWindows = queueRefresh
-
 -- ---------------------------------------------------------------- bag bar
 -- In place of the game's bag bar (BagsBar, put away while this is on): the backpack and
 -- the equipped bags and the keyring in HaploBox's look, hidden until the minimap's bag bar button or
@@ -1047,10 +1045,9 @@ function M:OnEnable()
 		queueRefresh()
 	end)
 	HB.BagBarOn = barOn
-	HB.UpdateBagBar = applyBar
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^bag") and key ~= "bagFullAlert" and not switching then HB.RefreshBagWindows() end
-		if key == "bagBar" then HB.UpdateBagBar() end
+		if key:match("^bag") and key ~= "bagFullAlert" and not switching then queueRefresh() end
+		if key == "bagBar" then applyBar() end
 	end)
 	self:RegisterSlash("bagbar", HB.ToggleBagBar, "- show or hide the bag bar (to change bags)")
 	buildBar()

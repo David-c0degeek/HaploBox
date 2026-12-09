@@ -15,7 +15,7 @@ test("a roster change in combat marks moved rows stale until combat ends", funct
 	eq(row(1).stale, nil, "the player's row is fine")
 	-- periodic refreshes and unit events must not repaint it
 	fire("UNIT_HEALTH", "party1")
-	HB.RefreshPartyFrame()
+	HB.Test.RefreshPartyFrame()
 	HB.OnStatsChanged("elya")
 	HB.OnFollowStateChanged()
 	eq(row(2).alpha, 0.35, "still dim")

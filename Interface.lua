@@ -91,7 +91,7 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key)
-		if key == "uiLayout" or key == "hideErrors" or key == "cameraFar" then HB.UpdateInterface(key) end
+		if key == "uiLayout" or key == "hideErrors" or key == "cameraFar" then update(key) end
 	end)
 	-- the layouts arrive with their first update at login; later updates (the
 	-- player's own switch among them) are left alone
@@ -104,7 +104,6 @@ function M:OnEnable()
 	self:RegisterEvent("UI_ERROR_MESSAGE", onError)
 	if GameTooltip_SetDefaultAnchor then hooksecurefunc("GameTooltip_SetDefaultAnchor", onDefaultAnchor) end
 	-- a setting changed, also by a profile switch
-	HB.UpdateInterface = update
 	applyErrors()
 	applyCamera(false)
 end

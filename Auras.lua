@@ -20,7 +20,7 @@ local fromGroup = HB.FromGroup
 -- (lasting auras last), then name, and whether the list is complete (false when the
 -- traversal bound was reached before the end); or nil when the data is unknown.
 -- Expired entries are dropped.
-function HB.ReadAuras(unit, filter)
+local function readAuras(unit, filter)
 	local list, now, complete = {}, GetTime(), false
 	for i = 1, MAX_AURAS do  -- no end seen within the bound: complete stays false
 		local name, icon, duration, expires, source, dispel
@@ -137,7 +137,7 @@ local function updateRow(r)
 	local required, nRequired = nameSet(HB.db.teamRequiredBuffs)
 	if not (u and UnitExists(u)) or (not wantHots and nRequired == 0) then return hideRow(r) end
 	local buffs, complete
-	if observable(u) then buffs, complete = HB.ReadAuras(u, "HELPFUL") end
+	if observable(u) then buffs, complete = readAuras(u, "HELPFUL") end
 	-- heal over time icons
 	local shown = 0
 	if wantHots and buffs then
@@ -298,7 +298,7 @@ local function fillLine(o, l, r)
 	l.name:SetText((HB.ShortName(r.name)))
 	local list, complete
 	if r.unit and not r.stale and observable(r.unit) then
-		list, complete = HB.ReadAuras(r.unit, o.kind == "buffs" and "HELPFUL" or "HARMFUL")
+		list, complete = readAuras(r.unit, o.kind == "buffs" and "HELPFUL" or "HARMFUL")
 	end
 	for _, b in ipairs(l.icons) do b:Hide() end
 	l.note:SetText("")
@@ -348,7 +348,7 @@ end
 local function placeOverviews()
 	for _, o in pairs(overviews) do place(o) end
 end
-HB.RefreshAuraOverviews = function()
+local function refreshAuraOverviews()
 	refreshOverview("buffs")
 	refreshOverview("debuffs")
 end
@@ -360,7 +360,7 @@ local function unlockElement(kind)
 		function() return overviews[kind] end, {
 			preview = function(on)
 				previewing = on
-				HB.RefreshAuraOverviews()
+				refreshAuraOverviews()
 			end,
 		})
 end
@@ -369,7 +369,7 @@ table.insert(HB.RowHooks.enable, function(team)
 	HB.Unlock.Register("debuffs", unlockElement("debuffs"))
 	team:RegisterCallback("ProfileChanged", function()
 		placeOverviews()
-		HB.RefreshAuraOverviews()
+		refreshAuraOverviews()
 	end)
 end)
 
@@ -378,7 +378,7 @@ local pending = false
 local function refreshSoon()
 	if pending then return end
 	pending = true
-	C_Timer.After(0.2, function() pending = false HB.RefreshAuraOverviews() end)
+	C_Timer.After(0.2, function() pending = false refreshAuraOverviews() end)
 end
 
 table.insert(HB.RowHooks.create, create)
@@ -396,6 +396,8 @@ table.insert(HB.RowHooks.enable, function() C_Timer.NewTicker(1, function()
 		for _, r in ipairs(rows) do if not r.stale then updateRow(r) end end
 	end
 	if HB.db.teamBuffOverview or HB.db.teamDebuffOverview or overviews.buffs or overviews.debuffs then
-		HB.RefreshAuraOverviews()
+		refreshAuraOverviews()
 	end
 end) end)
+HB.Test.ReadAuras = readAuras
+HB.Test.RefreshAuraOverviews = refreshAuraOverviews

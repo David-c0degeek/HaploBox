@@ -141,7 +141,7 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^cb") and not switching then HB.UpdateCastBars() end
+		if key:match("^cb") and not switching then apply() end
 	end)
 	-- the room a cast bar takes right under a unit frame (UnitFrames.lua puts the frame's
 	-- auras below it); 0 when none sits there
@@ -151,7 +151,7 @@ function M:OnEnable()
 		end
 		return 0
 	end
-	HB.UpdateCastBars = apply   -- setting changes reach the bars only while the part runs
+	HB.Test.UpdateCastBars = apply
 	for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED",
 		"UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START",
 		"UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_INTERRUPTIBLE",

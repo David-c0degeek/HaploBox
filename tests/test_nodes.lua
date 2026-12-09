@@ -749,3 +749,18 @@ test("the gatherer map's pins let clicks through, and take the mouse again on th
 	UIParent.width, UIParent.height = nil, nil
 	GetMinimapShape = nil
 end)
+
+test("a profile switch that turns sharing off drops the queued reports, also when switched back before the next send", function()
+	asFollower()
+	local P = HB.Profiles
+	P.New("Quiet")
+	HaploBoxDB.profiles.Quiet.nodeShare = false
+	hoverMinimap("Peacebloom\nSilverleaf\nEarthroot", 30, 0)
+	advance(0.1)
+	eq(#reports(), 1, "first sent")
+	P.Pick("Quiet")
+	P.Pick("Default")
+	eq(HB.db.nodeShare, true, "sharing back on")
+	advance(5)
+	eq(#reports(), 1, "the queued reports never resume")
+end)

@@ -57,7 +57,7 @@ test("a unit button made later, outside the team frame, gets the bindings too", 
 	eq(f.attrs.type1, "target", "left targets")
 	eq(f.attrs["*type2"], "togglemenu", "right: the unit's menu")
 	eq(bound(f), true, "bound like the rows")
-	HB.ClearClickBindings()
+	HB.Test.ClearClickBindings()
 	eq(f.attrs["shift-type2"], nil, "and cleared with them")
 	eq(ClickCastFrames[f], true, "then handed to click-casting addons")
 end)

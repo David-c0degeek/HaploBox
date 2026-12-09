@@ -4,6 +4,7 @@
 -- Each widget keeps the usual frame API (SetChecked, GetText, OnClick...), so code
 -- that builds controls does not care which look they have.
 local HB = HaploBox
+local showNextQuestion
 local S = HB.Style
 
 local UI = {}
@@ -318,7 +319,7 @@ local function createAsk()
 		asking = nil
 		local ok, err = settle(a and a.q.dismiss, a and a.data)
 		hold = hold + 1   -- the next one waits for the next frame, in line
-		C_Timer.After(0, function() hold = hold - 1 UI.ShowNextQuestion() end)
+		C_Timer.After(0, function() hold = hold - 1 showNextQuestion() end)
 		if not ok then error(err, 0) end
 	end)
 	f:Hide()
@@ -347,7 +348,7 @@ local function present(a)
 end
 
 -- the next waiting question, when none is shown
-function UI.ShowNextQuestion()
+function showNextQuestion()
 	if asking or hold > 0 or #queue == 0 or not askFrame then return end
 	present(table.remove(queue, 1))
 end
@@ -390,7 +391,7 @@ function UI.Answer(yes)
 	asking = nil
 	hideQuietly()
 	local ok, err = settle(yes and a.q.accept or (not yes and a.q.decline), a.data)
-	UI.ShowNextQuestion()   -- after the answer: its own new question first
+	showNextQuestion()   -- after the answer: its own new question first
 	if not ok then error(err, 0) end
 end
 
@@ -409,7 +410,7 @@ function UI.HideAsk(id)
 			end
 		end
 	end
-	UI.ShowNextQuestion()
+	showNextQuestion()
 end
 
 function HB.Test.UIAsking() return asking end

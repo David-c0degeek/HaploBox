@@ -3,6 +3,7 @@
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
 | 00.9 | product-owner | Answer the scope questions below (research.md §8) and the backlog questions; carry the R006 deferral forward or pull it in. | 00 | DONE 2026-12-09: answers in Questing-Plan.md D001, D002 and D004 | |
+| B.1 | product-owner | In game: the Copy chat window (`/hb copy`) and the Spell Macros window (Settings > Spell macros > Open Spell Macros, and the spellbook tab) show above the settings window, move by a drag and in unlock mode, and keep their place after /reload. | backlog | OPEN | |
 | G.1 | product-owner | Gate: play the branch in game (questing with the team, map, quest log) and confirm no regression and no taint. | gate | OPEN | |
 | G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | OPEN | |
 | G.3 | product-owner | §8 sign-off of the plan. | gate | OPEN | |

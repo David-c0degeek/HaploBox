@@ -37,7 +37,7 @@ end
 
 test("cures per class: the best known spell per type, left then right", function()
 	setup("PRIEST", { 527, 528, 552 })
-	local plan = HB.DispelPlan()
+	local plan = HB.Test.DispelPlan()
 	eq(#plan, 2, "two cures")
 	eq(plan[1].name, "Dispel Magic", "left: magic")
 	eq(plan[2].name, "Abolish Disease", "right: Abolish when known, not Cure Disease")
@@ -47,7 +47,7 @@ end)
 
 test("a paladin with Cleanse removes magic, poison and disease with one spell", function()
 	setup("PALADIN", { 1152, 4987 })
-	local plan, curable = HB.DispelPlan()
+	local plan, curable = HB.Test.DispelPlan()
 	eq(#plan, 1, "one cure")
 	eq(plan[1].name, "Cleanse", "Cleanse over Purify")
 	eq(curable.Magic and curable.Poison and curable.Disease and not curable.Curse, true, "types")
@@ -73,7 +73,7 @@ end)
 test("no cure known: no bar, and the rows show no colours", function()
 	setup("WARRIOR", {})
 	eq(HaploBoxDecurseBar == nil or HaploBoxDecurseBar.shown == false, true, "no bar")
-	local plan = HB.DispelPlan()
+	local plan = HB.Test.DispelPlan()
 	eq(#plan, 0, "nothing to cast")
 end)
 
@@ -248,7 +248,7 @@ local function petApis()
 end
 local function cureNames()
 	local out = {}
-	for _, c in ipairs(HB.DispelPlan()) do out[#out + 1] = c.name end
+	for _, c in ipairs(HB.Test.DispelPlan()) do out[#out + 1] = c.name end
 	return table.concat(out, ",")
 end
 
@@ -314,7 +314,7 @@ test("unlock mode keeps a switched-off decurse bar shown through a redraw, and h
 	fire("GROUP_ROSTER_UPDATE")
 	advance(1)
 	eq(HaploBoxDecurseBar.shown, true, "a roster redraw keeps it shown")
-	HB.UpdateDispels()
+	HB.Test.UpdateDispels()
 	eq(HaploBoxDecurseBar.shown, true, "and so does any other redraw")
 	HB.Unlock.Close()
 	eq(HaploBoxDecurseBar.shown, false, "hidden again after unlock mode")
@@ -416,7 +416,7 @@ test("a changed set of cures recolours the same curve the bar buttons were given
 	local opts = barTexture(kidFor("party1"))
 	local cv = opts.customDispelColorCurve
 	W.known = { [8946] = true }   -- Remove Curse forgotten: Cure Poison moves to the left button
-	HB.UpdateDispels()
+	HB.Test.UpdateDispels()
 	eq(barTexture(kidFor("party1")).customDispelColorCurve, cv, "the same curve object")
 	eq(rgb(cv.points[4]), "0.8,0,0", "poison: now left click, red")
 	eq(rgb(cv.points[2]), nil, "curse: no cure any more")
@@ -450,7 +450,7 @@ test("a cure that is only in the spellbook counts", function()
 	setup("MAGE", {})
 	W.inBook = { [475] = true }
 	local names = {}
-	for _, c in ipairs(HB.DispelPlan()) do names[#names + 1] = c.name end
+	for _, c in ipairs(HB.Test.DispelPlan()) do names[#names + 1] = c.name end
 	eq(table.concat(names, ","), "Remove Lesser Curse", "in the book")
 	W.inBook = nil
 end)

@@ -4,6 +4,7 @@
 -- HaploBox never changes Blizzard's spellbook: it reads which spell is under the
 -- mouse and draws a layer of its own on top (keys and the mouse wheel pass through).
 local HB = HaploBox
+local stopClickBind
 
 local PANEL_W = 220
 local MAX_LINES = 12   -- the list stops here, so the panel stays on screen
@@ -164,7 +165,7 @@ local function toggleBinding(n, kind, value)
 end
 
 onMouseDown = function(hit, button)
-	if InCombatLockdown() then HB.StopClickBind() return end
+	if InCombatLockdown() then stopClickBind() return end
 	local n = BUTTON_N[button]
 	local name = current(hit)
 	if not name then refreshLabels() return end
@@ -173,12 +174,12 @@ onMouseDown = function(hit, button)
 end
 
 local function onTargetTile(_, button)
-	if InCombatLockdown() then HB.StopClickBind() return end
+	if InCombatLockdown() then stopClickBind() return end
 	local n = BUTTON_N[button]
 	if n then toggleBinding(n, "target", "") end
 end
 local function onMenuTile(_, button)
-	if InCombatLockdown() then HB.StopClickBind() return end
+	if InCombatLockdown() then stopClickBind() return end
 	local n = BUTTON_N[button]
 	if n then toggleBinding(n, "menu", "") end
 end
@@ -201,7 +202,7 @@ local function create()
 	p.title:SetText("|cff33ff99HaploBox|r click-casting")
 	p.done = HB.UI.Button(p, "Done", 60, 20)
 	p.done:SetPoint("TOPRIGHT", -6, -5)
-	p.done:SetScript("OnClick", function() HB.StopClickBind() end)
+	p.done:SetScript("OnClick", function() stopClickBind() end)
 	p.help = p:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	p.help:SetPoint("TOPLEFT", 8, -32)
 	p.help:SetWidth(PANEL_W - 16)
@@ -252,7 +253,7 @@ local function setToggleText()
 	if toggle then toggle:SetText(active and "|cff33ff99Done|r" or "|cff33ff99HaploBox|r click-cast") end
 end
 
-function HB.StopClickBind()
+function stopClickBind()
 	if not active then return end
 	active = false
 	if overlay then overlay:Hide() overlay.panel:Hide() end
@@ -274,8 +275,8 @@ local function hookBook()
 	local b = book()
 	if b and not hookedBook then
 		hookedBook = true
-		b:HookScript("OnHide", HB.StopClickBind)
-		PlayerSpellsFrame:HookScript("OnHide", HB.StopClickBind)
+		b:HookScript("OnHide", stopClickBind)
+		PlayerSpellsFrame:HookScript("OnHide", stopClickBind)
 	end
 end
 
@@ -305,7 +306,7 @@ function HB.StartClickBind()
 end
 
 local function ToggleClickBind()
-	if active then HB.StopClickBind() else HB.StartClickBind() end
+	if active then stopClickBind() else HB.StartClickBind() end
 end
 function HB.Test.ClickBindActive() return active end
 function HB.Test.ClickBindEntryShown() return toggle ~= nil and toggle:IsShown() end
@@ -348,9 +349,10 @@ end
 -- called by the click-casting part when it starts
 function HB.SetupClickBind(m)
 	m:RegisterEvent("ADDON_LOADED", function(name) if name == "Blizzard_PlayerSpells" then makeToggle() end end)
-	m:RegisterEvent("PLAYER_REGEN_DISABLED", HB.StopClickBind)
+	m:RegisterEvent("PLAYER_REGEN_DISABLED", stopClickBind)
 	-- spells learned, unlearned or changed in place: the targets follow
 	m:RegisterEvent("SPELLS_CHANGED", function() if active then refreshLabels() end end)
 	m:RegisterSlash("bind", ToggleClickBind, "- click-casting: bind spells from the spellbook (hover a spell, click with the buttons and keys you want)")
 	makeToggle()
 end
+HB.Test.StopClickBind = stopClickBind

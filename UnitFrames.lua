@@ -543,10 +543,10 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^uf") and not switching then HB.UpdateUnitFrames() end
+		if key:match("^uf") and not switching then apply() end
 	end)
 	auraSize()   -- fixes the icon size for this session
-	HB.UpdateUnitFrames = apply   -- setting changes reach the frames only while the part runs
+	HB.Test.UpdateUnitFrames = apply
 	-- the frame shown for a unit (id: "target", ...), nil while it is off
 	HB.UnitFrame = function(id)
 		local def = FRAME_OF[id]

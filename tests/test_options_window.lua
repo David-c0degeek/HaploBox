@@ -3,7 +3,7 @@
 
 local function pageIds()
 	local ids = {}
-	for _, p in ipairs(HB.SettingPages()) do ids[#ids + 1] = p.id end
+	for _, p in ipairs(HB.Test.SettingPages()) do ids[#ids + 1] = p.id end
 	return table.concat(ids, ",")
 end
 
@@ -12,7 +12,7 @@ test("pages: the core's pages first, then one per part by title", function()
 	local ids = pageIds()
 	assert(ids:find("^team,profiles,look,group,sounds,modules,advanced,"), "order: " .. ids)
 	local last
-	for _, p in ipairs(HB.SettingPages()) do
+	for _, p in ipairs(HB.Test.SettingPages()) do
 		if p.module then
 			local t = p.title:lower()
 			assert(not last or last <= t, "alphabetical: " .. tostring(last) .. " before " .. t)
@@ -36,7 +36,7 @@ end)
 
 test("a part with settings in several sections shows them in section order", function()
 	login({}, standardTeam("Haplo"))
-	for _, p in ipairs(HB.SettingPages()) do
+	for _, p in ipairs(HB.Test.SettingPages()) do
 		if p.id == "teamframe" then
 			eq(p.groups[1].sec.id, "frame", "team frame settings first")
 			eq(p.groups[2].sec.id, "advanced", "then the advanced one")
@@ -46,7 +46,7 @@ end)
 
 test("every page opens without errors and a part's page holds its switch and its settings", function()
 	login({ debug = true }, standardTeam("Haplo"))
-	for _, p in ipairs(HB.SettingPages()) do
+	for _, p in ipairs(HB.Test.SettingPages()) do
 		HB.OpenOptions(p.id)
 		-- "nodes" is also the old Gathering section name: while that part is off it
 		-- opens the parts list
@@ -135,7 +135,7 @@ test("a long list of parts scrolls in the sidebar, every part has a row", functi
 	HB.OpenOptions()
 	local rows, n = HB.Test.SettingsSideRows(), 0
 	for _ in pairs(rows) do n = n + 1 end
-	eq(n, #HB.SettingPages(), "one row per page")
+	eq(n, #HB.Test.SettingPages(), "one row per page")
 	assert(rows.probe30, "the last part")
 	for id, row in pairs(rows) do eq(row.label.wordWrap, false, id .. ": one line, long names do not overlap the next row") end
 	assert(HB.Test.SettingsWindow().sideList:GetHeight() >= n * 20, "the list is as tall as its rows")

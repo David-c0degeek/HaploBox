@@ -308,13 +308,13 @@ local function onCast(event, unit, a, b, c)
 end
 
 -- sending turned off: stop every open announcement at once
-function HB.StopHealAnnouncements()
+local function stopHealAnnouncements()
 	for guid in pairs(casts) do stopCast(guid) end
 end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, value)
-		if key == "teamSendHeals" and not value then HB.StopHealAnnouncements() end
+		if key == "teamSendHeals" and not value then stopHealAnnouncements() end
 	end)
 	self:RegisterComm("I", onIncomingHeal)
 	-- never COMBAT_LOG_EVENT_UNFILTERED: WoW Forever forbids it to addons

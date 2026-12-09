@@ -155,7 +155,7 @@ test("more buttons than the screen holds at the set width: more columns, then sm
 	inPanel(list[60], "the last button")
 	eq(panel.scale, 1, "widened, not shrunk")
 	for i = 61, 400 do addonButton(("LibDBIcon10_D%03d"):format(i), lib) end
-	HB.UpdateButtonBag()
+	HB.Test.UpdateButtonBag()
 	inside(panel, "400 buttons: the panel")
 	inPanel(_G.LibDBIcon10_D400, "the last button")
 	eq(panel.scale < 1, true, "shrunk to fit")

@@ -136,9 +136,8 @@ function M:OnEnable()
 	w:HookScript("OnShow", placeMap)
 	if w.SynchronizeDisplayState then hooksecurefunc(w, "SynchronizeDisplayState", placeMap) end
 	if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() if w:IsShown() then placeMap() end end) end
-	HB.UpdateWorldMap = update   -- a setting changed, also by a profile switch
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^wm") then HB.UpdateWorldMap(key, switching) end
+		if key:match("^wm") then update(key, switching) end
 	end)
 	self:RegisterCallback("ProfileChanged", function()   -- another layout: another place
 		endDrag(false)

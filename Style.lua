@@ -23,7 +23,7 @@ S.FONTS = {
 	morpheus = { normal = "Fonts\\MORPHEUS.TTF" },
 	skurri = { normal = "Fonts\\SKURRI.TTF" },
 }
-S.TEAL = { 0.047, 0.824, 0.616 }  -- #0CD29D
+local TEAL = { 0.047, 0.824, 0.616 }  -- #0CD29D
 
 -- Colour tokens. The team frame's status colours live here too, so every frame
 -- reads one table.
@@ -71,7 +71,7 @@ function S.Accent()
 		local r, g, b = S.ClassColor(HB.MyClass())
 		if r then return r, g, b end
 	end
-	return S.TEAL[1], S.TEAL[2], S.TEAL[3]
+	return TEAL[1], TEAL[2], TEAL[3]
 end
 
 -- r, g, b, a of a colour token; "accent" follows the player's choice

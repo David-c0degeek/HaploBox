@@ -49,7 +49,7 @@ local DEATH_POPUPS = {
 	RECOVER_CORPSE = true, RECOVER_CORPSE_INSTANCE = true,
 }
 
-function HB.RefreshDeathControls()
+local function refreshDeathControls()
 	if not controls then return end
 	local popup
 	if HB.db and UnitIsDeadOrGhost("player") and HB.IAmLeader() then   -- the cheap check first
@@ -107,9 +107,9 @@ local function createControls()
 		elapsed = elapsed + dt
 		if elapsed < 0.1 then return end
 		elapsed = 0
-		HB.RefreshDeathControls()
+		refreshDeathControls()
 	end)
-	HB.RefreshDeathControls()
+	refreshDeathControls()
 end
 
 function M:OnEnable()
@@ -118,3 +118,4 @@ function M:OnEnable()
 	end)
 	self:RegisterEvent("PLAYER_LOGIN", createControls)
 end
+HB.Test.RefreshDeathControls = refreshDeathControls

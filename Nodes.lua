@@ -241,7 +241,7 @@ local function report(src, name, kind, mapID, x, y)
 	return true
 end
 
-function HB.ClearNodeQueue() wipe(queue) end
+local function clearNodeQueue() wipe(queue) end
 
 -- hover: the game's minimap tooltip, while the player's own cursor is on it
 local function stripEscapes(s)
@@ -718,7 +718,7 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, value, switching)
-		if key == "nodeShare" and not value then HB.ClearNodeQueue() end
+		if key == "nodeShare" and not value then clearNodeQueue() end
 		if key:match("^node") and not switching then HB.RefreshNodePins() end
 	end)
 	self:RegisterComm("N", onNodeReport)

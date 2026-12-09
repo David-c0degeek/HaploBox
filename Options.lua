@@ -119,7 +119,7 @@ end
 
 -- The window's pages in sidebar order: the core's pages, then one per module by
 -- title. A module that is not running has a page with its switch only.
-function HB.SettingPages()
+local function settingPages()
 	local pages = {}
 	for _, sec in ipairs(SECTIONS) do
 		if isCorePage(sec) then pages[#pages + 1] = { id = sec.id, title = sec.title, sec = sec } end
@@ -927,7 +927,7 @@ local function searchItems(query)
 		local hay = ((it[3] or "") .. " " .. (it.help or "") .. " " .. page.title .. " " .. (sectionTitle or "")):lower()
 		if hay:find(q, 1, true) then out[#out + 1] = { page = page, item = it } end
 	end
-	for _, page in ipairs(pages or HB.SettingPages()) do
+	for _, page in ipairs(pages or settingPages()) do
 		if page.module then
 			consider(page, nil, { "module:" .. page.module.id, "module", page.title .. ": on or off", help = page.module.help })
 			for _, g in ipairs(page.groups) do
@@ -1002,7 +1002,7 @@ HB.Test.ShowSettingsSearch = function(q) if win then searchBox:SetText(q) showRe
 
 -- ---------------------------------------------------------------- building
 local function createWindow()
-	pages = HB.SettingPages()
+	pages = settingPages()
 	for _, p in ipairs(pages) do pageById[p.id] = p end
 	win = CreateFrame("Frame", "HaploBoxSettings", UIParent)
 	win:SetSize(WIN_W, WIN_H)
@@ -1258,3 +1258,4 @@ function HB.ToggleQuickSettings(anchor)
 end
 
 function HB.Test.QuickSettingsFrame() return quick end
+HB.Test.SettingPages = settingPages

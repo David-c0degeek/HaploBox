@@ -96,7 +96,7 @@ end
 local ALL = { bars = { [1] = true, [2] = true }, bindings = true, accountMacros = true, charMacros = true }
 local function run(data, cats)
 	local report
-	assert(HB.Loadout.Apply(data, cats or ALL, function(r) report = r end), "import did not start")
+	assert(HB.Test.Loadout.Apply(data, cats or ALL, function(r) report = r end), "import did not start")
 	advance(1)
 	return report
 end
@@ -104,7 +104,7 @@ end
 test("switched off (the default): no engine, no command", function()
 	game()
 	login({ modules = {} }, standardTeam("Haplo"))
-	eq(HB.Loadout, nil, "no engine")
+	eq(HB.Test.Loadout, nil, "no engine")
 end)
 
 test("reads the bars, keys and macros: spells by base ID and name, macros by name and body", function()
@@ -117,7 +117,7 @@ test("reads the bars, keys and macros: spells by base ID and name, macros by nam
 	G.actions[13] = { kind = "macro", id = 1 }
 	G.actions[3] = { kind = "petaction", id = 4 }
 	G.binds = { W = "MOVEFORWARD", SPACE = "JUMP" }
-	local d = HB.Loadout.Capture(ALL)
+	local d = HB.Test.Loadout.Capture(ALL)
 	eq(d.bars[1][1].id, 100, "the base spell")
 	eq(d.bars[1][1].name, "Fireball", "and its name")
 	eq(d.bars[1][2].kind, "item", "item")
@@ -214,7 +214,7 @@ test("undo puts back slots, keys and made macros exactly as before", function()
 	G.actions[3] = { kind = "item", id = 7 }
 	G.binds = { Q = "JUMP", ["1"] = "TOGGLEBAG1" }
 	G.macros.account = { macro("Zed", "/z") }
-	local before = HB.Loadout.Capture(ALL)
+	local before = HB.Test.Loadout.Capture(ALL)
 	run({ macros = { macro("Assist", "/assist") },
 		bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" }, { kind = "macro", name = "Assist", body = "/assist" } } },
 		bindings = keys({ ["1"] = "ACTIONBUTTON1", Q = "MOVEFORWARD", E = "JUMP" }) })
@@ -222,8 +222,8 @@ test("undo puts back slots, keys and made macros exactly as before", function()
 	eq(G.actions[3], nil, "slot 3 emptied")
 	eq(G.actions[2].kind, "macro", "the made macro placed")
 	eq(GetMacroInfo(G.actions[2].id), "Assist", "the right one")
-	eq(HB.Loadout.Undo(), true, "undone")
-	local after = HB.Loadout.Capture(ALL)
+	eq(HB.Test.Loadout.Undo(), true, "undone")
+	local after = HB.Test.Loadout.Capture(ALL)
 	eq(after.bars[1][1].id, 101, "Frostbolt back")
 	eq(after.bars[1][2], nil, "slot 2 empty again")
 	eq(after.bars[1][3].id, 7, "item back")
@@ -233,17 +233,17 @@ test("undo puts back slots, keys and made macros exactly as before", function()
 	eq(#G.macros.account, 1, "made macro deleted")
 	eq(G.macros.account[1].name, "Zed", "Zed kept")
 	eq(#before.macros, #after.macros, "same macros")
-	eq(HB.Loadout.Undo(), false, "nothing left to undo")
+	eq(HB.Test.Loadout.Undo(), false, "nothing left to undo")
 end)
 
 test("nothing starts in combat; combat during an import stops it and reports what is left", function()
 	setup()
 	G.known = { [100] = "Fireball" }
 	W.combat = true
-	eq(HB.Loadout.Apply({ bars = { [1] = {} } }, { bars = { [1] = true } }), false, "refused")
+	eq(HB.Test.Loadout.Apply({ bars = { [1] = {} } }, { bars = { [1] = true } }), false, "refused")
 	W.combat = false
 	local report
-	HB.Loadout.Apply({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } }, [2] = { { kind = "spell", id = 100, name = "Fireball" } } },
+	HB.Test.Loadout.Apply({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } }, [2] = { { kind = "spell", id = 100, name = "Fireball" } } },
 		bindings = keys({ ["1"] = "ACTIONBUTTON1" }) }, ALL, function(r) report = r end)
 	eq(G.actions[1].id, 100, "the first bar went in at once")
 	W.combat = true
@@ -252,9 +252,9 @@ test("nothing starts in combat; combat during an import stops it and reports wha
 	eq(table.concat(report.left, ","), "bar 2,keys", "what was not applied")
 	eq(G.actions[13], nil, "bar 2 untouched")
 	eq(G.binds["1"], nil, "keys untouched")
-	eq(HB.Loadout.Undo(), false, "no undo in combat")
+	eq(HB.Test.Loadout.Undo(), false, "no undo in combat")
 	W.combat = false
-	eq(HB.Loadout.Undo(), true, "undo after combat")
+	eq(HB.Test.Loadout.Undo(), true, "undo after combat")
 	eq(G.actions[1], nil, "the first bar put back")
 end)
 
@@ -262,16 +262,16 @@ test("the binding set changing mid-import stops the keys; undo waits for the imp
 	setup()
 	G.binds = { Q = "JUMP" }
 	local report
-	HB.Loadout.Apply({ macros = { macro("A", "/a") }, bindings = keys({ Q = "MOVEFORWARD" }) }, ALL, function(r) report = r end)
+	HB.Test.Loadout.Apply({ macros = { macro("A", "/a") }, bindings = keys({ Q = "MOVEFORWARD" }) }, ALL, function(r) report = r end)
 	G.set = 2
 	advance(1)
 	eq(report.stopped, "the binding set changed", "stopped")
 	eq(G.binds.Q, "JUMP", "keys not written")
 	eq(#G.saves, 0, "nothing saved")
-	eq(HB.Loadout.Undo(), false, "undo refused on the other set")
+	eq(HB.Test.Loadout.Undo(), false, "undo refused on the other set")
 	eq(#G.macros.account, 1, "and nothing undone")
 	G.set = 1
-	eq(HB.Loadout.Undo(), true, "undo after switching back")
+	eq(HB.Test.Loadout.Undo(), true, "undo after switching back")
 	eq(#G.macros.account, 0, "made macro gone")
 end)
 
@@ -288,7 +288,7 @@ end)
 test("a slot the source could not read is left on the receiver; a real empty still empties", function()
 	setup()
 	G.actions[1] = { kind = "outfit", id = 9 }
-	local d = HB.Loadout.Capture({ bars = { [1] = true } })
+	local d = HB.Test.Loadout.Capture({ bars = { [1] = true } })
 	G.actions[1] = { kind = "item", id = 5 }
 	G.actions[2] = { kind = "item", id = 6 }
 	run(d, { bars = { [1] = true } })
@@ -302,12 +302,12 @@ test("undo keeps what it cannot put back yet, and its made macros, for another u
 	G.actions[1] = { kind = "spell", id = 101 }
 	run({ macros = { macro("Made", "/m") }, bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } } } })
 	G.known[101] = nil
-	eq(HB.Loadout.Undo(), false, "partly undone")
+	eq(HB.Test.Loadout.Undo(), false, "partly undone")
 	eq(G.actions[1].id, 100, "Fireball stays for now")
 	eq(type(HaploBoxCharDB.loadoutBackup), "table", "backup kept")
 	eq(#G.macros.account, 1, "the made macro waits")
 	G.known[101] = "Frostbolt"
-	eq(HB.Loadout.Undo(), true, "undone once Frostbolt is known again")
+	eq(HB.Test.Loadout.Undo(), true, "undone once Frostbolt is known again")
 	eq(G.actions[1].id, 101, "Frostbolt back")
 	eq(#G.macros.account, 0, "made macro gone now")
 end)
@@ -316,12 +316,12 @@ test("undo deletes only the macro it made: same name, body and pool", function()
 	setup()
 	run({ macros = { macro("Made", "/wave") } })
 	G.macros.account = { macro("Unrelated", "/wave") }
-	eq(HB.Loadout.Undo(), true, "undone")
+	eq(HB.Test.Loadout.Undo(), true, "undone")
 	eq(#G.macros.account, 1, "the other macro with the same body is kept")
 	run({ macros = { macro("Twin", "/t") } })
 	G.macros.account[#G.macros.account + 1] = macro("Twin", "/t")
 	G.sortPools()
-	HB.Loadout.Undo()
+	HB.Test.Loadout.Undo()
 	eq(#G.macros.account, 3, "two alike: neither deleted")
 end)
 
@@ -335,11 +335,11 @@ test("a key the game refuses is not counted or saved, and undo keeps a refused k
 	eq(G.binds.Q, "JUMP", "Q unchanged")
 	eq(#G.saves, 1, "saved for E")
 	G.refuse = { E = true }
-	eq(HB.Loadout.Undo(), false, "E refused on undo")
+	eq(HB.Test.Loadout.Undo(), false, "E refused on undo")
 	eq(#G.saves, 1, "nothing saved")
 	eq(type(HaploBoxCharDB.loadoutBackup), "table", "backup kept")
 	G.refuse = nil
-	eq(HB.Loadout.Undo(), true, "undone later")
+	eq(HB.Test.Loadout.Undo(), true, "undone later")
 	eq(G.binds.E, nil, "E unbound again")
 	G.refuse = { Q = true }
 	local r2 = run({ bindings = keys({ Q = "MOVEFORWARD" }) }, { bindings = true })
@@ -356,7 +356,7 @@ test("emptying a slot with something on the cursor empties it, on import and on 
 	G.known = { [100] = "Fireball" }
 	run({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } } } }, { bars = { [1] = true } })
 	G.cursor = { kind = "item", id = 6 }
-	eq(HB.Loadout.Undo(), true, "undone")
+	eq(HB.Test.Loadout.Undo(), true, "undone")
 	eq(G.actions[1], nil, "undo: emptied again, not swapped")
 end)
 
@@ -367,7 +367,7 @@ test("undo puts back the macro from its own pool when both pools hold one alike"
 	G.macros.char = { macro("Twin", "/t") }
 	G.actions[1] = { kind = "macro", id = 121 }
 	run({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } } } }, { bars = { [1] = true } })
-	eq(HB.Loadout.Undo(), true, "undone")
+	eq(HB.Test.Loadout.Undo(), true, "undone")
 	eq(G.actions[1].id, 121, "the character macro, not the account one")
 end)
 
@@ -375,12 +375,12 @@ test("keys keep their binding context: the same key in another context is left a
 	setup()
 	G.ctxOf = { ACTIONBUTTON1 = 2 }
 	G.binds = { ["1"] = "TOGGLEBAG1" }
-	local d = HB.Loadout.Capture({ bindings = true })
+	local d = HB.Test.Loadout.Capture({ bindings = true })
 	eq(#d.bindings, 1, "one key read")
 	run({ bindings = keys({ ["1"] = "ACTIONBUTTON1" }, 2) }, { bindings = true })
 	eq(G.other[2]["1"], "ACTIONBUTTON1", "set in its context")
 	eq(G.binds["1"], "TOGGLEBAG1", "the default context untouched")
-	eq(HB.Loadout.Undo(), true, "undone")
+	eq(HB.Test.Loadout.Undo(), true, "undone")
 	eq(G.other[2]["1"], nil, "unbound again in its context")
 	eq(G.binds["1"], "TOGGLEBAG1", "the default context still untouched")
 end)
@@ -405,10 +405,10 @@ end
 test("the text reads back exactly what was exported, every kind and odd characters too", function()
 	setup()
 	fill()
-	local d = HB.Loadout.Capture(ALL)
-	local text = assert(HB.Loadout.Encode(d))
+	local d = HB.Test.Loadout.Capture(ALL)
+	local text = assert(HB.Test.Loadout.Encode(d))
 	assert(not text:find("[ |\n]"), "no spaces, bars or new lines")
-	local back = assert(HB.Loadout.Decode(text))
+	local back = assert(HB.Test.Loadout.Decode(text))
 	eq(back.bars[1][1].name, "Fireball", "spell")
 	eq(back.bars[1][3], false, "the pet action marked to be left alone")
 	eq(back.bars[1][6].id, "BattlePet-0-0000AB", "pet guid")
@@ -418,7 +418,7 @@ test("the text reads back exactly what was exported, every kind and odd characte
 	eq(#back.bindings, 2, "keys")
 	eq(#back.macros, 2, "macros")
 	eq(back.macros[2].char, true, "the character pool")
-	eq(HB.Loadout.Encode(back), text, "the same text again")
+	eq(HB.Test.Loadout.Encode(back), text, "the same text again")
 end)
 
 test("a big export (every macro, every slot a macro) goes through the edit box and reads back", function()
@@ -429,12 +429,12 @@ test("a big export (every macro, every slot a macro) goes through the edit box a
 	for s = 1, 180 do G.actions[s] = { kind = "macro", id = (s - 1) % 120 + 1 } end
 	local bars = {}
 	for b = 1, 15 do bars[b] = true end
-	local text = assert(HB.Loadout.Encode(HB.Loadout.Capture({ bars = bars, accountMacros = true, charMacros = true })))
+	local text = assert(HB.Test.Loadout.Encode(HB.Test.Loadout.Capture({ bars = bars, accountMacros = true, charMacros = true })))
 	assert(#text > 60000, "well over 60 000 characters: " .. #text)
 	assert(#text <= HB.Test.LoadoutMaxText, "within the limit")
 	local box = CreateFrame("EditBox")
 	box:SetText(text)
-	local back = assert(HB.Loadout.Decode(box:GetText()))
+	local back = assert(HB.Test.Loadout.Decode(box:GetText()))
 	eq(#back.macros, 150, "every macro")
 	eq(back.bars[15][12].body, select(3, GetMacroInfo(60)), "the last slot's macro")
 end)
@@ -443,9 +443,9 @@ test("the length limit: one character over is refused, at the limit it is read",
 	setup()
 	local max = HB.Test.LoadoutMaxText
 	local over = "HBK1,1!X,1" .. ("!"):rep(max + 1 - #"HBK1,1!X,1")
-	eq(select(2, HB.Loadout.Decode(over)), "too long", "over")
+	eq(select(2, HB.Test.Loadout.Decode(over)), "too long", "over")
 	local at = over:sub(1, max)
-	eq(select(2, HB.Loadout.Decode(at)), "damaged", "at the limit: read, then found damaged (no bar for the slot)")
+	eq(select(2, HB.Test.Loadout.Decode(at)), "damaged", "at the limit: read, then found damaged (no bar for the slot)")
 end)
 
 test("the schema refuses a damaged text", function()
@@ -456,11 +456,11 @@ test("the schema refuses a damaged text", function()
 		"HBK1,1!M,x,1,A,x", "HBK1,2!K,1,W,JUMP!K,1,W,MOVEFORWARD", "HBK1,1!K,1,W W,JUMP", "HBK1,1!B,16",
 		"HBK1,2!B,1!S,1,item,5,6",
 	}
-	for _, t in ipairs(bad) do eq(HB.Loadout.Decode(t), nil, t) end
+	for _, t in ipairs(bad) do eq(HB.Test.Loadout.Decode(t), nil, t) end
 	local many = { "HBK1,31" }
 	for i = 1, 31 do many[#many + 1] = "M,c,1,M" .. i .. ",x" end
-	eq(select(2, HB.Loadout.Decode(table.concat(many, "!"))), "too many macros", "31 character macros")
-	assert(HB.Loadout.Decode("HBK1,2!B,1!S,1,item,5"), "a good one")
+	eq(select(2, HB.Test.Loadout.Decode(table.concat(many, "!"))), "too many macros", "31 character macros")
+	assert(HB.Test.Loadout.Decode("HBK1,2!B,1!S,1,item,5"), "a good one")
 end)
 
 test("export leaves out a key too long for the text and says so; a long spell name is dropped", function()
@@ -469,11 +469,11 @@ test("export leaves out a key too long for the text and says so; a long spell na
 	G.actions[1] = { kind = "spell", id = 100 }
 	G.commands[#G.commands + 1] = ("C"):rep(70)
 	G.binds = { W = "MOVEFORWARD", Q = ("C"):rep(70) }
-	local text, skipped = HB.Loadout.Encode(HB.Loadout.Capture(ALL))
+	local text, skipped = HB.Test.Loadout.Encode(HB.Test.Loadout.Capture(ALL))
 	assert(text, "exported")
 	eq(#skipped, 1, "one key left out")
 	eq(skipped[1], "Q", "Q")
-	local back = HB.Loadout.Decode(text)
+	local back = HB.Test.Loadout.Decode(text)
 	eq(back.bars[1][1].id, 100, "the spell by ID")
 	eq(back.bars[1][1].name, nil, "without its name")
 end)
@@ -507,7 +507,7 @@ test("the window: this toon's rows, export of the switched-on ones", function()
 	rowFor("Page 2").toggle:SetChecked(false)
 	rowFor("Key bindings").toggle:SetChecked(false)
 	win().export.scripts.OnClick(win().export)
-	local back = HB.Loadout.Decode(win().box:GetText())
+	local back = HB.Test.Loadout.Decode(win().box:GetText())
 	assert(back.bars[1], "main bar exported")
 	eq(back.bars[2], nil, "page 2 left out")
 	eq(back.bindings, nil, "keys left out")
@@ -519,7 +519,7 @@ end)
 test("the window: a pasted text shows its rows; Import takes only the switched-on ones", function()
 	setup()
 	G.known = { [100] = "Fireball" }
-	local text = HB.Loadout.Encode({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } }, [6] = {} },
+	local text = HB.Test.Loadout.Encode({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } }, [6] = {} },
 		bindings = keys({ ["1"] = "ACTIONBUTTON1" }) })
 	G.actions[61] = { kind = "item", id = 5 }
 	open()
@@ -549,7 +549,7 @@ test("the window's buttons wait in combat", function()
 	setup()
 	G.known = { [100] = "Fireball" }
 	open()
-	paste(HB.Loadout.Encode({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } } } }))
+	paste(HB.Test.Loadout.Encode({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } } } }))
 	W.combat = true
 	fire("PLAYER_REGEN_DISABLED")
 	eq(win().import:IsEnabled(), false, "Import waits")
@@ -557,7 +557,7 @@ test("the window's buttons wait in combat", function()
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(win().import:IsEnabled(), true, "back after combat")
-	paste(HB.Loadout.Encode({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } }, [2] = {} } }))
+	paste(HB.Test.Loadout.Encode({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } }, [2] = {} } }))
 	win().import.scripts.OnClick(win().import)
 	W.combat = true
 	advance(1)
@@ -581,16 +581,16 @@ test("Import waits until a row is on; an import of nothing keeps the last backup
 	setup()
 	G.actions[1] = { kind = "item", id = 5 }
 	open()
-	paste(HB.Loadout.Encode({ bars = { [1] = {} } }))
+	paste(HB.Test.Loadout.Encode({ bars = { [1] = {} } }))
 	win().import.scripts.OnClick(win().import)
 	advance(1)
 	eq(G.actions[1], nil, "the empty bar cleared the item")
-	paste(HB.Loadout.Encode({ bars = { [1] = {} } }))
+	paste(HB.Test.Loadout.Encode({ bars = { [1] = {} } }))
 	untick("Main bar")
 	eq(win().import:IsEnabled(), false, "nothing switched on: Import waits")
 	win().import.scripts.OnClick(win().import)
-	eq(HB.Loadout.Apply({ bars = { [1] = {} } }, {}), false, "the engine refuses an import of nothing too")
-	eq(HB.Loadout.Undo(), true, "the earlier import's backup still works")
+	eq(HB.Test.Loadout.Apply({ bars = { [1] = {} } }, {}), false, "the engine refuses an import of nothing too")
+	eq(HB.Test.Loadout.Undo(), true, "the earlier import's backup still works")
 	eq(G.actions[1].id, 5, "the item back")
 end)
 
@@ -602,10 +602,10 @@ test("a pasted macro body with carriage returns is made and undone like any othe
 	advance(1)
 	eq(#G.macros.account, 1, "made")
 	eq(G.macros.account[1].body, "/wave\n/say Hi", "without the carriage return")
-	eq(HB.Loadout.Undo(), true, "undone")
+	eq(HB.Test.Loadout.Undo(), true, "undone")
 	eq(#G.macros.account, 0, "and gone")
-	eq(HB.Loadout.Decode("HBK1,1!M,a,1,Go,%2Fwave%00x"), nil, "a NUL in a body")
-	eq(HB.Loadout.Decode("HBK1,2!B,1!S,1,macro,Go,%2Fa%00"), nil, "a NUL in a slot's macro")
+	eq(HB.Test.Loadout.Decode("HBK1,1!M,a,1,Go,%2Fwave%00x"), nil, "a NUL in a body")
+	eq(HB.Test.Loadout.Decode("HBK1,2!B,1!S,1,macro,Go,%2Fa%00"), nil, "a NUL in a slot's macro")
 end)
 
 -- ---------------------------------------------------------------- team send
@@ -696,19 +696,19 @@ test("decline changes nothing; the same text again, a stranger, the group channe
 	deliver(got)
 	eq(W.popup, nil, "the same text again: ignored")
 	asElya({ loadoutTakeSent = false })
-	deliver(crafted(9999999990, HB.Loadout.Encode({ bars = { [1] = {} } })))
+	deliver(crafted(9999999990, HB.Test.Loadout.Encode({ bars = { [1] = {} } })))
 	eq(W.popup, nil, "turned off")
 end)
 
 test("Accept belongs to the offer it showed: a newer one after combat needs its own Accept", function()
 	asElya()
 	G.actions[1] = { kind = "item", id = 5 }
-	deliver(crafted(9999999991, HB.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 6 } } } })))
+	deliver(crafted(9999999991, HB.Test.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 6 } } } })))
 	local a = W.popup
 	W.combat = true
 	clickPopup(1)
 	eq(G.actions[1].id, 5, "nothing in combat")
-	deliver(crafted(9999999992, HB.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 7 } } } })))
+	deliver(crafted(9999999992, HB.Test.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 7 } } } })))
 	eq(W.popup, nil, "the newer one waits for combat to end")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
@@ -719,7 +719,7 @@ test("Accept belongs to the offer it showed: a newer one after combat needs its 
 	clickPopup(1)
 	advance(1)
 	eq(G.actions[1].id, 7, "the newer one, after its own Accept")
-	deliver(crafted(9999999993, HB.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 8 } } } })))
+	deliver(crafted(9999999993, HB.Test.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 8 } } } })))
 	clickPopup(2)
 	advance(1)
 	eq(G.actions[1].id, 7, "a declined one changes nothing")
@@ -763,7 +763,7 @@ test("a received import updates the open window: Undo ready, counts fresh", func
 	asElya()
 	open()
 	eq(win().undo:IsEnabled(), false, "nothing to undo yet")
-	deliver(crafted(9999999995, HB.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 6 } } } })))
+	deliver(crafted(9999999995, HB.Test.Loadout.Encode({ bars = { [1] = { { kind = "item", id = 6 } } } })))
 	clickPopup(1)
 	advance(1)
 	eq(win().undo:IsEnabled(), true, "Undo ready")
@@ -775,13 +775,13 @@ end)
 test("Accept while an import runs keeps the offer and asks again when it ends", function()
 	asElya()
 	G.actions[1] = { kind = "item", id = 5 }
-	HB.Loadout.Apply({ bars = { [1] = {}, [2] = {} } }, { bars = { [1] = true, [2] = true } })
-	deliver(crafted(9999999996, HB.Loadout.Encode({ bars = { [3] = { { kind = "item", id = 9 } } } })))
+	HB.Test.Loadout.Apply({ bars = { [1] = {}, [2] = {} } }, { bars = { [1] = true, [2] = true } })
+	deliver(crafted(9999999996, HB.Test.Loadout.Encode({ bars = { [3] = { { kind = "item", id = 9 } } } })))
 	local a = W.popup
 	clickPopup(1)
 	eq(G.actions[25], nil, "not taken while the other import runs")
 	assert(HB.Test.LoadoutOffer(), "the offer is kept")
-	deliver(crafted(9999999997, HB.Loadout.Encode({ bars = { [3] = { { kind = "item", id = 10 } } } })))
+	deliver(crafted(9999999997, HB.Test.Loadout.Encode({ bars = { [3] = { { kind = "item", id = 10 } } } })))
 	advance(1)
 	assert(W.popup and W.popup.data ~= a.data, "asked again, for the newest offer")
 	a.q.accept(a.data)
@@ -803,8 +803,8 @@ end)
 
 test("an offer accepted during an import is asked again when the import ends, with no newer one", function()
 	asElya()
-	HB.Loadout.Apply({ bars = { [1] = {}, [2] = {} } }, { bars = { [1] = true, [2] = true } })
-	deliver(crafted(9999999998, HB.Loadout.Encode({ bars = { [3] = { { kind = "item", id = 9 } } } })))
+	HB.Test.Loadout.Apply({ bars = { [1] = {}, [2] = {} } }, { bars = { [1] = true, [2] = true } })
+	deliver(crafted(9999999998, HB.Test.Loadout.Encode({ bars = { [3] = { { kind = "item", id = 9 } } } })))
 	clickPopup(1)
 	eq(W.popup, nil, "the popup closed with the click")
 	advance(1)

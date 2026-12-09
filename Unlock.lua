@@ -5,6 +5,8 @@
 -- Frames register with HB.Unlock.Register; each keeps its position in its own saved
 -- format. Not in combat: it refuses to open, and closes when combat starts.
 local HB = HaploBox
+local resetAll
+local editLayout
 local S, UI = HB.Style, HB.UI
 
 local U = {}
@@ -648,7 +650,7 @@ local function createBanner()
 	local label = banner:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	label:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
 	label:SetText("Layout")
-	banner.layout = UI.Dropdown(banner, 170, HB.Profiles.LAYOUTS, LAYOUT_TEXT, function(kind) U.EditLayout(kind) end)
+	banner.layout = UI.Dropdown(banner, 170, HB.Profiles.LAYOUTS, LAYOUT_TEXT, function(kind) editLayout(kind) end)
 	banner.layout:SetPoint("LEFT", label, "RIGHT", 8, 0)
 	banner.done = UI.Button(banner, "Done", 80, 22)
 	banner.done:SetPoint("BOTTOMRIGHT", -10, 10)
@@ -657,7 +659,7 @@ local function createBanner()
 	banner.done:Paint()
 	banner.reset = UI.Button(banner, "Reset all", 90, 22)
 	banner.reset:SetPoint("RIGHT", banner.done, "LEFT", -8, 0)
-	banner.reset:SetScript("OnClick", function() U.ResetAll() end)
+	banner.reset:SetScript("OnClick", function() resetAll() end)
 	banner.undo = UI.Button(banner, "Undo", 70, 22)
 	banner.undo:SetPoint("RIGHT", banner.reset, "LEFT", -8, 0)
 	banner.undo:SetScript("OnClick", function() U.Undo() end)
@@ -669,7 +671,7 @@ end
 -- ---------------------------------------------------------------- which layout
 -- Shows and edits another layout: the frames move to its places (the team frame in
 -- that window's view), and Undo keeps only the steps taken on it.
-function U.EditLayout(kind)
+function editLayout(kind)
 	if not active or InCombatLockdown() then return end
 	if busy() then
 		if banner and banner.layout then banner.layout:SetValue(HB.Profiles.LayoutKind()) end
@@ -728,7 +730,7 @@ end
 
 function U.Toggle() if active then U.Close() else U.Open() end end
 
-function U.ResetAll()
+function resetAll()
 	if InCombatLockdown() then return end
 	if active then
 		if busy() then return end
@@ -749,3 +751,4 @@ watch:SetScript("OnEvent", function()
 	end
 end)
 pcall(watch.RegisterEvent, watch, "PLAYER_REGEN_DISABLED")
+HB.Test.EditLayout = editLayout

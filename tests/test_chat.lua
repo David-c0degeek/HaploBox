@@ -225,7 +225,7 @@ test("tools without the look: the game's textures untouched, and the look can be
 	start({ chatSkin = false })
 	eq(ChatFrame1Background:IsShown(), true, "the game's background")
 	eq(real(ChatFrame1Tab).ActiveLeft.alpha, nil, "tab textures never touched")
-	HB.UpdateChat()
+	HB.Test.UpdateChat()
 	eq(real(ChatFrame1).fade, false, "a refresh keeps the tools")
 	HB.SetOption("chatSkin", true)
 	eq(ChatFrame1Background:IsShown(), false, "switched on: the look")

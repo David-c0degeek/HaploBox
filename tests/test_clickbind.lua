@@ -99,7 +99,7 @@ test("the spells show their bindings while binding", function()
 	eq(HaploBoxClickBindSpell1.label.text, "|cff33ff99R S-M|r", "its bindings")
 	eq(HaploBoxClickBindSpell2.label.text, "", "none on Renew")
 	eq(printedMatching("Right: Flash Heal") >= 1, true, "told in chat")
-	HB.StopClickBind()
+	HB.Test.StopClickBind()
 	eq(shownHits(), 0, "gone with the mode")
 end)
 
@@ -221,7 +221,7 @@ test("the controls sit beside the spellbook: panel with Done and the bindings, o
 	eq(p.point[3], "TOPRIGHT", "on its right")
 	click(2061, "RightButton")
 	eq(p.list.text, "Right: Flash Heal", "lists the bindings")
-	HB.StopClickBind()
+	HB.Test.StopClickBind()
 	eq(p.shown, false, "hidden with the mode")
 	UIParent.width = 1920
 	book.GetRight = function() return 1910 end

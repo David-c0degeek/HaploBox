@@ -623,7 +623,6 @@ local function revalidate()
 	panel:Show()
 	arm()
 end
-HB.RevalidateTrade = revalidate
 
 local function onTradeShow()
 	trade.session = trade.session + 1
@@ -661,7 +660,7 @@ HB.Test.TradeState = function() return trade end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if (key == "tradeFill" or key == "tradeAutoFill") and not switching then HB.RevalidateTrade() end
+		if (key == "tradeFill" or key == "tradeAutoFill") and not switching then revalidate() end
 	end)
 	HB.SupplyCounts = counts
 	self:RegisterEvent("TRADE_SHOW", onTradeShow)

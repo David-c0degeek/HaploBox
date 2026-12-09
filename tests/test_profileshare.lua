@@ -509,7 +509,7 @@ end)
 
 test("a layout copy keeps the decurse bar and meter positions; bad ones are dropped", function()
 	login({}, standardTeam("Haplo"))
-	local c = HB.Profiles.CleanLayout({ decursePos = { 10, 20 }, meterPos1 = { 1, 2 }, meterPos3 = { "x", 2 }, meterPos2 = 5 })
+	local c = HB.Test.CleanLayout({ decursePos = { 10, 20 }, meterPos1 = { 1, 2 }, meterPos3 = { "x", 2 }, meterPos2 = 5 })
 	eq(c.decursePos[1] .. "," .. c.decursePos[2], "10,20", "kept")
 	eq(c.meterPos1[2], 2, "kept")
 	eq(c.meterPos3, nil, "not numbers")

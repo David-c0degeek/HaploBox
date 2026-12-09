@@ -169,14 +169,16 @@ local function element(def)
 	}
 end
 
+local function update() Kit.WhenSafe("buffs", apply) end
+HB.Test.UpdateBuffs = update
+
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^buffs") and not switching then HB.UpdateBuffs() end
+		if key:match("^buffs") and not switching then update() end
 	end)
 	iconSize()   -- fixes the icon size for this session
-	HB.UpdateBuffs = function() Kit.WhenSafe("buffs", apply) end   -- setting changes reach the windows only while the part runs
-	self:RegisterCallback("ProfileChanged", HB.UpdateBuffs)
-	self:RegisterCallback("MinimapPlaced", HB.UpdateBuffs)
+	self:RegisterCallback("ProfileChanged", update)
+	self:RegisterCallback("MinimapPlaced", update)
 	for _, def in ipairs(WINDOWS) do HB.Unlock.Register("player" .. def.id, element(def)) end
-	HB.UpdateBuffs()
+	update()
 end

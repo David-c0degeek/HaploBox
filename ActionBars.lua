@@ -673,9 +673,9 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^ab") and not switching then HB.UpdateActionBars() end
+		if key:match("^ab") and not switching then apply() end
 	end)
-	HB.UpdateActionBars = apply
+	HB.Test.UpdateActionBars = apply
 	petBattle = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent, "SecureHandlerStateTemplate")
 	petBattle:SetAttribute("_onstate-battle", PET_BATTLE_SNIPPET)
 	for _, e in ipairs({ "ACTIONBAR_SLOT_CHANGED" }) do

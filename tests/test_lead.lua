@@ -27,13 +27,13 @@ test("take over as leader keeps the team and tells the group", function()
 	local s = sentMatching("^H|")
 	eq(#s, 1, "sent")
 	eq(s[1].channel, "PARTY", "to the group")
-	assert(s[1].msg:match("^H|%d+|" .. HB.RosterHash(HaploBoxTeam.order) .. "$"), "epoch and hash: " .. s[1].msg)
+	assert(s[1].msg:match("^H|%d+|" .. HB.Test.RosterHash(HaploBoxTeam.order) .. "$"), "epoch and hash: " .. s[1].msg)
 end)
 
 test("a follower takes a handover from a team member in its group with the same team", function()
 	asToon("Elya")
 	local e = (HaploBoxTeam.leaderEpoch or 0) + 10
-	addon("Nyra", "H|" .. e .. "|" .. HB.RosterHash({ "Nyra", "Haplo", "Elya" }), "PARTY")
+	addon("Nyra", "H|" .. e .. "|" .. HB.Test.RosterHash({ "Nyra", "Haplo", "Elya" }), "PARTY")
 	eq(HaploBoxTeam.leader, "Nyra", "new leader")
 	eq(HaploBoxTeam.roles.Elya, "healer", "roles unchanged")
 end)
@@ -42,10 +42,10 @@ test("handovers that are refused", function()
 	asToon("Elya")
 	HaploBoxTeam.leaderEpoch = 1000
 	local e = (HaploBoxTeam.leaderEpoch or 0) + 10
-	local hash = HB.RosterHash(team().order)
+	local hash = HB.Test.RosterHash(team().order)
 	addon("Mallory", "H|" .. e .. "|" .. hash, "PARTY")
 	eq(HaploBoxTeam.leader, "Haplo", "not a team member")
-	addon("Nyra", "H|" .. e .. "|" .. HB.RosterHash({ "Nyra", "Haplo" }), "PARTY")
+	addon("Nyra", "H|" .. e .. "|" .. HB.Test.RosterHash({ "Nyra", "Haplo" }), "PARTY")
 	eq(HaploBoxTeam.leader, "Haplo", "different team")
 	eq(printedMatching("its team is different"), 1, "said")
 	addon("Nyra", "H|999|" .. hash, "PARTY")
@@ -61,7 +61,7 @@ end)
 
 test("a late, older handover cannot undo a newer one", function()
 	asToon("Haplo")
-	local hash = HB.RosterHash(team().order)
+	local hash = HB.Test.RosterHash(team().order)
 	local base = HaploBoxTeam.leaderEpoch or 0
 	addon("Nyra", "H|" .. (base + 20) .. "|" .. hash, "PARTY")
 	addon("Elya", "H|" .. (base + 10) .. "|" .. hash, "PARTY")  -- sent earlier, arrives later
@@ -70,7 +70,7 @@ end)
 
 test("two handovers with the same epoch: every toon picks the lower name", function()
 	asToon("Haplo")
-	local hash = HB.RosterHash(team().order)
+	local hash = HB.Test.RosterHash(team().order)
 	local e = (HaploBoxTeam.leaderEpoch or 0) + 5
 	addon("Nyra", "H|" .. e .. "|" .. hash, "PARTY")
 	addon("Elya", "H|" .. e .. "|" .. hash, "PARTY")
@@ -90,8 +90,8 @@ test("a full team never lowers the epoch", function()
 end)
 
 test("the roster hash ignores order and roles, and names cannot run together", function()
-	eq(HB.RosterHash({ "Haplo", "Elya" }), HB.RosterHash({ "elya", "Haplo" }), "order and case")
-	assert(HB.RosterHash({ "ab", "c" }) ~= HB.RosterHash({ "a", "bc" }), "length-delimited")
+	eq(HB.Test.RosterHash({ "Haplo", "Elya" }), HB.Test.RosterHash({ "elya", "Haplo" }), "order and case")
+	assert(HB.Test.RosterHash({ "ab", "c" }) ~= HB.Test.RosterHash({ "a", "bc" }), "length-delimited")
 end)
 
 -- ---------------------------------------------------------------- role controls
@@ -209,7 +209,7 @@ test("taking over does not work in a raid, sent or received", function()
 	eq(HaploBoxTeam.leader, "Haplo", "not taken")
 	advance(1)
 	eq(#sentMatching("^H|"), 0, "nothing sent")
-	addon("Elya", "H|" .. ((HaploBoxTeam.leaderEpoch or 0) + 10) .. "|" .. HB.RosterHash(team().order), "RAID")
+	addon("Elya", "H|" .. ((HaploBoxTeam.leaderEpoch or 0) + 10) .. "|" .. HB.Test.RosterHash(team().order), "RAID")
 	eq(HaploBoxTeam.leader, "Haplo", "not taken from a raid")
 end)
 
@@ -304,7 +304,7 @@ end)
 -- ---------------------------------------------------------------- crown
 local function handover(from)
 	local e = (HaploBoxTeam.leaderEpoch or 0) + 10
-	addon(from, "H|" .. e .. "|" .. HB.RosterHash({ "Haplo", "Elya", "Nyra" }), "PARTY")
+	addon(from, "H|" .. e .. "|" .. HB.Test.RosterHash({ "Haplo", "Elya", "Nyra" }), "PARTY")
 end
 
 test("the crown holder hands the party lead to the toon that took over", function()
@@ -327,8 +327,8 @@ test("only the crown holder acts, only for an accepted handover; an outsider in 
 	asToon("Haplo")
 	W.partyLeader = "Haplo"
 	HaploBoxTeam.leaderEpoch = 1000
-	addon("Nyra", "H|5|" .. HB.RosterHash({ "Haplo", "Elya", "Nyra" }), "PARTY")  -- older than the current leader
-	addon("Nyra", "H|" .. (HaploBoxTeam.leaderEpoch + 10) .. "|" .. HB.RosterHash({ "Nyra", "Other" }), "PARTY")
+	addon("Nyra", "H|5|" .. HB.Test.RosterHash({ "Haplo", "Elya", "Nyra" }), "PARTY")  -- older than the current leader
+	addon("Nyra", "H|" .. (HaploBoxTeam.leaderEpoch + 10) .. "|" .. HB.Test.RosterHash({ "Nyra", "Other" }), "PARTY")
 	eq(#W.promotes, 0, "refused handovers")
 	party("Elya", "Nyra", "Mallory")
 	fire("GROUP_ROSTER_UPDATE") advance(1)

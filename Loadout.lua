@@ -25,7 +25,7 @@ local PER_BAR = 12   -- bars 1-15 of 12 slots: the game's 180 action slots
 local RANDOM_MOUNT = 268435455   -- the game's "summon random favourite mount" slot
 local ACCOUNT_MAX, CHAR_MAX = 120, 30
 local secret = HB.secret
-local Loadout = {}   -- HB.Loadout while the part is on
+local Loadout = {}   -- the loadout engine; tests reach it while the part is on
 
 -- ---------------------------------------------------------------- macros
 
@@ -888,7 +888,7 @@ end
 HB.Test.LoadoutWindow = function() return win end
 
 function M:OnEnable()
-	HB.Loadout = Loadout
+	HB.Test.Loadout = Loadout
 	build()
 	self:RegisterSlash("loadout", function(rest)
 		if (rest or ""):match("^%s*undo%s*$") then Loadout.Undo() paintButtons() else HB.ToggleLoadout() end

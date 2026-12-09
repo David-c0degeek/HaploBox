@@ -598,11 +598,11 @@ end)
 test("each layout keeps its own bar places; another layout or a closed preview places them again", function()
 	start()
 	HB.layout.abPosmain = { 111, 222 }
-	HB.UpdateActionBars()
+	HB.Test.UpdateActionBars()
 	local other = HB.Profiles.OwnLayout() == "healer" and "dps" or "healer"
 	HB.Profiles.SetPreviewLayout(other)
 	HB.layout.abPosmain = { 333, 444 }
-	HB.UpdateActionBars()
+	HB.Test.UpdateActionBars()
 	eq(HaploBoxActionBarmain:GetLeft(), 333, "the previewed layout's place")
 	HB.Profiles.SetPreviewLayout(nil)
 	eq(HaploBoxActionBarmain:GetLeft(), 111, "this window's place again")

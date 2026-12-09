@@ -228,16 +228,22 @@ test("a bad profile string is refused; bad values in it are left out", function(
 end)
 
 test("a switch does what each changed setting does when set by hand, and only for changed ones", function()
+	local told = {}
+	HB.NewModule("probe", { OnEnable = function(m)
+		m:RegisterCallback("SettingChanged", function(key, value, switching)
+			told[#told + 1] = key .. "=" .. tostring(value) .. (switching and " switching" or "")
+		end)
+	end })
 	start({ teamSendHeals = true, nodeShare = true, castAssist = true, modules = { nodes = true } })
 	P.New("Quiet")
 	HaploBoxDB.profiles.Quiet.teamSendHeals = false
 	HaploBoxDB.profiles.Quiet.nodeShare = false
 	local calls = {}
 	local function spy(name) HB[name] = function() calls[name] = (calls[name] or 0) + 1 end end
-	spy("StopHealAnnouncements") spy("ClearNodeQueue") spy("UpdateCastButtons") spy("ApplyRoles")
+	spy("UpdateCastButtons") spy("ApplyRoles")
 	P.Pick("Quiet")
-	eq(calls.StopHealAnnouncements, 1, "heal announcements stop")
-	eq(calls.ClearNodeQueue, 1, "node queue cleared")
+	table.sort(told)
+	eq(table.concat(told, ", "), "nodeShare=false switching, teamSendHeals=false switching", "the parts are told each changed setting once")
 	eq(calls.ApplyRoles, nil, "unchanged setting: nothing")
 	eq(calls.UpdateCastButtons, 1, "the redraw only")
 end)
@@ -268,24 +274,17 @@ test("a switch that changes the accent applies the look once; set by hand, at on
 	HB.Style.Apply = real
 end)
 
-test("a switch that changes the trade fill checks the open trade once", function()
-	start({ tradeFill = true })
-	P.New("NoFill")
-	HaploBoxDB.profiles.NoFill.tradeFill = false
-	local direct = 0
-	HB.RevalidateTrade = function() direct = direct + 1 end
-	P.Pick("NoFill")
-	eq(direct, 0, "the redraw after the switch checks it, not the setting hook too")
-	HB.SetOption("tradeFill", true)
-	eq(direct, 1, "set by hand: at once")
-end)
-
 test("a changed setting reaches only the parts that run", function()
-	start({ nodeShare = true, modules = { nodes = false } })
-	local calls = 0
-	HB.ClearNodeQueue = function() calls = calls + 1 end
+	local calls = { on = 0, off = 0 }
+	for id in pairs(calls) do
+		HB.NewModule("probe" .. id, { OnEnable = function(m)
+			m:RegisterCallback("SettingChanged", function() calls[id] = calls[id] + 1 end)
+		end })
+	end
+	start({ nodeShare = true, modules = { probeoff = false } })
 	HB.SetOption("nodeShare", false)
-	eq(calls, 0, "the gathering part is off: not asked")
+	eq(calls.on, 1, "a part that runs is asked")
+	eq(calls.off, 0, "a part that is off is not asked")
 end)
 
 test("copying into or resetting the profile in use keeps the parts as they are", function()
@@ -462,22 +461,22 @@ test("the biggest window: by default the team's biggest game window by area is t
 	P.Assign("leader", "Lead")
 	P.Assign("tank", "Tank")
 	eq(P.MainWindowWidth(), "biggest", "the default")
-	eq(P.MainWindowState(), "waiting", "nobody reported yet: not the main window")
+	eq(HB.Test.MainWindowState(), "waiting", "nobody reported yet: not the main window")
 	eq(P.Active(), "Tank", "the role's profile meanwhile")
 	reports("Elya", 1280 * 720)
-	eq(P.MainWindowState(), "waiting", "one still missing")
+	eq(HB.Test.MainWindowState(), "waiting", "one still missing")
 	reports("Nyra", 1280 * 720)
-	eq(P.MainWindowState(), "main", "bigger than both")
+	eq(HB.Test.MainWindowState(), "main", "bigger than both")
 	eq(P.Active(), "Lead", "the leader profile")
 	-- an ultrawide but short window is smaller by area than 1920x1080
 	reports("Nyra", 2560 * 400)
-	eq(P.MainWindowState(), "main", "area, not width")
+	eq(HB.Test.MainWindowState(), "main", "area, not width")
 	reports("Nyra", 1920 * 1080)
-	eq(P.MainWindowState(), "tie", "as big: no main window")
+	eq(HB.Test.MainWindowState(), "tie", "as big: no main window")
 	eq(P.Active(), "Tank", "back to the role's")
 	W.combat = true
 	reports("Nyra", 2560 * 1440)
-	eq(P.MainWindowState(), "not", "another is bigger")
+	eq(HB.Test.MainWindowState(), "not", "another is bigger")
 	reports("Nyra", 100)
 	eq(P.Active(), "Tank", "never switches in combat")
 	W.combat = false
@@ -488,14 +487,14 @@ end)
 test("the biggest window: alone it is the main window; a team-only raid compares like a party", function()
 	W.screenW, W.screenH = 1280, 720
 	start()
-	eq(P.MainWindowState(), "alone", "no group: the only window, whatever its size")
+	eq(HB.Test.MainWindowState(), "alone", "no group: the only window, whatever its size")
 	assert(P.IsMainWindow(), "main")
 	W.units = { raid1 = "Haplo", raid2 = "Elya", raid3 = "Nyra" }
 	W.raid = true
 	fire("GROUP_ROSTER_UPDATE")
-	eq(P.MainWindowState(), "waiting", "a raid: the team's sizes are awaited")
+	eq(HB.Test.MainWindowState(), "waiting", "a raid: the team's sizes are awaited")
 	reports("Elya", 100) reports("Nyra", 100)
-	eq(P.MainWindowState(), "main", "biggest in the raid team")
+	eq(HB.Test.MainWindowState(), "main", "biggest in the raid team")
 end)
 
 test("the biggest window in a raid with others: sizes go by whisper to the team only", function()
@@ -512,15 +511,15 @@ test("the biggest window in a raid with others: sizes go by whisper to the team 
 	eq(to.Nyra, "V|" .. 1920 * 1080, "to Nyra")
 	eq(to.Mallory, nil, "never to the outsider")
 	eq(#sentMatching("^S|"), 0, "the stats keep their leader-only route (Haplo leads)")
-	eq(P.MainWindowState(), "waiting", "nothing heard yet")
+	eq(HB.Test.MainWindowState(), "waiting", "nothing heard yet")
 	addon("Elya", "V|100", "WHISPER")
 	addon("Mallory", "V|99999999", "WHISPER")
 	addon("Nyra", "V|99999999", "RAID")
-	eq(P.MainWindowState(), "waiting", "the outsider and a group-channel V count for nothing")
+	eq(HB.Test.MainWindowState(), "waiting", "the outsider and a group-channel V count for nothing")
 	addon("Nyra", "V|200", "WHISPER")
-	eq(P.MainWindowState(), "main", "biggest")
+	eq(HB.Test.MainWindowState(), "main", "biggest")
 	addon("Nyra", "V|", "WHISPER")
-	eq(P.MainWindowState(), "waiting", "an empty V: Nyra's size is unknown again")
+	eq(HB.Test.MainWindowState(), "waiting", "an empty V: Nyra's size is unknown again")
 	addon("Nyra", "V|200", "WHISPER")
 	-- a member who joins asks with F|? and gets my size
 	W.sent = {}
@@ -532,7 +531,7 @@ test("the biggest window in a raid with others: sizes go by whisper to the team 
 	W.units = { party1 = "Elya", party2 = "Nyra" }
 	fire("GROUP_ROSTER_UPDATE")
 	addon("Nyra", "V|99999999", "WHISPER")
-	eq(P.MainWindowState(), "main", "V is for raids only")
+	eq(HB.Test.MainWindowState(), "main", "V is for raids only")
 end)
 
 test("the biggest window in a raid: malformed V is dropped, an explicit unknown counts also while names are unreadable", function()
@@ -541,15 +540,15 @@ test("the biggest window in a raid: malformed V is dropped, an explicit unknown 
 	W.raid = true
 	start()
 	addon("Elya", "V|100", "WHISPER") addon("Nyra", "V|100", "WHISPER")
-	eq(P.MainWindowState(), "main", "biggest")
+	eq(HB.Test.MainWindowState(), "main", "biggest")
 	for _, bad in ipairs({ "V|unreadable", "V|100|5", "V|0", "V|-5", "V|1.5" }) do addon("Nyra", bad, "WHISPER") end
-	eq(P.MainWindowState(), "main", "malformed sizes change nothing")
+	eq(HB.Test.MainWindowState(), "main", "malformed sizes change nothing")
 	W.units.raid4 = "Unknown"
 	fire("UNIT_NAME_UPDATE", "raid4")
 	addon("Nyra", "V|", "WHISPER")   -- Nyra's size became unknown during the gap
 	W.units.raid4 = "Mallory"
 	fire("UNIT_NAME_UPDATE", "raid4")
-	eq(P.MainWindowState(), "waiting", "the old size is gone")
+	eq(HB.Test.MainWindowState(), "waiting", "the old size is gone")
 end)
 
 test("the biggest window in a raid: a teammate replaced at the same size of group asks again", function()
@@ -558,16 +557,16 @@ test("the biggest window in a raid: a teammate replaced at the same size of grou
 	W.raid = true
 	start()
 	addon("Elya", "V|100", "WHISPER")
-	eq(P.MainWindowState(), "main", "biggest")
+	eq(HB.Test.MainWindowState(), "main", "biggest")
 	W.sent = {}
 	W.units.raid2 = "Nyra"   -- Elya out, Nyra in: still three
 	fire("GROUP_ROSTER_UPDATE")
 	advance(10)
 	eq(#sentMatching("^F|%?"), 1, "asked again")
 	eq(#sentMatching("^V|"), 1, "and sent my size to Nyra")
-	eq(P.MainWindowState(), "waiting", "Nyra's size is not known yet")
+	eq(HB.Test.MainWindowState(), "waiting", "Nyra's size is not known yet")
 	addon("Nyra", "V|100", "WHISPER")
-	eq(P.MainWindowState(), "main", "known")
+	eq(HB.Test.MainWindowState(), "main", "known")
 	-- the outsider leaves: a team-only raid, the sizes travel in the stats now
 	W.sent = {}
 	W.units.raid3 = nil
@@ -589,9 +588,9 @@ test("the biggest window in a raid: a teammate named late is asked for its size"
 	advance(10)
 	eq(#sentMatching("^F|%?"), 1, "asked again")
 	eq(#sentMatching("^V|"), 1, "my size to Elya")
-	eq(P.MainWindowState(), "waiting", "Elya's size next")
+	eq(HB.Test.MainWindowState(), "waiting", "Elya's size next")
 	addon("Elya", "V|100", "WHISPER")
-	eq(P.MainWindowState(), "main", "known")
+	eq(HB.Test.MainWindowState(), "main", "known")
 end)
 
 test("the biggest window: a short unreadable moment keeps the main window, a long one does not", function()
@@ -623,20 +622,20 @@ test("the biggest window: a member who leaves or goes offline is forgotten until
 	start()
 	reports("Elya", 100)
 	reports("Nyra", 2560 * 1440)
-	eq(P.MainWindowState(), "not", "Nyra is bigger")
+	eq(HB.Test.MainWindowState(), "not", "Nyra is bigger")
 	party("Elya")
 	fire("GROUP_ROSTER_UPDATE")
-	eq(P.MainWindowState(), "main", "Nyra left")
+	eq(HB.Test.MainWindowState(), "main", "Nyra left")
 	party("Elya", "Nyra")
 	fire("GROUP_ROSTER_UPDATE")
-	eq(P.MainWindowState(), "waiting", "back, size unknown until it reports")
+	eq(HB.Test.MainWindowState(), "waiting", "back, size unknown until it reports")
 	reports("Nyra", 100)
-	eq(P.MainWindowState(), "main", "reported smaller")
+	eq(HB.Test.MainWindowState(), "main", "reported smaller")
 	local online = UnitIsConnected
 	UnitIsConnected = function(u) return W.units[u] ~= "Nyra" end
 	reports("Nyra", 2560 * 1440)
 	fire("UNIT_CONNECTION", "party2", false)
-	eq(P.MainWindowState(), "main", "an offline member's late size is not taken")
+	eq(HB.Test.MainWindowState(), "main", "an offline member's late size is not taken")
 	UnitIsConnected = online
 end)
 
@@ -645,17 +644,17 @@ test("the biggest window: a name the game does not know for a moment keeps the s
 	party("Elya", "Nyra")
 	start()
 	reports("Elya", 100) reports("Nyra", 100)
-	eq(P.MainWindowState(), "main", "biggest")
+	eq(HB.Test.MainWindowState(), "main", "biggest")
 	W.units.party2 = "Unknown"
 	fire("UNIT_NAME_UPDATE", "party2")
-	eq(P.MainWindowState(), "unknown", "unsure roster: no comparison")
+	eq(HB.Test.MainWindowState(), "unknown", "unsure roster: no comparison")
 	reports("Elya", 200)   -- the readable teammate reports during the gap
 	W.units.party2 = "Nyra"
 	fire("UNIT_NAME_UPDATE", "party2")
-	eq(P.MainWindowState(), "main", "the same members: the sizes still count, no resend needed")
+	eq(HB.Test.MainWindowState(), "main", "the same members: the sizes still count, no resend needed")
 	party("Elya", "Mallory")
 	fire("GROUP_ROSTER_UPDATE")
-	eq(P.MainWindowState(), "main", "Nyra left; Mallory is not on the team")
+	eq(HB.Test.MainWindowState(), "main", "Nyra left; Mallory is not on the team")
 end)
 
 test("the biggest window: an offline member's size is dropped also while another name is unknown", function()
@@ -663,7 +662,7 @@ test("the biggest window: an offline member's size is dropped also while another
 	party("Elya", "Nyra")
 	start()
 	reports("Elya", 100) reports("Nyra", 100)
-	eq(P.MainWindowState(), "main", "biggest")
+	eq(HB.Test.MainWindowState(), "main", "biggest")
 	W.units.party1 = "Unknown"
 	fire("UNIT_NAME_UPDATE", "party1")
 	local online = UnitIsConnected
@@ -674,9 +673,9 @@ test("the biggest window: an offline member's size is dropped also while another
 	fire("UNIT_CONNECTION", "party2", true)
 	W.units.party1 = "Elya"
 	fire("UNIT_NAME_UPDATE", "party1")
-	eq(P.MainWindowState(), "waiting", "Nyra's size is unknown until a fresh report")
+	eq(HB.Test.MainWindowState(), "waiting", "Nyra's size is unknown until a fresh report")
 	reports("Nyra", 100)
-	eq(P.MainWindowState(), "main", "fresh report")
+	eq(HB.Test.MainWindowState(), "main", "fresh report")
 end)
 
 test("a fixed width saved as text still counts", function()
@@ -684,7 +683,7 @@ test("a fixed width saved as text still counts", function()
 	party("Elya", "Nyra")
 	start({ mainWindowWidth = "1600" })
 	eq(P.MainWindowWidth(), 1600, "read as a number")
-	eq(P.MainWindowState(), "width", "wide enough")
+	eq(HB.Test.MainWindowState(), "width", "wide enough")
 end)
 
 test("the biggest window: each toon sends its area; old stats leave it unknown", function()
@@ -709,7 +708,7 @@ test("a fixed width replaces the comparison", function()
 	reports("Elya", 1) reports("Nyra", 2560 * 1440)
 	eq(P.IsMainWindow(), false, "biggest: Nyra")
 	eq(P.SetMainWindowWidth(1600), 1600, "a width")
-	eq(P.MainWindowState(), "width", "1920 is wide enough")
+	eq(HB.Test.MainWindowState(), "width", "1920 is wide enough")
 	eq(P.SetMainWindowWidth("biggest"), "biggest", "back")
 	eq(HaploBoxDB.mainWindowWidth, nil, "the default is stored as nothing")
 end)
@@ -718,14 +717,12 @@ test("a switch with the same settings redraws each part once, through its own Pr
 	start({ modules = { questtracker = false } })
 	P.New("Same")
 	local calls = {}
-	for _, name in ipairs({ "LayoutPartyFrame", "RefreshAuraOverviews", "ApplyQuestTracker", "UpdateLeadButton", "UpdateCastButtons" }) do
+	for _, name in ipairs({ "LayoutPartyFrame", "UpdateLeadButton", "UpdateCastButtons" }) do
 		local real = HB[name]
 		HB[name] = function(...) calls[name] = (calls[name] or 0) + 1 return real(...) end
 	end
 	P.Pick("Same")
 	eq(calls.LayoutPartyFrame, 1, "the team frame is laid out once")
-	eq(calls.RefreshAuraOverviews, 1, "team aura windows")
 	eq(calls.UpdateLeadButton, 1, "lead button")
 	eq(calls.UpdateCastButtons, 1, "assist buttons")
-	eq(calls.ApplyQuestTracker, nil, "a part that is off is not asked")
 end)

@@ -588,7 +588,6 @@ HB.SetLeaderRaw = setLeader  -- Lead.lua: a handover keeps the team and its role
 
 -- ---------------------------------------------------------------- events
 local f = CreateFrame("Frame")
-HB.frame = f
 local followEndPending, lastFollowAction
 
 local handlers = {}
@@ -1486,7 +1485,7 @@ local function addEvent(event, fn)
 	if not list then
 		list = {}
 		moduleEvents[event] = list
-		pcall(HB.frame.RegisterEvent, HB.frame, event)  -- some events do not exist on every client
+		pcall(f.RegisterEvent, f, event)  -- some events do not exist on every client
 	end
 	list[#list + 1] = fn
 end

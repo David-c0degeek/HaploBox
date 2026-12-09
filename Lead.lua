@@ -39,7 +39,7 @@ local now = HB.ServerTime
 
 -- ---------------------------------------------------------------- roster hash
 -- Same team, any order and any roles: names normalized, sorted, length-prefixed.
-function HB.RosterHash(order)
+local function rosterHash(order)
 	local keys, seen = {}, {}
 	for _, n in ipairs(order or {}) do
 		local k = HB.Norm(n)
@@ -57,7 +57,7 @@ function HB.RosterHash(order)
 	return tostring(b * 65536 + a)
 end
 
-local function teamHash() return HB.RosterHash(HaploBoxTeam and HaploBoxTeam.order) end
+local function teamHash() return rosterHash(HaploBoxTeam and HaploBoxTeam.order) end
 
 -- (epoch, name) order: higher epoch wins; equal epoch: lower normalized name wins.
 local function newer(epoch, key)
@@ -509,3 +509,4 @@ function M:OnEnable()
 	table.insert(HB.RowHooks.refresh, crown)
 	table.insert(HB.RowHooks.clear, function(r) r.partyLead:Hide() end)
 end
+HB.Test.RosterHash = rosterHash

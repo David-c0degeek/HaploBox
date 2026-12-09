@@ -23,7 +23,7 @@ local function questTracker()
 	return ObjectiveTrackerFrame or WatchFrame or QuestWatchFrame
 end
 
-function HB.ApplyQuestTracker()
+local function applyQuestTracker()
 	if not M.enabled then return end
 	local t = questTracker()
 	if not t then return end
@@ -32,7 +32,7 @@ function HB.ApplyQuestTracker()
 	if InCombatLockdown() and t.IsProtected and t:IsProtected() then return end  -- PLAYER_REGEN_ENABLED
 	if hide and not trackerHooked then
 		t:HookScript("OnShow", function()
-			if HB.db.hideQuestTracker then HB.ApplyQuestTracker() end
+			if HB.db.hideQuestTracker then applyQuestTracker() end
 		end)
 		trackerHooked = true
 	end
@@ -53,13 +53,13 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key == "hideQuestTracker" and not switching then HB.ApplyQuestTracker() end
+		if key == "hideQuestTracker" and not switching then applyQuestTracker() end
 	end)
 	self:RegisterSlash("tracker", toggle, "- hide or show Blizzard's quest tracker")
 	self:RegisterEvent("PLAYER_LOGIN", function()
-		HB.ApplyQuestTracker()
-		C_Timer.After(3, HB.ApplyQuestTracker)  -- some clients build the tracker late
+		applyQuestTracker()
+		C_Timer.After(3, applyQuestTracker)  -- some clients build the tracker late
 	end)
-	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() HB.ApplyQuestTracker() end)
-	self:RegisterCallback("ProfileChanged", function() HB.ApplyQuestTracker() end)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() applyQuestTracker() end)
+	self:RegisterCallback("ProfileChanged", function() applyQuestTracker() end)
 end

@@ -423,14 +423,14 @@ function M:OnEnable()
 	buildCopy()
 	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(copyWindow) end)
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^chat") and not switching then HB.UpdateChat() end
+		if key:match("^chat") and not switching then applyAll() end
 	end)
 	self:RegisterEvent("UPDATE_CHAT_WINDOWS", applyAll)
 	self:RegisterEvent("UPDATE_FLOATING_CHAT_WINDOWS", applyAll)
 	-- the saved lines are taken on the first loading screen, so later ones find none
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", function(_, isReload) restoreHistory(isReload == true) end)
 	self:RegisterEvent("PLAYER_LOGOUT", saveHistory)
-	HB.UpdateChat = applyAll
+	HB.Test.UpdateChat = applyAll
 	self:RegisterCallback("ProfileChanged", applyAll)
 	self:RegisterSlash("copy", function() openCopy(SELECTED_CHAT_FRAME or ChatFrame1) end, "- copy the chat window's lines")
 	applyAll()

@@ -6,6 +6,7 @@
 -- Default. Some saved things belong to the account, not to a profile (ACCOUNT): every
 -- profile reads and writes them in the same place.
 local HB = HaploBox
+local screenChanged
 local P = {}
 HB.Profiles = P
 
@@ -135,7 +136,7 @@ end
 -- group: the only window), "not", "tie" (an equal biggest: none is the main window),
 -- "waiting" (a member has not reported yet), "unknown" (a raid or an uncertain group:
 -- no comparison), "off", or "width" / "narrow" for a fixed width.
-function P.MainWindowState()
+local function mainWindowState()
 	local setting = P.MainWindowWidth()
 	if setting ~= BIGGEST then
 		if setting <= 0 then return "off" end
@@ -165,7 +166,7 @@ end
 local KEEP = 30
 local known, unknownSince   -- the last answer from a known state; when unknown began
 local function state()
-	local st = P.MainWindowState()
+	local st = mainWindowState()
 	if st ~= "unknown" then
 		known, unknownSince = (st == "main" or st == "alone" or st == "width"), nil
 		return st
@@ -194,7 +195,7 @@ local function mainChanged()
 end
 
 -- the profile this character should use, and why
-function P.Wanted()
+local function wanted()
 	local key = me()
 	local pin = key and refs("profilePin")[key]
 	if pin and exists(pin) then return pin, "picked" end
@@ -287,7 +288,7 @@ end
 -- switches are the toon's own, the same in every profile).
 function P.Start()
 	seed()
-	local name, reason = P.Wanted()
+	local name, reason = wanted()
 	local t = tableOf(name)
 	HB.FillDefaults(t)
 	HB.db, active, why, waiting, waitFor = t, name, reason, false, nil
@@ -308,7 +309,7 @@ function P.Check(byUser)
 	if not HB.db or not HaploBoxDB then return end
 	if holding > 0 then return end   -- in the middle of writing profiles: the writer checks after
 	mainChanged()
-	local name, reason = P.Wanted()
+	local name, reason = wanted()
 	if name == active then
 		why, waiting, waitFor = reason, false, nil
 		-- the same profile in another window (a swap): the window's layout; in unlock mode
@@ -346,7 +347,7 @@ events:SetScript("OnEvent", function(_, event, unit)
 		if k then areas[k] = nil end
 	end
 	prune()
-	if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then P.ScreenChanged() end
+	if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then screenChanged() end
 	P.Check()
 end)
 for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "GROUP_ROSTER_UPDATE", "UNIT_CONNECTION", "UNIT_NAME_UPDATE" }) do
@@ -493,7 +494,7 @@ function P.FromReference(c, w, h) moveCorners(c, nil, nil, w, h) end
 
 -- a fresh, checked copy of a layout's positions and sizes (no screen stamp); own: this
 -- toon's own values, whose corners may lie past what a received layout may hold
-function P.CleanLayout(src, own)
+local function cleanLayout(src, own)
 	local out = {}
 	if type(src) ~= "table" then return out end
 	for k, fn in pairs(LAYOUT) do
@@ -531,7 +532,7 @@ function useLayout(redrawNow)
 end
 
 -- the screen size or UI scale changed: the layout in use is fitted again
-function P.ScreenChanged()
+function screenChanged()
 	if not HB.layout then return end
 	if InCombatLockdown() then layoutWaits = true return end
 	local w, h = HB.ScreenSize()
@@ -559,7 +560,7 @@ function P.LayoutContent(kind)
 	if not LAYOUT_OK[kind] then return nil end
 	local set = layoutSet(kind)
 	fit(set)
-	return P.CleanLayout(set, true)
+	return cleanLayout(set, true)
 end
 
 -- replaces a layout with content in this screen's units (nil: empty, every frame at its start)
@@ -567,7 +568,7 @@ function P.PutLayout(kind, content)
 	if not LAYOUT_OK[kind] then return end
 	local set = layoutSet(kind)
 	for k in pairs(set) do set[k] = nil end
-	for k, v in pairs(P.CleanLayout(content, true)) do set[k] = v end
+	for k, v in pairs(cleanLayout(content, true)) do set[k] = v end
 	fit(set)
 	if set == HB.layout then redraw() end
 end
@@ -882,14 +883,14 @@ end
 local LAYOUT_PREFIX = "HBL2:"
 function P.EncodeLayout(content)
 	local out = {}
-	flatten(P.CleanLayout(content, true), "", out)
+	flatten(cleanLayout(content, true), "", out)
 	table.sort(out)
 	return LAYOUT_PREFIX .. table.concat(out, ";")
 end
 function P.DecodeLayout(text)
 	local t, err = unflatten(text, LAYOUT_PREFIX)
 	if not t then return nil, err end
-	return P.CleanLayout(t)
+	return cleanLayout(t)
 end
 
 -- a layout as offsets from the screen anchors in a string: the same for the same layout at any screen
@@ -992,3 +993,5 @@ function P.Slash(rest)
 	if not name then HB.print(err) return end
 	HB.print("this character's profile: " .. name)
 end
+HB.Test.MainWindowState = mainWindowState
+HB.Test.CleanLayout = cleanLayout

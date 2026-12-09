@@ -261,7 +261,7 @@ test("leader handover switched off: no secure keys, no lead button, H ignored", 
 	eq(HaploBoxFollowLeader, nil, "off: no secure follow button")
 	eq(HaploBoxAssistLeader, nil, "off: no secure assist button")
 	eq(HaploBoxLeadButton, nil, "off: no lead button")
-	addon("Elya", "H|" .. (GetServerTime() + 10) .. "|" .. HB.RosterHash(HaploBoxTeam.order), "PARTY")
+	addon("Elya", "H|" .. (GetServerTime() + 10) .. "|" .. HB.Test.RosterHash(HaploBoxTeam.order), "PARTY")
 	eq(HB.Norm(HB.Leader()), HB.Norm("Haplo"), "off: H is ignored")
 	HB.TakeLead()
 	assert(printedMatch("switched off"), "the key binding says why")

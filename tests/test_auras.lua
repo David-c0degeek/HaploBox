@@ -27,7 +27,7 @@ test("the aura reader drops expired auras and sorts by time left", function()
 	W.auras = { party1 = { HELPFUL = {
 		aura("Lasting", nil), aura("Late", 30), aura("Gone", -1), aura("Soon", 5),
 	} } }
-	local list = HB.ReadAuras("party1", "HELPFUL")
+	local list = HB.Test.ReadAuras("party1", "HELPFUL")
 	eq(#list, 3, "expired dropped")
 	eq(list[1].name, "Soon", "first")
 	eq(list[2].name, "Late", "second")
@@ -38,19 +38,19 @@ test("restricted, failing or missing aura data is unknown", function()
 	setup()
 	W.auras = { party1 = { HELPFUL = { aura("Renew", 10, "player") } } }
 	W.secrets = { Renew = true }
-	eq(HB.ReadAuras("party1", "HELPFUL"), nil, "secret name")
+	eq(HB.Test.ReadAuras("party1", "HELPFUL"), nil, "secret name")
 	W.secrets = nil
 	W.auraError = true
-	eq(HB.ReadAuras("party1", "HELPFUL"), nil, "error")
+	eq(HB.Test.ReadAuras("party1", "HELPFUL"), nil, "error")
 	W.auraError = nil
 	W.auraEndless = true
-	local list, complete = HB.ReadAuras("party1", "HELPFUL")
+	local list, complete = HB.Test.ReadAuras("party1", "HELPFUL")
 	eq(#list, 40, "a broken API is read at most 40 times")
 	eq(complete, false, "and the list says it may be partial")
 	W.auraEndless = nil
 	local api = C_UnitAuras
 	C_UnitAuras = nil
-	eq(HB.ReadAuras("party1", "HELPFUL"), nil, "no API on this client")
+	eq(HB.Test.ReadAuras("party1", "HELPFUL"), nil, "no API on this client")
 	C_UnitAuras = api
 end)
 
@@ -216,7 +216,7 @@ test("overview lines overflow with a count and say unknown when data is restrict
 	local line = HB.Test.AuraOverview("buffs").lines[2]
 	eq(line.icons[8].time.text, "+5", "seven icons and +5")
 	W.auraError = true
-	HB.RefreshAuraOverviews()
+	HB.Test.RefreshAuraOverviews()
 	eq(line.note.text, "unknown", "restricted")
 	W.auraError = nil
 end)
@@ -233,7 +233,7 @@ end)
 test("a team aura window drags by its title outside unlock mode and keeps its place; not while unlocked", function()
 	UIParent:SetSize(1600, 896)
 	setup({ teamBuffOverview = true })
-	HB.RefreshAuraOverviews()
+	HB.Test.RefreshAuraOverviews()
 	local f = HB.Test.AuraOverview("buffs")
 	f.GetLeft = function() return 100 end
 	f.GetBottom = function() return 200 end

@@ -186,9 +186,9 @@ function M:OnEnable()
 	local lib = LibStub and LibStub("LibDBIcon-1.0", true)
 	if lib and lib.RegisterCallback then lib.RegisterCallback(M, "LibDBIcon_IconCreated", later) end
 	self:RegisterCallback("MinimapPlaced", later)
-	HB.UpdateButtonBag = later   -- setting changes reach the bag only while the part runs
+	HB.Test.UpdateButtonBag = later
 	self:RegisterCallback("SettingChanged", function(key)
-		if key:match("^mb") then HB.UpdateButtonBag() end
+		if key:match("^mb") then later() end
 	end)
 	later()
 end

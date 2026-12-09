@@ -248,7 +248,7 @@ local function cycleKind(i, step)
 end
 
 -- a click on window i's title: left the next kind (Shift: back), right this fight / all fights
-function HB.MeterTitleClick(i, button)
+local function meterTitleClick(i, button)
 	if button == "RightButton" then
 		HB.SetOption("meterSeg" .. i, segOf(i) == "overall" and "current" or "overall")
 	else
@@ -440,7 +440,7 @@ function create(i)
 	title:SetPoint("TOPRIGHT", w, "TOPRIGHT", 0, 0)
 	title:SetHeight(TITLEH)
 	title:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	title:SetScript("OnClick", function(_, button) HB.MeterTitleClick(i, button) end)
+	title:SetScript("OnClick", function(_, button) meterTitleClick(i, button) end)
 	w.titleButton = title
 	w:SetClampedToScreen(true)
 	HB.Unlock.DragBy(title, w, "meter" .. i)
@@ -488,7 +488,7 @@ local function update()
 	paintAll()
 	startTicker()
 end
-HB.UpdateMeters = update
+HB.Test.UpdateMeters = update
 
 -- ---------------------------------------------------------------- aggro warning
 local warned, lastWarn = {}, {}
@@ -746,7 +746,7 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^meter") and not switching then HB.UpdateMeters() end
+		if key:match("^meter") and not switching then update() end
 	end)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", update)
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED", update)
@@ -774,3 +774,4 @@ function M:OnEnable()
 	C_Timer.After(0, update)   -- once this part has started
 	hooksecurefunc(HB, "LayoutPartyFrame", teamChanged)   -- team, role or leader changes
 end
+HB.Test.MeterTitleClick = meterTitleClick

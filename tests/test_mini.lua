@@ -42,7 +42,7 @@ test("updates in Mini Heal do not bring hidden parts back", function()
 	fire("UNIT_AURA", "party1")
 	fire("UNIT_HEALTH", "party1")
 	fire("UNIT_POWER_UPDATE", "party1")
-	HB.RefreshPartyFrame()
+	HB.Test.RefreshPartyFrame()
 	eq(r.power.shown, false, "power still hidden")
 	for _, b in ipairs(r.buffs) do eq(b.shown, false, "no buff strip") end
 end)
@@ -55,7 +55,7 @@ test("a view change in combat waits, and the rows keep their layout until then",
 	eq(HB.AppliedView(), "main", "not applied in combat")
 	eq(printedMatching("after combat"), 1, "says so")
 	fire("UNIT_AURA", "party1")
-	HB.RefreshPartyFrame()
+	HB.Test.RefreshPartyFrame()
 	eq(r.power.shown, true, "main layout untouched in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")

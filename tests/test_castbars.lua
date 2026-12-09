@@ -259,7 +259,7 @@ test("unlock mode shows each bar to move; the place is kept per layout", functio
 	eq(HaploBoxFocusCastBar:IsShown(), false, "hidden again with nothing cast")
 	HB.Test.UnlockMover("castbar-player")   -- registered
 	HB.layout.cbPlayerPos = { 100, 300 }
-	HB.UpdateCastBars()
+	HB.Test.UpdateCastBars()
 	local p = HaploBoxPlayerCastBar.point
 	eq(p[1] == "TOPLEFT" and p[4] == 100 and p[5] == 300, true, "at its saved corner")
 	eq(HB.Profiles.InLayout("cbPlayerPos"), true, "kept in the layout")
@@ -429,11 +429,11 @@ end)
 test("a target cast bar placed in unlock mode, or switched off, gives the auras their place under the frame back", function()
 	startWithFrames()
 	HB.layout.cbTargetPos = { 500, 300 }
-	HB.UpdateCastBars()
+	HB.Test.UpdateCastBars()
 	eq(HaploBoxTargetCastBar.point[2], UIParent, "where it was put")
 	eq(HaploBoxTargetAuras.point[5], -3, "the auras right under the frame")
 	HB.layout.cbTargetPos = nil
-	HB.UpdateCastBars()
+	HB.Test.UpdateCastBars()
 	eq(HaploBoxTargetCastBar.point[2], HaploBoxTargetFrame, "back under the frame")
 	HB.SetOption("cbTarget", false)
 	eq(HaploBoxTargetAuras.point[5], -3, "no bar: the auras right under the frame")

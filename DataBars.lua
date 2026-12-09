@@ -193,9 +193,14 @@ end
 
 function HB.Test.DataBar(id) return bars[id] end
 
+local function update()
+	for _, def in ipairs(BARS) do place(def) end
+	paintAll()
+end
+
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^db") and not switching then HB.UpdateDataBars() end
+		if key:match("^db") and not switching then update() end
 	end)
 	for _, def in ipairs(BARS) do
 		build(def)
@@ -206,11 +211,7 @@ function M:OnEnable()
 		self:RegisterEvent(e, paintAll)
 	end
 	HB.DataBarsTop = function() return stackTop or 0 end
-	HB.UpdateDataBars = function()   -- setting changes reach the bars only while the part runs
-		for _, def in ipairs(BARS) do place(def) end
-		paintAll()
-	end
-	self:RegisterCallback("ProfileChanged", HB.UpdateDataBars)
+	self:RegisterCallback("ProfileChanged", update)
 	for _, name in ipairs({ "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }) do
 		if _G[name] then Kit.ParkBlizzard(_G[name], function() return true end) end
 	end

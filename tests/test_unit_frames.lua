@@ -269,7 +269,7 @@ test("bars are dark by default, brighter on Bright", function()
 	local dark = HaploBoxPlayerFrame.health.barColor
 	eq(dark[2] < 0.4, true, "dark green health")
 	HB.db.ufBarTone = "Bright"
-	HB.UpdateUnitFrames()
+	HB.Test.UpdateUnitFrames()
 	eq(HaploBoxPlayerFrame.health.barColor[2] > dark[2], true, "brighter green")
 end)
 
@@ -290,13 +290,13 @@ test("shadows round frames and icons, and under texts, switch off and on at once
 	eq(ab.hbFace.hbShadow[1].left:IsShown(), true, "round each icon")
 	eq(ab.hbTime.shadowColor[4], 1, "under its time")
 	HB.db.ufShadow, HB.db.ufTextShadow = false, false
-	HB.UpdateUnitFrames()
+	HB.Test.UpdateUnitFrames()
 	eq(ring:IsShown(), false, "frame shadow off")
 	eq(ab.hbFace.hbShadow[1].left:IsShown(), false, "icon shadow off")
 	eq(HaploBoxPlayerFrame.nameText.shadowColor[4], 0, "name shadow off")
 	eq(ab.hbTime.shadowColor[4], 0, "time shadow off")
 	HB.db.ufShadow = true
-	HB.UpdateUnitFrames()
+	HB.Test.UpdateUnitFrames()
 	eq(ring:IsShown(), true, "back on")
 end)
 

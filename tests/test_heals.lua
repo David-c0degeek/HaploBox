@@ -327,3 +327,17 @@ test("a party stop still queued when someone else joins goes to each team member
 	eq(#s, 2, "each team member by whisper")
 	for _, m in ipairs(s) do assert(m.target ~= "Mallory", "never the outsider") end
 end)
+
+test("a profile switch that turns sending off stops open announcements", function()
+	asElya("Haplo", "Nyra")
+	learn(6064, 800)
+	local P = HB.Profiles
+	P.New("Quiet")
+	HaploBoxDB.profiles.Quiet.teamSendHeals = false
+	W.sent = {}
+	cast(6064, "Haplo")
+	advance(0.1)
+	P.Pick("Quiet")
+	advance(0.1)
+	eq(#stops("PARTY"), 1, "stopped")
+end)

@@ -63,11 +63,11 @@ test("unlock mode edits another layout in that window's view, and closing goes b
 	eq(HB.AppliedView(), "main", "the main window's view")
 	HB.Unlock.Open()
 	eq(HB.Test.UnlockBanner().layout.value, "main", "shows which layout")
-	HB.Unlock.EditLayout("healer")
+	HB.Test.EditLayout("healer")
 	eq(P.LayoutKind(), "healer", "editing the healer's small-window layout")
 	eq(HB.layout, HaploBoxDB.layouts.healer, "its frames")
 	eq(HB.AppliedView(), "mini", "in Mini Heal, as the healer's small window shows it")
-	HB.Unlock.EditLayout("dps")
+	HB.Test.EditLayout("dps")
 	eq(HB.AppliedView(), "simple", "the damage layout in the simple view")
 	HB.Unlock.Close()
 	eq(P.LayoutKind(), "main", "this window's own again")
@@ -86,7 +86,7 @@ test("undo after switching the edited layout never writes into the other one", f
 	g.scripts.OnMouseUp(g)
 	local mainW = HB.layout.teamW
 	assert(mainW, "resized the main layout")
-	HB.Unlock.EditLayout("tank")
+	HB.Test.EditLayout("tank")
 	HB.Unlock.Undo()
 	eq(HaploBoxDB.layouts.tank.teamW, nil, "nothing written into the tank layout")
 	eq(HaploBoxDB.layouts.main.teamW, mainW, "the main layout keeps the resize")
@@ -97,7 +97,7 @@ end)
 test("a layout made on one screen size fits another: positions keep their distance to the nearest screen anchor, sizes kept", function()
 	start(1920)
 	HB.Unlock.Open()
-	HB.Unlock.EditLayout("healer")
+	HB.Test.EditLayout("healer")
 	HB.layout.decursePos = { 1200, 450 }
 	HB.layout.teamMiniW = 300
 	HB.Unlock.Close()
@@ -163,11 +163,11 @@ test("the team frame scale belongs to the layout: two scales under one pinned pr
 	HB.SetOption("partyScale", 1.5)
 	eq(HB.layout.partyScale, 1.5, "in the main window's layout")
 	HB.Unlock.Open()
-	HB.Unlock.EditLayout("healer")
+	HB.Test.EditLayout("healer")
 	eq(HB.Option("partyScale"), 1, "the healer layout has its own (the default)")
 	HB.SetOption("partyScale", 0.8)
 	eq(HaploBoxPartyFrame.scale, 0.8, "shown at its scale")
-	HB.Unlock.EditLayout("main")
+	HB.Test.EditLayout("main")
 	eq(HaploBoxPartyFrame.scale, 1.5, "the main window's again")
 	HB.Unlock.Close()
 	eq(HaploBoxDB.layouts.healer.partyScale, 0.8, "the healer layout keeps 0.8")
@@ -194,7 +194,7 @@ test("the decurse bar goes to the place and size of the layout in use after a wi
 	start(1280)
 	HaploBoxDB.layouts.main = { decursePos = { 300, 500 }, decurseSize = "48", screen = { 1600, 900 } }
 	HB.layout.decursePos = { 100, 200 }
-	HB.UpdateDispels()
+	HB.Test.UpdateDispels()
 	local bar = _G.HaploBoxDecurseBar
 	assert(bar, "the bar exists (the healer knows a cure)")
 	windowTo(1920)
@@ -206,7 +206,7 @@ end)
 test("main rows go back to the shared font after a tile preview, also when the game keeps a set size", function()
 	start(1920, { teamFrameView = "role" })
 	HB.Unlock.Open()
-	HB.Unlock.EditLayout("healer")
+	HB.Test.EditLayout("healer")
 	HB.layout.teamMiniH = 150
 	HB.LayoutPartyFrame()
 	local r = _G.HaploBoxPartyRow1

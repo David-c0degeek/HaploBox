@@ -7,7 +7,7 @@ test("Blizzard popup team buttons work with the HaploBox frame hidden", function
 	StaticPopup1 = CreateFrame("Frame")
 	StaticPopup1.which = "DEATH"
 	W.dead = true
-	HB.RefreshDeathControls()
+	HB.Test.RefreshDeathControls()
 	eq(controls:IsShown(), true)
 	eq(controls.point[2], StaticPopup1, "anchored to Blizzard popup")
 	eq(controls.point[3], "BOTTOM", "below popup")
@@ -52,23 +52,23 @@ test("team buttons follow popup reuse and hide for unrelated popups or a living 
 	for _, which in ipairs({ "DEATH", "SKINNED_REPOP", "RESURRECT", "RESURRECT_NO_SICKNESS",
 		"RESURRECT_NO_TIMER", "RECOVER_CORPSE", "RECOVER_CORPSE_INSTANCE" }) do
 		StaticPopup2.which = which
-		HB.RefreshDeathControls()
+		HB.Test.RefreshDeathControls()
 		eq(controls:IsShown(), true, which)
 		eq(controls.point[2], StaticPopup2)
 	end
 	StaticPopup2:Hide()
-	HB.RefreshDeathControls()
+	HB.Test.RefreshDeathControls()
 	eq(controls:IsShown(), false, "popup closed")
 	StaticPopup2:Show()
 	StaticPopup2.which = "PARTY_INVITE"
-	HB.RefreshDeathControls()
+	HB.Test.RefreshDeathControls()
 	eq(controls:IsShown(), false, "unrelated popup")
 	StaticPopup2.which = "DEATH"
 	W.dead = false
-	HB.RefreshDeathControls()
+	HB.Test.RefreshDeathControls()
 	eq(controls:IsShown(), false, "alive")
 	W.dead, W.me = true, "Elya"
-	HB.RefreshDeathControls()
+	HB.Test.RefreshDeathControls()
 	eq(controls:IsShown(), false, "follower")
 end)
 
@@ -156,7 +156,7 @@ test("Release team and Rezz team are HaploBox kit buttons that keep their toolti
 	StaticPopup1 = CreateFrame("Frame")
 	StaticPopup1.which = "DEATH"
 	W.dead = true
-	HB.RefreshDeathControls()
+	HB.Test.RefreshDeathControls()
 	controls.release.scripts.OnClick()
 	eq(#sentMatching("^D|release$"), 1, "the click still sends the team release")
 end)

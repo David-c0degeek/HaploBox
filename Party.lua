@@ -808,7 +808,7 @@ function HB.ShownRows()
 	return out
 end
 
-function HB.RefreshPartyFrame()
+local function refreshPartyFrame()
 	for _, r in ipairs(rows) do if r:IsShown() then updateRow(r) end end
 	updateFooter()
 end
@@ -1360,7 +1360,7 @@ function HB.LayoutPartyFrame()
 			sizeContainer()
 			updateStrip()
 			container:Show()
-			HB.RefreshPartyFrame()
+			refreshPartyFrame()
 			return
 		end
 		appliedView = HB.WantedView()   -- no raid header: the team's rows as before
@@ -1384,7 +1384,7 @@ function HB.LayoutPartyFrame()
 		sizeContainer()
 		updateStrip()
 		container:Show()
-		HB.RefreshPartyFrame()
+		refreshPartyFrame()
 		return
 	end
 	hideHeader()
@@ -1436,7 +1436,7 @@ function HB.LayoutPartyFrame()
 	sizeContainer()
 	updateStrip()
 	container:Show()
-	HB.RefreshPartyFrame()
+	refreshPartyFrame()
 end
 
 -- Blizzard's party frames (PartyFrame; the raid-style CompactPartyFrame is its child) and,
@@ -1616,7 +1616,7 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
 		if FRAME_KEYS[key] and not switching then HB.LayoutPartyFrame() end
 	end)
-	self:RegisterCallback("StyleChanged", function() HB.RefreshPartyFrame() end)
+	self:RegisterCallback("StyleChanged", function() refreshPartyFrame() end)
 	self:RegisterCallback("ProfileChanged", function() HB.LayoutPartyFrame() end)  -- the view can follow the role
 	self:RegisterCallback("MainWindowChanged", function() HB.LayoutPartyFrame() end)  -- and the window
 	local events = {}
@@ -1630,3 +1630,4 @@ function M:OnEnable()
 	hooksecurefunc(HB, "LayoutPartyFrame", applyBlizzardParty)   -- every path, also the early returns
 	HB.Unlock.Register("teamframe", M.unlock)
 end
+HB.Test.RefreshPartyFrame = refreshPartyFrame
