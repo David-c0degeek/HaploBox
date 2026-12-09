@@ -242,6 +242,44 @@ test("a switch does what each changed setting does when set by hand, and only fo
 	eq(calls.UpdateCastButtons, 1, "the redraw only")
 end)
 
+test("a switch that changes a team frame setting lays the frame out once", function()
+	start({ teamShowXP = true })
+	P.New("NoXP")
+	HaploBoxDB.profiles.NoXP.teamShowXP = false
+	local layouts, real = 0, HB.LayoutPartyFrame
+	HB.LayoutPartyFrame = function(...) layouts = layouts + 1 return real(...) end
+	P.Pick("NoXP")
+	eq(HB.db.teamShowXP, false, "switched")
+	eq(layouts, 1, "laid out once, by the redraw after the switch")
+	HB.SetOption("teamShowXP", true)
+	eq(layouts, 2, "set by hand: laid out at once")
+end)
+
+test("a switch that changes the accent applies the look once; set by hand, at once", function()
+	start({ styleAccent = "teal" })
+	P.New("Class")
+	HaploBoxDB.profiles.Class.styleAccent = "class"
+	local applies, real = 0, HB.Style.Apply
+	HB.Style.Apply = function(...) applies = applies + 1 return real(...) end
+	P.Pick("Class")
+	eq(applies, 1, "once, by the redraw after the switch")
+	HB.SetOption("styleAccent", "teal")
+	eq(applies, 2, "set by hand")
+	HB.Style.Apply = real
+end)
+
+test("a switch that changes the trade fill checks the open trade once", function()
+	start({ tradeFill = true })
+	P.New("NoFill")
+	HaploBoxDB.profiles.NoFill.tradeFill = false
+	local direct = 0
+	HB.RevalidateTrade = function() direct = direct + 1 end
+	P.Pick("NoFill")
+	eq(direct, 0, "the redraw after the switch checks it, not the setting hook too")
+	HB.SetOption("tradeFill", true)
+	eq(direct, 1, "set by hand: at once")
+end)
+
 test("a changed setting reaches only the parts that run", function()
 	start({ nodeShare = true, modules = { nodes = false } })
 	local calls = 0

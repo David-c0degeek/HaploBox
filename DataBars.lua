@@ -194,8 +194,8 @@ end
 function HB.Test.DataBar(id) return bars[id] end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if key:match("^db") then HB.UpdateDataBars() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key:match("^db") and not switching then HB.UpdateDataBars() end
 	end)
 	for _, def in ipairs(BARS) do
 		build(def)

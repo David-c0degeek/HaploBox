@@ -52,8 +52,8 @@ local function toggle()
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if key == "hideQuestTracker" then HB.ApplyQuestTracker() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key == "hideQuestTracker" and not switching then HB.ApplyQuestTracker() end
 	end)
 	self:RegisterSlash("tracker", toggle, "- hide or show Blizzard's quest tracker")
 	self:RegisterEvent("PLAYER_LOGIN", function()

@@ -524,7 +524,8 @@ local function unlockElement()
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if switching then return end   -- ProfileChanged updates it
 		if key == "dispelRows" or key == "decurseBar" or key == "decurseVertical" or key == "decurseSize"
 			or key == "decurseStopCast" then HB.UpdateDispels() end
 	end)

@@ -194,3 +194,15 @@ test("world map: a drag that moved, then made invalid, is not kept at release", 
 	handle.scripts.OnMouseUp(handle)
 	eq(HB.layout.wmPos, nil, "another layout before release")
 end)
+
+test("world map: a profile switch that changes the size scales the shown map once", function()
+	start({ wmScale = "0.8" })
+	showMap()
+	HB.Profiles.New("Big")
+	HaploBoxDB.profiles.Big.wmScale = "0.6"
+	local calls, real = 0, WorldMapFrame.SetScale
+	WorldMapFrame.SetScale = function(self, s) calls = calls + 1 return real(self, s) end
+	HB.Profiles.Pick("Big")
+	eq(WorldMapFrame.scale, 0.6, "the new size")
+	eq(calls, 1, "scaled once")
+end)

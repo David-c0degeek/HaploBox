@@ -555,8 +555,8 @@ local function command(rest)
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if key == "clickBlizzard" then HB.ApplyClickCast() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key == "clickBlizzard" and not switching then HB.ApplyClickCast() end
 	end)
 	list()
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if pending then apply() end end)

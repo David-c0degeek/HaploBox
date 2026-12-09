@@ -319,8 +319,8 @@ local function onEvent(event, name)
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if key == "castAssist" then HB.UpdateCastButtons() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key == "castAssist" and not switching then HB.UpdateCastButtons() end
 	end)
 	self:RegisterSlash("cast", HB.CastCommand, "[on|off] - /click HaploBoxAssist <spell> and /click HaploBoxHelp <spell> cast for the leader (not yet checked in the game)")
 	for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "UNIT_NAME_UPDATE", "PARTY_LEADER_CHANGED", "CVAR_UPDATE" }) do

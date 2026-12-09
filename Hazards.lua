@@ -260,8 +260,8 @@ local function command(rest)
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if key:match("^hazard") then HB.RefreshHazards() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key:match("^hazard") and not switching then HB.RefreshHazards() end
 	end)
 	for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED" }) do
 		self:RegisterEvent(e, refresh)

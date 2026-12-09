@@ -107,10 +107,11 @@ local function startDrag()
 end
 
 
-local function update(key)
+-- a setting changed; on a profile switch ProfileChanged places the map
+local function update(key, switching)
 	if key == "wmCoords" then applyCoords()
 	elseif key == "wmNoFade" then HB.HoldCVar("mapFade", HB.db.wmNoFade and "0" or nil, true)
-	else placeMap() end
+	elseif not switching then placeMap() end
 end
 
 function HB.Test.WorldMap() return coordFrame, coordText, handle end
@@ -136,8 +137,8 @@ function M:OnEnable()
 	if w.SynchronizeDisplayState then hooksecurefunc(w, "SynchronizeDisplayState", placeMap) end
 	if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() if w:IsShown() then placeMap() end end) end
 	HB.UpdateWorldMap = update   -- a setting changed, also by a profile switch
-	self:RegisterCallback("SettingChanged", function(key)
-		if key:match("^wm") then HB.UpdateWorldMap(key) end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key:match("^wm") then HB.UpdateWorldMap(key, switching) end
 	end)
 	self:RegisterCallback("ProfileChanged", function()   -- another layout: another place
 		endDrag(false)

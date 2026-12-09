@@ -1613,8 +1613,8 @@ local FRAME_KEYS = {
 }
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if FRAME_KEYS[key] then HB.LayoutPartyFrame() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if FRAME_KEYS[key] and not switching then HB.LayoutPartyFrame() end
 	end)
 	self:RegisterCallback("StyleChanged", function() HB.RefreshPartyFrame() end)
 	self:RegisterCallback("ProfileChanged", function() HB.LayoutPartyFrame() end)  -- the view can follow the role

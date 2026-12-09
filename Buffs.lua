@@ -170,8 +170,8 @@ local function element(def)
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if key:match("^buffs") then HB.UpdateBuffs() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key:match("^buffs") and not switching then HB.UpdateBuffs() end
 	end)
 	iconSize()   -- fixes the icon size for this session
 	HB.UpdateBuffs = function() Kit.WhenSafe("buffs", apply) end   -- setting changes reach the windows only while the part runs

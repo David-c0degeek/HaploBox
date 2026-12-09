@@ -745,8 +745,8 @@ local function unlockElement(i)
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if key:match("^meter") then HB.UpdateMeters() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key:match("^meter") and not switching then HB.UpdateMeters() end
 	end)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", update)
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED", update)

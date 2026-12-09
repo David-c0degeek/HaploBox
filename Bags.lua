@@ -1048,8 +1048,8 @@ function M:OnEnable()
 	end)
 	HB.BagBarOn = barOn
 	HB.UpdateBagBar = applyBar
-	self:RegisterCallback("SettingChanged", function(key)
-		if key:match("^bag") and key ~= "bagFullAlert" then HB.RefreshBagWindows() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key:match("^bag") and key ~= "bagFullAlert" and not switching then HB.RefreshBagWindows() end
 		if key == "bagBar" then HB.UpdateBagBar() end
 	end)
 	self:RegisterSlash("bagbar", HB.ToggleBagBar, "- show or hide the bag bar (to change bags)")

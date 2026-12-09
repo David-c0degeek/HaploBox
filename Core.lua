@@ -597,8 +597,9 @@ local enableModules  -- the module registry below fills this in
 -- with RegisterCallback. FollowChanged(sender, "S" or "X"): a team member started
 -- or stopped following (not the answers to F|?). StatsChanged(name, new, old).
 -- StyleChanged(): the player picked another font or accent (HB.Style).
--- SettingChanged(key, value): a setting was changed, by hand or by a profile switch; each
--- part acts on its own keys (HB.OptionEffects).
+-- SettingChanged(key, value, switching): a setting was changed, by hand or by a profile
+-- switch (switching: ProfileChanged comes next and redraws every part, so a part skips a
+-- redraw its ProfileChanged does anyway); each part acts on its own keys (HB.OptionEffects).
 local callbacks = {}
 local function notify(name, ...)
 	for _, fn in ipairs(callbacks[name] or {}) do
@@ -1797,13 +1798,13 @@ end
 -- What a changed setting does at once (also after a profile switch): the core's own
 -- settings here, then every running part hears SettingChanged(key, value) and acts on
 -- its own keys.
-function HB.OptionEffects(key, value)
-	if (key == "styleFont" or key == "styleAccent") and HB.Style then
+function HB.OptionEffects(key, value, switching)
+	if (key == "styleFont" or key == "styleAccent") and HB.Style and not switching then   -- a switch redraws it
 		HB.Style.Apply()
 		notify("StyleChanged")
 	end
 	if key == "autoPartyRole" and value then HB.ApplyRoles() end
-	notify("SettingChanged", key, value)
+	notify("SettingChanged", key, value, switching)
 end
 
 -- where a setting is kept: the layout in use for one that belongs to the window (the

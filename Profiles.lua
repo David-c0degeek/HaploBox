@@ -247,7 +247,7 @@ end
 local function settle(before)
 	for k, default in pairs(HB.DEFAULTS) do
 		if type(default) ~= "table" and HB.db[k] ~= before[k] then
-			local ok, err = pcall(HB.OptionEffects, k, HB.db[k])
+			local ok, err = pcall(HB.OptionEffects, k, HB.db[k], true)
 			if not ok then HB.print(k .. ": " .. tostring(err)) end
 		end
 	end

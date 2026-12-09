@@ -589,8 +589,8 @@ function M:OnEnable()
 		self:RegisterEvent(e, repaint)
 	end
 	HB.UpdateMinimap = apply   -- setting changes reach the minimap only while the part runs
-	self:RegisterCallback("SettingChanged", function(key)
-		if key:match("^mm") then HB.UpdateMinimap() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key:match("^mm") and not switching then HB.UpdateMinimap() end
 	end)
 	HB.MinimapClickThrough = function() return gathering ~= nil end
 	HB.MinimapStack = {}

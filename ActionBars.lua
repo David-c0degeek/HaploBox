@@ -672,8 +672,8 @@ local function element(def)
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if key:match("^ab") then HB.UpdateActionBars() end
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key:match("^ab") and not switching then HB.UpdateActionBars() end
 	end)
 	HB.UpdateActionBars = apply
 	petBattle = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent, "SecureHandlerStateTemplate")
