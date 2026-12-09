@@ -1107,6 +1107,8 @@ function IsIndoors() return W.indoors or false end
 function IsInInstance() return W.instance or false end
 function CreateVector2D(x, y) return { x = x, y = y } end
 C_Map = {
+	-- W.mapInfo: the UiMapIDs the client has (all of them when unset)
+	GetMapInfo = function(id) if W.mapInfo == nil or W.mapInfo[id] then return { mapID = id, name = "Map " .. id } end end,
 	GetBestMapForUnit = function() return W.map and W.map.id end,
 	GetPlayerMapPosition = function(id) if W.map and W.map.id == id then return { x = W.map.x, y = W.map.y } end end,
 	GetWorldPosFromMapPos = function(id, v)
@@ -1228,8 +1230,17 @@ function ConfirmAcceptQuest() W.confirms = W.confirms + 1 end
 function StaticPopup_FindVisible(which) if W.popup == which then return {} end end
 -- The installed QuestieDB (LibQuestieDB): flags maps a quest ID to its questFlags (a
 -- quest not in it has no record); contractOk false refuses every contract; fields:
--- quest ID -> { other field = value }.
-function questieDB(flags, contractOk, fields)
+-- quest ID -> { other field = value }. more: Npc, Object, Item = { [id] = { field =
+-- value } }, zones = { base, over } (the area-to-map tables as Lua source).
+function questieDB(flags, contractOk, fields, more)
+	more = more or {}
+	local function reader(rows)
+		return {
+			Exists = function(id) return rows[id] ~= nil end,
+			Get = function(id, key) return rows[id] and rows[id][key] end,
+		}
+	end
+	local zones = more.zones or { base = "return {}", over = "return {}" }
 	LibQuestieDB = {
 		RequireContract = function() if contractOk == false then return false, "too old" end return true end,
 		Quest = {
@@ -1239,6 +1250,10 @@ function questieDB(flags, contractOk, fields)
 				return fields and fields[id] and fields[id][key]
 			end,
 		},
+		Npc = reader(more.Npc or {}), Object = reader(more.Object or {}), Item = reader(more.Item or {}),
+		Support = { Get = function(name)
+			if name == "ZoneDB" then return { private = { areaIdToUiMapId = zones.base, areaIdToUiMapIdOverride = zones.over } } end
+		end },
 	}
 end
 -- loot: W.loot is the method (Enum value); W.lootSets lists every change asked for;

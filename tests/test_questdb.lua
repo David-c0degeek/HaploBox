@@ -1,0 +1,114 @@
+-- The QuestieDB reader: givers, turn-ins, objectives and where they stand.
+
+local QUEST = 500
+local ZONES = { base = "return { [12] = 1429, [40] = 1436, [99] = 9999 }", over = "return { [40] = 1437 }" }
+
+local function db(fields, more)
+	more = more or {}
+	more.zones = more.zones or ZONES
+	questieDB({ [QUEST] = 8 }, nil, { [QUEST] = fields or {} }, more)
+	W.mapInfo = { [1429] = true, [1437] = true }
+end
+
+local Q = function() return HB.QuestDB end
+
+test("givers, turn-ins and item sources come as ID lists", function()
+	login({}, standardTeam("Haplo"))
+	db({ startedBy = { { 100 }, nil, { 300 } }, finishedBy = { { 101 }, { 201 } } },
+		{ Item = { [300] = { npcDrops = { 102, 103 } } } })
+	local g = Q().Givers(QUEST)
+	eq(table.concat(g.npcs, ","), "100", "NPC giver")
+	eq(#g.objects, 0, "no object")
+	eq(g.items[1], 300, "an item starts it")
+	local t = Q().TurnIns(QUEST)
+	eq(t.npcs[1], 101, "turned in at an NPC")
+	eq(t.objects[1], 201, "or an object")
+	local s = Q().ItemSources(300)
+	eq(table.concat(s.npcs, ","), "102,103", "drops from")
+	eq(#s.objects, 0, "no object drops")
+	eq(Q().Givers(999), nil, "no record")
+	db({ startedBy = { { 100, "x" } } })
+	eq(Q().Givers(QUEST), nil, "malformed list: not known")
+end)
+
+test("every objective stays its own entry, in QuestieDB's order", function()
+	login({}, standardTeam("Haplo"))
+	db({
+		objectives = {
+			{ { 11, "Wolf slain" } },
+			{ { 21 } },
+			{ { 31, "Wolf Pelt" } },
+			{ 72, 3000 },
+			{ { { 41, 42, 43 }, 40, "Defias questioned", 0 } },
+			{ { 61, "Use the totem", 0 } },
+		},
+		triggerEnd = { "Find the camp", { [12] = { { 50, 25 } } } },
+		extraObjectives = { { { [12] = { { 10, 10 } } }, 3, "Burn the hay", 2, { { "item", 31 } } } },
+	})
+	local o = Q().Objectives(QUEST)
+	local kinds = {}
+	for i, e in ipairs(o) do kinds[i] = e.kind end
+	eq(table.concat(kinds, ","), "creature,object,item,killcredit,spell,area,extra", "one entry each, no reputation")
+	eq(o[1].ids[1], 11, "creature")
+	eq(o[1].text, "Wolf slain", "its text")
+	eq(o[2].text, nil, "no text")
+	eq(table.concat(o[4].ids, ","), "41,42,43", "kill credit keeps all its NPCs")
+	eq(o[4].group, 5, "where it came from")
+	eq(o[5].item, nil, "a spell without an item")
+	eq(o[6].spawns[1].map, 1429, "area resolved")
+	eq(o[6].spawns[1].x, 0.5, "percent to 0-1")
+	eq(o[7].index, 2, "the hidden objective's index")
+	eq(o[7].refs[1].kind, "item", "its reference")
+	db({ objectives = { { { 11 }, { "x" } } } })
+	eq(Q().Objectives(QUEST), nil, "one bad row: not known")
+	db({ objectives = {} })
+	eq(#Q().Objectives(QUEST), 0, "no objectives")
+end)
+
+test("spawns: the override map wins, maps the client lacks and in-instance points are left out", function()
+	login({}, standardTeam("Haplo"))
+	db({}, { Npc = { [100] = { spawns = { [12] = { { 0, 0 }, { -1, -1 }, { 50, 50, 1 } }, [40] = { { 10, 20 } }, [99] = { { 5, 5 } } } } } })
+	local s = Q().Spawns("npc", 100)
+	table.sort(s, function(a, b) return a.map * 1000 + a.x < b.map * 1000 + b.x end)
+	eq(#s, 3, "the instance marker and the missing map are not drawn")
+	eq(s[1].map, 1429, "base map")
+	eq(s[1].x, 0, "0,0 is a real point")
+	eq(s[2].x, 0.5, "scaled once")
+	eq(s[3].map, 1437, "the override wins")
+	eq(s[3].y, 0.2, "y scaled")
+	eq(Q().Spawns("npc", 101), nil, "no record")
+	eq(Q().Spawns("other", 100), nil, "no such kind")
+end)
+
+test("missing, a refused contract or unreadable zone tables: nothing, and the status says why", function()
+	login({}, standardTeam("Haplo"))
+	LibQuestieDB = nil
+	eq(Q().Status(), "missing", "missing")
+	eq(Q().Givers(QUEST), nil, "no answer")
+	questieDB({ [QUEST] = 8 }, false)
+	eq(Q().Status(), "contract", "refused")
+	eq(Q().Givers(QUEST), nil, "no answer")
+	db({}, { zones = { base = "return {", over = "return {}" }, Npc = { [100] = { spawns = { [12] = { { 1, 1 } } } } } })
+	eq(Q().Status(), "maps", "a table that does not load")
+	eq(Q().Spawns("npc", 100), nil, "no places")
+	db({}, { zones = { base = "os.exit()", over = "return {}" } })
+	eq(Q().Status(), "maps", "code with no globals cannot do anything")
+	db({}, { zones = { base = "return { [1] = 'x' }", over = "return {}" } })
+	eq(Q().Status(), "maps", "not numbers")
+	db()
+	LibQuestieDB.Npc = nil
+	eq(Q().Status(), "shape", "no NPC reader")
+	db()
+	LibQuestieDB.Item.Get = "x"
+	eq(Q().Status(), "shape", "an item reader without Get")
+	db()
+	eq(Q().Status(), "ok", "ok")
+end)
+
+test("QuestieDB appearing after HaploBox has loaded is read", function()
+	LibQuestieDB = nil
+	login({}, standardTeam("Haplo"))
+	eq(Q().Givers(QUEST), nil, "not there yet")
+	db({ startedBy = { { 100 } } })
+	eq(Q().Givers(QUEST).npcs[1], 100, "read now")
+end)

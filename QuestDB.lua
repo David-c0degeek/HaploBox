@@ -1,6 +1,8 @@
 -- Quest facts from the installed QuestieDB, read at runtime and never copied (it is
 -- GPL). QuestieDB is an optional dependency: missing, of a contract this file was not
 -- written for, or without a record for the quest, every answer is nil ("not known").
+-- It is looked up on every read, never kept from file load: with QuestieDB enabled it
+-- loads first (OptionalDeps), and a nil is never taken for good.
 local HB = HaploBox
 
 local Q = {}
@@ -9,41 +11,68 @@ HB.QuestDB = Q
 local CONTRACT = 1                      -- the read API this file uses (QuestieDB docs/api.md)
 local STAY_ALIVE, PARTY_ACCEPT = 1, 2   -- questFlags bits (QuestieDB corrections/enum/quests.lua)
 
--- QuestieDB's quest reader, or nil while it cannot be used
-local function quests()
+-- QuestieDB when this file can use it, else nil and why: "missing", "contract"
+local function library()
 	local lib = rawget(_G, "LibQuestieDB")
-	if type(lib) ~= "table" or type(lib.RequireContract) ~= "function" then return nil end
+	if type(lib) ~= "table" or type(lib.RequireContract) ~= "function" then return nil, "missing" end
 	local ok, pass = pcall(lib.RequireContract, CONTRACT)
-	local reader = lib.Quest
-	if not (ok and pass == true and type(reader) == "table" and type(reader.Exists) == "function"
-		and type(reader.Get) == "function") then return nil end
+	if not (ok and pass == true) then return nil, "contract" end
+	return lib
+end
+
+-- QuestieDB's reader of one kind (Quest, Npc, Object, Item), or nil while it cannot be used
+local function entity(name)
+	local lib = library()
+	local reader = lib and lib[name]
+	if not (type(reader) == "table" and type(reader.Exists) == "function" and type(reader.Get) == "function") then return nil end
 	return reader
 end
 
 local function hasBit(flags, b) return math.floor(flags / b) % 2 == 1 end
 
--- QuestieDB's reader when it has a record for the quest, else nil
-local function record(questID)
-	local reader = quests()
-	if not reader or type(questID) ~= "number" or questID <= 0 then return nil end
+local function whole(n) return type(n) == "number" and n > 0 and n < 2 ^ 31 and n == math.floor(n) end
+
+-- t holds exactly 1..n and nothing else: n, else nil
+local function dense(t)
+	if type(t) ~= "table" then return nil end
+	local count = 0
+	for _ in pairs(t) do count = count + 1 end
+	for i = 1, count do if t[i] == nil then return nil end end
+	return count
+end
+
+-- a list of whole positive IDs: a copy, {} for nil, nil when it is anything else
+local function ids(v)
+	if v == nil then return {} end
+	local n = dense(v)
+	if not n then return nil end
+	local out = {}
+	for i = 1, n do
+		if not whole(v[i]) then return nil end
+		out[i] = v[i]
+	end
+	return out
+end
+
+-- the reader of that kind when it has a record for the ID, else nil
+local function record(questID, kind)
+	local reader = entity(kind or "Quest")
+	if not reader or not whole(questID) then return nil end
 	local ok, exists = pcall(reader.Exists, questID)
 	if ok and exists == true then return reader end
 end
 
+-- one field of a record, or nil when the read fails; ok false when it failed
+local function field(reader, id, key)
+	local ok, v = pcall(reader.Get, id, key)
+	return ok, v
+end
+
 -- a field holding quest IDs as a list: {} when absent, nil when it is anything else
-local function idList(reader, questID, field)
-	local ok, v = pcall(reader.Get, questID, field)
+local function idList(reader, questID, key)
+	local ok, v = field(reader, questID, key)
 	if not ok then return nil end
-	if v == nil then return {} end
-	if type(v) ~= "table" then return nil end
-	local out, count = {}, 0
-	for _ in pairs(v) do count = count + 1 end
-	for i = 1, count do
-		local id = v[i]   -- a list with no gaps and nothing else in it
-		if type(id) ~= "number" or id <= 0 or id >= 2 ^ 31 or id ~= math.floor(id) then return nil end
-		out[i] = id
-	end
-	return out
+	return ids(v)
 end
 
 -- true when the quest starts for the whole group (party-accept: escorts and group
@@ -69,4 +98,206 @@ function Q.Prerequisites(questID)
 	local all, any = idList(reader, questID, "preQuestGroup"), idList(reader, questID, "preQuestSingle")
 	if not (all and any) then return nil end
 	return { all = all, any = any }
+end
+
+-- ---------------------------------------------------------------- places on maps
+local areaMaps, areaMapsOf   -- AreaID -> UiMapID, and the QuestieDB it was read from
+
+-- QuestieDB hands its zone tables as Lua source (its documented contract): each runs
+-- with no globals at all, and must give a table of numbers to numbers.
+local function decode(source)
+	if type(source) ~= "string" then return nil end
+	local chunk = loadstring(source)
+	if not chunk then return nil end
+	setfenv(chunk, {})
+	local ok, t = pcall(chunk)
+	if not ok or type(t) ~= "table" then return nil end
+	for k, v in pairs(t) do
+		if type(k) ~= "number" or type(v) ~= "number" then return nil end
+	end
+	return t
+end
+
+local function maps()
+	local lib = library()
+	if lib and areaMapsOf == lib then return areaMaps end
+	local support = lib and type(lib.Support) == "table" and lib.Support
+	if not (support and type(support.Get) == "function") then return nil end
+	local ok, zones = pcall(support.Get, "ZoneDB")
+	local private = ok and type(zones) == "table" and type(zones.private) == "table" and zones.private
+	if not private then return nil end
+	local base, over = decode(private.areaIdToUiMapId), decode(private.areaIdToUiMapIdOverride)
+	if not (base and over) then return nil end
+	for area, map in pairs(over) do base[area] = map end
+	areaMaps, areaMapsOf = base, lib
+	return areaMaps
+end
+
+-- Whether QuestieDB can answer now: "ok", "missing" (not installed or not enabled),
+-- "contract" (a release this file was not written for), "shape" (a quest, NPC, object or
+-- item reader is not there as expected) or "maps" (its zone tables could not be read).
+-- For a part's one line to the player.
+function Q.Status()
+	local lib, why = library()
+	if not lib then return why end
+	for _, kind in ipairs({ "Quest", "Npc", "Object", "Item" }) do
+		if not entity(kind) then return "shape" end
+	end
+	return maps() and "ok" or "maps"
+end
+
+-- a map the client has (QuestieDB keeps some compatibility maps Forever lacks)
+local function clientMap(map)
+	if not whole(map) then return false end
+	local ok, info = pcall(C_Map.GetMapInfo, map)
+	return ok and type(info) == "table"
+end
+
+-- QuestieDB's {[areaID] = {{x, y, phase?}, ...}} as { { map = uiMapID, x, y }, ... } with
+-- x and y from 0 to 1. Forever's points are already Forever's: only the percentage is
+-- divided. -1,-1 (inside an instance) and points on a map the client lacks are left out;
+-- 0,0 is a real point. nil when the list is not of that shape.
+local function places(spawns)
+	if spawns == nil then return {} end
+	if type(spawns) ~= "table" then return nil end
+	local zones = maps()
+	if not zones then return nil end
+	local out = {}
+	for area, points in pairs(spawns) do
+		local n = dense(points)
+		if not (whole(area) and n) then return nil end
+		local map = zones[area]
+		local drawable = clientMap(map)
+		for i = 1, n do
+			local p = points[i]
+			if type(p) ~= "table" or type(p[1]) ~= "number" or type(p[2]) ~= "number" then return nil end
+			local x, y = p[1], p[2]
+			if drawable and not (x == -1 and y == -1) and x >= 0 and x <= 100 and y >= 0 and y <= 100 then
+				out[#out + 1] = { map = map, x = x / 100, y = y / 100 }
+			end
+		end
+	end
+	return out
+end
+
+-- Where an NPC (kind "npc") or object ("object") stands: a list of { map, x, y }; nil when
+-- not known.
+function Q.Spawns(kind, id)
+	local reader = record(id, kind == "object" and "Object" or kind == "npc" and "Npc" or "none")
+	if not reader then return nil end
+	local ok, spawns = field(reader, id, "spawns")
+	if not ok then return nil end
+	return places(spawns)
+end
+
+-- givers as { npcs, objects, items } (startedBy), or turn-ins as { npcs, objects }
+-- (finishedBy); nil when not known
+local function people(questID, key, slots)
+	local reader = record(questID)
+	if not reader then return nil end
+	local ok, v = field(reader, questID, key)
+	if not ok or type(v) ~= "table" then return nil end
+	local out = {}
+	for i, name in ipairs(slots) do
+		out[name] = ids(v[i])
+		if not out[name] then return nil end
+	end
+	return out
+end
+function Q.Givers(questID) return people(questID, "startedBy", { "npcs", "objects", "items" }) end
+function Q.TurnIns(questID) return people(questID, "finishedBy", { "npcs", "objects" }) end
+
+-- The NPCs and objects an item drops from: { npcs, objects }; nil when not known.
+function Q.ItemSources(itemID)
+	local reader = record(itemID, "Item")
+	if not reader then return nil end
+	local okN, npcs = field(reader, itemID, "npcDrops")
+	local okO, objects = field(reader, itemID, "objectDrops")
+	npcs, objects = okN and ids(npcs), okO and ids(objects)
+	if not (npcs and objects) then return nil end
+	return { npcs = npcs, objects = objects }
+end
+
+local KINDS = { [1] = "creature", [2] = "object", [3] = "item" }
+local REFERENCES = { monster = "npc", item = "item", object = "object" }
+
+-- text of a row: a string, or nil when none
+local function rowText(t)
+	if t == nil then return nil end
+	if type(t) ~= "string" then return false end
+	return t ~= "" and t or nil
+end
+
+-- The quest's objectives, one entry each in QuestieDB's order: creature, object and
+-- item rows, kill credit (all its NPCs), spell (with the item it needs, if any), the
+-- area to reach (triggerEnd) and the hidden ones (extraObjectives). Each entry:
+-- { kind, ids, text, group, row, index (extraObjectives' objective index), item (a
+-- spell's item), refs (extra: { kind, id } list), spawns (area and extra: places) }.
+-- The order is QuestieDB's, not the quest log's: matching an entry to the game's
+-- objective is the caller's. nil when not known, also when one row is malformed.
+function Q.Objectives(questID)
+	local reader = record(questID)
+	if not reader then return nil end
+	local ok, groups = field(reader, questID, "objectives")
+	if not ok or type(groups) ~= "table" then return nil end
+	local out = {}
+	for g = 1, 3 do
+		local rows = groups[g]
+		local n = rows == nil and 0 or dense(rows)
+		if not n then return nil end
+		for r = 1, n do
+			local row = rows[r]
+			local text = type(row) == "table" and rowText(row[2])
+			if not (type(row) == "table" and whole(row[1]) and text ~= false) then return nil end
+			out[#out + 1] = { kind = KINDS[g], ids = { row[1] }, text = text, group = g, row = r }
+		end
+	end
+	local credits = groups[5]
+	local n = credits == nil and 0 or dense(credits)
+	if not n then return nil end
+	for r = 1, n do
+		local row = credits[r]
+		local list = type(row) == "table" and ids(row[1])
+		local text = type(row) == "table" and rowText(row[3])
+		if not (list and #list > 0 and text ~= false) then return nil end
+		out[#out + 1] = { kind = "killcredit", ids = list, text = text, group = 5, row = r }
+	end
+	local spells = groups[6]
+	n = spells == nil and 0 or dense(spells)
+	if not n then return nil end
+	for r = 1, n do
+		local row = spells[r]
+		local text = type(row) == "table" and rowText(row[2])
+		local item = type(row) == "table" and row[3]
+		if not (type(row) == "table" and whole(row[1]) and text ~= false and type(item) == "number") then return nil end
+		out[#out + 1] = { kind = "spell", ids = { row[1] }, text = text, item = whole(item) and item or nil, group = 6, row = r }
+	end
+	local okT, trigger = field(reader, questID, "triggerEnd")
+	if not okT then return nil end
+	if trigger ~= nil then
+		local text = type(trigger) == "table" and rowText(trigger[1])
+		local spawns = type(trigger) == "table" and places(trigger[2])
+		if not (spawns and text ~= false) then return nil end
+		out[#out + 1] = { kind = "area", ids = {}, text = text, spawns = spawns }
+	end
+	local okE, extras = field(reader, questID, "extraObjectives")
+	if not okE then return nil end
+	n = extras == nil and 0 or dense(extras)
+	if not n then return nil end
+	for r = 1, n do
+		local row = extras[r]
+		if type(row) ~= "table" then return nil end
+		local spawns, text, index = places(row[1]), rowText(row[3]), row[4]
+		local refs, count = {}, row[5] == nil and 0 or dense(row[5])
+		if not (spawns and text ~= false and type(index) == "number" and count) then return nil end
+		for i = 1, count do
+			local ref = row[5][i]
+			local kind = type(ref) == "table" and REFERENCES[ref[1]]
+			if not (kind and whole(ref[2])) then return nil end
+			refs[i] = { kind = kind, id = ref[2] }
+		end
+		out[#out + 1] = { kind = "extra", ids = {}, text = text, refs = refs, spawns = spawns,
+			index = whole(index) and index or nil, group = "extra", row = r }
+	end
+	return out
 end
