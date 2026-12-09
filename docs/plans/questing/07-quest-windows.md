@@ -10,7 +10,7 @@ Seeds from research (§2, §6): HB.Style (colours, fonts, borders) and the exist
 
 ## Boxes
 - [x] **07.1** (agent) Pre-mortem for styling game windows: PM-* risks with Plan refs (taint from touching Blizzard frames, a skin lost on a client update, the Legacy window loading on demand).
-- [ ] **07.2** (agent) A skin helper for a game window: HaploBox border, colours and fonts on a Blizzard frame without replacing its scripts, moving it or touching secure children; one helper the later window-look plan reuses (docs/code-rules.md). Tests: skinned once, part off leaves the frame untouched.
+- [x] **07.2** (agent) A skin helper for a game window: HaploBox border, colours and fonts on a Blizzard frame without replacing its scripts, moving it or touching secure children; one helper the later window-look plan reuses (docs/code-rules.md). Tests: skinned once, part off leaves the frame untouched.
 - [ ] **07.3** (agent) Quest log, quest and gossip dialogs and the Legacy window (on its load) skinned; its own switch. Harness: stubs for QuestFrame, GossipFrame, the quest log frame and Blizzard_LegacySystem loading.
 - [ ] **07.4** (product-owner) In game: each window looks right, works in and out of combat, no blocked action.
 
@@ -22,3 +22,6 @@ Seeds from research (§2, §6): HB.Style (colours, fonts, borders) and the exist
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-09, 1, 07.1: pre-mortem PM-11 (taint from the panels and the quest log in the world map), PM-12 (a skin on a changed layout), PM-13 (the load-on-demand Legacy window) with guardrails and Plan refs 07.2-07.4, from the Forever UI source (camelot loads the mainline quest, gossip and quest map frames; LegacySystemFrame LoadOnDemand behind a renown gate). Doc only.
+- 2026-12-09, 2, 07.2: WindowSkin.lua: HB.WindowSkin.Apply(frame, spec) / Remove(frame); required art, alphas and the secret-aspect check read before any change; own decoration created hidden, placed and bordered in pcall; fades with put-back on any refusal; one OnShow hook re-fades after a repaint, or puts everything back when refused; optional title font left native when refused; state in a weak table of ours. No caller yet: the quest windows part (07.3) is the first. code-rules row. Tests 5; 1475/1475, lint 0.
+- 2026-12-09, 3, 07.2: review round 1: every Apply and every repaint puts the old skin back and reads everything again (replaced art, a window turned secret); hook, decoration creation and hide guarded, state on only after the whole setup; tests for replaced art, a newly secret window, a refused hook (a later Apply gets it) and a refused decoration. 1477/1477, lint 0.
+- 2026-12-09, 4, 07.2: review round 2: putting back only touches art still at our alpha 0 and a title still in our font, so a value the game set since stays and becomes the next baseline; a SetFont that returns false counts as refused. Tests for a repainted alpha, a new title font, and a SetFont saying no. 1478/1478, lint 0.

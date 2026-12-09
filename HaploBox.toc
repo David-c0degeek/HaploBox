@@ -12,6 +12,7 @@ Core.lua
 Team.lua
 Profiles.lua
 Style.lua
+WindowSkin.lua
 Widgets.lua
 Unlock.lua
 UnitKit.lua

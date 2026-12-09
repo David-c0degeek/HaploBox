@@ -1,0 +1,194 @@
+-- The window skin: our look on a game window, all or nothing, without moving it,
+-- replacing its scripts or writing a field on it.
+
+local WS = HB.WindowSkin
+local SPEC = { art = { "NineSlice", "Bg", "TopTileStreaks" }, extra = { "Inset.NineSlice", "Inset.Bg" },
+	title = "TitleContainer.TitleText" }
+local LAYOUT = { SetPoint = true, ClearAllPoints = true, SetAllPoints = true, SetSize = true, SetWidth = true,
+	SetHeight = true, SetScale = true, SetParent = true, SetScript = true }
+
+local function region(alpha)
+	local r = CreateFrame("Frame")
+	r.alpha = alpha or 1
+	r.GetAlpha = function(self) return self.alpha end
+	return r
+end
+
+-- a window shaped like the game's ButtonFrameTemplate; calls: layout calls on it or its art
+local function window()
+	local f = CreateFrame("Frame", "TestWindow")
+	f.NineSlice, f.Bg, f.TopTileStreaks = region(), region(0.8), region()
+	f.Inset = CreateFrame("Frame")
+	f.Inset.Bg = region()
+	f.TitleContainer = CreateFrame("Frame")
+	f.TitleContainer.TitleText = CreateFrame("Frame")
+	f.TitleContainer.TitleText.font, f.TitleContainer.TitleText.fontSize = "Fonts\\GAME.TTF", 14
+	f.HasAnySecretAspect = function() return false end
+	f.calls = {}
+	for _, t in ipairs({ f, f.NineSlice, f.Bg, f.TopTileStreaks, f.Inset.Bg }) do
+		for m in pairs(LAYOUT) do t[m] = function() f.calls[#f.calls + 1] = m end end
+	end
+	local keys = { keysBefore = true }
+	for k in pairs(f) do keys[k] = true end
+	f.keysBefore = keys
+	return f
+end
+
+local function newKeys(f)
+	local out = {}
+	for k in pairs(f) do
+		if not f.keysBefore[k] and k ~= "hooks" then out[#out + 1] = tostring(k) end   -- hooks: the stub's HookScript record
+	end
+	return table.concat(out, ",")
+end
+
+test("a window is skinned once: its art faded, our title font, nothing moved or written", function()
+	login({})
+	local f = window()
+	eq(WS.Apply(f, SPEC), true, "skinned")
+	eq(WS.Apply(f, SPEC), true, "again: still skinned")
+	eq(f.NineSlice.alpha, 0, "edge art faded")
+	eq(f.Bg.alpha, 0, "background faded")
+	eq(f.Inset.Bg.alpha, 0, "an extra faded")
+	eq(f.TitleContainer.TitleText.font, HB.Style.Font("bold"), "our font")
+	eq(f.TitleContainer.TitleText.fontSize, 14, "the game's size")
+	eq(#f.hooks.OnShow, 1, "one show hook")
+	eq(#f.calls, 0, "no layout or script call on the window or its art")
+	eq(newKeys(f), "", "no field written on the window")
+end)
+
+test("removed: the game's art, alpha and title font come back; a window never skinned is untouched", function()
+	login({})
+	local f = window()
+	WS.Apply(f, SPEC)
+	WS.Remove(f)
+	eq(f.NineSlice.alpha, 1, "edge art back")
+	eq(f.Bg.alpha, 0.8, "its own alpha")
+	eq(f.TitleContainer.TitleText.font, "Fonts\\GAME.TTF", "the game's font")
+	local g = window()
+	WS.Remove(g)
+	eq(g.NineSlice.alpha, 1, "untouched")
+	eq(g.hooks, nil, "no hook")
+	eq(newKeys(g), "", "no field")
+	eq(WS.Apply(f, SPEC), true, "skinned again")
+	eq(f.NineSlice.alpha, 0, "faded again")
+end)
+
+test("anything required missing, unreadable or secret leaves the window as the game drew it", function()
+	login({})
+	local cases = {
+		["no background"] = function(f) f.Bg = nil end,
+		["a secret alpha"] = function(f) W.secrets = { [0.8] = true } end,
+		["secret aspects"] = function(f) f.HasAnySecretAspect = function() return true end end,
+		["a secret answer"] = function(f) W.secrets = { [false] = true } end,
+		["the check errors"] = function(f) f.HasAnySecretAspect = function() error("refused") end end,
+		["no check"] = function(f) f.HasAnySecretAspect = nil end,
+	}
+	for name, spoil in pairs(cases) do
+		local f = window()
+		spoil(f)
+		eq(WS.Apply(f, SPEC), false, name)
+		W.secrets = nil
+		eq(f.NineSlice.alpha, 1, name .. ": art left")
+		eq(f.TitleContainer.TitleText.font, "Fonts\\GAME.TTF", name .. ": font left")
+	end
+	local f = window()
+	f.Inset, f.TitleContainer = nil, nil
+	eq(WS.Apply(f, SPEC), true, "optional parts missing: skinned")
+	eq(f.Bg.alpha, 0, "faded")
+end)
+
+test("a refusal part way puts back what changed and keeps our decoration hidden", function()
+	login({})
+	local f = window()
+	local CF = CreateFrame
+	CreateFrame = function(...)
+		local d = CF(...)
+		d.SetAllPoints = function() error("anchor refused") end
+		return d
+	end
+	eq(WS.Apply(f, SPEC), false, "the decoration's anchor refused")
+	CreateFrame = CF
+	eq(f.NineSlice.alpha, 1, "nothing faded")
+	local g = window()
+	g.Bg.SetAlpha = function(self, a) if a == 0 then error("refused") end self.alpha = a end
+	eq(WS.Apply(g, SPEC), false, "a fade refused")
+	eq(g.NineSlice.alpha, 1, "the others back")
+	eq(g.TopTileStreaks.alpha, 1, "the others back")
+	for name, refuse in pairs({ throws = function() error("refused") end, ["says no"] = function() return false end }) do
+		local h = window()
+		h.TitleContainer.TitleText.SetFont = refuse
+		eq(WS.Apply(h, SPEC), true, "a title font that " .. name .. ": skinned")
+		eq(h.TitleContainer.TitleText.font, "Fonts\\GAME.TTF", name .. ": the game's font")
+		WS.Remove(h)
+		eq(h.TitleContainer.TitleText.font, "Fonts\\GAME.TTF", name .. ": nothing put back over it")
+	end
+end)
+
+test("the game painting its art again: faded on the next show, or all put back when refused", function()
+	login({})
+	local f = window()
+	WS.Apply(f, SPEC)
+	f.NineSlice.alpha = 1
+	for _, fn in ipairs(f.hooks.OnShow) do fn(f) end
+	eq(f.NineSlice.alpha, 0, "faded again")
+	f.NineSlice.alpha = 1
+	f.Bg.SetAlpha = function(self, a) if a == 0 then error("refused") end self.alpha = a end
+	for _, fn in ipairs(f.hooks.OnShow) do fn(f) end
+	eq(f.Bg.alpha, 0.8, "put back")
+	eq(f.TopTileStreaks.alpha, 1, "put back")
+	eq(f.TitleContainer.TitleText.font, "Fonts\\GAME.TTF", "the game's font")
+end)
+
+test("art the game replaced or a window turned secret since the last paint", function()
+	login({})
+	local f = window()
+	WS.Apply(f, SPEC)
+	local old = f.Bg
+	f.Bg = region(0.6)
+	for _, fn in ipairs(f.hooks.OnShow) do fn(f) end
+	eq(old.alpha, 0.8, "the old background back to its alpha")
+	eq(f.Bg.alpha, 0, "the new one faded")
+	f.HasAnySecretAspect = function() return true end
+	for _, fn in ipairs(f.hooks.OnShow) do fn(f) end
+	eq(f.Bg.alpha, 0.6, "secret now: the game's look")
+	eq(f.NineSlice.alpha, 1, "the game's look")
+	eq(WS.Apply(f, SPEC), false, "not skinned while secret")
+	f.HasAnySecretAspect = function() return false end
+	eq(WS.Apply(f, SPEC), true, "plain again: skinned")
+	eq(f.Bg.alpha, 0, "faded")
+end)
+
+test("a refused hook or decoration leaves the game's look, and a later Apply gets its hook", function()
+	login({})
+	local f = window()
+	local hook = f.HookScript
+	f.HookScript = function() error("refused") end
+	eq(WS.Apply(f, SPEC), false, "hook refused")
+	eq(f.NineSlice.alpha, 1, "the game's look")
+	f.HookScript = hook
+	eq(WS.Apply(f, SPEC), true, "later: skinned")
+	eq(#f.hooks.OnShow, 1, "with its hook")
+	local g = window()
+	local CF = CreateFrame
+	CreateFrame = function() error("refused") end
+	eq(WS.Apply(g, SPEC), false, "decoration refused")
+	CreateFrame = CF
+	eq(g.NineSlice.alpha, 1, "the game's look")
+end)
+
+test("the game's own new alpha or title font is kept, not overwritten with the old one", function()
+	login({})
+	local f = window()
+	WS.Apply(f, SPEC)
+	f.Bg.alpha = 0.6   -- the game repaints it
+	for _, fn in ipairs(f.hooks.OnShow) do fn(f) end
+	eq(f.Bg.alpha, 0, "faded again")
+	WS.Remove(f)
+	eq(f.Bg.alpha, 0.6, "the game's new alpha")
+	WS.Apply(f, SPEC)
+	local t = f.TitleContainer.TitleText
+	t.font = "Fonts\\OTHER.TTF"   -- the game sets its title font anew
+	WS.Remove(f)
+	eq(t.font, "Fonts\\OTHER.TTF", "the game's new font kept")
+end)
