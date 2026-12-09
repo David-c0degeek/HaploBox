@@ -8,7 +8,7 @@
 | 02.7 | product-owner | In game: an escort with the team: readiness shows right, the escort starts with every toon on it. | 02 | OPEN | |
 | 03.2 | product-owner | In game: the tracker follows the quest log and the team's progress, in and out of combat, no blocked action. | 03 | OPEN | |
 | 04.4 | product-owner | In game: open the map with the probe pin, in and out of combat; no blocked action. | 04 | OPEN | |
-| 04.9 | product-owner | In game with Questie disabled and QuestieDB kept: pins, tooltips and the team layer; after a pass, uninstall Questie (keep QuestieDB). | 04 | OPEN | |
+| 04.9 | product-owner | In game with Questie disabled and QuestieDB kept, after a cold login (log out to the character screen, then in): pins at once, tooltips and the team layer; givers and objectives in Mulgore, Eastern Plaguelands, Redridge or Stormwind sit where the game shows them; after a pass, uninstall Questie (keep QuestieDB). | 04 | OPEN | |
 | 05.4 | product-owner | In game: compare with What's Training at a class and a profession trainer; then uninstall What's Training. | 05 | OPEN | |
 | 07.4 | product-owner | In game: the quest log, quest and gossip dialogs and the Legacy window look right and work in and out of combat, no blocked action. | 07 | OPEN | |
 | 08.3 | product-owner | Agree the guide step model and the multibox mode (design note in 08.2). | 08 | OPEN | |
