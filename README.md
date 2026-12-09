@@ -275,6 +275,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | XP and reputation bars | your experience and watched faction as thin bars placed anywhere (see below) | off |
 | Chat | the game's chat windows in HaploBox's look, with copy, no fade and other tools (see below) | off |
 | Vendor, summon and trainer | sell grey items and repair at vendors, accept summons, a Train all button | off |
+| Training | remembers what each profession trainer offers when you open it | on |
 | World map | coordinates, no fade, drag and size on the game's world map (see below) | off |
 | Interface and camera | one Edit Mode layout by name on every character, red error text hidden, tooltips at the mouse, farthest camera (see below) | off |
 | Your buffs and debuffs | your buff and debuff windows in place of the game's, beside the minimap (see below) | off |
@@ -496,6 +497,7 @@ To check changes outside the game, run `python tests/run.py` (needs `pip install
 - **JCDR**: the visual concepts for the team frame (layout, status box, focus display), plus brainstorming and many of the ideas behind HaploBox.
 - **InFlight** by TotalPackage, Deranjata and LudiusMaximus (MIT License, Copyright (c) 2009-2024 TotalPackage, 2022 Deranjata, 2025-2026 LudiusMaximus; full text in `Licenses/InFlight-LICENSE.txt`): the flight times its users measured, in `FlightData.lua`, and the Frequent Flier speed factor.
 - **Water Dispenser** by Gogo1951 (MIT License, Copyright (c) 2026-present Gogo1951; full text in `Licenses/Water-Dispenser-LICENSE.txt`): the conjured water, food and healthstone tables and the default amounts per class.
+- **What's Training** by Sveng (MIT License, Copyright (c) 2019; full text in `Licenses/WhatsTraining-LICENSE.txt`): the WoW Forever class trainer spell tables (level, cost, required ranks, faction and race), in `Training/`.
 - Fira Sans (Medium and Bold), © The Mozilla Foundation and Telefonica S.A., under the SIL Open Font License 1.1 (`Media/Fonts/FiraSans-OFL.txt`).
 - Liberation Sans 2.1.5 (Regular and Bold), © Google Corporation and Red Hat, Inc., under the SIL Open Font License 1.1 (`Media/Fonts/LiberationSans-OFL.txt`).
 - Atkinson Hyperlegible 1.006 (Regular and Bold), © Braille Institute of America, Inc., under the SIL Open Font License 1.1 (`Media/Fonts/AtkinsonHyperlegible-OFL.txt`).

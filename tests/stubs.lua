@@ -311,6 +311,7 @@ Enum = {
 	LootMethod = { Freeforall = 0, Group = 3 },
 	TooltipDataType = { Item = 0, Unit = 2, Object = 4 },
 	TooltipDataLineType = { QuestObjective = 8, QuestTitle = 17 },
+	TrainerType = { General = 0, Tradeskills = 2, Pet = 3 },
 	LuaCurveType = { Linear = 0, Step = 1 },
 	CustomAuraButtonDispelTypeTextureStyle = { Border = 0, BorderWithIcon = 1, Icon = 2, PreserveAsset = 3, CustomAsset = 4 },
 	SpellBookSpellBank = { Player = 0, Pet = 1 },

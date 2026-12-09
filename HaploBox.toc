@@ -32,6 +32,16 @@ MapButtons.lua
 DataBars.lua
 Chat.lua
 Vendor.lua
+Training.lua
+Training\Druid.lua
+Training\Hunter.lua
+Training\Mage.lua
+Training\Paladin.lua
+Training\Priest.lua
+Training\Rogue.lua
+Training\Shaman.lua
+Training\Warlock.lua
+Training\Warrior.lua
 Interface.lua
 WorldMap.lua
 MapPinProbe.lua
