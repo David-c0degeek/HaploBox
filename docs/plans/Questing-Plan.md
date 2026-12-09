@@ -83,7 +83,7 @@ Subjects (build order: 02.1 first, then 01, then the rest by number):
 1. Quest pickup and team share (01): HaploBox accepts (picks up) a quest offer that passes the pre-accept guard (02.1); the leader shares each quest it picks up with the team; followers accept the quests the leader shares. No automatic turn-in and no reward choice. A modifier key skips. While Zygor is loaded, the part stays passive and says so (§6.27): HaploBox cannot tell whether Zygor's auto accept is on without reading Zygor's data, which §6.28 rules out.
 2. Team quests and escorts (02): first the pre-accept guard (02.1): an offer is accepted automatically only when it is known not to be an escort or party-accept quest; an offer that cannot be classified is left to the player; Quests.lua's existing accept of team-shared quests obeys it (C_QuestLog.IsPushableQuest is no proof of escort status). Then which toons have, lack or finished each quest (feeds the tracker and the guides). Then escorts: an escort usually follows a turn-in, so before the leader starts one HaploBox shows whether every follower is on the same step (prerequisite turned in, escort not yet taken, in range). The leader confirms the followers' escort popup with one click only when every follower is ready, if the game allows it (to verify in 02); this is a new leader-triggered remote action decided by the owner (D001), not one of the actions docs/compliance.md already lists, and compliance.md is updated when it ships. Each follower's own click stays available, and is the only path if the client does not support or the harness and the owner cannot verify the leader's confirm. Shared-credit marks are not wanted (owner).
 3. Quest tracker (03): HaploBox's own tracker with team progress; the game's tracker stays hidden while it is on.
-4. Map pins and tooltips (04): full Questie-style pins (givers, objectives, turn-ins) on the world map and minimap, and objective lines on tooltips, from the installed QuestieDB read at runtime (not copied), plus the team layer. Using QuestieDB as an optional source is a deviation from its own API docs, which ask for a hard dependency (CL/QuestieDB/docs/api.md:5-14); load order and the fallback when it is missing or of another contract version are verified before adopting it.
+4. Map pins and tooltips (04; needs the QuestieDB reader from 02.1, and 02.2 for its team layer): full Questie-style pins (givers, objectives, turn-ins) on the world map and minimap, and objective lines on tooltips, from the installed QuestieDB read at runtime (not copied), plus the team layer. Using QuestieDB as an optional source is a deviation from its own API docs, which ask for a hard dependency (CL/QuestieDB/docs/api.md:5-14); load order and the fallback when it is missing or of another contract version are verified before adopting it.
 5. Training (05): What's Training's job (class spells each toon can learn now and at later levels, with cost) plus professions and recipes: what each toon can learn at its trainers and what it costs, and a per-toon summary on the leader ("Darkheart: 3 spells, 2 recipes, 1g 20s"). What's Training (MIT) data may be adopted with its notice; otherwise the game's trainer API.
 6. ~~Dungeon journal and loot (06)~~: ABANDONED (D001): Forever Dungeon Journal stays installed; no loot browser.
 7. Quest windows in the HaploBox look (07): the game's quest log, quest and gossip dialogs and Legacy window in the HaploBox style; no Legacy view of HaploBox's own. Every other game window (character, spellbook and the rest) is a new roadmap plan after this one (D004).
@@ -136,9 +136,9 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 |---|---|---|---|
 | 00 | `docs/plans/questing/00-tooling-research-and-readiness.md` | Tooling research and readiness | — |
 | 01 | `docs/plans/questing/01-quest-automation.md` | Quest pickup and team share | 00, 02.1 (pre-accept guard) |
-| 02 | `docs/plans/questing/02-team-quests.md` | Team quests and escorts | 00 |
+| 02 | `docs/plans/questing/02-team-quests.md` | Team quests and escorts (02.0 and 02.1 before 01) | 00 |
 | 03 | `docs/plans/questing/03-quest-tracker.md` | Quest tracker with team progress | 02 |
-| 04 | `docs/plans/questing/04-map-pins.md` | Map pins and tooltips | 02 |
+| 04 | `docs/plans/questing/04-map-pins.md` | Map pins and tooltips | 02.1 (the reader); its team layer (04.8) 02.2 |
 | 05 | `docs/plans/questing/05-training.md` | Training: class spells, professions and recipes | 00 |
 | 06 | `docs/plans/questing/06-dungeons-and-loot.md` | ~~Dungeon journal and loot~~ ABANDONED (D001) | — |
 | 07 | `docs/plans/questing/07-quest-windows.md` | Quest windows in the HaploBox look | 00 |
@@ -163,15 +163,15 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/questing/00-tooling-research-and-readiness.md` | IN PROGRESS: owner answered (D001); subject boxes and harness stubs open | agent: 8; product-owner: 1 | yes |
-| [ ] | 01 | `docs/plans/questing/01-quest-automation.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
-| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
-| [ ] | 03 | `docs/plans/questing/03-quest-tracker.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
-| [ ] | 04 | `docs/plans/questing/04-map-pins.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
-| [ ] | 05 | `docs/plans/questing/05-training.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
+| [x] | 00 | `docs/plans/questing/00-tooling-research-and-readiness.md` | DONE: owner answered (D001); subject boxes and harness needs written | agent: 8; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/questing/01-quest-automation.md` | TODO | agent: 4; product-owner: 1 | yes |
+| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | TODO | agent: 6; product-owner: 2 | yes |
+| [ ] | 03 | `docs/plans/questing/03-quest-tracker.md` | TODO | agent: 1; product-owner: 1 | yes |
+| [ ] | 04 | `docs/plans/questing/04-map-pins.md` | TODO | agent: 7; product-owner: 2 | yes |
+| [ ] | 05 | `docs/plans/questing/05-training.md` | TODO | agent: 3; product-owner: 1 | yes |
 | [x] | 06 | `docs/plans/questing/06-dungeons-and-loot.md` | ABANDONED (D001) | none | n/a |
-| [ ] | 07 | `docs/plans/questing/07-quest-windows.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
-| [ ] | 08 | `docs/plans/questing/08-guides.md` | SCOPED (D001): boxes in 00.8 | TBD | TBD |
+| [ ] | 07 | `docs/plans/questing/07-quest-windows.md` | TODO | agent: 3; product-owner: 1 | yes |
+| [ ] | 08 | `docs/plans/questing/08-guides.md` | TODO | agent: 6; product-owner: 3 | yes |
 
 ---
 
@@ -208,7 +208,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 20. **Learn from the best, licence-clean.** For every feature several installed or reference addons implement, the subject's Integration analysis compares them (index: D:/repos/HaploBox-refs/index) and names the approach taken and why. What's Training is MIT (adopt with its notice); QuestieDB is read at runtime from the installed addon, never copied; Questie, AtlasLoot (GPLv2), Zygor (proprietary) and Forever Dungeon Journal are ideas only (research §1, §7; D001). Syndicator and LegacyTracker source is never opened.
 21. **WoW Forever only (P020).** Interface 16001, 12.1 engine with vanilla content. No combat log for addons; secret values in combat (P015); call game APIs through the C_ namespaces Forever has. Verify every API on the forever UI source (D:/repos/HaploBox-refs/clones/wow-ui-source-forever) or an in-game check box.
 22. **Pair-programmed.** Work runs in a pair session with Codex (review snapshot on); a box closes only after the navigator's AGREE on the real diff.
-23. Pre-Mortem obligations live in docs/plans/questing/pre-mortem.md (created when a subject runs its pre-mortem: at least 01, 02 and 04); every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.
+23. Pre-Mortem obligations live in docs/plans/questing/pre-mortem.md (created by the first pre-mortem box: 02.0 with 01.1, then 04.1, 07.1 and 08.1); every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.
 24. **Program file.** docs/roadmap.md is the persistent plan of plans. This plan's close-out updates it: plan table row (status, closing commit, plan-level hindsight summary), lasting decisions and lessons, and refactor-backlog items for earlier work.
 25. **Forever API standard.** Rules S-1..S-8 in docs/design-notes.md bind every addon change (secrets, anchors, addon-message blackout in encounters, no secrets in saved data, no combat log, tooltip secure delegates, check the forever UI source).
 26. **Secure and fair.** Secure attributes, bindings and frame changes only out of combat, queued otherwise. One hardware click or key press is one action; nothing casts on its own (docs/compliance.md).

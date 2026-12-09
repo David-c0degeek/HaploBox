@@ -1,6 +1,6 @@
 # 07 - Quest Windows In The HaploBox Look
 
-> SCOPED (D001, owner 2026-12-09): boxes are written in 00.8.
+> SCOPED (D001, owner 2026-12-09); boxes written in 00.8.
 
 ## Goal
 The game's own quest windows in the HaploBox look: quest log, quest and gossip dialogs, and the Legacy window (no Legacy view of HaploBox's own: the game's window is enough, D001). Every other game window waits for the new window-look plan (D004).
@@ -9,7 +9,10 @@ The game's own quest windows in the HaploBox look: quest log, quest and gossip d
 Seeds from research (§2, §6): HB.Style (colours, fonts, borders) and the existing skins (chat, bags, tooltips); Gossip.lua; the Blizzard quest, gossip and Legacy frames in the forever UI source; skin without moving secure frames or replacing their scripts (taint). LegacyTracker index entry only, source never opened.
 
 ## Boxes
-- [ ] **07.1** (agent) TBD after D001.
+- [ ] **07.1** (agent) Pre-mortem for styling game windows: PM-* risks with Plan refs (taint from touching Blizzard frames, a skin lost on a client update, the Legacy window loading on demand).
+- [ ] **07.2** (agent) A skin helper for a game window: HaploBox border, colours and fonts on a Blizzard frame without replacing its scripts, moving it or touching secure children; one helper the later window-look plan reuses (docs/code-rules.md). Tests: skinned once, part off leaves the frame untouched.
+- [ ] **07.3** (agent) Quest log, quest and gossip dialogs and the Legacy window (on its load) skinned; its own switch. Harness: stubs for QuestFrame, GossipFrame, the quest log frame and Blizzard_LegacySystem loading.
+- [ ] **07.4** (product-owner) In game: each window looks right, works in and out of combat, no blocked action.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

@@ -1,15 +1,24 @@
 # 04 - Map Pins And Tooltips
 
-> SCOPED (D001, owner 2026-12-09): boxes are written in 00.8.
+> SCOPED (D001, owner 2026-12-09); boxes written in 00.8.
 
 ## Goal
 Full Questie-style pins: quest givers, objectives and turn-ins on the world map and minimap, and objective lines on tooltips, from the installed QuestieDB read at runtime, plus the team layer.
 
 ## Integration analysis
 Seeds from research (§2, §6): Nodes.lua pins on the minimap and world map; WorldMap.lua; QuestieDB's API docs invite runtime use but ask for a hard dependency (docs/api.md:5-14); an optional dependency is a proposed deviation: verify load order, LibQuestieDB.RequireContract and the fallback when it is missing before adopting it.
+Seeds (00.8): Nodes.lua has minimap pins only (its maths and pin pool are the minimap reuse candidate); the world map pins are new (a data provider, after the 04.3 probe); WorldMap.lua; research §3.3 (data providers, MapCanvasSecureUtil); QuestieDB docs/api.md (hard dependency asked for: the optional use is the recorded deviation in §1).
 
 ## Boxes
-- [ ] **04.1** (agent) TBD after D001.
+- [ ] **04.1** (agent) Pre-mortem for map pins and tooltips: PM-* risks with Plan refs (map canvas taint, QuestieDB contract change, load order).
+- [ ] **04.2** (agent) The QuestieDB reader (02.1) extended with givers, objective places and turn-ins; missing or another contract: the part says so and stays off for that data. Tests with the stub from 02.1, missing, wrong contract.
+- [ ] **04.3** (agent) Probe unit: one HaploBox world map data provider pin on Forever (template inheriting the canvas pin), printing nothing secure; checked for taint by the owner (04.4).
+- [ ] **04.4** (product-owner) In game: open the map with the probe pin, in and out of combat; no blocked action.
+- [ ] **04.5** (agent) World map pins: quest givers of available quests (by level), objectives of the quests in the log, turn-ins; game atlases for icons (Questie's art is GPL); filters in the settings. Tests: pins per kind, filters, a quest done removes its pins.
+- [ ] **04.6** (agent) Minimap pins with Nodes.lua's maths (the same corner rules on the square map). Tests reuse the Nodes cases.
+- [ ] **04.7** (agent) Tooltips: objective lines on unit, item and object tooltips, through the tooltip rules in docs/design-notes.md. Tests: a mob for a quest in the log, an item, none.
+- [ ] **04.8** (agent) Team layer: a pin shows which toons still need that objective (02.2).
+- [ ] **04.9** (product-owner) In game with Questie disabled and QuestieDB kept: pins, tooltips and the team layer; after a pass, uninstall Questie (keep QuestieDB).
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged

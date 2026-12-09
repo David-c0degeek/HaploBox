@@ -3,6 +3,17 @@
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
 | 00.9 | product-owner | Answer the scope questions below (research.md §8) and the backlog questions; carry the R006 deferral forward or pull it in. | 00 | DONE 2026-12-09: answers in Questing-Plan.md D001, D002 and D004 | |
+| 01.5 | product-owner | In game: pickup at an NPC, Shift skips, the leader's pickup reaches the followers and they accept it; an escort offer is left alone; with Zygor loaded the part stays passive. | 01 | OPEN | |
+| 02.5 | product-owner | In game with an escort: let the followers log the prompt; then (a) type the control probe word on one follower with its prompt open, and (b) with another follower's prompt open, type the leader probe word on the leader without touching that follower. Each accepts that quest. Report what each logged (accepted, refused or blocked) and whether each follower joined. | 02 | OPEN | |
+| 02.7 | product-owner | In game: an escort with the team: readiness shows right, the escort starts with every toon on it. | 02 | OPEN | |
+| 03.2 | product-owner | In game: the tracker follows the quest log and the team's progress, in and out of combat, no blocked action. | 03 | OPEN | |
+| 04.4 | product-owner | In game: open the map with the probe pin, in and out of combat; no blocked action. | 04 | OPEN | |
+| 04.9 | product-owner | In game with Questie disabled and QuestieDB kept: pins, tooltips and the team layer; after a pass, uninstall Questie (keep QuestieDB). | 04 | OPEN | |
+| 05.4 | product-owner | In game: compare with What's Training at a class and a profession trainer; then uninstall What's Training. | 05 | OPEN | |
+| 07.4 | product-owner | In game: the quest log, quest and gossip dialogs and the Legacy window look right and work in and out of combat, no blocked action. | 07 | OPEN | |
+| 08.3 | product-owner | Agree the guide step model and the multibox mode (design note in 08.2). | 08 | OPEN | |
+| 08.7 | product-owner | Trial run: a zone with the team on the generated guide; note each poor step (where, what was wrong). | 08 | OPEN | |
+| 08.9 | product-owner | In game: the same zone with the fixes; then uninstall Zygor. | 08 | OPEN | |
 | B.1 | product-owner | In game: the Copy chat window (`/hb copy`) and the Spell Macros window (Settings > Spell macros > Open Spell Macros, and the spellbook tab) show above the settings window, move by a drag and in unlock mode, and keep their place after /reload. | backlog | OPEN | |
 | G.1 | product-owner | Gate: play the branch in game (questing with the team, map, quest log) and confirm no regression and no taint. | gate | OPEN | |
 | G.2 | product-owner | Gate: decide whether to merge all-in-one to main. | gate | OPEN | |
