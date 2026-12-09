@@ -401,7 +401,8 @@ local function place(kind, need, lvl, session, empty, extra)
 	return "placed"
 end
 
--- One step: one stack, or nothing with the reason. Returns "placed", "done" or nil.
+-- One step: one stack, or nothing with the reason. Returns "placed", "done", "missing"
+-- (a need with no suitable stack in the bags: one may be conjured) or nil.
 -- byHand: a Give click, which may add one stack beyond the need.
 local function give(byHand)
 	if not (M.enabled and HB.db.tradeFill) then return end
@@ -479,7 +480,7 @@ local function give(byHand)
 		end
 	end
 	if unread then setStatus("Cannot read your bags.") return end
-	if missing then setStatus("No " .. missing .. " for level " .. lvl .. ": conjure some.") return end
+	if missing then setStatus("No " .. missing .. " for level " .. lvl .. ": conjure some.") return "missing" end
 	if kept then setStatus("Keeping your reserve: nothing more to give.") return "done" end
 	if byHand then setStatus(HB.ShortName(n) .. " has all they need, and you have none to spare.") return "done" end
 	setStatus(HB.ShortName(n) .. " has all they need from you.")
@@ -487,13 +488,14 @@ local function give(byHand)
 end
 -- a Give click: the player takes over, auto-fill stops for this trade
 local function TradeGive()
-	trade.autoSession, trade.advance = nil, nil
+	trade.autoSession, trade.advance, trade.restock = nil, nil, nil
 	give(true)
 end
 
 -- Auto-fill: one driver per trade. It takes a step, and another only after the last
 -- stack was seen in the trade slot (a confirmation counted once); never re-entered,
--- never for an older trade, no timers. Anything else stops it; Give goes on by hand.
+-- never for an older trade, no timers. A need with nothing to give waits for the bags
+-- (a conjure landing); anything else stops it; Give goes on by hand.
 local function autoStep(session)
 	if trade.autoBusy or not (M.enabled and HB.db.tradeFill and HB.db.tradeAutoFill) then return end
 	if not trade.open or trade.autoSession ~= session or trade.session ~= session then return end
@@ -501,7 +503,9 @@ local function autoStep(session)
 	local ok, err = pcall(function()
 		for _ = 1, TRADE_SLOTS do
 			-- anything but a placed stack ends auto-fill for this trade (Give goes on by hand)
-			if give() ~= "placed" then trade.autoSession = nil break end
+			local r = give()
+			if r == "missing" then trade.restock = session break end
+			if r ~= "placed" then trade.autoSession = nil break end
 			resolvePending()   -- a confirmation that came at once
 			if trade.advance ~= session then break end   -- waits for its own stack only
 		end
@@ -527,6 +531,24 @@ local function onBagsChanged()
 	resolveSplit()
 	resolvePending()
 	advanceLater()
+end
+-- the bags settled (BAG_UPDATE_DELAYED): something conjured (or bought) for a need
+-- auto-fill had nothing for gets one more try, while the partner is still in the group
+local function onBagsSettled()
+	onBagsChanged()
+	if not (trade.restock and trade.restock == trade.session) then return end
+	if not HB.TeamMemberHere(trade.partner) then trade.restock = nil return end
+	if trade.pending or trade.splitWait or trade.autoBusy then return end
+	trade.restock = nil
+	autoStep(trade.session)
+end
+-- a partner seen leaving the group ends the wait, also if it comes back before the bags settle
+local function onRosterChanged()
+	if trade.restock and not HB.TeamMemberHere(trade.partner) then trade.restock = nil end
+end
+-- my own acceptance ends auto-fill for this trade; the partner's alone does not
+local function onTradeAccept(mine)
+	if mine == 1 then trade.autoSession, trade.advance, trade.restock = nil, nil, nil end
 end
 
 -- ---------------------------------------------------------------- conjure buttons
@@ -607,7 +629,7 @@ end
 -- (in combat the trade window hides the panel and the secure state disarms the buttons)
 local function revalidate()
 	-- auto-fill switched off ends it for this trade; switching it on again waits for a new one
-	if not (HB.db.tradeFill and HB.db.tradeAutoFill) then trade.autoSession, trade.advance = nil, nil end
+	if not (HB.db.tradeFill and HB.db.tradeAutoFill) then trade.autoSession, trade.advance, trade.restock = nil, nil, nil end
 	if InCombatLockdown() then return end
 	local ok = trade.open and HB.db.tradeFill and M.enabled
 	if ok then
@@ -627,7 +649,7 @@ end
 local function onTradeShow()
 	trade.session = trade.session + 1
 	trade.open, trade.partner, trade.pending, trade.splitWait = false, nil, nil, nil
-	trade.autoSession, trade.advance = nil, nil
+	trade.autoSession, trade.advance, trade.restock = nil, nil, nil
 	local n = partner()
 	-- the trade is recorded whatever the option says; revalidate applies the option
 	if MAKES[myClass() or ""] and n and HB.IsTeamName(n) and not InCombatLockdown() then
@@ -653,7 +675,7 @@ end
 local function onTradeClosed()
 	trade.session = trade.session + 1
 	trade.open, trade.partner, trade.pending, trade.splitWait = false, nil, nil, nil
-	trade.autoSession, trade.advance = nil, nil
+	trade.autoSession, trade.advance, trade.restock = nil, nil, nil
 	revalidate()   -- in combat: the closed trade window hides the panel; cleared at regen
 end
 HB.Test.TradeState = function() return trade end
@@ -666,10 +688,11 @@ function M:OnEnable()
 	self:RegisterEvent("TRADE_SHOW", onTradeShow)
 	self:RegisterEvent("TRADE_CLOSED", onTradeClosed)
 	self:RegisterEvent("TRADE_PLAYER_ITEM_CHANGED", onTradeItemChanged)
-	self:RegisterEvent("BAG_UPDATE_DELAYED", onBagsChanged)
+	self:RegisterEvent("BAG_UPDATE_DELAYED", onBagsSettled)
+	self:RegisterEvent("TRADE_ACCEPT_UPDATE", onTradeAccept)
 	self:RegisterEvent("ITEM_LOCK_CHANGED", onBagsChanged)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", revalidate)   -- conjure buttons only after a fresh check
-	self:RegisterEvent("GROUP_ROSTER_UPDATE", revalidate)
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", function() onRosterChanged() revalidate() end)
 	self:RegisterCallback("ProfileChanged", revalidate)
 	hooksecurefunc(HB, "LayoutPartyFrame", revalidate)
 	self:RegisterCallback("StatsChanged", onStatsChanged)
