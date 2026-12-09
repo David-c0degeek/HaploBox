@@ -98,7 +98,39 @@ local function colourName(tip)
 	if r and line then line:SetTextColor(r, g, b) end
 end
 
+-- The linked-item tooltip's close X in the kit look: art of ours over the game's
+-- button, which stays the one thing clicked (its own script closes the tooltip); the
+-- game's red X fades only once our art sits on it. Anything refused: the game's X stays.
+local function styleCloseButton()
+	local tip = ItemRefTooltip
+	local close = tip and tip.CloseButton
+	if type(close) ~= "table" or not HB.WindowSkin.AnchorSafe(close) then return end
+	local okLevel, level = pcall(close.GetFrameLevel, close)
+	level = okLevel and HB.Readable(level, "number")
+	if not level then return end
+	local art = CreateFrame("Frame", nil, tip)
+	art:Hide()
+	local placed = pcall(function()
+		art:SetAllPoints(close)
+		art:SetFrameLevel(level + 1)
+	end)
+	if not placed then return end
+	HB.Style.Border(art, "footer", "unknown")
+	art.label = HB.Style.Text(art, 12)
+	art.label:SetPoint("CENTER", 0, 1)
+	art.label:SetText("x")
+	art.label:SetTextColor(HB.Style.Color("text"))
+	local hovered = pcall(function()
+		close:HookScript("OnEnter", function() art.label:SetTextColor(HB.Style.Color("accent")) end)
+		close:HookScript("OnLeave", function() art.label:SetTextColor(HB.Style.Color("text")) end)
+	end)
+	if not hovered or not pcall(close.SetAlpha, close, 0) then return end
+	art:Show()
+	HB.Test.TooltipCloseArt = art
+end
+
 function M:OnEnable()
+	styleCloseButton()
 	self:RegisterCallback("StyleChanged", function()
 		for name in pairs(TIPS) do
 			local tip = _G[name]

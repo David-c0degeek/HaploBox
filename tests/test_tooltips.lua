@@ -118,3 +118,96 @@ test("a first show the game's background hook never saw still gets the backgroun
 	eq(paints(), 1, "a second plain show: already ours")
 	undo()
 end)
+
+-- the linked-item tooltip's close button as the game builds it (ItemRef.xml)
+local function closeButton()
+	local close = CreateFrame("Button", nil, ItemRefTooltip)
+	close.HasAnySecretAspect = function() return false end
+	close.GetFrameLevel = function() return 5 end
+	close:SetScript("OnClick", function() HideUIPanel(ItemRefTooltip) end)
+	ItemRefTooltip.CloseButton = close
+	return close
+end
+
+test("the linked item's close X wears the kit look; the game's button stays the one clicked", function()
+	local close = closeButton()
+	local gameClick = close.scripts.OnClick
+	local createFrame = CreateFrame
+	function CreateFrame(...)
+		local f = createFrame(...)
+		f.SetAllPoints = function(self, to) self.over = to end
+		f.SetFrameLevel = function(self, l) self.lvl = l end
+		return f
+	end
+	login({}, standardTeam("Haplo"))
+	CreateFrame = createFrame
+	local art = assert(HB.Test.TooltipCloseArt, "art over the X")
+	eq(art:GetParent(), ItemRefTooltip, "on the tooltip")
+	eq(art.over, close, "over the game's button")
+	eq(art.lvl, 6, "just above it")
+	eq(art.mouse, nil, "takes no mouse: clicks reach the game's button")
+	eq(art.label.text, "x")
+	eq(close.alpha, 0, "the red X faded")
+	eq(close.scripts.OnClick, gameClick, "the game's click script kept")
+	local hidden
+	HideUIPanel = function(f) hidden = f end
+	close.scripts.OnClick(close)
+	eq(hidden, ItemRefTooltip, "its click still closes the tooltip")
+	for _, fn in ipairs(close.hooks.OnEnter) do fn(close) end
+	eq(art.label.textColor[1], HB.Style.Color("accent"), "hover: accent")
+	for _, fn in ipairs(close.hooks.OnLeave) do fn(close) end
+	eq(art.label.textColor[1], HB.Style.Color("text"), "and back")
+end)
+
+test("a close X HaploBox may not sit on keeps the game's X", function()
+	local close = closeButton()
+	close.HasAnySecretAspect = function() return true end
+	login({}, standardTeam("Haplo"))
+	eq(HB.Test.TooltipCloseArt, nil, "secret: no art")
+	eq(close.alpha, nil, "the game's X untouched")
+end)
+
+test("a refused frame level keeps the game's X", function()
+	local close = closeButton()
+	close.GetFrameLevel = function() error("refused") end
+	login({}, standardTeam("Haplo"))
+	eq(HB.Test.TooltipCloseArt, nil, "no art")
+	eq(close.alpha, nil, "the game's X untouched")
+end)
+
+local function refusing(method)
+	local createFrame = CreateFrame
+	function CreateFrame(kind, name, parent, ...)
+		local f = createFrame(kind, name, parent, ...)
+		if parent == ItemRefTooltip then f[method] = function() error("refused") end end
+		return f
+	end
+	return function() CreateFrame = createFrame end
+end
+
+test("a refused placement keeps the game's X and the tooltip look", function()
+	local close = closeButton()
+	local restore = refusing("SetAllPoints")
+	login({}, standardTeam("Haplo"))
+	restore()
+	eq(HB.Test.TooltipCloseArt, nil, "placement refused: no art")
+	eq(close.alpha, nil, "the game's X untouched")
+	eq(HB.GetModule("tooltips").enabled, true, "the tooltip look still runs")
+end)
+
+test("a refused hover hook keeps the game's X and the tooltip look", function()
+	local close = closeButton()
+	close.HookScript = function() error("refused") end
+	login({}, standardTeam("Haplo"))
+	eq(HB.Test.TooltipCloseArt, nil, "no art")
+	eq(close.alpha, nil, "the game's X untouched")
+	eq(HB.GetModule("tooltips").enabled, true, "the tooltip look still runs")
+end)
+
+test("tooltips switched off: the game's close X is left alone", function()
+	local close = closeButton()
+	login({ modules = { tooltips = false } }, standardTeam("Haplo"))
+	reloadUI(1)
+	eq(HB.Test.TooltipCloseArt, nil, "no art")
+	eq(close.alpha, nil, "untouched")
+end)
