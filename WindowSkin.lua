@@ -144,9 +144,3 @@ function WS.Apply(frame, spec)
 	if own.on then restore(own) end
 	return paint(frame, own)
 end
-
--- Back to the game's look; a window never skinned is left alone.
-function WS.Remove(frame)
-	local own = skins[frame]
-	if own and own.on then restore(own) end
-end

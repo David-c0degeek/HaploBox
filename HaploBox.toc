@@ -13,6 +13,7 @@ Team.lua
 Profiles.lua
 Style.lua
 WindowSkin.lua
+QuestWindows.lua
 Widgets.lua
 Unlock.lua
 UnitKit.lua

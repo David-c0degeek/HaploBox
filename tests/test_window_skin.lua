@@ -57,21 +57,24 @@ test("a window is skinned once: its art faded, our title font, nothing moved or 
 	eq(newKeys(f), "", "no field written on the window")
 end)
 
-test("removed: the game's art, alpha and title font come back; a window never skinned is untouched", function()
+-- the window turns secret and is shown: everything goes back to the game's look
+local function turnSecret(f)
+	f.HasAnySecretAspect = function() return true end
+	for _, fn in ipairs(f.hooks.OnShow) do fn(f) end
+end
+
+test("put back: the game's art, alpha and title font come back, and it can be skinned again", function()
 	login({})
 	local f = window()
 	WS.Apply(f, SPEC)
-	WS.Remove(f)
+	turnSecret(f)
 	eq(f.NineSlice.alpha, 1, "edge art back")
 	eq(f.Bg.alpha, 0.8, "its own alpha")
 	eq(f.TitleContainer.TitleText.font, "Fonts\\GAME.TTF", "the game's font")
-	local g = window()
-	WS.Remove(g)
-	eq(g.NineSlice.alpha, 1, "untouched")
-	eq(g.hooks, nil, "no hook")
-	eq(newKeys(g), "", "no field")
+	f.HasAnySecretAspect = function() return false end
 	eq(WS.Apply(f, SPEC), true, "skinned again")
 	eq(f.NineSlice.alpha, 0, "faded again")
+	eq(#f.hooks.OnShow, 1, "still one hook")
 end)
 
 test("anything required missing, unreadable or secret leaves the window as the game drew it", function()
@@ -120,7 +123,7 @@ test("a refusal part way puts back what changed and keeps our decoration hidden"
 		h.TitleContainer.TitleText.SetFont = refuse
 		eq(WS.Apply(h, SPEC), true, "a title font that " .. name .. ": skinned")
 		eq(h.TitleContainer.TitleText.font, "Fonts\\GAME.TTF", name .. ": the game's font")
-		WS.Remove(h)
+		turnSecret(h)
 		eq(h.TitleContainer.TitleText.font, "Fonts\\GAME.TTF", name .. ": nothing put back over it")
 	end
 end)
@@ -184,11 +187,10 @@ test("the game's own new alpha or title font is kept, not overwritten with the o
 	f.Bg.alpha = 0.6   -- the game repaints it
 	for _, fn in ipairs(f.hooks.OnShow) do fn(f) end
 	eq(f.Bg.alpha, 0, "faded again")
-	WS.Remove(f)
-	eq(f.Bg.alpha, 0.6, "the game's new alpha")
-	WS.Apply(f, SPEC)
+	f.Bg.alpha = 0.6
 	local t = f.TitleContainer.TitleText
 	t.font = "Fonts\\OTHER.TTF"   -- the game sets its title font anew
-	WS.Remove(f)
+	turnSecret(f)
+	eq(f.Bg.alpha, 0.6, "the game's new alpha kept")
 	eq(t.font, "Fonts\\OTHER.TTF", "the game's new font kept")
 end)

@@ -242,6 +242,8 @@ HaploBox's frames use one style: the Fira Sans font, a teal accent for headers, 
 
 With the **Tooltip look** part on (the default), the game's tooltips get the same look: a dark flat background, a thin edge, HaploBox's font and player names in their class colour. It only changes how tooltips look; switch it off on its page or under **Settings > Parts on or off** to get the game's tooltips back after `/reload`.
 
+With the **Quest window look** part on (off by default), the quest and gossip dialogs, the quest log beside the world map and the Legacy window get a HaploBox background, edge and title font. The parchment the quest text sits on stays, and nothing about the windows moves or works differently. A window the game changed in a way HaploBox does not recognise keeps the game's look.
+
 ## Profiles: one look per role
 
 A profile holds every HaploBox setting and the sounds. Frame positions and sizes are in the layouts (see **Layouts** above), and a few things belong to the toon itself (the parts switched on or off, the team frame view, trade amounts). Your settings so far are the profile **Default**. The first time, HaploBox also makes a profile per role: **Leader**, **Tank**, **Healer** and **Damage**, each a copy of Default and given to its role, so nothing looks different until you change one.
@@ -305,6 +307,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Bars, keys and macros between toons | `/hb loadout` (or the button on its settings page): a window that exports this toon's action bars, key bindings and macros as one line of text and imports one, with a switch per bar, the keys and each macro pool; every import keeps a backup and **Undo last import** (or `/hb loadout undo`) puts it back. **Send** sends the same to one team member in the group, who is asked in a popup first (and can turn that off). Spells the toon does not know are reported, not placed | off |
 | Profile sharing | send profiles and frame layouts to the team's other accounts, with a popup and undo; `/hb profile send`, `/hb layout send` | on |
 | Tooltip look | the game's tooltips in HaploBox's style | on |
+| Quest window look | the quest, gossip, quest log and Legacy windows in HaploBox's style | off |
 
 Team, leader, roles, follow state, invites, role checks, sounds, the look of HaploBox's own frames and the settings window are the core and are always on.
 
