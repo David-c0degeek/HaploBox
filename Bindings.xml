@@ -25,6 +25,9 @@
 	<Binding name="HAPLOBOX_VIEW" category="ADDONS">
 		HaploBox.ToggleView()
 	</Binding>
+	<Binding name="HAPLOBOX_MAIN_VIEW" category="ADDONS">
+		HaploBox.ToggleMainView()
+	</Binding>
 	<Binding name="HAPLOBOX_ROLE_TANK" category="ADDONS">
 		HaploBox.SetMyRole("tank")
 	</Binding>

@@ -10,15 +10,15 @@ local function rowFor(unit)
 	error("no row for " .. unit)
 end
 
--- a small (follower) window: the view by role applies there; the main window gets main
+-- the Follower view: the view by role applies there; the Main view gets main
 local function setup(db, me)
 	W.me = me or "Haplo"
-	W.screenW = W.screenW or 1280
 	party("Elya", "Nyra")
 	if me == "Elya" then W.units.party1 = "Haplo" end
 	db = db or {}
 	db.teamFrame = db.teamFrame or "show"
 	login(db, standardTeam("Haplo"))
+	setMainView(false)   -- by role, the Follower view picks the view
 	return rowFor("party1")
 end
 
@@ -32,12 +32,11 @@ end)
 
 test("a stale teamView = 'main' in the settings or a profile is not read: the healer still gets the healer frame", function()
 	setup({ teamView = "main", profiles = { Healer = { teamView = "main" } } }, "Elya")
-	eq(HB.AppliedView(), "mini", "by role in a small window")
+	eq(HB.AppliedView(), "mini", "by role in the Follower view")
 end)
 
 test("an untouched follower healer sees the healer frame; hide still hides it", function()
 	W.me = "Elya"
-	W.screenW = 1280
 	party("Haplo", "Nyra")
 	login({}, standardTeam("Haplo"))
 	eq(HaploBoxPartyFrame.shown, true, "shown on the healer by default")
@@ -51,7 +50,6 @@ end)
 
 test("a follower who becomes healer in combat gets the frame after combat", function()
 	W.me = "Nyra"
-	W.screenW = 1280
 	party("Haplo", "Elya")
 	login({}, standardTeam("Haplo"))
 	eq(HB.AppliedView(), "simple", "a dps follower: the simple rows")
@@ -63,43 +61,27 @@ test("a follower who becomes healer in combat gets the frame after combat", func
 	eq(HB.AppliedView(), "mini", "as the healer frame")
 end)
 
--- a team member's stats with only its window area (the 13th field)
-local function reports(name, area) addon(name, "S|" .. ("|"):rep(12) .. tostring(area)) end
-
-test("by role in the main window: the healer gets the main view, and the frame still shows", function()
-	W.screenW, W.screenH = 1920, 1080
+test("by role in the Main view: the healer gets the main view, and the frame still shows", function()
 	setup(nil, "Elya")
-	eq(HB.AppliedView(), "mini", "sizes not known yet: a small window")
-	reports("Haplo", 1280 * 720)
-	reports("Nyra", 1280 * 720)
-	eq(HB.AppliedView(), "main", "the biggest window: main view")
+	eq(HB.AppliedView(), "mini", "the Follower view: the healer frame")
+	setMainView(true)
+	eq(HB.AppliedView(), "main", "the Main view: main")
 	eq(HaploBoxPartyFrame.shown, true, "the healer still sees the frame")
-	reports("Nyra", 2560 * 1440)
-	eq(HB.AppliedView(), "mini", "another window is bigger: the healer frame")
 	W.combat = true
-	reports("Nyra", 100)
-	eq(HB.AppliedView(), "mini", "no change in combat")
+	HB.ToggleMainView()
+	eq(HB.AppliedView(), "main", "no change in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(HB.AppliedView(), "main", "after combat")
+	eq(HB.AppliedView(), "mini", "after combat: the Follower view's healer frame")
 end)
 
-test("a fixed main window width picks the view again, also when the profile stays", function()
-	W.screenW = 1920
-	setup(nil, "Elya")
-	eq(HB.AppliedView(), "mini", "not known as the biggest")
-	eq(HB.Profiles.SetMainWindowWidth(1600), 1600, "width set")
-	eq(HB.AppliedView(), "main", "1920 is wide enough")
-end)
-
-test("explicit views ignore the window", function()
-	W.screenW = 1920
+test("explicit views ignore the Main and Follower view", function()
 	setup({ teamFrameView = "mini" }, nil)
-	eq(HB.AppliedView(), "mini", "mini in the main window")
-	W.screenW = 1280
-	fire("DISPLAY_SIZE_CHANGED")
+	setMainView(true)
+	eq(HB.AppliedView(), "mini", "mini in the Main view")
+	setMainView(false)
 	HB.SetOption("teamFrameView", "main")
-	eq(HB.AppliedView(), "main", "main in a small window")
+	eq(HB.AppliedView(), "main", "main in the Follower view")
 end)
 
 test("a saved main or mini choice still wins over the role", function()

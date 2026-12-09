@@ -21,6 +21,8 @@ local SYSTEM = {
 	{ "EJMicroButton", "Adventure guide" }, { "HelpMicroButton", "Help", off = true },
 	{ "StoreMicroButton", "Shop", off = true },
 	{ "BagBar", "Bag bar", toggle = true, help = "Shows or hides HaploBox's bag bar (with the Bag window part and its bag bar on)." },
+	{ "View", "Main view / Follower view", run = function() HB.ToggleMainView() end, icon = "Interface\\AddOns\\HaploBox\\Media\\crown.tga",
+		help = "Swaps this character between the Main view and the Follower view: its profile and layout." },
 	{ "MainMenuMicroButton", "Game menu", own = true },
 }
 -- the row under the map: each item its own switch; text() is what it shows
@@ -55,16 +57,17 @@ for _, i in ipairs(INFO) do
 	end
 end
 defaults.mmGather, defaults.mmGatherSize, defaults.mmGatherAlpha = "off", "0.8", "0.5"
-options[#options + 1] = { "mmGather", "cycle", "Gatherer map (not on the main window)", choices = { "off", "key", "always" },
+options[#options + 1] = { "mmGather", "cycle", "Gatherer map (not in the Main view)", choices = { "off", "key", "always" },
 	text = { off = "off", key = "with its key", always = "always" },
-	help = "On a window that is not the main window, the minimap fills the screen, see-through and click-through, with the game's tracking (herbs, ore). With its key: Esc > Options > Keybindings > AddOns > Gatherer map. The main window always keeps the normal minimap." }
+	help = "In the Follower view, the minimap fills the screen, see-through and click-through, with the game's tracking (herbs, ore). With its key: Esc > Options > Keybindings > AddOns > Gatherer map. The Main view always keeps the normal minimap." }
 options[#options + 1] = { "mmGatherSize", "cycle", "Gatherer map size", choices = { "0.6", "0.8", "1" },
 	text = { ["0.6"] = "60% of the screen height", ["0.8"] = "80%", ["1"] = "the screen height" } }
 options[#options + 1] = { "mmGatherAlpha", "cycle", "Gatherer map see-through", choices = { "0.3", "0.5", "0.7" },
 	text = { ["0.3"] = "faint", ["0.5"] = "half", ["0.7"] = "strong" } }
 for _, s in ipairs(SYSTEM) do
 	local short = s[1]:gsub("MicroButton$", "")
-	s.key, s.icon = "mmSys" .. short, "Interface\\AddOns\\HaploBox\\Media\\system-" .. short:lower()
+	s.key = "mmSys" .. short
+	s.icon = s.icon or "Interface\\AddOns\\HaploBox\\Media\\system-" .. short:lower()
 	defaults[s.key] = not s.off
 	options[#options + 1] = { s.key, "toggle", s[2] .. " button", help = s.help or "With the system buttons on; a button the game does not offer stays away." }
 end
@@ -122,7 +125,7 @@ end
 -- game's micro buttons).
 local function sysButton(s)
 	if sysButtons[s[1]] then return sysButtons[s[1]] end
-	local game = not s.toggle and _G[s[1]] or nil
+	local game = not (s.toggle or s.run) and _G[s[1]] or nil
 	local b = CreateFrame("Button", nil, system, "SecureActionButtonTemplate")
 	b:SetSize(BUTTON, BUTTON)
 	b:RegisterForClicks("AnyUp")
@@ -136,6 +139,8 @@ local function sysButton(s)
 		end)
 	elseif s.toggle then
 		b:SetScript("PostClick", function() if HB.ToggleBagBar then HB.ToggleBagBar() end end)
+	elseif s.run then
+		b:SetScript("PostClick", s.run)
 	else
 		b:SetAttribute("type", "macro")
 		b:SetAttribute("macrotext", "/click " .. s[1])
@@ -164,7 +169,7 @@ local function layoutSystem(height)
 		local game = _G[s[1]]
 		-- the game gives a button a layoutIndex when it offers it on this character; the
 		-- bag bar's button shows while the Bag window part runs its bag bar
-		local offered = s.toggle and HB.BagBarOn and HB.BagBarOn() or not s.toggle and game and game.layoutIndex
+		local offered = s.run or (s.toggle and HB.BagBarOn and HB.BagBarOn()) or (not s.toggle and game and game.layoutIndex)
 		if on and HB.db[s.key] and offered then
 			shown[#shown + 1] = sysButton(s)
 		elseif sysButtons[s[1]] then
@@ -306,7 +311,7 @@ local function own()
 end
 
 -- ---------------------------------------------------------------- gatherer map
--- On a window that is not the main window: the real minimap fills the screen, see-through,
+-- In the Follower view: the real minimap fills the screen, see-through,
 -- mouse off (also its children: the game's zoom buttons and area, other addons' and
 -- HaploBox's pins; pins drawn later ask HB.MinimapClickThrough), at the lowest layer; the
 -- HaploBox frame is hidden meanwhile. Leaving it gives the map and those children back
@@ -315,7 +320,7 @@ local gatherKey, gathering = false, nil
 
 local function gatherWanted()
 	local mode = HB.db.mmGather
-	if (mode ~= "key" and mode ~= "always") or HB.Profiles.IsMainWindow() then return false end
+	if (mode ~= "key" and mode ~= "always") or HB.Profiles.IsMainView() then return false end
 	return mode == "always" or gatherKey
 end
 
@@ -556,8 +561,8 @@ end
 -- the gatherer map's key; nothing while the part is off
 function HB.ToggleGatherMap()
 	if not M.enabled then return end
-	if HB.Profiles.IsMainWindow() then
-		HB.print("gatherer map: never on the main window")
+	if HB.Profiles.IsMainView() then
+		HB.print("gatherer map: never in the Main view")
 		return
 	end
 	if HB.db.mmGather ~= "key" then
@@ -598,7 +603,7 @@ function M:OnEnable()
 	HB.MinimapEdges = function()
 		if owned then return edges.left, edges.right, holder end
 	end
-	-- also a window swap: the main window has its own layout, so the gatherer map follows it
+	-- also a view switch: the Main view has its own layout, so the gatherer map follows it
 	self:RegisterCallback("ProfileChanged", apply)
 	HB.Unlock.Register("minimap", element())
 	apply()

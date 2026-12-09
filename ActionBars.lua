@@ -712,7 +712,7 @@ function M:OnEnable()
 	end)
 	-- another layout (profile, window, unlock mode's preview) places the bars again
 	self:RegisterCallback("ProfileChanged", apply)
-	self:RegisterCallback("MainWindowChanged", apply)
+	self:RegisterCallback("MainViewChanged", apply)
 	-- the XP and reputation bars grew or shrank: the bars at their default place follow
 	self:RegisterCallback("DataBarsPlaced", function()
 		if InCombatLockdown() then HB.AfterCombat("actionbars", apply) return end

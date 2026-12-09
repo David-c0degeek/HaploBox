@@ -33,13 +33,11 @@ local DAMAGE = {
 
 local function setup(opts)
 	opts = opts or {}
-	W.screenW = opts.screenW or 2560
 	W.me = opts.me or "Haplo"
 	meter(opts.meter or { [0] = DAMAGE, [2] = {}, [9] = {} })
 	party("Elya", "Nyra")
-	local db = opts.db or {}
-	if db.mainWindowWidth == nil then db.mainWindowWidth = 1600 end  -- these tests use a fixed width
-	login(db, opts.team or TEAM)
+	login(opts.db or {}, opts.team or TEAM)
+	setMainView(opts.main ~= false)
 	advance(1)
 end
 
@@ -47,7 +45,7 @@ local function win(i) return _G["HaploBoxMeter" .. (i or 1)] end
 local function row(i, w) return (w or win()).rows[i] end
 local function shown(f) return f and f.shown ~= false end
 
-test("one damage window in the main game window, sorted by the game, numbers shortened", function()
+test("one damage window in the Main view, sorted by the game, numbers shortened", function()
 	setup()
 	eq(shown(win(1)), true, "window")
 	eq(win(2), nil, "only one by default")
@@ -147,14 +145,14 @@ test("a team tank set during a fight starts the leader's warning", function()
 	eq(warnings(), 1, "tank known: warned")
 end)
 
-test("unlock mode shows no meter outside the main game window", function()
-	setup({ screenW = 1280 })
+test("unlock mode shows no meter outside the Main view", function()
+	setup({ main = false })
 	HB.Unlock.Open()
-	eq(win(1), nil, "none in a small window")
+	eq(shown(win(1)), false, "none in the Follower view")
 	HB.Unlock.Close()
 end)
 
-test("unlock mode previews a meter in the main game window", function()
+test("unlock mode previews a meter in the Main view", function()
 	setup({ db = { meterWindows = "0" } })
 	eq(win(1), nil, "none set")
 	HB.Unlock.Open()
@@ -201,14 +199,14 @@ test("no meter in the client: empty rows, no error", function()
 	eq(shown(row(1)), false, "nothing")
 end)
 
-test("main game window only: a leader in a small window gets none", function()
-	setup({ screenW = 1280 })
-	eq(win(1), nil, "small leader window")
+test("Main view only: a leader in the Follower view gets none", function()
+	setup({ main = false })
+	eq(shown(win(1)), false, "leader in the Follower view")
 end)
 
-test("main game window only: a follower in a main-sized window gets one", function()
-	setup({ screenW = 2560, me = "Elya" })
-	eq(shown(win(1)), true, "follower in the main window")
+test("Main view only: a follower in the Main view gets one", function()
+	setup({ me = "Elya" })
+	eq(shown(win(1)), true, "follower in the Main view")
 end)
 
 
@@ -240,9 +238,9 @@ test("aggro: a follower who pulls the tank's target warns the leader once", func
 	eq(warnings(), 1, "same mob: not again")
 end)
 
-test("aggro: also with no meter window at all (small leader window)", function()
-	fight({ party1 = { false, 1, 90 }, party2 = { true, 3, 100 } }, { screenW = 1280 })
-	eq(win(1), nil, "no window")
+test("aggro: also with no meter window at all (leader in the Follower view)", function()
+	fight({ party1 = { false, 1, 90 }, party2 = { true, 3, 100 } }, { main = false })
+	eq(shown(win(1)), false, "no window")
 	eq(warnings(), 1, "still warned")
 end)
 
@@ -747,7 +745,7 @@ end)
 
 test("a meter dropped far right on a very wide screen keeps its place", function()
 	UIParent.width, UIParent.height = 12000, 900
-	setup({ screenW = 12000, db = { mainWindowWidth = 1600 } })
+	setup()
 	HB.Unlock.Open()
 	HB.Unlock.snap = false
 	dropAt(HB.Test.UnlockMover("meter1"), 11000, 500)

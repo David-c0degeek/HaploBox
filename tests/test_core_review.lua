@@ -45,12 +45,6 @@ test("short names are one value; /hb leader refuses a target that is not a playe
 	eq(HaploBoxTeam.leader, "Hogger", "a typed name does not look at the target")
 end)
 
-test("a module cannot take the window-size message kind from the core", function()
-	HB.NewModule("probeV", { OnEnable = function(m) m:RegisterComm("V", function() end) end })
-	login({}, standardTeam("Haplo"))
-	eq(HB.GetModule("probeV").enabled, false, "the core keeps V")
-end)
-
 test("leaving with the leader waits while a name cannot be read", function()
 	party("Elya", "Nyra")
 	W.me = "Elya"
@@ -234,21 +228,18 @@ test("the settings window redraws once for a burst of roster events, and not for
 	eq(n, 1, "one redraw")
 end)
 
-test("a profile check that keeps the same profile still redraws the settings (sizes, what waits)", function()
+test("a profile check that keeps the same profile still redraws the settings (what waits)", function()
 	party("Elya", "Nyra")
 	login({}, standardTeam("Haplo"))
 	advance(1)
 	local n, refresh = 0, HB.RefreshSettingsViews
 	HB.RefreshSettingsViews = function(...) n = n + 1 return refresh(...) end
-	fire("DISPLAY_SIZE_CHANGED")   -- same side of the main-window width
-	advance(1)
-	eq(n, 1, "a display change redraws once")
 	HB.Profiles.Check()
 	advance(1)
-	eq(n, 2, "a check with the same profile and reason redraws too")
+	eq(n, 1, "a check with the same profile and reason redraws")
 	fire("UNIT_NAME_UPDATE", "nameplate7")   -- alone, after the burst settled
 	advance(1)
-	eq(n, 2, "a nameplate's name redraws nothing")
+	eq(n, 1, "a nameplate's name redraws nothing")
 	HB.Profiles.New("B")
 	advance(1)
 	n = 0

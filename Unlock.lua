@@ -17,7 +17,7 @@ local elements, order = {}, {}
 local movers = {}
 local active, selected = false, nil
 local grid, banner
-local LAYOUT_TEXT = { main = "Main window", tank = "Small window: tank", healer = "Small window: healer", dps = "Small window: damage" }
+local LAYOUT_TEXT = { main = "Main view", tank = "Follower view: tank", healer = "Follower view: healer", dps = "Follower view: damage" }
 U.grid, U.snap = true, true  -- banner switches, this session only
 
 -- id: a unique name. el: { title, frame = fn() -> frame or nil, place = fn(left, top, how)
@@ -645,8 +645,8 @@ local function createBanner()
 		grid:SetShown(on)
 	end)
 	banner.snapSwitch = switch(banner, "Snap", 90, function() return U.snap end, function(on) U.snap = on end)
-	-- which layout is shown and edited: this window's own, or another one (a small
-	-- window's per role, or the main window's) seen here
+	-- which layout is shown and edited: this character's own, or another one (a
+	-- Follower view's per role, or the Main view's) seen here
 	local label = banner:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	label:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
 	label:SetText("Layout")

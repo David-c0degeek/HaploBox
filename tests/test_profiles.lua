@@ -43,25 +43,21 @@ test("a new profile is a separate copy; the saved settings stay in place", funct
 	eq(HB.db.teamHotNames, "48", "Healer's own")
 end)
 
-test("which profile: own pick, then leader (leading or main window), then the team role", function()
-	W.screenW = 1280
+test("which profile: own pick, then leader (leading or the Main view), then the team role", function()
 	party("Elya", "Nyra")
-	start({ mainWindowWidth = 1600 })
+	start()
 	P.New("Lead") P.New("Tank") P.New("Heal")
 	P.Assign("tank", "Tank")
-	eq(P.Active(), "Default", "leading, and no leader profile yet")
-	eq(select(2, P.Active()), "leader", "why")
+	eq(P.Active(), "Default", "the Main view, and no leader profile yet")
+	eq(select(2, P.Active()), "main view", "why")
 	P.Assign("leader", "Lead")
 	eq(P.Active(), "Lead", "the leader profile")
-	HB.SetLeaderName("Elya")
-	eq(P.Active(), "Tank", "no longer leading: the tank's")
-	W.screenW = 2560
-	fire("DISPLAY_SIZE_CHANGED")
-	eq(P.Active(), "Lead", "the main window uses the leader profile")
-	eq(select(2, P.Active()), "main window", "why")
-	P.SetMainWindowWidth(0)
-	eq(P.Active(), "Tank", "main window check off")
-	eq(P.SetMainWindowWidth(1000), nil, "only the listed widths")
+	HB.ToggleMainView()
+	eq(P.Active(), "Tank", "the Follower view of a leader: the tank's")
+	eq(select(2, P.Active()), "tank", "why")
+	HB.ToggleMainView()
+	eq(P.Active(), "Lead", "the Main view again")
+	HB.ToggleMainView()
 	P.Pick("Heal")
 	eq(P.Active(), "Heal", "own pick first")
 	eq(select(2, P.Active()), "picked", "why")
@@ -320,8 +316,10 @@ test("the Profiles page makes, picks, assigns, deletes and shares profiles", fun
 	eq(P.Active(), "Healer", "picked from the list")
 	choose("profile:role:tank", "Healer")
 	eq(P.For("tank"), "Healer", "assigned to the tank role")
-	choose("profile:width", 0)
-	eq(P.MainWindowWidth(), 0, "main window check off")
+	click("profile:view")
+	eq(P.IsMainView(), false, "the button: the Follower view")
+	click("profile:view")
+	eq(P.IsMainView(), true, "and back")
 	click("profile:delete")
 	eq(P.Active(), "Healer", "the first click only asks")
 	click("profile:delete")
@@ -362,9 +360,8 @@ test("a second click on Delete does nothing to a profile that came into use afte
 end)
 
 test("a character that leads uses the leading profile of its role, else the leader profile", function()
-	W.screenW = 1280
 	party("Elya", "Nyra")
-	start({ mainWindowWidth = 1600 })  -- Haplo leads and is the tank
+	start()  -- Haplo leads and is the tank: the Main view at first
 	P.New("Lead") P.New("LeadHeal") P.New("Heal")
 	P.Assign("leader", "Lead")
 	P.Assign("healer", "Heal")
@@ -376,11 +373,11 @@ test("a character that leads uses the leading profile of its role, else the lead
 	eq(P.Active(), "Lead", "not set: the leader profile again")
 	HB.SetMyRole("healer")
 	eq(P.Active(), "LeadHeal", "a leading healer: its own")
+	HB.ToggleMainView()
+	eq(P.Active(), "Heal", "the Follower view: the healer profile")
 	HB.SetLeaderName("Elya")
-	eq(P.Active(), "Heal", "not leading: the healer profile")
-	W.screenW = 2560
-	fire("DISPLAY_SIZE_CHANGED")
-	eq(P.Active(), "LeadHeal", "the main window counts as leading")
+	HB.ToggleMainView()
+	eq(P.Active(), "LeadHeal", "the Main view counts as leading, also when another leads")
 	P.New("same")
 	HB.OpenOptions("profiles")
 	choose("profile:role:lead:healer", "same")
@@ -425,292 +422,146 @@ test("/hb profile picks a profile whose name starts with a command word", functi
 	eq(P.Picked(), nil, "automatic")
 end)
 
-test("a window swap: growing to the main slot switches to the leader profile, after combat if needed; shrinking switches back", function()
-	W.screenW = 680
-	party("Elya", "Nyra")
-	start({ mainWindowWidth = 1600 })
-	HB.SetLeaderName("Elya")
-	P.New("Lead") P.New("Heal")
-	P.Assign("leader", "Lead")
-	P.Assign("tank", "Heal")
-	eq(P.Active(), "Heal", "a small companion window: the role's profile")
-	W.combat = true
-	W.screenW = 1880
-	fire("DISPLAY_SIZE_CHANGED")
-	eq(P.Active(), "Heal", "never in combat")
-	assert(P.Waiting(), "waits for the end of combat")
-	W.combat = false
-	fire("PLAYER_REGEN_ENABLED")
-	eq(P.Active(), "Lead", "after combat: the main window's profile")
-	eq(select(2, P.Active()), "main window", "why")
-	W.screenW = 680
-	fire("DISPLAY_SIZE_CHANGED")
-	eq(P.Active(), "Heal", "swapped back to a companion slot: the role's profile again")
-end)
-
--- ---------------------------------------------------------------- the biggest window
--- a team member's stats with only its window area (the 13th field)
-local function reports(name, area) addon(name, "S|" .. ("|"):rep(12) .. tostring(area)) end
-
-test("the biggest window: by default the team's biggest game window by area is the main window", function()
-	W.screenW, W.screenH = 1920, 1080
+-- ---------------------------------------------------------------- Main view / Follower view
+test("the first login picks the Main view when leading or alone, else the Follower view; a lead change keeps it", function()
 	party("Elya", "Nyra")
 	start()
+	eq(P.IsMainView(), true, "the leader: the Main view")
 	HB.SetLeaderName("Elya")
+	eq(P.IsMainView(), true, "another leads now: still the Main view")
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	start()
+	eq(P.IsMainView(), false, "a follower: the Follower view")
+	HB.SetLeaderName("Elya")
+	eq(P.IsMainView(), false, "leading now: still the Follower view")
+	W.me = "Nyra"
+	party()
+	start()
+	eq(P.IsMainView(), true, "alone: the Main view")
+	W.me = nil
+end)
+
+test("the view button swaps the profile and layout, and tells the parts once with both in place", function()
+	party("Elya", "Nyra")
+	local seen = {}
+	HB.NewModule("probeView", { OnEnable = function(m)
+		m:RegisterCallback("MainViewChanged", function(main)
+			seen[#seen + 1] = tostring(main) .. " " .. P.Active() .. " " .. P.LayoutKind()
+		end)
+	end })
+	start()
 	P.New("Lead") P.New("Tank")
 	P.Assign("leader", "Lead")
 	P.Assign("tank", "Tank")
-	eq(P.MainWindowWidth(), "biggest", "the default")
-	eq(HB.Test.MainWindowState(), "waiting", "nobody reported yet: not the main window")
-	eq(P.Active(), "Tank", "the role's profile meanwhile")
-	reports("Elya", 1280 * 720)
-	eq(HB.Test.MainWindowState(), "waiting", "one still missing")
-	reports("Nyra", 1280 * 720)
-	eq(HB.Test.MainWindowState(), "main", "bigger than both")
+	W.printed = {}
+	HB.ToggleMainView()
+	eq(P.Active(), "Tank", "the role's profile")
+	eq(HB.layout, HaploBoxDB.layouts.tank, "the role's layout")
+	eq(table.concat(seen, ","), "false Tank tank", "told once, after the switch")
+	assert(said("Follower view"), "says so")
+	HB.ToggleMainView()
 	eq(P.Active(), "Lead", "the leader profile")
-	-- an ultrawide but short window is smaller by area than 1920x1080
-	reports("Nyra", 2560 * 400)
-	eq(HB.Test.MainWindowState(), "main", "area, not width")
-	reports("Nyra", 1920 * 1080)
-	eq(HB.Test.MainWindowState(), "tie", "as big: no main window")
-	eq(P.Active(), "Tank", "back to the role's")
+	eq(HB.layout, HaploBoxDB.layouts.main, "the Main view's layout")
+	eq(#seen, 2, "told again")
+	reloadUI()
+	eq(P.IsMainView(), true, "kept over a reload")
+end)
+
+test("in combat the view waits for the end of combat; a second press cancels it", function()
+	party("Elya", "Nyra")
+	start()
+	P.New("Lead") P.New("Tank")
+	P.Assign("leader", "Lead")
+	P.Assign("tank", "Tank")
 	W.combat = true
-	reports("Nyra", 2560 * 1440)
-	eq(HB.Test.MainWindowState(), "not", "another is bigger")
-	reports("Nyra", 100)
-	eq(P.Active(), "Tank", "never switches in combat")
+	W.printed = {}
+	HB.ToggleMainView()
+	eq(P.IsMainView(), true, "nothing switches in combat")
+	eq(P.PendingView(), false, "the Follower view waits")
+	assert(said("after combat"), "says it waits")
+	HB.ToggleMainView()
+	eq(P.PendingView(), nil, "a second press cancels")
+	assert(said("staying in Main view"), "says it stays")
+	HB.ToggleMainView()
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(P.Active(), "Lead", "after combat")
+	eq(P.IsMainView(), false, "after combat: the Follower view")
+	eq(P.Active(), "Tank", "its profile")
+	eq(P.PendingView(), nil, "nothing waits")
+	W.combat = true
+	HB.ToggleMainView()
+	HB.ToggleMainView()
+	eq(P.PendingView(), nil, "cancelled from the Follower view too")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(P.IsMainView(), false, "still the Follower view")
 end)
 
-test("the biggest window: alone it is the main window; a team-only raid compares like a party", function()
-	W.screenW, W.screenH = 1280, 720
-	start()
-	eq(HB.Test.MainWindowState(), "alone", "no group: the only window, whatever its size")
-	assert(P.IsMainWindow(), "main")
-	W.units = { raid1 = "Haplo", raid2 = "Elya", raid3 = "Nyra" }
-	W.raid = true
-	fire("GROUP_ROSTER_UPDATE")
-	eq(HB.Test.MainWindowState(), "waiting", "a raid: the team's sizes are awaited")
-	reports("Elya", 100) reports("Nyra", 100)
-	eq(HB.Test.MainWindowState(), "main", "biggest in the raid team")
+test("in combat with one profile for both views the layout still waits for the end of combat", function()
+	party("Elya", "Nyra")
+	start({ profilePin = {} })
+	HaploBoxDB.profilePin = { [HB.Norm("Haplo")] = "Default" }
+	W.combat = true
+	HB.ToggleMainView()
+	eq(HB.layout, HaploBoxDB.layouts.main, "the Main view's layout in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(P.Active(), "Default", "the same profile")
+	eq(HB.layout, HaploBoxDB.layouts.tank, "the Follower view's layout after combat")
 end)
 
-test("the biggest window in a raid with others: sizes go by whisper to the team only", function()
-	W.screenW, W.screenH = 1920, 1080
-	W.units = { raid1 = "Haplo", raid2 = "Elya", raid3 = "Nyra", raid4 = "Mallory" }
-	W.raid = true
+test("a window size change switches no view", function()
+	party("Elya", "Nyra")
 	start()
-	W.sent = {}
+	W.screenW = 640
 	fire("DISPLAY_SIZE_CHANGED")
-	advance(3)
-	local to = {}
-	for _, m in ipairs(sentMatching("^V|")) do to[m.target] = m.msg end
-	eq(to.Elya, "V|" .. 1920 * 1080, "to Elya")
-	eq(to.Nyra, "V|" .. 1920 * 1080, "to Nyra")
-	eq(to.Mallory, nil, "never to the outsider")
-	eq(#sentMatching("^S|"), 0, "the stats keep their leader-only route (Haplo leads)")
-	eq(HB.Test.MainWindowState(), "waiting", "nothing heard yet")
-	addon("Elya", "V|100", "WHISPER")
-	addon("Mallory", "V|99999999", "WHISPER")
-	addon("Nyra", "V|99999999", "RAID")
-	eq(HB.Test.MainWindowState(), "waiting", "the outsider and a group-channel V count for nothing")
-	addon("Nyra", "V|200", "WHISPER")
-	eq(HB.Test.MainWindowState(), "main", "biggest")
-	addon("Nyra", "V|", "WHISPER")
-	eq(HB.Test.MainWindowState(), "waiting", "an empty V: Nyra's size is unknown again")
-	addon("Nyra", "V|200", "WHISPER")
-	-- a member who joins asks with F|? and gets my size
-	W.sent = {}
-	addon("Nyra", "F|?")
-	advance(3)
-	eq(#sentMatching("^V|"), 2, "answered with my size")
-	-- back to a party: an old raid whisper does nothing
-	W.raid = false
-	W.units = { party1 = "Elya", party2 = "Nyra" }
-	fire("GROUP_ROSTER_UPDATE")
-	addon("Nyra", "V|99999999", "WHISPER")
-	eq(HB.Test.MainWindowState(), "main", "V is for raids only")
+	eq(P.IsMainView(), true, "a small window keeps the Main view")
+	HB.ToggleMainView()
+	W.screenW = 3840
+	fire("DISPLAY_SIZE_CHANGED")
+	eq(P.IsMainView(), false, "a big window keeps the Follower view")
+	W.screenW = nil
 end)
 
-test("the biggest window in a raid: malformed V is dropped, an explicit unknown counts also while names are unreadable", function()
-	W.screenW, W.screenH = 1920, 1080
-	W.units = { raid1 = "Haplo", raid2 = "Elya", raid3 = "Nyra", raid4 = "Mallory" }
-	W.raid = true
-	start()
-	addon("Elya", "V|100", "WHISPER") addon("Nyra", "V|100", "WHISPER")
-	eq(HB.Test.MainWindowState(), "main", "biggest")
-	for _, bad in ipairs({ "V|unreadable", "V|100|5", "V|0", "V|-5", "V|1.5" }) do addon("Nyra", bad, "WHISPER") end
-	eq(HB.Test.MainWindowState(), "main", "malformed sizes change nothing")
-	W.units.raid4 = "Unknown"
-	fire("UNIT_NAME_UPDATE", "raid4")
-	addon("Nyra", "V|", "WHISPER")   -- Nyra's size became unknown during the gap
-	W.units.raid4 = "Mallory"
-	fire("UNIT_NAME_UPDATE", "raid4")
-	eq(HB.Test.MainWindowState(), "waiting", "the old size is gone")
+test("the header's view button fits the narrowest Mini Heal, simple and main frames", function()
+	party("Elya", "Nyra")
+	for _, case in ipairs({ { "mini", "teamMiniW" }, { "simple", "teamSimpleW" }, { "main", "teamW" } }) do
+		start({ teamFrame = "show", teamFrameView = case[1] })
+		HB.layout[case[2]] = 10   -- below the smallest: the frame takes its smallest size
+		HB.LayoutPartyFrame()
+		local c, b, send = HaploBoxPartyFrame, HaploBoxPartyFrame.viewButton, HaploBoxPartyFrame.sendButton
+		local used = 24 + b.width + (send:IsShown() and send.width + 4 or 0)
+		assert(used <= c.width, case[1] .. ": the strip fits " .. used .. " in " .. tostring(c.width))
+		eq(b:IsShown() ~= false, true, case[1] .. ": the view button stays")
+	end
+	HB.layout.teamW = nil
+	HB.LayoutPartyFrame()
+	eq(HaploBoxPartyFrame.viewButton.width, 84, "a frame wide enough: the full button")
 end)
 
-test("the biggest window in a raid: a teammate replaced at the same size of group asks again", function()
-	W.screenW, W.screenH = 1920, 1080
-	W.units = { raid1 = "Haplo", raid2 = "Elya", raid3 = "Mallory" }
-	W.raid = true
-	start()
-	addon("Elya", "V|100", "WHISPER")
-	eq(HB.Test.MainWindowState(), "main", "biggest")
-	W.sent = {}
-	W.units.raid2 = "Nyra"   -- Elya out, Nyra in: still three
-	fire("GROUP_ROSTER_UPDATE")
-	advance(10)
-	eq(#sentMatching("^F|%?"), 1, "asked again")
-	eq(#sentMatching("^V|"), 1, "and sent my size to Nyra")
-	eq(HB.Test.MainWindowState(), "waiting", "Nyra's size is not known yet")
-	addon("Nyra", "V|100", "WHISPER")
-	eq(HB.Test.MainWindowState(), "main", "known")
-	-- the outsider leaves: a team-only raid, the sizes travel in the stats now
-	W.sent = {}
-	W.units.raid3 = nil
-	fire("GROUP_ROSTER_UPDATE")
-	advance(10)
-	eq(#sentMatching("^F|%?"), 1, "the route changed: asked again")
-	eq(#sentMatching("^S|"), 1, "my stats to the raid carry the size")
-end)
-
-test("the biggest window in a raid: a teammate named late is asked for its size", function()
-	W.screenW, W.screenH = 1920, 1080
-	W.units = { raid1 = "Haplo", raid2 = "Unknown", raid3 = "Mallory" }
-	W.raid = true
-	start()
-	advance(10)
-	W.sent = {}
-	W.units.raid2 = "Elya"
-	fire("UNIT_NAME_UPDATE", "raid2")
-	advance(10)
-	eq(#sentMatching("^F|%?"), 1, "asked again")
-	eq(#sentMatching("^V|"), 1, "my size to Elya")
-	eq(HB.Test.MainWindowState(), "waiting", "Elya's size next")
-	addon("Elya", "V|100", "WHISPER")
-	eq(HB.Test.MainWindowState(), "main", "known")
-end)
-
-test("the biggest window: a short unreadable moment keeps the main window, a long one does not", function()
-	W.screenW, W.screenH = 1920, 1080
+test("an old window-size message changes nothing", function()
 	party("Elya", "Nyra")
 	start()
-	reports("Elya", 100) reports("Nyra", 100)
-	assert(P.IsMainWindow(), "main")
-	W.units.party2 = "Unknown"
-	fire("UNIT_NAME_UPDATE", "party2")
-	eq(P.MainWindowReason(), "kept", "kept for a moment")
-	assert(P.IsMainWindow(), "still main")
-	advance(31)
-	eq(P.MainWindowReason(), "unknown", "after 30 seconds: unknown")
-	assert(not P.IsMainWindow(), "not main any more")
-	W.units.party2 = "Nyra"
-	fire("UNIT_NAME_UPDATE", "party2")
-	assert(P.IsMainWindow(), "readable again: main")
-	W.units.party2 = "Unknown"
-	fire("UNIT_NAME_UPDATE", "party2")
-	P.SetMainWindowWidth(0)
-	P.SetMainWindowWidth("biggest")
-	eq(P.MainWindowReason(), "unknown", "a new setting keeps nothing")
+	HB.ToggleMainView()
+	addon("Elya", "V|99999999", "WHISPER")
+	addon("Elya", "V|1")
+	eq(P.IsMainView(), false, "the view stays")
+	eq(HB.stats.elya, nil, "no stats from it")
 end)
 
-test("the biggest window: a member who leaves or goes offline is forgotten until it reports again", function()
-	W.screenW, W.screenH = 1920, 1080
+test("/hb view, the key binding and the team frame header swap the view", function()
 	party("Elya", "Nyra")
-	start()
-	reports("Elya", 100)
-	reports("Nyra", 2560 * 1440)
-	eq(HB.Test.MainWindowState(), "not", "Nyra is bigger")
-	party("Elya")
-	fire("GROUP_ROSTER_UPDATE")
-	eq(HB.Test.MainWindowState(), "main", "Nyra left")
-	party("Elya", "Nyra")
-	fire("GROUP_ROSTER_UPDATE")
-	eq(HB.Test.MainWindowState(), "waiting", "back, size unknown until it reports")
-	reports("Nyra", 100)
-	eq(HB.Test.MainWindowState(), "main", "reported smaller")
-	local online = UnitIsConnected
-	UnitIsConnected = function(u) return W.units[u] ~= "Nyra" end
-	reports("Nyra", 2560 * 1440)
-	fire("UNIT_CONNECTION", "party2", false)
-	eq(HB.Test.MainWindowState(), "main", "an offline member's late size is not taken")
-	UnitIsConnected = online
-end)
-
-test("the biggest window: a name the game does not know for a moment keeps the sizes", function()
-	W.screenW, W.screenH = 1920, 1080
-	party("Elya", "Nyra")
-	start()
-	reports("Elya", 100) reports("Nyra", 100)
-	eq(HB.Test.MainWindowState(), "main", "biggest")
-	W.units.party2 = "Unknown"
-	fire("UNIT_NAME_UPDATE", "party2")
-	eq(HB.Test.MainWindowState(), "unknown", "unsure roster: no comparison")
-	reports("Elya", 200)   -- the readable teammate reports during the gap
-	W.units.party2 = "Nyra"
-	fire("UNIT_NAME_UPDATE", "party2")
-	eq(HB.Test.MainWindowState(), "main", "the same members: the sizes still count, no resend needed")
-	party("Elya", "Mallory")
-	fire("GROUP_ROSTER_UPDATE")
-	eq(HB.Test.MainWindowState(), "main", "Nyra left; Mallory is not on the team")
-end)
-
-test("the biggest window: an offline member's size is dropped also while another name is unknown", function()
-	W.screenW, W.screenH = 1920, 1080
-	party("Elya", "Nyra")
-	start()
-	reports("Elya", 100) reports("Nyra", 100)
-	eq(HB.Test.MainWindowState(), "main", "biggest")
-	W.units.party1 = "Unknown"
-	fire("UNIT_NAME_UPDATE", "party1")
-	local online = UnitIsConnected
-	UnitIsConnected = function(u) return u ~= "party2" end
-	fire("UNIT_CONNECTION", "party2", false)
-	reports("Nyra", 2560 * 1440)   -- a late report from the offline member
-	UnitIsConnected = online
-	fire("UNIT_CONNECTION", "party2", true)
-	W.units.party1 = "Elya"
-	fire("UNIT_NAME_UPDATE", "party1")
-	eq(HB.Test.MainWindowState(), "waiting", "Nyra's size is unknown until a fresh report")
-	reports("Nyra", 100)
-	eq(HB.Test.MainWindowState(), "main", "fresh report")
-end)
-
-test("a fixed width saved as text still counts", function()
-	W.screenW = 1920
-	party("Elya", "Nyra")
-	start({ mainWindowWidth = "1600" })
-	eq(P.MainWindowWidth(), 1600, "read as a number")
-	eq(HB.Test.MainWindowState(), "width", "wide enough")
-end)
-
-test("the biggest window: each toon sends its area; old stats leave it unknown", function()
-	W.screenW, W.screenH = 1600, 900
-	party("Elya", "Nyra")
-	start()
-	addon("Elya", "F|?")
-	advance(1.5)
-	local s = sentMatching("^S|")
-	eq(s[#s].msg:match("^S|" .. ("[^|]*|"):rep(12) .. "(%d+)"), tostring(1600 * 900), "the area, thirteenth")
-	addon("Elya", "S|10|1|2|0|100|5|20||||||")   -- twelve fields: the area left out
-	eq(HB.stats.elya and HB.stats.elya.lvl, 10, "old fields kept")
-	eq(HB.stats.elya.win, nil, "no area")
-	addon("Elya", "S|10|1|2|0|100|5|20|||||||3.5")
-	eq(HB.stats.elya.win, nil, "not whole: unknown")
-end)
-
-test("a fixed width replaces the comparison", function()
-	W.screenW = 1920
-	party("Elya", "Nyra")
-	start()
-	reports("Elya", 1) reports("Nyra", 2560 * 1440)
-	eq(P.IsMainWindow(), false, "biggest: Nyra")
-	eq(P.SetMainWindowWidth(1600), 1600, "a width")
-	eq(HB.Test.MainWindowState(), "width", "1920 is wide enough")
-	eq(P.SetMainWindowWidth("biggest"), "biggest", "back")
-	eq(HaploBoxDB.mainWindowWidth, nil, "the default is stored as nothing")
+	start({ teamFrame = "show" })
+	SlashCmdList.HAPLOBOX("view")
+	eq(P.IsMainView(), false, "/hb view")
+	eq(_G.BINDING_NAME_HAPLOBOX_MAIN_VIEW, "Main view / Follower view", "the binding's name")
+	local b = HaploBoxPartyFrame.viewButton
+	assert(type(b) == "table", "the header button")
+	eq(b.text and b.text.text or b:GetText(), "Follower view", "named for the view in use")
+	b.scripts.OnClick(b)
+	eq(P.IsMainView(), true, "the header button")
+	eq(b.text and b.text.text or b:GetText(), "Main view", "named again")
 end)
 
 test("a switch with the same settings redraws each part once, through its own ProfileChanged", function()

@@ -26,7 +26,7 @@ local SECTIONS = {
 	{ id = "team", title = "Team & roles", team = true,
 		search = { "My role: tank, healer or damage", "Leader and team", "Make this character the leader" } },
 	{ id = "profiles", title = "Profiles", profiles = true,
-		search = { "Profile in use on this character", "Profile by role: leader, tank, healer, damage", "Main game window",
+		search = { "Profile in use on this character", "Profile by role: main view, tank, healer, damage", "Main view or Follower view",
 			"New, rename, delete, reset or copy a profile", "Export or import a profile string" } },
 	{ id = "look", title = "Look", items = {
 		{ "styleFont", "cycle", "Font", choices = { "fira", "liberation", "atkinson", "arialn", "morpheus", "skurri", "game" },
@@ -526,24 +526,13 @@ end
 
 -- ---------------------------------------------------------------- profiles page
 local ROLE_TEXT = {
-	leader = "Leader and main window", ["lead:tank"] = "Leading as tank", ["lead:healer"] = "Leading as healer",
-	["lead:dps"] = "Leading as damage", tank = "Tank", healer = "Healer", dps = "Damage",
+	leader = "Main view", ["lead:tank"] = "Main view as tank", ["lead:healer"] = "Main view as healer",
+	["lead:dps"] = "Main view as damage", tank = "Tank", healer = "Healer", dps = "Damage",
 }
 local WHY_TEXT = {
-	picked = "picked for this character", leader = "this character leads", ["main window"] = "main game window",
+	picked = "picked for this character", ["main view"] = "Main view",
 	tank = "tank role", healer = "healer role", dps = "damage role", ["no role"] = "no role set",
 }
-local WIDTH_TEXT = { [0] = "off", biggest = "the biggest in the team" }
-for _, w in ipairs(HB.Profiles.WIDTHS) do if type(w) == "number" and w > 0 then WIDTH_TEXT[w] = w .. " px or wider" end end
-local MAIN_STATE_TEXT = {
-	main = "main window: the biggest in the team", alone = "main window: no other team window",
-	["not"] = "not the main window: another team window is bigger", tie = "not the main window: as big as another",
-	waiting = "not the main window yet: waiting for the team's window sizes",
-	unknown = "not the main window: the group is not readable yet",
-	off = "main window check off", width = "main window", narrow = "not the main window",
-	kept = "main window (kept while the team's sizes cannot be read for a moment)",
-}
-
 local function profileSection(pane, width, refreshers)
 	local P = HB.Profiles
 	local y = -4
@@ -551,19 +540,24 @@ local function profileSection(pane, width, refreshers)
 	status:SetPoint("TOPLEFT", 8, y)
 	status:SetWidth(width - 16)
 	status:SetJustifyH("LEFT")
-	local window = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
-	window:SetPoint("TOPLEFT", 8, y - 18)
-	window:SetWidth(width - 16)
-	window:SetJustifyH("LEFT")
+	local view = UI.Button(pane, "", 160, 22)
+	view:SetPoint("TOPLEFT", 8, y - 18)
+	view:SetScript("OnClick", function() HB.ToggleMainView() HB.RefreshSettingsViews() end)
+	controls["profile:view"] = { view }
+	local viewText = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	viewText:SetPoint("LEFT", view, "RIGHT", 8, 0)
+	viewText:SetJustifyH("LEFT")
 	refreshers[#refreshers + 1] = function()
 		local name, why = P.Active()
 		status:SetText("In use: |cffffff00" .. name .. "|r (" .. (WHY_TEXT[why] or why) .. ")"
 			.. (P.Waiting() and (" |cffffaa00- another one " .. P.WaitText() .. "|r") or ""))
-		local w, h = GetPhysicalScreenSize()
-		window:SetText(("This game window: %d x %d pixels (%s)"):format(w or 0, h or 0,
-			MAIN_STATE_TEXT[P.MainWindowReason()] or ""))
+		local main = P.IsMainView()
+		view:SetText(main and "Switch to Follower view" or "Switch to Main view")
+		local pending = P.PendingView()
+		viewText:SetText("This character: " .. (main and "Main view" or "Follower view")
+			.. (pending ~= nil and (" |cffffaa00- " .. (pending and "Main" or "Follower") .. " view after combat|r") or ""))
 	end
-	y = y - 44
+	y = y - 48
 	local msg  -- the last action's result, made below
 	local function say(ok, err)
 		msg:SetText(ok and "" or ("|cffff5555" .. tostring(err) .. "|r"))
@@ -591,19 +585,17 @@ local function profileSection(pane, width, refreshers)
 	end
 
 	y = UI.SectionHeader(pane, "This character", y, width)
-	dropdown("profile:pick", "Profile on this character", "Automatic: the leader profile while it leads or plays in the main window, else its role's.",
+	dropdown("profile:pick", "Profile on this character", "Automatic: the Main view's profile in the Main view, else its role's.",
 		pickChoices, { auto = "automatic" }, function() return P.Picked() or "auto" end,
 		function(v) say(P.Pick(v ~= "auto" and v or nil)) end)
-	dropdown("profile:width", "Main game window", "The main window uses the leader profile, also when it does not lead. The biggest in the team: the game window with the most pixels among the team members in your party (every toon tells the others its size). A width: every game window at least this wide.",
-		function() return P.WIDTHS end, WIDTH_TEXT, P.MainWindowWidth, function(v) say(P.SetMainWindowWidth(v)) end)
 
 	y = UI.SectionHeader(pane, "Profile by role", y - 4, width)
 	for _, role in ipairs(P.ROLES) do
 		if role:match("^lead:") then
 			dropdown("profile:role:" .. role, ROLE_TEXT[role],
-				"A character of this role uses it while it leads or plays in the main window. Same as Leader: the leader profile.",
+				"A character of this role uses it in the Main view. Same as Main view: the Main view profile.",
 				function() local out = { false } for _, n in ipairs(P.List()) do out[#out + 1] = n end return out end,
-				{ [false] = "same as Leader" }, function() return P.For(role) or false end,
+				{ [false] = "same as Main view" }, function() return P.For(role) or false end,
 				function(v) say(P.Assign(role, v or nil)) end)
 		else
 			dropdown("profile:role:" .. role, ROLE_TEXT[role], "Every character of the team with this role uses it, unless it has its own pick.",
@@ -680,7 +672,7 @@ local function profileSection(pane, width, refreshers)
 		sendLayouts:SetPoint("TOPLEFT", 8, y - 2)
 		sendLayouts:SetScript("OnClick", function() HB.SendLayoutsToTeam() end)
 		tooltip(sendLayouts, "Send layouts to the team",
-			"Frame positions and sizes: the main window's layout and each role's small-window layout, to each team member in the group. Each one asks before taking them. Set them up in unlock mode (Layout picks which one you edit).")
+			"Frame positions and sizes: the Main view's layout and each role's Follower view layout, to each team member in the group. Each one asks before taking them. Set them up in unlock mode (Layout picks which one you edit).")
 		controls["profile:sendlayouts"] = { sendLayouts }
 		local undoLayouts = UI.Button(pane, "Undo received layouts", 160, 22)
 		undoLayouts:SetPoint("LEFT", sendLayouts, "RIGHT", 6, 0)
@@ -718,7 +710,7 @@ local function profileSection(pane, width, refreshers)
 	controls["profile:message"] = { msg }
 	y = y - 20
 	return note(pane, y, width, "A profile holds every HaploBox setting, the sounds and the part switches. "
-		.. "The same in every profile: frame positions and sizes (one layout for the main window and one per role for small windows; edit them in unlock mode), spell macros, profile picks and roles, the main window setting, the team frame view and trade amounts. Not in combat.")
+		.. "The same in every profile: frame positions and sizes (one layout for the Main view and one per role for the Follower view; edit them in unlock mode), spell macros, profile picks and roles, each character's view, the team frame view and trade amounts. Not in combat.")
 end
 
 -- A part's on/off switch, with what the part does in a line under it; a change takes

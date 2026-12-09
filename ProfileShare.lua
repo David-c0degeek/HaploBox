@@ -4,7 +4,7 @@
 -- team member in the group. The receiver gets a popup naming the sender and what would
 -- be added or replaced; Accept takes all of it at once, and /hb profile undo puts back
 -- what it replaced. "Send layouts to the team" does the same for the frame layouts (the
--- main window's and each role's small-window one); positions travel as offsets from the
+-- Main view's and each role's Follower view one); positions travel as offsets from the
 -- screen's anchors (left, centre, right; bottom, middle, top), so they keep their place
 -- beside the centred bars on a small and a big game window.
 local HB = HaploBox
@@ -190,8 +190,8 @@ function HB.SendProfilesToTeam(only)
 	sendBatch(text, "profiles", names)
 end
 
-local LAYOUT_NAMES = { main = "main window", tank = "tank", healer = "healer", dps = "damage" }
--- the main window's layout and every role's small-window layout
+local LAYOUT_NAMES = { main = "Main view", tank = "tank", healer = "healer", dps = "damage" }
+-- the Main view's layout and every role's Follower view layout
 function HB.SendLayoutsToTeam()
 	if not M.enabled then HB.print("profile sharing is switched off") return end
 	local text = layoutText()

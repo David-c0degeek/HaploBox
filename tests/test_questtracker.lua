@@ -5,16 +5,13 @@ local function setup(opts)
 	ObjectiveTrackerFrame = CreateFrame("Frame")
 	ObjectiveTrackerFrame:Show()
 	W.me = opts.me or "Haplo"
-	W.screenW = opts.screenW or 2560
 	party(unpack(opts.party or { "Elya", "Nyra" }))
 	W.quests = {
 		{ title = "Kobold Camp", id = 33, objs = { { 3, 10 } } },
 		{ title = "Wolves", id = 34, objs = { { 8, 8 } }, complete = true },
 	}
 	W.watched = opts.watched or { 33, 34 }
-	local db = opts.db or {}
-	if db.mainWindowWidth == nil then db.mainWindowWidth = 1600 end
-	login(db, opts.team or standardTeam("Haplo"))
+	login(opts.db or {}, opts.team or standardTeam("Haplo"))
 	advance(1)
 end
 
@@ -52,17 +49,17 @@ test("a follower with no report yet is unknown", function()
 	eq(texts()[4], "  Nyra ?", "no report")
 end)
 
-test("a follower, a small window or nothing watched shows no tracker; alone on the main window shows it", function()
+test("a follower, the Follower view or nothing watched shows no tracker; alone in the Main view shows it", function()
 	setup({ me = "Elya", party = { "Haplo", "Nyra" } })
 	eq(HB.Test.QuestTracker():IsShown(), false, "follower")
-	setup({ screenW = 1000 })
-	eq(HB.Profiles.IsMainWindow(), false, "a small window")
-	eq(HB.Test.QuestTracker():IsShown(), false, "small window")
+	setup()
+	setMainView(false)
+	eq(HB.Test.QuestTracker():IsShown(), false, "the leader in the Follower view")
 	setup({ watched = {} })
 	eq(HB.Test.QuestTracker():IsShown(), false, "nothing watched")
 	setup({ party = {}, team = { leader = "Haplo", order = { "Haplo" }, roles = {} } })
 	reloadUI(1)   -- a fresh login alone (the window state is not left from the logins above)
-	eq(HB.Profiles.IsMainWindow(), true, "main window")
+	eq(HB.Profiles.IsMainView(), true, "alone: the Main view at first")
 	eq(HB.Test.QuestTracker():IsShown(), true, "alone")
 	eq(texts()[3], "Wolves (done)", "no team line alone")
 end)

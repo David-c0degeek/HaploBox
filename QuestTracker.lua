@@ -1,5 +1,5 @@
 -- HaploBox's quest tracker (setting teamTracker): the watched quests, their objectives
--- and each follower's progress, on the main window of the leader (or a toon alone).
+-- and each follower's progress, in the Main view of the leader (or a toon alone).
 -- Hides Blizzard's quest tracker while it shows, or always (setting hideQuestTracker).
 -- It moves by a drag on its header, and its close button or /hb tracker switches it off
 -- and on.
@@ -122,7 +122,7 @@ end
 -- a follower (the stored leader is someone else) never shows it
 local function shown()
 	local leader = HB.Leader()
-	return M.enabled and HB.db.teamTracker and HB.Profiles.IsMainWindow() and not (leader and not HB.IAmLeader())
+	return M.enabled and HB.db.teamTracker and HB.Profiles.IsMainView() and not (leader and not HB.IAmLeader())
 end
 
 local function draw()
@@ -249,7 +249,7 @@ function M:OnEnable()
 		self:RegisterEvent(e, update)
 	end
 	self:RegisterCallback("TeamQuestsChanged", update)
-	self:RegisterCallback("MainWindowChanged", update)
+	self:RegisterCallback("MainViewChanged", update)
 	buildFrame()
 	update()
 end

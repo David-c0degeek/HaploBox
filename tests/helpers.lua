@@ -39,6 +39,11 @@ LAYOUT_KEYS = { "partyPos", "leadPos", "decursePos", "teamBuffsPos", "teamDebuff
 	"meterRows1", "meterRows2", "meterRows3", "meterDock1", "meterDock2", "meterDock3", "partyScale", "decurseSize", "decurseVertical", "bagsPos", "bankPos", "bagBarPos", "itemSearchPos", "cheapestPos", "loadoutPos", "chatCopyPos",
 	"ufPlayerPos", "ufTargetPos", "ufTargetTargetPos", "ufFocusPos", "buffsPos", "debuffsPos", "xpBarPos", "repBarPos", "flightBarPos", "questTrackerPos", "wmPos", "ufResourcesPos", "minimapPos", "minimapSize",
 	"abPosmain", "abPosbottomleft", "abPosbottomright", "abPosright", "abPosleft", "abPosbar5", "abPosbar6", "abPosbar7", "abPosstance", "abPospet", "abPosvehicle" }
+-- this character's view as the button sets it: the Main view (true) or the Follower view
+function setMainView(main)
+	if HB.Profiles.IsMainView() ~= main then HB.ToggleMainView() end
+end
+
 function login(db, team)
 	-- tests written before the starter profiles per role: none unless asked for
 	if db and db.profilesSeeded == nil then db.profilesSeeded = true end

@@ -78,6 +78,7 @@ checks the ones a tool can check; the review checks the rest.
 | Move a frame in unlock mode | `HB.Unlock.Register(id, element)` | Unlock.lua |
 | Room the XP and reputation bars take at the bottom of the screen (0 while off); news when it changes | `HB.DataBarsTop()` (exists only while that part runs); callback `DataBarsPlaced` | DataBars.lua, ActionBars.lua |
 | The bag bar: is it on, show or hide it | `HB.BagBarOn()`, `HB.ToggleBagBar()` | Bags.lua, Minimap.lua |
+| This character's view: is it the Main view, switch it | `HB.Profiles.IsMainView()`, `HB.ToggleMainView()` | Profiles.lua |
 | A part's setting acts at once when changed (and after a profile switch) | `self:RegisterCallback("SettingChanged", function(key, value, switching) ... end)` in the part's OnEnable, after its setup, acting on its own keys; with `switching` (a profile switch) skip a redraw the part's ProfileChanged does anyway; Core's `HB.OptionEffects` sends it | Core.lua and each part |
 | A HaploBox window: border, title, close, saved corner, drag, Esc, unlock element; put it back at its corner (profile change) | `HB.Unlock.Window(name, opts)`, `HB.Unlock.PlaceWindow(w)` | Unlock.lua |
 | Whether a quest starts for the whole group (escorts, group events), from the installed QuestieDB read at runtime: true, false, or nil when not known; every automatic accept takes only `false` | `HB.QuestDB.StartsForGroup(questID)` | QuestDB.lua |

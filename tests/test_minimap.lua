@@ -181,6 +181,15 @@ test("system buttons: one per button the game offers, each clicking the game's o
 end)
 
 -- the shown system buttons, in the game's order
+test("system buttons: the view button swaps the Main and Follower view", function()
+	start()
+	local b = sys("View")
+	eq(b:IsShown(), true, "shown")
+	eq(HB.Profiles.IsMainView(), true, "the leader: the Main view")
+	b.scripts.PostClick(b)
+	eq(HB.Profiles.IsMainView(), false, "the Follower view")
+end)
+
 local function shownSys()
 	local list = {}
 	for _, n in ipairs({ "CharacterMicroButton", "ProfessionMicroButton", "SpellbookMicroButton", "TalentMicroButton",
@@ -193,7 +202,7 @@ local function shownSys()
 end
 
 test("system buttons: one column down the frame's whole height, smaller to fit", function()
-	start({ modules = { minimap = true }, mmSysHelp = true })
+	start({ modules = { minimap = true }, mmSysHelp = true, mmSysView = false })
 	local list = shownSys()
 	eq(#list > 10, true, "many buttons shown")
 	for _, b in ipairs(list) do
@@ -310,7 +319,7 @@ test("the tracking, calendar and addon buttons stay on screen beside the frame a
 end)
 
 test("the strip holds every column of buttons, and goes with the buttons off", function()
-	start()
+	start({ modules = { minimap = true }, mmSysView = false })
 	eq(HaploBoxMinimap.point[1] .. HaploBoxMinimap.point[4], "TOPRIGHT-16", "default: by the screen's top right")
 	HB.layout.minimapSize = 120
 	HB.UpdateMinimap()
@@ -509,10 +518,9 @@ test("the info row: which coins the gold shows is a choice", function()
 end)
 
 -- ---------------------------------------------------------------- gatherer map
--- Elya (healer) on a window 1280 wide is not the main window (mainWindowWidth 1600)
-local function startGather(db, width, opts)
+-- Elya (healer), in the Follower view unless main
+local function startGather(db, main, opts)
 	W.me = "Elya"
-	W.screenW = width or 1280
 	party("Haplo", "Nyra")
 	UIParent:SetSize(1600, 900)
 	Minimap.mouseOn, Minimap.wheelOn, Minimap.strata = true, true, "LOW"
@@ -532,16 +540,14 @@ local function startGather(db, width, opts)
 	W.mapChildren = { child(true), child(true), child(false) }
 	Minimap.GetChildren = function() return unpack(W.mapChildren) end
 	db = db or {}
-	db.mainWindowWidth = 1600
 	db.modules = { minimap = true }
 	W.combat = opts and opts.combat
 	login(db, standardTeam("Haplo"))
+	if main then setMainView(true) end   -- Elya follows: the Follower view at first
 end
-local function windowTo(width)
-	W.screenW = width
-	fire("DISPLAY_SIZE_CHANGED")
-end
-local function doneGather() W.screenW = nil UIParent.width, UIParent.height = nil, nil W.me = nil end
+-- the view button (in combat it waits for the end of combat)
+local function viewTo(main) setMainView(main) end
+local function doneGather() UIParent.width, UIParent.height = nil, nil W.me = nil end
 
 local function big()
 	return HB.Test.Gathering() and Minimap:GetParent() == UIParent and Minimap.width == 720
@@ -555,37 +561,37 @@ local function normal()
 		and W.mapChildren[1].mouse and W.mapChildren[2].mouse and not W.mapChildren[3].mouse
 end
 
-test("gatherer map: off by default; always on a small window, see-through and click-through", function()
+test("gatherer map: off by default; always on the Follower view, see-through and click-through", function()
 	startGather({})
 	eq(HB.Test.Gathering(), false, "off by default")
 	HB.SetOption("mmGather", "always")
-	eq(big(), true, "big on a small window")
+	eq(big(), true, "big on the Follower view")
 	HB.SetOption("mmGather", "off")
 	eq(normal(), true, "the normal minimap back, its own mouse, wheel and layer")
 	doneGather()
 end)
 
-test("gatherer map: never on the main window; a swap either way follows", function()
-	startGather({ mmGather = "always" }, 1920)
-	eq(normal(), true, "main window: normal")
-	windowTo(1280)
-	eq(big(), true, "small window: big")
-	windowTo(1920)
+test("gatherer map: never on the Main view; a swap either way follows", function()
+	startGather({ mmGather = "always" }, true)
+	eq(normal(), true, "Main view: normal")
+	viewTo(false)
+	eq(big(), true, "Follower view: big")
+	viewTo(true)
 	eq(normal(), true, "main again: normal")
 	doneGather()
 end)
 
-test("gatherer map: a swap to the main window in combat goes back right after combat", function()
+test("gatherer map: a swap to the Main view in combat goes back right after combat", function()
 	startGather({ mmGather = "always" })
 	eq(big(), true, "big")
 	W.combat = true
-	windowTo(1920)
+	viewTo(true)
 	eq(HB.Test.Gathering(), true, "the client blocks it in combat: waits")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(normal(), true, "after combat: normal")
 	W.combat = true
-	windowTo(1280)
+	viewTo(false)
 	eq(HB.Test.Gathering(), false, "and going big waits too")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
@@ -593,7 +599,7 @@ test("gatherer map: a swap to the main window in combat goes back right after co
 	doneGather()
 end)
 
-test("gatherer map: with its key, the key shows and hides it; the key does nothing on the main window", function()
+test("gatherer map: with its key, the key shows and hides it; the key does nothing on the Main view", function()
 	startGather({ mmGather = "key" })
 	eq(HB.Test.Gathering(), false, "hidden until the key")
 	HB.ToggleGatherMap()
@@ -601,14 +607,14 @@ test("gatherer map: with its key, the key shows and hides it; the key does nothi
 	HB.ToggleGatherMap()
 	eq(normal(), true, "and hides it")
 	HB.ToggleGatherMap()
-	windowTo(1920)
-	eq(normal(), true, "main window: never")
-	windowTo(1280)
-	HB.ToggleGatherMap()   -- hidden on the small window
-	windowTo(1920)
-	HB.ToggleGatherMap()   -- pressed on the main window: ignored
-	windowTo(1280)
-	eq(normal(), true, "a press on the main window does not wait for the next small window")
+	viewTo(true)
+	eq(normal(), true, "Main view: never")
+	viewTo(false)
+	HB.ToggleGatherMap()   -- hidden on the Follower view
+	viewTo(true)
+	HB.ToggleGatherMap()   -- pressed on the Main view: ignored
+	viewTo(false)
+	eq(normal(), true, "a press on the Main view does not wait for the next Follower view")
 	doneGather()
 end)
 

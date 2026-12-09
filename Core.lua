@@ -692,11 +692,9 @@ HB.stats = {}
 -- water, food and stones (conjured supplies, Supplies.lua) are empty when that part
 -- is off.
 -- pet (Pets.lua) is the pet state 0..5, empty when that part is off or nothing applies.
--- win is this game window's physical pixel area (Profiles.lua: the biggest window of
--- the team is the main window), empty when unknown.
 -- tspells, trecipes, tcost (Training.lua): class spells and recipes to learn now and their
 -- cost in copper, empty when that part is off or not known. A field left out reads as unknown.
-local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet", "win",
+local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet",
 	"tspells", "trecipes", "tcost" }
 local SUPPLY_FIELDS = { water = true, food = true, stones = true }
 local function num(v)
@@ -963,7 +961,6 @@ local function myStats()
 	s.ammo = ammoCount()
 	if HB.SupplyCounts then s.water, s.food, s.stones = HB.SupplyCounts() end
 	if HB.PetState then s.pet = HB.PetState() end
-	s.win = HB.Profiles and HB.Profiles.MyArea()
 	if HB.TrainingCounts then s.tspells, s.trecipes, s.tcost = HB.TrainingCounts() end
 	return s
 end
@@ -982,7 +979,6 @@ local function setStats(name, s)
 	HB.stats[k] = s
 	notify("StatsChanged", name, s, old)
 	if HB.OnStatsChanged then HB.OnStatsChanged(k) end
-	if HB.Profiles and HB.Profiles.OnStats then HB.Profiles.OnStats(name, s) end  -- the biggest window
 end
 
 local function onStats(sender, ...)
@@ -994,7 +990,6 @@ local function onStats(sender, ...)
 		if n and (n ~= math.floor(n) or n < 0 or n > 9999) then s[k] = nil end
 	end
 	if s.pet and (s.pet ~= math.floor(s.pet) or s.pet < 0 or s.pet > 5) then s.pet = nil end
-	if s.win and (s.win ~= math.floor(s.win) or s.win < 1 or s.win > 100000000) then s.win = nil end
 	for _, k in ipairs(STAT_FIELDS) do  -- every other field: a whole number, not negative
 		local n = s[k]
 		local max = k == "copper" and 1e11 or 2147483647   -- the gold cap is 9,999,999 gold
@@ -1038,30 +1033,6 @@ local function sendStats()
 			and not HB.IAmLeader()
 	end)
 end
--- In a raid with someone outside the team the stats go to the leader alone, so the
--- window size (the team's biggest window is the main window, Profiles.lua) goes to
--- each other team member in the raid by whisper. A team-only raid has it in S.
-local function raidMixed() return IsInRaid() and HB.GroupStatus() ~= "team" end
-local function sendArea()
-	if not raidMixed() or not isTeamName(HB.UnitIdent("player")) then return end
-	local area = HB.Profiles and HB.Profiles.MyArea()
-	local msg = "V|" .. (area and tostring(area) or "")
-	for _, name in ipairs(teamMembersInGroup("raid")) do
-		enqueue(msg, name, "V>" .. HB.Norm(name), nil, nil, function()
-			return raidMixed() and isTeamName(HB.UnitIdent("player")) and isTeamName(name) and inGroup(name)
-		end)
-	end
-end
--- V|<digits> or V| (unknown); anything else is dropped
-local function onArea(sender, msg)
-	if not IsInRaid() or not HB.FromTeamHere(sender) then return end
-	local digits = type(msg) == "string" and msg:match("^V|(%d*)$")
-	if not digits then return end
-	local area = tonumber(digits)
-	if digits ~= "" and not (area and area >= 1 and area <= 100000000) then return end
-	if HB.Profiles and HB.Profiles.TakeArea then HB.Profiles.TakeArea(sender, area, true) end
-end
-
 -- Every shot changes the ammo count, so a change in ammo alone goes out at most every
 -- 5 seconds (the last count always follows); running out goes at once.
 -- Supply counts alone wait for the end of combat (no extra messages in a fight);
@@ -1105,13 +1076,8 @@ end
 HB.RecheckStats = updateMyStats
 function handlers.PLAYER_LEAVING_WORLD() loadingScreen = true end
 for _, e in ipairs({ "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "UPDATE_EXHAUSTION", "PLAYER_MONEY",
-	"BAG_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
+	"BAG_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED" }) do
 	handlers[e] = updateMyStats
-end
-local baseSizeChanged = handlers.DISPLAY_SIZE_CHANGED
-function handlers.DISPLAY_SIZE_CHANGED(...)
-	baseSizeChanged(...)
-	sendArea()
 end
 function handlers.UNIT_INVENTORY_CHANGED(unit)
 	if unit == "player" then updateMyStats() end
@@ -1285,7 +1251,6 @@ local function queryFollowStates()
 	if not HB.IAmLeader() then send(myFollowMsg(true), "f") end
 	send(focusMsg(), "T")
 	sendStats()
-	sendArea()
 end
 
 -- F|? from each toon that logs in or joins: one answer per second at most, so a
@@ -1299,7 +1264,6 @@ local function answerQuery()
 		if not HB.IAmLeader() then send(myFollowMsg(true), "f") end
 		send(focusMsg(), "T")
 		sendStats()
-		sendArea()
 	end)
 end
 
@@ -1478,7 +1442,6 @@ end
 --   H     toon -> group        H|<epoch>|<rosterHash> (takes the lead) team, in my group, same team
 --   B     toon -> leader       B|done|missing|off|failed|<title>       team, whisper only
 --   G     toon -> toon         G|<id>|<i>|<n>|<piece> (profiles sent)   team, whisper only
---   V     toon -> toon         V|<area> (window size; empty: unknown)   team, whisper only, raid only
 --   N     toon -> leader       N|<h|o|u>|<map>|<x>|<y>|<src>|<age>|<name> (Nodes.lua)   team, whisper only
 --   I     healer -> team       I|<id>|<target>|<amount>|<ms>, I|<id>|- (Heals.lua)       team
 --   X     toon -> toon         X|d|<key>=<stamp>,..., X|r|<key>, X|c|<id>|<i>|<n>|<piece>  team, whisper only
@@ -1488,17 +1451,17 @@ end
 --   U     toon -> leader       U|<epoch>|<seq>|<time>|<i>|<n>|<piece>; leader -> group U|? (TeamQuests.lua)   team
 --   J     leader -> group      J|?|<epoch>|<seq>|<questID>|<time>; toon -> leader J|<epoch>|<seq>|<questID>|<state>[|<id>] (Escorts.lua)   team
 -- A kind counts on the group channel, and as an addon whisper only when it is in
--- WHISPER_KINDS (W, Y, K, B, N, S, I, G, V, M, A, X, L, U, J); W, Y, K, B, N, G, V, A, X and L never
+-- WHISPER_KINDS (W, Y, K, B, N, S, I, G, M, A, X, L, U, J); W, Y, K, B, N, G, A, X and L never
 -- on the group channel. S and M go by whisper when the group has someone outside the team.
 -- Anything else is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
-	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", V = "team", A = "team",
+	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", A = "team",
 	X = "team", L = "team", C = "leader", U = "team", J = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, V = true, M = true, A = true, X = true, L = true, U = true, J = true }
-local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, V = true, A = true, X = true, L = true }  -- never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true }
+local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- ---------------------------------------------------------------- modules
@@ -1518,11 +1481,11 @@ HB.modules = modules
 -- into a module takes its kind or word out of these lists in the same change, so
 -- each kind and word has one owner.
 local CORE_KINDS = {
-	M = true, R = true, F = true, T = true, S = true, V = true,
+	M = true, R = true, F = true, T = true, S = true,
 }
 local CORE_WORDS = {}
 for w in ("leader accept role team "
-	.. "sound test frame who status options config quick debug help profile unlock move"):gmatch("%S+") do CORE_WORDS[w] = true end
+	.. "sound test frame who status options config quick debug help profile unlock move view"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
 -- OnEnable finishes without an error; a module that fails leaves nothing behind.
@@ -1684,7 +1647,6 @@ function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
 	end
 	if commHandlers[kind] then commHandlers[kind](sender, msg, channel) return end
 	if kind == "S" then onStats(sender, select(2, strsplit("|", msg))) return end
-	if kind == "V" then onArea(sender, msg) return end
 	local _, code, arg = strsplit("|", msg)
 	if kind == "M" then HB.OnTeamMessage(sender, code, arg) return end
 	if kind == "R" then HB.OnRoleMessage(sender, code, arg) return end
@@ -1816,7 +1778,8 @@ BINDING_NAME_HAPLOBOX_ROLE_TANK = "My role: tank"
 BINDING_NAME_HAPLOBOX_ROLE_HEALER = "My role: healer"
 BINDING_NAME_HAPLOBOX_ROLE_DPS = "My role: dps"
 BINDING_NAME_HAPLOBOX_CHEAPEST = "Show or hide the cheapest items (Delete cheapest item)"
-BINDING_NAME_HAPLOBOX_GATHER_MAP = "Gatherer map: show or hide (not on the main window)"
+BINDING_NAME_HAPLOBOX_GATHER_MAP = "Gatherer map: show or hide (not in the Main view)"
+BINDING_NAME_HAPLOBOX_MAIN_VIEW = "Main view / Follower view"
 
 -- ---------------------------------------------------------------- settings
 -- Every change to a saved setting goes through HB.SetOption: the options window, the
@@ -1919,8 +1882,9 @@ local function help()
 	print_("  /hb sound <event> <value|off> - events: " .. table.concat(events, " "))
 	print_("  /hb test <event> - play a sound; /hb test alert - show the leader alert")
 	print_("  /hb frame auto|show|hide - team frame on this toon (auto: the leader, and by role the healer and a dps follower)")
-	print_("  /hb frame main|mini|simple|role - the view: main, Mini Heal, Simple, or by role (main window: main; small window: healer Mini Heal, dps follower Simple)")
+	print_("  /hb frame main|mini|simple|role - the view: main, Mini Heal, Simple, or by role (Main view: main; Follower view: healer Mini Heal, dps follower Simple)")
 	print_("  /hb profile [name|auto] - the profile this character uses; a name picks one, auto goes back to the role's")
+	print_("  /hb view - this character: Main view or Follower view (its profile and layout)")
 	print_("  /hb unlock - unlock mode: move and resize HaploBox frames")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
 	print_("  /hb frame xp | gold | bags | ammo | buffs - show or hide level and XP, gold, free bag slots, ammo, buffs")
@@ -1976,7 +1940,7 @@ SlashCmdList.HAPLOBOX = function(input)
 		local later = HB.SettingsDeferred() and " (after combat)" or ""
 		if a == "main" or a == "mini" or a == "simple" or a == "role" then
 			HB.SetOption("teamFrameView", a)
-			print_("team frame view: " .. (a == "mini" and "Mini Heal" or a == "simple" and "simple" or a == "role" and "by role (main in the main window; Mini Heal on the healer, simple on a dps follower in a small window)" or "main") .. later)
+			print_("team frame view: " .. (a == "mini" and "Mini Heal" or a == "simple" and "simple" or a == "role" and "by role (main in the Main view; in the Follower view Mini Heal on the healer, simple on a dps follower)" or "main") .. later)
 		elseif a == "auto" or a == "show" or a == "hide" then
 			HB.SetOption("teamFrame", a)
 			print_("team frame on this toon: " .. a .. later)
@@ -2009,6 +1973,8 @@ SlashCmdList.HAPLOBOX = function(input)
 			.. "  role: " .. tostring(HB.MyRole()) .. "  loot: " .. (IsInGroup() and loot or "not in a group"))
 	elseif cmd == "options" or cmd == "config" then
 		if HB.OpenOptions then HB.OpenOptions(rest ~= "" and rest:lower() or nil) end
+	elseif cmd == "view" then
+		HB.ToggleMainView()
 	elseif cmd == "unlock" or cmd == "move" then
 		HB.Unlock.Toggle()
 	elseif cmd == "quick" then

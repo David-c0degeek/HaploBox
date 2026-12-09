@@ -470,7 +470,7 @@ function create(i)
 end
 
 local previewing = false
-local function wanted() return HB.Profiles.IsMainWindow() and tonumber(HB.db.meterWindows) or 0 end
+local function wanted() return HB.Profiles.IsMainView() and tonumber(HB.db.meterWindows) or 0 end
 
 local startTicker
 local function update()
@@ -482,7 +482,7 @@ local function update()
 	for i = 1, MAXWIN do
 		-- unlock mode shows every window in the main game window, also one switched off,
 		-- so it can be placed for later
-		if i <= n or (previewing and HB.Profiles.IsMainWindow()) then create(i):Show()
+		if i <= n or (previewing and HB.Profiles.IsMainView()) then create(i):Show()
 		elseif windows[i] then windows[i]:Hide() end
 	end
 	paintAll()
@@ -750,7 +750,7 @@ function M:OnEnable()
 	end)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", update)
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED", update)
-	self:RegisterCallback("MainWindowChanged", update)   -- meters show in the main window
+	self:RegisterCallback("MainViewChanged", update)   -- meters show in the Main view
 	-- the team, its roles or its leader may have changed: repaint, and the warning may
 	-- have become possible in the middle of a fight
 	local function teamChanged() paintSoon() startTicker() end

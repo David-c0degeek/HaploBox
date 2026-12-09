@@ -268,7 +268,7 @@ end)
 
 -- ---------------------------------------------------------------- the team
 local function S(spells, recipes, cost)
-	return "S|10|5|20|0|100|8|16|||||||" .. (spells or "") .. "|" .. (recipes or "") .. "|" .. (cost or "")
+	return "S|10|5|20|0|100|8|16||||||" .. (spells or "") .. "|" .. (recipes or "") .. "|" .. (cost or "")
 end
 
 local function asLeader()
@@ -338,7 +338,7 @@ end)
 local function sentCounts()
 	local s = sentMatching("^S|")
 	local msg = s[#s] and s[#s].msg or ""
-	return msg:match("^S|" .. ("[^|]*|"):rep(13) .. "([^|]*)|([^|]*)|([^|]*)$")
+	return msg:match("^S|" .. ("[^|]*|"):rep(12) .. "([^|]*)|([^|]*)|([^|]*)$")
 end
 
 test("a toon's stats carry its counts; bag changes do not work them out again", function()

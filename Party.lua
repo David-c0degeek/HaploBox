@@ -22,7 +22,7 @@ local M = HB.NewModule("teamframe", {
 		teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's, else the team's own)
 		teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
 		teamHeader          = true,   -- party rows from the game's secure group header (#2)
-		teamFrameView            = "role", -- team frame on this account: "main", "mini" (Mini Heal: big health tiles), "simple" (small name and health rows) or "role" (main view in the main window; in a small window Mini Heal on the healer, simple on a dps follower)
+		teamFrameView            = "role", -- team frame on this account: "main", "mini" (Mini Heal: big health tiles), "simple" (small name and health rows) or "role" (main in the Main view; in the Follower view Mini Heal on the healer, simple on a dps follower)
 		teamMiniRow         = false,  -- Mini Heal: members side by side instead of a column
 		teamMiniDeficit     = true,   -- Mini Heal: missing health ("-1200") instead of percent
 		teamMiniAggro       = true,   -- Mini Heal: red edge on a member with aggro
@@ -42,7 +42,7 @@ local M = HB.NewModule("teamframe", {
 				text = { auto = "leader, healer, dps", show = "always", hide = "never" },
 				help = "leader, healer, dps: shown on the team leader, and while the view is by role also on the healer (Mini Heal) and on a dps follower (Simple). Also /hb frame auto|show|hide." },
 			{ "teamFrameView", "cycle", "View", choices = { "role", "main", "mini", "simple" }, text = { role = "by role", main = "main", mini = "Mini Heal", simple = "Simple" },
-				help = "Mini Heal: one big health tile per member, the healer frame. Simple: small name and health rows (target, buff, right click for trade or whisper). By role: the main view in the main window (the big one); in a small window Mini Heal when this character's team role is healer, Simple on a dps follower, else main; with Show on 'auto' the frame then shows on the healer and the dps followers too. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini|simple|role." },
+				help = "Mini Heal: one big health tile per member, the healer frame. Simple: small name and health rows (target, buff, right click for trade or whisper). By role: the main view in this character's Main view; in the Follower view Mini Heal when this character's team role is healer, Simple on a dps follower, else main; with Show on 'auto' the frame then shows on the healer and the dps followers too. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini|simple|role." },
 			{ "teamMiniRow", "toggle", "Mini Heal: members in a row" },
 			{ "teamMiniDeficit", "toggle", "Mini Heal: missing health instead of percent" },
 			{ "teamMiniAggro", "toggle", "Mini Heal: red edge on a member with aggro" },
@@ -53,7 +53,7 @@ local M = HB.NewModule("teamframe", {
 			{ "teamRaid", "toggle", "Raid frames",
 				help = "In a raid the team frame shows the whole raid, five to a column in group order, as Mini Heal tiles. Off: only the team's rows, as in a party." },
 			{ "partyScale", "scale", "Scale", range = { 0.5, 2 },
-				help = "Kept with the frame's place in this window's layout: the main window and each role's small window can each have their own." },
+				help = "Kept with the frame's place in this window's layout: the Main view and each role's Follower view can each have their own." },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
 			{ "teamClassColors", "toggle", "Class colours" },
 			{ "teamShowXP", "toggle", "Level and XP bar" },
@@ -209,8 +209,8 @@ local function roleView()
 	if role == "dps" and not HB.IAmLeader() then return "simple" end
 	return "main"
 end
--- The view the settings ask for now: "role" is the main view in the main window (the
--- big one, see /hb profile) and roleView() in a small window.
+-- The view the settings ask for now: "role" is the main view in this character's Main
+-- view (see /hb view) and roleView() in the Follower view.
 local PREVIEW_VIEW = { main = "main", tank = "main", healer = "mini", dps = "simple" }
 function HB.WantedView()
 	local v = HB.db.teamFrameView
@@ -218,7 +218,7 @@ function HB.WantedView()
 		-- unlock mode showing another window's layout: that window's view
 		local shown = HB.Profiles and HB.Profiles.PreviewLayout()
 		if shown then return PREVIEW_VIEW[shown] end
-		if HB.Profiles and HB.Profiles.IsMainWindow() then return "main" end
+		if HB.Profiles and HB.Profiles.IsMainView() then return "main" end
 		return roleView()
 	end
 	if v == "mini" or v == "simple" then return v end
@@ -923,11 +923,22 @@ local function createFooter()
 	container.footer = ft
 end
 
+local STRIP_BUTTON_W, VIEW_MIN_W = 84, 36
 local function updateStrip()
-	container.sendButton:SetText(HB.IAmLeader() and "Send team" or "Lead team")
-	-- Mini Heal is too narrow for Send team: the gear only. The team action stays in
-	-- the full settings and /hb team.
-	container.sendButton:SetShown(not mini())
+	local send, view = container.sendButton, container.viewButton
+	send:SetText(HB.IAmLeader() and "Send team" or "Lead team")
+	-- the room left of the gear (16 wide, 2 from the right edge, 4 apart, 2 spare)
+	local room = (container:GetWidth() or 0) - 24
+	-- Mini Heal, or a frame too narrow for both: no Send team. The team action stays
+	-- in the full settings and /hb team.
+	local withSend = not mini() and room >= STRIP_BUTTON_W + 4 + VIEW_MIN_W
+	send:SetShown(withSend)
+	if withSend then room = room - STRIP_BUTTON_W - 4 end
+	local main, full = HB.Profiles.IsMainView(), room >= STRIP_BUTTON_W
+	view:SetText(full and (main and "Main view" or "Follower view") or (main and "Main" or "Follow"))
+	view:SetWidth(math.max(VIEW_MIN_W, math.min(STRIP_BUTTON_W, room)))
+	view:ClearAllPoints()
+	view:SetPoint("RIGHT", withSend and send or container.gearButton, "LEFT", -4, 0)
 end
 
 -- A small gear button that opens the quick settings. Never on the secure rows.
@@ -962,7 +973,7 @@ local function createChrome()
 	gear:SetPoint("RIGHT", -2, 0)
 	container.gearButton = gear
 	-- Send team: the same as "Make this toon the leader" (and /hb team in a party)
-	local send = HB.UI.Button(h, "", 84, 16)
+	local send = HB.UI.Button(h, "", STRIP_BUTTON_W, 16)
 	send.label:SetFontObject("HaploBoxGameFontHighlightSmall")
 	send:SetPoint("RIGHT", gear, "LEFT", -4, 0)
 	send:SetScript("OnClick", function() HB.MakeMeLeader() end)
@@ -975,6 +986,18 @@ local function createChrome()
 	end)
 	send:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	container.sendButton = send
+	-- this character's Main view / Follower view (its profile and layout): one press swaps
+	local view = HB.UI.Button(h, "", STRIP_BUTTON_W, 16)
+	view.label:SetFontObject("HaploBoxGameFontHighlightSmall")
+	view:SetScript("OnClick", function() HB.ToggleMainView() end)
+	view:HookScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Swap this character between the Main view and the Follower view")
+		GameTooltip:Show()
+	end)
+	view:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	container.viewButton = view
 	container.handle = h
 	updateStrip()
 end
@@ -1618,7 +1641,7 @@ function M:OnEnable()
 	end)
 	self:RegisterCallback("StyleChanged", function() refreshPartyFrame() end)
 	self:RegisterCallback("ProfileChanged", function() HB.LayoutPartyFrame() end)  -- the view can follow the role
-	self:RegisterCallback("MainWindowChanged", function() HB.LayoutPartyFrame() end)  -- and the window
+	self:RegisterCallback("MainViewChanged", function() HB.LayoutPartyFrame() end)  -- and the window
 	local events = {}
 	for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE", "UNIT_PET" }) do
 		events[e] = true

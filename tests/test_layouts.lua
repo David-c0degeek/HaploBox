@@ -1,54 +1,50 @@
--- Frame positions and sizes belong to the window: one layout for the main window and
--- one per role for small windows, the same in every profile.
+-- Frame positions and sizes belong to the view: one layout for the Main view and one
+-- per role for the Follower view, the same in every profile.
 
 local P
--- Elya is the healer; mainWindowWidth 1600: a 1920 window is the main window, 1280 a small one
-local function start(width, db)
+-- Elya is the healer, in the Main view (main) or the Follower view
+local function start(main, db)
 	W.me = "Elya"
-	W.screenW = width or 1280
 	party("Haplo", "Nyra")
 	UIParent:SetSize(1600, 900)
-	db = db or {}
-	db.mainWindowWidth = 1600
-	login(db, standardTeam("Haplo"))
+	login(db or {}, standardTeam("Haplo"))
 	P = HB.Profiles
+	setMainView(main == true)
 end
-local function windowTo(width)
-	W.screenW = width
-	fire("DISPLAY_SIZE_CHANGED")
-end
-local function done() W.screenW = nil UIParent.width, UIParent.height = nil, nil end
+-- the view button (in combat it waits for the end of combat)
+local viewTo = function(main) HB.ToggleMainView() assert(main ~= nil) end
+local function done() UIParent.width, UIParent.height = nil, nil end
 
-test("a small window uses its role's layout, the main window its own; no role uses the damage one", function()
-	start(1280)
-	eq(P.LayoutKind(), "healer", "small window, healer")
+test("a Follower view uses its role's layout, the Main view its own; no role uses the damage one", function()
+	start(false)
+	eq(P.LayoutKind(), "healer", "Follower view, healer")
 	eq(HB.layout, HaploBoxDB.layouts.healer, "in use")
-	windowTo(1920)
-	eq(P.LayoutKind(), "main", "the main window")
+	viewTo(true)
+	eq(P.LayoutKind(), "main", "the Main view")
 	eq(HB.layout, HaploBoxDB.layouts.main, "in use")
 	HaploBoxTeam.roles.Elya = nil
-	windowTo(1280)
+	viewTo(false)
 	eq(P.LayoutKind(), "dps", "no role: the damage layout")
 	done()
 end)
 
-test("a window swap moves the frames to the other layout even when the profile stays", function()
-	start(1280, { profilePin = { elya = "Default" } })
+test("a view switch moves the frames to the other layout even when the profile stays", function()
+	start(false, { profilePin = { elya = "Default" } })
 	HaploBoxDB.profilePin = { [HB.Norm("Elya")] = "Default" }
 	HB.layout.partyPos = { "TOPLEFT", "BOTTOMLEFT", 100, 500 }
 	HB.LayoutPartyFrame()
-	windowTo(1920)
+	viewTo(true)
 	eq(P.Active(), "Default", "the same profile")
-	eq(HB.layout.partyPos, nil, "the main window's layout: nothing placed yet")
+	eq(HB.layout.partyPos, nil, "the Main view's layout: nothing placed yet")
 	eq(HaploBoxPartyFrame.point[4], 20, "the frame went to its starting place")
 	HB.layout.partyPos = { "TOPLEFT", "BOTTOMLEFT", 700, 300 }
-	windowTo(1280)
-	eq(HaploBoxPartyFrame.point[4], 100, "back in the small window: the healer layout's place")
+	viewTo(false)
+	eq(HaploBoxPartyFrame.point[4], 100, "back in the Follower view: the healer layout's place")
 	done()
 end)
 
 test("a profile switch keeps the layout", function()
-	start(1280)
+	start(false)
 	HB.layout.teamMiniW = 300
 	P.New("Other")
 	P.Pick("Other")
@@ -59,14 +55,14 @@ test("a profile switch keeps the layout", function()
 end)
 
 test("unlock mode edits another layout in that window's view, and closing goes back", function()
-	start(1920)
-	eq(HB.AppliedView(), "main", "the main window's view")
+	start(true)
+	eq(HB.AppliedView(), "main", "the Main view's view")
 	HB.Unlock.Open()
 	eq(HB.Test.UnlockBanner().layout.value, "main", "shows which layout")
 	HB.Test.EditLayout("healer")
 	eq(P.LayoutKind(), "healer", "editing the healer's small-window layout")
 	eq(HB.layout, HaploBoxDB.layouts.healer, "its frames")
-	eq(HB.AppliedView(), "mini", "in Mini Heal, as the healer's small window shows it")
+	eq(HB.AppliedView(), "mini", "in Mini Heal, as the healer's Follower view shows it")
 	HB.Test.EditLayout("dps")
 	eq(HB.AppliedView(), "simple", "the damage layout in the simple view")
 	HB.Unlock.Close()
@@ -76,7 +72,7 @@ test("unlock mode edits another layout in that window's view, and closing goes b
 end)
 
 test("undo after switching the edited layout never writes into the other one", function()
-	start(1920)
+	start(true)
 	HB.Unlock.Open()
 	local g = HB.Test.UnlockMover("teamframe").grip
 	W.cursorX, W.cursorY = 0, 0
@@ -95,15 +91,15 @@ test("undo after switching the edited layout never writes into the other one", f
 end)
 
 test("a layout made on one screen size fits another: positions keep their distance to the nearest screen anchor, sizes kept", function()
-	start(1920)
+	start(true)
 	HB.Unlock.Open()
 	HB.Test.EditLayout("healer")
 	HB.layout.decursePos = { 1200, 450 }
 	HB.layout.teamMiniW = 300
 	HB.Unlock.Close()
-	UIParent:SetSize(640, 360)   -- the healer's small window has a smaller UI
-	windowTo(1280)
-	eq(P.LayoutKind(), "healer", "used in the small window")
+	UIParent:SetSize(640, 360)   -- the healer's Follower view has a smaller UI
+	viewTo(false)
+	eq(P.LayoutKind(), "healer", "used in the Follower view")
 	eq(HB.layout.decursePos[1], 240, "x: right third, 400 from the right edge as before")
 	eq(HB.layout.decursePos[2], 180, "y: middle third, on the middle as before")
 	eq(HB.layout.teamMiniW, 300, "sizes stay")
@@ -112,7 +108,7 @@ test("a layout made on one screen size fits another: positions keep their distan
 end)
 
 test("a UI scale change while a layout is in use refits it before anything is written", function()
-	start(1280)
+	start(false)
 	HB.layout.decursePos = { 800, 450 }
 	UIParent:SetSize(800, 450)
 	fire("UI_SCALE_CHANGED")
@@ -121,33 +117,40 @@ test("a UI scale change while a layout is in use refits it before anything is wr
 	done()
 end)
 
-test("a window swap in combat moves the frames when combat ends", function()
-	start(1280, {})
+test("a view switch in combat moves the frames when combat ends", function()
+	start(false, {})
 	HB.layout.partyPos = { "TOPLEFT", "BOTTOMLEFT", 100, 500 }
 	HB.LayoutPartyFrame()
 	W.combat = true
-	windowTo(1920)
+	viewTo(true)
 	eq(HaploBoxPartyFrame.point[4], 100, "not moved in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(HB.layout, HaploBoxDB.layouts.main, "the main window's layout")
+	eq(HB.layout, HaploBoxDB.layouts.main, "the Main view's layout")
 	eq(HaploBoxPartyFrame.point[4], 20, "moved after combat")
 	done()
 end)
 
-test("a window swap while unlock mode is open takes effect when it closes", function()
-	start(1280)
+test("a view switch while unlock mode is open closes it and takes effect at once", function()
+	local seen
+	HB.NewModule("probeView", { OnEnable = function(m)
+		m:RegisterCallback("MainViewChanged", function()
+			seen = { HB.Profiles.IsMainView(), P.LayoutKind(), HB.layout == HaploBoxDB.layouts.main, HB.Unlock.IsActive() }
+		end)
+	end })
+	start(false)
 	HB.Unlock.Open()
-	windowTo(1920)
-	eq(P.LayoutKind(), "main", "the window is the main window now")
-	eq(HB.layout, HaploBoxDB.layouts.healer, "the layout being edited stays while unlocked")
-	HB.Unlock.Close()
-	eq(HB.layout, HaploBoxDB.layouts.main, "then the window's own")
+	viewTo(true)
+	eq(HB.Unlock.IsActive(), false, "unlock mode closed")
+	eq(P.LayoutKind(), "main", "the Main view's layout")
+	eq(HB.layout, HaploBoxDB.layouts.main, "in use")
+	eq(seen and table.concat({ tostring(seen[1]), seen[2], tostring(seen[3]), tostring(seen[4]) }, " "),
+		"true main true false", "the parts hear it with the view, layout and unlock mode already settled")
 	done()
 end)
 
 test("a screen size change while unlock mode is open closes it before the layout is refitted", function()
-	start(1280)
+	start(false)
 	HB.layout.decursePos = { 800, 450 }
 	HB.Unlock.Open()
 	UIParent:SetSize(800, 450)
@@ -158,17 +161,17 @@ test("a screen size change while unlock mode is open closes it before the layout
 end)
 
 test("the team frame scale belongs to the layout: two scales under one pinned profile, none in a profile string", function()
-	start(1920, {})
+	start(true, {})
 	HaploBoxDB.profilePin = { [HB.Norm("Elya")] = "Default" }
 	HB.SetOption("partyScale", 1.5)
-	eq(HB.layout.partyScale, 1.5, "in the main window's layout")
+	eq(HB.layout.partyScale, 1.5, "in the Main view's layout")
 	HB.Unlock.Open()
 	HB.Test.EditLayout("healer")
 	eq(HB.Option("partyScale"), 1, "the healer layout has its own (the default)")
 	HB.SetOption("partyScale", 0.8)
 	eq(HaploBoxPartyFrame.scale, 0.8, "shown at its scale")
 	HB.Test.EditLayout("main")
-	eq(HaploBoxPartyFrame.scale, 1.5, "the main window's again")
+	eq(HaploBoxPartyFrame.scale, 1.5, "the Main view's again")
 	HB.Unlock.Close()
 	eq(HaploBoxDB.layouts.healer.partyScale, 0.8, "the healer layout keeps 0.8")
 	assert(not HB.Profiles.Export():find("partyScale"), "not in a profile string")
@@ -179,7 +182,7 @@ test("the team frame scale belongs to the layout: two scales under one pinned pr
 end)
 
 test("a profile never gets the layout's settings filled in as defaults", function()
-	start(1280)
+	start(false)
 	eq(rawget(HaploBoxDB, "partyScale"), nil, "Default: no scale written")
 	HB.Profiles.New("Other")
 	HB.Profiles.Pick("Other")
@@ -189,22 +192,22 @@ test("a profile never gets the layout's settings filled in as defaults", functio
 	done()
 end)
 
-test("the decurse bar goes to the place and size of the layout in use after a window swap", function()
+test("the decurse bar goes to the place and size of the layout in use after a view switch", function()
 	W.header, W.class, W.known = true, "MAGE", { [475] = true }
-	start(1280)
+	start(false)
 	HaploBoxDB.layouts.main = { decursePos = { 300, 500 }, decurseSize = "48", screen = { 1600, 900 } }
 	HB.layout.decursePos = { 100, 200 }
 	HB.Test.UpdateDispels()
 	local bar = _G.HaploBoxDecurseBar
 	assert(bar, "the bar exists (the healer knows a cure)")
-	windowTo(1920)
-	eq(bar.point[4], 300, "moved to the main window's place")
+	viewTo(true)
+	eq(bar.point[4], 300, "moved to the Main view's place")
 	eq(HB.Option("decurseSize"), "48", "and its size")
 	done()
 end)
 
 test("main rows go back to the shared font after a tile preview, also when the game keeps a set size", function()
-	start(1920, { teamFrameView = "role" })
+	start(true, { teamFrameView = "role" })
 	HB.Unlock.Open()
 	HB.Test.EditLayout("healer")
 	HB.layout.teamMiniH = 150
@@ -217,13 +220,13 @@ test("main rows go back to the shared font after a tile preview, also when the g
 	done()
 end)
 
-test("a window swap to another layout moves the lead button and the team aura windows too", function()
-	start(1280, { leadButton = true, teamBuffOverview = true })
+test("a view switch to another layout moves the lead button and the team aura windows too", function()
+	start(false, { leadButton = true, teamBuffOverview = true })
 	HaploBoxDB.layouts.main = { leadPos = { "CENTER", "BOTTOMLEFT", 300, 200 }, teamBuffsPos = { 400, 500 } }
-	windowTo(1920)
+	viewTo(true)
 	local lead = HaploBoxLeadButton
-	eq(lead and lead.point and lead.point[4], 300, "the lead button at the main window's place")
+	eq(lead and lead.point and lead.point[4], 300, "the lead button at the Main view's place")
 	local buffs = HB.Test.AuraOverview("buffs")
-	eq(buffs and buffs.point and buffs.point[4], 400, "the team buffs window at the main window's place")
+	eq(buffs and buffs.point and buffs.point[4], 400, "the team buffs window at the Main view's place")
 	done()
 end)

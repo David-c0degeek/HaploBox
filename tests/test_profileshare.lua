@@ -283,7 +283,7 @@ test("layouts reach a team member, fitted to its window, with other point pairs 
 	asHaplo()
 	deliver(got)
 	assert(W.popup and W.popup.text:find("Elya sends layouts"), "asks first")
-	assert(W.popup.text:find("main window, tank, healer, damage"), "names them")
+	assert(W.popup.text:find("Main view, tank, healer, damage"), "names them")
 	clickPopup(1)
 	local main, healer = HaploBoxDB.layouts.main, HaploBoxDB.layouts.healer
 	eq(main.partyPos[1] .. main.partyPos[2], "TOPTOP", "points kept")

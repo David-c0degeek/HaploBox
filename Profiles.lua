@@ -1,9 +1,9 @@
 -- Profiles: named sets of HaploBox settings and frame positions.
 -- The saved settings themselves (HaploBoxDB) are the profile "Default"; the others
 -- live in HaploBoxDB.profiles.
--- Which one a character uses: its own pick, else the leader profile while it leads
--- or plays in the main (big) game window, else the profile of its team role, else
--- Default. Some saved things belong to the account, not to a profile (ACCOUNT): every
+-- Which one a character uses: its own pick, else the leader profile in the Main view
+-- (a per-character choice the player makes with a button, never automatic), else the
+-- profile of its team role, else Default. Some saved things belong to the account, not to a profile (ACCOUNT): every
 -- profile reads and writes them in the same place.
 local HB = HaploBox
 local screenChanged
@@ -12,16 +12,12 @@ HB.Profiles = P
 
 local DEFAULT = "Default"
 P.DEFAULT = DEFAULT
--- "lead:<role>": the profile of a character of that role while it leads (or plays in
--- the main window); not set: the leader profile
+-- "lead:<role>": the profile of a character of that role in the Main view; not set: the
+-- leader profile
 P.ROLES = { "leader", "lead:tank", "lead:healer", "lead:dps", "tank", "healer", "dps" }
--- the main window: "biggest" (the default) is the team's biggest game window by
--- physical pixel area; a number is a fixed width (physical pixels); 0: never
-P.WIDTHS = { "biggest", 0, 1280, 1600, 1920, 2560 }
-local BIGGEST = "biggest"
 local MAX_NAME = 32
 local ACCOUNT = {
-	profiles = true, profileFor = true, profilePin = true, mainWindowWidth = true,
+	profiles = true, profileFor = true, profilePin = true, profileView = true,
 	classCache = true, spellMacros = true, nodeNames = true, teamFrameView = true, layouts = true, layoutBackup = true,
 	profileShareLastId = true, profileShareNewest = true, profileBackup = true, profilesSeeded = true,
 	modules = true,   -- parts on or off: a part starts or stops only at a reload, so never with a profile
@@ -70,129 +66,16 @@ end
 local function me() return HB.Norm(HB.UnitIdent("player")) end
 
 -- ---------------------------------------------------------------- which profile
-function P.MainWindowWidth()
-	return tonumber(root().mainWindowWidth) or BIGGEST
-end
+-- The Main view or the Follower view: each character's own choice (profileView), made
+-- with a button and kept until the next press. HB.ToggleMainView in combat waits for
+-- the end of combat (pending); IsMainView is always the view in use.
+local pending   -- a press in combat: the view wanted when combat ends; nil: none
 
--- this game window's physical pixel area, or nil
-local function myArea()
-	if not GetPhysicalScreenSize then return nil end
-	local w, h = GetPhysicalScreenSize()
-	if type(w) ~= "number" or type(h) ~= "number" or w <= 0 or h <= 0 then return nil end
-	return math.floor(w) * math.floor(h)
+function P.IsMainView()
+	local key = me()
+	return key ~= nil and refs("profileView")[key] == "main"
 end
-P.MyArea = myArea  -- sent with the stats (Core)
-
--- The other team members in my group who are online, by key; {} when there are none;
--- nil while the group is uncertain (a name the game does not know yet). In a party the
--- sizes come with the stats; in a raid with someone outside the team as V whispers
--- (Core), so a raid compares like a party.
-local function present()
-	local status = HB.GroupStatus()
-	if status == "solo" then return {} end
-	if status ~= "team" and status ~= "mixed" then return nil end
-	local out = {}
-	local mine = me()
-	for _, u in ipairs(HB.GroupUnits()) do
-		local ident = HB.UnitIdent(u)
-		if ident and HB.IsTeamName(ident) and HB.Norm(ident) ~= mine
-			and not (UnitIsConnected and UnitIsConnected(u) == false) then
-			out[HB.Norm(ident)] = true
-		end
-	end
-	return out
-end
-
--- the areas the other team members reported (Core stats), kept only while they are
--- in my group and online; a rejoin is unknown until its next report
-local areas = {}
--- An unsure roster (a raid, a name not known yet) drops nothing: the sizes come back
--- into use as they were once the group is readable; who left meanwhile goes then.
-local function prune()
-	local now = present()
-	if not now then return end
-	for k in pairs(areas) do if not now[k] then areas[k] = nil end end
-end
-function P.OnStats(name, s) P.TakeArea(name, type(s) == "table" and s.win or nil) end
--- a member's window area (nil: unknown), from its stats or its V whisper (Core)
--- explicit: the member said its size is unknown (V|), which counts even while the
--- roster cannot be read; a stats message without a size never clears one then
-function P.TakeArea(name, area, explicit)
-	local k = HB.Norm(name)
-	if not k or k == HB.Norm(HB.UnitIdent("player")) then return end
-	local now = present()
-	local u = HB.GroupUnit(name)
-	local offline = u and UnitIsConnected and UnitIsConnected(u) == false
-	if offline or (now and not now[k]) then area = nil end   -- left, offline or not on the team
-	-- an unsure roster (Core takes stats from group members only): a size is kept, a
-	-- report without one changes nothing; prune() sorts out who left once it is readable
-	if not now and area == nil and not offline and not explicit then return end
-	if area == areas[k] then return end   -- most stats carry no new size
-	areas[k] = area
-	P.Check()
-end
-
--- Is this the main window, and why: "main", "alone" (no other team member in the
--- group: the only window), "not", "tie" (an equal biggest: none is the main window),
--- "waiting" (a member has not reported yet), "unknown" (a raid or an uncertain group:
--- no comparison), "off", or "width" / "narrow" for a fixed width.
-local function mainWindowState()
-	local setting = P.MainWindowWidth()
-	if setting ~= BIGGEST then
-		if setting <= 0 then return "off" end
-		local w = GetPhysicalScreenSize and GetPhysicalScreenSize()
-		return (type(w) == "number" and w >= setting) and "width" or "narrow"
-	end
-	local others = present()
-	if not others then return "unknown" end
-	if next(others) == nil then return "alone" end
-	local mine = myArea()
-	if not mine then return "unknown" end
-	local missing, tie = false, false
-	for k in pairs(others) do
-		local a = areas[k]
-		if not a then missing = true
-		elseif a > mine then return "not"
-		elseif a == mine then tie = true end
-	end
-	if tie then return "tie" end
-	if missing then return "waiting" end
-	return "main"
-end
-
--- "kept": the state is unknown for a moment (a name not known yet, the party turning
--- into a raid) and this window was the main window just before: it stays so for at
--- most KEEP seconds, never across a change of the setting.
-local KEEP = 30
-local known, unknownSince   -- the last answer from a known state; when unknown began
-local function state()
-	local st = mainWindowState()
-	if st ~= "unknown" then
-		known, unknownSince = (st == "main" or st == "alone" or st == "width"), nil
-		return st
-	end
-	if P.MainWindowWidth() ~= BIGGEST or not known then return st end
-	local now = GetTime()
-	if not unknownSince then
-		unknownSince = now
-		C_Timer.After(KEEP + 0.5, function() P.Check() end)   -- look again when it runs out
-	end
-	if now - unknownSince <= KEEP then return "kept" end
-	return st
-end
-P.MainWindowReason = state
-function P.IsMainWindow()
-	local st = state()
-	return st == "main" or st == "alone" or st == "width" or st == "kept"
-end
-local lastMain  -- the last answer: the parts hear when it changes
-local function mainChanged()
-	local now = P.IsMainWindow()
-	if now ~= lastMain then
-		lastMain = now
-		HB.Notify("MainWindowChanged", now)
-	end
-end
+function P.PendingView() return pending end
 
 -- the profile this character should use, and why
 local function wanted()
@@ -203,8 +86,7 @@ local function wanted()
 	local function of(k) return exists(f[k]) and f[k] or DEFAULT end
 	local role = HB.MyRole()
 	local function leading() return role and exists(f["lead:" .. role]) and f["lead:" .. role] or of("leader") end
-	if HB.IAmLeader() then return leading(), "leader" end
-	if P.IsMainWindow() then return leading(), "main window" end
+	if P.IsMainView() then return leading(), "main view" end
 	if role then return of(role), role end
 	return DEFAULT, "no role"
 end
@@ -288,17 +170,39 @@ end
 -- switches are the toon's own, the same in every profile).
 function P.Start()
 	seed()
+	-- the first load: the Main view when this character leads or plays alone, once
+	local key = me()
+	if key and refs("profileView")[key] == nil then
+		refs("profileView")[key] = (HB.IAmLeader() or not IsInGroup()) and "main" or "follower"
+	end
+	pending = nil
 	local name, reason = wanted()
 	local t = tableOf(name)
 	HB.FillDefaults(t)
 	HB.db, active, why, waiting, waitFor = t, name, reason, false, nil
-	lastMain = P.IsMainWindow()
 	preview = nil
 	useLayout(false)
 end
 
+-- Puts a view in use now (out of combat): unlock mode closes first (its preview would
+-- hide the new layout), then the profile and layout of that view, then the parts hear.
+local function applyView(main)
+	local key = me()
+	if not key then return end
+	if HB.Unlock and HB.Unlock.IsActive() then HB.Unlock.Close() end
+	refs("profileView")[key] = main and "main" or "follower"
+	P.Check(true)
+	HB.Notify("MainViewChanged", main)
+	HB.print(main and "Main view" or "Follower view")
+end
+
 -- Switches when the wanted profile changed; in combat when combat ends.
 function P.CombatEnded()  -- Core, before the parts
+	if pending ~= nil then
+		local target = pending
+		pending = nil
+		applyView(target)
+	end
 	if waiting then P.Check() end
 	if layoutWaits then useLayout(true) end
 end
@@ -308,7 +212,6 @@ end
 function P.Check(byUser)
 	if not HB.db or not HaploBoxDB then return end
 	if holding > 0 then return end   -- in the middle of writing profiles: the writer checks after
-	mainChanged()
 	local name, reason = wanted()
 	if name == active then
 		why, waiting, waitFor = reason, false, nil
@@ -334,23 +237,30 @@ function P.Check(byUser)
 	use(name, reason)
 end
 
-local events = CreateFrame("Frame")
-events:SetScript("OnEvent", function(_, event, unit)
-	-- names: only the player's and the group's (not every nameplate or target)
-	if event == "UNIT_NAME_UPDATE" and not (type(unit) == "string"
-		and (unit == "player" or unit:match("^party%d$") or unit:match("^raid%d+$"))) then
+-- The button: the other view; in combat the press waits for the end of combat, and a
+-- second press in combat takes it back.
+function HB.ToggleMainView()
+	local current = pending
+	if current == nil then current = P.IsMainView() end
+	local target = not current
+	if InCombatLockdown() then
+		if target == P.IsMainView() then
+			pending = nil
+			HB.print("staying in " .. (target and "Main view" or "Follower view"))
+		else
+			pending = target
+			HB.print((target and "Main view" or "Follower view") .. " after combat")
+		end
 		return
 	end
-	-- gone offline: forgotten at once, also while another name is unknown
-	if event == "UNIT_CONNECTION" and type(unit) == "string" and UnitIsConnected and UnitIsConnected(unit) == false then
-		local k = HB.Norm(HB.UnitIdent(unit))
-		if k then areas[k] = nil end
-	end
-	prune()
-	if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then screenChanged() end
-	P.Check()
-end)
-for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "GROUP_ROSTER_UPDATE", "UNIT_CONNECTION", "UNIT_NAME_UPDATE" }) do
+	pending = nil
+	applyView(target)
+end
+
+-- the screen size or UI scale: the layout in use is fitted again
+local events = CreateFrame("Frame")
+events:SetScript("OnEvent", function() screenChanged() end)
+for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
 	pcall(events.RegisterEvent, events, e)
 end
 
@@ -437,8 +347,8 @@ function P.CheckLayout(key, value)
 end
 
 -- ---------------------------------------------------------------- layouts
--- Frame positions and sizes belong to the window, not to a profile: each toon keeps one
--- layout for the main (big) window and one per role for small windows, the same in
+-- Frame positions and sizes belong to the view, not to a profile: each toon keeps one
+-- layout for the Main view and one per role for the Follower view, the same in
 -- every profile (HaploBoxDB.layouts). HB.layout is the one in use. Positions are in
 -- UIParent units of the screen the layout was last used on (screen = { w, h }); used
 -- on another screen size, a layout is fitted once (each position keeps its distance to
@@ -452,9 +362,9 @@ local function layoutSet(kind)
 	return all[kind]
 end
 
--- the layout this window uses: the main window's, else my role's (no role: damage)
+-- the layout this character uses: the Main view's, else my role's (no role: damage)
 local function ownLayout()
-	if P.IsMainWindow() then return "main" end
+	if P.IsMainView() then return "main" end
 	local role = HB.MyRole()
 	return LAYOUT_OK[role] and role ~= "main" and role or "dps"
 end
@@ -773,18 +683,6 @@ function P.Assign(role, name)
 	return name or "not set"
 end
 
-function P.SetMainWindowWidth(w)
-	for _, x in ipairs(P.WIDTHS) do
-		if x == w then
-			root().mainWindowWidth = (w ~= BIGGEST) and w or nil
-			known, unknownSince = nil, nil   -- a new setting starts fresh
-			P.Check(true)
-			return w
-		end
-	end
-	return nil, "must be biggest, or a width: 0, 1280, 1600, 1920, 2560"
-end
-
 -- ---------------------------------------------------------------- profile strings
 -- "HB1:" then path=type:value entries, sorted, separated by ";"; paths and values
 -- are percent-escaped, so the text has letters, digits and _ - % . : = ; only.
@@ -993,5 +891,4 @@ function P.Slash(rest)
 	if not name then HB.print(err) return end
 	HB.print("this character's profile: " .. name)
 end
-HB.Test.MainWindowState = mainWindowState
 HB.Test.CleanLayout = cleanLayout
