@@ -1,0 +1,23 @@
+# 00 - Tooling Research And Readiness
+
+## Goal
+Research what this plan needs before implementation: what Questie and QuestieDB, Zygor (ideas only), What's Training (MIT), Forever Dungeon Journal (ideas only), AtlasLoot (GPLv2) and LegacyTracker (index entry only, source never opened) do; the Forever APIs for the quest log, quest frames and gossip, trainers, map pins and the Encounter Journal; what HaploBox already does (Quests, QuestTracker, Gossip, Train all, Nodes pins); and the owner's scope choices. Turn findings into rules, gates and boxes.
+
+## Boxes
+- [x] **00.1** (agent) Read repo instructions and authoritative docs (roadmap, code-rules, design-notes S-1..S-8, compliance, refs index); record each reference's licence and what may be read (research §1).
+- [x] **00.2** (agent) Prior-art map: what HaploBox already does that overlaps (Quests share and abandon, QuestTracker hide, Gossip, Train all, Nodes pins, Items), so no feature is built twice (research §2).
+- [x] **00.3** (agent) Run the baseline (`python tests/run.py`: 1350/1350, lint 0 at d2b8602) and confirm the §2 Verification-commands table.
+- [x] **00.4** (agent) Verify on the forever UI source the APIs the proposed subjects rely on (quest log, QUEST_DETAIL/PROGRESS/COMPLETE, QUEST_ACCEPT_CONFIRM, C_QuestLog.IsPushableQuest, quest tags, map pin templates, trainer services, Encounter Journal), each with file:line or the in-game check that settles it (research §3, §4).
+- [x] **00.5** (agent) Compare the references per proposed subject and record the approach (research §1, §6).
+- [ ] **00.6** (agent) Capability discovery (named web search for each reference and for runtime QuestieDB use); record adopt/defer/reject.
+- [ ] **00.7** (agent) Test harness gaps: stubs the chosen subjects need (quest frames and events, gossip, QuestieDB shape, trainer, map pins).
+- [ ] **00.8** (agent) Bake the owner's answers into the plan: D001, subject boxes, gates, Integration analysis seeds, which subjects run a pre-mortem.
+- [ ] **00.9** (product-owner) Answer the scope questions (manual-actions.md 00.9, research §8) and the backlog questions R017 and R019; carry the R006 deferral forward or pull it in.
+
+## Hindsight checkpoint
+- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [ ] Verdict is `CLOSE`
+
+## Progress log
+- 2026-12-09, 1, 00.1-00.5: docs/plans/questing/research.md written (research subagent, report only); baseline 1350/1350, lint 0 at d2b8602. Owner questions mirrored to manual-actions.md 00.9.
