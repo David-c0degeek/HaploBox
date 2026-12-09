@@ -9,7 +9,7 @@ The game's own quest windows in the HaploBox look: quest log, quest and gossip d
 Seeds from research (§2, §6): HB.Style (colours, fonts, borders) and the existing skins (chat, bags, tooltips); Gossip.lua; the Blizzard quest, gossip and Legacy frames in the forever UI source; skin without moving secure frames or replacing their scripts (taint). LegacyTracker index entry only, source never opened.
 
 ## Boxes
-- [ ] **07.1** (agent) Pre-mortem for styling game windows: PM-* risks with Plan refs (taint from touching Blizzard frames, a skin lost on a client update, the Legacy window loading on demand).
+- [x] **07.1** (agent) Pre-mortem for styling game windows: PM-* risks with Plan refs (taint from touching Blizzard frames, a skin lost on a client update, the Legacy window loading on demand).
 - [ ] **07.2** (agent) A skin helper for a game window: HaploBox border, colours and fonts on a Blizzard frame without replacing its scripts, moving it or touching secure children; one helper the later window-look plan reuses (docs/code-rules.md). Tests: skinned once, part off leaves the frame untouched.
 - [ ] **07.3** (agent) Quest log, quest and gossip dialogs and the Legacy window (on its load) skinned; its own switch. Harness: stubs for QuestFrame, GossipFrame, the quest log frame and Blizzard_LegacySystem loading.
 - [ ] **07.4** (product-owner) In game: each window looks right, works in and out of combat, no blocked action.
@@ -21,3 +21,4 @@ Seeds from research (§2, §6): HB.Style (colours, fonts, borders) and the exist
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-09, 1, 07.1: pre-mortem PM-11 (taint from the panels and the quest log in the world map), PM-12 (a skin on a changed layout), PM-13 (the load-on-demand Legacy window) with guardrails and Plan refs 07.2-07.4, from the Forever UI source (camelot loads the mainline quest, gossip and quest map frames; LegacySystemFrame LoadOnDemand behind a renown gate). Doc only.
