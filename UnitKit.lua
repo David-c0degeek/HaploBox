@@ -271,7 +271,9 @@ local function auraButton(ab, opts)
 	left:SetPoint("TOP", icon, "BOTTOM", 0, -1)
 	local okLeft, errLeft = pcall(ab.SetDurationText, ab, left)
 	if not okLeft then HB.debug("aura time text refused: " .. tostring(errLeft)) end
+	-- stacks big and outlined as on the game's buff frame (14 on its 30 pixel icons)
 	local count = face:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	S.SetFont(count, math.max(11, math.floor(opts.size * 0.5 + 0.5)), "OUTLINE")
 	count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
 	pcall(ab.SetApplicationCount, ab, count)
 	ab.hbFace, ab.hbTime, ab.hbCount = face, left, count
