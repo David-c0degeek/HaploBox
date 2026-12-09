@@ -177,27 +177,27 @@ local function names(text, name)
 	return rest:sub(1, 1) == ":" or rest:sub(1, 7) == " slain:"
 end
 
-local function rowAt(row)
+local function rowAt(row, index)
 	local text, finished = HB.ReadField(row, "text", "string"), HB.ReadField(row, "finished", "boolean")
-	if text and finished ~= nil then return { text = text, finished = finished } end
+	if text and finished ~= nil then return { text = text, finished = finished, index = index } end
 end
 
--- The game's objective row for a record, as { text, finished }: the row QuestieDB names
--- by its index (hidden objectives), else of its type and naming it; with no name, the
--- only row of its type. Anything unreadable, two fitting rows or none: nil (never taken
+-- The game's objective row for a record, as { text, finished, index (in the game's
+-- list) }: the row QuestieDB names by its index (hidden objectives), else of its type and
+-- naming it; with no name, the only row of its type. Anything unreadable, two fitting rows or none: nil (never taken
 -- for done).
 function T.ObjectiveRow(rec)
 	local rows = HB.Readable(safe(C_QuestLog.GetQuestObjectives, rec.questID), "table")
-	if rec.entry.index then return rows and rowAt(rows[rec.entry.index]) end
+	local at = rec.entry.index
+	if at then return rows and rowAt(rows[at], at) end
 	local want = GAME_TYPE[rec.entry.kind]
 	local found
-	for _, row in ipairs(rows or {}) do
+	for i, row in ipairs(rows or {}) do
 		local kind, text = HB.ReadField(row, "type", "string"), HB.ReadField(row, "text", "string")
 		if kind == want and text and (not rec.name or names(text, rec.name)) then
 			if found then return nil end
-			local finished = HB.ReadField(row, "finished", "boolean")
-			if finished == nil then return nil end
-			found = { text = text, finished = finished }
+			found = rowAt(row, i)
+			if not found then return nil end
 		end
 	end
 	return found

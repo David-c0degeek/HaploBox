@@ -28,7 +28,8 @@ local function start(db, opts)
 		return {}
 	end
 	if opts.before then opts.before() end
-	login(db or {}, standardTeam("Haplo"))
+	party("Elya", "Nyra")
+	login(db or {}, standardTeam(opts.leader or "Haplo"))
 	if db and db.modules then reloadUI(1) end
 	advance(1)
 end
@@ -184,5 +185,144 @@ test("a place QuestieDB failed to read is read again on the next change", functi
 	W.failWolf = nil
 	changed()
 	eq(#shown(), 2, "the wolf too")
+	finish()
+end)
+
+local function report(from, seq, body)
+	addon(from, "U|5|" .. seq .. "|" .. GetServerTime() .. "|1|1|" .. body, "WHISPER")
+	advance(1)
+end
+
+-- tooltip lines without colour codes
+function plain(lines)
+	local out = {}
+	for i, l in ipairs(lines) do out[i] = (l:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+	return out
+end
+
+local function hover(x)
+	for _, s in ipairs(shown()) do
+		if s.x == x then
+			GameTooltip.lines = {}
+			s.pin.scripts.OnEnter(s.pin)
+			return plain(GameTooltip.lines), s.pin
+		end
+	end
+end
+
+test("the leader's pin lists the toons that still need its objective", function()
+	start()
+	report("Elya", 1, "#33:0:5/10,2/8#")
+	report("Nyra", 1, "#33:0:10/10,8/8#")
+	local lines, pin = hover(18)
+	eq(lines[#lines], "Elya 5/10", "Elya still needs wolves; Nyra is done")
+	eq(pin.alpha, 1, "mine too: full")
+	finish()
+end)
+
+test("an objective the leader finished stays dimmed while a toon still needs it", function()
+	start()
+	report("Elya", 1, "#33:0:5/10,2/8#")
+	W.wolves.finished = true
+	changed()
+	local lines, pin = hover(18)
+	eq(pin.alpha, 0.5, "dimmed")
+	eq(lines[#lines], "Elya 5/10", "for Elya")
+	report("Elya", 2, "#33:0:10/10,2/8#")
+	eq(hover(18), nil, "gone once Elya is done")
+	finish()
+end)
+
+test("a quest complete for the leader shows its turn-in and the objectives a toon still needs", function()
+	start()
+	W.quests[1].complete = true
+	report("Elya", 1, "#33:0:3/10,8/8#")
+	changed()
+	local s = shown()
+	eq(#s, 2, "the turn-in and the wolf")
+	eq(hover(-18) ~= nil, true, "turn-in")
+	local lines, pin = hover(18)
+	eq(pin.alpha, 0.5, "the wolf, dimmed")
+	eq(lines[#lines], "Elya 3/10", "for Elya")
+	report("Elya", 2, "#33:1:10/10,8/8#")
+	eq(#shown(), 1, "Elya complete: the turn-in only")
+	finish()
+end)
+
+test("progress that cannot be known shows as ?; a toon without the quest or a report is not listed", function()
+	start()
+	W.wolves.finished = true
+	changed()
+	report("Elya", 1, "#33:0:0/0,2/8#")
+	report("Nyra", 1, "p##")
+	local lines = hover(18)
+	eq(lines[#lines - 1], "Elya ?", "0/0 proves nothing")
+	eq(lines[#lines], "Nyra ?", "a partial report without the quest")
+	report("Nyra", 2, "##")
+	lines = hover(18)
+	eq(lines[#lines], "Elya ?", "a whole report without it: not listed")
+	report("Elya", 2, "##33")
+	eq(hover(18), nil, "turned in lately: done")
+	finish()
+end)
+
+test("no team lines with the switch off, on a follower, or from QuestieDB", function()
+	start({ questPinTeam = false })
+	report("Elya", 1, "#33:0:5/10,2/8#")
+	local lines = hover(18)
+	eq(lines[#lines], "Young Wolf slain: 3/10", "switch off: no team lines")
+	finish()
+	start(nil, { leader = "Elya" })
+	local l2 = hover(18)
+	eq(l2[#l2], "Young Wolf slain: 3/10", "a follower: none")
+	finish()
+	start()
+	local reads = 0
+	for _, kind in ipairs({ "Quest", "Npc", "Object", "Item" }) do
+		local r = LibQuestieDB[kind]
+		local get, exists = r.Get, r.Exists
+		r.Get = function(...) reads = reads + 1 return get(...) end
+		r.Exists = function(...) reads = reads + 1 return exists(...) end
+	end
+	report("Elya", 1, "#33:0:5/10,2/8#")
+	eq(reads, 0, "a team report reads nothing from QuestieDB")
+	finish()
+end)
+
+test("a tooltip open on a pin follows a new report, and closes with the pin; names are class coloured", function()
+	start()
+	report("Elya", 1, "#33:0:5/10,2/8#")
+	local _, pin = hover(18)
+	assert(GameTooltip.lines[#GameTooltip.lines]:find("^|c%x%x%x%x%x%x%x%xElya|r 5/10$"), GameTooltip.lines[#GameTooltip.lines])
+	GameTooltip.shown = true
+	report("Elya", 2, "#33:0:7/10,2/8#")
+	eq(plain(GameTooltip.lines)[#GameTooltip.lines], "Elya 7/10", "redrawn while open")
+	W.wolves.finished = true
+	report("Elya", 3, "#33:0:10/10,2/8#")
+	eq(GameTooltip:GetOwner() == pin and GameTooltip.shown, false, "closed: the pin is gone")
+	finish()
+end)
+
+test("a tooltip on one of two objectives at the same spot closes when that one is done", function()
+	start(nil, { before = function()
+		local get = LibQuestieDB.Npc.Get
+		LibQuestieDB.Npc.Get = function(id, key)
+			if id == BEAR and key == "spawns" then return get(WOLF, key) end
+			return get(id, key)
+		end
+	end })
+	report("Elya", 1, "#33:0:5/10,2/8#")
+	local wolf
+	for _, s in ipairs(shown()) do
+		if s.label == "Young Wolf slain: 3/10" then wolf = s.pin end
+	end
+	wolf.scripts.OnEnter(wolf)
+	GameTooltip.shown = true
+	report("Elya", 2, "#33:0:6/10,2/8#")
+	eq(plain(GameTooltip.lines)[#GameTooltip.lines], "Elya 6/10", "the same objective: redrawn")
+	eq(GameTooltip.text, "Wolves", "still the wolves")
+	W.wolves.finished = true
+	report("Elya", 3, "#33:0:10/10,2/8#")
+	eq(GameTooltip.shown, false, "the wolf objective is done: closed, not swapped for the pelts")
 	finish()
 end)
