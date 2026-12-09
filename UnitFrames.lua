@@ -135,6 +135,17 @@ local function levelText(u)
 	return (level < 0 and "??" or tostring(level)) .. (type(kind) == "string" and CLASS_TEXT[kind] or "")
 end
 
+-- the name as the game shows it: on WoW Forever first and last name (its NameUtil);
+-- else, or when the game refuses (a hidden name in combat), UnitName as it is
+local function displayName(u)
+	local format = NameUtil and NameUtil.FormatUnitNameForDisplay
+	if format then
+		local ok, full = pcall(format, u)
+		if ok and (secret(full) or type(full) == "string") then return full end
+	end
+	return UnitName(u)
+end
+
 local function paint(f)
 	local u = f.unit
 	if not UnitExists(u) then
@@ -148,7 +159,7 @@ local function paint(f)
 		return
 	end
 	-- a name the game hides in combat still goes to the text as it is (display only)
-	local name = UnitName(u)
+	local name = displayName(u)
 	if secret(name) then f.nameText:SetText(name) else f.nameText:SetText(type(name) == "string" and name or "") end
 	f.nameText:SetTextColor(nameColor(u))
 	Kit.PaintHealth(f.health, nil, u)
@@ -569,7 +580,7 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_REGEN_DISABLED", function() paintUnit("player") end)
 	-- after combat the game shows every unit's identity again: the 3D faces come back
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function()
-		paintUnit("player")
+		paintAll()   -- names hidden in combat come back whole
 		for _, f in pairs(frames) do if f:IsShown() then facePortrait(f) end end
 	end)
 	self:RegisterEvent("PLAYER_UPDATE_RESTING", function() paintUnit("player") end)

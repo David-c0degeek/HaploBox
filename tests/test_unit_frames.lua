@@ -523,6 +523,37 @@ test("unlock mode shows the class resources to place, and hides nothing of the g
 	resetClass()
 end)
 
+test("unit frames show first and last name; the first name when the game refuses, the whole name after combat", function()
+	local function forever(u)   -- WoW Forever's NameUtil: first and last name
+		local n, s = UnitName(u)
+		if s then return n .. " " .. s end
+		return n
+	end
+	NameUtil = { FormatUnitNameForDisplay = forever }
+	start(nil, { target = "Haplina Darkheart" })
+	local f = HaploBoxTargetFrame
+	eq(f.nameText.text, "Haplina Darkheart", "first and last name")
+	W.units.target = "Boar"
+	fire("PLAYER_TARGET_CHANGED")
+	eq(f.nameText.text, "Boar", "no last name: as before")
+	W.combat = true
+	W.units.target = "Haplina Darkheart"
+	W.secrets = { ["Hidden Name"] = true }
+	NameUtil.FormatUnitNameForDisplay = function() return "Hidden Name" end
+	fire("PLAYER_TARGET_CHANGED")
+	eq(f.nameText.text, "Hidden Name", "a hidden whole name reaches the text")
+	W.secrets = { Haplina = true }
+	NameUtil.FormatUnitNameForDisplay = function() error("attempt to concatenate a secret value") end
+	fire("PLAYER_TARGET_CHANGED")
+	eq(f.nameText.text, "Haplina", "refused: the first name as the game gives it")
+	NameUtil.FormatUnitNameForDisplay = forever
+	W.combat, W.secrets = false, nil
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.nameText.text, "Haplina Darkheart", "after combat, without targeting again")
+	NameUtil = nil
+	eq(HaploBoxPlayerFrame.nameText.text, W.me, "a client without NameUtil: UnitName")
+end)
+
 for _, refusal in ipairs({ true, "error" }) do
 	test("in combat a target whose identity the game hides: its name and a flat face, never the last target's ("
 		.. (refusal == true and "SetUnit answers false" or "SetUnit throws") .. ")", function()
