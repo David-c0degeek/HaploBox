@@ -827,6 +827,40 @@ test("the world map: a zone's pins also on the maps beside and above it, smaller
 	finish()
 end)
 
+test("the world map: under the cap, quest points from other maps come before the shown map's town services", function()
+	start({ questPinWorldMap = true }, { before = function()
+		aroundMaps()
+		WorldMapFrame = canvas(1430)
+		-- 1500 innkeepers on 1430 (area 14)
+		local base, support = LibQuestieDB.Npc, LibQuestieDB.Support
+		local inns = {}
+		for i = 1, 1500 do inns[90000 + i] = { name = "Inn", npcFlags = 128, spawns = { [14] = { { 10 + i % 50, 10 + math.floor(i / 50) } } } } end
+		LibQuestieDB.Npc = {
+			Exists = function(id) return inns[id] ~= nil or base.Exists(id) end,
+			Get = function(id, key) if inns[id] then return inns[id][key] end return base.Get(id, key) end,
+			GetAllIds = function()
+				local ids = {}
+				for id in pairs(inns) do ids[#ids + 1] = id end
+				table.sort(ids)
+				return ids
+			end,
+		}
+		LibQuestieDB.Enum = { npcFlags = { INNKEEPER = 128 } }
+		LibQuestieDB.Support = { Get = function(name)
+			local s = support.Get(name)
+			if name == "ZoneDB" then s.private.areaIdToUiMapId = "return { [12] = 1429, [13] = 1431, [14] = 1430 }" end
+			return s
+		end }
+	end })
+	local map = WorldMapFrame
+	map:Refresh()
+	eq(#map.pins, 1500, "the cap")
+	local crate = false
+	for _, p in ipairs(map.pins) do crate = crate or p.questPoint.look == "object" end
+	eq(crate, true, "the crate from 1429 is drawn; an innkeeper is left out instead")
+	finish()
+end)
+
 test("the world map: a map whose world samples have no extent places nothing on its neighbours", function()
 	start({ questPinWorldMap = true }, { before = function()
 		aroundMaps()

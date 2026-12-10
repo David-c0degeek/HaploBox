@@ -159,6 +159,8 @@ end
 -- levels under the player's minus this are grey (trivial) quests
 function UnitQuestTrivialLevelRange() return W.trivialRange or 5 end
 -- W.faction ("Alliance"), W.race ({ name, file, id })
+-- W.locale: the client's language ("enUS")
+function GetLocale() return W.locale or "enUS" end
 function UnitFactionGroup() return W.faction or "Alliance", W.faction or "Alliance" end
 function UnitRace() local r = W.race or { "Human", "Human", 1 } return r[1], r[2], r[3] end
 -- spells this character knows: W.known[id]
@@ -1330,6 +1332,18 @@ function questieDB(flags, contractOk, fields, more)
 		return {
 			Exists = function(id) return rows[id] ~= nil end,
 			Get = function(id, key) return rows[id] and rows[id][key] end,
+			GetAllIds = function()
+				local ids = {}
+				for id in pairs(rows) do ids[#ids + 1] = id end
+				table.sort(ids)
+				return ids
+			end,
+			IdsByName = function(name)
+				local ids = {}
+				for id, row in pairs(rows) do if row.name == name then ids[#ids + 1] = id end end
+				table.sort(ids)
+				return ids[1] and ids or nil
+			end,
 		}
 	end
 	local zones = more.zones or { base = "return {}", over = "return {}" }
@@ -1339,7 +1353,7 @@ function questieDB(flags, contractOk, fields, more)
 			return true
 		end,
 		Meta = more.keys and { QuestMeta = { questKeys = more.keys } },
-		Enum = more.races and { raceMaskById = more.races },
+		Enum = (more.races or more.npcFlags) and { raceMaskById = more.races, npcFlags = more.npcFlags },
 		Quest = {
 			Exists = function(id) return flags[id] ~= nil end,
 			GetAllIds = function()

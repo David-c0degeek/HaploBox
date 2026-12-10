@@ -47,7 +47,7 @@ read_globals = {
 	"GetGuildBankMoney", "GetGuildBankWithdrawMoney", "GetInboxItem", "GetInboxItemLink",
 	"GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCount", "GetInventoryItemDurability",
 	"GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture", "GetInventorySlotInfo",
-	"GetKeyRingSize", "GetLFGRoles", "GetLootMethod", "GetLootSlotInfo", "GetMacroInfo",
+	"GetKeyRingSize", "GetLFGRoles", "GetLocale", "GetLootMethod", "GetLootSlotInfo", "GetMacroInfo",
 	"GetMaxPlayerLevel", "GetMinimapShape", "GetMinimapZoneText", "GetModifiedClick", "GetMoney",
 	"GetMouseFoci", "GetNetStats", "GetNormalizedRealmName", "GetNumActiveQuests",
 	"GetNumAvailableQuests", "GetNumBindings", "GetNumGroupMembers", "GetNumLootItems",

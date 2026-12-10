@@ -11,11 +11,12 @@ HB.QuestDB = Q
 local CONTRACT = 1                      -- the read API this file uses (QuestieDB docs/api.md)
 local STAY_ALIVE, PARTY_ACCEPT = 1, 2   -- questFlags bits (QuestieDB corrections/enum/quests.lua)
 
--- QuestieDB when this file can use it, else nil and why: "missing", "contract"
-local function library()
+-- QuestieDB when this file can use it (contract v, else CONTRACT), else nil and why:
+-- "missing", "contract"
+local function library(v)
 	local lib = rawget(_G, "LibQuestieDB")
 	if type(lib) ~= "table" or type(lib.RequireContract) ~= "function" then return nil, "missing" end
-	local ok, pass = pcall(lib.RequireContract, CONTRACT)
+	local ok, pass = pcall(lib.RequireContract, v or CONTRACT)
 	if not (ok and pass == true) then return nil, "contract" end
 	return lib
 end
@@ -29,6 +30,7 @@ local function entity(name)
 end
 
 local function hasBit(flags, b) return math.floor(flags / b) % 2 == 1 end
+Q.HasBit = hasBit   -- whether a flag set (a whole number) has the bit b
 
 local function whole(n) return type(n) == "number" and n > 0 and n < 2 ^ 31 and n == math.floor(n) end
 Q.IsID = whole   -- a whole positive ID, as the game and QuestieDB use
@@ -223,6 +225,19 @@ function Q.Friendly(npcID)
 	if ok and (v == "A" or v == "H" or v == "AH") then return v end
 end
 
+-- The NPCs of a list not friendly only to the other faction (Questie's rule; not known:
+-- kept), as a new list.
+function Q.ForMyFaction(npcs)
+	local ok, mine = pcall(UnitFactionGroup, "player")
+	mine = ok and HB.Readable(mine, "string")
+	local other = mine == "Alliance" and "H" or mine == "Horde" and "A" or nil
+	local out = {}
+	for _, id in ipairs(npcs) do
+		if not other or Q.Friendly(id) ~= other then out[#out + 1] = id end
+	end
+	return out
+end
+
 -- givers as { npcs, objects, items } (startedBy), or turn-ins as { npcs, objects }
 -- (finishedBy); nil when not known
 local function people(questID, key, slots)
@@ -239,6 +254,43 @@ local function people(questID, key, slots)
 end
 function Q.Givers(questID) return people(questID, "startedBy", { "npcs", "objects", "items" }) end
 function Q.TurnIns(questID) return people(questID, "finishedBy", { "npcs", "objects" }) end
+
+-- ---------------------------------------------------------------- town services
+-- QuestieDB's NPC flag bits by name (INNKEEPER, TRAINER, ...) for its game version; nil
+-- when not known (they came with contract 4)
+function Q.NpcFlagBits()
+	local lib = library(4)
+	local bits = lib and type(lib.Enum) == "table" and lib.Enum.npcFlags
+	if type(bits) == "table" then return bits end
+end
+
+-- Every NPC ID QuestieDB knows (its shared list: read it, never change it); nil when not
+-- known.
+function Q.NpcIDs()
+	local reader = entity("Npc")
+	if not (reader and type(reader.GetAllIds) == "function") then return nil end
+	local ok, list = pcall(reader.GetAllIds)
+	if ok and type(list) == "table" then return list end
+end
+
+-- An NPC's services: its flags and the title under its name (in the client's language,
+-- nil when none); nil when not known.
+function Q.Services(npcID)
+	local reader = record(npcID, ENTITY.npc)
+	if not reader then return nil end
+	local ok, flags = field(reader, npcID, "npcFlags")
+	if not (ok and whole(flags)) then return nil end
+	local okSub, sub = field(reader, npcID, "subName")
+	return flags, okSub and type(sub) == "string" and sub or nil
+end
+
+-- The objects of a name in the client's language; nil when none or not known.
+function Q.ObjectsNamed(name)
+	local reader = entity("Object")
+	if not (reader and type(reader.IdsByName) == "function") then return nil end
+	local ok, list = pcall(reader.IdsByName, name)
+	if ok and type(list) == "table" then return list end
+end
 
 -- ---------------------------------------------------------------- who can take a quest
 -- Every quest ID QuestieDB knows (its shared list: read it, never change it); nil when

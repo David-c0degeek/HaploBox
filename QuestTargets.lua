@@ -189,7 +189,6 @@ end
 
 -- ---------------------------------------------------------------- quests to take
 
-local function bit(mask, b) return math.floor(mask / b) % 2 == 1 end
 local REPEATABLE = 1    -- specialFlags: a quest that can be done again
 local NEEDS_EVENT = 2    -- specialFlags: a seasonal event quest
 
@@ -239,8 +238,8 @@ local function levelAllows(b, c, w, parentOn)
 end
 
 local function basicsAllow(b, c)
-	if b.requiredRaces ~= 0 and not bit(b.requiredRaces, c.race) then return false end
-	if b.requiredClasses ~= 0 and not bit(b.requiredClasses, c.class) then return false end
+	if b.requiredRaces ~= 0 and not HB.QuestDB.HasBit(b.requiredRaces, c.race) then return false end
+	if b.requiredClasses ~= 0 and not HB.QuestDB.HasBit(b.requiredClasses, c.class) then return false end
 	return true
 end
 
@@ -252,7 +251,7 @@ end
 
 local function gatesAllow(g, active)
 	local function on(id) return id ~= 0 and active[id] == true end
-	if g.unchecked or bit(g.specialFlags, NEEDS_EVENT) then return false end
+	if g.unchecked or HB.QuestDB.HasBit(g.specialFlags, NEEDS_EVENT) then return false end
 	for _, id in ipairs(g.all) do if not done(id) then return false end end
 	if #g.any > 0 then
 		local one = false
@@ -284,18 +283,6 @@ end
 local SPREAD, MOST = 28, 30
 local function giverKey(p) return p.kind .. ":" .. p.id .. ":" .. p.map end
 
--- the NPCs not friendly only to the other faction (Questie's rule; not known: kept)
-local function friendlyTo(npcs)
-	local mine = HB.Readable(safe(UnitFactionGroup, "player"), "string")
-	local other = mine == "Alliance" and "H" or mine == "Horde" and "A" or nil
-	if not other then return npcs end
-	local out = {}
-	for _, id in ipairs(npcs) do
-		if HB.QuestDB.Friendly(id) ~= other then out[#out + 1] = id end
-	end
-	return out
-end
-
 -- every quest QuestieDB knows that this toon can take in the window, with its givers'
 -- places: NPCs (friendly ones), objects, and the droppers of a starting item
 local function workOutGivers(style)
@@ -312,7 +299,7 @@ local function workOutGivers(style)
 				g = g and levelAllows(b, c, w, g.parentQuest ~= 0 and active[g.parentQuest] == true) and g
 				local by = g and gatesAllow(g, active) and Q.Givers(id)
 				if by then
-					local found = placesFor(friendlyTo(by.npcs), by.objects, {})
+					local found = placesFor(Q.ForMyFaction(by.npcs), by.objects, {})
 					for _, item in ipairs(by.items) do
 						local from = Q.ItemSources(item)
 						if from then placesFor(from.npcs or {}, from.objects or {}, found) end
@@ -320,7 +307,7 @@ local function workOutGivers(style)
 					local places = thin(found, SPREAD, MOST, giverKey)
 					if #places > 0 then
 						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = (levels(b, c)), places = places,
-							repeatable = bit(g.specialFlags, REPEATABLE), grey = grey(b, c) }
+							repeatable = HB.QuestDB.HasBit(g.specialFlags, REPEATABLE), grey = grey(b, c) }
 					end
 				end
 			end

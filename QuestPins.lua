@@ -1,6 +1,7 @@
 -- Quest pins on the minimap and, switched on, the world map: where the quests in the
 -- log need you (their mobs, objects, item drops and places), once a quest is complete,
--- where it is turned in, and who gives the quests this toon can take (HB.QuestTargets). From the
+-- where it is turned in, who gives the quests this toon can take (HB.QuestTargets) and,
+-- each switched on its own, town services such as innkeepers (HB.TownServices). From the
 -- quest targets (HB.QuestTargets): the places are read once per quest, a quest log
 -- change only says which are still needed, and drawing reads neither. The minimap
 -- maths are the gathering pins' (HB.MinimapMath), with the same square-corner rule. The
@@ -14,7 +15,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("questpins", {
 	title = "Quest pins on the minimap and world map",
-	help = "Your quests' mobs, objects, turn-ins and the givers of quests you can take show on the minimap and, switched on, the world map.",
+	help = "Your quests' mobs, objects, turn-ins, the givers of quests you can take and town services show on the minimap and, switched on, the world map.",
 	defaults = {
 		questPinObjectives = true,
 		questPinTurnIns = true,
@@ -30,6 +31,18 @@ local M = HB.NewModule("questpins", {
 		questPinPvP = true,
 		questPinDungeon = true,
 		questPinRaid = true,
+		questPinInnkeeper = true,
+		questPinFlightMaster = true,
+		questPinMailbox = true,
+		questPinMeetingStone = true,
+		questPinBanker = false,
+		questPinAuctioneer = false,
+		questPinRepair = false,
+		questPinStableMaster = false,
+		questPinBattlemaster = false,
+		questPinSpiritHealer = false,
+		questPinClassTrainer = false,
+		questPinProfessionTrainer = false,
 	},
 	options = {
 		quests = {
@@ -47,6 +60,18 @@ local M = HB.NewModule("questpins", {
 			{ "questPinPvP", "toggle", "PvP quests", help = "Left out only when the game says a quest is one." },
 			{ "questPinDungeon", "toggle", "Dungeon quests", help = "Left out only when the game says a quest is one." },
 			{ "questPinRaid", "toggle", "Raid quests", help = "Left out only when the game says a quest is one." },
+			{ "questPinInnkeeper", "toggle", "Town: innkeepers" },
+			{ "questPinFlightMaster", "toggle", "Town: flight masters" },
+			{ "questPinMailbox", "toggle", "Town: mailboxes", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinMeetingStone", "toggle", "Town: meeting stones", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinBanker", "toggle", "Town: bankers" },
+			{ "questPinAuctioneer", "toggle", "Town: auctioneers" },
+			{ "questPinRepair", "toggle", "Town: repairs" },
+			{ "questPinStableMaster", "toggle", "Town: stable masters" },
+			{ "questPinBattlemaster", "toggle", "Town: battlemasters" },
+			{ "questPinSpiritHealer", "toggle", "Town: spirit healers" },
+			{ "questPinClassTrainer", "toggle", "Town: your class trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinProfessionTrainer", "toggle", "Town: profession trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
 			{ "questPinWorldMap", "toggle", "Also on the world map",
 				help = "The same pins on the world map: on the zone's map and the maps beside and above it. Not yet checked in the game in combat: switch it on to try it." },
 			{ "questPinWideMaps", "toggle", "Also on continent and world maps", help = "Smaller there." },
@@ -73,6 +98,29 @@ local LOOKS = {
 	turnin = { atlas = "QuestTurnin" },
 	repeatableTurnin = { atlas = "QuestTurnin", blue = true },
 	grey = { atlas = "QuestNormal", grey = true },
+	innkeeper = { texture = "Interface\\Cursor\\Innkeeper" },
+	flightMaster = { texture = "Interface\\Cursor\\Taxi" },
+	mailbox = { texture = "Interface\\Cursor\\Mail" },
+	meetingStone = { texture = "Interface\\Icons\\INV_Misc_Rune_01" },
+	banker = { texture = "Interface\\Icons\\INV_Misc_Bag_08" },
+	auctioneer = { texture = "Interface\\Icons\\INV_Misc_Coin_01" },
+	repair = { texture = "Interface\\Cursor\\Repair" },
+	stableMaster = { texture = "Interface\\Icons\\Ability_Hunter_BeastTaming" },
+	battlemaster = { texture = "Interface\\Icons\\INV_BannerPVP_01" },
+	spiritHealer = { texture = "Interface\\Icons\\Spell_Holy_GuardianSpirit" },
+	classTrainer = { texture = "Interface\\Cursor\\Trainer" },
+	professionTrainer = { texture = "Interface\\Cursor\\Trainer" },
+}
+-- the town services (HB.TownServices): kind, switch, what the tooltip calls it; the
+-- kind is the look
+local TOWN = {
+	{ "innkeeper", "questPinInnkeeper", "Innkeeper" }, { "flightMaster", "questPinFlightMaster", "Flight master" },
+	{ "mailbox", "questPinMailbox", "Mailbox" }, { "meetingStone", "questPinMeetingStone", "Meeting stone" },
+	{ "banker", "questPinBanker", "Banker" }, { "auctioneer", "questPinAuctioneer", "Auctioneer" },
+	{ "repair", "questPinRepair", "Repairs" }, { "stableMaster", "questPinStableMaster", "Stable master" },
+	{ "battlemaster", "questPinBattlemaster", "Battlemaster" }, { "spiritHealer", "questPinSpiritHealer", "Spirit healer" },
+	{ "classTrainer", "questPinClassTrainer", "Class trainer" },
+	{ "professionTrainer", "questPinProfessionTrainer", "Profession trainer" },
 }
 -- QuestieDB's picture of a hidden objective (Questie's numbering): kill, loot, event,
 -- object, talk, interact, mount up
@@ -208,6 +256,11 @@ local function build()
 			end
 		end
 	end
+	for _, t in ipairs(TOWN) do
+		if HB.db[t[2]] then
+			for _, p in ipairs(HB.TownServices.Places(t[1], build) or {}) do add(p, "town", t[1], nil, t[3], nil, nil, p.name) end
+		end
+	end
 	points, any = new, found
 	if refresh then refresh() end
 	if refreshMap then refreshMap() end
@@ -218,7 +271,7 @@ local function pinTooltip(pin)
 	if not (p and GameTooltip) then return end
 	pin.tipPoint = p
 	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-	GameTooltip:SetText(p.title or T.Title(p.questID))
+	GameTooltip:SetText(p.title or (p.questID and T.Title(p.questID)) or p.label)
 	GameTooltip:AddLine(p.label, 1, 1, 1)
 	for _, t in ipairs(p.team or {}) do GameTooltip:AddLine(t, 0.8, 0.8, 0.8) end
 	GameTooltip:Show()
@@ -249,7 +302,12 @@ function refresh()
 			local sx, sy = MM.ToOffset(snap.map, p.x, p.y, snap)
 			if sx and MM.Inside(sx, sy, snap.radius) then near[#near + 1] = { p, sx, sy, sx * sx + sy * sy } end
 		end
-		table.sort(near, function(a, b) return a[4] < b[4] end)
+		-- quest points first, the nearest first; town services fill what is left
+		table.sort(near, function(a, b)
+			local ta, tb = a[1].kind == "town", b[1].kind == "town"
+			if ta ~= tb then return tb end
+			return a[4] < b[4]
+		end)
 		local through = HB.MinimapClickThrough and HB.MinimapClickThrough()
 		for i = 1, math.min(#near, MAX_PINS) do
 			local p, sx, sy = near[i][1], near[i][2], near[i][3]
@@ -395,18 +453,25 @@ local function makeProvider()
 			f:SetPosition(x, y)
 			drawn = drawn + 1
 		end
-		-- the shown map's own points first, so the cap leaves out others' points
-		for _, q in ipairs(points[shownID] or {}) do
-			if drawn >= MAP_MAX then return end
-			draw(q, q.x, q.y)
-		end
-		for from, list in pairs(points) do
-			local place = from ~= shownID and placer(from, shownID)
-			if place then
-				for _, q in ipairs(list) do
+		-- quest points before town services, and in each the shown map's own points first,
+		-- so the cap leaves out services, then others' points
+		for _, town in ipairs({ false, true }) do
+			for _, q in ipairs(points[shownID] or {}) do
+				if (q.kind == "town") == town then
 					if drawn >= MAP_MAX then return end
-					local x, y = place(q.x, q.y)
-					if x >= 0 and x <= 1 and y >= 0 and y <= 1 then draw(q, x, y) end
+					draw(q, q.x, q.y)
+				end
+			end
+			for from, list in pairs(points) do
+				local place = from ~= shownID and placer(from, shownID)
+				if place then
+					for _, q in ipairs(list) do
+						if (q.kind == "town") == town then
+							if drawn >= MAP_MAX then return end
+							local x, y = place(q.x, q.y)
+							if x >= 0 and x <= 1 and y >= 0 and y <= 1 then draw(q, x, y) end
+						end
+					end
 				end
 			end
 		end

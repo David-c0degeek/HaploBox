@@ -54,6 +54,7 @@ Auras.lua
 ProfileShare.lua
 QuestDB.lua
 QuestTargets.lua
+TownServices.lua
 Quests.lua
 TeamQuests.lua
 Escorts.lua

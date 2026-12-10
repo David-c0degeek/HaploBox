@@ -1,0 +1,225 @@
+-- Town services as Questie's townsfolk: from QuestieDB's NPC flags and, on an English
+-- client, names; on the minimap and world map, each switched on its own.
+
+local FLAGS = { QUEST_GIVER = 2, VENDOR = 4, FLIGHT_MASTER = 8, TRAINER = 16, SPIRIT_HEALER = 32, INNKEEPER = 128,
+	BANKER = 256, BATTLEMASTER = 2048, AUCTIONEER = 4096, STABLEMASTER = 8192, REPAIR = 16384 }
+local WOLVES, WOLF = 33, 299
+
+local function at(x, y) return { [12] = { { x, y } } } end
+local function npc(name, flags, sub, x, y, friendly)
+	return { name = name, npcFlags = flags, subName = sub, spawns = at(x or 50, y or 50), friendlyToFaction = friendly }
+end
+
+-- every kind once (the player stands at 50,50 of map 1429), and NPCs that look like
+-- services but are none for this Alliance Mage
+local function town(extra)
+	local n = {
+		[1] = npc("Innkeeper Farley", FLAGS.INNKEEPER + FLAGS.VENDOR, nil, 51, 50, "A"),
+		[2] = npc("Innkeeper Grosk", FLAGS.INNKEEPER, nil, 52, 50, "H"),
+		[3] = npc("Thor", FLAGS.FLIGHT_MASTER, "Gryphon Master", 50, 51, "AH"),
+		[4] = npc("Banker", FLAGS.BANKER), [5] = npc("Auctioneer", FLAGS.AUCTIONEER),
+		[6] = npc("Smith", FLAGS.REPAIR + FLAGS.VENDOR), [7] = npc("Stable", FLAGS.STABLEMASTER),
+		[8] = npc("Battle", FLAGS.BATTLEMASTER), [9] = npc("Spirit Healer", FLAGS.SPIRIT_HEALER),
+		[10] = npc("Mage", FLAGS.TRAINER + FLAGS.QUEST_GIVER, "Mage Trainer"),
+		[11] = npc("Warrior", FLAGS.TRAINER, "Warrior Trainer"),
+		[12] = npc("Alchemist", FLAGS.TRAINER, "Master Alchemy Trainer"),
+		[13] = npc("Miner", FLAGS.TRAINER + FLAGS.QUEST_GIVER, "Mining Trainer"),
+		[2485] = npc("Larimaine Purdue", 17, "Portal Trainer"),
+		[543] = npc("Nalesette Wildbringer", 19, "Pet Trainer"),
+		[WOLF] = { name = "Young Wolf", spawns = at(52, 50) },
+	}
+	for id, row in pairs(extra or {}) do n[id] = row end
+	return n
+end
+
+local function setUp(opts)
+	opts = opts or {}
+	W.quests = { { title = "Wolves", id = WOLVES } }
+	questieDB({ [WOLVES] = 8 }, nil, { [WOLVES] = { objectives = { { { WOLF } } }, finishedBy = { {} } } }, {
+		Npc = town(opts.npcs),
+		Object = { [100] = { name = "Mailbox", spawns = at(49, 50) }, [101] = { name = "Meeting Stone", spawns = at(48, 50) },
+			[102] = { name = "Briefkasten", spawns = at(47, 50) } },
+		zones = { base = "return { [12] = 1429 }", over = "return {}" },
+		npcFlags = opts.noFlags == nil and FLAGS or nil,
+		contract = opts.contract,
+	})
+	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
+	W.restoreObjectives = C_QuestLog.GetQuestObjectives
+	C_QuestLog.GetQuestObjectives = function(id)
+		if id == WOLVES then return { { text = "Young Wolf slain: 3/10", type = "monster", finished = false } } end
+		return {}
+	end
+	login(opts.db or {}, standardTeam("Haplo"))
+	advance(1)
+end
+
+local function finish() C_QuestLog.GetQuestObjectives = W.restoreObjectives end
+
+-- one frame: the timers due now, not the ones they set
+local function frame()
+	local due = W.timers
+	W.timers = {}
+	for _, t in ipairs(due) do t.fn() end
+end
+
+local function ids(kind)
+	local out = {}
+	for _, p in ipairs(HB.TownServices.Places(kind) or {}) do out[#out + 1] = p.id end
+	table.sort(out)
+	return table.concat(out, ",")
+end
+
+local function shown()
+	local out = {}
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do out[#out + 1] = p.questPoint.look end
+	table.sort(out)
+	return table.concat(out, ",")
+end
+
+test("town services: each kind from QuestieDB's NPC flags, friendly ones only", function()
+	setUp()
+	eq(ids("innkeeper"), "1", "the Horde innkeeper is left out for an Alliance toon")
+	eq(ids("flightMaster"), "3", "flight master")
+	eq(ids("banker") .. "|" .. ids("auctioneer") .. "|" .. ids("repair"), "4|5|6", "banker, auctioneer, repairs")
+	eq(ids("stableMaster") .. "|" .. ids("battlemaster") .. "|" .. ids("spiritHealer"), "7|8|9", "stable, battle, spirit healer")
+	eq(ids("mailbox") .. "|" .. ids("meetingStone"), "100|101", "objects by their English name")
+	local p = HB.TownServices.Places("innkeeper")[1]
+	eq(p.map .. " " .. p.x .. " " .. p.name .. " " .. p.kind, "1429 0.51 Innkeeper Farley npc", "a place")
+	finish()
+end)
+
+test("town services: trainers of my class and of professions; another class's, portal and pet trainers are neither", function()
+	setUp()
+	eq(ids("classTrainer"), "10", "the Mage trainer for a Mage")
+	eq(ids("professionTrainer"), "12,13", "Master Alchemy and Mining trainers; Warrior, Portal and Pet trainers are not")
+	finish()
+end)
+
+test("town services: on a German client the kinds only a name tells are empty", function()
+	W.locale = "deDE"
+	setUp()
+	eq(ids("mailbox") .. "|" .. ids("meetingStone") .. "|" .. ids("classTrainer") .. "|" .. ids("professionTrainer"),
+		"|||", "mailbox, meeting stone and trainers")
+	eq(ids("innkeeper"), "1", "flag kinds still show")
+	W.locale = nil
+	finish()
+end)
+
+test("town services: a QuestieDB before contract 4 has no NPC kinds; objects still show", function()
+	setUp({ contract = 3 })
+	eq(ids("innkeeper") .. "|" .. ids("flightMaster"), "|", "no NPC flag kinds")
+	eq(ids("mailbox"), "100", "mailboxes")
+	finish()
+end)
+
+test("town services: the NPC walk takes a part a frame and tells who asked when it is done", function()
+	local many = {}
+	for id = 20000, 24499 do many[id] = { name = "Nobody" } end
+	many[24400] = npc("Late Innkeeper", FLAGS.INNKEEPER)
+	setUp({ npcs = many })
+	-- login's pins asked; a fresh QuestieDB copy makes the walk start again on the next ask
+	questieDB({ [WOLVES] = 8 }, nil, nil, { Npc = town(many), npcFlags = FLAGS,
+		zones = { base = "return { [12] = 1429 }", over = "return {}" } })
+	local calls = 0
+	local told = function() calls = calls + 1 end
+	eq(HB.TownServices.Places("innkeeper", told), nil, "not known yet")
+	eq(HB.TownServices.Places("innkeeper", told), nil, "asked twice")
+	frame()
+	eq(HB.TownServices.Places("innkeeper"), nil, "one part done, more to come")
+	frame() frame()
+	eq(calls, 1, "told once")
+	eq(ids("innkeeper"), "1,24400", "all found")
+	finish()
+end)
+
+test("town services: another QuestieDB in the middle of the walk drops the old one's NPCs", function()
+	local many = {}
+	for id = 20000, 24499 do many[id] = { name = "Nobody" } end
+	setUp({ npcs = many })
+	questieDB({ [WOLVES] = 8 }, nil, nil, { Npc = town(many), npcFlags = FLAGS,
+		zones = { base = "return { [12] = 1429 }", over = "return {}" } })
+	HB.TownServices.Places("innkeeper")
+	frame()
+	local others = town(many)
+	others[1] = nil
+	others[30] = npc("New Innkeeper", FLAGS.INNKEEPER)
+	questieDB({ [WOLVES] = 8 }, nil, nil, { Npc = others, npcFlags = FLAGS,
+		zones = { base = "return { [12] = 1429 }", over = "return {}" } })
+	for _ = 1, 6 do frame() end
+	eq(ids("innkeeper"), "30", "only the new QuestieDB's innkeeper")
+	finish()
+end)
+
+test("town services: a swap noticed by an ask between frames: the old walk's callback stops, one part a frame", function()
+	local many = {}
+	for id = 20000, 29999 do many[id] = { name = "Nobody" } end
+	setUp({ npcs = many })
+	questieDB({ [WOLVES] = 8 }, nil, nil, { Npc = town(many), npcFlags = FLAGS,
+		zones = { base = "return { [12] = 1429 }", over = "return {}" } })
+	HB.TownServices.Places("innkeeper")
+	frame()
+	questieDB({ [WOLVES] = 8 }, nil, nil, { Npc = town(many), npcFlags = FLAGS,
+		zones = { base = "return { [12] = 1429 }", over = "return {}" } })
+	local get, reads = LibQuestieDB.Npc.Get, 0
+	LibQuestieDB.Npc.Get = function(id, key)
+		if key == "npcFlags" then reads = reads + 1 end
+		return get(id, key)
+	end
+	eq(HB.TownServices.Places("innkeeper"), nil, "the ask sees the new QuestieDB and walks it")
+	frame()
+	eq(reads, 2000, "one part in the frame, though the old walk's callback ran too")
+	finish()
+end)
+
+test("town services: whoever waits is told when the new QuestieDB has no NPC flags", function()
+	local many = {}
+	for id = 20000, 24499 do many[id] = { name = "Nobody" } end
+	setUp({ npcs = many })
+	questieDB({ [WOLVES] = 8 }, nil, nil, { Npc = town(many), npcFlags = FLAGS,
+		zones = { base = "return { [12] = 1429 }", over = "return {}" } })
+	local calls = 0
+	HB.TownServices.Places("innkeeper", function() calls = calls + 1 end)
+	frame()
+	questieDB({ [WOLVES] = 8 }, nil, nil, { Npc = town(many), contract = 3,
+		zones = { base = "return { [12] = 1429 }", over = "return {}" } })
+	frame()
+	eq(calls, 1, "told")
+	eq(ids("innkeeper"), "", "none")
+	finish()
+end)
+
+test("town pins: the four Questie shows by default, the rest each on its own switch", function()
+	setUp()
+	advance(1)
+	eq(shown(), "flightMaster,innkeeper,mailbox,meetingStone,slay", "innkeeper, flight master, mailbox, meeting stone and the wolf")
+	HB.SetOption("questPinBanker", true)
+	HB.SetOption("questPinMailbox", false)
+	advance(1)
+	eq(shown(), "banker,flightMaster,innkeeper,meetingStone,slay", "banker on, mailbox off")
+	finish()
+end)
+
+test("town pins: a crowded minimap keeps the quest pins first", function()
+	local boxes = {}
+	for i = 1, 45 do boxes[1000 + i] = npc("Inn " .. i, FLAGS.INNKEEPER, nil, 50 + i * 0.01, 50) end
+	setUp({ npcs = boxes })
+	advance(1)
+	local looks = shown()
+	eq(#HB.Test.QuestPinsShown(), 40, "40 pins")
+	eq(looks:find("slay", 1, true) ~= nil, true, "the wolf, farther than every innkeeper, is still shown")
+	finish()
+end)
+
+test("town pins: the tooltip names the NPC and its service", function()
+	setUp()
+	advance(1)
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do
+		if p.questPoint.look == "innkeeper" then
+			GameTooltip.lines = {}
+			p:GetScript("OnEnter")(p)
+			eq(GameTooltip.text, "Innkeeper Farley", "the name")
+			eq(GameTooltip.lines[1], "Innkeeper", "the service")
+		end
+	end
+	finish()
+end)
