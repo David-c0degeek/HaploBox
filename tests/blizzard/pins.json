@@ -921,6 +921,12 @@
    ],
    "hash": "7a90653840cc"
   },
+  "CastingBarMixin:UpdateShownState": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/CastingBarFrame.lua"
+   ],
+   "hash": "c19c73a56fa7"
+  },
   "CharacterMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -1053,6 +1059,18 @@
    ],
    "hash": "3632d7174496"
   },
+  "ContainerFrame_ClearFullScreenFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "6fcaf3cad19f"
+  },
+  "ContainerFrame_SetFullScreenFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "0b758f66c2a5"
+  },
   "CooldownFrameTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/Cooldown.xml"
@@ -1137,6 +1155,12 @@
    ],
    "hash": "49c29d65ae4f"
   },
+  "EditModeCastBarSystemMixin:ApplySystemAnchor": {
+   "files": [
+    "Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua"
+   ],
+   "hash": "6015ce9e4241"
+  },
   "EditModeManagerFrame": {
    "files": [
     "Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.xml"
@@ -1154,6 +1178,12 @@
     "Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua"
    ],
    "hash": "7b92e98df611"
+  },
+  "EditModeSystemMixin:BreakFromFrameManager": {
+   "files": [
+    "Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua"
+   ],
+   "hash": "f8d4c681340b"
   },
   "Enable": {
    "files": [
@@ -1761,11 +1791,29 @@
    ],
    "hash": "36ff7bba8c56"
   },
+  "MainActionBarMixin:AttachToFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/MainActionBar.lua"
+   ],
+   "hash": "63b5f6461666"
+  },
+  "MainActionBarMixin:DetachFromFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/MainActionBar.lua"
+   ],
+   "hash": "18591a41797c"
+  },
   "MainMenuMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "e3ce5330c219"
+  },
+  "ManagedFrameContainerMixin:UpdateFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua"
+   ],
+   "hash": "c4073236cb31"
   },
   "MapCanvasDataProviderMixin": {
    "files": [
@@ -2039,6 +2087,12 @@
    ],
    "hash": "1fb7c6b2eb03"
   },
+  "PlayerFrame_AttachCastBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Shared/PlayerFrame.lua"
+   ],
+   "hash": "cefd627949ba"
+  },
   "PlayerSpellsFrame": {
    "files": [
     "Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.xml"
@@ -2278,6 +2332,12 @@
     "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
    ],
    "hash": "7b0f33706502"
+  },
+  "SetParent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ff28f27dcc29"
   },
   "SetPoint": {
    "files": [

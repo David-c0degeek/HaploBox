@@ -691,6 +691,30 @@ CLASS_ICON_TCOORDS = {
 	</ns0:ItemButton>
 
 	
+=== CastingBarMixin:UpdateShownState ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/CastingBarFrame.lua
+function CastingBarMixin:UpdateShownState(desiredShow)
+	if (self == PlayerCastingBarFrame) and not GameRulesUtil.ShouldShowPlayerCastBar() then
+		desiredShow = false;
+	end
+
+	self:UpdateCastTimeTextShown();
+
+	if self.isInEditMode then
+		-- If we are in edit mode then override and just show
+		self:StopFinishAnims();
+		self:ApplyAlpha(1.0);
+		self:Show();
+		return;
+	end
+
+	if desiredShow ~= nil then
+		self:SetShown(desiredShow);
+		return;
+	end
+
+	self:SetShown(self.casting and self:ShouldShowCastBar());
+end
 === CharacterMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CharacterMicroButton" inherits="MainMenuBarMicroButton" mixin="CharacterMicroButtonMixin">
@@ -1339,6 +1363,22 @@ end
 	</ns0:ItemButton>
 
 	
+=== ContainerFrame_ClearFullScreenFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
+function ContainerFrame_ClearFullScreenFrame()
+	local previousFullScreenFrame = FullscreenFrame;
+	FullscreenFrame = UIParent;
+	ReparentContainerFrames();
+end
+=== ContainerFrame_SetFullScreenFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
+function ContainerFrame_SetFullScreenFrame(frame)
+	if frame then
+		local previousFullScreenFrame = FullscreenFrame;
+		FullscreenFrame = frame;
+		ReparentContainerFrames();
+	end
+end
 === CooldownFrameTemplate ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/Cooldown.xml
 <ns0:Cooldown xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CooldownFrameTemplate" setAllPoints="true" hidden="true" virtual="true">
@@ -1493,6 +1533,18 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 	</ns0:Button>
 
 	
+=== EditModeCastBarSystemMixin:ApplySystemAnchor ===
+-- Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua
+function EditModeCastBarSystemMixin:ApplySystemAnchor()
+	local lockToPlayerFrame = self:GetSettingValueBool(Enum.EditModeCastBarSetting.LockToPlayerFrame);
+	if lockToPlayerFrame then
+		PlayerFrame_AttachCastBar();
+	else
+		PlayerFrame_DetachCastBar();
+		EditModeSystemMixin.ApplySystemAnchor(self);
+	end
+	self:UpdateSystemSettingBarSize();
+end
 === EditModeManagerFrame ===
 -- Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="EditModeManagerFrame" inherits="ResizeLayoutFrame" parent="UIParent" hidden="true" enableMouse="true" movable="true" clampedToScreen="true" registerForDrag="LeftButton" dontSavePosition="true" frameStrata="DIALOG" mixin="EditModeManagerFrameMixin">
@@ -2072,6 +2124,22 @@ end
 -- Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua
 function EditModeManagerFrameMixin:IsEditModeActive()
 	return self.editModeActive;
+end
+=== EditModeSystemMixin:BreakFromFrameManager ===
+-- Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua
+function EditModeSystemMixin:BreakFromFrameManager()
+	local frameContainer = self:GetManagedFrameContainer();
+	if not frameContainer then
+		return;
+	end
+
+	self.ignoreFramePositionManager = true;
+	frameContainer:RemoveManagedFrame(self);
+	self:SetParent(UIParent);
+
+	if self.isPlayerFrameBottomManagedFrame then
+		self:UpdateSystemSettingFrameSize();
+	end
 end
 === Enable ===
 {Arguments={},Name="Enable",Type="Function"}
@@ -2931,6 +2999,30 @@ end
 			<ns0:OnEvent method="OnEvent" inherit="prepend" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MainActionBarMixin:AttachToFrame ===
+-- Interface/AddOns/Blizzard_ActionBar/Shared/MainActionBar.lua
+function MainActionBarMixin:AttachToFrame(frame)
+	self.attachedFrame = frame;
+	if not self.preAttachPoints then
+		self.preAttachPoints = RegionUtil.GetPointsArray(self);
+		self:ClearAllPoints();
+	end
+
+	self:SetParent(frame);
+end
+=== MainActionBarMixin:DetachFromFrame ===
+-- Interface/AddOns/Blizzard_ActionBar/Shared/MainActionBar.lua
+function MainActionBarMixin:DetachFromFrame(frame)
+	if self.attachedFrame == frame then
+		self.attachedFrame = nil;
+
+		self:SetParent(UIParent);
+		if self.preAttachPoints then
+			RegionUtil.ApplyRegionPoints(self, self.preAttachPoints);
+			self.preAttachPoints = nil;
+		end
+	end
+end
 === MainMenuMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MainMenuMicroButton" inherits="MainMenuBarMicroButton" mixin="MainMenuMicroButtonMixin">
@@ -2957,6 +3049,18 @@ end
 			<ns0:OnLeave method="OnLeave" />
 		</ns0:Scripts>
 	</ns0:Button>
+=== ManagedFrameContainerMixin:UpdateFrame ===
+-- Interface/AddOns/Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua
+function ManagedFrameContainerMixin:UpdateFrame(frame)
+	frame:ClearAllPoints();
+	frame:SetParent(frame.layoutOnBottom and self.BottomManagedLayoutContainer or self);
+	self:Layout();
+	self.BottomManagedLayoutContainer:Layout();
+
+	if frame.isRightManagedFrame and ObjectiveTrackerFrame then
+		ObjectiveTrackerFrame:UpdateHeight();
+	end
+end
 === MapCanvasDataProviderMixin ===
 -- Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua
 MapCanvasDataProviderMixin = {}
@@ -6078,6 +6182,23 @@ PlaySound = C_Sound.PlaySound;
 	</ns0:Button>
 
 	
+=== PlayerFrame_AttachCastBar ===
+-- Interface/AddOns/Blizzard_UnitFrame/Shared/PlayerFrame.lua
+function PlayerFrame_AttachCastBar()
+	-- pet
+	PetCastingBarFrame:SetLook("UNITFRAME");
+	PetCastingBarFrame:SetWidth(150);
+	PetCastingBarFrame:SetHeight(10);
+
+	-- player
+	PlayerCastingBarFrame.ignoreFramePositionManager = true;
+	GetBottomManagedFrameContainer():RemoveManagedFrame(PlayerCastingBarFrame);
+	PlayerCastingBarFrame.attachedToPlayerFrame = true;
+	PlayerCastingBarFrame:SetLook("UNITFRAME");
+	PlayerCastingBarFrame:SetFixedFrameStrata(false); -- Inherit parent strata while locked
+	PlayerCastingBarFrame:SetParent(PlayerFrame);
+	AnchorCastBarToPlayerFrame();
+end
 === PlayerSpellsFrame ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PlayerSpellsFrame" mixin="PlayerSpellsFrameMixin" inherits="PortraitFrameTemplate, TabSystemOwnerTemplate" parent="UIParent" toplevel="true" enableMouse="true" hidden="true">
@@ -8601,6 +8722,8 @@ function SetItemButtonQuality(button, quality, itemIDOrLink, suppressOverlays, i
 		end
 	end
 end
+=== SetParent ===
+{Arguments={1={Name="parent",Nilable=true,Type="SimpleFrame"}},CheckAllowChangeParent=true,IsProtectedFunction=true,Name="SetParent",SecretArguments="NotAllowed",Type="Function"}
 === SetPoint ===
 {Arguments={1={Name="point",Nilable=false,Type="FramePoint"},2={Name="relativeTo",Nilable=false,Type="ScriptRegion"},3={Name="relativePoint",Nilable=false,Type="FramePoint"},4={Name="offsetX",Nilable=false,Type="uiUnit"},5={Name="offsetY",Nilable=false,Type="uiUnit"}},CheckAllowInheritForbiddenLayoutAspects=true,IsProtectedFunction=true,Name="SetPoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === SetPortraitTexture ===

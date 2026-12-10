@@ -194,16 +194,48 @@ def patch_day():
         (ui / "version.txt").write_text("1.0.0.1\n", encoding="utf-8")
         check.CONTRACTS, check.PINS, check.PINNED, check.NAMES = (tmp / "contracts.json", tmp / "pins.json",
                                                                   tmp / "pinned.txt", tmp / "names.txt")
+        fake_lua = addon / "Mainline" / "Fake.lua"
+        fake_lua.write_text(fake_lua.read_text(encoding="utf-8") + "function FakeMixin:Detach() self:Hide() end\n", encoding="utf-8")
         check.CONTRACTS.write_text(json.dumps({"contracts": {"fake": {
-            "why": "w", "symbols": ["FakeMixin:Update", "FakeFrame"], "unchecked": ["FAKE_STRING"]}}}), encoding="utf-8")
+            "why": "w", "symbols": ["FakeMixin:Update", "FakeFrame"], "unchecked": ["FAKE_STRING"],
+            "uncalled": ["FakeMixin:Detach"]}}}), encoding="utf-8")
         assert check.patch_check(ui, update=True) == 0
         assert check.patch_check(ui, update=False) == 0
         pins = json.loads(check.PINS.read_text(encoding="utf-8"))["symbols"]
         assert {"FakeTemplate", "FakeGlobal", "FakeFrame", "FakeMixin:Update"} <= set(pins), sorted(pins)
         out.clear()
-        fake_lua = addon / "Mainline" / "Fake.lua"
-        fake_lua.write_text(fake_lua.read_text(encoding="utf-8").replace("return a end", "return a + 1 end"), encoding="utf-8")
+        game = addon / "Camelot" / "Game.lua"
+        game.write_text("-- FakeFrame:Detach()\nfunction Other:Detach() end\nlocal x = 1\nFakeFrame:Detach()\n", encoding="utf-8")
+        assert check.patch_check(ui, update=False) == 1
+        text = "\n".join(out)
+        assert "CALLED FakeMixin:Detach (contract fake)" in text and "at: Interface/AddOns/Blizzard_Fake/Camelot/Game.lua:4\n" in text, text
+        assert check.patch_check(ui, update=True) == 1 and "uncalled: FakeMixin:Detach" in "\n".join(out)
+        game.write_text("-- Game.lua\n", encoding="utf-8")
         fake_xml = addon / "Mainline" / "Fake.xml"
+        plain = fake_xml.read_text(encoding="utf-8")
+        fake_xml.write_text(plain.replace('<Frame name="FakeTemplate" virtual="true"/>', lua('''
+            <Frame name="FakeTemplate" virtual="true">
+                    <Scripts>
+                        <OnShow function="FakeGlobal"/>
+                        <OnLoad>
+                            self:Update(1)
+                            -- self:Detach()
+                            FakeFrame:Detach()
+                        </OnLoad>
+                        <OnHide method="Detach"/>
+                    </Scripts>
+                </Frame>''').strip()), encoding="utf-8")
+        lines = fake_xml.read_text(encoding="utf-8").splitlines()
+        at = [i + 1 for i, s in enumerate(lines) if "FakeFrame:Detach()" in s or 'method="Detach"' in s]
+        out.clear()
+        assert check.patch_check(ui, update=True) == 1
+        text = "\n".join(out)
+        assert "at: Interface/AddOns/Blizzard_Fake/Mainline/Fake.xml:%d, Interface/AddOns/Blizzard_Fake/Mainline/Fake.xml:%d\n" % tuple(at) in text, (at, text)
+        assert "uncalled: FakeMixin:Detach" in text, text
+        assert check.Source(ui).calls("FakeGlobal") == ["Interface/AddOns/Blizzard_Fake/Mainline/Fake.xml:%d" % (at[0] - 4)]
+        fake_xml.write_text(plain, encoding="utf-8")
+        out.clear()
+        fake_lua.write_text(fake_lua.read_text(encoding="utf-8").replace("return a end", "return a + 1 end"), encoding="utf-8")
         fake_xml.write_text(fake_xml.read_text(encoding="utf-8").replace('name="FakeFrame"', 'name="Renamed"')
                             .replace('name="FakeTemplate"', 'name="NewTemplate"'), encoding="utf-8")
         fake_lua.write_text(fake_lua.read_text(encoding="utf-8").replace("function FakeGlobal()", "function NewGlobal()"),

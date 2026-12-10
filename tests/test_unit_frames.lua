@@ -204,6 +204,48 @@ test("hiding a game frame asked for in combat with Edit Mode open waits for both
 	EditModeManagerFrame = nil
 end)
 
+test("a hidden game frame the game moves out again is hidden and muted again a frame later", function()
+	start({ modules = {} })
+	EditModeManagerFrame = { IsEditModeActive = function() return W.editMode end, ExitEditMode = function() end }
+	local f = CreateFrame("StatusBar", "SomeGameBar", UIParent)
+	HB.Kit.HideBlizzard(f)
+	eq(hidden(f), true, "hidden")
+	f.allEventsOff = nil
+	f:SetParent(UIParent)
+	eq(f:GetParent(), UIParent, "not inside the game's call")
+	advance(0)
+	eq(hidden(f), true, "a frame later: under the hidden frame, events off")
+	f.allEventsOff = nil
+	f:SetParent(UIParent)
+	W.editMode = true
+	advance(0)
+	eq(f:GetParent(), UIParent, "Edit Mode opened before the tick: waits")
+	W.editMode = false
+	EditModeManagerFrame:ExitEditMode()
+	eq(hidden(f), true, "hidden and muted when Edit Mode closes")
+	f.allEventsOff = nil
+	f:SetParent(UIParent)
+	W.combat = true
+	advance(0)
+	eq(f:GetParent(), UIParent, "in combat: waits")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(hidden(f), true, "hidden after combat")
+	EditModeManagerFrame = nil
+end)
+
+test("a hidden game frame no longer wanted stays where the game moves it", function()
+	start({ modules = {} })
+	local want = true
+	local f = CreateFrame("Frame", "SomeGameFrame", UIParent)
+	HB.Kit.HideBlizzard(f, function() return want end)
+	eq(hidden(f), true, "hidden")
+	want = false
+	f:SetParent(UIParent)
+	advance(0)
+	eq(f:GetParent(), UIParent, "the game's place kept")
+end)
+
 test("a parked frame whose redraw parks other frames does not break the parking after combat", function()
 	start()
 	W.combat = true

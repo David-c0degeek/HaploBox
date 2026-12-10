@@ -93,15 +93,20 @@
    ]
   },
   "cast-bars-hide": {
-   "why": "The game's cast bars (the player's, and the target's and focus's spellbar children) are hidden while HaploBox's cast bars are on.",
+   "why": "The game's cast bars (the player's, and the target's and focus's spellbar children) are hidden while HaploBox's cast bars are on. Edit Mode re-parents the player's cast bar on every layout (attached to the player frame, broken out of or laid out by the managed frame container) and shows it while Edit Mode is open, so a hidden frame the game moves out is hidden again.",
    "symbols": [
     "PlayerCastingBarFrame",
     "TargetFrame",
-    "FocusFrame"
+    "FocusFrame",
+    "PlayerFrame_AttachCastBar",
+    "EditModeCastBarSystemMixin:ApplySystemAnchor",
+    "EditModeSystemMixin:BreakFromFrameManager",
+    "ManagedFrameContainerMixin:UpdateFrame",
+    "CastingBarMixin:UpdateShownState"
    ]
   },
   "action-bars-park": {
-   "why": "The game's action bars are parked while HaploBox's bars are on; the main and vehicle bars only while HaploBox's main bar takes their pages.",
+   "why": "The game's action bars are parked while HaploBox's bars are on; the main and vehicle bars only while HaploBox's main bar takes their pages. The game re-parents its main bar only through MainActionBarMixin:AttachToFrame and DetachFromFrame, which nothing calls on Forever.",
    "symbols": [
     "MainActionBar",
     "OverrideActionBar",
@@ -114,6 +119,10 @@
     "MultiBar7",
     "StanceBar",
     "PetActionBar"
+   ],
+   "uncalled": [
+    "MainActionBarMixin:AttachToFrame",
+    "MainActionBarMixin:DetachFromFrame"
    ]
   },
   "micro-menu-position": {
@@ -364,7 +373,7 @@
    ]
   },
   "bag-frames": {
-   "why": "The game's bag frames are parked under a hidden parent and their show, hide and the bag toggle functions hooked, so HaploBox's bag window opens instead.",
+   "why": "The game's bag frames are parked under a hidden parent and their show, hide and the bag toggle functions hooked, so HaploBox's bag window opens instead. The game re-parents them only through ContainerFrame_SetFullScreenFrame and ContainerFrame_ClearFullScreenFrame, which nothing calls on Forever.",
    "symbols": [
     "ContainerFrame1",
     "ContainerFrameCombinedBags",
@@ -377,6 +386,10 @@
     "ToggleBag",
     "OpenBag",
     "CloseBag"
+   ],
+   "uncalled": [
+    "ContainerFrame_SetFullScreenFrame",
+    "ContainerFrame_ClearFullScreenFrame"
    ]
   },
   "bank-frame": {
@@ -386,9 +399,13 @@
    ]
   },
   "bags-bar-park": {
-   "why": "The game's bag bar is parked while HaploBox's bag bar is on.",
+   "why": "The game's bag bar is parked while HaploBox's bag bar is on. The game re-parents the bag bar (and the bag frames) only through ContainerFrame_SetFullScreenFrame and ContainerFrame_ClearFullScreenFrame, which nothing calls on Forever.",
    "symbols": [
     "BagsBar"
+   ],
+   "uncalled": [
+    "ContainerFrame_SetFullScreenFrame",
+    "ContainerFrame_ClearFullScreenFrame"
    ]
   },
   "settings-panel": {

@@ -581,11 +581,12 @@ end
 -- It comes back with a /reload. (K.ParkBlizzard: a frame covered only for a while.)
 local hiddenParent
 local waiting = {}   -- HideBlizzard: frame -> still() or true
+local hideStill = {} -- HideBlizzard: frame -> still() or true, kept to hide it again
 local parks = {}     -- ParkBlizzard: frame -> { want, changed }
 local pending = {}   -- WhenSafe: key -> fn
 local parkedFrom = {} -- a parked frame -> the parent it had
 local exitHooked = false
-local parkNow
+local parkNow, later, waitForCombatAndEditMode
 
 -- blizzard: edit-mode-exit
 local function editModeOpen()
@@ -605,7 +606,16 @@ local function hideNow(f)
 	hidden()
 	f:UnregisterAllEvents()
 	f:SetParent(hiddenParent)
+	if f.hbHidden then return end
 	f.hbHidden = true
+	-- the game can move a hidden frame out again (Edit Mode re-parents the player's cast bar
+	-- on every layout): it is hidden again a frame later, outside the game's call
+	-- blizzard: cast-bars-hide
+	hooksecurefunc(f, "SetParent", function(_, parent)
+		if parent == hiddenParent then return end
+		waiting[f] = hideStill[f]
+		C_Timer.After(0, later)
+	end)
 end
 
 -- park (want true) under the hidden frame, events kept, or give back to the parent it had,
@@ -645,13 +655,14 @@ local function flush()
 	for _, fn in pairs(run) do fn() end
 end
 
-local function later()
+later = function()
 	if InCombatLockdown() then HB.AfterCombat("kitHideBlizzard", function() later() end) return end
+	if editModeOpen() then waitForCombatAndEditMode() return end
 	flush()
 end
 
 -- blizzard: edit-mode-exit
-local function waitForCombatAndEditMode()
+waitForCombatAndEditMode = function()
 	if InCombatLockdown() then HB.AfterCombat("kitHideBlizzard", later) end
 	if editModeOpen() and not exitHooked and EditModeManagerFrame.ExitEditMode then
 		exitHooked = true
@@ -696,6 +707,7 @@ end
 
 function K.HideBlizzard(f, still)
 	if not f or f.hbHidden then return end
+	hideStill[f] = still or true
 	if not InCombatLockdown() and not editModeOpen() then hideNow(f) return end
 	waiting[f] = still or true
 	waitForCombatAndEditMode()

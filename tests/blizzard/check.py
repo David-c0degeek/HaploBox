@@ -16,7 +16,9 @@ Two layers:
              by name). Each lists the Blizzard symbols it depends on ("symbols", checked
              against the UI source) and the ones the UI source cannot show ("unchecked": the
              client's global strings, engine functions without documentation), which the patch
-             check lists for a look by hand; the lines of ours that depend on it carry a
+             check lists for a look by hand), and the ones the source must never call
+             ("uncalled": a game path that would undo what we do, dormant on Forever; the
+             patch check reports a call to one); the lines of ours that depend on it carry a
              "blizzard: <id>" tag in a comment.
   usage      found by reading our code: every Blizzard frame, template, font, mixin, API
              function, Enum table, event and .luacheckrc read_global our code names. No tags
@@ -241,6 +243,36 @@ def xml_elements(path):
     yield from walk(root, None)
 
 
+def xml_scripts(path):
+    """The script handlers of a UI XML file (the elements under <Scripts>): [(line, inline Lua)]
+    and [(line, "function" | "method", name)] of the handlers that name what they run."""
+    bodies, named, stack = [], [], []
+    p = xml.parsers.expat.ParserCreate()
+
+    def start(tag, attrs):
+        if stack and stack[-1][0] == "Scripts":
+            for kind in ("function", "method"):
+                if attrs.get(kind):
+                    named.append((p.CurrentLineNumber, kind, attrs[kind]))
+        stack.append([tag, None, []])
+
+    def text(data):
+        el = stack[-1]
+        if len(stack) > 1 and stack[-2][0] == "Scripts":
+            if el[1] is None:
+                el[1] = p.CurrentLineNumber
+            el[2].append(data)
+
+    def end(tag):
+        _, line, parts = stack.pop()
+        if line is not None and "".join(parts).strip():
+            bodies.append((line, "".join(parts)))
+
+    p.StartElementHandler, p.CharacterDataHandler, p.EndElementHandler = start, text, end
+    p.Parse(path.read_bytes(), True)
+    return bodies, named
+
+
 def xml_text(el, whole):
     tag = el.tag.split("}")[-1]
     if not whole:
@@ -355,6 +387,39 @@ class Source:
             out.append((self.rel(f), text, re.sub(r"\s+", " ", text)))
         if not out and name in self.api:
             out.append(("API documentation", self.api[name], self.api[name]))
+        return out
+
+    def calls(self, name):
+        """["file:line", ...] where the source calls a function ("F") or any method of that name
+        ("A:B", "A.B": x:B( or x.B(, whatever x is), in Lua files and in the XML's script
+        handlers (inline Lua, function="F", method="B"); a definition is not a call."""
+        last = name.replace(":", ".").split(".")[-1]
+        method = last != name
+        out = []
+
+        def in_lua(text, first_line):
+            code = [t for t in tokens(text) if t.kind != "comment"]
+            for i, t in enumerate(code[:-1]):
+                if t.kind != "name" or t.text != last or code[i + 1].text != "(":
+                    continue
+                if ((code[i - 1].text if i else "") in (".", ":")) != method:
+                    continue
+                j = i
+                while j >= 2 and code[j - 1].text in (".", ":") and code[j - 2].kind == "name":
+                    j -= 2
+                if not (j and code[j - 1].text == "function"):
+                    yield first_line + t.line - 1
+
+        for f in self.files:
+            if f.suffix.lower() == ".lua" and last in self.lua_text[f]:
+                out += ["%s:%d" % (self.rel(f), ln) for ln in in_lua(self.lua_text[f], 1)]
+            elif f.suffix.lower() == ".xml":
+                bodies, named = xml_scripts(f)
+                for first, text in bodies:
+                    if last in text:
+                        out += ["%s:%d" % (self.rel(f), ln) for ln in in_lua(text, first)]
+                out += ["%s:%d" % (self.rel(f), ln) for ln, kind, n in named
+                        if n == last and (kind == "method") == method]
         return out
 
     def defined(self, name):
@@ -521,7 +586,7 @@ def coverage(names=None, contracts=None, files=None):
     for cid in sorted(contracts.keys() - used):
         problems.append("contract %s: no line of ours carries its tag" % cid)
     for cid, c in sorted(contracts.items()):
-        if not (c.get("symbols") or c.get("unchecked")) or not c.get("why"):
+        if not (c.get("symbols") or c.get("unchecked") or c.get("uncalled")) or not c.get("why"):
             problems.append("contract %s: needs why and at least one symbol" % cid)
     return problems
 
@@ -577,7 +642,7 @@ def read_globals():
 
 def pin_all(src, contracts, used):
     pins, texts, missing = {}, {}, []
-    wanted = {s: True for c in contracts.values() for s in c.get("symbols", [])}
+    wanted = {s: True for c in contracts.values() for s in c.get("symbols", []) + c.get("uncalled", [])}
     for name in used:
         if name in src.api:
             continue
@@ -627,7 +692,7 @@ def patch_check(ui, update):
     pins, texts, missing = pin_all(src, contracts, used)
     owners = {}
     for cid, c in contracts.items():
-        for s in c.get("symbols", []):
+        for s in c.get("symbols", []) + c.get("uncalled", []):
             owners.setdefault(s, []).append(cid)
     tags = contract_lines()
     report = []
@@ -642,6 +707,14 @@ def patch_check(ui, update):
                       % (name, ", ".join(owners.get(name, [])), ours(name)))
     for name in gone:
         report.append("MISSING %s: not defined by the new source\n  ours: %s" % (name, ours(name)))
+    called = {}
+    for cid, c in sorted(contracts.items()):
+        for name in c.get("uncalled", []):
+            where = src.calls(name)
+            if where:
+                called[name] = where
+                report.append("CALLED %s (contract %s): the source now calls it, a path that undoes ours\n  at: %s\n  ours: %s"
+                              % (name, cid, ", ".join(where), ours(name)))
     for name, was in sorted(old["symbols"].items()):
         now = pins.get(name)
         if now and now["hash"] != was["hash"]:
@@ -666,6 +739,9 @@ def patch_check(ui, update):
     if update:
         if missing or gone:
             print("FAIL --update: names our code relies on that the source does not define: " + ", ".join(missing + gone))
+            return 1
+        if called:
+            print("FAIL --update: the source calls what a contract lists as uncalled: " + ", ".join(sorted(called)))
             return 1
         PINS.write_text(json.dumps({"build": src.build, "symbols": pins, "globals": globals_now}, indent=1, sort_keys=True) + "\n",
                         encoding="utf-8")
