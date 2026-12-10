@@ -573,8 +573,14 @@ function pinTooltip(hovered)
 end
 
 -- the pin's hover, which the map canvas calls for a pin with mouse motion on (the
--- template's enableMouseMotion; clicks stay off, so they reach the map)
-HaploBoxQuestMapPinMixin = { OnMouseEnter = pinTooltip, OnMouseLeave = hideTip }
+-- template's enableMouseMotion; clicks stay off, so they reach the map); a new pin
+-- sits with the map's points of interest: the default level lies under the zone's own
+-- explored-area art and fog, which would hide the pins inside the zone
+HaploBoxQuestMapPinMixin = {
+	OnMouseEnter = pinTooltip,
+	OnMouseLeave = hideTip,
+	OnLoad = function(self) self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI") end,
+}
 
 local function makeProvider()
 	local p = CreateFromMixins(MapCanvasDataProviderMixin)

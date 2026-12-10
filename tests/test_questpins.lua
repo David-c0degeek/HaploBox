@@ -823,6 +823,8 @@ local function canvas(mapID)
 			pin:SetScript("OnLeave", pin.OnMouseLeave)
 		end
 		pin.SetPosition = function(p, x, y) p.x, p.y = x, y end
+		pin.UseFrameLevelType = function(p, level) p.levelType = level end
+		pin:OnLoad()
 		self.pins[#self.pins + 1] = pin
 		return pin
 	end
@@ -854,6 +856,11 @@ test("the world map: off by default; switched on, the pins of the shown map, and
 		"wolf, crate twice and the pelt's bear, beside another addon's pin")
 	map:Refresh()
 	eq(#map.pins, 5, "a redraw keeps one of each")
+	for _, p in ipairs(map.pins) do
+		if p.template ~= "SomeoneElsesPin" then
+			eq(p.levelType, "PIN_FRAME_LEVEL_AREA_POI", "above the zone's explored-area art and fog")
+		end
+	end
 	HB.SetOption("questPinWorldMap", false)
 	eq(providers(map), 0, "off: the provider went")
 	eq(mapPins(map), "x@10,10", "only HaploBox's pins went")
