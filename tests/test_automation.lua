@@ -329,7 +329,7 @@ test("hand-in picks no quest without an NPC or a quest ID it can read", function
 	eq(#W.activePicks + #picked, 0, "quest ID 0 or unreadable")
 end)
 
-test("hand-in: never from a player or without a quest giver; Shift, the switch and Zygor stop it", function()
+test("hand-in: never from a player or without a quest giver; Shift and the switch stop it", function()
 	atNpc()
 	W.questFromNpc = false
 	fire("QUEST_PROGRESS")
@@ -351,10 +351,19 @@ test("hand-in: never from a player or without a quest giver; Shift, the switch a
 	fire("QUEST_PROGRESS")
 	fire("QUEST_COMPLETE")
 	eq(#W.activePicks + W.completes + #W.rewards, 0, "switched off")
+end)
+
+test("hand-in works with Zygor loaded, while pickup stays passive", function()
+	questieDB({ [42] = 8 })
 	atNpc()
 	W.addonsLoaded = { ZygorGuidesViewerForever = true }
+	W.printed = {}
+	fire("QUEST_PROGRESS")
 	fire("QUEST_COMPLETE")
-	eq(#W.rewards, 0, "Zygor loaded")
+	eq(W.completes, 1, "completed")
+	eq(table.concat(W.rewards, ","), "0", "rewarded")
+	fire("QUEST_DETAIL")
+	eq(W.questAccepted, 0, "pickup passive")
 end)
 
 -- ---------------------------------------------------------------- escort probe
