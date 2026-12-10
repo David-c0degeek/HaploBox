@@ -271,6 +271,8 @@ local function stickyTypes()
 	if not ChatTypeInfo then return end
 	for _, t in ipairs(STICKY) do
 		local info = ChatTypeInfo[t]
+		-- the game's own chat type settings, put back as they were when switched off
+		-- luacheck: push ignore 122
 		if info then
 			if HB.db.chatNoSticky then
 				if sticky[t] == nil then sticky[t] = info.sticky or false end
@@ -280,6 +282,7 @@ local function stickyTypes()
 				sticky[t] = nil
 			end
 		end
+		-- luacheck: pop
 	end
 end
 

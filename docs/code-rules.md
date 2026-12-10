@@ -115,7 +115,10 @@ Add a row when a new helper is shared by two or more files.
 ## Before every review request
 
 1. `python tests/run.py` passes: lint (luacheck, settings in `.luacheckrc`), syntax,
-   bindings, test hooks and behaviour tests.
+   bindings, test hooks and behaviour tests. The lint checks globals: a game name read for
+   the first time goes in `read_globals`; a global write is allowed only in the file that
+   owns it (`files[...]`): a SavedVariable, a binding or slash name, or a contract another
+   addon or a template reads.
 2. Reuse check: for each new function, say which existing helper was searched for and
    why none fits.
 3. Orphan check: for each removed or renamed thing, search for what used it and remove

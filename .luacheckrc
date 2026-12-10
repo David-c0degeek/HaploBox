@@ -1,11 +1,117 @@
 -- Settings for the lint stage of tests/run.py (luacheck, https://github.com/lunarmodules/luacheck).
--- Globals are not checked: the game provides thousands of them. The checks that run are
--- the ones that catch drift: unused and unset locals, arguments and values, shadowed
--- locals, and unreachable code.
+-- Every check runs, globals included. A game name the code reads goes in read_globals. A
+-- global the code writes is a defect unless it is a SavedVariable, a binding or slash name,
+-- or a contract another addon or a template reads; it is then allowed only in the file that
+-- owns it (files[...] below), and stays read-only everywhere else.
 std = "lua51"
 max_line_length = false
 ignore = {
-	"1",          -- globals (the game's API)
 	"212/self",   -- methods and script handlers that do not use self
 	"212/_.*",    -- an argument whose name starts with _ is unused on purpose
+	"122/HaploBox",   -- every module adds its parts to the addon table
 }
+
+-- HaploBox's own globals: the addon table and the SavedVariables, read anywhere; a field is
+-- written only by the file that owns it
+read_globals = {
+	HaploBox = { other_fields = true },
+	HaploBoxDB = { other_fields = true },
+	HaploBoxCharDB = { other_fields = true },
+	HaploBoxTeam = { other_fields = true },
+	HaploBoxItems = { other_fields = true },
+	ClickCastFrames = { other_fields = true },
+	-- the game's API, frames and constants
+	"AbbreviateNumbers", "ACCEPT", "AcceptGroup", "AcceptQuest", "AcceptResurrect", "AnchorUtil",
+	"ATTACHMENTS_MAX_RECEIVE", "BackdropTemplateMixin", "BankFrame", "BuyTrainerService",
+	"C_ActionBar", "C_AddOns", "C_AuctionHouse", "C_Bank", "C_ChatInfo", "C_ClassColor",
+	"C_ClickBindings", "C_Container", "C_CurrencyInfo", "C_CurveUtil", "C_CVar", "C_DamageMeter",
+	"C_EditMode", "C_EquipmentSet", "C_GossipInfo", "C_Item", "C_KeyBindings", "C_Map", "C_Minimap",
+	"C_MountJournal", "C_PartyInfo", "C_PetInfo", "C_PetJournal", "C_PvP", "C_QuestLog",
+	"C_Reputation", "C_RestrictedActions", "C_Spell", "C_SpellBook", "C_StringUtil", "C_SummonInfo",
+	"C_SuperTrack", "C_TaxiMap", "C_Timer", "C_Trainer", "C_Traits", "C_UnitAuras", "CANCEL",
+	"CanExitVehicle", "CanGuildBankRepair", "CanMerchantRepair", "CHAT_FRAME_TEXTURES", "CHAT_FRAMES",
+	"ChatEdit_InsertLink", "ChatFrame1", "ChatTypeInfo", "CLASS_ICON_TCOORDS", "ClearCursor",
+	"ClearItemButtonOverlay", "ClearOverrideBindings", "ClickTradeButton", "CloseAllBags",
+	"ComboFrame", "CompactRaidFrameContainer", "CompactUnitFrame_SetUnit", "CompleteLFGRoleCheck",
+	"CompleteQuest", "ConfirmAcceptQuest", "ConfirmLootRoll", "ConfirmLootSlot", "Constants",
+	"ContainerFrameCombinedBags", "CooldownFrame_Set", "CopyTable", "CreateColor", "CreateFont",
+	"CreateFrame", "CreateFromMixins", "CreateMacro", "CreateVector2D", "CursorHasItem",
+	"CurveConstants", "CUSTOM_CLASS_COLORS", "date", "DECLINE", "DEFAULT_CHAT_FRAME",
+	"DeleteCursorItem", "DeleteMacro", "EditModeManagerFrame", "Enum", "ERR_CHAT_PLAYER_NOT_FOUND_S",
+	"ERR_INV_FULL", "EventRegistry", "FACTION_BAR_COLORS", "FAILED", "FindBaseSpellByID",
+	"FocusFrame", "GameMenuFrame", "GameTime_GetTime", "GameTooltip", "GameTooltip_Hide",
+	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GameTooltipTextLeft1", "GetActionInfo",
+	"GetActiveQuestID", "GetActiveTitle", "GetAvailableQuestInfo", "GetBinding", "GetBindingAction",
+	"GetBindingKey", "GetBuildInfo", "GetComboPoints", "GetCorpseRecoveryDelay",
+	"GetCurrentBindingSet", "GetCursorInfo", "GetCursorPosition", "geterrorhandler", "GetFramerate",
+	"GetGuildBankMoney", "GetGuildBankWithdrawMoney", "GetInboxItem", "GetInboxItemLink",
+	"GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCount", "GetInventoryItemDurability",
+	"GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture", "GetInventorySlotInfo",
+	"GetKeyRingSize", "GetLFGRoles", "GetLootMethod", "GetLootSlotInfo", "GetMacroInfo",
+	"GetMaxPlayerLevel", "GetMinimapShape", "GetMinimapZoneText", "GetModifiedClick", "GetMoney",
+	"GetMouseFoci", "GetNetStats", "GetNormalizedRealmName", "GetNumActiveQuests",
+	"GetNumAvailableQuests", "GetNumBindings", "GetNumGroupMembers", "GetNumLootItems",
+	"GetNumMacros", "GetNumQuestChoices", "GetNumRoutes", "GetNumShapeshiftForms",
+	"GetNumTrainerServices", "GetPetActionCooldown", "GetPhysicalScreenSize", "GetPlayerFacing",
+	"GetQuestID", "GetQuestMoneyToGet", "GetQuestReward", "GetRaidTargetIndex", "GetRealmName",
+	"GetRepairAllCost", "GetServerTime", "GetShapeshiftFormCooldown", "GetShapeshiftFormInfo",
+	"GetStringFromModifiers", "GetTaxiMapID", "GetTime", "GetTradePlayerItemInfo",
+	"GetTradePlayerItemLink", "GetTradeTargetItemInfo", "GetTrainerServiceCost",
+	"GetTrainerServiceInfo", "GetTrainerServiceSkillReq", "GetTrainerServiceTypeFilter",
+	"GetUnitName", "GetXPExhaustion", "HaploBoxPartyFrame", "HaploBoxSettings", "HasNoReleaseAura",
+	"HideUIPanel", "hooksecurefunc", "InCombatLockdown", "InterfaceOptions_AddCategory",
+	"INTERRUPTED", "IsAltKeyDown", "IsBagOpen", "IsControlKeyDown", "IsEncounterSuppressingRelease",
+	"IsFalling", "IsIndoors", "IsInGroup", "IsInInstance", "IsInRaid", "IsModifiedClick",
+	"IsOutOfBounds", "IsPlayerAtEffectiveMaxLevel", "IsQuestCompletable", "IsResting",
+	"issecretvalue", "IsShiftKeyDown", "IsXPUserDisabled", "ITEM_QUALITY_COLORS", "ItemRefTooltip",
+	"KeybindFrames_InQuickKeybindMode", "KEYRING", "LE_PARTY_CATEGORY_INSTANCE", "LEAVE_VEHICLE",
+	"LibStub", "LootFrame", "LootSlot", "MapCanvasDataProviderMixin", "MAX_ACCOUNT_MACROS",
+	"MAX_CHARACTER_MACROS", "MAX_PLAYER_LEVEL", "MicroMenu", "Minimap", "MinimapCluster", "Mixin",
+	"NameUtil", "NO", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS", "NUM_CONTAINER_FRAMES", "NumTaxiNodes",
+	"ObjectiveTrackerFrame", "OpenAllBags", "PartyFrame", "PickupAction", "PickupBagFromSlot",
+	"PickupMacro", "PickupPetAction", "PlaceAction", "PlayerCanTeleport", "PlayerCastingBarFrame",
+	"PlayerSpellsFrame", "PlayerSpellsFrame_LoadUI", "PlayerSpellsUtil", "PlaySound", "PlaySoundFile",
+	"PowerBarColor", "PutItemInBag", "PutKeyInKeyRing", "QuestFlagsPVP", "QuestFrame",
+	"QuestGetAutoAccept", "QuestIsFromAdventureMap", "QuestLogPushQuest",
+	"QuestMapFrame_OpenToQuestDetails", "QuestWatchFrame", "QuickKeybindButtonTemplateMixin",
+	"QuickKeybindFrame", "RAID_CLASS_COLORS", "RaidNotice_AddMessage", "RaidWarningFrame",
+	"RegisterStateDriver", "RegisterUnitWatch", "ReloadUI", "RepairAllItems", "RepopMe",
+	"RetrieveCorpse", "RolePollPopup", "SaveBindings", "SecureHandlerSetFrameRef",
+	"SecureHandlerWrapScript", "SelectActiveQuest", "SelectAvailableQuest", "SELECTED_CHAT_FRAME",
+	"SetBinding", "SetItemButtonCount", "SetItemButtonDesaturated", "SetItemButtonQuality",
+	"SetLFGRoles", "SetLootMethod", "SetOverrideBindingClick", "SetPortraitTexture",
+	"SetRaidTargetIconTexture", "Settings", "SettingsPanel", "SharedTooltip_SetBackdropStyle",
+	"ShowUIPanel", "SlashCmdList", "SOUNDKIT", "SpellIsTargeting", "SpellStopTargeting",
+	"STANDARD_TEXT_FONT", "StaticPopup_FindVisible", "StaticPopup_Hide", "STATICPOPUP_NUMDIALOGS",
+	"StaticPopup_Visible", "StaticPopupSpecial_Hide", "strsplit", "TakeTaxiNode", "TargetFrame",
+	"TAXI_CANCEL", "TAXI_CANCEL_DESCRIPTION", "TaxiGetNodeSlot", "TaxiNodeGetType", "TaxiNodeName",
+	"TaxiRequestEarlyLanding", "time", "TimeManager_Toggle", "ToggleAllBags", "ToggleBag",
+	"ToggleCharacter", "TooltipDataProcessor", "TradeFrame", "UIErrorsFrame", "UIParent",
+	"UISpecialFrames", "UnitAffectingCombat", "UnitBuff", "UnitCastingDuration", "UnitCastingInfo",
+	"UnitChannelDuration", "UnitChannelInfo", "UnitClass", "UnitClassification", "UnitDebuff",
+	"UnitDetailedThreatSituation", "UnitExists", "UnitFactionGroup", "UnitGetIncomingHeals",
+	"UnitGroupRolesAssigned", "UnitGUID", "UnitHealth", "UnitHealthMax", "UnitHealthMissing",
+	"UnitHealthPercent", "UnitInParty", "UnitInRaid", "UnitInRange", "UnitIsConnected", "UnitIsDead",
+	"UnitIsDeadOrGhost", "UnitIsGhost", "UnitIsGroupLeader", "UnitIsOtherPlayersPet", "UnitIsPlayer",
+	"UnitIsUnit", "UnitLevel", "UnitName", "UnitOnTaxi", "UnitPopup_OpenMenu", "UnitPower",
+	"UnitPowerMax", "UnitPowerPercent", "UnitPowerType", "UnitQuestTrivialLevelRange", "UnitRace",
+	"UnitReaction", "UnitSetRole", "UnitThreatSituation", "UnitXP", "UnitXPMax", "UNKNOWNOBJECT",
+	"UnregisterStateDriver", "UnregisterUnitWatch", "UpdateUIPanelPositions", "VehicleExit",
+	"WatchFrame", "wipe", "WorldFrame", "WorldMapFrame", "WOW_PROJECT_CAMELOT", "WOW_PROJECT_ID",
+	"YES",
+}
+
+files["ActionBars.lua"] = { globals = { "SlashCmdList.HAPLOBOXKB", "SLASH_HAPLOBOXKB1" } }
+files["Chat.lua"] = { globals = { "HaploBoxCharDB.chatHistory" } }
+files["ClickBind.lua"] = { globals = { "HaploBoxCharDB.clickBindHint" } }
+files["ClickCast.lua"] = { globals = { "ClickCastFrames", "HaploBoxCharDB.clickBindings" } }
+files["Core.lua"] = { globals = { "HaploBoxDB", "HaploBoxTeam", "HaploBoxCharDB", "HaploBoxTeam.leader", "SlashCmdList.HAPLOBOX", "SLASH_HAPLOBOX1", "SLASH_HAPLOBOX2", "BINDING_HEADER_HAPLOBOX", "BINDING_NAME_HAPLOBOX_ACCEPT", "BINDING_NAME_HAPLOBOX_CHEAPEST", "BINDING_NAME_HAPLOBOX_GATHER_MAP", "BINDING_NAME_HAPLOBOX_LEAD", "BINDING_NAME_HAPLOBOX_MAIN_VIEW", "BINDING_NAME_HAPLOBOX_ROLE_DPS", "BINDING_NAME_HAPLOBOX_ROLE_HEALER", "BINDING_NAME_HAPLOBOX_ROLE_TANK", "BINDING_NAME_HAPLOBOX_TAKE_LEAD", "BINDING_NAME_HAPLOBOX_TARGET_LEADER", "BINDING_NAME_HAPLOBOX_UNLOCK", "BINDING_NAME_HAPLOBOX_VIEW" } }
+files["Flights.lua"] = { globals = { "HaploBoxDB.flightBase" } }
+files["Items.lua"] = { globals = { "HaploBoxItems" } }
+files["Lead.lua"] = { globals = { "HaploBoxTeam.leaderEpoch", "HaploBoxTeam.leaderEpochName" } }
+files["Loadout.lua"] = { globals = { "HaploBoxCharDB.loadoutBackup" } }
+files["Minimap.lua"] = { globals = { "GetMinimapShape" } }
+files["QuestPins.lua"] = { globals = { "HaploBoxQuestMapPinMixin" } }
+files["Team.lua"] = { globals = { "HaploBoxTeam.roles", "HaploBoxTeam.order", "HaploBoxTeam.sentWire" } }
+files["Training.lua"] = { globals = { "HaploBoxCharDB.trainers" } }
+files["UnitKit.lua"] = { globals = { "ClickCastFrames" } }

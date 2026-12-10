@@ -51,10 +51,11 @@ local function refs(key)
 	return r[key]
 end
 
--- a profile other than Default: account things go to the saved settings themselves
+-- a profile other than Default: account things go to the saved settings themselves (the
+-- only place outside Core.lua that writes a saved setting by its key)
 local proxy = {
 	__index = function(_, k) if ACCOUNT[k] then return HaploBoxDB[k] end end,
-	__newindex = function(t, k, v) if ACCOUNT[k] then HaploBoxDB[k] = v else rawset(t, k, v) end end,
+	__newindex = function(t, k, v) if ACCOUNT[k] then HaploBoxDB[k] = v else rawset(t, k, v) end end,   -- luacheck: ignore 122
 }
 local function tableOf(name)
 	if name == DEFAULT then return root() end
