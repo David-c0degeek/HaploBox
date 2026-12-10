@@ -79,7 +79,8 @@ end
 -- events; stay-alive escorts are counted too, to be safe), false when QuestieDB's
 -- record says it does not, nil when not known. A record reads 0 both for "no flags"
 -- and for a missing field, so only a set flag mask (one value from the quest's data
--- row) is evidence; 0 is not known. Every automatic accept takes only false.
+-- row) is evidence; 0 is not known. Every automatic accept takes only false, except
+-- an NPC's quest whose starter hands an item over (Q.ProvidesItem), taken when nil.
 function Q.StartsForGroup(questID)
 	local reader = record(questID)
 	if not reader then return nil end
@@ -87,6 +88,17 @@ function Q.StartsForGroup(questID)
 	if not ok or type(flags) ~= "number" or not (flags > 0 and flags < 2 ^ 31)
 		or flags ~= math.floor(flags) then return nil end
 	return hasBit(flags, PARTY_ACCEPT) or hasBit(flags, STAY_ALIVE)
+end
+
+-- true when the quest starter hands an item over with the quest (QuestieDB sourceItemId),
+-- false when the record says none, nil when not known
+function Q.ProvidesItem(questID)
+	local reader = record(questID)
+	if not reader then return nil end
+	local ok, v = field(reader, questID, "sourceItemId")
+	if not ok then return nil end
+	if v == 0 then return false end
+	if whole(v) then return true end
 end
 
 -- The quests that must be turned in before this one: all = every one of them

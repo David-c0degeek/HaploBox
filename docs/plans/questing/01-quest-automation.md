@@ -6,7 +6,7 @@
 HaploBox picks up (accepts) a quest offer that passes the pre-accept guard; the leader shares each quest it picks up with the team; followers accept the quests the leader shares. A finished quest is handed in at an NPC only with one reward or none and no money to pay, never a reward choice (D005); a modifier key skips; pickup is passive while Zygor is loaded (its settings are not read, §6.28), hand-in acts beside it (D006).
 
 ## Prerequisite
-The pre-accept guard (02.1) ships first: an NPC offer is auto-accepted only when it is known not to be an escort or party-accept quest; an unknown offer is left to the player.
+The pre-accept guard (02.1) ships first: an NPC offer is auto-accepted only when it is known not to be an escort or party-accept quest; an unknown offer is left to the player, except an NPC's quest with unknown flags whose starter hands an item over, taken and not shared (D007, owner 2026-12-10); a known group start is never taken.
 
 ## Integration analysis
 Seeds from research (§2, §6): Quests.lua accepts quests shared by team members; Gossip.lua picks vendor and flight-master options; Leatrix Plus's AutomateQuests (ideas only) was the team's; Zygor's auto accept is probably still on (research §5).

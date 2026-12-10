@@ -1,6 +1,7 @@
 -- Quest pickup, hand-in, sharing and team abandon.
 -- Pickup: a quest an NPC offers is accepted when QuestieDB knows it does not start for
--- the whole group (setting pickupQuests; Shift skips; does nothing while Zygor is loaded).
+-- the whole group, or when its flags are not known but its starter hands an item over
+-- (setting pickupQuests; Shift skips; does nothing while Zygor is loaded).
 -- Hand-in: a finished quest is handed in at an NPC, only when it gives one reward or
 -- none and asks no money; a choice of rewards is left to the player (setting
 -- turnInQuests; Shift skips; also while Zygor is loaded, by the owner's choice).
@@ -32,7 +33,7 @@ local M = HB.NewModule("quests", {
 	options = {
 		quests = {
 			{ "pickupQuests", "toggle", "Accept quests from NPCs",
-				help = "Only quests the QuestieDB addon knows do not start for the whole group, such as escorts. Hold Shift to skip. Does nothing while Zygor is loaded." },
+				help = "Only quests the QuestieDB addon knows do not start for the whole group, such as escorts, and quests QuestieDB has no flags for that hand you an item (not shared: followers accept those from the NPC themselves). Hold Shift to skip. Does nothing while Zygor is loaded." },
 			{ "turnInQuests", "toggle", "Hand in finished quests at NPCs",
 				help = "Only when the quest gives one reward or none and costs no money: a choice of rewards waits for you to pick. Hold Shift to skip. Works with Zygor loaded too." },
 			{ "autoAcceptShared", "toggle", "Accept quests the leader shares", who = "followers" },
@@ -222,12 +223,20 @@ local function autoOn(setting)
 	return false
 end
 
+-- An NPC's quest whose flags QuestieDB does not know but whose starter hands an item
+-- over (a note to deliver, say) is taken too, by the owner's choice; a quest known to
+-- start for the whole group never is. Team shares keep the strict guard.
+local function itemQuest(id)
+	return HB.QuestDB.StartsForGroup(id) == nil and HB.QuestDB.ProvidesItem(id) == true
+end
+local function npcSafe(id) return HB.QuestDB.StartsForGroup(id) == false or itemQuest(id) end
+
 -- Accepts the open quest offer when it is known not to start for the whole group (an
--- escort waits for the team); anything else stays open for the player. hide: close the
--- quest window after accepting.
-local function takeOffer(id, hide)
+-- escort waits for the team), or, from an NPC (npc), an item quest; anything else stays
+-- open for the player. hide: close the quest window after accepting.
+local function takeOffer(id, hide, npc)
 	local group = HB.QuestDB.StartsForGroup(id)
-	if group == false then
+	if group == false or (npc and itemQuest(id)) then
 		AcceptQuest()
 		if hide then HideUIPanel(QuestFrame) end
 		return
@@ -244,7 +253,7 @@ end
 
 -- true when pickup opens this offered quest: not tried yet and known safe to take
 local function opens(id)
-	if type(id) ~= "number" or opened[id] or HB.QuestDB.StartsForGroup(id) ~= false then return false end
+	if type(id) ~= "number" or opened[id] or not npcSafe(id) then return false end
 	opened[id] = true
 	return true
 end
@@ -369,7 +378,7 @@ local function onQuestDetail(startItemID)
 		-- only quests the leader shares; one from anyone else stays open to decide
 		if HB.db.autoAcceptShared and HB.IsLeaderName(HB.UnitIdent("questnpc")) then takeOffer(id, true) end
 	elseif npcOffer(startItemID) and autoOn("pickupQuests") then
-		takeOffer(id, false)
+		takeOffer(id, false, true)
 	end
 end
 
@@ -393,6 +402,11 @@ local function onQuestAccepted(questID)
 	sharedIn[questID] = nil
 	if fromPlayer or not autoShareOn() then return end
 	-- the followers take only what the guard passes; an escort is started together
+	if itemQuest(questID) then
+		HB.print("|cffffaa00not shared:|r " .. questTitle(questID)
+			.. ": HaploBox skipped automatic sharing; followers may need to accept it from the NPC.")
+		return
+	end
 	if HB.QuestDB.StartsForGroup(questID) ~= false then
 		HB.print("|cffffaa00not shared:|r " .. questTitle(questID)
 			.. " (it may start for the whole group, or QuestieDB does not know it; share it yourself)")

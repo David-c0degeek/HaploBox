@@ -219,6 +219,41 @@ test("pickup does not reopen a refused quest in the same visit, and tries again 
 	eq(#W.greetPicks, 3, "after the gossip closed: tried again")
 end)
 
+test("pickup takes an NPC's quest that hands an item over when its flags are not known, and does not share it", function()
+	-- as quest 1243: no flags in QuestieDB, the starter hands item 5960 over
+	questieDB({ [42] = 0, [7] = 0, [8] = 2 }, nil, { [42] = { sourceItemId = 5960 }, [7] = { sourceItemId = 0 }, [8] = { sourceItemId = 5960 } })
+	eq(select(1, npcOffer()), 1, "accepted at the NPC")
+	W.me = "Haplo"
+	login({}, standardTeam("Haplo"))
+	W.greeting = { 7, 8, 42 }
+	fire("QUEST_GREETING")
+	eq(table.concat(W.greetPicks, ","), "3", "greeting: no item and a group start skipped, the item quest opened")
+	local picked = {}
+	C_GossipInfo = {
+		GetAvailableQuests = function() return { { questID = 7 }, { questID = 8 }, { questID = 42 } } end,
+		SelectAvailableQuest = function(id) picked[#picked + 1] = id end,
+	}
+	fire("GOSSIP_CLOSED", false)
+	fire("GOSSIP_SHOW")
+	eq(table.concat(picked, ","), "42", "gossip: the item quest opened")
+	W.printed, W.pushes = {}, nil
+	party("Elya", "Nyra")
+	fire("QUEST_ACCEPTED", 42)
+	advance(2)
+	eq(W.pushes, nil, "not shared")
+	assert(table.concat(W.printed, "\n"):find("followers may need to accept it from the NPC", 1, true), table.concat(W.printed, "\n"))
+end)
+
+test("the item exception is the NPC's only: a team share of such a quest is left to the player", function()
+	questieDB({ [42] = 0 }, nil, { [42] = { sourceItemId = 5960 } })
+	local n = select(1, sharedByLeader())
+	eq(n, 0, "a share from the leader: not accepted")
+	for _, bad in ipairs({ "x", math.huge, -1, 1.5 }) do
+		questieDB({ [42] = 0 }, nil, { [42] = { sourceItemId = bad } })
+		eq(select(1, npcOffer()), 0, "an unreadable item field: left to the player (" .. tostring(bad) .. ")")
+	end
+end)
+
 -- ---------------------------------------------------------------- hand-in
 local function atNpc(settings)
 	W.me = "Haplo"
