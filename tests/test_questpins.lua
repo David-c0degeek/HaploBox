@@ -61,7 +61,7 @@ local function giverDB(rows, opts)
 				for k, def in ipairs(row.givers) do
 					local id = 20000 + i * 100 + k
 					starters[1][k] = id
-					npcs[id] = { name = "Giver " .. i .. "." .. k, spawns = def.spawns or here, friendlyToFaction = def.friendly }
+					npcs[id] = { name = def.name or ("Giver " .. i .. "." .. k), spawns = def.spawns or here, friendlyToFaction = def.friendly }
 				end
 			elseif row.drop then
 				starters = { {}, {}, { 7000 + i } }
@@ -149,8 +149,10 @@ test("givers of quests this toon can take show; level, race, class and unchecked
 	local pin
 	for _, p in ipairs(s) do if p.questPoint and p.questPoint.questID == 1 then pin = p end end
 	eq(pin.icon.atlas, "QuestNormal", "the game's available-quest icon")
+	GameTooltip.lines = {}
 	pin.scripts.OnEnter(pin)
-	eq(GameTooltip.text, "Lost Pages", "the quest's name from QuestieDB")
+	eq(GameTooltip.text, "Giver 1", "who gives it, as Questie")
+	eq(GameTooltip.lines[1], "[8] Lost Pages | (Available)", "the quest's level and name from QuestieDB, and its kind")
 	finish()
 end)
 
@@ -343,12 +345,20 @@ test("another map, or no QuestieDB, shows nothing; a QuestieDB that comes later 
 	finish()
 end)
 
-test("hovering a pin names the quest and the objective", function()
+test("hovering a pin names the quest and the objective; leaving hides only its own tooltip", function()
 	start()
 	local pin = shown()[2].pin
 	pin.scripts.OnEnter(pin)
+	GameTooltip:SetOwner(UIParent)
+	GameTooltip:Show()
+	pin.scripts.OnLeave(pin)
+	eq(GameTooltip:IsShown(), true, "another frame's tooltip stays")
+	pin.scripts.OnEnter(pin)
+	pin.scripts.OnLeave(pin)
+	eq(GameTooltip:IsShown(), false, "its own: hidden")
+	pin.scripts.OnEnter(pin)
 	eq(GameTooltip.text, "Wolves", "the quest")
-	eq(GameTooltip.lines[#GameTooltip.lines], "Young Wolf slain: 3/10", "the objective")
+	eq(plain(GameTooltip.lines)[#GameTooltip.lines], "Young Wolf slain: 3/10", "the objective")
 	finish()
 end)
 
@@ -387,7 +397,7 @@ end
 -- tooltip lines without colour codes
 function plain(lines)
 	local out = {}
-	for i, l in ipairs(lines) do out[i] = (l:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+	for i, l in ipairs(lines) do out[i] = (l:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", "")) end
 	return out
 end
 
@@ -484,7 +494,7 @@ test("a tooltip open on a pin follows a new report, and closes with the pin; nam
 	start()
 	report("Elya", 1, "#33:0:5/10,2/8#")
 	local _, pin = hover(18)
-	assert(GameTooltip.lines[#GameTooltip.lines]:find("^|c%x%x%x%x%x%x%x%xElya|r 5/10$"), GameTooltip.lines[#GameTooltip.lines])
+	assert(GameTooltip.lines[#GameTooltip.lines]:find("^%s*|c%x%x%x%x%x%x%x%xElya|r 5/10$"), GameTooltip.lines[#GameTooltip.lines])
 	GameTooltip.shown = true
 	report("Elya", 2, "#33:0:7/10,2/8#")
 	eq(plain(GameTooltip.lines)[#GameTooltip.lines], "Elya 7/10", "redrawn while open")
@@ -510,7 +520,8 @@ test("a tooltip on one of two objectives at the same spot closes when that one i
 	wolf.scripts.OnEnter(wolf)
 	GameTooltip.shown = true
 	report("Elya", 2, "#33:0:6/10,2/8#")
-	eq(plain(GameTooltip.lines)[#GameTooltip.lines], "Elya 6/10", "the same objective: redrawn")
+	eq(table.concat(plain(GameTooltip.lines), ";"), "Young Wolf slain: 3/10;Elya 6/10;Wolf Pelt: 2/8;Elya 2/8",
+		"the same objective: redrawn, with the pelts at the same spot, as Questie groups them")
 	eq(GameTooltip.text, "Wolves", "still the wolves")
 	W.wolves.finished = true
 	report("Elya", 3, "#33:0:10/10,2/8#")
@@ -549,6 +560,32 @@ test("quests to take by level: the game's grey, all lower ones, some levels unde
 	HB.SetOption("questPinMinLevel", "5")
 	HB.SetOption("questPinMaxLevel", "9")
 	eq(offered(), "4", "5 to 9: a quest of level 10 is above it, one of 4 below")
+	finish()
+end)
+
+test("a giver pin's tooltip, as Questie: the givers near it by name, each with its quests by level and kind", function()
+	local function at(x, y) return { [12] = { { x, y } } } end
+	startGivers({
+		{ id = 1, name = "Cats", questLevel = 7, givers = { { name = "Brother Paxton", spawns = at(50.5, 50) } } },
+		{ id = 2, name = "Dogs", questLevel = 5, givers = { { name = "Brother Paxton", spawns = at(50.5, 50.1) } } },
+		{ id = 3, name = "Rats", questLevel = 6, specialFlags = 1, givers = { { name = "Abbot", spawns = at(50.6, 50) } } },
+		{ id = 4, name = "Far", questLevel = 6, givers = { { name = "Zed", spawns = at(52, 50) } } },
+	})
+	local function hoverQuest(id)
+		for _, p in ipairs(HB.Test.QuestPinsShown()) do
+			if p.questPoint.questID == id then
+				p.scripts.OnEnter(p)
+				return GameTooltip.text .. ";" .. table.concat(GameTooltip.lines, ";")
+			end
+		end
+	end
+	eq(hoverQuest(1), "Abbot;[6] Rats | (Repeatable);Brother Paxton;[5] Dogs | (Available);[7] Cats | (Available)",
+		"names sorted, quests by level; Zed, 1.5 hundredths away, is not near")
+	W.zoom = 5
+	tick()
+	eq(GameTooltip.text .. ";" .. table.concat(GameTooltip.lines, ";"), "Brother Paxton;[7] Cats | (Available)",
+		"zoomed in under the same hover: redrawn with only what is under the pin")
+	W.zoom = nil
 	finish()
 end)
 
@@ -745,8 +782,8 @@ test("the world map: another map has none; a finished objective and a complete q
 	local turnin
 	for _, p in ipairs(map.pins) do if p.icon.atlas == "QuestTurnin" then turnin = p end end
 	turnin.scripts.OnEnter(turnin)
-	eq(GameTooltip.text, "Wolves", "the quest")
-	eq(GameTooltip.lines[#GameTooltip.lines], "Turn in", "and what to do")
+	eq(GameTooltip.text, "Guard", "who takes it")
+	eq(GameTooltip.lines[#GameTooltip.lines], "[?] Wolves | (Complete)", "the quest, complete")
 	eq(GameTooltip:IsShown(), true, "shown on hover")
 	turnin.scripts.OnLeave(turnin)
 	eq(GameTooltip:IsShown(), false, "hidden on leave")
@@ -824,6 +861,54 @@ test("the world map: a zone's pins also on the maps beside and above it, smaller
 	map.mapID = 1429
 	map:Refresh()
 	eq(#map.pins, 4, "the zone's own map keeps them")
+	finish()
+end)
+
+test("a world map pin's tooltip: near on a continent map, not on the zone's", function()
+	start({ questPinWorldMap = true }, { before = function() aroundMaps() WorldMapFrame = canvas() end })
+	local map = WorldMapFrame
+	local function hoverWolf()
+		for _, p in ipairs(map.pins) do
+			if p.questPoint.look == "slay" then
+				p.scripts.OnEnter(p)
+				return table.concat(GameTooltip.lines, ";")
+			end
+		end
+	end
+	eq(hoverWolf(), "  Young Wolf slain: 3/10", "the zone map: the bear's pelts, 3 hundredths away, are not near")
+	map.mapID = 1415
+	map:Refresh()
+	eq(hoverWolf(), "  Young Wolf slain: 3/10;  Wolf Pelt: 2/8", "the continent: within 4 hundredths")
+	finish()
+end)
+
+test("a world map pin's tooltip closes when its pins are redrawn or the map pins switched off; another tooltip stays", function()
+	start({ questPinWorldMap = true }, { before = function() WorldMapFrame = canvas() end })
+	local map = WorldMapFrame
+	local function hover(look)
+		for _, p in ipairs(map.pins) do
+			if p.questPoint.look == look then p.scripts.OnEnter(p) return p end
+		end
+	end
+	hover("slay")
+	eq(GameTooltip:IsShown(), true, "shown")
+	W.wolves.finished = true
+	changed()
+	eq(GameTooltip:IsShown(), false, "redrawn with other points: closed")
+	hover("object")
+	eq(GameTooltip:IsShown(), true, "shown again")
+	HB.SetOption("questPinWorldMap", false)
+	eq(GameTooltip:IsShown(), false, "the pins switched off: closed")
+	HB.SetOption("questPinWorldMap", true)
+	GameTooltip:SetOwner(UIParent)
+	GameTooltip:Show()
+	map:Refresh()
+	eq(GameTooltip:IsShown() and GameTooltip:GetOwner() == UIParent, true, "another frame's tooltip stays")
+	local pin = hover("object")
+	GameTooltip:SetOwner(UIParent)
+	GameTooltip:Show()
+	pin.scripts.OnLeave(pin)
+	eq(GameTooltip:IsShown(), true, "a late leave of a world pin leaves another frame's tooltip")
 	finish()
 end)
 

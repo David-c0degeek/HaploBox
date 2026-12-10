@@ -1074,7 +1074,8 @@ frameMethods.GetPushedTexture = function(self) return self.pushedTex end
 frameMethods.Enable = function(self) self.enabled = true end
 frameMethods.Disable = function(self) self.enabled = false end
 frameMethods.GetOwner = function(self) return self.owner end
-frameMethods.SetOwner = function(self, o) self.owner = o end
+-- as the game: a new owner starts an empty tooltip
+frameMethods.SetOwner = function(self, o) self.owner, self.lines, self.text = o, {}, nil end
 frameMethods.SetTexture = function(self, t) self.texture, self.atlas = t, nil end
 frameMethods.AddLine = function(self, t) self.lines = self.lines or {} table.insert(self.lines, t) end
 frameMethods.AddDoubleLine = function(self, l, r) self.lines = self.lines or {} table.insert(self.lines, l .. " | " .. r) end

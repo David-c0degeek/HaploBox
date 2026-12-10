@@ -150,7 +150,7 @@ local points = {}   -- map -> { { x, y, kind, questID, label } }
 local any = false
 local pins = {}
 local updater
-local refresh, refreshMap
+local refresh, refreshMap, pinTooltip, nearby
 
 -- A toon's need for an objective (the game's row index) from its report to the
 -- leader: its progress "3/10", "?" when not known, nil when done or not on the quest
@@ -216,11 +216,20 @@ end
 -- team's reports
 local function build()
 	local new, found = {}, false
-	local function add(p, kind, look, questID, label, team, dim, title)
+	local names = {}   -- "kind:id" -> a giver's or turn-in's name, read once a build
+	local function nameOf(p)
+		local key = p.kind and p.id and (p.kind .. ":" .. p.id)
+		if not key then return nil end
+		if names[key] == nil then names[key] = HB.QuestDB.Name(p.kind, p.id) or false end
+		return names[key] or nil
+	end
+	local function add(p, kind, look, questID, label, team, dim, title, level)
 		local list = new[p.map] or {}
-		-- src: the place read for this objective or turn-in, kept while the quest stays
+		-- src: the place read for this objective or turn-in, kept while the quest stays;
+		-- giver: who stands there (givers and turn-ins), for the tooltip
 		list[#list + 1] = { x = p.x, y = p.y, kind = kind, look = look, questID = questID, label = label, team = team,
-			dim = dim, src = p, title = title }
+			dim = dim, src = p, title = title, level = level,
+			giver = (kind == "available" or kind == "turnin") and nameOf(p) or nil }
 		new[p.map] = list
 		found = true
 	end
@@ -231,7 +240,10 @@ local function build()
 		if quest.complete and HB.db.questPinTurnIns then
 			local again = HB.Readable(select(2, pcall(C_QuestLog.IsRepeatableQuest, quest.questID)), "boolean")
 			local look = again and "repeatableTurnin" or "turnin"
-			for _, p in ipairs(quest.turnIns) do add(p, "turnin", look, quest.questID, "Turn in") end
+			local b = #quest.turnIns > 0 and HB.QuestDB.Basics(quest.questID)
+			local level = b and b.questLevel > 0 and b.questLevel or 0
+			local title = T.Title(quest.questID)
+			for _, p in ipairs(quest.turnIns) do add(p, "turnin", look, quest.questID, "Turn in", nil, nil, title, level) end
 		end
 		if HB.db.questPinObjectives then
 			for _, rec in ipairs(quest.records) do
@@ -240,8 +252,9 @@ local function build()
 				local others = teamNeeds(team, rec, row and row.index)
 				if mine or #others > 0 then
 					local label = row and row.text or rec.name or "?"
+					local title = T.Title(quest.questID)
 					for _, p in ipairs(rec.pinPlaces) do
-						add(p, "objective", objectiveLook(rec, p), quest.questID, label, others, not mine)
+						add(p, "objective", objectiveLook(rec, p), quest.questID, label, others, not mine, title)
 					end
 				end
 			end
@@ -252,7 +265,7 @@ local function build()
 			if not switchedOff(g) then
 				local label = g.level > 0 and ("Level " .. g.level) or "Quest"
 				local look = g.grey and "grey" or g.repeatable and "repeatable" or "available"
-				for _, p in ipairs(g.places) do add(p, "available", look, g.questID, label, nil, nil, g.title) end
+				for _, p in ipairs(g.places) do add(p, "available", look, g.questID, label, nil, nil, g.title, g.level) end
 			end
 		end
 	end
@@ -266,22 +279,13 @@ local function build()
 	if refreshMap then refreshMap() end
 end
 
-local function pinTooltip(pin)
-	local p = pin.questPoint
-	if not (p and GameTooltip) then return end
-	pin.tipPoint = p
-	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-	GameTooltip:SetText(p.title or (p.questID and T.Title(p.questID)) or p.label)
-	GameTooltip:AddLine(p.label, 1, 1, 1)
-	for _, t in ipairs(p.team or {}) do GameTooltip:AddLine(t, 0.8, 0.8, 0.8) end
-	GameTooltip:Show()
-end
-
-local function hideTip() if GameTooltip then GameTooltip:Hide() end end
+-- leaving a pin hides only a tooltip it still owns
+local function hideTip(f) if GameTooltip and GameTooltip:GetOwner() == f then GameTooltip:Hide() end end
 
 local function pin(i)
 	if pins[i] then return pins[i] end
 	local p = CreateFrame("Frame", nil, Minimap)
+	p.onMinimap = true
 	p:SetSize(12, 12)
 	p.icon = p:CreateTexture(nil, "OVERLAY")
 	p.icon:SetAllPoints()
@@ -331,6 +335,8 @@ function refresh()
 		if f == owner and was and was ~= now then
 			f.tipPoint = nil
 			if now and now.src == was.src then pinTooltip(f) else GameTooltip:Hide() end
+		elseif f == owner and was and select(2, nearby(f)) ~= f.tipKey then
+			pinTooltip(f)   -- the same point, other pins near it (a zoom, a pin moved in or out)
 		end
 	end
 	if updater then updater:SetShown(M.enabled and any) end
@@ -426,6 +432,117 @@ local function sizeOn(mapID)
 	return MAP_PIN * k
 end
 
+-- the world map's pins now drawn by the provider
+local drawn = {}
+
+-- how near another pin's place must be to share a pin's tooltip (Questie's cluster, on the
+-- place's own map, 0-1): 1 hundredth on a zone map, 4 on a continent, 6 on the world; on
+-- the minimap half a hundredth, less zoomed in
+local function reach(onMinimap)
+	if onMinimap then
+		local ok, zoom = pcall(Minimap.GetZoom, Minimap)
+		zoom = ok and HB.Readable(zoom, "number") or 0
+		return 0.005 / (1 + zoom)
+	end
+	local map = worldMap()
+	local id = map and map:GetMapID()
+	local kind, types = id and mapField(id, "mapType"), Enum.UIMapType
+	if kind == types.Continent then return 0.04 end
+	if kind == types.World or kind == types.Cosmic then return 0.06 end
+	return 0.01
+end
+
+local KIND_TEXT = { available = "(Available)", repeatable = "(Repeatable)", grey = "(Available)", turnin = "(Complete)",
+	repeatableTurnin = "(Complete)" }
+
+-- the game's colour for a quest of this level against the toon's
+local function difficulty(level)
+	local ok, c = pcall(GetQuestDifficultyColor, level)
+	c = ok and HB.Readable(c, "table")
+	local r, g, b = c and HB.ReadField(c, "r", "number"), c and HB.ReadField(c, "g", "number"), c and HB.ReadField(c, "b", "number")
+	if r and g and b then return r, g, b end
+	return 1, 1, 1
+end
+
+-- Questie's grouped tooltip: every shown pin whose place is on the hovered one's map and
+-- near it, givers and turn-ins by who stands there, then objectives by quest, then town
+-- services; each line once
+-- the points of the shown pins near a hovered one (its own first), and a key that changes
+-- when they do
+function nearby(hovered)
+	local h = hovered.questPoint
+	local d = reach(hovered.onMinimap)
+	local out, key = {}, {}
+	for _, f in ipairs(hovered.onMinimap and pins or drawn) do
+		local q = f.questPoint
+		if q and (f == hovered or (f:IsShown() and q.src.map == h.src.map
+			and math.max(math.abs(q.src.x - h.src.x), math.abs(q.src.y - h.src.y)) < d)) then
+			out[#out + 1] = q
+			key[#key + 1] = tostring(q)
+		end
+	end
+	return out, table.concat(key, " ")
+end
+
+function pinTooltip(hovered)
+	local h = hovered.questPoint
+	if not (h and GameTooltip) then return end
+	hovered.tipPoint = h
+	local near
+	near, hovered.tipKey = nearby(hovered)
+	local givers, names, quests, order, town, seen = {}, {}, {}, {}, {}, {}
+	local function once(key)
+		if seen[key] then return false end
+		seen[key] = true
+		return true
+	end
+	for _, q in ipairs(near) do
+		if q.kind == "available" or q.kind == "turnin" then
+			local name = q.giver or "?"
+			if not givers[name] then givers[name], names[#names + 1] = {}, name end
+			if once(name .. "|" .. q.kind .. "|" .. q.questID) then table.insert(givers[name], q) end
+		elseif q.kind == "objective" then
+			if not quests[q.questID] then quests[q.questID], order[#order + 1] = {}, q.questID end
+			if once(q.questID .. "|" .. q.label) then table.insert(quests[q.questID], q) end
+		elseif q.kind == "town" then
+			if once((q.title or "") .. "|" .. q.label) then town[#town + 1] = q end
+		end
+	end
+	table.sort(names)
+	GameTooltip:SetOwner(hovered, "ANCHOR_RIGHT")
+	local first = true
+	local function head(text, r, g, b)
+		if first then GameTooltip:SetText(text, r, g, b) else GameTooltip:AddLine(text, r, g, b) end
+		first = false
+	end
+	for _, name in ipairs(names) do
+		head(name, 0.2, 1, 0.2)
+		local list = givers[name]
+		table.sort(list, function(a, b)
+			if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
+			return a.questID < b.questID
+		end)
+		for _, q in ipairs(list) do
+			local r, g, b = difficulty(q.level or 0)
+			local level = (q.level or 0) > 0 and q.level or "?"
+			GameTooltip:AddDoubleLine("[" .. level .. "] " .. (q.title or "?"), KIND_TEXT[q.look] or "", r, g, b, 1, 1, 0)
+		end
+	end
+	for _, id in ipairs(order) do
+		local list = quests[id]
+		head(list[1].title or "?", 1, 0.82, 0)
+		for _, q in ipairs(list) do
+			GameTooltip:AddLine("  " .. q.label, 1, 1, 1)
+			for _, t in ipairs(q.team or {}) do GameTooltip:AddLine("    " .. t, 0.8, 0.8, 0.8) end
+		end
+	end
+	for _, q in ipairs(town) do
+		head(q.title or q.label, 1, 1, 1)
+		if q.title then GameTooltip:AddLine("  " .. q.label, 0.8, 0.8, 0.8) end
+	end
+	GameTooltip:Show()
+end
+
 -- the pin's hover, which the map canvas calls for a pin with mouse motion on (the
 -- template's enableMouseMotion; clicks stay off, so they reach the map)
 HaploBoxQuestMapPinMixin = { OnMouseEnter = pinTooltip, OnMouseLeave = hideTip }
@@ -433,7 +550,13 @@ HaploBoxQuestMapPinMixin = { OnMouseEnter = pinTooltip, OnMouseLeave = hideTip }
 local function makeProvider()
 	local p = CreateFromMixins(MapCanvasDataProviderMixin)
 	-- only HaploBox's own pins
+	-- a tooltip on one of them closes first: its pin is released
 	function p:RemoveAllData()
+		local owner = GameTooltip and GameTooltip:GetOwner()
+		for _, f in ipairs(drawn) do
+			if f == owner then GameTooltip:Hide() break end
+		end
+		drawn = {}
 		local map = self:GetMap()
 		if map then map:RemoveAllPinsByTemplate(TEMPLATE) end
 	end
@@ -443,7 +566,6 @@ local function makeProvider()
 		local shownID = map and map:GetMapID()
 		local size = shownID and sizeOn(shownID)
 		if not size then return end
-		local drawn = 0
 		local function draw(q, x, y)
 			local f = map:AcquirePin(TEMPLATE)
 			f.questPoint = q
@@ -451,14 +573,14 @@ local function makeProvider()
 			f:SetAlpha(q.dim and 0.5 or 1)
 			f:SetSize(size, size)
 			f:SetPosition(x, y)
-			drawn = drawn + 1
+			drawn[#drawn + 1] = f
 		end
 		-- quest points before town services, and in each the shown map's own points first,
 		-- so the cap leaves out services, then others' points
 		for _, town in ipairs({ false, true }) do
 			for _, q in ipairs(points[shownID] or {}) do
 				if (q.kind == "town") == town then
-					if drawn >= MAP_MAX then return end
+					if #drawn >= MAP_MAX then return end
 					draw(q, q.x, q.y)
 				end
 			end
@@ -467,7 +589,7 @@ local function makeProvider()
 				if place then
 					for _, q in ipairs(list) do
 						if (q.kind == "town") == town then
-							if drawn >= MAP_MAX then return end
+							if #drawn >= MAP_MAX then return end
 							local x, y = place(q.x, q.y)
 							if x >= 0 and x <= 1 and y >= 0 and y <= 1 then draw(q, x, y) end
 						end

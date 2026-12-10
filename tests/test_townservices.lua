@@ -210,6 +210,19 @@ test("town pins: a crowded minimap keeps the quest pins first", function()
 	finish()
 end)
 
+test("town pins: services standing together share one tooltip", function()
+	setUp({ npcs = { [40] = npc("Gryph", FLAGS.FLIGHT_MASTER, nil, 51, 50.1) } })
+	advance(1)
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do
+		if p.questPoint.title == "Innkeeper Farley" then
+			p:GetScript("OnEnter")(p)
+			eq(GameTooltip.text .. ";" .. table.concat(GameTooltip.lines, ";"), "Innkeeper Farley;  Innkeeper;Gryph;  Flight master",
+				"the innkeeper and the flight master beside him")
+		end
+	end
+	finish()
+end)
+
 test("town pins: the tooltip names the NPC and its service", function()
 	setUp()
 	advance(1)
@@ -218,7 +231,7 @@ test("town pins: the tooltip names the NPC and its service", function()
 			GameTooltip.lines = {}
 			p:GetScript("OnEnter")(p)
 			eq(GameTooltip.text, "Innkeeper Farley", "the name")
-			eq(GameTooltip.lines[1], "Innkeeper", "the service")
+			eq(GameTooltip.lines[1], "  Innkeeper", "the service")
 		end
 	end
 	finish()
