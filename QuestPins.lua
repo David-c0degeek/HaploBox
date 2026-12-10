@@ -13,6 +13,10 @@
 -- while a toon still needs it.
 local HB = HaploBox
 
+-- how the fade sliders show their values
+local function inYards(v) return v .. " yd" end
+local function percent(v) return math.floor(v * 100 + 0.5) .. "%" end
+
 local M = HB.NewModule("questpins", {
 	title = "Quest pins on the minimap and world map",
 	help = "Your quests' mobs, objects, turn-ins, the givers of quests you can take and town services show on the minimap and, switched on, the world map.",
@@ -49,6 +53,13 @@ local M = HB.NewModule("questpins", {
 		questPinEdge = true,
 		questPinFadeFar = true,
 		questPinFadeNear = true,
+		questPinFadeFrom = 200,
+		questPinFadeNearYards = 50,
+		questPinFadeNearLevel = 0.5,
+		questPinMinimapScale = 1,
+		questPinMinimapTownScale = 1,
+		questPinMapScale = 1,
+		questPinMapTownScale = 1,
 		questPinMinimap = true,
 		questPinMapButton = true,
 	},
@@ -84,8 +95,15 @@ local M = HB.NewModule("questpins", {
 			{ "questPinPortalTrainer", "toggle", "Town: portal trainers (Mages)", help = "On an English game client only: QuestieDB names them in the client's language." },
 			{ "questPinRidingTrainer", "toggle", "Town: riding trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
 			{ "questPinEdge", "toggle", "Pins beyond the minimap float on its edge" },
-			{ "questPinFadeFar", "toggle", "Fade pins far away", help = "As Questie: from 200 yards, gone at 300." },
-			{ "questPinFadeNear", "toggle", "Fade pins over you", help = "As Questie: within 50 yards, to half at your spot." },
+			{ "questPinFadeFar", "toggle", "Fade pins far away", help = "As Questie: from the distance below, gone 100 yards later." },
+			{ "questPinFadeFrom", "slider", "Fade from", range = { 100, 1000 }, step = 10, format = inYards },
+			{ "questPinFadeNear", "toggle", "Fade pins over you", help = "As Questie: within the distance below, down to the level below at your spot." },
+			{ "questPinFadeNearYards", "slider", "Fade over you within", range = { 0, 200 }, step = 5, format = inYards },
+			{ "questPinFadeNearLevel", "slider", "Fade over you down to", range = { 0.1, 1 }, step = 0.1, format = percent },
+			{ "questPinMinimapScale", "scale", "Quest pin size on the minimap", range = { 0.5, 2 } },
+			{ "questPinMinimapTownScale", "scale", "Town pin size on the minimap", range = { 0.5, 2 } },
+			{ "questPinMapScale", "scale", "Quest pin size on the world map", range = { 0.5, 2 } },
+			{ "questPinMapTownScale", "scale", "Town pin size on the world map", range = { 0.5, 2 } },
 			{ "questPinMinimap", "toggle", "On the minimap" },
 			{ "questPinMapButton", "toggle", "A button on the world map", help = "Left click: the world map pins on or off. Right click: Questie's quick menu of pin kinds." },
 			{ "questPinWorldMap", "toggle", "Also on the world map",
@@ -100,6 +118,7 @@ local M = HB.NewModule("questpins", {
 local T = HB.QuestTargets
 local MM = HB.MinimapMath
 local MAX_PINS = 40
+local MINIMAP_PIN = 12   -- a minimap pin's size at scale 1
 local EVERY = 0.2   -- seconds between redraws while there are points
 -- the pictures, as Questie's kinds, from the game's own textures; blue: a quest that
 -- can be done again
@@ -308,7 +327,6 @@ local function pin(i)
 	if pins[i] then return pins[i] end
 	local p = CreateFrame("Frame", nil, Minimap)
 	p.onMinimap = true
-	p:SetSize(12, 12)
 	p.icon = p:CreateTexture(nil, "OVERLAY")
 	p.icon:SetAllPoints()
 	p:SetScript("OnEnter", pinTooltip)
@@ -317,12 +335,14 @@ local function pin(i)
 	return p
 end
 
--- Questie's minimap fade at a distance in yards: from 200 yards to nothing at 300, and
--- within 50 yards toward half at the player
+-- Questie's minimap fade at a distance in yards: from questPinFadeFrom to nothing 100
+-- yards later, and within questPinFadeNearYards toward questPinFadeNearLevel at the
+-- player (the far fade first where both apply, as Questie)
 local function fade(yards)
-	local d = yards / 10
-	if HB.db.questPinFadeFar and d > 20 then return 1 - math.min(10, d - 20) / 10 end
-	if HB.db.questPinFadeNear and d < 5 then return 0.5 + d * 0.5 / 5 end
+	local db = HB.db
+	if db.questPinFadeFar and yards > db.questPinFadeFrom then return 1 - math.min(100, yards - db.questPinFadeFrom) / 100 end
+	local near, level = db.questPinFadeNearYards, db.questPinFadeNearLevel
+	if db.questPinFadeNear and yards < near then return level + yards * (1 - level) / near end
 	return 1
 end
 
@@ -374,6 +394,8 @@ function refresh()
 			local f = pin(used)
 			f.questPoint = n.p
 			paint(f.icon, n.p.look)
+			local k = n.p.kind == "town" and HB.db.questPinMinimapTownScale or HB.db.questPinMinimapScale
+			f:SetSize(MINIMAP_PIN * k, MINIMAP_PIN * k)
 			f:SetAlpha((n.p.dim and 0.5 or 1) * n.alpha)
 			f:ClearAllPoints()
 			f:SetPoint("CENTER", Minimap, "CENTER", n.sx, n.sy)
@@ -632,7 +654,8 @@ local function makeProvider()
 			f.questPoint = q
 			paint(f.icon, q.look)
 			f:SetAlpha(q.dim and 0.5 or 1)
-			f:SetSize(size, size)
+			local k = q.kind == "town" and HB.db.questPinMapTownScale or HB.db.questPinMapScale
+			f:SetSize(size * k, size * k)
 			f:SetPosition(x, y)
 			drawn[#drawn + 1] = f
 		end
@@ -706,7 +729,7 @@ local function menu(owner)
 		{ divider = true },
 		check("Minimap pins", "questPinMinimap"),
 		check("World map pins", "questPinWorldMap"),
-		{ text = "Settings", pick = function() HB.OpenOptions("quests") end },
+		{ text = "Settings", pick = function() HB.OpenOptions(M.id) end },
 	}, { point = "TOPRIGHT", relativePoint = "TOPLEFT", x = -2, y = 0 })
 end
 

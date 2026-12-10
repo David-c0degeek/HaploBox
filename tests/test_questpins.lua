@@ -632,6 +632,70 @@ test("minimap fade over the player: within 50 yards toward half at the player, w
 	finish()
 end)
 
+test("minimap fade sliders: where the far fade starts, how near and how deep the fade over you goes", function()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(250, 0) } } } })
+	HB.SetOption("questPinFadeFrom", 300)
+	tick()
+	eq(onlyPin(), "70.0,0.0 a1.00", "fading from 300 yards: whole at 250")
+	HB.SetOption("questPinFadeFrom", 220)
+	tick()
+	eq(onlyPin(), "70.0,0.0 a0.70", "from 220: 30 yards into the fade")
+	finish()
+end)
+
+test("minimap fade sliders: how near and how deep the fade over you goes; the far fade first where both reach", function()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(25, 0) } } } })
+	HB.SetOption("questPinFadeNearLevel", 0.2)
+	tick()
+	eq(onlyPin(), "7.5,0.0 a0.60", "down to a fifth: 25 of 50 yards in")
+	HB.SetOption("questPinFadeNearYards", 0)
+	tick()
+	eq(onlyPin(), "7.5,0.0 a1.00", "no distance: no fade over you")
+	finish()
+end)
+
+test("minimap fade sliders: where both fades reach a pin, the far one counts, as Questie", function()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(150, 0) } } } })
+	HB.SetOption("questPinFadeNearYards", 200)
+	HB.SetOption("questPinFadeFrom", 100)
+	tick()
+	eq(onlyPin():sub(-5), "a0.50", "150 yards: 50 into the far fade (the near one would give 0.88)")
+	finish()
+end)
+
+test("the fade sliders in the settings: a drag sets the setting at its step, a refresh only shows it", function()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(250, 0) } } } })
+	HB.OpenOptions("questpins")
+	local s = HB.Test.SettingControls.questPinFadeFrom[1]
+	eq(s:GetValue(), 200, "shows the setting")
+	s.scripts.OnValueChanged(s, 303, true)
+	eq(HB.db.questPinFadeFrom, 300, "the player's drag, on the 10-yard step")
+	tick()
+	eq(onlyPin(), "70.0,0.0 a1.00", "the minimap follows")
+	s.scripts.OnValueChanged(s, 150, false)
+	eq(HB.db.questPinFadeFrom, 300, "a change not made by the player sets nothing")
+	local level = HB.Test.SettingControls.questPinFadeNearLevel[1]
+	level.scripts.OnValueChanged(level, 0.33, true)
+	eq(HB.db.questPinFadeNearLevel, 0.3, "the level on its tenth")
+	eq(HB.CheckOption("questPinFadeNearLevel", 0.25), 0.3, "half a step rounds up")
+	eq(HB.CheckOption("questPinFadeNearYards", 500), 200, "clamped")
+	eq(HB.CheckOption("questPinFadeNearYards", "x"), nil, "not a number")
+	eq(HB.CheckOption("questPinFadeNearYards", 0 / 0), nil, "NaN")
+	finish()
+end)
+
+test("pin sizes: quest and town pins on the minimap and the world map each have their own scale", function()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(25, 0) } } } })
+	eq(HB.Test.QuestPinsShown()[1].width, 12, "the default minimap size")
+	HB.SetOption("questPinMinimapScale", 1.5)
+	tick()
+	eq(HB.Test.QuestPinsShown()[1].width, 18, "half again")
+	HB.SetOption("questPinMinimapTownScale", 0.5)
+	tick()
+	eq(HB.Test.QuestPinsShown()[1].width, 18, "the town scale leaves a quest pin")
+	finish()
+end)
+
 test("minimap fade: an objective the leader finished is dimmed on top of the fade", function()
 	start(nil, { before = function()
 		local get = LibQuestieDB.Npc.Get
@@ -856,6 +920,13 @@ test("the world map: off by default; switched on, the pins of the shown map, and
 		"wolf, crate twice and the pelt's bear, beside another addon's pin")
 	map:Refresh()
 	eq(#map.pins, 5, "a redraw keeps one of each")
+	HB.SetOption("questPinMapScale", 1.25)
+	map:Refresh()
+	for _, p in ipairs(map.pins) do
+		if p.template ~= "SomeoneElsesPin" then eq(p.width, 14 * 1.25, "the world map scale on every redrawn pin") end
+	end
+	HB.SetOption("questPinMapScale", 1)
+	map:Refresh()
 	for _, p in ipairs(map.pins) do
 		if p.template ~= "SomeoneElsesPin" then
 			eq(p.levelType, "PIN_FRAME_LEVEL_AREA_POI", "above the zone's explored-area art and fog")
@@ -1066,6 +1137,7 @@ test("the world map button's menu: Questie's quick switches, town services in a 
 	eq(#shown() > 0, true, "on again")
 	menu["Settings"].click()
 	eq(HB.Test.SettingsWindow():IsShown(), true, "the settings window opens")
+	eq(HB.Test.SettingsPage(), "questpins", "at the quest pins' own page")
 	finish()
 end)
 
@@ -1258,6 +1330,11 @@ test("the world map: under the cap, quest points from other maps come before the
 	local crate = false
 	for _, p in ipairs(map.pins) do crate = crate or p.questPoint.look == "object" end
 	eq(crate, true, "the crate from 1429 is drawn; an innkeeper is left out instead")
+	HB.SetOption("questPinMapTownScale", 0.75)
+	map:Refresh()
+	local sizes = {}
+	for _, p in ipairs(map.pins) do sizes[p.questPoint.kind] = p.width end
+	eq(sizes.town .. " " .. sizes.objective, (14 * 0.75) .. " 14", "the town scale on town pins only")
 	finish()
 end)
 

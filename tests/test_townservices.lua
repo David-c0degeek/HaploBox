@@ -217,6 +217,11 @@ test("town pins: the four Questie shows by default, the rest each on its own swi
 	HB.SetOption("questPinMailbox", false)
 	advance(1)
 	eq(shown(), "banker,flightMaster,innkeeper,meetingStone,slay", "banker on, mailbox off")
+	HB.SetOption("questPinMinimapTownScale", 0.5)
+	advance(1)
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do
+		eq(p.width, p.questPoint.kind == "town" and 6 or 12, "the minimap town scale on town pins only: " .. p.questPoint.look)
+	end
 	HB.SetOption("questPinWeaponMaster", true)
 	HB.SetOption("questPinPortalTrainer", true)
 	HB.SetOption("questPinRidingTrainer", true)

@@ -368,6 +368,31 @@ function UI.ScrollArea(parent)
 	return sf
 end
 
+-- A horizontal slider from lo to hi in steps of step: a track and an accent thumb.
+-- pick(v) runs only for a change the player makes; a SetValue from a refresh does not.
+function UI.Slider(parent, w, lo, hi, step, pick)
+	local s = CreateFrame("Slider", nil, parent)
+	s:SetOrientation("HORIZONTAL")
+	s:SetSize(w or 120, 14)
+	s:EnableMouse(true)
+	s:SetMinMaxValues(lo, hi)
+	s:SetValueStep(step)
+	s:SetObeyStepOnDrag(true)
+	s.track = s:CreateTexture(nil, "BACKGROUND")
+	s.track:SetPoint("LEFT")
+	s.track:SetPoint("RIGHT")
+	s.track:SetHeight(4)
+	s.track:SetColorTexture(S.Color("rowBg"))
+	s.thumb = s:CreateTexture(nil, "ARTWORK")
+	s.thumb:SetSize(8, 14)
+	s:SetThumbTexture(s.thumb)
+	s.Paint = function(self) self.thumb:SetColorTexture(S.Color("accent")) end
+	s:SetScript("OnShow", s.Paint)
+	s:SetScript("OnValueChanged", function(_, v, byPlayer) if byPlayer then pick(v) end end)
+	s:Paint()
+	return s
+end
+
 -- A small dim title with a line under it across width. Returns the y below it.
 function UI.SectionHeader(parent, text, y, width)
 	local fs = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")

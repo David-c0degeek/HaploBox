@@ -1564,13 +1564,16 @@ end
 -- ({ key, "cycle", label, choices = { ... } }) takes one of its choices, and with
 -- range = { min, max } also any whole number in that range (max left out: no upper
 -- bound), since its list only offers presets and a profile may hold another valid
--- number; a "scale" item takes a number clamped to its range. Modules register their
+-- number; a "scale" item takes a number clamped to its range; a "slider" item
+-- ({ key, "slider", label, range = { min, max }, step = n }) a number clamped to its
+-- range and rounded to its step from the range's start. Modules register their
 -- items in HB.NewModule, the settings window its own sections. HB.CheckOption refuses
 -- anything else (also on import).
 local ITEMS = {}
 function HB.RegisterChoices(items)
 	for _, it in ipairs(items or {}) do
-		if (it[2] == "cycle" and type(it.choices) == "table") or (it[2] == "scale" and type(it.range) == "table") then
+		if (it[2] == "cycle" and type(it.choices) == "table")
+			or ((it[2] == "scale" or it[2] == "slider") and type(it.range) == "table") then
 			ITEMS[it[1]] = it
 		end
 	end
@@ -1814,6 +1817,12 @@ function HB.CheckOption(key, value)
 	elseif it and it[2] == "scale" then
 		value = HB.Clamp(tonumber(value), it.range[1], it.range[2])
 		if not value then return nil end
+		value = math.floor(value * 100 + 0.5) / 100
+	elseif it and it[2] == "slider" then
+		local lo, hi, step = it.range[1], it.range[2], it.step
+		value = HB.Clamp(tonumber(value), lo, hi)
+		if not value then return nil end
+		value = math.min(hi, lo + math.floor((value - lo) / step + 0.5 + 1e-9) * step)   -- 1e-9: 0.25 is 0.3, not 0.2
 		value = math.floor(value * 100 + 0.5) / 100
 	elseif type(default) == "boolean" then
 		value = value and true or false

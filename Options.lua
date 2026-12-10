@@ -233,6 +233,23 @@ local function control(parent, it, y, width)
 		plus:SetScript("OnClick", function() HB.SetOption(key, (HB.Option(key) or 1) + 0.1) end)
 		minus.key, plus.key = key, key
 		return y - 28, function() value:SetText(string.format("%.0f%%", (HB.Option(key) or 1) * 100)) end, plus, minus
+	elseif kind == "slider" then
+		local row = settingRow(parent, y, width, 26, 190)
+		row.label:SetText(label .. whoText(it.who))
+		row.tip, row.help = label, it.help
+		local value = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+		value:SetPoint("RIGHT", -8, 0)
+		value:SetWidth(48)
+		value:SetJustifyH("RIGHT")
+		local s = UI.Slider(row, 130, it.range[1], it.range[2], it.step, function(v) HB.SetOption(key, v) end)
+		s:SetPoint("RIGHT", value, "LEFT", -6, 0)
+		s.key = key
+		local show = it.format or tostring
+		return y - 28, function()
+			local v = HB.Option(key)
+			s:SetValue(v)
+			value:SetText(show(v))
+		end, s
 	elseif kind == "text" then
 		local l = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 4)
