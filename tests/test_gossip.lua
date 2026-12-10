@@ -1,4 +1,4 @@
--- NPC gossip: a vendor's goods or a flight master's map open without the gossip when
+-- NPC gossip: a vendor's goods, a flight master's map, the bank or a trainer's list open without the gossip when
 -- that is the only choice of its kind and the NPC has no quests.
 
 local function npc(options, available, active)
@@ -13,6 +13,8 @@ end
 local VENDOR = { name = "Let me browse your goods.", icon = 132060, gossipOptionID = 7 }
 local INN = { name = "Make this inn your home.", icon = 132052, gossipOptionID = 8 }
 local TAXI = { name = "I need a ride.", icon = 132057, gossipOptionID = 11 }
+local BANK = { name = "I would like to check my deposit box.", icon = 132050, gossipOptionID = 95532 }
+local TRAIN = { name = "Train me.", icon = 132058, gossipOptionID = 97217 }
 
 test("a vendor's goods open by themselves; Shift, quests, two vendor options or the setting stop it", function()
 	party("Elya", "Nyra")
@@ -74,5 +76,38 @@ test("a flight master's map opens by itself; Shift, quests, two flight options o
 	HB.SetOption("autoTaxiGossip", false)
 	fire("GOSSIP_SHOW")
 	eq(W.gossipPicked, nil, "off: the gossip")
+	C_GossipInfo = nil
+end)
+
+test("the bank and a trainer's list open by themselves; each has its own switch", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	npc({ BANK })
+	fire("GOSSIP_SHOW")
+	eq(W.gossipPicked, 95532, "the deposit box")
+	npc({ TRAIN })
+	fire("GOSSIP_SHOW")
+	eq(W.gossipPicked, 97217, "train me")
+	npc({ TRAIN }, 1)
+	fire("GOSSIP_SHOW")
+	eq(W.gossipPicked, nil, "a quest to pick up: the gossip stays")
+	npc({ VENDOR, TRAIN })
+	fire("GOSSIP_SHOW")
+	eq(W.gossipPicked, nil, "goods and training both offered: the player picks")
+	npc({ BANK })
+	W.shift = true
+	fire("GOSSIP_SHOW")
+	W.shift = nil
+	eq(W.gossipPicked, nil, "Shift held: the gossip")
+	HB.SetOption("autoBankGossip", false)
+	fire("GOSSIP_SHOW")
+	eq(W.gossipPicked, nil, "bank off: the gossip")
+	npc({ TRAIN })
+	fire("GOSSIP_SHOW")
+	eq(W.gossipPicked, 97217, "the bank switch leaves trainers alone")
+	npc({ TRAIN })
+	HB.SetOption("autoTrainerGossip", false)
+	fire("GOSSIP_SHOW")
+	eq(W.gossipPicked, nil, "trainer off: the gossip")
 	C_GossipInfo = nil
 end)

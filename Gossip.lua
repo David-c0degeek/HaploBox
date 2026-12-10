@@ -1,15 +1,17 @@
--- NPC gossip: talking to a vendor opens its goods, and talking to a flight master opens
--- the flight map, at once: when that option is the only one of its kind and the NPC has
--- no quests for you. Hold Shift to see the gossip as usual. Settings autoVendorGossip,
--- autoTaxiGossip.
+-- NPC gossip: talking to a vendor opens its goods, to a flight master the flight map,
+-- to a banker the bank and to a trainer its list, at once: when that option is the only
+-- one of its kind and the NPC has no quests for you. Hold Shift to see the gossip as
+-- usual. Settings autoVendorGossip, autoTaxiGossip, autoBankGossip, autoTrainerGossip.
 local HB = HaploBox
 
 local M = HB.NewModule("gossip", {
 	title = "NPC gossip",
-	help = "Talking to a vendor opens its goods, and to a flight master its flight map, at once. Hold Shift to talk instead.",
+	help = "Talking to a vendor opens its goods, to a flight master its flight map, to a banker the bank and to a trainer its list, at once. Hold Shift to talk instead.",
 	defaults = {
 		autoVendorGossip = true,  -- pick "Let me browse your goods" by itself
 		autoTaxiGossip = true,    -- pick "I need a ride" by itself
+		autoBankGossip = true,    -- pick "I would like to check my deposit box" by itself
+		autoTrainerGossip = true, -- pick "Train me" by itself
 	},
 	options = {
 		quests = {
@@ -17,6 +19,10 @@ local M = HB.NewModule("gossip", {
 				help = "Only when the NPC has no quests for you and one option that sells. Hold Shift to see the gossip." },
 			{ "autoTaxiGossip", "toggle", "Open a flight master's map without the gossip",
 				help = "Only when the NPC has no quests for you and one flight option. Hold Shift to see the gossip." },
+			{ "autoBankGossip", "toggle", "Open the bank without the gossip",
+				help = "Only when the NPC has no quests for you and one bank option. Hold Shift to see the gossip." },
+			{ "autoTrainerGossip", "toggle", "Open a trainer's list without the gossip",
+				help = "Only when the NPC has no quests for you and one training option. Hold Shift to see the gossip." },
 		},
 	},
 })
@@ -25,8 +31,9 @@ local M = HB.NewModule("gossip", {
 local KINDS = {
 	{ icon = 132060, setting = "autoVendorGossip" },   -- Interface/GossipFrame/VendorGossipIcon
 	{ icon = 132057, setting = "autoTaxiGossip" },     -- Interface/GossipFrame/TaxiGossipIcon
+	{ icon = 132050, setting = "autoBankGossip" },     -- Interface/GossipFrame/BankerGossipIcon
+	{ icon = 132058, setting = "autoTrainerGossip" },  -- Interface/GossipFrame/TrainerGossipIcon
 }
-
 
 -- the only option with this icon; nil when there is none or more than one
 local function only(options, icon)

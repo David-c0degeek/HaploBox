@@ -286,7 +286,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Cast bars | HaploBox's own cast bars for you, your target and your focus in place of the game's (see below) | off |
 | Action bars | HaploBox's own action bars on the game's action slots, with your key bindings (see below) | off |
 | Quests | share, accept and abandon quests with the team; followers tell the leader which quests they took (one line per quest, escort quests too); `/hb share` | on |
-| NPC gossip | a vendor's goods, or a flight master's flight map, open without the gossip when that is the only option of its kind and the NPC has no quests (hold Shift for the gossip; a switch for each) | on |
+| NPC gossip | a vendor's goods, a flight master's flight map, the bank or a trainer's list open without the gossip when that is the only option of its kind and the NPC has no quests (hold Shift for the gossip; a switch for each) | on |
 | Quest tracker | HaploBox's quest tracker with the team's progress, in place of Blizzard's; `/hb tracker` | on |
 | Leader handover and follow/assist keys | the Lead button, `/hb lead`, `/hb controls`, the Follow and Assist key bindings | on |
 | Assisted casting | the HaploBoxAssist, HaploBoxHelp and HaploBoxHealTank buttons; `/hb cast` | on |
