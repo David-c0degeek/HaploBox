@@ -87,6 +87,35 @@ test("an object by GUID, or by name alone on the player's map", function()
 	finish()
 end)
 
+test("two objects close together that drop one quest item: one pin, and each still names the quest by name", function()
+	local KEY, QUEST = 760, 40
+	W.quests = { { title = "Keys", id = QUEST } }
+	questieDB({ [QUEST] = 8 }, nil, { [QUEST] = { objectives = { nil, nil, { { KEY } } }, finishedBy = { {} } } }, {
+		Object = { [501] = { name = "Old Crate", spawns = { [12] = { { 40, 40 } } } },
+			[502] = { name = "Small Chest", spawns = { [12] = { { 40.5, 40 } } } } },
+		Item = { [KEY] = { name = "Crate Key", objectDrops = { 501, 502 } } },
+		zones = { base = "return { [12] = 1429 }", over = "return {}" },
+	})
+	W.map = { id = 1429, x = 0.4, y = 0.4 }
+	W.restoreObjectives = C_QuestLog.GetQuestObjectives
+	C_QuestLog.GetQuestObjectives = function(id)
+		if id == QUEST then return { { text = "Crate Key: 0/1", type = "item", finished = false } } end
+		return {}
+	end
+	login({}, standardTeam("Haplo"))
+	advance(1)
+	local rec = HB.QuestTargets.Quests()[1].records[1]
+	eq(#rec.places, 2, "both objects' places are kept")
+	eq(#rec.pinPlaces, 1, "the map shows one pin for the two, 0.75 apart")
+	for _, name in ipairs({ "Old Crate", "Small Chest" }) do
+		local data = { lines = { { leftText = name } } }
+		W.primary = data
+		eq(tip("Object", data)[1], "|cffffd100Keys|r", name .. " still names the quest")
+	end
+	W.primary = nil
+	finish()
+end)
+
 test("two quest objects of one name are not guessed", function()
 	start(nil, true)
 	local data = { lines = { { leftText = "Supply Crate" } } }

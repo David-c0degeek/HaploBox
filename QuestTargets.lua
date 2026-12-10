@@ -63,6 +63,44 @@ local function placesFor(npcs, objects, out)
 	return out, ok
 end
 
+-- Questie's spacing: a place is kept only when at least spread from every kept place with
+-- the same key (across counted 1.5 times, in 0-100 map units), most places at most
+local function thin(list, spread, most, keyOf)
+	local out, kept = {}, {}
+	for _, p in ipairs(list) do
+		if #out >= most then break end
+		local key = keyOf(p)
+		local mine = kept[key] or {}
+		local near = false
+		for _, k in ipairs(mine) do
+			local dx, dy = (p.x - k.x) * 150, (p.y - k.y) * 100
+			if dx * dx + dy * dy < spread * spread then near = true break end
+		end
+		if not near then
+			mine[#mine + 1] = p
+			kept[key] = mine
+			out[#out + 1] = p
+		end
+	end
+	return out
+end
+
+-- an objective's places in Questie's order: on each map nearest its centre first (a tie
+-- keeps the places' order)
+local function byCentre(list)
+	local order = {}
+	for i, p in ipairs(list) do
+		local dx, dy = (p.x - 0.5) * 1.5, p.y - 0.5
+		order[i] = { p = p, i = i, d = dx * dx + dy * dy }
+	end
+	table.sort(order, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.i < b.i end)
+	local out = {}
+	for i, o in ipairs(order) do out[i] = o.p end
+	return out
+end
+local OBJECTIVE_SPREAD, OBJECTIVE_MOST = 2, 1500
+local function mapKey(p) return p.map end
+
 -- Fills what a record still lacks (an item's drop sources, places); ready once every
 -- read answered, so what failed is tried again on the next change and what answered is
 -- not read again.
@@ -83,6 +121,7 @@ local function complete(rec)
 	local places, found = placesFor(rec.npcs, rec.objects, {})
 	for _, p in ipairs(rec.entry.spawns or {}) do places[#places + 1] = { map = p.map, x = p.x, y = p.y, kind = "area" } end
 	rec.places, rec.ready = places, ok and found
+	rec.pinPlaces = thin(byCentre(places), OBJECTIVE_SPREAD, OBJECTIVE_MOST, mapKey)
 end
 
 local function completeTurnIns(quest)
@@ -240,28 +279,10 @@ local function windowOf(style, c)
 	return { min = c.trivial and c.level - c.trivial, max = c.level }
 end
 
--- a giver's places as Questie draws its starters: per giver and map a spawn only when at
--- least SPREAD from those kept (across 1.5 times, in 0-100 map units), MOST per quest
+-- a giver's places as Questie draws its starters: per giver and map, SPREAD apart, MOST
+-- a quest
 local SPREAD, MOST = 28, 30
-local function thin(list)
-	local out, kept = {}, {}
-	for _, p in ipairs(list) do
-		if #out >= MOST then break end
-		local key = p.kind .. ":" .. p.id .. ":" .. p.map
-		local mine = kept[key] or {}
-		local near = false
-		for _, k in ipairs(mine) do
-			local dx, dy = (p.x - k.x) * 150, (p.y - k.y) * 100
-			if dx * dx + dy * dy < SPREAD * SPREAD then near = true break end
-		end
-		if not near then
-			mine[#mine + 1] = p
-			kept[key] = mine
-			out[#out + 1] = p
-		end
-	end
-	return out
-end
+local function giverKey(p) return p.kind .. ":" .. p.id .. ":" .. p.map end
 
 -- the NPCs not friendly only to the other faction (Questie's rule; not known: kept)
 local function friendlyTo(npcs)
@@ -296,7 +317,7 @@ local function workOutGivers(style)
 						local from = Q.ItemSources(item)
 						if from then placesFor(from.npcs or {}, from.objects or {}, found) end
 					end
-					local places = thin(found)
+					local places = thin(found, SPREAD, MOST, giverKey)
 					if #places > 0 then
 						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = (levels(b, c)), places = places,
 							repeatable = bit(g.specialFlags, REPEATABLE), grey = grey(b, c) }
@@ -338,7 +359,8 @@ end
 
 -- The quests in the log that QuestieDB knows: { questID, complete, records, turnIns }.
 -- A record: { questID, entry, name, npcs, objects, items, names (object ID -> name),
--- places ({ map, x, y, kind, id }) }; turnIns: places.
+-- places ({ map, x, y, kind, id }), pinPlaces (the places a map shows, spaced as Questie's
+-- objective icons) }; turnIns: places.
 function T.Quests() return quests end
 
 -- The quests this toon can take (race, class and QuestieDB's quest gates; a quest with

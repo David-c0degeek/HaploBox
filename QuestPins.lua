@@ -192,7 +192,7 @@ local function build()
 				local others = teamNeeds(team, rec, row and row.index)
 				if mine or #others > 0 then
 					local label = row and row.text or rec.name or "?"
-					for _, p in ipairs(rec.places) do
+					for _, p in ipairs(rec.pinPlaces) do
 						add(p, "objective", objectiveLook(rec, p), quest.questID, label, others, not mine)
 					end
 				end

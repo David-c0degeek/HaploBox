@@ -848,6 +848,25 @@ test("the world map: with no map data the zone's own map still shows its pins", 
 	finish()
 end)
 
+test("objective places as Questie: close spawns of one objective show once, the one nearer its map's centre; each map on its own", function()
+	start({ questPinWorldMap = true }, { before = function()
+		WorldMapFrame = canvas()
+		-- the wolf also at 51,50 (1.5 from 52,50) and 54,50, and on another map at the same spots
+		local npc = LibQuestieDB.Npc.Get(WOLF, "spawns")
+		npc[12] = { { 52, 50 }, { 51, 50 }, { 54, 50 } }
+		npc[13] = { { 52, 50 }, { 51, 50 } }
+	end })
+	local map = WorldMapFrame
+	local wolves = {}
+	for _, p in ipairs(map.pins) do if p.questPoint.look == "slay" then wolves[#wolves + 1] = math.floor(p.x * 100 + 0.5) end end
+	table.sort(wolves)
+	eq(table.concat(wolves, ","), "51,54", "51 is nearer the centre than 52, which is 1.5 from it; 54 is 3 away")
+	map.mapID = 1431
+	map:Refresh()
+	eq(#map.pins, 1, "the other map thins its own two to one")
+	finish()
+end)
+
 test("the world map loads after the part: the provider is added once it is there", function()
 	start({ questPinWorldMap = true }, { before = function() WorldMapFrame = nil end })
 	WorldMapFrame = canvas()
