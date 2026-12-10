@@ -145,6 +145,21 @@ test("a team tank set during a fight starts the leader's warning", function()
 	eq(warnings(), 1, "tank known: warned")
 end)
 
+test("the tank's name read late in a fight starts the leader's warning", function()
+	setup({ main = false })
+	threatWorld({ party1 = { false, 1, 90 }, party2 = { true, 3, 100 } })
+	W.printed = {}
+	W.units.party1 = nil
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	advance(3)
+	eq(warnings(), 0, "the tank's token has no name yet")
+	W.units.party1 = "Elya"
+	fire("UNIT_NAME_UPDATE", "party1")
+	advance(3)
+	eq(warnings(), 1, "the tank known: warned")
+end)
+
 test("unlock mode shows no meter outside the Main view", function()
 	setup({ main = false })
 	HB.Unlock.Open()

@@ -206,8 +206,8 @@ test("without wrapped clicks both buttons do nothing, and that is said once", fu
 	on()
 	eq(assist("Frostbolt"), nil, "assist inert")
 	eq(help("Renew"), nil, "help inert")
-	HB.UpdateCastButtons()
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(printedMatching("not available on this client"), 0, "said once, at login, not again")
 end)
 
@@ -228,7 +228,7 @@ test("a stored leader outside the team order arms nothing, also with someone els
 	on()
 	HaploBoxTeam.leader = "Mallory"
 	W.targets, W.hostile = { party3 = "Hogger" }, { party3target = true }
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(assist("Frostbolt"), "Frostbolt@", "never Mallory's target")
 	eq(help("Renew"), "Renew@", "never Mallory")
 end)
@@ -287,7 +287,7 @@ test("changing the setting updates the button; in combat after combat; other set
 	advance(1)
 	eq(help("Renew"), "Renew@", "the new one after")
 	C_CVar.GetCVarBool = function() error("not ready") end
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(help("Renew"), "Renew@", "an unreadable setting counts as off")
 	C_CVar.GetCVarBool = nil
 end)
@@ -296,16 +296,29 @@ test("heal tank aims at the unique team tank by name, even when the caster leads
 	autoSelf(false)
 	setup("Haplo", { "Elya", "Nyra", "Mallory" })
 	HaploBoxTeam.roles = { Elya = "tank", Mallory = "tank" }
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(HB.AssistCastOn(), false, "independent of /hb cast")
 	eq(healTank("Flash_Heal"), "Flash Heal@Elya", "Mallory is outside the team")
 	W.shift = true
 	eq(healTank("Flash_Heal"), "Flash Heal@player", "Shift: yourself")
 	W.shift = false
 	HaploBoxTeam.roles = { Haplo = "tank" }
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(healTank("Renew"), "Renew@player", "the caster is the tank: the player token, not its own name")
 	eq(HaploBoxTankHeader, nil, "no group header for Heal tank")
+	C_CVar.GetCVarBool = nil
+end)
+
+test("a role change in the team moves heal tank without a group change", function()
+	autoSelf(false)
+	setup("Haplo", { "Elya", "Nyra" })
+	HaploBoxTeam.roles = { Elya = "tank" }
+	HB.Test.UpdateCastButtons()
+	eq(healTank("Renew"), "Renew@Elya", "Elya tanks")
+	HaploBoxTeam.roles = { Nyra = "tank" }
+	HB.RefreshTeam()
+	advance(1)
+	eq(healTank("Renew"), "Renew@Nyra", "the team's news moves it to Nyra")
 	C_CVar.GetCVarBool = nil
 end)
 
@@ -313,20 +326,20 @@ test("heal tank falls back like Heal leader: a dead, missing or ambiguous tank c
 	autoSelf(false)
 	setup()
 	HaploBoxTeam.roles = { Elya = "tank" }
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	W.dead = { Elya = true }
 	eq(healTank("Renew"), "Renew@", "dead tank, Auto Self Cast off: the normal target")
 	autoSelf(true)
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(healTank("Renew"), "Renew@player", "Auto Self Cast on, nothing targeted: yourself")
 	W.units.target = "Villager"
 	eq(healTank("Renew"), "Renew@target", "a friendly target")
 	W.dead, W.units.target = nil, nil
 	HaploBoxTeam.roles = { Elya = "tank", Nyra = "tank" }
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(healTank("Renew"), "Renew@player", "two team tanks: nobody picked")
 	HaploBoxTeam.roles = {}
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(healTank("Renew"), "Renew@player", "no tank")
 	W.units = {}
 	fire("GROUP_ROSTER_UPDATE")
@@ -338,7 +351,7 @@ end)
 test("heal tank keeps its name through roster changes in combat", function()
 	setup()
 	HaploBoxTeam.roles = { Elya = "tank" }
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(healTank("Renew"), "Renew@Elya")
 	W.combat = true
 	fire("GROUP_ROSTER_UPDATE")    -- a level-up or name update
@@ -363,7 +376,7 @@ test("heal tank takes a Forever name with a space (live parsing still to be trie
 	HaploBoxTeam.leader = "Haplina Wildheart"
 	HaploBoxTeam.order = { "Haplina Wildheart", "Haplina Darkheart", "Haplina Pureheart" }
 	HaploBoxTeam.roles = { ["Haplina Wildheart"] = "tank" }
-	HB.UpdateCastButtons()
+	HB.Test.UpdateCastButtons()
 	eq(HaploBoxHealTank.attrs["hb-prefix"]:match("%[@([^,%]]+),help"), "Haplina Wildheart")
 	eq(healTank("Flash_Heal"), "Flash Heal@Haplina Wildheart")
 end)

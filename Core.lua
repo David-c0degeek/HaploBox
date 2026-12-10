@@ -603,6 +603,11 @@ local function groupUnit(name)
 end
 HB.GroupUnit = groupUnit
 
+-- true for the player and party or raid member tokens (not pets, targets or nameplates)
+function HB.IsGroupUnit(unit)
+	return unit == "player" or (type(unit) == "string" and (unit:match("^party%d$") or unit:match("^raid%d+$"))) ~= nil
+end
+
 -- true when that name is in my current group (in a raid this toon's own name too,
 -- since the raid units include the player)
 local function inGroup(name) return groupUnit(name) ~= nil end
@@ -634,7 +639,6 @@ local function refreshTeam()
 	if HB.Profiles then HB.Profiles.Check() end  -- role changed: maybe another profile
 	if HB.UpdateRoleControls then C_Timer.After(0.2, HB.UpdateRoleControls) end
 	if HB.UpdateLeadButton then C_Timer.After(0.2, HB.UpdateLeadButton) end
-	if HB.UpdateCastButtons then C_Timer.After(0.2, HB.UpdateCastButtons) end
 	if HB.RevalidateIncomingHeals then HB.RevalidateIncomingHeals() end
 	if HB.LayoutPartyFrame then HB.LayoutPartyFrame() end
 	if HB.OnFollowStateChanged then HB.OnFollowStateChanged() end
@@ -1014,7 +1018,6 @@ local function setStats(name, s)
 	local old = HB.stats[k]
 	HB.stats[k] = s
 	notify("StatsChanged", name, s, old)
-	if HB.OnStatsChanged then HB.OnStatsChanged(k) end
 end
 
 local function onStats(sender, ...)

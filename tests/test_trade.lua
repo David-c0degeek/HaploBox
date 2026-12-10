@@ -256,6 +256,15 @@ test("no panel for someone outside the team, or in combat, or with the option of
 	eq(HaploBoxTradePanel == nil or HaploBoxTradePanel.shown == false, true, "option off")
 end)
 
+test("the trade partner leaving the team hides the panel, with no group change", function()
+	setup()
+	openTrade("Elya")
+	eq(HaploBoxTradePanel.shown, true, "a team member")
+	HaploBoxTeam.order = { "Haplo", "Nyra" }
+	HB.RefreshTeam()
+	eq(HaploBoxTradePanel.shown, false, "no longer in the team")
+end)
+
 test("a reopened trade with someone else gives nothing from the old click", function()
 	setup()
 	openTrade("Elya")

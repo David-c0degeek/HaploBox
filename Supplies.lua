@@ -696,7 +696,7 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", revalidate)   -- conjure buttons only after a fresh check
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", function() onRosterChanged() revalidate() end)
 	self:RegisterCallback("ProfileChanged", revalidate)
-	hooksecurefunc(HB, "LayoutPartyFrame", revalidate)
+	self:RegisterCallback("TeamChanged", revalidate)
 	self:RegisterCallback("StatsChanged", onStatsChanged)
 	self:RegisterSlash("supplies", command, "- every team member's conjured water, food and healthstones")
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then

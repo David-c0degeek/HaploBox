@@ -178,7 +178,7 @@ test("the team frame shows ammo after the bag slots, only for toons that report 
 	eq(elya.bagIcon:IsShown(), false, "no bag icon")
 	HB.SetOption("teamShowBags", true)
 	HB.SetOption("teamShowAmmo", false)
-	HB.OnStatsChanged("elya")
+	HB.Test.PartyStatsChanged("elya")
 	assert(not elya.bagText.text:find("INV_Ammo"), "hidden when turned off")
 	eq(elya.ammoShown, false, "room back")
 end)

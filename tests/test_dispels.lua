@@ -91,6 +91,15 @@ test("team rows are coloured for what this character removes (a mage: curses)", 
 	eq(found >= 3, true, "every member's row")
 end)
 
+test("a new team order reorders the bar, with no group change", function()
+	setup("MAGE", { 475 })
+	eq(bar().attrs.nameList, "Haplo,Elya,Nyra", "the team's order")
+	HaploBoxTeam.order = { "Haplo", "Nyra", "Elya" }
+	HB.RefreshTeam()
+	advance(1)
+	eq(bar().attrs.nameList, "Haplo,Nyra,Elya", "the new order")
+end)
+
 test("in combat nothing on the bar changes; it is applied after combat", function()
 	setup("DRUID", { 2782 })
 	local c = kidFor("party1")

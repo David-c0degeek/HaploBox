@@ -67,6 +67,24 @@ test("the leader also registers on team followers' party tokens, not on others",
 	eq(count(on("party3")), 0, "Mallory is not in the team")
 end)
 
+test("the team taking in someone already in the group registers their sounds, with no group change", function()
+	start()
+	eq(count(on("party3")), 0, "Mallory is not in the team")
+	table.insert(HaploBoxTeam.order, "Mallory")
+	HB.RefreshTeam()
+	eq(count(on("party3")), 1, "Mallory, now in the team")
+end)
+
+test("a follower's name read late registers their sounds", function()
+	start()
+	W.units.party1 = nil
+	fire("GROUP_ROSTER_UPDATE")
+	eq(count(on("party1")), 0, "no name yet")
+	W.units.party1 = "Elya"
+	fire("UNIT_NAME_UPDATE", "party1")
+	eq(count(on("party1")), 1, "Elya, once the name reads")
+end)
+
 test("nothing is registered while restricted; it comes when the restriction ends", function()
 	resetRegs()
 	W.restrict = { [0] = 2 }

@@ -272,5 +272,7 @@ function M:OnEnable()
 	self:RegisterEvent("UNIT_AURA", function(unit) if unit == "player" then noteMyDebuffs() end end)
 	self:RegisterCallback("ProfileChanged", refresh)
 	self:RegisterSlash("hazards", command, "[add|ignore|remove <spell id> | seen] - hazard warnings: what is registered here; tune the list")
-	hooksecurefunc(HB, "LayoutPartyFrame", rosterChanged)
+	self:RegisterCallback("TeamChanged", rosterChanged)
+	-- a group member's name read late: their party token becomes a teammate's
+	self:RegisterEvent("UNIT_NAME_UPDATE", function(unit) if HB.IsGroupUnit(unit) then rosterChanged() end end)
 end

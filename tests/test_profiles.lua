@@ -12,6 +12,15 @@ local function start(db, team)
 	P = HB.Profiles
 end
 
+-- counts the assist buttons' redraws in calls.UpdateCastButtons (each sets the assist prefix once)
+local function countCastUpdates(calls)
+	local real = HaploBoxAssist.SetAttribute
+	HaploBoxAssist.SetAttribute = function(self, k, ...)
+		if k == "hb-prefix" then calls.UpdateCastButtons = (calls.UpdateCastButtons or 0) + 1 end
+		return real(self, k, ...)
+	end
+end
+
 test("the saved settings are the profile Default: a first run keeps every value", function()
 	start({ teamW = 300, styleAccent = "class", partyPos = { "TOPLEFT", "BOTTOMLEFT", 10, 20 }, modules = { tooltips = false } })
 	eq(HB.db, HaploBoxDB, "the settings stay where they were")
@@ -236,7 +245,8 @@ test("a switch does what each changed setting does when set by hand, and only fo
 	HaploBoxDB.profiles.Quiet.nodeShare = false
 	local calls = {}
 	local function spy(name) HB[name] = function() calls[name] = (calls[name] or 0) + 1 end end
-	spy("UpdateCastButtons") spy("ApplyRoles")
+	spy("ApplyRoles")
+	countCastUpdates(calls)
 	P.Pick("Quiet")
 	table.sort(told)
 	eq(table.concat(told, ", "), "nodeShare=false switching, teamSendHeals=false switching", "the parts are told each changed setting once")
@@ -568,10 +578,11 @@ test("a switch with the same settings redraws each part once, through its own Pr
 	start({ modules = { questtracker = false } })
 	P.New("Same")
 	local calls = {}
-	for _, name in ipairs({ "LayoutPartyFrame", "UpdateLeadButton", "UpdateCastButtons" }) do
+	for _, name in ipairs({ "LayoutPartyFrame", "UpdateLeadButton" }) do
 		local real = HB[name]
 		HB[name] = function(...) calls[name] = (calls[name] or 0) + 1 return real(...) end
 	end
+	countCastUpdates(calls)
 	P.Pick("Same")
 	eq(calls.LayoutPartyFrame, 1, "the team frame is laid out once")
 	eq(calls.UpdateLeadButton, 1, "lead button")

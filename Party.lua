@@ -817,7 +817,7 @@ local function refreshPartyFrame()
 	updateFooter()
 end
 
-function HB.OnStatsChanged(key)
+local function onStats(key)
 	for _, r in ipairs(rows) do
 		if r:IsShown() and HB.Norm(r.name) == key then updateStats(r) end
 	end
@@ -1623,8 +1623,7 @@ function onEvent(event, arg1, ...)
 		end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if pendingLayout then HB.LayoutPartyFrame() end
-	elseif event ~= "UNIT_NAME_UPDATE" or arg1 == "player"
-		or (type(arg1) == "string" and (arg1:match("^party%d$") or arg1:match("^raid%d+$"))) then
+	elseif event ~= "UNIT_NAME_UPDATE" or HB.IsGroupUnit(arg1) then
 		HB.LayoutPartyFrame()  -- GROUP_ROSTER_UPDATE, PLAYER_ENTERING_WORLD, a group member's name
 	end
 end
@@ -1646,6 +1645,7 @@ function M:OnEnable()
 	self:RegisterCallback("StyleChanged", function() refreshPartyFrame() end)
 	self:RegisterCallback("ProfileChanged", function() HB.LayoutPartyFrame() end)  -- the view can follow the role
 	self:RegisterCallback("MainViewChanged", function() HB.LayoutPartyFrame() end)
+	self:RegisterCallback("StatsChanged", function(name) onStats(HB.Norm(name)) end)
 	local events = {}
 	for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE", "UNIT_PET" }) do
 		events[e] = true
@@ -1658,3 +1658,4 @@ function M:OnEnable()
 	HB.Unlock.Register("teamframe", M.unlock)
 end
 HB.Test.RefreshPartyFrame = refreshPartyFrame
+HB.Test.PartyStatsChanged = onStats

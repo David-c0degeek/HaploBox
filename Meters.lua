@@ -803,11 +803,13 @@ function M:OnEnable()
 	end)
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED", update)
 	self:RegisterCallback("MainViewChanged", update)   -- where meters show (meterShowOn)
-	self:RegisterCallback("TeamChanged", update)
+	self:RegisterCallback("TeamChanged", update)   -- team, role or leader changes (update repaints and starts the warning)
 	-- the team, its roles or its leader may have changed: repaint, and the warning may
 	-- have become possible in the middle of a fight
 	local function teamChanged() paintSoon() startTicker() end
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", teamChanged)
+	-- a group member's name read late (the tank's, for one)
+	self:RegisterEvent("UNIT_NAME_UPDATE", function(unit) if HB.IsGroupUnit(unit) then teamChanged() end end)
 	-- threat follows the mob: my target, or the tank's
 	self:RegisterEvent("PLAYER_TARGET_CHANGED", paintSoon)
 	self:RegisterEvent("UNIT_TARGET", function(unit)
@@ -831,6 +833,5 @@ function M:OnEnable()
 	self:RegisterCallback("ProfileChanged", update)
 	for i = 1, MAXWIN do HB.Unlock.Register("meter" .. i, unlockElement(i)) end
 	C_Timer.After(0, update)   -- once this part has started
-	hooksecurefunc(HB, "LayoutPartyFrame", teamChanged)   -- team, role or leader changes
 end
 HB.Test.MeterTitleClick = meterTitleClick

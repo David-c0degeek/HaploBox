@@ -33,6 +33,7 @@ checks the ones a tool can check; the review checks the rest.
 | Run something once combat ends | `HB.AfterCombat(key, fn)`, `HB.CancelAfterCombat(key)` | Core.lua |
 | Party units that exist (the player first with `true`) | `HB.PartyUnits(withMe)` | Core.lua |
 | Party or raid units that exist | `HB.GroupUnits()` | Core.lua |
+| A unit token that is the player or a party or raid member (a UNIT_NAME_UPDATE filter) | `HB.IsGroupUnit(unit)` | Core.lua |
 | Team members in my group, never me | `HB.TeamMembersInGroup("party" \| "raid" \| "any")` | Core.lua |
 | A usable number (not secret, NaN or infinite), in bounds | `HB.Finite(v, lo, hi)`, `HB.Clamp(v, lo, hi, fallback)` | Core.lua |
 | Compare names | `HB.Norm(name)` | Core.lua |
@@ -70,7 +71,8 @@ checks the ones a tool can check; the review checks the rest.
 | The unit frame shown for a unit ("target", ...), nil while off | `HB.UnitFrame(id)` | UnitFrames.lua |
 | Room a cast bar takes right under a unit frame (0 when none) | `HB.CastBarUnder(id)`; news: `CastBarsPlaced`, `UnitFramesPlaced` callbacks | CastBars.lua, UnitFrames.lua |
 | Play a HaploBox sound (at most every half second per sound; force for a test click) | `HB.PlaySound(key, force)` | Core.lua |
-| News that the team, the leader or a role changed (after the core's own refresh) | callback `TeamChanged` | Core.lua (sends); Auras, Meters, QuestTracker, Loot |
+| News that the team, the leader or a role changed (after the core's own refresh) | callback `TeamChanged` (not a hook on `HB.LayoutPartyFrame`, which also runs for settings and views) | Core.lua (sends); Auras, Meters, QuestTracker, Loot, Cast (0.2 s later), Hazards, Supplies, Dispels |
+| News that a team member's reported stats changed | callback `StatsChanged(name, stats, old)` | Core.lua (sends); Party, Alerts, Pets, Supplies |
 | An NPC, not a player, in a unit ("questnpc", "npc"); unreadable is no | `HB.UnitIsNpc(unit)` | Core.lua |
 | A frame's rectangle in UIParent units | `HB.Unlock.RectOf(frame)` | Unlock.lua |
 | Check a saved position or size | `HB.Profiles.CheckLayout(key, value)` | Profiles.lua |

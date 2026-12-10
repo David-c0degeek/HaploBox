@@ -217,7 +217,7 @@ local function showState()
 end
 HB.Test.CastStateText = function() return note and note:IsShown() and note:GetText() or nil end
 
-function HB.UpdateCastButtons()
+local function update()
 	if not M.enabled then return end
 	-- solo, a raid or a group not confirmed yet make the buttons cast normally
 	local leader, token = context()
@@ -307,20 +307,20 @@ local function onEvent(event, name)
 	if event == "CVAR_UPDATE" then
 		-- only the self-cast setting matters; other settings never touch the buttons
 		if type(name) ~= "string" or name:lower() ~= "autoselfcast" then return end
-		HB.UpdateCastButtons()
+		update()
 		return
 	end
 	if event == "PLAYER_LOGIN" then
-		C_Timer.After(3, HB.UpdateCastButtons)
+		C_Timer.After(3, update)
 	else
-		HB.UpdateCastButtons()  -- at once: a group change in combat marks the update pending
-		C_Timer.After(0.2, HB.UpdateCastButtons)
+		update()  -- at once: a group change in combat marks the update pending
+		C_Timer.After(0.2, update)
 	end
 end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key == "castAssist" and not switching then HB.UpdateCastButtons() end
+		if key == "castAssist" and not switching then update() end
 	end)
 	self:RegisterSlash("cast", HB.CastCommand, "[on|off] - /click HaploBoxAssist <spell> and /click HaploBoxHelp <spell> cast for the leader (not yet checked in the game)")
 	for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "UNIT_NAME_UPDATE", "PARTY_LEADER_CHANGED", "CVAR_UPDATE" }) do
@@ -329,5 +329,7 @@ function M:OnEnable()
 	assistBtn = newButton("HaploBoxAssist")
 	helpBtn = newButton("HaploBoxHelp")
 	tankBtn = newButton("HaploBoxHealTank")
-	self:RegisterCallback("ProfileChanged", function() HB.UpdateCastButtons() end)
+	self:RegisterCallback("ProfileChanged", function() update() end)
+	self:RegisterCallback("TeamChanged", function() C_Timer.After(0.2, update) end)   -- the leader or a role changed
 end
+HB.Test.UpdateCastButtons = update
