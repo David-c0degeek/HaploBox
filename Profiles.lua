@@ -328,7 +328,7 @@ local function option(key)
 end
 local LAYOUT = {
 	partyPos = point, leadPos = point,
-	ufPlayerPos = corner, ufTargetPos = corner, ufTargetTargetPos = corner, ufFocusPos = corner,
+	ufPlayerPos = corner, ufPetPos = corner, ufTargetPos = corner, ufTargetTargetPos = corner, ufFocusPos = corner,
 	buffsPos = corner, debuffsPos = corner, xpBarPos = corner, repBarPos = corner, ufResourcesPos = corner,
 	cbPlayerPos = corner, cbTargetPos = corner, cbFocusPos = corner,
 	abPosmain = corner, abPosbottomleft = corner, abPosbottomright = corner, abPosright = corner, abPosleft = corner, abPosbar5 = corner, abPosbar6 = corner, abPosbar7 = corner, abPosstance = corner, abPospet = corner, abPosvehicle = corner,

@@ -1,10 +1,12 @@
--- Unit frames: HaploBox's own player, target, target of target and focus frames, built
+-- Unit frames: HaploBox's own player, pet, target, target of target and focus frames, built
 -- from the unit frame kit (UnitKit.lua) in the HaploBox look and moved in unlock mode.
 -- Each frame can be switched off on its own; while one is on, the game's frame it
 -- replaces is hidden (out of combat, never while Edit Mode is open), and a /reload after
 -- switching it off brings the game's back.
 -- The target of target frame belongs to the target frame: the game's own one is a part
 -- of its target frame, so it goes with it, and HaploBox's needs HaploBox's target frame.
+-- The pet frame belongs to the player frame the same way (the game's PetFrame is a child
+-- of PlayerFrame).
 -- Health and power the game hides in combat (secrets) only reach the bars and the
 -- game's own number formatting (HB.Kit painters).
 local HB = HaploBox
@@ -13,11 +15,12 @@ local secret = HB.secret
 local C = HB.Style.COLORS
 
 local M = HB.NewModule("unitframes", {
-	title = "Unit frames (player, target, target of target, focus)",
-	help = "Player, target, target of target and focus frames in place of the game's.",
+	title = "Unit frames (player, pet, target, target of target, focus)",
+	help = "Player, pet, target, target of target and focus frames in place of the game's.",
 	default = false,
 	defaults = {
 		ufPlayer = true,
+		ufPet = true,
 		ufTarget = true,
 		ufTargetTarget = true,
 		ufFocus = true,
@@ -35,7 +38,9 @@ local M = HB.NewModule("unitframes", {
 	options = {
 		unitframes = {
 			{ "ufPlayer", "toggle", "Player frame",
-				help = "Replaces the game's player frame. Switched off, the game's comes back after /reload." },
+				help = "Replaces the game's player frame, and with it the game's pet frame. Switched off, the game's come back after /reload." },
+			{ "ufPet", "toggle", "Pet frame",
+				help = "Your pet or demon, beside the player frame. Needs the Player frame: with the Player frame on and this off there is no pet frame (the game's goes with its player frame)." },
 			{ "ufTarget", "toggle", "Target frame",
 				help = "Replaces the game's target frame, and with it the game's target of target. Switched off, the game's come back after /reload." },
 			{ "ufTargetTarget", "toggle", "Target of target frame",
@@ -71,6 +76,8 @@ local M = HB.NewModule("unitframes", {
 local FRAMES = {
 	{ id = "player", unit = "player", key = "ufPlayer", posKey = "ufPlayerPos", title = "Player frame", big = true,
 		w = 250, h = 46, portrait = "LEFT", point = { "CENTER", -300, -180 }, blizzard = "PlayerFrame" },
+	{ id = "pet", unit = "pet", key = "ufPet", needs = "ufPlayer", posKey = "ufPetPos", title = "Pet frame",
+		w = 150, h = 24, portrait = "LEFT", point = { "CENTER", -90, -180 }, watch = true },
 	{ id = "target", unit = "target", key = "ufTarget", posKey = "ufTargetPos", title = "Target frame", big = true,
 		w = 250, h = 46, portrait = "RIGHT", point = { "CENTER", 300, -180 }, blizzard = "TargetFrame", watch = true },
 	{ id = "targettarget", unit = "targettarget", key = "ufTargetTarget", needs = "ufTarget", posKey = "ufTargetTargetPos",
@@ -78,7 +85,7 @@ local FRAMES = {
 	{ id = "focus", unit = "focus", key = "ufFocus", posKey = "ufFocusPos", title = "Focus frame",
 		w = 180, h = 28, portrait = "LEFT", point = { "CENTER", -300, -60 }, blizzard = "FocusFrame", watch = true },
 }
-local NAMES = { player = "HaploBoxPlayerFrame", target = "HaploBoxTargetFrame",
+local NAMES = { player = "HaploBoxPlayerFrame", pet = "HaploBoxPetFrame", target = "HaploBoxTargetFrame",
 	targettarget = "HaploBoxTargetTargetFrame", focus = "HaploBoxFocusFrame" }
 
 -- Aura blocks under the unit frames (on: the frame), as wide as their frame. The windows
@@ -584,6 +591,10 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_TARGET_CHANGED", onTargetChanged)
 	self:RegisterEvent("UNIT_TARGET", function(unit)
 		if unit == "target" then paintUnit("targettarget") faceUnit("targettarget") end
+	end)
+	-- a pet summoned, dismissed or swapped (the frame itself shows and hides with the unit)
+	self:RegisterEvent("UNIT_PET", function(unit)
+		if unit == "player" then paintUnit("pet") faceUnit("pet") end
 	end)
 	self:RegisterEvent("PLAYER_FOCUS_CHANGED", function() paintUnit("focus") faceUnit("focus") refreshRows("focus") end)
 	self:RegisterEvent("RAID_TARGET_UPDATE", paintAll)

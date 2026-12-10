@@ -1,4 +1,4 @@
--- HaploBox's player, target, target of target and focus frames, and hiding the game's.
+-- HaploBox's player, pet, target, target of target and focus frames, and hiding the game's.
 
 local function blizzard()
 	for _, n in ipairs({ "PlayerFrame", "TargetFrame", "FocusFrame" }) do _G[n] = CreateFrame("Frame", n, UIParent) end
@@ -21,6 +21,7 @@ local function start(db, opts)
 	W.units.target = opts.target
 	W.units.targettarget = opts.targettarget
 	W.units.focus = opts.focus
+	W.units.pet = opts.pet
 	W.combat = opts.combat
 	db = db or {}
 	if db.modules == nil then db.modules = { unitframes = true } end
@@ -116,6 +117,37 @@ test("target off, target of target on: it needs the target frame, the game's sta
 	eq(HaploBoxTargetTargetFrame == nil or not HaploBoxTargetTargetFrame:IsShown(), true, "no target of target frame")
 	eq(HaploBoxTargetFrame == nil or not HaploBoxTargetFrame:IsShown(), true, "no target frame")
 	eq(hidden(TargetFrame), false, "the game's target frame and its own target of target stay")
+end)
+
+test("player and pet frames on: a pet shows beside the player frame; it follows the pet", function()
+	start(nil, { pet = "Tarnar" })
+	eq(HaploBoxPetFrame:IsShown(), true, "our pet frame")
+	eq(HaploBoxPetFrame.nameText.text, "Tarnar", "the pet's name")
+	eq(HaploBoxPetFrame.attrs.unit, "pet", "a secure unit button for the pet")
+	eq(HaploBoxPetFrame.unitWatch, true, "shown while the pet exists")
+	W.units.pet = "Grell"
+	fire("UNIT_PET", "player")
+	eq(HaploBoxPetFrame.nameText.text, "Grell", "a new pet repaints")
+	eq(hidden(PlayerFrame), true, "the game's player frame (its pet frame with it) hidden")
+	W.units.pet = nil
+end)
+
+test("no pet: the pet frame stays hidden", function()
+	start(nil, {})
+	eq(HaploBoxPetFrame == nil or not HaploBoxPetFrame:IsShown(), true, "nothing without a pet")
+end)
+
+test("player on, pet off: no pet frame at all", function()
+	start({ ufPet = false }, { pet = "Tarnar" })
+	eq(HaploBoxPetFrame == nil or not HaploBoxPetFrame:IsShown(), true, "none of ours")
+	W.units.pet = nil
+end)
+
+test("player off, pet on: it needs the player frame, the game's stay", function()
+	start({ ufPlayer = false }, { pet = "Tarnar" })
+	eq(HaploBoxPetFrame == nil or not HaploBoxPetFrame:IsShown(), true, "no pet frame")
+	eq(hidden(PlayerFrame), false, "the game's player frame and its pet frame stay")
+	W.units.pet = nil
 end)
 
 test("target and target of target both off: the game's target frame stays", function()
