@@ -205,7 +205,7 @@ local function me()
 	local race = HB.QuestDB.RaceMask(raceID)
 	if not (level and race and type(classID) == "number") then return nil end
 	return { level = level, race = race, class = 2 ^ (classID - 1),
-		trivial = HB.Readable(HB.Call(UnitQuestTrivialLevelRange, "player"), "number") }
+		trivial = HB.Readable(HB.Call(C_QuestLog.GetTrivialRange), "number") }
 end
 
 -- A quest's level L and required level R as Questie takes them: a scaling quest (-1) is

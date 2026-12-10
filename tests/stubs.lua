@@ -52,6 +52,7 @@ local function questIndex(id)
 	for i, q in ipairs(W.quests or {}) do if not q.header and q.id == id then return i end end
 end
 C_QuestLog = {
+	GetTrivialRange = function() return W.trivialRange or 5 end,
 	GetNumQuestLogEntries = function() return #(W.quests or {}) end,
 	GetInfo = function(i)
 		local q = (W.quests or {})[i]
@@ -157,7 +158,6 @@ function UnitClass(u)
 	return "Mage", "MAGE", 8
 end
 -- levels under the player's minus this are grey (trivial) quests
-function UnitQuestTrivialLevelRange() return W.trivialRange or 5 end
 -- W.faction ("Alliance"), W.race ({ name, file, id })
 -- W.locale: the client's language ("enUS")
 function GetLocale() return W.locale or "enUS" end

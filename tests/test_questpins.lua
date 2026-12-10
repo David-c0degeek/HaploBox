@@ -563,6 +563,31 @@ test("quests to take by level: the game's grey, all lower ones, some levels unde
 	finish()
 end)
 
+test("quests to take by level: the game's green range from the client's trivial range, inclusive; the other choices do not use it", function()
+	W.levels = { player = 30 }
+	W.trivialRange = 8
+	startGivers({
+		{ id = 1, questLevel = 21 },   -- under 30 - 8
+		{ id = 2, questLevel = 22 },   -- at the edge: still green
+		{ id = 3, questLevel = 28 },
+	})
+	eq(offered(), "2,3", "the floor is 30 - 8, kept inclusive")
+	eq(looksOf(2), "available", "the edge is not grey")
+	HB.SetOption("questPinLowLevel", "all")
+	eq(offered(), "1,2,3", "all lower ones")
+	eq(looksOf(1), "grey", "under the range: grey")
+	W.trivialRange = 1
+	HB.SetOption("questPinLowLevel", "offset")
+	HB.SetOption("questPinLevelOffset", "9")
+	eq(offered(), "1,2,3", "9 under: down to 21, whatever the range")
+	HB.SetOption("questPinLowLevel", "range")
+	HB.SetOption("questPinMinLevel", "21")
+	HB.SetOption("questPinMaxLevel", "22")
+	eq(offered(), "1,2", "a set range")
+	W.levels, W.trivialRange = nil, nil
+	finish()
+end)
+
 -- ---------------------------------------------------------------- minimap edge and fade, as Questie
 -- a giver at yards east and south of the player (map 3000 by 2000 yards; the minimap 140
 -- pixels across shows 466.67 yards at zoom 0: 3.33 yards a pixel, radius 233 yards)

@@ -94,7 +94,7 @@ read_globals = {
 	"UnitHealthPercent", "UnitInParty", "UnitInRaid", "UnitInRange", "UnitIsConnected", "UnitIsDead",
 	"UnitIsDeadOrGhost", "UnitIsGhost", "UnitIsGroupLeader", "UnitIsOtherPlayersPet", "UnitIsPlayer",
 	"UnitIsUnit", "UnitLevel", "UnitName", "UnitOnTaxi", "UnitPopup_OpenMenu", "UnitPower",
-	"UnitPowerMax", "UnitPowerPercent", "UnitPowerType", "UnitQuestTrivialLevelRange", "UnitRace",
+	"UnitPowerMax", "UnitPowerPercent", "UnitPowerType", "UnitRace",
 	"UnitReaction", "UnitSetRole", "UnitThreatSituation", "UnitXP", "UnitXPMax", "UNKNOWNOBJECT",
 	"UnregisterStateDriver", "UnregisterUnitWatch", "UpdateUIPanelPositions", "VehicleExit",
 	"WatchFrame", "wipe", "WorldFrame", "WorldMapFrame", "WOW_PROJECT_CAMELOT", "WOW_PROJECT_ID",
