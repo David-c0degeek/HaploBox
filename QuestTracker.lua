@@ -167,7 +167,14 @@ local function draw()
 	for i = 1, math.min(#guide, 1 + GUIDE_NEXT) do
 		local s = guide[i]
 		local inLog = s.kind ~= "accept" and s.questID or nil
-		local b = add(STEP_TEXT[s.kind] .. ": " .. table.concat(s.titles, ", "), i == 1 and YELLOW or GREY, inLog, i > 1, i == 1)
+		local text = STEP_TEXT[s.kind] .. ": " .. table.concat(s.titles, ", ") .. (s.escort and " (escort)" or "")
+		local b = add(text, i == 1 and YELLOW or GREY, inLog, i > 1, i == 1)
+		local waiting = i == 1 and HB.Guide.Waiting()
+		if waiting == "asking" then
+			add("Asking the team", GREY, nil, true)
+		elseif waiting and #waiting > 0 then
+			add("Waiting for: " .. table.concat(waiting, ", "), GREY, nil, true)
+		end
 		if i == 1 then
 			frame.skip.step = s
 			frame.skip:ClearAllPoints()

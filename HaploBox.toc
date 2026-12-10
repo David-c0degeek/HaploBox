@@ -57,6 +57,7 @@ QuestTargets.lua
 TownServices.lua
 Quests.lua
 TeamQuests.lua
+TeamAsk.lua
 Escorts.lua
 Gossip.lua
 QuestTracker.lua

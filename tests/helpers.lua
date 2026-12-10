@@ -107,8 +107,9 @@ local NUMBER_FIELDS = { "requiredLevel", "questLevel", "requiredRaces", "require
 	"specialFlags", "parentQuest", "breadcrumbForQuestId", "requiredSpell", "requiredSpecialization", "requiredMaxLevel",
 	"availableUntilCompleted", "availableStartingWith", "disabledByQuest", "sourceItemId" }
 -- A row may name its givers (givers: { { spawns, friendly } }, each its own NPC) or a
--- starting item dropped by an NPC (drop = true) instead of the one giver.
-local STARTER_FIELDS = { id = true, givers = true, drop = true }
+-- starting item dropped by an NPC (drop = true) instead of the one giver; flags: the
+-- quest's QuestieDB flags (2: it starts for the whole group).
+local STARTER_FIELDS = { id = true, givers = true, drop = true, flags = true }
 -- opts: contract (questieDB's), npcs (more NPCs: id -> { name, spawns }), zones (QuestieDB's
 -- AreaID -> UiMapID tables; default: area 12 is map 1429)
 function giverDB(rows, opts)
@@ -132,7 +133,7 @@ function giverDB(rows, opts)
 			else
 				npcs[giver] = { name = "Giver " .. i, spawns = here }
 			end
-			flags[row.id] = 0
+			flags[row.id] = row.flags or 0
 			local f = { name = row.name or ("Quest " .. row.id), startedBy = starters, finishedBy = { {} }, objectives = {} }
 			for _, k in ipairs(NUMBER_FIELDS) do f[k] = 0 end
 			for k, v in pairs(row) do if not STARTER_FIELDS[k] then f[k] = v end end

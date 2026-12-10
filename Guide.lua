@@ -14,7 +14,15 @@ local M = HB.NewModule("guides", {
 	title = "Guides",
 	help = "Works out the next quest steps from the QuestieDB addon and points the game's arrow at the current one. Never accepts or turns in anything.",
 	default = false,
-	defaults = {},
+	defaults = {
+		guideTeam = true,   -- the leader's step waits for every team toon in the group
+	},
+	options = {
+		quests = {
+			{ "guideTeam", "toggle", "Guide waits for the team",
+				help = "The leader's guide keeps its steps in a queue and moves on only when every team toon in the group has done the current one (or can never take it); the tracker names the toons it waits for. Every toon needs the Guides part on to answer." },
+		},
+	},
 })
 
 local G = {}
@@ -22,6 +30,7 @@ HB.Guide = G
 
 local BELOW, ABOVE = 2, 3   -- the level band of quests to take
 local RUN = 0.03             -- givers this close (0-1 map units, across counted 1.5 times) make one run
+local RUN_MOST = 8           -- quests in one run at most, so a team ask about it fits one message
 local ZYGOR = "ZygorGuidesViewerForever"
 
 local steps = {}
@@ -51,11 +60,15 @@ local function runs(list, same)
 	for _, s in ipairs(list) do
 		local into
 		for _, r in ipairs(out) do
-			if r.place and s.place and r.place.map == s.place.map and same(r.place, s.place) then into = r break end
+			if #r.quests < RUN_MOST and r.place and s.place and r.place.map == s.place.map and same(r.place, s.place) then
+				into = r
+				break
+			end
 		end
 		if into then
 			into.quests[#into.quests + 1] = s.quests[1]
 			into.titles[#into.titles + 1] = s.titles[1]
+			into.escort = into.escort or s.escort
 			into.level = math.min(into.level, s.level)
 		else
 			out[#out + 1] = s
@@ -138,7 +151,9 @@ local function workOut()
 	local accepts, dos, turnIns = {}, {}, {}
 	for _, q in ipairs(T.Givers({ kind = "range", min = level - BELOW, max = level + ABOVE })) do
 		if not q.repeatable and q.requiredLevel <= level and not skipped("accept", q.questID) then
-			accepts[#accepts + 1] = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, x, y))
+			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, x, y))
+			s.escort = HB.QuestDB.StartsForGroup(q.questID) == true   -- the escort check runs at the NPC
+			accepts[#accepts + 1] = s
 		end
 	end
 	for _, q in ipairs(T.Quests()) do
@@ -218,7 +233,8 @@ end
 
 local function inLog(id)
 	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, id)
-	return ok and HB.Readable(index, "number") ~= nil
+	local n = ok and HB.Readable(index, "number")
+	return type(n) == "number" and n > 0
 end
 
 -- point the arrow at step s; nil: no step
@@ -245,28 +261,211 @@ local function point(s)
 	pin({ map = p.map, x = p.x, y = p.y })
 end
 
+-- ---------------------------------------------------------------- the team
+
+-- where this toon stands on one quest of a step: done (ahead counts as done), cannot (it
+-- can never take it), behind, or unknown
+local function questState(kind, id)
+	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, id)
+	if not ok or (index ~= nil and HB.Readable(index, "number") == nil) then return "unknown" end
+	local turned = HB.QuestTargets.TurnedIn(id)   -- also one turned in a moment ago
+	if turned then return "done" end
+	if index ~= nil and index > 0 then
+		if kind == "accept" then return "done" end
+		if kind == "turnin" then return "behind" end
+		local complete = HB.Readable(HB.Call(C_QuestLog.IsComplete, id), "boolean")
+		if complete == nil then return "unknown" end
+		return complete and "done" or "behind"
+	end
+	if turned == nil then return "unknown" end
+	local cannot = HB.QuestTargets.CannotTake(id)
+	if cannot == nil then return "unknown" end
+	return cannot and "cannot" or "behind"
+end
+
+-- a step's state for this toon: behind if any quest is, else unknown if any is, else
+-- cannot when it can take none of them, else done
+local ANSWERS = { done = true, cannot = true, behind = true, unknown = true }
+local function stepState(kind, ids)
+	local unknown, done = false, false
+	for _, id in ipairs(ids) do
+		local s = questState(kind, id)
+		if s == "behind" then return "behind" end
+		if s == "unknown" then unknown = true end
+		if s == "done" then done = true end
+	end
+	return unknown and "unknown" or done and "done" or "cannot"
+end
+local function cleared(state) return state == "done" or state == "cannot" end
+
+local KINDS = { accept = true, ["do"] = true, turnin = true }
+local queue = {}     -- the leader's team queue of steps; its head is the current step
+local waiting        -- the names the head waits for, or nil while the team is being asked
+local waitingGroup   -- the group (HB.LeadingKey) those names were for
+local rebuild, askTeam
+
+local function teamMode()
+	return HB.db.guideTeam and HB.IAmLeader() and #HB.TeamMembersInGroup("any") > 0
+end
+
+local asker = HB.TeamAsk("V", {
+	epochKey = "guideEpoch", window = 3, name = "guide",
+	-- "<kind>|<id>,<id>": how this toon stands on that step
+	answer = function(_, payload)
+		local kind, list = payload:match("^(%a+)|([%d,]+)$")
+		if not KINDS[kind] then return nil end
+		local ids = {}
+		for id in list:gmatch("[^,]+") do
+			id = HB.WireNumber(id)
+			if not id or id < 1 or #ids >= RUN_MOST then return nil end
+			ids[#ids + 1] = id
+		end
+		return #ids > 0 and stepState(kind, ids) or nil
+	end,
+	read = function(_, reply) return ANSWERS[reply] and reply or nil end,
+	done = function(c)
+		local head = queue[1]
+		if not (head and head.id == c.data and teamMode()) then return end
+		if c.stale then askTeam() return end   -- something changed while it was asked: ask again
+		local names = {}
+		if not cleared(stepState(head.kind, head.quests)) then names[#names + 1] = HB.ShortName(HB.UnitIdent("player")) end
+		for _, name in ipairs(HB.TeamMembersInGroup("any")) do
+			if not cleared(c.answers[HB.Norm(name)]) then names[#names + 1] = HB.ShortName(name) end
+		end
+		if #names > 0 then
+			waiting, waitingGroup = names, c.group
+			HB.Notify("GuideChanged")
+			return
+		end
+		table.remove(queue, 1)   -- the whole team is past it
+		rebuild()
+	end,
+})
+
+-- what a toon's quest report (TeamQuests) says about a step's quests, as text to compare
+local function reported(name, s)
+	local r = HB.TeamQuests.Get(name)
+	if not r then return "" end
+	local parts = {}
+	for _, id in ipairs(s.quests) do
+		local q = r.quests[id]
+		local objs = {}
+		for _, o in ipairs(q and q.objectives or {}) do objs[#objs + 1] = o.have .. "/" .. o.need end
+		parts[#parts + 1] = id .. ":" .. (q and tostring(q.complete) or "-") .. ":" .. table.concat(objs, ",")
+			.. (r.recentTurnIns[id] and ":t" or "")
+	end
+	return table.concat(parts, ";")
+end
+
+-- Ask the team about the head. An ask about it already out stays, unless what it asks
+-- about changed since (the leader's own state, or a toon's quest report): then it is
+-- stale, and asked again when it ends. An ask about another step is dropped.
+function askTeam()
+	local head = queue[1]
+	if not (head and teamMode()) then
+		asker.Drop()
+		return
+	end
+	local c = asker.Current()
+	if c and c.data == head.id then
+		if c.mine ~= stepState(head.kind, head.quests) then c.stale = true end
+		for name, said in pairs(c.reports) do
+			if reported(name, head) ~= said then c.stale = true end
+		end
+		return
+	end
+	asker.Drop()
+	c = asker.Ask(head.kind .. "|" .. table.concat(head.quests, ","), head.id)
+	if c then
+		c.mine, c.reports = stepState(head.kind, head.quests), {}
+		for _, name in ipairs(HB.TeamMembersInGroup("any")) do c.reports[name] = reported(name, head) end
+	end
+end
+
+-- the leader's new order into the queue: queued steps stay (with their new data while
+-- the order still has them), new ones join at the end; skipped ones go
+-- step s without the quests already queued for its kind (a run taken a quest at a time
+-- leaves the rest of it in the new order as another step); nil when none is left
+local function unqueued(s, queued)
+	local quests, titles = {}, {}
+	for i, id in ipairs(s.quests) do
+		if not queued[s.kind .. ":" .. id] then
+			quests[#quests + 1], titles[#titles + 1] = id, s.titles[i]
+		end
+	end
+	if #quests == 0 then return nil end
+	if #quests == #s.quests then return s end
+	local out = {}
+	for k, v in pairs(s) do out[k] = v end
+	out.quests, out.titles, out.questID, out.title = quests, titles, quests[1], titles[1]
+	local ids = {}
+	for i, id in ipairs(quests) do ids[i] = id end
+	table.sort(ids)
+	out.id = s.kind .. ":" .. table.concat(ids, ",")
+	return out
+end
+
+local function enqueue(mine)
+	local byId, kept, queued, out = {}, {}, {}, {}
+	for _, s in ipairs(mine) do byId[s.id] = s end
+	local function add(s)
+		out[#out + 1] = s
+		for _, id in ipairs(s.quests) do queued[s.kind .. ":" .. id] = true end
+	end
+	for _, s in ipairs(queue) do
+		local fresh = byId[s.id] or s
+		local live = false
+		for _, id in ipairs(fresh.quests) do if not skipped(fresh.kind, id) then live = true end end
+		if live then
+			add(fresh)
+			kept[s.id] = true
+		end
+	end
+	for _, s in ipairs(mine) do
+		local rest = not kept[s.id] and unqueued(s, queued)
+		if rest then add(rest) end
+	end
+	queue = out
+end
+
 local function build()
-	steps = workOut()
+	if teamMode() then
+		enqueue(workOut())
+		steps = queue
+	else
+		queue, waiting = {}, nil
+		steps = workOut()
+	end
 	local head = steps[1]
 	local id = head and head.id
 	if id == lastStep then return end
+	waiting = nil
 	point(head)   -- no steps left: the guide's own arrow and pin go, as for a step with no place
 	lastStep, lastQuests = id, {}
 	for _, q in ipairs(head and head.quests or {}) do lastQuests[q] = true end
 end
 
-local function rebuild()
+function rebuild()
 	build()
+	askTeam()
 	HB.Notify("GuideChanged")
 end
 
 -- The steps, in order: { id ("accept:47,60", "do:12", "turnin:12,13"), kind, quests,
 -- titles (one per quest), questID and title (the first), level, place ({ map, x, y } in
--- 0-1 units; nil: none) }. Callback "GuideChanged" after they are worked out.
+-- 0-1 units; nil: none), escort (a quest that starts for the whole group) }. Callback "GuideChanged" after they are worked out.
 function G.Steps() return steps end
 
 -- the step to do now, or nil
 function G.Current() return steps[1] end
+
+-- With the team mode on: the names the current step waits for ({} when none), or
+-- "asking" while the team has not answered yet; nil otherwise.
+function G.Waiting()
+	if not (queue[1] and teamMode()) then return nil end
+	if waiting and waitingGroup ~= HB.LeadingKey() then return "asking" end   -- another group since
+	return waiting or "asking"
+end
 
 -- skip a step for this character: each of its quests, for this kind of step
 function G.Skip(s)
@@ -275,7 +474,12 @@ function G.Skip(s)
 end
 
 function M:OnEnable()
+	asker.Enable(self)
 	self:RegisterEvent("ZONE_CHANGED_NEW_AREA", rebuild)
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", rebuild)
+	self:RegisterEvent("PARTY_LEADER_CHANGED", rebuild)
+	self:RegisterCallback("TeamQuestsChanged", askTeam)
+	self:RegisterCallback("SettingChanged", function(key) if key == "guideTeam" then rebuild() end end)
 	self:RegisterSlash("guide", function(rest)
 		if rest ~= "unskip" then HB.print("|cffffff00/hb guide unskip|r brings back every step you skipped") return end
 		HaploBoxCharDB.guideSkips = nil

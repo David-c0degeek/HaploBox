@@ -114,6 +114,12 @@ function HB.PCall(fn, ...)
 	return pcall(fn, ...)
 end
 
+-- a whole number read from addon message text of at most 10 digits, else nil
+function HB.WireNumber(s)
+	local n = type(s) == "string" and #s <= 10 and tonumber(s:match("^%d+$"))
+	return n and n < 2 ^ 31 and n or nil
+end
+
 -- the numbers in a text ("123, 456") as a set { [123] = true, [456] = true }
 function HB.IdSet(s)
 	local out = {}
@@ -1468,17 +1474,18 @@ end
 --   C     leader -> group      C|<follower>|<questID>|<time> (escort probe, Quests.lua)   leader
 --   U     toon -> leader       U|<epoch>|<seq>|<time>|<i>|<n>|<piece>; leader -> group U|? (TeamQuests.lua)   team
 --   J     leader -> group      J|?|<epoch>|<seq>|<questID>|<time>; toon -> leader J|<epoch>|<seq>|<questID>|<state>[|<id>] (Escorts.lua)   team
+--   V     leader -> group      V|?|<epoch>|<seq>|<kind>|<questIDs>|<time>; toon -> leader V|<epoch>|<seq>|done|cannot|behind|unknown (Guide.lua)   team
 -- A kind counts on the group channel, and as an addon whisper only when it is in
--- WHISPER_KINDS (W, Y, K, B, N, S, I, G, M, A, X, L, U, J); W, Y, K, B, N, G, A, X and L never
+-- WHISPER_KINDS (W, Y, K, B, N, S, I, G, M, A, X, L, U, J, V); W, Y, K, B, N, G, A, X and L never
 -- on the group channel. S and M go by whisper when the group has someone outside the team.
 -- Anything else is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", A = "team",
-	X = "team", L = "team", C = "leader", U = "team", J = "team",
+	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true }
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true }
 local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 

@@ -33,11 +33,7 @@ local MAX_OBJECTIVES = 10   -- most objectives of one quest
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 local function whole(n) return type(n) == "number" and n >= 0 and n < 2 ^ 31 and n == math.floor(n) end
--- a whole number from text of at most 10 digits, or nil
-local function wire(s)
-	local n = type(s) == "string" and #s <= 10 and tonumber(s:match("^%d+$"))
-	return whole(n) and n or nil
-end
+local wire = HB.WireNumber
 
 -- ---------------------------------------------------------------- every toon: report
 local epoch, seq = 0, 0

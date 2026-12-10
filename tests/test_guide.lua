@@ -16,6 +16,7 @@ local function start(rows, opts)
 		zones = { base = "return { [12] = 1429, [13] = 1431 }", over = "return {}" },
 	})
 	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
+	if opts.team then party("Elya", "Nyra") end
 	if opts.before then opts.before() end
 	local db = { modules = opts.off and {} or { guides = true } }
 	login(db, standardTeam("Haplo"))
@@ -285,4 +286,205 @@ test("with Zygor loaded the steps are worked out but the arrow is not touched; i
 	eq(W.superTracked, nil, "no quest arrow")
 	eq(W.waypoint, nil, "no waypoint")
 	eq(printedMatching("arrow is off while Zygor"), 1, "said once")
+end)
+
+-- ---------------------------------------------------------------- the team
+
+local function asks() return sentMatching("^V|%?|") end
+local function lastAsk() local a = asks() return a[#a] and a[#a].msg end
+local function reply(from, state, msg)
+	local e, s = (msg or lastAsk()):match("^V|%?|(%d+)|(%d+)|")
+	addon(from, "V|" .. e .. "|" .. s .. "|" .. state, "WHISPER")
+end
+local function payload(msg) return (msg or lastAsk()):match("^V|%?|%d+|%d+|(.+)|%d+$") end
+
+-- a follower (Elya) asked by its leader about a step
+local function asFollower(rows, log)
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	W.quests = log or {}
+	giverDB(rows, { zones = { base = "return { [12] = 1429 }", over = "return {}" } })
+	login({ modules = { guides = true } }, standardTeam("Haplo"))
+	advance(1)
+end
+local seqNo = 0
+local function askMe(kind, ids)
+	seqNo = seqNo + 1
+	addon("Haplo", "V|?|50|" .. seqNo .. "|" .. kind .. "|" .. ids .. "|" .. GetServerTime(), "PARTY")
+	advance(1)
+	local a = sentMatching("^V|50|" .. seqNo .. "|")
+	return a[1] and a[1].msg:match("|(%a+)$")
+end
+
+test("a toon answers for itself: done, behind, can never take it, unknown", function()
+	asFollower({ { id = 1, questLevel = 10 }, { id = 2, questLevel = 10 }, { id = 3, requiredRaces = 8 },
+		{ id = 4, questLevel = 10, exclusiveTo = { 5 } }, { id = 5, questLevel = 10 } },
+		{ { title = "Quest 1", id = 1 }, { title = "Quest 5", id = 5 } })
+	eq(askMe("accept", "1"), "done", "in the log: taken")
+	eq(askMe("do", "1"), "behind", "objectives not done")
+	eq(askMe("turnin", "1"), "behind", "not turned in")
+	W.quests[1].complete = true
+	eq(askMe("do", "1"), "done", "complete")
+	eq(askMe("accept", "2"), "behind", "not taken")
+	W.questsDone = { [2] = true }
+	eq(askMe("turnin", "2"), "done", "turned in: ahead counts as done")
+	eq(askMe("accept", "3"), "cannot", "another race's")
+	eq(askMe("accept", "4"), "cannot", "the other quest of its pair is taken")
+	eq(askMe("accept", "1,2"), "done", "a run: every quest done")
+	eq(askMe("accept", "1,4,6"), "unknown", "quest 6 is not known to QuestieDB")
+	W.questsDone = nil
+	eq(askMe("accept", "2,1"), "behind", "a run: one behind")
+	eq(askMe("accept", "0"), nil, "no quest 0")
+	eq(askMe("accept", "1,2,3,4,5,6,7,8,9"), nil, "more quests than a run holds")
+	W.quests = { { title = "Quest 1", id = 1 } }
+	fire("QUEST_TURNED_IN", 5)
+	advance(1)
+	eq(askMe("turnin", "5"), "done", "turned in a moment ago, before the game flags it")
+end)
+
+-- the leader's first ask settles; then a fresh ask about the head goes out now
+local function settle()
+	advance(3)
+	HB.Notify("TeamQuestsChanged", "Elya")
+end
+
+local function teamRows(n, first)
+	local rows = {}
+	for i = 1, n do rows[i] = { id = (first or 0) + i, questLevel = 10, givers = at(50 + 8 * i, 50) } end
+	return rows
+end
+
+test("the leader's step waits for every toon, names who is behind, and moves on when all are past it", function()
+	start(teamRows(2), { team = true })
+	settle()
+	eq(payload(), "accept|1", "the team is asked about the head")
+	reply("Elya", "done")
+	advance(3)
+	eq(table.concat(HB.Guide.Waiting(), ","), "Haplo,Nyra", "the leader has not taken it; Nyra did not answer")
+	eq(tracker()[3], "  Waiting for: Haplo, Nyra", "")
+	accept(1)
+	HB.Notify("TeamQuestsChanged", "Elya")
+	reply("Elya", "done")
+	reply("Nyra", "cannot")
+	advance(3)
+	eq(HB.Guide.Current().id, "accept:2", "everyone past it: the next step")
+	eq(payload(), "accept|2", "asked about the next one")
+	eq(tracker()[3], "  Asking the team", "no answers yet")
+end)
+
+test("a run taken or handed in a quest at a time stays one step; the rest is not queued again", function()
+	start({ logRow(33), logRow(34), { id = 1, questLevel = 10, givers = at(80, 50) }, { id = 2, questLevel = 10, givers = at(80.5, 50) } },
+		{ team = true, log = { { title = "Wolves", id = 33, complete = true }, { title = "More Wolves", id = 34, complete = true } } })
+	settle()
+	eq(steps(), "turnin:33,34;accept:1,2", "")
+	table.remove(W.quests, 1)
+	fire("QUEST_TURNED_IN", 33)
+	advance(1)
+	eq(steps(), "turnin:33,34;accept:1,2", "34 left in the new order: not a step of its own")
+	table.remove(W.quests, 1)
+	fire("QUEST_TURNED_IN", 34)
+	advance(3)   -- the leader's own change: asked again
+	reply("Elya", "done")
+	reply("Nyra", "done")
+	advance(3)
+	eq(HB.Guide.Current().id, "accept:1,2", "handed in by all (the leader's turn-ins count before the game flags them)")
+	accept(1)
+	eq(steps(), "accept:1,2;do:1", "2 left to take: not a step of its own")
+end)
+
+test("a quest that starts for the whole group is marked as an escort", function()
+	start({ { id = 1, name = "Protect", questLevel = 10, flags = 2, givers = at(52, 50) } })
+	advance(1)
+	eq(tracker()[2], "Take: Protect (escort)", "")
+end)
+
+test("a step the leader finished stays queued for the team; two steps ahead clear in order", function()
+	start(teamRows(2), { team = true })
+	settle()
+	-- the leader takes both before the team answers
+	accept(1)
+	accept(2)
+	eq(HB.Guide.Current().id, "accept:1", "still the first accept step")
+	HB.Notify("TeamQuestsChanged", "Elya")
+	reply("Elya", "done")
+	reply("Nyra", "behind")
+	advance(3)
+	eq(HB.Guide.Current().id, "accept:1", "Nyra is behind: it stays")
+	HB.Notify("TeamQuestsChanged", "Nyra")
+	reply("Elya", "done")
+	reply("Nyra", "done")
+	advance(3)
+	eq(HB.Guide.Current().id, "accept:2", "the second, still queued though the leader has it")
+	reply("Elya", "done")
+	reply("Nyra", "done")
+	advance(3)
+	eq(HB.Guide.Current().id:match("^do:"), "do:", "then the leader's own next step")
+end)
+
+test("a change while the team is asked makes the answers stale: the same step is asked again", function()
+	start(teamRows(2), { team = true })
+	settle()
+	accept(1)
+	HB.Notify("TeamQuestsChanged", "Elya")
+	local old = lastAsk()
+	reply("Elya", "done")
+	reply("Nyra", "done")
+	addon("Elya", "U|5|1|" .. GetServerTime() .. "|1|1|#1:0:#", "WHISPER")   -- Elya's quest report changes
+	advance(3)
+	eq(HB.Guide.Current().id, "accept:1", "not released by stale answers")
+	local new = lastAsk()
+	eq(new ~= old and payload(new) == payload(old), true, "asked again about the same step")
+	reply("Elya", "done", old)
+	reply("Nyra", "done", old)
+	advance(3)
+	eq(HB.Guide.Current().id, "accept:1", "answers to the first ask do not count")
+	HB.Notify("TeamQuestsChanged", "Nyra")
+	reply("Elya", "done")
+	reply("Nyra", "done")
+	advance(3)
+	eq(HB.Guide.Current().id, "accept:2", "fresh answers: moved on")
+end)
+
+test("a run fits one message: at most eight quests; every quest stays in a step and the team moves on", function()
+	local rows = {}
+	for i = 1, 10 do rows[i] = { id = i, questLevel = 10, givers = at(52, 50) } end
+	start(rows, { team = true })
+	settle()
+	eq(steps(), "accept:1,2,3,4,5,6,7,8;accept:9,10", "split")
+	eq(#lastAsk() < 255, true, "the ask fits")
+	eq(payload(), "accept|1,2,3,4,5,6,7,8", "")
+	for i = 1, 10 do W.quests[i] = { title = "Quest " .. i, id = i } end
+	fire("QUEST_ACCEPTED", 1)
+	advance(3)   -- the leader's own change made the open ask stale: asked again
+	reply("Elya", "done")
+	reply("Nyra", "done")
+	advance(3)
+	eq(HB.Guide.Current().id, "accept:9,10", "the rest of the givers")
+	eq(payload(), "accept|9,10", "")
+end)
+
+test("a toon that left no longer counts; Skip takes the head off the queue; the team mode off is the solo guide", function()
+	start(teamRows(3), { team = true })
+	settle()
+	accept(1)
+	advance(3)   -- the leader's own change made the open ask stale: asked again
+	reply("Elya", "done")
+	advance(3)
+	eq(table.concat(HB.Guide.Waiting(), ","), "Nyra", "")
+	party("Elya")
+	fire("GROUP_ROSTER_UPDATE")
+	eq(HB.Guide.Waiting(), "asking", "the names were for the old group")
+	advance(1)
+	reply("Elya", "done")
+	advance(3)
+	eq(HB.Guide.Current().id, "accept:2", "Nyra left: only Elya counts")
+	HB.Guide.Skip(HB.Guide.Current())
+	advance(1)
+	eq(HB.Guide.Current().id, "accept:3", "skipped")
+	local n = #asks()
+	HB.SetOption("guideTeam", false)
+	advance(4)
+	eq(HB.Guide.Waiting(), nil, "no team mode")
+	eq(steps(), "accept:3;do:1", "the solo guide (quest 1 has no objective places)")
+	eq(#asks(), n, "nobody asked")
 end)

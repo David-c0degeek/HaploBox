@@ -1,9 +1,10 @@
 -- Escort readiness: before an escort (a quest that starts for the whole group), the
 -- leader asks each follower whether it is on the same step, and prints one line with
--- every follower's answer. Display only: nothing is accepted or started here.
+-- every follower's answer. Display only: nothing is accepted or started here. The ask
+-- and answers go through HB.TeamAsk (kind J):
 --   J|?|<epoch>|<seq>|<questID>|<time>               leader -> group
 --   J|<epoch>|<seq>|<questID>|<state>[|<missing>]     follower -> leader, addon whisper
--- epoch grows with every login of the leader, seq with every check. States: ready,
+-- States: ready,
 -- pre (a prerequisite not turned in: missing), taken (in the log), done (turned in),
 -- unknown. A check takes only fresh answers to itself, within a few seconds; a toon
 -- with no such answer is unknown, never ready.
@@ -15,17 +16,8 @@ local M = HB.NewModule("escorts", {
 	defaults = {},
 })
 
-local WINDOW = 3   -- seconds the leader waits for answers
-local PAST = 10    -- an ask older than this is not answered
-local AHEAD = 5    -- nor one dated this far ahead
-local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 local STATES = { ready = true, pre = true, taken = true, done = true, unknown = true }
-
--- a whole number from text of at most 10 digits, or nil
-local function wire(s)
-	local n = type(s) == "string" and #s <= 10 and tonumber(s:match("^%d+$"))
-	return n and n < 2 ^ 31 and n or nil
-end
+local wire = HB.WireNumber
 
 local function title(id)
 	local ok, t = pcall(C_QuestLog.GetTitleForQuestID, id)
@@ -33,8 +25,6 @@ local function title(id)
 end
 
 -- ---------------------------------------------------------------- follower
-local answered = {}   -- "leader|epoch|seq" -> true
-
 -- true, false, or nil when the game cannot say
 local function turnedIn(id)
 	local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, id)
@@ -68,25 +58,7 @@ local function stateFor(id)
 	return "ready"
 end
 
-local function onAsk(sender, e, s, id, at, channel)
-	if not (GROUP_CHANNELS[channel] and HB.IsLeaderName(sender) and HB.InGroup(sender) and not HB.IAmLeader()) then return end
-	local now = HB.ServerTime()
-	if at > now + AHEAD or now - at > PAST then return end
-	local key = HB.Norm(sender) .. "|" .. e .. "|" .. s
-	if answered[key] then return end
-	answered[key] = true
-	local state, missing = stateFor(id)
-	HB.Whisper(sender, "J|" .. e .. "|" .. s .. "|" .. id .. "|" .. state .. (missing and ("|" .. missing) or ""))
-end
-
 -- ---------------------------------------------------------------- leader
-local epoch, seq = 0, 0
--- the open check: { epoch, seq, id, at (time asked), group (HB.LeadingKey when asked),
--- open (the ask went out), answers = { [name key] = { state, missing } } }; it ends when
--- the leadership or the group changes
-local check
-local leading = HB.LeadingKey
-
 local TEXT = {
 	ready = "ready", taken = "already has it", done = "already did it",
 	unknown = "unknown", far = "too far", ["no answer"] = "unknown (no answer)",
@@ -105,78 +77,40 @@ local function verdict(name, a)
 	return inRange and "ready" or "far"
 end
 
-local function finish(c)
-	if check ~= c then return end
-	check = nil
-	if leading() ~= c.group then return end
-	local parts = {}
-	for _, name in ipairs(HB.TeamMembersInGroup("any")) do
-		local a = c.answers[HB.Norm(name)]
-		local v = verdict(name, a)
-		local text = v == "pre" and ("needs " .. title(a.missing)) or TEXT[v]
-		parts[#parts + 1] = "|cffffff00" .. HB.ShortName(name) .. "|r " .. text
-	end
-	if #parts == 0 then return end
-	HB.print("escort |cffffff00" .. title(c.id) .. "|r: " .. table.concat(parts, ", "))
-end
+local ask = HB.TeamAsk("J", {
+	epochKey = "escortEpoch", window = 3, name = "escort check",
+	answer = function(_, payload)
+		local id = wire(payload)
+		if not id or id < 1 then return nil end
+		local state, missing = stateFor(id)
+		return id .. "|" .. state .. (missing and ("|" .. missing) or "")
+	end,
+	-- "<questID>|<state>[|<missing>]" for the quest asked about
+	read = function(c, reply)
+		local id, state, missing = reply:match("^(%d+)|(%a+)|(%d+)$")
+		if not id then id, state = reply:match("^(%d+)|(%a+)$") end
+		id = wire(id)
+		if missing then
+			missing = wire(missing)
+			if not missing then return nil end
+		end
+		if id ~= c.data or not STATES[state] or (state == "pre") ~= (missing ~= nil) then return nil end
+		return { state = state, missing = missing }
+	end,
+	done = function(c)
+		local parts = {}
+		for _, name in ipairs(HB.TeamMembersInGroup("any")) do
+			local a = c.answers[HB.Norm(name)]
+			local v = verdict(name, a)
+			local text = v == "pre" and ("needs " .. title(a.missing)) or TEXT[v]
+			parts[#parts + 1] = "|cffffff00" .. HB.ShortName(name) .. "|r " .. text
+		end
+		if #parts == 0 then return end
+		HB.print("escort |cffffff00" .. title(c.data) .. "|r: " .. table.concat(parts, ", "))
+	end,
+})
 
--- the window opens when the ask actually goes out; a check that ended meanwhile is not sent
-local function startCheck(id)
-	local group = leading()
-	if not group then return false end
-	seq = seq + 1
-	local c = { epoch = epoch, seq = seq, id = id, at = HB.ServerTime(), group = group, answers = {} }
-	check = c
-	HB.SendGroupChecked("J|?|" .. epoch .. "|" .. seq .. "|" .. id .. "|" .. c.at, nil,
-		function()
-			c.open = true
-			C_Timer.After(WINDOW, function() finish(c) end)
-		end,
-		-- an ask the followers would find too old is not sent
-		function() return check == c and leading() == c.group and HB.ServerTime() - c.at < PAST end,
-		function()
-			if check == c then check = nil end
-			HB.print("escort check: the ask did not go out")
-		end)
-	return true
-end
-
-local function onGroupChanged()
-	if check and leading() ~= check.group then check = nil end
-end
-
-local function onAnswer(sender, e, s, id, state, missing)
-	local c = check
-	if not (c and c.open and e == c.epoch and s == c.seq and id == c.id and HB.TeamMemberHere(sender)) then return end
-	if leading() ~= c.group then
-		check = nil
-		return
-	end
-	if not STATES[state] or (state == "pre") ~= (missing ~= nil) then return end
-	local key = HB.Norm(sender)
-	if not c.answers[key] then c.answers[key] = { state = state, missing = missing } end
-end
-
-local function onMessage(sender, msg, channel)
-	local e, s, id, at = msg:match("^J|%?|(%d+)|(%d+)|(%d+)|(%d+)$")
-	if e then
-		e, s, id, at = wire(e), wire(s), wire(id), wire(at)
-		if e and s and id and at and id > 0 then onAsk(sender, e, s, id, at, channel) end
-		return
-	end
-	if channel ~= "WHISPER" then return end
-	local rest
-	e, s, id, rest = msg:match("^J|(%d+)|(%d+)|(%d+)|(.+)$")
-	if not e then return end
-	local state, missing = rest:match("^(%a+)|(%d+)$")
-	if not state then state = rest:match("^(%a+)$") end
-	e, s, id = wire(e), wire(s), wire(id)
-	if missing then
-		missing = wire(missing)
-		if not missing then return end
-	end
-	if e and s and id and state then onAnswer(sender, e, s, id, state, missing) end
-end
+local function startCheck(id) return ask.Ask(tostring(id), id) ~= false end
 
 -- the leader opens an NPC's offer of a quest that starts for the whole group
 local function onQuestDetail()
@@ -192,10 +126,7 @@ local function escortWord(arg)
 end
 
 function M:OnEnable()
-	epoch = HB.LoginEpoch("escortEpoch")
-	self:RegisterComm("J", onMessage)
+	ask.Enable(self)
 	self:RegisterEvent("QUEST_DETAIL", onQuestDetail)
-	self:RegisterEvent("GROUP_ROSTER_UPDATE", onGroupChanged)
-	self:RegisterEvent("PARTY_LEADER_CHANGED", onGroupChanged)
 	self:RegisterSlash("escort", escortWord, "<questID> - ask the followers whether they are on the step for this escort")
 end

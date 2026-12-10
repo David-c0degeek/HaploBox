@@ -433,6 +433,26 @@ function T.Breadcrumbs(ids)
 	return c and listable(ids, c, false) or {}
 end
 
+-- whether the quest was turned in: true, false, or nil when the game does not say; a
+-- quest turned in this session counts at once (the game may flag it a moment later)
+function T.TurnedIn(questID) return doneState(questID) end
+
+-- Whether this toon can never take the quest, for reasons playing does not change: its
+-- race, class or faction, too high a level, or the other quest of an exclusive pair taken
+-- or turned in. A missing quest before it or too low a level is not such a reason. nil
+-- when not known.
+function T.CannotTake(questID)
+	local c = me()
+	local b = c and HB.QuestDB.Basics(questID)
+	local g = b and HB.QuestDB.Gates(questID)
+	if not g then return nil end
+	if not basicsAllow(b, c) or (b.requiredMaxLevel ~= 0 and c.level > b.requiredMaxLevel) then return true end
+	for _, id in ipairs(g.exclusiveTo) do
+		if inLog[id] or done(id) then return true end
+	end
+	return false
+end
+
 -- the quest's title, or "quest <id>"
 function T.Title(questID)
 	return HB.Readable(HB.Call(C_QuestLog.GetTitleForQuestID, questID), "string") or ("quest " .. questID)
