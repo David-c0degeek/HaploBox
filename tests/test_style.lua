@@ -99,6 +99,18 @@ test("one screen pixel and a one-pixel border", function()
 	W.screenH = nil
 end)
 
+test("a thick border drawn fainter on a small window is solid again as a plain border", function()
+	login({}, standardTeam("Haplo"))
+	W.screenH = 348
+	local f = CreateFrame("Frame", nil, UIParent)
+	f.scale = 0.65
+	HB.Style.Border(f, nil, nil, 2)
+	eq(f.hbBorder.top.alpha < 1, true, "fainter")
+	HB.Style.Border(f)
+	eq(f.hbBorder.top.alpha, 1, "solid")
+	W.screenH = nil
+end)
+
 test("a window size change sizes every border and inset again; a guarded border is skipped while its guard says no", function()
 	login({}, standardTeam("Haplo"))
 	W.screenH = 1440

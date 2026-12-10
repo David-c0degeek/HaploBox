@@ -204,6 +204,37 @@ test("hiding a game frame asked for in combat with Edit Mode open waits for both
 	EditModeManagerFrame = nil
 end)
 
+test("a parked frame whose redraw parks other frames does not break the parking after combat", function()
+	start()
+	W.combat = true
+	local later, made = {}, 0
+	for i = 1, 30 do
+		HB.Kit.ParkBlizzard(CreateFrame("Frame", nil, UIParent), function() return true end, function()
+			made = made + 1
+			local g = CreateFrame("Frame", nil, UIParent)
+			later[#later + 1] = g
+			HB.Kit.ParkBlizzard(g, function() return true end)
+		end)
+	end
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(made, 30, "every waiting frame parked")
+	for _, g in ipairs(later) do eq(HB.Kit.IsParked(g), true, "and the frames its redraw parked") end
+end)
+
+test("a newer wait for the same key, made while parking after combat, runs instead of the older one", function()
+	start()
+	W.combat = true
+	local ran = {}
+	HB.Kit.WhenSafe("probe", function() ran[#ran + 1] = "old" end)
+	HB.Kit.ParkBlizzard(CreateFrame("Frame", nil, UIParent), function() return true end, function()
+		HB.Kit.WhenSafe("probe", function() ran[#ran + 1] = "new" end)
+	end)
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(table.concat(ran, ","), "new", "only the newest")
+end)
+
 test("unlock mode shows every frame, also with no unit and switched off, and saves its place", function()
 	start({ ufFocus = false }, { target = "Boar" })
 	HB.Unlock.Open()
@@ -301,8 +332,11 @@ test("a UI scale or window size change after login sizes the border, shadow and 
 	start(nil, { target = "Boar" })
 	local f = HaploBoxPlayerFrame
 	-- border: the width in frame units; spread: the shadow's whole width
-	local function check(border, rings, spread, what)
+	local function check(border, rings, spread, what, strength)
+		strength = strength or { 1, 1 }
 		near(f.hbBorder.top.height, border, what .. ": border")
+		near(f.hbBorder.top.alpha, strength[1], what .. ": border strength")
+		near(f.hbShadow[1].top.color[4], 0.55 * strength[2], what .. ": first shadow ring strength")
 		near(f.portrait.frame.width, 46 - 2 * border, what .. ": the portrait inside it")
 		near(f.power.point[5], border, what .. ": the power bar inside the border")
 		local shown = 0
@@ -314,7 +348,9 @@ test("a UI scale or window size change after login sizes the border, shadow and 
 	check(768 / 348, 1, 768 / 348, "made at scale 1")
 	f.scale = 0.65
 	fire("UI_SCALE_CHANGED")
-	check(small, 1, small, "the UI scale applied: never under one screen pixel")
+	-- one pixel is wider than the line should be: drawn fainter instead
+	local faint = { 2 * 348 * 0.65 / 1440, 4 * 348 * 0.65 / 1440 }
+	check(small, 1, small, "the UI scale applied: never under one screen pixel", faint)
 	W.screenH = 1392
 	W.combat = true
 	fire("DISPLAY_SIZE_CHANGED")
@@ -325,7 +361,7 @@ test("a UI scale or window size change after login sizes the border, shadow and 
 	check(768 / 1392 * 2, 4, 768 / 1392 * 4, "the big window, after combat")
 	W.screenH = 348
 	fire("DISPLAY_SIZE_CHANGED")
-	check(small, 1, small, "back in the small window: the other rings hidden")
+	check(small, 1, small, "back in the small window: the other rings hidden", faint)
 	W.screenH = nil
 end)
 

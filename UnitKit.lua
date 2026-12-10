@@ -632,12 +632,18 @@ end
 
 local function flush()
 	if InCombatLockdown() or editModeOpen() then return end   -- both are checked again
-	for f, still in pairs(waiting) do
-		if still == true or still() then hideNow(f) end
+	-- by a list of the frames: what they run may hide or park another frame (a new key) or
+	-- replace a waiting one (taken out here, so it is not run twice)
+	local function each(t, fn)
+		local keys = {}
+		for f in pairs(t) do keys[#keys + 1] = f end
+		for _, f in ipairs(keys) do
+			local v = t[f]
+			if v ~= nil then t[f] = nil fn(f, v) end
+		end
 	end
-	wipe(waiting)
-	for f, p in pairs(parks) do parkNow(f, p.want(), p.changed) end
-	wipe(parks)
+	each(waiting, function(f, still) if still == true or still() then hideNow(f) end end)
+	each(parks, function(f, p) parkNow(f, p.want(), p.changed) end)
 	local run = pending
 	pending = {}
 	for _, fn in pairs(run) do fn() end

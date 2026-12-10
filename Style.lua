@@ -109,11 +109,15 @@ function S.Lines(n)
 end
 
 -- The width of a line of n pixels (as on a 1440-line screen, S.Lines) in frame's units:
--- it shrinks with the UI scale like the rest of the frame, but never below one screen pixel
+-- it shrinks with the UI scale like the rest of the frame, but never below one screen
+-- pixel. Second value: the line's strength (alpha), below 1 where that one pixel is wider
+-- than the line should be (a small window), so the line looks thinner instead of thicker.
 function S.Thick(frame, n)
 	local _, h = GetPhysicalScreenSize()
-	if type(h) ~= "number" or h <= 0 then return n end
-	return math.max(768 / h * S.Lines(n), S.Pixel(frame))
+	if type(h) ~= "number" or h <= 0 then return n, 1 end
+	local scaled, px = 768 / h * S.Lines(n), S.Pixel(frame)
+	if px <= scaled then return scaled, 1 end
+	return px, math.min(1, n * 768 / REF_LINES / px)
 end
 
 -- frames whose border or shadow is sized again when the screen's pixels change
@@ -124,7 +128,8 @@ local shadowed = setmetatable({}, { __mode = "k" })
 -- needed, the others hidden), together S.Thick wide, fading out
 local function layShadow(frame)
 	local rings, n = frame.hbShadow, S.Lines(frame.hbShadowSize)
-	local px = S.Thick(frame, frame.hbShadowSize) / n
+	local spread, strength = S.Thick(frame, frame.hbShadowSize)
+	local px = spread / n
 	for i = 1, n do
 		local ring = rings[i]
 		if not ring then
@@ -138,7 +143,7 @@ local function layShadow(frame)
 			rings[i] = ring
 		end
 		local o = i * px
-		for _, t in pairs(ring) do t:ClearAllPoints() t:SetColorTexture(0, 0, 0, 0.55 * (1 - (i - 1) / n)) end
+		for _, t in pairs(ring) do t:ClearAllPoints() t:SetColorTexture(0, 0, 0, 0.55 * strength * (1 - (i - 1) / n)) end
 		ring.top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -o, o - px)
 		ring.top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", o, o - px)
 		ring.top:SetHeight(px)
@@ -241,7 +246,13 @@ end
 -- the edges of a border for the pixels now
 local function sizeBorder(frame)
 	local b = frame.hbBorder
-	local px = b.thick and S.Thick(frame, b.thick) or S.Pixel(frame)
+	local px = S.Pixel(frame)
+	if b.thick or b.strength then
+		local strength = 1
+		if b.thick then px, strength = S.Thick(frame, b.thick) end
+		for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetAlpha(strength) end
+		b.strength = b.thick and strength or nil
+	end
 	b.top:ClearAllPoints() b.top:SetPoint("TOPLEFT") b.top:SetPoint("TOPRIGHT") b.top:SetHeight(px)
 	b.bottom:ClearAllPoints() b.bottom:SetPoint("BOTTOMLEFT") b.bottom:SetPoint("BOTTOMRIGHT") b.bottom:SetHeight(px)
 	b.left:ClearAllPoints() b.left:SetPoint("TOPLEFT") b.left:SetPoint("BOTTOMLEFT") b.left:SetWidth(px)
