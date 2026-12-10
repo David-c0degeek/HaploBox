@@ -199,6 +199,83 @@ test("no steps left: the guide's pin goes; the same step coming back gets it aga
 	eq(W.waypoint.position.x, 0.52, "the pin again")
 end)
 
+-- the tracker's shown lines
+local function tracker()
+	local out = {}
+	for _, b in ipairs(HB.Test.QuestTrackerLines()) do out[#out + 1] = b.text.text end
+	return out
+end
+local function skipButton() return HB.Test.QuestTracker().skip end
+
+test("the tracker shows the guide: the current step with Skip, then the next three", function()
+	start({ { id = 1, name = "Lost Pages", questLevel = 10, givers = at(52, 50) },
+		{ id = 2, name = "Bear Hides", questLevel = 10, givers = at(53, 50) },
+		{ id = 3, questLevel = 10, givers = at(60, 50) }, { id = 4, questLevel = 10, givers = at(65, 50) },
+		{ id = 5, questLevel = 10, givers = at(70, 50) }, { id = 6, questLevel = 10, givers = at(75, 50) } })
+	advance(1)
+	eq(table.concat(tracker(), ";"), "Guide;Take: Lost Pages, Bear Hides;  Take: Quest 3;  Take: Quest 4;  Take: Quest 5",
+		"a run names both quests; only three next")
+	eq(HB.Test.QuestTracker():IsShown(), true, "shown with nothing watched")
+	eq(skipButton():IsShown(), true, "Skip")
+	eq(skipButton().step.id, "accept:1,2", "for the current step")
+	local row = HB.Test.QuestTrackerLines()[2]
+	eq(row:GetWidth() + 4 + skipButton():GetWidth(), HB.Test.QuestTracker().content:GetWidth(), "the row ends where Skip starts: no shared click area")
+	eq(row.text:GetWidth(), row:GetWidth(), "the text fits the row")
+end)
+
+test("Skip drops the step's quests for this character, also after a reload; /hb guide unskip brings them back", function()
+	start({ { id = 1, questLevel = 10, givers = at(52, 50) }, { id = 2, questLevel = 10, givers = at(53, 50) },
+		{ id = 3, questLevel = 10, givers = at(60, 50) } })
+	advance(1)
+	skipButton().scripts.OnClick(skipButton())
+	advance(1)
+	eq(steps(), "accept:3", "both quests of the run skipped")
+	eq(W.waypoint.position.x, 0.6, "the arrow on the new step")
+	eq(tracker()[2], "Take: Quest 3", "the tracker follows")
+	reloadUI(1)
+	advance(1)
+	eq(steps(), "accept:3", "kept after a reload")
+	SlashCmdList.HAPLOBOX("guide unskip")
+	advance(1)
+	eq(steps(), "accept:1,2;accept:3", "back")
+end)
+
+test("a skipped quest leaves its run; the rest of the run stays", function()
+	start({ { id = 1, questLevel = 10, givers = at(52, 50) }, { id = 2, name = "Bear Hides", questLevel = 10, givers = at(53, 50) } },
+		{ before = function() HaploBoxCharDB = { guideSkips = { ["accept:1"] = true } } end })
+	eq(steps(), "accept:2", "")
+	eq(HB.Guide.Current().titles[1], "Bear Hides", "")
+end)
+
+test("a guide line used again for a watched quest has its full width, its click and no Skip", function()
+	start({ logRow(33), { id = 1, questLevel = 10, givers = at(52, 50) } },
+		{ log = { { title = "Wolves", id = 33, objs = { { 3, 10 } } } }, before = function() W.watched = { 33 } end })
+	advance(1)
+	eq(tracker()[2], "Take: Quest 1", "")
+	local narrow = HB.Test.QuestTrackerLines()[2].text.width
+	skipButton().scripts.OnClick(skipButton())
+	advance(1)
+	eq(tracker()[2], "Do: Wolves", "")
+	skipButton().scripts.OnClick(skipButton())
+	advance(1)
+	eq(steps(), "", "every step skipped")
+	eq(tracker()[1], "Wolves", "the watched quest")
+	local lines = HB.Test.QuestTrackerLines()
+	eq(lines[2].text.width > narrow, true, "the full width again")
+	eq(lines[2]:GetWidth(), HB.Test.QuestTracker().content:GetWidth(), "the row too")
+	eq(skipButton():IsShown(), false, "no Skip")
+	W.superTracked = 0
+	lines[1].scripts.OnClick(lines[1], "LeftButton")
+	eq(W.superTracked, 33, "a click points the arrow at the quest")
+end)
+
+test("no guide section with the guides part off", function()
+	start({ logRow(33), { id = 1, questLevel = 10, givers = at(52, 50) } },
+		{ off = true, log = { { title = "Wolves", id = 33 } }, before = function() W.watched = { 33 } end })
+	advance(1)
+	eq(tracker()[1], "Wolves", "only the watched quest")
+end)
+
 test("with Zygor loaded the steps are worked out but the arrow is not touched; it says so once", function()
 	start({ { id = 1, questLevel = 10, givers = at(52, 50) }, { id = 2, questLevel = 10, givers = at(60, 50) } },
 		{ before = function() W.addonsLoaded = { ZygorGuidesViewerForever = true } end })

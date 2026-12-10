@@ -55,6 +55,7 @@ local function runs(list, same)
 		end
 		if into then
 			into.quests[#into.quests + 1] = s.quests[1]
+			into.titles[#into.titles + 1] = s.titles[1]
 			into.level = math.min(into.level, s.level)
 		else
 			out[#out + 1] = s
@@ -118,8 +119,16 @@ local function order(list, map, x, y)
 end
 
 local function step(kind, id, title, level, place)
-	return { kind = kind, quests = { id }, questID = id, title = title, level = level, place = place }
+	return { kind = kind, quests = { id }, titles = { title }, questID = id, title = title, level = level, place = place }
 end
+
+-- skips are kept per character, per quest and kind ("accept:47"): a run's ID changes with
+-- its members, a quest's skip does not
+local function skips()
+	HaploBoxCharDB.guideSkips = HaploBoxCharDB.guideSkips or {}
+	return HaploBoxCharDB.guideSkips
+end
+local function skipped(kind, id) return skips()[kind .. ":" .. id] == true end
 
 local function workOut()
 	local T = HB.QuestTargets
@@ -128,15 +137,16 @@ local function workOut()
 	local map, x, y = HB.Kit.PlayerMapPosition()
 	local accepts, dos, turnIns = {}, {}, {}
 	for _, q in ipairs(T.Givers({ kind = "range", min = level - BELOW, max = level + ABOVE })) do
-		if not q.repeatable and q.requiredLevel <= level then
+		if not q.repeatable and q.requiredLevel <= level and not skipped("accept", q.questID) then
 			accepts[#accepts + 1] = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, x, y))
 		end
 	end
 	for _, q in ipairs(T.Quests()) do
 		local id = q.questID
-		if q.complete then
+		local kind = q.complete and "turnin" or "do"
+		if not skipped(kind, id) and kind == "turnin" then
 			turnIns[#turnIns + 1] = step("turnin", id, T.Title(id), questLevel(id, level), nearest(q.turnIns, map, x, y))
-		else
+		elseif not skipped(kind, id) then
 			local places = {}
 			for _, rec in ipairs(q.records) do
 				for _, p in ipairs(rec.places) do places[#places + 1] = p end
@@ -245,14 +255,32 @@ local function build()
 	for _, q in ipairs(head and head.quests or {}) do lastQuests[q] = true end
 end
 
+local function rebuild()
+	build()
+	HB.Notify("GuideChanged")
+end
+
 -- The steps, in order: { id ("accept:47,60", "do:12", "turnin:12,13"), kind, quests,
--- questID (the first), title, level, place ({ map, x, y } in 0-1 units; nil: none) }.
+-- titles (one per quest), questID and title (the first), level, place ({ map, x, y } in
+-- 0-1 units; nil: none) }. Callback "GuideChanged" after they are worked out.
 function G.Steps() return steps end
 
 -- the step to do now, or nil
 function G.Current() return steps[1] end
 
+-- skip a step for this character: each of its quests, for this kind of step
+function G.Skip(s)
+	for _, id in ipairs(s.quests) do skips()[s.kind .. ":" .. id] = true end
+	rebuild()
+end
+
 function M:OnEnable()
-	self:RegisterEvent("ZONE_CHANGED_NEW_AREA", build)
-	HB.QuestTargets.Use(build)
+	self:RegisterEvent("ZONE_CHANGED_NEW_AREA", rebuild)
+	self:RegisterSlash("guide", function(rest)
+		if rest ~= "unskip" then HB.print("|cffffff00/hb guide unskip|r brings back every step you skipped") return end
+		HaploBoxCharDB.guideSkips = nil
+		rebuild()
+		HB.print("guide: every skipped step is back")
+	end, "unskip - bring back the guide steps you skipped")
+	HB.QuestTargets.Use(rebuild)
 end

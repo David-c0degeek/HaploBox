@@ -1,5 +1,6 @@
--- HaploBox's quest tracker (setting teamTracker): the watched quests, their objectives
--- and each follower's progress, in the Main view of the leader (or a toon alone).
+-- HaploBox's quest tracker (setting teamTracker): the guide's current and next steps
+-- (with the guides part on), the watched quests, their objectives and each follower's
+-- progress, in the Main view of the leader (or a toon alone).
 -- Hides Blizzard's quest tracker while it shows, or always (setting hideQuestTracker).
 -- It moves by a drag on its header, and its close button or /hb tracker switches it off
 -- and on.
@@ -63,7 +64,9 @@ end
 local setShown   -- HaploBox's tracker on or off (below)
 local WIDTH, LINE, PAD, MAX_H, HEADER = 250, 14, 6, 420, 16
 local TEXT_W = WIDTH - 2 * PAD - 10
-local GREY, GREEN, YELLOW = { 0.6, 0.6, 0.6 }, { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }
+local GREY, GREEN, YELLOW, BLUE = { 0.6, 0.6, 0.6 }, { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 0.5, 0.8, 1 }
+local SKIP_W, GUIDE_NEXT = 34, 3
+local STEP_TEXT = { accept = "Take", ["do"] = "Do", turnin = "Hand in" }
 local frame
 local lines = {}   -- pooled line buttons of the list
 
@@ -128,24 +131,49 @@ local function shown()
 	return M.enabled and HB.db.teamTracker and HB.ShownOn("trackerShowOn", mainRule)
 end
 
+-- the guide's steps, when the guides part is on
+local function guideSteps()
+	local g = HB.GetModule("guides")
+	return g and g.enabled and HB.Guide.Steps() or {}
+end
+
 local function draw()
 	if not frame then return end
 	local ids = shown() and watched() or {}
-	if #ids == 0 then frame:Hide() return end
+	local guide = shown() and guideSteps() or {}
+	frame.skip:Hide()
+	if #ids == 0 and #guide == 0 then frame:Hide() return end
 	local n, y = 0, 0
-	local function add(text, colour, questID, indent)
+	-- narrow: room for the Skip button right of the line
+	local function add(text, colour, questID, indent, narrow)
 		n = n + 1
 		local b = line(n)
 		b.questID = questID
+		local w = narrow and TEXT_W - SKIP_W - 4 or TEXT_W
+		b.text:SetWidth(w)
 		b.text:SetText((indent and "  " or "") .. text)
 		b.text:SetTextColor(unpack(colour))
 		local h = math.max(LINE, math.ceil(b.text:GetStringHeight() or 0) + 2)
-		b:SetSize(TEXT_W, h)
+		b:SetSize(w, h)   -- narrowed, the row's click area ends where Skip starts
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", 0, -y)
 		b.top = y
 		y = y + h
 		b:Show()
+		return b
+	end
+	-- the guide: the current step with Skip, then the next few
+	if #guide > 0 then add("Guide", BLUE) end
+	for i = 1, math.min(#guide, 1 + GUIDE_NEXT) do
+		local s = guide[i]
+		local inLog = s.kind ~= "accept" and s.questID or nil
+		local b = add(STEP_TEXT[s.kind] .. ": " .. table.concat(s.titles, ", "), i == 1 and YELLOW or GREY, inLog, i > 1, i == 1)
+		if i == 1 then
+			frame.skip.step = s
+			frame.skip:ClearAllPoints()
+			frame.skip:SetPoint("TOPRIGHT", frame.content, "TOPRIGHT", 0, -b.top)
+			frame.skip:Show()
+		end
 	end
 	-- the team's progress needs the team quest reports part
 	local reports = HB.GetModule("teamquests")
@@ -210,6 +238,9 @@ local function buildFrame()
 	frame.content = CreateFrame("Frame", nil, frame.scroll)
 	frame.content:SetSize(TEXT_W, 1)
 	frame.scroll:SetScrollChild(frame.content)
+	frame.skip = HB.UI.Button(frame.content, "Skip", SKIP_W, LINE)
+	frame.skip:SetScript("OnClick", function(self) if self.step then HB.Guide.Skip(self.step) end end)
+	frame.skip:Hide()
 	frame:Hide()
 	HB.Unlock.PlaceWindow(frame)
 	HB.Unlock.Register("questtracker", HB.Unlock.CornerElement("Quest tracker", "questTrackerPos", function() return frame end))
@@ -252,6 +283,7 @@ function M:OnEnable()
 		self:RegisterEvent(e, update)
 	end
 	self:RegisterCallback("TeamQuestsChanged", update)
+	self:RegisterCallback("GuideChanged", update)
 	self:RegisterCallback("MainViewChanged", update)
 	buildFrame()
 	update()
