@@ -1,21 +1,24 @@
 -- The game's own interface settings, the same on every character: one Edit Mode layout
--- by name, the red error text hidden (a few errors that matter still shown), tooltips
--- at the mouse and the farthest camera. Each has its own switch.
+-- by name, the red error text hidden (a few errors that matter still shown), the
+-- spoken errors silenced, tooltips at the mouse and the farthest camera. Each has its
+-- own switch.
 -- The layout is switched only with the game's C function, out of combat, once per
 -- login and when its name changes, so a layout picked in Edit Mode afterwards stays.
 local HB = HaploBox
 
 local M = HB.NewModule("interface", {
 	title = "Interface and camera",
-	help = "The game's own settings the same on every toon: Edit Mode layout, error text, tooltips, camera.",
+	help = "The game's own settings the same on every toon: Edit Mode layout, error text and voice, tooltips, camera.",
 	default = false,
-	defaults = { uiLayout = "", hideErrors = true, tipAnchor = "game", cameraFar = true },
+	defaults = { uiLayout = "", hideErrors = true, errorSpeech = true, tipAnchor = "game", cameraFar = true },
 	options = {
 		system = {
 			{ "uiLayout", "text", "Edit Mode layout to use (its name)",
 				help = "Switched on at login and when you change this name. Empty: each character keeps its own. The layout must exist on the character (an account layout on its account)." },
 			{ "hideErrors", "toggle", "Hide the game's red error text",
 				help = "\"Not enough mana\", \"Out of range\" and the like. Inventory full and quest log full still show." },
+			{ "errorSpeech", "toggle", "Silence spoken errors",
+				help = "Your character no longer says \"Not enough mana\", \"I can't see my target\" and the like. Off: the game's default back." },
 			{ "tipAnchor", "cycle", "Tooltips", choices = { "game", "mouse" },
 				text = { game = "at the game's place", mouse = "at the mouse" },
 				help = "Where the game puts a tooltip that has no place of its own (people, objects, most frames)." },
@@ -26,6 +29,7 @@ local M = HB.NewModule("interface", {
 
 local CAMERA = "cameraDistanceMaxZoomFactor"
 local CAMERA_FAR = "2.6"
+local SPEECH = "Sound_EnableErrorSpeech"
 -- errors still shown with the red text hidden
 local KEEP = { "ERR_INV_FULL", "ERR_QUEST_LOG_FULL" }
 
@@ -83,15 +87,21 @@ local function applyCamera(changed)
 	HB.HoldCVar(CAMERA, HB.db.cameraFar and CAMERA_FAR or nil, changed)
 end
 
+-- the voice silenced while on; switched off, the game's default once
+local function applySpeech(changed)
+	HB.HoldCVar(SPEECH, HB.db.errorSpeech and "0" or nil, changed)
+end
+
 local function update(key)
 	if key == "uiLayout" then applyLayout()
 	elseif key == "hideErrors" then applyErrors()
+	elseif key == "errorSpeech" then applySpeech(true)
 	elseif key == "cameraFar" then applyCamera(true) end
 end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key)
-		if key == "uiLayout" or key == "hideErrors" or key == "cameraFar" then update(key) end
+		if key == "uiLayout" or key == "hideErrors" or key == "errorSpeech" or key == "cameraFar" then update(key) end
 	end)
 	-- the layouts arrive with their first update at login; later updates (the
 	-- player's own switch among them) are left alone
@@ -105,5 +115,6 @@ function M:OnEnable()
 	if GameTooltip_SetDefaultAnchor then hooksecurefunc("GameTooltip_SetDefaultAnchor", onDefaultAnchor) end
 	-- a setting changed, also by a profile switch
 	applyErrors()
+	applySpeech(false)
 	applyCamera(false)
 end

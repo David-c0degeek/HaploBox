@@ -20,7 +20,10 @@ local function start(db, opts)
 	}
 	ERR_INV_FULL, ERR_QUEST_LOG_FULL = "Inventory is full.", "Your quest log is full."
 	C_CVar.SetCVar = function(k, v) W.cvarSet[k] = v end
-	C_CVar.GetCVarDefault = function(k) if k == "cameraDistanceMaxZoomFactor" then return "1.9" end end
+	C_CVar.GetCVarDefault = function(k)
+		if k == "cameraDistanceMaxZoomFactor" then return "1.9" end
+		if k == "Sound_EnableErrorSpeech" then return "1" end
+	end
 	GameTooltip = CreateFrame("GameTooltip", "GameTooltip")
 	GameTooltip.SetOwner = function(self, owner, anchor) self.owner, self.anchor = owner, anchor end
 	GameTooltip_SetDefaultAnchor = function(tip, parent) tip:SetOwner(parent, "ANCHOR_NONE") end
@@ -36,9 +39,10 @@ test("interface: off by default, nothing touched, also when its settings change"
 	HB.SetOption("hideErrors", false)
 	HB.SetOption("hideErrors", true)
 	HB.SetOption("cameraFar", false)
+	HB.SetOption("errorSpeech", false)
 	eq(#W.switched, 0, "no layout switched")
 	eq(W.errorsOn, true, "error text left")
-	eq(next(W.cvarSet), nil, "no camera change")
+	eq(next(W.cvarSet), nil, "no camera or voice change")
 end)
 
 test("interface: a profile switch with the same settings leaves the player's pick and the camera", function()
@@ -143,6 +147,19 @@ test("interface: farthest camera on, the game's default back when switched off",
 	eq(W.cvarSet.cameraDistanceMaxZoomFactor, "2.6", "farthest")
 	HB.SetOption("cameraFar", false)
 	eq(W.cvarSet.cameraDistanceMaxZoomFactor, "1.9", "the game's default")
+end)
+
+test("interface: spoken errors silenced, the red text on its own switch, the game's default back when off", function()
+	start({ hideErrors = false })
+	eq(W.cvarSet.Sound_EnableErrorSpeech, "0", "silenced")
+	eq(W.errorsOn, true, "the red text still shows")
+	HB.SetOption("errorSpeech", false)
+	eq(W.cvarSet.Sound_EnableErrorSpeech, "1", "the game's default")
+end)
+
+test("interface: spoken errors off at login leave the player's own setting", function()
+	start({ errorSpeech = false })
+	eq(W.cvarSet.Sound_EnableErrorSpeech, nil, "not touched")
 end)
 
 test("interface: camera off at login leaves the player's own distance", function()
