@@ -49,10 +49,8 @@ local copies = {}      -- chat frame -> its copy button
 local hooked = {}      -- chat frames whose OnShow is post-hooked
 local fading = {}      -- chat frame -> the game's fading before HaploBox changed it
 local arrows = {}      -- edit box -> the game's Alt-arrow mode before HaploBox changed it
-local parents = {}     -- a put-away button -> its parent
 local sticky = {}      -- chat type -> the game's sticky value
 local tabFonts = {}    -- tab text -> the game's font object before HaploBox's font
-local hidden          -- the parent of put-away buttons, made when first needed
 local copyWindow
 
 -- blizzard: chat-frames
@@ -216,19 +214,11 @@ local function look(f, name, on)
 	scrollLook(f, on)
 end
 
+-- parked once per switch-on: a parent another UI gives it later stands across refreshes
+-- blizzard: chat-frames
 local function putAway(b, on)
-	if not b then return end
-	if on and not parents[b] then
-		if not hidden then
-			hidden = CreateFrame("Frame")
-			hidden:Hide()
-		end
-		parents[b] = b:GetParent() or UIParent
-		b:SetParent(hidden)
-	elseif not on and parents[b] then
-		b:SetParent(parents[b])
-		parents[b] = nil
-	end
+	if not b or (on and HB.Kit.IsParked(b)) then return end
+	HB.Kit.ParkBlizzard(b, function() return HB.db.chatButtons == true end)
 end
 
 -- ---------------------------------------------------------------- tools

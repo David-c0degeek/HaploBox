@@ -133,6 +133,25 @@ test("the chat buttons are put away and come back", function()
 	eq(real(ChatFrame1).buttonFrame:GetParent(), real(ChatFrame1), "back on its window")
 end)
 
+test("a chat button another UI takes after it was put away stays there across chat refreshes", function()
+	start()
+	local other = CreateFrame("Frame", nil, UIParent)
+	ChatFrameMenuButton:SetParent(other)
+	fire("UPDATE_CHAT_WINDOWS")
+	eq(ChatFrameMenuButton:GetParent(), other, "a refresh leaves the other parent")
+	HB.SetOption("chatButtons", false)
+	eq(ChatFrameMenuButton:GetParent(), other, "switched off: not pulled back either")
+end)
+
+test("in combat the chat buttons wait until combat ends", function()
+	W.combat = true
+	start()
+	eq(ChatFrameMenuButton:GetParent(), UIParent, "not in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(ChatFrameMenuButton:GetParent() ~= UIParent, true, "put away after combat")
+end)
+
 test("tools: no fade, arrow keys, not sticky, each switched back to the game's", function()
 	start(nil, { altArrows = false })
 	eq(real(ChatFrame1).fade, false, "no fade")

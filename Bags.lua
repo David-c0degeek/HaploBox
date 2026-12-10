@@ -11,7 +11,7 @@
 --     template's own code; HaploBox never calls an item action itself.
 --   * Live bank slots are the game's own CamelotBankItemButtonTemplate (Init with the
 --     bank type, tab and slot), whose right-click takes the item out of the bank.
---   * Blizzard's bag frames are moved under a hidden frame, never replaced; HaploBox's
+--   * Blizzard's bag frames are parked under the hidden frame (Kit.ParkBlizzard), never replaced; HaploBox's
 --     window follows the game's own open state (IsBagOpen) after every open or close.
 --     Blizzard's bank frame stays shown under a tiny frame, since the bag template
 --     reads BankFrame:IsShown() to deposit; a button gives it back for the visit.
@@ -64,7 +64,7 @@ local function numSlots(bag) return HB.ContainerSlots(bag) or 0 end
 local windows = {}      -- id -> window
 local bankOpen = false  -- the game's bank interaction
 local blizzardBank = false   -- the player asked for Blizzard's bank this visit
-local hidden, tiny
+local tiny
 
 local myKey = HB.CharKey
 
@@ -974,8 +974,6 @@ function M:OnEnable()
 		HB.print("bag window: this client has no item buttons for it; the game's bags stay")
 		return
 	end
-	hidden = CreateFrame("Frame", nil, UIParent)
-	hidden:Hide()
 	tiny = CreateFrame("Frame", nil, UIParent)
 	tiny:SetScale(0.001)
 	tiny:SetAlpha(0)
@@ -1027,7 +1025,7 @@ function M:OnEnable()
 	end
 	-- blizzard: bag-frames
 	for _, f in ipairs(blizzardBagFrames()) do
-		f:SetParent(hidden)
+		HB.Kit.ParkBlizzard(f, function() return true end)
 		hooksecurefunc(f, "Show", queueSync)
 		hooksecurefunc(f, "Hide", queueSync)
 	end

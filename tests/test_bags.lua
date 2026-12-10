@@ -104,6 +104,7 @@ test("opening the bags shows the window with the game's own item buttons", funct
 	W.sizes = { [0] = 4, [1] = 2 }
 	forever()
 	assert(ContainerFrame1:GetParent() ~= UIParent, "Blizzard's bag frame moved under a hidden frame")
+	eq(HB.Kit.IsParked(ContainerFrame1), true, "parked, as every game frame HaploBox covers")
 	ToggleAllBags()
 	advance(0)
 	local w = HB.Test.BagWindows().Bags

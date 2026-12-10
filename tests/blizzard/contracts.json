@@ -361,7 +361,7 @@
    ]
   },
   "quest-tracker": {
-   "why": "The game's objective tracker is the quest tracker HaploBox styles and moves.",
+   "why": "The game's objective tracker is hidden while HaploBox's tracker is on (or when asked): Hide, and an OnShow hook hides it again; a protected tracker waits for the end of combat. It is shown again when no longer wanted.",
    "symbols": [
     "ObjectiveTrackerFrame"
    ]
