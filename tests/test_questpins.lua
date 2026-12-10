@@ -46,20 +46,38 @@ local QUEST_KEYS = { name = 1, startedBy = 2, finishedBy = 3, requiredLevel = 4,
 local NUMBER_FIELDS = { "requiredLevel", "questLevel", "requiredRaces", "requiredClasses", "nextQuestInChain",
 	"specialFlags", "parentQuest", "breadcrumbForQuestId", "requiredSpell", "requiredSpecialization", "requiredMaxLevel",
 	"availableUntilCompleted", "availableStartingWith", "disabledByQuest", "sourceItemId" }
+-- A row may name its givers (givers: { { spawns, friendly } }, each its own NPC) or a
+-- starting item dropped by an NPC (drop = true) instead of the one giver.
+local STARTER_FIELDS = { id = true, givers = true, drop = true }
 local function giverDB(rows, opts)
 	opts = opts or {}
-	local flags, fields, npcs = {}, {}, {}
+	local flags, fields, npcs, items = {}, {}, {}, {}
 		for i, row in ipairs(rows) do
 			local giver = 9000 + i
+			local here = { [12] = { { 50 + 0.2 * i, 50 } } }
+			local starters = { { giver } }
+			if row.givers then
+				starters[1] = {}
+				for k, def in ipairs(row.givers) do
+					local id = 20000 + i * 100 + k
+					starters[1][k] = id
+					npcs[id] = { name = "Giver " .. i .. "." .. k, spawns = def.spawns or here, friendlyToFaction = def.friendly }
+				end
+			elseif row.drop then
+				starters = { {}, {}, { 7000 + i } }
+				items[7000 + i] = { name = "Letter " .. i, npcDrops = { 9500 + i } }
+				npcs[9500 + i] = { name = "Dropper " .. i, spawns = { [12] = { { 50 + 0.2 * i, 51 } } } }
+			else
+				npcs[giver] = { name = "Giver " .. i, spawns = here }
+			end
 			flags[row.id] = 0
-			local f = { name = row.name or ("Quest " .. row.id), startedBy = { { giver } }, finishedBy = { {} }, objectives = {} }
+			local f = { name = row.name or ("Quest " .. row.id), startedBy = starters, finishedBy = { {} }, objectives = {} }
 			for _, k in ipairs(NUMBER_FIELDS) do f[k] = 0 end
-			for k, v in pairs(row) do if k ~= "id" then f[k] = v end end
+			for k, v in pairs(row) do if not STARTER_FIELDS[k] then f[k] = v end end
 			fields[row.id] = f
-			npcs[giver] = { name = "Giver " .. i, spawns = { [12] = { { 50 + 0.2 * i, 50 } } } }
 		end
 		questieDB(flags, nil, fields, {
-			keys = QUEST_KEYS, races = { [1] = 1, [4] = 8 }, contract = opts.contract, Npc = npcs,
+			keys = QUEST_KEYS, races = { [1] = 1, [4] = 8 }, contract = opts.contract, Npc = npcs, Item = items,
 			zones = { base = "return { [12] = 1429 }", over = "return {}" },
 		})
 end
@@ -497,6 +515,115 @@ test("a tooltip on one of two objectives at the same spot closes when that one i
 	W.wolves.finished = true
 	report("Elya", 3, "#33:0:10/10,2/8#")
 	eq(GameTooltip.shown, false, "the wolf objective is done: closed, not swapped for the pelts")
+	finish()
+end)
+
+-- ---------------------------------------------------------------- quests to take, as Questie
+local function looksOf(id)
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do
+		if p.questPoint and p.questPoint.questID == id then return p.questPoint.look end
+	end
+end
+
+test("quests to take by level: the game's grey, all lower ones, some levels under, a range; grey quests marked", function()
+	startGivers({
+		{ id = 1, questLevel = 10, requiredLevel = 8 },
+		{ id = 2, questLevel = 4 },                       -- under the green range (10 - 5)
+		{ id = 3, questLevel = 13, requiredLevel = 12 },  -- not yet
+		{ id = 4, questLevel = 7 },                       -- required level 0: its own level
+	})
+	eq(offered(), "1,4", "default: the game's grey is the floor")
+	HB.SetOption("questPinLowLevel", "all")
+	eq(offered(), "1,2,4", "all lower ones too")
+	eq(looksOf(2), "grey", "a grey quest has the grey mark")
+	eq(looksOf(1), "available", "a normal one the normal mark")
+	HB.SetOption("questPinLowLevel", "offset")
+	eq(offered(), "1,2,4", "7 levels under mine by default: down to 3")
+	HB.SetOption("questPinLevelOffset", "3")
+	eq(offered(), "1,4", "3 under: down to 7")
+	HB.SetOption("questPinLowLevel", "range")
+	HB.SetOption("questPinMinLevel", "1")
+	HB.SetOption("questPinMaxLevel", "15")
+	eq(offered(), "1,2,3,4", "a range up to 15 shows the one not yet takeable")
+	eq(looksOf(3), "grey", "in grey")
+	HB.SetOption("questPinMinLevel", "5")
+	HB.SetOption("questPinMaxLevel", "9")
+	eq(offered(), "4", "5 to 9: a quest of level 10 is above it, one of 4 below")
+	finish()
+end)
+
+test("quests to take by level: a scaling quest is the toon's level, or its required level when higher", function()
+	startGivers({ { id = 1, questLevel = -1, requiredLevel = 12 }, { id = 2, questLevel = -1, requiredLevel = 3 } })
+	eq(offered(), "2", "at level 10: the one needing 12 waits; the other is level 10")
+	HB.SetOption("questPinLowLevel", "range")
+	HB.SetOption("questPinMinLevel", "11")
+	HB.SetOption("questPinMaxLevel", "15")
+	eq(offered(), "1", "a range 11 to 15 shows the one of level 12")
+	eq(looksOf(1), "grey", "grey: not yet takeable")
+	local pin
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do if p.questPoint.questID == 1 then pin = p end end
+	eq(pin.questPoint.label, "Level 12", "labelled with its level")
+	finish()
+end)
+
+test("quests to take by level: a quest whose parent is in the log shows whatever its level", function()
+	startGivers({ { id = 1, questLevel = 2, parentQuest = 50 }, { id = 2, questLevel = 2 } },
+		{ log = { { title = "Parent", id = 50 } } })
+	eq(offered(), "1", "the child of a logged quest; the other grey one not")
+	finish()
+end)
+
+test("switches for repeatable, PvP, dungeon and raid quests leave out only a known kind, without working the list out again", function()
+	W.questTags = { [3] = 41, [4] = 81, [5] = 62, [7] = "secret" }
+	startGivers({ { id = 1 }, { id = 2, specialFlags = 1 }, { id = 3 }, { id = 4 }, { id = 5 }, { id = 6 }, { id = 7 } })
+	eq(offered(), "1,2,3,4,5,6,7", "all on: all")
+	eq(W.tagReads and W.tagReads[3], nil, "tags not read while every switch is on")
+	local basics = 0
+	local read = HB.QuestDB.Basics
+	HB.QuestDB.Basics = function(...) basics = basics + 1 return read(...) end
+	for _, case in ipairs({ { "questPinRepeatable", "1,3,4,5,6,7" }, { "questPinPvP", "1,2,4,5,6,7" },
+		{ "questPinDungeon", "1,2,3,5,6,7" }, { "questPinRaid", "1,2,3,4,6,7" } }) do
+		HB.SetOption(case[1], false)
+		eq(offered(), case[2], case[1] .. " off")
+		HB.SetOption(case[1], true)
+		eq(offered(), "1,2,3,4,5,6,7", case[1] .. " on again")
+	end
+	eq(basics, 0, "the givers were not worked out again")
+	HB.SetOption("questPinDungeon", false)
+	local before = W.tagReads[4]
+	W.questTags[6] = 81
+	changed()
+	eq(offered(), "1,2,3,5,7", "an untagged quest read again: now known as a dungeon quest; the secret one stays")
+	eq(W.tagReads[4], before, "a known tag is not read again")
+	HB.QuestDB.Basics = read
+	finish()
+end)
+
+test("givers: only those friendly to this toon's faction; an item's dropper gives its quest; places thinned and capped", function()
+	startGivers({
+		{ id = 1, givers = { { friendly = "H" } } },                  -- Horde only: not for an Alliance toon
+		{ id = 2, givers = { { friendly = "AH" } } },
+		{ id = 3, givers = { {} } },                                  -- hostile to both / not known: kept
+		{ id = 4, drop = true },
+		{ id = 5, givers = { { spawns = { [12] = { { 50, 50 }, { 55, 50 } } } } } },    -- 7.5 apart: one
+		{ id = 6, givers = { { spawns = { [12] = { { 50, 50 }, { 70, 50 } } } } } },    -- 30 apart: both
+	})
+	local places = {}
+	for _, g in ipairs(HB.QuestTargets.Givers({ kind = "game" })) do places[g.questID] = g.places end
+	eq(places[1], nil, "the Horde giver is left out")
+	eq(#places[2], 1, "a giver friendly to both stays")
+	eq(#places[3], 1, "one with no faction stays")
+	eq(places[4][1].id, 9504, "the starting item's dropper")
+	eq(#places[5], 1, "two spawns close together: one place")
+	eq(#places[6], 2, "far enough apart: both")
+	finish()
+end)
+
+test("givers: at most 30 places for one quest", function()
+	local many = {}
+	for k = 1, 35 do many[k] = { spawns = { [12] = { { 50, 50 } } } } end
+	startGivers({ { id = 1, givers = many } })
+	eq(#HB.QuestTargets.Givers({ kind = "game" })[1].places, 30, "capped")
 	finish()
 end)
 

@@ -214,6 +214,15 @@ function Q.Spawns(kind, id)
 	return places(spawns)
 end
 
+-- The player factions an NPC is friendly to: "A", "H" or "AH"; nil when neither or not
+-- known.
+function Q.Friendly(npcID)
+	local reader = record(npcID, ENTITY.npc)
+	if not reader then return nil end
+	local ok, v = field(reader, npcID, "friendlyToFaction")
+	if ok and (v == "A" or v == "H" or v == "AH") then return v end
+end
+
 -- givers as { npcs, objects, items } (startedBy), or turn-ins as { npcs, objects }
 -- (finishedBy); nil when not known
 local function people(questID, key, slots)

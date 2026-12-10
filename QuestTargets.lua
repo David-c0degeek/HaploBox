@@ -175,13 +175,40 @@ local function me()
 		trivial = HB.Readable(safe(UnitQuestTrivialLevelRange, "player"), "number") }
 end
 
-local function basicsAllow(b, c)
-	if b.requiredLevel > c.level then return false end
+-- A quest's level L and required level R as Questie takes them: a scaling quest (-1) is
+-- the toon's level, or its required level when that is higher (then both); no level: the
+-- toon's; no required level: L.
+local function levels(b, c)
+	local L, R = b.questLevel, b.requiredLevel
+	if L == -1 then
+		if R > c.level then L = R else L, R = c.level, c.level end
+	elseif L <= 0 then
+		L = c.level
+	end
+	if R <= 0 then R = L end
+	return L, R
+end
+
+-- Questie's level rule for a window { min (nil: none), max, range (a set range) }
+local function levelAllows(b, c, w, parentOn)
+	local L, R = levels(b, c)
+	if parentOn then return true end
 	if b.requiredMaxLevel ~= 0 and c.level > b.requiredMaxLevel then return false end
-	if c.trivial and b.questLevel > 0 and b.questLevel < c.level - c.trivial then return false end
+	if R > w.max then return false end
+	if w.max >= L then return not (w.min and w.min > L) end
+	return not w.range
+end
+
+local function basicsAllow(b, c)
 	if b.requiredRaces ~= 0 and not bit(b.requiredRaces, c.race) then return false end
 	if b.requiredClasses ~= 0 and not bit(b.requiredClasses, c.class) then return false end
 	return true
+end
+
+-- Questie's grey: a quest below the toon's green range, or one it cannot take yet
+local function grey(b, c)
+	local L, R = levels(b, c)
+	return R > c.level or (c.trivial ~= nil and L < c.level - c.trivial)
 end
 
 local function gatesAllow(g, active)
@@ -202,24 +229,77 @@ local function gatesAllow(g, active)
 	return true
 end
 
--- every quest QuestieDB knows that this toon can take now, with its givers' places
-local function workOutGivers()
+-- The level window of a low-level choice (Questie's): "game" from the toon's level less
+-- the game's green range (no lower bound when not known), "all" none, "offset" that many
+-- levels under it, each up to the toon's level; "range" the two levels given.
+local function windowOf(style, c)
+	local kind = style and style.kind
+	if kind == "range" then return { min = style.min, max = style.max, range = true } end
+	if kind == "all" then return { max = c.level } end
+	if kind == "offset" then return { min = c.level - style.offset, max = c.level } end
+	return { min = c.trivial and c.level - c.trivial, max = c.level }
+end
+
+-- a giver's places as Questie draws its starters: per giver and map a spawn only when at
+-- least SPREAD from those kept (across 1.5 times, in 0-100 map units), MOST per quest
+local SPREAD, MOST = 28, 30
+local function thin(list)
+	local out, kept = {}, {}
+	for _, p in ipairs(list) do
+		if #out >= MOST then break end
+		local key = p.kind .. ":" .. p.id .. ":" .. p.map
+		local mine = kept[key] or {}
+		local near = false
+		for _, k in ipairs(mine) do
+			local dx, dy = (p.x - k.x) * 150, (p.y - k.y) * 100
+			if dx * dx + dy * dy < SPREAD * SPREAD then near = true break end
+		end
+		if not near then
+			mine[#mine + 1] = p
+			kept[key] = mine
+			out[#out + 1] = p
+		end
+	end
+	return out
+end
+
+-- the NPCs not friendly only to the other faction (Questie's rule; not known: kept)
+local function friendlyTo(npcs)
+	local mine = HB.Readable(safe(UnitFactionGroup, "player"), "string")
+	local other = mine == "Alliance" and "H" or mine == "Horde" and "A" or nil
+	if not other then return npcs end
+	local out = {}
+	for _, id in ipairs(npcs) do
+		if HB.QuestDB.Friendly(id) ~= other then out[#out + 1] = id end
+	end
+	return out
+end
+
+-- every quest QuestieDB knows that this toon can take in the window, with its givers'
+-- places: NPCs (friendly ones), objects, and the droppers of a starting item
+local function workOutGivers(style)
 	local Q = HB.QuestDB
 	local out = {}
 	local c, ids = me(), Q.QuestIDs()
 	if c and ids then
 		local active = inLog
+		local w = windowOf(style, c)
 		for _, id in ipairs(ids) do
 			if HB.QuestDB.IsID(id) and not active[id] and doneState(id) == false then
 				local b = Q.Basics(id)
 				local g = b and basicsAllow(b, c) and Q.Gates(id)
+				g = g and levelAllows(b, c, w, g.parentQuest ~= 0 and active[g.parentQuest] == true) and g
 				local by = g and gatesAllow(g, active) and Q.Givers(id)
 				if by then
-					local places = placesFor(by.npcs, by.objects, {})
+					local found = placesFor(friendlyTo(by.npcs), by.objects, {})
+					for _, item in ipairs(by.items) do
+						local from = Q.ItemSources(item)
+						if from then placesFor(from.npcs or {}, from.objects or {}, found) end
+					end
+					local places = thin(found)
 					if #places > 0 then
-						local level = b.questLevel > 0 and b.questLevel or b.requiredLevel
-						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = level, places = places,
-							repeatable = bit(g.specialFlags, REPEATABLE) }
+						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = (levels(b, c)), places = places,
+							repeatable = bit(g.specialFlags, REPEATABLE), grey = grey(b, c) }
 					end
 				end
 			end
@@ -261,12 +341,20 @@ end
 -- places ({ map, x, y, kind, id }) }; turnIns: places.
 function T.Quests() return quests end
 
--- The quests this toon can take now (QuestieDB's level, race, class and quest gates; a
--- quest with a gate not checked here, or not known, is left out), each with its title,
--- level, givers' places ({ map, x, y, kind, id }) and whether it can be done again. Worked out again only after a
--- quest is taken, dropped or turned in, a level up or another QuestieDB.
-function T.Givers()
-	if giversStale then workOutGivers() end
+-- The quests this toon can take (race, class and QuestieDB's quest gates; a quest with
+-- a gate not checked here, or not known, is left out) in the level window of a low-level
+-- choice style ({ kind = "game" | "all" | "offset" | "range", offset, min, max }; nil:
+-- "game"), each with its title, level, givers' places ({ map, x, y, kind, id }), whether
+-- it can be done again (repeatable) and Questie's grey (below the green range, or not yet
+-- takeable). Worked out again only for another style, after a quest is taken, dropped or
+-- turned in, a level up or another QuestieDB.
+local giversFor   -- the low-level choice the list was worked out for
+function T.Givers(style)
+	local key = style and table.concat({ style.kind or "", style.offset or "", style.min or "", style.max or "" }, ":") or ""
+	if giversStale or key ~= giversFor then
+		workOutGivers(style)
+		giversFor = key
+	end
 	return givers
 end
 

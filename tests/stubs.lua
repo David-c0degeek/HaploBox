@@ -76,6 +76,19 @@ C_QuestLog = {
 		return i and W.quests[i].complete == true
 	end,
 	-- W.questsDone: quest IDs turned in
+	-- W.questTags[id]: the tag ID, or "secret"; W.tagReads[id] counts the reads
+	GetQuestTagInfo = function(id)
+		W.tagReads = W.tagReads or {}
+		W.tagReads[id] = (W.tagReads[id] or 0) + 1
+		local t = W.questTags and W.questTags[id]
+		if t == "secret" then
+			local s = {}
+			W.secrets = W.secrets or {}
+			W.secrets[s] = true
+			return { tagID = s, tagName = "?" }
+		end
+		if t then return { tagID = t, tagName = "tag " .. t } end
+	end,
 	-- W.repeatable[id]: true, false, or "secret" (a value the addon cannot read)
 	IsRepeatableQuest = function(id)
 		local v = W.repeatable and W.repeatable[id]

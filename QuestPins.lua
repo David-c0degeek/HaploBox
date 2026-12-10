@@ -22,6 +22,14 @@ local M = HB.NewModule("questpins", {
 		questPinTeam = true,   -- leader: which toons still need an objective
 		questPinWorldMap = false,   -- until checked in game in combat
 		questPinWideMaps = true,
+		questPinLowLevel = "game",
+		questPinLevelOffset = "7",
+		questPinMinLevel = "1",
+		questPinMaxLevel = "60",
+		questPinRepeatable = true,
+		questPinPvP = true,
+		questPinDungeon = true,
+		questPinRaid = true,
 	},
 	options = {
 		quests = {
@@ -29,6 +37,16 @@ local M = HB.NewModule("questpins", {
 			{ "questPinTurnIns", "toggle", "Turn-ins of complete quests" },
 			{ "questPinGivers", "toggle", "Quest givers of quests you can take",
 				help = "From QuestieDB: your level, race, class and the quests you have done. A quest that also needs a profession, reputation or a seasonal event is left out." },
+			{ "questPinLowLevel", "cycle", "Quests to take by level", choices = { "game", "all", "offset", "range" },
+				text = { game = "up to the game's grey", all = "all lower ones too", offset = "some levels under mine", range = "a level range" },
+				help = "As in Questie. Grey quests show with a grey mark." },
+			{ "questPinLevelOffset", "cycle", "Levels under mine", choices = { "3", "5", "7", "10", "15" }, range = { 1, 80 } },
+			{ "questPinMinLevel", "cycle", "Level range from", choices = { "1", "10", "20", "30", "40", "50", "60" }, range = { 1 } },
+			{ "questPinMaxLevel", "cycle", "Level range to", choices = { "10", "20", "30", "40", "50", "60", "70", "80" }, range = { 1 } },
+			{ "questPinRepeatable", "toggle", "Quests that can be done again" },
+			{ "questPinPvP", "toggle", "PvP quests", help = "Left out only when the game says a quest is one." },
+			{ "questPinDungeon", "toggle", "Dungeon quests", help = "Left out only when the game says a quest is one." },
+			{ "questPinRaid", "toggle", "Raid quests", help = "Left out only when the game says a quest is one." },
 			{ "questPinWorldMap", "toggle", "Also on the world map",
 				help = "The same pins on the world map: on the zone's map and the maps beside and above it. Not yet checked in the game in combat: switch it on to try it." },
 			{ "questPinWideMaps", "toggle", "Also on continent and world maps", help = "Smaller there." },
@@ -54,6 +72,7 @@ local LOOKS = {
 	repeatable = { atlas = "QuestNormal", blue = true },
 	turnin = { atlas = "QuestTurnin" },
 	repeatableTurnin = { atlas = "QuestTurnin", blue = true },
+	grey = { atlas = "QuestNormal", grey = true },
 }
 -- QuestieDB's picture of a hidden objective (Questie's numbering): kill, loot, event,
 -- object, talk, interact, mount up
@@ -63,8 +82,10 @@ local EXTRA = { [1] = "slay", [2] = "loot", [3] = "event", [4] = "object", [5] =
 local function paint(tex, look)
 	local a = LOOKS[look]
 	if a.atlas then tex:SetAtlas(a.atlas) else tex:SetTexture(a.texture) end
-	tex:SetDesaturated(a.blue or false)
-	if a.blue then tex:SetVertexColor(0.45, 0.75, 1) else tex:SetVertexColor(1, 1, 1) end
+	tex:SetDesaturated(a.blue or a.grey or false)
+	if a.blue then tex:SetVertexColor(0.45, 0.75, 1)
+	elseif a.grey then tex:SetVertexColor(0.7, 0.7, 0.7)
+	else tex:SetVertexColor(1, 1, 1) end
 end
 
 -- an objective's picture at one of its places: an item from an object shows the object
@@ -116,6 +137,33 @@ local function teamNeeds(team, rec, index)
 	return out
 end
 
+-- the game's tags of the kinds a switch can leave out; a quest's tag is kept once the
+-- game names it (an unknown one is asked again on the next build)
+local TAG_SWITCH = { [41] = "questPinPvP", [81] = "questPinDungeon", [62] = "questPinRaid", [88] = "questPinRaid", [89] = "questPinRaid" }
+local tags = {}
+local function tagOf(questID)
+	if tags[questID] == nil then
+		local ok, info = pcall(C_QuestLog.GetQuestTagInfo, questID)
+		tags[questID] = ok and HB.ReadField(info, "tagID", "number") or nil
+	end
+	return tags[questID]
+end
+
+-- whether a switch leaves this quest to take out (only a known category)
+local function switchedOff(g)
+	if g.repeatable and not HB.db.questPinRepeatable then return true end
+	if HB.db.questPinPvP and HB.db.questPinDungeon and HB.db.questPinRaid then return false end
+	local switch = TAG_SWITCH[tagOf(g.questID)]
+	return switch ~= nil and not HB.db[switch]
+end
+
+-- the low-level choice as QuestTargets takes it
+local function lowLevel()
+	local d = HB.db
+	return { kind = d.questPinLowLevel, offset = tonumber(d.questPinLevelOffset), min = tonumber(d.questPinMinLevel),
+		max = tonumber(d.questPinMaxLevel) }
+end
+
 -- the points to show, from the targets, the live quest log and, on the leader, the
 -- team's reports
 local function build()
@@ -152,10 +200,12 @@ local function build()
 		end
 	end
 	if HB.db.questPinGivers then
-		for _, g in ipairs(T.Givers()) do
-			local label = g.level > 0 and ("Level " .. g.level) or "Quest"
-			local look = g.repeatable and "repeatable" or "available"
-			for _, p in ipairs(g.places) do add(p, "available", look, g.questID, label, nil, nil, g.title) end
+		for _, g in ipairs(T.Givers(lowLevel())) do
+			if not switchedOff(g) then
+				local label = g.level > 0 and ("Level " .. g.level) or "Quest"
+				local look = g.grey and "grey" or g.repeatable and "repeatable" or "available"
+				for _, p in ipairs(g.places) do add(p, "available", look, g.questID, label, nil, nil, g.title) end
+			end
 		end
 	end
 	points, any = new, found
