@@ -10,7 +10,7 @@ Research what this plan needs before implementation: every game window on Foreve
 - [x] **00.4** (agent) Window inventory on the Forever UI source, with file:line, template, load-on-demand status and fit for the panel spec, resolved through check.py's own loaded-file list (research §1).
 - [x] **00.5** (agent) Risks from the source: the panel manager's secure layout, protected children, secret aspects, Edit Mode, other HaploBox parts, other skin addons, client updates (research §3).
 - [x] **00.6** (agent) Reference comparison: EllesmereUIBlizzardSkin ideas only; no permissive reference skins game windows (research §4).
-- [ ] **00.7** (agent) Capability discovery: a named web search for maintained window-skin libraries and addons with a permissive licence; record adopt/defer/reject.
+- [x] **00.7** (agent) Capability discovery: a named web search for maintained window-skin libraries and addons with a permissive licence; record adopt/defer/reject (research §5: nothing to adopt).
 - [ ] **00.8** (agent) Bake the owner's answers into the plan: decisions, subject boxes, gates, which subjects run a pre-mortem; strike subjects the owner drops.
 - [ ] **00.9** (product-owner) Answer the design questions in manual-actions.md 00.9.
 - [ ] **00.10** (product-owner) In game, before subject 02: the open checks in manual-actions.md 00.10 (`/dump <window>:IsProtected()` on each target window, the group finder style, the item text background, transmog and item upgrade on Forever).
@@ -22,3 +22,4 @@ Research what this plan needs before implementation: every game window on Foreve
 
 ## Progress log
 - 2026-12-11, 1, 00.1-00.6: docs/plans/windowlook/research.md recorded (read-only research of the Forever UI source and HaploBox); baseline 1663/1663, lint 0 at 2836903; owner questions mirrored to manual-actions.md 00.9.
+- 2026-12-11, 2, 00.7: capability discovery recorded in research §5: Aurora, ElvUI, NDui, AddOnSkins, Scoot, BetterBlizzSkins and Forevermore Classic UI all rights reserved; the MIT hits do another job; nothing adopted.

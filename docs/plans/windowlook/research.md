@@ -82,5 +82,15 @@ Fit: A = PANEL spec as is; A- = drop/adjust parts (spec only); B = needs helper 
 - **EllesmereUIBlizzardSkin** (D:/repos/HaploBox/concept/EllesmereUI/EllesmereUIBlizzardSkin): custom licence, all rights reserved (index/ellesmereui/ui.md). Ideas only, no code. Worth taking: one engine + one file per window; per-window enable keys plus a master kill switch (Core/EUI_BlizzardSkin_Core.lua:24-105); state in side tables, never on Blizzard frames (ARCHITECTURE.md:45-49); a primitive per control type (WindowEngine.lua: Button :1111, Dropdown :1232, ScrollBar :1330, ScrollBarsIn :1359, CloseButton :1373, Tab :2014, TabSystem :2332, RemovePortrait :1918) which matches the extension list above; combat deferral on border refresh (:699-782).
 - No MIT/permissive reference in D:/repos/HaploBox-refs/clones skins Blizzard windows (Bagnon skins only its own bags; Leatrix Plus only the minimap, index/capabilities.md:134, :530). ElvUI, Aurora and NDui are not in refs; check any licence before using one of them.
 
+## 5. Capability discovery (2026-12-11)
+Named web searches (window-skin libraries with a permissive licence; Aurora, ElvUI, NDui, AddOnSkins; 12.x reskin addons); licences read from each GitHub repository's LICENSE file and each CurseForge licence page:
+- **Aurora** (github.com/Haleth/Aurora; RealUI's current release notes cover Forever, https://github.com/RealUI/RealUI/releases): all rights reserved. Reject: ideas only.
+- **ElvUI** (github.com/tukui-org/ElvUI, skins module): all rights reserved. Reject: ideas only.
+- **NDui** (github.com/siweia/NDui) and **AddOnSkins** (github.com/Azilroka/AddOnSkins): no licence file on GitHub; all rights reserved on CurseForge (https://www.curseforge.com/wow/addons/ndui/license, https://www.curseforge.com/wow/addons/addonskins/license). Reject: ideas only.
+- **AnniversarySkins** (CurseForge): MIT, but an ElvUI plugin for TBC Anniversary that skins other addons, not the game's windows. Reject: wrong job.
+- **RGX-Framework** (github.com/RGXMods/RGX-Framework): MIT, a general addon framework, not a window skinner. Reject: wrong job.
+- **Scoot**, **BetterBlizzSkins** and **Forevermore Classic UI** (formerly Classic UI Restoration; supports Forever): reskin parts of the game's UI; all rights reserved (https://www.curseforge.com/wow/addons/scoot/license, https://www.curseforge.com/wow/addons/betterblizzskins/license, https://www.curseforge.com/wow/addons/forevermore-classic-ui/license). Reject: ideas only.
+Result: nothing to adopt. HB.WindowSkin stays the engine; the primitives in subject 05 are our own.
+
 ## Open checks (in game)
 Premade group finder style (PVEFrame or LFGParentFrame); IsProtected() on each target; ItemTextFrame Bg parchment or not; Transmog/ItemUpgrade availability on Forever.
