@@ -172,7 +172,7 @@ local points = {}   -- map -> { { x, y, kind, questID, label } }
 local any = false
 local pins = {}
 local updater
-local refresh, refreshMap, pinTooltip, nearby
+local refresh, refreshMap, pinTooltip, nearby, placer
 
 -- A toon's need for an objective (the game's row index) from its report to the
 -- leader: its progress "3/10", "?" when not known, nil when done or not on the quest
@@ -326,16 +326,20 @@ local function fade(yards)
 	return 1
 end
 
--- the points of the player's map on the visible minimap, and, floating, beyond its edge:
--- quest points before town services, on the map before on the edge, the nearest first
+-- another map's points count on the minimap within HereBeDragons' reach: east plus north
+-- distance in yards on the player's map, so turning does not change them
+local NEIGHBOUR_YARDS = 500
+
+-- the points of the player's map, and the other maps' near it, on the visible minimap
+-- and, floating, beyond its edge: quest points before town services, on the map before
+-- on the edge, the nearest first
 function refresh()
 	local used = 0
 	local snap = M.enabled and HB.db.questPinMinimap and any and Minimap and MM.Snapshot()
-	local list = snap and points[snap.map]
-	if list then
+	if snap then
 		local near = {}
-		for _, p in ipairs(list) do
-			local sx, sy = MM.ToOffset(snap.map, p.x, p.y, snap)
+		local function consider(p, x, y)
+			local sx, sy = MM.ToOffset(snap.map, x, y, snap)
 			local inside = sx and MM.Inside(sx, sy, snap.radius)
 			if sx and (inside or HB.db.questPinEdge) then
 				-- the real distance orders and fades; an edge pin only sits elsewhere
@@ -344,6 +348,15 @@ function refresh()
 				if alpha >= 0.01 then   -- faded to nothing (300 yards and more): not drawn
 					if not inside then sx, sy = MM.Edge(sx, sy, snap.radius) end
 					near[#near + 1] = { p = p, sx = sx, sy = sy, d = d, inside = inside, alpha = alpha }
+				end
+			end
+		end
+		for _, p in ipairs(points[snap.map] or {}) do consider(p, p.x, p.y) end
+		for from, list in pairs(points) do
+			local place = from ~= snap.map and placer(from, snap.map)			if place then
+				for _, p in ipairs(list) do
+					local x, y = place(p.x, p.y)
+					if math.abs(x - snap.px) * snap.w + math.abs(y - snap.py) * snap.h < NEIGHBOUR_YARDS then consider(p, x, y) end
 				end
 			end
 		end
@@ -439,7 +452,7 @@ local function toWorld(id)
 	return w
 end
 
-local function placer(from, to)
+function placer(from, to)
 	local key = from .. ">" .. to
 	if placers[key] ~= nil then return placers[key] end
 	local p = false

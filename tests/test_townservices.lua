@@ -42,7 +42,7 @@ local function setUp(opts)
 		Npc = town(opts.npcs),
 		Object = { [100] = { name = "Mailbox", spawns = at(49, 50) }, [101] = { name = "Meeting Stone", spawns = at(48, 50) },
 			[102] = { name = "Briefkasten", spawns = at(47, 50) } },
-		zones = { base = "return { [12] = 1429 }", over = "return {}" },
+		zones = { base = "return { [12] = 1429, [40] = 1432 }", over = "return {}" },
 		npcFlags = opts.noFlags == nil and FLAGS or nil,
 		contract = opts.contract,
 	})
@@ -261,5 +261,38 @@ test("town pins: the tooltip names the NPC and its service", function()
 			eq(GameTooltip.lines[1], "  Innkeeper", "the service")
 		end
 	end
+	finish()
+end)
+
+test("town pins: another map's near the border show on the minimap, past 500 yards not, whichever way it turns", function()
+	-- 1432 lies east of 1429 (the player's map, 3000 by 2000 yards) on the same continent
+	W.worldOf = { [1432] = { 0, 0, -3000, 0, -3000, -2000, 0 } }
+	local function inn(name, x, y)
+		return { name = name, npcFlags = FLAGS.INNKEEPER, spawns = { [40] = { { x, y } } }, friendlyToFaction = "A" }
+	end
+	-- near: 180 yards east; far: 330 east and 200 south, 530 together (386 straight)
+	setUp({ npcs = { [60] = inn("Near Inn", 5, 50), [61] = inn("Far Inn", 10, 60) }, db = { questPinFadeFar = false } })
+	W.map = { id = 1429, x = 0.99, y = 0.5, w = 3000, h = 2000 }
+	-- a redraw as the minimap's own timer makes it
+	local function inns()
+		local u = HB.Test.QuestPinsUpdater()
+		u.scripts.OnUpdate(u, 1)
+		local out = {}
+		for _, p in ipairs(HB.Test.QuestPinsShown()) do
+			if p.questPoint.look == "innkeeper" then out[#out + 1] = p.questPoint.title end
+		end
+		table.sort(out)
+		return table.concat(out, ",")
+	end
+	advance(1)
+	eq(inns(), "Innkeeper Farley,Near Inn", "the inn across the border; the far one is out of reach (the own map's keeps today's rule)")
+	W.rotate, W.facing = true, 0
+	advance(1)
+	local north = inns()
+	W.facing = math.pi / 4
+	advance(1)
+	eq(inns(), north, "turning the minimap keeps the same pins")
+	eq(north, "Innkeeper Farley,Near Inn", "and the same as fixed")
+	W.worldOf, W.rotate, W.facing = nil, nil, nil
 	finish()
 end)
