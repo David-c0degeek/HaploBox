@@ -265,7 +265,7 @@ test("objectives show where their mobs, item drops and objects are, nearest the 
 end)
 
 test("a square minimap shows the corner too; out of range stays hidden", function()
-	start()
+	start({ questPinFadeFar = false, questPinEdge = false })
 	GetMinimapShape = function() return "SQUARE" end
 	tick()
 	local s = shown()
@@ -560,6 +560,81 @@ test("quests to take by level: the game's grey, all lower ones, some levels unde
 	HB.SetOption("questPinMinLevel", "5")
 	HB.SetOption("questPinMaxLevel", "9")
 	eq(offered(), "4", "5 to 9: a quest of level 10 is above it, one of 4 below")
+	finish()
+end)
+
+-- ---------------------------------------------------------------- minimap edge and fade, as Questie
+-- a giver at yards east and south of the player (map 3000 by 2000 yards; the minimap 140
+-- pixels across shows 466.67 yards at zoom 0: 3.33 yards a pixel, radius 233 yards)
+local function giverAt(east, south) return { [12] = { { 50 + east / 30, 50 + south / 20 } } } end
+local function onlyPin()
+	local s = HB.Test.QuestPinsShown()
+	if #s ~= 1 then return #s end
+	local p = s[1]
+	return string.format("%.1f,%.1f a%.2f", p.point[4], p.point[5], p.alpha)
+end
+
+test("minimap edge: a pin beyond the minimap floats on its edge, fading from 200 yards to nothing at 300", function()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(250, 0) } } } })
+	eq(onlyPin(), "70.0,0.0 a0.50", "250 yards east: on the round edge, half faded")
+	HB.SetOption("questPinEdge", false)
+	tick()
+	eq(onlyPin(), 0, "edge off: not shown")
+	finish()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(310, 0) } } } })
+	eq(onlyPin(), 0, "310 yards: faded to nothing, not drawn")
+	HB.SetOption("questPinFadeFar", false)
+	tick()
+	eq(onlyPin(), "70.0,0.0 a1.00", "far fade off: on the edge, whole")
+	finish()
+end)
+
+test("minimap edge: a square minimap's edge is its frame; the fade follows the real distance", function()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(250, -100) } } } })
+	GetMinimapShape = function() return "SQUARE" end
+	tick()
+	-- 75,30 pixels out: onto the frame at x 70; 269 yards away
+	eq(onlyPin(), "70.0,28.0 a0.31", "on the square frame, faded for 269 yards")
+	finish()
+end)
+
+test("minimap fade over the player: within 50 yards toward half at the player, with its switch", function()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(25, 0) } } } })
+	eq(onlyPin(), "7.5,0.0 a0.75", "25 yards: three quarters")
+	HB.SetOption("questPinFadeNear", false)
+	tick()
+	eq(onlyPin(), "7.5,0.0 a1.00", "switched off: whole")
+	finish()
+end)
+
+test("minimap fade: an objective the leader finished is dimmed on top of the fade", function()
+	start(nil, { before = function()
+		local get = LibQuestieDB.Npc.Get
+		LibQuestieDB.Npc.Get = function(id, key)
+			if id == WOLF and key == "spawns" then return { [12] = { { 50 + 25 / 30, 50 } } } end
+			return get(id, key)
+		end
+	end })
+	report("Elya", 1, "#33:0:5/10,2/8#")
+	W.wolves.finished = true
+	changed()
+	local wolf
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do if p.questPoint.look == "slay" then wolf = p end end
+	eq(string.format("%.3f", wolf.alpha), "0.375", "half of the 25 yards' three quarters")
+	finish()
+end)
+
+test("minimap edge: at the cap, pins on the map come before nearer ones on the edge (square corners)", function()
+	local rows = {}
+	for i = 1, 40 do rows[i] = { id = i, givers = { { spawns = giverAt(210, -210) } } } end
+	rows[41] = { id = 41, givers = { { spawns = giverAt(235.7, 0) } } }
+	startGivers(rows)
+	GetMinimapShape = function() return "SQUARE" end
+	tick()
+	local edge = false
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do edge = edge or p.questPoint.questID == 41 end
+	eq(#HB.Test.QuestPinsShown(), 40, "the cap")
+	eq(edge, false, "the 40 in the corners, 297 yards off, before the one 236 yards off past the edge")
 	finish()
 end)
 

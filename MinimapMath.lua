@@ -100,4 +100,18 @@ local function onMap(sx, sy, half)
 	return sx * sx + sy * sy <= half * half
 end
 
-HB.MinimapMath = { PlayerPos = playerPos, Snapshot = snapshot, ToOffset = mapToOffset, ToMap = offsetToMap, Inside = onMap }
+-- An offset outside the visible map moved onto its edge along the same direction (the
+-- circle on a round minimap, the frame on a square one); one on the map stays.
+local function toEdge(sx, sy, half)
+	local reach
+	if GetMinimapShape and GetMinimapShape() == "SQUARE" then
+		reach = math.max(math.abs(sx), math.abs(sy))
+	else
+		reach = math.sqrt(sx * sx + sy * sy)
+	end
+	if reach <= half then return sx, sy end
+	return sx * half / reach, sy * half / reach
+end
+
+HB.MinimapMath = { PlayerPos = playerPos, Snapshot = snapshot, ToOffset = mapToOffset, ToMap = offsetToMap, Inside = onMap,
+	Edge = toEdge }

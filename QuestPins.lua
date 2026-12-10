@@ -43,6 +43,9 @@ local M = HB.NewModule("questpins", {
 		questPinSpiritHealer = false,
 		questPinClassTrainer = false,
 		questPinProfessionTrainer = false,
+		questPinEdge = true,
+		questPinFadeFar = true,
+		questPinFadeNear = true,
 	},
 	options = {
 		quests = {
@@ -72,6 +75,9 @@ local M = HB.NewModule("questpins", {
 			{ "questPinSpiritHealer", "toggle", "Town: spirit healers" },
 			{ "questPinClassTrainer", "toggle", "Town: your class trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
 			{ "questPinProfessionTrainer", "toggle", "Town: profession trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinEdge", "toggle", "Pins beyond the minimap float on its edge" },
+			{ "questPinFadeFar", "toggle", "Fade pins far away", help = "As Questie: from 200 yards, gone at 300." },
+			{ "questPinFadeNear", "toggle", "Fade pins over you", help = "As Questie: within 50 yards, to half at your spot." },
 			{ "questPinWorldMap", "toggle", "Also on the world map",
 				help = "The same pins on the world map: on the zone's map and the maps beside and above it. Not yet checked in the game in combat: switch it on to try it." },
 			{ "questPinWideMaps", "toggle", "Also on continent and world maps", help = "Smaller there." },
@@ -295,7 +301,17 @@ local function pin(i)
 	return p
 end
 
--- the nearest points of the player's map that are on the visible minimap
+-- Questie's minimap fade at a distance in yards: from 200 yards to nothing at 300, and
+-- within 50 yards toward half at the player
+local function fade(yards)
+	local d = yards / 10
+	if HB.db.questPinFadeFar and d > 20 then return 1 - math.min(10, d - 20) / 10 end
+	if HB.db.questPinFadeNear and d < 5 then return 0.5 + d * 0.5 / 5 end
+	return 1
+end
+
+-- the points of the player's map on the visible minimap, and, floating, beyond its edge:
+-- quest points before town services, on the map before on the edge, the nearest first
 function refresh()
 	local used = 0
 	local snap = M.enabled and any and Minimap and MM.Snapshot()
@@ -304,24 +320,33 @@ function refresh()
 		local near = {}
 		for _, p in ipairs(list) do
 			local sx, sy = MM.ToOffset(snap.map, p.x, p.y, snap)
-			if sx and MM.Inside(sx, sy, snap.radius) then near[#near + 1] = { p, sx, sy, sx * sx + sy * sy } end
+			local inside = sx and MM.Inside(sx, sy, snap.radius)
+			if sx and (inside or HB.db.questPinEdge) then
+				-- the real distance orders and fades; an edge pin only sits elsewhere
+				local d = sx * sx + sy * sy
+				local alpha = fade(math.sqrt(d) * snap.ypp)
+				if alpha >= 0.01 then   -- faded to nothing (300 yards and more): not drawn
+					if not inside then sx, sy = MM.Edge(sx, sy, snap.radius) end
+					near[#near + 1] = { p = p, sx = sx, sy = sy, d = d, inside = inside, alpha = alpha }
+				end
+			end
 		end
-		-- quest points first, the nearest first; town services fill what is left
 		table.sort(near, function(a, b)
-			local ta, tb = a[1].kind == "town", b[1].kind == "town"
+			local ta, tb = a.p.kind == "town", b.p.kind == "town"
 			if ta ~= tb then return tb end
-			return a[4] < b[4]
+			if a.inside ~= b.inside then return a.inside end
+			return a.d < b.d
 		end)
 		local through = HB.MinimapClickThrough and HB.MinimapClickThrough()
 		for i = 1, math.min(#near, MAX_PINS) do
-			local p, sx, sy = near[i][1], near[i][2], near[i][3]
+			local n = near[i]
 			used = used + 1
 			local f = pin(used)
-			f.questPoint = p
-			paint(f.icon, p.look)
-			f:SetAlpha(p.dim and 0.5 or 1)
+			f.questPoint = n.p
+			paint(f.icon, n.p.look)
+			f:SetAlpha((n.p.dim and 0.5 or 1) * n.alpha)
 			f:ClearAllPoints()
-			f:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
+			f:SetPoint("CENTER", Minimap, "CENTER", n.sx, n.sy)
 			f:EnableMouse(not through)
 			f:Show()
 		end
