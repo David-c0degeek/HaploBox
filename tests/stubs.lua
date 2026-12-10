@@ -1077,6 +1077,7 @@ C_PvP = C_PvP or {}
 C_PvP.GetZonePVPInfo = function() return W.pvp end
 function GameTime_GetTime() return W.clock or "12:00" end
 GameTooltip = newFrame("GameTooltip")
+function GameTooltip_SetDefaultAnchor(tip, parent) tip:SetOwner(parent, "ANCHOR_NONE") end
 GameTooltipTextLeft1 = newFrame("GameTooltipTextLeft1")
 -- tooltips with their own lines and NineSlice; W.tipPostCalls[type] = { fn, ... }
 for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",

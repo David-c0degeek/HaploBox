@@ -472,6 +472,22 @@ local function makeVehicleButton(bar)
 	return b
 end
 
+-- The hovered action's tooltip, placed as the game's own bars place theirs; the game calls
+-- UpdateTooltip while it shows, so a new page or cooldown shows at once. The stance and
+-- pet templates have their own.
+local function showTooltip(b)
+	if HB.CVarBool("UberTooltips") or KeybindFrames_InQuickKeybindMode() then
+		GameTooltip_SetDefaultAnchor(GameTooltip, b)
+	else
+		GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+	end
+	b.UpdateTooltip = GameTooltip:SetAction(slotOf(b)) and showTooltip or nil
+end
+local function hideTooltip(b)
+	b.UpdateTooltip = nil
+	GameTooltip:Hide()
+end
+
 local function makeButton(bar, i)
 	if bar.def.kind == "vehicle" then return makeVehicleButton(bar) end
 	if bar.def.kind then return makeSmallButton(bar, i) end
@@ -506,6 +522,8 @@ local function makeButton(bar, i)
 	b:SetScript("OnDragStart", dragStart)
 	b:SetScript("OnReceiveDrag", receive)
 	b:SetScript("PostClick", paint)
+	b:HookScript("OnEnter", showTooltip)
+	b:HookScript("OnLeave", hideTooltip)
 	-- a client without click wraps keeps the game's plain cast
 	if SecureHandlerWrapScript then pcall(SecureHandlerWrapScript, b, "OnClick", bar, SELF_CAST_SNIPPET) end
 	return b

@@ -263,6 +263,42 @@ test("a page change repaints the main bar with the new page's actions", function
 	eq(btn("main", 1).icon.texture, "cat", "page 7")
 end)
 
+-- the game's tooltip, as far as the action bars use it
+local function tooltipStub()
+	GameTooltip.SetOwner = function(self, owner, anchor) self.owner, self.anchor = owner, anchor end
+	GameTooltip.SetAction = function(self, slot)
+		self.action = slot
+		return W.actions[slot] ~= nil
+	end
+	GameTooltip_SetDefaultAnchor = function(tip, parent) tip:SetOwner(parent, "DEFAULT") end
+end
+local function hover(b, on)
+	local k = on and "OnEnter" or "OnLeave"
+	for _, fn in ipairs(b.hooks and b.hooks[k] or {}) do fn(b) end
+end
+
+test("hovering a button shows its action's tooltip, of the page shown now, and leaving hides it", function()
+	W.actions = { [1] = { texture = "caster" }, [73] = { texture = "cat" } }
+	W.cvars = { UberTooltips = true }
+	start(nil, "DRUID")
+	tooltipStub()
+	local b = btn("main", 1)
+	hover(b, true)
+	eq(GameTooltip.action, 1, "slot 1")
+	eq(GameTooltip.anchor, "DEFAULT", "the game's place, as its own bars with full tooltips")
+	W.bonusbar = 1
+	evalStates()
+	b:UpdateTooltip()
+	eq(GameTooltip.action, 73, "still hovered after cat form: page 7's slot")
+	hover(b, false)
+	eq(GameTooltip:IsShown(), false, "hidden")
+	eq(rawget(b, "UpdateTooltip"), nil, "no more updates")   -- the stub frames answer any method
+	W.cvars = {}
+	hover(btn("main", 2), true)
+	eq(GameTooltip.anchor, "ANCHOR_RIGHT", "short tooltips: beside the button")
+	eq(rawget(btn("main", 2), "UpdateTooltip"), nil, "an empty slot: nothing to update")
+end)
+
 test("values the game hides in combat are passed on, never tested", function()
 	local usable, range, current = {}, {}, {}   -- stand-ins the game hides
 	W.secrets = { [usable] = true, [range] = true, [current] = true }
