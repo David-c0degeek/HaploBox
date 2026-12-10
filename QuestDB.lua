@@ -338,7 +338,8 @@ end
 -- item rows, kill credit (all its NPCs), spell (with the item it needs, if any), the
 -- area to reach (triggerEnd) and the hidden ones (extraObjectives). Each entry:
 -- { kind, ids, text, group, row, index (extraObjectives' objective index), item (a
--- spell's item), refs (extra: { kind, id } list), spawns (area and extra: places) }.
+-- spell's item), refs (extra: { kind, id } list), spawns (area and extra: places), icon
+-- (extra: the picture QuestieDB names, in Questie's numbering) }.
 -- The order is QuestieDB's, not the quest log's: matching an entry to the game's
 -- objective is the caller's. nil when not known, also when one row is malformed.
 function Q.Objectives(questID)
@@ -403,7 +404,7 @@ function Q.Objectives(questID)
 			refs[i] = { kind = kind, id = ref[2] }
 		end
 		out[#out + 1] = { kind = "extra", ids = {}, text = text, refs = refs, spawns = spawns,
-			index = whole(index) and index or nil, group = "extra", row = r }
+			index = whole(index) and index or nil, icon = whole(row[2]) and row[2] or nil, group = "extra", row = r }
 	end
 	return out
 end

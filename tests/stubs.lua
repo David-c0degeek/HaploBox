@@ -76,6 +76,17 @@ C_QuestLog = {
 		return i and W.quests[i].complete == true
 	end,
 	-- W.questsDone: quest IDs turned in
+	-- W.repeatable[id]: true, false, or "secret" (a value the addon cannot read)
+	IsRepeatableQuest = function(id)
+		local v = W.repeatable and W.repeatable[id]
+		if v == "secret" then
+			local s = {}
+			W.secrets = W.secrets or {}
+			W.secrets[s] = true
+			return s
+		end
+		return v == true
+	end,
 	IsQuestFlaggedCompleted = function(id)
 		if W.questsUnknown and W.questsUnknown[id] then return nil end
 		return W.questsDone ~= nil and W.questsDone[id] == true
@@ -511,7 +522,7 @@ local frameMethods = {
 	GetID = function(self) return self.id or 0 end,
 	SetCooldownFromDurationObject = function(self, d) self.duration = d end,
 	SetVertexColor = function(self, r, g, b) self.vertex = { r, g, b } end,
-	SetAtlas = function(self, a) self.atlas = a end,
+	SetAtlas = function(self, a) self.atlas, self.texture = a, nil end,
 	SetDesaturated = function(self, v) self.desaturated = v and true or false end,
 	IsMouseOver = function(self) return self.mouseOver == true end,
 	SetValue = function(self, v) self.value = v end,
@@ -1049,7 +1060,7 @@ frameMethods.Enable = function(self) self.enabled = true end
 frameMethods.Disable = function(self) self.enabled = false end
 frameMethods.GetOwner = function(self) return self.owner end
 frameMethods.SetOwner = function(self, o) self.owner = o end
-frameMethods.SetTexture = function(self, t) self.texture = t end
+frameMethods.SetTexture = function(self, t) self.texture, self.atlas = t, nil end
 frameMethods.AddLine = function(self, t) self.lines = self.lines or {} table.insert(self.lines, t) end
 frameMethods.AddDoubleLine = function(self, l, r) self.lines = self.lines or {} table.insert(self.lines, l .. " | " .. r) end
 

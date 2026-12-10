@@ -42,7 +42,40 @@ local T = HB.QuestTargets
 local MM = HB.MinimapMath
 local MAX_PINS = 40
 local EVERY = 0.2   -- seconds between redraws while there are points
-local ATLAS = { objective = "QuestObjective", turnin = "QuestTurnin", available = "QuestNormal" }
+-- the pictures, as Questie's kinds, from the game's own textures; blue: a quest that
+-- can be done again
+local LOOKS = {
+	slay = { texture = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull" },
+	loot = { texture = "Interface\\Cursor\\LootAll" },
+	object = { texture = "Interface\\Cursor\\Interact" },
+	talk = { texture = "Interface\\Cursor\\Speak" },
+	event = { atlas = "QuestObjective" },
+	available = { atlas = "QuestNormal" },
+	repeatable = { atlas = "QuestNormal", blue = true },
+	turnin = { atlas = "QuestTurnin" },
+	repeatableTurnin = { atlas = "QuestTurnin", blue = true },
+}
+-- QuestieDB's picture of a hidden objective (Questie's numbering): kill, loot, event,
+-- object, talk, interact, mount up
+local EXTRA = { [1] = "slay", [2] = "loot", [3] = "event", [4] = "object", [5] = "talk", [17] = "object", [19] = "event" }
+
+-- a pin's texture as its look (pins are reused: every part is set each time)
+local function paint(tex, look)
+	local a = LOOKS[look]
+	if a.atlas then tex:SetAtlas(a.atlas) else tex:SetTexture(a.texture) end
+	tex:SetDesaturated(a.blue or false)
+	if a.blue then tex:SetVertexColor(0.45, 0.75, 1) else tex:SetVertexColor(1, 1, 1) end
+end
+
+-- an objective's picture at one of its places: an item from an object shows the object
+local function objectiveLook(rec, place)
+	local kind = rec.entry.kind
+	if kind == "creature" or kind == "killcredit" then return "slay" end
+	if kind == "object" then return "object" end
+	if kind == "item" or kind == "spell" then return place.kind == "object" and "object" or "loot" end
+	if kind == "extra" then return EXTRA[rec.entry.icon] or "event" end
+	return "event"
+end
 
 local points = {}   -- map -> { { x, y, kind, questID, label } }
 local any = false
@@ -87,11 +120,11 @@ end
 -- team's reports
 local function build()
 	local new, found = {}, false
-	local function add(p, kind, questID, label, team, dim, title)
+	local function add(p, kind, look, questID, label, team, dim, title)
 		local list = new[p.map] or {}
 		-- src: the place read for this objective or turn-in, kept while the quest stays
-		list[#list + 1] = { x = p.x, y = p.y, kind = kind, questID = questID, label = label, team = team, dim = dim, src = p,
-			title = title }
+		list[#list + 1] = { x = p.x, y = p.y, kind = kind, look = look, questID = questID, label = label, team = team,
+			dim = dim, src = p, title = title }
 		new[p.map] = list
 		found = true
 	end
@@ -100,7 +133,9 @@ local function build()
 	local team = withTeam and HB.TeamMembersInGroup("any") or {}
 	for _, quest in ipairs(T.Quests()) do
 		if quest.complete and HB.db.questPinTurnIns then
-			for _, p in ipairs(quest.turnIns) do add(p, "turnin", quest.questID, "Turn in") end
+			local again = HB.Readable(select(2, pcall(C_QuestLog.IsRepeatableQuest, quest.questID)), "boolean")
+			local look = again and "repeatableTurnin" or "turnin"
+			for _, p in ipairs(quest.turnIns) do add(p, "turnin", look, quest.questID, "Turn in") end
 		end
 		if HB.db.questPinObjectives then
 			for _, rec in ipairs(quest.records) do
@@ -109,7 +144,9 @@ local function build()
 				local others = teamNeeds(team, rec, row and row.index)
 				if mine or #others > 0 then
 					local label = row and row.text or rec.name or "?"
-					for _, p in ipairs(rec.places) do add(p, "objective", quest.questID, label, others, not mine) end
+					for _, p in ipairs(rec.places) do
+						add(p, "objective", objectiveLook(rec, p), quest.questID, label, others, not mine)
+					end
 				end
 			end
 		end
@@ -117,7 +154,8 @@ local function build()
 	if HB.db.questPinGivers then
 		for _, g in ipairs(T.Givers()) do
 			local label = g.level > 0 and ("Level " .. g.level) or "Quest"
-			for _, p in ipairs(g.places) do add(p, "available", g.questID, label, nil, nil, g.title) end
+			local look = g.repeatable and "repeatable" or "available"
+			for _, p in ipairs(g.places) do add(p, "available", look, g.questID, label, nil, nil, g.title) end
 		end
 	end
 	points, any = new, found
@@ -168,7 +206,7 @@ function refresh()
 			used = used + 1
 			local f = pin(used)
 			f.questPoint = p
-			f.icon:SetAtlas(ATLAS[p.kind])
+			paint(f.icon, p.look)
 			f:SetAlpha(p.dim and 0.5 or 1)
 			f:ClearAllPoints()
 			f:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
@@ -301,7 +339,7 @@ local function makeProvider()
 		local function draw(q, x, y)
 			local f = map:AcquirePin(TEMPLATE)
 			f.questPoint = q
-			f.icon:SetAtlas(ATLAS[q.kind])
+			paint(f.icon, q.look)
 			f:SetAlpha(q.dim and 0.5 or 1)
 			f:SetSize(size, size)
 			f:SetPosition(x, y)

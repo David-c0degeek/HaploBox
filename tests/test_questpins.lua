@@ -94,10 +94,15 @@ local function finish()
 	W.rotate, W.facing = nil, nil
 end
 
+-- a pin's picture: its atlas, or its texture file's name
+local function picture(icon)
+	return icon.atlas or (icon.texture and icon.texture:match("([^\\]+)$"))
+end
+
 local function shown()
 	local out = {}
 	for _, p in ipairs(HB.Test.QuestPinsShown()) do
-		out[#out + 1] = { x = math.floor(p.point[4] + 0.5), y = math.floor(p.point[5] + 0.5), atlas = p.icon.atlas, label = p.questPoint and p.questPoint.label, pin = p }
+		out[#out + 1] = { x = math.floor(p.point[4] + 0.5), y = math.floor(p.point[5] + 0.5), atlas = picture(p.icon), label = p.questPoint and p.questPoint.label, pin = p }
 	end
 	table.sort(out, function(a, b) return a.x == b.x and a.y < b.y or a.x < b.x end)
 	return out
@@ -234,7 +239,8 @@ test("objectives show where their mobs, item drops and objects are, nearest the 
 	eq(s[1].x, 0, "the bear: straight south")
 	eq(s[1].y, -18, "60 yards south is 18 px")
 	eq(s[2].x, 18, "the wolf: 60 yards east")
-	eq(s[2].atlas, "QuestObjective", "objective icon")
+	eq(s[1].atlas, "LootAll", "the bear drops the pelt: loot")
+	eq(s[2].atlas, "UI-TargetingFrame-Skull", "the wolf: kill")
 	finish()
 end)
 
@@ -494,6 +500,45 @@ test("a tooltip on one of two objectives at the same spot closes when that one i
 	finish()
 end)
 
+-- ---------------------------------------------------------------- pictures
+local function find(predicate)
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do if predicate(p.questPoint) then return p end end
+end
+local function blue(icon) return icon.desaturated == true and icon.vertex[1] == 0.45 and icon.vertex[3] == 1 end
+local function plainColour(icon) return icon.desaturated == false and icon.vertex[1] == 1 and icon.vertex[2] == 1 end
+
+test("pictures: a quest that can be done again has a blue giver; one that cannot, the normal one", function()
+	startGivers({ { id = 1 }, { id = 2, specialFlags = 1 } })
+	eq(offered(), "1,2", "both offered")
+	local normal, again = find(function(q) return q.questID == 1 end), find(function(q) return q.questID == 2 end)
+	eq(normal.icon.atlas, "QuestNormal", "normal")
+	eq(plainColour(normal.icon), true, "in its own colours")
+	eq(again.icon.atlas, "QuestNormal", "the same mark")
+	eq(blue(again.icon), true, "blue: it can be done again")
+	finish()
+end)
+
+test("pictures: a hidden objective shows QuestieDB's picture; a reused pin is repainted whole; a turn-in is blue only when known repeatable", function()
+	start(nil, { extra = { { { [12] = { { 50, 47 } } }, 5, "Talk to the hermit", 1 } } })
+	local talk = find(function(q) return q.look == "talk" end)
+	assert(talk, "the hermit's pin")
+	eq(talk.icon.texture, "Interface\\Cursor\\Speak", "QuestieDB's talk picture")
+	eq(talk.icon.atlas, nil, "no atlas left on it")
+	W.repeatable = { [WOLVES] = true }
+	W.wolves.finished, W.pelts.finished = true, true
+	W.quests[1].complete = true
+	changed()
+	local turnin = find(function(q) return q.kind == "turnin" end)
+	eq(turnin.icon.atlas, "QuestTurnin", "the turn-in mark")
+	eq(turnin.icon.texture, nil, "the pin's earlier texture is gone")
+	eq(blue(turnin.icon), true, "blue: it can be done again")
+	W.repeatable[WOLVES] = "secret"
+	changed()
+	turnin = find(function(q) return q.kind == "turnin" end)
+	eq(plainColour(turnin.icon), true, "not known: the normal turn-in, colours put back")
+	finish()
+end)
+
 -- ---------------------------------------------------------------- world map
 -- a world map canvas that behaves as Forever's: adding calls OnAdded only, removing
 -- calls RemoveAllData then OnRemoved; pins kept per template
@@ -527,7 +572,7 @@ end
 local function providers(map) local n = 0 for _ in pairs(map.providers) do n = n + 1 end return n end
 local function mapPins(map)
 	local out = {}
-	for _, p in ipairs(map.pins) do out[#out + 1] = p.icon.atlas .. "@" .. math.floor(p.x * 100 + 0.5) .. "," .. math.floor(p.y * 100 + 0.5) end
+	for _, p in ipairs(map.pins) do out[#out + 1] = picture(p.icon) .. "@" .. math.floor(p.x * 100 + 0.5) .. "," .. math.floor(p.y * 100 + 0.5) end
 	table.sort(out)
 	return table.concat(out, " ")
 end
@@ -541,7 +586,7 @@ test("the world map: off by default; switched on, the pins of the shown map, and
 	other:SetPosition(0.1, 0.1)
 	HB.SetOption("questPinWorldMap", true)
 	eq(providers(map), 1, "on: the provider")
-	eq(mapPins(map), "QuestObjective@50,53 QuestObjective@52,50 QuestObjective@57,39 QuestObjective@60,50 x@10,10",
+	eq(mapPins(map), "Interact@57,39 Interact@60,50 LootAll@50,53 UI-TargetingFrame-Skull@52,50 x@10,10",
 		"wolf, crate twice and the pelt's bear, beside another addon's pin")
 	map:Refresh()
 	eq(#map.pins, 5, "a redraw keeps one of each")
@@ -556,7 +601,7 @@ test("the world map: another map has none; a finished objective and a complete q
 	local map = WorldMapFrame
 	W.wolves.finished = true
 	changed()
-	eq(mapPins(map), "QuestObjective@50,53 QuestObjective@57,39 QuestObjective@60,50", "the wolves' pin went at once")
+	eq(mapPins(map), "Interact@57,39 Interact@60,50 LootAll@50,53", "the wolves' pin went at once")
 	map.mapID = 1430
 	map:Refresh()
 	eq(#map.pins, 0, "another map: none")
@@ -569,7 +614,7 @@ test("the world map: another map has none; a finished objective and a complete q
 	eq(#map.pins, 3, "a closed map is not redrawn")
 	map.shown = true
 	map:Refresh()
-	eq(mapPins(map), "QuestObjective@57,39 QuestObjective@60,50 QuestTurnin@48,50", "turn-in at the guard")
+	eq(mapPins(map), "Interact@57,39 Interact@60,50 QuestTurnin@48,50", "turn-in at the guard")
 	local turnin
 	for _, p in ipairs(map.pins) do if p.icon.atlas == "QuestTurnin" then turnin = p end end
 	turnin.scripts.OnEnter(turnin)
@@ -591,6 +636,7 @@ test("the world map on the leader: a pin the leader finished stays dimmed and li
 	for _, p in ipairs(map.pins) do if math.floor(p.x * 100 + 0.5) == 52 then wolf = p end end
 	assert(wolf, "the wolves' pin stays: Elya needs it")
 	eq(wolf.alpha, 0.5, "dimmed")
+	eq(wolf.icon.vertex[1] == 1 and wolf.icon.desaturated == false, true, "dimmed by its alpha, in its own colours")
 	wolf.scripts.OnEnter(wolf)
 	local lines = plain(GameTooltip.lines)
 	eq(lines[#lines], "Elya 5/10", "Elya still needs the wolves")
@@ -630,20 +676,20 @@ test("the world map: a zone's pins also on the maps beside and above it, smaller
 	end
 	local cx, cy = on1430(0.6, 0.5)
 	assert(cx >= 0 and cx <= 1 and cy >= 0 and cy <= 1, "the crate at 60,50 lies inside 1430")
-	eq(mapPins(map), "QuestObjective@" .. math.floor(cx * 100 + 0.5) .. "," .. math.floor(cy * 100 + 0.5),
+	eq(mapPins(map), "Interact@" .. math.floor(cx * 100 + 0.5) .. "," .. math.floor(cy * 100 + 0.5),
 		"the neighbour shows only the point that lies on it, though no corner of 1429 does")
 	map.mapID = 1431
 	map:Refresh()
-	eq(mapPins(map), "QuestObjective@30,40", "a map on another continent: only its own wolf")
+	eq(mapPins(map), "UI-TargetingFrame-Skull@30,40", "a map on another continent: only its own wolf")
 	map.mapID = 1415
 	map:Refresh()
-	eq(mapPins(map), "QuestObjective@50,30 QuestObjective@50,31 QuestObjective@51,28 QuestObjective@52,30",
+	eq(mapPins(map), "Interact@51,28 Interact@52,30 LootAll@50,31 UI-TargetingFrame-Skull@50,30",
 		"the continent: through the rectangle")
 	for _, p in ipairs(map.pins) do eq(p.width, 14 * 0.9, "smaller on the continent") end
 	map.mapID = 947
 	map:Refresh()
 	eq(#map.pins, 5, "the world map: both continents' zones, each through its own rectangle")
-	assert(mapPins(map):find("QuestObjective@73,14", 1, true), "the wolf on the other continent")
+	assert(mapPins(map):find("UI-TargetingFrame-Skull@73,14", 1, true), "the wolf on the other continent")
 	for _, p in ipairs(map.pins) do eq(p.width, 14 * 0.85, "smaller still") end
 	HB.SetOption("questPinWideMaps", false)
 	map:Refresh()

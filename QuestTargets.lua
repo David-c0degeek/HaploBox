@@ -151,6 +151,7 @@ end
 -- ---------------------------------------------------------------- quests to take
 
 local function bit(mask, b) return math.floor(mask / b) % 2 == 1 end
+local REPEATABLE = 1    -- specialFlags: a quest that can be done again
 local NEEDS_EVENT = 2    -- specialFlags: a seasonal event quest
 
 -- whether a quest was turned in: true, false, or nil when the game does not say
@@ -217,7 +218,8 @@ local function workOutGivers()
 					local places = placesFor(by.npcs, by.objects, {})
 					if #places > 0 then
 						local level = b.questLevel > 0 and b.questLevel or b.requiredLevel
-						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = level, places = places }
+						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = level, places = places,
+							repeatable = bit(g.specialFlags, REPEATABLE) }
 					end
 				end
 			end
@@ -261,7 +263,7 @@ function T.Quests() return quests end
 
 -- The quests this toon can take now (QuestieDB's level, race, class and quest gates; a
 -- quest with a gate not checked here, or not known, is left out), each with its title,
--- level and givers' places ({ map, x, y, kind, id }). Worked out again only after a
+-- level, givers' places ({ map, x, y, kind, id }) and whether it can be done again. Worked out again only after a
 -- quest is taken, dropped or turned in, a level up or another QuestieDB.
 function T.Givers()
 	if giversStale then workOutGivers() end
