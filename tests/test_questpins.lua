@@ -1054,6 +1054,8 @@ test("the world map button's menu: Questie's quick switches, town services in a 
 	eq(menu["Town services > Banker"].on(), false, "a town kind")
 	menu["Town services > Banker"].set()
 	eq(HB.db.questPinBanker, true, "switched on from the submenu")
+	menu["Town services > Riding trainer"].set()
+	eq(HB.db.questPinRidingTrainer, true, "every town kind is in it, riding trainers too")
 	HB.SetOption("questPinObjectives", true)
 	eq(#shown() > 0, true, "pins on the minimap")
 	menu["Minimap pins"].set()

@@ -43,6 +43,9 @@ local M = HB.NewModule("questpins", {
 		questPinSpiritHealer = false,
 		questPinClassTrainer = false,
 		questPinProfessionTrainer = false,
+		questPinWeaponMaster = false,
+		questPinPortalTrainer = false,
+		questPinRidingTrainer = false,
 		questPinEdge = true,
 		questPinFadeFar = true,
 		questPinFadeNear = true,
@@ -77,6 +80,9 @@ local M = HB.NewModule("questpins", {
 			{ "questPinSpiritHealer", "toggle", "Town: spirit healers" },
 			{ "questPinClassTrainer", "toggle", "Town: your class trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
 			{ "questPinProfessionTrainer", "toggle", "Town: profession trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinWeaponMaster", "toggle", "Town: weapon masters", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinPortalTrainer", "toggle", "Town: portal trainers (Mages)", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinRidingTrainer", "toggle", "Town: riding trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
 			{ "questPinEdge", "toggle", "Pins beyond the minimap float on its edge" },
 			{ "questPinFadeFar", "toggle", "Fade pins far away", help = "As Questie: from 200 yards, gone at 300." },
 			{ "questPinFadeNear", "toggle", "Fade pins over you", help = "As Questie: within 50 yards, to half at your spot." },
@@ -120,6 +126,9 @@ local LOOKS = {
 	spiritHealer = { texture = "Interface\\Icons\\Spell_Holy_GuardianSpirit" },
 	classTrainer = { texture = "Interface\\Cursor\\Trainer" },
 	professionTrainer = { texture = "Interface\\Cursor\\Trainer" },
+	weaponMaster = { texture = "Interface\\Icons\\INV_Sword_04" },
+	portalTrainer = { texture = "Interface\\Icons\\Spell_Arcane_PortalStormwind" },
+	ridingTrainer = { texture = "Interface\\Icons\\Spell_Nature_Swiftness" },
 }
 -- the town services (HB.TownServices): kind, switch, what the tooltip calls it; the
 -- kind is the look
@@ -131,6 +140,9 @@ local TOWN = {
 	{ "battlemaster", "questPinBattlemaster", "Battlemaster" }, { "spiritHealer", "questPinSpiritHealer", "Spirit healer" },
 	{ "classTrainer", "questPinClassTrainer", "Class trainer" },
 	{ "professionTrainer", "questPinProfessionTrainer", "Profession trainer" },
+	{ "weaponMaster", "questPinWeaponMaster", "Weapon master" },
+	{ "portalTrainer", "questPinPortalTrainer", "Portal trainer" },
+	{ "ridingTrainer", "questPinRidingTrainer", "Riding trainer" },
 }
 -- QuestieDB's picture of a hidden objective (Questie's numbering): kill, loot, event,
 -- object, talk, interact, mount up

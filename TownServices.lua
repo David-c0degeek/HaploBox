@@ -52,9 +52,13 @@ local function sort(id, w, into)
 	for kind, name in pairs(FLAG) do
 		if w.bits[name] and Q.HasBit(flags, w.bits[name]) then add(into, kind, id) end
 	end
-	if w.classTrainer and sub and w.bits.TRAINER and Q.HasBit(flags, w.bits.TRAINER) then
+	if w.english and sub and w.bits.TRAINER and Q.HasBit(flags, w.bits.TRAINER) then
 		local what = sub:match("^(.-) Trainer$")
 		if sub == w.classTrainer then add(into, "classTrainer", id)
+		elseif sub == "Weapon Master" then add(into, "weaponMaster", id)
+		elseif sub == "Portal Trainer" then
+			if w.mage then add(into, "portalTrainer", id) end
+		elseif sub:match(" Riding Instructor$") or sub:match(" Riding Trainer$") then add(into, "ridingTrainer", id)
 		elseif what and profession(what) then add(into, "professionTrainer", id) end
 	end
 end
@@ -95,13 +99,10 @@ function startWalk()
 	local Q = HB.QuestDB
 	local bits, ids = Q.NpcFlagBits(), Q.NpcIDs()
 	if not (bits and ids) then done({}) return end
-	local classTrainer
-	if english() then
-		local ok, class = pcall(UnitClass, "player")
-		class = ok and HB.Readable(class, "string")
-		classTrainer = class and class .. " Trainer"
-	end
-	local w = { ids = ids, i = 1, bits = bits, classTrainer = classTrainer, found = {} }
+	local ok, class, file = HB.PCall(UnitClass, "player")
+	class = ok and HB.Readable(class, "string")
+	local w = { ids = ids, i = 1, bits = bits, english = english(), classTrainer = class and class .. " Trainer",
+		mage = ok and HB.Readable(file, "string") == "MAGE", found = {} }
 	walk = w
 	C_Timer.After(0, function() step(w) end)
 end
@@ -110,8 +111,8 @@ end
 -- while QuestieDB's NPCs are still being looked through (whenReady then runs once they
 -- are). Kinds: innkeeper, flightMaster, banker, auctioneer, repair, stableMaster,
 -- battlemaster, spiritHealer (NPC flags; none before QuestieDB contract 4), mailbox,
--- meetingStone, classTrainer (this toon's class), professionTrainer (an English client
--- only; else none). NPCs friendly only to the other faction are left out.
+-- meetingStone, classTrainer (this toon's class), professionTrainer, weaponMaster,
+-- portalTrainer (a Mage only), ridingTrainer (by name: an English client only; else none). NPCs friendly only to the other faction are left out.
 function S.Places(kind, whenReady)
 	fresh()
 	if places[kind] then return places[kind] end

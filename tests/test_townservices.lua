@@ -26,6 +26,9 @@ local function town(extra)
 		[13] = npc("Miner", FLAGS.TRAINER + FLAGS.QUEST_GIVER, "Mining Trainer"),
 		[2485] = npc("Larimaine Purdue", 17, "Portal Trainer"),
 		[543] = npc("Nalesette Wildbringer", 19, "Pet Trainer"),
+		[11867] = npc("Woo Ping", 17, "Weapon Master", 50, 50, "A"),
+		[4732] = npc("Randal Hunter", 17, "Horse Riding Instructor", 50, 50, "A"),
+		[7953] = npc("Xar'Ti", 17, "Raptor Riding Trainer", 50, 50, "H"),
 		[WOLF] = { name = "Young Wolf", spawns = at(52, 50) },
 	}
 	for id, row in pairs(extra or {}) do n[id] = row end
@@ -95,11 +98,29 @@ test("town services: trainers of my class and of professions; another class's, p
 	finish()
 end)
 
+test("town services: weapon masters, riding trainers (friendly ones) and, for a Mage, portal trainers", function()
+	setUp()
+	eq(ids("weaponMaster"), "11867", "the weapon master")
+	eq(ids("ridingTrainer"), "4732", "the horse riding instructor; the Horde raptor trainer left out")
+	eq(ids("portalTrainer"), "2485", "a Mage's portal trainer")
+	finish()
+end)
+
+test("town services: a Warrior has no portal trainers", function()
+	W.class = "WARRIOR"
+	setUp()
+	eq(ids("portalTrainer"), "", "none")
+	eq(ids("weaponMaster") .. "|" .. ids("ridingTrainer"), "11867|4732", "weapon masters and riding trainers for every class")
+	W.class = nil
+	finish()
+end)
+
 test("town services: on a German client the kinds only a name tells are empty", function()
 	W.locale = "deDE"
 	setUp()
-	eq(ids("mailbox") .. "|" .. ids("meetingStone") .. "|" .. ids("classTrainer") .. "|" .. ids("professionTrainer"),
-		"|||", "mailbox, meeting stone and trainers")
+	eq(ids("mailbox") .. "|" .. ids("meetingStone") .. "|" .. ids("classTrainer") .. "|" .. ids("professionTrainer")
+		.. "|" .. ids("weaponMaster") .. "|" .. ids("portalTrainer") .. "|" .. ids("ridingTrainer"),
+		"||||||", "mailbox, meeting stone and trainers")
 	eq(ids("innkeeper"), "1", "flag kinds still show")
 	W.locale = nil
 	finish()
@@ -196,6 +217,12 @@ test("town pins: the four Questie shows by default, the rest each on its own swi
 	HB.SetOption("questPinMailbox", false)
 	advance(1)
 	eq(shown(), "banker,flightMaster,innkeeper,meetingStone,slay", "banker on, mailbox off")
+	HB.SetOption("questPinWeaponMaster", true)
+	HB.SetOption("questPinPortalTrainer", true)
+	HB.SetOption("questPinRidingTrainer", true)
+	advance(1)
+	eq(shown(), "banker,flightMaster,innkeeper,meetingStone,portalTrainer,ridingTrainer,slay,weaponMaster",
+		"weapon master, portal and riding trainers each on their switch")
 	finish()
 end)
 
