@@ -63,6 +63,7 @@ QuestTracker.lua
 QuestTips.lua
 QuestPins.lua
 QuestPins.xml
+Guide.lua
 Lead.lua
 Cast.lua
 Dispels.lua

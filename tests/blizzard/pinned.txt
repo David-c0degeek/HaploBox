@@ -575,6 +575,10 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="RequestLoadItemDataByID",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_KeyBindings.GetBindingContextForAction ===
 {Arguments={1={Name="action",Nilable=false,Type="cstring"}},Name="GetBindingContextForAction",Returns={1={Name="context",Nilable=true,Type="BindingContext"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Map.CanSetUserWaypointOnMap ===
+{Arguments={1={Name="uiMapID",Nilable=false,Type="number"}},Name="CanSetUserWaypointOnMap",Returns={1={Name="canSet",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Map.ClearUserWaypoint ===
+{Name="ClearUserWaypoint",Type="Function"}
 === C_Map.GetAreaInfo ===
 {Arguments={1={Name="areaID",Nilable=false,Type="number"}},Name="GetAreaInfo",Returns={1={Name="name",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.GetBestMapForUnit ===
@@ -585,8 +589,12 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"},2={Name="topUiMapID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMapRectOnMap",Returns={1={Name="minX",Nilable=false,Type="number"},2={Name="maxX",Nilable=false,Type="number"},3={Name="minY",Nilable=false,Type="number"},4={Name="maxY",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.GetPlayerMapPosition ===
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"},2={Name="unitToken",Nilable=false,Type="UnitToken"}},Documentation={1="Only works for the player and party members."},Name="GetPlayerMapPosition",Returns={1={Mixin="Vector2DMixin",Name="position",Nilable=true,Type="vector2"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Map.GetUserWaypoint ===
+{MayReturnNothing=true,Name="GetUserWaypoint",Returns={1={Name="point",Nilable=false,Type="UiMapPoint"}},Type="Function"}
 === C_Map.GetWorldPosFromMapPos ===
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="mapPosition",Nilable=false,Type="vector2"}},MayReturnNothing=true,Name="GetWorldPosFromMapPos",Returns={1={Name="continentID",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="worldPosition",Nilable=false,Type="vector2"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Map.SetUserWaypoint ===
+{Arguments={1={Name="point",Nilable=false,Type="UiMapPoint"}},Name="SetUserWaypoint",Returns={1={Name="wasSet",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Minimap.GetViewRadius ===
 {Name="GetViewRadius",Returns={1={Name="yards",Nilable=false,Type="number"}},Type="Function"}
 === C_MountJournal.GetMountInfoByID ===
@@ -661,8 +669,14 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Name="PickupSpell",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.PickupSpellBookItem ===
 {Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Name="PickupSpellBookItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SuperTrack.GetSuperTrackedQuestID ===
+{Name="GetSuperTrackedQuestID",Returns={1={Name="questID",Nilable=true,Type="number"}},Type="Function"}
+=== C_SuperTrack.IsSuperTrackingUserWaypoint ===
+{Name="IsSuperTrackingUserWaypoint",Returns={1={Name="isSuperTracking",Nilable=false,Type="bool"}},Type="Function"}
 === C_SuperTrack.SetSuperTrackedQuestID ===
 {Arguments={1={Name="questID",Nilable=false,Type="number"}},Name="SetSuperTrackedQuestID",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SuperTrack.SetSuperTrackedUserWaypoint ===
+{Arguments={1={Name="superTracked",Nilable=false,Type="bool"}},Name="SetSuperTrackedUserWaypoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_TaxiMap.GetAllTaxiNodes ===
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"}},Documentation={1="Returns information on taxi nodes at the current flight master."},Name="GetAllTaxiNodes",Returns={1={InnerType="TaxiNodeInfo",Name="taxiNodes",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Timer.After ===
@@ -9735,6 +9749,12 @@ UISpecialFrames = {
 	"FloatingGarrisonFollowerTooltip",
 	"FloatingGarrisonShipyardFollowerTooltip"
 }
+=== UiMapPoint.CreateFromCoordinates ===
+-- Interface/AddOns/Blizzard_ObjectAPI/Mainline/UiMapPoint.lua
+function UiMapPoint.CreateFromCoordinates(mapID, x, y, z)
+	local uiMapPoint = { uiMapID = mapID, position = CreateVector2D(x, y), z = z };
+	return uiMapPoint;
+end
 === UnitAffectingCombat ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitAffectingCombat",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitCastingDuration ===

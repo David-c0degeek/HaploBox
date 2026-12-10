@@ -18,8 +18,8 @@ local cache = {}     -- questID -> { questID, records, turnIns, to, ready }, rea
 local cacheLib
 local quests = {}    -- the log now: { questID, complete, records, turnIns }
 local inLog = {}     -- every quest ID in the log now, QuestieDB's or not
-local givers = {}        -- { questID, title, level, places } of quests this toon can take
-local giversStale = true -- worked out again on the next T.Givers
+local givers = {}        -- low-level choice key -> { questID, title, level, places } of quests this toon can take
+local giversStale = true -- every list worked out again on its next T.Givers
 local turnedIn = {}      -- quests turned in this session (the game may flag them a moment later)
 local users = {}
 local frame
@@ -301,14 +301,15 @@ local function workOutGivers(style)
 					end
 					local places = thin(found, SPREAD, MOST, giverKey)
 					if #places > 0 then
-						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = (levels(b, c)), places = places,
+						local L, R = levels(b, c)
+						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = L, requiredLevel = R, places = places,
 							repeatable = HB.QuestDB.HasBit(g.specialFlags, REPEATABLE), grey = grey(b, c) }
 					end
 				end
 			end
 		end
 	end
-	givers, giversStale = out, false
+	return out
 end
 
 local pending = false
@@ -348,18 +349,15 @@ function T.Quests() return quests end
 -- The quests this toon can take (race, class and QuestieDB's quest gates; a quest with
 -- a gate not checked here, or not known, is left out) in the level window of a low-level
 -- choice style ({ kind = "game" | "all" | "offset" | "range", offset, min, max }; nil:
--- "game"), each with its title, level, givers' places ({ map, x, y, kind, id }), whether
--- it can be done again (repeatable) and Questie's grey (below the green range, or not yet
--- takeable). Worked out again only for another style, after a quest is taken, dropped or
--- turned in, a level up or another QuestieDB.
-local giversFor   -- the low-level choice the list was worked out for
+-- "game"), each with its title, level, required level, givers' places ({ map, x, y, kind,
+-- id }), whether it can be done again (repeatable) and Questie's grey (below the green
+-- range, or not yet takeable). Each style's list is kept until a quest is taken, dropped
+-- or turned in, a level up or another QuestieDB.
 function T.Givers(style)
 	local key = style and table.concat({ style.kind or "", style.offset or "", style.min or "", style.max or "" }, ":") or ""
-	if giversStale or key ~= giversFor then
-		workOutGivers(style)
-		giversFor = key
-	end
-	return givers
+	if giversStale then givers, giversStale = {}, false end
+	if not givers[key] then givers[key] = workOutGivers(style) end
+	return givers[key]
 end
 
 -- the row's text names it: the name alone, "name: count" or "name slain: count" (the

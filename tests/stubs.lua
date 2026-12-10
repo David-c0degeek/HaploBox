@@ -124,7 +124,15 @@ C_QuestLog = {
 	GetNumQuestWatches = function() return #(W.watched or {}) end,
 	GetQuestIDForQuestWatchIndex = function(i) return (W.watched or {})[i] end,
 }
-C_SuperTrack = { SetSuperTrackedQuestID = function(id) W.superTracked = id end }
+-- W.superTracked: the quest the arrow points at (0: none); W.onWaypoint: it points at the
+-- user waypoint W.waypoint ({ uiMapID, position = { x, y } }); W.noWaypointMaps[map]: none there
+C_SuperTrack = {
+	SetSuperTrackedQuestID = function(id) W.superTracked, W.onWaypoint = id, false end,
+	GetSuperTrackedQuestID = function() return W.superTracked or 0 end,
+	IsSuperTrackingUserWaypoint = function() return W.onWaypoint == true end,
+	SetSuperTrackedUserWaypoint = function(on) W.onWaypoint = on and W.waypoint ~= nil; if on then W.superTracked = 0 end end,
+}
+UiMapPoint = { CreateFromCoordinates = function(map, x, y) return { uiMapID = map, position = { x = x, y = y } } end }
 function QuestLogPushQuest(i) W.pushes = W.pushes or {} W.pushes[#W.pushes + 1] = { n = 1, index = i } end
 UISpecialFrames = {}   -- frames Esc closes
 -- W.addonsLoaded: names of other addons that are loaded
@@ -1203,6 +1211,10 @@ C_Map = {
 		if r then return r[1], r[2], r[3], r[4] end
 	end,
 	GetBestMapForUnit = function() return W.map and W.map.id end,
+	CanSetUserWaypointOnMap = function(id) return not (W.noWaypointMaps and W.noWaypointMaps[id]) end,
+	SetUserWaypoint = function(p) W.waypoint = p end,
+	GetUserWaypoint = function() return W.waypoint end,
+	ClearUserWaypoint = function() W.waypoint, W.onWaypoint = nil, false end,
 	GetPlayerMapPosition = function(id) if W.map and W.map.id == id then return { x = W.map.x, y = W.map.y } end end,
 	GetWorldPosFromMapPos = function(id, v)
 		-- W.worldOf[id]: { continent, ox, oy, xx, xy, yx, yy }, world = o + x * (xx, xy) + y * (yx, yy)

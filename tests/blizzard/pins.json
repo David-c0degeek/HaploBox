@@ -155,6 +155,7 @@
   "UIErrorsFrame",
   "UIParent",
   "UISpecialFrames",
+  "UiMapPoint",
   "UnitAffectingCombat",
   "UnitCastingDuration",
   "UnitCastingInfo",
@@ -598,6 +599,18 @@
    ],
    "hash": "e3829cd417c3"
   },
+  "C_Map.CanSetUserWaypointOnMap": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "da72e8563ade"
+  },
+  "C_Map.ClearUserWaypoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cbdafd8318d3"
+  },
   "C_Map.GetAreaInfo": {
    "files": [
     "API documentation"
@@ -628,11 +641,23 @@
    ],
    "hash": "35c7e1df67e2"
   },
+  "C_Map.GetUserWaypoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "62bf09d0c073"
+  },
   "C_Map.GetWorldPosFromMapPos": {
    "files": [
     "API documentation"
    ],
    "hash": "b3eb87cdd528"
+  },
+  "C_Map.SetUserWaypoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6ce2751823ef"
   },
   "C_Minimap.GetViewRadius": {
    "files": [
@@ -856,11 +881,29 @@
    ],
    "hash": "7cbdd57e6a36"
   },
+  "C_SuperTrack.GetSuperTrackedQuestID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "67d67da25fec"
+  },
+  "C_SuperTrack.IsSuperTrackingUserWaypoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0b27f8a93687"
+  },
   "C_SuperTrack.SetSuperTrackedQuestID": {
    "files": [
     "API documentation"
    ],
    "hash": "79f1e7766b8a"
+  },
+  "C_SuperTrack.SetSuperTrackedUserWaypoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "03e9d53235f6"
   },
   "C_TaxiMap.GetAllTaxiNodes": {
    "files": [
@@ -2561,6 +2604,12 @@
     "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
    ],
    "hash": "58354b4f10a8"
+  },
+  "UiMapPoint.CreateFromCoordinates": {
+   "files": [
+    "Interface/AddOns/Blizzard_ObjectAPI/Mainline/UiMapPoint.lua"
+   ],
+   "hash": "76b7715795f6"
   },
   "UnitAffectingCombat": {
    "files": [

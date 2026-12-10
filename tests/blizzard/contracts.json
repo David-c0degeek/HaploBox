@@ -521,6 +521,20 @@
     "GetQuestLogRewardXP",
     "GetQuestLogRewardMoney"
    ]
+  },
+  "guide-arrow": {
+   "why": "The guide points the game's arrow at its current step: the quest's super-track for a quest in the log, else a user waypoint on the step's place; it reads both back to leave a target the player or another addon picked alone.",
+   "symbols": [
+    "UiMapPoint.CreateFromCoordinates",
+    "C_SuperTrack.GetSuperTrackedQuestID",
+    "C_SuperTrack.IsSuperTrackingUserWaypoint",
+    "C_SuperTrack.SetSuperTrackedQuestID",
+    "C_SuperTrack.SetSuperTrackedUserWaypoint",
+    "C_Map.GetUserWaypoint",
+    "C_Map.SetUserWaypoint",
+    "C_Map.CanSetUserWaypointOnMap",
+    "C_Map.ClearUserWaypoint"
+   ]
   }
  }
 }

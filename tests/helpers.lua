@@ -93,3 +93,54 @@ end
 function addon(sender, msg, channel)
 	fire("CHAT_MSG_ADDON", "HaploBox", msg, channel or "PARTY", sender)
 end
+
+-- Quests to take: each row is a quest's fields; it is given by its own NPC standing a
+-- little east of the player (row i: 6 yards per step). Numbers QuestieDB reads as 0 when
+-- missing are filled in here. The player: level 10, Human (race 1), Mage.
+local QUEST_KEYS = { name = 1, startedBy = 2, finishedBy = 3, requiredLevel = 4, questLevel = 5, requiredRaces = 6,
+	requiredClasses = 7, objectives = 10, sourceItemId = 11, preQuestGroup = 12, preQuestSingle = 13, exclusiveTo = 16,
+	requiredSkill = 18, requiredMinRep = 19, requiredMaxRep = 20, requiredSourceItems = 21, nextQuestInChain = 22,
+	questFlags = 23, specialFlags = 24, parentQuest = 25, breadcrumbForQuestId = 27, requiredSpell = 30,
+	requiredSpecialization = 31, requiredMaxLevel = 32, availableUntilCompleted = 33, availableStartingWith = 34,
+	requiredRanks = 35, disabledByQuest = 36, objectivesText = 8, zoneOrSort = 17, reputationReward = 26, breadcrumbs = 28 }
+local NUMBER_FIELDS = { "requiredLevel", "questLevel", "requiredRaces", "requiredClasses", "nextQuestInChain", "zoneOrSort",
+	"specialFlags", "parentQuest", "breadcrumbForQuestId", "requiredSpell", "requiredSpecialization", "requiredMaxLevel",
+	"availableUntilCompleted", "availableStartingWith", "disabledByQuest", "sourceItemId" }
+-- A row may name its givers (givers: { { spawns, friendly } }, each its own NPC) or a
+-- starting item dropped by an NPC (drop = true) instead of the one giver.
+local STARTER_FIELDS = { id = true, givers = true, drop = true }
+-- opts: contract (questieDB's), npcs (more NPCs: id -> { name, spawns }), zones (QuestieDB's
+-- AreaID -> UiMapID tables; default: area 12 is map 1429)
+function giverDB(rows, opts)
+	opts = opts or {}
+	local flags, fields, npcs, items = {}, {}, {}, {}
+		for i, row in ipairs(rows) do
+			local giver = 9000 + i
+			local here = { [12] = { { 50 + 0.2 * i, 50 } } }
+			local starters = { { giver } }
+			if row.givers then
+				starters[1] = {}
+				for k, def in ipairs(row.givers) do
+					local id = 20000 + i * 100 + k
+					starters[1][k] = id
+					npcs[id] = { name = def.name or ("Giver " .. i .. "." .. k), spawns = def.spawns or here, friendlyToFaction = def.friendly }
+				end
+			elseif row.drop then
+				starters = { {}, {}, { 7000 + i } }
+				items[7000 + i] = { name = "Letter " .. i, npcDrops = { 9500 + i } }
+				npcs[9500 + i] = { name = "Dropper " .. i, spawns = { [12] = { { 50 + 0.2 * i, 51 } } } }
+			else
+				npcs[giver] = { name = "Giver " .. i, spawns = here }
+			end
+			flags[row.id] = 0
+			local f = { name = row.name or ("Quest " .. row.id), startedBy = starters, finishedBy = { {} }, objectives = {} }
+			for _, k in ipairs(NUMBER_FIELDS) do f[k] = 0 end
+			for k, v in pairs(row) do if not STARTER_FIELDS[k] then f[k] = v end end
+			fields[row.id] = f
+		end
+		for id, def in pairs(opts.npcs or {}) do npcs[id] = def end
+		questieDB(flags, nil, fields, {
+			keys = QUEST_KEYS, races = { [1] = 1, [4] = 8 }, contract = opts.contract, Npc = npcs, Item = items,
+			zones = opts.zones or { base = "return { [12] = 1429 }", over = "return {}" },
+		})
+end

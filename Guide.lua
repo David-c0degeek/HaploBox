@@ -1,0 +1,258 @@
+-- Guide steps for one toon: what to do next, worked out from QuestieDB through the quest
+-- targets. Quests to take in a band around the toon's level become accept steps at their
+-- givers, quests in the log a do step (objectives not finished) or a turn-in step. Steps
+-- on the toon's map come first, nearest first from where it stands; other maps follow,
+-- map by map, lowest quest level first. Givers close together make one accept run, and
+-- quests turned in at the same NPC one turn-in run. Worked out again only when the quest
+-- targets change (a quest taken, done, turned in or dropped, a level up) and on a new
+-- zone. The current step is the first one; when it changes the guide points the game's
+-- arrow at it, unless the player picked another target since the guide last set one,
+-- and never while Zygor is loaded. Nothing is accepted or turned in here.
+local HB = HaploBox
+
+local M = HB.NewModule("guides", {
+	title = "Guides",
+	help = "Works out the next quest steps from the QuestieDB addon and points the game's arrow at the current one. Never accepts or turns in anything.",
+	default = false,
+	defaults = {},
+})
+
+local G = {}
+HB.Guide = G
+
+local BELOW, ABOVE = 2, 3   -- the level band of quests to take
+local RUN = 0.03             -- givers this close (0-1 map units, across counted 1.5 times) make one run
+local ZYGOR = "ZygorGuidesViewerForever"
+
+local steps = {}
+
+local function distance(a, x, y) return math.sqrt(((a.x - x) * 1.5) ^ 2 + (a.y - y) ^ 2) end
+
+-- the place nearest to x, y on map, else the first one; nil for none
+local function nearest(places, map, x, y)
+	local best, bestD
+	for _, p in ipairs(places) do
+		if p.map == map and x then
+			local d = distance(p, x, y)
+			if not bestD or d < bestD then best, bestD = p, d end
+		end
+	end
+	return best or places[1]
+end
+
+local function questLevel(id, fallback)
+	local b = HB.QuestDB.Basics(id)
+	return b and b.questLevel > 0 and b.questLevel or fallback
+end
+
+-- steps of one kind whose places pass same(a, b) join the first of them: one run
+local function runs(list, same)
+	local out = {}
+	for _, s in ipairs(list) do
+		local into
+		for _, r in ipairs(out) do
+			if r.place and s.place and r.place.map == s.place.map and same(r.place, s.place) then into = r break end
+		end
+		if into then
+			into.quests[#into.quests + 1] = s.quests[1]
+			into.level = math.min(into.level, s.level)
+		else
+			out[#out + 1] = s
+		end
+	end
+	for _, s in ipairs(out) do
+		local ids = {}
+		for i, id in ipairs(s.quests) do ids[i] = id end
+		table.sort(ids)
+		s.id = s.kind .. ":" .. table.concat(ids, ",")
+	end
+	return out
+end
+
+-- the toon's map first, nearest first from x, y and then from each step; then the other
+-- maps, each in level order, and last the steps without a place
+local function order(list, map, x, y)
+	local here, there, nowhere = {}, {}, {}
+	for _, s in ipairs(list) do
+		if not s.place then
+			nowhere[#nowhere + 1] = s
+		elseif s.place.map == map and x then
+			here[#here + 1] = s
+		else
+			there[#there + 1] = s
+		end
+	end
+	local out = {}
+	while #here > 0 do
+		local bestI, bestD
+		for i, s in ipairs(here) do
+			local d = distance(s.place, x, y)
+			if not bestD or d < bestD then bestI, bestD = i, d end
+		end
+		local s = table.remove(here, bestI)
+		out[#out + 1] = s
+		x, y = s.place.x, s.place.y
+	end
+	local mapLevel = {}
+	for _, s in ipairs(there) do
+		local m = s.place.map
+		mapLevel[m] = math.min(mapLevel[m] or s.level, s.level)
+	end
+	local function byLevel(a, b)
+		if a.level ~= b.level then return a.level < b.level end
+		return a.id < b.id
+	end
+	table.sort(there, function(a, b)
+		local ma, mb = a.place.map, b.place.map
+		if ma ~= mb then
+			if mapLevel[ma] ~= mapLevel[mb] then return mapLevel[ma] < mapLevel[mb] end
+			return ma < mb
+		end
+		return byLevel(a, b)
+	end)
+	table.sort(nowhere, byLevel)
+	for _, list2 in ipairs({ there, nowhere }) do
+		for _, s in ipairs(list2) do out[#out + 1] = s end
+	end
+	return out
+end
+
+local function step(kind, id, title, level, place)
+	return { kind = kind, quests = { id }, questID = id, title = title, level = level, place = place }
+end
+
+local function workOut()
+	local T = HB.QuestTargets
+	local level = HB.Readable(HB.Call(UnitLevel, "player"), "number")
+	if not level then return {} end
+	local map, x, y = HB.Kit.PlayerMapPosition()
+	local accepts, dos, turnIns = {}, {}, {}
+	for _, q in ipairs(T.Givers({ kind = "range", min = level - BELOW, max = level + ABOVE })) do
+		if not q.repeatable and q.requiredLevel <= level then
+			accepts[#accepts + 1] = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, x, y))
+		end
+	end
+	for _, q in ipairs(T.Quests()) do
+		local id = q.questID
+		if q.complete then
+			turnIns[#turnIns + 1] = step("turnin", id, T.Title(id), questLevel(id, level), nearest(q.turnIns, map, x, y))
+		else
+			local places = {}
+			for _, rec in ipairs(q.records) do
+				for _, p in ipairs(rec.places) do places[#places + 1] = p end
+			end
+			local s = step("do", id, T.Title(id), questLevel(id, level), nearest(places, map, x, y))
+			s.id = "do:" .. id
+			dos[#dos + 1] = s
+		end
+	end
+	local all = {}
+	for _, s in ipairs(runs(accepts, function(a, b) return distance(a, b.x, b.y) <= RUN end)) do all[#all + 1] = s end
+	for _, s in ipairs(dos) do all[#all + 1] = s end
+	for _, s in ipairs(runs(turnIns, function(a, b) return a.kind == b.kind and a.id == b.id end)) do all[#all + 1] = s end
+	return order(all, map, x, y)
+end
+
+-- ---------------------------------------------------------------- the arrow
+
+-- blizzard: guide-arrow
+local lastStep   -- the step the arrow was last worked out for
+local lastQuests = {}                -- the quests of that step: the game picks one itself once accepted
+local toldZygor = false
+
+-- where the guide put the user waypoint last ({ map, x, y }) and the quest it pointed the
+-- arrow at last, kept per character so a reload still knows its own
+local function pinned() return HaploBoxCharDB.guidePoint end
+local function pin(p) HaploBoxCharDB.guidePoint = p end
+local function tracked() return HaploBoxCharDB.guideQuest end
+local function track(id) HaploBoxCharDB.guideQuest = id end
+
+-- the user waypoint on the map: "none", "ours" (where the guide put it last) or "other";
+-- one the game cannot tell is someone else's
+local function waypoint()
+	local ok, point = HB.PCall(C_Map.GetUserWaypoint)
+	if not ok then return "other" end
+	if point == nil then return "none" end
+	point = HB.Readable(point, "table")
+	local map = point and HB.ReadField(point, "uiMapID", "number")
+	local pos = point and HB.ReadField(point, "position", "table")
+	local x, y = pos and HB.ReadField(pos, "x", "number"), pos and HB.ReadField(pos, "y", "number")
+	local mine = pinned()
+	if mine and map == mine.map and x and y and math.abs(x - mine.x) < 1e-4 and math.abs(y - mine.y) < 1e-4 then
+		return "ours"
+	end
+	return "other"
+end
+
+-- a quest the arrow points at that is the guide's: the one it set, or one of its last
+-- step's quests (the game points at a quest it just accepted by itself)
+local function questOurs(quest) return quest ~= 0 and (quest == tracked() or lastQuests[quest] == true) end
+
+-- the arrow is free for the guide: it points at nothing, or still at what the guide set
+local function free()
+	local quest = HB.Readable(HB.Call(C_SuperTrack.GetSuperTrackedQuestID), "number")
+	local onPoint = HB.Readable(HB.Call(C_SuperTrack.IsSuperTrackingUserWaypoint), "boolean")
+	if quest == nil or onPoint == nil then return false end
+	if onPoint then return waypoint() == "ours" end
+	return quest == 0 or questOurs(quest)
+end
+
+-- a step with no place: the guide's own arrow and pin go, so they do not point at an old step
+local function clear()
+	local quest = HB.Readable(HB.Call(C_SuperTrack.GetSuperTrackedQuestID), "number")
+	if quest and questOurs(quest) then HB.Call(C_SuperTrack.SetSuperTrackedQuestID, 0) end
+	if waypoint() == "ours" then HB.Call(C_Map.ClearUserWaypoint) end
+	track(nil)
+	pin(nil)
+end
+
+local function inLog(id)
+	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, id)
+	return ok and HB.Readable(index, "number") ~= nil
+end
+
+-- point the arrow at step s; nil: no step
+local function point(s)
+	if C_AddOns.IsAddOnLoaded(ZYGOR) then
+		if not toldZygor then
+			toldZygor = true
+			HB.print("the guide's arrow is off while Zygor is loaded")
+		end
+		return
+	end
+	if not free() then return end
+	local p = s and s.place
+	if not p then clear() return end
+	if s.kind ~= "accept" and inLog(s.questID) then
+		HB.Call(C_SuperTrack.SetSuperTrackedQuestID, s.questID)
+		track(s.questID)
+		return
+	end
+	if waypoint() == "other" or not HB.Call(C_Map.CanSetUserWaypointOnMap, p.map) then return end
+	HB.Call(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(p.map, p.x, p.y))
+	HB.Call(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
+	track(nil)
+	pin({ map = p.map, x = p.x, y = p.y })
+end
+
+local function build()
+	steps = workOut()
+	local head = steps[1]
+	local id = head and head.id
+	if id == lastStep then return end
+	point(head)   -- no steps left: the guide's own arrow and pin go, as for a step with no place
+	lastStep, lastQuests = id, {}
+	for _, q in ipairs(head and head.quests or {}) do lastQuests[q] = true end
+end
+
+-- The steps, in order: { id ("accept:47,60", "do:12", "turnin:12,13"), kind, quests,
+-- questID (the first), title, level, place ({ map, x, y } in 0-1 units; nil: none) }.
+function G.Steps() return steps end
+
+-- the step to do now, or nil
+function G.Current() return steps[1] end
+
+function M:OnEnable()
+	self:RegisterEvent("ZONE_CHANGED_NEW_AREA", build)
+	HB.QuestTargets.Use(build)
+end

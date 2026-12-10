@@ -48,7 +48,7 @@ read_globals = {
 	"GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCount", "GetInventoryItemDurability",
 	"GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture", "GetInventorySlotInfo",
 	"GetKeyRingSize", "GetLFGRoles", "GetLocale", "GetLootMethod", "GetLootSlotInfo", "GetMacroInfo",
-	"GetMaxPlayerLevel", "GetQuestLogRewardXP", "GetQuestLogRewardMoney", "GetMoneyString", "GetMinimapShape", "GetMinimapZoneText", "GetModifiedClick", "GetMoney",
+	"GetMaxPlayerLevel", "UiMapPoint", "GetQuestLogRewardXP", "GetQuestLogRewardMoney", "GetMoneyString", "GetMinimapShape", "GetMinimapZoneText", "GetModifiedClick", "GetMoney",
 	"GetMouseFoci", "GetNetStats", "GetNormalizedRealmName", "GetNumActiveQuests",
 	"GetNumAvailableQuests", "GetNumBindings", "GetNumGroupMembers", "GetNumLootItems",
 	"GetNumMacros", "GetNumQuestChoices", "GetNumRoutes", "GetNumShapeshiftForms",
@@ -103,6 +103,7 @@ read_globals = {
 
 files["ActionBars.lua"] = { globals = { "SlashCmdList.HAPLOBOXKB", "SLASH_HAPLOBOXKB1" } }
 files["Chat.lua"] = { globals = { "HaploBoxCharDB.chatHistory" } }
+files["Guide.lua"] = { globals = { "HaploBoxCharDB.guidePoint", "HaploBoxCharDB.guideQuest" } }
 files["ClickBind.lua"] = { globals = { "HaploBoxCharDB.clickBindHint" } }
 files["ClickCast.lua"] = { globals = { "ClickCastFrames", "HaploBoxCharDB.clickBindings" } }
 files["Core.lua"] = { globals = { "HaploBoxDB", "HaploBoxTeam", "HaploBoxCharDB", "HaploBoxTeam.leader", "SlashCmdList.HAPLOBOX", "SLASH_HAPLOBOX1", "SLASH_HAPLOBOX2", "BINDING_HEADER_HAPLOBOX", "BINDING_NAME_HAPLOBOX_ACCEPT", "BINDING_NAME_HAPLOBOX_CHEAPEST", "BINDING_NAME_HAPLOBOX_GATHER_MAP", "BINDING_NAME_HAPLOBOX_LEAD", "BINDING_NAME_HAPLOBOX_MAIN_VIEW", "BINDING_NAME_HAPLOBOX_ROLE_DPS", "BINDING_NAME_HAPLOBOX_ROLE_HEALER", "BINDING_NAME_HAPLOBOX_ROLE_TANK", "BINDING_NAME_HAPLOBOX_TAKE_LEAD", "BINDING_NAME_HAPLOBOX_TARGET_LEADER", "BINDING_NAME_HAPLOBOX_UNLOCK", "BINDING_NAME_HAPLOBOX_VIEW" } }
