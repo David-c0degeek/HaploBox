@@ -229,6 +229,33 @@ local function text(parent, template, point, x)
 	return t
 end
 
+-- the parts inside the border, for the pixels now: e is the border's width in this
+-- frame's units (again when the window or UI scale changes, PixelsChanged)
+local function layParts(f)
+	local def = f.def
+	local e = S.Pixel(f) * S.Lines(BORDER)
+	local side = def.portrait
+	local inner = def.h - 2 * e
+	local pf = f.portrait.frame
+	pf:ClearAllPoints()
+	pf:SetSize(inner, inner)
+	pf:SetPoint(side, f, side, side == "LEFT" and e or -e, 0)
+	local barLeft = side == "LEFT" and (inner + 2 * e) or e
+	local barRight = side == "LEFT" and -e or -(inner + 2 * e)
+	f.health:ClearAllPoints()
+	f.health:SetPoint("TOPLEFT", f, "TOPLEFT", barLeft, -e)
+	f.health:SetPoint("RIGHT", f, "RIGHT", barRight, 0)
+	if f.power then
+		f.health:SetHeight(inner - 13)
+		f.power:ClearAllPoints()
+		f.power:SetPoint("TOPLEFT", f.health, "BOTTOMLEFT", 0, -e)
+		f.power:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", barRight, e)
+	else
+		f.health:SetPoint("BOTTOM", f, "BOTTOM", 0, e)
+	end
+	f.nameText:SetWidth((def.w - inner) * 0.55)
+end
+
 -- A portrait square on one side, the health bar (name left, value right) and, on the
 -- big frames, the power bar (level and percent left, value right) beside it.
 local function build(def)
@@ -237,32 +264,18 @@ local function build(def)
 	f:SetAttribute("unit", def.unit)
 	f:SetSize(def.w, def.h)
 	S.Border(f, "rowBg", "border", BORDER)
-	-- the parts sit inside the border: e is its width in this frame's units
-	local e = S.Pixel(f) * S.Lines(BORDER)
 	local side, other = def.portrait, def.portrait == "LEFT" and "RIGHT" or "LEFT"
-	local inner = def.h - 2 * e
 	f.portrait = Kit.Portrait(f)
 	local pf = f.portrait.frame
-	pf:SetSize(inner, inner)
-	pf:SetPoint(side, f, side, side == "LEFT" and e or -e, 0)
-	local barLeft = side == "LEFT" and (inner + 2 * e) or e
-	local barRight = side == "LEFT" and -e or -(inner + 2 * e)
 	f.health = Kit.Bar(f, tone().health, HEALTH_BG)
-	f.health:SetPoint("TOPLEFT", f, "TOPLEFT", barLeft, -e)
-	f.health:SetPoint("RIGHT", f, "RIGHT", barRight, 0)
 	local small = "HaploBoxGameFontHighlightSmall"
 	if def.big then
-		f.health:SetHeight(inner - 13)
 		f.power = Kit.Bar(f, C.power, POWER_BG)
-		f.power:SetPoint("TOPLEFT", f.health, "BOTTOMLEFT", 0, -e)
-		f.power:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", barRight, e)
 		f.levelText = text(f.power, small, "LEFT", 4)
 		f.powerText = text(f.power, small, "RIGHT", -4)
-	else
-		f.health:SetPoint("BOTTOM", f, "BOTTOM", 0, e)
 	end
 	f.nameText = text(f.health, def.big and "HaploBoxGameFontHighlight" or small, "LEFT", 4)
-	f.nameText:SetWidth((def.w - inner) * 0.55)
+	layParts(f)
 	f.healthText = text(f.health, small, "RIGHT", -4)
 	f.raidIcon = f:CreateTexture(nil, "OVERLAY")
 	f.raidIcon:SetSize(16, 16)
@@ -595,6 +608,7 @@ function M:OnEnable()
 	self:RegisterEvent("UPDATE_SHAPESHIFT_FORM", paintResources)
 	self:RegisterEvent("COMBO_TARGET_CHANGED", paintResources)
 	self:RegisterCallback("ProfileChanged", apply)
+	self:RegisterCallback("PixelsChanged", function() for _, f in pairs(frames) do layParts(f) end end)
 	self:RegisterCallback("CastBarsPlaced", placeFrameRows)
 	-- the target of target has no events of its own: the game's frame polls it too
 	C_Timer.NewTicker(0.2, totTick)

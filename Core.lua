@@ -643,6 +643,7 @@ end
 HB.Notify = notify  -- ProfileChanged(name): another profile or layout is in use, every part redraws (Profiles.lua)
 -- TeamChanged(): the leader or a role changed (after the profile check)
 -- UnitFramesPlaced(), CastBarsPlaced(): the unit frames or the cast bars were put in place
+-- PixelsChanged(): the window size or UI scale changed and every border was sized again (HB.Style)
 -- (the target's cast bar sits under the target frame, the frame's auras under the bar)
 
 -- Follow state of every team member: "S" following, "X" not following, plus who

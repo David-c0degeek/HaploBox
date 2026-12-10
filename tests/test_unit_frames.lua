@@ -295,6 +295,36 @@ for _, case in ipairs({ { 1440, 2, 4 }, { 348, 1, 1 } }) do
 	end)
 end
 
+test("a UI scale or window size change after login sizes the border, shadow and parts again", function()
+	-- as the owner's follower: made at login before the UI scale applies, in a small window
+	W.screenH = 348
+	start(nil, { target = "Boar" })
+	local f = HaploBoxPlayerFrame
+	local function check(lines, rings, what)
+		local px = HB.Style.Pixel(f)
+		near(f.hbBorder.top.height, lines * px, what .. ": border")
+		near(f.portrait.frame.width, 46 - 2 * lines * px, what .. ": the portrait inside it")
+		local shown = 0
+		for _, ring in ipairs(f.hbShadow) do if ring.top:IsShown() then shown = shown + 1 end end
+		eq(shown, rings, what .. ": shadow rings")
+	end
+	check(1, 1, "made")
+	f.scale = 0.65
+	fire("UI_SCALE_CHANGED")
+	check(1, 1, "the UI scale applied")
+	W.screenH = 1392
+	W.combat = true
+	fire("DISPLAY_SIZE_CHANGED")
+	near(f.hbBorder.top.height, 768 / 348 / 0.65, "in combat: nothing moves yet")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	check(2, 4, "the big window, after combat")
+	W.screenH = 348
+	fire("DISPLAY_SIZE_CHANGED")
+	check(1, 1, "back in the small window: the other rings hidden")
+	W.screenH = nil
+end)
+
 test("shadows round frames and under texts switch off and on at once", function()
 	start(nil, { target = "Boar" })
 	local ring = HaploBoxPlayerFrame.hbShadow[1].top

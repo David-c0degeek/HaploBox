@@ -99,8 +99,8 @@ function S.Pixel(frame)
 end
 
 -- Whole screen pixels for n pixels as drawn on a 1440-line screen, at least one: a thick
--- line or shadow keeps its share of a small window instead of filling it. Read when a
--- frame is made: a window resized afterwards takes it at the next /reload.
+-- line or shadow keeps its share of a small window instead of filling it. Borders and
+-- shadows are sized again when the window or the UI scale changes (below).
 local REF_LINES = 1440
 function S.Lines(n)
 	local _, h = GetPhysicalScreenSize()
@@ -108,45 +108,57 @@ function S.Lines(n)
 	return math.max(1, math.floor(n * h / REF_LINES + 0.5))
 end
 
--- A soft dark shadow round a frame: size rings (as on a 1440-line screen, S.Lines) of one
--- pixel outside its edge, fading out. on = false hides it (the rings stay made, for a later on).
-function S.Shadow(frame, size, on)
-	local rings = frame.hbShadow
-	if not rings then
-		rings = {}
-		size = S.Lines(size)
-		local px = S.Pixel(frame)
-		for i = 1, size do
-			local a = 0.55 * (1 - (i - 1) / size)
-			local o = i * px
-			local ring = {}
+-- frames whose border or shadow is sized again when the screen's pixels change
+local bordered = setmetatable({}, { __mode = "k" })
+local shadowed = setmetatable({}, { __mode = "k" })
+
+-- lays a frame's shadow rings for the pixels now: as many as S.Lines asks (made when
+-- needed, the others hidden), each one pixel wide, fading out
+local function layShadow(frame)
+	local rings, n = frame.hbShadow, S.Lines(frame.hbShadowSize)
+	local px = S.Pixel(frame)
+	for i = 1, n do
+		local ring = rings[i]
+		if not ring then
+			ring = {}
 			for _, side in ipairs({ "top", "bottom", "left", "right" }) do
 				local t = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
 				if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
 				if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
-				t:SetColorTexture(0, 0, 0, a)
 				ring[side] = t
 			end
-			ring.top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -o, o - px)
-			ring.top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", o, o - px)
-			ring.top:SetHeight(px)
-			ring.bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -o, -o + px)
-			ring.bottom:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", o, -o + px)
-			ring.bottom:SetHeight(px)
-			ring.left:SetPoint("TOPRIGHT", frame, "TOPLEFT", -o + px, o - px)
-			ring.left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", -o + px, -o + px)
-			ring.left:SetWidth(px)
-			ring.right:SetPoint("TOPLEFT", frame, "TOPRIGHT", o - px, o - px)
-			ring.right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", o - px, -o + px)
-			ring.right:SetWidth(px)
 			rings[i] = ring
 		end
-		frame.hbShadow = rings
+		local o = i * px
+		for _, t in pairs(ring) do t:ClearAllPoints() t:SetColorTexture(0, 0, 0, 0.55 * (1 - (i - 1) / n)) end
+		ring.top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -o, o - px)
+		ring.top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", o, o - px)
+		ring.top:SetHeight(px)
+		ring.bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -o, -o + px)
+		ring.bottom:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", o, -o + px)
+		ring.bottom:SetHeight(px)
+		ring.left:SetPoint("TOPRIGHT", frame, "TOPLEFT", -o + px, o - px)
+		ring.left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", -o + px, -o + px)
+		ring.left:SetWidth(px)
+		ring.right:SetPoint("TOPLEFT", frame, "TOPRIGHT", o - px, o - px)
+		ring.right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", o - px, -o + px)
+		ring.right:SetWidth(px)
 	end
-	for _, ring in ipairs(rings) do
-		for _, t in pairs(ring) do t:SetShown(on ~= false) end
+	for i, ring in ipairs(rings) do
+		for _, t in pairs(ring) do t:SetShown(frame.hbShadowOn and i <= n) end
 	end
-	return rings
+end
+
+-- A soft dark shadow round a frame: size rings (as on a 1440-line screen, S.Lines) of one
+-- pixel outside its edge, fading out. on = false hides it (the rings stay made, for a later on).
+function S.Shadow(frame, size, on)
+	if not frame.hbShadow then
+		frame.hbShadow, frame.hbShadowSize = {}, size
+		shadowed[frame] = true
+	end
+	frame.hbShadowOn = on ~= false
+	layShadow(frame)
+	return frame.hbShadow
 end
 
 -- A dark shadow under a text, or none (on = false)
@@ -218,9 +230,21 @@ function S.Apply()
 end
 
 -- ---------------------------------------------------------------- borders
+-- the edges of a border for the pixels now
+local function sizeBorder(frame)
+	local b = frame.hbBorder
+	local px = S.Pixel(frame) * (b.thick and S.Lines(b.thick) or 1)
+	b.top:ClearAllPoints() b.top:SetPoint("TOPLEFT") b.top:SetPoint("TOPRIGHT") b.top:SetHeight(px)
+	b.bottom:ClearAllPoints() b.bottom:SetPoint("BOTTOMLEFT") b.bottom:SetPoint("BOTTOMRIGHT") b.bottom:SetHeight(px)
+	b.left:ClearAllPoints() b.left:SetPoint("TOPLEFT") b.left:SetPoint("BOTTOMLEFT") b.left:SetWidth(px)
+	b.right:ClearAllPoints() b.right:SetPoint("TOPRIGHT") b.right:SetPoint("BOTTOMRIGHT") b.right:SetWidth(px)
+end
+
 -- A flat background and a one-pixel edge, drawn with the frame's own textures.
--- thick: the line width as on a 1440-line screen (S.Lines); none: one screen pixel at any size
-function S.Border(frame, bgToken, borderToken, thick)
+-- thick: the line width as on a 1440-line screen (S.Lines); none: one screen pixel at any size.
+-- guard (optional): asked before the edge is sized again for new pixels; false skips it
+-- (a decoration on a game frame that may not be safe to read then).
+function S.Border(frame, bgToken, borderToken, thick, guard)
 	local b = frame.hbBorder
 	if not b then
 		b = { bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8) }
@@ -235,13 +259,42 @@ function S.Border(frame, bgToken, borderToken, thick)
 		end
 		frame.hbBorder = b
 	end
-	b.bgToken, b.borderToken = bgToken or "bg", borderToken or "border"
-	local px = S.Pixel(frame) * (thick and S.Lines(thick) or 1)
-	b.top:ClearAllPoints() b.top:SetPoint("TOPLEFT") b.top:SetPoint("TOPRIGHT") b.top:SetHeight(px)
-	b.bottom:ClearAllPoints() b.bottom:SetPoint("BOTTOMLEFT") b.bottom:SetPoint("BOTTOMRIGHT") b.bottom:SetHeight(px)
-	b.left:ClearAllPoints() b.left:SetPoint("TOPLEFT") b.left:SetPoint("BOTTOMLEFT") b.left:SetWidth(px)
-	b.right:ClearAllPoints() b.right:SetPoint("TOPRIGHT") b.right:SetPoint("BOTTOMRIGHT") b.right:SetWidth(px)
+	b.bgToken, b.borderToken, b.thick = bgToken or "bg", borderToken or "border", thick
+	bordered[frame] = guard or true
+	sizeBorder(frame)
 	b.bg:SetColorTexture(S.Color(b.bgToken))
 	for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetColorTexture(S.Color(b.borderToken)) end
 	return b
 end
+
+-- A region one screen pixel inside frame's edge (an icon inside its border), sized again
+-- with the borders
+local insets = setmetatable({}, { __mode = "k" })   -- region -> frame
+local function inset(region, frame)
+	local px = S.Pixel(frame)
+	region:ClearAllPoints()
+	region:SetPoint("TOPLEFT", frame, "TOPLEFT", px, -px)
+	region:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -px, px)
+end
+function S.Inset(region, frame)
+	insets[region] = frame
+	inset(region, frame)
+end
+
+-- ---------------------------------------------------------------- new pixels
+-- The window size or the UI scale changed (the client applies the UI scale after the
+-- frames are made at login, and a window can be resized without a /reload): every
+-- border, shadow and inset is sized again, then the parts that lay out by them hear
+-- PixelsChanged. After combat, so a frame's trim and its insets move together.
+local function repixel()
+	if InCombatLockdown() then HB.AfterCombat("stylePixels", repixel) return end
+	for frame, guard in pairs(bordered) do
+		if guard == true or guard() then sizeBorder(frame) end
+	end
+	for frame in pairs(shadowed) do layShadow(frame) end
+	for region, frame in pairs(insets) do inset(region, frame) end
+	HB.Notify("PixelsChanged")
+end
+local pixelWatch = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do pixelWatch:RegisterEvent(e) end
+pixelWatch:SetScript("OnEvent", repixel)

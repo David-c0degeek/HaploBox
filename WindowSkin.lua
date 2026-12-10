@@ -94,7 +94,7 @@ local function paint(frame, own)
 	local placed = pcall(function()
 		deco:SetAllPoints(frame)
 		deco:SetFrameLevel(math.max(0, (frame:GetFrameLevel() or 1) - 1))
-		HB.Style.Border(deco, "bg", "border")
+		HB.Style.Border(deco, "bg", "border", nil, function() return WS.AnchorSafe(frame) end)
 	end)
 	if not placed then
 		pcall(deco.Hide, deco)

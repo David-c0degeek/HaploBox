@@ -99,6 +99,29 @@ test("one screen pixel and a one-pixel border", function()
 	W.screenH = nil
 end)
 
+test("a window size change sizes every border and inset again; a guarded border is skipped while its guard says no", function()
+	login({}, standardTeam("Haplo"))
+	W.screenH = 1440
+	local plain, skinned = CreateFrame("Frame", nil, UIParent), CreateFrame("Frame", nil, UIParent)
+	local safe = false
+	HB.Style.Border(plain)
+	HB.Style.Border(skinned, "bg", "border", nil, function() return safe end)
+	local icon = plain:CreateTexture()
+	HB.Style.Inset(icon, plain)
+	local heard = 0
+	HB.GetModule("unitframes"):RegisterCallback("PixelsChanged", function() heard = heard + 1 end)
+	W.screenH = 720
+	fire("DISPLAY_SIZE_CHANGED")
+	near(plain.hbBorder.top.height, 768 / 720, "an ordinary border: one pixel of the new size")
+	near(skinned.hbBorder.top.height, 768 / 1440, "the guarded one left as it was")
+	near(icon.point[5], 768 / 720, "the inset follows")
+	eq(heard, 1, "PixelsChanged sent")
+	safe = true
+	fire("UI_SCALE_CHANGED")
+	near(skinned.hbBorder.top.height, 768 / 720, "its guard says yes: sized again")
+	W.screenH = nil
+end)
+
 test("the team frame has the kit's background behind its rows, so the gaps between rows are dark", function()
 	party("Elya", "Nyra")
 	login({ teamFrame = "show" }, standardTeam("Haplo"))
