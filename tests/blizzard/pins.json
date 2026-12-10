@@ -143,6 +143,7 @@
   "StaticPopup_FindVisible",
   "StaticPopup_ForEachShownDialog",
   "StaticPopup_Hide",
+  "StaticPopup_Show",
   "StaticPopup_Visible",
   "StatusTrackingBarManager",
   "TargetFrame",
@@ -269,6 +270,36 @@
    ],
    "hash": "69f16c094550"
   },
+  "BankFrameMixin:RefreshBagButtons": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
+   ],
+   "hash": "d461dbb6e98a"
+  },
+  "BankFramePurchaseButtonMixin:OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
+   ],
+   "hash": "3e0e72d85804"
+  },
+  "BankItemButtonBagMixin:BagInventorySlot": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
+   ],
+   "hash": "21a5db4eacab"
+  },
+  "BankItemButtonBagMixin:GetBagAndSlot": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
+   ],
+   "hash": "0d4a7b89bf13"
+  },
+  "BankItemButtonBagMixin:OnClickInternal": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
+   ],
+   "hash": "062cf0091358"
+  },
   "BuffFrame": {
    "files": [
     "Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml"
@@ -377,11 +408,23 @@
    ],
    "hash": "bbeac4516eba"
   },
+  "C_Bank.BankBagTypeAndIDToInvSlot": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5866b1094bda"
+  },
   "C_Bank.CloseBankFrame": {
    "files": [
     "API documentation"
    ],
    "hash": "12aa79e7a3b5"
+  },
+  "C_Bank.FetchNextPurchasableBankTabData": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fa6367e44559"
   },
   "C_Bank.FetchNumPurchasedBankTabs": {
    "files": [
@@ -460,6 +503,12 @@
     "API documentation"
    ],
    "hash": "f4389edb5a54"
+  },
+  "C_Container.PickupContainerItem": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d282ee5ea6aa"
   },
   "C_Container.SortBags": {
    "files": [
@@ -2509,6 +2558,12 @@
    ],
    "hash": "02d8ec9bbfc4"
   },
+  "StaticPopup_Show": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
+   ],
+   "hash": "4843188bf0b0"
+  },
   "StaticPopup_Visible": {
    "files": [
     "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
@@ -2959,6 +3014,12 @@
     "API documentation"
    ],
    "hash": "823f04471122"
+  },
+  "event BAG_CONTAINER_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8b5b5da14103"
   },
   "event BAG_UPDATE": {
    "files": [

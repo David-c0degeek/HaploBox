@@ -408,13 +408,36 @@ local function sectionTitle(w, i)
 	return t
 end
 
+-- the bank's bag slots: how many there are and the bought ones (more under "bank bag slots")
+-- blizzard: bank-bag-slots
+local function bankSlots()
+	local Bk, T = C_Bank, Enum.BankType
+	if not (Bk and T) then return 0, {} end
+	local max = HB.Finite(HB.Call(Bk.FetchMaxNumBankTabs, T.Character), 0, 100) or 0
+	local bought = HB.Call(Bk.FetchPurchasedBankTabData, T.Character)
+	return max, type(bought) == "table" and bought or {}
+end
+-- the next slot's cost and whether it can be paid, nil when there is none to buy
+-- blizzard: bank-bag-slots
+local function nextBankSlot()
+	local max, bought = bankSlots()
+	if #bought >= max then return nil end
+	local d = C_Bank and HB.Call(C_Bank.FetchNextPurchasableBankTabData, Enum.BankType.Character)
+	local cost = type(d) == "table" and HB.Finite(d.tabCost, 0) or nil
+	if not cost then return nil end
+	return cost, d.canAfford == true
+end
 local function footer(w, data)
+	w.info:SetTextColor(1, 1, 1)
 	if w.viewing == myKey() and not w.offline then
 		if w.id ~= "Bank" then
 			-- free slots in the general bags (what loot and trades can use)
 			w.info:SetText((HB.BagSpace() or "?") .. " free   " .. HB.FormatMoney(GetMoney and GetMoney()))
 		else
-			w.info:SetText("")
+			-- the next bank bag slot's cost, red when it can not be paid
+			local cost, afford = nextBankSlot()
+			w.info:SetText(cost and ("bag slot " .. HB.FormatMoney(cost)) or "")
+			if cost and not afford then w.info:SetTextColor(1, 0.3, 0.3) end
 		end
 	else
 		local seen = data and data.scanned and data.scanned[w.id == "Bank" and "bank" or "bags"]
@@ -557,6 +580,15 @@ local function redraw(w)
 		local live = not offline and bankOpen and CC_.SortBank ~= nil
 		w.sortButton:SetShown(live)
 		w.sortAccount:SetShown(live and HB.AccountBankShown())
+		local buy = not offline and bankOpen and nextBankSlot() ~= nil
+		w.buySlot:SetShown(buy)
+		if buy then
+			w.buySlot:ClearAllPoints()
+			-- left of the shown sort buttons, else where Sort sits
+			if w.sortAccount:IsShown() then w.buySlot:SetPoint("RIGHT", w.sortAccount, "LEFT", -4, 0)
+			elseif w.sortButton:IsShown() then w.buySlot:SetPoint("RIGHT", w.sortButton, "LEFT", -4, 0)
+			else w.buySlot:SetPoint("BOTTOMRIGHT", -PAD, 2) end
+		end
 	else
 		w.sortButton:SetShown(not offline and CC_.SortBags ~= nil)
 		if w.stripButton then w.stripButton:SetShown(not offline) end
@@ -717,6 +749,77 @@ local function makeStrip(parent, w)
 	return strip
 end
 
+-- ---------------------------------------------------------------- bank bag slots
+-- The bank's bag slots, as the game's bank shows them (BankFrameMixin:RefreshBagButtons,
+-- BankItemButtonBagMixin): slot 1 is the bank itself, the others hold a bag once bought.
+-- A click picks the bag up or puts the held one in, dragging works the same; hovering one
+-- dims the other tabs' slots. The next slot is bought with the game's own question.
+-- blizzard: bank-bag-slots
+local function pickupBankBag(slot)
+	if InCombatLockdown() then HB.print("bags can not be changed in combat") return end
+	local bag = Enum.BagIndex.Characterbanktab
+	if bag and C_Container and C_Container.PickupContainerItem then pcall(C_Container.PickupContainerItem, bag, slot) end
+end
+-- blizzard: bank-bag-slots
+local function makeBankStrip(w)
+	local strip = CreateFrame("Frame", nil, w)
+	strip:SetSize(34, 32)
+	strip.buttons = {}
+	local function pick(self) if self.bought then pickupBankBag(self.slot) end end
+	local function button(i)
+		if strip.buttons[i] then return strip.buttons[i] end
+		local b = CreateFrame("Button", nil, strip)
+		b:SetSize(30, 30)
+		b:SetPoint("LEFT", (i - 1) * 34, 0)
+		S.Border(b, "footer", "unknown")
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetPoint("TOPLEFT", 1, -1)
+		b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+		b.lock = b:CreateTexture(nil, "OVERLAY")
+		b.lock:SetAllPoints()
+		b.lock:SetAtlas("bankslot-icon-lock")
+		b:RegisterForDrag("LeftButton")
+		b:SetScript("OnClick", pick)
+		b:SetScript("OnDragStart", pick)
+		b:SetScript("OnReceiveDrag", pick)
+		b:SetScript("OnEnter", function(self)
+			w.hoverBag = self.bought and self.tab or nil
+			applyAlpha(w)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			local bag = Enum.BagIndex.Characterbanktab
+			if not (self.bought and bag and GameTooltip:SetBagItem(bag, self.slot)) then
+				GameTooltip:SetText(self.bought and (BANK_BAG or "Bank bag") or (BANK_BAG_PURCHASE or "Buy this slot"))
+			end
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function()
+			w.hoverBag = nil
+			applyAlpha(w)
+			GameTooltip:Hide()
+		end)
+		strip.buttons[i] = b
+		return b
+	end
+	function strip:Refresh()
+		local max, bought = bankSlots()
+		local inv, T, first = C_Bank and C_Bank.BankBagTypeAndIDToInvSlot, Enum.BankType, Enum.BagIndex.CharacterBankTab_1
+		local n = 0
+		for slot = 2, max do
+			n = n + 1
+			local b = button(n)
+			b.slot, b.tab, b.bought = slot, first and first + slot - 1, bought[slot] ~= nil
+			local id = b.bought and HB.Call(inv, T.Character, slot)
+			b.icon:SetTexture(id and GetInventoryItemTexture and GetInventoryItemTexture("player", id + 1) or nil)
+			b.lock:SetShown(not b.bought)
+			b:Show()
+		end
+		for i = n + 1, #self.buttons do self.buttons[i]:Hide() end
+		self:SetWidth(math.max(n, 1) * 34)
+	end
+	strip:Hide()
+	return strip
+end
+
 local function closeBank()
 	local close = C_Bank and C_Bank.CloseBankFrame
 	if close then pcall(close) end
@@ -751,6 +854,13 @@ local function newWindow(id, label, posKey, defaultPoint)
 		w.sortAccount:SetPoint("RIGHT", w.sortButton, "LEFT", -4, 0)
 		w.sortAccount:SetScript("OnClick", function() askSortBank(Enum.BankType.Account, "the account bank") end)
 		w.sortAccount:Hide()
+		-- the game's own question, which buys the slot (BankFramePurchaseButtonMixin)
+		-- blizzard: bank-bag-slots
+		w.buySlot = HB.UI.Button(w, "Buy slot", 64, 20)
+		w.buySlot:SetScript("OnClick", function()
+			if StaticPopup_Show then StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = Enum.BankType.Character }) end
+		end)
+		w.buySlot:Hide()
 	else
 		w.sortButton:SetScript("OnClick", sortBags)
 	end
@@ -845,6 +955,7 @@ end
 local function onBankClosed()
 	bankOpen = false
 	HB.UI.HideAsk("bankSort")   -- a question from this visit ends with it
+	if StaticPopup_Hide then StaticPopup_Hide("CONFIRM_BUY_BANK_TAB") end  -- blizzard: bank-bag-slots
 	if BankFrame and tiny and BankFrame:GetParent() == tiny then BankFrame:SetParent(UIParent) end
 	local w = windows.Bank
 	if w and w:IsShown() then w.closing = true w:Hide() w.closing = nil end
@@ -996,6 +1107,9 @@ function M:OnEnable()
 		bank:Hide()
 		bank.closing = nil
 	end)
+	-- the bank's bag slots, always shown at the bank
+	bank.strip = makeBankStrip(bank)
+	bank.stripOpen = true
 	-- the bag strip, opened from the footer
 	bags.strip = makeStrip(bags, bags)
 	bags.stripButton = HB.UI.Button(bags, "Bags", 44, 20)
@@ -1046,7 +1160,7 @@ function M:OnEnable()
 	self:RegisterEvent("BANKFRAME_CLOSED", onBankClosed)
 	for _, e in ipairs({ "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN",
 		"QUEST_ACCEPTED", "QUEST_REMOVED", "MERCHANT_SHOW", "MERCHANT_CLOSED", "PLAYER_MONEY",
-		"PLAYERBANKSLOTS_CHANGED", "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED", "BANK_TABS_CHANGED" }) do
+		"PLAYERBANKSLOTS_CHANGED", "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED", "BANK_TABS_CHANGED", "BAG_CONTAINER_UPDATE" }) do
 		self:RegisterEvent(e, queueRefresh)
 	end
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", queueRefresh)

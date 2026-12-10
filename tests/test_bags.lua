@@ -178,6 +178,75 @@ test("the bank window uses the game's bank buttons; Blizzard's bank stays shown 
 	eq(W.bankClosedBy, "addon", "closing the window ends the bank visit")
 end)
 
+-- the bank's bag slots: 9 in all, slot 1 is the bank itself; bought ones hold a bag
+local function bankSlotsGame(bought, cost, afford)
+	Enum.BagIndex.Characterbanktab = -2
+	C_Bank.FetchMaxNumBankTabs = function() return 9 end
+	C_Bank.FetchPurchasedBankTabData = function()
+		local out = {}
+		for i = 1, bought do out[i] = { ID = 5 + i } end
+		return out
+	end
+	C_Bank.FetchNextPurchasableBankTabData = function()
+		if bought >= 9 then return nil end
+		return { tabCost = cost, canAfford = afford }
+	end
+	C_Bank.BankBagTypeAndIDToInvSlot = function(_, slot) return 60 + slot end
+	GetInventoryItemTexture = function(_, inv) return "bag" .. inv end
+	C_Container.PickupContainerItem = function(bag, slot) W.picked = bag .. ":" .. slot end
+	W.picked, W.dialog = nil, nil
+	StaticPopup_Show = function(which, _, _, data) W.dialog = { which = which, data = data } end
+	StaticPopup_Hide = function(which) if W.dialog and W.dialog.which == which then W.dialog = nil end end
+end
+
+test("the bank window shows the bank's bag slots; a bought one picks its bag up, a locked one does nothing", function()
+	W.sizes = { [0] = 1, [6] = 1, [7] = 1 }
+	forever()
+	bankSlotsGame(2, 10000, true)
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	local w = HB.Test.BagWindows().Bank
+	eq(w.strip:IsShown(), true, "the slot row at the bank")
+	local b = w.strip.buttons
+	eq(#b, 8, "slots 2 to 9 (slot 1 is the bank)")
+	eq(b[1].icon.texture, "bag63", "the bag in slot 2, from its inventory slot")
+	eq(b[1].lock:IsShown(), false, "bought")
+	eq(b[2].lock:IsShown(), true, "slot 3 locked")
+	eq(b[2].icon.texture, nil, "no bag in a locked slot")
+	b[1].scripts.OnClick(b[1])
+	eq(W.picked, "-2:2", "picks slot 2's bag up the game's way")
+	W.picked = nil
+	b[2].scripts.OnClick(b[2])
+	eq(W.picked, nil, "a locked slot picks nothing up")
+	b[1].scripts.OnEnter(b[1])
+	eq(w.hoverBag, 7, "hovering dims the other tabs")
+	b[1].scripts.OnLeave(b[1])
+	HB.Test.BagView("Bank", "Elya-Forever")
+	eq(w.strip:IsShown(), false, "no slot row for another character")
+end)
+
+test("the next bank bag slot is bought with the game's own question, closed with the visit", function()
+	W.sizes = { [0] = 1, [6] = 1 }
+	forever()
+	bankSlotsGame(1, 10000, false)
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	local w = HB.Test.BagWindows().Bank
+	eq(w.buySlot:IsShown(), true, "a slot to buy")
+	assert(w.info:GetText():find("bag slot"), "its cost in the footer")
+	eq(w.info.textColor[2], 0.3, "red when it can not be paid")
+	w.buySlot.scripts.OnClick(w.buySlot)
+	eq(W.dialog.which, "CONFIRM_BUY_BANK_TAB", "the game's question, which buys")
+	eq(W.dialog.data.bankType, Enum.BankType.Character, "for the character's bank")
+	fire("BANKFRAME_CLOSED")
+	eq(W.dialog, nil, "the question ends with the visit")
+	bankSlotsGame(9, 10000, true)
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	eq(w.buySlot:IsShown(), false, "every slot bought: nothing to buy")
+	eq(w.info:GetText(), "", "and no cost")
+end)
+
 test("the Blizzard bank button gives the default bank back for the visit", function()
 	W.sizes = { [0] = 1, [6] = 1 }
 	forever()

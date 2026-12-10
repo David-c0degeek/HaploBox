@@ -344,6 +344,92 @@ BackdropTemplateMixin = { }
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== BankFrameMixin:RefreshBagButtons ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
+function BankFrameMixin:RefreshBagButtons()
+	if(not self.itemButtonBagPool) then
+		return;
+	end
+	self.itemButtonBagPool:ReleaseAll();
+
+	local bankType = self:GetActiveBankType();
+	local maxBankBags = C_Bank.FetchMaxNumBankTabs(bankType);
+	local bagData = C_Bank.FetchPurchasedBankTabData(bankType);
+
+	if(not bagData) then
+		UIErrorsFrame:AddMessage("No BankTab data found on loading BankFrame.", RED_FONT_COLOR:GetRGBA());
+		return;
+	end
+
+	local lastCreatedButton;
+
+	-- We skip the first bag as we start with the first bag purchased.
+	for bagNum = 2, maxBankBags do
+		local button = self.itemButtonBagPool:Acquire();
+			
+		local isFirstButton = bagNum == 2;
+		if isFirstButton then
+			button:SetPoint("LEFT", self, "BOTTOMLEFT", 200, 115);
+		else
+			local xOffset, yOffset = 50, 0;
+			button:SetPoint("TOPLEFT", lastCreatedButton, "TOPLEFT", xOffset, yOffset);
+		end
+
+		button.bankType = bankType;
+		button.bagSlotID = bagNum;
+
+		button:Show();
+
+		lastCreatedButton = button;
+
+		local curBagData = bagData[button.bagSlotID];
+		if (curBagData) then
+			-- We have bought this bag!
+			button.DisabledOverlay:SetShown(false);
+			button.tooltipText = BANK_BAG;
+			self.bought = true;
+		else
+			-- This bag is unbought
+			button.DisabledOverlay:SetShown(true);
+			button.tooltipText = BANK_BAG_PURCHASE;
+			self.bought = false;
+		end
+
+		if(button.bankType == Enum.BankType.Character) then
+			button:SetItemLocation(ItemLocation:CreateFromBagAndSlot(Enum.BagIndex.Characterbanktab, button.bagSlotID));
+		elseif(button.bankType == Enum.BankType.Account) then
+			button:SetItemLocation(ItemLocation:CreateFromBagAndSlot(Enum.BagIndex.Accountbanktab, button.bagSlotID));
+		end
+	end
+end
+=== BankFramePurchaseButtonMixin:OnClick ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
+function BankFramePurchaseButtonMixin:OnClick()
+	PlaySound(SOUNDKIT.IG_MAINMENU_OPTION);
+	StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = self:GetParent():GetActiveBankType() });
+end
+=== BankItemButtonBagMixin:BagInventorySlot ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
+function BankItemButtonBagMixin:BagInventorySlot()
+	return C_Bank.BankBagTypeAndIDToInvSlot(self.bankType, self.bagSlotID) + 1;
+end
+=== BankItemButtonBagMixin:GetBagAndSlot ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
+function BankItemButtonBagMixin:GetBagAndSlot()
+	if (self.bankType == Enum.BankType.Character) then
+		return Enum.BagIndex.Characterbanktab, self.bagSlotID;
+	elseif (self.bankType == Enum.BankType.Account) then
+		return Enum.BagIndex.Accountbanktab, self.bagSlotID;
+	end
+end
+=== BankItemButtonBagMixin:OnClickInternal ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
+function BankItemButtonBagMixin:OnClickInternal()
+	local bagID, slotID = self:GetBagAndSlot();
+	if bagID then
+		C_Container.PickupContainerItem(bagID, slotID);
+	end
+end
 === BuffFrame ===
 -- Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BuffFrame" inherits="BaseAuraFrameTemplate" mixin="BuffFrameMixin" roleset="buffs">
@@ -501,8 +587,12 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="name",Nilable=false,Type="uiAddon"},2={Name="variable",Nilable=false,Type="cstring"}},Name="GetAddOnMetadata",Returns={1={Name="value",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_AddOns.IsAddOnLoaded ===
 {Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="IsAddOnLoaded",Returns={1={Name="loadedOrLoading",Nilable=false,Type="bool"},2={Name="loaded",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Bank.BankBagTypeAndIDToInvSlot ===
+{Arguments={1={Name="bankType",Nilable=false,Type="BankType"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},Name="BankBagTypeAndIDToInvSlot",Returns={1={Name="slot",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Bank.CloseBankFrame ===
 {Name="CloseBankFrame",Type="Function"}
+=== C_Bank.FetchNextPurchasableBankTabData ===
+{Arguments={1={Name="bankType",Nilable=false,Type="BankType"}},Name="FetchNextPurchasableBankTabData",Returns={1={Name="nextPurchasableTabData",Nilable=true,Type="PurchasableBankTabData"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Bank.FetchNumPurchasedBankTabs ===
 {Arguments={1={Name="bankType",Nilable=false,Type="BankType"}},Name="FetchNumPurchasedBankTabs",Returns={1={Name="numPurchasedBankTabs",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CVar.GetCVar ===
@@ -529,6 +619,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="containerID",Nilable=false,Type="BagIndex"}},MayReturnNothing=true,Name="ContainerIDToInventoryID",Returns={1={Name="inventoryID",Nilable=false,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.GetContainerItemInfo ===
 {Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetContainerItemInfo",Returns={1={Name="containerInfo",Nilable=false,Type="ContainerItemInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Container.PickupContainerItem ===
+{Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},Name="PickupContainerItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.SortBags ===
 {Name="SortBags",Type="Function"}
 === C_Container.SortBank ===
@@ -9145,6 +9237,131 @@ function StaticPopup_Hide(which, data)
 		end
 	end
 end
+=== StaticPopup_Show ===
+-- Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua
+function StaticPopup_Show(which, text_arg1, text_arg2, data, insertedFrame, customOnHideScript)
+	local dialogInfo = StaticPopupDialogs[which];
+	if not dialogInfo then
+		error("Dialog "..which.. " does not exist.");
+	end
+
+	if dialogInfo.OnAccept and dialogInfo.OnButton1 then
+		error("Dialog "..which.. " cannot have both OnAccept and OnButton1");
+	end
+
+	if dialogInfo.OnCancel and dialogInfo.OnButton2 then
+		error("Dialog "..which.. " cannot have both OnCancel and OnButton2");
+	end
+
+	if dialogInfo.editBoxSecureText and not issecure() then
+		error("Dialog "..which.. " cannot be shown from a tainted context");
+	end
+
+	if atGlues then
+		-- We don't actually want to hide, we just want to redisplay?
+		StaticPopup_HideAllExcept(which);
+	end
+
+	for index, func in ipairs(showConditions) do
+		if func(dialogInfo, data) ~= true then
+			if dialogInfo.OnCancel then
+				dialogInfo.OnCancel(nil, data);
+			end
+			return nil;
+		end
+	end
+
+	if dialogInfo.exclusive then
+		StaticPopup_HideExclusive();
+	end
+
+	if dialogInfo.cancels then
+		for index, dialog in ipairs_reverse(shownDialogFrames) do
+			if dialog.which == dialogInfo.cancels then
+				CancelAndHideDialog(dialog, "override");
+			end
+		end
+	end
+
+	if dialogInfo.cancelIfNotAllowedWhileLoggingOut then
+		for index, dialog in ipairs_reverse(shownDialogFrames) do
+			if not dialogInfo.notClosableByLogout then
+				CancelAndHideDialog(dialog, "override");
+			end
+		end
+	end
+
+	if dialogInfo.cancelIfNotAllowedWhileDead then
+		for index, dialog in ipairs_reverse(shownDialogFrames) do
+			if not dialogInfo.whileDead then
+				CancelAndHideDialog(dialog, "override");
+			end
+		end
+	end
+
+
+	local dialog;
+	-- Check if it should use a reserved dialog frame
+	if dialogInfo.GetReservedDialogFrame then
+		dialog = dialogInfo.GetReservedDialogFrame();
+		if not dialog.reserved then
+			error("Dialog "..which.. " is trying to use a non-reserved dialog frame.");
+		end
+	end
+
+	-- Otherwise find an open dialog of the requested type
+	dialog = dialog or StaticPopup_FindVisible(which, data);
+	if dialog then
+		if not dialogInfo.noCancelOnReuse then
+			CancelAndHideDialog(dialog, "override");
+		else
+			dialog:Hide();
+		end
+	else
+		-- Find a free dialog
+		for _, dlg in ipairs(dialogFrames) do
+			if dlg and (not dlg:IsShown()) then
+				dialog = dlg;
+				break;
+			end
+		end
+	end
+
+	if not dialog then
+		if dialogInfo.OnCancel then
+			dialogInfo.OnCancel(nil, data);
+		end
+		return nil;
+	end
+
+	-- Set the miscellaneous variables for the dialog
+	dialog.which = which;
+	dialog.dialogInfo = dialogInfo;
+	dialog.data = data;
+	dialog.timeleft = dialogInfo.timeout or 0;
+	dialog.hideOnEscape = dialogInfo.hideOnEscape;
+	dialog.exclusive = dialogInfo.exclusive;
+	dialog.enterClicksFirstButton = dialogInfo.enterClicksFirstButton;
+	dialog.insertedFrame = insertedFrame;
+	dialog.customOnHideScript = customOnHideScript;
+	dialog.progressBarDuration = nil;
+	dialog.skipGamepadAutoFocus = dialogInfo.skipGamepadAutoFocus;
+
+	dialog:SetParent(GetAppropriateTopLevelParent());
+	dialog:Init(which, text_arg1, text_arg2, data, insertedFrame);
+	dialog:SetWindow(nil);
+
+	-- Finally size and show the dialog
+	StaticPopup_SetUpPosition(dialog);
+	dialog:Show();
+	dialog:Resize();
+
+	if dialogInfo.sound then
+		PlaySound(dialogInfo.sound);
+	end
+
+	return dialog;
+end
 === StaticPopup_Visible ===
 -- Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua
 function StaticPopup_Visible(which)
@@ -9967,6 +10184,8 @@ end
 {LiteralName="ADDON_LOADED",Name="AddonLoaded",Payload={1={Name="addOnName",Nilable=false,Type="cstring"},2={Name="containsBindings",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event ADDON_RESTRICTION_STATE_CHANGED ===
 {Documentation={1="Fired when the state of an addon restriction type is changing. This event is sequenced such that it will always be fired before a restriction becomes active, or after it is deactivated."},LiteralName="ADDON_RESTRICTION_STATE_CHANGED",Name="AddonRestrictionStateChanged",Payload={1={Name="type",Nilable=false,Type="AddOnRestrictionType"},2={Name="state",Nilable=false,Type="AddOnRestrictionState"}},SynchronousEvent=true,Type="Event"}
+=== event BAG_CONTAINER_UPDATE ===
+{LiteralName="BAG_CONTAINER_UPDATE",Name="BagContainerUpdate",SynchronousEvent=true,Type="Event"}
 === event BAG_UPDATE ===
 {LiteralName="BAG_UPDATE",Name="BagUpdate",Payload={1={Name="bagID",Nilable=false,Type="BagIndex"}},SynchronousEvent=true,Type="Event"}
 === event BAG_UPDATE_COOLDOWN ===

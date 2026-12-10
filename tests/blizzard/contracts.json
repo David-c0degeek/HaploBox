@@ -454,6 +454,16 @@
     "BankFrame"
    ]
   },
+  "bank-bag-slots": {
+   "why": "The bank window shows the bank's bag slots and buys the next one the way the game's bank does: slot 1 is the bank, a bought slot's bag is picked up from Characterbanktab, the purchase goes through the game's CONFIRM_BUY_BANK_TAB question (BankFrameMixin:RefreshBagButtons, BankItemButtonBagMixin, BankFramePurchaseButtonMixin).",
+   "symbols": [
+    "BankFrameMixin:RefreshBagButtons",
+    "BankItemButtonBagMixin:BagInventorySlot",
+    "BankItemButtonBagMixin:GetBagAndSlot",
+    "BankItemButtonBagMixin:OnClickInternal",
+    "BankFramePurchaseButtonMixin:OnClick"
+   ]
+  },
   "bags-bar-park": {
    "why": "The game's bag bar is parked while HaploBox's bag bar is on. The game re-parents the bag bar (and the bag frames) only through ContainerFrame_SetFullScreenFrame and ContainerFrame_ClearFullScreenFrame, which nothing calls on Forever.",
    "symbols": [
