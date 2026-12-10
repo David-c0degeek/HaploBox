@@ -18,7 +18,8 @@ Two layers:
              client's global strings, engine functions without documentation), which the patch
              check lists for a look by hand), and the ones the source must never call
              ("uncalled": a game path that would undo what we do, dormant on Forever; the
-             patch check reports a call to one); the lines of ours that depend on it carry a
+             patch check reports a call to one) or must keep calling ("called": what our
+             hooks hook; the patch check reports one nothing calls any more); the lines of ours that depend on it carry a
              "blizzard: <id>" tag in a comment.
   usage      found by reading our code: every Blizzard frame, template, font, mixin, API
              function, Enum table, event and .luacheckrc read_global our code names. No tags
@@ -586,7 +587,7 @@ def coverage(names=None, contracts=None, files=None):
     for cid in sorted(contracts.keys() - used):
         problems.append("contract %s: no line of ours carries its tag" % cid)
     for cid, c in sorted(contracts.items()):
-        if not (c.get("symbols") or c.get("unchecked") or c.get("uncalled")) or not c.get("why"):
+        if not any(c.get(k) for k in ("symbols", "unchecked", "uncalled", "called")) or not c.get("why"):
             problems.append("contract %s: needs why and at least one symbol" % cid)
     return problems
 
@@ -692,8 +693,9 @@ def patch_check(ui, update):
     pins, texts, missing = pin_all(src, contracts, used)
     owners = {}
     for cid, c in contracts.items():
-        for s in c.get("symbols", []) + c.get("uncalled", []):
-            owners.setdefault(s, []).append(cid)
+        for s in c.get("symbols", []) + c.get("uncalled", []) + c.get("called", []):
+            if cid not in owners.get(s, []):
+                owners.setdefault(s, []).append(cid)
     tags = contract_lines()
     report = []
 
@@ -707,7 +709,7 @@ def patch_check(ui, update):
                       % (name, ", ".join(owners.get(name, [])), ours(name)))
     for name in gone:
         report.append("MISSING %s: not defined by the new source\n  ours: %s" % (name, ours(name)))
-    called = {}
+    called, dropped = {}, []
     for cid, c in sorted(contracts.items()):
         for name in c.get("uncalled", []):
             where = src.calls(name)
@@ -715,6 +717,11 @@ def patch_check(ui, update):
                 called[name] = where
                 report.append("CALLED %s (contract %s): the source now calls it, a path that undoes ours\n  at: %s\n  ours: %s"
                               % (name, cid, ", ".join(where), ours(name)))
+        for name in c.get("called", []):
+            if not src.calls(name):
+                dropped.append(name)
+                report.append("NOT CALLED %s (contract %s): nothing in the source calls it, so our hook on it never runs\n  ours: %s"
+                              % (name, cid, ours(name)))
     for name, was in sorted(old["symbols"].items()):
         now = pins.get(name)
         if now and now["hash"] != was["hash"]:
@@ -742,6 +749,9 @@ def patch_check(ui, update):
             return 1
         if called:
             print("FAIL --update: the source calls what a contract lists as uncalled: " + ", ".join(sorted(called)))
+            return 1
+        if dropped:
+            print("FAIL --update: nothing in the source calls what a contract lists as called: " + ", ".join(sorted(set(dropped))))
             return 1
         PINS.write_text(json.dumps({"build": src.build, "symbols": pins, "globals": globals_now}, indent=1, sort_keys=True) + "\n",
                         encoding="utf-8")

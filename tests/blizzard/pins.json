@@ -2039,12 +2039,6 @@
    ],
    "hash": "bf8c2e351588"
   },
-  "PartyFrameMixin:UpdateMemberFrames": {
-   "files": [
-    "Interface/AddOns/Blizzard_UnitFrame/Shared/PartyFrame.lua"
-   ],
-   "hash": "d6600bb8f977"
-  },
   "PetActionBar": {
    "files": [
     "Interface/AddOns/Blizzard_ActionBar/Mainline/PetActionBar.xml"

@@ -5442,15 +5442,6 @@ function PartyFrameMixin:InitializePartyMemberFrames()
 		frame:Setup();
 	end
 end
-=== PartyFrameMixin:UpdateMemberFrames ===
--- Interface/AddOns/Blizzard_UnitFrame/Shared/PartyFrame.lua
-function PartyFrameMixin:UpdateMemberFrames()
-	for memberFrame in self.PartyMemberFramePool:EnumerateActive() do
-		memberFrame:UpdateMember();
-	end
-
-	self:Layout();
-end
 === PetActionBar ===
 -- Interface/AddOns/Blizzard_ActionBar/Mainline/PetActionBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetActionBar" parent="UIParent" inherits="EditModeActionBarTemplate" mixin="PetActionBarMixin" enableMouse="true" frameLevel="70" fixedFrameLevel="true" hidden="true" roleset="actionBars">

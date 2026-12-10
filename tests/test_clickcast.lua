@@ -457,13 +457,13 @@ test("party rows shown later and their pet frames are bound", function()
 	local active = {}
 	PartyFrame = {
 		PartyMemberFramePool = { EnumerateActive = function() local i = 0 return function() i = i + 1 return active[i] end end },
-		UpdateMemberFrames = function() end,
+		InitializePartyMemberFrames = function() end,
 	}
 	setup({ { button = 2, mods = "alt-", kind = "spell", value = "Renew" } }, nil, { clique = false })
 	local row = blizz(nil)
 	row.PetFrame = blizz(nil)
 	active[1] = row
-	PartyFrame:UpdateMemberFrames()
+	PartyFrame:InitializePartyMemberFrames()
 	eq(row.attrs["alt-type2"], "spell", "the shown party row")
 	eq(row.PetFrame.attrs["alt-type2"], "spell", "its pet frame")
 end)

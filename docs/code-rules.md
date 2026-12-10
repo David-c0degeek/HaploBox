@@ -127,7 +127,12 @@ type camelot and family mainline, and what their XML includes).
   `MinimapClusterMixin:UpdateMinimapConfig`) and the ones the UI source cannot show
   (`unchecked`: the client's global strings, engine functions without documentation),
   and the game paths that would undo what we do but that nothing calls on Forever
-  (`uncalled`: such as a function that re-parents a frame we park).
+  (`uncalled`: such as a function that re-parents a frame we park), and the game
+  functions and methods our hooks hook (`called`: the game must keep calling them, or the
+  hook never runs; an engine function too, whose body the source does not show). A new
+  `hooksecurefunc` on a game function lists it under `called`. A method is matched by its
+  name on any receiver, so `called` shows that a call site exists, not that it reaches our
+  frame.
   A tag alone on its line covers the next statement and every block it opens (a whole
   function, a table, a loop); at the end of a line, that line. In XML: `<!-- blizzard: <id> -->`.
 - What is a touch point (`python tests/run.py` fails on an untagged one, on a tag that
@@ -156,8 +161,8 @@ Patch day, for a new client build:
    ours that depend on it: CHANGED (a diff against the pinned text), MISSING (the source no
    longer defines it), MOVED (another file), NEW (used since the last pin, nothing to
    compare), GONE globals (`.luacheckrc` read_globals the source no longer defines), CALLED
-   (an `uncalled` path the source now calls, with the calling lines), and the unchecked names
-   to try in the game.
+   (an `uncalled` path the source now calls, with the calling lines), NOT CALLED (a `called`
+   hook target nothing calls any more), and the unchecked names to try in the game.
 3. Fix our code at those lines, or confirm the change does not touch what we rely on; run
    `python tests/run.py`.
 4. Re-pin with `python tests/blizzard/check.py --ui <checkout> --update` (pins.json,

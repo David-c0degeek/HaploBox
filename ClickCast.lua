@@ -567,8 +567,8 @@ function M:OnEnable()
 	-- they are shown, a profile switch, and Clique loading late (it keeps them then)
 	if CompactUnitFrame_SetUnit then hooksecurefunc("CompactUnitFrame_SetUnit", blizzardSeen) end  -- blizzard: click-cast-frames
 	-- blizzard: click-cast-frames
-	for _, name in ipairs({ "InitializePartyMemberFrames", "UpdateMemberFrames" }) do
-		if PartyFrame and type(PartyFrame[name]) == "function" then hooksecurefunc(PartyFrame, name, apply) end
+	if PartyFrame and type(PartyFrame.InitializePartyMemberFrames) == "function" then
+		hooksecurefunc(PartyFrame, "InitializePartyMemberFrames", apply)
 	end
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", apply)
 	self:RegisterEvent("ADDON_LOADED", function(name) if name == "Clique" then apply() end end)

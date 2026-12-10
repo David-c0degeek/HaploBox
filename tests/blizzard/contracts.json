@@ -40,6 +40,9 @@
     "EditModeManagerFrame",
     "EditModeManagerFrameMixin:IsEditModeActive",
     "EditModeManagerFrameMixin:ExitEditMode"
+   ],
+   "called": [
+    "EditModeManagerFrameMixin:ExitEditMode"
    ]
   },
   "ui-error-relay": {
@@ -63,6 +66,10 @@
    "unchecked": [
     "TakeTaxiNode",
     "TaxiRequestEarlyLanding"
+   ],
+   "called": [
+    "TakeTaxiNode",
+    "TaxiRequestEarlyLanding"
    ]
   },
   "loot-clicks": {
@@ -72,6 +79,10 @@
     "GroupLootFrame1"
    ],
    "unchecked": [
+    "LootSlot",
+    "RollOnLoot"
+   ],
+   "called": [
     "LootSlot",
     "RollOnLoot"
    ]
@@ -130,6 +141,9 @@
    "symbols": [
     "MicroMenu",
     "MicroMenuMixin:OverrideMicroMenuPosition"
+   ],
+   "called": [
+    "MicroMenuMixin:OverrideMicroMenuPosition"
    ]
   },
   "quick-keybind": {
@@ -173,6 +187,10 @@
    "why": "The game's minimap cluster is parked and its tracking and indicator children moved; its own re-layouts (UpdateMinimapConfig, SetHeaderUnderneath) are hooked so HaploBox takes the minimap back.",
    "symbols": [
     "MinimapCluster",
+    "MinimapClusterMixin:UpdateMinimapConfig",
+    "MinimapClusterMixin:SetHeaderUnderneath"
+   ],
+   "called": [
     "MinimapClusterMixin:UpdateMinimapConfig",
     "MinimapClusterMixin:SetHeaderUnderneath"
    ]
@@ -254,6 +272,11 @@
     "TabSystemMixin:SetTab",
     "SpellBookFrameMixin:SelectNextTab",
     "SpellBookFrameMixin:OnActiveCategoryChanged"
+   ],
+   "called": [
+    "TabSystemMixin:SetTab",
+    "SpellBookFrameMixin:SelectNextTab",
+    "SpellBookFrameMixin:OnActiveCategoryChanged"
    ]
   },
   "click-bind-hooks": {
@@ -263,6 +286,11 @@
     "PagedContentFrameBaseMixin:SetDataProvider",
     "PagedContentFrameBaseMixin:RemoveDataProvider",
     "PlayerSpellsFrame"
+   ],
+   "called": [
+    "PagedContentFrameBaseMixin:DisplayViewsForCurrentPage",
+    "PagedContentFrameBaseMixin:SetDataProvider",
+    "PagedContentFrameBaseMixin:RemoveDataProvider"
    ]
   },
   "ui-errors": {
@@ -279,12 +307,19 @@
    "why": "The tooltip's default place follows HaploBox's setting: GameTooltip_SetDefaultAnchor is hooked.",
    "symbols": [
     "GameTooltip_SetDefaultAnchor"
+   ],
+   "called": [
+    "GameTooltip_SetDefaultAnchor"
    ]
   },
   "world-map-place": {
    "why": "The world map window keeps HaploBox's place: its display-state sync and the panel layout are hooked.",
    "symbols": [
     "WorldMapFrame",
+    "WorldMapMixin:SynchronizeDisplayState",
+    "UpdateUIPanelPositions"
+   ],
+   "called": [
     "WorldMapMixin:SynchronizeDisplayState",
     "UpdateUIPanelPositions"
    ]
@@ -319,6 +354,10 @@
    "symbols": [
     "C_QuestLog.SetAbandonQuest",
     "C_QuestLog.AbandonQuest"
+   ],
+   "called": [
+    "C_QuestLog.SetAbandonQuest",
+    "C_QuestLog.AbandonQuest"
    ]
   },
   "quest-tracker": {
@@ -336,6 +375,9 @@
     "ShoppingTooltip2",
     "ItemRefShoppingTooltip1",
     "ItemRefShoppingTooltip2",
+    "SharedTooltip_SetBackdropStyle"
+   ],
+   "called": [
     "SharedTooltip_SetBackdropStyle"
    ]
   },
@@ -362,8 +404,11 @@
     "FocusFrame",
     "PartyFrame",
     "PartyFrameMixin:InitializePartyMemberFrames",
-    "PartyFrameMixin:UpdateMemberFrames",
     "CompactUnitFrame_SetUnit"
+   ],
+   "called": [
+    "CompactUnitFrame_SetUnit",
+    "PartyFrameMixin:InitializePartyMemberFrames"
    ]
   },
   "trade-frame": {
@@ -390,6 +435,17 @@
    "uncalled": [
     "ContainerFrame_SetFullScreenFrame",
     "ContainerFrame_ClearFullScreenFrame"
+   ],
+   "called": [
+    "ToggleAllBags",
+    "OpenAllBags",
+    "CloseAllBags",
+    "ToggleBackpack",
+    "OpenBackpack",
+    "CloseBackpack",
+    "ToggleBag",
+    "OpenBag",
+    "CloseBag"
    ]
   },
   "bank-frame": {

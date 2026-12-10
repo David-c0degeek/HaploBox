@@ -195,10 +195,10 @@ def patch_day():
         check.CONTRACTS, check.PINS, check.PINNED, check.NAMES = (tmp / "contracts.json", tmp / "pins.json",
                                                                   tmp / "pinned.txt", tmp / "names.txt")
         fake_lua = addon / "Mainline" / "Fake.lua"
-        fake_lua.write_text(fake_lua.read_text(encoding="utf-8") + "function FakeMixin:Detach() self:Hide() end\n", encoding="utf-8")
+        fake_lua.write_text(fake_lua.read_text(encoding="utf-8") + "function FakeMixin:Detach() self:Update(1) end\n", encoding="utf-8")
         check.CONTRACTS.write_text(json.dumps({"contracts": {"fake": {
             "why": "w", "symbols": ["FakeMixin:Update", "FakeFrame"], "unchecked": ["FAKE_STRING"],
-            "uncalled": ["FakeMixin:Detach"]}}}), encoding="utf-8")
+            "uncalled": ["FakeMixin:Detach"], "called": ["FakeMixin:Update"]}}}), encoding="utf-8")
         assert check.patch_check(ui, update=True) == 0
         assert check.patch_check(ui, update=False) == 0
         pins = json.loads(check.PINS.read_text(encoding="utf-8"))["symbols"]
@@ -211,6 +211,13 @@ def patch_day():
         assert "CALLED FakeMixin:Detach (contract fake)" in text and "at: Interface/AddOns/Blizzard_Fake/Camelot/Game.lua:4\n" in text, text
         assert check.patch_check(ui, update=True) == 1 and "uncalled: FakeMixin:Detach" in "\n".join(out)
         game.write_text("-- Game.lua\n", encoding="utf-8")
+        # the only call of a hooked method goes: the hook would never run
+        with_caller = fake_lua.read_text(encoding="utf-8")
+        fake_lua.write_text(with_caller.replace("self:Update(1)", "self:Hide()"), encoding="utf-8")
+        out.clear()
+        assert check.patch_check(ui, update=True) == 1
+        text = "\n".join(out)
+        assert "NOT CALLED FakeMixin:Update (contract fake)" in text and "called: FakeMixin:Update" in text, text
         fake_xml = addon / "Mainline" / "Fake.xml"
         plain = fake_xml.read_text(encoding="utf-8")
         fake_xml.write_text(plain.replace('<Frame name="FakeTemplate" virtual="true"/>', lua('''
@@ -232,8 +239,10 @@ def patch_day():
         text = "\n".join(out)
         assert "at: Interface/AddOns/Blizzard_Fake/Mainline/Fake.xml:%d, Interface/AddOns/Blizzard_Fake/Mainline/Fake.xml:%d\n" % tuple(at) in text, (at, text)
         assert "uncalled: FakeMixin:Detach" in text, text
+        assert "NOT CALLED" not in text, "an inline XML script call counts"
         assert check.Source(ui).calls("FakeGlobal") == ["Interface/AddOns/Blizzard_Fake/Mainline/Fake.xml:%d" % (at[0] - 4)]
         fake_xml.write_text(plain, encoding="utf-8")
+        fake_lua.write_text(with_caller, encoding="utf-8")
         out.clear()
         fake_lua.write_text(fake_lua.read_text(encoding="utf-8").replace("return a end", "return a + 1 end"), encoding="utf-8")
         fake_xml.write_text(fake_xml.read_text(encoding="utf-8").replace('name="FakeFrame"', 'name="Renamed"')
