@@ -113,8 +113,9 @@ function UnitName(u)
 	if base and realm ~= W.realm then return base, realm end
 	return base or n, nil
 end
--- W.questFromNpc: the quest giver ("questnpc") is an NPC
-function UnitIsPlayer(u) return not (u == "questnpc" and W.questFromNpc) end
+-- W.questFromNpc: the quest giver ("questnpc") is an NPC; W.units.npc with W.gossipFromNpc:
+-- the one talked to ("npc") is an NPC
+function UnitIsPlayer(u) return not ((u == "questnpc" and W.questFromNpc) or (u == "npc" and W.gossipFromNpc)) end
 function UnitIsUnit(a, b) return unitName(a) == unitName(b) end
 function UnitInParty() return true end
 function UnitInRaid() return nil end
@@ -1235,13 +1236,26 @@ end
 function AcceptGroup() W.accepted = W.accepted + 1 end
 function AcceptQuest() W.questAccepted = W.questAccepted + 1 end
 function HideUIPanel() end
-function GetQuestID() return 42 end
+function GetQuestID() return W.questID or 42 end
 -- a quest greeting panel: W.greeting lists the offered quest IDs; W.greetPicks the
 -- indexes picked
 W.greeting, W.greetPicks = {}, {}
 function GetNumAvailableQuests() return #W.greeting end
 function GetAvailableQuestInfo(i) return false, 0, false, false, W.greeting[i] end
 function SelectAvailableQuest(i) W.greetPicks[#W.greetPicks + 1] = i end
+-- finished quests in the greeting panel: W.active = { { id, complete }, ... }; W.activePicks
+-- the indexes picked. The open quest window: W.questID (default 42), W.completable,
+-- W.choices, W.money (nil: the game call fails); W.completes, W.rewards what was done.
+W.active, W.activePicks, W.completes, W.rewards = {}, {}, 0, {}
+function GetNumActiveQuests() return #W.active end
+function GetActiveTitle(i) return "Quest " .. i, W.active[i][2] end
+function GetActiveQuestID(i) return W.active[i][1] end
+function SelectActiveQuest(i) W.activePicks[#W.activePicks + 1] = i end
+function IsQuestCompletable() return W.completable end
+function CompleteQuest() W.completes = W.completes + 1 end
+function GetNumQuestChoices() if W.choices == nil then error("no reward panel") end return W.choices end
+function GetQuestMoneyToGet() if W.money == nil then error("no reward panel") end return W.money end
+function GetQuestReward(choice) W.rewards[#W.rewards + 1] = choice end
 -- the open quest offer: W.questPvP, W.questAuto, W.questFromMap
 function QuestFlagsPVP() return W.questPvP == true end
 function QuestGetAutoAccept() return W.questAuto == true end

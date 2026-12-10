@@ -219,6 +219,144 @@ test("pickup does not reopen a refused quest in the same visit, and tries again 
 	eq(#W.greetPicks, 3, "after the gossip closed: tried again")
 end)
 
+-- ---------------------------------------------------------------- hand-in
+local function atNpc(settings)
+	W.me = "Haplo"
+	login(settings or {}, standardTeam("Haplo"))
+	W.questnpc, W.questFromNpc, W.shift, W.addonsLoaded = "Marshal Dughan", true, false, nil
+	W.units.npc, W.gossipFromNpc = "Marshal Dughan", true
+	W.active, W.activePicks, W.completes, W.rewards = {}, {}, 0, {}
+	W.completable, W.choices, W.money, W.questID = true, 0, 0, 42
+	fire("QUEST_FINISHED")   -- the last visit's quest window closed
+end
+
+test("hand-in: a finished quest from a greeting or gossip panel first, each once; unfinished ones stay", function()
+	questieDB({ [6] = 8 })
+	atNpc()
+	W.active, W.greeting = { { 3, false }, { 4, true } }, { 6 }
+	fire("QUEST_GREETING")
+	eq(table.concat(W.activePicks, ","), "2", "the finished quest picked")
+	eq(#W.greetPicks, 0, "before any new quest")
+	fire("QUEST_GREETING")
+	eq(#W.activePicks, 1, "not picked twice in a visit")
+	eq(#W.greetPicks, 1, "then the new quest")
+	local picked = {}
+	C_GossipInfo = {
+		GetActiveQuests = function() return { { questID = 7, isComplete = false }, { questID = 8, isComplete = true } } end,
+		SelectActiveQuest = function(id) picked[#picked + 1] = id end,
+		GetAvailableQuests = function() return {} end,
+	}
+	fire("GOSSIP_SHOW")
+	fire("GOSSIP_SHOW")
+	eq(table.concat(picked, ","), "8", "gossip: the finished one, once")
+	fire("QUEST_FINISHED")
+	fire("GOSSIP_SHOW")
+	eq(table.concat(picked, ","), "8,8", "a new visit tries again")
+end)
+
+test("hand-in: the item check goes on only when the game says the quest can be completed, once", function()
+	atNpc()
+	W.completable = false
+	fire("QUEST_PROGRESS")
+	eq(W.completes, 0, "not completable")
+	W.completable = true
+	fire("QUEST_PROGRESS")
+	fire("QUEST_PROGRESS")
+	eq(W.completes, 1, "completed once")
+end)
+
+test("hand-in: one reward or none is taken; a choice, money or an unreadable panel is left to the player", function()
+	atNpc()
+	fire("QUEST_COMPLETE")
+	fire("QUEST_COMPLETE")
+	eq(table.concat(W.rewards, ","), "0", "no choice: taken once")
+	atNpc()
+	W.choices = 1
+	fire("QUEST_COMPLETE")
+	eq(table.concat(W.rewards, ","), "1", "the only reward")
+	atNpc()
+	W.choices = 2
+	fire("QUEST_COMPLETE")
+	eq(#W.rewards, 0, "a choice of rewards: the player picks")
+	atNpc()
+	W.money = 500
+	fire("QUEST_COMPLETE")
+	eq(#W.rewards, 0, "costs money: the game asks the player")
+	atNpc()
+	W.choices = nil
+	fire("QUEST_COMPLETE")
+	eq(#W.rewards, 0, "the choices cannot be read")
+	atNpc()
+	W.money = nil
+	fire("QUEST_COMPLETE")
+	eq(#W.rewards, 0, "the cost cannot be read")
+	atNpc()
+	W.questID = 0
+	fire("QUEST_COMPLETE")
+	eq(#W.rewards, 0, "no quest ID")
+end)
+
+test("hand-in picks no quest without an NPC or a quest ID it can read", function()
+	local picked = {}
+	local gossip = { { questID = 8, isComplete = true } }
+	local function gossipUp()
+		C_GossipInfo = {
+			GetActiveQuests = function() return gossip end,
+			SelectActiveQuest = function(id) picked[#picked + 1] = id end,
+			GetAvailableQuests = function() return {} end,
+		}
+	end
+	atNpc()
+	gossipUp()
+	W.questnpc, W.units.npc = nil, nil
+	W.active = { { 4, true } }
+	fire("QUEST_GREETING")
+	fire("GOSSIP_SHOW")
+	eq(#W.activePicks + #picked, 0, "nobody to talk to")
+	atNpc()
+	gossipUp()
+	W.questFromNpc, W.gossipFromNpc = false, false
+	W.active = { { 4, true } }
+	fire("QUEST_GREETING")
+	fire("GOSSIP_SHOW")
+	eq(#W.activePicks + #picked, 0, "a player")
+	atNpc()
+	W.active = { { 0, true }, { "x", true } }
+	gossip = { { questID = 0, isComplete = true }, { isComplete = true } }
+	gossipUp()
+	fire("QUEST_GREETING")
+	fire("GOSSIP_SHOW")
+	eq(#W.activePicks + #picked, 0, "quest ID 0 or unreadable")
+end)
+
+test("hand-in: never from a player or without a quest giver; Shift, the switch and Zygor stop it", function()
+	atNpc()
+	W.questFromNpc = false
+	fire("QUEST_PROGRESS")
+	fire("QUEST_COMPLETE")
+	eq(W.completes + #W.rewards, 0, "a player's window")
+	atNpc()
+	W.questnpc = nil
+	fire("QUEST_COMPLETE")
+	eq(#W.rewards, 0, "no quest giver")
+	atNpc()
+	W.shift = true
+	fire("QUEST_COMPLETE")
+	W.active = { { 4, true } }
+	fire("QUEST_GREETING")
+	eq(#W.rewards + #W.activePicks, 0, "Shift held")
+	atNpc({ turnInQuests = false })
+	W.active = { { 4, true } }
+	fire("QUEST_GREETING")
+	fire("QUEST_PROGRESS")
+	fire("QUEST_COMPLETE")
+	eq(#W.activePicks + W.completes + #W.rewards, 0, "switched off")
+	atNpc()
+	W.addonsLoaded = { ZygorGuidesViewerForever = true }
+	fire("QUEST_COMPLETE")
+	eq(#W.rewards, 0, "Zygor loaded")
+end)
+
 -- ---------------------------------------------------------------- escort probe
 local function escortPrompt(from)
 	W.me = "Elya"

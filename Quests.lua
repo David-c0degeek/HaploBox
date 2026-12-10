@@ -1,6 +1,9 @@
--- Quest pickup, sharing and team abandon.
+-- Quest pickup, hand-in, sharing and team abandon.
 -- Pickup: a quest an NPC offers is accepted when QuestieDB knows it does not start for
 -- the whole group (setting pickupQuests; Shift skips; does nothing while Zygor is loaded).
+-- Hand-in: a finished quest is handed in at an NPC, only when it gives one reward or
+-- none and asks no money; a choice of rewards is left to the player (setting
+-- turnInQuests; Shift skips; does nothing while Zygor is loaded).
 -- Sharing: quests this toon accepts are shared with the group (setting autoShareQuests),
 -- quests the leader shares are accepted, and a failed share plays a sound. Both take only
 -- a quest QuestieDB knows does not start for the whole group.
@@ -15,9 +18,10 @@ local HB = HaploBox
 
 local M = HB.NewModule("quests", {
 	title = "Quests",
-	help = "Pick up quests from NPCs, share quests with the team, accept shared ones, and abandon a quest on every toon.",
+	help = "Pick up and hand in quests at NPCs, share quests with the team, accept shared ones, and abandon a quest on every toon.",
 	defaults = {
 		pickupQuests        = true,     -- accept the quests NPCs offer
+		turnInQuests        = true,     -- hand in finished quests at NPCs
 		autoAcceptShared    = true,     -- accept quests that the leader shares
 		autoShareQuests     = "leader", -- "leader", "all" or "off"
 		askAbandonQuests    = true,     -- leader: abandoning a quest asks whether the followers abandon it too
@@ -29,6 +33,8 @@ local M = HB.NewModule("quests", {
 		quests = {
 			{ "pickupQuests", "toggle", "Accept quests from NPCs",
 				help = "Only quests the QuestieDB addon knows do not start for the whole group, such as escorts. Hold Shift to skip. Does nothing while Zygor is loaded." },
+			{ "turnInQuests", "toggle", "Hand in finished quests at NPCs",
+				help = "Only when the quest gives one reward or none and costs no money: a choice of rewards waits for you to pick. Hold Shift to skip. Does nothing while Zygor is loaded." },
 			{ "autoAcceptShared", "toggle", "Accept quests the leader shares", who = "followers" },
 			{ "autoShareQuests", "cycle", "Share quests I accept", choices = { "leader", "all", "off" },
 				text = { leader = "if I lead", all = "always", off = "never" } },
@@ -188,6 +194,8 @@ end
 local ZYGOR = "ZygorGuidesViewerForever"
 local zygorSaid = false
 local opened = {}     -- quest IDs pickup opened in this visit to an NPC: each is tried once
+local handed = {}     -- quest IDs hand-in selected, completed ("done:" ID) or rewarded
+                      -- ("reward:" ID) in this visit: each step is tried once
 local leftSaid = {}   -- quest IDs already reported as left to the player
 
 -- true only when the game's quest predicate answers no; these older calls answer nil
@@ -198,16 +206,17 @@ local function gameSaysNo(fn)
 	return ok and (yes == nil or yes == false)
 end
 
--- true when pickup may act now: Zygor must be known not loaded or loading
-local function pickupOn()
-	if not HB.db.pickupQuests or IsShiftKeyDown() then return false end
+-- true when the switch (pickupQuests or turnInQuests) lets HaploBox act now: no Shift,
+-- and Zygor must be known not loaded or loading
+local function autoOn(setting)
+	if not HB.db[setting] or IsShiftKeyDown() then return false end
 	local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
 	local ok, loading = false, nil
 	if type(isLoaded) == "function" then ok, loading = pcall(isLoaded, ZYGOR) end
 	if ok and loading == false then return true end
 	if not zygorSaid then
 		zygorSaid = true
-		HB.print("quest pickup does nothing while Zygor is loaded (or the game cannot say whether it is)")
+		HB.print("quest pickup and hand-in do nothing while Zygor is loaded (or the game cannot say whether it is)")
 	end
 	return false
 end
@@ -241,13 +250,84 @@ end
 
 -- The visit to the NPC ends when the quest window closes or the gossip closes without
 -- going on to a quest; the next visit may try its quests again.
-local function onQuestFinished() opened = {} end
+local function onQuestFinished() opened, handed = {}, {} end
 local function onGossipClosed(continuing)
-	if continuing ~= true then opened = {} end
+	if continuing ~= true then opened, handed = {}, {} end
+end
+
+-- a game call's answer when addons may read it as that type, else nil (also on an error)
+local function ask(fn, kind, ...)
+	if type(fn) ~= "function" then return nil end
+	local ok, v = pcall(fn, ...)
+	if not ok then return nil end
+	return HB.Readable(v, kind)
+end
+
+-- true when the unit ("questnpc" for the quest window, "npc" for the gossip) is an NPC,
+-- not a player sharing a quest; unreadable is no
+local function fromNpc(unit)
+	return ask(UnitExists, "boolean", unit) == true and ask(UnitIsPlayer, "boolean", unit) == false
+end
+
+-- a quest ID addons may read and greater than 0, else nil
+local function positiveID(v)
+	v = HB.Readable(v, "number")
+	return v and v > 0 and v or nil
+end
+local function openQuestID() return positiveID(ask(GetQuestID, "number")) end
+
+-- true when hand-in takes this step for this quest now: marked before the game is asked,
+-- so a repeated event never asks twice
+local function handStep(key)
+	if handed[key] then return false end
+	handed[key] = true
+	return true
+end
+
+-- a finished quest in the greeting panel, picked before any new one
+local function greetingHandIn()
+	if not (autoOn("turnInQuests") and fromNpc("questnpc")) then return false end
+	for i = 1, ask(GetNumActiveQuests, "number") or 0 do
+		local ok, _, isComplete = pcall(GetActiveTitle, i)
+		local id = positiveID(ask(GetActiveQuestID, "number", i))
+		if ok and HB.Readable(isComplete, "boolean") == true and id and handStep(id) then
+			SelectActiveQuest(i)
+			return true
+		end
+	end
+	return false
+end
+
+local function gossipHandIn()
+	if not (autoOn("turnInQuests") and fromNpc("npc") and C_GossipInfo and C_GossipInfo.GetActiveQuests) then return false end
+	for _, q in ipairs(ask(C_GossipInfo.GetActiveQuests, "table") or {}) do
+		local id = positiveID(HB.ReadField(q, "questID", "number"))
+		if HB.ReadField(q, "isComplete", "boolean") == true and id and handStep(id) then
+			C_GossipInfo.SelectActiveQuest(id)
+			return true
+		end
+	end
+	return false
+end
+
+-- the quest's item check: the game's Continue, when it says the quest can be completed
+local function onQuestProgress()
+	if not (autoOn("turnInQuests") and fromNpc("questnpc")) then return end
+	local id = openQuestID()
+	if id and ask(IsQuestCompletable, "boolean") == true and handStep("done:" .. id) then CompleteQuest() end
+end
+
+-- the reward panel: the game's Complete, only with one reward or none and no money to pay
+local function onQuestComplete()
+	if not (autoOn("turnInQuests") and fromNpc("questnpc")) then return end
+	local id = openQuestID()
+	local choices = ask(GetNumQuestChoices, "number")
+	if not id or (choices ~= 0 and choices ~= 1) or ask(GetQuestMoneyToGet, "number") ~= 0 then return end
+	if handStep("reward:" .. id) then GetQuestReward(choices) end
 end
 
 local function onQuestGreeting()
-	if not pickupOn() then return end
+	if greetingHandIn() or not autoOn("pickupQuests") then return end
 	local ok, n = pcall(GetNumAvailableQuests)
 	for i = 1, ok and tonumber(n) or 0 do
 		local okInfo, _, _, _, _, id = pcall(GetAvailableQuestInfo, i)
@@ -259,7 +339,7 @@ local function onQuestGreeting()
 end
 
 local function onGossipShow()
-	if not (pickupOn() and C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return end
+	if gossipHandIn() or not (autoOn("pickupQuests") and C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return end
 	local ok, list = pcall(C_GossipInfo.GetAvailableQuests)
 	if not ok or type(list) ~= "table" then return end
 	for _, q in ipairs(list) do
@@ -287,7 +367,7 @@ local function onQuestDetail(startItemID)
 	if questFromPlayer() then
 		-- only quests the leader shares; one from anyone else stays open to decide
 		if HB.db.autoAcceptShared and HB.IsLeaderName(HB.UnitIdent("questnpc")) then takeOffer(id, true) end
-	elseif npcOffer(startItemID) and pickupOn() then
+	elseif npcOffer(startItemID) and autoOn("pickupQuests") then
 		takeOffer(id, false)
 	end
 end
@@ -530,6 +610,8 @@ function M:OnEnable()
 	self:RegisterEvent("QUEST_DETAIL", onQuestDetail)
 	self:RegisterEvent("QUEST_GREETING", onQuestGreeting)
 	self:RegisterEvent("GOSSIP_SHOW", onGossipShow)
+	self:RegisterEvent("QUEST_PROGRESS", onQuestProgress)
+	self:RegisterEvent("QUEST_COMPLETE", onQuestComplete)
 	self:RegisterEvent("QUEST_FINISHED", onQuestFinished)
 	self:RegisterEvent("GOSSIP_CLOSED", onGossipClosed)
 	self:RegisterEvent("QUEST_ACCEPTED", onQuestAccepted)
