@@ -467,7 +467,7 @@ M.unlock = {
 		leadPlace(b)
 	end,
 	reset = function()
-		HB.layout.leadPos = nil
+		HB.Profiles.ResetLayout({ "leadPos" })
 		if leadBtn then leadPlace(leadBtn) end
 	end,
 	keys = { "leadPos" },

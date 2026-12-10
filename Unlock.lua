@@ -62,7 +62,7 @@ function U.CornerElement(title, posKey, get, extra)
 		title = title,
 		frame = get,
 		place = function(left, top) HB.layout[posKey] = { left, top } put() end,
-		reset = function() HB.layout[posKey] = nil put() end,
+		reset = function() HB.Profiles.ResetLayout({ posKey }) put() end,
 		keys = { posKey },
 		apply = put,
 		preview = function(on)

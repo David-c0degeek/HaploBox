@@ -34,7 +34,7 @@ local BARS = {
 	{ id = "left", key = "abLeft", title = "Left bar", page = 4, bind = "MULTIACTIONBAR4BUTTON", y = 320 },
 	{ id = "bar5", key = "abBar5", title = "Bar 5", page = 13, bind = "MULTIACTIONBAR5BUTTON", y = 360 },
 	{ id = "bar6", key = "abBar6", title = "Bar 6", page = 14, bind = "MULTIACTIONBAR6BUTTON", y = 400 },
-	{ id = "bar7", key = "abBar7", title = "Bar 7", page = 15, bind = "MULTIACTIONBAR7BUTTON", y = 440 },
+	{ id = "bar7", key = "abBar7", title = "Bar 7", page = 15, bind = "MULTIACTIONBAR7BUTTON", y = 440, perRow = 3 },
 	{ id = "stance", key = "abStance", title = "Stance bar", kind = "stance", bind = "SHAPESHIFTBUTTON", y = 480,
 		help = "Stances, forms, auras and aspects, as the game's stance bar." },
 	{ id = "pet", key = "abPet", title = "Pet bar", kind = "pet", bind = "BONUSACTIONBUTTON", y = 520,
@@ -67,7 +67,7 @@ local function numbers(n)
 end
 local defaults = {
 	abMain = true, abBottomLeft = true, abBottomRight = true, abRight = false, abLeft = false,
-	abBar5 = false, abBar6 = false, abBar7 = false, abStance = true, abPet = true,
+	abBar5 = false, abBar6 = false, abBar7 = true, abStance = true, abPet = true,
 	abLock = true, abHideBlizzard = true,
 }
 local barItems = {
@@ -79,7 +79,7 @@ for _, def in ipairs(BARS) do
 	if def.key then
 		local most = KINDS[def.kind or "action"].count
 		defaults["abButtons" .. def.id] = tostring(most)
-		defaults["abPerRow" .. def.id] = tostring(most)
+		defaults["abPerRow" .. def.id] = tostring(def.perRow or most)
 		defaults["abSize" .. def.id] = def.kind and tostring(SMALL) or tostring(SIZE)
 		barItems[#barItems + 1] = { def.key, "toggle", def.title, help = def.help }
 		barItems[#barItems + 1] = { "abButtons" .. def.id, "cycle", def.title .. ": buttons", choices = numbers(most) }
@@ -666,7 +666,7 @@ local function element(def)
 		title = def.title,
 		frame = get,
 		place = function(left, top) HB.layout["abPos" .. def.id] = { left, top } place() end,
-		reset = function() HB.layout["abPos" .. def.id] = nil place() end,
+		reset = function() HB.Profiles.ResetLayout({ "abPos" .. def.id }) place() end,
 		keys = { "abPos" .. def.id },
 		apply = place,
 		preview = function(on)

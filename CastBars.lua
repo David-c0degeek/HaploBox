@@ -126,7 +126,7 @@ local function element(def)
 			placeAll()
 		end,
 		reset = function()
-			HB.layout[def.posKey] = nil
+			HB.Profiles.ResetLayout({ def.posKey })
 			placeAll()
 		end,
 		keys = { def.posKey },

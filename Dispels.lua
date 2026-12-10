@@ -513,9 +513,13 @@ local function unlockElement()
 			HB.layout.decursePos = { left, top }
 			place()
 		end,
-		reset = function() HB.layout.decursePos = nil place() end,
-		keys = { "decursePos" },
-		apply = function() place() end,
+		-- the square size goes back only in the Main layout, to the standard's
+		reset = function()
+			HB.Profiles.ResetLayout(HB.Profiles.LayoutKind() == "main" and { "decursePos", "decurseSize" } or { "decursePos" })
+			update()
+		end,
+		keys = { "decursePos", "decurseSize" },
+		apply = update,
 		preview = function(on)
 			previewing = on
 			if bar and not InCombatLockdown() then bar:SetShown(on or barOn) end

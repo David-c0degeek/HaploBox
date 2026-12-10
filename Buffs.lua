@@ -161,7 +161,7 @@ local function element(def)
 			Kit.WhenSafe("buffs", apply)
 		end,
 		reset = function()
-			HB.layout[def.posKey] = nil
+			HB.Profiles.ResetLayout({ def.posKey })
 			Kit.WhenSafe("buffs", apply)
 		end,
 		keys = { def.posKey },

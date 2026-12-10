@@ -277,7 +277,7 @@ end
 test("layouts reach a team member, fitted to its window, with other point pairs and the corners too", function()
 	local got = layoutsFromElya({
 		main = { partyPos = { "TOP", "TOP", 50, -80 }, leadPos = { "CENTER", "CENTER", -100, 40 } },
-		healer = { decursePos = { 100, 600 }, meterPos2 = { 50, 300 }, teamMiniW = 400 },
+		healer = { decursePos = { 100, 650 }, meterPos2 = { 50, 300 }, teamMiniW = 400 },
 	})
 	assert(#got > 0, "sent")
 	asHaplo()
@@ -289,21 +289,21 @@ test("layouts reach a team member, fitted to its window, with other point pairs 
 	eq(main.partyPos[1] .. main.partyPos[2], "TOPTOP", "points kept")
 	eq(main.partyPos[3] .. "," .. main.partyPos[4], "50,-80", "a point's offset kept: its point moves with the screen")
 	eq(main.leadPos[3] .. "," .. main.leadPos[4], "-100,40", "lead too")
-	eq(healer.decursePos[1], 100, "decurse x: left third, its distance to the left edge")
-	eq(healer.decursePos[2], 800, "decurse y: top third, 200 under the top as sent")
+	eq(healer.decursePos[1], 100, "decurse x: nearest the left edge, its distance to it")
+	eq(healer.decursePos[2], 850, "decurse y: nearest the top, 150 under it as sent")
 	eq(healer.meterPos2[1], 50, "meter x: left edge")
-	eq(healer.meterPos2[2], 400, "meter y: middle third, 100 under the middle as sent")
+	eq(healer.meterPos2[2], 400, "meter y: nearest the middle, 100 under it as sent")
 	eq(healer.teamMiniW, 400, "sizes stay")
 	eq(HaploBoxDB.profiles, nil, "no profile came with them")
 end)
 
 test("undo of received layouts puts them back; a layout moved since stays and is named", function()
-	local got = layoutsFromElya({ main = { decursePos = { 100, 600 } }, healer = { decursePos = { 10, 60 } } })
+	local got = layoutsFromElya({ main = { decursePos = { 100, 650 } }, healer = { decursePos = { 10, 60 } } })
 	asHaplo({ layouts = { main = { decursePos = { 300, 300 }, screen = { 2000, 1000 } },
 		healer = { decursePos = { 40, 40 }, screen = { 2000, 1000 } } } })
 	deliver(got)
 	clickPopup(1)
-	eq(HaploBoxDB.layouts.main.decursePos[2], 800, "taken")
+	eq(HaploBoxDB.layouts.main.decursePos[2], 850, "taken")
 	HaploBoxDB.layouts.healer.decursePos = { 5, 5 }   -- moved after Accept
 	SlashCmdList.HAPLOBOX("layout undo")
 	eq(HaploBoxDB.layouts.main.decursePos[1], 300, "the main window's layout is back")
@@ -615,7 +615,7 @@ test("profiles and then layouts sent back to back both arrive, each with its own
 	W.me = "Elya"
 	party("Haplo", "Nyra")
 	UIParent:SetSize(1000, 800)
-	local db = { profiles = { Healer = { teamHotNames = "30" } }, layouts = { main = { decursePos = { 100, 600 }, screen = { 1000, 800 } } } }
+	local db = { profiles = { Healer = { teamHotNames = "30" } }, layouts = { main = { decursePos = { 100, 650 }, screen = { 1000, 800 } } } }
 	for i = 1, 6 do db.profiles["P" .. i] = { teamHotNames = ("Renew Rejuvenation "):rep(9) .. i } end
 	login(db, standardTeam("Haplo"))
 	HB.SendProfilesToTeam()
@@ -631,7 +631,7 @@ test("profiles and then layouts sent back to back both arrive, each with its own
 	assert(HaploBoxDB.profiles.Healer, "profiles taken")
 	assert(W.popup and W.popup.text:find("Elya sends layouts"), "then the layouts ask")
 	clickPopup(1)
-	eq(HaploBoxDB.layouts.main.decursePos[2], 800, "layouts taken: 200 under the top, as sent")
+	eq(HaploBoxDB.layouts.main.decursePos[2], 850, "layouts taken: 150 under the top, as sent")
 end)
 
 test("layouts in a format this build does not read are refused; nothing changes", function()

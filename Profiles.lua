@@ -364,10 +364,27 @@ end
 -- its nearest screen anchor, see moveCorners; sizes stay).
 P.LAYOUTS = { "main", "tank", "healer", "dps" }
 local LAYOUT_OK = { main = true, tank = true, healer = true, dps = true }
+
+-- The standard Main layout: where a new Main layout starts and what a reset in it goes
+-- back to (the owner's own, 2026-12-10), saved on a STANDARD_SCREEN of UIParent units
+-- and fitted from there like any layout. A key it lacks starts at the frame's default.
+local STANDARD_SCREEN = { 1595.76, 1181.54 }
+local STANDARD = {
+	abPosbar5 = { 1107.17, 608.77, 2, 1 }, abPosbar6 = { 1107.17, 644.77, 2, 1 },
+	abPosbar7 = { 1072.88, 150, 1, 0 }, abPosstance = { 570.88, 172, 1, 0 },
+	teamBuffsPos = { 1345.21, 164.3, 2, 0 }, decursePos = { 40, 310.77, 0, 0 }, decurseSize = "80",
+	minimapPos = { 1369.76, 1177.54, 2, 2 }, minimapSize = 197,
+	bagsPos = { 822.8, 557.16, 1, 1 }, bankPos = { 96.02, 1044.56, 0, 2 },
+	cheapestPos = { 564.73, 966.77, 0, 2 }, loadoutPos = { 667.88, 1045.54, 1, 2 },
+	meterPos1 = { 1307.39, 524.14, 2, 1 }, meterW1 = 282, meterRows1 = 11,
+	meterDock2 = { to = 1, side = "below", off = 0 }, meterW2 = 283, meterRows2 = 10,
+}
+local standardLayout   -- the standard, checked and fitted to the screen now (below)
+
 local function layoutSet(kind)
 	local all = root().layouts
 	if type(all) ~= "table" then all = {} root().layouts = all end
-	if type(all[kind]) ~= "table" then all[kind] = {} end
+	if type(all[kind]) ~= "table" then all[kind] = kind == "main" and standardLayout() or {} end
 	return all[kind]
 end
 
@@ -382,15 +399,15 @@ P.OwnLayout = ownLayout
 function P.PreviewLayout() return preview end
 
 -- Every corner keeps its distance to the nearest anchor of the screen it was saved on:
--- left, centre or right (p[3]: 0, 1, 2) and bottom, middle or top (p[4]), by the third
--- of the screen it lies in, chosen the first time it is moved to another size and kept
+-- left, centre or right (p[3]: 0, 1, 2) and bottom, middle or top (p[4]), the anchor the
+-- corner lies nearest to (by quarters of the screen), chosen the first time it is moved to another size and kept
 -- after, so a move is a translation (exact both ways). Frame sizes stay in UIParent
 -- units, so a bar placed beside the centred bars stays beside them on any window size.
 -- Point-anchored positions and meter dock offsets already move with their anchors.
 local CORNERS = {}   -- every layout key checked as a corner
 for k, fn in pairs(LAYOUT) do if fn == corner then CORNERS[#CORNERS + 1] = k end end
-local function third(v, extent)
-	if v < extent / 3 then return 0 elseif v > extent * 2 / 3 then return 2 end
+local function nearest(v, extent)
+	if v < extent / 4 then return 0 elseif v > extent * 3 / 4 then return 2 end
 	return 1
 end
 local function anchor(zone, extent) return extent and zone * extent / 2 or 0 end
@@ -401,7 +418,7 @@ local function moveCorners(c, fw, fh, tw, th)
 		local p = c[k]
 		if type(p) == "table" then
 			if not (zoneOk(p[3]) and zoneOk(p[4])) then
-				p[3], p[4] = fw and third(p[1], fw) or 0, fh and third(p[2], fh) or 0
+				p[3], p[4] = fw and nearest(p[1], fw) or 0, fh and nearest(p[2], fh) or 0
 			end
 			p[1] = p[1] - anchor(p[3], fw) + anchor(p[3], tw)
 			p[2] = p[2] - anchor(p[4], fh) + anchor(p[4], th)
@@ -420,6 +437,21 @@ local function cleanLayout(src, own)
 		if src[k] ~= nil then out[k] = (own and fn == corner) and corner(src[k], 1e300) or fn(src[k]) end
 	end
 	return out
+end
+
+function standardLayout()
+	local set = cleanLayout(STANDARD)
+	local w, h = HB.ScreenSize()
+	if w then moveCorners(set, STANDARD_SCREEN[1], STANDARD_SCREEN[2], w, h) end
+	set.screen = w and { w, h } or { STANDARD_SCREEN[1], STANDARD_SCREEN[2] }
+	return set
+end
+
+-- Puts these keys of the layout in use back where it starts: the standard's value in
+-- the Main layout, none (the frame's default) in the others.
+function P.ResetLayout(keys)
+	local std = P.LayoutKind() == "main" and standardLayout() or {}
+	for _, k in ipairs(keys) do HB.layout[k] = std[k] end
 end
 
 -- fits a layout to the screen now and stamps it

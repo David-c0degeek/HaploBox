@@ -94,14 +94,16 @@ test("a layout made on one screen size fits another: positions keep their distan
 	start(true)
 	HB.Unlock.Open()
 	HB.Test.EditLayout("healer")
-	HB.layout.decursePos = { 1200, 450 }
+	HB.layout.decursePos = { 1300, 450 }
+	HB.layout.meterPos1 = { 1072, 150 }   -- past two thirds, but nearer the centre
 	HB.layout.teamMiniW = 300
 	HB.Unlock.Close()
 	UIParent:SetSize(640, 360)   -- the healer's Follower view has a smaller UI
 	viewTo(false)
 	eq(P.LayoutKind(), "healer", "used in the Follower view")
-	eq(HB.layout.decursePos[1], 240, "x: right third, 400 from the right edge as before")
-	eq(HB.layout.decursePos[2], 180, "y: middle third, on the middle as before")
+	eq(HB.layout.decursePos[1], 340, "x: nearest the right edge, 300 from it as before")
+	eq(HB.layout.decursePos[2], 180, "y: nearest the middle, on it as before")
+	eq(HB.layout.meterPos1[1], 592, "x: nearest the centre, 272 right of it as before")
 	eq(HB.layout.teamMiniW, 300, "sizes stay")
 	eq(HB.layout.screen[1], 640, "stamped with this screen")
 	done()

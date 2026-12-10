@@ -33,7 +33,7 @@ local M = HB.NewModule("teamframe", {
 		teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
 		teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
 		teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
-		teamBuffOverview    = false,  -- separate window: every member's buffs
+		teamBuffOverview    = true,   -- separate window: every member's buffs
 		teamAuraShowOn      = "all",  -- where the buffs and debuffs windows show
 		teamDebuffOverview  = false,  -- separate window: every member's debuffs
 	},
@@ -1481,9 +1481,8 @@ end
 
 function HB.ResetPartyPosition()
 	if InCombatLockdown() then HB.print("not in combat") return end
-	HB.layout.partyPos, HB.layout.teamW, HB.layout.teamRowH, HB.layout.teamMiniW, HB.layout.teamMiniH = nil, nil, nil, nil, nil
-	HB.layout.teamSimpleW, HB.layout.teamSimpleH = nil, nil
-	HB.layout.teamRaidW, HB.layout.teamRaidH = nil, nil
+	HB.Profiles.ResetLayout({ "partyPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH",
+		"teamSimpleW", "teamSimpleH", "teamRaidW", "teamRaidH" })
 	applyPosition()
 	HB.LayoutPartyFrame()
 end

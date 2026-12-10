@@ -51,7 +51,6 @@ local function land()
 	fly(0.2)
 end
 
-local function near(a, b, what) assert(math.abs(a - b) < 1e-6, what .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
 
 test("flights: a route with no flight data counts up, and its time is learned for the account", function()
 	start()

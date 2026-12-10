@@ -526,7 +526,7 @@ local function element()
 			Kit.WhenSafe("minimap", take)
 		end,
 		reset = function()
-			HB.layout.minimapPos, HB.layout.minimapSize = nil, nil
+			HB.Profiles.ResetLayout({ "minimapPos", "minimapSize" })
 			apply()
 		end,
 		keys = { "minimapPos", "minimapSize" },

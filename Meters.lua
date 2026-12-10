@@ -707,7 +707,9 @@ local function unlockElement(i)
 		end,
 		-- back to its default: its own place, size and dock (windows docked to it stay)
 		reset = function()
-			HB.layout[pKey], HB.layout[wKey], HB.layout[nKey], HB.layout["meterDock" .. i] = nil, nil, nil, nil
+			HB.Profiles.ResetLayout({ pKey, wKey, nKey, "meterDock" .. i })
+			-- the standard's dock would close a loop with a window docked to this one: none
+			if HB.layout["meterDock" .. i] and not dockOf(i) then setDock(i, nil) end
 			placeAll()
 		end,
 		keys = ALL_KEYS,

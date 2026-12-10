@@ -31,6 +31,9 @@ function eq(actual, expected, what)
 	end
 end
 
+-- numbers equal but for float rounding
+function near(a, b, what) assert(math.abs(a - b) < 1e-6, what .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
+
 HB = HaploBox
 
 -- Loads the saved variables and logs in, as the game does.
@@ -47,6 +50,11 @@ end
 function login(db, team)
 	-- tests written before the starter profiles per role: none unless asked for
 	if db and db.profilesSeeded == nil then db.profilesSeeded = true end
+	-- tests written before the standard Main layout: an empty one unless given
+	if db then
+		db.layouts = db.layouts or {}
+		db.layouts.main = db.layouts.main or {}
+	end
 	-- frame positions and sizes given with the settings: in every layout, so whichever
 	-- one this window uses has them
 	if db then

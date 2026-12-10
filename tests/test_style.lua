@@ -5,7 +5,6 @@ local S
 local FIRA = "Interface\\AddOns\\HaploBox\\Media\\Fonts\\FiraSans-Medium.ttf"
 local FIRA_BOLD = "Interface\\AddOns\\HaploBox\\Media\\Fonts\\FiraSans-Bold.ttf"
 
-local function near(a, b, what) assert(math.abs(a - b) < 1e-6, what .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
 
 test("colour tokens, unknown tokens and the teal accent", function()
 	login({}, standardTeam("Haplo"))
