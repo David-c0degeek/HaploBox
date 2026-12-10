@@ -91,6 +91,12 @@ test("one screen pixel and a one-pixel border", function()
 	near(b.top.height, 768 / 1440, "top edge one pixel high")
 	near(b.left.width, 768 / 1440, "left edge one pixel wide")
 	eq(HB.Style.Border(f), b, "made once, reused")
+	W.screenH = 2160
+	local g = CreateFrame("Frame", nil, UIParent)
+	near(HB.Style.Border(g).top.height, 768 / 2160, "a 4K screen: still one pixel")
+	eq(HB.Style.Lines(2), 3, "a thick line keeps its share: 3 pixels for 2 on 1440 lines")
+	W.screenH = 348
+	eq(HB.Style.Lines(2), 1, "a small window: never less than one")
 	W.screenH = nil
 end)
 

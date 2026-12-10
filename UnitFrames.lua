@@ -112,7 +112,7 @@ local TONES = {
 local function tone() return TONES[HB.db.ufBarTone] or TONES.Dark end
 local HEALTH_BG = { 0.03, 0.08, 0.04, 0.92 }
 local POWER_BG = { 0.05, 0.05, 0.06, 0.92 }
-local BORDER = 2   -- the frames' border, in screen pixels
+local BORDER = 2   -- the frames' border, in pixels of a 1440-line screen (S.Lines)
 
 local CLASS_TEXT = { elite = "+", rareelite = "+ rare", rare = " rare", worldboss = " boss" }
 
@@ -238,7 +238,7 @@ local function build(def)
 	f:SetSize(def.w, def.h)
 	S.Border(f, "rowBg", "border", BORDER)
 	-- the parts sit inside the border: e is its width in this frame's units
-	local e = S.Pixel(f) * BORDER
+	local e = S.Pixel(f) * S.Lines(BORDER)
 	local side, other = def.portrait, def.portrait == "LEFT" and "RIGHT" or "LEFT"
 	local inner = def.h - 2 * e
 	f.portrait = Kit.Portrait(f)

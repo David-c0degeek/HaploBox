@@ -98,12 +98,23 @@ function S.Pixel(frame)
 	return 768 / h / scale
 end
 
--- A soft dark shadow round a frame: size rings of one pixel outside its edge, fading out.
--- on = false hides it (the rings stay made, for a later on).
+-- Whole screen pixels for n pixels as drawn on a 1440-line screen, at least one: a thick
+-- line or shadow keeps its share of a small window instead of filling it. Read when a
+-- frame is made: a window resized afterwards takes it at the next /reload.
+local REF_LINES = 1440
+function S.Lines(n)
+	local _, h = GetPhysicalScreenSize()
+	if type(h) ~= "number" or h <= 0 then return n end
+	return math.max(1, math.floor(n * h / REF_LINES + 0.5))
+end
+
+-- A soft dark shadow round a frame: size rings (as on a 1440-line screen, S.Lines) of one
+-- pixel outside its edge, fading out. on = false hides it (the rings stay made, for a later on).
 function S.Shadow(frame, size, on)
 	local rings = frame.hbShadow
 	if not rings then
 		rings = {}
+		size = S.Lines(size)
 		local px = S.Pixel(frame)
 		for i = 1, size do
 			local a = 0.55 * (1 - (i - 1) / size)
@@ -208,7 +219,7 @@ end
 
 -- ---------------------------------------------------------------- borders
 -- A flat background and a one-pixel edge, drawn with the frame's own textures.
--- thick: the line width in screen pixels (1 by default)
+-- thick: the line width as on a 1440-line screen (S.Lines); none: one screen pixel at any size
 function S.Border(frame, bgToken, borderToken, thick)
 	local b = frame.hbBorder
 	if not b then
@@ -225,7 +236,7 @@ function S.Border(frame, bgToken, borderToken, thick)
 		frame.hbBorder = b
 	end
 	b.bgToken, b.borderToken = bgToken or "bg", borderToken or "border"
-	local px = S.Pixel(frame) * (thick or 1)
+	local px = S.Pixel(frame) * (thick and S.Lines(thick) or 1)
 	b.top:ClearAllPoints() b.top:SetPoint("TOPLEFT") b.top:SetPoint("TOPRIGHT") b.top:SetHeight(px)
 	b.bottom:ClearAllPoints() b.bottom:SetPoint("BOTTOMLEFT") b.bottom:SetPoint("BOTTOMRIGHT") b.bottom:SetHeight(px)
 	b.left:ClearAllPoints() b.left:SetPoint("TOPLEFT") b.left:SetPoint("BOTTOMLEFT") b.left:SetWidth(px)

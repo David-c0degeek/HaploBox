@@ -281,6 +281,20 @@ test("the frames' border is two pixels thick, the parts inside it", function()
 	eq(HaploBoxPlayerFrame.portrait.frame.width, 46 - 4 * px, "the portrait fits inside")
 end)
 
+-- the frames are made once per session: each window height in its own test
+for _, case in ipairs({ { 1440, 2, 4 }, { 348, 1, 1 } }) do
+	test("border and shadow keep their share of the window: " .. case[1] .. " lines", function()
+		W.screenH = case[1]
+		start(nil, { target = "Boar" })
+		local f = HaploBoxPlayerFrame
+		local px = HB.Style.Pixel(f)
+		eq(f.hbBorder.top.height, case[2] * px, "border")
+		eq(f.portrait.frame.width, 46 - 2 * case[2] * px, "the portrait inside it")
+		eq(#f.hbShadow, case[3], "shadow rings")
+		W.screenH = nil
+	end)
+end
+
 test("shadows round frames and under texts switch off and on at once", function()
 	start(nil, { target = "Boar" })
 	local ring = HaploBoxPlayerFrame.hbShadow[1].top
