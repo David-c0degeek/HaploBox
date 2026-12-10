@@ -956,19 +956,19 @@ local function ammoCount()
 	return AMMO_WEAPONS[subId] and 0 or nil
 end
 
-local function atMaxLevel(lvl)
+-- the toon gains no more experience: experience switched off, or at the level cap the
+-- game's rules give
+-- blizzard: game-rules
+function HB.AtMaxLevel()
 	if IsXPUserDisabled and IsXPUserDisabled() then return true end
-	if IsPlayerAtEffectiveMaxLevel then
-		local ok, v = pcall(IsPlayerAtEffectiveMaxLevel)
-		if ok and v ~= nil and not secret(v) then return v end
-	end
-	local cap = num(MAX_PLAYER_LEVEL)
-	return lvl and cap and lvl >= cap or false
+	local rules = _G.GameRulesUtil
+	if rules and rules.IsPlayerAtEffectiveMaxLevel then return rules.IsPlayerAtEffectiveMaxLevel() end
+	return GetMaxPlayerLevel and UnitLevel("player") >= GetMaxPlayerLevel() or false
 end
 
 local function myStats()
 	local s = { lvl = num(UnitLevel("player")) }
-	if atMaxLevel(s.lvl) then
+	if HB.AtMaxLevel() then
 		s.xp, s.xpMax, s.rest = 0, 0, 0
 	else
 		s.xp, s.xpMax = num(UnitXP("player")), num(UnitXPMax("player"))

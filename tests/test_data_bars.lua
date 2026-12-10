@@ -86,6 +86,16 @@ test("the XP bar hides at the level cap and with experience turned off", functio
 	eq(bar("xp"):IsShown(), true, "back on")
 end)
 
+test("the XP bar follows the game's rules for the level cap, below the expansion's", function()
+	game({ level = 30, cap = 60 })
+	GameRulesUtil = { IsPlayerAtEffectiveMaxLevel = function() return true end }
+	start()
+	eq(bar("xp"):IsShown(), false, "the rules' cap")
+	eq(HB.AtMaxLevel(), true, "the shared answer")
+	GameRulesUtil = nil
+	eq(HB.AtMaxLevel(), false, "without the rules: the game's max level")
+end)
+
 test("the reputation bar: the watched faction in its standing's colour; none watched, no bar", function()
 	game({ faction = "Ironforge", reaction = 5, standing = 4500 })
 	start()

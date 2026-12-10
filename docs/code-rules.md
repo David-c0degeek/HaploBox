@@ -39,6 +39,7 @@ checks the ones a tool can check; the review checks the rest.
 | The item or spell IDs typed in a setting ("123, 456") as a set | `HB.IdSet(text)` | Core.lua, Vendor.lua, Hazards.lua |
 | Is a value one the game hides (secret); a text that is set, not secret and not empty, else nil; a value addons may read (not secret, not a secret table) of a Lua type, or one field of such a table, else nil | `HB.secret(v)`, `HB.Str(v)`, `HB.Readable(v, type)`, `HB.ReadField(t, key, type)` | Core.lua |
 | Call a game function that may be missing, error or answer a secret: its first result, else nil; or pcall's status and results when a nil result must be told from a failed call | `HB.Call(fn, ...)`, `HB.PCall(fn, ...)` | Core.lua |
+| The toon gains no more experience (switched off, or at the level cap the game's rules give) | `HB.AtMaxLevel()` | Core.lua |
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |

@@ -2441,6 +2441,54 @@ end
 {Name="GetMinimapZoneText",Returns={1={Name="text",Nilable=false,Type="cstring"}},Type="Function"}
 === GetMoney ===
 {Name="GetMoney",Returns={1={Name="result",Nilable=false,Type="number"}},Type="Function"}
+=== GetMoneyString ===
+-- Interface/AddOns/Blizzard_SharedXML/FormattingUtil.lua
+function GetMoneyString(money, separateThousands, checkGoldThreshold, showZeroAsGold, color)
+	local goldString, silverString, copperString;
+	local gold = floor(money / (COPPER_PER_SILVER * SILVER_PER_GOLD));
+	local silver = floor((money - (gold * COPPER_PER_SILVER * SILVER_PER_GOLD)) / COPPER_PER_SILVER);
+	local copper = mod(money, COPPER_PER_SILVER);
+
+	if ( CVarCallbackRegistry:GetCVarValueBool("colorblindMode") or ENABLE_COLORBLIND_MODE == "1" ) then
+		if (separateThousands) then
+			goldString = FormatLargeNumber(gold)..GOLD_AMOUNT_SYMBOL;
+		else
+			goldString = gold..GOLD_AMOUNT_SYMBOL;
+		end
+		silverString = silver..SILVER_AMOUNT_SYMBOL;
+		copperString = copper..COPPER_AMOUNT_SYMBOL;
+	else
+		if (separateThousands) then
+			goldString = GOLD_AMOUNT_TEXTURE_STRING:format(FormatLargeNumber(gold), 0, 0);
+		else
+			goldString = GOLD_AMOUNT_TEXTURE:format(gold, 0, 0);
+		end
+		silverString = SILVER_AMOUNT_TEXTURE:format(silver, 0, 0);
+		copperString = COPPER_AMOUNT_TEXTURE:format(copper, 0, 0);
+	end
+
+	if showZeroAsGold and ( money == 0 ) then
+		return color and color:WrapTextInColorCode(goldString) or goldString;
+	end
+
+	copper = FormatDisplayCopper(checkGoldThreshold, gold, silver, copper);
+
+	local moneyString = "";
+	local separator = "";
+	if ( gold > 0 ) then
+		moneyString = goldString;
+		separator = " ";
+	end
+	if ( silver > 0 ) then
+		moneyString = moneyString..separator..silverString;
+		separator = " ";
+	end
+	if ( copper > 0 or moneyString == "" ) then
+		moneyString = moneyString..separator..copperString;
+	end
+
+	return color and color:WrapTextInColorCode(moneyString) or moneyString;
+end
 === GetMouseFoci ===
 {Name="GetMouseFoci",Returns={1={InnerType="ScriptRegion",Name="region",Nilable=false,Type="table"}},Type="Function"}
 === GetNetStats ===

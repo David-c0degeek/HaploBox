@@ -357,7 +357,7 @@ test("hovering a pin names the quest and the objective; leaving hides only its o
 	pin.scripts.OnLeave(pin)
 	eq(GameTooltip:IsShown(), false, "its own: hidden")
 	pin.scripts.OnEnter(pin)
-	eq(GameTooltip.text, "Wolves", "the quest")
+	eq(plain(GameTooltip.lines)[1], "Wolves | (Hold Shift)", "the quest")
 	eq(plain(GameTooltip.lines)[#GameTooltip.lines], "Young Wolf slain: 3/10", "the objective")
 	finish()
 end)
@@ -520,9 +520,9 @@ test("a tooltip on one of two objectives at the same spot closes when that one i
 	wolf.scripts.OnEnter(wolf)
 	GameTooltip.shown = true
 	report("Elya", 2, "#33:0:6/10,2/8#")
-	eq(table.concat(plain(GameTooltip.lines), ";"), "Young Wolf slain: 3/10;Elya 6/10;Wolf Pelt: 2/8;Elya 2/8",
+	eq(table.concat(plain(GameTooltip.lines), ";"), "Wolves | (Hold Shift);Young Wolf slain: 3/10;Elya 6/10;Wolf Pelt: 2/8;Elya 2/8",
 		"the same objective: redrawn, with the pelts at the same spot, as Questie groups them")
-	eq(GameTooltip.text, "Wolves", "still the wolves")
+	eq(plain(GameTooltip.lines)[1], "Wolves | (Hold Shift)", "still the wolves")
 	W.wolves.finished = true
 	report("Elya", 3, "#33:0:10/10,2/8#")
 	eq(GameTooltip.shown, false, "the wolf objective is done: closed, not swapped for the pelts")
@@ -1262,10 +1262,10 @@ test("a world map pin's tooltip: near on a continent map, not on the zone's", fu
 			end
 		end
 	end
-	eq(hoverWolf(), "  Young Wolf slain: 3/10", "the zone map: the bear's pelts, 3 hundredths away, are not near")
+	eq((hoverWolf():gsub("^[^;]*;", "")), "  Young Wolf slain: 3/10", "the zone map: the bear's pelts, 3 hundredths away, are not near")
 	map.mapID = 1415
 	map:Refresh()
-	eq(hoverWolf(), "  Young Wolf slain: 3/10;  Wolf Pelt: 2/8", "the continent: within 4 hundredths")
+	eq((hoverWolf():gsub("^[^;]*;", "")), "  Young Wolf slain: 3/10;  Wolf Pelt: 2/8", "the continent: within 4 hundredths")
 	finish()
 end)
 
@@ -1442,6 +1442,104 @@ test("Shift details: a chain that loops ends; a dungeon quest names its instance
 	assert(details(1):find("Next in chain:", 1, true), "its chain")
 	eq(details(3), "", "a quest the game does not tag: no instance line")
 	C_QuestLog.GetQuestTagInfo, C_Map.GetAreaInfo = savedTag, savedArea
+	finish()
+end)
+
+-- the game's reward answers for quests in the log (W.rewards[id] = { xp, money })
+local function rewardsStub()
+	local saved = { GetQuestLogRewardXP, GetQuestLogRewardMoney, GetMoneyString, GameRulesUtil }
+	GetQuestLogRewardXP = function(id) return (W.rewards and W.rewards[id] or {})[1] or 0, 0 end
+	GetQuestLogRewardMoney = function(id) return (W.rewards and W.rewards[id] or {})[2] or 0 end
+	GetMoneyString = function(m) return math.floor(m / 100) .. "s " .. (m % 100) .. "c" end
+	GameRulesUtil = { IsPlayerAtEffectiveMaxLevel = function() return W.atCap == true end }
+	return function()
+		GetQuestLogRewardXP, GetQuestLogRewardMoney, GetMoneyString, GameRulesUtil = unpack(saved)
+		W.rewards, W.atCap = nil, nil
+	end
+end
+
+test("Shift on an objective pin: the game's experience and money for the quest; let go, they go", function()
+	local restore = rewardsStub()
+	start()
+	W.rewards = { [WOLVES] = { 450, 120 } }
+	local pin = shown()[2].pin
+	pin.scripts.OnEnter(pin)
+	local lines = plain(GameTooltip.lines)
+	eq(lines[1], "Wolves | (Hold Shift)", "the hint on an objective-only tooltip")
+	eq(table.concat(lines, ";"):find("xp", 1, true), nil, "no rewards without Shift")
+	W.shift = true
+	fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+	lines = plain(GameTooltip.lines)
+	eq(GameTooltip.text, "Wolves", "the quest")
+	eq(lines[1], "450 xp, 1s 20c", "experience and money under the quest")
+	W.atCap = true
+	fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+	eq(plain(GameTooltip.lines)[1], "1s 20c", "at the level cap: money only")
+	W.rewards[WOLVES] = { 0, 0 }
+	fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+	eq(plain(GameTooltip.lines)[1], "Young Wolf slain: 3/10", "nothing to reward: no line")
+	W.shift = nil
+	fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
+	eq(plain(GameTooltip.lines)[1], "Wolves | (Hold Shift)", "let go: the hint again")
+	restore()
+	finish()
+end)
+
+test("Shift on a turn-in shows the quest's rewards", function()
+	local restore = rewardsStub()
+	start()
+	W.quests[1].complete = true
+	changed()
+	W.rewards = { [WOLVES] = { 450, 120 } }
+	W.shift = true
+	local turnin = find(function(q) return q.kind == "turnin" end)
+	turnin.scripts.OnEnter(turnin)
+	assert(table.concat(plain(GameTooltip.lines), ";"):find("[?] Wolves | (Complete);450 xp, 1s 20c", 1, true),
+		table.concat(plain(GameTooltip.lines), ";"))
+	W.shift = nil
+	restore()
+	finish()
+end)
+
+test("Shift on a giver of a quest not in the log shows no rewards", function()
+	local restore = rewardsStub()
+	startGivers({ { id = 1, name = "Lost Pages", questLevel = 8 } })
+	W.rewards = { [1] = { 300, 50 } }
+	W.shift = true
+	local giver = find(function(q) return q.kind == "available" end)
+	giver.scripts.OnEnter(giver)
+	eq(table.concat(plain(GameTooltip.lines), ";"):find("xp", 1, true), nil, "not in the log: the game does not answer")
+	W.shift = nil
+	restore()
+	finish()
+end)
+
+test("a quest the game tags shows the tag after its title", function()
+	W.questTags = { [1] = 81 }
+	startGivers({ { id = 1, name = "Deep", questLevel = 10 }, { id = 2, name = "Plain", questLevel = 9 } })
+	local giver = HB.Test.QuestPinsShown()[1]
+	giver.scripts.OnEnter(giver)
+	local all = (GameTooltip.text or "") .. ";" .. table.concat(plain(GameTooltip.lines), ";")
+	assert(all:find("[10] Deep (tag 81) | (Available)", 1, true), all)
+	assert(all:find("[9] Plain | (Available)", 1, true), all)
+	W.questTags = nil
+	finish()
+end)
+
+test("a tag whose name the game cannot give yet shows once it can; its kind is known meanwhile", function()
+	W.questTags, W.secretTagName = { [1] = 81 }, { [1] = true }
+	startGivers({ { id = 1, name = "Deep", questLevel = 10 } })
+	local giver = HB.Test.QuestPinsShown()[1]
+	giver.scripts.OnEnter(giver)
+	eq(plain(GameTooltip.lines)[2], "[10] Deep | (Available)", "no name yet")
+	HB.SetOption("questPinDungeon", false)
+	eq(offered(), "", "known as a dungeon quest all the same")
+	HB.SetOption("questPinDungeon", true)
+	W.secretTagName = nil
+	giver = HB.Test.QuestPinsShown()[1]
+	giver.scripts.OnEnter(giver)
+	eq(plain(GameTooltip.lines)[2], "[10] Deep (tag 81) | (Available)", "the name once readable")
+	W.questTags = nil
 	finish()
 end)
 

@@ -35,14 +35,6 @@ local BARS = {
 }
 local bars = {}   -- id -> bar
 
--- blizzard: game-rules
-local function atCap()
-	if IsXPUserDisabled and IsXPUserDisabled() then return true end
-	local rules = _G.GameRulesUtil
-	if rules and rules.IsPlayerAtEffectiveMaxLevel then return rules.IsPlayerAtEffectiveMaxLevel() end
-	return GetMaxPlayerLevel and UnitLevel("player") >= GetMaxPlayerLevel() or false
-end
-
 -- the watched faction: name, standing (1-8), and the value within the standing
 local function watched()
 	local d = C_Reputation and C_Reputation.GetWatchedFactionData and C_Reputation.GetWatchedFactionData()
@@ -56,7 +48,7 @@ end
 -- each bar's paint: shown, then the bar's values, colour, text and tooltip lines
 local PAINT = {
 	xp = function(b)
-		if atCap() then return false end
+		if HB.AtMaxLevel() then return false end
 		local cur, max = UnitXP("player") or 0, math.max(1, UnitXPMax("player") or 1)
 		local rested = GetXPExhaustion and GetXPExhaustion() or 0
 		b:SetMinMaxValues(0, max)

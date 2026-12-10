@@ -77,7 +77,8 @@ C_QuestLog = {
 		return i and W.quests[i].complete == true
 	end,
 	-- W.questsDone: quest IDs turned in
-	-- W.questTags[id]: the tag ID, or "secret"; W.tagReads[id] counts the reads
+	-- W.questTags[id]: the tag ID, or "secret"; W.tagReads[id] counts the reads;
+	-- W.secretTagName[id]: the tag's name comes back secret
 	GetQuestTagInfo = function(id)
 		W.tagReads = W.tagReads or {}
 		W.tagReads[id] = (W.tagReads[id] or 0) + 1
@@ -87,6 +88,12 @@ C_QuestLog = {
 			W.secrets = W.secrets or {}
 			W.secrets[s] = true
 			return { tagID = s, tagName = "?" }
+		end
+		if t and W.secretTagName and W.secretTagName[id] then
+			local s = {}
+			W.secrets = W.secrets or {}
+			W.secrets[s] = true
+			return { tagID = t, tagName = s }
 		end
 		if t then return { tagID = t, tagName = "tag " .. t } end
 	end,

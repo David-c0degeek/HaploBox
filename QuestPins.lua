@@ -229,13 +229,27 @@ end
 -- the game's tags of the kinds a switch can leave out; a quest's tag is kept once the
 -- game names it (an unknown one is asked again on the next build)
 local TAG_SWITCH = { [41] = "questPinPvP", [81] = "questPinDungeon", [62] = "questPinRaid", [88] = "questPinRaid", [89] = "questPinRaid" }
+-- the game's tag of a quest: { id, name }; a quest with none (or none readable yet) is
+-- asked again later, as its data can come in after
 local tags = {}
-local function tagOf(questID)
-	if tags[questID] == nil then
+local function tagInfo(questID)
+	local known = tags[questID]
+	if known == nil or known.name == nil then   -- a name not readable yet is asked again
 		local ok, info = pcall(C_QuestLog.GetQuestTagInfo, questID)
-		tags[questID] = ok and HB.ReadField(info, "tagID", "number") or nil
+		local id = ok and HB.ReadField(info, "tagID", "number")
+		if id then tags[questID] = { id = id, name = HB.ReadField(info, "tagName", "string") } end
 	end
 	return tags[questID]
+end
+local function tagOf(questID)
+	local t = tagInfo(questID)
+	return t and t.id
+end
+
+-- a quest's title with the game's tag after it: "Title (Dungeon)"
+local function tagged(questID, title)
+	local t = tagInfo(questID)
+	return (title or "?") .. (t and t.name and t.name ~= "" and " (" .. t.name .. ")" or "")
 end
 
 -- whether a switch leaves this quest to take out (only a known category)
@@ -576,7 +590,23 @@ local function questList(head, list)
 	end
 end
 
+-- what the game says a quest in the log rewards: experience (not at the level cap) and
+-- money; nothing for a quest not in the log, which the game does not answer for
+-- blizzard: quest-rewards
+local function rewards(questID)
+	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
+	if not (ok and HB.Readable(index, "number")) then return end
+	local parts = {}
+	local xp = not HB.AtMaxLevel() and HB.Readable(HB.Call(GetQuestLogRewardXP, questID), "number")
+	if xp and xp > 0 then parts[#parts + 1] = xp .. " xp" end
+	local money = HB.Readable(HB.Call(GetQuestLogRewardMoney, questID), "number")
+	local coins = money and money > 0 and HB.Readable(HB.Call(GetMoneyString, money), "string")
+	if coins then parts[#parts + 1] = coins end
+	if #parts > 0 then GameTooltip:AddLine(INDENT .. table.concat(parts, ", "), 0.86, 0.86, 0.86) end
+end
+
 local function shiftDetails(questID)
+	rewards(questID)
 	local d = HB.QuestDB.Details(questID)
 	if not d then return end
 	for _, l in ipairs(d.text) do GameTooltip:AddLine(INDENT .. l, 0.86, 0.86, 0.86, true) end
@@ -641,13 +671,20 @@ function pinTooltip(hovered)
 		for _, q in ipairs(list) do
 			local r, g, b = difficulty(q.level or 0)
 			local level = (q.level or 0) > 0 and q.level or "?"
-			GameTooltip:AddDoubleLine("[" .. level .. "] " .. (q.title or "?"), KIND_TEXT[q.look] or "", r, g, b, 1, 1, 0)
+			GameTooltip:AddDoubleLine("[" .. level .. "] " .. tagged(q.questID, q.title), KIND_TEXT[q.look] or "", r, g, b, 1, 1, 0)
 			if shift then shiftDetails(q.questID) end
 		end
 	end
 	for _, id in ipairs(order) do
 		local list = quests[id]
-		head(list[1].title or "?", 1, 0.82, 0)
+		local title = tagged(id, list[1].title)
+		if first and not shift then
+			GameTooltip:AddDoubleLine(title, "(Hold Shift)", 1, 0.82, 0, 0.43, 0.43, 0.43)
+			first = false
+		else
+			head(title, 1, 0.82, 0)
+		end
+		if shift then rewards(id) end
 		for _, q in ipairs(list) do
 			GameTooltip:AddLine("  " .. q.label, 1, 1, 1)
 			for _, t in ipairs(q.team or {}) do GameTooltip:AddLine("    " .. t, 0.8, 0.8, 0.8) end

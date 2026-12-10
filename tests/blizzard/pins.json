@@ -62,6 +62,7 @@
   "GetMaxPlayerLevel",
   "GetMinimapZoneText",
   "GetMoney",
+  "GetMoneyString",
   "GetMouseFoci",
   "GetNetStats",
   "GetNormalizedRealmName",
@@ -1520,6 +1521,12 @@
     "API documentation"
    ],
    "hash": "affe1b792ec6"
+  },
+  "GetMoneyString": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/FormattingUtil.lua"
+   ],
+   "hash": "4b9dea1d1bb6"
   },
   "GetMouseFoci": {
    "files": [

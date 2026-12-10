@@ -511,6 +511,16 @@
     "CamelotBankItemButtonTemplate",
     "ContainerFrameItemButtonTemplate"
    ]
+  },
+  "quest-rewards": {
+   "why": "A pin's Shift details show what a quest in the log rewards, as the game answers for it: experience and money, the money written by the game's own formatter.",
+   "symbols": [
+    "GetMoneyString"
+   ],
+   "unchecked": [
+    "GetQuestLogRewardXP",
+    "GetQuestLogRewardMoney"
+   ]
   }
  }
 }
