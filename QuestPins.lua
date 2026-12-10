@@ -353,7 +353,8 @@ function refresh()
 		end
 		for _, p in ipairs(points[snap.map] or {}) do consider(p, p.x, p.y) end
 		for from, list in pairs(points) do
-			local place = from ~= snap.map and placer(from, snap.map)			if place then
+			local place = from ~= snap.map and placer(from, snap.map)
+			if place then
 				for _, p in ipairs(list) do
 					local x, y = place(p.x, p.y)
 					if math.abs(x - snap.px) * snap.w + math.abs(y - snap.py) * snap.h < NEIGHBOUR_YARDS then consider(p, x, y) end
