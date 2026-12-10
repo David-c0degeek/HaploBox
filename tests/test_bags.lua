@@ -27,8 +27,21 @@ local function blizzard()
 	NUM_CONTAINER_FRAMES = 3
 	IsBagOpen = function() return W.open end
 	ToggleAllBags = function() W.open = not W.open ContainerFrame1:SetShown(W.open) end
-	CloseAllBags = function() W.open = false ContainerFrame1:Hide() end
-	OpenAllBags = function() W.open = true ContainerFrame1:Show() end
+	-- as the game: the window that opened the bags is remembered, and a close by another
+	-- window closes nothing
+	CloseAllBags = function(frame)
+		if frame and frame:GetName() ~= W.opener then return false end
+		W.open, W.opener = false, nil
+		ContainerFrame1:Hide()
+	end
+	OpenAllBags = function(frame)
+		if W.open then return end
+		W.opener = frame and frame:GetName()
+		W.open = true
+		ContainerFrame1:Show()
+	end
+	TradeFrame = realCreate("Frame", "TradeFrame", UIParent)
+	MerchantFrame = realCreate("Frame", "MerchantFrame", UIParent)
 	BankFrame = realCreate("Frame", "BankFrame", UIParent)
 	BagsBar = realCreate("Frame", "BagsBar", UIParent)
 	C_Bank = {
@@ -835,4 +848,49 @@ test("opening and closing the bags plays the game's bag sounds; an unlock-mode p
 	SOUNDKIT.IG_BACKPACK_OPEN, SOUNDKIT.IG_BACKPACK_CLOSE = nil, nil
 	ToggleBackpack = nil
 	UIParent.width, UIParent.height = nil, nil
+end)
+
+-- the trade window's show and hide, as the game runs its scripts
+local function tradeWindow(shown)
+	for _, fn in ipairs(TradeFrame.hooks and TradeFrame.hooks[shown and "OnShow" or "OnHide"] or {}) do fn(TradeFrame) end
+	advance(0)
+end
+
+test("the bags open with a trade window and close with it", function()
+	forever()
+	local w = HB.Test.BagWindows().Bags
+	tradeWindow(true)
+	eq(w:IsShown(), true, "open at the trade")
+	tradeWindow(false)
+	eq(w:IsShown(), false, "closed with it")
+end)
+
+test("bags open before a trade stay open after it", function()
+	forever()
+	OpenAllBags()
+	advance(0)
+	tradeWindow(true)
+	tradeWindow(false)
+	eq(HB.Test.BagWindows().Bags:IsShown(), true, "still open")
+end)
+
+test("a trade the game never shows opens nothing", function()
+	forever()
+	fire("TRADE_SHOW")
+	advance(0)
+	eq(HB.Test.BagWindows().Bags:IsShown(), false, "closed")
+end)
+
+test("open at a trade switched off: not at a trade, still at a vendor as the game does", function()
+	forever({ bagOpenAtTrade = false })
+	local w = HB.Test.BagWindows().Bags
+	tradeWindow(true)
+	eq(w:IsShown(), false, "not at the trade")
+	tradeWindow(false)
+	OpenAllBags(MerchantFrame, true)   -- the game's own MerchantFrame_OnShow
+	advance(0)
+	eq(w:IsShown(), true, "open at the vendor")
+	CloseAllBags(MerchantFrame, true)  -- its OnHide
+	advance(0)
+	eq(w:IsShown(), false, "closed with it")
 end)

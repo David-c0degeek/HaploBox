@@ -32,6 +32,7 @@ local M = HB.NewModule("bags", {
 		bagSlotColors = true,   -- empty slots tinted by bag kind, set marks, quality edges offline
 		bagItemLevel = true,    -- weapons' and armour's item level on the slot
 		bagBar = true,          -- HaploBox's bag bar in place of the game's
+		bagOpenAtTrade = true,  -- the bags open with the trade window
 	},
 	options = {
 		bags = {
@@ -45,6 +46,8 @@ local M = HB.NewModule("bags", {
 			{ "bagGoldTooltip", "toggle", "Every character's gold when hovering the gold" },
 			{ "bagSlotColors", "toggle", "Colour slots: empty slots by bag kind, items in a set, quality edges offline" },
 			{ "bagItemLevel", "toggle", "Item level on weapons and armour" },
+			{ "bagOpenAtTrade", "toggle", "Open the bags at a trade",
+				help = "They close again with the trade, unless they were open before. The game itself opens them at a vendor, the mailbox and the bank, also with this off." },
 			{ "bagBar", "toggle", "Bag bar in place of the game's",
 				help = "The game's bag bar is put away. HaploBox's (backpack, bags and keyring: click or drag to change bags) shows with the bag bar button beside the minimap or /hb bagbar; bottom right, moved in unlock mode." },
 		},
@@ -1026,6 +1029,13 @@ function M:OnEnable()
 	for _, fn in ipairs({ "ToggleAllBags", "OpenAllBags", "CloseAllBags", "ToggleBackpack", "OpenBackpack",
 		"CloseBackpack", "ToggleBag", "OpenBag", "CloseBag" }) do
 		if _G[fn] then hooksecurefunc(fn, queueSync) end
+	end
+	-- the game opens the bags at a vendor itself, at a trade only with a gamepad; tied to
+	-- the trade window showing, so a trade the game refuses opens nothing. The close
+	-- closes only bags the trade opened (the game remembers which window did).
+	if TradeFrame and TradeFrame.HookScript then
+		TradeFrame:HookScript("OnShow", function(f) if HB.db.bagOpenAtTrade and OpenAllBags then OpenAllBags(f, true) end end)
+		TradeFrame:HookScript("OnHide", function(f) if CloseAllBags then CloseAllBags(f) end end)
 	end
 	self:RegisterEvent("BANKFRAME_OPENED", onBankOpened)
 	self:RegisterEvent("BANKFRAME_CLOSED", onBankClosed)
