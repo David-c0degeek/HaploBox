@@ -212,8 +212,8 @@ function M:OnEnable()
 	end
 	HB.DataBarsTop = function() return stackTop or 0 end
 	self:RegisterCallback("ProfileChanged", update)
-	for _, name in ipairs({ "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }) do
-		if _G[name] then Kit.ParkBlizzard(_G[name], function() return true end) end
-	end
+	-- the game's bars through their manager: each bar container calls its parent's
+	-- CheckForLayoutChange, so they keep the manager as parent
+	if StatusTrackingBarManager then Kit.ParkBlizzard(StatusTrackingBarManager, function() return true end) end
 	paintAll()
 end

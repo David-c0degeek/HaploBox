@@ -311,7 +311,7 @@ local function fillCopy()
 	local w = copyWindow
 	local find = (w.search:GetText() or ""):lower()
 	local shown = {}
-	for _, l in ipairs(readLines(w.source)) do
+	for _, l in ipairs(w.source and readLines(w.source) or {}) do   -- unlock mode shows it with none
 		local text = plain(l.text)
 		if find == "" or text:lower():find(find, 1, true) then shown[#shown + 1] = text end
 	end

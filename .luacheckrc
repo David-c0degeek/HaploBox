@@ -83,7 +83,7 @@ read_globals = {
 	"SetRaidTargetIconTexture", "Settings", "SettingsPanel", "SharedTooltip_SetBackdropStyle",
 	"ShowUIPanel", "SlashCmdList", "SOUNDKIT", "SpellIsTargeting", "SpellStopTargeting",
 	"STANDARD_TEXT_FONT", "StaticPopup_FindVisible", "StaticPopup_ForEachShownDialog", "StaticPopup_Hide",
-	"StaticPopup_Visible", "StaticPopupSpecial_Hide", "strsplit", "TakeTaxiNode", "TargetFrame",
+	"StaticPopup_Visible", "StatusTrackingBarManager", "StaticPopupSpecial_Hide", "strsplit", "TakeTaxiNode", "TargetFrame",
 	"TAXI_CANCEL", "TAXI_CANCEL_DESCRIPTION", "TaxiGetNodeSlot", "TaxiNodeGetType", "TaxiNodeName",
 	"TaxiRequestEarlyLanding", "time", "TimeManager_Toggle", "ToggleAllBags", "ToggleBag",
 	"ToggleCharacter", "TooltipDataProcessor", "TradeFrame", "UIErrorsFrame", "UIParent",

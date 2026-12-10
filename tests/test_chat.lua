@@ -307,3 +307,11 @@ test("the copy window drags by itself, keeps the place, and closes with Esc", fu
 	HB.Test.ChatOpenCopy(ChatFrame1)
 	checkWindowDrag(HB.Test.ChatCopy(), "chatCopyPos")
 end)
+
+test("the copy window shown with no source yet (unlock mode) shows no lines and no error", function()
+	start()
+	local w = HB.Test.ChatCopy()
+	eq(w.source, nil, "nothing opened it")
+	w.search.scripts.OnTextChanged(w.search)
+	eq(w.text:GetText(), "", "no lines")
+end)

@@ -26,8 +26,17 @@ local function game(o)
 			currentReactionThreshold = 3000, nextReactionThreshold = 9000, currentStanding = o.standing or 4500 }
 	end }
 	FACTION_STANDING_LABEL5 = "Friendly"
-	MainStatusTrackingBarContainer = MainStatusTrackingBarContainer or CreateFrame("Frame", "MainStatusTrackingBarContainer", UIParent)
-	SecondaryStatusTrackingBarContainer = SecondaryStatusTrackingBarContainer or CreateFrame("Frame", "SecondaryStatusTrackingBarContainer", UIParent)
+	-- as Forever's: the manager under UIParent, the two bar containers its children, which
+	-- ask their parent to lay out again
+	if not StatusTrackingBarManager then
+		StatusTrackingBarManager = CreateFrame("Frame", "StatusTrackingBarManager", UIParent)
+		StatusTrackingBarManager.CheckForLayoutChange = function(self) self.layouts = (self.layouts or 0) + 1 end
+		for _, name in ipairs({ "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }) do
+			local c = CreateFrame("Frame", name, StatusTrackingBarManager)
+			c.UpdateShownState = function(self) self:GetParent():CheckForLayoutChange() end
+			_G[name] = c
+		end
+	end
 end
 
 local function bar(id) return HB.Test.DataBar(id) end
@@ -37,7 +46,7 @@ test("switched off (the default): no bars, the game's status bars left alone", f
 	start({ modules = {} })
 	eq(HB.GetModule("databars").enabled, false, "off by default")
 	eq(HaploBoxXPBar, nil, "no XP bar")
-	eq(HB.Kit.IsParked(MainStatusTrackingBarContainer), false, "the game's bar stays")
+	eq(HB.Kit.IsParked(StatusTrackingBarManager), false, "the game's bars stay")
 end)
 
 test("the XP bar: experience, rested as a band, level and percent; the game's bars put away", function()
@@ -51,8 +60,11 @@ test("the XP bar: experience, rested as a band, level and percent; the game's ba
 	eq(b.text.text, "Level 20  25%  (30% rested)", "its text")
 	eq(b.lines[1][2], "250 / 1,000 (25%)", "the tooltip's numbers")
 	eq(b.lines[2][2], "750", "to level")
-	eq(HB.Kit.IsParked(MainStatusTrackingBarContainer), true, "the game's main status bar put away")
-	eq(HB.Kit.IsParked(SecondaryStatusTrackingBarContainer), true, "and its second")
+	eq(HB.Kit.IsParked(StatusTrackingBarManager), true, "the game's status bars put away through their manager")
+	eq(MainStatusTrackingBarContainer:GetParent(), StatusTrackingBarManager, "the main bar keeps its parent")
+	eq(SecondaryStatusTrackingBarContainer:GetParent(), StatusTrackingBarManager, "and the second")
+	MainStatusTrackingBarContainer:UpdateShownState()
+	eq(StatusTrackingBarManager.layouts, 1, "so its own layout call still reaches the manager")
 	game({ xp = 900, max = 1000, level = 20 })
 	fire("PLAYER_XP_UPDATE")
 	eq(b.value, 900, "follows the game")
