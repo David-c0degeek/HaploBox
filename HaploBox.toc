@@ -48,8 +48,6 @@ Training\Warlock.lua
 Training\Warrior.lua
 Interface.lua
 WorldMap.lua
-MapPinProbe.lua
-MapPinProbe.xml
 Loadout.lua
 Indicators.lua
 Auras.lua
@@ -63,6 +61,7 @@ Gossip.lua
 QuestTracker.lua
 QuestTips.lua
 QuestPins.lua
+QuestPins.xml
 Lead.lua
 Cast.lua
 Dispels.lua

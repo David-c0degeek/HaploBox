@@ -326,3 +326,116 @@ test("a tooltip on one of two objectives at the same spot closes when that one i
 	eq(GameTooltip.shown, false, "the wolf objective is done: closed, not swapped for the pelts")
 	finish()
 end)
+
+-- ---------------------------------------------------------------- world map
+-- a world map canvas that behaves as Forever's: adding calls OnAdded only, removing
+-- calls RemoveAllData then OnRemoved; pins kept per template
+local function canvas(mapID)
+	local map = { providers = {}, pins = {}, shown = true, mapID = mapID or 1429 }
+	function map:AddDataProvider(p) self.providers[p] = true p:OnAdded(self) end
+	function map:RemoveDataProvider(p) p:RemoveAllData() self.providers[p] = nil p:OnRemoved(self) end
+	function map:GetMapID() return self.mapID end
+	function map:IsShown() return self.shown end
+	function map:AcquirePin(template)
+		-- the template: the pin mixins and motion on; the canvas wires a new pin's
+		-- OnEnter and OnLeave to the mixin's OnMouseEnter and OnMouseLeave
+		local pin = Mixin(CreateFrame("Frame"), HaploBoxQuestMapPinMixin)
+		pin.template, pin.motion = template, true
+		pin.icon = pin:CreateTexture()
+		if pin.motion then
+			pin:SetScript("OnEnter", pin.OnMouseEnter)
+			pin:SetScript("OnLeave", pin.OnMouseLeave)
+		end
+		function pin:SetPosition(x, y) self.x, self.y = x, y end
+		self.pins[#self.pins + 1] = pin
+		return pin
+	end
+	function map:RemoveAllPinsByTemplate(template)
+		for i = #self.pins, 1, -1 do if self.pins[i].template == template then table.remove(self.pins, i) end end
+	end
+	function map:Refresh() for p in pairs(self.providers) do p:RefreshAllData() end end
+	return map
+end
+
+local function providers(map) local n = 0 for _ in pairs(map.providers) do n = n + 1 end return n end
+local function mapPins(map)
+	local out = {}
+	for _, p in ipairs(map.pins) do out[#out + 1] = p.icon.atlas .. "@" .. math.floor(p.x * 100 + 0.5) .. "," .. math.floor(p.y * 100 + 0.5) end
+	table.sort(out)
+	return table.concat(out, " ")
+end
+
+test("the world map: off by default; switched on, the pins of the shown map, and off again leaves the others' pins", function()
+	start(nil, { before = function() WorldMapFrame = canvas() end })
+	local map = WorldMapFrame
+	eq(providers(map), 0, "off by default: no provider")
+	local other = map:AcquirePin("SomeoneElsesPin")
+	other.icon:SetAtlas("x")
+	other:SetPosition(0.1, 0.1)
+	HB.SetOption("questPinWorldMap", true)
+	eq(providers(map), 1, "on: the provider")
+	eq(mapPins(map), "QuestObjective@50,53 QuestObjective@52,50 QuestObjective@57,39 QuestObjective@60,50 x@10,10",
+		"wolf, crate twice and the pelt's bear, beside another addon's pin")
+	map:Refresh()
+	eq(#map.pins, 5, "a redraw keeps one of each")
+	HB.SetOption("questPinWorldMap", false)
+	eq(providers(map), 0, "off: the provider went")
+	eq(mapPins(map), "x@10,10", "only HaploBox's pins went")
+	finish()
+end)
+
+test("the world map: another map has none; a finished objective and a complete quest change them; a pin names its quest", function()
+	start({ questPinWorldMap = true }, { before = function() WorldMapFrame = canvas() end })
+	local map = WorldMapFrame
+	W.wolves.finished = true
+	changed()
+	eq(mapPins(map), "QuestObjective@50,53 QuestObjective@57,39 QuestObjective@60,50", "the wolves' pin went at once")
+	map.mapID = 1430
+	map:Refresh()
+	eq(#map.pins, 0, "another map: none")
+	map.mapID = 1429
+	map:Refresh()
+	W.pelts.finished = true
+	W.quests[1].complete = true
+	map.shown = false
+	changed()
+	eq(#map.pins, 3, "a closed map is not redrawn")
+	map.shown = true
+	map:Refresh()
+	eq(mapPins(map), "QuestObjective@57,39 QuestObjective@60,50 QuestTurnin@48,50", "turn-in at the guard")
+	local turnin
+	for _, p in ipairs(map.pins) do if p.icon.atlas == "QuestTurnin" then turnin = p end end
+	turnin.scripts.OnEnter(turnin)
+	eq(GameTooltip.text, "Wolves", "the quest")
+	eq(GameTooltip.lines[#GameTooltip.lines], "Turn in", "and what to do")
+	eq(GameTooltip:IsShown(), true, "shown on hover")
+	turnin.scripts.OnLeave(turnin)
+	eq(GameTooltip:IsShown(), false, "hidden on leave")
+	finish()
+end)
+
+test("the world map on the leader: a pin the leader finished stays dimmed and lists the toons that still need it", function()
+	start({ questPinWorldMap = true }, { before = function() WorldMapFrame = canvas() end })
+	local map = WorldMapFrame
+	report("Elya", 1, "#33:0:5/10,2/8#")
+	W.wolves.finished = true
+	changed()
+	local wolf
+	for _, p in ipairs(map.pins) do if math.floor(p.x * 100 + 0.5) == 52 then wolf = p end end
+	assert(wolf, "the wolves' pin stays: Elya needs it")
+	eq(wolf.alpha, 0.5, "dimmed")
+	wolf.scripts.OnEnter(wolf)
+	local lines = plain(GameTooltip.lines)
+	eq(lines[#lines], "Elya 5/10", "Elya still needs the wolves")
+	finish()
+end)
+
+test("the world map loads after the part: the provider is added once it is there", function()
+	start({ questPinWorldMap = true }, { before = function() WorldMapFrame = nil end })
+	WorldMapFrame = canvas()
+	fire("ADDON_LOADED", "Blizzard_WorldMap")
+	fire("ADDON_LOADED", "Blizzard_WorldMap")
+	eq(providers(WorldMapFrame), 1, "added once")
+	eq(#WorldMapFrame.pins, 4, "drawn")
+	finish()
+end)
