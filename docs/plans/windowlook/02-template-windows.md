@@ -1,0 +1,20 @@
+# 02 - Template Windows
+
+## Goal
+The windows the shared panel spec fits as is, in the HaploBox look: FriendsFrame, CommunitiesFrame (guild and communities; its right-side tabs wait for subject 05), ChannelFrame, RaidParentFrame, MailFrame and OpenMailFrame, MerchantFrame, TradeFrame, PetitionFrame, GuildRegistrarFrame, TabardFrame, ItemTextFrame, DressUpFrame, AddonList, PetStableFrame, BankFrame (only while Bags is off), PVEFrame (if Forever shows it).
+
+## Integration analysis
+Seeds (research §1, §3): Bags parks BankFrame while the bag window is on; Supplies anchors a panel to TradeFrame; Vendor works on the merchant without changing the frame; FriendsFrame's Who tab opens the group finder on Forever; CommunitiesFrame's secure add dialogs are left alone, and its guild log is a custom-art window (subject 06). Window shells only: buttons and tabs wait for subject 05.
+
+## Boxes
+- [ ] **02.1** (agent) Each window in its group with its spec and contracts, CommunitiesFrame included; ItemTextFrame keeps its parchment if it has one (open check). Tests per group: skinned once, all or nothing on a missing part, the bank left alone while Bags is on.
+- [ ] **02.2** (agent) README and code-rules updated.
+- [ ] **02.3** (product-owner) In game: each window looks right, works in and out of combat, no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected).
+
+## Hindsight checkpoint
+- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix)
+- [ ] Verdict is `CLOSE`
+
+## Progress log
+One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

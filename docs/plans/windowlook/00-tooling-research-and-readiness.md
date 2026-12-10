@@ -1,0 +1,24 @@
+# 00 - Tooling Research And Readiness
+
+## Goal
+Research what this plan needs before implementation: every game window on Forever that the quest windows part does not style, its template and load-on-demand status, the HaploBox parts that already touch it, the risks of skinning it, and what reference addons do; then the owner's design choices. Turn findings into rules, gates and boxes.
+
+## Boxes
+- [x] **00.1** (agent) Read repo instructions and authoritative docs (roadmap, code-rules, design-notes S-1..S-8, compliance); record each reference's licence and what may be read (research §4).
+- [x] **00.2** (agent) Prior-art map: HB.WindowSkin and QuestWindows, and every HaploBox part that hooks, parks or anchors to a game window (research §0, §1, §3).
+- [x] **00.3** (agent) Baseline `python tests/run.py`: 1663/1663, lint 0 at 2836903; §2 Verification-commands table confirmed.
+- [x] **00.4** (agent) Window inventory on the Forever UI source, with file:line, template, load-on-demand status and fit for the panel spec, resolved through check.py's own loaded-file list (research §1).
+- [x] **00.5** (agent) Risks from the source: the panel manager's secure layout, protected children, secret aspects, Edit Mode, other HaploBox parts, other skin addons, client updates (research §3).
+- [x] **00.6** (agent) Reference comparison: EllesmereUIBlizzardSkin ideas only; no permissive reference skins game windows (research §4).
+- [ ] **00.7** (agent) Capability discovery: a named web search for maintained window-skin libraries and addons with a permissive licence; record adopt/defer/reject.
+- [ ] **00.8** (agent) Bake the owner's answers into the plan: decisions, subject boxes, gates, which subjects run a pre-mortem; strike subjects the owner drops.
+- [ ] **00.9** (product-owner) Answer the design questions in manual-actions.md 00.9.
+- [ ] **00.10** (product-owner) In game, before subject 02: the open checks in manual-actions.md 00.10 (`/dump <window>:IsProtected()` on each target window, the group finder style, the item text background, transmog and item upgrade on Forever).
+
+## Hindsight checkpoint
+- [ ] Sweep: subject 00 changes docs only.
+- [ ] Captain Hindsight review recorded
+- [ ] Verdict is `CLOSE`
+
+## Progress log
+- 2026-12-11, 1, 00.1-00.6: docs/plans/windowlook/research.md recorded (read-only research of the Forever UI source and HaploBox); baseline 1663/1663, lint 0 at 2836903; owner questions mirrored to manual-actions.md 00.9.

@@ -1,0 +1,27 @@
+# Manual actions (Window look plan)
+
+| Box ID | Owner | Action | Source subject | Status | Deferral rationale |
+|---|---|---|---|---|---|
+| 00.9 | product-owner | Answer the design questions below. | 00 | OPEN | |
+| 00.10 | product-owner | In game: `/dump <window>:IsProtected()` on each target window (research §3); which group finder Forever shows (the modern one or the vanilla style); whether the item text window has a parchment background; whether transmog and item upgrade windows exist on Forever. | 00 | OPEN | |
+| 01.4 | product-owner | In game: the quest windows look as before; switching a group on and off works after /reload. | 01 | OPEN | |
+| 02.3 | product-owner | In game: each template window looks right, works in and out of combat; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected). | 02 | OPEN | |
+| 03.3 | product-owner | In game: each load-on-demand window looks right; the spells window opened by keybind in combat works; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected). | 03 | OPEN | |
+| 04.3 | product-owner | In game: loot, settings, help, world map and character window look right and work, in and out of combat; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected). | 04 | OPEN | |
+| 05.4 | product-owner | In game: tabs, buttons, scroll bars and drop-downs work, in and out of combat; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected). | 05 | OPEN | |
+| 06.2 | product-owner | In game: each chosen custom-art window looks right and works. | 06 | OPEN | |
+| G.1 | product-owner | Gate: with every group on, open each skinned window in and out of combat and compare with the same attempt unskinned; the pass is no new blocked action or taint from the skin. | §7 | OPEN | |
+| G.2 | product-owner | Gate: play the branch in game (junction pointed at the worktree) and confirm no regression. | §7 | OPEN | |
+| G.3 | product-owner | Gate: merge all-in-one to main when satisfied. | §7 | OPEN | |
+
+## 00.9 design questions
+
+1. Quest windows: fold the quest windows part into the one Window look part as one more group, or keep it its own part?
+2. Default: is every group off until you have checked it in game (as the quest windows are), or on?
+3. Controls: skin only the window shell (edge, background, title), or also tabs, buttons, scroll bars and drop-downs (subject 05)?
+4. Portrait (the round picture at the top left): keep it, or hide it?
+5. Custom-art windows (achievements, calendar, guild bank, guild log, vanilla group finder, flight master, guild control, game menu): skin each, or leave them as the game draws them?
+6. Auction house: leave it to TSM (not skinned), or skin it too?
+7. Bank: skin the game's bank window only while the Bags part is off (the Bags window replaces it otherwise)?
+
+The in-game open checks are box 00.10 above.
