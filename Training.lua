@@ -57,13 +57,14 @@ local session = 0   -- grows when a trainer window opens or closes; 0 is never o
 local open = false
 
 
+local NPC_GUIDS = { Creature = true, Vehicle = true }
+
 -- the GUID of the trainer we talk to and its NPC ID, or nil
 local function trainer()
 	local ok, guid = HB.PCall(UnitGUID, "npc")
 	guid = ok and HB.Readable(guid, "string")
 	if not guid then return nil end
-	local kind, _, _, _, _, id = strsplit("-", guid)
-	id = (kind == "Creature" or kind == "Vehicle") and tonumber(id)
+	local id = HB.NpcIDFromGUID(guid, NPC_GUIDS)
 	if id then return guid, id end
 end
 
@@ -218,13 +219,18 @@ end
 
 local KIND_RANK = { used = 3, unavailable = 2, available = 1 }   -- at the same second, used wins
 
+-- The profession trainers this toon has seen: { [npcID] = { name, full = { at, services },
+-- latest = { at, services, partial } } }; full is the last complete list, latest a newer
+-- partial one.
+local function trainers() return HaploBoxCharDB.trainers or {} end
+
 -- Recipes from the profession trainers this toon has seen, each service decided by its
 -- newest sighting (at the same second: used over unavailable over available): { now =
--- { { name, sub, skill, cost, trainer, at } }, later = { ... with level, rank }, cost }.
+-- { { name, skill, cost, trainer, at } }, later = { ... }, cost }.
 -- "now" is what a trainer last listed as available: seen, not confirmed live.
 function HB.Training.Recipes()
 	local newest = {}
-	for _, t in pairs(HB.Training.Trainers()) do
+	for _, t in pairs(trainers()) do
 		for _, key in ipairs({ "full", "latest" }) do
 			local seen = t[key]
 			for _, s in ipairs(seen and seen.services or {}) do
@@ -239,8 +245,7 @@ function HB.Training.Recipes()
 	local out = { now = {}, later = {}, cost = 0 }
 	for _, o in pairs(newest) do
 		local s = o.s
-		local row = { name = s.name, sub = s.sub, skill = s.skill, cost = s.cost, level = s.level, rank = s.rank,
-			trainer = o.trainer, at = o.at }
+		local row = { name = s.name, skill = s.skill, cost = s.cost, trainer = o.trainer, at = o.at }
 		if s.kind == "available" then
 			out.now[#out.now + 1] = row
 			out.cost = out.cost + s.cost
@@ -253,13 +258,12 @@ function HB.Training.Recipes()
 		return a.name < b.name
 	end
 	table.sort(out.now, order)
-	table.sort(out.later, order)
 	return out
 end
 
 -- for the team summary: class spells and recipes to learn now and their total cost
 -- (level as for Mine)
-function HB.Training.Summary(atLevel)
+local function summary(atLevel)
 	local mine, recipes = HB.Training.Mine(atLevel), HB.Training.Recipes()
 	return { spells = mine and #mine.now.spells or 0, recipes = #recipes.now,
 		cost = (mine and mine.now.cost or 0) + recipes.cost, known = mine ~= nil }
@@ -272,12 +276,12 @@ local counts
 
 -- quiet: at login the first stats send carries them anyway
 function recount(level, quiet)
-	local s = HB.Training.Summary(level)
+	local s = summary(level)
 	local old = counts
 	counts = s.known and { s.spells, s.recipes, s.cost } or nil
 	local same = (old and counts and old[1] == counts[1] and old[2] == counts[2] and old[3] == counts[3]) or old == counts
 	if not same and not quiet and HB.RecheckStats then HB.RecheckStats() end
-	if HB.Training.RedrawTab then HB.Training.RedrawTab() end
+	HB.Training.RedrawTab()
 end
 
 local function myCounts()
@@ -368,11 +372,6 @@ local function onLevelUp(level)
 			.. HB.FormatMoney(mine.now.cost) .. "). /hb training lists them.")
 	end
 end
-
--- The profession trainers this toon has seen: { [npcID] = { name, full = { at, services },
--- latest = { at, services, partial } } }; full is the last complete list, latest a newer
--- partial one.
-function HB.Training.Trainers() return HaploBoxCharDB.trainers or {} end
 
 function M:OnEnable()
 	self:RegisterEvent("TRAINER_SHOW", function()

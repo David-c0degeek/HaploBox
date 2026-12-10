@@ -20,9 +20,15 @@ Seeds (00.8): Vendor.lua Train all (trainer API already used); What's Training (
 - [ ] **05.8** (product-owner) In game: the Spell Macros tab opens the picker over the spellbook; it fits the compact book; dragging a spell still makes the macro; /hb macros opens the book on that page; Training and Spell Macros swap; Open Spell Macros in the settings closes the settings and shows the page.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: Training.lua, SpellbookPages.lua: `Summary` and `Trainers` made local (tests read HaploBoxCharDB.trainers); the recipe rows lost fields nothing read (level, rank, sub) and the unread sort of later; the always-true RedrawTab check removed; `activeTab` uses `HB.Call`. `HB.Training.Spells` stays exported: tests replace it to count reads (won't fix).
+- [x] Captain Hindsight review recorded (below)
 - [ ] Verdict is `CLOSE`
+
+**Keep:** What's Training's tables under their licence; recipes from what trainers listed, newest sighting wins.
+**Fix before closing:** owner checks 05.4, 05.6, 05.8.
+**Record:** nothing new.
+**Risk:** the tabs beside the spellbook unproven in game.
+**Verdict:** DO NOT CLOSE (05.4, 05.6, 05.8 open).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

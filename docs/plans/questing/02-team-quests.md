@@ -20,9 +20,15 @@ Seeds (00.8): research §3.2 (QUEST_ACCEPT_CONFIRM, ConfirmAcceptQuest), §4.2 (
 - [ ] **02.7** (product-owner) In game: an escort with the team: readiness shows right, the escort starts with every toon on it.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: Escorts.lua, TeamQuests.lua, QuestDB.lua: Escorts' title and turned-in readers gave way to `HB.QuestTargets.Title` and `TurnedIn` (a quest turned in this session now counts at once); `HB.LeaderAsks` in Core replaces the two copies of the leader-question check and their GROUP_CHANNELS tables (TeamAsk, TeamQuests); `QuestDB.RaceMask` uses `library(3)`.
+- [x] Captain Hindsight review recorded (below)
 - [ ] Verdict is `CLOSE`
+
+**Keep:** readiness from each toon's own answers, never a guess; the escort ask shares TeamAsk with the guide.
+**Fix before closing:** owner probe 02.5, then 02.6 or its decision row, and 02.7; the probe code goes either way.
+**Record:** nothing new.
+**Risk:** the followers' escort prompt from the leader is unproven (02.5).
+**Verdict:** DO NOT CLOSE (02.5-02.7 open).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

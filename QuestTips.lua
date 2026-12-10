@@ -90,11 +90,6 @@ local function addLines(tip, recs, skip)
 	end
 end
 
--- the NPC or object ID in a GUID of that kind (already readable), or nil
-local function idFromGUID(guid, kinds)
-	local kind, _, _, _, _, id = strsplit("-", guid)
-	return kinds[kind] and tonumber(id) or nil
-end
 
 local NPC_GUIDS, OBJECT_GUIDS = { Creature = true, Vehicle = true }, { GameObject = true }
 
@@ -117,7 +112,7 @@ local function onUnit(tip, data)
 		unit = ok and readable(unit, "string")
 		guid = unit and readable(HB.Call(UnitGUID, unit), "string") or false
 	end
-	local id = guid and idFromGUID(guid, NPC_GUIDS)
+	local id = guid and HB.NpcIDFromGUID(guid, NPC_GUIDS)
 	if id then addLines(tip, index.npc[id], namedByGame(data)) end
 end
 
@@ -147,7 +142,7 @@ local function onObject(tip, data)
 	local guid = dataGUID(data)
 	if guid == false then return end
 	local id
-	if guid then id = idFromGUID(guid, OBJECT_GUIDS) else id = objectByName(data) end
+	if guid then id = HB.NpcIDFromGUID(guid, OBJECT_GUIDS) else id = objectByName(data) end
 	if id then addLines(tip, index.object[id], namedByGame(data)) end
 end
 

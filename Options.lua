@@ -359,11 +359,8 @@ end
 local TEAM_STATE_TEXT = { here = "here", offline = "|cffff5555offline|r", away = "|cff888888not in the group|r" }
 -- the name without its realm, unless another name shown has the same one
 local function classText(n, clash)
-	local file = HB.ClassOf(n)
-	local r, g, b = HB.Style.ClassColor(file)
 	local text = clash[HB.ShortName(n):lower()] and tostring(n) or HB.ShortName(n)
-	if not r then return text end
-	return ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, text)
+	return HB.Style.ClassText(HB.ClassOf(n), text)
 end
 local function editTeam(op, name)
 	local ok, why = HB.EditTeam(op, name)

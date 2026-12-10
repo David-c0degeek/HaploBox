@@ -14,9 +14,15 @@ Seeds (00.8): QuestTracker.lua already hides the game's tracker out of combat (i
 - [ ] **03.2** (product-owner) In game: the tracker follows the quest log and the team's progress, in and out of combat, no blocked action.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: QuestTracker.lua: the header names setting trackerShowOn; the `C_SuperTrack` guard (a client fallback Guide.lua never had) removed. No dead code.
+- [x] Captain Hindsight review recorded (below)
 - [ ] Verdict is `CLOSE`
+
+**Keep:** one tracker for quests, team progress and the guide; redraw once per frame.
+**Fix before closing:** owner check 03.2.
+**Record:** nothing new.
+**Risk:** in-combat behaviour unproven in game.
+**Verdict:** DO NOT CLOSE (03.2 open).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

@@ -20,9 +20,15 @@ Seeds (00.8): Quests.lua already accepts a quest a team member shares (QUEST_ACC
 - [ ] **01.5** (product-owner) In game: pickup at an NPC, Shift skips, the leader's pickup reaches the followers and they accept it; an escort offer is left alone; with Zygor loaded and Zygor's own auto accept on, pickup acts and the offer is accepted once, with no error (D008); an offer left open (Shift held), then a step back to the greeting, is not opened again, and talking to the NPC again opens it. Hand-in (D005, D006): a finished quest with one reward or none is handed in, also with Zygor loaded (and with Zygor's own turn-in on: handed in once); one with a choice of rewards or a money cost waits at the reward window; Shift skips it.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: Quests.lua, Gossip.lua: the hand-made `ask` and `none` reads became `HB.Readable(HB.Call(...))`; the pickup lists read through `HB.Call`/`HB.ReadField`/`positiveID` as hand-in does (a secret quest ID is skipped); `npcOffer` uses `fromNpc`, the share check a safe `fromPlayer`; `questTitle` gave way to `HB.QuestTargets.Title`; Zygor comments from before D008 removed. The escort probe (kind C) stays until 02.5/02.6 decide it.
+- [x] Captain Hindsight review recorded (below)
 - [ ] Verdict is `CLOSE`
+
+**Keep:** pickup, hand-in and share act only on what the pre-accept guard passes; Shift skips; one reader of the game's quest panels for pickup and hand-in.
+**Fix before closing:** owner check 01.5.
+**Record:** nothing new; PM-1 and PM-2 stay Inconclusive until 01.5 and 02.5.
+**Risk:** pickup and hand-in with Zygor's own auto accept on are unproven in game.
+**Verdict:** DO NOT CLOSE (01.5 open).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

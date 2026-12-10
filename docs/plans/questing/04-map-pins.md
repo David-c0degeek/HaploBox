@@ -33,9 +33,15 @@ Questie (GPL) is ideas only: its behaviour is recreated, its code, data and art 
 - [ ] **04.18** (product-owner) In game beside Questie (one toon each): the same pins on the same maps, then Questie switched off. Placement on other maps: a Stormwind pin on the Elwynn Forest map (beside it), on the Eastern Kingdoms map and on the Azeroth map (above it) sits where it sits on the Stormwind map. With the world map open in combat: the map button, its menu, and a switch changed from it.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: QuestPins.lua, QuestTips.lua, QuestDB.lua: `HB.Style.ClassText` replaces three class-colour text copies (QuestPins, ItemOwners, Options); `HB.NpcIDFromGUID` in Core replaces QuestTips' and Training's GUID parsing; `QuestDB.Friendly` made local (ForMyFaction is its only user); two comments moved to their functions and the fade cutoff comment follows questPinFadeFrom. luacheck 0.
+- [x] Captain Hindsight review recorded (below)
 - [ ] Verdict is `CLOSE`
+
+**Keep:** QuestieDB read at runtime through a contract check, no copied data; pins, tooltips and town services from one quest-target model.
+**Fix before closing:** owner checks 04.9 and 04.18; the vendor kinds choice (04.14, 04.17).
+**Record:** nothing new.
+**Risk:** pin placement on parent maps unproven in game.
+**Verdict:** DO NOT CLOSE (04.9, 04.18 open).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

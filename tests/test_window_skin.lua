@@ -194,3 +194,16 @@ test("the game's own new alpha or title font is kept, not overwritten with the o
 	eq(f.Bg.alpha, 0.6, "the game's new alpha kept")
 	eq(t.font, "Fonts\\OTHER.TTF", "the game's new font kept")
 end)
+
+test("only a frame that says it has no secret aspect may be anchored to; a window not loaded is not", function()
+	login({})
+	local f = window()
+	eq(WS.AnchorSafe(f), true, "")
+	f.HasAnySecretAspect = function() return true end
+	eq(WS.AnchorSafe(f), false, "secret")
+	f.HasAnySecretAspect = function() error("refused") end
+	eq(WS.AnchorSafe(f), false, "unreadable")
+	f.HasAnySecretAspect = nil
+	eq(WS.AnchorSafe(f), false, "cannot tell")
+	eq(WS.AnchorSafe(nil), false, "the spells window not loaded")
+end)

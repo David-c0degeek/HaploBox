@@ -455,5 +455,5 @@ end
 
 -- the quest's title, or "quest <id>"
 function T.Title(questID)
-	return HB.Readable(HB.Call(C_QuestLog.GetTitleForQuestID, questID), "string") or ("quest " .. questID)
+	return HB.Str(HB.Call(C_QuestLog.GetTitleForQuestID, questID)) or ("quest " .. questID)
 end

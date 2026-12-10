@@ -15,9 +15,15 @@ Seeds from research (§2, §6): HB.Style (colours, fonts, borders) and the exist
 - [ ] **07.4** (product-owner) In game: each window looks right, works in and out of combat, no blocked action.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: WindowSkin.lua, Gossip.lua: `alphaOf`, `AnchorSafe` and Gossip's `none` use `HB.Call`; `AnchorSafe` now answers false for a frame that is not there (the spells window before it loads raised an error; test added, it failed before the fix).
+- [x] Captain Hindsight review recorded (below)
 - [ ] Verdict is `CLOSE`
+
+**Keep:** all-or-nothing skinning that never moves a window or writes on it.
+**Fix before closing:** owner check 07.4.
+**Record:** lesson: a guard helper takes nil too (AnchorSafe(nil) raised for a game window not yet loaded).
+**Risk:** windows in combat unproven in game.
+**Verdict:** DO NOT CLOSE (07.4 open).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

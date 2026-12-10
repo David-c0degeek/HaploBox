@@ -30,7 +30,6 @@ local PIECES = 6       -- most pieces in one report
 local TURN_INS = 20    -- recent turn-ins kept
 local MAX_QUESTS = 40  -- most quests in a report
 local MAX_OBJECTIVES = 10   -- most objectives of one quest
-local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 local function whole(n) return type(n) == "number" and n >= 0 and n < 2 ^ 31 and n == math.floor(n) end
 local wire = HB.WireNumber
@@ -252,7 +251,7 @@ end
 
 local function onMessage(sender, msg, channel)
 	if msg == "U|?" then
-		if GROUP_CHANNELS[channel] and HB.IsLeaderName(sender) and HB.InGroup(sender) and not HB.IAmLeader() then
+		if HB.LeaderAsks(sender, channel) then
 			checkContext()
 			if context() then schedule(true, 0) end
 		end

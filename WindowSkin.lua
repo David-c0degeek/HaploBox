@@ -23,15 +23,11 @@ end
 -- The frame's aspects (anchors, strata, alpha) are all plain: a frame of ours may anchor
 -- to it. Anything unreadable counts as secret.
 function WS.AnchorSafe(frame)
-	if type(frame.HasAnySecretAspect) ~= "function" then return false end
-	local ok, secretAspect = pcall(frame.HasAnySecretAspect, frame)
-	return ok and not HB.secret(secretAspect) and secretAspect == false
+	return type(frame) == "table" and HB.Call(frame.HasAnySecretAspect, frame) == false
 end
 
 local function alphaOf(region)
-	if type(region.GetAlpha) ~= "function" then return nil end
-	local ok, a = pcall(region.GetAlpha, region)
-	return ok and HB.Readable(a, "number") or nil
+	return HB.Readable(HB.Call(region.GetAlpha, region), "number")
 end
 
 -- Puts back only what still shows our change: art or a title the game set anew since

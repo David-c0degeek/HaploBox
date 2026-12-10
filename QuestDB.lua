@@ -218,7 +218,7 @@ end
 
 -- The player factions an NPC is friendly to: "A", "H" or "AH"; nil when neither or not
 -- known.
-function Q.Friendly(npcID)
+local function friendly(npcID)
 	local reader = record(npcID, ENTITY.npc)
 	if not reader then return nil end
 	local ok, v = field(reader, npcID, "friendlyToFaction")
@@ -233,7 +233,7 @@ function Q.ForMyFaction(npcs)
 	local other = mine == "Alliance" and "H" or mine == "Horde" and "A" or nil
 	local out = {}
 	for _, id in ipairs(npcs) do
-		if not other or Q.Friendly(id) ~= other then out[#out + 1] = id end
+		if not other or friendly(id) ~= other then out[#out + 1] = id end
 	end
 	return out
 end
@@ -392,10 +392,8 @@ end
 -- The requiredRaces bit of a race (the race ID UnitRace gives), from QuestieDB's own
 -- table (contract 3; an older QuestieDB answers nil, so no quest is taken for available)
 function Q.RaceMask(raceID)
-	local lib = library()
+	local lib = library(3)
 	if not lib then return nil end
-	local ok, pass = pcall(lib.RequireContract, 3)
-	if not (ok and pass == true) then return nil end
 	local masks = type(lib.Enum) == "table" and lib.Enum.raceMaskById
 	local v = type(masks) == "table" and masks[raceID]
 	if type(v) == "number" and v > 0 and v < 2 ^ 53 and v == math.floor(v) then return v end

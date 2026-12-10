@@ -1,6 +1,7 @@
 -- HaploBox's quest tracker (setting teamTracker): the guide's current and next steps
 -- (with the guides part on), the watched quests, their objectives and each follower's
--- progress, in the Main view of the leader (or a toon alone).
+-- progress, where setting trackerShowOn says (by default the Main view of the leader, or
+-- a toon alone).
 -- Hides Blizzard's quest tracker while it shows, or always (setting hideQuestTracker).
 -- It moves by a drag on its header, and its close button or /hb tracker switches it off
 -- and on.
@@ -103,7 +104,7 @@ local function onLineClick(self, button)
 		if InCombatLockdown() then HB.print("the quest log cannot open in combat: right click again after combat") return end
 		HB.Call(QuestMapFrame_OpenToQuestDetails, id)
 	else
-		HB.Call(C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID, id)
+		HB.Call(C_SuperTrack.SetSuperTrackedQuestID, id)
 	end
 end
 

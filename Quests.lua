@@ -1,10 +1,10 @@
 -- Quest pickup, hand-in, sharing and team abandon.
 -- Pickup: a quest an NPC offers is accepted when QuestieDB knows it does not start for
 -- the whole group, or when its flags are not known but its starter hands an item over
--- (setting pickupQuests; Shift skips; also while Zygor is loaded, by the owner's choice).
+-- (setting pickupQuests; Shift skips).
 -- Hand-in: a finished quest is handed in at an NPC, only when it gives one reward or
 -- none and asks no money; a choice of rewards is left to the player (setting
--- turnInQuests; Shift skips; also while Zygor is loaded, by the owner's choice).
+-- turnInQuests; Shift skips).
 -- Sharing: quests this toon accepts are shared with the group (setting autoShareQuests),
 -- quests the leader shares are accepted, and a failed share plays a sound. Both take only
 -- a quest QuestieDB knows does not start for the whole group.
@@ -187,10 +187,6 @@ local QUEST_SHARE_HARMLESS = { ERR_QUEST_PUSH_ACCEPTED_S = true, ERR_QUEST_PUSH_
 local sharedIn = {}   -- quest ID -> true while a player's share of it waits to be accepted
 local shareErrorPatterns = {}
 
-local function questFromPlayer()
-	return UnitExists("questnpc") and UnitIsPlayer("questnpc")
-end
-
 -- ---------------------------------------------------------------- pickup
 local opened = {}     -- quest IDs pickup opened in this visit to an NPC: each is tried once
 local handed = {}     -- quest IDs hand-in selected, completed ("done:" ID) or rewarded
@@ -206,7 +202,6 @@ local function gameSaysNo(fn)
 end
 
 -- true when the switch (pickupQuests or turnInQuests) lets HaploBox act now: no Shift
--- (both also act while Zygor is loaded, by the owner's choice)
 local function autoOn(setting)
 	return HB.db[setting] and not IsShiftKeyDown() or false
 end
@@ -253,18 +248,17 @@ local function onGossipClosed(continuing)
 	if continuing ~= true then opened, handed = {}, {} end
 end
 
--- a game call's answer when addons may read it as that type, else nil (also on an error)
-local function ask(fn, kind, ...)
-	if type(fn) ~= "function" then return nil end
-	local ok, v = pcall(fn, ...)
-	if not ok then return nil end
-	return HB.Readable(v, kind)
-end
-
 -- true when the unit ("questnpc" for the quest window, "npc" for the gossip) is an NPC,
 -- not a player sharing a quest; unreadable is no
 local function fromNpc(unit)
-	return ask(UnitExists, "boolean", unit) == true and ask(UnitIsPlayer, "boolean", unit) == false
+	return HB.Readable(HB.Call(UnitExists, unit), "boolean") == true
+		and HB.Readable(HB.Call(UnitIsPlayer, unit), "boolean") == false
+end
+
+-- true when the unit is a player (one sharing a quest); unreadable is no
+local function fromPlayer(unit)
+	return HB.Readable(HB.Call(UnitExists, unit), "boolean") == true
+		and HB.Readable(HB.Call(UnitIsPlayer, unit), "boolean") == true
 end
 
 -- a quest ID addons may read and greater than 0, else nil
@@ -272,7 +266,7 @@ local function positiveID(v)
 	v = HB.Readable(v, "number")
 	return v and v > 0 and v or nil
 end
-local function openQuestID() return positiveID(ask(GetQuestID, "number")) end
+local function openQuestID() return positiveID(HB.Call(GetQuestID)) end
 
 -- true when hand-in takes this step for this quest now: marked before the game is asked,
 -- so a repeated event never asks twice
@@ -285,9 +279,9 @@ end
 -- a finished quest in the greeting panel, picked before any new one
 local function greetingHandIn()
 	if not (autoOn("turnInQuests") and fromNpc("questnpc")) then return false end
-	for i = 1, ask(GetNumActiveQuests, "number") or 0 do
+	for i = 1, HB.Readable(HB.Call(GetNumActiveQuests), "number") or 0 do
 		local ok, _, isComplete = pcall(GetActiveTitle, i)
-		local id = positiveID(ask(GetActiveQuestID, "number", i))
+		local id = positiveID(HB.Call(GetActiveQuestID, i))
 		if ok and HB.Readable(isComplete, "boolean") == true and id and handStep(id) then
 			SelectActiveQuest(i)
 			return true
@@ -298,7 +292,7 @@ end
 
 local function gossipHandIn()
 	if not (autoOn("turnInQuests") and fromNpc("npc") and C_GossipInfo and C_GossipInfo.GetActiveQuests) then return false end
-	for _, q in ipairs(ask(C_GossipInfo.GetActiveQuests, "table") or {}) do
+	for _, q in ipairs(HB.Readable(HB.Call(C_GossipInfo.GetActiveQuests), "table") or {}) do
 		local id = positiveID(HB.ReadField(q, "questID", "number"))
 		if HB.ReadField(q, "isComplete", "boolean") == true and id and handStep(id) then
 			C_GossipInfo.SelectActiveQuest(id)
@@ -312,24 +306,24 @@ end
 local function onQuestProgress()
 	if not (autoOn("turnInQuests") and fromNpc("questnpc")) then return end
 	local id = openQuestID()
-	if id and ask(IsQuestCompletable, "boolean") == true and handStep("done:" .. id) then CompleteQuest() end
+	if id and HB.Readable(HB.Call(IsQuestCompletable), "boolean") == true and handStep("done:" .. id) then CompleteQuest() end
 end
 
 -- the reward panel: the game's Complete, only with one reward or none and no money to pay
 local function onQuestComplete()
 	if not (autoOn("turnInQuests") and fromNpc("questnpc")) then return end
 	local id = openQuestID()
-	local choices = ask(GetNumQuestChoices, "number")
-	if not id or (choices ~= 0 and choices ~= 1) or ask(GetQuestMoneyToGet, "number") ~= 0 then return end
+	local choices = HB.Readable(HB.Call(GetNumQuestChoices), "number")
+	if not id or (choices ~= 0 and choices ~= 1) or HB.Readable(HB.Call(GetQuestMoneyToGet), "number") ~= 0 then return end
 	if handStep("reward:" .. id) then GetQuestReward(choices) end
 end
 
 local function onQuestGreeting()
 	if greetingHandIn() or not autoOn("pickupQuests") then return end
-	local ok, n = pcall(GetNumAvailableQuests)
-	for i = 1, ok and tonumber(n) or 0 do
-		local okInfo, _, _, _, _, id = pcall(GetAvailableQuestInfo, i)
-		if okInfo and opens(id) then
+	for i = 1, HB.Readable(HB.Call(GetNumAvailableQuests), "number") or 0 do
+		local ok, _, _, _, _, id = HB.PCall(GetAvailableQuestInfo, i)
+		id = ok and positiveID(id)
+		if id and opens(id) then
 			SelectAvailableQuest(i)
 			return
 		end
@@ -338,11 +332,10 @@ end
 
 local function onGossipShow()
 	if gossipHandIn() or not (autoOn("pickupQuests") and C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return end
-	local ok, list = pcall(C_GossipInfo.GetAvailableQuests)
-	if not ok or type(list) ~= "table" then return end
-	for _, q in ipairs(list) do
-		if type(q) == "table" and opens(q.questID) then
-			C_GossipInfo.SelectAvailableQuest(q.questID)
+	for _, q in ipairs(HB.Readable(HB.Call(C_GossipInfo.GetAvailableQuests), "table") or {}) do
+		local id = positiveID(HB.ReadField(q, "questID", "number"))
+		if id and opens(id) then
+			C_GossipInfo.SelectAvailableQuest(id)
 			return
 		end
 	end
@@ -351,7 +344,7 @@ end
 -- true for an ordinary quest offer from an NPC: not one an item starts, not from the
 -- adventure map, not an automatic or a PvP quest (those keep the game's own handling)
 local function npcOffer(startItemID)
-	return UnitExists("questnpc") and not UnitIsPlayer("questnpc")
+	return fromNpc("questnpc")
 		and (startItemID == nil or startItemID == 0)
 		and gameSaysNo(QuestIsFromAdventureMap) and gameSaysNo(QuestGetAutoAccept)
 		and gameSaysNo(QuestFlagsPVP)
@@ -361,18 +354,13 @@ local function onQuestDetail(startItemID)
 	local id = GetQuestID and GetQuestID()
 	-- Quests shared by a player are never shared back; an offer from anyone else of
 	-- the same quest is this toon's own again.
-	if type(id) == "number" then sharedIn[id] = questFromPlayer() or nil end
-	if questFromPlayer() then
+	if type(id) == "number" then sharedIn[id] = fromPlayer("questnpc") or nil end
+	if fromPlayer("questnpc") then
 		-- only quests the leader shares; one from anyone else stays open to decide
 		if HB.db.autoAcceptShared and HB.IsLeaderName(HB.UnitIdent("questnpc")) then takeOffer(id, true) end
 	elseif npcOffer(startItemID) and autoOn("pickupQuests") then
 		takeOffer(id, false, true)
 	end
-end
-
-local function questTitle(questID)
-	local ok, t = pcall(C_QuestLog.GetTitleForQuestID, questID)
-	return ok and HB.Str(t) or "quest " .. tostring(questID)
 end
 
 local shareQuest, reportAccepted   -- below
@@ -386,17 +374,17 @@ local onProbeAccepted   -- escort probe, below
 local function onQuestAccepted(questID)
 	onProbeAccepted(questID)
 	reportAccepted(questID)
-	local fromPlayer = sharedIn[questID]
+	local shared = sharedIn[questID]
 	sharedIn[questID] = nil
-	if fromPlayer or not autoShareOn() then return end
+	if shared or not autoShareOn() then return end
 	-- the followers take only what the guard passes; an escort is started together
 	if itemQuest(questID) then
-		HB.print("|cffffaa00not shared:|r " .. questTitle(questID)
+		HB.print("|cffffaa00not shared:|r " .. HB.QuestTargets.Title(questID)
 			.. ": HaploBox skipped automatic sharing; followers may need to accept it from the NPC.")
 		return
 	end
 	if HB.QuestDB.StartsForGroup(questID) ~= false then
-		HB.print("|cffffaa00not shared:|r " .. questTitle(questID)
+		HB.print("|cffffaa00not shared:|r " .. HB.QuestTargets.Title(questID)
 			.. " (it may start for the whole group, or QuestieDB does not know it; share it yourself)")
 		return
 	end
@@ -405,7 +393,7 @@ local function onQuestAccepted(questID)
 	-- names cannot all be read yet is not known to be the same
 	local group = HB.GroupKey()
 	if not group then
-		HB.print("|cffffaa00not shared:|r " .. questTitle(questID) .. " (the group's names are not known yet; share it yourself)")
+		HB.print("|cffffaa00not shared:|r " .. HB.QuestTargets.Title(questID) .. " (the group's names are not known yet; share it yourself)")
 		return
 	end
 	local function still() return autoShareOn() and HB.GroupKey() == group end
@@ -429,11 +417,11 @@ shareQuest = function(questID, retryIf)
 		pushed = pcall(QuestLogPushQuest, index)
 	end
 	if pushed then
-		HB.print("shared: " .. questTitle(questID))
+		HB.print("shared: " .. HB.QuestTargets.Title(questID))
 	elseif retryIf then
 		C_Timer.After(1, function() if retryIf() then shareQuest(questID) end end)
 	else
-		HB.print("|cffffaa00not shareable:|r " .. questTitle(questID)
+		HB.print("|cffffaa00not shareable:|r " .. HB.QuestTargets.Title(questID)
 			.. " (followers that get it anyway, as with escort quests, say so)")
 	end
 end
@@ -451,7 +439,7 @@ reportAccepted = function(questID)
 	if not reportTo() then return end
 	C_Timer.After(0.5, function()   -- the quest log can lag behind QUEST_ACCEPTED
 		local leader = reportTo()   -- looked at again: the group can change meanwhile
-		local title = HB.CleanField(questTitle(questID))
+		local title = HB.CleanField(HB.QuestTargets.Title(questID))
 		if not (leader and title and title ~= "") then return end
 		HB.Whisper(leader, "A|" .. title, nil, nil, function() return HB.IsLeaderName(leader) and reportTo() ~= nil end)
 	end)

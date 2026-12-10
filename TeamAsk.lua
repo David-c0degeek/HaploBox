@@ -10,7 +10,6 @@ local HB = HaploBox
 local PAST = 10    -- an ask older than this is not answered
 local AHEAD = 5    -- nor one dated this far ahead
 local MOST = 255   -- the longest addon message
-local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 local number = HB.WireNumber
 
@@ -18,7 +17,8 @@ local number = HB.WireNumber
 -- window (seconds the leader waits), name (for a line in chat when an ask cannot go out),
 -- answer(sender, payload) -> the reply text or nil (no answer), read(ask, reply) -> the
 -- answer kept (nil: not a valid answer to this ask), done(ask) when the window ends.
--- An ask: { payload, data, answers (name key -> what read gave), stale }.
+-- An ask: { epoch, seq, at, group, open, payload, data, answers (name key -> what read
+-- gave) }; the caller may keep fields of its own on it.
 function HB.TeamAsk(kind, def)
 	local A = {}
 	local epoch, seq = 0, 0
@@ -27,7 +27,7 @@ function HB.TeamAsk(kind, def)
 	local leading = HB.LeadingKey
 
 	local function onAsk(sender, e, s, payload, at, channel)
-		if not (GROUP_CHANNELS[channel] and HB.IsLeaderName(sender) and HB.InGroup(sender) and not HB.IAmLeader()) then return end
+		if not HB.LeaderAsks(sender, channel) then return end
 		local now = HB.ServerTime()
 		if at > now + AHEAD or now - at > PAST then return end
 		local key = HB.Norm(sender) .. "|" .. e .. "|" .. s
@@ -56,12 +56,30 @@ function HB.TeamAsk(kind, def)
 		if leading() == c.group then def.done(c) end
 	end
 
+	local function groupChanged()
+		if open and leading() ~= open.group then open = nil end
+	end
+
+	local function onMessage(sender, msg, channel)
+		local e, s, payload, at = msg:match("^" .. kind .. "|%?|(%d+)|(%d+)|(.+)|(%d+)$")
+		if e then
+			e, s, at = number(e), number(s), number(at)
+			if e and s and at then onAsk(sender, e, s, payload, at, channel) end
+			return
+		end
+		if channel ~= "WHISPER" then return end
+		local reply
+		e, s, reply = msg:match("^" .. kind .. "|(%d+)|(%d+)|(.+)$")
+		e, s = number(e), number(s)
+		if e and s then onAnswer(sender, e, s, reply) end
+	end
+
 	-- call from the module's OnEnable
 	function A.Enable(module)
 		epoch = HB.LoginEpoch(def.epochKey)
-		module:RegisterComm(kind, A.OnMessage)
-		module:RegisterEvent("GROUP_ROSTER_UPDATE", A.GroupChanged)
-		module:RegisterEvent("PARTY_LEADER_CHANGED", A.GroupChanged)
+		module:RegisterComm(kind, onMessage)
+		module:RegisterEvent("GROUP_ROSTER_UPDATE", groupChanged)
+		module:RegisterEvent("PARTY_LEADER_CHANGED", groupChanged)
 	end
 
 	-- the leader asks; false when it cannot (not leading a group whose names can be read,
@@ -96,24 +114,6 @@ function HB.TeamAsk(kind, def)
 
 	-- forget the ask in flight: its answers are no longer wanted
 	function A.Drop() open = nil end
-
-	function A.GroupChanged()
-		if open and leading() ~= open.group then open = nil end
-	end
-
-	function A.OnMessage(sender, msg, channel)
-		local e, s, payload, at = msg:match("^" .. kind .. "|%?|(%d+)|(%d+)|(.+)|(%d+)$")
-		if e then
-			e, s, at = number(e), number(s), number(at)
-			if e and s and at then onAsk(sender, e, s, payload, at, channel) end
-			return
-		end
-		if channel ~= "WHISPER" then return end
-		local reply
-		e, s, reply = msg:match("^" .. kind .. "|(%d+)|(%d+)|(.+)$")
-		e, s = number(e), number(s)
-		if e and s then onAnswer(sender, e, s, reply) end
-	end
 
 	return A
 end

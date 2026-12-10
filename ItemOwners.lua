@@ -36,9 +36,7 @@ local function ownerText(row)
 	local c = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
 	local icon = c and string.format("|TInterface\\TargetingFrame\\UI-Classes-Circles:14:14:0:0:256:256:%d:%d:%d:%d|t ",
 		c[1] * 256, c[2] * 256, c[3] * 256, c[4] * 256) or ""
-	local r, g, b = S.ClassColor(class)
-	if r then name = string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, name) end
-	return icon .. name
+	return icon .. S.ClassText(class, name)
 end
 
 -- ---------------------------------------------------------------- tooltip

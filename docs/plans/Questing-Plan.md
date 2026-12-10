@@ -170,14 +170,14 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/questing/00-tooling-research-and-readiness.md` | DONE: owner answered (D001); subject boxes and harness needs written | agent: 8; product-owner: 1 | yes |
-| [ ] | 01 | `docs/plans/questing/01-quest-automation.md` | TODO | agent: 4; product-owner: 1 | yes |
-| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | TODO | agent: 6; product-owner: 2 | yes |
-| [ ] | 03 | `docs/plans/questing/03-quest-tracker.md` | TODO | agent: 1; product-owner: 1 | yes |
-| [ ] | 04 | `docs/plans/questing/04-map-pins.md` | TODO | agent: 7; product-owner: 2 | yes |
-| [ ] | 05 | `docs/plans/questing/05-training.md` | TODO | agent: 3; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/questing/01-quest-automation.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 01.5 | agent: 4; product-owner: 1 | yes |
+| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 02.5-02.7 (02.6 waits on the 02.5 probe) | agent: 6; product-owner: 2 | yes |
+| [ ] | 03 | `docs/plans/questing/03-quest-tracker.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 03.2 | agent: 1; product-owner: 1 | yes |
+| [ ] | 04 | `docs/plans/questing/04-map-pins.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 04.9, 04.18 | agent: 7; product-owner: 2 | yes |
+| [ ] | 05 | `docs/plans/questing/05-training.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 05.4, 05.6, 05.8 | agent: 3; product-owner: 1 | yes |
 | [x] | 06 | `docs/plans/questing/06-dungeons-and-loot.md` | ABANDONED (D001) | none | n/a |
-| [ ] | 07 | `docs/plans/questing/07-quest-windows.md` | TODO | agent: 3; product-owner: 1 | yes |
-| [ ] | 08 | `docs/plans/questing/08-guides.md` | TODO | agent: 6; product-owner: 3 | yes |
+| [ ] | 07 | `docs/plans/questing/07-quest-windows.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 07.4 | agent: 3; product-owner: 1 | yes |
+| [ ] | 08 | `docs/plans/questing/08-guides.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 08.7-08.9 (08.8 waits on the 08.7 notes) | agent: 6; product-owner: 3 | yes |
 
 ---
 

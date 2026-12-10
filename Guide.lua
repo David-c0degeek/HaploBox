@@ -3,11 +3,15 @@
 -- givers, quests in the log a do step (objectives not finished) or a turn-in step. Steps
 -- on the toon's map come first, nearest first from where it stands; other maps follow,
 -- map by map, lowest quest level first. Givers close together make one accept run, and
--- quests turned in at the same NPC one turn-in run. Worked out again only when the quest
--- targets change (a quest taken, done, turned in or dropped, a level up) and on a new
--- zone. The current step is the first one; when it changes the guide points the game's
--- arrow at it, unless the player picked another target since the guide last set one,
--- and never while Zygor is loaded. Nothing is accepted or turned in here.
+-- quests turned in at the same NPC one turn-in run. Worked out again when the quest
+-- targets change (a quest taken, done, turned in or dropped, a level up), on a new zone,
+-- a group or leader change, a team report, a Skip, /hb guide unskip and the guideTeam
+-- switch. The current step is the first one; with the team mode on (setting guideTeam,
+-- a leader with team toons in the group) it is the head of a queue that moves on only
+-- when every toon has done the step or can never do it. When the current step changes
+-- the guide points the game's arrow at it, unless the player picked another target since
+-- the guide last set one, and never while Zygor is loaded. Nothing is accepted or turned
+-- in here.
 local HB = HaploBox
 
 local M = HB.NewModule("guides", {
@@ -54,6 +58,14 @@ local function questLevel(id, fallback)
 	return b and b.questLevel > 0 and b.questLevel or fallback
 end
 
+-- a step's ID: its kind and its quest IDs in order ("accept:1,2")
+local function stepId(kind, quests)
+	local ids = {}
+	for i, id in ipairs(quests) do ids[i] = id end
+	table.sort(ids)
+	return kind .. ":" .. table.concat(ids, ",")
+end
+
 -- steps of one kind whose places pass same(a, b) join the first of them: one run
 local function runs(list, same)
 	local out = {}
@@ -74,12 +86,7 @@ local function runs(list, same)
 			out[#out + 1] = s
 		end
 	end
-	for _, s in ipairs(out) do
-		local ids = {}
-		for i, id in ipairs(s.quests) do ids[i] = id end
-		table.sort(ids)
-		s.id = s.kind .. ":" .. table.concat(ids, ",")
-	end
+	for _, s in ipairs(out) do s.id = stepId(s.kind, s.quests) end
 	return out
 end
 
@@ -167,7 +174,7 @@ local function workOut()
 				for _, p in ipairs(rec.places) do places[#places + 1] = p end
 			end
 			local s = step("do", id, T.Title(id), questLevel(id, level), nearest(places, map, x, y))
-			s.id = "do:" .. id
+			s.id = stepId("do", { id })
 			dos[#dos + 1] = s
 		end
 	end
@@ -382,8 +389,6 @@ function askTeam()
 	end
 end
 
--- the leader's new order into the queue: queued steps stay (with their new data while
--- the order still has them), new ones join at the end; skipped ones go
 -- step s without the quests already queued for its kind (a run taken a quest at a time
 -- leaves the rest of it in the new order as another step); nil when none is left
 local function unqueued(s, queued)
@@ -398,13 +403,12 @@ local function unqueued(s, queued)
 	local out = {}
 	for k, v in pairs(s) do out[k] = v end
 	out.quests, out.titles, out.questID, out.title = quests, titles, quests[1], titles[1]
-	local ids = {}
-	for i, id in ipairs(quests) do ids[i] = id end
-	table.sort(ids)
-	out.id = s.kind .. ":" .. table.concat(ids, ",")
+	out.id = stepId(s.kind, quests)
 	return out
 end
 
+-- the leader's new order into the queue: queued steps stay (with their new data while
+-- the order still has them), new ones join at the end; skipped ones go
 local function enqueue(mine)
 	local byId, kept, queued, out = {}, {}, {}, {}
 	for _, s in ipairs(mine) do byId[s.id] = s end
@@ -455,9 +459,6 @@ end
 -- titles (one per quest), questID and title (the first), level, place ({ map, x, y } in
 -- 0-1 units; nil: none), escort (a quest that starts for the whole group) }. Callback "GuideChanged" after they are worked out.
 function G.Steps() return steps end
-
--- the step to do now, or nil
-function G.Current() return steps[1] end
 
 -- With the team mode on: the names the current step waits for ({} when none), or
 -- "asking" while the team has not answered yet; nil otherwise.

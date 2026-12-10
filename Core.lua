@@ -120,6 +120,13 @@ function HB.WireNumber(s)
 	return n and n < 2 ^ 31 and n or nil
 end
 
+-- the NPC or object ID in a readable GUID whose kind ("Creature", "GameObject") is in the
+-- set kinds, else nil
+function HB.NpcIDFromGUID(guid, kinds)
+	local kind, _, _, _, _, id = strsplit("-", guid)
+	return kinds[kind] and tonumber(id) or nil
+end
+
 -- the numbers in a text ("123, 456") as a set { [123] = true, [456] = true }
 function HB.IdSet(s)
 	local out = {}
@@ -1488,6 +1495,12 @@ local POLICY = {
 local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true }
 local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+
+-- true for a group message from this toon's stored leader, in the group, while this toon
+-- does not lead: a question the toon answers
+function HB.LeaderAsks(sender, channel)
+	return GROUP_CHANNELS[channel] == true and HB.IsLeaderName(sender) and HB.InGroup(sender) and not HB.IAmLeader()
+end
 
 -- ---------------------------------------------------------------- modules
 -- Every feature is a module the player can switch off. A file declares its module

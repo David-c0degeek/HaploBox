@@ -27,12 +27,6 @@ local KINDS = {
 	{ icon = 132057, setting = "autoTaxiGossip" },     -- Interface/GossipFrame/TaxiGossipIcon
 }
 
--- true only when the game says the count is zero (a failed read is not known zero)
-local function none(fn)
-	if not fn then return false end
-	local ok, n = pcall(fn)
-	return ok and n == 0
-end
 
 -- the only option with this icon; nil when there is none or more than one
 local function only(options, icon)
@@ -50,7 +44,8 @@ local function onGossipShow()
 	if IsShiftKeyDown() then return end
 	local G = C_GossipInfo
 	if not (G and G.GetOptions and G.SelectOption) then return end
-	if not (none(G.GetNumAvailableQuests) and none(G.GetNumActiveQuests)) then return end
+	-- only when the game says both counts are zero (a failed read is not known zero)
+	if not (HB.Call(G.GetNumAvailableQuests) == 0 and HB.Call(G.GetNumActiveQuests) == 0) then return end
 	local ok, options = pcall(G.GetOptions)
 	if not ok or type(options) ~= "table" then return end
 	local pick

@@ -19,17 +19,10 @@ local M = HB.NewModule("escorts", {
 local STATES = { ready = true, pre = true, taken = true, done = true, unknown = true }
 local wire = HB.WireNumber
 
-local function title(id)
-	local ok, t = pcall(C_QuestLog.GetTitleForQuestID, id)
-	return ok and HB.Str(t) or ("quest " .. id)
-end
+local title = HB.QuestTargets.Title
 
 -- ---------------------------------------------------------------- follower
--- true, false, or nil when the game cannot say
-local function turnedIn(id)
-	local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, id)
-	if ok and type(done) == "boolean" then return done end
-end
+local turnedIn = HB.QuestTargets.TurnedIn   -- true, false, or nil when the game cannot say
 
 local function stateFor(id)
 	local okLog, index = pcall(C_QuestLog.GetLogIndexForQuestID, id)

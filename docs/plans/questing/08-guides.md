@@ -136,9 +136,15 @@ The questions as asked:
 6. Should a toon that cannot take a quest for good (race, class, faction, too high a level, the other quest of a pair taken) count as done for the team barrier (proposed)? A missing prerequisite or too low a level never counts as done.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: Guide.lua, TeamAsk.lua: one `stepId` for runs, rest-of-run steps and do steps; `G.Current` removed (tests read `Steps()[1]`); TeamAsk's GroupChanged and OnMessage made local; the header lists every rebuild and the team queue; misplaced comments moved; TeamAsk's ask fields named.
+- [x] Captain Hindsight review recorded (below)
 - [ ] Verdict is `CLOSE`
+
+**Keep:** steps worked out from QuestieDB with no copied guide data; the team queue asks the toons, never guesses.
+**Fix before closing:** 08.7 trial, 08.8 fixes, 08.9.
+**Record:** nothing new.
+**Risk:** step order in a real zone untested (08.7).
+**Verdict:** DO NOT CLOSE (08.7-08.9 open).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

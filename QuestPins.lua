@@ -210,10 +210,7 @@ end
 
 -- the name in its class colour, when the class is known
 local function coloured(name)
-	local r, g, b = HB.Style.ClassColor(HB.ClassOf(name))
-	local short = HB.ShortName(name)
-	if not r then return short end
-	return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, short)
+	return HB.Style.ClassText(HB.ClassOf(name), HB.ShortName(name))
 end
 
 -- the toons that still need a record's objective: { "Elya 3/10", "Nyra ?" }
@@ -379,7 +376,7 @@ function refresh()
 				-- the real distance orders and fades; an edge pin only sits elsewhere
 				local d = sx * sx + sy * sy
 				local alpha = fade(math.sqrt(d) * snap.ypp)
-				if alpha >= 0.01 then   -- faded to nothing (300 yards and more): not drawn
+				if alpha >= 0.01 then   -- faded to nothing (100 yards past questPinFadeFrom): not drawn
 					if not inside then sx, sy = MM.Edge(sx, sy, snap.radius) end
 					near[#near + 1] = { p = p, sx = sx, sy = sy, d = d, inside = inside, alpha = alpha }
 				end
@@ -557,9 +554,6 @@ local function difficulty(level)
 	return 1, 1, 1
 end
 
--- Questie's grouped tooltip: every shown pin whose place is on the hovered one's map and
--- near it, givers and turn-ins by who stands there, then objectives by quest, then town
--- services; each line once
 -- the points of the shown pins near a hovered one (its own first), and a key that changes
 -- when they do
 function nearby(hovered)
@@ -624,6 +618,9 @@ local function shiftDetails(questID)
 	questList("Breadcrumbs:", T.Breadcrumbs(d.breadcrumbs))
 end
 
+-- Questie's grouped tooltip: every shown pin whose place is on the hovered one's map and
+-- near it, givers and turn-ins by who stands there, then objectives by quest, then town
+-- services; each line once
 function pinTooltip(hovered)
 	local h = hovered.questPoint
 	if not (h and GameTooltip) then return end
@@ -820,9 +817,6 @@ local function buttonTip(f)
 	GameTooltip:Show()
 end
 
--- made and shown while its switch is on and the map and its container are safe to anchor
--- to, checked at every placing; else hidden and tried again after the next combat (out of
--- combat only: it is the map's child)
 -- the map's canvas container when the map and the container are safe to anchor to, else nil
 local function safeContainer(map)
 	local ok, container = pcall(map.GetCanvasContainer, map)
@@ -835,6 +829,9 @@ local function buttonSafe()
 	return map ~= nil and safeContainer(map) ~= nil and HB.WindowSkin.AnchorSafe(button)
 end
 
+-- made and shown while its switch is on and the map and its container are safe to anchor
+-- to, checked at every placing; else hidden and tried again after the next combat (out of
+-- combat only: it is the map's child)
 local function placeButton()
 	local map = worldMap()
 	if not map then return end

@@ -12,9 +12,15 @@ Seeds from research (§2, §6): Encounter Journal code loads on Forever, usabili
 - ~~**06.1** (agent) TBD after D001.~~ Abandoned (D001).
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict — prompt in the plan appendix)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep: nothing built (abandoned, D001), nothing to sweep
+- [x] Captain Hindsight review recorded (below)
+- [x] Verdict is `CLOSE`
+
+**Keep:** the owner's choice to keep Forever Dungeon Journal and build no loot browser.
+**Fix before closing:** none.
+**Record:** D001 already in the log.
+**Risk:** none.
+**Verdict:** CLOSE (abandoned subject, nothing shipped).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

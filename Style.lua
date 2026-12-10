@@ -51,6 +51,14 @@ S.COLORS = {
 	gold     = { 1.00, 0.82, 0.30 },
 }
 
+-- text in the class colour of a class file name, or the text as it is when the colour
+-- is not known
+function S.ClassText(classFile, text)
+	local r, g, b = S.ClassColor(classFile)
+	if not r then return text end
+	return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, text)
+end
+
 -- the class colour of a class file name ("MAGE"), or nil: the game's own colour,
 -- then a class-colour addon's table, then the built-in one
 function S.ClassColor(classFile)

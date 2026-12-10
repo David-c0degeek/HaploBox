@@ -74,7 +74,7 @@ test("a profession trainer's full list is recorded with cost and skill", functio
 	login({}, standardTeam("Haplo"))
 	alchemist(FULL)
 	visit()
-	local t = HB.Training.Trainers()[1215]
+	local t = (HaploBoxCharDB.trainers or {})[1215]
 	eq(t.name, "Alchemist Mallory", "name")
 	eq(#t.full.services, 3, "every service")
 	eq(t.full.services[2].cost, 100, "cost")
@@ -92,7 +92,7 @@ test("a filtered or partial look keeps the full list; a later full one replaces 
 	alchemist({ FULL[2] }, { used = true, unavailable = true })
 	fire("TRAINER_UPDATE")
 	advance(1)
-	local t = HB.Training.Trainers()[1215]
+	local t = (HaploBoxCharDB.trainers or {})[1215]
 	eq(#t.full.services, 3, "the full list stays")
 	eq(t.latest.partial, true, "the filtered look is kept as partial")
 	eq(#t.latest.services, 1, "with what it saw")
@@ -132,40 +132,40 @@ test("a trainer closed before the read, a class trainer, or the part off records
 	fire("TRAINER_SHOW")
 	fire("TRAINER_CLOSED")
 	advance(1)
-	eq(HB.Training.Trainers()[1215], nil, "closed first")
+	eq((HaploBoxCharDB.trainers or {})[1215], nil, "closed first")
 	alchemist(FULL)
 	fire("TRAINER_SHOW")
 	fire("TRAINER_CLOSED")
 	W.trainer.npc = "Creature-0-1-2-3-1216-0000ABCD"
 	fire("TRAINER_SHOW")
 	advance(1)
-	eq(HB.Training.Trainers()[1215], nil, "the first trainer's read is dropped")
-	eq(#HB.Training.Trainers()[1216].full.services, 3, "the new one is read for itself")
+	eq((HaploBoxCharDB.trainers or {})[1215], nil, "the first trainer's read is dropped")
+	eq(#(HaploBoxCharDB.trainers or {})[1216].full.services, 3, "the new one is read for itself")
 	HaploBoxCharDB.trainers = nil
 	alchemist(FULL)
 	fire("TRAINER_SHOW")
 	W.trainer.npc = "Creature-0-1-2-3-1217-0000ABCD"
 	advance(1)
-	eq(HB.Training.Trainers()[1217], nil, "another NPC by the time of the read: nothing")
-	eq(HB.Training.Trainers()[1215], nil, "and not under the first ID")
+	eq((HaploBoxCharDB.trainers or {})[1217], nil, "another NPC by the time of the read: nothing")
+	eq((HaploBoxCharDB.trainers or {})[1215], nil, "and not under the first ID")
 	alchemist(FULL)
 	visit()
 	alchemist({ FULL[1] })
 	fire("TRAINER_UPDATE")
 	W.trainer.npc = "Creature-0-1-2-3-1215-0000EEEE"
 	advance(1)
-	eq(#HB.Training.Trainers()[1215].full.services, 3, "another trainer of the same kind by then: the read is dropped")
-	eq(HB.Training.Trainers()[1215].latest, nil, "nothing partial either")
+	eq(#(HaploBoxCharDB.trainers or {})[1215].full.services, 3, "another trainer of the same kind by then: the read is dropped")
+	eq((HaploBoxCharDB.trainers or {})[1215].latest, nil, "nothing partial either")
 	W.trainer = { type = Enum.TrainerType.General, npc = "Creature-0-1-2-3-198-0000ABCD", services = FULL }
 	visit()
-	eq(HB.Training.Trainers()[198], nil, "class trainer")
+	eq((HaploBoxCharDB.trainers or {})[198], nil, "class trainer")
 	restore()
 	restore = trainerAPI()
 	login({ modules = { training = false } }, standardTeam("Haplo"))
 	reloadUI(1)   -- a part switched off takes effect after a reload
 	alchemist(FULL)
 	visit()
-	eq(HB.Training.Trainers()[1215], nil, "part off")
+	eq((HaploBoxCharDB.trainers or {})[1215], nil, "part off")
 	restore()
 end)
 
