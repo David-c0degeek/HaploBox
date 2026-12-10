@@ -58,8 +58,8 @@ local M = HB.NewModule("unitframes", {
 				help = "Druids: your mana while a form shows energy or rage." },
 			{ "ufBarTone", "cycle", "Bar colours", choices = { "Dark", "Bright" },
 				help = "Dark: deep green health and muted power colours. Bright: lighter ones." },
-			{ "ufShadow", "toggle", "Shadows round frames and icons",
-				help = "A soft dark shadow round each unit frame, aura icon and the class resources." },
+			{ "ufShadow", "toggle", "Shadows round frames",
+				help = "A soft dark shadow round each unit frame and the class resources." },
 			{ "ufTextShadow", "toggle", "Text shadow",
 				help = "A dark shadow under names, numbers and aura timers." },
 		},
@@ -344,7 +344,7 @@ local function buildRow(row)
 	local r = Kit.AuraRow(parent, row.unit, {
 		name = "HaploBox" .. row.id:gsub("^%l", string.upper),
 		size = auraSize(), perLine = perLine(row), groups = groups,
-		shadow = HB.db.ufShadow, textShadow = HB.db.ufTextShadow,
+		textShadow = HB.db.ufTextShadow,
 	})
 	if not r then rowFailed[row.id] = true return nil end
 	rows[row.id] = r
@@ -359,7 +359,7 @@ local function applyRows()
 		if not r and show and not rowFailed[row.id] then r = buildRow(row) end
 		if r then
 			Kit.SetAuraRow(r, rowFilters(row))
-			Kit.SetAuraRowLook(r, HB.db.ufShadow, HB.db.ufTextShadow)
+			Kit.SetAuraRowLook(r, HB.db.ufTextShadow)
 			placeRow(row, r)
 			r:SetShown(show)
 		end

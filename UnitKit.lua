@@ -248,21 +248,23 @@ end
 -- the game lays the buttons out but never sizes them: each is sized here. As on the game's
 -- buff frame: the icon on top, the time left under it in small yellow text.
 local TIME_H = 12   -- the line under each icon for its time
--- the look a block's icons share (shadow round them, shadow under their text); later
--- icons take it too
+-- the look a block's icons share (shadow under their text); later icons take it too
 local function lookButton(ab, look)
-	S.Shadow(ab.hbFace, 2, look.shadow)
 	S.TextShadow(ab.hbTime, look.textShadow)
 	S.TextShadow(ab.hbCount, look.textShadow)
 end
 
 local function auraButton(ab, opts)
 	ab:SetSize(opts.size, opts.size + TIME_H)
-	local face = CreateFrame("Frame", nil, ab)   -- the icon's square, for its shadow
+	-- the icon's square: a one-pixel HaploBox edge round the icon, inset by that pixel
+	local face = CreateFrame("Frame", nil, ab)
 	face:SetSize(opts.size, opts.size)
 	face:SetPoint("TOP", ab, "TOP", 0, 0)
-	local icon = face:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints(face)
+	S.Border(face, "bg", "border")
+	local px = S.Pixel(face)
+	local icon = face:CreateTexture(nil, "ARTWORK", nil, 0)
+	icon:SetPoint("TOPLEFT", face, "TOPLEFT", px, -px)
+	icon:SetPoint("BOTTOMRIGHT", face, "BOTTOMRIGHT", -px, px)
 	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	local okIcon, err = pcall(ab.SetIcon, ab, icon)
 	if not okIcon then opts.broken = true HB.debug("aura icon refused: " .. tostring(err)) return end
@@ -279,15 +281,20 @@ local function auraButton(ab, opts)
 	ab.hbFace, ab.hbTime, ab.hbCount = face, left, count
 	opts.look.buttons[#opts.look.buttons + 1] = ab
 	lookButton(ab, opts.look)
+	-- debuffs: the edge in the dispel type's colour. A flat square under the icon the game
+	-- tints itself (secret-safe); hidden until the game takes it, so a refusal leaves the
+	-- HaploBox edge
 	if opts.debuff and ab.AddDispelTypeTexture then
-		local border = face:CreateTexture(nil, "OVERLAY")
-		border:SetPoint("TOPLEFT", icon, "TOPLEFT", -1, 1)
-		border:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 1, -1)
+		local tint = face:CreateTexture(nil, "ARTWORK", nil, -1)
+		tint:SetAllPoints(face)
+		tint:SetColorTexture(1, 1, 1, 1)
+		tint:Hide()
 		local style = Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
-		pcall(ab.AddDispelTypeTexture, ab, border, {
+		local okTint, errTint = pcall(ab.AddDispelTypeTexture, ab, tint, {
 			showIcon = false, showWhenHarmful = true, showWhenHelpful = false,
-			showWithoutDispelType = true, style = style and style.Border or nil,
+			showWithoutDispelType = true, style = style and style.PreserveAsset or nil,
 		})
+		if not okTint then HB.debug("aura dispel colour refused: " .. tostring(errTint)) end
 	end
 	if opts.cancel then pcall(ab.SetCancelAuraButtons, ab, "RightButtonUp") end
 end
@@ -324,7 +331,7 @@ function K.AuraRow(parent, unit, opts)
 	c:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
 	c:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, 0)
 	holder.container, holder.size, holder.perLine, holder.groups = c, opts.size, opts.perLine, opts.groups
-	holder.look = { shadow = opts.shadow ~= false, textShadow = opts.textShadow ~= false, buttons = {} }
+	holder.look = { textShadow = opts.textShadow ~= false, buttons = {} }
 	for i, g in ipairs(opts.groups) do
 		local style = { debuff = g.debuff, cancel = g.cancel, size = opts.size, look = holder.look }
 		local okGroup = pcall(c.AddAuraGroup, c, g.key, g.filter, {
@@ -364,10 +371,10 @@ function K.SetAuraRowGrowth(holder, fromRight)
 	pcall(c.SetFlowLayoutGrowthDirection, c, holder.fromRight and dir.Left or dir.Right, dir.Down)
 end
 
--- Any time: shadows round a block's icons and under their text on or off
-function K.SetAuraRowLook(holder, shadow, textShadow)
+-- Any time: the shadow under a block's icon texts on or off
+function K.SetAuraRowLook(holder, textShadow)
 	local look = holder.look
-	look.shadow, look.textShadow = shadow, textShadow
+	look.textShadow = textShadow
 	for _, ab in ipairs(look.buttons) do lookButton(ab, look) end
 end
 

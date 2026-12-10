@@ -464,6 +464,7 @@ local frameMethods = {
 	-- aura buttons: what the addon asks the game to draw
 	ClearDispelTypeTextures = function(self) self.dispelTextures = {} end,
 	AddDispelTypeTexture = function(self, t, opts)
+		if W.failDispelTexture then error("refused") end
 		self.dispelTextures = self.dispelTextures or {}
 		self.dispelTextures[#self.dispelTextures + 1] = { texture = t, options = opts }
 	end,
@@ -556,7 +557,13 @@ local frameMethods = {
 }
 local events = {}
 local newFrame
-frameMethods.CreateTexture = function() return newFrame() end
+frameMethods.CreateTexture = function(self, _, layer, _, sublevel)
+	local t = newFrame()
+	t.layer, t.sublevel = layer, sublevel
+	self.textures = self.textures or {}
+	self.textures[#self.textures + 1] = t
+	return t
+end
 frameMethods.CreateFontString = function() return newFrame() end
 frameMethods.RegisterEvent = function(self, e) events[e] = events[e] or {} events[e][self] = true end
 frameMethods.UnregisterEvent = function(self, e) if events[e] then events[e][self] = nil end end

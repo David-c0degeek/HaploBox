@@ -281,18 +281,17 @@ test("the frames' border is two pixels thick, the parts inside it", function()
 	eq(HaploBoxPlayerFrame.portrait.frame.width, 46 - 4 * px, "the portrait fits inside")
 end)
 
-test("shadows round frames and icons, and under texts, switch off and on at once", function()
+test("shadows round frames and under texts switch off and on at once", function()
 	start(nil, { target = "Boar" })
 	local ring = HaploBoxPlayerFrame.hbShadow[1].top
 	eq(ring:IsShown(), true, "a shadow round the frame")
 	eq(HaploBoxPlayerFrame.nameText.shadowColor[4], 1, "a shadow under the name")
 	local ab = HaploBoxPlayerAuras.look.buttons[1]
-	eq(ab.hbFace.hbShadow[1].left:IsShown(), true, "round each icon")
+	eq(ab.hbFace.hbShadow, nil, "none round the aura icons")
 	eq(ab.hbTime.shadowColor[4], 1, "under its time")
 	HB.db.ufShadow, HB.db.ufTextShadow = false, false
 	HB.Test.UpdateUnitFrames()
 	eq(ring:IsShown(), false, "frame shadow off")
-	eq(ab.hbFace.hbShadow[1].left:IsShown(), false, "icon shadow off")
 	eq(HaploBoxPlayerFrame.nameText.shadowColor[4], 0, "name shadow off")
 	eq(ab.hbTime.shadowColor[4], 0, "time shadow off")
 	HB.db.ufShadow = true

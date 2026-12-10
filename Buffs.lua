@@ -20,8 +20,8 @@ local M = HB.NewModule("buffs", {
 		screen = {
 			{ "buffsSize", "cycle", "Buff icon size", choices = { "20", "24", "28", "32" },
 				help = "Your buff and debuff windows. Takes effect after /reload." },
-			{ "buffsShadow", "toggle", "Buff shadows",
-				help = "A soft dark shadow round each buff and debuff icon and under its time." },
+			{ "buffsShadow", "toggle", "Buff text shadow",
+				help = "A dark shadow under each buff and debuff icon's time and stacks." },
 		},
 	},
 })
@@ -50,7 +50,7 @@ local function build(def)
 	local w = Kit.AuraRow(UIParent, "player", {
 		name = def.name, size = iconSize(), perLine = PER_LINE,
 		groups = { { key = def.group.key, filter = def.group.filter, max = def.group.max, debuff = def.group.debuff, cancel = def.group.cancel } },
-		shadow = HB.db.buffsShadow, textShadow = HB.db.buffsShadow,
+		textShadow = HB.db.buffsShadow,
 	})
 	if not w then failed[def.id] = true return nil end
 	w.posKey, w.defaultPoint = def.posKey, def.point
@@ -143,7 +143,7 @@ local function apply()
 	for _, def in ipairs(WINDOWS) do
 		local w = windows[def.id]
 		if w then
-			Kit.SetAuraRowLook(w, HB.db.buffsShadow, HB.db.buffsShadow)
+			Kit.SetAuraRowLook(w, HB.db.buffsShadow)
 			w:Show()
 			place(def, w)
 			Kit.HideBlizzard(_G[def.blizzard], function() return windows[def.id] ~= nil end)

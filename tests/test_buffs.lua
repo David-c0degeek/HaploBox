@@ -109,16 +109,49 @@ test("the game refuses a window: its own frame stays, the other is still replace
 	eq(HaploBoxDebuffs.point[4], -220, "the debuffs at their own place")
 end)
 
-test("icon size waits for /reload; shadows switch at once", function()
+test("icon size waits for /reload; the text shadow switches at once", function()
 	start({ buffsSize = "28" })
 	eq(group(HaploBoxBuffs).layout.elementWidth, 28, "28 px icons")
 	HB.SetOption("buffsSize", "32")
 	eq(group(HaploBoxBuffs).layout.elementWidth, 28, "unchanged until /reload")
 	local ab = HaploBoxBuffs.look.buttons[1]
-	eq(ab.hbFace.hbShadow[1].left:IsShown(), true, "shadow round each icon")
+	eq(ab.hbTime.shadowColor[4], 1, "a shadow under its time")
 	HB.SetOption("buffsShadow", false)
-	eq(ab.hbFace.hbShadow[1].left:IsShown(), false, "off")
-	eq(ab.hbTime.shadowColor[4], 0, "and under its time")
+	eq(ab.hbTime.shadowColor[4], 0, "off")
+	eq(ab.hbCount.shadowColor[4], 0, "and under its stacks")
+end)
+
+test("each icon: a one-pixel HaploBox edge, the icon inside it; debuffs: the edge in the dispel colour", function()
+	start()
+	local ab = HaploBoxBuffs.look.buttons[1]
+	local face, px = ab.hbFace, HB.Style.Pixel(ab.hbFace)
+	local r, g, b = HB.Style.Color("border")
+	eq(face.hbBorder.top.color[1] == r and face.hbBorder.top.color[2] == g and face.hbBorder.top.color[3] == b, true, "the HaploBox edge colour")
+	eq(face.hbShadow, nil, "no soft shadow round the icon")
+	local p = ab.iconTexture.point
+	eq(p[1] == "BOTTOMRIGHT" and p[2] == face and p[4] == -px and p[5] == px, true, "the icon one pixel in")
+	eq(ab.dispelTextures, nil, "a buff has no dispel colour")
+	local db = HaploBoxDebuffs.look.buttons[1]
+	local d = db.dispelTextures[1]
+	eq(d.options.style, Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, "the game tints it")
+	eq(d.texture.point, nil, "fills the face") -- SetAllPoints, no single anchor
+	eq(d.texture.layer .. d.texture.sublevel, "ARTWORK-1", "over the edge")
+	eq(db.iconTexture.layer .. db.iconTexture.sublevel, "ARTWORK0", "under the icon")
+	eq(d.texture:IsShown(), false, "hidden until the game shows it")
+end)
+
+test("the game refuses the dispel colour: the debuff keeps the plain HaploBox edge", function()
+	W.failDispelTexture = true
+	start()
+	W.failDispelTexture = nil
+	local db = HaploBoxDebuffs.look.buttons[1]
+	eq(db.dispelTextures, nil, "nothing registered")
+	eq(db.hbFace.hbBorder.top:IsShown(), true, "the edge shows")
+	local white = 0
+	for _, t in ipairs(db.hbFace.textures) do
+		if t.color and t.color[1] == 1 and t.color[2] == 1 and t.color[3] == 1 and t:IsShown() then white = white + 1 end
+	end
+	eq(white, 0, "no white square")
 end)
 
 test("the game refuses your debuff window: its debuff frame stays", function()
