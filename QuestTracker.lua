@@ -187,7 +187,7 @@ local function draw()
 	local reports = HB.GetModule("teamquests")
 	local team = reports and reports.enabled and HB.TeamMembersInGroup("any") or {}
 	for _, id in ipairs(ids) do
-		local title = HB.Call(C_QuestLog.GetTitleForQuestID, id) or ("quest " .. id)
+		local title = HB.QuestTargets.Title(id)
 		local done = HB.Call(C_QuestLog.IsComplete, id) == true
 		add(title .. (done and " (done)" or ""), done and GREEN or YELLOW, id)
 		local objs = HB.Call(C_QuestLog.GetQuestObjectives, id)
@@ -216,7 +216,7 @@ local function update()
 		draw()
 	end)
 end
-HB.UpdateQuestTracker = update   -- Core: the leader changed
+HB.Test.UpdateQuestTracker = update
 
 local function buildFrame()
 	lines = {}
@@ -291,6 +291,7 @@ function M:OnEnable()
 		self:RegisterEvent(e, update)
 	end
 	self:RegisterCallback("TeamQuestsChanged", update)
+	self:RegisterCallback("TeamChanged", update)   -- the leader changed
 	self:RegisterCallback("GuideChanged", update)
 	self:RegisterCallback("MainViewChanged", update)
 	buildFrame()

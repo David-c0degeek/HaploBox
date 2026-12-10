@@ -35,8 +35,7 @@ local function sellable(bag, slot, keep)
 end
 
 local function slotItem(bag, slot)
-	local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
-	return ok and type(info) == "table" and info.itemID or nil
+	return HB.ReadField(HB.Call(C_Container.GetContainerItemInfo, bag, slot), "itemID", "number")
 end
 
 -- the grey items to sell, as { bag, slot, itemID }

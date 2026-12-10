@@ -440,7 +440,7 @@ test("HaploBox questions wait in line; Esc hides without an answer; the same id 
 	eq(said[3], "b newer", "accepted with its data")
 	advance(0.1)
 	eq(W.popup, nil, "the hidden third never shows")
-	HB.UI.Answer(true)
+	HB.Test.Answer(true)
 	eq(#said, 3, "nothing left to answer")
 end)
 
@@ -552,7 +552,7 @@ test("a callback that hides and asks: its follow-up first, then the line; a fail
 	eq(W.popup.text, "follow-up?", "the follow-up first")
 	clickPopup(1)
 	eq(W.popup.text, "b?", "then b")
-	HB.UI.Answer(true)
+	HB.Test.Answer(true)
 	HB.UI.Ask({ id = "boom", text = "boom?", accept = function() error("broken") end })
 	HB.UI.Ask({ id = "next", text = "next?" })
 	local ok, err = pcall(clickPopup, 1)

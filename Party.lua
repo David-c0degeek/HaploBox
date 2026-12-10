@@ -54,7 +54,7 @@ local M = HB.NewModule("teamframe", {
 			{ "teamRaid", "toggle", "Raid frames",
 				help = "In a raid the team frame shows the whole raid, five to a column in group order, as Mini Heal tiles. Off: only the team's rows, as in a party." },
 			{ "partyScale", "scale", "Scale", range = { 0.5, 2 },
-				help = "Kept with the frame's place in this window's layout: the Main view and each role's Follower view can each have their own." },
+				help = "Kept with the frame's place in this view's layout: the Main view and each role's Follower view can each have their own." },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
 			{ "teamClassColors", "toggle", "Class colours" },
 			{ "teamShowXP", "toggle", "Level and XP bar" },
@@ -219,7 +219,7 @@ local PREVIEW_VIEW = { main = "main", tank = "main", healer = "mini", dps = "sim
 function HB.WantedView()
 	local v = HB.db.teamFrameView
 	if v == "role" then
-		-- unlock mode showing another window's layout: that window's view
+		-- unlock mode showing another view's layout: that view
 		local shown = HB.Profiles and HB.Profiles.PreviewLayout()
 		if shown then return PREVIEW_VIEW[shown] end
 		if HB.Profiles and HB.Profiles.IsMainView() then return "main" end
@@ -1645,7 +1645,7 @@ function M:OnEnable()
 	end)
 	self:RegisterCallback("StyleChanged", function() refreshPartyFrame() end)
 	self:RegisterCallback("ProfileChanged", function() HB.LayoutPartyFrame() end)  -- the view can follow the role
-	self:RegisterCallback("MainViewChanged", function() HB.LayoutPartyFrame() end)  -- and the window
+	self:RegisterCallback("MainViewChanged", function() HB.LayoutPartyFrame() end)
 	local events = {}
 	for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "UNIT_NAME_UPDATE", "UNIT_PET" }) do
 		events[e] = true

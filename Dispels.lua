@@ -33,13 +33,13 @@ local M = HB.NewModule("dispels", {
 				help = "A thin edge round the row in the effect's colour: magic, curse, poison or disease, as the game colours them. Also in combat." },
 			{ "decurseBar", "toggle", "Decurse bar: one button per team member",
 				help = "Shown when this character knows a cure (a warlock: while the Felhunter is out, Devour Magic). Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
-			{ "decurseVertical", "toggle", "Decurse bar as a column", help = "Kept in this window's layout." },
+			{ "decurseVertical", "toggle", "Decurse bar as a column", help = "Kept in this view's layout." },
 			{ "decurseStopCast", "toggle", "Decurse bar: stop the cast in progress first",
 				help = "Like Decursive: a click on the bar stops what you are casting and casts the cure at once (a pet's cure leaves your own cast alone)." },
 			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64", "80", "96", "128" },
 				range = { 12, 160 },   -- presets; a layout may hold another size the bar can draw
 				text = { ["16"] = "16", ["20"] = "20", ["28"] = "28", ["36"] = "36", ["48"] = "48", ["64"] = "64", ["80"] = "80", ["96"] = "96", ["128"] = "128" },
-				help = "Bigger squares are easier to click. Kept in this window's layout with the bar's place (and sent with the layouts), so small windows can have big ones." },
+				help = "Bigger squares are easier to click. Kept in this view's layout with the bar's place (and sent with the layouts), so the Main view and each Follower view can have their own." },
 		},
 	},
 })
@@ -479,7 +479,7 @@ local function applyBar()
 	if barOn then
 		if createBar() and header then
 			layoutBar()
-			place()   -- the layout in use may have changed (a window swap, layouts received)
+			place()   -- the layout in use may have changed (a view switch, layouts received)
 			bar:Show()
 			header:Show()  -- hidden when the bar was turned off
 			if RegisterStateDriver then RegisterStateDriver(header, "visibility", "[group:raid] hide; show") end

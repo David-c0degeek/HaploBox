@@ -428,6 +428,7 @@ local function settle(fn, data)
 	hold, front = hold - 1, outer
 	return ok, err
 end
+local answer   -- below
 local function createAsk()
 	local f = CreateFrame("Frame", "HaploBoxQuestion", UIParent)
 	f:SetSize(380, 110)
@@ -444,10 +445,10 @@ local function createAsk()
 	f.text:SetJustifyH("LEFT")
 	f.yes = UI.Button(f, "Accept", 130, 22)
 	f.yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -4, 10)
-	f.yes:SetScript("OnClick", function() UI.Answer(true) end)
+	f.yes:SetScript("OnClick", function() answer(true) end)
 	f.no = UI.Button(f, "Decline", 130, 22)
 	f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 4, 10)
-	f.no:SetScript("OnClick", function() UI.Answer(false) end)
+	f.no:SetScript("OnClick", function() answer(false) end)
 	f:SetScript("OnHide", function()  -- Esc: no answer; the next question after this frame
 		if quiet then return end
 		local a = asking
@@ -520,7 +521,7 @@ function UI.Ask(q)
 	present(item)
 end
 
-function UI.Answer(yes)
+function answer(yes)
 	local a = asking
 	if not a then return end
 	asking = nil
@@ -529,6 +530,7 @@ function UI.Answer(yes)
 	showNextQuestion()   -- after the answer: its own new question first
 	if not ok then error(err, 0) end
 end
+HB.Test.Answer = answer
 
 -- hides the question with this id (any question without one) without an answer,
 -- and drops waiting ones with that id; the next one then shows

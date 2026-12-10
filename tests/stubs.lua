@@ -1314,7 +1314,7 @@ function checkWindowDrag(w, key)
 end
 
 function clickPopup(button)  -- 1 = Accept, 2 = Decline
-	HaploBox.UI.Answer(button == 1)
+	HaploBox.Test.Answer(button == 1)
 end
 
 -- automations

@@ -12,8 +12,6 @@ local M = HB.NewModule("items", { title = "Item data",
 local FORMAT = 1
 local DELAY = 0.2   -- events in a burst make one scan
 
-local function readable(v) return v ~= nil and not HB.secret(v) end
-
 -- This character's key: its name as the game gives it, the Forever surname included
 -- ("First Last", unique in the region); nil until known. No realm part: WoW Forever
 -- (the only client this part writes on) gives no readable realm name. Shared: the bag
@@ -128,8 +126,7 @@ function HB.ContainerSlots(bag)
 	else
 		ok, n = HB.PCall(CC().GetContainerNumSlots, bag)
 	end
-	if not ok or not readable(n) or type(n) ~= "number" then return nil end
-	return n
+	return ok and HB.Finite(n, 0, 1000) or nil
 end
 
 -- one container's entries by slot, or nil when any of it cannot be read
@@ -141,7 +138,7 @@ local function readContainer(bag)
 		local ok2, info = HB.PCall(CC().GetContainerItemInfo, bag, slot)
 		if not ok2 then return nil end
 		if info ~= nil then
-			if type(info) ~= "table" or not readable(info.itemID) or not readable(info.stackCount)
+			if type(info) ~= "table" or not HB.Readable(info.itemID, "number") or not HB.Readable(info.stackCount, "number")
 				or (info.hyperlink ~= nil and HB.secret(info.hyperlink)) then return nil end
 			local e = entry(info.itemID, info.stackCount, info.hyperlink)
 			if not e then return nil end
@@ -270,7 +267,8 @@ end
 
 function scans.money(c)
 	local ok, m = HB.PCall(GetMoney)
-	if not ok or not readable(m) or type(m) ~= "number" or m < 0 then return false end
+	m = ok and HB.Readable(m, "number")
+	if not m or m < 0 then return false end
 	c.money = math.floor(m)
 	return true
 end
@@ -283,9 +281,8 @@ local mailOpen = false
 function scans.mail(c)
 	if not mailOpen then return false end
 	local ok, shown, total = HB.PCall(GetInboxNumItems)
-	if not ok or not readable(shown) or not readable(total) or type(shown) ~= "number" or type(total) ~= "number" then
-		return false
-	end
+	shown, total = ok and HB.Readable(shown, "number"), ok and HB.Readable(total, "number")
+	if not (shown and total) then return false end
 	local items = {}
 	for i = 1, shown do
 		for a = 1, (ATTACHMENTS_MAX_RECEIVE or ATTACHMENTS) do
@@ -316,7 +313,7 @@ function scans.auctions(c)
 	local active = Enum and Enum.AuctionStatus and Enum.AuctionStatus.Active or 0
 	local items = {}
 	for _, a in ipairs(list) do
-		if type(a) ~= "table" or not readable(a.status) then return false end
+		if type(a) ~= "table" or HB.Readable(a.status, "number") == nil then return false end
 		if a.status == active then
 			local id = type(a.itemKey) == "table" and a.itemKey.itemID
 			if HB.secret(id) or HB.secret(a.quantity) then return false end
@@ -334,8 +331,8 @@ end
 function scans.currencies(c)
 	local CI = C_CurrencyInfo
 	if not (CI and CI.GetCurrencyListSize and CI.GetCurrencyListInfo) then return false end
-	local ok, n = pcall(CI.GetCurrencyListSize)
-	if not ok or not readable(n) or type(n) ~= "number" then return false end
+	local n = HB.Readable(HB.Call(CI.GetCurrencyListSize), "number")
+	if not n then return false end
 	local list, partial = {}, false
 	for i = 1, n do
 		local ok2, info = pcall(CI.GetCurrencyListInfo, i)
@@ -350,7 +347,7 @@ function scans.currencies(c)
 			end
 			local q = info.quantity
 			-- a row that cannot be read: the whole list keeps its last read
-			if not readable(id) or not readable(q) or type(id) ~= "number" or type(q) ~= "number" then return false end
+			if not (HB.Readable(id, "number") and HB.Readable(q, "number")) then return false end
 			list[id] = q
 		end
 	end

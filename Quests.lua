@@ -53,7 +53,6 @@ local abandoning = false   -- true while this toon abandons for its leader
 local captured             -- { id, title } of the quest the player is abandoning
 local offer                -- what the popup shows: { id, title }
 
-
 -- ---------------------------------------------------------------- quest log
 local function entries()
 	local list = {}
@@ -140,7 +139,6 @@ local function afterAbandon()
 		decline = function() offer = nil end,
 	})
 end
-
 
 -- ---------------------------------------------------------------- follower
 local RESULT = { done = "abandoned it", missing = "did not have it", off = "has this turned off", failed = "could not abandon it" }
@@ -248,13 +246,6 @@ local function onGossipClosed(continuing)
 	if continuing ~= true then opened, handed = {}, {} end
 end
 
--- true when the unit ("questnpc" for the quest window, "npc" for the gossip) is an NPC,
--- not a player sharing a quest; unreadable is no
-local function fromNpc(unit)
-	return HB.Readable(HB.Call(UnitExists, unit), "boolean") == true
-		and HB.Readable(HB.Call(UnitIsPlayer, unit), "boolean") == false
-end
-
 -- true when the unit is a player (one sharing a quest); unreadable is no
 local function fromPlayer(unit)
 	return HB.Readable(HB.Call(UnitExists, unit), "boolean") == true
@@ -278,7 +269,7 @@ end
 
 -- a finished quest in the greeting panel, picked before any new one
 local function greetingHandIn()
-	if not (autoOn("turnInQuests") and fromNpc("questnpc")) then return false end
+	if not (autoOn("turnInQuests") and HB.UnitIsNpc("questnpc")) then return false end
 	for i = 1, HB.Readable(HB.Call(GetNumActiveQuests), "number") or 0 do
 		local ok, _, isComplete = pcall(GetActiveTitle, i)
 		local id = positiveID(HB.Call(GetActiveQuestID, i))
@@ -291,7 +282,7 @@ local function greetingHandIn()
 end
 
 local function gossipHandIn()
-	if not (autoOn("turnInQuests") and fromNpc("npc") and C_GossipInfo and C_GossipInfo.GetActiveQuests) then return false end
+	if not (autoOn("turnInQuests") and HB.UnitIsNpc("npc") and C_GossipInfo and C_GossipInfo.GetActiveQuests) then return false end
 	for _, q in ipairs(HB.Readable(HB.Call(C_GossipInfo.GetActiveQuests), "table") or {}) do
 		local id = positiveID(HB.ReadField(q, "questID", "number"))
 		if HB.ReadField(q, "isComplete", "boolean") == true and id and handStep(id) then
@@ -304,14 +295,14 @@ end
 
 -- the quest's item check: the game's Continue, when it says the quest can be completed
 local function onQuestProgress()
-	if not (autoOn("turnInQuests") and fromNpc("questnpc")) then return end
+	if not (autoOn("turnInQuests") and HB.UnitIsNpc("questnpc")) then return end
 	local id = openQuestID()
 	if id and HB.Readable(HB.Call(IsQuestCompletable), "boolean") == true and handStep("done:" .. id) then CompleteQuest() end
 end
 
 -- the reward panel: the game's Complete, only with one reward or none and no money to pay
 local function onQuestComplete()
-	if not (autoOn("turnInQuests") and fromNpc("questnpc")) then return end
+	if not (autoOn("turnInQuests") and HB.UnitIsNpc("questnpc")) then return end
 	local id = openQuestID()
 	local choices = HB.Readable(HB.Call(GetNumQuestChoices), "number")
 	if not id or (choices ~= 0 and choices ~= 1) or HB.Readable(HB.Call(GetQuestMoneyToGet), "number") ~= 0 then return end
@@ -344,7 +335,7 @@ end
 -- true for an ordinary quest offer from an NPC: not one an item starts, not from the
 -- adventure map, not an automatic or a PvP quest (those keep the game's own handling)
 local function npcOffer(startItemID)
-	return fromNpc("questnpc")
+	return HB.UnitIsNpc("questnpc")
 		and (startItemID == nil or startItemID == 0)
 		and gameSaysNo(QuestIsFromAdventureMap) and gameSaysNo(QuestGetAutoAccept)
 		and gameSaysNo(QuestFlagsPVP)

@@ -1,6 +1,6 @@
 -- Gathering nodes found by followers, shown on the leader's minimap (#5).
--- Not yet checked in the game: the minimap tooltip text, the zoom table and the
--- position maths are all "verify" items in docs/design-notes.md.
+-- Not yet checked in the game: the minimap tooltip text is a "verify" item in
+-- docs/design-notes.md. The zoom table and position maths are in MinimapMath.lua.
 --
 -- Only these observations count, all made by the player on a follower:
 --   * hover:  the player moves the mouse over a node on the minimap and the game's
@@ -53,7 +53,6 @@ local U_MERGE, U_EXPIRY, U_MAX, U_ARRIVE, U_COOLDOWN = MERGE * 4, 120, 3, 25, 15
 local MAX_MARKERS, MAX_TOMBS, MAX_QUEUE, MAX_NAMES = 100, 100, 10, 200
 local FUTURE_SKEW = 60   -- seconds a report's time may lie ahead of ours
 local DEDUPE = 60        -- seconds before the same observation is sent again
-
 
 -- English Classic Era node names; more are learned from the player's own gathering.
 local KNOWN = {}
@@ -248,7 +247,6 @@ local function worldHover(names, label)
 	end
 end
 
-local unknownHover
 local lastUnknown
 -- The cursor's offset from the minimap centre, when it is on the visible minimap; nil
 -- and a debug reason otherwise.
@@ -276,7 +274,7 @@ end
 
 -- A minimap icon whose tooltip text the client keeps secret (owner opt-in,
 -- nodeUnknown): reported as "?" with kind "u" at the hovered spot, nothing else.
-unknownHover = function()
+local function unknownHover()
 	local label = " (unknown icon)"
 	-- always the visible round minimap under the cursor, whoever owns the tooltip
 	local sx, sy = minimapOffset(false, label)
@@ -373,7 +371,6 @@ local function onTooltipUpdate()
 	lastKey, lastKeyAt = key, t
 	safeTooltip()
 end
-
 
 -- gather: the player's own Herb Gathering or Mining cast, matched by cast GUID
 local GATHER = {}
@@ -610,7 +607,6 @@ function HB.Test.NodePinsShown()
 	return out
 end
 HB.Test.NodePinTooltip = pinTooltip
-
 
 local function nodesCommand(rest)
 	if (rest or ""):lower() == "clear" then

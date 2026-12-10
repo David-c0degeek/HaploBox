@@ -8,7 +8,6 @@ local secret = HB.secret
 
 local function num(v) return type(v) == "number" and not secret(v) end
 
-
 local function noMouse(f) if f.EnableMouse then f:EnableMouse(false) end return f end
 
 -- ---------------------------------------------------------------- incoming heals
@@ -79,7 +78,6 @@ local function create(r)
 	cast:SetFrameLevel(r.health:GetFrameLevel() + 2)
 	cast:Hide()
 	r.cast = cast
-
 end
 
 local function clear(r)

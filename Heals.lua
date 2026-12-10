@@ -72,10 +72,8 @@ HB.Test.HealSizeFromText = parseSize
 local function sizeOf(spellID)
 	if not plain(spellID) then return nil end
 	if sizeCache[spellID] then return sizeCache[spellID] end
-	local get = C_Spell and C_Spell.GetSpellDescription
-	if type(get) ~= "function" then return nil end
-	local ok, text = pcall(get, spellID)
-	if not ok or type(text) ~= "string" or secret(text) or text == "" then return nil end
+	local text = HB.Str(HB.Call(C_Spell and C_Spell.GetSpellDescription, spellID))
+	if not text then return nil end
 	local size = parseSize(text)
 	if not goodSize(size) then return nil end
 	size = math.floor(size + 0.5)

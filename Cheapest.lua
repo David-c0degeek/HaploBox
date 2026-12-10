@@ -38,7 +38,6 @@ local MAX_ROWS = 100
 local W, ROW, PAD = 330, 34, 8
 
 local function CC() return C_Container or {} end
-local function readable(v) return v ~= nil and not HB.secret(v) end
 
 -- A general bag among bags 0-4: a quiver, ammo pouch or soul bag is not, and neither
 -- is a bag whose kind cannot be read.
@@ -47,7 +46,7 @@ local function generalBag(bag)
 	local numFree = CC().GetContainerNumFreeSlots
 	if not numFree then return false end
 	local ok, _, family = pcall(numFree, bag)
-	return ok and readable(family) and family == 0
+	return ok and HB.Readable(family, "number") == 0
 end
 
 -- The stack in a bag slot; false when the slot is empty; nil when it cannot be read.
@@ -57,8 +56,7 @@ local function readSlot(bag, slot)
 	if info == nil then return false end
 	if type(info) ~= "table" then return nil end
 	local id, count, link = info.itemID, info.stackCount, info.hyperlink
-	if not (readable(id) and readable(count) and readable(link)) then return nil end
-	if type(id) ~= "number" or type(count) ~= "number" or type(link) ~= "string" then return nil end
+	if not (HB.Readable(id, "number") and HB.Readable(count, "number") and HB.Readable(link, "string")) then return nil end
 	return { bag = bag, slot = slot, id = id, count = count, link = link, icon = info.iconFileID,
 		quality = info.quality, bound = info.isBound, locked = info.isLocked, noValue = info.hasNoValue }
 end
@@ -66,14 +64,14 @@ end
 -- may it be offered for deletion
 local function listable(it)
 	if it.id == HEARTHSTONE or not generalBag(it.bag) then return false end
-	if not readable(it.quality) or type(it.quality) ~= "number" or it.quality > MAX_QUALITY then return false end
-	if not readable(it.bound) or it.bound ~= false then return false end
-	if not readable(it.locked) or it.locked then return false end
+	local quality = HB.Readable(it.quality, "number")
+	if not quality or quality > MAX_QUALITY then return false end
+	if HB.Readable(it.bound, "boolean") ~= false or HB.Readable(it.locked, "boolean") ~= false then return false end
 	local okQ, quest = pcall(CC().GetContainerItemQuestInfo, it.bag, it.slot)
-	if not okQ or type(quest) ~= "table" or not readable(quest.isQuestItem) or quest.isQuestItem
-		or (quest.questID ~= nil and (not readable(quest.questID) or quest.questID ~= 0)) then return false end
+	if not okQ or type(quest) ~= "table" or HB.Readable(quest.isQuestItem, "boolean") ~= false
+		or (quest.questID ~= nil and HB.Readable(quest.questID, "number") ~= 0) then return false end
 	local okS, inSet = pcall(CC().GetContainerItemEquipmentSetInfo, it.bag, it.slot)
-	if not okS or not readable(inSet) or inSet ~= false then return false end
+	if not okS or HB.Readable(inSet, "boolean") ~= false then return false end
 	-- read again at every list and click; unreadable name, price or class: not listed
 	-- (the game is asked to load it)
 	local name, _, _, _, price, classID = HB.ItemInfo(it.id)
@@ -87,11 +85,8 @@ end
 -- the listable stacks, cheapest first
 local function cheapest()
 	local out = {}
-	local numSlots = CC().GetContainerNumSlots
-	if not numSlots then return out end
 	for bag = 0, NUM_BAG_SLOTS or 4 do
-		local ok, n = pcall(numSlots, bag)
-		n = generalBag(bag) and ok and HB.Finite(n, 0, 1000) or 0
+		local n = generalBag(bag) and HB.ContainerSlots(bag) or 0
 		for slot = 1, n do
 			local it = readSlot(bag, slot)
 			if it and listable(it) then out[#out + 1] = it end
@@ -150,7 +145,7 @@ local function deleteRow(it)
 	end
 	if not (pcall(CC().PickupContainerItem, it.bag, it.slot)) then return refuse("the item could not be picked up") end
 	local okC, kind, id = pcall(GetCursorInfo)
-	if not (okC and kind == "item" and readable(id) and id == it.id) then return refuse("the cursor does not hold " .. it.link) end
+	if not (okC and kind == "item" and HB.Readable(id, "number") == it.id) then return refuse("the cursor does not hold " .. it.link) end
 	local okD = pcall(DeleteCursorItem)
 	if not okD or not cursorEmpty() then return refuse("the game kept " .. it.link) end
 	local p = { bag = it.bag, slot = it.slot, id = it.id, count = it.count, link = it.link }
@@ -277,7 +272,7 @@ local function onTradeItems()
 	local offered = 0
 	for i = 1, TRADE_SLOTS do
 		local ok, name = pcall(GetTradeTargetItemInfo, i)
-		if ok and readable(name) and name ~= "" then offered = offered + 1 end
+		if ok and HB.Str(name) then offered = offered + 1 end
 	end
 	local free = HB.BagSpace()
 	if free and offered > free then open("trade") end

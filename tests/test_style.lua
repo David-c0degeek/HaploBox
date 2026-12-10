@@ -85,7 +85,7 @@ end)
 test("one screen pixel and a one-pixel border", function()
 	login({}, standardTeam("Haplo"))
 	W.screenH = 1440
-	near(HB.Style.Pixel(), 768 / 1440, "pixel at scale 1")
+	near(HB.Test.StylePixel(), 768 / 1440, "pixel at scale 1")
 	local f = CreateFrame("Frame", nil, UIParent)
 	local b = HB.Style.Border(f)
 	near(b.top.height, 768 / 1440, "top edge one pixel high")
@@ -94,9 +94,9 @@ test("one screen pixel and a one-pixel border", function()
 	W.screenH = 2160
 	local g = CreateFrame("Frame", nil, UIParent)
 	near(HB.Style.Border(g).top.height, 768 / 2160, "a 4K screen: still one pixel")
-	eq(HB.Style.Lines(2), 3, "a thick line keeps its share: 3 pixels for 2 on 1440 lines")
+	eq(HB.Test.StyleLines(2), 3, "a thick line keeps its share: 3 pixels for 2 on 1440 lines")
 	W.screenH = 348
-	eq(HB.Style.Lines(2), 1, "a small window: never less than one")
+	eq(HB.Test.StyleLines(2), 1, "a small window: never less than one")
 	W.screenH = nil
 end)
 

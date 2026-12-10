@@ -36,7 +36,6 @@ local CALL_PET, SUMMON_IMP = 883, 688
 -- Demonic Sacrifice buffs: the warlock gave up the demon for them
 local SACRIFICE = { [18789] = true, [18790] = true, [18791] = true, [18792] = true, [35701] = true }
 
-
 local function knows(id) return HB.SpellKnown(id, "book") end
 
 -- true when a sacrifice buff is on, false when every buff was read and none is one;
@@ -113,7 +112,6 @@ local PET_ICON = {
 	HUNTER = "Interface\\Icons\\Ability_Hunter_BeastCall",
 	WARLOCK = "Interface\\Icons\\Spell_Shadow_SummonImp",
 }
-
 
 local function setFace(ic, v)
 	if ic.SetDesaturated then ic:SetDesaturated(false) end

@@ -349,7 +349,7 @@ end)
 test("the frames' border is two pixels thick, the parts inside it", function()
 	start(nil, { target = "Boar" })
 	local b = HaploBoxPlayerFrame.hbBorder
-	local px = HB.Style.Pixel(HaploBoxPlayerFrame)
+	local px = HB.Test.StylePixel(HaploBoxPlayerFrame)
 	eq(b.top.height, 2 * px, "two pixels")
 	eq(HaploBoxPlayerFrame.portrait.frame.width, 46 - 4 * px, "the portrait fits inside")
 end)
@@ -360,7 +360,7 @@ for _, case in ipairs({ { 1440, 2, 4 }, { 348, 1, 1 } }) do
 		W.screenH = case[1]
 		start(nil, { target = "Boar" })
 		local f = HaploBoxPlayerFrame
-		local px = HB.Style.Pixel(f)
+		local px = HB.Test.StylePixel(f)
 		eq(f.hbBorder.top.height, case[2] * px, "border")
 		eq(f.portrait.frame.width, 46 - 2 * case[2] * px, "the portrait inside it")
 		eq(#f.hbShadow, case[3], "shadow rings")

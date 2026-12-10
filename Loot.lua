@@ -310,5 +310,5 @@ function M:OnEnable()
 	-- leader runs its loot check
 	self:RegisterEvent("PARTY_LEADER_CHANGED", onLootChange)
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", onRoster)
-	HB.ScheduleLootCheck = scheduleLootCheck
+	self:RegisterCallback("TeamChanged", function() scheduleLootCheck(1) end)
 end

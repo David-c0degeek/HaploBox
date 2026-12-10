@@ -74,7 +74,7 @@ function S.ClassColor(classFile)
 end
 
 -- the accent: teal, or this character's class colour when the player picked that
-function S.Accent()
+local function accent()
 	if HB.db and HB.db.styleAccent == "class" then
 		local r, g, b = S.ClassColor(HB.MyClass())
 		if r then return r, g, b end
@@ -85,7 +85,7 @@ end
 -- r, g, b, a of a colour token; "accent" follows the player's choice
 function S.Color(token)
 	if token == "accent" then
-		local r, g, b = S.Accent()
+		local r, g, b = accent()
 		return r, g, b, 1
 	end
 	local c = S.COLORS[token] or S.COLORS.text
@@ -99,7 +99,7 @@ function S.Font(kind)
 end
 
 -- the size of one screen pixel in frame's coordinates (UIParent when nil)
-function S.Pixel(frame)
+local function pixel(frame)
 	local _, h = GetPhysicalScreenSize()
 	local scale = (frame or UIParent):GetEffectiveScale()
 	if not h or h <= 0 or not scale or scale <= 0 then return 1 end
@@ -110,20 +110,22 @@ end
 -- line or shadow keeps its share of a small window instead of filling it. Borders and
 -- shadows are sized again when the window or the UI scale changes (below).
 local REF_LINES = 1440
-function S.Lines(n)
+local function lines(n)
 	local _, h = GetPhysicalScreenSize()
 	if type(h) ~= "number" or h <= 0 then return n end
 	return math.max(1, math.floor(n * h / REF_LINES + 0.5))
 end
+HB.Test.StylePixel = pixel
+HB.Test.StyleLines = lines
 
--- The width of a line of n pixels (as on a 1440-line screen, S.Lines) in frame's units:
+-- The width of a line of n pixels (as on a 1440-line screen, lines) in frame's units:
 -- it shrinks with the UI scale like the rest of the frame, but never below one screen
 -- pixel. Second value: the line's strength (alpha), below 1 where that one pixel is wider
 -- than the line should be (a small window), so the line looks thinner instead of thicker.
 function S.Thick(frame, n)
 	local _, h = GetPhysicalScreenSize()
 	if type(h) ~= "number" or h <= 0 then return n, 1 end
-	local scaled, px = 768 / h * S.Lines(n), S.Pixel(frame)
+	local scaled, px = 768 / h * lines(n), pixel(frame)
 	if px <= scaled then return scaled, 1 end
 	return px, math.min(1, n * 768 / REF_LINES / px)
 end
@@ -132,10 +134,10 @@ end
 local bordered = setmetatable({}, { __mode = "k" })
 local shadowed = setmetatable({}, { __mode = "k" })
 
--- lays a frame's shadow rings for the pixels now: as many as S.Lines asks (made when
+-- lays a frame's shadow rings for the pixels now: as many as lines asks (made when
 -- needed, the others hidden), together S.Thick wide, fading out
 local function layShadow(frame)
-	local rings, n = frame.hbShadow, S.Lines(frame.hbShadowSize)
+	local rings, n = frame.hbShadow, lines(frame.hbShadowSize)
 	local spread, strength = S.Thick(frame, frame.hbShadowSize)
 	local px = spread / n
 	for i = 1, n do
@@ -260,7 +262,7 @@ end
 -- the edges of a border for the pixels now
 local function sizeBorder(frame)
 	local b = frame.hbBorder
-	local px = S.Pixel(frame)
+	local px = pixel(frame)
 	if b.thick or b.strength then
 		local strength = 1
 		if b.thick then px, strength = S.Thick(frame, b.thick) end
@@ -304,7 +306,7 @@ end
 -- with the borders
 local insets = setmetatable({}, { __mode = "k" })   -- region -> frame
 local function inset(region, frame)
-	local px = S.Pixel(frame)
+	local px = pixel(frame)
 	region:ClearAllPoints()
 	region:SetPoint("TOPLEFT", frame, "TOPLEFT", px, -px)
 	region:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -px, px)

@@ -46,8 +46,8 @@ local function applyLayout()
 	local want = HB.Str(HB.Trim(tostring(HB.db.uiLayout or "")))
 	if not want or not (C_EditMode and C_EditMode.GetLayouts) then return end
 	if InCombatLockdown() then HB.AfterCombat("interfaceLayout", applyLayout) return end
-	local ok, info = pcall(C_EditMode.GetLayouts)
-	if not ok or type(info) ~= "table" or type(info.layouts) ~= "table" then return end
+	local info = HB.Readable(HB.Call(C_EditMode.GetLayouts), "table")
+	if not info or type(info.layouts) ~= "table" then return end
 	for i, layout in ipairs(info.layouts) do
 		if layout.layoutName == want then
 			local index = presetCount() + i
@@ -102,9 +102,7 @@ local function update(key)
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key)
-		if key == "uiLayout" or key == "hideErrors" or key == "errorSpeech" or key == "cameraFar" then update(key) end
-	end)
+	self:RegisterCallback("SettingChanged", update)
 	-- the layouts arrive with their first update at login; later updates (the
 	-- player's own switch among them) are left alone
 	local layoutsSeen = false
@@ -115,7 +113,6 @@ function M:OnEnable()
 	end)
 	self:RegisterEvent("UI_ERROR_MESSAGE", onError)
 	if GameTooltip_SetDefaultAnchor then hooksecurefunc("GameTooltip_SetDefaultAnchor", onDefaultAnchor) end  -- blizzard: tooltip-anchor
-	-- a setting changed, also by a profile switch
 	applyErrors()
 	applySpeech(false)
 	applyCamera(false)

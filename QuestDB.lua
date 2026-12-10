@@ -87,7 +87,7 @@ end
 function Q.StartsForGroup(questID)
 	local reader = record(questID)
 	if not reader then return nil end
-	local ok, flags = pcall(reader.Get, questID, "questFlags")
+	local ok, flags = field(reader, questID, "questFlags")
 	if not ok or type(flags) ~= "number" or not (flags > 0 and flags < 2 ^ 31)
 		or flags ~= math.floor(flags) then return nil end
 	return hasBit(flags, PARTY_ACCEPT) or hasBit(flags, STAY_ALIVE)
@@ -356,9 +356,10 @@ function Q.Gates(questID)
 			if v ~= nil and v ~= 0 then out.unchecked = true end
 		end
 	end
-	out.all, out.any = idList(reader, questID, "preQuestGroup"), idList(reader, questID, "preQuestSingle")
+	local pre = Q.Prerequisites(questID)
 	out.exclusiveTo = idList(reader, questID, "exclusiveTo")
-	if not (out.all and out.any and out.exclusiveTo) then return nil end
+	if not (pre and out.exclusiveTo) then return nil end
+	out.all, out.any = pre.all, pre.any
 	return out
 end
 

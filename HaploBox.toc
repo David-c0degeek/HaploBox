@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: HaploBox
-## Notes: Multibox team helper and all-in-one UI: team, unit and raid frames, cast bars, action bars, bags and item search, meters, click-casting, dispels, alerts and team automation.
+## Notes: Multibox team helper and all-in-one UI: team, unit and raid frames, bars, bags, meters, minimap, chat, quests, guides and team automation.
 ## Author: Haplo
 ## Version: 0.9.0
 ## SavedVariables: HaploBoxDB, HaploBoxTeam, HaploBoxItems

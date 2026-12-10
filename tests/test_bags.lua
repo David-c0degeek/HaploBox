@@ -379,14 +379,14 @@ test("Sort uses the game's sort: bags at once, bank per type, asking first when 
 	confirm = true
 	w.sortAccount.scripts.OnClick(w.sortAccount)
 	eq(#calls, 2, "asks first")
-	HB.UI.Answer(true)
+	HB.Test.Answer(true)
 	eq(calls[3], "bank2", "the account bank after yes")
 	w.sortAccount.scripts.OnClick(w.sortAccount)
 	fire("BANKFRAME_CLOSED")
 	advance(0)
 	fire("BANKFRAME_OPENED")
 	advance(0)
-	HB.UI.Answer(true)
+	HB.Test.Answer(true)
 	eq(#calls, 3, "a question from an ended visit is gone, even after the bank opens again")
 	C_CVar.GetCVarBool = nil
 	C_Container.SortBags, C_Container.SortBank = nil, nil

@@ -18,7 +18,9 @@ local movers = {}
 local active, selected = false, nil
 local grid, banner
 local LAYOUT_TEXT = { main = "Main view", tank = "Follower view: tank", healer = "Follower view: healer", dps = "Follower view: damage" }
-U.grid, U.snap = true, true  -- banner switches, this session only
+local gridOn = true  -- the banner's Grid switch, this session only
+U.snap = true     -- the banner's Snap switch, this session only (meter windows dock only with it)
+local undo        -- below
 
 -- id: a unique name. el: { title, frame = fn() -> frame or nil, place = fn(left, top, how)
 -- in UIParent units (the element saves it in its own format and moves its frame; how:
@@ -106,7 +108,7 @@ function U.DragBy(handle, frame, id)
 	end)
 end
 
--- A HaploBox window (the bag, bank, cheapest items and item search windows): border,
+-- A HaploBox window (the bag, bank, cheapest items, item search, chat copy and loadout windows): border,
 -- title, close button, at its saved corner on every show, draggable, closed by Esc,
 -- and moved in unlock mode. opts = { id (unlock element id), title, label (the unlock
 -- mover's name; default title), posKey, defaultPoint, onShow = fn(w) after placing }.
@@ -478,7 +480,7 @@ local function createMover(el)
 		if InCombatLockdown() then return end
 		if key == "Z" and IsControlKeyDown and IsControlKeyDown() then   -- Ctrl+Z: undo
 			if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
-			U.Undo()
+			undo()
 			return
 		end
 		local d = NUDGE[key]
@@ -550,7 +552,7 @@ end
 -- Puts back what the newest step changed (a gesture still going is stopped first:
 -- a drag where it was, a resize back to its size, a held key ends). Steps taken on
 -- another layout (another window, or another one being edited) are dropped.
-function U.Undo()
+function undo()
 	if not active or InCombatLockdown() then return end
 	local keep = selected
 	cancelGestures()
@@ -568,6 +570,7 @@ function U.Undo()
 	refreshUndo()
 end
 function HB.Test.UnlockCanUndo() return #history > 0 end
+HB.Test.UnlockUndo = undo
 
 -- ---------------------------------------------------------------- grid and banner
 -- Lays the grid lines out for the screen size now; textures are reused, spares hidden.
@@ -640,8 +643,8 @@ local function createBanner()
 	local hint = banner:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 	hint:SetPoint("TOPLEFT", banner.title, "BOTTOMLEFT", 0, -4)
 	hint:SetText("Drag a frame. Arrow keys nudge it, right-click puts it back, Undo (Ctrl+Z) takes back a step.")
-	banner.gridSwitch = switch(banner, "Grid", 12, function() return U.grid end, function(on)
-		U.grid = on
+	banner.gridSwitch = switch(banner, "Grid", 12, function() return gridOn end, function(on)
+		gridOn = on
 		grid:SetShown(on)
 	end)
 	banner.snapSwitch = switch(banner, "Snap", 90, function() return U.snap end, function(on) U.snap = on end)
@@ -662,7 +665,7 @@ local function createBanner()
 	banner.reset:SetScript("OnClick", function() resetAll() end)
 	banner.undo = UI.Button(banner, "Undo", 70, 22)
 	banner.undo:SetPoint("RIGHT", banner.reset, "LEFT", -8, 0)
-	banner.undo:SetScript("OnClick", function() U.Undo() end)
+	banner.undo:SetScript("OnClick", function() undo() end)
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxUnlockBanner") end  -- Esc closes it
 	banner:SetScript("OnHide", function() if active then U.Close() end end)
 	banner:Hide()
@@ -705,7 +708,7 @@ function U.Open()
 	layAll()
 	refreshUndo()
 	paintGrid()
-	grid:SetShown(U.grid)
+	grid:SetShown(gridOn)
 	UI.Edge(banner, "accent")
 	banner.title:SetTextColor(S.Color("accent"))
 	banner.layout:SetValue(HB.Profiles.LayoutKind())

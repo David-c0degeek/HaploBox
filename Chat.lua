@@ -416,7 +416,6 @@ function HB.Test.ChatOpenCopy(f) openCopy(f) end
 
 function M:OnEnable()
 	buildCopy()
-	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(copyWindow) end)
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
 		if key:match("^chat") and not switching then applyAll() end
 	end)
@@ -426,7 +425,10 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", function(_, isReload) restoreHistory(isReload == true) end)
 	self:RegisterEvent("PLAYER_LOGOUT", saveHistory)
 	HB.Test.UpdateChat = applyAll
-	self:RegisterCallback("ProfileChanged", applyAll)
+	self:RegisterCallback("ProfileChanged", function()
+		HB.Unlock.PlaceWindow(copyWindow)
+		applyAll()
+	end)
 	self:RegisterSlash("copy", function() openCopy(SELECTED_CHAT_FRAME or ChatFrame1) end, "- copy the chat window's lines")
 	applyAll()
 end

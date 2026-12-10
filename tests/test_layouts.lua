@@ -83,7 +83,7 @@ test("undo after switching the edited layout never writes into the other one", f
 	local mainW = HB.layout.teamW
 	assert(mainW, "resized the main layout")
 	HB.Test.EditLayout("tank")
-	HB.Unlock.Undo()
+	HB.Test.UnlockUndo()
 	eq(HaploBoxDB.layouts.tank.teamW, nil, "nothing written into the tank layout")
 	eq(HaploBoxDB.layouts.main.teamW, mainW, "the main layout keeps the resize")
 	HB.Unlock.Close()

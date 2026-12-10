@@ -182,10 +182,7 @@ local seen = {}      -- party and raid frames the game set up, kept across comba
 local managed = {}   -- every Blizzard frame HaploBox wrote to: { keys = { key = { orig, wrote } }, menu }
 
 local function cliqueLoaded()
-	local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
-	if not isLoaded then return false end
-	local ok, v = pcall(isLoaded, "Clique")
-	return ok and v and true or false
+	return HB.Call(C_AddOns and C_AddOns.IsAddOnLoaded, "Clique") == true
 end
 local function blizzardAllowed() return M.enabled and HB.db.clickBlizzard ~= false and not cliqueLoaded() end
 

@@ -124,7 +124,7 @@ end)
 test("each icon: a one-pixel HaploBox edge, the icon inside it; debuffs: the edge in the dispel colour", function()
 	start()
 	local ab = HaploBoxBuffs.look.buttons[1]
-	local face, px = ab.hbFace, HB.Style.Pixel(ab.hbFace)
+	local face, px = ab.hbFace, HB.Test.StylePixel(ab.hbFace)
 	local r, g, b = HB.Style.Color("border")
 	eq(face.hbBorder.top.color[1] == r and face.hbBorder.top.color[2] == g and face.hbBorder.top.color[3] == b, true, "the HaploBox edge colour")
 	eq(face.hbShadow, nil, "no soft shadow round the icon")

@@ -122,7 +122,7 @@ test("a long objective and a full team with several counts wrap and stay readabl
 			{ text = "Kobold Candles: 1/4", finished = false }, { text = "Gold Dust: 0/6", finished = false } }
 	end
 	for i, name in ipairs({ "Elya", "Nyra", "Ayla", "Zed" }) do report(name, 1, "#33:0:" .. i .. "/10,1/4,0/6#") end
-	HB.UpdateQuestTracker()
+	HB.Test.UpdateQuestTracker()
 	advance(1)
 	C_QuestLog.GetQuestObjectives = getObjectives
 	W.textHeight = nil

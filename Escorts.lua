@@ -107,9 +107,9 @@ local function startCheck(id) return ask.Ask(tostring(id), id) ~= false end
 
 -- the leader opens an NPC's offer of a quest that starts for the whole group
 local function onQuestDetail()
-	if not (UnitExists("questnpc") and not UnitIsPlayer("questnpc")) then return end
-	local id = GetQuestID and GetQuestID()
-	if HB.QuestDB.StartsForGroup(id) == true then startCheck(id) end
+	if not HB.UnitIsNpc("questnpc") then return end
+	local id = HB.Readable(HB.Call(GetQuestID), "number")
+	if id and HB.QuestDB.StartsForGroup(id) == true then startCheck(id) end
 end
 
 local function escortWord(arg)

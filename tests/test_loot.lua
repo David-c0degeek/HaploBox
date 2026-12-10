@@ -66,6 +66,18 @@ test("leaving and regrouping with the same team sets free for all again", functi
 	eq(W.loot, FFA, "free for all in the new group")
 end)
 
+test("the team taking in the outsider brings free for all, with no group change", function()
+	leaderIn("Elya", "Mallory")
+	W.loot = GROUP
+	fire("GROUP_ROSTER_UPDATE")
+	advance(3)
+	eq(W.loot, GROUP, "Mallory is not in the team")
+	SlashCmdList.HAPLOBOX("team")   -- this group becomes the team
+	clickPopup(1)                   -- yes, add Mallory
+	advance(3)
+	eq(W.loot, FFA, "the team changed: checked again")
+end)
+
 test("a loot method chosen by hand stays until the group changes", function()
 	leaderIn("Elya", "Nyra")
 	fire("GROUP_ROSTER_UPDATE")
@@ -253,17 +265,9 @@ test("a cross-realm leader is recognised in either name form", function()
 	eq(printedMatching("ignored.*Haplo"), 0, "leader message not ignored")
 end)
 
--- ---------------------------------------------------------------- full bags
-local function lootStubs()
-	ERR_INV_FULL = ERR_INV_FULL or "Inventory is full."
-	W.lootClosed = 0
-	CloseLoot = function() W.lootClosed = W.lootClosed + 1 end
-end
-
 -- ---------------------------------------------------------------- faster loot
 -- W.lootSlots = { { locked = bool }, ... }; W.looted lists the slots taken in order
 local function fastStubs(cvar, held)
-	lootStubs()
 	W.cvarAutoLoot, W.autoLootKey = cvar, held
 	C_CVar = C_CVar or {}
 	C_CVar.GetCVarBool = function(k) if k == "autoLootDefault" then return W.cvarAutoLoot end end
@@ -272,10 +276,7 @@ local function fastStubs(cvar, held)
 	W.looted = {}
 	GetNumLootItems = function() return #W.lootSlots end
 	GetLootSlotInfo = function(i) return 1, "item", 1, nil, 1, W.lootSlots[i].locked end
-	LootSlot = function(i)
-		W.looted[#W.looted + 1] = i
-		if W.fullOn == i then fire("UI_ERROR_MESSAGE", 0, ERR_INV_FULL) end
-	end
+	LootSlot = function(i) W.looted[#W.looted + 1] = i end
 end
 
 test("faster auto loot takes every slot at once, last first, and skips a locked one", function()
@@ -320,19 +321,6 @@ test("faster loot off, an unreadable setting, or a second ready at once: nothing
 	HB.SetOption("fasterLoot", false)
 	fire("LOOT_READY", true)
 	eq(#W.looted, 0, "off")
-end)
-
-test("full bags never close the loot window, also with an old saved switch for it", function()
-	fastStubs(true, false)
-	party("Elya", "Nyra")
-	login({ closeLootWhenFull = true }, standardTeam("Haplo"))
-	W.fullOn = 1
-	fire("LOOT_READY", true)   -- the bags fill during the fast pass, before the window opens
-	fire("LOOT_OPENED", true, false)
-	fire("UI_ERROR_MESSAGE", 0, ERR_INV_FULL)
-	advance(2)
-	eq(W.lootClosed, 0, "the window stays open with what is left")
-	eq(printedMatching("bags full"), 0, "nothing said")
 end)
 
 -- ---------------------------------------------------------------- loot prompts

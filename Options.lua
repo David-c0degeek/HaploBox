@@ -779,8 +779,7 @@ local function soundSection(pane, width, sec, refreshers)
 		test:SetScript("OnClick", function()
 			local v = HB.db.sounds[key]
 			if not v or v == "" then HB.print(key .. " is off: type a sound in the box first") return end
-			HB.lastSound = {}
-			HB.PlaySound(key)
+			HB.PlaySound(key, true)
 		end)
 		local eb = UI.Input(pane, 170)
 		eb:SetPoint("RIGHT", test, "LEFT", -8, 0)

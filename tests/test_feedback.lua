@@ -69,7 +69,6 @@ test("the hazard sound defaults are file IDs the client plays", function()
 	eq(HB.db.sounds.hazardSelf, "file:567458", "mine")
 	eq(HB.db.sounds.hazardFollower, "file:567399", "follower")
 	W.sounds = {}
-	HB.lastSound = {}
-	HB.PlaySound("hazardSelf")
+	HB.PlaySound("hazardSelf", true)
 	eq(W.sounds[1], 567458, "plays the file ID")
 end)

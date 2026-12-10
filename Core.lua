@@ -120,6 +120,12 @@ function HB.WireNumber(s)
 	return n and n < 2 ^ 31 and n or nil
 end
 
+-- true when the unit ("questnpc", "npc") is an NPC, not a player; unreadable is no
+function HB.UnitIsNpc(unit)
+	return HB.Readable(HB.Call(UnitExists, unit), "boolean") == true
+		and HB.Readable(HB.Call(UnitIsPlayer, unit), "boolean") == false
+end
+
 -- the NPC or object ID in a readable GUID whose kind ("Creature", "GameObject") is in the
 -- set kinds, else nil
 function HB.NpcIDFromGUID(guid, kinds)
@@ -256,13 +262,14 @@ function HB.RoleOf(name)
 end
 function HB.MyRole() return HB.RoleOf(HB.UnitIdent("player")) end
 
-function HB.PlaySound(key)
+-- the sound set for an event, at most every half second per event unless force (a test)
+local lastSound = {}
+function HB.PlaySound(key, force)
 	local v = HB.db.sounds[key]
 	if not v or v == "" then return end
-	HB.lastSound = HB.lastSound or {}
 	local now = GetTime()
-	if (HB.lastSound[key] or 0) > now then return end
-	HB.lastSound[key] = now + 0.5
+	if not force and (lastSound[key] or 0) > now then return end
+	lastSound[key] = now + 0.5
 	if type(v) == "number" then
 		PlaySound(v, "Master")
 	elseif type(v) == "string" then
@@ -624,15 +631,13 @@ end
 
 
 local function refreshTeam()
-	if HB.Profiles then HB.Profiles.Check() end  -- leader or role changed: maybe another profile
+	if HB.Profiles then HB.Profiles.Check() end  -- role changed: maybe another profile
 	if HB.UpdateRoleControls then C_Timer.After(0.2, HB.UpdateRoleControls) end
 	if HB.UpdateLeadButton then C_Timer.After(0.2, HB.UpdateLeadButton) end
 	if HB.UpdateCastButtons then C_Timer.After(0.2, HB.UpdateCastButtons) end
 	if HB.RevalidateIncomingHeals then HB.RevalidateIncomingHeals() end
-	if HB.ScheduleLootCheck then HB.ScheduleLootCheck(1) end
 	if HB.LayoutPartyFrame then HB.LayoutPartyFrame() end
 	if HB.OnFollowStateChanged then HB.OnFollowStateChanged() end
-	if HB.UpdateQuestTracker then HB.UpdateQuestTracker() end
 	HB.Notify("TeamChanged")
 end
 HB.RefreshTeam = refreshTeam
@@ -1462,7 +1467,7 @@ end
 --   F     toon -> group        F|S|<target>, F|X: follow changes;      team
 --                              F|? asks all; F|s|<target>, F|x answer
 --   T     toon -> group        T|<focus name> (empty: no focus)        team
---   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones|pet|win|tspells|trecipes|tcost team
+--   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones|pet|tspells|trecipes|tcost team
 --   E     follower -> group    E|<error code> (see Alerts.lua)         team
 --   P     leader -> group      P|<flight destination name>             leader
 --   D     leader -> group      D|release or D|resurrect                 leader
@@ -1976,8 +1981,7 @@ SlashCmdList.HAPLOBOX = function(input)
 			HB.PlaySound("leaderAlert")
 			leaderAlert("Test Follower stopped following!")
 		elseif DEFAULTS.sounds[rest] ~= nil then
-			HB.lastSound = {}
-			HB.PlaySound(rest)
+			HB.PlaySound(rest, true)
 		else
 			print_("test what? alert or a sound event")
 		end

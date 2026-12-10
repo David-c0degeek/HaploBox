@@ -43,7 +43,7 @@ test("a new profile is a separate copy; the saved settings stay in place", funct
 	eq(HB.db.teamHotNames, "48", "Healer's own")
 end)
 
-test("which profile: own pick, then leader (leading or the Main view), then the team role", function()
+test("which profile: own pick, then the leader profile in the Main view, then the team role", function()
 	party("Elya", "Nyra")
 	start()
 	P.New("Lead") P.New("Tank") P.New("Heal")
@@ -359,7 +359,7 @@ test("a second click on Delete does nothing to a profile that came into use afte
 	assert(HaploBoxDB.profiles.A, "A kept")
 end)
 
-test("a character that leads uses the leading profile of its role, else the leader profile", function()
+test("the Main view uses the leading profile of its role, else the leader profile", function()
 	party("Elya", "Nyra")
 	start()  -- Haplo leads and is the tank: the Main view at first
 	P.New("Lead") P.New("LeadHeal") P.New("Heal")

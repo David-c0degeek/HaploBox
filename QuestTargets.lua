@@ -24,7 +24,6 @@ local turnedIn = {}      -- quests turned in this session (the game may flag the
 local users = {}
 local frame
 
-
 local spawns = {}   -- "npc:12" -> places, kept once read; a failed read is tried again
 
 local function placesOf(kind, id)
