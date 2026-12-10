@@ -152,22 +152,18 @@ test("pickup leaves escorts and unknown quests to the player, and says so once",
 	eq(select(1, npcOffer()), 0, "no record: not accepted")
 end)
 
-test("pickup: Shift skips, the switch turns it off, Zygor loaded keeps it passive", function()
+test("pickup: Shift skips, the switch turns it off, Zygor loaded changes nothing", function()
 	questieDB({ [42] = 8 })
 	W.shift = true
 	eq(select(1, npcOffer()), 0, "Shift held")
 	W.shift = false
 	eq(select(1, npcOffer({ pickupQuests = false })), 0, "switched off")
 	W.addonsLoaded = { ZygorGuidesViewerForever = true }
-	local n, said = npcOffer()
-	eq(n, 0, "Zygor loaded")
-	assert(said:find("Zygor"), said)
-	eq(npcOffer() and #W.printed, 0, "Zygor said once")
-	W.addonsLoaded = nil
-	C_AddOns.IsAddOnLoaded = function() error("not now") end
-	eq(select(1, npcOffer()), 0, "the load state cannot be read: not known")
-	C_AddOns.IsAddOnLoaded = function() end
-	eq(select(1, npcOffer()), 0, "no answer: not known")
+	W.shift = true
+	eq(select(1, npcOffer()), 0, "Zygor loaded, Shift held")
+	W.shift = false
+	eq(select(1, npcOffer({ pickupQuests = false })), 0, "Zygor loaded, switched off")
+	eq(select(1, npcOffer()), 1, "Zygor loaded: accepted")
 end)
 
 test("pickup opens a safe quest from a greeting or gossip panel, each once", function()
@@ -388,7 +384,7 @@ test("hand-in: never from a player or without a quest giver; Shift and the switc
 	eq(#W.activePicks + W.completes + #W.rewards, 0, "switched off")
 end)
 
-test("hand-in works with Zygor loaded, while pickup stays passive", function()
+test("hand-in and pickup both work with Zygor loaded", function()
 	questieDB({ [42] = 8 })
 	atNpc()
 	W.addonsLoaded = { ZygorGuidesViewerForever = true }
@@ -398,7 +394,7 @@ test("hand-in works with Zygor loaded, while pickup stays passive", function()
 	eq(W.completes, 1, "completed")
 	eq(table.concat(W.rewards, ","), "0", "rewarded")
 	fire("QUEST_DETAIL")
-	eq(W.questAccepted, 0, "pickup passive")
+	eq(W.questAccepted, 1, "picked up")
 end)
 
 -- ---------------------------------------------------------------- escort probe

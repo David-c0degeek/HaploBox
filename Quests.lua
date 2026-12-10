@@ -1,7 +1,7 @@
 -- Quest pickup, hand-in, sharing and team abandon.
 -- Pickup: a quest an NPC offers is accepted when QuestieDB knows it does not start for
 -- the whole group, or when its flags are not known but its starter hands an item over
--- (setting pickupQuests; Shift skips; does nothing while Zygor is loaded).
+-- (setting pickupQuests; Shift skips; also while Zygor is loaded, by the owner's choice).
 -- Hand-in: a finished quest is handed in at an NPC, only when it gives one reward or
 -- none and asks no money; a choice of rewards is left to the player (setting
 -- turnInQuests; Shift skips; also while Zygor is loaded, by the owner's choice).
@@ -33,7 +33,7 @@ local M = HB.NewModule("quests", {
 	options = {
 		quests = {
 			{ "pickupQuests", "toggle", "Accept quests from NPCs",
-				help = "Only quests the QuestieDB addon knows do not start for the whole group, such as escorts, and quests QuestieDB has no flags for that hand you an item (not shared: followers accept those from the NPC themselves). Hold Shift to skip. Does nothing while Zygor is loaded." },
+				help = "Only quests the QuestieDB addon knows do not start for the whole group, such as escorts, and quests QuestieDB has no flags for that hand you an item (not shared: followers accept those from the NPC themselves). Hold Shift to skip. Works with Zygor loaded too." },
 			{ "turnInQuests", "toggle", "Hand in finished quests at NPCs",
 				help = "Only when the quest gives one reward or none and costs no money: a choice of rewards waits for you to pick. Hold Shift to skip. Works with Zygor loaded too." },
 			{ "autoAcceptShared", "toggle", "Accept quests the leader shares", who = "followers" },
@@ -192,8 +192,6 @@ local function questFromPlayer()
 end
 
 -- ---------------------------------------------------------------- pickup
-local ZYGOR = "ZygorGuidesViewerForever"
-local zygorSaid = false
 local opened = {}     -- quest IDs pickup opened in this visit to an NPC: each is tried once
 local handed = {}     -- quest IDs hand-in selected, completed ("done:" ID) or rewarded
                       -- ("reward:" ID) in this visit: each step is tried once
@@ -207,20 +205,10 @@ local function gameSaysNo(fn)
 	return ok and (yes == nil or yes == false)
 end
 
--- true when the switch (pickupQuests or turnInQuests) lets HaploBox act now: no Shift;
--- for pickup, Zygor must also be known not loaded or loading (hand-in works beside it)
+-- true when the switch (pickupQuests or turnInQuests) lets HaploBox act now: no Shift
+-- (both also act while Zygor is loaded, by the owner's choice)
 local function autoOn(setting)
-	if not HB.db[setting] or IsShiftKeyDown() then return false end
-	if setting ~= "pickupQuests" then return true end
-	local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
-	local ok, loading = false, nil
-	if type(isLoaded) == "function" then ok, loading = pcall(isLoaded, ZYGOR) end
-	if ok and loading == false then return true end
-	if not zygorSaid then
-		zygorSaid = true
-		HB.print("quest pickup does nothing while Zygor is loaded (or the game cannot say whether it is)")
-	end
-	return false
+	return HB.db[setting] and not IsShiftKeyDown() or false
 end
 
 -- An NPC's quest whose flags QuestieDB does not know but whose starter hands an item
