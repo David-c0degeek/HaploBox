@@ -233,7 +233,7 @@ test("a stored leader outside the team order arms nothing, also with someone els
 	eq(help("Renew"), "Renew@", "never Mallory")
 end)
 
-local function autoSelf(on) C_CVar.GetCVarBool = function(n) if n == "autoSelfCast" then return on end end end
+local function autoSelf(enabled) C_CVar.GetCVarBool = function(n) if n == "autoSelfCast" then return enabled end end end
 
 test("Auto Self Cast on: help falls back to a friendly target, else yourself", function()
 	autoSelf(true)

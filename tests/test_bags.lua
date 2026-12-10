@@ -684,7 +684,6 @@ test("categories: reopening while an item is held lays out afresh", function()
 	forever({ bagLayout = "categories", bagColumns = "8" })
 	OpenAllBags()
 	advance(0)
-	local w = HB.Test.BagWindows().Bags
 	eq(slot(0, 5).hbFree:GetText(), 2, "two free in the backpack")
 	CloseAllBags()
 	advance(0)

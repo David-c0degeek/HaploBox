@@ -13,10 +13,6 @@ local FORMAT = 1
 local DELAY = 0.2   -- events in a burst make one scan
 
 local function readable(v) return v ~= nil and not HB.secret(v) end
-local function call(fn, ...)
-	if not fn then return false end
-	return pcall(fn, ...)
-end
 
 -- This character's key: its name as the game gives it, the Forever surname included
 -- ("First Last", unique in the region); nil until known. No realm part: WoW Forever
@@ -130,7 +126,7 @@ function HB.ContainerSlots(bag)
 	if B and bag == B.Keyring and GetKeyRingSize then
 		ok, n = pcall(GetKeyRingSize)
 	else
-		ok, n = call(CC().GetContainerNumSlots, bag)
+		ok, n = HB.PCall(CC().GetContainerNumSlots, bag)
 	end
 	if not ok or not readable(n) or type(n) ~= "number" then return nil end
 	return n
@@ -142,7 +138,7 @@ local function readContainer(bag)
 	if not n then return nil end
 	local out = {}
 	for slot = 1, n do
-		local ok2, info = call(CC().GetContainerItemInfo, bag, slot)
+		local ok2, info = HB.PCall(CC().GetContainerItemInfo, bag, slot)
 		if not ok2 then return nil end
 		if info ~= nil then
 			if type(info) ~= "table" or not readable(info.itemID) or not readable(info.stackCount)
@@ -258,10 +254,10 @@ local EQUIPPED_SLOTS = 19
 function scans.equipped(c)
 	local out = {}
 	for slot = 1, EQUIPPED_SLOTS do
-		local ok, id = call(GetInventoryItemID, "player", slot)
+		local ok, id = HB.PCall(GetInventoryItemID, "player", slot)
 		if not ok or HB.secret(id) then return false end
 		if id then
-			local ok2, link = call(GetInventoryItemLink, "player", slot)
+			local ok2, link = HB.PCall(GetInventoryItemLink, "player", slot)
 			if not ok2 or HB.secret(link) then return false end
 			local e = entry(id, 1, link)
 			if not e then return false end
@@ -273,7 +269,7 @@ function scans.equipped(c)
 end
 
 function scans.money(c)
-	local ok, m = call(GetMoney)
+	local ok, m = HB.PCall(GetMoney)
 	if not ok or not readable(m) or type(m) ~= "number" or m < 0 then return false end
 	c.money = math.floor(m)
 	return true
@@ -286,17 +282,17 @@ local ATTACHMENTS = 16
 local mailOpen = false
 function scans.mail(c)
 	if not mailOpen then return false end
-	local ok, shown, total = call(GetInboxNumItems)
+	local ok, shown, total = HB.PCall(GetInboxNumItems)
 	if not ok or not readable(shown) or not readable(total) or type(shown) ~= "number" or type(total) ~= "number" then
 		return false
 	end
 	local items = {}
 	for i = 1, shown do
 		for a = 1, (ATTACHMENTS_MAX_RECEIVE or ATTACHMENTS) do
-			local ok2, _, id, _, count, _, _, isCurrency = call(GetInboxItem, i, a)
+			local ok2, _, id, _, count, _, _, isCurrency = HB.PCall(GetInboxItem, i, a)
 			if not ok2 or HB.secret(id) or HB.secret(count) or HB.secret(isCurrency) then return false end
 			if id and not isCurrency then   -- a currency attachment is not an item
-				local ok3, link = call(GetInboxItemLink, i, a)
+				local ok3, link = HB.PCall(GetInboxItemLink, i, a)
 				local e = entry(id, count, ok3 and not HB.secret(link) and link or nil)
 				if not e then return false end
 				items[#items + 1] = e
@@ -314,7 +310,7 @@ function scans.auctions(c)
 		local okFull, full = pcall(AH.HasFullOwnedAuctionResults)
 		if not okFull or full ~= true then return false end
 	end
-	local ok, list = call(AH and AH.GetOwnedAuctions)
+	local ok, list = HB.PCall(AH and AH.GetOwnedAuctions)
 	if not ok or type(list) ~= "table" then return false end
 	-- only auctions still up: a sold one is no longer the character's
 	local active = Enum and Enum.AuctionStatus and Enum.AuctionStatus.Active or 0

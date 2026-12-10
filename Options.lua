@@ -1156,12 +1156,7 @@ function HB.CreateOptions()
 		HB.OpenOptions()
 	end)
 	outer.open = open
-	if Settings and Settings.RegisterCanvasLayoutCategory then
-		local category = Settings.RegisterCanvasLayoutCategory(outer, outer.name)
-		Settings.RegisterAddOnCategory(category)
-	elseif InterfaceOptions_AddCategory then
-		InterfaceOptions_AddCategory(outer)
-	end
+	Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(outer, outer.name))
 end
 
 -- ---------------------------------------------------------------- quick settings

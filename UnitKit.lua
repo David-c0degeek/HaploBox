@@ -32,11 +32,6 @@ function K.Bar(parent, fg, bg, name)
 	return b
 end
 
--- A game answer that is readable: nil when the call fails or the value is secret.
-local function safe(fn, ...)
-	local ok, v = pcall(fn, ...)
-	if ok and not secret(v) then return v end
-end
 
 -- ---------------------------------------------------------------- painters
 -- Health into a bar and its text: "offline", "dead", the percent, or with deficit the
@@ -52,8 +47,8 @@ function K.PaintHealth(bar, text, u, deficit)
 		text:SetText("")
 		return
 	end
-	if safe(UnitIsConnected, u) == false then text:SetText("|cff999999offline|r") bar:SetValue(0) return end
-	if safe(UnitIsDeadOrGhost, u) then text:SetText("|cffff5555dead|r") bar:SetValue(0) return end
+	if HB.Call(UnitIsConnected, u) == false then text:SetText("|cff999999offline|r") bar:SetValue(0) return end
+	if HB.Call(UnitIsDeadOrGhost, u) then text:SetText("|cffff5555dead|r") bar:SetValue(0) return end
 	local h, m = UnitHealth(u), UnitHealthMax(u)
 	bar:SetMinMaxValues(0, m)
 	bar:SetValue(h)
@@ -133,8 +128,8 @@ end
 function K.PaintValue(text, u, kind, withPercent, prefix)
 	if not u or not UnitExists(u) then text:SetText("") return end
 	if kind == "health" then
-		if safe(UnitIsConnected, u) == false then text:SetText("|cff999999offline|r") return end
-		if safe(UnitIsDeadOrGhost, u) then text:SetText("|cffff5555dead|r") return end
+		if HB.Call(UnitIsConnected, u) == false then text:SetText("|cff999999offline|r") return end
+		if HB.Call(UnitIsDeadOrGhost, u) then text:SetText("|cffff5555dead|r") return end
 	end
 	local s, hasValue
 	if prefix then s, hasValue = prefix, true

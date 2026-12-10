@@ -53,14 +53,9 @@ local function refreshDeathControls()
 	if not controls then return end
 	local popup
 	if HB.db and UnitIsDeadOrGhost("player") and HB.IAmLeader() then   -- the cheap check first
-		for i = 1, STATICPOPUP_NUMDIALOGS or 4 do
-			local candidate = _G["StaticPopup" .. i]
-			if candidate and candidate:IsShown() and not HB.secret(candidate.which)
-				and DEATH_POPUPS[candidate.which] then
-				popup = candidate
-				break
-			end
-		end
+		StaticPopup_ForEachShownDialog(function(candidate)
+			if not popup and not HB.secret(candidate.which) and DEATH_POPUPS[candidate.which] then popup = candidate end
+		end)
 	end
 	if not popup then
 		controls:Hide()

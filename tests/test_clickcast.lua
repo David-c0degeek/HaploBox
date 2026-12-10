@@ -61,10 +61,8 @@ test("a spell binding takes the rows from Clique, then writes the spell", functi
 end)
 
 test("removing the last binding hands the frames back to Clique as they were", function()
-	local reg, log
 	local r = setup({ { button = 2, mods = "shift-", kind = "spell", value = "Renew" } })
 	eq(r.attrs["shift-spell2"], "Renew", "bound on load")
-	reg = getmetatable(ClickCastFrames)
 	HB.RemoveClickBinding(1)
 	eq(r.attrs["shift-type2"], nil, "our type cleared")
 	eq(r.attrs["shift-spell2"], nil, "our spell cleared")
@@ -257,7 +255,7 @@ test("Blizzard's click binding on the same button is named as the winner", funct
 end)
 
 test("a new row made later gets the bindings", function()
-	local r = setup({ { button = 2, mods = "", kind = "spell", value = "Renew" } })
+	setup({ { button = 2, mods = "", kind = "spell", value = "Renew" } })
 	party("Elya", "Nyra", "Brann")
 	HaploBoxTeam.order = { "Haplo", "Elya", "Nyra", "Brann" }
 	fire("GROUP_ROSTER_UPDATE")

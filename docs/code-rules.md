@@ -38,6 +38,7 @@ checks the ones a tool can check; the review checks the rest.
 | Compare names | `HB.Norm(name)` | Core.lua |
 | The item or spell IDs typed in a setting ("123, 456") as a set | `HB.IdSet(text)` | Core.lua, Vendor.lua, Hazards.lua |
 | Is a value one the game hides (secret); a text that is set, not secret and not empty, else nil; a value addons may read (not secret, not a secret table) of a Lua type, or one field of such a table, else nil | `HB.secret(v)`, `HB.Str(v)`, `HB.Readable(v, type)`, `HB.ReadField(t, key, type)` | Core.lua |
+| Call a game function that may be missing, error or answer a secret: its first result, else nil; or pcall's status and results when a nil result must be told from a failed call | `HB.Call(fn, ...)`, `HB.PCall(fn, ...)` | Core.lua |
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |
 | Is this WoW Forever | `HB.IsForever()` | Core.lua |
@@ -119,7 +120,8 @@ Add a row when a new helper is shared by two or more files.
    bindings, test hooks and behaviour tests. The lint checks globals: a game name read for
    the first time goes in `read_globals`; a global write is allowed only in the file that
    owns it (`files[...]`): a SavedVariable, a binding or slash name, or a contract another
-   addon or a template reads.
+   addon or a template reads. The tests are linted too, with every check but the global
+   ones (the stubs set the game's API as globals).
 2. Reuse check: for each new function, say which existing helper was searched for and
    why none fits.
 3. Orphan check: for each removed or renamed thing, search for what used it and remove

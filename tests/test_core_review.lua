@@ -186,7 +186,7 @@ test("one class colour for every view: the game's, then a class-colour addon's, 
 	local savedC, savedCustom = C_ClassColor, CUSTOM_CLASS_COLORS
 	C_ClassColor = nil
 	CUSTOM_CLASS_COLORS = { MAGE = { r = 0.1, g = 0.2, b = 0.3 } }
-	local r, g, b = HB.Style.ClassColor("MAGE")
+	local r = HB.Style.ClassColor("MAGE")
 	eq(r, 0.1, "the addon's table")
 	C_ClassColor = { GetClassColor = function() return { r = 0.5, g = 0.5, b = 0.5 } end }
 	eq((HB.Style.ClassColor("MAGE")), 0.5, "the game's own colour first")
@@ -346,4 +346,33 @@ test("after combat: cancel and re-ask before or during the drain never runs a ke
 	fire("PLAYER_REGEN_ENABLED")
 	eq(table.concat(ran, ","), "x2,a,d,x3,b new", "the re-asks at the next end of combat, in order")
 	geterrorhandler = savedHandler
+end)
+
+test("HB.Call: the first result of a call that works and is readable, else nil", function()
+	login({}, standardTeam("Haplo"))
+	eq(HB.Call(function(a, b) return a + b, "second" end, 1, 2), 3, "the first result only")
+	eq(select("#", HB.Call(function() return 1, 2 end)), 1, "one value")
+	eq(HB.Call(function() return false end), false, "false stays false")
+	eq(HB.Call(nil), nil, "no function")
+	eq(HB.Call("UnitName"), nil, "not a function")
+	eq(HB.Call(function() error("refused") end), nil, "an error")
+	W.secrets = { [7] = true }
+	eq(HB.Call(function() return 7 end), nil, "a secret answer")
+	W.secrets = nil
+end)
+
+test("HB.PCall: pcall's status and results, false when there is no function", function()
+	login({}, standardTeam("Haplo"))
+	local ok, a, b = HB.PCall(function(x) return x, nil end, "v")
+	eq(ok, true) eq(a, "v") eq(b, nil)
+	ok, a = HB.PCall(function() return nil end)
+	eq(ok, true, "a nil result is a call that worked") eq(a, nil)
+	eq(HB.PCall(nil), false, "no function")
+	eq((HB.PCall(function() error("refused") end)), false, "an error")
+end)
+
+test("the Esc > Options > AddOns entry is registered with the game's settings", function()
+	login({}, standardTeam("Haplo"))
+	eq(W.settingsCategory and W.settingsCategory.name, "HaploBox")
+	eq(W.settingsCategory.frame, HaploBoxOptions)
 end)

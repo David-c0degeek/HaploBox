@@ -8,11 +8,6 @@ local secret = HB.secret
 
 local function num(v) return type(v) == "number" and not secret(v) end
 
-local function safeCall(fn, ...)
-	if not fn then return nil end
-	local ok, a, b, c, d, e = pcall(fn, ...)
-	if ok then return a, b, c, d, e end
-end
 
 local function noMouse(f) if f.EnableMouse then f:EnableMouse(false) end return f end
 
@@ -44,9 +39,9 @@ local function updatePrediction(r)
 		source = function() return HB.TeamIncoming(r.name or HB.UnitIdent(u)) end
 	end
 	-- unit state can be restricted too: unknown state shows nothing
-	local connected, dead = safeCall(UnitIsConnected, u), safeCall(UnitIsDeadOrGhost, u)
-	if secret(connected) or secret(dead) or connected == false or dead then return setPrediction(r) end
-	local h, m, incoming = safeCall(UnitHealth, u), safeCall(UnitHealthMax, u), safeCall(source, u)
+	local connected, dead = HB.Call(UnitIsConnected, u), HB.Call(UnitIsDeadOrGhost, u)
+	if connected ~= true or dead ~= false then return setPrediction(r) end
+	local h, m, incoming = HB.Call(UnitHealth, u), HB.Call(UnitHealthMax, u), HB.Call(source, u)
 	if not (num(h) and num(m) and num(incoming)) or m <= 0 or incoming <= 0 then return setPrediction(r) end
 	setPrediction(r, math.min(m, h + incoming), m)
 end

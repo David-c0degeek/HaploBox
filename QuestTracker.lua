@@ -66,18 +66,13 @@ local GREY, GREEN, YELLOW = { 0.6, 0.6, 0.6 }, { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }
 local frame
 local lines = {}   -- pooled line buttons of the list
 
-local function safe(fn, ...)
-	if type(fn) ~= "function" then return nil end
-	local ok, v = pcall(fn, ...)
-	if ok then return v end
-end
 
 -- the watched quest IDs, in the game's order
 local function watched()
 	local out = {}
-	local n = safe(C_QuestLog.GetNumQuestWatches)
+	local n = HB.Call(C_QuestLog.GetNumQuestWatches)
 	for i = 1, type(n) == "number" and n or 0 do
-		local id = safe(C_QuestLog.GetQuestIDForQuestWatchIndex, i)
+		local id = HB.Call(C_QuestLog.GetQuestIDForQuestWatchIndex, i)
 		if type(id) == "number" and id > 0 then out[#out + 1] = id end
 	end
 	return out
@@ -102,9 +97,9 @@ local function onLineClick(self, button)
 	if not id then return end
 	if button == "RightButton" then
 		if InCombatLockdown() then HB.print("the quest log cannot open in combat: right click again after combat") return end
-		safe(QuestMapFrame_OpenToQuestDetails, id)
+		HB.Call(QuestMapFrame_OpenToQuestDetails, id)
 	else
-		safe(C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID, id)
+		HB.Call(C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID, id)
 	end
 end
 
@@ -155,10 +150,10 @@ local function draw()
 	local reports = HB.GetModule("teamquests")
 	local team = reports and reports.enabled and HB.TeamMembersInGroup("any") or {}
 	for _, id in ipairs(ids) do
-		local title = safe(C_QuestLog.GetTitleForQuestID, id) or ("quest " .. id)
-		local done = safe(C_QuestLog.IsComplete, id) == true
+		local title = HB.Call(C_QuestLog.GetTitleForQuestID, id) or ("quest " .. id)
+		local done = HB.Call(C_QuestLog.IsComplete, id) == true
 		add(title .. (done and " (done)" or ""), done and GREEN or YELLOW, id)
-		local objs = safe(C_QuestLog.GetQuestObjectives, id)
+		local objs = HB.Call(C_QuestLog.GetQuestObjectives, id)
 		for _, o in ipairs(type(objs) == "table" and objs or {}) do
 			if type(o) == "table" then
 				local text = HB.Str(o.text) or ((o.numFulfilled or 0) .. "/" .. (o.numRequired or 0))

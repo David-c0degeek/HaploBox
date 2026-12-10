@@ -59,10 +59,9 @@ end)
 test("edits are checked: names twice, someone no longer in the group, the size of one message", function()
 	party("Elya", "Nyra", "Mallory")
 	login({}, standardTeam("Haplo"))
-	local ok, why = HB.EditTeam("add", "elya")
-	eq(ok, false, "already in the team (any case)")
+	eq((HB.EditTeam("add", "elya")), false, "already in the team (any case)")
 	W.units.party3 = nil
-	ok, why = HB.EditTeam("add", "Mallory")
+	local ok, why = HB.EditTeam("add", "Mallory")
 	eq(ok, false, "Mallory left before the confirming click")
 	eq(why, "not in your group now", why)
 	HaploBoxTeam.order = { "Haplo" }

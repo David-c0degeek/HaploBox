@@ -99,6 +99,21 @@ function HB.ReadField(t, key, kind)
 	return t and readable(t[key], kind)
 end
 
+-- fn's first result when fn is a function that runs without an error and that result is
+-- not secret; else nil
+function HB.Call(fn, ...)
+	if type(fn) ~= "function" then return nil end
+	local ok, v = pcall(fn, ...)
+	if ok and not secret(v) then return v end
+end
+
+-- pcall(fn, ...) when fn is a function, else false: for a caller that tells a failed
+-- call from a nil result
+function HB.PCall(fn, ...)
+	if type(fn) ~= "function" then return false end
+	return pcall(fn, ...)
+end
+
 -- the numbers in a text ("123, 456") as a set { [123] = true, [456] = true }
 function HB.IdSet(s)
 	local out = {}

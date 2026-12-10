@@ -9,8 +9,9 @@ local FIRA_BOLD = "Interface\\AddOns\\HaploBox\\Media\\Fonts\\FiraSans-Bold.ttf"
 test("colour tokens, unknown tokens and the teal accent", function()
 	login({}, standardTeam("Haplo"))
 	S = HB.Style
-	local r, g, b, a = S.Color("health")
+	local r, _, _, a = S.Color("health")
 	eq(r, 0.98, "health red") eq(a, 1, "alpha defaults to 1")
+	local g, b
 	r, g, b = S.Color("no such token")
 	eq(r + g + b, 3, "unknown token falls back to white text")
 	r, g, b = S.Color("accent")
@@ -20,7 +21,7 @@ end)
 test("class accent: this character's class colour, teal when the class is unknown or secret", function()
 	login({ styleAccent = "class" }, standardTeam("Haplo"))
 	S = HB.Style
-	local r, g, b = S.Color("accent")
+	local r, _, b = S.Color("accent")
 	near(r, 0.25, "mage r") near(b, 0.92, "mage b")
 	W.secrets = { MAGE = true }
 	r = S.Color("accent")

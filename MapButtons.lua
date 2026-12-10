@@ -45,13 +45,13 @@ local function ignored(name)
 end
 
 -- a frame HaploBox may move out of combat: never a protected one
-local function safe(f)
+local function unprotected(f)
 	return not (f.IsProtected and f:IsProtected())
 end
 
 -- a button another addon put on the minimap
 local function candidate(f)
-	if known[f] or f == bag or not safe(f) then return false end
+	if known[f] or f == bag or not unprotected(f) then return false end
 	local name = f.GetName and f:GetName()
 	if type(name) ~= "string" or ignored(name) then return false end
 	if not (f.GetObjectType and f:GetObjectType() == "Button") then return false end
@@ -75,7 +75,7 @@ local function collect()
 	if lib and lib.GetButtonList then
 		for _, name in ipairs(lib:GetButtonList()) do
 			local f = lib:GetMinimapButton(name)
-			if f and not known[f] and safe(f) then take(f) end
+			if f and not known[f] and unprotected(f) then take(f) end
 		end
 	end
 	local ok, children = pcall(function() return { Minimap:GetChildren() } end)

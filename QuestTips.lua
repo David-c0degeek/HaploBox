@@ -15,11 +15,6 @@ local T = HB.QuestTargets
 local readable, readField = HB.Readable, HB.ReadField
 local index = { npc = {}, object = {}, item = {}, names = {}, maps = {} }
 
-local function safe(fn, ...)
-	if type(fn) ~= "function" then return nil end
-	local ok, v = pcall(fn, ...)
-	if ok then return v end
-end
 
 -- ---------------------------------------------------------------- index
 -- built from the open quests' targets after each change, never in a tooltip
@@ -120,7 +115,7 @@ local function onUnit(tip, data)
 	if guid == nil and tip.GetUnit then
 		local ok, _, unit = pcall(tip.GetUnit, tip)
 		unit = ok and readable(unit, "string")
-		guid = unit and readable(safe(UnitGUID, unit), "string") or false
+		guid = unit and readable(HB.Call(UnitGUID, unit), "string") or false
 	end
 	local id = guid and idFromGUID(guid, NPC_GUIDS)
 	if id then addLines(tip, index.npc[id], namedByGame(data)) end
@@ -132,7 +127,7 @@ local function objectByName(data)
 	local first = readField(data, "lines", "table")
 	local title = first and readField(first[1], "leftText", "string")
 	if not title or title == "" then return nil end
-	local map = readable(safe(C_Map.GetBestMapForUnit, "player"), "number")
+	local map = readable(HB.Call(C_Map.GetBestMapForUnit, "player"), "number")
 	local found
 	for _, id in ipairs(index.names[title] or {}) do
 		if map and index.maps[id] and index.maps[id][map] then
@@ -147,7 +142,7 @@ end
 local function onObject(tip, data)
 	if not (M.enabled and tip == GameTooltip) then return end
 	data = readable(data, "table")
-	local primary = readable(safe(tip.GetPrimaryTooltipData, tip), "table")
+	local primary = readable(HB.Call(tip.GetPrimaryTooltipData, tip), "table")
 	if not (data and primary and data == primary) then return end
 	local guid = dataGUID(data)
 	if guid == false then return end

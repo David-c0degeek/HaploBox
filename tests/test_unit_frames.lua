@@ -208,7 +208,7 @@ test("a parked frame whose redraw parks other frames does not break the parking 
 	start()
 	W.combat = true
 	local later, made = {}, 0
-	for i = 1, 30 do
+	for _ = 1, 30 do
 		HB.Kit.ParkBlizzard(CreateFrame("Frame", nil, UIParent), function() return true end, function()
 			made = made + 1
 			local g = CreateFrame("Frame", nil, UIParent)

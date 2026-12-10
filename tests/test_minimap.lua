@@ -466,7 +466,7 @@ test("the info row: a value that needs another line in combat waits, inside the 
 	local after = rowFits("after combat")
 	eq(after > lines, true, "another line after combat")
 	eq(HaploBoxMinimap.height, 200 + after * 18, "the frame holds it")
-	local l, b = HB.Unlock.RectOf(HaploBoxMinimap)
+	local _, b = HB.Unlock.RectOf(HaploBoxMinimap)
 	eq(b >= 0, true, "still on screen at the bottom: " .. b)
 	eq(HB.layout.minimapPos[2], 300, "the saved corner kept")
 	UIParent.width, UIParent.height = width, height

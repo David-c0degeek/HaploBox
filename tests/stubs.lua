@@ -183,6 +183,17 @@ function AcceptResurrect() W.resurrected = (W.resurrected or 0) + 1 end
 function RetrieveCorpse() W.retrieved = (W.retrieved or 0) + 1 end
 function GetCorpseRecoveryDelay() return W.corpseDelay or 0 end
 function StaticPopup_Visible(which) return W.deathPopup == which end
+-- the shown dialogs among the StaticPopupN frames a test makes
+function StaticPopup_ForEachShownDialog(fn)
+	for i = 1, 10 do
+		local d = _G["StaticPopup" .. i]
+		if d and d:IsShown() then fn(d) end
+	end
+end
+Settings = {
+	RegisterCanvasLayoutCategory = function(frame, name) return { frame = frame, name = name } end,
+	RegisterAddOnCategory = function(category) W.settingsCategory = category end,
+}
 function UnitHealth(u) return W.health and W.health[u] or 50 end
 function UnitHealthMax() return 100 end
 function UnitPower(u, kind)
@@ -595,7 +606,6 @@ local frameMethods = {
 	SetParent = function(self, p) self.parentFrame = p end,
 	UnregisterAllEvents = function(self) self.events = {} self.allEventsOff = true end,
 	SetTexCoord = function(self, ...) self.texCoord = { ... } end,
-	GetFrameRef = function(self, k) return self.attrs and self.attrs["frameref-" .. k] end,
 }
 local events = {}
 local newFrame
@@ -655,7 +665,7 @@ function GetVehicleBarIndex() return 12 end
 function GetOverrideBarIndex() return 14 end
 function GetTempShapeshiftBarIndex() return 13 end
 function GetBindingKey(name) return unpack((W.bindings or {})[name] or {}) end
-function SetOverrideBindingClick(owner, prio, key, button, mouse)
+function SetOverrideBindingClick(owner, _, key, button, mouse)
 	if W.combat then error("override binding in combat") end
 	W.overrides = W.overrides or {}
 	W.overrides[key] = { owner = owner, button = button, mouse = mouse }

@@ -114,7 +114,7 @@ test("the search finds items by name, and a name that loads later appears", func
 	w.input:SetText("wool")
 	advance(1)
 	eq(#W.itemRequests > 0, true, "names asked for")
-	assert(not (w.rows[2] and w.rows[2]:IsShown()) and not (w.rows[1].id == 2592), "not shown yet")
+	assert(not (w.rows[2] and w.rows[2]:IsShown()) and w.rows[1].id ~= 2592, "not shown yet")
 	W.itemInfo[2592] = { "Wool Cloth", 1, 132911 }
 	fire("ITEM_DATA_LOAD_RESULT", 2592, true)
 	advance(1)

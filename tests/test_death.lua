@@ -160,3 +160,23 @@ test("Release team and Rezz team are HaploBox kit buttons that keep their toolti
 	controls.release.scripts.OnClick()
 	eq(#sentMatching("^D|release$"), 1, "the click still sends the team release")
 end)
+
+test("the death buttons find a death popup in any shown dialog, the first one first", function()
+	party("Elya")
+	login({}, standardTeam("Haplo"))
+	local controls = HaploBoxDeathControls
+	W.dead = true
+	StaticPopup2 = CreateFrame("Frame")
+	StaticPopup2.which = "PARTY_INVITE"
+	StaticPopup6 = CreateFrame("Frame")
+	StaticPopup6.which = "DEATH"
+	StaticPopup7 = CreateFrame("Frame")
+	StaticPopup7.which = "RECOVER_CORPSE"
+	HB.Test.RefreshDeathControls()
+	eq(controls:IsShown(), true, "a dialog past the fourth")
+	eq(controls.point[2], StaticPopup6, "the first death popup")
+	StaticPopup6:Hide()
+	HB.Test.RefreshDeathControls()
+	eq(controls.point[2], StaticPopup7, "the next once it closes")
+	StaticPopup2, StaticPopup6, StaticPopup7 = nil, nil, nil
+end)

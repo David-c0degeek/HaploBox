@@ -3,8 +3,8 @@
 Usage: python tests/run.py
 Needs Python 3 and lupa (pip install lupa), which embeds a real Lua 5.1, the
 dialect WoW clients run. Three stages:
-  0. Lint: luacheck (settings in .luacheckrc) over every Lua file in the TOC; any
-     warning fails. luacheck is found through the LUACHECK variable, then PATH,
+  0. Lint: luacheck (settings in .luacheckrc) over every Lua file in the TOC and
+     every Lua file under tests/; any warning fails. luacheck is found through the LUACHECK variable, then PATH,
      then %LOCALAPPDATA%/Programs/luacheck/luacheck.exe. Set HAPLOBOX_SKIP_LINT=1
      to skip it (the skip is printed).
   1. Syntax: every Lua file in the TOC must compile under Lua 5.1, and every
@@ -58,7 +58,8 @@ def lint():
               "(https://github.com/lunarmodules/luacheck/releases) and put it on PATH or in LUACHECK, "
               "or set HAPLOBOX_SKIP_LINT=1 to skip")
         return 1
-    files = [str(p.relative_to(ROOT)) for p in addon_files()]
+    tests = sorted((ROOT / "tests").rglob("*.lua"))
+    files = [str(p.relative_to(ROOT)) for p in addon_files() + tests]
     try:
         run = subprocess.run([exe, "--config", str(ROOT / ".luacheckrc"), "--codes", "--no-color",
                               "--formatter", "plain", "--", *files],

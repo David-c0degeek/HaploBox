@@ -81,9 +81,9 @@ test("anything required missing, unreadable or secret leaves the window as the g
 	login({})
 	local cases = {
 		["no background"] = function(f) f.Bg = nil end,
-		["a secret alpha"] = function(f) W.secrets = { [0.8] = true } end,
+		["a secret alpha"] = function() W.secrets = { [0.8] = true } end,
 		["secret aspects"] = function(f) f.HasAnySecretAspect = function() return true end end,
-		["a secret answer"] = function(f) W.secrets = { [false] = true } end,
+		["a secret answer"] = function() W.secrets = { [false] = true } end,
 		["the check errors"] = function(f) f.HasAnySecretAspect = function() error("refused") end end,
 		["no check"] = function(f) f.HasAnySecretAspect = nil end,
 	}

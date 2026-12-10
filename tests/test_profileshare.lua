@@ -367,7 +367,7 @@ test("a big batch to two toons at the real sending pace arrives whole after more
 	assert(HB.Test.ProfileTransfer(), "sent")
 	local n = #HB.Test.ProfileTransfer().pieces
 	assert(n * 2 > 70, "more than a minute of sending: " .. n)
-	local seen, t = {}, 0
+	local t = 0
 	while t < 400 and (#sends("Haplo") < n or #sends("Nyra") < n) do
 		advance(1)
 		t = t + 1

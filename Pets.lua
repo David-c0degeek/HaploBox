@@ -36,11 +36,6 @@ local CALL_PET, SUMMON_IMP = 883, 688
 -- Demonic Sacrifice buffs: the warlock gave up the demon for them
 local SACRIFICE = { [18789] = true, [18790] = true, [18791] = true, [18792] = true, [35701] = true }
 
-local function safe(fn, ...)
-	if not fn then return nil end
-	local ok, a, b = pcall(fn, ...)
-	if ok and not secret(a) then return a, b end
-end
 
 local function knows(id) return HB.SpellKnown(id, "book") end
 
@@ -70,7 +65,7 @@ end
 
 local function happiness()
 	local get = C_PetInfo and C_PetInfo.GetPetHappiness
-	local h = safe(get)
+	local h = HB.Call(get)
 	if type(h) == "number" and h >= 1 and h <= 3 and h == math.floor(h) then return h end
 end
 
@@ -91,7 +86,7 @@ local function petState()
 		if class == "WARLOCK" and sacrificed() ~= false then return nil end
 		return NONE
 	end
-	if safe(UnitIsDead or UnitIsDeadOrGhost, "pet") == true then return DEAD end
+	if HB.Call(UnitIsDead or UnitIsDeadOrGhost, "pet") == true then return DEAD end
 	if class == "HUNTER" then return happiness() or OUT end
 	return OUT
 end
@@ -201,7 +196,7 @@ end
 local function onlineMembers()
 	local out, seen = {}, {}
 	local function add(u)
-		if not UnitExists(u) or safe(UnitIsConnected, u) == false then return end
+		if not UnitExists(u) or HB.Call(UnitIsConnected, u) == false then return end
 		local n = HB.UnitIdent(u)
 		local key = type(n) == "string" and not secret(n) and HB.Norm(n)
 		if key and not seen[key] and HB.IsTeamName(n) then

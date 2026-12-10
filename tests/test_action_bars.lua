@@ -734,7 +734,6 @@ test("a macro shows its name on the button, as the game's buttons do", function(
 end)
 
 -- the game's quick keybind mode: each button names the game's command for its keys
-local function hover(b) for _, fn in ipairs((b.hooks or {}).OnEnter or {}) do fn(b) end end
 local function keybindMode(on)
 	W.quickKeybind = on
 	fireRegistry(on and "QuickKeybindFrame.QuickKeybindModeEnabled" or "QuickKeybindFrame.QuickKeybindModeDisabled")
@@ -746,10 +745,10 @@ test("quick keybind mode binds the game's command of the hovered button", functi
 	eq(btn("bottomleft", 3).commandName, "MULTIACTIONBAR1BUTTON3", "a fixed bar: its game bar's keys")
 	eq(btn("stance", 2).commandName, "SHAPESHIFTBUTTON2", "stance bar")
 	eq(btn("pet", 4).commandName, "BONUSACTIONBUTTON4", "pet bar")
-	hover(btn("main", 1))
+	hover(btn("main", 1), true)
 	eq(W.keybindCommand, nil, "outside the mode a hover selects nothing")
 	keybindMode(true)
-	hover(btn("bottomleft", 3))
+	hover(btn("bottomleft", 3), true)
 	eq(W.keybindCommand, "MULTIACTIONBAR1BUTTON3", "a hover in the mode selects the command")
 	btn("main", 1).scripts.PreClick(btn("main", 1), "Button4", true)
 	eq(W.keybindButton, "Button4", "a mouse button is passed on to bind")

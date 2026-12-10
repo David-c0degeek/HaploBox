@@ -59,7 +59,7 @@ read_globals = {
 	"GetTradePlayerItemLink", "GetTradeTargetItemInfo", "GetTrainerServiceCost",
 	"GetTrainerServiceInfo", "GetTrainerServiceSkillReq", "GetTrainerServiceTypeFilter",
 	"GetUnitName", "GetXPExhaustion", "HaploBoxPartyFrame", "HaploBoxSettings", "HasNoReleaseAura",
-	"HideUIPanel", "hooksecurefunc", "InCombatLockdown", "InterfaceOptions_AddCategory",
+	"HideUIPanel", "hooksecurefunc", "InCombatLockdown",
 	"INTERRUPTED", "IsAltKeyDown", "IsBagOpen", "IsControlKeyDown", "IsEncounterSuppressingRelease",
 	"IsFalling", "IsIndoors", "IsInGroup", "IsInInstance", "IsInRaid", "IsModifiedClick",
 	"IsOutOfBounds", "IsPlayerAtEffectiveMaxLevel", "IsQuestCompletable", "IsResting",
@@ -82,7 +82,7 @@ read_globals = {
 	"SetLFGRoles", "SetLootMethod", "SetOverrideBindingClick", "SetPortraitTexture",
 	"SetRaidTargetIconTexture", "Settings", "SettingsPanel", "SharedTooltip_SetBackdropStyle",
 	"ShowUIPanel", "SlashCmdList", "SOUNDKIT", "SpellIsTargeting", "SpellStopTargeting",
-	"STANDARD_TEXT_FONT", "StaticPopup_FindVisible", "StaticPopup_Hide", "STATICPOPUP_NUMDIALOGS",
+	"STANDARD_TEXT_FONT", "StaticPopup_FindVisible", "StaticPopup_ForEachShownDialog", "StaticPopup_Hide",
 	"StaticPopup_Visible", "StaticPopupSpecial_Hide", "strsplit", "TakeTaxiNode", "TargetFrame",
 	"TAXI_CANCEL", "TAXI_CANCEL_DESCRIPTION", "TaxiGetNodeSlot", "TaxiNodeGetType", "TaxiNodeName",
 	"TaxiRequestEarlyLanding", "time", "TimeManager_Toggle", "ToggleAllBags", "ToggleBag",
@@ -115,3 +115,6 @@ files["QuestPins.lua"] = { globals = { "HaploBoxQuestMapPinMixin" } }
 files["Team.lua"] = { globals = { "HaploBoxTeam.roles", "HaploBoxTeam.order", "HaploBoxTeam.sentWire" } }
 files["Training.lua"] = { globals = { "HaploBoxCharDB.trainers" } }
 files["UnitKit.lua"] = { globals = { "ClickCastFrames" } }
+-- the tests: the stubs set the game's API as globals that every test file reads, so the
+-- global checks are off there; every other check applies
+files["tests"] = { ignore = { "11", "12", "13", "14" } }

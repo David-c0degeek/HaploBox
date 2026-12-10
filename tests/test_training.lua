@@ -357,8 +357,8 @@ test("a toon's stats carry its counts; bag changes do not work them out again", 
 	eq(recipes, "0", "no recipes")
 	eq(cost, "600", "their cost")
 	local reads = 0
-	local spells = HB.Training.Spells
-	HB.Training.Spells = function(...) reads = reads + 1 return spells(...) end
+	local original = HB.Training.Spells
+	HB.Training.Spells = function(...) reads = reads + 1 return original(...) end
 	fire("BAG_UPDATE", 0)
 	advance(2)
 	eq(reads, 0, "a bag change reads no spell table")

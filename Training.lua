@@ -56,14 +56,10 @@ local recount   -- the team counts, worked out again (below)
 local session = 0   -- grows when a trainer window opens or closes; 0 is never open
 local open = false
 
-local function safe(fn, ...)
-	if type(fn) ~= "function" then return nil end
-	return pcall(fn, ...)
-end
 
 -- the GUID of the trainer we talk to and its NPC ID, or nil
 local function trainer()
-	local ok, guid = safe(UnitGUID, "npc")
+	local ok, guid = HB.PCall(UnitGUID, "npc")
 	guid = ok and HB.Readable(guid, "string")
 	if not guid then return nil end
 	local kind, _, _, _, _, id = strsplit("-", guid)
@@ -72,7 +68,7 @@ local function trainer()
 end
 
 local function tradeskills()
-	local ok, kind = safe(C_Trainer and C_Trainer.GetTrainerType)
+	local ok, kind = HB.PCall(C_Trainer and C_Trainer.GetTrainerType)
 	return ok and Enum and Enum.TrainerType and HB.Readable(kind, "number") == Enum.TrainerType.Tradeskills
 end
 
@@ -87,9 +83,9 @@ end
 -- one service as { name, sub, kind, level, cost, skill, rank }, or nil when a part of it
 -- cannot be read (a call that fails, or a value the game hides)
 local function service(i)
-	local ok, name, kind, _, level, sub = safe(GetTrainerServiceInfo, i)
-	local okC, cost = safe(GetTrainerServiceCost, i)
-	local okS, skill, rank = safe(GetTrainerServiceSkillReq, i)
+	local ok, name, kind, _, level, sub = HB.PCall(GetTrainerServiceInfo, i)
+	local okC, cost = HB.PCall(GetTrainerServiceCost, i)
+	local okS, skill, rank = HB.PCall(GetTrainerServiceSkillReq, i)
 	if not (ok and okC and okS) then return nil end
 	local s = { name = HB.Readable(name, "string"), kind = HB.Readable(kind, "string"), cost = HB.Readable(cost, "number") }
 	if not (s.name and s.kind and s.cost) then return nil end
@@ -108,11 +104,11 @@ local function record(asked, guid, id)
 	if not (M.enabled and open and session == asked and tradeskills() and trainer() == guid) then return end
 	local complete = true
 	for _, f in ipairs(FILTERS) do
-		local ok, on = safe(GetTrainerServiceTypeFilter, f)
+		local ok, on = HB.PCall(GetTrainerServiceTypeFilter, f)
 		if not (ok and HB.Readable(on, "boolean")) then complete = false end
 	end
 	local services = {}
-	local ok, n = safe(GetNumTrainerServices)
+	local ok, n = HB.PCall(GetNumTrainerServices)
 	n = ok and HB.Readable(n, "number") or 0
 	for i = 1, n do
 		local s = service(i)
@@ -121,7 +117,7 @@ local function record(asked, guid, id)
 	if #services == 0 then complete = false end
 	HaploBoxCharDB.trainers = HaploBoxCharDB.trainers or {}
 	local t = HaploBoxCharDB.trainers[id] or {}
-	local okN, name = safe(UnitName, "npc")
+	local okN, name = HB.PCall(UnitName, "npc")
 	t.name = okN and HB.Readable(name, "string") or t.name
 	local seen = { at = GetServerTime(), services = services }
 	if complete then
@@ -172,7 +168,7 @@ local function knownIn(groups)
 end
 
 local function spellRow(s)
-	local ok, sub = safe(C_Spell and C_Spell.GetSpellSubtext, s.id)
+	local ok, sub = HB.PCall(C_Spell and C_Spell.GetSpellSubtext, s.id)
 	return { id = s.id, cost = s.cost, name = HB.SpellName(s.id) or ("spell " .. s.id),
 		rank = ok and HB.Readable(sub, "string") or nil }
 end

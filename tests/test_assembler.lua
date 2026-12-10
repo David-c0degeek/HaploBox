@@ -7,7 +7,7 @@ local function asHaplo()
 	UIParent:SetSize(2000, 1000)
 end
 -- a real batch from Elya, split as the sender splits it, as whisper messages
-local function realBatch(id)
+local function realBatch()
 	W.me = "Elya"
 	party("Haplo", "Nyra")
 	UIParent:SetSize(1000, 800)

@@ -5,7 +5,7 @@
 test("a burst stays within the allowance and the rest goes out later", function()
 	party("Elya")
 	login({}, standardTeam("Haplo"))
-	for i = 1, 12 do addon("Elya", "R|dps|Elya") SlashCmdList.HAPLOBOX("role tank") end
+	for _ = 1, 12 do addon("Elya", "R|dps|Elya") SlashCmdList.HAPLOBOX("role tank") end
 	assert(#W.sent <= 8, "burst sent " .. #W.sent)
 	advance(10)
 	eq(#sentMatching("^R|"), 12, "all role messages sent in the end")

@@ -797,7 +797,7 @@ local function canvas(mapID)
 			pin:SetScript("OnEnter", pin.OnMouseEnter)
 			pin:SetScript("OnLeave", pin.OnMouseLeave)
 		end
-		function pin:SetPosition(x, y) self.x, self.y = x, y end
+		pin.SetPosition = function(p, x, y) p.x, p.y = x, y end
 		self.pins[#self.pins + 1] = pin
 		return pin
 	end
@@ -1093,17 +1093,17 @@ end)
 test("a world map pin's tooltip closes when its pins are redrawn or the map pins switched off; another tooltip stays", function()
 	start({ questPinWorldMap = true }, { before = function() WorldMapFrame = canvas() end })
 	local map = WorldMapFrame
-	local function hover(look)
+	local function hoverLook(look)
 		for _, p in ipairs(map.pins) do
 			if p.questPoint.look == look then p.scripts.OnEnter(p) return p end
 		end
 	end
-	hover("slay")
+	hoverLook("slay")
 	eq(GameTooltip:IsShown(), true, "shown")
 	W.wolves.finished = true
 	changed()
 	eq(GameTooltip:IsShown(), false, "redrawn with other points: closed")
-	hover("object")
+	hoverLook("object")
 	eq(GameTooltip:IsShown(), true, "shown again")
 	HB.SetOption("questPinWorldMap", false)
 	eq(GameTooltip:IsShown(), false, "the pins switched off: closed")
@@ -1112,7 +1112,7 @@ test("a world map pin's tooltip closes when its pins are redrawn or the map pins
 	GameTooltip:Show()
 	map:Refresh()
 	eq(GameTooltip:IsShown() and GameTooltip:GetOwner() == UIParent, true, "another frame's tooltip stays")
-	local pin = hover("object")
+	local pin = hoverLook("object")
 	GameTooltip:SetOwner(UIParent)
 	GameTooltip:Show()
 	pin.scripts.OnLeave(pin)

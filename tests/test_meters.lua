@@ -18,7 +18,7 @@ end
 local function meter(byType)
 	C_DamageMeter = {
 		IsDamageMeterAvailable = function() return true end,
-		GetCombatSessionFromType = function(seg, t)
+		GetCombatSessionFromType = function(_, t)
 			local list = byType[t]
 			if list == nil then return nil end
 			return { combatSources = list }
@@ -61,7 +61,7 @@ end)
 local function threatWorld(statuses)
 	W.units.party1target = "Boar"
 	W.units.target = "Boar"
-	UnitDetailedThreatSituation = function(u, mob)
+	UnitDetailedThreatSituation = function(u)
 		local s = statuses[u]
 		if not s then return nil end
 		return s[1], s[2], s[3]
