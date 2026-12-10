@@ -17,6 +17,10 @@ local GAME_TYPE = { creature = "monster", killcredit = "monster", object = "obje
 local cache = {}     -- questID -> { questID, records, turnIns, to, ready }, read from cacheLib
 local cacheLib
 local quests = {}    -- the log now: { questID, complete, records, turnIns }
+local inLog = {}     -- every quest ID in the log now, QuestieDB's or not
+local givers = {}        -- { questID, title, level, places } of quests this toon can take
+local giversStale = true -- worked out again on the next T.Givers
+local turnedIn = {}      -- quests turned in this session (the game may flag them a moment later)
 local users = {}
 local frame
 
@@ -115,13 +119,15 @@ local function update()
 	local lib = rawget(_G, "LibQuestieDB")
 	if lib ~= cacheLib then
 		cache, spawns, cacheLib = {}, {}, lib
+		giversStale = true
 	end
-	local now, seen = {}, {}
+	local now, seen, logged = {}, {}, {}
 	local n = safe(C_QuestLog.GetNumQuestLogEntries)
 	for i = 1, type(n) == "number" and n or 0 do
 		local info = HB.Readable(safe(C_QuestLog.GetInfo, i), "table")
 		local header = info and info.isHeader
 		local id = info and not HB.secret(header) and not header and HB.ReadField(info, "questID", "number")
+		if id and id > 0 then logged[id] = true end
 		local done = id and HB.Readable(safe(C_QuestLog.IsComplete, id), "boolean")
 		if id and id > 0 and done ~= nil and not seen[id] then
 			seen[id] = true
@@ -135,11 +141,89 @@ local function update()
 		end
 	end
 	for id in pairs(cache) do if not seen[id] then cache[id] = nil end end
-	quests = now
+	quests, inLog = now, logged
 	for _, fn in ipairs(users) do
 		local ok, err = pcall(fn)
 		if not ok then HB.debug("quest targets: " .. tostring(err)) end
 	end
+end
+
+-- ---------------------------------------------------------------- quests to take
+
+local function bit(mask, b) return math.floor(mask / b) % 2 == 1 end
+local NEEDS_EVENT = 2    -- specialFlags: a seasonal event quest
+
+-- whether a quest was turned in: true, false, or nil when the game does not say
+local function doneState(id)
+	if id == 0 then return false end
+	if turnedIn[id] then return true end
+	return HB.Readable(safe(C_QuestLog.IsQuestFlaggedCompleted, id), "boolean")
+end
+local function done(id) return doneState(id) == true end
+-- done, or not known: a gate that closes on done stays closed then
+local function maybeDone(id) return doneState(id) ~= false end
+
+-- the character as the quest checks see it; nil when a part is not known
+local function me()
+	local level = HB.Readable(safe(UnitLevel, "player"), "number")
+	local raceID = select(3, UnitRace("player"))
+	local classID = select(3, UnitClass("player"))
+	local race = HB.QuestDB.RaceMask(raceID)
+	if not (level and race and type(classID) == "number") then return nil end
+	return { level = level, race = race, class = 2 ^ (classID - 1),
+		trivial = HB.Readable(safe(UnitQuestTrivialLevelRange, "player"), "number") }
+end
+
+local function basicsAllow(b, c)
+	if b.requiredLevel > c.level then return false end
+	if b.requiredMaxLevel ~= 0 and c.level > b.requiredMaxLevel then return false end
+	if c.trivial and b.questLevel > 0 and b.questLevel < c.level - c.trivial then return false end
+	if b.requiredRaces ~= 0 and not bit(b.requiredRaces, c.race) then return false end
+	if b.requiredClasses ~= 0 and not bit(b.requiredClasses, c.class) then return false end
+	return true
+end
+
+local function gatesAllow(g, active)
+	local function on(id) return id ~= 0 and active[id] == true end
+	if g.unchecked or bit(g.specialFlags, NEEDS_EVENT) then return false end
+	for _, id in ipairs(g.all) do if not done(id) then return false end end
+	if #g.any > 0 then
+		local one = false
+		for _, id in ipairs(g.any) do if done(id) then one = true break end end
+		if not one then return false end
+	end
+	for _, id in ipairs(g.exclusiveTo) do if maybeDone(id) or on(id) then return false end end
+	if g.availableStartingWith ~= 0 and not (on(g.availableStartingWith) or done(g.availableStartingWith)) then return false end
+	if maybeDone(g.availableUntilCompleted) or on(g.disabledByQuest) then return false end
+	if on(g.nextQuestInChain) or maybeDone(g.nextQuestInChain) then return false end
+	if g.parentQuest ~= 0 and not on(g.parentQuest) then return false end
+	if on(g.breadcrumbForQuestId) or maybeDone(g.breadcrumbForQuestId) then return false end
+	return true
+end
+
+-- every quest QuestieDB knows that this toon can take now, with its givers' places
+local function workOutGivers()
+	local Q = HB.QuestDB
+	local out = {}
+	local c, ids = me(), Q.QuestIDs()
+	if c and ids then
+		local active = inLog
+		for _, id in ipairs(ids) do
+			if HB.QuestDB.IsID(id) and not active[id] and doneState(id) == false then
+				local b = Q.Basics(id)
+				local g = b and basicsAllow(b, c) and Q.Gates(id)
+				local by = g and gatesAllow(g, active) and Q.Givers(id)
+				if by then
+					local places = placesFor(by.npcs, by.objects, {})
+					if #places > 0 then
+						local level = b.questLevel > 0 and b.questLevel or b.requiredLevel
+						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = level, places = places }
+					end
+				end
+			end
+		end
+	end
+	givers, giversStale = out, false
 end
 
 local pending = false
@@ -158,8 +242,15 @@ function T.Use(fn)
 	users[#users + 1] = fn
 	if frame then return end
 	frame = CreateFrame("Frame")
-	for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED" }) do frame:RegisterEvent(e) end
-	frame:SetScript("OnEvent", changed)
+	for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP" }) do
+		frame:RegisterEvent(e)
+	end
+	frame:SetScript("OnEvent", function(_, event, questID)
+		if event == "QUEST_TURNED_IN" and HB.QuestDB.IsID(questID) then turnedIn[questID] = true end
+		-- what can be taken changes only with these; a log update alone (progress) keeps it
+		if event ~= "QUEST_LOG_UPDATE" then giversStale = true end
+		changed()
+	end)
 	changed()
 end
 
@@ -167,6 +258,15 @@ end
 -- A record: { questID, entry, name, npcs, objects, items, names (object ID -> name),
 -- places ({ map, x, y, kind, id }) }; turnIns: places.
 function T.Quests() return quests end
+
+-- The quests this toon can take now (QuestieDB's level, race, class and quest gates; a
+-- quest with a gate not checked here, or not known, is left out), each with its title,
+-- level and givers' places ({ map, x, y, kind, id }). Worked out again only after a
+-- quest is taken, dropped or turned in, a level up or another QuestieDB.
+function T.Givers()
+	if giversStale then workOutGivers() end
+	return givers
+end
 
 -- the row's text names it: the name alone, "name: count" or "name slain: count" (the
 -- game's forms); a longer name that starts the same ("Young Wolfhound") never fits

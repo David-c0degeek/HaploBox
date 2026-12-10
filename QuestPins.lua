@@ -1,6 +1,6 @@
 -- Quest pins on the minimap and, switched on, the world map: where the quests in the
--- log need you (their mobs, objects, item drops and places) and, once a quest is
--- complete, where it is turned in. From the
+-- log need you (their mobs, objects, item drops and places), once a quest is complete,
+-- where it is turned in, and who gives the quests this toon can take (HB.QuestTargets). From the
 -- quest targets (HB.QuestTargets): the places are read once per quest, a quest log
 -- change only says which are still needed, and drawing reads neither. The minimap
 -- maths are the gathering pins' (HB.MinimapMath), with the same square-corner rule. The
@@ -13,10 +13,11 @@ local HB = HaploBox
 
 local M = HB.NewModule("questpins", {
 	title = "Quest pins on the minimap and world map",
-	help = "Your quests' mobs, objects and turn-ins show on the minimap and, switched on, the world map.",
+	help = "Your quests' mobs, objects, turn-ins and the givers of quests you can take show on the minimap and, switched on, the world map.",
 	defaults = {
 		questPinObjectives = true,
 		questPinTurnIns = true,
+		questPinGivers = true,
 		questPinTeam = true,   -- leader: which toons still need an objective
 		questPinWorldMap = false,   -- until checked in game in combat
 	},
@@ -24,6 +25,8 @@ local M = HB.NewModule("questpins", {
 		quests = {
 			{ "questPinObjectives", "toggle", "Objectives (mobs, objects, item drops, places)" },
 			{ "questPinTurnIns", "toggle", "Turn-ins of complete quests" },
+			{ "questPinGivers", "toggle", "Quest givers of quests you can take",
+				help = "From QuestieDB: your level, race, class and the quests you have done. A quest that also needs a profession, reputation or a seasonal event is left out." },
 			{ "questPinWorldMap", "toggle", "Also on the world map",
 				help = "The same pins on the zone's world map. Not yet checked in the game in combat: switch it on to try it." },
 			{ "questPinTeam", "toggle", "Which toons still need each objective", who = "leader",
@@ -36,7 +39,7 @@ local T = HB.QuestTargets
 local MM = HB.MinimapMath
 local MAX_PINS = 40
 local EVERY = 0.2   -- seconds between redraws while there are points
-local ATLAS = { objective = "QuestObjective", turnin = "QuestTurnin" }
+local ATLAS = { objective = "QuestObjective", turnin = "QuestTurnin", available = "QuestNormal" }
 
 local points = {}   -- map -> { { x, y, kind, questID, label } }
 local any = false
@@ -81,10 +84,11 @@ end
 -- team's reports
 local function build()
 	local new, found = {}, false
-	local function add(p, kind, questID, label, team, dim)
+	local function add(p, kind, questID, label, team, dim, title)
 		local list = new[p.map] or {}
 		-- src: the place read for this objective or turn-in, kept while the quest stays
-		list[#list + 1] = { x = p.x, y = p.y, kind = kind, questID = questID, label = label, team = team, dim = dim, src = p }
+		list[#list + 1] = { x = p.x, y = p.y, kind = kind, questID = questID, label = label, team = team, dim = dim, src = p,
+			title = title }
 		new[p.map] = list
 		found = true
 	end
@@ -107,6 +111,12 @@ local function build()
 			end
 		end
 	end
+	if HB.db.questPinGivers then
+		for _, g in ipairs(T.Givers()) do
+			local label = g.level > 0 and ("Level " .. g.level) or "Quest"
+			for _, p in ipairs(g.places) do add(p, "available", g.questID, label, nil, nil, g.title) end
+		end
+	end
 	points, any = new, found
 	if refresh then refresh() end
 	if refreshMap then refreshMap() end
@@ -117,7 +127,7 @@ local function pinTooltip(pin)
 	if not (p and GameTooltip) then return end
 	pin.tipPoint = p
 	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-	GameTooltip:SetText(T.Title(p.questID))
+	GameTooltip:SetText(p.title or T.Title(p.questID))
 	GameTooltip:AddLine(p.label, 1, 1, 1)
 	for _, t in ipairs(p.team or {}) do GameTooltip:AddLine(t, 0.8, 0.8, 0.8) end
 	GameTooltip:Show()

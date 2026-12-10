@@ -34,6 +34,54 @@ local function start(db, opts)
 	advance(1)
 end
 
+-- Quests to take: each row is a quest's fields; it is given by its own NPC standing a
+-- little east of the player (row i: 6 yards per step). Numbers QuestieDB reads as 0 when
+-- missing are filled in here. The player: level 10, Human (race 1), Mage.
+local QUEST_KEYS = { name = 1, startedBy = 2, finishedBy = 3, requiredLevel = 4, questLevel = 5, requiredRaces = 6,
+	requiredClasses = 7, objectives = 10, sourceItemId = 11, preQuestGroup = 12, preQuestSingle = 13, exclusiveTo = 16,
+	requiredSkill = 18, requiredMinRep = 19, requiredMaxRep = 20, requiredSourceItems = 21, nextQuestInChain = 22,
+	questFlags = 23, specialFlags = 24, parentQuest = 25, breadcrumbForQuestId = 27, requiredSpell = 30,
+	requiredSpecialization = 31, requiredMaxLevel = 32, availableUntilCompleted = 33, availableStartingWith = 34,
+	requiredRanks = 35, disabledByQuest = 36 }
+local NUMBER_FIELDS = { "requiredLevel", "questLevel", "requiredRaces", "requiredClasses", "nextQuestInChain",
+	"specialFlags", "parentQuest", "breadcrumbForQuestId", "requiredSpell", "requiredSpecialization", "requiredMaxLevel",
+	"availableUntilCompleted", "availableStartingWith", "disabledByQuest", "sourceItemId" }
+local function giverDB(rows, opts)
+	opts = opts or {}
+	local flags, fields, npcs = {}, {}, {}
+		for i, row in ipairs(rows) do
+			local giver = 9000 + i
+			flags[row.id] = 0
+			local f = { name = row.name or ("Quest " .. row.id), startedBy = { { giver } }, finishedBy = { {} }, objectives = {} }
+			for _, k in ipairs(NUMBER_FIELDS) do f[k] = 0 end
+			for k, v in pairs(row) do if k ~= "id" then f[k] = v end end
+			fields[row.id] = f
+			npcs[giver] = { name = "Giver " .. i, spawns = { [12] = { { 50 + 0.2 * i, 50 } } } }
+		end
+		questieDB(flags, nil, fields, {
+			keys = QUEST_KEYS, races = { [1] = 1, [4] = 8 }, contract = opts.contract, Npc = npcs,
+			zones = { base = "return { [12] = 1429 }", over = "return {}" },
+		})
+end
+local function startGivers(rows, opts)
+	opts = opts or {}
+	start(opts.db, { before = function()
+		W.quests = opts.log or {}
+		giverDB(rows, opts)
+	end })
+end
+
+-- the quest IDs with a giver pin on the minimap, in order
+local function offered()
+	local out = {}
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do
+		local q = p.questPoint
+		if q and q.kind == "available" then out[#out + 1] = q.questID end
+	end
+	table.sort(out)
+	return table.concat(out, ",")
+end
+
 -- the minimap redraw that runs every few frames while there are pins to place
 local function tick()
 	local u = HB.Test.QuestPinsUpdater()
@@ -59,6 +107,125 @@ local function changed()
 	fire("QUEST_LOG_UPDATE")
 	advance(1)
 end
+
+test("givers of quests this toon can take show; level, race, class and unchecked gates leave others out", function()
+	startGivers({
+		{ id = 1, name = "Lost Pages", questLevel = 8, requiredLevel = 6 },
+		{ id = 2, requiredLevel = 12 },                       -- too low a level
+		{ id = 3, questLevel = 4 },                           -- grey: under 10 - 5
+		{ id = 4, requiredRaces = 8 },                        -- another race
+		{ id = 5, requiredRaces = 1 + 8, requiredClasses = 128 },   -- Human Mage: yes
+		{ id = 6, requiredClasses = 1 },                      -- warriors only
+		{ id = 7, requiredSkill = { 197, 50 } },              -- a profession: not checked here
+		{ id = 8, specialFlags = 2 },                         -- a seasonal event
+		{ id = 9, requiredMaxLevel = 9 },                     -- too high a level now
+		{ id = 10, requiredRanks = { 1, 2 } },                -- profession ranks: not checked
+	})
+	eq(offered(), "1,5", "only what this toon can take")
+	local s = HB.Test.QuestPinsShown()
+	local pin
+	for _, p in ipairs(s) do if p.questPoint and p.questPoint.questID == 1 then pin = p end end
+	eq(pin.icon.atlas, "QuestNormal", "the game's available-quest icon")
+	pin.scripts.OnEnter(pin)
+	eq(GameTooltip.text, "Lost Pages", "the quest's name from QuestieDB")
+	finish()
+end)
+
+test("quest chains: done prerequisites, exclusive quests and a quest that needs another started", function()
+	W.questsDone = { [20] = true, [21] = true }
+	startGivers({
+		{ id = 1, preQuestGroup = { 20, 21 } },               -- both done: yes
+		{ id = 2, preQuestGroup = { 20, 22 } },               -- one missing
+		{ id = 3, preQuestSingle = { 22, 21 } },              -- one of them done: yes
+		{ id = 4, preQuestSingle = { 22 } },
+		{ id = 5, exclusiveTo = { 20 } },                     -- its rival is done
+		{ id = 6, availableUntilCompleted = 21 },
+		{ id = 7, nextQuestInChain = 20 },                    -- the next step is done
+		{ id = 8, breadcrumbForQuestId = 21 },
+		{ id = 9, availableStartingWith = 30 },               -- 1148's shape: needs 30 started
+		{ id = 10, parentQuest = 30 },                        -- needs 30 in the log
+		{ id = 11, disabledByQuest = 31 },
+	})
+	eq(offered(), "1,3,11", "before 30 is taken")
+	W.quests = { { title = "Started", id = 30 }, { title = "Blocker", id = 31 } }
+	fire("QUEST_ACCEPTED", 30)
+	advance(1)
+	tick()
+	eq(offered(), "1,3,9,10", "30 and 31 in the log: 9 and 10 open, 11 closes")
+	W.questsDone = nil
+	finish()
+end)
+
+test("a quest the game cannot say is done keeps closed what it would close, and is not offered itself", function()
+	W.questsUnknown = { [40] = true, [5] = true }
+	startGivers({
+		{ id = 1, availableUntilCompleted = 40 },
+		{ id = 2, exclusiveTo = { 40 } },
+		{ id = 3, preQuestGroup = { 40 } },
+		{ id = 4 },
+		{ id = 5 },
+	})
+	eq(offered(), "4", "only what does not hang on 40; 5 itself is not known")
+	W.questsUnknown = nil
+	finish()
+end)
+
+test("a quest in the log counts as started even when the game cannot say if it is complete", function()
+	startGivers({ { id = 6 }, { id = 7, disabledByQuest = 6 } }, { log = { { title = "Quest 6", id = 6, completeUnknown = true } } })
+	eq(offered(), "", "6 is not offered again and 7 stays closed")
+	finish()
+end)
+
+test("a QuestieDB that loads late, or another one, gives the givers again", function()
+	start(nil, { before = function() W.quests = {} LibQuestieDB = nil end })
+	eq(offered(), "", "no QuestieDB at login")
+	giverDB({ { id = 1 } })
+	fire("QUEST_LOG_UPDATE")
+	advance(1)
+	tick()
+	eq(offered(), "1", "it loaded: read on the next change")
+	giverDB({ { id = 2 } })
+	fire("QUEST_LOG_UPDATE")
+	advance(1)
+	tick()
+	eq(offered(), "2", "another QuestieDB: read again")
+	finish()
+end)
+
+test("a quest taken or turned in drops its giver; a level up adds what it opens", function()
+	startGivers({ { id = 1 }, { id = 2 }, { id = 3, requiredLevel = 11 } })
+	eq(offered(), "1,2", "level 10")
+	W.quests = { { title = "Quest 1", id = 1 } }
+	fire("QUEST_ACCEPTED", 1)
+	advance(1)
+	tick()
+	eq(offered(), "2", "taken")
+	fire("QUEST_TURNED_IN", 2)
+	advance(1)
+	tick()
+	eq(offered(), "", "turned in, before the game flags it done")
+	W.levels = { player = 11 }
+	fire("PLAYER_LEVEL_UP", 11)
+	advance(1)
+	tick()
+	eq(offered(), "3", "level 11")
+	W.levels = nil
+	finish()
+end)
+
+test("the givers switch off on their own; an older QuestieDB keeps the quest log's pins", function()
+	startGivers({ { id = 1 } })
+	eq(offered(), "1", "on")
+	HB.SetOption("questPinGivers", false)
+	tick()
+	eq(offered(), "", "off")
+	finish()
+	startGivers({ { id = 1 } }, { contract = 2, log = { { title = "Wolves", id = WOLVES } } })
+	eq(offered(), "", "no race table before contract 3: nothing offered")
+	eq(HB.QuestDB.Status(), "ok", "the reader itself still works")
+	eq(HB.QuestDB.Givers(1) ~= nil, true, "and answers for the quest log")
+	finish()
+end)
 
 test("objectives show where their mobs, item drops and objects are, nearest the player", function()
 	start()

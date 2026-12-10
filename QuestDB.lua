@@ -31,6 +31,7 @@ end
 local function hasBit(flags, b) return math.floor(flags / b) % 2 == 1 end
 
 local function whole(n) return type(n) == "number" and n > 0 and n < 2 ^ 31 and n == math.floor(n) end
+Q.IsID = whole   -- a whole positive ID, as the game and QuestieDB use
 
 -- t holds exactly 1..n and nothing else: n, else nil
 local function dense(t)
@@ -192,7 +193,7 @@ local function places(spawns)
 	return out
 end
 
-local ENTITY = { npc = "Npc", object = "Object", item = "Item" }
+local ENTITY = { npc = "Npc", object = "Object", item = "Item", quest = "Quest" }
 
 -- The name QuestieDB gives an NPC, object or item (kind "npc", "object", "item"); nil
 -- when not known.
@@ -229,6 +230,88 @@ local function people(questID, key, slots)
 end
 function Q.Givers(questID) return people(questID, "startedBy", { "npcs", "objects", "items" }) end
 function Q.TurnIns(questID) return people(questID, "finishedBy", { "npcs", "objects" }) end
+
+-- ---------------------------------------------------------------- who can take a quest
+-- Every quest ID QuestieDB knows (its shared list: read it, never change it); nil when
+-- not known.
+function Q.QuestIDs()
+	local reader = entity("Quest")
+	if not (reader and type(reader.GetAllIds) == "function") then return nil end
+	local ok, list = pcall(reader.GetAllIds)
+	if ok and type(list) == "table" then return list end
+end
+
+-- QuestieDB's quest schema: field name -> slot; nil when not known
+local function questKeys()
+	local lib = library()
+	local meta = lib and type(lib.Meta) == "table" and lib.Meta.QuestMeta
+	local keys = type(meta) == "table" and meta.questKeys
+	if type(keys) == "table" then return keys end
+end
+
+-- whole-number fields of a quest: 0 for none (QuestieDB reads a missing number as 0, and a
+-- field its schema lacks counts as none); nil when one is not known
+local function numbers(questID, names)
+	local reader, keys = record(questID), questKeys()
+	if not (reader and keys) then return nil end
+	local out = {}
+	for _, key in ipairs(names) do
+		local v = 0
+		if keys[key] ~= nil then
+			local ok
+			ok, v = field(reader, questID, key)
+			if not ok or type(v) ~= "number" or v ~= math.floor(v) or math.abs(v) >= 2 ^ 53 then return nil end
+		end
+		out[key] = v
+	end
+	return out
+end
+
+-- Who may take a quest at all, the cheap first look: { requiredLevel, questLevel,
+-- requiredMaxLevel, requiredRaces, requiredClasses } (0: none); nil when not known.
+function Q.Basics(questID)
+	return numbers(questID, { "requiredLevel", "questLevel", "requiredMaxLevel", "requiredRaces", "requiredClasses" })
+end
+
+-- gates that ask for something this file does not check (professions, reputation,
+-- items, spells): set on a quest, the quest's availability is not known
+local UNCHECKED = { "requiredSkill", "requiredRanks", "requiredMinRep", "requiredMaxRep", "requiredSourceItems",
+	"requiredSpell", "requiredSpecialization" }
+
+-- The quest gates (QuestieDB's quest schema): availableStartingWith,
+-- availableUntilCompleted, disabledByQuest, nextQuestInChain, parentQuest,
+-- breadcrumbForQuestId, specialFlags (0: none), all / any (preQuestGroup /
+-- preQuestSingle), exclusiveTo, and unchecked = true when a gate from UNCHECKED is set;
+-- nil when not known.
+function Q.Gates(questID)
+	local out = numbers(questID, { "availableStartingWith", "availableUntilCompleted", "disabledByQuest",
+		"nextQuestInChain", "parentQuest", "breadcrumbForQuestId", "specialFlags" })
+	if not out then return nil end
+	local reader, keys = record(questID), questKeys()
+	for _, key in ipairs(UNCHECKED) do
+		if keys[key] ~= nil then
+			local ok, v = field(reader, questID, key)
+			if not ok then return nil end
+			if v ~= nil and v ~= 0 then out.unchecked = true end
+		end
+	end
+	out.all, out.any = idList(reader, questID, "preQuestGroup"), idList(reader, questID, "preQuestSingle")
+	out.exclusiveTo = idList(reader, questID, "exclusiveTo")
+	if not (out.all and out.any and out.exclusiveTo) then return nil end
+	return out
+end
+
+-- The requiredRaces bit of a race (the race ID UnitRace gives), from QuestieDB's own
+-- table (contract 3; an older QuestieDB answers nil, so no quest is taken for available)
+function Q.RaceMask(raceID)
+	local lib = library()
+	if not lib then return nil end
+	local ok, pass = pcall(lib.RequireContract, 3)
+	if not (ok and pass == true) then return nil end
+	local masks = type(lib.Enum) == "table" and lib.Enum.raceMaskById
+	local v = type(masks) == "table" and masks[raceID]
+	if type(v) == "number" and v > 0 and v < 2 ^ 53 and v == math.floor(v) then return v end
+end
 
 -- The NPCs and objects an item drops from: { npcs, objects }; nil when not known.
 function Q.ItemSources(itemID)

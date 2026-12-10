@@ -70,9 +70,16 @@ C_QuestLog = {
 	end,
 	GetLogIndexForQuestID = function(id) return questIndex(id) end,
 	-- W.quests[i].complete, W.quests[i].objs = { { have, need }, ... }
-	IsComplete = function(id) local i = questIndex(id) return i and W.quests[i].complete == true end,
+	IsComplete = function(id)
+		local i = questIndex(id)
+		if i and W.quests[i].completeUnknown then return nil end
+		return i and W.quests[i].complete == true
+	end,
 	-- W.questsDone: quest IDs turned in
-	IsQuestFlaggedCompleted = function(id) return W.questsDone ~= nil and W.questsDone[id] == true end,
+	IsQuestFlaggedCompleted = function(id)
+		if W.questsUnknown and W.questsUnknown[id] then return nil end
+		return W.questsDone ~= nil and W.questsDone[id] == true
+	end,
 	GetQuestObjectives = function(id)
 		local i, list = questIndex(id), {}
 		for _, o in ipairs(i and W.quests[i].objs or {}) do
@@ -119,7 +126,14 @@ function UnitIsPlayer(u) return not ((u == "questnpc" and W.questFromNpc) or (u 
 function UnitIsUnit(a, b) return unitName(a) == unitName(b) end
 function UnitInParty() return true end
 function UnitInRaid() return nil end
-function UnitClass(u) if u == "player" and W.class then return W.class, W.class end return "Mage", "MAGE" end
+local CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8,
+	WARLOCK = 9, MONK = 10, DRUID = 11 }
+function UnitClass(u)
+	if u == "player" and W.class then return W.class, W.class, CLASS_IDS[W.class] end
+	return "Mage", "MAGE", 8
+end
+-- levels under the player's minus this are grey (trivial) quests
+function UnitQuestTrivialLevelRange() return W.trivialRange or 5 end
 -- W.faction ("Alliance"), W.race ({ name, file, id })
 function UnitFactionGroup() return W.faction or "Alliance", W.faction or "Alliance" end
 function UnitRace() local r = W.race or { "Human", "Human", 1 } return r[1], r[2], r[3] end
@@ -1268,7 +1282,9 @@ function StaticPopup_FindVisible(which) if W.popup == which then return {} end e
 -- The installed QuestieDB (LibQuestieDB): flags maps a quest ID to its questFlags (a
 -- quest not in it has no record); contractOk false refuses every contract; fields:
 -- quest ID -> { other field = value }. more: Npc, Object, Item = { [id] = { field =
--- value } }, zones = { base, over } (the area-to-map tables as Lua source).
+-- value } }, zones = { base, over } (the area-to-map tables as Lua source); keys: the
+-- quest schema (Meta.QuestMeta.questKeys); races: Enum.raceMaskById; contract: the newest
+-- contract it passes (every one by default); every quest in flags is listed by GetAllIds.
 function questieDB(flags, contractOk, fields, more)
 	more = more or {}
 	local function reader(rows)
@@ -1279,9 +1295,20 @@ function questieDB(flags, contractOk, fields, more)
 	end
 	local zones = more.zones or { base = "return {}", over = "return {}" }
 	LibQuestieDB = {
-		RequireContract = function() if contractOk == false then return false, "too old" end return true end,
+		RequireContract = function(v)
+			if contractOk == false or (more.contract and v > more.contract) then return false, "too old" end
+			return true
+		end,
+		Meta = more.keys and { QuestMeta = { questKeys = more.keys } },
+		Enum = more.races and { raceMaskById = more.races },
 		Quest = {
 			Exists = function(id) return flags[id] ~= nil end,
+			GetAllIds = function()
+				local ids = {}
+				for id in pairs(flags) do ids[#ids + 1] = id end
+				table.sort(ids)
+				return ids
+			end,
 			Get = function(id, key)
 				if key == "questFlags" then return flags[id] end
 				return fields and fields[id] and fields[id][key]
