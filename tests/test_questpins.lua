@@ -939,6 +939,139 @@ test("the world map: a zone's pins also on the maps beside and above it, smaller
 	finish()
 end)
 
+-- ---------------------------------------------------------------- the world map button
+local function mapWithButtons(n, secret)
+	local map = canvas()
+	map.container = CreateFrame("Frame")
+	map.container.HasAnySecretAspect = function() return secret == true end
+	map.HasAnySecretAspect = function() return false end
+	function map:GetCanvasContainer() return self.container end
+	if n >= 1 then map.WorldMapTrackingOptionsButton = CreateFrame("Button") end
+	if n >= 2 then map.WorldMapTrackingPinButton = CreateFrame("Button") end
+	return map
+end
+
+-- the menu as rows: "Town services > Innkeeper" for a submenu's
+local function openMenu(button)
+	local rows = {}
+	local function level(prefix)
+		local d = {}
+		function d:CreateTitle() end
+		function d:CreateDivider() end
+		function d:CreateCheckbox(text, isSelected, setSelected)
+			rows[#rows + 1] = { text = prefix .. text, on = isSelected, set = setSelected }
+		end
+		function d:CreateButton(text, fn)
+			rows[#rows + 1] = { text = prefix .. text, click = fn }
+			return level(prefix .. text .. " > ")
+		end
+		return d
+	end
+	MenuUtil = { CreateContextMenu = function(owner, gen) gen(owner, level("")) end }
+	button.scripts.OnClick(button, "RightButton")
+	MenuUtil = nil
+	local byText = {}
+	for _, r in ipairs(rows) do byText[r.text] = r end
+	return rows, byText
+end
+
+test("the world map button: under the game's top-right buttons; left click, the world map pins on and off", function()
+	start(nil, { before = function() WorldMapFrame = mapWithButtons(2) end })
+	local b = HB.Test.QuestPinsButton()
+	eq(b ~= nil and b:IsShown(), true, "made and shown")
+	eq(b.point[5], -66, "under the game's two buttons")
+	eq(HB.db.questPinWorldMap, false, "the pins are off")
+	b.scripts.OnClick(b, "LeftButton")
+	eq(HB.db.questPinWorldMap, true, "left click: on")
+	eq(providers(WorldMapFrame), 1, "and on the map")
+	HB.SetOption("questPinMapButton", false)
+	eq(b:IsShown(), false, "its switch hides it")
+	finish()
+end)
+
+test("the world map button: with no game buttons, at the top", function()
+	start(nil, { before = function() WorldMapFrame = mapWithButtons(0) end })
+	eq(HB.Test.QuestPinsButton().point[5], -2, "at the top")
+	finish()
+end)
+
+test("the world map button's menu: Questie's quick switches, town services in a submenu, the minimap master switch", function()
+	start(nil, { before = function() WorldMapFrame = mapWithButtons(1) end })
+	local b = HB.Test.QuestPinsButton()
+	local rows, menu = openMenu(b)
+	local names = {}
+	for _, r in ipairs(rows) do if not r.text:find(" > ", 1, true) then names[#names + 1] = r.text end end
+	eq(table.concat(names, ","), "Objectives,Turn-ins,Quests to take,Low-level quests,Repeatable quests,Town services,Minimap pins,World map pins,Settings", "the rows")
+	eq(menu["Objectives"].on(), true, "ticked as the setting")
+	menu["Objectives"].set()
+	eq(HB.db.questPinObjectives, false, "unticked: off")
+	eq(menu["Low-level quests"].on(), false, "the game's grey")
+	menu["Low-level quests"].set()
+	eq(HB.db.questPinLowLevel, "all", "ticked: all lower ones")
+	menu["Low-level quests"].set()
+	eq(HB.db.questPinLowLevel, "game", "unticked: the game's grey")
+	eq(menu["Town services > Banker"].on(), false, "a town kind")
+	menu["Town services > Banker"].set()
+	eq(HB.db.questPinBanker, true, "switched on from the submenu")
+	HB.SetOption("questPinObjectives", true)
+	eq(#shown() > 0, true, "pins on the minimap")
+	menu["Minimap pins"].set()
+	tick()
+	eq(#shown(), 0, "the minimap master switch off: none")
+	menu["Minimap pins"].set()
+	tick()
+	eq(#shown() > 0, true, "on again")
+	menu["Settings"].click()
+	eq(HB.Test.SettingsWindow():IsShown(), true, "the settings window opens")
+	finish()
+end)
+
+test("the world map button: none on a map a frame of ours may not anchor to, the pins left off; made after combat", function()
+	start(nil, { before = function() WorldMapFrame = mapWithButtons(2, true) end })
+	eq(HB.Test.QuestPinsButton(), nil, "no button")
+	eq(providers(WorldMapFrame), 0, "the pins stay off")
+	finish()
+end)
+
+test("the world map button: switched off at login, none is made until it is switched on", function()
+	start({ questPinMapButton = false }, { before = function() WorldMapFrame = mapWithButtons(2) end })
+	eq(HB.Test.QuestPinsButton(), nil, "none")
+	HB.SetOption("questPinMapButton", true)
+	eq(HB.Test.QuestPinsButton():IsShown(), true, "made when switched on")
+	finish()
+end)
+
+test("the world map button: an anchor that turns unsafe hides it, one that turns safe shows it after combat; the pins stay as they were", function()
+	start(nil, { before = function() WorldMapFrame = mapWithButtons(2, true) end })
+	local map = WorldMapFrame
+	eq(HB.Test.QuestPinsButton(), nil, "unsafe at load: none")
+	map.container.HasAnySecretAspect = function() return false end
+	fire("PLAYER_REGEN_ENABLED")
+	advance(1)
+	local b = HB.Test.QuestPinsButton()
+	eq(b ~= nil and b:IsShown(), true, "safe at the next end of combat: made")
+	map.container.HasAnySecretAspect = function() return true end
+	HB.SetOption("questPinBanker", true)
+	eq(b:IsShown(), false, "unsafe at the next placing: hidden")
+	eq(providers(map), 0, "the pins stay off")
+	map.container.HasAnySecretAspect = function() return false end
+	fire("PLAYER_REGEN_ENABLED")
+	advance(1)
+	eq(b:IsShown(), true, "safe again: shown")
+	eq(providers(map), 0, "still no pins on the map")
+	finish()
+end)
+
+test("the world map button: a map loaded in combat gets its button once combat ends", function()
+	start(nil, { before = function() W.combat = true WorldMapFrame = mapWithButtons(2) end })
+	eq(HB.Test.QuestPinsButton(), nil, "none in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	advance(1)
+	eq(HB.Test.QuestPinsButton() ~= nil and HB.Test.QuestPinsButton():IsShown(), true, "made after combat")
+	finish()
+end)
+
 test("a world map pin's tooltip: near on a continent map, not on the zone's", function()
 	start({ questPinWorldMap = true }, { before = function() aroundMaps() WorldMapFrame = canvas() end })
 	local map = WorldMapFrame

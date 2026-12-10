@@ -46,6 +46,8 @@ local M = HB.NewModule("questpins", {
 		questPinEdge = true,
 		questPinFadeFar = true,
 		questPinFadeNear = true,
+		questPinMinimap = true,
+		questPinMapButton = true,
 	},
 	options = {
 		quests = {
@@ -78,6 +80,8 @@ local M = HB.NewModule("questpins", {
 			{ "questPinEdge", "toggle", "Pins beyond the minimap float on its edge" },
 			{ "questPinFadeFar", "toggle", "Fade pins far away", help = "As Questie: from 200 yards, gone at 300." },
 			{ "questPinFadeNear", "toggle", "Fade pins over you", help = "As Questie: within 50 yards, to half at your spot." },
+			{ "questPinMinimap", "toggle", "On the minimap" },
+			{ "questPinMapButton", "toggle", "A button on the world map", help = "Left click: the world map pins on or off. Right click: Questie's quick menu of pin kinds." },
 			{ "questPinWorldMap", "toggle", "Also on the world map",
 				help = "The same pins on the world map: on the zone's map and the maps beside and above it. Not yet checked in the game in combat: switch it on to try it." },
 			{ "questPinWideMaps", "toggle", "Also on continent and world maps", help = "Smaller there." },
@@ -314,7 +318,7 @@ end
 -- quest points before town services, on the map before on the edge, the nearest first
 function refresh()
 	local used = 0
-	local snap = M.enabled and any and Minimap and MM.Snapshot()
+	local snap = M.enabled and HB.db.questPinMinimap and any and Minimap and MM.Snapshot()
 	local list = snap and points[snap.map]
 	if list then
 		local near = {}
@@ -643,6 +647,91 @@ local function placeProvider()
 	end
 end
 
+-- ---------------------------------------------------------------- the world map button
+-- Questie's world map button: under the game's own buttons at the map's top right; left
+-- click, the world map pins on or off; right click, the quick menu. Made and placed only
+-- out of combat and only on a map and container any frame of ours may anchor to; every
+-- write is to our own button.
+local button
+local function flip(key) HB.SetOption(key, not HB.db[key]) end
+
+local function menu(owner)
+	if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+	MenuUtil.CreateContextMenu(owner, function(_, root)
+		local function check(text, key)
+			root:CreateCheckbox(text, function() return HB.db[key] == true end, function() flip(key) end)
+		end
+		root:CreateTitle("Quest pins")
+		check("Objectives", "questPinObjectives")
+		check("Turn-ins", "questPinTurnIns")
+		check("Quests to take", "questPinGivers")
+		root:CreateCheckbox("Low-level quests", function() return HB.db.questPinLowLevel == "all" end, function()
+			HB.SetOption("questPinLowLevel", HB.db.questPinLowLevel == "all" and "game" or "all")
+		end)
+		check("Repeatable quests", "questPinRepeatable")
+		local town = root:CreateButton("Town services")
+		for _, t in ipairs(TOWN) do
+			town:CreateCheckbox(t[3], function() return HB.db[t[2]] == true end, function() flip(t[2]) end)
+		end
+		root:CreateDivider()
+		check("Minimap pins", "questPinMinimap")
+		check("World map pins", "questPinWorldMap")
+		root:CreateButton("Settings", function() HB.OpenOptions("quests") end)
+	end)
+end
+
+local function buttonTip(f)
+	if not GameTooltip then return end
+	GameTooltip:SetOwner(f, "ANCHOR_LEFT")
+	GameTooltip:SetText("HaploBox quest pins")
+	GameTooltip:AddLine("Left click: show or hide the map pins", 1, 1, 1)
+	GameTooltip:AddLine("Right click: menu", 1, 1, 1)
+	GameTooltip:Show()
+end
+
+-- made and shown while its switch is on and the map and its container are safe to anchor
+-- to, checked at every placing; else hidden and tried again after the next combat (out of
+-- combat only: it is the map's child)
+local function placeButton()
+	local map = worldMap()
+	if not map then return end
+	if InCombatLockdown() then HB.AfterCombat("questPinButton", placeButton) return end
+	local want = HB.db.questPinMapButton == true
+	local ok, container = pcall(map.GetCanvasContainer, map)
+	local safe = ok and container and HB.WindowSkin.AnchorSafe(map) and HB.WindowSkin.AnchorSafe(container)
+	if not (want and safe) then
+		if button then button:Hide() end
+		if want then HB.AfterCombat("questPinButton", placeButton) end
+		return
+	end
+	if not button then
+		local below = 0
+		if map.WorldMapTrackingOptionsButton then below = below + 1 end
+		if map.WorldMapTrackingPinButton then below = below + 1 end
+		button = CreateFrame("Button", nil, map)
+		button:SetSize(32, 32)
+		button:SetPoint("TOPRIGHT", container, "TOPRIGHT", -4, -2 - 32 * below)
+		button:SetFrameStrata("HIGH")
+		button.icon = button:CreateTexture(nil, "ARTWORK")
+		button.icon:SetAtlas("QuestNormal")
+		button.icon:SetSize(18, 18)
+		button.icon:SetPoint("CENTER")
+		button.border = button:CreateTexture(nil, "OVERLAY")
+		button.border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+		button.border:SetSize(54, 54)
+		button.border:SetPoint("TOPLEFT")
+		button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		button:SetScript("OnClick", function(f, which)
+			if which == "RightButton" then menu(f) else flip("questPinWorldMap") end
+		end)
+		button:SetScript("OnEnter", buttonTip)
+		button:SetScript("OnLeave", hideTip)
+	end
+	button:Show()
+end
+
+function HB.Test.QuestPinsButton() return button end
+
 -- new points: redrawn now when the map is open (a closed map draws on its next show)
 function refreshMap()
 	if onMap and onMap:IsShown() then provider:RefreshAllData() end
@@ -668,11 +757,15 @@ function M:OnEnable()
 		end)
 	end
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^questPin") and not switching then placeProvider() build() end
+		if key:match("^questPin") and not switching then placeProvider() placeButton() build() end
 	end)
 	self:RegisterCallback("ProfileChanged", placeProvider)
-	self:RegisterEvent("ADDON_LOADED", function(name) if name == "Blizzard_WorldMap" then placeProvider() end end)
+	self:RegisterCallback("ProfileChanged", placeButton)
+	self:RegisterEvent("ADDON_LOADED", function(name)
+		if name == "Blizzard_WorldMap" then placeProvider() placeButton() end
+	end)
 	placeProvider()
+	placeButton()
 	self:RegisterCallback("ProfileChanged", build)
 	self:RegisterCallback("TeamQuestsChanged", build)
 	T.Use(build)
