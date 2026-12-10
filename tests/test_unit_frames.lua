@@ -300,28 +300,32 @@ test("a UI scale or window size change after login sizes the border, shadow and 
 	W.screenH = 348
 	start(nil, { target = "Boar" })
 	local f = HaploBoxPlayerFrame
-	local function check(lines, rings, what)
-		local px = HB.Style.Pixel(f)
-		near(f.hbBorder.top.height, lines * px, what .. ": border")
-		near(f.portrait.frame.width, 46 - 2 * lines * px, what .. ": the portrait inside it")
+	-- border: the width in frame units; spread: the shadow's whole width
+	local function check(border, rings, spread, what)
+		near(f.hbBorder.top.height, border, what .. ": border")
+		near(f.portrait.frame.width, 46 - 2 * border, what .. ": the portrait inside it")
+		near(f.power.point[5], border, what .. ": the power bar inside the border")
 		local shown = 0
 		for _, ring in ipairs(f.hbShadow) do if ring.top:IsShown() then shown = shown + 1 end end
 		eq(shown, rings, what .. ": shadow rings")
+		near(f.hbShadow[1].top.height * rings, spread, what .. ": shadow spread")
 	end
-	check(1, 1, "made")
+	local small = 768 / 348 / 0.65   -- one screen pixel of the small window at 0.65
+	check(768 / 348, 1, 768 / 348, "made at scale 1")
 	f.scale = 0.65
 	fire("UI_SCALE_CHANGED")
-	check(1, 1, "the UI scale applied")
+	check(small, 1, small, "the UI scale applied: never under one screen pixel")
 	W.screenH = 1392
 	W.combat = true
 	fire("DISPLAY_SIZE_CHANGED")
 	near(f.hbBorder.top.height, 768 / 348 / 0.65, "in combat: nothing moves yet")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	check(2, 4, "the big window, after combat")
+	-- the druid's look as made before the UI scale applied: 2 and 4 lines of 768/1392
+	check(768 / 1392 * 2, 4, 768 / 1392 * 4, "the big window, after combat")
 	W.screenH = 348
 	fire("DISPLAY_SIZE_CHANGED")
-	check(1, 1, "back in the small window: the other rings hidden")
+	check(small, 1, small, "back in the small window: the other rings hidden")
 	W.screenH = nil
 end)
 

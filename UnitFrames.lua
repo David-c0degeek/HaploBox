@@ -112,7 +112,7 @@ local TONES = {
 local function tone() return TONES[HB.db.ufBarTone] or TONES.Dark end
 local HEALTH_BG = { 0.03, 0.08, 0.04, 0.92 }
 local POWER_BG = { 0.05, 0.05, 0.06, 0.92 }
-local BORDER = 2   -- the frames' border, in pixels of a 1440-line screen (S.Lines)
+local BORDER = 2   -- the frames' border, in pixels of a 1440-line screen (S.Thick)
 
 local CLASS_TEXT = { elite = "+", rareelite = "+ rare", rare = " rare", worldboss = " boss" }
 
@@ -233,7 +233,7 @@ end
 -- frame's units (again when the window or UI scale changes, PixelsChanged)
 local function layParts(f)
 	local def = f.def
-	local e = S.Pixel(f) * S.Lines(BORDER)
+	local e = S.Thick(f, BORDER)
 	local side = def.portrait
 	local inner = def.h - 2 * e
 	local pf = f.portrait.frame

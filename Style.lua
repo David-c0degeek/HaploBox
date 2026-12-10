@@ -108,15 +108,23 @@ function S.Lines(n)
 	return math.max(1, math.floor(n * h / REF_LINES + 0.5))
 end
 
+-- The width of a line of n pixels (as on a 1440-line screen, S.Lines) in frame's units:
+-- it shrinks with the UI scale like the rest of the frame, but never below one screen pixel
+function S.Thick(frame, n)
+	local _, h = GetPhysicalScreenSize()
+	if type(h) ~= "number" or h <= 0 then return n end
+	return math.max(768 / h * S.Lines(n), S.Pixel(frame))
+end
+
 -- frames whose border or shadow is sized again when the screen's pixels change
 local bordered = setmetatable({}, { __mode = "k" })
 local shadowed = setmetatable({}, { __mode = "k" })
 
 -- lays a frame's shadow rings for the pixels now: as many as S.Lines asks (made when
--- needed, the others hidden), each one pixel wide, fading out
+-- needed, the others hidden), together S.Thick wide, fading out
 local function layShadow(frame)
 	local rings, n = frame.hbShadow, S.Lines(frame.hbShadowSize)
-	local px = S.Pixel(frame)
+	local px = S.Thick(frame, frame.hbShadowSize) / n
 	for i = 1, n do
 		local ring = rings[i]
 		if not ring then
@@ -149,8 +157,8 @@ local function layShadow(frame)
 	end
 end
 
--- A soft dark shadow round a frame: size rings (as on a 1440-line screen, S.Lines) of one
--- pixel outside its edge, fading out. on = false hides it (the rings stay made, for a later on).
+-- A soft dark shadow round a frame, size pixels wide (as on a 1440-line screen, S.Thick),
+-- in rings fading out. on = false hides it (the rings stay made, for a later on).
 function S.Shadow(frame, size, on)
 	if not frame.hbShadow then
 		frame.hbShadow, frame.hbShadowSize = {}, size
@@ -233,7 +241,7 @@ end
 -- the edges of a border for the pixels now
 local function sizeBorder(frame)
 	local b = frame.hbBorder
-	local px = S.Pixel(frame) * (b.thick and S.Lines(b.thick) or 1)
+	local px = b.thick and S.Thick(frame, b.thick) or S.Pixel(frame)
 	b.top:ClearAllPoints() b.top:SetPoint("TOPLEFT") b.top:SetPoint("TOPRIGHT") b.top:SetHeight(px)
 	b.bottom:ClearAllPoints() b.bottom:SetPoint("BOTTOMLEFT") b.bottom:SetPoint("BOTTOMRIGHT") b.bottom:SetHeight(px)
 	b.left:ClearAllPoints() b.left:SetPoint("TOPLEFT") b.left:SetPoint("BOTTOMLEFT") b.left:SetWidth(px)
@@ -241,7 +249,7 @@ local function sizeBorder(frame)
 end
 
 -- A flat background and a one-pixel edge, drawn with the frame's own textures.
--- thick: the line width as on a 1440-line screen (S.Lines); none: one screen pixel at any size.
+-- thick: the line width as on a 1440-line screen (S.Thick); none: one screen pixel at any size.
 -- guard (optional): asked before the edge is sized again for new pixels; false skips it
 -- (a decoration on a game frame that may not be safe to read then).
 function S.Border(frame, bgToken, borderToken, thick, guard)
