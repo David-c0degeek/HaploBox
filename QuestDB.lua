@@ -334,6 +334,13 @@ function Q.Basics(questID)
 	return numbers(questID, { "requiredLevel", "questLevel", "requiredMaxLevel", "requiredRaces", "requiredClasses" })
 end
 
+-- the quest's own level, nil when QuestieDB does not give one above 0
+function Q.Level(questID)
+	local b = Q.Basics(questID)
+	local level = b and b.questLevel
+	return type(level) == "number" and level > 0 and level or nil
+end
+
 -- gates that ask for something this file does not check (professions, reputation,
 -- items, spells): set on a quest, the quest's availability is not known
 local UNCHECKED = { "requiredSkill", "requiredRanks", "requiredMinRep", "requiredMaxRep", "requiredSourceItems",

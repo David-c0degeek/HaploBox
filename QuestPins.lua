@@ -197,11 +197,9 @@ local refresh, refreshMap, pinTooltip, nearby, placer
 -- leader: its progress "3/10", "?" when not known, nil when done or not on the quest
 -- (also with no report). Reports carry counts only: 0/0 proves nothing.
 local function need(name, questID, index)
-	local r = HB.TeamQuests.Get(name)
-	if not r then return nil end
-	local q = r.quests[questID]
-	if r.recentTurnIns[questID] or (q and q.complete) then return nil end
-	if not q then return r.partial and "?" or nil end
+	local kind, q = HB.TeamQuests.State(name, questID)
+	if kind == "unknown" then return "?" end
+	if kind ~= "on" then return nil end
 	local o = index and q.objectives and q.objectives[index]
 	if not o or o.need == 0 then return "?" end
 	if o.have >= o.need then return nil end
@@ -292,8 +290,7 @@ local function build()
 		if quest.complete and HB.db.questPinTurnIns then
 			local again = HB.Readable(select(2, pcall(C_QuestLog.IsRepeatableQuest, quest.questID)), "boolean")
 			local look = again and "repeatableTurnin" or "turnin"
-			local b = #quest.turnIns > 0 and HB.QuestDB.Basics(quest.questID)
-			local level = b and b.questLevel > 0 and b.questLevel or 0
+			local level = #quest.turnIns > 0 and HB.QuestDB.Level(quest.questID) or 0
 			local title = T.Title(quest.questID)
 			for _, p in ipairs(quest.turnIns) do add(p, "turnin", look, quest.questID, "Turn in", nil, nil, title, level) end
 		end
@@ -588,8 +585,7 @@ end
 -- money; nothing for a quest not in the log, which the game does not answer for
 -- blizzard: quest-rewards
 local function rewards(questID)
-	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
-	if not (ok and HB.Readable(index, "number")) then return end
+	if (T.LogIndex(questID) or 0) == 0 then return end
 	local parts = {}
 	local xp = not HB.AtMaxLevel() and HB.Readable(HB.Call(GetQuestLogRewardXP, questID), "number")
 	if xp and xp > 0 then parts[#parts + 1] = xp .. " xp" end

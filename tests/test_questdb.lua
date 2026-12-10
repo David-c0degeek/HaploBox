@@ -137,3 +137,34 @@ test("who can take a quest: numbers as 0 when the schema lacks them, unknown whe
 	db({}, {})
 	eq(Q().Basics(QUEST), nil, "no schema: not known")
 end)
+
+test("a quest's own level: QuestieDB's when above 0", function()
+	login({}, standardTeam("Haplo"))
+	local keys = { keys = { questLevel = 5 } }
+	db({ questLevel = 12 }, keys)
+	eq(Q().Level(QUEST), 12, "its level")
+	db({ questLevel = 0 }, keys)
+	eq(Q().Level(QUEST), nil, "none given")
+	eq(Q().Level(999), nil, "no record")
+end)
+
+test("a quest's log index: there, not there, or not known", function()
+	login({}, standardTeam("Haplo"))
+	local index
+	C_QuestLog.GetLogIndexForQuestID = function() return index end
+	local T = HB.QuestTargets
+	index = 4
+	eq(T.LogIndex(QUEST), 4, "in the log")
+	index = nil
+	eq(T.LogIndex(QUEST), 0, "the game answers nothing: not in the log")
+	index = 0
+	eq(T.LogIndex(QUEST), 0, "0: not in the log")
+	index = "4"
+	eq(T.LogIndex(QUEST), nil, "another type: not known")
+	index = 5
+	W.secrets = { [5] = true }
+	eq(T.LogIndex(QUEST), nil, "a secret: not known")
+	W.secrets = nil
+	C_QuestLog.GetLogIndexForQuestID = function() error("not now") end
+	eq(T.LogIndex(QUEST), nil, "an error: not known")
+end)

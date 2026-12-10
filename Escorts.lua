@@ -25,9 +25,9 @@ local title = HB.QuestTargets.Title
 local turnedIn = HB.QuestTargets.TurnedIn   -- true, false, or nil when the game cannot say
 
 local function stateFor(id)
-	local okLog, index = pcall(C_QuestLog.GetLogIndexForQuestID, id)
-	if not okLog then return "unknown" end
-	if type(index) == "number" and index > 0 then return "taken" end
+	local index = HB.QuestTargets.LogIndex(id)
+	if not index then return "unknown" end
+	if index > 0 then return "taken" end
 	local done = turnedIn(id)
 	if done == nil then return "unknown" end
 	if done then return "done" end

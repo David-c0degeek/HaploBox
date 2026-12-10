@@ -53,10 +53,7 @@ local function nearest(places, map, x, y)
 	return best or places[1]
 end
 
-local function questLevel(id, fallback)
-	local b = HB.QuestDB.Basics(id)
-	return b and b.questLevel > 0 and b.questLevel or fallback
-end
+local function questLevel(id, fallback) return HB.QuestDB.Level(id) or fallback end
 
 -- a step's ID: its kind and its quest IDs in order ("accept:1,2")
 local function stepId(kind, quests)
@@ -238,12 +235,6 @@ local function clear()
 	pin(nil)
 end
 
-local function inLog(id)
-	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, id)
-	local n = ok and HB.Readable(index, "number")
-	return type(n) == "number" and n > 0
-end
-
 -- point the arrow at step s; nil: no step
 local function point(s)
 	if C_AddOns.IsAddOnLoaded(ZYGOR) then
@@ -256,7 +247,7 @@ local function point(s)
 	if not free() then return end
 	local p = s and s.place
 	if not p then clear() return end
-	if s.kind ~= "accept" and inLog(s.questID) then
+	if s.kind ~= "accept" and HB.QuestTargets.InLog(s.questID) then
 		HB.Call(C_SuperTrack.SetSuperTrackedQuestID, s.questID)
 		track(s.questID)
 		return
@@ -273,11 +264,11 @@ end
 -- where this toon stands on one quest of a step: done (ahead counts as done), cannot (it
 -- can never take it), behind, or unknown
 local function questState(kind, id)
-	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, id)
-	if not ok or (index ~= nil and HB.Readable(index, "number") == nil) then return "unknown" end
+	local index = HB.QuestTargets.LogIndex(id)
+	if not index then return "unknown" end
 	local turned = HB.QuestTargets.TurnedIn(id)   -- also one turned in a moment ago
 	if turned then return "done" end
-	if index ~= nil and index > 0 then
+	if index > 0 then
 		if kind == "accept" then return "done" end
 		if kind == "turnin" then return "behind" end
 		local complete = HB.Readable(HB.Call(C_QuestLog.IsComplete, id), "boolean")
@@ -351,15 +342,14 @@ local asker = HB.TeamAsk("V", {
 
 -- what a toon's quest report (TeamQuests) says about a step's quests, as text to compare
 local function reported(name, s)
-	local r = HB.TeamQuests.Get(name)
-	if not r then return "" end
 	local parts = {}
 	for _, id in ipairs(s.quests) do
-		local q = r.quests[id]
+		local kind, q, turned = HB.TeamQuests.State(name, id)
+		if not kind then return "" end
 		local objs = {}
 		for _, o in ipairs(q and q.objectives or {}) do objs[#objs + 1] = o.have .. "/" .. o.need end
 		parts[#parts + 1] = id .. ":" .. (q and tostring(q.complete) or "-") .. ":" .. table.concat(objs, ",")
-			.. (r.recentTurnIns[id] and ":t" or "")
+			.. (turned and ":t" or "")
 	end
 	return table.concat(parts, ";")
 end

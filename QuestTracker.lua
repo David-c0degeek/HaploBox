@@ -85,13 +85,11 @@ end
 
 -- one follower's state for a quest, from its report to the leader
 local function teamPart(name, id)
-	local r = HB.TeamQuests.Get(name)
+	local kind, q = HB.TeamQuests.State(name, id)
 	local who = HB.ShortName(name) .. " "
-	if not r then return who .. "?" end
-	local q = r.quests[id]
-	if r.recentTurnIns[id] or (q and q.complete) then return who .. "|cff4ce64cdone|r" end
-	if not q then return who .. (r.partial and "?" or "-") end
-	if not q.objectives then return who .. "?" end
+	if kind == "done" then return who .. "|cff4ce64cdone|r" end
+	if kind == "none" then return who .. "-" end
+	if kind ~= "on" or not q.objectives then return who .. "?" end
 	local parts = {}
 	for _, o in ipairs(q.objectives) do parts[#parts + 1] = o.have .. "/" .. o.need end
 	return who .. (#parts > 0 and table.concat(parts, " ") or "?")

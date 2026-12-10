@@ -284,13 +284,28 @@ HB.TeamQuests = T
 -- { complete = true, false or nil, objectives = { { have, need }, ... } or nil } },
 -- recentTurnIns = { [questID] = true } }, or nil when there is none that is current.
 -- Reports change as a whole (callback "TeamQuestsChanged" with the toon's name).
-function T.Get(name)
+local function get(name)
 	if not leaderKey or HB.LeadingKey() ~= leaderKey then return nil end
 	local r = name and reports[HB.Norm(name)]
 	if not (r and HB.TeamMemberHere(r.name)) then return nil end
 	if HB.ServerTime() - r.at > LIFE then return nil end
 	return r
 end
+
+-- What a toon's report says about one quest: kind, the report's entry and whether it was
+-- turned in a moment ago. kind: nil (no current report), "done" (complete or just turned
+-- in), "unknown" (not in a partial report), "none" (not on it) or "on" (the entry holds
+-- its objectives).
+function T.State(name, questID)
+	local r = get(name)
+	if not r then return nil end
+	local q, turned = r.quests[questID], r.recentTurnIns[questID] == true
+	if turned or (q and q.complete) then return "done", q, turned end
+	if not q then return r.partial and "unknown" or "none", nil, false end
+	return "on", q, false
+end
+
+HB.Test.TeamQuestsReport = get
 
 function M:OnEnable()
 	epoch = HB.LoginEpoch("questEpoch")

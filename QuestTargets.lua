@@ -452,6 +452,19 @@ function T.CannotTake(questID)
 	return false
 end
 
+-- The quest's index in this toon's log: above 0 when it is there, 0 when it is not, nil
+-- when the game cannot say (an error, a secret or a value of another type).
+function T.LogIndex(questID)
+	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
+	if not ok or HB.secret(index) then return nil end
+	if index == nil then return 0 end
+	if type(index) ~= "number" then return nil end
+	return index > 0 and index or 0
+end
+
+-- true when the quest is in this toon's log (false also when the game cannot say)
+function T.InLog(questID) return (T.LogIndex(questID) or 0) > 0 end
+
 -- the quest's title, or "quest <id>"
 function T.Title(questID)
 	return HB.Str(HB.Call(C_QuestLog.GetTitleForQuestID, questID)) or ("quest " .. questID)

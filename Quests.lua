@@ -399,8 +399,8 @@ end
 -- it still answers true then (the quest log can lag behind QUEST_ACCEPTED).
 shareQuest = function(questID, retryIf)
 	if not IsInGroup() then return end
-	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
-	index = (ok and type(index) == "number" and index > 0) and index or nil
+	local index = HB.QuestTargets.LogIndex(questID)
+	index = index and index > 0 and index or nil
 	local okPush, pushable = pcall(C_QuestLog.IsPushableQuest, questID)
 	local pushed = false
 	if index and okPush and pushable == true then
@@ -499,10 +499,7 @@ local function promptOpen(id)
 	return prompt and prompt.id == id and StaticPopup_FindVisible and StaticPopup_FindVisible("QUEST_ACCEPT") ~= nil
 end
 
-local function inLog(id)
-	local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, id)
-	return ok and type(index) == "number" and index > 0
-end
+local inLog = HB.QuestTargets.InLog
 
 local function onAcceptConfirm(from, title, id)
 	prompt = { from = from, title = title, id = id, at = HB.ServerTime() }
