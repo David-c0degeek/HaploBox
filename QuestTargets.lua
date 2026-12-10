@@ -397,6 +397,44 @@ function T.ObjectiveRow(rec)
 	return found
 end
 
+-- quests for a tooltip: { questID, title, level } of each the toon's race and class allow,
+-- in order, until one does not (stop) or is not known; c: me()
+local function listable(ids, c, stop)
+	local out = {}
+	for _, id in ipairs(ids) do
+		local b = HB.QuestDB.Basics(id)
+		if b and basicsAllow(b, c) then
+			out[#out + 1] = { questID = id, title = HB.QuestDB.Name("quest", id) or T.Title(id), level = (levels(b, c)) }
+		elseif stop then
+			break
+		end
+	end
+	return out
+end
+
+-- Questie's "next in chain": the quests after this one (nextQuestInChain, else
+-- breadcrumbForQuestId), up to the first one this toon's race or class rules out or one
+-- seen before; {} when none or not known.
+function T.Chain(questID)
+	local c = me()
+	if not c then return {} end
+	local ids, seen, id = {}, { [questID] = true }, questID
+	while true do
+		local g = HB.QuestDB.Gates(id)
+		id = g and (g.nextQuestInChain ~= 0 and g.nextQuestInChain or g.breadcrumbForQuestId)
+		if not id or id == 0 or seen[id] then break end
+		seen[id] = true
+		ids[#ids + 1] = id
+	end
+	return listable(ids, c, true)
+end
+
+-- the breadcrumbs (quest IDs) this toon's race and class allow; {} when not known
+function T.Breadcrumbs(ids)
+	local c = me()
+	return c and listable(ids, c, false) or {}
+end
+
 -- the quest's title, or "quest <id>"
 function T.Title(questID)
 	return HB.Readable(HB.Call(C_QuestLog.GetTitleForQuestID, questID), "string") or ("quest " .. questID)

@@ -561,6 +561,37 @@ function nearby(hovered)
 	return out, table.concat(key, " ")
 end
 
+-- Questie's Shift details under a giver's or turn-in's quest: the objective text, the
+-- instance of a dungeon or raid quest, reputation rewards, the next quests in its chain
+-- and its breadcrumbs, each that this toon may take
+local INDENT = "    "
+local function questList(head, list)
+	if #list == 0 then return end
+	GameTooltip:AddLine(INDENT .. head, 0.86, 0.86, 0.86)
+	for _, n in ipairs(list) do
+		local r, g, b = difficulty(n.level or 0)
+		GameTooltip:AddLine(INDENT .. "  [" .. ((n.level or 0) > 0 and n.level or "?") .. "] " .. n.title, r, g, b)
+	end
+end
+
+local function shiftDetails(questID)
+	local d = HB.QuestDB.Details(questID)
+	if not d then return end
+	for _, l in ipairs(d.text) do GameTooltip:AddLine(INDENT .. l, 0.86, 0.86, 0.86, true) end
+	local kind = TAG_SWITCH[tagOf(questID)]
+	if (kind == "questPinDungeon" or kind == "questPinRaid") and d.zone > 0 then
+		local place = HB.Readable(HB.Call(C_Map.GetAreaInfo, d.zone), "string")
+		if place then GameTooltip:AddLine(INDENT .. "Instance: " .. place, 0.7, 0.7, 0.7) end
+	end
+	for _, r in ipairs(d.reputation) do
+		local faction = HB.Call(C_Reputation and C_Reputation.GetFactionDataByID, r.faction)
+		local name = faction and HB.ReadField(faction, "name", "string") or ("faction " .. r.faction)
+		GameTooltip:AddLine(INDENT .. (r.value > 0 and "+" or "") .. r.value .. " " .. name, 0.3, 0.6, 1)
+	end
+	questList("Next in chain:", T.Chain(questID))
+	questList("Breadcrumbs:", T.Breadcrumbs(d.breadcrumbs))
+end
+
 function pinTooltip(hovered)
 	local h = hovered.questPoint
 	if not (h and GameTooltip) then return end
@@ -592,8 +623,14 @@ function pinTooltip(hovered)
 		if first then GameTooltip:SetText(text, r, g, b) else GameTooltip:AddLine(text, r, g, b) end
 		first = false
 	end
-	for _, name in ipairs(names) do
-		head(name, 0.2, 1, 0.2)
+	local shift = IsShiftKeyDown() == true
+	for i, name in ipairs(names) do
+		if i == 1 and not shift then
+			GameTooltip:AddDoubleLine(name, "(Hold Shift)", 0.2, 1, 0.2, 0.43, 0.43, 0.43)
+			first = false
+		else
+			head(name, 0.2, 1, 0.2)
+		end
 		local list = givers[name]
 		table.sort(list, function(a, b)
 			if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
@@ -603,6 +640,7 @@ function pinTooltip(hovered)
 			local r, g, b = difficulty(q.level or 0)
 			local level = (q.level or 0) > 0 and q.level or "?"
 			GameTooltip:AddDoubleLine("[" .. level .. "] " .. (q.title or "?"), KIND_TEXT[q.look] or "", r, g, b, 1, 1, 0)
+			if shift then shiftDetails(q.questID) end
 		end
 	end
 	for _, id in ipairs(order) do
@@ -823,6 +861,15 @@ function M:OnEnable()
 	self:RegisterCallback("ProfileChanged", placeButton)
 	self:RegisterEvent("ADDON_LOADED", function(name)
 		if name == "Blizzard_WorldMap" then placeProvider() placeButton() end
+	end)
+	-- Shift pressed or let go over a pin: its tooltip with or without the details
+	self:RegisterEvent("MODIFIER_STATE_CHANGED", function(key)
+		if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+		local owner = GameTooltip and GameTooltip:GetOwner()
+		if not (owner and owner.tipPoint) then return end
+		for _, list in ipairs({ pins, drawn }) do
+			for _, f in ipairs(list) do if f == owner then pinTooltip(f) return end end
+		end
 	end)
 	placeProvider()
 	placeButton()

@@ -362,6 +362,33 @@ function Q.Gates(questID)
 	return out
 end
 
+-- What a quest's tooltip shows with Shift (Questie's map tooltip): { text = the objective
+-- text lines (objectivesText), reputation = { { faction, value } } (reputationReward),
+-- breadcrumbs = quest IDs, zone = zoneOrSort (an area above 0) }; a field the schema
+-- lacks counts as none, a malformed text line or reward is left out; nil when not known.
+function Q.Details(questID)
+	local reader, keys = record(questID), questKeys()
+	local nums = numbers(questID, { "zoneOrSort" })
+	if not (reader and keys and nums) then return nil end
+	local crumbs = keys.breadcrumbs == nil and {} or idList(reader, questID, "breadcrumbs")
+	if not crumbs then return nil end
+	local out = { text = {}, reputation = {}, breadcrumbs = crumbs, zone = nums.zoneOrSort }
+	local okT, text = field(reader, questID, "objectivesText")
+	if okT and type(text) == "table" then
+		for _, l in ipairs(text) do if type(l) == "string" and l ~= "" then out.text[#out.text + 1] = l end end
+	end
+	local okR, rep = field(reader, questID, "reputationReward")
+	if okR and type(rep) == "table" then
+		for _, r in ipairs(rep) do
+			local faction, value = type(r) == "table" and r[1], type(r) == "table" and r[2]
+			if whole(faction) and type(value) == "number" and value == math.floor(value) and math.abs(value) < 1e6 then
+				out.reputation[#out.reputation + 1] = { faction = faction, value = value }
+			end
+		end
+	end
+	return out
+end
+
 -- The requiredRaces bit of a race (the race ID UnitRace gives), from QuestieDB's own
 -- table (contract 3; an older QuestieDB answers nil, so no quest is taken for available)
 function Q.RaceMask(raceID)

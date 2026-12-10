@@ -42,8 +42,8 @@ local QUEST_KEYS = { name = 1, startedBy = 2, finishedBy = 3, requiredLevel = 4,
 	requiredSkill = 18, requiredMinRep = 19, requiredMaxRep = 20, requiredSourceItems = 21, nextQuestInChain = 22,
 	questFlags = 23, specialFlags = 24, parentQuest = 25, breadcrumbForQuestId = 27, requiredSpell = 30,
 	requiredSpecialization = 31, requiredMaxLevel = 32, availableUntilCompleted = 33, availableStartingWith = 34,
-	requiredRanks = 35, disabledByQuest = 36 }
-local NUMBER_FIELDS = { "requiredLevel", "questLevel", "requiredRaces", "requiredClasses", "nextQuestInChain",
+	requiredRanks = 35, disabledByQuest = 36, objectivesText = 8, zoneOrSort = 17, reputationReward = 26, breadcrumbs = 28 }
+local NUMBER_FIELDS = { "requiredLevel", "questLevel", "requiredRaces", "requiredClasses", "nextQuestInChain", "zoneOrSort",
 	"specialFlags", "parentQuest", "breadcrumbForQuestId", "requiredSpell", "requiredSpecialization", "requiredMaxLevel",
 	"availableUntilCompleted", "availableStartingWith", "disabledByQuest", "sourceItemId" }
 -- A row may name its givers (givers: { { spawns, friendly } }, each its own NPC) or a
@@ -151,8 +151,8 @@ test("givers of quests this toon can take show; level, race, class and unchecked
 	eq(pin.icon.atlas, "QuestNormal", "the game's available-quest icon")
 	GameTooltip.lines = {}
 	pin.scripts.OnEnter(pin)
-	eq(GameTooltip.text, "Giver 1", "who gives it, as Questie")
-	eq(GameTooltip.lines[1], "[8] Lost Pages | (Available)", "the quest's level and name from QuestieDB, and its kind")
+	eq(GameTooltip.lines[1], "Giver 1 | (Hold Shift)", "who gives it, and Questie's hint")
+	eq(GameTooltip.lines[2], "[8] Lost Pages | (Available)", "the quest's level and name from QuestieDB, and its kind")
 	finish()
 end)
 
@@ -739,15 +739,15 @@ test("a giver pin's tooltip, as Questie: the givers near it by name, each with i
 		for _, p in ipairs(HB.Test.QuestPinsShown()) do
 			if p.questPoint.questID == id then
 				p.scripts.OnEnter(p)
-				return GameTooltip.text .. ";" .. table.concat(GameTooltip.lines, ";")
+				return table.concat(GameTooltip.lines, ";")
 			end
 		end
 	end
-	eq(hoverQuest(1), "Abbot;[6] Rats | (Repeatable);Brother Paxton;[5] Dogs | (Available);[7] Cats | (Available)",
+	eq(hoverQuest(1), "Abbot | (Hold Shift);[6] Rats | (Repeatable);Brother Paxton;[5] Dogs | (Available);[7] Cats | (Available)",
 		"names sorted, quests by level; Zed, 1.5 hundredths away, is not near")
 	W.zoom = 5
 	tick()
-	eq(GameTooltip.text .. ";" .. table.concat(GameTooltip.lines, ";"), "Brother Paxton;[7] Cats | (Available)",
+	eq(table.concat(GameTooltip.lines, ";"), "Brother Paxton | (Hold Shift);[7] Cats | (Available)",
 		"zoomed in under the same hover: redrawn with only what is under the pin")
 	W.zoom = nil
 	finish()
@@ -960,7 +960,7 @@ test("the world map: another map has none; a finished objective and a complete q
 	local turnin
 	for _, p in ipairs(map.pins) do if p.icon.atlas == "QuestTurnin" then turnin = p end end
 	turnin.scripts.OnEnter(turnin)
-	eq(GameTooltip.text, "Guard", "who takes it")
+	eq(GameTooltip.lines[1], "Guard | (Hold Shift)", "who takes it")
 	eq(GameTooltip.lines[#GameTooltip.lines], "[?] Wolves | (Complete)", "the quest, complete")
 	eq(GameTooltip:IsShown(), true, "shown on hover")
 	turnin.scripts.OnLeave(turnin)
@@ -1385,5 +1385,82 @@ test("the world map loads after the part: the provider is added once it is there
 	fire("ADDON_LOADED", "Blizzard_WorldMap")
 	eq(providers(WorldMapFrame), 1, "added once")
 	eq(#WorldMapFrame.pins, 4, "drawn")
+	finish()
+end)
+
+-- ---------------------------------------------------------------- Shift details
+test("Shift details: objective text, reputation, the next quests in the chain and breadcrumbs this toon may take", function()
+	C_Reputation = C_Reputation or {}
+	local savedFaction = C_Reputation.GetFactionDataByID
+	C_Reputation.GetFactionDataByID = function(id) if id == 72 then return { name = "Stormwind" } end end
+	startGivers({
+		{ id = 1, name = "Lost Pages", questLevel = 8, nextQuestInChain = 2, breadcrumbs = { 5, 6 },
+			objectivesText = { "Find the pages in the tower." }, reputationReward = { 17, true, { 72, 250 }, { "x", 5 }, { 999, -25 } } },
+		{ id = 2, name = "More Pages", questLevel = 9, requiredLevel = 99, nextQuestInChain = 3 },
+		{ id = 3, name = "Orc Pages", questLevel = 10, requiredLevel = 99, requiredRaces = 2, nextQuestInChain = 4 },
+		{ id = 4, name = "Never", questLevel = 11, requiredLevel = 99 },
+		{ id = 5, name = "Go See", questLevel = 7, requiredLevel = 99 },
+		{ id = 6, name = "Orc Crumb", questLevel = 7, requiredRaces = 2, requiredLevel = 99 },
+	})
+	local pin
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do if p.questPoint.questID == 1 then pin = p end end
+	W.shift = true
+	pin.scripts.OnEnter(pin)
+	local lines = plain(GameTooltip.lines)
+	eq(GameTooltip.text .. ";" .. table.concat(lines, ";"), "Giver 1;[8] Lost Pages | (Available);Find the pages in the tower.;+250 Stormwind;-25 faction 999;"
+		.. "Next in chain:;[9] More Pages;Breadcrumbs:;[7] Go See",
+		"malformed reward rows skipped; the chain stops at the quest another race takes (and never reaches the one after); only my race's breadcrumb")
+	W.shift = nil
+	C_Reputation.GetFactionDataByID = savedFaction
+	finish()
+end)
+
+test("Shift details: a chain that loops ends; a dungeon quest names its instance, another quest does not", function()
+	local savedTag, savedArea = C_QuestLog.GetQuestTagInfo, C_Map.GetAreaInfo
+	C_QuestLog.GetQuestTagInfo = function(id) if id == 1 then return { tagID = 81 } end end
+	C_Map.GetAreaInfo = function(id) if id == 1581 then return "The Deadmines" end end
+	startGivers({
+		{ id = 1, name = "Deep", questLevel = 10, zoneOrSort = 1581, nextQuestInChain = 2 },
+		{ id = 2, name = "Back", questLevel = 18, requiredLevel = 99, nextQuestInChain = 1 },
+		{ id = 3, name = "Plain", questLevel = 9, zoneOrSort = 12, givers = { { name = "Far", spawns = { [12] = { { 50, 55 } } } } } },
+	})
+	local function details(id)
+		for _, p in ipairs(HB.Test.QuestPinsShown()) do
+			if p.questPoint.questID == id then
+				W.shift = true
+				p.scripts.OnEnter(p)
+				W.shift = nil
+				local out = {}
+				for _, l in ipairs(plain(GameTooltip.lines)) do
+					if not (l:find("^%[") or l == "Giver 1" or l == "Far") then out[#out + 1] = l end
+				end
+				return table.concat(out, ";")
+			end
+		end
+	end
+	eq(details(1):match("Instance: [^;]+"), "Instance: The Deadmines", "the dungeon quest's instance")
+	assert(details(1):find("Next in chain:", 1, true), "its chain")
+	eq(details(3), "", "a quest the game does not tag: no instance line")
+	C_QuestLog.GetQuestTagInfo, C_Map.GetAreaInfo = savedTag, savedArea
+	finish()
+end)
+
+test("Shift pressed or let go redraws an open pin tooltip; another owner's tooltip is left alone", function()
+	startGivers({ { id = 1, name = "Lost Pages", questLevel = 8, objectivesText = { "Find them." } } })
+	local pin = HB.Test.QuestPinsShown()[1]
+	pin.scripts.OnEnter(pin)
+	eq(plain(GameTooltip.lines)[1], "Giver 1 | (Hold Shift)", "the hint")
+	W.shift = true
+	fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+	eq(GameTooltip.text .. ";" .. plain(GameTooltip.lines)[2], "Giver 1;Find them.", "the details, the hint gone")
+	W.shift = nil
+	fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
+	eq(#GameTooltip.lines, 2, "back to the short one")
+	GameTooltip:SetOwner(UIParent)
+	GameTooltip:AddLine("someone else's")
+	W.shift = true
+	fire("MODIFIER_STATE_CHANGED", "RSHIFT", 1)
+	eq(GameTooltip.lines[1], "someone else's", "not ours: untouched")
+	W.shift = nil
 	finish()
 end)

@@ -686,7 +686,6 @@ function ClearOverrideBindings(owner)
 end
 function PickupAction(slot) if W.combat then error("PickupAction in combat") end W.picked = slot end
 function PlaceAction(slot) if W.combat then error("PlaceAction in combat") end W.placed = slot end
-function IsShiftKeyDown() return W.shift == true end
 -- the client's slot for a secure action button (SecureActionButtonMixin:CalculateAction)
 function actionSlotOf(b)
 	if (b.id or 0) > 0 then
