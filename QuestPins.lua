@@ -425,6 +425,7 @@ local MAP_PIN = 14   -- its size
 local MAP_MAX = 1500   -- pins on one map at most
 local provider, onMap   -- the world map's data provider, and the map it is on
 
+-- blizzard: map-canvas-pins
 local function worldMap()
 	local map = rawget(_G, "WorldMapFrame")
 	if type(map) == "table" and type(map.AddDataProvider) == "function" and rawget(_G, "MapCanvasDataProviderMixin") then
@@ -515,6 +516,7 @@ local drawn = {}
 -- how near another pin's place must be to share a pin's tooltip (Questie's cluster, on the
 -- place's own map, 0-1): 1 hundredth on a zone map, 4 on a continent, 6 on the world; on
 -- the minimap half a hundredth, less zoomed in
+-- blizzard: minimap-frame
 local function reach(onMinimap)
 	if onMinimap then
 		local ok, zoom = pcall(Minimap.GetZoom, Minimap)
@@ -668,6 +670,7 @@ HaploBoxQuestMapPinMixin = {
 	OnLoad = function(self) self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI") end,
 }
 
+-- blizzard: map-canvas-pins
 local function makeProvider()
 	local p = CreateFromMixins(MapCanvasDataProviderMixin)
 	-- only HaploBox's own pins

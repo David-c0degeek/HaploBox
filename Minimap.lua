@@ -12,6 +12,7 @@ local HB = HaploBox
 local Kit = HB.Kit
 
 -- the game's micro buttons, in its order, each with its own switch (key) and default
+-- blizzard: minimap-system-buttons
 local SYSTEM = {
 	{ "CharacterMicroButton", "Character" }, { "ProfessionMicroButton", "Professions" },
 	{ "SpellbookMicroButton", "Spellbook" }, { "TalentMicroButton", "Talents" },
@@ -106,6 +107,7 @@ local function size() return HB.layout.minimapSize or SIZE end
 
 -- the square mask, also over the round ones the game puts back (its own re-layout of the
 -- minimap frame, and the map it draws in some indoor zones)
+-- blizzard: minimap-frame
 local function mask()
 	Minimap:SetMaskTexture(SQUARE)
 	local hybrid = _G.HybridMinimap
@@ -123,6 +125,7 @@ end
 -- A secure button that runs "/click" on the game's own button: the game's button runs as
 -- if clicked, so no HaploBox code opens a panel (the secure "click" action refuses the
 -- game's micro buttons).
+-- blizzard: minimap-system-buttons
 local function sysButton(s)
 	if sysButtons[s[1]] then return sysButtons[s[1]] end
 	local game = not (s.toggle or s.run) and _G[s[1]] or nil
@@ -162,6 +165,7 @@ end
 -- under it), smaller to fit, down to MIN_BUTTON; below that full size in more columns. The
 -- game's micro menu put away while they are on (out of combat, Edit Mode closed).
 -- Returns the strip's width.
+-- blizzard: minimap-system-buttons
 local function layoutSystem(height)
 	local on = HB.db.mmSystem == true
 	local shown = {}
@@ -324,6 +328,7 @@ local function gatherWanted()
 	return mode == "always" or gatherKey
 end
 
+-- blizzard: minimap-frame
 local function showGather()
 	if not gathering then
 		gathering = { strata = Minimap:GetFrameStrata(), mouse = Minimap:IsMouseEnabled(), wheel = Minimap:IsMouseWheelEnabled(), quiet = {} }
@@ -348,6 +353,7 @@ local function showGather()
 	own()
 end
 
+-- blizzard: minimap-frame
 local function leaveGather()
 	local g = gathering
 	gathering = nil
@@ -362,6 +368,7 @@ end
 -- the map, the game's buttons and the system buttons into the HaploBox frame, placed (out
 -- of combat, Edit Mode closed: the frame holds secure buttons); on a gatherer's window the
 -- big map instead
+-- blizzard: minimap-frame, minimap-cluster
 function take()
 	if gatherWanted() then
 		showGather()
@@ -485,7 +492,7 @@ local function build()
 	-- the game's functions looked up at the click: bag addons replace them after load
 	local function bags() if ToggleAllBags then ToggleAllBags() end end
 	local clicks = { mmInfoBags = bags, mmInfoGold = bags,
-		mmInfoDurability = function() if ToggleCharacter then ToggleCharacter("PaperDollFrame") end end }
+		mmInfoDurability = function() if ToggleCharacter then ToggleCharacter("PaperDollFrame") end end }  -- blizzard: character-pane
 	for _, i in ipairs(INFO) do
 		local cell = CreateFrame("Button", nil, info)
 		cell.text = HB.Style.Text(cell, 11)
@@ -583,8 +590,8 @@ function HB.Test.MinimapSystemButton(name) return sysButtons[name] end
 function M:OnEnable()
 	if not (Minimap and MinimapCluster) then return end
 	build()
-	hooksecurefunc(MinimapCluster, "UpdateMinimapConfig", retake)
-	hooksecurefunc(MinimapCluster, "SetHeaderUnderneath", retake)
+	hooksecurefunc(MinimapCluster, "UpdateMinimapConfig", retake)  -- blizzard: minimap-cluster
+	hooksecurefunc(MinimapCluster, "SetHeaderUnderneath", retake)  -- blizzard: minimap-cluster
 	self:RegisterEvent("ADDON_LOADED", function(name) if name == "Blizzard_HybridMinimap" and owned then mask() end end)
 	for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
 		self:RegisterEvent(e, paintZone)
@@ -607,5 +614,5 @@ function M:OnEnable()
 	self:RegisterCallback("ProfileChanged", apply)
 	HB.Unlock.Register("minimap", element())
 	apply()
-	Kit.ParkBlizzard(MinimapCluster, function() return true end)
+	Kit.ParkBlizzard(MinimapCluster, function() return true end)  -- blizzard: minimap-cluster
 end

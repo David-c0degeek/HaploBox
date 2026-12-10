@@ -26,7 +26,7 @@ local M = HB.NewModule("worldmap", {
 local TICK = 0.1
 local coordFrame, coordText, handle, scaled
 
-local function map() return WorldMapFrame end
+local function map() return WorldMapFrame end  -- blizzard: world-map-place
 local function canPlace() return not (InCombatLockdown() and map():IsProtected()) end
 
 -- ---------------------------------------------------------------- coordinates
@@ -134,8 +134,8 @@ function M:OnEnable()
 	handle:SetScript("OnMouseUp", function() endDrag(canDrag() and canPlace()) end)
 	handle:SetScript("OnHide", function() endDrag(false) end)
 	w:HookScript("OnShow", placeMap)
-	if w.SynchronizeDisplayState then hooksecurefunc(w, "SynchronizeDisplayState", placeMap) end
-	if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() if w:IsShown() then placeMap() end end) end
+	if w.SynchronizeDisplayState then hooksecurefunc(w, "SynchronizeDisplayState", placeMap) end  -- blizzard: world-map-place
+	if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() if w:IsShown() then placeMap() end end) end  -- blizzard: world-map-place
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
 		if key:match("^wm") then update(key, switching) end
 	end)

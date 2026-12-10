@@ -73,7 +73,7 @@ local myKey = HB.CharKey
 local bankTemplate
 local function bankTemplateWorks()
 	if bankTemplate == nil then
-		bankTemplate = pcall(CreateFrame, "ItemButton", nil, nil, "CamelotBankItemButtonTemplate") and true or false
+		bankTemplate = pcall(CreateFrame, "ItemButton", nil, nil, "CamelotBankItemButtonTemplate") and true or false  -- blizzard: item-button-templates
 	end
 	return bankTemplate
 end
@@ -239,12 +239,12 @@ local function liveButton(w, bag, slot)
 	local name = "HaploBox" .. w.id .. "Item" .. (bag + 1) .. "_" .. slot
 	local B, T = Enum.BagIndex, Enum.BankType
 	if w.id == "Bank" then
-		b = CreateFrame("ItemButton", name, holder, "CamelotBankItemButtonTemplate")
+		b = CreateFrame("ItemButton", name, holder, "CamelotBankItemButtonTemplate")  -- blizzard: item-button-templates
 		local account = bag >= (B.AccountBankTab_1 or math.huge)
 		b.bankType = account and T.Account or T.Character
 		b:Init(b.bankType, bag, slot)
 	else
-		b = CreateFrame("ItemButton", name, holder, "ContainerFrameItemButtonTemplate")
+		b = CreateFrame("ItemButton", name, holder, "ContainerFrameItemButtonTemplate")  -- blizzard: item-button-templates
 		b:SetBagID(bag)
 		b:SetID(slot)
 	end
@@ -798,6 +798,7 @@ local function queueSync()
 	C_Timer.After(0, sync)
 end
 
+-- blizzard: bag-frames
 local function blizzardBagFrames()
 	local out = {}
 	for i = 1, (NUM_CONTAINER_FRAMES or 13) do
@@ -823,6 +824,7 @@ local function queueRefresh()
 	end)
 end
 
+-- blizzard: bank-frame
 local function onBankOpened()
 	bankOpen, blizzardBank = true, false
 	if not bankTemplateWorks() then blizzardBank = true return end
@@ -839,6 +841,7 @@ local function onBankOpened()
 		w.closing = nil
 	end
 end
+-- blizzard: bank-frame
 local function onBankClosed()
 	bankOpen = false
 	HB.UI.HideAsk("bankSort")   -- a question from this visit ends with it
@@ -939,6 +942,7 @@ end
 
 -- the setting applied: the game's bar put away or given back, ours hidden when off, and
 -- the minimap's button shown or not
+-- blizzard: bags-bar-park
 local function applyBar()
 	HB.Kit.ParkBlizzard(_G.BagsBar, barOn)
 	if not barOn() then
@@ -965,7 +969,7 @@ end
 function M:OnEnable()
 	if not HB.IsForever() or not (Enum and Enum.BagIndex) then return end
 	-- the game's item template must exist here; otherwise Blizzard's bags stay
-	local ok = pcall(CreateFrame, "ItemButton", nil, nil, "ContainerFrameItemButtonTemplate")
+	local ok = pcall(CreateFrame, "ItemButton", nil, nil, "ContainerFrameItemButtonTemplate")  -- blizzard: item-button-templates
 	if not ok then
 		HB.print("bag window: this client has no item buttons for it; the game's bags stay")
 		return
@@ -989,7 +993,7 @@ function M:OnEnable()
 	end)
 	bank.blizzardBank:SetScript("OnClick", function()
 		blizzardBank = true
-		if BankFrame then BankFrame:SetParent(UIParent) end
+		if BankFrame then BankFrame:SetParent(UIParent) end  -- blizzard: bank-frame
 		bank.closing = true
 		bank:Hide()
 		bank.closing = nil
@@ -1021,11 +1025,13 @@ function M:OnEnable()
 		bags.findButton:SetPoint("RIGHT", bags.bankButton, "LEFT", -4, 0)
 		bags.findButton:SetScript("OnClick", function() HB.ShowItemSearch() end)
 	end
+	-- blizzard: bag-frames
 	for _, f in ipairs(blizzardBagFrames()) do
 		f:SetParent(hidden)
 		hooksecurefunc(f, "Show", queueSync)
 		hooksecurefunc(f, "Hide", queueSync)
 	end
+	-- blizzard: bag-frames
 	for _, fn in ipairs({ "ToggleAllBags", "OpenAllBags", "CloseAllBags", "ToggleBackpack", "OpenBackpack",
 		"CloseBackpack", "ToggleBag", "OpenBag", "CloseBag" }) do
 		if _G[fn] then hooksecurefunc(fn, queueSync) end
@@ -1033,6 +1039,7 @@ function M:OnEnable()
 	-- the game opens the bags at a vendor itself, at a trade only with a gamepad; tied to
 	-- the trade window showing, so a trade the game refuses opens nothing. The close
 	-- closes only bags the trade opened (the game remembers which window did).
+	-- blizzard: trade-frame
 	if TradeFrame and TradeFrame.HookScript then
 		TradeFrame:HookScript("OnShow", function(f) if HB.db.bagOpenAtTrade and OpenAllBags then OpenAllBags(f, true) end end)
 		TradeFrame:HookScript("OnHide", function(f) if CloseAllBags then CloseAllBags(f) end end)

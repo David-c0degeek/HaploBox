@@ -1,0 +1,443 @@
+{
+ "contracts": {
+  "secret-values": {
+   "why": "Forever marks some values secret; issecrettable tells a secret table, read through rawget so a client without it still loads.",
+   "symbols": [
+    "issecrettable"
+   ]
+  },
+  "role-poll": {
+   "why": "The team answers the role poll itself, so the game's role poll popup is closed when it opens.",
+   "symbols": [
+    "RolePollPopup",
+    "StaticPopupSpecial_Hide"
+   ]
+  },
+  "game-font-objects": {
+   "why": "HaploBox's font objects copy the game's GameFont* objects (size, colour, flags) and only swap the typeface; chat tabs keep a game font object by name.",
+   "symbols": [
+    "GameFontHighlight",
+    "GameFontHighlightSmall",
+    "GameFontNormal",
+    "GameFontNormalSmall",
+    "GameFontNormalLarge",
+    "GameFontDisableSmall"
+   ]
+  },
+  "quest-window-skin": {
+   "why": "The quest, gossip, quest log and legacy windows are skinned in place, looked up by their global names.",
+   "symbols": [
+    "QuestFrame",
+    "GossipFrame",
+    "QuestLogPopupDetailFrame",
+    "QuestMapFrame",
+    "LegacySystemFrame"
+   ]
+  },
+  "edit-mode-exit": {
+   "why": "Frame changes wait while Edit Mode is open (IsEditModeActive) and run when it exits: ExitEditMode is hooked.",
+   "symbols": [
+    "EditModeManagerFrame",
+    "EditModeManagerFrameMixin:IsEditModeActive",
+    "EditModeManagerFrameMixin:ExitEditMode"
+   ]
+  },
+  "ui-error-relay": {
+   "why": "Followers relay these UI errors to the leader; a message is matched against the game's text for each.",
+   "unchecked": [
+    "ERR_OUT_OF_RANGE",
+    "ERR_SPELL_OUT_OF_RANGE",
+    "SPELL_FAILED_LINE_OF_SIGHT",
+    "SPELL_FAILED_MOVING",
+    "SPELL_FAILED_BAD_TARGETS",
+    "SPELL_FAILED_UNIT_NOT_INFRONT",
+    "ERR_BADATTACKFACING",
+    "ERR_OUT_OF_MANA",
+    "SPELL_FAILED_SILENCED",
+    "SPELL_FAILED_STUNNED",
+    "ERR_SPELL_COOLDOWN"
+   ]
+  },
+  "taxi-hooks": {
+   "why": "A flight's start and an early landing are seen by hooking the game's taxi calls.",
+   "unchecked": [
+    "TakeTaxiNode",
+    "TaxiRequestEarlyLanding"
+   ]
+  },
+  "loot-clicks": {
+   "why": "A loot or roll the player clicks is told apart from one HaploBox answered: the loot and roll calls are hooked, the loot frame's selected slot and the group loot frames' roll buttons read.",
+   "symbols": [
+    "LootFrame",
+    "GroupLootFrame1"
+   ],
+   "unchecked": [
+    "LootSlot",
+    "RollOnLoot"
+   ]
+  },
+  "party-raid-park": {
+   "why": "The game's party and raid frames are parked while HaploBox's team frame shows the group, and given back working.",
+   "symbols": [
+    "PartyFrame",
+    "CompactRaidFrameContainer"
+   ]
+  },
+  "unit-frames-hide": {
+   "why": "The game's player, target and focus frames and combo points are hidden while HaploBox's own frames are on.",
+   "symbols": [
+    "PlayerFrame",
+    "TargetFrame",
+    "FocusFrame",
+    "ComboFrame"
+   ]
+  },
+  "cast-bars-hide": {
+   "why": "The game's cast bars (the player's, and the target's and focus's spellbar children) are hidden while HaploBox's cast bars are on.",
+   "symbols": [
+    "PlayerCastingBarFrame",
+    "TargetFrame",
+    "FocusFrame"
+   ]
+  },
+  "action-bars-park": {
+   "why": "The game's action bars are parked while HaploBox's bars are on; the main and vehicle bars only while HaploBox's main bar takes their pages.",
+   "symbols": [
+    "MainActionBar",
+    "OverrideActionBar",
+    "MultiBarBottomLeft",
+    "MultiBarBottomRight",
+    "MultiBarRight",
+    "MultiBarLeft",
+    "MultiBar5",
+    "MultiBar6",
+    "MultiBar7",
+    "StanceBar",
+    "PetActionBar"
+   ]
+  },
+  "micro-menu-position": {
+   "why": "In a vehicle the game moves its micro menu onto the vehicle bar; while that bar is parked the menu is put back under UIParent, after OverrideMicroMenuPosition.",
+   "symbols": [
+    "MicroMenu",
+    "MicroMenuMixin:OverrideMicroMenuPosition"
+   ]
+  },
+  "quick-keybind": {
+   "why": "HaploBox's bar buttons take part in the game's quick keybind mode through its button mixin, and the mode is opened through its frame.",
+   "symbols": [
+    "QuickKeybindButtonTemplateMixin",
+    "QuickKeybindFrame"
+   ]
+  },
+  "minimap-system-buttons": {
+   "why": "The minimap's system strip clicks the game's own micro buttons (looked up by name) and parks the game's micro menu container.",
+   "symbols": [
+    "CharacterMicroButton",
+    "ProfessionMicroButton",
+    "SpellbookMicroButton",
+    "TalentMicroButton",
+    "LegacyMicroButton",
+    "QuestLogMicroButton",
+    "HousingMicroButton",
+    "GuildMicroButton",
+    "LFDMicroButton",
+    "CollectionsMicroButton",
+    "EJMicroButton",
+    "HelpMicroButton",
+    "StoreMicroButton",
+    "MainMenuMicroButton",
+    "MicroMenuContainer"
+   ]
+  },
+  "minimap-frame": {
+   "why": "HaploBox's minimap is the game's Minimap frame: reparented into HaploBox's holder, sized, masked square (also the indoor HybridMinimap), its compass art and side buttons moved, its zoom and position read.",
+   "symbols": [
+    "Minimap",
+    "HybridMinimap",
+    "MinimapCompassTexture",
+    "GameTimeFrame",
+    "AddonCompartmentFrame"
+   ]
+  },
+  "minimap-cluster": {
+   "why": "The game's minimap cluster is parked and its tracking and indicator children moved; its own re-layouts (UpdateMinimapConfig, SetHeaderUnderneath) are hooked so HaploBox takes the minimap back.",
+   "symbols": [
+    "MinimapCluster",
+    "MinimapClusterMixin:UpdateMinimapConfig",
+    "MinimapClusterMixin:SetHeaderUnderneath"
+   ]
+  },
+  "character-pane": {
+   "why": "The durability line opens the character pane through ToggleCharacter with the paper doll's name.",
+   "symbols": [
+    "ToggleCharacter",
+    "PaperDollFrame"
+   ]
+  },
+  "buffs-hide": {
+   "why": "The game's buff and debuff frames are hidden while HaploBox's aura windows are on.",
+   "symbols": [
+    "BuffFrame",
+    "DebuffFrame"
+   ]
+  },
+  "map-buttons": {
+   "why": "Other addons' minimap buttons are laid out again whenever they move, show or hide: the widget methods are hooked on each button.",
+   "symbols": [
+    "SetPoint",
+    "Show",
+    "Hide"
+   ]
+  },
+  "game-rules": {
+   "why": "The experience bar hides at the effective level cap the game's rules give.",
+   "symbols": [
+    "GameRulesUtil.IsPlayerAtEffectiveMaxLevel"
+   ]
+  },
+  "faction-labels": {
+   "why": "The reputation bar names the standing with the game's label strings.",
+   "unchecked": [
+    "FACTION_STANDING_LABEL1",
+    "FACTION_STANDING_LABEL2",
+    "FACTION_STANDING_LABEL3",
+    "FACTION_STANDING_LABEL4",
+    "FACTION_STANDING_LABEL5",
+    "FACTION_STANDING_LABEL6",
+    "FACTION_STANDING_LABEL7",
+    "FACTION_STANDING_LABEL8"
+   ]
+  },
+  "status-tracking-park": {
+   "why": "The game's experience and reputation bars are parked; HaploBox's data bars replace them.",
+   "symbols": [
+    "StatusTrackingBarManager"
+   ]
+  },
+  "chat-frames": {
+   "why": "The chat frames and their tabs, edit boxes and buttons are restyled by their global names; the chat buttons can be put away; history is read from ChatFrame1.",
+   "symbols": [
+    "CHAT_FRAMES",
+    "ChatFrame1",
+    "ChatFrameMenuButton",
+    "ChatFrameChannelButton",
+    "QuickJoinToastButton"
+   ]
+  },
+  "trainer-window": {
+   "why": "A Train all button sits next to the class trainer's own train button.",
+   "symbols": [
+    "ClassTrainerFrame",
+    "ClassTrainerTrainButton"
+   ]
+  },
+  "spellbook-frame": {
+   "why": "The spellbook is reached as PlayerSpellsFrame.SpellBookFrame (and its PagedSpellsFrame) for the spell macro page, click binding and the extra pages.",
+   "symbols": [
+    "PlayerSpellsFrame",
+    "PlayerSpellsFrame_LoadUI"
+   ]
+  },
+  "spellbook-tab-hooks": {
+   "why": "HaploBox's spellbook pages close when the book changes tab or category: the tab system's SetTab, SelectNextTab and OnActiveCategoryChanged are hooked.",
+   "symbols": [
+    "TabSystemMixin:SetTab",
+    "SpellBookFrameMixin:SelectNextTab",
+    "SpellBookFrameMixin:OnActiveCategoryChanged"
+   ]
+  },
+  "click-bind-hooks": {
+   "why": "Click binding labels follow the spellbook's page turns and close with it: the paged frame's methods and the book's OnShow and OnHide are hooked.",
+   "symbols": [
+    "PagedContentFrameBaseMixin:DisplayViewsForCurrentPage",
+    "PagedContentFrameBaseMixin:SetDataProvider",
+    "PagedContentFrameBaseMixin:RemoveDataProvider",
+    "PlayerSpellsFrame"
+   ]
+  },
+  "ui-errors": {
+   "why": "Hiding the red error text unregisters UI_ERROR_MESSAGE on the game's error frame; the errors that matter are shown again, matched against the game's strings.",
+   "symbols": [
+    "UIErrorsFrame"
+   ],
+   "unchecked": [
+    "ERR_INV_FULL",
+    "ERR_QUEST_LOG_FULL"
+   ]
+  },
+  "tooltip-anchor": {
+   "why": "The tooltip's default place follows HaploBox's setting: GameTooltip_SetDefaultAnchor is hooked.",
+   "symbols": [
+    "GameTooltip_SetDefaultAnchor"
+   ]
+  },
+  "world-map-place": {
+   "why": "The world map window keeps HaploBox's place: its display-state sync and the panel layout are hooked.",
+   "symbols": [
+    "WorldMapFrame",
+    "WorldMapMixin:SynchronizeDisplayState",
+    "UpdateUIPanelPositions"
+   ]
+  },
+  "quest-share-errors": {
+   "why": "Quest share results are read from system messages matched against the game's share error strings.",
+   "unchecked": [
+    "ERR_QUEST_PUSH_INVALID_S",
+    "ERR_QUEST_PUSH_DECLINED_S",
+    "ERR_QUEST_PUSH_DEAD_S",
+    "ERR_QUEST_PUSH_LOG_FULL_S",
+    "ERR_QUEST_PUSH_ACCEPTED_S",
+    "ERR_QUEST_PUSH_ONQUEST_S",
+    "ERR_QUEST_PUSH_ALREADY_DONE_S",
+    "ERR_QUEST_PUSH_NOT_DAILY_S",
+    "ERR_QUEST_PUSH_TIMER_EXPIRED_S",
+    "ERR_QUEST_PUSH_NOT_IN_PARTY_S",
+    "ERR_QUEST_PUSH_DIFFERENT_SERVER_DAILY_S",
+    "ERR_QUEST_PUSH_NOT_ALLOWED_S",
+    "ERR_QUEST_PUSH_PREREQUISITE_S",
+    "ERR_QUEST_PUSH_LOW_LEVEL_S",
+    "ERR_QUEST_PUSH_HIGH_LEVEL_S",
+    "ERR_QUEST_PUSH_CLASS_S",
+    "ERR_QUEST_PUSH_RACE_S",
+    "ERR_QUEST_PUSH_LOW_FACTION_S",
+    "ERR_QUEST_PUSH_WRONG_FACTION_S",
+    "ERR_QUEST_PUSH_BUSY_S"
+   ]
+  },
+  "quest-abandon-hooks": {
+   "why": "An abandon the player starts is shared with the team: C_QuestLog.SetAbandonQuest and AbandonQuest are hooked.",
+   "symbols": [
+    "C_QuestLog.SetAbandonQuest",
+    "C_QuestLog.AbandonQuest"
+   ]
+  },
+  "quest-tracker": {
+   "why": "The game's objective tracker is the quest tracker HaploBox styles and moves.",
+   "symbols": [
+    "ObjectiveTrackerFrame"
+   ]
+  },
+  "tooltip-style": {
+   "why": "The game's tooltips are restyled: their backdrop through SharedTooltip_SetBackdropStyle, their lines by global name (<tooltip>TextLeft1), each hooked OnShow.",
+   "symbols": [
+    "GameTooltip",
+    "ItemRefTooltip",
+    "ShoppingTooltip1",
+    "ShoppingTooltip2",
+    "ItemRefShoppingTooltip1",
+    "ItemRefShoppingTooltip2",
+    "SharedTooltip_SetBackdropStyle"
+   ]
+  },
+  "map-canvas-pins": {
+   "why": "Quest pins on the world map are a data provider on the map canvas, drawn with a pin template on the game's pin mixin.",
+   "symbols": [
+    "WorldMapFrame",
+    "MapCanvasDataProviderMixin",
+    "MapCanvasPinMixin",
+    "MapCanvasMixin:AddDataProvider",
+    "MapCanvasMixin:AcquirePin",
+    "MapCanvasMixin:RemoveAllPinsByTemplate",
+    "MapCanvasPinMixin:SetPosition",
+    "MapCanvasPinMixin:UseFrameLevelType"
+   ]
+  },
+  "click-cast-frames": {
+   "why": "Click casting writes its bindings onto the game's unit frames: the static ones by name (the target-of-target frames are named by TargetFrameMixin:CreateTargetofTarget), the party pool, and compact party and raid frames as the game sets them up (CompactUnitFrame_SetUnit and the party frame's member updates hooked).",
+   "symbols": [
+    "PlayerFrame",
+    "PetFrame",
+    "TargetFrame",
+    "TargetFrameMixin:CreateTargetofTarget",
+    "FocusFrame",
+    "PartyFrame",
+    "PartyFrameMixin:InitializePartyMemberFrames",
+    "PartyFrameMixin:UpdateMemberFrames",
+    "CompactUnitFrame_SetUnit"
+   ]
+  },
+  "trade-frame": {
+   "why": "Supplies and the bags follow the trade window: it is hooked OnShow and OnHide and the trade panel sits beside it.",
+   "symbols": [
+    "TradeFrame"
+   ]
+  },
+  "bag-frames": {
+   "why": "The game's bag frames are parked under a hidden parent and their show, hide and the bag toggle functions hooked, so HaploBox's bag window opens instead.",
+   "symbols": [
+    "ContainerFrame1",
+    "ContainerFrameCombinedBags",
+    "ToggleAllBags",
+    "OpenAllBags",
+    "CloseAllBags",
+    "ToggleBackpack",
+    "OpenBackpack",
+    "CloseBackpack",
+    "ToggleBag",
+    "OpenBag",
+    "CloseBag"
+   ]
+  },
+  "bank-frame": {
+   "why": "The game's bank frame is moved under a tiny hidden parent while HaploBox's bank window shows, and given back when the bank closes.",
+   "symbols": [
+    "BankFrame"
+   ]
+  },
+  "bags-bar-park": {
+   "why": "The game's bag bar is parked while HaploBox's bag bar is on.",
+   "symbols": [
+    "BagsBar"
+   ]
+  },
+  "settings-panel": {
+   "why": "Opening HaploBox's settings closes the game's settings panel.",
+   "symbols": [
+    "SettingsPanel"
+   ]
+  },
+  "backdrop": {
+   "why": "HaploBox's quick settings frame uses the game's backdrop template.",
+   "symbols": [
+    "BackdropTemplateMixin",
+    "BackdropTemplate"
+   ]
+  },
+  "secure-templates": {
+   "why": "Secure buttons and headers (team and unit frames, bars, assist and cast buttons, decurse and supplies) are built on the game's secure templates; their attributes and snippets are the contract.",
+   "symbols": [
+    "SecureUnitButtonTemplate",
+    "SecureGroupHeaderTemplate",
+    "SecureGroupPetHeaderTemplate",
+    "SecureHandlerStateTemplate",
+    "SecureActionButtonTemplate",
+    "SecureHandlerBaseTemplate",
+    "SecureHandlerAttributeTemplate"
+   ]
+  },
+  "action-button-templates": {
+   "why": "HaploBox's bar buttons are the game's action button templates (stance, pet, small and the plain action button).",
+   "symbols": [
+    "ActionButtonTemplate",
+    "SmallActionButtonTemplate",
+    "StanceButtonTemplate",
+    "PetActionButtonTemplate"
+   ]
+  },
+  "aura-templates": {
+   "why": "Aura and decurse buttons use the game's aura container and cooldown templates.",
+   "symbols": [
+    "CustomAuraContainerTemplate",
+    "CooldownFrameTemplate"
+   ]
+  },
+  "item-button-templates": {
+   "why": "Bag and bank slots are the game's item button templates, so clicks, drags and tooltips work as the game's.",
+   "symbols": [
+    "CamelotBankItemButtonTemplate",
+    "ContainerFrameItemButtonTemplate"
+   ]
+  }
+ }
+}

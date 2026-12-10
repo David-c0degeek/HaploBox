@@ -32,8 +32,9 @@ local function hideGame() return HB.db.hideQuestTracker or HB.db.teamTracker end
 -- be hidden or shown out of combat; that waits for PLAYER_REGEN_ENABLED. Never calls
 -- the tracker's Update(): on Forever that runs Blizzard's layout and taints it.
 local trackerHooked, trackerHidden = false, false
+-- blizzard: quest-tracker
 local function questTracker()
-	return ObjectiveTrackerFrame or WatchFrame or QuestWatchFrame
+	return ObjectiveTrackerFrame
 end
 
 local function applyQuestTracker()

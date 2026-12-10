@@ -73,7 +73,7 @@ read_globals = {
 	"PlayerSpellsFrame", "PlayerSpellsFrame_LoadUI", "PlayerSpellsUtil", "PlaySound", "PlaySoundFile",
 	"PowerBarColor", "PutItemInBag", "PutKeyInKeyRing", "QuestFlagsPVP", "QuestFrame",
 	"QuestGetAutoAccept", "QuestIsFromAdventureMap", "QuestLogPushQuest",
-	"QuestMapFrame_OpenToQuestDetails", "QuestWatchFrame", "QuickKeybindButtonTemplateMixin",
+	"QuestMapFrame_OpenToQuestDetails", "QuickKeybindButtonTemplateMixin",
 	"QuickKeybindFrame", "RAID_CLASS_COLORS", "RaidNotice_AddMessage", "RaidWarningFrame",
 	"RegisterStateDriver", "RegisterUnitWatch", "ReloadUI", "RepairAllItems", "RepopMe",
 	"RetrieveCorpse", "RolePollPopup", "SaveBindings", "SecureHandlerSetFrameRef",
@@ -97,7 +97,7 @@ read_globals = {
 	"UnitPowerMax", "UnitPowerPercent", "UnitPowerType", "UnitRace",
 	"UnitReaction", "UnitSetRole", "UnitThreatSituation", "UnitXP", "UnitXPMax", "UNKNOWNOBJECT",
 	"UnregisterStateDriver", "UnregisterUnitWatch", "UpdateUIPanelPositions", "VehicleExit",
-	"WatchFrame", "wipe", "WorldFrame", "WorldMapFrame", "WOW_PROJECT_CAMELOT", "WOW_PROJECT_ID",
+	"wipe", "WorldFrame", "WorldMapFrame", "WOW_PROJECT_CAMELOT", "WOW_PROJECT_ID",
 	"YES",
 }
 

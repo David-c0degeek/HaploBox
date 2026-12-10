@@ -1169,7 +1169,7 @@ function HB.CreateOptions()
 	local open = UI.Button(outer, "Open HaploBox settings", 200, 24)
 	open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
 	open:SetScript("OnClick", function()
-		if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
+		if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end  -- blizzard: settings-panel
 		HB.OpenOptions()
 	end)
 	outer.open = open
@@ -1181,7 +1181,7 @@ local quick
 local QUICK_W = 300
 
 local function createQuick()
-	quick = CreateFrame("Frame", "HaploBoxQuickSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+	quick = CreateFrame("Frame", "HaploBoxQuickSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)  -- blizzard: backdrop
 	quick:SetSize(QUICK_W, 10)
 	quick:SetFrameStrata("DIALOG")
 	quick:SetClampedToScreen(true)

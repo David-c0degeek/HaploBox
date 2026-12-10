@@ -1,5 +1,6 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<!-- a quest pin on the world map (QuestPins.lua): hover only, clicks go to the map -->
+	<!-- blizzard: map-canvas-pins -->
 	<Frame name="HaploBoxQuestMapPinTemplate" mixin="MapCanvasPinMixin, HaploBoxQuestMapPinMixin" enableMouseMotion="true" virtual="true">
 		<Size x="14" y="14"/>
 		<Layers>

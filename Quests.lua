@@ -619,12 +619,13 @@ function M:OnEnable()
 	self:RegisterEvent("GOSSIP_CLOSED", onGossipClosed)
 	self:RegisterEvent("QUEST_ACCEPTED", onQuestAccepted)
 	self:RegisterEvent("CHAT_MSG_SYSTEM", onSystem)
+		-- blizzard: quest-share-errors
 		for _, g in ipairs(QUEST_SHARE_ERRORS) do
 		local fmt = _G[g]
 		if type(fmt) == "string" then
 			shareErrorPatterns[#shareErrorPatterns + 1] = { HB.formatToPattern(fmt), QUEST_SHARE_HARMLESS[g] }
 		end
 	end
-	hooksecurefunc(C_QuestLog, "SetAbandonQuest", capture)
-	hooksecurefunc(C_QuestLog, "AbandonQuest", afterAbandon)
+	hooksecurefunc(C_QuestLog, "SetAbandonQuest", capture)  -- blizzard: quest-abandon-hooks
+	hooksecurefunc(C_QuestLog, "AbandonQuest", afterAbandon)  -- blizzard: quest-abandon-hooks
 end

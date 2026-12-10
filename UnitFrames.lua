@@ -67,6 +67,7 @@ local M = HB.NewModule("unitframes", {
 })
 
 -- point: the default place (centre of the screen based) while none is saved; portrait: its side
+-- blizzard: unit-frames-hide
 local FRAMES = {
 	{ id = "player", unit = "player", key = "ufPlayer", posKey = "ufPlayerPos", title = "Player frame", big = true,
 		w = 250, h = 46, portrait = "LEFT", point = { "CENTER", -300, -180 }, blizzard = "PlayerFrame" },
@@ -259,7 +260,7 @@ end
 -- A portrait square on one side, the health bar (name left, value right) and, on the
 -- big frames, the power bar (level and percent left, value right) beside it.
 local function build(def)
-	local f = Kit.UnitButton(CreateFrame("Button", NAMES[def.id], UIParent, "SecureUnitButtonTemplate"))
+	local f = Kit.UnitButton(CreateFrame("Button", NAMES[def.id], UIParent, "SecureUnitButtonTemplate"))  -- blizzard: secure-templates
 	f.def, f.unit, f.posKey, f.defaultPoint = def, def.unit, def.posKey, def.point
 	f:SetAttribute("unit", def.unit)
 	f:SetSize(def.w, def.h)
@@ -492,7 +493,7 @@ local function applyResources()
 	S.Shadow(res.combo, 3, HB.db.ufShadow)
 	S.Shadow(res.mana, 3, HB.db.ufShadow)
 	paintResources()
-	if comboReplaces() then Kit.HideBlizzard(ComboFrame, comboReplaces) end
+	if comboReplaces() then Kit.HideBlizzard(ComboFrame, comboReplaces) end  -- blizzard: unit-frames-hide
 end
 
 -- Puts every frame where it belongs and shows the wanted ones; hides the game's frames
@@ -516,7 +517,7 @@ local function apply()
 			for _, t in pairs(f.texts) do S.TextShadow(t, HB.db.ufTextShadow) end
 			if f:IsShown() then paint(f) facePortrait(f) end
 		end
-		if on and def.blizzard then Kit.HideBlizzard(_G[def.blizzard], function() return wanted(def) end) end
+		if on and def.blizzard then Kit.HideBlizzard(_G[def.blizzard], function() return wanted(def) end) end  -- blizzard: unit-frames-hide
 	end
 	applyRows()
 	applyResources()

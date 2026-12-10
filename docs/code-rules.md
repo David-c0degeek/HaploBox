@@ -100,7 +100,7 @@ checks the ones a tool can check; the review checks the rest.
 | The unlock element of a frame kept at a saved corner (posKey, defaultPoint), for a frame that is not a HaploBox window | `HB.Unlock.CornerElement(title, posKey, getFrame, extra)` (extra replaces `apply` or `preview`) | Unlock.lua, Flights.lua, Bags.lua, Auras.lua |
 | Drag a frame by a handle outside unlock mode, saved as an unlock move: the frame's registered unlock element `id` gets `apply()` then `place(left, top, "drop")` (nothing saved after a layout change or a hide while held; refused while unlock mode is open) | `HB.Unlock.DragBy(handle, frame, id)` | Unlock.lua |
 | A game window in the HaploBox look (our background and edge, its art faded, its title in our font), all or nothing, never moving it or writing on it | `HB.WindowSkin.Apply(frame, spec)`; `HB.WindowSkin.AnchorSafe(frame)` (no secret aspect: a frame of ours may anchor to it) | WindowSkin.lua |
-| Colours, fonts, borders | `HB.Style.Color`, `HB.Style.SetFont`, `HB.Style.Text(parent, size, colour)` (an outlined text, white by default) (and `HB.Style.UseFontObject` to go back to a shared font object), `HB.Style.Border` (one screen pixel; an optional thickness as on a 1440-line screen), `HB.Style.Shadow` (soft shadow round a frame, its rings as on a 1440-line screen, on/off), `HB.Style.Lines(n)` (whole screen pixels for n pixels of a 1440-line screen, at least one), `HB.Style.Thick(frame, n)` (that line's width in the frame's units: it shrinks with the UI scale, never below one screen pixel; second value its strength, below 1 where that pixel is wider than the line should be), `HB.Style.Inset(region, frame)` (a region one pixel inside a frame's edge); borders, shadows and insets are sized again when the window or UI scale changes, then `PixelsChanged` is sent for layouts that use `HB.Style.Pixel`; `HB.Style.Border`'s fifth argument is a guard asked before that re-size, `HB.Style.TextShadow` | Style.lua |
+| Colours, fonts, borders | `HB.Style.Color`, `HB.Style.SetFont`, `HB.Style.Text(parent, size, colour)` (an outlined text, white by default) (and `HB.Style.UseFontObject` to go back to a shared font object; `HB.Style.FontObject(name)` is HaploBox's copy of a game font object, by the game's name), `HB.Style.Border` (one screen pixel; an optional thickness as on a 1440-line screen), `HB.Style.Shadow` (soft shadow round a frame, its rings as on a 1440-line screen, on/off), `HB.Style.Lines(n)` (whole screen pixels for n pixels of a 1440-line screen, at least one), `HB.Style.Thick(frame, n)` (that line's width in the frame's units: it shrinks with the UI scale, never below one screen pixel; second value its strength, below 1 where that pixel is wider than the line should be), `HB.Style.Inset(region, frame)` (a region one pixel inside a frame's edge); borders, shadows and insets are sized again when the window or UI scale changes, then `PixelsChanged` is sent for layouts that use `HB.Style.Pixel`; `HB.Style.Border`'s fifth argument is a guard asked before that re-size, `HB.Style.TextShadow` | Style.lua |
 | Buttons, switches, questions; menus (title, divider, tick, submenu and pick rows), dropdowns and sliders (a settings item of kind "slider": range, step, format) | `HB.UI.Button`, `HB.UI.Toggle`, `HB.UI.Ask`, `HB.UI.ShowMenu`, `HB.UI.Dropdown`, `HB.UI.Slider` | Widgets.lua |
 
 Add a row when a new helper is shared by two or more files.
@@ -114,10 +114,57 @@ Add a row when a new helper is shared by two or more files.
 - Every module can be switched off, and a module that is off registers nothing.
 - One hardware click or key press is one action across the team (docs/compliance.md).
 
+## Blizzard touch points
+
+HaploBox's dependencies on the game's UI code are traceable, so a game patch shows what
+it changed in them (tests/blizzard/check.py; it reads the Forever UI source, the
+wow-ui-source branch for WoW Forever, as the game loads it: the TOCs' files for its game
+type camelot and family mainline, and what their XML includes).
+
+- A touch point carries a `blizzard: <id>` tag in a comment, naming a contract in
+  tests/blizzard/contracts.json: why it is needed, the Blizzard symbols it depends on
+  (`symbols`: frames, templates, mixins, functions and methods such as
+  `MinimapClusterMixin:UpdateMinimapConfig`) and the ones the UI source cannot show
+  (`unchecked`: the client's global strings, engine functions without documentation).
+  A tag alone on its line covers the next statement and every block it opens (a whole
+  function, a table, a loop); at the end of a line, that line. In XML: `<!-- blizzard: <id> -->`.
+- What is a touch point (`python tests/run.py` fails on an untagged one, on a tag that
+  names no contract and on a contract no line names): `hooksecurefunc` on anything but
+  HB; a lookup through `_G` or `rawget(_G, ...)` (not HaploBox's own names, other addons'
+  libraries or a write); a call of a shared helper that acts on a game frame
+  (`Kit.ParkBlizzard`, `Kit.HideBlizzard`, `HB.WindowSkin.Apply`; a new helper that takes
+  a game frame goes into `HELPERS` in check.py); a game frame changed (`SetParent`,
+  `SetPoint`, `Hide`, `HookScript` and the rest of `CHANGES` in check.py) or taken
+  (assigned, returned, a field read); a game mixin; a game template (as a string, or `inherits` in XML); a game frame's name as a string.
+  UIParent and GameTooltip used through their API are none.
+- Not seen by the scan, so tagged by hand where the code uses them: frames reached
+  through an API return or as a child of a frame (a frame's `.SpellBookFrame`,
+  `GetMouseFocus()`), and what is done to them later.
+- Not tagged: the game names the code only uses (frames, fonts, mixins, API functions,
+  Enum tables, events, `.luacheckrc` read_globals). The patch check finds and pins them
+  itself, also a name the new source dropped (MISSING, and `--update` refuses while the
+  code still uses it).
+- A new touch point: tag it with an existing contract or add one, then pin its symbols
+  (`--update` below) in the same change.
+
+Patch day, for a new client build:
+
+1. Update the Forever UI source checkout to the new build.
+2. Run `python tests/blizzard/check.py --ui <checkout>`. It lists, each with the lines of
+   ours that depend on it: CHANGED (a diff against the pinned text), MISSING (the source no
+   longer defines it), MOVED (another file), NEW (used since the last pin, nothing to
+   compare), GONE globals (`.luacheckrc` read_globals the source no longer defines), and the
+   unchecked names to try in the game.
+3. Fix our code at those lines, or confirm the change does not touch what we rely on; run
+   `python tests/run.py`.
+4. Re-pin with `python tests/blizzard/check.py --ui <checkout> --update` (pins.json,
+   pinned.txt, names.txt) and commit the pins with the fixes; set `## Interface:` in
+   HaploBox.toc to the new build.
+
 ## Before every review request
 
 1. `python tests/run.py` passes: lint (luacheck, settings in `.luacheckrc`), syntax,
-   bindings, test hooks and behaviour tests. The lint checks globals: a game name read for
+   bindings, test hooks, Blizzard touch points and behaviour tests. The lint checks globals: a game name read for
    the first time goes in `read_globals`; a global write is allowed only in the file that
    owns it (`files[...]`): a SavedVariable, a binding or slash name, or a contract another
    addon or a template reads. The tests are linted too, with every check but the global

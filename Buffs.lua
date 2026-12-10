@@ -28,6 +28,7 @@ local M = HB.NewModule("buffs", {
 
 local GAP = 4   -- between the minimap and the buff window, and between the two windows
 -- point: the default place without HaploBox's minimap
+-- blizzard: buffs-hide
 local WINDOWS = {
 	{ id = "buffs", posKey = "buffsPos", title = "Your buffs", name = "HaploBoxBuffs", blizzard = "BuffFrame",
 		point = { "TOPRIGHT", -220, -20 }, group = { key = "buffs", filter = "HELPFUL", max = 32, cancel = true } },
@@ -146,7 +147,7 @@ local function apply()
 			Kit.SetAuraRowLook(w, HB.db.buffsShadow)
 			w:Show()
 			place(def, w)
-			Kit.HideBlizzard(_G[def.blizzard], function() return windows[def.id] ~= nil end)
+			Kit.HideBlizzard(_G[def.blizzard], function() return windows[def.id] ~= nil end)  -- blizzard: buffs-hide
 		end
 	end
 end

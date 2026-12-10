@@ -1,0 +1,253 @@
+"""Self-test of tests/blizzard/check.py on small made-up sources (tests/run.py runs it)."""
+import json
+import pathlib
+import shutil
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import check  # noqa: E402
+
+
+def lua(text):
+    return text.replace("\n" + " " * 8, "\n").strip() + "\n"
+
+
+def defs_and_tokens():
+    src = lua('''
+        --[[ function Fake() end ]]
+        local function hidden() end
+        function A.B:Method(x)
+            local s = "end"
+            if x then return [[end]] end
+            for i = 1, 2 do x = x + i end
+        end
+        Tbl = { inner = function() end, n = 1 }
+        CONST = "text" -- trailing
+        Assigned = function(y) return y end
+        ''')
+    defs = check.lua_defs(src)
+    assert set(defs) == {"A.B.Method", "Tbl", "CONST", "Assigned"}, sorted(defs)
+    s, e = defs["A.B.Method"][0]
+    assert src[s:e].startswith("function A.B:Method") and src[s:e].endswith("end"), src[s:e]
+    assert check.normalise_lua("x  =  1 -- note\n") == check.normalise_lua("x = 1")
+
+
+def toc_and_xml(tmp):
+    addon = tmp / "Interface" / "AddOns" / "Blizzard_Fake"
+    (addon / "Mainline").mkdir(parents=True)
+    (addon / "Camelot").mkdir()
+    (addon / "Blizzard_Fake.toc").write_text(lua('''
+        ## Title: Fake
+        [Family]\\Fake.xml
+        [Game]\\Game.lua [AllowLoadGameType camelot]
+        Classic.lua [AllowLoadGameType vanilla]
+        NotCamelot.lua [ExcludeLoadGameType camelot]
+        Shared.lua [AllowLoadEnvironment Global]
+        '''), encoding="utf-8")
+    (addon / "Mainline" / "Fake.xml").write_text(lua('''
+        <Ui>
+            <Script file="Fake.lua"/>
+            <Frame name="FakeFrame" mixin="FakeMixin">
+                <Frames><Button name="$parentToT"/></Frames>
+            </Frame>
+            <Frame name="FakeTemplate" virtual="true"/>
+            <Button name="FakeWidget" intrinsic="true"/>
+        </Ui>
+        '''), encoding="utf-8")
+    (addon / "Mainline" / "Fake.lua").write_text(lua('''
+        FakeMixin = {}
+        function FakeMixin:Update(a) return a end
+        function FakeGlobal() return 1 end
+        '''), encoding="utf-8")
+    for name in ("Game.lua", "Classic.lua", "NotCamelot.lua", "Shared.lua"):
+        (addon / name if name != "Game.lua" else addon / "Camelot" / name).write_text("-- " + name + "\n", encoding="utf-8")
+    loaded = sorted(p.name for p in check.loaded_files(tmp))
+    assert loaded == ["Fake.lua", "Fake.xml", "Game.lua", "Shared.lua"], loaded
+    names = {n: k for el, n in check.xml_elements(addon / "Mainline" / "Fake.xml")
+             for k in ["template" if el.get("virtual") == "true" else "frame"]}
+    assert names == {"FakeFrame": "frame", "FakeFrameToT": "frame", "FakeTemplate": "template"}, names
+    return addon
+
+
+def scan(text, names):
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    try:
+        p = tmp / "Ours.lua"
+        p.write_text(lua(text), encoding="utf-8")
+        return check.scan_lua(p, names)
+    finally:
+        shutil.rmtree(tmp)
+
+
+def untagged(text, names):
+    touches, covered = scan(text, names)
+    return sorted({ln for ln, _ in touches if not covered.get(ln)})
+
+
+def touch_rules():
+    names = {"WorldMapFrame": "frame", "QuestFrame": "frame", "PartyFrame": "frame", "UIParent": "frame",
+             "GameTooltip": "frame", "MapCanvasPinMixin": "mixin"}
+    # caught: hooks, lookups through _G, shared helpers, a frame changed or taken, a mixin
+    assert untagged('''
+        hooksecurefunc("Fake", f)
+        local w = rawget(_G, "WorldMapFrame")
+        HB.WindowSkin.Apply(QuestFrame, PANEL)
+        _G[name]:Hide()
+        Kit.ParkBlizzard(_G.PartyFrame, want)
+        PartyFrame:SetParent(hidden)
+        local pool = PartyFrame.PartyMemberFramePool
+        Mixin(b, MapCanvasPinMixin)
+        local LIST = { "QuestFrame" }
+        local b = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+        local c = CreateFrame("Frame", nil, UIParent, "BackdropTemplate, SecureActionButtonTemplate")
+        ''', dict(names, SecureActionButtonTemplate="template")) == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    # not touch points: our hooks and globals, other addons, writes, reads, anchors, exempt frames
+    assert untagged('''
+        hooksecurefunc(HB, "LayoutPartyFrame", f)
+        local mine = _G.HaploBoxFrame
+        local lib = rawget(_G, "LibQuestieDB")
+        _G["BINDING_NAME_X"] = "text"
+        if PartyFrame and PartyFrame:IsShown() then end
+        f:SetPoint("TOP", QuestFrame, "BOTTOM")
+        GameTooltip:Hide()
+        local p = UIParent
+        local e = { title = "QuestFrame" }
+        local t = { QuestFrame = true }
+        ''', names) == []
+    # a tag covers its line, or alone on its line the next statement and the blocks it opens
+    assert untagged('''
+        hooksecurefunc("A", f)  -- blizzard: a
+        -- blizzard: b
+        local function take()
+            PartyFrame:SetParent(hidden)
+            hooksecurefunc("B", f)
+        end
+        -- blizzard: c
+        for _, fn in ipairs({ "OpenAllBags",
+            "CloseAllBags" }) do
+            if _G[fn] then hooksecurefunc(fn, f) end
+        end
+        hooksecurefunc("C", f)
+        ''', names) == [12]
+
+
+def coverage_problems():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    try:
+        p = tmp / "Ours.lua"
+        p.write_text(lua('''
+            hooksecurefunc("A", f)  -- blizzard: known, unknown
+            hooksecurefunc("B", f)
+            '''), encoding="utf-8")
+        x = tmp / "Ours.xml"
+        x.write_text(lua('''
+            <Ui>
+            <Frame name="P" mixin="MapCanvasPinMixin, OursMixin"/>
+            <Frame name='Q' inherits = 'FakeTemplate, OursTemplate'/>
+            <Frame name="R"
+                inherits="FakeTemplate"/>
+            <!-- blizzard: known -->
+            <Frame name="S" mixin = 'MapCanvasPinMixin'/>
+            </Ui>
+            '''), encoding="utf-8")
+        contracts = {"known": {"why": "w", "symbols": ["A"]}, "idle": {"why": "w", "symbols": ["B"]},
+                     "bare": {"why": "w"}}
+        problems = check.coverage({"MapCanvasPinMixin": "mixin", "FakeTemplate": "template"}, contracts, [p, x])
+        want = ["Ours.lua: tag names no contract: unknown", "Ours.lua:2: untagged Blizzard touch point (hooksecurefunc)",
+                "Ours.xml:2: untagged Blizzard touch point (game mixin MapCanvasPinMixin)",
+                "Ours.xml:3: untagged Blizzard touch point (game template FakeTemplate)",
+                "Ours.xml:4: untagged Blizzard touch point (game template FakeTemplate)",
+                "contract bare: no line of ours carries its tag", "contract idle: no line of ours carries its tag",
+                "contract bare: needs why and at least one symbol"]
+        assert problems == want, problems
+    finally:
+        shutil.rmtree(tmp)
+
+
+def patch_day():
+    """A pin, then a new source where a pinned method changed, a pinned frame is gone and
+    names our code only uses (a template, a function) were renamed or removed."""
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    saved = (check.CONTRACTS, check.PINS, check.PINNED, check.NAMES, check.addon_files, check.read_globals)
+    ours = tmp / "Ours.lua"
+    ours.write_text(lua('''
+        local b = CreateFrame("Button", nil, UIParent, "FakeTemplate")  -- blizzard: fake
+        FakeGlobal()
+        '''), encoding="utf-8")
+    ours_xml = tmp / "Ours.xml"
+    ours_xml.write_text(lua('''
+        <Ui>
+        <!-- blizzard: fake -->
+        <Frame name="OursFrame"
+            inherits = 'FakeTemplate'/>
+        </Ui>
+        '''), encoding="utf-8")
+    check.addon_files = lambda: [ours, ours_xml]
+    check.read_globals = lambda: ["FakeGlobal"]
+    out = []
+    check.print = lambda *a: out.append(" ".join(str(x) for x in a))
+    try:
+        ui = tmp / "ui"
+        addon = toc_and_xml(ui)
+        (addon / "Blizzard_APIDocumentationGenerated").mkdir()
+        (ui / "version.txt").write_text("1.0.0.1\n", encoding="utf-8")
+        check.CONTRACTS, check.PINS, check.PINNED, check.NAMES = (tmp / "contracts.json", tmp / "pins.json",
+                                                                  tmp / "pinned.txt", tmp / "names.txt")
+        check.CONTRACTS.write_text(json.dumps({"contracts": {"fake": {
+            "why": "w", "symbols": ["FakeMixin:Update", "FakeFrame"], "unchecked": ["FAKE_STRING"]}}}), encoding="utf-8")
+        assert check.patch_check(ui, update=True) == 0
+        assert check.patch_check(ui, update=False) == 0
+        pins = json.loads(check.PINS.read_text(encoding="utf-8"))["symbols"]
+        assert {"FakeTemplate", "FakeGlobal", "FakeFrame", "FakeMixin:Update"} <= set(pins), sorted(pins)
+        out.clear()
+        fake_lua = addon / "Mainline" / "Fake.lua"
+        fake_lua.write_text(fake_lua.read_text(encoding="utf-8").replace("return a end", "return a + 1 end"), encoding="utf-8")
+        fake_xml = addon / "Mainline" / "Fake.xml"
+        fake_xml.write_text(fake_xml.read_text(encoding="utf-8").replace('name="FakeFrame"', 'name="Renamed"')
+                            .replace('name="FakeTemplate"', 'name="NewTemplate"'), encoding="utf-8")
+        fake_lua.write_text(fake_lua.read_text(encoding="utf-8").replace("function FakeGlobal()", "function NewGlobal()"),
+                            encoding="utf-8")
+        (ui / "version.txt").write_text("1.0.0.2\n", encoding="utf-8")
+        assert check.patch_check(ui, update=False) == 1
+        text = "\n".join(out)
+        assert "pinned build 1.0.0.1, UI source 1.0.0.2" in text, text
+        assert "MISSING FakeFrame (contract fake)" in text, text
+        assert "CHANGED FakeMixin:Update (contract fake)" in text and "+function FakeMixin:Update(a) return a + 1 end" in text, text
+        assert "fake: FAKE_STRING" in text, text
+        assert "MISSING FakeTemplate: not defined by the new source\n  ours: Ours.lua:1, Ours.xml:3" in text, text
+        assert "MISSING FakeGlobal: not defined by the new source\n  ours: Ours.lua:2" in text, text
+        assert "GONE global FakeGlobal" in text, text
+        assert check.patch_check(ui, update=True) == 1, "a live dependency the source dropped is not re-pinned away"
+        assert "FakeTemplate" in json.loads(check.PINS.read_text(encoding="utf-8"))["symbols"]
+        # our code stops using them: no longer reported; only the contract's frame holds the re-pin
+        ours.write_text("local b = 1\n", encoding="utf-8")
+        ours_xml.write_text("<Ui/>\n", encoding="utf-8")
+        out.clear()
+        assert check.patch_check(ui, update=True) == 1
+        text = "\n".join(out)
+        assert "MISSING FakeTemplate" not in text and "MISSING FakeGlobal" not in text, text
+        assert "the source does not define: FakeFrame" in text, text
+    finally:
+        del check.print
+        check.CONTRACTS, check.PINS, check.PINNED, check.NAMES, check.addon_files, check.read_globals = saved
+        shutil.rmtree(tmp)
+
+
+TESTS = [defs_and_tokens, touch_rules, coverage_problems, patch_day]
+
+
+def main():
+    failed = 0
+    for t in TESTS:
+        try:
+            t()
+            print("ok   blizzard check: " + t.__name__)
+        except Exception as e:  # each failure printed with its test
+            failed += 1
+            print("FAIL blizzard check: %s\n     %r" % (t.__name__, e))
+    return failed
+
+
+if __name__ == "__main__":
+    sys.exit(1 if main() else 0)

@@ -223,7 +223,7 @@ local CONTROLS = {
 local buttons, applied, pending = {}, {}, false
 local function makeButtons()
 	for _, c in ipairs(CONTROLS) do
-		local b = CreateFrame("Button", c.button, UIParent, "SecureActionButtonTemplate")
+		local b = CreateFrame("Button", c.button, UIParent, "SecureActionButtonTemplate")  -- blizzard: secure-templates
 		b:RegisterForClicks("AnyUp", "AnyDown")
 		-- act once, on the up edge: a key binding sends both edges, /click only an up one
 		b:SetAttribute("useOnKeyDown", false)

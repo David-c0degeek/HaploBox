@@ -304,6 +304,7 @@ book = HB.SpellbookPages.Add({
 	fill = fill, draw = draw,
 })
 
+-- blizzard: spellbook-frame
 local function bookVisible()
 	local frame = PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame
 	return frame ~= nil and frame:IsVisible() and true or false

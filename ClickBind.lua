@@ -16,7 +16,7 @@ local overlay, toggle   -- overlay: holds our click targets (no mouse of its own
 local hits = {}         -- one click target of ours over each castable spell on the page
 local hookedPages, hookedBook = nil, false
 
-local function book() local f = PlayerSpellsFrame return f and f.SpellBookFrame end
+local function book() local f = PlayerSpellsFrame return f and f.SpellBookFrame end  -- blizzard: spellbook-frame
 local function pages() local b = book() return b and b.PagedSpellsFrame end
 local function bookShown()
 	local b = book()
@@ -234,6 +234,7 @@ local function create()
 end
 
 -- beside the spellbook, on the side with room (right first); clamped to the screen
+-- blizzard: spellbook-frame
 local function dock(f, gap)
 	local spells = PlayerSpellsFrame
 	if not (spells and f) then return end
@@ -263,6 +264,7 @@ function stopClickBind()
 end
 
 -- hooks on the spellbook, once: a page turn moves the labels, closing it ends the mode
+-- blizzard: click-bind-hooks
 local function hookBook()
 	local p = pages()
 	if p and hookedPages ~= p and p.DisplayViewsForCurrentPage then
@@ -334,8 +336,8 @@ makeToggle = function()
 	local function showEntry()
 		if bookShown() and not active then dock(toggle, 4) toggle:Show() else toggle:Hide() end
 	end
-	PlayerSpellsFrame:HookScript("OnShow", showEntry)
-	PlayerSpellsFrame:HookScript("OnHide", showEntry)
+	PlayerSpellsFrame:HookScript("OnShow", showEntry)  -- blizzard: click-bind-hooks
+	PlayerSpellsFrame:HookScript("OnHide", showEntry)  -- blizzard: click-bind-hooks
 	b:HookScript("OnShow", showEntry)
 	b:HookScript("OnHide", showEntry)
 	showEntry()

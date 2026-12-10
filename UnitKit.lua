@@ -318,7 +318,7 @@ end
 
 function K.AuraRow(parent, unit, opts)
 	local holder = CreateFrame("Frame", opts.name, parent)
-	local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
+	local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")  -- blizzard: aura-templates
 	if not ok or not c then holder:Hide() return nil end
 	-- as wide as the holder, so icons can start from either side of it (K.SetAuraRowGrowth)
 	c:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
@@ -587,6 +587,7 @@ local parkedFrom = {} -- a parked frame -> the parent it had
 local exitHooked = false
 local parkNow
 
+-- blizzard: edit-mode-exit
 local function editModeOpen()
 	local e = EditModeManagerFrame
 	return e and e.IsEditModeActive and e:IsEditModeActive() and true or false
@@ -649,6 +650,7 @@ local function later()
 	flush()
 end
 
+-- blizzard: edit-mode-exit
 local function waitForCombatAndEditMode()
 	if InCombatLockdown() then HB.AfterCombat("kitHideBlizzard", later) end
 	if editModeOpen() and not exitHooked and EditModeManagerFrame.ExitEditMode then

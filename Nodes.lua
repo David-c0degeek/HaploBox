@@ -252,6 +252,7 @@ local unknownHover
 local lastUnknown
 -- The cursor's offset from the minimap centre, when it is on the visible minimap; nil
 -- and a debug reason otherwise.
+-- blizzard: minimap-frame
 local function minimapOffset(fromMinimap, label)
 	if not fromMinimap then
 		local ok, visible = pcall(Minimap.IsVisible, Minimap)

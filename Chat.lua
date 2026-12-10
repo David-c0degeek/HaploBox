@@ -39,7 +39,7 @@ local M = HB.NewModule("chat", {
 local KEEP = 256
 local SEPARATOR = "|cff999999-- chat from before the /reload --|r"
 local STICKY = { "WHISPER", "BN_WHISPER", "CHANNEL" }   -- the only sticky values that are safe to change
-local BUTTONS = { "ChatFrameMenuButton", "ChatFrameChannelButton", "QuickJoinToastButton" }
+local BUTTONS = { "ChatFrameMenuButton", "ChatFrameChannelButton", "QuickJoinToastButton" }  -- blizzard: chat-frames
 local TAB_TEXTURES = { "Left", "Middle", "Right", "ActiveLeft", "ActiveMiddle", "ActiveRight",
 	"HighlightLeft", "HighlightMiddle", "HighlightRight" }
 local EDIT_TEXTURES = { "Left", "Right", "Mid", "FocusLeft", "FocusRight", "FocusMid" }
@@ -55,6 +55,7 @@ local tabFonts = {}    -- tab text -> the game's font object before HaploBox's f
 local hidden          -- the parent of put-away buttons, made when first needed
 local copyWindow
 
+-- blizzard: chat-frames
 local function eachFrame(fn)
 	for _, name in ipairs(CHAT_FRAMES or {}) do
 		local f = _G[name]
@@ -63,6 +64,7 @@ local function eachFrame(fn)
 end
 
 -- ---------------------------------------------------------------- look
+-- blizzard: chat-frames
 local function region(name) return name and _G[name] end
 
 -- The game's scroll bar (MinimalScrollBar) and its jump-to-bottom button in HaploBox's
@@ -413,7 +415,7 @@ end
 
 local function applyAll()
 	eachFrame(apply)
-	for _, b in ipairs(BUTTONS) do putAway(_G[b], HB.db.chatButtons == true) end
+	for _, b in ipairs(BUTTONS) do putAway(_G[b], HB.db.chatButtons == true) end  -- blizzard: chat-frames
 	stickyTypes()
 end
 

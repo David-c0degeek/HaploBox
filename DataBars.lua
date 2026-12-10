@@ -35,6 +35,7 @@ local BARS = {
 }
 local bars = {}   -- id -> bar
 
+-- blizzard: game-rules
 local function atCap()
 	if IsXPUserDisabled and IsXPUserDisabled() then return true end
 	local rules = _G.GameRulesUtil
@@ -78,7 +79,7 @@ local PAINT = {
 		b:SetStatusBarColor(c.r or c[1], c.g or c[2], c.b or c[3])
 		b:SetMinMaxValues(0, span)
 		b:SetValue(value)
-		local label = _G["FACTION_STANDING_LABEL" .. standing] or ""
+		local label = _G["FACTION_STANDING_LABEL" .. standing] or ""  -- blizzard: faction-labels
 		b.text:SetText(name .. "  " .. label)
 		b.lines = { { label, commas(value) .. " / " .. commas(span) .. " (" .. math.floor(value / span * 100) .. "%)" } }
 		return true
@@ -214,6 +215,6 @@ function M:OnEnable()
 	self:RegisterCallback("ProfileChanged", update)
 	-- the game's bars through their manager: each bar container calls its parent's
 	-- CheckForLayoutChange, so they keep the manager as parent
-	if StatusTrackingBarManager then Kit.ParkBlizzard(StatusTrackingBarManager, function() return true end) end
+	if StatusTrackingBarManager then Kit.ParkBlizzard(StatusTrackingBarManager, function() return true end) end  -- blizzard: status-tracking-park
 	paintAll()
 end

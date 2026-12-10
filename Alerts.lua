@@ -84,7 +84,7 @@ local errorThrottle = {}
 local function onUIError(_, msg)
 	if not HB.db.relayErrors or HB.IAmLeader() or HB.secret(msg) then return end
 	for _, e in ipairs(ERRORS) do
-		if _G[e[1]] and msg == _G[e[1]] then
+		if _G[e[1]] and msg == _G[e[1]] then  -- blizzard: ui-error-relay
 			local now = GetTime()
 			if (errorThrottle[e[2]] or 0) < now then
 				errorThrottle[e[2]] = now + 2

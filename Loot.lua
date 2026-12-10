@@ -263,6 +263,7 @@ local function onLootRoll(id, rollType)
 	end)
 end
 
+-- blizzard: loot-clicks
 local function watchClicks()
 	hooksecurefunc("LootSlot", function(slot)
 		lastCall, raised = { slot = slot, prompt = raised }, nil

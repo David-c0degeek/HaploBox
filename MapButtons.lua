@@ -60,6 +60,7 @@ end
 
 local layout   -- forward: the hooks lay the bag out again
 
+-- blizzard: map-buttons
 local function take(f)
 	known[f] = true
 	buttons[#buttons + 1] = f

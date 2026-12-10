@@ -363,6 +363,7 @@ local function resolveSplit()
 	if id == w.id and count == w.count and not locked and cursorEmpty() then trade.splitWait = nil end
 end
 
+-- blizzard: trade-frame
 local function tradeWindowShown() return not TradeFrame or (TradeFrame.IsShown and TradeFrame:IsShown()) end
 
 -- One stack (or part of one) of this kind into the empty trade slot. Returns "placed",
@@ -598,10 +599,10 @@ local function createPanel()
 	panel.status:SetWidth(154)
 	panel.status:SetJustifyH("LEFT")
 	-- secure conjure buttons, disarmed by the game itself on entering combat
-	conjureHandler = CreateFrame("Frame", nil, panel, "SecureHandlerStateTemplate")
+	conjureHandler = CreateFrame("Frame", nil, panel, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
 	local kinds = MAKES[myClass() or ""] or {}
 	for i, kind in ipairs(kinds) do
-		local b = CreateFrame("Button", "HaploBoxConjure" .. i, conjureHandler, "SecureActionButtonTemplate")
+		local b = CreateFrame("Button", "HaploBoxConjure" .. i, conjureHandler, "SecureActionButtonTemplate")  -- blizzard: secure-templates
 		b:SetSize(70, 22)
 		b:SetPoint("TOPLEFT", panel, "TOPLEFT", 8 + (i - 1) * 76, -34)
 		b:RegisterForClicks("AnyUp", "AnyDown")
@@ -646,6 +647,7 @@ local function revalidate()
 	arm()
 end
 
+-- blizzard: trade-frame
 local function onTradeShow()
 	trade.session = trade.session + 1
 	trade.open, trade.partner, trade.pending, trade.splitWait = false, nil, nil, nil

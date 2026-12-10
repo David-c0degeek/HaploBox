@@ -45,6 +45,7 @@ local function styleString(fs, path)
 	end
 end
 
+-- blizzard: tooltip-style
 local function styleLines(tip, name)
 	local path = HB.Style.Font("normal")
 	for i = 1, tip:NumLines() or 0 do
@@ -85,6 +86,7 @@ local function onShow(tip)
 end
 
 -- a player's name in its class colour; nothing when the game keeps the unit secret
+-- blizzard: tooltip-style
 local function colourName(tip)
 	local name = managed(tip)
 	if not name or not tip.GetUnit then return end
@@ -101,6 +103,7 @@ end
 -- The linked-item tooltip's close X in the kit look: art of ours over the game's
 -- button, which stays the one thing clicked (its own script closes the tooltip); the
 -- game's red X fades only once our art sits on it. Anything refused: the game's X stays.
+-- blizzard: tooltip-style
 local function styleCloseButton()
 	local tip = ItemRefTooltip
 	local close = tip and tip.CloseButton
@@ -133,7 +136,7 @@ function M:OnEnable()
 	styleCloseButton()
 	self:RegisterCallback("StyleChanged", function()
 		for name in pairs(TIPS) do
-			local tip = _G[name]
+			local tip = _G[name]  -- blizzard: tooltip-style
 			if tip and tip:IsShown() then restyle(tip) end
 		end
 	end)
@@ -141,10 +144,10 @@ function M:OnEnable()
 	-- a show (lines; the background when ours is not on yet), new lines (lines only)
 	if SharedTooltip_SetBackdropStyle then
 		backdropHook = true
-		hooksecurefunc("SharedTooltip_SetBackdropStyle", styleBackdrop)
+		hooksecurefunc("SharedTooltip_SetBackdropStyle", styleBackdrop)  -- blizzard: tooltip-style
 	end
 	for name in pairs(TIPS) do
-		local tip = _G[name]
+		local tip = _G[name]  -- blizzard: tooltip-style
 		if tip and tip.HookScript then tip:HookScript("OnShow", onShow) end
 	end
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then

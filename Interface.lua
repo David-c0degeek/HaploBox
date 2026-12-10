@@ -60,6 +60,7 @@ end
 
 -- ---------------------------------------------------------------- error text
 local errorsHidden = false
+-- blizzard: ui-errors
 local function applyErrors()
 	local want = HB.db.hideErrors == true
 	if want == errorsHidden or not UIErrorsFrame then return end
@@ -67,6 +68,7 @@ local function applyErrors()
 	if want then UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE") else UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE") end
 end
 
+-- blizzard: ui-errors
 local function onError(_, msg)
 	if not errorsHidden or HB.secret(msg) or type(msg) ~= "string" then return end
 	for _, key in ipairs(KEEP) do
@@ -112,7 +114,7 @@ function M:OnEnable()
 		applyLayout()
 	end)
 	self:RegisterEvent("UI_ERROR_MESSAGE", onError)
-	if GameTooltip_SetDefaultAnchor then hooksecurefunc("GameTooltip_SetDefaultAnchor", onDefaultAnchor) end
+	if GameTooltip_SetDefaultAnchor then hooksecurefunc("GameTooltip_SetDefaultAnchor", onDefaultAnchor) end  -- blizzard: tooltip-anchor
 	-- a setting changed, also by a profile switch
 	applyErrors()
 	applySpeech(false)

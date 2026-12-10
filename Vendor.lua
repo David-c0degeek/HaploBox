@@ -160,6 +160,7 @@ local function trainAll()
 	if n > 0 then HB.print("learned " .. n .. " skill" .. (n == 1 and "" or "s") .. " for " .. HB.FormatMoney(cost)) end
 end
 
+-- blizzard: trainer-window
 local function onTrainerShow()
 	local frame, train = _G.ClassTrainerFrame, _G.ClassTrainerTrainButton
 	if not (frame and train) then return end

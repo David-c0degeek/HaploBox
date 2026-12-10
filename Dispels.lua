@@ -193,7 +193,7 @@ local function cueStyle(ab, holder, fill)
 	end
 	-- the time left on the bar, as Decursive shows it
 	if fill and ab.SetDurationCooldown then
-		local ok, cd = pcall(CreateFrame, "Cooldown", nil, ab, "CooldownFrameTemplate")
+		local ok, cd = pcall(CreateFrame, "Cooldown", nil, ab, "CooldownFrameTemplate")  -- blizzard: aura-templates
 		if ok and cd then
 			cd:SetAllPoints(ab)
 			if cd.SetDrawEdge then cd:SetDrawEdge(false) end
@@ -211,7 +211,7 @@ local function newCue(parent, unitOf, fill)
 	holder:SetAllPoints(parent)
 	holder:EnableMouse(false)
 	holder:SetAlpha(0)
-	local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
+	local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")  -- blizzard: aura-templates
 	if not ok or not c then return nil end
 	c:SetAllPoints(holder)
 	for _, t in ipairs(TYPES) do
@@ -388,7 +388,7 @@ local function wrapStop(b)
 	if stopWrap == nil then
 		stopWrap = false
 		if SecureHandlerWrapScript then
-			local ok, w = pcall(CreateFrame, "Frame", "HaploBoxDecurseWrap", UIParent, "SecureHandlerBaseTemplate")
+			local ok, w = pcall(CreateFrame, "Frame", "HaploBoxDecurseWrap", UIParent, "SecureHandlerBaseTemplate")  -- blizzard: secure-templates
 			if ok and w then stopWrap = w end
 		end
 	end
@@ -427,10 +427,10 @@ local function createBar()
 	if bar ~= nil then return bar end
 	bar = CreateFrame("Frame", "HaploBoxDecurseBar", UIParent)
 	bar:SetSize(MAX * (size() + GAP), size())
-	local ok, h = pcall(CreateFrame, "Frame", "HaploBoxDecurseHeader", bar, "SecureGroupHeaderTemplate")
+	local ok, h = pcall(CreateFrame, "Frame", "HaploBoxDecurseHeader", bar, "SecureGroupHeaderTemplate")  -- blizzard: secure-templates
 	if not ok or not h then bar = false return false end
 	for k, v in pairs({
-		template = "SecureActionButtonTemplate", templateType = "Button",
+		template = "SecureActionButtonTemplate", templateType = "Button",  -- blizzard: secure-templates
 		showPlayer = true, showParty = true, showRaid = false, showSolo = false,
 		sortMethod = "NAMELIST", nameList = "", unitsPerColumn = MAX, maxColumns = 1,
 	}) do h:SetAttribute(k, v) end

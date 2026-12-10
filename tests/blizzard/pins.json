@@ -1,0 +1,3694 @@
+{
+ "build": "1.60.1.71139",
+ "globals": [
+  "ATTACHMENTS_MAX_RECEIVE",
+  "AbbreviateNumbers",
+  "AcceptResurrect",
+  "AnchorUtil",
+  "BackdropTemplateMixin",
+  "BankFrame",
+  "CHAT_FRAMES",
+  "CHAT_FRAME_TEXTURES",
+  "CLASS_ICON_TCOORDS",
+  "C_ActionBar",
+  "C_AddOns",
+  "C_ClickBindings",
+  "C_Spell",
+  "C_SpellBook",
+  "C_SuperTrack",
+  "C_Timer",
+  "C_Traits",
+  "C_UnitAuras",
+  "ChatEdit_InsertLink",
+  "ChatFrame1",
+  "ChatTypeInfo",
+  "ClearCursor",
+  "ClearItemButtonOverlay",
+  "CloseAllBags",
+  "ComboFrame",
+  "CompactRaidFrameContainer",
+  "CompactUnitFrame_SetUnit",
+  "ContainerFrameCombinedBags",
+  "CooldownFrame_Set",
+  "CopyTable",
+  "CreateColor",
+  "CreateFromMixins",
+  "CreateVector2D",
+  "CursorHasItem",
+  "CurveConstants",
+  "DEFAULT_CHAT_FRAME",
+  "DeleteCursorItem",
+  "EditModeManagerFrame",
+  "Enum",
+  "EventRegistry",
+  "FACTION_BAR_COLORS",
+  "FocusFrame",
+  "GameMenuFrame",
+  "GameTime_GetTime",
+  "GameTooltip",
+  "GameTooltip_Hide",
+  "GameTooltip_SetDefaultAnchor",
+  "GameTooltip_SetTitle",
+  "GetBuildInfo",
+  "GetComboPoints",
+  "GetCorpseRecoveryDelay",
+  "GetCursorInfo",
+  "GetCursorPosition",
+  "GetFramerate",
+  "GetInstanceInfo",
+  "GetInventorySlotInfo",
+  "GetKeyRingSize",
+  "GetLocale",
+  "GetMaxPlayerLevel",
+  "GetMinimapZoneText",
+  "GetMoney",
+  "GetMouseFoci",
+  "GetNetStats",
+  "GetNormalizedRealmName",
+  "GetPhysicalScreenSize",
+  "GetPlayerFacing",
+  "GetQuestDifficultyColor",
+  "GetRaidTargetIndex",
+  "GetRealmName",
+  "GetServerTime",
+  "GetStringFromModifiers",
+  "GetTime",
+  "GetUnitName",
+  "GetXPExhaustion",
+  "HasNoReleaseAura",
+  "HideUIPanel",
+  "ITEM_QUALITY_COLORS",
+  "IsAltKeyDown",
+  "IsBagOpen",
+  "IsControlKeyDown",
+  "IsEncounterSuppressingRelease",
+  "IsFalling",
+  "IsInInstance",
+  "IsIndoors",
+  "IsOutOfBounds",
+  "IsResting",
+  "IsShiftKeyDown",
+  "IsXPUserDisabled",
+  "ItemRefTooltip",
+  "KeybindFrames_InQuickKeybindMode",
+  "LootFrame",
+  "MapCanvasDataProviderMixin",
+  "MicroMenu",
+  "Minimap",
+  "MinimapCluster",
+  "Mixin",
+  "NUM_BAG_SLOTS",
+  "NUM_CONTAINER_FRAMES",
+  "NameUtil",
+  "ObjectiveTrackerFrame",
+  "OpenAllBags",
+  "PartyFrame",
+  "PlaySound",
+  "PlayerCanTeleport",
+  "PlayerCastingBarFrame",
+  "PlayerSpellsFrame",
+  "PlayerSpellsFrame_LoadUI",
+  "PlayerSpellsUtil",
+  "PowerBarColor",
+  "PutKeyInKeyRing",
+  "QuestFrame",
+  "QuestMapFrame_OpenToQuestDetails",
+  "QuickKeybindButtonTemplateMixin",
+  "QuickKeybindFrame",
+  "RAID_CLASS_COLORS",
+  "RaidNotice_AddMessage",
+  "RaidWarningFrame",
+  "RegisterStateDriver",
+  "RegisterUnitWatch",
+  "ReloadUI",
+  "RepopMe",
+  "RetrieveCorpse",
+  "RolePollPopup",
+  "SELECTED_CHAT_FRAME",
+  "SOUNDKIT",
+  "SecureHandlerSetFrameRef",
+  "SecureHandlerWrapScript",
+  "SetItemButtonCount",
+  "SetItemButtonDesaturated",
+  "SetItemButtonQuality",
+  "SetPortraitTexture",
+  "SetRaidTargetIconTexture",
+  "Settings",
+  "SettingsPanel",
+  "SharedTooltip_SetBackdropStyle",
+  "ShowUIPanel",
+  "SlashCmdList",
+  "StaticPopupSpecial_Hide",
+  "StaticPopup_FindVisible",
+  "StaticPopup_ForEachShownDialog",
+  "StaticPopup_Hide",
+  "StaticPopup_Visible",
+  "StatusTrackingBarManager",
+  "TargetFrame",
+  "TimeManager_Toggle",
+  "ToggleAllBags",
+  "ToggleBag",
+  "ToggleCharacter",
+  "TooltipDataProcessor",
+  "TradeFrame",
+  "UIErrorsFrame",
+  "UIParent",
+  "UISpecialFrames",
+  "UnitAffectingCombat",
+  "UnitCastingDuration",
+  "UnitCastingInfo",
+  "UnitChannelDuration",
+  "UnitChannelInfo",
+  "UnitClass",
+  "UnitClassification",
+  "UnitDetailedThreatSituation",
+  "UnitExists",
+  "UnitFactionGroup",
+  "UnitGUID",
+  "UnitGetIncomingHeals",
+  "UnitGroupRolesAssigned",
+  "UnitHealth",
+  "UnitHealthMax",
+  "UnitHealthMissing",
+  "UnitHealthPercent",
+  "UnitInParty",
+  "UnitInRaid",
+  "UnitInRange",
+  "UnitIsConnected",
+  "UnitIsDead",
+  "UnitIsDeadOrGhost",
+  "UnitIsGhost",
+  "UnitIsGroupLeader",
+  "UnitIsOtherPlayersPet",
+  "UnitIsPlayer",
+  "UnitIsUnit",
+  "UnitLevel",
+  "UnitName",
+  "UnitOnTaxi",
+  "UnitPopup_OpenMenu",
+  "UnitPower",
+  "UnitPowerMax",
+  "UnitPowerPercent",
+  "UnitPowerType",
+  "UnitRace",
+  "UnitReaction",
+  "UnitSetRole",
+  "UnitThreatSituation",
+  "UnitXP",
+  "UnitXPMax",
+  "UnregisterStateDriver",
+  "UnregisterUnitWatch",
+  "UpdateUIPanelPositions",
+  "WOW_PROJECT_CAMELOT",
+  "WOW_PROJECT_ID",
+  "WorldMapFrame",
+  "hooksecurefunc",
+  "issecretvalue",
+  "wipe"
+ ],
+ "symbols": {
+  "ATTACHMENTS_MAX_RECEIVE": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.lua"
+   ],
+   "hash": "e018ecc85ec9"
+  },
+  "AbbreviateNumbers": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cb235bf56eeb"
+  },
+  "AcceptResurrect": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3959cb1cb11a"
+  },
+  "ActionButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml"
+   ],
+   "hash": "0e504f84d58e"
+  },
+  "AddonCompartmentFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Minimap/Camelot/AddonCompartment.xml"
+   ],
+   "hash": "651cc65a1867"
+  },
+  "AnchorUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/AnchorUtil.lua"
+   ],
+   "hash": "c9caeacb8d46"
+  },
+  "BackdropTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Backdrop.xml"
+   ],
+   "hash": "299e39756a57"
+  },
+  "BackdropTemplateMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Backdrop.lua"
+   ],
+   "hash": "fe6cfcfaf66e"
+  },
+  "BagsBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.xml"
+   ],
+   "hash": "b773ccc7ca1b"
+  },
+  "BankFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.xml"
+   ],
+   "hash": "69f16c094550"
+  },
+  "BuffFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml"
+   ],
+   "hash": "8c70945032b8"
+  },
+  "CHAT_FRAMES": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua"
+   ],
+   "hash": "77a5174cd33d"
+  },
+  "CHAT_FRAME_TEXTURES": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua"
+   ],
+   "hash": "6073684007a5"
+  },
+  "CLASS_ICON_TCOORDS": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedConstants.lua"
+   ],
+   "hash": "5ece382dde87"
+  },
+  "C_ActionBar.EnableActionRangeCheck": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bffb7609dd57"
+  },
+  "C_ActionBar.GetActionCooldownDuration": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "87f761733dec"
+  },
+  "C_ActionBar.GetActionDisplayCount": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "80a4a13ac518"
+  },
+  "C_ActionBar.GetActionText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a8a3d67504a1"
+  },
+  "C_ActionBar.GetActionTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4ee383b6e7dd"
+  },
+  "C_ActionBar.HasAction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "46ab048e4722"
+  },
+  "C_ActionBar.IsActionInRange": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "952b8b9d5c44"
+  },
+  "C_ActionBar.IsAutoRepeatAction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f2d4e6c11aa6"
+  },
+  "C_ActionBar.IsCurrentAction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f26252d51a61"
+  },
+  "C_ActionBar.IsUsableAction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d864e99e9622"
+  },
+  "C_ActionBar.ShouldShowKeyring": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "39ea30dd9d6f"
+  },
+  "C_ActionBar.UsesActionText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8f629e8dc2e1"
+  },
+  "C_AddOns.GetAddOnMetadata": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2180862c0c53"
+  },
+  "C_AddOns.IsAddOnLoaded": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bbeac4516eba"
+  },
+  "C_Bank.CloseBankFrame": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "12aa79e7a3b5"
+  },
+  "C_Bank.FetchNumPurchasedBankTabs": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1de05444e471"
+  },
+  "C_CVar.GetCVar": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "37aeda8d68a1"
+  },
+  "C_CVar.GetCVarBool": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b33e074b35c3"
+  },
+  "C_CVar.GetCVarDefault": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ba2911ccca77"
+  },
+  "C_CVar.SetCVar": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1aa345589983"
+  },
+  "C_ChatInfo.RegisterAddonMessagePrefix": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "827a5a20accf"
+  },
+  "C_ChatInfo.SendAddonMessage": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1f28b1384a04"
+  },
+  "C_ChatInfo.SendChatMessage": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bff4c96b6732"
+  },
+  "C_ClassColor.GetClassColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "90eef858d513"
+  },
+  "C_ClickBindings.GetEffectiveInteractionButton": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a09f0ec405c4"
+  },
+  "C_ClickBindings.GetProfileInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "471d6332bd92"
+  },
+  "C_Container.ContainerIDToInventoryID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3d4e70024994"
+  },
+  "C_Container.GetContainerItemInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f4389edb5a54"
+  },
+  "C_Container.SortBags": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b2e515935313"
+  },
+  "C_Container.SortBank": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0efe457ded92"
+  },
+  "C_Container.UseContainerItem": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7e53b843d90c"
+  },
+  "C_CurveUtil.CreateColorCurve": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "625386b34557"
+  },
+  "C_DamageMeter.ResetAllCombatSessions": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cd2045b4b06b"
+  },
+  "C_EditMode.GetLayouts": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4474b0aae3b1"
+  },
+  "C_EditMode.SetActiveLayout": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3e0b60399b30"
+  },
+  "C_EquipmentSet.GetEquipmentSetID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "abf24c604561"
+  },
+  "C_EquipmentSet.GetEquipmentSetInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "58d0383df90f"
+  },
+  "C_EquipmentSet.PickupEquipmentSet": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fa4c65a91c59"
+  },
+  "C_GossipInfo.GetActiveQuests": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ab32394d5f4d"
+  },
+  "C_GossipInfo.GetAvailableQuests": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "abdecb55ef65"
+  },
+  "C_GossipInfo.SelectActiveQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f05b08ee40f9"
+  },
+  "C_GossipInfo.SelectAvailableQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "26319267e5b1"
+  },
+  "C_Item.DoesItemExistByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f8e3909fde39"
+  },
+  "C_Item.GetDetailedItemLevelInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "121ad08febf3"
+  },
+  "C_Item.GetItemCount": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d47e581f0d1a"
+  },
+  "C_Item.GetItemIconByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "264f6dacbf08"
+  },
+  "C_Item.GetItemInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3d6e5e62045c"
+  },
+  "C_Item.GetItemInfoInstant": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e1d151be89a9"
+  },
+  "C_Item.PickupItem": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "229ca6d39d1f"
+  },
+  "C_Item.RequestLoadItemDataByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c92b18dcde46"
+  },
+  "C_KeyBindings.GetBindingContextForAction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e3829cd417c3"
+  },
+  "C_Map.GetAreaInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3b58242dce1e"
+  },
+  "C_Map.GetBestMapForUnit": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e2385da08945"
+  },
+  "C_Map.GetMapInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e95ad4b6c18d"
+  },
+  "C_Map.GetMapRectOnMap": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1a8e1ca55e30"
+  },
+  "C_Map.GetPlayerMapPosition": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "35c7e1df67e2"
+  },
+  "C_Map.GetWorldPosFromMapPos": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b3eb87cdd528"
+  },
+  "C_Minimap.GetViewRadius": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "07c6541f5161"
+  },
+  "C_MountJournal.GetMountInfoByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dd13b21a67ba"
+  },
+  "C_MountJournal.Pickup": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2af7047a753c"
+  },
+  "C_PartyInfo.GetLootMethod": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4d5ae471828e"
+  },
+  "C_PartyInfo.LeaveParty": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "05c7c20dffaa"
+  },
+  "C_PartyInfo.PromoteToLeader": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "03d315d90f9f"
+  },
+  "C_PartyInfo.SetLootMethod": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "705d531b4feb"
+  },
+  "C_PetInfo.GetPetHappiness": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c80e7a511da4"
+  },
+  "C_PvP.GetZonePVPInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "34eb6eb0a2ff"
+  },
+  "C_QuestLog.AbandonQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "205fffbc0013"
+  },
+  "C_QuestLog.GetAbandonQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ad1173f3bf5c"
+  },
+  "C_QuestLog.GetInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e2e35c164031"
+  },
+  "C_QuestLog.GetLogIndexForQuestID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ef0439b59c92"
+  },
+  "C_QuestLog.GetNumQuestLogEntries": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a780cefb83df"
+  },
+  "C_QuestLog.GetNumQuestWatches": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "15cea36da678"
+  },
+  "C_QuestLog.GetQuestIDForQuestWatchIndex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4cd66d729dfa"
+  },
+  "C_QuestLog.GetQuestObjectives": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d48fda2bab5e"
+  },
+  "C_QuestLog.GetQuestTagInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6fb1600aa028"
+  },
+  "C_QuestLog.GetSelectedQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ef25572be1b3"
+  },
+  "C_QuestLog.GetTitleForQuestID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a9979cf8e82a"
+  },
+  "C_QuestLog.GetTrivialRange": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a580cbab999c"
+  },
+  "C_QuestLog.IsComplete": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "24ebce75c507"
+  },
+  "C_QuestLog.IsPushableQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4dafb5119f9c"
+  },
+  "C_QuestLog.IsQuestFlaggedCompleted": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dcda3664c86a"
+  },
+  "C_QuestLog.IsRepeatableQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bf52b70df232"
+  },
+  "C_QuestLog.SetAbandonQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "91326cda3a54"
+  },
+  "C_QuestLog.SetSelectedQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "37349f5fee46"
+  },
+  "C_Reputation.GetFactionDataByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7f6d5c83e3a6"
+  },
+  "C_Reputation.GetWatchedFactionData": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8efa512392b3"
+  },
+  "C_RestrictedActions.GetAddOnRestrictionState": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "29d5efdef5e6"
+  },
+  "C_Spell.GetSpellDescription": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fc9c7c36f944"
+  },
+  "C_Spell.GetSpellLink": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "704fe46f5b7a"
+  },
+  "C_Spell.GetSpellName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d88904881970"
+  },
+  "C_Spell.GetSpellSubtext": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bd08445fc176"
+  },
+  "C_Spell.GetSpellTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "face8d41bd94"
+  },
+  "C_Spell.PickupSpell": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3109cc7ff63e"
+  },
+  "C_SpellBook.PickupSpellBookItem": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7cbdd57e6a36"
+  },
+  "C_SuperTrack.SetSuperTrackedQuestID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "79f1e7766b8a"
+  },
+  "C_TaxiMap.GetAllTaxiNodes": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "facdecdbf034"
+  },
+  "C_Timer.After": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0e66d702e792"
+  },
+  "C_Timer.NewTicker": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "03dbe6492357"
+  },
+  "C_Trainer.GetTrainerType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "432f0cd65f2d"
+  },
+  "C_Traits.GetConfigIDByTreeID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "521202d25751"
+  },
+  "C_Traits.GetNodeInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0dd1d656f0d3"
+  },
+  "C_UnitAuras.AddAuraSound": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7c2717653de6"
+  },
+  "C_UnitAuras.GetAuraDataByIndex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "847eaeb2d22c"
+  },
+  "C_UnitAuras.RemoveAuraSound": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "af503b689438"
+  },
+  "CamelotBankItemButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.xml"
+   ],
+   "hash": "7a90653840cc"
+  },
+  "CharacterMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "4cc15514a7f8"
+  },
+  "ChatEdit_InsertLink": {
+   "files": [
+    "Interface/AddOns/Blizzard_DeprecatedChatInfo/Deprecated_ChatFrame.lua"
+   ],
+   "hash": "d6ffa7805e89"
+  },
+  "ChatFrame1": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml"
+   ],
+   "hash": "26457c34b263"
+  },
+  "ChatFrameChannelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrame/Mainline/FloatingChatFrameVoiceChat.xml"
+   ],
+   "hash": "dd386eafaee6"
+  },
+  "ChatFrameMenuButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml"
+   ],
+   "hash": "61c7b68036d3"
+  },
+  "ChatTypeInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua"
+   ],
+   "hash": "76f2af2d7b2e"
+  },
+  "ClassTrainerFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.xml"
+   ],
+   "hash": "2f86dea06e28"
+  },
+  "ClassTrainerTrainButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.xml"
+   ],
+   "hash": "bc2ad494d4f1"
+  },
+  "Clear": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "05a9ffc96383"
+  },
+  "ClearCursor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "097f444c2053"
+  },
+  "ClearItemButtonOverlay": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
+   ],
+   "hash": "c53774c24fc9"
+  },
+  "Click": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "78964254c15b"
+  },
+  "CloseAllBags": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "27b82b4ebb7c"
+  },
+  "CloseBackpack": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "415e7b9c98b6"
+  },
+  "CloseBag": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "72694bacf4c0"
+  },
+  "CollectionsMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "29eb0b1df981"
+  },
+  "ComboFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Camelot/ComboFrame.xml"
+   ],
+   "hash": "164051e5332d"
+  },
+  "CompactRaidFrameContainer": {
+   "files": [
+    "Interface/AddOns/Blizzard_CompactRaidFrames/Blizzard_CompactRaidFrameContainer.xml"
+   ],
+   "hash": "a3af6a0e4066"
+  },
+  "CompactUnitFrame_SetUnit": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Shared/CompactUnitFrame.lua"
+   ],
+   "hash": "1bd7915298db"
+  },
+  "ContainerFrame1": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml"
+   ],
+   "hash": "682b27e2b04c"
+  },
+  "ContainerFrameCombinedBags": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml"
+   ],
+   "hash": "7d29f4f32c07"
+  },
+  "ContainerFrameItemButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml"
+   ],
+   "hash": "3632d7174496"
+  },
+  "CooldownFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/Cooldown.xml"
+   ],
+   "hash": "8e08165f6a7b"
+  },
+  "CooldownFrame_Set": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Cooldown.lua"
+   ],
+   "hash": "8002bcad0505"
+  },
+  "CopyTable": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/TableUtil.lua"
+   ],
+   "hash": "0d52c8c132a2"
+  },
+  "CreateColor": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/Color.lua"
+   ],
+   "hash": "3120d8d4a7fd"
+  },
+  "CreateFromMixins": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cc1f4b371608"
+  },
+  "CreateVector2D": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Vector2D.lua"
+   ],
+   "hash": "b9c250c05f5f"
+  },
+  "CursorHasItem": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9219191406e5"
+  },
+  "CurveConstants": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/CurveConstants.lua"
+   ],
+   "hash": "e196898e119a"
+  },
+  "CustomAuraContainerTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuraContainer/Blizzard_CustomAuraContainer.xml"
+   ],
+   "hash": "61f6906eb4d4"
+  },
+  "DEFAULT_CHAT_FRAME": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
+   ],
+   "hash": "4b443fc3bfff"
+  },
+  "DebuffFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml"
+   ],
+   "hash": "caf22bbef936"
+  },
+  "DeleteCursorItem": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "26bbc57e944c"
+  },
+  "Disable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6344f41e4a20"
+  },
+  "EJMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "49c29d65ae4f"
+  },
+  "EditModeManagerFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.xml"
+   ],
+   "hash": "3e5bcd0eb571"
+  },
+  "EditModeManagerFrameMixin:ExitEditMode": {
+   "files": [
+    "Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua"
+   ],
+   "hash": "1a90bef483a9"
+  },
+  "EditModeManagerFrameMixin:IsEditModeActive": {
+   "files": [
+    "Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua"
+   ],
+   "hash": "7b92e98df611"
+  },
+  "Enable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "261ea190dbbe"
+  },
+  "Enum.AddOnRestrictionState": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2d9f6a8193ff"
+  },
+  "Enum.AddOnRestrictionType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8c9de8df5c42"
+  },
+  "Enum.AuctionStatus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7b7f30316f43"
+  },
+  "Enum.BagIndex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3aba6111b6d8"
+  },
+  "Enum.BankType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a0a36a42724b"
+  },
+  "Enum.ClickBindingType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f38e146f77bf"
+  },
+  "Enum.CustomAuraButtonDispelTypeTextureStyle": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "432311e7bf76"
+  },
+  "Enum.EditModePresetLayouts": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5a65bd2a0c97"
+  },
+  "Enum.FlightPathState": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8fe61d1211a8"
+  },
+  "Enum.LootMethod": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dc54473ca4a2"
+  },
+  "Enum.LuaCurveType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "108754428038"
+  },
+  "Enum.PowerType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7a4e4d02ffb4"
+  },
+  "Enum.SendAddonMessageResult": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "79901e4123f0"
+  },
+  "Enum.SpellBookItemType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6b99742b8680"
+  },
+  "Enum.SpellBookSpellBank": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "109de576783c"
+  },
+  "Enum.StatusBarInterpolation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "47c32e1de984"
+  },
+  "Enum.StatusBarTimerDirection": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c89c08624a60"
+  },
+  "Enum.TooltipDataLineType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a835788c514f"
+  },
+  "Enum.TooltipDataType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d34f2e7635ba"
+  },
+  "Enum.TrainerType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a44d5a44d217"
+  },
+  "Enum.UIMapType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "417d62d86421"
+  },
+  "Enum.UnitAuraSoundTrigger": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8df7c4d110a1"
+  },
+  "EventRegistry": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/GlobalCallbackRegistry.lua"
+   ],
+   "hash": "d2e6cdc90c4b"
+  },
+  "FACTION_BAR_COLORS": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedColorConstants.lua"
+   ],
+   "hash": "d2055a8aed69"
+  },
+  "FindBaseSpellByID": {
+   "files": [
+    "Interface/AddOns/Blizzard_DeprecatedSpellBook/Deprecated_SpellBook.lua"
+   ],
+   "hash": "6092a01f2991"
+  },
+  "FocusFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.xml"
+   ],
+   "hash": "960031d965ef"
+  },
+  "GameFontDisableSmall": {
+   "files": [
+    "Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml"
+   ],
+   "hash": "efe519aed34a"
+  },
+  "GameFontHighlight": {
+   "files": [
+    "Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml"
+   ],
+   "hash": "814c04ee1937"
+  },
+  "GameFontHighlightSmall": {
+   "files": [
+    "Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml"
+   ],
+   "hash": "76e62341eff9"
+  },
+  "GameFontNormal": {
+   "files": [
+    "Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml"
+   ],
+   "hash": "1605872925e0"
+  },
+  "GameFontNormalLarge": {
+   "files": [
+    "Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml"
+   ],
+   "hash": "31c0ae6b95dd"
+  },
+  "GameFontNormalSmall": {
+   "files": [
+    "Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml"
+   ],
+   "hash": "da1f07ead588"
+  },
+  "GameMenuFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.xml"
+   ],
+   "hash": "61f4bc46764e"
+  },
+  "GameRulesUtil.IsPlayerAtEffectiveMaxLevel": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/GameRulesUtil.lua"
+   ],
+   "hash": "f8a314a76a58"
+  },
+  "GameTimeFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Minimap/Mainline/GameTime.xml"
+   ],
+   "hash": "42303894e35a"
+  },
+  "GameTime_GetTime": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/GameTimeUtil.lua"
+   ],
+   "hash": "5f1c3a6dd187"
+  },
+  "GameTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml"
+   ],
+   "hash": "b019db0f61c6"
+  },
+  "GameTooltip_Hide": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua"
+   ],
+   "hash": "7b0bea968bd9"
+  },
+  "GameTooltip_SetDefaultAnchor": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
+   ],
+   "hash": "d39b4ee2ce39"
+  },
+  "GameTooltip_SetTitle": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
+   ],
+   "hash": "e7d1e89e0c72"
+  },
+  "GetBuildInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "313f70fadd5a"
+  },
+  "GetComboPoints": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c7d875ac5fb5"
+  },
+  "GetCorpseRecoveryDelay": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e5f590acff96"
+  },
+  "GetCursorInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "83d53ee6ca28"
+  },
+  "GetCursorPosition": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "21370aedd4dc"
+  },
+  "GetDisabledTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bfa9b8078ea1"
+  },
+  "GetFramerate": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "828a0337d47e"
+  },
+  "GetHighlightTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d4f1bb00809e"
+  },
+  "GetInstanceInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fd6be4cd3687"
+  },
+  "GetInventorySlotInfo": {
+   "files": [
+    "Interface/AddOns/Deprecated_PaperDoll/Deprecated_PaperDoll.lua"
+   ],
+   "hash": "849d59325c0f"
+  },
+  "GetKeyRingSize": {
+   "files": [
+    "Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.lua"
+   ],
+   "hash": "3273a6c0b94c"
+  },
+  "GetLocale": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2f8bed4f29e6"
+  },
+  "GetMaxPlayerLevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "520b3e325ba3"
+  },
+  "GetMinimapZoneText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4257399fade5"
+  },
+  "GetMoney": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "affe1b792ec6"
+  },
+  "GetMouseFoci": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e9df688de9a6"
+  },
+  "GetNetStats": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2f120ca7f849"
+  },
+  "GetNormalTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "67e55dbc1419"
+  },
+  "GetNormalizedRealmName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f179e3f8c3a2"
+  },
+  "GetPhysicalScreenSize": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7546897c2952"
+  },
+  "GetPlayerFacing": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b5556b670e3e"
+  },
+  "GetPushedTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c08d296b60d2"
+  },
+  "GetQuestDifficultyColor": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/DifficultyUtil.lua"
+   ],
+   "hash": "b657d26f9421"
+  },
+  "GetRaidTargetIndex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5eba53fe23d7"
+  },
+  "GetRealmName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b64b08e0055e"
+  },
+  "GetServerTime": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e00e49181088"
+  },
+  "GetStringFromModifiers": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "be455464a762"
+  },
+  "GetTime": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cb029910acf3"
+  },
+  "GetUnitName": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Mainline/UnitFrame.lua"
+   ],
+   "hash": "f8bc972f4b3b"
+  },
+  "GetXPExhaustion": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b535d0f213e5"
+  },
+  "GossipFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GossipFrame.xml"
+   ],
+   "hash": "adea51001630"
+  },
+  "GroupLootFrame1": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml"
+   ],
+   "hash": "36f7cd83e3aa"
+  },
+  "GuildMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "8e2c717fc0f1"
+  },
+  "HasNoReleaseAura": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f9a7d3bf4e3c"
+  },
+  "HelpMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "50e3a383c83c"
+  },
+  "Hide": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "02d34f6868df"
+  },
+  "HideUIPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
+   ],
+   "hash": "7eaf9488c7be"
+  },
+  "HousingMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "f0cfb9ebe60a"
+  },
+  "HybridMinimap": {
+   "files": [
+    "Interface/AddOns/Blizzard_HybridMinimap/Blizzard_HybridMinimap.xml"
+   ],
+   "hash": "147df8142fbe"
+  },
+  "ITEM_QUALITY_COLORS": {
+   "files": [
+    "Interface/AddOns/Blizzard_Colors/Mainline/ColorConstants.lua"
+   ],
+   "hash": "1f8d249b9b89"
+  },
+  "IsAltKeyDown": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "55370f9ef190"
+  },
+  "IsBagOpen": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "a6bf2033d6c7"
+  },
+  "IsControlKeyDown": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fde222439497"
+  },
+  "IsEncounterSuppressingRelease": {
+   "files": [
+    "Interface/AddOns/Blizzard_DeprecatedInstanceEncounter/Deprecated_InstanceEncounter.lua"
+   ],
+   "hash": "da7e957983a0"
+  },
+  "IsFalling": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4997c322f59f"
+  },
+  "IsInInstance": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c786f1ff0e5b"
+  },
+  "IsIndoors": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "374babcd4816"
+  },
+  "IsOutOfBounds": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1149faba0fcc"
+  },
+  "IsResting": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6d12fdc13826"
+  },
+  "IsShiftKeyDown": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "445bee99af3f"
+  },
+  "IsXPUserDisabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "328a405b5220"
+  },
+  "ItemRefShoppingTooltip1": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.xml"
+   ],
+   "hash": "45b353dba039"
+  },
+  "ItemRefShoppingTooltip2": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.xml"
+   ],
+   "hash": "ecdcc5c4bc68"
+  },
+  "ItemRefTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.xml"
+   ],
+   "hash": "74a4036d96c6"
+  },
+  "KeybindFrames_InQuickKeybindMode": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/BindingUtil.lua"
+   ],
+   "hash": "956554891347"
+  },
+  "LFDMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "4c70f77e2eac"
+  },
+  "LegacyMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "03c19d566450"
+  },
+  "LegacySystemFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_LegacySystem/Blizzard_LegacySystem.xml"
+   ],
+   "hash": "628b6315565c"
+  },
+  "LootFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.xml"
+   ],
+   "hash": "9435b1a849f3"
+  },
+  "MainActionBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Mainline/MainActionBar.xml"
+   ],
+   "hash": "36ff7bba8c56"
+  },
+  "MainMenuMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "e3ce5330c219"
+  },
+  "MapCanvasDataProviderMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua"
+   ],
+   "hash": "6c446d01b3c2"
+  },
+  "MapCanvasMixin:AcquirePin": {
+   "files": [
+    "Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua"
+   ],
+   "hash": "c4c8d1bcc247"
+  },
+  "MapCanvasMixin:AddDataProvider": {
+   "files": [
+    "Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua"
+   ],
+   "hash": "04deddbd5633"
+  },
+  "MapCanvasMixin:RemoveAllPinsByTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua"
+   ],
+   "hash": "3258e0ff4b7d"
+  },
+  "MapCanvasPinMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua"
+   ],
+   "hash": "5beacf3c1aff"
+  },
+  "MapCanvasPinMixin:SetPosition": {
+   "files": [
+    "Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua"
+   ],
+   "hash": "f6f2af7bae71"
+  },
+  "MapCanvasPinMixin:UseFrameLevelType": {
+   "files": [
+    "Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua"
+   ],
+   "hash": "b81aa35bbb48"
+  },
+  "MicroMenu": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Camelot/MainMenuBarMicroMenu.xml"
+   ],
+   "hash": "9c0e5a4dff3e"
+  },
+  "MicroMenuContainer": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MicroMenuContainer.xml"
+   ],
+   "hash": "7b56362bb627"
+  },
+  "MicroMenuMixin:OverrideMicroMenuPosition": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Shared/MicroMenuContainer.lua"
+   ],
+   "hash": "6cad3798230f"
+  },
+  "Minimap": {
+   "files": [
+    "Interface/AddOns/Blizzard_Minimap/Mainline/Minimap.xml"
+   ],
+   "hash": "1990b46c3f4f"
+  },
+  "MinimapCluster": {
+   "files": [
+    "Interface/AddOns/Blizzard_Minimap/Mainline/Minimap.xml"
+   ],
+   "hash": "af71c9a2eed6"
+  },
+  "MinimapClusterMixin:SetHeaderUnderneath": {
+   "files": [
+    "Interface/AddOns/Blizzard_Minimap/Mainline/Minimap.lua",
+    "Interface/AddOns/Blizzard_Minimap/Camelot/Minimap.lua"
+   ],
+   "hash": "0a14b41443bc"
+  },
+  "MinimapClusterMixin:UpdateMinimapConfig": {
+   "files": [
+    "Interface/AddOns/Blizzard_Minimap/Mainline/Minimap.lua",
+    "Interface/AddOns/Blizzard_Minimap/Camelot/Minimap.lua"
+   ],
+   "hash": "b60bc1436953"
+  },
+  "MinimapCompassTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Minimap/Mainline/Minimap.xml"
+   ],
+   "hash": "535f7a59b6b6"
+  },
+  "Mixin": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "34e687f9ddcf"
+  },
+  "MultiBar5": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml"
+   ],
+   "hash": "5bf2aca3a23e"
+  },
+  "MultiBar6": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml"
+   ],
+   "hash": "d73a689468e9"
+  },
+  "MultiBar7": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml"
+   ],
+   "hash": "5364360f3b2f"
+  },
+  "MultiBarBottomLeft": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml"
+   ],
+   "hash": "6da3e6650eb2"
+  },
+  "MultiBarBottomRight": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml"
+   ],
+   "hash": "ddba029e089a"
+  },
+  "MultiBarLeft": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml"
+   ],
+   "hash": "3f58c71d9135"
+  },
+  "MultiBarRight": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml"
+   ],
+   "hash": "4edabb3ec1c1"
+  },
+  "NUM_BAG_SLOTS": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "4bcafc95fe87"
+  },
+  "NUM_CONTAINER_FRAMES": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "77df5197be26"
+  },
+  "NameUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Camelot/NameUtil.lua"
+   ],
+   "hash": "672db7f08ca8"
+  },
+  "ObjectiveTrackerFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.xml"
+   ],
+   "hash": "ec348e0b1028"
+  },
+  "OpenAllBags": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "96e48a2b31a5"
+  },
+  "OpenBackpack": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "3c3c0d618cac"
+  },
+  "OpenBag": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "cf48a6e1f958"
+  },
+  "OverrideActionBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_OverrideActionBar/OverrideActionBar.xml"
+   ],
+   "hash": "7421f5fa4e86"
+  },
+  "PagedContentFrameBaseMixin:DisplayViewsForCurrentPage": {
+   "files": [
+    "Interface/AddOns/Blizzard_PagedContent/Blizzard_PagedContentFrame.lua"
+   ],
+   "hash": "fd8a7c578642"
+  },
+  "PagedContentFrameBaseMixin:RemoveDataProvider": {
+   "files": [
+    "Interface/AddOns/Blizzard_PagedContent/Blizzard_PagedContentFrame.lua"
+   ],
+   "hash": "3a5a39d3f4e1"
+  },
+  "PagedContentFrameBaseMixin:SetDataProvider": {
+   "files": [
+    "Interface/AddOns/Blizzard_PagedContent/Blizzard_PagedContentFrame.lua"
+   ],
+   "hash": "fb17b16f50c7"
+  },
+  "PaperDollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml"
+   ],
+   "hash": "87068ca6637e"
+  },
+  "PartyFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Shared/PartyFrame.xml"
+   ],
+   "hash": "d60e0b5a50fc"
+  },
+  "PartyFrameMixin:InitializePartyMemberFrames": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Shared/PartyFrame.lua"
+   ],
+   "hash": "bf8c2e351588"
+  },
+  "PartyFrameMixin:UpdateMemberFrames": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Shared/PartyFrame.lua"
+   ],
+   "hash": "d6600bb8f977"
+  },
+  "PetActionBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Mainline/PetActionBar.xml"
+   ],
+   "hash": "3dbdd9b4f6be"
+  },
+  "PetActionButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Mainline/PetActionBar.xml"
+   ],
+   "hash": "b86458020311"
+  },
+  "PetFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Mainline/PetFrame.xml"
+   ],
+   "hash": "eb82d940aac0"
+  },
+  "PlaySound": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/Sound.lua"
+   ],
+   "hash": "b668e6145a24"
+  },
+  "PlayerCanTeleport": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ca6b1516fd2c"
+  },
+  "PlayerCastingBarFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/CastingBarFrame.xml"
+   ],
+   "hash": "f2f475ed2c13"
+  },
+  "PlayerFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Mainline/PlayerFrame.xml"
+   ],
+   "hash": "1fb7c6b2eb03"
+  },
+  "PlayerSpellsFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.xml"
+   ],
+   "hash": "a6c15c1d83ec"
+  },
+  "PlayerSpellsFrame_LoadUI": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpells_Bootstrap.lua"
+   ],
+   "hash": "e5f270a6146e"
+  },
+  "PlayerSpellsUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
+   ],
+   "hash": "889a5ad05c9c"
+  },
+  "PowerBarColor": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Mainline/PowerBarColorUtil.lua"
+   ],
+   "hash": "f11e37c060e8"
+  },
+  "ProfessionMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "b04d86fb5549"
+  },
+  "PutKeyInKeyRing": {
+   "files": [
+    "Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.lua"
+   ],
+   "hash": "3792ec117d4c"
+  },
+  "QuestFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "bf24e9740c43"
+  },
+  "QuestLogMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "0faadc894cde"
+  },
+  "QuestLogPopupDetailFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
+   ],
+   "hash": "7982d00ccce5"
+  },
+  "QuestMapFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
+   ],
+   "hash": "6727ca87f6c6"
+  },
+  "QuestMapFrame_OpenToQuestDetails": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
+   ],
+   "hash": "ab7595b92126"
+  },
+  "QuickJoinToastButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoinToast.xml"
+   ],
+   "hash": "76add80ed6bf"
+  },
+  "QuickKeybindButtonTemplateMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickKeybind/QuickKeybind.lua"
+   ],
+   "hash": "a23cd5ab1bbd"
+  },
+  "QuickKeybindFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickKeybind/QuickKeybind.xml"
+   ],
+   "hash": "c2d5e95095a0"
+  },
+  "RAID_CLASS_COLORS": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/ClassColors.lua"
+   ],
+   "hash": "aeba1f22fc4e"
+  },
+  "RaidNotice_AddMessage": {
+   "files": [
+    "Interface/AddOns/Blizzard_DeprecatedRaidWarning/Deprecated_RaidWarning.lua"
+   ],
+   "hash": "5a2de21c14e2"
+  },
+  "RaidWarningFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_RaidWarning/RaidWarning.xml"
+   ],
+   "hash": "b23eb599763f"
+  },
+  "RegisterStateDriver": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua"
+   ],
+   "hash": "31d9e7edd407"
+  },
+  "RegisterUnitWatch": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua"
+   ],
+   "hash": "bdd15b4dcebb"
+  },
+  "ReloadUI": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/InterfaceUtil.lua"
+   ],
+   "hash": "96b88131970d"
+  },
+  "RepopMe": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2ce3541bd0d1"
+  },
+  "Reset": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "11fd3729f9cd"
+  },
+  "RetrieveCorpse": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2bc26bf299e3"
+  },
+  "RolePollPopup": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Mainline/RolePoll.xml"
+   ],
+   "hash": "6f0bc748bd7c"
+  },
+  "SELECTED_CHAT_FRAME": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua"
+   ],
+   "hash": "4231363e6a72"
+  },
+  "SOUNDKIT": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SoundKitConstants.lua"
+   ],
+   "hash": "6708cce66a5b"
+  },
+  "SecureActionButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/SecureTemplates.xml"
+   ],
+   "hash": "2c1b4e62236c"
+  },
+  "SecureGroupHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureGroupHeaders.xml"
+   ],
+   "hash": "e5bf2d60771a"
+  },
+  "SecureGroupPetHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureGroupHeaders.xml"
+   ],
+   "hash": "cb20ef119211"
+  },
+  "SecureHandlerAttributeTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlerTemplates.xml"
+   ],
+   "hash": "191dfcccbc8a"
+  },
+  "SecureHandlerBaseTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlerTemplates.xml"
+   ],
+   "hash": "a3c43210c68e"
+  },
+  "SecureHandlerSetFrameRef": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua"
+   ],
+   "hash": "39f497d9dece"
+  },
+  "SecureHandlerStateTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlerTemplates.xml"
+   ],
+   "hash": "f3a2bea1bdf3"
+  },
+  "SecureHandlerWrapScript": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua"
+   ],
+   "hash": "7d8a2e720a17"
+  },
+  "SecureUnitButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/SecureTemplates.xml"
+   ],
+   "hash": "431b03a3c51c"
+  },
+  "SetEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e0444a311620"
+  },
+  "SetFormattedText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c22ad2eac25e"
+  },
+  "SetItemButtonCount": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
+   ],
+   "hash": "5095b86948b7"
+  },
+  "SetItemButtonDesaturated": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
+   ],
+   "hash": "60f922b5e599"
+  },
+  "SetItemButtonQuality": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
+   ],
+   "hash": "7b0f33706502"
+  },
+  "SetPoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "60dd3e92ec81"
+  },
+  "SetPortraitTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7cc26d481d7b"
+  },
+  "SetRaidTargetIconTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.lua"
+   ],
+   "hash": "e370d474759e"
+  },
+  "SetText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "65838ec13f39"
+  },
+  "Settings": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_Settings.lua"
+   ],
+   "hash": "9b0fc857c127"
+  },
+  "SettingsPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.xml"
+   ],
+   "hash": "35259bad76b6"
+  },
+  "SharedTooltip_SetBackdropStyle": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
+   ],
+   "hash": "c342a107cb20"
+  },
+  "ShoppingTooltip1": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml"
+   ],
+   "hash": "01910de282c7"
+  },
+  "ShoppingTooltip2": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml"
+   ],
+   "hash": "ef0390adf221"
+  },
+  "Show": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "55550f7d1f2f"
+  },
+  "ShowUIPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
+   ],
+   "hash": "540bfc121265"
+  },
+  "SmallActionButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml"
+   ],
+   "hash": "794ff0c4aeb3"
+  },
+  "SpellBookFrameMixin:OnActiveCategoryChanged": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua"
+   ],
+   "hash": "469ed30b8a6c"
+  },
+  "SpellBookFrameMixin:SelectNextTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua"
+   ],
+   "hash": "028e852f0adc"
+  },
+  "SpellbookMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "b9e1ffe34741"
+  },
+  "StanceBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Mainline/StanceBar.xml"
+   ],
+   "hash": "3a4c79061f36"
+  },
+  "StanceButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Mainline/StanceBar.xml"
+   ],
+   "hash": "f26c01620b30"
+  },
+  "StaticPopupSpecial_Hide": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
+   ],
+   "hash": "365837a124f9"
+  },
+  "StaticPopup_FindVisible": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
+   ],
+   "hash": "45e410246df5"
+  },
+  "StaticPopup_ForEachShownDialog": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
+   ],
+   "hash": "1c99ffc06935"
+  },
+  "StaticPopup_Hide": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
+   ],
+   "hash": "02d8ec9bbfc4"
+  },
+  "StaticPopup_Visible": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
+   ],
+   "hash": "424ec10f1541"
+  },
+  "StatusTrackingBarManager": {
+   "files": [
+    "Interface/AddOns/Blizzard_StatusTrackingBar/Mainline/StatusTrackingBar.xml"
+   ],
+   "hash": "ee98f4be730e"
+  },
+  "StoreMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "c0ac2683ebeb"
+  },
+  "TabSystemMixin:SetTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua"
+   ],
+   "hash": "e430719a6d17"
+  },
+  "TalentMicroButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
+   ],
+   "hash": "8c2d828f96cd"
+  },
+  "TargetFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.xml"
+   ],
+   "hash": "cf438c031f53"
+  },
+  "TargetFrameMixin:CreateTargetofTarget": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.lua"
+   ],
+   "hash": "453142b0846d"
+  },
+  "TimeManager_Toggle": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
+   ],
+   "hash": "cda16049ecbf"
+  },
+  "ToggleAllBags": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "1cec0acee995"
+  },
+  "ToggleBackpack": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "3718a113d061"
+  },
+  "ToggleBag": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "e53cf79c6990"
+  },
+  "ToggleCharacter": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
+   ],
+   "hash": "db26de75782b"
+  },
+  "TooltipDataProcessor": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua"
+   ],
+   "hash": "19808cdc27e4"
+  },
+  "TradeFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "3e5f7b6f0209"
+  },
+  "UIErrorsFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.xml"
+   ],
+   "hash": "272d07efa097"
+  },
+  "UISpecialFrames": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
+   ],
+   "hash": "58354b4f10a8"
+  },
+  "UnitAffectingCombat": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9a8e0153ef41"
+  },
+  "UnitCastingDuration": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8fe33360f1ac"
+  },
+  "UnitCastingInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "28c6757ad700"
+  },
+  "UnitChannelDuration": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7a73c44dfc6a"
+  },
+  "UnitChannelInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "40a1cb6b182a"
+  },
+  "UnitClass": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "67661e73cb0b"
+  },
+  "UnitClassification": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4a35c4cb7d7a"
+  },
+  "UnitDetailedThreatSituation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cb9a1487c061"
+  },
+  "UnitExists": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "08c47d02bc0a"
+  },
+  "UnitFactionGroup": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6ab9a98bb34b"
+  },
+  "UnitGUID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e3836703269c"
+  },
+  "UnitGetIncomingHeals": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e1accd16f7b8"
+  },
+  "UnitGroupRolesAssigned": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b6e8dc9964df"
+  },
+  "UnitHealth": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f6b6d49a9826"
+  },
+  "UnitHealthMax": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e517e1017d85"
+  },
+  "UnitHealthMissing": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "301fb09afc6a"
+  },
+  "UnitHealthPercent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "da60e58e93ec"
+  },
+  "UnitInParty": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bbac52792f42"
+  },
+  "UnitInRaid": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bf42baea4ca7"
+  },
+  "UnitInRange": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1f65ad269dab"
+  },
+  "UnitIsConnected": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0de7cf8bc564"
+  },
+  "UnitIsDead": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3cdc615e2ab0"
+  },
+  "UnitIsDeadOrGhost": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5b67618afa85"
+  },
+  "UnitIsGhost": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "13efe37c1b41"
+  },
+  "UnitIsGroupLeader": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d6cf991db8e8"
+  },
+  "UnitIsOtherPlayersPet": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "be81ba5e0504"
+  },
+  "UnitIsPlayer": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fd8d6d01e77a"
+  },
+  "UnitIsUnit": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4fa5c3ce3950"
+  },
+  "UnitLevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "93703577290f"
+  },
+  "UnitName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "08dffd1d4c6c"
+  },
+  "UnitOnTaxi": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6859daaee236"
+  },
+  "UnitPopup_OpenMenu": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitPopupShared/UnitPopupShared.lua"
+   ],
+   "hash": "da7485ff0cd9"
+  },
+  "UnitPower": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6762ac733168"
+  },
+  "UnitPowerMax": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6463716c591e"
+  },
+  "UnitPowerPercent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "53abcb4cad5a"
+  },
+  "UnitPowerType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "10f05701a55b"
+  },
+  "UnitRace": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d52047ebbd59"
+  },
+  "UnitReaction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "22fe01be94bc"
+  },
+  "UnitSetRole": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "674d46ed0444"
+  },
+  "UnitThreatSituation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ffebc5a2e7bf"
+  },
+  "UnitXP": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a163a669ed97"
+  },
+  "UnitXPMax": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f142c85b8649"
+  },
+  "UnregisterStateDriver": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua"
+   ],
+   "hash": "6cf301492123"
+  },
+  "UnregisterUnitWatch": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua"
+   ],
+   "hash": "6f7dc1e65f20"
+  },
+  "UpdateUIPanelPositions": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
+   ],
+   "hash": "6c31dc373284"
+  },
+  "WOW_PROJECT_CAMELOT": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProjectConstants/Camelot/ProjectConstants.lua"
+   ],
+   "hash": "252ba48f2bd6"
+  },
+  "WOW_PROJECT_ID": {
+   "files": [
+    "Interface/AddOns/Blizzard_BNet/Mainline/BNet.lua",
+    "Interface/AddOns/Blizzard_ProjectConstants/Camelot/ProjectConstants.lua"
+   ],
+   "hash": "8c9b72ecb686"
+  },
+  "WorldMapFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml"
+   ],
+   "hash": "9af8fde4283f"
+  },
+  "WorldMapMixin:SynchronizeDisplayState": {
+   "files": [
+    "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua"
+   ],
+   "hash": "c1c26431e176"
+  },
+  "event ACTIONBAR_SLOT_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "733709d013d4"
+  },
+  "event ACTIONBAR_UPDATE_COOLDOWN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4ffa8d354ccb"
+  },
+  "event ACTIONBAR_UPDATE_STATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "749d93106666"
+  },
+  "event ACTIONBAR_UPDATE_USABLE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2fd13d19694c"
+  },
+  "event ACTION_RANGE_CHECK_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "84fa56dec1e4"
+  },
+  "event ADDON_ACTION_BLOCKED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6614e3561035"
+  },
+  "event ADDON_ACTION_FORBIDDEN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fd09197dcbaf"
+  },
+  "event ADDON_LOADED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9a6d49489ce5"
+  },
+  "event ADDON_RESTRICTION_STATE_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "823f04471122"
+  },
+  "event BAG_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9cee0896eb06"
+  },
+  "event BAG_UPDATE_COOLDOWN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "837f8c7b569e"
+  },
+  "event BAG_UPDATE_DELAYED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9e6d29e9cff3"
+  },
+  "event BANKFRAME_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "787921b1316b"
+  },
+  "event BANKFRAME_OPENED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3ed7cc3dc1da"
+  },
+  "event BANK_TABS_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8a0b2a37e3d2"
+  },
+  "event CHAT_MSG_SYSTEM": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e70bab13e11a"
+  },
+  "event CHAT_MSG_WHISPER": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "99964e16cb0e"
+  },
+  "event CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8bf3b78c828e"
+  },
+  "event COMBO_TARGET_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7cd77f697b14"
+  },
+  "event CONFIRM_LOOT_ROLL": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "07c08de67071"
+  },
+  "event CONFIRM_SUMMON": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c579614b8b80"
+  },
+  "event CURRENCY_DISPLAY_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fdfc040715cf"
+  },
+  "event CURSOR_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "af269215e120"
+  },
+  "event CVAR_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "eef7b1711f14"
+  },
+  "event DAMAGE_METER_COMBAT_SESSION_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cb8c123fe8d4"
+  },
+  "event DAMAGE_METER_CURRENT_SESSION_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9d5d2d2bff92"
+  },
+  "event DAMAGE_METER_RESET": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a8b74dd5c401"
+  },
+  "event DISABLE_XP_GAIN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d2570d3ff7b5"
+  },
+  "event DISPLAY_SIZE_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4769371cfddf"
+  },
+  "event EDIT_MODE_LAYOUTS_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "900dfbe36319"
+  },
+  "event ENABLE_XP_GAIN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1635f8ceef57"
+  },
+  "event GLOBAL_MOUSE_DOWN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3c8ed2b92f50"
+  },
+  "event GOSSIP_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "730cf1af9b6e"
+  },
+  "event GOSSIP_SHOW": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2f01cc7eefe2"
+  },
+  "event GROUP_ROSTER_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3d6fb07205d0"
+  },
+  "event ITEM_LOCK_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e8560c501dbf"
+  },
+  "event LOOT_BIND_CONFIRM": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bdfb417af175"
+  },
+  "event LOOT_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a87b76ae18d9"
+  },
+  "event LOOT_OPENED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ea80910f38a5"
+  },
+  "event LOOT_READY": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4b7a3b71dd68"
+  },
+  "event MAIL_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "365b61520401"
+  },
+  "event MAIL_INBOX_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a96d17f7f360"
+  },
+  "event MAIL_SHOW": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "06401b1a862b"
+  },
+  "event MERCHANT_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ee8def9c2687"
+  },
+  "event MERCHANT_SHOW": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c544e9c08f83"
+  },
+  "event MODIFIER_STATE_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8bcbf17c53d0"
+  },
+  "event OWNED_AUCTIONS_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9d268acbb35b"
+  },
+  "event PARTY_LEADER_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6ab6bef3bbbf"
+  },
+  "event PARTY_LOOT_METHOD_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a0996cf57da0"
+  },
+  "event PET_BAR_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8aa2aff29855"
+  },
+  "event PET_BAR_UPDATE_COOLDOWN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c63a57961a69"
+  },
+  "event PET_BAR_UPDATE_USABLE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "be9ac79c65bc"
+  },
+  "event PET_UI_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "87b5ee1f4c8d"
+  },
+  "event PLAYERBANKSLOTS_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "90fd5f026c49"
+  },
+  "event PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6e6b1e48c5f8"
+  },
+  "event PLAYER_CONTROL_GAINED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dad0195659bc"
+  },
+  "event PLAYER_CONTROL_LOST": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "aab302309ca7"
+  },
+  "event PLAYER_ENTERING_WORLD": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "22ee22caa8d2"
+  },
+  "event PLAYER_EQUIPMENT_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7c1b68e693b4"
+  },
+  "event PLAYER_FOCUS_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c2eb281df2f3"
+  },
+  "event PLAYER_LEVEL_UP": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cfc1b2ff1ca2"
+  },
+  "event PLAYER_LOGIN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0b03961ae063"
+  },
+  "event PLAYER_LOGOUT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5a6e5ce51065"
+  },
+  "event PLAYER_MONEY": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "125a2a3f1eb5"
+  },
+  "event PLAYER_REGEN_DISABLED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9b6762bb309e"
+  },
+  "event PLAYER_REGEN_ENABLED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e7a54e5f656e"
+  },
+  "event PLAYER_ROLES_ASSIGNED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3662b2c7b65b"
+  },
+  "event PLAYER_TARGET_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "65020a83d478"
+  },
+  "event PLAYER_UPDATE_RESTING": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "53bc30950d6b"
+  },
+  "event PLAYER_XP_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fd7c3ee4478d"
+  },
+  "event QUEST_ACCEPTED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3865333f55cc"
+  },
+  "event QUEST_ACCEPT_CONFIRM": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "107372fa14c6"
+  },
+  "event QUEST_COMPLETE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8f629e699375"
+  },
+  "event QUEST_DETAIL": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e47faee096c9"
+  },
+  "event QUEST_FINISHED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a1f0716575e2"
+  },
+  "event QUEST_GREETING": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d74796f5cbf9"
+  },
+  "event QUEST_LOG_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "32b7c293e251"
+  },
+  "event QUEST_PROGRESS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "76f5c1c217ef"
+  },
+  "event QUEST_REMOVED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "68f39dd02b9f"
+  },
+  "event QUEST_TURNED_IN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ba2298bbc073"
+  },
+  "event QUEST_WATCH_LIST_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "41f75cbad07e"
+  },
+  "event RAID_TARGET_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fec03c640275"
+  },
+  "event SPELLS_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f9793d6d3cb4"
+  },
+  "event TAXIMAP_OPENED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "943d67318c29"
+  },
+  "event TRADE_ACCEPT_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5c9e8d0c757d"
+  },
+  "event TRADE_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cef539868fff"
+  },
+  "event TRADE_PLAYER_ITEM_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fb1cb1eb0b26"
+  },
+  "event TRADE_SHOW": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e3ec4ad7d4ad"
+  },
+  "event TRADE_TARGET_ITEM_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1197e88ca9e9"
+  },
+  "event TRAINER_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "aff377df40f8"
+  },
+  "event TRAINER_SHOW": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3067a5e28f0e"
+  },
+  "event TRAINER_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4a6b1098e2f6"
+  },
+  "event UI_ERROR_MESSAGE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "780fc5338c68"
+  },
+  "event UI_SCALE_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bb19e03c8d9b"
+  },
+  "event UNIT_AURA": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "92902ec00e99"
+  },
+  "event UNIT_CLASSIFICATION_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4ab095560e5b"
+  },
+  "event UNIT_CONNECTION": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9de28ec0685d"
+  },
+  "event UNIT_DISPLAYPOWER": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a32fc2ab7d7a"
+  },
+  "event UNIT_ENTERED_VEHICLE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "452661f26858"
+  },
+  "event UNIT_EXITED_VEHICLE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e80f4690f626"
+  },
+  "event UNIT_FACTION": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9e1be9acbfd7"
+  },
+  "event UNIT_FLAGS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "75563690c349"
+  },
+  "event UNIT_HAPPINESS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e2ffbc8de490"
+  },
+  "event UNIT_HEALTH": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "eda5cdef4e31"
+  },
+  "event UNIT_HEAL_PREDICTION": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a39c649db8b4"
+  },
+  "event UNIT_LEVEL": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b12afb28187a"
+  },
+  "event UNIT_MAXHEALTH": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5e7a191a92df"
+  },
+  "event UNIT_MAXPOWER": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a8c9aa891685"
+  },
+  "event UNIT_MODEL_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "866cd432ebfb"
+  },
+  "event UNIT_NAME_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "942eb7ea5680"
+  },
+  "event UNIT_PET": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2a487a017c95"
+  },
+  "event UNIT_PORTRAIT_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a2ee2fac5d6a"
+  },
+  "event UNIT_POWER_FREQUENT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1eeb32849d75"
+  },
+  "event UNIT_POWER_POINT_CHARGE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1051c51a7f1e"
+  },
+  "event UNIT_POWER_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5dca82328fc2"
+  },
+  "event UNIT_QUEST_LOG_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dec67c676011"
+  },
+  "event UNIT_SPELLCAST_CHANNEL_START": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9d6abc049616"
+  },
+  "event UNIT_SPELLCAST_CHANNEL_STOP": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b51431bf9a20"
+  },
+  "event UNIT_SPELLCAST_CHANNEL_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6e5d643dadb3"
+  },
+  "event UNIT_SPELLCAST_DELAYED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "af8fe276fa0f"
+  },
+  "event UNIT_SPELLCAST_FAILED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ff41739a62e9"
+  },
+  "event UNIT_SPELLCAST_FAILED_QUIET": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "79e3bc35e0b2"
+  },
+  "event UNIT_SPELLCAST_INTERRUPTED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e98e782685e5"
+  },
+  "event UNIT_SPELLCAST_INTERRUPTIBLE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a18c041ad03c"
+  },
+  "event UNIT_SPELLCAST_NOT_INTERRUPTIBLE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0f83523d7445"
+  },
+  "event UNIT_SPELLCAST_SENT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d4abd74359fc"
+  },
+  "event UNIT_SPELLCAST_START": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a9aaf9ba7938"
+  },
+  "event UNIT_SPELLCAST_STOP": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ca94fabd117d"
+  },
+  "event UNIT_SPELLCAST_SUCCEEDED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a31facbef805"
+  },
+  "event UNIT_TARGET": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "551e118e1bc0"
+  },
+  "event UPDATE_BINDINGS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9df8dcff4409"
+  },
+  "event UPDATE_BONUS_ACTIONBAR": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c1d8ba73a3ea"
+  },
+  "event UPDATE_CHAT_WINDOWS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "aa2e8bb810c3"
+  },
+  "event UPDATE_EXHAUSTION": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cdac7f1934c5"
+  },
+  "event UPDATE_FACTION": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "237dd2928869"
+  },
+  "event UPDATE_FLOATING_CHAT_WINDOWS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3fb6fd2db78b"
+  },
+  "event UPDATE_INVENTORY_DURABILITY": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dfe51d313e91"
+  },
+  "event UPDATE_MULTI_CAST_ACTIONBAR": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3acb9363d109"
+  },
+  "event UPDATE_SHAPESHIFT_COOLDOWN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0091722bcfe8"
+  },
+  "event UPDATE_SHAPESHIFT_FORM": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b9cce2c9150a"
+  },
+  "event UPDATE_SHAPESHIFT_FORMS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6acd0b953702"
+  },
+  "event UPDATE_SHAPESHIFT_USABLE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "58e677945171"
+  },
+  "event VEHICLE_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "357d5984dd61"
+  },
+  "event ZONE_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "802bf3a1bfbf"
+  },
+  "event ZONE_CHANGED_INDOORS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "78ebf71eb2a7"
+  },
+  "event ZONE_CHANGED_NEW_AREA": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e07a1abf737d"
+  },
+  "issecrettable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "661583fb92e8"
+  },
+  "issecretvalue": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d66933d8e62e"
+  },
+  "wipe": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/Compat.lua"
+   ],
+   "hash": "792e6eb87745"
+  }
+ }
+}

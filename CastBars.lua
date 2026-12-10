@@ -30,6 +30,7 @@ local M = HB.NewModule("castbars", {
 -- point: the default place while none is saved; under: the unit frame it sits right under
 -- instead while that frame shows and no place is saved (the frame's auras move below
 -- it, as in Shadowed Unit Frames); blizzard(): the game's bar it replaces
+-- blizzard: cast-bars-hide
 local BARS = {
 	{ id = "player", unit = "player", key = "cbPlayer", posKey = "cbPlayerPos", title = "Your cast bar",
 		name = "HaploBoxPlayerCastBar", w = 240, h = 20, point = { "CENTER", 0, -240 },
@@ -112,7 +113,7 @@ local function apply()
 			place(def)
 			if previewing then previewBar(b, def) else Kit.StopCast(b) show(def) end
 		end
-		if on then Kit.HideBlizzard(def.blizzard(), function() return M.enabled and HB.db[def.key] end) end
+		if on then Kit.HideBlizzard(def.blizzard(), function() return M.enabled and HB.db[def.key] end) end  -- blizzard: cast-bars-hide
 	end
 	HB.Notify("CastBarsPlaced")
 end

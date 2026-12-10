@@ -31,6 +31,7 @@ local function playerPos()
 end
 
 -- Yards per minimap pixel, and the facing to rotate by (0 when the minimap is fixed).
+-- blizzard: minimap-frame
 local function minimapScale()
 	if not (Minimap and Minimap.GetZoom) then return end
 	local width = Minimap:GetWidth()

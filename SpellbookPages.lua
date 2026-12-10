@@ -32,6 +32,7 @@ end
 
 -- the book's own navigation and hiding close the pages; its refreshes (SetTab on the
 -- book, no user flag) leave them open
+-- blizzard: spellbook-tab-hooks
 local function hookBook()
 	if hooked then return end
 	hooked = true
@@ -154,7 +155,7 @@ function PB.Add(spec)
 	-- The spellbook loads on demand: builds once it is there and the tab is wanted, and
 	-- shows or hides the tab as shown() says.
 	function p.Attach()
-		book = book or (PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame)
+		book = book or (PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame)  -- blizzard: spellbook-frame
 		if not book then return false end
 		if not p.tab and spec.shown() then build() end
 		if not p.tab then return false end

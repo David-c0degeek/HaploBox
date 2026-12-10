@@ -47,14 +47,14 @@ local BARS = {
 -- The secure template comes last: the last template's OnClick wins, and the action
 -- template's own (from its flyout template) only opens a popup, so nothing would cast.
 local KINDS = {
-	action = { template = "ActionButtonTemplate, SecureActionButtonTemplate", count = 12, size = SIZE,
+	action = { template = "ActionButtonTemplate, SecureActionButtonTemplate", count = 12, size = SIZE,  -- blizzard: action-button-templates, secure-templates
 		vis = "[petbattle][vehicleui][overridebar]hide; show" },
 	-- the main bar shows on in a vehicle: it takes the vehicle's page
 	main = { vis = "[petbattle]hide; show" },
-	vehicle = { template = "SmallActionButtonTemplate", count = 1, size = SMALL, vis = "[petbattle]hide; show" },
-	stance = { template = "StanceButtonTemplate", count = 10, size = SMALL,
+	vehicle = { template = "SmallActionButtonTemplate", count = 1, size = SMALL, vis = "[petbattle]hide; show" },  -- blizzard: action-button-templates
+	stance = { template = "StanceButtonTemplate", count = 10, size = SMALL,  -- blizzard: action-button-templates
 		vis = "[petbattle][possessbar][overridebar][vehicleui]hide; show" },
-	pet = { template = "PetActionButtonTemplate", count = 10, size = SMALL,
+	pet = { template = "PetActionButtonTemplate", count = 10, size = SMALL,  -- blizzard: action-button-templates
 		vis = "[petbattle][nopet][@vehicle,exists]hide; show" },
 }
 -- Each bar's layout, as Bartender4's: how many buttons, how many in a row (1 makes a
@@ -98,6 +98,7 @@ local M = HB.NewModule("actionbars", {
 })
 
 -- the game's bars each HaploBox bar puts away while it is on
+-- blizzard: action-bars-park
 local GAME_BARS = {
 	main = { "MainActionBar", "OverrideActionBar" }, bottomleft = { "MultiBarBottomLeft" },
 	bottomright = { "MultiBarBottomRight" }, right = { "MultiBarRight" }, left = { "MultiBarLeft" },
@@ -109,6 +110,7 @@ local function visOf(def) return (def.id == "main" and KINDS.main or kindOf(def)
 
 -- a bar switched on; the vehicle exit while the main bar puts the game's exits away, and
 -- on until they are really back (Edit Mode holds their return until it closes)
+-- blizzard: action-bars-park
 local function isOn(def)
 	if def.kind == "vehicle" then
 		return (HB.db.abMain and HB.db.abHideBlizzard) or Kit.IsParked(_G.MainActionBar)
@@ -386,6 +388,7 @@ end
 -- lands where bindBar already reads it. The stance and pet templates are the game's quick
 -- keybind buttons; an action button gets the same mixin and highlight without that
 -- template, whose scripts would replace the flyout template's.
+-- blizzard: quick-keybind
 local function quickKeybind(b)
 	Mixin(b, QuickKeybindButtonTemplateMixin)
 	local hl = b:CreateTexture(nil, "OVERLAY")
@@ -530,7 +533,7 @@ local function makeButton(bar, i)
 end
 
 local function buildBar(def)
-	local bar = CreateFrame("Frame", "HaploBoxActionBar" .. def.id, UIParent, "SecureHandlerStateTemplate")
+	local bar = CreateFrame("Frame", "HaploBoxActionBar" .. def.id, UIParent, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
 	bar.def, bar.posKey = def, "abPos" .. def.id
 	bar.buttons = {}
 	for i = 1, kindOf(def).count do bar.buttons[i] = makeButton(bar, i) end
@@ -599,6 +602,7 @@ end
 
 -- In a skinned vehicle the game lays its micro menu onto its vehicle bar; while that bar is
 -- put away the menu stays on screen where the game placed it, under UIParent
+-- blizzard: action-bars-park, micro-menu-position
 local function keepMicroMenu()
 	local menu, vehicleBar = _G.MicroMenu, _G.OverrideActionBar
 	if menu and vehicleBar and menu:GetParent() == vehicleBar and Kit.IsParked(vehicleBar) then
@@ -614,6 +618,7 @@ end
 
 -- the game's bars put away while their HaploBox bar is on (out of combat and outside Edit
 -- Mode; the game's buttons go with their bar, events and all, so they come back working)
+-- blizzard: action-bars-park
 local function parkGameBars()
 	for _, def in ipairs(BARS) do
 		for _, name in ipairs(GAME_BARS[def.id] or {}) do
@@ -694,7 +699,7 @@ function M:OnEnable()
 		if key:match("^ab") and not switching then apply() end
 	end)
 	HB.Test.UpdateActionBars = apply
-	petBattle = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent, "SecureHandlerStateTemplate")
+	petBattle = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
 	petBattle:SetAttribute("_onstate-battle", PET_BATTLE_SNIPPET)
 	for _, e in ipairs({ "ACTIONBAR_SLOT_CHANGED" }) do
 		self:RegisterEvent(e, function(slot)
@@ -742,11 +747,12 @@ function M:OnEnable()
 	-- /kb (and /hb kb) opens the game's quick keybind mode, as Bartender4's /kb opens its own
 	local function openKeybind()
 		if InCombatLockdown() then HB.print("quick keybind mode: not in combat") return end
-		QuickKeybindFrame:Show()
+		QuickKeybindFrame:Show()  -- blizzard: quick-keybind
 	end
 	SLASH_HAPLOBOXKB1 = "/kb"
 	SlashCmdList.HAPLOBOXKB = openKeybind
 	self:RegisterSlash("kb", openKeybind, "(or /kb) - the game's quick keybind mode: hover a button, press a key")
+	-- blizzard: micro-menu-position
 	if not microHooked and MicroMenu and MicroMenu.OverrideMicroMenuPosition then
 		microHooked = true
 		hooksecurefunc(MicroMenu, "OverrideMicroMenuPosition", keepMicroMenu)

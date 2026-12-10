@@ -175,7 +175,7 @@ local function write(f, binds)
 end
 
 -- ---------------------------------------------------------------- Blizzard's unit frames
-local STATIC = { "PlayerFrame", "PetFrame", "TargetFrame", "TargetFrameToT", "FocusFrame", "FocusFrameToT" }
+local STATIC = { "PlayerFrame", "PetFrame", "TargetFrame", "TargetFrameToT", "FocusFrame", "FocusFrameToT" }  -- blizzard: click-cast-frames
 local COMPACT = { "^CompactPartyFrameMember%d+$", "^CompactPartyFramePet%d+$", "^CompactRaidFrame%d+$",
 	"^CompactRaidGroup%d+Member%d+$" }
 local seen = {}      -- party and raid frames the game set up, kept across combat
@@ -202,13 +202,13 @@ local function compactFrame(f)
 	return false
 end
 
+-- blizzard: click-cast-frames
 local function blizzardFrames()
 	local out, got = {}, {}
 	local function add(f)
 		if type(f) == "table" and f.SetAttribute and not got[f] then got[f] = true out[#out + 1] = f end
 	end
 	for _, n in ipairs(STATIC) do add(_G[n]) end
-	for i = 1, 4 do add(_G["PartyMemberFrame" .. i]) add(_G["PartyMemberFrame" .. i .. "PetFrame"]) end
 	local pool = PartyFrame and PartyFrame.PartyMemberFramePool
 	if pool and pool.EnumerateActive then
 		for f in pool:EnumerateActive() do add(f) add(f.PetFrame) end
@@ -565,7 +565,8 @@ function M:OnEnable()
 	if HB.SetupClickBind then HB.SetupClickBind(self) end
 	-- Blizzard's frames: party and raid frames as the game sets them up, party rows as
 	-- they are shown, a profile switch, and Clique loading late (it keeps them then)
-	if CompactUnitFrame_SetUnit then hooksecurefunc("CompactUnitFrame_SetUnit", blizzardSeen) end
+	if CompactUnitFrame_SetUnit then hooksecurefunc("CompactUnitFrame_SetUnit", blizzardSeen) end  -- blizzard: click-cast-frames
+	-- blizzard: click-cast-frames
 	for _, name in ipairs({ "InitializePartyMemberFrames", "UpdateMemberFrames" }) do
 		if PartyFrame and type(PartyFrame[name]) == "function" then hooksecurefunc(PartyFrame, name, apply) end
 	end

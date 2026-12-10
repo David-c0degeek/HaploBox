@@ -290,11 +290,11 @@ local solid, bar = Kit.Solid, Kit.Bar
 -- they were drawn for (h 0: main rows, the plain font objects).
 local function tileText(r, h)
 	local k = math.min(h / TILE_TEXT_H, 3)
-	for fs, object in pairs({ [r.nameText] = "HaploBoxGameFontNormal", [r.pctText] = "HaploBoxGameFontHighlightSmall" }) do
-		local base = k > 1 and _G[object] or nil
+	for fs, name in pairs({ [r.nameText] = "GameFontNormal", [r.pctText] = "GameFontHighlightSmall" }) do
+		local base = k > 1 and HB.Style.FontObject(name) or nil
 		local size = base and select(2, base:GetFont())
 		if size then HB.Style.SetFont(fs, math.floor(size * k + 0.5), "OUTLINE")
-		else HB.Style.UseFontObject(fs, object) end
+		else HB.Style.UseFontObject(fs, "HaploBox" .. name) end
 	end
 end
 
@@ -353,7 +353,7 @@ end
 -- member outside the group, which has nothing to click
 local function createRow(i, existing, plain)
 	local r = existing or CreateFrame("Button", (plain and "HaploBoxAwayRow" or "HaploBoxPartyRow") .. i, container,
-		not plain and "SecureUnitButtonTemplate" or nil)
+		not plain and "SecureUnitButtonTemplate" or nil)  -- blizzard: secure-templates
 	r.awayRow = plain or nil
 	if not plain then Kit.UnitButton(r) end
 
@@ -1056,12 +1056,12 @@ end
 
 -- A secure group header under the team frame, or nil when this client has none.
 local function newHeader(name, attrs)
-	local ok, h = pcall(CreateFrame, "Frame", name, container, "SecureGroupHeaderTemplate")
+	local ok, h = pcall(CreateFrame, "Frame", name, container, "SecureGroupHeaderTemplate")  -- blizzard: secure-templates
 	if not ok or not h then
 		HB.debug("team frame: no SecureGroupHeaderTemplate, direct rows")
 		return nil
 	end
-	attrs.template, attrs.templateType = "SecureUnitButtonTemplate", "Button"
+	attrs.template, attrs.templateType = "SecureUnitButtonTemplate", "Button"  -- blizzard: secure-templates
 	for k, v in pairs(attrs) do h:SetAttribute(k, v) end
 	h:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
 	return h
@@ -1176,10 +1176,10 @@ end
 -- are made now so the game never has to make one in combat.
 local function createPetHeader()
 	if petHeader ~= nil then return petHeader end
-	local ok, h = pcall(CreateFrame, "Frame", "HaploBoxPetHeader", container, "SecureGroupPetHeaderTemplate")
+	local ok, h = pcall(CreateFrame, "Frame", "HaploBoxPetHeader", container, "SecureGroupPetHeaderTemplate")  -- blizzard: secure-templates
 	if not ok or not h then petHeader = false return false end
 	for k, v in pairs({
-		template = "SecureUnitButtonTemplate", templateType = "Button",
+		template = "SecureUnitButtonTemplate", templateType = "Button",  -- blizzard: secure-templates
 		showPlayer = true, showParty = true, showRaid = false, showSolo = true,
 		nameList = "", point = "TOP", yOffset = -GAP,
 		unitsPerColumn = MAX_PARTY, maxColumns = 1,
@@ -1472,6 +1472,7 @@ end
 -- come back when it does not: parked, so the game's own logic stays (HB.Kit.ParkBlizzard).
 local function blizzardWanted() return HB.db.teamHideBlizzard ~= false and container:IsShown() end
 local function redrawParty(pf) if not Kit.IsParked(pf) and pf.UpdatePartyFrames then pf:UpdatePartyFrames() end end
+-- blizzard: party-raid-park
 local function applyBlizzardParty()
 	if not container then return end
 	Kit.ParkBlizzard(PartyFrame, function() return blizzardWanted() and wanted() end, redrawParty)

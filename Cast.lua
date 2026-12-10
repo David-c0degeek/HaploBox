@@ -59,7 +59,7 @@ local pending = false
 local warned = false
 
 local function newButton(name)
-	local b = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")
+	local b = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")  -- blizzard: secure-templates
 	b:RegisterForClicks("AnyUp", "AnyDown")
 	b:Hide()  -- reached with /click from the player's macro
 	-- /click gives no "down" edge: act on the up click whatever ActionButtonUseKeyDown says
@@ -114,7 +114,7 @@ local function setupWrap()
 	if wrapReady ~= nil then return wrapReady end
 	wrapReady = false
 	if not SecureHandlerWrapScript then return false end
-	local ok, w = pcall(CreateFrame, "Frame", "HaploBoxCastWrap", UIParent, "SecureHandlerBaseTemplate")
+	local ok, w = pcall(CreateFrame, "Frame", "HaploBoxCastWrap", UIParent, "SecureHandlerBaseTemplate")  -- blizzard: secure-templates
 	if not ok or not w then return false end
 	local ok1 = pcall(SecureHandlerWrapScript, assistBtn, "OnClick", w, BUILD)
 	local ok2 = pcall(SecureHandlerWrapScript, helpBtn, "OnClick", w, BUILD)
@@ -127,10 +127,10 @@ end
 
 local function secureRoster(name, stateName, button, showPlayer)
 	if not (SecureHandlerSetFrameRef and RegisterStateDriver) then return nil end
-	local ok, h = pcall(CreateFrame, "Frame", name, UIParent, "SecureGroupHeaderTemplate")
+	local ok, h = pcall(CreateFrame, "Frame", name, UIParent, "SecureGroupHeaderTemplate")  -- blizzard: secure-templates
 	if not ok or not h then return nil end
 	for k, v in pairs({
-		template = "SecureHandlerAttributeTemplate", templateType = "Frame",
+		template = "SecureHandlerAttributeTemplate", templateType = "Frame",  -- blizzard: secure-templates
 		showParty = true, showPlayer = showPlayer, showRaid = false, showSolo = false,
 		sortMethod = "NAMELIST", nameList = "", unitsPerColumn = 1, maxColumns = 1,
 	}) do h:SetAttribute(k, v) end
@@ -143,7 +143,7 @@ local function secureRoster(name, stateName, button, showPlayer)
 	SecureHandlerSetFrameRef(c, "assist", button)
 	c:SetAttribute("refreshUnitChange", DISARM)
 	c:SetAttribute("_onattributechanged", "if name == 'unit' then " .. DISARM .. " end")
-	local made, ctx = pcall(CreateFrame, "Frame", stateName, UIParent, "SecureHandlerStateTemplate")
+	local made, ctx = pcall(CreateFrame, "Frame", stateName, UIParent, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
 	if not made or not ctx then h:Hide() return nil end
 	SecureHandlerSetFrameRef(ctx, "assist", button)
 	ctx:SetAttribute("_onstate-hbctx", "if newstate ~= 'party' then " .. DISARM .. " end")

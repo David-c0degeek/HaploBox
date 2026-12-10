@@ -17,10 +17,12 @@ local QUEST_LOG = { art = { "QuestsFrame.ScrollFrame.BorderFrame.Border" }, extr
 local QUEST_POPUP = { art = { "NineSlice", "TopTileStreaks" }, extra = { "Inset.NineSlice", "Inset.Bg" },
 	title = "TitleContainer.TitleText" }
 local LEGACY = { art = { "NineSlice", "Bg", "TopTileStreaks" }, title = "TitleContainer.TitleText" }
+-- blizzard: quest-window-skin
 local WINDOWS = { QuestFrame = PANEL, GossipFrame = PANEL, QuestLogPopupDetailFrame = QUEST_POPUP,
 	QuestMapFrame = QUEST_LOG, LegacySystemFrame = LEGACY }
 local LEGACY_ADDON = "Blizzard_LegacySystem"
 
+-- blizzard: quest-window-skin
 local function skin(name)
 	local frame = _G[name]
 	if type(frame) == "table" then HB.WindowSkin.Apply(frame, WINDOWS[name]) end
@@ -28,14 +30,14 @@ end
 
 local function skinAll()
 	for name in pairs(WINDOWS) do
-		if name ~= "LegacySystemFrame" or C_AddOns.IsAddOnLoaded(LEGACY_ADDON) then skin(name) end
+		if name ~= "LegacySystemFrame" or C_AddOns.IsAddOnLoaded(LEGACY_ADDON) then skin(name) end  -- blizzard: quest-window-skin
 	end
 end
 
 function M:OnEnable()
 	skinAll()
 	self:RegisterEvent("ADDON_LOADED", function(name)
-		if name == LEGACY_ADDON then skin("LegacySystemFrame") end
+		if name == LEGACY_ADDON then skin("LegacySystemFrame") end  -- blizzard: quest-window-skin
 	end)
 	self:RegisterCallback("StyleChanged", skinAll)
 end

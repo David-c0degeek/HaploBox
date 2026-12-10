@@ -339,10 +339,10 @@ function M:OnEnable()
 		paintBar()
 	end)
 	if TaxiRequestEarlyLanding then
-		hooksecurefunc("TaxiRequestEarlyLanding", function() if flight then flight.early = true end end)
+		hooksecurefunc("TaxiRequestEarlyLanding", function() if flight then flight.early = true end end)  -- blizzard: taxi-hooks
 	end
 	if TakeTaxiNode then
-		hooksecurefunc("TakeTaxiNode", function(index)
+		hooksecurefunc("TakeTaxiNode", function(index)  -- blizzard: taxi-hooks
 			onTakeTaxi(index)
 			if not HB.IAmLeader() then return end
 			local name = taxiNames[index] or (TaxiNodeName and TaxiNodeName(index))

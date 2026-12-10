@@ -13,6 +13,9 @@ dialect WoW clients run. Three stages:
      hooks (HB.Test.Name = ... or function HB.Test.Name(...)), never read them.
   2. Behaviour: each test in tests/test_*.lua runs in a fresh Lua state with the
      WoW API stubs from tests/stubs.lua and the addon loaded as the game loads it.
+  Also: every Blizzard touch point is tagged with a contract (tests/blizzard/check.py,
+  whose own self-test runs first); the patch check against a new UI source is run by
+  hand (docs/code-rules.md, "Blizzard touch points").
 This checks logic only. Drawing, taint and real server behaviour need the game.
 """
 import os
@@ -177,8 +180,15 @@ def behaviour():
     return failed
 
 
+def blizzard():
+    sys.path.insert(0, str(TESTS / "blizzard"))
+    import check
+    import test_check
+    return test_check.main() + check.main([])
+
+
 if __name__ == "__main__":
-    bad = lint() + syntax()
+    bad = lint() + syntax() + blizzard()
     if not bad:
         bad = behaviour()
     sys.exit(1 if bad else 0)

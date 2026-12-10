@@ -89,7 +89,7 @@ end
 -- a value the game lets addons read (not secret, not a secret table) of that Lua type,
 -- else nil; ReadField: the same for one field of a readable table
 local function readable(v, kind)
-	local secretTable = rawget(_G, "issecrettable")
+	local secretTable = rawget(_G, "issecrettable")  -- blizzard: secret-values
 	if secret(v) or (type(v) == "table" and secretTable and secretTable(v)) then return nil end
 	if type(v) == kind then return v end
 end
@@ -1740,6 +1740,7 @@ function HB.ApplyRoles()
 	end
 end
 
+-- blizzard: role-poll
 function handlers.ROLE_POLL_BEGIN()
 	if not HB.db.autoPartyRole or not GAME_ROLE[HB.MyRole() or ""] then return end
 	HB.ApplyRoles()

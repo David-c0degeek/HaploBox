@@ -192,11 +192,15 @@ end
 local TEMPLATES = { "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal", "GameFontNormalSmall",
 	"GameFontNormalLarge", "GameFontDisableSmall" }
 local objects = {}
+-- blizzard: game-font-objects
 for _, name in ipairs(TEMPLATES) do
 	local o = CreateFont("HaploBox" .. name)
 	if _G[name] then o:CopyFontObject(_G[name]) end
 	objects[name] = o
 end
+
+-- HaploBox's copy of a game font object, by the game's name ("GameFontNormal")
+function S.FontObject(name) return objects[name] end
 
 -- font strings that set their own size (S.SetFont); weak, so frames can go away
 local tracked = setmetatable({}, { __mode = "k" })
@@ -218,6 +222,7 @@ end
 -- Back to a shared font object. The game keeps a size set with SetFont over a
 -- SetFontObject to the object the string already has, so the object's font is copied
 -- onto the string too, and S.Apply copies it again after a style change.
+-- blizzard: game-font-objects
 function S.UseFontObject(fs, name)
 	local o = _G[name]
 	if o then fs:SetFont(o:GetFont()) end
@@ -227,6 +232,7 @@ end
 
 -- Re-applies the player's choice to the font objects and every tracked string.
 -- Runs once the settings are loaded and after a style setting changes.
+-- blizzard: game-font-objects
 function S.Apply()
 	for name, o in pairs(objects) do
 		local base = _G[name]
