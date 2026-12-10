@@ -5,7 +5,8 @@
 -- change only says which are still needed, and drawing reads neither. The minimap
 -- maths are the gathering pins' (HB.MinimapMath), with the same square-corner rule. The
 -- world map gets the same points through its own data provider (the map canvas draws
--- them when it shows or changes map), only on the map the points belong to.
+-- them when it shows or changes map), on every map that holds their place: the zone's
+-- own, the maps beside it and the continent and world maps above it.
 -- On the leader a pin also lists the toons that still need its objective (from their
 -- quest reports, HB.TeamQuests), and an objective the leader finished stays, dimmed,
 -- while a toon still needs it.
@@ -20,6 +21,7 @@ local M = HB.NewModule("questpins", {
 		questPinGivers = true,
 		questPinTeam = true,   -- leader: which toons still need an objective
 		questPinWorldMap = false,   -- until checked in game in combat
+		questPinWideMaps = true,
 	},
 	options = {
 		quests = {
@@ -28,7 +30,8 @@ local M = HB.NewModule("questpins", {
 			{ "questPinGivers", "toggle", "Quest givers of quests you can take",
 				help = "From QuestieDB: your level, race, class and the quests you have done. A quest that also needs a profession, reputation or a seasonal event is left out." },
 			{ "questPinWorldMap", "toggle", "Also on the world map",
-				help = "The same pins on the zone's world map. Not yet checked in the game in combat: switch it on to try it." },
+				help = "The same pins on the world map: on the zone's map and the maps beside and above it. Not yet checked in the game in combat: switch it on to try it." },
+			{ "questPinWideMaps", "toggle", "Also on continent and world maps", help = "Smaller there." },
 			{ "questPinTeam", "toggle", "Which toons still need each objective", who = "leader",
 				help = "An objective you finished stays, dimmed, while a toon still needs it or its progress is not known." },
 		},
@@ -189,7 +192,8 @@ end
 
 -- ---------------------------------------------------------------- world map
 local TEMPLATE = "HaploBoxQuestMapPinTemplate"   -- QuestPins.xml
-local MAP_MAX = 150   -- pins on one map at most
+local MAP_PIN = 14   -- its size
+local MAP_MAX = 1500   -- pins on one map at most
 local provider, onMap   -- the world map's data provider, and the map it is on
 
 local function worldMap()
@@ -197,6 +201,83 @@ local function worldMap()
 	if type(map) == "table" and type(map.AddDataProvider) == "function" and rawget(_G, "MapCanvasDataProviderMixin") then
 		return map
 	end
+end
+
+-- A point of map from on map to, as a function (x, y) -> x, y on to, or false when to never
+-- shows from. to above from (continent, world): the game's rectangle of from on to.
+-- Otherwise both maps through world positions, each sampled inside itself, on the same
+-- continent only.
+local placers = {}   -- "from>to" -> function or false
+local worlds = {}    -- map -> its map-to-world transform, or false
+
+local function mapField(id, key)
+	local ok, info = pcall(C_Map.GetMapInfo, id)
+	return ok and HB.ReadField(info, key, "number") or nil
+end
+
+local function above(top, id)
+	for _ = 1, 20 do
+		id = mapField(id, "parentMapID")
+		if not id or id == 0 then return false end
+		if id == top then return true end
+	end
+	return false
+end
+
+-- world = o + x * (ex - o) + y * (ey - o), from the map's corners (0, 0), (1, 0), (0, 1)
+local function toWorld(id)
+	if worlds[id] ~= nil then return worlds[id] end
+	local s = {}
+	for i, v in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 } }) do
+		local ok, cont, pos = pcall(C_Map.GetWorldPosFromMapPos, id, CreateVector2D(v[1], v[2]))
+		cont = ok and HB.Readable(cont, "number")
+		local x, y = ok and HB.ReadField(pos, "x", "number"), ok and HB.ReadField(pos, "y", "number")
+		if not (cont and x and y) or (s[1] and s[1].cont ~= cont) then s = nil break end
+		s[i] = { cont = cont, x = x, y = y }
+	end
+	local w = false
+	if s then
+		w = { cont = s[1].cont, ox = s[1].x, oy = s[1].y, xx = s[2].x - s[1].x, xy = s[2].y - s[1].y,
+			yx = s[3].x - s[1].x, yy = s[3].y - s[1].y }
+		w.det = w.xx * w.yy - w.yx * w.xy
+		if w.det == 0 then w = false end   -- a map with no extent places nothing
+	end
+	worlds[id] = w
+	return w
+end
+
+local function placer(from, to)
+	local key = from .. ">" .. to
+	if placers[key] ~= nil then return placers[key] end
+	local p = false
+	if above(to, from) then
+		local ok, l, r, t, b = pcall(C_Map.GetMapRectOnMap, from, to)
+		l, r = ok and HB.Readable(l, "number"), ok and HB.Readable(r, "number")
+		t, b = ok and HB.Readable(t, "number"), ok and HB.Readable(b, "number")
+		if l and r and t and b then p = function(x, y) return l + x * (r - l), t + y * (b - t) end end
+	else
+		local s, m = toWorld(from), toWorld(to)
+		local det = s and m and s.cont == m.cont and m.det
+		if det then
+			p = function(x, y)
+				local dx = s.ox + x * s.xx + y * s.yx - m.ox
+				local dy = s.oy + x * s.xy + y * s.yy - m.oy
+				return (dx * m.yy - dy * m.yx) / det, (dy * m.xx - dx * m.xy) / det
+			end
+		end
+	end
+	placers[key] = p
+	return p
+end
+
+-- the pin size on a map: smaller on the continent and world maps; nil when they are
+-- switched off
+local function sizeOn(mapID)
+	local kind, types = mapField(mapID, "mapType"), Enum.UIMapType
+	local k = 1
+	if kind == types.Continent then k = 0.9 elseif kind == types.World or kind == types.Cosmic then k = 0.85 end
+	if k < 1 and not HB.db.questPinWideMaps then return nil end
+	return MAP_PIN * k
 end
 
 -- the pin's hover, which the map canvas calls for a pin with mouse motion on (the
@@ -213,15 +294,33 @@ local function makeProvider()
 	function p:RefreshAllData()
 		self:RemoveAllData()
 		local map = self:GetMap()
-		local list = map and points[map:GetMapID()]
-		if not list then return end
-		for i = 1, math.min(#list, MAP_MAX) do
-			local q = list[i]
+		local shownID = map and map:GetMapID()
+		local size = shownID and sizeOn(shownID)
+		if not size then return end
+		local drawn = 0
+		local function draw(q, x, y)
 			local f = map:AcquirePin(TEMPLATE)
 			f.questPoint = q
 			f.icon:SetAtlas(ATLAS[q.kind])
 			f:SetAlpha(q.dim and 0.5 or 1)
-			f:SetPosition(q.x, q.y)
+			f:SetSize(size, size)
+			f:SetPosition(x, y)
+			drawn = drawn + 1
+		end
+		-- the shown map's own points first, so the cap leaves out others' points
+		for _, q in ipairs(points[shownID] or {}) do
+			if drawn >= MAP_MAX then return end
+			draw(q, q.x, q.y)
+		end
+		for from, list in pairs(points) do
+			local place = from ~= shownID and placer(from, shownID)
+			if place then
+				for _, q in ipairs(list) do
+					if drawn >= MAP_MAX then return end
+					local x, y = place(q.x, q.y)
+					if x >= 0 and x <= 1 and y >= 0 and y <= 1 then draw(q, x, y) end
+				end
+			end
 		end
 	end
 	return p

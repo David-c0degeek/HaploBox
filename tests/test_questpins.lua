@@ -11,12 +11,12 @@ local function start(db, opts)
 		[WOLVES] = { objectives = { { { WOLF } }, nil, { { PELT } } }, finishedBy = { { GUARD } }, extraObjectives = opts.extra },
 		[CAMP] = { objectives = { nil, { { CHEST } } }, finishedBy = { {} } },
 	}, {
-		Npc = { [WOLF] = { name = "Young Wolf", spawns = { [12] = { { 52, 50 } } } },
+		Npc = { [WOLF] = { name = "Young Wolf", spawns = { [12] = { { 52, 50 } }, [13] = opts.far and { { 30, 40 } } or nil } },
 			[BEAR] = { name = "Bear", spawns = { [12] = { { 50, 53 } } } },
 			[GUARD] = { name = "Guard", spawns = { [12] = { { 48, 50 } } } } },
 		Object = { [CHEST] = { name = "Supply Crate", spawns = { [12] = { { 57.22, 39.17 }, { 60, 50 } } } } },
 		Item = { [PELT] = { name = "Wolf Pelt", npcDrops = { BEAR } } },
-		zones = { base = "return { [12] = 1429 }", over = "return {}" },
+		zones = { base = "return { [12] = 1429, [13] = 1431 }", over = "return {}" },
 	})
 	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
 	W.restoreObjectives = C_QuestLog.GetQuestObjectives
@@ -594,6 +594,84 @@ test("the world map on the leader: a pin the leader finished stays dimmed and li
 	wolf.scripts.OnEnter(wolf)
 	local lines = plain(GameTooltip.lines)
 	eq(lines[#lines], "Elya 5/10", "Elya still needs the wolves")
+	finish()
+end)
+
+-- Maps around the quests' zone 1429 (all points there: wolf 52,50, bear 50,53, crate
+-- 57.22,39.17 and 60,50): a neighbour 1430 on the same continent, whose world transform
+-- is turned (both cross terms) against 1429's; 1431 on another continent; the continent
+-- 1415 and the world map 947 above 1429 through the game's rectangles.
+local function aroundMaps()
+	W.mapInfo = { [1429] = { parentMapID = 1415, mapType = 3 }, [1430] = { parentMapID = 1415, mapType = 3 },
+		[1431] = { parentMapID = 1414, mapType = 3 }, [1415] = { parentMapID = 947, mapType = 2 },
+		[1414] = { parentMapID = 947, mapType = 2 }, [947] = { parentMapID = 0, mapType = 1 } }
+	-- 1429: world = (1000, 2000) + x * (0, -3000) + y * (-2000, 0), as the game's axes
+	-- 1430: world = (o) + x * (1200, -1600) + y * (-1600, -1200): a 2000-wide map turned, so
+	-- that 1429's point (0.55, 0.5) is 1430's (0, 0); its corners lie outside 1430
+	local ox, oy = 1000 + 0.5 * -2000, 2000 + 0.55 * -3000
+	W.worldOf = { [1429] = { 0, 1000, 2000, 0, -3000, -2000, 0 }, [1430] = { 0, ox, oy, 1200, -1600, -1600, -1200 },
+		[1431] = { 1, 1000, 2000, 0, -3000, -2000, 0 } }
+	W.mapRects = { ["1429>1415"] = { 0.4, 0.6, 0.2, 0.4 }, ["1429>947"] = { 0.1, 0.2, 0.5, 0.6 },
+		["1431>947"] = { 0.7, 0.8, 0.1, 0.2 } }
+end
+
+test("the world map: a zone's pins also on the maps beside and above it, smaller on wide ones, with their own switch", function()
+	start({ questPinWorldMap = true }, { far = true, before = function() aroundMaps() WorldMapFrame = canvas() end })
+	local map = WorldMapFrame
+	eq(#map.pins, 4, "the zone's own map")
+	for _, p in ipairs(map.pins) do eq(p.width, 14, "full size") end
+	map.mapID = 1430
+	map:Refresh()
+	-- 1429's (x, y) in 1430: d = world - o; turned back by 1430's transform
+	local function on1430(x, y)
+		local dx, dy = (x - 0.55) * 0 + (y - 0.5) * -2000, (x - 0.55) * -3000 + (y - 0.5) * 0
+		local det = 1200 * -1200 - -1600 * -1600
+		return (dx * -1200 - dy * -1600) / det, (dy * 1200 - dx * -1600) / det
+	end
+	local cx, cy = on1430(0.6, 0.5)
+	assert(cx >= 0 and cx <= 1 and cy >= 0 and cy <= 1, "the crate at 60,50 lies inside 1430")
+	eq(mapPins(map), "QuestObjective@" .. math.floor(cx * 100 + 0.5) .. "," .. math.floor(cy * 100 + 0.5),
+		"the neighbour shows only the point that lies on it, though no corner of 1429 does")
+	map.mapID = 1431
+	map:Refresh()
+	eq(mapPins(map), "QuestObjective@30,40", "a map on another continent: only its own wolf")
+	map.mapID = 1415
+	map:Refresh()
+	eq(mapPins(map), "QuestObjective@50,30 QuestObjective@50,31 QuestObjective@51,28 QuestObjective@52,30",
+		"the continent: through the rectangle")
+	for _, p in ipairs(map.pins) do eq(p.width, 14 * 0.9, "smaller on the continent") end
+	map.mapID = 947
+	map:Refresh()
+	eq(#map.pins, 5, "the world map: both continents' zones, each through its own rectangle")
+	assert(mapPins(map):find("QuestObjective@73,14", 1, true), "the wolf on the other continent")
+	for _, p in ipairs(map.pins) do eq(p.width, 14 * 0.85, "smaller still") end
+	HB.SetOption("questPinWideMaps", false)
+	map:Refresh()
+	eq(#map.pins, 0, "switched off: none on the wide maps")
+	map.mapID = 1429
+	map:Refresh()
+	eq(#map.pins, 4, "the zone's own map keeps them")
+	finish()
+end)
+
+test("the world map: a map whose world samples have no extent places nothing on its neighbours", function()
+	start({ questPinWorldMap = true }, { before = function()
+		aroundMaps()
+		W.worldOf[1429] = { 0, 100, 100, 0, 0, 0, 0 }
+		W.worldOf[1430] = { 0, 0, 0, 200, 0, 0, 200 }
+		WorldMapFrame = canvas()
+	end })
+	local map = WorldMapFrame
+	eq(#map.pins, 4, "its own map still shows them")
+	map.mapID = 1430
+	map:Refresh()
+	eq(#map.pins, 0, "none on the neighbour")
+	finish()
+end)
+
+test("the world map: with no map data the zone's own map still shows its pins", function()
+	start({ questPinWorldMap = true }, { before = function() W.mapInfo = { [1429] = true } WorldMapFrame = canvas() end })
+	eq(#WorldMapFrame.pins, 4, "no parent, no type, no world position: still drawn")
 	finish()
 end)
 

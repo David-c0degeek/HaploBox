@@ -336,6 +336,7 @@ Enum = {
 	SpellBookSpellBank = { Player = 0, Pet = 1 },
 	StatusBarInterpolation = { Immediate = 0, ExponentialEaseOut = 1 },
 	StatusBarTimerDirection = { ElapsedTime = 0, RemainingTime = 1 },
+	UIMapType = { Cosmic = 0, World = 1, Continent = 2, Zone = 3 },
 }
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = function() end,
@@ -1146,10 +1147,24 @@ function IsInInstance() return W.instance or false end
 function CreateVector2D(x, y) return { x = x, y = y } end
 C_Map = {
 	-- W.mapInfo: the UiMapIDs the client has (all of them when unset)
-	GetMapInfo = function(id) if W.mapInfo == nil or W.mapInfo[id] then return { mapID = id, name = "Map " .. id } end end,
+	-- a table in W.mapInfo adds its fields (parentMapID, mapType)
+	GetMapInfo = function(id)
+		if W.mapInfo ~= nil and not W.mapInfo[id] then return nil end
+		local info = { mapID = id, name = "Map " .. id }
+		if W.mapInfo and type(W.mapInfo[id]) == "table" then for k, v in pairs(W.mapInfo[id]) do info[k] = v end end
+		return info
+	end,
+	-- W.mapRects["S>M"]: { left, right, top, bottom } of map S on its ancestor M
+	GetMapRectOnMap = function(id, top)
+		local r = W.mapRects and W.mapRects[id .. ">" .. top]
+		if r then return r[1], r[2], r[3], r[4] end
+	end,
 	GetBestMapForUnit = function() return W.map and W.map.id end,
 	GetPlayerMapPosition = function(id) if W.map and W.map.id == id then return { x = W.map.x, y = W.map.y } end end,
 	GetWorldPosFromMapPos = function(id, v)
+		-- W.worldOf[id]: { continent, ox, oy, xx, xy, yx, yy }, world = o + x * (xx, xy) + y * (yx, yy)
+		local a = W.worldOf and W.worldOf[id]
+		if a then return a[1], { x = a[2] + v.x * a[4] + v.y * a[6], y = a[3] + v.x * a[5] + v.y * a[7] } end
 		if not (W.map and W.map.id == id) then return nil end
 		-- world x runs north (down the map is smaller x), world y runs west
 		return 0, { x = -v.y * W.map.h, y = -v.x * W.map.w }
