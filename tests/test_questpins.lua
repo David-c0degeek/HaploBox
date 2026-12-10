@@ -951,35 +951,44 @@ local function mapWithButtons(n, secret)
 	return map
 end
 
--- the menu as rows: "Town services > Innkeeper" for a submenu's
+-- the menu as rows: "Town services > Innkeeper" for a submenu's; on: its tick shown;
+-- set and click: a click on the row
 local function openMenu(button)
-	local rows = {}
-	local function level(prefix)
-		local d = {}
-		function d:CreateTitle() end
-		function d:CreateDivider() end
-		function d:CreateCheckbox(text, isSelected, setSelected)
-			rows[#rows + 1] = { text = prefix .. text, on = isSelected, set = setSelected }
-		end
-		function d:CreateButton(text, fn)
-			rows[#rows + 1] = { text = prefix .. text, click = fn }
-			return level(prefix .. text .. " > ")
-		end
-		return d
-	end
-	MenuUtil = { CreateContextMenu = function(owner, gen) gen(owner, level("")) end }
+	button.HasAnySecretAspect = function() return false end   -- as every game frame
 	button.scripts.OnClick(button, "RightButton")
-	MenuUtil = nil
-	local byText = {}
-	for _, r in ipairs(rows) do byText[r.text] = r end
-	return rows, byText
+	local menu = HB.UI.OpenMenu()
+	local rows, byText = {}, {}
+	local function add(m, prefix)
+		for _, r in ipairs(m.rows) do
+			if r:IsShown() and r.item.text then
+				local e = { text = prefix .. r.item.text, row = r, on = function() return r.box.tick:IsShown() end,
+					set = function() r.scripts.OnClick(r) end }
+				e.click = e.set
+				rows[#rows + 1] = e
+				byText[e.text] = e
+				if r.item.submenu then
+					r.scripts.OnEnter(r)
+					add(menu.sub, prefix .. r.item.text .. " > ")
+				end
+			end
+		end
+	end
+	add(menu, "")
+	return rows, byText, menu
+end
+
+-- hides f as the game does: its OnHide script and hooks run
+local function hideFrame(f)
+	f:Hide()
+	if f.scripts and f.scripts.OnHide then f.scripts.OnHide(f) end
+	for _, fn in ipairs(f.hooks and f.hooks.OnHide or {}) do fn(f) end
 end
 
 test("the world map button: under the game's top-right buttons; left click, the world map pins on and off", function()
 	start(nil, { before = function() WorldMapFrame = mapWithButtons(2) end })
 	local b = HB.Test.QuestPinsButton()
 	eq(b ~= nil and b:IsShown(), true, "made and shown")
-	eq(b.point[5], -66, "under the game's two buttons")
+	eq(b.point[5], -69, "under the game's two buttons")
 	eq(HB.db.questPinWorldMap, false, "the pins are off")
 	b.scripts.OnClick(b, "LeftButton")
 	eq(HB.db.questPinWorldMap, true, "left click: on")
@@ -991,7 +1000,7 @@ end)
 
 test("the world map button: with no game buttons, at the top", function()
 	start(nil, { before = function() WorldMapFrame = mapWithButtons(0) end })
-	eq(HB.Test.QuestPinsButton().point[5], -2, "at the top")
+	eq(HB.Test.QuestPinsButton().point[5], -5, "at the top")
 	finish()
 end)
 
@@ -1023,6 +1032,70 @@ test("the world map button's menu: Questie's quick switches, town services in a 
 	eq(#shown() > 0, true, "on again")
 	menu["Settings"].click()
 	eq(HB.Test.SettingsWindow():IsShown(), true, "the settings window opens")
+	finish()
+end)
+
+test("the world map button and its menu are HaploBox's: a kit button, the menu left of it, the submenu further left", function()
+	start(nil, { before = function() WorldMapFrame = mapWithButtons(2) end })
+	local b = HB.Test.QuestPinsButton()
+	eq(b.hbBorder ~= nil, true, "the kit's one-pixel edge")
+	b.scripts.OnEnter(b)
+	for _, fn in ipairs(b.hooks and b.hooks.OnEnter or {}) do fn(b) end
+	eq(b.hover, true, "the hover paint")
+	eq(GameTooltip:GetOwner(), b, "and its tooltip")
+	local _, rows, menu = openMenu(b)
+	eq(menu:GetName(), "HaploBoxMenu", "HaploBox's menu")
+	eq(menu.point[1] .. ">" .. menu.point[3], "TOPRIGHT>TOPLEFT", "left of the button")
+	eq(menu.point[2], b)
+	eq(menu.sub.point[1] .. ">" .. menu.sub.point[3], "TOPRIGHT>TOPLEFT", "the submenu opens to the left")
+	eq(menu.sub.point[2], rows["Town services"].row)
+	eq(menu.rows[1].item.title, "Quest pins", "a title row")
+	eq(menu.rows[1]:IsEnabled(), false, "that takes no click")
+	finish()
+end)
+
+test("the world map button's menu closes with the map, with the button's switch, and not for another owner", function()
+	start(nil, { before = function() WorldMapFrame = mapWithButtons(2) end })
+	local b = HB.Test.QuestPinsButton()
+	local _, _, menu = openMenu(b)
+	eq(menu.sub:IsShown(), true, "the submenu is open")
+	hideFrame(b)   -- the map closes: its child button hides
+	eq(HB.UI.OpenMenu(), nil, "the menu closes")
+	eq(menu.sub:IsShown(), false, "and its submenu")
+	b:Show()
+	openMenu(b)
+	HB.SetOption("questPinMapButton", false)
+	hideFrame(b)
+	eq(HB.UI.OpenMenu(), nil, "the switch off closes it")
+	HB.SetOption("questPinMapButton", true)
+	b:Show()
+	openMenu(b)
+	local other = HB.UI.Button(UIParent, "x")
+	HB.UI.ShowMenu(other, { { text = "a", pick = function() end } })
+	hideFrame(b)
+	eq(HB.UI.OpenMenu() ~= nil and HB.UI.OpenMenu().owner, other, "another owner's menu stays")
+	HB.UI.CloseMenus()
+	finish()
+end)
+
+test("the world map button: an anchor turned unsafe leaves its edge and opens no menu; safe again, both work", function()
+	start(nil, { before = function() W.screenH = 1440 WorldMapFrame = mapWithButtons(2) end })
+	local map, b = WorldMapFrame, HB.Test.QuestPinsButton()
+	b.HasAnySecretAspect = function() return false end   -- as every game frame
+	local before = b.hbBorder.top.height
+	map.container.HasAnySecretAspect = function() return true end
+	W.screenH = 720
+	fire("DISPLAY_SIZE_CHANGED")
+	eq(b.hbBorder.top.height, before, "the edge is not sized again")
+	b.scripts.OnClick(b, "RightButton")
+	eq(HB.UI.OpenMenu(), nil, "no menu on an unsafe map")
+	map.container.HasAnySecretAspect = function() return false end
+	fire("UI_SCALE_CHANGED")
+	eq(b.hbBorder.top.height ~= before, true, "safe again: sized")
+	b.scripts.OnClick(b, "RightButton")
+	eq(HB.UI.OpenMenu() and HB.UI.OpenMenu().owner, b, "and the menu opens")
+	HB.UI.CloseMenus()
+	W.screenH = nil
 	finish()
 end)
 

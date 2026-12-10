@@ -648,7 +648,7 @@ local function placeProvider()
 end
 
 -- ---------------------------------------------------------------- the world map button
--- Questie's world map button: under the game's own buttons at the map's top right; left
+-- Questie's world map button, as a HaploBox button and menu: under the game's own buttons at the map's top right; left
 -- click, the world map pins on or off; right click, the quick menu. Made and placed only
 -- out of combat and only on a map and container any frame of ours may anchor to; every
 -- write is to our own button.
@@ -656,28 +656,26 @@ local button
 local function flip(key) HB.SetOption(key, not HB.db[key]) end
 
 local function menu(owner)
-	if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-	MenuUtil.CreateContextMenu(owner, function(_, root)
-		local function check(text, key)
-			root:CreateCheckbox(text, function() return HB.db[key] == true end, function() flip(key) end)
-		end
-		root:CreateTitle("Quest pins")
-		check("Objectives", "questPinObjectives")
-		check("Turn-ins", "questPinTurnIns")
-		check("Quests to take", "questPinGivers")
-		root:CreateCheckbox("Low-level quests", function() return HB.db.questPinLowLevel == "all" end, function()
+	local function check(text, key)
+		return { text = text, checked = function() return HB.db[key] == true end, toggle = function() flip(key) end }
+	end
+	local town = {}
+	for _, t in ipairs(TOWN) do town[#town + 1] = check(t[3], t[2]) end
+	HB.UI.ShowMenu(owner, {
+		{ title = "Quest pins" },
+		check("Objectives", "questPinObjectives"),
+		check("Turn-ins", "questPinTurnIns"),
+		check("Quests to take", "questPinGivers"),
+		{ text = "Low-level quests", checked = function() return HB.db.questPinLowLevel == "all" end, toggle = function()
 			HB.SetOption("questPinLowLevel", HB.db.questPinLowLevel == "all" and "game" or "all")
-		end)
-		check("Repeatable quests", "questPinRepeatable")
-		local town = root:CreateButton("Town services")
-		for _, t in ipairs(TOWN) do
-			town:CreateCheckbox(t[3], function() return HB.db[t[2]] == true end, function() flip(t[2]) end)
-		end
-		root:CreateDivider()
-		check("Minimap pins", "questPinMinimap")
-		check("World map pins", "questPinWorldMap")
-		root:CreateButton("Settings", function() HB.OpenOptions("quests") end)
-	end)
+		end },
+		check("Repeatable quests", "questPinRepeatable"),
+		{ text = "Town services", submenu = town },
+		{ divider = true },
+		check("Minimap pins", "questPinMinimap"),
+		check("World map pins", "questPinWorldMap"),
+		{ text = "Settings", pick = function() HB.OpenOptions("quests") end },
+	}, { point = "TOPRIGHT", relativePoint = "TOPLEFT", x = -2, y = 0 })
 end
 
 local function buttonTip(f)
@@ -692,14 +690,25 @@ end
 -- made and shown while its switch is on and the map and its container are safe to anchor
 -- to, checked at every placing; else hidden and tried again after the next combat (out of
 -- combat only: it is the map's child)
+-- the map's canvas container when the map and the container are safe to anchor to, else nil
+local function safeContainer(map)
+	local ok, container = pcall(map.GetCanvasContainer, map)
+	if ok and container and HB.WindowSkin.AnchorSafe(map) and HB.WindowSkin.AnchorSafe(container) then return container end
+end
+
+-- the button's map is still safe to anchor to, and the button itself
+local function buttonSafe()
+	local map = worldMap()
+	return map ~= nil and safeContainer(map) ~= nil and HB.WindowSkin.AnchorSafe(button)
+end
+
 local function placeButton()
 	local map = worldMap()
 	if not map then return end
 	if InCombatLockdown() then HB.AfterCombat("questPinButton", placeButton) return end
 	local want = HB.db.questPinMapButton == true
-	local ok, container = pcall(map.GetCanvasContainer, map)
-	local safe = ok and container and HB.WindowSkin.AnchorSafe(map) and HB.WindowSkin.AnchorSafe(container)
-	if not (want and safe) then
+	local container = safeContainer(map)
+	if not (want and container) then
 		if button then button:Hide() end
 		if want then HB.AfterCombat("questPinButton", placeButton) end
 		return
@@ -708,24 +717,20 @@ local function placeButton()
 		local below = 0
 		if map.WorldMapTrackingOptionsButton then below = below + 1 end
 		if map.WorldMapTrackingPinButton then below = below + 1 end
-		button = CreateFrame("Button", nil, map)
-		button:SetSize(32, 32)
-		button:SetPoint("TOPRIGHT", container, "TOPRIGHT", -4, -2 - 32 * below)
+		button = HB.UI.Button(map, "", 26, 26)
+		HB.Style.Border(button, "footer", "unknown", nil, buttonSafe)   -- its edge is sized again only while safe
+		button:SetPoint("TOPRIGHT", container, "TOPRIGHT", -7, -5 - 32 * below)
 		button:SetFrameStrata("HIGH")
 		button.icon = button:CreateTexture(nil, "ARTWORK")
 		button.icon:SetAtlas("QuestNormal")
 		button.icon:SetSize(18, 18)
 		button.icon:SetPoint("CENTER")
-		button.border = button:CreateTexture(nil, "OVERLAY")
-		button.border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-		button.border:SetSize(54, 54)
-		button.border:SetPoint("TOPLEFT")
 		button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		button:SetScript("OnClick", function(f, which)
-			if which == "RightButton" then menu(f) else flip("questPinWorldMap") end
+			if which ~= "RightButton" then flip("questPinWorldMap") elseif buttonSafe() then menu(f) end
 		end)
-		button:SetScript("OnEnter", buttonTip)
-		button:SetScript("OnLeave", hideTip)
+		button:HookScript("OnEnter", buttonTip)
+		button:HookScript("OnLeave", hideTip)
 	end
 	button:Show()
 end

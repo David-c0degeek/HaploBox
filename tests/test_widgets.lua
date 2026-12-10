@@ -184,3 +184,44 @@ test("a dropdown list closes on a click outside it, not on its own button", func
 	menu.scripts.OnEvent(menu, "GLOBAL_MOUSE_DOWN")
 	eq(HB.UI.OpenMenu(), nil, "a click elsewhere closes it")
 end)
+
+test("the kit menu: a title takes no click, a tick row stays open and repaints, a submenu counts as inside, the width fits", function()
+	login({}, standardTeam("Haplo"))
+	W.textWidth = function(t) return #t * 7 end
+	local on, picked = false, nil
+	local owner = HB.UI.Button(UIParent, "menu", 50, 20)
+	HB.UI.ShowMenu(owner, {
+		{ title = "Title" },
+		{ text = "Tick", checked = function() return on end, toggle = function() on = not on end },
+		{ divider = true },
+		{ text = "More", submenu = { { text = "A much longer row", value = 3, pick = function(v) picked = v end } } },
+	})
+	local menu = HB.UI.OpenMenu()
+	local title, tick, line, more = menu.rows[1], menu.rows[2], menu.rows[3], menu.rows[4]
+	eq(title:IsEnabled(), false, "the title takes no click")
+	eq(line:IsEnabled(), false, "nor the divider")
+	eq(line.height < title.height, true, "the divider is thin")
+	eq(tick.box.tick:IsShown(), false, "unticked")
+	tick.scripts.OnClick(tick)
+	eq(on, true, "toggled")
+	eq(HB.UI.OpenMenu(), menu, "still open")
+	eq(tick.box.tick:IsShown(), true, "and repainted")
+	more.scripts.OnEnter(more)
+	local sub = menu.sub
+	eq(sub:IsShown(), true, "the submenu opens on hover")
+	eq(sub.point[1] .. ">" .. sub.point[3], "TOPLEFT>TOPRIGHT", "to the right of a left-anchored menu")
+	eq(sub.width >= #"A much longer row" * 7, true, "as wide as its widest row")
+	eq(menu.width >= 50 and menu.width < sub.width, true, "each menu its own width")
+	sub.IsMouseOver = function() return true end
+	menu.scripts.OnEvent(menu, "GLOBAL_MOUSE_DOWN")
+	eq(HB.UI.OpenMenu(), menu, "a click in the submenu is inside")
+	sub.IsMouseOver = function() return false end
+	tick.scripts.OnEnter(tick)
+	eq(sub:IsShown(), false, "another row closes the submenu")
+	more.scripts.OnEnter(more)
+	sub.rows[1].scripts.OnClick(sub.rows[1])
+	eq(picked, 3, "a pick gets its value")
+	eq(HB.UI.OpenMenu(), nil, "and closes the menu")
+	eq(sub:IsShown(), false, "with its submenu")
+	W.textWidth = nil
+end)

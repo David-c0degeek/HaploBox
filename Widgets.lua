@@ -118,54 +118,158 @@ function UI.CloseOnOutsideClick(f, inside)
 	f:HookScript("OnHide", function(self) pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
 end
 
-local function createMenu()
-	menu = CreateFrame("Frame", "HaploBoxMenu", UIParent)
-	menu:SetFrameStrata("FULLSCREEN_DIALOG")
-	menu:SetClampedToScreen(true)
-	menu:EnableMouse(true)
-	menu:Hide()
-	S.Border(menu, "bg", "accent")
-	menu.rows = {}
-	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxMenu") end
-	menu:SetScript("OnHide", function(self) self.owner = nil end)
-	UI.CloseOnOutsideClick(menu, function(self) return self.owner end)   -- its own button toggles it
+local subMenu
+local ROW, DIVIDER, BOX = 20, 7, 10
+
+local function createMenu(name)
+	local m = CreateFrame("Frame", name, UIParent)
+	m:SetFrameStrata("FULLSCREEN_DIALOG")
+	m:SetClampedToScreen(true)
+	m:EnableMouse(true)
+	m:Hide()
+	S.Border(m, "bg", "accent")
+	m.rows = {}
+	if UISpecialFrames then table.insert(UISpecialFrames, name) end
+	return m
 end
 
-function UI.CloseMenus() if menu and menu:IsShown() then menu:Hide() end end
+function UI.CloseMenus()
+	if menu and menu:IsShown() then menu:Hide() end
+	if subMenu then subMenu:Hide() end
+end
 function UI.OpenMenu() return menu and menu:IsShown() and menu or nil end
 
--- choices: list of values; text: value -> shown text; current: value; pick(value)
-local function openMenu(owner, choices, text, current, pick)
-	if not menu then createMenu() end
-	if menu:IsShown() and menu.owner == owner then menu:Hide() return end
-	local w = owner:GetWidth() or 140
-	for i, v in ipairs(choices) do
-		local row = menu.rows[i]
-		if not row then
-			row = CreateFrame("Button", nil, menu)
-			row:SetHeight(20)
-			row.bg = fill(row, "BACKGROUND", 0, 0, 0, 0)
-			row.label = label(row)
-			row:SetScript("OnEnter", function(self) local r, g, b = S.Color("accent") self.bg:SetColorTexture(r, g, b, 0.25) end)
-			row:SetScript("OnLeave", function(self) self.bg:SetColorTexture(0, 0, 0, 0) end)
-			row:SetScript("OnClick", function(self)
-				menu:Hide()
-				self.pick(self.value)
-			end)
-			menu.rows[i] = row
-		end
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", 1, -1 - (i - 1) * 20)
-		row:SetWidth(w - 2)
-		row.value, row.pick = v, pick
-		row.label:SetText(text and text[v] or tostring(v))
-		if v == current then row.label:SetTextColor(S.Color("accent")) else row.label:SetTextColor(S.Color("text")) end
-		row:Show()
+local fillMenu
+
+local function openSub(r)
+	if not subMenu then
+		subMenu = createMenu("HaploBoxSubMenu")
+		menu.sub = subMenu
 	end
-	for i = #choices + 1, #menu.rows do menu.rows[i]:Hide() end
-	menu:SetSize(w, #choices * 20 + 2)
+	subMenu.items = r.item.submenu
+	fillMenu(subMenu)
+	subMenu:ClearAllPoints()
+	if menu.leftward then subMenu:SetPoint("TOPRIGHT", r, "TOPLEFT", -2, 1)
+	else subMenu:SetPoint("TOPLEFT", r, "TOPRIGHT", 2, 1) end
+	subMenu:Show()
+end
+
+local function hot(r, on)
+	if on then
+		local cr, cg, cb = S.Color("accent")
+		r.bg:SetColorTexture(cr, cg, cb, 0.25)
+	else
+		r.bg:SetColorTexture(0, 0, 0, 0)
+	end
+end
+
+local function menuRow(m, i)
+	local r = m.rows[i]
+	if r then return r end
+	r = CreateFrame("Button", nil, m)
+	r.bg = fill(r, "BACKGROUND", 0, 0, 0, 0)
+	r.label = label(r)
+	r.box = CreateFrame("Frame", nil, r)
+	r.box:SetSize(BOX, BOX)
+	r.box:SetPoint("LEFT", 6, 0)
+	S.Border(r.box, "bg", "unknown")
+	r.box.tick = r.box:CreateTexture(nil, "ARTWORK")
+	r.box.tick:SetPoint("TOPLEFT", 2, -2)
+	r.box.tick:SetPoint("BOTTOMRIGHT", -2, 2)
+	r.arrow = r:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	r.arrow:SetPoint("RIGHT", -6, 0)
+	r.line = r:CreateTexture(nil, "ARTWORK")
+	r.line:SetHeight(1)
+	r.line:SetPoint("LEFT", 6, 0)
+	r.line:SetPoint("RIGHT", -6, 0)
+	r:SetScript("OnEnter", function(self)
+		if m == menu then
+			if self.item.submenu then openSub(self) elseif subMenu then subMenu:Hide() end
+		end
+		if self:IsEnabled() then hot(self, true) end
+	end)
+	r:SetScript("OnLeave", function(self) hot(self, false) end)
+	r:SetScript("OnClick", function(self)
+		local it = self.item
+		if it.toggle then
+			it.toggle()
+			if menu and menu:IsShown() then fillMenu(menu) end
+			if subMenu and subMenu:IsShown() then fillMenu(subMenu) end
+		elseif it.pick then
+			UI.CloseMenus()
+			it.pick(it.value)
+		elseif it.submenu then
+			openSub(self)
+		end
+	end)
+	m.rows[i] = r
+	return r
+end
+
+-- paints m.items into its rows; the width fits the widest row, at least m.least
+function fillMenu(m)
+	local w, y = m.least or 0, -1
+	for i, it in ipairs(m.items) do
+		local r = menuRow(m, i)
+		r.item, r.value = it, it.value
+		local h = it.divider and DIVIDER or ROW
+		r:SetHeight(h)
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 1, y)
+		y = y - h
+		local left = it.checked and (BOX + 12) or 6
+		r.label:ClearAllPoints()
+		r.label:SetPoint("LEFT", left, 0)
+		r.label:SetPoint("RIGHT", it.submenu and -18 or -6, 0)
+		r.label:SetText(it.divider and "" or it.title or it.text or "")
+		if it.title or it.current then r.label:SetTextColor(S.Color("accent")) else r.label:SetTextColor(S.Color("text")) end
+		r.box:SetShown(it.checked ~= nil)
+		if it.checked then
+			r.box.tick:SetColorTexture(S.Color("accent"))
+			r.box.tick:SetShown(it.checked() == true)
+		end
+		r.arrow:SetText(it.submenu and (m == menu and menu.leftward and "<" or ">") or "")
+		r.line:SetShown(it.divider == true)
+		if it.divider then r.line:SetColorTexture(S.Color("unknown")) end
+		r:SetEnabled(not (it.title or it.divider))
+		hot(r, false)
+		r:Show()
+		w = math.max(w, left + (r.label:GetStringWidth() or 0) + (it.submenu and 18 or 6) + 2)
+	end
+	for i = #m.items + 1, #m.rows do m.rows[i]:Hide() end
+	for i = 1, #m.items do m.rows[i]:SetWidth(w - 2) end
+	m:SetSize(w, -y + 1)
+end
+
+-- Opens HaploBox's menu at owner; the same owner again closes it. items, in order:
+-- { title = text } | { divider = true } | { text, checked = fn, toggle = fn } (a tick box;
+-- the menu stays open) | { text, submenu = items } (opens beside the row on hover) |
+-- { text, value, current, pick = fn(value) } (closes the menu, then picks; accent when
+-- current). opts: width (the least), point, relativePoint, x, y (default: under the owner,
+-- left edges together); a menu anchored by a RIGHT point opens its submenu to the left.
+-- It closes with its owner, on Esc, on a click outside it and its submenu, and on
+-- UI.CloseMenus().
+function UI.ShowMenu(owner, items, opts)
+	if not menu then
+		menu = createMenu("HaploBoxMenu")
+		menu:SetScript("OnHide", function(self)
+			self.owner = nil
+			if subMenu then subMenu:Hide() end
+		end)
+		UI.CloseOnOutsideClick(menu, function(self) return self.owner, subMenu end)   -- its own button toggles it
+	end
+	if menu:IsShown() and menu.owner == owner then menu:Hide() return end
+	if subMenu then subMenu:Hide() end
+	if not owner.hbMenuHooked then
+		owner.hbMenuHooked = true
+		owner:HookScript("OnHide", function(self) if menu.owner == self then UI.CloseMenus() end end)
+	end
+	opts = opts or {}
+	local point = opts.point or "TOPLEFT"
+	menu.items, menu.least, menu.leftward = items, opts.width, point:find("RIGHT") ~= nil
+	fillMenu(menu)
 	menu:ClearAllPoints()
-	menu:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -2)
+	menu:SetPoint(point, owner, opts.relativePoint or "BOTTOMLEFT", opts.x or 0, opts.y or -2)
 	menu.owner = owner
 	menu:Show()
 end
@@ -188,7 +292,13 @@ function UI.Dropdown(parent, w, choices, text, pick)
 		local t = self.choiceText
 		self:SetText(t and t[v] or (v == nil and "" or tostring(v)))
 	end
-	d:SetScript("OnClick", function(self) openMenu(self, self.choices, self.choiceText, self.value, pick) end)
+	d:SetScript("OnClick", function(self)
+		local items, t = {}, self.choiceText
+		for _, v in ipairs(self.choices) do
+			items[#items + 1] = { text = t and t[v] or tostring(v), value = v, current = v == self.value, pick = pick }
+		end
+		UI.ShowMenu(self, items, { width = self:GetWidth() or 140 })
+	end)
 	return d
 end
 
