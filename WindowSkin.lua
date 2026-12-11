@@ -218,9 +218,10 @@ local function stateArt(ctl)
 	return art
 end
 
--- the one unnamed texture in a layer of a control (a side tab's frame art); nil when there
--- is none or more than one, or the regions cannot be read
-local function unnamedIn(ctl, layer)
+-- the one unnamed texture in a layer of a control (a side tab's frame art), or with name the
+-- one of that name its global no longer reaches (a template texture a later one of the same
+-- key and name shadows); nil when there is none or more than one, or the regions cannot be read
+local function unnamedIn(ctl, layer, name)
 	local regions = { HB.PCall(HB.ReadField(ctl, "GetRegions", "function"), ctl) }
 	if not table.remove(regions, 1) then return nil end
 	local named = {}
@@ -232,6 +233,8 @@ local function unnamedIn(ctl, layer)
 		local r = HB.Call(ctl[get], ctl)
 		if type(r) == "table" then named[r] = true end
 	end
+	local global = name and HB.ReadField(_G, name, "table")
+	if global then named[global] = true end
 	-- every other region must say what it is: one that will not could be a second
 	-- candidate, so nothing is chosen
 	local function says(r, method)
@@ -243,7 +246,7 @@ local function unnamedIn(ctl, layer)
 	local ok = pcall(function()
 		for _, r in ipairs(regions) do
 			if not HB.Readable(r, "table") then error("unreadable") end
-			if not named[r] and says(r, "GetObjectType") == "Texture" and says(r, "GetName") == nil
+			if not named[r] and says(r, "GetObjectType") == "Texture" and says(r, "GetName") == name
 				and says(r, "GetDrawLayer") == layer then
 				if found then error("more than one") end
 				found = r
@@ -487,6 +490,12 @@ local function paint(frame, own)
 		local a = region and alphaOf(region)
 		if a then art[region] = a end
 	end
+	for _, at in ipairs(spec.shadowed or {}) do
+		local host = find(frame, at[1])
+		local region = host and unnamedIn(host, at[2], at[3])
+		local a = region and alphaOf(region)
+		if a then art[region] = a end
+	end
 	if not WS.AnchorSafe(frame) then return false end
 	if not own.hooked then
 		if not pcall(frame.HookScript, frame, "OnShow", onShow) then return false end
@@ -501,7 +510,9 @@ local function paint(frame, own)
 	local placed = pcall(function()
 		deco:SetAllPoints(frame)
 		deco:SetFrameLevel(math.max(0, (frame:GetFrameLevel() or 1) - 1))
-		HB.Style.Border(deco, "bg", "border", nil, function() return WS.AnchorSafe(frame) end)
+		local fill, line = "bg", "border"
+		if spec.bare then fill, line = "none", "none" end
+		HB.Style.Border(deco, fill, line, nil, function() return WS.AnchorSafe(frame) end)
 		if spec.pools and not own.watching then
 			-- a pool member the game acquires while the window stays open: painted on the
 			-- next tick, the members already ours left as they are
@@ -557,8 +568,11 @@ end
 
 -- spec.art: the game's art to fade, every one required (dotted keys: "Inset.Bg")
 -- spec.extra: art faded when it is there; spec.globalart and spec.globalextra: the same two
--- for art that has only a global name (never a fallback for a key path); spec.unnamed: { { path, layer } } the one unnamed
--- texture in that layer of the frame at path, faded when there is exactly one
+-- for art that has only a global name (never a fallback for a key path); spec.unnamed:
+-- { { path, layer } } the one unnamed texture in that layer of the frame at path, faded when
+-- there is exactly one; spec.shadowed: { { path, layer, name } } the same for the one texture
+-- of that name its global no longer reaches ("" is the window itself)
+-- spec.bare: our decoration without fill or edge (the window fills a frame that has ours)
 -- spec.title: the title font string (a key path, else a global name), in our font when
 -- there and readable
 -- spec.buttons: the window's panel buttons (UIPanelButtonTemplate or a red three-slice

@@ -123,6 +123,20 @@ local SOCIAL = {
 		"GuildMemberDetailFrame.RemoveButton", "GuildMemberDetailFrame.GroupInviteButton" },
 		scrollbars = { "CommunitiesList.ScrollBar", "MemberList.ScrollBar", "Chat.ScrollBar", "ApplicantList.ScrollBar",
 			"GuildBenefitsFrame.Perks.ScrollBar", "GuildBenefitsFrame.Rewards.ScrollBar", "GuildDetailsFrame.News.ScrollBar" } }),
+	-- the vanilla group finder: the frame holds the tabs, side tabs and close button and our one
+	-- backdrop; its three pages fill it, bare, their own art faded. The browse page's Bg key is
+	-- its stone header strip (kept, as the who list's) over the template's rock, which only its
+	-- name still finds. The eye, role buttons, inset pictures and rows keep the game's look
+	LFGParentFrame = { art = {}, close = "LFGParentFrameCloseButton", tabs = { "Tab1", "Tab2", "Tab3" },
+		sidetabs = { "ListingTab", "BrowsingTab", "WhoListingTab" } },
+	LFGListingFrame = panel({ bare = true, buttons = { "BackButton", "PostButton", "GroupRoleButtons.RolePollButton" },
+		dropdowns = { "GroupRoleButtons.RoleDropdown", "ActivityView.PlayStyleDropdown", "ActivityView.VoiceChatDropdown" },
+		scrollbars = { "ActivityView.ScrollBar" } }),
+	LFGBrowseFrame = panel({ bare = true, shadowed = { { "", "BACKGROUND", "LFGBrowseFrameBg" } },
+		buttons = { "SendMessageButton", "GroupInviteButton" }, dropdowns = { "CategoryDropdown", "ActivityDropdown" },
+		scrollbars = { "ScrollBar" } }, { "NineSlice", "TopTileStreaks" }),
+	LFGWhoListFrame = panel({ bare = true, searchboxes = { "EditBox" }, dropdowns = { "FilterDropdown" },
+		scrollbars = { "ScrollBar" } }),
 	-- the guild log (TranslucentFrameTemplate): its title and Close button have only global names
 	-- (the X shares that name and loses it, so it keeps the game's look); the log's black box stays
 	CommunitiesGuildLogFrame = { art = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
@@ -331,6 +345,10 @@ local GROUPS = {
 		CommunitiesFrame = { spec = SOCIAL.CommunitiesFrame, addon = "Blizzard_Communities" },
 		CommunitiesGuildLogFrame = { spec = SOCIAL.CommunitiesGuildLogFrame, addon = "Blizzard_Communities" },
 		GuildControlUI = { spec = SOCIAL.GuildControlUI, addon = "Blizzard_GuildControlUI" },
+		LFGParentFrame = { spec = SOCIAL.LFGParentFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
+		LFGListingFrame = { spec = SOCIAL.LFGListingFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
+		LFGBrowseFrame = { spec = SOCIAL.LFGBrowseFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
+		LFGWhoListFrame = { spec = SOCIAL.LFGWhoListFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
 	} },
 	system = { setting = "windowLookSystem", windows = {
 		DressUpFrame = { spec = SYSTEM.DressUpFrame }, AddonList = { spec = SYSTEM.AddonList },
@@ -381,7 +399,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
 				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter, book, flight master and guild bank windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and books are printed on stays." },
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
-				help = "The friends list, the guild and communities window, the guild log, guild control, the chat channels window and the raid window." },
+				help = "The friends list, the guild and communities window, the guild log, guild control, the group finder, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
 				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the calendar, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",

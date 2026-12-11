@@ -2744,6 +2744,54 @@
    ],
    "hash": "4c70f77e2eac"
   },
+  "LFGBrowseFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_Browse.xml"
+   ],
+   "hash": "4c77ddc72a23"
+  },
+  "LFGBrowseFrameBg": {
+   "files": [
+    "Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_Browse.xml"
+   ],
+   "hash": "db5efc52f341"
+  },
+  "LFGListingFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_Listing.xml"
+   ],
+   "hash": "f5f460f49f16"
+  },
+  "LFGParentFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_ParentFrame.xml"
+   ],
+   "hash": "ce6206c49262"
+  },
+  "LFGParentFrameCloseButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_ParentFrame.xml"
+   ],
+   "hash": "86ff8920d6c3"
+  },
+  "LFGVanillaRightTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_ParentFrame.xml"
+   ],
+   "hash": "1b6052969612"
+  },
+  "LFGVanillaTabButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Templates.xml"
+   ],
+   "hash": "0127f8e18bee"
+  },
+  "LFGWhoListFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/WhoList.xml"
+   ],
+   "hash": "f83599efda25"
+  },
   "LargeSideTabButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
@@ -3333,6 +3381,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "a164aad103c5"
+  },
+  "PortraitFrameTemplateNoCloseButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "3c03c6a1bf3c"
   },
   "PortraitFrameTexturedBaseTemplate": {
    "files": [

@@ -1168,3 +1168,46 @@ test("achievements on their addon's load: rock, metal and wood, the wood edge, c
 	for _, name in ipairs(METAL) do _G[name] = nil end
 	AchievementFrame, AchievementFrameCloseButton, W.addonsLoaded = nil, nil, nil
 end)
+
+test("the group finder on its addon's load: one backdrop on the frame, the bare pages' art faded, the browse page's shadowed rock", function()
+	local parent = plain(CreateFrame("Frame", "LFGParentFrame"))
+	parent.Tab1 = systemTab(true)
+	LFGParentFrameCloseButton = CreateFrame("Button")
+	local pages = {}
+	for _, name in ipairs({ "LFGListingFrame", "LFGBrowseFrame", "LFGWhoListFrame" }) do
+		local p = plain(CreateFrame("Frame", name))
+		p.NineSlice, p.Bg, p.TopTileStreaks = region(), region(), region()
+		p.TitleContainer = CreateFrame("Frame")
+		p.TitleContainer.TitleText = CreateFrame("Frame")
+		_G[name] = p
+		pages[name] = p
+	end
+	local browse = pages.LFGBrowseFrame
+	local function tex(name, layer)
+		local r = region()
+		r.GetDrawLayer = function() return layer end
+		r.GetObjectType = function() return "Texture" end
+		r.GetName = function() return name end
+		return r
+	end
+	local rock = tex("LFGBrowseFrameBg", "BACKGROUND")
+	browse.Bg = tex("LFGBrowseFrameBg", "BACKGROUND")
+	LFGBrowseFrameBg = browse.Bg
+	browse.GetRegions = function() return rock, browse.Bg, browse.NineSlice end
+	browse.NineSlice.GetObjectType = function() return "Frame" end
+	browse.SendMessageButton = button("Middle")
+	on({ windowLookSocial = true })
+	eq(rock.alpha, 1, "not before its addon loads")
+	W.addonsLoaded = { Blizzard_GroupFinder_VanillaStyle = true }
+	fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle")
+	local listing, who = pages.LFGListingFrame, pages.LFGWhoListFrame
+	eq(listing.NineSlice.alpha + listing.Bg.alpha + who.Bg.alpha + browse.NineSlice.alpha, 0, "the pages' art")
+	eq(rock.alpha, 0, "the browse page's rock, found by its name")
+	eq(browse.Bg.alpha, 1, "its stone header strip kept")
+	eq(listing.TitleContainer.TitleText.font, HB.Style.Font("bold"), "each page's title")
+	eq(browse.SendMessageButton.Middle.alpha + parent.Tab1.LeftActive.alpha, 0, "a page's button and the frame's tab")
+	HB.SetOption("windowLookSocial", false)
+	eq(listing.NineSlice.alpha + rock.alpha + parent.Tab1.LeftActive.alpha, 3, "off: back at once")
+	for name in pairs(pages) do _G[name] = nil end
+	LFGParentFrame, LFGParentFrameCloseButton, LFGBrowseFrameBg, W.addonsLoaded = nil, nil, nil, nil
+end)
