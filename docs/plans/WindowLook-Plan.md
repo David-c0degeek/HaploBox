@@ -143,6 +143,7 @@ Rollback: every group is its own switch; switching it off and /reload gives the 
 | ID | Date | Title | Decision | Rationale | Refs |
 |---|---|---|---|---|---|
 | D001 | 2026-12-11 | Plan drafted, scope pending | Subjects proposed from the read-only research; the design questions (manual-actions.md 00.9) wait for the owner; no implementation before the entry gate (§1) | Design choices are the owner's | research §2; roadmap P028 |
+| D002 | 2026-12-11 | Owner's design answers | (1) The quest windows fold into the one Window look part as one more group. (2) Every group is off by default in the addon; on the owner's PC every part is switched on. (3) Controls too: tabs, buttons, scroll bars, drop-downs (subject 05 in scope). (4) The portrait is kept, in the HaploBox style where possible. (5) Custom-art windows are skinned (subject 06 in scope). (6) The auction house is skinned only while TSM shows the game's window (its "Blizzard UI" mode); in TSM's own mode it is left to TSM. (7) The bank window is skinned (while the Bags part is off, since Bags replaces it otherwise). In-game checks (00.10): CollectionsJournal is protected, so it is skinned only out of combat and nothing of ours is created on it in combat; the group finder is the vanilla style window (subject 06); item text and open mail keep their parchment; transmog and item upgrade windows exist (subject 03) | Owner's choice | manual-actions.md 00.9, 00.10 |
 
 ---
 
@@ -150,7 +151,7 @@ Rollback: every group is its own switch; switching it off and /reload gives the 
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/windowlook/00-tooling-research-and-readiness.md` | IN PROGRESS: research and capability discovery recorded; owner questions and checks open (00.9, 00.10) | agent: 8; product-owner: 2 | yes |
+| [ ] | 00 | `docs/plans/windowlook/00-tooling-research-and-readiness.md` | IN PROGRESS: research, capability discovery and the owner's answers recorded (D002); open: 00.8 (bake the answers into the subjects) | agent: 8; product-owner: 2 | yes |
 | [ ] | 01 | `docs/plans/windowlook/01-window-look-part.md` | TODO (entry gate) | agent: 3; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/windowlook/02-template-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/windowlook/03-load-on-demand-windows.md` | TODO | agent: 2; product-owner: 1 | yes |

@@ -2,8 +2,8 @@
 
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
-| 00.9 | product-owner | Answer the design questions below. | 00 | OPEN | |
-| 00.10 | product-owner | In game: `/dump <window>:IsProtected()` on each target window (research §3); which group finder Forever shows (the modern one or the vanilla style); whether the item text window has a parchment background; whether transmog and item upgrade windows exist on Forever. | 00 | OPEN | |
+| 00.9 | product-owner | Answer the design questions below. | 00 | DONE 2026-12-11: answers in WindowLook-Plan.md D002 | |
+| 00.10 | product-owner | In game: `/dump <window>:IsProtected()` on each target window (research §3); which group finder Forever shows (the modern one or the vanilla style); whether the item text window has a parchment background; whether transmog and item upgrade windows exist on Forever. | 00 | DONE 2026-12-11: CharacterFrame, FriendsFrame and MerchantFrame not protected; CollectionsJournal protected (IsProtected true); the group finder is the vanilla style "Looking For Group" window (LFGParentFrame) with side tabs; the item text and open mail windows have a parchment background; transmog or item upgrade NPCs exist on Forever. PlayerSpellsFrame not probed. | |
 | 01.4 | product-owner | In game: the quest windows look as before; switching a group on and off works after /reload. | 01 | OPEN | |
 | 02.3 | product-owner | In game: each template window looks right, works in and out of combat; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected). | 02 | OPEN | |
 | 03.3 | product-owner | In game: each load-on-demand window looks right; the spells window opened by keybind in combat works; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected). | 03 | OPEN | |
@@ -14,7 +14,7 @@
 | G.2 | product-owner | Gate: play the branch in game (junction pointed at the worktree) and confirm no regression. | §7 | OPEN | |
 | G.3 | product-owner | Gate: merge all-in-one to main when satisfied. | §7 | OPEN | |
 
-## 00.9 design questions
+## 00.9 design questions (answered 2026-12-11, D002)
 
 1. Quest windows: fold the quest windows part into the one Window look part as one more group, or keep it its own part?
 2. Default: is every group off until you have checked it in game (as the quest windows are), or on?

@@ -119,9 +119,13 @@ test("target off, target of target on: it needs the target frame, the game's sta
 	eq(hidden(TargetFrame), false, "the game's target frame and its own target of target stay")
 end)
 
-test("player and pet frames on: a pet shows beside the player frame; it follows the pet", function()
+test("player and pet frames on: a pet shows above the player frame; it follows the pet", function()
 	start(nil, { pet = "Tarnar" })
 	eq(HaploBoxPetFrame:IsShown(), true, "our pet frame")
+	local pet, player = HaploBoxPetFrame.point, HaploBoxPlayerFrame.point
+	eq(pet[1] == "CENTER" and player[1] == "CENTER", true, "both placed by their centres")
+	eq(pet[5] - 12 > player[5] + 23, true, "its bottom edge above the player frame's top")
+	eq(math.abs(pet[4] - player[4]) < 125 - 75, true, "inside the player frame's width")
 	eq(HaploBoxPetFrame.nameText.text, "Tarnar", "the pet's name")
 	eq(HaploBoxPetFrame.attrs.unit, "pet", "a secure unit button for the pet")
 	eq(HaploBoxPetFrame.unitWatch, true, "shown while the pet exists")

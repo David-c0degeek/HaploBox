@@ -13,24 +13,25 @@ Seeds (00.8): Vendor.lua Train all (trainer API already used); What's Training (
 - [x] **05.1** (agent) Data: What's Training's MIT class spell tables adopted with its notice (licence text kept, README credit); professions and recipes: what each profession trainer offers, recorded per toon when its trainer window is open (the list exists only then), with skill and cost. Tests: table read, a trainer visit recorded. Harness: trainer stubs (GetNumTrainerServices, GetTrainerServiceInfo, GetTrainerServiceCost, C_Trainer.GetTrainerType).
 - [x] **05.2** (agent) This toon: class spells to train now and at the next levels with cost, professions and recipes it can learn now with cost; Train all (Vendor.lua) unchanged. Tests per kind.
 - [x] **05.3** (agent) Team summary on the leader: per toon "3 spells, 2 recipes, 1g 20s" over HaploBox messages. Tests: summary, a toon leaving.
-- [ ] **05.4** (product-owner) In game: compare with What's Training at a class and a profession trainer; then uninstall What's Training.
+- [x] **05.4** (product-owner) In game: compare with What's Training at a class and a profession trainer; then uninstall What's Training.
 - [x] **05.5** (agent) Owner request 2026-12-09: a Training tab on the spellbook like What's Training's page: now with cost, needs a talent or an earlier rank, the next levels, recipes, total; hover and Shift-click; closes on the book's own navigation; setting trainingTab.
-- [ ] **05.6** (product-owner) In game: the Training tab beside the spellbook opens the page, it matches What's Training's tab, the book's own tabs close it, no blocked action.
+- [x] **05.6** (product-owner) In game: the Training tab beside the spellbook opens the page, it matches What's Training's tab, the book's own tabs close it, no blocked action.
 - [x] **05.7** (agent) Owner request 2026-12-09: the Spell Macros picker is a page on the spellbook too (one shared helper for HaploBox pages on the book), instead of its own window.
-- [ ] **05.8** (product-owner) In game: the Spell Macros tab opens the picker over the spellbook; it fits the compact book; dragging a spell still makes the macro; /hb macros opens the book on that page; Training and Spell Macros swap; Open Spell Macros in the settings closes the settings and shows the page.
+- [x] **05.8** (product-owner) In game: the Spell Macros tab opens the picker over the spellbook; it fits the compact book; dragging a spell still makes the macro; /hb macros opens the book on that page; Training and Spell Macros swap; Open Spell Macros in the settings closes the settings and shows the page.
 
 ## Hindsight checkpoint
 - [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: Training.lua, SpellbookPages.lua: `Summary` and `Trainers` made local (tests read HaploBoxCharDB.trainers); the recipe rows lost fields nothing read (level, rank, sub) and the unread sort of later; the always-true RedrawTab check removed; `activeTab` uses `HB.Call`. `HB.Training.Spells` stays exported: tests replace it to count reads (won't fix).
 - [x] Captain Hindsight review recorded (below)
-- [ ] Verdict is `CLOSE`
+- [x] Verdict is `CLOSE`
 
 **Keep:** What's Training's tables under their licence; recipes from what trainers listed, newest sighting wins.
-**Fix before closing:** owner checks 05.4, 05.6, 05.8.
+**Fix before closing:** none left (owner checks 05.4, 05.6 and 05.8 passed, 2026-12-11).
 **Record:** nothing new.
 **Risk:** the tabs beside the spellbook unproven in game.
-**Verdict:** DO NOT CLOSE (05.4, 05.6, 05.8 open).
+**Verdict:** CLOSE (2026-12-11).
 
 ## Progress log
+- 2026-12-11, owner checks 05.4, 05.6 and 05.8 passed in game.
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
 - 2026-12-09, 1, 05.1: What's Training's WoW Forever class tables (Classes/Camelot, 9 classes, at 59763c2) copied to Training/ with only the first lines changed (register with HB.TrainingClass), MIT text in Licenses/WhatsTraining-LICENSE.txt, README credit; not taken: quest spells, trainer factions, weapon skills, pet abilities, warlock tomes. Training.lua (module training): HB.Training.Spells(class, faction, race) filters like What's Training; profession trainer visits per toon in HaploBoxCharDB.trainers (TRAINER_SHOW/UPDATE coalesced, only while open and Tradeskills): full = last complete list (all three filters on, every service readable, at least one), latest = a newer partial one; class and pet trainers not recorded. Tests 4; 1461/1461, lint 70 files 0.
 - 2026-12-09, 2, 05.1: review round 1: a service whose info, cost or requirement call fails, or whose optional level, subtext, skill or rank is hidden or of another type, makes the look partial (absent values are fine), so the full list keeps what it had; each read is bound to the window (a counter that grows on open and close) and the trainer's NPC ID it was asked for; Spells returns copies of the rows and their lists. Tests extended; 1461/1461, lint 0.
