@@ -93,7 +93,7 @@ Out of scope: the barber shop (full screen), Edit Mode's manager, the flight map
 | Another skin addon (EllesmereUIBlizzardSkin) skins the same windows | Double art | Detect it being loaded and stay passive for that window group, saying so, as WorldMap does for Leatrix Maps |
 | A window looks wrong in a way the harness cannot show | Ugly or unreadable window | Every group off by default in the addon (D002); the owner checks each in game |
 
-Rollback: every group is its own switch; switching it off and /reload gives the game's look back; main keeps the last merge until the owner merges again.
+Rollback: every group is its own switch; switching it off gives the game's look back at once (a protected window in combat when combat ends), and the part switch off with a /reload removes it all; main keeps the last merge until the owner merges again.
 
 ---
 
@@ -146,6 +146,7 @@ Rollback: every group is its own switch; switching it off and /reload gives the 
 | D001 | 2026-12-11 | Plan drafted, scope pending | Subjects proposed from the read-only research; the design questions (manual-actions.md 00.9) wait for the owner; no implementation before the entry gate (§1) | Design choices are the owner's | research §2; roadmap P028 |
 | D002 | 2026-12-11 | Owner's design answers | (1) The quest windows fold into the one Window look part as one more group. (2) Every group is off by default in the addon; on the owner's PC every part is switched on. (3) Controls too: tabs, buttons, scroll bars, drop-downs (subject 05 in scope). (4) The portrait is kept, in the HaploBox style where possible. (5) Custom-art windows are skinned (subject 06 in scope). (6) The auction house is skinned only while TSM shows the game's window (its "Blizzard UI" mode); in TSM's own mode it is left to TSM. (7) The bank window is skinned (while the Bags part is off, since Bags replaces it otherwise). In-game checks (00.10): CollectionsJournal is protected, so it is skinned only out of combat and nothing of ours is created on it in combat; the group finder is the vanilla style window (subject 06); item text and open mail keep their parchment; transmog and item upgrade windows exist (subject 03) | Owner's choice | manual-actions.md 00.9, 00.10 |
 | D003 | 2026-12-11 | Entry gate passed by the owner's word | The owner said "start" (2026-12-11) with the Questing plan's escort checks (02.5, 02.7) and guide checks (08.7-08.9) deferred and its other subjects closed; agent box 02.6 (acting on the escort probe's result) is carried forward with them, blocked on the 02.5 probe, and 08.8 (fixes from the 08.7 notes) on 08.7, by the same instruction; the design answers are in (D002); the refactor backlog's one open item (R006, a Desk swap issue) stays deferred as the owner kept it at the Questing start | The gate allows deferred boxes | Questing-Plan.md §5; roadmap R006 |
+| D004 | 2026-12-11 | Controls before the other window groups; no EllesmereUI coexistence code | Owner at 01.4: the quest dialog's Accept/Decline buttons and close X still showed the game's look, so subject 05 (controls) runs next, before 02, and each new group lands with its controls; the owner does not run EllesmereUI ("i just love the way it looks, is organized, and what it offers, thats why we use it as reference"), so 01.3's detection was removed and EllesmereUI stays an ideas-only reference. Group switches now apply at once (a reload was needed and nothing said so) | Owner feedback | 01-window-look-part.md progress 3 |
 
 ---
 
@@ -154,7 +155,7 @@ Rollback: every group is its own switch; switching it off and /reload gives the 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/windowlook/00-tooling-research-and-readiness.md` | DONE 2026-12-11: research, owner answers (D002) baked into the subjects; verdict CLOSE | agent: 8; product-owner: 2 | yes |
-| [ ] | 01 | `docs/plans/windowlook/01-window-look-part.md` | IN PROGRESS: 01.1-01.3 done; owner check 01.4 open | agent: 3; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/windowlook/01-window-look-part.md` | IN PROGRESS: 01.1, 01.2 done, 01.3 won't do (D004); owner check 01.4 open (group switches live now) | agent: 3; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/windowlook/02-template-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/windowlook/03-load-on-demand-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/windowlook/04-spec-variants.md` | TODO | agent: 2; product-owner: 1 | yes |

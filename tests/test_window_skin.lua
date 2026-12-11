@@ -112,6 +112,32 @@ test("a spec that says no, now or when combat ends, leaves the window as it is",
 	eq(f.hooks, nil, "no hook")
 end)
 
+test("Remove puts the game's look back; a protected window in combat when combat ends, the latest ask winning", function()
+	login({})
+	local f = window()
+	WS.Apply(f, SPEC)
+	WS.Remove(f)
+	eq(f.NineSlice.alpha, 1, "put back")
+	f.IsProtected = function() return true end
+	f.keysBefore.IsProtected = true
+	WS.Apply(f, SPEC)
+	W.combat = true
+	WS.Remove(f)
+	eq(f.NineSlice.alpha, 0, "protected in combat: still ours")
+	WS.Apply(f, SPEC)   -- off then on in the same fight
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.NineSlice.alpha, 0, "the last ask, on, wins")
+	W.combat = true
+	WS.Remove(f)          -- queued while protected
+	f.IsProtected = function() return false end
+	WS.Apply(f, SPEC)     -- runs at once: the queued Remove is stale
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.NineSlice.alpha, 0, "a newer Apply that ran at once beats the queued Remove")
+	eq(newKeys(f), "", "nothing written")
+end)
+
 -- the window turns secret and is shown: everything goes back to the game's look
 local function turnSecret(f)
 	f.HasAnySecretAspect = function() return true end

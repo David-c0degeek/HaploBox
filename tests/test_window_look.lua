@@ -1,7 +1,7 @@
 -- Window look: game windows in our look by group (the quest group here: the quest,
 -- gossip and Legacy windows; the quest log beside the world map left alone), each group on
--- its own switch, a load-on-demand window skinned when its addon loads (after combat when
--- that is in combat), and a group left alone beside another skin addon.
+-- its own switch that applies at once, and a load-on-demand window skinned when its addon
+-- loads (after combat when that is in combat).
 
 local function region(alpha)
 	local r = CreateFrame("Frame")
@@ -156,11 +156,20 @@ test("the part on with the quest group switched off: nothing is skinned", functi
 	eq(made[QuestFrame], nil, "no decoration")
 end)
 
-test("a group switch changed in a session waits for the /reload", function()
+test("a group switch applies at once: on skins its windows, off puts them back", function()
 	on({ windowLookQuest = false })
 	HB.SetOption("windowLookQuest", true)
-	HB.Notify("StyleChanged")
-	eq(QuestFrame.Bg.alpha, 1, "still the game's look")
+	eq(QuestFrame.Bg.alpha, 0, "on at once")
+	eq(QuestFrame.TitleContainer.TitleText.font, HB.Style.Font("bold"), "our title font")
+	HB.SetOption("windowLookQuest", false)
+	eq(QuestFrame.Bg.alpha, 1, "off at once: the game's art back")
+	eq(QuestFrame.TitleContainer.TitleText.font ~= HB.Style.Font("bold"), true, "the game's title font back")
+	QuestFrame.Bg.alpha = 1
+	for _, fn in ipairs(QuestFrame.hooks.OnShow) do fn(QuestFrame) end
+	eq(QuestFrame.Bg.alpha, 1, "a show while off paints nothing")
+	HB.SetOption("windowLookQuest", true)
+	eq(QuestFrame.Bg.alpha, 0, "on again")
+	eq(made[QuestFrame], 1, "still one decoration")
 end)
 
 test("a load-on-demand window loading in combat is skinned when combat ends", function()
@@ -179,30 +188,14 @@ test("a load-on-demand window loading in combat is skinned when combat ends", fu
 	W.addonsLoaded = nil
 end)
 
-test("another skin addon loaded: the group keeps the game's look and says so once", function()
-	W.addonsLoaded = { EllesmereUIBlizzardSkin = true }
-	local said = 0
-	local add = DEFAULT_CHAT_FRAME.AddMessage
-	DEFAULT_CHAT_FRAME.AddMessage = function(f, m)
-		if m:find("EllesmereUIBlizzardSkin", 1, true) then said = said + 1 end
-		add(f, m)
-	end
-	on()
-	HB.Notify("StyleChanged")
-	DEFAULT_CHAT_FRAME.AddMessage = add
-	eq(QuestFrame.Bg.alpha, 1, "the game's look")
-	eq(made[QuestFrame], nil, "nothing of ours")
-	eq(said, 1, "named once")
-	W.addonsLoaded = nil
-end)
 
-test("a skin addon loaded while a window waits for combat to end: the window stays untouched", function()
+test("the group switched off while a window waits for combat to end: the window stays untouched", function()
 	on()
 	local f = panel("LegacySystemFrame")
 	W.addonsLoaded = { Blizzard_LegacySystem = true }
 	W.combat = true
 	fire("ADDON_LOADED", "Blizzard_LegacySystem")
-	W.addonsLoaded.EllesmereUIBlizzardSkin = true
+	HB.SetOption("windowLookQuest", false)
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(f.Bg.alpha, 1, "the game's look")

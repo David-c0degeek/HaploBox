@@ -161,6 +161,21 @@ function WS.Apply(frame, spec)
 	end
 	own.spec = spec
 	if not mayPaint(frame, own, function() WS.Apply(frame, spec) end) then return false end
+	HB.CancelAfterCombat(frame)   -- an older queued Apply or Remove of this window is stale now
 	if own.on then restore(own) end
 	return paint(frame, own)
+end
+
+-- Puts a skinned window back in the game's look (its art and title font back, our
+-- decoration hidden); a show then paints nothing until the next Apply. A protected window
+-- in combat is put back when combat ends; the latest Apply or Remove of a window wins.
+function WS.Remove(frame)
+	local own = type(frame) == "table" and skins[frame]
+	if not own then return end
+	if locked(frame) then
+		HB.AfterCombat(frame, function() WS.Remove(frame) end)
+		return
+	end
+	HB.CancelAfterCombat(frame)
+	if own.on then restore(own) end
 end
