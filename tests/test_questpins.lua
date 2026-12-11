@@ -84,7 +84,7 @@ local function changed()
 	advance(1)
 end
 
-test("givers of quests this toon can take show; level, race, class and unchecked gates leave others out", function()
+test("givers of quests this toon can take show; level, race, class, events and unchecked gates leave others out", function()
 	startGivers({
 		{ id = 1, name = "Lost Pages", questLevel = 8, requiredLevel = 6 },
 		{ id = 2, requiredLevel = 12 },                       -- too low a level
@@ -96,8 +96,11 @@ test("givers of quests this toon can take show; level, race, class and unchecked
 		{ id = 8, specialFlags = 2 },                         -- a seasonal event
 		{ id = 9, requiredMaxLevel = 9 },                     -- too high a level now
 		{ id = 10, requiredRanks = { 1, 2 } },                -- profession ranks: not checked
+		{ id = 11, zoneOrSort = -22 },                        -- the game's Seasonal category (Winter Veil)
+		{ id = 12, zoneOrSort = -364 },                       -- Darkmoon Faire
+		{ id = 13, zoneOrSort = 12 },                         -- an area: a normal quest
 	})
-	eq(offered(), "1,5", "only what this toon can take")
+	eq(offered(), "1,5,13", "only what this toon can take; event quests out of every season")
 	local s = HB.Test.QuestPinsShown()
 	local pin
 	for _, p in ipairs(s) do if p.questPoint and p.questPoint.questID == 1 then pin = p end end
@@ -554,7 +557,8 @@ end
 
 test("minimap edge: a pin beyond the minimap floats on its edge, fading from 200 yards to nothing at 300", function()
 	startGivers({ { id = 1, givers = { { spawns = giverAt(250, 0) } } } })
-	eq(onlyPin(), "70.0,0.0 a0.50", "250 yards east: on the round edge, half faded")
+	-- a 12-pixel pin: its centre half its diagonal (8.5) inside the 70-pixel circle
+	eq(onlyPin(), "61.5,0.0 a0.50", "250 yards east: on the round edge, wholly inside, half faded")
 	HB.SetOption("questPinEdge", false)
 	tick()
 	eq(onlyPin(), 0, "edge off: not shown")
@@ -563,7 +567,13 @@ test("minimap edge: a pin beyond the minimap floats on its edge, fading from 200
 	eq(onlyPin(), 0, "310 yards: faded to nothing, not drawn")
 	HB.SetOption("questPinFadeFar", false)
 	tick()
-	eq(onlyPin(), "70.0,0.0 a1.00", "far fade off: on the edge, whole")
+	eq(onlyPin(), "61.5,0.0 a1.00", "far fade off: on the edge, whole")
+	finish()
+end)
+
+test("minimap edge: a pin on the round edge's diagonal stays wholly inside the circle", function()
+	startGivers({ { id = 1, givers = { { spawns = giverAt(250, 250) } } } }, { db = { questPinFadeFar = false } })
+	eq(onlyPin(), "43.5,-43.5 a1.00", "its centre 61.5 pixels out on the 45 degree line, its corner on the circle")
 	finish()
 end)
 
@@ -571,8 +581,8 @@ test("minimap edge: a square minimap's edge is its frame; the fade follows the r
 	startGivers({ { id = 1, givers = { { spawns = giverAt(250, -100) } } } })
 	GetMinimapShape = function() return "SQUARE" end
 	tick()
-	-- 75,30 pixels out: onto the frame at x 70; 269 yards away
-	eq(onlyPin(), "70.0,28.0 a0.31", "on the square frame, faded for 269 yards")
+	-- 75,30 pixels out: onto the frame less half the 12-pixel pin, x 64; 269 yards away
+	eq(onlyPin(), "64.0,25.6 a0.31", "on the square frame, wholly inside, faded for 269 yards")
 	finish()
 end)
 
@@ -589,10 +599,10 @@ test("minimap fade sliders: where the far fade starts, how near and how deep the
 	startGivers({ { id = 1, givers = { { spawns = giverAt(250, 0) } } } })
 	HB.SetOption("questPinFadeFrom", 300)
 	tick()
-	eq(onlyPin(), "70.0,0.0 a1.00", "fading from 300 yards: whole at 250")
+	eq(onlyPin(), "61.5,0.0 a1.00", "fading from 300 yards: whole at 250")
 	HB.SetOption("questPinFadeFrom", 220)
 	tick()
-	eq(onlyPin(), "70.0,0.0 a0.70", "from 220: 30 yards into the fade")
+	eq(onlyPin(), "61.5,0.0 a0.70", "from 220: 30 yards into the fade")
 	finish()
 end)
 
@@ -624,7 +634,7 @@ test("the fade sliders in the settings: a drag sets the setting at its step, a r
 	s.scripts.OnValueChanged(s, 303, true)
 	eq(HB.db.questPinFadeFrom, 300, "the player's drag, on the 10-yard step")
 	tick()
-	eq(onlyPin(), "70.0,0.0 a1.00", "the minimap follows")
+	eq(onlyPin(), "61.5,0.0 a1.00", "the minimap follows")
 	s.scripts.OnValueChanged(s, 150, false)
 	eq(HB.db.questPinFadeFrom, 300, "a change not made by the player sets nothing")
 	local level = HB.Test.SettingControls.questPinFadeNearLevel[1]

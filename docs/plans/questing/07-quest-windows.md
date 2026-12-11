@@ -12,18 +12,18 @@ Seeds from research (§2, §6): HB.Style (colours, fonts, borders) and the exist
 - [x] **07.1** (agent) Pre-mortem for styling game windows: PM-* risks with Plan refs (taint from touching Blizzard frames, a skin lost on a client update, the Legacy window loading on demand).
 - [x] **07.2** (agent) A skin helper for a game window: HaploBox border, colours and fonts on a Blizzard frame without replacing its scripts, moving it or touching secure children; one helper the later window-look plan reuses (docs/code-rules.md). Tests: skinned once, part off leaves the frame untouched.
 - [x] **07.3** (agent) Quest log, quest and gossip dialogs and the Legacy window (on its load) skinned; its own switch. Harness: stubs for QuestFrame, GossipFrame, the quest log frame and Blizzard_LegacySystem loading.
-- [ ] **07.4** (product-owner) In game: each window looks right, works in and out of combat, no blocked action. (The quest log beside the world map is no longer skinned here, 2026-12-11.)
+- [x] **07.4** (product-owner) In game: each window looks right, works in and out of combat, no blocked action. (The quest log beside the world map is no longer skinned here, 2026-12-11.)
 
 ## Hindsight checkpoint
 - [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: WindowSkin.lua, Gossip.lua: `alphaOf`, `AnchorSafe` and Gossip's `none` use `HB.Call`; `AnchorSafe` now answers false for a frame that is not there (the spells window before it loads raised an error; test added, it failed before the fix).
 - [x] Captain Hindsight review recorded (below)
-- [ ] Verdict is `CLOSE`
+- [x] Verdict is `CLOSE`
 
 **Keep:** all-or-nothing skinning that never moves a window or writes on it.
-**Fix before closing:** owner check 07.4.
+**Fix before closing:** none.
 **Record:** lesson: a guard helper takes nil too (AnchorSafe(nil) raised for a game window not yet loaded).
 **Risk:** windows in combat unproven in game.
-**Verdict:** DO NOT CLOSE (07.4 open).
+**Verdict:** CLOSE (2026-12-11: owner check 07.4 "good"; the quest log beside the world map moved to the window look plan).
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

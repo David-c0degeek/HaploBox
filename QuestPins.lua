@@ -390,6 +390,11 @@ local function fade(yards)
 	return 1
 end
 
+-- a minimap pin's side for its kind
+local function pinSize(p)
+	return MINIMAP_PIN * (p.kind == "town" and HB.db.questPinMinimapTownScale or HB.db.questPinMinimapScale)
+end
+
 -- another map's points count on the minimap within HereBeDragons' reach: east plus north
 -- distance in yards on the player's map, so turning does not change them
 local NEIGHBOUR_YARDS = 500
@@ -411,7 +416,7 @@ function refresh()
 				local d = sx * sx + sy * sy
 				local alpha = fade(math.sqrt(d) * snap.ypp)
 				if alpha >= 0.01 then   -- faded to nothing (100 yards past questPinFadeFrom): not drawn
-					if not inside then sx, sy = MM.Edge(sx, sy, snap.radius) end
+					if not inside then sx, sy = MM.Edge(sx, sy, snap.radius, pinSize(p)) end
 					near[#near + 1] = { p = p, sx = sx, sy = sy, d = d, inside = inside, alpha = alpha,
 						at = { map = snap.map, x = x, y = y, edge = HB.db.questPinEdge } }
 				end
@@ -440,8 +445,8 @@ function refresh()
 			local f = pin(used)
 			f.questPoint, f.mapPos = n.p, n.at
 			paint(f.icon, n.p.look)
-			local k = n.p.kind == "town" and HB.db.questPinMinimapTownScale or HB.db.questPinMinimapScale
-			f:SetSize(MINIMAP_PIN * k, MINIMAP_PIN * k)
+			local size = pinSize(n.p)
+			f:SetSize(size, size)
 			f:SetAlpha((n.p.dim and 0.5 or 1) * n.alpha)
 			f:ClearAllPoints()
 			f:SetPoint("CENTER", Minimap, "CENTER", n.sx, n.sy)

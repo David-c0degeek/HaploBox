@@ -101,16 +101,27 @@ local function onMap(sx, sy, half)
 	return sx * sx + sy * sy <= half * half
 end
 
+-- How far from the centre a pin of the given size may float on the edge and still be
+-- wholly on the minimap: half its side in from the frame on a square minimap, half its
+-- diagonal in from the circle on a round one; never below 0.
+local function edgeReach(half, size)
+	local inset = (size or 0) / 2
+	if not (GetMinimapShape and GetMinimapShape() == "SQUARE") then inset = inset * math.sqrt(2) end
+	return math.max(0, half - inset)
+end
+
 -- An offset outside the visible map moved onto its edge along the same direction (the
--- circle on a round minimap, the frame on a square one); one on the map stays.
-local function toEdge(sx, sy, half)
+-- circle on a round minimap, the frame on a square one), so a pin of that size stays
+-- wholly on it; one on the map stays.
+local function toEdge(sx, sy, half, size)
+	if onMap(sx, sy, half) then return sx, sy end
+	half = edgeReach(half, size)
 	local reach
 	if GetMinimapShape and GetMinimapShape() == "SQUARE" then
 		reach = math.max(math.abs(sx), math.abs(sy))
 	else
 		reach = math.sqrt(sx * sx + sy * sy)
 	end
-	if reach <= half then return sx, sy end
 	return sx * half / reach, sy * half / reach
 end
 
@@ -129,7 +140,7 @@ local function follow(pins)
 			if sx then
 				local inside = onMap(sx, sy, snap.radius)
 				if inside or at.edge then
-					if not inside then sx, sy = toEdge(sx, sy, snap.radius) end
+					if not inside then sx, sy = toEdge(sx, sy, snap.radius, f:GetWidth()) end
 					f:ClearAllPoints()
 					f:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
 				else

@@ -496,7 +496,7 @@ test("town pins: with edge pins on, one leaving the minimap between redraws sits
 	W.map.x = 0.4
 	u.scripts.OnUpdate(u, 0.01)
 	eq(inn:IsShown(), true, "still shown")
-	near(inn.point[4], Minimap:GetWidth() / 2, "on the east edge")
+	near(inn.point[4], Minimap:GetWidth() / 2 - 6 * math.sqrt(2), "on the east edge, wholly inside the round minimap")
 	finish()
 end)
 

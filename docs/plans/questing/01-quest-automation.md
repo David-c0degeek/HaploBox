@@ -17,18 +17,18 @@ Seeds (00.8): Quests.lua already accepts a quest a team member shares (QUEST_ACC
 - [x] **01.2** (agent) Pickup: a quest offer (quest detail, gossip and greeting panels) that the pre-accept guard (02.1) passes is accepted; Shift held skips; its own switch; never turns a quest in and never picks a reward. While Zygor is loaded the part did nothing and said so once (Zygor detected by its addon being loaded); D008 (2026-12-10) removed that gate: it acts beside Zygor. Tests: a guarded offer, a flagged and an unknown offer left alone, Shift, Zygor loaded, part off. Harness: quest detail, greeting and gossip quest stubs, C_AddOns.IsAddOnLoaded.
 - [x] **01.3** (agent) The leader shares: a quest the leader accepts is shared with the party when the game allows it (C_QuestLog.IsPushableQuest) and the guard passes it; others the leader shares by hand. On the player's own "always" setting each toon shares the quests it picks up itself; a quest a player shared is never shared back; a share waiting for its timer or retry is dropped when sharing stops or the group changes. Tests: shared once, not shared when not pushable or flagged, not shared by followers on the default, on "always" its own quest shared and a shared one not shared back (also late and with another offer in between), demoted, switched off or another group before the push.
 - [x] **01.4** (agent) Followers accept the leader's shares: Quests.lua's existing accept of a shared quest takes it only from the leader and only when the guard passes it. Tests: from the leader, from another member (left alone), flagged and unknown (left alone).
-- [ ] **01.5** (product-owner) In game: pickup at an NPC, Shift skips, the leader's pickup reaches the followers and they accept it; an escort offer is left alone; with Zygor loaded and Zygor's own auto accept on, pickup acts and the offer is accepted once, with no error (D008); an offer left open (Shift held), then a step back to the greeting, is not opened again, and talking to the NPC again opens it. Hand-in (D005, D006): a finished quest with one reward or none is handed in, also with Zygor loaded (and with Zygor's own turn-in on: handed in once); one with a choice of rewards or a money cost waits at the reward window; Shift skips it.
+- [x] **01.5** (product-owner) In game: pickup at an NPC, Shift skips, the leader's pickup reaches the followers and they accept it; an escort offer is left alone; with Zygor loaded and Zygor's own auto accept on, pickup acts and the offer is accepted once, with no error (D008); an offer left open (Shift held), then a step back to the greeting, is not opened again, and talking to the NPC again opens it. Hand-in (D005, D006): a finished quest with one reward or none is handed in, also with Zygor loaded (and with Zygor's own turn-in on: handed in once); one with a choice of rewards or a money cost waits at the reward window; Shift skips it.
 
 ## Hindsight checkpoint
 - [x] Sweep of what this subject added or changed for dead code and duplicate logic (touched-files scope, caller searches repo-wide), 2026-12-10: Quests.lua, Gossip.lua: the hand-made `ask` and `none` reads became `HB.Readable(HB.Call(...))`; the pickup lists read through `HB.Call`/`HB.ReadField`/`positiveID` as hand-in does (a secret quest ID is skipped); `npcOffer` uses `fromNpc`, the share check a safe `fromPlayer`; `questTitle` gave way to `HB.QuestTargets.Title`; Zygor comments from before D008 removed. The escort probe (kind C) stays until 02.5/02.6 decide it.
 - [x] Captain Hindsight review recorded (below)
-- [ ] Verdict is `CLOSE`
+- [x] Verdict is `CLOSE`
 
 **Keep:** pickup, hand-in and share act only on what the pre-accept guard passes; Shift skips; one reader of the game's quest panels for pickup and hand-in.
-**Fix before closing:** owner check 01.5.
+**Fix before closing:** none.
 **Record:** nothing new; PM-1 and PM-2 stay Inconclusive until 01.5 and 02.5.
 **Risk:** pickup and hand-in with Zygor's own auto accept on are unproven in game.
-**Verdict:** DO NOT CLOSE (01.5 open).
+**Verdict:** CLOSE (2026-12-11: owner check 01.5 "good").
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.

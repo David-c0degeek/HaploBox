@@ -185,6 +185,9 @@ end
 
 local REPEATABLE = 1    -- specialFlags: a quest that can be done again
 local NEEDS_EVENT = 2    -- specialFlags: a seasonal event quest
+-- the game's quest categories (QuestSort, as zoneOrSort) that hold only event quests:
+-- Seasonal, Special (Children's Week), Darkmoon Faire, Lunar Festival, Midsummer
+local EVENT_SORTS = { [-22] = true, [-284] = true, [-364] = true, [-366] = true, [-369] = true }
 
 -- whether a quest was turned in: true, false, or nil when the game does not say
 local function doneState(id)
@@ -245,7 +248,7 @@ end
 
 local function gatesAllow(g, active)
 	local function on(id) return id ~= 0 and active[id] == true end
-	if g.unchecked or HB.QuestDB.HasBit(g.specialFlags, NEEDS_EVENT) then return false end
+	if g.unchecked or HB.QuestDB.HasBit(g.specialFlags, NEEDS_EVENT) or EVENT_SORTS[g.zoneOrSort] then return false end
 	for _, id in ipairs(g.all) do if not done(id) then return false end end
 	if #g.any > 0 then
 		local one = false

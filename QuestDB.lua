@@ -437,12 +437,13 @@ local UNCHECKED = { "requiredSkill", "requiredRanks", "requiredMinRep", "require
 
 -- The quest gates (QuestieDB's quest schema): availableStartingWith,
 -- availableUntilCompleted, disabledByQuest, nextQuestInChain, parentQuest,
--- breadcrumbForQuestId, specialFlags (0: none), all / any (preQuestGroup /
+-- breadcrumbForQuestId, specialFlags (0: none), zoneOrSort (an area above 0, a quest
+-- category below), all / any (preQuestGroup /
 -- preQuestSingle), exclusiveTo, and unchecked = true when a gate from UNCHECKED is set;
 -- nil when not known.
 function Q.Gates(questID)
 	local out = numbers(questID, { "availableStartingWith", "availableUntilCompleted", "disabledByQuest",
-		"nextQuestInChain", "parentQuest", "breadcrumbForQuestId", "specialFlags" })
+		"nextQuestInChain", "parentQuest", "breadcrumbForQuestId", "specialFlags", "zoneOrSort" })
 	if not out then return nil end
 	local reader, keys = record(questID), questKeys()
 	for _, key in ipairs(UNCHECKED) do
