@@ -3812,6 +3812,243 @@ function FindBaseSpellByID(spellID)
 						</ns0:Scripts>
 					</ns0:Button>
 					
+=== FriendsFrameBattlenetFrame ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FriendsFrameBattlenetFrame" parentKey="BattlenetFrame">
+						<ns0:Size x="190" y="29" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativeKey="$parent.$parent.TitleContainer" x="40" y="-26" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture file="Interface\FriendsFrame\battlenet-friends-main" setAllPoints="true">
+									<ns0:TexCoords left="0.00390625" right="0.74609375" top="0.00195313" bottom="0.05859375" />
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString parentKey="Tag" inherits="GameFontNormal">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+									<ns0:Color r="0.345" g="0.667" b="0.867" />
+								</ns0:FontString>
+								<ns0:FontString parentKey="UnavailableLabel" inherits="FriendsFont_Normal" text="BATTLENET_UNAVAILABLE" hidden="true">
+									<ns0:Size x="150" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+									<ns0:Color r="1" g="0.82" b="0" />
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnHide>
+								FriendsFrameBattlenetFrame_HideSubFrames();
+							</ns0:OnHide>
+						</ns0:Scripts>
+						<ns0:Frames>
+							<ns0:DropdownButton parentKey="ContactsMenuButton" inherits="SquareIconButtonTemplate" mixin="ContactsMenuMixin">
+								<ns0:Size x="32" y="32" />
+								<ns0:KeyValues>
+									<ns0:KeyValue key="iconSize" value="12" type="number" />
+									<ns0:KeyValue key="tooltipTitle" value="CONTACTS_MENU_NAME" type="global" />
+								</ns0:KeyValues>
+								<ns0:Layers>
+									<ns0:Layer level="OVERLAY">
+										<ns0:Texture parentKey="Icon" file="Interface\Buttons\SquareButtonTextures">
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0.45312500" right="0.64062500" bottom="0.01562500" top="0.20312500" />
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="2" y="0" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnShow method="OnShow" />
+									<ns0:OnEnter method="OnEnter" />
+									<ns0:OnLeave method="OnLeave" />
+								</ns0:Scripts>
+							</ns0:DropdownButton>
+							<ns0:Button parentKey="UnavailableInfoButton" inherits="UIPanelInfoButton" hidden="true">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeKey="$parent.UnavailableLabel" relativePoint="RIGHT" x="0" y="0" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnClick>
+										local infoFrame = self:GetParent().UnavailableInfoFrame;
+										infoFrame:SetShown(not infoFrame:IsShown());
+									</ns0:OnClick>
+								</ns0:Scripts>
+							</ns0:Button>
+							<ns0:Frame parentKey="BroadcastFrame" frameStrata="HIGH" enableMouse="true" hidden="true" mixin="FriendsBroadcastFrameMixin">
+								<ns0:Size x="338" y="140" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="-110" y="-24" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:FontString text="BATTLENET_BROADCAST" inherits="GameFontNormalMed3">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOP" y="-20" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:Frame parentKey="Border" inherits="DialogBorderOpaqueTemplate" />
+									<ns0:EditBox parentKey="EditBox" multiLine="false" letters="127" countInvisibleLetters="true" autoFocus="false">
+										<ns0:Size x="256" y="30" />
+										<ns0:Anchors>
+											<ns0:Anchor point="TOP" y="-45" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="BACKGROUND">
+												<ns0:Texture parentKey="TopLeftBorder" file="Interface\Common\Common-Input-Border-TL">
+													<ns0:Size x="8" y="8" />
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" x="-4" y="4" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="TopRightBorder" file="Interface\Common\Common-Input-Border-TR">
+													<ns0:Size x="8" y="8" />
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPRIGHT" x="4" y="4" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="TopBorder" file="Interface\Common\Common-Input-Border-T">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopLeftBorder" relativePoint="TOPRIGHT" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.TopRightBorder" relativePoint="BOTTOMLEFT" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="BottomLeftBorder" file="Interface\Common\Common-Input-Border-BL">
+													<ns0:Size x="8" y="8" />
+													<ns0:Anchors>
+														<ns0:Anchor point="BOTTOMLEFT" x="-4" y="-3" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="BottomRightBorder" file="Interface\Common\Common-Input-Border-BR">
+													<ns0:Size x="8" y="8" />
+													<ns0:Anchors>
+														<ns0:Anchor point="BOTTOMRIGHT" x="4" y="-3" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="BottomBorder" file="Interface\Common\Common-Input-Border-B">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BottomLeftBorder" relativePoint="TOPRIGHT" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BottomRightBorder" relativePoint="BOTTOMLEFT" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="LeftBorder" file="Interface\Common\Common-Input-Border-L">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopLeftBorder" relativePoint="BOTTOMLEFT" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BottomLeftBorder" relativePoint="TOPRIGHT" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="RightBorder" file="Interface\Common\Common-Input-Border-R">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopRightBorder" relativePoint="BOTTOMLEFT" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BottomRightBorder" relativePoint="TOPRIGHT" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="MiddleBorder" file="Interface\Common\Common-Input-Border-M">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftBorder" relativePoint="TOPRIGHT" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.RightBorder" relativePoint="BOTTOMLEFT" />
+													</ns0:Anchors>
+												</ns0:Texture>
+											</ns0:Layer>
+											<ns0:Layer level="BORDER">
+												<ns0:FontString parentKey="PromptText" inherits="FriendsFont_Small" justifyH="LEFT" justifyV="MIDDLE" text="FRIENDS_LIST_ENTER_TEXT">
+													<ns0:Anchors>
+														<ns0:Anchor point="LEFT" />
+													</ns0:Anchors>
+													<ns0:Color r="0.35" g="0.35" b="0.35" />
+												</ns0:FontString>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Scripts>
+											<ns0:OnTextChanged>
+												if self:GetText() ~= "" then
+													self.PromptText:Hide();
+												else
+													self.PromptText:Show();
+												end
+											</ns0:OnTextChanged>
+											<ns0:OnCursorChanged function="ScrollingEdit_OnCursorChanged" />
+											<ns0:OnEscapePressed>
+												self:ClearFocus();
+											</ns0:OnEscapePressed>
+											<ns0:OnEnterPressed>
+												self:GetParent():SetBroadcast();
+											</ns0:OnEnterPressed>
+										</ns0:Scripts>
+										<ns0:FontString inherits="FriendsFont_Small" spacing="2" />
+									</ns0:EditBox>
+									<ns0:Button parentKey="UpdateButton" inherits="FriendsFrameButtonTemplate" text="UPDATE">
+										<ns0:Anchors>
+											<ns0:Anchor point="BOTTOMLEFT" x="20" y="20" />
+										</ns0:Anchors>
+										<ns0:Scripts>
+											<ns0:OnClick>
+												self:GetParent():SetBroadcast();
+											</ns0:OnClick>
+										</ns0:Scripts>
+									</ns0:Button>
+									<ns0:Button parentKey="CancelButton" inherits="FriendsFrameButtonTemplate" text="CANCEL">
+										<ns0:Anchors>
+											<ns0:Anchor point="BOTTOMRIGHT" x="-20" y="20" />
+										</ns0:Anchors>
+										<ns0:Scripts>
+											<ns0:OnClick>
+												self:GetParent():HideFrame();
+												self:GetParent():UpdateBroadcast();
+											</ns0:OnClick>
+										</ns0:Scripts>
+									</ns0:Button>
+								</ns0:Frames>
+								<ns0:Scripts>
+									<ns0:OnMouseDown>
+										self.EditBox:SetFocus();
+									</ns0:OnMouseDown>
+								</ns0:Scripts>
+							</ns0:Frame>
+							<ns0:Frame parentKey="UnavailableInfoFrame" inherits="DialogBorderTemplate" hidden="true">
+								<ns0:Size x="306" y="100" />
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:FontString parentKey="Label" inherits="FriendsFont_Large" text="BATTLENET_UNAVAILABLE">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOP" x="17" y="-26" />
+											</ns0:Anchors>
+											<ns0:Color r="1" g="0.82" b="0" />
+										</ns0:FontString>
+										<ns0:Texture file="Interface\FriendsFrame\PlusManz-BattleNet">
+											<ns0:Size x="32" y="32" />
+											<ns0:Anchors>
+												<ns0:Anchor point="RIGHT" relativeKey="$parent.Label" relativePoint="LEFT" x="-2" y="0" />
+											</ns0:Anchors>
+										</ns0:Texture>
+										<ns0:FontString parentKey="Text" inherits="FriendsFont_Normal" text="BATTLENET_UNAVAILABLE_ALERT" justifyH="LEFT" spacing="2">
+											<ns0:Size x="250" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOP" x="0" y="-58" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Scripts>
+									<ns0:OnShow>
+										self:SetHeight(86 + self.Text:GetHeight());
+									</ns0:OnShow>
+								</ns0:Scripts>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+					
 === FriendsFrameSendMessageButton ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FriendsFrameSendMessageButton" inherits="FriendsFrameButtonTemplate_BottomRight" text="SEND_MESSAGE">
@@ -4115,6 +4352,9 @@ function GameTooltip_SetTitle(tooltip, text, overrideColor, wrap)
 end
 === GetBuildInfo ===
 {Name="GetBuildInfo",Returns={1={Name="buildVersion",Nilable=false,Type="cstring"},2={Name="buildNumber",Nilable=false,Type="cstring"},3={Name="buildDate",Nilable=false,Type="cstring"},4={Name="interfaceVersion",Nilable=false,Type="number"},5={Name="localizedVersion",Nilable=false,Type="cstring"},6={Name="buildInfo",Nilable=false,Type="string"}},Type="Function"}
+=== GetChecked ===
+-- API documentation
+{Arguments={},Name="GetChecked",Returns={1={Name="checked",Nilable=false,Type="bool"}},Type="Function"}
 === GetCheckedTexture ===
 {Arguments={},Name="GetCheckedTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === GetComboPoints ===
@@ -4127,6 +4367,8 @@ end
 {Arguments={},Name="GetCursorPosition",Returns={1={Name="cursorPosition",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Cursor,2=Enum.SecretAspect.Text},Type="Function"}
 === GetDisabledTexture ===
 {Arguments={},Name="GetDisabledTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
+=== GetDrawLayer ===
+{Arguments={},Name="GetDrawLayer",Returns={1={Name="layer",Nilable=false,Type="DrawLayer"},2={Name="sublayer",Nilable=false,Type="number"}},Type="Function"}
 === GetFramerate ===
 {Name="GetFramerate",Returns={1={Name="framerate",Nilable=false,Type="number"}},Type="Function"}
 === GetHighlightTexture ===
@@ -4225,12 +4467,16 @@ function GetMoneyString(money, separateThousands, checkGoldThreshold, showZeroAs
 end
 === GetMouseFoci ===
 {Name="GetMouseFoci",Returns={1={InnerType="ScriptRegion",Name="region",Nilable=false,Type="table"}},Type="Function"}
+=== GetName ===
+{Arguments={},Name="GetName",Returns={1={Name="name",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectName},Type="Function"}
 === GetNetStats ===
 {Name="GetNetStats",Returns={1={Name="in",Nilable=false,Type="number"},2={Name="out",Nilable=false,Type="number"},3={Name="latencyList",Nilable=false,StrideIndex=1,Type="number"}},Type="Function"}
 === GetNormalTexture ===
 {Arguments={},Name="GetNormalTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === GetNormalizedRealmName ===
 {Name="GetNormalizedRealmName",Returns={1={Name="result",Nilable=false,Type="cstring"}},Type="Function"}
+=== GetObjectType ===
+{Arguments={},Name="GetObjectType",Returns={1={Name="objectType",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectType},Type="Function"}
 === GetPhysicalScreenSize ===
 {Name="GetPhysicalScreenSize",Returns={1={Name="sizeX",Nilable=false,Type="number"},2={Name="sizeY",Nilable=false,Type="number"}},Type="Function"}
 === GetPlayerFacing ===
@@ -4632,6 +4878,9 @@ end
 						</ns0:Scripts>
 					</ns0:Button>
 					
+=== HasFocus ===
+-- API documentation
+{Arguments={},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.QueryFocus}},Name="HasFocus",Returns={1={Name="hasFocus",Nilable=false,Type="bool"}},Type="Function"}
 === HasNoReleaseAura ===
 {Name="HasNoReleaseAura",Returns={1={Name="hasCannotReleaseEffect",Nilable=false,Type="bool"},2={Name="longestDuration",Nilable=false,Type="number"},3={Name="hasUntilCancelledDuration",Nilable=false,Type="bool"}},Type="Function"}
 === HelpMicroButton ===
@@ -4750,6 +4999,90 @@ end
 === ITEM_QUALITY_COLORS ===
 -- Interface/AddOns/Blizzard_Colors/Mainline/ColorConstants.lua
 ITEM_QUALITY_COLORS = { }
+=== IconButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="IconButtonTemplate" mixin="IconButtonMixin" inherits="UIButtonTemplate" virtual="true">
+		
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="Icon">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnMouseDown method="OnMouseDown" />
+			<ns0:OnMouseUp method="OnMouseUp" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
+=== InputBoxInstructionsTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InputBoxInstructionsTemplate" inherits="InputBoxTemplate" virtual="true">
+		
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="Instructions" justifyH="LEFT" justifyV="MIDDLE" inherits="GameFontDisableSmall">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="16" y="0" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-20" y="0" />
+					</ns0:Anchors>
+					<ns0:Color r="0.35" g="0.35" b="0.35" />
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnTextChanged function="InputBoxInstructions_OnTextChanged" />
+			<ns0:OnDisable function="InputBoxInstructions_OnDisable" />
+			<ns0:OnEnable function="InputBoxInstructions_OnEnable" />
+			<ns0:OnEnter function="InputBoxInstructions_OnEnter" />
+			<ns0:OnLeave function="InputBoxInstructions_OnLeave" />
+		</ns0:Scripts>
+		<ns0:FontString inherits="GameFontHighlightSmall" />
+	</ns0:EditBox>
+
+	
+	
+=== InputBoxTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InputBoxTemplate" inherits="InputBoxScriptTemplate, InputBoxVisualTemplate" virtual="true" />
+
+	
+=== InputBoxVisualTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InputBoxVisualTemplate" virtual="true">
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Left" atlas="common-search-border-left" useAtlasSize="false">
+					<ns0:Size x="8" y="20" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="-5" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Right" atlas="common-search-border-right">
+					<ns0:Size x="8" y="20" />
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Middle" atlas="common-search-border-middle">
+					<ns0:Size x="10" y="20" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.Left" relativePoint="RIGHT" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.Right" relativePoint="LEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:FontString inherits="ChatFontNormal" />
+	</ns0:EditBox>
+
+	
 === IsAltKeyDown ===
 {Name="IsAltKeyDown",Returns={1={Name="down",Nilable=false,Type="bool"}},Type="Function"}
 === IsBagOpen ===
@@ -4776,6 +5109,9 @@ end
 {Name="IsInInstance",Returns={1={Name="isInInstance",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"}},Type="Function"}
 === IsIndoors ===
 {Name="IsIndoors",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
+=== IsMouseOver ===
+-- API documentation
+{Arguments={1={Default=0,Name="offsetTop",Nilable=false,Type="uiUnit"},2={Default=0,Name="offsetBottom",Nilable=false,Type="uiUnit"},3={Default=0,Name="offsetLeft",Nilable=false,Type="uiUnit"},4={Default=0,Name="offsetRight",Nilable=false,Type="uiUnit"}},ConstSecretAccessor=true,Name="IsMouseOver",Returns={1={Name="isMouseOver",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretWhenAnchoringSecret=true,Type="Function"}
 === IsOutOfBounds ===
 {Name="IsOutOfBounds",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === IsResting ===
@@ -13070,6 +13406,112 @@ SOUNDKIT = {
 	GAMEPAD_RADIAL_MENU_CLOSE = 371001,
 	GAMEPAD_RADIAL_MENU_FOCUS = 371210,
 }
+=== SearchBoxNineSliceTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SearchBoxNineSliceTemplate" mixin="NarrationSearchBoxMixin" inherits="InputBoxInstructionsNineSliceTemplate" autoFocus="false" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="instructionText" value="SEARCH" type="global" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" atlas="common-searchbar-a" useAtlasSize="false" setAllPoints="true" />
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="searchIcon" atlas="common-searchbar-icon-a" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="4" y="-1" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button parentKey="clearButton" mixin="ClearButtonMixin" hidden="true">
+				<ns0:Size x="17" y="17" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" x="-3" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="Icon" atlas="common-search-clearbutton" useAtlasSize="false" alpha="0.5">
+							<ns0:Size x="10" y="10" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+					<ns0:OnMouseDown method="OnMouseDown" />
+					<ns0:OnMouseUp method="OnMouseUp" />
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:TextInsets left="22" right="22" bottom="0" top="0" />
+		<ns0:Scripts>
+			<ns0:OnLoad function="SearchBoxTemplate_OnLoad" />
+			<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+			<ns0:OnEnterPressed function="EditBox_ClearFocus" />
+			<ns0:OnEditFocusLost function="SearchBoxTemplate_OnEditFocusLost" />
+			<ns0:OnEditFocusGained function="SearchBoxTemplate_OnEditFocusGained" />
+			<ns0:OnTextChanged function="SearchBoxTemplate_OnTextChanged" />
+		</ns0:Scripts>
+	</ns0:EditBox>
+=== SearchBoxTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SearchBoxTemplate" mixin="NarrationSearchBoxMixin" inherits="InputBoxInstructionsTemplate" autoFocus="false" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="instructionText" value="SEARCH" type="global" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture name="$parentSearchIcon" atlas="common-search-magnifyingglass" useAtlasSize="false" parentKey="searchIcon">
+					<ns0:Size x="10" y="10" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="1" y="-1" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button name="$parentClearButton" parentKey="clearButton" mixin="ClearButtonMixin" hidden="true">
+				<ns0:Size x="17" y="17" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" x="-3" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="Icon" atlas="common-search-clearbutton" useAtlasSize="false" alpha="0.5">
+							<ns0:Size x="10" y="10" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+					<ns0:OnMouseDown method="OnMouseDown" />
+					<ns0:OnMouseUp method="OnMouseUp" />
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:TextInsets left="16" right="20" bottom="0" top="0" />
+		<ns0:Scripts>
+			<ns0:OnLoad function="SearchBoxTemplate_OnLoad" />
+			<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+			<ns0:OnEnterPressed function="EditBox_ClearFocus" />
+			<ns0:OnEditFocusLost function="SearchBoxTemplate_OnEditFocusLost" />
+			<ns0:OnEditFocusGained function="SearchBoxTemplate_OnEditFocusGained" />
+			<ns0:OnTextChanged function="SearchBoxTemplate_OnTextChanged" />
+		</ns0:Scripts>
+	</ns0:EditBox>
+
+	
 === SecureActionButtonTemplate ===
 -- Interface/AddOns/Blizzard_FrameXML/SecureTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecureActionButtonTemplate" inherits="SecureFrameTemplate" mixin="SecureActionButtonMixin" virtual="true">
@@ -13392,6 +13834,9 @@ end
 function SetRaidTargetIconTexture(texture, raidTargetIconIndex)
 	texture:SetSpriteSheetCell(raidTargetIconIndex, RAID_TARGET_TEXTURE_ROWS, RAID_TARGET_TEXTURE_COLUMNS);
 end
+=== SetRotation ===
+-- API documentation
+{Arguments={1={Name="radians",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="normalizedRotationPoint",Nilable=true,Type="vector2"}},Name="SetRotation",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Rotation},Type="Function"}
 === SetText ===
 {Arguments={1={Name="text",Nilable=false,Type="cstring"},2={Default=false,Name="ignoreMarkup",Nilable=false,Type="bool"}},Name="SetText",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
 === Settings ===
@@ -13717,6 +14162,32 @@ end
 	</ns0:Frame>
 
 	
+=== SocialUIBattleNetMenuButtonTemplate ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml
+<ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIBattleNetMenuButtonTemplate" mixin="SocialUIBattleNetMenuButtonMixin" virtual="true">
+		<ns0:Size x="34" y="34" />
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="Icon" atlas="friends-icon-menu" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:NormalTexture parentKey="NormalTexture" atlas="common-button-tertiary-square-normal" />
+		<ns0:PushedTexture parentKey="PushedTexture" atlas="common-button-tertiary-square-pressed" />
+		<ns0:HighlightTexture parentKey="HighlightTexture" atlas="common-button-tertiary-square-normal" alphaMode="ADD" />
+		<ns0:Scripts>
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnMouseDown method="OnMouseDown" />
+			<ns0:OnMouseUp method="OnMouseUp" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+		</ns0:Scripts>
+	</ns0:DropdownButton>
+
+	
 === SocialUIContactsFrameTemplate ===
 -- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIContactsFrameTemplate" mixin="SocialUIContactsFrameMixin" virtual="true">
@@ -14034,6 +14505,26 @@ function SocialUIFrameMixin:InitializeTabSystem()
 	self.deferredSideWindowType = nil;
 	self.glowingTabTypes = {};
 end
+=== SocialUISearchBoxTemplate ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUISearchBoxTemplate" inherits="SearchBoxNineSliceTemplate, UserScaledFrameTemplate" mixin="SocialUISearchBoxMixin" letters="40" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="instructionText" value="SOCIAL_UI_SEARCH_BOX_INSTRUCTIONS" type="global" />
+			<ns0:KeyValue key="showTooltipForTruncatedInstructions" value="true" type="boolean" />
+			<ns0:KeyValue key="baseWidth" value="128" type="number" />
+			<ns0:KeyValue key="baseHeight" value="20" type="number" />
+			<ns0:KeyValue key="useScaleWeight" value="true" type="boolean" />
+			<ns0:KeyValue key="useScaleWeightForHeight" value="true" type="boolean" />
+			<ns0:KeyValue key="scaleWeight" value="0.8" type="number" />
+		</ns0:KeyValues>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnTextChanged method="OnTextChanged" />
+		</ns0:Scripts>
+	</ns0:EditBox>
+
+	
 === SpellBookFrameMixin:OnActiveCategoryChanged ===
 -- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua
 function SpellBookFrameMixin:OnActiveCategoryChanged()
@@ -14082,6 +14573,28 @@ end
 			<ns0:OnClick method="OnClick" inherit="append" />
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
+	</ns0:Button>
+
+	
+=== SquareIconButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SquareIconButtonTemplate" mixin="SquareIconButtonMixin" inherits="IconButtonTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="iconSize" value="16" type="number" />
+		</ns0:KeyValues>
+		<ns0:Size x="32" y="32" />
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnMouseDown method="OnMouseDown" />
+			<ns0:OnMouseUp method="OnMouseUp" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+		<ns0:NormalTexture file="Interface\Buttons\UI-SquareButton-Up" />
+		<ns0:PushedTexture file="Interface\Buttons\UI-SquareButton-Down" />
+		<ns0:DisabledTexture file="Interface\Buttons\UI-SquareButton-Disabled" />
+		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:Button>
 
 	

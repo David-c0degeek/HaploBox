@@ -60,7 +60,8 @@ local function members(frame, path)
 end
 
 -- spec fields that list controls of one kind, each a key path or a global name
-local FIELDS = { buttons = "button", dropdowns = "dropdown", sidetabs = "sidetab", righttabs = "righttab" }
+local FIELDS = { buttons = "button", dropdowns = "dropdown", sidetabs = "sidetab", righttabs = "righttab",
+	searchboxes = "field", squares = "square" }
 
 -- the controls a spec names that are there: { { control, kind } }
 local function controlsOf(frame, spec)
@@ -266,7 +267,8 @@ local GLYPHS = {
 -- Per kind of control: art(ctl), the game's art to fade (nil when a required piece is
 -- missing); ours: a fill (bg) and edge in these colours, hover: what turns accent under the
 -- mouse (the edge or the fill), glyph: one of GLYPHS drawn on it; selected(ctl): true or
--- false as the game shows it, nil unreadable (selectedBg: a selected one's fill)
+-- false as the game shows it, nil unreadable (selectedBg: a selected one's fill); span: the
+-- two art pieces ours reaches from and to when both are there (else the control's own rect)
 local KINDS = {
 	-- a panel button (UIPanelButtonTemplate: Middle) or a red three-slice one
 	-- (ThreeSliceButtonTemplate: Center): its three pieces and its highlight
@@ -282,6 +284,21 @@ local KINDS = {
 	close = { bg = "footer", edge = "unknown", hover = "edge", glyph = "x", art = stateArt },
 	maximize = { bg = "footer", edge = "unknown", hover = "edge", glyph = "plus", art = stateArt },
 	minimize = { bg = "footer", edge = "unknown", hover = "edge", glyph = "minus", art = stateArt },
+	-- a square icon button (SquareIconButtonTemplate, the social window's Battle.net menu
+	-- button): its state textures; its icon stays
+	square = { bg = "footer", edge = "unknown", hover = "edge", art = stateArt },
+	-- a search box: one Background (SearchBoxNineSliceTemplate) or Left, Middle and Right
+	-- (SearchBoxTemplate, whose Left reaches past the box: ours spans Left to Right then).
+	-- Its magnifier, clear button and instruction text stay; lit while it has the focus
+	field = { bg = "footer", edge = "unknown", hover = "edge", span = { "Left", "Right" }, art = function(ctl)
+		local art = {}
+		if HB.ReadField(ctl, "Background", "table") then
+			return pieces(ctl, { "Background" }, art) and art or nil
+		end
+		return pieces(ctl, { "Left", "Middle", "Right" }, art) and art or nil
+	end, selected = function(ctl)
+		return HB.Readable(HB.Call(ctl.HasFocus, ctl), "boolean")
+	end },
 	-- a drop-down (WowStyle1DropdownTemplate, its filter variant): its field and its arrow,
 	-- whose atlas the game swaps by state; its text and a filter's reset button stay above ours
 	dropdown = { bg = "footer", edge = "unknown", hover = "edge", glyph = "down", art = function(ctl)
@@ -374,7 +391,15 @@ local function paintControl(own, ctl, kind)
 	end
 	local deco = c.deco
 	local placed = pcall(function()
-		deco:SetAllPoints(ctl)
+		local from = def.span and HB.ReadField(ctl, def.span[1], "table")
+		local to = def.span and HB.ReadField(ctl, def.span[2], "table")
+		deco:ClearAllPoints()
+		if from and to then
+			deco:SetPoint("TOPLEFT", from, "TOPLEFT")
+			deco:SetPoint("BOTTOMRIGHT", to, "BOTTOMRIGHT")
+		else
+			deco:SetAllPoints(ctl)
+		end
 		deco:SetFrameLevel(math.max(0, (ctl:GetFrameLevel() or 1) - 1))
 		HB.Style.Border(deco, def.bg, def.edge, nil, function() return WS.AnchorSafe(ctl) end)
 		if (def.hover or def.selected) and not c.watching then
@@ -510,8 +535,8 @@ end
 -- spec.title: the title font string, in our font when there and readable
 -- spec.buttons: the window's panel buttons (UIPanelButtonTemplate or a red three-slice
 -- one), each a key path from the window or a global frame name; spec.dropdowns,
--- spec.sidetabs (LargeSideTabButtonTemplate), spec.righttabs (RightSideTabTemplate) the
--- same; spec.close: its close button (UIPanelCloseButton); spec.maxmin: its
+-- spec.sidetabs (LargeSideTabButtonTemplate), spec.righttabs (RightSideTabTemplate),
+-- spec.searchboxes and spec.squares (square icon buttons) the same; spec.close: its close button (UIPanelCloseButton); spec.maxmin: its
 -- MaximizeMinimizeButtonFrame; spec.tabs: panel tabs, one or a list of them;
 -- spec.scrollbars: minimal scroll bars; spec.pools: { { path, kind } } frame pools whose
 -- active members are controls of that kind, the ones acquired while the window shows

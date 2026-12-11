@@ -186,6 +186,10 @@ test("the social and system groups: off by default, each on its own switch, live
 	local maxArt = region()
 	maximize.GetNormalTexture = function() return maxArt end
 	CommunitiesFrame.MaximizeMinimizeFrame.MaximizeButton = maximize
+	SocialUIFrame.FriendsList.FilterBar = CreateFrame("Frame")
+	SocialUIFrame.FriendsList.FilterBar.SearchBar = plain(CreateFrame("EditBox"))
+	SocialUIFrame.FriendsList.FilterBar.SearchBar.Background = region()
+	AddonList.SearchBox = button("Middle")
 	local menuButton = button("Center")
 	local menu = gameMenu(menuButton)
 	on()
@@ -196,11 +200,13 @@ test("the social and system groups: off by default, each on its own switch, live
 	eq(SocialUIFrame.FriendsList.ActionButton.Center.alpha, 0, "the social window's red Add Friend button")
 	eq(CommunitiesFrame.InviteButton.Middle.alpha, 0, "the guild window's invite button")
 	eq(maxArt.alpha, 0, "the guild window's maximize button")
+	eq(SocialUIFrame.FriendsList.FilterBar.SearchBar.Background.alpha, 0, "the social window's search bar")
 	eq(DressUpFrame.Bg.alpha, 1, "the system group is its own switch")
 	HB.SetOption("windowLookSystem", true)
 	for _, name in ipairs(SYSTEM) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
 	eq(AddonList.EnableAllButton.Center.alpha, 0, "the add-on list's red buttons")
 	eq(AddonList.Dropdown.Background.alpha, 0, "the add-on list's drop-down")
+	eq(AddonList.SearchBox.Middle.alpha, 0, "the add-on list's search box")
 	eq(menu.Border.alpha + menu.Header.CenterBG.alpha, 0, "the game menu's border and header")
 	eq(menu.Header.Text.font, HB.Style.Font("bold"), "its title in our font")
 	eq(menuButton.Center.alpha, 0, "its pooled buttons")

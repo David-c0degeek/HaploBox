@@ -846,3 +846,64 @@ test("the maximize and minimize buttons in our look with a plus and a minus", fu
 	WS.Remove(f)
 	eq(max.states.normal.alpha, 1, "put back")
 end)
+
+-- a search box: three pieces (SearchBoxTemplate) or one background (its nine-slice
+-- variant), a magnifier, a clear button and instruction text; focus as the game says
+local function searchBox(nineSlice)
+	local b = CreateFrame("EditBox")
+	if nineSlice then b.Background = texture() else b.Left, b.Middle, b.Right = texture(), texture(), texture() end
+	b.searchIcon, b.Instructions = texture(), texture()
+	b.clearButton = CreateFrame("Button")
+	b.HasFocus = function(self) return self.focus end
+	b.HasAnySecretAspect = function() return false end
+	return b
+end
+
+test("search boxes in our look, lit while they have the focus; magnifier, clear button and text left alone", function()
+	login({})
+	local f = window()
+	f.keysBefore.Search, f.keysBefore.Bar, f.keysBefore.Broken = true, true, true
+	f.Search, f.Bar, f.Broken = searchBox(), searchBox(true), searchBox()
+	f.Broken.Middle = nil
+	f.Search.focus = false
+	WS.Apply(f, { art = SPEC.art, searchboxes = { "Search", "Bar", "Broken" } })
+	local accent = (HB.Style.Color("accent"))
+	eq(f.Search.Left.alpha + f.Search.Middle.alpha + f.Search.Right.alpha + f.Bar.Background.alpha, 0, "both shapes faded")
+	eq(f.Search.searchIcon.alpha + f.Search.Instructions.alpha + f.Bar.searchIcon.alpha, 3, "magnifier and text stay")
+	eq(f.Search.clearButton.hooks, nil, "the clear button untouched")
+	eq(decoOf[f.Search].point[2], f.Search.Right, "the three-piece one: ours spans the game's pieces")
+	eq(decoOf[f.Bar].point, nil, "the nine-slice one: the box's own rect")
+	eq(f.Broken.Left.alpha, 1, "a piece missing: whole")
+	eq(edgeOf(f.Search) ~= accent, true, "no focus: not lit")
+	f.Search.focus = true
+	update(f.Search)
+	eq(edgeOf(f.Search), accent, "focused, the mouse elsewhere: lit")
+	f.Search.HasFocus = function() error("refused") end
+	update(f.Search)
+	eq(edgeOf(f.Search), accent, "unreadable: the last state stands")
+	f.Search.HasFocus = function(self) return self.focus end
+	WS.Apply(f, { art = SPEC.art, searchboxes = { "Search", "Bar" } })
+	eq(edgeOf(f.Search), accent, "applied again while focused: still lit")
+	f.Search.focus = false
+	update(f.Search)
+	eq(edgeOf(f.Search) ~= accent, true, "focus cleared: not lit")
+	f.Search.clearButton.shown = true
+	WS.Remove(f)
+	eq(f.Search.Left.alpha + f.Bar.Background.alpha, 2, "put back")
+	eq(f.Search.clearButton.shown, true, "a shown clear button stays shown")
+end)
+
+test("square icon buttons in our look with their icon kept, lit under the mouse", function()
+	login({})
+	local f = window()
+	f.keysBefore.Menu = true
+	f.Menu = closeButton()
+	f.Menu.Icon = texture()
+	WS.Apply(f, { art = SPEC.art, squares = { "Menu" } })
+	eq(f.Menu.states.normal.alpha, 0, "its square art faded")
+	eq(f.Menu.Icon.alpha, 1, "its icon stays")
+	hover(f.Menu, true)
+	eq(edgeOf(f.Menu), (HB.Style.Color("accent")), "lit under the mouse")
+	WS.Remove(f)
+	eq(f.Menu.states.normal.alpha, 1, "put back")
+end)

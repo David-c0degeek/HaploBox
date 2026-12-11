@@ -52,7 +52,7 @@ local TRADE = {
 
 -- blizzard: window-look
 local SOCIAL = {
-	FriendsFrame = panel({ dropdowns = { "FriendsFrameStatusDropdown" },
+	FriendsFrame = panel({ dropdowns = { "FriendsFrameStatusDropdown" }, squares = { "FriendsFrameBattlenetFrame.ContactsMenuButton" },
 		buttons = { "FriendsFrameAddFriendButton", "FriendsFrameSendMessageButton",
 		"FriendsTabHeader.BattlenetFrame.BroadcastFrame.UpdateButton", "FriendsTabHeader.BattlenetFrame.BroadcastFrame.CancelButton",
 		"IgnoreListWindow.UnignorePlayerButton" }, tabs = { "Tabs" },
@@ -71,7 +71,9 @@ local SOCIAL = {
 		dropdowns = { "BattleNetBar.ControlsContainer.OnlineStatusDropdown", "FriendsList.FilterBar.SearchFilterDropdown",
 			"RecentAlliesList.FilterBar.SearchFilterDropdown", "QuickJoinFrame.FilterBar.SearchFilterDropdown",
 			"FriendRequestsList.FilterBar.SearchFilterDropdown" },
-		pools = { { "socialTabPool", "sidetab" } },
+		pools = { { "socialTabPool", "sidetab" } }, squares = { "BattleNetBar.ControlsContainer.BattleNetMenuButton" },
+		searchboxes = { "FriendsList.FilterBar.SearchBar", "RecentAlliesList.FilterBar.SearchBar",
+			"QuickJoinFrame.FilterBar.SearchBar", "FriendRequestsList.FilterBar.SearchBar" },
 		buttons = { "FriendsList.ActionButton", "RecentAlliesList.ActionButton", "QuickJoinFrame.ActionButton",
 			"FriendRequestsList.ActionButton", "BattleNetBroadcastFrame.UpdateButton", "BattleNetBroadcastFrame.CancelButton",
 			"IgnoreListFrame.BlockButton", "IgnoreListFrame.UnblockButton" },
@@ -92,7 +94,7 @@ local SYSTEM = {
 	-- the model's backdrop stays
 	DressUpFrame = panel({ buttons = { "DressUpFrameCancelButton", "DressUpFrameResetButton", "LinkButton" },
 		scrollbars = { "SetSelectionPanel.ScrollBar" } }),
-	AddonList = panel({ dropdowns = { "Dropdown" }, buttons = { "EnableAllButton", "DisableAllButton", "OkayButton", "CancelButton" },
+	AddonList = panel({ dropdowns = { "Dropdown" }, searchboxes = { "SearchBox" }, buttons = { "EnableAllButton", "DisableAllButton", "OkayButton", "CancelButton" },
 		scrollbars = { "ScrollBar" } }),
 	-- its buttons come from a pool, made again each time it opens
 	GameMenuFrame = { art = { "Border" }, extra = { "Header.LeftBG", "Header.RightBG", "Header.CenterBG" },

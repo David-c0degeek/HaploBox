@@ -1536,6 +1536,12 @@
    ],
    "hash": "0c9cc6ca192c"
   },
+  "FriendsFrameBattlenetFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
+   ],
+   "hash": "0a3722c7e8cc"
+  },
   "FriendsFrameSendMessageButton": {
    "files": [
     "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
@@ -1644,6 +1650,12 @@
    ],
    "hash": "313f70fadd5a"
   },
+  "GetChecked": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fc885fcc81b6"
+  },
   "GetCheckedTexture": {
    "files": [
     "API documentation"
@@ -1679,6 +1691,12 @@
     "API documentation"
    ],
    "hash": "bfa9b8078ea1"
+  },
+  "GetDrawLayer": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "131a04bfb2c3"
   },
   "GetFramerate": {
    "files": [
@@ -1746,6 +1764,12 @@
    ],
    "hash": "e9df688de9a6"
   },
+  "GetName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b2f433e26c27"
+  },
   "GetNetStats": {
    "files": [
     "API documentation"
@@ -1763,6 +1787,12 @@
     "API documentation"
    ],
    "hash": "f179e3f8c3a2"
+  },
+  "GetObjectType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "60b2051d65e8"
   },
   "GetPhysicalScreenSize": {
    "files": [
@@ -1878,6 +1908,12 @@
    ],
    "hash": "07e6fd16c319"
   },
+  "HasFocus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "491803cd7901"
+  },
   "HasNoReleaseAura": {
    "files": [
     "API documentation"
@@ -1920,6 +1956,30 @@
    ],
    "hash": "1f8d249b9b89"
   },
+  "IconButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml"
+   ],
+   "hash": "aa10e7d68a80"
+  },
+  "InputBoxInstructionsTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
+   ],
+   "hash": "584ff08bae62"
+  },
+  "InputBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
+   ],
+   "hash": "9287e391eb3f"
+  },
+  "InputBoxVisualTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
+   ],
+   "hash": "4e6585d2fd45"
+  },
   "IsAltKeyDown": {
    "files": [
     "API documentation"
@@ -1961,6 +2021,12 @@
     "API documentation"
    ],
    "hash": "374babcd4816"
+  },
+  "IsMouseOver": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "84cc374f1ef3"
   },
   "IsOutOfBounds": {
    "files": [
@@ -2720,6 +2786,18 @@
    ],
    "hash": "6708cce66a5b"
   },
+  "SearchBoxNineSliceTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
+   ],
+   "hash": "d19a035c9026"
+  },
+  "SearchBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
+   ],
+   "hash": "69cab0af735c"
+  },
   "SecureActionButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXML/SecureTemplates.xml"
@@ -2852,6 +2930,12 @@
    ],
    "hash": "e370d474759e"
   },
+  "SetRotation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "46bcdf1edde6"
+  },
   "SetText": {
    "files": [
     "API documentation"
@@ -2930,6 +3014,12 @@
    ],
    "hash": "663568de332a"
   },
+  "SocialUIBattleNetMenuButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml"
+   ],
+   "hash": "0903970bb917"
+  },
   "SocialUIContactsFrameTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml"
@@ -2960,6 +3050,12 @@
    ],
    "hash": "9e60d590137e"
   },
+  "SocialUISearchBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml"
+   ],
+   "hash": "d21f250ab9ee"
+  },
   "SpellBookFrameMixin:OnActiveCategoryChanged": {
    "files": [
     "Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua"
@@ -2977,6 +3073,12 @@
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "b9e1ffe34741"
+  },
+  "SquareIconButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml"
+   ],
+   "hash": "e65b12185306"
   },
   "StanceBar": {
    "files": [
