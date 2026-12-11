@@ -1044,3 +1044,51 @@ test("guild control on its addon's load: its frame, top strip and divider, title
 	eq(sum(f, TRANSLUCENT) + GuildControlUITopBg.alpha + GuildControlUIHbar.alpha, #TRANSLUCENT + 2, "off: back at once")
 	GuildControlUI, GuildControlUITopBg, GuildControlUIHbar, GuildControlUITitle, W.addonsLoaded = nil, nil, nil, nil, nil
 end)
+
+test("the guild bank on its addon's load: frame, vault edges, marble and tab borders, controls; even while the bags part owns the bank", function()
+	local f = plain(CreateFrame("Frame", "GuildBankFrame"))
+	pieces(f, BASIC)
+	local EDGES = { "GuildBankFrameBottomLeftOuter", "GuildBankFrameBottomLeftInner", "GuildBankFrameBottomRightOuter", "GuildBankFrameBottomRightInner",
+		"GuildBankFrameTopRightOuter", "GuildBankFrameTopRightInner", "GuildBankFrameTopLeftOuter", "GuildBankFrameTopLeftInner",
+		"GuildBankFrameLeftOuter", "GuildBankFrameLeftInner", "GuildBankFrameRightOuter", "GuildBankFrameRightInner",
+		"GuildBankFrameTopOuter", "GuildBankFrameTopInner", "GuildBankFrameBottomOuter", "GuildBankFrameBottomInner" }
+	for _, name in ipairs(EDGES) do _G[name] = region() end
+	local VAULT = { "RedMarbleBG", "TabTitleBG", "TabTitleBGLeft", "TabTitleBGRight", "TabLimitBG", "TabLimitBGLeft", "TabLimitBGRight" }
+	pieces(f, VAULT)
+	f.BlackBG = region()
+	f.Column1 = CreateFrame("Frame")
+	f.Column1.Background = region()
+	f.TitleText = CreateFrame("Frame")
+	f.DepositButton = button("Middle")
+	local tab = systemTab(false)
+	GuildBankFrameTab1 = tab
+	local field = plain(CreateFrame("EditBox"))
+	field.Left, field.Middle, field.Right = region(), region(), region()
+	GuildItemSearchBox = field
+	local track = plain(CreateFrame("Frame"))
+	track.Begin, track.Middle, track.End = region(), region(), region()
+	f.Log = CreateFrame("Frame")
+	f.Log.ScrollBar = CreateFrame("Frame")
+	f.Log.ScrollBar.Track = track
+	local bags = HB.GetModule("bags")
+	local was = bags.enabled
+	bags.enabled = true
+	on({ windowLookTrade = true })
+	eq(f.Bg.alpha, 1, "not before its addon loads")
+	W.addonsLoaded = { Blizzard_GuildBankUI = true }
+	fire("ADDON_LOADED", "Blizzard_GuildBankUI")
+	local edges = 0
+	for _, name in ipairs(EDGES) do edges = edges + _G[name].alpha end
+	eq(sum(f, BASIC) + edges + sum(f, VAULT), 0, "its frame, vault edges, marble and tab borders, with the bags part on")
+	eq(f.TitleText.font, HB.Style.Font("bold"), "its title")
+	eq(tab.Left.alpha + f.DepositButton.Middle.alpha + track.Middle.alpha + field.Middle.alpha, 0,
+		"a tab, a button, the log's scroll bar and the search box")
+	eq(f.BlackBG.alpha + f.Column1.Background.alpha, 2, "the fill and the slot backdrops kept")
+	HB.SetOption("windowLookTrade", false)
+	edges = 0
+	for _, name in ipairs(EDGES) do edges = edges + _G[name].alpha end
+	eq(sum(f, BASIC) + edges + sum(f, VAULT), #BASIC + #EDGES + #VAULT, "off: back at once")
+	bags.enabled = was
+	for _, name in ipairs(EDGES) do _G[name] = nil end
+	GuildBankFrame, GuildBankFrameTab1, GuildItemSearchBox, W.addonsLoaded = nil, nil, nil, nil
+end)

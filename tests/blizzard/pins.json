@@ -390,6 +390,12 @@
    ],
    "hash": "ccdfd94f6b6c"
   },
+  "BagSearchBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
+   ],
+   "hash": "798efdccf8ef"
+  },
   "BagsBar": {
    "files": [
     "Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.xml"
@@ -2078,6 +2084,150 @@
    ],
    "hash": "36f7cd83e3aa"
   },
+  "GuildBankFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "f1349560715e"
+  },
+  "GuildBankFrameBottomInner": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "f37cf9b12da5"
+  },
+  "GuildBankFrameBottomLeftInner": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "24d830b95b62"
+  },
+  "GuildBankFrameBottomLeftOuter": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "2c218a390993"
+  },
+  "GuildBankFrameBottomOuter": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "ae6a76edf456"
+  },
+  "GuildBankFrameBottomRightInner": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "0ee83975594e"
+  },
+  "GuildBankFrameBottomRightOuter": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "f20125b3f650"
+  },
+  "GuildBankFrameColumnTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "cd02cba8c337"
+  },
+  "GuildBankFrameLeftInner": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "7c75d2f1b233"
+  },
+  "GuildBankFrameLeftOuter": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "07144de5bb17"
+  },
+  "GuildBankFrameRightInner": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "18f64fedb05c"
+  },
+  "GuildBankFrameRightOuter": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "1abd20baa8f4"
+  },
+  "GuildBankFrameTab1": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "f3d515a76876"
+  },
+  "GuildBankFrameTab2": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "2a87d9d9dce6"
+  },
+  "GuildBankFrameTab3": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "744a58fef452"
+  },
+  "GuildBankFrameTab4": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "209271bbeebd"
+  },
+  "GuildBankFrameTabMixin:OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
+   ],
+   "hash": "88b584d2573b"
+  },
+  "GuildBankFrameTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "49b1318b949b"
+  },
+  "GuildBankFrameTopInner": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "9c3261d0d4d6"
+  },
+  "GuildBankFrameTopLeftInner": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "ae5b62f0f9fe"
+  },
+  "GuildBankFrameTopLeftOuter": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "e44adf7ef55b"
+  },
+  "GuildBankFrameTopOuter": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "79d4cab9b8b8"
+  },
+  "GuildBankFrameTopRightInner": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "dbfb515cd9b0"
+  },
+  "GuildBankFrameTopRightOuter": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "ffffa2de24d6"
+  },
   "GuildControlUI": {
    "files": [
     "Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml"
@@ -2101,6 +2251,12 @@
     "Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml"
    ],
    "hash": "48fb417bc5ea"
+  },
+  "GuildItemSearchBox": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "1681a8e92047"
   },
   "GuildMicroButton": {
    "files": [
