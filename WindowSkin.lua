@@ -521,7 +521,7 @@ local function paint(frame, own)
 	end
 	own.on = true
 	-- the title: optional, left in the game's font when anything refuses
-	local title = spec.title and find(frame, spec.title)
+	local title = spec.title and control(frame, spec.title)
 	if title and type(title.GetFont) == "function" then
 		local ok, path, size, flags = pcall(title.GetFont, title)
 		size = ok and HB.Readable(size, "number")
@@ -545,13 +545,16 @@ function onShow(frame)
 end
 
 -- spec.art: the game's art to fade, every one required (dotted keys: "Inset.Bg")
--- spec.extra: art faded when it is there
--- spec.title: the title font string, in our font when there and readable
+-- spec.extra: art faded when it is there; spec.unnamed: { { path, layer } } the one unnamed
+-- texture in that layer of the frame at path, faded when there is exactly one
+-- spec.title: the title font string (a key path, else a global name), in our font when
+-- there and readable
 -- spec.buttons: the window's panel buttons (UIPanelButtonTemplate or a red three-slice
 -- one), each a key path from the window or a global frame name; spec.dropdowns,
 -- spec.sidetabs (LargeSideTabButtonTemplate), spec.righttabs (RightSideTabTemplate),
 -- spec.searchboxes and spec.squares (square icon buttons) the same; spec.close: its close button (UIPanelCloseButton); spec.maxmin: its
--- MaximizeMinimizeButtonFrame; spec.tabs: panel tabs, one or a list of them;
+-- MaximizeMinimizeButtonFrame; spec.tabs: panel tabs, one or a list of them; spec.minitabs:
+-- minimal tabs (MinimalTabTemplate);
 -- spec.scrollbars: minimal scroll bars; spec.pools: { { path, kind } } frame pools whose
 -- active members are controls of that kind, the ones acquired while the window shows
 -- painted within POOL_TICK.

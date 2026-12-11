@@ -965,3 +965,57 @@ test("the character window joins the character group: its edge, pane backdrops a
 	eq(f.NineSlice.alpha + f.LeftPaneHost.bg.alpha + f.ModeTabs.CharacterTab.Background.alpha, 3, "off: back at once")
 	CharacterFrame = nil
 end)
+
+local function pieces(f, keys)
+	for _, k in ipairs(keys) do f[k] = region() end
+end
+local function sum(f, keys)
+	local s = 0
+	for _, k in ipairs(keys) do s = s + f[k].alpha end
+	return s
+end
+local BASIC = { "Bg", "TitleBg", "TopTileStreaks", "TopLeftCorner", "TopRightCorner", "TopBorder", "BotLeftCorner",
+	"BotRightCorner", "BottomBorder", "LeftBorder", "RightBorder" }
+local INSET_EDGE = { "InsetBorderTopLeft", "InsetBorderTopRight", "InsetBorderBottomLeft", "InsetBorderBottomRight",
+	"InsetBorderTop", "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight" }
+local TRANSLUCENT = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopBorder",
+	"BottomBorder", "LeftBorder", "RightBorder" }
+
+test("the flight master's window: its frame and inset edge in our look, the route map kept", function()
+	local f = plain(CreateFrame("Frame", "TaxiFrame"))
+	pieces(f, BASIC)
+	pieces(f, INSET_EDGE)
+	f.InsetBg = region()
+	f.TitleText = CreateFrame("Frame")
+	TaxiFrame = f
+	on({ windowLookTrade = true })
+	eq(sum(f, BASIC) + sum(f, INSET_EDGE), 0, "its frame and the map's edge")
+	eq(f.InsetBg.alpha, 1, "the route map drawn on its inset kept")
+	eq(f.TitleText.font, HB.Style.Font("bold"), "its title")
+	HB.SetOption("windowLookTrade", false)
+	eq(sum(f, BASIC), #BASIC, "off: back at once")
+	TaxiFrame = nil
+end)
+
+test("the guild log: its frame, global-named title, Close button and scroll bar; the log's box kept", function()
+	local f = plain(CreateFrame("Frame", "CommunitiesGuildLogFrame"))
+	pieces(f, TRANSLUCENT)
+	CommunitiesGuildLogFrameTitle = CreateFrame("Frame")
+	CommunitiesGuildLogFrameCloseButton = button("Middle")
+	f.Container = CreateFrame("Frame")
+	f.Container.NineSlice = region()
+	local track = plain(CreateFrame("Frame"))
+	track.Begin, track.Middle, track.End = region(), region(), region()
+	f.Container.ScrollFrame = CreateFrame("Frame")
+	f.Container.ScrollFrame.ScrollBar = CreateFrame("Frame")
+	f.Container.ScrollFrame.ScrollBar.Track = track
+	W.addonsLoaded = { Blizzard_Communities = true }
+	on({ windowLookSocial = true })
+	eq(sum(f, TRANSLUCENT), 0, "its frame")
+	eq(CommunitiesGuildLogFrameTitle.font, HB.Style.Font("bold"), "the title found by its global name")
+	eq(CommunitiesGuildLogFrameCloseButton.Middle.alpha + track.Middle.alpha, 0, "its Close button and scroll bar")
+	eq(f.Container.NineSlice.alpha, 1, "the log's black box kept")
+	HB.SetOption("windowLookSocial", false)
+	eq(sum(f, TRANSLUCENT) + CommunitiesGuildLogFrameCloseButton.Middle.alpha, #TRANSLUCENT + 1, "off: back at once")
+	CommunitiesGuildLogFrame, CommunitiesGuildLogFrameTitle, CommunitiesGuildLogFrameCloseButton, W.addonsLoaded = nil, nil, nil, nil
+end)

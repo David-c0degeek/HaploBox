@@ -438,6 +438,24 @@
    ],
    "hash": "062cf0091358"
   },
+  "BaseBasicFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
+   ],
+   "hash": "f8733f11280d"
+  },
+  "BasicFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
+   ],
+   "hash": "35d374ff7aae"
+  },
+  "BasicFrameTemplateWithInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
+   ],
+   "hash": "20792994151d"
+  },
   "BigRedThreeSliceButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
@@ -1368,6 +1386,25 @@
     "Interface/AddOns/Blizzard_Communities/CommunitiesTabs.xml"
    ],
    "hash": "da178ef78cda"
+  },
+  "CommunitiesGuildLogFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildInfo.xml"
+   ],
+   "hash": "f14cb20b0eec"
+  },
+  "CommunitiesGuildLogFrameCloseButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildInfo.xml",
+    "Interface/AddOns/Blizzard_Communities/GuildInfo.xml"
+   ],
+   "hash": "57825f77b57c"
+  },
+  "CommunitiesGuildLogFrameTitle": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildInfo.xml"
+   ],
+   "hash": "3357fd2dfd38"
   },
   "CompactRaidFrameContainer": {
    "files": [
@@ -3755,6 +3792,18 @@
    ],
    "hash": "453142b0846d"
   },
+  "TaxiFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.xml"
+   ],
+   "hash": "0277ddf0829f"
+  },
+  "TaxiFrame_OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua"
+   ],
+   "hash": "261103fb7747"
+  },
   "ThreeSliceButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
@@ -3832,6 +3881,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
    ],
    "hash": "14d4750ca457"
+  },
+  "TranslucentFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
+   ],
+   "hash": "bbfb14fe077e"
   },
   "TransmogFrame": {
    "files": [

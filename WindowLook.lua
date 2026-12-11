@@ -48,6 +48,13 @@ local TRADE = {
 	BankFrame = { art = PANEL_ART, extra = { "Background", "BankPanel.NineSlice" }, title = TITLE, close = "CloseButton",
 		buttons = { "BankFramePurchaseButton", "BankPanel.MoneyFrame.WithdrawButton", "BankPanel.MoneyFrame.DepositButton" } },
 	PetStableFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton", buttons = { "purchaseButton" } },
+	-- the flight master's window (BasicFrameTemplateWithInset): its InsetBg is the route map
+	-- (SetTaxiMap draws on it), so it stays with the nodes and lines
+	TaxiFrame = { art = { "Bg", "TitleBg", "TopTileStreaks", "TopLeftCorner", "TopRightCorner", "TopBorder", "BotLeftCorner",
+		"BotRightCorner", "BottomBorder", "LeftBorder", "RightBorder" },
+		extra = { "InsetBorderTopLeft", "InsetBorderTopRight", "InsetBorderBottomLeft", "InsetBorderBottomRight",
+			"InsetBorderTop", "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight" },
+		title = "TitleText", close = "CloseButton" },
 	-- its tabs, search bar, sell and buy buttons, duration drop-downs and list scroll bars; the money,
 	-- price inputs, item display, list rows and token frames stay
 	AuctionHouseFrame = panel({ tabs = { "BuyTab", "SellTab", "AuctionsTab", "AuctionsFrame.AuctionsTab",
@@ -101,6 +108,12 @@ local SOCIAL = {
 		"GuildMemberDetailFrame.RemoveButton", "GuildMemberDetailFrame.GroupInviteButton" },
 		scrollbars = { "CommunitiesList.ScrollBar", "MemberList.ScrollBar", "Chat.ScrollBar", "ApplicantList.ScrollBar",
 			"GuildBenefitsFrame.Perks.ScrollBar", "GuildBenefitsFrame.Rewards.ScrollBar", "GuildDetailsFrame.News.ScrollBar" } }),
+	-- the guild log (TranslucentFrameTemplate): its title and Close button have only global names
+	-- (the X shares that name and loses it, so it keeps the game's look); the log's black box stays
+	CommunitiesGuildLogFrame = { art = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
+		"TopBorder", "BottomBorder", "LeftBorder", "RightBorder" },
+		title = "CommunitiesGuildLogFrameTitle", buttons = { "CommunitiesGuildLogFrameCloseButton" },
+		scrollbars = { "Container.ScrollFrame.ScrollBar" } },
 }
 
 -- blizzard: window-look
@@ -263,6 +276,7 @@ local GROUPS = {
 		PetitionFrame = { spec = TRADE.PetitionFrame }, GuildRegistrarFrame = { spec = TRADE.GuildRegistrarFrame },
 		TabardFrame = { spec = TRADE.TabardFrame }, ItemTextFrame = { spec = TRADE.ItemTextFrame },
 		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank }, PetStableFrame = { spec = TRADE.PetStableFrame },
+		TaxiFrame = { spec = TRADE.TaxiFrame },
 		AuctionHouseFrame = { spec = TRADE.AuctionHouseFrame, addon = "Blizzard_AuctionHouseUI", parked = parkedOffScreen },
 	} },
 	social = { setting = "windowLookSocial", windows = {
@@ -270,6 +284,7 @@ local GROUPS = {
 		RaidParentFrame = { spec = SOCIAL.RaidParentFrame },
 		ChannelFrame = { spec = SOCIAL.ChannelFrame, addon = "Blizzard_Channels" },
 		CommunitiesFrame = { spec = SOCIAL.CommunitiesFrame, addon = "Blizzard_Communities" },
+		CommunitiesGuildLogFrame = { spec = SOCIAL.CommunitiesGuildLogFrame, addon = "Blizzard_Communities" },
 	} },
 	system = { setting = "windowLookSystem", windows = {
 		DressUpFrame = { spec = SYSTEM.DressUpFrame }, AddonList = { spec = SYSTEM.AddonList },
@@ -316,9 +331,9 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
 				help = "The world map's frame with the quest log beside it, as one window. The map itself and the parchment a quest's text is printed on keep the game's look." },
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
-				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter and book windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and books are printed on stays." },
+				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter, book and flight master windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and books are printed on stays." },
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
-				help = "The friends list, the guild and communities window, the chat channels window and the raid window." },
+				help = "The friends list, the guild and communities window, the guild log, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
 				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",

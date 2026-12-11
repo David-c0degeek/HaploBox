@@ -1003,3 +1003,24 @@ test("an unnamed backdrop that is not one clear texture keeps the game's look; t
 	eq(f.Unclear.regions[1].alpha, 1, "a region that will not say what it is: nothing chosen")
 	eq(f.NineSlice.alpha, 0, "the window skinned")
 end)
+
+test("a title with only a global name is reached; a key path is still found first; both put back", function()
+	login({})
+	local f = window()
+	local global = CreateFrame("Frame", "TestWindowTitle")
+	global.font, global.fontSize = "Fonts\\GAME.TTF", 12
+	TestWindowTitle = global
+	WS.Apply(f, { art = SPEC.art, title = "TestWindowTitle" })
+	eq(global.font, HB.Style.Font("bold"), "the global title in our font")
+	WS.Remove(f)
+	eq(global.font, "Fonts\\GAME.TTF", "and back")
+	local g = window()
+	g.keysBefore.TestWindowTitle = true
+	g.TestWindowTitle = CreateFrame("Frame")
+	g.TestWindowTitle.font, g.TestWindowTitle.fontSize = "Fonts\\GAME.TTF", 14
+	global.font = "Fonts\\GAME.TTF"
+	WS.Apply(g, { art = SPEC.art, title = "TestWindowTitle" })
+	eq(g.TestWindowTitle.font, HB.Style.Font("bold"), "the window's own key wins")
+	eq(global.font, "Fonts\\GAME.TTF", "the global left alone")
+	TestWindowTitle = nil
+end)
