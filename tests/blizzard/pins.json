@@ -1650,6 +1650,12 @@
    ],
    "hash": "e7d1e89e0c72"
   },
+  "GenericItemSocketingFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml"
+   ],
+   "hash": "9164c71e3813"
+  },
   "GetBuildInfo": {
    "files": [
     "API documentation"
@@ -1986,6 +1992,30 @@
    ],
    "hash": "4e6585d2fd45"
   },
+  "InspectFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "21916bd887a6"
+  },
+  "InspectFrameMixin:SetSelectedModeTabByID": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua"
+   ],
+   "hash": "cb63eb2a21bc"
+  },
+  "InspectFrameModeSideTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "091d4d371b5c"
+  },
+  "InspectPaperDollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPaperDollFrame.xml"
+   ],
+   "hash": "91bed6e179b5"
+  },
   "IsAltKeyDown": {
    "files": [
     "API documentation"
@@ -2076,6 +2106,18 @@
    ],
    "hash": "74a4036d96c6"
   },
+  "ItemSocketingFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml"
+   ],
+   "hash": "b349d95dc71a"
+  },
+  "ItemSocketingScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml"
+   ],
+   "hash": "317bf0552d01"
+  },
   "ItemTextFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml"
@@ -2087,6 +2129,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml"
    ],
    "hash": "2e0588e67137"
+  },
+  "ItemUpgradeFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemUpgradeUI/Mainline/Blizzard_ItemUpgradeUI.xml"
+   ],
+   "hash": "c6e69cabba6f"
   },
   "KeybindFrames_InQuickKeybindMode": {
    "files": [
@@ -3361,6 +3409,12 @@
     "Interface/AddOns/Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.xml"
    ],
    "hash": "272d07efa097"
+  },
+  "UIPanelButtonNoTooltipTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.xml"
+   ],
+   "hash": "77e79dc6ce1d"
   },
   "UISpecialFrames": {
    "files": [

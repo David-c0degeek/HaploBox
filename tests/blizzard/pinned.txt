@@ -4531,6 +4531,54 @@ function GameTooltip_SetTitle(tooltip, text, overrideColor, wrap)
 	tooltip:ClearLines();
 	GameTooltip_AddColoredLine(tooltip, text, overrideColor or HIGHLIGHT_FONT_COLOR, wrap)
 end
+=== GenericItemSocketingFrameTemplate ===
+-- Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GenericItemSocketingFrameTemplate" mixin="GenericItemSocketingFrameMixin" virtual="true">
+		<ns0:Size x="300" y="100" />
+		<ns0:Frames>
+			<ns0:Button parentKey="Socket1" parentArray="SocketFrames" inherits="GenericSocketButtonTemplate" id="1">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" x="100" y="99" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="LeftFiligree" file="Interface\ItemSocketingFrame\UI-ItemSockets">
+							<ns0:Size x="73" y="55" />
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" relativePoint="CENTER" x="-5" y="5" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="0.28515625" top="0" bottom="0.21484375" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Button>
+			<ns0:Button parentKey="Socket2" parentArray="SocketFrames" inherits="GenericSocketButtonTemplate" id="2">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.Socket1" relativePoint="RIGHT" x="40" y="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Button parentKey="Socket3" parentArray="SocketFrames" inherits="GenericSocketButtonTemplate" id="3">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.Socket2" relativePoint="RIGHT" x="40" y="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:Button parentKey="ApplySocketsButton" text="APPLY" inherits="UIPanelButtonNoTooltipTemplate, UIButtonTemplate">
+				<ns0:Size x="162" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" x="0" y="24" />
+				</ns0:Anchors>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+	
+	
 === GetBuildInfo ===
 {Name="GetBuildInfo",Returns={1={Name="buildVersion",Nilable=false,Type="cstring"},2={Name="buildNumber",Nilable=false,Type="cstring"},3={Name="buildDate",Nilable=false,Type="cstring"},4={Name="interfaceVersion",Nilable=false,Type="number"},5={Name="localizedVersion",Nilable=false,Type="cstring"},6={Name="buildInfo",Nilable=false,Type="string"}},Type="Function"}
 === GetChecked ===
@@ -5264,6 +5312,386 @@ ITEM_QUALITY_COLORS = { }
 	</ns0:EditBox>
 
 	
+=== InspectFrame ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" parent="UIParent" inherits="ButtonFrameTemplate" mixin="InspectFrameMixin">
+		<ns0:Frames>
+			<ns0:Button name="InspectFrameTab1" inherits="PanelTabButtonTemplate" id="1" text="CHARACTER" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="11" y="2" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="InspectFrameTab_OnClick" />
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(CHARACTER_INFO, 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="InspectFrameTab2" inherits="PanelTabButtonTemplate" id="2" text="PVP" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="InspectFrameTab1" relativePoint="RIGHT" x="-16" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="InspectFrameTab_OnClick" />
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(PLAYER_V_PLAYER, 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="InspectFrameTab3" inherits="PanelTabButtonTemplate" id="3" text="GUILD" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="InspectFrameTab2" relativePoint="RIGHT" x="-16" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="InspectFrameTab_OnClick" />
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(GUILD, 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame name="InspectUITabs" parentKey="ModeTabs">
+				<ns0:Size x="64" y="384" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" y="-30" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame name="InspectFrameModeTab1" parentArray="Tabs" parentKey="CharacterTab" inherits="InspectFrameModeSideTabTemplate" id="1">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="CHARACTER_INFO" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="InspectFrameModeTab2" parentArray="Tabs" parentKey="PvPTab" inherits="InspectFrameModeSideTabTemplate" id="2">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="PLAYER_V_PLAYER" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="InspectFrameModeTab3" parentArray="Tabs" parentKey="GuildTab" inherits="InspectFrameModeSideTabTemplate" id="3">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="GUILD" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame parentKey="TabIndicators" inherits="GamepadTabIndicatorsTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="isVertical" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== InspectFrameMixin:SetSelectedModeTabByID ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua
+function InspectFrameMixin:SetSelectedModeTabByID(tabID)
+	for _, tab in ipairs(self.ModeTabs.Tabs) do
+		local isSelected = tab:GetID() == tabID;
+		tab:SetChecked(isSelected);
+		if isSelected then
+			self.selectedTab = tab:GetID();
+		end
+	end
+
+	if InputUtil.IsGamepadUIEnabled() then
+		local paperDollTabIndex = 1;
+		if self.selectedTab == paperDollTabIndex then
+			SmartNavigation:SuspendCursor(false);
+			if not SmartNavigation:GetCurrentButton() then
+				SmartNavigation:SelectFirstButton();
+			end
+		else
+			SmartNavigation:SuspendCursor(true);
+			SmartNavigation:ClearLastTarget(self);
+			SmartNavigation:SelectButton(nil);
+		end
+	end
+end
+=== InspectFrameModeSideTabTemplate ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectFrameModeSideTabTemplate" inherits="LargeSideTabButtonTemplate" mixin="InspectTabButtonMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="fillToInterior" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+=== InspectPaperDollFrame ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPaperDollFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectPaperDollFrame" setAllPoints="true" useParentLevel="true" parent="InspectFrame" id="1" mixin="InspectPaperDollFrameMixin">
+		<ns0:Frames>
+			<ns0:Frame parentKey="LevelTextWrapper" inherits="ResizeLayoutFrame" mixin="LevelTextMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="-40" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString name="InspectLevelText" inherits="GameFontNormalMed2Outline" wordwrap="false">
+							<ns0:Size x="220" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Button parentKey="ViewButton" inherits="UIPanelButtonTemplate" text="VIEW_IN_DRESSUP_FRAME" hidden="true">
+				<ns0:Size x="0" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="-39" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad function="InspectPaperDollViewButton_OnLoad" />
+					<ns0:OnClick function="InspectPaperDollViewButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:PlayerModel name="InspectModelFrame" inherits="ModelWithControlsTemplate">
+				<ns0:Size x="231" y="320" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="52" y="-66" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="InspectModelFrameBackgroundTopLeft" parentKey="BackgroundTopLeft">
+							<ns0:Size x="212" y="245" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.171875" right="1" top="0.0392156862745098" bottom="1" />
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBackgroundTopRight" parentKey="BackgroundTopRight">
+							<ns0:Size x="19" y="245" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" relativePoint="TOPRIGHT" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="0.296875" top="0.0392156862745098" bottom="1" />
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBackgroundBotLeft" parentKey="BackgroundBotLeft">
+							<ns0:Size x="212" y="128" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" relativePoint="BOTTOMLEFT" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.171875" right="1" top="0" bottom="1" />
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBackgroundBotRight" parentKey="BackgroundBotRight">
+							<ns0:Size x="19" y="128" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" relativePoint="BOTTOMRIGHT" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="0.296875" top="0" bottom="1" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture name="InspectModelFrameBackgroundOverlay" parentKey="BackgroundOverlay">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectModelFrameBackgroundBotRight" x="0" y="52" />
+							</ns0:Anchors>
+							<ns0:Color r="0" g="0" b="0" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture name="InspectModelFrameBorderTopLeft" inherits="Char-Corner-UpperLeft">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectFrameInset" x="46" y="-4" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderTopRight" inherits="Char-Corner-UpperRight">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" relativeTo="InspectFrameInset" x="-47" y="-4" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderBottomLeft" inherits="Char-Corner-LowerLeft">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectFrameInset" x="46" y="31" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderBottomRight" inherits="Char-Corner-LowerRight">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectFrameInset" x="-47" y="31" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderLeft" inherits="Char-Inner-Left">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBorderTopLeft" relativePoint="BOTTOMLEFT" x="-1" />
+								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectModelFrameBorderBottomLeft" relativePoint="TOPLEFT" x="-1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderRight" inherits="Char-Inner-Right">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" relativeTo="InspectModelFrameBorderTopRight" relativePoint="BOTTOMRIGHT" x="1" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectModelFrameBorderBottomRight" relativePoint="TOPRIGHT" x="1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderTop" inherits="Char-Inner-Top">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBorderTopLeft" relativePoint="TOPRIGHT" y="1" />
+								<ns0:Anchor point="TOPRIGHT" relativeTo="InspectModelFrameBorderTopRight" relativePoint="TOPLEFT" y="1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderBottom" inherits="Char-Inner-Bottom">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectModelFrameBorderBottomLeft" relativePoint="BOTTOMRIGHT" y="-1" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectModelFrameBorderBottomRight" relativePoint="BOTTOMLEFT" y="-1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderBottom2" inherits="Char-Inner-Bottom">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectFrameInset" y="27" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectFrameInset" y="27" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						Model_OnLoad(self, MODELFRAME_MAX_PLAYER_ZOOM);
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:PlayerModel>
+			<ns0:Frame name="InspectPaperDollItemsFrame" setAllPoints="true">
+				<ns0:Frames>
+					<ns0:ItemButton name="InspectHeadSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFrameInset" x="4" y="-2" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectNeckSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectHeadSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectShoulderSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectNeckSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectBackSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectShoulderSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectChestSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectBackSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectShirtSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectChestSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectTabardSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectShirtSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectWristSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectTabardSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectHandsSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" relativeTo="InspectFrameInset" x="-4" y="-2" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectWaistSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectHandsSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectLegsSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectWaistSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectFeetSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectLegsSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectFinger0Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFeetSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectFinger1Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFinger0Slot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectTrinket0Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFinger1Slot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectTrinket1Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectTrinket0Slot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectMainHandSlot" inherits="InspectPaperDollItemSlotButtonBottomTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" x="108" y="16" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectSecondaryHandSlot" inherits="InspectPaperDollItemSlotButtonBottomTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectMainHandSlot" relativePoint="TOPRIGHT" x="5" y="0" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectRangedSlot" inherits="InspectPaperDollItemSlotButtonBottomTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectSecondaryHandSlot" relativePoint="TOPRIGHT" x="5" y="0" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString name="InspectTitleText" inherits="GameFontNormalSmall" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="InspectLevelText" relativePoint="BOTTOM" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="InspectGuildText" inherits="GameFontNormalSmall" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="InspectTitleText" relativePoint="BOTTOM" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:Texture name="InspectFaction" file="Interface\Timer\Panda-Logo" hidden="true">
+					<ns0:Size x="256" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" x="0" y="-10" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1" top="0" bottom="1" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === IsAltKeyDown ===
 {Name="IsAltKeyDown",Returns={1={Name="down",Nilable=false,Type="bool"}},Type="Function"}
 === IsBagOpen ===
@@ -5337,6 +5765,329 @@ end
 			<ns0:OnUpdate method="OnUpdate" />
 		</ns0:Scripts>
 	</ns0:GameTooltip>
+=== ItemSocketingFrame ===
+-- Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemSocketingFrame" toplevel="true" parent="UIParent" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString inherits="GameFontNormal" text="ITEM_SOCKETING">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="15" y="-5" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="ParchmentFrame-Top" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame-_tile" horizTile="true">
+					<ns0:Size x="256" y="42" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="2" y="-21" />
+						<ns0:Anchor point="TOPRIGHT" x="-4" y="-21" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.37500000" bottom="0.70312500" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="ParchmentFrame-Bottom" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame-_tile" horizTile="true">
+					<ns0:Size x="256" y="22" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="2" y="3" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="3" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.18750000" bottom="0.35937500" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="ParchmentFrame-Left" file="Interface\ItemSocketingFrame\UI-ItemSocketParchementFrame-Left" vertTile="true">
+					<ns0:Size x="9" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="2" y="-62" />
+						<ns0:Anchor point="BOTTOMLEFT" x="2" y="25" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.75" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="ParchmentFrame-Right" file="Interface\ItemSocketingFrame\UI-ItemSocketParchementFrame-Left" vertTile="true">
+					<ns0:Size x="5" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="-4" y="-62" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="25" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.75" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="SocketFrame-Left" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame">
+					<ns0:Size x="158" y="51" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="11" y="26" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00390625" right="0.62109375" top="0.00390625" bottom="0.20312500" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="SocketFrame-Right" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame">
+					<ns0:Size x="158" y="51" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="26" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00390625" right="0.62109375" top="0.21093750" bottom="0.41015625" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="ButtonFrame-Left" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame">
+					<ns0:Size x="4" y="21" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="-167" y="4" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.62890625" right="0.64453125" top="0.05859375" bottom="0.14062500" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="ButtonFrame-Right" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame">
+					<ns0:Size x="4" y="21" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" x="-5" y="4" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.65234375" right="0.66796875" top="0.05859375" bottom="0.14062500" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="ButtonBorder-Mid" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame-_tile" horizTile="true">
+					<ns0:Size x="100" y="21" />	
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ButtonFrame-Left" relativePoint="TOPRIGHT" />
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.ButtonFrame-Right" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.00781250" bottom="0.17187500" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="GoldBorder-BottomRight" file="Interface\Common\UI-Goldborder">
+					<ns0:Size x="66" y="55" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" x="-10" y="79" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.26171875" right="0.51953125" top="0.00781250" bottom="0.43750000" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="GoldBorder-BottomLeft" file="Interface\Common\UI-Goldborder">
+					<ns0:Size x="66" y="55" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="11" y="79" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.26171875" right="0.51953125" top="0.45312500" bottom="0.88281250" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="GoldBorder-TopRight" file="Interface\Common\UI-Goldborder">
+					<ns0:Size x="66" y="55" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="-10" y="-64" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.52734375" right="0.78515625" top="0.00781250" bottom="0.43750000" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="GoldBorder-TopLeft" file="Interface\Common\UI-Goldborder">
+					<ns0:Size x="66" y="55" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="11" y="-64" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.52734375" right="0.78515625" top="0.45312500" bottom="0.88281250" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="GoldBorder-Left" file="Interface\Common\UI-Goldborder-!tile" vertTile="true">
+					<ns0:Size x="9" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.GoldBorder-TopLeft" relativePoint="BOTTOMLEFT" />
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.GoldBorder-BottomLeft" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00781250" right="0.07812500" top="0.00000000" bottom="1.00000000" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="GoldBorder-Right" file="Interface\Common\UI-Goldborder-!tile" vertTile="true">
+					<ns0:Size x="9" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.GoldBorder-TopRight" relativePoint="BOTTOMRIGHT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.GoldBorder-BottomRight" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00781250" right="0.07812500" top="0.00000000" bottom="1.00000000" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="GoldBorder-Top" file="Interface\Common\UI-Goldborder-_tile" horizTile="true">
+					<ns0:Size x="256" y="9" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.GoldBorder-TopLeft" relativePoint="TOPRIGHT" />
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.GoldBorder-TopRight" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.01562500" bottom="0.15625000" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="GoldBorder-Bottom" file="Interface\Common\UI-Goldborder-_tile" horizTile="true">
+					<ns0:Size x="256" y="9" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.GoldBorder-BottomLeft" relativePoint="BOTTOMRIGHT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.GoldBorder-BottomRight" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.01562500" bottom="0.15625000" />	
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture parentKey="BackgroundColor">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="20" y="-74" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-20" y="80" />
+					</ns0:Anchors>
+					<ns0:Color r="0.078125" g="0.12109375" b="0.21484375" a="0.4" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="BackgroundHighlight" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame">
+					<ns0:Size x="128" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="20" y="-74" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-20" y="80" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00390625" right="0.50390625" top="0.41796875" bottom="0.91796875" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="BorderShadow-TopLeftCorner" file="Interface\Common\UI-Goldborder">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="20" y="-74" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.12890625" right="0.25390625" top="0.00781250" bottom="0.25781250" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="BorderShadow-TopRightCorner" file="Interface\Common\UI-Goldborder">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="-20" y="-74" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.25390625" right="0.12890625" top="0.00781250" bottom="0.25781250" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="BorderShadow-BottomLeftCorner" file="Interface\Common\UI-Goldborder">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="20" y="88" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.12890625" right="0.25390625" top="0.25781250" bottom="0.00781250" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="BorderShadow-BottomRightCorner" file="Interface\Common\UI-Goldborder">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" x="-20" y="88" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.25390625" right="0.12890625" top="0.25781250" bottom="0.00781250" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="BorderShadow-Top" file="Interface\Common\UI-Goldborder-_tile" horizTile="true">
+					<ns0:Size x="256" y="32" />	
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BorderShadow-TopLeftCorner" relativePoint="TOPRIGHT" />
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.BorderShadow-TopRightCorner" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.18750000" bottom="0.68750000" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="BorderShadow-Left" file="Interface\Common\UI-Goldborder-!tile" vertTile="true">
+					<ns0:Size x="32" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BorderShadow-TopLeftCorner" relativePoint="BOTTOMLEFT" />
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BorderShadow-BottomLeftCorner" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.34375000" right="0.59375000" top="0.00000000" bottom="1.00000000" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="BorderShadow-Bottom" file="Interface\Common\UI-Goldborder-_tile" horizTile="true">
+					<ns0:Size x="256" y="32" />	
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BorderShadow-BottomLeftCorner" relativePoint="BOTTOMRIGHT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BorderShadow-BottomRightCorner" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.68750000" bottom="0.18750000" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="BorderShadow-Right" file="Interface\Common\UI-Goldborder-!tile" vertTile="true">
+					<ns0:Size x="32" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.BorderShadow-TopRightCorner" relativePoint="BOTTOMRIGHT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BorderShadow-BottomRightCorner" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.59375000" right="0.34375000" top="0.00000000" bottom="1.00000000" />	
+				</ns0:Texture>
+				<ns0:Texture parentKey="BottomLeftNub" inherits="NubTemplate">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="6" y="20" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="BottomRightNub" inherits="NubTemplate">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" x="-5" y="20" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="MiddleLeftNub" inherits="NubTemplate">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="6" y="72" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="MiddleRightNub" inherits="NubTemplate">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" x="-5" y="72" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="TopLeftNub" inherits="NubTemplate">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="6" y="-57" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="TopRightNub" inherits="NubTemplate">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="-5" y="-57" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:EventScrollFrame parentKey="ScrollFrame" name="ItemSocketingScrollFrame" inherits="ScrollFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="scrollBarHideIfUnscrollable" value="true" type="boolean" />
+					<ns0:KeyValue key="scrollBarX" value="-14" type="number" />
+					<ns0:KeyValue key="scrollBarTopY" value="-5" type="number" />
+					<ns0:KeyValue key="scrollBarBottomY" value="1" type="number" />
+				</ns0:KeyValues>
+				<ns0:Size x="293" y="258" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="22" y="-74" />
+				</ns0:Anchors>
+				<ns0:ScrollChild>
+					<ns0:Frame name="ItemSocketingScrollChild">
+						<ns0:Size x="259" y="254" />
+						<ns0:Frames>
+							<ns0:GameTooltip name="ItemSocketingDescription" clampedToScreen="false" inherits="GameTooltipTemplate" setAllPoints="true" hidden="false">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="supportsDataRefresh" value="true" type="boolean" />
+									<ns0:KeyValue key="IsEmbedded" value="true" type="boolean" />
+								</ns0:KeyValues>
+								<ns0:Scripts>
+									<ns0:OnUpdate function="GameTooltip_OnUpdate" />
+								</ns0:Scripts>
+							</ns0:GameTooltip>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:ScrollChild>
+			</ns0:EventScrollFrame>
+			<ns0:Frame parentKey="SocketingContainer" inherits="GenericItemSocketingFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeTo="ItemSocketingFrame" x="0" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="ItemSocketingFrame_OnLoad" />
+			<ns0:OnShow>
+				PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN);
+			</ns0:OnShow>
+			<ns0:OnEvent function="ItemSocketingFrame_OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== ItemSocketingScrollFrame ===
+-- Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml
+<ns0:EventScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" parentKey="ScrollFrame" name="ItemSocketingScrollFrame" inherits="ScrollFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="scrollBarHideIfUnscrollable" value="true" type="boolean" />
+					<ns0:KeyValue key="scrollBarX" value="-14" type="number" />
+					<ns0:KeyValue key="scrollBarTopY" value="-5" type="number" />
+					<ns0:KeyValue key="scrollBarBottomY" value="1" type="number" />
+				</ns0:KeyValues>
+				<ns0:Size x="293" y="258" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="22" y="-74" />
+				</ns0:Anchors>
+				<ns0:ScrollChild>
+					<ns0:Frame name="ItemSocketingScrollChild">
+						<ns0:Size x="259" y="254" />
+						<ns0:Frames>
+							<ns0:GameTooltip name="ItemSocketingDescription" clampedToScreen="false" inherits="GameTooltipTemplate" setAllPoints="true" hidden="false">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="supportsDataRefresh" value="true" type="boolean" />
+									<ns0:KeyValue key="IsEmbedded" value="true" type="boolean" />
+								</ns0:KeyValues>
+								<ns0:Scripts>
+									<ns0:OnUpdate function="GameTooltip_OnUpdate" />
+								</ns0:Scripts>
+							</ns0:GameTooltip>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:ScrollChild>
+			</ns0:EventScrollFrame>
+			
 === ItemTextFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemTextFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" parent="UIParent" inherits="ButtonFrameTemplate" mixin="ItemTextFrameMixin">
@@ -5540,6 +6291,347 @@ end
 				</ns0:ScrollChild>
 			</ns0:ScrollFrame>
 			
+=== ItemUpgradeFrame ===
+-- Interface/AddOns/Blizzard_ItemUpgradeUI/Mainline/Blizzard_ItemUpgradeUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemUpgradeFrame" inherits="PortraitFrameTemplate" mixin="ItemUpgradeMixin" toplevel="true" parent="UIParent" enableMouse="true" hidden="true">
+		<ns0:Size x="538" y="540" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
+				<ns0:Texture parentKey="BottomBG" atlas="ItemUpgrade_BottomPanel" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" y="24" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-4">
+				<ns0:Texture parentKey="BottomPanel_Flash" atlas="ItemUpgrade_BottomPanel" useAtlasSize="true" alphaMode="ADD" alpha="0">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.BottomBG" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="IdleGlow" atlas="!itemupgrade_fx_framedecor_idleglow" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.BottomBG" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Ring" atlas="itemupgrade_fx_framedecor_ring" useAtlasSize="true" alphaMode="ADD" alpha="0">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:MaskTexture parentKey="LineMask" atlas="itemupgrade_fx_framedecor_linemask" useAtlasSize="true" vWrapMode="CLAMPTOBLACKADDITIVE" hWrapMode="CLAMPTOBLACKADDITIVE">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.BottomBG" x="1" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="IdleGlow" />
+						<ns0:MaskedTexture childKey="Ring" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-3">
+				<ns0:Texture parentKey="BottomBGShadow" atlas="ItemUpgrade_BottomPanel-Shadow" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.BottomBG" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-2">
+				<ns0:Texture parentKey="TopBG" atlas="ItemUpgrade_TopPanel" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" y="-23" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-1">
+				<ns0:Texture parentKey="MicaFleckSheen" atlas="itemupgrade_fx_framedecor_micafleckssheen" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" relativePoint="LEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:MaskTexture parentKey="MicaFleckMask" atlas="itemupgrade_fx_framedecor_micaflecksmask" useAtlasSize="true" vWrapMode="CLAMPTOBLACKADDITIVE" hWrapMode="CLAMPTOBLACKADDITIVE">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="MicaFleckSheen" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString parentKey="MissingDescription" inherits="GameFontHighlightMedium" text="ITEM_UPGRADE_DESCRIPTION">
+					<ns0:Size x="250" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.BottomBG" />
+					</ns0:Anchors>
+					<ns0:Color color="GRAY_FONT_COLOR" />
+				</ns0:FontString>
+				
+				<ns0:FontString parentKey="FrameErrorText" inherits="GameFontHighlightMedium" hidden="true">
+					<ns0:Size x="200" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" x="130" />
+					</ns0:Anchors>
+					<ns0:Color color="RED_FONT_COLOR" />
+				</ns0:FontString>
+				
+				<ns0:FontString parentKey="LeftPreviewBigText" inherits="ItemUpgradePreviewBigTextTemplate" />
+				<ns0:FontString parentKey="RightPreviewBigText" inherits="ItemUpgradePreviewBigTextTemplate" />
+			</ns0:Layer>
+		</ns0:Layers>
+
+		<ns0:Frames>
+			<ns0:ItemButton parentKey="UpgradeItemButton" mixin="ItemUpgradeSlotMixin">
+				<ns0:Size x="58" y="58" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="141" y="-60" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="EmptySlotGlow" atlas="itemupgrade_fx_slotinnerglow" useAtlasSize="true" alphaMode="ADD">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY" textureSubLevel="1">
+						<ns0:Texture parentKey="ButtonFrame" atlas="itemupgrade_slotborder" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Animations>
+					<ns0:AnimationGroup parentKey="PulseEmptySlotGlow" looping="BOUNCE">
+						<ns0:Alpha childKey="EmptySlotGlow" duration="1" fromAlpha="0.4" toAlpha="1" />
+					</ns0:AnimationGroup>
+				</ns0:Animations>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+					<ns0:OnClick method="OnClick" />
+					<ns0:OnDragStart method="OnDrag" />
+					<ns0:OnReceiveDrag method="OnDrag" />
+				</ns0:Scripts>
+			</ns0:ItemButton>
+
+			<ns0:Frame parentKey="ItemInfo" inherits="ResizeLayoutFrame" mixin="ItemUpgradeItemInfoMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.UpgradeItemButton" relativePoint="RIGHT" x="23" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="MissingItemText" inherits="GameFontHighlightMedium" text="UPGRADE_MISSING_ITEM">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+
+						<ns0:FontString parentKey="ItemName" inherits="GameFontHighlightLarge2" justifyH="LEFT" maxLines="2">
+							<ns0:Size x="245" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+
+						<ns0:FontString parentKey="UpgradeProgress" inherits="GameFontHighlight">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ItemName" relativePoint="BOTTOMLEFT" y="-3" />
+							</ns0:Anchors>
+						</ns0:FontString>
+
+						<ns0:FontString parentKey="UpgradeTo" inherits="GameFontHighlight" text="ITEM_UPGRADE_FRAME_UPGRADE_TO">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.UpgradeProgress" relativePoint="BOTTOMLEFT" y="-10" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:DropdownButton parentKey="Dropdown" inherits="WowStyle1DropdownTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="resizeToText" type="boolean" value="true" />
+							<ns0:KeyValue key="resizeToTextPadding" type="number" value="60" />
+							<ns0:KeyValue key="resizeToTextMinWidth" type="number" value="95" />
+							<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.UpgradeTo" relativePoint="RIGHT" x="6" y="-1" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+				</ns0:Frames>
+			</ns0:Frame>
+			
+			<ns0:GameTooltip name="$parentLeftItemPreviewFrame" parentKey="LeftItemPreviewFrame" inherits="ItemUpgradePreviewTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="15" y="-180" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="isUpgrade" value="false" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:GameTooltip>
+			
+			<ns0:GameTooltip name="$parentRightItemPreviewFrame" parentKey="RightItemPreviewFrame" inherits="ItemUpgradePreviewTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-15" y="-180" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="isUpgrade" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:GameTooltip>
+
+			<ns0:GameTooltip name="$parentItemHoverPreviewFrame" parentKey="ItemHoverPreviewFrame" inherits="ItemUpgradeTooltipTemplate" />
+
+			<ns0:Frame parentKey="Arrow" hidden="true">
+				<ns0:Size x="20" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeKey="$parent.LeftItemPreviewFrame" relativePoint="RIGHT" x="8" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="arrow" atlas="ItemUpgrade_HelpTipArrow" useAtlasSize="true" alpha="0">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Animations>
+					<ns0:AnimationGroup parentKey="Anim" looping="REPEAT" setToFinalAlpha="true">
+						<ns0:Alpha childKey="arrow" smoothing="IN" duration="0.5" fromAlpha="0" toAlpha="1" />
+						<ns0:Alpha childKey="arrow" startDelay="0.5" smoothing="OUT" duration="0.5" fromAlpha="1" toAlpha="0" />
+						<ns0:Translation childKey="arrow" endDelay="0.25" smoothing="NONE" duration="1" offsetX="25" offsetY="0" />
+					</ns0:AnimationGroup>
+				</ns0:Animations>
+			</ns0:Frame>
+			
+			<ns0:Button parentKey="UpgradeButton" mixin="ItemUpgradeButtonMixin" inherits="UIPanelButtonTemplate, TruncatedButtonTemplate, DisabledTooltipButtonTemplate" text="UPGRADE">
+				<ns0:Size x="160" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" y="52" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND" textureSubLevel="-1">
+						<ns0:Texture parentKey="Glow" atlas="itemupgrade_fx_buttonglow" useAtlasSize="true" alphaMode="ADD" alpha="0" hidden="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Animations>
+					<ns0:AnimationGroup parentKey="GlowAnim" looping="BOUNCE">
+						<ns0:Alpha childKey="Glow" duration="1" fromAlpha="0.4" toAlpha="1" />
+					</ns0:AnimationGroup>
+				</ns0:Animations>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+					<ns0:OnDisable inherit="prepend">
+						self.Glow:Hide();
+					</ns0:OnDisable>
+					<ns0:OnEnable inherit="prepend">
+						self.Glow:Show();
+					</ns0:OnEnable>
+				</ns0:Scripts>
+			</ns0:Button>
+
+			<ns0:Frame parentKey="UpgradeCostFrame" inherits="CurrencyHorizontalLayoutFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="quantityFontObject" value="ItemUpgradeCostQuantityTemplate" type="string" />
+					<ns0:KeyValue key="iconFrameObject" value="ItemUpgradeCostIconTemplate" type="string" />
+					<ns0:KeyValue key="expand" value="false" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.UpgradeButton" relativePoint="TOP" y="12" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="BGTex" atlas="ItemUpgrade_TotalCostBar" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="MoneyCostFrame" inherits="SmallMoneyFrameTemplate" hidden="true">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="leftPadding" value="20" type="number" />
+							<ns0:KeyValue key="topPadding" value="2" type="number" />
+						</ns0:KeyValues>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								SmallMoneyFrame_OnLoad(self);
+								MoneyFrame_SetType(self, "STATIC");
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame name="$parentPlayerCurrenciesBorder" parentKey="PlayerCurrenciesBorder" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="530" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-5" y="5" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			
+			<ns0:Frame parentKey="PlayerCurrencies" inherits="CurrencyHorizontalLayoutFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="fixedHeight" value="12" type="number" />
+					<ns0:KeyValue key="expand" value="false" type="boolean" />
+					<ns0:KeyValue key="iconFrameObject" value="ItemUpgradeCostIconTemplate" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.PlayerCurrenciesBorder" x="-5" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="MoneyCostFrame" inherits="SmallMoneyFrameTemplate" hidden="true">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="leftPadding" value="20" type="number" />
+						</ns0:KeyValues>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								SmallMoneyFrame_OnLoad(self);
+								MoneyFrame_SetType(self, "PLAYER");
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="AnimationHolder">
+				<ns0:Animations>
+					<ns0:AnimationGroup parentKey="UpgradedFlash" setToFinalAlpha="true">
+						<ns0:Alpha childKey="$parent.BottomPanel_Flash" smoothing="IN" duration="0.15" fromAlpha="0" toAlpha="0.75" />
+						<ns0:Alpha childKey="$parent.BottomPanel_Flash" startDelay="0.15" smoothing="OUT" duration="0.15" fromAlpha="1" toAlpha="0" endDelay="1.7" />
+
+						<ns0:Alpha childKey="$parent.Ring" smoothing="IN" duration="0.15" fromAlpha="0" toAlpha="1" />
+						<ns0:Scale childKey="$parent.Ring" smoothing="OUT" duration="0.75" fromScaleX="0" toScaleX="3" fromScaleY="0" toScaleY="3" />
+						<ns0:Alpha childKey="$parent.Ring" startDelay="0.5" duration="0" fromAlpha="1" toAlpha="0" />
+					</ns0:AnimationGroup>
+				</ns0:Animations>
+			</ns0:Frame>
+		</ns0:Frames>
+
+		<ns0:Animations>
+			<ns0:AnimationGroup parentKey="MicaFleckSheenSlide" looping="REPEAT">
+				<ns0:Translation childKey="MicaFleckSheen" startDelay="2" endDelay="8" duration="3" offsetX="1275" />
+			</ns0:AnimationGroup>
+			<ns0:AnimationGroup parentKey="IdleGlowSlide" looping="REPEAT">
+				<ns0:TextureCoordTranslation childKey="IdleGlow" duration="30" offsetU="0" offsetV="1" />
+			</ns0:AnimationGroup>
+		</ns0:Animations>
+
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === KeybindFrames_InQuickKeybindMode ===
 -- Interface/AddOns/Blizzard_SharedXML/BindingUtil.lua
 function KeybindFrames_InQuickKeybindMode()
@@ -16683,6 +17775,57 @@ TooltipDataProcessor = {
 		</ns0:Scripts>
 		<ns0:FontString inherits="ErrorFont" justifyH="CENTER" />
 	</ns0:MessageFrame>
+=== UIPanelButtonNoTooltipTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="UIPanelButtonNoTooltipTemplate" mixin="UIButtonFitToTextBehaviorMixin" virtual="true">
+			<ns0:KeyValues>
+				<ns0:KeyValue key="fitTextCanWidthDecrease" value="true" type="boolean" />
+				<ns0:KeyValue key="fitTextWidthPadding" value="40" type="number" />
+			</ns0:KeyValues>
+			<ns0:Size x="40" y="22" />
+			<ns0:Layers>
+				<ns0:Layer level="BACKGROUND">
+					<ns0:Texture parentKey="Left" file="Interface\Buttons\UI-Panel-Button-Up">
+						<ns0:Size x="12" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMLEFT" />
+						</ns0:Anchors>
+						<ns0:TexCoords left="0" right="0.09375" top="0" bottom="0.6875" />
+					</ns0:Texture>
+					<ns0:Texture parentKey="Right" file="Interface\Buttons\UI-Panel-Button-Up">
+						<ns0:Size x="12" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" />
+							<ns0:Anchor point="BOTTOMRIGHT" />
+						</ns0:Anchors>
+						<ns0:TexCoords left="0.53125" right="0.625" top="0" bottom="0.6875" />
+					</ns0:Texture>
+					<ns0:Texture parentKey="Middle" file="Interface\Buttons\UI-Panel-Button-Up">
+						<ns0:Size x="12" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" relativePoint="TOPRIGHT" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Right" relativePoint="BOTTOMLEFT" />
+						</ns0:Anchors>
+						<ns0:TexCoords left="0.09375" right="0.53125" top="0" bottom="0.6875" />
+					</ns0:Texture>
+				</ns0:Layer>
+			</ns0:Layers>
+			<ns0:Scripts>
+				<ns0:OnLoad function="UIPanelButton_OnLoad" />
+				<ns0:OnMouseDown function="UIPanelButton_OnMouseDown" />
+				<ns0:OnMouseUp function="UIPanelButton_OnMouseUp" />
+				<ns0:OnShow function="UIPanelButton_OnShow" />
+				<ns0:OnDisable function="UIPanelButton_OnDisable" />
+				<ns0:OnEnable function="UIPanelButton_OnEnable" />
+			</ns0:Scripts>
+			<ns0:ButtonText name="$parentText" parentKey="Text" />
+			<ns0:NormalFont style="GameFontNormal" />
+			<ns0:HighlightFont style="GameFontHighlight" />
+			<ns0:DisabledFont style="GameFontDisable" />
+			<ns0:HighlightTexture inherits="UIPanelButtonHighlightTexture" />
+		</ns0:Button>
+		
 === UISpecialFrames ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 UISpecialFrames = {

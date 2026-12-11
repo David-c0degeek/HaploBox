@@ -429,3 +429,48 @@ test("the trainer loading in combat: skinned after combat, unless its group was 
 	eq(made[again], nil, "nothing of ours")
 	ClassTrainerFrame, W.addonsLoaded = nil, nil
 end)
+
+-- a large side tab (LargeSideTabButtonTemplate), shown selected or not
+local function sideTab(selected)
+	local t = plain(CreateFrame("Frame"))
+	t.Background, t.SelectedTexture = region(), region()
+	t.SelectedTexture.IsShown = function() return selected end
+	return t
+end
+
+test("the inspect and item windows group: off by default, each window on its addon's load", function()
+	on()
+	eq(HB.db.windowLookCharacter, false, "off by default")
+	local inspect, sockets, upgrade = panel("InspectFrame"), panel("ItemSocketingFrame"), panel("ItemUpgradeFrame")
+	inspect.ModeTabs = CreateFrame("Frame")
+	inspect.ModeTabs.CharacterTab = sideTab(true)
+	sockets.SocketingContainer = CreateFrame("Frame")
+	sockets.SocketingContainer.ApplySocketsButton = panelButton()
+	upgrade.ItemInfo = CreateFrame("Frame")
+	upgrade.ItemInfo.Dropdown = plain(CreateFrame("Button"))
+	upgrade.ItemInfo.Dropdown.Background = region()
+	W.addonsLoaded = { Blizzard_InspectUI = true, Blizzard_ItemSocketingUI = true, Blizzard_ItemUpgradeUI = true }
+	fire("ADDON_LOADED", "Blizzard_InspectUI")
+	eq(inspect.Bg.alpha, 1, "group off: the game's look")
+	HB.SetOption("windowLookCharacter", true)
+	eq(inspect.Bg.alpha + sockets.Bg.alpha + upgrade.Bg.alpha, 0, "on: all three skinned")
+	eq(inspect.ModeTabs.CharacterTab.Background.alpha, 0, "inspect's side tabs")
+	eq(sockets.SocketingContainer.ApplySocketsButton.Middle.alpha, 0, "the socketing Apply button")
+	eq(upgrade.ItemInfo.Dropdown.Background.alpha, 0, "the upgrade level drop-down")
+	HB.SetOption("windowLookCharacter", false)
+	eq(inspect.Bg.alpha + inspect.ModeTabs.CharacterTab.Background.alpha, 2, "off: back at once")
+	InspectFrame, ItemSocketingFrame, ItemUpgradeFrame, W.addonsLoaded = nil, nil, nil, nil
+end)
+
+test("inspecting in combat: the inspect window is skinned when combat ends", function()
+	on({ windowLookCharacter = true })
+	local inspect = panel("InspectFrame")
+	W.addonsLoaded = { Blizzard_InspectUI = true }
+	W.combat = true
+	fire("ADDON_LOADED", "Blizzard_InspectUI")
+	eq(inspect.Bg.alpha, 1, "untouched in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(inspect.Bg.alpha, 0, "skinned once combat ends")
+	InspectFrame, W.addonsLoaded = nil, nil
+end)

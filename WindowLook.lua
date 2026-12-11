@@ -111,6 +111,17 @@ local SYSTEM = {
 		dropdowns = { "MouseoverCastKeyDropdown" }, scrollbars = { "ScrollBar" } }),
 }
 -- blizzard: window-look
+local CHARACTER = {
+	-- inspecting someone: its side tabs and View button; the item slots, model and pages stay
+	InspectFrame = panel({ sidetabs = { "ModeTabs.CharacterTab", "ModeTabs.PvPTab", "ModeTabs.GuildTab" },
+		buttons = { "InspectPaperDollFrame.ViewButton" } }),
+	-- gem sockets: its Apply button and scroll bar; the parchment and sockets stay
+	ItemSocketingFrame = panel({ buttons = { "SocketingContainer.ApplySocketsButton" },
+		scrollbars = { "ItemSocketingScrollFrame.ScrollBar" } }),
+	-- item upgrades: its button and level drop-down; the upgrade panels and their effects stay
+	ItemUpgradeFrame = panel({ buttons = { "UpgradeButton" }, dropdowns = { "ItemInfo.Dropdown" } }),
+}
+-- blizzard: window-look
 local PROFESSIONS = {
 	-- the class trainer; the vendor part's Train all button beside Train is ours already
 	ClassTrainerFrame = panel({ buttons = { "TrainButton" }, dropdowns = { "FilterDropdown" }, scrollbars = { "ScrollBar" } }),
@@ -150,6 +161,11 @@ local GROUPS = {
 		TimeManagerFrame = { spec = SYSTEM.TimeManagerFrame, addon = "Blizzard_TimeManager" },
 		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
 	} },
+	character = { setting = "windowLookCharacter", windows = {
+		InspectFrame = { spec = CHARACTER.InspectFrame, addon = "Blizzard_InspectUI" },
+		ItemSocketingFrame = { spec = CHARACTER.ItemSocketingFrame, addon = "Blizzard_ItemSocketingUI" },
+		ItemUpgradeFrame = { spec = CHARACTER.ItemUpgradeFrame, addon = "Blizzard_ItemUpgradeUI" },
+	} },
 	professions = { setting = "windowLookProfessions", windows = {
 		ClassTrainerFrame = { spec = PROFESSIONS.ClassTrainerFrame, addon = "Blizzard_TrainerUI" },
 	} },
@@ -158,7 +174,7 @@ local GROUPS = {
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
 	defaults = { windowLookQuest = false, windowLookTrade = false, windowLookSocial = false, windowLookSystem = false,
-		windowLookProfessions = false },
+		windowLookProfessions = false, windowLookCharacter = false },
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest windows",
@@ -171,6 +187,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The dressing room, the add-on list, the game menu, the macro window, the clock and the click-binding window." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers",
 				help = "The class trainer." },
+			{ "windowLookCharacter", "toggle", "Window look: inspect and item windows",
+				help = "Inspecting another player, gem socketing and item upgrades." },
 		},
 	},
 })
