@@ -1,25 +1,22 @@
--- The game's quest, gossip and Legacy windows and the quest log in the HaploBox look
--- (WindowSkin.lua). The parchment the game prints quest text on stays: only the window
+-- The game's quest and gossip windows, a quest opened from the log and the Legacy
+-- window in the HaploBox look (WindowSkin.lua). The quest log beside the world map is
+-- left alone: it is part of the map window, skinned only with it. The parchment the game prints quest text on stays: only the window
 -- around it changes. The Legacy window loads when first opened; it is skinned then,
 -- never loaded by us.
 local HB = HaploBox
 
 local M = HB.NewModule("questwindows", { title = "Quest window look", default = false,
-	help = "The quest and gossip dialogs, the quest log and the Legacy window in the HaploBox look." })
+	help = "The quest and gossip dialogs, a quest opened from the quest log and the Legacy window in the HaploBox look. The quest log beside the world map keeps the game's look." })
 
 local PANEL = { art = { "NineSlice", "Bg", "TopTileStreaks" }, extra = { "Inset.NineSlice", "Inset.Bg" },
 	title = "TitleContainer.TitleText" }
--- the quest log beside the world map: only its own edge art, nothing of the map
-local QUEST_LOG = { art = { "QuestsFrame.ScrollFrame.BorderFrame.Border" }, extra = {
-	"QuestsFrame.ScrollFrame.BorderFrame.TopDetail", "QuestsFrame.DetailsFrame.BorderFrame.Border",
-	"QuestsFrame.DetailsFrame.BorderFrame.TopDetail" } }
 -- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate), kept
 local QUEST_POPUP = { art = { "NineSlice", "TopTileStreaks" }, extra = { "Inset.NineSlice", "Inset.Bg" },
 	title = "TitleContainer.TitleText" }
 local LEGACY = { art = { "NineSlice", "Bg", "TopTileStreaks" }, title = "TitleContainer.TitleText" }
 -- blizzard: quest-window-skin
 local WINDOWS = { QuestFrame = PANEL, GossipFrame = PANEL, QuestLogPopupDetailFrame = QUEST_POPUP,
-	QuestMapFrame = QUEST_LOG, LegacySystemFrame = LEGACY }
+	LegacySystemFrame = LEGACY }
 local LEGACY_ADDON = "Blizzard_LegacySystem"
 
 -- blizzard: quest-window-skin

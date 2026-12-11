@@ -406,12 +406,31 @@ end)
 
 test("town pins: a crowded minimap keeps the quest pins first", function()
 	local boxes = {}
-	for i = 1, 45 do boxes[1000 + i] = npc("Inn " .. i, FLAGS.INNKEEPER, nil, 50 + i * 0.01, 50) end
+	for i = 1, 105 do boxes[1000 + i] = npc("Inn " .. i, FLAGS.INNKEEPER, nil, 50 + i * 0.001, 50) end
 	setUp({ npcs = boxes })
 	advance(1)
 	local looks = shown()
-	eq(#HB.Test.QuestPinsShown(), 40, "40 pins")
+	eq(#HB.Test.QuestPinsShown(), 100, "100 pins")
 	eq(looks:find("slay", 1, true) ~= nil, true, "the wolf, farther than every innkeeper, is still shown")
+	finish()
+end)
+
+test("town pins: quest pins floating on the edge never push out a town pin beside the player", function()
+	local spawns = {}
+	for _, y in ipairs({ 10, 14, 90 }) do
+		for x = 0, 100, 2 do spawns[#spawns + 1] = { x, y } end   -- 153 places 800 yards and more off
+	end
+	setUp({ npcs = { [WOLF] = { name = "Young Wolf", spawns = { [12] = spawns } } },
+		db = { questPinFadeFar = false, questPinEdge = true } })
+	advance(1)
+	local inn, wolves = false, 0
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do
+		if p.questPoint.title == "Innkeeper Farley" then inn = true end
+		if p.questPoint.look == "slay" then wolves = wolves + 1 end
+	end
+	eq(#HB.Test.QuestPinsShown(), 100, "the cap")
+	eq(inn, true, "the innkeeper 30 yards off is shown")
+	eq(wolves > 90, true, "the wolves on the edge fill the rest")
 	finish()
 end)
 

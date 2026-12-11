@@ -2252,12 +2252,6 @@
    ],
    "hash": "7982d00ccce5"
   },
-  "QuestMapFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
-   ],
-   "hash": "6727ca87f6c6"
-  },
   "QuestMapFrame_OpenToQuestDetails": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"

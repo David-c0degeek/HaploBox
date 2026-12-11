@@ -25,12 +25,11 @@
    ]
   },
   "quest-window-skin": {
-   "why": "The quest, gossip, quest log and legacy windows are skinned in place, looked up by their global names.",
+   "why": "The quest and gossip windows, a quest opened from the log and the legacy window are skinned in place, looked up by their global names.",
    "symbols": [
     "QuestFrame",
     "GossipFrame",
     "QuestLogPopupDetailFrame",
-    "QuestMapFrame",
     "LegacySystemFrame"
    ]
   },

@@ -135,7 +135,7 @@ local M = HB.NewModule("questpins", {
 
 local T = HB.QuestTargets
 local MM = HB.MinimapMath
-local MAX_PINS = 40
+local MAX_PINS = 100
 local MINIMAP_PIN = 12   -- a minimap pin's size at scale 1
 local EVERY = 0.2   -- seconds between redraws while there are points
 -- the pictures, as Questie's kinds, from the game's own textures; blue: a quest that
@@ -395,8 +395,9 @@ end
 local NEIGHBOUR_YARDS = 500
 
 -- the points of the player's map, and the other maps' near it, on the visible minimap
--- and, floating, beyond its edge: quest points before town services, on the map before
--- on the edge, the nearest first
+-- and, floating, beyond its edge: on the map before on the edge (so a pin beside the
+-- player is never pushed out by ones far off), then quest points before town services,
+-- the nearest first
 function refresh()
 	local used = 0
 	local snap = M.enabled and HB.db.questPinMinimap and any and Minimap and MM.Snapshot()
@@ -427,9 +428,9 @@ function refresh()
 			end
 		end
 		table.sort(near, function(a, b)
+			if a.inside ~= b.inside then return a.inside end
 			local ta, tb = a.p.kind == "town", b.p.kind == "town"
 			if ta ~= tb then return tb end
-			if a.inside ~= b.inside then return a.inside end
 			return a.d < b.d
 		end)
 		local through = HB.MinimapClickThrough and HB.MinimapClickThrough()

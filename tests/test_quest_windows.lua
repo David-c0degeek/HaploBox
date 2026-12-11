@@ -1,5 +1,6 @@
--- Quest windows: the game's quest, gossip, quest log and Legacy windows in our look,
--- with the part's switch, and the Legacy window skinned when the game loads it.
+-- Quest windows: the game's quest, gossip and Legacy windows in our look (the quest log
+-- beside the world map left alone), with the part's switch, and the Legacy window
+-- skinned when the game loads it.
 
 local function region(alpha)
 	local r = CreateFrame("Frame")
@@ -87,17 +88,13 @@ test("on: the quest and gossip windows and a quest opened from the log in our lo
 	eq(QuestLogPopupDetailFrame.Bg.alpha, 1, "the popup's parchment kept")
 end)
 
-test("the quest log: its own edge only, the world map untouched", function()
+test("on: the quest log beside the world map keeps the game's look, the map untouched", function()
 	on()
 	local list = QuestMapFrame.QuestsFrame
-	eq(list.ScrollFrame.BorderFrame.Border.alpha, 0, "its edge")
-	eq(list.ScrollFrame.BorderFrame.TopDetail.alpha, 0, "its edge ornament")
-	eq(list.DetailsFrame.BorderFrame.Border.alpha, 0, "the detail edge")
-	eq(list.ScrollFrame.Background.alpha, 1, "its background kept")
-	eq(list.DetailsFrame.Bg.alpha, 1, "the detail parchment kept")
-	eq(made[QuestMapFrame], 1, "one decoration of its own")
+	eq(list.ScrollFrame.BorderFrame.Border.alpha, 1, "its edge")
+	eq(list.DetailsFrame.BorderFrame.Border.alpha, 1, "the detail edge")
+	eq(made[QuestMapFrame], nil, "no decoration")
 	eq(made[WorldMapFrame], nil, "nothing on the map")
-	eq(WorldMapFrame.ScrollContainer.alpha, 1, "the canvas untouched")
 	eq(WorldMapFrame.hooks, nil, "no hook on the map")
 end)
 

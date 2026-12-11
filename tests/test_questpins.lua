@@ -668,15 +668,15 @@ end)
 
 test("minimap edge: at the cap, pins on the map come before nearer ones on the edge (square corners)", function()
 	local rows = {}
-	for i = 1, 40 do rows[i] = { id = i, givers = { { spawns = giverAt(210, -210) } } } end
-	rows[41] = { id = 41, givers = { { spawns = giverAt(235.7, 0) } } }
+	for i = 1, 100 do rows[i] = { id = i, givers = { { spawns = giverAt(210, -210) } } } end
+	rows[101] = { id = 101, givers = { { spawns = giverAt(235.7, 0) } } }
 	startGivers(rows)
 	GetMinimapShape = function() return "SQUARE" end
 	tick()
 	local edge = false
-	for _, p in ipairs(HB.Test.QuestPinsShown()) do edge = edge or p.questPoint.questID == 41 end
-	eq(#HB.Test.QuestPinsShown(), 40, "the cap")
-	eq(edge, false, "the 40 in the corners, 297 yards off, before the one 236 yards off past the edge")
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do edge = edge or p.questPoint.questID == 101 end
+	eq(#HB.Test.QuestPinsShown(), 100, "the cap")
+	eq(edge, false, "the 100 in the corners, 297 yards off, before the one 236 yards off past the edge")
 	finish()
 end)
 

@@ -4,7 +4,7 @@ Sources: Forever UI source at D:/repos/HaploBox-refs/clones/wow-ui-source-foreve
 
 ## 0. Helper today
 - `HB.WindowSkin.Apply(frame, spec)` (WindowSkin.lua:133): `spec.art` paths all required, `spec.extra` optional, `spec.title` font; path lookup is by dotted parentKey (`find`, :15). Re-paints on OnShow (:81), deco child frame under the window, AnchorSafe (:25). It cannot reach unnamed textures and has no tab/button/scrollbar/dropdown support.
-- QuestWindows.lua:21 skins QuestFrame, GossipFrame, QuestLogPopupDetailFrame, QuestMapFrame (quest log only), LegacySystemFrame (LoD via ADDON_LOADED :39). One module, one switch.
+- QuestWindows.lua:21 skins QuestFrame, GossipFrame, QuestLogPopupDetailFrame, LegacySystemFrame (LoD via ADDON_LOADED :39). One module, one switch.
 - Template facts (Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml): PortraitFrameBaseTemplate :566 = NineSlice + PortraitContainer + TitleContainer.TitleText, **no Bg**; PortraitFrameTexturedBaseTemplate :624 adds Bg + TopTileStreaks; PortraitFrameTemplate :658; PortraitFrameFlatBaseTemplate :645 (Bg is a FlatPanelBackgroundTemplate frame, no streaks); ButtonFrameBaseTemplate :687 (Bg, TopTileStreaks); ButtonFrameTemplate :711 adds Inset (InsetFrameTemplate :389 = Bg + NineSlice); DefaultPanelBaseTemplate :478 / DefaultPanelTemplate :528 / DefaultPanelFlatTemplate :549. So the QuestWindows PANEL spec fits ButtonFrameTemplate and PortraitFrameTemplate as is (Inset parts are `extra`).
 
 ## 1. Inventory (not yet skinned)
@@ -51,7 +51,7 @@ Fit: A = PANEL spec as is; A- = drop/adjust parts (spec only); B = needs helper 
 | ClickBindingFrame | Blizzard_ClickBindingUI/Blizzard_ClickBindingUI.xml:147 | PortraitFrameTemplate | yes | A | HaploBox ClickBind is its own UI. |
 | EditModeManagerFrame | Blizzard_EditMode/Shared/EditModeManager.xml:4 | ResizeLayoutFrame + DialogBorderTranslucentTemplate | no | leave | UnitKit.lua:669 hooks ExitEditMode. |
 | QuickKeybindFrame, ColorPickerFrame, ReportFrame, StaticPopups, ReadyCheck, RolePoll | various | dialogs | no | leave / later | Dialogs, not windows. |
-| WorldMapFrame | Blizzard_WorldMap/Blizzard_WorldMap.xml:67 | WorldMapFrameTemplate, BorderFrame = PortraitFrameTemplateMinimizable (:85) | no | B (path BorderFrame.*) | WorldMap.lua moves/scales; QuestWindows already skins its QuestMapFrame. |
+| WorldMapFrame | Blizzard_WorldMap/Blizzard_WorldMap.xml:67 | WorldMapFrameTemplate, BorderFrame = PortraitFrameTemplateMinimizable (:85) | no | B (path BorderFrame.*) | WorldMap.lua moves/scales. Its quest log (QuestMapFrame) is skinned with it as one window: skinned alone it left a floating box (owner, 2026-12-11), so QuestWindows no longer touches it. |
 
 ## 2. Candidate subjects
 1. **Template windows, spec only** (no helper change): FriendsFrame, ChannelFrame, RaidParentFrame, MailFrame + OpenMailFrame, MerchantFrame, TradeFrame, PetitionFrame, GuildRegistrarFrame, TabardFrame, ItemTextFrame, DressUpFrame, AddonList, PetStableFrame, BankFrame (when Bags off), PVEFrame. A shared PANEL spec moves from QuestWindows into one place.

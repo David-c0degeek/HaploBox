@@ -1,10 +1,10 @@
 # 04 - Windows With Their Own Spec
 
 ## Goal
-Windows the shared spec does not fit as is: LootFrame and SettingsPanel and HelpFrame (no streaks or inset; Bg is a frame), the world map's border (BorderFrame paths), CharacterFrame (NineSlice only, art in unnamed textures).
+Windows the shared spec does not fit as is: LootFrame and SettingsPanel and HelpFrame (no streaks or inset; Bg is a frame), the world map's border (BorderFrame paths) together with its quest log (QuestMapFrame, one window with the map: skinned alone it left a floating box, owner 2026-12-11), CharacterFrame (NineSlice only, art in unnamed textures).
 
 ## Integration analysis
-Seeds (research §1, §2, §3): LootFrame is an Edit Mode system (art only, nothing anchored to its mover; Loot.lua reads LootFrame.selectedSlot); SettingsPanel is taint-sensitive and Options.lua hides it; WorldMap.lua moves and scales the map and QuestWindows already skins its quest log; CharacterFrame's art in unnamed textures needs subject 05's region primitive, so its shell lands here and the rest in 05.
+Seeds (research §1, §2, §3): LootFrame is an Edit Mode system (art only, nothing anchored to its mover; Loot.lua reads LootFrame.selectedSlot); SettingsPanel is taint-sensitive and Options.lua hides it; WorldMap.lua moves and scales the map; its quest log (QuestMapFrame) is skinned here together with the map border, as one window (QuestWindows stopped skinning it alone on 2026-12-11: the log lost its edge while the map's border stayed, leaving a floating box); CharacterFrame's art in unnamed textures needs subject 05's region primitive, so its shell lands here and the rest in 05.
 
 ## Boxes
 - [ ] **04.1** (agent) A spec per window with contracts and tests (all or nothing, put back on refusal).
