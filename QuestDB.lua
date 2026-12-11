@@ -225,15 +225,49 @@ local function friendly(npcID)
 	if ok and (v == "A" or v == "H" or v == "AH") then return v end
 end
 
--- The NPCs of a list not friendly only to the other faction (Questie's rule; not known:
--- kept), as a new list.
-function Q.ForMyFaction(npcs)
+local templates, templatesOf   -- FactionTemplate id -> the player groups hostile to it, and the QuestieDB it came from
+
+-- QuestieDB's faction templates: id -> a mask of the groups hostile to it (2 Alliance,
+-- 4 Horde, 8 monsters); nil when not known
+local function hostileGroups()
+	local lib = library()
+	if lib and templatesOf == lib then return templates end
+	local support = lib and type(lib.Support) == "table" and lib.Support
+	if not (support and type(support.Get) == "function") then return nil end
+	local ok, mod = pcall(support.Get, "QuestieDB")
+	local t = ok and type(mod) == "table" and mod.factionTemplate
+	if type(t) ~= "table" then return nil end
+	for k, v in pairs(t) do
+		if not (whole(k) and (v == 0 or whole(v))) then return nil end
+	end
+	templates, templatesOf = t, lib
+	return t
+end
+
+-- whether an object's faction is hostile to the player group bit given; false when not known
+local function objectHostile(objectID, bit)
+	local reader = record(objectID, ENTITY.object)
+	if not reader then return false end
+	local ok, faction = field(reader, objectID, "factionID")
+	local groups = ok and whole(faction) and faction ~= 0 and hostileGroups()
+	local mask = groups and groups[faction]
+	return type(mask) == "number" and hasBit(mask, bit)
+end
+
+-- The NPCs (kind "npc") or objects ("object") of a list this toon's faction can use, as a
+-- new list: an NPC not friendly only to the other faction (Questie's rule), an object
+-- whose faction is not hostile to this toon's (its faction template); not known: kept.
+function Q.ForMyFaction(kind, list)
 	local ok, mine = pcall(UnitFactionGroup, "player")
 	mine = ok and HB.Readable(mine, "string")
 	local other = mine == "Alliance" and "H" or mine == "Horde" and "A" or nil
+	local bit = mine == "Alliance" and 2 or mine == "Horde" and 4 or nil
 	local out = {}
-	for _, id in ipairs(npcs) do
-		if not other or friendly(id) ~= other then out[#out + 1] = id end
+	for _, id in ipairs(list) do
+		local keep
+		if kind == "object" then keep = not bit or not objectHostile(id, bit)
+		else keep = not other or friendly(id) ~= other end
+		if keep then out[#out + 1] = id end
 	end
 	return out
 end

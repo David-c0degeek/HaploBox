@@ -112,14 +112,14 @@ end
 -- are). Kinds: innkeeper, flightMaster, banker, auctioneer, repair, stableMaster,
 -- battlemaster, spiritHealer (NPC flags; none before QuestieDB contract 4), mailbox,
 -- meetingStone, classTrainer (this toon's class), professionTrainer, weaponMaster,
--- portalTrainer (a Mage only), ridingTrainer (by name: an English client only; else none). NPCs friendly only to the other faction are left out.
+-- portalTrainer (a Mage only), ridingTrainer (by name: an English client only; else none). NPCs friendly only to the other faction, and objects of a faction hostile to this toon's, are left out.
 function S.Places(kind, whenReady)
 	fresh()
 	if places[kind] then return places[kind] end
 	local Q = HB.QuestDB
 	local from, ids = "npc"
 	if OBJECT[kind] then
-		from, ids = "object", english() and Q.ObjectsNamed(OBJECT[kind]) or {}
+		from, ids = "object", english() and Q.ForMyFaction("object", Q.ObjectsNamed(OBJECT[kind]) or {}) or {}
 	else
 		if not npcs and not walk then startWalk() end
 		if not npcs then
@@ -130,7 +130,7 @@ function S.Places(kind, whenReady)
 			end
 			return nil
 		end
-		ids = Q.ForMyFaction(npcs[kind] or {})
+		ids = Q.ForMyFaction("npc", npcs[kind] or {})
 	end
 	local out = {}
 	for _, id in ipairs(ids) do

@@ -278,7 +278,8 @@ local SPREAD, MOST = 28, 30
 local function giverKey(p) return p.kind .. ":" .. p.id .. ":" .. p.map end
 
 -- every quest QuestieDB knows that this toon can take in the window, with its givers'
--- places: NPCs (friendly ones), objects, and the droppers of a starting item
+-- places: NPCs (friendly ones), objects (not of a faction hostile to this toon's), and the
+-- droppers of a starting item
 local function workOutGivers(style)
 	local Q = HB.QuestDB
 	local out = {}
@@ -293,7 +294,7 @@ local function workOutGivers(style)
 				g = g and levelAllows(b, c, w, g.parentQuest ~= 0 and active[g.parentQuest] == true) and g
 				local by = g and gatesAllow(g, active) and Q.Givers(id)
 				if by then
-					local found = placesFor(Q.ForMyFaction(by.npcs), by.objects, {})
+					local found = placesFor(Q.ForMyFaction("npc", by.npcs), Q.ForMyFaction("object", by.objects), {})
 					for _, item in ipairs(by.items) do
 						local from = Q.ItemSources(item)
 						if from then placesFor(from.npcs or {}, from.objects or {}, found) end

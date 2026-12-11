@@ -587,7 +587,7 @@ function refresh()
 				if sx and onMap(sx, sy, radius) then
 					used = used + 1
 					local p = pin(used)
-					p.marker = m
+					p.marker, p.mapPos = m, { map = m.map, x = m.x, y = m.y }
 					p.icon:SetTexture(ICON[m.kind])
 					p:ClearAllPoints()
 					p:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
@@ -597,7 +597,7 @@ function refresh()
 			end
 		end
 	end
-	for i = used + 1, #pins do pins[i]:Hide() pins[i].marker = nil end
+	for i = used + 1, #pins do pins[i]:Hide() pins[i].marker, pins[i].mapPos = nil, nil end
 	updater:SetShown(#markers > 0)
 end
 
@@ -607,6 +607,7 @@ function HB.Test.NodePinsShown()
 	return out
 end
 HB.Test.NodePinTooltip = pinTooltip
+function HB.Test.NodePinsUpdater() return updater end
 
 local function nodesCommand(rest)
 	if (rest or ""):lower() == "clear" then
@@ -638,7 +639,7 @@ function M:OnEnable()
 	updater:Hide()
 	updater:SetScript("OnUpdate", function(_, dt)
 		elapsed = elapsed + (dt or 0)
-		if elapsed < 0.1 then return end
+		if elapsed < 0.1 then MM.Follow(pins) return end
 		elapsed = 0
 		refresh()
 	end)

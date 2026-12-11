@@ -40,8 +40,9 @@ local function setUp(opts)
 	W.quests = { { title = "Wolves", id = WOLVES } }
 	questieDB({ [WOLVES] = 8 }, nil, { [WOLVES] = { objectives = { { { WOLF } } }, finishedBy = { {} } } }, {
 		Npc = town(opts.npcs),
-		Object = { [100] = { name = "Mailbox", spawns = at(49, 50) }, [101] = { name = "Meeting Stone", spawns = at(48, 50) },
+		Object = opts.objects or { [100] = { name = "Mailbox", spawns = at(49, 50) }, [101] = { name = "Meeting Stone", spawns = at(48, 50) },
 			[102] = { name = "Briefkasten", spawns = at(47, 50) } },
+		factionTemplate = opts.factionTemplate,
 		zones = { base = "return { [12] = 1429, [40] = 1432 }", over = "return {}" },
 		npcFlags = opts.noFlags == nil and FLAGS or nil,
 		contract = opts.contract,
@@ -88,6 +89,28 @@ test("town services: each kind from QuestieDB's NPC flags, friendly ones only", 
 	eq(ids("mailbox") .. "|" .. ids("meetingStone"), "100|101", "objects by their English name")
 	local p = HB.TownServices.Places("innkeeper")[1]
 	eq(p.map .. " " .. p.x .. " " .. p.name .. " " .. p.kind, "1429 0.51 Innkeeper Farley npc", "a place")
+	finish()
+end)
+
+test("town services: a mailbox of the other faction is left out; neutral, unknown and friendly ones stay", function()
+	setUp({
+		objects = {
+			[100] = { name = "Mailbox", spawns = at(49, 50), factionID = 29 },   -- Horde town: hostile to Alliance
+			[103] = { name = "Mailbox", spawns = at(49, 51), factionID = 55 },   -- Alliance town: hostile to Horde
+			[104] = { name = "Mailbox", spawns = at(49, 52), factionID = 0 },
+			[105] = { name = "Mailbox", spawns = at(49, 53), factionID = 999 },  -- a template not in the table
+			[106] = { name = "Mailbox", spawns = at(49, 54) },
+			[107] = { name = "Mailbox", spawns = at(49, 55), factionID = 7 },    -- hostile to no one
+		},
+		factionTemplate = { [29] = 2, [55] = 4, [7] = 0 },
+	})
+	eq(ids("mailbox"), "103,104,105,106,107", "the Horde mailbox is gone for an Alliance toon")
+	finish()
+end)
+
+test("town services: without QuestieDB's faction templates every mailbox stays", function()
+	setUp({ objects = { [100] = { name = "Mailbox", spawns = at(49, 50), factionID = 29 } } })
+	eq(ids("mailbox"), "100", "kept: not known")
 	finish()
 end)
 
@@ -266,6 +289,44 @@ test("town pins: the tooltip names the NPC and its service", function()
 			eq(GameTooltip.lines[1], "  Innkeeper", "the service")
 		end
 	end
+	finish()
+end)
+
+test("town pins: between redraws a minimap pin moves with the player every frame", function()
+	setUp({ db = { questPinFadeFar = false, questPinEdge = false } })
+	local u = HB.Test.QuestPinsUpdater()
+	u.scripts.OnUpdate(u, 1)
+	local function farley()
+		for _, p in ipairs(HB.Test.QuestPinsShown()) do
+			if p.questPoint.title == "Innkeeper Farley" then return p end
+		end
+	end
+	local inn = farley()
+	local x0 = inn.point[4]
+	W.map.x = 0.505   -- 15 yards east: the inn is 15 yards nearer
+	u.scripts.OnUpdate(u, 0.01)
+	near(inn.point[4], x0 / 2, "moved half way in one frame, before the next redraw")
+	GameTooltip:SetOwner(inn, "ANCHOR_RIGHT")
+	GameTooltip:Show()
+	W.map.x = 0.4     -- the inn 330 yards east, past the minimap's edge
+	u.scripts.OnUpdate(u, 0.01)
+	eq(inn:IsShown(), false, "off the map with no edge pins: hidden until the next redraw")
+	eq(GameTooltip:IsShown(), false, "its tooltip with it")
+	finish()
+end)
+
+test("town pins: with edge pins on, one leaving the minimap between redraws sits on its edge", function()
+	setUp({ db = { questPinFadeFar = false, questPinEdge = true } })
+	local u = HB.Test.QuestPinsUpdater()
+	u.scripts.OnUpdate(u, 1)
+	local inn
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do
+		if p.questPoint.title == "Innkeeper Farley" then inn = p end
+	end
+	W.map.x = 0.4
+	u.scripts.OnUpdate(u, 0.01)
+	eq(inn:IsShown(), true, "still shown")
+	near(inn.point[4], Minimap:GetWidth() / 2, "on the east edge")
 	finish()
 end)
 

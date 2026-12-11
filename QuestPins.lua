@@ -375,7 +375,8 @@ function refresh()
 				local alpha = fade(math.sqrt(d) * snap.ypp)
 				if alpha >= 0.01 then   -- faded to nothing (100 yards past questPinFadeFrom): not drawn
 					if not inside then sx, sy = MM.Edge(sx, sy, snap.radius) end
-					near[#near + 1] = { p = p, sx = sx, sy = sy, d = d, inside = inside, alpha = alpha }
+					near[#near + 1] = { p = p, sx = sx, sy = sy, d = d, inside = inside, alpha = alpha,
+						at = { map = snap.map, x = x, y = y, edge = HB.db.questPinEdge } }
 				end
 			end
 		end
@@ -400,7 +401,7 @@ function refresh()
 			local n = near[i]
 			used = used + 1
 			local f = pin(used)
-			f.questPoint = n.p
+			f.questPoint, f.mapPos = n.p, n.at
 			paint(f.icon, n.p.look)
 			local k = n.p.kind == "town" and HB.db.questPinMinimapTownScale or HB.db.questPinMinimapScale
 			f:SetSize(MINIMAP_PIN * k, MINIMAP_PIN * k)
@@ -411,7 +412,7 @@ function refresh()
 			f:Show()
 		end
 	end
-	for i = used + 1, #pins do pins[i]:Hide() pins[i].questPoint = nil end
+	for i = used + 1, #pins do pins[i]:Hide() pins[i].questPoint, pins[i].mapPos = nil, nil end
 	-- a tooltip open on a pin is redrawn when the same objective's place changes data, and
 	-- closes when the pin now shows another one or none
 	local owner = GameTooltip and GameTooltip:GetOwner()
@@ -882,7 +883,7 @@ function M:OnEnable()
 		local elapsed = 0
 		updater:SetScript("OnUpdate", function(_, dt)
 			elapsed = elapsed + (dt or 0)
-			if elapsed < EVERY then return end
+			if elapsed < EVERY then MM.Follow(pins) return end
 			elapsed = 0
 			refresh()
 		end)

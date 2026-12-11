@@ -1354,7 +1354,8 @@ function StaticPopup_FindVisible(which) if W.popup == which then return {} end e
 -- quest ID -> { other field = value }. more: Npc, Object, Item = { [id] = { field =
 -- value } }, zones = { base, over } (the area-to-map tables as Lua source); keys: the
 -- quest schema (Meta.QuestMeta.questKeys); races: Enum.raceMaskById; contract: the newest
--- contract it passes (every one by default); every quest in flags is listed by GetAllIds.
+-- contract it passes (every one by default); factionTemplate: Support's faction templates
+-- (id -> hostile group mask); every quest in flags is listed by GetAllIds.
 function questieDB(flags, contractOk, fields, more)
 	more = more or {}
 	local function reader(rows)
@@ -1399,6 +1400,7 @@ function questieDB(flags, contractOk, fields, more)
 		Npc = reader(more.Npc or {}), Object = reader(more.Object or {}), Item = reader(more.Item or {}),
 		Support = { Get = function(name)
 			if name == "ZoneDB" then return { private = { areaIdToUiMapId = zones.base, areaIdToUiMapIdOverride = zones.over } } end
+			if name == "QuestieDB" then return { factionTemplate = more.factionTemplate } end
 		end },
 	}
 end

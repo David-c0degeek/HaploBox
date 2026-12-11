@@ -351,6 +351,20 @@ test("the leader's pins fill a square minimap's corners, not a round one's", fun
 	GetMinimapShape = nil
 end)
 
+test("between redraws a gathering pin moves with the leader every frame, and hides off the map", function()
+	asLeader()
+	addon("Elya", N("h", 5050, 5000, "h", 0, "Peacebloom"), "WHISPER")
+	local pin = HB.Test.NodePinsShown()[1]
+	local x0 = pin.point[4]
+	local u = HB.Test.NodePinsUpdater()
+	W.map.x = W.map.x + 0.0025
+	u.scripts.OnUpdate(u, 0.01)
+	near(pin.point[4], x0 / 2, "moved half way in one frame")
+	W.map.x = W.map.x - 0.1   -- 315 yards east of the leader
+	u.scripts.OnUpdate(u, 0.01)
+	eq(pin:IsShown(), false, "off the minimap: hidden until the next redraw")
+end)
+
 test("a marker out of minimap range is not drawn", function()
 	asLeader()
 	addon("Elya", N("h", 6000, 5000, "h", 0, "Peacebloom"), "WHISPER")  -- 300 yards east

@@ -114,5 +114,32 @@ local function toEdge(sx, sy, half)
 	return sx * half / reach, sy * half / reach
 end
 
+-- Every frame between a part's redraws: each shown pin that has mapPos = { map, x, y,
+-- edge } moves to where that spot is now. Off the visible map it goes on the edge when
+-- edge is set, else it hides (and so does its tooltip); a pin of another map than the
+-- player's stays as it is until the part's next redraw.
+local function follow(pins)
+	local snap
+	for _, f in ipairs(pins) do
+		local at = f.mapPos
+		if at and f:IsShown() then
+			snap = snap or snapshot()
+			if not snap then return end
+			local sx, sy = mapToOffset(at.map, at.x, at.y, snap)
+			if sx then
+				local inside = onMap(sx, sy, snap.radius)
+				if inside or at.edge then
+					if not inside then sx, sy = toEdge(sx, sy, snap.radius) end
+					f:ClearAllPoints()
+					f:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
+				else
+					f:Hide()
+					if GameTooltip and GameTooltip:GetOwner() == f then GameTooltip:Hide() end
+				end
+			end
+		end
+	end
+end
+
 HB.MinimapMath = { PlayerPos = playerPos, Snapshot = snapshot, ToOffset = mapToOffset, ToMap = offsetToMap, Inside = onMap,
-	Edge = toEdge }
+	Edge = toEdge, Follow = follow }
