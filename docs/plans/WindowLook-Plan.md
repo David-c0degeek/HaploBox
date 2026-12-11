@@ -154,7 +154,7 @@ Rollback: every group is its own switch; switching it off and /reload gives the 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/windowlook/00-tooling-research-and-readiness.md` | DONE 2026-12-11: research, owner answers (D002) baked into the subjects; verdict CLOSE | agent: 8; product-owner: 2 | yes |
-| [ ] | 01 | `docs/plans/windowlook/01-window-look-part.md` | IN PROGRESS: pre-mortem done (01.1) | agent: 3; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/windowlook/01-window-look-part.md` | IN PROGRESS: 01.1-01.3 done; owner check 01.4 open | agent: 3; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/windowlook/02-template-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/windowlook/03-load-on-demand-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/windowlook/04-spec-variants.md` | TODO | agent: 2; product-owner: 1 | yes |

@@ -60,6 +60,25 @@ end
 
 local onShow
 
+-- While combat lasts, a window that says it is protected, or will not say, is not touched:
+-- our decoration on it or its art faded then would be refused or taint its secure code.
+local function locked(frame)
+	if not InCombatLockdown() then return false end
+	return HB.Readable(HB.Call(frame.IsProtected, frame), "boolean") ~= false
+end
+
+-- may this spec paint now: its owner's spec.allowed (a group switched off, another skin
+-- addon) says no, or the window waits for the end of combat (then this asks again)
+local function mayPaint(frame, own, retry)
+	local allowed = own.spec.allowed
+	if allowed and not allowed() then return false end
+	if locked(frame) then
+		HB.AfterCombat(frame, retry)
+		return false
+	end
+	return true
+end
+
 -- Reads everything again (the game may have replaced its art or made the window secret
 -- since), then skins; on any refusal the window keeps the game's look.
 local function paint(frame, own)
@@ -119,7 +138,7 @@ end
 -- a show after the game painted its art again: put ours back from scratch
 function onShow(frame)
 	local own = skins[frame]
-	if own and own.on then
+	if own and own.on and mayPaint(frame, own, function() onShow(frame) end) then
 		restore(own)
 		paint(frame, own)
 	end
@@ -128,8 +147,11 @@ end
 -- spec.art: the game's art to fade, every one required (dotted keys: "Inset.Bg")
 -- spec.extra: art faded when it is there
 -- spec.title: the title font string, in our font when there and readable
+-- spec.allowed: asked before anything is painted, now, on a repaint or after combat;
+-- false leaves the window as it is
 -- Returns true when the window is in our look. Again on a skinned window: everything
--- read and painted again (new colours after a style change).
+-- read and painted again (new colours after a style change). A protected window in combat
+-- is skinned when combat ends (false until then).
 function WS.Apply(frame, spec)
 	if type(frame) ~= "table" then return false end
 	local own = skins[frame]
@@ -138,6 +160,7 @@ function WS.Apply(frame, spec)
 		skins[frame] = own
 	end
 	own.spec = spec
+	if not mayPaint(frame, own, function() WS.Apply(frame, spec) end) then return false end
 	if own.on then restore(own) end
 	return paint(frame, own)
 end

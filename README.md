@@ -243,7 +243,7 @@ HaploBox's frames use one style: the Fira Sans font, a teal accent for headers, 
 
 With the **Tooltip look** part on (the default), the game's tooltips get the same look: a dark flat background, a thin edge, HaploBox's font and player names in their class colour; the close X of a linked item's tooltip takes the HaploBox look too (the game's button underneath still does the closing). It only changes how tooltips look; switch it off on its page or under **Settings > Parts on or off** to get the game's tooltips back after `/reload`.
 
-With the **Quest window look** part on (off by default), the quest and gossip dialogs, a quest opened from the quest log and the Legacy window get a HaploBox background, edge and title font. The quest log beside the world map keeps the game's look: it is part of the map window. The parchment the quest text sits on stays, and nothing about the windows moves or works differently. A window the game changed in a way HaploBox does not recognise keeps the game's look.
+With the **Window look** part on (off by default), game windows get a HaploBox background, edge and title font, in groups, each with its own switch (off by default; a switch takes effect at /reload). **Quest windows**: the quest and gossip dialogs, a quest opened from the quest log and the Legacy window; the quest log beside the world map keeps the game's look (it is part of the map window), and the parchment the quest text sits on stays. Nothing about the windows moves or works differently. A window the game changed in a way HaploBox does not recognise keeps the game's look. A window the game protects is skinned only out of combat, and one whose game addon loads in combat is skinned when the fight ends. While another addon that skins the same windows is loaded (EllesmereUI's Blizzard skin), that group keeps the game's look and HaploBox says so once in chat.
 
 ## Profiles: one look per role
 
@@ -308,7 +308,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Bars, keys and macros between toons | `/hb loadout` (or the button on its settings page): a window that exports this toon's action bars, key bindings and macros as one line of text and imports one, with a switch per bar, the keys and each macro pool; every import keeps a backup and **Undo last import** (or `/hb loadout undo`) puts it back. **Send** sends the same to one team member in the group, who is asked in a popup first (and can turn that off). Spells the toon does not know are reported, not placed | off |
 | Profile sharing | send profiles and frame layouts to the team's other accounts, with a popup and undo; `/hb profile send`, `/hb layout send` | on |
 | Tooltip look | the game's tooltips in HaploBox's style | on |
-| Quest window look | the quest and gossip dialogs, a quest opened from the log and the Legacy window in HaploBox's style | off |
+| Window look | game windows in HaploBox's style, by group (quest windows today), each group on its own switch | off |
 
 Team, leader, roles, follow state, invites, role checks, sounds, the look of HaploBox's own frames and the settings window are the core and are always on.
 

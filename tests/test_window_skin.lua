@@ -57,6 +57,61 @@ test("a window is skinned once: its art faded, our title font, nothing moved or 
 	eq(newKeys(f), "", "no field written on the window")
 end)
 
+test("a protected window in combat is left alone until combat ends, then skinned once", function()
+	login({})
+	local f = window()
+	f.IsProtected = function() return true end
+	f.keysBefore.IsProtected = true
+	W.combat = true
+	eq(WS.Apply(f, SPEC), false, "waits")
+	eq(f.NineSlice.alpha, 1, "its art untouched")
+	eq(f.hooks, nil, "no hook yet")
+	eq(newKeys(f), "", "nothing written")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.NineSlice.alpha, 0, "skinned when combat ends")
+	eq(#f.hooks.OnShow, 1, "one show hook")
+	-- shown again in combat after the game painted its art again: repainted after combat
+	f.NineSlice.alpha = 1
+	W.combat = true
+	for _, fn in ipairs(f.hooks.OnShow) do fn(f) end
+	eq(f.NineSlice.alpha, 1, "not repainted in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.NineSlice.alpha, 0, "repainted after combat")
+end)
+
+test("a window that will not say whether it is protected counts as protected in combat; an unprotected one is skinned at once", function()
+	login({})
+	local f = window()
+	f.IsProtected = function() error("no") end
+	W.combat = true
+	eq(WS.Apply(f, SPEC), false, "unreadable: waits")
+	local g = window()
+	eq(WS.Apply(g, SPEC), true, "not protected: skinned in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.NineSlice.alpha, 0, "the first skinned after combat")
+end)
+
+test("a spec that says no, now or when combat ends, leaves the window as it is", function()
+	login({})
+	local yes = false
+	local spec = { art = SPEC.art, extra = SPEC.extra, title = SPEC.title, allowed = function() return yes end }
+	local f = window()
+	eq(WS.Apply(f, spec), false, "not allowed")
+	eq(f.NineSlice.alpha, 1, "untouched")
+	yes = true
+	f.IsProtected = function() return true end
+	W.combat = true
+	WS.Apply(f, spec)
+	yes = false
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.NineSlice.alpha, 1, "still untouched: asked again when combat ended")
+	eq(f.hooks, nil, "no hook")
+end)
+
 -- the window turns secret and is shown: everything goes back to the game's look
 local function turnSecret(f)
 	f.HasAnySecretAspect = function() return true end
