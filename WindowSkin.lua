@@ -8,8 +8,8 @@ local HB = HaploBox
 local WS = {}
 HB.WindowSkin = WS
 
--- frame -> { spec, deco, faded = { region = alpha }, title, font, hooked, on,
---   controls = { control -> { kind, ctl, deco, faded, hooks = { script = true }, on, hot, sel, watching,
+-- frame -> { spec, deco, faded = { region = alpha }, title, font, hooked, on, watching,
+--   controls = { control -> { kind, ctl, deco, faded, on, hot, sel, watching,
 --     lines, x = lines once both are set } } }
 local skins = setmetatable({}, { __mode = "k" })
 
@@ -44,6 +44,21 @@ local function control(frame, path)
 	return global
 end
 
+-- the active members of a frame pool a spec names, read in one guarded walk: none when
+-- anything in it fails
+local function members(frame, path)
+	local pool = control(frame, path)
+	local out = {}
+	local ok = pcall(function()
+		local called, iter, state, init = HB.PCall(HB.ReadField(pool, "EnumerateActive", "function"), pool)
+		if not called then error("unreadable") end
+		for member in iter, state, init do
+			if HB.Readable(member, "table") then out[#out + 1] = member end
+		end
+	end)
+	return ok and out or {}
+end
+
 -- the controls a spec names that are there: { { control, kind } }
 local function controlsOf(frame, spec)
 	local out = {}
@@ -69,6 +84,9 @@ local function controlsOf(frame, spec)
 		local thumb = HB.ReadField(track, "Thumb", "table")
 		if track then out[#out + 1] = { track, "track" } end
 		if thumb then out[#out + 1] = { thumb, "thumb" } end
+	end
+	for _, path in ipairs(spec.pools or {}) do
+		for _, member in ipairs(members(frame, path)) do out[#out + 1] = { member, "button" } end
 	end
 	return out
 end
@@ -124,6 +142,7 @@ local function fade(own, art)
 end
 
 local onShow
+local POOL_TICK = 0.25   -- seconds between looks for new pool members
 
 local function protected(f)
 	return HB.Readable(HB.Call(f.IsProtected, f), "boolean") ~= false
@@ -182,10 +201,13 @@ end
 -- missing); ours: a fill (bg) and edge in these colours, hover: what turns accent under the
 -- mouse (the edge or the fill), x: a thin X on it (the close button)
 local KINDS = {
-	-- a panel button: its three pieces and its highlight
+	-- a panel button (UIPanelButtonTemplate: Middle) or a red three-slice one
+	-- (ThreeSliceButtonTemplate: Center): its three pieces and its highlight
 	button = { bg = "footer", edge = "unknown", hover = "edge", art = function(ctl)
 		local art = {}
-		if not pieces(ctl, { "Left", "Middle", "Right" }, art) then return nil end
+		if not pieces(ctl, { "Left", "Right" }, art) then return nil end
+		local middle = HB.ReadField(ctl, "Middle", "table") and "Middle" or "Center"
+		if not pieces(ctl, { middle }, art) then return nil end
 		optional(HB.Call(ctl.GetHighlightTexture, ctl), art)
 		return art
 	end },
@@ -249,16 +271,6 @@ local function paintControl(own, ctl, kind)
 	local def = KINDS[kind]
 	local art = def.art(ctl)
 	if not art or not WS.AnchorSafe(ctl) then return end
-	c.hooks = c.hooks or {}
-	for script, hot in pairs(def.hover and { OnEnter = true, OnLeave = false } or {}) do
-		if not c.hooks[script] then
-			local function hover(self)
-				if c.on and not (InCombatLockdown() and protected(self)) then edge(c, hot) end
-			end
-			if not pcall(ctl.HookScript, ctl, script, hover) then return end
-			c.hooks[script] = true
-		end
-	end
 	if not c.deco then
 		local ok, deco = pcall(CreateFrame, "Frame", nil, ctl)
 		if not ok or type(deco) ~= "table" or not pcall(deco.Hide, deco) then return end
@@ -269,12 +281,16 @@ local function paintControl(own, ctl, kind)
 		deco:SetAllPoints(ctl)
 		deco:SetFrameLevel(math.max(0, (ctl:GetFrameLevel() or 1) - 1))
 		HB.Style.Border(deco, def.bg, def.edge, nil, function() return WS.AnchorSafe(ctl) end)
-		if def.selected and not c.watching then
-			-- the game's selection, seen on our own frame: recoloured when it changes
+		if (def.hover or def.selected) and not c.watching then
+			-- the mouse on it and the game's selection, seen from our own frame (no hook on
+			-- the control, whose scripts the game may replace): recoloured when either
+			-- changes; an unreadable one keeps its last state
 			deco:SetScript("OnUpdate", function()
 				if not c.on or (InCombatLockdown() and protected(ctl)) then return end
-				local sel = def.selected(ctl)
-				if sel ~= nil and sel ~= c.sel then edge(c, c.hot) end
+				local over = def.hover and HB.Readable(HB.Call(ctl.IsMouseOver, ctl), "boolean")
+				if over == nil then over = c.hot or false end
+				local sel = def.selected and def.selected(ctl)
+				if over ~= (c.hot or false) or (sel ~= nil and sel ~= c.sel) then edge(c, over) end
 			end)
 			c.watching = true
 		end
@@ -337,6 +353,24 @@ local function paint(frame, own)
 		deco:SetAllPoints(frame)
 		deco:SetFrameLevel(math.max(0, (frame:GetFrameLevel() or 1) - 1))
 		HB.Style.Border(deco, "bg", "border", nil, function() return WS.AnchorSafe(frame) end)
+		if spec.pools and not own.watching then
+			-- a pool member the game acquires while the window stays open: painted on the
+			-- next tick, the members already ours left as they are
+			local wait = 0
+			deco:SetScript("OnUpdate", function(_, elapsed)
+				wait = wait - (elapsed or 0)
+				if wait > 0 then return end
+				wait = POOL_TICK
+				if not own.on or locked(frame, own) then return end
+				for _, path in ipairs(own.spec.pools or {}) do
+					for _, member in ipairs(members(frame, path)) do
+						local c = own.controls[member]
+						if not (c and c.on) then paintControl(own, member, "button") end
+					end
+				end
+			end)
+			own.watching = true
+		end
 	end)
 	if not placed then
 		pcall(deco.Hide, deco)
@@ -375,8 +409,11 @@ end
 -- spec.art: the game's art to fade, every one required (dotted keys: "Inset.Bg")
 -- spec.extra: art faded when it is there
 -- spec.title: the title font string, in our font when there and readable
--- spec.buttons: the window's panel buttons (UIPanelButtonTemplate), each a key path from
--- the window or a global frame name; spec.close: its close button (UIPanelCloseButton).
+-- spec.buttons: the window's panel buttons (UIPanelButtonTemplate or a red three-slice
+-- one), each a key path from the window or a global frame name; spec.close: its close
+-- button (UIPanelCloseButton); spec.tabs: panel tabs, one or a list of them; spec.scrollbars:
+-- minimal scroll bars; spec.pools: frame pools whose active members are buttons, the ones
+-- acquired while the window shows painted within POOL_TICK.
 -- Each control is skinned or left whole on its own, and put back with the window.
 -- spec.allowed: asked before anything is painted, now, on a repaint or after combat;
 -- false leaves the window as it is

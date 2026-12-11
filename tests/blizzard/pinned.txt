@@ -563,6 +563,21 @@ function BankItemButtonBagMixin:OnClickInternal()
 		C_Container.PickupContainerItem(bagID, slotID);
 	end
 end
+=== BigRedThreeSliceButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BigRedThreeSliceButtonTemplate" inherits="ThreeSliceButtonTemplate" mixin="UIButtonFitToTextBehaviorMixin" virtual="true">
+		<ns0:Size x="441" y="128" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="fitTextCanWidthDecrease" value="false" type="boolean" />
+			<ns0:KeyValue key="fitTextWidthPadding" value="30" type="number" />
+		</ns0:KeyValues>
+		<ns0:KeyValues>
+			<ns0:KeyValue key="atlasName" value="128-RedButton" type="string" />
+		</ns0:KeyValues>
+		<ns0:PushedTextOffset x="-2" y="-1" />
+	</ns0:Button>
+
+	
 === BuffFrame ===
 -- Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BuffFrame" inherits="BaseAuraFrameTemplate" mixin="BuffFrameMixin" roleset="buffs">
@@ -2154,6 +2169,71 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 	
 === DeleteCursorItem ===
 {HasRestrictions=true,Name="DeleteCursorItem",Type="Function"}
+=== DialogBorderTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DialogBorderTemplate" inherits="DialogBorderNoCenterTemplate" virtual="true">
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
+				
+				<ns0:Texture parentKey="Bg" file="Interface\DialogFrame\UI-DialogBox-Background" horizTile="true" vertTile="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-7" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-7" y="7" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
+	
+=== DialogHeaderTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DialogHeaderTemplate" mixin="DialogHeaderMixin" virtual="true">
+		<ns0:Size x="200" y="39" />
+		<ns0:KeyValues>
+			
+			<ns0:KeyValue key="headerTextPadding" value="64" type="number" />
+
+			
+			
+		</ns0:KeyValues>
+		<ns0:Anchors>
+			<ns0:Anchor point="TOP" y="11" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="LeftBG" atlas="UI-Frame-DiamondMetal-Header-CornerLeft" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Size x="32" y="39" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="RightBG" atlas="UI-Frame-DiamondMetal-Header-CornerRight" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Size x="32" y="39" />
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="CenterBG" atlas="_UI-Frame-DiamondMetal-Header-Tile" horizTile="true" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftBG" relativePoint="TOPRIGHT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.RightBG" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:FontString parentKey="Text" inherits="GameFontNormal">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" y="-13" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
+	
 === Disable ===
 {Arguments={},Name="Disable",Type="Function"}
 === DressUpFrame ===
@@ -3889,7 +3969,49 @@ function FindBaseSpellByID(spellID)
 	
 === GameMenuFrame ===
 -- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.xml
-<Frame enableMouse="true" frameStrata="DIALOG" hidden="true" inherits="MainMenuFrameTemplate, CallbackRegistrantTemplate" mixin="GameMenuFrameMixin, FocusFramesInterfaceMixin" name="GameMenuFrame" parent="UIParent" toplevel="true">
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameMenuFrame" mixin="GameMenuFrameMixin, FocusFramesInterfaceMixin" inherits="MainMenuFrameTemplate, CallbackRegistrantTemplate" toplevel="true" frameStrata="DIALOG" enableMouse="true" hidden="true" parent="UIParent">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="buttonTemplate" value="GameMenuFrameButtonTemplate" type="string" />
+			<ns0:KeyValue key="dialogHeaderFont" value="GameFontNormalMed1" type="string" />
+			<ns0:KeyValue key="layoutType" value="DialogFrameWithHeaderTemplate" type="string" />
+		</ns0:KeyValues>
+		<ns0:Anchors>
+			<ns0:Anchor point="CENTER" />
+		</ns0:Anchors>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+		<ns0:Frames>
+			<ns0:Frame parentKey="NewOptionsFrame" inherits="NewFeatureLabelTemplate" scale="0.8">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="NewExternalEventFrame" inherits="NewFeatureLabelTemplate" scale="0.8">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="EditModeNotification" frameLevel="100" hidden="true">
+				<ns0:Size x="21" y="21" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture atlas="UI-HUD-MicroMenu-Communities-Icon-Notification" setAllPoints="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="FrameGlow" inherits="FrameGlowTemplate" hidden="true" frameLevel="505" />
+			<ns0:Frame parentKey="LeftJumpHint" inherits="FrameLeftJumpHintTemplate" hidden="true" frameStrata="DIALOG" frameLevel="515" />
+			<ns0:Frame parentKey="RightJumpHint" inherits="FrameRightJumpHintTemplate" hidden="true" frameStrata="DIALOG" frameLevel="515" />
+			<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameStrata="DIALOG" frameLevel="515" />
+		</ns0:Frames>
+	</ns0:Frame>
 === GameRulesUtil.IsPlayerAtEffectiveMaxLevel ===
 -- Interface/AddOns/Blizzard_SharedXML/GameRulesUtil.lua
 function GameRulesUtil.IsPlayerAtEffectiveMaxLevel()
@@ -5772,6 +5894,62 @@ function MainActionBarMixin:DetachFromFrame(frame)
 		end
 	end
 end
+=== MainMenuFrameButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/Frame/MainMenuFrameTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MainMenuFrameButtonTemplate" inherits="BigRedThreeSliceButtonTemplate" virtual="true">
+		<ns0:Size x="200" y="36" />
+		<ns0:NormalFont style="GameFontHighlightLarge" />
+		<ns0:HighlightFont style="GameFontHighlightLarge" />
+		<ns0:DisabledFont style="GameFontDisableLarge" />
+	</ns0:Button>
+
+	
+=== MainMenuFrameMixin:OnLoad ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Frame/MainMenuFrameTemplates.lua
+function MainMenuFrameMixin:OnLoad()
+	if self.dialogHeaderFont then
+		self.Header:SetHeaderFont(self.dialogHeaderFont);
+	end
+
+	self.buttonPool = CreateFramePool("BUTTON", self, self.buttonTemplate, HideAndClearAnchorsAndLayoutIndex);
+	self:Reset();
+end
+=== MainMenuFrameTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/Frame/MainMenuFrameTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MainMenuFrameTemplate" mixin="MainMenuFrameMixin" inherits="VerticalLayoutFrame" toplevel="true" frameStrata="DIALOG" enableMouse="true" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="buttonTemplate" value="MainMenuFrameButtonTemplate" type="string" />
+
+			<ns0:KeyValue key="topPadding" value="48" type="number" />
+			<ns0:KeyValue key="bottomPadding" value="34" type="number" />
+			<ns0:KeyValue key="leftPadding" value="28" type="number" />
+			<ns0:KeyValue key="rightPadding" value="28" type="number" />
+			<ns0:KeyValue key="spacing" value="0" type="number" />
+
+			
+		</ns0:KeyValues>
+		<ns0:Size x="260" y="1" />
+		<ns0:Frames>
+			<ns0:Frame parentKey="Border" inherits="DialogBorderTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Header" inherits="DialogHeaderTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+					<ns0:KeyValue key="textString" value="MAINMENU_BUTTON" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="11" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+	
 === MainMenuMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MainMenuMicroButton" inherits="MainMenuBarMicroButton" mixin="MainMenuMicroButtonMixin">
@@ -12873,6 +13051,11 @@ function SecureHandlerWrapScript(frame, script, header, preBody, postBody)
 	LOCAL_API_Frame:SetAttribute("_apipostbody", postBody);
 	LOCAL_API_Frame:SetAttribute("_wrap", script);
 end
+=== SecureObjectPoolMixin:EnumerateActive ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/Pools.lua
+function SecureObjectPoolMixin:EnumerateActive()
+	return self.activeObjects:Enumerate();
+end
 === SecureUnitButtonTemplate ===
 -- Interface/AddOns/Blizzard_FrameXML/SecureTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecureUnitButtonTemplate" inherits="SecureFrameTemplate" virtual="true">
@@ -13274,6 +13457,307 @@ end
 			<ns0:OnLoad method="SmallActionButtonMixin_OnLoad" />
 		</ns0:Scripts>
 	</ns0:CheckButton>
+=== SocialUIActionButtonTemplate ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIActionButtonTemplate" inherits="UserScaledButtonFitToTextTemplate, SharedButtonTemplate" mixin="SocialUIActionButtonMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="buttonArtKit" value="128-RedButton" type="string" />
+
+			<ns0:KeyValue key="baseWidth" value="70" type="number" />
+			<ns0:KeyValue key="baseHeight" value="30" type="number" />
+			<ns0:KeyValue key="baseButtonTextInset" value="15" type="number" />
+		</ns0:KeyValues>
+		<ns0:NormalFont style="UserScaledFontGameNormal" />
+		<ns0:HighlightFont style="UserScaledFontGameHighlight" />
+		<ns0:DisabledFont style="UserScaledFontGameDisable" />
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnClick method="OnClick" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
+=== SocialUIContactsFrameTemplate ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIContactsFrameTemplate" mixin="SocialUIContactsFrameMixin" virtual="true">
+		<ns0:Frames>
+			<ns0:Frame parentKey="FilterBar" inherits="SocialUIFilterBarTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+					<ns0:Anchor point="TOPRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+
+		<ns0:Layers>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture parentKey="TopDivider" texelSnappingBias="0.0" snapToPixelGrid="false" atlas="perks-divider-short">
+					<ns0:Size x="400" y="3" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.FilterBar" relativePoint="BOTTOMLEFT" x="5" y="-3" />
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.FilterBar" relativePoint="BOTTOMRIGHT" x="-5" y="-3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+
+		<ns0:Frames>
+			<ns0:Frame parentKey="LoadingSpinner" hidden="true" inherits="SpinnerTemplate">
+				<ns0:Size x="60" y="60" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Button parentKey="ActionButton" inherits="SocialUIActionButtonTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="baseWidth" value="160" type="number" />
+					<ns0:KeyValue key="maxWidth" value="400" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativePoint="BOTTOM" y="12" />
+				</ns0:Anchors>
+			</ns0:Button>
+		</ns0:Frames>
+
+		<ns0:Layers>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture parentKey="BottomDivider" texelSnappingBias="0.0" snapToPixelGrid="false" atlas="perks-divider-short">
+					<ns0:Size x="400" y="3" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" relativeKey="$parent.ActionButton" relativePoint="TOP" y="12" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="FriendsDisabledText" inherits="UserScaledFontBody" hidden="true" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopDivider" x="15" y="-25" />
+						<ns0:Anchor point="BOTTOM" relativeKey="$parent.BottomDivider" relativePoint="TOP" y="1" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-23" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+
+		<ns0:Frames>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopDivider" y="-5" />
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.BottomDivider" relativePoint="TOP" y="1" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-23" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-7" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="4" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+		</ns0:Frames>
+	</ns0:Frame>
+
+	
+=== SocialUIFrame ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIFrame" inherits="PortraitFrameTemplate, CallbackRegistrantTemplate" mixin="SocialUIFrameMixin" toplevel="true" enableMouse="true" hidden="true" clampedToScreen="true">
+		<ns0:Size x="410" y="675" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="portraitIcon" value="Interface\FriendsFrame\Battlenet-Portrait" type="string" />
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Frame parentKey="BattleNetBar" inherits="SocialUIBattleNetBarTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" y="-22" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="TopFade" atlas="friends-frame-toptexbg" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.BattleNetBar" relativePoint="BOTTOM" y="5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="BottomFade" atlas="friends-frame-bottomtexbg" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" relativeKey="$parent.Bg" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="BattleNetUnavailableNoticeFrame" inherits="SocialUIBattleNetUnavailableNoticeFrameTemplate" hidden="true">
+				
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="BattleNetBroadcastFrame" inherits="SocialUIBattleNetBroadcastFrameTemplate" hidden="true">
+				
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="IgnoreListFrame" inherits="SocialUIIgnoreListFrameTemplate" hidden="true">
+				
+			</ns0:Frame>
+
+			
+			
+
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== SocialUIFrameMixin:InitializeTabDefinitions ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.lua
+function SocialUIFrameMixin:InitializeTabDefinitions()
+	-- Example tab definition:
+	-- [SocialUITabType.MyFeature] =							-- Add a new SocialUITabType in SocialUISharedConstants.lua
+	-- {
+	--     tabOrder = 1,										-- Tab sort order (ascending)
+	--     tabType = SocialUITabType.MyFeature,					-- The SocialUITabType you created for this tab
+	--     socialSystem = Enum.SocialSystemType.MyFeature,		-- Backend system enum for this feature
+	--     tabName = SOCIAL_UI_MY_FEATURE_TAB_NAME,				-- Global string for the tab tooltip and Social UI window title
+	--     iconAtlas = "friends-icon-tab-myfeature",			-- Atlas for the tab button icon
+	--     iconInactiveAtlas = "friends-icon-tab-myfeature-inactive", -- (Optional) Atlas for the tab button icon when not selected; if omitted, iconAtlas will be used for both states
+	--     contentFrameTemplate = "MyFeatureViewTemplate",		-- XML template to create as the tab's content frame; omit if the frame is defined in XML (but generally they should exist in the feature addon)
+	--     contentFrameParentKey = "MyFeatureList",				-- parentKey name on SocialUIFrame; required if using contentFrameTemplate
+	--     sideWindows =										-- (Optional) Side windows to create alongside this tab; add new entries to SocialUISideWindowType in SocialUISharedConstants.lua
+	--     {
+	--			{ sideWindowType = SocialUISideWindowType.MyFeatureSideWindow, template = "MyFeatureSideWindowTemplate", key = "MyFeatureSideWindow" },
+	--     },
+	--     countGenerator = custom function						-- (Optional) Returns a number to display under the tab button's icon
+	--     helpTipGenerator = custom function					-- (Optional) Returns a helpTipInfo table (or nil) to show on the tab button when the Social UI opens
+	--     IsSupported = SomeNamespace.IsSystemSupported,		-- (Optional static check) Can this feature EVER work in the current game state? (Ex. Glues versus in-game)
+	--     IsAvailable = SomeNamespace.IsSystemEnabled,			-- Dynamic check: If supported in this game state, is the feature actually turned on?
+	--     GetEnabledState = custom function					-- (Optional dynamic check) The feature is turned on, but can you use it right now? This can also return a disabled reason for the tab tooltip
+	-- },
+
+	self.tabDefinitions =
+	{
+		[SocialUITabType.Friends] =
+		{
+			tabOrder = 1,
+			tabType = SocialUITabType.Friends,
+			socialSystem = Enum.SocialSystemType.Friends,
+			tabName = SOCIAL_UI_FRIENDS_TAB_NAME,
+			iconAtlas = "friends-icon-tab-friends",
+			iconInactiveAtlas = "friends-icon-tab-friends-inactive",
+			contentFrameTemplate = "FriendsListSocialViewTemplate",
+			contentFrameParentKey = "FriendsList",
+			IsSupported = C_BattleNet.IsBattleNetFriendsListSupported,
+			IsAvailable = C_BattleNet.IsBattleNetFriendsListEnabled,
+			contentFrameSetupCallback = SocialUIContactsFrameInitializeAADC,
+		},
+		[SocialUITabType.RecentAllies] =
+		{
+			tabOrder = 2,
+			tabType = SocialUITabType.RecentAllies,
+			socialSystem = Enum.SocialSystemType.RecentAllies,
+			tabName = SOCIAL_UI_RECENT_ALLIES_TAB_NAME,
+			iconAtlas = "friends-icon-tab-recentallies",
+			iconInactiveAtlas = "friends-icon-tab-recentallies-inactive",
+			contentFrameTemplate = "RecentAlliesSocialViewTemplate",
+			contentFrameParentKey = "RecentAlliesList",
+			IsSupported = C_RecentAllies.IsSystemSupported,
+			IsAvailable = C_RecentAllies.IsSystemEnabled,
+			contentFrameSetupCallback = SocialUIContactsFrameInitializeAADC,
+		},
+		[SocialUITabType.QuickJoin] =
+		{
+			tabOrder = 3,
+			tabType = SocialUITabType.QuickJoin,
+			socialSystem = Enum.SocialSystemType.QuickJoin,
+			tabName = SOCIAL_UI_QUICK_JOIN_TAB_NAME,
+			iconAtlas = "friends-icon-tab-quickjoin",
+			iconInactiveAtlas = "friends-icon-tab-quickjoin-inactive",
+			contentFrameTemplate = "QuickJoinSocialViewTemplate",
+			contentFrameParentKey = "QuickJoinFrame",
+			countGenerator = function() return #C_SocialQueue.GetAllGroups(); end,
+			helpTipGenerator = function()
+				-- We want at least two groups to show the tutorial.  This avoids more cases where all groups delist.
+				local allowNonJoinable, allowNonQueuedGroups = false, false;
+				local hasEnoughGroupsToTriggerHelpTip = #C_SocialQueue.GetAllGroups(allowNonJoinable, allowNonQueuedGroups) > 1;
+				local hasSeenTutorial = GetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_FRIENDS_LIST_QUICK_JOIN);
+				if hasSeenTutorial or not hasEnoughGroupsToTriggerHelpTip then
+					return nil;
+				end
+
+				return
+				{
+					text = SOCIAL_QUICK_JOIN_TAB_HELP_TIP,
+					buttonStyle = HelpTip.ButtonStyle.Close,
+					cvarBitfield = "closedInfoFrames",
+					bitfieldFlag = LE_FRAME_TUTORIAL_FRIENDS_LIST_QUICK_JOIN,
+					targetPoint = HelpTip.Point.RightEdgeCenter,
+					system = "quickJoinIntroduction",
+				};
+			end,
+			IsSupported = C_SocialQueue.IsSystemSupported,
+			IsAvailable = C_SocialQueue.IsSystemEnabled,
+			contentFrameSetupCallback = SocialUIContactsFrameInitializeAADC,
+		},
+		[SocialUITabType.FriendRequests] =
+		{
+			tabOrder = 4,
+			tabType = SocialUITabType.FriendRequests,
+			socialSystem = Enum.SocialSystemType.Friends,
+			tabName = SOCIAL_UI_FRIEND_REQUESTS_TAB_NAME,
+			iconAtlas = "friends-icon-tab-friendRequest",
+			iconInactiveAtlas = "friends-icon-tab-friendRequest-inactive",
+			contentFrameTemplate = "FriendRequestsListSocialViewTemplate",
+			contentFrameParentKey = "FriendRequestsList",
+			IsSupported = C_BattleNet.IsBattleNetFriendsListSupported,
+			IsAvailable = C_BattleNet.IsBattleNetFriendsListEnabled,
+			contentFrameSetupCallback = SocialUIContactsFrameInitializeAADC,
+		},
+		[SocialUITabType.RecruitAFriend] =
+		{
+			tabOrder = 5,
+			tabType = SocialUITabType.RecruitAFriend,
+			socialSystem = Enum.SocialSystemType.RecruitAFriend,
+			tabName = SOCIAL_UI_RECRUIT_A_FRIEND_TAB_NAME,
+			iconAtlas = "friends-icon-tab-recruitFriends",
+			iconInactiveAtlas = "friends-icon-tab-recruitFriends-inactive",
+			contentFrameTemplate = "RecruitAFriendFrameSocialViewTemplate",
+			contentFrameParentKey = "RecruitAFriendFrame",
+			IsSupported = C_RecruitAFriend.IsSystemSupported,
+			IsAvailable = C_RecruitAFriend.IsSystemEnabled,
+			contentFrameSetupCallback = RecruitAFriendFrameSocialViewInitializeAADC,
+		},
+		[SocialUITabType.RaidList] =
+		{
+			tabOrder = 6,
+			tabType = SocialUITabType.RaidList,
+			socialSystem = Enum.SocialSystemType.RaidList,
+			tabName = SOCIAL_UI_RAID_TAB_NAME,
+			iconAtlas = "friends-icon-tab-raid",
+			iconInactiveAtlas = "friends-icon-tab-raid-inactive",
+			sideWindows =
+			{
+				{ sideWindowType = SocialUISideWindowType.RaidInfoFrame, template = "SocialUIRaidInfoFrameTemplate", key = "RaidInfoFrame" },
+			},
+			contentFrameTemplate = "RaidFrameSocialTemplate",
+			contentFrameParentKey = "RaidFrame",
+			IsSupported = C_PartyInfo.IsRaidListSupported,
+			IsAvailable = C_PartyInfo.IsRaidListEnabled,
+			GetEnabledState = function()
+				if DifficultyUtil.InStoryRaid() then
+					return false, DIFFICULTY_LOCKED_REASON_STORY_RAID;
+				end
+
+				return true, nil;
+			end,
+		},
+	};
+
+	self:CreateContentFramesForSupportedTabs();
+end
 === SpellBookFrameMixin:OnActiveCategoryChanged ===
 -- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua
 function SpellBookFrameMixin:OnActiveCategoryChanged()
@@ -14009,6 +14493,52 @@ function TargetFrameMixin:CreateTargetofTarget(unit)
 
 	SecureUnitButton_OnLoad(frame, unit);
 end
+=== ThreeSliceButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ThreeSliceButtonTemplate" mixin="ThreeSliceButtonMixin" motionScriptsWhileDisabled="true" virtual="true">
+		
+		<ns0:Size x="20" y="20" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Left">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Right">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Center" horizTile="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" relativePoint="TOPRIGHT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Right" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Controller" mixin="ButtonControllerMixin">
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnMouseDown method="OnMouseDown" />
+			<ns0:OnMouseUp method="OnMouseUp" />
+			<ns0:OnShow method="UpdateButton" />
+			<ns0:OnDisable method="UpdateButton" />
+			<ns0:OnEnable method="UpdateButton" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+			<ns0:OnSizeChanged method="UpdateScale" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
 === TimeManager_Toggle ===
 -- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
 function TimeManager_Toggle()

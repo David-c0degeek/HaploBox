@@ -1,5 +1,5 @@
 {
- "build": "1.60.1.71139",
+ "build": "1.60.1.71346",
  "globals": [
   "ATTACHMENTS_MAX_RECEIVE",
   "AbbreviateNumbers",
@@ -317,6 +317,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
    ],
    "hash": "062cf0091358"
+  },
+  "BigRedThreeSliceButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
+   ],
+   "hash": "0a34d3a8e06b"
   },
   "BuffFrame": {
    "files": [
@@ -1278,6 +1284,18 @@
    ],
    "hash": "26bbc57e944c"
   },
+  "DialogBorderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml"
+   ],
+   "hash": "fdbb763bd308"
+  },
+  "DialogHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml"
+   ],
+   "hash": "8467727e8a17"
+  },
   "Disable": {
    "files": [
     "API documentation"
@@ -1564,7 +1582,7 @@
    "files": [
     "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.xml"
    ],
-   "hash": "61f4bc46764e"
+   "hash": "ba1c59493ab1"
   },
   "GameRulesUtil.IsPlayerAtEffectiveMaxLevel": {
    "files": [
@@ -2027,6 +2045,24 @@
     "Interface/AddOns/Blizzard_ActionBar/Shared/MainActionBar.lua"
    ],
    "hash": "18591a41797c"
+  },
+  "MainMenuFrameButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/Frame/MainMenuFrameTemplates.xml"
+   ],
+   "hash": "1bcab8e07dcd"
+  },
+  "MainMenuFrameMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Frame/MainMenuFrameTemplates.lua"
+   ],
+   "hash": "4fdb0a1056f8"
+  },
+  "MainMenuFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/Frame/MainMenuFrameTemplates.xml"
+   ],
+   "hash": "69abfefbe665"
   },
   "MainMenuMicroButton": {
    "files": [
@@ -2690,6 +2726,12 @@
    ],
    "hash": "7d8a2e720a17"
   },
+  "SecureObjectPoolMixin:EnumerateActive": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/Pools.lua"
+   ],
+   "hash": "977aad764aed"
+  },
   "SecureUnitButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXML/SecureTemplates.xml"
@@ -2822,6 +2864,30 @@
    ],
    "hash": "794ff0c4aeb3"
   },
+  "SocialUIActionButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml"
+   ],
+   "hash": "73f4e72a3a93"
+  },
+  "SocialUIContactsFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml"
+   ],
+   "hash": "c468bde32653"
+  },
+  "SocialUIFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.xml"
+   ],
+   "hash": "2ad5195cb828"
+  },
+  "SocialUIFrameMixin:InitializeTabDefinitions": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.lua"
+   ],
+   "hash": "cfba27f824fb"
+  },
   "SpellBookFrameMixin:OnActiveCategoryChanged": {
    "files": [
     "Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua"
@@ -2941,6 +3007,12 @@
     "Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.lua"
    ],
    "hash": "453142b0846d"
+  },
+  "ThreeSliceButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
+   ],
+   "hash": "84694bed3db1"
   },
   "TimeManager_Toggle": {
    "files": [

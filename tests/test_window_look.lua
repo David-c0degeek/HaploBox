@@ -148,32 +148,60 @@ test("cold login with the bags part on: the bank keeps the game's look", functio
 	BankFrame = nil
 end)
 
-local SOCIAL = { "FriendsFrame", "RaidParentFrame", "ChannelFrame", "CommunitiesFrame" }
+local SOCIAL = { "FriendsFrame", "SocialUIFrame", "RaidParentFrame", "ChannelFrame", "CommunitiesFrame" }
 local SYSTEM = { "DressUpFrame", "AddonList" }
+
+local function button(middle)
+	local b = plain(CreateFrame("Button"))
+	for _, k in ipairs({ "Left", middle, "Right" }) do b[k] = region() end
+	return b
+end
+
+-- the game menu (MainMenuFrameTemplate): a dialog border and header, its buttons from a pool
+local function gameMenu(member)
+	local f = plain(CreateFrame("Frame", "GameMenuFrame"))
+	f.Border = region()
+	f.Header = CreateFrame("Frame")
+	f.Header.LeftBG, f.Header.RightBG, f.Header.CenterBG = region(), region(), region()
+	f.Header.Text = CreateFrame("Frame")
+	f.buttonPool = { EnumerateActive = function() return pairs({ [member] = true }) end }
+	GameMenuFrame = f
+	return f
+end
 
 test("the social and system groups: off by default, each on its own switch, live", function()
 	for _, name in ipairs(SOCIAL) do panel(name) end
 	for _, name in ipairs(SYSTEM) do panel(name) end
 	W.addonsLoaded = { Blizzard_Channels = true, Blizzard_Communities = true }
-	local add = CreateFrame("Button")
-	for _, k in ipairs({ "Left", "Middle", "Right" }) do add[k] = region() end
-	plain(add)
+	local add = button("Middle")
 	FriendsFrameAddFriendButton = add
+	SocialUIFrame.FriendsList = CreateFrame("Frame")
+	SocialUIFrame.FriendsList.ActionButton = button("Center")
+	CommunitiesFrame.InviteButton = button("Middle")
+	AddonList.EnableAllButton = button("Center")
+	local menuButton = button("Center")
+	local menu = gameMenu(menuButton)
 	on()
 	eq(FriendsFrame.Bg.alpha + DressUpFrame.Bg.alpha, 2, "off by default")
 	HB.SetOption("windowLookSocial", true)
 	for _, name in ipairs(SOCIAL) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
 	eq(add.Middle.alpha, 0, "the friends window's button")
+	eq(SocialUIFrame.FriendsList.ActionButton.Center.alpha, 0, "the social window's red Add Friend button")
+	eq(CommunitiesFrame.InviteButton.Middle.alpha, 0, "the guild window's invite button")
 	eq(DressUpFrame.Bg.alpha, 1, "the system group is its own switch")
 	HB.SetOption("windowLookSystem", true)
 	for _, name in ipairs(SYSTEM) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
+	eq(AddonList.EnableAllButton.Center.alpha, 0, "the add-on list's red buttons")
+	eq(menu.Border.alpha + menu.Header.CenterBG.alpha, 0, "the game menu's border and header")
+	eq(menu.Header.Text.font, HB.Style.Font("bold"), "its title in our font")
+	eq(menuButton.Center.alpha, 0, "its pooled buttons")
 	HB.SetOption("windowLookSocial", false)
 	eq(FriendsFrame.Bg.alpha, 1, "social off at once")
 	eq(add.Middle.alpha, 1, "its button back")
 	eq(DressUpFrame.Bg.alpha, 0, "system stays")
 	for _, name in ipairs(SOCIAL) do _G[name] = nil end
 	for _, name in ipairs(SYSTEM) do _G[name] = nil end
-	FriendsFrameAddFriendButton, W.addonsLoaded = nil, nil
+	FriendsFrameAddFriendButton, W.addonsLoaded, GameMenuFrame = nil, nil, nil
 end)
 
 test("the guild and communities window loaded later is skinned when it loads", function()

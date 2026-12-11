@@ -63,8 +63,16 @@ local SOCIAL = {
 	ChannelFrame = panel({ extra = { "Inset.NineSlice", "Inset.Bg", "LeftInset.NineSlice", "LeftInset.Bg",
 		"RightInset.NineSlice", "RightInset.Bg" }, buttons = { "NewButton", "SettingsButton" },
 		scrollbars = { "ChannelList.ScrollBar", "ChannelRoster.ScrollBar" } }),
+	-- Forever's friends window: its tabs' lists, the broadcast and block-list buttons; its side
+	-- tabs, drop-downs and battle.net bar keep the game's look
+	SocialUIFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton",
+		buttons = { "FriendsList.ActionButton", "RecentAlliesList.ActionButton", "QuickJoinFrame.ActionButton",
+			"FriendRequestsList.ActionButton", "BattleNetBroadcastFrame.UpdateButton", "BattleNetBroadcastFrame.CancelButton",
+			"IgnoreListFrame.BlockButton", "IgnoreListFrame.UnblockButton" },
+		scrollbars = { "FriendsList.ScrollBar", "RecentAlliesList.ScrollBar", "QuickJoinFrame.ScrollBar",
+			"FriendRequestsList.ScrollBar", "IgnoreListFrame.ScrollBar" } },
 	-- its side tabs, maximize button, club finder and tabard art keep the game's look
-	CommunitiesFrame = panel({ buttons = { "GuildLogButton", "CommunitiesControlFrame.GuildControlButton",
+	CommunitiesFrame = panel({ buttons = { "InviteButton", "GuildLogButton", "CommunitiesControlFrame.GuildControlButton",
 		"CommunitiesControlFrame.GuildRecruitmentButton", "InvitationFrame.AcceptButton", "InvitationFrame.DeclineButton",
 		"GuildMemberDetailFrame.RemoveButton", "GuildMemberDetailFrame.GroupInviteButton" },
 		scrollbars = { "CommunitiesList.ScrollBar", "MemberList.ScrollBar", "Chat.ScrollBar", "ApplicantList.ScrollBar",
@@ -76,8 +84,11 @@ local SYSTEM = {
 	-- the model's backdrop stays
 	DressUpFrame = panel({ buttons = { "DressUpFrameCancelButton", "DressUpFrameResetButton", "LinkButton" },
 		scrollbars = { "SetSelectionPanel.ScrollBar" } }),
-	-- its red buttons are another template, left as they are
-	AddonList = panel({ scrollbars = { "ScrollBar" } }),
+	AddonList = panel({ buttons = { "EnableAllButton", "DisableAllButton", "OkayButton", "CancelButton" },
+		scrollbars = { "ScrollBar" } }),
+	-- its buttons come from a pool, made again each time it opens
+	GameMenuFrame = { art = { "Border" }, extra = { "Header.LeftBG", "Header.RightBG", "Header.CenterBG" },
+		title = "Header.Text", pools = { "buttonPool" } },
 }
 
 -- the bags part parks the bank while its own window shows it: on now, or on at this load
@@ -102,12 +113,14 @@ local GROUPS = {
 		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank }, PetStableFrame = { spec = TRADE.PetStableFrame },
 	} },
 	social = { setting = "windowLookSocial", windows = {
-		FriendsFrame = { spec = SOCIAL.FriendsFrame }, RaidParentFrame = { spec = SOCIAL.RaidParentFrame },
+		FriendsFrame = { spec = SOCIAL.FriendsFrame }, SocialUIFrame = { spec = SOCIAL.SocialUIFrame },
+		RaidParentFrame = { spec = SOCIAL.RaidParentFrame },
 		ChannelFrame = { spec = SOCIAL.ChannelFrame, addon = "Blizzard_Channels" },
 		CommunitiesFrame = { spec = SOCIAL.CommunitiesFrame, addon = "Blizzard_Communities" },
 	} },
 	system = { setting = "windowLookSystem", windows = {
 		DressUpFrame = { spec = SYSTEM.DressUpFrame }, AddonList = { spec = SYSTEM.AddonList },
+		GameMenuFrame = { spec = SYSTEM.GameMenuFrame },
 	} },
 }
 
@@ -122,8 +135,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter and book windows. The parchment letters and books are printed on stays." },
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
 				help = "The friends list, the guild and communities window, the chat channels window and the raid window." },
-			{ "windowLookSystem", "toggle", "Window look: dressing room and add-on list",
-				help = "The dressing room and the add-on list." },
+			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list and game menu",
+				help = "The dressing room, the add-on list and the game menu." },
 		},
 	},
 })

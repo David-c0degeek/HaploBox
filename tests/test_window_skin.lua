@@ -191,8 +191,11 @@ local function withControls()
 	return f, spec
 end
 
+-- the mouse on or off a control, as our decoration sees it on its next frame
 local function hover(b, on)
-	for _, fn in ipairs(b.hooks[on and "OnEnter" or "OnLeave"]) do fn(b) end
+	b.mouseOver = on
+	local d = decoOf[b]
+	if d.scripts and d.scripts.OnUpdate then d.scripts.OnUpdate(d, 0.02) end
 end
 
 test("buttons and the close button in our look with the window; put back with it", function()
@@ -223,6 +226,116 @@ test("buttons and the close button in our look with the window; put back with it
 	hover(ok, true)
 	eq(decoOf[ok].hbBorder.top.color[1], edgeBefore, "no hover paint while off")
 	eq(newKeys(f), "", "nothing written on the window")
+	eq(ok.hooks, nil, "no script hooked on a control")
+end)
+
+test("hover follows the mouse when the game clears the control's scripts; unreadable keeps the last", function()
+	login({})
+	local f, spec = withControls()
+	WS.Apply(f, spec)
+	local ok = f.Panel.OkButton
+	ok.scripts = { OnEnter = nil, OnLeave = nil }   -- the game's pool resetting them
+	local accent = (HB.Style.Color("accent"))
+	hover(ok, true)
+	eq(decoOf[ok].hbBorder.top.color[1], accent, "lit")
+	ok.IsMouseOver = function() return nil end
+	hover(ok, false)
+	eq(decoOf[ok].hbBorder.top.color[1], accent, "unreadable: still lit")
+	ok.IsMouseOver = nil
+	hover(ok, false)
+	eq(decoOf[ok].hbBorder.top.color[1] ~= accent, true, "off")
+	TestWindowAcceptButton = nil
+end)
+
+-- a red three-slice button (ThreeSliceButtonTemplate): Left, Center, Right
+local function redButton()
+	local b = CreateFrame("Button")
+	b.Left, b.Center, b.Right = texture(), texture(), texture()
+	b.HasAnySecretAspect = function() return false end
+	return b
+end
+
+test("a red three-slice button in our look; one missing its centre keeps the game's", function()
+	login({})
+	local f = window()
+	f.keysBefore.Red, f.keysBefore.Broken = true, true
+	f.Red, f.Broken = redButton(), redButton()
+	f.Broken.Center = nil
+	WS.Apply(f, { art = SPEC.art, buttons = { "Red", "Broken" } })
+	eq(f.Red.Left.alpha + f.Red.Center.alpha + f.Red.Right.alpha, 0, "faded")
+	eq(decoOf[f.Red]:IsShown(), true, "ours under it")
+	eq(f.Broken.Left.alpha, 1, "whole")
+	hover(f.Red, true)
+	eq(decoOf[f.Red].hbBorder.top.color[1], (HB.Style.Color("accent")), "lit under the mouse")
+	WS.Remove(f)
+	eq(f.Red.Center.alpha, 1, "put back")
+end)
+
+-- a frame pool (CreateFramePool): EnumerateActive gives pairs over the active members
+local function pool(...)
+	local p = { active = {} }
+	for _, m in ipairs({ ... }) do p.active[m] = true end
+	p.EnumerateActive = function(self) return pairs(self.active) end
+	return p
+end
+local function tick(f) local d = decoOf[f] d.scripts.OnUpdate(d, 0.3) end
+local function fades(b)
+	b.fades = 0
+	for _, k in ipairs({ "Left", "Center", "Right" }) do
+		local set = b[k].SetAlpha
+		b[k].SetAlpha = function(self, a) if a == 0 then b.fades = b.fades + 1 end set(self, a) end
+	end
+end
+
+test("pooled buttons: painted with the window, a new member while it shows on the next tick", function()
+	login({})
+	local f = window()
+	local one, two = redButton(), redButton()
+	f.keysBefore.buttonPool = true
+	f.buttonPool = pool(one)
+	local spec = { art = SPEC.art, pools = { "buttonPool" } }
+	WS.Apply(f, spec)
+	eq(one.Left.alpha, 0, "the active member skinned")
+	fades(one)
+	f.buttonPool.active[two] = true   -- the game acquires one while the menu stays open
+	tick(f)
+	eq(two.Center.alpha, 0, "the new member skinned")
+	eq(decoOf[two]:IsShown(), true, "ours under it")
+	eq(one.fades, 0, "the members already ours left as they are")
+	hover(two, true)
+	eq(decoOf[two].hbBorder.top.color[1], (HB.Style.Color("accent")), "lit under the mouse")
+	WS.Remove(f)
+	eq(one.Left.alpha + two.Left.alpha, 2, "put back")
+end)
+
+test("pooled buttons: a walk that fails paints nothing; a locked window waits", function()
+	login({})
+	local f = window()
+	local one = redButton()
+	f.keysBefore.buttonPool = true
+	f.buttonPool = pool(one)
+	f.buttonPool.EnumerateActive = function() error("refused") end
+	eq(WS.Apply(f, { art = SPEC.art, pools = { "buttonPool" } }), true, "the window skinned")
+	eq(one.Left.alpha, 1, "no member read: none painted")
+	f.buttonPool.EnumerateActive = function(self)
+		local seen = false
+		return function()
+			if seen then error("refused mid-walk") end
+			seen = true
+			return one, true
+		end
+	end
+	tick(f)
+	eq(one.Left.alpha, 1, "a walk that fails part way: none painted")
+	f.buttonPool = pool(one)
+	f.IsProtected = function() return true end
+	f.keysBefore.IsProtected = true
+	W.combat = true
+	tick(f)
+	eq(one.Left.alpha, 1, "protected in combat: left alone")
+	W.combat = false
+	tick(f)
+	eq(one.Left.alpha, 0, "after combat: painted on the next tick")
 end)
 
 test("a button missing a piece keeps the game's look; the window and the others are skinned", function()
@@ -261,22 +374,8 @@ test("a control that turns protected: the window waits for the end of combat, th
 	TestWindowAcceptButton = nil
 end)
 
-test("a control refused halfway is finished on the next paint: one hook per script, a whole X", function()
+test("a close button refused halfway is finished on the next paint with a whole X", function()
 	login({})
-	local f, spec = withControls()
-	local ok = f.Panel.OkButton
-	local hook = ok.HookScript
-	ok.HookScript = function(self, script, fn)
-		if script == "OnLeave" and not self.refusedOnce then self.refusedOnce = true error("no") end
-		return hook(self, script, fn)
-	end
-	WS.Apply(f, spec)
-	eq(ok.Left.alpha, 1, "refused: the game's look")
-	WS.Apply(f, spec)
-	eq(ok.Left.alpha, 0, "skinned on the retry")
-	eq(#ok.hooks.OnEnter, 1, "one enter hook")
-	eq(#ok.hooks.OnLeave, 1, "one leave hook")
-
 	local g, spec2 = withControls()
 	local close = g.CloseButton
 	local rotations, lines = 0, {}

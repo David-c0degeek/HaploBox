@@ -25,7 +25,7 @@
    ]
   },
   "window-look": {
-   "why": "Game windows are skinned in place, looked up by their global names, with the buttons and scroll frames they name globally; the bank only while the bags part is off; a load-on-demand window's addon is asked whether it has loaded, never loaded by us.",
+   "why": "Game windows are skinned in place, looked up by their global names, with the buttons and scroll frames they name globally; the bank only while the bags part is off; a load-on-demand window's addon is asked whether it has loaded, never loaded by us. The templates and Lua that make the keys we read are pinned too: the game menu's border, header and button pool (walked with EnumerateActive), the red three-slice buttons, and the social window's tab lists with their action buttons.",
    "symbols": [
     "QuestFrame",
     "GossipFrame",
@@ -73,6 +73,19 @@
       "ItemTextScrollFrame",
       "BankFramePurchaseButton",
       "FriendsFrame",
+      "SocialUIFrame",
+      "SocialUIFrameMixin:InitializeTabDefinitions",
+      "SocialUIContactsFrameTemplate",
+      "SocialUIActionButtonTemplate",
+      "GameMenuFrame",
+      "MainMenuFrameTemplate",
+      "MainMenuFrameButtonTemplate",
+      "MainMenuFrameMixin:OnLoad",
+      "DialogHeaderTemplate",
+      "DialogBorderTemplate",
+      "ThreeSliceButtonTemplate",
+      "BigRedThreeSliceButtonTemplate",
+      "SecureObjectPoolMixin:EnumerateActive",
       "RaidParentFrame",
       "ChannelFrame",
       "CommunitiesFrame",
