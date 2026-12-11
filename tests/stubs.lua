@@ -641,7 +641,10 @@ frameMethods.RegisterEvent = function(self, e) events[e] = events[e] or {} event
 frameMethods.UnregisterEvent = function(self, e) if events[e] then events[e][self] = nil end end
 local noop = function() end
 -- methods are capitalised; any other missing key is plain data (nil)
-local frameMeta = { __index = function(_, k) return frameMethods[k] or (k:match("^%u") and noop) or nil end }
+local frameMeta = { __index = function(_, k)
+	if type(k) ~= "string" then return nil end
+	return frameMethods[k] or (k:match("^%u") and noop) or nil
+end }
 function newFrame(name)
 	local fr = setmetatable({}, frameMeta)
 	if name then _G[name] = fr end

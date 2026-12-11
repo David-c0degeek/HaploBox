@@ -364,6 +364,78 @@ test("a thumb missing a piece keeps the game's look; its track is still skinned"
 	eq(f.ScrollFrame.ScrollBar.Track.Begin.alpha, 0, "track skinned")
 end)
 
+-- a PanelTabButtonTemplate tab, selected and deselected in the game's order
+local function tab()
+	local t = CreateFrame("Button")
+	for _, k in ipairs({ "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive", "LeftHighlight" }) do
+		t[k] = texture()
+	end
+	t.HasAnySecretAspect = function() return false end
+	return t
+end
+local function select(t) t.Left:Hide() t:Disable() t.LeftActive:Show() end
+local function deselect(t) t.Left:Show() t:Enable() t.LeftActive:Hide() end
+local function unavailable(t) t.Left:Show() t:Disable() t.LeftActive:Hide() end
+local function update(t) local d = decoOf[t] if d.scripts and d.scripts.OnUpdate then d.scripts.OnUpdate(d, 0.02) end end
+local function edgeOf(t) return decoOf[t].hbBorder.top.color[1] end
+local function fillOf(t) return decoOf[t].hbBorder.bg.color end
+
+test("panel tabs in our look, following the game's selection; put back with the window", function()
+	login({})
+	local f = window()
+	f.keysBefore.Tabs = true
+	f.Tabs = { tab(), tab() }
+	TestWindowTab3 = tab()
+	local one, two, three = f.Tabs[1], f.Tabs[2], TestWindowTab3
+	select(one) deselect(two) deselect(three)
+	WS.Apply(f, { art = SPEC.art, tabs = { "Tabs", "TestWindowTab3" } })
+	local accent = (HB.Style.Color("accent"))
+	for _, t in ipairs({ one, two, three }) do
+		eq(t.Left.alpha + t.MiddleActive.alpha + t.LeftHighlight.alpha, 0, "faded")
+		eq(decoOf[t]:IsShown(), true, "ours on it")
+	end
+	eq(edgeOf(one), accent, "the selected tab lit")
+	eq(edgeOf(two) ~= accent, true, "the others not")
+	deselect(one) select(two)
+	update(one) update(two)
+	eq(edgeOf(two), accent, "the new selection lit")
+	eq(edgeOf(one) ~= accent, true, "the old one not")
+	unavailable(two)   -- still disabled: no enable change
+	update(two)
+	eq(edgeOf(two) ~= accent, true, "a selected tab turned unavailable is no longer lit")
+	local before = fillOf(one)
+	update(one)
+	eq(fillOf(one), before, "no change, no repaint")
+	hover(three, true)
+	eq(edgeOf(three), accent, "lit under the mouse")
+	hover(three, false)
+	select(three)
+	update(three)
+	local footer = fillOf(three)[1]
+	three.Left.IsShown = function() return nil end   -- unreadable now
+	hover(three, true)
+	hover(three, false)
+	update(three)
+	eq(fillOf(three)[1], footer, "unreadable: the last selection read stands, through hover and update")
+	eq(edgeOf(three), accent, "still lit as selected")
+	three.Left.IsShown = nil
+	WS.Remove(f)
+	eq(one.Left.alpha, 1, "put back")
+	eq(decoOf[one]:IsShown(), false, "ours hidden")
+	TestWindowTab3 = nil
+end)
+
+test("a tab missing a piece keeps the game's look", function()
+	login({})
+	local f = window()
+	f.keysBefore.Tabs = true
+	f.Tabs = { tab(), tab() }
+	f.Tabs[1].RightActive = nil
+	WS.Apply(f, { art = SPEC.art, tabs = { "Tabs" } })
+	eq(f.Tabs[1].Left.alpha, 1, "whole")
+	eq(f.Tabs[2].Left.alpha, 0, "the other skinned")
+end)
+
 -- the window turns secret and is shown: everything goes back to the game's look
 local function turnSecret(f)
 	f.HasAnySecretAspect = function() return true end

@@ -9,7 +9,8 @@ local WS = {}
 HB.WindowSkin = WS
 
 -- frame -> { spec, deco, faded = { region = alpha }, title, font, hooked, on,
---   controls = { control -> { kind, deco, faded, hooks = { script = true }, on, lines, x = lines once both are set } } }
+--   controls = { control -> { kind, ctl, deco, faded, hooks = { script = true }, on, hot, sel, watching,
+--     lines, x = lines once both are set } } }
 local skins = setmetatable({}, { __mode = "k" })
 
 -- "Inset.NineSlice" read key by key; nil when any step is missing
@@ -52,6 +53,17 @@ local function controlsOf(frame, spec)
 	end
 	local close = spec.close and control(frame, spec.close)
 	if close then out[#out + 1] = { close, "close" } end
+	for _, path in ipairs(spec.tabs or {}) do
+		local t = control(frame, path)
+		if HB.ReadField(t, 1, "table") then
+			for i = 1, #t do
+				local tab = HB.ReadField(t, i, "table")
+				if tab then out[#out + 1] = { tab, "tab" } end
+			end
+		elseif t then
+			out[#out + 1] = { t, "tab" }
+		end
+	end
 	for _, path in ipairs(spec.scrollbars or {}) do
 		local track = HB.ReadField(control(frame, path), "Track", "table")
 		local thumb = HB.ReadField(track, "Thumb", "table")
@@ -187,19 +199,40 @@ local KINDS = {
 		end
 		return art
 	end },
+	-- a panel tab (PanelTabButtonTemplate): its pieces in both states and its highlight;
+	-- selected when the game hid its unselected Left (PanelTemplates_SelectTab), nil unreadable
+	tab = { bg = "bg", edge = "unknown", hover = "edge", selectedBg = "footer", art = function(ctl)
+		local art = {}
+		if not pieces(ctl, { "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive" }, art) then return nil end
+		for _, key in ipairs({ "LeftHighlight", "MiddleHighlight", "RightHighlight" }) do
+			optional(HB.ReadField(ctl, key, "table"), art)
+		end
+		return art
+	end, selected = function(ctl)
+		local left = HB.ReadField(ctl, "Left", "table")
+		local shown = left and HB.Readable(HB.Call(left.IsShown, left), "boolean")
+		if shown == nil then return nil end
+		return not shown
+	end },
 	-- a minimal scroll bar's track and its thumb
 	track = { bg = "footer", edge = "footer", art = spanArt },
 	thumb = { bg = "unknown", edge = "unknown", hover = "fill", art = spanArt },
 }
 
--- a skinned control's colours: accent where its kind lights up while the mouse is on it
+-- a skinned control's colours: accent where its kind lights up while the mouse is on it,
+-- and a selected tab's own fill and accent edge
 local function edge(c, hot)
 	local kind = KINDS[c.kind]
+	c.hot = hot
+	local read = kind.selected and kind.selected(c.ctl)
+	if read ~= nil then c.sel = read end   -- unreadable: the last state read stands
+	local sel = c.sel or false
 	local b = c.deco and c.deco.hbBorder
 	if b then
-		local line = hot and kind.hover == "edge" and "accent" or kind.edge
+		local line = (hot and kind.hover == "edge" or sel) and "accent" or kind.edge
+		local fill = hot and kind.hover == "fill" and "accent" or sel and kind.selectedBg or kind.bg
 		for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetColorTexture(HB.Style.Color(line)) end
-		b.bg:SetColorTexture(HB.Style.Color(hot and kind.hover == "fill" and "accent" or kind.bg))
+		b.bg:SetColorTexture(HB.Style.Color(fill))
 	end
 	for _, l in ipairs(c.x or {}) do l:SetColorTexture(HB.Style.Color(hot and "accent" or "text")) end
 end
@@ -210,7 +243,7 @@ end
 local function paintControl(own, ctl, kind)
 	local c = own.controls[ctl]
 	if not c then
-		c = { kind = kind, faded = {} }
+		c = { kind = kind, ctl = ctl, faded = {} }
 		own.controls[ctl] = c
 	end
 	local def = KINDS[kind]
@@ -236,6 +269,15 @@ local function paintControl(own, ctl, kind)
 		deco:SetAllPoints(ctl)
 		deco:SetFrameLevel(math.max(0, (ctl:GetFrameLevel() or 1) - 1))
 		HB.Style.Border(deco, def.bg, def.edge, nil, function() return WS.AnchorSafe(ctl) end)
+		if def.selected and not c.watching then
+			-- the game's selection, seen on our own frame: recoloured when it changes
+			deco:SetScript("OnUpdate", function()
+				if not c.on or (InCombatLockdown() and protected(ctl)) then return end
+				local sel = def.selected(ctl)
+				if sel ~= nil and sel ~= c.sel then edge(c, c.hot) end
+			end)
+			c.watching = true
+		end
 		if def.x then
 			c.lines = c.lines or {}
 			for i, turn in ipairs({ math.pi / 4, -math.pi / 4 }) do
