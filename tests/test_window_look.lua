@@ -875,3 +875,56 @@ test("a settings window missing an edge piece keeps the game's look whole", func
 	eq(made[f], nil, "nothing of ours on it")
 	SettingsPanel = nil
 end)
+
+-- the world map as the game builds it: its border frame over the canvas, the quest log attached
+-- (WorldMapMixin:AttachQuestLog: QuestLog is QuestMapFrame)
+local function worldMap()
+	questLog()
+	local map, log = WorldMapFrame, QuestMapFrame
+	local b = plain(CreateFrame("Frame", nil, map))
+	b.NineSlice, b.Bg, b.TopTileStreaks, b.InsetBorderTop = region(), region(), region(), region()
+	b.TitleContainer = CreateFrame("Frame")
+	b.TitleContainer.TitleText = CreateFrame("Frame")
+	map.BorderFrame = b
+	map.QuestLog = log
+	log.QuestsTab = sideTab(true)
+	log.DetailsFrame.AbandonButton = button("Middle")
+	local track = plain(CreateFrame("Frame"))
+	track.Begin, track.Middle, track.End = region(), region(), region()
+	log.QuestsFrame.ScrollFrame.ScrollBar = CreateFrame("Frame")
+	log.QuestsFrame.ScrollFrame.ScrollBar.Track = track
+	return map, log
+end
+
+test("the map group: the world map's frame and its quest log as one window; the map and the parchment kept", function()
+	local map, log = worldMap()
+	local before = made[map]
+	on({ windowLookMap = true, windowLookQuest = false })
+	local b = map.BorderFrame
+	eq(b.NineSlice.alpha + b.Bg.alpha + b.TopTileStreaks.alpha + b.InsetBorderTop.alpha, 0, "the map's border art")
+	local list = log.QuestsFrame
+	eq(list.ScrollFrame.BorderFrame.Border.alpha + list.ScrollFrame.BorderFrame.TopDetail.alpha
+		+ list.ScrollFrame.Background.alpha + list.DetailsFrame.BorderFrame.Border.alpha, 0, "the quest log's edges and list background")
+	eq(list.DetailsFrame.Bg.alpha, 1, "the quest text's parchment kept")
+	eq(map.ScrollContainer.alpha, 1, "the map canvas untouched")
+	eq(log.QuestsTab.Background.alpha + log.DetailsFrame.AbandonButton.Middle.alpha
+		+ list.ScrollFrame.ScrollBar.Track.Middle.alpha, 0, "its side tab, button and scroll bar")
+	eq(b.TitleContainer.TitleText.font, HB.Style.Font("bold"), "the title in our font")
+	eq(made[map] - before, 1, "one decoration, on the map itself")
+	eq(made[b], nil, "none on the border frame (it sits over the map)")
+	eq(made[log], nil, "none on the quest log")
+	eq(QuestFrame.Bg.alpha, 1, "the quest group is its own switch")
+	HB.SetOption("windowLookMap", false)
+	eq(b.NineSlice.alpha + list.ScrollFrame.Background.alpha + log.QuestsTab.Background.alpha, 3, "off: back at once")
+	questLog()
+end)
+
+test("a world map without its border's edge keeps the game's look whole, its quest log too", function()
+	local map, log = worldMap()
+	map.BorderFrame.NineSlice = nil
+	local before = made[map]
+	on({ windowLookMap = true })
+	eq(map.BorderFrame.Bg.alpha + log.QuestsFrame.ScrollFrame.BorderFrame.Border.alpha, 2, "nothing faded")
+	eq(made[map], before, "nothing of ours")
+	questLog()
+end)

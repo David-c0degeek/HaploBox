@@ -2859,6 +2859,18 @@
    ],
    "hash": "889a5ad05c9c"
   },
+  "PortraitFrameTemplateMinimizable": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "a164aad103c5"
+  },
+  "PortraitFrameTexturedBaseTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "d6866b183684"
+  },
   "PowerBarColor": {
    "files": [
     "Interface/AddOns/Blizzard_UnitFrame/Mainline/PowerBarColorUtil.lua"
@@ -3034,6 +3046,12 @@
    ],
    "hash": "621f35aaab6f"
   },
+  "QuestLogBorderFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
+   ],
+   "hash": "eb654e66203a"
+  },
   "QuestLogMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -3045,6 +3063,18 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
    ],
    "hash": "7982d00ccce5"
+  },
+  "QuestLogTabButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
+   ],
+   "hash": "8e2801ea1553"
+  },
+  "QuestMapFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
+   ],
+   "hash": "6727ca87f6c6"
   },
   "QuestMapFrame_OpenToQuestDetails": {
    "files": [
@@ -4145,6 +4175,24 @@
     "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml"
    ],
    "hash": "9af8fde4283f"
+  },
+  "WorldMapFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml"
+   ],
+   "hash": "ebbbbefe85cb"
+  },
+  "WorldMapMixin:AttachQuestLog": {
+   "files": [
+    "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua"
+   ],
+   "hash": "47b9885154f4"
+  },
+  "WorldMapMixin:SetupTitle": {
+   "files": [
+    "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua"
+   ],
+   "hash": "4182c7bfdafa"
   },
   "WorldMapMixin:SynchronizeDisplayState": {
    "files": [

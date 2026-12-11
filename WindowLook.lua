@@ -2,7 +2,7 @@
 -- switch that applies at once. A window of a load-on-demand addon is skinned when its addon
 -- has loaded, never loaded by us; one that loads in combat is skinned when combat ends.
 -- The quest group keeps the parchment the game prints quest text on; the quest log beside
--- the world map is part of the map window, not skinned here.
+-- the world map is part of the map window, skinned with the map in the map group.
 local HB = HaploBox
 
 -- the game's art per window template (WindowSkin specs), with the window's buttons, close
@@ -173,6 +173,23 @@ local COLLECTIONS = {
 		scrollbars = { "OutfitCollection.OutfitList.ScrollBar" } }),
 }
 -- blizzard: window-look
+-- the world map with its quest log, one window: applied to the map itself, so ours sits under
+-- its canvas (its border frame is HIGH strata and would cover the map); the map canvas, the
+-- portrait, the quest detail parchment and the legend and campaign pages stay
+local MAP = {
+	WorldMapFrame = { art = { "BorderFrame.NineSlice", "BorderFrame.Bg", "BorderFrame.TopTileStreaks" },
+		extra = { "BorderFrame.InsetBorderTop", "QuestLog.QuestsFrame.ScrollFrame.Background", "QuestLog.QuestsFrame.ScrollFrame.BorderFrame.Border",
+			"QuestLog.QuestsFrame.ScrollFrame.BorderFrame.TopDetail", "QuestLog.QuestsFrame.DetailsFrame.BorderFrame.Border",
+			"QuestLog.QuestsFrame.DetailsFrame.BorderFrame.TopDetail" },
+		title = "BorderFrame.TitleContainer.TitleText", close = "BorderFrame.CloseButton",
+		maxmin = "BorderFrame.MaximizeMinimizeFrame",
+		sidetabs = { "QuestLog.QuestsTab", "QuestLog.EventsTab", "QuestLog.MapLegendTab" },
+		buttons = { "QuestLog.QuestsFrame.DetailsFrame.BackFrame.BackButton", "QuestLog.QuestsFrame.DetailsFrame.AbandonButton",
+			"QuestLog.QuestsFrame.DetailsFrame.ShareButton", "QuestLog.QuestsFrame.DetailsFrame.TrackButton" },
+		searchboxes = { "QuestLog.QuestsFrame.ScrollFrame.SearchBox" },
+		scrollbars = { "QuestLog.QuestsFrame.ScrollFrame.ScrollBar", "QuestLog.QuestsFrame.DetailsFrame.ScrollFrame.ScrollBar" } },
+}
+-- blizzard: window-look
 local SPELLS = {
 	-- the window, spellbook and talents tab bars (pooled tab buttons), the max/min button, both
 	-- search boxes, the loadout drop-down and the talent buttons; the book and tree art, spell and
@@ -266,6 +283,9 @@ local GROUPS = {
 		CollectionsJournal = { spec = COLLECTIONS.CollectionsJournal, addon = "Blizzard_Collections" },
 		TransmogFrame = { spec = COLLECTIONS.TransmogFrame, addon = "Blizzard_Transmog" },
 	} },
+	map = { setting = "windowLookMap", windows = {
+		WorldMapFrame = { spec = MAP.WorldMapFrame },
+	} },
 	spells = { setting = "windowLookSpells", windows = {
 		PlayerSpellsFrame = { spec = SPELLS.PlayerSpellsFrame, addon = "Blizzard_PlayerSpells" },
 	} },
@@ -282,11 +302,13 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
 	defaults = { windowLookQuest = false, windowLookTrade = false, windowLookSocial = false, windowLookSystem = false,
 		windowLookProfessions = false, windowLookCharacter = false, windowLookCollections = false,
-		windowLookSpells = false },
+		windowLookSpells = false, windowLookMap = false },
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest windows",
-				help = "The quest and gossip dialogs, a quest opened from the quest log and the Legacy window. The quest log beside the world map keeps the game's look." },
+				help = "The quest and gossip dialogs, a quest opened from the quest log and the Legacy window. The quest log beside the world map goes with the map's switch." },
+			{ "windowLookMap", "toggle", "Window look: world map and quest log",
+				help = "The world map's frame with the quest log beside it, as one window. The map itself and the parchment a quest's text is printed on keep the game's look." },
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
 				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter and book windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and books are printed on stays." },
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
