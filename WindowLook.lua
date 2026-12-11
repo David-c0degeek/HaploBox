@@ -99,6 +99,21 @@ local SYSTEM = {
 	-- its buttons come from a pool, made again each time it opens
 	GameMenuFrame = { art = { "Border" }, extra = { "Header.LeftBG", "Header.RightBG", "Header.CenterBG" },
 		title = "Header.Text", pools = { { "buttonPool", "button" } } },
+	-- the macro window: its text box backdrop and the icon picker keep the game's look
+	MacroFrame = panel({ buttons = { "MacroEditButton", "MacroCancelButton", "MacroSaveButton", "MacroDeleteButton",
+		"MacroNewButton", "MacroExitButton" }, tabs = { "MacroFrameTab1", "MacroFrameTab2" },
+		scrollbars = { "MacroFrameScrollFrame.ScrollBar", "MacroSelector.ScrollBar" } }),
+	-- the clock: its alarm drop-downs and message box; the globe and check boxes stay
+	TimeManagerFrame = panel({ dropdowns = { "AlarmTimeFrame.HourDropdown", "AlarmTimeFrame.MinuteDropdown",
+		"AlarmTimeFrame.AMPMDropdown" }, searchboxes = { "TimeManagerAlarmMessageEditBox" } }),
+	-- the click-binding window: its list backdrop, portraits and tutorial keep the game's look
+	ClickBindingFrame = panel({ buttons = { "SaveButton", "AddBindingButton", "ResetButton" },
+		dropdowns = { "MouseoverCastKeyDropdown" }, scrollbars = { "ScrollBar" } }),
+}
+-- blizzard: window-look
+local PROFESSIONS = {
+	-- the class trainer; the vendor part's Train all button beside Train is ours already
+	ClassTrainerFrame = panel({ buttons = { "TrainButton" }, dropdowns = { "FilterDropdown" }, scrollbars = { "ScrollBar" } }),
 }
 
 -- the bags part parks the bank while its own window shows it: on now, or on at this load
@@ -131,12 +146,19 @@ local GROUPS = {
 	system = { setting = "windowLookSystem", windows = {
 		DressUpFrame = { spec = SYSTEM.DressUpFrame }, AddonList = { spec = SYSTEM.AddonList },
 		GameMenuFrame = { spec = SYSTEM.GameMenuFrame },
+		MacroFrame = { spec = SYSTEM.MacroFrame, addon = "Blizzard_MacroUI" },
+		TimeManagerFrame = { spec = SYSTEM.TimeManagerFrame, addon = "Blizzard_TimeManager" },
+		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
+	} },
+	professions = { setting = "windowLookProfessions", windows = {
+		ClassTrainerFrame = { spec = PROFESSIONS.ClassTrainerFrame, addon = "Blizzard_TrainerUI" },
 	} },
 }
 
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
-	defaults = { windowLookQuest = false, windowLookTrade = false, windowLookSocial = false, windowLookSystem = false },
+	defaults = { windowLookQuest = false, windowLookTrade = false, windowLookSocial = false, windowLookSystem = false,
+		windowLookProfessions = false },
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest windows",
@@ -145,8 +167,10 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter and book windows. The parchment letters and books are printed on stays." },
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
 				help = "The friends list, the guild and communities window, the chat channels window and the raid window." },
-			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list and game menu",
-				help = "The dressing room, the add-on list and the game menu." },
+			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
+				help = "The dressing room, the add-on list, the game menu, the macro window, the clock and the click-binding window." },
+			{ "windowLookProfessions", "toggle", "Window look: trainers",
+				help = "The class trainer." },
 		},
 	},
 })

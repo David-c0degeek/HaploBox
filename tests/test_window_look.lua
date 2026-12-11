@@ -361,3 +361,71 @@ test("the group switched off while a window waits for combat to end: the window 
 	eq(made[f], nil, "nothing of ours")
 	W.addonsLoaded = nil
 end)
+
+-- a panel button (UIPanelButtonTemplate)
+local function panelButton()
+	local b = plain(CreateFrame("Button"))
+	b.Left, b.Middle, b.Right = region(), region(), region()
+	return b
+end
+
+test("the macro, clock and click-binding windows join the system group when their addons load", function()
+	on({ windowLookSystem = true })
+	local macro, clock, binds = panel("MacroFrame"), panel("TimeManagerFrame"), panel("ClickBindingFrame")
+	MacroSaveButton = panelButton()
+	clock.AlarmTimeFrame = CreateFrame("Frame")
+	clock.AlarmTimeFrame.HourDropdown = plain(CreateFrame("Button"))
+	clock.AlarmTimeFrame.HourDropdown.Background = region()
+	binds.SaveButton = panelButton()
+	eq(macro.Bg.alpha + clock.Bg.alpha + binds.Bg.alpha, 3, "not loaded: untouched")
+	W.addonsLoaded = { Blizzard_MacroUI = true, Blizzard_TimeManager = true, Blizzard_ClickBindingUI = true }
+	fire("ADDON_LOADED", "Blizzard_MacroUI")
+	fire("ADDON_LOADED", "Blizzard_TimeManager")
+	fire("ADDON_LOADED", "Blizzard_ClickBindingUI")
+	eq(macro.Bg.alpha + clock.Bg.alpha + binds.Bg.alpha, 0, "each skinned as its addon loads")
+	eq(MacroSaveButton.Middle.alpha, 0, "the macro window's buttons")
+	eq(clock.AlarmTimeFrame.HourDropdown.Background.alpha, 0, "the clock's alarm drop-downs")
+	eq(binds.SaveButton.Middle.alpha, 0, "the click-binding window's buttons")
+	HB.SetOption("windowLookSystem", false)
+	eq(macro.Bg.alpha + clock.Bg.alpha + binds.Bg.alpha, 3, "off: back at once")
+	MacroFrame, TimeManagerFrame, ClickBindingFrame, MacroSaveButton, W.addonsLoaded = nil, nil, nil, nil, nil
+end)
+
+test("the trainers group: off in the shipped defaults, its own switch, the trainer skinned when it loads", function()
+	on()
+	eq(HB.db.windowLookProfessions, false, "off by default")
+	local trainer = panel("ClassTrainerFrame")
+	trainer.TrainButton = panelButton()
+	W.addonsLoaded = { Blizzard_TrainerUI = true }
+	fire("ADDON_LOADED", "Blizzard_TrainerUI")
+	eq(trainer.Bg.alpha, 1, "group off: the game's look")
+	HB.SetOption("windowLookProfessions", true)
+	eq(trainer.Bg.alpha + trainer.TrainButton.Middle.alpha, 0, "on: skinned with its Train button")
+	eq(QuestFrame.Bg.alpha, 0, "the quest group unaffected")
+	HB.SetOption("windowLookProfessions", false)
+	eq(trainer.Bg.alpha, 1, "off: back at once")
+	ClassTrainerFrame, W.addonsLoaded = nil, nil
+end)
+
+test("the trainer loading in combat: skinned after combat, unless its group was switched off meanwhile", function()
+	on({ windowLookProfessions = true })
+	local trainer = panel("ClassTrainerFrame")
+	W.addonsLoaded = { Blizzard_TrainerUI = true }
+	W.combat = true
+	fire("ADDON_LOADED", "Blizzard_TrainerUI")
+	eq(trainer.Bg.alpha, 1, "untouched in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(trainer.Bg.alpha, 0, "skinned once combat ends")
+	ClassTrainerFrame = nil
+	on({ windowLookProfessions = true })
+	local again = panel("ClassTrainerFrame")
+	W.combat = true
+	fire("ADDON_LOADED", "Blizzard_TrainerUI")
+	HB.SetOption("windowLookProfessions", false)
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(again.Bg.alpha, 1, "switched off before combat ended: the game's look")
+	eq(made[again], nil, "nothing of ours")
+	ClassTrainerFrame, W.addonsLoaded = nil, nil
+end)

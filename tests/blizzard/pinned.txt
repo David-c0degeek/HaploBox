@@ -1337,6 +1337,187 @@ function ClearItemButtonOverlay(button)
 end
 === Click ===
 {Arguments={1={Default="LeftButton",Name="button",Nilable=false,Type="cstring"},2={Default=false,Name="isDown",Nilable=false,Type="bool"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptedInput}},Name="Click",SecretArguments="NotAllowed",Type="Function"}
+=== ClickBindingFrame ===
+-- Interface/AddOns/Blizzard_ClickBindingUI/Blizzard_ClickBindingUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClickBindingFrame" inherits="PortraitFrameTemplate" parent="UIParent" toplevel="true" frameStrata="MEDIUM" enableMouse="true" hidden="true" mixin="ClickBindingFrameMixin">
+		<ns0:Size x="440" y="620" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" x="100" y="-84" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			<ns0:Frame parentKey="ScrollBoxBackground" inherits="TooltipBackdropTemplate" frameLevel="2">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="4" y="535" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-31" y="50" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backdropBorderColor" value="DARKGRAY_COLOR" type="global" />
+					<ns0:KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Button parentKey="ScrollBox" inherits="WowScrollBoxList" frameLevel="3">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBoxBackground" relativePoint="TOPLEFT" x="5" y="-5" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ScrollBoxBackground" relativePoint="BOTTOMRIGHT" x="-5" y="5" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBoxBackground" relativePoint="TOPRIGHT" x="5" y="-5" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBoxBackground" relativePoint="BOTTOMRIGHT" x="5" y="5" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+			<ns0:Button parentKey="SaveButton" inherits="UIPanelButtonTemplate" text="SAVE">
+				<ns0:Size x="90" y="23" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-6" y="5" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Button parentKey="AddBindingButton" inherits="UIPanelButtonTemplate" text="ADD_BINDING">
+				<ns0:Size x="130" y="23" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.SaveButton" relativePoint="LEFT" x="0" y="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Button parentKey="ResetButton" inherits="UIPanelButtonTemplate" text="RESET_TO_DEFAULT">
+				<ns0:Size x="165" y="23" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMLEFT" x="4" y="5" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:CheckButton parentKey="EnableMouseoverCastCheckbox" mixin="ClickableBindingsEnableMouseoverCastCheckboxMixin">
+				<ns0:Size x="26" y="26" />
+				<ns0:HitRectInsets>
+					<ns0:AbsInset left="0" right="-100" top="0" bottom="0" />
+				</ns0:HitRectInsets>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="60" y="-30" />
+				</ns0:Anchors>
+				<ns0:NormalTexture file="Interface\Buttons\UI-CheckBox-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-CheckBox-Down" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-CheckBox-Highlight" alphaMode="ADD" />
+				<ns0:CheckedTexture file="Interface\Buttons\UI-CheckBox-Check" />
+				<ns0:DisabledCheckedTexture file="Interface\Buttons\UI-CheckBox-Check-Disabled" />
+				<ns0:Scripts>
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString parentKey="Label" inherits="GameFontHighlightMedium" text="ENABLE_MOUSEOVER_CAST">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:DropdownButton parentKey="MouseoverCastKeyDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.EnableMouseoverCastCheckbox" relativePoint="BOTTOMLEFT" x="4" y="-15" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString parentKey="Label" inherits="GameFontNormal" text="MOUSEOVER_CAST_KEY">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativePoint="TOPLEFT" x="3" y="3" />
+							</ns0:Anchors>
+						</ns0:FontString>
+				  	</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnShow method="OnShow" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+				</ns0:Scripts>
+			</ns0:DropdownButton>
+			<ns0:Button parentKey="PlayerSpellsPortrait" inherits="ClickBindingFramePortraitTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="FrameName" value="PlayerSpellsFrame" type="string" />
+					<ns0:KeyValue key="PortraitAtlas" value="UI-HUD-MicroMenu-SpecTalents-Up" type="string" />
+					<ns0:KeyValue key="FrameLoadFunc" value="PlayerSpellsFrame_LoadUI" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="-40" y="-40" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Button parentKey="MacrosPortrait" inherits="ClickBindingFramePortraitTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="FrameName" value="MacroFrame" type="string" />
+					<ns0:KeyValue key="PortraitTexture" value="Interface\MacroFrame\MacroFrame-Icon" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.PlayerSpellsPortrait" relativePoint="LEFT" x="-5" y="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Frame parentKey="TutorialFrame" inherits="PortraitFrameTemplate" enableMouse="true" frameStrata="DIALOG" mixin="ClickBindingTutorialMixin" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutType" value="ButtonFrameTemplateNoPortrait" type="string" />
+				</ns0:KeyValues>
+				<ns0:Size x="496" y="253" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPLEFT" x="300" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Tutorial" atlas="clickcast-background-tutorial" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" x="2" y="3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString parentKey="SummaryText" inherits="GameFontHighlightLarge" text="CLICK_CAST_TITLE" wordwrap="false">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" relativePoint="CENTER" x="0" y="70" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString parentKey="InfoText" inherits="GameFontNormal" text="CLICK_CAST_INFO" justifyH="LEFT" wordwrap="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativePoint="CENTER" x="25" y="0" />
+								<ns0:Anchor point="RIGHT" relativePoint="RIGHT" x="-25" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString parentKey="AlternateText" inherits="GameFontHighlight" text="CLICK_CAST_ALTERNATE" wordwrap="false">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" relativePoint="CENTER" x="0" y="-80" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString parentKey="ThrallName" inherits="GameFontNormalSmall" text="THRALL_NAME" wordwrap="false">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="-124" y="11" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnHide method="OnHide" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Button parentKey="TutorialButton" inherits="MainHelpPlateButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="39" y="20" />
+				</ns0:Anchors>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString parentKey="UnboundText" inherits="GameFontRed">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativePoint="BOTTOM" x="0" y="40" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === CloseAllBags ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
 function CloseAllBags(frame, forceUpdate)
@@ -5529,6 +5710,399 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MacroCancelButton ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroCancelButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" text="CANCEL">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="MacroFrameScrollFrame" relativePoint="TOPRIGHT" x="25" y="10" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="MacroFrameCancelButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== MacroDeleteButton ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroDeleteButton" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="DELETE">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="MacroFrame" x="4" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+						StaticPopup_Show("CONFIRM_DELETE_SELECTED_MACRO");
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== MacroEditButton ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroEditButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="CHANGE_MACRO_NAME_ICON">
+				<ns0:Size x="170" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrameSelectedMacroBackground" x="55" y="-30" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="MacroEditButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== MacroExitButton ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroExitButton" inherits="UIPanelButtonTemplate" text="EXIT">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-5" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="HideParentPanel" />
+				</ns0:Scripts>
+			</ns0:Button>
+		
+=== MacroFrame ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrame" mixin="MacroFrameMixin" toplevel="true" movable="true" parent="UIParent" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
+		<ns0:Size x="338" y="424" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="maxTabWidth" value="140" type="number" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY" textureSubLevel="-1">
+				<ns0:Texture name="MacroFramePortrait" file="Interface\MacroFrame\MacroFrame-Icon">
+					<ns0:Size x="58" y="58" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-5" y="5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:FontString inherits="GameFontNormal" text="CREATE_MACROS">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="MacroFrame" x="0" y="-5" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="MacroHorizontalBarLeft" file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+					<ns0:Size x="256" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="2" y="-210" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1.0" top="0" bottom="0.25" />
+				</ns0:Texture>
+				<ns0:Texture file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+					<ns0:Size x="75" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="MacroHorizontalBarLeft" relativePoint="RIGHT" x="0" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.29296875" top="0.25" bottom="0.5" />
+				</ns0:Texture>
+				<ns0:Texture name="MacroFrameSelectedMacroBackground" file="Interface\Buttons\UI-EmptySlot">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="5" y="-218" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:FontString name="MacroFrameSelectedMacroName" inherits="GameFontNormalLarge" justifyH="LEFT">
+					<ns0:Size x="256" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrameSelectedMacroBackground" relativePoint="TOPRIGHT" x="-4" y="-10" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="MacroFrameEnterMacroText" inherits="GameFontHighlightSmall" text="ENTER_MACRO_LABEL">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrameSelectedMacroBackground" relativePoint="BOTTOMLEFT" x="8" y="3" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="MacroFrameCharLimitText" inherits="GameFontHighlightSmall">
+					<ns0:Size x="0" y="10" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" x="-15" y="30" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:CheckButton parentKey="SelectedMacroButton" name="MacroFrameSelectedMacroButton" frameStrata="HIGH" inherits="MacroButtonTemplate" id="0">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrameSelectedMacroBackground" x="14" y="-14" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self:SetChecked(false);
+						PickupMacro(MacroFrame.selectedMacro);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:CheckButton>
+			<ns0:Frame parentKey="MacroSelector" inherits="ScrollBoxSelectorTemplate" frameStrata="HIGH">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="buttonTemplate" value="MacroButtonTemplate" type="string" />
+					<ns0:KeyValue key="retainScrollPosition" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="319" y="146" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="12" y="-66" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Button name="MacroEditButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="CHANGE_MACRO_NAME_ICON">
+				<ns0:Size x="170" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrameSelectedMacroBackground" x="55" y="-30" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="MacroEditButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:ScrollFrame name="MacroFrameScrollFrame" inherits="MacroFrameScrollFrameTemplate">
+				<ns0:Size x="286" y="85" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrameSelectedMacroBackground" relativePoint="BOTTOMLEFT" x="11" y="-13" />
+				</ns0:Anchors>
+				<ns0:ScrollChild>
+					<ns0:EditBox name="MacroFrameText" multiLine="true" letters="255" autoFocus="false" countInvisibleLetters="true">
+						<ns0:Size x="286" y="85" />
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								ScrollingEdit_OnCursorChanged(self, 0, 0, 0, 0);
+							</ns0:OnLoad>
+							<ns0:OnTextChanged>
+								MacroFrame.textChanged = 1;
+								if ( MacroPopupFrame.mode == "new" ) then
+									MacroPopupFrame:Hide();
+								end
+								MacroFrameCharLimitText:SetFormattedText(MACROFRAME_CHAR_LIMIT, MacroFrameText:GetNumLetters());
+
+								ScrollingEdit_OnTextChanged(self, self:GetParent());
+							</ns0:OnTextChanged>
+							<ns0:OnCursorChanged function="ScrollingEdit_OnCursorChanged" />
+							<ns0:OnUpdate>
+								ScrollingEdit_OnUpdate(self, elapsed, self:GetParent());
+							</ns0:OnUpdate>
+							<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+						</ns0:Scripts>
+						<ns0:FontString inherits="GameFontHighlightSmall" />
+					</ns0:EditBox>
+				</ns0:ScrollChild>
+			</ns0:ScrollFrame>
+			<ns0:Button name="MacroFrameTextButton">
+				<ns0:Size x="286" y="85" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrameText" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						MacroFrameText:SetFocus();
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="MacroCancelButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" text="CANCEL">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="MacroFrameScrollFrame" relativePoint="TOPRIGHT" x="25" y="10" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="MacroFrameCancelButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="MacroSaveButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" text="SAVE">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeTo="MacroCancelButton" relativePoint="TOP" x="0" y="15" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="MacroFrameSaveButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame name="MacroFrameTextBackground" inherits="TooltipBackdropTemplate">
+				<ns0:Size x="322" y="95" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrame" x="6" y="-289" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Button name="MacroFrameTab1" inherits="PanelTopTabButtonTemplate" text="GENERAL_MACROS" id="1">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="51" y="-28" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self:GetParent():SelectTab(self);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="MacroFrameTab2" inherits="PanelTopTabButtonTemplate" id="2">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="MacroFrameTab1" relativePoint="RIGHT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						if ( self:GetFontString():IsTruncated() ) then
+							GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+							GameTooltip:SetText(string.format(CHARACTER_SPECIFIC_MACROS, UnitName("player")), 1.0,1.0,1.0 );
+						end
+					</ns0:OnEnter>
+					<ns0:OnLoad inherit="prepend">
+						self:SetFormattedText(CHARACTER_SPECIFIC_MACROS, UnitName("player"));
+						PanelTemplates_TabResize(self, -15, nil, nil, MACRO_TAB2_WIDTH);
+					</ns0:OnLoad>
+					<ns0:OnClick>
+						self:GetParent():SelectTab(self);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="MacroDeleteButton" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="DELETE">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="MacroFrame" x="4" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+						StaticPopup_Show("CONFIRM_DELETE_SELECTED_MACRO");
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="MacroNewButton" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="NEW">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-82" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="MacroNewButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="MacroExitButton" inherits="UIPanelButtonTemplate" text="EXIT">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-5" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="HideParentPanel" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== MacroFrameScrollFrame ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrameScrollFrame" inherits="MacroFrameScrollFrameTemplate">
+				<ns0:Size x="286" y="85" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrameSelectedMacroBackground" relativePoint="BOTTOMLEFT" x="11" y="-13" />
+				</ns0:Anchors>
+				<ns0:ScrollChild>
+					<ns0:EditBox name="MacroFrameText" multiLine="true" letters="255" autoFocus="false" countInvisibleLetters="true">
+						<ns0:Size x="286" y="85" />
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								ScrollingEdit_OnCursorChanged(self, 0, 0, 0, 0);
+							</ns0:OnLoad>
+							<ns0:OnTextChanged>
+								MacroFrame.textChanged = 1;
+								if ( MacroPopupFrame.mode == "new" ) then
+									MacroPopupFrame:Hide();
+								end
+								MacroFrameCharLimitText:SetFormattedText(MACROFRAME_CHAR_LIMIT, MacroFrameText:GetNumLetters());
+
+								ScrollingEdit_OnTextChanged(self, self:GetParent());
+							</ns0:OnTextChanged>
+							<ns0:OnCursorChanged function="ScrollingEdit_OnCursorChanged" />
+							<ns0:OnUpdate>
+								ScrollingEdit_OnUpdate(self, elapsed, self:GetParent());
+							</ns0:OnUpdate>
+							<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+						</ns0:Scripts>
+						<ns0:FontString inherits="GameFontHighlightSmall" />
+					</ns0:EditBox>
+				</ns0:ScrollChild>
+			</ns0:ScrollFrame>
+			
+=== MacroFrameScrollFrameTemplate ===
+-- Interface/AddOns/Blizzard_MacroUI/Mainline/Blizzard_MacroScrollFrame.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrameScrollFrameTemplate" inherits="ScrollFrameTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="scrollBarX" value="6" type="number" />
+			<ns0:KeyValue key="scrollBarTopY" value="-4" type="number" />
+			<ns0:KeyValue key="scrollBarBottomY" value="5" type="number" />
+		</ns0:KeyValues>
+	</ns0:ScrollFrame>
+=== MacroFrameTab1 ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrameTab1" inherits="PanelTopTabButtonTemplate" text="GENERAL_MACROS" id="1">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="51" y="-28" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self:GetParent():SelectTab(self);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== MacroFrameTab2 ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrameTab2" inherits="PanelTopTabButtonTemplate" id="2">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="MacroFrameTab1" relativePoint="RIGHT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						if ( self:GetFontString():IsTruncated() ) then
+							GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+							GameTooltip:SetText(string.format(CHARACTER_SPECIFIC_MACROS, UnitName("player")), 1.0,1.0,1.0 );
+						end
+					</ns0:OnEnter>
+					<ns0:OnLoad inherit="prepend">
+						self:SetFormattedText(CHARACTER_SPECIFIC_MACROS, UnitName("player"));
+						PanelTemplates_TabResize(self, -15, nil, nil, MACRO_TAB2_WIDTH);
+					</ns0:OnLoad>
+					<ns0:OnClick>
+						self:GetParent():SelectTab(self);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== MacroNewButton ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroNewButton" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="NEW">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-82" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="MacroNewButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== MacroSaveButton ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroSaveButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" text="SAVE">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeTo="MacroCancelButton" relativePoint="TOP" x="0" y="15" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="MacroFrameSaveButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== MagicButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MagicButtonTemplate" inherits="UIPanelButtonTemplate" virtual="true">
+		<ns0:Size x="80" y="22" />
+		<ns0:Scripts>
+			<ns0:OnLoad function="MagicButton_OnLoad" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+
+	
 === MailFrame ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MailFrame" toplevel="true" parent="UIParent" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" mixin="MailMixin">
@@ -9274,6 +9848,11 @@ function PagedContentFrameBaseMixin:SetDataProvider(dataProvider, retainCurrentP
 		self:DisplayViewsForCurrentPage();
 	end
 end
+=== PanelTopTabButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PanelTopTabButtonTemplate" inherits="PanelTabButtonTemplate" mixin="PanelTopTabButtonMixin" virtual="true" />
+
+	
 === PaperDollFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PaperDollFrame" mixin="PaperDollFrameMixin" setAllPoints="true" enableMouse="true" parent="CharacterFrame" useParentLevel="true" id="1">
@@ -13406,6 +13985,77 @@ SOUNDKIT = {
 	GAMEPAD_RADIAL_MENU_CLOSE = 371001,
 	GAMEPAD_RADIAL_MENU_FOCUS = 371210,
 }
+=== ScrollBoxSelectorTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/Selector/Blizzard_ScrollBoxSelector.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ScrollBoxSelectorTemplate" mixin="ScrollBoxSelectorMixin" inherits="SelectorTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="retainScrollPosition" value="false" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Size x="494" y="375" />
+		<ns0:Frames>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="5" y="-5" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="5" y="5" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" />
+					<ns0:Anchor point="BOTTOM" />
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.ScrollBar" relativePoint="LEFT" />
+					<ns0:Anchor point="LEFT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
+=== ScrollFrameTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ScrollFrameTemplate" virtual="true">
+			
+			<ns0:Scripts>
+				<ns0:OnLoad function="ScrollFrame_OnLoad" />
+			</ns0:Scripts>
+		</ns0:ScrollFrame>
+		
+		
+=== ScrollFrame_OnLoad ===
+-- Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.lua
+function ScrollFrame_OnLoad(self)
+	if not self.noScrollBar then
+		local scrollBarTemplate = self.scrollBarTemplate or SCROLL_FRAME_SCROLL_BAR_TEMPLATE;
+		if not scrollBarTemplate then
+			error("SCROLL_FRAME_SCROLL_BAR_TEMPLATE undefined. Check ScrollDefine.lua")
+		end
+
+		local left = self.scrollBarX or SCROLL_FRAME_SCROLL_BAR_OFFSET_LEFT;
+		if not left then
+			error("SCROLL_FRAME_SCROLL_BAR_OFFSET_LEFT undefined. Check ScrollDefine.lua")
+		end
+
+		local top = self.scrollBarTopY or SCROLL_FRAME_SCROLL_BAR_OFFSET_TOP;
+		if not top then
+			error("SCROLL_FRAME_SCROLL_BAR_OFFSET_TOP undefined. Check ScrollDefine.lua")
+		end
+
+		local bottom = self.scrollBarBottomY or SCROLL_FRAME_SCROLL_BAR_OFFSET_BOTTOM;
+		if not bottom then
+			error("SCROLL_FRAME_SCROLL_BAR_OFFSET_BOTTOM undefined. Check ScrollDefine.lua")
+		end
+
+		self.ScrollBar = CreateFrame("EventFrame", nil, self, scrollBarTemplate);
+		self.ScrollBar:SetHideIfUnscrollable(self.scrollBarHideIfUnscrollable);
+		self.ScrollBar:SetHideTrackIfThumbExceedsTrack(self.scrollBarHideTrackIfThumbExceedsTrack);
+		self.ScrollBar:SetPoint("TOPLEFT", self, "TOPRIGHT", left, top);
+		self.ScrollBar:SetPoint("BOTTOMLEFT", self, "BOTTOMRIGHT", left, bottom);
+		self.ScrollBar:Show();
+
+		ScrollUtil.InitScrollFrameWithScrollBar(self, self.ScrollBar);
+
+		self.ScrollBar:Update();
+	end
+end
 === SearchBoxNineSliceTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SearchBoxNineSliceTemplate" mixin="NarrationSearchBoxMixin" inherits="InputBoxInstructionsNineSliceTemplate" autoFocus="false" virtual="true">
@@ -15327,6 +15977,198 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
+	
+=== TimeManagerAlarmMessageEditBox ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TimeManagerAlarmMessageEditBox" inherits="InputBoxTemplate" autoFocus="false" letters="32" historyLines="1">
+						<ns0:Size x="190" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TimeManagerAlarmMessageLabel" relativePoint="BOTTOMLEFT" x="4" y="-4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnEnterPressed function="TimeManagerAlarmMessageEditBox_OnEnterPressed" />
+							<ns0:OnEscapePressed function="TimeManagerAlarmMessageEditBox_OnEscapePressed" />
+							<ns0:OnEditFocusLost function="TimeManagerAlarmMessageEditBox_OnEditFocusLost" />
+						</ns0:Scripts>
+					</ns0:EditBox>
+				
+=== TimeManagerFrame ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TimeManagerFrame" toplevel="true" parent="UIParent" enableMouse="true" frameStrata="DIALOG" hidden="true" inherits="ButtonFrameTemplate">
+		<ns0:Size x="220" y="240" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPRIGHT" x="-10" y="-190" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY" textureSubLevel="-1">
+				<ns0:Texture name="TimeManagerGlobe" file="Interface\TimeManager\GlobeIcon">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-6" y="9" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString name="TimeManagerFrameTicker" inherits="GameFontHighlightLarge" text="TIMEMANAGER_TICKER" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="TimeManagerGlobe" x="-2" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:FontString inherits="GameFontWhite" text="TIMEMANAGER_TITLE">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="15" y="-5" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame name="TimeManagerStopwatchFrame">
+				<ns0:Size x="160" y="60" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="10" y="-12" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="TimeManagerStopwatchFrameText" text="TIMEMANAGER_SHOW_STOPWATCH" inherits="GameFontNormalSmall" justifyH="RIGHT">
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" x="-48" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:CheckButton name="TimeManagerStopwatchCheck">
+						<ns0:Size x="28" y="28" />
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" x="-17" y="1" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="TimeManagerStopwatchCheck_OnClick" />
+						</ns0:Scripts>
+						<ns0:NormalTexture file="Interface\Icons\INV_Misc_PocketWatch_01">
+							<ns0:Size x="28" y="28" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="0" y="-1" />
+							</ns0:Anchors>
+						</ns0:NormalTexture>
+						<ns0:HighlightTexture alphaMode="ADD" file="Interface\Buttons\ButtonHilight-Square" />
+						<ns0:CheckedTexture alphaMode="ADD" file="Interface\Buttons\CheckButtonHilight" />
+					</ns0:CheckButton>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame parentKey="AlarmTimeFrame" name="TimeManagerAlarmTimeFrame">
+				<ns0:Size x="145" y="52" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="12" y="-65" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="TimeManagerAlarmTimeLabel" inherits="GameFontNormalSmall" text="TIMEMANAGER_ALARM_TIME">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:DropdownButton parentKey="HourDropdown" inherits="WowStyle1DropdownTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TimeManagerAlarmTimeLabel" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+					<ns0:DropdownButton parentKey="MinuteDropdown" inherits="WowStyle1DropdownTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.HourDropdown" relativePoint="RIGHT" x="5" y="0" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+					<ns0:DropdownButton parentKey="AMPMDropdown" inherits="WowStyle1DropdownTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.MinuteDropdown" relativePoint="RIGHT" x="5" y="0" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="TimeManagerAlarmMessageFrame">
+				<ns0:Size x="160" y="40" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.AlarmTimeFrame.HourDropdown" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="TimeManagerAlarmMessageLabel" inherits="GameFontNormalSmall" text="TIMEMANAGER_ALARM_MESSAGE">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:EditBox name="TimeManagerAlarmMessageEditBox" inherits="InputBoxTemplate" autoFocus="false" letters="32" historyLines="1">
+						<ns0:Size x="190" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TimeManagerAlarmMessageLabel" relativePoint="BOTTOMLEFT" x="4" y="-4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnEnterPressed function="TimeManagerAlarmMessageEditBox_OnEnterPressed" />
+							<ns0:OnEscapePressed function="TimeManagerAlarmMessageEditBox_OnEscapePressed" />
+							<ns0:OnEditFocusLost function="TimeManagerAlarmMessageEditBox_OnEditFocusLost" />
+						</ns0:Scripts>
+					</ns0:EditBox>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:CheckButton name="TimeManagerAlarmEnabledButton" inherits="UICheckButtonTemplate">
+				<ns0:Size x="24" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" x="12" y="-45" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						_G[self:GetName().."Text"]:SetText(TIMEMANAGER_ALARM_ENABLED);
+					</ns0:OnLoad>
+					<ns0:OnClick function="TimeManagerAlarmEnabledButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:CheckButton>
+			<ns0:CheckButton name="TimeManagerMilitaryTimeCheck" inherits="UICheckButtonTemplate">
+				<ns0:Size x="24" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="185" y="-190" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						_G[self:GetName().."Text"]:SetText(TIMEMANAGER_24HOURMODE);
+						TimeManagerMilitaryTimeCheckText:ClearAllPoints();
+						TimeManagerMilitaryTimeCheckText:SetPoint("RIGHT", self, "RIGHT", -self:GetWidth(), 0);
+						TimeManagerMilitaryTimeCheckText:SetFontObject(GameFontHighlightSmall);
+					</ns0:OnLoad>
+					<ns0:OnClick function="TimeManagerMilitaryTimeCheck_OnClick" />
+				</ns0:Scripts>
+			</ns0:CheckButton>
+			<ns0:CheckButton name="TimeManagerLocalTimeCheck" inherits="UICheckButtonTemplate">
+				<ns0:Size x="24" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeTo="TimeManagerMilitaryTimeCheck" relativePoint="BOTTOMRIGHT" x="0" y="6" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						_G[self:GetName().."Text"]:SetText(TIMEMANAGER_LOCALTIME);
+						TimeManagerLocalTimeCheckText:ClearAllPoints();
+						TimeManagerLocalTimeCheckText:SetPoint("RIGHT", self, "RIGHT", -self:GetWidth(), 0);
+						TimeManagerLocalTimeCheckText:SetFontObject(GameFontHighlightSmall);
+					</ns0:OnLoad>
+					<ns0:OnClick function="TimeManagerLocalTimeCheck_OnClick" />
+				</ns0:Scripts>
+			</ns0:CheckButton>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="TimeManagerFrame_OnLoad" />
+			<ns0:OnUpdate function="TimeManagerFrame_OnUpdate" />
+			<ns0:OnShow function="TimeManagerFrame_OnShow" />
+			<ns0:OnHide function="TimeManagerFrame_OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+	
 	
 === TimeManager_Toggle ===
 -- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua

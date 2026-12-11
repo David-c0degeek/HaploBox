@@ -1134,6 +1134,12 @@
    ],
    "hash": "78964254c15b"
   },
+  "ClickBindingFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ClickBindingUI/Blizzard_ClickBindingUI.xml"
+   ],
+   "hash": "a5caaa257ded"
+  },
   "CloseAllBags": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
@@ -2118,6 +2124,78 @@
    ],
    "hash": "9435b1a849f3"
   },
+  "MacroCancelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "ce37573dad0e"
+  },
+  "MacroDeleteButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "9e5ac5b2d1b3"
+  },
+  "MacroEditButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "abb408a4e9bd"
+  },
+  "MacroExitButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "f1c148e73d10"
+  },
+  "MacroFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "4ee695cd9138"
+  },
+  "MacroFrameScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "19da18747b41"
+  },
+  "MacroFrameScrollFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Mainline/Blizzard_MacroScrollFrame.xml"
+   ],
+   "hash": "3eb76a0fbe38"
+  },
+  "MacroFrameTab1": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "7c0d71b76543"
+  },
+  "MacroFrameTab2": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "e4f06f9817f5"
+  },
+  "MacroNewButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "23a3631b8451"
+  },
+  "MacroSaveButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "926c49f6825c"
+  },
+  "MagicButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "0deae2c924fb"
+  },
   "MailFrame": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
@@ -2425,6 +2503,12 @@
     "Interface/AddOns/Blizzard_PagedContent/Blizzard_PagedContentFrame.lua"
    ],
    "hash": "fb17b16f50c7"
+  },
+  "PanelTopTabButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "8abda4154899"
   },
   "PaperDollFrame": {
    "files": [
@@ -2785,6 +2869,24 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SoundKitConstants.lua"
    ],
    "hash": "6708cce66a5b"
+  },
+  "ScrollBoxSelectorTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/Selector/Blizzard_ScrollBoxSelector.xml"
+   ],
+   "hash": "7cc442d654d6"
+  },
+  "ScrollFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.xml"
+   ],
+   "hash": "b7762d80408d"
+  },
+  "ScrollFrame_OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.lua"
+   ],
+   "hash": "68d0a4eedffe"
   },
   "SearchBoxNineSliceTemplate": {
    "files": [
@@ -3187,6 +3289,18 @@
     "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
    ],
    "hash": "84694bed3db1"
+  },
+  "TimeManagerAlarmMessageEditBox": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml"
+   ],
+   "hash": "5fb08c25d509"
+  },
+  "TimeManagerFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml"
+   ],
+   "hash": "f87bab96612d"
   },
   "TimeManager_Toggle": {
    "files": [
