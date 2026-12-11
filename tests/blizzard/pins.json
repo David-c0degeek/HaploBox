@@ -1188,6 +1188,108 @@
    ],
    "hash": "af503b689438"
   },
+  "CalendarCloseButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "49cf63aa27c8"
+  },
+  "CalendarFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "6a456768c465"
+  },
+  "CalendarFrameBottomLeftTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "3e3c22ebe854"
+  },
+  "CalendarFrameBottomMiddleTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "453701a3abbb"
+  },
+  "CalendarFrameBottomRightTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "1ae1ab600675"
+  },
+  "CalendarFrameLeftBottomTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "09eade5b19bd"
+  },
+  "CalendarFrameLeftMiddleTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "c264f7dc4c59"
+  },
+  "CalendarFrameLeftTopTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "e6844f1dc1b6"
+  },
+  "CalendarFrameRightBottomTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "1b759df54ebb"
+  },
+  "CalendarFrameRightMiddleTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "41bfeab269c0"
+  },
+  "CalendarFrameRightTopTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "98caa78c6ceb"
+  },
+  "CalendarFrameTopLeftTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "bf238d49965a"
+  },
+  "CalendarFrameTopMiddleTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "ad8fe86a8565"
+  },
+  "CalendarFrameTopRightTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "02caf99ffa1b"
+  },
+  "CalendarMonthBackground": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "754ff740858d"
+  },
+  "CalendarMonthName": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "7d86cf00c7db"
+  },
+  "CalendarYearBackground": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+   ],
+   "hash": "d3dd6211690e"
+  },
   "CamelotBankItemButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.xml"

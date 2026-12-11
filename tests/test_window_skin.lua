@@ -1025,12 +1025,12 @@ test("a title with only a global name is reached; a key path is still found firs
 	TestWindowTitle = nil
 end)
 
-test("art with only a global name: faded with the window and put back; never a stand-in for a key", function()
+test("optional art with only a global name: faded with the window and put back; never a stand-in for a key", function()
 	login({})
 	local f = window()
 	TestWindowStrip = region()
-	WS.Apply(f, { art = SPEC.art, globalart = { "TestWindowStrip", "TestWindowNothing" } })
-	eq(TestWindowStrip.alpha, 0, "faded")
+	WS.Apply(f, { art = SPEC.art, globalextra = { "TestWindowStrip", "TestWindowNothing" } })
+	eq(TestWindowStrip.alpha, 0, "optional: faded, a missing one passed over")
 	WS.Remove(f)
 	eq(TestWindowStrip.alpha, 1, "put back")
 	-- a key missing on the window is not looked up globally, required or optional
@@ -1046,4 +1046,18 @@ test("art with only a global name: faded with the window and put back; never a s
 	eq(h.NineSlice.alpha, 0, "skinned")
 	eq(Background.alpha, 1, "an optional piece missing on the window: the global untouched")
 	TestWindowStrip, Bg, Background = nil, nil, nil
+end)
+
+test("required art with only a global name: all or nothing, even with no key art", function()
+	login({})
+	local f = window()
+	TestWindowEdgeA, TestWindowEdgeB = region(), region()
+	WS.Apply(f, { art = {}, globalart = { "TestWindowEdgeA", "TestWindowEdgeB", "TestWindowEdgeC" } })
+	eq(TestWindowEdgeA.alpha + TestWindowEdgeB.alpha, 2, "one missing: the window refused, the present ones untouched")
+	TestWindowEdgeC = region()
+	WS.Apply(f, { art = {}, globalart = { "TestWindowEdgeA", "TestWindowEdgeB", "TestWindowEdgeC" } })
+	eq(TestWindowEdgeA.alpha + TestWindowEdgeB.alpha + TestWindowEdgeC.alpha, 0, "all there: faded")
+	WS.Remove(f)
+	eq(TestWindowEdgeA.alpha + TestWindowEdgeB.alpha + TestWindowEdgeC.alpha, 3, "put back")
+	TestWindowEdgeA, TestWindowEdgeB, TestWindowEdgeC = nil, nil, nil
 end)

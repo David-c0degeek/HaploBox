@@ -60,7 +60,7 @@ local TRADE = {
 	-- the bank tab icons, the money frame's thin edge and the icon popup stay
 	GuildBankFrame = { art = { "Bg", "TitleBg", "TopTileStreaks", "TopLeftCorner", "TopRightCorner", "TopBorder", "BotLeftCorner",
 		"BotRightCorner", "BottomBorder", "LeftBorder", "RightBorder" },
-		globalart = { "GuildBankFrameBottomLeftOuter", "GuildBankFrameBottomLeftInner", "GuildBankFrameBottomRightOuter", "GuildBankFrameBottomRightInner",
+		globalextra = { "GuildBankFrameBottomLeftOuter", "GuildBankFrameBottomLeftInner", "GuildBankFrameBottomRightOuter", "GuildBankFrameBottomRightInner",
 			"GuildBankFrameTopRightOuter", "GuildBankFrameTopRightInner", "GuildBankFrameTopLeftOuter", "GuildBankFrameTopLeftInner",
 			"GuildBankFrameLeftOuter", "GuildBankFrameLeftInner", "GuildBankFrameRightOuter", "GuildBankFrameRightInner",
 			"GuildBankFrameTopOuter", "GuildBankFrameTopInner", "GuildBankFrameBottomOuter", "GuildBankFrameBottomInner" },
@@ -133,7 +133,7 @@ local SOCIAL = {
 	-- the rank rows' square buttons, check boxes, permission boxes and the bank tab inset stay
 	GuildControlUI = { art = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
 		"TopBorder", "BottomBorder", "LeftBorder", "RightBorder" },
-		globalart = { "GuildControlUITopBg", "GuildControlUIHbar" }, title = "GuildControlUITitle", close = "CloseButton",
+		globalextra = { "GuildControlUITopBg", "GuildControlUIHbar" }, title = "GuildControlUITitle", close = "CloseButton",
 		dropdowns = { "dropdown", "bankTabFrame.dropdown", "rankPermFrame.dropdown", "discordFrame.serverDropdown",
 			"discordFrame.channelDropdown" },
 		buttons = { "orderFrame.newButton", "orderFrame.dupButton", "discordFrame.channelButton" },
@@ -154,6 +154,14 @@ local SYSTEM = {
 	MacroFrame = panel({ buttons = { "MacroEditButton", "MacroCancelButton", "MacroSaveButton", "MacroDeleteButton",
 		"MacroNewButton", "MacroExitButton" }, tabs = { "MacroFrameTab1", "MacroFrameTab2" },
 		scrollbars = { "MacroFrameScrollFrame.ScrollBar", "MacroSelector.ScrollBar" } }),
+	-- the calendar: its frame art has only global names; the weekday headers, the day grid, the
+	-- month arrows and the event dialogs keep the game's look
+	CalendarFrame = { art = {}, globalart = { "CalendarFrameTopLeftTexture", "CalendarFrameTopMiddleTexture", "CalendarFrameTopRightTexture",
+			"CalendarFrameLeftTopTexture", "CalendarFrameLeftMiddleTexture", "CalendarFrameLeftBottomTexture",
+			"CalendarFrameRightTopTexture", "CalendarFrameRightMiddleTexture", "CalendarFrameRightBottomTexture",
+			"CalendarFrameBottomLeftTexture", "CalendarFrameBottomMiddleTexture", "CalendarFrameBottomRightTexture",
+			"CalendarMonthBackground", "CalendarYearBackground" },
+		title = "CalendarMonthName", close = "CalendarCloseButton", dropdowns = { "FilterButton" } },
 	-- the clock: its alarm drop-downs and message box; the globe and check boxes stay
 	TimeManagerFrame = panel({ dropdowns = { "AlarmTimeFrame.HourDropdown", "AlarmTimeFrame.MinuteDropdown",
 		"AlarmTimeFrame.AMPMDropdown" }, searchboxes = { "TimeManagerAlarmMessageEditBox" } }),
@@ -318,6 +326,7 @@ local GROUPS = {
 		HelpFrame = { spec = SYSTEM.HelpFrame }, SettingsPanel = { spec = SYSTEM.SettingsPanel },
 		MacroFrame = { spec = SYSTEM.MacroFrame, addon = "Blizzard_MacroUI" },
 		TimeManagerFrame = { spec = SYSTEM.TimeManagerFrame, addon = "Blizzard_TimeManager" },
+		CalendarFrame = { spec = SYSTEM.CalendarFrame, addon = "Blizzard_Calendar" },
 		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
 	} },
 	character = { setting = "windowLookCharacter", windows = {
@@ -361,7 +370,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
 				help = "The friends list, the guild and communities window, the guild log, guild control, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
-				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the click-binding window, the loot window, the help window and the settings." },
+				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the calendar, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
 				help = "The class trainer, the profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookCharacter", "toggle", "Window look: character, inspect and item windows",

@@ -1092,3 +1092,35 @@ test("the guild bank on its addon's load: frame, vault edges, marble and tab bor
 	for _, name in ipairs(EDGES) do _G[name] = nil end
 	GuildBankFrame, GuildBankFrameTab1, GuildItemSearchBox, W.addonsLoaded = nil, nil, nil, nil
 end)
+
+test("the calendar on its addon's load: its name-only frame art, month name, close button and filter", function()
+	local f = plain(CreateFrame("Frame", "CalendarFrame"))
+	local ART = { "CalendarFrameTopLeftTexture", "CalendarFrameTopMiddleTexture", "CalendarFrameTopRightTexture",
+		"CalendarFrameLeftTopTexture", "CalendarFrameLeftMiddleTexture", "CalendarFrameLeftBottomTexture",
+		"CalendarFrameRightTopTexture", "CalendarFrameRightMiddleTexture", "CalendarFrameRightBottomTexture",
+		"CalendarFrameBottomLeftTexture", "CalendarFrameBottomMiddleTexture", "CalendarFrameBottomRightTexture",
+		"CalendarMonthBackground", "CalendarYearBackground" }
+	for _, name in ipairs(ART) do _G[name] = region() end
+	CalendarWeekday1Background = region()
+	CalendarMonthName = CreateFrame("Frame")
+	CalendarCloseButton = CreateFrame("Button")
+	f.FilterButton = plain(CreateFrame("Button"))
+	f.FilterButton.Background, f.FilterButton.Arrow = region(), region()
+	local function total()
+		local s = 0
+		for _, name in ipairs(ART) do s = s + _G[name].alpha end
+		return s
+	end
+	on({ windowLookSystem = true })
+	eq(total(), #ART, "not before its addon loads")
+	W.addonsLoaded = { Blizzard_Calendar = true }
+	fire("ADDON_LOADED", "Blizzard_Calendar")
+	eq(total(), 0, "its frame, month and year backgrounds")
+	eq(CalendarMonthName.font, HB.Style.Font("bold"), "the month name as its title")
+	eq(f.FilterButton.Background.alpha, 0, "its filter")
+	eq(CalendarWeekday1Background.alpha, 1, "the weekday headers kept")
+	HB.SetOption("windowLookSystem", false)
+	eq(total(), #ART, "off: back at once")
+	for _, name in ipairs(ART) do _G[name] = nil end
+	CalendarFrame, CalendarWeekday1Background, CalendarMonthName, CalendarCloseButton, W.addonsLoaded = nil, nil, nil, nil, nil
+end)

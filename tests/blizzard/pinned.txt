@@ -2043,6 +2043,418 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenRestrictedForAddOns"},2={Name="index",Nilable=false,Type="luaIndex"},3={Name="filter",Nilable=true,Type="AuraFilters"}},Name="GetAuraDataByIndex",RequiresUnitAuraAccess=true,Returns={1={Name="aura",Nilable=true,Type="AuraData"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitAuraRestricted=true,Type="Function"}
 === C_UnitAuras.RemoveAuraSound ===
 {Arguments={1={Name="auraSoundID",Nilable=false,Type="number"}},Name="RemoveAuraSound",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== CalendarCloseButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarCloseButton" inherits="UIPanelCloseButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="1" y="-17" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			
+			
+=== CalendarFrame ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarFrame" toplevel="true" parent="UIParent" enableMouse="true" enableKeyboard="true" frameStrata="HIGH" hidden="true">
+		<ns0:Size x="659" y="624" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" x="15" y="-80" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="BORDER">
+				
+				<ns0:Texture name="$parentTopLeftTexture" file="Interface\Calendar\CalendarFrame_TopAndBottom">
+					<ns0:Size x="256" y="46" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="1.0" top="0.00390625" bottom="0.16015625" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentTopMiddleTexture" file="Interface\Calendar\CalendarFrame_TopAndBottom">
+					<ns0:Size x="256" y="46" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopLeftTexture" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="1.0" top="0.16796875" bottom="0.32421875" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentTopRightTexture" file="Interface\Calendar\CalendarFrame_TopAndBottom">
+					<ns0:Size x="147" y="30" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopMiddleTexture" relativePoint="TOPRIGHT" x="0" y="-16" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="0.57421875" top="0.328125" bottom="0.4296875" />
+				</ns0:Texture>
+				
+				<ns0:Texture name="$parentLeftTopTexture" file="Interface\Calendar\CalendarFrame_Sides">
+					<ns0:Size x="12" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopLeftTexture" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="0.09375" top="0.0" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentLeftMiddleTexture" file="Interface\Calendar\CalendarFrame_Sides">
+					<ns0:Size x="12" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentLeftTopTexture" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.09375" right="0.1875" top="0.0" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentLeftBottomTexture" file="Interface\Calendar\CalendarFrame_Sides">
+					<ns0:Size x="11" y="62" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentLeftMiddleTexture" relativePoint="BOTTOMLEFT" x="2" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.1953125" right="0.28125" top="0.0" bottom="0.2421875" />
+				</ns0:Texture>
+				
+				<ns0:Texture name="$parentRightTopTexture" file="Interface\Calendar\CalendarFrame_Sides">
+					<ns0:Size x="13" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeTo="$parentTopRightTexture" relativePoint="BOTTOMRIGHT" x="0" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.296875" right="0.3984375" top="0.0" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentRightMiddleTexture" file="Interface\Calendar\CalendarFrame_Sides">
+					<ns0:Size x="11" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeTo="$parentRightTopTexture" relativePoint="BOTTOMRIGHT" x="0" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.3984375" right="0.484375" top="0.0" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentRightBottomTexture" file="Interface\Calendar\CalendarFrame_Sides">
+					<ns0:Size x="11" y="62" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeTo="$parentRightMiddleTexture" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.484375" right="0.5703125" top="0.0" bottom="0.2421875" />
+				</ns0:Texture>
+				
+				<ns0:Texture name="$parentBottomLeftTexture" file="Interface\Calendar\CalendarFrame_TopAndBottom">
+					<ns0:Size x="256" y="9" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentLeftBottomTexture" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="1.0" top="0.43359375" bottom="0.46875" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentBottomMiddleTexture" file="Interface\Calendar\CalendarFrame_TopAndBottom">
+					<ns0:Size x="256" y="9" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="$parentBottomLeftTexture" relativePoint="RIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="1.0" top="0.46875" bottom="0.50390625" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentBottomRightTexture" file="Interface\Calendar\CalendarFrame_TopAndBottom">
+					<ns0:Size x="145" y="9" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="$parentBottomMiddleTexture" relativePoint="RIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="0.56640625" top="0.50390625" bottom="0.5390625" />
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture name="CalendarWeekday1Background" file="Interface\Calendar\CalendarBackground">
+					<ns0:Size x="91" y="28" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentLeftTopTexture" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="CalendarWeekday2Background" file="Interface\Calendar\CalendarBackground">
+					<ns0:Size x="91" y="28" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="CalendarWeekday1Background" relativePoint="RIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="CalendarWeekday3Background" file="Interface\Calendar\CalendarBackground">
+					<ns0:Size x="91" y="28" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="CalendarWeekday2Background" relativePoint="RIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="CalendarWeekday4Background" file="Interface\Calendar\CalendarBackground">
+					<ns0:Size x="91" y="28" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="CalendarWeekday3Background" relativePoint="RIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="CalendarWeekday5Background" file="Interface\Calendar\CalendarBackground">
+					<ns0:Size x="91" y="28" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="CalendarWeekday4Background" relativePoint="RIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="CalendarWeekday6Background" file="Interface\Calendar\CalendarBackground">
+					<ns0:Size x="91" y="28" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="CalendarWeekday5Background" relativePoint="RIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="CalendarWeekday7Background" file="Interface\Calendar\CalendarBackground">
+					<ns0:Size x="91" y="28" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="CalendarWeekday6Background" relativePoint="RIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:FontString name="CalendarWeekday1Name" inherits="GameFontNormal" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarWeekday1Background" />
+					</ns0:Anchors>
+					<ns0:Color r="1.0" g="1.0" b="0.6039215686274509803921568627451" />
+				</ns0:FontString>
+				<ns0:FontString name="CalendarWeekday2Name" inherits="GameFontNormal" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarWeekday2Background" />
+					</ns0:Anchors>
+					<ns0:Color r="1.0" g="1.0" b="0.6039215686274509803921568627451" />
+				</ns0:FontString>
+				<ns0:FontString name="CalendarWeekday3Name" inherits="GameFontNormal" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarWeekday3Background" />
+					</ns0:Anchors>
+					<ns0:Color r="1.0" g="1.0" b="0.6039215686274509803921568627451" />
+				</ns0:FontString>
+				<ns0:FontString name="CalendarWeekday4Name" inherits="GameFontNormal" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarWeekday4Background" />
+					</ns0:Anchors>
+					<ns0:Color r="1.0" g="1.0" b="0.6039215686274509803921568627451" />
+				</ns0:FontString>
+				<ns0:FontString name="CalendarWeekday5Name" inherits="GameFontNormal" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarWeekday5Background" />
+					</ns0:Anchors>
+					<ns0:Color r="1.0" g="1.0" b="0.6039215686274509803921568627451" />
+				</ns0:FontString>
+				<ns0:FontString name="CalendarWeekday6Name" inherits="GameFontNormal" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarWeekday6Background" />
+					</ns0:Anchors>
+					<ns0:Color r="1.0" g="1.0" b="0.6039215686274509803921568627451" />
+				</ns0:FontString>
+				<ns0:FontString name="CalendarWeekday7Name" inherits="GameFontNormal" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarWeekday7Background" />
+					</ns0:Anchors>
+					<ns0:Color r="1.0" g="1.0" b="0.6039215686274509803921568627451" />
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture name="CalendarMonthBackground" file="Interface\Calendar\CalendarBackground">
+					<ns0:Size x="142" y="36" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="-3" y="-1" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="0.5546875" top="0.828125" bottom="0.96875" />
+				</ns0:Texture>
+				<ns0:FontString name="CalendarMonthName" inherits="GameFontHighlightLarge" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarMonthBackground" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="CalendarYearBackground" file="Interface\Calendar\CalendarBackground">
+					<ns0:Size x="47" y="24" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="CalendarMonthBackground" relativePoint="BOTTOM" x="-2" y="13" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="0.5546875" top="0.828125" bottom="0.96875" />
+				</ns0:Texture>
+				<ns0:FontString name="CalendarYearName" inherits="GameFontNormalSmall" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarYearBackground" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="CalendarLastDayDarkTexture" file="Interface\Calendar\CalendarShadows" hidden="true">
+					<ns0:Size x="3" y="3" />
+					
+					<ns0:TexCoords left="0.0" right="0.004859375" top="0.90234375" bottom="0.9140625" />
+				</ns0:Texture>
+				<ns0:Texture name="CalendarWeekdaySelectedTexture" file="Interface\Calendar\Highlights" alphaMode="ADD" hidden="true">
+					<ns0:Size x="85" y="21" />
+					<ns0:TexCoords left="0.0" right="0.33203125" top="0.6953125" bottom="0.859375" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame name="CalendarTodayFrame" hidden="true">
+				<ns0:Size x="145" y="140" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture name="CalendarTodayTextureGlow" file="Interface\Calendar\CurrentDay" alphaMode="ADD">
+							<ns0:Size x="112" y="130" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="2" y="15" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.5625" right="1" top="0" bottom="0.5078125" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture name="CalendarTodayTexture" file="Interface\Calendar\CurrentDay">
+							<ns0:Size x="145" y="140" />
+							<ns0:TexCoords left="0.0078125" right="0.57421875" top="0.0390625" bottom="0.5859375" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self.timer = 0;
+						self.fadeTime = 1.5;
+						self.fadein = true;
+					</ns0:OnLoad>
+					<ns0:OnUpdate function="CalendarTodayFrame_OnUpdate" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Button name="CalendarPrevMonthButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="CalendarMonthBackground" relativePoint="LEFT" x="0" y="-1" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="CalendarPrevMonthButton_OnClick" />
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="CalendarNextMonthButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="CalendarMonthBackground" relativePoint="RIGHT" x="0" y="-1" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="CalendarNextMonthButton_OnClick" />
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:DropdownButton parentKey="FilterButton" inherits="WowStyle1FilterDropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeTo="CalendarFrame" relativePoint="TOPRIGHT" x="-27" y="-20" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:Button name="CalendarCloseButton" inherits="UIPanelCloseButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="1" y="-17" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			
+			<ns0:Frame name="CalendarModalDummy" enableMouse="true" enableKeyboard="true" hidden="true">
+				<ns0:Size x="655" y="624" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame name="CalendarFrameBlocker" enableMouse="true" enableKeyboard="true">
+						<ns0:Size x="655" y="624" />
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self:SetAllPoints(CalendarFrame);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame name="CalendarEventFrameBlocker" enableMouse="true" enableKeyboard="true" hidden="true">
+						<ns0:Size x="320" y="520" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="0" y="-24" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnShow function="CalendarEventFrameBlocker_OnShow" />
+							<ns0:OnHide function="CalendarEventFrameBlocker_OnHide" />
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="$parentModalOverlay" hidden="true">
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture setAllPoints="true">
+							<ns0:Color r="0" g="0" b="0" a="0.6" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self:SetFrameLevel(self:GetParent():GetFrameLevel() + 3);
+					</ns0:OnLoad>
+					<ns0:OnShow>
+						self:ClearAllPoints();
+						self:SetPoint("TOPLEFT", CalendarDayButton1, "TOPLEFT");
+						self:SetPoint("BOTTOMRIGHT", CalendarDayButton42, "BOTTOMRIGHT");
+					</ns0:OnShow>
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CalendarFrame_OnLoad" />
+			<ns0:OnEvent function="CalendarFrame_OnEvent" />
+			<ns0:OnShow function="CalendarFrame_OnShow" />
+			<ns0:OnHide function="CalendarFrame_OnHide" />
+			<ns0:OnMouseWheel function="CalendarFrame_OnMouseWheel" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+	
+	
+=== CalendarFrameBottomLeftTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_TopAndBottom" name="$parentBottomLeftTexture">
+=== CalendarFrameBottomMiddleTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_TopAndBottom" name="$parentBottomMiddleTexture">
+=== CalendarFrameBottomRightTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_TopAndBottom" name="$parentBottomRightTexture">
+=== CalendarFrameLeftBottomTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_Sides" name="$parentLeftBottomTexture">
+=== CalendarFrameLeftMiddleTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_Sides" name="$parentLeftMiddleTexture">
+=== CalendarFrameLeftTopTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_Sides" name="$parentLeftTopTexture">
+=== CalendarFrameRightBottomTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_Sides" name="$parentRightBottomTexture">
+=== CalendarFrameRightMiddleTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_Sides" name="$parentRightMiddleTexture">
+=== CalendarFrameRightTopTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_Sides" name="$parentRightTopTexture">
+=== CalendarFrameTopLeftTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_TopAndBottom" name="$parentTopLeftTexture">
+=== CalendarFrameTopMiddleTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_TopAndBottom" name="$parentTopMiddleTexture">
+=== CalendarFrameTopRightTexture ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarFrame_TopAndBottom" name="$parentTopRightTexture">
+=== CalendarMonthBackground ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarBackground" name="CalendarMonthBackground">
+=== CalendarMonthName ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:FontString xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarMonthName" inherits="GameFontHighlightLarge" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="CalendarMonthBackground" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			
+=== CalendarYearBackground ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Calendar\CalendarBackground" name="CalendarYearBackground">
 === CamelotBankItemButtonTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.xml
 <ns0:ItemButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CamelotBankItemButtonTemplate" inherits="BankItemButtonTemplate" mixin="CamelotBankPanelItemButtonMixin" virtual="true">

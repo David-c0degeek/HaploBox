@@ -473,6 +473,12 @@ local function paint(frame, own)
 	for _, name in ipairs(spec.globalart or {}) do
 		local region = HB.ReadField(_G, name, "table")
 		local a = region and alphaOf(region)
+		if not a then return false end
+		art[region] = a
+	end
+	for _, name in ipairs(spec.globalextra or {}) do
+		local region = HB.ReadField(_G, name, "table")
+		local a = region and alphaOf(region)
 		if a then art[region] = a end
 	end
 	for _, at in ipairs(spec.unnamed or {}) do
@@ -550,8 +556,8 @@ function onShow(frame)
 end
 
 -- spec.art: the game's art to fade, every one required (dotted keys: "Inset.Bg")
--- spec.extra: art faded when it is there; spec.globalart: the same for art that has only a
--- global name (never a fallback for a key path); spec.unnamed: { { path, layer } } the one unnamed
+-- spec.extra: art faded when it is there; spec.globalart and spec.globalextra: the same two
+-- for art that has only a global name (never a fallback for a key path); spec.unnamed: { { path, layer } } the one unnamed
 -- texture in that layer of the frame at path, faded when there is exactly one
 -- spec.title: the title font string (a key path, else a global name), in our font when
 -- there and readable
