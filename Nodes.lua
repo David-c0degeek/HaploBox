@@ -550,7 +550,7 @@ local function pin(i)
 	if pins[i] then return pins[i] end
 	local p = CreateFrame("Frame", nil, Minimap)
 	p:SetSize(12, 12)
-	p.icon = p:CreateTexture(nil, "OVERLAY")
+	p.icon = HB.Style.Unsnapped(p:CreateTexture(nil, "OVERLAY"))   -- moves smoothly with the minimap
 	p.icon:SetAllPoints()
 	p:EnableMouse(true)
 	p:SetScript("OnEnter", pinTooltip)

@@ -452,6 +452,7 @@ test("town pins: between redraws a minimap pin moves with the player every frame
 		end
 	end
 	local inn = farley()
+	eq(tostring(inn.icon.snap) .. ":" .. tostring(inn.icon.snapBias), "false:0", "drawn off the pixel grid, so it does not step a pixel at a time")
 	local x0 = inn.point[4]
 	W.map.x = 0.505   -- 15 yards east: the inn is 15 yards nearer
 	u.scripts.OnUpdate(u, 0.01)

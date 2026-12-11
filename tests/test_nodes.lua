@@ -355,6 +355,7 @@ test("between redraws a gathering pin moves with the leader every frame, and hid
 	asLeader()
 	addon("Elya", N("h", 5050, 5000, "h", 0, "Peacebloom"), "WHISPER")
 	local pin = HB.Test.NodePinsShown()[1]
+	eq(tostring(pin.icon.snap) .. ":" .. tostring(pin.icon.snapBias), "false:0", "drawn off the pixel grid")
 	local x0 = pin.point[4]
 	local u = HB.Test.NodePinsUpdater()
 	W.map.x = W.map.x + 0.0025

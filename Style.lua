@@ -122,6 +122,14 @@ HB.Test.StyleLines = lines
 -- it shrinks with the UI scale like the rest of the frame, but never below one screen
 -- pixel. Second value: the line's strength (alpha), below 1 where that one pixel is wider
 -- than the line should be (a small window), so the line looks thinner instead of thicker.
+-- A texture drawn where it is, not moved to whole pixels: thin lines that start between
+-- pixels, and pictures that move a fraction of a pixel a frame. Returns the texture.
+function S.Unsnapped(t)
+	if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
+	if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
+	return t
+end
+
 function S.Thick(frame, n)
 	local _, h = GetPhysicalScreenSize()
 	if type(h) ~= "number" or h <= 0 then return n, 1 end
@@ -145,10 +153,7 @@ local function layShadow(frame)
 		if not ring then
 			ring = {}
 			for _, side in ipairs({ "top", "bottom", "left", "right" }) do
-				local t = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-				if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
-				if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
-				ring[side] = t
+				ring[side] = S.Unsnapped(frame:CreateTexture(nil, "BACKGROUND", nil, -8))
 			end
 			rings[i] = ring
 		end
@@ -285,12 +290,9 @@ function S.Border(frame, bgToken, borderToken, thick, guard)
 		b = { bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8) }
 		b.bg:SetAllPoints()
 		for _, side in ipairs({ "top", "bottom", "left", "right" }) do
-			local t = frame:CreateTexture(nil, "BORDER", nil, 7)
 			-- a one-pixel line on a frame that does not start on a whole pixel would be
 			-- snapped away on some sides; drawn unsnapped it always shows
-			if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
-			if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
-			b[side] = t
+			b[side] = S.Unsnapped(frame:CreateTexture(nil, "BORDER", nil, 7))
 		end
 		frame.hbBorder = b
 	end

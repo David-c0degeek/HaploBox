@@ -459,6 +459,7 @@ local frameMethods = {
 	SetShadowColor = function(self, r, g, b, a) self.shadowColor = { r, g, b, a } end,
 	SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
 	SetSnapToPixelGrid = function(self, on) self.snap = on end,
+	SetTexelSnappingBias = function(self, bias) self.snapBias = bias end,
 	-- scroll frames: a test sets scrollRange to say how far the content reaches
 	SetVerticalScroll = function(self, v) self.vscroll = v end,
 	GetVerticalScroll = function(self) return self.vscroll or 0 end,

@@ -173,7 +173,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | [ ] | 01 | `docs/plans/questing/01-quest-automation.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 01.5 | agent: 4; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/questing/02-team-quests.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 02.5-02.7 (02.6 waits on the 02.5 probe) | agent: 6; product-owner: 2 | yes |
 | [x] | 03 | `docs/plans/questing/03-quest-tracker.md` | DONE 2026-12-11: owner check 03.2 passed | agent: 1; product-owner: 1 | yes |
-| [ ] | 04 | `docs/plans/questing/04-map-pins.md` | IN PROGRESS: vendor kinds (04.19, owner answer 2026-12-11) to build; owner checks open: 04.9, 04.18 | agent: 7; product-owner: 2 | yes |
+| [ ] | 04 | `docs/plans/questing/04-map-pins.md` | IN PROGRESS: agent boxes done (vendor kinds 04.19, 2026-12-11); owner checks 04.9, 04.18, 04.20 passed 2026-12-11; open: 04.21 (minimap pin smoothness recheck) | agent: 16; product-owner: 5 | yes |
 | [x] | 05 | `docs/plans/questing/05-training.md` | DONE 2026-12-11: owner checks 05.4, 05.6, 05.8 passed | agent: 3; product-owner: 1 | yes |
 | [x] | 06 | `docs/plans/questing/06-dungeons-and-loot.md` | ABANDONED (D001) | none | n/a |
 | [ ] | 07 | `docs/plans/questing/07-quest-windows.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 07.4 | agent: 3; product-owner: 1 | yes |
