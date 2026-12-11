@@ -106,6 +106,7 @@ Rollback: every group is its own switch; switching it off and /reload gives the 
 | docs/design-notes.md (S-1..S-8), docs/compliance.md | Forever API standard, one-click rule |
 | docs/plans/windowlook/research.md | Subject 00 findings: window inventory with Forever file:line, template fit, risks, reference addons |
 | docs/plans/questing/07-quest-windows.md, docs/plans/questing/pre-mortem.md (PM-11..PM-13) | How the quest windows were skinned and the risks already predicted |
+| docs/plans/windowlook/pre-mortem.md | PM-1..PM-5 for this plan, each with Plan refs |
 | WindowSkin.lua, QuestWindows.lua, Bags.lua, Supplies.lua, WorldMap.lua, Vendor.lua, SpellbookPages.lua, Options.lua | Existing code the subjects extend or must not disturb (research §1, §3) |
 | D:/repos/HaploBox-refs/clones/wow-ui-source-forever | Blizzard UI source for Forever: every window, template and control |
 | D:/repos/HaploBox/concept/EllesmereUI/EllesmereUIBlizzardSkin | Ideas only (all rights reserved): one engine, a primitive per control kind, per-window switches |
@@ -144,6 +145,7 @@ Rollback: every group is its own switch; switching it off and /reload gives the 
 |---|---|---|---|---|---|
 | D001 | 2026-12-11 | Plan drafted, scope pending | Subjects proposed from the read-only research; the design questions (manual-actions.md 00.9) wait for the owner; no implementation before the entry gate (§1) | Design choices are the owner's | research §2; roadmap P028 |
 | D002 | 2026-12-11 | Owner's design answers | (1) The quest windows fold into the one Window look part as one more group. (2) Every group is off by default in the addon; on the owner's PC every part is switched on. (3) Controls too: tabs, buttons, scroll bars, drop-downs (subject 05 in scope). (4) The portrait is kept, in the HaploBox style where possible. (5) Custom-art windows are skinned (subject 06 in scope). (6) The auction house is skinned only while TSM shows the game's window (its "Blizzard UI" mode); in TSM's own mode it is left to TSM. (7) The bank window is skinned (while the Bags part is off, since Bags replaces it otherwise). In-game checks (00.10): CollectionsJournal is protected, so it is skinned only out of combat and nothing of ours is created on it in combat; the group finder is the vanilla style window (subject 06); item text and open mail keep their parchment; transmog and item upgrade windows exist (subject 03) | Owner's choice | manual-actions.md 00.9, 00.10 |
+| D003 | 2026-12-11 | Entry gate passed by the owner's word | The owner said "start" (2026-12-11) with the Questing plan's escort checks (02.5, 02.7) and guide checks (08.7-08.9) deferred and its other subjects closed; agent box 02.6 (acting on the escort probe's result) is carried forward with them, blocked on the 02.5 probe, and 08.8 (fixes from the 08.7 notes) on 08.7, by the same instruction; the design answers are in (D002); the refactor backlog's one open item (R006, a Desk swap issue) stays deferred as the owner kept it at the Questing start | The gate allows deferred boxes | Questing-Plan.md §5; roadmap R006 |
 
 ---
 
@@ -152,7 +154,7 @@ Rollback: every group is its own switch; switching it off and /reload gives the 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/windowlook/00-tooling-research-and-readiness.md` | DONE 2026-12-11: research, owner answers (D002) baked into the subjects; verdict CLOSE | agent: 8; product-owner: 2 | yes |
-| [ ] | 01 | `docs/plans/windowlook/01-window-look-part.md` | TODO (entry gate) | agent: 3; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/windowlook/01-window-look-part.md` | IN PROGRESS: pre-mortem done (01.1) | agent: 3; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/windowlook/02-template-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/windowlook/03-load-on-demand-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/windowlook/04-spec-variants.md` | TODO | agent: 2; product-owner: 1 | yes |
