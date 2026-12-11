@@ -125,6 +125,14 @@ local CHARACTER = {
 local PROFESSIONS = {
 	-- the class trainer; the vendor part's Train all button beside Train is ours already
 	ClassTrainerFrame = panel({ buttons = { "TrainButton" }, dropdowns = { "FilterDropdown" }, scrollbars = { "ScrollBar" } }),
+	-- the profession window: its side tabs and the recipe page's buttons, filter, search and
+	-- list; the page art, gear slots, reagents and rank bar stay
+	ProfessionsFrame = panel({ sidetabs = { "ProfessionsOverviewTab", "Professions1Tab", "Professions2Tab",
+		"Professions3Tab", "Professions4Tab", "Professions5Tab", "Professions6Tab", "Professions7Tab" },
+		buttons = { "CraftingPage.CreateButton", "CraftingPage.CreateAllButton", "CraftingPage.ViewGuildCraftersButton" },
+		dropdowns = { "CraftingPage.RecipeList.FilterDropdown" },
+		searchboxes = { "CraftingPage.RecipeList.SearchBox", "CraftingPage.MinimizedSearchBox" },
+		scrollbars = { "CraftingPage.RecipeList.ScrollBar" } }),
 }
 
 -- the bags part parks the bank while its own window shows it: on now, or on at this load
@@ -168,6 +176,7 @@ local GROUPS = {
 	} },
 	professions = { setting = "windowLookProfessions", windows = {
 		ClassTrainerFrame = { spec = PROFESSIONS.ClassTrainerFrame, addon = "Blizzard_TrainerUI" },
+		ProfessionsFrame = { spec = PROFESSIONS.ProfessionsFrame, addon = "Blizzard_Professions" },
 	} },
 }
 
@@ -185,8 +194,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The friends list, the guild and communities window, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
 				help = "The dressing room, the add-on list, the game menu, the macro window, the clock and the click-binding window." },
-			{ "windowLookProfessions", "toggle", "Window look: trainers",
-				help = "The class trainer." },
+			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
+				help = "The class trainer and the profession window." },
 			{ "windowLookCharacter", "toggle", "Window look: inspect and item windows",
 				help = "Inspecting another player, gem socketing and item upgrades." },
 		},

@@ -12902,6 +12902,512 @@ PowerBarColor = {}
 
 	
 	
+=== ProfessionsCraftingPageMixin:CreateControls ===
+-- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.lua
+function ProfessionsCraftingPageMixin:CreateControls()
+	local buttonTemplate = self:GetButtonTemplate();
+
+	self.CreateButton = CreateFrame("Button", nil, self, buttonTemplate);
+	self.CreateButton:SetWidth(80);
+
+	self.CreateMultipleInputBox:SetPoint("RIGHT", self.CreateButton, "LEFT", -30, 0);
+
+	self.CreateAllButton = CreateFrame("Button", nil, self, buttonTemplate);
+	self.CreateAllButton:SetPoint("RIGHT", self.CreateMultipleInputBox, "LEFT", -30, 0);
+	self.CreateAllButton:SetWidth(80);
+
+	self:SetControlAnchors();
+end
+=== ProfessionsCraftingPageMixin:GetButtonTemplate ===
+-- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.lua
+function ProfessionsCraftingPageMixin:GetButtonTemplate()
+	return "UIPanelButtonTemplate";
+end
+-- Interface/AddOns/Blizzard_Professions/Camelot/Blizzard_ProfessionsCrafting.lua
+function ProfessionsCraftingPageMixin:GetButtonTemplate()
+	return "SharedButtonSmallTemplate";
+end
+=== ProfessionsCraftingPageTemplate ===
+-- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsCraftingPageTemplate" parent="ProfessionsFrame" setAllPoints="true" mixin="ProfessionsCraftingPageMixin" virtual="true">
+		<ns0:Frames>
+			<ns0:Frame parentKey="ConcentrationDisplay" inherits="ProfessionsCurrencyTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="120" y="-35" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Button parentKey="TutorialButton" inherits="MainHelpPlateButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="39" y="20" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:Frame parentKey="RecipeList" inherits="ProfessionsRecipeListTemplate">
+				<ns0:Size x="274" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="5" y="-72" />
+					<ns0:Anchor point="BOTTOMLEFT" y="5" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="SchematicForm" inherits="SchematicFormCraftingTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.RecipeList" relativePoint="TOPRIGHT" x="2" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" hidden="true" />
+						<ns0:Texture parentKey="MinimalBackground" hidden="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-3" y="7" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="NineSlice" inherits="NineSlicePanelTemplate" />
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:EditBox inherits="SearchBoxListTemplate" parentKey="MinimizedSearchBox">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="buttonTemplate" value="CraftingSearchSMTemplate" type="string" />
+					<ns0:KeyValue key="showAllButtonTemplate" value="CraftingSearchAllSMTemplate" type="string" />
+				</ns0:KeyValues>
+				<ns0:Size x="210" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-10" y="-36" />
+				</ns0:Anchors>
+			</ns0:EditBox>
+			
+			<ns0:Frame parentKey="MinimizedSearchResults" inherits="ButtonFrameTemplate" frameStrata="DIALOG" hidden="true">
+				<ns0:Size x="410" y="595" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="-6" y="0" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parentInset" x="3" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentInset" x="-22" y="2" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-5" />
+							<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="5" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="RankBar" frameStrata="HIGH" inherits="ProfessionsRankBarTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="280" y="-40" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:EditBox parentKey="CreateMultipleInputBox" inherits="NumericInputSpinnerTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="clampIfInputExceedsRange" value="true" type="boolean" />
+					<ns0:KeyValue key="highlightIfInputExceedsRange" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:EditBox>
+
+			<ns0:Frame parentKey="GamepadCreateMultiple" inherits="InputPromptOneIconWithTextTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="Icon1" value="GAMEPAD_STICK_RIGHT_PRESS" type="global" />
+					<ns0:KeyValue key="Text" value="Set Amount" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="10" y="10" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Button parentKey="ViewGuildCraftersButton" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="GUILD_TRADE_SKILL_VIEW_CRAFTERS" hidden="true">
+				<ns0:Size x="120" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-20" y="4" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:Frame parentKey="GuildFrame" inherits="ProfessionsGuildListingTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-14" y="146" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="CraftingOutputLog" inherits="ProfessionsCraftingOutputLogTemplate" frameStrata="DIALOG" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="20" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:ItemButton parentKey="Prof0ToolSlot" inherits="ProfessionsGearSlotTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="slotName" value="Prof0ToolSlot" type="string" />
+					<ns0:KeyValue key="slotID" value="20" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-26" y="-31" />
+				</ns0:Anchors>
+			</ns0:ItemButton>
+			<ns0:ItemButton parentKey="Prof0Gear0Slot" inherits="ProfessionsGearSlotTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="slotName" value="Prof0Gear0Slot" type="string" />
+					<ns0:KeyValue key="slotID" value="21" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativePoint="LEFT" relativeKey="$parent.Prof0ToolSlot" x="-21" y="0" />
+				</ns0:Anchors>
+			</ns0:ItemButton>
+			<ns0:ItemButton parentKey="Prof0Gear1Slot" inherits="ProfessionsGearSlotTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="slotName" value="Prof0Gear1Slot" type="string" />
+					<ns0:KeyValue key="slotID" value="22" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativePoint="LEFT" relativeKey="$parent.Prof0Gear0Slot" x="-5" y="0" />
+				</ns0:Anchors>
+			</ns0:ItemButton>
+
+			<ns0:ItemButton parentKey="Prof1ToolSlot" inherits="ProfessionsGearSlotTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="slotName" value="Prof1ToolSlot" type="string" />
+					<ns0:KeyValue key="slotID" value="23" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-26" y="-31" />
+				</ns0:Anchors>
+			</ns0:ItemButton>
+			<ns0:ItemButton parentKey="Prof1Gear0Slot" inherits="ProfessionsGearSlotTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="slotName" value="Prof1Gear0Slot" type="string" />
+					<ns0:KeyValue key="slotID" value="24" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativePoint="LEFT" relativeKey="$parent.Prof1ToolSlot" x="-21" y="0" />
+				</ns0:Anchors>
+			</ns0:ItemButton>
+			<ns0:ItemButton parentKey="Prof1Gear1Slot" inherits="ProfessionsGearSlotTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="slotName" value="Prof1Gear1Slot" type="string" />
+					<ns0:KeyValue key="slotID" value="25" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativePoint="LEFT" relativeKey="$parent.Prof1Gear0Slot" x="-5" y="0" />
+				</ns0:Anchors>
+			</ns0:ItemButton>
+
+			<ns0:ItemButton parentKey="CookingToolSlot" inherits="ProfessionsGearSlotTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="slotName" value="CookingToolSlot" type="string" />
+					<ns0:KeyValue key="slotID" value="26" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-26" y="-31" />
+				</ns0:Anchors>
+			</ns0:ItemButton>
+			<ns0:ItemButton parentKey="CookingGear0Slot" inherits="ProfessionsGearSlotTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="slotName" value="CookingGear0Slot" type="string" />
+					<ns0:KeyValue key="slotID" value="27" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativePoint="LEFT" relativeKey="$parent.CookingToolSlot" x="-21" y="0" />
+				</ns0:Anchors>
+			</ns0:ItemButton>
+
+			<ns0:ItemButton parentKey="FishingToolSlot" inherits="ProfessionsGearSlotTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="slotName" value="FishingToolSlot" type="string" />
+					<ns0:KeyValue key="slotID" value="28" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-26" y="-31" />
+				</ns0:Anchors>
+			</ns0:ItemButton>
+			
+
+			<ns0:Frame parentKey="GearSlotDivider">
+				<ns0:Size x="5" y="37" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativePoint="LEFT" relativeKey="$parent.Prof0ToolSlot" x="-8" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture atlas="Professions-Equipment-Divider" useAtlasSize="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+
+			<ns0:DropdownButton parentKey="LinkButton" mixin="ProfessionsLinkButtonMixin">
+				<ns0:Size x="23" y="23" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativePoint="RIGHT" relativeKey="$parent.RankBar" x="-2" y="-4" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" />
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="Icon">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+					<ns0:OnMouseDown method="OnMouseDown" />
+					<ns0:OnMouseUp method="OnMouseUp" />
+					<ns0:OnEnable method="OnEnable" />
+					<ns0:OnDisable method="OnDisable" />
+				</ns0:Scripts>
+			</ns0:DropdownButton>
+
+			<ns0:Frame parentKey="OverlayCastBarAnchor">
+				<ns0:Size x="1" y="1" />
+				
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+=== ProfessionsFrame ===
+-- Interface/AddOns/Blizzard_Professions/Camelot/Blizzard_ProfessionsFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsFrame" inherits="ProfessionsFrameBase">
+		<ns0:Size x="673" y="594" />
+		<ns0:Frames>
+			<ns0:Frame parentKey="ProfessionsOverviewTab" inherits="LargeSideTabButtonTemplate" mixin="ProfessionsBookRightTabMixin" id="1">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="fillToInterior" value="true" type="boolean" />
+					<ns0:KeyValue key="tooltipText" value="TRADE_SKILLS" type="global" />
+					<ns0:KeyValue key="iconTexture" value="Interface/ICONS/INV_SideTab_Professions_c60" type="string" />
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent" relativePoint="TOPRIGHT" y="-60" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Professions1Tab" inherits="ProfessionsFrameRightTabTemplateWrapper" parentArray="rightProfessionTabs" id="2">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ProfessionsOverviewTab" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Professions2Tab" inherits="ProfessionsFrameRightTabTemplateWrapper" parentArray="rightProfessionTabs" id="3">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Professions1Tab" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Professions3Tab" inherits="ProfessionsFrameRightTabTemplateWrapper" parentArray="rightProfessionTabs" id="4">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Professions2Tab" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Professions4Tab" inherits="ProfessionsFrameRightTabTemplateWrapper" parentArray="rightProfessionTabs" id="5">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Professions3Tab" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Professions5Tab" inherits="ProfessionsFrameRightTabTemplateWrapper" parentArray="rightProfessionTabs" id="6">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Professions4Tab" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Professions6Tab" inherits="ProfessionsFrameRightTabTemplateWrapper" parentArray="rightProfessionTabs" id="7">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Professions5Tab" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Professions7Tab" inherits="ProfessionsFrameRightTabTemplateWrapper" parentArray="rightProfessionTabs" id="8">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Professions6Tab" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="TabIndicators" inherits="GamepadTabIndicatorsTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="isVertical" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="CraftingPage" inherits="ProfessionsCraftingPageTemplate" parentArray="Pages" frameLevel="100">
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND" textureSubLevel="-3">
+						<ns0:Texture atlas="Profession-Background-Template2" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-21" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="BookPage" inherits="ProfessionsBookPageTemplate" parentArray="Pages" frameLevel="100" hidden="true" />
+		</ns0:Frames>
+	</ns0:Frame>
+=== ProfessionsFrameBase ===
+-- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsFrameBase.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsFrameBase" mixin="ProfessionsMixin" inherits="PortraitFrameTemplate, TabSystemOwnerTemplate" parent="UIParent" toplevel="true" hidden="true" enableMouse="true" virtual="true">
+
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+			
+		</ns0:Scripts>
+	</ns0:Frame>
+=== ProfessionsFrameRightTabTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsFrameRightTabTemplate" inherits="LargeSideTabButtonTemplate" mixin="ProfessionsFrameRightTabMixin" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== ProfessionsFrameRightTabTemplateWrapper ===
+-- Interface/AddOns/Blizzard_Professions/Camelot/Blizzard_ProfessionsFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsFrameRightTabTemplateWrapper" inherits="ProfessionsFrameRightTabTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="fillToInterior" value="true" type="boolean" />
+		</ns0:KeyValues>
+	</ns0:Frame>
+	
+	
+=== ProfessionsMixin:RightTabSelected ===
+-- Interface/AddOns/Blizzard_Professions/Camelot/Blizzard_ProfessionsFrame.lua
+function ProfessionsMixin:RightTabSelected(frame)
+	self.selectedGamepadTabID = frame:GetID();
+	self.selectedSkillLine = frame.skillLine;
+
+	self.ProfessionsOverviewTab:SetChecked(frame == self.ProfessionsOverviewTab);
+
+	for _, tab in ipairs(self.rightProfessionTabs) do
+		tab:SetChecked(tab == frame);
+	end
+
+	if InputUtil.IsGamepadUIEnabled() then
+		local tabIndicators = self.TabIndicators;
+		tabIndicators:UpdateTabVisibility();
+
+		local visibleIndex = tIndexOf(tabIndicators.visibleTabs, frame);
+		if visibleIndex then
+			tabIndicators:SetCurrentIndex(visibleIndex);
+			tabIndicators:UpdateTabIndicators();
+		end
+
+		self:UpdateSmartNavFocus();
+	end
+end
+=== ProfessionsRecipeListTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsRecipeListTemplate" mixin="ProfessionsRecipeListMixin" virtual="true">
+		<ns0:Size x="300" y="505" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="hideCraftableCount" value="false" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" atlas="Professions-background-summarylist" setAllPoints="true" />
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="NoResultsText" inherits="GameFontNormal" text="PROFESSIONS_NO_JOURNAL_ENTRIES" hidden="true">
+					<ns0:Size x="200" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="0" y="-60" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="BackgroundNineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:DropdownButton parentKey="FilterDropdown" inherits="WowStyle1FilterDropdownTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-8" y="-9" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="GamepadFocusIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+						<ns0:Size x="28" y="28" />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_RIGHT" type="global" />
+							<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-2" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:DropdownButton>
+
+			<ns0:EditBox parentKey="SearchBox" autoFocus="false" inherits="SearchBoxTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.FilterDropdown" relativePoint="LEFT" x="-4" y="0" />
+					<ns0:Anchor point="TOPLEFT" x="13" y="-8" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="GamepadFocusIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_LEFT" type="global" />
+							<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+						</ns0:KeyValues>
+						<ns0:Size x="28" y="28" />
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-8" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:EditBox>
+
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="8" y="-35" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-20" y="5" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="0" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="0" y="0" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
 === PutKeyInKeyRing ===
 -- Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.lua
 function PutKeyInKeyRing()
@@ -15148,6 +15654,180 @@ function ScrollFrame_OnLoad(self)
 		self.ScrollBar:Update();
 	end
 end
+=== SearchBoxListTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SearchBoxListTemplate" inherits="SearchBoxTemplate" mixin="SearchBoxListMixin" letters="40" virtual="true">
+		<ns0:KeyValues>
+			
+			
+		</ns0:KeyValues>
+		<ns0:Size x="210" y="20" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPRIGHT" x="-10" y="-32" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			<ns0:Frame parentKey="searchPreviewContainer" hidden="true" frameStrata="DIALOG">
+				<ns0:Size x="0" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" />
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="botLeftCorner" inherits="UI-Frame-BotCornerLeft">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" x="-7" y="0" />
+								<ns0:Anchor point="BOTTOM" x="0" y="-5" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="botRightCorner" inherits="UI-Frame-BotCornerRight">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" x="0" y="-5" />
+								<ns0:Anchor point="RIGHT" x="4" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="bottomBorder" inherits="_UI-Frame-Bot">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.botLeftCorner" relativePoint="BOTTOMRIGHT" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.botRightCorner" relativePoint="BOTTOMLEFT" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="leftBorder" inherits="!UI-Frame-LeftTile">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="1" />
+								<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.botLeftCorner" relativePoint="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="rightBorder" inherits="!UI-Frame-RightTile">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="1" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.botRightCorner" relativePoint="TOPRIGHT" x="1" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="topBorder" inherits="_UI-Frame-Bot">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="-2" y="3" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="2" y="-3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame name="$parentSearchProgress" parentKey="searchProgress" hidden="true" frameStrata="DIALOG">
+				<ns0:Size x="0" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativePoint="LEFT" />
+					<ns0:Anchor point="RIGHT" relativePoint="RIGHT" />
+					<ns0:Anchor point="TOP" relativePoint="BOTTOM" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="background" atlas="_search-rowbg">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+								<ns0:Anchor point="BOTTOMRIGHT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame name="$parentLoading" parentKey="loading">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString name="$parentText" inherits="GameFontHighlight" justifyH="CENTER" parentKey="text" text="SEARCH_LOADING_TEXT" hidden="false">
+									<ns0:Size x="0" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="16" y="0" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="spinner" inherits="SpinnerTemplate" hidden="false">
+								<ns0:Size x="23" y="23" />
+								<ns0:Anchors>
+									<ns0:Anchor point="RIGHT" relativeKey="$parent.text" relativePoint="LEFT" x="-9" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:StatusBar name="$parentBar" parentKey="bar">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="4" y="-4" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-4" y="6" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="barBackground">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" />
+										<ns0:Anchor point="BOTTOMRIGHT" />
+									</ns0:Anchors>
+									<ns0:Color r="0" g="0" b="0" a=".4" />
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString parentKey="text" inherits="GameFontHighlightSmall" text="SEARCH_PROGRESS_BAR_TEXT" justifyV="TOP">
+									<ns0:Size x="0" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="0" y="0" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture parentKey="barBorderLeft" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+									<ns0:Size x="16" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="-6" y="5" />
+										<ns0:Anchor point="BOTTOMLEFT" x="-6" y="-5" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0" right="0.0625" top="0" bottom="0.75" />
+								</ns0:Texture>
+								<ns0:Texture parentKey="barBorderRight" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+									<ns0:Size x="16" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPRIGHT" x="6" y="5" />
+										<ns0:Anchor point="BOTTOMRIGHT" x="6" y="-5" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0.812" right="0.8745" top="0" bottom="0.75" />
+								</ns0:Texture>
+								<ns0:Texture parentKey="barBorderCenter" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+									<ns0:Size x="16" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeKey="$parent.barBorderLeft" relativePoint="TOPRIGHT" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.barBorderRight" relativePoint="BOTTOMLEFT" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0.0625" right="0.812" top="0" bottom="0.75" />
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:BarTexture file="Interface\TargetingFrame\UI-StatusBar" />
+					</ns0:StatusBar>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnShow>
+						--always on top
+						self:SetFrameLevel(self:GetParent():GetFrameLevel()+10);
+					</ns0:OnShow>
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnTextChanged method="OnTextChanged" />
+			<ns0:OnEnterPressed method="OnEnterPressed" />
+			<ns0:OnKeyDown method="OnKeyDown" />
+			<ns0:OnEditFocusLost method="OnFocusLost" />
+			<ns0:OnEditFocusGained method="OnFocusGained" />
+		</ns0:Scripts>
+	</ns0:EditBox>
+
+	
 === SearchBoxNineSliceTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SearchBoxNineSliceTemplate" mixin="NarrationSearchBoxMixin" inherits="InputBoxInstructionsNineSliceTemplate" autoFocus="false" virtual="true">
@@ -15699,6 +16379,16 @@ Settings =
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+
+	
+=== SharedButtonSmallTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SharedButtonSmallTemplate" inherits="BigRedThreeSliceButtonTemplate" virtual="true">
+		<ns0:Size x="138" y="28" />
+		<ns0:NormalFont style="GameFontNormal" />
+		<ns0:HighlightFont style="GameFontHighlight" />
+		<ns0:DisabledFont style="GameFontDisable" />
+	</ns0:Button>
 
 	
 === SharedTooltip_SetBackdropStyle ===

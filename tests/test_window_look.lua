@@ -474,3 +474,29 @@ test("inspecting in combat: the inspect window is skinned when combat ends", fun
 	eq(inspect.Bg.alpha, 0, "skinned once combat ends")
 	InspectFrame, W.addonsLoaded = nil, nil
 end)
+
+test("the profession window joins the trainers group: side tabs keep their state, the recipe page's controls skinned", function()
+	on({ windowLookProfessions = true })
+	local prof = panel("ProfessionsFrame")
+	local selected, unused = sideTab(true), sideTab(false)
+	for _, t in ipairs({ selected, unused }) do
+		t.shows = 0
+		for _, m in ipairs({ "Show", "Hide", "SetShown" }) do t[m] = function(self) self.shows = self.shows + 1 end end
+	end
+	prof.Professions1Tab, prof.Professions7Tab = selected, unused
+	prof.CraftingPage = CreateFrame("Frame")
+	prof.CraftingPage.CreateButton = plain(CreateFrame("Button"))
+	for _, k in ipairs({ "Left", "Center", "Right" }) do prof.CraftingPage.CreateButton[k] = region() end
+	prof.CraftingPage.RecipeList = CreateFrame("Frame")
+	prof.CraftingPage.RecipeList.SearchBox = panelButton()
+	W.addonsLoaded = { Blizzard_Professions = true }
+	fire("ADDON_LOADED", "Blizzard_Professions")
+	eq(prof.Bg.alpha, 0, "skinned on its addon's load")
+	eq(selected.Background.alpha + unused.Background.alpha, 0, "both side tabs in our look")
+	eq(selected.shows .. "/" .. unused.shows, "0/0", "neither tab shown or hidden by us: the unused one stays hidden")
+	eq(prof.CraftingPage.CreateButton.Center.alpha, 0, "the red Create button")
+	eq(prof.CraftingPage.RecipeList.SearchBox.Middle.alpha, 0, "the recipe search box")
+	HB.SetOption("windowLookProfessions", false)
+	eq(prof.Bg.alpha + selected.Background.alpha + prof.CraftingPage.CreateButton.Center.alpha, 3, "off: back at once")
+	ProfessionsFrame, W.addonsLoaded = nil, nil
+end)
