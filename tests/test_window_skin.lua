@@ -293,7 +293,7 @@ test("pooled buttons: painted with the window, a new member while it shows on th
 	local one, two = redButton(), redButton()
 	f.keysBefore.buttonPool = true
 	f.buttonPool = pool(one)
-	local spec = { art = SPEC.art, pools = { "buttonPool" } }
+	local spec = { art = SPEC.art, pools = { { "buttonPool", "button" } } }
 	WS.Apply(f, spec)
 	eq(one.Left.alpha, 0, "the active member skinned")
 	fades(one)
@@ -315,7 +315,7 @@ test("pooled buttons: a walk that fails paints nothing; a locked window waits", 
 	f.keysBefore.buttonPool = true
 	f.buttonPool = pool(one)
 	f.buttonPool.EnumerateActive = function() error("refused") end
-	eq(WS.Apply(f, { art = SPEC.art, pools = { "buttonPool" } }), true, "the window skinned")
+	eq(WS.Apply(f, { art = SPEC.art, pools = { { "buttonPool", "button" } } }), true, "the window skinned")
 	eq(one.Left.alpha, 1, "no member read: none painted")
 	f.buttonPool.EnumerateActive = function(self)
 		local seen = false
@@ -684,4 +684,165 @@ test("only a frame that says it has no secret aspect may be anchored to; a windo
 	f.HasAnySecretAspect = nil
 	eq(WS.AnchorSafe(f), false, "cannot tell")
 	eq(WS.AnchorSafe(nil), false, "the spells window not loaded")
+end)
+
+-- a WowStyle1 drop-down: its field, its arrow and its text; a filter one with a reset button
+local function dropdown(filter)
+	local d = CreateFrame("Button")
+	d.Background, d.Text = texture(), texture()
+	if not filter then d.Arrow = texture() end
+	if filter then d.ResetButton = CreateFrame("Button") end
+	d.HasAnySecretAspect = function() return false end
+	d.height = 25
+	return d
+end
+
+test("drop-downs in our look with a thin arrow; the text and a filter's reset button left alone", function()
+	login({})
+	local f = window()
+	f.keysBefore.Status, f.keysBefore.Filter, f.keysBefore.Broken = true, true, true
+	f.Status, f.Filter, f.Broken = dropdown(), dropdown(true), dropdown()
+	f.Broken.Background = nil
+	WS.Apply(f, { art = SPEC.art, dropdowns = { "Status", "Filter", "Broken" } })
+	eq(f.Status.Background.alpha + f.Status.Arrow.alpha, 0, "field and arrow faded")
+	eq(f.Status.Text.alpha, 1, "its text stays")
+	eq(f.Filter.Background.alpha, 0, "the filter's field faded")
+	eq(f.Filter.ResetButton.hooks, nil, "its reset button untouched")
+	eq(decoOf[f.Status]:IsShown() and decoOf[f.Filter]:IsShown(), true, "ours under both")
+	eq(f.Broken.Arrow.alpha, 1, "no field: whole")
+	f.Status.Arrow.SetAtlas = function(self, a) self.atlas = a end
+	f.Status.Arrow:SetAtlas("common-dropdown-a-button-hover")
+	eq(f.Status.Arrow.alpha, 0, "an atlas swap keeps it faded")
+	hover(f.Status, true)
+	eq(decoOf[f.Status].hbBorder.top.color[1], (HB.Style.Color("accent")), "lit under the mouse")
+	WS.Remove(f)
+	eq(f.Status.Background.alpha + f.Status.Arrow.alpha, 2, "put back")
+end)
+
+-- a large side tab: its frame art, the selected art the game shows or hides, the hover art
+local function sideTab(selected)
+	local t = CreateFrame("Frame")
+	t.Background, t.SelectedTexture, t.HighlightTexture, t.Icon, t.TabGlow = texture(), texture(), texture(), texture(), texture()
+	if not selected then t.SelectedTexture:Hide() end
+	t.HasAnySecretAspect = function() return false end
+	return t
+end
+
+test("pooled side tabs: our look, following the selection, re-acquired while the window shows", function()
+	login({})
+	local f = window()
+	local one, two = sideTab(true), sideTab(false)
+	f.keysBefore.socialTabPool = true
+	f.socialTabPool = pool(one, two)
+	WS.Apply(f, { art = SPEC.art, pools = { { "socialTabPool", "sidetab" } } })
+	local accent = (HB.Style.Color("accent"))
+	eq(one.Background.alpha + one.SelectedTexture.alpha + one.HighlightTexture.alpha, 0, "faded")
+	eq(one.Icon.alpha + one.TabGlow.alpha, 2, "icon and glow stay")
+	eq(edgeOf(one), accent, "the selected one lit")
+	eq(edgeOf(two) ~= accent, true, "the other not")
+	-- the game refreshes its tabs: releases all, re-acquires the same frames with the selection moved
+	one.SelectedTexture:Hide() two.SelectedTexture:Show()
+	update(one) update(two)
+	eq(edgeOf(two), accent, "the new selection lit")
+	eq(edgeOf(one) ~= accent, true, "the old one not")
+	local three = sideTab(false)
+	f.socialTabPool.active[three] = true
+	tick(f)
+	eq(three.Background.alpha, 0, "a new tab skinned on the next tick")
+	two.SelectedTexture.IsShown = function() return nil end
+	update(two)
+	eq(edgeOf(two), accent, "unreadable: the last selection stands")
+	two.SelectedTexture.IsShown = nil
+	WS.Remove(f)
+	eq(one.Background.alpha + three.Background.alpha, 2, "put back")
+end)
+
+-- a right side tab: an unnamed frame texture in its BORDER layer, an icon, state textures
+local function rightTab(extra)
+	local t = CreateFrame("CheckButton")
+	local function tex(layer)
+		local r = texture()
+		r.GetDrawLayer = function() return layer end
+		r.GetObjectType = function() return "Texture" end
+		r.GetName = function() return nil end
+		return r
+	end
+	local frameArt = tex("BORDER")
+	t.Icon = tex("ARTWORK")
+	local states = { normal = texture(), highlight = texture(), checked = texture() }
+	t.GetNormalTexture = function() return states.normal end
+	t.GetHighlightTexture = function() return states.highlight end
+	t.GetCheckedTexture = function() return states.checked end
+	local regions = { frameArt, t.Icon }
+	if extra then
+		local more = tex("BORDER")
+		if extra == "named" then more.GetName = function() return "SomeTabArt" end end
+		if extra == "text" then more.GetObjectType = function() return "FontString" end end
+		regions[#regions + 1] = more
+		t.more = more
+	end
+	t.GetRegions = function() return unpack(regions) end
+	t.GetChecked = function(self) return self.on == true end
+	t.frameArt, t.states = frameArt, states
+	t.HasAnySecretAspect = function() return false end
+	return t
+end
+
+test("right side tabs: the unnamed frame art faded, the checked one lit; an unclear one left whole", function()
+	login({})
+	local f = window()
+	f.keysBefore.ChatTab, f.keysBefore.RosterTab, f.keysBefore.Odd = true, true, true
+	f.ChatTab, f.RosterTab, f.Odd = rightTab(), rightTab(), rightTab(true)
+	f.ChatTab.on = true
+	WS.Apply(f, { art = SPEC.art, righttabs = { "ChatTab", "RosterTab", "Odd" } })
+	local accent = (HB.Style.Color("accent"))
+	eq(f.ChatTab.frameArt.alpha + f.ChatTab.states.checked.alpha + f.ChatTab.states.normal.alpha, 0, "faded")
+	eq(f.ChatTab.Icon.alpha, 1, "the icon stays")
+	eq(edgeOf(f.ChatTab), accent, "checked: lit")
+	eq(edgeOf(f.RosterTab) ~= accent, true, "unchecked: not")
+	f.ChatTab.on, f.RosterTab.on = false, true
+	update(f.ChatTab) update(f.RosterTab)
+	eq(edgeOf(f.RosterTab), accent, "the game's new choice lit")
+	eq(f.Odd.frameArt.alpha + f.Odd.more.alpha, 2, "two unnamed frame textures: left whole")
+	eq(f.Odd.states.normal.alpha, 1, "its state textures too")
+	f.RosterTab.GetRegions = function() error("refused") end
+	WS.Apply(f, { art = SPEC.art, righttabs = { "RosterTab" } })
+	eq(f.RosterTab.frameArt.alpha, 1, "regions unreadable: whole")
+	local g = window()
+	g.keysBefore.Unclear, g.keysBefore.Named, g.keysBefore.Text = true, true, true
+	g.Unclear, g.Named, g.Text = rightTab(true), rightTab("named"), rightTab("text")
+	g.Unclear.more.GetDrawLayer = function() error("refused") end
+	WS.Apply(g, { art = SPEC.art, righttabs = { "Unclear", "Named", "Text" } })
+	eq(g.Unclear.frameArt.alpha, 1, "another region that will not say its layer: whole")
+	eq(g.Named.frameArt.alpha, 0, "a named texture in the layer is not a candidate")
+	eq(g.Named.more.alpha, 1, "and is left alone")
+	eq(g.Text.frameArt.alpha, 0, "a font string in the layer is not a candidate")
+end)
+
+test("the maximize and minimize buttons in our look with a plus and a minus", function()
+	login({})
+	local f = window()
+	f.keysBefore.MaximizeMinimizeFrame = true
+	f.MaximizeMinimizeFrame = CreateFrame("Frame")
+	f.MaximizeMinimizeFrame.MaximizeButton, f.MaximizeMinimizeFrame.MinimizeButton = closeButton(), closeButton()
+	local lines = {}
+	local create = CreateFrame
+	CreateFrame = function(kind, name, parent, ...)
+		local d = create(kind, name, parent, ...)
+		local make = d.CreateTexture
+		d.CreateTexture = function(self, ...)
+			local tex = make(self, ...)
+			lines[parent] = (lines[parent] or 0) + 1
+			return tex
+		end
+		return d
+	end
+	WS.Apply(f, { art = SPEC.art, maxmin = "MaximizeMinimizeFrame" })
+	CreateFrame = create
+	local max, min = f.MaximizeMinimizeFrame.MaximizeButton, f.MaximizeMinimizeFrame.MinimizeButton
+	eq(max.states.normal.alpha + min.states.normal.alpha, 0, "their red art faded")
+	eq(decoOf[max]:IsShown() and decoOf[min]:IsShown(), true, "ours on both")
+	eq(lines[max] - lines[min], 1, "a plus has one stroke more than a minus")
+	WS.Remove(f)
+	eq(max.states.normal.alpha, 1, "put back")
 end)

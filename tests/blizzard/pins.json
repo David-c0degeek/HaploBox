@@ -1170,6 +1170,12 @@
    ],
    "hash": "9bbf6773cbf9"
   },
+  "CommunitiesFrameTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesTabs.xml"
+   ],
+   "hash": "da178ef78cda"
+  },
   "CompactRaidFrameContainer": {
    "files": [
     "Interface/AddOns/Blizzard_CompactRaidFrames/Blizzard_CompactRaidFrameContainer.xml"
@@ -1536,6 +1542,12 @@
    ],
    "hash": "6ccbc29e0be4"
   },
+  "FriendsFrameStatusDropdown": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
+   ],
+   "hash": "b38b5932e044"
+  },
   "FriendsListFrame": {
    "files": [
     "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
@@ -1631,6 +1643,12 @@
     "API documentation"
    ],
    "hash": "313f70fadd5a"
+  },
+  "GetCheckedTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8875ef93f9c9"
   },
   "GetComboPoints": {
    "files": [
@@ -1781,6 +1799,12 @@
     "API documentation"
    ],
    "hash": "b64b08e0055e"
+  },
+  "GetRegions": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "94b8da1582dc"
   },
   "GetServerTime": {
    "files": [
@@ -2004,6 +2028,12 @@
    ],
    "hash": "4c70f77e2eac"
   },
+  "LargeSideTabButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "3b4902d2a310"
+  },
   "LegacyMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -2117,6 +2147,12 @@
     "Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua"
    ],
    "hash": "b81aa35bbb48"
+  },
+  "MaximizeMinimizeButtonFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "48ff2842be29"
   },
   "MerchantFrame": {
    "files": [
@@ -2660,6 +2696,12 @@
    ],
    "hash": "2bc26bf299e3"
   },
+  "RightSideTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Tabs/RightSideTab.xml"
+   ],
+   "hash": "036a7f9a88ae"
+  },
   "RolePollPopup": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXML/Mainline/RolePoll.xml"
@@ -2858,6 +2900,12 @@
    ],
    "hash": "540bfc121265"
   },
+  "SidePanelTabButtonMixin:SetChecked": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
+   ],
+   "hash": "0504a9401681"
+  },
   "SmallActionButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml"
@@ -2870,11 +2918,29 @@
    ],
    "hash": "73f4e72a3a93"
   },
+  "SocialUIBattleNetBarTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml"
+   ],
+   "hash": "c1a1ca73b34b"
+  },
+  "SocialUIBattleNetControlsContainerTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml"
+   ],
+   "hash": "663568de332a"
+  },
   "SocialUIContactsFrameTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml"
    ],
    "hash": "c468bde32653"
+  },
+  "SocialUIFilterBarTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml"
+   ],
+   "hash": "cb065f31981c"
   },
   "SocialUIFrame": {
    "files": [
@@ -2887,6 +2953,12 @@
     "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.lua"
    ],
    "hash": "cfba27f824fb"
+  },
+  "SocialUIFrameMixin:InitializeTabSystem": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.lua"
+   ],
+   "hash": "9e60d590137e"
   },
   "SpellBookFrameMixin:OnActiveCategoryChanged": {
    "files": [
@@ -3380,6 +3452,18 @@
     "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua"
    ],
    "hash": "c1c26431e176"
+  },
+  "WowStyle1DropdownTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.xml"
+   ],
+   "hash": "5380b041f35e"
+  },
+  "WowStyle1FilterDropdownTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.xml"
+   ],
+   "hash": "b72f2031dddf"
   },
   "event ACTIONBAR_SLOT_CHANGED": {
    "files": [

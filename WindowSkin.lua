@@ -10,7 +10,7 @@ HB.WindowSkin = WS
 
 -- frame -> { spec, deco, faded = { region = alpha }, title, font, hooked, on, watching,
 --   controls = { control -> { kind, ctl, deco, faded, on, hot, sel, watching,
---     lines, x = lines once both are set } } }
+--     lines, glyph = lines once all its strokes are set } } }
 local skins = setmetatable({}, { __mode = "k" })
 
 -- "Inset.NineSlice" read key by key; nil when any step is missing
@@ -59,15 +59,25 @@ local function members(frame, path)
 	return ok and out or {}
 end
 
+-- spec fields that list controls of one kind, each a key path or a global name
+local FIELDS = { buttons = "button", dropdowns = "dropdown", sidetabs = "sidetab", righttabs = "righttab" }
+
 -- the controls a spec names that are there: { { control, kind } }
 local function controlsOf(frame, spec)
 	local out = {}
-	for _, path in ipairs(spec.buttons or {}) do
-		local c = control(frame, path)
-		if c then out[#out + 1] = { c, "button" } end
+	for field, kind in pairs(FIELDS) do
+		for _, path in ipairs(spec[field] or {}) do
+			local c = control(frame, path)
+			if c then out[#out + 1] = { c, kind } end
+		end
 	end
 	local close = spec.close and control(frame, spec.close)
 	if close then out[#out + 1] = { close, "close" } end
+	local maxmin = spec.maxmin and control(frame, spec.maxmin)
+	for key, kind in pairs({ MaximizeButton = "maximize", MinimizeButton = "minimize" }) do
+		local b = HB.ReadField(maxmin, key, "table")
+		if b then out[#out + 1] = { b, kind } end
+	end
 	for _, path in ipairs(spec.tabs or {}) do
 		local t = control(frame, path)
 		if HB.ReadField(t, 1, "table") then
@@ -85,8 +95,8 @@ local function controlsOf(frame, spec)
 		if track then out[#out + 1] = { track, "track" } end
 		if thumb then out[#out + 1] = { thumb, "thumb" } end
 	end
-	for _, path in ipairs(spec.pools or {}) do
-		for _, member in ipairs(members(frame, path)) do out[#out + 1] = { member, "button" } end
+	for _, pool in ipairs(spec.pools or {}) do
+		for _, member in ipairs(members(frame, pool[1])) do out[#out + 1] = { member, pool[2] } end
 	end
 	return out
 end
@@ -196,10 +206,67 @@ local function spanArt(ctl)
 	return pieces(ctl, { "Begin", "Middle", "End" }, art) and art or nil
 end
 
+-- a button drawn by its state textures (normal required; pushed, highlight, disabled)
+local function stateArt(ctl)
+	local art = {}
+	optional(HB.Call(ctl.GetNormalTexture, ctl), art)
+	if not next(art) then return nil end
+	for _, get in ipairs({ "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+		optional(HB.Call(ctl[get], ctl), art)
+	end
+	return art
+end
+
+-- the one unnamed texture in a layer of a control (a side tab's frame art); nil when there
+-- is none or more than one, or the regions cannot be read
+local function unnamedIn(ctl, layer)
+	local regions = { HB.PCall(HB.ReadField(ctl, "GetRegions", "function"), ctl) }
+	if not table.remove(regions, 1) then return nil end
+	local named = {}
+	for _, key in ipairs({ "Icon", "IconOverlay" }) do
+		local r = HB.ReadField(ctl, key, "table")
+		if r then named[r] = true end
+	end
+	for _, get in ipairs({ "GetNormalTexture", "GetHighlightTexture", "GetCheckedTexture" }) do
+		local r = HB.Call(ctl[get], ctl)
+		if type(r) == "table" then named[r] = true end
+	end
+	-- every other region must say what it is: one that will not could be a second
+	-- candidate, so nothing is chosen
+	local function says(r, method)
+		local ok, v = HB.PCall(HB.ReadField(r, method, "function"), r)
+		if not ok or HB.secret(v) then error("unreadable") end
+		return v
+	end
+	local found
+	local ok = pcall(function()
+		for _, r in ipairs(regions) do
+			if not HB.Readable(r, "table") then error("unreadable") end
+			if not named[r] and says(r, "GetObjectType") == "Texture" and says(r, "GetName") == nil
+				and says(r, "GetDrawLayer") == layer then
+				if found then error("more than one") end
+				found = r
+			end
+		end
+	end)
+	return ok and found or nil
+end
+
+-- Thin glyphs of our own, strokes of a line each: turn (radians), length (share of the
+-- control's height), dx, dy (shares of its height from where the glyph sits); at: the
+-- control's point it sits on, inset by in heights towards its centre
+local GLYPHS = {
+	x = { at = "CENTER", { math.pi / 4, 0.6 }, { -math.pi / 4, 0.6 } },
+	plus = { at = "CENTER", { 0, 0.5 }, { math.pi / 2, 0.5 } },
+	minus = { at = "CENTER", { 0, 0.5 } },
+	down = { at = "RIGHT", inset = 0.55, { -math.pi / 4, 0.3, -0.1, 0 }, { math.pi / 4, 0.3, 0.1, 0 } },
+}
+
 -- blizzard: window-look
 -- Per kind of control: art(ctl), the game's art to fade (nil when a required piece is
 -- missing); ours: a fill (bg) and edge in these colours, hover: what turns accent under the
--- mouse (the edge or the fill), x: a thin X on it (the close button)
+-- mouse (the edge or the fill), glyph: one of GLYPHS drawn on it; selected(ctl): true or
+-- false as the game shows it, nil unreadable (selectedBg: a selected one's fill)
 local KINDS = {
 	-- a panel button (UIPanelButtonTemplate: Middle) or a red three-slice one
 	-- (ThreeSliceButtonTemplate: Center): its three pieces and its highlight
@@ -211,15 +278,44 @@ local KINDS = {
 		optional(HB.Call(ctl.GetHighlightTexture, ctl), art)
 		return art
 	end },
-	-- a close button: its normal texture and its other states
-	close = { bg = "footer", edge = "unknown", hover = "edge", x = true, art = function(ctl)
+	-- a close button and a window's maximize and minimize buttons: their state textures
+	close = { bg = "footer", edge = "unknown", hover = "edge", glyph = "x", art = stateArt },
+	maximize = { bg = "footer", edge = "unknown", hover = "edge", glyph = "plus", art = stateArt },
+	minimize = { bg = "footer", edge = "unknown", hover = "edge", glyph = "minus", art = stateArt },
+	-- a drop-down (WowStyle1DropdownTemplate, its filter variant): its field and its arrow,
+	-- whose atlas the game swaps by state; its text and a filter's reset button stay above ours
+	dropdown = { bg = "footer", edge = "unknown", hover = "edge", glyph = "down", art = function(ctl)
 		local art = {}
-		optional(HB.Call(ctl.GetNormalTexture, ctl), art)
+		if not pieces(ctl, { "Background" }, art) then return nil end
+		optional(HB.ReadField(ctl, "Arrow", "table"), art)
+		return art
+	end },
+	-- a large side tab (LargeSideTabButtonTemplate): its frame, selected and hover art; the
+	-- icon and the game's attention glow stay. Selected while the game shows SelectedTexture
+	sidetab = { bg = "bg", edge = "unknown", hover = "edge", selectedBg = "footer", art = function(ctl)
+		local art = {}
+		if not pieces(ctl, { "Background" }, art) then return nil end
+		for _, key in ipairs({ "SelectedTexture", "HighlightTexture" }) do
+			optional(HB.ReadField(ctl, key, "table"), art)
+		end
+		return art
+	end, selected = function(ctl)
+		local t = HB.ReadField(ctl, "SelectedTexture", "table")
+		return t and HB.Readable(HB.Call(t.IsShown, t), "boolean")
+	end },
+	-- a right side tab (RightSideTabTemplate): its one unnamed frame texture and its state
+	-- textures; the icon stays. Selected while the game has it checked
+	righttab = { bg = "bg", edge = "unknown", hover = "edge", selectedBg = "footer", art = function(ctl)
+		local frameArt = unnamedIn(ctl, "BORDER")
+		local art = {}
+		optional(frameArt, art)
 		if not next(art) then return nil end
-		for _, get in ipairs({ "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+		for _, get in ipairs({ "GetNormalTexture", "GetHighlightTexture", "GetCheckedTexture" }) do
 			optional(HB.Call(ctl[get], ctl), art)
 		end
 		return art
+	end, selected = function(ctl)
+		return HB.Readable(HB.Call(ctl.GetChecked, ctl), "boolean")
 	end },
 	-- a panel tab (PanelTabButtonTemplate): its pieces in both states and its highlight;
 	-- selected when the game hid its unselected Left (PanelTemplates_SelectTab), nil unreadable
@@ -256,7 +352,7 @@ local function edge(c, hot)
 		for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetColorTexture(HB.Style.Color(line)) end
 		b.bg:SetColorTexture(HB.Style.Color(fill))
 	end
-	for _, l in ipairs(c.x or {}) do l:SetColorTexture(HB.Style.Color(hot and "accent" or "text")) end
+	for _, l in ipairs(c.glyph or {}) do l:SetColorTexture(HB.Style.Color(hot and "accent" or "text")) end
 end
 
 -- blizzard: window-look
@@ -294,16 +390,19 @@ local function paintControl(own, ctl, kind)
 			end)
 			c.watching = true
 		end
-		if def.x then
+		if def.glyph then
+			local glyph = GLYPHS[def.glyph]
+			local h = ctl:GetHeight() or 24
+			local x0 = glyph.at == "RIGHT" and -(glyph.inset or 0) * h or 0
 			c.lines = c.lines or {}
-			for i, turn in ipairs({ math.pi / 4, -math.pi / 4 }) do
+			for i, stroke in ipairs(glyph) do
 				c.lines[i] = c.lines[i] or HB.Style.Unsnapped(deco:CreateTexture(nil, "ARTWORK"))
-				c.lines[i]:SetPoint("CENTER")
-				c.lines[i]:SetRotation(turn)
+				c.lines[i]:SetPoint(glyph.at == "RIGHT" and "CENTER" or glyph.at, deco, glyph.at,
+					x0 + (stroke[3] or 0) * h, (stroke[4] or 0) * h)
+				c.lines[i]:SetRotation(stroke[1])
+				c.lines[i]:SetSize(stroke[2] * h, HB.Style.Thick(deco, 2))
 			end
-			c.x = c.lines
-			local w = (ctl:GetWidth() or 24) * 0.6
-			for _, line in ipairs(c.x) do line:SetSize(w, HB.Style.Thick(deco, 2)) end
+			c.glyph = c.lines
 		end
 		edge(c, false)
 	end)
@@ -362,10 +461,10 @@ local function paint(frame, own)
 				if wait > 0 then return end
 				wait = POOL_TICK
 				if not own.on or locked(frame, own) then return end
-				for _, path in ipairs(own.spec.pools or {}) do
-					for _, member in ipairs(members(frame, path)) do
+				for _, pool in ipairs(own.spec.pools or {}) do
+					for _, member in ipairs(members(frame, pool[1])) do
 						local c = own.controls[member]
-						if not (c and c.on) then paintControl(own, member, "button") end
+						if not (c and c.on) then paintControl(own, member, pool[2]) end
 					end
 				end
 			end)
@@ -410,10 +509,13 @@ end
 -- spec.extra: art faded when it is there
 -- spec.title: the title font string, in our font when there and readable
 -- spec.buttons: the window's panel buttons (UIPanelButtonTemplate or a red three-slice
--- one), each a key path from the window or a global frame name; spec.close: its close
--- button (UIPanelCloseButton); spec.tabs: panel tabs, one or a list of them; spec.scrollbars:
--- minimal scroll bars; spec.pools: frame pools whose active members are buttons, the ones
--- acquired while the window shows painted within POOL_TICK.
+-- one), each a key path from the window or a global frame name; spec.dropdowns,
+-- spec.sidetabs (LargeSideTabButtonTemplate), spec.righttabs (RightSideTabTemplate) the
+-- same; spec.close: its close button (UIPanelCloseButton); spec.maxmin: its
+-- MaximizeMinimizeButtonFrame; spec.tabs: panel tabs, one or a list of them;
+-- spec.scrollbars: minimal scroll bars; spec.pools: { { path, kind } } frame pools whose
+-- active members are controls of that kind, the ones acquired while the window shows
+-- painted within POOL_TICK.
 -- Each control is skinned or left whole on its own, and put back with the window.
 -- spec.allowed: asked before anything is painted, now, on a repaint or after combat;
 -- false leaves the window as it is

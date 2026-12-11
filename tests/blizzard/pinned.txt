@@ -1740,6 +1740,9 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== CommunitiesFrameTabTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesTabs.xml
+<ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesFrameTabTemplate" inherits="RightSideTabTemplate" mixin="CommunitiesFrameTabMixin" frameLevel="510" virtual="true" />
 === CompactRaidFrameContainer ===
 -- Interface/AddOns/Blizzard_CompactRaidFrames/Blizzard_CompactRaidFrameContainer.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CompactRaidFrameContainer" inherits="ResizeLayoutFrame, EditModeUnitFrameSystemTemplate" frameStrata="HIGH" parent="UIParent" mixin="CompactRaidFrameContainerMixin">
@@ -3817,6 +3820,14 @@ function FindBaseSpellByID(spellID)
 						</ns0:Scripts>
 					</ns0:Button>
 					
+=== FriendsFrameStatusDropdown ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
+<ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" parentKey="StatusDropdown" name="FriendsFrameStatusDropdown" inherits="WowStyle1DropdownTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" relativeKey="$parent.BattlenetFrame" relativePoint="LEFT" x="-7" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+				
 === FriendsListFrame ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FriendsListFrame" hidden="true" setAllPoints="true">
@@ -4104,6 +4115,8 @@ function GameTooltip_SetTitle(tooltip, text, overrideColor, wrap)
 end
 === GetBuildInfo ===
 {Name="GetBuildInfo",Returns={1={Name="buildVersion",Nilable=false,Type="cstring"},2={Name="buildNumber",Nilable=false,Type="cstring"},3={Name="buildDate",Nilable=false,Type="cstring"},4={Name="interfaceVersion",Nilable=false,Type="number"},5={Name="localizedVersion",Nilable=false,Type="cstring"},6={Name="buildInfo",Nilable=false,Type="string"}},Type="Function"}
+=== GetCheckedTexture ===
+{Arguments={},Name="GetCheckedTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === GetComboPoints ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"},2={Name="target",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"}},Name="GetComboPoints",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitPowerRestricted=true,Type="Function"}
 === GetCorpseRecoveryDelay ===
@@ -4233,6 +4246,8 @@ end
 {Arguments={1={Name="target",Nilable=false,Type="UnitToken"}},Name="GetRaidTargetIndex",Returns={1={Name="result",Nilable=true,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",SecretReturns=true,Type="Function"}
 === GetRealmName ===
 {Name="GetRealmName",Returns={1={Name="realmName",Nilable=false,Type="cstring"}},Type="Function"}
+=== GetRegions ===
+{Arguments={},Name="GetRegions",Returns={1={Name="regions",Nilable=false,StrideIndex=1,Type="SimpleRegion"}},SecretReturnsForAspect={1=Enum.SecretAspect.Hierarchy},Type="Function"}
 === GetServerTime ===
 {Name="GetServerTime",Returns={1={Name="time",Nilable=false,Type="number"}},Type="Function"}
 === GetStringFromModifiers ===
@@ -5031,6 +5046,68 @@ end
 			<ns0:OnClick method="OnClick" inherit="append" />
 		</ns0:Scripts>
 	</ns0:Button>
+
+	
+=== LargeSideTabButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LargeSideTabButtonTemplate" mixin="SidePanelTabButtonMixin" virtual="true">
+		
+		
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" atlas="common-sidetab" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="Icon">
+					
+				</ns0:Texture>
+				<ns0:MaskTexture parentKey="Mask" atlas="common-sidetab-mask" useAtlasSize="true" vWrapMode="CLAMPTOBLACKADDITIVE" hWrapMode="CLAMPTOBLACKADDITIVE">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="Icon" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="SelectedTexture" atlas="common-sidetab-selected" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="TabGlow" atlas="common-sidetab-selected" useAtlasSize="true" alpha="0" alphaMode="ADD">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="HIGHLIGHT">
+				<ns0:Texture parentKey="HighlightTexture" atlas="common-sidetab-hover" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Animations>
+			<ns0:AnimationGroup parentKey="TabGlowAnimation" looping="REPEAT" setToFinalAlpha="true">
+				<ns0:Alpha childKey="TabGlow" duration="0.9" order="1" fromAlpha="0" toAlpha="1" />
+				<ns0:Alpha childKey="TabGlow" duration="0.9" order="2" fromAlpha="1" toAlpha="0" />
+			</ns0:AnimationGroup>
+		</ns0:Animations>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnMouseDown method="OnMouseDown" />
+			<ns0:OnMouseUp method="OnMouseUp" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+		</ns0:Scripts>
+	</ns0:Frame>
 
 	
 === LegacyMicroButton ===
@@ -6081,6 +6158,43 @@ function MapCanvasPinMixin:UseFrameLevelType(pinFrameLevelType, index)
 	self.pinFrameLevelType = pinFrameLevelType;
 	self.pinFrameLevelIndex = index;
 end
+=== MaximizeMinimizeButtonFrameTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MaximizeMinimizeButtonFrameTemplate" parentKey="MaxMinButtonFrame" mixin="MaximizeMinimizeButtonFrameMixin" frameLevel="510" virtual="true">
+		<ns0:Frames>
+			<ns0:Button parentKey="MaximizeButton" setAllPoints="true" hidden="true">
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self:GetParent():Maximize();
+						PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:NormalTexture atlas="RedButton-Expand" />
+				<ns0:PushedTexture atlas="RedButton-Expand-Pressed" />
+				<ns0:DisabledTexture atlas="RedButton-Expand-Disabled" />
+				<ns0:HighlightTexture atlas="RedButton-Highlight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button parentKey="MinimizeButton" setAllPoints="true">
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self:GetParent():Minimize();
+						PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:NormalTexture atlas="RedButton-Condense" />
+				<ns0:PushedTexture atlas="RedButton-Condense-Pressed" />
+				<ns0:DisabledTexture atlas="RedButton-Condense-disabled" />
+				<ns0:HighlightTexture atlas="RedButton-Highlight" alphaMode="ADD" />
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
+	
 === MerchantFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -11819,6 +11933,48 @@ end
 {Arguments={},Documentation={1="Resets all stored state on the object."},Name="Reset",Type="Function"}
 === RetrieveCorpse ===
 {Name="RetrieveCorpse",Type="Function"}
+=== RightSideTabTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Tabs/RightSideTab.xml
+<ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RightSideTabTemplate" mixin="RightSideTabMixin" virtual="true">
+		<ns0:Size x="32" y="32" />
+		<ns0:Layers>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture file="Interface\SpellBook\SpellBook-SkillLineTab">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-3" y="11" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK" textureSubLevel="1">
+				<ns0:Texture parentKey="Icon" file="INTERFACE\HELPFRAME\REPORTLAGICON-CHAT">
+					<ns0:Size x="30" y="30" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.03125" right="0.96875" top="0.03125" bottom="0.96875" />
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK" textureSubLevel="2">
+				<ns0:Texture parentKey="IconOverlay" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Icon" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Icon" />
+					</ns0:Anchors>
+					<ns0:Color r="0.0" g="0.0" b="0.0" a="0.5" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnClick method="OnClick" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+		</ns0:Scripts>
+		<ns0:NormalTexture />
+		<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+		<ns0:CheckedTexture file="Interface\Buttons\CheckButtonHilight" alphaMode="ADD" />
+	</ns0:CheckButton>
 === RolePollPopup ===
 -- Interface/AddOns/Blizzard_FrameXML/Mainline/RolePoll.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RolePollPopup" mixin="FocusFramesInterfaceMixin" parent="UIParent" hidden="true">
@@ -13445,6 +13601,19 @@ function ShowUIPanel(frame, force, contextKey)
 
 	BroadcastShowUIPanelEvent();
 end
+=== SidePanelTabButtonMixin:SetChecked ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua
+function SidePanelTabButtonMixin:SetChecked(checked)
+	if checked and self.activeAtlas then
+		self.Icon:SetAtlas(self.activeAtlas, TextureKitConstants.UseAtlasSize);
+	elseif not checked and self.inactiveAtlas then
+		self.Icon:SetAtlas(self.inactiveAtlas, TextureKitConstants.UseAtlasSize);
+	end
+	if self.SelectedTexture then
+		self.SelectedTexture:SetShown(checked);
+	end
+	self:UpdateIconInterior();
+end
 === SmallActionButtonTemplate ===
 -- Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml
 <ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SmallActionButtonTemplate" inherits="ActionButtonTemplate" mixin="SmallActionButtonMixin" virtual="true">
@@ -13477,6 +13646,75 @@ end
 			<ns0:OnLeave method="OnLeave" />
 		</ns0:Scripts>
 	</ns0:Button>
+
+	
+=== SocialUIBattleNetBarTemplate ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIBattleNetBarTemplate" virtual="true">
+		<ns0:Size x="413" y="50" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" atlas="friends-frame-infobg" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="ControlsContainer" inherits="SocialUIBattleNetControlsContainerTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" y="4" />
+					<ns0:Anchor point="RIGHT" y="4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
+
+	
+=== SocialUIBattleNetControlsContainerTemplate ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIBattleNetControlsContainerTemplate" mixin="SocialUIBattleNetControlsContainerMixin" virtual="true">
+		<ns0:Size y="32" />
+		<ns0:Frames>
+			<ns0:DropdownButton parentKey="OnlineStatusDropdown" inherits="SocialUIOnlineStatusDropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" x="65" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+
+			<ns0:DropdownButton parentKey="BattleNetMenuButton" inherits="SocialUIBattleNetMenuButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" x="-8" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+
+			<ns0:Frame parentKey="PersonalBattleTagDisplay" inherits="SocialUIPersonalBattleTagDisplayTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.OnlineStatusDropdown" relativePoint="RIGHT" />
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.BattleNetMenuButton" relativePoint="LEFT" x="-7" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="BattleNetBackground" file="Interface\FriendsFrame\battlenet-friends-main">
+					<ns0:Size y="29" />
+					<ns0:TexCoords left="0.00390625" right="0.74609375" top="0.00195313" bottom="0.05859375" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.OnlineStatusDropdown" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.BattleNetMenuButton" relativePoint="LEFT" x="-7" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
 
 	
 === SocialUIContactsFrameTemplate ===
@@ -13557,6 +13795,27 @@ end
 					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="4" />
 				</ns0:Anchors>
 			</ns0:EventFrame>
+		</ns0:Frames>
+	</ns0:Frame>
+
+	
+=== SocialUIFilterBarTemplate ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIFilterBarTemplate" virtual="true">
+		<ns0:Size y="50" />
+		<ns0:Frames>
+			<ns0:DropdownButton parentKey="SearchFilterDropdown" inherits="SocialUISearchFilterDropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" x="-10" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+
+			<ns0:EditBox parentKey="SearchBar" inherits="SocialUISearchBoxTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" x="15" />
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.SearchFilterDropdown" relativePoint="LEFT" x="-20" />
+				</ns0:Anchors>
+			</ns0:EditBox>
 		</ns0:Frames>
 	</ns0:Frame>
 
@@ -13757,6 +14016,23 @@ function SocialUIFrameMixin:InitializeTabDefinitions()
 	};
 
 	self:CreateContentFramesForSupportedTabs();
+end
+=== SocialUIFrameMixin:InitializeTabSystem ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.lua
+function SocialUIFrameMixin:InitializeTabSystem()
+	local function SocialTabResetter(framePool, tab)
+		tab:Reset();
+		Pool_HideAndClearAnchors(framePool, tab);
+	end
+	self.socialTabPool = CreateFramePool("BUTTON", self, "SocialUITabTemplate", SocialTabResetter);
+
+	self:InitializeTabDefinitions();
+	self.availableTabData = {};
+	self.selectedTab = nil;
+	self.lastSelectedTabType = nil;
+	self.deferredOpenTabType = nil;
+	self.deferredSideWindowType = nil;
+	self.glowingTabTypes = {};
 end
 === SpellBookFrameMixin:OnActiveCategoryChanged ===
 -- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua
@@ -15261,6 +15537,98 @@ function WorldMapMixin:SynchronizeDisplayState()
 		self.ScrollContainer:RefreshGamepadScrollSpeed();
 	end
 end
+=== WowStyle1DropdownTemplate ===
+-- Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.xml
+<ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="WowStyle1DropdownTemplate" mixin="WowStyle1DropdownMixin" virtual="true">
+		<ns0:Size x="120" y="25" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" atlas="common-dropdown-textholder" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-8" y="7" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="8" y="-9" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="Arrow" atlas="common-dropdown-a-button" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" relativePoint="RIGHT" x="1" y="-3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:FontString parentKey="Text" inherits="GameFontHighlight" wordwrap="false" justifyH="LEFT">
+					<ns0:Size x="0" y="10" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Arrow" relativePoint="LEFT" />
+						<ns0:Anchor point="TOPLEFT" x="8" y="-8" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnMouseDown method="OnMouseDown" />
+			<ns0:OnMouseUp method="OnMouseUp" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+			<ns0:OnEnable method="OnEnable" />
+			<ns0:OnDisable method="OnDisable" />
+		</ns0:Scripts>
+	</ns0:DropdownButton>
+
+	
+=== WowStyle1FilterDropdownTemplate ===
+-- Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.xml
+<ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="WowStyle1FilterDropdownTemplate" mixin="WowStyle1FilterDropdownMixin" virtual="true">
+		<ns0:Size x="135" y="18" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="text" type="global" value="FILTER" />
+			<ns0:KeyValue key="disableFontObject" type="string" value="GameFontDisable" />
+			<ns0:KeyValue key="menuRelativePoint" type="string" value="BOTTOMLEFT" />
+			<ns0:KeyValue key="menuPointX" type="number" value="6" />
+			<ns0:KeyValue key="menuPointY" type="number" value="2" />
+			<ns0:KeyValue key="resizeToText" type="boolean" value="true" />
+			<ns0:KeyValue key="resizeToTextPadding" type="number" value="60" />
+
+			
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Button parentKey="ResetButton" inherits="UIResetButtonTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="TOPRIGHT" x="-3" y="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" atlas="common-dropdown-b-button" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-4" y="4" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="4" y="-4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString parentKey="Text" inherits="GameFontNormal" wordwrap="false" justifyH="LEFT">
+					<ns0:Size x="0" y="20" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnMouseDown method="OnMouseDown" />
+			<ns0:OnMouseUp method="OnMouseUp" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+			<ns0:OnEnable method="OnEnable" />
+			<ns0:OnDisable method="OnDisable" />
+		</ns0:Scripts>
+	</ns0:DropdownButton>
 === event ACTIONBAR_SLOT_CHANGED ===
 {LiteralName="ACTIONBAR_SLOT_CHANGED",Name="ActionbarSlotChanged",Payload={1={Name="slot",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event ACTIONBAR_UPDATE_COOLDOWN ===

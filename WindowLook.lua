@@ -52,7 +52,8 @@ local TRADE = {
 
 -- blizzard: window-look
 local SOCIAL = {
-	FriendsFrame = panel({ buttons = { "FriendsFrameAddFriendButton", "FriendsFrameSendMessageButton",
+	FriendsFrame = panel({ dropdowns = { "FriendsFrameStatusDropdown" },
+		buttons = { "FriendsFrameAddFriendButton", "FriendsFrameSendMessageButton",
 		"FriendsTabHeader.BattlenetFrame.BroadcastFrame.UpdateButton", "FriendsTabHeader.BattlenetFrame.BroadcastFrame.CancelButton",
 		"IgnoreListWindow.UnignorePlayerButton" }, tabs = { "Tabs" },
 		scrollbars = { "FriendsListFrame.ScrollBar", "IgnoreListWindow.ScrollBar" } }),
@@ -63,16 +64,23 @@ local SOCIAL = {
 	ChannelFrame = panel({ extra = { "Inset.NineSlice", "Inset.Bg", "LeftInset.NineSlice", "LeftInset.Bg",
 		"RightInset.NineSlice", "RightInset.Bg" }, buttons = { "NewButton", "SettingsButton" },
 		scrollbars = { "ChannelList.ScrollBar", "ChannelRoster.ScrollBar" } }),
-	-- Forever's friends window: its tabs' lists, the broadcast and block-list buttons; its side
-	-- tabs, drop-downs and battle.net bar keep the game's look
+	-- Forever's friends window: its tabs' lists, the broadcast and block-list buttons, its
+	-- drop-downs and its side tabs (from a pool, made again when its tabs change); the
+	-- battle.net bar's art keeps the game's look
 	SocialUIFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton",
+		dropdowns = { "BattleNetBar.ControlsContainer.OnlineStatusDropdown", "FriendsList.FilterBar.SearchFilterDropdown",
+			"RecentAlliesList.FilterBar.SearchFilterDropdown", "QuickJoinFrame.FilterBar.SearchFilterDropdown",
+			"FriendRequestsList.FilterBar.SearchFilterDropdown" },
+		pools = { { "socialTabPool", "sidetab" } },
 		buttons = { "FriendsList.ActionButton", "RecentAlliesList.ActionButton", "QuickJoinFrame.ActionButton",
 			"FriendRequestsList.ActionButton", "BattleNetBroadcastFrame.UpdateButton", "BattleNetBroadcastFrame.CancelButton",
 			"IgnoreListFrame.BlockButton", "IgnoreListFrame.UnblockButton" },
 		scrollbars = { "FriendsList.ScrollBar", "RecentAlliesList.ScrollBar", "QuickJoinFrame.ScrollBar",
 			"FriendRequestsList.ScrollBar", "IgnoreListFrame.ScrollBar" } },
-	-- its side tabs, maximize button, club finder and tabard art keep the game's look
-	CommunitiesFrame = panel({ buttons = { "InviteButton", "GuildLogButton", "CommunitiesControlFrame.GuildControlButton",
+	-- its club finder and tabard art keep the game's look
+	CommunitiesFrame = panel({ dropdowns = { "StreamDropdown", "CommunitiesListDropdown", "GuildMemberListDropdown" },
+		righttabs = { "ChatTab", "RosterTab", "GuildBenefitsTab", "GuildInfoTab", "GuildPreferredPlaySettingsTab" },
+		maxmin = "MaximizeMinimizeFrame", buttons = { "InviteButton", "GuildLogButton", "CommunitiesControlFrame.GuildControlButton",
 		"CommunitiesControlFrame.GuildRecruitmentButton", "InvitationFrame.AcceptButton", "InvitationFrame.DeclineButton",
 		"GuildMemberDetailFrame.RemoveButton", "GuildMemberDetailFrame.GroupInviteButton" },
 		scrollbars = { "CommunitiesList.ScrollBar", "MemberList.ScrollBar", "Chat.ScrollBar", "ApplicantList.ScrollBar",
@@ -84,11 +92,11 @@ local SYSTEM = {
 	-- the model's backdrop stays
 	DressUpFrame = panel({ buttons = { "DressUpFrameCancelButton", "DressUpFrameResetButton", "LinkButton" },
 		scrollbars = { "SetSelectionPanel.ScrollBar" } }),
-	AddonList = panel({ buttons = { "EnableAllButton", "DisableAllButton", "OkayButton", "CancelButton" },
+	AddonList = panel({ dropdowns = { "Dropdown" }, buttons = { "EnableAllButton", "DisableAllButton", "OkayButton", "CancelButton" },
 		scrollbars = { "ScrollBar" } }),
 	-- its buttons come from a pool, made again each time it opens
 	GameMenuFrame = { art = { "Border" }, extra = { "Header.LeftBG", "Header.RightBG", "Header.CenterBG" },
-		title = "Header.Text", pools = { "buttonPool" } },
+		title = "Header.Text", pools = { { "buttonPool", "button" } } },
 }
 
 -- the bags part parks the bank while its own window shows it: on now, or on at this load

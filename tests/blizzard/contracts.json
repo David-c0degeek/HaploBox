@@ -25,7 +25,7 @@
    ]
   },
   "window-look": {
-   "why": "Game windows are skinned in place, looked up by their global names, with the buttons and scroll frames they name globally; the bank only while the bags part is off; a load-on-demand window's addon is asked whether it has loaded, never loaded by us. The templates and Lua that make the keys we read are pinned too: the game menu's border, header and button pool (walked with EnumerateActive), the red three-slice buttons, and the social window's tab lists with their action buttons.",
+   "why": "Game windows are skinned in place, looked up by their global names, with the buttons and scroll frames they name globally; the bank only while the bags part is off; a load-on-demand window's addon is asked whether it has loaded, never loaded by us. The templates and Lua that make the keys we read are pinned too: the game menu's border, header and button pool (walked with EnumerateActive), the red three-slice buttons, the social window's tab lists with their action buttons, filter bars, battle.net controls and pooled side tabs, the drop-down, side tab and maximize templates (selection read from SelectedTexture or GetChecked).",
    "symbols": [
     "QuestFrame",
     "GossipFrame",
@@ -86,6 +86,18 @@
       "ThreeSliceButtonTemplate",
       "BigRedThreeSliceButtonTemplate",
       "SecureObjectPoolMixin:EnumerateActive",
+      "WowStyle1DropdownTemplate",
+      "WowStyle1FilterDropdownTemplate",
+      "LargeSideTabButtonTemplate",
+      "SidePanelTabButtonMixin:SetChecked",
+      "RightSideTabTemplate",
+      "CommunitiesFrameTabTemplate",
+      "MaximizeMinimizeButtonFrameTemplate",
+      "SocialUIFrameMixin:InitializeTabSystem",
+      "SocialUIFilterBarTemplate",
+      "SocialUIBattleNetBarTemplate",
+      "SocialUIBattleNetControlsContainerTemplate",
+      "FriendsFrameStatusDropdown",
       "RaidParentFrame",
       "ChannelFrame",
       "CommunitiesFrame",
