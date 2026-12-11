@@ -240,6 +240,12 @@
    ],
    "hash": "651cc65a1867"
   },
+  "AddonList": {
+   "files": [
+    "Interface/AddOns/Blizzard_AddOnList/AddonList.xml"
+   ],
+   "hash": "4205bed41b9d"
+  },
   "AnchorUtil": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXMLBase/AnchorUtil.lua"
@@ -1044,6 +1050,12 @@
    ],
    "hash": "c19c73a56fa7"
   },
+  "ChannelFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml"
+   ],
+   "hash": "cbb7bb87d793"
+  },
   "CharacterMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -1145,6 +1157,12 @@
     "Interface/AddOns/Blizzard_UnitFrame/Camelot/ComboFrame.xml"
    ],
    "hash": "164051e5332d"
+  },
+  "CommunitiesFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesFrame.xml"
+   ],
+   "hash": "9bbf6773cbf9"
   },
   "CompactRaidFrameContainer": {
    "files": [
@@ -1265,6 +1283,24 @@
     "API documentation"
    ],
    "hash": "6344f41e4a20"
+  },
+  "DressUpFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml"
+   ],
+   "hash": "198408f21176"
+  },
+  "DressUpFrameCancelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml"
+   ],
+   "hash": "5b4eeb3ea326"
+  },
+  "DressUpFrameResetButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml"
+   ],
+   "hash": "c8befdfe46b0"
   },
   "EJMicroButton": {
    "files": [
@@ -1463,6 +1499,30 @@
     "Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.xml"
    ],
    "hash": "960031d965ef"
+  },
+  "FriendsFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
+   ],
+   "hash": "6ed6efe12cc6"
+  },
+  "FriendsFrameAddFriendButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
+   ],
+   "hash": "0c9cc6ca192c"
+  },
+  "FriendsFrameSendMessageButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
+   ],
+   "hash": "6ccbc29e0be4"
+  },
+  "FriendsListFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
+   ],
+   "hash": "3b1035fb3432"
   },
   "GameFontDisableSmall": {
    "files": [
@@ -2474,11 +2534,53 @@
    ],
    "hash": "aeba1f22fc4e"
   },
+  "RaidFrameConvertToRaidButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml"
+   ],
+   "hash": "3922caf93c28"
+  },
+  "RaidFrameNotInRaid": {
+   "files": [
+    "Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml"
+   ],
+   "hash": "fae05c203f60"
+  },
+  "RaidFrameRaidInfoButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml"
+   ],
+   "hash": "07212e6e95d3"
+  },
+  "RaidInfoCancelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml"
+   ],
+   "hash": "51b20ee40d9d"
+  },
+  "RaidInfoExtendButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml"
+   ],
+   "hash": "dce889b68619"
+  },
+  "RaidInfoFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml"
+   ],
+   "hash": "da6d7496c4ae"
+  },
   "RaidNotice_AddMessage": {
    "files": [
     "Interface/AddOns/Blizzard_DeprecatedRaidWarning/Deprecated_RaidWarning.lua"
    ],
    "hash": "5a2de21c14e2"
+  },
+  "RaidParentFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml"
+   ],
+   "hash": "d9c77947e8fd"
   },
   "RaidWarningFrame": {
    "files": [

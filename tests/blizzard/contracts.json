@@ -71,7 +71,24 @@
       "TabardFrameAcceptButton",
       "TabardFrameCancelButton",
       "ItemTextScrollFrame",
-      "BankFramePurchaseButton"
+      "BankFramePurchaseButton",
+      "FriendsFrame",
+      "RaidParentFrame",
+      "ChannelFrame",
+      "CommunitiesFrame",
+      "DressUpFrame",
+      "AddonList",
+      "FriendsFrameAddFriendButton",
+      "FriendsFrameSendMessageButton",
+      "FriendsListFrame",
+      "RaidFrameConvertToRaidButton",
+      "RaidFrameRaidInfoButton",
+      "RaidInfoExtendButton",
+      "RaidInfoCancelButton",
+      "RaidInfoFrame",
+      "RaidFrameNotInRaid",
+      "DressUpFrameCancelButton",
+      "DressUpFrameResetButton"
    ]
   },
   "edit-mode-exit": {

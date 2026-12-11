@@ -148,6 +148,44 @@ test("cold login with the bags part on: the bank keeps the game's look", functio
 	BankFrame = nil
 end)
 
+local SOCIAL = { "FriendsFrame", "RaidParentFrame", "ChannelFrame", "CommunitiesFrame" }
+local SYSTEM = { "DressUpFrame", "AddonList" }
+
+test("the social and system groups: off by default, each on its own switch, live", function()
+	for _, name in ipairs(SOCIAL) do panel(name) end
+	for _, name in ipairs(SYSTEM) do panel(name) end
+	W.addonsLoaded = { Blizzard_Channels = true, Blizzard_Communities = true }
+	local add = CreateFrame("Button")
+	for _, k in ipairs({ "Left", "Middle", "Right" }) do add[k] = region() end
+	plain(add)
+	FriendsFrameAddFriendButton = add
+	on()
+	eq(FriendsFrame.Bg.alpha + DressUpFrame.Bg.alpha, 2, "off by default")
+	HB.SetOption("windowLookSocial", true)
+	for _, name in ipairs(SOCIAL) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
+	eq(add.Middle.alpha, 0, "the friends window's button")
+	eq(DressUpFrame.Bg.alpha, 1, "the system group is its own switch")
+	HB.SetOption("windowLookSystem", true)
+	for _, name in ipairs(SYSTEM) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
+	HB.SetOption("windowLookSocial", false)
+	eq(FriendsFrame.Bg.alpha, 1, "social off at once")
+	eq(add.Middle.alpha, 1, "its button back")
+	eq(DressUpFrame.Bg.alpha, 0, "system stays")
+	for _, name in ipairs(SOCIAL) do _G[name] = nil end
+	for _, name in ipairs(SYSTEM) do _G[name] = nil end
+	FriendsFrameAddFriendButton, W.addonsLoaded = nil, nil
+end)
+
+test("the guild and communities window loaded later is skinned when it loads", function()
+	on({ windowLookSocial = true })
+	local f = panel("CommunitiesFrame")
+	eq(f.Bg.alpha, 1, "not there yet")
+	W.addonsLoaded = { Blizzard_Communities = true }
+	fire("ADDON_LOADED", "Blizzard_Communities")
+	eq(f.Bg.alpha, 0, "skinned on load")
+	CommunitiesFrame, W.addonsLoaded = nil, nil
+end)
+
 test("switched off (the default): every window keeps the game's look", function()
 	login({})
 	eq(HB.GetModule("windowlook").enabled, false, "off")

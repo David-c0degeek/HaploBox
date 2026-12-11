@@ -50,6 +50,36 @@ local TRADE = {
 	PetStableFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton", buttons = { "purchaseButton" } },
 }
 
+-- blizzard: window-look
+local SOCIAL = {
+	FriendsFrame = panel({ buttons = { "FriendsFrameAddFriendButton", "FriendsFrameSendMessageButton",
+		"FriendsTabHeader.BattlenetFrame.BroadcastFrame.UpdateButton", "FriendsTabHeader.BattlenetFrame.BroadcastFrame.CancelButton",
+		"IgnoreListWindow.UnignorePlayerButton" }, tabs = { "Tabs" },
+		scrollbars = { "FriendsListFrame.ScrollBar", "IgnoreListWindow.ScrollBar" } }),
+	-- the raid list moves between this window and the friends window: its controls listed here only
+	RaidParentFrame = panel({ buttons = { "RaidFrameConvertToRaidButton", "RaidFrameRaidInfoButton", "RaidInfoExtendButton",
+		"RaidInfoCancelButton" }, tabs = { "Tabs" },
+		scrollbars = { "RaidInfoFrame.ScrollBar", "RaidFrameNotInRaid.ScrollingDescriptionScrollBar" } }),
+	ChannelFrame = panel({ extra = { "Inset.NineSlice", "Inset.Bg", "LeftInset.NineSlice", "LeftInset.Bg",
+		"RightInset.NineSlice", "RightInset.Bg" }, buttons = { "NewButton", "SettingsButton" },
+		scrollbars = { "ChannelList.ScrollBar", "ChannelRoster.ScrollBar" } }),
+	-- its side tabs, maximize button, club finder and tabard art keep the game's look
+	CommunitiesFrame = panel({ buttons = { "GuildLogButton", "CommunitiesControlFrame.GuildControlButton",
+		"CommunitiesControlFrame.GuildRecruitmentButton", "InvitationFrame.AcceptButton", "InvitationFrame.DeclineButton",
+		"GuildMemberDetailFrame.RemoveButton", "GuildMemberDetailFrame.GroupInviteButton" },
+		scrollbars = { "CommunitiesList.ScrollBar", "MemberList.ScrollBar", "Chat.ScrollBar", "ApplicantList.ScrollBar",
+			"GuildBenefitsFrame.Perks.ScrollBar", "GuildBenefitsFrame.Rewards.ScrollBar", "GuildDetailsFrame.News.ScrollBar" } }),
+}
+
+-- blizzard: window-look
+local SYSTEM = {
+	-- the model's backdrop stays
+	DressUpFrame = panel({ buttons = { "DressUpFrameCancelButton", "DressUpFrameResetButton", "LinkButton" },
+		scrollbars = { "SetSelectionPanel.ScrollBar" } }),
+	-- its red buttons are another template, left as they are
+	AddonList = panel({ scrollbars = { "ScrollBar" } }),
+}
+
 -- the bags part parks the bank while its own window shows it: on now, or on at this load
 -- (at login this part may enable before it), or switched on to apply at the next /reload
 local function bagsOwnBank()
@@ -71,17 +101,29 @@ local GROUPS = {
 		TabardFrame = { spec = TRADE.TabardFrame }, ItemTextFrame = { spec = TRADE.ItemTextFrame },
 		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank }, PetStableFrame = { spec = TRADE.PetStableFrame },
 	} },
+	social = { setting = "windowLookSocial", windows = {
+		FriendsFrame = { spec = SOCIAL.FriendsFrame }, RaidParentFrame = { spec = SOCIAL.RaidParentFrame },
+		ChannelFrame = { spec = SOCIAL.ChannelFrame, addon = "Blizzard_Channels" },
+		CommunitiesFrame = { spec = SOCIAL.CommunitiesFrame, addon = "Blizzard_Communities" },
+	} },
+	system = { setting = "windowLookSystem", windows = {
+		DressUpFrame = { spec = SYSTEM.DressUpFrame }, AddonList = { spec = SYSTEM.AddonList },
+	} },
 }
 
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
-	defaults = { windowLookQuest = false, windowLookTrade = false },
+	defaults = { windowLookQuest = false, windowLookTrade = false, windowLookSocial = false, windowLookSystem = false },
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest windows",
 				help = "The quest and gossip dialogs, a quest opened from the quest log and the Legacy window. The quest log beside the world map keeps the game's look." },
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
 				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter and book windows. The parchment letters and books are printed on stays." },
+			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
+				help = "The friends list, the guild and communities window, the chat channels window and the raid window." },
+			{ "windowLookSystem", "toggle", "Window look: dressing room and add-on list",
+				help = "The dressing room and the add-on list." },
 		},
 	},
 })
