@@ -1991,6 +1991,251 @@ end
 			<ns0:OnUpdate method="OnUpdate" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== CharacterFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CharacterFrame" toplevel="true" movable="true" parent="UIParent" hidden="true" mixin="CharacterFrameMixin" inherits="PortraitFrameBaseTemplate">
+		<ns0:Frames>
+			<ns0:Button name="$parentCloseButton" parentKey="CloseButton" inherits="UIPanelCloseButtonDefaultAnchors" />
+
+			<ns0:Frame name="$parentLeftPaneHost" parentKey="LeftPaneHost">
+				<ns0:Size x="398" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="0" y="-20" />
+					<ns0:Anchor point="BOTTOMLEFT" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture atlas="UI-Character-Info-General-BG" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+
+			<ns0:Frame name="$parentRightPaneHost" parentKey="RightPaneHost">
+				<ns0:Size x="233" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftPaneHost" relativePoint="TOPRIGHT" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.LeftPaneHost" relativePoint="BOTTOMLEFT" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture atlas="UI-Character-Info-Stat-BG" useAtlasSize="true" />
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture name="$parentStoneBg" parentKey="StoneBg" atlas="UI-Character-Info-Stat-StoneBG3" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame frameLevel="505">
+						<ns0:Size x="11" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" y="-1" />
+							<ns0:Anchor point="BOTTOMLEFT" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture atlas="common-framedivider" useAtlasSize="true" setAllPoints="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="-6" />
+										<ns0:Anchor point="BOTTOMLEFT" x="-6" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame name="CharacterStatsPaneScrollBox" inherits="CharacterStatsPaneScrollBoxTemplate" hidden="true" mixin="CharacterStatsPaneScrollBoxMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CharacterFrameRightPaneHostStoneBg" relativePoint="BOTTOMLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.RightPaneHost" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="ClassBackground" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="5" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+
+			<ns0:Frame name="CharacterStatsPanePetScrollBox" inherits="CharacterStatsPaneScrollBoxTemplate" hidden="true" mixin="CharacterStatsPanePetScrollBoxMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CharacterFrameRightPaneHostStoneBg" relativePoint="BOTTOMLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.RightPaneHost" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame name="CharacterStatsPane" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CharacterFrameRightPaneHostStoneBg" relativePoint="BOTTOMLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.RightPaneHost" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ItemLevelCategory" inherits="CharacterStatFrameCategoryTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="titleText" value="STAT_AVERAGE_ITEM_LEVEL" type="global" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="0" y="-2" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="ItemLevelFrame">
+						<ns0:Size x="187" y="29" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativeKey="$parent.ItemLevelCategory" relativePoint="BOTTOM" x="0" y="0" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BORDER">
+								<ns0:Texture parentKey="Background" atlas="UI-Character-Info-ItemLevel-Bounce" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString parentKey="Value" inherits="Game15Font_o1">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="0" y="-1" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnEnter>
+								if ( self.onEnterFunc ) then
+								self:onEnterFunc();
+								else
+								PaperDollStatTooltip(self);
+								end
+							</ns0:OnEnter>
+							<ns0:OnLeave function="GameTooltip_Hide" />
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame parentKey="AttributesCategory" inherits="CharacterStatFrameCategoryTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="titleText" value="STAT_CATEGORY_ATTRIBUTES" type="global" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="0" y="-81" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="EnhancementsCategory" inherits="CharacterStatFrameCategoryTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="titleText" value="STAT_CATEGORY_ENHANCEMENTS" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self.statsFramePool = CreateFramePool("FRAME", self, "CharacterStatFrameTemplate");
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:Frame>
+
+			<ns0:Button name="$parentRightPaneToggleButton" parentKey="RightPaneToggleButton" mixin="CharacterFrameRightPaneToggleButtonMixin" frameLevel="510">
+				<ns0:Size x="28" y="28" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.LeftPaneHost" x="-6" y="-6" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Down" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+
+			<ns0:Frame name="CharacterFrameModeTabs" parentKey="ModeTabs">
+				<ns0:Size x="64" y="384" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" y="-30" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame name="CharacterFrameModeTab1" parentArray="Tabs" parentKey="CharacterTab" inherits="CharacterFrameModeSideTabTemplate" id="1">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="CHARACTER_FRAME_TAB_CHARACTER" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="CharacterFrameModeTab2" parentArray="Tabs" parentKey="ReputationTab" inherits="CharacterFrameModeSideTabTemplate" id="2">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="CHARACTER_FRAME_TAB_REPUTATION" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="CharacterFrameModeTab3" parentArray="Tabs" parentKey="SkillsTab" inherits="CharacterFrameModeSideTabTemplate" id="3">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="CHARACTER_FRAME_TAB_SKILLS" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="CharacterFrameModeTab4" parentArray="Tabs" parentKey="PvPTab" inherits="CharacterFrameModeSideTabTemplate" id="4">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="CHARACTER_FRAME_TAB_PVP" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="CharacterFrameModeTab5" parentArray="Tabs" parentKey="CurrencyTab" inherits="CharacterFrameModeSideTabTemplate" id="5">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="CHARACTER_FRAME_TAB_CURRENCY" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="CharacterFrameModeTab6" parentArray="Tabs" parentKey="StatisticsTab" inherits="CharacterFrameModeSideTabTemplate" id="6">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="CHARACTER_FRAME_TAB_STATISTICS" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="CharacterFrameTabIndicators" parentKey="TabIndicators" inherits="GamepadTabIndicatorsTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="isVertical" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== CharacterFrameMixin:SetSelectedModeTabByFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua
+function CharacterFrameMixin:SetSelectedModeTabByFrame(frameName)
+	if not self.ModeTabs or not self.ModeTabs.Tabs then
+		return;
+	end
+
+	for _, tab in ipairs(self.ModeTabs.Tabs) do
+		local isSelected = tab.frameName == frameName;
+		tab:SetChecked(isSelected);
+		if isSelected then
+			self.selectedTab = tab:GetID();
+		end
+	end
+end
+=== CharacterFrameModeSideTabTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CharacterFrameModeSideTabTemplate" inherits="LargeSideTabButtonTemplate" mixin="CharacterModeTabButtonMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="fillToInterior" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
 === CharacterMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CharacterMicroButton" inherits="MainMenuBarMicroButton" mixin="CharacterMicroButtonMixin">
@@ -15946,6 +16191,67 @@ end
 === PlayerSpellsUtil ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua
 PlayerSpellsUtil = {}
+=== PortraitFrameBaseTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PortraitFrameBaseTemplate" mixin="PortraitFrameMixin, FocusFramesInterfaceMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" value="PortraitFrameTemplate" type="string" />
+			
+		</ns0:KeyValues>
+		<ns0:Size x="338" y="424" />
+		<ns0:Frames>
+			<ns0:Frame parentKey="NineSlice" inherits="NineSlicePanelTemplate" />
+			<ns0:Frame parentKey="PortraitContainer" frameLevel="400">
+				<ns0:Size x="1" y="1" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture name="$parentPortrait" parentKey="portrait">
+							<ns0:Size x="62" y="62" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-5" y="7" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:MaskTexture parentKey="CircleMask" file="Interface\CharacterFrame\TempPortraitAlphaMask" hWrapMode="CLAMPTOBLACKADDITIVE" vWrapMode="CLAMPTOBLACKADDITIVE">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.portrait" x="2" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.portrait" x="-2" y="4" />
+							</ns0:Anchors>
+							<ns0:MaskedTextures>
+								<ns0:MaskedTexture childKey="portrait" />
+							</ns0:MaskedTextures>
+						</ns0:MaskTexture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="FrameGlow" inherits="FrameGlowTemplate" hidden="true" frameLevel="505" />
+			<ns0:Frame parentKey="TitleContainer" frameLevel="510">
+				<ns0:Size x="0" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="58" y="-1" />
+					<ns0:Anchor point="TOPRIGHT" x="-24" y="-1" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString name="$parentTitleText" inherits="GameFontNormal" text="" parentKey="TitleText" wordwrap="false">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-5" />
+								<ns0:Anchor point="LEFT" />
+								<ns0:Anchor point="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="LeftJumpHint" inherits="FrameLeftJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Frame parentKey="RightJumpHint" inherits="FrameRightJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameLevel="515" />
+		</ns0:Frames>
+	</ns0:Frame>
+
+	
 === PortraitFrameTemplateMinimizable ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PortraitFrameTemplateMinimizable" inherits="PortraitFrameTemplate" virtual="true">

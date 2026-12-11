@@ -138,6 +138,11 @@ local SYSTEM = {
 }
 -- blizzard: window-look
 local CHARACTER = {
+	-- the character window: its edge, the two panes' backdrops (unnamed textures) and its mode
+	-- side tabs; the portrait, the stat header stone, the class art, slots, model and pages stay
+	CharacterFrame = { art = { "NineSlice" }, unnamed = { { "LeftPaneHost", "BACKGROUND" }, { "RightPaneHost", "BACKGROUND" } },
+		title = TITLE, close = "CloseButton", sidetabs = { "ModeTabs.CharacterTab", "ModeTabs.ReputationTab",
+			"ModeTabs.SkillsTab", "ModeTabs.PvPTab", "ModeTabs.CurrencyTab", "ModeTabs.StatisticsTab" } },
 	-- inspecting someone: its side tabs and View button; the item slots, model and pages stay
 	InspectFrame = panel({ sidetabs = { "ModeTabs.CharacterTab", "ModeTabs.PvPTab", "ModeTabs.GuildTab" },
 		buttons = { "InspectPaperDollFrame.ViewButton" } }),
@@ -275,6 +280,7 @@ local GROUPS = {
 		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
 	} },
 	character = { setting = "windowLookCharacter", windows = {
+		CharacterFrame = { spec = CHARACTER.CharacterFrame },
 		InspectFrame = { spec = CHARACTER.InspectFrame, addon = "Blizzard_InspectUI" },
 		ItemSocketingFrame = { spec = CHARACTER.ItemSocketingFrame, addon = "Blizzard_ItemSocketingUI" },
 		ItemUpgradeFrame = { spec = CHARACTER.ItemUpgradeFrame, addon = "Blizzard_ItemUpgradeUI" },
@@ -317,8 +323,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
 				help = "The class trainer, the profession window, customer orders and a recipe linked by another player." },
-			{ "windowLookCharacter", "toggle", "Window look: inspect and item windows",
-				help = "Inspecting another player, gem socketing and item upgrades." },
+			{ "windowLookCharacter", "toggle", "Window look: character, inspect and item windows",
+				help = "The character window, inspecting another player, gem socketing and item upgrades." },
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
 				help = "The spellbook and talents window: its tabs, search boxes and buttons. The book and the talent trees keep the game's art." },
 			{ "windowLookCollections", "toggle", "Window look: collections",

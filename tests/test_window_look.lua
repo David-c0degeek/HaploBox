@@ -928,3 +928,40 @@ test("a world map without its border's edge keeps the game's look whole, its que
 	eq(made[map], before, "nothing of ours")
 	questLog()
 end)
+
+-- the character window (PortraitFrameBaseTemplate): an edge only; its panes' backdrops are
+-- unnamed textures in nameless pane frames
+local function paneHost(name)
+	local host = CreateFrame("Frame")
+	local bg = region()
+	bg.GetDrawLayer = function() return "BACKGROUND" end
+	bg.GetObjectType = function() return "Texture" end
+	bg.GetName = function() return nil end
+	local stone = region()
+	stone.GetDrawLayer = function() return "ARTWORK" end
+	stone.GetObjectType = function() return "Texture" end
+	stone.GetName = function() return name end
+	host.GetRegions = function() return bg, stone end
+	host.bg, host.StoneBg = bg, stone
+	return host
+end
+
+test("the character window joins the character group: its edge, pane backdrops and mode tabs", function()
+	local f = plain(CreateFrame("Frame", "CharacterFrame"))
+	f.NineSlice = region()
+	f.TitleContainer = CreateFrame("Frame")
+	f.TitleContainer.TitleText = CreateFrame("Frame")
+	f.LeftPaneHost, f.RightPaneHost = paneHost("CharacterFrameLeftPaneHostDoll"), paneHost("CharacterFrameRightPaneHostStoneBg")
+	f.PortraitContainer = CreateFrame("Frame")
+	f.PortraitContainer.portrait = region()
+	f.ModeTabs = CreateFrame("Frame")
+	f.ModeTabs.CharacterTab, f.ModeTabs.ReputationTab = sideTab(true), sideTab(false)
+	on({ windowLookCharacter = true })
+	eq(f.NineSlice.alpha + f.LeftPaneHost.bg.alpha + f.RightPaneHost.bg.alpha, 0, "its edge and both pane backdrops")
+	eq(f.RightPaneHost.StoneBg.alpha + f.PortraitContainer.portrait.alpha, 2, "the stat header stone and the portrait stay")
+	eq(f.ModeTabs.CharacterTab.Background.alpha + f.ModeTabs.ReputationTab.Background.alpha, 0, "its mode tabs")
+	eq(f.TitleContainer.TitleText.font, HB.Style.Font("bold"), "the title in our font")
+	HB.SetOption("windowLookCharacter", false)
+	eq(f.NineSlice.alpha + f.LeftPaneHost.bg.alpha + f.ModeTabs.CharacterTab.Background.alpha, 3, "off: back at once")
+	CharacterFrame = nil
+end)

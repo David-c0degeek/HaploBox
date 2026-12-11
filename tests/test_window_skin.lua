@@ -951,3 +951,55 @@ test("a minimal tab missing a piece keeps the game's look", function()
 	eq(decoOf[f.GameTab], nil, "nothing of ours on it")
 	eq(f.NineSlice.alpha, 0, "the window still skinned")
 end)
+
+-- a nameless child frame holding textures by layer, as the character window's pane hosts
+local function paneHost(...)
+	local host = CreateFrame("Frame")
+	local regions = {}
+	for _, layer in ipairs({ ... }) do
+		local r = texture()
+		r.GetDrawLayer = function() return layer end
+		r.GetObjectType = function() return "Texture" end
+		r.GetName = function() return nil end
+		regions[#regions + 1] = r
+	end
+	host.GetRegions = function() return unpack(regions) end
+	host.regions = regions
+	return host
+end
+
+test("an unnamed backdrop: the one unnamed texture in a layer faded with the window, put back with it", function()
+	login({})
+	local f = window()
+	f.keysBefore.Left, f.keysBefore.Right = true, true
+	f.Left = paneHost("BACKGROUND", "ARTWORK")
+	f.Right = paneHost("BACKGROUND")
+	local stone = f.Right.regions[1]
+	local named = texture()
+	named.GetDrawLayer = function() return "BACKGROUND" end
+	named.GetObjectType = function() return "Texture" end
+	named.GetName = function() return "PaneStoneBg" end
+	f.Right.regions[2] = named
+	WS.Apply(f, { art = SPEC.art, unnamed = { { "Left", "BACKGROUND" }, { "Right", "BACKGROUND" } } })
+	eq(f.Left.regions[1].alpha, 0, "the left backdrop")
+	eq(f.Left.regions[2].alpha, 1, "another layer is not it")
+	eq(stone.alpha, 0, "the right backdrop")
+	eq(named.alpha, 1, "a named texture in the layer is left alone")
+	eq(#f.calls, 0, "nothing moved or resized")
+	eq(newKeys(f), "", "nothing written on the window")
+	WS.Remove(f)
+	eq(f.Left.regions[1].alpha + stone.alpha, 2, "put back with the window")
+end)
+
+test("an unnamed backdrop that is not one clear texture keeps the game's look; the window is still skinned", function()
+	login({})
+	local f = window()
+	f.keysBefore.Two, f.keysBefore.Unclear = true, true
+	f.Two = paneHost("BACKGROUND", "BACKGROUND")
+	f.Unclear = paneHost("BACKGROUND", "BACKGROUND")
+	f.Unclear.regions[2].GetObjectType = function() error("refused") end
+	WS.Apply(f, { art = SPEC.art, unnamed = { { "Two", "BACKGROUND" }, { "Unclear", "BACKGROUND" }, { "Missing", "BACKGROUND" } } })
+	eq(f.Two.regions[1].alpha + f.Two.regions[2].alpha, 2, "two candidates: neither")
+	eq(f.Unclear.regions[1].alpha, 1, "a region that will not say what it is: nothing chosen")
+	eq(f.NineSlice.alpha, 0, "the window skinned")
+end)

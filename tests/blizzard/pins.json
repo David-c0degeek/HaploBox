@@ -1188,6 +1188,24 @@
    ],
    "hash": "cbb7bb87d793"
   },
+  "CharacterFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "1166edd64829"
+  },
+  "CharacterFrameMixin:SetSelectedModeTabByFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
+   ],
+   "hash": "ed4387aa13ae"
+  },
+  "CharacterFrameModeSideTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "7a16c617ae89"
+  },
   "CharacterMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -2858,6 +2876,12 @@
     "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
    ],
    "hash": "889a5ad05c9c"
+  },
+  "PortraitFrameBaseTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "f321728f3d02"
   },
   "PortraitFrameTemplateMinimizable": {
    "files": [

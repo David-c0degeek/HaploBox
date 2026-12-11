@@ -470,6 +470,12 @@ local function paint(frame, own)
 		local a = region and alphaOf(region)
 		if a then art[region] = a end
 	end
+	for _, at in ipairs(spec.unnamed or {}) do
+		local host = find(frame, at[1])
+		local region = host and unnamedIn(host, at[2])
+		local a = region and alphaOf(region)
+		if a then art[region] = a end
+	end
 	if not WS.AnchorSafe(frame) then return false end
 	if not own.hooked then
 		if not pcall(frame.HookScript, frame, "OnShow", onShow) then return false end
