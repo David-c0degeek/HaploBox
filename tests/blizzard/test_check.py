@@ -42,6 +42,8 @@ def toc_and_xml(tmp):
         [Family]\\Fake.xml
         [Game]\\Game.lua [AllowLoadGameType camelot]
         Classic.lua [AllowLoadGameType vanilla]
+        Spaced.lua [AllowLoadGameType vanilla tbc mainline]
+        SpacedNot.lua [ExcludeLoadGameType wrath camelot]
         NotCamelot.lua [ExcludeLoadGameType camelot]
         Shared.lua [AllowLoadEnvironment Global]
         '''), encoding="utf-8")
@@ -60,10 +62,10 @@ def toc_and_xml(tmp):
         function FakeMixin:Update(a) return a end
         function FakeGlobal() return 1 end
         '''), encoding="utf-8")
-    for name in ("Game.lua", "Classic.lua", "NotCamelot.lua", "Shared.lua"):
+    for name in ("Game.lua", "Classic.lua", "Spaced.lua", "SpacedNot.lua", "NotCamelot.lua", "Shared.lua"):
         (addon / name if name != "Game.lua" else addon / "Camelot" / name).write_text("-- " + name + "\n", encoding="utf-8")
     loaded = sorted(p.name for p in check.loaded_files(tmp))
-    assert loaded == ["Fake.lua", "Fake.xml", "Game.lua", "Shared.lua"], loaded
+    assert loaded == ["Fake.lua", "Fake.xml", "Game.lua", "Shared.lua", "Spaced.lua"], loaded
     names = {n: k for el, n in check.xml_elements(addon / "Mainline" / "Fake.xml")
              for k in ["template" if el.get("virtual") == "true" else "frame"]}
     assert names == {"FakeFrame": "frame", "FakeFrameToT": "frame", "FakeTemplate": "template"}, names

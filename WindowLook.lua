@@ -152,6 +152,18 @@ local COLLECTIONS = {
 			"WardrobeCollectionFrame.SetsCollectionFrame.ListContainer.ScrollBar" } }),
 }
 -- blizzard: window-look
+local SPELLS = {
+	-- the window, spellbook and talents tab bars (pooled tab buttons), the max/min button, both
+	-- search boxes, the loadout drop-down and the talent buttons; the book and tree art, spell and
+	-- talent buttons, spec panels and the arrow-only drop-downs stay
+	PlayerSpellsFrame = panel({ maxmin = "MaximizeMinimizeButton",
+		pools = { { "TabSystem.tabPool", "tab" }, { "SpellBookFrame.CategoryTabSystem.tabPool", "tab" },
+			{ "TalentsFrame.TabSystem.tabPool", "tab" } },
+		searchboxes = { "SpellBookFrame.SearchBox", "TalentsFrame.SearchBox" },
+		dropdowns = { "TalentsFrame.LoadSystem.Dropdown" },
+		buttons = { "TalentsFrame.ApplyButton", "TalentsFrame.InspectCopyButton", "TalentsFrame.ActiveSpec.ActivateButton" } }),
+}
+-- blizzard: window-look
 local PROFESSIONS = {
 	-- the class trainer; the vendor part's Train all button beside Train is ours already
 	ClassTrainerFrame = panel({ buttons = { "TrainButton" }, dropdowns = { "FilterDropdown" }, scrollbars = { "ScrollBar" } }),
@@ -219,6 +231,9 @@ local GROUPS = {
 	collections = { setting = "windowLookCollections", windows = {
 		CollectionsJournal = { spec = COLLECTIONS.CollectionsJournal, addon = "Blizzard_Collections" },
 	} },
+	spells = { setting = "windowLookSpells", windows = {
+		PlayerSpellsFrame = { spec = SPELLS.PlayerSpellsFrame, addon = "Blizzard_PlayerSpells" },
+	} },
 	professions = { setting = "windowLookProfessions", windows = {
 		ClassTrainerFrame = { spec = PROFESSIONS.ClassTrainerFrame, addon = "Blizzard_TrainerUI" },
 		ProfessionsFrame = { spec = PROFESSIONS.ProfessionsFrame, addon = "Blizzard_Professions" },
@@ -228,7 +243,8 @@ local GROUPS = {
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
 	defaults = { windowLookQuest = false, windowLookTrade = false, windowLookSocial = false, windowLookSystem = false,
-		windowLookProfessions = false, windowLookCharacter = false, windowLookCollections = false },
+		windowLookProfessions = false, windowLookCharacter = false, windowLookCollections = false,
+		windowLookSpells = false },
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest windows",
@@ -243,6 +259,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The class trainer and the profession window." },
 			{ "windowLookCharacter", "toggle", "Window look: inspect and item windows",
 				help = "Inspecting another player, gem socketing and item upgrades." },
+			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
+				help = "The spellbook and talents window: its tabs, search boxes and buttons. The book and the talent trees keep the game's art." },
 			{ "windowLookCollections", "toggle", "Window look: collections",
 				help = "The collections window: mounts, pets, toys, heirlooms and appearances. It is protected, so it changes only out of combat." },
 		},

@@ -1176,6 +1176,12 @@
    ],
    "hash": "c19c73a56fa7"
   },
+  "CategoryTabSystemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookTemplates.xml"
+   ],
+   "hash": "ee0bd3b2ab38"
+  },
   "ChannelFrame": {
    "files": [
     "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml"
@@ -1217,6 +1223,30 @@
     "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua"
    ],
    "hash": "76f2af2d7b2e"
+  },
+  "ClassTalentActiveSpecTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml"
+   ],
+   "hash": "4f038d2c02df"
+  },
+  "ClassTalentsFrameMixin:InitializeTabSystem": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua"
+   ],
+   "hash": "f64850cd4cf8"
+  },
+  "ClassTalentsFrameTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml"
+   ],
+   "hash": "1b2f653c140e"
+  },
+  "ClassTalentsFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml"
+   ],
+   "hash": "1769bbdac7ed"
   },
   "ClassTrainerFrame": {
    "files": [
@@ -1482,6 +1512,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml"
    ],
    "hash": "c8befdfe46b0"
+  },
+  "DropdownLoadSystemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/LoadSystem/LoadSystemTemplates.xml"
+   ],
+   "hash": "ed8a6e21b34d"
   },
   "EJMicroButton": {
    "files": [
@@ -2847,6 +2883,18 @@
    ],
    "hash": "a6c15c1d83ec"
   },
+  "PlayerSpellsFrameMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua"
+   ],
+   "hash": "30a1e5fef3c6"
+  },
+  "PlayerSpellsFrameMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua"
+   ],
+   "hash": "fd8bcf3774b2"
+  },
   "PlayerSpellsFrame_LoadUI": {
    "files": [
     "Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpells_Bootstrap.lua"
@@ -3460,6 +3508,19 @@
    ],
    "hash": "d21f250ab9ee"
   },
+  "SpellBookCategoryTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookTemplates.xml"
+   ],
+   "hash": "38c6167fa844"
+  },
+  "SpellBookFrameMixin:CreateCategoryMixins": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua",
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookFrame.lua"
+   ],
+   "hash": "78c834b35377"
+  },
   "SpellBookFrameMixin:OnActiveCategoryChanged": {
    "files": [
     "Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua"
@@ -3471,6 +3532,30 @@
     "Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua"
    ],
    "hash": "028e852f0adc"
+  },
+  "SpellBookFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.xml"
+   ],
+   "hash": "b6a15864dc0d"
+  },
+  "SpellBookSearchBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookTemplates.xml"
+   ],
+   "hash": "50e5f553d6c1"
+  },
+  "SpellSearchBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SpellSearch/Blizzard_SpellSearchTemplates.xml"
+   ],
+   "hash": "356401db0eae"
+  },
+  "SpellbookCategoryTabSystemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookTemplates.xml"
+   ],
+   "hash": "c05417869562"
   },
   "SpellbookMicroButton": {
    "files": [
@@ -3544,11 +3629,41 @@
    ],
    "hash": "c0ac2683ebeb"
   },
+  "TabSystemButtonArtMixin:SetTabSelected": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua"
+   ],
+   "hash": "ed25d923d664"
+  },
+  "TabSystemButtonArtTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml"
+   ],
+   "hash": "1a23d62b6fef"
+  },
+  "TabSystemButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml"
+   ],
+   "hash": "38034e475ea3"
+  },
+  "TabSystemMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua"
+   ],
+   "hash": "c04fcf9bda3d"
+  },
   "TabSystemMixin:SetTab": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua"
    ],
    "hash": "e430719a6d17"
+  },
+  "TabSystemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml"
+   ],
+   "hash": "5d9aff8c9318"
   },
   "TabardFrame": {
    "files": [

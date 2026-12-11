@@ -1906,6 +1906,15 @@ function CastingBarMixin:UpdateShownState(desiredShow)
 
 	self:SetShown(self.casting and self:ShouldShowCastBar());
 end
+=== CategoryTabSystemTemplate ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CategoryTabSystemTemplate" inherits="TabSystemTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="minTabWidth" value="1" type="number" />
+		</ns0:KeyValues>
+	</ns0:Frame>
+
+	
 === ChannelFrame ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ChannelFrame" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" mixin="ChannelFrameMixin" inherits="ButtonFrameTemplate">
@@ -2095,6 +2104,540 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 === ChatTypeInfo ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua
 ChatTypeInfo = {}
+=== ClassTalentActiveSpecTemplate ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClassTalentActiveSpecTemplate" mixin="ClassTalentActiveSpecMixin" virtual="true" frameLevel="1010">
+		<ns0:Size x="164" y="24" />
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString inherits="GameFontNormalLargeLeft" parentKey="ActiveLabel" text="TALENT_SPEC_ACTIVE">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" x="0" y="0" />
+					</ns0:Anchors>
+					<ns0:Color color="GREEN_FONT_COLOR" />
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button parentKey="ActivateButton" inherits="UIPanelButtonNoTooltipTemplate, UIButtonTemplate" text="TALENT_SPEC_ACTIVATE" frameLevel="4001">
+				<ns0:Size x="164" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="YellowGlow" hidden="true">
+						<ns0:Size y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" x="-12" y="0" />
+							<ns0:Anchor point="RIGHT" x="12" y="0" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture parentKey="Left" atlas="newplayertutorial-yellowGlow-redbutton-left" useAtlasSize="true" alphaMode="ADD">
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="Right" atlas="newplayertutorial-yellowGlow-redbutton-right" useAtlasSize="true" alphaMode="ADD">
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="Middle" atlas="newplayertutorial-yellowGlow-redbutton-middle" alphaMode="ADD">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" relativePoint="TOPRIGHT" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Right" relativePoint="BOTTOMLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+=== ClassTalentsFrameMixin:InitializeTabSystem ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua
+function ClassTalentsFrameMixin:InitializeTabSystem()
+	TabSystemOwnerMixin.OnLoad(self);
+	self:SetTabSystem(self.TabSystem);
+
+	self.primarySpecTabID = self:AddNamedTab(DUAL_SPEC_PRIMARY);
+	self.secondarySpecTabID = self:AddNamedTab(DUAL_SPEC_SECONDARY);
+
+	self:SetTab(self:GetActiveTab());
+
+	self:UpdateTabs();
+end
+=== ClassTalentsFrameTabTemplate ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClassTalentsFrameTabTemplate" inherits="TabSystemButtonTemplate" mixin="ClassTalentsFrameTabMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="isTabOnTop" value="true" type="boolean" />
+			<ns0:KeyValue key="selectedFontObject" value="GameFontHighlight" type="global" />
+			<ns0:KeyValue key="unselectedFontObject" value="GameFontNormal" type="global" />
+		</ns0:KeyValues>
+		<ns0:HighlightFont style="GameFontHighlight" />
+	</ns0:Button>
+
+	
+=== ClassTalentsFrameTemplate ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClassTalentsFrameTemplate" mixin="ClassTalentsFrameMixin" inherits="TalentFrameBaseTemplate, TabSystemOwnerTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="getTemplateType" value="ClassTalentUtil.GetTemplateForTalentType" type="global" />
+			<ns0:KeyValue key="getSpecializedMixin" value="ClassTalentUtil.GetSpecializedMixin" type="global" />
+			<ns0:KeyValue key="getSpecializedChoiceMixin" value="ClassTalentUtil.GetSpecializedChoiceMixin" type="global" />
+			<ns0:KeyValue key="getEdgeTemplateType" value="ClassTalentUtil.GetEdgeTemplateType" type="global" />
+			<ns0:KeyValue key="topPadding" value="0" type="number" />
+			<ns0:KeyValue key="leftPadding" value="0" type="number" />
+			<ns0:KeyValue key="bottomPadding" value="40" type="number" />
+			<ns0:KeyValue key="rightPadding" value="0" type="number" />
+			<ns0:KeyValue key="basePanOffsetX" value="49" type="number" />
+			<ns0:KeyValue key="basePanOffsetY" value="24" type="number" />
+			<ns0:KeyValue key="maximumCommitTime" value="6" type="number" />
+			<ns0:KeyValue key="disabledOverlayAlpha" value=".5" type="number" />
+			<ns0:KeyValue key="enableCommitEndFlash" value="true" type="boolean" />
+			<ns0:KeyValue key="enableCommitCastBar" value="true" type="boolean" />
+			<ns0:KeyValue key="enableCommitSpinner" value="true" type="boolean" />
+			<ns0:KeyValue key="commitSound" value="SOUNDKIT.UI_CLASS_TALENT_APPLY_CHANGES" type="global" />
+			<ns0:KeyValue key="heroSpecSelectionDialog" value="HeroTalentsSelectionDialog" type="global" />
+			<ns0:KeyValue key="missingFromActionBarSuggested" value="true" type="boolean" />
+			<ns0:KeyValue key="refreshOnShow" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="0">
+				<ns0:Texture parentKey="Background" atlas="Talents-Background-c60">
+					<ns0:Size y="701" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" />
+						<ns0:Anchor point="BOTTOMRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="1">
+				<ns0:Texture parentKey="ClassBackground" atlas="talents-background-druid-restoration" useAtlasSize="true" parentArray="specBackgrounds">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Background" relativePoint="TOPLEFT" y="-70" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Background" relativePoint="BOTTOMRIGHT" y="36" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
+				<ns0:Texture parentKey="OverlayBackgroundRight" atlas="talents-background-druid-restoration" useAtlasSize="true" alpha="0" alphaMode="ADD" parentArray="specBackgrounds">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ClassBackground" relativePoint="TOPLEFT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ClassBackground" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:MaskTexture parentKey="OverlayBackgroundRightMask" atlas="talents-animations-mask-specart" vWrapMode="CLAMPTOBLACKADDITIVE" hWrapMode="CLAMPTOBLACKADDITIVE">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ClassBackground" relativePoint="TOPLEFT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ClassBackground" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="OverlayBackgroundRight" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+
+				<ns0:Texture parentKey="OverlayBackgroundMid" atlas="talents-background-druid-restoration" useAtlasSize="true" alpha="0" alphaMode="ADD" parentArray="specBackgrounds">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ClassBackground" relativePoint="TOPLEFT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ClassBackground" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:MaskTexture parentKey="OverlayBackgroundMidMask" atlas="talents-animations-mask-specart-mid" vWrapMode="CLAMPTOBLACKADDITIVE" hWrapMode="CLAMPTOBLACKADDITIVE">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ClassBackground" relativePoint="TOPLEFT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ClassBackground" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="OverlayBackgroundMid" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+			</ns0:Layer>
+
+			<ns0:Layer level="BACKGROUND" textureSubLevel="2">
+				<ns0:Texture parentKey="Clouds1" atlas="talents-animations-clouds" useAtlasSize="true" alpha="0.05" alphaMode="ADD" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ClassBackground" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
+				<ns0:Texture parentKey="Clouds2" atlas="talents-animations-clouds" useAtlasSize="true" alpha="0.05" alphaMode="ADD" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ClassBackground" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
+				<ns0:Texture parentKey="AirParticlesClose" atlas="talents-animations-particles" useAtlasSize="true" alpha="0" alphaMode="ADD" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.ClassBackground" relativePoint="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
+				<ns0:Texture parentKey="AirParticlesFar" atlas="talents-animations-particles" useAtlasSize="false" alpha="0" alphaMode="ADD" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Size x="800" y="473" />
+					<ns0:TexCoords left="1" right="0" top="1" bottom="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.ClassBackground" relativePoint="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+
+			<ns0:Layer level="BACKGROUND" textureSubLevel="3">
+				<ns0:Texture parentKey="ActivationExpandFx" atlas="talents-animations-gridburst" useAtlasSize="false" alpha="0" alphaMode="ADD" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Size x="320" y="320" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.ClassBackground" relativePoint="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:MaskTexture parentKey="ActivationExpandFxMask" atlas="talents-animations-mask-filigree-activate" vWrapMode="CLAMPTOBLACKADDITIVE" hWrapMode="CLAMPTOBLACKADDITIVE">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ClassBackground" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="ActivationExpandFx" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+
+				<ns0:Texture parentKey="ActivationClassFx" parentArray="classActivationTextures" atlas="talents-animations-class-druid" useAtlasSize="true" alpha="0" alphaMode="ADD" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.ClassBackground" relativePoint="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="ActivationClassFx2" parentArray="classActivationTextures" atlas="talents-animations-class-druid" useAtlasSize="true" alpha="0" alphaMode="ADD" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.ActivationClassFx" relativePoint="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="ActivationClassFx3" parentArray="classActivationTextures" atlas="talents-animations-class-druid" useAtlasSize="true" alpha="0" alphaMode="ADD" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.ActivationClassFx" relativePoint="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="ActivationClassFx4" parentArray="classActivationTextures" atlas="talents-animations-class-druid" useAtlasSize="true" alpha="0" alphaMode="ADD" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.ActivationClassFx" relativePoint="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="ActivationTitansFX" parentArray="Textures" atlas="talents-animations-titans" alphaMode="ADD" useAtlasSize="true" alpha="0">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.ClassBackground" relativePoint="CENTER" x="100" y="-18" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
+				<ns0:MaskTexture parentKey="FullMask" atlas="talents-animations-mask-full" vWrapMode="CLAMPTOBLACKADDITIVE" hWrapMode="CLAMPTOBLACKADDITIVE">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ClassBackground" relativePoint="TOPLEFT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ClassBackground" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="Clouds1" />
+						<ns0:MaskedTexture childKey="Clouds2" />
+						<ns0:MaskedTexture childKey="AirParticlesClose" />
+						<ns0:MaskedTexture childKey="AirParticlesFar" />
+						<ns0:MaskedTexture childKey="ActivationTitansFX" />
+						<ns0:MaskedTexture childKey="ActivationExpandFx" />
+						<ns0:MaskedTexture childKey="ActivationClassFx3" />
+						<ns0:MaskedTexture childKey="ActivationClassFx4" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY" textureSubLevel="0">
+				<ns0:Texture parentKey="BackgroundBorder" atlas="Talents-inner-frame-c60" useAtlasSize="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ClassBackground" relativePoint="TOPLEFT" x="-2" y="4" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ClassBackground" relativePoint="BOTTOMRIGHT" x="2" y="-4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="DividerHorizontalLeft" atlas="Talents-divider-left-c60" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.BackgroundBorder" relativePoint="CENTER" />
+						<ns0:Anchor point="TOP" relativeKey="$parent.BackgroundBorder" relativePoint="TOP" y="-4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="DividerHorizontalRight" atlas="Talents-divider-right-c60" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.BackgroundBorder" relativePoint="CENTER" />
+						<ns0:Anchor point="TOP" relativeKey="$parent.BackgroundBorder" relativePoint="TOP" y="-4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="DividerVerticalLeft" atlas="Talents-divider-vertical-c60" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.DividerHorizontalLeft" relativePoint="CENTER" x="95" y="-60" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="DividerVerticalRight" atlas="Talents-divider-vertical-c60" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.DividerHorizontalRight" relativePoint="CENTER" x="-95" y="-60" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="TabSystem" inherits="TabSystemTemplate" frameLevel="1010">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="minTabWidth" value="150" type="number" />
+					<ns0:KeyValue key="maxTabWidth" value="200" type="number" />
+					<ns0:KeyValue key="tabTemplate" value="ClassTalentsFrameTabTemplate" type="string" />
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BackgroundBorder" relativePoint="TOPLEFT" x="70" y="-4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="GamepadPrimaryTabIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_SHOULDER_LEFT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="30" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.TabSystem" relativePoint="LEFT" x="0" y="-3" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="GamepadSecondaryTabIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_SHOULDER_RIGHT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="30" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.TabSystem" relativePoint="RIGHT" x="0" y="-3" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="HeroTalentsContainer" inherits="HeroTalentsContainerTemplate" frameLevel="1010">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.ButtonsParent" x="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="ClassCurrencyDisplay" inherits="ClassTalentCurrencyDisplayTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.BackgroundBorder" relativePoint="TOPRIGHT" x="-20" y="-6" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="ActiveSpec" inherits="ClassTalentActiveSpecTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.BackgroundBorder" y="-20" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="LoadSystem" inherits="DropdownLoadSystemTemplate">
+				<ns0:Size x="200" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.Background" relativePoint="BOTTOMLEFT" x="48" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:EditBox parentKey="SearchBox" inherits="SpellSearchBoxTemplate" hidden="false" frameLevel="1010">
+				
+			</ns0:EditBox>
+
+			<ns0:Frame parentKey="SearchBoxIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_LEFT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="22" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.SearchBox" relativePoint="LEFT" x="-7" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="SearchPreviewContainer" inherits="SpellSearchPreviewContainerTemplate" hidden="true" frameLevel="2000">
+				<ns0:Size x="176" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.SearchBox" relativePoint="BOTTOMRIGHT" x="-4" y="2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:DropdownButton parentKey="SearchOptionsDropdown" inherits="WowStyle1ArrowDropdownTemplate" frameLevel="1010">
+				
+			</ns0:DropdownButton>
+			
+			<ns0:Frame parentKey="SettingsTopFaceIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_RIGHT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="22" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.SearchOptionsDropdown" relativePoint="LEFT" x="0" y="1" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Button parentKey="ApplyButton" inherits="UIPanelButtonNoTooltipTemplate, UIButtonTemplate" text="TALENT_FRAME_APPLY_BUTTON_TEXT">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="164" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.Background" relativePoint="BOTTOM" x="0" y="8" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="YellowGlow" hidden="true">
+						<ns0:Size y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" x="-12" y="0" />
+							<ns0:Anchor point="RIGHT" x="12" y="0" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture parentKey="Left" atlas="newplayertutorial-yellowGlow-redbutton-left" useAtlasSize="true" alphaMode="ADD">
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="Right" atlas="newplayertutorial-yellowGlow-redbutton-right" useAtlasSize="true" alphaMode="ADD">
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="Middle" atlas="newplayertutorial-yellowGlow-redbutton-middle" alphaMode="ADD">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" relativePoint="TOPRIGHT" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Right" relativePoint="BOTTOMLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Button>
+
+			<ns0:Button parentKey="InspectCopyButton" inherits="UIPanelButtonNoTooltipTemplate, UIButtonTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="fitTextWidthPadding" value="80" type="number" />
+				</ns0:KeyValues>
+				<ns0:Size x="220" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.Background" relativePoint="BOTTOM" x="0" y="3" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:DropdownButton parentKey="ResetButton" inherits="IconButtonTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="menuPoint" type="string" value="BOTTOMLEFT" />
+					<ns0:KeyValue key="menuPointX" type="number" value="0" />
+					<ns0:KeyValue key="menuPointY" type="number" value="0" />
+					<ns0:KeyValue key="menuRelativePoint" type="string" value="TOPRIGHT" />
+					<ns0:KeyValue key="iconAtlas" value="talents-button-reset" type="string" />
+					<ns0:KeyValue key="useAtlasSize" value="true" type="boolean" />
+					<ns0:KeyValue key="useIconAsHighlight" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="25" y="25" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.ApplyButton" relativePoint="RIGHT" x="14" y="0" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+
+			<ns0:Frame parentKey="GamepadUndoButton" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_FACE_TOP" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="30" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeKey="$parent.ResetButton" relativePoint="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Button parentKey="UndoButton" inherits="IconButtonTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="iconAtlas" value="talents-button-undo" type="string" />
+					<ns0:KeyValue key="useAtlasSize" value="true" type="boolean" />
+					<ns0:KeyValue key="useIconAsHighlight" value="true" type="boolean" />
+					<ns0:KeyValue key="tooltipText" value="TALENT_FRAME_DISCARD_CHANGES_BUTTON_TOOLTIP" type="global" />
+					<ns0:KeyValue key="tooltipTextColor" value="HIGHLIGHT_FONT_COLOR" type="global" />
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="25" y="25" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeKey="$parent.ResetButton" relativePoint="CENTER" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:ModelScene parentKey="FxModelScene" frameStrata="HIGH" inherits="ScriptAnimatedModelSceneTemplate" frameLevel="4000">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ButtonsParent" relativePoint="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ButtonsParent" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:ModelScene>
+		</ns0:Frames>
+		
+		<ns0:Animations>
+			<ns0:AnimationGroup parentArray="commitFlashAnims" setToFinalAlpha="true" inherits="TargetsVisibleWhilePlayingAnimGroupTemplate">
+				<ns0:Scale childKey="ActivationExpandFx" smoothing="IN" duration="1.4" fromScaleX="1" fromScaleY="1" toScaleX="20" toScaleY="20" />
+				<ns0:Alpha childKey="ActivationExpandFx" smoothing="IN" duration="1.4" fromAlpha="0.65" toAlpha="0" />
+				<ns0:Alpha childKey="ActivationClassFx" smoothing="OUT" duration="1.2" fromAlpha="1" toAlpha="0" />
+				<ns0:Alpha childKey="ActivationClassFx2" smoothing="OUT" duration="1.2" fromAlpha="1" toAlpha="0" />
+				<ns0:Alpha childKey="ActivationClassFx3" smoothing="OUT" duration=".3" fromAlpha=".3" toAlpha="0" />
+				<ns0:Alpha childKey="ActivationClassFx4" smoothing="OUT" duration=".5" fromAlpha=".2" toAlpha="0" />
+				<ns0:Scale childKey="ActivationClassFx3" duration=".3" fromScaleX="1" fromScaleY="1" toScaleX="1.5" toScaleY="1.5" />
+				<ns0:Scale childKey="ActivationClassFx4" duration=".5" fromScaleX="1" fromScaleY="1" toScaleX="1.5" toScaleY="1.5" />
+				<ns0:Alpha childKey="ActivationTitansFX" duration="1" fromAlpha="0.7" toAlpha="0" smoothing="IN" />
+				<ns0:Scale childKey="ActivationTitansFX" duration="2" fromScaleX="1.3" fromScaleY="1.3" toScaleX="1.2" toScaleY="1.2" />
+			</ns0:AnimationGroup>
+			<ns0:AnimationGroup parentArray="backgroundAnims" looping="REPEAT" inherits="TargetsVisibleWhilePlayingAnimGroupTemplate">
+				<ns0:Translation childKey="Clouds1" order="1" offsetX="0" offsetY="0" />
+				<ns0:Translation childKey="Clouds1" order="2" offsetX="-1612" offsetY="0" startDelay="0" duration="80" />
+				<ns0:Translation childKey="Clouds1" order="3" offsetX="1612" offsetY="0" />
+			</ns0:AnimationGroup>
+			<ns0:AnimationGroup parentArray="backgroundAnims" looping="REPEAT" inherits="TargetsVisibleWhilePlayingAnimGroupTemplate">
+				<ns0:Translation childKey="Clouds2" order="1" offsetX="1612" offsetY="0" />
+				<ns0:Translation childKey="Clouds2" order="2" offsetX="-1612" offsetY="0" startDelay="0" duration="80" />
+				<ns0:Translation childKey="Clouds2" order="3" offsetX="1612" offsetY="0" />
+			</ns0:AnimationGroup>
+			<ns0:AnimationGroup parentArray="backgroundAnims" looping="REPEAT" inherits="TargetsVisibleWhilePlayingAnimGroupTemplate">
+				<ns0:Alpha childKey="AirParticlesClose" order="2" fromAlpha="0" toAlpha=".15" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="AirParticlesClose" order="2" fromAlpha=".15" toAlpha="0" startDelay="22" duration="5" smoothing="NONE" />
+				<ns0:Translation childKey="AirParticlesClose" order="1" offsetX="300" offsetY="0" />
+				<ns0:Translation childKey="AirParticlesClose" order="2" offsetX="-600" offsetY="0" startDelay="0" duration="27" />
+				<ns0:Translation childKey="AirParticlesClose" order="3" offsetX="600" offsetY="0" startDelay="0" />
+				<ns0:Rotation childKey="AirParticlesClose" duration="27" order="2" degrees="20" />
+			</ns0:AnimationGroup>
+			<ns0:AnimationGroup parentArray="backgroundAnims" looping="REPEAT" inherits="TargetsVisibleWhilePlayingAnimGroupTemplate">
+				<ns0:Alpha childKey="AirParticlesFar" order="2" fromAlpha="0" toAlpha="0.14" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="AirParticlesFar" order="2" fromAlpha="0.14" toAlpha="0" startDelay="31" duration="5" smoothing="NONE" />
+				<ns0:Translation childKey="AirParticlesFar" order="1" offsetX="100" offsetY="0" />
+				<ns0:Translation childKey="AirParticlesFar" order="2" offsetX="-200" offsetY="0" startDelay="0" duration="36" />
+				<ns0:Translation childKey="AirParticlesFar" order="3" offsetX="200" offsetY="0" startDelay="0" />
+				<ns0:Rotation childKey="AirParticlesFar" duration="36" order="2" degrees="-20" />
+			</ns0:AnimationGroup>
+			<ns0:AnimationGroup parentArray="backgroundAnims" looping="REPEAT" inherits="TargetsVisibleWhilePlayingAnimGroupTemplate">
+				<ns0:Alpha childKey="OverlayBackgroundRight" order="1" fromAlpha="0" toAlpha="0" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundRight" order="2" fromAlpha="0" toAlpha=".7" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundRight" order="2" fromAlpha=".7" toAlpha="0" startDelay="5" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundRight" order="3" fromAlpha="0" toAlpha="0" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundRight" order="4" fromAlpha="0" toAlpha=".2" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundRight" order="4" fromAlpha=".2" toAlpha="0" startDelay="5" duration="5" smoothing="NONE" />
+			</ns0:AnimationGroup>
+			<ns0:AnimationGroup parentArray="backgroundAnims" looping="REPEAT" inherits="TargetsVisibleWhilePlayingAnimGroupTemplate">
+				<ns0:Alpha childKey="OverlayBackgroundMid" order="1" fromAlpha="0" toAlpha="0" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundMid" order="2" fromAlpha="0" toAlpha=".7" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundMid" order="2" fromAlpha=".7" toAlpha="0" startDelay="5" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundMid" order="3" fromAlpha="0" toAlpha="0" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundMid" order="4" fromAlpha="0" toAlpha=".3" duration="5" smoothing="NONE" />
+				<ns0:Alpha childKey="OverlayBackgroundMid" order="4" fromAlpha=".3" toAlpha="0" startDelay="5" duration="5" smoothing="NONE" />
+			</ns0:AnimationGroup>
+		</ns0:Animations>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === ClassTrainerFrame ===
 -- Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClassTrainerFrame" mixin="ClassTrainerFrameMixin" inherits="ButtonFrameTemplate" toplevel="true" movable="true" parent="UIParent" enableMouse="true" hidden="true">
@@ -3680,6 +4223,25 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 				</ns0:Scripts>
 			</ns0:Button>
 			
+=== DropdownLoadSystemTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/LoadSystem/LoadSystemTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DropdownLoadSystemTemplate" mixin="DropdownLoadSystemMixin" virtual="true">
+		<ns0:Size x="200" y="30" />
+		<ns0:Frames>
+			<ns0:DropdownButton parentKey="Dropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="menuPoint" type="string" value="BOTTOMLEFT" />
+					<ns0:KeyValue key="menuRelativePoint" type="string" value="TOPLEFT" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === EJMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="EJMicroButton" inherits="MainMenuBarMicroButton" mixin="EJMicroButtonMixin">
@@ -14535,6 +15097,41 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== PlayerSpellsFrameMixin ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua
+PlayerSpellsFrameMixin = {}
+=== PlayerSpellsFrameMixin:OnLoad ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua
+function PlayerSpellsFrameMixin:OnLoad()
+	TabSystemOwnerMixin.OnLoad(self);
+	self:SetTabSystem(self.TabSystem);
+	self.specTabID = self:AddNamedTab(TALENT_FRAME_TAB_LABEL_SPEC, self.SpecFrame);
+	self.talentTabID = self:AddNamedTab(TALENT_FRAME_TAB_LABEL_TALENTS, self.TalentsFrame);
+	self.spellBookTabID = self:AddNamedTab(TALENT_FRAME_TAB_LABEL_SPELLBOOK, self.SpellBookFrame);
+
+	self.frameTabsToTabID = {
+		[PlayerSpellsUtil.FrameTabs.ClassSpecializations] = self.specTabID,
+		[PlayerSpellsUtil.FrameTabs.ClassTalents] = self.talentTabID,
+		[PlayerSpellsUtil.FrameTabs.SpellBook] = self.spellBookTabID,
+	};
+
+	self.isMinimizingEnabled = true;
+	self.manualMinimizeEnabled = GetCVarBool("spellBookMinimize");
+	self.minimizedOnNextShow = false;
+
+	self.MaximizeMinimizeButton:SetOnMaximizedCallback(GenerateClosure(self.OnManualMaximizeClicked, self));
+	self.MaximizeMinimizeButton:SetOnMinimizedCallback(GenerateClosure(self.OnManualMinimizeClicked, self));
+	-- Allowing button to handle updating the cvar will ensure it only gets set when it's manually toggled, and not when toggled automatically to fit other frames
+	self.MaximizeMinimizeButton:SetMinimizedCVar("spellBookMinimize");
+	-- Since we handle our own automatic minimizing/maximizing on showing, prevent the min/max button from trying to do its own reset to the cvar value every time it shows
+	self.MaximizeMinimizeButton:SkipResetOnShow(true);
+
+	self:SetFrameLevelsFromBaseLevel(5000);
+
+	self:UpdatePortrait();
+
+	self:RegisterForTransitions();
+end
 === PlayerSpellsFrame_LoadUI ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpells_Bootstrap.lua
 function PlayerSpellsFrame_LoadUI()
@@ -18623,6 +19220,58 @@ end
 	</ns0:EditBox>
 
 	
+=== SpellBookCategoryTabTemplate ===
+-- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellBookCategoryTabTemplate" inherits="TabSystemButtonTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="isTabOnTop" value="true" type="boolean" />
+		</ns0:KeyValues>
+	</ns0:Button>
+=== SpellBookFrameMixin:CreateCategoryMixins ===
+-- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua
+function SpellBookFrameMixin:CreateCategoryMixins()
+	self:RemoveAllTabs();
+	self.categoryMixins = {
+		CreateAndInitFromMixin(SpellBookClassCategoryMixin, self);
+		CreateAndInitFromMixin(SpellBookGeneralCategoryMixin, self);
+		CreateAndInitFromMixin(SpellBookPetCategoryMixin, self);
+	};
+
+	for _, categoryMixin in ipairs(self.categoryMixins) do
+		categoryMixin:SetTabID(self:AddNamedTab(categoryMixin:GetName()));
+	end
+end
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookFrame.lua
+function SpellBookFrameMixin:CreateCategoryMixins()
+	self.categoryMixins = {};
+	self:RemoveAllTabs();
+	for skillLineIndex = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+		local skillLineInfo = C_SpellBook.GetSpellBookSkillLineInfo(skillLineIndex);
+		if skillLineInfo and not skillLineInfo.shouldHide then
+			local categoryMixin = CreateAndInitFromMixin(SpellBookSingleSkillLineCategoryMixin, self, skillLineIndex);
+			table.insert(self.categoryMixins, categoryMixin);
+
+			local tabID = self:AddIconTab(categoryMixin:GetIcon());
+			categoryMixin:SetTabID(tabID);
+			self.CategoryTabSystem:GetTabButton(tabID):SetTooltipText(skillLineInfo.name);
+		end
+	end
+
+	local petCategoryMixin = CreateAndInitFromMixin(SpellBookPetCategoryMixin, self);
+	petCategoryMixin.showHeader = true;
+	table.insert(self.categoryMixins, petCategoryMixin);
+	local petTabID = self:AddIconTab(GetPetIcon());
+	petCategoryMixin:SetTabID(petTabID);
+	self.CategoryTabSystem:GetTabButton(petTabID):SetTooltipText(petCategoryMixin:GetName());
+
+	local transmogCategoryMixin = CreateAndInitFromMixin(SpellBookTransmogCategoryMixin, self);
+	table.insert(self.categoryMixins, transmogCategoryMixin);
+	local spellInfo = C_Spell.GetSpellInfo(Constants.TransmogOutfitDataConsts.CLEAR_TRANSMOG_OUTFIT_MANUAL_SPELL_ID);
+	local iconID = spellInfo.iconID;
+	local transmogTabID = self:AddIconTab(iconID);
+	transmogCategoryMixin:SetTabID(transmogTabID);
+	self.CategoryTabSystem:GetTabButton(transmogTabID):SetTooltipText(transmogCategoryMixin:GetName());
+end
 === SpellBookFrameMixin:OnActiveCategoryChanged ===
 -- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua
 function SpellBookFrameMixin:OnActiveCategoryChanged()
@@ -18654,6 +19303,198 @@ function SpellBookFrameMixin:SelectNextTab(forward)
 		self:OnActiveCategoryChanged();
 	end
 end
+=== SpellBookFrameTemplate ===
+-- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellBookFrameTemplate" mixin="SpellBookFrameMixin" inherits="TabSystemOwnerTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="topBarFullWidth" value="1614" type="number" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="1">
+				<ns0:Texture parentKey="TopBar" inherits="SpellBookTopBarTemplate" />
+				<ns0:Texture parentKey="BookBGHalved" inherits="SpellBookBGHalvedTemplate" hidden="true" parentArray="minimizedArt" />
+				<ns0:Texture parentKey="BookBGLeft" inherits="SpellBookBGLeftTemplate" parentArray="maximizedArt" />
+				<ns0:Texture parentKey="BookBGRight" inherits="SpellBookBGRightTemplate" parentArray="maximizedArt" />
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="2">
+				<ns0:Texture parentKey="BookCornerFlipbook" atlas="spellbook-corner-flipbook-evergreen" useAtlasSize="false">
+					<ns0:Size x="150" y="155" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" x="-15" y="6" />
+					</ns0:Anchors>
+					<ns0:Animations>
+						<ns0:AnimationGroup parentKey="Anim" looping="NONE">
+							<ns0:FlipBook flipBookRows="2" flipBookColumns="4" flipBookFrames="8" duration="0.25" smoothing="NONE" />
+						</ns0:AnimationGroup>
+					</ns0:Animations>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Bookmark" inherits="SpellBookBookmarkTemplate" parentArray="maximizedArt" />
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button parentKey="HelpPlateButton" inherits="MainHelpPlateButton" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="38" y="42" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Frame parentKey="CategoryTabSystem" inherits="SpellbookCategoryTabSystemTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="maxTabWidth" value="150" type="number" />
+					<ns0:KeyValue key="tabTemplate" value="SpellBookCategoryTabTemplate" type="string" />
+					<ns0:KeyValue key="tabSelectSound" value="SOUNDKIT.IG_SPELLBOOK_OPEN" type="global" />
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame parentKey="PreviousCategoryIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_SHOULDER_LEFT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="30" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.CategoryTabSystem" relativePoint="TOPLEFT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="NextCategoryIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_SHOULDER_RIGHT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="30" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.CategoryTabSystem" relativePoint="TOPRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:DropdownButton parentKey="SettingsDropdown" inherits="SpellBookSettingsDropdownTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:DropdownButton>
+			<ns0:Frame parentKey="SettingsTopFaceIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_RIGHT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="22" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.SettingsDropdown" relativePoint="LEFT" x="-5" y="4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="AssistedCombatRotationSpellFrame" inherits="UIPanelSpellButtonFrameTemplate" mixin="AssistedCombatRotationSpellFrameMixin">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="labelText" value="ASSISTED_COMBAT_ROTATION_SPELLBOOK_LABEL" type="global" />
+					<ns0:KeyValue key="resizeToText" value="true" type="boolean" />
+					<ns0:KeyValue key="textPadLeft" value="13" type="number" />
+					<ns0:KeyValue key="textPadRight" value="5" type="number" />
+					<ns0:KeyValue key="tooltipAnchor" value="ANCHOR_BOTTOMLEFT" type="string" />
+					<ns0:KeyValue key="buttonBorderAtlas" value="spellbook-rotationhelper-iconframe" type="string" />
+					<ns0:KeyValue key="buttonBorderAtlasSize" value="35" type="number" />
+				</ns0:KeyValues>
+				<ns0:Size x="120" y="33" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-20" y="-7" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture atlas="UI-HUD-RotationHelper-SpellbookDivider" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:EditBox parentKey="SearchBox" inherits="SpellBookSearchBoxTemplate" hidden="false">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="instructionText" value="COOLDOWN_VIEWER_SETTINGS_SEARCH_INSTRUCTIONS" type="global" />
+				</ns0:KeyValues>
+				<ns0:Size x="300" y="30" />
+			</ns0:EditBox>
+			<ns0:Frame parentKey="SearchBoxIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_LEFT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="22" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.SearchBox" relativePoint="LEFT" x="-7" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="SearchPreviewContainer" inherits="SpellSearchPreviewContainerTemplate" hidden="true" frameLevel="200">
+				<ns0:Size x="176" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SearchBox" relativePoint="BOTTOMLEFT" x="20" y="4" />
+					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.SearchBox" relativePoint="BOTTOMRIGHT" x="-3" y="4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="PagedSpellsFrame" inherits="PagedSpellsTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="viewsPerPage" value="2" type="number" />
+					<ns0:KeyValue key="autoExpandHeaders" value="true" type="boolean" />
+					<ns0:KeyValue key="spacerSize" value="20" type="number" />
+					<ns0:KeyValue key="xPadding" value="15" type="number" />
+					<ns0:KeyValue key="yPadding" value="10" type="number" />
+					<ns0:KeyValue key="columnsPerRow" value="3" type="number" />
+					<ns0:KeyValue key="autoExpandElements" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" y="-50" />
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="View1" inherits="PagedSpellsView1Template" parentArray="ViewFrames" />
+					<ns0:Frame parentKey="View2" inherits="PagedSpellsView2Template" parentArray="ViewFrames" />	
+					<ns0:Frame parentKey="PagingControls" inherits="PagingControlsHorizontalTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" x="-75" y="40" />
+						</ns0:Anchors>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="fontName" value="SystemFont_Med3" type="string" />
+							<ns0:KeyValue key="fontColor" value="SPELLBOOK_FONT_COLOR" type="global" />
+							<ns0:KeyValue key="spacing" value="8" type="number" />
+							<ns0:KeyValue key="prevPageSound" value="SOUNDKIT.IG_ABILITY_PAGE_TURN" type="global" />
+							<ns0:KeyValue key="nextPageSound" value="SOUNDKIT.IG_ABILITY_PAGE_TURN" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== SpellBookSearchBoxTemplate ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellBookSearchBoxTemplate" inherits="SpellSearchBoxTemplate" virtual="true">
+		<ns0:Anchors>
+			<ns0:Anchor point="RIGHT" relativeKey="$parent.SettingsDropdown" relativePoint="LEFT" x="-5" y="4" />
+		</ns0:Anchors>
+	</ns0:EditBox>
+=== SpellSearchBoxTemplate ===
+-- Interface/AddOns/Blizzard_SpellSearch/Blizzard_SpellSearchTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellSearchBoxTemplate" parentKey="SearchBox" mixin="SpellSearchBoxMixin" inherits="SearchBoxTemplate" letters="40" virtual="true">
+		<ns0:Size x="184" y="30" />
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnTextChanged method="OnTextChanged" />
+			<ns0:OnEnterPressed method="OnEnterPressed" />
+			<ns0:OnEditFocusLost method="OnFocusLost" />
+			<ns0:OnEditFocusGained method="OnFocusGained" />
+			<ns0:OnKeyDown method="OnKeyDown" />
+		</ns0:Scripts>
+	</ns0:EditBox>
+=== SpellbookCategoryTabSystemTemplate ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellbookCategoryTabSystemTemplate" inherits="CategoryTabSystemTemplate" virtual="true">
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" x="70" y="-26" />
+		</ns0:Anchors>
+	</ns0:Frame>
+
+	
 === SpellbookMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellbookMicroButton" inherits="MainMenuBarMicroButton" mixin="PlayerSpellsMicroButtonMixin">
@@ -18962,6 +19803,165 @@ end
 	</ns0:Button>
 
 	
+=== TabSystemButtonArtMixin:SetTabSelected ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
+function TabSystemButtonArtMixin:SetTabSelected(isSelected)
+	self.isSelected = isSelected;
+
+	if self.squareMode then
+		self.SquareBackground:SetShown(not isSelected);
+		self.SquareBackgroundActive:SetShown(isSelected);
+		self.SquareBackgroundActiveGlow:SetShown(isSelected);
+	else
+		self.Left:SetShown(not isSelected);
+		self.Middle:SetShown(not isSelected);
+		self.Right:SetShown(not isSelected);
+		self.LeftActive:SetShown(isSelected);
+		self.MiddleActive:SetShown(isSelected);
+		self.RightActive:SetShown(isSelected);
+	end
+
+	local selectedFontObject = self.selectedFontObject or GameFontHighlightSmall;
+	local unselectedFontObject = self.unselectedFontObject or GameFontNormalSmall;
+	self:SetNormalFontObject(isSelected and selectedFontObject or unselectedFontObject);
+
+	self:SetEnabled(not isSelected and not self:IsForceDisabled());
+
+	self.Text:SetPoint("CENTER", self, "CENTER", 0, self:GetTextYOffset(isSelected));
+	self.Icon:SetPoint("CENTER", self, "CENTER", 0, self:GetIconYOffset(isSelected));
+
+	local tooltip = GetAppropriateTooltip();
+	if tooltip:IsOwned(self) then
+		tooltip:Hide();
+	end
+end
+=== TabSystemButtonArtTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabSystemButtonArtTemplate" mixin="TabSystemButtonArtMixin" virtual="true">
+		<ns0:KeyValues>
+			
+			<ns0:KeyValue key="isTabOnTop" value="false" type="boolean" />
+			<ns0:KeyValue key="tooltipAnchor" value="ANCHOR_RIGHT" type="string" />
+			<ns0:KeyValue key="tooltipAnchorX" value="-12" type="number" />
+			<ns0:KeyValue key="tooltipAnchorY" value="-6" type="number" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="LeftActive" atlas="uiframe-activetab-left" useAtlasSize="true" parentArray="RotatedTextures" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="RightActive" atlas="uiframe-activetab-right" useAtlasSize="true" parentArray="RotatedTextures" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="7" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="MiddleActive" atlas="_uiframe-activetab-center" useAtlasSize="true" horizTile="true" parentArray="RotatedTextures" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.LeftActive" relativePoint="RIGHT" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.RightActive" relativePoint="LEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Left" atlas="uiframe-tab-left" useAtlasSize="true" parentArray="RotatedTextures" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Right" atlas="uiframe-tab-right" useAtlasSize="true" parentArray="RotatedTextures" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="6" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Middle" atlas="_uiframe-tab-center" useAtlasSize="true" horizTile="true" parentArray="RotatedTextures" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.Left" relativePoint="RIGHT" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.Right" relativePoint="LEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="Icon" hidden="true">
+					<ns0:Size x="36" y="35" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:MaskTexture parentKey="IconMask" atlas="SquareMask" hWrapMode="CLAMPTOBLACKADDITIVE" vWrapMode="CLAMPTOBLACKADDITIVE" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Icon" relativePoint="TOPLEFT" x="0" y="-2" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Icon" relativePoint="BOTTOMRIGHT" x="-2" y="0" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="Icon" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK" textureSubLevel="1">
+					<ns0:Texture parentKey="SquareBackground" parentArray="SquareTextures" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" x="0" y="1" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="SquareBackgroundActive" parentArray="SquareTextures" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" x="0" y="1" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="SquareBackgroundActiveGlow" parentArray="SquareTextures" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="HIGHLIGHT">
+				<ns0:Texture parentKey="LeftHighlight" atlas="uiframe-tab-left" useAtlasSize="true" alphaMode="ADD" alpha="0.4" parentArray="RotatedTextures" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="MiddleHighlight" atlas="_uiframe-tab-center" useAtlasSize="true" horizTile="true" alphaMode="ADD" alpha="0.4" parentArray="RotatedTextures" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.Middle" relativePoint="LEFT" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.Middle" relativePoint="RIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="RightHighlight" atlas="uiframe-tab-right" useAtlasSize="true" alphaMode="ADD" alpha="0.4" parentArray="RotatedTextures" texelSnappingBias="0.0" snapToPixelGrid="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Right" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:ButtonText parentKey="Text">
+			<ns0:Size x="0" y="10" />
+			<ns0:Anchors>
+				<ns0:Anchor point="CENTER" x="0" y="2" />
+			</ns0:Anchors>
+		</ns0:ButtonText>
+		<ns0:NormalFont style="GameFontNormalSmall" />
+		<ns0:HighlightFont style="GameFontHighlightSmall" />
+	</ns0:Button>
+
+	
+=== TabSystemButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabSystemButtonTemplate" inherits="TabSystemButtonArtTemplate" mixin="TabSystemButtonMixin" motionScriptsWhileDisabled="true" virtual="true">
+		<ns0:Size x="10" y="32" />
+		<ns0:Scripts>
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
+=== TabSystemMixin:OnLoad ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
+function TabSystemMixin:OnLoad()
+	self.tabs = {};
+	self.tabPool = CreateFramePool("BUTTON", self, self.tabTemplate);
+end
 === TabSystemMixin:SetTab ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
 function TabSystemMixin:SetTab(tabID, isUserAction)
@@ -18969,6 +19969,19 @@ function TabSystemMixin:SetTab(tabID, isUserAction)
 		self:SetTabVisuallySelected(tabID);
 	end
 end
+=== TabSystemTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabSystemTemplate" mixin="TabSystemMixin" inherits="HorizontalLayoutFrame" virtual="true">
+		<ns0:KeyValues>
+			
+			<ns0:KeyValue key="tabTemplate" value="TabSystemButtonTemplate" type="string" />
+			<ns0:KeyValue key="spacing" value="1" type="number" />
+			<ns0:KeyValue key="tabSelectSound" value="SOUNDKIT.IG_CHARACTER_INFO_TAB" type="global" />
+		</ns0:KeyValues>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === TabardFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">

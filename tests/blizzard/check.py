@@ -175,6 +175,11 @@ def digest(text):
 
 # ---------------------------------------------------------------- the UI source
 
+def game_types(text):
+    """The game types a TOC directive lists: commas or spaces between them ("wrath, cata" or "vanilla tbc mainline")."""
+    return {t for t in re.split(r"[,\s]+", text) if t}
+
+
 def toc_files(toc):
     """The files a Blizzard TOC loads on WoW Forever (its game type and family)."""
     out, text = [], toc.read_text(encoding="utf-8", errors="replace")
@@ -182,7 +187,7 @@ def toc_files(toc):
     if head.get("AllowLoad", "").lower() == "glue":
         return out
     allow = head.get("AllowLoadGameType")
-    if allow and not GAME & {x.strip() for x in allow.split(",")}:
+    if allow and not GAME & game_types(allow):
         return out
     for raw in text.splitlines():
         line = raw.strip()
@@ -190,9 +195,9 @@ def toc_files(toc):
             continue
         allow = re.findall(r"\[AllowLoadGameType ([^\]]*)\]", line)
         exclude = re.findall(r"\[ExcludeLoadGameType ([^\]]*)\]", line)
-        if allow and not GAME & {x.strip() for a in allow for x in a.split(",")}:
+        if allow and not GAME & {t for a in allow for t in game_types(a)}:
             continue
-        if exclude and "camelot" in {x.strip() for a in exclude for x in a.split(",")}:
+        if exclude and "camelot" in {t for a in exclude for t in game_types(a)}:
             continue
         path = line.split()[0]
         if path.startswith("[") and not path.startswith(("[Family]", "[Game]")):
