@@ -2234,6 +2234,12 @@
    ],
    "hash": "3792ec117d4c"
   },
+  "QuestDetailScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "f4233a27f3f2"
+  },
   "QuestFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
@@ -2276,6 +2282,12 @@
    ],
    "hash": "c330c41edd60"
   },
+  "QuestGreetingScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "621f35aaab6f"
+  },
   "QuestLogMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -2293,6 +2305,18 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
    ],
    "hash": "ab7595b92126"
+  },
+  "QuestProgressScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "79dcc90b353b"
+  },
+  "QuestRewardScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "5a267c5a9769"
   },
   "QuickJoinToastButton": {
    "files": [

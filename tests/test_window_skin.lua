@@ -309,6 +309,61 @@ test("a control refused halfway is finished on the next paint: one hook per scri
 	TestWindowAcceptButton = nil
 end)
 
+-- a MinimalScrollBar: a track and its thumb, each of three pieces that change atlas by state
+local function scrollBar()
+	local bar = CreateFrame("Frame")
+	bar.Track = CreateFrame("Frame")
+	bar.Track.Thumb = CreateFrame("Button")
+	for _, part in ipairs({ bar.Track, bar.Track.Thumb }) do
+		part.Begin, part.Middle, part.End = texture(), texture(), texture()
+		part.HasAnySecretAspect = function() return false end
+	end
+	return bar
+end
+
+test("a scroll bar's track and thumb in our look, the thumb lit under the mouse; put back with the window", function()
+	login({})
+	local f = window()
+	f.keysBefore.ScrollFrame = true
+	f.ScrollFrame = CreateFrame("Frame")
+	f.ScrollFrame.ScrollBar = scrollBar()
+	TestScrollFrame = CreateFrame("Frame")
+	TestScrollFrame.ScrollBar = scrollBar()
+	local spec = { art = SPEC.art, title = SPEC.title, scrollbars = { "ScrollFrame.ScrollBar", "TestScrollFrame.ScrollBar" } }
+	eq(WS.Apply(f, spec), true, "skinned")
+	for _, bar in ipairs({ f.ScrollFrame.ScrollBar, TestScrollFrame.ScrollBar }) do
+		local track, thumb = bar.Track, bar.Track.Thumb
+		eq(track.Begin.alpha + track.Middle.alpha + track.End.alpha, 0, "track faded")
+		eq(thumb.Begin.alpha + thumb.Middle.alpha + thumb.End.alpha, 0, "thumb faded")
+		eq(decoOf[track]:IsShown() and decoOf[thumb]:IsShown(), true, "ours on both")
+	end
+	local thumb = f.ScrollFrame.ScrollBar.Track.Thumb
+	thumb.Middle.SetAtlas = function(self, a) self.atlas = a end
+	thumb.Middle:SetAtlas("minimal-scrollbar-small-thumb-middle-over")
+	eq(thumb.Middle.alpha, 0, "an atlas swap keeps it faded")
+	local fill = decoOf[thumb].hbBorder.bg
+	local before = fill.color[1]
+	hover(thumb, true)
+	eq(fill.color[1], (HB.Style.Color("accent")), "the thumb lit under the mouse")
+	hover(thumb, false)
+	eq(fill.color[1], before, "back on leave")
+	WS.Remove(f)
+	eq(thumb.Middle.alpha + f.ScrollFrame.ScrollBar.Track.Begin.alpha, 2, "put back")
+	TestScrollFrame = nil
+end)
+
+test("a thumb missing a piece keeps the game's look; its track is still skinned", function()
+	login({})
+	local f = window()
+	f.keysBefore.ScrollFrame = true
+	f.ScrollFrame = CreateFrame("Frame")
+	f.ScrollFrame.ScrollBar = scrollBar()
+	f.ScrollFrame.ScrollBar.Track.Thumb.End = nil
+	WS.Apply(f, { art = SPEC.art, scrollbars = { "ScrollFrame.ScrollBar" } })
+	eq(f.ScrollFrame.ScrollBar.Track.Thumb.Begin.alpha, 1, "thumb whole")
+	eq(f.ScrollFrame.ScrollBar.Track.Begin.alpha, 0, "track skinned")
+end)
+
 -- the window turns secret and is shown: everything goes back to the game's look
 local function turnSecret(f)
 	f.HasAnySecretAspect = function() return true end

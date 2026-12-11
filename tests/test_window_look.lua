@@ -88,6 +88,19 @@ test("the quest dialog's buttons and close button go with the group", function()
 	QuestFrameAcceptButton, QuestFrame.CloseButton = nil, nil
 end)
 
+test("the quest dialog's scroll bar goes with the group", function()
+	QuestDetailScrollFrame = CreateFrame("Frame")
+	local track = plain(CreateFrame("Frame"))
+	track.Begin, track.Middle, track.End = region(), region(), region()
+	QuestDetailScrollFrame.ScrollBar = CreateFrame("Frame")
+	QuestDetailScrollFrame.ScrollBar.Track = track
+	on()
+	eq(track.Middle.alpha, 0, "in our look")
+	HB.SetOption("windowLookQuest", false)
+	eq(track.Middle.alpha, 1, "back")
+	QuestDetailScrollFrame = nil
+end)
+
 test("switched off (the default): every window keeps the game's look", function()
 	login({})
 	eq(HB.GetModule("windowlook").enabled, false, "off")

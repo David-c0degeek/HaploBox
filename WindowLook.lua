@@ -5,20 +5,22 @@
 -- the world map is part of the map window, not skinned here.
 local HB = HaploBox
 
--- the game's art per window template (WindowSkin specs), with the window's buttons and
--- close button
+-- the game's art per window template (WindowSkin specs), with the window's buttons, close
+-- button and scroll bars
 local PANEL_ART = { "NineSlice", "Bg", "TopTileStreaks" }
 local INSET = { "Inset.NineSlice", "Inset.Bg" }
 local TITLE = "TitleContainer.TitleText"
 -- blizzard: window-look
 local QUEST = { art = PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton", buttons = {
 	"QuestFrameAcceptButton", "QuestFrameDeclineButton", "QuestFrameCompleteQuestButton",
-	"QuestFrameGoodbyeButton", "QuestFrameCompleteButton", "QuestFrameGreetingGoodbyeButton" } }
+	"QuestFrameGoodbyeButton", "QuestFrameCompleteButton", "QuestFrameGreetingGoodbyeButton" },
+	scrollbars = { "QuestDetailScrollFrame.ScrollBar", "QuestRewardScrollFrame.ScrollBar",
+		"QuestProgressScrollFrame.ScrollBar", "QuestGreetingScrollFrame.ScrollBar" } }
 local GOSSIP = { art = PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton",
-	buttons = { "GreetingPanel.GoodbyeButton" } }
+	buttons = { "GreetingPanel.GoodbyeButton" }, scrollbars = { "GreetingPanel.ScrollBar" } }
 -- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate), kept
 local QUEST_POPUP = { art = { "NineSlice", "TopTileStreaks" }, extra = INSET, title = TITLE, close = "CloseButton",
-	buttons = { "AbandonButton", "TrackButton", "ShareButton" } }
+	buttons = { "AbandonButton", "TrackButton", "ShareButton" }, scrollbars = { "ScrollFrame.ScrollBar" } }
 local LEGACY = { art = PANEL_ART, title = TITLE, close = "CloseButton" }
 
 -- group -> its switch and its windows (frame name -> spec, and addon when load-on-demand)

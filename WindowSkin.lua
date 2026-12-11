@@ -32,9 +32,15 @@ local function alphaOf(region)
 	return HB.Readable(HB.Call(region.GetAlpha, region), "number")
 end
 
--- a control a spec names: a key path from the window, else a global frame name
+-- a control a spec names: a key path from the window, else a global frame name followed
+-- by keys ("QuestDetailScrollFrame.ScrollBar")
 local function control(frame, path)
-	return find(frame, path) or HB.ReadField(_G, path, "table")
+	local found = find(frame, path)
+	if found then return found end
+	local name, rest = path:match("^([^.]+)%.?(.*)$")
+	local global = HB.ReadField(_G, name, "table")
+	if global and rest ~= "" then return find(global, rest) end
+	return global
 end
 
 -- the controls a spec names that are there: { { control, kind } }
@@ -46,6 +52,12 @@ local function controlsOf(frame, spec)
 	end
 	local close = spec.close and control(frame, spec.close)
 	if close then out[#out + 1] = { close, "close" } end
+	for _, path in ipairs(spec.scrollbars or {}) do
+		local track = HB.ReadField(control(frame, path), "Track", "table")
+		local thumb = HB.ReadField(track, "Thumb", "table")
+		if track then out[#out + 1] = { track, "track" } end
+		if thumb then out[#out + 1] = { thumb, "thumb" } end
+	end
 	return out
 end
 
@@ -132,38 +144,64 @@ local function mayPaint(frame, own, retry)
 	return true
 end
 
--- the edge (and the close button's X) of a skinned control: accent while the mouse is on it
-local function edge(c, hot)
-	local token = hot and "accent" or "unknown"
-	local b = c.deco and c.deco.hbBorder
-	if b then
-		for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetColorTexture(HB.Style.Color(token)) end
+-- the game's art pieces under keys, every one required: false when one is missing
+local function pieces(ctl, keys, art)
+	for _, key in ipairs(keys) do
+		local region = HB.ReadField(ctl, key, "table")
+		local a = region and alphaOf(region)
+		if not a then return false end
+		art[region] = a
 	end
-	for _, line in ipairs(c.x or {}) do line:SetColorTexture(HB.Style.Color(hot and "accent" or "text")) end
+	return true
+end
+
+local function optional(region, art)
+	local a = type(region) == "table" and alphaOf(region)
+	if a then art[region] = a end
+end
+
+local function spanArt(ctl)
+	local art = {}
+	return pieces(ctl, { "Begin", "Middle", "End" }, art) and art or nil
 end
 
 -- blizzard: window-look
--- the game's art of a control: a panel button's three pieces (all required) and its
--- highlight; a close button's normal texture (required) and its other states
-local function controlArt(ctl, kind)
-	local art = {}
-	local function add(region, required)
-		local a = type(region) == "table" and alphaOf(region)
-		if a then art[region] = a elseif required then return false end
-		return true
-	end
-	if kind == "button" then
-		for _, key in ipairs({ "Left", "Middle", "Right" }) do
-			if not add(HB.ReadField(ctl, key, "table"), true) then return nil end
-		end
-		add(HB.Call(ctl.GetHighlightTexture, ctl))
-	else
-		if not add(HB.Call(ctl.GetNormalTexture, ctl), true) then return nil end
+-- Per kind of control: art(ctl), the game's art to fade (nil when a required piece is
+-- missing); ours: a fill (bg) and edge in these colours, hover: what turns accent under the
+-- mouse (the edge or the fill), x: a thin X on it (the close button)
+local KINDS = {
+	-- a panel button: its three pieces and its highlight
+	button = { bg = "footer", edge = "unknown", hover = "edge", art = function(ctl)
+		local art = {}
+		if not pieces(ctl, { "Left", "Middle", "Right" }, art) then return nil end
+		optional(HB.Call(ctl.GetHighlightTexture, ctl), art)
+		return art
+	end },
+	-- a close button: its normal texture and its other states
+	close = { bg = "footer", edge = "unknown", hover = "edge", x = true, art = function(ctl)
+		local art = {}
+		optional(HB.Call(ctl.GetNormalTexture, ctl), art)
+		if not next(art) then return nil end
 		for _, get in ipairs({ "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
-			add(HB.Call(ctl[get], ctl))
+			optional(HB.Call(ctl[get], ctl), art)
 		end
+		return art
+	end },
+	-- a minimal scroll bar's track and its thumb
+	track = { bg = "footer", edge = "footer", art = spanArt },
+	thumb = { bg = "unknown", edge = "unknown", hover = "fill", art = spanArt },
+}
+
+-- a skinned control's colours: accent where its kind lights up while the mouse is on it
+local function edge(c, hot)
+	local kind = KINDS[c.kind]
+	local b = c.deco and c.deco.hbBorder
+	if b then
+		local line = hot and kind.hover == "edge" and "accent" or kind.edge
+		for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetColorTexture(HB.Style.Color(line)) end
+		b.bg:SetColorTexture(HB.Style.Color(hot and kind.hover == "fill" and "accent" or kind.bg))
 	end
-	return art
+	for _, l in ipairs(c.x or {}) do l:SetColorTexture(HB.Style.Color(hot and "accent" or "text")) end
 end
 
 -- blizzard: window-look
@@ -175,10 +213,11 @@ local function paintControl(own, ctl, kind)
 		c = { kind = kind, faded = {} }
 		own.controls[ctl] = c
 	end
-	local art = controlArt(ctl, kind)
+	local def = KINDS[kind]
+	local art = def.art(ctl)
 	if not art or not WS.AnchorSafe(ctl) then return end
 	c.hooks = c.hooks or {}
-	for script, hot in pairs({ OnEnter = true, OnLeave = false }) do
+	for script, hot in pairs(def.hover and { OnEnter = true, OnLeave = false } or {}) do
 		if not c.hooks[script] then
 			local function hover(self)
 				if c.on and not (InCombatLockdown() and protected(self)) then edge(c, hot) end
@@ -196,8 +235,8 @@ local function paintControl(own, ctl, kind)
 	local placed = pcall(function()
 		deco:SetAllPoints(ctl)
 		deco:SetFrameLevel(math.max(0, (ctl:GetFrameLevel() or 1) - 1))
-		HB.Style.Border(deco, "footer", "unknown", nil, function() return WS.AnchorSafe(ctl) end)
-		if kind == "close" then
+		HB.Style.Border(deco, def.bg, def.edge, nil, function() return WS.AnchorSafe(ctl) end)
+		if def.x then
 			c.lines = c.lines or {}
 			for i, turn in ipairs({ math.pi / 4, -math.pi / 4 }) do
 				c.lines[i] = c.lines[i] or HB.Style.Unsnapped(deco:CreateTexture(nil, "ARTWORK"))

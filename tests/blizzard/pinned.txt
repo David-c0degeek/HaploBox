@@ -6465,6 +6465,16 @@ function PutKeyInKeyRing()
 		UIErrorsFrame:AddMessage(NO_EMPTY_KEYRING_SLOTS, 1.0, 0.1, 0.1, 1.0);
 	end
 end
+=== QuestDetailScrollFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestDetailScrollFrame" parentKey="ScrollFrame" inherits="QuestScrollFrameTemplate">
+						<ns0:ScrollChild>
+							<ns0:Frame name="QuestDetailScrollChildFrame">
+								<ns0:Size x="300" y="403" />
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+				
 === QuestFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -6798,6 +6808,44 @@ end
 						</ns0:Scripts>
 					</ns0:Button>
 					
+=== QuestGreetingScrollFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestGreetingScrollFrame" inherits="QuestScrollFrameTemplate">
+						<ns0:ScrollChild>
+							<ns0:Frame name="QuestGreetingScrollChildFrame">
+								<ns0:Size x="300" y="403" />
+								<ns0:Layers>
+									<ns0:Layer>
+										<ns0:FontString name="GreetingText" inherits="QuestFont" text="Filler Text" justifyH="LEFT">
+											<ns0:Size x="270" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="CurrentQuestsText" inherits="QuestTitleFont" text="CURRENT_QUESTS" justifyH="LEFT">
+											<ns0:Size x="300" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="GreetingText" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:Texture name="QuestGreetingFrameHorizontalBreak" file="Interface\QuestFrame\UI-HorizontalBreak">
+											<ns0:Size x="256" y="32" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="22" y="5" />
+											</ns0:Anchors>
+										</ns0:Texture>
+										<ns0:FontString name="AvailableQuestsText" inherits="QuestTitleFont" text="AVAILABLE_QUESTS" justifyH="LEFT">
+											<ns0:Size x="300" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="GreetingText" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+				
 === QuestLogMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestLogMicroButton" inherits="MainMenuBarMicroButton" mixin="QuestLogMicroButtonMixin">
@@ -6942,6 +6990,96 @@ function QuestMapFrame_OpenToQuestDetails(questID)
 	OpenQuestLog();
 	QuestMapFrame_ShowQuestDetails(questID);
 end
+=== QuestProgressScrollFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestProgressScrollFrame" inherits="QuestScrollFrameTemplate">
+						<ns0:ScrollChild>
+							<ns0:Frame name="QuestProgressScrollChildFrame">
+								<ns0:Size x="300" y="403" />
+								<ns0:Layers>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:FontString name="QuestProgressTitleText" inherits="QuestTitleFont" text="Quest Title" justifyH="LEFT">
+											<ns0:Size x="285" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="QuestProgressText" inherits="QuestFont" justifyH="LEFT">
+											<ns0:Size x="275" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="QuestProgressTitleText" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="QuestProgressRequiredItemsText" inherits="QuestTitleFont" text="TURN_IN_ITEMS" justifyH="LEFT">
+											<ns0:Size x="295" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="QuestProgressText" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="QuestProgressRequiredMoneyText" inherits="QuestFontNormalSmall" text="REQUIRED_MONEY" justifyH="LEFT">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="QuestProgressRequiredItemsText" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:Frame name="QuestProgressRequiredMoneyFrame" inherits="MoneyFrameTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeTo="QuestProgressRequiredMoneyText" relativePoint="RIGHT" x="10" y="0" />
+										</ns0:Anchors>
+										<ns0:Scripts>
+											<ns0:OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "STATIC");
+											</ns0:OnLoad>
+										</ns0:Scripts>
+									</ns0:Frame>
+									<ns0:Button name="QuestProgressItem1" inherits="QuestProgressItemTemplate" id="1">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" relativeTo="QuestProgressRequiredItemsText" relativePoint="BOTTOMLEFT" x="-3" y="-5" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem2" inherits="QuestProgressItemTemplate" id="2">
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeTo="QuestProgressItem1" relativePoint="RIGHT" x="2" y="0" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem3" inherits="QuestProgressItemTemplate" id="3">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOP" relativeTo="QuestProgressItem1" relativePoint="BOTTOM" x="0" y="-3" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem4" inherits="QuestProgressItemTemplate" id="4">
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeTo="QuestProgressItem3" relativePoint="RIGHT" x="2" y="0" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem5" inherits="QuestProgressItemTemplate" id="5">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOP" relativeTo="QuestProgressItem3" relativePoint="BOTTOM" x="0" y="-3" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem6" inherits="QuestProgressItemTemplate" id="6">
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeTo="QuestProgressItem5" relativePoint="RIGHT" x="2" y="0" />
+										</ns0:Anchors>
+									</ns0:Button>
+								</ns0:Frames>
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+ 				
+=== QuestRewardScrollFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestRewardScrollFrame" inherits="QuestScrollFrameTemplate">
+						<ns0:ScrollChild>
+							<ns0:Frame name="QuestRewardScrollChildFrame">
+								<ns0:Size x="300" y="334" />
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+				
 === QuickJoinToastButton ===
 -- Interface/AddOns/Blizzard_QuickJoin/QuickJoinToast.xml
 <ns0:ContainedAlertFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuickJoinToastButton" frameStrata="LOW" frameLevel="4" parent="UIParent" inherits="QuickKeybindButtonTemplate" mixin="QuickJoinToastMixin" motionScriptsWhileDisabled="true" roleset="chat" hidden="true">
