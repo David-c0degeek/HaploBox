@@ -1459,6 +1459,24 @@
    ],
    "hash": "caf22bbef936"
   },
+  "DefaultPanelBaseTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "4bc4f655eeb5"
+  },
+  "DefaultPanelFlatTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "897acd6bafc3"
+  },
+  "DefaultPanelTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "7b222120fb45"
+  },
   "DeleteCursorItem": {
    "files": [
     "API documentation"
@@ -1512,6 +1530,12 @@
     "Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua"
    ],
    "hash": "6015ce9e4241"
+  },
+  "EditModeLootFrameSystemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.xml"
+   ],
+   "hash": "b857883ded56"
   },
   "EditModeManagerFrame": {
    "files": [
@@ -1686,6 +1710,12 @@
     "Interface/AddOns/Blizzard_DeprecatedSpellBook/Deprecated_SpellBook.lua"
    ],
    "hash": "6092a01f2991"
+  },
+  "FlatPanelBackgroundTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "16c701a4f0b6"
   },
   "FocusFrame": {
    "files": [
@@ -2034,6 +2064,12 @@
     "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_HeirloomCollection.xml"
    ],
    "hash": "c5f0dbeff595"
+  },
+  "HelpFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_HelpFrame/HelpFrame.xml"
+   ],
+   "hash": "8493780c0854"
   },
   "HelpMicroButton": {
    "files": [
@@ -2466,6 +2502,12 @@
     "Interface/AddOns/Blizzard_MicroMenu/Shared/MicroMenuContainer.lua"
    ],
    "hash": "6cad3798230f"
+  },
+  "MinimalScrollBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml"
+   ],
+   "hash": "bb67c5055423"
   },
   "Minimap": {
    "files": [
@@ -3159,6 +3201,12 @@
     "Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.lua"
    ],
    "hash": "68d0a4eedffe"
+  },
+  "ScrollingFlatPanelTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ScrollingFlatPanel.xml"
+   ],
+   "hash": "653e36516b08"
   },
   "SearchBoxListTemplate": {
    "files": [

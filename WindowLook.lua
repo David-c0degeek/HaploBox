@@ -123,6 +123,11 @@ local SYSTEM = {
 	-- the click-binding window: its list backdrop, portraits and tutorial keep the game's look
 	ClickBindingFrame = panel({ buttons = { "SaveButton", "AddBindingButton", "ResetButton" },
 		dropdowns = { "MouseoverCastKeyDropdown" }, scrollbars = { "ScrollBar" } }),
+	-- the loot window (a flat panel Edit Mode moves; its Bg is a frame): no inset or streaks; the
+	-- item cards stay
+	LootFrame = { art = { "NineSlice", "Bg" }, title = TITLE, close = "ClosePanelButton", scrollbars = { "ScrollBar" } },
+	-- the help window: no inset; its browser stays
+	HelpFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton" },
 }
 -- blizzard: window-look
 local CHARACTER = {
@@ -239,7 +244,8 @@ local GROUPS = {
 	} },
 	system = { setting = "windowLookSystem", windows = {
 		DressUpFrame = { spec = SYSTEM.DressUpFrame }, AddonList = { spec = SYSTEM.AddonList },
-		GameMenuFrame = { spec = SYSTEM.GameMenuFrame },
+		GameMenuFrame = { spec = SYSTEM.GameMenuFrame }, LootFrame = { spec = SYSTEM.LootFrame },
+		HelpFrame = { spec = SYSTEM.HelpFrame },
 		MacroFrame = { spec = SYSTEM.MacroFrame, addon = "Blizzard_MacroUI" },
 		TimeManagerFrame = { spec = SYSTEM.TimeManagerFrame, addon = "Blizzard_TimeManager" },
 		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
@@ -279,7 +285,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
 				help = "The friends list, the guild and communities window, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
-				help = "The dressing room, the add-on list, the game menu, the macro window, the clock and the click-binding window." },
+				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the click-binding window, the loot window and the help window." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
 				help = "The class trainer, the profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookCharacter", "toggle", "Window look: inspect and item windows",

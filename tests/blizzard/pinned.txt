@@ -3918,6 +3918,80 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 	</ns0:Frame>
 
 	
+=== DefaultPanelBaseTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DefaultPanelBaseTemplate" mixin="DefaultPanelMixin, FocusFramesInterfaceMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" value="ButtonFrameTemplateNoPortrait" type="string" />
+		</ns0:KeyValues>
+		<ns0:Size x="338" y="424" />
+		<ns0:Frames>
+			<ns0:Frame parentKey="NineSlice" inherits="NineSlicePanelTemplate" />
+			<ns0:Frame parentKey="FrameGlow" inherits="FrameGlowTemplate" hidden="true" frameLevel="505" />
+			<ns0:Frame parentKey="TitleContainer" frameLevel="510">
+				<ns0:Size x="0" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="30" y="-1" />
+					<ns0:Anchor point="TOPRIGHT" x="-24" y="-1" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString name="$parentTitleText" inherits="GameFontNormal" parentKey="TitleText" wordwrap="false">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-5" />
+								<ns0:Anchor point="LEFT" />
+								<ns0:Anchor point="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="LeftJumpHint" inherits="FrameLeftJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Frame parentKey="RightJumpHint" inherits="FrameRightJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameLevel="515" />
+		</ns0:Frames>
+	</ns0:Frame>
+
+	
+=== DefaultPanelFlatTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DefaultPanelFlatTemplate" inherits="DefaultPanelBaseTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:Frame name="$parentBg" parentKey="Bg" inherits="FlatPanelBackgroundTemplate" frameLevel="0">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="6" y="-20" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-2" y="2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
+
+
+	
+=== DefaultPanelTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DefaultPanelTemplate" inherits="DefaultPanelBaseTemplate" virtual="true">
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-6">
+				<ns0:Texture name="$parentBg" file="Interface\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true" parentKey="Bg">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="6" y="-21" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-2" y="2" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
+				<ns0:Texture name="$parentTopTileStreaks" parentKey="TopTileStreaks" inherits="_UI-Frame-TopTileStreaks">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="6" y="-21" />
+						<ns0:Anchor point="TOPRIGHT" x="-2" y="-21" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
+	
 === DeleteCursorItem ===
 {HasRestrictions=true,Name="DeleteCursorItem",Type="Function"}
 === DialogBorderTemplate ===
@@ -4269,6 +4343,20 @@ function EditModeCastBarSystemMixin:ApplySystemAnchor()
 	end
 	self:UpdateSystemSettingBarSize();
 end
+=== EditModeLootFrameSystemTemplate ===
+-- Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="EditModeLootFrameSystemTemplate" inherits="EditModeSystemTemplate" mixin="EditModeLootFrameSystemMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="system" value="Enum.EditModeSystem.LootFrame" type="global" />
+			<ns0:KeyValue key="systemNameString" value="HUD_EDIT_MODE_LOOT_FRAME_LABEL" type="global" />
+			<ns0:KeyValue key="defaultHideSelection" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Frame inherits="EditModeSystemSelectionTemplate" setAllPoints="true" hidden="true" />
+		</ns0:Frames>
+	</ns0:Frame>
+
+	
 === EditModeManagerFrame ===
 -- Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="EditModeManagerFrame" inherits="ResizeLayoutFrame" parent="UIParent" hidden="true" enableMouse="true" movable="true" clampedToScreen="true" registerForDrag="LeftButton" dontSavePosition="true" frameStrata="DIALOG" mixin="EditModeManagerFrameMixin">
@@ -4930,6 +5018,43 @@ FACTION_BAR_COLORS =
 function FindBaseSpellByID(spellID)
 		return C_SpellBook.FindBaseSpellByID(spellID);
 	end
+=== FlatPanelBackgroundTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FlatPanelBackgroundTemplate" virtual="true">
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="BottomLeft" atlas="uiframebackground-nineslice-cornerbottomleft" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:Color color="PANEL_BACKGROUND_COLOR" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="BottomRight" atlas="uiframebackground-nineslice-cornerbottomright" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" />
+					</ns0:Anchors>
+					<ns0:Color color="PANEL_BACKGROUND_COLOR" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="BottomEdge">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BottomLeft" relativePoint="TOPRIGHT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BottomRight" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:Color color="PANEL_BACKGROUND_COLOR" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="TopSection">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BottomRight" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+					<ns0:Color color="PANEL_BACKGROUND_COLOR" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
+
+	
 === FocusFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FocusFrame" movable="true" inherits="TargetFrameTemplate, EditModeUnitFrameSystemTemplate" mixin="FocusFrameMixin" clampedToScreen="true" roleset="unitFrames">
@@ -6711,6 +6836,50 @@ end
 			<ns0:OnMouseWheel function="HeirloomsJournal_OnMouseWheel" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== HelpFrame ===
+-- Interface/AddOns/Blizzard_HelpFrame/HelpFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="HelpFrame" toplevel="true" parent="UIParent" inherits="DefaultPanelTemplate" hidden="true" enableMouse="true" mixin="HelpFrameMixin">
+		<ns0:Size x="974" y="628" />
+		<ns0:Anchors>
+			<ns0:Anchor point="CENTER" x="0" y="0" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			<ns0:Button parentKey="CloseButton" inherits="UIPanelCloseButtonDefaultAnchors" />
+			<ns0:Browser parentKey="Browser" name="HelpBrowser" inherits="BrowserTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="7" y="-22" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self.homepage = "KnowledgeBase";
+					</ns0:OnLoad>
+					<ns0:OnHide>
+						GetWebTicket();
+						if (TicketStatusFrame.haveWebSurveyClicked) then
+							AcknowledgeSurvey(TicketStatusFrame.caseIndex);
+							TicketStatusFrame.haveWebSurvey = nil;
+							TicketStatusFrame.haveWebSurveyClicked = nil;
+						end
+					</ns0:OnHide>
+				</ns0:Scripts>
+			</ns0:Browser>
+			<ns0:Frame parentKey="SpinnerOverlay" inherits="SpinnerTemplate" frameLevel="3" frameStrata="HIGH">
+				<ns0:Size x="120" y="120" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
 === HelpMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="HelpMicroButton" inherits="MainMenuBarMicroButton" mixin="HelpMicroButtonMixin" hidden="true">
@@ -10429,6 +10598,134 @@ function MicroMenuMixin:OverrideMicroMenuPosition(parent, anchor, anchorTo, relA
 
 	UpdateMicroButtons();
 end
+=== MinimalScrollBar ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml
+<ns0:EventFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MinimalScrollBar" inherits="VerticalScrollBarTemplate" virtual="true">
+		<ns0:Size x="8" y="560" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="thumbAnchor" value="TOP" type="string" />
+			
+			<ns0:KeyValue key="minThumbExtent" value="23" type="number" />
+			<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Track" enableMouse="true">
+				<ns0:Size x="8" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" y="-19" />
+					<ns0:Anchor point="BOTTOM" y="19" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="Begin" atlas="minimal-scrollbar-track-top" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="End" atlas="minimal-scrollbar-track-bottom" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="Middle" atlas="!minimal-scrollbar-track-middle" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Begin" relativePoint="BOTTOMLEFT" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.End" relativePoint="TOPRIGHT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:EventButton parentKey="Thumb" mixin="MinimalScrollBarThumbScriptsMixin" enableMouse="true">
+						<ns0:Size x="8" />
+						<ns0:HitRectInsets>
+							<ns0:AbsInset left="-4" right="-4" top="-4" bottom="-4" />
+						</ns0:HitRectInsets>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="upBeginTexture" value="minimal-scrollbar-small-thumb-top" type="string" />
+							<ns0:KeyValue key="upMiddleTexture" value="minimal-scrollbar-small-thumb-middle" type="string" />
+							<ns0:KeyValue key="upEndTexture" value="minimal-scrollbar-small-thumb-bottom" type="string" />
+							<ns0:KeyValue key="overBeginTexture" value="minimal-scrollbar-small-thumb-top-over" type="string" />
+							<ns0:KeyValue key="overMiddleTexture" value="minimal-scrollbar-small-thumb-middle-over" type="string" />
+							<ns0:KeyValue key="overEndTexture" value="minimal-scrollbar-small-thumb-bottom-over" type="string" />
+							<ns0:KeyValue key="downBeginTexture" value="minimal-scrollbar-small-thumb-top-down" type="string" />
+							<ns0:KeyValue key="downMiddleTexture" value="minimal-scrollbar-small-thumb-middle-down" type="string" />
+							<ns0:KeyValue key="downEndTexture" value="minimal-scrollbar-small-thumb-bottom-down" type="string" />
+							<ns0:KeyValue key="mouseDownSoundKitID" value="SOUNDKIT.U_CHAT_SCROLL_BUTTON" type="global" />
+						</ns0:KeyValues>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture parentKey="Begin" atlas="minimal-scrollbar-small-thumb-top" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="End" atlas="minimal-scrollbar-small-thumb-bottom" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="BOTTOMLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="Middle" atlas="minimal-scrollbar-small-thumb-middle" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Begin" relativePoint="BOTTOMLEFT" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.End" relativePoint="TOPRIGHT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnSizeChanged method="OnSizeChanged" />
+							<ns0:OnEnter method="OnEnter" />
+							<ns0:OnLeave method="OnLeave" />
+							<ns0:OnMouseDown method="OnMouseDown" />
+							<ns0:OnMouseUp method="OnMouseUp" />
+							<ns0:OnEnable method="OnEnable" />
+							<ns0:OnDisable method="OnDisable" />
+						</ns0:Scripts>
+					</ns0:EventButton>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:EventButton parentKey="Back" inherits="MinimalScrollBarStepperScripts">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="direction" value="ScrollControllerMixin.Directions.Decrease" type="global" />
+					<ns0:KeyValue key="normalTexture" value="minimal-scrollbar-arrow-top" type="string" />
+					<ns0:KeyValue key="overTexture" value="minimal-scrollbar-arrow-top-over" type="string" />
+					<ns0:KeyValue key="downTexture" value="minimal-scrollbar-arrow-top-down" type="string" />
+					<ns0:KeyValue key="disabledTexture" value="minimal-scrollbar-arrow-top" type="string" />
+					<ns0:KeyValue key="mouseDownSoundKitID" value="SOUNDKIT.SCROLLBAR_STEP" type="global" />
+				</ns0:KeyValues>
+				<ns0:Size x="17" y="11" />
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Texture" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:EventButton>
+			<ns0:EventButton parentKey="Forward" inherits="MinimalScrollBarStepperScripts">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="direction" value="ScrollControllerMixin.Directions.Increase" type="global" />
+					<ns0:KeyValue key="normalTexture" value="minimal-scrollbar-arrow-bottom" type="string" />
+					<ns0:KeyValue key="overTexture" value="minimal-scrollbar-arrow-bottom-over" type="string" />
+					<ns0:KeyValue key="downTexture" value="minimal-scrollbar-arrow-bottom-down" type="string" />
+					<ns0:KeyValue key="disabledTexture" value="minimal-scrollbar-bottom-top" type="string" />
+					<ns0:KeyValue key="mouseDownSoundKitID" value="SOUNDKIT.SCROLLBAR_STEP" type="global" />
+				</ns0:KeyValues>
+				<ns0:Size x="17" y="11" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Texture" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:EventButton>
+		</ns0:Frames>
+	</ns0:EventFrame>
 === Minimap ===
 -- Interface/AddOns/Blizzard_Minimap/Mainline/Minimap.xml
 <ns0:Minimap xmlns:ns0="http://www.blizzard.com/wow/ui/" name="Minimap" parentKey="Minimap" mixin="MinimapMixin" enableMouse="true">
@@ -18883,6 +19180,47 @@ function ScrollFrame_OnLoad(self)
 		self.ScrollBar:Update();
 	end
 end
+=== ScrollingFlatPanelTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ScrollingFlatPanel.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ScrollingFlatPanelTemplate" mixin="ScrollingFlatPanelMixin" inherits="DefaultPanelFlatTemplate" enableMouse="true" clampedToScreen="true" virtual="true">
+		<ns0:Size x="200" y="300" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" value="ButtonFrameTemplateNoPortrait" type="string" />
+			
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Button parentKey="ClosePanelButton" inherits="UIPanelCloseButtonDefaultAnchors" />
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="upperShadow" value="_looting_itemcard_shadow-center" type="string" />
+					<ns0:KeyValue key="lowerShadow" value="_looting_itemcard_shadow-center" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-22" />
+					<ns0:Anchor point="BOTTOM" x="0" y="4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="-16" y="-28" />
+					<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="-16" y="6" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+		<ns0:Animations>
+			<ns0:AnimationGroup parentKey="ShowAnim" looping="NONE" setToFinalAlpha="true">
+				<ns0:Translation duration="0.1" offsetY="-10" smoothing="IN" />
+				<ns0:Alpha duration="0.1" fromAlpha="1" toAlpha="0" smoothing="IN" />
+			</ns0:AnimationGroup>
+			<ns0:AnimationGroup parentKey="HideAnim" looping="NONE" setToFinalAlpha="true">
+				<ns0:Translation duration="0.1" offsetY="-10" smoothing="IN" />
+				<ns0:Alpha duration="0.1" fromAlpha="1" toAlpha="0" smoothing="IN" />
+			</ns0:AnimationGroup>
+		</ns0:Animations>
+	</ns0:Frame>
 === SearchBoxListTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SearchBoxListTemplate" inherits="SearchBoxTemplate" mixin="SearchBoxListMixin" letters="40" virtual="true">

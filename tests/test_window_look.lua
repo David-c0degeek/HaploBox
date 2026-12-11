@@ -796,3 +796,36 @@ test("the transmogrifier joins the collections group on its addon's load; its se
 	eq(f.Bg.alpha + poolAlpha(f.WardrobeCollection.TabHeaders.tabPool) + search.Background.alpha, 6, "off: back at once")
 	TransmogFrame, W.addonsLoaded = nil, nil
 end)
+
+test("the loot and help windows join the system group: their own art faded, the loot window not moved", function()
+	local loot = plain(CreateFrame("Frame", "LootFrame"))
+	loot.NineSlice, loot.Bg = region(), region()
+	loot.TitleContainer = CreateFrame("Frame")
+	loot.TitleContainer.TitleText = CreateFrame("Frame")
+	local normal = region()
+	loot.ClosePanelButton = plain(CreateFrame("Button"))
+	loot.ClosePanelButton.GetNormalTexture = function() return normal end
+	local track = plain(CreateFrame("Frame"))
+	track.Begin, track.Middle, track.End = region(), region(), region()
+	loot.ScrollBar = CreateFrame("Frame")
+	loot.ScrollBar.Track = track
+	LootFrame = loot
+	loot:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 10, -20)
+	local moved = 0
+	local clear, setPoint = loot.ClearAllPoints, loot.SetPoint
+	loot.ClearAllPoints = function(self) moved = moved + 1 return clear(self) end
+	loot.SetPoint = function(self, ...) moved = moved + 1 return setPoint(self, ...) end
+	local help = panel("HelpFrame")
+	help.Inset = nil
+	on({ windowLookSystem = true })
+	eq(loot.NineSlice.alpha + loot.Bg.alpha, 0, "the loot window's edge and its background frame")
+	eq(normal.alpha + track.Middle.alpha, 0, "its close button and scroll bar")
+	eq(made[loot], 1, "one decoration")
+	eq(help.NineSlice.alpha + help.Bg.alpha + help.TopTileStreaks.alpha, 0, "the help window, without an inset")
+	HB.SetOption("windowLookSystem", false)
+	eq(loot.NineSlice.alpha + loot.Bg.alpha + normal.alpha + track.Middle.alpha, 4, "off: the loot window back")
+	eq(help.Bg.alpha, 1, "the help window back")
+	eq(moved, 0, "never re-anchored")
+	eq(loot.point[1] .. loot.point[4] .. loot.point[5], "TOPLEFT10-20", "its anchor as it was")
+	LootFrame, HelpFrame = nil, nil
+end)
