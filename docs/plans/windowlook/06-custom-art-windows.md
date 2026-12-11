@@ -7,7 +7,7 @@ Skinned (D002): AchievementFrame, CalendarFrame, GuildBankFrame, CommunitiesGuil
 Seeds (research §1, §2.5): each window has its own named art; Minimap.lua toggles the game menu; Gossip opens the flight master's window (its map canvas is left alone).
 
 ## Boxes
-- [ ] **06.1** (agent) Each window with its own spec, contracts and tests.
+- [x] **06.1** (agent) Each window with its own spec, contracts and tests.
 - [ ] **06.2** (product-owner) In game: each chosen window looks right and works.
 
 ## Hindsight checkpoint
