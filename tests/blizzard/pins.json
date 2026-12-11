@@ -2215,6 +2215,12 @@
    ],
    "hash": "91bed6e179b5"
   },
+  "InspectRecipeFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsInspectRecipe.xml"
+   ],
+   "hash": "16928f362452"
+  },
   "IsAltKeyDown": {
    "files": [
     "API documentation"
@@ -2937,6 +2943,54 @@
     "Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml"
    ],
    "hash": "a5be8e0d6e3a"
+  },
+  "ProfessionsCustomerOrderFormTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersForm.xml"
+   ],
+   "hash": "7c11143589e3"
+  },
+  "ProfessionsCustomerOrdersBrowseOrdersTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersBrowseOrders.xml"
+   ],
+   "hash": "89ead4fc8c89"
+  },
+  "ProfessionsCustomerOrdersFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrders.xml"
+   ],
+   "hash": "0047e672aa55"
+  },
+  "ProfessionsCustomerOrdersFrameTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrders.xml"
+   ],
+   "hash": "75d3126b68b0"
+  },
+  "ProfessionsCustomerOrdersMixin:SelectMode": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrders.lua"
+   ],
+   "hash": "e18fb9af2a88"
+  },
+  "ProfessionsCustomerOrdersMyOrdersTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersMyOrders.xml"
+   ],
+   "hash": "15da8431f19a"
+  },
+  "ProfessionsCustomerOrdersRecipeCategoryListTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersRecipeCategoryList.xml"
+   ],
+   "hash": "2f230cb0605a"
+  },
+  "ProfessionsCustomerOrdersRecipeListTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersRecipeList.xml"
+   ],
+   "hash": "69b45c4f8d2c"
   },
   "ProfessionsFrame": {
    "files": [

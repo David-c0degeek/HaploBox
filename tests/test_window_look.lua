@@ -735,3 +735,33 @@ test("the spellbook and talents window protected in combat: nothing of ours unti
 	eq(g.Bg.alpha + poolAlpha(g.TabSystem.tabPool), 0, "combat over: ours")
 	PlayerSpellsFrame, W.addonsLoaded = nil, nil
 end)
+
+test("customer orders and a linked recipe join the trainers and professions group, each on its own addon's load", function()
+	on({ windowLookProfessions = true })
+	local professions, recipe, orders = panel("ProfessionsFrame"), panel("InspectRecipeFrame"), panel("ProfessionsCustomerOrdersFrame")
+	local close = plain(CreateFrame("Button"))
+	local normal = region()
+	close.GetNormalTexture = function() return normal end
+	recipe.CloseButton = close
+	orders.BrowseOrders = CreateFrame("Frame")
+	orders.BrowseOrders.SearchBar = CreateFrame("Frame")
+	orders.BrowseOrders.SearchBar.SearchBox = panelButton()
+	orders.Form = CreateFrame("Frame")
+	orders.Form.PaymentContainer = CreateFrame("Frame")
+	orders.Form.PaymentContainer.ListOrderButton = panelButton()
+	W.addonsLoaded = { Blizzard_Professions = true }
+	fire("ADDON_LOADED", "Blizzard_Professions")
+	eq(professions.Bg.alpha + recipe.Bg.alpha + normal.alpha, 0, "the professions addon: its window and the recipe window with its close button")
+	eq(orders.Bg.alpha, 1, "customer orders waits for its own addon")
+	W.addonsLoaded.Blizzard_ProfessionsCustomerOrders = true
+	W.combat = true
+	fire("ADDON_LOADED", "Blizzard_ProfessionsCustomerOrders")
+	eq(orders.Bg.alpha, 1, "loaded in combat: untouched")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(orders.Bg.alpha + orders.BrowseOrders.SearchBar.SearchBox.Middle.alpha
+		+ orders.Form.PaymentContainer.ListOrderButton.Middle.alpha, 0, "after combat: the window, its search box and a form button")
+	HB.SetOption("windowLookProfessions", false)
+	eq(recipe.Bg.alpha + normal.alpha + orders.Bg.alpha + orders.Form.PaymentContainer.ListOrderButton.Middle.alpha, 4, "off: back at once")
+	ProfessionsFrame, InspectRecipeFrame, ProfessionsCustomerOrdersFrame, W.addonsLoaded = nil, nil, nil, nil
+end)

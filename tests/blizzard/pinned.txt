@@ -7326,6 +7326,43 @@ end
 			<ns0:OnShow method="OnShow" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== InspectRecipeFrame ===
+-- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsInspectRecipe.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectRecipeFrame" mixin="InspectRecipeMixin" inherits="PortraitFrameTemplateNoCloseButton" parent="UIParent" toplevel="true" hidden="true" enableMouse="true">
+		<ns0:Size x="404" y="658" />
+		<ns0:Frames>
+			<ns0:Button parentKey="CloseButton" inherits="UIPanelCloseButtonDefaultAnchors" />
+			<ns0:Frame parentKey="SchematicForm" inherits="ProfessionsRecipeSchematicFormTemplate" useParentLevel="true">
+				<ns0:Size x="395" y="553" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+					<ns0:KeyValue key="isInspection" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="5" y="-72" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" hidden="true" />
+						<ns0:Texture parentKey="MinimalBackground" hidden="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-3" y="7" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="NineSlice" inherits="NineSlicePanelTemplate" />
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === IsAltKeyDown ===
 {Name="IsAltKeyDown",Returns={1={Name="down",Nilable=false,Type="bool"}},Type="Function"}
 === IsBagOpen ===
@@ -15448,6 +15485,979 @@ end
 	</ns0:Frame>
 
 	
+=== ProfessionsCustomerOrderFormTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersForm.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsCustomerOrderFormTemplate" mixin="ProfessionsCustomerOrderFormMixin" enableMouse="true" virtual="true">
+		<ns0:Size x="815" y="480" />
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="RecipeHeader" atlas="CraftingOrders-Header-Frame" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="8" y="-10" />
+					</ns0:Anchors>					
+				</ns0:Texture>
+				<ns0:FontString parentKey="RecipeName" inherits="GameFontNormalMed2" justifyH="LEFT">
+					<ns0:Size x="415" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="90" y="-29" />
+					</ns0:Anchors>
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="RecraftRecipeName" inherits="GameFontHighlightMed2" justifyH="LEFT">
+					<ns0:Size x="305" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativePoint="TOPLEFT" x="200" y="-37" />
+					</ns0:Anchors>
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="ProfessionText" inherits="GameFontNormalSmall">
+					<ns0:Size x="0" y="0" />
+					
+					<ns0:Color color="LIGHTGRAY_FONT_COLOR" />
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="OrderStateText" inherits="GameFontNormal" text="PROFESSIONS_ORDER_COMPLETE" justifyH="RIGHT" parentArray="committedRegions">
+					<ns0:Size x="0" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="-10" y="-10" />
+					</ns0:Anchors>					
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="MinimumQualityIcon">
+					
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="LeftPanelBackground" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-295" y="0" />
+				</ns0:Anchors>				
+				<ns0:Frames>
+					<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" atlas="auctionhouse-background-index" useAtlasSize="false" setAllPoints="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="RightPanelBackground" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftPanelBackground" relativePoint="TOPRIGHT" x="0" y="0" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="0" y="0" />
+				</ns0:Anchors>				
+				<ns0:Frames>
+					<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" atlas="auctionhouse-background-index" useAtlasSize="false" setAllPoints="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+
+			<ns0:Button parentKey="BackButton" text="PROFESSIONS_CRAFTING_FORM_BACK" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true">
+				<ns0:Size x="107" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="55" y="28" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:CheckButton parentKey="FavoriteButton" mixin="ProfessionsFavoriteButtonMixin" hidden="true">
+				<ns0:Size x="20" y="18" />
+				<ns0:NormalTexture parentKey="NormalTexture" atlas="auctionhouse-icon-favorite" />
+				<ns0:HighlightTexture parentKey="HighlightTexture" atlas="auctionhouse-icon-favorite-off" alphaMode="ADD" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.RecipeHeader" x="-5" y="-5" />
+				</ns0:Anchors>
+			</ns0:CheckButton>
+
+			<ns0:Button parentKey="OutputIcon" inherits="ProfessionsOutputButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="30" y="-24" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:Frame parentKey="MinimumQuality" parentArray="uncommittedRegions">
+				<ns0:Size x="300" y="20" />
+				
+				<ns0:Frames>
+					<ns0:DropdownButton parentKey="Dropdown" inherits="WowStyle1DropdownTemplate" parentArray="uncommittedRegions">
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Text" inherits="GameFontNormal" justifyH="RIGHT" text="PROFESSIONS_CRAFTING_FORM_MIN_QUALITY">
+							<ns0:Size x="250" y="20" />
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" relativeKey="$parent.Dropdown" relativePoint="LEFT" x="-5" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+
+			<ns0:DropdownButton parentKey="OrderRecipientDropdown" inherits="WowStyle1DropdownTemplate" parentArray="uncommittedRegions">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-10" y="-11" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			
+			<ns0:EditBox parentKey="OrderRecipientTarget" letters="77" historyLines="0" autoFocus="false" inherits="InputBoxTemplate, AutoCompleteEditBoxTemplate" frameLevel="500" hidden="true" parentArray="uncommittedRegions">
+				<ns0:Size x="145" y="25" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.OrderRecipientDropdown" relativePoint="BOTTOMRIGHT" x="0" y="-1" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString inherits="GameFontNormal" text="MAIL_TO_LABEL" justifyH="RIGHT">
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-12" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						AutoCompleteEditBox_SetAutoCompleteSource(self, C_AutoComplete.GetAutoCompleteResults, AUTOCOMPLETE_LIST.CRAFTINGORDER.include, AUTOCOMPLETE_LIST.CRAFTINGORDER.exclude);
+						self.addHighlightedText = true;
+						self.autoCompleteContext = "craftingorder";
+					</ns0:OnLoad>
+					<ns0:OnTabPressed>
+						AutoCompleteEditBox_OnTabPressed(self)
+					</ns0:OnTabPressed>
+					<ns0:OnEditFocusLost>
+						AutoCompleteEditBox_OnEditFocusLost(self);
+						EditBox_ClearHighlight(self);
+						self:GetParent():UpdateListOrderButton();
+					</ns0:OnEditFocusLost>
+					<ns0:OnEnterPressed>
+						AutoCompleteEditBox_OnEnterPressed(self);
+						self:GetParent():UpdateListOrderButton();
+					</ns0:OnEnterPressed>
+					<ns0:OnEscapePressed>
+						if ( not AutoCompleteEditBox_OnEscapePressed(self) ) then
+							EditBox_ClearFocus(self);
+						end
+						self:GetParent():UpdateListOrderButton();
+					</ns0:OnEscapePressed>
+					<ns0:OnTextChanged>
+						AutoCompleteEditBox_OnTextChanged(self, userInput);
+					</ns0:OnTextChanged>
+				</ns0:Scripts>
+				<ns0:FontString inherits="ChatFontNormal" />
+			</ns0:EditBox>
+
+			<ns0:Frame parentKey="OrderRecipientDisplay" parentArray="committedRegions">
+				<ns0:Size x="1" y="50" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-290" y="-45" />
+				</ns0:Anchors>				
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="PostedTo" inherits="GameFontNormal" justifyH="LEFT" justifyV="MIDDLE">
+							<ns0:Size x="0" y="20" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="15" y="0" />
+							</ns0:Anchors>							
+						</ns0:FontString>
+						<ns0:FontString parentKey="Crafter" inherits="GameFontNormal" text="PROFESSIONS_ORDER_CRAFTER" justifyH="LEFT" justifyV="MIDDLE">
+							<ns0:Size x="0" y="20" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.PostedTo" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString parentKey="CrafterValue" inherits="GameFontHighlight" justifyH="LEFT" justifyV="MIDDLE">
+							<ns0:Size x="0" y="20" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeKey="$parent.Crafter" relativePoint="RIGHT" x="5" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:DropdownButton parentKey="SocialDropdown" inherits="UIMenuButtonStretchTemplate">
+						<ns0:Size x="22" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.CrafterValue" relativePoint="RIGHT" x="5" y="0" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture file="Interface\Buttons\SquareButtonTextures" parentKey="icon">
+									<ns0:Size x="12" y="12" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="0" y="0" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0.45312500" right="0.64062500" top="0.20312500" bottom="0.01562500" />
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+					</ns0:DropdownButton>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="RecraftSlot" inherits="ProfessionsRecraftSlotTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="hideBackdrop" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="13" y="-4" />
+				</ns0:Anchors>						
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="ReagentContainer">
+				<ns0:Size x="490" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="10" y="-95" />
+					<ns0:Anchor point="BOTTOMLEFT" x="10" y="10" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="Reagents" inherits="ProfessionsReagentContainerTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="labelText" value="PROFESSIONS_CUSTOMER_REAGENT_CONTAINER_LABEL" type="global" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					
+					<ns0:Frame parentKey="OptionalReagents" inherits="ProfessionsReagentContainerTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="labelText" value="PROFESSIONS_CUSTOMER_OPTIONAL_REAGENT_CONTAINER_LABEL" type="global" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Reagents" relativePoint="BOTTOMLEFT" x="0" y="-20" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="RecraftInfoText" inherits="GameFontHighlight" text="PROFESSIONS_RECRAFT_ORDER_INSTRUCTION" justifyH="LEFT">
+							<ns0:Size x="400" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.$parent.RecraftSlot" relativePoint="BOTTOMLEFT" x="15" y="-15" />
+							</ns0:Anchors>
+							<ns0:Color color="GRAY_FONT_COLOR" />
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="PaymentContainer">
+				<ns0:Size x="305" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" relativeKey="$parent.ReagentContainer" x="5" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" relativeKey="$parent.ReagentContainer" x="5" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Tip" text="PROFESSIONS_CRAFTING_FORM_TIP" inherits="GameFontNormal" justifyH="RIGHT">
+							<ns0:Size x="110" y="40" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="-150" />
+							</ns0:Anchors>
+						</ns0:FontString>
+
+						<ns0:FontString parentKey="Duration" inherits="GameFontNormal" justifyH="RIGHT" parentArray="uncommittedRegions">
+							<ns0:Size x="110" y="40" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Tip" relativePoint="BOTTOMLEFT" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+
+						<ns0:FontString parentKey="TimeRemaining" text="PROFESSIONS_ORDER_TIME_REMAINING" inherits="GameFontNormal" justifyH="RIGHT" parentArray="committedRegions">
+							<ns0:Size x="110" y="40" />
+							<ns0:KeyValues>
+								<ns0:KeyValue key="hideWhenCompleted" value="true" type="boolean" />
+							</ns0:KeyValues>
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Tip" relativePoint="BOTTOMLEFT" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+
+						<ns0:FontString parentKey="PostingFee" text="PROFESSIONS_CRAFTING_FORM_POSTING_FEE" inherits="GameFontNormal" justifyH="RIGHT">
+							<ns0:Size x="110" y="40" />
+							
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Duration" relativePoint="BOTTOMLEFT" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						
+						<ns0:FontString parentKey="TotalPrice" text="PROFESSIONS_CRAFTING_FORM_TOTAL_PRICE" inherits="GameFontNormal" justifyH="RIGHT">
+							<ns0:Size x="110" y="40" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.PostingFee" relativePoint="BOTTOMLEFT" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="NoteEditBox">
+						<ns0:Size y="144" x="300" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="17" y="0" />
+						</ns0:Anchors>						
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture parentKey="Border" atlas="CraftingOrders-NoteFrameNarrow" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="0" y="-17" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="TitleBox">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="16" y="0" />
+									<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="-24" y="-23" />
+								</ns0:Anchors>									
+								<ns0:Layers>
+									<ns0:Layer level="OVERLAY">
+										<ns0:FontString parentKey="Title" inherits="GameFontNormal" text="PROFESSIONS_NOTE_TO_CRAFTER" justifyH="LEFT">
+											<ns0:Size x="200" y="1" />
+											<ns0:Anchors>
+												<ns0:Anchor point="LEFT" x="10" y="0" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+
+							<ns0:Frame parentKey="ScrollingEditBox" inherits="ScrollingEditBoxTemplate" frameStrata="HIGH">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="fontName" value="GameFontHighlight" type="string" />
+									<ns0:KeyValue key="defaultText" value="PROFESSIONS_CRAFTING_FORM_OPTIONAL_MESSAGE" type="global" />
+									<ns0:KeyValue key="maxLetters" value="250" type="number" />
+								</ns0:KeyValues>
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TitleBox" relativePoint="BOTTOMLEFT" x="10" y="-3" />
+									<ns0:Anchor point="BOTTOMRIGHT" x="-32" y="5" />
+								</ns0:Anchors>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+
+					<ns0:Frame parentKey="TipMoneyInputFrame" inherits="LargeMoneyInputFrameTemplate" parentArray="uncommittedRegions">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="hideCopper" value="false" type="boolean" />
+						</ns0:KeyValues>
+						<ns0:Size x="200" y="33" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.Tip" relativePoint="RIGHT" x="10" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:Button parentKey="ViewListingsButton" registerForClicks="LeftButtonUp, LeftButtonDown" parentArray="uncommittedRegions">
+						<ns0:Size x="27" y="26" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.TipMoneyInputFrame" relativePoint="RIGHT" x="-48" y="2" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLeave function="GameTooltip_Hide" />
+						</ns0:Scripts>			
+						<ns0:NormalTexture parentKey="NormalTexture" atlas="UI-CraftingOrderIcon-Up" />
+						<ns0:HighlightTexture parentKey="HighlightTexture" atlas="UI-CraftingOrderIcon-Up" alphaMode="ADD" alpha="0.3" />
+						<ns0:PushedTexture parentKey="PushedTexture" atlas="UI-CraftingOrderIcon-Down" />
+					</ns0:Button>
+
+					<ns0:Frame parentKey="TipMoneyDisplayFrame" inherits="MoneyDisplayFrameTemplate" parentArray="committedRegions">
+						<ns0:Size x="200" y="33" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.Tip" relativePoint="RIGHT" x="10" />
+						</ns0:Anchors>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="hideCopper" value="true" type="boolean" />
+							<ns0:KeyValue key="leftAlign" value="true" type="boolean" />
+							<ns0:KeyValue key="useAuctionHouseIcons" value="true" type="boolean" />
+							<ns0:KeyValue key="alwaysShowGold" value="true" type="boolean" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+
+					<ns0:DropdownButton parentKey="DurationDropdown" inherits="WowStyle1DropdownTemplate" parentArray="uncommittedRegions">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.Duration" relativePoint="RIGHT" x="10" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+					
+					<ns0:Frame parentKey="TimeRemainingDisplay" parentArray="committedRegions">
+						<ns0:Size x="140" y="30" />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="hideWhenCompleted" value="true" type="boolean" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.TimeRemaining" relativePoint="RIGHT" x="10" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString parentKey="Text" inherits="GameFontHighlight" justifyH="LEFT" setAllPoints="true" />
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					
+					<ns0:Frame parentKey="PostingFeeMoneyDisplayFrame" inherits="MoneyDisplayFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.PostingFee" relativePoint="RIGHT" x="10" />
+							<ns0:Anchor point="RIGHT" />
+						</ns0:Anchors>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="hideCopper" value="true" type="boolean" />
+							<ns0:KeyValue key="leftAlign" value="true" type="boolean" />
+							<ns0:KeyValue key="useAuctionHouseIcons" value="true" type="boolean" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+
+					<ns0:Frame parentKey="TotalPriceMoneyDisplayFrame" inherits="MoneyDisplayFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.TotalPrice" relativePoint="RIGHT" x="10" />
+							<ns0:Anchor point="RIGHT" />
+						</ns0:Anchors>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="hideCopper" value="true" type="boolean" />
+							<ns0:KeyValue key="leftAlign" value="true" type="boolean" />
+							<ns0:KeyValue key="useAuctionHouseIcons" value="true" type="boolean" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					
+					<ns0:Button parentKey="ListOrderButton" inherits="UIPanelButtonTemplate" text="PROFESSIONS_CRAFTING_FORM_LIST_ORDER" motionScriptsWhileDisabled="true" parentArray="uncommittedRegions">
+						<ns0:Size x="160" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" x="0" y="20" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLeave function="GameTooltip_Hide" />
+						</ns0:Scripts>
+					</ns0:Button>
+
+					<ns0:Button parentKey="CancelOrderButton" inherits="UIPanelButtonTemplate" text="PROFESSIONS_CRAFTING_FORM_CANCEL_ORDER" motionScriptsWhileDisabled="true" parentArray="committedRegions">
+						<ns0:Size x="160" y="22" />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="hideWhenCompleted" value="true" type="boolean" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" x="70" y="-34" />
+						</ns0:Anchors>											
+						<ns0:Scripts>
+							<ns0:OnLeave function="GameTooltip_Hide" />
+						</ns0:Scripts>
+					</ns0:Button>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="TrackRecipeCheckbox" inherits="ResizeLayoutFrame" scale="0.9">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.RecipeHeader" x="5" y="2" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Text" inherits="GameFontNormalSmall">
+							<ns0:Size x="0" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:CheckButton parentKey="Checkbox" inherits="UICheckButtonTemplate">
+						<ns0:Size x="26" y="26" />
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" relativeKey="$parent.Text" relativePoint="LEFT" x="2" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:CheckButton parentKey="AllocateBestQualityCheckbox" inherits="UICheckButtonTemplate">
+				<ns0:Size x="26" y="26" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ReagentContainer" x="6" y="-3" />
+				</ns0:Anchors>
+			</ns0:CheckButton>
+		
+			<ns0:Frame parentKey="QualityDialog" inherits="ProfessionsQualityDialogTemplate" frameStrata="DIALOG" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="CurrentListings" inherits="DefaultPanelTemplate">
+				<ns0:Size x="285" y="450" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="0" y="15" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="OrderList">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="10" y="-27" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="-2" y="35" />
+						</ns0:Anchors>						
+						<ns0:Layers>
+							<ns0:Layer>
+								<ns0:Texture parentKey="Background" atlas="auctionhouse-background-index" useAtlasSize="false">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="3" y="-22" />
+										<ns0:Anchor point="BOTTOMRIGHT" x="-30" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="HeaderContainer">
+								<ns0:Size y="20" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="3" y="-1" />
+									<ns0:Anchor point="TOPRIGHT" x="-25" y="-1" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+								</ns0:KeyValues>
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="-19" />
+									<ns0:Anchor point="BOTTOMRIGHT" x="-27" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Background" relativePoint="TOPLEFT" />
+									<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Background" relativePoint="BOTTOMRIGHT" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeKey="$parent.NineSlice" relativePoint="TOPRIGHT" x="8" y="-7" />
+									<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.NineSlice" relativePoint="BOTTOMRIGHT" x="8" y="3" />
+								</ns0:Anchors>
+							</ns0:EventFrame>
+							<ns0:Frame parentKey="LoadingSpinner" inherits="SpinnerTemplate" hidden="true" frameLevel="2000">
+								<ns0:Size x="80" y="80" />
+								<ns0:Anchors>
+									<ns0:Anchor point="CENTER" x="0" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+						</ns0:Frames>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString parentKey="ResultsText" inherits="GameFontNormal" hidden="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" relativeKey="$parent.ScrollBox" relativePoint="TOP" x="0" y="-20" />
+										<ns0:Anchor point="LEFT" x="45" />
+										<ns0:Anchor point="RIGHT" x="-67" />
+									</ns0:Anchors>
+									<ns0:Shadow>
+										<ns0:Offset>
+											<ns0:AbsDimension x="1" y="-1" />
+										</ns0:Offset>
+										<ns0:Color r="0" g="0" b="0" />
+									</ns0:Shadow>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+
+					<ns0:Button parentKey="CloseButton" inherits="UIPanelButtonTemplate" text="CLOSE">
+						<ns0:Size x="120" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" x="0" y="8" />
+						</ns0:Anchors>
+					</ns0:Button>
+				</ns0:Frames>
+			</ns0:Frame>	
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== ProfessionsCustomerOrdersBrowseOrdersTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersBrowseOrders.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsCustomerOrdersBrowseOrdersTemplate" mixin="ProfessionsCustomerOrdersBrowsePageMixin" virtual="true">
+		<ns0:Size x="825" y="568" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="mode" value="ProfessionsCustomerOrdersMode.Browse" type="global" />
+		</ns0:KeyValues>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+		<ns0:Frames>
+			<ns0:Frame parentKey="SearchBar">
+				<ns0:Size x="618" y="40" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-12" y="-29" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Button parentKey="FavoritesSearchButton" inherits="SquareIconButtonTemplate" registerForClicks="LeftButtonDown" motionScriptsWhileDisabled="true">
+						<ns0:Scripts>
+							<ns0:OnLeave function="GameTooltip_Hide" />
+						</ns0:Scripts>
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" />
+						</ns0:Anchors>
+					</ns0:Button>
+					<ns0:EditBox parentKey="SearchBox" autoFocus="false" historyLines="1" bytes="64" inherits="SearchBoxTemplate">
+						<ns0:Size x="241" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.FavoritesSearchButton" relativePoint="RIGHT" x="9" y="0" />
+						</ns0:Anchors>
+					</ns0:EditBox>
+					<ns0:Button parentKey="SearchButton" text="AUCTION_HOUSE_SEARCH_BUTTON" registerForClicks="LeftButtonDown" inherits="UIPanelButtonTemplate">
+						<ns0:Size x="132" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" relativeKey="$parent" relativePoint="RIGHT" x="0" y="0" />
+						</ns0:Anchors>
+					</ns0:Button>
+					<ns0:DropdownButton parentKey="FilterDropdown" inherits="WowStyle1FilterDropdownTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" relativeKey="$parent.SearchButton" relativePoint="LEFT" x="-10" y="1" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame parentKey="CategoryList" inherits="ProfessionsCustomerOrdersRecipeCategoryListTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" x="4" y="0" />
+					<ns0:Anchor point="TOP" relativeKey="$parent.SearchBar" relativePoint="BOTTOM" x="0" y="-4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="RecipeList" inherits="ProfessionsCustomerOrdersRecipeListTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.CategoryList" relativePoint="TOPRIGHT" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.CategoryList" relativePoint="BOTTOMRIGHT" />
+					<ns0:Anchor point="TOPRIGHT" />
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
+=== ProfessionsCustomerOrdersFrame ===
+-- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrders.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsCustomerOrdersFrame" mixin="ProfessionsCustomerOrdersMixin" parent="UIParent" toplevel="true" enableMouse="true" inherits="PortraitFrameTemplate" hidden="true">
+		<ns0:Size x="825" y="568" />
+		<ns0:Anchors>
+			<ns0:Anchor point="CENTER" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			
+			<ns0:Frame parentKey="MoneyFrameInset" inherits="InsetFrameTemplate" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="2" y="27" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMLEFT" x="167" y="3" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="MoneyFrameBorder" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="158" y="19" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="5" y="6" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="MoneyFrame" inherits="MoneyDisplayFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" x="-6" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture file="Interface\FrameGeneral\UI-Frame">
+							<ns0:Size x="13" y="23" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="-3" y="2" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.8984375" right="1" top="0.015625" bottom="0.1953125" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="Form" inherits="ProfessionsCustomerOrderFormTemplate" frameLevel="10" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="5" y="-60" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="BrowseOrders" inherits="ProfessionsCustomerOrdersBrowseOrdersTemplate" parentArray="Pages" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="MyOrdersPage" inherits="ProfessionsCustomerOrdersMyOrdersTemplate" parentArray="Pages" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			
+			<ns0:Button name="$parentBrowseTab" parentKey="BrowseTab" inherits="ProfessionsCustomerOrdersFrameTabTemplate" text="BROWSE_ORDERS">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="20" y="-28" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mode" value="ProfessionsCustomerOrdersMode.Browse" type="global" />
+				</ns0:KeyValues>
+			</ns0:Button>
+			<ns0:Button name="$parentOrdersTab" parentKey="OrdersTab" inherits="ProfessionsCustomerOrdersFrameTabTemplate" text="MY_ORDERS">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.BrowseTab" relativePoint="RIGHT" x="-10" y="0" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mode" value="ProfessionsCustomerOrdersMode.Orders" type="global" />
+				</ns0:KeyValues>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== ProfessionsCustomerOrdersFrameTabTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrders.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsCustomerOrdersFrameTabTemplate" inherits="PanelTabButtonTemplate" mixin="ProfessionsCustomerOrdersFrameTabMixin" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
+=== ProfessionsCustomerOrdersMixin:SelectMode ===
+-- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrders.lua
+function ProfessionsCustomerOrdersMixin:SelectMode(mode)
+    local title = ProfessionOrderFrameTitles[mode] or "";
+	self:SetTitle(title);
+	self.Form:Hide();
+
+    for _, page in ipairs(self.Pages) do
+        local showPage = (page.mode == mode);
+        page:SetShown(showPage);
+
+		if showPage then
+			self.currentPage = page;
+		end
+    end
+
+    local tabIdx = self.modeToTabIdx[mode];
+    PanelTemplates_SetTab(self, tabIdx);
+end
+=== ProfessionsCustomerOrdersMyOrdersTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersMyOrders.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsCustomerOrdersMyOrdersTemplate" mixin="ProfessionsCustomerOrdersMyOrdersMixin" virtual="true">
+		<ns0:Size x="825" y="568" />
+		<ns0:Anchors>
+			<ns0:Anchor point="CENTER" />
+		</ns0:Anchors>
+		<ns0:KeyValues>
+			<ns0:KeyValue key="mode" value="ProfessionsCustomerOrdersMode.Orders" type="global" />
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Button parentKey="RefreshButton" inherits="RefreshButtonTemplate" motionScriptsWhileDisabled="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-22" y="-30" />
+				</ns0:Anchors>				
+				<ns0:Scripts>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+
+			<ns0:Frame parentKey="OrderList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="5" y="-60" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-5" y="22" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer>
+						<ns0:Texture parentKey="Background" atlas="auctionhouse-background-index" useAtlasSize="false">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="2" y="-35" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="7" />
+							</ns0:Anchors>							
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="HeaderContainer">
+						<ns0:Size y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="0" y="-14" />
+							<ns0:Anchor point="TOPRIGHT" x="-20" y="-14" />
+						</ns0:Anchors>						
+					</ns0:Frame>
+					<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="-1" y="-32" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Background" relativePoint="BOTTOMRIGHT" x="3" y="-2" />
+						</ns0:Anchors>											
+					</ns0:Frame>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Background" relativePoint="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Background" relativePoint="BOTTOMRIGHT" x="-15" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="1" y="-2" />
+							<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="0" y="1" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+					<ns0:Frame parentKey="LoadingSpinner" inherits="SpinnerTemplate" hidden="true" frameLevel="2000">
+						<ns0:Size x="80" y="80" />
+						<ns0:Anchors>
+							<ns0:Anchor point="CENTER" x="0" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString parentKey="ResultsText" text="PROFESSIONS_CUSTOMER_NO_ORDERS" inherits="GameFontNormal" hidden="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" relativeKey="$parent.ScrollBox" relativePoint="TOP" x="0" y="-20" />
+								<ns0:Anchor point="LEFT" x="45" />
+								<ns0:Anchor point="RIGHT" x="-67" />
+							</ns0:Anchors>
+							<ns0:Shadow>
+								<ns0:Offset>
+									<ns0:AbsDimension x="1" y="-1" />
+								</ns0:Offset>
+								<ns0:Color r="0" g="0" b="0" />
+							</ns0:Shadow>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== ProfessionsCustomerOrdersRecipeCategoryListTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersRecipeCategoryList.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsCustomerOrdersRecipeCategoryListTemplate" mixin="ProfessionsCustomerOrdersRecipeCategoryListMixin" virtual="true">
+		<ns0:Size x="160" y="468" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+		</ns0:KeyValues>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+		<ns0:Frames>
+			<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate" />
+
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="3" y="-6" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-16" y="2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="-1" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="0" y="2" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" atlas="CraftingOrders-Categories-Background" useAtlasSize="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+						<ns0:Anchor point="BOTTOMRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+=== ProfessionsCustomerOrdersRecipeListTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersRecipeList.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsCustomerOrdersRecipeListTemplate" mixin="ProfessionsCustomerOrdersRecipeListMixin" virtual="true">
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" atlas="auctionhouse-background-index" useAtlasSize="false">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="3" y="-22" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="HeaderContainer">
+				<ns0:Size y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="3" y="-1" />
+					<ns0:Anchor point="TOPRIGHT" x="-25" y="-1" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="0" y="-19" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Background" relativePoint="BOTTOMRIGHT" x="0" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Background" relativePoint="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Background" relativePoint="BOTTOMRIGHT" x="-15" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="-2" y="-2" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="0" y="3" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString parentKey="ResultsText" inherits="GameFontNormal" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.ScrollBox" relativePoint="TOP" x="0" y="-20" />
+						<ns0:Anchor point="LEFT" x="45" />
+						<ns0:Anchor point="RIGHT" x="-67" />
+					</ns0:Anchors>
+					<ns0:Shadow>
+						<ns0:Offset>
+							<ns0:AbsDimension x="1" y="-1" />
+						</ns0:Offset>
+						<ns0:Color r="0" g="0" b="0" />
+					</ns0:Shadow>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === ProfessionsFrame ===
 -- Interface/AddOns/Blizzard_Professions/Camelot/Blizzard_ProfessionsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsFrame" inherits="ProfessionsFrameBase">

@@ -175,6 +175,18 @@ local PROFESSIONS = {
 		dropdowns = { "CraftingPage.RecipeList.FilterDropdown" },
 		searchboxes = { "CraftingPage.RecipeList.SearchBox", "CraftingPage.MinimizedSearchBox" },
 		scrollbars = { "CraftingPage.RecipeList.ScrollBar" } }),
+	-- the browse and my-orders tabs, the browse search bar, the order form's buttons and drop-downs and
+	-- the lists' scroll bars; money, the form's reagent and output art, rows and the listings panel stay
+	ProfessionsCustomerOrdersFrame = panel({ tabs = { "BrowseTab", "OrdersTab" },
+		squares = { "BrowseOrders.SearchBar.FavoritesSearchButton" }, searchboxes = { "BrowseOrders.SearchBar.SearchBox" },
+		dropdowns = { "BrowseOrders.SearchBar.FilterDropdown", "Form.OrderRecipientDropdown",
+			"Form.PaymentContainer.DurationDropdown" },
+		buttons = { "BrowseOrders.SearchBar.SearchButton", "Form.BackButton", "Form.PaymentContainer.ListOrderButton",
+			"Form.PaymentContainer.CancelOrderButton", "Form.CurrentListings.CloseButton" },
+		scrollbars = { "BrowseOrders.CategoryList.ScrollBar", "BrowseOrders.RecipeList.ScrollBar",
+			"MyOrdersPage.OrderList.ScrollBar", "Form.CurrentListings.OrderList.ScrollBar" } }),
+	-- a recipe linked by another player: the window and its close button; the schematic stays
+	InspectRecipeFrame = panel({}),
 }
 
 -- the bags part parks the bank while its own window shows it: on now, or on at this load
@@ -237,6 +249,9 @@ local GROUPS = {
 	professions = { setting = "windowLookProfessions", windows = {
 		ClassTrainerFrame = { spec = PROFESSIONS.ClassTrainerFrame, addon = "Blizzard_TrainerUI" },
 		ProfessionsFrame = { spec = PROFESSIONS.ProfessionsFrame, addon = "Blizzard_Professions" },
+		InspectRecipeFrame = { spec = PROFESSIONS.InspectRecipeFrame, addon = "Blizzard_Professions" },
+		ProfessionsCustomerOrdersFrame = { spec = PROFESSIONS.ProfessionsCustomerOrdersFrame,
+			addon = "Blizzard_ProfessionsCustomerOrders" },
 	} },
 }
 
@@ -256,7 +271,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
 				help = "The dressing room, the add-on list, the game menu, the macro window, the clock and the click-binding window." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
-				help = "The class trainer and the profession window." },
+				help = "The class trainer, the profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookCharacter", "toggle", "Window look: inspect and item windows",
 				help = "Inspecting another player, gem socketing and item upgrades." },
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
