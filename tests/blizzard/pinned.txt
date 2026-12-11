@@ -332,6 +332,939 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 === AnchorUtil ===
 -- Interface/AddOns/Blizzard_SharedXMLBase/AnchorUtil.lua
 AnchorUtil = {}
+=== AuctionHouseAlignedDurationTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseAlignedDurationTemplate" mixin="AuctionHouseAlignedDurationMixin" inherits="AuctionHouseSellFrameAlignedControlTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:DropdownButton parentKey="Dropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.Label" relativePoint="RIGHT" x="19" y="-2" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+=== AuctionHouseAlignedQuantityInputFrameTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseAlignedQuantityInputFrameTemplate" mixin="AuctionHouseAlignedQuantityInputFrameMixin" inherits="AuctionHouseSellFrameAlignedControlTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:EditBox parentKey="InputBox" mixin="AuctionHouseAlignedQuantityInputBoxMixin" inherits="AuctionHouseQuantityInputEditBoxTemplate">
+				<ns0:Size x="134" y="33" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.Label" relativePoint="RIGHT" x="18" y="-2" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEditFocusLost method="OnEditFocusLost" />
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:Button parentKey="MaxButton" mixin="AuctionHouseQuantityInputMaxButtonMixin" inherits="UIPanelButtonTemplate" text="AUCTION_HOUSE_MAX_QUANTITY_BUTTON">
+				<ns0:Size x="75" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.InputBox" relativePoint="RIGHT" x="6" y="2" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+	</ns0:Frame>
+
+	
+=== AuctionHouseAuctionsFrameTabTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseAuctionsFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseAuctionsFrameTabTemplate" mixin="AuctionHouseAuctionsFrameTabMixin" inherits="AuctionHouseFrameTopTabTemplate" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
+=== AuctionHouseAuctionsFrameTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseAuctionsFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseAuctionsFrameTemplate" mixin="AuctionHouseAuctionsFrameMixin" virtual="true">
+		<ns0:Frames>
+			<ns0:Button name="$parentAuctionsTab" parentKey="AuctionsTab" id="1" inherits="AuctionHouseAuctionsFrameTabTemplate" frameLevel="300" text="AUCTION_HOUSE_AUCTIONS_SUB_TAB">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="47" y="-1" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:Button name="$parentBidsTab" parentKey="BidsTab" id="2" inherits="AuctionHouseAuctionsFrameTabTemplate" useParentLevel="true" text="AUCTION_HOUSE_BIDS_SUB_TAB" />
+
+			<ns0:Button parentKey="CancelAuctionButton" mixin="CancelAuctionButtonMixin" inherits="UIPanelButtonTemplate" text="AUCTION_HOUSE_CANCEL_AUCTION_BUTTON">
+				<ns0:Size x="158" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="-22" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+
+			<ns0:Frame parentKey="BuyoutFrame" inherits="AuctionHouseBuyoutFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.CancelAuctionButton" relativePoint="RIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="BidFrame" inherits="AuctionHouseBidFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.BuyoutFrame" relativePoint="LEFT" x="-60" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="SummaryList" inherits="AuctionHouseBackgroundTemplate" mixin="AuctionHouseAuctionsSummaryListMixin" useParentLevel="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-summarylist" type="string" />
+				</ns0:KeyValues>
+				<ns0:Size x="168" y="0" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.AuctionsTab" relativePoint="BOTTOM" x="0" y="2" />
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.CancelAuctionButton" relativePoint="TOP" />
+					<ns0:Anchor point="LEFT" x="-1" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+						<ns0:Size x="148" y="0" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="-27" y="3" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="8" y="-3" />
+							<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="8" y="3" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+
+			<ns0:Button parentKey="ItemDisplay" inherits="AuctionHouseItemDisplayTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="itemButtonXOffset" value="22" type="number" />
+					<ns0:KeyValue key="itemButtonYOffset" value="-2" type="number" />
+					<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-buy-noncommodities-header" type="string" />
+				</ns0:KeyValues>
+				<ns0:Size x="623" y="86" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.AuctionsTab" relativePoint="BOTTOM" y="2" />
+					<ns0:Anchor point="LEFT" relativeKey="$parent.SummaryList" relativePoint="RIGHT" x="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:Frame parentKey="AllAuctionsList" inherits="AuctionHouseItemListTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-index" type="string" />
+					<ns0:KeyValue key="refreshFrameXOffset" value="-4" type="number" />
+					<ns0:KeyValue key="refreshFrameYOffset" value="34" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.SummaryList" relativePoint="TOP" x="0" y="-1" />
+					<ns0:Anchor point="LEFT" relativeKey="$parent.SummaryList" relativePoint="RIGHT" x="0" y="0" />
+					<ns0:Anchor point="RIGHT" x="-5" y="0" />
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.SummaryList" relativePoint="BOTTOM" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="BidsList" inherits="AuctionHouseItemListTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-index" type="string" />
+					<ns0:KeyValue key="refreshFrameXOffset" value="-4" type="number" />
+					<ns0:KeyValue key="refreshFrameYOffset" value="34" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.AllAuctionsList" relativePoint="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.AllAuctionsList" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="ItemList" inherits="AuctionHouseItemListTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-auctions" type="string" />
+					<ns0:KeyValue key="refreshFrameXOffset" value="-4" type="number" />
+					<ns0:KeyValue key="refreshFrameYOffset" value="133" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.ItemDisplay" relativePoint="BOTTOM" x="0" y="-14" />
+					<ns0:Anchor point="LEFT" relativeKey="$parent.ItemDisplay" relativePoint="LEFT" x="0" y="0" />
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.AllAuctionsList" relativePoint="RIGHT" />
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.SummaryList" relativePoint="BOTTOM" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="CommoditiesList" inherits="AuctionHouseCommoditiesListTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-auctions" type="string" />
+					<ns0:KeyValue key="searchContext" value="AuctionHouseSearchContext.AuctionsCommodities" type="global" />
+					<ns0:KeyValue key="refreshFrameXOffset" value="-4" type="number" />
+					<ns0:KeyValue key="refreshFrameYOffset" value="133" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ItemList" relativePoint="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ItemList" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== AuctionHouseBidFrameTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSharedTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseBidFrameTemplate" mixin="AuctionHouseBidFrameMixin" virtual="true">
+		<ns0:Size x="240" y="22" />
+		<ns0:Frames>
+			<ns0:Frame name="BidAmount" parentKey="BidAmount" inherits="MoneyInputFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Button parentKey="BidButton" mixin="AuctionHouseBidButtonMixin" inherits="UIPanelButtonTemplate, ButtonWithDisableTooltipTemplate" text="AUCTION_HOUSE_BID_BUTTON">
+				<ns0:Size x="110" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.BidAmount" relativePoint="RIGHT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+=== AuctionHouseBuyoutFrameTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSharedTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseBuyoutFrameTemplate" mixin="AuctionHouseBuyoutFrameMixin" virtual="true">
+		<ns0:Size x="110" y="22" />
+		<ns0:Frames>
+			<ns0:Button parentKey="BuyoutButton" mixin="AuctionHouseBuyoutButtonMixin" inherits="UIPanelButtonTemplate, ButtonWithDisableTooltipTemplate" text="AUCTION_HOUSE_BUYOUT_BUTTON">
+				<ns0:Size x="110" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+	</ns0:Frame>
+
+	
+=== AuctionHouseCategoriesListTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseCategoriesList.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseCategoriesListTemplate" mixin="AuctionHouseCategoriesListMixin" virtual="true">
+		<ns0:Size x="168" y="438" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate" />
+
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="3" y="-6" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-25" y="2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="6" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="6" y="4" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" atlas="auctionhouse-background-categories" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+			<ns0:Scripts>
+				<ns0:OnLoad method="OnLoad" />
+				<ns0:OnShow method="OnShow" />
+			</ns0:Scripts>
+	</ns0:Frame>
+=== AuctionHouseCommoditiesBuyFrameTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseCommoditiesBuyFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseCommoditiesBuyFrameTemplate" mixin="AuctionHouseCommoditiesBuyFrameMixin" virtual="true">
+		<ns0:Frames>
+			<ns0:Button parentKey="BackButton" mixin="AuctionHouseCommoditiesBackButtonMixin" inherits="UIPanelButtonTemplate" text="AUCTION_HOUSE_BACK_BUTTON">
+				<ns0:Size x="110" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="11" y="-9" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame parentKey="BuyDisplay" inherits="AuctionHouseCommoditiesBuyDisplayTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.BackButton" relativePoint="BOTTOM" x="0" y="-10" />
+					<ns0:Anchor point="LEFT" />
+					<ns0:Anchor point="BOTTOM" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="ItemList" inherits="AuctionHouseCommoditiesBuyListTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BuyDisplay" relativePoint="TOPRIGHT" x="1" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BuyDisplay" relativePoint="BOTTOMRIGHT" x="2" y="0" />
+					<ns0:Anchor point="RIGHT" x="-4" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="scrollbarYOffsetClassic" value="-17" type="number" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== AuctionHouseFavoritesSearchButtonTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseFavoritesSearchButtonTemplate" mixin="AuctionHouseFavoritesSearchButtonMixin" inherits="SquareIconButtonTemplate" motionScriptsWhileDisabled="true" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
+=== AuctionHouseFilterButtonTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml
+<ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseFilterButtonTemplate" mixin="AuctionHouseFilterButtonMixin" inherits="WowStyle1FilterDropdownTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:Button parentKey="ClearFiltersButton">
+				<ns0:Size x="23" y="23" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeKey="$parent" relativePoint="TOPRIGHT" x="-3" y="0" />
+				</ns0:Anchors>
+				<ns0:NormalTexture atlas="auctionhouse-ui-filter-redx">
+					<ns0:Size x="23" y="23" />
+				</ns0:NormalTexture>
+				<ns0:HighlightTexture atlas="auctionhouse-ui-filter-redx" alphaMode="ADD" alpha="0.4">
+					<ns0:Size x="23" y="23" />
+				</ns0:HighlightTexture>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:DropdownButton>
+
+	
+=== AuctionHouseFrame ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseFrame" toplevel="true" enableMouse="true" parent="UIParent" mixin="AuctionHouseFrameMixin" inherits="PortraitFrameTemplate" hidden="true">
+		<ns0:Size x="800" y="538" />
+		<ns0:Anchors>
+			<ns0:Anchor point="CENTER" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			
+			<ns0:Frame parentKey="MoneyFrameInset" inherits="InsetFrameTemplate" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="2" y="27" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMLEFT" x="167" y="3" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="MoneyFrameBorder" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="158" y="19" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="5" y="6" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="MoneyFrame" inherits="MoneyDisplayFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" x="-6" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture file="Interface\FrameGeneral\UI-Frame">
+							<ns0:Size x="13" y="23" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="-3" y="2" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.8984375" right="1" top="0.015625" bottom="0.1953125" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			
+
+			
+			<ns0:Button name="$parentBuyTab" parentKey="BuyTab" inherits="AuctionHouseFrameDisplayModeTabTemplate" text="AUCTION_HOUSE_BUY_TAB">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="displayMode" value="AuctionHouseFrameDisplayMode.Buy" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="20" y="-28" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Button name="$parentSellTab" parentKey="SellTab" inherits="AuctionHouseFrameDisplayModeTabTemplate" text="AUCTION_HOUSE_SELL_TAB">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="displayMode" value="AuctionHouseFrameDisplayMode.ItemSell" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.BuyTab" relativePoint="RIGHT" x="-15" y="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Button name="$parentAuctionsTab" parentKey="AuctionsTab" inherits="AuctionHouseFrameDisplayModeTabTemplate" text="AUCTION_HOUSE_AUCTIONS_SUB_TAB">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="displayMode" value="AuctionHouseFrameDisplayMode.Auctions" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.SellTab" relativePoint="RIGHT" x="-15" y="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+			
+
+			
+			<ns0:Frame parentKey="SearchBar" inherits="AuctionHouseSearchBarTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-12" y="-29" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="CategoriesList" inherits="AuctionHouseCategoriesListTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" x="4" y="0" />
+					<ns0:Anchor point="TOP" relativeKey="$parent.SearchBar" relativePoint="BOTTOM" x="0" y="-4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="BrowseResultsFrame" inherits="AuctionHouseBrowseResultsFrameTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.CategoriesList" relativePoint="TOPRIGHT" x="0" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.CategoriesList" relativePoint="BOTTOMRIGHT" x="8" y="0" />
+					<ns0:Anchor point="RIGHT" x="-23" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="WoWTokenResults" inherits="BrowseWowTokenResultsTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.CategoriesList" relativePoint="TOPRIGHT" x="0" y="-20" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.CategoriesList" relativePoint="BOTTOMRIGHT" x="8" y="0" />
+					<ns0:Anchor point="RIGHT" x="-27" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			
+
+			
+			<ns0:Frame parentKey="CommoditiesBuyFrame" inherits="AuctionHouseCommoditiesBuyFrameTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.CategoriesList" relativePoint="BOTTOMRIGHT" x="0" y="0" />
+					<ns0:Anchor point="TOP" relativeKey="$parent.SearchBar" relativePoint="BOTTOM" x="0" y="0" />
+					<ns0:Anchor point="RIGHT" x="-1" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="ItemBuyFrame" inherits="AuctionHouseItemBuyFrameTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.CategoriesList" relativePoint="RIGHT" x="0" y="0" />
+					<ns0:Anchor point="RIGHT" x="-1" y="0" />
+					<ns0:Anchor point="TOP" relativeKey="$parent.SearchBar" relativePoint="BOTTOM" x="0" y="0" />
+					<ns0:Anchor point="BOTTOM" x="0" y="5" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			
+
+			
+			<ns0:Frame parentKey="ItemSellFrame" inherits="AuctionHouseItemSellFrameTemplate" hidden="true">
+				<ns0:Size x="363" y="0" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="-69" />
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.MoneyFrameBorder" relativePoint="TOP" x="0" y="2" />
+					<ns0:Anchor point="LEFT" x="4" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="ItemSellList" inherits="AuctionHouseItemListTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-sell-right" type="string" />
+					<ns0:KeyValue key="textureWidthClassic" value="399" type="number" />
+					<ns0:KeyValue key="textureHeightClassic" value="419" type="number" />
+					<ns0:KeyValue key="refreshFrameXOffset" value="-4" type="number" />
+					<ns0:KeyValue key="refreshFrameYOffset" value="30" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ItemSellFrame" relativePoint="TOPRIGHT" x="1" y="0" />
+					<ns0:Anchor point="RIGHT" x="-5" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ItemSellFrame" relativePoint="BOTTOMRIGHT" x="1" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="CommoditiesSellFrame" inherits="AuctionHouseCommoditiesSellFrameTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ItemSellFrame" relativePoint="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ItemSellFrame" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="CommoditiesSellList" inherits="AuctionHouseCommoditiesSellListTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ItemSellList" relativePoint="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ItemSellList" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="WoWTokenSellFrame" inherits="WoWTokenSellFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ItemSellFrame" relativePoint="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ItemSellFrame" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			
+
+			
+			<ns0:Frame name="$parentAuctionsFrame" parentKey="AuctionsFrame" inherits="AuctionHouseAuctionsFrameTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" x="5" y="0" />
+					<ns0:Anchor point="RIGHT" />
+					<ns0:Anchor point="TOP" x="0" y="-42" />
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.MoneyFrameBorder" relativePoint="TOP" x="0" y="2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			
+
+			
+			<ns0:Button parentKey="DialogOverlay" frameLevel="1000" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="0" y="-22" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:Frame parentKey="BuyDialog" inherits="AuctionHouseBuyDialogTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" x="0" y="50" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			
+
+			
+			<ns0:Frame parentKey="DummyMoneyDisplayFrame" inherits="MoneyDisplayFrameTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="useAuctionHouseCopperValue" value="true" type="boolean" />
+					<ns0:KeyValue key="useAuctionHouseIcons" value="true" type="boolean" />
+					<ns0:KeyValue key="resizeToFit" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== AuctionHouseFrameDisplayModeTabTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseTab.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseFrameDisplayModeTabTemplate" mixin="AuctionHouseFrameDisplayModeTabMixin" inherits="AuctionHouseFrameTabTemplate" virtual="true">
+		
+		<ns0:Scripts>
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>
+=== AuctionHouseFrameMixin:SetDisplayMode ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua
+function AuctionHouseFrameMixin:SetDisplayMode(displayMode)
+	-- If we have an active post item, show that display.
+	if displayMode == AuctionHouseFrameDisplayMode.ItemSell or
+		displayMode == AuctionHouseFrameDisplayMode.CommoditiesSell or
+		displayMode == AuctionHouseFrameDisplayMode.WoWTokenSell then
+
+		if self.ItemSellFrame:GetItem() then
+			displayMode = AuctionHouseFrameDisplayMode.ItemSell;
+		elseif self.CommoditiesSellFrame:GetItem() then
+			displayMode = AuctionHouseFrameDisplayMode.CommoditiesSell;
+		elseif self.WoWTokenSellFrame:GetItem() then
+			displayMode = AuctionHouseFrameDisplayMode.WoWTokenSell;
+		end
+	elseif displayMode == AuctionHouseFrameDisplayMode.Buy then
+		if self:GetCategoriesList():IsWoWTokenCategorySelected() then
+			displayMode = AuctionHouseFrameDisplayMode.WoWTokenBuy;
+		end
+	end
+
+	if self.displayMode == displayMode then
+		return;
+	end
+
+	self.displayMode = displayMode;
+
+	local subframesToUpdate = {};
+	for displayModeName, mode in pairs(AuctionHouseFrameDisplayMode) do
+		for j, subframe in ipairs(mode) do
+			subframesToUpdate[subframe] = subframesToUpdate[subframe] or mode == displayMode;
+		end
+	end
+
+	for subframe, shouldShow in pairs(subframesToUpdate) do
+		if not shouldShow then
+			self[subframe]:Hide();
+		end
+	end
+
+	for i = 1, #displayMode do
+		local subFrame = displayMode[i];
+		self[subFrame]:Show();
+	end
+
+	local tab = self.tabsForDisplayMode[displayMode];
+	if tab then
+		PanelTemplates_SetTab(self, tab);
+		self:UpdateTitle();
+	end
+
+	for i, dialogName in ipairs(AuctionHouseFrameDialogs) do
+		self[dialogName]:Hide();
+	end
+
+	for i, popup in ipairs(AuctionHouseFramePopups) do
+		StaticPopup_Hide(popup);
+	end
+end
+=== AuctionHouseFrameTabTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseTab.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseFrameTabTemplate" inherits="PanelTabButtonTemplate" mixin="AuctionHouseFrameTabMixin" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnShow method="OnShow" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
+=== AuctionHouseItemBuyFrameTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseItemBuyFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseItemBuyFrameTemplate" mixin="AuctionHouseItemBuyFrameMixin" virtual="true">
+		<ns0:Size x="600" y="440" />
+		<ns0:Frames>
+			<ns0:Button parentKey="BackButton" mixin="AuctionHouseCommoditiesBackButtonMixin" inherits="UIPanelButtonTemplate" text="AUCTION_HOUSE_BACK_BUTTON">
+				<ns0:Size x="110" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="11" y="-9" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button parentKey="ItemDisplay" inherits="AuctionHouseItemDisplayTemplate" mixin="AuctionHouseItemBuyItemDisplayMixin">
+				<ns0:Size x="622" y="86" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-buy-noncommodities-header" type="string" />
+					<ns0:KeyValue key="itemButtonXOffset" value="22" type="number" />
+					<ns0:KeyValue key="itemButtonYOffset" value="-2" type="number" />
+					<ns0:KeyValue key="backgroundTextureClassic" value="Interface\QuestFrame\UI-TextBackground-BackdropBackground" type="string" />
+					<ns0:KeyValue key="textureWidthClassic" value="617" type="number" />
+					<ns0:KeyValue key="textureHeightClassic" value="82" type="number" />
+					<ns0:KeyValue key="textureXOffsetClassic" value="3" type="number" />
+					<ns0:KeyValue key="textureYOffsetClassic" value="-2" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.BackButton" relativePoint="BOTTOM" x="0" y="-10" />
+					<ns0:Anchor point="LEFT" />
+				</ns0:Anchors>
+			</ns0:Button>
+			
+			<ns0:Frame parentKey="BuyoutFrame" inherits="AuctionHouseBuyoutFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="BidFrame" inherits="AuctionHouseBidFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.BuyoutFrame" relativePoint="LEFT" x="-60" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="ItemList" inherits="AuctionHouseItemListTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-buy-noncommodities-market" type="string" />
+					<ns0:KeyValue key="textureWidthClassic" value="595" type="number" />
+					<ns0:KeyValue key="textureHeightClassic" value="278" type="number" />
+					<ns0:KeyValue key="refreshFrameXOffset" value="-4" type="number" />
+					<ns0:KeyValue key="refreshFrameYOffset" value="132" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.ItemDisplay" relativePoint="BOTTOM" x="0" y="-14" />
+					<ns0:Anchor point="LEFT" />
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.BuyoutFrame" relativePoint="TOP" />
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.BuyoutFrame" relativePoint="RIGHT" x="-4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== AuctionHouseItemListTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseItemList.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseItemListTemplate" mixin="AuctionHouseItemListMixin" inherits="AuctionHouseBackgroundTemplate" virtual="true">
+		<ns0:KeyValues>
+			
+
+			<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+			<ns0:KeyValue key="backgroundYOffset" value="-19" type="number" />
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Frame parentKey="RefreshFrame" inherits="AuctionHouseRefreshFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="HeaderContainer" inherits="AuctionHouseItemListHeadersTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-1" />
+					<ns0:Anchor point="TOPRIGHT" x="-26" y="-1" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.HeaderContainer" relativePoint="BOTTOMLEFT" x="0" y="-6" />
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.HeaderContainer" relativePoint="RIGHT" />
+					<ns0:Anchor point="BOTTOM" x="0" y="3" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="9" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="9" y="4" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+			<ns0:Frame parentKey="LoadingSpinner" inherits="SpinnerTemplate" hidden="true">
+				<ns0:Size x="90" y="90" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" x="-12" y="-15" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString parentKey="SearchingText" inherits="GameFontNormalHuge4" text="SEARCHING">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativePoint="TOP" x="0" y="10" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString parentKey="ResultsText" inherits="GameFontNormal" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.ScrollBox" relativePoint="TOP" x="0" y="-45" />
+						<ns0:Anchor point="LEFT" x="45" />
+						<ns0:Anchor point="RIGHT" x="-67" />
+					</ns0:Anchors>
+					<ns0:Color color="NORMAL_FONT_COLOR" />
+					<ns0:Shadow>
+						<ns0:Offset>
+							<ns0:AbsDimension x="1" y="-1" />
+						</ns0:Offset>
+						<ns0:Color r="0" g="0" b="0" />
+					</ns0:Shadow>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnUpdate method="OnUpdate" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== AuctionHouseSearchBarTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseSearchBarTemplate" mixin="AuctionHouseSearchBarMixin" virtual="true">
+		<ns0:Size x="618" y="40" />
+		<ns0:Frames>
+			<ns0:Button parentKey="FavoritesSearchButton" inherits="AuctionHouseFavoritesSearchButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" x="0" y="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:EditBox parentKey="SearchBox" inherits="AuctionHouseSearchBoxTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.FavoritesSearchButton" relativePoint="RIGHT" x="9" y="0" />
+				</ns0:Anchors>
+			</ns0:EditBox>
+			<ns0:Button parentKey="SearchButton" inherits="AuctionHouseSearchButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent" relativePoint="RIGHT" x="0" y="0" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:DropdownButton parentKey="FilterButton" inherits="AuctionHouseFilterButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.SearchButton" relativePoint="LEFT" x="-10" y="0" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== AuctionHouseSearchBoxTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseSearchBoxTemplate" autoFocus="false" historyLines="1" bytes="64" mixin="AuctionHouseSearchBoxMixin" inherits="SearchBoxTemplate" virtual="true">
+		<ns0:Size x="241" y="22" />
+		<ns0:Scripts>
+			<ns0:OnEnterPressed method="OnEnterPressed" />
+		</ns0:Scripts>
+	</ns0:EditBox>
+	
+	
+=== AuctionHouseSearchButtonTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseSearchButtonTemplate" text="AUCTION_HOUSE_SEARCH_BUTTON" mixin="AuctionHouseSearchButtonMixin" inherits="UIPanelButtonTemplate" virtual="true">
+		<ns0:Size x="132" y="22" />
+		<ns0:Scripts>
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>	
+
+	
+=== AuctionHouseSellFrameTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseSellFrameTemplate" inherits="VerticalLayoutFrame, AuctionHouseBackgroundTemplate" mixin="AuctionHouseSellFrameMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="topPadding" value="12" type="number" />
+			<ns0:KeyValue key="bottomPadding" value="120" type="number" />
+			<ns0:KeyValue key="leftPadding" value="11" type="number" />
+			<ns0:KeyValue key="rightPadding" value="10" type="number" />
+			
+			<ns0:KeyValue key="spacing" value="15" type="number" />
+			<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-sell-left" type="string" />
+			<ns0:KeyValue key="backgroundTextureClassic" value="Interface\QuestFrame\UI-TextBackground-BackdropBackground" type="string" />
+			<ns0:KeyValue key="textureWidthClassic" value="357" type="number" />
+			<ns0:KeyValue key="textureHeightClassic" value="438" type="number" />
+			<ns0:KeyValue key="textureXOffsetClassic" value="3" type="number" />
+			<ns0:KeyValue key="textureYOffsetClassic" value="-2" type="number" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="CreateAuctionTabLeft" atlas="auctionhouse-selltab-left" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="42" y="-3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:FontString parentKey="CreateAuctionLabel" inherits="GameFontNormalSmall" justifyH="LEFT" text="CREATE_AUCTION">
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.CreateAuctionTabLeft" relativePoint="RIGHT" x="12" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture parentKey="CreateAuctionTabMiddle" atlas="auctionhouse-selltab-middle">
+					<ns0:Size y="23" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.CreateAuctionTabLeft" relativePoint="TOPRIGHT" x="0" y="0" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.CreateAuctionLabel" relativePoint="RIGHT" x="12" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
+				<ns0:Texture parentKey="CreateAuctionTabRight" atlas="auctionhouse-selltab-right" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.CreateAuctionTabMiddle" relativePoint="TOPRIGHT" />
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.CreateAuctionTabMiddle" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button parentKey="Overlay" inherits="AuctionHouseSellFrameOverlayTemplate" setAllPoints="true" />
+			<ns0:Button parentKey="ItemDisplay" inherits="AuctionHouseInteractableItemDisplayTemplate" mixin="AuctionHouseSellFrameItemDisplayMixin" frameLevel="350">
+				<ns0:Size x="342" y="72" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutIndex" value="10" type="number" />
+					<ns0:KeyValue key="bottomPadding" value="8" type="number" />
+				</ns0:KeyValues>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture atlas="auctionhouse-itemheaderframe" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame parentKey="QuantityInput" inherits="AuctionHouseAlignedQuantityInputFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutIndex" value="20" type="number" />
+					<ns0:KeyValue key="labelText" value="AUCTION_HOUSE_QUANTITY_LABEL" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame parentKey="PriceInput" inherits="AuctionHouseAlignedPriceInputFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutIndex" value="30" type="number" />
+					<ns0:KeyValue key="labelText" value="AUCTION_HOUSE_UNIT_PRICE_LABEL" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Duration" inherits="AuctionHouseAlignedDurationTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutIndex" value="40" type="number" />
+					<ns0:KeyValue key="labelText" value="AUCTION_HOUSE_DURATION_LABEL" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Deposit" inherits="AuctionHouseAlignedPriceDisplayTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutIndex" value="50" type="number" />
+					<ns0:KeyValue key="labelText" value="AUCTION_HOUSE_DEPOSIT_LABEL" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame parentKey="TotalPrice" inherits="AuctionHouseAlignedPriceDisplayTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutIndex" value="60" type="number" />
+					<ns0:KeyValue key="labelText" value="AUCTION_HOUSE_TOTAL_PRICE_LABEL" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Button parentKey="PostButton" motionScriptsWhileDisabled="true" mixin="AuctionHouseSellFramePostButtonMixin" inherits="UIPanelButtonTemplate" text="AUCTION_HOUSE_POST_BUTTON" frameLevel="350">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutIndex" value="70" type="number" />
+					<ns0:KeyValue key="leftPadding" value="74" type="number" />
+				</ns0:KeyValues>
+				<ns0:Size x="194" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent" relativePoint="RIGHT" x="12" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === BackdropTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Backdrop.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BackdropTemplate" mixin="BackdropTemplateMixin" virtual="true">
@@ -4818,6 +5751,9 @@ end
 {Name="GetRealmName",Returns={1={Name="realmName",Nilable=false,Type="cstring"}},Type="Function"}
 === GetRegions ===
 {Arguments={},Name="GetRegions",Returns={1={Name="regions",Nilable=false,StrideIndex=1,Type="SimpleRegion"}},SecretReturnsForAspect={1=Enum.SecretAspect.Hierarchy},Type="Function"}
+=== GetScale ===
+-- API documentation
+{Arguments={},Name="GetScale",Returns={1={Name="scale",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Scale},Type="Function"}
 === GetServerTime ===
 {Name="GetServerTime",Returns={1={Name="time",Nilable=false,Type="number"}},Type="Function"}
 === GetStringFromModifiers ===
@@ -16987,6 +17923,8 @@ end
 === SetRotation ===
 -- API documentation
 {Arguments={1={Name="radians",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="normalizedRotationPoint",Nilable=true,Type="vector2"}},Name="SetRotation",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Rotation},Type="Function"}
+=== SetScale ===
+{Arguments={1={Name="scale",Nilable=false,Type="number"}},IsProtectedFunction=true,Name="SetScale",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Scale},Type="Function"}
 === SetText ===
 {Arguments={1={Name="text",Nilable=false,Type="cstring"},2={Default=false,Name="ignoreMarkup",Nilable=false,Type="bool"}},Name="SetText",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
 === Settings ===

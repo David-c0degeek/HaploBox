@@ -542,3 +542,99 @@ test("the collections journal is protected: nothing of ours on it or its pages i
 	eq(journal.Bg.alpha + MountJournal.MountButton.Middle.alpha, 0, "both skinned once combat ends")
 	CollectionsJournal, MountJournal, W.addonsLoaded = nil, nil, nil
 end)
+
+-- the auction house window, with its scale read as the game reads it
+local function auctionHouse()
+	local f = panel("AuctionHouseFrame")
+	f.GetScale = function(self) return self.scale or 1 end
+	f.SearchBar = CreateFrame("Frame")
+	f.SearchBar.SearchButton = panelButton()
+	f.ItemSellFrame = CreateFrame("Frame")
+	f.ItemSellFrame.PostButton = panelButton()
+	return f
+end
+
+test("the auction house joins the trade group when its addon loads; no other auction window: skinned", function()
+	on({ windowLookTrade = true })
+	local f = auctionHouse()
+	eq(f.Bg.alpha, 1, "not loaded: untouched")
+	W.addonsLoaded = { Blizzard_AuctionHouseUI = true }
+	fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+	eq(f.Bg.alpha + f.SearchBar.SearchButton.Middle.alpha + f.ItemSellFrame.PostButton.Middle.alpha, 0,
+		"the window, its search button and a nested sell button")
+	f:SetScale(1)
+	eq(f.Bg.alpha, 0, "the same scale again: still ours")
+	HB.SetOption("windowLookTrade", false)
+	eq(f.Bg.alpha + f.SearchBar.SearchButton.Middle.alpha, 2, "group off: back at once")
+	AuctionHouseFrame, W.addonsLoaded = nil, nil
+end)
+
+test("the auction house parked off screen by another addon's window keeps the game's look until it shows again", function()
+	on({ windowLookTrade = true })
+	local f = auctionHouse()
+	f:SetScale(0.001)
+	W.addonsLoaded = { Blizzard_AuctionHouseUI = true }
+	fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+	HB.Notify("StyleChanged")
+	eq(f.Bg.alpha, 1, "loaded while parked: the game's look")
+	eq(made[f], nil, "nothing of ours on it")
+	f:SetScale(1)
+	eq(f.Bg.alpha + f.SearchBar.SearchButton.Middle.alpha, 0, "shown again: ours")
+	f:SetScale(0.001)
+	eq(f.Bg.alpha + f.SearchBar.SearchButton.Middle.alpha, 2, "parked while shown: back in the game's look")
+	HB.Notify("StyleChanged")
+	eq(f.Bg.alpha, 1, "a style change does not paint it while parked")
+	f:SetScale(0.001)
+	eq(f.Bg.alpha, 1, "parked again: nothing changes")
+	HB.SetOption("windowLookTrade", false)
+	f:SetScale(1)
+	eq(f.Bg.alpha, 1, "shown with the group off: the game's look")
+	HB.SetOption("windowLookTrade", true)
+	eq(f.Bg.alpha, 0, "group on while shown: ours")
+	AuctionHouseFrame, W.addonsLoaded = nil, nil
+end)
+
+test("the auction house with an unreadable scale is not painted", function()
+	on({ windowLookTrade = true })
+	local f = auctionHouse()
+	f.GetScale = function() error("no scale") end
+	W.addonsLoaded = { Blizzard_AuctionHouseUI = true }
+	fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+	eq(f.Bg.alpha, 1, "unknown: the game's look")
+	f.GetScale = function(self) return self.scale or 1 end
+	f:SetScale(1)
+	eq(f.Bg.alpha, 0, "readable and shown: ours")
+	f.GetScale = function() error("no scale") end
+	f:SetScale(0.001)
+	eq(f.Bg.alpha + f.SearchBar.SearchButton.Middle.alpha, 2, "skinned, then unreadable: back in the game's look")
+	f.GetScale = function(self) return self.scale or 1 end
+	f:SetScale(1)
+	eq(f.Bg.alpha, 0, "readable and shown again: ours")
+	f.GetScale = function() error("no scale") end
+	HB.Notify("StyleChanged")
+	eq(f.Bg.alpha + f.SearchBar.SearchButton.Middle.alpha, 2, "a style change that cannot read the scale: the game's look")
+	f.GetScale = function(self) return self.scale or 1 end
+	f:SetScale(1)
+	eq(f.Bg.alpha + f.SearchBar.SearchButton.Middle.alpha, 0, "readable and shown after that: ours")
+	f:SetScale(0.001)
+	HB.Notify("StyleChanged")
+	f:SetScale(1)
+	eq(f.Bg.alpha, 0, "parked, a style change, shown again: ours")
+	AuctionHouseFrame, W.addonsLoaded = nil, nil
+end)
+
+test("the auction house loaded in combat waits for the end of combat, also when it shows again in combat", function()
+	on({ windowLookTrade = true })
+	local f = auctionHouse()
+	f:SetScale(0.001)
+	W.addonsLoaded = { Blizzard_AuctionHouseUI = true }
+	W.combat = true
+	fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+	eq(f.Bg.alpha, 1, "loaded in combat: untouched")
+	f:SetScale(1)
+	eq(f.Bg.alpha, 1, "shown in combat while the load waits: untouched")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.Bg.alpha, 0, "combat over: ours")
+	AuctionHouseFrame, W.addonsLoaded = nil, nil
+end)

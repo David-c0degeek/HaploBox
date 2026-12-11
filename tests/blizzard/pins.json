@@ -252,6 +252,126 @@
    ],
    "hash": "c9caeacb8d46"
   },
+  "AuctionHouseAlignedDurationTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml"
+   ],
+   "hash": "64552b3f321c"
+  },
+  "AuctionHouseAlignedQuantityInputFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml"
+   ],
+   "hash": "49a4f99946f2"
+  },
+  "AuctionHouseAuctionsFrameTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseAuctionsFrame.xml"
+   ],
+   "hash": "af3d3dfce50c"
+  },
+  "AuctionHouseAuctionsFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseAuctionsFrame.xml"
+   ],
+   "hash": "08c76bcd2b5b"
+  },
+  "AuctionHouseBidFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSharedTemplates.xml"
+   ],
+   "hash": "c94240cefc1a"
+  },
+  "AuctionHouseBuyoutFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSharedTemplates.xml"
+   ],
+   "hash": "1ceaacfad816"
+  },
+  "AuctionHouseCategoriesListTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseCategoriesList.xml"
+   ],
+   "hash": "c1cbe07f9ced"
+  },
+  "AuctionHouseCommoditiesBuyFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseCommoditiesBuyFrame.xml"
+   ],
+   "hash": "f3c7f8ce7b60"
+  },
+  "AuctionHouseFavoritesSearchButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml"
+   ],
+   "hash": "a51b6ebf9d52"
+  },
+  "AuctionHouseFilterButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml"
+   ],
+   "hash": "d94a11c4cdea"
+  },
+  "AuctionHouseFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml"
+   ],
+   "hash": "c0239a5e001d"
+  },
+  "AuctionHouseFrameDisplayModeTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseTab.xml"
+   ],
+   "hash": "a853ce8ea139"
+  },
+  "AuctionHouseFrameMixin:SetDisplayMode": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua"
+   ],
+   "hash": "0344b751a073"
+  },
+  "AuctionHouseFrameTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseTab.xml"
+   ],
+   "hash": "187df15752ab"
+  },
+  "AuctionHouseItemBuyFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseItemBuyFrame.xml"
+   ],
+   "hash": "79f09f6132e2"
+  },
+  "AuctionHouseItemListTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseItemList.xml"
+   ],
+   "hash": "a82ee6386e38"
+  },
+  "AuctionHouseSearchBarTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml"
+   ],
+   "hash": "0778f80d8899"
+  },
+  "AuctionHouseSearchBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml"
+   ],
+   "hash": "2d43b8ec63fc"
+  },
+  "AuctionHouseSearchButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml"
+   ],
+   "hash": "b956a7ba3a75"
+  },
+  "AuctionHouseSellFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml"
+   ],
+   "hash": "3149c34c35c2"
+  },
   "BackdropTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Backdrop.xml"
@@ -1879,6 +1999,12 @@
    ],
    "hash": "94b8da1582dc"
   },
+  "GetScale": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "875cf2bbcbda"
+  },
   "GetServerTime": {
    "files": [
     "API documentation"
@@ -3201,6 +3327,12 @@
     "API documentation"
    ],
    "hash": "46bcdf1edde6"
+  },
+  "SetScale": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "41830897aefe"
   },
   "SetText": {
    "files": [
