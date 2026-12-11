@@ -128,6 +128,13 @@ local SYSTEM = {
 	LootFrame = { art = { "NineSlice", "Bg" }, title = TITLE, close = "ClosePanelButton", scrollbars = { "ScrollBar" } },
 	-- the help window: no inset; its browser stays
 	HelpFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton" },
+	-- the settings (key bindings too): its title sits on the edge frame, so the edge's pieces are
+	-- faded one by one; the inner divider and the category and setting rows stay
+	SettingsPanel = { art = { "NineSlice.TopLeftCorner", "NineSlice.TopRightCorner", "NineSlice.BottomLeftCorner", "NineSlice.BottomRightCorner",
+		"NineSlice.TopEdge", "NineSlice.BottomEdge", "NineSlice.LeftEdge", "NineSlice.RightEdge", "Bg" },
+		title = "NineSlice.Text", close = "ClosePanelButton", minitabs = { "GameTab", "AddOnsTab" },
+		buttons = { "CloseButton", "ApplyButton", "Container.SettingsList.Header.DefaultsButton" }, searchboxes = { "SearchBox" },
+		scrollbars = { "CategoryList.ScrollBar", "Container.SettingsList.ScrollBar" } },
 }
 -- blizzard: window-look
 local CHARACTER = {
@@ -245,7 +252,7 @@ local GROUPS = {
 	system = { setting = "windowLookSystem", windows = {
 		DressUpFrame = { spec = SYSTEM.DressUpFrame }, AddonList = { spec = SYSTEM.AddonList },
 		GameMenuFrame = { spec = SYSTEM.GameMenuFrame }, LootFrame = { spec = SYSTEM.LootFrame },
-		HelpFrame = { spec = SYSTEM.HelpFrame },
+		HelpFrame = { spec = SYSTEM.HelpFrame }, SettingsPanel = { spec = SYSTEM.SettingsPanel },
 		MacroFrame = { spec = SYSTEM.MacroFrame, addon = "Blizzard_MacroUI" },
 		TimeManagerFrame = { spec = SYSTEM.TimeManagerFrame, addon = "Blizzard_TimeManager" },
 		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
@@ -285,7 +292,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
 				help = "The friends list, the guild and communities window, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
-				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the click-binding window, the loot window and the help window." },
+				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
 				help = "The class trainer, the profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookCharacter", "toggle", "Window look: inspect and item windows",

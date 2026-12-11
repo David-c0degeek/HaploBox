@@ -907,3 +907,47 @@ test("square icon buttons in our look with their icon kept, lit under the mouse"
 	WS.Remove(f)
 	eq(f.Menu.states.normal.alpha, 1, "put back")
 end)
+
+-- a MinimalTabTemplate tab: three pieces; the game swaps their atlases and answers IsSelected
+local function minimalTab(selected)
+	local t = CreateFrame("Button")
+	t.Left, t.Middle, t.Right = texture(), texture(), texture()
+	t.selected = selected
+	t.IsSelected = function(self) return self.selected end
+	t.HasAnySecretAspect = function() return false end
+	return t
+end
+
+test("minimal tabs in our look, lit as the game's IsSelected says; an unreadable answer keeps the last", function()
+	login({})
+	local f = window()
+	f.keysBefore.GameTab, f.keysBefore.AddOnsTab = true, true
+	f.GameTab, f.AddOnsTab = minimalTab(true), minimalTab(false)
+	local game, addons = f.GameTab, f.AddOnsTab
+	WS.Apply(f, { art = SPEC.art, minitabs = { "GameTab", "AddOnsTab" } })
+	local accent = (HB.Style.Color("accent"))
+	eq(game.Left.alpha + game.Middle.alpha + addons.Right.alpha, 0, "faded")
+	eq(edgeOf(game), accent, "the selected one lit")
+	eq(edgeOf(addons) ~= accent, true, "the other not")
+	game.selected, addons.selected = false, true
+	update(game) update(addons)
+	eq(edgeOf(addons), accent, "the new selection lit")
+	eq(edgeOf(game) ~= accent, true, "the old one not")
+	addons.IsSelected = function() error("secret") end
+	update(addons)
+	eq(edgeOf(addons), accent, "unreadable: the last state stands")
+	WS.Remove(f)
+	eq(game.Left.alpha + addons.Middle.alpha, 2, "put back with the window")
+end)
+
+test("a minimal tab missing a piece keeps the game's look", function()
+	login({})
+	local f = window()
+	f.keysBefore.GameTab = true
+	f.GameTab = minimalTab(true)
+	f.GameTab.Middle = nil
+	WS.Apply(f, { art = SPEC.art, minitabs = { "GameTab" } })
+	eq(f.GameTab.Left.alpha, 1, "whole")
+	eq(decoOf[f.GameTab], nil, "nothing of ours on it")
+	eq(f.NineSlice.alpha, 0, "the window still skinned")
+end)

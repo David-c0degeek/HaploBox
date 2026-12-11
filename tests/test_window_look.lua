@@ -829,3 +829,49 @@ test("the loot and help windows join the system group: their own art faded, the 
 	eq(loot.point[1] .. loot.point[4] .. loot.point[5], "TOPLEFT10-20", "its anchor as it was")
 	LootFrame, HelpFrame = nil, nil
 end)
+
+-- the settings window as SettingsFrameTemplate builds it: the edge's eight pieces on a frame
+-- that also holds the title, a Bg frame, minimal tabs
+local NINE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge",
+	"LeftEdge", "RightEdge" }
+local function settings()
+	local f = plain(CreateFrame("Frame", "SettingsPanel"))
+	f.NineSlice = region()
+	for _, k in ipairs(NINE) do f.NineSlice[k] = region() end
+	f.NineSlice.Text = CreateFrame("Frame")
+	f.Bg = region()
+	for _, k in ipairs({ "GameTab", "AddOnsTab" }) do
+		local t = plain(CreateFrame("Button"))
+		t.Left, t.Middle, t.Right = region(), region(), region()
+		t.IsSelected = function() return k == "GameTab" end
+		f[k] = t
+	end
+	SettingsPanel = f
+	return f
+end
+local function nineAlpha(f)
+	local sum = 0
+	for _, k in ipairs(NINE) do sum = sum + f.NineSlice[k].alpha end
+	return sum
+end
+
+test("the settings window joins the system group: its edge pieces faded, the title on the edge frame kept", function()
+	local f = settings()
+	on({ windowLookSystem = true })
+	eq(nineAlpha(f) + f.Bg.alpha, 0, "the eight edge pieces and the background")
+	eq(f.NineSlice.alpha, 1, "the edge frame itself stays: it holds the title")
+	eq(f.NineSlice.Text:IsShown(), true, "the title shown")
+	eq(f.GameTab.Middle.alpha + f.AddOnsTab.Left.alpha, 0, "its tabs")
+	HB.SetOption("windowLookSystem", false)
+	eq(nineAlpha(f) + f.Bg.alpha + f.GameTab.Middle.alpha, 10, "off: back at once")
+	SettingsPanel = nil
+end)
+
+test("a settings window missing an edge piece keeps the game's look whole", function()
+	local f = settings()
+	f.NineSlice.RightEdge = nil
+	on({ windowLookSystem = true })
+	eq(f.NineSlice.TopEdge.alpha + f.Bg.alpha, 2, "nothing faded")
+	eq(made[f], nil, "nothing of ours on it")
+	SettingsPanel = nil
+end)

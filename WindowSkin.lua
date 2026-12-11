@@ -61,7 +61,7 @@ end
 
 -- spec fields that list controls of one kind, each a key path or a global name
 local FIELDS = { buttons = "button", dropdowns = "dropdown", sidetabs = "sidetab", righttabs = "righttab",
-	searchboxes = "field", squares = "square" }
+	searchboxes = "field", squares = "square", minitabs = "minitab" }
 
 -- the controls a spec names that are there: { { control, kind } }
 local function controlsOf(frame, spec)
@@ -348,6 +348,14 @@ local KINDS = {
 		local shown = left and HB.Readable(HB.Call(left.IsShown, left), "boolean")
 		if shown == nil then return nil end
 		return not shown
+	end },
+	-- a minimal tab (MinimalTabTemplate): its three pieces, whose atlases the game swaps when
+	-- it is selected; selected as the game's own IsSelected says, nil unreadable
+	minitab = { bg = "bg", edge = "unknown", hover = "edge", selectedBg = "footer", art = function(ctl)
+		local art = {}
+		return pieces(ctl, { "Left", "Middle", "Right" }, art) and art or nil
+	end, selected = function(ctl)
+		return HB.Readable(HB.Call(ctl.IsSelected, ctl), "boolean")
 	end },
 	-- a minimal scroll bar's track and its thumb
 	track = { bg = "footer", edge = "footer", art = spanArt },

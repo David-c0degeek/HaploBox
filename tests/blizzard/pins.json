@@ -2509,6 +2509,12 @@
    ],
    "hash": "bb67c5055423"
   },
+  "MinimalTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Tabs/MinimalTab.xml"
+   ],
+   "hash": "b77b4d589aa6"
+  },
   "Minimap": {
    "files": [
     "Interface/AddOns/Blizzard_Minimap/Mainline/Minimap.xml"
@@ -2612,6 +2618,12 @@
     "Interface/AddOns/Blizzard_FrameXMLUtil/Camelot/NameUtil.lua"
    ],
    "hash": "672db7f08ca8"
+  },
+  "NineSliceLayouts": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/NineSliceLayouts.lua"
+   ],
+   "hash": "10453b330ecd"
   },
   "ObjectiveTrackerFrame": {
    "files": [
@@ -3286,6 +3298,18 @@
    ],
    "hash": "431b03a3c51c"
   },
+  "SelectableButtonMixin:IsSelected": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SelectableButton.lua"
+   ],
+   "hash": "5eeaf4551b32"
+  },
+  "SelectableButtonMixin:SetSelected": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SelectableButton.lua"
+   ],
+   "hash": "7afd7437b938"
+  },
   "SendMailCancelButton": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
@@ -3340,11 +3364,35 @@
    ],
    "hash": "9b0fc857c127"
   },
+  "SettingsCategoryListTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_CategoryList.xml"
+   ],
+   "hash": "0bc821e17811"
+  },
+  "SettingsFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Mainline/Blizzard_SettingsPanelTemplates.xml"
+   ],
+   "hash": "920068229c87"
+  },
+  "SettingsListTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.xml"
+   ],
+   "hash": "b85702401e90"
+  },
   "SettingsPanel": {
    "files": [
     "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.xml"
    ],
    "hash": "35259bad76b6"
+  },
+  "SettingsPanelMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua"
+   ],
+   "hash": "cf718ce7c0c0"
   },
   "SharedButtonSmallTemplate": {
    "files": [
@@ -3778,6 +3826,12 @@
     "Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.xml"
    ],
    "hash": "77e79dc6ce1d"
+  },
+  "UIPanelButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "35915d199a3b"
   },
   "UISpecialFrames": {
    "files": [
@@ -5405,6 +5459,12 @@
     "API documentation"
    ],
    "hash": "49ec08f2eb19"
+  },
+  "method IsSelected": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ce278011067a"
   },
   "method IsShown": {
    "files": [
