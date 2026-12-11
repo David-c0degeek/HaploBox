@@ -101,6 +101,53 @@ test("the quest dialog's scroll bar goes with the group", function()
 	QuestDetailScrollFrame = nil
 end)
 
+local TRADE = { "MailFrame", "OpenMailFrame", "MerchantFrame", "TradeFrame", "PetitionFrame", "GuildRegistrarFrame",
+	"TabardFrame", "ItemTextFrame", "BankFrame", "PetStableFrame" }
+
+test("the trade group: off by default, then every window in our look; parchments kept; live switch", function()
+	for _, name in ipairs(TRADE) do panel(name) end
+	on()
+	eq(MerchantFrame.Bg.alpha, 1, "off by default")
+	HB.SetOption("windowLookTrade", true)
+	for _, name in ipairs(TRADE) do
+		eq(_G[name].NineSlice.alpha, 0, name .. " skinned")
+		eq(made[_G[name]], 1, name .. ": one decoration")
+	end
+	eq(MerchantFrame.Bg.alpha, 0, "the merchant's stone background")
+	eq(PetitionFrame.Bg.alpha, 1, "the charter's parchment kept")
+	eq(GuildRegistrarFrame.Bg.alpha, 1, "the registrar's parchment kept")
+	eq(QuestFrame.Bg.alpha, 0, "the quest group is its own switch")
+	HB.SetOption("windowLookTrade", false)
+	eq(MerchantFrame.Bg.alpha, 1, "off at once")
+	eq(QuestFrame.Bg.alpha, 0, "the quest group stays")
+	for _, name in ipairs(TRADE) do _G[name] = nil end
+end)
+
+test("the bank keeps the game's look while the bags part owns it", function()
+	panel("BankFrame")
+	BankFrame.Background = region()
+	on({ windowLookTrade = true })
+	eq(BankFrame.Bg.alpha, 0, "bags off: skinned")
+	eq(BankFrame.Background.alpha, 0, "its tiled backdrop under ours")
+	HB.SetOption("windowLookTrade", false)
+	local bags = HB.GetModule("bags")
+	local was = bags.enabled
+	bags.enabled = true
+	HB.SetOption("windowLookTrade", true)
+	eq(BankFrame.Bg.alpha, 1, "bags on: the game's look")
+	eq(made[BankFrame], 1, "no new decoration")
+	bags.enabled = was
+	BankFrame = nil
+end)
+
+test("cold login with the bags part on: the bank keeps the game's look", function()
+	panel("BankFrame")
+	login({ modules = { windowlook = true, bags = true }, windowLookTrade = true })
+	eq(HB.GetModule("bags").enabled, true, "bags on")
+	eq(BankFrame.Bg.alpha, 1, "the bank left to the bags part")
+	BankFrame = nil
+end)
+
 test("switched off (the default): every window keeps the game's look", function()
 	login({})
 	eq(HB.GetModule("windowlook").enabled, false, "off")

@@ -4,7 +4,7 @@
 The windows the shared panel spec fits as is, in the HaploBox look: FriendsFrame, CommunitiesFrame (guild and communities; its right-side tabs wait for subject 05), ChannelFrame, RaidParentFrame, MailFrame and OpenMailFrame, MerchantFrame, TradeFrame, PetitionFrame, GuildRegistrarFrame, TabardFrame, ItemTextFrame, DressUpFrame, AddonList, PetStableFrame, BankFrame (only while Bags is off, D002). PVEFrame is not what Forever shows (00.10: the vanilla style group finder, subject 06).
 
 ## Integration analysis
-Seeds (research §1, §3): Bags parks BankFrame while the bag window is on; Supplies anchors a panel to TradeFrame; Vendor works on the merchant without changing the frame; FriendsFrame's Who tab opens the group finder on Forever; CommunitiesFrame's secure add dialogs are left alone, and its guild log is a custom-art window (subject 06). Window shells only: buttons and tabs wait for subject 05.
+Seeds (research §1, §3): Bags parks BankFrame while the bag window is on; Supplies anchors a panel to TradeFrame; Vendor works on the merchant without changing the frame; FriendsFrame's Who tab opens the group finder on Forever; CommunitiesFrame's secure add dialogs are left alone, and its guild log is a custom-art window (subject 06). Controls (buttons, close button, tabs, scroll bars) shipped first under D004, so each group lands with its controls listed.
 
 ## Boxes
 - [ ] **02.1** (agent) Each window in its group with its spec and contracts, CommunitiesFrame included; ItemTextFrame and OpenMailFrame keep their parchment (00.10). Tests per group: skinned once, all or nothing on a missing part, the bank left alone while Bags is on.
@@ -18,3 +18,4 @@ Seeds (research §1, §3): Bags parks BankFrame while the bag window is on; Supp
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-11, 1, 02.1 (first group): the "Merchants, mail, trade and the bank" group (windowLookTrade, off): MailFrame, OpenMailFrame, MerchantFrame, TradeFrame, PetitionFrame and GuildRegistrarFrame (parchment Bg kept), TabardFrame, ItemTextFrame, BankFrame (backdrop and BankPanel edge faded; skipped while the bags part is on), PetStableFrame, each with its buttons, tabs and scroll bars from the Forever source (camelot of mainline; research report in the unit's review). WindowLook: a panel() spec builder and KEEP_BG art shared with the quest popup; a window def may carry skip(). Tests: trade group off by default, on, parchments kept, live switch beside the quest group; the bank while Bags owns it. Contract window-look lists the new globals.

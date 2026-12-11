@@ -225,6 +225,9 @@ AnchorUtil = {}
 === BackdropTemplateMixin ===
 -- Interface/AddOns/Blizzard_SharedXML/Backdrop.lua
 BackdropTemplateMixin = { }
+=== Background ===
+-- Interface/AddOns/Blizzard_Console/Blizzard_Console.xml
+<Frame inherits="DeveloperConsoleBackgroundTemplate" name="Background">
 === BagsBar ===
 -- Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BagsBar" inherits="EditModeBagsSystemTemplate" mixin="BagsBarMixin" parent="UIParent" frameLevel="52" roleset="microMenu">
@@ -402,6 +405,18 @@ function BankFrameMixin:RefreshBagButtons()
 		end
 	end
 end
+=== BankFramePurchaseButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" parentKey="PurchaseButton" name="BankFramePurchaseButton" inherits="UIPanelButtonTemplate" virtual="true" text="BANKSLOTPURCHASE" mixin="BankFramePurchaseButtonMixin">
+						<ns0:Size x="124" y="21" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.MoneyDisplay" relativePoint="TOPRIGHT" x="8" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+				
 === BankFramePurchaseButtonMixin:OnClick ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
 function BankFramePurchaseButtonMixin:OnClick()
@@ -2733,6 +2748,279 @@ end
 	</ns0:Button>
 
 	
+=== GuildRegistrarFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture name="GuildRegistrarFramePortrait">
+					<ns0:Size x="60" y="60" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-6" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Bg" name="GuildRegistrarFrameBg" atlas="QuestBG-Parchment">
+					<ns0:Size x="299" y="334" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString name="GuildRegistrarText" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="270" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Bg" relativePoint="TOPRIGHT" x="8" y="-6" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.Bg" relativePoint="BOTTOMRIGHT" x="5" y="4" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+
+			<ns0:Frame name="GuildRegistrarNpcNameFrame">
+				<ns0:Size x="300" y="14" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeTo="GuildRegistrarFrame" relativePoint="TOP" x="0" y="-4" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString name="GuildRegistrarFrameNpcNameText" inherits="GameFontHighlight" />
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad function="RaiseFrameLevelByTwo" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame name="GuildRegistrarGreetingFrame" setAllPoints="true" hidden="true">
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString name="AvailableServicesText" inherits="QuestTitleFont" text="AVAILABLE_SERVICES" justifyH="LEFT">
+							<ns0:Size x="300" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="20" y="-70" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Button name="GuildRegistrarFrameGoodbyeButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+						<ns0:Size x="75" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="GuildRegistrarFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								HideUIPanel(GuildRegistrarFrame);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="GuildRegistrarButton1" inherits="QuestTitleButtonTemplate" text="GUILD_CHARTER_PURCHASE">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="AvailableServicesText" relativePoint="BOTTOMLEFT" x="-10" y="-10" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="GuildRegistrar_ShowPurchaseFrame" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="GuildRegistrarButton2" inherits="QuestTitleButtonTemplate" text="GUILD_CHARTER_REGISTER">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="GuildRegistrarButton1" relativePoint="BOTTOMLEFT" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="TurnInGuildCharter" />
+						</ns0:Scripts>
+					</ns0:Button>
+
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="GuildRegistrarPurchaseFrame" setAllPoints="true" hidden="true">
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="GuildRegistrarPurchaseText" inherits="QuestFont" text="GUILD_REGISTRAR_PURCHASE_TEXT" justifyH="LEFT">
+							<ns0:Size x="270" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="20" y="-70" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="GuildRegistrarCostLabel" inherits="GameFontNormal" text="COSTS_LABEL">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="GuildRegistrarPurchaseText" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame name="GuildRegistrarMoneyFrame" inherits="MoneyFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeTo="GuildRegistrarCostLabel" relativePoint="RIGHT" x="15" y="0" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								MoneyFrame_OnLoad(self);
+								MoneyFrame_SetType(self, "STATIC");
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Button name="GuildRegistrarFrameCancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+						<ns0:Size x="75" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="GuildRegistrarFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								HideUIPanel(GuildRegistrarFrame);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="GuildRegistrarFramePurchaseButton" motionScriptsWhileDisabled="true" inherits="UIPanelButtonTemplate" text="PURCHASE">
+						<ns0:Size x="85" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="GuildRegistrarFrame" x="6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								GuildRegistrar_PurchaseCharter();
+							</ns0:OnClick>
+							<ns0:OnShow>
+								if (GameLimitedMode_IsActive()) then
+									self.tooltip = RED_FONT_COLOR_CODE..TRIAL_RESTRICTED..FONT_COLOR_CODE_CLOSE;
+									self:Disable();
+								else
+									self.tooltip = nil;
+									self:Enable();
+								end
+							</ns0:OnShow>
+							<ns0:OnEnter>
+								if (self.tooltip) then
+									GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT");
+									GameTooltip:SetText(self.tooltip, nil, nil, nil, nil, true);
+								end
+							</ns0:OnEnter>
+							<ns0:OnLeave>
+								if self == GameTooltip:GetOwner() then
+									GameTooltip:Hide();
+								end
+							</ns0:OnLeave>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:EditBox name="GuildRegistrarFrameEditBox" letters="24" historyLines="1">
+						<ns0:Size x="130" y="32" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="GuildRegistrarCostLabel" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture file="Interface\ChatFrame\UI-ChatInputBorder-Left">
+									<ns0:Size x="75" y="32" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" x="-10" y="0" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0" right="0.29296875" top="0" bottom="1.0" />
+								</ns0:Texture>
+								<ns0:Texture file="Interface\ChatFrame\UI-ChatInputBorder-Right">
+									<ns0:Size x="75" y="32" />
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" x="10" y="0" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0.70703125" right="1.0" top="0" bottom="1.0" />
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnEnterPressed>
+								GuildRegistrar_PurchaseCharter();
+							</ns0:OnEnterPressed>
+							<ns0:OnEscapePressed>
+								ChatFrameUtil.FocusActiveWindow();
+							</ns0:OnEscapePressed>
+						</ns0:Scripts>
+						<ns0:FontString inherits="ChatFontNormal" />
+					</ns0:EditBox>
+				</ns0:Frames>
+			</ns0:Frame>
+ 		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnShow>
+				GuildRegistrar_OnShow();
+				PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN);
+			</ns0:OnShow>
+			<ns0:OnHide>
+				PlaySound(SOUNDKIT.IG_QUEST_LIST_CLOSE);
+				StaticPopup_Hide("CONFIRM_GUILD_CHARTER_PURCHASE");
+				CloseGuildRegistrar();
+			</ns0:OnHide>
+		</ns0:Scripts>
+ 	</ns0:Frame>
+ 
+=== GuildRegistrarFrameCancelButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFrameCancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+						<ns0:Size x="75" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="GuildRegistrarFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								HideUIPanel(GuildRegistrarFrame);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					
+=== GuildRegistrarFrameGoodbyeButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFrameGoodbyeButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+						<ns0:Size x="75" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="GuildRegistrarFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								HideUIPanel(GuildRegistrarFrame);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					
+=== GuildRegistrarFramePurchaseButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFramePurchaseButton" motionScriptsWhileDisabled="true" inherits="UIPanelButtonTemplate" text="PURCHASE">
+						<ns0:Size x="85" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="GuildRegistrarFrame" x="6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								GuildRegistrar_PurchaseCharter();
+							</ns0:OnClick>
+							<ns0:OnShow>
+								if (GameLimitedMode_IsActive()) then
+									self.tooltip = RED_FONT_COLOR_CODE..TRIAL_RESTRICTED..FONT_COLOR_CODE_CLOSE;
+									self:Disable();
+								else
+									self.tooltip = nil;
+									self:Enable();
+								end
+							</ns0:OnShow>
+							<ns0:OnEnter>
+								if (self.tooltip) then
+									GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT");
+									GameTooltip:SetText(self.tooltip, nil, nil, nil, nil, true);
+								end
+							</ns0:OnEnter>
+							<ns0:OnLeave>
+								if self == GameTooltip:GetOwner() then
+									GameTooltip:Hide();
+								end
+							</ns0:OnLeave>
+						</ns0:Scripts>
+					</ns0:Button>
+					
 === HasNoReleaseAura ===
 {Name="HasNoReleaseAura",Returns={1={Name="hasCannotReleaseEffect",Nilable=false,Type="bool"},2={Name="longestDuration",Nilable=false,Type="number"},3={Name="hasUntilCancelledDuration",Nilable=false,Type="bool"}},Type="Function"}
 === HelpMicroButton ===
@@ -2921,6 +3209,209 @@ end
 			<ns0:OnUpdate method="OnUpdate" />
 		</ns0:Scripts>
 	</ns0:GameTooltip>
+=== ItemTextFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemTextFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" parent="UIParent" inherits="ButtonFrameTemplate" mixin="ItemTextFrameMixin">
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY" textureSubLevel="-1">
+				<ns0:Texture file="Interface\Spellbook\Spellbook-Icon">
+					<ns0:Size x="53" y="51" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-1" y="4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture name="ItemTextFramePageBg" atlas="QuestBG-Parchment">
+					<ns0:Size x="299" y="357" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="ItemTextMaterialTopLeft">
+					<ns0:Size x="256" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="ItemTextMaterialTopRight">
+					<ns0:Size x="64" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="ItemTextMaterialTopLeft" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="ItemTextMaterialBotLeft">
+					<ns0:Size x="256" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="ItemTextMaterialTopLeft" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="ItemTextMaterialBotRight">
+					<ns0:Size x="64" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="ItemTextMaterialTopLeft" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString name="ItemTextCurrentPage" inherits="GameFontNormal">
+					<ns0:Size x="192" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="20" y="-35" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:ScrollFrame name="ItemTextScrollFrame" inherits="ScrollFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="scrollBarX" value="7" type="number" />
+					<ns0:KeyValue key="scrollBarTopY" value="-5" type="number" />
+					<ns0:KeyValue key="scrollBarBottomY" value="5" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-33" y="-83" />
+					<ns0:Anchor point="BOTTOMLEFT" x="25" y="6" />
+				</ns0:Anchors>
+				<ns0:ScrollChild>
+					<ns0:Frame name="ItemTextPageScrollChild">
+						<ns0:Size x="10" y="10" />
+						<ns0:Frames>
+							<ns0:SimpleHTML name="ItemTextPageText">
+								<ns0:Size x="270" y="304" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="-15" />
+								</ns0:Anchors>
+								<ns0:FontString inherits="QuestFont" justifyH="LEFT" />
+							</ns0:SimpleHTML>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:ScrollChild>
+			</ns0:ScrollFrame>
+			<ns0:StatusBar name="ItemTextStatusBar" hidden="true">
+				<ns0:Size x="250" y="21" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeTo="ItemTextFrame" x="-5" y="128" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture file="Interface\PaperDollInfoFrame\UI-Character-Skills-BarBorder">
+							<ns0:Size x="256" y="23" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1.0" top="0.0625" bottom="0.75" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad function="RaiseFrameLevel" />
+				</ns0:Scripts>
+				<ns0:BarTexture file="Interface\TargetingFrame\UI-TargetingFrame-BarFill" />
+				<ns0:BarColor r="0.25" g="0.75" b="0.25" />
+			</ns0:StatusBar>
+			<ns0:Button name="ItemTextPrevPageButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="TOPLEFT" x="75" y="-41" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString inherits="GameFontNormal" justifyH="LEFT" text="PREV">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativePoint="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						ItemTextFrame_PrevPageOnClick();
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="ItemTextNextPageButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="TOPRIGHT" x="-23" y="-41" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString inherits="GameFontNormal" justifyH="RIGHT" text="NEXT">
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" relativePoint="LEFT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						ItemTextFrame_NextPageOnClick();
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="GamepadItemTextPrevPageButton" inherits="GamepadPrevPageButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="TOPLEFT" x="75" y="-41" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Button name="GamepadItemTextNextPageButton" inherits="GamepadNextPageButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="TOPRIGHT" x="-23" y="-41" />
+				</ns0:Anchors>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnUpdate method="OnUpdate" />
+			<ns0:OnShow>
+				PlaySound(SOUNDKIT.IG_MAINMENU_OPEN);
+			</ns0:OnShow>
+			<ns0:OnHide>
+				CloseItemText();
+				PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE);
+			</ns0:OnHide>
+		</ns0:Scripts>
+	</ns0:Frame>
+=== ItemTextScrollFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemTextScrollFrame" inherits="ScrollFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="scrollBarX" value="7" type="number" />
+					<ns0:KeyValue key="scrollBarTopY" value="-5" type="number" />
+					<ns0:KeyValue key="scrollBarBottomY" value="5" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-33" y="-83" />
+					<ns0:Anchor point="BOTTOMLEFT" x="25" y="6" />
+				</ns0:Anchors>
+				<ns0:ScrollChild>
+					<ns0:Frame name="ItemTextPageScrollChild">
+						<ns0:Size x="10" y="10" />
+						<ns0:Frames>
+							<ns0:SimpleHTML name="ItemTextPageText">
+								<ns0:Size x="270" y="304" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="-15" />
+								</ns0:Anchors>
+								<ns0:FontString inherits="QuestFont" justifyH="LEFT" />
+							</ns0:SimpleHTML>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:ScrollChild>
+			</ns0:ScrollFrame>
+			
 === KeybindFrames_InQuickKeybindMode ===
 -- Interface/AddOns/Blizzard_SharedXML/BindingUtil.lua
 function KeybindFrames_InQuickKeybindMode()
@@ -3029,6 +3520,632 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MailFrame ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MailFrame" toplevel="true" parent="UIParent" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" mixin="MailMixin">
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString name="$parentTrialError" inherits="GameFontNormal" text="TRIAL_RESTRICTED" parentKey="trialError" hidden="true">
+					<ns0:Size x="250" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="20" y="-30" />
+					</ns0:Anchors>
+					<ns0:Color r="1.0" g="0.1" b="0.1" a="1" />
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+
+			<ns0:Frame name="InboxFrame" parentKey="InboxFrame" mixin="InboxMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="InboxFrameBg" file="Interface\MailFrame\UI-MailFrameBG">
+							<ns0:Size x="512" y="512" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="InboxCurrentPage" inherits="GameFontNormal">
+							<ns0:Size x="192" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" y="8" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Button parentKey="PageTurnIndicatorLeft" inherits="GamepadPrevPageButtonTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" x="16" y="14" />
+						</ns0:Anchors>
+					</ns0:Button>
+					<ns0:Button parentKey="PageTurnIndicatorRight" inherits="GamepadNextPageButtonTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" x="-16" y="14" />
+						</ns0:Anchors>
+					</ns0:Button>
+					<ns0:Frame name="InboxTooMuchMail" hidden="true" enableMouse="true">
+						<ns0:Size x="384" y="32" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="0" y="-25" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString name="$parentText" inherits="GameFontNormal" text="INBOX_TOO_MUCH_MAIL">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="16" y="0" />
+									</ns0:Anchors>
+									<ns0:Color r="1.0" g="0.1" b="0.1" a="1.0" />
+								</ns0:FontString>
+								<ns0:Texture file="Interface\DialogFrame\UI-Dialog-Icon-AlertNew">
+									<ns0:Size x="32" y="32" />
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativeTo="$parentText" relativePoint="LEFT" x="0" y="-2" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self:SetWidth(InboxTooMuchMailText:GetWidth() + 32);
+							</ns0:OnLoad>
+							<ns0:OnEnter>
+								GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+								GameTooltip:SetText(INBOX_TOO_MUCH_MAIL_TOOLTIP);
+							</ns0:OnEnter>
+							<ns0:OnLeave>
+								GameTooltip:Hide();
+							</ns0:OnLeave>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame name="MailItem1" inherits="MailItemTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="13" y="-70" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame name="MailItem2" inherits="MailItemTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="MailItem1" relativePoint="BOTTOMLEFT" x="0" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame name="MailItem3" inherits="MailItemTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="MailItem2" relativePoint="BOTTOMLEFT" x="0" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame name="MailItem4" inherits="MailItemTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="MailItem3" relativePoint="BOTTOMLEFT" x="0" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame name="MailItem5" inherits="MailItemTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="MailItem4" relativePoint="BOTTOMLEFT" x="0" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame name="MailItem6" inherits="MailItemTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="MailItem5" relativePoint="BOTTOMLEFT" x="0" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame name="MailItem7" inherits="MailItemTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="MailItem6" relativePoint="BOTTOMLEFT" x="0" y="0" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Button parentKey="PrevPageButton" mixin="InboxPrevPageMixin">
+						<ns0:Size x="32" y="32" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" x="14" y="10" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString inherits="GameFontNormal" justifyH="LEFT" text="PREV">
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativePoint="RIGHT" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self:Disable();
+							</ns0:OnLoad>
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+						<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Up" />
+						<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Down" />
+						<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Disabled" />
+						<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+					</ns0:Button>
+					<ns0:Button parentKey="NextPageButton" mixin="InboxNextPageMixin">
+						<ns0:Size x="32" y="32" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" x="-14" y="10" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString inherits="GameFontNormal" justifyH="RIGHT" text="NEXT">
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativePoint="LEFT" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self:Disable();
+							</ns0:OnLoad>
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+						<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Up" />
+						<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Down" />
+						<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Disabled" />
+						<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+					</ns0:Button>
+					<ns0:Button name="OpenAllMail" parentKey="OpenAllMail" text="OPEN_ALL_MAIL_BUTTON" inherits="UIPanelButtonTemplate" mixin="OpenAllMailMixin">
+						<ns0:Size x="120" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="CENTER" relativePoint="BOTTOM" y="26" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnEvent method="OnEvent" />
+							<ns0:OnClick method="OnClick" />
+							<ns0:OnUpdate method="OnUpdate" />
+							<ns0:OnHide method="OnHide" />
+						</ns0:Scripts>
+					</ns0:Button>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+
+			<ns0:Frame name="SendMailFrame" parentKey="SendMail" hidden="true" mixin="SendMailMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="smartNavigationIgnoredDontPropagate" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString name="SendMailErrorText" inherits="GameFontRedSmall" hidden="true">
+							<ns0:Size x="0" y="10" />
+						</ns0:FontString>
+						<ns0:Texture name="SendMailErrorCoin" atlas="coin-gold" hidden="true">
+							<ns0:Size x="10" y="10" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="SendMailErrorText" relativePoint="RIGHT" x="1" y="-1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="SendMailHorizontalBarLeft" file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+							<ns0:Size x="256" y="16" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="2" y="-337" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1.0" top="0" bottom="0.25" />
+						</ns0:Texture>
+						<ns0:Texture file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+							<ns0:Size x="75" y="16" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="SendMailHorizontalBarLeft" relativePoint="RIGHT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="0.29296875" top="0.25" bottom="0.5" />
+						</ns0:Texture>
+						<ns0:Texture name="SendMailHorizontalBarLeft2" file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+							<ns0:Size x="256" y="16" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="5" y="-251" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1.0" top="0" bottom="0.25" />
+						</ns0:Texture>
+						<ns0:Texture file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+							<ns0:Size x="75" y="16" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="SendMailHorizontalBarLeft2" relativePoint="RIGHT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="0.29296875" top="0.25" bottom="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:ScrollFrame name="SendMailScrollFrame" parentKey="ScrollFrame" inherits="ScrollFrameTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="scrollBarX" value="10" type="number" />
+							<ns0:KeyValue key="scrollBarTopY" value="-4" type="number" />
+							<ns0:KeyValue key="scrollBarBottomY" value="3" type="number" />
+						</ns0:KeyValues>
+						<ns0:Size x="296" y="257" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="8" y="-83" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture name="SendStationeryBackgroundLeft">
+									<ns0:Size x="252" y="256" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture name="SendStationeryBackgroundRight">
+									<ns0:Size x="64" y="256" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeTo="SendStationeryBackgroundLeft" relativePoint="TOPRIGHT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="GamepadFocusArea" mixin="SendMailScrollFrameGamepadFocusAreaMixin" hidden="true">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="smartNavigationCanFocus" value="true" type="boolean" />
+								</ns0:KeyValues>
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" />
+									<ns0:Anchor point="BOTTOMRIGHT" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnMouseUp method="OnMouseUp" />
+								</ns0:Scripts>
+							</ns0:Frame>
+						</ns0:Frames>
+						<ns0:ScrollChild>
+							<ns0:Frame name="SendMailScrollChildFrame" enableMouse="true" mixin="SendMailScrollChildMixin">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+								</ns0:KeyValues>
+								<ns0:Size x="300" y="255" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+								</ns0:Anchors>
+								<ns0:Frames>
+									<ns0:EditBox name="SendMailBodyEditBox" letters="500" multiLine="true" enableMouse="true" autoFocus="false">
+										<ns0:Size x="270" y="200" />
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" x="20" y="-10" />
+										</ns0:Anchors>
+										<ns0:Scripts>
+											<ns0:OnTextChanged>
+												ScrollingEdit_OnTextChanged(self, self:GetParent():GetParent());
+											</ns0:OnTextChanged>
+											<ns0:OnCursorChanged>
+												ScrollingEdit_OnCursorChanged(self, x, y-10, w, h);
+											</ns0:OnCursorChanged>
+											<ns0:OnUpdate>
+												ScrollingEdit_OnUpdate(self, elapsed, self:GetParent():GetParent());
+											</ns0:OnUpdate>
+											<ns0:OnTabPressed>
+												EditBox_HandleTabbing(self, SEND_MAIL_TAB_LIST);
+											</ns0:OnTabPressed>
+											<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+										</ns0:Scripts>
+										<ns0:FontString inherits="MailTextFontNormal" />
+										<ns0:HighlightColor a="1.0" r="0.82" g="0.82" b="0.82" />
+									</ns0:EditBox>
+								</ns0:Frames>
+								<ns0:Scripts>
+									<ns0:OnMouseUp method="OnMouseUp" />
+								</ns0:Scripts>
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+					<ns0:EditBox name="SendMailNameEditBox" parentKey="NameEditBox" letters="77" historyLines="0" autoFocus="false" inherits="AutoCompleteEditBoxTemplate">
+						<ns0:Size x="109" y="25" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="90" y="-30" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:FontString inherits="GameFontNormal" text="MAIL_TO_LABEL" justifyH="RIGHT">
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-12" y="0" />
+									</ns0:Anchors>
+								</ns0:FontString>
+								<ns0:Texture name="$parentLeft" file="Interface\Common\Common-Input-Border">
+									<ns0:Size x="8" y="20" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="-8" y="-2" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0" right="0.0625" top="0" bottom="0.625" />
+								</ns0:Texture>
+								<ns0:Texture name="$parentMiddle" file="Interface\Common\Common-Input-Border">
+									<ns0:Size x="100" y="20" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativeTo="$parentLeft" relativePoint="RIGHT" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0.0625" right="0.9375" top="0" bottom="0.625" />
+								</ns0:Texture>
+								<ns0:Texture name="$parentRight" file="Interface\Common\Common-Input-Border">
+									<ns0:Size x="8" y="20" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativeTo="$parentMiddle" relativePoint="RIGHT" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0.9375" right="1.0" top="0" bottom="0.625" />
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								AutoCompleteEditBox_SetAutoCompleteSource(self, C_AutoComplete.GetAutoCompleteResults, AUTOCOMPLETE_LIST.MAIL.include, AUTOCOMPLETE_LIST.MAIL.exclude);
+								self.addHighlightedText = true;
+								self.autoCompleteContext = "mail";
+							</ns0:OnLoad>
+							<ns0:OnTabPressed>
+								if ( not AutoCompleteEditBox_OnTabPressed(self) ) then
+									EditBox_HandleTabbing(self, SEND_MAIL_TAB_LIST);
+								end
+							</ns0:OnTabPressed>
+							<ns0:OnEditFocusLost>
+								AutoCompleteEditBox_OnEditFocusLost(self);
+								EditBox_ClearHighlight(self)
+							</ns0:OnEditFocusLost>
+							<ns0:OnEnterPressed>
+								if ( not AutoCompleteEditBox_OnEnterPressed(self) ) then
+									SendMailSubjectEditBox:SetFocus();
+								end
+							</ns0:OnEnterPressed>
+							<ns0:OnEscapePressed>
+								if ( not AutoCompleteEditBox_OnEscapePressed(self) ) then
+									EditBox_ClearFocus(self);
+								end
+							</ns0:OnEscapePressed>
+							<ns0:OnTextChanged>
+								AutoCompleteEditBox_OnTextChanged(self, userInput);
+								SendMailFrame_CanSend(self);
+							</ns0:OnTextChanged>
+						</ns0:Scripts>
+						<ns0:FontString inherits="ChatFontNormal" />
+					</ns0:EditBox>
+					<ns0:Frame name="SendMailCostMoneyFrame" inherits="SmallMoneyFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-4" y="-34" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:FontString inherits="GameFontNormal" text="SEND_MAIL_COST">
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-3" y="0" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								SmallMoneyFrame_OnLoad(self);
+								MoneyFrame_SetType(self, "STATIC");
+								MoneyFrame_Update("SendMailCostMoneyFrame", GetSendMailPrice());
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:EditBox name="SendMailSubjectEditBox" parentKey="SubjectEditBox" letters="64" historyLines="0" autoFocus="false">
+						<ns0:Size x="220" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="SendMailNameEditBox" relativePoint="BOTTOMLEFT" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:FontString inherits="GameFontNormal" text="MAIL_SUBJECT_LABEL" justifyH="RIGHT">
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-12" y="0" />
+									</ns0:Anchors>
+								</ns0:FontString>
+								<ns0:Texture name="$parentLeft" file="Interface\Common\Common-Input-Border">
+									<ns0:Size x="8" y="20" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="-8" y="0" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0" right="0.0625" top="0" bottom="0.625" />
+								</ns0:Texture>
+								<ns0:Texture name="$parentMiddle" file="Interface\Common\Common-Input-Border">
+									<ns0:Size x="221" y="20" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativeTo="$parentLeft" relativePoint="RIGHT" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0.0625" right="0.9375" top="0" bottom="0.625" />
+								</ns0:Texture>
+								<ns0:Texture name="$parentRight" file="Interface\Common\Common-Input-Border">
+									<ns0:Size x="8" y="20" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativeTo="$parentMiddle" relativePoint="RIGHT" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0.9375" right="1.0" top="0" bottom="0.625" />
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnTabPressed>
+								EditBox_HandleTabbing(self, SEND_MAIL_TAB_LIST);
+							</ns0:OnTabPressed>
+							<ns0:OnEnterPressed>
+								SendMailBodyEditBox:SetFocus();
+							</ns0:OnEnterPressed>
+							<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+							<ns0:OnTextChanged function="SendMailFrame_CanSend" />
+						</ns0:Scripts>
+						<ns0:FontString inherits="ChatFontNormal" />
+					</ns0:EditBox>
+					<ns0:Button name="SendMailAttachment1" inherits="SendMailAttachment" id="1" />
+					<ns0:Button name="SendMailAttachment2" inherits="SendMailAttachment" id="2" />
+					<ns0:Button name="SendMailAttachment3" inherits="SendMailAttachment" id="3" />
+					<ns0:Button name="SendMailAttachment4" inherits="SendMailAttachment" id="4" />
+					<ns0:Button name="SendMailAttachment5" inherits="SendMailAttachment" id="5" />
+					<ns0:Button name="SendMailAttachment6" inherits="SendMailAttachment" id="6" />
+					<ns0:Button name="SendMailAttachment7" inherits="SendMailAttachment" id="7" />
+					<ns0:Button name="SendMailAttachment8" inherits="SendMailAttachment" id="8" />
+					<ns0:Button name="SendMailAttachment9" inherits="SendMailAttachment" id="9" />
+					<ns0:Button name="SendMailAttachment10" inherits="SendMailAttachment" id="10" />
+					<ns0:Button name="SendMailAttachment11" inherits="SendMailAttachment" id="11" />
+					<ns0:Button name="SendMailAttachment12" inherits="SendMailAttachment" id="12" />
+					<ns0:Button name="SendMailAttachment13" inherits="SendMailAttachment" id="13" />
+					<ns0:Button name="SendMailAttachment14" inherits="SendMailAttachment" id="14" />
+					<ns0:Button name="SendMailAttachment15" inherits="SendMailAttachment" id="15" />
+					<ns0:Button name="SendMailAttachment16" inherits="SendMailAttachment" id="16" />
+					<ns0:Frame name="SendMailMoneyButton">
+						<ns0:Size x="37" y="37" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" x="15" y="37" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:FontString name="SendMailMoneyText" inherits="GameFontNormalSmall" text="SEND_MONEY">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="0" y="-5" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame name="SendMailMoney" inherits="MoneyInputFrameTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="SendMailMoneyText" relativePoint="BOTTOMLEFT" x="5" y="-3" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnLoad>
+										MoneyInputFrame_SetOnValueChangedFunc(self, SendMailFrame_CanSend);
+									</ns0:OnLoad>
+									<ns0:OnHide>
+										MoneyInputFrame_ResetMoney(self);
+									</ns0:OnHide>
+								</ns0:Scripts>
+							</ns0:Frame>
+							<ns0:CheckButton name="SendMailSendMoneyButton" inherits="SendMailRadioButtonTemplate" id="1">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="SendMailMoney" relativePoint="TOPRIGHT" x="20" y="12" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnLoad>
+										_G[self:GetName().."Text"]:SetText(SEND_MONEY);
+									</ns0:OnLoad>
+								</ns0:Scripts>
+							</ns0:CheckButton>
+							<ns0:CheckButton name="SendMailCODButton" inherits="SendMailRadioButtonTemplate" mixin="SendMailCODButtonMixin" motionScriptsWhileDisabled="true" id="2">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="SendMailSendMoneyButton" relativePoint="BOTTOMLEFT" x="0" y="1" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnLoad>
+										_G[self:GetName().."Text"]:SetText(COD);
+									</ns0:OnLoad>
+									<ns0:OnEnter method="OnEnter" />
+									<ns0:OnLeave method="OnLeave" />
+								</ns0:Scripts>
+							</ns0:CheckButton>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:Frame name="SendMailMoneyInset" inherits="InsetFrameTemplate" useParentLevel="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" x="4" y="4" />
+							<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="170" y="27" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame name="SendMailMoneyBg" inherits="ThinGoldEdgeTemplate">
+						<ns0:Size x="120" y="30" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="166" y="25" />
+							<ns0:Anchor point="BOTTOMLEFT" x="7" y="6" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame name="SendMailMoneyFrame" inherits="SmallMoneyFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMLEFT" x="175" y="8" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Button name="SendMailCancelButton" parentKey="CancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+						<ns0:Size x="80" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" x="-7" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								HideUIPanel(MailFrame);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="SendMailMailButton" parentKey="SendButton" inherits="UIPanelButtonTemplate" text="SEND_LABEL" mixin="SendMailButtonMixin">
+						<ns0:Size x="80" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" relativeTo="SendMailCancelButton" relativePoint="LEFT" x="0" y="0" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Frame name="$parentLockSendMail" hidden="true" enableMouse="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="SendMailAttachment1" relativePoint="TOPLEFT" x="-15" y="5" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="SendMailCancelButton" relativePoint="BOTTOMRIGHT" x="2" y="-2" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture name="$parentBlackFilter" setAllPoints="true">
+									<ns0:Color r="0" b="0" g="0" a="0.7" />
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self:SetFrameLevel(SendMailMoneyFrame:GetFrameLevel() + 3);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow>
+						if ( CVarCallbackRegistry:GetCVarValueBool("colorblindMode") ) then
+							SendMailErrorText:SetFormattedText(MAIL_COD_ERROR_COLORBLIND, MAX_COD_AMOUNT, GOLD_AMOUNT_SYMBOL);
+						else
+							SendMailErrorText:SetFormattedText(MAIL_COD_ERROR, MAX_COD_AMOUNT);
+						end
+						SendMailNameEditBox:SetFocus();
+					</ns0:OnShow>
+					<ns0:OnMouseUp>
+						if ( CursorHasItem() ) then
+							SendMailAttachmentButton_OnDropAny();
+						end
+					</ns0:OnMouseUp>
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Button name="MailFrameTab1" inherits="FriendsFrameTabTemplate" id="1" text="INBOX">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="14" y="-30" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						MailFrameTab_OnClick(self, 1);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="MailFrameTab2" inherits="FriendsFrameTabTemplate" id="2" text="SENDMAIL">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="MailFrameTab1" relativePoint="RIGHT" x="-8" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						MailFrameTab_OnClick(self, 2);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame parentKey="TabIndicators" inherits="GamepadTabIndicatorsTemplate" hidden="true" />
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnMouseWheel method="OnMouseWheel" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
 === MainActionBar ===
 -- Interface/AddOns/Blizzard_ActionBar/Mainline/MainActionBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MainActionBar" inherits="EditModeActionBarTemplate" enableMouse="true" parent="UIParent" frameLevel="50" mixin="MainActionBarMixin" roleset="actionBars">
@@ -3312,6 +4429,557 @@ function MapCanvasPinMixin:UseFrameLevelType(pinFrameLevelType, index)
 	self.pinFrameLevelType = pinFrameLevelType;
 	self.pinFrameLevelIndex = index;
 end
+=== MerchantFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
+		<ns0:Size x="336" y="444" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture name="MerchantFramePortrait">
+                    <ns0:Size x="60" y="60" />
+                    <ns0:Anchors>
+                        <ns0:Anchor point="TOPLEFT" x="7" y="-6" />
+                    </ns0:Anchors>
+                </ns0:Texture>
+				<ns0:Texture name="BuybackBG">
+					<ns0:Color r="1" g="1" b="1" a=".2" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="MerchantFrame" x="7" y="-60" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeTo="MerchantFrame" x="-7" y="26" />
+					</ns0:Anchors>
+				</ns0:Texture>
+            </ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:FontString name="MerchantPageText" inherits="GameFontNormal" text="Page">
+					<ns0:Size x="104" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" x="0" y="86" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture atlas="UI-Merchant-BotFrame" name="MerchantFrameBottomLeftBorder">
+					<ns0:Size x="334" y="61" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="1" y="26" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame name="MerchantItem1" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="11" y="-69" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem2" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem1" relativePoint="TOPRIGHT" x="12" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem3" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem1" relativePoint="BOTTOMLEFT" x="0" y="-8" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem4" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem3" relativePoint="TOPRIGHT" x="12" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem5" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem3" relativePoint="BOTTOMLEFT" x="0" y="-8" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem6" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem5" relativePoint="TOPRIGHT" x="12" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem7" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem5" relativePoint="BOTTOMLEFT" x="0" y="-8" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem8" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem7" relativePoint="TOPRIGHT" x="12" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem9" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem7" relativePoint="BOTTOMLEFT" x="0" y="-8" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem10" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem9" relativePoint="TOPRIGHT" x="12" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem11" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem9" relativePoint="BOTTOMLEFT" x="0" y="-15" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantItem12" inherits="MerchantItemTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem11" relativePoint="TOPRIGHT" x="12" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Button name="MerchantPageTurnIndicatorLeft" inherits="GamepadPrevPageButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeTo="MerchantFrame" relativePoint="BOTTOMLEFT" x="25" y="100" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Button name="MerchantPageTurnIndicatorRight" inherits="GamepadNextPageButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeTo="MerchantFrame" relativePoint="BOTTOMRIGHT" x="-25" y="100" />
+				</ns0:Anchors>
+			</ns0:Button>			
+			<ns0:Button name="MerchantSellAllJunkButton">
+				<ns0:Size x="36" y="36" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMLEFT" x="160" y="33" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="14" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="Icon" atlas="SpellIcon-256x256-SellJunk" useAtlasSize="false">
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(SELL_ALL_JUNK_ITEMS);
+						GameTooltip:Show();
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+					<ns0:OnClick>
+						MerchantFrame_OnSellAllJunkButtonClicked();
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+				<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="MerchantRepairAllButton">
+				<ns0:Size x="36" y="36" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMLEFT" x="172" y="11" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="14" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="Icon" atlas="SpellIcon-256x256-RepairAll" useAtlasSize="false">
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						local repairAllCost, canRepair = GetRepairAllCost();
+						if ( canRepair and (repairAllCost &gt; 0) ) then
+							GameTooltip:SetText(REPAIR_ALL_ITEMS);
+							GameTooltip_AddMoneyLine(GameTooltip, repairAllCost);
+							local personalMoney = GetMoney();
+							if(repairAllCost &gt; personalMoney) then
+								GameTooltip:AddLine(GUILDBANK_REPAIR_INSUFFICIENT_FUNDS, RED_FONT_COLOR:GetRGB());
+							end
+						end
+						GameTooltip:Show();
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+					<ns0:OnClick>
+						RepairAllItems();
+						PlaySound(SOUNDKIT.ITEM_REPAIR);
+						GameTooltip:Hide();
+					</ns0:OnClick>
+					<ns0:OnEvent>
+						local _, canRepair = GetRepairAllCost();
+						if ( not canRepair ) then
+							MerchantRepairAllButton.Icon:SetDesaturated(true);
+							MerchantGuildBankRepairButton.Icon:SetDesaturated(true);
+							MerchantGuildBankRepairButton:Disable();
+							self:Disable();
+						else
+							MerchantRepairAllButton.Icon:SetDesaturated(false);
+							MerchantGuildBankRepairButton.Icon:SetDesaturated(false);
+							self:Enable();
+							MerchantGuildBankRepairButton:Enable();
+						end
+					</ns0:OnEvent>
+					<ns0:OnLoad>
+						self:RegisterEvent("UPDATE_INVENTORY_DURABILITY");
+					</ns0:OnLoad>
+				</ns0:Scripts>
+				<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+				<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="MerchantRepairItemButton">
+				<ns0:Size x="36" y="36" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="MerchantRepairAllButton" relativePoint="LEFT" x="-2" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="14" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="Icon" atlas="SpellIcon-256x256-Repair" useAtlasSize="false">
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(REPAIR_AN_ITEM);
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+					<ns0:OnClick>
+						MerchantRepairItemButton_OnClick();
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+				<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="MerchantGuildBankRepairButton" hidden="true">
+				<ns0:Size x="36" y="36" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="MerchantRepairAllButton" relativePoint="RIGHT" x="8" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="14" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="Icon" atlas="SpellIcon-256x256-RepairAllGuild" useAtlasSize="false">
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						local repairAllCost, canRepair = GetRepairAllCost();
+						if ( canRepair and (repairAllCost &gt; 0) ) then
+						GameTooltip:SetText(REPAIR_ALL_ITEMS);
+						GameTooltip_AddMoneyLine(GameTooltip, repairAllCost);
+						local amount = GetGuildBankWithdrawMoney();
+						local guildBankMoney = GetGuildBankMoney();
+						if ( amount == -1 ) then
+							-- Guild leader shows full guild bank amount
+							amount = guildBankMoney;
+						else
+							amount = min(amount, guildBankMoney);
+						end
+						GameTooltip:AddLine(GUILDBANK_REPAIR, nil, nil, nil, true);
+						GameTooltip_AddHighlightLine(GameTooltip, MoneyFormatterUtil.FormatMoney(amount, MoneyFormatterPresets.ShowLowerWithZero))
+
+						if ( ( repairAllCost &gt; amount ) ) then
+							-- The repair cost is greater than the guild funds available, so personal funds will be required.
+							local personalAmount = repairAllCost - amount;
+							local personalMoney = GetMoney();
+							if ( personalMoney &gt;= personalAmount ) then
+								-- The player has enough money to make up the difference.
+								GameTooltip:AddLine(GUILDBANK_REPAIR_PERSONAL, nil, nil, nil, true);
+								GameTooltip_AddMoneyLine(GameTooltip, personalAmount);
+							else
+								-- The player doesn't have enough to repair all.
+								GameTooltip:AddLine(GUILDBANK_REPAIR_INSUFFICIENT_FUNDS, RED_FONT_COLOR:GetRGB());
+							end
+						end
+
+						GameTooltip:Show();
+						end
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+					<ns0:OnClick>
+						--FIXME!!! Need actual amount of guild money left to withdraw
+						if(CanGuildBankRepair()) then
+							RepairAllItems(true);
+							PlaySound(SOUNDKIT.ITEM_REPAIR);
+						end
+						GameTooltip:Hide();
+					</ns0:OnClick>
+					<ns0:OnEvent>
+						local _, canRepair = GetRepairAllCost();
+						if ( not canRepair ) then
+							MerchantRepairAllButton.Icon:SetDesaturated(true);
+							MerchantGuildBankRepairButton.Icon:SetDesaturated(true);
+							MerchantGuildBankRepairButton:Disable();
+							MerchantRepairAllButton:Disable();
+						else
+							MerchantRepairAllButton.Icon:SetDesaturated(false);
+							MerchantGuildBankRepairButton.Icon:SetDesaturated(false);
+							self:Enable();
+							MerchantRepairAllButton:Enable();
+						end
+					</ns0:OnEvent>
+					<ns0:OnLoad>
+						self:RegisterEvent("UPDATE_INVENTORY_DURABILITY");
+					</ns0:OnLoad>
+				</ns0:Scripts>
+				<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+				<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Frame name="MerchantBuyBackItem">
+				<ns0:Size x="115" y="37" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem10" relativePoint="BOTTOMLEFT" x="30" y="-53" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="SlotTexture" name="$parentSlotTexture" file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="13" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="$parentNameFrame" hidden="true" file="Interface\MerchantFrame\UI-Merchant-LabelSlots">
+							<ns0:Size x="90" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="$parentSlotTexture" relativePoint="RIGHT" x="-9" y="-10" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:FontString parentKey="Name" name="$parentName" inherits="GameFontNormalSmall" text="Item Name" justifyH="LEFT">
+							<ns0:Size x="70" y="35" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="$parentSlotTexture" relativePoint="RIGHT" x="-5" y="2" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:ItemButton parentKey="ItemButton" name="$parentItemButton">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parent" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame parentKey="UndoFrame" setAllPoints="true">
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:Texture atlas="common-icon-undo" parentKey="Arrow">
+											<ns0:Size x="20" y="20" />
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" y="-1" />
+											</ns0:Anchors>
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnLoad function="MerchantItemBuybackButton_OnLoad" />
+							<ns0:OnEvent>
+								if ( event == "MERCHANT_UPDATE" ) then
+									self:SetItemButtonScale(0.65);
+									if ( GameTooltip:IsOwned(self) ) then
+										GameTooltip:SetBuybackItem(GetNumBuybackItems());
+										GameTooltip:Show();
+									end
+									self.UndoFrame.Arrow:SetDesaturated(GetNumBuybackItems() == 0);
+									UpdateCursorAfterBuyBack(self);
+								end
+							</ns0:OnEvent>
+							<ns0:OnShow>
+								self.UndoFrame.Arrow:SetDesaturated(GetNumBuybackItems() == 0);
+							</ns0:OnShow>
+							<ns0:OnClick>
+								BuybackItem(GetNumBuybackItems());
+							</ns0:OnClick>
+							<ns0:OnEnter>
+								MerchantBuyBackButton_OnEnter(self);
+								UpdateCursorAfterBuyBack(self);
+							</ns0:OnEnter>
+							<ns0:OnLeave>
+								MerchantBuyBackButton_OnLeave();
+							</ns0:OnLeave>
+						</ns0:Scripts>
+					</ns0:ItemButton>
+					<ns0:Frame name="$parentMoneyFrame" inherits="SmallMoneyFrameTemplate" hidden="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentNameFrame" relativePoint="BOTTOMLEFT" x="0" y="25" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								SmallMoneyFrame_OnLoad(self);
+								MoneyFrame_SetType(self, "STATIC");
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantExtraCurrencyInset" inherits="InsetFrameTemplate" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="4" y="4" />
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="169" y="27" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantExtraCurrencyBg" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="120" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="166" y="25" />
+					<ns0:Anchor point="BOTTOMLEFT" x="7" y="6" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantMoneyInset" inherits="InsetFrameTemplate" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMRIGHT" x="-171" y="27" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-5" y="4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantMoneyBg" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="120" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMRIGHT" x="-7" y="25" />
+					<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="-166" y="6" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="MerchantMoneyFrame" inherits="SmallMoneyFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="MerchantFrame" relativePoint="BOTTOMRIGHT" x="-6" y="10" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Button name="MerchantPrevPageButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeTo="MerchantFrame" relativePoint="BOTTOMLEFT" x="25" y="96" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString inherits="GameFontNormal" justifyH="LEFT" text="PREV">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="MerchantPrevPageButton" relativePoint="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture file="Interface\Buttons\UI-PageButton-Background">
+							<ns0:Size x="32" y="32" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="0" y="1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick function="MerchantPrevPageButton_OnClick" />
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="MerchantNextPageButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeTo="MerchantFrame" relativePoint="BOTTOMLEFT" x="310" y="96" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString inherits="GameFontNormal" justifyH="RIGHT" text="NEXT">
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" relativeTo="MerchantNextPageButton" relativePoint="LEFT" x="-3" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture file="Interface\Buttons\UI-PageButton-Background">
+							<ns0:Size x="32" y="32" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="0" y="1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick function="MerchantNextPageButton_OnClick" />
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="MerchantFrameTab1" inherits="PanelTabButtonTemplate" id="1" text="MERCHANT">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="BOTTOMLEFT" x="50" y="-15" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText("", 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnClick>
+						PanelTemplates_SetTab(MerchantFrame, self:GetID());
+						MerchantFrame_Update();
+						EventRegistry:TriggerEvent("MerchantFrame.MerchantTabShow");
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="MerchantFrameTab2" inherits="PanelTabButtonTemplate" id="2" text="BUYBACK">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="MerchantFrameTab1" relativePoint="RIGHT" x="-16" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText("", 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnClick>
+						PanelTemplates_SetTab(MerchantFrame, self:GetID());
+						MerchantFrame_Update();
+						EventRegistry:TriggerEvent("MerchantFrame.BuyBackTabShow");
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:DropdownButton parentKey="FilterDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-11" y="-30" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:Frame name="MerchantFrameTabIndicators" parentKey="TabIndicators" inherits="GamepadTabIndicatorsTemplate" hidden="true" />
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnHide function="MerchantFrame_OnHide" />
+			<ns0:OnLoad function="MerchantFrame_OnLoad" />
+			<ns0:OnShow function="MerchantFrame_OnShow" />
+			<ns0:OnEvent function="MerchantFrame_OnEvent" />
+			<ns0:OnUpdate function="MerchantFrame_OnUpdate" />
+			<ns0:OnMouseUp>
+				if ( MerchantFrame.refundItem ) then
+					if ( ContainerFrame_GetExtendedPriceString(MerchantFrame.refundItem, MerchantFrame.refundItemEquipped)) then
+						-- a confirmation dialog has been shown
+						return;
+					end
+				end
+				PickupMerchantItem(0);
+			</ns0:OnMouseUp>
+			<ns0:OnReceiveDrag>
+				MerchantItemButton_OnClick(self, "LeftButton");
+			</ns0:OnReceiveDrag>
+			<ns0:OnMouseWheel function="MerchantFrame_OnMouseWheel" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === MicroMenu ===
 -- Interface/AddOns/Blizzard_MicroMenu/Camelot/MainMenuBarMicroMenu.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MicroMenu" inherits="MicroMenuTemplate" parent="MicroMenuContainer" frameLevel="51">
@@ -4298,6 +5966,22 @@ function OpenAllBags(frame, forceUpdate)
 
 	OpenAllBagsInternal();
 end
+=== OpenAllMail ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenAllMail" parentKey="OpenAllMail" text="OPEN_ALL_MAIL_BUTTON" inherits="UIPanelButtonTemplate" mixin="OpenAllMailMixin">
+						<ns0:Size x="120" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="CENTER" relativePoint="BOTTOM" y="26" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnEvent method="OnEvent" />
+							<ns0:OnClick method="OnClick" />
+							<ns0:OnUpdate method="OnUpdate" />
+							<ns0:OnHide method="OnHide" />
+						</ns0:Scripts>
+					</ns0:Button>
+				
 === OpenBackpack ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
 function OpenBackpack()
@@ -4327,6 +6011,506 @@ function OpenBag(id, force)
 		OpenBag_Individual(id, force);
 	end
 end
+=== OpenMailCancelButton ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailCancelButton" parentKey="CancelButton" inherits="UIPanelButtonTemplate" text="CLOSE">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="HideParentPanel" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== OpenMailDeleteButton ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailDeleteButton" parentKey="DeleteButton" inherits="UIPanelButtonTemplate" text="DELETE" mixin="OpenMailDeleteMixin">
+				<ns0:Size x="82" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="OpenMailCancelButton" relativePoint="LEFT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== OpenMailFrame ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailFrame" toplevel="true" hidden="true" parent="UIParent" enableMouse="true" inherits="ButtonFrameTemplate" mixin="OpenMailMixin">
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" relativeTo="MailFrame" relativePoint="TOPRIGHT" x="46" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString name="OpenMailAttachmentText" inherits="GameFontHighlightSmall" text="TAKE_ATTACHMENTS">
+					<ns0:Size x="0" y="0" />
+				</ns0:FontString>
+				<ns0:FontString name="OpenMailSenderLabel" inherits="GameFontHighlight" text="FROM">
+					<ns0:Size x="0" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativePoint="TOPLEFT" x="105" y="-33" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="OpenMailSubjectLabel" inherits="GameFontHighlight" text="MAIL_SUBJECT_LABEL">
+					<ns0:Size x="0" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativePoint="TOPLEFT" x="105" y="-55" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="OpenMailSubject" inherits="GameFontNormalSmall" justifyH="LEFT" justifyV="TOP">
+					<ns0:Size x="225" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="OpenMailSubjectLabel" relativePoint="TOPRIGHT" x="5" y="-4" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:Texture name="OpenMailHorizontalBarLeft" file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+					<ns0:Size x="256" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="2" y="-390" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1.0" top="0" bottom="0.25" />
+				</ns0:Texture>
+				<ns0:Texture file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+					<ns0:Size x="75" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="OpenMailHorizontalBarLeft" relativePoint="RIGHT" x="0" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.29296875" top="0.25" bottom="0.5" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button name="OpenMailReportSpamButton" parentKey="ReportSpamButton" inherits="UIPanelButtonTemplate" text="REPORT_SPAM" mixin="OpenMailReportSpamMixin">
+				<ns0:Size x="110" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeTo="OpenMailFrame" x="-12" y="-32" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame name="OpenMailSender">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="OpenMailSenderLabel" relativePoint="TOPRIGHT" x="5" y="0" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="OpenMailReportSpamButton" relativePoint="BOTTOMLEFT" x="-5" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Name" inherits="GameFontNormal" justifyH="LEFT">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" />
+								<ns0:Anchor point="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						if ( self.Name:IsTruncated() ) then
+							GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+							GameTooltip:SetText(self.Name:GetText());
+							GameTooltip:Show();
+						end
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:ScrollFrame name="OpenMailScrollFrame" parentKey="ScrollFrame" inherits="ScrollFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="scrollBarX" value="10" type="number" />
+					<ns0:KeyValue key="scrollBarTopY" value="-3" type="number" />
+					<ns0:KeyValue key="scrollBarBottomY" value="5" type="number" />
+				</ns0:KeyValues>
+				<ns0:Size x="296" y="257" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="8" y="-84" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="OpenStationeryBackgroundLeft">
+							<ns0:Size x="252" y="256" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="OpenStationeryBackgroundRight">
+							<ns0:Size x="64" y="256" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="OpenStationeryBackgroundLeft" relativePoint="TOPRIGHT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:ScrollChild>
+					<ns0:Frame name="OpenMailScrollChildFrame">
+						<ns0:Size x="296" y="255" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:SimpleHTML name="OpenMailBodyText" inherits="InlineHyperlinkFrameTemplate">
+								<ns0:Size x="276" y="1" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+								</ns0:Anchors>
+								<ns0:FontString inherits="MailTextFontNormal" nonspacewrap="true" justifyH="LEFT" />
+							</ns0:SimpleHTML>
+							<ns0:Frame name="ConsortiumMailFrame" setAllPoints="true">
+								<ns0:Layers>
+									<ns0:Layer level="OVERLAY">
+										<ns0:FontString parentKey="OpeningText" inherits="InvoiceTextFontNormal">
+											<ns0:Size x="250" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="30" y="-20" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString parentKey="CrafterText" inherits="InvoiceTextFontNormal">
+											<ns0:Size x="250" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOP" relativeKey="$parent.OpeningText" relativePoint="BOTTOM" x="0" y="-4" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString parentKey="CommissionReceived" inherits="InvoiceTextFontNormal" text="CRAFTING_ORDER_COMMISSION_ENCLOSED" justifyH="LEFT">
+											<ns0:Size x="0" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeKey="$parent.CrafterText" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString parentKey="CrafterNote" inherits="InvoiceTextFontNormal" wordwrap="true" nonspacewrap="true" justifyV="TOP" justifyH="LEFT">
+											<ns0:Size x="250" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOP" relativeKey="$parent.CrafterText" relativePoint="BOTTOM" x="0" y="-16" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString parentKey="ConsortiumNote" inherits="InvoiceTextFontNormal" wordwrap="true" nonspacewrap="true" justifyV="TOP" justifyH="LEFT">
+											<ns0:Size x="250" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOP" relativeKey="$parent.CrafterText" relativePoint="BOTTOM" x="0" y="-30" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:Frame parentKey="CommissionReceivedDisplay" inherits="MoneyDisplayFrameTemplate">
+										<ns0:Size x="200" y="33" />
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeKey="$parent.CommissionReceived" relativePoint="RIGHT" x="5" y="0" />
+										</ns0:Anchors>
+										<ns0:KeyValues>
+											<ns0:KeyValue key="hideCopper" value="true" type="boolean" />
+											<ns0:KeyValue key="leftAlign" value="false" type="boolean" />
+											<ns0:KeyValue key="useAuctionHouseIcons" value="true" type="boolean" />
+											<ns0:KeyValue key="resizeToFit" value="true" type="boolean" />
+											<ns0:KeyValue key="alwaysShowGold" value="true" type="boolean" />
+										</ns0:KeyValues>
+									</ns0:Frame>
+									<ns0:Frame parentKey="CommissionPaidDisplay">
+										<ns0:Size x="250" y="55" />
+										<ns0:Anchors>
+											<ns0:Anchor point="BOTTOM" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="OVERLAY">
+												<ns0:Texture parentKey="Separator">
+													<ns0:Size x="230" y="1" />
+													<ns0:Anchors>
+														<ns0:Anchor point="TOP" />
+													</ns0:Anchors>
+													<ns0:Color color="DEFAULT_MATERIAL_TEXT_COLOR" a="0.5" />
+												</ns0:Texture>
+												<ns0:FontString parentKey="CommissionPaidText" inherits="InvoiceTextFontNormal" text="CRAFTING_ORDER_MAIL_COMMISSION_PAID" justifyH="RIGHT">
+													<ns0:Size x="250" y="0" />
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Separator" relativePoint="BOTTOMRIGHT" x="0" y="-8" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Frames>
+											<ns0:Frame parentKey="MoneyDisplayFrame" inherits="MoneyDisplayFrameTemplate">
+												<ns0:Size x="200" y="33" />
+												<ns0:Anchors>
+													<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.CommissionPaidText" relativePoint="BOTTOMRIGHT" x="0" y="6" />
+												</ns0:Anchors>
+												<ns0:KeyValues>
+													<ns0:KeyValue key="hideCopper" value="true" type="boolean" />
+													<ns0:KeyValue key="leftAlign" value="false" type="boolean" />
+													<ns0:KeyValue key="useAuctionHouseIcons" value="true" type="boolean" />
+													<ns0:KeyValue key="resizeToFit" value="true" type="boolean" />
+													<ns0:KeyValue key="alwaysShowGold" value="true" type="boolean" />
+												</ns0:KeyValues>
+												<ns0:Layers>
+													<ns0:Layer level="OVERLAY">
+														<ns0:FontString inherits="InvoiceTextFontNormal" text="-">
+															<ns0:Anchors>
+																<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-5" y="0" />
+															</ns0:Anchors>
+														</ns0:FontString>
+													</ns0:Layer>
+												</ns0:Layers>
+											</ns0:Frame>
+										</ns0:Frames>
+									</ns0:Frame>
+								</ns0:Frames>
+							</ns0:Frame>
+							<ns0:Frame name="OpenMailInvoiceFrame" setAllPoints="true">
+								<ns0:Layers>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:FontString name="OpenMailInvoiceItemLabel" inherits="InvoiceTextFontNormal" text="ITEM_SOLD_COLON">
+											<ns0:Size x="240" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="30" y="-35" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="OpenMailInvoicePurchaser" inherits="InvoiceTextFontNormal" text="PURCHASED_BY_COLON">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="OpenMailInvoiceItemLabel" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="OpenMailInvoiceSalePrice" inherits="InvoiceTextFontNormal" text="SALE_PRICE_COLON">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPRIGHT" x="-27" y="-77" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="OpenMailInvoiceDeposit" inherits="InvoiceTextFontNormal" text="DEPOSIT_COLON">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPRIGHT" relativeTo="OpenMailInvoiceSalePrice" relativePoint="BOTTOMRIGHT" x="0" y="-22" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="OpenMailInvoiceHouseCut" inherits="InvoiceTextFontNormal" text="AUCTION_HOUSE_CUT_COLON">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPRIGHT" relativeTo="OpenMailInvoiceDeposit" relativePoint="BOTTOMRIGHT" x="0" y="-22" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:Texture name="OpenMailArithmeticLine" file="Interface\MailFrame\UI-MailFrame-InvoiceLine">
+											<ns0:Size x="256" y="32" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOP" relativeTo="OpenMailInvoiceHouseCut" relativePoint="BOTTOMRIGHT" x="0" y="-22" />
+											</ns0:Anchors>
+										</ns0:Texture>
+										<ns0:FontString name="OpenMailInvoiceAmountReceived" inherits="InvoiceTextFontNormal" text="AMOUNT_RECEIVED_COLON">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPRIGHT" relativeTo="OpenMailArithmeticLine" relativePoint="BOTTOMRIGHT" x="-14" y="10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="OpenMailInvoiceNotYetSent" inherits="InvoiceTextFontNormal" text="AUCTION_INVOICE_FUNDS_NOT_YET_SENT">
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" relativeTo="OpenMailInvoicePurchaser" relativePoint="BOTTOMLEFT" x="128" y="-90" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="OpenMailInvoiceMoneyDelay" inherits="InvoiceTextFontNormal">
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" relativeTo="OpenMailInvoicePurchaser" relativePoint="BOTTOMLEFT" x="128" y="-103" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:Frame name="OpenMailTransactionAmountMoneyFrame" inherits="SmallMoneyFrameTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" relativeTo="OpenMailInvoiceAmountReceived" relativePoint="BOTTOMRIGHT" x="16" y="-4" />
+										</ns0:Anchors>
+										<ns0:Scripts>
+											<ns0:OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "AUCTION");
+											</ns0:OnLoad>
+										</ns0:Scripts>
+									</ns0:Frame>
+									<ns0:Frame name="OpenMailDepositMoneyFrame" inherits="SmallMoneyFrameTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" relativeTo="OpenMailInvoiceDeposit" relativePoint="BOTTOMRIGHT" x="16" y="-4" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="BACKGROUND">
+												<ns0:FontString inherits="InvoiceTextFontNormal" text="+">
+													<ns0:Anchors>
+														<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-5" y="0" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Scripts>
+											<ns0:OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "AUCTION");
+											</ns0:OnLoad>
+										</ns0:Scripts>
+									</ns0:Frame>
+									<ns0:Frame name="OpenMailHouseCutMoneyFrame" inherits="SmallMoneyFrameTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" relativeTo="OpenMailInvoiceHouseCut" relativePoint="BOTTOMRIGHT" x="16" y="-4" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="BACKGROUND">
+												<ns0:FontString inherits="InvoiceTextFontNormal" text="-">
+													<ns0:Anchors>
+														<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-5" y="0" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Scripts>
+											<ns0:OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "AUCTION");
+											</ns0:OnLoad>
+										</ns0:Scripts>
+									</ns0:Frame>
+									<ns0:Frame name="OpenMailSalePriceMoneyFrame" inherits="SmallMoneyFrameTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" relativeTo="OpenMailInvoiceSalePrice" relativePoint="BOTTOMRIGHT" x="16" y="-4" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="BACKGROUND">
+												<ns0:FontString parentKey="Count" inherits="InvoiceTextFontNormal">
+													<ns0:Anchors>
+														<ns0:Anchor point="RIGHT" relativeKey="$parent" relativePoint="LEFT" x="-5" y="0" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Scripts>
+											<ns0:OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "AUCTION");
+											</ns0:OnLoad>
+										</ns0:Scripts>
+									</ns0:Frame>
+								</ns0:Frames>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:ScrollChild>
+			</ns0:ScrollFrame>
+			<ns0:ItemButton name="OpenMailLetterButton">
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self:RegisterForClicks("LeftButtonUp", "RightButtonUp");
+					</ns0:OnLoad>
+					<ns0:OnClick>
+						OpenMailFrame.updateButtonPositions = false;
+						TakeInboxTextItem(InboxFrame.openMailID);
+						PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+					</ns0:OnClick>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(MAIL_LETTER_TOOLTIP);
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+				<ns0:HighlightTexture alphaMode="ADD" file="Interface\Buttons\ButtonHilight-Square" />
+			</ns0:ItemButton>
+			<ns0:ItemButton name="OpenMailAttachmentButton1" inherits="OpenMailAttachment" id="1" />
+			<ns0:ItemButton name="OpenMailAttachmentButton2" inherits="OpenMailAttachment" id="2" />
+			<ns0:ItemButton name="OpenMailAttachmentButton3" inherits="OpenMailAttachment" id="3" />
+			<ns0:ItemButton name="OpenMailAttachmentButton4" inherits="OpenMailAttachment" id="4" />
+			<ns0:ItemButton name="OpenMailAttachmentButton5" inherits="OpenMailAttachment" id="5" />
+			<ns0:ItemButton name="OpenMailAttachmentButton6" inherits="OpenMailAttachment" id="6" />
+			<ns0:ItemButton name="OpenMailAttachmentButton7" inherits="OpenMailAttachment" id="7" />
+			<ns0:ItemButton name="OpenMailAttachmentButton8" inherits="OpenMailAttachment" id="8" />
+			<ns0:ItemButton name="OpenMailAttachmentButton9" inherits="OpenMailAttachment" id="9" />
+			<ns0:ItemButton name="OpenMailAttachmentButton10" inherits="OpenMailAttachment" id="10" />
+			<ns0:ItemButton name="OpenMailAttachmentButton11" inherits="OpenMailAttachment" id="11" />
+			<ns0:ItemButton name="OpenMailAttachmentButton12" inherits="OpenMailAttachment" id="12" />
+			<ns0:ItemButton name="OpenMailAttachmentButton13" inherits="OpenMailAttachment" id="13" />
+			<ns0:ItemButton name="OpenMailAttachmentButton14" inherits="OpenMailAttachment" id="14" />
+			<ns0:ItemButton name="OpenMailAttachmentButton15" inherits="OpenMailAttachment" id="15" />
+			<ns0:ItemButton name="OpenMailAttachmentButton16" inherits="OpenMailAttachment" id="16" />
+			<ns0:ItemButton name="OpenMailMoneyButton">
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self:RegisterEvent("MAIL_INBOX_UPDATE");
+						self:RegisterForClicks("LeftButtonUp", "RightButtonUp");
+					</ns0:OnLoad>
+					<ns0:OnEvent>
+						--GameTooltip:Hide();
+						if ( GameTooltip:IsOwned(self) ) then
+							if ( OpenMailFrame.money ) then
+								GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+								GameTooltip_AddMoneyLine(GameTooltip, OpenMailFrame.money);
+								GameTooltip:Show();
+							end
+						end
+					</ns0:OnEvent>
+					<ns0:OnClick>
+						OpenMailFrame.updateButtonPositions = false;
+						TakeInboxMoney(InboxFrame.openMailID);
+					</ns0:OnClick>
+					<ns0:OnEnter>
+						if ( OpenMailFrame.money ) then
+							GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+							GameTooltip_AddMoneyLine(GameTooltip, OpenMailFrame.money);
+							GameTooltip:Show();
+						end
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+				<ns0:HighlightTexture alphaMode="ADD" file="Interface\Buttons\ButtonHilight-Square" />
+			</ns0:ItemButton>
+			<ns0:Button name="OpenMailCancelButton" parentKey="CancelButton" inherits="UIPanelButtonTemplate" text="CLOSE">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="HideParentPanel" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="OpenMailDeleteButton" parentKey="DeleteButton" inherits="UIPanelButtonTemplate" text="DELETE" mixin="OpenMailDeleteMixin">
+				<ns0:Size x="82" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="OpenMailCancelButton" relativePoint="LEFT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="OpenMailReplyButton" parentKey="ReplyButton" inherits="UIPanelButtonTemplate" text="REPLY_MESSAGE" mixin="OpenMailReplyMixin">
+				<ns0:Size x="82" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="OpenMailDeleteButton" relativePoint="LEFT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow>
+				HideUIPanel(GetUIPanel("center"));
+				HideUIPanel(GetUIPanel("right"));
+				self:SetTitle(OPENMAIL);
+			</ns0:OnShow>
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== OpenMailReplyButton ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailReplyButton" parentKey="ReplyButton" inherits="UIPanelButtonTemplate" text="REPLY_MESSAGE" mixin="OpenMailReplyMixin">
+				<ns0:Size x="82" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="OpenMailDeleteButton" relativePoint="LEFT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		
+=== OpenMailReportSpamButton ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailReportSpamButton" parentKey="ReportSpamButton" inherits="UIPanelButtonTemplate" text="REPORT_SPAM" mixin="OpenMailReportSpamMixin">
+				<ns0:Size x="110" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeTo="OpenMailFrame" x="-12" y="-32" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
 === OverrideActionBar ===
 -- Interface/AddOns/Blizzard_OverrideActionBar/OverrideActionBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OverrideActionBar" mixin="OverrideActionBarMixin" frameStrata="MEDIUM" parent="UIParent" enableMouse="true" toplevel="true" hidden="true">
@@ -5856,6 +8040,504 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 	
+=== PetStableFrame ===
+-- Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetStableFrame" mixin="StableFrameMixin" inherits="PortraitFrameTemplate" toplevel="true" movable="true" parent="UIParent" enableMouse="true" hidden="true">
+		<ns0:Size x="384" y="522" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" x="0" y="-104" />
+		</ns0:Anchors>
+		<ns0:HitRectInsets>
+			<ns0:AbsInset left="0" right="34" top="0" bottom="75" />
+		</ns0:HitRectInsets>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString name="PetStableLevelText" inherits="GameFontNormalLarge" text="">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="0" y="-31" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetStableLoyaltyText" inherits="GameFontHighlight" text="">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="PetStableLevelText" relativePoint="BOTTOM" x="0" y="-3">
+						</ns0:Anchor>
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetStableSlotText" inherits="GameFontNormalSmall" text="STABLE_SLOT_TEXT">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" x="0" y="60">
+						</ns0:Anchor>
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetStableCostLabel" inherits="GameFontNormal" text="COSTS_LABEL">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="100" y="35">
+						</ns0:Anchor>
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString parentKey="GamepadSlotCostText" inherits="GameFontWhite" justifyH="LEFT" text="STABLE_SLOT_COST_TEXT" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="100" y="60" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-100" y="25" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" name="BottomBackground" atlas="ui-stables-footer-bg">
+					<ns0:Size y="132" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="4" y="20" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="20" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Background" name="TopBackground" atlas="ui-stables-subheader-bg">
+					<ns0:Size y="50" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="4" y="-20" />
+						<ns0:Anchor point="TOPRIGHT" x="-4" y="-20" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture parentKey="insideFrameBottom" atlas="common-insideframe">
+					<ns0:Size y="126" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="4" y="22" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-6" y="34" />
+					</ns0:Anchors>					
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:ModelScene parentKey="modelScene" inherits="PanningModelSceneMixinTemplate" mixin="StablePetModelSceneMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="6" y="-72" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-6" y="150" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" atlas="ui-stables-pet-model-bg">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+								<ns0:Anchor point="BOTTOMRIGHT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="PetShadow" atlas="perks-char-shadow" alpha="0.6">
+							<ns0:Size x="410" y="90" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="-8" y="-80" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ControlFrame" inherits="ModelSceneControlFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" y="-10" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:Frame parentKey="Inset" useParentLevel="true" inherits="InsetFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:Frame parentKey="PetModelSceneShadow" inherits="ShadowOverlayTemplate" useParentLevel="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="1" y="-1" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+				</ns0:Frames>
+			</ns0:ModelScene>
+
+			<ns0:Frame parentKey="diet" enableMouse="true" inherits="PetFrameHappinessTemplate" frameLevel="3">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.modelScene" x="14" y="-18" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame name="expBar" parentKey="expBar" mixin="StableExpBarMixin" inherits="PetExpColoredProgressBarTemplate">
+				<ns0:Size x="257" y="29" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" y="10" relativeKey="$parent.modelScene" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:CheckButton name="PetStableCurrentPet" inherits="PetStableSlotTemplate" id="1">
+				<ns0:Anchors>
+					
+					<ns0:Anchor point="TOP" relativePoint="BOTTOM" relativeKey="$parent.modelScene" x="-69" y="-34" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString parentKey="Text" inherits="GameFontNormalSmall" text="CURRENT_PET">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativePoint="TOP" x="0" y="9" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:CheckButton name="PetStableStabledPet1" inherits="PetStableSlotTemplate" id="2">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="PetStableCurrentPet" relativePoint="RIGHT" x="53" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString parentKey="Text" inherits="GameFontNormalSmall" text="STABLED_PETS">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativePoint="TOP" x="24" y="9" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:CheckButton name="PetStableStabledPet2" inherits="PetStableSlotTemplate" id="3">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="PetStableStabledPet1" relativePoint="RIGHT" x="15" y="0" />
+				</ns0:Anchors>
+			</ns0:CheckButton>
+				
+			<ns0:Button parentKey="purchaseButton" inherits="UIPanelButtonTemplate" mixin="PetStablePurchaseButtonMixin" text="PURCHASE">
+				<ns0:Size x="105" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-85" y="31" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame name="PetStableMoneyFrame" inherits="SmallMoneyFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-6" y="28" />
+					<ns0:Anchor point="BOTTOMLEFT" x="6" y="7" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="Border" inherits="ContainerFrameCurrencyBorderTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="leftEdge" value="common-coinbox-left" type="string" />
+							<ns0:KeyValue key="rightEdge" value="common-coinbox-right" type="string" />
+							<ns0:KeyValue key="centerEdge" value="_common-coinbox-center" type="string" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" />
+							<ns0:Anchor point="RIGHT" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame name="PetStableCostMoneyFrame" inherits="SmallMoneyFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="PetStableCostLabel" relativePoint="RIGHT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						SmallMoneyFrame_OnLoad(self);
+						MoneyFrame_SetType(self, "STATIC");
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="BottomDividerFrame" setAllPoints="true" frameLevel="500">
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="horzDivider" atlas="ui-stables-horz-divider">
+							<ns0:Size x="372" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativePoint="BOTTOM" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="TopDividerFrame" setAllPoints="true" frameLevel="500">
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="horzDivider" atlas="ui-stables-horz-divider">
+							<ns0:Size x="372" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativePoint="BOTTOM" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+		
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== PetitionFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY" textureSubLevel="-1">
+				<ns0:Texture name="PetitionFramePortrait" file="Interface\PetitionFrame\GuildCharter-Icon">
+					<ns0:Size x="58" y="58" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-5" y="5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Bg" atlas="QuestBG-Parchment">
+					<ns0:Size x="299" y="334" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString name="PetitionFrameCharterTitle" inherits="QuestTitleFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="12" y="-80" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameCharterName" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameCharterTitle" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMasterTitle" inherits="QuestTitleFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameCharterName" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMasterName" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMasterTitle" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberTitle" inherits="QuestTitleFont" justifyH="LEFT" text="MEMBERS">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMasterName" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberName1" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberTitle" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberName2" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberName1" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberName3" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberName2" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberName4" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberName3" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberName5" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberName4" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberName6" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberName5" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberName7" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberName6" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberName8" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberName7" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameMemberName9" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberName8" relativePoint="BOTTOMLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetitionFrameInstructions" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="285" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="PetitionFrameMemberName9" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Bg" relativePoint="TOPRIGHT" x="8" y="-6" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.Bg" relativePoint="BOTTOMRIGHT" x="5" y="4" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+
+			<ns0:Frame name="PetitionNpcNameFrame">
+				<ns0:Size x="300" y="14" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeTo="PetitionFrame" relativePoint="TOP" x="10" y="-5" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString name="PetitionFrameNpcNameText" inherits="GameFontHighlight">
+							<ns0:Size x="245" y="16" />
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad function="RaiseFrameLevelByTwo" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Button name="PetitionFrameCancelButton" inherits="UIPanelButtonTemplate" text="CLOSE">
+				<ns0:Size x="75" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="PetitionFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="HideParentPanel" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="PetitionFrameSignButton" inherits="UIPanelButtonTemplate" text="SIGN_CHARTER">
+				<ns0:Size x="110" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="PetitionFrame" x="4" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="PetitionFrameSignButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="PetitionFrameRequestButton" inherits="UIPanelButtonTemplate" text="REQUEST_SIGNATURE">
+				<ns0:Size x="140" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="PetitionFrame" x="4" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="OfferPetition" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="PetitionFrameRenameButton" inherits="UIPanelButtonTemplate" text="RENAME_GUILD">
+				<ns0:Size x="10" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="PetitionFrameRequestButton" relativePoint="RIGHT" x="-3" y="0" />
+					<ns0:Anchor point="RIGHT" relativeTo="PetitionFrameCancelButton" relativePoint="LEFT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						if ( PetitionFrame.petitionType == "guild" ) then
+							StaticPopup_Show("RENAME_GUILD");
+						end
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad>
+				self:RegisterEvent("PETITION_SHOW");
+				self:RegisterEvent("PETITION_CLOSED");
+			</ns0:OnLoad>
+			<ns0:OnEvent>
+				if (event == "PETITION_SHOW") then
+					ShowUIPanel(PetitionFrame);
+					if ( not PetitionFrame:IsShown() ) then
+						ClosePetition();
+						return;
+					end
+
+					PetitionFrame_Update(self);
+				elseif (event == "PETITION_CLOSED") then
+					HideUIPanel(PetitionFrame);
+				end
+			</ns0:OnEvent>
+			<ns0:OnShow>
+				PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN);
+			</ns0:OnShow>
+			<ns0:OnHide>
+				PlaySound(SOUNDKIT.IG_QUEST_LIST_CLOSE);
+				StaticPopup_Hide("CONFIRM_GUILD_CHARTER_SIGNATURE");
+				ClosePetition();
+			</ns0:OnHide>
+		</ns0:Scripts>
+	</ns0:Frame>
+=== PetitionFrameCancelButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrameCancelButton" inherits="UIPanelButtonTemplate" text="CLOSE">
+				<ns0:Size x="75" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="PetitionFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="HideParentPanel" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== PetitionFrameRenameButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrameRenameButton" inherits="UIPanelButtonTemplate" text="RENAME_GUILD">
+				<ns0:Size x="10" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="PetitionFrameRequestButton" relativePoint="RIGHT" x="-3" y="0" />
+					<ns0:Anchor point="RIGHT" relativeTo="PetitionFrameCancelButton" relativePoint="LEFT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						if ( PetitionFrame.petitionType == "guild" ) then
+							StaticPopup_Show("RENAME_GUILD");
+						end
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+		
+=== PetitionFrameRequestButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrameRequestButton" inherits="UIPanelButtonTemplate" text="REQUEST_SIGNATURE">
+				<ns0:Size x="140" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="PetitionFrame" x="4" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="OfferPetition" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== PetitionFrameSignButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrameSignButton" inherits="UIPanelButtonTemplate" text="SIGN_CHARTER">
+				<ns0:Size x="110" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="PetitionFrame" x="4" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="PetitionFrameSignButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			
 === PlaySound ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/Sound.lua
 PlaySound = C_Sound.PlaySound;
@@ -8471,6 +11153,115 @@ end
 			<ns0:OnClick function="SecureUnitButton_OnClick" />
 		</ns0:Scripts>
 	</ns0:Button>
+=== SendMailCancelButton ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SendMailCancelButton" parentKey="CancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+						<ns0:Size x="80" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" x="-7" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								HideUIPanel(MailFrame);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					
+=== SendMailMailButton ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SendMailMailButton" parentKey="SendButton" inherits="UIPanelButtonTemplate" text="SEND_LABEL" mixin="SendMailButtonMixin">
+						<ns0:Size x="80" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" relativeTo="SendMailCancelButton" relativePoint="LEFT" x="0" y="0" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					
+=== SendMailScrollFrame ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SendMailScrollFrame" parentKey="ScrollFrame" inherits="ScrollFrameTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="scrollBarX" value="10" type="number" />
+							<ns0:KeyValue key="scrollBarTopY" value="-4" type="number" />
+							<ns0:KeyValue key="scrollBarBottomY" value="3" type="number" />
+						</ns0:KeyValues>
+						<ns0:Size x="296" y="257" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="8" y="-83" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture name="SendStationeryBackgroundLeft">
+									<ns0:Size x="252" y="256" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture name="SendStationeryBackgroundRight">
+									<ns0:Size x="64" y="256" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeTo="SendStationeryBackgroundLeft" relativePoint="TOPRIGHT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="GamepadFocusArea" mixin="SendMailScrollFrameGamepadFocusAreaMixin" hidden="true">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="smartNavigationCanFocus" value="true" type="boolean" />
+								</ns0:KeyValues>
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" />
+									<ns0:Anchor point="BOTTOMRIGHT" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnMouseUp method="OnMouseUp" />
+								</ns0:Scripts>
+							</ns0:Frame>
+						</ns0:Frames>
+						<ns0:ScrollChild>
+							<ns0:Frame name="SendMailScrollChildFrame" enableMouse="true" mixin="SendMailScrollChildMixin">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+								</ns0:KeyValues>
+								<ns0:Size x="300" y="255" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+								</ns0:Anchors>
+								<ns0:Frames>
+									<ns0:EditBox name="SendMailBodyEditBox" letters="500" multiLine="true" enableMouse="true" autoFocus="false">
+										<ns0:Size x="270" y="200" />
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" x="20" y="-10" />
+										</ns0:Anchors>
+										<ns0:Scripts>
+											<ns0:OnTextChanged>
+												ScrollingEdit_OnTextChanged(self, self:GetParent():GetParent());
+											</ns0:OnTextChanged>
+											<ns0:OnCursorChanged>
+												ScrollingEdit_OnCursorChanged(self, x, y-10, w, h);
+											</ns0:OnCursorChanged>
+											<ns0:OnUpdate>
+												ScrollingEdit_OnUpdate(self, elapsed, self:GetParent():GetParent());
+											</ns0:OnUpdate>
+											<ns0:OnTabPressed>
+												EditBox_HandleTabbing(self, SEND_MAIL_TAB_LIST);
+											</ns0:OnTabPressed>
+											<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+										</ns0:Scripts>
+										<ns0:FontString inherits="MailTextFontNormal" />
+										<ns0:HighlightColor a="1.0" r="0.82" g="0.82" b="0.82" />
+									</ns0:EditBox>
+								</ns0:Frames>
+								<ns0:Scripts>
+									<ns0:OnMouseUp method="OnMouseUp" />
+								</ns0:Scripts>
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+					
 === SetEnabled ===
 {Arguments={1={Name="enabled",Nilable=false,Type="bool"}},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === SetFormattedText ===
@@ -9080,6 +11871,352 @@ function TabSystemMixin:SetTab(tabID, isUserAction)
 		self:SetTabVisuallySelected(tabID);
 	end
 end
+=== TabardFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
+		
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture name="TabardFramePortrait">
+					<ns0:Size x="60" y="60" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-6" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture name="TabardFrameOuterFrameTopLeft" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="20" y="39" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="8" y="-63" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.109375" right="0.1875" top="0" bottom="0.3046875" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameOuterFrameTop" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="280" y="6" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameOuterFrameTopLeft" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.1875" right="0.8828125" top="0" bottom="0.046875" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameOuterFrameTopRight" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="20" y="39" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameOuterFrameTop" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.8828125" right="0.9609375" top="0" bottom="0.3046875" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameOuterFrameLeftTop" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="7" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameOuterFrameTopLeft" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.02734375" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameOuterFrameLeftBottom" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="7" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameOuterFrameLeftTop" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.02734375" right="0.0546875" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameOuterFrameRightTop" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="7" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeTo="TabardFrameOuterFrameTopRight" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0546875" right="0.08203125" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameOuterFrameRightBottom" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="7" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameOuterFrameRightTop" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.08203125" right="0.109375" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameOuterFrameBottomLeft" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="20" y="39" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameOuterFrameLeftBottom" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.109375" right="0.1875" top="0.3046875" bottom="0.6171875" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameOuterFrameBottom" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="280" y="8" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeTo="TabardFrameOuterFrameBottomLeft" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.1875" right="0.8828125" top="0.5546875" bottom="0.6171875" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameOuterFrameBottomRight" file="Interface\TabardFrame\TabardFrameOuterFrame">
+					<ns0:Size x="20" y="39" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeTo="TabardFrameOuterFrameBottom" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.8828125" right="0.9609375" top="0.3046875" bottom="0.6171875" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameEmblemTopRight" alphaMode="ADD">
+					<ns0:Size x="100" y="119" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeTo="TabardFrameOuterFrameTopRight" x="9" y="6" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.5" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameEmblemBottomRight" alphaMode="ADD">
+					<ns0:Size x="100" y="74" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="TabardFrameEmblemTopRight" relativePoint="BOTTOM" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.5" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameEmblemTopLeft" alphaMode="ADD">
+					<ns0:Size x="100" y="119" />
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" relativeTo="TabardFrameEmblemTopRight" relativePoint="LEFT" x="0" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.5" right="0" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="TabardFrameEmblemBottomLeft" alphaMode="ADD">
+					<ns0:Size x="100" y="74" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="TabardFrameEmblemTopLeft" relativePoint="BOTTOM" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.5" right="0" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:FontString name="TabardFrameNameText" inherits="GameFontNormal">
+					<ns0:Size x="109" y="16" />
+					<ns0:Anchors>
+						 <ns0:Anchor point="CENTER" x="6" y="202" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="TabardFrameGreetingText" inherits="GameFontHighlight" text="TABARDVENDORGREETING">
+					<ns0:Size x="250" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="TabardFrame" x="15" y="-28" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:TabardModel name="TabardModel" mixin="TabardModelFrameMixin">
+				<ns0:Size x="303" y="317" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeTo="TabardFrame" relativePoint="BOTTOM" x="0" y="38" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Button name="TabardCharacterModelRotateLeftButton" mixin="TabardModelControlRotateButtonMixin">
+						<ns0:Size x="35" y="35" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="TabardFrame" x="14" y="33" />
+						</ns0:Anchors>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="rotateDirection" value="left" type="string" />
+						</ns0:KeyValues>
+						<ns0:NormalTexture file="Interface\Buttons\UI-RotationLeft-Button-Up" />
+						<ns0:PushedTexture file="Interface\Buttons\UI-RotationLeft-Button-Down" />
+						<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Round" alphaMode="ADD" />
+					</ns0:Button>
+
+					<ns0:Button name="TabardCharacterModelRotateRightButton" mixin="TabardModelControlRotateButtonMixin">
+						<ns0:Size x="35" y="35" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TabardCharacterModelRotateLeftButton" relativePoint="TOPRIGHT" x="-5" y="0" />
+						</ns0:Anchors>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="rotateDirection" value="right" type="string" />
+						</ns0:KeyValues>
+						<ns0:NormalTexture file="Interface\Buttons\UI-RotationRight-Button-Up" />
+						<ns0:PushedTexture file="Interface\Buttons\UI-RotationRight-Button-Down" />
+						<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Round" alphaMode="ADD" />
+					</ns0:Button>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnUpdate method="OnUpdate" />
+				</ns0:Scripts>
+			</ns0:TabardModel>
+
+			<ns0:Frame name="TabardFrameCostFrame" inherits="TooltipBackdropTemplate">
+				<ns0:Size x="170" y="23" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeTo="TabardFrameOuterFrameTopRight" x="-7" y="-5" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backdropBorderColor" value="DARKGRAY_COLOR" type="global" />
+				</ns0:KeyValues>
+				<ns0:Frames>
+					<ns0:Frame name="TabardFrameCostMoneyFrame" inherits="SmallMoneyFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" x="0" y="0" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:FontString name="TabardFrameCostLabel" inherits="GameFontHighlight" text="TABARDVENDORCOST">
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativeTo="TabardFrameCostMoneyFrame" relativePoint="LEFT" x="-5" y="1" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								SmallMoneyFrame_OnLoad(self);
+								self.small = 0;
+								MoneyFrame_SetType(self, "STATIC");
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame name="TabardFrameCustomizationFrame">
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="TabardFrameCustomizationBorder" file="Interface\TabardFrame\TabardFrameCustomizationFrame">
+							<ns0:Size x="256" y="256" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TabardFrame" x="26" y="-28" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame name="TabardFrameCustomization1" inherits="TabardFrameCustomizeTemplate" id="1">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameCustomizationBorder" relativePoint="TOPLEFT" x="48" y="-65" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								TabardFrameCustomization1Text:SetText(EMBLEM_SYMBOL);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame name="TabardFrameCustomization2" inherits="TabardFrameCustomizeTemplate" id="2">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameCustomization1" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								TabardFrameCustomization2Text:SetText(EMBLEM_SYMBOL_COLOR);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame name="TabardFrameCustomization3" inherits="TabardFrameCustomizeTemplate" id="3">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameCustomization2" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								TabardFrameCustomization3Text:SetText(EMBLEM_BORDER);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame name="TabardFrameCustomization4" inherits="TabardFrameCustomizeTemplate" id="4">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameCustomization3" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								TabardFrameCustomization4Text:SetText(EMBLEM_BORDER_COLOR);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame name="TabardFrameCustomization5" inherits="TabardFrameCustomizeTemplate" id="5">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TabardFrameCustomization4" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								TabardFrameCustomization5Text:SetText(EMBLEM_BACKGROUND);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad function="RaiseFrameLevel" />
+				</ns0:Scripts>
+			</ns0:Frame>
+
+			<ns0:Frame name="TabardFrameMoneyInset" inherits="InsetFrameTemplate" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="4" y="4" />
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="170" y="25" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="TabardFrameMoneyBg" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="120" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="166" y="24" />
+					<ns0:Anchor point="BOTTOMLEFT" x="7" y="6" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="TabardFrameMoneyFrame" inherits="SmallMoneyFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TabardFrame" relativePoint="BOTTOMLEFT" x="175" y="8" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Button name="TabardFrameAcceptButton" inherits="UIPanelButtonTemplate" text="ACCEPT">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeTo="TabardFrame" relativePoint="TOPLEFT" x="213" y="-409" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						TabardModel:Save();
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+
+			<ns0:Button name="TabardFrameCancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeTo="TabardFrame" relativePoint="TOPLEFT" x="294" y="-409" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="HideParentPanel" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="TabardFrame_OnLoad" />
+			<ns0:OnShow>
+				PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN);
+			</ns0:OnShow>
+			<ns0:OnEvent function="TabardFrame_OnEvent" />
+			<ns0:OnHide>
+				PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE);
+				CloseTabardCreation();
+			</ns0:OnHide>
+		</ns0:Scripts>
+	</ns0:Frame>
+=== TabardFrameAcceptButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrameAcceptButton" inherits="UIPanelButtonTemplate" text="ACCEPT">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeTo="TabardFrame" relativePoint="TOPLEFT" x="213" y="-409" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						TabardModel:Save();
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+
+			
+=== TabardFrameCancelButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrameCancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativeTo="TabardFrame" relativePoint="TOPLEFT" x="294" y="-409" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="HideParentPanel" />
+				</ns0:Scripts>
+			</ns0:Button>
+		
 === TalentMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TalentMicroButton" inherits="MainMenuBarMicroButton" mixin="PlayerSpellsMicroButtonMixin">
@@ -9601,6 +12738,50 @@ TooltipDataProcessor = {
 			<ns0:OnMouseUp function="TradeFrame_OnMouseUp" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== TradeFrameCancelButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeFrameCancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+				<ns0:Size x="77" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="TradeFrameTradeButton" relativePoint="TOPRIGHT" x="3" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="TradeFrameCancelButton_OnClick" />
+				</ns0:Scripts>
+				<ns0:ButtonText text="CANCEL" />
+				<ns0:NormalFont style="GameFontNormal" />
+				<ns0:HighlightFont style="GameFontHighlight" />
+				<ns0:DisabledFont style="GameFontDisable" />
+			</ns0:Button>
+			
+=== TradeFrameTradeButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeFrameTradeButton" inherits="UIPanelButtonTemplate" mixin="TradeFrameTradeButtonMixin">
+				<ns0:Size x="85" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TradeFrame" relativePoint="BOTTOMRIGHT" x="-85" y="5" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="WarningIcon" file="Interface\DialogFrame\UI-Dialog-Icon-AlertNew" hidden="true">
+							<ns0:Size x="18" y="18" />
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" relativeKey="$parent.Text" relativePoint="LEFT" x="-1" y="-1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnClick function="AcceptTrade" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+				<ns0:NormalFont style="GameFontNormal" />
+				<ns0:HighlightFont style="GameFontHighlight" />
+				<ns0:DisabledFont style="GameFontDisable" />
+			</ns0:Button>
+			
 === UIErrorsFrame ===
 -- Interface/AddOns/Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.xml
 <ns0:MessageFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="UIErrorsFrame" displayDuration="2" fadeDuration=".5" fadePower="3" insertMode="TOP" parent="UIParent" frameStrata="DIALOG" frameLevel="1" toplevel="true" mixin="UIErrorsMixin" inherits="PingTopLevelPassThroughAttributeTemplate">

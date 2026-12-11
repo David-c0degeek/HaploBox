@@ -258,6 +258,12 @@
    ],
    "hash": "fe6cfcfaf66e"
   },
+  "Background": {
+   "files": [
+    "Interface/AddOns/Blizzard_Console/Blizzard_Console.xml"
+   ],
+   "hash": "ccdfd94f6b6c"
+  },
   "BagsBar": {
    "files": [
     "Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.xml"
@@ -275,6 +281,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
    ],
    "hash": "d461dbb6e98a"
+  },
+  "BankFramePurchaseButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.xml"
+   ],
+   "hash": "6735595260ba"
   },
   "BankFramePurchaseButtonMixin:OnClick": {
    "files": [
@@ -1740,6 +1752,30 @@
    ],
    "hash": "8e2c717fc0f1"
   },
+  "GuildRegistrarFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
+   ],
+   "hash": "30791f8b0f70"
+  },
+  "GuildRegistrarFrameCancelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
+   ],
+   "hash": "9662d432fae8"
+  },
+  "GuildRegistrarFrameGoodbyeButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
+   ],
+   "hash": "7472de11c426"
+  },
+  "GuildRegistrarFramePurchaseButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
+   ],
+   "hash": "07e6fd16c319"
+  },
   "HasNoReleaseAura": {
    "files": [
     "API documentation"
@@ -1866,6 +1902,18 @@
    ],
    "hash": "74a4036d96c6"
   },
+  "ItemTextFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml"
+   ],
+   "hash": "ed7317c1c498"
+  },
+  "ItemTextScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml"
+   ],
+   "hash": "2e0588e67137"
+  },
   "KeybindFrames_InQuickKeybindMode": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/BindingUtil.lua"
@@ -1895,6 +1943,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.xml"
    ],
    "hash": "9435b1a849f3"
+  },
+  "MailFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "fe36a7a08d82"
   },
   "MainActionBar": {
    "files": [
@@ -1967,6 +2021,12 @@
     "Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua"
    ],
    "hash": "b81aa35bbb48"
+  },
+  "MerchantFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "44931030146d"
   },
   "MicroMenu": {
    "files": [
@@ -2096,6 +2156,12 @@
    ],
    "hash": "96e48a2b31a5"
   },
+  "OpenAllMail": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "0d385e2eaef8"
+  },
   "OpenBackpack": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
@@ -2107,6 +2173,36 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
    ],
    "hash": "cf48a6e1f958"
+  },
+  "OpenMailCancelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "9c2c09a4ff71"
+  },
+  "OpenMailDeleteButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "d49911f06ce1"
+  },
+  "OpenMailFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "5488d1462933"
+  },
+  "OpenMailReplyButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "9ef88783152c"
+  },
+  "OpenMailReportSpamButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "1e064dee9399"
   },
   "OverrideActionBar": {
    "files": [
@@ -2167,6 +2263,42 @@
     "Interface/AddOns/Blizzard_UnitFrame/Mainline/PetFrame.xml"
    ],
    "hash": "eb82d940aac0"
+  },
+  "PetStableFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.xml"
+   ],
+   "hash": "94b23a8ba83c"
+  },
+  "PetitionFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "c7fc7bd49ae9"
+  },
+  "PetitionFrameCancelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "5097ec528f0e"
+  },
+  "PetitionFrameRenameButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "5867ac378644"
+  },
+  "PetitionFrameRequestButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "dac7f5d46190"
+  },
+  "PetitionFrameSignButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "7c271fbdeda0"
   },
   "PlaySound": {
    "files": [
@@ -2462,6 +2594,24 @@
    ],
    "hash": "431b03a3c51c"
   },
+  "SendMailCancelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "e519110e193c"
+  },
+  "SendMailMailButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "ac5a795743ce"
+  },
+  "SendMailScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "2786bc7f6baa"
+  },
   "SetEnabled": {
    "files": [
     "API documentation"
@@ -2654,6 +2804,24 @@
    ],
    "hash": "e430719a6d17"
   },
+  "TabardFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "1d08ac002e7a"
+  },
+  "TabardFrameAcceptButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "4870a0ae7ec6"
+  },
+  "TabardFrameCancelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "66680bf0c511"
+  },
   "TalentMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -2713,6 +2881,18 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
    ],
    "hash": "3e5f7b6f0209"
+  },
+  "TradeFrameCancelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "4dc7c429c786"
+  },
+  "TradeFrameTradeButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "14d4750ca457"
   },
   "UIErrorsFrame": {
    "files": [

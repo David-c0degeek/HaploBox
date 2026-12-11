@@ -25,7 +25,7 @@
    ]
   },
   "window-look": {
-   "why": "Game windows are skinned in place, looked up by their global names, with the buttons and scroll frames the quest dialog names globally; a load-on-demand window's addon is asked whether it has loaded, never loaded by us.",
+   "why": "Game windows are skinned in place, looked up by their global names, with the buttons and scroll frames they name globally; the bank only while the bags part is off; a load-on-demand window's addon is asked whether it has loaded, never loaded by us.",
    "symbols": [
     "QuestFrame",
     "GossipFrame",
@@ -40,7 +40,38 @@
       "QuestDetailScrollFrame",
       "QuestRewardScrollFrame",
       "QuestProgressScrollFrame",
-      "QuestGreetingScrollFrame"
+      "QuestGreetingScrollFrame",
+      "MailFrame",
+      "OpenMailFrame",
+      "MerchantFrame",
+      "TradeFrame",
+      "PetitionFrame",
+      "GuildRegistrarFrame",
+      "TabardFrame",
+      "ItemTextFrame",
+      "BankFrame",
+      "PetStableFrame",
+      "OpenAllMail",
+      "SendMailCancelButton",
+      "SendMailMailButton",
+      "SendMailScrollFrame",
+      "OpenMailReportSpamButton",
+      "OpenMailCancelButton",
+      "OpenMailDeleteButton",
+      "OpenMailReplyButton",
+      "TradeFrameTradeButton",
+      "TradeFrameCancelButton",
+      "PetitionFrameCancelButton",
+      "PetitionFrameSignButton",
+      "PetitionFrameRequestButton",
+      "PetitionFrameRenameButton",
+      "GuildRegistrarFrameGoodbyeButton",
+      "GuildRegistrarFrameCancelButton",
+      "GuildRegistrarFramePurchaseButton",
+      "TabardFrameAcceptButton",
+      "TabardFrameCancelButton",
+      "ItemTextScrollFrame",
+      "BankFramePurchaseButton"
    ]
   },
   "edit-mode-exit": {

@@ -8,20 +8,54 @@ local HB = HaploBox
 -- the game's art per window template (WindowSkin specs), with the window's buttons, close
 -- button and scroll bars
 local PANEL_ART = { "NineSlice", "Bg", "TopTileStreaks" }
+local KEEP_BG = { "NineSlice", "TopTileStreaks" }   -- the window's Bg is a parchment its text sits on
 local INSET = { "Inset.NineSlice", "Inset.Bg" }
 local TITLE = "TitleContainer.TitleText"
+
+-- a window spec: the panel art, its inset and title, its close button, and what more is given
+local function panel(more, art)
+	local spec = { art = art or PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton" }
+	for k, v in pairs(more or {}) do spec[k] = v end
+	return spec
+end
 -- blizzard: window-look
-local QUEST = { art = PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton", buttons = {
+local QUEST = panel({ buttons = {
 	"QuestFrameAcceptButton", "QuestFrameDeclineButton", "QuestFrameCompleteQuestButton",
 	"QuestFrameGoodbyeButton", "QuestFrameCompleteButton", "QuestFrameGreetingGoodbyeButton" },
 	scrollbars = { "QuestDetailScrollFrame.ScrollBar", "QuestRewardScrollFrame.ScrollBar",
-		"QuestProgressScrollFrame.ScrollBar", "QuestGreetingScrollFrame.ScrollBar" } }
-local GOSSIP = { art = PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton",
-	buttons = { "GreetingPanel.GoodbyeButton" }, scrollbars = { "GreetingPanel.ScrollBar" } }
--- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate), kept
-local QUEST_POPUP = { art = { "NineSlice", "TopTileStreaks" }, extra = INSET, title = TITLE, close = "CloseButton",
-	buttons = { "AbandonButton", "TrackButton", "ShareButton" }, scrollbars = { "ScrollFrame.ScrollBar" } }
+		"QuestProgressScrollFrame.ScrollBar", "QuestGreetingScrollFrame.ScrollBar" } })
+local GOSSIP = panel({ buttons = { "GreetingPanel.GoodbyeButton" }, scrollbars = { "GreetingPanel.ScrollBar" } })
+-- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate)
+local QUEST_POPUP = panel({ buttons = { "AbandonButton", "TrackButton", "ShareButton" },
+	scrollbars = { "ScrollFrame.ScrollBar" } }, KEEP_BG)
 local LEGACY = { art = PANEL_ART, title = TITLE, close = "CloseButton" }
+
+-- blizzard: window-look
+local TRADE = {
+	MailFrame = panel({ buttons = { "OpenAllMail", "SendMailCancelButton", "SendMailMailButton" }, tabs = { "Tabs" },
+		scrollbars = { "SendMailScrollFrame.ScrollBar" } }),
+	OpenMailFrame = panel({ buttons = { "OpenMailReportSpamButton", "OpenMailCancelButton", "OpenMailDeleteButton",
+		"OpenMailReplyButton" }, scrollbars = { "ScrollFrame.ScrollBar" } }),
+	MerchantFrame = panel({ tabs = { "Tabs" } }),
+	TradeFrame = panel({ buttons = { "TradeFrameTradeButton", "TradeFrameCancelButton" } }),
+	PetitionFrame = panel({ buttons = { "PetitionFrameCancelButton", "PetitionFrameSignButton",
+		"PetitionFrameRequestButton", "PetitionFrameRenameButton" }, scrollbars = { "ScrollBar" } }, KEEP_BG),
+	GuildRegistrarFrame = panel({ buttons = { "GuildRegistrarFrameGoodbyeButton", "GuildRegistrarFrameCancelButton",
+		"GuildRegistrarFramePurchaseButton" }, scrollbars = { "ScrollBar" } }, KEEP_BG),
+	TabardFrame = panel({ buttons = { "TabardFrameAcceptButton", "TabardFrameCancelButton" } }),
+	ItemTextFrame = panel({ scrollbars = { "ItemTextScrollFrame.ScrollBar" } }),
+	-- no inset: the bank panel's own edge, and the tiled backdrop under it
+	BankFrame = { art = PANEL_ART, extra = { "Background", "BankPanel.NineSlice" }, title = TITLE, close = "CloseButton",
+		buttons = { "BankFramePurchaseButton", "BankPanel.MoneyFrame.WithdrawButton", "BankPanel.MoneyFrame.DepositButton" } },
+	PetStableFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton", buttons = { "purchaseButton" } },
+}
+
+-- the bags part parks the bank while its own window shows it: on now, or on at this load
+-- (at login this part may enable before it), or switched on to apply at the next /reload
+local function bagsOwnBank()
+	local bags = HB.GetModule("bags")
+	return bags ~= nil and (bags.enabled or HB.IsModuleOn("bags"))
+end
 
 -- group -> its switch and its windows (frame name -> spec, and addon when load-on-demand)
 -- blizzard: window-look
@@ -30,15 +64,24 @@ local GROUPS = {
 		QuestFrame = { spec = QUEST }, GossipFrame = { spec = GOSSIP }, QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
 	} },
+	trade = { setting = "windowLookTrade", windows = {
+		MailFrame = { spec = TRADE.MailFrame }, OpenMailFrame = { spec = TRADE.OpenMailFrame },
+		MerchantFrame = { spec = TRADE.MerchantFrame }, TradeFrame = { spec = TRADE.TradeFrame },
+		PetitionFrame = { spec = TRADE.PetitionFrame }, GuildRegistrarFrame = { spec = TRADE.GuildRegistrarFrame },
+		TabardFrame = { spec = TRADE.TabardFrame }, ItemTextFrame = { spec = TRADE.ItemTextFrame },
+		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank }, PetStableFrame = { spec = TRADE.PetStableFrame },
+	} },
 }
 
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
-	defaults = { windowLookQuest = false },
+	defaults = { windowLookQuest = false, windowLookTrade = false },
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest windows",
 				help = "The quest and gossip dialogs, a quest opened from the quest log and the Legacy window. The quest log beside the world map keeps the game's look." },
+			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
+				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter and book windows. The parchment letters and books are printed on stays." },
 		},
 	},
 })
@@ -56,7 +99,8 @@ local function skin(groupName, frameName, def)
 	if type(frame) ~= "table" then return end
 	local spec = specs[frameName]
 	if not spec then
-		spec = setmetatable({ allowed = function() return allowed(groupName) end }, { __index = def.spec })
+		spec = setmetatable({ allowed = function() return allowed(groupName) and not (def.skip and def.skip()) end },
+			{ __index = def.spec })
 		specs[frameName] = spec
 	end
 	HB.WindowSkin.Apply(frame, spec)
