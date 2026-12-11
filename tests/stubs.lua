@@ -285,7 +285,7 @@ local SPELLS = { [19505] = "Devour Magic", [19731] = "Devour Magic", [19734] = "
 	[1152] = "Purify", [4987] = "Cleanse", [2782] = "Remove Curse", [8946] = "Cure Poison", [2893] = "Abolish Poison",
 	[526] = "Cure Poison", [2870] = "Cure Disease", [475] = "Remove Lesser Curse", [139] = "Renew", [774] = "Rejuvenation", [8936] = "Regrowth", [2366] = "Herb Gathering",
 	[2575] = "Mining", [133] = "Fireball", [2054] = "Heal", [6064] = "Heal", [2050] = "Lesser Heal",
-	[2061] = "Flash Heal", [596] = "Prayer of Healing" }
+	[2061] = "Flash Heal", [596] = "Prayer of Healing", [433] = "Food", [430] = "Drink" }
 function UnitGUID(u) local n = unitName(u) return n and ("Player-" .. n) or nil end
 -- spell descriptions as the client gives them: W.spellDesc[id]
 C_Spell = { GetSpellName = function(id) return SPELLS[id] end,
@@ -323,7 +323,11 @@ C_Item = {
 		return i[1], "|Hitem:" .. id .. "|h[" .. i[1] .. "]|h", i[2], 1, 1, "", "", 1, "", i[3]
 	end,
 	RequestLoadItemDataByID = function(id) W.itemRequests = W.itemRequests or {} W.itemRequests[#W.itemRequests + 1] = id end,
+	-- the spell an item casts: W.itemSpell[id] = its name; others are loading or cast none
+	GetItemSpell = function(id) local s = (W.itemSpell or {})[id] if s then return s, 1 end end,
 }
+-- the food types the pet eats: W.petFood = { names }
+C_PetInfo = { GetPetFoodTypes = function() return W.petFood or {} end }
 CLASS_ICON_TCOORDS = { MAGE = { 0.25, 0.5, 0, 0.25 }, PALADIN = { 0, 0.25, 0.5, 0.75 } }
 local function groupSize()
 	local n = 0
@@ -1355,7 +1359,8 @@ function StaticPopup_FindVisible(which) if W.popup == which then return {} end e
 -- value } }, zones = { base, over } (the area-to-map tables as Lua source); keys: the
 -- quest schema (Meta.QuestMeta.questKeys); races: Enum.raceMaskById; contract: the newest
 -- contract it passes (every one by default); factionTemplate: Support's faction templates
--- (id -> hostile group mask); every quest in flags is listed by GetAllIds.
+-- (id -> hostile group mask); petFood: Support's PetFood tables; every quest in flags is
+-- listed by GetAllIds.
 function questieDB(flags, contractOk, fields, more)
 	more = more or {}
 	local function reader(rows)
@@ -1401,6 +1406,7 @@ function questieDB(flags, contractOk, fields, more)
 		Support = { Get = function(name)
 			if name == "ZoneDB" then return { private = { areaIdToUiMapId = zones.base, areaIdToUiMapIdOverride = zones.over } } end
 			if name == "QuestieDB" then return { factionTemplate = more.factionTemplate } end
+			if name == "PetFood" then return more.petFood end
 		end },
 	}
 end

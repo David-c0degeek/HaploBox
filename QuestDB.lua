@@ -318,6 +318,61 @@ function Q.Services(npcID)
 	return flags, okSub and type(sub) == "string" and sub or nil
 end
 
+-- Every item ID QuestieDB knows (its shared list: read it, never change it); nil when not
+-- known.
+function Q.ItemIDs()
+	local reader = entity("Item")
+	if not (reader and type(reader.GetAllIds) == "function") then return nil end
+	local ok, list = pcall(reader.GetAllIds)
+	if ok and type(list) == "table" then return list end
+end
+
+-- Who sells an item and what it is: { vendors = NPC IDs, class, subClass, level (the
+-- level it needs, 0 for none) }; nil when nobody sells it or a field is not of its shape.
+function Q.ItemSale(itemID)
+	local reader = record(itemID, ENTITY.item)
+	if not reader then return nil end
+	local sellers = idList(reader, itemID, "vendors")
+	if not (sellers and #sellers > 0) then return nil end
+	local okC, class = field(reader, itemID, "class")
+	local okS, sub = field(reader, itemID, "subClass")
+	local okL, level = field(reader, itemID, "requiredLevel")
+	if not (okC and okS and okL) then return nil end
+	if type(class) ~= "number" or type(sub) ~= "number" then return nil end
+	level = level == nil and 0 or level
+	if type(level) ~= "number" or level < 0 then return nil end
+	return { vendors = sellers, class = class, subClass = sub, level = level }
+end
+
+-- The items a hunter's pet can eat, as a set: of the food types named (the game's names,
+-- any language: names[name] = true), or of every food type when names is nil; nil when
+-- QuestieDB cannot say (before contract 5, or a client with no pet food).
+function Q.PetFoodItems(names)
+	local lib = library(5)
+	local support = lib and type(lib.Support) == "table" and lib.Support
+	if not (support and type(support.Get) == "function") then return nil end
+	local ok, food = pcall(support.Get, "PetFood")
+	if not (ok and type(food) == "table" and type(food.itemIdsByFoodType) == "table") then return nil end
+	local byName = type(food.foodTypesByName) == "table" and food.foodTypesByName or {}
+	local wanted
+	if names then
+		wanted = {}
+		for name in pairs(names) do
+			local t = byName[name]
+			if t then wanted[t] = true end
+		end
+	end
+	local out = {}
+	for t, items in pairs(food.itemIdsByFoodType) do
+		if (not wanted or wanted[t]) and type(items) == "table" then
+			for _, id in ipairs(items) do
+				if whole(id) then out[id] = true end
+			end
+		end
+	end
+	return out
+end
+
 -- The objects of a name in the client's language; nil when none or not known.
 function Q.ObjectsNamed(name)
 	local reader = entity("Object")

@@ -50,6 +50,15 @@ local M = HB.NewModule("questpins", {
 		questPinWeaponMaster = false,
 		questPinPortalTrainer = false,
 		questPinRidingTrainer = false,
+		questPinFood = false,
+		questPinDrink = false,
+		questPinPetFood = false,
+		questPinAmmo = false,
+		questPinReagents = false,
+		questPinPoisons = false,
+		questPinTradeGoods = false,
+		questPinBags = false,
+		questPinPotions = false,
 		questPinEdge = true,
 		questPinFadeFar = true,
 		questPinFadeNear = true,
@@ -94,6 +103,15 @@ local M = HB.NewModule("questpins", {
 			{ "questPinWeaponMaster", "toggle", "Town: weapon masters", help = "On an English game client only: QuestieDB names them in the client's language." },
 			{ "questPinPortalTrainer", "toggle", "Town: portal trainers (Mages)", help = "On an English game client only: QuestieDB names them in the client's language." },
 			{ "questPinRidingTrainer", "toggle", "Town: riding trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinFood", "toggle", "Town: food vendors", help = "What your level can eat." },
+			{ "questPinDrink", "toggle", "Town: drink vendors", help = "What your level can drink." },
+			{ "questPinPetFood", "toggle", "Town: pet food vendors", help = "What your pet eats, for your level. Needs a pet out." },
+			{ "questPinAmmo", "toggle", "Town: ammo vendors", help = "Arrows and bullets your level can use." },
+			{ "questPinReagents", "toggle", "Town: reagent vendors", help = "Vendors of any reagent, not only your class's." },
+			{ "questPinPoisons", "toggle", "Town: poison vendors", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinTradeGoods", "toggle", "Town: trade goods vendors" },
+			{ "questPinBags", "toggle", "Town: bag vendors" },
+			{ "questPinPotions", "toggle", "Town: potion vendors" },
 			{ "questPinEdge", "toggle", "Pins beyond the minimap float on its edge" },
 			{ "questPinFadeFar", "toggle", "Fade pins far away", help = "As Questie: from the distance below, gone 100 yards later." },
 			{ "questPinFadeFrom", "slider", "Fade from", range = { 100, 1000 }, step = 10, format = inYards },
@@ -148,6 +166,15 @@ local LOOKS = {
 	weaponMaster = { texture = "Interface\\Icons\\INV_Sword_04" },
 	portalTrainer = { texture = "Interface\\Icons\\Spell_Arcane_PortalStormwind" },
 	ridingTrainer = { texture = "Interface\\Icons\\Spell_Nature_Swiftness" },
+	food = { texture = "Interface\\Icons\\INV_Misc_Food_14" },
+	drink = { texture = "Interface\\Icons\\INV_Drink_07" },
+	petFood = { texture = "Interface\\Icons\\Ability_Hunter_BeastTraining" },
+	ammo = { texture = "Interface\\Icons\\INV_Ammo_Arrow_02" },
+	reagents = { texture = "Interface\\Icons\\INV_Misc_Dust_02" },
+	poisons = { texture = "Interface\\Icons\\Trade_BrewPoison" },
+	tradeGoods = { texture = "Interface\\Icons\\INV_Fabric_Linen_01" },
+	bags = { texture = "Interface\\Icons\\INV_Misc_Bag_09" },
+	potions = { texture = "Interface\\Icons\\INV_Potion_51" },
 }
 -- the town services (HB.TownServices): kind, switch, what the tooltip calls it; the
 -- kind is the look
@@ -162,6 +189,15 @@ local TOWN = {
 	{ "weaponMaster", "questPinWeaponMaster", "Weapon master" },
 	{ "portalTrainer", "questPinPortalTrainer", "Portal trainer" },
 	{ "ridingTrainer", "questPinRidingTrainer", "Riding trainer" },
+	{ "food", "questPinFood", "Food vendor" },
+	{ "drink", "questPinDrink", "Drink vendor" },
+	{ "petFood", "questPinPetFood", "Pet food vendor" },
+	{ "ammo", "questPinAmmo", "Ammo vendor" },
+	{ "reagents", "questPinReagents", "Reagent vendor" },
+	{ "poisons", "questPinPoisons", "Poison vendor" },
+	{ "tradeGoods", "questPinTradeGoods", "Trade goods" },
+	{ "bags", "questPinBags", "Bag vendor" },
+	{ "potions", "questPinPotions", "Potion vendor" },
 }
 -- QuestieDB's picture of a hidden objective (Questie's numbering): kill, loot, event,
 -- object, talk, interact, mount up
@@ -909,5 +945,7 @@ function M:OnEnable()
 	placeButton()
 	self:RegisterCallback("ProfileChanged", build)
 	self:RegisterCallback("TeamQuestsChanged", build)
+	self:RegisterCallback("ItemInfoLoaded", HB.TownServices.ItemLoaded)
+	self:RegisterEvent("UNIT_PET", function(unit) if unit == "player" then build() end end)
 	T.Use(build)
 end

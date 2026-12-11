@@ -661,6 +661,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemInfo",Returns={1={Name="itemName",Nilable=false,Type="cstring"},10={Name="itemTexture",Nilable=false,Type="fileID"},11={Name="sellPrice",Nilable=false,Type="number"},12={Name="classID",Nilable=false,Type="number"},13={Name="subclassID",Nilable=false,Type="number"},14={Name="bindType",Nilable=false,Type="number"},15={Name="expansionID",Nilable=false,Type="number"},16={Name="setID",Nilable=true,Type="number"},17={Name="isCraftingReagent",Nilable=false,Type="bool"},18={Name="itemDescription",Nilable=false,Type="cstring"},2={Name="itemLink",Nilable=false,Type="cstring"},3={Name="itemQuality",Nilable=false,Type="ItemQuality"},4={Name="itemLevel",Nilable=false,Type="number"},5={Name="itemMinLevel",Nilable=false,Type="number"},6={Name="itemType",Nilable=false,Type="cstring"},7={Name="itemSubType",Nilable=false,Type="cstring"},8={Name="itemStackCount",Nilable=false,Type="number"},9={Name="itemEquipLoc",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.GetItemInfoInstant ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemInfoInstant",Returns={1={Name="itemID",Nilable=false,Type="number"},2={Name="itemType",Nilable=false,Type="cstring"},3={Name="itemSubType",Nilable=false,Type="cstring"},4={Name="itemEquipLoc",Nilable=false,Type="cstring"},5={Name="icon",Nilable=false,Type="fileID"},6={Name="classID",Nilable=false,Type="number"},7={Name="subClassID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Item.GetItemSpell ===
+{Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemSpell",Returns={1={Name="spellName",Nilable=false,Type="cstring"},2={Name="spellID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.PickupItem ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="PickupItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.RequestLoadItemDataByID ===
@@ -701,6 +703,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="exactNameMatch",Nilable=true,Type="bool"}},HasRestrictions=true,Name="PromoteToLeader",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PartyInfo.SetLootMethod ===
 {Arguments={1={Name="method",Nilable=false,Type="LootMethod"},2={Name="lootMaster",Nilable=true,Type="string"}},HasRestrictions=true,Name="SetLootMethod",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PetInfo.GetPetFoodTypes ===
+{Name="GetPetFoodTypes",Returns={1={InnerType="string",Name="foodTypes",Nilable=false,Type="table"}},Type="Function"}
 === C_PetInfo.GetPetHappiness ===
 {MayReturnNothing=true,Name="GetPetHappiness",Returns={1={Name="happiness",Nilable=false,Type="number"},2={Name="damagePercentage",Nilable=false,Type="number"},3={Name="loyaltyRate",Nilable=false,Type="number"}},Type="Function"}
 === C_PvP.GetZonePVPInfo ===

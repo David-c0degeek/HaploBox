@@ -630,6 +630,12 @@
    ],
    "hash": "e1d151be89a9"
   },
+  "C_Item.GetItemSpell": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d9f40e709fa5"
+  },
   "C_Item.PickupItem": {
    "files": [
     "API documentation"
@@ -749,6 +755,12 @@
     "API documentation"
    ],
    "hash": "705d531b4feb"
+  },
+  "C_PetInfo.GetPetFoodTypes": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "51bdf8d2323f"
   },
   "C_PetInfo.GetPetHappiness": {
    "files": [

@@ -823,6 +823,8 @@ end
 -- price or class cannot be read the game is asked to load the item, once per id per
 -- session; HB.ItemLoading(id) is true until its answer comes, and the answer notifies
 -- ItemInfoLoaded(id). HB.ItemClass(item) -> classID, subclassID from the instant info.
+-- HB.ItemSpell(item) -> the name of the spell the item casts, nil while it cannot be read
+-- (the game is then asked the same way) or when it casts none.
 local itemLoading = {}   -- id -> true while asked, false once answered or refused
 local function itemNum(v) return type(v) == "number" and not secret(v) and v or nil end
 local function baseItemId(item)
@@ -852,6 +854,14 @@ function HB.ItemInfo(item)
 end
 
 function HB.ItemLoading(id) return itemLoading[id] == true end
+
+function HB.ItemSpell(item)
+	local get = C_Item and C_Item.GetItemSpell
+	if not (get and item) then return nil end
+	local ok, name = pcall(get, item)
+	if ok and type(name) == "string" and not secret(name) and name ~= "" then return name end
+	askItem(baseItemId(item))
+end
 
 function handlers.ITEM_DATA_LOAD_RESULT(id)
 	if itemLoading[id] then

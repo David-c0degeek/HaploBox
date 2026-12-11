@@ -43,6 +43,8 @@ local function setUp(opts)
 		Object = opts.objects or { [100] = { name = "Mailbox", spawns = at(49, 50) }, [101] = { name = "Meeting Stone", spawns = at(48, 50) },
 			[102] = { name = "Briefkasten", spawns = at(47, 50) } },
 		factionTemplate = opts.factionTemplate,
+		Item = opts.items,
+		petFood = opts.petFood,
 		zones = { base = "return { [12] = 1429, [40] = 1432 }", over = "return {}" },
 		npcFlags = opts.noFlags == nil and FLAGS or nil,
 		contract = opts.contract,
@@ -229,6 +231,154 @@ test("town services: whoever waits is told when the new QuestieDB has no NPC fla
 	frame()
 	eq(calls, 1, "told")
 	eq(ids("innkeeper"), "", "none")
+	finish()
+end)
+
+-- the goods vendors: Vendor (11000) and Hawker (11001) for an Alliance toon of level 10;
+-- Grunt (11002) sells to the Horde; Crate (11003) has no VENDOR flag
+local function market(extra)
+	local n = {
+		[11000] = npc("Vendor", FLAGS.VENDOR, nil, 50, 52, "A"),
+		[11001] = npc("Hawker", FLAGS.VENDOR, nil, 50, 53, "AH"),
+		[11002] = npc("Grunt", FLAGS.VENDOR, nil, 50, 54, "H"),
+		[11003] = npc("Crate", 0, nil, 50, 55, "A"),
+		[11004] = npc("Gerald Crawley", FLAGS.VENDOR, "Poison Supplier", 50, 56, "A"),
+		[11005] = npc("Quartermaster", FLAGS.VENDOR, "Trade Supplies", 50, 57, "A"),
+	}
+	for id, row in pairs(extra or {}) do n[id] = row end
+	return n
+end
+local function sold(class, sub, level, ...) return { vendors = { ... }, class = class, subClass = sub, requiredLevel = level } end
+local ITEMS = {
+	[4496] = sold(1, 0, 0, 11000, 11002, 11003),     -- a bag
+	[5140] = sold(5, 0, 0, 11001),                    -- a reagent
+	[2320] = sold(7, 0, 0, 11000),                    -- trade goods
+	[118] = sold(0, 3, 1, 11001),                     -- a potion
+	[2512] = sold(6, 2, 1, 11000),                    -- arrows for level 1
+	[11284] = sold(6, 3, 40, 11001),                  -- slugs for level 40: too high
+	[117] = sold(0, 0, 1, 11000),                     -- jerky
+	[159] = sold(0, 0, 1, 11001),                     -- water
+	[4605] = sold(0, 0, 5, 11005),                    -- mushrooms, still loading
+	[2681] = sold(7, 0, 0, 11005),                    -- raw meat for pets
+}
+
+
+local function walkAll()
+	for _ = 1, 5 do frame() end
+end
+
+test("vendors: bags, reagents, trade goods and potions by what QuestieDB says they sell; vendors friendly to me only", function()
+	setUp({ npcs = market(), items = ITEMS })
+	HB.TownServices.Places("bags")
+	walkAll()
+	eq(ids("bags"), "11000", "the Horde grunt and a crate with no VENDOR flag are left out")
+	eq(ids("reagents"), "11001", "reagents")
+	eq(ids("tradeGoods"), "11000,11005", "trade goods")
+	eq(ids("potions"), "11001", "potions")
+	finish()
+end)
+
+test("vendors: ammo, food and drink for what my level can use; food and drink told apart by the game's item spell", function()
+	W.itemSpell = { [117] = "Food", [159] = "Drink" }
+	setUp({ npcs = market(), items = ITEMS })
+	HB.TownServices.Places("ammo")
+	walkAll()
+	eq(ids("ammo"), "11000", "arrows for level 1 at level 10; level 40 slugs are not")
+	eq(ids("food"), "11000", "jerky")
+	eq(ids("drink"), "11001", "water")
+	W.levels = { player = 31 }
+	eq(ids("food"), "", "more than 20 levels over the food: left out")
+	W.levels, W.itemSpell = nil, nil
+	finish()
+end)
+
+test("vendors: food still loading fills in when the game answers, and whoever asked is told", function()
+	W.itemSpell = { [117] = "Food", [159] = "Drink" }
+	W.itemRequests = {}
+	setUp({ npcs = market(), items = ITEMS })
+	HB.TownServices.Places("food")
+	walkAll()
+	local told = 0
+	eq(ids("food"), "11000", "the mushrooms are not known yet")
+	HB.TownServices.Places("food", function() told = told + 1 end)
+	local asked = false
+	for _, id in ipairs(W.itemRequests) do asked = asked or id == 4605 end
+	eq(asked, true, "the game was asked for the mushrooms")
+	W.itemSpell[4605] = "Food"
+	fire("ITEM_DATA_LOAD_RESULT", 4605, true)
+	eq(told, 1, "told once")
+	eq(ids("food"), "11000,11005", "the mushroom seller added")
+	W.itemSpell = nil
+	finish()
+end)
+
+test("vendors: an item the game answered without a spell is neither food nor drink, and is not asked again", function()
+	W.itemSpell = { [117] = "Food", [159] = "Drink" }
+	W.itemRequests = {}
+	setUp({ npcs = market(), items = ITEMS })
+	HB.TownServices.Places("food")
+	walkAll()
+	ids("food")
+	fire("ITEM_DATA_LOAD_RESULT", 4605, true)
+	eq(ids("food") .. "|" .. ids("drink"), "11000|11001", "the mushrooms count as neither")
+	local n = 0
+	for _, id in ipairs(W.itemRequests) do if id == 4605 then n = n + 1 end end
+	eq(n, 1, "asked once")
+	W.itemSpell = nil
+	finish()
+end)
+
+test("vendors: poison vendors by their title on an English client, none on a German one", function()
+	setUp({ npcs = market(), items = ITEMS })
+	HB.TownServices.Places("poisons")
+	walkAll()
+	eq(ids("poisons"), "11004", "the poison supplier")
+	finish()
+	W.locale = "deDE"
+	setUp({ npcs = market(), items = ITEMS })
+	HB.TownServices.Places("poisons")
+	walkAll()
+	eq(ids("poisons"), "", "a German client: none")
+	W.locale = nil
+	finish()
+end)
+
+test("vendors: pet food for what my pet eats, none without a pet", function()
+	local petFood = { itemIdsByFoodType = { [1] = { 117, 2681 }, [2] = { 159 } }, foodTypesByName = { Meat = 1, Fish = 2 } }
+	setUp({ npcs = market(), items = ITEMS, petFood = petFood })
+	HB.TownServices.Places("petFood")
+	walkAll()
+	eq(ids("petFood"), "", "no pet")
+	W.petFood = { "Meat" }
+	eq(ids("petFood"), "11000,11005", "jerky and raw meat for a meat eater")
+	W.petFood = { "Fish" }
+	eq(ids("petFood"), "11001", "another pet")
+	W.petFood = nil
+	finish()
+end)
+
+test("vendors: without a usable QuestieDB every vendor kind has no places and nothing breaks", function()
+	setUp({ npcs = market(), items = ITEMS })
+	LibQuestieDB = nil
+	HB.TownServices.Places("bags")
+	walkAll()
+	eq(ids("bags") .. "|" .. ids("food") .. "|" .. ids("petFood"), "||", "none")
+	finish()
+end)
+
+test("vendor pins: each kind on its own switch, off by default, with its own picture", function()
+	W.itemSpell = { [117] = "Food", [159] = "Drink" }
+	setUp({ npcs = market(), items = ITEMS, db = { questPinInnkeeper = false, questPinFlightMaster = false,
+		questPinMailbox = false, questPinMeetingStone = false } })
+	walkAll()
+	advance(1)
+	eq(shown(), "slay", "no vendor pins by default")
+	HB.SetOption("questPinBags", true)
+	HB.SetOption("questPinDrink", true)
+	walkAll()
+	advance(1)
+	eq(shown(), "bags,drink,slay", "bags and drink on")
+	W.itemSpell = nil
 	finish()
 end)
 
