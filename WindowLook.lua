@@ -150,6 +150,15 @@ local COLLECTIONS = {
 		tabs = { "WardrobeCollectionFrame.ItemsTab", "WardrobeCollectionFrame.SetsTab" },
 		scrollbars = { "MountJournal.ScrollBar", "PetJournal.ScrollBar",
 			"WardrobeCollectionFrame.SetsCollectionFrame.ListContainer.ScrollBar" } }),
+	-- the transmogrifier: the wardrobe's tabs (pooled; their selected bar stays), the red buttons,
+	-- search boxes, filters and the outfit list; backgrounds, preview, slots and rows stay
+	TransmogFrame = panel({ pools = { { "WardrobeCollection.TabHeaders.tabPool", "tab" } },
+		buttons = { "OutfitCollection.SaveOutfitButton", "WardrobeCollection.TabContent.CustomSetsFrame.NewCustomSetButton",
+			"WardrobeCollection.TabContent.SituationsFrame.DefaultsButton",
+			"WardrobeCollection.TabContent.SituationsFrame.ApplyButton" },
+		searchboxes = { "WardrobeCollection.TabContent.ItemsFrame.SearchBox", "WardrobeCollection.TabContent.SetsFrame.SearchBox" },
+		dropdowns = { "WardrobeCollection.TabContent.ItemsFrame.FilterButton", "WardrobeCollection.TabContent.ItemsFrame.WeaponDropdown", "WardrobeCollection.TabContent.ItemsFrame.WeaponSheatheDropdown", "WardrobeCollection.TabContent.SetsFrame.FilterButton" },
+		scrollbars = { "OutfitCollection.OutfitList.ScrollBar" } }),
 }
 -- blizzard: window-look
 local SPELLS = {
@@ -242,6 +251,7 @@ local GROUPS = {
 	} },
 	collections = { setting = "windowLookCollections", windows = {
 		CollectionsJournal = { spec = COLLECTIONS.CollectionsJournal, addon = "Blizzard_Collections" },
+		TransmogFrame = { spec = COLLECTIONS.TransmogFrame, addon = "Blizzard_Transmog" },
 	} },
 	spells = { setting = "windowLookSpells", windows = {
 		PlayerSpellsFrame = { spec = SPELLS.PlayerSpellsFrame, addon = "Blizzard_PlayerSpells" },
@@ -277,7 +287,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
 				help = "The spellbook and talents window: its tabs, search boxes and buttons. The book and the talent trees keep the game's art." },
 			{ "windowLookCollections", "toggle", "Window look: collections",
-				help = "The collections window: mounts, pets, toys, heirlooms and appearances. It is protected, so it changes only out of combat." },
+				help = "The collections window (mounts, pets, toys, heirlooms and appearances; it is protected, so it changes only out of combat) and the transmogrifier's window." },
 		},
 	},
 })

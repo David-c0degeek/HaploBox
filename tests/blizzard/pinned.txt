@@ -19664,6 +19664,16 @@ Settings =
 	</ns0:Button>
 
 	
+=== SharedButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SharedButtonTemplate" inherits="BigRedThreeSliceButtonTemplate" virtual="true">
+		<ns0:Size x="200" y="30" />
+		<ns0:NormalFont style="GameFontNormal" />
+		<ns0:HighlightFont style="GameFontHighlight" />
+		<ns0:DisabledFont style="GameFontDisable" />
+	</ns0:Button>
+
+	
 === SharedTooltip_SetBackdropStyle ===
 -- Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua
 function SharedTooltip_SetBackdropStyle(self, style, embedded)
@@ -20992,6 +21002,21 @@ end
 			<ns0:OnLoad method="OnLoad" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== TabSystemTopButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabSystemTopButtonTemplate" inherits="TabSystemButtonArtTemplate" mixin="TabSystemButtonMixin" motionScriptsWhileDisabled="true" virtual="true">
+		<ns0:Size x="10" y="32" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="isTabOnTop" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Scripts>
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
 === TabardFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -22275,6 +22300,1028 @@ TooltipDataProcessor = {
 				<ns0:DisabledFont style="GameFontDisable" />
 			</ns0:Button>
 			
+=== TransmogFrame ===
+-- Interface/AddOns/Blizzard_Transmog/Blizzard_Transmog.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TransmogFrame" mixin="TransmogFrameMixin" inherits="PortraitFrameTemplate" parent="UIParent" toplevel="true" enableMouse="true" hidden="true">
+		<ns0:Size x="1618" y="883" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOP" x="0" y="-41" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			<ns0:Button parentKey="HelpPlateButton" inherits="MainHelpPlateButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="38" y="19" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Frame parentKey="OutfitCollection" mixin="TransmogOutfitCollectionMixin" frameLevel="1">
+				<ns0:Size x="312" y="860" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="2" y="-21" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" atlas="transmog-outfit-darkbg" setAllPoints="true" />
+					</ns0:Layer>
+					<ns0:Layer level="BACKGROUND" textureSubLevel="1">
+						<ns0:Texture parentKey="GradientTop" atlas="transmog-outfit-toptexture" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="GradientBottom" atlas="transmog-outfit-bottomtexture" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BACKGROUND" textureSubLevel="2">
+						<ns0:Texture parentKey="DividerBar" atlas="transmog-outfit-darkbg-cornerline">
+							<ns0:Size x="6" y="860" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="2" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString parentKey="UsableDiscountText" inherits="GameFontNormal" mixin="AutoScalingFontStringMixin" maxLines="1" justifyH="CENTER" text="TRANSMOG_USABLE_DISCOUNT" hidden="true">
+							<ns0:Size x="287" y="18" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" x="11" y="42" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ShowEquippedGearSpellFrame" inherits="UIPanelSpellButtonFrameTemplate" mixin="ShowEquippedGearSpellFrameMixin">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="spellID" value="1247917" type="number" />
+							<ns0:KeyValue key="labelText" value="TRANSMOG_SHOW_EQUIPPED_GEAR" type="global" />
+							<ns0:KeyValue key="spellButtonJustifyLeft" value="true" type="boolean" />
+							<ns0:KeyValue key="buttonBorderAtlas" value="transmog-outfit-spellframe" type="string" />
+						</ns0:KeyValues>
+						<ns0:Size x="280" y="45" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="14" y="-44" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame parentKey="OverlayFX" frameLevel="100">
+								<ns0:Size x="36" y="36" />
+								<ns0:Anchors>
+									<ns0:Anchor point="CENTER" relativeKey="$parent.Button" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="OVERLAY">
+										<ns0:Texture parentKey="OverlayActive" atlas="transmog-outfit-spellframe-active" useAtlasSize="true" hidden="true">
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" />
+											</ns0:Anchors>
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:Frame parentKey="OverlayLocked" inherits="AutoCastOverlayTemplate" hidden="true">
+										<ns0:Size x="36" y="36" />
+										<ns0:Anchors>
+											<ns0:Anchor point="CENTER" />
+										</ns0:Anchors>
+									</ns0:Frame>
+								</ns0:Frames>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:Frame parentKey="OutfitList">
+						<ns0:Size x="300" y="650" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="5" y="-102" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture parentKey="DividerTop" atlas="transmog-outfit-dividerline" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="DividerBottom" atlas="transmog-outfit-dividerline" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="BOTTOM" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="5" y="-2" />
+									<ns0:Anchor point="BOTTOMRIGHT" x="-25" y="2" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOP" relativeKey="$parent.ScrollBox" relativePoint="TOP" x="0" y="-14" />
+									<ns0:Anchor point="BOTTOM" relativeKey="$parent.ScrollBox" relativePoint="BOTTOM" x="0" y="14" />
+									<ns0:Anchor point="RIGHT" x="-9" y="0" />
+								</ns0:Anchors>
+							</ns0:EventFrame>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:Button parentKey="PurchaseOutfitButton" motionScriptsWhileDisabled="true">
+						<ns0:Size x="287" y="41" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativeKey="$parent.OutfitList" relativePoint="BOTTOM" x="-3" y="-10" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture parentKey="Icon" atlas="transmog-icon-add" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" x="14" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:ButtonText parentKey="Text" text="TRANSMOG_PURCHASE_OUTFIT_SLOT" justifyH="LEFT">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" x="42" y="1" />
+							</ns0:Anchors>
+						</ns0:ButtonText>
+						<ns0:NormalFont style="GameFontGreen" />
+						<ns0:HighlightFont style="GameFontHighlight" />
+						<ns0:DisabledFont style="GameFontDisable" />
+						<ns0:NormalTexture parentKey="NormalTexture" atlas="common-button-tertiary-normal" />
+						<ns0:PushedTexture parentKey="PushedTexture" atlas="common-button-tertiary-pressed" />
+						<ns0:DisabledTexture parentKey="DisabledTexture" atlas="common-button-tertiary-disabled" />
+						<ns0:HighlightTexture parentKey="HighlightTexture" atlas="common-button-tertiary-normal" alphaMode="ADD" />
+					</ns0:Button>
+					<ns0:Button parentKey="SaveOutfitButton" inherits="SharedButtonTemplate" text="TRANSMOG_SAVE_OUTFIT">
+						<ns0:Size x="128" y="28" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" x="9" y="14" />
+						</ns0:Anchors>
+					</ns0:Button>
+					<ns0:Frame parentKey="MoneyFrame">
+						<ns0:Size x="152" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.SaveOutfitButton" relativePoint="BOTTOMRIGHT" x="9" y="2" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="Background" atlas="common-currencybox-a" setAllPoints="true" />
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="Money" inherits="SmallMoneyFrameTemplate">
+								<ns0:Size x="141" y="15" />
+								<ns0:Anchors>
+									<ns0:Anchor point="BOTTOMRIGHT" x="9" y="6" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:Frame parentKey="TooltipOverlay">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Money" />
+									<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Money" relativePoint="BOTTOMRIGHT" x="-10" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+					<ns0:OnHide method="OnHide" />
+					<ns0:OnEvent method="OnEvent" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="OutfitPopup" mixin="TransmogOutfitPopupMixin" inherits="IconSelectorPopupFrameTemplate" frameStrata="HIGH" enableMouse="true" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="editBoxHeaderText" value="TRANSMOG_OUTFIT_SLOT_POPUP_TEXT" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.OutfitCollection" relativePoint="TOPRIGHT" x="0" y="-1" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="CharacterPreview" mixin="TransmogCharacterMixin" frameLevel="1">
+				<ns0:Size x="658" y="860" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.OutfitCollection" relativePoint="TOPRIGHT" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" atlas="transmog-locationbg" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="SavedFrame" hidden="true" useParentLevel="true">
+						<ns0:Size x="658" y="386" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture parentKey="Glow" atlas="transmog-locationBG-glow" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="BOTTOM" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK" textureSubLevel="1">
+								<ns0:Texture parentKey="LinesGlowFX" atlas="transmog-FX-floorLines-Glw">
+									<ns0:Size x="670" y="250" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="8" y="-60" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK" textureSubLevel="2">
+								<ns0:Texture parentKey="Rays1FX" atlas="transmog-FX-FloorRaysB">
+									<ns0:Size x="586" y="366" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="-27" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="Rays2FX" atlas="transmog-FX-FloorRaysA">
+									<ns0:Size x="468" y="276" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="98" y="20" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK" textureSubLevel="3">
+								<ns0:Texture parentKey="LinesFade1FX" atlas="transmog-FX-FloorLinesFade-1b">
+									<ns0:Size x="342" y="172" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="178" y="-18" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="LinesFade2FX" atlas="transmog-FX-FloorLinesFade-1a">
+									<ns0:Size x="458" y="220" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="-107" y="-105" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="LinesFade3FX" atlas="transmog-FX-FloorLinesFade-2a">
+									<ns0:Size x="178" y="160" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="-237" y="-90" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="LinesFade4FX" atlas="transmog-FX-FloorLinesFade-2b">
+									<ns0:Size x="214" y="86" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="208" y="15" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="LinesFade5FX" atlas="transmog-FX-FloorLinesFade-4">
+									<ns0:Size x="750" y="338" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="8" y="-60" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Animations>
+							<ns0:AnimationGroup parentKey="Anim" setToFinalAlpha="true">
+								<ns0:Alpha childKey="LinesFade1FX" duration="0.4" order="1" fromAlpha="0" toAlpha="0" />
+								<ns0:Alpha childKey="LinesFade1FX" duration="0.13" order="1" startDelay="0.4" fromAlpha="0" toAlpha="0.17" />
+								<ns0:Alpha childKey="LinesFade1FX" duration="0.4" order="1" startDelay="0.53" fromAlpha="0.17" toAlpha="0" />
+								<ns0:Alpha childKey="LinesFade2FX" duration="0.4" order="1" fromAlpha="0" toAlpha="0" />
+								<ns0:Alpha childKey="LinesFade2FX" duration="0.13" order="1" startDelay="0.4" fromAlpha="0" toAlpha="0.17" />
+								<ns0:Alpha childKey="LinesFade2FX" duration="0.4" order="1" startDelay="0.53" fromAlpha="0.17" toAlpha="0" />
+								<ns0:Alpha childKey="LinesFade3FX" duration="0.27" order="1" fromAlpha="0" toAlpha="0" />
+								<ns0:Alpha childKey="LinesFade3FX" duration="0.27" order="1" startDelay="0.27" fromAlpha="0" toAlpha="0.17" />
+								<ns0:Alpha childKey="LinesFade3FX" duration="0.57" order="1" startDelay="0.54" fromAlpha="0.17" toAlpha="0" />
+								<ns0:Alpha childKey="LinesFade4FX" duration="0.27" order="1" fromAlpha="0" toAlpha="0" />
+								<ns0:Alpha childKey="LinesFade4FX" duration="0.27" order="1" startDelay="0.27" fromAlpha="0" toAlpha="0.17" />
+								<ns0:Alpha childKey="LinesFade4FX" duration="0.57" order="1" startDelay="0.54" fromAlpha="0.17" toAlpha="0" />
+								<ns0:Alpha childKey="LinesFade5FX" duration="0.27" order="1" fromAlpha="0" toAlpha="0" />
+								<ns0:Alpha childKey="LinesFade5FX" duration="0.13" order="1" startDelay="0.27" fromAlpha="0" toAlpha="0.4" />
+								<ns0:Alpha childKey="LinesFade5FX" duration="0.53" order="1" startDelay="0.4" fromAlpha="0.4" toAlpha="0" />
+								<ns0:Alpha childKey="Rays1FX" duration="0.33" order="1" fromAlpha="0" toAlpha="0.35" />
+								<ns0:Alpha childKey="Rays1FX" duration="1" order="1" startDelay="0.33" fromAlpha="0.35" toAlpha="0" />
+								<ns0:Translation childKey="Rays1FX" duration="1" order="1" startDelay="0.33" offsetX="0" offsetY="20" />
+								<ns0:Alpha childKey="Rays2FX" duration="0.33" order="1" fromAlpha="0" toAlpha="0.35" />
+								<ns0:Alpha childKey="Rays2FX" duration="1" order="1" startDelay="0.33" fromAlpha="0.35" toAlpha="0" />
+								<ns0:Translation childKey="Rays2FX" duration="1" order="1" startDelay="0.33" offsetX="0" offsetY="20" />
+								<ns0:Alpha childKey="LinesGlowFX" duration="0.17" order="1" fromAlpha="0" toAlpha="0.2" />
+								<ns0:Alpha childKey="LinesGlowFX" duration="0.67" order="1" startDelay="0.17" fromAlpha="0.2" toAlpha="0" />
+								<ns0:Alpha childKey="Glow" duration="0.33" order="1" fromAlpha="0" toAlpha="1" />
+								<ns0:Alpha childKey="Glow" duration="0.2" order="1" startDelay="0.33" fromAlpha="1" toAlpha="1" />
+								<ns0:Alpha childKey="Glow" duration="0.47" order="1" startDelay="0.53" fromAlpha="1" toAlpha="0" />
+							</ns0:AnimationGroup>
+						</ns0:Animations>
+					</ns0:Frame>
+					<ns0:Frame parentKey="Gradients" setAllPoints="true">
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND" textureSubLevel="2">
+								<ns0:Texture parentKey="GradientLeft" atlas="transmog-outfit-darkbg-gradient">
+									<ns0:Size x="123" y="860" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="GradientRight" atlas="transmog-outfit-darkbg-gradient" rotation="180">
+									<ns0:Size x="123" y="860" />
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					<ns0:Button parentKey="ClearAllPendingButton" frameLevel="100" hidden="true">
+						<ns0:Size x="36" y="36" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-21" y="-134" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture parentKey="Icon" atlas="common-icon-undo">
+									<ns0:Size x="18" y="18" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:NormalTexture parentKey="NormalTexture" atlas="common-button-tertiary-square-normal" />
+						<ns0:PushedTexture parentKey="PushedTexture" atlas="common-button-tertiary-square-pressed" />
+						<ns0:HighlightTexture parentKey="HighlightTexture" atlas="common-button-tertiary-square-normal" alphaMode="ADD" />
+					</ns0:Button>
+					<ns0:ModelScene parentKey="ModelScene" inherits="PanningModelSceneMixinTemplate" setAllPoints="true">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="smartNavigationIgnoredDontPropagate" value="true" type="boolean" />
+						</ns0:KeyValues>
+						<ns0:Frames>
+							<ns0:Frame parentKey="ControlFrame" inherits="ModelSceneControlFrameTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOP" x="0" y="-18" />
+								</ns0:Anchors>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:ModelScene>
+					<ns0:Frame parentKey="ToggleOptions" inherits="VerticalLayoutFrame">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="spacing" value="5" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="25" y="-25" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame parentKey="HideIgnoredToggle">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="layoutIndex" value="1" type="number" />
+								</ns0:KeyValues>
+								<ns0:Size x="30" y="29" />
+								<ns0:Frames>
+									<ns0:CheckButton parentKey="Checkbox" inherits="MinimalCheckboxArtTemplate" setAllPoints="true" />
+								</ns0:Frames>
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:FontString parentKey="Text" inherits="GameFontNormal" maxLines="1" justifyH="LEFT" text="TRANSMOG_HIDE_UNASSIGNED_SLOTS">
+											<ns0:Anchors>
+												<ns0:Anchor point="LEFT" relativeKey="$parent.Checkbox" relativePoint="RIGHT" x="4" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+							<ns0:Frame parentKey="SheatheWeaponToggle">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="layoutIndex" value="2" type="number" />
+								</ns0:KeyValues>
+								<ns0:Size x="30" y="29" />
+								<ns0:Frames>
+									<ns0:CheckButton parentKey="Checkbox" inherits="MinimalCheckboxArtTemplate" setAllPoints="true" />
+								</ns0:Frames>
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:FontString parentKey="Text" inherits="GameFontNormal" maxLines="1" justifyH="LEFT" text="TRANSMOG_SHEATHE_WEAPON">
+											<ns0:Anchors>
+												<ns0:Anchor point="LEFT" relativeKey="$parent.Checkbox" relativePoint="RIGHT" x="4" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+							<ns0:Frame parentKey="PreviewedWeaponToggle">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="layoutIndex" value="3" type="number" />
+								</ns0:KeyValues>
+								<ns0:Size x="30" y="29" />
+								<ns0:Frames>
+									<ns0:CheckButton parentKey="Checkbox" inherits="MinimalCheckboxArtTemplate" setAllPoints="true" />
+								</ns0:Frames>
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:FontString parentKey="Text" inherits="GameFontNormal" maxLines="1" justifyH="LEFT" text="TRANSMOG_PREVIEWED_WEAPON_TOGGLE">
+											<ns0:Anchors>
+												<ns0:Anchor point="LEFT" relativeKey="$parent.Checkbox" relativePoint="RIGHT" x="4" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:Frame parentKey="LeftSlots" inherits="VerticalLayoutFrame">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="spacing" value="5" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" x="28" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="RightSlots" inherits="VerticalLayoutFrame">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="spacing" value="5" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" x="-28" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="BottomSlots" inherits="HorizontalLayoutFrame">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="spacing" value="5" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" y="48" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+					<ns0:OnHide method="OnHide" />
+					<ns0:OnEvent method="OnEvent" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="WardrobeCollection" mixin="TransmogWardrobeMixin" inherits="TabSystemOwnerTemplate" frameLevel="1">
+				<ns0:Size x="644" y="860" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.CharacterPreview" relativePoint="TOPRIGHT" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" atlas="transmog-outfit-darkbg" setAllPoints="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="TabHeaders" inherits="TabSystemTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="minTabWidth" value="95" type="number" />
+							<ns0:KeyValue key="maxTabWidth" value="170" type="number" />
+							<ns0:KeyValue key="tabTemplate" value="TransmogWardrobeCollectionTabTemplate" type="string" />
+							<ns0:KeyValue key="tabSelectSound" value="SOUNDKIT.UI_TRANSMOG_CATEGORIES_CLICK" type="global" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="32" y="-12" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="TabContent" frameLevel="100">
+						<ns0:Size x="644" y="823" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="0" y="-35" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="Background" atlas="transmog-tabs-frame-bg" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="4" y="-4" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="Border" atlas="transmog-tabs-frame">
+									<ns0:Size x="661" y="841" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="-11" y="12" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="ItemsFrame" mixin="TransmogWardrobeItemsMixin" setAllPoints="true">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="searchType" value="Enum.TransmogSearchType.Items" type="global" />
+								</ns0:KeyValues>
+								<ns0:Layers>
+									<ns0:Layer level="OVERLAY">
+										<ns0:FontString parentKey="ActiveSlotTitle" inherits="GameFontHighlightHuge" justifyH="LEFT">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="23" y="-58" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:Texture parentKey="Divider" atlas="transmog-tabs-header-line" useAtlasSize="true" alpha="0.1">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ActiveSlotTitle" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+											</ns0:Anchors>
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:DropdownButton parentKey="FilterButton" inherits="WowStyle1FilterDropdownTemplate">
+										<ns0:KeyValues>
+											<ns0:KeyValue key="resizeToText" type="boolean" value="false" />
+										</ns0:KeyValues>
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" x="-29" y="-24" />
+										</ns0:Anchors>
+									</ns0:DropdownButton>
+									<ns0:EditBox parentKey="SearchBox" inherits="TransmogSearchBoxTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.FilterButton" relativePoint="TOPLEFT" x="-10" y="1" />
+										</ns0:Anchors>
+									</ns0:EditBox>
+									<ns0:DropdownButton parentKey="WeaponDropdown" inherits="WowStyle1DropdownTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" x="-31" y="-106" />
+										</ns0:Anchors>
+									</ns0:DropdownButton>
+									<ns0:Frame parentKey="DisplayTypes" inherits="HorizontalLayoutFrame">
+										<ns0:KeyValues>
+											<ns0:KeyValue key="spacing" value="25" type="number" />
+										</ns0:KeyValues>
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ActiveSlotTitle" relativePoint="BOTTOMLEFT" x="16" y="-21" />
+										</ns0:Anchors>
+										<ns0:Frames>
+											<ns0:Button parentKey="DisplayTypeUnassignedButton" inherits="DisplayTypeButtonTemplate">
+												<ns0:KeyValues>
+													<ns0:KeyValue key="layoutIndex" value="1" type="number" />
+												</ns0:KeyValues>
+											</ns0:Button>
+											<ns0:Button parentKey="DisplayTypeEquippedButton" inherits="DisplayTypeButtonTemplate" text="TRANSMOG_SLOT_DISPLAY_TYPE_EQUIPPED">
+												<ns0:KeyValues>
+													<ns0:KeyValue key="layoutIndex" value="2" type="number" />
+												</ns0:KeyValues>
+											</ns0:Button>
+										</ns0:Frames>
+									</ns0:Frame>
+									<ns0:Frame parentKey="PagedContent" inherits="PagedNaturalSizeGridContentFrameTemplate">
+										<ns0:KeyValues>
+											<ns0:KeyValue key="viewsPerPage" value="1" type="number" />
+											<ns0:KeyValue key="xPadding" value="20" type="number" />
+											<ns0:KeyValue key="yPadding" value="20" type="number" />
+										</ns0:KeyValues>
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" x="30" y="-163" />
+											<ns0:Anchor point="BOTTOMRIGHT" x="-30" y="10" />
+										</ns0:Anchors>
+										<ns0:Frames>
+											<ns0:Frame parentKey="View" parentArray="ViewFrames" setAllPoints="true" />
+											<ns0:Frame parentKey="PagingControls" inherits="PagingControlsHorizontalTemplate">
+												<ns0:KeyValues>
+													<ns0:KeyValue key="layoutIndex" value="2" type="number" />
+													<ns0:KeyValue key="bottomPadding" value="3" type="number" />
+													<ns0:KeyValue key="prevPageSound" value="SOUNDKIT.UI_TRANSMOG_PAGE_TURN" type="global" />
+													<ns0:KeyValue key="nextPageSound" value="SOUNDKIT.UI_TRANSMOG_PAGE_TURN" type="global" />
+												</ns0:KeyValues>
+												<ns0:Anchors>
+													<ns0:Anchor point="BOTTOM" x="0" y="5" />
+												</ns0:Anchors>
+											</ns0:Frame>
+										</ns0:Frames>
+									</ns0:Frame>
+									<ns0:Frame parentKey="SecondaryAppearanceToggle">
+										<ns0:Size x="30" y="29" />
+										<ns0:Anchors>
+											<ns0:Anchor point="BOTTOMLEFT" x="27" y="20" />
+										</ns0:Anchors>
+										<ns0:Frames>
+											<ns0:CheckButton parentKey="Checkbox" inherits="MinimalCheckboxArtTemplate" setAllPoints="true" />
+										</ns0:Frames>
+										<ns0:Layers>
+											<ns0:Layer level="ARTWORK">
+												<ns0:FontString parentKey="Text" inherits="GameFontNormal" justifyH="LEFT" text="TRANSMOGRIFY_RIGHT_SHOULDER">
+													<ns0:Size x="140" />
+													<ns0:Anchors>
+														<ns0:Anchor point="LEFT" relativeKey="$parent.Checkbox" relativePoint="RIGHT" x="4" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+										</ns0:Layers>
+									</ns0:Frame>
+									<ns0:DropdownButton parentKey="WeaponSheatheDropdown" inherits="WowStyle1DropdownTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="BOTTOMLEFT" x="29" y="22" />
+										</ns0:Anchors>
+									</ns0:DropdownButton>
+								</ns0:Frames>
+								<ns0:Scripts>
+									<ns0:OnLoad method="OnLoad" />
+									<ns0:OnShow method="OnShow" />
+									<ns0:OnHide method="OnHide" />
+									<ns0:OnEvent method="OnEvent" />
+									<ns0:OnKeyDown method="OnKeyDown" />
+								</ns0:Scripts>
+							</ns0:Frame>
+							<ns0:Frame parentKey="SetsFrame" mixin="TransmogWardrobeSetsMixin" setAllPoints="true">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="searchType" value="Enum.TransmogSearchType.UsableSets" type="global" />
+								</ns0:KeyValues>
+								<ns0:Frames>
+									<ns0:DropdownButton parentKey="FilterButton" inherits="WowStyle1FilterDropdownTemplate">
+										<ns0:KeyValues>
+											<ns0:KeyValue key="resizeToText" type="boolean" value="false" />
+										</ns0:KeyValues>
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" x="-29" y="-24" />
+										</ns0:Anchors>
+									</ns0:DropdownButton>
+									<ns0:EditBox parentKey="SearchBox" inherits="TransmogSearchBoxTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.FilterButton" relativePoint="TOPLEFT" x="-10" y="1" />
+										</ns0:Anchors>
+									</ns0:EditBox>
+									<ns0:Frame parentKey="PagedContent" inherits="PagedNaturalSizeGridContentFrameTemplate">
+										<ns0:KeyValues>
+											<ns0:KeyValue key="viewsPerPage" value="1" type="number" />
+											<ns0:KeyValue key="xPadding" value="27" type="number" />
+											<ns0:KeyValue key="yPadding" value="19" type="number" />
+										</ns0:KeyValues>
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" x="26" y="-72" />
+											<ns0:Anchor point="BOTTOMRIGHT" x="-26" y="10" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="OVERLAY">
+												<ns0:FontString parentKey="NoEntriesText" inherits="GameFontNormalMed2" text="TRANSMOG_SETS_NONE" hidden="true">
+													<ns0:Size x="590" />
+													<ns0:Anchors>
+														<ns0:Anchor point="CENTER" x="-3" y="31" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Frames>
+											<ns0:Frame parentKey="View" parentArray="ViewFrames" setAllPoints="true" />
+											<ns0:Frame parentKey="PagingControls" inherits="PagingControlsHorizontalTemplate">
+												<ns0:KeyValues>
+													<ns0:KeyValue key="layoutIndex" value="2" type="number" />
+													<ns0:KeyValue key="bottomPadding" value="3" type="number" />
+													<ns0:KeyValue key="prevPageSound" value="SOUNDKIT.UI_TRANSMOG_PAGE_TURN" type="global" />
+													<ns0:KeyValue key="nextPageSound" value="SOUNDKIT.UI_TRANSMOG_PAGE_TURN" type="global" />
+												</ns0:KeyValues>
+												<ns0:Anchors>
+													<ns0:Anchor point="BOTTOM" x="0" y="5" />
+												</ns0:Anchors>
+											</ns0:Frame>
+										</ns0:Frames>
+									</ns0:Frame>
+								</ns0:Frames>
+								<ns0:Scripts>
+									<ns0:OnLoad method="OnLoad" />
+									<ns0:OnShow method="OnShow" />
+									<ns0:OnHide method="OnHide" />
+									<ns0:OnEvent method="OnEvent" />
+								</ns0:Scripts>
+							</ns0:Frame>
+							<ns0:Frame parentKey="CustomSetsFrame" mixin="TransmogWardrobeCustomSetsMixin" setAllPoints="true">
+								<ns0:Frames>
+									<ns0:Button parentKey="NewCustomSetButton" inherits="SharedButtonTemplate" text="TRANSMOG_CUSTOM_SET_NEW">
+										<ns0:Size x="160" y="32" />
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" x="22" y="-22" />
+										</ns0:Anchors>
+										<ns0:ButtonText parentKey="Text" inherits="GameFontNormal" wordwrap="false">
+											<ns0:Anchors>
+												<ns0:Anchor point="LEFT" x="10" y="0" />
+												<ns0:Anchor point="RIGHT" x="-10" y="0" />
+											</ns0:Anchors>
+										</ns0:ButtonText>
+									</ns0:Button>
+									<ns0:Frame parentKey="PagedContent" inherits="PagedNaturalSizeGridContentFrameTemplate">
+										<ns0:KeyValues>
+											<ns0:KeyValue key="viewsPerPage" value="1" type="number" />
+											<ns0:KeyValue key="xPadding" value="27" type="number" />
+											<ns0:KeyValue key="yPadding" value="19" type="number" />
+										</ns0:KeyValues>
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" x="26" y="-72" />
+											<ns0:Anchor point="BOTTOMRIGHT" x="-26" y="10" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="OVERLAY">
+												<ns0:FontString parentKey="NoEntriesText" inherits="GameFontNormalMed2" text="TRANSMOG_CUSTOM_SETS_NONE" hidden="true">
+													<ns0:Size x="590" />
+													<ns0:Anchors>
+														<ns0:Anchor point="CENTER" x="-3" y="31" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Frames>
+											<ns0:Frame parentKey="View" parentArray="ViewFrames" setAllPoints="true" />
+											<ns0:Frame parentKey="PagingControls" inherits="PagingControlsHorizontalTemplate">
+												<ns0:KeyValues>
+													<ns0:KeyValue key="layoutIndex" value="2" type="number" />
+													<ns0:KeyValue key="bottomPadding" value="3" type="number" />
+													<ns0:KeyValue key="prevPageSound" value="SOUNDKIT.UI_TRANSMOG_PAGE_TURN" type="global" />
+													<ns0:KeyValue key="nextPageSound" value="SOUNDKIT.UI_TRANSMOG_PAGE_TURN" type="global" />
+												</ns0:KeyValues>
+												<ns0:Anchors>
+													<ns0:Anchor point="BOTTOM" x="0" y="5" />
+												</ns0:Anchors>
+											</ns0:Frame>
+										</ns0:Frames>
+									</ns0:Frame>
+								</ns0:Frames>
+								<ns0:Scripts>
+									<ns0:OnLoad method="OnLoad" />
+									<ns0:OnShow method="OnShow" />
+									<ns0:OnHide method="OnHide" />
+									<ns0:OnEvent method="OnEvent" />
+								</ns0:Scripts>
+							</ns0:Frame>
+							<ns0:Frame parentKey="SituationsFrame" mixin="TransmogWardrobeSituationsMixin" setAllPoints="true">
+								<ns0:Layers>
+									<ns0:Layer level="OVERLAY">
+										<ns0:FontString parentKey="DescriptionText" inherits="GameFontNormalMed2" justifyH="LEFT" justifyV="TOP" text="TRANSMOG_SITUATIONS_DESCRIPTION">
+											<ns0:Size x="425" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="29" y="-55" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:Button parentKey="DefaultsButton" inherits="SharedButtonTemplate" text="TRANSMOG_SITUATIONS_DEFAULTS">
+										<ns0:Size x="129" y="30" />
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPRIGHT" x="-29" y="-52" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Frame parentKey="Situations" inherits="VerticalLayoutFrame">
+										<ns0:KeyValues>
+											<ns0:KeyValue key="topPadding" value="22" type="number" />
+											<ns0:KeyValue key="bottomPadding" value="22" type="number" />
+											<ns0:KeyValue key="fixedWidth" value="554" type="number" />
+											<ns0:KeyValue key="spacing" value="15" type="number" />
+										</ns0:KeyValues>
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" x="43" y="-235" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="BACKGROUND">
+												<ns0:Texture parentKey="Background" atlas="transmog-situations-containerbg" setAllPoints="true" />
+											</ns0:Layer>
+										</ns0:Layers>
+									</ns0:Frame>
+									<ns0:Frame parentKey="EnabledToggle">
+										<ns0:Size x="30" y="29" />
+										<ns0:Anchors>
+											<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.Situations" relativePoint="TOPLEFT" x="0" y="10" />
+										</ns0:Anchors>
+										<ns0:Frames>
+											<ns0:CheckButton parentKey="Checkbox" inherits="MinimalCheckboxArtTemplate" setAllPoints="true" />
+										</ns0:Frames>
+										<ns0:Layers>
+											<ns0:Layer level="ARTWORK">
+												<ns0:FontString parentKey="Text" inherits="GameFontNormal" maxLines="1" justifyH="LEFT" text="TRANSMOG_SITUATIONS_ENABLED">
+													<ns0:Anchors>
+														<ns0:Anchor point="LEFT" relativeKey="$parent.Checkbox" relativePoint="RIGHT" x="4" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+										</ns0:Layers>
+									</ns0:Frame>
+									<ns0:Button parentKey="ApplyButton" inherits="SharedButtonTemplate" motionScriptsWhileDisabled="true" text="TRANSMOG_SITUATIONS_APPLY">
+										<ns0:Size x="165" y="33" />
+										<ns0:Anchors>
+											<ns0:Anchor point="BOTTOM" x="0" y="32" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button parentKey="UndoButton" inherits="IconButtonTemplate">
+										<ns0:Size x="22" y="22" />
+										<ns0:KeyValues>
+											<ns0:KeyValue key="iconAtlas" value="common-icon-undo" type="string" />
+											<ns0:KeyValue key="iconSize" value="22" type="number" />
+											<ns0:KeyValue key="useIconAsHighlight" value="true" type="boolean" />
+											<ns0:KeyValue key="tooltipText" value="TRANSMOG_SITUATIONS_UNDO" type="global" />
+											<ns0:KeyValue key="tooltipTextColor" value="NORMAL_FONT_COLOR" type="global" />
+										</ns0:KeyValues>
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeKey="$parent.ApplyButton" relativePoint="RIGHT" x="10" y="0" />
+										</ns0:Anchors>
+									</ns0:Button>
+								</ns0:Frames>
+								<ns0:Scripts>
+									<ns0:OnLoad method="OnLoad" />
+									<ns0:OnShow method="OnShow" />
+									<ns0:OnHide method="OnHide" />
+									<ns0:OnEvent method="OnEvent" />
+								</ns0:Scripts>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+					<ns0:OnHide method="OnHide" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame name="TransmogFrameTabIndicators" parentKey="TabIndicators" inherits="GamepadTabIndicatorsTemplate" hidden="true" />
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== TransmogFrameMixin ===
+-- Interface/AddOns/Blizzard_Transmog/Blizzard_Transmog.lua
+TransmogFrameMixin = {
+	DYNAMIC_EVENTS = {
+		"TRANSMOG_OUTFITS_CHANGED",
+		"TRANSMOG_DISPLAYED_OUTFIT_CHANGED",
+		"VIEWED_TRANSMOG_OUTFIT_SLOT_REFRESH",
+		"VIEWED_TRANSMOG_OUTFIT_SITUATIONS_CHANGED",
+		"PLAYER_SPECIALIZATION_CHANGED",
+		"DISPLAY_SIZE_CHANGED",
+		"UI_SCALE_CHANGED"
+	};
+	STATIC_POPUPS = {
+		"CONFIRM_BUY_OUTFIT_SLOT",
+		"TRANSMOG_OUTFIT_INVALID_NAME",
+		"TRANSMOG_PENDING_CHANGES",
+		"CONFIRM_TRANSMOG_USABLE_DISCOUNT",
+		"CONFIRM_DELETE_TRANSMOG_CUSTOM_SET",
+		"TRANSMOG_CUSTOM_SET_NAME",
+		"TRANSMOG_CUSTOM_SET_CONFIRM_OVERWRITE"
+	};
+	HELP_PLATE_INFO = {
+		FramePos = { x = 0,	y = -21 },
+		-- Base positions and sizes to reference, as the transmog frame uses the 'checkFit' UIPanel setting to adjust its scale.
+		-- Actual positions and sizes set in RefreshHelpPlate.
+		FrameSizeBase = { width = 1618, height = 861 },
+		[1] = { ButtonPosBase = { x = 133, y = -328 }, HighLightBoxBase = { x = 3, y = -99, width = 308, height = 758 }, ToolTipDir = "DOWN", ToolTipText = TRANSMOG_HELP_1 },
+		[2] = { ButtonPosBase = { x = 618, y = -328 }, HighLightBoxBase = { x = 315, y = -3, width = 651, height = 854 }, ToolTipDir = "DOWN", ToolTipText = TRANSMOG_HELP_2 },
+		[3] = { ButtonPosBase = { x = 1269, y = -328 }, HighLightBoxBase = { x = 970, y = -3, width = 644, height = 854 }, ToolTipDir = "DOWN", ToolTipText = TRANSMOG_HELP_3 },
+	};
+}
+=== TransmogSearchBoxTemplate ===
+-- Interface/AddOns/Blizzard_Transmog/Blizzard_TransmogTemplates.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TransmogSearchBoxTemplate" mixin="TransmogSearchBoxMixin" inherits="SearchBoxNineSliceTemplate" letters="40" virtual="true">
+		<ns0:Size x="142" y="19" />
+		<ns0:Frames>
+			<ns0:Frame parentKey="ProgressFrame" mixin="TransmogSearchBoxProgressMixin" hidden="true">
+				<ns0:Size x="0" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="-3" />
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMRIGHT" x="3" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="LoadingFrame">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString parentKey="Text" inherits="GameFontHighlight" justifyH="CENTER" text="SEARCH_LOADING_TEXT">
+									<ns0:Size x="0" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="14" y="1" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="Spinner" inherits="SpinnerTemplate">
+								<ns0:Size x="20" y="20" />
+								<ns0:Anchors>
+									<ns0:Anchor point="RIGHT" relativeKey="$parent.Text" relativePoint="LEFT" x="-5" />
+								</ns0:Anchors>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:StatusBar parentKey="ProgressBar">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="4" y="-4" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-4" y="6" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="BarBackground">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" />
+										<ns0:Anchor point="BOTTOMRIGHT" />
+									</ns0:Anchors>
+									<ns0:Color r="0" g="0" b="0" a=".4" />
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString parentKey="Text" inherits="GameFontHighlightSmall" text="SEARCH_PROGRESS_BAR_TEXT" justifyV="TOP">
+									<ns0:Size x="0" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="BarBorder" setAllPoints="true">
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:Texture parentKey="BorderLeft" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+											<ns0:Size x="16" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="-6" y="5" />
+												<ns0:Anchor point="BOTTOMLEFT" x="-6" y="-5" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0" right="0.0625" top="0" bottom="0.75" />
+										</ns0:Texture>
+										<ns0:Texture parentKey="BorderRight" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+											<ns0:Size x="16" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPRIGHT" x="6" y="5" />
+												<ns0:Anchor point="BOTTOMRIGHT" x="6" y="-5" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0.812" right="0.8745" top="0" bottom="0.75" />
+										</ns0:Texture>
+										<ns0:Texture parentKey="BorderCenter" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+											<ns0:Size x="16" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BorderLeft" relativePoint="TOPRIGHT" />
+												<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BorderRight" relativePoint="BOTTOMLEFT" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0.0625" right="0.812" top="0" bottom="0.75" />
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+						</ns0:Frames>
+						<ns0:BarTexture file="Interface\TargetingFrame\UI-StatusBar" />
+					</ns0:StatusBar>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnHide method="OnHide" />
+					<ns0:OnUpdate method="OnUpdate" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnUpdate method="OnUpdate" />
+			<ns0:OnTextChanged method="OnTextChanged" />
+		</ns0:Scripts>
+	</ns0:EditBox>
+
+	
+=== TransmogWardrobeCollectionTabMixin:SetTabSelected ===
+-- Interface/AddOns/Blizzard_Transmog/Blizzard_TransmogTemplates.lua
+function TransmogWardrobeCollectionTabMixin:SetTabSelected(isSelected)
+	TabSystemButtonArtMixin.SetTabSelected(self, isSelected);
+
+	self.SelectedHighlight:SetShown(isSelected);
+end
+=== TransmogWardrobeCollectionTabTemplate ===
+-- Interface/AddOns/Blizzard_Transmog/Blizzard_TransmogTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TransmogWardrobeCollectionTabTemplate" mixin="TransmogWardrobeCollectionTabMixin" inherits="TabSystemTopButtonTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="selectedFontObject" value="GameFontHighlight" type="string" />
+			<ns0:KeyValue key="unselectedFontObject" value="GameFontNormal" type="string" />
+			<ns0:KeyValue key="textOffsetY" value="3" type="number" />
+			<ns0:KeyValue key="textPadding" value="17" type="number" />
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Frame parentKey="SelectedHighlight" frameLevel="200" hidden="true">
+				<ns0:Size x="1" y="1" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="2" y="5" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="5" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="Highlight" atlas="transmog-tab-hl" setAllPoints="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:NormalFont style="GameFontNormal" />
+		<ns0:HighlightFont style="GameFontHighlight" />
+	</ns0:Button>
+
+	
+=== TransmogWardrobeMixin:OnLoad ===
+-- Interface/AddOns/Blizzard_Transmog/Blizzard_Transmog.lua
+function TransmogWardrobeMixin:OnLoad()
+	TabSystemOwnerMixin.OnLoad(self);
+	self:SetTabSystem(self.TabHeaders);
+
+	self.itemsTabID = self:AddNamedTab(TRANSMOG_TAB_ITEMS, self.TabContent.ItemsFrame);
+	self.setsTabID = self:AddNamedTab(TRANSMOG_TAB_SETS, self.TabContent.SetsFrame);
+	self.customSetsTabID = self:AddNamedTab(TRANSMOG_TAB_CUSTOM_SETS, self.TabContent.CustomSetsFrame);
+	self.situationsTabID = self:AddNamedTab(TRANSMOG_TAB_SITUATIONS, self.TabContent.SituationsFrame);
+
+	self:UpdateTabs();
+	self.TabContent.ItemsFrame:Init(self);
+	self.TabContent.SetsFrame:Init(self);
+	self.TabContent.CustomSetsFrame:Init(self);
+end
 === UIErrorsFrame ===
 -- Interface/AddOns/Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.xml
 <ns0:MessageFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="UIErrorsFrame" displayDuration="2" fadeDuration=".5" fadePower="3" insertMode="TOP" parent="UIParent" frameStrata="DIALOG" frameLevel="1" toplevel="true" mixin="UIErrorsMixin" inherits="PingTopLevelPassThroughAttributeTemplate">

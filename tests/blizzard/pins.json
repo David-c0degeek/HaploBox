@@ -3460,6 +3460,12 @@
    ],
    "hash": "47e8279b66ce"
   },
+  "SharedButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
+   ],
+   "hash": "bac3df1ea8e3"
+  },
   "SharedTooltip_SetBackdropStyle": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
@@ -3719,6 +3725,12 @@
    ],
    "hash": "5d9aff8c9318"
   },
+  "TabSystemTopButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml"
+   ],
+   "hash": "0fb56de21072"
+  },
   "TabardFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
@@ -3832,6 +3844,42 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
    ],
    "hash": "14d4750ca457"
+  },
+  "TransmogFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Transmog/Blizzard_Transmog.xml"
+   ],
+   "hash": "aa7719e4538e"
+  },
+  "TransmogFrameMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_Transmog/Blizzard_Transmog.lua"
+   ],
+   "hash": "38151fbd544a"
+  },
+  "TransmogSearchBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Transmog/Blizzard_TransmogTemplates.xml"
+   ],
+   "hash": "3b20680d7f88"
+  },
+  "TransmogWardrobeCollectionTabMixin:SetTabSelected": {
+   "files": [
+    "Interface/AddOns/Blizzard_Transmog/Blizzard_TransmogTemplates.lua"
+   ],
+   "hash": "aade79a40b5e"
+  },
+  "TransmogWardrobeCollectionTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Transmog/Blizzard_TransmogTemplates.xml"
+   ],
+   "hash": "26524a809192"
+  },
+  "TransmogWardrobeMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_Transmog/Blizzard_Transmog.lua"
+   ],
+   "hash": "b325c998f2f5"
   },
   "UIErrorsFrame": {
    "files": [

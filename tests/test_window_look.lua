@@ -765,3 +765,34 @@ test("customer orders and a linked recipe join the trainers and professions grou
 	eq(recipe.Bg.alpha + normal.alpha + orders.Bg.alpha + orders.Form.PaymentContainer.ListOrderButton.Middle.alpha, 4, "off: back at once")
 	ProfessionsFrame, InspectRecipeFrame, ProfessionsCustomerOrdersFrame, W.addonsLoaded = nil, nil, nil, nil
 end)
+
+test("the transmogrifier joins the collections group on its addon's load; its selected tab bar stays the game's", function()
+	on({ windowLookCollections = true })
+	local f = panel("TransmogFrame")
+	local selected = systemTab(true)
+	selected.SelectedHighlight = CreateFrame("Frame")
+	selected.SelectedHighlight.Highlight = region()
+	f.WardrobeCollection = CreateFrame("Frame")
+	f.WardrobeCollection.TabHeaders = CreateFrame("Frame")
+	f.WardrobeCollection.TabHeaders.tabPool = tabPool(selected, systemTab(false))
+	f.OutfitCollection = CreateFrame("Frame")
+	f.OutfitCollection.SaveOutfitButton = button("Center")
+	f.WardrobeCollection.TabContent = CreateFrame("Frame")
+	f.WardrobeCollection.TabContent.ItemsFrame = CreateFrame("Frame")
+	local search = plain(CreateFrame("EditBox"))
+	search.Background = region()
+	f.WardrobeCollection.TabContent.ItemsFrame.SearchBox = search
+	W.addonsLoaded = { Blizzard_Transmog = true }
+	W.combat = true
+	fire("ADDON_LOADED", "Blizzard_Transmog")
+	eq(f.Bg.alpha, 1, "loaded in combat: untouched")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.Bg.alpha + poolAlpha(f.WardrobeCollection.TabHeaders.tabPool), 0, "the window and its pooled tabs")
+	eq(f.OutfitCollection.SaveOutfitButton.Center.alpha + search.Background.alpha, 0, "a red button and a one-piece search box")
+	eq(selected.SelectedHighlight.Highlight.alpha, 1, "the selected tab's own bar is not faded")
+	eq(selected.SelectedHighlight:IsShown(), true, "and still shown")
+	HB.SetOption("windowLookCollections", false)
+	eq(f.Bg.alpha + poolAlpha(f.WardrobeCollection.TabHeaders.tabPool) + search.Background.alpha, 6, "off: back at once")
+	TransmogFrame, W.addonsLoaded = nil, nil
+end)
