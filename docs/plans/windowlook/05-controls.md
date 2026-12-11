@@ -1,7 +1,7 @@
 # 05 - Controls
 
 ## Goal
-If the owner wants more than the window shell (00.9): one WindowSkin primitive per control kind, each all or nothing with its own put-back: tabs (PanelTabButtonTemplate, TabSystem, LargeSideTabButtonTemplate, MinimalTab), buttons (UIPanelButton), scroll bars (MinimalScrollBar, UIPanelScrollBar), drop-downs (WowStyle1), the portrait (kept or hidden per the owner), and fading a parent's unnamed regions (the character window).
+Controls too (D002): one WindowSkin primitive per control kind, each all or nothing with its own put-back: tabs (PanelTabButtonTemplate, TabSystem, LargeSideTabButtonTemplate, MinimalTab), buttons (UIPanelButton), scroll bars (MinimalScrollBar, UIPanelScrollBar), drop-downs (WowStyle1), the portrait (kept, in the HaploBox style where possible: D002), and fading a parent's unnamed regions (the character window).
 
 ## Integration analysis
 Seeds (research §2.4): tabs follow selection through hooksecurefunc on the window's SetTab or TabSystem:SetTab, never SetScript; buttons keep their own Normal and Pushed logic; state in our weak table. EllesmereUI's primitive per control kind is the idea (no code). Tests in tests/test_window_skin.lua per primitive.

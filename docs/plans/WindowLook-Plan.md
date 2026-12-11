@@ -74,12 +74,12 @@ Plan 8 of the roadmap in docs/roadmap.md: Window look. Every game window that th
 **Entry gate.** Nothing past subject 00 starts until the Questing plan has closed (or the owner deferred its open boxes), the owner has answered the design questions in manual-actions.md 00.9, and every open refactor backlog item is done or deferred (P018).
 
 Proposed subjects (research §2; the owner's answers in 00.9 may cut or reorder them):
-1. One window-look part (01): a single "Window look" module with one switch per window group; one shared panel spec and one load-on-demand table (window addon name to its windows) instead of QuestWindows's one-off code. Whether the quest windows fold in as one more group is an owner question.
-2. Template windows (02): windows built on the game's ButtonFrame or PortraitFrame templates that the shared spec fits as is (friends, communities and guild, channels, raid, mail, merchant, trade, petition, guild registrar, tabard, item text, dressing room, addon list, pet stable, the bank while Bags is off, the group finder).
+1. One window-look part (01): a single "Window look" module with one switch per window group; one shared panel spec and one load-on-demand table (window addon name to its windows) instead of QuestWindows's one-off code. The quest windows fold in as one more group (D002).
+2. Template windows (02): windows built on the game's ButtonFrame or PortraitFrame templates that the shared spec fits as is (friends, communities and guild, channels, raid, mail, merchant, trade, petition, guild registrar, tabard, item text, dressing room, addon list, pet stable, the bank while Bags is off).
 3. Load-on-demand windows (03): the same for windows that load later (spellbook and talents, collections, professions, trainer, macros, inspect, clock, click bindings, item socketing and the rest), skinned when their addon loads, out of combat.
 4. Spec variants (04): windows that need their own spec (loot, settings, help, the world map's border, the character window).
-5. Controls (05): tabs, buttons, scroll bars, drop-downs and the portrait, if the owner wants more than the window shell; one primitive per control kind in WindowSkin, each all or nothing.
-6. Custom-art windows (06): achievements, calendar, guild bank, the guild log, the vanilla group finder, the flight master's map frame, guild control, the game menu: each needs its own art list; skin or leave is an owner choice.
+5. Controls (05): tabs, buttons, scroll bars, drop-downs and the portrait (kept, styled); one primitive per control kind in WindowSkin, each all or nothing (D002).
+6. Custom-art windows (06): achievements, calendar, guild bank, the guild log, the vanilla group finder, the flight master's map frame, guild control, the game menu: each with its own art list (D002).
 
 Out of scope: the barber shop (full screen), Edit Mode's manager, the flight map canvas, static popups and other dialogs, secure community dialogs, the Encounter Journal and the professions book (not on Forever); any change to a window's layout, size or position; anything copied from EllesmereUI.
 
@@ -91,7 +91,7 @@ Out of scope: the barber shop (full screen), Edit Mode's manager, the flight map
 | A client update renames a frame or parentKey | The window silently stays unskinned, or a half skin | All or nothing per window and per control kind (§6.28); every path a contract in tests/blizzard/contracts.json, so check.py flags the rename |
 | Another HaploBox part already handles a window (Bags parks the bank, Supplies anchors to trade, WorldMap moves the map, Vendor adds Train all, spell pages anchor to the spellbook) | Double art, a panel under our edge | Integration analysis per subject names each part; the bank is skinned only when Bags is off; our edge stays inside the window |
 | Another skin addon (EllesmereUIBlizzardSkin) skins the same windows | Double art | Detect it being loaded and stay passive for that window group, saying so, as WorldMap does for Leatrix Maps |
-| A window looks wrong in a way the harness cannot show | Ugly or unreadable window | Every group off by default until the owner checks it in game (owner question) |
+| A window looks wrong in a way the harness cannot show | Ugly or unreadable window | Every group off by default in the addon (D002); the owner checks each in game |
 
 Rollback: every group is its own switch; switching it off and /reload gives the game's look back; main keeps the last merge until the owner merges again.
 
@@ -151,13 +151,13 @@ Rollback: every group is its own switch; switching it off and /reload gives the 
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/windowlook/00-tooling-research-and-readiness.md` | IN PROGRESS: research, capability discovery and the owner's answers recorded (D002); open: 00.8 (bake the answers into the subjects) | agent: 8; product-owner: 2 | yes |
+| [x] | 00 | `docs/plans/windowlook/00-tooling-research-and-readiness.md` | DONE 2026-12-11: research, owner answers (D002) baked into the subjects; verdict CLOSE | agent: 8; product-owner: 2 | yes |
 | [ ] | 01 | `docs/plans/windowlook/01-window-look-part.md` | TODO (entry gate) | agent: 3; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/windowlook/02-template-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/windowlook/03-load-on-demand-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/windowlook/04-spec-variants.md` | TODO | agent: 2; product-owner: 1 | yes |
-| [ ] | 05 | `docs/plans/windowlook/05-controls.md` | TODO (owner question) | agent: 3; product-owner: 1 | yes |
-| [ ] | 06 | `docs/plans/windowlook/06-custom-art-windows.md` | TODO (owner question) | agent: 1; product-owner: 1 | yes |
+| [ ] | 05 | `docs/plans/windowlook/05-controls.md` | TODO | agent: 3; product-owner: 1 | yes |
+| [ ] | 06 | `docs/plans/windowlook/06-custom-art-windows.md` | TODO | agent: 1; product-owner: 1 | yes |
 
 ---
 

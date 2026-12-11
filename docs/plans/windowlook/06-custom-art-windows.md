@@ -1,13 +1,13 @@
 # 06 - Custom-Art Windows
 
 ## Goal
-Per the owner's answer (00.9): AchievementFrame, CalendarFrame, GuildBankFrame, CommunitiesGuildLogFrame, the vanilla group finder (LFGParentFrame), TaxiFrame, GuildControlUI and GameMenuFrame either get their own art list each or stay as the game draws them.
+Skinned (D002): AchievementFrame, CalendarFrame, GuildBankFrame, CommunitiesGuildLogFrame, the vanilla group finder (LFGParentFrame, the one Forever shows: 00.10), TaxiFrame, GuildControlUI and GameMenuFrame each get their own art list.
 
 ## Integration analysis
 Seeds (research §1, §2.5): each window has its own named art; Minimap.lua toggles the game menu; Gossip opens the flight master's window (its map canvas is left alone).
 
 ## Boxes
-- [ ] **06.1** (agent) The windows the owner chose, each with its own spec, contracts and tests; the rest recorded as left.
+- [ ] **06.1** (agent) Each window with its own spec, contracts and tests.
 - [ ] **06.2** (product-owner) In game: each chosen window looks right and works.
 
 ## Hindsight checkpoint

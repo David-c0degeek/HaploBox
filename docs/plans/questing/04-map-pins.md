@@ -30,6 +30,7 @@ Questie (GPL) is ideas only: its behaviour is recreated, its code, data and art 
 - [x] **04.15** (agent) Tooltips as Questie: the pins near the one hovered grouped, each quest's title coloured by its level with a tag (available, complete, repeatable), the giver's name, objective progress. Shift details for givers and turn-ins added (objective text, instance, reputation, chain, breadcrumbs). Xp and money for quests in the log (the game's answer, a Shift detail) and the game's quest tags after the titles added. Open: xp and money for quests not in the log (QuestieDB carries neither; Questie reads its own QuestXP tables, its GPL data; the game answers only for log quests).
 - [x] **04.16** (agent) Minimap as Questie: pins out of range kept at the edge (on), faded with distance; pin sizes. Pins from neighbouring maps within 500 yards, Questie's fade sliders and icon scales added.
 - [x] **04.17** (agent) A world map button with Questie's quick menu: the pin kinds and town services on and off; the minimap and world map master switches. Open: Questie's vendor kinds and journey entries in the menu.
+- [ ] **04.19** (agent) Vendor kinds as Questie's, each on its own switch in the settings and the map menu (owner, 2026-12-11: "all vendor kinds should be able to be selected / deselected. just like questie"): food, drink, pet food, ammo, reagents, poisons, trade goods, bags and potions. Which NPCs sell what is worked out at runtime from the installed QuestieDB (its items' vendors, class and subclass, required level, and Support's pet food list) and the game's own item data; Questie's hand-written item lists are GPL data and are not copied.
 - [ ] **04.18** (product-owner) In game beside Questie (one toon each): the same pins on the same maps, then Questie switched off. Placement on other maps: a Stormwind pin on the Elwynn Forest map (beside it), on the Eastern Kingdoms map and on the Azeroth map (above it) sits where it sits on the Stormwind map. With the world map open in combat: the map button, its menu, and a switch changed from it.
 
 ## Hindsight checkpoint
@@ -38,7 +39,7 @@ Questie (GPL) is ideas only: its behaviour is recreated, its code, data and art 
 - [ ] Verdict is `CLOSE`
 
 **Keep:** QuestieDB read at runtime through a contract check, no copied data; pins, tooltips and town services from one quest-target model.
-**Fix before closing:** owner checks 04.9 and 04.18; the vendor kinds choice (04.14, 04.17).
+**Fix before closing:** owner checks 04.9 and 04.18; vendor kinds (04.19, owner answered 2026-12-11).
 **Record:** nothing new.
 **Risk:** pin placement on parent maps unproven in game.
 **Verdict:** DO NOT CLOSE (04.9, 04.18 open).
