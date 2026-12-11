@@ -3582,6 +3582,621 @@ CLASS_ICON_TCOORDS = {
 
 			
 			
+=== CalendarCloseButtonTemplate ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarCloseButtonTemplate" inherits="UIPanelCloseButton" virtual="true">
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPRIGHT" x="-7" y="-7" />
+		</ns0:Anchors>
+		<ns0:Scripts>
+			<ns0:OnLoad>
+				self:SetFrameLevel(self:GetParent():GetFrameLevel() + 6);
+			</ns0:OnLoad>
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
+	
+=== CalendarCreateEventCloseButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventCloseButtonTemplate" name="CalendarCreateEventCloseButton">
+=== CalendarCreateEventCreateButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventButtonTemplate" name="CalendarCreateEventCreateButton">
+=== CalendarCreateEventCreateButtonBorder ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Buttons\UI-Button-Borders" name="$parentBorder">
+=== CalendarCreateEventDescriptionContainer ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarCreateEventDescriptionContainer" inherits="TooltipBackdropTemplate">
+				<ns0:Size x="287" y="65" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="16" y="-146" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global" />
+					<ns0:KeyValue key="backdropColorAlpha" value="0.9" type="number" />
+					<ns0:KeyValue key="backdropBorderColor" value="TOOLTIP_DEFAULT_COLOR" type="global" />
+				</ns0:KeyValues>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ScrollingEditBox" inherits="ScrollingEditBoxTemplate" frameStrata="HIGH">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="fontName" value="GameFontHighlightSmall" type="string" />
+							<ns0:KeyValue key="defaultFontName" value="GameFontDisableSmall" type="string" />
+							<ns0:KeyValue key="defaultText" value="CALENDAR_EVENT_DESCRIPTION" type="global" />
+							<ns0:KeyValue key="maxLetters" value="255" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="4" y="-4" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="4" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="minThumbExtent" value="17" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.ScrollingEditBox" relativePoint="TOPRIGHT" x="-5" y="0" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ScrollingEditBox" relativePoint="BOTTOMRIGHT" x="-5" y="-1" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad inherit="prepend" function="CalendarCreateEventDescriptionContainer_OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			
+=== CalendarCreateEventFrame ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarCreateEventFrame" toplevel="true" parent="CalendarFrame" enableMouse="true" frameStrata="HIGH" hidden="true">
+		<ns0:Size x="320" y="580" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="0" y="-24" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture name="CalendarCreateEventIcon">
+					<ns0:Size x="50" y="50" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="16" y="-26" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:FontString name="CalendarCreateEventCommunityName" inherits="GameFontNormalSmall" justifyH="LEFT" hidden="true">
+				<ns0:Size x="220" y="12" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="CalendarCreateEventIcon" relativePoint="TOPRIGHT" x="5" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="CalendarCreateEventTextureName" inherits="GameFontNormalSmall" justifyV="TOP" justifyH="LEFT" hidden="true">
+					<ns0:Size x="230" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="CalendarCreateEventCommunityName" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="CalendarCreateEventCreatorName" inherits="GameFontNormalSmall" justifyH="LEFT">
+					<ns0:Size x="220" y="12" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="CalendarCreateEventTextureName" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="CalendarCreateEventDateLabel" inherits="GameFontHighlightSmall">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="CalendarCreateEventCreatorName" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="$parentButtonBackground" file="Interface\Buttons\UI-Button-Borders">
+					<ns0:Size x="256" y="26" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="11" y="9" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="9" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="1.0" top="0.59375" bottom="1.0" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Border" inherits="DialogBorderDarkTemplate" />
+			<ns0:Frame parentKey="Header" inherits="DialogHeaderTemplate" />
+			<ns0:EditBox name="CalendarCreateEventTitleEdit" letters="31" inherits="InputBoxTemplate" autoFocus="false">
+				<ns0:Size x="120" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="25" y="-84" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnTabPressed>
+						CalendarOnEditBoxTab(self);
+					</ns0:OnTabPressed>
+					<ns0:OnTextChanged function="CalendarCreateEventTitleEdit_OnTextChanged" />
+					<ns0:OnEnterPressed function="EditBox_ClearFocus" />
+					<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+					<ns0:OnEditFocusLost function="CalendarCreateEventTitleEdit_OnEditFocusLost" />
+					<ns0:OnEditFocusGained function="EditBox_HighlightText" />
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:DropdownButton parentKey="EventTypeDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="190" y="-82" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:DropdownButton parentKey="HourDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="20" y="-114" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:DropdownButton parentKey="MinuteDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.HourDropdown" relativePoint="RIGHT" x="5" y="0" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:DropdownButton parentKey="AMPMDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.MinuteDropdown" relativePoint="RIGHT" x="5" y="0" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:DropdownButton parentKey="DifficultyOptionDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="190" y="-114" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:DropdownButton parentKey="CommunityDropdown" inherits="WowStyle1DropdownTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="82" y="-50" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:Frame name="CalendarCreateEventInviteListSection">
+				<ns0:Size x="320" y="330" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="0" y="-210" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture name="CalendarCreateEventDivider" file="Interface\DialogFrame\UI-DialogBox-Divider">
+							<ns0:Size x="303" y="16" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="10" y="-20" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.0" right="0.75390625" top="0.0" bottom="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:CheckButton name="CalendarCreateEventAutoApproveCheck" inherits="UICheckButtonTemplate" hidden="true">
+						<ns0:Size x="24" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="20" y="0" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad function="CalendarCreateEventAutoApproveCheck_OnLoad" />
+							<ns0:OnClick function="CalendarCreateEventAutoApproveCheck_OnClick" />
+							<ns0:OnEnter>
+								GameTooltip:SetOwner(self, "ANCHOR_LEFT");
+								GameTooltip:SetText(CALENDAR_TOOLTIP_AUTOAPPROVE, nil, nil, nil, nil, true);
+								GameTooltip:Show();
+							</ns0:OnEnter>
+							<ns0:OnLeave function="GameTooltip_Hide" />
+						</ns0:Scripts>
+					</ns0:CheckButton>
+					<ns0:CheckButton name="CalendarCreateEventLockEventCheck" inherits="UICheckButtonTemplate">
+						<ns0:Size x="24" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-95" y="0" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad function="CalendarCreateEventLockEventCheck_OnLoad" />
+							<ns0:OnClick function="CalendarCreateEventLockEventCheck_OnClick" />
+							<ns0:OnEnter>
+								GameTooltip:SetOwner(self, "ANCHOR_LEFT");
+								GameTooltip:SetText(CALENDAR_TOOLTIP_LOCKEVENT, nil, nil, nil, nil, true);
+								GameTooltip:Show();
+							</ns0:OnEnter>
+							<ns0:OnLeave function="GameTooltip_Hide" />
+						</ns0:Scripts>
+					</ns0:CheckButton>
+					<ns0:Frame name="CalendarCreateEventInviteList" inherits="CalendarEventInviteListTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="0" y="-50" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad inherit="prepend" function="CalendarCreateEventInviteList_OnLoad" />
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:EditBox name="CalendarCreateEventInviteEdit" letters="32" inherits="InputBoxTemplate,AutoCompleteEditBoxTemplate" autoFocus="false">
+						<ns0:Size x="192" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="CalendarCreateEventInviteList" relativePoint="BOTTOMLEFT" x="6" y="-3" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self.addHighlightedText = true;
+								self:SetText(CALENDAR_PLAYER_NAME);
+							</ns0:OnLoad>
+							<ns0:OnTabPressed>
+								if ( not AutoCompleteEditBox_OnTabPressed(self) ) then
+									CalendarOnEditBoxTab(self);
+								end
+							</ns0:OnTabPressed>
+							<ns0:OnEnterPressed function="CalendarCreateEventInviteEdit_OnEnterPressed" />
+							<ns0:OnEscapePressed>
+								if ( not AutoCompleteEditBox_OnEscapePressed(self) ) then
+									EditBox_ClearFocus(self);
+								end
+							</ns0:OnEscapePressed>
+							<ns0:OnEditFocusLost function="CalendarCreateEventInviteEdit_OnEditFocusLost" />
+							<ns0:OnEditFocusGained function="EditBox_HighlightText" />
+							<ns0:OnTextChanged>
+								if ( userInput ) then
+									local isGuildEvent = C_Calendar.EventGetCalendarType() == "GUILD_EVENT";
+									if ( isGuildEvent ) then
+										AutoCompleteEditBox_SetAutoCompleteSource(self, C_AutoComplete.GetAutoCompleteResults, AUTOCOMPLETE_LIST.CALENDARGUILDEVENT.include, AUTOCOMPLETE_LIST.CALENDARGUILDEVENT.exclude);
+									else
+										AutoCompleteEditBox_SetAutoCompleteSource(self, C_AutoComplete.GetAutoCompleteResults, AUTOCOMPLETE_LIST.CALENDAREVENT.include, AUTOCOMPLETE_LIST.CALENDAREVENT.exclude);
+									end
+									AutoCompleteEditBox_OnTextChanged(self, userInput);
+								end
+							</ns0:OnTextChanged>
+						</ns0:Scripts>
+					</ns0:EditBox>
+					<ns0:Button name="CalendarCreateEventInviteButton" inherits="UIPanelButtonTemplate" text="INVITE">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="CalendarCreateEventInviteEdit" relativePoint="TOPRIGHT" x="0" y="1" />
+							<ns0:Anchor point="TOPRIGHT" relativeTo="CalendarCreateEventInviteList" relativePoint="BOTTOMRIGHT" x="0" y="1" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="CalendarCreateEventInviteButton_OnClick" />
+							<ns0:OnUpdate function="CalendarCreateEventInviteButton_OnUpdate" />
+						</ns0:Scripts>
+					</ns0:Button>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="CalendarCreateEventDescriptionContainer" inherits="TooltipBackdropTemplate">
+				<ns0:Size x="287" y="65" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="16" y="-146" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global" />
+					<ns0:KeyValue key="backdropColorAlpha" value="0.9" type="number" />
+					<ns0:KeyValue key="backdropBorderColor" value="TOOLTIP_DEFAULT_COLOR" type="global" />
+				</ns0:KeyValues>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ScrollingEditBox" inherits="ScrollingEditBoxTemplate" frameStrata="HIGH">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="fontName" value="GameFontHighlightSmall" type="string" />
+							<ns0:KeyValue key="defaultFontName" value="GameFontDisableSmall" type="string" />
+							<ns0:KeyValue key="defaultText" value="CALENDAR_EVENT_DESCRIPTION" type="global" />
+							<ns0:KeyValue key="maxLetters" value="255" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="4" y="-4" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="4" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="minThumbExtent" value="17" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.ScrollingEditBox" relativePoint="TOPRIGHT" x="-5" y="0" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ScrollingEditBox" relativePoint="BOTTOMRIGHT" x="-5" y="-1" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad inherit="prepend" function="CalendarCreateEventDescriptionContainer_OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Button name="CalendarCreateEventMassInviteButton" inherits="UIPanelButtonTemplate" text="CALENDAR_MASS_INVITE">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="12" y="12" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentBorder" file="Interface\Buttons\UI-Button-Borders">
+							<ns0:Size x="106" y="26" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-1" y="1" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="10" y="-3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.0" right="0.4140625" top="0.0" bottom="0.40625" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self:SetWidth(self:GetTextWidth() + 40);
+					</ns0:OnLoad>
+					<ns0:OnClick function="CalendarCreateEventMassInviteButton_OnClick" />
+					<ns0:OnUpdate function="CalendarCreateEventMassInviteButton_OnUpdate" />
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_LEFT");
+						GameTooltip:SetText(CALENDAR_TOOLTIP_MASSINVITE, nil, nil, nil, nil, true);
+						GameTooltip:Show();
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="CalendarCreateEventRaidInviteButton" inherits="UIPanelButtonTemplate" text="CALENDAR_INVITE_MEMBERS">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="12" y="12" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentBorder" file="Interface\Buttons\UI-Button-Borders">
+							<ns0:Size x="106" y="26" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-1" y="1" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="10" y="-3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.0" right="0.4140625" top="0.0" bottom="0.40625" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad function="CalendarCreateEventRaidInviteButton_OnLoad" />
+					<ns0:OnEvent function="CalendarCreateEventRaidInviteButton_OnEvent" />
+					<ns0:OnClick function="CalendarCreateEventRaidInviteButton_OnClick" />
+					<ns0:OnEnter function="CalendarCreateEventRaidInviteButton_OnEnter" />
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="CalendarCreateEventCreateButton" inherits="CalendarEventButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="12" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentBorder" file="Interface\Buttons\UI-Button-Borders">
+							<ns0:Size x="106" y="26" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-10" y="1" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="1" y="-3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.58203125" right="1.0" top="0.0" bottom="0.40625" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick function="CalendarCreateEventCreateButton_OnClick" />
+					<ns0:OnUpdate function="CalendarCreateEventCreateButton_OnUpdate" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="CalendarCreateEventCloseButton" inherits="CalendarEventCloseButtonTemplate" />
+
+			<ns0:Frame name="$parentModalOverlay" inherits="CalendarModalEventOverlayTemplate" hidden="true" />
+			<ns0:Frame name="$parentRetrievingFrame" enableMouse="true" hidden="true">
+				<ns0:Size x="296" y="300" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CalendarCreateEventInviteListSection" x="12" y="-34" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture setAllPoints="true">
+							<ns0:Color r="0" g="0" b="0" a="0.75" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="$parentText" inherits="GameFontNormal" text="RETRIEVING_INVITE_LIST">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="$parentDots" inherits="GameFontNormal" text="." parentKey="dots">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="$parentText" relativePoint="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnShow>
+						self:SetFrameLevel(CalendarCreateEventInviteListSection:GetFrameLevel() + 10);
+					</ns0:OnShow>
+					<ns0:OnUpdate function="CalendarEventRetrievingFrame_OnUpdate" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CalendarCreateEventFrame_OnLoad" />
+			<ns0:OnEvent function="CalendarCreateEventFrame_OnEvent" />
+			<ns0:OnShow function="CalendarCreateEventFrame_OnShow" />
+			<ns0:OnHide function="CalendarCreateEventFrame_OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+	
+	
+=== CalendarCreateEventFrameButtonBackground ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Buttons\UI-Button-Borders" name="$parentButtonBackground">
+=== CalendarCreateEventInviteButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="UIPanelButtonTemplate" name="CalendarCreateEventInviteButton" text="INVITE">
+=== CalendarCreateEventInviteEdit ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<EditBox autoFocus="false" inherits="InputBoxTemplate,AutoCompleteEditBoxTemplate" letters="32" name="CalendarCreateEventInviteEdit">
+=== CalendarCreateEventInviteList ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarCreateEventInviteList" inherits="CalendarEventInviteListTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="0" y="-50" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad inherit="prepend" function="CalendarCreateEventInviteList_OnLoad" />
+						</ns0:Scripts>
+					</ns0:Frame>
+					
+=== CalendarCreateEventMassInviteButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="UIPanelButtonTemplate" name="CalendarCreateEventMassInviteButton" text="CALENDAR_MASS_INVITE">
+=== CalendarCreateEventMassInviteButtonBorder ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Buttons\UI-Button-Borders" name="$parentBorder">
+=== CalendarCreateEventRaidInviteButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="UIPanelButtonTemplate" name="CalendarCreateEventRaidInviteButton" text="CALENDAR_INVITE_MEMBERS">
+=== CalendarCreateEventRaidInviteButtonBorder ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Buttons\UI-Button-Borders" name="$parentBorder">
+=== CalendarCreateEventTitleEdit ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<EditBox autoFocus="false" inherits="InputBoxTemplate" letters="31" name="CalendarCreateEventTitleEdit">
+=== CalendarEventButtonTemplate ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarEventButtonTemplate" inherits="UIPanelButtonTemplate" virtual="true">
+		<ns0:Size x="95" y="22" />
+	</ns0:Button>
+	
+=== CalendarEventCloseButtonTemplate ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarEventCloseButtonTemplate" inherits="CalendarCloseButtonTemplate" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnClick>
+				CalendarEventCloseButton_OnClick(self, button, down);
+			</ns0:OnClick>
+		</ns0:Scripts>
+	</ns0:Button>
+	
+=== CalendarEventInviteListTemplate ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarEventInviteListTemplate" inherits="TooltipBackdropTemplate" virtual="true">
+		<ns0:Size x="294" y="250" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global" />
+			<ns0:KeyValue key="backdropColorAlpha" value="0.9" type="number" />
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" />
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-8" y="-8" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-8" y="8" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+
+			<ns0:Button name="$parentNameSortButton" inherits="CalendarEventInviteSortButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativePoint="TOP">
+						<ns0:Offset x="3" y="0" />
+					</ns0:Anchor>
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self.criterion = "name";
+						CalendarEventInviteSortButton_OnClick(self);
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:ButtonText text="NAME" justifyH="LEFT" />
+			</ns0:Button>
+			<ns0:Button name="$parentClassSortButton" inherits="CalendarEventInviteSortButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativePoint="TOP">
+						<ns0:Offset x="3" y="0" />
+					</ns0:Anchor>
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						CalendarEventInviteSortButton_OnLoad(self);
+						self.criterion = "class";
+					</ns0:OnLoad>
+				</ns0:Scripts>
+				<ns0:ButtonText text="CLASS" justifyH="LEFT" />
+			</ns0:Button>
+			<ns0:Button name="$parentStatusSortButton" inherits="CalendarEventInviteSortButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativePoint="TOP">
+						<ns0:Offset x="-3" y="0" />
+					</ns0:Anchor>
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						CalendarEventInviteSortButton_OnLoad(self);
+						self.criterion = "status";
+					</ns0:OnLoad>
+				</ns0:Scripts>
+				<ns0:ButtonText text="STATUS" justifyH="LEFT" />
+			</ns0:Button>
+		</ns0:Frames>
+	</ns0:Frame>
+	
+=== CalendarEventPickerCloseButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventButtonTemplate" name="CalendarEventPickerCloseButton" text="CLOSE">
+=== CalendarEventPickerCloseButtonBorder ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Buttons\UI-Button-Borders" name="$parentBorder">
+=== CalendarEventPickerFrame ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarEventPickerFrame" inherits="CalendarModalDialogTemplate" parent="CalendarFrame" clampedToScreen="true" hidden="true">
+		<ns0:Size x="290" y="226" />
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="$parentButtonBackground" file="Interface\Buttons\UI-Button-Borders">
+					<ns0:Size x="256" y="26" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="11" y="9" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="9" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="1.0" top="0.59375" bottom="1.0" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Border" inherits="DialogBorderDarkTemplate" />
+			<ns0:Frame parentKey="Header" inherits="DialogHeaderTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="textString" value="CALENDAR_EVENT_PICKER_TITLE" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Size x="235" y="163" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="20" y="-26" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="9" y="9" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="9" y="5" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+			<ns0:Button name="CalendarEventPickerCloseButton" inherits="CalendarEventButtonTemplate" text="CLOSE">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="12" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentBorder" file="Interface\Buttons\UI-Button-Borders">
+							<ns0:Size x="106" y="26" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-10" y="1" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="1" y="-3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.58203125" right="1.0" top="0.0" bottom="0.40625" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick function="CalendarEventPickerCloseButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CalendarEventPickerFrame_OnLoad" />
+			<ns0:OnEvent function="CalendarEventPickerFrame_OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+	
+	
+=== CalendarEventPickerFrameButtonBackground ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Buttons\UI-Button-Borders" name="$parentButtonBackground">
 === CalendarFrame ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarFrame" toplevel="true" parent="UIParent" enableMouse="true" enableKeyboard="true" frameStrata="HIGH" hidden="true">
@@ -3970,6 +4585,125 @@ CLASS_ICON_TCOORDS = {
 === CalendarFrameTopRightTexture ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Texture file="Interface\Calendar\CalendarFrame_TopAndBottom" name="$parentTopRightTexture">
+=== CalendarMassInviteAcceptButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventButtonTemplate" name="CalendarMassInviteAcceptButton" text="ACCEPT">
+=== CalendarMassInviteCloseButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarCloseButtonTemplate" name="CalendarMassInviteCloseButton">
+=== CalendarMassInviteFrame ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarMassInviteFrame" parent="CalendarFrame" inherits="CalendarModalDialogTemplate" hidden="true">
+		<ns0:Size x="320" y="210" />
+		<ns0:Anchors>
+			<ns0:Anchor point="BOTTOMRIGHT" relativeTo="CalendarCreateEventMassInviteButton" relativePoint="TOPLEFT" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:FontString inherits="GameFontHighlightSmall" text="CALENDAR_MASSINVITE_GUILD_HELP" justifyH="CENTER">
+					<ns0:Size x="280" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="0" y="-76" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="CalendarMassInviteLevelText" inherits="GameFontNormalSmall" text="LEVEL">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="46" y="-103" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="$parentLevelDivider" inherits="GameFontNormalSmall" text="-">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="80" y="-127" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="CalendarMassInviteRankText" inherits="GameFontNormalSmall" text="CALENDAR_MASSINVITE_GUILD_MINRANK">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="170" y="-103" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Border" inherits="DialogBorderDarkTemplate" />
+			<ns0:DropdownButton parentKey="CommunityDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="-30" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:Frame parentKey="Header" inherits="DialogHeaderTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="textString" value="CALENDAR_MASS_INVITE" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:EditBox name="CalendarMassInviteMinLevelEdit" numeric="true" letters="3" inherits="InputBoxTemplate" autoFocus="false">
+				<ns0:Size x="25" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="50" y="-122" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEnterPressed function="EditBox_ClearFocus" />
+					<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+					<ns0:OnEditFocusGained>
+						if ( not CalendarMassInviteFrame.selectedClubId ) then
+							self:ClearFocus();
+						end
+					</ns0:OnEditFocusGained>
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:EditBox name="CalendarMassInviteMaxLevelEdit" numeric="true" letters="3" inherits="InputBoxTemplate" autoFocus="false">
+				<ns0:Size x="25" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="97" y="-122" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEnterPressed function="EditBox_ClearFocus" />
+					<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+					<ns0:OnEditFocusGained>
+						if ( not CalendarMassInviteFrame.selectedClubId ) then
+							self:ClearFocus();
+						end
+					</ns0:OnEditFocusGained>
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:DropdownButton parentKey="RankDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="149" y="-120" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:Button name="CalendarMassInviteAcceptButton" inherits="CalendarEventButtonTemplate" text="ACCEPT">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="-160" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="CalendarMassInviteAcceptButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="CalendarMassInviteCloseButton" inherits="CalendarCloseButtonTemplate">
+				<ns0:Scripts>
+					<ns0:OnClick>
+						CalendarMassInviteFrame:Hide();
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+
+			<ns0:Frame name="$parentModalOverlay" inherits="CalendarModalEventOverlayTemplate" hidden="true" />
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CalendarMassInviteFrame_OnLoad" />
+			<ns0:OnShow function="CalendarMassInviteFrame_OnShow" />
+			<ns0:OnEvent function="CalendarMassInviteFrame_OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+	
+	
+=== CalendarMassInviteMaxLevelEdit ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<EditBox autoFocus="false" inherits="InputBoxTemplate" letters="3" name="CalendarMassInviteMaxLevelEdit" numeric="true">
+=== CalendarMassInviteMinLevelEdit ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<EditBox autoFocus="false" inherits="InputBoxTemplate" letters="3" name="CalendarMassInviteMinLevelEdit" numeric="true">
 === CalendarMonthBackground ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Texture file="Interface\Calendar\CalendarBackground" name="CalendarMonthBackground">
@@ -3981,6 +4715,487 @@ CLASS_ICON_TCOORDS = {
 					</ns0:Anchors>
 				</ns0:FontString>
 			
+=== CalendarTexturePickerAcceptButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventButtonTemplate" name="CalendarTexturePickerAcceptButton" text="ACCEPT">
+=== CalendarTexturePickerAcceptButtonBorder ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Buttons\UI-Button-Borders" name="$parentBorder">
+=== CalendarTexturePickerCancelButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventButtonTemplate" name="CalendarTexturePickerCancelButton" text="CANCEL">
+=== CalendarTexturePickerCancelButtonBorder ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Buttons\UI-Button-Borders" name="$parentBorder">
+=== CalendarTexturePickerFrame ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarTexturePickerFrame" inherits="CalendarModalDialogTemplate" parent="CalendarFrame" hidden="true">
+		<ns0:Size x="290" y="286" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPRIGHT" x="0" y="-24" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="$parentButtonBackground" file="Interface\Buttons\UI-Button-Borders">
+					<ns0:Size x="256" y="26" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="11" y="9" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="9" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="1.0" top="0.59375" bottom="1.0" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Border" inherits="DialogBorderDarkTemplate" />
+			<ns0:Frame parentKey="Header" inherits="DialogHeaderTemplate" />
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Size x="239" y="224" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="20" y="-26" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="9" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="5" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+			<ns0:Button name="CalendarTexturePickerCancelButton" inherits="CalendarEventButtonTemplate" text="CANCEL">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="12" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentBorder" file="Interface\Buttons\UI-Button-Borders">
+							<ns0:Size x="106" y="26" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-10" y="1" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="1" y="-3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.58203125" right="1.0" top="0.0" bottom="0.40625" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick function="CalendarTexturePickerFrame_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="CalendarTexturePickerAcceptButton" inherits="CalendarEventButtonTemplate" text="ACCEPT">
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="CalendarTexturePickerCancelButton" relativePoint="LEFT" x="-3" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentBorder" file="Interface\Buttons\UI-Button-Borders">
+							<ns0:Size x="106" y="26" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-10" y="1" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="1" y="-3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.58203125" right="1.0" top="0.0" bottom="0.40625" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick function="CalendarTexturePickerAcceptButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CalendarTexturePickerFrame_OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+	
+	
+=== CalendarTexturePickerFrameButtonBackground ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Texture file="Interface\Buttons\UI-Button-Borders" name="$parentButtonBackground">
+=== CalendarViewEventAcceptButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarViewEventRSVPButtonTemplate" name="CalendarViewEventAcceptButton" text="ACCEPT">
+=== CalendarViewEventCloseButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventCloseButtonTemplate" name="CalendarViewEventCloseButton">
+=== CalendarViewEventDeclineButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarViewEventRSVPButtonTemplate" name="CalendarViewEventDeclineButton" text="DECLINE">
+=== CalendarViewEventDescriptionContainer ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarViewEventDescriptionContainer" inherits="TooltipBackdropTemplate">
+				<ns0:Size x="287" y="65" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="16" y="-95" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global" />
+					<ns0:KeyValue key="backdropColorAlpha" value="0.9" type="number" />
+				</ns0:KeyValues>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ScrollingFont" inherits="ScrollingFontTemplate" frameStrata="HIGH">
+						<ns0:Size x="270" y="108" />
+								<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="15" y="-30" />
+								</ns0:Anchors>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="fontName" value="GameFontNormalSmallLeft" type="string" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-8" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="-8" y="3" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad inherit="prepend" function="CalendarViewEventDescriptionContainer_OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			
+=== CalendarViewEventFrame ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarViewEventFrame" toplevel="true" parent="CalendarFrame" enableMouse="true" frameStrata="HIGH" hidden="true">
+		<ns0:Size x="320" y="500" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="0" y="-24" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			<ns0:Button parentKey="HeaderFrame">
+				<ns0:Size x="320" y="100" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture name="CalendarViewEventIcon">
+							<ns0:Size x="60" y="60" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="16" y="-26" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString name="CalendarViewEventTitle" inherits="GameFontNormal" justifyH="LEFT">
+							<ns0:Size x="220" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="CalendarViewEventIcon" relativePoint="TOPRIGHT" x="2" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="CalendarViewEventCommunityName" inherits="GameFontNormalSmall" justifyH="LEFT">
+							<ns0:Size x="220" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="CalendarViewEventTitle" relativePoint="BOTTOMLEFT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="CalendarViewEventTypeName" inherits="GameFontNormalSmall" justifyH="LEFT">
+							<ns0:Size x="220" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="CalendarViewEventCommunityName" relativePoint="BOTTOMLEFT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="CalendarViewEventCreatorName" inherits="GameFontNormalSmall" justifyH="LEFT">
+							<ns0:Size x="220" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="CalendarViewEventTypeName" relativePoint="BOTTOMLEFT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="CalendarViewEventDateLabel" inherits="GameFontHighlightSmall">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="CalendarViewEventCreatorName" relativePoint="BOTTOMLEFT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="CalendarViewEventTimeLabel" inherits="GameFontHighlightSmall">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="CalendarViewEventDateLabel" relativePoint="BOTTOMLEFT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter function="CalendarViewEventFrameHeaderFrame_OnEnter" />
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame parentKey="Border" inherits="DialogBorderDarkTemplate" />
+			<ns0:Frame parentKey="Header" inherits="DialogHeaderTemplate" />
+			<ns0:Frame name="CalendarViewEventDescriptionContainer" inherits="TooltipBackdropTemplate">
+				<ns0:Size x="287" y="65" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="16" y="-95" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global" />
+					<ns0:KeyValue key="backdropColorAlpha" value="0.9" type="number" />
+				</ns0:KeyValues>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ScrollingFont" inherits="ScrollingFontTemplate" frameStrata="HIGH">
+						<ns0:Size x="270" y="108" />
+								<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="15" y="-30" />
+								</ns0:Anchors>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="fontName" value="GameFontNormalSmallLeft" type="string" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-8" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="-8" y="3" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad inherit="prepend" function="CalendarViewEventDescriptionContainer_OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame name="CalendarViewEventInviteListSection">
+				<ns0:Size x="320" y="320" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="0" y="-170" />
+				</ns0:Anchors>
+				<ns0:Animations>
+					<ns0:AnimationGroup looping="BOUNCE">
+						<ns0:Animation name="CalendarViewEventFlashTimer" duration="0.7" smoothing="OUT" />
+					</ns0:AnimationGroup>
+				</ns0:Animations>
+				<ns0:Layers>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture name="CalendarViewEventDivider" file="Interface\DialogFrame\UI-DialogBox-Divider">
+							<ns0:Size x="303" y="16" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="10" y="-30" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.0" right="0.75390625" top="0.0" bottom="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Button name="CalendarViewEventAcceptButton" inherits="CalendarViewEventRSVPButtonTemplate" text="ACCEPT">
+						<ns0:Scripts>
+							<ns0:OnEnter function="CalendarViewEventAcceptButton_OnEnter" />
+							<ns0:OnLeave function="GameTooltip_Hide" />
+							<ns0:OnClick function="CalendarViewEventAcceptButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="CalendarViewEventTentativeButton" inherits="CalendarViewEventRSVPButtonTemplate" text="CALENDAR_VIEW_EVENT_TENTATIVE">
+						<ns0:Scripts>
+							<ns0:OnEnter function="CalendarViewEventTentativeButton_OnEnter" />
+							<ns0:OnLeave function="GameTooltip_Hide" />
+							<ns0:OnClick function="CalendarViewEventTentativeButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="CalendarViewEventDeclineButton" inherits="CalendarViewEventRSVPButtonTemplate" text="DECLINE">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" relativePoint="TOP" x="-10" y="-26" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnEnter function="CalendarViewEventDeclineButton_OnEnter" />
+							<ns0:OnLeave function="GameTooltip_Hide" />
+							<ns0:OnClick function="CalendarViewEventDeclineButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="CalendarViewEventRemoveButton" inherits="CalendarEventButtonTemplate" text="CALENDAR_VIEW_EVENT_REMOVE">
+						<ns0:Scripts>
+							<ns0:OnEnter function="CalendarViewEventRemoveButton_OnEnter" />
+							<ns0:OnLeave function="GameTooltip_Hide" />
+							<ns0:OnClick function="CalendarViewEventRemoveButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Frame name="CalendarViewEventInviteList" inherits="CalendarEventInviteListTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="buttonTemplate" value="CalendarViewEventInviteListButtonTemplate" type="string" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="0" y="-60" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad inherit="prepend" function="CalendarViewEventInviteList_OnLoad" />
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Button name="CalendarViewEventCloseButton" inherits="CalendarEventCloseButtonTemplate" />
+
+			<ns0:Frame name="$parentModalOverlay" inherits="CalendarModalEventOverlayTemplate" hidden="true" />
+			<ns0:Frame name="$parentRetrievingFrame" enableMouse="true" hidden="true">
+				<ns0:Size x="296" y="256" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CalendarViewEventInviteListSection" x="12" y="-64" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture setAllPoints="true">
+							<ns0:Color r="0" g="0" b="0" a="0.75" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="$parentText" inherits="GameFontNormal" text="RETRIEVING_INVITE_LIST">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="$parentDots" inherits="GameFontNormal" text="." parentKey="dots">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="$parentText" relativePoint="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnShow>
+						self:SetFrameLevel(CalendarViewEventInviteListSection:GetFrameLevel() + 10);
+					</ns0:OnShow>
+					<ns0:OnUpdate function="CalendarEventRetrievingFrame_OnUpdate" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CalendarViewEventFrame_OnLoad" />
+			<ns0:OnEvent function="CalendarViewEventFrame_OnEvent" />
+			<ns0:OnShow function="CalendarViewEventFrame_OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+	
+	
+=== CalendarViewEventInviteList ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarViewEventInviteList" inherits="CalendarEventInviteListTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="buttonTemplate" value="CalendarViewEventInviteListButtonTemplate" type="string" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="0" y="-60" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad inherit="prepend" function="CalendarViewEventInviteList_OnLoad" />
+						</ns0:Scripts>
+					</ns0:Frame>
+				
+=== CalendarViewEventRSVPButtonTemplate ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarViewEventRSVPButtonTemplate" inherits="CalendarEventButtonTemplate" virtual="true">
+		<ns0:Size x="128" y="22" />
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture name="$parentFlashTexture" parentKey="flashTexture" alphaMode="ADD" file="Interface\Buttons\UI-Panel-Button-Glow">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT">
+							<ns0:Offset x="-11" y="7" />
+						</ns0:Anchor>
+						<ns0:Anchor point="BOTTOMRIGHT">
+							<ns0:Offset x="11" y="-7" />
+						</ns0:Anchor>
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="0.75" top="0.0" bottom="0.609375" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnUpdate function="CalendarViewEventRSVPButton_OnUpdate" />
+		</ns0:Scripts>
+	</ns0:Button>
+	
+=== CalendarViewEventRemoveButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventButtonTemplate" name="CalendarViewEventRemoveButton" text="CALENDAR_VIEW_EVENT_REMOVE">
+=== CalendarViewEventTentativeButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarViewEventRSVPButtonTemplate" name="CalendarViewEventTentativeButton" text="CALENDAR_VIEW_EVENT_TENTATIVE">
+=== CalendarViewHolidayCloseButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventCloseButtonTemplate" name="CalendarViewHolidayCloseButton">
+=== CalendarViewHolidayFrame ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarViewHolidayFrame" toplevel="true" parent="CalendarFrame" enableMouse="true" frameStrata="HIGH" hidden="true">
+		<ns0:Size x="320" y="320" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="0" y="-24" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture parentKey="Texture" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="12" y="-13" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="11" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Border" inherits="DialogBorderDarkTemplate" />
+			<ns0:Frame parentKey="Header" inherits="DialogHeaderTemplate" />
+			<ns0:Frame parentKey="ScrollingFont" inherits="ScrollingFontTemplate" frameStrata="HIGH">
+				<ns0:Size x="270" y="278" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="15" y="-30" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="fontName" value="GameFontHighlightLeft" type="string" />
+				</ns0:KeyValues>
+					</ns0:Frame>
+			<ns0:Button name="CalendarViewHolidayCloseButton" inherits="CalendarEventCloseButtonTemplate" />
+			<ns0:Frame name="$parentModalOverlay" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-10" y="10" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture setAllPoints="true">
+							<ns0:Color r="0" g="0" b="0" a="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CalendarViewHolidayFrame_OnLoad" />
+			<ns0:OnShow function="CalendarViewHolidayFrame_OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+	
+	
+=== CalendarViewRaidCloseButton ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<Button inherits="CalendarEventCloseButtonTemplate" name="CalendarViewRaidCloseButton">
+=== CalendarViewRaidFrame ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarViewRaidFrame" toplevel="true" parent="CalendarFrame" enableMouse="true" frameStrata="HIGH" hidden="true">
+		<ns0:Size x="320" y="150" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="0" y="-24" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Border" inherits="DialogBorderDarkTemplate" />
+			<ns0:Frame parentKey="Header" inherits="DialogHeaderTemplate" />
+			<ns0:Frame parentKey="ScrollingFont" inherits="ScrollingFontTemplate" frameStrata="HIGH">
+				<ns0:Size x="270" y="108" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="15" y="-30" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="fontName" value="GameFontHighlightLeft" type="string" />
+				</ns0:KeyValues>
+					</ns0:Frame>
+			<ns0:Button name="CalendarViewRaidCloseButton" inherits="CalendarEventCloseButtonTemplate" />
+			<ns0:Frame name="$parentModalOverlay" inherits="CalendarModalEventOverlayTemplate" hidden="true" />
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CalendarViewRaidFrame_OnLoad" />
+			<ns0:OnShow function="CalendarViewRaidFrame_OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+	
+	
+	
 === CalendarYearBackground ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Texture file="Interface\Calendar\CalendarBackground" name="CalendarYearBackground">
@@ -6436,6 +7651,23 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 	
 === DeleteCursorItem ===
 {HasRestrictions=true,Name="DeleteCursorItem",Type="Function"}
+=== DialogBorderDarkTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DialogBorderDarkTemplate" inherits="DialogBorderNoCenterTemplate" virtual="true">
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
+				
+				<ns0:Texture parentKey="Bg" file="Interface\DialogFrame\UI-DialogBox-Background-Dark" horizTile="true" vertTile="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-7" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-7" y="7" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
+	
 === DialogBorderTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DialogBorderTemplate" inherits="DialogBorderNoCenterTemplate" virtual="true">

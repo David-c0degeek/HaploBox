@@ -18,6 +18,14 @@ local function panel(more, art)
 	for k, v in pairs(more or {}) do spec[k] = v end
 	return spec
 end
+-- a dialog spec (DialogBorderDarkTemplate or the game menu's border, DialogHeaderTemplate): its
+-- border faded whole, its header's metal, the header text as its title, and what more is given
+local function dialog(close, more)
+	local spec = { art = { "Border" }, extra = { "Header.LeftBG", "Header.RightBG", "Header.CenterBG" },
+		title = "Header.Text", close = close }
+	for k, v in pairs(more or {}) do spec[k] = v end
+	return spec
+end
 -- blizzard: window-look
 local QUEST = panel({ buttons = {
 	"QuestFrameAcceptButton", "QuestFrameDeclineButton", "QuestFrameCompleteQuestButton",
@@ -162,20 +170,47 @@ local SYSTEM = {
 	AddonList = panel({ dropdowns = { "Dropdown" }, searchboxes = { "SearchBox" }, buttons = { "EnableAllButton", "DisableAllButton", "OkayButton", "CancelButton" },
 		scrollbars = { "ScrollBar" } }),
 	-- its buttons come from a pool, made again each time it opens
-	GameMenuFrame = { art = { "Border" }, extra = { "Header.LeftBG", "Header.RightBG", "Header.CenterBG" },
-		title = "Header.Text", pools = { { "buttonPool", "button" } } },
+	GameMenuFrame = dialog(nil, { pools = { { "buttonPool", "button" } } }),
 	-- the macro window: its text box backdrop and the icon picker keep the game's look
 	MacroFrame = panel({ buttons = { "MacroEditButton", "MacroCancelButton", "MacroSaveButton", "MacroDeleteButton",
 		"MacroNewButton", "MacroExitButton" }, tabs = { "MacroFrameTab1", "MacroFrameTab2" },
 		scrollbars = { "MacroFrameScrollFrame.ScrollBar", "MacroSelector.ScrollBar" } }),
-	-- the calendar: its frame art has only global names; the weekday headers, the day grid, the
-	-- month arrows and the event dialogs keep the game's look
-	CalendarFrame = { art = {}, globalart = { "CalendarFrameTopLeftTexture", "CalendarFrameTopMiddleTexture", "CalendarFrameTopRightTexture",
+	-- the calendar: its frame art has only global names; the weekday headers, the day grid and the
+	-- month arrows keep the game's look
+	CalendarFrame = { art = {},
+		globalart = { "CalendarFrameTopLeftTexture", "CalendarFrameTopMiddleTexture", "CalendarFrameTopRightTexture",
 			"CalendarFrameLeftTopTexture", "CalendarFrameLeftMiddleTexture", "CalendarFrameLeftBottomTexture",
 			"CalendarFrameRightTopTexture", "CalendarFrameRightMiddleTexture", "CalendarFrameRightBottomTexture",
 			"CalendarFrameBottomLeftTexture", "CalendarFrameBottomMiddleTexture", "CalendarFrameBottomRightTexture",
 			"CalendarMonthBackground", "CalendarYearBackground" },
 		title = "CalendarMonthName", close = "CalendarCloseButton", dropdowns = { "FilterButton" } },
+	-- the calendar's dialogs: their button bars' metal and the collars round their buttons have
+	-- only global names; the holiday picture, the description boxes, the invite rows and the
+	-- check boxes stay
+	CalendarViewHolidayFrame = dialog("CalendarViewHolidayCloseButton"),
+	CalendarViewRaidFrame = dialog("CalendarViewRaidCloseButton"),
+	CalendarViewEventFrame = dialog("CalendarViewEventCloseButton", { buttons = { "CalendarViewEventAcceptButton",
+		"CalendarViewEventTentativeButton", "CalendarViewEventDeclineButton", "CalendarViewEventRemoveButton" },
+		scrollbars = { "CalendarViewEventDescriptionContainer.ScrollBar", "CalendarViewEventInviteList.ScrollBar" } }),
+	CalendarCreateEventFrame = dialog("CalendarCreateEventCloseButton", {
+		globalextra = { "CalendarCreateEventFrameButtonBackground", "CalendarCreateEventMassInviteButtonBorder",
+			"CalendarCreateEventRaidInviteButtonBorder", "CalendarCreateEventCreateButtonBorder" },
+		dropdowns = { "EventTypeDropdown", "HourDropdown", "MinuteDropdown", "AMPMDropdown", "DifficultyOptionDropdown",
+			"CommunityDropdown" },
+		searchboxes = { "CalendarCreateEventTitleEdit", "CalendarCreateEventInviteEdit" },
+		buttons = { "CalendarCreateEventInviteButton", "CalendarCreateEventMassInviteButton",
+			"CalendarCreateEventRaidInviteButton", "CalendarCreateEventCreateButton" },
+		scrollbars = { "CalendarCreateEventDescriptionContainer.ScrollBar", "CalendarCreateEventInviteList.ScrollBar" } }),
+	CalendarMassInviteFrame = dialog("CalendarMassInviteCloseButton", { dropdowns = { "CommunityDropdown", "RankDropdown" },
+		searchboxes = { "CalendarMassInviteMinLevelEdit", "CalendarMassInviteMaxLevelEdit" },
+		buttons = { "CalendarMassInviteAcceptButton" } }),
+	CalendarEventPickerFrame = dialog(nil, {
+		globalextra = { "CalendarEventPickerFrameButtonBackground", "CalendarEventPickerCloseButtonBorder" },
+		buttons = { "CalendarEventPickerCloseButton" }, scrollbars = { "ScrollBar" } }),
+	CalendarTexturePickerFrame = dialog(nil, {
+		globalextra = { "CalendarTexturePickerFrameButtonBackground", "CalendarTexturePickerCancelButtonBorder",
+			"CalendarTexturePickerAcceptButtonBorder" },
+		buttons = { "CalendarTexturePickerCancelButton", "CalendarTexturePickerAcceptButton" }, scrollbars = { "ScrollBar" } }),
 	-- the clock: its alarm drop-downs and message box; the globe and check boxes stay
 	TimeManagerFrame = panel({ dropdowns = { "AlarmTimeFrame.HourDropdown", "AlarmTimeFrame.MinuteDropdown",
 		"AlarmTimeFrame.AMPMDropdown" }, searchboxes = { "TimeManagerAlarmMessageEditBox" } }),
@@ -357,6 +392,13 @@ local GROUPS = {
 		MacroFrame = { spec = SYSTEM.MacroFrame, addon = "Blizzard_MacroUI" },
 		TimeManagerFrame = { spec = SYSTEM.TimeManagerFrame, addon = "Blizzard_TimeManager" },
 		CalendarFrame = { spec = SYSTEM.CalendarFrame, addon = "Blizzard_Calendar" },
+		CalendarViewHolidayFrame = { spec = SYSTEM.CalendarViewHolidayFrame, addon = "Blizzard_Calendar" },
+		CalendarViewRaidFrame = { spec = SYSTEM.CalendarViewRaidFrame, addon = "Blizzard_Calendar" },
+		CalendarViewEventFrame = { spec = SYSTEM.CalendarViewEventFrame, addon = "Blizzard_Calendar" },
+		CalendarCreateEventFrame = { spec = SYSTEM.CalendarCreateEventFrame, addon = "Blizzard_Calendar" },
+		CalendarMassInviteFrame = { spec = SYSTEM.CalendarMassInviteFrame, addon = "Blizzard_Calendar" },
+		CalendarEventPickerFrame = { spec = SYSTEM.CalendarEventPickerFrame, addon = "Blizzard_Calendar" },
+		CalendarTexturePickerFrame = { spec = SYSTEM.CalendarTexturePickerFrame, addon = "Blizzard_Calendar" },
 		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
 	} },
 	character = { setting = "windowLookCharacter", windows = {
@@ -401,7 +443,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
 				help = "The friends list, the guild and communities window, the guild log, guild control, the group finder, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
-				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the calendar, the click-binding window, the loot window, the help window and the settings." },
+				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the calendar with its event dialogs, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
 				help = "The class trainer, the profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookCharacter", "toggle", "Window look: character, inspect and item windows",

@@ -1211,3 +1211,41 @@ test("the group finder on its addon's load: one backdrop on the frame, the bare 
 	for name in pairs(pages) do _G[name] = nil end
 	LFGParentFrame, LFGParentFrameCloseButton, LFGBrowseFrameBg, W.addonsLoaded = nil, nil, nil, nil
 end)
+
+-- a dialog (DialogBorderDarkTemplate, DialogHeaderTemplate)
+local function dialogFrame(name)
+	local f = plain(CreateFrame("Frame", name))
+	f.Border = region()
+	f.Header = CreateFrame("Frame")
+	f.Header.LeftBG, f.Header.RightBG, f.Header.CenterBG = region(), region(), region()
+	f.Header.Text = CreateFrame("Frame")
+	return f
+end
+
+test("the calendar's dialogs on its addon's load: border, header metal and text, controls, the button bar's metal", function()
+	local create = dialogFrame("CalendarCreateEventFrame")
+	local holiday = dialogFrame("CalendarViewHolidayFrame")
+	holiday.Texture = region()
+	create.EventTypeDropdown = plain(CreateFrame("Button"))
+	create.EventTypeDropdown.Background, create.EventTypeDropdown.Arrow = region(), region()
+	local title = plain(CreateFrame("EditBox"))
+	title.Left, title.Middle, title.Right = region(), region(), region()
+	CalendarCreateEventTitleEdit = title
+	CalendarCreateEventCreateButton = button("Middle")
+	CalendarCreateEventFrameButtonBackground, CalendarCreateEventCreateButtonBorder = region(), region()
+	on({ windowLookSystem = true })
+	W.addonsLoaded = { Blizzard_Calendar = true }
+	fire("ADDON_LOADED", "Blizzard_Calendar")
+	for _, f in ipairs({ create, holiday }) do
+		eq(f.Border.alpha + f.Header.LeftBG.alpha + f.Header.RightBG.alpha + f.Header.CenterBG.alpha, 0, "border and header metal")
+		eq(f.Header.Text.font, HB.Style.Font("bold"), "the header text as its title")
+	end
+	eq(create.EventTypeDropdown.Background.alpha + title.Middle.alpha + CalendarCreateEventCreateButton.Middle.alpha, 0,
+		"a drop-down, an edit box and a button")
+	eq(CalendarCreateEventFrameButtonBackground.alpha + CalendarCreateEventCreateButtonBorder.alpha, 0, "the button bar and a collar")
+	eq(holiday.Texture.alpha, 1, "the holiday picture kept")
+	HB.SetOption("windowLookSystem", false)
+	eq(create.Border.alpha + holiday.Header.CenterBG.alpha + CalendarCreateEventFrameButtonBackground.alpha, 3, "off: back at once")
+	CalendarCreateEventFrame, CalendarViewHolidayFrame, CalendarCreateEventTitleEdit, CalendarCreateEventCreateButton = nil, nil, nil, nil
+	CalendarCreateEventFrameButtonBackground, CalendarCreateEventCreateButtonBorder, W.addonsLoaded = nil, nil, nil
+end)
