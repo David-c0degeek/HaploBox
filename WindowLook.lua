@@ -122,6 +122,22 @@ local CHARACTER = {
 	ItemUpgradeFrame = panel({ buttons = { "UpgradeButton" }, dropdowns = { "ItemInfo.Dropdown" } }),
 }
 -- blizzard: window-look
+local COLLECTIONS = {
+	-- mounts, pets, toys, heirlooms and appearances: the side tabs and each page's search, filters,
+	-- list and main button; the pages' insets, models, collection and spell buttons stay
+	CollectionsJournal = panel({ sidetabs = { "TabContainer.MountsTab", "TabContainer.PetsTab", "TabContainer.ToysTab",
+		"TabContainer.HeirloomsTab", "TabContainer.WardrobeTab" },
+		buttons = { "MountJournal.MountButton", "PetJournal.SummonButton" },
+		searchboxes = { "MountJournal.searchBox", "PetJournal.searchBox", "ToyBox.searchBox", "HeirloomsJournal.SearchBox",
+			"WardrobeCollectionFrame.SearchBox" },
+		dropdowns = { "MountJournal.FilterDropdown", "PetJournal.FilterDropdown", "ToyBox.FilterDropdown",
+			"HeirloomsJournal.FilterDropdown", "HeirloomsJournal.ClassDropdown", "WardrobeCollectionFrame.FilterButton",
+			"WardrobeCollectionFrame.ClassDropdown", "WardrobeCollectionFrame.ItemsCollectionFrame.WeaponDropdown" },
+		tabs = { "WardrobeCollectionFrame.ItemsTab", "WardrobeCollectionFrame.SetsTab" },
+		scrollbars = { "MountJournal.ScrollBar", "PetJournal.ScrollBar",
+			"WardrobeCollectionFrame.SetsCollectionFrame.ListContainer.ScrollBar" } }),
+}
+-- blizzard: window-look
 local PROFESSIONS = {
 	-- the class trainer; the vendor part's Train all button beside Train is ours already
 	ClassTrainerFrame = panel({ buttons = { "TrainButton" }, dropdowns = { "FilterDropdown" }, scrollbars = { "ScrollBar" } }),
@@ -174,6 +190,9 @@ local GROUPS = {
 		ItemSocketingFrame = { spec = CHARACTER.ItemSocketingFrame, addon = "Blizzard_ItemSocketingUI" },
 		ItemUpgradeFrame = { spec = CHARACTER.ItemUpgradeFrame, addon = "Blizzard_ItemUpgradeUI" },
 	} },
+	collections = { setting = "windowLookCollections", windows = {
+		CollectionsJournal = { spec = COLLECTIONS.CollectionsJournal, addon = "Blizzard_Collections" },
+	} },
 	professions = { setting = "windowLookProfessions", windows = {
 		ClassTrainerFrame = { spec = PROFESSIONS.ClassTrainerFrame, addon = "Blizzard_TrainerUI" },
 		ProfessionsFrame = { spec = PROFESSIONS.ProfessionsFrame, addon = "Blizzard_Professions" },
@@ -183,7 +202,7 @@ local GROUPS = {
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
 	defaults = { windowLookQuest = false, windowLookTrade = false, windowLookSocial = false, windowLookSystem = false,
-		windowLookProfessions = false, windowLookCharacter = false },
+		windowLookProfessions = false, windowLookCharacter = false, windowLookCollections = false },
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest windows",
@@ -198,6 +217,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The class trainer and the profession window." },
 			{ "windowLookCharacter", "toggle", "Window look: inspect and item windows",
 				help = "Inspecting another player, gem socketing and item upgrades." },
+			{ "windowLookCollections", "toggle", "Window look: collections",
+				help = "The collections window: mounts, pets, toys, heirlooms and appearances. It is protected, so it changes only out of combat." },
 		},
 	},
 })

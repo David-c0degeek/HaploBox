@@ -1563,6 +1563,101 @@ function CloseBag(id)
 		return CloseBag_Individual(id);
 	end
 end
+=== CollectionsJournal ===
+-- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CollectionsJournal" inherits="PortraitFrameTemplate" mixin="CollectionsJournalMixin" toplevel="true" frameStrata="HIGH" enableMouse="true" parent="UIParent" hidden="true">
+		<ns0:Size x="703" y="606" />
+		<ns0:Anchors>
+			<ns0:Anchor point="CENTER" x="0" y="0" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			<ns0:Frame parentKey="TabContainer" inherits="CollectionsJournalTabContainer" />
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CollectionsJournal_OnLoad" />
+			<ns0:OnShow function="CollectionsJournal_OnShow" />
+			<ns0:OnHide function="CollectionsJournal_OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== CollectionsJournalTab ===
+-- Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_CollectionsTabs.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CollectionsJournalTab" inherits="LargeSideTabButtonTemplate" parentArray="Tabs" mixin="CollectionsJournalTabMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="fillToInterior" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+	
+=== CollectionsJournalTabContainer ===
+-- Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_CollectionsTabs.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CollectionsJournalTabContainer" virtual="true">
+		<ns0:Size x="55" y="1" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" />
+			<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			<ns0:Frame name="$parentTab1" parentKey="MountsTab" inherits="CollectionsJournalTab" id="1">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="tooltipText" value="MOUNTS" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame name="$parentTab2" parentKey="PetsTab" inherits="CollectionsJournalTab" id="2">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="tooltipText" value="PET_JOURNAL" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame name="$parentTab3" parentKey="ToysTab" inherits="CollectionsJournalTab" id="3">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="tooltipText" value="TOY_BOX" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame name="$parentTab4" parentKey="HeirloomsTab" inherits="CollectionsJournalTab" id="4">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="tooltipText" value="HEIRLOOMS" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame name="$parentTab5" parentKey="WardrobeTab" inherits="CollectionsJournalTab" id="5">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="tooltipText" value="WARDROBE" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
+=== CollectionsJournal_SearchBox_OnLoad ===
+-- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_CollectionTemplates.lua
+function CollectionsJournal_SearchBox_OnLoad(self)
+	self:ClearAllPoints();
+	if not C_CVar.GetCVarBool("onlyShowCollectedItemsInJournal") then
+		self:SetPoint("TOPLEFT", self:GetParent().LeftInset, 15, -9);
+	else
+		-- If the FilterDropdown is hidden, take up the whole leftInset space
+		self:SetPoint("TOPLEFT", self:GetParent().LeftInset, 15, -9);
+		self:SetPoint("TOPRIGHT", self:GetParent().LeftInset, -10, -9);
+	end
+end
+=== CollectionsJournal_SetTab_Internal ===
+-- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua
+function CollectionsJournal_SetTab_Internal(tabContainer, tab)
+	PanelTemplates_SetTab(tabContainer, tab);
+end
+-- Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_CollectionsOverrides.lua
+function CollectionsJournal_SetTab_Internal(tabContainer, selectedTabID)
+	if not tabContainer.Tabs then
+		return;
+	end
+
+	for _, tab in ipairs(tabContainer.Tabs) do
+		local isSelected = tab:GetID() == selectedTabID;
+		tab:SetChecked(isSelected);
+		if isSelected then
+			tabContainer.selectedTab = selectedTabID;
+		end
+	end
+end
 === CollectionsMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CollectionsMicroButton" inherits="MainMenuBarMicroButton" mixin="CollectionMicroButtonMixin">
@@ -5112,6 +5207,47 @@ end
 {Arguments={},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.QueryFocus}},Name="HasFocus",Returns={1={Name="hasFocus",Nilable=false,Type="bool"}},Type="Function"}
 === HasNoReleaseAura ===
 {Name="HasNoReleaseAura",Returns={1={Name="hasCannotReleaseEffect",Nilable=false,Type="bool"},2={Name="longestDuration",Nilable=false,Type="number"},3={Name="hasUntilCancelledDuration",Nilable=false,Type="bool"}},Type="Function"}
+=== HeirloomsJournal ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_HeirloomCollection.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="HeirloomsJournal" parent="CollectionsJournal" mixin="HeirloomsMixin" setAllPoints="true" hidden="true">
+		<ns0:Frames>
+			<ns0:StatusBar parentKey="progressBar" inherits="CollectionsProgressBarTemplate" />
+			<ns0:EditBox name="$parentSearchBox" parentKey="SearchBox" inherits="SearchBoxTemplate" letters="40">
+				<ns0:Size x="115" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-107" y="-35" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnTextChanged function="HeirloomsJournalSearchBox_OnTextChanged" />
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:DropdownButton parentKey="FilterDropdown" inherits="WowStyle1FilterDropdownTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="resizeToText" type="boolean" value="false" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-12" y="-35" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:DropdownButton parentKey="ClassDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="70" y="-30" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:Frame parentKey="iconsFrame" inherits="CollectionsBackgroundTemplate" />
+			<ns0:Frame parentKey="PagingFrame" inherits="CollectionsPagingFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" x="21" y="43" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent function="HeirloomsJournal_OnEvent" />
+			<ns0:OnShow function="HeirloomsJournal_OnShow" />
+			<ns0:OnMouseWheel function="HeirloomsJournal_OnMouseWheel" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === HelpMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="HelpMicroButton" inherits="MainMenuBarMicroButton" mixin="HelpMicroButtonMixin" hidden="true">
@@ -9459,6 +9595,378 @@ end
 									
 === Mixin ===
 {Arguments={1={Name="object",Nilable=false,Type="LuaValueVariant"},2={Name="mixins",Nilable=false,StrideIndex=1,Type="LuaValueVariant"}},Name="Mixin",Returns={1={Name="outObject",Nilable=false,Type="LuaValueVariant"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
+=== MountJournal ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MountJournal" parent="CollectionsJournal" setAllPoints="true">
+		<ns0:Frames>
+			<ns0:Frame parentKey="SummonRandomFavoriteSpellFrame" inherits="UIPanelSpellButtonFrameTemplate" mixin="MountJournalSummonRandomFavoriteSpellFrameMixin">
+				<ns0:Size x="206" y="33" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="spellID" value="150544" type="number" />
+					<ns0:KeyValue key="labelText" value="MOUNT_JOURNAL_SUMMON_RANDOM_FAVORITE_MOUNT" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-8" y="-25" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Button parentKey="ToggleDynamicFlightFlyoutButton" mixin="MountJournalToggleDynamicFlightFlyoutButtonMixin" inherits="FlyoutButtonTemplate" frameLevel="1000">
+				<ns0:Size x="33" y="33" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="TOPLEFT" relativeKey="$parent.SummonRandomFavoriteSpellFrame" x="-4" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture file="Interface/ICONS/Ability_DragonRiding_UpwardFlap01" setAllPoints="true" />
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY" textureSubLevel="1">
+						<ns0:Texture parentKey="Border" inherits="ActionBarFlyoutButton-IconFrame">
+							<ns0:Size x="35" y="35" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:FontString inherits="GameFontNormal" text="DYNAMIC_FLIGHT" maxLines="2" justifyH="RIGHT">
+							<ns0:Size x="170" y="0" />
+							<ns0:Color r="1" g="1" b="1" />
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" relativePoint="LEFT" relativeKey="$parent.Border" x="-2" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY" textureSubLevel="2">
+						<ns0:Texture parentKey="UnspentGlyphsHighlight" atlas="newplayertutorial-drag-slotgreen" useAtlasSize="true" alphaMode="ADD" alpha="0">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Animations>
+					<ns0:AnimationGroup parentKey="UnspentGlyphsAnim" setToFinalAlpha="true" looping="REPEAT">
+						<ns0:Alpha childKey="UnspentGlyphsHighlight" smoothing="OUT" duration=".75" order="1" fromAlpha="0" toAlpha="1" />
+						<ns0:Alpha childKey="UnspentGlyphsHighlight" smoothing="IN" duration=".75" order="2" fromAlpha="1" toAlpha="0" />
+					</ns0:AnimationGroup>
+				</ns0:Animations>
+				<ns0:Scripts>
+					<ns0:OnEvent method="OnEvent" />
+					<ns0:OnHide method="OnHide" />
+					<ns0:OnShow method="OnShow" />
+				</ns0:Scripts>
+				<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+				<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Frame parentKey="DynamicFlightFlyoutPopup" inherits="FlyoutPopupTemplate, VerticalLayoutFrame" hidden="true" frameLevel="9">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="topPadding" value="8" type="number" />
+					<ns0:KeyValue key="bottomPadding" value="5" type="number" />
+				</ns0:KeyValues>
+				<ns0:Frames>
+					<ns0:Button parentKey="OpenDynamicFlightSkillTreeButton" inherits="DynamicFlightFlyoutPopupButtonTemplate" mixin="MountJournalOpenDynamicFlightSkillTreeButtonMixin">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="layoutIndex" value="0" type="number" />
+						</ns0:KeyValues>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture file="Interface/ICONS/Ability_DragonRiding_Glyph01" setAllPoints="true" />
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture parentKey="UnspentGlyphsHighlight" atlas="newplayertutorial-drag-slotgreen" alphaMode="ADD" alpha="0">
+									<ns0:Size x="54" y="54" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Animations>
+							<ns0:AnimationGroup parentKey="UnspentGlyphsAnim" setToFinalAlpha="true" looping="REPEAT">
+								<ns0:Alpha childKey="UnspentGlyphsHighlight" smoothing="OUT" duration=".75" order="1" fromAlpha="0" toAlpha="1" />
+								<ns0:Alpha childKey="UnspentGlyphsHighlight" smoothing="IN" duration=".75" order="2" fromAlpha="1" toAlpha="0" />
+							</ns0:AnimationGroup>
+						</ns0:Animations>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnClick method="OnClick" />
+							<ns0:OnEnter method="OnEnter" />
+							<ns0:OnLeave method="OnLeave" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button parentKey="DynamicFlightModeButton" inherits="DynamicFlightFlyoutPopupButtonTemplate" mixin="MountJournalDynamicFlightModeButtonMixin">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="layoutIndex" value="1" type="number" />
+						</ns0:KeyValues>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture parentKey="texture" setAllPoints="true" />
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnShow method="OnShow" />
+							<ns0:OnHide method="OnHide" />
+							<ns0:OnEvent method="OnEvent" />
+							<ns0:OnClick method="OnClick" />
+							<ns0:OnDragStart method="OnDragStart" />
+							<ns0:OnEnter method="OnEnter" />
+							<ns0:OnLeave function="GameTooltip_Hide" />
+						</ns0:Scripts>
+					</ns0:Button>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame parentKey="LeftInset" useParentLevel="true" inherits="InsetFrameTemplate">
+				<ns0:Size x="260" y="496" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-60" />
+					<ns0:Anchor point="BOTTOMLEFT" x="4" y="111" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="BottomLeftInset" useParentLevel="true" inherits="InsetFrameTemplate">
+				<ns0:Size x="279" y="391" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftInset" relativePoint="BOTTOMLEFT" y="-10" />
+					<ns0:Anchor point="BOTTOMLEFT" y="26" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Button parentKey="SlotButton" inherits="MountEquipmentButtonTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" x="23" />
+						</ns0:Anchors>
+					</ns0:Button>
+					<ns0:Button parentKey="SuppressedMountEquipmentButton" mixin="SuppressedMountEquipmentButtonMixin" setAllPoints="true" hidden="true">
+						<ns0:Scripts>
+							<ns0:OnEnter method="OnEnter" />
+							<ns0:OnLeave method="OnLeave" />
+						</ns0:Scripts>
+					</ns0:Button>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="BORDER" textureSubLevel="-8">
+						<ns0:Texture parentKey="Background" atlas="mountequipment-background" setAllPoints="true">
+							<ns0:Size x="273" y="70" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER" textureSubLevel="-7">
+						<ns0:Texture parentKey="BackgroundOverlay">
+							<ns0:Color r="0" g="0" b="0" a=".1" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER" textureSubLevel="-6">
+						<ns0:Texture atlas="mountequipment-insetshadow" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Background" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer>
+						<ns0:FontString parentKey="SlotLabel" inherits="GameFontNormal" justifyH="LEFT">
+							<ns0:Size x="100" y="100" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeKey="$parent.SlotButton" relativePoint="RIGHT" x="12" />
+								<ns0:Anchor point="RIGHT" x="-40" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString parentKey="SlotRequirementLabel" inherits="GameFontNormal" justifyH="CENTER">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="50" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="-50" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="RightInset" useParentLevel="true" inherits="InsetFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-6" y="-60" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.LeftInset" relativePoint="BOTTOMRIGHT" x="20" y="-85" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:DropdownButton parentKey="FilterDropdown" inherits="WowStyle1FilterDropdownTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="resizeToText" type="boolean" value="false" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.LeftInset" x="-5" y="-10" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:EditBox name="$parentSearchBox" inherits="SearchBoxTemplate" parentKey="searchBox" letters="40">
+				<ns0:Size x="145" y="20" />
+				<ns0:Anchors>
+					
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftInset" x="15" y="-9" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad function="CollectionsJournal_SearchBox_OnLoad" inherit="prepend" />
+					<ns0:OnTextChanged function="MountJournal_OnSearchTextChanged" />
+					<ns0:OnHide function="MountJournal_ClearSearch" />
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:Frame parentKey="MountCount" inherits="CollectionsCountTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="labelText" value="TOTAL_MOUNTS" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+			<ns0:Frame parentKey="MountDisplay">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.RightInset" relativePoint="TOPLEFT" x="3" y="-3" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.RightInset" relativePoint="BOTTOMRIGHT" x="-3" y="3" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="YesMountsTex" file="Interface\PetBattles\MountJournal-BG" setAllPoints="true">
+							<ns0:TexCoords left="0" right="0.78515625" top="0" bottom="1" />
+						</ns0:Texture>
+						<ns0:Texture parentKey="NoMountsTex" file="Interface\PetBattles\MountJournal-NoMounts" setAllPoints="true" hidden="true">
+							<ns0:TexCoords left="0" right="0.78515625" top="0" bottom="1" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString parentKey="NoMounts" inherits="GameFontHighlightLarge" justifyH="CENTER" text="ERR_NO_RIDING_SKILL">
+							<ns0:Size x="280" y="80" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ShadowOverlay" inherits="ShadowOverlayTemplate" useParentLevel="true" setAllPoints="true" />
+					<ns0:Button parentKey="InfoButton" motionScriptsWhileDisabled="true" inherits="InlineHyperlinkFrameTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="hasIconHyperlinks" value="true" type="boolean" />
+						</ns0:KeyValues>
+						<ns0:Size x="208" y="46" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="6" y="-6" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BORDER">
+								<ns0:Texture name="$parentIcon" parentKey="Icon">
+									<ns0:Size x="38" y="38" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" x="20" y="-20" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString name="$parentName" inherits="GameFontHighlightLarge" justifyH="LEFT" justifyV="MIDDLE" parentKey="Name" maxLines="2">
+									<ns0:Size x="270" y="35" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativePoint="RIGHT" relativeTo="$parentIcon" x="10" y="0" />
+									</ns0:Anchors>
+								</ns0:FontString>
+								<ns0:FontString name="$parentSource" inherits="GameFontHighlight" justifyH="LEFT" parentKey="Source">
+									<ns0:Size x="345" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeTo="$parentIcon" x="0" y="-6" />
+									</ns0:Anchors>
+								</ns0:FontString>
+								<ns0:FontString name="$parentLore" inherits="GameFontNormal" justifyH="LEFT" parentKey="Lore">
+									<ns0:Size x="345" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeKey="$parent.Source" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY" textureSubLevel="2">
+								<ns0:FontString parentKey="New" inherits="GameFontHighlight" wordwrap="false" justifyH="CENTER" text="NEW_CAPS" hidden="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativeKey="$parent.Name" relativePoint="RIGHT" x="8" y="0" />
+									</ns0:Anchors>
+									<ns0:Shadow>
+										<ns0:Color color="NEW_FEATURE_SHADOW_COLOR" />
+									</ns0:Shadow>
+								</ns0:FontString>
+
+								<ns0:Texture parentKey="NewGlow" atlas="collections-newglow" hidden="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeKey="$parent.New" x="-20" y="10" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.New" x="20" y="-10" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Button>
+					<ns0:ModelScene parentKey="ModelScene" useParentLevel="true" inherits="WrappedAndUnwrappedModelScene">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame parentKey="ControlFrame" frameLevel="500" inherits="ModelSceneControlFrameTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="BOTTOM" x="0" y="10" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:CheckButton parentKey="TogglePlayer" mixin="PlayerPreviewToggle" inherits="UICheckButtonTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="BOTTOMRIGHT">
+										<ns0:Offset x="0" y="0" />
+									</ns0:Anchor>
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:FontString parentKey="TogglePlayerText" inherits="GameFontNormalSmall" text="MOUNT_JOURNAL_PLAYER">
+											<ns0:Anchors>
+												<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="0" y="0" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Scripts>
+									<ns0:OnShow method="OnShow" />
+									<ns0:OnClick method="OnClick" />
+								</ns0:Scripts>
+							</ns0:CheckButton>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnMouseUp inherit="append">
+								if MountJournal.selectedMountID and C_MountJournal.NeedsFanfare(MountJournal.selectedMountID) then
+									MountJournalMountButton_UseMount(MountJournal.selectedMountID);
+								end
+							</ns0:OnMouseUp>
+							<ns0:OnEnter function="MountJournal_ModelScene_OnEnter" />
+							<ns0:OnLeave function="MountJournal_ModelScene_OnLeave" />
+						</ns0:Scripts>
+					</ns0:ModelScene>
+				</ns0:Frames>
+			</ns0:Frame>
+			
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftInset" x="3" y="-36" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.LeftInset" x="-2" y="3" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="8" y="31" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="8" y="-1" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+			
+			<ns0:Button parentKey="MountButton" name="$parentMountButton" motionScriptsWhileDisabled="true" inherits="MagicButtonTemplate" text="MOUNT">
+				<ns0:Size x="160" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="MountJournalMountButton_OnClick" />
+					<ns0:OnEnter function="MountJournalMountButton_OnEnter" />
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="MountJournal_OnLoad" />
+			<ns0:OnEvent function="MountJournal_OnEvent" />
+			<ns0:OnShow function="MountJournal_OnShow" />
+			<ns0:OnHide function="MountJournal_OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === MultiBar5 ===
 -- Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MultiBar5" inherits="EditModeActionBarTemplate" parent="UIParent" frameStrata="MEDIUM" hidden="true" roleset="actionBars">
@@ -11813,6 +12321,226 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 	
+=== PetJournal ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetJournal" parent="CollectionsJournal" setAllPoints="true" hidden="true">
+		<ns0:Frames>
+			<ns0:Frame parentKey="PetCount" inherits="CollectionsCountTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="labelText" value="BATTLE_PETS_TOTAL_PETS" type="global" />
+				</ns0:KeyValues>
+				<ns0:Scripts>
+					<ns0:OnEnter function="PetJournalPetCount_OnEnter" />
+					<ns0:OnLeave>
+						GameTooltip:Hide();
+					</ns0:OnLeave>
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="SummonRandomPetSpellFrame" inherits="UIPanelSpellButtonFrameTemplate" mixin="PetJournalSummonRandomPetSpellFrameMixin">
+				<ns0:Size x="166" y="33" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="spellID" value="Constants.PetBattleConsts.SUMMON_RANDOM_FAVORITE_BATTLEPET_SPELL_ID" type="global" />
+					<ns0:KeyValue key="labelText" value="PET_JOURNAL_SUMMON_RANDOM_FAVORITE_PET" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-8" y="-25" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="$parentLeftInset" useParentLevel="true" inherits="InsetFrameTemplate" parentKey="LeftInset">
+				<ns0:Size x="260" y="496" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-60" />
+					<ns0:Anchor point="BOTTOMLEFT" x="4" y="26" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame name="$parentRightInset" useParentLevel="true" inherits="InsetFrameTemplate" parentKey="RightInset">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-6" y="-60" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentLeftInset" relativePoint="BOTTOMRIGHT" x="20" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EditBox name="$parentSearchBox" inherits="SearchBoxTemplate" parentKey="searchBox" letters="40">
+				<ns0:Size x="145" y="20" />
+				<ns0:Anchors>
+					
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentLeftInset" x="15" y="-9" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad function="CollectionsJournal_SearchBox_OnLoad" inherit="prepend" />
+					<ns0:OnTextChanged function="PetJournal_OnSearchTextChanged" />
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:DropdownButton parentKey="FilterDropdown" inherits="WowStyle1FilterDropdownTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="resizeToText" type="boolean" value="false" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeTo="$parentLeftInset" x="-5" y="-10" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftInset" x="3" y="-36" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.LeftInset" x="-2" y="3" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="PetJournalScrollBar" frameStrata="HIGH" />
+			<ns0:Frame name="$parentPetCard" parentKey="PetCard">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentRightInset" x="3" y="-3" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentRightInset" x="-3" y="3" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="PetBackground" file="Interface\PetBattles\MountJournal-BG" setAllPoints="true">
+							<ns0:TexCoords left="0" right="0.78515625" top="0" bottom="1" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ShadowOverlay" inherits="ShadowOverlayTemplate" useParentLevel="true" setAllPoints="true" />
+					<ns0:Button name="$parentPetInfo" parentKey="PetInfo">
+						<ns0:Size x="208" y="46" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="6" y="-6" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture name="$parentIcon" parentKey="icon" file="Interface\Common\WhiteIconFrame">
+									<ns0:Size x="38" y="38" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" x="20" y="-20" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString name="$parentName" inherits="GameFontHighlightLarge" justifyH="LEFT" justifyV="MIDDLE" parentKey="name" maxLines="2">
+									<ns0:Size x="270" y="35" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativePoint="RIGHT" relativeTo="$parentIcon" x="10" y="0" />
+									</ns0:Anchors>
+								</ns0:FontString>
+								<ns0:FontString name="$parentSubName" inherits="GameFontNormalSmall" justifyH="LEFT" parentKey="subName">
+									<ns0:Size x="0" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeTo="$parentName" x="0" y="-2" />
+									</ns0:Anchors>
+									<ns0:Color r="1" g="1" b="1" a="1" />
+								</ns0:FontString>
+								<ns0:Texture parentKey="isDead" file="Interface\PetBattles\DeadPetIcon" hidden="true">
+									<ns0:Size x="38" y="38" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" relativeTo="$parentIcon" relativePoint="CENTER" x="0" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture name="$parentFavorite" atlas="PetJournal-FavoritesIcon" useAtlasSize="true" parentKey="favorite">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeTo="$parentIcon" x="-8" y="8" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY" textureSubLevel="2">
+								<ns0:FontString parentKey="new" inherits="GameFontHighlight" wordwrap="false" justifyH="CENTER" text="NEW_CAPS" hidden="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativeKey="$parent.name" relativePoint="RIGHT" x="8" y="0" />
+									</ns0:Anchors>
+									<ns0:Shadow>
+										<ns0:Color color="NEW_FEATURE_SHADOW_COLOR" />
+									</ns0:Shadow>
+								</ns0:FontString>
+
+								<ns0:Texture parentKey="newGlow" atlas="collections-newglow" hidden="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeKey="$parent.new" x="-20" y="10" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.new" x="20" y="-10" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnClick function="PetJournalPetCard_OnClick" />
+							<ns0:OnLoad>
+								self:RegisterForClicks("LeftButtonUp", "RightButtonUp");
+								self:RegisterForDrag("LeftButton");
+							</ns0:OnLoad>
+							<ns0:OnEnter>
+								if ( self.sourceText and self.sourceText ~= "" ) then
+								GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT", -160, 0);
+								GameTooltip:SetText(self.speciesName, 1, 1, 1);
+								GameTooltip:AddLine(self.sourceText, 1, 1, 1, true);
+								if ( not self.tradable ) then
+								GameTooltip:AddLine(BATTLE_PET_NOT_TRADABLE, 1, 0.1, 0.1, true);
+								end
+								if ( self.unique ) then
+								GameTooltip:AddLine(ITEM_UNIQUE, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true);
+								end
+								if ( self.description and self.description ~= "" ) then
+								GameTooltip:AddLine(" ");
+								GameTooltip:AddLine(self.description, nil, nil, nil, true);
+								end
+								GameTooltip:Show();
+								end
+							</ns0:OnEnter>
+							<ns0:OnLeave function="GameTooltip_Hide" />
+							<ns0:OnDragStart function="PetJournalDragButton_OnDragStart" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:ModelScene parentKey="modelScene" useParentLevel="true" inherits="WrappedAndUnwrappedModelScene">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Button parentKey="RotateLeftButton" inherits="RotateOrbitCameraLeftButtonTemplate" />
+							<ns0:Button parentKey="RotateRightButton" inherits="RotateOrbitCameraRightButtonTemplate" />
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnMouseUp inherit="append">
+								if PetJournalPetCard.petID then
+								PetJournal_UnwrapPet(PetJournalPetCard.petID);
+								end
+							</ns0:OnMouseUp>
+						</ns0:Scripts>
+						<ns0:ViewInsets left="0" right="0" top="300" bottom="-50" />
+					</ns0:ModelScene>
+				</ns0:Frames>
+			</ns0:Frame>
+			
+
+			<ns0:Button name="$parentSummonButton" motionScriptsWhileDisabled="true" inherits="MagicButtonTemplate" parentKey="SummonButton" text="BATTLE_PET_SUMMON">
+				<ns0:Size x="160" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self:Disable(); --No XML attribute for disabling by default :(
+						MagicButton_OnLoad(self);
+					</ns0:OnLoad>
+					<ns0:OnClick function="PetJournalSummonButton_OnClick" />
+					<ns0:OnEnter function="PetJournalSummonButton_OnEnter" />
+					<ns0:OnLeave>
+						GameTooltip:Hide();
+					</ns0:OnLeave>
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnShow function="PetJournal_OnShow" />
+			<ns0:OnHide function="PetJournal_OnHide" />
+			<ns0:OnLoad function="PetJournal_OnLoad" />
+			<ns0:OnEvent function="PetJournal_OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== PetJournalScrollBar ===
+-- Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_PetCollectionScrollBar.xml
+<ns0:EventFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetJournalScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH" virtual="true">
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="8" y="31" />
+			<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="8" y="-1" />
+		</ns0:Anchors>
+	</ns0:EventFrame>
 === PetStableFrame ===
 -- Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetStableFrame" mixin="StableFrameMixin" inherits="PortraitFrameTemplate" toplevel="true" movable="true" parent="UIParent" enableMouse="true" hidden="true">
@@ -18081,6 +18809,140 @@ end
 TooltipDataProcessor = {
 	AllTypes = "ALL";
 }
+=== ToyBox ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ToyBox" parent="CollectionsJournal" setAllPoints="true" hidden="true">
+		<ns0:Frames>
+			<ns0:StatusBar parentKey="ProgressTracker" inherits="ToyProgressTracker" />
+
+			
+			<ns0:EditBox parentKey="searchBox" inherits="SearchBoxTemplate" letters="40">
+				<ns0:Size x="115" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-107" y="-35" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnTextChanged function="ToyBox_OnSearchTextChanged" />
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:DropdownButton parentKey="FilterDropdown" inherits="WowStyle1FilterDropdownTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="resizeToText" type="boolean" value="false" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-12" y="-35" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:Frame parentKey="iconsFrame" inherits="CollectionsBackgroundTemplate">
+				
+				<ns0:Frames>
+					<ns0:CheckButton parentKey="spellButton1" inherits="ToySpellButtonTemplate" id="1">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="40" y="-53" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton2" inherits="ToySpellButtonTemplate" id="2">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton1" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton3" inherits="ToySpellButtonTemplate" id="3">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton2" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton4" inherits="ToySpellButtonTemplate" id="4">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton1" relativePoint="BOTTOMLEFT" x="0" y="-16" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton5" inherits="ToySpellButtonTemplate" id="5">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton4" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton6" inherits="ToySpellButtonTemplate" id="6">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton5" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton7" inherits="ToySpellButtonTemplate" id="7">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton4" relativePoint="BOTTOMLEFT" x="0" y="-16" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton8" inherits="ToySpellButtonTemplate" id="8">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton7" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton9" inherits="ToySpellButtonTemplate" id="9">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton8" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton10" inherits="ToySpellButtonTemplate" id="10">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton7" relativePoint="BOTTOMLEFT" x="0" y="-16" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton11" inherits="ToySpellButtonTemplate" id="11">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton10" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton12" inherits="ToySpellButtonTemplate" id="12">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton11" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton13" inherits="ToySpellButtonTemplate" id="13">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton10" relativePoint="BOTTOMLEFT" x="0" y="-16" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton14" inherits="ToySpellButtonTemplate" id="14">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton13" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton15" inherits="ToySpellButtonTemplate" id="15">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton14" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton16" inherits="ToySpellButtonTemplate" id="16">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton13" relativePoint="BOTTOMLEFT" x="0" y="-16" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton17" inherits="ToySpellButtonTemplate" id="17">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton16" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="spellButton18" inherits="ToySpellButtonTemplate" id="18">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellButton17" x="208" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			
+			<ns0:Frame parentKey="PagingFrame" inherits="CollectionsPagingFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" x="21" y="43" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="ToyBox_OnLoad" />
+			<ns0:OnEvent function="ToyBox_OnEvent" />
+			<ns0:OnShow function="ToyBox_OnShow" />
+			<ns0:OnMouseWheel function="ToyBox_OnMouseWheel" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === TradeFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeFrame" inherits="ButtonFrameTemplate" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true">
@@ -18642,6 +19504,579 @@ WOW_PROJECT_CAMELOT = 18;
 WOW_PROJECT_ID = WOW_PROJECT_ID or WOW_PROJECT_MAINLINE;
 -- Interface/AddOns/Blizzard_ProjectConstants/Camelot/ProjectConstants.lua
 WOW_PROJECT_ID = WOW_PROJECT_CAMELOT;
+=== WardrobeCollectionFrame ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_Wardrobe.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="WardrobeCollectionFrame" parent="CollectionsJournal" mixin="WardrobeCollectionFrameMixin" setAllPoints="true" hidden="true">
+		<ns0:Frames>
+			<ns0:Button parentKey="InfoButton" inherits="MainHelpPlateButton" mixin="WardrobeCollectionTutorialMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="43" y="19" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="$parentTab1" parentKey="ItemsTab" inherits="PanelTopTabButtonTemplate" text="WARDROBE_ITEMS" id="1" frameLevel="4">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="minWidth" value="57" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="58" y="-28" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						WardrobeCollectionFrame:ClickTab(self);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="$parentTab2" parentKey="SetsTab" inherits="PanelTopTabButtonTemplate" text="WARDROBE_SETS" id="2" frameLevel="4">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="minWidth" value="57" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="$parentTab1" relativePoint="RIGHT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="FlashFrame" hidden="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="0" y="-10" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture file="Interface\PaperDollInfoFrame\UI-Character-Tab-Highlight-yellow" setAllPoints="true" alphaMode="ADD" />
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnUpdate>
+								if ( self:IsMouseOver() ) then
+									self:SetAlpha(0);
+								else
+									self:SetAlpha(abs(mod(GetTime(), 2) - 1));
+								end
+							</ns0:OnUpdate>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						WardrobeCollectionFrame:ClickTab(self);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:EditBox name="$parentSearchBox" parentKey="SearchBox" mixin="WardrobeCollectionFrameSearchBoxMixin" inherits="SearchBoxTemplate" letters="40">
+				<ns0:Size x="115" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-107" y="-35" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnUpdate method="OnUpdate" />
+					<ns0:OnHide method="OnHide" />
+					<ns0:OnKeyDown method="OnKeyDown" />
+					<ns0:OnTextChanged method="OnTextChanged" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ProgressFrame" mixin="WardrobeCollectionFrameSearchBoxProgressMixin" hidden="true">
+						<ns0:Size x="0" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="-7" />
+							<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMRIGHT" x="3" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="background" atlas="_search-rowbg">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" />
+										<ns0:Anchor point="BOTTOMRIGHT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture parentKey="botLeftCorner" inherits="UI-Frame-BotCornerLeft">
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" x="-7" y="0" />
+										<ns0:Anchor point="BOTTOM" x="0" y="-5" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="botRightCorner" inherits="UI-Frame-BotCornerRight">
+									<ns0:Anchors>
+										<ns0:Anchor point="BOTTOM" x="0" y="-5" />
+										<ns0:Anchor point="RIGHT" x="4" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="bottomBorder" inherits="_UI-Frame-Bot">
+									<ns0:Anchors>
+										<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.botLeftCorner" relativePoint="BOTTOMRIGHT" y="0" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.botRightCorner" relativePoint="BOTTOMLEFT" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="leftBorder" inherits="!UI-Frame-LeftTile">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="1" />
+										<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.botLeftCorner" relativePoint="TOPLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="rightBorder" inherits="!UI-Frame-RightTile">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="1" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.botRightCorner" relativePoint="TOPRIGHT" x="1" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="topBorder" inherits="_UI-Frame-Bot">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="-2" y="3" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="2" y="-3" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="LoadingFrame">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" />
+									<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="OVERLAY">
+										<ns0:FontString name="$parentText" inherits="GameFontHighlight" justifyH="CENTER" parentKey="Text" text="SEARCH_LOADING_TEXT" hidden="false">
+											<ns0:Size x="0" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" x="14" y="1" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:Frame parentKey="Spinner" inherits="SpinnerTemplate" hidden="false">
+										<ns0:Size x="20" y="20" />
+										<ns0:Anchors>
+											<ns0:Anchor point="RIGHT" relativeKey="$parent.Text" relativePoint="LEFT" x="-5" />
+										</ns0:Anchors>
+									</ns0:Frame>
+								</ns0:Frames>
+							</ns0:Frame>
+							<ns0:StatusBar parentKey="ProgressBar" hidden="false">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="4" y="-4" />
+									<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-4" y="6" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:Texture parentKey="barBackground">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" />
+												<ns0:Anchor point="BOTTOMRIGHT" />
+											</ns0:Anchors>
+											<ns0:Color r="0" g="0" b="0" a=".4" />
+										</ns0:Texture>
+									</ns0:Layer>
+									<ns0:Layer level="OVERLAY">
+										<ns0:FontString parentKey="text" inherits="GameFontHighlightSmall" text="SEARCH_PROGRESS_BAR_TEXT" justifyV="TOP">
+											<ns0:Size x="0" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" x="0" y="0" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+									<ns0:Layer level="ARTWORK">
+										<ns0:Texture parentKey="barBorderLeft" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+											<ns0:Size x="16" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="-6" y="5" />
+												<ns0:Anchor point="BOTTOMLEFT" x="-6" y="-5" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0" right="0.0625" top="0" bottom="0.75" />
+										</ns0:Texture>
+										<ns0:Texture parentKey="barBorderRight" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+											<ns0:Size x="16" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPRIGHT" x="6" y="5" />
+												<ns0:Anchor point="BOTTOMRIGHT" x="6" y="-5" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0.812" right="0.8745" top="0" bottom="0.75" />
+										</ns0:Texture>
+										<ns0:Texture parentKey="barBorderCenter" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+											<ns0:Size x="16" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeKey="$parent.barBorderLeft" relativePoint="TOPRIGHT" />
+												<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.barBorderRight" relativePoint="BOTTOMLEFT" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0.0625" right="0.812" top="0" bottom="0.75" />
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:BarTexture file="Interface\TargetingFrame\UI-StatusBar" />
+							</ns0:StatusBar>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnUpdate method="OnUpdate" />
+							<ns0:OnHide method="OnHide" />
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:EditBox>
+			<ns0:StatusBar parentKey="progressBar" inherits="CollectionsProgressBarTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ItemsTab" relativePoint="TOPLEFT" x="195" y="-11" />
+				</ns0:Anchors>
+			</ns0:StatusBar>
+			<ns0:DropdownButton parentKey="FilterButton" inherits="WowStyle1FilterDropdownTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="resizeToText" type="boolean" value="false" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.SearchBox" relativePoint="RIGHT" x="5" y="0" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+
+			<ns0:DropdownButton parentKey="ClassDropdown" inherits="WowStyle1DropdownTemplate" mixin="WardrobeCollectionClassDropdownMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" y="-20" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+				</ns0:Scripts>
+			</ns0:DropdownButton>
+
+			<ns0:Frame parentKey="ItemsCollectionFrame" parentArray="ContentFrames" mixin="WardrobeItemsCollectionMixin" inherits="CollectionsBackgroundTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="searchType" value="Enum.TransmogSearchType.Items" type="global" />
+				</ns0:KeyValues>
+				<ns0:Frames>
+					<ns0:Frame parentKey="PagingFrame" inherits="CollectionsPagingFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" x="22" y="29" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:DropdownButton parentKey="WeaponDropdown" inherits="WowStyle1DropdownTemplate" hidden="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-25" y="-58" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+					<ns0:Frame parentKey="SlotsFrame">
+						<ns0:Size x="10" y="10" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="180" y="-20" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR1C1" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="-238" y="-94" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR1C2" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR1C1" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR1C3" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR1C2" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR1C4" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR1C3" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR1C5" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR1C4" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR1C6" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR1C5" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR2C1" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR1C1" relativePoint="BOTTOMLEFT" x="0" y="-24" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR2C2" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR2C1" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR2C3" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR2C2" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR2C4" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR2C3" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR2C5" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR2C4" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR2C6" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR2C5" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR3C1" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR2C1" relativePoint="BOTTOMLEFT" x="0" y="-24" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR3C2" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR3C1" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR3C3" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR3C2" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR3C4" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR3C3" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR3C5" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR3C4" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+					<ns0:DressUpModel parentArray="Models" parentKey="ModelR3C6" inherits="WardrobeItemsModelTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ModelR3C5" relativePoint="TOPRIGHT" x="16" y="0" />
+						</ns0:Anchors>
+					</ns0:DressUpModel>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+					<ns0:OnHide method="OnHide" />
+					<ns0:OnEvent method="OnEvent" />
+					<ns0:OnMouseWheel method="OnMouseWheel" />
+					<ns0:OnUpdate method="OnUpdate" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="SetsCollectionFrame" parentArray="ContentFrames" mixin="WardrobeSetsCollectionMixin" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="searchType" value="Enum.TransmogSearchType.BaseSets" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" y="-60" x="4" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-6" y="5" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="LeftInset" useParentLevel="true" inherits="InsetFrameTemplate">
+						<ns0:Size x="260" y="496" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMLEFT" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="RightInset" useParentLevel="true" inherits="CollectionsBackgroundTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftInset" relativePoint="TOPRIGHT" x="22" y="0" />
+							<ns0:Anchor point="BOTTOMRIGHT" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="ListContainer" mixin="WardrobeSetsCollectionContainerMixin" frameStrata="HIGH">
+						<ns0:Size x="255" y="499" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="3" y="-36" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame parentKey="ScrollBox" setAllPoints="true" inherits="WowScrollBoxList" />
+							<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="8" y="31" />
+									<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="8" y="-1" />
+								</ns0:Anchors>
+							</ns0:EventFrame>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnShow method="OnShow" />
+							<ns0:OnHide method="OnHide" />
+							<ns0:OnEvent method="OnEvent" />
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:DressUpModel parentKey="Model" mixin="WardrobeSetsDetailsModelMixin">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.RightInset" x="3" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.RightInset" x="-4" y="3" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnShow method="OnShow" />
+							<ns0:OnUpdate method="OnUpdate" />
+							<ns0:OnMouseDown method="OnMouseDown" />
+							<ns0:OnMouseUp method="OnMouseUp" />
+							<ns0:OnMouseWheel method="OnMouseWheel" />
+							<ns0:OnModelLoaded method="OnModelLoaded" />
+						</ns0:Scripts>
+					</ns0:DressUpModel>
+					<ns0:Frame parentKey="DetailsFrame" frameLevel="5">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.RightInset" x="0" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.RightInset" x="-3" y="2" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="ModelFadeTexture" atlas="transmog-set-model-cutoff-fade">
+									<ns0:Size x="0" y="178" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="2" />
+										<ns0:Anchor point="TOPRIGHT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="BORDER">
+								<ns0:Texture parentKey="IconRowBackground" atlas="transmog-set-iconrow-background" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="-78" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString parentKey="Name" inherits="Fancy24Font" maxLines="1" mixin="AutoScalingFontStringMixin">
+									<ns0:KeyValues>
+										<ns0:KeyValue key="minLineHeight" value="16" type="number" />
+									</ns0:KeyValues>
+									<ns0:Size x="380" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="-37" />
+									</ns0:Anchors>
+									<ns0:Color r="1" g="0.82" b="0" />
+									<ns0:Shadow>
+										<ns0:Offset x="1" y="-1" />
+										<ns0:Color r="0" g="0" b="0" />
+									</ns0:Shadow>
+								</ns0:FontString>
+								<ns0:FontString parentKey="LongName" inherits="Fancy16Font" maxLines="2" hidden="true">
+									<ns0:Size x="380" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="-30" />
+									</ns0:Anchors>
+									<ns0:Color r="1" g="0.82" b="0" />
+									<ns0:Shadow>
+										<ns0:Offset x="1" y="-1" />
+										<ns0:Color r="0" g="0" b="0" />
+									</ns0:Shadow>
+								</ns0:FontString>
+								<ns0:FontString parentKey="Label" inherits="GameFontHighlight" maxLines="1">
+									<ns0:Size x="380" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="-63" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="LimitedSet" inherits="ResizeLayoutFrame">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="6" y="-6" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:Texture parentKey="Icon" atlas="worldquest-icon-clock" useAtlasSize="true" scale="0.8">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" />
+											</ns0:Anchors>
+										</ns0:Texture>
+										<ns0:FontString parentKey="Text" font="GameFontHighlightSmall" text="TRANSMOG_SET_LIMITED_TIME_SET">
+											<ns0:Anchors>
+												<ns0:Anchor point="LEFT" relativeKey="$parent.Icon" relativePoint="RIGHT" />
+											</ns0:Anchors>
+											<ns0:Color r="1.0" g="0.5" b="0.25" />
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Scripts>
+									<ns0:OnEnter>
+										GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+										GameTooltip_SetTitle(GameTooltip, TRANSMOG_SET_LIMITED_TIME_SET_TOOLTIP, NORMAL_FONT_COLOR, true);
+										GameTooltip:Show();
+									</ns0:OnEnter>
+									<ns0:OnLeave function="GameTooltip_Hide" />
+								</ns0:Scripts>
+							</ns0:Frame>
+							<ns0:DropdownButton parentKey="VariantSetsDropdown" inherits="WowStyle1DropdownTemplate" frameLevel="6">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPRIGHT" x="-6" y="-6" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:Texture parentKey="PrecedingVariantIcon" atlas="lootroll-icon-transmog" useAtlasSize="true" hidden="true">
+											<ns0:Anchors>
+												<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-4" y="0" />
+											</ns0:Anchors>
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:DropdownButton>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+					<ns0:OnHide method="OnHide" />
+					<ns0:OnEvent method="OnEvent" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnKeyDown method="OnKeyDown" />
+			<ns0:OnUpdate method="OnUpdate" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== WardrobeCollectionFrameMixin:SetTab ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_Wardrobe.lua
+function WardrobeCollectionFrameMixin:SetTab(tabID)
+	PanelTemplates_SetTab(self, tabID);
+	self.selectedCollectionTab = tabID;
+	if tabID == WARDROBE_TAB_ITEMS then
+		self.activeFrame = self.ItemsCollectionFrame;
+		self.ItemsCollectionFrame:Show();
+		self.SetsCollectionFrame:Hide();
+		self.SearchBox:ClearAllPoints();
+		self.SearchBox:SetPoint("TOPRIGHT", -107, -35);
+		self.SearchBox:SetWidth(115);
+		local enableSearchAndFilter = self.ItemsCollectionFrame.transmogLocation and self.ItemsCollectionFrame.transmogLocation:IsAppearance()
+		self.SearchBox:SetEnabled(enableSearchAndFilter);
+		self.FilterButton:Show();
+		self.FilterButton:SetEnabled(enableSearchAndFilter);
+		self.ClassDropdown:ClearAllPoints();
+		self.ClassDropdown:SetPoint("TOPRIGHT", self.ItemsCollectionFrame.SlotsFrame, "TOPLEFT", -12, -2);
+		self:InitItemsFilterButton();
+	elseif tabID == WARDROBE_TAB_SETS then
+		self.ItemsCollectionFrame:Hide();
+		self.SearchBox:ClearAllPoints();
+		self.activeFrame = self.SetsCollectionFrame;
+		self.SearchBox:SetPoint("TOPLEFT", 19, -69);
+		self.SearchBox:SetWidth(145);
+		self.FilterButton:Show();
+		self.FilterButton:SetEnabled(true);
+		self:InitBaseSetsFilterButton();
+		self.SearchBox:SetEnabled(true);
+		self.ClassDropdown:ClearAllPoints();
+		self.ClassDropdown:SetPoint("BOTTOMRIGHT", self.SetsCollectionFrame, "TOPRIGHT", -9, 4);
+		self.SetsCollectionFrame:Show();
+	end
+end
 === WorldMapFrame ===
 -- Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="WorldMapFrame" mixin="FocusFramesInterfaceMixin" inherits="WorldMapFrameTemplate" parent="UIParent" frameBuffer="true">

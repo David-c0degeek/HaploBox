@@ -1158,6 +1158,37 @@
    ],
    "hash": "72694bacf4c0"
   },
+  "CollectionsJournal": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.xml"
+   ],
+   "hash": "56c1aabdd3df"
+  },
+  "CollectionsJournalTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_CollectionsTabs.xml"
+   ],
+   "hash": "d07b4877a085"
+  },
+  "CollectionsJournalTabContainer": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_CollectionsTabs.xml"
+   ],
+   "hash": "ca70fee4a500"
+  },
+  "CollectionsJournal_SearchBox_OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_CollectionTemplates.lua"
+   ],
+   "hash": "30aad7ab0289"
+  },
+  "CollectionsJournal_SetTab_Internal": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua",
+    "Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_CollectionsOverrides.lua"
+   ],
+   "hash": "e11e6c0ac1e2"
+  },
   "CollectionsMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -1932,6 +1963,12 @@
    ],
    "hash": "f9a7d3bf4e3c"
   },
+  "HeirloomsJournal": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_HeirloomCollection.xml"
+   ],
+   "hash": "c5f0dbeff595"
+  },
   "HelpMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -2408,6 +2445,12 @@
    ],
    "hash": "34e687f9ddcf"
   },
+  "MountJournal": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.xml"
+   ],
+   "hash": "a823fc5de17b"
+  },
   "MultiBar5": {
    "files": [
     "Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml"
@@ -2593,6 +2636,18 @@
     "Interface/AddOns/Blizzard_UnitFrame/Mainline/PetFrame.xml"
    ],
    "hash": "eb82d940aac0"
+  },
+  "PetJournal": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.xml"
+   ],
+   "hash": "668bad2a68d5"
+  },
+  "PetJournalScrollBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_PetCollectionScrollBar.xml"
+   ],
+   "hash": "121b436717a7"
   },
   "PetStableFrame": {
    "files": [
@@ -3453,6 +3508,12 @@
    ],
    "hash": "19808cdc27e4"
   },
+  "ToyBox": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.xml"
+   ],
+   "hash": "bf6b41581efc"
+  },
   "TradeFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
@@ -3777,6 +3838,18 @@
     "Interface/AddOns/Blizzard_ProjectConstants/Camelot/ProjectConstants.lua"
    ],
    "hash": "8c9b72ecb686"
+  },
+  "WardrobeCollectionFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_Wardrobe.xml"
+   ],
+   "hash": "5502503ab412"
+  },
+  "WardrobeCollectionFrameMixin:SetTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_Wardrobe.lua"
+   ],
+   "hash": "0ff0e94a0be2"
   },
   "WorldMapFrame": {
    "files": [
