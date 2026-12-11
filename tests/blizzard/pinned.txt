@@ -6724,6 +6724,80 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 	
+=== QuestFrameAcceptButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameAcceptButton" inherits="UIPanelButtonTemplate" text="ACCEPT">
+						<ns0:Size x="77" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="QuestFrame" relativePoint="BOTTOMLEFT" x="6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestDetailAcceptButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					
+=== QuestFrameCompleteButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameCompleteButton" inherits="UIPanelButtonTemplate" text="CONTINUE">
+						<ns0:Size x="120" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="QuestFrame" relativePoint="BOTTOMLEFT" x="6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestProgressCompleteButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					
+=== QuestFrameCompleteQuestButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameCompleteQuestButton" inherits="UIPanelButtonTemplate" text="COMPLETE_QUEST">
+						<ns0:Size x="120" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="QuestFrame" relativePoint="BOTTOMLEFT" x="6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestRewardCompleteButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					
+=== QuestFrameDeclineButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameDeclineButton" inherits="UIPanelButtonTemplate" text="DECLINE">
+						<ns0:Size x="78" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="QuestFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestDetailDeclineButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					
+=== QuestFrameGoodbyeButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameGoodbyeButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+						<ns0:Size x="78" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="QuestFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestGoodbyeButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					
+=== QuestFrameGreetingGoodbyeButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameGreetingGoodbyeButton" inherits="UIPanelButtonTemplate" text="GOODBYE">
+						<ns0:Size x="78" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="QuestFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								HideUIPanel(QuestFrame);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					
 === QuestLogMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestLogMicroButton" inherits="MainMenuBarMicroButton" mixin="QuestLogMicroButtonMixin">

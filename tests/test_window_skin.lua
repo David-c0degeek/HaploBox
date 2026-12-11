@@ -138,6 +138,177 @@ test("Remove puts the game's look back; a protected window in combat when combat
 	eq(newKeys(f), "", "nothing written")
 end)
 
+-- ---------------------------------------------------------------- controls
+
+local decoOf = {}   -- control -> the frame made with it as parent
+local createFrame = CreateFrame
+CreateFrame = function(kind, name, parent, ...)
+	local f = createFrame(kind, name, parent, ...)
+	if parent then decoOf[parent] = f end
+	return f
+end
+
+local function texture(alpha)
+	local t = region(alpha)
+	t.SetTexture = function(self, file) self.file = file end
+	return t
+end
+
+-- a UIPanelButtonTemplate button: its three pieces and a highlight
+local function panelButton()
+	local b = CreateFrame("Button")
+	b.Left, b.Middle, b.Right = texture(), texture(), texture()
+	local hl = texture()
+	b.GetHighlightTexture = function() return hl end
+	b.highlight = hl
+	b.HasAnySecretAspect = function() return false end
+	return b
+end
+
+-- a UIPanelCloseButton: its four state textures
+local function closeButton()
+	local b = CreateFrame("Button")
+	local states = { normal = texture(), pushed = texture(), highlight = texture(), disabled = texture() }
+	b.GetNormalTexture = function() return states.normal end
+	b.GetPushedTexture = function() return states.pushed end
+	b.GetHighlightTexture = function() return states.highlight end
+	b.GetDisabledTexture = function() return states.disabled end
+	b.states = states
+	b.HasAnySecretAspect = function() return false end
+	return b
+end
+
+local function withControls()
+	local f = window()
+	f.keysBefore.CloseButton = true
+	f.CloseButton = closeButton()
+	f.keysBefore.Panel = true
+	f.Panel = CreateFrame("Frame")
+	f.Panel.OkButton = panelButton()
+	TestWindowAcceptButton = panelButton()
+	local spec = { art = SPEC.art, extra = SPEC.extra, title = SPEC.title, close = "CloseButton",
+		buttons = { "Panel.OkButton", "TestWindowAcceptButton", "NoSuchButton" } }
+	return f, spec
+end
+
+local function hover(b, on)
+	for _, fn in ipairs(b.hooks[on and "OnEnter" or "OnLeave"]) do fn(b) end
+end
+
+test("buttons and the close button in our look with the window; put back with it", function()
+	login({})
+	local f, spec = withControls()
+	eq(WS.Apply(f, spec), true, "skinned, a missing button skipped")
+	for _, b in ipairs({ f.Panel.OkButton, TestWindowAcceptButton }) do
+		eq(b.Left.alpha + b.Middle.alpha + b.Right.alpha, 0, "the game's pieces faded")
+		eq(b.highlight.alpha, 0, "its highlight faded")
+		eq(decoOf[b]:IsShown(), true, "our button under it")
+	end
+	local ok = f.Panel.OkButton
+	ok.Left:SetTexture("Interface\\Buttons\\UI-Panel-Button-Down")   -- the game on a press
+	eq(ok.Left.alpha, 0, "a texture swap keeps it faded")
+	local edgeBefore = decoOf[ok].hbBorder.top.color[1]
+	hover(ok, true)
+	eq(decoOf[ok].hbBorder.top.color[1], (HB.Style.Color("accent")), "accent edge on hover")
+	hover(ok, false)
+	eq(decoOf[ok].hbBorder.top.color[1], edgeBefore, "back on leave")
+	local close = f.CloseButton
+	eq(close.states.normal.alpha + close.states.pushed.alpha + close.states.highlight.alpha + close.states.disabled.alpha, 0,
+		"the red close art faded")
+	eq(decoOf[close]:IsShown(), true, "our close button")
+	WS.Remove(f)
+	eq(ok.Left.alpha + ok.highlight.alpha, 2, "button put back")
+	eq(decoOf[ok]:IsShown(), false, "ours hidden")
+	eq(close.states.normal.alpha, 1, "close put back")
+	hover(ok, true)
+	eq(decoOf[ok].hbBorder.top.color[1], edgeBefore, "no hover paint while off")
+	eq(newKeys(f), "", "nothing written on the window")
+end)
+
+test("a button missing a piece keeps the game's look; the window and the others are skinned", function()
+	login({})
+	local f, spec = withControls()
+	f.Panel.OkButton.Middle = nil
+	eq(WS.Apply(f, spec), true, "window skinned")
+	eq(f.Panel.OkButton.Left.alpha, 1, "that button whole")
+	eq(TestWindowAcceptButton.Left.alpha, 0, "the other skinned")
+	eq(f.CloseButton.states.normal.alpha, 0, "close skinned")
+end)
+
+test("a control that turns protected: the window waits for the end of combat, the latest ask winning", function()
+	login({})
+	local f, spec = withControls()
+	WS.Apply(f, spec)
+	local ok = f.Panel.OkButton
+	ok.IsProtected = function() return true end
+	W.combat = true
+	WS.Remove(f)
+	eq(ok.Left.alpha, 0, "in combat: not put back")
+	eq(f.NineSlice.alpha, 0, "nor the window")
+	hover(ok, true)
+	eq(decoOf[ok].hbBorder.top.color[1] ~= (HB.Style.Color("accent")), true, "no hover paint on a protected control in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(ok.Left.alpha, 1, "put back when combat ends")
+	eq(f.NineSlice.alpha, 1, "the window too")
+	WS.Apply(f, spec)
+	W.combat = true
+	WS.Remove(f)
+	WS.Apply(f, spec)   -- off then on in the same fight
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(ok.Left.alpha, 0, "ends skinned")
+	TestWindowAcceptButton = nil
+end)
+
+test("a control refused halfway is finished on the next paint: one hook per script, a whole X", function()
+	login({})
+	local f, spec = withControls()
+	local ok = f.Panel.OkButton
+	local hook = ok.HookScript
+	ok.HookScript = function(self, script, fn)
+		if script == "OnLeave" and not self.refusedOnce then self.refusedOnce = true error("no") end
+		return hook(self, script, fn)
+	end
+	WS.Apply(f, spec)
+	eq(ok.Left.alpha, 1, "refused: the game's look")
+	WS.Apply(f, spec)
+	eq(ok.Left.alpha, 0, "skinned on the retry")
+	eq(#ok.hooks.OnEnter, 1, "one enter hook")
+	eq(#ok.hooks.OnLeave, 1, "one leave hook")
+
+	local g, spec2 = withControls()
+	local close = g.CloseButton
+	local rotations, lines = 0, {}
+	local create = CreateFrame
+	CreateFrame = function(kind, name, parent, ...)
+		local d = create(kind, name, parent, ...)
+		if parent == close then
+			local make = d.CreateTexture
+			d.CreateTexture = function(self, ...)
+				local t = make(self, ...)
+				lines[#lines + 1] = t
+				t.SetRotation = function(line, r)
+					rotations = rotations + 1
+					if rotations == 2 then error("no") end
+					line.rotation = r
+				end
+				return t
+			end
+		end
+		return d
+	end
+	WS.Apply(g, spec2)
+	eq(close.states.normal.alpha, 1, "the second stroke refused: the game's close art")
+	WS.Apply(g, spec2)
+	CreateFrame = create
+	eq(close.states.normal.alpha, 0, "skinned on the retry")
+	local turned = 0
+	for _, t in ipairs(lines) do if t.rotation then turned = turned + 1 end end
+	eq(turned, 2, "both strokes turned")
+	TestWindowAcceptButton = nil
+end)
+
 -- the window turns secret and is shown: everything goes back to the game's look
 local function turnSecret(f)
 	f.HasAnySecretAspect = function() return true end

@@ -8,7 +8,9 @@ local HB = HaploBox
 local WS = {}
 HB.WindowSkin = WS
 
-local skins = setmetatable({}, { __mode = "k" })   -- frame -> { spec, deco, faded = { region = alpha }, title, font, hooked, on }
+-- frame -> { spec, deco, faded = { region = alpha }, title, font, hooked, on,
+--   controls = { control -> { kind, deco, faded, hooks = { script = true }, on, lines, x = lines once both are set } } }
+local skins = setmetatable({}, { __mode = "k" })
 
 -- "Inset.NineSlice" read key by key; nil when any step is missing
 local function find(frame, path)
@@ -30,13 +32,44 @@ local function alphaOf(region)
 	return HB.Readable(HB.Call(region.GetAlpha, region), "number")
 end
 
+-- a control a spec names: a key path from the window, else a global frame name
+local function control(frame, path)
+	return find(frame, path) or HB.ReadField(_G, path, "table")
+end
+
+-- the controls a spec names that are there: { { control, kind } }
+local function controlsOf(frame, spec)
+	local out = {}
+	for _, path in ipairs(spec.buttons or {}) do
+		local c = control(frame, path)
+		if c then out[#out + 1] = { c, "button" } end
+	end
+	local close = spec.close and control(frame, spec.close)
+	if close then out[#out + 1] = { close, "close" } end
+	return out
+end
+
+local function unfade(faded)
+	for region, a in pairs(faded) do
+		if alphaOf(region) == 0 then pcall(region.SetAlpha, region, a) end
+	end
+end
+
+local function restoreControl(c)
+	unfade(c.faded)
+	c.faded = {}
+	if c.deco then pcall(c.deco.Hide, c.deco) end
+	c.on = false
+end
+
 -- Puts back only what still shows our change: art or a title the game set anew since
 -- keeps the game's new value.
 local function restore(own)
-	for region, a in pairs(own.faded) do
-		if alphaOf(region) == 0 then pcall(region.SetAlpha, region, a) end
-	end
+	unfade(own.faded)
 	own.faded = {}
+	for _, c in pairs(own.controls) do
+		if c.on then restoreControl(c) end
+	end
 	if own.deco then pcall(own.deco.Hide, own.deco) end
 	local title, font = own.title, own.font
 	if font then
@@ -47,24 +80,44 @@ local function restore(own)
 end
 
 -- fades every region of art; false (and every one put back) when one refuses
-local function fade(own, art)
+-- fades every region of art into faded; false (and every one put back) when one refuses
+local function fadeInto(faded, art)
 	for region, a in pairs(art) do
 		if not pcall(region.SetAlpha, region, 0) then
-			restore(own)
+			unfade(faded)
+			for r in pairs(faded) do faded[r] = nil end
 			return false
 		end
-		own.faded[region] = a
+		faded[region] = a
 	end
 	return true
 end
 
+local function fade(own, art)
+	if fadeInto(own.faded, art) then return true end
+	restore(own)
+	return false
+end
+
 local onShow
 
--- While combat lasts, a window that says it is protected, or will not say, is not touched:
--- our decoration on it or its art faded then would be refused or taint its secure code.
-local function locked(frame)
+local function protected(f)
+	return HB.Readable(HB.Call(f.IsProtected, f), "boolean") ~= false
+end
+
+-- While combat lasts, a window that says it is protected, or will not say, is not touched,
+-- nor one with such a control (one its spec names or one already skinned): our decoration
+-- on it or its art faded or put back then would be refused or taint its secure code.
+local function locked(frame, own)
 	if not InCombatLockdown() then return false end
-	return HB.Readable(HB.Call(frame.IsProtected, frame), "boolean") ~= false
+	if protected(frame) then return true end
+	for c in pairs(own.controls) do
+		if protected(c) then return true end
+	end
+	for _, entry in ipairs(controlsOf(frame, own.spec)) do
+		if protected(entry[1]) then return true end
+	end
+	return false
 end
 
 -- may this spec paint now: its owner's spec.allowed (a group switched off, another skin
@@ -72,11 +125,104 @@ end
 local function mayPaint(frame, own, retry)
 	local allowed = own.spec.allowed
 	if allowed and not allowed() then return false end
-	if locked(frame) then
+	if locked(frame, own) then
 		HB.AfterCombat(frame, retry)
 		return false
 	end
 	return true
+end
+
+-- the edge (and the close button's X) of a skinned control: accent while the mouse is on it
+local function edge(c, hot)
+	local token = hot and "accent" or "unknown"
+	local b = c.deco and c.deco.hbBorder
+	if b then
+		for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetColorTexture(HB.Style.Color(token)) end
+	end
+	for _, line in ipairs(c.x or {}) do line:SetColorTexture(HB.Style.Color(hot and "accent" or "text")) end
+end
+
+-- blizzard: window-look
+-- the game's art of a control: a panel button's three pieces (all required) and its
+-- highlight; a close button's normal texture (required) and its other states
+local function controlArt(ctl, kind)
+	local art = {}
+	local function add(region, required)
+		local a = type(region) == "table" and alphaOf(region)
+		if a then art[region] = a elseif required then return false end
+		return true
+	end
+	if kind == "button" then
+		for _, key in ipairs({ "Left", "Middle", "Right" }) do
+			if not add(HB.ReadField(ctl, key, "table"), true) then return nil end
+		end
+		add(HB.Call(ctl.GetHighlightTexture, ctl))
+	else
+		if not add(HB.Call(ctl.GetNormalTexture, ctl), true) then return nil end
+		for _, get in ipairs({ "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+			add(HB.Call(ctl[get], ctl))
+		end
+	end
+	return art
+end
+
+-- blizzard: window-look
+-- One control in our look, all or nothing on its own: anything missing or refused leaves
+-- it in the game's look (the window stays skinned).
+local function paintControl(own, ctl, kind)
+	local c = own.controls[ctl]
+	if not c then
+		c = { kind = kind, faded = {} }
+		own.controls[ctl] = c
+	end
+	local art = controlArt(ctl, kind)
+	if not art or not WS.AnchorSafe(ctl) then return end
+	c.hooks = c.hooks or {}
+	for script, hot in pairs({ OnEnter = true, OnLeave = false }) do
+		if not c.hooks[script] then
+			local function hover(self)
+				if c.on and not (InCombatLockdown() and protected(self)) then edge(c, hot) end
+			end
+			if not pcall(ctl.HookScript, ctl, script, hover) then return end
+			c.hooks[script] = true
+		end
+	end
+	if not c.deco then
+		local ok, deco = pcall(CreateFrame, "Frame", nil, ctl)
+		if not ok or type(deco) ~= "table" or not pcall(deco.Hide, deco) then return end
+		c.deco = deco
+	end
+	local deco = c.deco
+	local placed = pcall(function()
+		deco:SetAllPoints(ctl)
+		deco:SetFrameLevel(math.max(0, (ctl:GetFrameLevel() or 1) - 1))
+		HB.Style.Border(deco, "footer", "unknown", nil, function() return WS.AnchorSafe(ctl) end)
+		if kind == "close" then
+			c.lines = c.lines or {}
+			for i, turn in ipairs({ math.pi / 4, -math.pi / 4 }) do
+				c.lines[i] = c.lines[i] or HB.Style.Unsnapped(deco:CreateTexture(nil, "ARTWORK"))
+				c.lines[i]:SetPoint("CENTER")
+				c.lines[i]:SetRotation(turn)
+			end
+			c.x = c.lines
+			local w = (ctl:GetWidth() or 24) * 0.6
+			for _, line in ipairs(c.x) do line:SetSize(w, HB.Style.Thick(deco, 2)) end
+		end
+		edge(c, false)
+	end)
+	if not placed then
+		pcall(deco.Hide, deco)
+		return
+	end
+	if not fadeInto(c.faded, art) then
+		pcall(deco.Hide, deco)
+		return
+	end
+	if not pcall(deco.Show, deco) then
+		restoreControl(c)
+		return
+	end
+	c.on = true
 end
 
 -- Reads everything again (the game may have replaced its art or made the window secret
@@ -132,6 +278,7 @@ local function paint(frame, own)
 			if called and done then own.title, own.font = title, { path, size, flags, ours = ours } end
 		end
 	end
+	for _, entry in ipairs(controlsOf(frame, spec)) do paintControl(own, entry[1], entry[2]) end
 	return true
 end
 
@@ -147,6 +294,9 @@ end
 -- spec.art: the game's art to fade, every one required (dotted keys: "Inset.Bg")
 -- spec.extra: art faded when it is there
 -- spec.title: the title font string, in our font when there and readable
+-- spec.buttons: the window's panel buttons (UIPanelButtonTemplate), each a key path from
+-- the window or a global frame name; spec.close: its close button (UIPanelCloseButton).
+-- Each control is skinned or left whole on its own, and put back with the window.
 -- spec.allowed: asked before anything is painted, now, on a repaint or after combat;
 -- false leaves the window as it is
 -- Returns true when the window is in our look. Again on a skinned window: everything
@@ -156,7 +306,7 @@ function WS.Apply(frame, spec)
 	if type(frame) ~= "table" then return false end
 	local own = skins[frame]
 	if not own then
-		own = { faded = {} }
+		own = { faded = {}, controls = {} }
 		skins[frame] = own
 	end
 	own.spec = spec
@@ -172,7 +322,7 @@ end
 function WS.Remove(frame)
 	local own = type(frame) == "table" and skins[frame]
 	if not own then return end
-	if locked(frame) then
+	if locked(frame, own) then
 		HB.AfterCombat(frame, function() WS.Remove(frame) end)
 		return
 	end

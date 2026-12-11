@@ -159,7 +159,7 @@ Rollback: every group is its own switch; switching it off gives the game's look 
 | [ ] | 02 | `docs/plans/windowlook/02-template-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/windowlook/03-load-on-demand-windows.md` | TODO | agent: 2; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/windowlook/04-spec-variants.md` | TODO | agent: 2; product-owner: 1 | yes |
-| [ ] | 05 | `docs/plans/windowlook/05-controls.md` | TODO | agent: 3; product-owner: 1 | yes |
+| [ ] | 05 | `docs/plans/windowlook/05-controls.md` | IN PROGRESS: buttons and close button (05.1 half) | agent: 3; product-owner: 1 | yes |
 | [ ] | 06 | `docs/plans/windowlook/06-custom-art-windows.md` | TODO | agent: 1; product-owner: 1 | yes |
 
 ---

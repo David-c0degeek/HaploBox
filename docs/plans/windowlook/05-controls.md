@@ -19,3 +19,4 @@ Seeds (research §2.4): tabs follow selection through hooksecurefunc on the wind
 
 ## Progress log
 One line per slice: date, slice number (per subject, from 1), box IDs, what shipped, how verified, checkpoint commit/push.
+- 2026-12-11, 1, 05.1 (buttons half; tabs open): WindowSkin spec.buttons (UIPanelButtonTemplate, a key path or a global name) and spec.close (UIPanelCloseButton): each faded and given our flat button (border, accent edge on hover; the close button a thin X of two rotated lines), each all or nothing on its own, put back with the window; a protected control (named or already skinned) holds the whole window in combat under its one after-combat key. The quest group names its buttons and close buttons. Tests: test_window_skin +3, test_window_look +1; mutation: without the control guard the combat test fails. Contract window-look lists the quest dialog buttons. 1690/1690, lint 0.

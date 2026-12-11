@@ -25,12 +25,18 @@
    ]
   },
   "window-look": {
-   "why": "Game windows are skinned in place, looked up by their global names; a load-on-demand window's addon is asked whether it has loaded, never loaded by us.",
+   "why": "Game windows are skinned in place, looked up by their global names, with the buttons the quest dialog names globally; a load-on-demand window's addon is asked whether it has loaded, never loaded by us.",
    "symbols": [
     "QuestFrame",
     "GossipFrame",
     "QuestLogPopupDetailFrame",
-    "LegacySystemFrame"
+    "LegacySystemFrame",
+      "QuestFrameAcceptButton",
+      "QuestFrameDeclineButton",
+      "QuestFrameCompleteQuestButton",
+      "QuestFrameGoodbyeButton",
+      "QuestFrameCompleteButton",
+      "QuestFrameGreetingGoodbyeButton"
    ]
   },
   "edit-mode-exit": {

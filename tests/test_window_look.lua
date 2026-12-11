@@ -70,6 +70,24 @@ CreateFrame = function(kind, name, parent, ...)
 	return f
 end
 
+test("the quest dialog's buttons and close button go with the group", function()
+	local accept = CreateFrame("Button")
+	for _, k in ipairs({ "Left", "Middle", "Right" }) do accept[k] = region() end
+	accept.HasAnySecretAspect = function() return false end
+	QuestFrameAcceptButton = accept
+	local close = plain(CreateFrame("Button"))
+	local normal = region()
+	close.GetNormalTexture = function() return normal end
+	QuestFrame.CloseButton = close
+	on()
+	eq(accept.Middle.alpha, 0, "accept in our look")
+	eq(normal.alpha, 0, "close in our look")
+	HB.SetOption("windowLookQuest", false)
+	eq(accept.Middle.alpha, 1, "accept back")
+	eq(normal.alpha, 1, "close back")
+	QuestFrameAcceptButton, QuestFrame.CloseButton = nil, nil
+end)
+
 test("switched off (the default): every window keeps the game's look", function()
 	login({})
 	eq(HB.GetModule("windowlook").enabled, false, "off")

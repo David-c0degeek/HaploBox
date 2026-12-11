@@ -5,19 +5,27 @@
 -- the world map is part of the map window, not skinned here.
 local HB = HaploBox
 
--- the game's art per window template (WindowSkin specs)
-local PANEL = { art = { "NineSlice", "Bg", "TopTileStreaks" }, extra = { "Inset.NineSlice", "Inset.Bg" },
-	title = "TitleContainer.TitleText" }
+-- the game's art per window template (WindowSkin specs), with the window's buttons and
+-- close button
+local PANEL_ART = { "NineSlice", "Bg", "TopTileStreaks" }
+local INSET = { "Inset.NineSlice", "Inset.Bg" }
+local TITLE = "TitleContainer.TitleText"
+-- blizzard: window-look
+local QUEST = { art = PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton", buttons = {
+	"QuestFrameAcceptButton", "QuestFrameDeclineButton", "QuestFrameCompleteQuestButton",
+	"QuestFrameGoodbyeButton", "QuestFrameCompleteButton", "QuestFrameGreetingGoodbyeButton" } }
+local GOSSIP = { art = PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton",
+	buttons = { "GreetingPanel.GoodbyeButton" } }
 -- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate), kept
-local QUEST_POPUP = { art = { "NineSlice", "TopTileStreaks" }, extra = { "Inset.NineSlice", "Inset.Bg" },
-	title = "TitleContainer.TitleText" }
-local LEGACY = { art = { "NineSlice", "Bg", "TopTileStreaks" }, title = "TitleContainer.TitleText" }
+local QUEST_POPUP = { art = { "NineSlice", "TopTileStreaks" }, extra = INSET, title = TITLE, close = "CloseButton",
+	buttons = { "AbandonButton", "TrackButton", "ShareButton" } }
+local LEGACY = { art = PANEL_ART, title = TITLE, close = "CloseButton" }
 
 -- group -> its switch and its windows (frame name -> spec, and addon when load-on-demand)
 -- blizzard: window-look
 local GROUPS = {
 	quest = { setting = "windowLookQuest", windows = {
-		QuestFrame = { spec = PANEL }, GossipFrame = { spec = PANEL }, QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
+		QuestFrame = { spec = QUEST }, GossipFrame = { spec = GOSSIP }, QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
 	} },
 }
@@ -46,8 +54,7 @@ local function skin(groupName, frameName, def)
 	if type(frame) ~= "table" then return end
 	local spec = specs[frameName]
 	if not spec then
-		spec = { art = def.spec.art, extra = def.spec.extra, title = def.spec.title,
-			allowed = function() return allowed(groupName) end }
+		spec = setmetatable({ allowed = function() return allowed(groupName) end }, { __index = def.spec })
 		specs[frameName] = spec
 	end
 	HB.WindowSkin.Apply(frame, spec)
