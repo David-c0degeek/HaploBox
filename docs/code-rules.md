@@ -147,6 +147,11 @@ type camelot and family mainline, and what their XML includes).
   `hooksecurefunc` on a game function lists it under `called`. A method is matched by its
   name on any receiver, so `called` shows that a call site exists, not that it reaches our
   frame.
+- The patch check pins every widget method our code calls, on any receiver: `x:M()`, `x.M`
+  read as a value, or a string of the name passed for a call. Its key is `method M`, apart from
+  a global function `M`, and its pin holds every documented class's variant, so a patch that
+  changes or drops one is reported. A contract lists a widget method (as `method M`) only to
+  explain why it is needed.
   A tag alone on its line covers the next statement and every block it opens (a whole
   function, a table, a loop); at the end of a line, that line. In XML: `<!-- blizzard: <id> -->`.
 - What is a touch point (`python tests/run.py` fails on an untagged one, on a tag that

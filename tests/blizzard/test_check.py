@@ -277,7 +277,77 @@ def patch_day():
         shutil.rmtree(tmp)
 
 
-TESTS = [defs_and_tokens, touch_rules, coverage_problems, patch_day]
+def widget_methods():
+    """Widget methods our code calls (x:M(), x.M as a value, a string of the name) are pinned as
+    "method M" with every documented class; a method the docs drop is MISSING and kept on --update."""
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    saved = (check.CONTRACTS, check.PINS, check.PINNED, check.NAMES, check.addon_files, check.read_globals)
+    ours = tmp / "Ours.lua"
+    ours.write_text(lua('''
+        local b = CreateFrame("Button")
+        b:HasFake()
+        local value = b.ReadFake
+        local by = "StringFake"
+        HB.Call(b[by], b)
+        '''), encoding="utf-8")
+    check.addon_files = lambda: [ours]
+    check.read_globals = lambda: []
+    out = []
+    check.print = lambda *a: out.append(" ".join(str(x) for x in a))
+
+    def docs(widget, other):
+        (api / "FakeWidgetAPIDocumentation.lua").write_text(lua('''
+            APIDocumentation:AddDocumentationTable({ Name = "FakeWidgetAPI", Type = "ScriptObject", Functions = {
+            %s } })
+            APIDocumentation:AddDocumentationTable({ Name = "FakeOtherAPI", Type = "ScriptObject", Functions = {
+            %s } })
+            APIDocumentation:AddDocumentationTable({ Name = "FakeGlobals", Type = "System", Functions = {
+                { Name = "HasFake", Type = "Function", Arguments = { { Name = "unit", Type = "string" } } },
+            } })
+            ''' % (widget, other)), encoding="utf-8")
+
+    try:
+        ui = tmp / "ui"
+        toc_and_xml(ui)
+        api = ui / "Interface" / "AddOns" / "Blizzard_APIDocumentationGenerated"
+        api.mkdir()
+        (ui / "version.txt").write_text("1.0.0.1\n", encoding="utf-8")
+        check.CONTRACTS, check.PINS, check.PINNED, check.NAMES = (tmp / "contracts.json", tmp / "pins.json",
+                                                                  tmp / "pinned.txt", tmp / "names.txt")
+        check.CONTRACTS.write_text(json.dumps({"contracts": {}}), encoding="utf-8")
+        every = ('{ Name = "HasFake", Type = "Function" }, { Name = "ReadFake", Type = "Function" }, '
+                 '{ Name = "StringFake", Type = "Function" }, { Name = "NeverFake", Type = "Function" },')
+        docs(every, '{ Name = "HasFake", Type = "Function", Arguments = { { Name = "x", Type = "number" } } },')
+        src = check.Source(ui)
+        assert "HasFake" in src.api and "method HasFake" in src.api, "global and method kept apart"
+        assert src.api["method HasFake"].startswith("FakeOtherAPI: ") and "\nFakeWidgetAPI: " in src.api["method HasFake"]
+        assert check.patch_check(ui, update=True) == 0, "\n".join(out)
+        pins = json.loads(check.PINS.read_text(encoding="utf-8"))["symbols"]
+        assert {"method HasFake", "method ReadFake", "method StringFake"} <= set(pins), sorted(pins)
+        assert "method NeverFake" not in pins and "HasFake" not in pins, sorted(pins)
+        # a class drops its variant: the method's pin changes
+        docs(every, "")
+        (ui / "version.txt").write_text("1.0.0.2\n", encoding="utf-8")
+        out.clear()
+        assert check.patch_check(ui, update=False) == 1
+        assert "CHANGED method HasFake" in "\n".join(out), out
+        # the string-only method and a called one leave the docs: reported, and kept by --update
+        docs('{ Name = "ReadFake", Type = "Function" },', "")
+        out.clear()
+        assert check.patch_check(ui, update=False) == 1
+        text = "\n".join(out)
+        assert "MISSING method StringFake: not defined by the new source\n  ours: Ours.lua:4" in text, text
+        assert "MISSING method HasFake: not defined by the new source\n  ours: Ours.lua:2" in text, text
+        assert check.patch_check(ui, update=True) == 1
+        pins = json.loads(check.PINS.read_text(encoding="utf-8"))["symbols"]
+        assert {"method HasFake", "method StringFake"} <= set(pins), sorted(pins)
+    finally:
+        check.CONTRACTS, check.PINS, check.PINNED, check.NAMES, check.addon_files, check.read_globals = saved
+        del check.print
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+TESTS = [defs_and_tokens, touch_rules, coverage_problems, patch_day, widget_methods]
 
 
 def main():

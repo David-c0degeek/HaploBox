@@ -108,10 +108,6 @@
       "SquareIconButtonTemplate",
       "IconButtonTemplate",
       "FriendsFrameBattlenetFrame",
-      "HasFocus",
-      "GetChecked",
-      "IsMouseOver",
-      "SetRotation",
       "MacroFrame",
       "MacroEditButton",
       "MacroCancelButton",
@@ -222,7 +218,6 @@
       "TransmogSearchBoxTemplate",
       "SearchBoxNineSliceTemplate",
       "SharedButtonTemplate",
-      "GetScale",
       "RaidParentFrame",
       "ChannelFrame",
       "CommunitiesFrame",
@@ -422,9 +417,9 @@
   "map-buttons": {
    "why": "Other addons' minimap buttons are laid out again whenever they move, show or hide: the widget methods are hooked on each button.",
    "symbols": [
-    "SetPoint",
-    "Show",
-    "Hide"
+    "method SetPoint",
+    "method Show",
+    "method Hide"
    ]
   },
   "game-rules": {

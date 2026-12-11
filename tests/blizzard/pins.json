@@ -1260,12 +1260,6 @@
    ],
    "hash": "bc2ad494d4f1"
   },
-  "Clear": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "05a9ffc96383"
-  },
   "ClearCursor": {
    "files": [
     "API documentation"
@@ -1277,12 +1271,6 @@
     "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
    ],
    "hash": "c53774c24fc9"
-  },
-  "Click": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "78964254c15b"
   },
   "ClickBindingFrame": {
    "files": [
@@ -1489,12 +1477,6 @@
    ],
    "hash": "8467727e8a17"
   },
-  "Disable": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "6344f41e4a20"
-  },
   "DressUpFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml"
@@ -1554,12 +1536,6 @@
     "Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua"
    ],
    "hash": "f8d4c681340b"
-  },
-  "Enable": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "261ea190dbbe"
   },
   "Enum.AddOnRestrictionState": {
    "files": [
@@ -1849,18 +1825,6 @@
    ],
    "hash": "313f70fadd5a"
   },
-  "GetChecked": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "fc885fcc81b6"
-  },
-  "GetCheckedTexture": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "8875ef93f9c9"
-  },
   "GetComboPoints": {
    "files": [
     "API documentation"
@@ -1883,31 +1847,13 @@
    "files": [
     "API documentation"
    ],
-   "hash": "21370aedd4dc"
-  },
-  "GetDisabledTexture": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "bfa9b8078ea1"
-  },
-  "GetDrawLayer": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "131a04bfb2c3"
+   "hash": "30bd0e457c01"
   },
   "GetFramerate": {
    "files": [
     "API documentation"
    ],
    "hash": "828a0337d47e"
-  },
-  "GetHighlightTexture": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "d4f1bb00809e"
   },
   "GetInstanceInfo": {
    "files": [
@@ -1931,7 +1877,7 @@
    "files": [
     "API documentation"
    ],
-   "hash": "2f8bed4f29e6"
+   "hash": "7db8df22a335"
   },
   "GetMaxPlayerLevel": {
    "files": [
@@ -1963,35 +1909,17 @@
    ],
    "hash": "e9df688de9a6"
   },
-  "GetName": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "b2f433e26c27"
-  },
   "GetNetStats": {
    "files": [
     "API documentation"
    ],
    "hash": "2f120ca7f849"
   },
-  "GetNormalTexture": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "67e55dbc1419"
-  },
   "GetNormalizedRealmName": {
    "files": [
     "API documentation"
    ],
    "hash": "f179e3f8c3a2"
-  },
-  "GetObjectType": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "60b2051d65e8"
   },
   "GetPhysicalScreenSize": {
    "files": [
@@ -2004,12 +1932,6 @@
     "API documentation"
    ],
    "hash": "b5556b670e3e"
-  },
-  "GetPushedTexture": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "c08d296b60d2"
   },
   "GetQuestDifficultyColor": {
    "files": [
@@ -2028,18 +1950,6 @@
     "API documentation"
    ],
    "hash": "b64b08e0055e"
-  },
-  "GetRegions": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "94b8da1582dc"
-  },
-  "GetScale": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "875cf2bbcbda"
   },
   "GetServerTime": {
    "files": [
@@ -2113,12 +2023,6 @@
    ],
    "hash": "07e6fd16c319"
   },
-  "HasFocus": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "491803cd7901"
-  },
   "HasNoReleaseAura": {
    "files": [
     "API documentation"
@@ -2136,12 +2040,6 @@
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "50e3a383c83c"
-  },
-  "Hide": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "02d34f6868df"
   },
   "HideUIPanel": {
    "files": [
@@ -2262,12 +2160,6 @@
     "API documentation"
    ],
    "hash": "374babcd4816"
-  },
-  "IsMouseOver": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "84cc374f1ef3"
   },
   "IsOutOfBounds": {
    "files": [
@@ -3220,12 +3112,6 @@
    ],
    "hash": "2ce3541bd0d1"
   },
-  "Reset": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "11fd3729f9cd"
-  },
   "RetrieveCorpse": {
    "files": [
     "API documentation"
@@ -3370,18 +3256,6 @@
    ],
    "hash": "2786bc7f6baa"
   },
-  "SetEnabled": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "e0444a311620"
-  },
-  "SetFormattedText": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "c22ad2eac25e"
-  },
   "SetItemButtonCount": {
    "files": [
     "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
@@ -3400,18 +3274,6 @@
    ],
    "hash": "7b0f33706502"
   },
-  "SetParent": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "ff28f27dcc29"
-  },
-  "SetPoint": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "60dd3e92ec81"
-  },
   "SetPortraitTexture": {
    "files": [
     "API documentation"
@@ -3423,24 +3285,6 @@
     "Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.lua"
    ],
    "hash": "e370d474759e"
-  },
-  "SetRotation": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "46bcdf1edde6"
-  },
-  "SetScale": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "41830897aefe"
-  },
-  "SetText": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "65838ec13f39"
   },
   "Settings": {
    "files": [
@@ -3483,12 +3327,6 @@
     "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml"
    ],
    "hash": "ef0390adf221"
-  },
-  "Show": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "55550f7d1f2f"
   },
   "ShowUIPanel": {
    "files": [
@@ -5117,6 +4955,906 @@
     "API documentation"
    ],
    "hash": "d66933d8e62e"
+  },
+  "method AddMessage": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5661df91538d"
+  },
+  "method AddPoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9da08abab755"
+  },
+  "method Assign": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "73e5716aab9f"
+  },
+  "method Clear": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7189b8bddbae"
+  },
+  "method ClearAllPoints": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "48bee3a8721e"
+  },
+  "method ClearFocus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "29a850a56197"
+  },
+  "method ClearPoints": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3aaa8f09735c"
+  },
+  "method CopyFontObject": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f33bbf5cb4b7"
+  },
+  "method CreateFontString": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f2d1fcb7cd3c"
+  },
+  "method CreateTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "01751273b537"
+  },
+  "method Disable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "098840e23641"
+  },
+  "method Enable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "92c0bef5147a"
+  },
+  "method EnableKeyboard": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7597b70d6f92"
+  },
+  "method EnableMouse": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "70ef568e3460"
+  },
+  "method EnableMouseWheel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "623d534e2566"
+  },
+  "method GetAlpha": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d1bfcf48d334"
+  },
+  "method GetAltArrowKeyMode": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9afc8680db4e"
+  },
+  "method GetAttribute": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "23db74fe268a"
+  },
+  "method GetBottom": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b2e76b5b4c95"
+  },
+  "method GetCenter": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cbc108275906"
+  },
+  "method GetChecked": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3195568dc731"
+  },
+  "method GetCheckedTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "03702501b628"
+  },
+  "method GetChildren": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "18eb4cff725d"
+  },
+  "method GetDisabledTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "25621f914542"
+  },
+  "method GetDrawLayer": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f05e7334e80c"
+  },
+  "method GetEffectiveScale": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9e70e36ef816"
+  },
+  "method GetFading": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c77e40179248"
+  },
+  "method GetFont": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8edb3652da93"
+  },
+  "method GetFontObject": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "250f5908c1c0"
+  },
+  "method GetFrameLevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "55864ef9bae2"
+  },
+  "method GetFrameStrata": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cc48bb1b5a41"
+  },
+  "method GetHeight": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "204bf36f34b1"
+  },
+  "method GetHighlightTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4fc20855487c"
+  },
+  "method GetID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6c0ef2d91ef9"
+  },
+  "method GetLeft": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4b8bef23c03f"
+  },
+  "method GetMapID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fb833caebbef"
+  },
+  "method GetName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6196b7ae572a"
+  },
+  "method GetNormalTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e8b73dea600c"
+  },
+  "method GetObjectType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5beb85f0a122"
+  },
+  "method GetParent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a05239031fd5"
+  },
+  "method GetPushedTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0b602f9febb7"
+  },
+  "method GetRegions": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6b784ecc79c4"
+  },
+  "method GetRight": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "80477b7d275a"
+  },
+  "method GetScale": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c0363d3ec17b"
+  },
+  "method GetScript": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5df1c74c0e4f"
+  },
+  "method GetStatusBarTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "72e863205226"
+  },
+  "method GetStringHeight": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "41ad0ee68051"
+  },
+  "method GetStringWidth": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "63cc0b6f7787"
+  },
+  "method GetText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e457b9dfe158"
+  },
+  "method GetTop": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8e8ab634261f"
+  },
+  "method GetUnboundedStringWidth": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "04f6bc46a526"
+  },
+  "method GetVerticalScroll": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6c78dd56d7aa"
+  },
+  "method GetVerticalScrollRange": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0411a53abc37"
+  },
+  "method GetWidth": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "352cf41fc52b"
+  },
+  "method GetZoom": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "be65dda22206"
+  },
+  "method HasAnySecretAspect": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "832a24020b51"
+  },
+  "method HasFocus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ca5dedd5639a"
+  },
+  "method Hide": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "038c77b95aed"
+  },
+  "method HighlightText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2a1253b98bfc"
+  },
+  "method HookScript": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f5ebb7fe3b67"
+  },
+  "method IsActive": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b5e2c4a1b79a"
+  },
+  "method IsEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c66fe8480e74"
+  },
+  "method IsForbidden": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c767f749ff9b"
+  },
+  "method IsMouseEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5ccf3501a80f"
+  },
+  "method IsMouseOver": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0106c4420c85"
+  },
+  "method IsMouseWheelEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "95d81e257cae"
+  },
+  "method IsProtected": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "49ec08f2eb19"
+  },
+  "method IsShown": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5790739b0b62"
+  },
+  "method IsVisible": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f30562fc0257"
+  },
+  "method RegisterEvent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "00e773f79d28"
+  },
+  "method RegisterForClicks": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f4e842175d71"
+  },
+  "method RegisterForDrag": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "974ed8b8dc19"
+  },
+  "method Reset": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "88f73fc493b3"
+  },
+  "method SetAllPoints": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c631620811fd"
+  },
+  "method SetAlpha": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dc100b61fb23"
+  },
+  "method SetAlphaFromBoolean": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "84c7aaa2c1b9"
+  },
+  "method SetAltArrowKeyMode": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b678d642cd6a"
+  },
+  "method SetAtlas": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ecb3a1c641c6"
+  },
+  "method SetAttribute": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "172aae6b4d71"
+  },
+  "method SetAutoFocus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9a9cc2432ce8"
+  },
+  "method SetBlendMode": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3b7f29ad8cdc"
+  },
+  "method SetChecked": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "737821d459f7"
+  },
+  "method SetClampedToScreen": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "835df1ebe056"
+  },
+  "method SetColorTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e87caab42652"
+  },
+  "method SetCooldownFromDurationObject": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0fe386c0db18"
+  },
+  "method SetCursorPosition": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "194356567141"
+  },
+  "method SetDesaturated": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c6e5424cab1d"
+  },
+  "method SetDrawEdge": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "569ec9c4910c"
+  },
+  "method SetDrawLayer": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e34577aa42b8"
+  },
+  "method SetEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0879d43b0471"
+  },
+  "method SetFading": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "baff8992780b"
+  },
+  "method SetFocus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7cffa8b51614"
+  },
+  "method SetFont": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "577ac1d354d4"
+  },
+  "method SetFontObject": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d81384fec255"
+  },
+  "method SetFormattedText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7a2bfd5105a8"
+  },
+  "method SetFrameLevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "705fd905c0e7"
+  },
+  "method SetFrameStrata": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5e2ab6330716"
+  },
+  "method SetHeight": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1af4171c7177"
+  },
+  "method SetHideCountdownNumbers": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4c68b42fa43b"
+  },
+  "method SetHighlightTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bead51d35166"
+  },
+  "method SetID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7aa48f923b06"
+  },
+  "method SetJustifyH": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f32e4e99ef9e"
+  },
+  "method SetMaskTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f57a8bfaedc3"
+  },
+  "method SetMinMaxValues": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a0bf02fc3008"
+  },
+  "method SetMotionScriptsWhileDisabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3c8eecb80590"
+  },
+  "method SetMovable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "552c4254b414"
+  },
+  "method SetMultiLine": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c30c4f6a1da7"
+  },
+  "method SetNormalTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2d4e2d8a512a"
+  },
+  "method SetObeyStepOnDrag": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9ea7a9d0108b"
+  },
+  "method SetOrientation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "99e4d6c7390a"
+  },
+  "method SetParent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d36cabd18ae2"
+  },
+  "method SetPoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "95272eedad30"
+  },
+  "method SetPortraitZoom": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ef51791b427e"
+  },
+  "method SetPosition": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f9ca16030295"
+  },
+  "method SetPropagateKeyboardInput": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c574f4435b10"
+  },
+  "method SetRotation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b28b130c922e"
+  },
+  "method SetScale": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4e9540f3a0a3"
+  },
+  "method SetScript": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ce8a7e002498"
+  },
+  "method SetScrollChild": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b6dfeb2fde68"
+  },
+  "method SetShadowColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e1332007e78b"
+  },
+  "method SetShadowOffset": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cab423c1233d"
+  },
+  "method SetShown": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2388996f0c83"
+  },
+  "method SetSize": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "793520ad5b43"
+  },
+  "method SetSnapToPixelGrid": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b26ad1fda27f"
+  },
+  "method SetStatusBarColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7ec82a63b93f"
+  },
+  "method SetStatusBarTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8667dd182313"
+  },
+  "method SetSwipeColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c3b210d47227"
+  },
+  "method SetTexCoord": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "28c5afb47c9e"
+  },
+  "method SetTexelSnappingBias": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fff944bf3781"
+  },
+  "method SetText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9d0708d51d96"
+  },
+  "method SetTextColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f9a7815e19cf"
+  },
+  "method SetTextInsets": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0d275bf3c625"
+  },
+  "method SetTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "007a94a197dc"
+  },
+  "method SetThumbTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "73aebaf209fb"
+  },
+  "method SetTimerDuration": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "010c85b34548"
+  },
+  "method SetToplevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ece21ad46011"
+  },
+  "method SetType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ed79158018ac"
+  },
+  "method SetUnit": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3466a3a99546"
+  },
+  "method SetValue": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "015934288b24"
+  },
+  "method SetValueStep": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b975cc9ed2ee"
+  },
+  "method SetVertexColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "15d2e43eee98"
+  },
+  "method SetVertexColorFromBoolean": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1a59e3516aee"
+  },
+  "method SetVerticalScroll": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7b271f6059f9"
+  },
+  "method SetWidth": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "75096e7cde00"
+  },
+  "method SetWordWrap": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "14bda6e17b3a"
+  },
+  "method Show": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c64afe0e0d02"
+  },
+  "method StartMoving": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8214bd4e4b18"
+  },
+  "method StopMovingOrSizing": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "01ec4079d15a"
+  },
+  "method UnregisterAllEvents": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2753dd3825c1"
+  },
+  "method UnregisterEvent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7633aa37dd85"
   },
   "wipe": {
    "files": [

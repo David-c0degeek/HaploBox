@@ -317,7 +317,8 @@ class Source:
 
     def _api(self):
         """API documentation entries: "C_Map.GetAreaInfo", "GetQuestID", "event MODIFIER_STATE_CHANGED",
-        "Enum.TooltipDataType" -> their table as text."""
+        "Enum.TooltipDataType", "method GetScale" (a widget method: every class that documents it,
+        one line each, sorted by class) -> their table as text."""
         from lupa import lua51
         lua = lua51.LuaRuntime(unpack_returned_tuples=True)
         lua.execute("""
@@ -351,14 +352,25 @@ class Source:
                 return "{" .. table.concat(out, ",") .. "}"
             end
             function API_ENTRIES()
-                local out = {}
+                local out, methods = {}, {}
                 for _, t in ipairs(docs) do
                     local ns = t.Namespace and (t.Namespace .. ".") or ""
-                    for _, f in ipairs(t.Functions or {}) do out[ns .. f.Name] = dump(f) end
+                    for _, f in ipairs(t.Functions or {}) do
+                        if t.Type == "ScriptObject" then
+                            methods[f.Name] = methods[f.Name] or {}
+                            methods[f.Name][#methods[f.Name] + 1] = tostring(t.Name) .. ": " .. dump(f)
+                        else
+                            out[ns .. f.Name] = dump(f)
+                        end
+                    end
                     for _, e in ipairs(t.Events or {}) do out["event " .. e.LiteralName] = dump(e) end
                     for _, e in ipairs(t.Tables or {}) do
                         if e.Type == "Enumeration" then out["Enum." .. e.Name] = dump(e) end
                     end
+                end
+                for name, lines in pairs(methods) do
+                    table.sort(lines)
+                    out["method " .. name] = table.concat(lines, "\\n")
                 end
                 return out
             end""")
@@ -599,7 +611,8 @@ def coverage(names=None, contracts=None, files=None):
 
 def our_usage(known):
     """Blizzard names our code uses -> ["file:line", ...]: frames, templates, fonts, mixins
-    (as a name or a string), API functions, Enum tables and events (as strings). known: the
+    (as a name or a string), API functions, Enum tables, events (as strings) and widget methods
+    ("method Name": a name after "." or ":" on any receiver, or a string of that name). known: the
     names to look for, those of the new source and every one pinned before, so a name the
     new source dropped is still found where our code uses it."""
     used = {}
@@ -622,11 +635,17 @@ def our_usage(known):
                 v = string_value(t)
                 if "event " + v in known:
                     note("event " + v, where)
+                if "method " + v in known:
+                    note("method " + v, where)
                 for part in template_list(v) if "," in v else [v]:
                     if part in known:
                         note(part, where)
                 continue
-            if t.kind != "name" or (i and code[i - 1].text in (".", ":")):
+            if t.kind != "name":
+                continue
+            if i and code[i - 1].text in (".", ":"):
+                if "method " + t.text in known:
+                    note("method " + t.text, where)
                 continue
             if i + 2 < len(code) and code[i + 1].text == "." and code[i + 2].kind == "name":
                 dotted = t.text + "." + code[i + 2].text

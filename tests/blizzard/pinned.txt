@@ -2798,8 +2798,6 @@ end
 				</ns0:Scripts>
 			</ns0:Button>
 			
-=== Clear ===
-{Arguments={},Name="Clear",Type="Function"}
 === ClearCursor ===
 {Name="ClearCursor",Type="Function"}
 === ClearItemButtonOverlay ===
@@ -2811,8 +2809,6 @@ function ClearItemButtonOverlay(button)
 	button.isProfessionItem = false;
 	button.isCraftedItem = false;
 end
-=== Click ===
-{Arguments={1={Default="LeftButton",Name="button",Nilable=false,Type="cstring"},2={Default=false,Name="isDown",Nilable=false,Type="bool"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptedInput}},Name="Click",SecretArguments="NotAllowed",Type="Function"}
 === ClickBindingFrame ===
 -- Interface/AddOns/Blizzard_ClickBindingUI/Blizzard_ClickBindingUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClickBindingFrame" inherits="PortraitFrameTemplate" parent="UIParent" toplevel="true" frameStrata="MEDIUM" enableMouse="true" hidden="true" mixin="ClickBindingFrameMixin">
@@ -3989,8 +3985,6 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 
 
 	
-=== Disable ===
-{Arguments={},Name="Disable",Type="Function"}
 === DressUpFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DressUpFrame" mixin="DressUpModelFrameMixin" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" inherits="ButtonFrameTemplateMinimizable">
@@ -4871,8 +4865,6 @@ function EditModeSystemMixin:BreakFromFrameManager()
 		self:UpdateSystemSettingFrameSize();
 	end
 end
-=== Enable ===
-{Arguments={},Name="Enable",Type="Function"}
 === Enum.AddOnRestrictionState ===
 {Fields={1={Documentation={1="State used when an addon restriction is not being enforced."},EnumValue=0,Name="Inactive",Type="AddOnRestrictionState"},2={Documentation={1="State used during the dispatch of ADDON_RESTRICTION_STATE_CHANGED to infer that a restriction is about to become active, but won't be enforced until event dispatch has completed."},EnumValue=1,Name="Activating",Type="AddOnRestrictionState"},3={Documentation={1="State used when an addon restriction is presently being enforced."},EnumValue=2,Name="Active",Type="AddOnRestrictionState"}},MaxValue=2,MinValue=0,Name="AddOnRestrictionState",NumValues=3,Type="Enumeration"}
 === Enum.AddOnRestrictionType ===
@@ -6171,11 +6163,6 @@ end
 	
 === GetBuildInfo ===
 {Name="GetBuildInfo",Returns={1={Name="buildVersion",Nilable=false,Type="cstring"},2={Name="buildNumber",Nilable=false,Type="cstring"},3={Name="buildDate",Nilable=false,Type="cstring"},4={Name="interfaceVersion",Nilable=false,Type="number"},5={Name="localizedVersion",Nilable=false,Type="cstring"},6={Name="buildInfo",Nilable=false,Type="string"}},Type="Function"}
-=== GetChecked ===
--- API documentation
-{Arguments={},Name="GetChecked",Returns={1={Name="checked",Nilable=false,Type="bool"}},Type="Function"}
-=== GetCheckedTexture ===
-{Arguments={},Name="GetCheckedTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === GetComboPoints ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"},2={Name="target",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"}},Name="GetComboPoints",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitPowerRestricted=true,Type="Function"}
 === GetCorpseRecoveryDelay ===
@@ -6183,15 +6170,9 @@ end
 === GetCursorInfo ===
 {Name="GetCursorInfo",Type="Function"}
 === GetCursorPosition ===
-{Arguments={},Name="GetCursorPosition",Returns={1={Name="cursorPosition",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Cursor,2=Enum.SecretAspect.Text},Type="Function"}
-=== GetDisabledTexture ===
-{Arguments={},Name="GetDisabledTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
-=== GetDrawLayer ===
-{Arguments={},Name="GetDrawLayer",Returns={1={Name="layer",Nilable=false,Type="DrawLayer"},2={Name="sublayer",Nilable=false,Type="number"}},Type="Function"}
+{Name="GetCursorPosition",Returns={1={Name="posX",Nilable=false,Type="number"},2={Name="posY",Nilable=false,Type="number"}},Type="Function"}
 === GetFramerate ===
 {Name="GetFramerate",Returns={1={Name="framerate",Nilable=false,Type="number"}},Type="Function"}
-=== GetHighlightTexture ===
-{Arguments={},Name="GetHighlightTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === GetInstanceInfo ===
 {Name="GetInstanceInfo",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="lfgDungeonID",Nilable=true,Type="number"},11={Default=false,Name="hasWorldTier",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"},3={Name="difficultyID",Nilable=false,Type="number"},4={Name="difficultyName",Nilable=false,Type="cstring"},5={Name="maxPlayers",Nilable=false,Type="number"},6={Name="dynamicDifficulty",Nilable=false,Type="number"},7={Name="isDynamic",Nilable=true,Type="bool"},8={Name="instanceID",Nilable=false,Type="number"},9={Name="instanceGroupSize",Nilable=false,Type="number"}},Type="Function"}
 === GetInventorySlotInfo ===
@@ -6229,7 +6210,7 @@ function GetKeyRingSize()
 	return size;
 end
 === GetLocale ===
-{Arguments={},Documentation={1="Gets the locale used by this locale context."},Name="GetLocale",Returns={1={Documentation={1="The locale ID of this locale context."},Name="result",Nilable=false,Type="string"}},Type="Function"}
+{Name="GetLocale",Returns={1={Name="localeName",Nilable=false,Type="cstring"}},Type="Function"}
 === GetMaxPlayerLevel ===
 {Name="GetMaxPlayerLevel",Returns={1={Name="maxPlayerLevel",Nilable=false,Type="number"}},Type="Function"}
 === GetMinimapZoneText ===
@@ -6286,22 +6267,14 @@ function GetMoneyString(money, separateThousands, checkGoldThreshold, showZeroAs
 end
 === GetMouseFoci ===
 {Name="GetMouseFoci",Returns={1={InnerType="ScriptRegion",Name="region",Nilable=false,Type="table"}},Type="Function"}
-=== GetName ===
-{Arguments={},Name="GetName",Returns={1={Name="name",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectName},Type="Function"}
 === GetNetStats ===
 {Name="GetNetStats",Returns={1={Name="in",Nilable=false,Type="number"},2={Name="out",Nilable=false,Type="number"},3={Name="latencyList",Nilable=false,StrideIndex=1,Type="number"}},Type="Function"}
-=== GetNormalTexture ===
-{Arguments={},Name="GetNormalTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === GetNormalizedRealmName ===
 {Name="GetNormalizedRealmName",Returns={1={Name="result",Nilable=false,Type="cstring"}},Type="Function"}
-=== GetObjectType ===
-{Arguments={},Name="GetObjectType",Returns={1={Name="objectType",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectType},Type="Function"}
 === GetPhysicalScreenSize ===
 {Name="GetPhysicalScreenSize",Returns={1={Name="sizeX",Nilable=false,Type="number"},2={Name="sizeY",Nilable=false,Type="number"}},Type="Function"}
 === GetPlayerFacing ===
 {Name="GetPlayerFacing",Returns={1={Name="result",Nilable=true,Type="number"}},Type="Function"}
-=== GetPushedTexture ===
-{Arguments={},Name="GetPushedTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === GetQuestDifficultyColor ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/DifficultyUtil.lua
 function GetQuestDifficultyColor(level, isScaling, optQuestID)
@@ -6311,11 +6284,6 @@ end
 {Arguments={1={Name="target",Nilable=false,Type="UnitToken"}},Name="GetRaidTargetIndex",Returns={1={Name="result",Nilable=true,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",SecretReturns=true,Type="Function"}
 === GetRealmName ===
 {Name="GetRealmName",Returns={1={Name="realmName",Nilable=false,Type="cstring"}},Type="Function"}
-=== GetRegions ===
-{Arguments={},Name="GetRegions",Returns={1={Name="regions",Nilable=false,StrideIndex=1,Type="SimpleRegion"}},SecretReturnsForAspect={1=Enum.SecretAspect.Hierarchy},Type="Function"}
-=== GetScale ===
--- API documentation
-{Arguments={},Name="GetScale",Returns={1={Name="scale",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Scale},Type="Function"}
 === GetServerTime ===
 {Name="GetServerTime",Returns={1={Name="time",Nilable=false,Type="number"}},Type="Function"}
 === GetStringFromModifiers ===
@@ -6700,9 +6668,6 @@ end
 						</ns0:Scripts>
 					</ns0:Button>
 					
-=== HasFocus ===
--- API documentation
-{Arguments={},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.QueryFocus}},Name="HasFocus",Returns={1={Name="hasFocus",Nilable=false,Type="bool"}},Type="Function"}
 === HasNoReleaseAura ===
 {Name="HasNoReleaseAura",Returns={1={Name="hasCannotReleaseEffect",Nilable=false,Type="bool"},2={Name="longestDuration",Nilable=false,Type="number"},3={Name="hasUntilCancelledDuration",Nilable=false,Type="bool"}},Type="Function"}
 === HeirloomsJournal ===
@@ -6763,8 +6728,6 @@ end
 	</ns0:Button>
 
 	
-=== Hide ===
-{Arguments={},Name="Hide",Type="Function"}
 === HideUIPanel ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 function HideUIPanel(frame, skipSetPoint, skipShownCheck)
@@ -7389,9 +7352,6 @@ end
 {Name="IsInInstance",Returns={1={Name="isInInstance",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"}},Type="Function"}
 === IsIndoors ===
 {Name="IsIndoors",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
-=== IsMouseOver ===
--- API documentation
-{Arguments={1={Default=0,Name="offsetTop",Nilable=false,Type="uiUnit"},2={Default=0,Name="offsetBottom",Nilable=false,Type="uiUnit"},3={Default=0,Name="offsetLeft",Nilable=false,Type="uiUnit"},4={Default=0,Name="offsetRight",Nilable=false,Type="uiUnit"}},ConstSecretAccessor=true,Name="IsMouseOver",Returns={1={Name="isMouseOver",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretWhenAnchoringSecret=true,Type="Function"}
 === IsOutOfBounds ===
 {Name="IsOutOfBounds",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === IsResting ===
@@ -17713,8 +17673,6 @@ function ReloadUI()
 end
 === RepopMe ===
 {Name="RepopMe",Type="Function"}
-=== Reset ===
-{Arguments={},Documentation={1="Resets all stored state on the object."},Name="Reset",Type="Function"}
 === RetrieveCorpse ===
 {Name="RetrieveCorpse",Type="Function"}
 === RightSideTabTemplate ===
@@ -19463,10 +19421,6 @@ end
 						</ns0:ScrollChild>
 					</ns0:ScrollFrame>
 					
-=== SetEnabled ===
-{Arguments={1={Name="enabled",Nilable=false,Type="bool"}},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
-=== SetFormattedText ===
-{Arguments={1={Name="text",Nilable=false,Type="cstring"}},Name="SetFormattedText",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
 === SetItemButtonCount ===
 -- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
 function SetItemButtonCount(button, count, abbreviate)
@@ -19516,10 +19470,6 @@ function SetItemButtonQuality(button, quality, itemIDOrLink, suppressOverlays, i
 		end
 	end
 end
-=== SetParent ===
-{Arguments={1={Name="parent",Nilable=true,Type="SimpleFrame"}},CheckAllowChangeParent=true,IsProtectedFunction=true,Name="SetParent",SecretArguments="NotAllowed",Type="Function"}
-=== SetPoint ===
-{Arguments={1={Name="point",Nilable=false,Type="FramePoint"},2={Name="relativeTo",Nilable=false,Type="ScriptRegion"},3={Name="relativePoint",Nilable=false,Type="FramePoint"},4={Name="offsetX",Nilable=false,Type="uiUnit"},5={Name="offsetY",Nilable=false,Type="uiUnit"}},CheckAllowInheritForbiddenLayoutAspects=true,IsProtectedFunction=true,Name="SetPoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === SetPortraitTexture ===
 {Arguments={1={Name="textureObject",Nilable=false,Type="SimpleTexture"},2={Name="unitToken",Nilable=false,Type="UnitToken"},3={Default=false,Name="disableMasking",Nilable=false,Type="bool"}},Name="SetPortraitTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === SetRaidTargetIconTexture ===
@@ -19527,13 +19477,6 @@ end
 function SetRaidTargetIconTexture(texture, raidTargetIconIndex)
 	texture:SetSpriteSheetCell(raidTargetIconIndex, RAID_TARGET_TEXTURE_ROWS, RAID_TARGET_TEXTURE_COLUMNS);
 end
-=== SetRotation ===
--- API documentation
-{Arguments={1={Name="radians",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="normalizedRotationPoint",Nilable=true,Type="vector2"}},Name="SetRotation",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Rotation},Type="Function"}
-=== SetScale ===
-{Arguments={1={Name="scale",Nilable=false,Type="number"}},IsProtectedFunction=true,Name="SetScale",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Scale},Type="Function"}
-=== SetText ===
-{Arguments={1={Name="text",Nilable=false,Type="cstring"},2={Default=false,Name="ignoreMarkup",Nilable=false,Type="bool"}},Name="SetText",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
 === Settings ===
 -- Interface/AddOns/Blizzard_Settings_Shared/Blizzard_Settings.lua
 Settings =
@@ -19724,8 +19667,6 @@ end
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ShoppingTooltip2" clampedToScreen="true" frameStrata="TOOLTIP" hidden="true" parent="UIParent" inherits="ShoppingTooltipTemplate" />
 
 	
-=== Show ===
-{Arguments={},Name="Show",Type="Function"}
 === ShowUIPanel ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 function ShowUIPanel(frame, force, contextKey)
@@ -24558,6 +24499,409 @@ end
 {Arguments={1={Name="table",Nilable=false,Type="LuaValueReference"}},Documentation={1="Returns true if a supplied value is a secret table. This function will return true if the table value itself is secret, or if flags on the table are set such that accesses of the table would produce secrets."},Name="issecrettable",Returns={1={Name="isSecretOrContentsSecret",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
 === issecretvalue ===
 {Arguments={1={Name="value",Nilable=false,Type="LuaValueReference"}},Documentation={1="Returns true if a supplied value is a secret value."},Name="issecretvalue",Returns={1={Name="isSecret",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
+=== method AddMessage ===
+SimpleMessageFrameAPI: {Arguments={1={Name="text",Nilable=false,Type="cstring"},2={Name="colorR",Nilable=false,Type="number"},3={Name="colorG",Nilable=false,Type="number"},4={Name="colorB",Nilable=false,Type="number"},5={Name="a",Nilable=true,Type="SingleColorValue"},6={Name="messageID",Nilable=true,Type="number"}},Name="AddMessage",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method AddPoint ===
+LuaColorCurveObjectAPI: {Arguments={1={Name="x",Nilable=false,Type="number"},2={Mixin="ColorMixin",Name="y",Nilable=false,Type="colorRGBA"}},Documentation={1="Adds a single point to the curve."},Name="AddPoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
+LuaCurveObjectAPI: {Arguments={1={Name="pointX",Nilable=false,Type="number"},2={Name="pointY",Nilable=false,Type="number"}},Documentation={1="Adds a single point to the curve."},Name="AddPoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method Assign ===
+DurationTextBindingObjectAPI: {Arguments={1={Name="other",Nilable=false,Type="DurationTextBinding"}},Documentation={1="Copies another duration text binding and assigns it to this one."},Name="Assign",SecretArguments="AllowedWhenUntainted",Type="Function"}
+LuaDurationObjectAPI: {Arguments={1={Name="other",Nilable=false,Type="LuaDurationObject"}},Documentation={1="Copies another duration object and assigns it to this one."},Name="Assign",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method Clear ===
+FrameAPICooldown: {Arguments={},IsProtectedFunction=true,Name="Clear",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={},Name="Clear",Type="Function"}
+=== method ClearAllPoints ===
+SimpleLineAPI: {Arguments={},IsProtectedFunction=true,Name="ClearAllPoints",Type="Function"}
+SimpleScriptRegionResizingAPI: {Arguments={},Documentation={1="Clears all points and immediately invalidates the rect. (Prior to 11.2.0, this would only invalidate rect immediately for AnchoringRestricted regions.)"},IsProtectedFunction=true,Name="ClearAllPoints",Type="Function"}
+=== method ClearFocus ===
+FrameAPISimpleCheckout: {Arguments={},Name="ClearFocus",Type="Function"}
+SimpleBrowserAPI: {Arguments={},Name="ClearFocus",Type="Function"}
+SimpleEditBoxAPI: {Arguments={},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptedInput}},Name="ClearFocus",Type="Function"}
+=== method ClearPoints ===
+LuaColorCurveObjectAPI: {Arguments={},Documentation={1="Removes all points from the curve. Evaluating an empty curve always yields a zero value."},Name="ClearPoints",Type="Function"}
+LuaCurveObjectAPI: {Arguments={},Documentation={1="Removes all points from the curve. Evaluating an empty curve always yields a zero value."},Name="ClearPoints",Type="Function"}
+=== method CopyFontObject ===
+SimpleFontAPI: {Arguments={1={Name="sourceFont",Nilable=false,Type="SimpleFont"}},Name="CopyFontObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method CreateFontString ===
+SimpleFrameAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="drawLayer",Nilable=true,Type="DrawLayer"},3={Name="templateName",Nilable=true,Type="cstring"}},Name="CreateFontString",Returns={1={Name="line",Nilable=false,Type="SimpleFontString"}},SecretArguments="NotAllowed",Type="Function"}
+=== method CreateTexture ===
+SimpleFrameAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="drawLayer",Nilable=true,Type="DrawLayer"},3={Name="templateName",Nilable=true,Type="cstring"},4={Name="subLevel",Nilable=true,Type="number"}},Name="CreateTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},SecretArguments="NotAllowed",Type="Function"}
+=== method Disable ===
+DurationTextBindingObjectAPI: {Arguments={},Documentation={1="Disables automatic updates for this duration text binding."},Name="Disable",Type="Function"}
+SimpleButtonAPI: {Arguments={},IsProtectedFunction=true,Name="Disable",Type="Function"}
+SimpleEditBoxAPI: {Arguments={},Name="Disable",Type="Function"}
+SimpleSliderAPI: {Arguments={},Name="Disable",Type="Function"}
+=== method Enable ===
+DurationTextBindingObjectAPI: {Arguments={},Documentation={1="Enables automatic updates for this duration text binding."},Name="Enable",Type="Function"}
+SimpleButtonAPI: {Arguments={},IsProtectedFunction=true,Name="Enable",Type="Function"}
+SimpleEditBoxAPI: {Arguments={},Name="Enable",Type="Function"}
+SimpleSliderAPI: {Arguments={},Name="Enable",Type="Function"}
+=== method EnableKeyboard ===
+SimpleFrameAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="EnableKeyboard",SecretArguments="NotAllowed",Type="Function"}
+=== method EnableMouse ===
+SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="EnableMouse",SecretArguments="NotAllowed",Type="Function"}
+=== method EnableMouseWheel ===
+SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="EnableMouseWheel",SecretArguments="NotAllowed",Type="Function"}
+=== method GetAlpha ===
+FrameAPIModelSceneFrameActorBase: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+SimpleFontAPI: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},Type="Function"}
+SimpleFrameAPI: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},SecretReturnsForAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+SimpleRegionAPI: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},SecretReturnsForAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+=== method GetAltArrowKeyMode ===
+SimpleEditBoxAPI: {Arguments={},Name="GetAltArrowKeyMode",Returns={1={Name="altMode",Nilable=false,Type="bool"}},Type="Function"}
+=== method GetAttribute ===
+SimpleFrameAPI: {Arguments={1={Name="attributeName",Nilable=false,Type="cstring"}},ConstSecretAccessor=true,Name="GetAttribute",Returns={1={Name="value",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",SecretReturnsForAspect={1=Enum.SecretAspect.Attributes},Type="Function"}
+=== method GetBottom ===
+SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetBottom",Returns={1={Name="bottom",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetCenter ===
+SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetCenter",Returns={1={Name="x",Nilable=false,Type="uiUnit"},2={Name="y",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetChecked ===
+SimpleCheckboxAPI: {Arguments={},Name="GetChecked",Returns={1={Name="checked",Nilable=false,Type="bool"}},Type="Function"}
+=== method GetCheckedTexture ===
+SimpleCheckboxAPI: {Arguments={},Name="GetCheckedTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
+=== method GetChildren ===
+SimpleFrameAPI: {Arguments={},Name="GetChildren",Returns={1={Name="children",Nilable=false,StrideIndex=1,Type="SimpleFrame"}},SecretReturnsForAspect={1=Enum.SecretAspect.Hierarchy},Type="Function"}
+=== method GetDisabledTexture ===
+SimpleButtonAPI: {Arguments={},Name="GetDisabledTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
+=== method GetDrawLayer ===
+FrameAPIModelSceneFrame: {Arguments={},Name="GetDrawLayer",Returns={1={Name="layer",Nilable=false,Type="DrawLayer"},2={Name="sublevel",Nilable=false,Type="number"}},Type="Function"}
+SimpleRegionAPI: {Arguments={},Name="GetDrawLayer",Returns={1={Name="layer",Nilable=false,Type="DrawLayer"},2={Name="sublayer",Nilable=false,Type="number"}},Type="Function"}
+=== method GetEffectiveScale ===
+SimpleFrameAPI: {Arguments={},Name="GetEffectiveScale",Returns={1={Name="effectiveScale",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Scale},Type="Function"}
+SimpleRegionAPI: {Arguments={},Name="GetEffectiveScale",Returns={1={Name="effectiveScale",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Scale},Type="Function"}
+=== method GetFading ===
+SimpleMessageFrameAPI: {Arguments={},Name="GetFading",Returns={1={Name="isFading",Nilable=false,Type="bool"}},Type="Function"}
+=== method GetFont ===
+SimpleEditBoxAPI: {Arguments={},Name="GetFont",Returns={1={Name="name",Nilable=false,Type="cstring"},2={Name="fontHeight",Nilable=false,Type="uiUnit"},3={Name="flags",Nilable=false,Type="TBFFlags"}},Type="Function"}
+SimpleFontAPI: {Arguments={},Name="GetFont",Returns={1={Name="fontFile",Nilable=false,Type="cstring"},2={Name="height",Nilable=false,Type="uiFontHeight"},3={Name="flags",Nilable=false,Type="TBFFlags"}},Type="Function"}
+SimpleFontStringAPI: {Arguments={},Name="GetFont",Returns={1={Name="fontFile",Nilable=true,Type="FontAsset"},2={Name="fontHeight",Nilable=false,Type="uiUnit"},3={Name="flags",Nilable=false,Type="TBFFlags"}},Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"}},ConstSecretAccessor=true,Name="GetFont",Returns={1={Name="fontFile",Nilable=false,Type="cstring"},2={Name="height",Nilable=false,Type="uiFontHeight"},3={Name="flags",Nilable=false,Type="TBFFlags"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={},Name="GetFont",Returns={1={Name="fontFile",Nilable=false,Type="cstring"},2={Name="height",Nilable=false,Type="uiFontHeight"},3={Name="flags",Nilable=false,Type="TBFFlags"}},Type="Function"}
+=== method GetFontObject ===
+SimpleEditBoxAPI: {Arguments={},Name="GetFontObject",Returns={1={Name="font",Nilable=false,Type="SimpleFont"}},Type="Function"}
+SimpleFontAPI: {Arguments={},Name="GetFontObject",Returns={1={Name="font",Nilable=false,Type="SimpleFont"}},Type="Function"}
+SimpleFontStringAPI: {Arguments={},Name="GetFontObject",Returns={1={Name="font",Nilable=false,Type="SimpleFont"}},Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"}},ConstSecretAccessor=true,Name="GetFontObject",Returns={1={Name="font",Nilable=false,Type="SimpleFont"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={},Name="GetFontObject",Returns={1={Name="font",Nilable=false,Type="SimpleFont"}},Type="Function"}
+=== method GetFrameLevel ===
+SimpleFrameAPI: {Arguments={},Name="GetFrameLevel",Returns={1={Name="frameLevel",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.FrameLevel},Type="Function"}
+=== method GetFrameStrata ===
+SimpleFrameAPI: {Arguments={},Name="GetFrameStrata",Returns={1={Name="strata",Nilable=false,Type="FrameStrata"}},SecretReturnsForAspect={1=Enum.SecretAspect.FrameStrata},Type="Function"}
+=== method GetHeight ===
+SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="ignoreRect",Nilable=false,Type="bool"}},ConstSecretAccessor=true,Name="GetHeight",Returns={1={Name="height",Nilable=false,Type="uiUnit"}},SecretArguments="AllowedWhenUntainted",SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetHighlightTexture ===
+SimpleButtonAPI: {Arguments={},Name="GetHighlightTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
+=== method GetID ===
+SimpleFrameAPI: {Arguments={},Name="GetID",Returns={1={Name="id",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.ID},Type="Function"}
+=== method GetLeft ===
+SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetLeft",Returns={1={Name="left",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetMapID ===
+FrameAPIBlob: {Arguments={},Name="GetMapID",Returns={1={Name="uiMapID",Nilable=false,Type="number"}},Type="Function"}
+=== method GetName ===
+SimpleFrameScriptObjectAPI: {Arguments={},Name="GetName",Returns={1={Name="name",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectName},Type="Function"}
+=== method GetNormalTexture ===
+SimpleButtonAPI: {Arguments={},Name="GetNormalTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
+=== method GetObjectType ===
+SimpleFrameScriptObjectAPI: {Arguments={},Name="GetObjectType",Returns={1={Name="objectType",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectType},Type="Function"}
+=== method GetParent ===
+SimpleObjectAPI: {Arguments={},Name="GetParent",Returns={1={Name="parent",Nilable=false,Type="CScriptObject"}},SecretReturnsForAspect={1=Enum.SecretAspect.Hierarchy},Type="Function"}
+=== method GetPushedTexture ===
+SimpleButtonAPI: {Arguments={},Name="GetPushedTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
+=== method GetRegions ===
+SimpleFrameAPI: {Arguments={},Name="GetRegions",Returns={1={Name="regions",Nilable=false,StrideIndex=1,Type="SimpleRegion"}},SecretReturnsForAspect={1=Enum.SecretAspect.Hierarchy},Type="Function"}
+=== method GetRight ===
+SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetRight",Returns={1={Name="right",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetScale ===
+FrameAPIModelSceneFrameActorBase: {Arguments={},Name="GetScale",Returns={1={Name="scale",Nilable=false,Type="number"}},Type="Function"}
+SimpleAnimScaleAPI: {Arguments={},Name="GetScale",Returns={1={Name="scaleX",Nilable=false,Type="number"},2={Name="scaleY",Nilable=false,Type="number"}},Type="Function"}
+SimpleFrameAPI: {Arguments={},Name="GetScale",Returns={1={Name="frameScale",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Scale},Type="Function"}
+SimpleRegionAPI: {Arguments={},Name="GetScale",Returns={1={Name="scale",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Scale},Type="Function"}
+=== method GetScript ===
+SimpleAnimAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Default="Extrinsic",Name="bindingType",Nilable=false,Type="ScriptBindingType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},ConstSecretAccessor=true,Name="GetScript",RequiresSupportedScript=true,Returns={1={Name="script",Nilable=false,Type="LuaFunctionReference"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleAnimGroupAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Default="Extrinsic",Name="bindingType",Nilable=false,Type="ScriptBindingType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},ConstSecretAccessor=true,Name="GetScript",RequiresSupportedScript=true,Returns={1={Name="script",Nilable=false,Type="LuaFunctionReference"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleScriptRegionAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Default="Extrinsic",Name="bindingType",Nilable=false,Type="ScriptBindingType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},ConstSecretAccessor=true,Name="GetScript",RequiresSupportedScript=true,Returns={1={Name="script",Nilable=false,Type="LuaFunctionReference"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method GetStatusBarTexture ===
+SimpleStatusBarAPI: {Arguments={},Name="GetStatusBarTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
+=== method GetStringHeight ===
+SimpleFontStringAPI: {Arguments={},Name="GetStringHeight",Returns={1={Name="height",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetStringWidth ===
+SimpleFontStringAPI: {Arguments={},Name="GetStringWidth",Returns={1={Name="width",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetText ===
+SimpleButtonAPI: {Arguments={},Name="GetText",Returns={1={Name="text",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.Text},Type="Function"}
+SimpleEditBoxAPI: {Arguments={},Name="GetText",Returns={1={Name="text",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.Text},Type="Function"}
+SimpleFontStringAPI: {Arguments={},Name="GetText",Returns={1={Name="text",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.Text},Type="Function"}
+=== method GetTop ===
+SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetTop",Returns={1={Name="top",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetUnboundedStringWidth ===
+SimpleFontStringAPI: {Arguments={},Name="GetUnboundedStringWidth",Returns={1={Name="width",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetVerticalScroll ===
+SimpleScrollFrameAPI: {Arguments={},Name="GetVerticalScroll",Returns={1={Name="offset",Nilable=false,Type="uiUnit"}},SecretReturnsForAspect={1=Enum.SecretAspect.ScrollOffset},Type="Function"}
+=== method GetVerticalScrollRange ===
+SimpleScrollFrameAPI: {Arguments={},Name="GetVerticalScrollRange",Returns={1={Name="range",Nilable=false,Type="uiUnit"}},SecretReturnsForAspect={1=Enum.SecretAspect.ScrollRange},Type="Function"}
+=== method GetWidth ===
+SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="ignoreRect",Nilable=false,Type="bool"}},ConstSecretAccessor=true,Name="GetWidth",Returns={1={Name="width",Nilable=false,Type="uiUnit"}},SecretArguments="AllowedWhenUntainted",SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetZoom ===
+MinimapFrameAPI: {Arguments={},Name="GetZoom",Returns={1={Name="zoomFactor",Nilable=false,Type="number"}},Type="Function"}
+=== method HasAnySecretAspect ===
+SimpleFrameScriptObjectAPI: {Arguments={},Name="HasAnySecretAspect",Returns={1={Name="hasSecretAspect",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectSecrets},Type="Function"}
+=== method HasFocus ===
+SimpleEditBoxAPI: {Arguments={},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.QueryFocus}},Name="HasFocus",Returns={1={Name="hasFocus",Nilable=false,Type="bool"}},Type="Function"}
+=== method Hide ===
+FrameAPIModelSceneFrameActorBase: {Arguments={},Name="Hide",Type="Function"}
+SimpleFrameAPI: {Arguments={},IsProtectedFunction=true,Name="Hide",Type="Function"}
+SimpleScriptRegionAPI: {Arguments={},Name="Hide",Type="Function"}
+=== method HighlightText ===
+SimpleEditBoxAPI: {Arguments={1={Default=0,Name="start",Nilable=false,Type="number"},2={Default=-1,Name="stop",Nilable=false,Type="number"}},Name="HighlightText",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method HookScript ===
+SimpleAnimAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Name="script",Nilable=false,Type="LuaFunctionReference"},3={Default="Extrinsic",Name="bindingType",Nilable=false,Type="ScriptBindingType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},Name="HookScript",RequiresAssignableScript=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleAnimGroupAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Name="script",Nilable=false,Type="LuaFunctionReference"},3={Default="Extrinsic",Name="bindingType",Nilable=false,Type="ScriptBindingType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},Name="HookScript",RequiresAssignableScript=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleScriptRegionAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Name="script",Nilable=false,Type="LuaFunctionReference"},3={Default="Extrinsic",Name="bindingType",Nilable=false,Type="ScriptBindingType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},Name="HookScript",RequiresAssignableScript=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method IsActive ===
+LuaDurationObjectAPI: {Arguments={1={Default="RealTime",Name="modifier",Nilable=false,Type="DurationTimeModifier"}},Documentation={1="Returns true while the duration is at or after its start time and before its end time."},Name="IsActive",Returns={1={Name="isActive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method IsEnabled ===
+DurationTextBindingObjectAPI: {Arguments={},Documentation={1="Returns true if this duration text binding updates its font string automatically."},Name="IsEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
+SimpleButtonAPI: {Arguments={},Name="IsEnabled",Returns={1={Name="isEnabled",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.ButtonState},Type="Function"}
+SimpleEditBoxAPI: {Arguments={},Name="IsEnabled",Returns={1={Name="isEnabled",Nilable=false,Type="bool"}},Type="Function"}
+SimpleSliderAPI: {Arguments={},Name="IsEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
+=== method IsForbidden ===
+SimpleFrameScriptObjectAPI: {Arguments={},Documentation={1="Returns whether this object has been explicitly marked as forbidden."},Name="IsForbidden",Returns={1={Documentation={1="True if this object has been explicitly marked as forbidden, regardless of the current Lua execution context."},Name="isForbidden",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectSecurity},Type="Function"}
+=== method IsMouseEnabled ===
+SimpleScriptRegionAPI: {Arguments={},Name="IsMouseEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
+=== method IsMouseOver ===
+SimpleScriptRegionAPI: {Arguments={1={Default=0,Name="offsetTop",Nilable=false,Type="uiUnit"},2={Default=0,Name="offsetBottom",Nilable=false,Type="uiUnit"},3={Default=0,Name="offsetLeft",Nilable=false,Type="uiUnit"},4={Default=0,Name="offsetRight",Nilable=false,Type="uiUnit"}},ConstSecretAccessor=true,Name="IsMouseOver",Returns={1={Name="isMouseOver",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretWhenAnchoringSecret=true,Type="Function"}
+=== method IsMouseWheelEnabled ===
+SimpleScriptRegionAPI: {Arguments={},Name="IsMouseWheelEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
+=== method IsProtected ===
+SimpleScriptRegionAPI: {Arguments={},Name="IsProtected",Returns={1={Name="isProtected",Nilable=false,Type="bool"},2={Name="isProtectedExplicitly",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectSecurity},Type="Function"}
+=== method IsShown ===
+FrameAPIModelSceneFrameActorBase: {Arguments={},Name="IsShown",Returns={1={Name="isShown",Nilable=false,Type="bool"}},Type="Function"}
+SimpleFrameAPI: {Arguments={},Name="IsShown",Returns={1={Name="isShown",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
+SimpleScriptRegionAPI: {Arguments={},Name="IsShown",Returns={1={Name="isShown",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
+=== method IsVisible ===
+FrameAPIModelSceneFrameActorBase: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},Type="Function"}
+SimpleFrameAPI: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
+SimpleScriptRegionAPI: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
+=== method RegisterEvent ===
+SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Arguments={1={Name="eventName",Nilable=false,Type="cstring"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Name="RegisterEvent",Returns={1={Name="registered",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method RegisterForClicks ===
+SimpleButtonAPI: {Arguments={1={Name="buttons",Nilable=false,StrideIndex=1,Type="ClickButton"}},IsProtectedFunction=true,Name="RegisterForClicks",SecretArguments="NotAllowed",Type="Function"}
+=== method RegisterForDrag ===
+SimpleFrameAPI: {Arguments={1={Name="buttons",Nilable=false,StrideIndex=1,Type="MouseButton"}},Name="RegisterForDrag",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method Reset ===
+LuaDurationObjectAPI: {Arguments={},Documentation={1="Resets the duration object to represent a zero duration time span."},Name="Reset",Type="Function"}
+SecondsFormatterAPI: {Arguments={},Documentation={1="Resets all stored configuration of the formatter."},Name="Reset",Type="Function"}
+UnitHealPredictionCalculatorAPI: {Arguments={},Documentation={1="Resets all stored state on the object."},Name="Reset",Type="Function"}
+=== method SetAllPoints ===
+SimpleScriptRegionResizingAPI: {Arguments={1={Name="relativeTo",Nilable=false,Type="ScriptRegion"},2={Default=true,Name="doResize",Nilable=false,Type="bool"}},CheckAllowInheritForbiddenLayoutAspects=true,IsProtectedFunction=true,Name="SetAllPoints",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetAlpha ===
+FrameAPIModelSceneFrameActorBase: {Arguments={1={Name="alpha",Nilable=false,Type="number"}},Name="SetAlpha",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+SimpleFontAPI: {Arguments={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},Name="SetAlpha",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFrameAPI: {Arguments={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},Name="SetAlpha",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+SimpleRegionAPI: {Arguments={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},Name="SetAlpha",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+=== method SetAlphaFromBoolean ===
+SimpleFrameAPI: {Arguments={1={Name="value",Nilable=false,Type="bool"},2={Default=255,Name="alphaIfTrue",Nilable=false,Type="SingleColorValue"},3={Default=0,Name="alphaIfFalse",Nilable=false,Type="SingleColorValue"}},Name="SetAlphaFromBoolean",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+SimpleRegionAPI: {Arguments={1={Name="value",Nilable=false,Type="bool"},2={Default=255,Name="alphaIfTrue",Nilable=false,Type="SingleColorValue"},3={Default=0,Name="alphaIfFalse",Nilable=false,Type="SingleColorValue"}},Name="SetAlphaFromBoolean",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+=== method SetAltArrowKeyMode ===
+SimpleEditBoxAPI: {Arguments={1={Default=false,Name="altMode",Nilable=false,Type="bool"}},Name="SetAltArrowKeyMode",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetAtlas ===
+SimpleTextureBaseAPI: {Arguments={1={Name="atlas",Nilable=false,Type="textureAtlas"},2={Default=false,Name="useAtlasSize",NeverSecret=true,Nilable=false,Type="bool"},3={Name="filterMode",NeverSecret=true,Nilable=true,Type="FilterMode"},4={Name="resetTexCoords",NeverSecret=true,Nilable=true,Type="bool"},5={Name="wrapModeHorizontal",NeverSecret=true,Nilable=true,Type="cstring"},6={Name="wrapModeVertical",NeverSecret=true,Nilable=true,Type="cstring"}},Name="SetAtlas",SecretArguments="AllowedWhenTainted",Type="Function"}
+=== method SetAttribute ===
+SimpleFrameAPI: {Arguments={1={Name="attributeName",Nilable=false,Type="cstring"},2={Name="value",Nilable=false,Type="cstring"}},Name="SetAttribute",SecretArguments="AllowedWhenUntainted",SecretReturnsForAspect={1=Enum.SecretAspect.Attributes},Type="Function"}
+=== method SetAutoFocus ===
+SimpleEditBoxAPI: {Arguments={1={Default=false,Name="autoFocus",Nilable=false,Type="bool"}},Name="SetAutoFocus",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetBlendMode ===
+SimpleTextureBaseAPI: {Arguments={1={Name="blendMode",Nilable=false,Type="BlendMode"}},Name="SetBlendMode",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetChecked ===
+SimpleCheckboxAPI: {Arguments={1={Default=false,Name="checked",Nilable=false,Type="bool"}},Name="SetChecked",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetClampedToScreen ===
+SimpleFrameAPI: {Arguments={1={Name="clampedToScreen",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetClampedToScreen",SecretArguments="NotAllowed",Type="Function"}
+=== method SetColorTexture ===
+SimpleTextureBaseAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.SetTexture}},Name="SetColorTexture",SecretArguments="AllowedWhenTainted",Type="Function"}
+=== method SetCooldownFromDurationObject ===
+FrameAPICooldown: {Arguments={1={Name="duration",Nilable=false,Type="LuaDurationObject"},2={Default=true,Name="clearIfZero",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetCooldownFromDurationObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetCursorPosition ===
+SimpleEditBoxAPI: {Arguments={1={Name="cursorPosition",Nilable=false,Type="number"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptedInput}},Name="SetCursorPosition",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Cursor},Type="Function"}
+=== method SetDesaturated ===
+SimpleTextureBaseAPI: {Arguments={1={Default=false,Name="desaturated",Nilable=false,Type="bool"}},Name="SetDesaturated",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Desaturation},Type="Function"}
+=== method SetDrawEdge ===
+FrameAPICooldown: {Arguments={1={Default=false,Name="drawEdge",Nilable=false,Type="bool"}},Name="SetDrawEdge",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.CooldownStyle},Type="Function"}
+=== method SetDrawLayer ===
+FrameAPIModelSceneFrame: {Arguments={1={Name="layer",Nilable=false,Type="DrawLayer"}},Name="SetDrawLayer",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleRegionAPI: {Arguments={1={Name="layer",Nilable=false,Type="DrawLayer"},2={Default=0,Name="sublevel",Nilable=false,Type="number"}},Name="SetDrawLayer",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetEnabled ===
+DurationTextBindingObjectAPI: {Arguments={1={Name="enabled",Nilable=false,Type="bool"}},Documentation={1="Configures whether this duration text binding updates its font string automatically."},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleButtonAPI: {Arguments={1={Default=false,Name="enabled",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetEnabled",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.ButtonState},Type="Function"}
+SimpleEditBoxAPI: {Arguments={1={Default=false,Name="enabled",Nilable=false,Type="bool"}},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleSliderAPI: {Arguments={1={Name="enabled",Nilable=false,Type="bool"}},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetFading ===
+SimpleMessageFrameAPI: {Arguments={1={Name="fading",Nilable=false,Type="bool"}},Name="SetFading",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetFocus ===
+FrameAPISimpleCheckout: {Arguments={},Name="SetFocus",Type="Function"}
+SimpleBrowserAPI: {Arguments={},Name="SetFocus",Type="Function"}
+SimpleEditBoxAPI: {Arguments={},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptedInput}},Name="SetFocus",Type="Function"}
+=== method SetFont ===
+SimpleEditBoxAPI: {Arguments={1={Name="fontFile",Nilable=false,Type="cstring"},2={Name="height",Nilable=false,Type="uiFontHeight"},3={Name="flags",Nilable=false,Type="TBFFlags"}},Name="SetFont",RequiresValidFontAsset=true,RequiresValidFontHeight=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontAPI: {Arguments={1={Name="fontFile",Nilable=false,Type="cstring"},2={Name="height",Nilable=false,Type="uiFontHeight"},3={Name="flags",Nilable=false,Type="TBFFlags"}},Name="SetFont",RequiresValidFontAsset=true,RequiresValidFontHeight=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Name="fontFile",Nilable=false,Type="FontAsset"},2={Name="fontHeight",Nilable=false,Type="uiFontHeight"},3={Name="flags",Nilable=true,Type="TBFFlags"}},Name="SetFont",RequiresValidFontAsset=true,RequiresValidFontHeight=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"},2={Name="fontFile",Nilable=false,Type="cstring"},3={Name="height",Nilable=false,Type="uiFontHeight"},4={Name="flags",Nilable=false,Type="TBFFlags"}},Name="SetFont",RequiresValidFontAsset=true,RequiresValidFontHeight=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={1={Name="fontFile",Nilable=false,Type="cstring"},2={Name="height",Nilable=false,Type="uiFontHeight"},3={Name="flags",Nilable=false,Type="TBFFlags"}},Name="SetFont",RequiresValidFontAsset=true,RequiresValidFontHeight=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetFontObject ===
+SimpleEditBoxAPI: {Arguments={1={Name="font",Nilable=false,Type="SimpleFont"}},Name="SetFontObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontAPI: {Arguments={1={Name="font",Nilable=false,Type="SimpleFont"}},Name="SetFontObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Name="font",Nilable=false,Type="SimpleFont"}},Name="SetFontObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"},2={Name="font",Nilable=false,Type="SimpleFont"}},Name="SetFontObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={1={Name="font",Nilable=false,Type="SimpleFont"}},Name="SetFontObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetFormattedText ===
+SimpleButtonAPI: {Arguments={1={Name="text",Nilable=false,Type="cstring"}},Name="SetFormattedText",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Name="text",Nilable=false,Type="cstring"}},Name="SetFormattedText",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
+=== method SetFrameLevel ===
+SimpleFrameAPI: {Arguments={1={Name="frameLevel",Nilable=false,Type="number"}},IsProtectedFunction=true,Name="SetFrameLevel",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.FrameLevel},Type="Function"}
+=== method SetFrameStrata ===
+SimpleFrameAPI: {Arguments={1={Name="strata",Nilable=false,Type="FrameStrata"}},IsProtectedFunction=true,Name="SetFrameStrata",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.FrameStrata},Type="Function"}
+=== method SetHeight ===
+SimpleScriptRegionResizingAPI: {Arguments={1={Name="height",Nilable=false,Type="uiUnit"}},IsProtectedFunction=true,Name="SetHeight",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetHideCountdownNumbers ===
+FrameAPICooldown: {Arguments={1={Default=false,Name="hideNumbers",Nilable=false,Type="bool"}},Name="SetHideCountdownNumbers",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetHighlightTexture ===
+SimpleButtonAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"},2={Name="blendMode",Nilable=true,Type="BlendMode"}},CheckAllowChangeParent=true,Name="SetHighlightTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetID ===
+SimpleFrameAPI: {Arguments={1={Name="id",Nilable=false,Type="number"}},IsProtectedFunction=true,Name="SetID",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.ID},Type="Function"}
+=== method SetJustifyH ===
+SimpleEditBoxAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"},2={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetMaskTexture ===
+MinimapFrameAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},Name="SetMaskTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetMinMaxValues ===
+SimpleSliderAPI: {Arguments={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"}},Name="SetMinMaxValues",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleStatusBarAPI: {Arguments={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"},3={Default="Immediate",Name="interpolation",NeverSecret=true,Nilable=false,Type="StatusBarInterpolation"}},Name="SetMinMaxValues",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.BarValue},Type="Function"}
+=== method SetMotionScriptsWhileDisabled ===
+SimpleButtonAPI: {Arguments={1={Name="motionScriptsWhileDisabled",Nilable=false,Type="bool"}},Name="SetMotionScriptsWhileDisabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetMovable ===
+SimpleFrameAPI: {Arguments={1={Name="movable",Nilable=false,Type="bool"}},Name="SetMovable",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetMultiLine ===
+SimpleEditBoxAPI: {Arguments={1={Default=false,Name="multiline",Nilable=false,Type="bool"}},Name="SetMultiLine",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetNormalTexture ===
+SimpleButtonAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},CheckAllowChangeParent=true,Name="SetNormalTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetObeyStepOnDrag ===
+SimpleSliderAPI: {Arguments={1={Name="obeyStepOnDrag",Nilable=false,Type="bool"}},Name="SetObeyStepOnDrag",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetOrientation ===
+SimpleSliderAPI: {Arguments={1={Name="orientation",Nilable=false,Type="Orientation"}},Name="SetOrientation",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleStatusBarAPI: {Arguments={1={Name="orientation",Nilable=false,Type="Orientation"}},Name="SetOrientation",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetParent ===
+SimpleAnimAPI: {Arguments={1={Name="parent",Nilable=false,Type="SimpleAnimGroup"},2={Name="order",Nilable=true,Type="number"}},CheckAllowChangeParent=true,ChecksForbiddenAspects={1={Argument="parent",Aspect=Enum.ForbiddenAspect.AddAnimations}},Name="SetParent",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleControlPointAPI: {Arguments={1={Name="parent",Nilable=false,Type="SimplePathAnim"},2={Name="order",Nilable=true,Type="number"}},CheckAllowChangeParent=true,Name="SetParent",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleScriptRegionAPI: {Arguments={1={Name="parent",Nilable=true,Type="SimpleFrame"}},CheckAllowChangeParent=true,IsProtectedFunction=true,Name="SetParent",SecretArguments="NotAllowed",Type="Function"}
+=== method SetPoint ===
+SimpleScriptRegionResizingAPI: {Arguments={1={Name="point",Nilable=false,Type="FramePoint"},2={Name="relativeTo",Nilable=false,Type="ScriptRegion"},3={Name="relativePoint",Nilable=false,Type="FramePoint"},4={Name="offsetX",Nilable=false,Type="uiUnit"},5={Name="offsetY",Nilable=false,Type="uiUnit"}},CheckAllowInheritForbiddenLayoutAspects=true,IsProtectedFunction=true,Name="SetPoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetPortraitZoom ===
+FrameAPICharacterModelBase: {Arguments={1={Name="zoom",Nilable=false,Type="number"}},Name="SetPortraitZoom",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetPosition ===
+FrameAPIModelSceneFrameActorBase: {Arguments={1={Name="positionX",Nilable=false,Type="number"},2={Name="positionY",Nilable=false,Type="number"},3={Name="positionZ",Nilable=false,Type="number"}},Name="SetPosition",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleModelAPI: {Arguments={1={Name="positionX",Nilable=false,Type="number"},2={Name="positionY",Nilable=false,Type="number"},3={Name="positionZ",Nilable=false,Type="number"}},Name="SetPosition",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetPropagateKeyboardInput ===
+SimpleFrameAPI: {Arguments={1={Name="propagate",Nilable=false,Type="bool"}},HasRestrictions=true,Name="SetPropagateKeyboardInput",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetRotation ===
+FrameAPICharacterModelBase: {Arguments={1={Name="radians",Nilable=false,Type="number"},2={Default=true,Name="animate",Nilable=false,Type="bool"}},Name="SetRotation",SecretArguments="AllowedWhenUntainted",Type="Function"}
+FrameAPICooldown: {Arguments={1={Name="rotationRadians",Nilable=false,Type="number"}},Name="SetRotation",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Name="radians",Nilable=false,Type="number"}},Name="SetRotation",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleTextureBaseAPI: {Arguments={1={Name="radians",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="normalizedRotationPoint",Nilable=true,Type="vector2"}},Name="SetRotation",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Rotation},Type="Function"}
+=== method SetScale ===
+FrameAPIModelSceneFrameActorBase: {Arguments={1={Name="scale",Nilable=false,Type="number"}},Name="SetScale",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleAnimScaleAPI: {Arguments={1={Name="scaleX",Nilable=false,Type="number"},2={Name="scaleY",Nilable=false,Type="number"}},Name="SetScale",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFrameAPI: {Arguments={1={Name="scale",Nilable=false,Type="number"}},IsProtectedFunction=true,Name="SetScale",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Scale},Type="Function"}
+SimpleRegionAPI: {Arguments={1={Name="scale",Nilable=false,Type="number"}},IsProtectedFunction=true,Name="SetScale",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Scale},Type="Function"}
+=== method SetScript ===
+SimpleAnimAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Name="script",Nilable=true,Type="LuaFunctionReference"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},Name="SetScript",RequiresAssignableScript=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleAnimGroupAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Name="script",Nilable=true,Type="LuaFunctionReference"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},Name="SetScript",RequiresAssignableScript=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleScriptRegionAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Name="script",Nilable=true,Type="LuaFunctionReference"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},Name="SetScript",RequiresAssignableScript=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetScrollChild ===
+SimpleScrollFrameAPI: {Arguments={1={Name="scrollChild",Nilable=false,Type="SimpleFrame"}},CheckAllowChangeParent=true,IsProtectedFunction=true,Name="SetScrollChild",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetShadowColor ===
+SimpleEditBoxAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetShadowColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetShadowColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetShadowColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"},2={Name="colorR",Nilable=false,Type="number"},3={Name="colorG",Nilable=false,Type="number"},4={Name="colorB",Nilable=false,Type="number"},5={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetShadowColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetShadowColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetShadowOffset ===
+SimpleEditBoxAPI: {Arguments={1={Name="offsetX",Nilable=false,Type="number"},2={Name="offsetY",Nilable=false,Type="number"}},Name="SetShadowOffset",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontAPI: {Arguments={1={Name="offsetX",Nilable=false,Type="number"},2={Name="offsetY",Nilable=false,Type="number"}},Name="SetShadowOffset",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Name="offsetX",Nilable=false,Type="number"},2={Name="offsetY",Nilable=false,Type="number"}},Name="SetShadowOffset",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"},2={Name="offsetX",Nilable=false,Type="number"},3={Name="offsetY",Nilable=false,Type="number"}},Name="SetShadowOffset",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={1={Name="offsetX",Nilable=false,Type="number"},2={Name="offsetY",Nilable=false,Type="number"}},Name="SetShadowOffset",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetShown ===
+FrameAPIModelSceneFrameActorBase: {Arguments={1={Default=false,Name="show",Nilable=false,Type="bool"}},Name="SetShown",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFrameAPI: {Arguments={1={Default=false,Name="shown",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetShown",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Shown},Type="Function"}
+SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="show",Nilable=false,Type="bool"}},Name="SetShown",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Shown},Type="Function"}
+=== method SetSize ===
+SimpleScriptRegionResizingAPI: {Arguments={1={Name="x",Nilable=false,Type="uiUnit"},2={Name="y",Nilable=false,Type="uiUnit"}},IsProtectedFunction=true,Name="SetSize",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetSnapToPixelGrid ===
+SimpleTextureBaseAPI: {Arguments={1={Default=false,Name="snap",Nilable=false,Type="bool"}},Name="SetSnapToPixelGrid",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetStatusBarColor ===
+SimpleStatusBarAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetStatusBarColor",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.VertexColor,2=Enum.SecretAspect.Alpha},Type="Function"}
+=== method SetStatusBarTexture ===
+SimpleStatusBarAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},CheckAllowChangeParent=true,Name="SetStatusBarTexture",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetSwipeColor ===
+FrameAPICooldown: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetSwipeColor",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.CooldownStyle},Type="Function"}
+=== method SetTexCoord ===
+SimpleTextureBaseAPI: {Arguments={1={Name="left",Nilable=false,Type="number"},2={Name="right",Nilable=false,Type="number"},3={Name="bottom",Nilable=false,Type="number"},4={Name="top",Nilable=false,Type="number"}},Name="SetTexCoord",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.TexCoords},Type="Function"}
+=== method SetTexelSnappingBias ===
+SimpleTextureBaseAPI: {Arguments={1={Name="bias",Nilable=false,Type="normalizedValue"}},Name="SetTexelSnappingBias",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetText ===
+FrameAPITooltip: {Arguments={1={ConditionalSecret=true,Name="text",Nilable=false,Type="cstring"},2={Name="colorR",Nilable=false,Type="number"},3={Name="colorG",Nilable=false,Type="number"},4={Name="colorB",Nilable=false,Type="number"},5={ConditionalSecret=true,Default=1,Name="alpha",Nilable=false,Type="number"},6={ConditionalSecret=true,Default=false,Name="wrap",Nilable=false,Type="bool"}},Name="SetText",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
+SimpleButtonAPI: {Arguments={1={Default="",Name="text",Nilable=false,Type="cstring"}},Name="SetText",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
+SimpleEditBoxAPI: {Arguments={1={Name="text",Nilable=false,Type="cstring"}},Name="SetText",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Default="",Name="text",Nilable=false,Type="cstring"}},Name="SetText",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="text",Nilable=false,Type="cstring"},2={Default=false,Name="ignoreMarkup",Nilable=false,Type="bool"}},Name="SetText",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
+=== method SetTextColor ===
+SimpleEditBoxAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetTextColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetTextColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetTextColor",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.VertexColor,2=Enum.SecretAspect.Alpha},Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"},2={Name="colorR",Nilable=false,Type="number"},3={Name="colorG",Nilable=false,Type="number"},4={Name="colorB",Nilable=false,Type="number"},5={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetTextColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetTextColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetTextInsets ===
+SimpleEditBoxAPI: {Arguments={1={Name="left",Nilable=false,Type="uiUnit"},2={Name="right",Nilable=false,Type="uiUnit"},3={Name="top",Nilable=false,Type="uiUnit"},4={Name="bottom",Nilable=false,Type="uiUnit"}},Name="SetTextInsets",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetTexture ===
+SimpleTextureBaseAPI: {Arguments={1={Name="textureAsset",Nilable=true,Type="cstring"},2={Name="wrapModeHorizontal",Nilable=true,Type="cstring"},3={Name="wrapModeVertical",Nilable=true,Type="cstring"},4={Name="filterMode",Nilable=true,Type="cstring"}},Name="SetTexture",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenTainted",Type="Function"}
+=== method SetThumbTexture ===
+SimpleSliderAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},CheckAllowChangeParent=true,Name="SetThumbTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetTimerDuration ===
+SimpleStatusBarAPI: {Arguments={1={Name="duration",Nilable=false,Type="LuaDurationObject"},2={Default="Immediate",Name="interpolation",Nilable=false,Type="StatusBarInterpolation"},3={Default="ElapsedTime",Name="direction",Nilable=false,Type="StatusBarTimerDirection"}},Name="SetTimerDuration",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetToplevel ===
+SimpleFrameAPI: {Arguments={1={Name="topLevel",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetToplevel",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Toplevel},Type="Function"}
+=== method SetType ===
+LuaCurveObjectBaseAPI: {Arguments={1={Name="type",Nilable=false,Type="LuaCurveType"}},Documentation={1="Changes the evaluation type of the curve."},Name="SetType",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetUnit ===
+FrameAPICharacterModelBase: {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Default=true,Name="blend",Nilable=false,Type="bool"},3={Name="useNativeForm",Nilable=true,Type="bool"}},Name="SetUnit",RequiresDeclassifiedUnitIdentity=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetValue ===
+SimpleSliderAPI: {Arguments={1={Name="value",Nilable=false,Type="number"},2={Default=false,Name="treatAsMouseEvent",Nilable=false,Type="bool"}},Name="SetValue",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleStatusBarAPI: {Arguments={1={Name="value",Nilable=false,Type="number"},2={Default="Immediate",Name="interpolation",NeverSecret=true,Nilable=false,Type="StatusBarInterpolation"}},Name="SetValue",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.BarValue},Type="Function"}
+=== method SetValueStep ===
+SimpleSliderAPI: {Arguments={1={Name="valueStep",Nilable=false,Type="number"}},Name="SetValueStep",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetVertexColor ===
+SimpleRegionAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetVertexColor",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.VertexColor,2=Enum.SecretAspect.Alpha},Type="Function"}
+=== method SetVertexColorFromBoolean ===
+SimpleRegionAPI: {Arguments={1={Name="value",Nilable=false,Type="bool"},2={Mixin="ColorMixin",Name="colorIfTrue",Nilable=false,Type="colorRGBA"},3={Mixin="ColorMixin",Name="colorIfFalse",Nilable=false,Type="colorRGBA"}},Name="SetVertexColorFromBoolean",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.VertexColor,2=Enum.SecretAspect.Alpha},Type="Function"}
+=== method SetVerticalScroll ===
+SimpleScrollFrameAPI: {Arguments={1={Name="offset",Nilable=false,Type="uiUnit"}},IsProtectedFunction=true,Name="SetVerticalScroll",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.ScrollOffset},Type="Function"}
+=== method SetWidth ===
+SimpleScriptRegionResizingAPI: {Arguments={1={Name="width",Nilable=false,Type="uiUnit"}},IsProtectedFunction=true,Name="SetWidth",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetWordWrap ===
+SimpleFontStringAPI: {Arguments={1={Name="wrap",Nilable=false,Type="bool"}},Name="SetWordWrap",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method Show ===
+FrameAPIModelSceneFrameActorBase: {Arguments={},Name="Show",Type="Function"}
+SimpleFrameAPI: {Arguments={},IsProtectedFunction=true,Name="Show",Type="Function"}
+SimpleScriptRegionAPI: {Arguments={},Name="Show",Type="Function"}
+=== method StartMoving ===
+SimpleFrameAPI: {Arguments={1={Default=false,Name="alwaysStartFromMouse",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="StartMoving",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method StopMovingOrSizing ===
+SimpleFrameAPI: {Arguments={},IsProtectedFunction=true,Name="StopMovingOrSizing",Type="Function"}
+=== method UnregisterAllEvents ===
+SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Arguments={},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Name="UnregisterAllEvents",Type="Function"}
+=== method UnregisterEvent ===
+SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Arguments={1={Name="eventName",Nilable=false,Type="cstring"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Name="UnregisterEvent",Returns={1={Name="registered",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === wipe ===
 -- Interface/AddOns/Blizzard_SharedXMLBase/Compat.lua
 wipe = tab.wipe
