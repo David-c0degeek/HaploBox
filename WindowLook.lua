@@ -114,6 +114,15 @@ local SOCIAL = {
 		"TopBorder", "BottomBorder", "LeftBorder", "RightBorder" },
 		title = "CommunitiesGuildLogFrameTitle", buttons = { "CommunitiesGuildLogFrameCloseButton" },
 		scrollbars = { "Container.ScrollFrame.ScrollBar" } },
+	-- guild control (TranslucentFrameTemplate): its top strip and divider have only global names;
+	-- the rank rows' square buttons, check boxes, permission boxes and the bank tab inset stay
+	GuildControlUI = { art = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
+		"TopBorder", "BottomBorder", "LeftBorder", "RightBorder" },
+		globalart = { "GuildControlUITopBg", "GuildControlUIHbar" }, title = "GuildControlUITitle", close = "CloseButton",
+		dropdowns = { "dropdown", "bankTabFrame.dropdown", "rankPermFrame.dropdown", "discordFrame.serverDropdown",
+			"discordFrame.channelDropdown" },
+		buttons = { "orderFrame.newButton", "orderFrame.dupButton", "discordFrame.channelButton" },
+		scrollbars = { "bankTabFrame.inset.scrollFrame.ScrollBar" } },
 }
 
 -- blizzard: window-look
@@ -285,6 +294,7 @@ local GROUPS = {
 		ChannelFrame = { spec = SOCIAL.ChannelFrame, addon = "Blizzard_Channels" },
 		CommunitiesFrame = { spec = SOCIAL.CommunitiesFrame, addon = "Blizzard_Communities" },
 		CommunitiesGuildLogFrame = { spec = SOCIAL.CommunitiesGuildLogFrame, addon = "Blizzard_Communities" },
+		GuildControlUI = { spec = SOCIAL.GuildControlUI, addon = "Blizzard_GuildControlUI" },
 	} },
 	system = { setting = "windowLookSystem", windows = {
 		DressUpFrame = { spec = SYSTEM.DressUpFrame }, AddonList = { spec = SYSTEM.AddonList },
@@ -333,7 +343,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
 				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter, book and flight master windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and books are printed on stays." },
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
-				help = "The friends list, the guild and communities window, the guild log, the chat channels window and the raid window." },
+				help = "The friends list, the guild and communities window, the guild log, guild control, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
 				help = "The dressing room, the add-on list, the game menu, the macro window, the clock, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",

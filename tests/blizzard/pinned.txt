@@ -6976,6 +6976,469 @@ end
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GroupLootFrame1" inherits="MKBGroupLootFrameTemplate" id="1" />
 	
+=== GuildControlUI ===
+-- Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildControlUI" inherits="TranslucentFrameTemplate, GamepadBaseDialogTemplate, FocusFramesInterfaceTemplate" toplevel="true" frameStrata="DIALOG" parent="UIParent" movable="true" enableMouse="true" hidden="true">
+		<ns0:Size x="338" y="444" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" type="string" value="DialogFrameTemplate" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="1">
+				<ns0:Texture name="$parentTopBg" file="Interface\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="12" y="-12" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="-12" y="-52" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString name="$parentTitle" text="GUILDCONTROL" font="GameFontNormal">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="24" y="-27" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame name="$parentHbar" inherits="HorizontalBarTemplate" useParentLevel="true">
+				<ns0:Size y="3" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeTo="$parentTopBg" relativePoint="BOTTOM" x="0" y="-2" />
+					<ns0:Anchor point="LEFT" x="9" y="0" />
+					<ns0:Anchor point="RIGHT" x="-9" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Button name="$parentCloseButton" parentKey="CloseButton" inherits="UIPanelCloseButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="TOPRIGHT">
+						<ns0:Offset x="-7" y="-7" />
+					</ns0:Anchor>
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:DropdownButton name="$parentNavigationDropdown" inherits="WowStyle1DropdownTemplate" parentKey="dropdown">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="$parentTitle" relativePoint="RIGHT" x="10" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:Frame name="$parentRankOrderFrame" hidden="true" parentKey="orderFrame">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentHbar" relativePoint="BOTTOMLEFT" x="5" y="-3" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-12" y="12" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame name="$parentRank1" inherits="RankChangeTemplate" id="1">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-9" y="-10" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self.deleteButton:Disable();
+								self.upButton:Disable();
+								self.downButton:Disable();
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Button name="$parentNewButton" inherits="UIPanelButtonTemplate" text="GUILD_NEW_RANK" parentKey="newButton">
+						<ns0:Size x="110" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" x="7" y="7" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="GuildControlUI_AddRankButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="$parentDupButton" inherits="UIPanelButtonTemplate" text="GUILD_DUP_RANK" parentKey="dupButton" hidden="true">
+						<ns0:Size x="110" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" x="-7" y="7" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="HideParentPanel" />
+						</ns0:Scripts>
+					</ns0:Button>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnShow>
+						GuildControlUI_RankOrder_Update(self);
+					</ns0:OnShow>
+				</ns0:Scripts>
+			</ns0:Frame>
+
+			
+			<ns0:Frame name="$parentRankBankFrame" hidden="true" parentKey="bankTabFrame">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentHbar" relativePoint="BOTTOMLEFT" x="5" y="-3" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-12" y="12" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:DropdownButton name="$parentRankDropdown" inherits="WowStyle1DropdownTemplate" parentKey="dropdown">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="120" y="-10" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString inherits="GameFontNormal" text="GUILDCONTROL_SELECTRANK" justifyH="RIGHT">
+									<ns0:Size x="120" y="12" />
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-6" y="2" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:DropdownButton>
+					<ns0:Frame name="$parentInset" inherits="InsetFrameTemplate2" parentKey="inset">
+						<ns0:Size x="290" y="310" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="0" y="-45" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:ScrollFrame name="$parentScrollFrame" inherits="ScrollFrameTemplate" parentKey="scrollFrame">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="scrollBarX" value="8" type="number" />
+									<ns0:KeyValue key="scrollBarTopY" value="-4" type="number" />
+									<ns0:KeyValue key="scrollBarBottomY" value="1" type="number" />
+								</ns0:KeyValues>
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="8" y="-8" />
+									<ns0:Anchor point="BOTTOMRIGHT" x="-24" y="8" />
+								</ns0:Anchors>
+								<ns0:ScrollChild>
+									<ns0:Frame>
+										<ns0:Size x="10" y="10" />
+									</ns0:Frame>
+								</ns0:ScrollChild>
+							</ns0:ScrollFrame>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnLoad function="GuildControlUI_BankFrame_OnLoad" />
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad function="GuildControlRankBank_OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+
+			
+			<ns0:Frame name="$parentRankDiscordFrame" hidden="true" inherits="VerticalLayoutFrame" parentKey="discordFrame">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentHbar" relativePoint="BOTTOMLEFT" x="5" y="-3" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-12" y="12" />
+				</ns0:Anchors>
+
+				<ns0:Frames>
+					<ns0:DropdownButton name="$parentServerDropdown" inherits="WowStyle1DropdownTemplate" parentKey="serverDropdown">
+						<ns0:Size x="161" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="117" y="-80" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString inherits="GameFontNormal" text="DISCORD_SELECT_SERVER" justifyH="RIGHT">
+									<ns0:Size x="110" y="12" />
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-6" y="-2" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:DropdownButton>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString inherits="GameFontHighlight" text="DISCORD_VALID_SERVER_CHANNEL_LIST" justifyH="CENTER" parentKey="channelListTitle">
+							<ns0:Size x="285" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="7" y="-160" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString inherits="GameFontNormal" text="DISCORD_GUILD_SETTING_CHANNEL_LIST_EMPTY" justifyH="CENTER" parentKey="noChannelsError" nonspacewrap="true">
+							<ns0:Size x="285" y="40" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="7" y="-260" />
+							</ns0:Anchors>
+							<ns0:Color color="ERROR_COLOR" />
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:DropdownButton name="$parentChannelDropdown" inherits="WowStyle1DropdownTemplate" parentKey="channelDropdown">
+						<ns0:Size x="161" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="117" y="-180" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString inherits="GameFontNormal" text="DISCORD_SELECT_CHANNEL" justifyH="RIGHT">
+									<ns0:Size x="110" y="12" />
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-6" y="-2" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:DropdownButton>
+					<ns0:Button name="$parentChannelButton" inherits="UIPanelButtonTemplate" text="DISCORD_CHANNEL_LINK_PROMPT" parentKey="channelButton">
+						<ns0:Size x="285" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="7" y="-210" />
+						</ns0:Anchors>
+					</ns0:Button>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad function="GuildControlRankDiscord_OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+
+			
+			<ns0:Frame name="$parentRankSettingsFrame" hidden="true" parentKey="rankPermFrame">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentHbar" relativePoint="BOTTOMLEFT" x="5" y="-3" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-12" y="12" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentOfficerBg">
+							<ns0:Size x="290" y="160" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-58" />
+							</ns0:Anchors>
+							<ns0:Color r="0.95" g="0.95" b="1" a="0.09" />
+						</ns0:Texture>
+						<ns0:Texture name="$parentRosterBg">
+							<ns0:Size x="290" y="65" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" relativeTo="$parentOfficerBg" relativePoint="BOTTOM" x="0" y="-6" />
+							</ns0:Anchors>
+							<ns0:Color r="0.95" g="0.95" b="1" a="0.09" />
+						</ns0:Texture>
+						<ns0:Texture name="$parentBankBg">
+							<ns0:Size x="290" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" relativeTo="$parentRosterBg" relativePoint="BOTTOM" x="0" y="-6" />
+							</ns0:Anchors>
+							<ns0:Color r="0.95" g="0.95" b="1" a="0.09" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString parentKey="OfficerPermissions" font="GameFontNormal" justifyH="LEFT">
+							<ns0:Size x="288" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="$parentOfficerBg" relativePoint="TOPLEFT" x="22" y="-20" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="$parentBankLabel" inherits="GameFontNormal" text="GUILD_BANK">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="$parentBankBg" x="7" y="-7" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:DropdownButton name="$parentRankDropdown" inherits="WowStyle1DropdownTemplate" parentKey="dropdown">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="120" y="-6" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString inherits="GameFontNormal" text="GUILDCONTROL_SELECTRANK" justifyH="RIGHT">
+									<ns0:Size x="120" y="12" />
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" relativePoint="LEFT" x="-6" y="2" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:DropdownButton>
+
+					<ns0:CheckButton parentKey="OfficerCheckbox" name="$parentOfficerCheckbox" inherits="GuildPermissionCheckboxTemplate" id="22">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parentOfficerBg" relativePoint="TOPLEFT" x="0" y="-3" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+
+					<ns0:CheckButton parentKey="InviteCheckbox" name="$parentCheckbox5" inherits="GuildPermissionCheckboxTemplate" id="5">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parentRosterBg" x="7" y="-2" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton name="$parentCheckbox7" inherits="GuildPermissionCheckboxTemplate" id="7">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parentCheckbox5" relativePoint="BOTTOMLEFT" x="0" y="-1" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton name="$parentCheckbox6" inherits="GuildPermissionCheckboxTemplate" id="6">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeTo="$parentCheckbox5" relativePoint="RIGHT" x="128" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton name="$parentCheckbox8" inherits="GuildPermissionCheckboxTemplate" id="8">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parentCheckbox6" relativePoint="BOTTOMLEFT" x="0" y="-1" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton name="$parentCheckbox2" inherits="GuildPermissionCheckboxTemplate" id="2">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parentCheckbox7" relativePoint="BOTTOMLEFT" x="0" y="-1" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+                    <ns0:CheckButton name="$parentCheckbox21" inherits="GuildPermissionCheckboxTemplate" id="21">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeTo="$parentCheckbox2" relativePoint="RIGHT" x="128" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+
+					<ns0:CheckButton name="$parentCheckbox15" inherits="GuildPermissionCheckboxTemplate" id="15">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parentBankLabel" relativePoint="BOTTOMLEFT" x="0" y="-3" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton name="$parentCheckbox19" inherits="GuildPermissionCheckboxTemplate" id="19">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeTo="$parentCheckbox15" relativePoint="RIGHT" x="128" y="0" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:CheckButton name="$parentCheckbox16" inherits="GuildPermissionCheckboxTemplate" id="16">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parentCheckbox15" relativePoint="BOTTOMLEFT" x="0" y="1" />
+						</ns0:Anchors>
+					</ns0:CheckButton>
+					<ns0:EditBox name="$parentGoldBox" autoFocus="false" historyLines="1" inherits="InputBoxTemplate" numeric="true" letters="7" parentKey="goldBox">
+						<ns0:Size x="60" y="28" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeTo="$parentCheckbox16" relativePoint="RIGHT" x="120" y="0" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString name="parentLabel" inherits="GameFontNormalSmall" text="GOLD_PER_DAY">
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="4" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame name="$parentMask" enableMouse="true" hidden="true" setAllPoints="true" parentKey="mask" />
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnEditFocusGained>
+								self.startValue = self:GetText();
+								GuildControlUI.activeEditBox = self;
+							</ns0:OnEditFocusGained>
+							<ns0:OnEditFocusLost>
+								GuildControlUI.activeEditBox = nil;
+								local text = self:GetText();
+								if ( self.startValue ~= text and text ~= "" ) then
+									SetGuildBankWithdrawGoldLimit(self:GetText());
+									GuildControlSaveRank();
+								else
+									self:SetText(self.startValue);
+								end
+								self.startValue = nil;
+								self:SetTextColor(1, 1, 1);
+							</ns0:OnEditFocusLost>
+							<ns0:OnTextChanged>
+								if ( self.startValue and self:GetText() ~= self.startValue ) then
+									self:SetTextColor(0, 1, 0);
+								end
+							</ns0:OnTextChanged>
+							<ns0:OnEnterPressed>
+								self:ClearFocus();
+							</ns0:OnEnterPressed>
+							<ns0:OnEscapePressed>
+								self:SetText(self.startValue);
+								self:ClearFocus();
+							</ns0:OnEscapePressed>
+						</ns0:Scripts>
+					</ns0:EditBox>
+					
+					<ns0:CheckButton name="$parentCheckbox18" inherits="GuildPermissionCheckboxTemplate" id="18">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentOfficerBg" relativePoint="TOPLEFT" x="0" y="3" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								if ( not self:GetChecked() and GetNumMembersInRank(GuildControlUI.currentRank) &gt; 0 ) then
+								self:SetChecked(true);
+								local text = string.format(REMOVE_AUTHENTICATOR_FROM_RANK, GuildControlGetRankName(GuildControlUI.currentRank));
+								local dialog = StaticPopup_Show("CONFIRM_RANK_AUTHENTICATOR_REMOVE", text, nil, self);
+								else
+								GuildControlUI_CheckClicked(self);
+								end
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:CheckButton>
+					<ns0:Frame name="$parentCheckbox18Tooltip" enableMouse="true">
+						<ns0:Size x="0" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeTo="$parentCheckbox18Text" />
+							<ns0:Anchor point="RIGHT" relativeTo="$parentCheckbox18Text" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								local checkbox = _G[self:GetParent():GetName().."Checkbox18"];
+								checkbox.tooltipFrame = self;
+								self:SetFrameLevel(checkbox:GetFrameLevel() + 1);
+							</ns0:OnLoad>
+							<ns0:OnEnter>
+								GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+								GameTooltip:SetText(GUILD_RANK_AUTHENTICATOR_TOOLTIP, nil, nil, nil, nil, true);
+								if ( self.tooltip ) then
+									GameTooltip:AddLine(self.tooltip, 1, 0, 0, true);
+									GameTooltip:Show();
+								end
+							</ns0:OnEnter>
+							<ns0:OnLeave>
+								GameTooltip:Hide();
+							</ns0:OnLeave>
+						</ns0:Scripts>
+					</ns0:Frame>
+					
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad function="GuildControlRankSettings_OnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnEvent function="GuildControlUI_OnEvent" />
+			<ns0:OnHide inherit="prepend">
+				StaticPopup_Hide("CONFIRM_RANK_AUTHENTICATOR_REMOVE");
+				PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF);
+			</ns0:OnHide>
+			<ns0:OnLoad function="GuildControlUI_OnLoad" inherit="prepend" />
+			<ns0:OnShow function="GuildControlUI_OnShow" inherit="prepend" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== GuildControlUIHbar ===
+-- Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentHbar" inherits="HorizontalBarTemplate" useParentLevel="true">
+				<ns0:Size y="3" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeTo="$parentTopBg" relativePoint="BOTTOM" x="0" y="-2" />
+					<ns0:Anchor point="LEFT" x="9" y="0" />
+					<ns0:Anchor point="RIGHT" x="-9" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			
+=== GuildControlUITitle ===
+-- Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml
+<ns0:FontString xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentTitle" text="GUILDCONTROL" font="GameFontNormal">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="24" y="-27" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			
+=== GuildControlUITopBg ===
+-- Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentTopBg" file="Interface\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="12" y="-12" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="-12" y="-52" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			
 === GuildMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildMicroButton" inherits="MainMenuBarMicroButton" mixin="GuildMicroButtonMixin">
@@ -7422,6 +7885,55 @@ function HideUIPanel(frame, skipSetPoint, skipShownCheck)
 
 	BroadcastHideUIPanelEvent();
 end
+=== HorizontalBarTemplate ===
+-- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="HorizontalBarTemplate" virtual="true">
+		<ns0:Size x="300" y="6" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
+				<ns0:Texture name="$parentBg" file="Interface\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true">
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER" textureSubLevel="-4">
+				<ns0:Texture name="$parentTopLeftCorner" inherits="UI-Frame-InnerBotLeftCorner">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" y="5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentTopRightCorner" inherits="UI-Frame-InnerBotRight">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" y="5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentBotLeftCorner" inherits="UI-Frame-InnerTopLeft">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" y="-5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentBotRightCorner" inherits="UI-Frame-InnerTopRight">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" y="-5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
+				<ns0:Texture name="$parentTopBorder" inherits="_UI-Frame-InnerBotTile">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopLeftCorner" relativePoint="TOPRIGHT" y="-3" />
+						<ns0:Anchor point="TOPRIGHT" relativeTo="$parentTopRightCorner" relativePoint="TOPLEFT" y="-3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentBottomBorder" inherits="_UI-Frame-InnerTopTile">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentBotLeftCorner" relativePoint="BOTTOMRIGHT" y="3" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentBotRightCorner" relativePoint="BOTTOMLEFT" y="3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
+
+	
 === HousingMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="HousingMicroButton" inherits="MainMenuBarMicroButton" mixin="HousingMicroButtonMixin">

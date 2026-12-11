@@ -1024,3 +1024,26 @@ test("a title with only a global name is reached; a key path is still found firs
 	eq(global.font, "Fonts\\GAME.TTF", "the global left alone")
 	TestWindowTitle = nil
 end)
+
+test("art with only a global name: faded with the window and put back; never a stand-in for a key", function()
+	login({})
+	local f = window()
+	TestWindowStrip = region()
+	WS.Apply(f, { art = SPEC.art, globalart = { "TestWindowStrip", "TestWindowNothing" } })
+	eq(TestWindowStrip.alpha, 0, "faded")
+	WS.Remove(f)
+	eq(TestWindowStrip.alpha, 1, "put back")
+	-- a key missing on the window is not looked up globally, required or optional
+	Bg, Background = region(), region()
+	local g = window()
+	g.Bg = nil
+	g.keysBefore.Bg = nil
+	WS.Apply(g, { art = SPEC.art })
+	eq(g.NineSlice.alpha, 1, "a missing required piece still refuses the window")
+	eq(Bg.alpha, 1, "the same-named global untouched")
+	local h = window()
+	WS.Apply(h, { art = SPEC.art, extra = { "Background" } })
+	eq(h.NineSlice.alpha, 0, "skinned")
+	eq(Background.alpha, 1, "an optional piece missing on the window: the global untouched")
+	TestWindowStrip, Bg, Background = nil, nil, nil
+end)

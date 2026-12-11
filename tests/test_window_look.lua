@@ -1019,3 +1019,28 @@ test("the guild log: its frame, global-named title, Close button and scroll bar;
 	eq(sum(f, TRANSLUCENT) + CommunitiesGuildLogFrameCloseButton.Middle.alpha, #TRANSLUCENT + 1, "off: back at once")
 	CommunitiesGuildLogFrame, CommunitiesGuildLogFrameTitle, CommunitiesGuildLogFrameCloseButton, W.addonsLoaded = nil, nil, nil, nil
 end)
+
+test("guild control on its addon's load: its frame, top strip and divider, title and controls", function()
+	local f = plain(CreateFrame("Frame", "GuildControlUI"))
+	pieces(f, TRANSLUCENT)
+	GuildControlUITopBg, GuildControlUIHbar, GuildControlUITitle = region(), region(), CreateFrame("Frame")
+	f.orderFrame = CreateFrame("Frame")
+	f.orderFrame.newButton = button("Middle")
+	local track = plain(CreateFrame("Frame"))
+	track.Begin, track.Middle, track.End = region(), region(), region()
+	f.bankTabFrame = CreateFrame("Frame")
+	f.bankTabFrame.inset = CreateFrame("Frame")
+	f.bankTabFrame.inset.scrollFrame = CreateFrame("Frame")
+	f.bankTabFrame.inset.scrollFrame.ScrollBar = CreateFrame("Frame")
+	f.bankTabFrame.inset.scrollFrame.ScrollBar.Track = track
+	on({ windowLookSocial = true })
+	eq(f.Bg.alpha, 1, "not before its addon loads")
+	W.addonsLoaded = { Blizzard_GuildControlUI = true }
+	fire("ADDON_LOADED", "Blizzard_GuildControlUI")
+	eq(sum(f, TRANSLUCENT) + GuildControlUITopBg.alpha + GuildControlUIHbar.alpha, 0, "its frame, top strip and divider")
+	eq(GuildControlUITitle.font, HB.Style.Font("bold"), "its title")
+	eq(f.orderFrame.newButton.Middle.alpha + track.Middle.alpha, 0, "a button and the scroll bar")
+	HB.SetOption("windowLookSocial", false)
+	eq(sum(f, TRANSLUCENT) + GuildControlUITopBg.alpha + GuildControlUIHbar.alpha, #TRANSLUCENT + 2, "off: back at once")
+	GuildControlUI, GuildControlUITopBg, GuildControlUIHbar, GuildControlUITitle, W.addonsLoaded = nil, nil, nil, nil, nil
+end)

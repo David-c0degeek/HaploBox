@@ -2078,6 +2078,30 @@
    ],
    "hash": "36f7cd83e3aa"
   },
+  "GuildControlUI": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml"
+   ],
+   "hash": "e14fd00cb6cf"
+  },
+  "GuildControlUIHbar": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml"
+   ],
+   "hash": "28c38db5d9f8"
+  },
+  "GuildControlUITitle": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml"
+   ],
+   "hash": "4e7eedf575a4"
+  },
+  "GuildControlUITopBg": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml"
+   ],
+   "hash": "48fb417bc5ea"
+  },
   "GuildMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -2137,6 +2161,12 @@
     "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
    ],
    "hash": "7eaf9488c7be"
+  },
+  "HorizontalBarTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
+   ],
+   "hash": "9b6e7ead1147"
   },
   "HousingMicroButton": {
    "files": [
