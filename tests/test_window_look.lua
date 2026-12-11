@@ -1124,3 +1124,47 @@ test("the calendar on its addon's load: its name-only frame art, month name, clo
 	for _, name in ipairs(ART) do _G[name] = nil end
 	CalendarFrame, CalendarWeekday1Background, CalendarMonthName, CalendarCloseButton, W.addonsLoaded = nil, nil, nil, nil, nil
 end)
+
+test("achievements on their addon's load: rock, metal and wood, the wood edge, controls; the banner kept; all or nothing", function()
+	local f = plain(CreateFrame("Frame", "AchievementFrame"))
+	f.Background = region()
+	local METAL = { "AchievementFrameMetalBorderLeft", "AchievementFrameMetalBorderRight", "AchievementFrameMetalBorderBottom",
+		"AchievementFrameMetalBorderTop", "AchievementFrameMetalBorderTopLeft", "AchievementFrameMetalBorderTopRight",
+		"AchievementFrameMetalBorderBottomLeft", "AchievementFrameMetalBorderBottomRight", "AchievementFrameWoodBorderTopLeft",
+		"AchievementFrameWoodBorderTopRight", "AchievementFrameWoodBorderBottomLeft", "AchievementFrameWoodBorderBottomRight" }
+	for _, name in ipairs(METAL) do _G[name] = region() end
+	local EDGE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge", "LeftEdge", "RightEdge" }
+	pieces(f, EDGE)
+	f.HeaderDetails = CreateFrame("Frame")
+	f.HeaderDetails.TopTileStreaks = region()
+	f.HeaderDetails.Back = button("Middle")
+	f.Header = CreateFrame("Frame")
+	f.Header.Left = region()
+	f.Header.Title = CreateFrame("Frame")
+	f.Header.Title.font = "Fonts\\GAME.TTF"
+	f.Tab1 = systemTab(true)
+	AchievementFrameCloseButton = CreateFrame("Button")
+	local function total()
+		local s = f.Background.alpha + sum(f, EDGE) + f.HeaderDetails.TopTileStreaks.alpha
+		for _, name in ipairs(METAL) do s = s + _G[name].alpha end
+		return s
+	end
+	local ALL = 1 + #EDGE + 1 + #METAL
+	local gone = _G[METAL[1]]
+	_G[METAL[1]] = nil
+	on({ windowLookCharacter = true })
+	W.addonsLoaded = { Blizzard_AchievementUI = true }
+	fire("ADDON_LOADED", "Blizzard_AchievementUI")
+	eq(f.Background.alpha + _G[METAL[2]].alpha + f.TopEdge.alpha, 3, "a metal border missing: the window left whole")
+	HB.SetOption("windowLookCharacter", false)
+	_G[METAL[1]] = gone
+	HB.SetOption("windowLookCharacter", true)
+	eq(total(), 0, "its rock, metal, wood and edge")
+	eq(f.Tab1.LeftActive.alpha + f.HeaderDetails.Back.Middle.alpha, 0, "a tab and the Back button")
+	eq(f.Header.Left.alpha, 1, "the banner kept")
+	eq(f.Header.Title.font, "Fonts\\GAME.TTF", "and its title in the game's font")
+	HB.SetOption("windowLookCharacter", false)
+	eq(total(), ALL, "off: back at once")
+	for _, name in ipairs(METAL) do _G[name] = nil end
+	AchievementFrame, AchievementFrameCloseButton, W.addonsLoaded = nil, nil, nil
+end)

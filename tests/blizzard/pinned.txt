@@ -5,6 +5,1493 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 {Arguments={1={Name="number",Nilable=false,Type="number"},2={Name="options",Nilable=true,Type="NumberAbbrevOptions"}},Name="AbbreviateNumbers",Returns={1={Name="result",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === AcceptResurrect ===
 {Name="AcceptResurrect",Type="Function"}
+=== AchievementFrame ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AchievementFrame" toplevel="true" parent="UIParent" frameStrata="MEDIUM" hidden="true" enableMouse="true" inherits="BackdropTemplate">
+		<ns0:Size x="768" y="500" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="backdropInfo" value="BACKDROP_ACHIEVEMENTS_0_64" type="global" />
+		</ns0:KeyValues>
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" x="0" y="-104" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString parentKey="PlaceholderName" inherits="AchievementCriteriaFont" hidden="true">
+					<ns0:Size x="0" y="15" />
+				</ns0:FontString>
+				<ns0:FontString parentKey="PlaceholderHiddenDescription" inherits="AchievementDescriptionFont" hidden="true" />
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="0">
+				<ns0:Texture parentKey="Background" atlas="UI-Background-Rock-Brown">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="16" y="-16" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-16" y="16" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="$parentMetalBorderLeft" file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Left">
+					<ns0:Size x="16" y="436" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="14" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1" top="0" bottom=".87" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentMetalBorderRight" file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Left">
+					<ns0:Size x="16" y="436" />
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" x="-13" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="1" right="0" top=".87" bottom="0" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentMetalBorderBottom" file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Top">
+					<ns0:Size x="450" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="28" y="13" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-28" y="13" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right=".87" top="1.0" bottom="0" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentMetalBorderTop" file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Top">
+					<ns0:Size x="450" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="28" y="-12" />
+						<ns0:Anchor point="TOPRIGHT" x="-28" y="-12" />
+					</ns0:Anchors>
+					<ns0:TexCoords left=".87" right="0" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentCategoriesBG" file="Interface\AchievementFrame\UI-Achievement-Parchment">
+					<ns0:Size x="195" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="25" y="-23" />
+						<ns0:Anchor point="BOTTOMLEFT" x="25" y="23" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.5" top="0" bottom="1" />
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture name="$parentWaterMark" file="Interface\AchievementFrame\UI-Achievement-AchievementWatermark">
+					<ns0:Size x="256" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentCategoriesBG" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentGuildEmblemLeft" hidden="true">
+					<ns0:Size x="94" y="188" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentCategoriesBG" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.7" right="0" top="0.15" bottom="0.85" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentGuildEmblemRight" hidden="true">
+					<ns0:Size x="94" y="188" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="$parentGuildEmblemLeft" relativePoint="RIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.7" top="0.15" bottom="0.85" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentMetalBorderTopLeft" file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="9" y="-7" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="1" right="0" top="1" bottom="0" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentMetalBorderTopRight" file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="-8" y="-7" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1" top="1" bottom="0" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentMetalBorderBottomLeft" file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="9" y="8" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="1" right="0" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentMetalBorderBottomRight" file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" x="-8" y="8" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentWoodBorderTopLeft" file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="4" y="-2" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentWoodBorderTopRight" file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="-4" y="-2" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="1" right="0" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentWoodBorderBottomLeft" file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="4" y="3" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1" top="1" bottom="0" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentWoodBorderBottomRight" file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="3" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="1" right="0" top="1" bottom="0" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Categories" name="$parentCategories" inherits="AchivementGoldBorderBackdrop">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="21" y="-19" />
+					<ns0:Anchor point="BOTTOMLEFT" x="21" y="20" />
+				</ns0:Anchors>
+				<ns0:Size x="175" y="0" />
+				<ns0:Scripts>
+					<ns0:OnLoad inherit="prepend" function="AchievementFrameCategories_OnLoad" />
+					<ns0:OnShow function="AchievementFrameCategories_OnShow" />
+				</ns0:Scripts>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="0" y="-5" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="0" y="5" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="6" y="-8" />
+							<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="6" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame parentKey="HeaderDetails">
+				<ns0:Size x="529" y="38" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategories" relativePoint="TOPRIGHT" x="23" y="0" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="-23" y="-57" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND" textureSubLevel="-1">
+						<ns0:Texture parentKey="TopTileStreaks" inherits="_UI-Frame-TopTileStreaks" setAllPoints="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Button parentKey="Back" inherits="UIPanelButtonTemplate" text="BACK">
+						<ns0:Size x="100" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="6" y="-10" />
+						</ns0:Anchors>
+					</ns0:Button>
+					<ns0:Frame parentKey="Filters" inherits="HorizontalLayoutFrame">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="childLayoutDirection" value="rightToLeft" type="string" />
+							<ns0:KeyValue key="spacing" value="7" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-8" y="-6" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:DropdownButton parentKey="FilterDropdown" inherits="WowStyle1FilterDropdownTemplate" hidden="true">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="resizeToText" type="boolean" value="false" />
+									<ns0:KeyValue key="layoutIndex" value="1" type="number" />
+									<ns0:KeyValue key="topPadding" value="6" type="number" />
+								</ns0:KeyValues>
+							</ns0:DropdownButton>
+							<ns0:EditBox parentKey="SearchBox" inherits="SearchBoxTemplate" letters="40" hidden="false">
+								<ns0:Size x="107" y="30" />
+								<ns0:KeyValues>
+									<ns0:KeyValue key="layoutIndex" value="2" type="number" />
+								</ns0:KeyValues>
+								<ns0:Scripts>
+									<ns0:OnLoad function="AchievementFrameSearchBox_OnLoad" />
+									<ns0:OnShow function="AchievementFrameSearchBox_OnShow" />
+									<ns0:OnEnterPressed function="AchievementFrameSearchBox_OnEnterPressed" />
+									<ns0:OnTextChanged function="AchievementFrameSearchBox_OnTextChanged" />
+									<ns0:OnEditFocusLost function="AchievementFrameSearchBox_OnFocusLost" />
+									<ns0:OnEditFocusGained function="AchievementFrameSearchBox_OnFocusGained" />
+									<ns0:OnKeyDown function="AchievementFrameSearchBox_OnKeyDown" />
+								</ns0:Scripts>
+								<ns0:Frames>
+									<ns0:Frame parentKey="SearchPreviewContainer" hidden="true" frameStrata="DIALOG">
+										<ns0:Size x="206" y="27" />
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="-4" y="3" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="BACKGROUND">
+												<ns0:Texture parentKey="Background" atlas="_search-rowbg">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" />
+														<ns0:Anchor point="BOTTOMRIGHT" />
+													</ns0:Anchors>
+												</ns0:Texture>
+											</ns0:Layer>
+											<ns0:Layer level="OVERLAY">
+												<ns0:Texture inherits="UI-Frame-BotCornerLeft" parentKey="BorderAnchor">
+													<ns0:Anchors>
+														<ns0:Anchor point="LEFT" x="-7" y="0" />
+														<ns0:Anchor point="BOTTOM" x="0" y="-5" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="BotRightCorner" inherits="UI-Frame-BotCornerRight">
+													<ns0:Anchors>
+														<ns0:Anchor point="BOTTOM" relativeKey="$parent.BorderAnchor" x="0" y="0" />
+														<ns0:Anchor point="RIGHT" x="4" y="0" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="BottomBorder" inherits="_UI-Frame-Bot">
+													<ns0:Anchors>
+														<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BorderAnchor" relativePoint="BOTTOMRIGHT" y="0" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BotRightCorner" relativePoint="BOTTOMLEFT" y="0" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="LeftBorder" inherits="!UI-Frame-LeftTile">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOP" x="0" y="1" />
+														<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BorderAnchor" relativePoint="TOPLEFT" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="RightBorder" inherits="!UI-Frame-RightTile">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOP" x="0" y="1" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BotRightCorner" relativePoint="TOPRIGHT" x="1" y="0" />
+													</ns0:Anchors>
+												</ns0:Texture>
+												<ns0:Texture parentKey="TopBorder" inherits="_UI-Frame-Bot">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="-2" y="3" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="2" y="-3" />
+													</ns0:Anchors>
+												</ns0:Texture>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Frames>
+											<ns0:Button inherits="AchievementSearchPreviewButton" parentKey="SearchPreview1" hidden="true">
+												<ns0:Anchors>
+													<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="0" y="0" />
+												</ns0:Anchors>
+											</ns0:Button>
+											<ns0:Button inherits="AchievementSearchPreviewButton" parentKey="SearchPreview2" hidden="true">
+												<ns0:Anchors>
+													<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SearchPreview1" relativePoint="BOTTOMLEFT" />
+												</ns0:Anchors>
+											</ns0:Button>
+											<ns0:Button inherits="AchievementSearchPreviewButton" parentKey="SearchPreview3" hidden="true">
+												<ns0:Anchors>
+													<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SearchPreview2" relativePoint="BOTTOMLEFT" />
+												</ns0:Anchors>
+											</ns0:Button>
+											<ns0:Button inherits="AchievementSearchPreviewButton" parentKey="SearchPreview4" hidden="true">
+												<ns0:Anchors>
+													<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SearchPreview3" relativePoint="BOTTOMLEFT" />
+												</ns0:Anchors>
+											</ns0:Button>
+											<ns0:Button inherits="AchievementSearchPreviewButton" parentKey="SearchPreview5" hidden="true">
+												<ns0:Anchors>
+													<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SearchPreview4" relativePoint="BOTTOMLEFT" />
+												</ns0:Anchors>
+											</ns0:Button>
+											<ns0:Button parentKey="ShowAllSearchResults" hidden="true">
+												<ns0:Size x="275" y="24" />
+												<ns0:Anchors>
+													<ns0:Anchor point="LEFT" relativeKey="$parent.SearchPreview1" x="0" y="0" />
+													<ns0:Anchor point="RIGHT" relativeKey="$parent.SearchPreview1" x="0" y="0" />
+													<ns0:Anchor point="TOP" relativeKey="$parent.SearchPreview5" relativePoint="BOTTOM" x="0" y="0" />
+												</ns0:Anchors>
+												<ns0:Layers>
+													<ns0:Layer level="OVERLAY" textureSubLevel="2">
+														<ns0:Texture parentKey="SelectedTexture" atlas="search-highlight">
+															<ns0:Anchors>
+																<ns0:Anchor point="TOPLEFT" />
+																<ns0:Anchor point="BOTTOMRIGHT" />
+															</ns0:Anchors>
+														</ns0:Texture>
+													</ns0:Layer>
+													<ns0:Layer level="OVERLAY">
+														<ns0:FontString parentKey="Text" inherits="GameFontNormal" justifyH="LEFT" text="SHOW_ALL_RESULTS">
+															<ns0:Size x="0" y="0" />
+															<ns0:Anchors>
+																<ns0:Anchor point="CENTER" x="0" y="0" />
+															</ns0:Anchors>
+														</ns0:FontString>
+													</ns0:Layer>
+												</ns0:Layers>
+												<ns0:NormalTexture atlas="_search-rowbg">
+												</ns0:NormalTexture>
+												<ns0:PushedTexture atlas="_search-rowbg">
+												</ns0:PushedTexture>
+												
+												<ns0:Scripts>
+													<ns0:OnShow>
+														self:SetFrameLevel(self:GetParent():GetFrameLevel() + 10);
+													</ns0:OnShow>
+													<ns0:OnClick>
+														AchievementFrame_ShowFullSearch();
+														PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+													</ns0:OnClick>
+													<ns0:OnEnter function="AchievementFrameShowAllSearchResults_OnEnter" />
+												</ns0:Scripts>
+											</ns0:Button>
+										</ns0:Frames>
+										<ns0:Scripts>
+											<ns0:OnShow>
+												self:SetFrameLevel(self:GetParent():GetFrameLevel() + 11);
+											</ns0:OnShow>
+										</ns0:Scripts>
+									</ns0:Frame>
+									<ns0:StatusBar parentKey="SearchProgressBar" hidden="false">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SearchPreviewContainer" relativePoint="TOPLEFT" x="20" y="-5" />
+											<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.SearchPreviewContainer" relativePoint="BOTTOMRIGHT" x="-20" y="10" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="BACKGROUND">
+												<ns0:Texture parentKey="bg">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" />
+														<ns0:Anchor point="BOTTOMRIGHT" />
+													</ns0:Anchors>
+													<ns0:Color r="0" g="0" b="0" a=".4" />
+												</ns0:Texture>
+											</ns0:Layer>
+											<ns0:Layer level="OVERLAY">
+												<ns0:FontString parentKey="Text" inherits="GameFontHighlightSmall" text="SEARCH_PROGRESS_BAR_TEXT" justifyV="TOP">
+													<ns0:Size x="0" y="0" />
+													<ns0:Anchors>
+														<ns0:Anchor point="CENTER" x="0" y="0" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+											<ns0:Layer level="ARTWORK">
+												<ns0:Texture parentKey="BorderLeft" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+													<ns0:Size x="16" y="0" />
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" x="-6" y="5" />
+														<ns0:Anchor point="BOTTOMLEFT" x="-6" y="-5" />
+													</ns0:Anchors>
+													<ns0:TexCoords left="0" right="0.0625" top="0" bottom="0.75" />
+												</ns0:Texture>
+												<ns0:Texture parentKey="BorderRight" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+													<ns0:Size x="16" y="0" />
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPRIGHT" x="6" y="5" />
+														<ns0:Anchor point="BOTTOMRIGHT" x="6" y="-5" />
+													</ns0:Anchors>
+													<ns0:TexCoords left="0.812" right="0.8745" top="0" bottom="0.75" />
+												</ns0:Texture>
+												<ns0:Texture parentKey="BorderCenter" file="Interface\AchievementFrame\UI-Achievement-ProgressBar-Border">
+													<ns0:Size x="16" />
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BorderLeft" relativePoint="TOPRIGHT" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BorderRight" relativePoint="BOTTOMLEFT" />
+													</ns0:Anchors>
+													<ns0:TexCoords left="0.0625" right="0.812" top="0" bottom="0.75" />
+												</ns0:Texture>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Scripts>
+											<ns0:OnShow>
+												self:SetFrameLevel(self:GetParent():GetFrameLevel() + 15);
+											</ns0:OnShow>
+											<ns0:OnLoad>
+												self:SetStatusBarColor(0, .6, 0, 1);
+												self:SetMinMaxValues(0, 1000);
+												self:SetValue(0);
+												self:GetStatusBarTexture():SetDrawLayer("BORDER");
+											</ns0:OnLoad>
+											<ns0:OnHide>
+												self:SetScript("OnUpdate", nil);
+											</ns0:OnHide>
+										</ns0:Scripts>
+										<ns0:BarTexture file="Interface\TargetingFrame\UI-StatusBar" />
+									</ns0:StatusBar>
+								</ns0:Frames>
+							</ns0:EditBox>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Header" enableMouse="true">
+				<ns0:Size x="726" y="106" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="AchievementFrame" relativePoint="TOPLEFT" x="26" y="-38" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Left" file="Interface\AchievementFrame\UI-Achievement-Header">
+							<ns0:Size x="512" y="106" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1" top="0" bottom="0.4140625" />
+						</ns0:Texture>
+						<ns0:Texture parentKey="Right" file="Interface\AchievementFrame\UI-Achievement-Header">
+							<ns0:Size x="215" y="100" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.Left" relativePoint="BOTTOMRIGHT" x="0" y="-6" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="0.419921875" top="0.4140625" bottom="0.8046875" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="PointBorder" file="Interface\AchievementFrame\UI-Achievement-Header">
+							<ns0:Size x="133" y="39" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" x="20" y="16" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.419921875" right="0.6796875" top="0.4140625" bottom="0.56640625" />
+						</ns0:Texture>
+						<ns0:FontString parentKey="Title" inherits="GameFontNormalSmall" text="ACHIEVEMENT_TITLE" maxLines="2" mixin="AutoScalingFontStringMixin">
+							<ns0:KeyValues>
+								<ns0:KeyValue key="minLineHeight" value="8" type="number" />
+							</ns0:KeyValues>
+							<ns0:Size x="150" y="20" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" relativeKey="$parent.PointBorder" relativePoint="TOP" x="0" y="12" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture parentKey="RightDDLInset" file="Interface\AchievementFrame\UI-Achievement-RightDDLInset" hidden="true">
+							<ns0:Size x="128" y="32" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="-76" y="-56" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Points" inherits="GameFontHighlight">
+							<ns0:Size x="0" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" relativeKey="$parent.PointBorder" relativePoint="TOP" x="0" y="-13" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture parentKey="Shield" file="Interface\AchievementFrame\UI-Achievement-TinyShield">
+							<ns0:Size x="20" y="20" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeKey="$parent.Points" relativePoint="RIGHT" x="3" y="-1" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="0.625" top="0" bottom="0.625" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame name="$parentAchievements">
+				<ns0:Size x="504" y="440" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="elementTemplate" value="AchievementTemplate" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategories" relativePoint="TOPRIGHT" x="22" y="-36" />
+					<ns0:Anchor point="BOTTOM" relativeTo="$parentCategories" relativePoint="BOTTOM" />
+					
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" file="Interface\AchievementFrame\UI-Achievement-AchievementBackground">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1" top="0" bottom="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="$parentFeatOfStrengthText" inherits="GameFontHighlight" text="FEAT_OF_STRENGTH_DESCRIPTION">
+							<ns0:Size x="465" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-189" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture>
+							<ns0:Size x="0" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Background" x="0" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:Color r="0" g="0" b="0" a="0.75" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad function="AchievementFrameAchievements_OnLoad" />
+					<ns0:OnEvent function="AchievementFrameAchievements_OnEvent" />
+					<ns0:OnHide function="AchievementFrameAchievements_OnHide" />
+					<ns0:OnShow function="AchievementFrameAchievements_OnShow" />
+				</ns0:Scripts>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="4" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="0" y="5" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="6" y="-8" />
+							<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="6" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+					<ns0:Frame setAllPoints="true" inherits="AchivementGoldBorderBackdrop" />
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="$parentStats" hidden="true">
+				<ns0:Size x="506" y="440" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategories" relativePoint="TOPRIGHT" x="22" y="-36" />
+					<ns0:Anchor point="BOTTOM" relativeTo="$parentCategories" relativePoint="BOTTOM" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad function="AchievementFrameStats_OnLoad" />
+					<ns0:OnEvent function="AchievementFrameStats_OnEvent" />
+					<ns0:OnShow function="AchievementFrameStats_OnShow" />
+					<ns0:OnHide function="AchievementFrameStats_OnHide" />
+				</ns0:Scripts>
+				<ns0:Frames>
+					<ns0:Frame name="$parentBG">
+						
+						<ns0:Size x="502" y="438" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="2" y="-1" />
+							<ns0:Anchor point="BOTTOM" x="0" y="3" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture file="Interface\AchievementFrame\UI-Achievement-StatsBackground">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+										<ns0:Anchor point="BOTTOMRIGHT" x="0" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad function="LowerFrameLevel" />
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="0" y="5" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="6" y="-8" />
+							<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="6" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+					<ns0:Frame setAllPoints="true" inherits="AchivementGoldBorderBackdrop" />
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="$parentSummary" hidden="true">
+				<ns0:Size x="529" y="461" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="218" y="-55" />
+					<ns0:Anchor point="BOTTOM" relativeTo="$parentCategories" relativePoint="BOTTOM" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" file="Interface\AchievementFrame\UI-Achievement-AchievementBackground">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1" top="0" bottom="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame setAllPoints="true" inherits="AchivementGoldBorderBackdrop" />
+					<ns0:Frame name="$parentAchievements">
+						<ns0:Size x="0" y="210" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="5" y="-10" />
+							<ns0:Anchor point="TOPRIGHT" x="-5" y="-10" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:FontString name="$parentEmptyText" inherits="GameFontHighlight" text="NO_COMPLETED_ACHIEVEMENTS">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="-30" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame name="$parentHeader">
+								<ns0:Size x="0" y="20" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+									<ns0:Anchor point="TOPRIGHT" x="0" y="0" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:Texture name="$parentHeader" file="Interface\AchievementFrame\UI-Achievement-RecentHeader">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="-20" y="0" />
+												<ns0:Anchor point="BOTTOMRIGHT" x="20" y="0" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0" right="1" top="0" bottom="0.71875" />
+										</ns0:Texture>
+										<ns0:FontString name="$parentTitle" inherits="GameFontNormal" text="LATEST_UNLOCKED_ACHIEVEMENTS">
+											<ns0:Size x="0" y="20" />
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" x="0" y="0" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:Frame name="$parentCategories">
+						<ns0:Size x="0" y="250" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parentAchievements" relativePoint="BOTTOMLEFT" x="0" y="50" />
+							<ns0:Anchor point="TOPRIGHT" relativeTo="$parentAchievements" relativePoint="BOTTOMRIGHT" x="0" y="50" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame name="$parentHeader">
+								<ns0:Size x="0" y="20" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+									<ns0:Anchor point="TOPRIGHT" x="0" y="0" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:Texture name="$parentTexture" file="Interface\AchievementFrame\UI-Achievement-RecentHeader">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="-20" y="0" />
+												<ns0:Anchor point="BOTTOMRIGHT" x="20" y="0" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0" right="1" top="0" bottom="0.71875" />
+										</ns0:Texture>
+										<ns0:FontString name="$parentTitle" inherits="GameFontNormal" text="ACHIEVEMENT_CATEGORY_PROGRESS">
+											<ns0:Size x="0" y="20" />
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" x="0" y="0" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+							<ns0:StatusBar name="$parentStatusBar" drawLayer="BORDER">
+								<ns0:Size x="488" y="21" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOP" relativeTo="$parentHeader" relativePoint="BOTTOM" x="0" y="-6" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="OVERLAY">
+										<ns0:FontString name="$parentTitle" inherits="GameFontNormal" text="ACHIEVEMENTS_COMPLETED">
+											<ns0:Anchors>
+												<ns0:Anchor point="LEFT" x="6" y="4" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="$parentText" inherits="GameFontHighlight">
+											<ns0:Size x="0" y="14" />
+											<ns0:Anchors>
+												<ns0:Anchor point="RIGHT" x="-5" y="3" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:Texture name="$parentLeft" file="Interface\AchievementFrame\UI-Achievement-Header">
+											<ns0:Size x="32" y="48" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="-15" y="16" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0.423828125" right="0.486" top="0.56640625" bottom="0.75" />
+										</ns0:Texture>
+										<ns0:Texture name="$parentRight" file="Interface\AchievementFrame\UI-Achievement-Header">
+											<ns0:Size x="32" y="48" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPRIGHT" x="15" y="16" />
+											</ns0:Anchors>
+											<ns0:TexCoords right="0.423828125" left="0.486" bottom="0.75" top="0.56640625" />
+										</ns0:Texture>
+										<ns0:Texture name="$parentMiddle" file="Interface\AchievementFrame\UI-Achievement-Header">
+											<ns0:Size x="218" y="48" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="$parentLeft" relativePoint="TOPRIGHT" />
+												<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentRight" relativePoint="BOTTOMLEFT" />
+											</ns0:Anchors>
+											<ns0:TexCoords right="0.486" left="0.889224609375" bottom="0.75" top="0.56640625" />
+										</ns0:Texture>
+									</ns0:Layer>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:Texture name="$parentFillBar">
+											<ns0:Size x="0" y="15" />
+											<ns0:Color r="0" g="0" b="0" a="0.5" />
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:BarTexture name="$parentBar" file="Interface\PaperDollInfoFrame\UI-Character-Skills-Bar" />
+								<ns0:BarColor r="0" g="1" b="0" />
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory1" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentStatusBar" relativePoint="BOTTOMLEFT" x="0" y="-13" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory2" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory1" relativePoint="TOPRIGHT" x="20" y="0" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory3" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory1" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory4" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory3" relativePoint="TOPRIGHT" x="20" y="0" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory5" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory3" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory6" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory5" relativePoint="TOPRIGHT" x="20" y="0" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory7" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory5" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory8" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory7" relativePoint="TOPRIGHT" x="20" y="0" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory9" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory7" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory10" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory9" relativePoint="TOPRIGHT" x="20" y="0" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory11" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOP" relativeTo="$parentCategory9" relativePoint="BOTTOMRIGHT" x="10" y="-10" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+							<ns0:StatusBar name="$parentCategory12" inherits="AchievementFrameSummaryCategoryTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategory11" relativePoint="TOPRIGHT" x="20" y="0" />
+								</ns0:Anchors>
+							</ns0:StatusBar>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self:RegisterEvent("ACHIEVEMENT_EARNED");
+					</ns0:OnLoad>
+					<ns0:OnEvent function="AchievementFrameSummary_Update" />
+					<ns0:OnShow function="AchievementFrameSummary_OnShow" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame name="$parentComparison" hidden="true">
+				<ns0:Size x="650" y="461" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="218" y="-19" />
+					<ns0:Anchor point="BOTTOM" relativeTo="$parentCategories" relativePoint="BOTTOM" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame name="$parentHeader">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="15" y="-5" />
+						</ns0:Anchors>
+						<ns0:Size x="190" y="57" />
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture name="$parentBG" file="Interface\AchievementFrame\UI-Achievement-ComparisonHeader">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" />
+										<ns0:Anchor point="BOTTOMRIGHT" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0" right="0.821575" top="0" bottom="0.910625" />
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture name="$parentPortrait">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="27" y="-19" />
+									</ns0:Anchors>
+									<ns0:Size x="36" y="36" />
+									<ns0:TexCoords left="0.05" right=".95" top="0" bottom=".9" />
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="BACKGROUND" textureSubLevel="-1">
+								<ns0:Texture name="$parentPortraitBg">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeTo="$parentPortrait" />
+										<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentPortrait" />
+									</ns0:Anchors>
+									<ns0:Color r="0" g="0" b="0" />
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString name="$parentName" text="PLAYER" inherits="GameFontNormalLeft">
+									<ns0:Size x="78" y="12" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="62" y="-25" />
+									</ns0:Anchors>
+								</ns0:FontString>
+								<ns0:FontString parentKey="Points" text="500" inherits="GameFontHighlight">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeTo="$parentName" relativePoint="BOTTOMLEFT" x="4" y="-3" />
+									</ns0:Anchors>
+								</ns0:FontString>
+								<ns0:Texture parentKey="Shield" file="Interface\AchievementFrame\UI-Achievement-TinyShield">
+									<ns0:Size x="20" y="20" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativeKey="$parent.Points" relativePoint="RIGHT" x="2" y="-2" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0" right="0.625" top="0" bottom="0.625" />
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnShow>
+								--Temporaries
+								SetPortraitTexture(_G[self:GetName().."Portrait"], "player");
+								self:SetFrameLevel(self:GetParent():GetFrameLevel() + 4);
+							</ns0:OnShow>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame parentKey="Summary" hidden="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="4" y="-3" />
+						</ns0:Anchors>
+						<ns0:Size x="616" y="50" />
+						<ns0:Frames>
+							<ns0:Frame parentKey="Player" inherits="TooltipBorderBackdropTemplate">
+								<ns0:Size x="498" y="50" />
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" />
+								</ns0:Anchors>
+								<ns0:KeyValues>
+									<ns0:KeyValue key="backdropBorderColor" value="ACHIEVEMENT_YELLOW_BORDER_COLOR" type="global" />
+								</ns0:KeyValues>
+								<ns0:Layers>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:Texture name="$parentBackground" file="Interface\AchievementFrame\UI-Achievement-Parchment-Horizontal">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+												<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="3" />
+											</ns0:Anchors>
+											<ns0:TexCoords left="0" right="1" top="0" bottom="0.25" />
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:StatusBar parentKey="StatusBar" inherits="AchievementHeaderStatusBarTemplate">
+										<ns0:Size x="0" y="21" />
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" x="19" y="-17" />
+											<ns0:Anchor point="TOPRIGHT" x="-19" y="-17" />
+										</ns0:Anchors>
+									</ns0:StatusBar>
+								</ns0:Frames>
+							</ns0:Frame>
+							<ns0:Frame parentKey="Friend" inherits="TooltipBorderBackdropTemplate">
+								<ns0:Size x="120" y="50" />
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeKey="$parent.Player" relativePoint="RIGHT" />
+								</ns0:Anchors>
+								<ns0:KeyValues>
+									<ns0:KeyValue key="backdropBorderColor" value="ACHIEVEMENT_YELLOW_BORDER_COLOR" type="global" />
+								</ns0:KeyValues>
+								<ns0:Layers>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:Texture name="$parentBackground" file="Interface\AchievementFrame\UI-Achievement-Parchment-Horizontal">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+												<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="3" />
+											</ns0:Anchors>
+											<ns0:TexCoords left=".2" right=".75" top="0" bottom="1" />
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:StatusBar parentKey="StatusBar" inherits="AchievementHeaderStatusBarTemplate">
+										<ns0:Size x="90" y="21" />
+									</ns0:StatusBar>
+								</ns0:Frames>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+
+					<ns0:Frame parentKey="AchievementContainer" setAllPoints="true" hidden="true">
+						<ns0:Frames>
+							<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeKey="$parent.$parent.Summary" relativePoint="BOTTOMLEFT" x="0" y="1" />
+									<ns0:Anchor point="BOTTOMRIGHT" x="0" y="5" />
+								</ns0:Anchors>
+							</ns0:Frame>
+
+							<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeKey="$parent.$parent.Summary" relativePoint="TOPRIGHT" x="12" y="-8" />
+									<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="6" />
+								</ns0:Anchors>
+							</ns0:EventFrame>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnShow>
+								local parent = self:GetParent();
+								parent.Summary:Show();
+								parent.Watermark:Hide();
+								parent.Dark:Show();
+							</ns0:OnShow>
+							<ns0:OnHide>
+								local parent = self:GetParent();
+								parent.Summary:Hide();
+							</ns0:OnHide>
+						</ns0:Scripts>
+					</ns0:Frame>
+
+					<ns0:Frame parentKey="StatContainer" hidden="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="-25" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="4" y="-3" />
+									<ns0:Anchor point="BOTTOMRIGHT" x="0" y="5" />
+								</ns0:Anchors>
+							</ns0:Frame>
+
+							<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="6" y="-8" />
+									<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="6" />
+								</ns0:Anchors>
+							</ns0:EventFrame>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnShow>
+								local parent = self:GetParent();
+								parent.Watermark:Show();
+								parent.Dark:Hide();
+							</ns0:OnShow>
+						</ns0:Scripts>
+					</ns0:Frame>
+
+					<ns0:Frame setAllPoints="true" inherits="AchivementGoldBorderBackdrop" />
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentBackground" file="Interface\AchievementFrame\UI-Achievement-AchievementBackground">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1" top="0" bottom="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="Dark">
+							<ns0:Size x="0" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="$parentBackground" x="0" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:Color r="0" g="0" b="0" a="0.75" />
+						</ns0:Texture>
+						<ns0:Texture parentKey="Watermark" file="Interface\AchievementFrame\UI-Achievement-StatsComparisonBackground">
+							<ns0:Size x="182" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="0" y="-3" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="0" y="3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right=".65" top="0" bottom="1" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad function="AchievementFrameComparison_OnLoad" />
+					<ns0:OnEvent function="AchievementFrameComparison_OnEvent" />
+					<ns0:OnShow function="AchievementFrameComparison_OnShow" />
+					<ns0:OnHide function="AchievementFrameComparison_OnHide" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Button name="$parentCloseButton" inherits="UIPanelCloseButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnShow>
+						if ( AchievementFrameComparisonHeader:IsShown() ) then
+							self:SetFrameLevel(AchievementFrameComparisonHeader:GetFrameLevel() + 1);
+						end
+					</ns0:OnShow>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="$parentTab1" parentKey="Tab1" inherits="AchievementFrameTabButtonTemplate" id="1" text="ACHIEVEMENTS">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="17" y="3" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						AchievementFrameTab_OnClick(self:GetID());
+						PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="$parentTab2" parentKey="Tab2" inherits="AchievementFrameTabButtonTemplate" id="2" text="ACHIEVEMENTS_GUILD_TAB">
+				<ns0:Scripts>
+					<ns0:OnClick>
+						AchievementFrameTab_OnClick(self:GetID());
+						PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="$parentTab3" parentKey="Tab3" inherits="AchievementFrameTabButtonTemplate" id="3" text="STATISTICS">
+				<ns0:Scripts>
+					<ns0:OnClick>
+						AchievementFrameTab_OnClick(self:GetID());
+						PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB);
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame parentKey="SearchResults" hidden="true" frameStrata="DIALOG">
+				<ns0:Size x="600" y="382" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" x="0" y="7" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture file="Interface\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="0" y="8" />
+							</ns0:Anchors>
+							<ns0:Color r="0.9" g="0.8" b="0.7" a="1" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:FontString parentKey="TitleText" inherits="GameFontNormal">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-7" />
+								<ns0:Anchor point="LEFT" x="60" />
+								<ns0:Anchor point="RIGHT" x="-60" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture parentKey="TopLeftCorner" inherits="UI-Frame-TopCornerLeft">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-7" y="4" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="TopRightCorner" inherits="UI-Frame-TopCornerRightSimple">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="4" y="4" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="TopBorder" inherits="_UI-Frame-Top">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopLeftCorner" relativePoint="TOPRIGHT" y="0" />
+								<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.TopRightCorner" relativePoint="TOPLEFT" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="BottomLeftCorner" inherits="UI-Frame-BotCornerLeft">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" x="-7" y="4" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="BottomRightCorner" inherits="UI-Frame-BotCornerRight">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMRIGHT" x="4" y="4" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="BottomBorder" inherits="_UI-Frame-Bot">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BottomLeftCorner" relativePoint="BOTTOMRIGHT" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BottomRightCorner" relativePoint="BOTTOMLEFT" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="LeftBorder" inherits="!UI-Frame-LeftTile">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BottomLeftCorner" relativePoint="TOPLEFT" />
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopLeftCorner" relativePoint="BOTTOMLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="RightBorder" inherits="!UI-Frame-RightTile">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BottomRightCorner" relativePoint="TOPRIGHT" />
+								<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.TopRightCorner" relativePoint="BOTTOMRIGHT" x="1" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER" textureSubLevel="-1">
+						<ns0:Texture parentKey="TopTileStreaks" inherits="_UI-Frame-TopTileStreaks">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+								<ns0:Anchor point="TOPRIGHT" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER" textureSubLevel="1">
+						<ns0:Texture parentKey="TopLeftCorner2" inherits="UI-Frame-TopCornerLeft">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-7" y="-20" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="TopRightCorner2" inherits="UI-Frame-TopCornerRightSimple">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="4" y="-20" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="TopBorder2" inherits="_UI-Frame-Top">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopLeftCorner2" relativePoint="TOPRIGHT" y="0" />
+								<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.TopRightCorner2" relativePoint="TOPLEFT" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Button parentKey="CloseButton" inherits="UIPanelCloseButton">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.TopRightCorner" x="1" y="-4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								self:GetParent():Hide();
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopLeftCorner2" x="8" y="-8" />
+							<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BottomRightCorner" x="-24" y="8" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-7" y="-33" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="-7" y="15" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad function="AchievementFrameSearchBoxContainer_OnLoad" />
+					<ns0:OnShow>
+						PlaySound(SOUNDKIT.IG_SPELLBOOK_OPEN);
+					</ns0:OnShow>
+					<ns0:OnHide>
+						PlaySound(SOUNDKIT.IG_SPELLBOOK_CLOSE);
+					</ns0:OnHide>
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad inherit="prepend" function="AchievementFrame_OnLoad" />
+			<ns0:OnShow function="AchievementFrame_OnShow" />
+			<ns0:OnHide function="AchievementFrame_OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== AchievementFrameAchievements ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentAchievements">
+				<ns0:Size x="504" y="440" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="elementTemplate" value="AchievementTemplate" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategories" relativePoint="TOPRIGHT" x="22" y="-36" />
+					<ns0:Anchor point="BOTTOM" relativeTo="$parentCategories" relativePoint="BOTTOM" />
+					
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" file="Interface\AchievementFrame\UI-Achievement-AchievementBackground">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="3" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1" top="0" bottom="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="$parentFeatOfStrengthText" inherits="GameFontHighlight" text="FEAT_OF_STRENGTH_DESCRIPTION">
+							<ns0:Size x="465" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-189" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture>
+							<ns0:Size x="0" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Background" x="0" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:Color r="0" g="0" b="0" a="0.75" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad function="AchievementFrameAchievements_OnLoad" />
+					<ns0:OnEvent function="AchievementFrameAchievements_OnEvent" />
+					<ns0:OnHide function="AchievementFrameAchievements_OnHide" />
+					<ns0:OnShow function="AchievementFrameAchievements_OnShow" />
+				</ns0:Scripts>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="4" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="0" y="5" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="6" y="-8" />
+							<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="6" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+					<ns0:Frame setAllPoints="true" inherits="AchivementGoldBorderBackdrop" />
+				</ns0:Frames>
+			</ns0:Frame>
+			
+=== AchievementFrameCloseButton ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentCloseButton" inherits="UIPanelCloseButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnShow>
+						if ( AchievementFrameComparisonHeader:IsShown() ) then
+							self:SetFrameLevel(AchievementFrameComparisonHeader:GetFrameLevel() + 1);
+						end
+					</ns0:OnShow>
+				</ns0:Scripts>
+			</ns0:Button>
+			
+=== AchievementFrameMetalBorderBottom ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Top" name="$parentMetalBorderBottom">
+=== AchievementFrameMetalBorderBottomLeft ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint" name="$parentMetalBorderBottomLeft">
+=== AchievementFrameMetalBorderBottomRight ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint" name="$parentMetalBorderBottomRight">
+=== AchievementFrameMetalBorderLeft ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Left" name="$parentMetalBorderLeft">
+=== AchievementFrameMetalBorderRight ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Left" name="$parentMetalBorderRight">
+=== AchievementFrameMetalBorderTop ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Top" name="$parentMetalBorderTop">
+=== AchievementFrameMetalBorderTopLeft ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint" name="$parentMetalBorderTopLeft">
+=== AchievementFrameMetalBorderTopRight ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint" name="$parentMetalBorderTopRight">
+=== AchievementFrameStats ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentStats" hidden="true">
+				<ns0:Size x="506" y="440" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategories" relativePoint="TOPRIGHT" x="22" y="-36" />
+					<ns0:Anchor point="BOTTOM" relativeTo="$parentCategories" relativePoint="BOTTOM" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad function="AchievementFrameStats_OnLoad" />
+					<ns0:OnEvent function="AchievementFrameStats_OnEvent" />
+					<ns0:OnShow function="AchievementFrameStats_OnShow" />
+					<ns0:OnHide function="AchievementFrameStats_OnHide" />
+				</ns0:Scripts>
+				<ns0:Frames>
+					<ns0:Frame name="$parentBG">
+						
+						<ns0:Size x="502" y="438" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="2" y="-1" />
+							<ns0:Anchor point="BOTTOM" x="0" y="3" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture file="Interface\AchievementFrame\UI-Achievement-StatsBackground">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+										<ns0:Anchor point="BOTTOMRIGHT" x="0" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad function="LowerFrameLevel" />
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="0" y="5" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="6" y="-8" />
+							<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="6" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+					<ns0:Frame setAllPoints="true" inherits="AchivementGoldBorderBackdrop" />
+				</ns0:Frames>
+			</ns0:Frame>
+			
+=== AchievementFrameTabButtonTemplate ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AchievementFrameTabButtonTemplate" virtual="true">
+		<ns0:Size x="115" y="32" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="LeftActive" file="Interface\AchievementFrame\UI-Achievement-Header">
+					<ns0:Size x="21" y="59" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-4" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.47265625" right="0.513671875" top="0.76953125" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="RightActive" file="Interface\AchievementFrame\UI-Achievement-Header">
+					<ns0:Size x="18" y="59" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="4" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.685546875" right="0.720703125" top="0.76953125" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="MiddleActive" file="Interface\AchievementFrame\UI-Achievement-Header">
+					<ns0:Size x="88" y="59" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.LeftActive" relativePoint="RIGHT" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.RightActive" relativePoint="LEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.513671875" right="0.685546875" top="0.76953125" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="Left" file="Interface\AchievementFrame\UI-Achievement-Header">
+					<ns0:Size x="21" y="49" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-4" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.47265625" right="0.513671875" top="0.76953125" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="Right" file="Interface\AchievementFrame\UI-Achievement-Header">
+					<ns0:Size x="18" y="49" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="4" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.685546875" right="0.720703125" top="0.76953125" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="Middle" file="Interface\AchievementFrame\UI-Achievement-Header">
+					<ns0:Size x="88" y="49" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.Left" relativePoint="RIGHT" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.Right" relativePoint="LEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.513671875" right="0.685546875" top="0.76953125" bottom="1.0" />
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="HIGHLIGHT">
+				<ns0:Texture parentKey="LeftHighlight" file="Interface\AchievementFrame\UI-Achievement-Header" alphaMode="ADD">
+					<ns0:Size x="32" y="49" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" x="-3" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.720703125" right="0.783203125" top="0.76953125" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="RightHighlight" file="Interface\AchievementFrame\UI-Achievement-Header" alphaMode="ADD">
+					<ns0:Size x="18" y="49" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Right" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.923828125" right="0.986328125" top="0.76953125" bottom="1.0" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="MiddleHighlight" file="Interface\AchievementFrame\UI-Achievement-Header" alphaMode="ADD">
+					<ns0:Size x="88" y="49" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.LeftHighlight" relativePoint="RIGHT" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.RightHighlight" relativePoint="LEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.783203125" right="0.923828125" top="0.76953125" bottom="1.0" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad>
+				self.Left:SetVertexColor(0.6, 0.6, 0.6);
+				self.Middle:SetVertexColor(0.6, 0.6, 0.6);
+				self.Right:SetVertexColor(0.6, 0.6, 0.6);
+			</ns0:OnLoad>
+			<ns0:OnShow>
+				PanelTemplates_TabResize(self, 30);
+			</ns0:OnShow>
+		</ns0:Scripts>
+		<ns0:ButtonText name="$parentText" parentKey="Text">
+			<ns0:Anchors>
+				<ns0:Anchor point="CENTER" x="0" y="-3" />
+			</ns0:Anchors>
+		</ns0:ButtonText>
+		<ns0:NormalFont style="GameFontNormalSmall" />
+		<ns0:HighlightFont style="GameFontHighlightSmall" />
+		<ns0:DisabledFont style="GameFontHighlightSmall" />
+	</ns0:Button>
+
+	
+=== AchievementFrameWoodBorderBottomLeft ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner" name="$parentWoodBorderBottomLeft">
+=== AchievementFrameWoodBorderBottomRight ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner" name="$parentWoodBorderBottomRight">
+=== AchievementFrameWoodBorderTopLeft ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner" name="$parentWoodBorderTopLeft">
+=== AchievementFrameWoodBorderTopRight ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
+<Texture file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner" name="$parentWoodBorderTopRight">
+=== AchievementFrame_UpdateTabs ===
+-- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.lua
+function AchievementFrame_UpdateTabs(clickedTab)
+	AchievementFrame.SearchResults:Hide();
+	PanelTemplates_Tab_OnClick(_G["AchievementFrameTab"..clickedTab], AchievementFrame);
+	for i = 1, 3 do
+		local tab = _G["AchievementFrameTab"..i];
+		local y = i == clickedTab and -5 or -3;
+		tab.Text:SetPoint("CENTER", 0, y);
+	end
+end
 === ActionButtonTemplate ===
 -- Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml
 <ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ActionButtonTemplate" inherits="ActionButtonSpellFXTemplate, FlyoutButtonTemplate, PingableActionButtonTemplate" mixin="BaseActionButtonMixin" virtual="true">
@@ -1265,6 +2752,13 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== BACKDROP_ACHIEVEMENTS_0_64 ===
+-- Interface/AddOns/Blizzard_SharedXML/Backdrop.lua
+BACKDROP_ACHIEVEMENTS_0_64 = {
+	edgeFile = "Interface\\AchievementFrame\\UI-Achievement-WoodBorder",
+	edgeSize = 64,
+	tileEdge = true,
+}
 === BackdropTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Backdrop.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BackdropTemplate" mixin="BackdropTemplateMixin" virtual="true">
@@ -1276,6 +2770,41 @@ end
 === BackdropTemplateMixin ===
 -- Interface/AddOns/Blizzard_SharedXML/Backdrop.lua
 BackdropTemplateMixin = { }
+=== BackdropTemplateMixin:ApplyBackdrop ===
+-- Interface/AddOns/Blizzard_SharedXML/Backdrop.lua
+function BackdropTemplateMixin:ApplyBackdrop()
+	local x, y, x1, y1 = 0, 0, 0, 0;
+	if self.backdropInfo.bgFile then
+		local edgeSize = self:GetEdgeSize();
+		x = -edgeSize;
+		y = edgeSize;
+		x1 = edgeSize;
+		y1 = -edgeSize;
+		local insets = self.backdropInfo.insets;
+		if insets then
+			x = x + (insets.left or 0);
+			y = y - (insets.top or 0);
+			x1 = x1 - (insets.right or 0);
+			y1 = y1 + (insets.bottom or 0);
+		end
+	end
+	local layout = {
+		TopLeftCorner =	{  },
+		TopRightCorner =	{  },
+		BottomLeftCorner =	{  },
+		BottomRightCorner =	{  },
+		TopEdge = {  },
+		BottomEdge = {  },
+		LeftEdge = {  },
+		RightEdge = {  },
+		Center = { layer = "BACKGROUND", x = x, y = y, x1 = x1, y1 = y1 },
+		setupPieceVisualsFunction = BackdropTemplateMixin.SetupPieceVisuals,
+	};
+	NineSliceUtil.ApplyLayout(self, layout);
+	self:SetBackdropColor(1, 1, 1, 1);
+	self:SetBackdropBorderColor(1, 1, 1, 1);
+	self:SetupTextureCoordinates();
+end
 === Background ===
 -- Interface/AddOns/Blizzard_Console/Blizzard_Console.xml
 <Frame inherits="DeveloperConsoleBackgroundTemplate" name="Background">
