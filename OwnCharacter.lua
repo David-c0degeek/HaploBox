@@ -27,25 +27,31 @@ local function factions()
 	return out
 end
 
--- a game list as a tree (the factions, the skills): top headers, their sub-headers, the lines
--- under each; key names the line's index field
-local function nodes(items, key)
-	local top, head, sub = {}, nil, nil
+-- a game list as a tree (factions, skills, currencies): each line goes under the nearest
+-- earlier header of a lower depth; key names the line's index field, depth(line) its depth
+local MAX_DEPTH = 8
+local function nodes(items, key, depth)
+	local top, open = {}, {}   -- open[n]: the last header at depth n - 1
 	for _, d in ipairs(items) do
 		local node = { key = d[key], data = d, children = {} }
-		if d.isHeader and not d.isChild then
-			top[#top + 1] = node
-			head, sub = node, nil
-		elseif d.isHeader then
-			table.insert(head and head.children or top, node)
-			sub = node
-		elseif d.isChild and sub then
-			table.insert(sub.children, node)
-		else
-			table.insert(head and head.children or top, node)
+		local level, parent = depth(d), nil
+		for n = level, 1, -1 do
+			if open[n] then parent = open[n] break end
+		end
+		table.insert(parent and parent.children or top, node)
+		if d.isHeader then
+			open[level + 1] = node
+			for n = level + 2, MAX_DEPTH do open[n] = nil end
 		end
 	end
 	return top
+end
+
+-- the factions' and skills' depth: a top header, a sub-header or a line under a top header,
+-- a line under a sub-header
+local function childDepth(d)
+	if d.isHeader then return d.isChild and 1 or 0 end
+	return d.isChild and 2 or 1
 end
 
 local function selectable(d) return d and d.factionID > 0 and not (d.isHeader and not d.isChild) end
@@ -183,6 +189,10 @@ local function treeRow(row, k)
 		k.fold(row.node.data)
 		refresh()
 	end)
+	row.icon = row:CreateTexture(nil, "ARTWORK")   -- a currency's
+	row.icon:SetSize(16, 16)
+	row.icon:SetPoint("LEFT", 18, 0)
+	row.icon:Hide()
 	row.name = S.Text(row, 12)
 	row.name:SetPoint("LEFT", 18, 0)
 	row.name:SetPoint("RIGHT", row, "RIGHT", -150, 0)
@@ -194,6 +204,8 @@ local function treeRow(row, k)
 	row.bar.text:SetPoint("CENTER")
 	row.mark = S.Text(row, 10)
 	row.mark:SetPoint("RIGHT", row.bar, "LEFT", -4, 0)
+	row.count = S.Text(row, 12)   -- a currency's amount, in the bar's place
+	row.count:SetPoint("RIGHT", -14, 0)
 	row:SetScript("OnEnter", function(self)
 		self.bar.hot = true
 		if self.bar:IsShown() then self.bar.text:SetText(self.bar.progress or self.bar.standing) end
@@ -424,6 +436,245 @@ local function refreshSkillPane(p)
 	p.text:SetText((s.description or "") .. (weapon and ("\n\n" .. weapon) or ""))
 end
 
+-- ---------------------------------------------------------------- currency
+-- after the game's Camelot TokenFrame: the currency list under its headers, each line's icon and
+-- amount (greyed at none), shown on the backpack or not, and the chosen currency's pane with its
+-- caps, Unused, Show on backpack and the game's own transfer menu
+local chosenID         -- the chosen currency's ID; its list index moves with every fold
+local ourMenu          -- the currency ID of the game's transfer menu while ours opened it
+local asked            -- the account currency data asked for while the page shows
+local needsFirst       -- choose the first currency at the first repaint with data (the game's needsInitialSelection)
+
+-- blizzard: own-character
+local function currencies()
+	local out = {}
+	for i = 1, C_CurrencyInfo.GetCurrencyListSize() do
+		local c = C_CurrencyInfo.GetCurrencyListInfo(i)
+		if c then
+			c.currencyIndex = i
+			out[#out + 1] = c
+		end
+	end
+	return out
+end
+
+local function currencyDepth(c) return c.currencyListDepth end
+
+-- the chosen currency as the list has it now (nil: folded or filtered away)
+local function chosenLine()
+	if not chosenID then return nil end
+	for _, c in ipairs(currencies()) do
+		if not c.isHeader and c.currencyID == chosenID then return c end
+	end
+end
+
+local function selectFirstCurrency() needsFirst = true end
+
+-- blizzard: own-character
+local function chooseFirstCurrency()
+	needsFirst = nil
+	if chosenID then return end
+	for _, c in ipairs(currencies()) do
+		if not c.isHeader then chosenID = c.currencyID return end
+	end
+end
+
+-- the account currency data, asked once while the page shows (the game's button asks on show)
+-- blizzard: own-character
+local function askAccountData()
+	if asked then return end
+	asked = true
+	C_CurrencyInfo.RequestCurrencyDataForAccountCharacters()
+end
+
+-- the game's transfer menu, closed only while it is still the one ours opened
+-- blizzard: own-character
+local function closeOurMenu()
+	if ourMenu and CurrencyTransferMenu:IsShown() and CurrencyTransferMenu:GetCurrencyID() == ourMenu then
+		HideUIPanel(CurrencyTransferMenu)
+	end
+	ourMenu = nil   -- a menu still open now (combat) is left to the game
+end
+
+-- the game's SetTokenWatched: no more than the backpack shows
+-- blizzard: own-character
+local function watch(index, on)
+	if on then
+		local most = BackpackTokenFrame:GetMaxTokensWatched()
+		if GetNumWatchedTokens() >= most then
+			UIErrorsFrame:AddMessage(TOO_MANY_WATCHED_TOKENS:format(most), 1.0, 0.1, 0.1, 1.0)
+			return false
+		end
+	end
+	C_CurrencyInfo.SetCurrencyBackpack(index, on)
+	BackpackTokenFrame:Update()
+	return true
+end
+
+local function fillCurrency(row, node)
+	local c = node.data
+	fillTreeRow(row, c)
+	row.bar:Hide()
+	row.icon:SetShown(not c.isHeader)
+	row.count:SetShown(not c.isHeader)
+	row.name:SetPoint("LEFT", c.isHeader and 18 or 38, 0)
+	row.mark:SetText("")
+	row.selected:SetShown(not c.isHeader and c.currencyID == chosenID)
+	if c.isHeader then return end
+	row.icon:SetTexture(c.iconFileID)
+	row.count:SetText(BreakUpLargeNumbers(c.quantity))
+	local grey = c.quantity <= 0
+	for _, t in ipairs({ row.name, row.count }) do
+		if grey then t:SetTextColor(0.5, 0.5, 0.5) else t:SetTextColor(1, 1, 1) end
+	end
+	-- B: shown on the backpack; W: account-wide, T: transferable
+	row.mark:SetText((c.isShowInBackpack and "B" or "") .. (c.isAccountWide and " W" or c.isAccountTransferable and " T" or ""))
+end
+
+-- blizzard: own-character
+local function currencyTooltip(row, c)
+	if c.isHeader then return end
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	GameTooltip:SetCurrencyToken(c.currencyIndex)
+	local lost = c.isAccountTransferable and c.transferPercentage and (100 - c.transferPercentage) or 0
+	if lost > 0 then GameTooltip_AddNormalLine(GameTooltip, CURRENCY_TRANSFER_LOSS:format(math.ceil(lost))) end
+	if c.isAccountWide then
+		GameTooltip_AddNormalLine(GameTooltip, ACCOUNT_LEVEL_CURRENCY)
+	elseif c.isAccountTransferable then
+		GameTooltip_AddNormalLine(GameTooltip, ACCOUNT_TRANSFERRABLE_CURRENCY)
+	end
+	GameTooltip:Show()
+end
+
+-- blizzard: own-character
+local function foldCurrency(c)
+	C_CurrencyInfo.ExpandCurrencyList(c.currencyIndex, not c.isHeaderExpanded)
+end
+
+-- a header folds; a line links (chat link click), goes on or off the backpack (watch click), or
+-- is chosen
+-- blizzard: own-character
+local CURRENCY_ROW = { fold = foldCurrency, enter = currencyTooltip, click = function(c)
+	if c.isHeader then foldCurrency(c) return end
+	if IsModifiedClick("CHATLINK") and HandleModifiedItemClick(C_CurrencyInfo.GetCurrencyListLink(c.currencyIndex)) then return end
+	if IsModifiedClick("TOKENWATCHTOGGLE") then watch(c.currencyIndex, not c.isShowInBackpack) return end
+	if c.currencyID ~= chosenID then closeOurMenu() end   -- the game's: another currency closes its menu
+	chosenID = c.currencyID
+end }
+
+-- why the game's transfer button is off, in its words
+-- blizzard: own-character
+local function refusal(why)
+	local E = Enum.AccountCurrencyTransferResult
+	return ({
+		[E.MaxQuantity] = CURRENCY_TRANSFER_DISABLED_MAX_QUANTITY,
+		[E.NoValidSourceCharacter] = CURRENCY_TRANSFER_DISABLED_NO_VALID_SOURCES,
+		[E.CannotUseCurrency] = CURRENCY_TRANSFER_DISABLED_UNMET_REQUIREMENTS,
+		[E.TransactionInProgress] = CURRENCY_TRANSFER_IN_PROGRESS,
+		[E.CurrencyTransferDisabled] = ERR_CURRENCY_TRANSFER_DISABLED,
+	})[why]
+end
+
+local function buildCurrency(page)
+	local pane = listPage(page, CURRENCY_ROW, fillCurrency)
+	page.loading = S.Text(page, 12)
+	page.loading:SetPoint("TOPLEFT", 8, -8)
+	page.loading:SetText(RETRIEVING_DATA)
+	pane.unused = check(pane, "Unused", -200, function(self)   -- blizzard: own-character
+		local c = chosenLine()
+		if c then C_CurrencyInfo.SetCurrencyUnused(c.currencyIndex, self:GetChecked()) end
+		refresh()
+	end)
+	pane.backpack = check(pane, "Show on backpack", -224, function(self)
+		local c = chosenLine()
+		if not (c and watch(c.currencyIndex, self:GetChecked())) then self:SetChecked(false) end
+		refresh()
+	end)
+	pane.transfer = HB.UI.Button(pane, CURRENCY_TRANSFER_TOGGLE_BUTTON_LABEL, 140, 20)
+	pane.transfer:SetPoint("TOPLEFT", 8, -252)
+	-- blizzard: own-character
+	pane.transfer:SetScript("OnClick", function(self)
+		if not self.currencyID then return end
+		CurrencyTransferMenu:TriggerEvent(CurrencyTransferMenuMixin.Event.CurrencyTransferRequested, self.currencyID)
+		if CurrencyTransferMenu:IsShown() then ourMenu = self.currencyID end
+	end)
+	pane.transfer:SetScript("OnEnter", function(self)
+		if not self.refused then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip_AddErrorLine(GameTooltip, self.refused)
+		GameTooltip:Show()
+	end)
+	pane.transfer:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	-- the menu closed (its own button, its close, the game): no longer ours to close
+	CurrencyTransferMenu:HookScript("OnHide", function() ourMenu = nil end)   -- blizzard: own-character
+end
+
+-- the game's transfer button: shown for a transferable currency, enabled when it can go
+-- blizzard: own-character
+local function refreshTransfer(b, c)
+	b.currencyID = c.currencyID
+	askAccountData()
+	local ready = C_CurrencyInfo.IsAccountCharacterCurrencyDataReady()
+	local can, why = C_CurrencyInfo.CanTransferCurrency(c.currencyID)
+	local enabled = ready and can and not C_CurrencyInfo.IsCurrencyTransferInProgress()
+	b:SetEnabled(enabled)
+	b.refused = not ready and RETRIEVING_DATA or (not can and why and refusal(why)) or nil
+	b:SetShown(enabled or (C_CurrencyInfo.IsAccountTransferableCurrency(c.currencyID) and b.refused ~= nil))
+end
+
+-- blizzard: own-character
+local function refreshCurrency(page)
+	local ready = not C_CurrencyInfo.DoesCurrentFilterRequireAccountCurrencyData() or C_CurrencyInfo.IsAccountCharacterCurrencyDataReady()
+	local p = page.pane
+	page.loading:SetShown(not ready)
+	page.list:SetShown(ready)
+	p:SetShown(ready)
+	if not ready then   -- the game's spinner: the list waits for the account data
+		askAccountData()
+		return
+	end
+	if needsFirst then chooseFirstCurrency() end
+	page.list:SetNodes(nodes(currencies(), "currencyIndex", currencyDepth))
+	local c = chosenLine()
+	if chosenID and not c then   -- folded or filtered away (the game's ClearSelectionIfMissing)
+		chosenID = nil
+		closeOurMenu()
+	end
+	local shown = c ~= nil
+	for _, t in ipairs({ p.unused, p.unused.label, p.backpack, p.backpack.label }) do t:SetShown(shown and c.discovered) end
+	p.bar:Hide()
+	if not shown then
+		p.title:SetText(TOKEN_DETAIL_SELECT_PROMPT)
+		p.text:SetText("")
+		p.transfer:Hide()
+		return
+	end
+	p.title:SetText(("%s  %s %s"):format(c.name, CreateSimpleTextureMarkup(c.iconFileID or 0, 16, 16), BreakUpLargeNumbers(c.quantity)))
+	local lines = { C_CurrencyInfo.GetCurrencyDescription(c.currencyID) or "" }
+	if c.maxQuantity > 0 then lines[#lines + 1] = CURRENCY_DETAIL_TOTAL_CAP_LABEL .. " " .. BreakUpLargeNumbers(c.maxQuantity) end
+	if c.canEarnPerWeek and c.maxWeeklyQuantity > 0 then
+		lines[#lines + 1] = ("%s %s / %s"):format(CURRENCY_DETAIL_WEEKLY_CAP_LABEL, BreakUpLargeNumbers(c.quantityEarnedThisWeek), BreakUpLargeNumbers(c.maxWeeklyQuantity))
+	end
+	local lost = c.isAccountTransferable and c.transferPercentage and (100 - c.transferPercentage) or 0
+	if lost > 0 then
+		lines[#lines + 1] = CURRENCY_TRANSFER_LOSS:format(math.ceil(lost))
+	elseif not c.isAccountTransferable and c.isAccountWide then
+		lines[#lines + 1] = "|cff19ff19" .. ACCOUNT_LEVEL_CURRENCY .. "|r"
+	end
+	p.text:SetText(table.concat(lines, "\n"))
+	p.unused:SetChecked(c.isTypeUnused)
+	p.backpack:SetChecked(c.isShowInBackpack)
+	p.unused:Paint()
+	p.backpack:Paint()
+	refreshTransfer(p.transfer, c)
+end
+
+-- the page goes away (another tab, ours closed): as the game's page hides
+local function leaveCurrency()
+	chosenID, asked = nil, nil
+	closeOurMenu()
+end
+
 -- ---------------------------------------------------------------- the window
 -- our tabs: the game's page each stands for, the switch that makes it ours (none: the game's)
 -- blizzard: own-character
@@ -431,12 +682,14 @@ local TABS = {
 	{ key = "character", label = "Character", frame = "PaperDollFrame" },   -- the gear: the game's for now
 	{ key = "reputation", label = "Reputation", frame = "ReputationFrame", setting = "owReputation", build = buildReputation,
 		first = selectFirst, fill = function(page)
-			page.list:SetNodes(nodes(factions(), "factionIndex"))
+			page.list:SetNodes(nodes(factions(), "factionIndex", childDepth))
 			refreshPane(page.pane)
 		end },
+	{ key = "currency", label = "Currency", frame = "TokenFrame", setting = "owCurrency", build = buildCurrency,
+		first = selectFirstCurrency, fill = refreshCurrency, leave = leaveCurrency },
 	{ key = "skills", label = "Skills", frame = "SkillsFrame", setting = "owSkills", build = buildSkills,
 		first = selectFirstSkill, fill = function(page)
-			page.list:SetNodes(nodes(skills(), "skillIndex"))
+			page.list:SetNodes(nodes(skills(), "skillIndex", childDepth))
 			refreshSkillPane(page.pane)
 		end },
 }
@@ -447,6 +700,8 @@ local function tabOn(key) local t = byKey[key] return t ~= nil and t.setting ~= 
 local function firstOn() for _, t in ipairs(TABS) do if tabOn(t.key) then return t.key end end end
 
 local function showTab(w, key)
+	local was = byKey[w.tab]
+	if was and was.key ~= key and was.leave then was.leave() end
 	w.tab = key
 	for _, t in ipairs(TABS) do
 		if t.page then t.page:SetShown(t.key == key) end
@@ -501,19 +756,24 @@ local function build(w)
 		end
 	end
 	showTab(w, firstOn())
+	w:HookScript("OnHide", function(self)
+		local t = byKey[self.tab]
+		if t and t.leave then t.leave() end
+	end)
 end
 
 -- blizzard: own-character
 local function start(part)
 	for _, e in ipairs({ "UPDATE_FACTION", "QUEST_LOG_UPDATE", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "MAJOR_FACTION_UNLOCKED",
-		"SKILL_LINES_CHANGED" }) do
+		"SKILL_LINES_CHANGED", "CURRENCY_DISPLAY_UPDATE", "ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED", "CURRENCY_TRANSFER_FAILED",
+		"CURRENCY_TRANSFER_INITIATED" }) do
 		part:RegisterEvent(e, refresh)
 	end
 end
 
 -- blizzard: own-character
 HB.OwnWindows.Register({
-	id = "character", kind = "panel", settings = { "owReputation", "owSkills" }, frame = "CharacterFrame",
+	id = "character", kind = "panel", settings = { "owReputation", "owCurrency", "owSkills" }, frame = "CharacterFrame",
 	title = "Character", name = "Character", posKey = "owCharacterPos", size = { W, H },
 	loaded = function() return CharacterFrame ~= nil end,
 	load = function() return CharacterFrame ~= nil end,
@@ -521,9 +781,15 @@ HB.OwnWindows.Register({
 	switches = "ShowSubFrame",
 	passes = function(f) local t = byFrame[f.activeSubframe] return not (t and tabOn(t.key)) end,
 	redirected = function(f, w) showTab(w, byFrame[f.activeSubframe].key) end,
-	bindings = { TOGGLECHARACTER2 = "reputation" },
-	blocked = function() return C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterPanelDisabled) end,
-	openTab = function(tab) ToggleCharacter(byKey[tab].frame) end,
+	bindings = { TOGGLECHARACTER2 = "reputation", TOGGLECURRENCY = "currency" },
+	-- the game's openers refuse: the character window ruled off, no currency yet (ToggleTokenFrame)
+	blocked = function(tab)
+		return C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterPanelDisabled)
+			or (tab == "currency" and C_CurrencyInfo.GetCurrencyListSize() <= 0)
+	end,
+	openTab = function(tab)   -- each key's own call
+		if tab == "currency" then CharacterFrame:ToggleTokenFrame() else ToggleCharacter(byKey[tab].frame) end
+	end,
 	tabOf = function(w) return w.tab end,
 	tabOn = tabOn,
 	select = function(w, tab) showTab(w, tab) end,

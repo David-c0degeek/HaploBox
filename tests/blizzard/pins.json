@@ -10,6 +10,7 @@
   "AddonList_Update",
   "AnchorUtil",
   "BackdropTemplateMixin",
+  "BackpackTokenFrame",
   "BankFrame",
   "BreakUpLargeNumbers",
   "CHAT_FRAMES",
@@ -42,6 +43,8 @@
   "CreateFromMixins",
   "CreateSimpleTextureMarkup",
   "CreateVector2D",
+  "CurrencyTransferMenu",
+  "CurrencyTransferMenuMixin",
   "CursorHasItem",
   "CurveConstants",
   "DEFAULT_CHAT_FRAME",
@@ -62,7 +65,9 @@
   "GameTime_GetTime",
   "GameTooltip",
   "GameTooltip_AddBlankLineToTooltip",
+  "GameTooltip_AddErrorLine",
   "GameTooltip_AddHighlightLine",
+  "GameTooltip_AddNormalLine",
   "GameTooltip_Hide",
   "GameTooltip_SetDefaultAnchor",
   "GameTooltip_SetTitle",
@@ -86,6 +91,7 @@
   "GetMouseFoci",
   "GetNetStats",
   "GetNormalizedRealmName",
+  "GetNumWatchedTokens",
   "GetPhysicalScreenSize",
   "GetPlayerFacing",
   "GetQuestDifficultyColor",
@@ -96,6 +102,7 @@
   "GetTime",
   "GetUnitName",
   "GetXPExhaustion",
+  "HandleModifiedItemClick",
   "HasNoReleaseAura",
   "HideUIPanel",
   "ITEM_QUALITY_COLORS",
@@ -1032,6 +1039,84 @@
     "API documentation"
    ],
    "hash": "7e53b843d90c"
+  },
+  "C_CurrencyInfo.CanTransferCurrency": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1e7a3b0b94b2"
+  },
+  "C_CurrencyInfo.DoesCurrentFilterRequireAccountCurrencyData": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2db4045e8d7f"
+  },
+  "C_CurrencyInfo.ExpandCurrencyList": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "85dba98f07b4"
+  },
+  "C_CurrencyInfo.GetCurrencyDescription": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f6ca72e71b78"
+  },
+  "C_CurrencyInfo.GetCurrencyListInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1aa1cde436f6"
+  },
+  "C_CurrencyInfo.GetCurrencyListLink": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "44ac5da45a81"
+  },
+  "C_CurrencyInfo.GetCurrencyListSize": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "629ac11d6550"
+  },
+  "C_CurrencyInfo.IsAccountCharacterCurrencyDataReady": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a04a31492beb"
+  },
+  "C_CurrencyInfo.IsAccountTransferableCurrency": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "af248c516b2a"
+  },
+  "C_CurrencyInfo.IsCurrencyTransferInProgress": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0918cf55c142"
+  },
+  "C_CurrencyInfo.RequestCurrencyDataForAccountCharacters": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5a0253f1367d"
+  },
+  "C_CurrencyInfo.SetCurrencyBackpack": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3bcae3ae740a"
+  },
+  "C_CurrencyInfo.SetCurrencyUnused": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "92c7dab93bb9"
   },
   "C_CurveUtil.CreateColorCurve": {
    "files": [
@@ -2095,6 +2180,12 @@
    ],
    "hash": "a3fd2339fdb4"
   },
+  "CharacterFrameMixin:ToggleTokenFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
+   ],
+   "hash": "becd621fa79d"
+  },
   "CharacterFrameModeSideTabTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
@@ -2373,6 +2464,18 @@
    ],
    "hash": "b9c250c05f5f"
   },
+  "CurrencyTransferMenu": {
+   "files": [
+    "Interface/AddOns/Blizzard_TokenUI/Blizzard_CurrencyTransfer.xml"
+   ],
+   "hash": "25aaf800ca50"
+  },
+  "CurrencyTransferMenuMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_TokenUI/Blizzard_CurrencyTransfer.lua"
+   ],
+   "hash": "d6d6fdd74693"
+  },
   "CursorHasItem": {
    "files": [
     "API documentation"
@@ -2522,6 +2625,12 @@
     "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua"
    ],
    "hash": "f945fb3028cc"
+  },
+  "Enum.AccountCurrencyTransferResult": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c871636f839a"
   },
   "Enum.AddOnEnableState": {
    "files": [
@@ -2847,11 +2956,23 @@
    ],
    "hash": "d3505e88f8ab"
   },
+  "GameTooltip_AddErrorLine": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
+   ],
+   "hash": "821336a91375"
+  },
   "GameTooltip_AddHighlightLine": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
    ],
    "hash": "cff09d051d6c"
+  },
+  "GameTooltip_AddNormalLine": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
+   ],
+   "hash": "5ff52ca9852f"
   },
   "GameTooltip_Hide": {
    "files": [
@@ -2996,6 +3117,12 @@
     "API documentation"
    ],
    "hash": "f179e3f8c3a2"
+  },
+  "GetNumWatchedTokens": {
+   "files": [
+    "Interface/AddOns/Blizzard_TokenUI/Camelot/Blizzard_TokenUI.lua"
+   ],
+   "hash": "359f25a319bf"
   },
   "GetPhysicalScreenSize": {
    "files": [
@@ -3272,6 +3399,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
    ],
    "hash": "07e6fd16c319"
+  },
+  "HandleModifiedItemClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
+   ],
+   "hash": "f0269f72b04b"
   },
   "HasNoReleaseAura": {
    "files": [
@@ -5162,6 +5295,12 @@
    ],
    "hash": "217547a58b34"
   },
+  "TokenFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_TokenUI/Camelot/Blizzard_TokenUI.xml"
+   ],
+   "hash": "e0d4b043d5d7"
+  },
   "TooltipDataProcessor": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua"
@@ -5625,6 +5764,12 @@
    ],
    "hash": "b72f2031dddf"
   },
+  "event ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d00238f61fbb"
+  },
   "event ACTIONBAR_SLOT_CHANGED": {
    "files": [
     "API documentation"
@@ -5762,6 +5907,18 @@
     "API documentation"
    ],
    "hash": "fdfc040715cf"
+  },
+  "event CURRENCY_TRANSFER_FAILED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d801c97ce089"
+  },
+  "event CURRENCY_TRANSFER_INITIATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4520600ff2ee"
   },
   "event CURSOR_CHANGED": {
    "files": [

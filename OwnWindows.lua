@@ -21,7 +21,7 @@
 -- A panel window may also take: def.switches, the game frame's method that changes its page
 -- while it is shown (hooked: the same redirect runs after it); def.bindings = { command = tab },
 -- the game's key binding commands whose keys open ours on that tab through override
--- bindings set out of combat, with def.blocked() (the game refuses the window), def.openTab(tab)
+-- bindings set out of combat, with def.blocked(tab) (the game refuses that page), def.openTab(tab)
 -- (the game's opener for that tab), def.tabOf(win) and def.select(win, tab); def.tabOn(tab)
 -- answers whether that page of a window with several switches is on (an off page stays the
 -- game's: its key and the game's page are not taken, and ours closes when it shows it).
@@ -31,7 +31,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owClock = false, owAddons = false, owReputation = false, owSkills = false },
+	defaults = { owClock = false, owAddons = false, owReputation = false, owCurrency = false, owSkills = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -40,6 +40,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The add-on list opens as HaploBox's window from the game menu (out of combat; in combat the game's list opens). Shift, or its Game window button, opens the game's list, starting from the saved state." },
 			{ "owReputation", "toggle", "Own window: character, reputation",
 				help = "The character window's reputation tab opens as HaploBox's window, from its key (U), the game's character window tab and other ways in (out of combat; in combat the key still opens ours). The gear tab stays the game's for now. Shift, or the Game window button, opens the game's." },
+			{ "owCurrency", "toggle", "Own window: character, currency",
+				help = "The character window's currency tab opens as HaploBox's window, from its key, the backpack's currencies and the game's character window tab (out of combat; in combat the key still opens ours). The transfer opens the game's own menu. Shift, or the Game window button, opens the game's." },
 			{ "owSkills", "toggle", "Own window: character, skills",
 				help = "The character window's skills tab opens as HaploBox's window from the game's character window tab (out of combat). Shift, or the Game window button, opens the game's." },
 		},
@@ -146,7 +148,7 @@ local keyButtons = {}   -- id -> { tab -> button }
 local bindPending = false
 
 local function onKey(def, tab)
-	if def.blocked and def.blocked() then return end
+	if def.blocked and def.blocked(tab) then return end
 	local game = _G[def.frame]   -- blizzard: own-windows
 	if not on(def) or not tabOn(def, tab) or IsShiftKeyDown() or (game and game:IsShown()) then def.openTab(tab) return end
 	local w = window(def)

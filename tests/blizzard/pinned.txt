@@ -3611,6 +3611,32 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="bankType",Nilable=false,Type="BankType"}},Name="SortBank",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.UseContainerItem ===
 {Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"},3={Name="unitToken",Nilable=true,Type="UnitToken"},4={Name="bankType",Nilable=true,Type="BankType"},5={Default=false,Name="reagentBankOpen",Nilable=false,Type="bool"}},Name="UseContainerItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.CanTransferCurrency ===
+{Arguments={1={Name="currencyID",Nilable=false,Type="number"}},Name="CanTransferCurrency",Returns={1={Name="canTransferCurrency",Nilable=false,Type="bool"},2={Name="failureReason",Nilable=true,Type="AccountCurrencyTransferResult"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.DoesCurrentFilterRequireAccountCurrencyData ===
+{Name="DoesCurrentFilterRequireAccountCurrencyData",Returns={1={Name="doesCurrentFilterRequireAccountCurrencyData",Nilable=false,Type="bool"}},Type="Function"}
+=== C_CurrencyInfo.ExpandCurrencyList ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"},2={Name="expand",Nilable=false,Type="bool"}},Name="ExpandCurrencyList",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.GetCurrencyDescription ===
+{Arguments={1={Name="type",Nilable=false,Type="number"}},Name="GetCurrencyDescription",Returns={1={Name="description",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.GetCurrencyListInfo ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetCurrencyListInfo",Returns={1={Name="info",Nilable=false,Type="CurrencyInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.GetCurrencyListLink ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetCurrencyListLink",Returns={1={Name="link",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.GetCurrencyListSize ===
+{Name="GetCurrencyListSize",Returns={1={Name="currencyListSize",Nilable=false,Type="number"}},Type="Function"}
+=== C_CurrencyInfo.IsAccountCharacterCurrencyDataReady ===
+{Name="IsAccountCharacterCurrencyDataReady",Returns={1={Name="isReady",Nilable=false,Type="bool"}},Type="Function"}
+=== C_CurrencyInfo.IsAccountTransferableCurrency ===
+{Arguments={1={Name="currencyID",Nilable=false,Type="number"}},Name="IsAccountTransferableCurrency",Returns={1={Name="isAccountTransferableCurrency",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.IsCurrencyTransferInProgress ===
+{Name="IsCurrencyTransferInProgress",Returns={1={Name="currencyTransferInProgress",Nilable=false,Type="bool"}},Type="Function"}
+=== C_CurrencyInfo.RequestCurrencyDataForAccountCharacters ===
+{Name="RequestCurrencyDataForAccountCharacters",Type="Function"}
+=== C_CurrencyInfo.SetCurrencyBackpack ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"},2={Name="backpack",Nilable=false,Type="bool"}},Name="SetCurrencyBackpack",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.SetCurrencyUnused ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"},2={Name="unused",Nilable=false,Type="bool"}},Name="SetCurrencyUnused",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CurveUtil.CreateColorCurve ===
 {Documentation={1="Returns a new color curve object with no assigned points."},Name="CreateColorCurve",Returns={1={Name="curve",Nilable=false,Type="LuaColorCurveObject"}},Type="Function"}
 === C_DamageMeter.ResetAllCombatSessions ===
@@ -5822,6 +5848,15 @@ function CharacterFrameMixin:ShowSubFrame(frameName)
 		end
 	end
 end
+=== CharacterFrameMixin:ToggleTokenFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua
+function CharacterFrameMixin:ToggleTokenFrame()
+	if C_CurrencyInfo.GetCurrencyListSize() <= 0 then
+		return;
+	end
+
+	ToggleCharacter("TokenFrame");
+end
 === CharacterFrameModeSideTabTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CharacterFrameModeSideTabTemplate" inherits="LargeSideTabButtonTemplate" mixin="CharacterModeTabButtonMixin" virtual="true">
@@ -7803,6 +7838,14 @@ function CreateVector2D(x, y)
 	vector:OnLoad(x, y);
 	return vector;
 end
+=== CurrencyTransferMenu ===
+-- Interface/AddOns/Blizzard_TokenUI/Blizzard_CurrencyTransfer.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CurrencyTransferMenu" inherits="CurrencyTransferMenuTemplate" toplevel="true" parent="UIParent" hidden="true" />
+
+
+=== CurrencyTransferMenuMixin ===
+-- Interface/AddOns/Blizzard_TokenUI/Blizzard_CurrencyTransfer.lua
+CurrencyTransferMenuMixin = CreateFromMixins(CallbackRegistryMixin);
 === CursorHasItem ===
 {Name="CursorHasItem",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === CurveConstants ===
@@ -8980,6 +9023,8 @@ function EmbeddedItemTooltip_Hide(self)
 	self:Hide();
 	GameTooltip_CalculatePadding(self:GetParent());
 end
+=== Enum.AccountCurrencyTransferResult ===
+{Fields={1={EnumValue=0,Name="Success",Type="AccountCurrencyTransferResult"},10={EnumValue=9,Name="TransactionInProgress",Type="AccountCurrencyTransferResult"},11={EnumValue=10,Name="CurrencyTransferDisabled",Type="AccountCurrencyTransferResult"},2={EnumValue=1,Name="InvalidCharacter",Type="AccountCurrencyTransferResult"},3={EnumValue=2,Name="CharacterLoggedIn",Type="AccountCurrencyTransferResult"},4={EnumValue=3,Name="InsufficientCurrency",Type="AccountCurrencyTransferResult"},5={EnumValue=4,Name="MaxQuantity",Type="AccountCurrencyTransferResult"},6={EnumValue=5,Name="InvalidCurrency",Type="AccountCurrencyTransferResult"},7={EnumValue=6,Name="NoValidSourceCharacter",Type="AccountCurrencyTransferResult"},8={EnumValue=7,Name="ServerError",Type="AccountCurrencyTransferResult"},9={EnumValue=8,Name="CannotUseCurrency",Type="AccountCurrencyTransferResult"}},MaxValue=10,MinValue=0,Name="AccountCurrencyTransferResult",NumValues=11,Type="Enumeration"}
 === Enum.AddOnEnableState ===
 {Fields={1={EnumValue=0,Name="None",Type="AddOnEnableState"},2={EnumValue=1,Name="Some",Type="AddOnEnableState"},3={EnumValue=2,Name="All",Type="AddOnEnableState"}},MaxValue=2,MinValue=0,Name="AddOnEnableState",NumValues=3,Type="Enumeration"}
 === Enum.AddOnProfilerMetric ===
@@ -10330,10 +10375,20 @@ end
 function GameTooltip_AddBlankLineToTooltip(tooltip)
 	GameTooltip_AddBlankLinesToTooltip(tooltip, 1);
 end
+=== GameTooltip_AddErrorLine ===
+-- Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua
+function GameTooltip_AddErrorLine(tooltip, text, wrap, leftOffset)
+	GameTooltip_AddColoredLine(tooltip, text, RED_FONT_COLOR, wrap, leftOffset);
+end
 === GameTooltip_AddHighlightLine ===
 -- Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua
 function GameTooltip_AddHighlightLine(tooltip, text, wrap, leftOffset)
 	GameTooltip_AddColoredLine(tooltip, text, HIGHLIGHT_FONT_COLOR, wrap, leftOffset);
+end
+=== GameTooltip_AddNormalLine ===
+-- Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua
+function GameTooltip_AddNormalLine(tooltip, text, wrap, leftOffset)
+	GameTooltip_AddColoredLine(tooltip, text, NORMAL_FONT_COLOR, wrap, leftOffset);
 end
 === GameTooltip_Hide ===
 -- Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua
@@ -10542,6 +10597,11 @@ end
 {Name="GetNetStats",Returns={1={Name="in",Nilable=false,Type="number"},2={Name="out",Nilable=false,Type="number"},3={Name="latencyList",Nilable=false,StrideIndex=1,Type="number"}},Type="Function"}
 === GetNormalizedRealmName ===
 {Name="GetNormalizedRealmName",Returns={1={Name="result",Nilable=false,Type="cstring"}},Type="Function"}
+=== GetNumWatchedTokens ===
+-- Interface/AddOns/Blizzard_TokenUI/Camelot/Blizzard_TokenUI.lua
+function GetNumWatchedTokens()
+	return BackpackTokenFrame:GetNumWatchedTokens();
+end
 === GetPhysicalScreenSize ===
 {Name="GetPhysicalScreenSize",Returns={1={Name="sizeX",Nilable=false,Type="number"},2={Name="sizeY",Nilable=false,Type="number"}},Type="Function"}
 === GetPlayerFacing ===
@@ -12228,6 +12288,41 @@ end
 						</ns0:Scripts>
 					</ns0:Button>
 
+=== HandleModifiedItemClick ===
+-- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
+function HandleModifiedItemClick(link, itemLocation)
+	if ( not link ) then
+		return false;
+	end
+	if ( IsModifiedClick("CHATLINK") ) then
+		local linkType = string.match(link, "|H([^:]+)");
+		if ( linkType == "instancelock" ) then	--People can't re-link instances that aren't their own.
+			local guid = string.match(link, "|Hinstancelock:([^:]+)");
+			if ( not string.find(UnitGUID("player"), guid) ) then
+				return true;
+			end
+		end
+		if ( ChatFrameUtil.InsertLink(link) ) then
+			return true;
+		end
+	end
+	if ( IsModifiedClick("DRESSUP") ) then
+		return DressUpItemLocation(itemLocation) or DressUpLink(link);
+	end
+	if ( IsModifiedClick("EXPANDITEM") ) then
+		if C_AzeriteEmpoweredItem.IsAzeriteEmpoweredItemByID(link) then
+			OpenAzeriteEmpoweredItemUIFromLink(link);
+			return true;
+		end
+
+		local skillLineID = C_TradeSkillUI.GetSkillLineForGear(link);
+		if skillLineID then
+			OpenProfessionUIToSkillLine(skillLineID);
+			return true;
+		end
+	end
+	return false;
+end
 === HasNoReleaseAura ===
 {Name="HasNoReleaseAura",Returns={1={Name="hasCannotReleaseEffect",Nilable=false,Type="bool"},2={Name="longestDuration",Nilable=false,Type="number"},3={Name="hasUntilCancelledDuration",Nilable=false,Type="bool"}},Type="Function"}
 === HeirloomsJournal ===
@@ -30482,6 +30577,73 @@ function ToggleTimeManager()
 		TimeManager_Toggle();
 	end
 end
+=== TokenFrame ===
+-- Interface/AddOns/Blizzard_TokenUI/Camelot/Blizzard_TokenUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TokenFrame" parentKey="TokenFrame" setAllPoints="true" parent="CharacterFrame" useParentLevel="true" enableMouse="true" mixin="TokenFrameMixin" hidden="true" id="3">
+		<ns0:Frames>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CharacterFrameLeftPaneHost" x="10" y="-40" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="CharacterFrameLeftPaneHost" x="-25" y="15" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame frameLevel="6">
+						<ns0:Size x="1" y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture atlas="UI-Character-Info-ScrollLine-Long" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					<ns0:Frame frameLevel="6">
+						<ns0:Size x="1" y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture atlas="UI-Character-Info-ScrollLine-Long" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-2" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="4" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+
+			<ns0:Frame parentKey="LoadingSpinner" hidden="true" inherits="SpinnerTemplate">
+				<ns0:Size x="60" y="60" />
+				<ns0:Anchors>
+
+					<ns0:Anchor point="CENTER" relativeKey="$parent.$parent.Background" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
 === TooltipDataProcessor ===
 -- Interface/AddOns/Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua
 TooltipDataProcessor = {
@@ -33122,6 +33284,8 @@ end
 			<ns0:OnDisable method="OnDisable" />
 		</ns0:Scripts>
 	</ns0:DropdownButton>
+=== event ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED ===
+{LiteralName="ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED",Name="AccountCharacterCurrencyDataReceived",SynchronousEvent=true,Type="Event"}
 === event ACTIONBAR_SLOT_CHANGED ===
 {LiteralName="ACTIONBAR_SLOT_CHANGED",Name="ActionbarSlotChanged",Payload={1={Name="slot",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event ACTIONBAR_UPDATE_COOLDOWN ===
@@ -33168,6 +33332,10 @@ end
 {LiteralName="CONFIRM_SUMMON",Name="ConfirmSummon",Payload={1={Name="summonReason",Nilable=false,Type="number"},2={Name="skippingStartExperience",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event CURRENCY_DISPLAY_UPDATE ===
 {LiteralName="CURRENCY_DISPLAY_UPDATE",Name="CurrencyDisplayUpdate",Payload={1={Name="currencyType",Nilable=true,Type="number"},2={Name="quantity",Nilable=true,Type="number"},3={Name="quantityChange",Nilable=true,Type="number"},4={Name="quantityGainSource",Nilable=true,Type="number"},5={Name="destroyReason",Nilable=true,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event CURRENCY_TRANSFER_FAILED ===
+{LiteralName="CURRENCY_TRANSFER_FAILED",Name="CurrencyTransferFailed",Payload={1={Name="failureReason",Nilable=false,Type="AccountCurrencyTransferResult"}},SynchronousEvent=true,Type="Event"}
+=== event CURRENCY_TRANSFER_INITIATED ===
+{LiteralName="CURRENCY_TRANSFER_INITIATED",Name="CurrencyTransferInitiated",SynchronousEvent=true,Type="Event"}
 === event CURSOR_CHANGED ===
 {LiteralName="CURSOR_CHANGED",Name="CursorChanged",Payload={1={Name="isDefault",Nilable=false,Type="bool"},2={Name="newCursorType",Nilable=false,Type="UICursorType"},3={Name="oldCursorType",Nilable=false,Type="UICursorType"},4={Name="oldCursorVirtualID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event CVAR_UPDATE ===

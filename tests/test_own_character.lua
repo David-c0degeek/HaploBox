@@ -10,6 +10,7 @@ local function characterFrame()
 	PaperDollFrame = CreateFrame("Frame", "PaperDollFrame", f)
 	ReputationFrame = CreateFrame("Frame", "ReputationFrame", f)
 	SkillsFrame = CreateFrame("Frame", "SkillsFrame", f)
+	TokenFrame = CreateFrame("Frame", "TokenFrame", f)
 	function f:ShowSubFrame(name) self.activeSubframe = name end
 	function ShowUIPanel(p) p:Show() end
 	function HideUIPanel(p) if not W.combat and not (p == f and W.panelStays) then p:Hide() end end
@@ -161,13 +162,83 @@ local function skillInfo()
 	WEAPON_SKILL_DETAIL_BOSS_RANGED = "ranged hit %s crit %s"
 end
 
+-- The game's currency list (Camelot TokenFrame): depth-based headers, the backpack, the
+-- transfer menu (a UI panel the game opens for a currency)
+local CURS, curCalls, watchedCount
+local function currencyInfo()
+	CURS = {
+		{ name = "Dungeon and Raid", isHeader = true, currencyListDepth = 0, isHeaderExpanded = true },
+		{ name = "Badge of Justice", currencyListDepth = 1, currencyID = 42, quantity = 25, maxQuantity = 0, discovered = true, iconFileID = 1 },
+		{ name = "Valor", currencyListDepth = 1, currencyID = 1191, quantity = 0, maxQuantity = 3000, canEarnPerWeek = true,
+			quantityEarnedThisWeek = 150, maxWeeklyQuantity = 1000, discovered = true, iconFileID = 2, isAccountTransferable = true, transferPercentage = 90 },
+		{ name = "Old", isHeader = true, currencyListDepth = 1, isHeaderExpanded = true },
+		{ name = "Honor", currencyListDepth = 2, currencyID = 1901, quantity = 7, maxQuantity = 0, discovered = true, iconFileID = 3, isAccountWide = true },
+	}
+	curCalls, watchedCount = {}, 0
+	W.asked, W.needAccount, W.accountReady = 0, nil, nil
+	local function visible()
+		local out, hide = {}, nil
+		for _, c in ipairs(CURS) do
+			if not (hide and c.currencyListDepth > hide) then   -- not folded away
+				hide = nil
+				out[#out + 1] = c
+				if c.isHeader and not c.isHeaderExpanded then hide = c.currencyListDepth end
+			end
+		end
+		return out
+	end
+	local function copy(c) local o = {} for k, v in pairs(c) do o[k] = v end return o end
+	C_CurrencyInfo = {
+		GetCurrencyListSize = function() return #visible() end,
+		GetCurrencyListInfo = function(i) local c = visible()[i] return c and copy(c) end,
+		ExpandCurrencyList = function(i, expand) visible()[i].isHeaderExpanded = expand end,
+		GetCurrencyListLink = function(i) return "link:" .. visible()[i].name end,
+		SetCurrencyBackpack = function(i, on) visible()[i].isShowInBackpack = on watchedCount = watchedCount + (on and 1 or -1) end,
+		SetCurrencyUnused = function(i, on) curCalls[#curCalls + 1] = "unused " .. tostring(on) local c = table.remove(CURS, (function() for n, x in ipairs(CURS) do if x == visible()[i] then return n end end end)()) c.isTypeUnused = on table.insert(CURS, c) end,
+		GetCurrencyDescription = function(id) return "about " .. id end,
+		DoesCurrentFilterRequireAccountCurrencyData = function() return W.needAccount == true end,
+		IsAccountCharacterCurrencyDataReady = function() return W.accountReady ~= false end,
+		RequestCurrencyDataForAccountCharacters = function() W.asked = (W.asked or 0) + 1 end,
+		IsCurrencyTransferInProgress = function() return false end,
+		CanTransferCurrency = function(id) return id == 1191, 5 end,
+		IsAccountTransferableCurrency = function(id) return id == 1191 end,
+	}
+	Enum.AccountCurrencyTransferResult = { MaxQuantity = 1, NoValidSourceCharacter = 5, CannotUseCurrency = 2, TransactionInProgress = 3, CurrencyTransferDisabled = 4 }
+	CURRENCY_TRANSFER_DISABLED_NO_VALID_SOURCES = "no source"
+	BackpackTokenFrame = { GetMaxTokensWatched = function() return 2 end, Update = function() end }
+	function GetNumWatchedTokens() return watchedCount end
+	TOO_MANY_WATCHED_TOKENS = "max %d"
+	UIErrorsFrame = { AddMessage = function(_, m) curCalls[#curCalls + 1] = "error " .. m end }
+	W.modified = {}
+	function IsModifiedClick(what) return W.modified[what] == true end
+	function HandleModifiedItemClick(link) curCalls[#curCalls + 1] = link return true end
+	CurrencyTransferMenuMixin = { Event = { CurrencyTransferRequested = "req" } }
+	local menu = CreateFrame("Frame", "CurrencyTransferMenu", UIParent)
+	menu.shown = false
+	function menu:TriggerEvent(_, id) self.id = id ShowUIPanel(self) end
+	function menu:GetCurrencyID() return self.id end
+	function CharacterFrame:ToggleTokenFrame()
+		if C_CurrencyInfo.GetCurrencyListSize() <= 0 then return end
+		ToggleCharacter("TokenFrame")
+	end
+	for _, name in ipairs({ "CURRENCY_TRANSFER_LOSS", "ACCOUNT_LEVEL_CURRENCY", "ACCOUNT_TRANSFERRABLE_CURRENCY", "RETRIEVING_DATA",
+		"CURRENCY_TRANSFER_TOGGLE_BUTTON_LABEL", "TOKEN_DETAIL_SELECT_PROMPT" }) do _G[name] = name end
+	CURRENCY_TRANSFER_LOSS = "lose %d%%"
+	CURRENCY_DETAIL_TOTAL_CAP_LABEL, CURRENCY_DETAIL_WEEKLY_CAP_LABEL = "Total:", "Weekly:"
+	function CreateSimpleTextureMarkup(icon) return "[" .. icon .. "]" end
+	function GameTooltip_AddNormalLine(t, s) t.lines[#t.lines + 1] = s end
+	function GameTooltip_AddErrorLine(t, s) t.lines[#t.lines + 1] = s end
+	GameTooltip.SetCurrencyToken = function(self, i) self.lines[#self.lines + 1] = "token " .. i end
+end
+
 local function start(on, db)
 	characterFrame()
 	reputation()
 	skillInfo()
+	currencyInfo()
 	liveShowHide()
 	W.shift, W.combat, W.panelStays = false, false, false
-	W.bindings = { TOGGLECHARACTER2 = { "U" }, TOGGLECHARACTER0 = { "C" } }
+	W.bindings = { TOGGLECHARACTER2 = { "U" }, TOGGLECHARACTER0 = { "C" }, TOGGLECURRENCY = { "K" } }
 	db = db or {}
 	db.modules = { ownwindows = on ~= false }
 	if db.owReputation == nil then db.owReputation = on ~= false end
@@ -475,4 +546,173 @@ test("ours shown on one tab, another way in switches it and fills that page at o
 	pressU()
 	eq(ours().tab, "reputation", "U: on reputation")
 	eq(rows(), "Classic >Stormwind >Alliance Forces >>Ironforge Other >Old Friend >Cenarion Circle", "the faction list filled")
+end)
+
+local function curPage() return ours().tabPages.currency end
+local function curRows()
+	local out = {}
+	for _, item in ipairs(curPage().list.flat) do out[#out + 1] = string.rep(">", item.depth) .. item.node.data.name end
+	return table.concat(out, " ")
+end
+local function curRow(name)
+	local l = curPage().list
+	l.height = 22 * 20
+	l:SetNodes(l.nodes)
+	for _, r in ipairs(l.rows) do if r:IsShown() and r.node.data.name == name then return r end end
+end
+local function pressK()
+	local o = W.overrides.K
+	_G[o.button].scripts.OnClick(_G[o.button], o.mouse, true)
+end
+
+test("currency: its key opens ours; the list by depth, greyed at none; the first currency chosen", function()
+	start(true, { owCurrency = true })
+	pressK()
+	eq(ours().tab, "currency", "ours on currency")
+	eq(curRows(), "Dungeon and Raid >Badge of Justice >Valor >Old >>Honor", "the game's tree by depth")
+	eq(curRow("Badge of Justice").count.text, "25", "the amount")
+	eq(curRow("Valor").name.textColor[1], 0.5, "none: greyed")
+	eq(curRow("Honor").mark.text, " W", "account-wide marked")
+	eq(curPage().pane.title.text, "Badge of Justice  [1] 25", "the first currency's pane")
+	local h = curRow("Old")
+	h.scripts.OnClick(h)
+	eq(CURS[4].isHeaderExpanded, false, "a header folds through the game")
+	eq(curRows(), "Dungeon and Raid >Badge of Justice >Valor >Old", "its lines gone")
+end)
+
+test("currency: no currency yet: its key does nothing, as the game's", function()
+	start(true, { owCurrency = true })
+	CURS = {}
+	pressK()
+	eq(shown(ours()), false, "not ours")
+	eq(shown(CharacterFrame), false, "nor the game's")
+end)
+
+test("currency: the game's ways in (its tab, the backpack's ToggleTokenFrame) open ours", function()
+	start(true, { owCurrency = true })
+	CharacterFrame:ToggleTokenFrame()
+	eq(shown(CharacterFrame), false, "the game's closed")
+	eq(ours().tab, "currency", "ours on currency")
+end)
+
+test("currency: link and backpack clicks; no more watched than the backpack shows", function()
+	start(true, { owCurrency = true })
+	pressK()
+	local b = curRow("Badge of Justice")
+	W.modified.CHATLINK = true
+	b.scripts.OnClick(b)
+	eq(curCalls[#curCalls], "link:Badge of Justice", "linked")
+	W.modified.CHATLINK, W.modified.TOKENWATCHTOGGLE = nil, true
+	b.scripts.OnClick(b)
+	eq(CURS[2].isShowInBackpack, true, "on the backpack")
+	eq(curRow("Badge of Justice").mark.text, "B", "marked")
+	watchedCount = 2
+	local v = curRow("Valor")
+	v.scripts.OnClick(v)
+	eq(curCalls[#curCalls], "error max 2", "the game's error at the most")
+	eq(CURS[3].isShowInBackpack, nil, "not watched")
+end)
+
+test("currency: the pane: caps, loss, Unused and the transfer button as the game's", function()
+	start(true, { owCurrency = true })
+	pressK()
+	local v = curRow("Valor")
+	v.scripts.OnClick(v)
+	local p = curPage().pane
+	eq(p.text.text, "about 1191\nTotal: 3000\nWeekly: 150 / 1000\nlose 10%", "description, caps and transfer loss")
+	eq(shown(p.transfer) and p.transfer:IsEnabled(), true, "transferable: the button on")
+	local b = curRow("Badge of Justice")
+	b.scripts.OnClick(b)
+	eq(shown(p.transfer), false, "not transferable: no button")
+	p.unused:SetChecked(true)
+	p.unused.scripts.OnClick(p.unused)
+	eq(curCalls[#curCalls], "unused true", "marked unused through the game")
+	eq(p.title.text:find("Badge of Justice") ~= nil, true, "still chosen after the list moved")
+end)
+
+test("currency: the transfer opens the game's menu; leaving the page closes only ours, and picks afresh next time", function()
+	start(true, { owCurrency = true, owSkills = true })
+	pressK()
+	local v = curRow("Valor")
+	v.scripts.OnClick(v)
+	local p = curPage().pane
+	p.transfer.scripts.OnClick(p.transfer)
+	eq(shown(CurrencyTransferMenu), true, "the game's menu")
+	eq(CurrencyTransferMenu.id, 1191, "for Valor")
+	ours().tabs.skills.scripts.OnClick(ours().tabs.skills)
+	eq(shown(CurrencyTransferMenu), false, "another tab: our menu closed")
+	ours().tabs.currency.scripts.OnClick(ours().tabs.currency)
+	eq(p.title.text:find("Badge of Justice") ~= nil, true, "the first currency chosen afresh")
+end)
+
+test("currency: a menu the game opened, or one closed and reopened by the game, is not ours to close", function()
+	start(true, { owCurrency = true })
+	pressK()
+	local v = curRow("Valor")
+	v.scripts.OnClick(v)
+	local p = curPage().pane
+	p.transfer.scripts.OnClick(p.transfer)
+	CurrencyTransferMenu:Hide()
+	CurrencyTransferMenu:TriggerEvent("req", 1191)   -- the game's own opening, the same currency
+	ours():Hide()
+	eq(shown(CurrencyTransferMenu), true, "left open")
+end)
+
+test("currency: a refused close (combat) is never retried later", function()
+	start(true, { owCurrency = true, owSkills = true })
+	pressK()
+	local v = curRow("Valor")
+	v.scripts.OnClick(v)
+	local p = curPage().pane
+	p.transfer.scripts.OnClick(p.transfer)
+	W.combat = true
+	ours().tabs.skills.scripts.OnClick(ours().tabs.skills)
+	eq(shown(CurrencyTransferMenu), true, "refused: still open")
+	W.combat = false
+	ours():Hide()
+	eq(shown(CurrencyTransferMenu), true, "and left to the game afterwards")
+end)
+
+test("currency: the chosen currency follows its ID when a fold above it moves the list", function()
+	start(true, { owCurrency = true })
+	local valor = CURS[3]
+	CURS[3] = { name = "Misc", isHeader = true, currencyListDepth = 0, isHeaderExpanded = true }
+	CURS[4], CURS[5] = valor, nil   -- Valor under Misc
+	pressK()
+	local v = curRow("Valor")
+	v.scripts.OnClick(v)
+	local h = curRow("Dungeon and Raid")
+	h.scripts.OnClick(h)
+	local p = curPage().pane
+	eq(curRows(), "Dungeon and Raid Misc >Valor", "a category above folded")
+	eq(p.title.text:find("Valor") ~= nil, true, "the pane still on Valor")
+	p.transfer.scripts.OnClick(p.transfer)
+	eq(CurrencyTransferMenu.id, 1191, "the transfer for Valor")
+	p.unused:SetChecked(true)
+	p.unused.scripts.OnClick(p.unused)
+	eq(valor.isTypeUnused, true, "Unused on Valor")
+	local m = curRow("Misc")
+	m.scripts.OnClick(m)
+	eq(p.title.text, "TOKEN_DETAIL_SELECT_PROMPT", "folded away: nothing chosen")
+	eq(shown(CurrencyTransferMenu), false, "and our menu closed")
+end)
+
+test("currency: waiting for the account data asks once, hides the pane, and fills when it comes", function()
+	start(true, { owCurrency = true })
+	W.needAccount, W.accountReady = true, false
+	local all = CURS
+	CURS = { all[1] }   -- while waiting the game lists only a header
+	pressK()
+	eq(shown(curPage().loading), true, "the loading line")
+	eq(shown(curPage().list), false, "no list yet")
+	eq(shown(curPage().pane), false, "no stale pane")
+	eq(W.asked, 1, "asked for the data")
+	fire("CURRENCY_DISPLAY_UPDATE")
+	eq(W.asked, 1, "not again on a repaint")
+	W.accountReady, CURS = true, all
+	fire("ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED")
+	eq(shown(curPage().loading), false, "loading gone")
+	eq(curRows(), "Dungeon and Raid >Badge of Justice >Valor >Old >>Honor", "the list filled")
+	eq(W.asked, 1, "the answer asks nothing more")
+	eq(curPage().pane.title.text, "Badge of Justice  [1] 25", "the first currency chosen once the data came")
 end)
