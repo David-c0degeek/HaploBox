@@ -10,11 +10,11 @@ Seeds (research §0, §2): HB.WindowSkin.Apply already fits ButtonFrameTemplate 
 - [x] **01.1** (agent) Pre-mortem for skinning every game window (starts from the Questing plan's PM-11..PM-13): docs/plans/windowlook/pre-mortem.md with Plan refs.
 - [x] **01.2** (agent) The window-look module: group switches, the shared panel spec and the load-on-demand table (skinned when the window's addon loads, deferred to the end of combat when it loads in combat); QuestWindows's own code moves onto it and QuestWindows.lua goes (orphan check: its tests, README row, code-rules row, contracts). Contracts for every path; README part row; code-rules row. Tests: a group off makes nothing; a window whose addon loads later is skinned then; one loading in combat is skinned after combat.
 - [x] **01.3** (agent) ~~Detect another skin addon for the same windows (EllesmereUIBlizzardSkin loaded) and stay passive for that group, saying so once.~~ WON'T DO (D004): built, then removed on the owner's word: the owner does not run EllesmereUI; it is a reference only.
-- [ ] **01.4** (product-owner) In game, with the Window look part on: the quest windows look as before; switching the quest group off puts the game's look back at once, and on brings ours back at once (no /reload).
+- [ ] **01.4** (product-owner) DEFERRED 2026-12-12 (D006, not verified): In game, with the Window look part on: the quest windows look as before; switching the quest group off puts the game's look back at once, and on brings ours back at once (no /reload).
 
 ## Hindsight checkpoint
 - [x] Sweep (touched-files scope): WindowSkin.lua and WindowLook.lua swept 2026-12-12 (callers searched repo-wide: AnchorSafe in QuestPins, SpellbookPages, Tooltips; Apply and Remove only from WindowLook; no unused local). Fixed: a duplicated comment line and paint()'s stranded header comment; one newDeco helper for the window's and controls' decorations; BASIC_ART and TRANSLUCENT_ART named once each; plain() for the five specs without an inset. Kept: KINDS rows repeat their colours (data, read per kind); the right side tab's state-texture loop differs from stateArt (no normal texture required).
-- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix)
+- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix) — DEFERRED 2026-12-12 with the owner check (D006)
 - [ ] Verdict is `CLOSE`
 
 ## Progress log

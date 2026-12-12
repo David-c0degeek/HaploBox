@@ -9,11 +9,11 @@ Seeds (research §1, §2, §3): LootFrame is an Edit Mode system (art only, noth
 ## Boxes
 - [x] **04.1** (agent) A spec per window with contracts and tests (all or nothing, put back on refusal).
 - [x] **04.2** (agent) README and code-rules updated.
-- [ ] **04.3** (product-owner) In game: loot, settings (keybindings included), help, the world map and the character window look right and work, in and out of combat; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected).
+- [ ] **04.3** (product-owner) DEFERRED 2026-12-12 (D006, not verified): In game: loot, settings (keybindings included), help, the world map and the character window look right and work, in and out of combat; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected).
 
 ## Hindsight checkpoint
 - [x] Sweep (touched-files scope): WindowSkin.lua and WindowLook.lua swept 2026-12-12 (callers searched repo-wide: AnchorSafe in QuestPins, SpellbookPages, Tooltips; Apply and Remove only from WindowLook; no unused local). Fixed: a duplicated comment line and paint()'s stranded header comment; one newDeco helper for the window's and controls' decorations; BASIC_ART and TRANSLUCENT_ART named once each; plain() for the five specs without an inset. Kept: KINDS rows repeat their colours (data, read per kind); the right side tab's state-texture loop differs from stateArt (no normal texture required).
-- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix)
+- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix) — DEFERRED 2026-12-12 with the owner check (D006)
 - [ ] Verdict is `CLOSE`
 
 ## Progress log

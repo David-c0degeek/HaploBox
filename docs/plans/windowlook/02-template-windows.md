@@ -9,11 +9,11 @@ Seeds (research §1, §3): Bags parks BankFrame while the bag window is on; Supp
 ## Boxes
 - [x] **02.1** (agent) Each window in its group with its spec and contracts, CommunitiesFrame included; ItemTextFrame and OpenMailFrame keep their parchment (00.10). Tests per group: skinned once, all or nothing on a missing part, the bank left alone while Bags is on.
 - [x] **02.2** (agent) README and code-rules updated.
-- [ ] **02.3** (product-owner) In game: each window looks right, works in and out of combat, no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected).
+- [ ] **02.3** (product-owner) DEFERRED 2026-12-12 (D006, not verified): In game: each window looks right, works in and out of combat, no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected).
 
 ## Hindsight checkpoint
 - [x] Sweep (touched-files scope): WindowSkin.lua and WindowLook.lua swept 2026-12-12 (callers searched repo-wide: AnchorSafe in QuestPins, SpellbookPages, Tooltips; Apply and Remove only from WindowLook; no unused local). Fixed: a duplicated comment line and paint()'s stranded header comment; one newDeco helper for the window's and controls' decorations; BASIC_ART and TRANSLUCENT_ART named once each; plain() for the five specs without an inset. Kept: KINDS rows repeat their colours (data, read per kind); the right side tab's state-texture loop differs from stateArt (no normal texture required).
-- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix)
+- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix) — DEFERRED 2026-12-12 with the owner check (D006)
 - [ ] Verdict is `CLOSE`
 
 ## Progress log

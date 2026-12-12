@@ -8,11 +8,11 @@ Seeds (research §1, §2.5): each window has its own named art; Minimap.lua togg
 
 ## Boxes
 - [x] **06.1** (agent) Each window with its own spec, contracts and tests.
-- [ ] **06.2** (product-owner) In game: each chosen window looks right and works.
+- [ ] **06.2** (product-owner) DEFERRED 2026-12-12 (D006, not verified): In game: each chosen window looks right and works.
 
 ## Hindsight checkpoint
 - [x] Sweep (touched-files scope): WindowSkin.lua and WindowLook.lua swept 2026-12-12 (callers searched repo-wide: AnchorSafe in QuestPins, SpellbookPages, Tooltips; Apply and Remove only from WindowLook; no unused local). Fixed: a duplicated comment line and paint()'s stranded header comment; one newDeco helper for the window's and controls' decorations; BASIC_ART and TRANSLUCENT_ART named once each; plain() for the five specs without an inset. Kept: KINDS rows repeat their colours (data, read per kind); the right side tab's state-texture loop differs from stateArt (no normal texture required).
-- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix)
+- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix) — DEFERRED 2026-12-12 with the owner check (D006)
 - [ ] Verdict is `CLOSE`
 
 ## Progress log

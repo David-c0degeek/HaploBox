@@ -10,11 +10,11 @@ Seeds (research §2.4): tabs follow selection through hooksecurefunc on the wind
 - [x] **05.1** (agent) Tab and button primitives with tests and contracts.
 - [x] **05.2** (agent) Scroll bar, drop-down and unnamed-region primitives with tests and contracts; the portrait moved to the Own windows plan (D005).
 - [x] **05.3** (agent) The windows of subjects 02-04 use them; README and code-rules updated.
-- [ ] **05.4** (product-owner) In game: tabs switch and show the selected one, buttons press, scroll bars and drop-downs work, in and out of combat; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected).
+- [ ] **05.4** (product-owner) DEFERRED 2026-12-12 (D006, not verified): In game: tabs switch and show the selected one, buttons press, scroll bars and drop-downs work, in and out of combat; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected).
 
 ## Hindsight checkpoint
 - [x] Sweep (touched-files scope): WindowSkin.lua and WindowLook.lua swept 2026-12-12 (callers searched repo-wide: AnchorSafe in QuestPins, SpellbookPages, Tooltips; Apply and Remove only from WindowLook; no unused local). Fixed: a duplicated comment line and paint()'s stranded header comment; one newDeco helper for the window's and controls' decorations; BASIC_ART and TRANSLUCENT_ART named once each; plain() for the five specs without an inset. Kept: KINDS rows repeat their colours (data, read per kind); the right side tab's state-texture loop differs from stateArt (no normal texture required).
-- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix)
+- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix) — DEFERRED 2026-12-12 with the owner check (D006)
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
