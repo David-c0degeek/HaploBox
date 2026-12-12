@@ -2882,6 +2882,8 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== AutoEquipCursorItem ===
+{Name="AutoEquipCursorItem",Type="Function"}
 === BACKDROP_ACHIEVEMENTS_0_64 ===
 -- Interface/AddOns/Blizzard_SharedXML/Backdrop.lua
 BACKDROP_ACHIEVEMENTS_0_64 = {
@@ -3721,8 +3723,16 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="mountID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMountInfoByID",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="shouldHideOnChar",Nilable=false,Type="bool"},11={Name="isCollected",Nilable=false,Type="bool"},12={Name="mountID",Nilable=false,Type="number"},13={Name="isSteadyFlight",Nilable=false,Type="bool"},2={Name="spellID",Nilable=false,Type="number"},3={Name="icon",Nilable=false,Type="fileID"},4={Name="isActive",Nilable=false,Type="bool"},5={Name="isUsable",Nilable=false,Type="bool"},6={Name="sourceType",Nilable=false,Type="number"},7={Name="isFavorite",Nilable=false,Type="bool"},8={Name="isFactionSpecific",Nilable=false,Type="bool"},9={Name="faction",Nilable=true,Type="PvPFaction"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.Pickup ===
 {Arguments={1={Name="displayIndex",Nilable=false,Type="luaIndex"}},Name="Pickup",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PaperDollInfo.AmmoNeeded ===
+{Name="AmmoNeeded",Returns={1={Name="ammoNeeded",Nilable=false,Type="bool"}},Type="Function"}
+=== C_PaperDollInfo.CanAutoEquipCursorItem ===
+{Name="CanAutoEquipCursorItem",Returns={1={Name="canAutoEquip",Nilable=false,Type="bool"}},Type="Function"}
+=== C_PaperDollInfo.CursorCanGoInSlot ===
+{Arguments={1={Name="slotIndex",Nilable=false,Type="luaIndex"}},Name="CursorCanGoInSlot",Returns={1={Name="canOccupySlot",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PaperDollInfo.GetInventorySlotInfo ===
 {Arguments={1={Name="slotName",Nilable=false,Type="cstring"}},MayReturnNothing=true,Name="GetInventorySlotInfo",Returns={1={Name="invSlot",Nilable=false,Type="number"},2={Name="slotTexture",Nilable=false,Type="fileID"},3={Name="checkRelic",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PaperDollInfo.IsRangedSlotShown ===
+{Name="IsRangedSlotShown",Returns={1={Name="isShown",Nilable=false,Type="bool"}},Type="Function"}
 === C_PartyInfo.GetLootMethod ===
 {Name="GetLootMethod",Returns={1={Name="method",Nilable=false,Type="LootMethod"},2={Name="masterLootPartyID",Nilable=true,Type="number"},3={Name="masterLooterRaidID",Nilable=true,Type="number"}},Type="Function"}
 === C_PartyInfo.LeaveParty ===
@@ -32672,6 +32682,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitSex",Returns={1={Name="sex",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitThreatSituation ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="mobGUID",Nilable=true,Type="UnitToken"}},Name="UnitThreatSituation",Returns={1={Name="result",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitThreatStateRestricted=true,Type="Function"}
+=== UnitUsesAmmo ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitUsesAmmo",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitXP ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitXP",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitXPMax ===
@@ -34050,6 +34062,8 @@ SimpleFontStringAPI: {Arguments={},Name="IsTruncated",Returns={1={Name="isTrunca
 FrameAPIModelSceneFrameActorBase: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},Type="Function"}
 SimpleFrameAPI: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
 SimpleScriptRegionAPI: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
+=== method LockHighlight ===
+SimpleFrameAPI: {Arguments={},Name="LockHighlight",Type="Function"}
 === method RegisterEvent ===
 SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Arguments={1={Name="eventName",Nilable=false,Type="cstring"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Name="RegisterEvent",Returns={1={Name="registered",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method RegisterForClicks ===
@@ -34273,6 +34287,8 @@ SimpleScriptRegionAPI: {Arguments={},Name="Show",Type="Function"}
 SimpleFrameAPI: {Arguments={1={Default=false,Name="alwaysStartFromMouse",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="StartMoving",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method StopMovingOrSizing ===
 SimpleFrameAPI: {Arguments={},IsProtectedFunction=true,Name="StopMovingOrSizing",Type="Function"}
+=== method UnlockHighlight ===
+SimpleFrameAPI: {Arguments={},Name="UnlockHighlight",Type="Function"}
 === method UnregisterAllEvents ===
 SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Arguments={},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Name="UnregisterAllEvents",Type="Function"}
 === method UnregisterEvent ===

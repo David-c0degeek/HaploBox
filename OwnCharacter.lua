@@ -1,6 +1,6 @@
 -- The character window as a HaploBox window (part: Own windows), after the game's Camelot
 -- CharacterFrame: the player's name, level and class with a square portrait, and its tabs.
--- Only the tabs switched on show; the gear stays the game's window (its own key). The
+-- Only the tabs switched on show. The gear tab: the slots, the model and its drops. The
 -- reputation tab follows the game's ReputationFrame: the faction list with its headers (folded
 -- through the game's own header state), standing bars by kind (standard, friendship, renown,
 -- paragon), at war, and the chosen faction's pane: standing, description, account-wide, At war,
@@ -894,9 +894,75 @@ end
 
 local function refreshStatistics(page) page.list:SetNodes(statisticNodes()) end
 
+
+-- ---------------------------------------------------------------- gear
+-- after the Camelot paper doll: its slot columns, the bottom row and the model between
+local SLOT, SLOT_GAP = 37, 4
+local LEFT_SLOTS = { "HeadSlot", "NeckSlot", "ShoulderSlot", "BackSlot", "ChestSlot", "ShirtSlot", "TabardSlot", "WristSlot" }
+local RIGHT_SLOTS = { "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot", "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot" }
+local BOTTOM_SLOTS = { "MainHandSlot", "SecondaryHandSlot", "RangedSlot", "AmmoSlot" }
+
+-- the game's model: a held item it can wear goes on (CharacterModelFrameMixin's TryAutoEquipCursorItem)
+-- blizzard: own-character
+local function equipCursor()
+	if CursorHasItem() and C_PaperDollInfo.CanAutoEquipCursorItem() then AutoEquipCursorItem() end
+end
+
+-- the bottom slots the game shows: ranged where the game has that slot, ammo where it is used
+-- blizzard: own-character
+local function bottomShown(name)
+	if name == "RangedSlot" then return C_PaperDollInfo.IsRangedSlotShown() end
+	if name == "AmmoSlot" then return C_PaperDollInfo.AmmoNeeded() ~= false and UnitUsesAmmo("player") end
+	return true
+end
+
+local function buildGear(page)
+	page.slots = {}
+	local function column(names, point, x)
+		for i, name in ipairs(names) do
+			local s = HB.Kit.ItemSlot(page, "player", name)
+			if s then
+				s:SetSize(SLOT, SLOT)
+				s:SetPoint(point, page, point, x, -(i - 1) * (SLOT + SLOT_GAP))
+				page.slots[name] = s
+			end
+		end
+	end
+	column(LEFT_SLOTS, "TOPLEFT", 0)
+	column(RIGHT_SLOTS, "TOPRIGHT", 0)
+	for _, name in ipairs(BOTTOM_SLOTS) do
+		local s = HB.Kit.ItemSlot(page, "player", name)
+		if s then s:SetSize(SLOT, SLOT) page.slots[name] = s end
+	end
+	page.model = HB.Kit.Model(page, { onDrop = equipCursor })
+	page.model:SetPoint("TOPLEFT", SLOT + 10, 0)
+	page.model:SetPoint("BOTTOMRIGHT", -(SLOT + 10), SLOT + 10)
+end
+
+-- the bottom row centred under the model, without the slots the game leaves out
+local function layoutGear(page)
+	local shown = {}
+	for _, name in ipairs(BOTTOM_SLOTS) do
+		local s = page.slots[name]
+		if s then
+			local on = bottomShown(name)
+			s:SetShown(on)
+			if on then shown[#shown + 1] = s end
+		end
+	end
+	local x = -(#shown * SLOT + (#shown - 1) * SLOT_GAP) / 2
+	for _, s in ipairs(shown) do
+		s:ClearAllPoints()
+		s:SetPoint("BOTTOMLEFT", page, "BOTTOM", x, 0)
+		x = x + SLOT + SLOT_GAP
+	end
+end
+
 -- ---------------------------------------------------------------- the window
 -- our tabs, each shown while the switch that makes it ours is on
 local TABS = {
+	{ key = "gear", label = "Character", setting = "owGear", build = buildGear,
+		first = function() win.tabPages.gear.model:SetUnit("player") end, fill = layoutGear },
 	{ key = "reputation", label = "Reputation", setting = "owReputation", build = buildReputation,
 		first = selectFirst, fill = function(page)
 			page.list:SetNodes(nodes(factions(), "factionIndex", childDepth))
@@ -1003,11 +1069,11 @@ end
 
 -- blizzard: own-character
 HB.OwnWindows.Register({
-	id = "character", kind = "keys", settings = { "owReputation", "owCurrency", "owPvp", "owSkills", "owStatistics" }, frame = "CharacterFrame",
+	id = "character", kind = "keys", settings = { "owGear", "owReputation", "owCurrency", "owPvp", "owSkills", "owStatistics" }, frame = "CharacterFrame",
 	title = "Character", name = "Character", posKey = "owCharacterPos", size = { W, H },
 	loaded = function() return CharacterFrame ~= nil end,
 	load = function() return CharacterFrame ~= nil end,
-	bindings = { TOGGLECHARACTER2 = "reputation", TOGGLECURRENCY = "currency", TOGGLECHARACTER4 = "pvp" },
+	bindings = { TOGGLECHARACTER0 = "gear", TOGGLECHARACTER2 = "reputation", TOGGLECURRENCY = "currency", TOGGLECHARACTER4 = "pvp" },
 	-- the game's openers refuse: the character window ruled off, no currency yet (ToggleTokenFrame)
 	blocked = function(tab)
 		return C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterPanelDisabled)

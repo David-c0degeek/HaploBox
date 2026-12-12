@@ -1,39 +1,9 @@
 -- The item slot kit: an equipment slot drawn and read as the game's character window's.
 
-local function game()
-	W.inv = {
-		[1] = { texture = 101, count = 0, quality = 4, id = 9001, link = "[Helm]", cd = { 10, 30, 1 } },
-		[0] = { texture = 102, count = 200, quality = 1, id = 9002, link = "[Arrows]" },
-	}
-	W.slots = { HeadSlot = { 1, "head-empty" }, AmmoSlot = { 0, "ammo-empty" }, RangedSlot = { 18, "ranged-empty", true } }
-	W.locked, W.relic, W.picked, W.linked = {}, false, {}, {}
-	HEADSLOT, AMMOSLOT, RANGEDSLOT = "Head", "Ammo", "Ranged"
-	C_PaperDollInfo = { GetInventorySlotInfo = function(name) local s = W.slots[name] if s then return s[1], s[2], s[3] end end }
-	local function at(u, id) return u == "player" and W.inv[id] or (W.other and W.other[id]) or nil end
-	function GetInventoryItemTexture(u, id) local i = at(u, id) return i and i.texture end
-	function GetInventoryItemCount(u, id) local i = at(u, id) return i and i.count or 0 end
-	function GetInventoryItemQuality(u, id) local i = at(u, id) return i and i.quality end
-	function GetInventoryItemID(u, id) local i = at(u, id) return i and i.id end
-	function GetInventoryItemLink(u, id) local i = at(u, id) return i and i.link end
-	function GetInventoryItemBroken(u, id) local i = at(u, id) return i and i.broken or false end
-	function GetInventoryItemEquippedUnusable(u, id) local i = at(u, id) return i and i.unusable or false end
-	function GetInventoryItemCooldown(u, id) local i = at(u, id) local c = i and i.cd or { 0, 0, 0 } return c[1], c[2], c[3] end
-	function IsInventoryItemLocked(id) return W.locked[id] == true end
-	function UnitHasRelicSlot() return W.relic end
-	function PickupInventoryItem(id) W.picked[#W.picked + 1] = id end
-	function HandleModifiedItemClick(link) W.linked[#W.linked + 1] = link return true end
-	function SetItemButtonTexture(b, t) b.shownTexture = t end
-	function SetItemButtonCount(b, n) b.shownCount = n end
-	function SetItemButtonQuality(b, q, id) b.shownQuality, b.shownItem = q, id end
-	function SetItemButtonDesaturated(b, d) b.desat = d and true or false end
-	function SetItemButtonTextureVertexColor(b, r, g, bl) b.tint = { r, g, bl } end
-	function SetItemButtonNormalTextureVertexColor(b, r, g, bl) b.edgeTint = { r, g, bl } end
-	GameTooltip.SetInventoryItem = function(self, u, id) self.invShown = at(u, id) and (u .. ":" .. id) or nil return self.invShown ~= nil end
-end
 
 local function slot(unit, name, opts)
 	login({}, standardTeam("Haplo"))
-	game()
+	inventoryGame()
 	return HB.Kit.ItemSlot(UIParent, unit, name, opts)   -- under a shown parent: painted at once
 end
 
@@ -54,7 +24,7 @@ end)
 
 test("item slot: made under a hidden parent, painted when it shows", function()
 	login({}, standardTeam("Haplo"))
-	game()
+	inventoryGame()
 	local holder = CreateFrame("Frame", nil, UIParent)
 	holder:Hide()
 	local s = HB.Kit.ItemSlot(holder, "player", "HeadSlot")
@@ -167,4 +137,48 @@ end)
 
 test("item slot: a slot the game does not know gives no button", function()
 	eq(slot("player", "NoSuchSlot"), nil, "nil")
+end)
+
+test("item slot: lit while the cursor's item fits it; not for a read-only slot", function()
+	local s = slot("player", "HeadSlot")
+	W.cursorFits[1] = true
+	fire("CURSOR_CHANGED")
+	eq(s.highlightLocked, true, "fits: lit")
+	W.cursorFits[1] = nil
+	fire("CURSOR_CHANGED")
+	eq(s.highlightLocked, false, "no longer: unlit")
+	local r = HB.Kit.ItemSlot(UIParent, "player", "HeadSlot", { readOnly = true })
+	W.cursorFits[1] = true
+	fire("CURSOR_CHANGED")
+	eq(r.highlightLocked, false, "read-only: never lit")
+end)
+
+test("item slot: the fit light is right when shown again after the cursor changed, and when shown with an item held", function()
+	inventoryGame()
+	local parent = CreateFrame("Frame", nil, UIParent)
+	local s = HB.Kit.ItemSlot(parent, "player", "HeadSlot")
+	W.cursorFits[1] = true
+	fire("CURSOR_CHANGED")
+	eq(s.highlightLocked, true, "lit")
+	parent:Hide()
+	W.cursorFits[1] = nil
+	fire("CURSOR_CHANGED")
+	parent:Show()
+	s.scripts.OnShow(s)
+	eq(s.highlightLocked, false, "reopened after the item changed: unlit")
+	W.cursorFits[1] = true
+	local n = HB.Kit.ItemSlot(UIParent, "player", "HeadSlot")
+	eq(n.highlightLocked, true, "made while a fitting item is held: lit")
+end)
+
+test("item slot: the socket click opens a filled slot's sockets, and links nothing", function()
+	local s = slot("player", "HeadSlot")
+	W.modified = { EXPANDITEM = true }
+	s.scripts.OnClick(s, "LeftButton")
+	eq(table.concat(W.socketed, ","), "1", "its sockets")
+	eq(#W.linked, 0, "no link")
+	local e = HB.Kit.ItemSlot(UIParent, "player", "RangedSlot")
+	e.scripts.OnClick(e, "LeftButton")
+	eq(#W.socketed, 1, "empty: nothing")
+	W.modified = nil
 end)

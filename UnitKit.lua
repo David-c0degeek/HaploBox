@@ -181,7 +181,7 @@ end
 -- A unit's whole model. The player is drawn as the game's character sheet draws it
 -- (its ModelScene camera, shapeshift forms included); another unit as the game's inspect
 -- window draws it (a PlayerModel). Turn by dragging or the arrow buttons, zoom with the
--- wheel, put back with Reset. Viewing only: nothing is equipped from here.
+-- wheel, put back with Reset. The kit equips nothing; a caller may take drops (opts.onDrop).
 local TURN = 2            -- radians a second while an arrow is held (a drag across the viewer: half a turn)
 local ZOOM_STEP = 0.1
 
@@ -190,7 +190,14 @@ local function sceneFor(holder)
 	if holder.scene ~= nil then return holder.scene or nil end
 	local ok, s = pcall(CreateFrame, "ModelScene", nil, holder, "PanningModelSceneMixinTemplate")
 	holder.scene = ok and s and ModelSceneUtil and s or false
-	if holder.scene then holder.scene:SetAllPoints(holder) holder.scene:Hide() end
+	if holder.scene then
+		holder.scene:SetAllPoints(holder)
+		holder.scene:Hide()
+		if holder.onDrop then
+			holder.scene:SetScript("OnReceiveDrag", holder.onDrop)
+			holder.scene:HookScript("OnMouseUp", function(_, button) if button == "LeftButton" then holder.onDrop() end end)
+		end
+	end
 	return holder.scene or nil
 end
 
@@ -207,7 +214,11 @@ local function modelFor(holder)
 		m2:SetScript("OnMouseDown", function(self, button)
 			if button == "LeftButton" then self.dragX = GetCursorPosition() end
 		end)
-		m2:SetScript("OnMouseUp", function(self) self.dragX = nil end)
+		m2:SetScript("OnMouseUp", function(self, button)
+			self.dragX = nil
+			if holder.onDrop and button == "LeftButton" then holder.onDrop() end
+		end)
+		if holder.onDrop then m2:SetScript("OnReceiveDrag", holder.onDrop) end
 		m2:SetScript("OnMouseWheel", function(self, delta)
 			holder.zoom = math.max(0, math.min(1, (holder.zoom or 0) + delta * ZOOM_STEP))
 			self:SetPortraitZoom(holder.zoom)
@@ -272,8 +283,11 @@ local function arrow(holder, text, dir)
 	return b
 end
 
-function K.Model(parent)
+-- opts.onDrop: called for a drop on the model and a left click on it (the caller decides
+-- what a held item does); without it nothing happens
+function K.Model(parent, opts)
 	local holder = CreateFrame("Frame", nil, parent)
+	holder.onDrop = opts and opts.onDrop
 	holder:Hide()
 	holder.left = arrow(holder, "<", -1)
 	holder.left:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", 4, 4)

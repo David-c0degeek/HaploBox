@@ -289,6 +289,7 @@ end
 
 local function start(on, db)
 	characterFrame()
+	inventoryGame()
 	reputation()
 	skillInfo()
 	currencyInfo()
@@ -951,4 +952,72 @@ test("list rows indent by depth; the value column stays", function()
 	eq(at.Character.name < at.Wealth.name and at.Wealth.name < at["Gold looted"].name, true, "root, child and deeper names step right")
 	eq(at.Character.fold < at.Wealth.fold, true, "and so do the fold marks")
 	eq(at["Quests done"].count, at["Gold looted"].count, "the value column does not move")
+end)
+
+-- the gear tab
+local GEAR_SLOTS = { HeadSlot = 1, NeckSlot = 2, ShoulderSlot = 3, ShirtSlot = 4, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7, FeetSlot = 8,
+	WristSlot = 9, HandsSlot = 10, Finger0Slot = 11, Finger1Slot = 12, Trinket0Slot = 13, Trinket1Slot = 14, BackSlot = 15,
+	MainHandSlot = 16, SecondaryHandSlot = 17, RangedSlot = 18, TabardSlot = 19, AmmoSlot = 0 }
+local function gear(db)
+	db = db or {}
+	if db.owGear == nil then db.owGear = true end
+	start(true, db)
+	for name, id in pairs(GEAR_SLOTS) do W.slots[name] = W.slots[name] or { id, name .. "-empty" } end
+	W.scenes = {}
+	ModelSceneUtil = { SetUpCharacterSheetScene = function(s) W.scenes[#W.scenes + 1] = s end }
+	W.bindings.TOGGLECHARACTER0 = { "C" }
+	fire("UPDATE_BINDINGS")
+end
+local function gearPage() return ours().tabPages.gear end
+
+test("gear: C opens ours on the gear tab, the game's window untouched; C again closes it", function()
+	gear()
+	eq(W.overrides.C.button, "HaploBoxOwnCharacterKeygear", "C is ours")
+	eq(touchedBy(function() press("C") end), 0, "nothing done to the game's window")
+	eq(ours().tab, "gear", "on gear")
+	eq(ours().tabs.gear.label.text, "Character", "its tab")
+	eq(#W.scenes >= 1, true, "the player's model set up")
+	press("C")
+	eq(shown(ours()), false, "closed")
+end)
+
+test("gear: the slots in the game's columns, the bottom row as the game shows it", function()
+	gear()
+	press("C")
+	local p = gearPage()
+	eq(p.slots.HeadSlot.point[1], "TOPLEFT", "head on the left")
+	eq(p.slots.WristSlot.point[5] < p.slots.HeadSlot.point[5], true, "wrist below head")
+	eq(p.slots.HandsSlot.point[1], "TOPRIGHT", "hands on the right")
+	eq(shown(p.slots.RangedSlot) and shown(p.slots.AmmoSlot), true, "ranged and ammo shown")
+	press("C")
+	W.rangedShown, W.usesAmmo = false, false
+	press("C")
+	eq(shown(p.slots.RangedSlot), false, "no ranged slot: hidden")
+	eq(shown(p.slots.AmmoSlot), false, "no ammo used: hidden")
+	eq(p.slots.MainHandSlot.point[4], -(2 * 37 + 4) / 2, "the two left centred")
+end)
+
+test("gear: an item the player can wear, dropped or clicked on the model, goes on; nothing else does", function()
+	gear()
+	press("C")
+	local s = gearPage().model.scene
+	local function click() for _, fn in ipairs(s.hooks.OnMouseUp) do fn(s, "LeftButton") end end
+	W.cursorItem = true
+	s.scripts.OnReceiveDrag(s)
+	click()
+	eq(W.equipped, 2, "a held wearable item: equipped on drop and on click")
+	W.canEquip = false
+	s.scripts.OnReceiveDrag(s)
+	click()
+	eq(W.equipped, 2, "a held item it cannot wear: nothing")
+	W.canEquip, W.cursorItem = true, false
+	click()
+	eq(W.equipped, 2, "an empty cursor: nothing")
+end)
+
+test("gear: switched off, C stays the game's and there is no gear tab", function()
+	gear({ owGear = false })
+	eq(W.overrides.C, nil, "C not taken")
+	pressU()
+	eq(shown(ours().tabs.gear), false, "no gear tab")
 end)

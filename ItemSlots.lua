@@ -1,21 +1,27 @@
 -- The item slot kit: one equipment slot of a unit as an item button, drawn with the game's
 -- own item button helpers as Bags draws its slots, and read as the game's character
 -- window reads its slots (Camelot PaperDollFrame.lua): the icon or the slot's empty art,
--- the count, the quality edge, the cooldown, a red tint for a broken or unusable item and
--- the lock while it is on the cursor. The mouse shows the item's tooltip; a modified click
--- links it; for the player, a click, a drag or a drop picks the item up or puts the
--- cursor's item there. Using the item (right click) is protected and is not done here.
+-- the count, the quality edge, the cooldown, a red tint for a broken or unusable item, the
+-- lock while it is on the cursor and a highlight while the cursor's item fits. The mouse
+-- shows the item's tooltip; a modified click links it (the socket click opens its sockets);
+-- for the player, a click, a drag or a drop picks the item up or puts the cursor's item there. Using the item (right click) is protected and is not done here.
 local HB = HaploBox
 local K = HB.Kit
 
 -- the events that change what a slot shows (the game's slot OnEvent)
 -- blizzard: item-slot-kit
 local EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "UNIT_INVENTORY_CHANGED", "BAG_UPDATE", "ITEM_LOCK_CHANGED",
-	"BAG_UPDATE_COOLDOWN", "UPDATE_INVENTORY_ALERTS", "UPDATE_INVENTORY_DURABILITY" }
+	"BAG_UPDATE_COOLDOWN", "UPDATE_INVENTORY_ALERTS", "UPDATE_INVENTORY_DURABILITY", "CURSOR_CHANGED" }
 
 local function tint(b, r, g, bl)
 	SetItemButtonTextureVertexColor(b, r, g, bl)
 	SetItemButtonNormalTextureVertexColor(b, r, g, bl)
+end
+
+-- blizzard: item-slot-kit
+-- lit while the cursor's item fits here
+local function lightFit(b)
+	if b.isPlayer and not b.readOnly and C_PaperDollInfo.CursorCanGoInSlot(b:GetID()) then b:LockHighlight() else b:UnlockHighlight() end
 end
 
 -- blizzard: item-slot-kit
@@ -37,6 +43,7 @@ local function paint(b)
 	end
 	SetItemButtonQuality(b, GetInventoryItemQuality(u, id), GetInventoryItemID(u, id))
 	SetItemButtonDesaturated(b, b.isPlayer and IsInventoryItemLocked(id))
+	lightFit(b)
 end
 
 -- blizzard: item-slot-kit
@@ -60,6 +67,8 @@ local function onEvent(b, event, a, c)
 		if a and UnitIsUnit(a, b.unit) then paint(b) end
 	elseif event == "ITEM_LOCK_CHANGED" then
 		if c == nil and a == b:GetID() then paint(b) end
+	elseif event == "CURSOR_CHANGED" then
+		lightFit(b)
 	else
 		paint(b)
 	end
@@ -86,6 +95,10 @@ function K.ItemSlot(parent, unit, slotName, opts)
 	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	b:SetScript("OnClick", function(self, button)
 		if IsModifiedClick() then
+			if IsModifiedClick("EXPANDITEM") then   -- the item's sockets
+				if self.isPlayer and not self.readOnly and GetInventoryItemTexture(self.unit, self:GetID()) then SocketInventoryItem(self:GetID()) end
+				return
+			end
 			HandleModifiedItemClick(GetInventoryItemLink(self.unit, self:GetID()))
 		elseif button == "LeftButton" then
 			pickup(self)

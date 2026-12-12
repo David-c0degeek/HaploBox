@@ -149,3 +149,22 @@ test("model kit: clicks and drops never equip the item on the cursor", function(
 	end
 	W.cursorItem = nil
 end)
+
+test("model kit: a caller's onDrop gets drops and left clicks on either model; none without it", function()
+	party("Elya", "Nyra")
+	local m = kit()
+	local parent = CreateFrame("Frame", nil, UIParent)
+	local drops = 0
+	local d = HB.Kit.Model(parent, { onDrop = function() drops = drops + 1 end })
+	d:SetUnit("player")
+	d.scene.scripts.OnReceiveDrag(d.scene)
+	for _, fn in ipairs(d.scene.hooks.OnMouseUp) do fn(d.scene, "LeftButton") fn(d.scene, "RightButton") end
+	eq(drops, 2, "the scene: a drop and a left click")
+	d:SetUnit("party1")
+	d.model.scripts.OnReceiveDrag(d.model)
+	d.model.scripts.OnMouseUp(d.model, "LeftButton")
+	eq(drops, 4, "the unit model too")
+	m:SetUnit("player")
+	eq((m.scene.scripts or {}).OnReceiveDrag, nil, "without onDrop: no drop handler")
+	eq(m.scene.hooks and m.scene.hooks.OnMouseUp, nil, "and no click hook")
+end)

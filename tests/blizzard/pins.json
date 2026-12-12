@@ -9,6 +9,7 @@
   "AddonList",
   "AddonList_Update",
   "AnchorUtil",
+  "AutoEquipCursorItem",
   "BackdropTemplateMixin",
   "BackpackTokenFrame",
   "BankFrame",
@@ -249,6 +250,7 @@
   "UnitSetRole",
   "UnitSex",
   "UnitThreatSituation",
+  "UnitUsesAmmo",
   "UnitXP",
   "UnitXPMax",
   "UnregisterStateDriver",
@@ -557,6 +559,12 @@
     "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml"
    ],
    "hash": "3149c34c35c2"
+  },
+  "AutoEquipCursorItem": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1844dd8307a4"
   },
   "BACKDROP_ACHIEVEMENTS_0_64": {
    "files": [
@@ -1380,11 +1388,35 @@
    ],
    "hash": "2af7047a753c"
   },
+  "C_PaperDollInfo.AmmoNeeded": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f94153df938c"
+  },
+  "C_PaperDollInfo.CanAutoEquipCursorItem": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "42f8867f1ba8"
+  },
+  "C_PaperDollInfo.CursorCanGoInSlot": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "df8814b2e0d0"
+  },
   "C_PaperDollInfo.GetInventorySlotInfo": {
    "files": [
     "API documentation"
    ],
    "hash": "4f65ebf84312"
+  },
+  "C_PaperDollInfo.IsRangedSlotShown": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ae611322b6ef"
   },
   "C_PartyInfo.GetLootMethod": {
    "files": [
@@ -5893,6 +5925,12 @@
    ],
    "hash": "ffebc5a2e7bf"
   },
+  "UnitUsesAmmo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "59b74096c808"
+  },
   "UnitXP": {
    "files": [
     "API documentation"
@@ -7400,6 +7438,12 @@
    ],
    "hash": "f30562fc0257"
   },
+  "method LockHighlight": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "29b90c0fd448"
+  },
   "method RegisterEvent": {
    "files": [
     "API documentation"
@@ -7891,6 +7935,12 @@
     "API documentation"
    ],
    "hash": "01ec4079d15a"
+  },
+  "method UnlockHighlight": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "31711d03443f"
   },
   "method UnregisterAllEvents": {
    "files": [
