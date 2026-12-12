@@ -161,7 +161,7 @@ test("cold login with the bags part on: the bank keeps the game's look", functio
 end)
 
 local SOCIAL = { "FriendsFrame", "SocialUIFrame", "RaidParentFrame", "ChannelFrame", "CommunitiesFrame" }
-local SYSTEM = { "DressUpFrame", "AddonList" }
+local SYSTEM = { "DressUpFrame" }
 
 local function button(middle)
 	local b = plain(CreateFrame("Button"))
@@ -184,15 +184,13 @@ end
 test("the social and system groups: off by default, each on its own switch, live", function()
 	for _, name in ipairs(SOCIAL) do panel(name) end
 	for _, name in ipairs(SYSTEM) do panel(name) end
+	panel("AddonList")
 	W.addonsLoaded = { Blizzard_Channels = true, Blizzard_Communities = true }
 	local add = button("Middle")
 	FriendsFrameAddFriendButton = add
 	SocialUIFrame.FriendsList = CreateFrame("Frame")
 	SocialUIFrame.FriendsList.ActionButton = button("Center")
 	CommunitiesFrame.InviteButton = button("Middle")
-	AddonList.EnableAllButton = button("Center")
-	AddonList.Dropdown = plain(CreateFrame("Button"))
-	AddonList.Dropdown.Background, AddonList.Dropdown.Arrow = region(), region()
 	CommunitiesFrame.MaximizeMinimizeFrame = CreateFrame("Frame")
 	local maximize = plain(CreateFrame("Button"))
 	local maxArt = region()
@@ -201,9 +199,6 @@ test("the social and system groups: off by default, each on its own switch, live
 	SocialUIFrame.FriendsList.FilterBar = CreateFrame("Frame")
 	SocialUIFrame.FriendsList.FilterBar.SearchBar = plain(CreateFrame("EditBox"))
 	SocialUIFrame.FriendsList.FilterBar.SearchBar.Background = region()
-	AddonList.SearchBox = button("Middle")
-	AddonList.ForceLoad = plain(CreateFrame("CheckButton"))
-	AddonList.ForceLoad.NormalTexture, AddonList.ForceLoad.CheckedTexture = region(), region()
 	local menuButton = button("Center")
 	local menu = gameMenu(menuButton)
 	on()
@@ -218,10 +213,7 @@ test("the social and system groups: off by default, each on its own switch, live
 	eq(DressUpFrame.Bg.alpha, 1, "the system group is its own switch")
 	HB.SetOption("windowLookSystem", true)
 	for _, name in ipairs(SYSTEM) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
-	eq(AddonList.EnableAllButton.Center.alpha, 0, "the add-on list's red buttons")
-	eq(AddonList.Dropdown.Background.alpha, 0, "the add-on list's drop-down")
-	eq(AddonList.SearchBox.Middle.alpha, 0, "the add-on list's search box")
-	eq(AddonList.ForceLoad.NormalTexture.alpha + AddonList.ForceLoad.CheckedTexture.alpha, 0, "the add-on list's tick box")
+	eq(AddonList.NineSlice.alpha, 1, "the add-on list is HaploBox's own window, not skinned")
 	eq(menu.Border.alpha + menu.Header.CenterBG.alpha, 0, "the game menu's border and header")
 	eq(menu.Header.Text.font, HB.Style.Font("bold"), "its title in our font")
 	eq(menuButton.Center.alpha, 0, "its pooled buttons")
@@ -231,7 +223,7 @@ test("the social and system groups: off by default, each on its own switch, live
 	eq(DressUpFrame.Bg.alpha, 0, "system stays")
 	for _, name in ipairs(SOCIAL) do _G[name] = nil end
 	for _, name in ipairs(SYSTEM) do _G[name] = nil end
-	FriendsFrameAddFriendButton, W.addonsLoaded, GameMenuFrame = nil, nil, nil
+	FriendsFrameAddFriendButton, W.addonsLoaded, GameMenuFrame, AddonList = nil, nil, nil, nil
 end)
 
 test("the guild and communities window loaded later is skinned when it loads", function()

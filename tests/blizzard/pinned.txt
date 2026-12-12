@@ -1663,6 +1663,28 @@ end
 	</ns0:CheckButton>
 
 
+=== AddOnPerformance ===
+-- Interface/AddOns/Blizzard_AddOnPerformance/AddOnPerformance.lua
+AddOnPerformance = CreateAndInitFromMixin(AddOnPerformanceMixin);
+=== AddOnPerformanceMixin:AddOnHasPerformanceWarning ===
+-- Interface/AddOns/Blizzard_AddOnPerformance/AddOnPerformance.lua
+function AddOnPerformanceMixin:AddOnHasPerformanceWarning(addOnName)
+	return self.addOnHasPerformanceWarning[addOnName];
+end
+=== AddOnUtil ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/AddOnUtil.lua
+AddOnUtil = {}
+=== AddOnUtil.SetEnableStateForAddOnAndDependencies ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/AddOnUtil.lua
+function AddOnUtil.SetEnableStateForAddOnAndDependencies(addonName, character, enabled)
+	local setter = enabled and C_AddOns.EnableAddOn or C_AddOns.DisableAddOn;
+
+	local dependencyArray = GetAddOnDependenciesRecursive(addonName);
+	for _, depAddonName in ipairs(dependencyArray) do
+		setter(depAddonName, character);
+	end
+	setter(addonName, character);
+end
 === AddonCompartmentFrame ===
 -- Interface/AddOns/Blizzard_Minimap/Camelot/AddonCompartment.xml
 <ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AddonCompartmentFrame" parent="MinimapCluster" mixin="AddonCompartmentMixin">
@@ -1816,6 +1838,117 @@ end
 			<ns0:OnUpdate method="OnUpdate" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== AddonList_Update ===
+-- Interface/AddOns/Blizzard_AddOnList/AddonList.lua
+function AddonList_Update()
+	local dataProvider = CreateTreeDataProvider();
+
+	local addonCategoryToTreeNode = {};
+	local addonGroupToTreeNode = {};
+	local addonGroupPendingChildren = {};
+
+	local filterText = AddonList.SearchBox:GetText():lower();
+
+	for i = 1, C_AddOns.GetNumAddOns() do
+		-- Group is automatically set by C++ for addons with similar names and dependencies, but addons can override for any unusual cases.
+		-- Every addon gets a group set, if there are no similar addons detected the group is simply the name of the addon.
+		-- If this value is overriden, the value must EXACTLY match the name of the parent addon that this child addon will be grouped under.
+		local group = C_AddOns.GetAddOnMetadata(i, "Group");
+
+		-- Category is an addon defined field that allows for tree view organization of similar addons.
+		local category = C_AddOns.GetAddOnMetadata(i, "Category");
+
+		local name = C_AddOns.GetAddOnName(i);
+		local title = C_AddOns.GetAddOnTitle(i);
+		local security = C_AddOns.GetAddOnSecurity(i);
+
+		local titleL = title:lower();
+		local groupL = group:lower();
+		local categoryL = category and category:lower();
+		local offset = 1;
+		local plain = true;
+
+		local match = #filterText == 0 or titleL:find(filterText, offset, plain) or groupL:find(filterText, offset, plain) or (categoryL and categoryL:find(filterText, offset, plain));
+		if match then
+			local groupNode = addonGroupToTreeNode[group];
+
+			-- If the group was already created, add as a child
+			if groupNode then
+				groupNode:Insert({ addonIndex = i });
+
+			-- If this addon is the parent of a group, create the group node
+			elseif name == group then
+				if not category then
+					-- Default secure addons to an Uncategorized category to separate them from user addons
+					if security == "SECURE" then
+						category = "Uncategorized";
+					end
+				end
+				local categoryNode;
+				if category then
+					categoryNode = addonCategoryToTreeNode[category];
+					if not categoryNode then
+						categoryNode = dataProvider:Insert({ category = category });
+						categoryNode:SetCollapsed(g_addonCategoriesCollapsed[category]);
+						addonCategoryToTreeNode[category] = categoryNode;
+					end
+					groupNode = categoryNode:Insert({ addonIndex = i });
+				else
+					groupNode = dataProvider:Insert({ addonIndex = i });
+				end
+
+				addonGroupToTreeNode[group] = groupNode;
+
+				local pending = addonGroupPendingChildren[group];
+				if pending then
+					for _, child in ipairs(pending) do
+						groupNode:Insert(child);
+					end
+
+					addonGroupPendingChildren[group] = nil;
+				end
+
+			-- If children are sorted before the parent in a group, store the children temporarily until the parent is reached
+			else
+				table.insert(GetOrCreateTableEntry(addonGroupPendingChildren, group), { addonIndex = i });
+
+			end
+		end
+	end
+
+	-- Fallback to add any addons with invalid groups to the list so they don't disappear entirely
+	for group, children in pairs(addonGroupPendingChildren) do
+		for _, child in ipairs(children) do
+			dataProvider:Insert(child);
+		end
+	end
+
+	local function SortNodes(aNode, bNode)
+		local a = aNode:GetData();
+		local b = bNode:GetData();
+		if a.category and b.category then
+			return strcmputf8i(a.category, b.category) < 0;
+		elseif a.addonIndex and b.addonIndex then
+			return a.addonIndex < b.addonIndex
+		else
+			return a.category ~= nil;
+		end
+	end
+
+	dataProvider:SetSortComparator(SortNodes);
+
+	AddonList.ScrollBox:SetDataProvider(dataProvider, ScrollBoxConstants.RetainScrollPosition);
+
+	if ( not InGlue() ) then
+		if ( AddonList_HasAnyChanged() ) then
+			AddonList.OkayButton:SetText(RELOADUI);
+			AddonList.shouldReload = true;
+		else
+			AddonList.OkayButton:SetText(OKAY);
+			AddonList.shouldReload = false;
+		end
+	end
+end
 === AnchorUtil ===
 -- Interface/AddOns/Blizzard_SharedXMLBase/AnchorUtil.lua
 AnchorUtil = {}
@@ -3364,10 +3497,78 @@ CLASS_ICON_TCOORDS = {
 {Name="ShouldShowKeyring",Returns={1={Name="isKeyringEnabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_ActionBar.UsesActionText ===
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"}},Name="UsesActionText",RequiresValidActionSlot=true,Returns={1={Name="usesActionText",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOnProfiler.GetAddOnMetric ===
+{Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="metric",Nilable=false,Type="AddOnProfilerMetric"}},Documentation={1="Gets an AddOn profiler value - all times returned are in milliseconds."},Name="GetAddOnMetric",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOnProfiler.GetApplicationMetric ===
+{Arguments={1={Name="metric",Nilable=false,Type="AddOnProfilerMetric"}},Documentation={1="Overall profiling data for the entire application (not just the UI)"},Name="GetApplicationMetric",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOnProfiler.GetOverallMetric ===
+{Arguments={1={Name="metric",Nilable=false,Type="AddOnProfilerMetric"}},Documentation={1="Overall profiling data for all addons"},Name="GetOverallMetric",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOnProfiler.IsEnabled ===
+{Documentation={1="AddOn profiler will be enabled for all users, but this will return false if it ever isn't"},Name="IsEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
+=== C_AddOns.DisableAddOn ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"},2={Default="0",Name="character",Nilable=false,Type="cstring"}},Name="DisableAddOn",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.DisableAllAddOns ===
+-- API documentation
+{Arguments={1={Name="character",Nilable=true,Type="cstring"}},Name="DisableAllAddOns",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.EnableAddOn ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"},2={Default="0",Name="character",Nilable=false,Type="cstring"}},Name="EnableAddOn",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.EnableAllAddOns ===
+-- API documentation
+{Arguments={1={Name="character",Nilable=true,Type="cstring"}},Name="EnableAllAddOns",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.GetAddOnDependencies ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="GetAddOnDependencies",Returns={1={Name="deps",Nilable=false,StrideIndex=1,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.GetAddOnEnableState ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"},2={Default="0",Name="character",Nilable=false,Type="cstring"}},Name="GetAddOnEnableState",Returns={1={Name="state",Nilable=false,Type="AddOnEnableState"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.GetAddOnInfo ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="GetAddOnInfo",Returns={1={Name="name",Nilable=false,Type="cstring"},2={Name="title",Nilable=false,Type="cstring"},3={Name="notes",Nilable=false,Type="cstring"},4={Name="loadable",Nilable=false,Type="bool"},5={Name="reason",Nilable=false,Type="cstring"},6={Name="security",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_AddOns.GetAddOnMetadata ===
 {Arguments={1={Name="name",Nilable=false,Type="uiAddon"},2={Name="variable",Nilable=false,Type="cstring"}},Name="GetAddOnMetadata",Returns={1={Name="value",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.GetAddOnName ===
+-- API documentation
+{Arguments={1={Name="index",Nilable=false,Type="uiAddon"}},Name="GetAddOnName",Returns={1={Name="name",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.GetAddOnNotes ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="GetAddOnNotes",Returns={1={Name="notes",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.GetAddOnSecurity ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="GetAddOnSecurity",Returns={1={Name="security",Nilable=false,Type="AddOnSecurityStatus"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.GetAddOnTitle ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="GetAddOnTitle",Returns={1={Name="title",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.GetNumAddOns ===
+-- API documentation
+{Name="GetNumAddOns",Returns={1={Name="numAddOns",Nilable=false,Type="number"}},Type="Function"}
+=== C_AddOns.IsAddOnDefaultEnabled ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="IsAddOnDefaultEnabled",Returns={1={Name="defaultEnabled",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.IsAddOnLoadOnDemand ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="IsAddOnLoadOnDemand",Returns={1={Name="loadOnDemand",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.IsAddOnLoadable ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"},2={Default="0",Name="character",Nilable=false,Type="cstring"},3={Default=false,Name="demandLoaded",Nilable=false,Type="bool"}},Name="IsAddOnLoadable",Returns={1={Name="loadable",Nilable=false,Type="bool"},2={Name="reason",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_AddOns.IsAddOnLoaded ===
 {Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="IsAddOnLoaded",Returns={1={Name="loadedOrLoading",Nilable=false,Type="bool"},2={Name="loaded",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.IsAddonVersionCheckEnabled ===
+-- API documentation
+{Name="IsAddonVersionCheckEnabled",Returns={1={Name="isEnabled",Nilable=false,Type="bool"}},Type="Function"}
+=== C_AddOns.LoadAddOn ===
+-- API documentation
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="LoadAddOn",Returns={1={Name="loaded",Nilable=true,Type="bool"},2={Name="value",Nilable=true,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOns.ResetAddOns ===
+-- API documentation
+{Name="ResetAddOns",Type="Function"}
+=== C_AddOns.SaveAddOns ===
+-- API documentation
+{Name="SaveAddOns",Type="Function"}
+=== C_AddOns.SetAddonVersionCheck ===
+-- API documentation
+{Arguments={1={Name="enabled",Nilable=false,Type="bool"}},Name="SetAddonVersionCheck",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Bank.BankBagTypeAndIDToInvSlot ===
 {Arguments={1={Name="bankType",Nilable=false,Type="BankType"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},Name="BankBagTypeAndIDToInvSlot",Returns={1={Name="slot",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Bank.CloseBankFrame ===
@@ -7480,6 +7681,31 @@ function CopyTable(settings, shallow)
 	end
 	return copy;
 end
+=== CreateAtlasMarkup ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/TextureUtil.lua
+function CreateAtlasMarkup(atlasName, width, height, offsetX, offsetY, rVertexColor, gVertexColor, bVertexColor)
+	-- Setting any vertex color will override existing colors
+	if ( rVertexColor or gVertexColor or bVertexColor ) then
+		return ("|A:%s:%d:%d:%d:%d:%d:%d:%d|a"):format(
+			  atlasName
+			, height or 0
+			, width or 0
+			, offsetX or 0
+			, offsetY or 0
+			, rVertexColor or 0
+			, gVertexColor or 0
+			, bVertexColor
+		);
+	else
+		return ("|A:%s:%d:%d:%d:%d|a"):format(
+			  atlasName
+			, height or 0
+			, width or 0
+			, offsetX or 0
+			, offsetY or 0
+		);
+	end
+end
 === CreateColor ===
 -- Interface/AddOns/Blizzard_SharedXMLBase/Color.lua
 function CreateColor(r, g, b, a)
@@ -7489,6 +7715,17 @@ function CreateColor(r, g, b, a)
 end
 === CreateFromMixins ===
 {Arguments={1={Name="mixins",Nilable=false,StrideIndex=1,Type="LuaValueVariant"}},Name="CreateFromMixins",Returns={1={Name="object",Nilable=false,Type="LuaValueVariant"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
+=== CreateSimpleTextureMarkup ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/TextureUtil.lua
+function CreateSimpleTextureMarkup(file, width, height, xOffset, yOffset)
+	return ("|T%s:%d:%d:%d:%d|t"):format(
+		  file
+		, height or width
+		, width
+		, xOffset or 0
+		, yOffset or 0
+	);
+end
 === CreateVector2D ===
 -- Interface/AddOns/Blizzard_SharedXML/Vector2D.lua
 function CreateVector2D(x, y)
@@ -8627,6 +8864,10 @@ function EditModeSystemMixin:BreakFromFrameManager()
 		self:UpdateSystemSettingFrameSize();
 	end
 end
+=== Enum.AddOnEnableState ===
+{Fields={1={EnumValue=0,Name="None",Type="AddOnEnableState"},2={EnumValue=1,Name="Some",Type="AddOnEnableState"},3={EnumValue=2,Name="All",Type="AddOnEnableState"}},MaxValue=2,MinValue=0,Name="AddOnEnableState",NumValues=3,Type="Enumeration"}
+=== Enum.AddOnProfilerMetric ===
+{Fields={1={Documentation={1="Average time since application startup"},EnumValue=0,Name="SessionAverageTime",Type="AddOnProfilerMetric"},10={Documentation={1="Number of ticks where time exceeded 100ms"},EnumValue=9,Name="CountTimeOver100Ms",Type="AddOnProfilerMetric"},11={Documentation={1="Number of ticks where time exceeded 500ms"},EnumValue=10,Name="CountTimeOver500Ms",Type="AddOnProfilerMetric"},12={Documentation={1="Number of ticks where time exceeded 1000ms"},EnumValue=11,Name="CountTimeOver1000Ms",Type="AddOnProfilerMetric"},2={Documentation={1="Average time over the last 60 ticks"},EnumValue=1,Name="RecentAverageTime",Type="AddOnProfilerMetric"},3={Documentation={1="Average time over the duration of a boss encounter"},EnumValue=2,Name="EncounterAverageTime",Type="AddOnProfilerMetric"},4={Documentation={1="Total time in the most recent tick"},EnumValue=3,Name="LastTime",Type="AddOnProfilerMetric"},5={Documentation={1="Highest time recorded since application startup"},EnumValue=4,Name="PeakTime",Type="AddOnProfilerMetric"},6={Documentation={1="Number of ticks where time exceeded 1ms"},EnumValue=5,Name="CountTimeOver1Ms",Type="AddOnProfilerMetric"},7={Documentation={1="Number of ticks where time exceeded 5ms"},EnumValue=6,Name="CountTimeOver5Ms",Type="AddOnProfilerMetric"},8={Documentation={1="Number of ticks where time exceeded 10ms"},EnumValue=7,Name="CountTimeOver10Ms",Type="AddOnProfilerMetric"},9={Documentation={1="Number of ticks where time exceeded 50ms"},EnumValue=8,Name="CountTimeOver50Ms",Type="AddOnProfilerMetric"}},MaxValue=11,MinValue=0,Name="AddOnProfilerMetric",NumValues=12,Type="Enumeration"}
 === Enum.AddOnRestrictionState ===
 {Fields={1={Documentation={1="State used when an addon restriction is not being enforced."},EnumValue=0,Name="Inactive",Type="AddOnRestrictionState"},2={Documentation={1="State used during the dispatch of ADDON_RESTRICTION_STATE_CHANGED to infer that a restriction is about to become active, but won't be enforced until event dispatch has completed."},EnumValue=1,Name="Activating",Type="AddOnRestrictionState"},3={Documentation={1="State used when an addon restriction is presently being enforced."},EnumValue=2,Name="Active",Type="AddOnRestrictionState"}},MaxValue=2,MinValue=0,Name="AddOnRestrictionState",NumValues=3,Type="Enumeration"}
 === Enum.AddOnRestrictionType ===
@@ -10040,6 +10281,8 @@ end
 	</ns0:Frame>
 
 
+=== GetAddOnMemoryUsage ===
+{Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="GetAddOnMemoryUsage",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === GetBuildInfo ===
 {Name="GetBuildInfo",Returns={1={Name="buildVersion",Nilable=false,Type="cstring"},2={Name="buildNumber",Nilable=false,Type="cstring"},3={Name="buildDate",Nilable=false,Type="cstring"},4={Name="interfaceVersion",Nilable=false,Type="number"},5={Name="localizedVersion",Nilable=false,Type="cstring"},6={Name="buildInfo",Nilable=false,Type="string"}},Type="Function"}
 === GetComboPoints ===
@@ -16561,24 +16804,6 @@ function MicroMenuMixin:OverrideMicroMenuPosition(parent, anchor, anchorTo, relA
 
 	UpdateMicroButtons();
 end
-=== MinimalCheckboxArtTemplate ===
--- Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml
-<ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MinimalCheckboxArtTemplate" virtual="true">
-		<ns0:NormalTexture parentKey="NormalTexture" atlas="checkbox-minimal" useAtlasSize="true" />
-		<ns0:PushedTexture parentKey="PushedTexture" atlas="checkbox-minimal" useAtlasSize="true" />
-		<ns0:HighlightTexture parentKey="HighlightTexture" atlas="checkbox-minimal" useAtlasSize="true" alphaMode="ADD" />
-		<ns0:CheckedTexture parentKey="CheckedTexture" atlas="checkmark-minimal" useAtlasSize="true" />
-		<ns0:DisabledCheckedTexture parentKey="DisabledCheckedTexture" atlas="checkmark-minimal-disabled" useAtlasSize="true" />
-	</ns0:CheckButton>
-
-
-=== MinimalCheckboxTemplate ===
--- Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml
-<ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MinimalCheckboxTemplate" inherits="MinimalCheckboxArtTemplate" virtual="true">
-		<ns0:Size x="30" y="29" />
-	</ns0:CheckButton>
-
-
 === MinimalScrollBar ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml
 <ns0:EventFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MinimalScrollBar" inherits="VerticalScrollBarTemplate" virtual="true">
@@ -31577,6 +31802,8 @@ end
 function UnregisterUnitWatch(frame)
 	SecureStateDriverManager:SetAttribute("removewatch", frame);
 end
+=== UpdateAddOnMemoryUsage ===
+{Name="UpdateAddOnMemoryUsage",Type="Function"}
 === UpdateUIPanelPositions ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 function UpdateUIPanelPositions(currentFrame)
@@ -32719,6 +32946,9 @@ end
 {LiteralName="ZONE_CHANGED_INDOORS",Name="ZoneChangedIndoors",SynchronousEvent=true,Type="Event"}
 === event ZONE_CHANGED_NEW_AREA ===
 {LiteralName="ZONE_CHANGED_NEW_AREA",Name="ZoneChangedNewArea",SynchronousEvent=true,Type="Event"}
+=== g_addonCategoriesCollapsed ===
+-- Interface/AddOns/Blizzard_AddOnList/AddonList.lua
+g_addonCategoriesCollapsed = { }
 === issecrettable ===
 {Arguments={1={Name="table",Nilable=false,Type="LuaValueReference"}},Documentation={1="Returns true if a supplied value is a secret table. This function will return true if the table value itself is secret, or if flags on the table are set such that accesses of the table would produce secrets."},Name="issecrettable",Returns={1={Name="isSecretOrContentsSecret",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
 === issecretvalue ===

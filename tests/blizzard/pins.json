@@ -4,6 +4,10 @@
   "ATTACHMENTS_MAX_RECEIVE",
   "AbbreviateNumbers",
   "AcceptResurrect",
+  "AddOnPerformance",
+  "AddOnUtil",
+  "AddonList",
+  "AddonList_Update",
   "AnchorUtil",
   "BackdropTemplateMixin",
   "BankFrame",
@@ -31,8 +35,10 @@
   "ContainerFrameCombinedBags",
   "CooldownFrame_Set",
   "CopyTable",
+  "CreateAtlasMarkup",
   "CreateColor",
   "CreateFromMixins",
+  "CreateSimpleTextureMarkup",
   "CreateVector2D",
   "CursorHasItem",
   "CurveConstants",
@@ -53,6 +59,7 @@
   "GameTooltip_Hide",
   "GameTooltip_SetDefaultAnchor",
   "GameTooltip_SetTitle",
+  "GetAddOnMemoryUsage",
   "GetBuildInfo",
   "GetComboPoints",
   "GetCorpseRecoveryDelay",
@@ -215,10 +222,12 @@
   "UnitXPMax",
   "UnregisterStateDriver",
   "UnregisterUnitWatch",
+  "UpdateAddOnMemoryUsage",
   "UpdateUIPanelPositions",
   "WOW_PROJECT_CAMELOT",
   "WOW_PROJECT_ID",
   "WorldMapFrame",
+  "g_addonCategoriesCollapsed",
   "hooksecurefunc",
   "issecretvalue",
   "wipe"
@@ -356,6 +365,30 @@
    ],
    "hash": "0e504f84d58e"
   },
+  "AddOnPerformance": {
+   "files": [
+    "Interface/AddOns/Blizzard_AddOnPerformance/AddOnPerformance.lua"
+   ],
+   "hash": "9e68074cf88a"
+  },
+  "AddOnPerformanceMixin:AddOnHasPerformanceWarning": {
+   "files": [
+    "Interface/AddOns/Blizzard_AddOnPerformance/AddOnPerformance.lua"
+   ],
+   "hash": "5d52e33cc463"
+  },
+  "AddOnUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/AddOnUtil.lua"
+   ],
+   "hash": "4655d00094b9"
+  },
+  "AddOnUtil.SetEnableStateForAddOnAndDependencies": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/AddOnUtil.lua"
+   ],
+   "hash": "f00d83b7a06b"
+  },
   "AddonCompartmentFrame": {
    "files": [
     "Interface/AddOns/Blizzard_Minimap/Camelot/AddonCompartment.xml"
@@ -367,6 +400,12 @@
     "Interface/AddOns/Blizzard_AddOnList/AddonList.xml"
    ],
    "hash": "4205bed41b9d"
+  },
+  "AddonList_Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_AddOnList/AddonList.lua"
+   ],
+   "hash": "03a4fb253139"
   },
   "AnchorUtil": {
    "files": [
@@ -698,17 +737,161 @@
    ],
    "hash": "8f629e8dc2e1"
   },
+  "C_AddOnProfiler.GetAddOnMetric": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3a17f7cb68d0"
+  },
+  "C_AddOnProfiler.GetApplicationMetric": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8c414f841402"
+  },
+  "C_AddOnProfiler.GetOverallMetric": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8092d2b93aa6"
+  },
+  "C_AddOnProfiler.IsEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9180c44af1ab"
+  },
+  "C_AddOns.DisableAddOn": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3c97ba28a27a"
+  },
+  "C_AddOns.DisableAllAddOns": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a2ae7158d8d2"
+  },
+  "C_AddOns.EnableAddOn": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3f2ae0f1eb20"
+  },
+  "C_AddOns.EnableAllAddOns": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e7b0225fcbfb"
+  },
+  "C_AddOns.GetAddOnDependencies": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "276f9db6cc5c"
+  },
+  "C_AddOns.GetAddOnEnableState": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8981881db6f5"
+  },
+  "C_AddOns.GetAddOnInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5f5b6cd3b65c"
+  },
   "C_AddOns.GetAddOnMetadata": {
    "files": [
     "API documentation"
    ],
    "hash": "2180862c0c53"
   },
+  "C_AddOns.GetAddOnName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7773a6167e80"
+  },
+  "C_AddOns.GetAddOnNotes": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f4bb34cfca8b"
+  },
+  "C_AddOns.GetAddOnSecurity": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "79adc5d0a9ca"
+  },
+  "C_AddOns.GetAddOnTitle": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b63c293345d6"
+  },
+  "C_AddOns.GetNumAddOns": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "098b48054c90"
+  },
+  "C_AddOns.IsAddOnDefaultEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fcec068e409d"
+  },
+  "C_AddOns.IsAddOnLoadOnDemand": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "395bdde77f2c"
+  },
+  "C_AddOns.IsAddOnLoadable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "96b51245dc38"
+  },
   "C_AddOns.IsAddOnLoaded": {
    "files": [
     "API documentation"
    ],
    "hash": "bbeac4516eba"
+  },
+  "C_AddOns.IsAddonVersionCheckEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7f0e096e2fd3"
+  },
+  "C_AddOns.LoadAddOn": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "219ad55b7f36"
+  },
+  "C_AddOns.ResetAddOns": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5381578fd6a5"
+  },
+  "C_AddOns.SaveAddOns": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "46e9b0f0e262"
+  },
+  "C_AddOns.SetAddonVersionCheck": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9f9ba3e6d170"
   },
   "C_Bank.BankBagTypeAndIDToInvSlot": {
    "files": [
@@ -1984,6 +2167,12 @@
    ],
    "hash": "0d52c8c132a2"
   },
+  "CreateAtlasMarkup": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/TextureUtil.lua"
+   ],
+   "hash": "e4dd0593747b"
+  },
   "CreateColor": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXMLBase/Color.lua"
@@ -1995,6 +2184,12 @@
     "API documentation"
    ],
    "hash": "cc1f4b371608"
+  },
+  "CreateSimpleTextureMarkup": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/TextureUtil.lua"
+   ],
+   "hash": "25ecae252551"
   },
   "CreateVector2D": {
    "files": [
@@ -2139,6 +2334,18 @@
     "Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua"
    ],
    "hash": "f8d4c681340b"
+  },
+  "Enum.AddOnEnableState": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5cece77450b5"
+  },
+  "Enum.AddOnProfilerMetric": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b050a15d8c59"
   },
   "Enum.AddOnRestrictionState": {
    "files": [
@@ -2451,6 +2658,12 @@
     "Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml"
    ],
    "hash": "9164c71e3813"
+  },
+  "GetAddOnMemoryUsage": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c0c7f8ca4331"
   },
   "GetBuildInfo": {
    "files": [
@@ -3333,18 +3546,6 @@
     "Interface/AddOns/Blizzard_MicroMenu/Shared/MicroMenuContainer.lua"
    ],
    "hash": "6cad3798230f"
-  },
-  "MinimalCheckboxArtTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml"
-   ],
-   "hash": "8e7c1838bc7a"
-  },
-  "MinimalCheckboxTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml"
-   ],
-   "hash": "3f042072b2cd"
   },
   "MinimalScrollBar": {
    "files": [
@@ -5067,6 +5268,12 @@
    ],
    "hash": "6f7dc1e65f20"
   },
+  "UpdateAddOnMemoryUsage": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2fbdf9a5f3a5"
+  },
   "UpdateUIPanelPositions": {
    "files": [
     "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
@@ -6021,6 +6228,12 @@
     "API documentation"
    ],
    "hash": "e07a1abf737d"
+  },
+  "g_addonCategoriesCollapsed": {
+   "files": [
+    "Interface/AddOns/Blizzard_AddOnList/AddonList.lua"
+   ],
+   "hash": "5cdc2229f261"
   },
   "issecrettable": {
    "files": [

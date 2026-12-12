@@ -368,6 +368,65 @@ function UI.ScrollArea(parent)
 	return sf
 end
 
+-- A scrolled tree of rows of one height. nodes = { { key, children = { ... }, collapsible },
+-- ... } are shown in order with their depth; a collapsible node's children hide while
+-- list.collapsed[key] is set (opts.collapsed: a table the caller keeps, else the list's).
+-- Only the rows in view exist, reused as it scrolls (the wheel and bar of UI.ScrollArea).
+-- opts = { rowHeight, make = fn(row) once per row, fill = fn(row, node, depth) }.
+function UI.TreeList(parent, opts)
+	local list = UI.ScrollArea(parent)
+	local content = CreateFrame("Frame", nil, list)
+	list:SetScrollChild(content)
+	local h = opts.rowHeight
+	list.rows, list.flat, list.collapsed = {}, {}, opts.collapsed or {}
+	local function walk(nodes, depth)
+		for _, node in ipairs(nodes) do
+			list.flat[#list.flat + 1] = { node = node, depth = depth }
+			if node.children and not (node.collapsible and list.collapsed[node.key]) then walk(node.children, depth + 1) end
+		end
+	end
+	function list:Layout()
+		local first = math.floor((self:GetVerticalScroll() or 0) / h) + 1
+		local count = math.ceil((self:GetHeight() or 0) / h) + 1
+		for k = 1, math.max(count, #self.rows) do
+			local item, row = self.flat[first + k - 1], self.rows[k]
+			if k <= count and item then
+				if not row then
+					row = CreateFrame("Button", nil, content)
+					row:SetHeight(h)
+					opts.make(row)
+					self.rows[k] = row
+				end
+				row:ClearAllPoints()
+				row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(first + k - 2) * h)
+				row:SetPoint("RIGHT", content, "RIGHT")
+				row.node, row.depth = item.node, item.depth
+				opts.fill(row, item.node, item.depth)
+				row:Show()
+			elseif row then
+				row:Hide()
+			end
+		end
+	end
+	function list:SetNodes(nodes)
+		self.nodes = nodes
+		self.flat = {}
+		walk(nodes, 0)
+		content:SetSize(self:GetWidth() or 1, math.max(1, #self.flat * h))
+		local most = math.max(0, #self.flat * h - (self:GetHeight() or 0))
+		if (self:GetVerticalScroll() or 0) > most then self:SetVerticalScroll(most) end
+		self:Layout()
+		self:UpdateBar()
+	end
+	function list:Toggle(key)
+		self.collapsed[key] = not self.collapsed[key] or nil
+		self:SetNodes(self.nodes)
+	end
+	list:HookScript("OnVerticalScroll", function(self) self:Layout() end)
+	list:HookScript("OnSizeChanged", function(self) if self.nodes then self:SetNodes(self.nodes) end end)
+	return list
+end
+
 -- A horizontal slider from lo to hi in steps of step: a track and an accent thumb.
 -- pick(v) runs only for a change the player makes; a SetValue from a refresh does not.
 function UI.Slider(parent, w, lo, hi, step, pick)

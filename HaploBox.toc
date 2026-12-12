@@ -16,6 +16,7 @@ WindowSkin.lua
 WindowLook.lua
 OwnWindows.lua
 OwnClock.lua
+OwnAddons.lua
 Widgets.lua
 Unlock.lua
 UnitKit.lua

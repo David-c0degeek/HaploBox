@@ -98,7 +98,7 @@ end
 
 -- blizzard: own-clock
 HB.OwnWindows.Register({
-	id = "clock", setting = "owClock", frame = "TimeManagerFrame", addon = "Blizzard_TimeManager",
+	id = "clock", kind = "plain", setting = "owClock", frame = "TimeManagerFrame", addon = "Blizzard_TimeManager",
 	title = "Clock", name = "Clock", posKey = "owClockPos", size = { 260, 250 },
 	loaded = loaded, load = load,
 	open = function() ToggleTimeManager() end,

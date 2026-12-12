@@ -173,8 +173,6 @@ local SYSTEM = {
 	-- the model's backdrop stays
 	DressUpFrame = panel({ buttons = { "DressUpFrameCancelButton", "DressUpFrameResetButton", "LinkButton" },
 		scrollbars = { "SetSelectionPanel.ScrollBar" } }),
-	AddonList = panel({ dropdowns = { "Dropdown" }, searchboxes = { "SearchBox" }, checks = { "ForceLoad" }, buttons = { "EnableAllButton", "DisableAllButton", "OkayButton", "CancelButton" },
-		scrollbars = { "ScrollBar" } }),
 	-- its buttons come from a pool, made again each time it opens
 	GameMenuFrame = dialog(nil, { pools = { { "buttonPool", "button" } } }),
 	-- the macro window: its text box backdrop and the icon picker keep the game's look
@@ -389,7 +387,7 @@ local GROUPS = {
 		LFGWhoListFrame = { spec = SOCIAL.LFGWhoListFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
 	} },
 	system = { setting = "windowLookSystem", windows = {
-		DressUpFrame = { spec = SYSTEM.DressUpFrame }, AddonList = { spec = SYSTEM.AddonList },
+		DressUpFrame = { spec = SYSTEM.DressUpFrame },
 		GameMenuFrame = { spec = SYSTEM.GameMenuFrame }, LootFrame = { spec = SYSTEM.LootFrame },
 		HelpFrame = { spec = SYSTEM.HelpFrame }, SettingsPanel = { spec = SYSTEM.SettingsPanel },
 		MacroFrame = { spec = SYSTEM.MacroFrame, addon = "Blizzard_MacroUI" },
@@ -444,8 +442,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter, book, flight master and guild bank windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and books are printed on stays." },
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
 				help = "The friends list, the guild and communities window, the guild log, guild control, the group finder, the chat channels window and the raid window." },
-			{ "windowLookSystem", "toggle", "Window look: dressing room, add-on list, game menu and tools",
-				help = "The dressing room, the add-on list, the game menu, the macro window, the calendar with its event dialogs, the click-binding window, the loot window, the help window and the settings." },
+			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
+				help = "The dressing room, the game menu, the macro window, the calendar with its event dialogs, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
 				help = "The class trainer, the profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookCharacter", "toggle", "Window look: character, inspect and item windows",

@@ -3,23 +3,33 @@
 --   def = { id, setting (its switch), frame (the game frame's name), addon (the game's
 --           load-on-demand addon), loaded = fn() is it loaded, load = fn() loads it with the
 --           game's loader and answers whether it is there, open = fn() the game's own opener, title, name (frame name
---           part), posKey, size = { w, h }, build = fn(win), refresh = fn(win) on each show }
--- The game's window is taken over by how it opens. A plain frame (no UI panel, so the game's
--- panel manager keeps no slot for it) is hidden from its OnShow and ours toggles instead, in
--- combat too; the game's Toggle then toggles ours. Shift held at the opening, or the
--- window's "Game window" button, lets the game's window stay; so does a window switched
--- off (its hook stays until a /reload, doing nothing).
+--           part), posKey, size = { w, h }, build = fn(win), refresh = fn(win) on each show,
+--           kind (below) }
+-- The game's window is taken over by how it opens (def.kind):
+--   "plain": a frame that is no UI panel (the game's panel manager keeps no slot for it) is
+--            hidden from its OnShow and ours toggles instead, in combat too; the game's Toggle
+--            then toggles ours.
+--   "panel": a UI panel is closed from its OnShow with HideUIPanel, out of combat only, and
+--            ours shows (a game opening never closes ours); in combat, or when the panel
+--            stays shown, the game's window stays and ours closes.
+-- Shift held at the opening, or the window's "Game window" button, lets the game's window
+-- stay and closes ours; so does a window switched off (its hook stays until a /reload, doing
+-- nothing). One of the two shows at a time. Optional: def.start(part) once when the window
+-- is first on (its events), def.redirected() after a redirect closed the game's panel,
+-- def.handedOver() after the game's window stays and ours closed.
 local HB = HaploBox
 local OW = {}
 HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owClock = false },
+	defaults = { owClock = false, owAddons = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
 				help = "The clock with its alarm and stopwatch opens as HaploBox's window, from the minimap clock too. Shift-click, or its Game window button, opens the game's clock, where the alarm's time and message are set." },
+			{ "owAddons", "toggle", "Own window: add-on list",
+				help = "The add-on list opens as HaploBox's window from the game menu (out of combat; in combat the game's list opens). Shift, or its Game window button, opens the game's list, starting from the saved state." },
 		},
 	},
 })
@@ -54,6 +64,14 @@ local function toggleOurs(def)
 	w:SetShown(not w:IsShown())
 end
 
+-- the game's window stays: ours closes
+local function giveWay(def)
+	local w = wins[def.id]
+	if not (w and w:IsShown()) then return end
+	w:Hide()
+	if def.handedOver then def.handedOver() end
+end
+
 -- blizzard: own-windows
 local function hookGame(def)
 	local f = _G[def.frame]
@@ -62,13 +80,25 @@ local function hookGame(def)
 	f:HookScript("OnShow", function(self)
 		if passOnce[def.id] then passOnce[def.id] = nil return end
 		if not on(def) then return end
-		if IsShiftKeyDown() then   -- the game's stays; ours closes: one of the two at a time
-			if wins[def.id] then wins[def.id]:Hide() end
+		if IsShiftKeyDown() then giveWay(def) return end
+		if def.kind == "plain" then
+			self:Hide()
+			toggleOurs(def)
 			return
 		end
-		self:Hide()
-		toggleOurs(def)
+		if InCombatLockdown() then giveWay(def) return end
+		HideUIPanel(self)
+		if self:IsShown() then giveWay(def) return end
+		if def.redirected then def.redirected() end
+		window(def):Show()
 	end)
+end
+
+local started = {}
+local function start(def)
+	if started[def.id] or not def.start then return end
+	started[def.id] = true
+	def.start(M)
 end
 
 -- the game's own window: ours closes, the game's stays this once
@@ -82,9 +112,12 @@ openGame = function(id)
 end
 
 -- HaploBox's own entry points (the minimap clock): ours, or the game's while the window is
--- off or Shift is held (its hook sees Shift and lets the game's window stay)
+-- off or Shift is held (its hook sees Shift and lets the game's window stay). A panel
+-- window opens through the game's own opener, so its hook decides: never a raw Hide on a
+-- UI panel.
 function OW.Toggle(id)
 	local def = defs[id]
+	if def.kind == "panel" then def.open() return end
 	if not on(def) or IsShiftKeyDown() then
 		if wins[id] then wins[id]:Hide() end   -- one of the two at a time
 		def.open()
@@ -102,7 +135,10 @@ function HB.Test.OwnWindow(id) return wins[id] end
 function M:OnEnable()
 	-- the part is marked enabled only after this returns: the switch alone decides here
 	for _, def in pairs(defs) do
-		if HB.db[def.setting] == true and def.loaded() then hookGame(def) end
+		if HB.db[def.setting] == true then
+			start(def)
+			if def.loaded() then hookGame(def) end
+		end
 	end
 	self:RegisterEvent("ADDON_LOADED", function(addon)
 		for _, def in pairs(defs) do
@@ -112,6 +148,7 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key)
 		for _, def in pairs(defs) do
 			if key == def.setting then
+				if on(def) then start(def) end
 				if on(def) and def.loaded() then hookGame(def) end
 				if not on(def) and wins[def.id] then wins[def.id]:Hide() end
 			end
