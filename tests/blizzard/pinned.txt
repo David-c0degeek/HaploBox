@@ -3341,6 +3341,8 @@ end
 	</ns0:Button>
 
 
+=== BreakUpLargeNumbers ===
+{Arguments={1={Name="largeNumber",Nilable=false,Type="number"},2={Default=false,Name="natural",NeverSecret=true,Nilable=false,Type="bool"}},Name="BreakUpLargeNumbers",Returns={1={Name="result",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === BuffFrame ===
 -- Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BuffFrame" inherits="BaseAuraFrameTemplate" mixin="BuffFrameMixin" roleset="buffs">
@@ -3425,6 +3427,9 @@ end
 	</ns0:Frame>
 
 
+=== CHARACTERFRAME_SUBFRAMES ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrameConstants.lua
+CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame", "PVPRankFrame", "SkillsFrame", "StatisticsFrame" }
 === CHAT_FRAMES ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua
 CHAT_FRAMES = {}
@@ -3620,10 +3625,16 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetEquipmentSetInfo",Returns={1={Name="name",Nilable=false,Type="string"},2={Name="iconFileID",Nilable=false,Type="number"},3={Name="setID",Nilable=false,Type="number"},4={Name="isEquipped",Nilable=false,Type="bool"},5={Name="numItems",Nilable=false,Type="number"},6={Name="numEquipped",Nilable=false,Type="number"},7={Name="numInInventory",Nilable=false,Type="number"},8={Name="numLost",Nilable=false,Type="number"},9={Name="numIgnored",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_EquipmentSet.PickupEquipmentSet ===
 {Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"}},Name="PickupEquipmentSet",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_GameRules.IsGameRuleActive ===
+{Arguments={1={Name="gameRule",Nilable=false,Type="GameRule"}},Name="IsGameRuleActive",Returns={1={Name="isActive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GossipInfo.GetActiveQuests ===
 {Name="GetActiveQuests",Returns={1={InnerType="GossipQuestUIInfo",Name="info",Nilable=false,Type="table"}},Type="Function"}
 === C_GossipInfo.GetAvailableQuests ===
 {Name="GetAvailableQuests",Returns={1={InnerType="GossipQuestUIInfo",Name="info",Nilable=false,Type="table"}},Type="Function"}
+=== C_GossipInfo.GetFriendshipReputation ===
+{Arguments={1={Name="friendshipFactionID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetFriendshipReputation",Returns={1={Name="reputationInfo",Nilable=false,Type="FriendshipReputationInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_GossipInfo.GetFriendshipReputationRanks ===
+{Arguments={1={Name="friendshipFactionID",Nilable=false,Type="number"}},Name="GetFriendshipReputationRanks",Returns={1={Name="rankInfo",Nilable=false,Type="FriendshipReputationRankInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GossipInfo.SelectActiveQuest ===
 {Arguments={1={Name="optionID",Nilable=false,Type="number"}},Name="SelectActiveQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GossipInfo.SelectAvailableQuest ===
@@ -3648,6 +3659,10 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="RequestLoadItemDataByID",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_KeyBindings.GetBindingContextForAction ===
 {Arguments={1={Name="action",Nilable=false,Type="cstring"}},Name="GetBindingContextForAction",Returns={1={Name="context",Nilable=true,Type="BindingContext"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MajorFactions.GetMajorFactionData ===
+{Arguments={1={Name="majorFactionID",Nilable=false,Type="number"}},Name="GetMajorFactionData",Returns={1={Name="data",Nilable=true,Type="MajorFactionData"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MajorFactions.HasMaximumRenown ===
+{Arguments={1={Name="majorFactionID",Nilable=false,Type="number"}},Name="HasMaximumRenown",Returns={1={Name="hasMaxRenown",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.CanSetUserWaypointOnMap ===
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"}},Name="CanSetUserWaypointOnMap",Returns={1={Name="canSet",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.ClearUserWaypoint ===
@@ -3724,10 +3739,38 @@ CLASS_ICON_TCOORDS = {
 {Name="SetAbandonQuest",Type="Function"}
 === C_QuestLog.SetSelectedQuest ===
 {Arguments={1={Name="questID",Nilable=false,Type="number"}},Name="SetSelectedQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.CollapseFactionHeader ===
+{Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="CollapseFactionHeader",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.ExpandFactionHeader ===
+{Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="ExpandFactionHeader",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Reputation.GetFactionDataByID ===
 {Arguments={1={Name="factionID",Nilable=false,Type="number"}},Name="GetFactionDataByID",Returns={1={Name="factionData",Nilable=true,Type="FactionData"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.GetFactionDataByIndex ===
+{Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="GetFactionDataByIndex",Returns={1={Name="factionData",Nilable=true,Type="FactionData"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.GetFactionParagonInfo ===
+{Arguments={1={Name="factionID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetFactionParagonInfo",Returns={1={Name="currentValue",Nilable=false,Type="number"},2={Name="threshold",Nilable=false,Type="number"},3={Name="rewardQuestID",Nilable=false,Type="number"},4={Name="hasRewardPending",Nilable=false,Type="bool"},5={Name="tooLowLevelForParagon",Nilable=false,Type="bool"},6={Name="paragonStorageLevel",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.GetNumFactions ===
+{Name="GetNumFactions",Returns={1={Name="numFactions",Nilable=false,Type="number"}},Type="Function"}
+=== C_Reputation.GetSelectedFaction ===
+{Name="GetSelectedFaction",Returns={1={Name="selectedFactionSortIndex",Nilable=false,Type="luaIndex"}},Type="Function"}
 === C_Reputation.GetWatchedFactionData ===
 {Name="GetWatchedFactionData",Returns={1={Name="watchedFactionData",Nilable=true,Type="FactionData"}},Type="Function"}
+=== C_Reputation.IsAccountWideReputation ===
+{Arguments={1={Name="factionID",Nilable=false,Type="number"}},Name="IsAccountWideReputation",Returns={1={Name="isAccountWide",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.IsFactionActive ===
+{Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="IsFactionActive",Returns={1={Name="isActive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.IsFactionParagonForCurrentPlayer ===
+{Arguments={1={Name="factionID",Nilable=false,Type="number"}},Name="IsFactionParagonForCurrentPlayer",Returns={1={Name="currentPlayerHasParagon",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.IsMajorFaction ===
+{Arguments={1={Name="factionID",Nilable=false,Type="number"}},Name="IsMajorFaction",Returns={1={Name="isMajorFaction",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.SetFactionActive ===
+{Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"},2={Name="setActive",Nilable=false,Type="bool"}},Name="SetFactionActive",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.SetSelectedFaction ===
+{Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="SetSelectedFaction",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.SetWatchedFactionByIndex ===
+{Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="SetWatchedFactionByIndex",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.ToggleFactionAtWar ===
+{Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="ToggleFactionAtWar",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_RestrictedActions.GetAddOnRestrictionState ===
 {Arguments={1={Name="type",Nilable=false,Type="AddOnRestrictionType"}},Documentation={1="Returns the current state of an addon restriction type."},Name="GetAddOnRestrictionState",Returns={1={Name="state",Nilable=false,Type="AddOnRestrictionState"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Spell.GetSpellDescription ===
@@ -5746,6 +5789,24 @@ function CharacterFrameMixin:SetSelectedModeTabByFrame(frameName)
 		tab:SetChecked(isSelected);
 		if isSelected then
 			self.selectedTab = tab:GetID();
+		end
+	end
+end
+=== CharacterFrameMixin:ShowSubFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua
+function CharacterFrameMixin:ShowSubFrame(frameName)
+	-- Set this up front so anything the hide/show below triggers (Collapse/Expand -> RefreshDisplay)
+	-- sees the incoming tab rather than the outgoing one.
+	self.activeSubframe = frameName;
+
+	for index, value in pairs(CHARACTERFRAME_SUBFRAMES) do
+		if ( value ~= frameName ) then
+			_G[value]:Hide();
+		end
+	end
+	for index, value in pairs(CHARACTERFRAME_SUBFRAMES) do
+		if ( value == frameName ) then
+			_G[value]:Show()
 		end
 	end
 end
@@ -8861,6 +8922,52 @@ function EditModeSystemMixin:BreakFromFrameManager()
 		self:UpdateSystemSettingFrameSize();
 	end
 end
+=== EmbeddedItemTooltip ===
+-- Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml
+<ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="EmbeddedItemTooltip" inherits="GameTooltipTemplate" parent="UIParent">
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="BottomFontString" font="GameFontNormal" justifyH="LEFT" justifyV="TOP" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMLEFT" x="10" y="10" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="ItemTooltip" inherits="InternalEmbeddedItemTooltipTemplate" hidden="true">
+				<ns0:Size x="100" y="100" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BottomFontString" relativePoint="TOPLEFT" x="0" y="10" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad inherit="prepend">
+						self.Tooltip.shoppingTooltips = { ShoppingTooltip1, ShoppingTooltip2 };
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad inherit="prepend">
+				self.shoppingTooltips = { ShoppingTooltip1, ShoppingTooltip2 };
+			</ns0:OnLoad>
+			<ns0:OnUpdate function="GameTooltip_OnUpdate" />
+			<ns0:OnShow function="GameTooltip_CalculatePadding" />
+			<ns0:OnHide inherit="prepend">
+				self.ItemTooltip:Hide();
+				self:ClearPadding();
+				self.BottomFontString:Hide();
+			</ns0:OnHide>
+		</ns0:Scripts>
+	</ns0:GameTooltip>
+
+
+=== EmbeddedItemTooltip_Hide ===
+-- Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua
+function EmbeddedItemTooltip_Hide(self)
+	self:Hide();
+	GameTooltip_CalculatePadding(self:GetParent());
+end
 === Enum.AddOnEnableState ===
 {Fields={1={EnumValue=0,Name="None",Type="AddOnEnableState"},2={EnumValue=1,Name="Some",Type="AddOnEnableState"},3={EnumValue=2,Name="All",Type="AddOnEnableState"}},MaxValue=2,MinValue=0,Name="AddOnEnableState",NumValues=3,Type="Enumeration"}
 === Enum.AddOnProfilerMetric ===
@@ -10206,6 +10313,16 @@ end
 	</ns0:GameTooltip>
 
 
+=== GameTooltip_AddBlankLineToTooltip ===
+-- Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua
+function GameTooltip_AddBlankLineToTooltip(tooltip)
+	GameTooltip_AddBlankLinesToTooltip(tooltip, 1);
+end
+=== GameTooltip_AddHighlightLine ===
+-- Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua
+function GameTooltip_AddHighlightLine(tooltip, text, wrap, leftOffset)
+	GameTooltip_AddColoredLine(tooltip, text, HIGHLIGHT_FONT_COLOR, wrap, leftOffset);
+end
 === GameTooltip_Hide ===
 -- Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua
 function GameTooltip_Hide()
@@ -14824,6 +14941,9 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MAX_REPUTATION_REACTION ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua
+MAX_REPUTATION_REACTION = 8;
 === MacroCancelButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroCancelButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" text="CANCEL">
@@ -25389,6 +25509,249 @@ function ReloadUI()
 end
 === RepopMe ===
 {Name="RepopMe",Type="Function"}
+=== ReputationFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ReputationFrame" setAllPoints="true" enableMouse="true" parent="CharacterFrame" useParentLevel="true" mixin="ReputationFrameMixin" hidden="true" id="2">
+		<ns0:Frames>
+			<ns0:DropdownButton parentKey="filterDropdown" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeTo="CharacterFrameLeftPaneHost" x="-42" y="-10" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CharacterFrameLeftPaneHost" x="10" y="-40" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="CharacterFrameLeftPaneHost" x="-25" y="15" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame frameLevel="6">
+						<ns0:Size x="1" y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture atlas="UI-Character-Info-ScrollLine-Long" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					<ns0:Frame frameLevel="6">
+						<ns0:Size x="1" y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture atlas="UI-Character-Info-ScrollLine-Long" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-2" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="4" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+
+			<ns0:Frame parentKey="ReputationDetailFrame" inherits="CharacterFrameSidePaneTemplate, CallbackRegistrantTemplate" enableMouse="true" mixin="ReputationDetailFrameMixin">
+				<ns0:Frames>
+					<ns0:Frame parentKey="StandingBar" inherits="ReputationBarTemplate">
+						<ns0:Size x="180" y="29" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativeKey="$parent.Divider" relativePoint="BOTTOM" y="-6" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:CheckButton parentKey="AtWarCheckbox" mixin="ReputationDetailAtWarCheckboxMixin">
+						<ns0:Size x="26" y="26" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Footer" relativePoint="TOPLEFT" x="-4" y="0" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString parentKey="Label" inherits="GameFontNormal" text="AT_WAR" justifyH="LEFT">
+									<ns0:Size x="158" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="2" y="0" />
+									</ns0:Anchors>
+									<ns0:Color color="RED_FONT_COLOR" />
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnClick method="OnClick" />
+							<ns0:OnEnter method="OnEnter" />
+							<ns0:OnLeave method="OnLeave" />
+						</ns0:Scripts>
+						<ns0:NormalTexture atlas="checkbox-minimal" useAtlasSize="true" />
+						<ns0:PushedTexture atlas="checkbox-minimal" useAtlasSize="true" />
+						<ns0:CheckedTexture file="Interface\Buttons\UI-CheckBox-SwordCheck">
+							<ns0:Size x="32" y="32" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-5" />
+							</ns0:Anchors>
+						</ns0:CheckedTexture>
+						<ns0:DisabledCheckedTexture atlas="checkmark-minimal-disabled" useAtlasSize="true" />
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="MakeInactiveCheckbox" mixin="ReputationDetailInactiveCheckboxMixin">
+						<ns0:Size x="26" y="26" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.AtWarCheckbox" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+						</ns0:Anchors>
+						<ns0:HitRectInsets>
+							<ns0:AbsInset left="0" right="0" top="0" bottom="0" />
+						</ns0:HitRectInsets>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString parentKey="Label" inherits="GameFontNormal" text="MOVE_TO_INACTIVE" justifyH="LEFT">
+									<ns0:Size x="158" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="2" y="0" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnClick method="OnClick" />
+							<ns0:OnEnter method="OnEnter" />
+							<ns0:OnLeave method="OnLeave" />
+						</ns0:Scripts>
+						<ns0:NormalTexture atlas="checkbox-minimal" useAtlasSize="true" />
+						<ns0:PushedTexture atlas="checkbox-minimal" useAtlasSize="true" />
+						<ns0:CheckedTexture atlas="checkmark-minimal" useAtlasSize="true" />
+						<ns0:DisabledCheckedTexture atlas="checkmark-minimal-disabled" useAtlasSize="true" />
+					</ns0:CheckButton>
+					<ns0:CheckButton parentKey="WatchFactionCheckbox" mixin="ReputationDetailWatchFactionCheckboxMixin">
+						<ns0:Size x="26" y="26" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.MakeInactiveCheckbox" relativePoint="BOTTOMLEFT" x="0" y="-2" />
+						</ns0:Anchors>
+						<ns0:HitRectInsets>
+							<ns0:AbsInset left="0" right="0" top="0" bottom="0" />
+						</ns0:HitRectInsets>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString parentKey="Label" inherits="GameFontNormal" text="SHOW_FACTION_ON_MAINSCREEN" justifyH="LEFT">
+									<ns0:Size x="158" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="2" y="0" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnClick method="OnClick" />
+							<ns0:OnEnter method="OnEnter" />
+							<ns0:OnLeave method="OnLeave" />
+						</ns0:Scripts>
+						<ns0:NormalTexture atlas="checkbox-minimal" useAtlasSize="true" />
+						<ns0:PushedTexture atlas="checkbox-minimal" useAtlasSize="true" />
+						<ns0:CheckedTexture atlas="checkmark-minimal" useAtlasSize="true" />
+						<ns0:DisabledCheckedTexture atlas="checkmark-minimal-disabled" useAtlasSize="true" />
+					</ns0:CheckButton>
+					<ns0:Button parentKey="ViewRenownButton" mixin="ReputationDetailViewRenownButtonMixin" inherits="SharedGoldRedButtonSmallTemplate, DisabledTooltipButtonTemplate" text="VIEW_RENOWN_BUTTON_LABEL">
+						<ns0:KeyValues>
+
+							<ns0:KeyValue key="disabledTooltipAnchor" value="ANCHOR_RIGHT" type="string" />
+						</ns0:KeyValues>
+						<ns0:Size x="140" y="18" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativeKey="$parent.WatchFactionCheckbox" relativePoint="BOTTOM" x="60" y="-8" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+						<ns0:NormalFont style="GameFontNormalSmall" />
+						<ns0:HighlightFont style="GameFontWhiteSmall" />
+						<ns0:DisabledFont style="GameFontDisableSmall" />
+					</ns0:Button>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+					<ns0:OnHide method="OnHide" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== ReputationUtil ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua
+ReputationUtil = {}
+=== ReputationUtil.AddParagonRewardsToTooltip ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua
+function ReputationUtil.AddParagonRewardsToTooltip(tooltip, factionID)
+	if not C_Reputation.IsFactionParagonForCurrentPlayer(factionID) then
+		return;
+	end
+
+	local factionStandingtext;
+	local factionData = C_Reputation.GetFactionDataByID(factionID);
+	local reputationInfo = C_GossipInfo.GetFriendshipReputation(factionID);
+	if reputationInfo and reputationInfo.friendshipFactionID > 0 then
+		factionStandingtext = reputationInfo.reaction;
+	elseif C_Reputation.IsMajorFaction(factionID) then
+		factionStandingtext = MAJOR_FACTION_MAX_RENOWN_REACHED;
+	else
+		local gender = UnitSex("player");
+		factionStandingtext = GetText("FACTION_STANDING_LABEL"..factionData.reaction, gender);
+	end
+
+	local currentValue, threshold, rewardQuestID, hasRewardPending, tooLowLevelForParagon = C_Reputation.GetFactionParagonInfo(factionID);
+	if tooLowLevelForParagon then
+		GameTooltip_SetTitle(tooltip, PARAGON_REPUTATION_TOOLTIP_TEXT_LOW_LEVEL, NORMAL_FONT_COLOR);
+	else
+		GameTooltip_SetTitle(tooltip, factionStandingtext, HIGHLIGHT_FONT_COLOR);
+
+		ReputationUtil.TryAppendAccountReputationLineToTooltip(tooltip, factionID);
+		GameTooltip_AddBlankLineToTooltip(tooltip);
+
+		local description = PARAGON_REPUTATION_TOOLTIP_TEXT:format(factionData.name);
+		if hasRewardPending then
+			local questIndex = C_QuestLog.GetLogIndexForQuestID(rewardQuestID);
+			local text = GetQuestLogCompletionText(questIndex);
+			if text and text ~= "" then
+				description = text;
+			end
+		end
+		GameTooltip_AddNormalLine(tooltip, description);
+		if not hasRewardPending and currentValue and threshold then
+			local value = mod(currentValue, threshold);
+			-- show overflow if reward is pending
+			if hasRewardPending then
+				value = value + threshold;
+			end
+			GameTooltip_ShowProgressBar(tooltip, 0, threshold, value, REPUTATION_PROGRESS_FORMAT:format(value, threshold));
+		end
+		GameTooltip_AddQuestRewardsToTooltip(tooltip, rewardQuestID);
+	end
+end
+=== ReputationUtil.TryAppendAccountReputationLineToTooltip ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua
+function ReputationUtil.TryAppendAccountReputationLineToTooltip(tooltip, factionID)
+	if not tooltip or not factionID or not C_Reputation.IsAccountWideReputation(factionID) then
+		return;
+	end
+
+	local wrapText = false;
+	GameTooltip_AddColoredLine(tooltip, REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL, ACCOUNT_WIDE_FONT_COLOR, wrapText);
+end
 === RetrieveCorpse ===
 {Name="RetrieveCorpse",Type="Function"}
 === RightSideTabTemplate ===
@@ -31783,6 +32146,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitName",Returns={1={Name="unitName",Nilable=false,Type="cstring"},2={Name="unitServer",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenTainted",SecretWhenUnitNameIdentityRestricted=true,Type="Function"}
 === UnitOnTaxi ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitOnTaxi",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== UnitPVPName ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitPVPName",Returns={1={Name="result",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitPopup_OpenMenu ===
 -- Interface/AddOns/Blizzard_UnitPopupShared/UnitPopupShared.lua
 function UnitPopup_OpenMenu(which, contextData)
@@ -31802,6 +32167,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="target",Nilable=false,Type="UnitToken"}},Name="UnitReaction",Returns={1={Name="result",Nilable=true,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitSetRole ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="roleStr",Nilable=true,Type="cstring"}},HasRestrictions=true,Name="UnitSetRole",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== UnitSex ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitSex",Returns={1={Name="sex",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitThreatSituation ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="mobGUID",Nilable=true,Type="UnitToken"}},Name="UnitThreatSituation",Returns={1={Name="result",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitThreatStateRestricted=true,Type="Function"}
 === UnitXP ===
@@ -32756,6 +33123,10 @@ end
 {LiteralName="MAIL_INBOX_UPDATE",Name="MailInboxUpdate",SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event MAIL_SHOW ===
 {LiteralName="MAIL_SHOW",Name="MailShow",SynchronousEvent=true,Type="Event"}
+=== event MAJOR_FACTION_RENOWN_LEVEL_CHANGED ===
+{LiteralName="MAJOR_FACTION_RENOWN_LEVEL_CHANGED",Name="MajorFactionRenownLevelChanged",Payload={1={Name="majorFactionID",Nilable=false,Type="number"},2={Name="newRenownLevel",Nilable=false,Type="number"},3={Name="oldRenownLevel",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event MAJOR_FACTION_UNLOCKED ===
+{LiteralName="MAJOR_FACTION_UNLOCKED",Name="MajorFactionUnlocked",Payload={1={Name="majorFactionID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event MERCHANT_CLOSED ===
 {LiteralName="MERCHANT_CLOSED",Name="MerchantClosed",SynchronousEvent=true,Type="Event"}
 === event MERCHANT_SHOW ===

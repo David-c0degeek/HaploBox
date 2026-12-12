@@ -11,6 +11,7 @@
   "AnchorUtil",
   "BackdropTemplateMixin",
   "BankFrame",
+  "BreakUpLargeNumbers",
   "CHAT_FRAMES",
   "CHAT_FRAME_TEXTURES",
   "CLASS_ICON_TCOORDS",
@@ -23,6 +24,7 @@
   "C_Timer",
   "C_Traits",
   "C_UnitAuras",
+  "CharacterFrame",
   "ChatEdit_InsertLink",
   "ChatFrame1",
   "ChatTypeInfo",
@@ -45,6 +47,8 @@
   "DEFAULT_CHAT_FRAME",
   "DeleteCursorItem",
   "EditModeManagerFrame",
+  "EmbeddedItemTooltip",
+  "EmbeddedItemTooltip_Hide",
   "Enum",
   "EventRegistry",
   "FACTION_BAR_COLORS",
@@ -57,6 +61,8 @@
   "GameTime_GetLocalTime",
   "GameTime_GetTime",
   "GameTooltip",
+  "GameTooltip_AddBlankLineToTooltip",
+  "GameTooltip_AddHighlightLine",
   "GameTooltip_Hide",
   "GameTooltip_SetDefaultAnchor",
   "GameTooltip_SetTitle",
@@ -105,6 +111,7 @@
   "ItemRefTooltip",
   "KeybindFrames_InQuickKeybindMode",
   "LootFrame",
+  "MAX_REPUTATION_REACTION",
   "MapCanvasDataProviderMixin",
   "MicroMenu",
   "Minimap",
@@ -135,6 +142,7 @@
   "RegisterUnitWatch",
   "ReloadUI",
   "RepopMe",
+  "ReputationUtil",
   "RetrieveCorpse",
   "RolePollPopup",
   "SELECTED_CHAT_FRAME",
@@ -210,6 +218,7 @@
   "UnitLevel",
   "UnitName",
   "UnitOnTaxi",
+  "UnitPVPName",
   "UnitPopup_OpenMenu",
   "UnitPower",
   "UnitPowerMax",
@@ -218,6 +227,7 @@
   "UnitRace",
   "UnitReaction",
   "UnitSetRole",
+  "UnitSex",
   "UnitThreatSituation",
   "UnitXP",
   "UnitXPMax",
@@ -636,11 +646,23 @@
    ],
    "hash": "0a34d3a8e06b"
   },
+  "BreakUpLargeNumbers": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9fc4ecc0d0f3"
+  },
   "BuffFrame": {
    "files": [
     "Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml"
    ],
    "hash": "8c70945032b8"
+  },
+  "CHARACTERFRAME_SUBFRAMES": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrameConstants.lua"
+   ],
+   "hash": "38c680df4bf0"
   },
   "CHAT_FRAMES": {
    "files": [
@@ -1050,6 +1072,12 @@
    ],
    "hash": "fa4c65a91c59"
   },
+  "C_GameRules.IsGameRuleActive": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "60be888f0800"
+  },
   "C_GossipInfo.GetActiveQuests": {
    "files": [
     "API documentation"
@@ -1061,6 +1089,18 @@
     "API documentation"
    ],
    "hash": "abdecb55ef65"
+  },
+  "C_GossipInfo.GetFriendshipReputation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2767432d2197"
+  },
+  "C_GossipInfo.GetFriendshipReputationRanks": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c8215cca616f"
   },
   "C_GossipInfo.SelectActiveQuest": {
    "files": [
@@ -1133,6 +1173,18 @@
     "API documentation"
    ],
    "hash": "e3829cd417c3"
+  },
+  "C_MajorFactions.GetMajorFactionData": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ccaba5ccc853"
+  },
+  "C_MajorFactions.HasMaximumRenown": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b1df7fe63ae3"
   },
   "C_Map.CanSetUserWaypointOnMap": {
    "files": [
@@ -1362,17 +1414,101 @@
    ],
    "hash": "37349f5fee46"
   },
+  "C_Reputation.CollapseFactionHeader": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d8238f816235"
+  },
+  "C_Reputation.ExpandFactionHeader": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8fbc91fbc482"
+  },
   "C_Reputation.GetFactionDataByID": {
    "files": [
     "API documentation"
    ],
    "hash": "7f6d5c83e3a6"
   },
+  "C_Reputation.GetFactionDataByIndex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "df975597e981"
+  },
+  "C_Reputation.GetFactionParagonInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7c96efda5856"
+  },
+  "C_Reputation.GetNumFactions": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "922c15f0f0c3"
+  },
+  "C_Reputation.GetSelectedFaction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3e840a2d7dda"
+  },
   "C_Reputation.GetWatchedFactionData": {
    "files": [
     "API documentation"
    ],
    "hash": "8efa512392b3"
+  },
+  "C_Reputation.IsAccountWideReputation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8104f974682d"
+  },
+  "C_Reputation.IsFactionActive": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "152daad4f40f"
+  },
+  "C_Reputation.IsFactionParagonForCurrentPlayer": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ec6d955df685"
+  },
+  "C_Reputation.IsMajorFaction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "491a6a883ed5"
+  },
+  "C_Reputation.SetFactionActive": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0409730a7967"
+  },
+  "C_Reputation.SetSelectedFaction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e3c023288853"
+  },
+  "C_Reputation.SetWatchedFactionByIndex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5b9a2b818f17"
+  },
+  "C_Reputation.ToggleFactionAtWar": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7867d838b1f6"
   },
   "C_RestrictedActions.GetAddOnRestrictionState": {
    "files": [
@@ -1914,6 +2050,12 @@
    ],
    "hash": "ed4387aa13ae"
   },
+  "CharacterFrameMixin:ShowSubFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
+   ],
+   "hash": "a3fd2339fdb4"
+  },
   "CharacterFrameModeSideTabTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
@@ -2330,6 +2472,18 @@
    ],
    "hash": "f8d4c681340b"
   },
+  "EmbeddedItemTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml"
+   ],
+   "hash": "f57751f3c2f1"
+  },
+  "EmbeddedItemTooltip_Hide": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua"
+   ],
+   "hash": "f945fb3028cc"
+  },
   "Enum.AddOnEnableState": {
    "files": [
     "API documentation"
@@ -2647,6 +2801,18 @@
     "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml"
    ],
    "hash": "b019db0f61c6"
+  },
+  "GameTooltip_AddBlankLineToTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
+   ],
+   "hash": "d3505e88f8ab"
+  },
+  "GameTooltip_AddHighlightLine": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
+   ],
+   "hash": "cff09d051d6c"
   },
   "GameTooltip_Hide": {
    "files": [
@@ -3361,6 +3527,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.xml"
    ],
    "hash": "9435b1a849f3"
+  },
+  "MAX_REPUTATION_REACTION": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua"
+   ],
+   "hash": "dabdf17f2f6d"
   },
   "MacroCancelButton": {
    "files": [
@@ -4264,6 +4436,30 @@
     "API documentation"
    ],
    "hash": "2ce3541bd0d1"
+  },
+  "ReputationFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.xml"
+   ],
+   "hash": "d0d9a1f32bad"
+  },
+  "ReputationUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua"
+   ],
+   "hash": "3e9000cc0980"
+  },
+  "ReputationUtil.AddParagonRewardsToTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua"
+   ],
+   "hash": "6d64b90cc2fe"
+  },
+  "ReputationUtil.TryAppendAccountReputationLineToTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua"
+   ],
+   "hash": "6abaa8199706"
   },
   "RetrieveCorpse": {
    "files": [
@@ -5203,6 +5399,12 @@
    ],
    "hash": "6859daaee236"
   },
+  "UnitPVPName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "418d50f20868"
+  },
   "UnitPopup_OpenMenu": {
    "files": [
     "Interface/AddOns/Blizzard_UnitPopupShared/UnitPopupShared.lua"
@@ -5250,6 +5452,12 @@
     "API documentation"
    ],
    "hash": "674d46ed0444"
+  },
+  "UnitSex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e9dcf84e3129"
   },
   "UnitThreatSituation": {
    "files": [
@@ -5623,6 +5831,18 @@
     "API documentation"
    ],
    "hash": "06401b1a862b"
+  },
+  "event MAJOR_FACTION_RENOWN_LEVEL_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ee186f14bfc0"
+  },
+  "event MAJOR_FACTION_UNLOCKED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "54366763fde2"
   },
   "event MERCHANT_CLOSED": {
    "files": [

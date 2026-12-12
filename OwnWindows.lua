@@ -15,21 +15,29 @@
 -- Shift held at the opening, or the window's "Game window" button, lets the game's window
 -- stay and closes ours; so does a window switched off (its hook stays until a /reload, doing
 -- nothing). One of the two shows at a time. Optional: def.start(part) once when the window
--- is first on (its events), def.redirected() after a redirect closed the game's panel,
--- def.handedOver() after the game's window stays and ours closed.
+-- is first on (its events), def.redirected(gameFrame, win) after a redirect closed the
+-- game's panel (before ours shows), def.handedOver() after the game's window stays and ours closed,
+-- def.passes(gameFrame) true when this opening stays the game's (a page not ours yet).
+-- A panel window may also take: def.switches, the game frame's method that changes its page
+-- while it is shown (hooked: the same redirect runs after it); def.bindings = { command = tab },
+-- the game's key binding commands whose keys open ours on that tab through override
+-- bindings set out of combat, with def.blocked() (the game refuses the window), def.openTab(tab)
+-- (the game's opener for that tab), def.tabOf(win) and def.select(win, tab).
 local HB = HaploBox
 local OW = {}
 HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owClock = false, owAddons = false },
+	defaults = { owClock = false, owAddons = false, owReputation = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
 				help = "The clock with its alarm and stopwatch opens as HaploBox's window, from the minimap clock too. Shift-click, or its Game window button, opens the game's clock, where the alarm's time and message are set." },
 			{ "owAddons", "toggle", "Own window: add-on list",
 				help = "The add-on list opens as HaploBox's window from the game menu (out of combat; in combat the game's list opens). Shift, or its Game window button, opens the game's list, starting from the saved state." },
+			{ "owReputation", "toggle", "Own window: character, reputation",
+				help = "The character window's reputation tab opens as HaploBox's window, from its key (U), the game's character window tab and other ways in (out of combat; in combat the key still opens ours). The gear tab stays the game's for now. Shift, or the Game window button, opens the game's." },
 		},
 	},
 })
@@ -61,7 +69,7 @@ local function window(def)
 	w:HookScript("OnHide", function(self)
 		local key = self.returnKey
 		self.returnKey = nil
-		if key == G_GameMenuFrameContextKey and not InCombatLockdown() then ShowUIPanel(GameMenuFrame) end
+		if key ~= nil and key == G_GameMenuFrameContextKey and not InCombatLockdown() then ShowUIPanel(GameMenuFrame) end
 	end)
 	wins[def.id] = w
 	return w
@@ -81,31 +89,84 @@ local function giveWay(def)
 	if def.handedOver then def.handedOver() end
 end
 
+-- the game's panel shows (or changes its page): ours instead, out of combat
+-- blizzard: own-windows
+local function takeOver(def, self)
+	if passOnce[def.id] then passOnce[def.id] = nil return end
+	if not on(def) then return end
+	if IsShiftKeyDown() or (def.passes and def.passes(self)) then giveWay(def) return end
+	if def.kind == "plain" then
+		self:Hide()
+		toggleOurs(def)
+		return
+	end
+	if InCombatLockdown() then giveWay(def) return end
+	local key = self.uiPanelContextKey   -- where the game's would go back to on close
+	HideUIPanel(self)
+	if self:IsShown() then giveWay(def) return end
+	local w = window(def)
+	if def.redirected then def.redirected(self, w) end
+	if key then w.returnKey = key end   -- a later opener without one keeps the way back
+	-- closing the game's panel brought the menu back (UIPanel.FrameHidden): ours takes its place
+	if key ~= nil and key == G_GameMenuFrameContextKey and GameMenuFrame:IsShown() then HideUIPanel(GameMenuFrame) end
+	w:Show()
+end
+
 -- blizzard: own-windows
 local function hookGame(def)
 	local f = _G[def.frame]
 	if hooked[def.id] or not f then return end
 	hooked[def.id] = true
-	f:HookScript("OnShow", function(self)
-		if passOnce[def.id] then passOnce[def.id] = nil return end
-		if not on(def) then return end
-		if IsShiftKeyDown() then giveWay(def) return end
-		if def.kind == "plain" then
-			self:Hide()
-			toggleOurs(def)
-			return
+	f:HookScript("OnShow", function(self) takeOver(def, self) end)
+	if def.switches then
+		hooksecurefunc(f, def.switches, function(self) if self:IsShown() then takeOver(def, self) end end)
+	end
+end
+
+-- Keys: each binding command's keys click a hidden button of ours (override bindings, set
+-- and cleared out of combat; a change in combat waits for its end). The click opens ours,
+-- or goes to the game's opener while ours is off, Shift is held or the game's window shows
+-- (its own hooks then decide).
+local keyButtons = {}   -- id -> { tab -> button }
+local bindPending = false
+
+local function onKey(def, tab)
+	if def.blocked and def.blocked() then return end
+	local game = _G[def.frame]   -- blizzard: own-windows
+	if not on(def) or IsShiftKeyDown() or (game and game:IsShown()) then def.openTab(tab) return end
+	local w = window(def)
+	if w:IsShown() and def.tabOf(w) == tab then w:Hide() return end
+	def.select(w, tab)
+	w:Show()
+end
+
+-- blizzard: own-windows
+local function bindKeys()
+	if InCombatLockdown() then bindPending = true return end
+	bindPending = false
+	for id, def in pairs(defs) do
+		if def.bindings then
+			keyButtons[id] = keyButtons[id] or {}
+			for command, tab in pairs(def.bindings) do
+				local b = keyButtons[id][tab]
+				if not b and on(def) then   -- a window never switched on makes nothing
+					b = CreateFrame("Button", "HaploBoxOwn" .. def.name .. "Key" .. tab, UIParent)
+					b:Hide()
+					b:RegisterForClicks("AnyDown")
+					b:SetScript("OnClick", function() onKey(def, tab) end)
+					keyButtons[id][tab] = b
+				end
+				if b then
+					ClearOverrideBindings(b)
+					if on(def) then
+						for _, key in ipairs({ GetBindingKey(command) }) do
+							if key ~= "" then SetOverrideBindingClick(b, false, key, b:GetName(), "LeftButton") end
+						end
+					end
+				end
+			end
 		end
-		if InCombatLockdown() then giveWay(def) return end
-		local key = self.uiPanelContextKey   -- where the game's would go back to on close
-		HideUIPanel(self)
-		if self:IsShown() then giveWay(def) return end
-		if def.redirected then def.redirected() end
-		local w = window(def)
-		if key then w.returnKey = key end   -- a later opener without one keeps the way back
-		-- closing the game's panel brought the menu back (UIPanel.FrameHidden): ours takes its place
-		if key == G_GameMenuFrameContextKey and GameMenuFrame:IsShown() then HideUIPanel(GameMenuFrame) end
-		w:Show()
-	end)
+	end
 end
 
 local started = {}
@@ -158,6 +219,9 @@ function M:OnEnable()
 			if def.loaded() then hookGame(def) end
 		end
 	end
+	self:RegisterEvent("UPDATE_BINDINGS", bindKeys)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if bindPending then bindKeys() end end)
+	C_Timer.After(0, bindKeys)   -- once the part counts as on
 	self:RegisterEvent("ADDON_LOADED", function(addon)
 		for _, def in pairs(defs) do
 			if def.addon == addon and on(def) then hookGame(def) end
@@ -169,6 +233,7 @@ function M:OnEnable()
 				if on(def) then start(def) end
 				if on(def) and def.loaded() then hookGame(def) end
 				if not on(def) and wins[def.id] then wins[def.id]:Hide() end
+				if def.bindings then bindKeys() end
 			end
 		end
 	end)

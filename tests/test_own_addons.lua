@@ -124,25 +124,9 @@ local function model()
 	function AddonList_Update() count.update = count.update + 1 end
 end
 
--- shows and hides run OnShow and OnHide, as in the game
-local function liveScripts()
-	local meta = getmetatable(UIParent)
-	local base = meta.__index
-	local show, hide = base(UIParent, "Show"), base(UIParent, "Hide")
-	local function run(self, k)
-		if self.scripts and self.scripts[k] then self.scripts[k](self) end
-		for _, fn in ipairs((self.hooks or {})[k] or {}) do fn(self) end
-	end
-	local live = {
-		Show = function(self) local was = self.shown ~= false show(self) if not was then run(self, "OnShow") end end,
-		Hide = function(self) local was = self.shown ~= false hide(self) if was then run(self, "OnHide") end end,
-	}
-	meta.__index = function(t, k) return live[k] or base(t, k) end
-end
-
 local function start(on)
 	model()
-	liveScripts()
+	liveShowHide()
 	W.shift, W.combat, W.panelStays = false, false, false
 	login({ modules = { ownwindows = on ~= false }, owAddons = on ~= false })
 end
