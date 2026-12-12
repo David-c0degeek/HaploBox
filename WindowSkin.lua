@@ -132,7 +132,6 @@ local function restore(own)
 	own.title, own.font, own.on = nil, nil, false
 end
 
--- fades every region of art; false (and every one put back) when one refuses
 -- fades every region of art into faded; false (and every one put back) when one refuses
 local function fadeInto(faded, art)
 	for region, a in pairs(art) do
@@ -187,6 +186,12 @@ local function mayPaint(frame, own, retry)
 end
 
 -- the game's art pieces under keys, every one required: false when one is missing
+-- a hidden frame of ours on parent for a window's or a control's decoration; nil when refused
+local function newDeco(parent)
+	local ok, deco = pcall(CreateFrame, "Frame", nil, parent)
+	if ok and type(deco) == "table" and pcall(deco.Hide, deco) then return deco end
+end
+
 local function pieces(ctl, keys, art)
 	for _, key in ipairs(keys) do
 		local region = HB.ReadField(ctl, key, "table")
@@ -395,11 +400,8 @@ local function paintControl(own, ctl, kind)
 	local def = KINDS[kind]
 	local art = def.art(ctl)
 	if not art or not WS.AnchorSafe(ctl) then return end
-	if not c.deco then
-		local ok, deco = pcall(CreateFrame, "Frame", nil, ctl)
-		if not ok or type(deco) ~= "table" or not pcall(deco.Hide, deco) then return end
-		c.deco = deco
-	end
+	c.deco = c.deco or newDeco(ctl)
+	if not c.deco then return end
 	local deco = c.deco
 	local placed = pcall(function()
 		local from = def.span and HB.ReadField(ctl, def.span[1], "table")
@@ -457,8 +459,6 @@ local function paintControl(own, ctl, kind)
 	c.on = true
 end
 
--- Reads everything again (the game may have replaced its art or made the window secret
--- since), then skins; on any refusal the window keeps the game's look.
 -- the spec's art fields in order: how each entry is found, and whether a miss refuses the
 -- window (art and globalart) or is passed over
 local function global(_, name) return HB.ReadField(_G, name, "table") end
@@ -471,6 +471,8 @@ local ART_FIELDS = {
 	{ "unnamed", hosted }, { "shadowed", hosted },
 }
 
+-- Reads everything again (the game may have replaced its art or made the window secret
+-- since), then skins; on any refusal the window keeps the game's look.
 local function paint(frame, own)
 	local spec = own.spec
 	if type(spec.art) ~= "table" then return false end
@@ -491,11 +493,8 @@ local function paint(frame, own)
 		if not pcall(frame.HookScript, frame, "OnShow", onShow) then return false end
 		own.hooked = true
 	end
-	if not own.deco then
-		local ok, deco = pcall(CreateFrame, "Frame", nil, frame)
-		if not ok or type(deco) ~= "table" or not pcall(deco.Hide, deco) then return false end
-		own.deco = deco
-	end
+	own.deco = own.deco or newDeco(frame)
+	if not own.deco then return false end
 	local deco = own.deco
 	local placed = pcall(function()
 		deco:SetAllPoints(frame)

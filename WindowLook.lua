@@ -11,15 +11,24 @@ local PANEL_ART = { "NineSlice", "Bg", "TopTileStreaks" }
 local KEEP_BG = { "NineSlice", "TopTileStreaks" }   -- the window's Bg is a parchment its text sits on
 local INSET = { "Inset.NineSlice", "Inset.Bg" }
 local TITLE = "TitleContainer.TitleText"
+-- BasicFrameTemplate's pieces, and TranslucentFrameTemplate's
+local BASIC_ART = { "Bg", "TitleBg", "TopTileStreaks", "TopLeftCorner", "TopRightCorner", "TopBorder", "BotLeftCorner",
+	"BotRightCorner", "BottomBorder", "LeftBorder", "RightBorder" }
+local TRANSLUCENT_ART = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
+	"TopBorder", "BottomBorder", "LeftBorder", "RightBorder" }
 
 -- a base spec with what more is given laid over it
 local function with(spec, more)
 	for k, v in pairs(more or {}) do spec[k] = v end
 	return spec
 end
--- a window spec: the panel art, its inset and title, its close button, and what more is given
+-- a window spec without an inset: the panel art, its title and close button, and what more is given
+local function plain(more, art)
+	return with({ art = art or PANEL_ART, title = TITLE, close = "CloseButton" }, more)
+end
+-- the same with its inset
 local function panel(more, art)
-	return with({ art = art or PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton" }, more)
+	return plain(with({ extra = INSET }, more), art)
 end
 -- a dialog spec (DialogBorderDarkTemplate or the game menu's border, DialogHeaderTemplate): its
 -- border faded whole, its header's metal, the header text as its title, and what more is given
@@ -37,7 +46,7 @@ local GOSSIP = panel({ buttons = { "GreetingPanel.GoodbyeButton" }, scrollbars =
 -- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate)
 local QUEST_POPUP = panel({ buttons = { "AbandonButton", "TrackButton", "ShareButton" },
 	scrollbars = { "ScrollFrame.ScrollBar" } }, KEEP_BG)
-local LEGACY = { art = PANEL_ART, title = TITLE, close = "CloseButton" }
+local LEGACY = plain()
 
 -- blizzard: window-look
 local TRADE = {
@@ -54,21 +63,19 @@ local TRADE = {
 	TabardFrame = panel({ buttons = { "TabardFrameAcceptButton", "TabardFrameCancelButton" } }),
 	ItemTextFrame = panel({ scrollbars = { "ItemTextScrollFrame.ScrollBar" } }),
 	-- no inset: the bank panel's own edge, and the tiled backdrop under it
-	BankFrame = { art = PANEL_ART, extra = { "Background", "BankPanel.NineSlice" }, title = TITLE, close = "CloseButton",
-		buttons = { "BankFramePurchaseButton", "BankPanel.MoneyFrame.WithdrawButton", "BankPanel.MoneyFrame.DepositButton" } },
-	PetStableFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton", buttons = { "purchaseButton" } },
+	BankFrame = plain({ extra = { "Background", "BankPanel.NineSlice" },
+		buttons = { "BankFramePurchaseButton", "BankPanel.MoneyFrame.WithdrawButton", "BankPanel.MoneyFrame.DepositButton" } }),
+	PetStableFrame = plain({ buttons = { "purchaseButton" } }),
 	-- the flight master's window (BasicFrameTemplateWithInset): its InsetBg is the route map
 	-- (SetTaxiMap draws on it), so it stays with the nodes and lines
-	TaxiFrame = { art = { "Bg", "TitleBg", "TopTileStreaks", "TopLeftCorner", "TopRightCorner", "TopBorder", "BotLeftCorner",
-		"BotRightCorner", "BottomBorder", "LeftBorder", "RightBorder" },
+	TaxiFrame = { art = BASIC_ART,
 		extra = { "InsetBorderTopLeft", "InsetBorderTopRight", "InsetBorderBottomLeft", "InsetBorderBottomRight",
 			"InsetBorderTop", "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight" },
 		title = "TitleText", close = "CloseButton" },
 	-- the guild bank (BasicFrameTemplate under its own vault art, whose edges have only global
 	-- names); the slot backdrops, the black fill behind them, the guild's emblem and portrait,
 	-- the bank tab icons, the money frame's thin edge and the icon popup stay
-	GuildBankFrame = { art = { "Bg", "TitleBg", "TopTileStreaks", "TopLeftCorner", "TopRightCorner", "TopBorder", "BotLeftCorner",
-		"BotRightCorner", "BottomBorder", "LeftBorder", "RightBorder" },
+	GuildBankFrame = { art = BASIC_ART,
 		globalextra = { "GuildBankFrameBottomLeftOuter", "GuildBankFrameBottomLeftInner", "GuildBankFrameBottomRightOuter", "GuildBankFrameBottomRightInner",
 			"GuildBankFrameTopRightOuter", "GuildBankFrameTopRightInner", "GuildBankFrameTopLeftOuter", "GuildBankFrameTopLeftInner",
 			"GuildBankFrameLeftOuter", "GuildBankFrameLeftInner", "GuildBankFrameRightOuter", "GuildBankFrameRightInner",
@@ -112,7 +119,7 @@ local SOCIAL = {
 	-- Forever's friends window: its tabs' lists, the broadcast and block-list buttons, its
 	-- drop-downs and its side tabs (from a pool, made again when its tabs change); the
 	-- battle.net bar's art keeps the game's look
-	SocialUIFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton",
+	SocialUIFrame = plain({
 		dropdowns = { "BattleNetBar.ControlsContainer.OnlineStatusDropdown", "FriendsList.FilterBar.SearchFilterDropdown",
 			"RecentAlliesList.FilterBar.SearchFilterDropdown", "QuickJoinFrame.FilterBar.SearchFilterDropdown",
 			"FriendRequestsList.FilterBar.SearchFilterDropdown" },
@@ -123,7 +130,7 @@ local SOCIAL = {
 			"FriendRequestsList.ActionButton", "BattleNetBroadcastFrame.UpdateButton", "BattleNetBroadcastFrame.CancelButton",
 			"IgnoreListFrame.BlockButton", "IgnoreListFrame.UnblockButton" },
 		scrollbars = { "FriendsList.ScrollBar", "RecentAlliesList.ScrollBar", "QuickJoinFrame.ScrollBar",
-			"FriendRequestsList.ScrollBar", "IgnoreListFrame.ScrollBar" } },
+			"FriendRequestsList.ScrollBar", "IgnoreListFrame.ScrollBar" } }),
 	-- its club finder and tabard art keep the game's look
 	CommunitiesFrame = panel({ dropdowns = { "StreamDropdown", "CommunitiesListDropdown", "GuildMemberListDropdown" },
 		righttabs = { "ChatTab", "RosterTab", "GuildBenefitsTab", "GuildInfoTab", "GuildPreferredPlaySettingsTab" },
@@ -148,14 +155,12 @@ local SOCIAL = {
 		scrollbars = { "ScrollBar" } }),
 	-- the guild log (TranslucentFrameTemplate): its title and Close button have only global names
 	-- (the X shares that name and loses it, so it keeps the game's look); the log's black box stays
-	CommunitiesGuildLogFrame = { art = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
-		"TopBorder", "BottomBorder", "LeftBorder", "RightBorder" },
+	CommunitiesGuildLogFrame = { art = TRANSLUCENT_ART,
 		title = "CommunitiesGuildLogFrameTitle", buttons = { "CommunitiesGuildLogFrameCloseButton" },
 		scrollbars = { "Container.ScrollFrame.ScrollBar" } },
 	-- guild control (TranslucentFrameTemplate): its top strip and divider have only global names;
 	-- the rank rows' square buttons, check boxes, permission boxes and the bank tab inset stay
-	GuildControlUI = { art = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
-		"TopBorder", "BottomBorder", "LeftBorder", "RightBorder" },
+	GuildControlUI = { art = TRANSLUCENT_ART,
 		globalextra = { "GuildControlUITopBg", "GuildControlUIHbar" }, title = "GuildControlUITitle", close = "CloseButton",
 		dropdowns = { "dropdown", "bankTabFrame.dropdown", "rankPermFrame.dropdown", "discordFrame.serverDropdown",
 			"discordFrame.channelDropdown" },
@@ -222,7 +227,7 @@ local SYSTEM = {
 	-- item cards stay
 	LootFrame = { art = { "NineSlice", "Bg" }, title = TITLE, close = "ClosePanelButton", scrollbars = { "ScrollBar" } },
 	-- the help window: no inset; its browser stays
-	HelpFrame = { art = PANEL_ART, title = TITLE, close = "CloseButton" },
+	HelpFrame = plain(),
 	-- the settings (key bindings too): its title sits on the edge frame, so the edge's pieces are
 	-- faded one by one; the inner divider and the category and setting rows stay
 	SettingsPanel = { art = { "NineSlice.TopLeftCorner", "NineSlice.TopRightCorner", "NineSlice.BottomLeftCorner", "NineSlice.BottomRightCorner",
