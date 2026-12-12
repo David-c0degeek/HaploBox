@@ -55,7 +55,7 @@ Paths are relative to D:/repos/HaploBox-refs/clones/wow-ui-source-forever/Interf
 | NPC | Bank | - | Done | HaploBox Bags replaces it; the BankFrame global stays (ContainerFrame.lua reads it) |
 | Social | Guild bank | M | Replace | No secure parts; pairs with Bags' item buttons. Deposit by bag right-click goes through ContainerFrame.lua, which reads `GuildBankFrame` |
 | Social | Guild log, guild benefits | S | Replace with a guild view | Read-only |
-| Social | Friends + Quick Join | L | Replace later | The server picks FriendsFrame or SocialUIFrame at run time (`C_SocialUI.IsSystemEnabled`): both entry points. Add friend, B.net status and search are restricted |
+| Social | Friends + Quick Join | L | Replace later | The server picks FriendsFrame or SocialUIFrame at run time (`C_SocialUI.IsSystemEnabled`). The owner's client takes the SocialUI path (D004): 09 replaces that path and leaves the FriendsFrame path, with its skin, for when the game selects it. Add friend, B.net status and search are restricted |
 | Social | Calendar | L | Replace later | Month view and replies first; AddEvent and UpdateEvent restricted |
 | Social | Channels | M | Replace later (text only) | Voice stays with the game |
 | Social | Communities / guild window | XL | Keep skinned | About 25 game files call into it; secure add and create dialogs |

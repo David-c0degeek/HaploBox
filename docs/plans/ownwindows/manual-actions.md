@@ -2,8 +2,8 @@
 
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
-| 00.9 | product-owner | Confirm the window order (plan §3: 01 clock and add-on list, 02 character information tabs, 03 spellbook, 04 gear, inspect and socketing, 05 mounts, pets and toys, 06 talents, 07 trainer, NPC dialog, merchant and loot, 08 macros, books, dressing room and game menu, 09 social, 10 the rest) and the keep-skinned list (plan D002), or say what to move. | 00 | OPEN | |
-| 00.10 | product-owner | In game: `/dump C_SocialUI.IsSystemEnabled()`; paste the answer. | 00 | OPEN | |
+| 00.9 | product-owner | Confirm the window order (plan §3: 01 clock and add-on list, 02 character information tabs, 03 spellbook, 04 gear, inspect and socketing, 05 mounts, pets and toys, 06 talents, 07 trainer, NPC dialog, merchant and loot, 08 macros, books, dressing room and game menu, 09 social, 10 the rest) and the keep-skinned list (plan D002), or say what to move. | 00 | DONE 2026-12-12: owner "yes" (order and keep-skinned list as proposed) | |
+| 00.10 | product-owner | In game: `/dump C_SocialUI.IsSystemEnabled()`; paste the answer. | 00 | DONE 2026-12-12: true (SocialUIFrame) | |
 | 01.2 | product-owner | In game, after the probe ships on the branch: `/console taintLog 1`, `/reload`, then run the probe command: out of combat and in combat (a training dummy) for the clock, the add-on list and the character window; at an NPC with gossip, a quest giver and a vendor for the other kinds. Paste its output and World of Warcraft/_forever_/Logs/taint.log. | 01 | OPEN | |
 | 01.7 | product-owner | In game: the clock and the add-on list open as ours from every entry point (key, button, game menu, minimap clock); the game's window never shows; a game panel opened next sits where it should; Esc closes ours in one press; they work in combat; no new taint. | 01 | OPEN | |
 | 02.6 | product-owner | In game: C and the micro button open our character window on every tab, with the square HaploBox portrait; each tab matches the game's data (compare through the game window button); watching a faction moves the XP bar; combat works; no taint. | 02 | OPEN | |

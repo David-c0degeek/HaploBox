@@ -5,7 +5,7 @@ Own windows for the guild bank, a guild view (roster read-only, news, log, benef
 
 ## Integration analysis
 - **Guild bank:** uses the item slot kit (04.2) and Bags' item rules. ContainerFrame.lua reads GuildBankFrame for deposits by right-click.
-- **Friends:** the server picks FriendsFrame or SocialUIFrame (00.10).
+- **Friends:** on the owner's client the game takes the SocialUI path (00.10, D004); 09 replaces that path. When the game selects the original FriendsFrame, it and its existing skin stay available.
 - **Restricted calls:** add friend, B.net status, Who, AddEvent and UpdateEvent run only from our own button's OnClick.
 - **Keep skinned:** the communities window stays skinned (D002); our guild view sits beside it.
 - **Risks:** PM-1, PM-3, PM-4.

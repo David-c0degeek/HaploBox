@@ -137,7 +137,7 @@ Rollback: every own window has its own switch. Switching it off gives the game's
 
 ## 3. Subject file index
 
-Proposed order, to be confirmed by the owner (manual-actions.md 00.9). Spellbook and character come early because the owner named them after the Window look check.
+Order confirmed by the owner (manual-actions.md 00.9, 2026-12-12). Spellbook and character come early because the owner named them after the Window look check.
 
 | # | File | Subject | Depends on |
 |---|---|---|---|
@@ -162,7 +162,8 @@ Proposed order, to be confirmed by the owner (manual-actions.md 00.9). Spellbook
 | ID | Date | Title | Decision | Rationale | Refs |
 |---|---|---|---|---|---|
 | D001 | 2026-12-12 | Own windows replace skins | Every game window is replaced by HaploBox's own window in the end; the game's art may go; a window keeps its Window look skin until its own window ships, and the skin goes in the same change, by the retirement rule (§6.29) | Owner: "I want to go full in HaploBox. all in. Parchment / Talent tree pictures can go. we might add our own art later." | roadmap P030 |
-| D002 | 2026-12-12 | Keep skinned (proposed, owner confirms in 00.9) | Stay skinned or untouched for this plan: click bindings, transmogrify, tabard, petition, guild registrar, communities, the raid tab, the group finder and Who, guild control, the world map, settings, help, professions and customer orders, the legacy system, achievements, the auction house | Research §1: restricted or secure core actions, a public API every addon uses (settings), widgets addons cannot build (help), a map ecosystem (world map), TSM owns the auction house; on Forever the achievement window opens Legacy Challenges | research §1 |
+| D002 | 2026-12-12 | Keep skinned (owner confirmed 00.9) | Stay skinned or untouched for this plan: click bindings, transmogrify, tabard, petition, guild registrar, communities, the raid tab, the group finder and Who, guild control, the world map, settings, help, professions and customer orders, the legacy system, achievements, the auction house | Research §1: restricted or secure core actions, a public API every addon uses (settings), widgets addons cannot build (help), a map ecosystem (world map), TSM owns the auction house; on Forever the achievement window opens Legacy Challenges | research §1 |
+| D004 | 2026-12-12 | Friends window | On the owner's client the game takes the SocialUI path (`C_SocialUI.IsSystemEnabled()` true); subject 09 replaces that path. When the game selects the original FriendsFrame instead (SocialUI disabled or SocialUIFrame missing: SocialUIControl.lua:9, Camelot/FriendsFrame.lua:1264), FriendsFrame and its Window look skin stay as they are | Owner's in-game check 00.10 | manual-actions.md 00.10 |
 | D003 | 2026-12-12 | Takeover proven first | No window is built on an opening kind (Toggle function, game event, interaction manager) until the in-game probe (01.2) has picked a takeover method for that kind. A kind with no safe method keeps its windows as the game's (skinned) until a later decision | PM-1, PM-2 | pre-mortem.md |
 
 ---
@@ -171,7 +172,7 @@ Proposed order, to be confirmed by the owner (manual-actions.md 00.9). Spellbook
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/ownwindows/00-tooling-research-and-readiness.md` | IN PROGRESS | agent: 9 (8 done; 00.8 waits for 00.9); product-owner: 2 | yes |
+| [x] | 00 | `docs/plans/ownwindows/00-tooling-research-and-readiness.md` | DONE | agent: 9; product-owner: 2 | yes |
 | [ ] | 01 | `docs/plans/ownwindows/01-own-window-part.md` | TODO | agent: 5; product-owner: 2 | yes |
 | [ ] | 02 | `docs/plans/ownwindows/02-character-info.md` | TODO | agent: 5; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/ownwindows/03-spellbook.md` | TODO | agent: 5; product-owner: 1 | yes |
