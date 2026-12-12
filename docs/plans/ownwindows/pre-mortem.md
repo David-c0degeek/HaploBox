@@ -39,6 +39,10 @@ PROCEED WITH GUARDRAILS. The approach is sound, but the takeover (PM-1) and comb
 
 | ID | Outcome | Observed impact | Actual detection | Mitigation effectiveness | Severity calibration | Notes |
 |---|---|---|---|---|---|---|
+| PM-2 (subject 03) | Inconclusive | None yet: the harness (protected-frame stubs, combat lockdown) passes; nothing has run in the client | Before merge for the cases the stubs model (Codex found the deferred onShow and the hidden layer's sync) | Layer of its own, combat decision D011, key buttons: effective in the harness | High holds: a wrong guess only shows in the client | Horizon is the owner's 03.6 check |
+| PM-3 (subject 03) | Prevented Prediction | Training, Spell Macros and click binding were moved to our book and kept on the game's; review caught two quiet leaks (parts that were switched off attached to our book; binding mode surviving the book being switched off) | Before merge (Codex review of 03.4) | Effective: the per-feature tests on both books caught what the design missed | High holds: both leaks would have been silent | The owner's 03.6 check names each feature |
+| PM-4 (subject 03) | Inconclusive | A parity list from Forever's Camelot book; game-window-only items named in the README | Not yet | Parity list done; the game-window button covers the rest | Medium holds | 03.6 |
+| PM-5 (subject 03) | Prevented Prediction | The spellbook's Window look entries, contract names and pins went in 03.5, in the same subject | Before merge | Effective | Medium holds | |
 
 ## Misses
 
