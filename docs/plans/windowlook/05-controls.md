@@ -8,7 +8,7 @@ Seeds (research §2.4): tabs follow selection through hooksecurefunc on the wind
 
 ## Boxes
 - [x] **05.1** (agent) Tab and button primitives with tests and contracts.
-- [ ] **05.2** (agent) Scroll bar, drop-down, portrait and unnamed-region primitives with tests and contracts.
+- [x] **05.2** (agent) Scroll bar, drop-down and unnamed-region primitives with tests and contracts; the portrait moved to the Own windows plan (D005).
 - [x] **05.3** (agent) The windows of subjects 02-04 use them; README and code-rules updated.
 - [ ] **05.4** (product-owner) In game: tabs switch and show the selected one, buttons press, scroll bars and drop-downs work, in and out of combat; no new blocked action or taint compared with the same attempt unskinned (a refusal the game gives anyway is expected).
 
@@ -28,3 +28,4 @@ One line per slice: date, slice number (per subject, from 1), box IDs, what ship
 - 2026-12-11, 7, 05.2 (part): the unnamed-region primitive lands as spec.unnamed (WindowSkin: the one unnamed texture in a layer of a frame, optional, nothing chosen when unclear), first used by the character window (subject 04 slice 4). Scroll bars and drop-downs were done earlier; the portrait part stays open.
 - 2026-12-12, 8, 05.3 ticked: the windows of subjects 02-04 (and 06) list their controls through these kinds; README and code-rules describe each kind. 05.2 stays open on the portrait only (manual-actions 05.2: the owner's choice of style).
 - 2026-12-12, 9, hindsight sweep: the touched-files sweep of WindowSkin.lua and WindowLook.lua (shared by every window look subject) done and its findings fixed (see the checkpoint); no behaviour change.
+- 2026-12-12, 9, 05.2 ticked: the owner chose a square portrait in the HaploBox style, which moves to the Own windows plan with the windows it applies to (D005, roadmap P030); no portrait primitive is added to the skins.
