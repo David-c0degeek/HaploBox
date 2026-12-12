@@ -1,0 +1,35 @@
+# 03 - Spellbook
+
+## Goal
+HaploBox's own spellbook:
+- spell, pet and general pages, with flyouts;
+- drag a spell to a bar;
+- cast from the book;
+- the HaploBox pages and modes that live on the game's book today.
+
+## Integration analysis
+- **Secure buttons:** Cast.lua, Lead.lua and Supplies.lua already make secure buttons out of combat. The secure layer kit (03.1) follows their pattern and is shared with toys (05) and gear use (04).
+- **HaploBox parts on the game's book:**
+  - SpellbookPages.lua: tabs and pages, used by TrainingTab.lua and SpellMacros.lua.
+  - ClickBind.lua: binding mode, drawn over the book.
+  - WindowLook.lua: the spells group.
+  Each moves to our book (03.4). With our book switched off, they stay on the game's.
+- **Combat:** PlayerSpellsFrame is protected (Window look probe). A secure button makes its parent protected. The combat behaviour is decided in 03.2 (PM-2).
+- **The game's spells window also holds talents:** until subject 06, the talents tab opens the game's window.
+- **Risks:** PM-2, PM-3, PM-4.
+
+## Boxes
+- [ ] **03.1** (agent) Secure action layer kit: secure buttons (type spell, item or toy) on a layer of their own, never children of a window we show in combat, set up and moved only out of combat, and kept over their rows when the window moves or scrolls out of combat; tests with combat lockdown (PM-2).
+- [ ] **03.2** (agent) Spellbook window: spell, pet and general pages; flyouts; ranks; drag (`PickupSpellBookItem`); cast from the book out of combat; tooltips; search. A decision records what combat does (view only, or casting as set before combat). For each window: a parity list from the game's source (every feature in its research row) first, each item built or named "game window only" in the README (PM-4); its own switch, off in code; its Window look spec, or its page entries in a shared spec, retired by plan §6.29 in the same change, with their contract paths and tests (PM-5); every game name it reads pinned in contracts.json.
+- [ ] **03.3** (agent) Talents entry: until subject 06, the talents tab and the talent key open the game's window, which keeps its Window look skin.
+- [ ] **03.4** (agent) HaploBox parts on our book: SpellbookPages (Training, Spell Macros), ClickBind's binding mode; tests for each on our book and, with our book off, on the game's (PM-3).
+- [ ] **03.5** (agent) Window look: the PlayerSpellsFrame spec loses its SpellBookFrame entries with their contract paths and tests; its shell and talent entries stay until 06 (plan §6.29).
+- [ ] **03.6** (product-owner) In game: P and the micro button open ours. Casting, dragging, flyouts and pet spells work. Training and Spell Macros pages and click binding mode work. Combat behaves as the decision says, with no blocked action. No taint (manual-actions.md 03.6).
+
+## Hindsight checkpoint
+- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix), with the PM-* calibration for this subject
+- [ ] Verdict is `CLOSE`
+
+## Progress log
+- 2026-12-12, 0: subject drafted.
