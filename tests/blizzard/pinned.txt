@@ -27596,6 +27596,17 @@ SecondsFormatterMixin = {}
 	</ns0:Frame>
 
 
+=== SecureHandlerClickTemplate ===
+-- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlerTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecureHandlerClickTemplate" inherits="SecureHandlerBaseTemplate" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnClick>
+				SecureHandler_OnClick(self, "_onclick", button, down);
+			</ns0:OnClick>
+		</ns0:Scripts>
+	</ns0:Button>
+
+
 === SecureHandlerSetFrameRef ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua
 function SecureHandlerSetFrameRef(frame, label, refFrame)

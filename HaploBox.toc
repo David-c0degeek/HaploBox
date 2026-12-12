@@ -20,6 +20,7 @@ OwnAddons.lua
 OwnCharacter.lua
 Widgets.lua
 Unlock.lua
+SecureLayer.lua
 UnitKit.lua
 Whispers.lua
 Alerts.lua

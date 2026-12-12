@@ -39,8 +39,13 @@ end
 
 -- A window kept at a saved top-left corner: w.posKey names the HB.layout key holding
 -- { left, top } in UIParent units, w.defaultPoint = { point, x, y } on UIParent while
--- none is saved. PlaceWindow puts it there (also after a profile change).
+-- none is saved. PlaceWindow puts it there (also after a profile change). A window under
+-- a secure layer (w.combatFrozen) does not move in combat: its place waits for the end.
 function U.PlaceWindow(w)
+	if w.combatFrozen and InCombatLockdown() then
+		w.placePending = true
+		return
+	end
 	-- a drag in progress ends without saving (a layout change while held)
 	if w.dragLayout then
 		w.dragLayout = nil
@@ -80,26 +85,19 @@ end
 
 -- Drag frame by handle (the frame itself, or its title) outside unlock mode too; the drop
 -- goes to unlock element id's place(left, top, "drop"), so it is saved as an unlock move
--- saves it. A layout change or a hide while held drops the move without saving.
+-- saves it. A layout change or a hide while held drops the move without saving. A window
+-- under a secure layer (frame.combatFrozen) does not start a drag in combat.
 function U.DragBy(handle, frame, id)
 	frame:SetMovable(true)
+	frame.dragId = id
 	handle:RegisterForDrag("LeftButton")
 	handle:SetScript("OnDragStart", function()
 		if active then return end   -- unlock mode moves it with its mover
+		if frame.combatFrozen and InCombatLockdown() then return end
 		frame.dragLayout = HB.layout
 		frame:StartMoving()
 	end)
-	handle:SetScript("OnDragStop", function()
-		if not frame.dragLayout then return end   -- ended by a layout change or a hide
-		frame:StopMovingOrSizing()
-		local same = frame.dragLayout == HB.layout
-		frame.dragLayout = nil
-		local el = elements[id]
-		local l, b, _, h = U.RectOf(frame)
-		-- back to its saved place first: place() measures a unit's move from there
-		el.apply()
-		if same and l then el.place(l, b + h, "drop") end
-	end)
+	handle:SetScript("OnDragStop", function() U.EndDrag(frame) end)
 	frame:HookScript("OnHide", function()
 		if frame.dragLayout then
 			frame.dragLayout = nil
@@ -128,6 +126,11 @@ function U.Window(name, opts)
 	w.close:SetPoint("TOPRIGHT", -4, -4)
 	w.close:SetScript("OnClick", function() w:Hide() end)
 	w:SetScript("OnShow", function(self)
+		-- under a secure layer in combat its place and its contents wait for the end
+		if self.combatFrozen and InCombatLockdown() then
+			self.showPending = true
+			return
+		end
 		U.PlaceWindow(self)
 		if opts.onShow then opts.onShow(self) end
 	end)
@@ -135,6 +138,20 @@ function U.Window(name, opts)
 	U.Register(opts.id, U.CornerElement(opts.label or opts.title, w.posKey, function() return w end))
 	U.DragBy(w, w, opts.id)
 	return w
+end
+
+-- A drag of DragBy's frame ends as a drop (its own end, or combat about to start); nothing
+-- when none is held (ended by a layout change or a hide).
+function U.EndDrag(frame)
+	if not frame.dragLayout then return end
+	frame:StopMovingOrSizing()
+	local same = frame.dragLayout == HB.layout
+	frame.dragLayout = nil
+	local el = elements[frame.dragId]
+	local l, b, _, h = U.RectOf(frame)
+	-- back to its saved place first: place() measures a unit's move from there
+	el.apply()
+	if same and l then el.place(l, b + h, "drop") end
 end
 
 function U.IsActive() return active end

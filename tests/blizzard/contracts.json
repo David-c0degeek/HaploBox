@@ -1005,7 +1005,7 @@
    ]
   },
   "secure-templates": {
-   "why": "Secure buttons and headers (team and unit frames, bars, assist and cast buttons, decurse and supplies) are built on the game's secure templates; their attributes and snippets are the contract.",
+   "why": "Secure buttons and headers (team and unit frames, bars, assist and cast buttons, decurse and supplies, and the secure layer of our own windows with its close and toggle click handlers) are built on the game's secure templates; their attributes and snippets are the contract.",
    "symbols": [
     "SecureUnitButtonTemplate",
     "SecureGroupHeaderTemplate",
@@ -1013,7 +1013,8 @@
     "SecureHandlerStateTemplate",
     "SecureActionButtonTemplate",
     "SecureHandlerBaseTemplate",
-    "SecureHandlerAttributeTemplate"
+    "SecureHandlerAttributeTemplate",
+    "SecureHandlerClickTemplate"
    ]
   },
   "action-button-templates": {

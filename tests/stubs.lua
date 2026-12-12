@@ -412,6 +412,8 @@ function sentMatching(pattern, channel)
 	return out
 end
 
+-- each frame's children (SetParent), kept off the frames themselves
+frameKids = setmetatable({}, { __mode = "k" })
 -- frames: every method exists; a few keep state the tests read back
 local frameMethods = {
 	GetFrameLevel = function() return 1 end,
@@ -623,7 +625,16 @@ local frameMethods = {
 	IsEnabled = function(self) return not self.disabled end,
 	GetName = function(self) return self.frameName end,
 	GetParent = function(self) return self.parentFrame end,
-	SetParent = function(self, p) self.parentFrame = p end,
+	SetParent = function(self, p)
+		local old = self.parentFrame
+		if old and frameKids[old] then frameKids[old][self] = nil end
+		self.parentFrame = p
+		if type(p) == "table" then
+			frameKids[p] = frameKids[p] or setmetatable({}, { __mode = "k" })
+			frameKids[p][self] = true
+			if self.protected or self.protectedTree then protectUp(self) end
+		end
+	end,
 	UnregisterAllEvents = function(self) self.events = {} self.allEventsOff = true end,
 	SetTexCoord = function(self, ...) self.texCoord = { ... } end,
 }
@@ -812,7 +823,15 @@ function petButtonState(self)
 end
 function runSnippet(frame, code, ...)
 	local fn = assert(loadstring(code))
-	return fn(frame, ...)
+	local was = W.secureRun
+	W.secureRun = true   -- restricted code may change protected frames in combat
+	local r = { fn(frame, ...) }
+	W.secureRun = was
+	return unpack(r)
+end
+-- a click on a SecureHandlerClickTemplate button: its _onclick snippet
+function secureClick(b, button)
+	runSnippet(b, "local self, button, down = ...\n" .. b.attrs._onclick, button or "LeftButton", false)
 end
 -- the restricted environment's string functions
 strlen, strfind, gsub = strlen or string.len, strfind or string.find, gsub or string.gsub
@@ -962,12 +981,15 @@ end
 local stateFrames = {}
 local function resolve(f, id, cond)
 	local s = evalDriver(cond)
+	local was = W.secureRun
+	W.secureRun = true   -- the client's own state driver
 	if id == "visibility" then
 		if s == "show" then f:Show() elseif s == "hide" then f:Hide() end
 	elseif s then
 		if s == "nil" then s = nil else s = tonumber(s) or s end
 		if (f.attrs or {})["state-" .. id] ~= s then f:SetAttribute("state-" .. id, s) end
 	end
+	W.secureRun = was
 end
 function evalStates()
 	for _, f in ipairs(stateFrames) do
@@ -1000,7 +1022,12 @@ function CreateFrame(kind, name, parent, template)
 		return h
 	end
 	local f = newFrame(name)
-	f.frameName, f.parentFrame, f.objectType = name, parent, kind
+	f.frameName, f.objectType = name, kind
+	f:SetParent(parent)
+	if template and template:find("Secure") then
+		f.protected = true
+		protectUp(f)
+	end
 	if template and (template:find("ActionButtonTemplate") or template == "StanceButtonTemplate") then
 		-- the template's children (ActionButtonTemplate.xml)
 		f.icon, f.Count, f.HotKey, f.cooldown, f.Name = newFrame(), newFrame(), newFrame(), newFrame(), newFrame()
@@ -1441,3 +1468,23 @@ function GetLFGRoles() return false end
 function CompleteLFGRoleCheck() end
 SlashCmdList = {}
 ERR_CHAT_PLAYER_NOT_FOUND_S = "No player named '%s' is currently playing."
+
+-- Protected frames (made from a secure template) and their parents up to UIParent: in
+-- combat only restricted code may show, hide, move or change them.
+function protectUp(f)
+	local p = f.parentFrame
+	while type(p) == "table" and p ~= UIParent do
+		p.protectedTree = true
+		p = p.parentFrame
+	end
+end
+for _, m in ipairs({ "Show", "Hide", "SetShown", "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize",
+	"SetParent", "SetAttribute", "SetFrameLevel" }) do
+	local base = frameMethods[m] or function() end
+	frameMethods[m] = function(self, ...)
+		if W.combat and not W.secureRun and (self.protected or self.protectedTree) then
+			error(m .. " on a protected frame in combat", 2)
+		end
+		return base(self, ...)
+	end
+end

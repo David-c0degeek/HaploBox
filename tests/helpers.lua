@@ -151,9 +151,13 @@ function liveShowHide()
 	local meta = getmetatable(UIParent)
 	local base = meta.__index
 	local show, hide = base(UIParent, "Show"), base(UIParent, "Hide")
+	-- a frame's shown children become visible or hidden with it
 	local function run(self, k)
 		if self.scripts and self.scripts[k] then self.scripts[k](self) end
 		for _, fn in ipairs((self.hooks or {})[k] or {}) do fn(self) end
+		for kid in pairs(frameKids[self] or {}) do
+			if rawget(kid, "shown") ~= false then run(kid, k) end
+		end
 	end
 	local live = {
 		Show = function(self) local was = self.shown ~= false show(self) if not was then run(self, "OnShow") end end,

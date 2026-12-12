@@ -4805,6 +4805,12 @@
    ],
    "hash": "a3c43210c68e"
   },
+  "SecureHandlerClickTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlerTemplates.xml"
+   ],
+   "hash": "9b95ae5f5c30"
+  },
   "SecureHandlerSetFrameRef": {
    "files": [
     "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua"
