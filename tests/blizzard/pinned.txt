@@ -3819,6 +3819,14 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="type",Nilable=false,Type="AddOnRestrictionType"}},Documentation={1="Returns the current state of an addon restriction type."},Name="GetAddOnRestrictionState",Returns={1={Name="state",Nilable=false,Type="AddOnRestrictionState"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd ===
 {Name="GetTimeUntilCurrentPVPSeasonEnd",Returns={1={Name="timeInSeconds",Nilable=false,Type="number"}},Type="Function"}
+=== C_Secrets.ShouldUnitHealthMaxBeSecret ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Documentation={1="Returns true if queries for maximum unit health will produce secret values."},Name="ShouldUnitHealthMaxBeSecret",Returns={1={Name="isUnitHealthMaxSecret",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Secrets.ShouldUnitIdentityBeSecret ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Documentation={1="Returns true if queries for unit identity (such as name or GUID) will produce secret values."},Name="ShouldUnitIdentityBeSecret",Returns={1={Name="isUnitIdentitySecret",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Secrets.ShouldUnitPowerMaxBeSecret ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="powerType",Nilable=true,Type="PowerType"}},Documentation={1="Returns true if queries for maximum unit power will produce secret values."},Name="ShouldUnitPowerMaxBeSecret",Returns={1={Name="isUnitPowerMaxSecret",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Secrets.ShouldUnitStatsBeSecret ===
+{Documentation={1="Returns true if queries for unit statistics will produce secret values."},Name="ShouldUnitStatsBeSecret",Returns={1={Name="hasSecretStats",Nilable=false,Type="bool"}},Type="Function"}
 === C_SkillInfo.CollapseSkillHeader ===
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="CollapseSkillHeader",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SkillInfo.ExpandSkillHeader ===
@@ -9149,6 +9157,8 @@ end
 {Fields={1={EnumValue=0,Name="None",Type="ClickBindingType"},2={EnumValue=1,Name="Spell",Type="ClickBindingType"},3={EnumValue=2,Name="Macro",Type="ClickBindingType"},4={EnumValue=3,Name="Interaction",Type="ClickBindingType"},5={EnumValue=4,Name="PetAction",Type="ClickBindingType"}},MaxValue=4,MinValue=0,Name="ClickBindingType",NumValues=5,Type="Enumeration"}
 === Enum.CustomAuraButtonDispelTypeTextureStyle ===
 {Fields={1={Documentation={1="Uses a built-in border based on the aura's dispel type."},EnumValue=0,Name="Border",Type="CustomAuraButtonDispelTypeTextureStyle"},2={Documentation={1="Uses a built-in border with a corner icon based on the aura's dispel type."},EnumValue=1,Name="BorderWithIcon",Type="CustomAuraButtonDispelTypeTextureStyle"},3={Documentation={1="Uses a built-in icon based on the aura's dispel type."},EnumValue=2,Name="Icon",Type="CustomAuraButtonDispelTypeTextureStyle"},4={Documentation={1="Preserves the texture's existing asset."},EnumValue=3,Name="PreserveAsset",Type="CustomAuraButtonDispelTypeTextureStyle"},5={Documentation={1="Uses a custom texture asset selected from the configured dispel type asset map."},EnumValue=4,Name="CustomAsset",Type="CustomAuraButtonDispelTypeTextureStyle"}},MaxValue=4,MinValue=0,Name="CustomAuraButtonDispelTypeTextureStyle",NumValues=5,Type="Enumeration"}
+=== Enum.Damageclass ===
+{Fields={1={EnumValue=0,Name="Physical",Type="Damageclass"},10={EnumValue=0,Name="MaskNone",Type="Damageclass"},11={EnumValue=1,Name="MaskPhysical",Type="Damageclass"},12={EnumValue=2,Name="MaskHoly",Type="Damageclass"},13={EnumValue=4,Name="MaskFire",Type="Damageclass"},14={EnumValue=8,Name="MaskNature",Type="Damageclass"},15={EnumValue=16,Name="MaskFrost",Type="Damageclass"},16={EnumValue=32,Name="MaskShadow",Type="Damageclass"},17={EnumValue=64,Name="MaskArcane",Type="Damageclass"},18={EnumValue=1,Name="AllPhysical",Type="Damageclass"},19={EnumValue=126,Name="AllMagical",Type="Damageclass"},2={EnumValue=1,Name="Holy",Type="Damageclass"},20={EnumValue=127,Name="All",Type="Damageclass"},21={EnumValue=5,Name="MaskFlamestrike",Type="Damageclass"},22={EnumValue=17,Name="MaskFroststrike",Type="Damageclass"},23={EnumValue=65,Name="MaskSpellstrike",Type="Damageclass"},24={EnumValue=33,Name="MaskShadowstrike",Type="Damageclass"},25={EnumValue=9,Name="MaskStormstrike",Type="Damageclass"},26={EnumValue=3,Name="MaskHolystrike",Type="Damageclass"},27={EnumValue=20,Name="MaskFrostfire",Type="Damageclass"},28={EnumValue=68,Name="MaskSpellfire",Type="Damageclass"},29={EnumValue=12,Name="MaskFirestorm",Type="Damageclass"},3={EnumValue=2,Name="Fire",Type="Damageclass"},30={EnumValue=36,Name="MaskShadowflame",Type="Damageclass"},31={EnumValue=6,Name="MaskHolyfire",Type="Damageclass"},32={EnumValue=80,Name="MaskSpellfrost",Type="Damageclass"},33={EnumValue=24,Name="MaskFroststorm",Type="Damageclass"},34={EnumValue=48,Name="MaskShadowfrost",Type="Damageclass"},35={EnumValue=18,Name="MaskHolyfrost",Type="Damageclass"},36={EnumValue=72,Name="MaskSpellstorm",Type="Damageclass"},37={EnumValue=96,Name="MaskSpellshadow",Type="Damageclass"},38={EnumValue=66,Name="MaskDivine",Type="Damageclass"},39={EnumValue=40,Name="MaskShadowstorm",Type="Damageclass"},4={EnumValue=3,Name="Nature",Type="Damageclass"},40={EnumValue=10,Name="MaskHolystorm",Type="Damageclass"},41={EnumValue=34,Name="MaskTwilight",Type="Damageclass"},42={EnumValue=28,Name="MaskElemental",Type="Damageclass"},43={EnumValue=62,Name="MaskChromatic",Type="Damageclass"},44={EnumValue=126,Name="MaskMagical",Type="Damageclass"},45={EnumValue=124,Name="MaskChaos",Type="Damageclass"},46={EnumValue=106,Name="MaskCosmic",Type="Damageclass"},5={EnumValue=4,Name="Frost",Type="Damageclass"},6={EnumValue=5,Name="Shadow",Type="Damageclass"},7={EnumValue=6,Name="Arcane",Type="Damageclass"},8={EnumValue=2,Name="FirstResist",Type="Damageclass"},9={EnumValue=6,Name="LastResist",Type="Damageclass"}},MaxValue=127,MinValue=0,Name="Damageclass",NumValues=46,Type="Enumeration"}
 === Enum.EditModePresetLayouts ===
 {Fields={1={EnumValue=0,Name="Modern",Type="EditModePresetLayouts"},2={EnumValue=1,Name="Classic",Type="EditModePresetLayouts"},3={EnumValue=2,Name="Gamepad",Type="EditModePresetLayouts"}},MaxValue=2,MinValue=0,Name="EditModePresetLayouts",NumValues=3,Type="Enumeration"}
 === Enum.FlightPathState ===
@@ -20254,6 +20264,264 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== PAPERDOLL_STATCATEGORIES ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameConstants.lua
+PAPERDOLL_STATCATEGORIES= {
+	{
+		categoryName = STAT_CATEGORY_GENERAL,
+		unit = "player",
+		stats = {
+			{ stat = "HEALTH" },
+			{ stat = "POWER" },
+			{ stat = "MOVESPEED" },
+		},
+	},
+	{
+		categoryName = STAT_CATEGORY_PRIMARY_ATTRIBUTES,
+		unit = "player",
+		stats = { -- must match UNITSTAT order
+			{ stat = "STRENGTH" },
+			{ stat = "AGILITY" },
+			{ stat = "STAMINA" },
+			{ stat = "INTELLECT" },
+			{ stat = "SPIRIT" },
+		},
+	},
+	{
+		categoryName = STAT_CATEGORY_WEAPONS,
+		unit = "player",
+		stats = {
+			{ stat = "MAINHAND_DAMAGE" },
+			{ stat = "OFFHAND_DAMAGE", hideAt = 0 },
+			{ stat = "RANGED_DAMAGE", hideAt = 0 },
+			{ stat = "ATTACK_AP", hideAt = 0 },
+			{ stat = "RANGED_ATTACK_AP", hideAt = 0 },
+		},
+	},
+	{
+		categoryName = STAT_CATEGORY_MODIFIERS,
+		unit = "player",
+		stats = {
+			{ stat = "HITCHANCE", hideAt = 0 },
+			{ stat = "CRITCHANCE", hideAt = 0 },
+			{ stat = "HASTE", hideAt = 0 },
+			{ stat = "EXPERTISE", hideAt = 0 },
+			{ stat = "ARMORPEN", hideAt = 0 },
+			{ stat = "SPELLPOWER", hideAt = 0},
+			{ stat = "SPELLHEALING", hideAt = 0 },
+			{ stat = "SPELLPENETRATION", hideAt = 0 },
+		},
+	},
+	{
+		categoryName = STAT_CATEGORY_DEFENSE,
+		unit = "player",
+		stats = {
+			{ stat = "DEFENSE" },
+			{ stat = "DODGE", hideAt = 0  },
+			{ stat = "BLOCK", hideAt = 0 , showFunc = C_PaperDollInfo.OffhandHasShield  },
+			{ stat = "PARRY", hideAt = 0  },
+			{ stat = "ARMOR" },
+		},
+	},
+	{
+		categoryName = STAT_CATEGORY_GENERAL,
+		unit = "pet",
+		stats = {
+			{ stat = "HEALTH" },
+			{ stat = "POWER", showFunc = IsPlayerWarlock },
+			{ stat = "MANAREGEN", hideAt = 0, showFunc = IsPlayerWarlock },
+			{ stat = "MOVESPEED" },
+		},
+	},
+	{
+		categoryName = STAT_CATEGORY_COMBAT,
+		unit = "pet",
+		stats = {
+			{ stat = "ARMOR" },
+			{ stat = "MAINHAND_DAMAGE" },
+			{ stat = "ATTACK_AP", hideAt = 0 },
+			{ stat = "SPELLPOWER", hideAt = 0},
+			{ stat = "HITCHANCE", hideAt = 0 },
+			{ stat = "CRITCHANCE", hideAt = 0 },
+			{ stat = "HASTE", hideAt = 0 },
+			{ stat = "EXPERTISE", hideAt = 0 },
+			{ stat = "DODGE", hideAt = 0 },
+		},
+	},
+}
+=== PAPERDOLL_STATINFO ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua
+PAPERDOLL_STATINFO = {
+
+	-- General
+	["HEALTH"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetHealth(statFrame, unit); end
+	},
+	["POWER"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetPower(statFrame, unit); end
+	},
+	["ALTERNATEMANA"] = {
+		-- Only appears for Druids when in shapeshift form
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetAlternateMana(statFrame, unit); end
+	},
+	["ITEMLEVEL"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetItemLevel(statFrame, unit); end
+	},
+	["MOVESPEED"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetMovementSpeed(statFrame, unit); end
+	},
+
+	-- Base stats
+	["STRENGTH"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetStat(statFrame, unit, LE_UNIT_STAT_STRENGTH); end
+	},
+	["AGILITY"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetStat(statFrame, unit, LE_UNIT_STAT_AGILITY); end
+	},
+	["INTELLECT"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetStat(statFrame, unit, LE_UNIT_STAT_INTELLECT); end
+	},
+	["STAMINA"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetStat(statFrame, unit, LE_UNIT_STAT_STAMINA); end
+	},
+	["SPIRIT"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetStat(statFrame, unit, LE_UNIT_STAT_SPIRIT); end
+	},
+
+
+	-- Enhancements
+	["CRITCHANCE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetCritChance(statFrame, unit); end
+	},
+	["HASTE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetHaste(statFrame, unit); end
+	},
+	["MASTERY"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetMastery(statFrame, unit); end
+	},
+	["VERSATILITY"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetVersatility(statFrame, unit); end
+	},
+	["LIFESTEAL"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetLifesteal(statFrame, unit); end
+	},
+	["AVOIDANCE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetAvoidance(statFrame, unit); end
+	},
+	["SPEED"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetSpeed(statFrame, unit); end
+	},
+	["ARMORPEN"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetArmorPenetration(statFrame, unit); end
+	},
+
+	-- Attack
+	["ATTACK_DAMAGE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetDamage(statFrame, unit); end
+	},
+	["ATTACK_AP"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetAttackPower(statFrame, unit); end
+	},
+	["RANGED_ATTACK_AP"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetRangedAttackPower(statFrame, unit); end
+	},
+	["ATTACK_ATTACKSPEED"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetAttackSpeed(statFrame, unit); end
+	},
+	["ENERGY_REGEN"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetEnergyRegen(statFrame, unit); end
+	},
+	["RUNE_REGEN"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetRuneRegen(statFrame, unit); end
+	},
+	["FOCUS_REGEN"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetFocusRegen(statFrame, unit); end
+	},
+	["MAINHAND_DAMAGE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetMainhandDamage(statFrame, unit); end
+	},
+	["OFFHAND_DAMAGE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetOffhandDamage(statFrame, unit); end
+	},
+	["RANGED_DAMAGE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetRangedDamage(statFrame, unit); end
+	},
+	["EXPERTISE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetExpertise(statFrame, unit, true); end
+	},
+	["HITCHANCE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetHitChance(statFrame, unit); end
+	},
+	["HITCHANCE_MELEE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetMeleeHitChance(statFrame, unit); end
+	},
+	["HITCHANCE_RANGED"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetRangedHitChance(statFrame, unit); end
+	},
+	["HITCHANCE_SPELL"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetSpellHitChance(statFrame, unit); end
+	},
+
+
+	-- Spell
+	["SPELLPOWER"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetSpellPower(statFrame, unit); end
+	},
+	["SPELLHEALING"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetSpellHealing(statFrame, unit); end
+	},
+	["MANAREGEN"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetManaRegen(statFrame, unit); end
+	},
+	["SPELLPENETRATION"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetSpellPenetration(statFrame, unit); end
+	},
+
+	-- Defense
+	["DEFENSE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetDefense(statFrame, unit); end
+	},
+	["ARMOR"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetArmor(statFrame, unit); end
+	},
+	["DODGE"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetDodge(statFrame, unit); end
+	},
+	["PARRY"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetParry(statFrame, unit); end
+	},
+	["BLOCK"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetBlock(statFrame, unit); end
+	},
+	["STAGGER"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetStagger(statFrame, unit); end
+	},
+
+	-- Resistances
+	["HOLY_RESIST"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetResistance(statFrame, unit, Enum.Damageclass.Holy); end
+	},
+	["FIRE_RESIST"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetResistance(statFrame, unit, Enum.Damageclass.Fire); end
+	},
+	["NATURE_RESIST"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetResistance(statFrame, unit, Enum.Damageclass.Nature); end
+	},
+	["FROST_RESIST"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetResistance(statFrame, unit, Enum.Damageclass.Frost); end
+	},
+	["SHADOW_RESIST"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetResistance(statFrame, unit, Enum.Damageclass.Shadow); end
+	},
+	["ARCANE_RESIST"] = {
+		updateFunc = function(statFrame, unit) return PaperDollFrame_SetResistance(statFrame, unit, Enum.Damageclass.Arcane); end
+	},
+
+	-- Weapon Skills
+	["WEAPON_SKILL"] = {
+		updateFunc = function(statFrame, unit, id) return PaperDollFrame_SetWeaponSkill(statFrame, unit, id); end
+	},
+}
 === PVPRankFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PVPRankFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PVPRankFrame" mixin="PVPRankFrameMixin" setAllPoints="true" enableMouse="true" parent="CharacterFrame" useParentLevel="true" hidden="true" id="4">
@@ -21040,6 +21308,66 @@ end
 	</ns0:Frame>
 
 
+=== PaperDollFrame_FormatBonusValue ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua
+function PaperDollFrame_FormatBonusValue(valueText, bonus)
+	if bonus > 0 then
+		return GREEN_FONT_COLOR:WrapTextInColorCode(valueText);
+	end
+
+	return valueText;
+end
+=== PaperDollFrame_SetResistanceTooltips ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Vanilla/PaperDollFrameStats.lua
+function PaperDollFrame_SetResistanceTooltips(statFrame, nameToken, effectiveResistance, unit, damageClass)
+	statFrame.tooltip = HIGHLIGHT_FONT_COLOR_CODE .. nameToken.." "..effectiveResistance .. FONT_COLOR_CODE_CLOSE;
+
+	local unitLevel = UnitLevel(unit);
+	local MIN_UNIT_LEVEL = 20;
+	unitLevel = max(unitLevel, MIN_UNIT_LEVEL);
+	local magicResistanceNumber = effectiveResistance/unitLevel;
+	local resistanceLevel;
+	if ( magicResistanceNumber > 5 ) then
+		resistanceLevel = RESISTANCE_EXCELLENT;
+	elseif ( magicResistanceNumber > 3.75 ) then
+		resistanceLevel = RESISTANCE_VERYGOOD;
+	elseif ( magicResistanceNumber > 2.5 ) then
+		resistanceLevel = RESISTANCE_GOOD;
+	elseif ( magicResistanceNumber > 1.25 ) then
+		resistanceLevel = RESISTANCE_FAIR;
+	elseif ( magicResistanceNumber > 0 ) then
+		resistanceLevel = RESISTANCE_POOR;
+	else
+		resistanceLevel = RESISTANCE_NONE;
+	end
+	statFrame.tooltip2 = format(RESISTANCE_TOOLTIP_SUBTEXT, _G["RESISTANCE_TYPE"..damageClass], unitLevel, resistanceLevel);
+end
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua
+function PaperDollFrame_SetResistanceTooltips(statFrame, nameToken, effectiveResistance, unit, damageClass)
+	statFrame.tooltip = HIGHLIGHT_FONT_COLOR_CODE .. nameToken.." "..effectiveResistance .. FONT_COLOR_CODE_CLOSE;
+
+	local unitLevel = UnitLevel(unit);
+
+	local expectedResist = ExpectedSpellResistance(unitLevel, effectiveResistance);
+
+	statFrame.tooltip2 = format(RESISTANCE_TOOLTIP_SUBTEXT, _G["RESISTANCE_TYPE"..damageClass], unitLevel, math.floor(expectedResist * 100));
+end
+=== PaperDollStatTooltip ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua
+function PaperDollStatTooltip(self)
+	if ( not self.tooltip ) then
+		return;
+	end
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+	GameTooltip:SetText(self.tooltip);
+	if ( self.tooltip2 ) then
+		GameTooltip:AddLine(self.tooltip2, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true);
+	end
+	if ( self.tooltip3 ) then
+		GameTooltip:AddLine(self.tooltip3, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true);
+	end
+	GameTooltip:Show();
+end
 === PartyFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Shared/PartyFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PartyFrame" mixin="PartyFrameMixin" inherits="VerticalLayoutFrame, EditModeUnitFrameSystemTemplate, PingTopLevelPassThroughAttributeTemplate" frameStrata="LOW" parent="UIParent" toplevel="true" roleset="unitFrames">
@@ -32676,6 +33004,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},MayReturnNothing=true,Name="UnitRace",Returns={1={Name="localizedRaceName",Nilable=false,Type="cstring"},2={Name="englishRaceName",Nilable=false,Type="cstring"},3={Name="raceID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitReaction ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="target",Nilable=false,Type="UnitToken"}},Name="UnitReaction",Returns={1={Name="result",Nilable=true,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== UnitResistance ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="damageClass",Nilable=false,Type="Damageclass"}},Name="UnitResistance",Returns={1={Name="baseResistance",Nilable=false,Type="number"},2={Name="realResistance",Nilable=false,Type="number"},3={Name="effectiveResistance",Nilable=false,Type="number"},4={Name="bonusResistance",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitSetRole ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="roleStr",Nilable=true,Type="cstring"}},HasRestrictions=true,Name="UnitSetRole",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitSex ===
@@ -33560,6 +33890,8 @@ end
 {LiteralName="ACTIONBAR_UPDATE_USABLE",Name="ActionbarUpdateUsable",Type="Event",UniqueEvent=true}
 === event ACTION_RANGE_CHECK_UPDATE ===
 {Documentation={1="Used in conjunction with EnableActionRangeCheck to inform the UI when an action goes in or out of range with its current target."},LiteralName="ACTION_RANGE_CHECK_UPDATE",Name="ActionRangeCheckUpdate",Payload={1={Name="slot",Nilable=false,Type="luaIndex"},2={Documentation={1="Whether or not the current target is in range of the action. Should not be used if the 'checksRange' parameter is false."},Name="isInRange",Nilable=false,Type="bool"},3={Documentation={1="Can be false if a range check was not made for any reason, for example there is not a current target."},Name="checksRange",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event ACTIVE_TALENT_GROUP_CHANGED ===
+{LiteralName="ACTIVE_TALENT_GROUP_CHANGED",Name="ActiveTalentGroupChanged",Payload={1={Name="curr",Nilable=false,Type="number"},2={Name="prev",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event ADDON_ACTION_BLOCKED ===
 {LiteralName="ADDON_ACTION_BLOCKED",Name="AddonActionBlocked",Payload={1={Name="isTainted",Nilable=false,Type="cstring"},2={Name="function",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event ADDON_ACTION_FORBIDDEN ===
@@ -33568,6 +33900,8 @@ end
 {LiteralName="ADDON_LOADED",Name="AddonLoaded",Payload={1={Name="addOnName",Nilable=false,Type="cstring"},2={Name="containsBindings",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event ADDON_RESTRICTION_STATE_CHANGED ===
 {Documentation={1="Fired when the state of an addon restriction type is changing. This event is sequenced such that it will always be fired before a restriction becomes active, or after it is deactivated."},LiteralName="ADDON_RESTRICTION_STATE_CHANGED",Name="AddonRestrictionStateChanged",Payload={1={Name="type",Nilable=false,Type="AddOnRestrictionType"},2={Name="state",Nilable=false,Type="AddOnRestrictionState"}},SynchronousEvent=true,Type="Event"}
+=== event AVOIDANCE_UPDATE ===
+{LiteralName="AVOIDANCE_UPDATE",Name="AvoidanceUpdate",SynchronousEvent=true,Type="Event"}
 === event BAG_CONTAINER_UPDATE ===
 {LiteralName="BAG_CONTAINER_UPDATE",Name="BagContainerUpdate",SynchronousEvent=true,Type="Event"}
 === event BAG_UPDATE ===
@@ -33588,6 +33922,8 @@ end
 {LiteralName="CHAT_MSG_WHISPER",Name="ChatMsgWhisper",Payload={1={Name="text",Nilable=false,Type="cstring"},10={Name="languageID",NeverSecret=true,Nilable=false,Type="number"},11={Name="lineID",NeverSecret=true,Nilable=false,Type="number"},12={Name="guid",Nilable=false,Type="WOWGUID"},13={Name="bnSenderID",Nilable=false,Type="number"},14={Name="isMobile",NeverSecret=true,Nilable=false,Type="bool"},15={Name="isSubtitle",NeverSecret=true,Nilable=false,Type="bool"},16={Name="hideSenderInLetterbox",NeverSecret=true,Nilable=false,Type="bool"},17={Name="suppressRaidIcons",NeverSecret=true,Nilable=false,Type="bool"},18={Name="discordInfo",Nilable=false,Type="DiscordChatInfo"},2={Name="playerName",Nilable=false,Type="cstring"},3={Name="languageName",NeverSecret=true,Nilable=false,Type="cstring"},4={Name="channelName",NeverSecret=true,Nilable=false,Type="cstring"},5={Name="playerName2",Nilable=false,Type="cstring"},6={Name="specialFlags",NeverSecret=true,Nilable=false,Type="cstring"},7={Name="zoneChannelID",NeverSecret=true,Nilable=false,Type="number"},8={Name="channelIndex",NeverSecret=true,Nilable=false,Type="number"},9={Name="channelBaseName",NeverSecret=true,Nilable=false,Type="cstring"}},SecretInChatMessagingLockdown=true,SynchronousEvent=true,Type="Event"}
 === event CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN ===
 {LiteralName="CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN",Name="ClickbindingsSetHighlightsShown",Payload={1={Name="showHighlights",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event COMBAT_RATING_UPDATE ===
+{LiteralName="COMBAT_RATING_UPDATE",Name="CombatRatingUpdate",SynchronousEvent=true,Type="Event"}
 === event COMBO_TARGET_CHANGED ===
 {LiteralName="COMBO_TARGET_CHANGED",Name="ComboTargetChanged",SynchronousEvent=true,Type="Event"}
 === event CONFIRM_LOOT_ROLL ===
@@ -33632,6 +33968,8 @@ end
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event LEARNED_SPELL_IN_SKILL_LINE ===
 {LiteralName="LEARNED_SPELL_IN_SKILL_LINE",Name="LearnedSpellInSkillLine",Payload={1={Name="spellID",Nilable=false,Type="number"},2={Name="skillLineIndex",Nilable=false,Type="luaIndex"},3={Name="isGuildPerkSpell",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event LIFESTEAL_UPDATE ===
+{LiteralName="LIFESTEAL_UPDATE",Name="LifestealUpdate",SynchronousEvent=true,Type="Event"}
 === event LOOT_BIND_CONFIRM ===
 {LiteralName="LOOT_BIND_CONFIRM",Name="LootBindConfirm",Payload={1={Name="lootSlot",Nilable=false,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event LOOT_CLOSED ===
@@ -33650,6 +33988,8 @@ end
 {LiteralName="MAJOR_FACTION_RENOWN_LEVEL_CHANGED",Name="MajorFactionRenownLevelChanged",Payload={1={Name="majorFactionID",Nilable=false,Type="number"},2={Name="newRenownLevel",Nilable=false,Type="number"},3={Name="oldRenownLevel",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event MAJOR_FACTION_UNLOCKED ===
 {LiteralName="MAJOR_FACTION_UNLOCKED",Name="MajorFactionUnlocked",Payload={1={Name="majorFactionID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event MASTERY_UPDATE ===
+{LiteralName="MASTERY_UPDATE",Name="MasteryUpdate",SynchronousEvent=true,Type="Event"}
 === event MERCHANT_CLOSED ===
 {LiteralName="MERCHANT_CLOSED",Name="MerchantClosed",SynchronousEvent=true,Type="Event"}
 === event MERCHANT_SHOW ===
@@ -33674,10 +34014,14 @@ end
 {LiteralName="PLAYERBANKSLOTS_CHANGED",Name="PlayerbankslotsChanged",Payload={1={Name="slot",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED ===
 {LiteralName="PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED",Name="PlayerAccountBankTabSlotsChanged",Payload={1={Name="slot",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event PLAYER_AVG_ITEM_LEVEL_UPDATE ===
+{LiteralName="PLAYER_AVG_ITEM_LEVEL_UPDATE",Name="PlayerAvgItemLevelUpdate",SynchronousEvent=true,Type="Event"}
 === event PLAYER_CONTROL_GAINED ===
 {LiteralName="PLAYER_CONTROL_GAINED",Name="PlayerControlGained",SynchronousEvent=true,Type="Event"}
 === event PLAYER_CONTROL_LOST ===
 {LiteralName="PLAYER_CONTROL_LOST",Name="PlayerControlLost",SynchronousEvent=true,Type="Event"}
+=== event PLAYER_DAMAGE_DONE_MODS ===
+{LiteralName="PLAYER_DAMAGE_DONE_MODS",Name="PlayerDamageDoneMods",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_ENTERING_WORLD ===
 {LiteralName="PLAYER_ENTERING_WORLD",Name="PlayerEnteringWorld",Payload={1={Name="isInitialLogin",Nilable=false,Type="bool"},2={Name="isReloadingUi",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_EQUIPMENT_CHANGED ===
@@ -33698,6 +34042,8 @@ end
 {LiteralName="PLAYER_REGEN_ENABLED",Name="PlayerRegenEnabled",SynchronousEvent=true,Type="Event"}
 === event PLAYER_ROLES_ASSIGNED ===
 {LiteralName="PLAYER_ROLES_ASSIGNED",Name="PlayerRolesAssigned",Type="Event",UniqueEvent=true}
+=== event PLAYER_TALENT_UPDATE ===
+{LiteralName="PLAYER_TALENT_UPDATE",Name="PlayerTalentUpdate",SynchronousEvent=true,Type="Event"}
 === event PLAYER_TARGET_CHANGED ===
 {LiteralName="PLAYER_TARGET_CHANGED",Name="PlayerTargetChanged",SynchronousEvent=true,Type="Event"}
 === event PLAYER_UPDATE_RESTING ===
@@ -33730,8 +34076,12 @@ end
 {LiteralName="RAID_TARGET_UPDATE",Name="RaidTargetUpdate",SynchronousEvent=true,Type="Event"}
 === event SKILL_LINES_CHANGED ===
 {LiteralName="SKILL_LINES_CHANGED",Name="SkillLinesChanged",SynchronousEvent=true,Type="Event"}
+=== event SPEED_UPDATE ===
+{LiteralName="SPEED_UPDATE",Name="SpeedUpdate",SynchronousEvent=true,Type="Event"}
 === event SPELLS_CHANGED ===
 {LiteralName="SPELLS_CHANGED",Name="SpellsChanged",Type="Event",UniqueEvent=true}
+=== event SPELL_POWER_CHANGED ===
+{LiteralName="SPELL_POWER_CHANGED",Name="SpellPowerChanged",SynchronousEvent=true,Type="Event"}
 === event SPELL_UPDATE_COOLDOWN ===
 {LiteralName="SPELL_UPDATE_COOLDOWN",Name="SpellUpdateCooldown",Payload={1={Documentation={1="Can be a base spell or an override spell. A nil value indicates that all cooldowns should be updated, rather than just a specific one."},Name="spellID",Nilable=true,Type="number"},2={Documentation={1="Will be set to the base spell if the spellID parameter is an override spell."},Name="baseSpellID",Nilable=true,Type="number"},3={Documentation={1="If the spellID parameter is set, the cooldown category of the spell. A nil value indicates the spell does not have a cooldown category."},Name="category",Nilable=true,Type="number"},4={Documentation={1="If the spellID parameter is set, the cooldown start recovery category of the spell. A nil value indicates the spell does not have a cooldown start recovery category."},Name="startRecoveryCategory",Nilable=true,Type="number"},5={Documentation={1="If the itemID parameter is set, it's the itemID associated with the cast of the spell."},Name="itemID",Nilable=true,Type="number"}},Type="Event",UniqueEvent=true}
 === event TAXIMAP_OPENED ===
@@ -33756,12 +34106,18 @@ end
 {LiteralName="UI_ERROR_MESSAGE",Name="UiErrorMessage",Payload={1={Name="errorType",Nilable=false,Type="luaIndex"},2={Name="message",Nilable=false,Type="string"}},Type="Event",UniqueEvent=true}
 === event UI_SCALE_CHANGED ===
 {LiteralName="UI_SCALE_CHANGED",Name="UiScaleChanged",SynchronousEvent=true,Type="Event"}
+=== event UNIT_ATTACK ===
+{LiteralName="UNIT_ATTACK",Name="UnitAttack",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
+=== event UNIT_ATTACK_SPEED ===
+{LiteralName="UNIT_ATTACK_SPEED",Name="UnitAttackSpeed",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event UNIT_AURA ===
 {LiteralName="UNIT_AURA",Name="UnitAura",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"},2={Name="updateInfo",Nilable=false,Type="UnitAuraUpdateInfo"}},SecretWhenAurasRestricted=true,SynchronousEvent=true,Type="Event"}
 === event UNIT_CLASSIFICATION_CHANGED ===
 {LiteralName="UNIT_CLASSIFICATION_CHANGED",Name="UnitClassificationChanged",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event UNIT_CONNECTION ===
 {LiteralName="UNIT_CONNECTION",Name="UnitConnection",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"},2={Name="isConnected",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event UNIT_DAMAGE ===
+{LiteralName="UNIT_DAMAGE",Name="UnitDamage",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event UNIT_DISPLAYPOWER ===
 {LiteralName="UNIT_DISPLAYPOWER",Name="UnitDisplaypower",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event UNIT_ENTERED_VEHICLE ===
@@ -33802,6 +34158,12 @@ end
 {LiteralName="UNIT_POWER_UPDATE",Name="UnitPowerUpdate",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"},2={Name="powerType",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event UNIT_QUEST_LOG_CHANGED ===
 {LiteralName="UNIT_QUEST_LOG_CHANGED",Name="UnitQuestLogChanged",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
+=== event UNIT_RANGEDDAMAGE ===
+{LiteralName="UNIT_RANGEDDAMAGE",Name="UnitRangeddamage",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
+=== event UNIT_RANGED_ATTACK_POWER ===
+{LiteralName="UNIT_RANGED_ATTACK_POWER",Name="UnitRangedAttackPower",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
+=== event UNIT_RESISTANCES ===
+{LiteralName="UNIT_RESISTANCES",Name="UnitResistances",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event UNIT_SPELLCAST_CHANNEL_START ===
 {LiteralName="UNIT_SPELLCAST_CHANNEL_START",Name="UnitSpellcastChannelStart",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"},2={Name="castGUID",Nilable=false,Type="WOWGUID"},3={Name="spellID",Nilable=false,Type="number"},4={Name="castBarID",NeverSecret=true,Nilable=true,Type="UnitCastBarID"}},SecretWhenUnitSpellCastRestricted=true,SynchronousEvent=true,Type="Event"}
 === event UNIT_SPELLCAST_CHANNEL_STOP ===
@@ -33828,6 +34190,10 @@ end
 {LiteralName="UNIT_SPELLCAST_STOP",Name="UnitSpellcastStop",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"},2={Name="castGUID",Nilable=false,Type="WOWGUID"},3={Name="spellID",Nilable=false,Type="number"},4={Name="castBarID",NeverSecret=true,Nilable=true,Type="UnitCastBarID"}},SecretWhenUnitSpellCastRestricted=true,SynchronousEvent=true,Type="Event"}
 === event UNIT_SPELLCAST_SUCCEEDED ===
 {LiteralName="UNIT_SPELLCAST_SUCCEEDED",Name="UnitSpellcastSucceeded",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"},2={Name="castGUID",Nilable=false,Type="WOWGUID"},3={Name="spellID",Nilable=false,Type="number"},4={Name="castBarID",NeverSecret=true,Nilable=true,Type="UnitCastBarID"}},SecretWhenUnitSpellCastRestricted=true,SynchronousEvent=true,Type="Event"}
+=== event UNIT_SPELL_HASTE ===
+{LiteralName="UNIT_SPELL_HASTE",Name="UnitSpellHaste",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
+=== event UNIT_STATS ===
+{LiteralName="UNIT_STATS",Name="UnitStats",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event UNIT_TARGET ===
 {LiteralName="UNIT_TARGET",Name="UnitTarget",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event UPDATE_BINDINGS ===
@@ -34070,6 +34436,8 @@ SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenA
 SimpleButtonAPI: {Arguments={1={Name="buttons",Nilable=false,StrideIndex=1,Type="ClickButton"}},IsProtectedFunction=true,Name="RegisterForClicks",SecretArguments="NotAllowed",Type="Function"}
 === method RegisterForDrag ===
 SimpleFrameAPI: {Arguments={1={Name="buttons",Nilable=false,StrideIndex=1,Type="MouseButton"}},Name="RegisterForDrag",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method RegisterUnitEvent ===
+SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Arguments={1={Name="eventName",Nilable=false,Type="cstring"},2={Name="units",Nilable=false,StrideIndex=1,Type="UnitTokenType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Name="RegisterUnitEvent",Returns={1={Name="registered",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method Reset ===
 LuaDurationObjectAPI: {Arguments={},Documentation={1="Resets the duration object to represent a zero duration time span."},Name="Reset",Type="Function"}
 SecondsFormatterAPI: {Arguments={},Documentation={1="Resets all stored configuration of the formatter."},Name="Reset",Type="Function"}

@@ -916,6 +916,195 @@ local function bottomShown(name)
 	return true
 end
 
+-- the stats beside them, after Camelot's CharacterStatsPaneScrollBoxMixin:UpdateStats: the
+-- game's categories and stat functions on lines of ours, then the resistances. A line whose
+-- values the game keeps secret right now is left out (its function would compare them).
+local GEAR_W, STAT_H, STAT_HEAD = 340, 16, 20
+-- after the game's RESISTANCE_STAT_ENTRIES (local in CharacterFrame.lua)
+-- blizzard: own-character
+local RESISTANCES = {
+	{ name = "DAMAGE_SCHOOL7", class = "Arcane", atlas = "UI-Character-Info-Resistance-Arcane" },
+	{ name = "DAMAGE_SCHOOL3", class = "Fire", atlas = "UI-Character-Info-Resistance-Fire" },
+	{ name = "DAMAGE_SCHOOL5", class = "Frost", atlas = "UI-Character-Info-Resistance-Frost" },
+	{ name = "DAMAGE_SCHOOL4", class = "Nature", atlas = "UI-Character-Info-Resistance-Nature" },
+	{ name = "DAMAGE_SCHOOL6", class = "Shadow", atlas = "UI-Character-Info-Resistance-Shadow" },
+}
+
+-- whether the game hides a line's values right now
+-- blizzard: own-character
+local function statSecret(stat)
+	if stat == "HEALTH" then return C_Secrets.ShouldUnitHealthMaxBeSecret("player") end
+	if stat == "POWER" then return C_Secrets.ShouldUnitPowerMaxBeSecret("player") end
+	if stat == "RESISTANCE" then return C_Secrets.ShouldUnitIdentityBeSecret("player") end
+	return C_Secrets.ShouldUnitStatsBeSecret()
+end
+
+-- a tooltip that keeps itself up to date (the game's UpdateTooltip) stops once its values turn secret
+local function gatedUpdate(line)
+	if statSecret(line.stat) then
+		line.UpdateTooltip = nil
+		GameTooltip:Hide()
+		return
+	end
+	line.rawUpdate(line)
+	if line.UpdateTooltip ~= gatedUpdate then line.rawUpdate, line.UpdateTooltip = line.UpdateTooltip, line.UpdateTooltip and gatedUpdate end
+end
+
+-- the game's CharacterStatFrameMixin:OnEnter, not while the line's values are secret
+-- blizzard: own-character
+local function statEnter(line)
+	if statSecret(line.stat) then return end
+	if line.onEnterFunc then line:onEnterFunc() else PaperDollStatTooltip(line) end
+	if line.UpdateTooltip then line.rawUpdate, line.UpdateTooltip = line.UpdateTooltip, gatedUpdate end
+end
+
+local function statLine(content)
+	local l = CreateFrame("Frame", nil, content)
+	l:SetHeight(STAT_H)
+	l:EnableMouse(true)
+	l.Icon = l:CreateTexture(nil, "ARTWORK")
+	l.Icon:SetSize(14, 14)
+	l.Icon:SetPoint("LEFT", 2, 0)
+	l.Icon:Hide()
+	l.Label = S.Text(l, 11)
+	l.Label:SetPoint("LEFT", 4, 0)
+	l.Value = S.Text(l, 11)
+	l.Value:SetPoint("RIGHT", -4, 0)
+	l:SetScript("OnEnter", statEnter)
+	l:SetScript("OnLeave", GameTooltip_Hide)
+	return l
+end
+
+local function statHeader(content)
+	local h = S.Text(content, 12)
+	h:SetTextColor(S.Color("accent"))
+	return h
+end
+
+-- the game's line reset before a stat function fills it (CharacterStatFrameScrollBoxBaseElementMixin:Init)
+local function clearLine(l)
+	l.onEnterFunc, l.UpdateTooltip, l.tooltip, l.tooltip2, l.tooltip3, l.numericValue = nil, nil, nil, nil, nil, nil
+end
+
+-- blizzard: own-character
+local function paintStats(page)
+	local p = page.stats
+	local y, hidden = 0, false
+	local used = {}
+	local function place(f, h)
+		f:ClearAllPoints()
+		f:SetPoint("TOPRIGHT", p.content, "TOPRIGHT", 0, -y)
+		f:SetPoint("TOPLEFT", 0, -y)
+		f:Show()
+		y = y + h
+	end
+	local function header(key, text)
+		p.heads[key] = p.heads[key] or statHeader(p.content)
+		p.heads[key]:SetText(text)
+		place(p.heads[key], STAT_HEAD)
+		used[p.heads[key]] = true
+	end
+	local function line(key, stat)
+		p.lines[key] = p.lines[key] or statLine(p.content)
+		local l = p.lines[key]
+		clearLine(l)
+		l.stat = stat
+		return l
+	end
+	-- a line now secret: its tooltip goes too
+	local function drop(key)
+		local l = p.lines[key]
+		if l and GameTooltip:IsOwned(l) then GameTooltip:Hide() end
+		if l then l.UpdateTooltip = nil end
+		hidden = true
+	end
+	for ci, cat in ipairs(PAPERDOLL_STATCATEGORIES) do
+		if cat.unit == "player" then
+			local shown = {}
+			for _, st in ipairs(cat.stats) do
+				if not st.showFunc or st.showFunc() then
+					if statSecret(st.stat) then
+						drop(ci .. st.stat)
+					else
+						local l = line(ci .. st.stat, st.stat)
+						if PAPERDOLL_STATINFO[st.stat].updateFunc(l, "player", st.id) ~= st.hideAt then shown[#shown + 1] = l end
+					end
+				end
+			end
+			if #shown > 0 then
+				header(ci, cat.categoryName)
+				for _, l in ipairs(shown) do place(l, STAT_H) used[l] = true end
+			end
+		end
+	end
+	if statSecret("RESISTANCE") then
+		for _, r in ipairs(RESISTANCES) do drop(r.name) end
+	else
+		header("resistance", STAT_CATEGORY_RESISTANCE)
+		for _, r in ipairs(RESISTANCES) do
+			local l = line(r.name, "RESISTANCE")
+			local name, class = _G[r.name], Enum.Damageclass[r.class]
+			local _, _, effective, bonus = UnitResistance("player", class)
+			l.Label:SetText(STAT_FORMAT:format(name))
+			l.Value:SetText(PaperDollFrame_FormatBonusValue(BreakUpLargeNumbers(effective), bonus))
+			PaperDollFrame_SetResistanceTooltips(l, name, effective, "player", class)
+			l.Icon:SetAtlas(r.atlas)
+			l.Icon:Show()
+			l.Label:SetPoint("LEFT", 20, 0)
+			place(l, STAT_H)
+			used[l] = true
+		end
+	end
+	for _, f in pairs(p.lines) do
+		if not used[f] then f:Hide()
+		elseif GameTooltip:IsOwned(f) then statEnter(f) end   -- a tooltip open on it shows the new figures
+	end
+	for _, f in pairs(p.heads) do if not used[f] then f:Hide() end end
+	p.note:SetShown(hidden)
+	p.area:ClearAllPoints()
+	p.area:SetPoint("TOPLEFT", 0, hidden and -STAT_HEAD or 0)
+	p.area:SetPoint("BOTTOMRIGHT", -10, 0)
+	p.content:SetSize(p.area:GetWidth() or 1, math.max(1, y))
+end
+
+-- the game's stat events (PaperDollFrame_OnEvent), the power line's (its kind and its
+-- maximum, as the unit frames take them), and combat, which can change what is
+-- secret: one repaint on the next frame, while the page shows
+local STAT_EVENTS = { "UNIT_DISPLAYPOWER", "UNIT_MAXPOWER", "UNIT_DAMAGE", "UNIT_ATTACK_SPEED", "UNIT_RANGEDDAMAGE", "UNIT_ATTACK", "UNIT_STATS",
+	"UNIT_RANGED_ATTACK_POWER", "UNIT_SPELL_HASTE", "UNIT_MAXHEALTH", "UNIT_AURA", "UNIT_RESISTANCES",
+	"COMBAT_RATING_UPDATE", "MASTERY_UPDATE", "SPEED_UPDATE", "LIFESTEAL_UPDATE", "AVOIDANCE_UPDATE", "BAG_UPDATE",
+	"PLAYER_EQUIPMENT_CHANGED", "PLAYER_AVG_ITEM_LEVEL_UPDATE", "PLAYER_DAMAGE_DONE_MODS", "PLAYER_TARGET_CHANGED",
+	"PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "SPELL_POWER_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
+local STAT_UNIT_EVENTS = { UNIT_DISPLAYPOWER = true, UNIT_MAXPOWER = true, UNIT_DAMAGE = true, UNIT_ATTACK_SPEED = true, UNIT_RANGEDDAMAGE = true, UNIT_ATTACK = true,
+	UNIT_STATS = true, UNIT_RANGED_ATTACK_POWER = true, UNIT_SPELL_HASTE = true, UNIT_MAXHEALTH = true, UNIT_AURA = true,
+	UNIT_RESISTANCES = true }
+
+local function buildStats(page)
+	local p = CreateFrame("Frame", nil, page)
+	p:SetPoint("TOPLEFT", GEAR_W + 10, 0)
+	p:SetPoint("BOTTOMRIGHT")
+	p.note = S.Text(p, 11)
+	p.note:SetPoint("TOPLEFT", 4, -2)
+	p.note:SetText("Some stats are hidden right now.")
+	p.note:SetTextColor(S.Color("textDim"))
+	p.area = HB.UI.ScrollArea(p)
+	p.content = CreateFrame("Frame", nil, p.area)
+	p.area:SetScrollChild(p.content)
+	p.lines, p.heads = {}, {}
+	page.stats = p
+	local function queue()
+		p:SetScript("OnUpdate", function(self)
+			self:SetScript("OnUpdate", nil)
+			paintStats(page)
+		end)
+	end
+	-- blizzard: own-character
+	for _, e in ipairs(STAT_EVENTS) do
+		if STAT_UNIT_EVENTS[e] then p:RegisterUnitEvent(e, "player") else p:RegisterEvent(e) end
+	end
+	p:SetScript("OnEvent", function(self) if self:IsVisible() then queue() end end)
+end
+
 local function buildGear(page)
 	page.slots = {}
 	local function column(names, point, x)
@@ -929,15 +1118,17 @@ local function buildGear(page)
 		end
 	end
 	column(LEFT_SLOTS, "TOPLEFT", 0)
-	column(RIGHT_SLOTS, "TOPRIGHT", 0)
+	column(RIGHT_SLOTS, "TOPLEFT", GEAR_W - SLOT)
 	for _, name in ipairs(BOTTOM_SLOTS) do
 		local s = HB.Kit.ItemSlot(page, "player", name)
 		if s then s:SetSize(SLOT, SLOT) page.slots[name] = s end
 	end
 	page.model = HB.Kit.Model(page, { onDrop = equipCursor })
 	page.model:SetPoint("TOPLEFT", SLOT + 10, 0)
-	page.model:SetPoint("BOTTOMRIGHT", -(SLOT + 10), SLOT + 10)
+	page.model:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", GEAR_W - SLOT - 10, SLOT + 10)
+	buildStats(page)
 end
+
 
 -- the bottom row centred under the model, without the slots the game leaves out
 local function layoutGear(page)
@@ -953,7 +1144,7 @@ local function layoutGear(page)
 	local x = -(#shown * SLOT + (#shown - 1) * SLOT_GAP) / 2
 	for _, s in ipairs(shown) do
 		s:ClearAllPoints()
-		s:SetPoint("BOTTOMLEFT", page, "BOTTOM", x, 0)
+		s:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", GEAR_W / 2 + x, 0)
 		x = x + SLOT + SLOT_GAP
 	end
 end
@@ -962,7 +1153,8 @@ end
 -- our tabs, each shown while the switch that makes it ours is on
 local TABS = {
 	{ key = "gear", label = "Character", setting = "owGear", build = buildGear,
-		first = function() win.tabPages.gear.model:SetUnit("player") end, fill = layoutGear },
+		first = function() win.tabPages.gear.model:SetUnit("player") end,
+		fill = function(page) layoutGear(page) paintStats(page) end },
 	{ key = "reputation", label = "Reputation", setting = "owReputation", build = buildReputation,
 		first = selectFirst, fill = function(page)
 			page.list:SetNodes(nodes(factions(), "factionIndex", childDepth))

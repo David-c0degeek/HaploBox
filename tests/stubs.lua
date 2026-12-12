@@ -663,6 +663,12 @@ end
 frameMethods.CreateFontString = function() return newFrame() end
 frameMethods.RegisterEvent = function(self, e) events[e] = events[e] or {} events[e][self] = true end
 frameMethods.UnregisterEvent = function(self, e) if events[e] then events[e][self] = nil end end
+-- a unit event reaches the frame only for the units it named, as the game's
+frameMethods.RegisterUnitEvent = function(self, e, ...)
+	frameMethods.RegisterEvent(self, e)
+	self.unitEvents = self.unitEvents or {}
+	self.unitEvents[e] = { ... }
+end
 local noop = function() end
 -- methods are capitalised; any other missing key is plain data (nil)
 local frameMeta = { __index = function(_, k)
@@ -1332,8 +1338,12 @@ function fire(e, ...)
 		evalStates()
 		for _, h in ipairs(headers) do headerUpdate(h) end  -- the game's header goes first
 	end
+	local unit = ...
 	for fr in pairs(events[e] or {}) do
-		if fr.scripts and fr.scripts.OnEvent then fr.scripts.OnEvent(fr, e, ...) end
+		local units = fr.unitEvents and fr.unitEvents[e]
+		local wanted = not units
+		for _, u in ipairs(units or {}) do if u == unit then wanted = true end end
+		if wanted and fr.scripts and fr.scripts.OnEvent then fr.scripts.OnEvent(fr, e, ...) end
 	end
 end
 

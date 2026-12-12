@@ -111,9 +111,10 @@ local function reputation()
 	tips = {}
 	local function tip(name)
 		local t = { lines = {} }
-		function t:SetOwner() end
-		function t:Show() tips[name] = self end
-		function t:Hide() end
+		function t:SetOwner(owner) self.owner = owner end
+		function t:Show() self.shown = true tips[name] = self end
+		function t:Hide() self.shown = false end
+		function t:IsOwned(f) return self.owner == f and self.shown == true end
 		function t:AddLine(s) self.lines[#self.lines + 1] = s end
 		return t
 	end
@@ -965,6 +966,49 @@ local function gear(db)
 	for name, id in pairs(GEAR_SLOTS) do W.slots[name] = W.slots[name] or { id, name .. "-empty" } end
 	W.scenes = {}
 	ModelSceneUtil = { SetUpCharacterSheetScene = function(s) W.scenes[#W.scenes + 1] = s end }
+	-- the game's stat table and functions: each fills a line as the game's do and records the call
+	W.statCalls, W.statValues, W.secret, W.tips = {}, { HEALTH = 100, POWER = 50, MOVESPEED = 100, STRENGTH = 50, BLOCK = 0, DODGE = 5 }, {}, {}
+	local function info(name)
+		return { updateFunc = function(line, unit)
+			W.statCalls[#W.statCalls + 1] = name
+			line.Label:SetText(name .. ":")
+			line.Value:SetText(tostring(W.statValues[name]))
+			if name == "DODGE" then line.onEnterFunc = function(self) W.tips[#W.tips + 1] = "enter:" .. name .. ":" .. tostring(self == line) end
+			elseif name == "MOVESPEED" then   -- as MovementSpeed_OnEnter: a tooltip that refreshes itself
+				local function enter(self)
+					W.tips[#W.tips + 1] = "speed"
+					GameTooltip:SetOwner(self)
+					GameTooltip:Show()
+					self.UpdateTooltip = enter
+				end
+				line.onEnterFunc = enter
+			else line.tooltip = name .. " tip" end
+			return W.statValues[name], unit
+		end }
+	end
+	PAPERDOLL_STATINFO = { HEALTH = info("HEALTH"), POWER = info("POWER"), MOVESPEED = info("MOVESPEED"), STRENGTH = info("STRENGTH"), BLOCK = info("BLOCK"),
+		DODGE = info("DODGE") }
+	W.shield = true
+	PAPERDOLL_STATCATEGORIES = {
+		{ categoryName = "General", unit = "player", stats = { { stat = "HEALTH" }, { stat = "POWER" }, { stat = "MOVESPEED" } } },
+		{ categoryName = "Attributes", unit = "player", stats = { { stat = "STRENGTH" } } },
+		{ categoryName = "Defense", unit = "player", stats = { { stat = "BLOCK", hideAt = 0 },
+			{ stat = "DODGE", hideAt = 0, showFunc = function() return W.shield end } } },
+		{ categoryName = "Pet", unit = "pet", stats = { { stat = "HEALTH" } } },
+	}
+	C_Secrets = {
+		ShouldUnitStatsBeSecret = function() return W.secret.stats == true end,
+		ShouldUnitHealthMaxBeSecret = function() return W.secret.health == true end,
+		ShouldUnitPowerMaxBeSecret = function() return W.secret.power == true end,
+		ShouldUnitIdentityBeSecret = function() return W.secret.identity == true end,
+	}
+	function PaperDollStatTooltip(line) W.tips[#W.tips + 1] = "tip:" .. tostring(line.tooltip) end
+	STAT_CATEGORY_RESISTANCE, STAT_FORMAT = "Resistance", "%s:"
+	for i = 3, 7 do _G["DAMAGE_SCHOOL" .. i] = "school" .. i end
+	Enum.Damageclass = { Arcane = 6, Fire = 2, Frost = 4, Nature = 3, Shadow = 5 }
+	function UnitResistance(_, class) return 0, 0, class * 10, class == 2 and 5 or 0 end
+	function PaperDollFrame_FormatBonusValue(text, bonus) return bonus > 0 and ("+" .. text) or text end
+	function PaperDollFrame_SetResistanceTooltips(line, name, value) line.tooltip = name .. "=" .. value end
 	W.bindings.TOGGLECHARACTER0 = { "C" }
 	fire("UPDATE_BINDINGS")
 end
@@ -987,14 +1031,14 @@ test("gear: the slots in the game's columns, the bottom row as the game shows it
 	local p = gearPage()
 	eq(p.slots.HeadSlot.point[1], "TOPLEFT", "head on the left")
 	eq(p.slots.WristSlot.point[5] < p.slots.HeadSlot.point[5], true, "wrist below head")
-	eq(p.slots.HandsSlot.point[1], "TOPRIGHT", "hands on the right")
+	eq(p.slots.HandsSlot.point[1] .. p.slots.HandsSlot.point[4], "TOPLEFT303", "hands in the right column")
 	eq(shown(p.slots.RangedSlot) and shown(p.slots.AmmoSlot), true, "ranged and ammo shown")
 	press("C")
 	W.rangedShown, W.usesAmmo = false, false
 	press("C")
 	eq(shown(p.slots.RangedSlot), false, "no ranged slot: hidden")
 	eq(shown(p.slots.AmmoSlot), false, "no ammo used: hidden")
-	eq(p.slots.MainHandSlot.point[4], -(2 * 37 + 4) / 2, "the two left centred")
+	eq(p.slots.MainHandSlot.point[4], 340 / 2 - (2 * 37 + 4) / 2, "the two left centred under the gear")
 end)
 
 test("gear: an item the player can wear, dropped or clicked on the model, goes on; nothing else does", function()
@@ -1020,4 +1064,126 @@ test("gear: switched off, C stays the game's and there is no gear tab", function
 	eq(W.overrides.C, nil, "C not taken")
 	pressU()
 	eq(shown(ours().tabs.gear), false, "no gear tab")
+end)
+
+local function runOnUpdate(f) if f.scripts and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 0) end end
+
+-- the stats panel's lines in order, as "Label Value" (headers as "# name")
+local function statsShown()
+	local p, out = gearPage().stats, {}
+	local all = {}
+	for _, f in pairs(p.lines) do if shown(f) then all[#all + 1] = { y = f.point[3], s = f.Label.text .. " " .. f.Value.text } end end
+	for _, f in pairs(p.heads) do if shown(f) then all[#all + 1] = { y = f.point[3], s = "# " .. f.text } end end
+	table.sort(all, function(a, b) return a.y > b.y end)
+	for _, e in ipairs(all) do out[#out + 1] = e.s end
+	return table.concat(out, " | ")
+end
+
+test("stats: the game's categories and stat functions, hideAt and showFunc as the game's, then the resistances", function()
+	gear()
+	press("C")
+	eq(statsShown(), "# General | HEALTH: 100 | POWER: 50 | MOVESPEED: 100 | # Attributes | STRENGTH: 50 | # Defense | DODGE: 5 | # Resistance"
+		.. " | school7: 60 | school3: +20 | school5: 40 | school4: 30 | school6: 50", "the lines")
+	eq(shown(gearPage().stats.note), false, "no note")
+	W.shield = false
+	press("C") press("C")
+	eq(statsShown():find("Defense", 1, true), nil, "no line left: no header")
+end)
+
+test("stats: hovering uses the line's own tooltip function, else the game's stat tooltip", function()
+	gear()
+	press("C")
+	local p = gearPage().stats
+	p.lines["3DODGE"].scripts.OnEnter(p.lines["3DODGE"])
+	p.lines["2STRENGTH"].scripts.OnEnter(p.lines["2STRENGTH"])
+	eq(table.concat(W.tips, ","), "enter:DODGE:true,tip:STRENGTH tip", "the tooltips")
+end)
+
+test("stats: a secret value's line is left out without calling its function; readable again, it comes back", function()
+	gear()
+	W.secret.stats = true
+	press("C")
+	eq(statsShown(), "# General | HEALTH: 100 | POWER: 50 | # Resistance | school7: 60 | school3: +20 | school5: 40 | school4: 30 | school6: 50", "only health, power and resistances")
+	for _, c in ipairs(W.statCalls) do eq(c == "HEALTH" or c == "POWER", true, "no hidden stat's function called") end
+	eq(shown(gearPage().stats.note), true, "the note")
+	eq(shown(gearPage().slots.HeadSlot), true, "the gear still usable")
+	W.secret = { health = true, identity = true }
+	fire("PLAYER_REGEN_ENABLED")
+	runOnUpdate(gearPage().stats)
+	eq(statsShown(), "# General | POWER: 50 | MOVESPEED: 100 | # Attributes | STRENGTH: 50 | # Defense | DODGE: 5", "health and resistances out")
+	W.secret = {}
+	fire("PLAYER_REGEN_DISABLED")
+	runOnUpdate(gearPage().stats)
+	eq(shown(gearPage().stats.note), false, "all back: no note")
+	eq(#statsShown() > 0 and statsShown():find("HEALTH: 100", 1, true) ~= nil, true, "health back")
+end)
+
+test("stats: a burst of stat events repaints once, on the next frame, and not while hidden", function()
+	gear()
+	press("C")
+	W.statCalls = {}
+	fire("UNIT_STATS", "player")
+	fire("COMBAT_RATING_UPDATE")
+	fire("UNIT_AURA", "player")
+	eq(#W.statCalls, 0, "not yet")
+	runOnUpdate(gearPage().stats)
+	eq(#W.statCalls, 6, "one repaint: each of the six stats once")
+	press("C")
+	W.statCalls = {}
+	fire("UNIT_STATS", "player")
+	runOnUpdate(gearPage().stats)
+	eq(#W.statCalls, 0, "hidden: nothing")
+end)
+
+test("stats: a live tooltip stops once its values turn secret; hovering then shows nothing; the repaint closes a secret line's tooltip", function()
+	gear()
+	press("C")
+	local p = gearPage().stats
+	local speed = p.lines["1MOVESPEED"]
+	speed.scripts.OnEnter(speed)
+	eq(GameTooltip:IsOwned(speed), true, "open")
+	speed.UpdateTooltip(speed)
+	eq(table.concat(W.tips, ","), "speed,speed", "refreshing while readable")
+	fire("UNIT_STATS", "player")
+	runOnUpdate(p)
+	eq(GameTooltip:IsOwned(speed), true, "a readable repaint keeps it open")
+	eq(#W.tips, 3, "with the new figures")
+	speed.UpdateTooltip(speed)
+	eq(#W.tips, 4, "and still refreshing")
+	W.tips = { "speed", "speed" }
+	W.secret.stats = true
+	fire("PLAYER_REGEN_DISABLED")   -- the repaint is pending
+	speed.UpdateTooltip(speed)
+	eq(GameTooltip.shown, false, "secret now: the tooltip closes")
+	eq(rawget(speed, "UpdateTooltip"), nil, "and stops refreshing")
+	speed.scripts.OnEnter(speed)
+	eq(#W.tips, 2, "hovering before the repaint: nothing")
+	W.secret.stats = nil
+	speed.scripts.OnEnter(speed)
+	eq(GameTooltip:IsOwned(speed), true, "readable again: open")
+	W.secret.stats = true
+	runOnUpdate(p)
+	eq(GameTooltip.shown, false, "the repaint closes a now secret line's tooltip")
+end)
+
+test("stats: the power line follows its maximum and its kind, and only it goes when power is secret", function()
+	gear()
+	press("C")
+	W.statValues.POWER = 100
+	fire("UNIT_MAXPOWER", "player")
+	runOnUpdate(gearPage().stats)
+	eq(statsShown():find("POWER: 100", 1, true) ~= nil, true, "maximum changed")
+	W.statValues.POWER = 80
+	fire("UNIT_DISPLAYPOWER", "party1")
+	runOnUpdate(gearPage().stats)
+	eq(statsShown():find("POWER: 100", 1, true) ~= nil, true, "another unit's: nothing")
+	fire("UNIT_DISPLAYPOWER", "player")
+	runOnUpdate(gearPage().stats)
+	eq(statsShown():find("POWER: 80", 1, true) ~= nil, true, "kind changed")
+	W.secret.power = true
+	fire("UNIT_MAXPOWER", "player")
+	runOnUpdate(gearPage().stats)
+	eq(statsShown():find("POWER", 1, true), nil, "power secret: its line out")
+	eq(statsShown():find("HEALTH: 100", 1, true) ~= nil and statsShown():find("STRENGTH", 1, true) ~= nil, true, "the rest stays")
+	eq(shown(gearPage().stats.note), true, "the note")
 end)

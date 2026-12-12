@@ -135,6 +135,11 @@
   "NameUtil",
   "ObjectiveTrackerFrame",
   "OpenAllBags",
+  "PAPERDOLL_STATCATEGORIES",
+  "PAPERDOLL_STATINFO",
+  "PaperDollFrame_FormatBonusValue",
+  "PaperDollFrame_SetResistanceTooltips",
+  "PaperDollStatTooltip",
   "PartyFrame",
   "PlaySound",
   "PlayerCanTeleport",
@@ -247,6 +252,7 @@
   "UnitPowerType",
   "UnitRace",
   "UnitReaction",
+  "UnitResistance",
   "UnitSetRole",
   "UnitSex",
   "UnitThreatSituation",
@@ -1676,6 +1682,30 @@
    ],
    "hash": "1b09558a51ff"
   },
+  "C_Secrets.ShouldUnitHealthMaxBeSecret": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0b324df3b1e5"
+  },
+  "C_Secrets.ShouldUnitIdentityBeSecret": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "115a4801c30c"
+  },
+  "C_Secrets.ShouldUnitPowerMaxBeSecret": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "51963fdcee71"
+  },
+  "C_Secrets.ShouldUnitStatsBeSecret": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0c5835c9e698"
+  },
   "C_SkillInfo.CollapseSkillHeader": {
    "files": [
     "API documentation"
@@ -2841,6 +2871,12 @@
     "API documentation"
    ],
    "hash": "432311e7bf76"
+  },
+  "Enum.Damageclass": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "29755db5b61c"
   },
   "Enum.EditModePresetLayouts": {
    "files": [
@@ -4296,6 +4332,18 @@
    ],
    "hash": "7421f5fa4e86"
   },
+  "PAPERDOLL_STATCATEGORIES": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameConstants.lua"
+   ],
+   "hash": "7282cca4564f"
+  },
+  "PAPERDOLL_STATINFO": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua"
+   ],
+   "hash": "b005927e4803"
+  },
   "PVPRankFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PVPRankFrame.xml"
@@ -4337,6 +4385,25 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml"
    ],
    "hash": "87068ca6637e"
+  },
+  "PaperDollFrame_FormatBonusValue": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua"
+   ],
+   "hash": "3a85eef68ac6"
+  },
+  "PaperDollFrame_SetResistanceTooltips": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Vanilla/PaperDollFrameStats.lua",
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua"
+   ],
+   "hash": "7cd1cb1ea9a3"
+  },
+  "PaperDollStatTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua"
+   ],
+   "hash": "7171d250250f"
   },
   "PartyFrame": {
    "files": [
@@ -5907,6 +5974,12 @@
    ],
    "hash": "22fe01be94bc"
   },
+  "UnitResistance": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b2655f4ad51a"
+  },
   "UnitSetRole": {
    "files": [
     "API documentation"
@@ -6070,6 +6143,12 @@
    ],
    "hash": "84fa56dec1e4"
   },
+  "event ACTIVE_TALENT_GROUP_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9cbe305810c2"
+  },
   "event ADDON_ACTION_BLOCKED": {
    "files": [
     "API documentation"
@@ -6093,6 +6172,12 @@
     "API documentation"
    ],
    "hash": "823f04471122"
+  },
+  "event AVOIDANCE_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c888e7ce325b"
   },
   "event BAG_CONTAINER_UPDATE": {
    "files": [
@@ -6153,6 +6238,12 @@
     "API documentation"
    ],
    "hash": "8bf3b78c828e"
+  },
+  "event COMBAT_RATING_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4722ac37ccb1"
   },
   "event COMBO_TARGET_CHANGED": {
    "files": [
@@ -6286,6 +6377,12 @@
    ],
    "hash": "10d219eaa5e5"
   },
+  "event LIFESTEAL_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "137bfc5e5c8d"
+  },
   "event LOOT_BIND_CONFIRM": {
    "files": [
     "API documentation"
@@ -6339,6 +6436,12 @@
     "API documentation"
    ],
    "hash": "54366763fde2"
+  },
+  "event MASTERY_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3834d2233aef"
   },
   "event MERCHANT_CLOSED": {
    "files": [
@@ -6412,6 +6515,12 @@
    ],
    "hash": "6e6b1e48c5f8"
   },
+  "event PLAYER_AVG_ITEM_LEVEL_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c3120db7b032"
+  },
   "event PLAYER_CONTROL_GAINED": {
    "files": [
     "API documentation"
@@ -6423,6 +6532,12 @@
     "API documentation"
    ],
    "hash": "aab302309ca7"
+  },
+  "event PLAYER_DAMAGE_DONE_MODS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7e39f33e1a6b"
   },
   "event PLAYER_ENTERING_WORLD": {
    "files": [
@@ -6483,6 +6598,12 @@
     "API documentation"
    ],
    "hash": "3662b2c7b65b"
+  },
+  "event PLAYER_TALENT_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "563f2027f873"
   },
   "event PLAYER_TARGET_CHANGED": {
    "files": [
@@ -6580,11 +6701,23 @@
    ],
    "hash": "f4028d164870"
   },
+  "event SPEED_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c9fa0b793aed"
+  },
   "event SPELLS_CHANGED": {
    "files": [
     "API documentation"
    ],
    "hash": "f9793d6d3cb4"
+  },
+  "event SPELL_POWER_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "408efd4771b4"
   },
   "event SPELL_UPDATE_COOLDOWN": {
    "files": [
@@ -6658,6 +6791,18 @@
    ],
    "hash": "bb19e03c8d9b"
   },
+  "event UNIT_ATTACK": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "96d0f076dc13"
+  },
+  "event UNIT_ATTACK_SPEED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3a7023ea0884"
+  },
   "event UNIT_AURA": {
    "files": [
     "API documentation"
@@ -6675,6 +6820,12 @@
     "API documentation"
    ],
    "hash": "9de28ec0685d"
+  },
+  "event UNIT_DAMAGE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "83f424650501"
   },
   "event UNIT_DISPLAYPOWER": {
    "files": [
@@ -6796,6 +6947,24 @@
    ],
    "hash": "dec67c676011"
   },
+  "event UNIT_RANGEDDAMAGE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f58c53ae28f2"
+  },
+  "event UNIT_RANGED_ATTACK_POWER": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4d1a89fd1b7a"
+  },
+  "event UNIT_RESISTANCES": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cce8950fec52"
+  },
   "event UNIT_SPELLCAST_CHANNEL_START": {
    "files": [
     "API documentation"
@@ -6873,6 +7042,18 @@
     "API documentation"
    ],
    "hash": "a31facbef805"
+  },
+  "event UNIT_SPELL_HASTE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9ee7321bc39c"
+  },
+  "event UNIT_STATS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "95cf1cae9dc3"
   },
   "event UNIT_TARGET": {
    "files": [
@@ -7461,6 +7642,12 @@
     "API documentation"
    ],
    "hash": "974ed8b8dc19"
+  },
+  "method RegisterUnitEvent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c76fb6b134c1"
   },
   "method Reset": {
    "files": [
