@@ -119,7 +119,7 @@ end
 local page = HB.SpellbookPages.Add({
 	name = "Training", title = "Training", tooltip = "HaploBox Training", offset = -214,
 	icon = "Interface\\Icons\\INV_Misc_Book_11",
-	shown = function() return HB.db.trainingTab end,
+	shown = function() return HB.db.trainingTab and HB.IsModuleOn("training") end,
 	fill = fill, draw = draw,
 })
 HB.Training.RedrawTab = page.Redraw

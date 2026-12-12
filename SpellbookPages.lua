@@ -2,6 +2,8 @@
 -- book's spell pages. Nothing of the book is changed: each page is a frame of ours on
 -- top. One page shows at a time, and every page closes when the book hides or the
 -- player picks one of the book's own tabs, pages with the controller or searches.
+-- The book is HaploBox's own spellbook while it is in use (HB.OwnSpellbook), else the
+-- game's; a page on ours takes its rows (no spell casts under it), and opens out of combat.
 local HB = HaploBox
 local S = HB.Style
 
@@ -27,6 +29,16 @@ local function closeAll()
 		if p.frame then p.frame:Hide() end
 	end
 end
+
+local OWN = HB.OwnSpellbook
+local function own() return OWN.InUse() end
+-- the frame the pages sit on: our spellbook's window, or the game's book
+local function host() if own() then return OWN.Window() end return book end
+
+-- our book: its navigation and hiding close the pages; its showing puts the tabs beside it
+OWN.OnNavigate(closeAll)
+OWN.OnHide(closeAll)
+OWN.OnShow(function() for _, p in ipairs(pages) do p.Attach() end end)
 
 -- the book's own navigation and hiding close the pages; its refreshes (SetTab on the
 -- book, no user flag) leave them open
@@ -57,8 +69,14 @@ end
 -- over the book's spell pages when that frame is plain, else over the book itself; false
 -- when neither may be anchored to
 local function place(frame)
-	local area = book.PagedSpellsFrame
 	frame:ClearAllPoints()
+	frame:SetParent(host())
+	if own() then
+		frame:SetPoint("TOPLEFT", OWN.Area(), "TOPLEFT")
+		frame:SetPoint("BOTTOMRIGHT", OWN.Area(), "BOTTOMRIGHT")
+		return true
+	end
+	local area = book.PagedSpellsFrame
 	if type(area) == "table" and HB.WindowSkin.AnchorSafe(area) then
 		frame:SetPoint("TOPLEFT", area, "TOPLEFT", 0, -TOP_GAP)
 		frame:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT")
@@ -74,6 +92,11 @@ end
 -- beside the spells window, or the book; false when neither may be anchored to
 local function placeTab(tab, offset)
 	tab:ClearAllPoints()
+	tab:SetParent(host())
+	if own() then
+		tab:SetPoint("LEFT", OWN.Window(), "TOPRIGHT", 0, offset)
+		return true
+	end
 	if HB.WindowSkin.AnchorSafe(PlayerSpellsFrame) then
 		tab:SetPoint("LEFT", PlayerSpellsFrame, "TOPRIGHT", 0, offset)
 	elseif HB.WindowSkin.AnchorSafe(book) then
@@ -93,7 +116,7 @@ function PB.Add(spec)
 	pages[#pages + 1] = p
 
 	local function build()
-		local frame = CreateFrame("Frame", "HaploBox" .. spec.name .. "Page", book)
+		local frame = CreateFrame("Frame", "HaploBox" .. spec.name .. "Page", host())
 		frame:EnableMouse(true)
 		frame:Hide()
 		S.Border(frame, "bg", "border")
@@ -104,9 +127,13 @@ function PB.Add(spec)
 		frame.content:SetPoint("TOPLEFT", PAD, -PAD - 26)
 		frame.content:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 		spec.fill(frame)
+		-- a page on our book holds its rows until it closes
+		frame:SetScript("OnHide", function()
+			if p.held then p.held = false OWN.Hold("page", false) end
+		end)
 		p.frame = frame
 
-		local tab = CreateFrame("Button", "HaploBox" .. spec.name .. "Tab", book)
+		local tab = CreateFrame("Button", "HaploBox" .. spec.name .. "Tab", host())
 		tab:SetSize(32, 32)
 		tab:SetNormalTexture(spec.icon)
 		tab:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -122,7 +149,6 @@ function PB.Add(spec)
 		tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		tab:SetScript("OnClick", function() p.Toggle() end)
 		p.tab = tab
-		hookBook()
 	end
 
 	function p.Redraw()
@@ -131,13 +157,18 @@ function PB.Add(spec)
 
 	-- shows the page; false when it cannot sit on the book
 	function p.Open()
+		if own() and InCombatLockdown() then HB.print("HaploBox pages open on the spellbook out of combat") return false end
 		if not place(p.frame) then
 			if not warned then HB.print("HaploBox pages cannot open over the spellbook right now") end
 			warned = true
 			return false
 		end
 		closeAll()
-		openTab = activeTab()
+		if own() then
+			p.held = OWN.Hold("page", true)
+		else
+			openTab = activeTab()
+		end
 		p.frame:SetFrameLevel(LEVEL)
 		p.frame:Show()
 		spec.draw(p.frame)
@@ -154,8 +185,9 @@ function PB.Add(spec)
 	-- shows or hides the tab as shown() says.
 	function p.Attach()
 		book = book or (PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame)  -- blizzard: spellbook-frame
-		if not book then return false end
+		if not host() then return false end
 		if not p.tab and spec.shown() then build() end
+		if book and p.tab then hookBook() end   -- only for a page that exists
 		if not p.tab then return false end
 		local on = spec.shown() and placeTab(p.tab, spec.offset) or false
 		p.tab:SetShown(on)
@@ -164,4 +196,11 @@ function PB.Add(spec)
 	end
 
 	return p
+end
+
+-- the book the pages sit on is open
+function PB.BookVisible()
+	if own() then return OWN.Visible() end
+	local b = PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame  -- blizzard: spellbook-frame
+	return b ~= nil and b:IsVisible() and true or false
 end

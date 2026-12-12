@@ -18,6 +18,11 @@ local tabButtons = {}
 local rows = {}
 local tabs = {}       -- { name, icon, bank, offset, count, pet }
 local state = { tab = 1, page = 1, query = "" }
+-- HaploBox parts that own the page for a while: a page of ours over the rows (page) hides
+-- them, click-cast binding mode (bind) keeps them; while either holds, no row casts
+local holds = { page = false, bind = false }
+local listeners = { refill = {}, navigate = {}, show = {}, hide = {} }
+local function tell(kind) for _, fn in ipairs(listeners[kind]) do fn() end end
 
 -- blizzard: own-spellbook
 local function bank(pet) return pet and Enum.SpellBookSpellBank.Pet or Enum.SpellBookSpellBank.Player end
@@ -150,6 +155,8 @@ local function paintItem(row, it)
 	row.level:SetText(level)
 	row.name:SetAlpha(unlearned and 0.6 or 1)
 	row.sub:SetAlpha(unlearned and 0.6 or 1)
+	-- what the game's item frames carry, read by click-cast binding mode
+	row.spellBookItemInfo, row.isUnlearned, row.isOffSpec = i, unlearned, i.isOffSpec
 	paintState(row)
 end
 
@@ -169,15 +176,18 @@ local function fill()
 	local list = collect()
 	local pages = math.max(1, math.ceil(#list / PER))
 	state.page = math.min(state.page, pages)
+	grid:SetShown(not holds.page)
+	local held = holds.page or holds.bind
 	for k, row in ipairs(rows) do
 		local it = list[(state.page - 1) * PER + k]
 		row.item = it
 		if it then
 			paintItem(row, it)
 			row:Show()
-			local a = attrsOf(it)
+			local a = not held and attrsOf(it)
 			if a then layer:Set(row, a, grid) else layer:Clear(row) end
 		else
+			row.spellBookItemInfo = nil
 			row:Hide()
 			layer:Clear(row)
 		end
@@ -188,6 +198,7 @@ local function fill()
 	paintTabs()
 	for _, f in ipairs(filters) do f:SetChecked((f.def.inverted or false) ~= (HB.CVarBool(f.def.cvar) or false)) end
 	layer:Dirty()
+	tell("refill")
 end
 
 -- the book again from the game's data; in combat it waits (the page stays as it was)
@@ -210,12 +221,14 @@ local function turn(delta)
 	if not free() then return end
 	state.page = state.page + delta
 	if state.page < 1 then state.page = 1 end
+	tell("navigate")
 	fill()
 end
 
 local function selectTab(k)
 	state.tab, state.page, state.query = k, 1, ""
 	search:SetText("")
+	tell("navigate")
 end
 
 local function petTab()
@@ -291,6 +304,7 @@ local function build(w)
 		if not user then return end
 		if not free() then self:SetText(state.query) return end
 		state.query, state.page = (self:GetText() or ""):lower():match("^%s*(.-)%s*$"), 1
+		tell("navigate")
 		fill()
 	end)
 	search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
@@ -309,6 +323,7 @@ local function build(w)
 				local on = self:GetChecked() and true or false
 				if def.inverted then on = not on end
 				C_CVar.SetCVar(def.cvar, on and "1" or "0")   -- blizzard: own-spellbook
+				tell("navigate")
 				fill()
 			end)
 			filters[#filters + 1] = t
@@ -349,10 +364,48 @@ local function build(w)
 	nextButton:SetScript("OnClick", function() turn(1) end)
 	pageText = w:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	pageText:SetPoint("RIGHT", prevButton, "LEFT", -8, 0)
+	w:HookScript("OnShow", function() tell("show") end)
+	w:HookScript("OnHide", function() tell("hide") end)
 	-- ready before any combat: the first page and its buttons, while hidden
 	tabs = collectTabs()
 	fill()
 end
+
+-- The book other HaploBox parts sit on while it is in use (the spellbook pages and
+-- click-cast binding mode; the game's book otherwise).
+local OS = {}
+HB.OwnSpellbook = OS
+function OS.InUse() return win ~= nil and HB.OwnWindows.IsOn("spellbook") end
+function OS.Window() return win end
+function OS.Area() return grid end
+function OS.Visible() return win ~= nil and win:IsShown() end
+-- the rows shown on the page now (none while a page of ours covers them)
+function OS.Rows()
+	local out = {}
+	if not (grid and grid:IsShown()) then return out end
+	for _, r in ipairs(rows) do if r:IsShown() and r.item then out[#out + 1] = r end end
+	return out
+end
+-- a part takes the page (on) or gives it back; taking it is refused in combat (its buttons
+-- cannot change then); a hold given back in combat brings the buttons back after it
+function OS.Hold(kind, on)
+	if not win then return false end
+	if layer:Locked() then
+		if on then return false end
+		holds[kind] = false
+		HB.AfterCombat("ownSpellbook", refresh)
+		return true
+	end
+	holds[kind] = on and true or false
+	fill()
+	return true
+end
+-- fn() after every refill of the page, on the player's own tab, page, search or filter
+-- change, and when the window shows or hides
+function OS.OnRefill(fn) table.insert(listeners.refill, fn) end
+function OS.OnNavigate(fn) table.insert(listeners.navigate, fn) end
+function OS.OnShow(fn) table.insert(listeners.show, fn) end
+function OS.OnHide(fn) table.insert(listeners.hide, fn) end
 
 function HB.Test.Spellbook()
 	return { tabs = tabButtons, rows = rows, search = search, filters = filters, prev = prevButton, next = nextButton, grid = grid, page = pageText }

@@ -68,7 +68,11 @@ local function book()
 	PlayerSpellsUtil = {
 		FrameTabs = { SpellBook = 3, ClassTalents = 2 }, SpellBookCategories = { Class = 1, General = 2, Pet = 3 },
 		ToggleSpellBookFrame = function(cat) W.gameOpened[#W.gameOpened + 1] = cat or "book" end,
-		OpenToSpellBookTab = function() W.gameOpened[#W.gameOpened + 1] = "book" end,
+		OpenToSpellBookTab = function()
+			W.gameOpened[#W.gameOpened + 1] = "book"
+			PlayerSpellsFrame.tab = 3
+			PlayerSpellsFrame:Show()
+		end,
 	}
 	function HideUIPanel(p) if not W.combat then p:Hide() end end
 	CreateFrame("Frame", "PlayerSpellsFrame")
@@ -85,7 +89,7 @@ local function start(db)
 	W.combat, W.shift = false, false
 	W.bindings = { TOGGLESPELLBOOK = { "P" }, TOGGLEPETBOOK = { "SHIFT-P" }, TOGGLETALENTS = { "N" } }
 	db = db or {}
-	db.modules = { ownwindows = true }
+	db.modules = db.modules or { ownwindows = true }
 	if db.owSpellbook == nil then db.owSpellbook = true end
 	db.owSpellbookPos = db.owSpellbookPos or { 100, 700 }   -- a saved place the stubs can measure
 	login(db)
@@ -351,4 +355,137 @@ test("spellbook: the talents stay the game's: their key is not ours, and an open
 	PlayerSpellsFrame:Show()
 	eq(PlayerSpellsFrame:IsShown(), true, "the game's talents shown")
 	eq(ours():IsShown(), false, "ours closed: one of the two at a time")
+end)
+
+-- HaploBox parts on our book: the spellbook pages and click-cast binding mode
+local function parts(db)
+	db = db or {}
+	db.modules = db.modules or { ownwindows = true, spellmacros = true, clickcast = true }
+	HaploBoxCharDB = nil
+	ClickCastFrames = nil
+	start(db)
+end
+-- rows with a secure cast action set (shown at the window's next frame)
+local function secureButtons()
+	local n = 0
+	for region in pairs(ours().layer.entries) do if region ~= ours().close then n = n + 1 end end
+	return n
+end
+local function hitsOver()
+	local out = {}
+	for i = 1, 20 do
+		local h = _G["HaploBoxClickBindSpell" .. i]
+		if h and h.shown ~= false and h.item then out[#out + 1] = h.item.item.info.name end
+	end
+	return table.concat(out, ",")
+end
+local function macrosPage() return _G.HaploBoxSpellMacrosPage end
+
+test("spellbook parts: the Spell Macros page opens on our book and holds its rows", function()
+	parts()
+	HB.ToggleSpellMacros()
+	eq(ours():IsShown(), true, "our book opened")
+	eq(macrosPage():IsShown(), true, "the page shows")
+	eq(macrosPage():GetParent(), ours(), "on our window")
+	eq(ui().grid:IsShown(), false, "the rows hidden under it")
+	eq(secureButtons(), 0, "no spell casts under it")
+	eq(_G.HaploBoxSpellMacrosTab:IsShown(), true, "its tab beside our book")
+	tab(2)
+	eq(macrosPage():IsShown(), false, "our tab change closes it")
+	eq(ui().grid:IsShown(), true, "the rows back")
+	eq(secureButtons() > 0, true, "and their buttons")
+	HB.ToggleSpellMacros()
+	eq(macrosPage():IsShown(), true, "open again")
+	press("P")
+	eq(macrosPage():IsShown(), false, "closing our book closes it")
+end)
+
+test("spellbook parts: a page opens out of combat only; one closed in combat gives the rows back after", function()
+	parts()
+	press("P")
+	fire("PLAYER_REGEN_DISABLED")
+	W.combat = true
+	HB.ToggleSpellMacros()
+	eq(macrosPage() == nil or not macrosPage():IsShown(), true, "refused in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	HB.ToggleSpellMacros()
+	eq(macrosPage():IsShown(), true, "opens after")
+	fire("PLAYER_REGEN_DISABLED")
+	W.combat = true
+	HB.ToggleSpellMacros()
+	eq(macrosPage():IsShown(), false, "closed in combat")
+	eq(secureButtons(), 0, "no buttons yet")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(ui().grid:IsShown(), true, "rows back after combat")
+	eq(secureButtons() > 0, true, "with their buttons")
+end)
+
+test("spellbook parts: click-cast binding on our book: hits over castable rows, no spell casts", function()
+	parts()
+	press("P")
+	eq(HB.StartClickBind(), true, "binding mode on our book")
+	eq(hitsOver(), "Attack", "a hit over the castable row")
+	eq(secureButtons(), 0, "no secure buttons while binding")
+	tab(2)
+	eq(hitsOver():find("Fireball", 1, true) ~= nil, true, "a page change moves the hits")
+	eq(hitsOver():find("Frost Armor", 1, true), nil, "none over a passive")
+	eq(secureButtons(), 0, "still none")
+	fire("SPELLS_CHANGED")
+	eq(secureButtons(), 0, "a data refresh keeps them off")
+	eq(hitsOver():find("Fireball", 1, true) ~= nil, true, "and the hits")
+	HB.Test.StopClickBind()
+	eq(hitsOver(), "", "hits gone")
+	eq(secureButtons() > 0, true, "buttons back")
+end)
+
+test("spellbook parts: a page and binding mode together: casting comes back only when both end", function()
+	parts()
+	press("P")
+	HB.StartClickBind()
+	HB.ToggleSpellMacros()
+	eq(macrosPage():IsShown(), true, "page over binding")
+	eq(hitsOver(), "", "no hits under the page")
+	eq(secureButtons(), 0, "no buttons")
+	HB.ToggleSpellMacros()
+	eq(hitsOver(), "Attack", "page closed: hits back")
+	eq(secureButtons(), 0, "still no buttons while binding")
+	HB.Test.StopClickBind()
+	eq(secureButtons() > 0, true, "both ended: buttons back")
+	-- the other order: binding ends first, then the page
+	HB.StartClickBind()
+	HB.ToggleSpellMacros()
+	HB.Test.StopClickBind()
+	eq(secureButtons(), 0, "the page still holds")
+	HB.ToggleSpellMacros()
+	eq(secureButtons() > 0, true, "page closed: buttons back")
+end)
+
+test("spellbook parts: switched off, the pages and binding mode sit on the game's book", function()
+	parts({ owSpellbook = false })
+	eq(HB.OwnSpellbook.InUse(), false, "ours not in use")
+	eq(HB.SpellbookPages.BookVisible(), false, "the game's book is the one asked about")
+end)
+
+test("spellbook parts: parts switched off put nothing on our book", function()
+	parts({ trainingTab = true, modules = { ownwindows = true, clickcast = false, training = false, spellmacros = false } })
+	press("P")
+	eq(_G.HaploBoxTrainingTab == nil or not _G.HaploBoxTrainingTab:IsShown(), true, "no Training tab")
+	eq(_G.HaploBoxSpellMacrosTab == nil or not _G.HaploBoxSpellMacrosTab:IsShown(), true, "no Spell Macros tab")
+	eq(HB.Test.ClickBindEntryShown(), false, "no click-cast entry")
+end)
+
+test("spellbook parts: our book switched off while binding ends the mode; back on, it casts", function()
+	parts()
+	press("P")
+	HB.StartClickBind()
+	eq(HB.Test.ClickBindActive(), true, "binding")
+	HB.SetOption("owSpellbook", false)
+	eq(ours():IsShown(), false, "our book closed")
+	eq(HB.Test.ClickBindActive(), false, "the mode ended")
+	eq(hitsOver(), "", "its hits gone")
+	HB.SetOption("owSpellbook", true)
+	press("P")
+	eq(secureButtons() > 0, true, "casting ready again")
 end)

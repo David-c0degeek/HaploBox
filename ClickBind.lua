@@ -12,16 +12,23 @@ local BUTTON_N = { LeftButton = 1, RightButton = 2, MiddleButton = 3, Button4 = 
 local SHORT = { "L", "R", "M", "4", "5" }
 
 local active = false
+local held = false      -- our own spellbook's rows are held (no spell casts while binding)
 local overlay, toggle   -- overlay: holds our click targets (no mouse of its own) and the side panel
 local hits = {}         -- one click target of ours over each castable spell on the page
 local hookedPages, hookedBook = nil, false
 
+-- the book: HaploBox's own spellbook while it is in use, else the game's
+local OWN = HB.OwnSpellbook
+local function own() return OWN.InUse() end
 local function book() local f = PlayerSpellsFrame return f and f.SpellBookFrame end  -- blizzard: spellbook-frame
 local function pages() local b = book() return b and b.PagedSpellsFrame end
 local function bookShown()
+	if own() then return OWN.Visible() end
 	local b = book()
 	return b ~= nil and PlayerSpellsFrame:IsShown() and b:IsShown()
 end
+-- the window the panel and the entry button dock beside
+local function bookWindow() if own() then return OWN.Window() end return PlayerSpellsFrame end  -- blizzard: spellbook-frame
 
 local function heldMods()
 	local s = ""
@@ -47,6 +54,7 @@ end
 
 -- the spellbook items on the open page
 local function items()
+	if own() then return OWN.Rows() end
 	local out, p = {}, pages()
 	if not (p and p.EnumerateFrames) then return out end
 	pcall(function()
@@ -236,7 +244,7 @@ end
 -- beside the spellbook, on the side with room (right first); clamped to the screen
 -- blizzard: spellbook-frame
 local function dock(f, gap)
-	local spells = PlayerSpellsFrame
+	local spells = bookWindow()
 	if not (spells and f) then return end
 	f:ClearAllPoints()
 	local right = spells.GetRight and spells:GetRight()
@@ -257,6 +265,7 @@ end
 function stopClickBind()
 	if not active then return end
 	active = false
+	if held then held = false OWN.Hold("bind", false) end
 	if overlay then overlay:Hide() overlay.panel:Hide() end
 	if toggle and bookShown() then dock(toggle, 4) toggle:Show() end
 	refreshLabels()
@@ -267,7 +276,7 @@ end
 -- blizzard: click-bind-hooks
 local function hookBook()
 	local p = pages()
-	if p and hookedPages ~= p and p.DisplayViewsForCurrentPage then
+	if type(p) == "table" and hookedPages ~= p and p.DisplayViewsForCurrentPage then
 		hookedPages = p
 		local function again() if active then refreshLabels() end end
 		hooksecurefunc(p, "DisplayViewsForCurrentPage", again)
@@ -291,13 +300,14 @@ function HB.StartClickBind()
 	if not bookShown() and PlayerSpellsUtil and PlayerSpellsUtil.OpenToSpellBookTab then
 		pcall(PlayerSpellsUtil.OpenToSpellBookTab)
 	end
-	local p = pages()
-	if not bookShown() or not (p and p.EnumerateFrames) then say("open your spellbook first") return false end
+	local area = own() and OWN.Area() or pages()
+	if not bookShown() or not (area and (own() or area.EnumerateFrames)) then say("open your spellbook first") return false end
 	create()
 	hookBook()
 	overlay:ClearAllPoints()
-	overlay:SetAllPoints(pages() or book())
+	overlay:SetAllPoints(area)
 	active = true
+	if own() then held = OWN.Hold("bind", true) end
 	overlay:Show()
 	dock(overlay.panel, 4)
 	overlay.panel:Show()
@@ -313,43 +323,61 @@ end
 function HB.Test.ClickBindActive() return active end
 function HB.Test.ClickBindEntryShown() return toggle ~= nil and toggle:IsShown() end
 
--- the button on the spellbook, made once the spellbook exists
+-- the button beside the spellbook, made once a book exists
+local hookedGame = false
+local function showEntry()
+	if not toggle then return end
+	if bookShown() and not active then dock(toggle, 4) toggle:Show() else toggle:Hide() end
+end
+-- the first time a book opens with no bindings, one line says where to start
+local function hint()
+	if HaploBoxCharDB.clickBindHint or #HB.ClickBindings() > 0 then return end
+	HaploBoxCharDB.clickBindHint = true
+	say("set it up here: click |cff33ff99HaploBox click-cast|r beside the spellbook, then click spells with the buttons and keys you want")
+end
+
 makeToggle = function()
 	local b = book()
-	if toggle or not b then return end
-	toggle = HB.UI.Button(UIParent, "", 150, 22)
-	toggle:SetClampedToScreen(true)
-	toggle:Hide()
-	toggle:SetScript("OnClick", ToggleClickBind)
-	toggle:HookScript("OnEnter", function(self)   -- hooked: the button keeps its hover look
-		if not GameTooltip then return end
-		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-		GameTooltip:AddLine("HaploBox click-casting")
-		GameTooltip:AddLine("Click, then click spells with the mouse button and keys that should cast them on the team rows.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	toggle:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-	if toggle.SetFrameStrata then toggle:SetFrameStrata("DIALOG") end
-	setToggleText()
-	-- the first time the spellbook opens with no bindings, one line says where to start
-	-- the entry shows only with the spellbook tab itself (not talents), and not while binding
-	local function showEntry()
-		if bookShown() and not active then dock(toggle, 4) toggle:Show() else toggle:Hide() end
+	if not toggle and (b or own()) then
+		toggle = HB.UI.Button(UIParent, "", 150, 22)
+		toggle:SetClampedToScreen(true)
+		toggle:Hide()
+		toggle:SetScript("OnClick", ToggleClickBind)
+		toggle:HookScript("OnEnter", function(self)   -- hooked: the button keeps its hover look
+			if not GameTooltip then return end
+			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+			GameTooltip:AddLine("HaploBox click-casting")
+			GameTooltip:AddLine("Click, then click spells with the mouse button and keys that should cast them on the team rows.", 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		toggle:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+		if toggle.SetFrameStrata then toggle:SetFrameStrata("DIALOG") end
+		setToggleText()
 	end
-	PlayerSpellsFrame:HookScript("OnShow", showEntry)  -- blizzard: click-bind-hooks
-	PlayerSpellsFrame:HookScript("OnHide", showEntry)  -- blizzard: click-bind-hooks
-	b:HookScript("OnShow", showEntry)
-	b:HookScript("OnHide", showEntry)
+	-- the game's book, once it exists: the entry shows only with its spellbook page (not
+	-- talents), and not while binding
+	if b and not hookedGame then
+		hookedGame = true
+		PlayerSpellsFrame:HookScript("OnShow", showEntry)  -- blizzard: click-bind-hooks
+		PlayerSpellsFrame:HookScript("OnHide", showEntry)  -- blizzard: click-bind-hooks
+		b:HookScript("OnShow", showEntry)
+		b:HookScript("OnHide", showEntry)
+		b:HookScript("OnShow", hint)
+	end
 	showEntry()
-	b:HookScript("OnShow", function()
-		if HaploBoxCharDB.clickBindHint or #HB.ClickBindings() > 0 then return end
-		HaploBoxCharDB.clickBindHint = true
-		say("set it up here: click |cff33ff99HaploBox click-cast|r beside the spellbook, then click spells with the buttons and keys you want")
-	end)
 end
 
 -- called by the click-casting part when it starts
+local ownHooked = false
 function HB.SetupClickBind(m)
+	-- our book: a page change moves the labels, closing it ends a mode held on it (also
+	-- when it closes because it was switched off), the entry follows it
+	if not ownHooked then
+		ownHooked = true
+		OWN.OnRefill(function() if held then refreshLabels() end end)
+		OWN.OnHide(function() if held then stopClickBind() end showEntry() end)
+		OWN.OnShow(function() makeToggle() showEntry() hint() end)
+	end
 	m:RegisterEvent("ADDON_LOADED", function(name) if name == "Blizzard_PlayerSpells" then makeToggle() end end)
 	m:RegisterEvent("PLAYER_REGEN_DISABLED", stopClickBind)
 	-- spells learned, unlearned or changed in place: the targets follow

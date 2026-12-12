@@ -254,6 +254,9 @@ function OW.Toggle(id)
 	toggleOurs(def)
 end
 
+-- the window is in use: its part and a switch of it on
+function OW.IsOn(id) return defs[id] ~= nil and on(defs[id]) end
+
 function HB.Test.OwnWindow(id) return wins[id] end
 
 function M:OnEnable()

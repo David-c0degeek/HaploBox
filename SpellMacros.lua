@@ -304,27 +304,21 @@ book = HB.SpellbookPages.Add({
 	fill = fill, draw = draw,
 })
 
--- blizzard: spellbook-frame
-local function bookVisible()
-	local frame = PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame
-	return frame ~= nil and frame:IsVisible() and true or false
-end
-
 -- Opens the spellbook on the Spell Macros page; true when the page shows.
 function openPage()
 	if not M.enabled then HB.print("spell macros are switched off") return false end
 	-- the spellbook loads on demand: load it the way the game does, then open it
 	if not PlayerSpellsFrame and PlayerSpellsFrame_LoadUI then pcall(PlayerSpellsFrame_LoadUI) end
-	if not bookVisible() and PlayerSpellsUtil and PlayerSpellsUtil.OpenToSpellBookTab then
+	if not HB.SpellbookPages.BookVisible() and PlayerSpellsUtil and PlayerSpellsUtil.OpenToSpellBookTab then
 		pcall(PlayerSpellsUtil.OpenToSpellBookTab)
 	end
-	if not bookVisible() then HB.print("open your spellbook first") return false end
+	if not HB.SpellbookPages.BookVisible() then HB.print("open your spellbook first") return false end
 	return book.Attach() and book.Open() or false
 end
 
 -- Opens the spellbook on the Spell Macros page, or closes the page when it is open.
 function HB.ToggleSpellMacros()
-	if M.enabled and bookVisible() and book.IsOpen() then book.Toggle() return end
+	if M.enabled and HB.SpellbookPages.BookVisible() and book.IsOpen() then book.Toggle() return end
 	openPage()
 end
 
