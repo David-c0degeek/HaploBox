@@ -1,23 +1,5 @@
 {
  "contracts": {
-  "takeover-probe": {
-   "why": "Temporary takeover probe: one window per opening kind (the clock, the add-on list and the character window through their Toggle functions; the gossip window through the game's gossip manager and the quest window through its own events; the merchant through the player interaction manager) is kept from showing by one candidate method, and the panel slots and the character micro button are read back.",
-   "symbols": [
-    "TimeManagerFrame",
-    "AddonList",
-    "CharacterFrame",
-    "GossipFrame",
-    "QuestFrame",
-    "MerchantFrame",
-    "CustomGossipFrameManager",
-    "GetUIPanel",
-    "HideUIPanel",
-    "RegisterPlayerInteraction",
-    "MerchantFrame_MerchantShow",
-    "MerchantFrame_MerchantClosed",
-    "CharacterMicroButton"
-   ]
-  },
   "secret-values": {
    "why": "Forever marks some values secret; issecrettable tells a secret table, read through rawget so a client without it still loads.",
    "symbols": [

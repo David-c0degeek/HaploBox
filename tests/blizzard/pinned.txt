@@ -7517,14 +7517,6 @@ CurveConstants = {}
 			</ns0:Scripts>
 		</ns0:AuraContainer>
 
-=== CustomGossipFrameManager ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/CustomGossipFrameBase.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CustomGossipFrameManager" mixin="CustomGossipManagerMixin">
-		<ns0:Scripts>
-			<ns0:OnLoad method="OnLoad" />
-			<ns0:OnEvent method="OnEvent" />
-		</ns0:Scripts>
-	</ns0:Frame>
 === DEFAULT_CHAT_FRAME ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
 DEFAULT_CHAT_FRAME = ChatFrame1;
@@ -8657,8 +8649,6 @@ end
 {Fields={1={EnumValue=0,Name="Freeforall",Type="LootMethod"},2={EnumValue=1,Name="Roundrobin",Type="LootMethod"},3={EnumValue=2,Name="Masterlooter",Type="LootMethod"},4={EnumValue=3,Name="Group",Type="LootMethod"},5={EnumValue=4,Name="Needbeforegreed",Type="LootMethod"},6={EnumValue=5,Name="Personal",Type="LootMethod"}},MaxValue=5,MinValue=0,Name="LootMethod",NumValues=6,Type="Enumeration"}
 === Enum.LuaCurveType ===
 {Fields={1={Documentation={1="Linearly interpolates between points."},EnumValue=0,Name="Linear",Type="LuaCurveType"},2={Documentation={1="Performs no interpolation between points, instead snapping to values exactly."},EnumValue=1,Name="Step",Type="LuaCurveType"},3={Documentation={1="Interpolates between points with cosine smoothing applied."},EnumValue=2,Name="Cosine",Type="LuaCurveType"},4={Documentation={1="Interpolates between points with cubic smoothing applied. Requires a minimum of four points be defined; less than this will fall back to Cosine interpolation."},EnumValue=3,Name="Cubic",Type="LuaCurveType"}},MaxValue=3,MinValue=0,Name="LuaCurveType",NumValues=4,Type="Enumeration"}
-=== Enum.PlayerInteractionType ===
-{Fields={1={EnumValue=0,Name="None",Type="PlayerInteractionType"},10={EnumValue=9,Name="AlliedRaceDetailsGiver",Type="PlayerInteractionType"},11={EnumValue=10,Name="GuildBanker",Type="PlayerInteractionType"},12={EnumValue=11,Name="Registrar",Type="PlayerInteractionType"},13={EnumValue=12,Name="Vendor",Type="PlayerInteractionType"},14={EnumValue=13,Name="PetitionVendor",Type="PlayerInteractionType"},15={EnumValue=14,Name="GuildTabardVendor",Type="PlayerInteractionType"},16={EnumValue=15,Name="TalentMaster",Type="PlayerInteractionType"},17={EnumValue=16,Name="SpecializationMaster",Type="PlayerInteractionType"},18={EnumValue=17,Name="MailInfo",Type="PlayerInteractionType"},19={EnumValue=18,Name="SpiritHealer",Type="PlayerInteractionType"},2={EnumValue=1,Name="TradePartner",Type="PlayerInteractionType"},20={EnumValue=19,Name="AreaSpiritHealer",Type="PlayerInteractionType"},21={EnumValue=20,Name="Binder",Type="PlayerInteractionType"},22={EnumValue=21,Name="Auctioneer",Type="PlayerInteractionType"},23={EnumValue=22,Name="StableMaster",Type="PlayerInteractionType"},24={EnumValue=23,Name="BattleMaster",Type="PlayerInteractionType"},25={EnumValue=24,Name="Transmogrifier",Type="PlayerInteractionType"},26={EnumValue=25,Name="LFGDungeon",Type="PlayerInteractionType"},27={EnumValue=26,Name="VoidStorageBanker",Type="PlayerInteractionType"},28={EnumValue=27,Name="BlackMarketAuctioneer",Type="PlayerInteractionType"},29={EnumValue=28,Name="AdventureMap",Type="PlayerInteractionType"},3={EnumValue=2,Name="Item",Type="PlayerInteractionType"},30={EnumValue=29,Name="WorldMap",Type="PlayerInteractionType"},31={EnumValue=30,Name="GarrArchitect",Type="PlayerInteractionType"},32={EnumValue=31,Name="GarrTradeskill",Type="PlayerInteractionType"},33={EnumValue=32,Name="GarrMission",Type="PlayerInteractionType"},34={EnumValue=33,Name="ShipmentCrafter",Type="PlayerInteractionType"},35={EnumValue=34,Name="GarrRecruitment",Type="PlayerInteractionType"},36={EnumValue=35,Name="GarrTalent",Type="PlayerInteractionType"},37={EnumValue=36,Name="Trophy",Type="PlayerInteractionType"},38={EnumValue=37,Name="PlayerChoice",Type="PlayerInteractionType"},39={EnumValue=38,Name="ArtifactForge",Type="PlayerInteractionType"},4={EnumValue=3,Name="Gossip",Type="PlayerInteractionType"},40={EnumValue=39,Name="ObliterumForge",Type="PlayerInteractionType"},41={EnumValue=40,Name="ScrappingMachine",Type="PlayerInteractionType"},42={EnumValue=41,Name="ContributionCollector",Type="PlayerInteractionType"},43={EnumValue=42,Name="AzeriteRespec",Type="PlayerInteractionType"},44={EnumValue=43,Name="IslandQueue",Type="PlayerInteractionType"},45={EnumValue=44,Name="ItemInteraction",Type="PlayerInteractionType"},46={EnumValue=45,Name="ChromieTime",Type="PlayerInteractionType"},47={EnumValue=46,Name="CovenantPreview",Type="PlayerInteractionType"},48={EnumValue=47,Name="AnimaDiversion",Type="PlayerInteractionType"},49={EnumValue=48,Name="LegendaryCrafting",Type="PlayerInteractionType"},5={EnumValue=4,Name="QuestGiver",Type="PlayerInteractionType"},50={EnumValue=49,Name="WeeklyRewards",Type="PlayerInteractionType"},51={EnumValue=50,Name="Soulbind",Type="PlayerInteractionType"},52={EnumValue=51,Name="CovenantSanctum",Type="PlayerInteractionType"},53={EnumValue=52,Name="NewPlayerGuide",Type="PlayerInteractionType"},54={EnumValue=53,Name="ItemUpgrade",Type="PlayerInteractionType"},55={EnumValue=54,Name="AdventureJournal",Type="PlayerInteractionType"},56={EnumValue=55,Name="Renown",Type="PlayerInteractionType"},57={EnumValue=56,Name="AzeriteForge",Type="PlayerInteractionType"},58={EnumValue=57,Name="PerksProgramVendor",Type="PlayerInteractionType"},59={EnumValue=58,Name="ProfessionsCraftingOrder",Type="PlayerInteractionType"},6={EnumValue=5,Name="Merchant",Type="PlayerInteractionType"},60={EnumValue=59,Name="Professions",Type="PlayerInteractionType"},61={EnumValue=60,Name="ProfessionsCustomerOrder",Type="PlayerInteractionType"},62={EnumValue=61,Name="TraitSystem",Type="PlayerInteractionType"},63={EnumValue=62,Name="BarbersChoice",Type="PlayerInteractionType"},64={EnumValue=63,Name="JailersTowerBuffs",Type="PlayerInteractionType"},65={EnumValue=64,Name="MajorFactionRenown",Type="PlayerInteractionType"},66={EnumValue=65,Name="PersonalTabardVendor",Type="PlayerInteractionType"},67={EnumValue=66,Name="ForgeMaster",Type="PlayerInteractionType"},68={EnumValue=67,Name="CharacterBanker",Type="PlayerInteractionType"},69={EnumValue=68,Name="AccountBanker",Type="PlayerInteractionType"},7={EnumValue=6,Name="TaxiNode",Type="PlayerInteractionType"},70={EnumValue=69,Name="ProfessionRespec",Type="PlayerInteractionType"},71={EnumValue=70,Name="CornerstoneInteraction",Type="PlayerInteractionType"},72={EnumValue=71,Name="RenameNeighborhood",Type="PlayerInteractionType"},73={EnumValue=72,Name="HousingBulletinBoard",Type="PlayerInteractionType"},74={EnumValue=73,Name="HousingPedestal",Type="PlayerInteractionType"},75={EnumValue=74,Name="CreateGuildNeighborhood",Type="PlayerInteractionType"},76={EnumValue=75,Name="NeighborhoodCharter",Type="PlayerInteractionType"},77={EnumValue=76,Name="GuildRename",Type="PlayerInteractionType"},78={EnumValue=77,Name="OpenNeighborhoodCharterConfirmation",Type="PlayerInteractionType"},79={EnumValue=78,Name="OpenHouseFinder",Type="PlayerInteractionType"},8={EnumValue=7,Name="Trainer",Type="PlayerInteractionType"},80={EnumValue=79,Name="TieredEntrance",Type="PlayerInteractionType"},81={EnumValue=80,Name="PetUntrainer",Type="PlayerInteractionType"},82={EnumValue=81,Name="RewardsShop",Type="PlayerInteractionType"},9={EnumValue=8,Name="Banker",Type="PlayerInteractionType"}},MaxValue=81,MinValue=0,Name="PlayerInteractionType",NumValues=82,Type="Enumeration"}
 === Enum.PowerType ===
 {Fields={1={EnumValue=0,Name="Mana",Type="PowerType"},10={EnumValue=9,Name="HolyPower",Type="PowerType"},11={EnumValue=10,Name="Alternate",Type="PowerType"},12={EnumValue=11,Name="Maelstrom",Type="PowerType"},13={EnumValue=12,Name="Chi",Type="PowerType"},14={EnumValue=13,Name="Insanity",Type="PowerType"},15={EnumValue=14,Name="BurningEmbers",Type="PowerType"},16={EnumValue=15,Name="DemonicFury",Type="PowerType"},17={EnumValue=16,Name="ArcaneCharges",Type="PowerType"},18={EnumValue=17,Name="Fury",Type="PowerType"},19={EnumValue=18,Name="Pain",Type="PowerType"},2={EnumValue=1,Name="Rage",Type="PowerType"},20={EnumValue=19,Name="Essence",Type="PowerType"},21={EnumValue=20,Name="RuneBlood",Type="PowerType"},22={EnumValue=21,Name="RuneFrost",Type="PowerType"},23={EnumValue=22,Name="RuneUnholy",Type="PowerType"},24={EnumValue=23,Name="AlternateQuest",Type="PowerType"},25={EnumValue=24,Name="AlternateEncounter",Type="PowerType"},26={EnumValue=25,Name="AlternateMount",Type="PowerType"},27={EnumValue=26,Name="Balance",Type="PowerType"},28={EnumValue=27,Name="Happiness",Type="PowerType"},29={EnumValue=28,Name="ShadowOrbs",Type="PowerType"},3={EnumValue=2,Name="Focus",Type="PowerType"},30={EnumValue=29,Name="RuneChromatic",Type="PowerType"},4={EnumValue=3,Name="Energy",Type="PowerType"},5={EnumValue=4,Name="ComboPoints",Type="PowerType"},6={EnumValue=5,Name="Runes",Type="PowerType"},7={EnumValue=6,Name="RunicPower",Type="PowerType"},8={EnumValue=7,Name="SoulShards",Type="PowerType"},9={EnumValue=8,Name="LunarPower",Type="PowerType"}},MaxValue=29,MinValue=0,Name="PowerType",NumValues=30,Type="Enumeration"}
 === Enum.SendAddonMessageResult ===
@@ -10140,11 +10130,6 @@ end
 {Arguments={1={Name="modifiers",Nilable=false,Type="number"}},Name="GetStringFromModifiers",Returns={1={Name="modifierString",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === GetTime ===
 {Name="GetTime",Returns={1={Name="time",Nilable=false,Type="number"}},Type="Function"}
-=== GetUIPanel ===
--- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
-function GetUIPanel(key)
-	return FramePositionDelegate:GetUIPanel(key);
-end
 === GetUnitName ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/UnitFrame.lua
 function GetUnitName(unit, showSurname)
@@ -16487,25 +16472,6 @@ end
 			<ns0:OnMouseWheel function="MerchantFrame_OnMouseWheel" />
 		</ns0:Scripts>
 	</ns0:Frame>
-=== MerchantFrame_MerchantClosed ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
-function MerchantFrame_MerchantClosed()
-	MerchantFrame:UnregisterEvent("CURRENCY_DISPLAY_UPDATE");
-	StaticPopup_Hide("CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL");
-	HideUIPanel(MerchantFrame);
-end
-=== MerchantFrame_MerchantShow ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
-function MerchantFrame_MerchantShow()
-	ShowUIPanel(MerchantFrame);
-	if ( not MerchantFrame:IsShown() ) then
-		CloseMerchant();
-		return;
-	end
-	MerchantFrame.page = 1;
-	MerchantFrame_UpdateCurrencies();
-	MerchantFrame_Update();
-end
 === MicroMenu ===
 -- Interface/AddOns/Blizzard_MicroMenu/Camelot/MainMenuBarMicroMenu.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MicroMenu" inherits="MicroMenuTemplate" parent="MicroMenuContainer" frameLevel="51">
@@ -25122,11 +25088,6 @@ end
 === RaidWarningFrame ===
 -- Interface/AddOns/Blizzard_RaidWarning/RaidWarning.xml
 <Frame frameStrata="HIGH" inherits="RaidWarningFrameTemplate, EditModeRaidWarningSystemTemplate" mixin="GlobalRaidWarningFrameMixin" name="RaidWarningFrame" parent="UIParent" toplevel="true">
-=== RegisterPlayerInteraction ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Shared/PlayerInteractionFrameManager.lua
-function RegisterPlayerInteraction(interactionType, frameInfo)
-	interactionManagerFrameInfo[interactionType] = ValidateInteractionFrameInfo(interactionType, frameInfo);
-end
 === RegisterStateDriver ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua
 function RegisterStateDriver(frame, state, values)
@@ -32305,8 +32266,6 @@ end
 {LiteralName="PLAYER_EQUIPMENT_CHANGED",Name="PlayerEquipmentChanged",Payload={1={Name="equipmentSlot",Nilable=false,Type="number"},2={Name="hasCurrent",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_FOCUS_CHANGED ===
 {LiteralName="PLAYER_FOCUS_CHANGED",Name="PlayerFocusChanged",SynchronousEvent=true,Type="Event"}
-=== event PLAYER_INTERACTION_MANAGER_FRAME_SHOW ===
-{LiteralName="PLAYER_INTERACTION_MANAGER_FRAME_SHOW",Name="PlayerInteractionManagerFrameShow",Payload={1={Name="type",Nilable=false,Type="PlayerInteractionType"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_LEVEL_UP ===
 {LiteralName="PLAYER_LEVEL_UP",Name="PlayerLevelUp",Payload={1={Name="level",Nilable=false,Type="number"},10={Name="spiritDelta",Nilable=false,Type="number"},2={Name="healthDelta",Nilable=false,Type="number"},3={Name="powerDelta",Nilable=false,Type="number"},4={Name="numNewTalents",Nilable=false,Type="number"},5={Name="numNewPvpTalentSlots",Nilable=false,Type="number"},6={Name="strengthDelta",Nilable=false,Type="number"},7={Name="agilityDelta",Nilable=false,Type="number"},8={Name="staminaDelta",Nilable=false,Type="number"},9={Name="intellectDelta",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_LOGIN ===
@@ -32537,8 +32496,6 @@ SimpleEditBoxAPI: {Arguments={},Name="GetAltArrowKeyMode",Returns={1={Name="altM
 SimpleFrameAPI: {Arguments={1={Name="attributeName",Nilable=false,Type="cstring"}},ConstSecretAccessor=true,Name="GetAttribute",Returns={1={Name="value",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",SecretReturnsForAspect={1=Enum.SecretAspect.Attributes},Type="Function"}
 === method GetBottom ===
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetBottom",Returns={1={Name="bottom",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
-=== method GetButtonState ===
-SimpleButtonAPI: {Arguments={},Name="GetButtonState",Returns={1={Name="buttonState",Nilable=false,Type="SimpleButtonStateToken"}},SecretReturnsForAspect={1=Enum.SecretAspect.ButtonState},Type="Function"}
 === method GetCenter ===
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetCenter",Returns={1={Name="x",Nilable=false,Type="uiUnit"},2={Name="y",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetChecked ===

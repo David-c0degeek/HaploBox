@@ -1096,15 +1096,6 @@ frameMethods.HookScript = function(self, k, fn)
 	table.insert(self.hooks[k], fn)
 end
 frameMethods.GetCenter = function(self) return self.cx, self.cy end
--- shown and every parent shown
-frameMethods.IsVisible = function(self)
-	local f = self
-	while f do
-		if f.shown == false then return false end
-		f = f.parentFrame
-	end
-	return true
-end
 frameMethods.GetScript = function(self, k) return self.scripts and self.scripts[k] end
 frameMethods.GetObjectType = function(self) return self.objectType end
 -- a button's state textures and enabled state

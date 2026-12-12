@@ -18,15 +18,15 @@ The add-on list and the clock are its first two windows: both are small, and nei
 - **Risks:** PM-1 (takeover), PM-2 (combat), PM-3 (lost features), PM-4 (parity), PM-5 (old paths).
 
 ## Boxes
-- [ ] **01.1** (agent) Takeover probe (probe unit, not shipped): a temporary command that tries each candidate method on one window per opening kind:
+- [x] **01.1** (agent) Takeover probe (probe unit, not shipped): a temporary command that tries each candidate method on one window per opening kind:
   - Toggle function: the clock, the add-on list and the character window. Methods: the Toggle hook plus hiding the game frame, parking under a hidden parent, an override binding to our toggle.
   - Game event: the gossip window (GOSSIP_SHOW through the game's CustomGossipFrameManager) and the quest dialog (QUEST_DETAIL, the frame's own events). Methods: hiding on show, parking, unregistering the frame's events.
   - Interaction manager: the merchant (`RegisterPlayerInteraction`). Methods: registering our own frame for the type, hiding on show, parking.
   After each try it prints the panel slots (`GetUIPanel` left, center, doublewide), the frame states and the micro button state. Removed before 01.3.
-- [ ] **01.2** (product-owner) Run the probe in game, with the taint log on (`/console taintLog 1`); paste the output and Logs/taint.log (manual-actions.md 01.2). Out of combat and in combat for the Toggle kind; at an NPC with gossip, a quest giver and a vendor for the other two. Result per kind: a method that leaves no panel slot taken, no game frame shown and no taint, or "none". A kind with "none" keeps its windows as the game's (D003).
+- [x] **01.2** (product-owner) Run the probe in game, with the taint log on (`/console taintLog 1`); paste the output and Logs/taint.log (manual-actions.md 01.2). Out of combat and in combat for the Toggle kind; at an NPC with gossip, a quest giver and a vendor for the other two. Result per kind: a method that leaves no panel slot taken, no game frame shown and no taint, or "none". A kind with "none" keeps its windows as the game's (D003).
 - [ ] **01.3** (agent) The Own windows part (PM-1 to PM-4):
   - a switch per window;
-  - one takeover helper per opening kind, using the method 01.2 proved, with tests per kind that the game's window never shows;
+  - one takeover helper per opening kind, using the method 01.2 proved (D006), with tests per kind that the game's window never shows; each entry path other than our key bindings (micro buttons, minimap clock, game menu buttons) proven in game before a window relies on it, with the stock window as the outcome where a path cannot be redirected; the interaction-manager helper ends the game's interaction when our window hides, with a test, and verified in game with the first window that uses it (07.3, 07.5) before that window is switched on;
   - the "game window" button and Shift;
   - our key bindings, as override bindings set out of combat;
   - Esc;
@@ -35,7 +35,22 @@ The add-on list and the clock are its first two windows: both are small, and nei
 - [ ] **01.4** (agent) Tree list in Widgets.lua: a scrolled list with header rows that expand and collapse, rows reused as it scrolls, and keyboard and wheel scrolling; tests.
 - [ ] **01.5** (agent) Clock window (TimeManager): clock options, alarm and stopwatch toggle, through the same CVars (the alarm keeps working); the minimap clock opens ours. For each window: a parity list from the game's source (every feature in its research row) first, each item built or named "game window only" in the README (PM-4); its own switch, off in code; its Window look spec, or its page entries in a shared spec, retired by plan §6.29 in the same change, with their contract paths and tests (PM-5); every game name it reads pinned in contracts.json.
 - [ ] **01.6** (agent) Add-on list window: enable or disable per character or for all, load on demand, the "load out of date" box, reload, and dependencies; the game menu's Add-ons button opens ours. For each window: a parity list from the game's source (every feature in its research row) first, each item built or named "game window only" in the README (PM-4); its own switch, off in code; its Window look spec, or its page entries in a shared spec, retired by plan §6.29 in the same change, with their contract paths and tests (PM-5); every game name it reads pinned in contracts.json.
-- [ ] **01.7** (product-owner) In game: the clock and the add-on list open as ours from every entry point (key, button, game menu, minimap clock). The game's window never shows, and a game panel opened next sits where it should. Esc closes ours in one press. The windows work in combat. No new taint (manual-actions.md 01.7).
+- [ ] **01.7** (product-owner) In game, for the clock and the add-on list, each entry point out of combat and in combat (our key bindings, the minimap clock, the game menu's Add-ons button, any other the window has), against the outcome 01.3 records for it (D006): a proven redirect opens ours alone, with no game window and no panel slot taken; a path left to the game opens the game's window as it does today. A game panel opened next sits where it should. Esc closes ours in one press. No HaploBox blocked action, and no new taint log entry (manual-actions.md 01.7).
+
+## Probe result (01.2)
+The owner ran the probe three times on 2026-12-12, one method per UI session, out of combat and in combat at a training dummy, with `taintLog` 1 (checked: `GetCVar("taintLog")` gave "1"). Read from the probe's saved log.
+
+| Method | Out of combat | In combat |
+|---|---|---|
+| none (baseline) | The character window takes the left slot and lights the micro button; the add-on list takes center; the clock takes no slot (plain Show); gossip, quest and merchant take left, the merchant replacing gossip | The character window opens as usual |
+| hide (Hide from OnShow) | Hidden, but the slot stays taken (character, add-on list, quest, gossip): the next press of the key closes the unseen window | The same |
+| hidepanel (HideUIPanel from OnShow) | Hidden and the slot freed for every window reached (character, add-on list, clock, quest, gossip); the add-on list falls back to the game menu, as the game does. The merchant was not reached (the vendor's gossip closed first) | Does nothing: the character window, the add-on list and the clock stay shown, the slot taken, the micro button lit |
+| park (under a hidden parent) | Unseen, but the slot stays taken (merchant, trainer, gossip, add-on list); OnShow does not run | Not run (the method is armed out of combat only, and no in-combat opening was tried under it) |
+| unregister (the frame's events) | Quest giver and gossip NPC: no window, no slot | Not needed: set once, out of combat |
+| register (merchant to our frame) | A vendor's gossip closes and our frame opens, no slot. Selling by right-click works, and still works after Esc closed our frame: the game's merchant interaction stays open until we end it | — |
+| binding (override of the character key) | Our frame toggles; the micro button stays unlit. Only the key was redirected: the micro button and other entry points were not tried | Our frame toggles |
+
+No HaploBox ADDON_ACTION_BLOCKED or ADDON_ACTION_FORBIDDEN was observed in any run, and Logs/taint.log was unchanged. A vendor that greets with gossip never reached its merchant window under hide and hidepanel, since the gossip window was closed first. Result per kind: D006.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
@@ -45,3 +60,4 @@ The add-on list and the clock are its first two windows: both are small, and nei
 ## Progress log
 - 2026-12-12, 0: subject drafted.
 - 2026-12-12, 1, 01.1: TakeoverProbe.lua (/hb takeprobe <method>: none, hide, hidepanel, park, unregister, register, binding; off; report; clear), its tests, contract takeover-probe; every line also kept in the saved data (takeProbeLog) to read after a logout. Waits for the owner's run (01.2).
+- 2026-12-12, 2, 01.1 and 01.2: the owner's three runs recorded (Probe result above, D006); the probe removed as planned (module, tests, TOC line, contract, the read globals and pins only it used, the IsVisible stub only its test used); `python tests/run.py` and the patch check green.

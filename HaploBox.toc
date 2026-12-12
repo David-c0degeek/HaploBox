@@ -14,7 +14,6 @@ Profiles.lua
 Style.lua
 WindowSkin.lua
 WindowLook.lua
-TakeoverProbe.lua
 Widgets.lua
 Unlock.lua
 UnitKit.lua

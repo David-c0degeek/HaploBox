@@ -29,7 +29,7 @@ read_globals = {
 	"C_MountJournal", "C_PartyInfo", "C_PetInfo", "C_PetJournal", "C_PvP", "C_QuestLog",
 	"C_Reputation", "C_RestrictedActions", "C_Spell", "C_SpellBook", "C_StringUtil", "C_SummonInfo",
 	"C_SuperTrack", "C_TaxiMap", "C_Timer", "C_Trainer", "C_Traits", "C_UnitAuras", "CANCEL",
-	"CanExitVehicle", "CanGuildBankRepair", "CanMerchantRepair", "CHAT_FRAME_TEXTURES", "CHAT_FRAMES", "FCFTab_UpdateColors", "GetUIPanel", "RegisterPlayerInteraction", "MerchantFrame_MerchantShow", "MerchantFrame_MerchantClosed",
+	"CanExitVehicle", "CanGuildBankRepair", "CanMerchantRepair", "CHAT_FRAME_TEXTURES", "CHAT_FRAMES", "FCFTab_UpdateColors",
 	"ChatEdit_InsertLink", "ChatFrame1", "ChatTypeInfo", "CLASS_ICON_TCOORDS", "ClearCursor",
 	"ClearItemButtonOverlay", "ClearOverrideBindings", "ClickTradeButton", "CloseAllBags",
 	"ComboFrame", "CompactRaidFrameContainer", "CompactUnitFrame_SetUnit", "CompleteLFGRoleCheck",
