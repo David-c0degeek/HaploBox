@@ -154,8 +154,12 @@
   "ReputationUtil",
   "RetrieveCorpse",
   "RolePollPopup",
+  "SECONDS_PER_DAY",
   "SELECTED_CHAT_FRAME",
   "SOUNDKIT",
+  "SecondsFormatter",
+  "SecondsFormatterConstants",
+  "SecondsFormatterMixin",
   "SecureHandlerSetFrameRef",
   "SecureHandlerWrapScript",
   "SetItemButtonCount",
@@ -1268,6 +1272,24 @@
    ],
    "hash": "ccaba5ccc853"
   },
+  "C_MajorFactions.GetMajorFactionProgressionInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9172c682fc42"
+  },
+  "C_MajorFactions.GetRenownRewardsForLevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "866b62b5aeff"
+  },
+  "C_MajorFactions.GetTotalReputationForRenownLevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "828077a1fa16"
+  },
   "C_MajorFactions.HasMaximumRenown": {
    "files": [
     "API documentation"
@@ -1603,6 +1625,12 @@
     "API documentation"
    ],
    "hash": "29d5efdef5e6"
+  },
+  "C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1b09558a51ff"
   },
   "C_SkillInfo.CollapseSkillHeader": {
    "files": [
@@ -2715,6 +2743,12 @@
     "API documentation"
    ],
    "hash": "7a4e4d02ffb4"
+  },
+  "Enum.PvPRanks": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8eb5d983a5c4"
   },
   "Enum.SendAddonMessageResult": {
    "files": [
@@ -4104,6 +4138,12 @@
    ],
    "hash": "7421f5fa4e86"
   },
+  "PVPRankFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PVPRankFrame.xml"
+   ],
+   "hash": "1cf0f95df659"
+  },
   "PagedContentFrameBaseMixin:DisplayViewsForCurrentPage": {
    "files": [
     "Interface/AddOns/Blizzard_PagedContent/Blizzard_PagedContentFrame.lua"
@@ -4657,6 +4697,12 @@
    ],
    "hash": "6f0bc748bd7c"
   },
+  "SECONDS_PER_DAY": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua"
+   ],
+   "hash": "dfd7d6685d8d"
+  },
   "SELECTED_CHAT_FRAME": {
    "files": [
     "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua"
@@ -4710,6 +4756,24 @@
     "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
    ],
    "hash": "69cab0af735c"
+  },
+  "SecondsFormatter": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua"
+   ],
+   "hash": "e7bc8ed6cb98"
+  },
+  "SecondsFormatterConstants": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua"
+   ],
+   "hash": "a544e6f4fdc7"
+  },
+  "SecondsFormatterMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua"
+   ],
+   "hash": "6b2a6024832f"
   },
   "SecureActionButtonTemplate": {
    "files": [
@@ -5089,6 +5153,12 @@
     "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
    ],
    "hash": "424ec10f1541"
+  },
+  "StatisticsFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Statistics/Camelot/StatisticsFrame.xml"
+   ],
+   "hash": "e75ee1f3bb9b"
   },
   "StatusTrackingBarManager": {
    "files": [
@@ -5901,6 +5971,12 @@
     "API documentation"
    ],
    "hash": "c579614b8b80"
+  },
+  "event CRITERIA_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b933e588e36f"
   },
   "event CURRENCY_DISPLAY_UPDATE": {
    "files": [
@@ -6790,6 +6866,12 @@
    ],
    "hash": "623d534e2566"
   },
+  "method Format": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b433328cf793"
+  },
   "method GetAlpha": {
    "files": [
     "API documentation"
@@ -7114,6 +7196,12 @@
    ],
    "hash": "5790739b0b62"
   },
+  "method IsTruncated": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1ea157a46694"
+  },
   "method IsVisible": {
    "files": [
     "API documentation"
@@ -7228,6 +7316,12 @@
    ],
    "hash": "c6e5424cab1d"
   },
+  "method SetDesiredUnitCount": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2eb1056a7ca9"
+  },
   "method SetDrawEdge": {
    "files": [
     "API documentation"
@@ -7323,6 +7417,12 @@
     "API documentation"
    ],
    "hash": "f57a8bfaedc3"
+  },
+  "method SetMinInterval": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b062288a9854"
   },
   "method SetMinMaxValues": {
    "files": [

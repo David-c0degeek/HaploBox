@@ -112,17 +112,22 @@ end
 local refresh
 
 -- the parts every list row shares: its fold mark, name and colour (a top header in the accent)
-local function fillTreeRow(row, d)
+local INDENT = 14   -- a level deeper in a list
+local function fillTreeRow(row, d, depth)
+	local x = depth * INDENT
+	row.fold:SetPoint("LEFT", 2 + x, 0)
+	row.icon:SetPoint("LEFT", 18 + x, 0)
+	row.name:SetPoint("LEFT", (row.icon:IsShown() and 38 or 18) + x, 0)
 	row.fold:SetShown(d.isHeader)
 	row.toggle:SetText(d.isCollapsed and "+" or "-")
 	row.name:SetText(d.name or "")
 	if d.isHeader and not d.isChild then row.name:SetTextColor(S.Color("accent")) else row.name:SetTextColor(1, 1, 1) end
 end
 
-local function fillFaction(row, node)
+local function fillFaction(row, node, depth)
 	local d = node.data
 	local header = d.isHeader
-	fillTreeRow(row, d)
+	fillTreeRow(row, d, depth)
 	if d.atWarWith and not header then row.name:SetTextColor(1, 0.25, 0.25) end
 	local withBar = not header or d.isHeaderWithRep
 	row.bar:SetShown(withBar)
@@ -369,9 +374,9 @@ local function paintSkill(bar, s)
 	paint(bar, s.maxRank, s.rank, BLUE_FONT_COLOR, text)
 end
 
-local function fillSkill(row, node)
+local function fillSkill(row, node, depth)
 	local s = node.data
-	fillTreeRow(row, s)
+	fillTreeRow(row, s, depth)
 	local withBar = not s.isHeader or s.isChild   -- a sub-header shows its bar, as the game's
 	row.bar:SetShown(withBar)
 	if withBar then paintSkill(row.bar, s) end
@@ -511,13 +516,12 @@ local function watch(index, on)
 	return true
 end
 
-local function fillCurrency(row, node)
+local function fillCurrency(row, node, depth)
 	local c = node.data
-	fillTreeRow(row, c)
-	row.bar:Hide()
 	row.icon:SetShown(not c.isHeader)
+	fillTreeRow(row, c, depth)
+	row.bar:Hide()
 	row.count:SetShown(not c.isHeader)
-	row.name:SetPoint("LEFT", c.isHeader and 18 or 38, 0)
 	row.mark:SetText("")
 	row.selected:SetShown(not c.isHeader and c.currencyID == chosenID)
 	if c.isHeader then return end
@@ -675,6 +679,221 @@ local function leaveCurrency()
 	closeOurMenu()
 end
 
+-- ---------------------------------------------------------------- pvp
+-- after the game's Camelot PVPRankFrame: the season, the rank with its title and progress, the
+-- season's end, and the pane with the season's rank-up text, progress and the next reward
+local PVP_POINTS = 2800   -- the game's PVP_RANK_POINTS_FACTION_ID
+local ticker              -- the season countdown, once a second while the page shows
+
+-- blizzard: own-character
+local function rankTitle(rank)
+	if not rank or rank <= 0 then return PVP_RANK_0_NAME end
+	local alliance = UnitFactionGroup("player") == "Alliance" and 1 or 0
+	return GetText("PVP_RANK_" .. (Enum.PvPRanks.Rank_1 + rank - 1) .. "_" .. alliance, UnitSex("player"))
+end
+
+local durations   -- the game's countdown wording, made on first use
+-- blizzard: own-character
+local function countdown(seconds)
+	if not durations then
+		durations = CreateFromMixins(SecondsFormatterMixin)
+		durations:Init(SecondsFormatterConstants.ZeroApproximationThreshold, SecondsFormatter.Abbreviation.None,
+			SecondsFormatterConstants.DontRoundUpLastUnit, SecondsFormatterConstants.DontConvertToLower)
+		durations:SetDesiredUnitCount(2)
+	end
+	durations:SetMinInterval(seconds > SECONDS_PER_DAY and SecondsFormatter.Interval.Days or SecondsFormatter.Interval.Seconds)
+	return SEASON_ENDS_IN_TIME:format(durations:Format(seconds))
+end
+
+local function buildPvp(page)
+	local function line(size, y)
+		local t = S.Text(page, size)
+		t:SetPoint("TOP", page, "TOPLEFT", LIST_W / 2, y)
+		return t
+	end
+	page.timer = S.Text(page, 11)
+	page.timer:SetPoint("TOPRIGHT", -4, 0)
+	page.season = line(13, -30)
+	page.rank = line(16, -56)
+	page.bar = HB.Kit.Bar(page, { 1, 1, 1 }, { 0, 0, 0, 0.5 })
+	page.bar:SetSize(LIST_W - 60, 14)
+	page.bar:SetPoint("TOP", page, "TOPLEFT", LIST_W / 2, -84)
+	page.bar.text = S.Text(page.bar, 10)
+	page.bar.text:SetPoint("CENTER")
+	page.progress = line(12, -106)
+	local pane = CreateFrame("Frame", nil, page)
+	pane:SetPoint("TOPLEFT", LIST_W + 18, 0)
+	pane:SetPoint("BOTTOMRIGHT")
+	page.pane = pane
+	pane.title = S.Text(pane, 14)
+	pane.title:SetPoint("TOPLEFT", 8, -4)
+	pane.title:SetPoint("RIGHT", -4, 0)
+	pane.title:SetJustifyH("LEFT")
+	pane.text = S.Text(pane, 11)
+	pane.text:SetPoint("TOPLEFT", 8, -30)
+	pane.text:SetPoint("RIGHT", -8, 0)
+	pane.text:SetJustifyH("LEFT")
+	pane.text:SetWordWrap(true)
+end
+
+-- blizzard: own-character
+local function pvpPane(p, info)
+	if not info then
+		p.title:SetText(PVP_RANK_DETAIL_UNAVAILABLE)
+		p.text:SetText("")
+		return
+	end
+	local rank, points, top = info.renownLevel, info.renownReputationEarned, info.maxLevel
+	local function total(level) return C_MajorFactions.GetTotalReputationForRenownLevel(PVP_POINTS, level) end
+	local weekCap, lastWeekCap = total(info.currentWeekProgressiveMaxLevel), total(info.previousWeekProgressiveMaxLevel)
+	local mine = total(rank) + points
+	p.title:SetText(rankTitle(rank) .. (rank > 0 and ("  " .. PVP_RANK_NUMBER:format(rank)) or ""))
+	local lines = { PVP_RANK_SEASON_RANKUP_DESCRIPTION:format(total(top), top) }
+	if mine > 0 and weekCap == 0 then
+		lines[#lines + 1] = PVP_RANK_SEASON_PROGRESS_NO_MAX:format(mine)
+	elseif mine > 0 then
+		lines[#lines + 1] = PVP_RANK_SEASON_PROGRESS:format(mine, weekCap)
+	end
+	if weekCap - lastWeekCap > 0 then lines[#lines + 1] = PVP_RANK_WEEKLY_CAP_INCREASE:format(weekCap - lastWeekCap) end
+	for level = rank + 1, top do   -- the next rank with a reward
+		local rewards = C_MajorFactions.GetRenownRewardsForLevel(PVP_POINTS, level)
+		if rewards and #rewards > 0 then
+			lines[#lines + 1] = ""
+			lines[#lines + 1] = PVP_RANK_NEXT_REWARD:format(level)
+			for _, r in ipairs(rewards) do
+				if r.description then lines[#lines + 1] = CreateSimpleTextureMarkup(r.icon or 0, 16, 16) .. " " .. r.description end
+			end
+			lines[#lines + 1] = UnitFactionGroup("player") == "Horde" and PVP_RANK_REWARDS_VENDOR_HORDE or PVP_RANK_REWARDS_VENDOR_ALLIANCE
+			break
+		end
+	end
+	p.text:SetText(table.concat(lines, "\n"))
+end
+
+-- blizzard: own-character
+local function refreshPvp(page)
+	local left = C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd()
+	page.timer:SetShown(left > 0)
+	if left > 0 then page.timer:SetText(countdown(left)) end
+	page.seasonID = GetCurrentArenaSeason()
+	local info = C_MajorFactions.GetMajorFactionProgressionInfo(PVP_POINTS)
+	for _, t in ipairs({ page.season, page.rank, page.bar, page.progress }) do t:SetShown(info ~= nil) end
+	pvpPane(page.pane, info)
+	if not info then return end
+	page.season:SetText(EXPANSION_SEASON_NAME:format("", page.seasonID))
+	page.season:SetShown(page.seasonID > 0)
+	local rank = info.renownLevel
+	page.rank:SetText((not rank or rank == 0) and PVP_RANK_0_NAME or PVP_RANK_NUMBER_AND_TITLE:format(rank, rankTitle(rank)))
+	local hi = info.renownLevelThreshold
+	paint(page.bar, hi > 0 and hi or 1, hi > 0 and info.renownReputationEarned or 1, BLUE_FONT_COLOR, "")
+	page.progress:SetText(PVP_RANK_CURRENT_PROGRESS:format(info.renownReputationEarned, hi))
+end
+
+local pvpPage   -- set by build: the ticker repaints it
+local function startPvp()
+	if ticker then return end
+	-- blizzard: own-character
+	ticker = C_Timer.NewTicker(1, function()
+		local left = C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd()
+		pvpPage.timer:SetShown(left > 0)
+		if left > 0 then pvpPage.timer:SetText(countdown(left)) end
+		if pvpPage.seasonID ~= GetCurrentArenaSeason() then refreshPvp(pvpPage) end   -- a new season
+	end)
+end
+
+local function leavePvp()
+	if ticker then ticker:Cancel() end
+	ticker = nil
+end
+
+-- ---------------------------------------------------------------- statistics
+-- after the game's Camelot StatisticsFrame: the categories under their parents, each with its
+-- statistics and their values; a category folds (ours remembers it while the game's list
+-- rebuilds open)
+local ROOT = -1
+local statList
+
+-- blizzard: own-character
+local function statisticNodes()
+	local ids = {}
+	for k, id in pairs(GetStatisticsCategoryList()) do
+		if id and type(k) == "number" then ids[#ids + 1] = { k = k, id = id } end
+	end
+	table.sort(ids, function(a, b) return a.k < b.k end)
+	local roots, under = {}, {}
+	for _, e in ipairs(ids) do
+		local _, parent = GetCategoryInfo(e.id)
+		if parent == ROOT then
+			roots[#roots + 1] = e.id
+		else
+			under[parent] = under[parent] or {}
+			table.insert(under[parent], e.id)
+		end
+	end
+	local seen = {}
+	local function category(id, depth)
+		if seen[id] then return nil end
+		seen[id] = true
+		local node = { key = id, collapsible = true, children = {},
+			data = { name = GetCategoryInfo(id) or UNKNOWN, isHeader = true, isChild = depth > 0 } }
+		for i = 1, GetCategoryNumAchievements(id) do
+			local quantity, skip, statID = GetStatistic(id, i)
+			if not skip and statID then
+				local v = tonumber(quantity)
+				table.insert(node.children, { key = "s" .. statID,
+					data = { name = select(2, GetAchievementInfo(statID)) or UNKNOWN, value = (v and v > 0) and tostring(v) or "--" } })
+			end
+		end
+		for _, child in ipairs(under[id] or {}) do
+			local c = category(child, depth + 1)
+			if c then table.insert(node.children, c) end
+		end
+		return node
+	end
+	local out = {}
+	for _, id in ipairs(roots) do
+		local c = category(id, 0)
+		if c then out[#out + 1] = c end
+	end
+	return out
+end
+
+local function fillStatistic(row, node, depth)
+	local d = node.data
+	fillTreeRow(row, d, depth)
+	row.toggle:SetText(statList.collapsed[node.key] and "+" or "-")
+	row.bar:Hide()
+	row.mark:SetText("")
+	row.selected:Hide()
+	row.count:SetShown(not d.isHeader)
+	row.count:SetText(d.value or "")
+end
+
+-- the full name of one cut short, as the game's
+local STAT_ROW = {
+	fold = function() end,   -- the row folds (below)
+	click = function() end,
+	enter = function(row, d)
+		if not row.name:IsTruncated() then return end
+		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		GameTooltip:SetText(d.name)
+		GameTooltip:Show()
+	end,
+}
+
+local function buildStatistics(page)
+	page.list = HB.UI.TreeList(page, { rowHeight = ROW, fill = fillStatistic, make = function(row)
+		treeRow(row, STAT_ROW)
+		local toggle = function() statList:Toggle(row.node.key) end
+		row.fold:SetScript("OnClick", toggle)
+		row:SetScript("OnClick", function() if row.node.collapsible then toggle() end end)
+	end })
+	page.list:SetAllPoints()
+	statList = page.list
+end
+
+local function refreshStatistics(page) page.list:SetNodes(statisticNodes()) end
+
 -- ---------------------------------------------------------------- the window
 -- our tabs: the game's page each stands for, the switch that makes it ours (none: the game's)
 -- blizzard: own-character
@@ -687,11 +906,15 @@ local TABS = {
 		end },
 	{ key = "currency", label = "Currency", frame = "TokenFrame", setting = "owCurrency", build = buildCurrency,
 		first = selectFirstCurrency, fill = refreshCurrency, leave = leaveCurrency },
+	{ key = "pvp", label = "PvP", frame = "PVPRankFrame", setting = "owPvp", build = buildPvp,
+		first = startPvp, fill = refreshPvp, leave = leavePvp },
 	{ key = "skills", label = "Skills", frame = "SkillsFrame", setting = "owSkills", build = buildSkills,
 		first = selectFirstSkill, fill = function(page)
 			page.list:SetNodes(nodes(skills(), "skillIndex", childDepth))
 			refreshSkillPane(page.pane)
 		end },
+	{ key = "statistics", label = "Statistics", frame = "StatisticsFrame", setting = "owStatistics", build = buildStatistics,
+		first = function() end, fill = refreshStatistics },
 }
 local byKey, byFrame = {}, {}
 for _, t in ipairs(TABS) do byKey[t.key], byFrame[t.frame] = t, t end
@@ -732,11 +955,12 @@ local function build(w)
 	w.name = S.Text(w, 14)
 	w.name:SetPoint("LEFT", frame, "RIGHT", 10, 0)
 	w.tabs, w.tabPages = {}, {}
-	local x = 64
+	local x, gap = 64, 4
+	local width = math.floor((W - x - 10 - gap * (#TABS - 1)) / #TABS)   -- every tab inside the window
 	for _, t in ipairs(TABS) do
-		local b = HB.UI.Button(w, t.label, 100, 20)
+		local b = HB.UI.Button(w, t.label, width, 20)
 		b:SetPoint("TOPLEFT", x, -58)
-		x = x + 104
+		x = x + width + gap
 		b.SetSelected = function(self, on) self.label:SetTextColor(S.Color(on and "accent" or "text")) end
 		b:SetScript("OnClick", function()
 			if tabOn(t.key) then
@@ -754,6 +978,7 @@ local function build(w)
 			t.build(t.page)
 			w.tabPages[t.key] = t.page
 		end
+		if t.key == "pvp" then pvpPage = t.page end
 	end
 	showTab(w, firstOn())
 	w:HookScript("OnHide", function(self)
@@ -766,14 +991,14 @@ end
 local function start(part)
 	for _, e in ipairs({ "UPDATE_FACTION", "QUEST_LOG_UPDATE", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "MAJOR_FACTION_UNLOCKED",
 		"SKILL_LINES_CHANGED", "CURRENCY_DISPLAY_UPDATE", "ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED", "CURRENCY_TRANSFER_FAILED",
-		"CURRENCY_TRANSFER_INITIATED" }) do
+		"CURRENCY_TRANSFER_INITIATED", "CRITERIA_UPDATE" }) do
 		part:RegisterEvent(e, refresh)
 	end
 end
 
 -- blizzard: own-character
 HB.OwnWindows.Register({
-	id = "character", kind = "panel", settings = { "owReputation", "owCurrency", "owSkills" }, frame = "CharacterFrame",
+	id = "character", kind = "panel", settings = { "owReputation", "owCurrency", "owPvp", "owSkills", "owStatistics" }, frame = "CharacterFrame",
 	title = "Character", name = "Character", posKey = "owCharacterPos", size = { W, H },
 	loaded = function() return CharacterFrame ~= nil end,
 	load = function() return CharacterFrame ~= nil end,
@@ -781,7 +1006,7 @@ HB.OwnWindows.Register({
 	switches = "ShowSubFrame",
 	passes = function(f) local t = byFrame[f.activeSubframe] return not (t and tabOn(t.key)) end,
 	redirected = function(f, w) showTab(w, byFrame[f.activeSubframe].key) end,
-	bindings = { TOGGLECHARACTER2 = "reputation", TOGGLECURRENCY = "currency" },
+	bindings = { TOGGLECHARACTER2 = "reputation", TOGGLECURRENCY = "currency", TOGGLECHARACTER4 = "pvp" },
 	-- the game's openers refuse: the character window ruled off, no currency yet (ToggleTokenFrame)
 	blocked = function(tab)
 		return C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterPanelDisabled)

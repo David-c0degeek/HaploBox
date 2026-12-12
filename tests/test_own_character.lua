@@ -11,6 +11,8 @@ local function characterFrame()
 	ReputationFrame = CreateFrame("Frame", "ReputationFrame", f)
 	SkillsFrame = CreateFrame("Frame", "SkillsFrame", f)
 	TokenFrame = CreateFrame("Frame", "TokenFrame", f)
+	PVPRankFrame = CreateFrame("Frame", "PVPRankFrame", f)
+	StatisticsFrame = CreateFrame("Frame", "StatisticsFrame", f)
 	function f:ShowSubFrame(name) self.activeSubframe = name end
 	function ShowUIPanel(p) p:Show() end
 	function HideUIPanel(p) if not W.combat and not (p == f and W.panelStays) then p:Hide() end end
@@ -231,14 +233,63 @@ local function currencyInfo()
 	GameTooltip.SetCurrencyToken = function(self, i) self.lines[#self.lines + 1] = "token " .. i end
 end
 
+-- The game's PvP rank (a renown faction) and statistics
+local function pvpAndStats()
+	W.pvp = { renownLevel = 3, renownReputationEarned = 400, renownLevelThreshold = 1000, maxLevel = 6,
+		currentWeekProgressiveMaxLevel = 4, previousWeekProgressiveMaxLevel = 3 }
+	C_MajorFactions = {
+		GetMajorFactionProgressionInfo = function(id) return id == 2800 and W.pvp or nil end,
+		GetTotalReputationForRenownLevel = function(_, level) return level * 1000 end,
+		GetRenownRewardsForLevel = function(_, level) return level == 5 and { { icon = 9, description = "A tabard" } } or {} end,
+	}
+	W.seasonLeft, W.season = 3600, 2
+	C_SeasonInfo = { GetTimeUntilCurrentPVPSeasonEnd = function() return W.seasonLeft end }
+	function GetCurrentArenaSeason() return W.season end
+	W.tickers = {}
+	C_Timer.NewTicker = function(_, fn)
+		local t = { fn = fn, live = true }
+		function t:Cancel() self.live = false end
+		W.tickers[#W.tickers + 1] = t
+		return t
+	end
+	SecondsFormatterMixin = { Init = function() end, SetDesiredUnitCount = function() end, SetMinInterval = function() end,
+		Format = function(_, s) return s .. "s" end }
+	SecondsFormatterConstants, SecondsFormatter = {}, { Abbreviation = {}, Interval = {} }
+	SECONDS_PER_DAY = 86400
+	Enum.PvPRanks = { Rank_1 = 5 }
+	local text = { PVP_RANK_7_1 = "Sergeant" }
+	local base = GetText
+	function GetText(name, ...) return text[name] or base(name, ...) end
+	PVP_RANK_0_NAME, PVP_RANK_DETAIL_UNAVAILABLE = "Unranked", "Unavailable"
+	SEASON_ENDS_IN_TIME, EXPANSION_SEASON_NAME = "ends in %s", "%sSeason %d"
+	PVP_RANK_NUMBER, PVP_RANK_NUMBER_AND_TITLE, PVP_RANK_CURRENT_PROGRESS = "Rank %d", "Rank %d: %s", "%d / %d"
+	PVP_RANK_SEASON_RANKUP_DESCRIPTION = "%d for rank %d"
+	PVP_RANK_SEASON_PROGRESS_NO_MAX, PVP_RANK_SEASON_PROGRESS = "earned %d", "earned %d of %d"
+	PVP_RANK_WEEKLY_CAP_INCREASE, PVP_RANK_NEXT_REWARD = "cap +%d", "Rank %d reward"
+	PVP_RANK_REWARDS_VENDOR_HORDE, PVP_RANK_REWARDS_VENDOR_ALLIANCE = "Horde vendor", "Alliance vendor"
+	W.stats = {
+		cats = { [1] = 130, [2] = 141, [3] = 131 },
+		info = { [130] = { "Character", -1 }, [141] = { "Combat", -1 }, [131] = { "Wealth", 130 } },
+		stats = { [130] = { { "5", false, 1001 } }, [131] = { { "0", false, 1002 }, { "9", true, 1003 } }, [141] = { { "12", false, 1004 } } },
+		names = { [1001] = "Quests done", [1002] = "Gold looted", [1003] = "Hidden", [1004] = "Kills" },
+	}
+	function GetStatisticsCategoryList() return W.stats.cats end
+	function GetCategoryInfo(id) return W.stats.info[id][1], W.stats.info[id][2] end
+	function GetCategoryNumAchievements(id) return #(W.stats.stats[id] or {}) end
+	function GetStatistic(id, i) local s = W.stats.stats[id][i] return s[1], s[2], s[3] end
+	function GetAchievementInfo(id) return id, W.stats.names[id] end
+	UNKNOWN = "Unknown"
+end
+
 local function start(on, db)
 	characterFrame()
 	reputation()
 	skillInfo()
 	currencyInfo()
+	pvpAndStats()
 	liveShowHide()
 	W.shift, W.combat, W.panelStays = false, false, false
-	W.bindings = { TOGGLECHARACTER2 = { "U" }, TOGGLECHARACTER0 = { "C" }, TOGGLECURRENCY = { "K" } }
+	W.bindings = { TOGGLECHARACTER2 = { "U" }, TOGGLECHARACTER0 = { "C" }, TOGGLECURRENCY = { "K" }, TOGGLECHARACTER4 = { "H" } }
 	db = db or {}
 	db.modules = { ownwindows = on ~= false }
 	if db.owReputation == nil then db.owReputation = on ~= false end
@@ -715,4 +766,101 @@ test("currency: waiting for the account data asks once, hides the pane, and fill
 	eq(curRows(), "Dungeon and Raid >Badge of Justice >Valor >Old >>Honor", "the list filled")
 	eq(W.asked, 1, "the answer asks nothing more")
 	eq(curPage().pane.title.text, "Badge of Justice  [1] 25", "the first currency chosen once the data came")
+end)
+
+local function pvpPage() return ours().tabPages.pvp end
+local base   -- tickers other parts made at login
+local function live() local n = 0 for k = base + 1, #W.tickers do if W.tickers[k].live then n = n + 1 end end return n end
+
+test("pvp: its key opens ours; the season, rank, progress and the pane as the game's", function()
+	start(true, { owPvp = true })
+	local o = W.overrides[W.bindings.TOGGLECHARACTER4[1]]
+	_G[o.button].scripts.OnClick(_G[o.button], o.mouse, true)
+	eq(ours().tab, "pvp", "ours on pvp")
+	local p = pvpPage()
+	eq(p.season.text, "Season 2", "the season")
+	eq(p.rank.text, "Rank 3: Sergeant", "rank and title")
+	eq(p.bar.value, 400, "the progress bar")
+	eq(p.progress.text, "400 / 1000", "the progress text")
+	eq(p.timer.text, "ends in 3600s", "the season's end")
+	eq(p.pane.title.text, "Sergeant  Rank 3", "the pane title")
+	eq(p.pane.text.text, "6000 for rank 6\nearned 3400 of 4000\ncap +1000\n\nRank 5 reward\n[9] A tabard\nAlliance vendor", "the pane lines")
+end)
+
+test("pvp: one countdown while shown, stopped when the page goes, again on return", function()
+	start(true, { owPvp = true, owSkills = true })
+	base = #W.tickers
+	ToggleCharacter("PVPRankFrame")
+	fire("UPDATE_FACTION")
+	fire("UPDATE_FACTION")
+	eq(live(), 1, "one ticker after repaints")
+	W.seasonLeft = 0
+	W.tickers[base + 1].fn()
+	eq(shown(pvpPage().timer), false, "the end unknown: hidden")
+	ours().tabs.skills.scripts.OnClick(ours().tabs.skills)
+	eq(live(), 0, "another tab: stopped")
+	ours().tabs.pvp.scripts.OnClick(ours().tabs.pvp)
+	eq(live(), 1, "back: one again")
+	ours():Hide()
+	eq(live(), 0, "closed: stopped")
+end)
+
+test("pvp: progression gone after it showed: the unavailable state, no old rank or reward", function()
+	start(true, { owPvp = true })
+	ToggleCharacter("PVPRankFrame")
+	W.pvp = nil
+	fire("UPDATE_FACTION")
+	local p = pvpPage()
+	eq(p.pane.title.text, "Unavailable", "unavailable")
+	eq(p.pane.text.text, "", "no old lines")
+	eq(shown(p.rank) or shown(p.bar) or shown(p.progress), false, "no old rank")
+end)
+
+local function statRows()
+	local out = {}
+	for _, item in ipairs(ours().tabPages.statistics.list.flat) do
+		local d = item.node.data
+		out[#out + 1] = string.rep(">", item.depth) .. d.name .. (d.value and ("=" .. d.value) or "")
+	end
+	return table.concat(out, " ")
+end
+
+test("statistics: the game's statistics tab opens ours; categories under parents, values, and a fold kept", function()
+	start(true, { owStatistics = true })
+	ToggleCharacter("StatisticsFrame")
+	eq(ours().tab, "statistics", "ours on statistics")
+	eq(statRows(), "Character >Quests done=5 >Wealth >>Gold looted=-- Combat >Kills=12", "the game's tree")
+	local l = ours().tabPages.statistics.list
+	l.height = 22 * 20
+	l:SetNodes(l.nodes)
+	local header
+	for _, r in ipairs(l.rows) do if r:IsShown() and r.node.data.name == "Character" then header = r end end
+	header.scripts.OnClick(header)
+	eq(statRows(), "Character Combat >Kills=12", "folded")
+	fire("CRITERIA_UPDATE")
+	eq(statRows(), "Character Combat >Kills=12", "still folded after an update")
+end)
+
+test("the six tabs fit inside the window", function()
+	start(true, { owStatistics = true })
+	ToggleCharacter("StatisticsFrame")
+	local w = ours()
+	local last = w.tabs.statistics
+	eq(last.point[2] + last:GetWidth() <= 600 - 10, true, "the last tab ends inside")
+	eq(w.tabs.character.point[2] >= 64, true, "right of the portrait")
+end)
+
+test("list rows indent by depth; the value column stays", function()
+	start(true, { owStatistics = true })
+	ToggleCharacter("StatisticsFrame")
+	local l = ours().tabPages.statistics.list
+	l.height = 22 * 20
+	l:SetNodes(l.nodes)
+	local at = {}
+	for _, r in ipairs(l.rows) do
+		if r:IsShown() then at[r.node.data.name] = { name = r.name.point[2], fold = r.fold.point[2], count = r.count.point[2] } end
+	end
+	eq(at.Character.name < at.Wealth.name and at.Wealth.name < at["Gold looted"].name, true, "root, child and deeper names step right")
+	eq(at.Character.fold < at.Wealth.fold, true, "and so do the fold marks")
+	eq(at["Quests done"].count, at["Gold looted"].count, "the value column does not move")
 end)

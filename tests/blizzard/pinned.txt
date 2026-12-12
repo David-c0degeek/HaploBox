@@ -3687,6 +3687,12 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="action",Nilable=false,Type="cstring"}},Name="GetBindingContextForAction",Returns={1={Name="context",Nilable=true,Type="BindingContext"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MajorFactions.GetMajorFactionData ===
 {Arguments={1={Name="majorFactionID",Nilable=false,Type="number"}},Name="GetMajorFactionData",Returns={1={Name="data",Nilable=true,Type="MajorFactionData"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MajorFactions.GetMajorFactionProgressionInfo ===
+{Arguments={1={Name="majorFactionID",Nilable=false,Type="number"}},Name="GetMajorFactionProgressionInfo",Returns={1={Name="data",Nilable=true,Type="MajorFactionProgressionInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MajorFactions.GetRenownRewardsForLevel ===
+{Arguments={1={Name="majorFactionID",Nilable=false,Type="number"},2={Name="renownLevel",Nilable=false,Type="number"}},Name="GetRenownRewardsForLevel",Returns={1={InnerType="MajorFactionRenownRewardInfo",Name="rewards",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MajorFactions.GetTotalReputationForRenownLevel ===
+{Arguments={1={Name="majorFactionID",Nilable=false,Type="number"},2={Name="renownLevel",Nilable=false,Type="number"}},Name="GetTotalReputationForRenownLevel",Returns={1={Name="totalReputation",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MajorFactions.HasMaximumRenown ===
 {Arguments={1={Name="majorFactionID",Nilable=false,Type="number"}},Name="HasMaximumRenown",Returns={1={Name="hasMaxRenown",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.CanSetUserWaypointOnMap ===
@@ -3799,6 +3805,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="ToggleFactionAtWar",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_RestrictedActions.GetAddOnRestrictionState ===
 {Arguments={1={Name="type",Nilable=false,Type="AddOnRestrictionType"}},Documentation={1="Returns the current state of an addon restriction type."},Name="GetAddOnRestrictionState",Returns={1={Name="state",Nilable=false,Type="AddOnRestrictionState"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd ===
+{Name="GetTimeUntilCurrentPVPSeasonEnd",Returns={1={Name="timeInSeconds",Nilable=false,Type="number"}},Type="Function"}
 === C_SkillInfo.CollapseSkillHeader ===
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="CollapseSkillHeader",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SkillInfo.ExpandSkillHeader ===
@@ -9053,6 +9061,8 @@ end
 {Fields={1={Documentation={1="Linearly interpolates between points."},EnumValue=0,Name="Linear",Type="LuaCurveType"},2={Documentation={1="Performs no interpolation between points, instead snapping to values exactly."},EnumValue=1,Name="Step",Type="LuaCurveType"},3={Documentation={1="Interpolates between points with cosine smoothing applied."},EnumValue=2,Name="Cosine",Type="LuaCurveType"},4={Documentation={1="Interpolates between points with cubic smoothing applied. Requires a minimum of four points be defined; less than this will fall back to Cosine interpolation."},EnumValue=3,Name="Cubic",Type="LuaCurveType"}},MaxValue=3,MinValue=0,Name="LuaCurveType",NumValues=4,Type="Enumeration"}
 === Enum.PowerType ===
 {Fields={1={EnumValue=0,Name="Mana",Type="PowerType"},10={EnumValue=9,Name="HolyPower",Type="PowerType"},11={EnumValue=10,Name="Alternate",Type="PowerType"},12={EnumValue=11,Name="Maelstrom",Type="PowerType"},13={EnumValue=12,Name="Chi",Type="PowerType"},14={EnumValue=13,Name="Insanity",Type="PowerType"},15={EnumValue=14,Name="BurningEmbers",Type="PowerType"},16={EnumValue=15,Name="DemonicFury",Type="PowerType"},17={EnumValue=16,Name="ArcaneCharges",Type="PowerType"},18={EnumValue=17,Name="Fury",Type="PowerType"},19={EnumValue=18,Name="Pain",Type="PowerType"},2={EnumValue=1,Name="Rage",Type="PowerType"},20={EnumValue=19,Name="Essence",Type="PowerType"},21={EnumValue=20,Name="RuneBlood",Type="PowerType"},22={EnumValue=21,Name="RuneFrost",Type="PowerType"},23={EnumValue=22,Name="RuneUnholy",Type="PowerType"},24={EnumValue=23,Name="AlternateQuest",Type="PowerType"},25={EnumValue=24,Name="AlternateEncounter",Type="PowerType"},26={EnumValue=25,Name="AlternateMount",Type="PowerType"},27={EnumValue=26,Name="Balance",Type="PowerType"},28={EnumValue=27,Name="Happiness",Type="PowerType"},29={EnumValue=28,Name="ShadowOrbs",Type="PowerType"},3={EnumValue=2,Name="Focus",Type="PowerType"},30={EnumValue=29,Name="RuneChromatic",Type="PowerType"},4={EnumValue=3,Name="Energy",Type="PowerType"},5={EnumValue=4,Name="ComboPoints",Type="PowerType"},6={EnumValue=5,Name="Runes",Type="PowerType"},7={EnumValue=6,Name="RunicPower",Type="PowerType"},8={EnumValue=7,Name="SoulShards",Type="PowerType"},9={EnumValue=8,Name="LunarPower",Type="PowerType"}},MaxValue=29,MinValue=0,Name="PowerType",NumValues=30,Type="Enumeration"}
+=== Enum.PvPRanks ===
+{Fields={1={EnumValue=0,Name="RankNone",Type="PvPRanks"},10={EnumValue=9,Name="Rank_5",Type="PvPRanks"},11={EnumValue=10,Name="Rank_6",Type="PvPRanks"},12={EnumValue=11,Name="Rank_7",Type="PvPRanks"},13={EnumValue=12,Name="Rank_8",Type="PvPRanks"},14={EnumValue=13,Name="Rank_9",Type="PvPRanks"},15={EnumValue=14,Name="Rank_10",Type="PvPRanks"},16={EnumValue=15,Name="Rank_11",Type="PvPRanks"},17={EnumValue=16,Name="Rank_12",Type="PvPRanks"},18={EnumValue=17,Name="Rank_13",Type="PvPRanks"},19={EnumValue=18,Name="Rank_14",Type="PvPRanks"},2={EnumValue=1,Name="RankPariah",Type="PvPRanks"},3={EnumValue=2,Name="RankOutlaw",Type="PvPRanks"},4={EnumValue=3,Name="RankExiled",Type="PvPRanks"},5={EnumValue=4,Name="RankDishonored",Type="PvPRanks"},6={EnumValue=5,Name="Rank_1",Type="PvPRanks"},7={EnumValue=6,Name="Rank_2",Type="PvPRanks"},8={EnumValue=7,Name="Rank_3",Type="PvPRanks"},9={EnumValue=8,Name="Rank_4",Type="PvPRanks"}},MaxValue=18,MinValue=0,Name="PvPRanks",NumValues=19,Type="Enumeration"}
 === Enum.SendAddonMessageResult ===
 {Fields={1={EnumValue=0,Name="Success",Type="SendAddonMessageResult"},10={EnumValue=9,Name="GeneralError",Type="SendAddonMessageResult"},11={EnumValue=10,Name="NotInGuild",Type="SendAddonMessageResult"},12={EnumValue=11,Name="AddOnMessageLockdown",Type="SendAddonMessageResult"},13={EnumValue=12,Name="TargetOffline",Type="SendAddonMessageResult"},2={EnumValue=1,Name="InvalidPrefix",Type="SendAddonMessageResult"},3={EnumValue=2,Name="InvalidMessage",Type="SendAddonMessageResult"},4={EnumValue=3,Name="AddonMessageThrottle",Type="SendAddonMessageResult"},5={EnumValue=4,Name="InvalidChatType",Type="SendAddonMessageResult"},6={EnumValue=5,Name="NotInGroup",Type="SendAddonMessageResult"},7={EnumValue=6,Name="TargetRequired",Type="SendAddonMessageResult"},8={EnumValue=7,Name="InvalidChannel",Type="SendAddonMessageResult"},9={EnumValue=8,Name="ChannelThrottle",Type="SendAddonMessageResult"}},MaxValue=12,MinValue=0,Name="SendAddonMessageResult",NumValues=13,Type="Enumeration"}
 === Enum.SpellBookItemType ===
@@ -20092,6 +20102,122 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== PVPRankFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PVPRankFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PVPRankFrame" mixin="PVPRankFrameMixin" setAllPoints="true" enableMouse="true" parent="CharacterFrame" useParentLevel="true" hidden="true" id="4">
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="SeasonTimerField" inherits="GameFontNormal" justifyH="RIGHT">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeTo="CharacterFrameLeftPaneHost" x="-46" y="-18" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+
+			<ns0:Frame parentKey="MainInfoFrame">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CharacterFrameLeftPaneHost" x="0" y="-60" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="CharacterFrameLeftPaneHost" relativePoint="TOPRIGHT" x="0" y="-195" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="CurrentSeasonField" inherits="GameFontNormalMed2" justifyH="CENTER">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-20" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString parentKey="CurrentRankField" inherits="GameFontHighlightLarge" justifyH="CENTER">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" relativeKey="$parent.CurrentSeasonField" relativePoint="BOTTOM" x="0" y="-10" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString parentKey="CurrentRankProgressField" inherits="GameFontNormal" justifyH="CENTER">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" relativeKey="$parent.CurrentRankField" relativePoint="BOTTOM" x="0" y="-210" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture parentKey="Line" atlas="UI-Character-Info-Honor-LevelBG" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativeKey="$parent.CurrentRankField" relativePoint="BOTTOM" y="-10" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Cooldown parentKey="RankProgressBarDisplay" reverse="true" hideCountdownNumbers="true" rotation="180" mixin="RankProgressBarDisplayMixin">
+						<ns0:Size x="154" y="154" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" x="0" y="-95" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND" textureSubLevel="0">
+								<ns0:Texture atlas="UI-Character-Info-Honor-Bar-BG-Glow">
+									<ns0:Size x="275" y="295" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="BACKGROUND" textureSubLevel="0">
+								<ns0:Texture parentKey="Background">
+									<ns0:Size x="115" y="115" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="BORDER">
+								<ns0:Texture parentKey="Bar" atlas="pvpqueue-sidebar-honorbar-background">
+									<ns0:Size x="235" y="209" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="0" y="-1" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture parentKey="FactionBadge">
+									<ns0:Size x="72" y="84" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame parentKey="DropDown" inherits="UIDropDownMenuTemplate" hidden="true" />
+							<ns0:Button parentKey="NextRewardLevel" inherits="PVPHonorRewardTemplate" mixin="RewardBadgeMixin">
+								<ns0:KeyValues>
+									<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+								</ns0:KeyValues>
+								<ns0:Anchors>
+									<ns0:Anchor point="BOTTOM" x="0" y="-1" />
+								</ns0:Anchors>
+							</ns0:Button>
+						</ns0:Frames>
+						<ns0:SwipeTexture file="Interface\PVPFrame\pvpqueue-sidebar-honorbar-fill" />
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+						</ns0:Scripts>
+					</ns0:Cooldown>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="DetailFrame" inherits="CharacterFrameSidePaneTemplate" enableMouse="true" mixin="PVPRankDetailFrameMixin">
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === PagedContentFrameBaseMixin:DisplayViewsForCurrentPage ===
 -- Interface/AddOns/Blizzard_PagedContent/Blizzard_PagedContentFrame.lua
 function PagedContentFrameBaseMixin:DisplayViewsForCurrentPage()
@@ -25996,6 +26122,9 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
+=== SECONDS_PER_DAY ===
+-- Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
+SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
 === SELECTED_CHAT_FRAME ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua
 SELECTED_CHAT_FRAME = nil;
@@ -27391,6 +27520,24 @@ end
 	</ns0:EditBox>
 
 
+=== SecondsFormatter ===
+-- Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
+SecondsFormatter = {}
+=== SecondsFormatterConstants ===
+-- Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
+SecondsFormatterConstants =
+{
+	ZeroApproximationThreshold = 0,
+	ConvertToLower = true,
+	DontConvertToLower = false,
+	RoundUpLastUnit = true,
+	DontRoundUpLastUnit = false,
+	RoundUpIntervals = true,
+	DontRoundUpIntervals = false,
+}
+=== SecondsFormatterMixin ===
+-- Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
+SecondsFormatterMixin = {}
 === SecureActionButtonTemplate ===
 -- Interface/AddOns/Blizzard_FrameXML/SecureTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecureActionButtonTemplate" inherits="SecureFrameTemplate" mixin="SecureActionButtonMixin" virtual="true">
@@ -29209,6 +29356,63 @@ end
 function StaticPopup_Visible(which)
 	return securecallfunction(SecureStaticPopup_Visible, which);
 end
+=== StatisticsFrame ===
+-- Interface/AddOns/Blizzard_Statistics/Camelot/StatisticsFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StatisticsFrame" setAllPoints="true" enableMouse="true" parent="CharacterFrame" useParentLevel="true" mixin="StatisticsFrameMixin" hidden="true" id="6">
+		<ns0:Frames>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CharacterFrameLeftPaneHost" x="10" y="-40" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="CharacterFrameLeftPaneHost" x="-25" y="15" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame frameLevel="6">
+						<ns0:Size x="1" y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture atlas="UI-Character-Info-ScrollLine-Long" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					<ns0:Frame frameLevel="6">
+						<ns0:Size x="1" y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture atlas="UI-Character-Info-ScrollLine-Long" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-2" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="4" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === StatusTrackingBarManager ===
 -- Interface/AddOns/Blizzard_StatusTrackingBar/Mainline/StatusTrackingBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StatusTrackingBarManager" parent="UIParent" frameStrata="MEDIUM" mixin="StatusTrackingManagerMixin" roleset="statusBars">
@@ -33330,6 +33534,8 @@ end
 {LiteralName="CONFIRM_LOOT_ROLL",Name="ConfirmLootRoll",Payload={1={Name="rollID",Nilable=false,Type="number"},2={Name="rollType",Nilable=false,Type="number"},3={Name="confirmReason",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event CONFIRM_SUMMON ===
 {LiteralName="CONFIRM_SUMMON",Name="ConfirmSummon",Payload={1={Name="summonReason",Nilable=false,Type="number"},2={Name="skippingStartExperience",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event CRITERIA_UPDATE ===
+{LiteralName="CRITERIA_UPDATE",Name="CriteriaUpdate",SynchronousEvent=true,Type="Event"}
 === event CURRENCY_DISPLAY_UPDATE ===
 {LiteralName="CURRENCY_DISPLAY_UPDATE",Name="CurrencyDisplayUpdate",Payload={1={Name="currencyType",Nilable=true,Type="number"},2={Name="quantity",Nilable=true,Type="number"},3={Name="quantityChange",Nilable=true,Type="number"},4={Name="quantityGainSource",Nilable=true,Type="number"},5={Name="destroyReason",Nilable=true,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event CURRENCY_TRANSFER_FAILED ===
@@ -33640,6 +33846,8 @@ SimpleFrameAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="b
 SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="EnableMouse",SecretArguments="NotAllowed",Type="Function"}
 === method EnableMouseWheel ===
 SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="EnableMouseWheel",SecretArguments="NotAllowed",Type="Function"}
+=== method Format ===
+SecondsFormatterAPI: {Arguments={1={Name="seconds",Nilable=false,Type="Seconds"},2={Documentation={1="Optional abbreviation mode to use in-place of the default."},Name="abbreviation",Nilable=true,Type="SecondsFormatterAbbreviation"}},ConstSecretAccessor=true,Documentation={1="Formats a number of seconds and returns the resulting string."},Name="Format",Returns={1={Name="formattedSeconds",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method GetAlpha ===
 FrameAPIModelSceneFrameActorBase: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
 SimpleFontAPI: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},Type="Function"}
@@ -33778,6 +33986,8 @@ HousingLayoutPinFrameAPI: {Arguments={},Documentation={1="Returns true if this p
 FrameAPIModelSceneFrameActorBase: {Arguments={},Name="IsShown",Returns={1={Name="isShown",Nilable=false,Type="bool"}},Type="Function"}
 SimpleFrameAPI: {Arguments={},Name="IsShown",Returns={1={Name="isShown",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
 SimpleScriptRegionAPI: {Arguments={},Name="IsShown",Returns={1={Name="isShown",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
+=== method IsTruncated ===
+SimpleFontStringAPI: {Arguments={},Name="IsTruncated",Returns={1={Name="isTruncated",Nilable=false,Type="bool"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method IsVisible ===
 FrameAPIModelSceneFrameActorBase: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},Type="Function"}
 SimpleFrameAPI: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
@@ -33824,6 +34034,8 @@ FrameAPICooldown: {Arguments={1={Name="duration",Nilable=false,Type="LuaDuration
 SimpleEditBoxAPI: {Arguments={1={Name="cursorPosition",Nilable=false,Type="number"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptedInput}},Name="SetCursorPosition",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Cursor},Type="Function"}
 === method SetDesaturated ===
 SimpleTextureBaseAPI: {Arguments={1={Default=false,Name="desaturated",Nilable=false,Type="bool"}},Name="SetDesaturated",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Desaturation},Type="Function"}
+=== method SetDesiredUnitCount ===
+SecondsFormatterAPI: {Arguments={1={Name="count",Nilable=false,Type="number"}},Documentation={1="Sets the desired unit count used for formatting."},Name="SetDesiredUnitCount",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetDrawEdge ===
 FrameAPICooldown: {Arguments={1={Default=false,Name="drawEdge",Nilable=false,Type="bool"}},Name="SetDrawEdge",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.CooldownStyle},Type="Function"}
 === method SetDrawLayer ===
@@ -33875,6 +34087,8 @@ SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"}
 SimpleMessageFrameAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMaskTexture ===
 MinimapFrameAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},Name="SetMaskTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetMinInterval ===
+SecondsFormatterAPI: {Arguments={1={Name="interval",Nilable=false,Type="SecondsFormatterInterval"}},Documentation={1="Sets the minimum interval band used for formatting."},Name="SetMinInterval",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMinMaxValues ===
 SimpleSliderAPI: {Arguments={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"}},Name="SetMinMaxValues",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleStatusBarAPI: {Arguments={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"},3={Default="Immediate",Name="interpolation",NeverSecret=true,Nilable=false,Type="StatusBarInterpolation"}},Name="SetMinMaxValues",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.BarValue},Type="Function"}

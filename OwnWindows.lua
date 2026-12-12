@@ -31,7 +31,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owClock = false, owAddons = false, owReputation = false, owCurrency = false, owSkills = false },
+	defaults = { owClock = false, owAddons = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -42,8 +42,12 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The character window's reputation tab opens as HaploBox's window, from its key (U), the game's character window tab and other ways in (out of combat; in combat the key still opens ours). The gear tab stays the game's for now. Shift, or the Game window button, opens the game's." },
 			{ "owCurrency", "toggle", "Own window: character, currency",
 				help = "The character window's currency tab opens as HaploBox's window, from its key, the backpack's currencies and the game's character window tab (out of combat; in combat the key still opens ours). The transfer opens the game's own menu. Shift, or the Game window button, opens the game's." },
+			{ "owPvp", "toggle", "Own window: character, PvP",
+				help = "The character window's PvP tab opens as HaploBox's window, read-only, from its key and the game's character window tab (out of combat; in combat the key still opens ours). Shift, or the Game window button, opens the game's." },
 			{ "owSkills", "toggle", "Own window: character, skills",
 				help = "The character window's skills tab opens as HaploBox's window from the game's character window tab (out of combat). Shift, or the Game window button, opens the game's." },
+			{ "owStatistics", "toggle", "Own window: character, statistics",
+				help = "The character window's statistics tab opens as HaploBox's window, read-only, from the game's character window tab (out of combat). Shift, or the Game window button, opens the game's." },
 		},
 	},
 })
