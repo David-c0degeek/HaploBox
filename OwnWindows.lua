@@ -2,7 +2,7 @@
 -- code). A window file registers its window with HB.OwnWindows.Register(def):
 --   def = { id, setting (its switch), frame (the game frame's name), addon (the game's
 --           load-on-demand addon), loaded = fn() is it loaded, load = fn() loads it with the
---           game's loader and answers whether it is there, open = fn() the game's own opener, title, name (frame name
+--           game's loader and answers whether it is there, open = fn(contextKey) the game's own opener (a panel's with the context key the game's window goes back to), title, name (frame name
 --           part), posKey, size = { w, h }, build = fn(win), refresh = fn(win) on each show,
 --           kind (below) }
 -- The game's window is taken over by how it opens (def.kind):
@@ -55,6 +55,14 @@ local function window(def)
 	w.gameButton:SetPoint("TOPRIGHT", w.close, "TOPLEFT", -4, 0)
 	w.gameButton:SetScript("OnClick", function() openGame(def.id) end)
 	def.build(w)
+	-- a panel opened from the game menu goes back to it when the player closes ours, as the
+	-- game's does; hooked after the window's own close handling, which runs first
+	-- blizzard: own-windows
+	w:HookScript("OnHide", function(self)
+		local key = self.returnKey
+		self.returnKey = nil
+		if key == G_GameMenuFrameContextKey and not InCombatLockdown() then ShowUIPanel(GameMenuFrame) end
+	end)
 	wins[def.id] = w
 	return w
 end
@@ -68,6 +76,7 @@ end
 local function giveWay(def)
 	local w = wins[def.id]
 	if not (w and w:IsShown()) then return end
+	w.returnKey = nil   -- the game's window keeps its own way back
 	w:Hide()
 	if def.handedOver then def.handedOver() end
 end
@@ -87,10 +96,15 @@ local function hookGame(def)
 			return
 		end
 		if InCombatLockdown() then giveWay(def) return end
+		local key = self.uiPanelContextKey   -- where the game's would go back to on close
 		HideUIPanel(self)
 		if self:IsShown() then giveWay(def) return end
 		if def.redirected then def.redirected() end
-		window(def):Show()
+		local w = window(def)
+		if key then w.returnKey = key end   -- a later opener without one keeps the way back
+		-- closing the game's panel brought the menu back (UIPanel.FrameHidden): ours takes its place
+		if key == G_GameMenuFrameContextKey and GameMenuFrame:IsShown() then HideUIPanel(GameMenuFrame) end
+		w:Show()
 	end)
 end
 
@@ -105,9 +119,13 @@ end
 openGame = function(id)
 	local def = defs[id]
 	if not def.load() then return end
-	if wins[id] then wins[id]:Hide() end
+	local key
+	if wins[id] then
+		key, wins[id].returnKey = wins[id].returnKey, nil   -- handed to the game's window
+		wins[id]:Hide()
+	end
 	passOnce[id] = true
-	def.open()
+	def.open(key)
 	passOnce[id] = nil
 end
 

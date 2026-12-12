@@ -50,6 +50,7 @@
   "FACTION_BAR_COLORS",
   "FCFTab_UpdateColors",
   "FocusFrame",
+  "G_GameMenuFrameContextKey",
   "GameMenuFrame",
   "GameTime_GetFormattedTime",
   "GameTime_GetGameTime",
@@ -376,12 +377,6 @@
     "Interface/AddOns/Blizzard_AddOnPerformance/AddOnPerformance.lua"
    ],
    "hash": "5d52e33cc463"
-  },
-  "AddOnUtil": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXMLBase/AddOnUtil.lua"
-   ],
-   "hash": "4655d00094b9"
   },
   "AddOnUtil.SetEnableStateForAddOnAndDependencies": {
    "files": [
@@ -2515,6 +2510,12 @@
    ],
    "hash": "960031d965ef"
   },
+  "FramePositionDelegate:HideUIPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
+   ],
+   "hash": "48b836c76a64"
+  },
   "FriendsFrame": {
    "files": [
     "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
@@ -2550,6 +2551,12 @@
     "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
    ],
    "hash": "3b1035fb3432"
+  },
+  "G_GameMenuFrameContextKey": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua"
+   ],
+   "hash": "6ae33e2c3d1e"
   },
   "GameFontDisableSmall": {
    "files": [
@@ -2592,6 +2599,12 @@
     "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.xml"
    ],
    "hash": "ba1c59493ab1"
+  },
+  "GameMenuFrameMixin:OnUIPanelHidden": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua"
+   ],
+   "hash": "a1457c5a893f"
   },
   "GameRulesUtil.IsPlayerAtEffectiveMaxLevel": {
    "files": [

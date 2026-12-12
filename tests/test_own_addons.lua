@@ -100,12 +100,26 @@ local function model()
 		count.update = count.update + 1   -- its own OnShow draws the list
 		for _, fn in ipairs((self.hooks or {}).OnShow or {}) do fn(self) end
 	end
-	function ShowUIPanel(p) p:Show() end
+	-- the game menu: a centre panel pushed out by another; a panel opened from it carries its
+	-- context key, and its closing shows the menu again (UIPanel.FrameHidden)
+	G_GameMenuFrameContextKey = "GameMenuFrame"
+	local menu = CreateFrame("Frame", "GameMenuFrame", UIParent)
+	menu.shown = false
+	function ShowUIPanel(p, _, key)
+		if p ~= menu then menu.shown = false end
+		p.uiPanelContextKey = key
+		p:Show()
+	end
 	function HideUIPanel(p)
-		if W.combat or W.panelStays or not p.shown then return end
+		if W.combat or not p.shown or (p == f and W.panelStays) then return end
 		p.shown = false
-		if p.save then C_AddOns.SaveAddOns() else C_AddOns.ResetAddOns() end
-		p.save = false
+		if p == f then
+			if p.save then C_AddOns.SaveAddOns() else C_AddOns.ResetAddOns() end
+			p.save = false
+		end
+		local key = p.uiPanelContextKey
+		p.uiPanelContextKey = nil
+		if key == G_GameMenuFrameContextKey then ShowUIPanel(menu) end
 	end
 	function AddonList_Update() count.update = count.update + 1 end
 end
@@ -143,7 +157,8 @@ local function rowOf(name)
 end
 local function click(name, button) local r = rowOf(name) r.scripts.OnClick(r, button or "LeftButton") end
 local function isOn(name, char) return C_AddOns.GetAddOnEnableState(indexOf(name), char) end
-local function openFromGame() ShowUIPanel(AddonList) end
+local function openFromGame() ShowUIPanel(AddonList) end   -- a way in with no way back (the performance warning)
+local function fromMenu() ShowUIPanel(GameMenuFrame) ShowUIPanel(AddonList, nil, G_GameMenuFrameContextKey) end
 
 test("off (the default): the game menu opens the game's list", function()
 	model()
@@ -369,6 +384,46 @@ test("HaploBox's own entry opens a panel window through the game's opener, never
 	eq(shown(AddonList), true, "the game's list already shown stays")
 	eq(shown(ours()), false, "ours not opened over it")
 	eq(rawHides, 0, "no raw Hide on the panel")
+end)
+
+test("from the game menu: the menu closes while ours is open and comes back when it closes", function()
+	start(true)
+	fromMenu()
+	eq(shown(ours()), true, "ours")
+	eq(shown(GameMenuFrame), false, "the menu closed")
+	eq(shown(AddonList), false, "the game's list closed")
+	fromMenu()
+	eq(shown(GameMenuFrame), false, "a second opening from the menu: still closed")
+	openFromGame()
+	eq(shown(GameMenuFrame), false, "an opener with no way back: the menu stays closed")
+	local resets = count.reset
+	local saw
+	GameMenuFrame.Show = function(self) saw = count.reset self.shown = true end
+	ours().cancel.scripts.OnClick(ours().cancel)
+	eq(shown(GameMenuFrame), true, "Cancel: back to the menu, the way back kept through the mixed openers")
+	eq(saw, resets + 1, "after our reset, as the game's list does")
+end)
+
+test("from the game menu, then the Game window: the game's list goes back to the menu", function()
+	start(true)
+	fromMenu()
+	ours().gameButton.scripts.OnClick(ours().gameButton)
+	eq(shown(AddonList), true, "the game's list")
+	eq(shown(GameMenuFrame), false, "the menu not shown over it")
+	eq(AddonList.uiPanelContextKey, G_GameMenuFrameContextKey, "it carries the menu's key")
+	HideUIPanel(AddonList)
+	eq(shown(GameMenuFrame), true, "closing it: back to the menu")
+end)
+
+test("not from the game menu: closing ours does not open the menu", function()
+	start(true)
+	openFromGame()
+	ours():Hide()
+	eq(shown(GameMenuFrame), false, "the menu stays closed")
+	openFromGame()
+	ours().gameButton.scripts.OnClick(ours().gameButton)
+	HideUIPanel(AddonList)
+	eq(shown(GameMenuFrame), false, "the game's list opened from ours has no way back either")
 end)
 
 test("switched off: ours closes as a Cancel and the game's list is back", function()

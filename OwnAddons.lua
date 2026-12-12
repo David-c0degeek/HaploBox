@@ -388,7 +388,7 @@ HB.OwnWindows.Register({
 	title = "Add-ons", name = "Addons", posKey = "owAddonsPos", size = { W, H },
 	loaded = function() return AddonList ~= nil end,
 	load = function() return AddonList ~= nil end,
-	open = function() ShowUIPanel(AddonList) end,
+	open = function(contextKey) ShowUIPanel(AddonList, nil, contextKey) end,   -- the game menu's key: back to it on close
 	start = start, build = build, refresh = refresh,
 	redirected = replay,
 	handedOver = function() AddonList_Update() end,   -- the game's list drew before our reset

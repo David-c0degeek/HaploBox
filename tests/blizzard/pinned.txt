@@ -1671,9 +1671,6 @@ AddOnPerformance = CreateAndInitFromMixin(AddOnPerformanceMixin);
 function AddOnPerformanceMixin:AddOnHasPerformanceWarning(addOnName)
 	return self.addOnHasPerformanceWarning[addOnName];
 end
-=== AddOnUtil ===
--- Interface/AddOns/Blizzard_SharedXMLBase/AddOnUtil.lua
-AddOnUtil = {}
 === AddOnUtil.SetEnableStateForAddOnAndDependencies ===
 -- Interface/AddOns/Blizzard_SharedXMLBase/AddOnUtil.lua
 function AddOnUtil.SetEnableStateForAddOnAndDependencies(addonName, character, enabled)
@@ -9049,6 +9046,15 @@ function FindBaseSpellByID(spellID)
 		</ns0:Scripts>
 	</ns0:Button>
 
+=== FramePositionDelegate:HideUIPanel ===
+-- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
+function FramePositionDelegate:HideUIPanel(frame, skipSetPoint)
+	self:HideUIPanelImplementation(frame, skipSetPoint);
+	local contextKey = frame.uiPanelContextKey;
+	if contextKey then
+		EventRegistry:TriggerEvent("UIPanel.FrameHidden", contextKey);
+	end
+end
 === FriendsFrame ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FriendsFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -10017,6 +10023,9 @@ function FindBaseSpellByID(spellID)
 				</ns0:Scripts>
 			</ns0:Frame>
 
+=== G_GameMenuFrameContextKey ===
+-- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua
+G_GameMenuFrameContextKey = "GameMenuFrame";
 === GameFontDisableSmall ===
 -- Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml
 <ns0:Font xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameFontDisableSmall" inherits="GameFontNormalSmall" virtual="true">
@@ -10104,6 +10113,13 @@ function FindBaseSpellByID(spellID)
 			<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameStrata="DIALOG" frameLevel="515" />
 		</ns0:Frames>
 	</ns0:Frame>
+=== GameMenuFrameMixin:OnUIPanelHidden ===
+-- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua
+function GameMenuFrameMixin:OnUIPanelHidden(contextKey)
+	if contextKey == G_GameMenuFrameContextKey then
+		ShowUIPanel(self);
+	end
+end
 === GameRulesUtil.IsPlayerAtEffectiveMaxLevel ===
 -- Interface/AddOns/Blizzard_SharedXML/GameRulesUtil.lua
 function GameRulesUtil.IsPlayerAtEffectiveMaxLevel()
