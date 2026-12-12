@@ -42,6 +42,7 @@
   "Enum",
   "EventRegistry",
   "FACTION_BAR_COLORS",
+  "FCFTab_UpdateColors",
   "FocusFrame",
   "GameMenuFrame",
   "GameTime_GetTime",
@@ -74,6 +75,7 @@
   "GetServerTime",
   "GetStringFromModifiers",
   "GetTime",
+  "GetUIPanel",
   "GetUnitName",
   "GetXPExhaustion",
   "HasNoReleaseAura",
@@ -94,6 +96,8 @@
   "KeybindFrames_InQuickKeybindMode",
   "LootFrame",
   "MapCanvasDataProviderMixin",
+  "MerchantFrame_MerchantClosed",
+  "MerchantFrame_MerchantShow",
   "MicroMenu",
   "Minimap",
   "MinimapCluster",
@@ -119,6 +123,7 @@
   "RAID_CLASS_COLORS",
   "RaidNotice_AddMessage",
   "RaidWarningFrame",
+  "RegisterPlayerInteraction",
   "RegisterStateDriver",
   "RegisterUnitWatch",
   "ReloadUI",
@@ -2006,6 +2011,12 @@
    ],
    "hash": "61f6906eb4d4"
   },
+  "CustomGossipFrameManager": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/CustomGossipFrameBase.xml"
+   ],
+   "hash": "95c417f3b177"
+  },
   "DEFAULT_CHAT_FRAME": {
    "files": [
     "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
@@ -2191,6 +2202,12 @@
     "API documentation"
    ],
    "hash": "108754428038"
+  },
+  "Enum.PlayerInteractionType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b6d7055a8be5"
   },
   "Enum.PowerType": {
    "files": [
@@ -2569,6 +2586,12 @@
     "API documentation"
    ],
    "hash": "cb029910acf3"
+  },
+  "GetUIPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
+   ],
+   "hash": "105d5c915c65"
   },
   "GetUnitName": {
    "files": [
@@ -3284,6 +3307,18 @@
    ],
    "hash": "44931030146d"
   },
+  "MerchantFrame_MerchantClosed": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
+   ],
+   "hash": "bd69e7fd4a54"
+  },
+  "MerchantFrame_MerchantShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
+   ],
+   "hash": "e5bcd6690613"
+  },
   "MicroMenu": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Camelot/MainMenuBarMicroMenu.xml"
@@ -3994,6 +4029,12 @@
     "Interface/AddOns/Blizzard_RaidWarning/RaidWarning.xml"
    ],
    "hash": "b23eb599763f"
+  },
+  "RegisterPlayerInteraction": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/PlayerInteractionFrameManager.lua"
+   ],
+   "hash": "b3cef9e6edc0"
   },
   "RegisterStateDriver": {
    "files": [
@@ -5419,6 +5460,12 @@
    ],
    "hash": "c2eb281df2f3"
   },
+  "event PLAYER_INTERACTION_MANAGER_FRAME_SHOW": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c43cde848f3b"
+  },
   "event PLAYER_LEVEL_UP": {
    "files": [
     "API documentation"
@@ -6060,6 +6107,12 @@
     "API documentation"
    ],
    "hash": "b2e76b5b4c95"
+  },
+  "method GetButtonState": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "782a4784ae68"
   },
   "method GetCenter": {
    "files": [

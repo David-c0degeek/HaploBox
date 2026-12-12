@@ -16,7 +16,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 			<ns0:Anchor point="TOPLEFT" x="0" y="-104" />
 		</ns0:Anchors>
 		<ns0:Layers>
-			
+
 			<ns0:Layer level="OVERLAY">
 				<ns0:FontString parentKey="PlaceholderName" inherits="AchievementCriteriaFont" hidden="true">
 					<ns0:Size x="0" y="15" />
@@ -334,7 +334,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 												</ns0:NormalTexture>
 												<ns0:PushedTexture atlas="_search-rowbg">
 												</ns0:PushedTexture>
-												
+
 												<ns0:Scripts>
 													<ns0:OnShow>
 														self:SetFrameLevel(self:GetParent():GetFrameLevel() + 10);
@@ -496,7 +496,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategories" relativePoint="TOPRIGHT" x="22" y="-36" />
 					<ns0:Anchor point="BOTTOM" relativeTo="$parentCategories" relativePoint="BOTTOM" />
-					
+
 				</ns0:Anchors>
 				<ns0:Layers>
 					<ns0:Layer level="BACKGROUND">
@@ -562,7 +562,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 				</ns0:Scripts>
 				<ns0:Frames>
 					<ns0:Frame name="$parentBG">
-						
+
 						<ns0:Size x="502" y="438" />
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPLEFT" x="2" y="-1" />
@@ -1227,7 +1227,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeTo="$parentCategories" relativePoint="TOPRIGHT" x="22" y="-36" />
 					<ns0:Anchor point="BOTTOM" relativeTo="$parentCategories" relativePoint="BOTTOM" />
-					
+
 				</ns0:Anchors>
 				<ns0:Layers>
 					<ns0:Layer level="BACKGROUND">
@@ -1279,7 +1279,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 					<ns0:Frame setAllPoints="true" inherits="AchivementGoldBorderBackdrop" />
 				</ns0:Frames>
 			</ns0:Frame>
-			
+
 === AchievementFrameCloseButton ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentCloseButton" inherits="UIPanelCloseButton">
@@ -1294,7 +1294,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 					</ns0:OnShow>
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === AchievementFrameMetalBorderBottom ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
 <Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Top" name="$parentMetalBorderBottom">
@@ -1335,7 +1335,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 				</ns0:Scripts>
 				<ns0:Frames>
 					<ns0:Frame name="$parentBG">
-						
+
 						<ns0:Size x="502" y="438" />
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPLEFT" x="2" y="-1" />
@@ -1371,7 +1371,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 					<ns0:Frame setAllPoints="true" inherits="AchivementGoldBorderBackdrop" />
 				</ns0:Frames>
 			</ns0:Frame>
-			
+
 === AchievementFrameTabButtonTemplate ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AchievementFrameTabButtonTemplate" virtual="true">
@@ -1468,7 +1468,7 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 		<ns0:DisabledFont style="GameFontHighlightSmall" />
 	</ns0:Button>
 
-	
+
 === AchievementFrameWoodBorderBottomLeft ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
 <Texture file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner" name="$parentWoodBorderBottomLeft">
@@ -1578,7 +1578,7 @@ end
 						<ns0:FontString name="$parentHotKey" inherits="NumberFontNormalSmallGray" parentKey="HotKey" justifyH="RIGHT">
 							<ns0:Size x="32" y="10" />
 							<ns0:Anchors>
-								
+
 								<ns0:Anchor point="TOPRIGHT" x="-5" y="-5" />
 							</ns0:Anchors>
 						</ns0:FontString>
@@ -1662,7 +1662,7 @@ end
 		</ns0:CheckedTexture>
 	</ns0:CheckButton>
 
-	
+
 === AddonCompartmentFrame ===
 -- Interface/AddOns/Blizzard_Minimap/Camelot/AddonCompartment.xml
 <ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AddonCompartmentFrame" parent="MinimapCluster" mixin="AddonCompartmentMixin">
@@ -1835,7 +1835,7 @@ AnchorUtil = {}
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === AuctionHouseAlignedQuantityInputFrameTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseAlignedQuantityInputFrameTemplate" mixin="AuctionHouseAlignedQuantityInputFrameMixin" inherits="AuctionHouseSellFrameAlignedControlTemplate" virtual="true">
@@ -1861,7 +1861,7 @@ AnchorUtil = {}
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === AuctionHouseAuctionsFrameTabTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseAuctionsFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseAuctionsFrameTabTemplate" mixin="AuctionHouseAuctionsFrameTabMixin" inherits="AuctionHouseFrameTopTabTemplate" virtual="true">
@@ -1870,7 +1870,7 @@ AnchorUtil = {}
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === AuctionHouseAuctionsFrameTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseAuctionsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseAuctionsFrameTemplate" mixin="AuctionHouseAuctionsFrameMixin" virtual="true">
@@ -2033,7 +2033,7 @@ AnchorUtil = {}
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === AuctionHouseBuyoutFrameTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSharedTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseBuyoutFrameTemplate" mixin="AuctionHouseBuyoutFrameMixin" virtual="true">
@@ -2051,7 +2051,7 @@ AnchorUtil = {}
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === AuctionHouseCategoriesListTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseCategoriesList.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseCategoriesListTemplate" mixin="AuctionHouseCategoriesListMixin" virtual="true">
@@ -2134,7 +2134,7 @@ AnchorUtil = {}
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === AuctionHouseFilterButtonTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml
 <ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseFilterButtonTemplate" mixin="AuctionHouseFilterButtonMixin" inherits="WowStyle1FilterDropdownTemplate" virtual="true">
@@ -2157,7 +2157,7 @@ AnchorUtil = {}
 		</ns0:Scripts>
 	</ns0:DropdownButton>
 
-	
+
 === AuctionHouseFrame ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseFrame" toplevel="true" enableMouse="true" parent="UIParent" mixin="AuctionHouseFrameMixin" inherits="PortraitFrameTemplate" hidden="true">
@@ -2166,7 +2166,7 @@ AnchorUtil = {}
 			<ns0:Anchor point="CENTER" />
 		</ns0:Anchors>
 		<ns0:Frames>
-			
+
 			<ns0:Frame parentKey="MoneyFrameInset" inherits="InsetFrameTemplate" useParentLevel="true">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="2" y="27" />
@@ -2197,9 +2197,9 @@ AnchorUtil = {}
 					</ns0:Layer>
 				</ns0:Layers>
 			</ns0:Frame>
-			
 
-			
+
+
 			<ns0:Button name="$parentBuyTab" parentKey="BuyTab" inherits="AuctionHouseFrameDisplayModeTabTemplate" text="AUCTION_HOUSE_BUY_TAB">
 				<ns0:KeyValues>
 					<ns0:KeyValue key="displayMode" value="AuctionHouseFrameDisplayMode.Buy" type="global" />
@@ -2224,9 +2224,9 @@ AnchorUtil = {}
 					<ns0:Anchor point="LEFT" relativeKey="$parent.SellTab" relativePoint="RIGHT" x="-15" y="0" />
 				</ns0:Anchors>
 			</ns0:Button>
-			
 
-			
+
+
 			<ns0:Frame parentKey="SearchBar" inherits="AuctionHouseSearchBarTemplate" hidden="true">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPRIGHT" x="-12" y="-29" />
@@ -2252,9 +2252,9 @@ AnchorUtil = {}
 					<ns0:Anchor point="RIGHT" x="-27" y="0" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
 
-			
+
+
 			<ns0:Frame parentKey="CommoditiesBuyFrame" inherits="AuctionHouseCommoditiesBuyFrameTemplate" hidden="true">
 				<ns0:Anchors>
 					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.CategoriesList" relativePoint="BOTTOMRIGHT" x="0" y="0" />
@@ -2271,9 +2271,9 @@ AnchorUtil = {}
 					<ns0:Anchor point="BOTTOM" x="0" y="5" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
 
-			
+
+
 			<ns0:Frame parentKey="ItemSellFrame" inherits="AuctionHouseItemSellFrameTemplate" hidden="true">
 				<ns0:Size x="363" y="0" />
 				<ns0:Anchors>
@@ -2316,9 +2316,9 @@ AnchorUtil = {}
 					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ItemSellFrame" relativePoint="BOTTOMRIGHT" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
 
-			
+
+
 			<ns0:Frame name="$parentAuctionsFrame" parentKey="AuctionsFrame" inherits="AuctionHouseAuctionsFrameTemplate" hidden="true">
 				<ns0:Anchors>
 					<ns0:Anchor point="LEFT" x="5" y="0" />
@@ -2327,9 +2327,9 @@ AnchorUtil = {}
 					<ns0:Anchor point="BOTTOM" relativeKey="$parent.MoneyFrameBorder" relativePoint="TOP" x="0" y="2" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
 
-			
+
+
 			<ns0:Button parentKey="DialogOverlay" frameLevel="1000" hidden="true">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="0" y="-22" />
@@ -2342,9 +2342,9 @@ AnchorUtil = {}
 					<ns0:Anchor point="CENTER" x="0" y="50" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
 
-			
+
+
 			<ns0:Frame parentKey="DummyMoneyDisplayFrame" inherits="MoneyDisplayFrameTemplate" hidden="true">
 				<ns0:Anchors>
 					<ns0:Anchor point="CENTER" />
@@ -2355,7 +2355,7 @@ AnchorUtil = {}
 					<ns0:KeyValue key="resizeToFit" value="true" type="boolean" />
 				</ns0:KeyValues>
 			</ns0:Frame>
-			
+
 		</ns0:Frames>
 		<ns0:Scripts>
 			<ns0:OnLoad method="OnLoad" />
@@ -2367,7 +2367,7 @@ AnchorUtil = {}
 === AuctionHouseFrameDisplayModeTabTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseTab.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseFrameDisplayModeTabTemplate" mixin="AuctionHouseFrameDisplayModeTabMixin" inherits="AuctionHouseFrameTabTemplate" virtual="true">
-		
+
 		<ns0:Scripts>
 			<ns0:OnClick method="OnClick" />
 		</ns0:Scripts>
@@ -2439,7 +2439,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === AuctionHouseItemBuyFrameTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseItemBuyFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseItemBuyFrameTemplate" mixin="AuctionHouseItemBuyFrameMixin" virtual="true">
@@ -2471,7 +2471,7 @@ end
 					<ns0:Anchor point="LEFT" />
 				</ns0:Anchors>
 			</ns0:Button>
-			
+
 			<ns0:Frame parentKey="BuyoutFrame" inherits="AuctionHouseBuyoutFrameTemplate">
 				<ns0:Anchors>
 					<ns0:Anchor point="BOTTOMRIGHT" />
@@ -2509,7 +2509,7 @@ end
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseItemList.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseItemListTemplate" mixin="AuctionHouseItemListMixin" inherits="AuctionHouseBackgroundTemplate" virtual="true">
 		<ns0:KeyValues>
-			
+
 
 			<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
 			<ns0:KeyValue key="backgroundYOffset" value="-19" type="number" />
@@ -2619,8 +2619,8 @@ end
 			<ns0:OnEnterPressed method="OnEnterPressed" />
 		</ns0:Scripts>
 	</ns0:EditBox>
-	
-	
+
+
 === AuctionHouseSearchButtonTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSearchBar.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseSearchButtonTemplate" text="AUCTION_HOUSE_SEARCH_BUTTON" mixin="AuctionHouseSearchButtonMixin" inherits="UIPanelButtonTemplate" virtual="true">
@@ -2628,9 +2628,9 @@ end
 		<ns0:Scripts>
 			<ns0:OnClick method="OnClick" />
 		</ns0:Scripts>
-	</ns0:Button>	
+	</ns0:Button>
 
-	
+
 === AuctionHouseSellFrameTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseSellFrameTemplate" inherits="VerticalLayoutFrame, AuctionHouseBackgroundTemplate" mixin="AuctionHouseSellFrameMixin" virtual="true">
@@ -2639,7 +2639,7 @@ end
 			<ns0:KeyValue key="bottomPadding" value="120" type="number" />
 			<ns0:KeyValue key="leftPadding" value="11" type="number" />
 			<ns0:KeyValue key="rightPadding" value="10" type="number" />
-			
+
 			<ns0:KeyValue key="spacing" value="15" type="number" />
 			<ns0:KeyValue key="backgroundAtlas" value="auctionhouse-background-sell-left" type="string" />
 			<ns0:KeyValue key="backgroundTextureClassic" value="Interface\QuestFrame\UI-TextBackground-BackdropBackground" type="string" />
@@ -2817,7 +2817,7 @@ end
 			<ns0:OnChar function="BagSearch_OnChar" />
 		</ns0:Scripts>
 	</ns0:EditBox>
-	
+
 === BagsBar ===
 -- Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BagsBar" inherits="EditModeBagsSystemTemplate" mixin="BagsBarMixin" parent="UIParent" frameLevel="52" roleset="microMenu">
@@ -2868,7 +2868,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === BankFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BankFrame" inherits="BankFrameTemplate" mixin="BankFrameMixin">
@@ -2920,7 +2920,7 @@ end
 							<ns0:OnEvent method="OnEvent" />
 						</ns0:Scripts>
 					</ns0:Frame>
-					
+
 					<ns0:Button parentKey="PurchaseButton" name="BankFramePurchaseButton" inherits="UIPanelButtonTemplate" virtual="true" text="BANKSLOTPURCHASE" mixin="BankFramePurchaseButtonMixin">
 						<ns0:Size x="124" y="21" />
 						<ns0:Anchors>
@@ -2959,7 +2959,7 @@ function BankFrameMixin:RefreshBagButtons()
 	-- We skip the first bag as we start with the first bag purchased.
 	for bagNum = 2, maxBankBags do
 		local button = self.itemButtonBagPool:Acquire();
-			
+
 		local isFirstButton = bagNum == 2;
 		if isFirstButton then
 			button:SetPoint("LEFT", self, "BOTTOMLEFT", 200, 115);
@@ -3006,7 +3006,7 @@ end
 							<ns0:OnClick method="OnClick" />
 						</ns0:Scripts>
 					</ns0:Button>
-				
+
 === BankFramePurchaseButtonMixin:OnClick ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
 function BankFramePurchaseButtonMixin:OnClick()
@@ -3098,7 +3098,7 @@ end
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === BasicFrameTemplate ===
 -- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BasicFrameTemplate" inherits="BaseBasicFrameTemplate" virtual="true">
@@ -3128,7 +3128,7 @@ end
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === BasicFrameTemplateWithInset ===
 -- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BasicFrameTemplateWithInset" inherits="BasicFrameTemplate" virtual="true">
@@ -3195,7 +3195,7 @@ end
 	</ns0:Frame>
 
 
-	
+
 === BigRedThreeSliceButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BigRedThreeSliceButtonTemplate" inherits="ThreeSliceButtonTemplate" mixin="UIButtonFitToTextBehaviorMixin" virtual="true">
@@ -3210,7 +3210,7 @@ end
 		<ns0:PushedTextOffset x="-2" y="-1" />
 	</ns0:Button>
 
-	
+
 === BuffFrame ===
 -- Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BuffFrame" inherits="BaseAuraFrameTemplate" mixin="BuffFrameMixin" roleset="buffs">
@@ -3294,7 +3294,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === CHAT_FRAMES ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua
 CHAT_FRAMES = {}
@@ -3580,8 +3580,8 @@ CLASS_ICON_TCOORDS = {
 				</ns0:Anchors>
 			</ns0:Button>
 
-			
-			
+
+
 === CalendarCloseButtonTemplate ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarCloseButtonTemplate" inherits="UIPanelCloseButton" virtual="true">
@@ -3595,8 +3595,8 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
-	
+
+
 === CalendarCreateEventCloseButton ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Button inherits="CalendarEventCloseButtonTemplate" name="CalendarCreateEventCloseButton">
@@ -3645,7 +3645,7 @@ CLASS_ICON_TCOORDS = {
 					<ns0:OnLoad inherit="prepend" function="CalendarCreateEventDescriptionContainer_OnLoad" />
 				</ns0:Scripts>
 			</ns0:Frame>
-			
+
 === CalendarCreateEventFrame ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarCreateEventFrame" toplevel="true" parent="CalendarFrame" enableMouse="true" frameStrata="HIGH" hidden="true">
@@ -4007,9 +4007,9 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
-	
+
+
+
 === CalendarCreateEventFrameButtonBackground ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Texture file="Interface\Buttons\UI-Button-Borders" name="$parentButtonBackground">
@@ -4029,7 +4029,7 @@ CLASS_ICON_TCOORDS = {
 							<ns0:OnLoad inherit="prepend" function="CalendarCreateEventInviteList_OnLoad" />
 						</ns0:Scripts>
 					</ns0:Frame>
-					
+
 === CalendarCreateEventMassInviteButton ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Button inherits="UIPanelButtonTemplate" name="CalendarCreateEventMassInviteButton" text="CALENDAR_MASS_INVITE">
@@ -4050,7 +4050,7 @@ CLASS_ICON_TCOORDS = {
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarEventButtonTemplate" inherits="UIPanelButtonTemplate" virtual="true">
 		<ns0:Size x="95" y="22" />
 	</ns0:Button>
-	
+
 === CalendarEventCloseButtonTemplate ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarEventCloseButtonTemplate" inherits="CalendarCloseButtonTemplate" virtual="true">
@@ -4060,7 +4060,7 @@ CLASS_ICON_TCOORDS = {
 			</ns0:OnClick>
 		</ns0:Scripts>
 	</ns0:Button>
-	
+
 === CalendarEventInviteListTemplate ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarEventInviteListTemplate" inherits="TooltipBackdropTemplate" virtual="true">
@@ -4122,7 +4122,7 @@ CLASS_ICON_TCOORDS = {
 			</ns0:Button>
 		</ns0:Frames>
 	</ns0:Frame>
-	
+
 === CalendarEventPickerCloseButton ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Button inherits="CalendarEventButtonTemplate" name="CalendarEventPickerCloseButton" text="CLOSE">
@@ -4191,9 +4191,9 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
-	
+
+
+
 === CalendarEventPickerFrameButtonBackground ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Texture file="Interface\Buttons\UI-Button-Borders" name="$parentButtonBackground">
@@ -4206,7 +4206,7 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Anchors>
 		<ns0:Layers>
 			<ns0:Layer level="BORDER">
-				
+
 				<ns0:Texture name="$parentTopLeftTexture" file="Interface\Calendar\CalendarFrame_TopAndBottom">
 					<ns0:Size x="256" y="46" />
 					<ns0:Anchors>
@@ -4228,7 +4228,7 @@ CLASS_ICON_TCOORDS = {
 					</ns0:Anchors>
 					<ns0:TexCoords left="0.0" right="0.57421875" top="0.328125" bottom="0.4296875" />
 				</ns0:Texture>
-				
+
 				<ns0:Texture name="$parentLeftTopTexture" file="Interface\Calendar\CalendarFrame_Sides">
 					<ns0:Size x="12" y="256" />
 					<ns0:Anchors>
@@ -4250,7 +4250,7 @@ CLASS_ICON_TCOORDS = {
 					</ns0:Anchors>
 					<ns0:TexCoords left="0.1953125" right="0.28125" top="0.0" bottom="0.2421875" />
 				</ns0:Texture>
-				
+
 				<ns0:Texture name="$parentRightTopTexture" file="Interface\Calendar\CalendarFrame_Sides">
 					<ns0:Size x="13" y="256" />
 					<ns0:Anchors>
@@ -4272,7 +4272,7 @@ CLASS_ICON_TCOORDS = {
 					</ns0:Anchors>
 					<ns0:TexCoords left="0.484375" right="0.5703125" top="0.0" bottom="0.2421875" />
 				</ns0:Texture>
-				
+
 				<ns0:Texture name="$parentBottomLeftTexture" file="Interface\Calendar\CalendarFrame_TopAndBottom">
 					<ns0:Size x="256" y="9" />
 					<ns0:Anchors>
@@ -4412,7 +4412,7 @@ CLASS_ICON_TCOORDS = {
 			<ns0:Layer level="ARTWORK">
 				<ns0:Texture name="CalendarLastDayDarkTexture" file="Interface\Calendar\CalendarShadows" hidden="true">
 					<ns0:Size x="3" y="3" />
-					
+
 					<ns0:TexCoords left="0.0" right="0.004859375" top="0.90234375" bottom="0.9140625" />
 				</ns0:Texture>
 				<ns0:Texture name="CalendarWeekdaySelectedTexture" file="Interface\Calendar\Highlights" alphaMode="ADD" hidden="true">
@@ -4490,7 +4490,7 @@ CLASS_ICON_TCOORDS = {
 				</ns0:Anchors>
 			</ns0:Button>
 
-			
+
 			<ns0:Frame name="CalendarModalDummy" enableMouse="true" enableKeyboard="true" hidden="true">
 				<ns0:Size x="655" y="624" />
 				<ns0:Anchors>
@@ -4546,9 +4546,9 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
-	
+
+
+
 === CalendarFrameBottomLeftTexture ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Texture file="Interface\Calendar\CalendarFrame_TopAndBottom" name="$parentBottomLeftTexture">
@@ -4695,9 +4695,9 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
-	
+
+
+
 === CalendarMassInviteMaxLevelEdit ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <EditBox autoFocus="false" inherits="InputBoxTemplate" letters="3" name="CalendarMassInviteMaxLevelEdit" numeric="true">
@@ -4714,7 +4714,7 @@ CLASS_ICON_TCOORDS = {
 						<ns0:Anchor point="CENTER" relativeTo="CalendarMonthBackground" />
 					</ns0:Anchors>
 				</ns0:FontString>
-			
+
 === CalendarTexturePickerAcceptButton ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Button inherits="CalendarEventButtonTemplate" name="CalendarTexturePickerAcceptButton" text="ACCEPT">
@@ -4807,9 +4807,9 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
-	
+
+
+
 === CalendarTexturePickerFrameButtonBackground ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Texture file="Interface\Buttons\UI-Button-Borders" name="$parentButtonBackground">
@@ -4854,7 +4854,7 @@ CLASS_ICON_TCOORDS = {
 					<ns0:OnLoad inherit="prepend" function="CalendarViewEventDescriptionContainer_OnLoad" />
 				</ns0:Scripts>
 			</ns0:Frame>
-			
+
 === CalendarViewEventFrame ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarViewEventFrame" toplevel="true" parent="CalendarFrame" enableMouse="true" frameStrata="HIGH" hidden="true">
@@ -5059,9 +5059,9 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
-	
+
+
+
 === CalendarViewEventInviteList ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarViewEventInviteList" inherits="CalendarEventInviteListTemplate">
@@ -5075,7 +5075,7 @@ CLASS_ICON_TCOORDS = {
 							<ns0:OnLoad inherit="prepend" function="CalendarViewEventInviteList_OnLoad" />
 						</ns0:Scripts>
 					</ns0:Frame>
-				
+
 === CalendarViewEventRSVPButtonTemplate ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CalendarViewEventRSVPButtonTemplate" inherits="CalendarEventButtonTemplate" virtual="true">
@@ -5099,7 +5099,7 @@ CLASS_ICON_TCOORDS = {
 			<ns0:OnUpdate function="CalendarViewEventRSVPButton_OnUpdate" />
 		</ns0:Scripts>
 	</ns0:Button>
-	
+
 === CalendarViewEventRemoveButton ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Button inherits="CalendarEventButtonTemplate" name="CalendarViewEventRemoveButton" text="CALENDAR_VIEW_EVENT_REMOVE">
@@ -5159,9 +5159,9 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
-	
+
+
+
 === CalendarViewRaidCloseButton ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Button inherits="CalendarEventCloseButtonTemplate" name="CalendarViewRaidCloseButton">
@@ -5193,9 +5193,9 @@ CLASS_ICON_TCOORDS = {
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
-	
+
+
+
 === CalendarYearBackground ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Texture file="Interface\Calendar\CalendarBackground" name="CalendarYearBackground">
@@ -5208,7 +5208,7 @@ CLASS_ICON_TCOORDS = {
 		</ns0:KeyValues>
 	</ns0:ItemButton>
 
-	
+
 === CastingBarMixin:UpdateShownState ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Shared/CastingBarFrame.lua
 function CastingBarMixin:UpdateShownState(desiredShow)
@@ -5241,7 +5241,7 @@ end
 		</ns0:KeyValues>
 	</ns0:Frame>
 
-	
+
 === ChannelFrame ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ChannelFrame" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" mixin="ChannelFrameMixin" inherits="ButtonFrameTemplate">
@@ -5562,7 +5562,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === CharacterMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CharacterMicroButton" inherits="MainMenuBarMicroButton" mixin="CharacterMicroButtonMixin">
@@ -5610,7 +5610,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === ChatEdit_InsertLink ===
 -- Interface/AddOns/Blizzard_DeprecatedChatInfo/Deprecated_ChatFrame.lua
 ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
@@ -5629,8 +5629,8 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:ScrollingMessageFrame>
-	
-	
+
+
 === ChatFrameChannelButton ===
 -- Interface/AddOns/Blizzard_ChatFrame/Mainline/FloatingChatFrameVoiceChat.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ChatFrameChannelButton" frameStrata="MEDIUM" parent="ChatFrame1ButtonFrame" mixin="ChannelFrameButtonMixin" inherits="VoiceToggleButtonTemplate" motionScriptsWhileDisabled="true" roleset="chat">
@@ -5653,7 +5653,7 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 			</ns0:Layer>
 		</ns0:Layers>
 	</ns0:Button>
-	
+
 === ChatFrameMenuButton ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml
 <ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ChatFrameMenuButton" frameStrata="MEDIUM" parent="ChatFrame1ButtonFrame" mixin="ChatFrameMenuButtonMixin" roleset="chat">
@@ -5672,7 +5672,7 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 		<ns0:DisabledTexture file="Interface\ChatFrame\UI-ChatIcon-Chat-Disabled" />
 		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:DropdownButton>
-	
+
 === ChatTypeInfo ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua
 ChatTypeInfo = {}
@@ -5733,7 +5733,7 @@ ChatTypeInfo = {}
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === ClassTalentsFrameMixin:InitializeTabSystem ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua
 function ClassTalentsFrameMixin:InitializeTabSystem()
@@ -5758,7 +5758,7 @@ end
 		<ns0:HighlightFont style="GameFontHighlight" />
 	</ns0:Button>
 
-	
+
 === ClassTalentsFrameTemplate ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClassTalentsFrameTemplate" mixin="ClassTalentsFrameMixin" inherits="TalentFrameBaseTemplate, TabSystemOwnerTemplate" virtual="true">
@@ -6013,7 +6013,7 @@ end
 			</ns0:Frame>
 
 			<ns0:EditBox parentKey="SearchBox" inherits="SpellSearchBoxTemplate" hidden="false" frameLevel="1010">
-				
+
 			</ns0:EditBox>
 
 			<ns0:Frame parentKey="SearchBoxIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
@@ -6035,9 +6035,9 @@ end
 			</ns0:Frame>
 
 			<ns0:DropdownButton parentKey="SearchOptionsDropdown" inherits="WowStyle1ArrowDropdownTemplate" frameLevel="1010">
-				
+
 			</ns0:DropdownButton>
-			
+
 			<ns0:Frame parentKey="SettingsTopFaceIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
 				<ns0:KeyValues>
 					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_RIGHT" type="global" />
@@ -6147,7 +6147,7 @@ end
 				</ns0:Anchors>
 			</ns0:ModelScene>
 		</ns0:Frames>
-		
+
 		<ns0:Animations>
 			<ns0:AnimationGroup parentArray="commitFlashAnims" setToFinalAlpha="true" inherits="TargetsVisibleWhilePlayingAnimGroupTemplate">
 				<ns0:Scale childKey="ActivationExpandFx" smoothing="IN" duration="1.4" fromScaleX="1" fromScaleY="1" toScaleX="20" toScaleY="20" />
@@ -6369,7 +6369,7 @@ end
 					<ns0:OnClick function="ClassTrainerTrainButton_OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === ClearCursor ===
 {Name="ClearCursor",Type="Function"}
 === ClearItemButtonOverlay ===
@@ -6634,7 +6634,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === CollectionsJournalTabContainer ===
 -- Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_CollectionsTabs.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CollectionsJournalTabContainer" virtual="true">
@@ -6722,7 +6722,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === ComboFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Camelot/ComboFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ComboFrame" mixin="ComboFrameMixin" toplevel="true" hidden="true" alpha="0">
@@ -6812,7 +6812,7 @@ end
 					<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="0" y="-36" />
 				</ns0:Anchors>
 				<ns0:Scripts>
-					
+
 					<ns0:OnClick method="OnClick" />
 				</ns0:Scripts>
 			</ns0:CheckButton>
@@ -6841,7 +6841,7 @@ end
 					</ns0:Frame>
 				</ns0:Frames>
 			</ns0:CheckButton>
-			
+
 			<ns0:CheckButton parentKey="GuildBenefitsTab" hidden="true" inherits="CommunitiesFrameTabTemplate">
 				<ns0:KeyValues>
 					<ns0:KeyValue key="tooltip" value="COMMUNITIES_GUILD_BENEFITS_TAB_TOOLTIP" type="global" />
@@ -6894,7 +6894,7 @@ end
 			</ns0:DropdownButton>
 			<ns0:Frame parentKey="VoiceChatHeadset" inherits="VoiceChatHeadsetTemplate">
 				<ns0:Size x="54" y="27" />
-				
+
 			</ns0:Frame>
 			<ns0:Button parentKey="CommunitiesCalendarButton" hidden="true" inherits="CommunitiesCalendarButtonTemplate">
 				<ns0:Anchors>
@@ -6943,7 +6943,7 @@ end
 			</ns0:Frame>
 			<ns0:EditBox parentKey="ChatEditBox" frameLevel="1200" inherits="CommunitiesChatEditBoxTemplate">
 				<ns0:Size x="0" y="32" />
-				
+
 			</ns0:EditBox>
 			<ns0:Frame parentKey="InvitationFrame" inherits="CommunitiesInvitationFrameTemplate" hidden="true">
 				<ns0:Anchors>
@@ -7217,7 +7217,7 @@ end
 								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentBorderBottomRight" relativePoint="TOPRIGHT" x="2" y="0" />
 							</ns0:Anchors>
 						</ns0:Texture>
-						
+
 					</ns0:Layer>
 				</ns0:Layers>
 			</ns0:Frame>
@@ -7282,12 +7282,12 @@ end
 === ContainerFrame1 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ContainerFrame1" inherits="ContainerFrameBackpackTemplate" />
-	
+
 === ContainerFrameCombinedBags ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ContainerFrameCombinedBags" inherits="PortraitFrameFlatTemplate" mixin="ContainerFrameCombinedBagsMixin" parent="UIParent" frameStrata="MEDIUM" toplevel="true" movable="true" enableMouse="true" hidden="true" roleset="bags">
 		<ns0:KeyValues>
-			<ns0:KeyValue key="onCloseCallback" value="ContainerFrameCombinedBagsMixin.Close" type="global" /> 
+			<ns0:KeyValue key="onCloseCallback" value="ContainerFrameCombinedBagsMixin.Close" type="global" />
 			<ns0:KeyValue key="layoutType" value="HeldBagLayout" type="string" />
 		</ns0:KeyValues>
 		<ns0:Frames>
@@ -7332,7 +7332,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === ContainerFrameItemButtonTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml
 <ns0:ItemButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ContainerFrameItemButtonTemplate" mixin="ContainerFrameItemButtonMixin" inherits="EnchantingItemButtonAnimTemplate" hidden="true" frameLevel="10" virtual="true">
@@ -7420,7 +7420,7 @@ end
 		<ns0:Scripts>
 			<ns0:OnClick method="OnClick" />
 			<ns0:OnLoad method="OnLoad" />
-			<ns0:OnEnter function="ContainerFrameItemButton_OnEnter" /> 
+			<ns0:OnEnter function="ContainerFrameItemButton_OnEnter" />
 			<ns0:OnLeave method="OnLeave" />
 			<ns0:OnHide method="OnHide" />
 			<ns0:OnDragStart method="OnDragStart" />
@@ -7429,7 +7429,7 @@ end
 		</ns0:Scripts>
 	</ns0:ItemButton>
 
-	
+
 === ContainerFrame_ClearFullScreenFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
 function ContainerFrame_ClearFullScreenFrame()
@@ -7516,7 +7516,15 @@ CurveConstants = {}
 				<ns0:OnUpdate method="OnUpdate" />
 			</ns0:Scripts>
 		</ns0:AuraContainer>
-	 
+
+=== CustomGossipFrameManager ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/CustomGossipFrameBase.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CustomGossipFrameManager" mixin="CustomGossipManagerMixin">
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === DEFAULT_CHAT_FRAME ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
 DEFAULT_CHAT_FRAME = ChatFrame1;
@@ -7570,11 +7578,11 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 		</ns0:Frames>
 		<ns0:Scripts>
 			<ns0:OnLoad method="OnLoad" inherit="prepend" />
-			
+
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === DefaultPanelBaseTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DefaultPanelBaseTemplate" mixin="DefaultPanelMixin, FocusFramesInterfaceMixin" virtual="true">
@@ -7609,7 +7617,7 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === DefaultPanelFlatTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DefaultPanelFlatTemplate" inherits="DefaultPanelBaseTemplate" virtual="true">
@@ -7624,7 +7632,7 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 	</ns0:Frame>
 
 
-	
+
 === DefaultPanelTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DefaultPanelTemplate" inherits="DefaultPanelBaseTemplate" virtual="true">
@@ -7648,7 +7656,7 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === DeleteCursorItem ===
 {HasRestrictions=true,Name="DeleteCursorItem",Type="Function"}
 === DialogBorderDarkTemplate ===
@@ -7656,7 +7664,7 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DialogBorderDarkTemplate" inherits="DialogBorderNoCenterTemplate" virtual="true">
 		<ns0:Layers>
 			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
-				
+
 				<ns0:Texture parentKey="Bg" file="Interface\DialogFrame\UI-DialogBox-Background-Dark" horizTile="true" vertTile="true">
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPLEFT" x="7" y="-7" />
@@ -7667,13 +7675,13 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === DialogBorderTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DialogBorderTemplate" inherits="DialogBorderNoCenterTemplate" virtual="true">
 		<ns0:Layers>
 			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
-				
+
 				<ns0:Texture parentKey="Bg" file="Interface\DialogFrame\UI-DialogBox-Background" horizTile="true" vertTile="true">
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPLEFT" x="7" y="-7" />
@@ -7684,17 +7692,17 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === DialogHeaderTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DialogHeaderTemplate" mixin="DialogHeaderMixin" virtual="true">
 		<ns0:Size x="200" y="39" />
 		<ns0:KeyValues>
-			
+
 			<ns0:KeyValue key="headerTextPadding" value="64" type="number" />
 
-			
-			
+
+
 		</ns0:KeyValues>
 		<ns0:Anchors>
 			<ns0:Anchor point="TOP" y="11" />
@@ -7732,7 +7740,7 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 	</ns0:Frame>
 
 
-	
+
 === DressUpFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DressUpFrame" mixin="DressUpModelFrameMixin" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" inherits="ButtonFrameTemplateMinimizable">
@@ -7951,7 +7959,7 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 					<ns0:OnClick method="OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === DressUpFrameResetButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" parentKey="ResetButton" mixin="DressUpModelFrameResetButtonMixin" name="DressUpFrameResetButton" inherits="UIPanelButtonTemplate" text="RESET">
@@ -7964,7 +7972,7 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 					<ns0:OnClick method="OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === DropdownLoadSystemTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/LoadSystem/LoadSystemTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DropdownLoadSystemTemplate" mixin="DropdownLoadSystemMixin" virtual="true">
@@ -8004,7 +8012,7 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === EditModeCastBarSystemMixin:ApplySystemAnchor ===
 -- Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua
 function EditModeCastBarSystemMixin:ApplySystemAnchor()
@@ -8030,7 +8038,7 @@ end
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === EditModeManagerFrame ===
 -- Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="EditModeManagerFrame" inherits="ResizeLayoutFrame" parent="UIParent" hidden="true" enableMouse="true" movable="true" clampedToScreen="true" registerForDrag="LeftButton" dontSavePosition="true" frameStrata="DIALOG" mixin="EditModeManagerFrameMixin">
@@ -8116,7 +8124,7 @@ end
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" x="20" y="-85" />
 				</ns0:Anchors>
-				
+
 				<ns0:Layers>
 					<ns0:Layer level="ARTWORK">
 						<ns0:FontString parentKey="Label" wordwrap="false" justifyH="LEFT" inherits="GameFontHighlightMedium">
@@ -8189,7 +8197,7 @@ end
 											<ns0:Anchor point="TOPLEFT" />
 										</ns0:Anchors>
 										<ns0:Frames>
-											
+
 											<ns0:Frame parentKey="FramesTitle">
 												<ns0:Size x="225" y="32" />
 												<ns0:KeyValues>
@@ -8211,7 +8219,7 @@ end
 												</ns0:KeyValues>
 											</ns0:Frame>
 
-											
+
 											<ns0:Frame parentKey="CombatTitle">
 												<ns0:Size x="225" y="32" />
 												<ns0:KeyValues>
@@ -8233,7 +8241,7 @@ end
 												</ns0:KeyValues>
 											</ns0:Frame>
 
-											
+
 											<ns0:Frame parentKey="MiscTitle">
 												<ns0:Size x="225" y="32" />
 												<ns0:KeyValues>
@@ -8272,7 +8280,7 @@ end
 								</ns0:Anchors>
 							</ns0:Frame>
 
-							
+
 							<ns0:Frame parentKey="TargetAndFocus" inherits="EditModeManagerSettingCheckButtonTemplate">
 								<ns0:KeyValues>
 									<ns0:KeyValue key="labelText" value="HUD_EDIT_MODE_TARGET_AND_FOCUS" type="global" />
@@ -8324,7 +8332,7 @@ end
 								</ns0:KeyValues>
 							</ns0:Frame>
 
-							
+
 							<ns0:Frame parentKey="BuffsAndDebuffs" inherits="EditModeManagerSettingCheckButtonTemplate">
 								<ns0:KeyValues>
 									<ns0:KeyValue key="labelText" value="HUD_EDIT_MODE_BUFFS_AND_DEBUFFS_LABEL" type="global" />
@@ -8453,7 +8461,7 @@ end
 								</ns0:KeyValues>
 							</ns0:Frame>
 
-							
+
 							<ns0:Frame parentKey="TalkingHeadFrame" inherits="EditModeManagerSettingCheckButtonTemplate">
 								<ns0:KeyValues>
 									<ns0:KeyValue key="labelText" value="HUD_EDIT_MODE_TALKING_HEAD_FRAME_LABEL" type="global" />
@@ -8649,6 +8657,8 @@ end
 {Fields={1={EnumValue=0,Name="Freeforall",Type="LootMethod"},2={EnumValue=1,Name="Roundrobin",Type="LootMethod"},3={EnumValue=2,Name="Masterlooter",Type="LootMethod"},4={EnumValue=3,Name="Group",Type="LootMethod"},5={EnumValue=4,Name="Needbeforegreed",Type="LootMethod"},6={EnumValue=5,Name="Personal",Type="LootMethod"}},MaxValue=5,MinValue=0,Name="LootMethod",NumValues=6,Type="Enumeration"}
 === Enum.LuaCurveType ===
 {Fields={1={Documentation={1="Linearly interpolates between points."},EnumValue=0,Name="Linear",Type="LuaCurveType"},2={Documentation={1="Performs no interpolation between points, instead snapping to values exactly."},EnumValue=1,Name="Step",Type="LuaCurveType"},3={Documentation={1="Interpolates between points with cosine smoothing applied."},EnumValue=2,Name="Cosine",Type="LuaCurveType"},4={Documentation={1="Interpolates between points with cubic smoothing applied. Requires a minimum of four points be defined; less than this will fall back to Cosine interpolation."},EnumValue=3,Name="Cubic",Type="LuaCurveType"}},MaxValue=3,MinValue=0,Name="LuaCurveType",NumValues=4,Type="Enumeration"}
+=== Enum.PlayerInteractionType ===
+{Fields={1={EnumValue=0,Name="None",Type="PlayerInteractionType"},10={EnumValue=9,Name="AlliedRaceDetailsGiver",Type="PlayerInteractionType"},11={EnumValue=10,Name="GuildBanker",Type="PlayerInteractionType"},12={EnumValue=11,Name="Registrar",Type="PlayerInteractionType"},13={EnumValue=12,Name="Vendor",Type="PlayerInteractionType"},14={EnumValue=13,Name="PetitionVendor",Type="PlayerInteractionType"},15={EnumValue=14,Name="GuildTabardVendor",Type="PlayerInteractionType"},16={EnumValue=15,Name="TalentMaster",Type="PlayerInteractionType"},17={EnumValue=16,Name="SpecializationMaster",Type="PlayerInteractionType"},18={EnumValue=17,Name="MailInfo",Type="PlayerInteractionType"},19={EnumValue=18,Name="SpiritHealer",Type="PlayerInteractionType"},2={EnumValue=1,Name="TradePartner",Type="PlayerInteractionType"},20={EnumValue=19,Name="AreaSpiritHealer",Type="PlayerInteractionType"},21={EnumValue=20,Name="Binder",Type="PlayerInteractionType"},22={EnumValue=21,Name="Auctioneer",Type="PlayerInteractionType"},23={EnumValue=22,Name="StableMaster",Type="PlayerInteractionType"},24={EnumValue=23,Name="BattleMaster",Type="PlayerInteractionType"},25={EnumValue=24,Name="Transmogrifier",Type="PlayerInteractionType"},26={EnumValue=25,Name="LFGDungeon",Type="PlayerInteractionType"},27={EnumValue=26,Name="VoidStorageBanker",Type="PlayerInteractionType"},28={EnumValue=27,Name="BlackMarketAuctioneer",Type="PlayerInteractionType"},29={EnumValue=28,Name="AdventureMap",Type="PlayerInteractionType"},3={EnumValue=2,Name="Item",Type="PlayerInteractionType"},30={EnumValue=29,Name="WorldMap",Type="PlayerInteractionType"},31={EnumValue=30,Name="GarrArchitect",Type="PlayerInteractionType"},32={EnumValue=31,Name="GarrTradeskill",Type="PlayerInteractionType"},33={EnumValue=32,Name="GarrMission",Type="PlayerInteractionType"},34={EnumValue=33,Name="ShipmentCrafter",Type="PlayerInteractionType"},35={EnumValue=34,Name="GarrRecruitment",Type="PlayerInteractionType"},36={EnumValue=35,Name="GarrTalent",Type="PlayerInteractionType"},37={EnumValue=36,Name="Trophy",Type="PlayerInteractionType"},38={EnumValue=37,Name="PlayerChoice",Type="PlayerInteractionType"},39={EnumValue=38,Name="ArtifactForge",Type="PlayerInteractionType"},4={EnumValue=3,Name="Gossip",Type="PlayerInteractionType"},40={EnumValue=39,Name="ObliterumForge",Type="PlayerInteractionType"},41={EnumValue=40,Name="ScrappingMachine",Type="PlayerInteractionType"},42={EnumValue=41,Name="ContributionCollector",Type="PlayerInteractionType"},43={EnumValue=42,Name="AzeriteRespec",Type="PlayerInteractionType"},44={EnumValue=43,Name="IslandQueue",Type="PlayerInteractionType"},45={EnumValue=44,Name="ItemInteraction",Type="PlayerInteractionType"},46={EnumValue=45,Name="ChromieTime",Type="PlayerInteractionType"},47={EnumValue=46,Name="CovenantPreview",Type="PlayerInteractionType"},48={EnumValue=47,Name="AnimaDiversion",Type="PlayerInteractionType"},49={EnumValue=48,Name="LegendaryCrafting",Type="PlayerInteractionType"},5={EnumValue=4,Name="QuestGiver",Type="PlayerInteractionType"},50={EnumValue=49,Name="WeeklyRewards",Type="PlayerInteractionType"},51={EnumValue=50,Name="Soulbind",Type="PlayerInteractionType"},52={EnumValue=51,Name="CovenantSanctum",Type="PlayerInteractionType"},53={EnumValue=52,Name="NewPlayerGuide",Type="PlayerInteractionType"},54={EnumValue=53,Name="ItemUpgrade",Type="PlayerInteractionType"},55={EnumValue=54,Name="AdventureJournal",Type="PlayerInteractionType"},56={EnumValue=55,Name="Renown",Type="PlayerInteractionType"},57={EnumValue=56,Name="AzeriteForge",Type="PlayerInteractionType"},58={EnumValue=57,Name="PerksProgramVendor",Type="PlayerInteractionType"},59={EnumValue=58,Name="ProfessionsCraftingOrder",Type="PlayerInteractionType"},6={EnumValue=5,Name="Merchant",Type="PlayerInteractionType"},60={EnumValue=59,Name="Professions",Type="PlayerInteractionType"},61={EnumValue=60,Name="ProfessionsCustomerOrder",Type="PlayerInteractionType"},62={EnumValue=61,Name="TraitSystem",Type="PlayerInteractionType"},63={EnumValue=62,Name="BarbersChoice",Type="PlayerInteractionType"},64={EnumValue=63,Name="JailersTowerBuffs",Type="PlayerInteractionType"},65={EnumValue=64,Name="MajorFactionRenown",Type="PlayerInteractionType"},66={EnumValue=65,Name="PersonalTabardVendor",Type="PlayerInteractionType"},67={EnumValue=66,Name="ForgeMaster",Type="PlayerInteractionType"},68={EnumValue=67,Name="CharacterBanker",Type="PlayerInteractionType"},69={EnumValue=68,Name="AccountBanker",Type="PlayerInteractionType"},7={EnumValue=6,Name="TaxiNode",Type="PlayerInteractionType"},70={EnumValue=69,Name="ProfessionRespec",Type="PlayerInteractionType"},71={EnumValue=70,Name="CornerstoneInteraction",Type="PlayerInteractionType"},72={EnumValue=71,Name="RenameNeighborhood",Type="PlayerInteractionType"},73={EnumValue=72,Name="HousingBulletinBoard",Type="PlayerInteractionType"},74={EnumValue=73,Name="HousingPedestal",Type="PlayerInteractionType"},75={EnumValue=74,Name="CreateGuildNeighborhood",Type="PlayerInteractionType"},76={EnumValue=75,Name="NeighborhoodCharter",Type="PlayerInteractionType"},77={EnumValue=76,Name="GuildRename",Type="PlayerInteractionType"},78={EnumValue=77,Name="OpenNeighborhoodCharterConfirmation",Type="PlayerInteractionType"},79={EnumValue=78,Name="OpenHouseFinder",Type="PlayerInteractionType"},8={EnumValue=7,Name="Trainer",Type="PlayerInteractionType"},80={EnumValue=79,Name="TieredEntrance",Type="PlayerInteractionType"},81={EnumValue=80,Name="PetUntrainer",Type="PlayerInteractionType"},82={EnumValue=81,Name="RewardsShop",Type="PlayerInteractionType"},9={EnumValue=8,Name="Banker",Type="PlayerInteractionType"}},MaxValue=81,MinValue=0,Name="PlayerInteractionType",NumValues=82,Type="Enumeration"}
 === Enum.PowerType ===
 {Fields={1={EnumValue=0,Name="Mana",Type="PowerType"},10={EnumValue=9,Name="HolyPower",Type="PowerType"},11={EnumValue=10,Name="Alternate",Type="PowerType"},12={EnumValue=11,Name="Maelstrom",Type="PowerType"},13={EnumValue=12,Name="Chi",Type="PowerType"},14={EnumValue=13,Name="Insanity",Type="PowerType"},15={EnumValue=14,Name="BurningEmbers",Type="PowerType"},16={EnumValue=15,Name="DemonicFury",Type="PowerType"},17={EnumValue=16,Name="ArcaneCharges",Type="PowerType"},18={EnumValue=17,Name="Fury",Type="PowerType"},19={EnumValue=18,Name="Pain",Type="PowerType"},2={EnumValue=1,Name="Rage",Type="PowerType"},20={EnumValue=19,Name="Essence",Type="PowerType"},21={EnumValue=20,Name="RuneBlood",Type="PowerType"},22={EnumValue=21,Name="RuneFrost",Type="PowerType"},23={EnumValue=22,Name="RuneUnholy",Type="PowerType"},24={EnumValue=23,Name="AlternateQuest",Type="PowerType"},25={EnumValue=24,Name="AlternateEncounter",Type="PowerType"},26={EnumValue=25,Name="AlternateMount",Type="PowerType"},27={EnumValue=26,Name="Balance",Type="PowerType"},28={EnumValue=27,Name="Happiness",Type="PowerType"},29={EnumValue=28,Name="ShadowOrbs",Type="PowerType"},3={EnumValue=2,Name="Focus",Type="PowerType"},30={EnumValue=29,Name="RuneChromatic",Type="PowerType"},4={EnumValue=3,Name="Energy",Type="PowerType"},5={EnumValue=4,Name="ComboPoints",Type="PowerType"},6={EnumValue=5,Name="Runes",Type="PowerType"},7={EnumValue=6,Name="RunicPower",Type="PowerType"},8={EnumValue=7,Name="SoulShards",Type="PowerType"},9={EnumValue=8,Name="LunarPower",Type="PowerType"}},MaxValue=29,MinValue=0,Name="PowerType",NumValues=30,Type="Enumeration"}
 === Enum.SendAddonMessageResult ===
@@ -8676,7 +8686,7 @@ end
 EventRegistry = CreateFromMixins(CallbackRegistryMixin);
 === FACTION_BAR_COLORS ===
 -- Interface/AddOns/Blizzard_SharedXML/SharedColorConstants.lua
-FACTION_BAR_COLORS = 
+FACTION_BAR_COLORS =
 {
 	FACTION_RED_COLOR,
 	FACTION_RED_COLOR,
@@ -8769,7 +8779,7 @@ function FindBaseSpellByID(spellID)
 	</ns0:Frame>
 
 
-	
+
 === FocusFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FocusFrame" movable="true" inherits="TargetFrameTemplate, EditModeUnitFrameSystemTemplate" mixin="FocusFrameMixin" clampedToScreen="true" roleset="unitFrames">
@@ -8807,7 +8817,7 @@ function FindBaseSpellByID(spellID)
 			</ns0:OnLoad>
 		</ns0:Scripts>
 	</ns0:Button>
-	
+
 === FriendsFrame ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FriendsFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -9227,7 +9237,7 @@ function FindBaseSpellByID(spellID)
 							<ns0:Anchor point="BOTTOMRIGHT" x="-20" />
 						</ns0:Anchors>
 					</ns0:Frame>
-		
+
 					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-3" />
@@ -9414,7 +9424,7 @@ function FindBaseSpellByID(spellID)
 							<ns0:OnLeave method="OnLeave" />
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === FriendsFrameBattlenetFrame ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FriendsFrameBattlenetFrame" parentKey="BattlenetFrame">
@@ -9651,7 +9661,7 @@ function FindBaseSpellByID(spellID)
 							</ns0:Frame>
 						</ns0:Frames>
 					</ns0:Frame>
-					
+
 === FriendsFrameSendMessageButton ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FriendsFrameSendMessageButton" inherits="FriendsFrameButtonTemplate_BottomRight" text="SEND_MESSAGE">
@@ -9659,7 +9669,7 @@ function FindBaseSpellByID(spellID)
 							<ns0:OnClick function="FriendsFrameSendMessageButton_OnClick" />
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === FriendsFrameStatusDropdown ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
 <ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" parentKey="StatusDropdown" name="FriendsFrameStatusDropdown" inherits="WowStyle1DropdownTemplate">
@@ -9667,7 +9677,7 @@ function FindBaseSpellByID(spellID)
 							<ns0:Anchor point="RIGHT" relativeKey="$parent.BattlenetFrame" relativePoint="LEFT" x="-7" />
 						</ns0:Anchors>
 					</ns0:DropdownButton>
-				
+
 === FriendsListFrame ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="FriendsListFrame" hidden="true" setAllPoints="true">
@@ -9775,49 +9785,49 @@ function FindBaseSpellByID(spellID)
 					<ns0:OnHide function="FriendsListFrame_OnHide" />
 				</ns0:Scripts>
 			</ns0:Frame>
-			
+
 === GameFontDisableSmall ===
 -- Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml
 <ns0:Font xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameFontDisableSmall" inherits="GameFontNormalSmall" virtual="true">
 		<ns0:Color color="DISABLED_FONT_COLOR" />
 	</ns0:Font>
 
-	
+
 === GameFontHighlight ===
 -- Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml
 <ns0:Font xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameFontHighlight" inherits="GameFontNormal" virtual="true">
 		<ns0:Color color="WHITE_FONT_COLOR" />
 	</ns0:Font>
 
-	
+
 === GameFontHighlightSmall ===
 -- Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml
 <ns0:Font xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameFontHighlightSmall" inherits="GameFontNormalSmall" virtual="true">
 		<ns0:Color color="WHITE_FONT_COLOR" />
 	</ns0:Font>
 
-	
+
 === GameFontNormal ===
 -- Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml
 <ns0:Font xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameFontNormal" inherits="SystemFont_Shadow_Med1" virtual="true">
 		<ns0:Color color="NORMAL_FONT_COLOR" />
 	</ns0:Font>
 
-	
+
 === GameFontNormalLarge ===
 -- Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml
 <ns0:Font xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameFontNormalLarge" inherits="SystemFont_Shadow_Large" virtual="true">
 		<ns0:Color r="1.0" g="0.82" b="0" />
 	</ns0:Font>
 
-	
+
 === GameFontNormalSmall ===
 -- Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml
 <ns0:Font xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameFontNormalSmall" inherits="SystemFont_Shadow_Small" virtual="true">
 		<ns0:Color color="NORMAL_FONT_COLOR" />
 	</ns0:Font>
 
-	
+
 === GameMenuFrame ===
 -- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameMenuFrame" mixin="GameMenuFrameMixin, FocusFramesInterfaceMixin" inherits="MainMenuFrameTemplate, CallbackRegistrantTemplate" toplevel="true" frameStrata="DIALOG" enableMouse="true" hidden="true" parent="UIParent">
@@ -9909,7 +9919,7 @@ end
 		</ns0:Scripts>
 	</ns0:GameTooltip>
 
-	
+
 === GameTooltip_Hide ===
 -- Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua
 function GameTooltip_Hide()
@@ -9999,8 +10009,8 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
-	
+
+
 === GetBuildInfo ===
 {Name="GetBuildInfo",Returns={1={Name="buildVersion",Nilable=false,Type="cstring"},2={Name="buildNumber",Nilable=false,Type="cstring"},3={Name="buildDate",Nilable=false,Type="cstring"},4={Name="interfaceVersion",Nilable=false,Type="number"},5={Name="localizedVersion",Nilable=false,Type="cstring"},6={Name="buildInfo",Nilable=false,Type="string"}},Type="Function"}
 === GetComboPoints ===
@@ -10044,7 +10054,7 @@ function GetKeyRingSize()
 	else
 		-- Only expand if the number of keys in the keyring exceed or equal the max slot filled
 		size = maxSlotNumberFilled + (4 - modulo);
-	end	
+	end
 	size = min(size, numKeyringSlots);
 
 	return size;
@@ -10130,6 +10140,11 @@ end
 {Arguments={1={Name="modifiers",Nilable=false,Type="number"}},Name="GetStringFromModifiers",Returns={1={Name="modifierString",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === GetTime ===
 {Name="GetTime",Returns={1={Name="time",Nilable=false,Type="number"}},Type="Function"}
+=== GetUIPanel ===
+-- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
+function GetUIPanel(key)
+	return FramePositionDelegate:GetUIPanel(key);
+end
 === GetUnitName ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/UnitFrame.lua
 function GetUnitName(unit, showSurname)
@@ -10154,7 +10169,7 @@ end
 			<ns0:Frame parentKey="GreetingPanel" inherits="GossipFramePanelTemplate" hidden="false">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" />
-				</ns0:Anchors>			
+				</ns0:Anchors>
 				<ns0:Frames>
 					<ns0:Button parentKey="GoodbyeButton" inherits="UIPanelButtonTemplate" text="GOODBYE">
 						<ns0:Size x="78" y="22" />
@@ -10195,11 +10210,11 @@ end
 			<ns0:OnMouseWheel function="" />
 		</ns0:Scripts>
 	</ns0:UIThemeContainerFrame>
-	
+
 === GroupLootFrame1 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GroupLootFrame1" inherits="MKBGroupLootFrameTemplate" id="1" />
-	
+
 === GuildBankFrame ===
 -- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildBankFrame" toplevel="true" parent="UIParent" enableMouse="true" hidden="true" inherits="BasicFrameTemplate" mixin="GuildBankFrameMixin">
@@ -10836,7 +10851,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === GuildBankFrameBottomInner ===
 -- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
 <Texture file="Interface\GuildBankFrame\HorizTile" horizTile="true" name="$parentBottomInner">
@@ -10940,7 +10955,7 @@ end
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === GuildBankFrameLeftInner ===
 -- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
 <Texture file="Interface\GuildBankFrame\VertTile" name="$parentLeftInner" vertTile="true">
@@ -11004,7 +11019,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === GuildBankFrameTopInner ===
 -- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
 <Texture file="Interface\GuildBankFrame\HorizTile" horizTile="true" name="$parentTopInner">
@@ -11112,7 +11127,7 @@ end
 				</ns0:Scripts>
 			</ns0:Frame>
 
-			
+
 			<ns0:Frame name="$parentRankBankFrame" hidden="true" parentKey="bankTabFrame">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeTo="$parentHbar" relativePoint="BOTTOMLEFT" x="5" y="-3" />
@@ -11167,7 +11182,7 @@ end
 				</ns0:Scripts>
 			</ns0:Frame>
 
-			
+
 			<ns0:Frame name="$parentRankDiscordFrame" hidden="true" inherits="VerticalLayoutFrame" parentKey="discordFrame">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeTo="$parentHbar" relativePoint="BOTTOMLEFT" x="5" y="-3" />
@@ -11238,7 +11253,7 @@ end
 				</ns0:Scripts>
 			</ns0:Frame>
 
-			
+
 			<ns0:Frame name="$parentRankSettingsFrame" hidden="true" parentKey="rankPermFrame">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeTo="$parentHbar" relativePoint="BOTTOMLEFT" x="5" y="-3" />
@@ -11399,7 +11414,7 @@ end
 							</ns0:OnEscapePressed>
 						</ns0:Scripts>
 					</ns0:EditBox>
-					
+
 					<ns0:CheckButton name="$parentCheckbox18" inherits="GuildPermissionCheckboxTemplate" id="18">
 						<ns0:Anchors>
 							<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentOfficerBg" relativePoint="TOPLEFT" x="0" y="3" />
@@ -11441,7 +11456,7 @@ end
 							</ns0:OnLeave>
 						</ns0:Scripts>
 					</ns0:Frame>
-					
+
 				</ns0:Frames>
 				<ns0:Scripts>
 					<ns0:OnLoad function="GuildControlRankSettings_OnLoad" />
@@ -11468,7 +11483,7 @@ end
 					<ns0:Anchor point="RIGHT" x="-9" y="0" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
+
 === GuildControlUITitle ===
 -- Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml
 <ns0:FontString xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentTitle" text="GUILDCONTROL" font="GameFontNormal">
@@ -11476,7 +11491,7 @@ end
 						<ns0:Anchor point="TOPLEFT" x="24" y="-27" />
 					</ns0:Anchors>
 				</ns0:FontString>
-			
+
 === GuildControlUITopBg ===
 -- Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml
 <ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentTopBg" file="Interface\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true">
@@ -11485,7 +11500,7 @@ end
 						<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="-12" y="-52" />
 					</ns0:Anchors>
 				</ns0:Texture>
-			
+
 === GuildItemSearchBox ===
 -- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
 <EditBox inherits="BagSearchBoxTemplate" letters="15" name="GuildItemSearchBox" parent="GuildBankFrame">
@@ -11523,7 +11538,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === GuildRegistrarFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -11552,7 +11567,7 @@ end
 			</ns0:Layer>
 		</ns0:Layers>
 		<ns0:Frames>
-			
+
 			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Bg" relativePoint="TOPRIGHT" x="8" y="-6" />
@@ -11734,7 +11749,7 @@ end
 			</ns0:OnHide>
 		</ns0:Scripts>
  	</ns0:Frame>
- 
+
 === GuildRegistrarFrameCancelButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFrameCancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
@@ -11748,7 +11763,7 @@ end
 							</ns0:OnClick>
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === GuildRegistrarFrameGoodbyeButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFrameGoodbyeButton" inherits="UIPanelButtonTemplate" text="CANCEL">
@@ -11762,7 +11777,7 @@ end
 							</ns0:OnClick>
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === GuildRegistrarFramePurchaseButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFramePurchaseButton" motionScriptsWhileDisabled="true" inherits="UIPanelButtonTemplate" text="PURCHASE">
@@ -11796,7 +11811,7 @@ end
 							</ns0:OnLeave>
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === HasNoReleaseAura ===
 {Name="HasNoReleaseAura",Returns={1={Name="hasCannotReleaseEffect",Nilable=false,Type="bool"},2={Name="longestDuration",Nilable=false,Type="number"},3={Name="hasUntilCancelledDuration",Nilable=false,Type="bool"}},Type="Function"}
 === HeirloomsJournal ===
@@ -11883,7 +11898,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === HelpMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="HelpMicroButton" inherits="MainMenuBarMicroButton" mixin="HelpMicroButtonMixin" hidden="true">
@@ -11900,7 +11915,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === HideUIPanel ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 function HideUIPanel(frame, skipSetPoint, skipShownCheck)
@@ -11983,7 +11998,7 @@ end
 	</ns0:Frame>
 
 
-	
+
 === HousingMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="HousingMicroButton" inherits="MainMenuBarMicroButton" mixin="HousingMicroButtonMixin">
@@ -12003,7 +12018,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === HybridMinimap ===
 -- Interface/AddOns/Blizzard_HybridMinimap/Blizzard_HybridMinimap.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="HybridMinimap" parent="Minimap" mixin="HybridMinimapMixin" hidden="true" clipChildren="true" setAllPoints="true" frameStrata="BACKGROUND" frameLevel="100" fixedFrameStrata="true" fixedFrameLevel="true">
@@ -12050,7 +12065,7 @@ ITEM_QUALITY_COLORS = { }
 === IconButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="IconButtonTemplate" mixin="IconButtonMixin" inherits="UIButtonTemplate" virtual="true">
-		
+
 		<ns0:Layers>
 			<ns0:Layer level="OVERLAY">
 				<ns0:Texture parentKey="Icon">
@@ -12061,18 +12076,18 @@ ITEM_QUALITY_COLORS = { }
 			</ns0:Layer>
 		</ns0:Layers>
 		<ns0:Scripts>
-			
+
 			<ns0:OnLoad method="OnLoad" />
 			<ns0:OnMouseDown method="OnMouseDown" />
 			<ns0:OnMouseUp method="OnMouseUp" />
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === InputBoxInstructionsTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InputBoxInstructionsTemplate" inherits="InputBoxTemplate" virtual="true">
-		
+
 		<ns0:Layers>
 			<ns0:Layer level="ARTWORK">
 				<ns0:FontString parentKey="Instructions" justifyH="LEFT" justifyV="MIDDLE" inherits="GameFontDisableSmall">
@@ -12094,13 +12109,13 @@ ITEM_QUALITY_COLORS = { }
 		<ns0:FontString inherits="GameFontHighlightSmall" />
 	</ns0:EditBox>
 
-	
-	
+
+
 === InputBoxTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InputBoxTemplate" inherits="InputBoxScriptTemplate, InputBoxVisualTemplate" virtual="true" />
 
-	
+
 === InputBoxVisualTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InputBoxVisualTemplate" virtual="true">
@@ -12130,7 +12145,7 @@ ITEM_QUALITY_COLORS = { }
 		<ns0:FontString inherits="ChatFontNormal" />
 	</ns0:EditBox>
 
-	
+
 === InspectFrame ===
 -- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" parent="UIParent" inherits="ButtonFrameTemplate" mixin="InspectFrameMixin">
@@ -12246,7 +12261,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === InspectPaperDollFrame ===
 -- Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPaperDollFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectPaperDollFrame" setAllPoints="true" useParentLevel="true" parent="InspectFrame" id="1" mixin="InspectPaperDollFrameMixin">
@@ -12585,11 +12600,11 @@ end
 === ItemRefShoppingTooltip1 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.xml
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemRefShoppingTooltip1" frameStrata="TOOLTIP" hidden="true" parent="UIParent" inherits="ShoppingTooltipTemplate" />
-	
+
 === ItemRefShoppingTooltip2 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.xml
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemRefShoppingTooltip2" frameStrata="TOOLTIP" hidden="true" parent="UIParent" inherits="ShoppingTooltipTemplate" />
-	
+
 === ItemRefTooltip ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.xml
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemRefTooltip" inherits="GameTooltipTemplate" parent="UIParent" enableMouse="true" toplevel="true" movable="true" frameStrata="TOOLTIP" hidden="true" mixin="ItemRefTooltipMixin">
@@ -12636,7 +12651,7 @@ end
 						<ns0:Anchor point="TOPLEFT" x="2" y="-21" />
 						<ns0:Anchor point="TOPRIGHT" x="-4" y="-21" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.37500000" bottom="0.70312500" />	
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.37500000" bottom="0.70312500" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="ParchmentFrame-Bottom" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame-_tile" horizTile="true">
 					<ns0:Size x="256" y="22" />
@@ -12644,7 +12659,7 @@ end
 						<ns0:Anchor point="BOTTOMLEFT" x="2" y="3" />
 						<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="3" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.18750000" bottom="0.35937500" />	
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.18750000" bottom="0.35937500" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="ParchmentFrame-Left" file="Interface\ItemSocketingFrame\UI-ItemSocketParchementFrame-Left" vertTile="true">
 					<ns0:Size x="9" y="128" />
@@ -12667,64 +12682,64 @@ end
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMLEFT" x="11" y="26" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00390625" right="0.62109375" top="0.00390625" bottom="0.20312500" />	
+					<ns0:TexCoords left="0.00390625" right="0.62109375" top="0.00390625" bottom="0.20312500" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="SocketFrame-Right" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame">
 					<ns0:Size x="158" y="51" />
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="26" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00390625" right="0.62109375" top="0.21093750" bottom="0.41015625" />	
+					<ns0:TexCoords left="0.00390625" right="0.62109375" top="0.21093750" bottom="0.41015625" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="ButtonFrame-Left" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame">
 					<ns0:Size x="4" y="21" />
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="-167" y="4" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.62890625" right="0.64453125" top="0.05859375" bottom="0.14062500" />	
+					<ns0:TexCoords left="0.62890625" right="0.64453125" top="0.05859375" bottom="0.14062500" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="ButtonFrame-Right" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame">
 					<ns0:Size x="4" y="21" />
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMRIGHT" x="-5" y="4" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.65234375" right="0.66796875" top="0.05859375" bottom="0.14062500" />	
+					<ns0:TexCoords left="0.65234375" right="0.66796875" top="0.05859375" bottom="0.14062500" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="ButtonBorder-Mid" file="Interface\ItemSocketingFrame\UI-ItemSocketingFrame-_tile" horizTile="true">
-					<ns0:Size x="100" y="21" />	
+					<ns0:Size x="100" y="21" />
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ButtonFrame-Left" relativePoint="TOPRIGHT" />
 						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.ButtonFrame-Right" relativePoint="TOPLEFT" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.00781250" bottom="0.17187500" />	
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.00781250" bottom="0.17187500" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="GoldBorder-BottomRight" file="Interface\Common\UI-Goldborder">
 					<ns0:Size x="66" y="55" />
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMRIGHT" x="-10" y="79" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.26171875" right="0.51953125" top="0.00781250" bottom="0.43750000" />	
+					<ns0:TexCoords left="0.26171875" right="0.51953125" top="0.00781250" bottom="0.43750000" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="GoldBorder-BottomLeft" file="Interface\Common\UI-Goldborder">
 					<ns0:Size x="66" y="55" />
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMLEFT" x="11" y="79" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.26171875" right="0.51953125" top="0.45312500" bottom="0.88281250" />	
+					<ns0:TexCoords left="0.26171875" right="0.51953125" top="0.45312500" bottom="0.88281250" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="GoldBorder-TopRight" file="Interface\Common\UI-Goldborder">
 					<ns0:Size x="66" y="55" />
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPRIGHT" x="-10" y="-64" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.52734375" right="0.78515625" top="0.00781250" bottom="0.43750000" />	
+					<ns0:TexCoords left="0.52734375" right="0.78515625" top="0.00781250" bottom="0.43750000" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="GoldBorder-TopLeft" file="Interface\Common\UI-Goldborder">
 					<ns0:Size x="66" y="55" />
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPLEFT" x="11" y="-64" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.52734375" right="0.78515625" top="0.45312500" bottom="0.88281250" />	
+					<ns0:TexCoords left="0.52734375" right="0.78515625" top="0.45312500" bottom="0.88281250" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="GoldBorder-Left" file="Interface\Common\UI-Goldborder-!tile" vertTile="true">
 					<ns0:Size x="9" y="128" />
@@ -12732,7 +12747,7 @@ end
 						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.GoldBorder-TopLeft" relativePoint="BOTTOMLEFT" />
 						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.GoldBorder-BottomLeft" relativePoint="TOPLEFT" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00781250" right="0.07812500" top="0.00000000" bottom="1.00000000" />	
+					<ns0:TexCoords left="0.00781250" right="0.07812500" top="0.00000000" bottom="1.00000000" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="GoldBorder-Right" file="Interface\Common\UI-Goldborder-!tile" vertTile="true">
 					<ns0:Size x="9" y="128" />
@@ -12740,7 +12755,7 @@ end
 						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.GoldBorder-TopRight" relativePoint="BOTTOMRIGHT" />
 						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.GoldBorder-BottomRight" relativePoint="TOPRIGHT" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00781250" right="0.07812500" top="0.00000000" bottom="1.00000000" />	
+					<ns0:TexCoords left="0.00781250" right="0.07812500" top="0.00000000" bottom="1.00000000" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="GoldBorder-Top" file="Interface\Common\UI-Goldborder-_tile" horizTile="true">
 					<ns0:Size x="256" y="9" />
@@ -12748,7 +12763,7 @@ end
 						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.GoldBorder-TopLeft" relativePoint="TOPRIGHT" />
 						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.GoldBorder-TopRight" relativePoint="TOPLEFT" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.01562500" bottom="0.15625000" />	
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.01562500" bottom="0.15625000" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="GoldBorder-Bottom" file="Interface\Common\UI-Goldborder-_tile" horizTile="true">
 					<ns0:Size x="256" y="9" />
@@ -12756,7 +12771,7 @@ end
 						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.GoldBorder-BottomLeft" relativePoint="BOTTOMRIGHT" />
 						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.GoldBorder-BottomRight" relativePoint="BOTTOMLEFT" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.01562500" bottom="0.15625000" />	
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.01562500" bottom="0.15625000" />
 				</ns0:Texture>
 			</ns0:Layer>
 			<ns0:Layer level="BORDER">
@@ -12780,36 +12795,36 @@ end
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPLEFT" x="20" y="-74" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.12890625" right="0.25390625" top="0.00781250" bottom="0.25781250" />	
+					<ns0:TexCoords left="0.12890625" right="0.25390625" top="0.00781250" bottom="0.25781250" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="BorderShadow-TopRightCorner" file="Interface\Common\UI-Goldborder">
 					<ns0:Size x="32" y="32" />
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPRIGHT" x="-20" y="-74" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.25390625" right="0.12890625" top="0.00781250" bottom="0.25781250" />	
+					<ns0:TexCoords left="0.25390625" right="0.12890625" top="0.00781250" bottom="0.25781250" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="BorderShadow-BottomLeftCorner" file="Interface\Common\UI-Goldborder">
 					<ns0:Size x="32" y="32" />
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMLEFT" x="20" y="88" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.12890625" right="0.25390625" top="0.25781250" bottom="0.00781250" />	
+					<ns0:TexCoords left="0.12890625" right="0.25390625" top="0.25781250" bottom="0.00781250" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="BorderShadow-BottomRightCorner" file="Interface\Common\UI-Goldborder">
 					<ns0:Size x="32" y="32" />
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMRIGHT" x="-20" y="88" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.25390625" right="0.12890625" top="0.25781250" bottom="0.00781250" />	
+					<ns0:TexCoords left="0.25390625" right="0.12890625" top="0.25781250" bottom="0.00781250" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="BorderShadow-Top" file="Interface\Common\UI-Goldborder-_tile" horizTile="true">
-					<ns0:Size x="256" y="32" />	
+					<ns0:Size x="256" y="32" />
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BorderShadow-TopLeftCorner" relativePoint="TOPRIGHT" />
 						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.BorderShadow-TopRightCorner" relativePoint="TOPLEFT" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.18750000" bottom="0.68750000" />	
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.18750000" bottom="0.68750000" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="BorderShadow-Left" file="Interface\Common\UI-Goldborder-!tile" vertTile="true">
 					<ns0:Size x="32" y="128" />
@@ -12817,15 +12832,15 @@ end
 						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BorderShadow-TopLeftCorner" relativePoint="BOTTOMLEFT" />
 						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BorderShadow-BottomLeftCorner" relativePoint="TOPLEFT" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.34375000" right="0.59375000" top="0.00000000" bottom="1.00000000" />	
+					<ns0:TexCoords left="0.34375000" right="0.59375000" top="0.00000000" bottom="1.00000000" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="BorderShadow-Bottom" file="Interface\Common\UI-Goldborder-_tile" horizTile="true">
-					<ns0:Size x="256" y="32" />	
+					<ns0:Size x="256" y="32" />
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BorderShadow-BottomLeftCorner" relativePoint="BOTTOMRIGHT" />
 						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BorderShadow-BottomRightCorner" relativePoint="BOTTOMLEFT" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.68750000" bottom="0.18750000" />	
+					<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.68750000" bottom="0.18750000" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="BorderShadow-Right" file="Interface\Common\UI-Goldborder-!tile" vertTile="true">
 					<ns0:Size x="32" y="128" />
@@ -12833,7 +12848,7 @@ end
 						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.BorderShadow-TopRightCorner" relativePoint="BOTTOMRIGHT" />
 						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BorderShadow-BottomRightCorner" relativePoint="TOPRIGHT" />
 					</ns0:Anchors>
-					<ns0:TexCoords left="0.59375000" right="0.34375000" top="0.00000000" bottom="1.00000000" />	
+					<ns0:TexCoords left="0.59375000" right="0.34375000" top="0.00000000" bottom="1.00000000" />
 				</ns0:Texture>
 				<ns0:Texture parentKey="BottomLeftNub" inherits="NubTemplate">
 					<ns0:Anchors>
@@ -12940,7 +12955,7 @@ end
 					</ns0:Frame>
 				</ns0:ScrollChild>
 			</ns0:EventScrollFrame>
-			
+
 === ItemTextFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemTextFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" parent="UIParent" inherits="ButtonFrameTemplate" mixin="ItemTextFrameMixin">
@@ -13143,7 +13158,7 @@ end
 					</ns0:Frame>
 				</ns0:ScrollChild>
 			</ns0:ScrollFrame>
-			
+
 === ItemUpgradeFrame ===
 -- Interface/AddOns/Blizzard_ItemUpgradeUI/Mainline/Blizzard_ItemUpgradeUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemUpgradeFrame" inherits="PortraitFrameTemplate" mixin="ItemUpgradeMixin" toplevel="true" parent="UIParent" enableMouse="true" hidden="true">
@@ -13219,7 +13234,7 @@ end
 					</ns0:Anchors>
 					<ns0:Color color="GRAY_FONT_COLOR" />
 				</ns0:FontString>
-				
+
 				<ns0:FontString parentKey="FrameErrorText" inherits="GameFontHighlightMedium" hidden="true">
 					<ns0:Size x="200" y="0" />
 					<ns0:Anchors>
@@ -13227,7 +13242,7 @@ end
 					</ns0:Anchors>
 					<ns0:Color color="RED_FONT_COLOR" />
 				</ns0:FontString>
-				
+
 				<ns0:FontString parentKey="LeftPreviewBigText" inherits="ItemUpgradePreviewBigTextTemplate" />
 				<ns0:FontString parentKey="RightPreviewBigText" inherits="ItemUpgradePreviewBigTextTemplate" />
 			</ns0:Layer>
@@ -13316,7 +13331,7 @@ end
 					</ns0:DropdownButton>
 				</ns0:Frames>
 			</ns0:Frame>
-			
+
 			<ns0:GameTooltip name="$parentLeftItemPreviewFrame" parentKey="LeftItemPreviewFrame" inherits="ItemUpgradePreviewTemplate">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" x="15" y="-180" />
@@ -13325,7 +13340,7 @@ end
 					<ns0:KeyValue key="isUpgrade" value="false" type="boolean" />
 				</ns0:KeyValues>
 			</ns0:GameTooltip>
-			
+
 			<ns0:GameTooltip name="$parentRightItemPreviewFrame" parentKey="RightItemPreviewFrame" inherits="ItemUpgradePreviewTemplate">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPRIGHT" x="-15" y="-180" />
@@ -13359,7 +13374,7 @@ end
 					</ns0:AnimationGroup>
 				</ns0:Animations>
 			</ns0:Frame>
-			
+
 			<ns0:Button parentKey="UpgradeButton" mixin="ItemUpgradeButtonMixin" inherits="UIPanelButtonTemplate, TruncatedButtonTemplate, DisabledTooltipButtonTemplate" text="UPGRADE">
 				<ns0:Size x="160" y="22" />
 				<ns0:Anchors>
@@ -13430,7 +13445,7 @@ end
 					<ns0:Anchor point="BOTTOMRIGHT" x="-5" y="5" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
+
 			<ns0:Frame parentKey="PlayerCurrencies" inherits="CurrencyHorizontalLayoutFrameTemplate">
 				<ns0:KeyValues>
 					<ns0:KeyValue key="fixedHeight" value="12" type="number" />
@@ -13509,11 +13524,11 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === LFGBrowseFrame ===
 -- Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_Browse.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LFGBrowseFrame" parent="LFGParentFrame" inherits="PortraitFrameTemplateNoCloseButton" hidden="false" setAllPoints="true" mixin="LFGBrowseMixin" enableMouse="true">
-		<ns0:Layers>	
+		<ns0:Layers>
 			<ns0:Layer level="BACKGROUND" textureSubLevel="0">
 				<ns0:Texture name="$parentBackgroundArt" parentKey="BackgroundArt" atlas="groupfinder-background" hidden="true">
 					<ns0:Anchors>
@@ -13536,7 +13551,7 @@ end
 						<ns0:Anchor point="LEFT" relativeKey="$parent.BackgroundArt" relativePoint="TOPLEFT" x="0" y="-20" />
 						<ns0:Anchor point="RIGHT" relativeKey="$parent.BackgroundArt" relativePoint="TOPRIGHT" x="0" y="-20" />
 					</ns0:Anchors>
-				</ns0:Texture>						
+				</ns0:Texture>
 				<ns0:Texture name="$parentBarMiddle" parentKey="BarMiddle" atlas="groupfinder-ScrollLine" useAtlasSize="true">
 					<ns0:Anchors>
 						<ns0:Anchor point="LEFT" relativePoint="BOTTOMLEFT" x="0" y="61" />
@@ -13712,7 +13727,7 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
+
 === LFGBrowseFrameBg ===
 -- Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_Browse.xml
 <ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentBg" atlas="groupfinder-Stat-StoneBG" parentKey="Bg">
@@ -13721,7 +13736,7 @@ end
 						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BackgroundArt" relativePoint="TOPRIGHT" x="0" y="-7" />
 					</ns0:Anchors>
 				</ns0:Texture>
-			
+
 === LFGListingFrame ===
 -- Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_Listing.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LFGListingFrame" parent="LFGParentFrame" inherits="PortraitFrameTemplateNoCloseButton" setAllPoints="true" hidden="true" mixin="LFGListingMixin" enableMouse="true">
@@ -13840,8 +13855,8 @@ end
 						</ns0:Scripts>
 					</ns0:Button>
 				</ns0:Frames>
-			</ns0:Frame>			
-			
+			</ns0:Frame>
+
 			<ns0:Frame name="$parentGroupRoleButtons" parentKey="GroupRoleButtons" hidden="true">
 				<ns0:Size x="192" y="48" />
 				<ns0:Anchors>
@@ -13976,7 +13991,7 @@ end
 					<ns0:OnShow function="LFGListingCategorySelection_OnShow" />
 				</ns0:Scripts>
 			</ns0:Frame>
-			
+
 			<ns0:Frame name="$parentActivityView" parentKey="ActivityView" hidden="true">
 				<ns0:Size x="324" y="282" />
 				<ns0:KeyValues>
@@ -13993,7 +14008,7 @@ end
 								<ns0:Anchor point="LEFT" relativePoint="TOPLEFT" x="0" y="-42" />
 								<ns0:Anchor point="RIGHT" relativePoint="TOPRIGHT" x="0" y="-42" />
 							</ns0:Anchors>
-						</ns0:Texture>						
+						</ns0:Texture>
 						<ns0:Texture name="$parentBarMiddle" parentKey="BarMiddle" parentArray="BarComponents" atlas="groupfinder-ScrollLine" useAtlasSize="true">
 							<ns0:Anchors>
 								<ns0:Anchor point="LEFT" relativePoint="BOTTOMLEFT" x="0" y="116" />
@@ -14005,7 +14020,7 @@ end
 				</ns0:Layers>
 				<ns0:Frames>
 					<ns0:DropdownButton parentKey="PlayStyleDropdown" inherits="WowStyle1DropdownTemplate">
-						<ns0:Size x="210" y="25" />						
+						<ns0:Size x="210" y="25" />
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPLEFT" x="28" y="-10" />
 						</ns0:Anchors>
@@ -14035,7 +14050,7 @@ end
 								</ns0:Scripts>
 							</ns0:CheckButton>
 						</ns0:Frames>
-					</ns0:Frame>					
+					</ns0:Frame>
 					<ns0:Frame name="$parentScrollBox" parentKey="ScrollBox" inherits="WowScrollBoxList">
 						<ns0:KeyValues>
 							<ns0:KeyValue key="TopAnchorY" value="-45" type="number" />
@@ -14052,7 +14067,7 @@ end
 						<ns0:Size x="394" y="47" />
 						<ns0:Anchors>
 							<ns0:Anchor point="BOTTOM" x="0" y="150" />
-							
+
 						</ns0:Anchors>
 						<ns0:KeyValues>
 							<ns0:KeyValue key="maxLetters" value="255" type="number" />
@@ -14124,7 +14139,7 @@ end
 			<ns0:OnShow method="OnShow" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
+
 === LFGParentFrame ===
 -- Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_ParentFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LFGParentFrame" toplevel="true" hidden="true" enableMouse="true" parent="UIParent" mixin="LFGParentFrameMixin">
@@ -14142,10 +14157,10 @@ end
 				<ns0:KeyValues>
 					<ns0:KeyValue key="tabIndex" value="1" type="number" />
 				</ns0:KeyValues>
-				
+
 				<ns0:Anchors>
 					<ns0:Anchor point="BOTTOMLEFT" x="16" y="45" />
-					
+
 				</ns0:Anchors>
 				<ns0:Scripts>
 					<ns0:OnEnter method="OnEnterTemp" inherit="prepend" />
@@ -14158,7 +14173,7 @@ end
 				</ns0:KeyValues>
 				<ns0:Anchors>
 					<ns0:Anchor point="LEFT" relativeTo="LFGParentFrameTab1" relativePoint="RIGHT" x="-14" y="0" />
-					
+
 				</ns0:Anchors>
 				<ns0:Scripts>
 					<ns0:OnEnter method="OnEnterTemp" inherit="prepend" />
@@ -14171,13 +14186,13 @@ end
 				</ns0:KeyValues>
 				<ns0:Anchors>
 					<ns0:Anchor point="LEFT" relativeTo="LFGParentFrameTab1" relativePoint="RIGHT" x="-14" y="0" />
-					
+
 				</ns0:Anchors>
 				<ns0:Scripts>
 					<ns0:OnEnter method="OnEnterTemp" inherit="prepend" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 			<ns0:Button name="$parentPortrait" inherits="LFGEyeBigTemplate" frameStrata="HIGH">
 				<ns0:Size x="64" y="64" />
 				<ns0:Anchors>
@@ -14219,7 +14234,7 @@ end
 					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BrowsingTab" relativePoint="BOTTOMLEFT" x="0" y="-2" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
+
 		</ns0:Frames>
 		<ns0:Scripts>
 			<ns0:OnLoad method="OnLoad" />
@@ -14228,12 +14243,12 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
+
 === LFGParentFrameCloseButton ===
 -- Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_ParentFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentCloseButton" inherits="UIPanelCloseButtonDefaultAnchors" />
 
-			
+
 === LFGVanillaRightTabTemplate ===
 -- Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_ParentFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LFGVanillaRightTabTemplate" inherits="LargeSideTabButtonTemplate" mixin="LFGParentFrameRightTabMixin" virtual="true">
@@ -14244,8 +14259,8 @@ end
 			<ns0:OnLoad method="OnLoad" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
-	
+
+
 === LFGVanillaTabButtonTemplate ===
 -- Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Templates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LFGVanillaTabButtonTemplate" mixin="LFGVanillaTabButtonMixin" inherits="PanelTabButtonTemplate" virtual="true">
@@ -14278,7 +14293,7 @@ end
 						<ns0:Anchor point="TOPLEFT" x="4" y="-80" />
 						<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="3" />
 					</ns0:Anchors>
-				</ns0:Texture>				
+				</ns0:Texture>
 				<ns0:Texture parentKey="headerBackground" atlas="groupfinder-Stat-StoneBG">
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPLEFT" x="2" y="-21" />
@@ -14351,7 +14366,7 @@ end
 				<ns0:HighlightTexture parentKey="HighlightTexture" atlas="common-button-tertiary-square-normal" alphaMode="ADD" />
 				<ns0:Scripts>
 					<ns0:OnClick method="OnClick" />
-				</ns0:Scripts>				
+				</ns0:Scripts>
 			</ns0:Button>
 
 			<ns0:DropdownButton parentKey="FilterDropdown" inherits="WowStyle1FilterDropdownTemplate">
@@ -14372,7 +14387,7 @@ end
 					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-4" />
 					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="-1" />
 				</ns0:Anchors>
-			</ns0:EventFrame>	
+			</ns0:EventFrame>
 		</ns0:Frames>
 		<ns0:Scripts>
 			<ns0:OnLoad method="OnLoad" />
@@ -14384,8 +14399,8 @@ end
 === LargeSideTabButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LargeSideTabButtonTemplate" mixin="SidePanelTabButtonMixin" virtual="true">
-		
-		
+
+
 		<ns0:Layers>
 			<ns0:Layer level="BACKGROUND">
 				<ns0:Texture parentKey="Background" atlas="common-sidetab" useAtlasSize="true">
@@ -14396,7 +14411,7 @@ end
 			</ns0:Layer>
 			<ns0:Layer level="ARTWORK">
 				<ns0:Texture parentKey="Icon">
-					
+
 				</ns0:Texture>
 				<ns0:MaskTexture parentKey="Mask" atlas="common-sidetab-mask" useAtlasSize="true" vWrapMode="CLAMPTOBLACKADDITIVE" hWrapMode="CLAMPTOBLACKADDITIVE">
 					<ns0:Anchors>
@@ -14442,7 +14457,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === LegacyMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LegacyMicroButton" inherits="MainMenuBarMicroButton" mixin="LegacyMicroButtonMixin">
@@ -14461,7 +14476,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === LegacySystemFrame ===
 -- Interface/AddOns/Blizzard_LegacySystem/Blizzard_LegacySystem.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LegacySystemFrame" toplevel="true" enableMouse="true" hidden="true" parent="UIParent" inherits="PortraitFrameTemplate" mixin="LegacySystemFrameMixin">
@@ -14537,7 +14552,7 @@ end
 					<ns0:OnClick function="MacroFrameCancelButton_OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === MacroDeleteButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroDeleteButton" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="DELETE">
@@ -14552,7 +14567,7 @@ end
 					</ns0:OnClick>
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === MacroEditButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroEditButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="CHANGE_MACRO_NAME_ICON">
@@ -14564,7 +14579,7 @@ end
 					<ns0:OnClick function="MacroEditButton_OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === MacroExitButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroExitButton" inherits="UIPanelButtonTemplate" text="EXIT">
@@ -14576,7 +14591,7 @@ end
 					<ns0:OnClick function="HideParentPanel" />
 				</ns0:Scripts>
 			</ns0:Button>
-		
+
 === MacroFrame ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrame" mixin="MacroFrameMixin" toplevel="true" movable="true" parent="UIParent" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -14838,7 +14853,7 @@ end
 					</ns0:EditBox>
 				</ns0:ScrollChild>
 			</ns0:ScrollFrame>
-			
+
 === MacroFrameScrollFrameTemplate ===
 -- Interface/AddOns/Blizzard_MacroUI/Mainline/Blizzard_MacroScrollFrame.xml
 <ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrameScrollFrameTemplate" inherits="ScrollFrameTemplate" virtual="true">
@@ -14860,7 +14875,7 @@ end
 					</ns0:OnClick>
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === MacroFrameTab2 ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrameTab2" inherits="PanelTopTabButtonTemplate" id="2">
@@ -14883,7 +14898,7 @@ end
 					</ns0:OnClick>
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === MacroNewButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroNewButton" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="NEW">
@@ -14895,7 +14910,7 @@ end
 					<ns0:OnClick function="MacroNewButton_OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === MacroSaveButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroSaveButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" text="SAVE">
@@ -14907,7 +14922,7 @@ end
 					<ns0:OnClick function="MacroFrameSaveButton_OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === MagicButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MagicButtonTemplate" inherits="UIPanelButtonTemplate" virtual="true">
@@ -14918,7 +14933,7 @@ end
 	</ns0:Button>
 
 
-	
+
 === MailFrame ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MailFrame" toplevel="true" parent="UIParent" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" mixin="MailMixin">
@@ -15544,7 +15559,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === MainActionBar ===
 -- Interface/AddOns/Blizzard_ActionBar/Mainline/MainActionBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MainActionBar" inherits="EditModeActionBarTemplate" enableMouse="true" parent="UIParent" frameLevel="50" mixin="MainActionBarMixin" roleset="actionBars">
@@ -15706,7 +15721,7 @@ end
 		<ns0:DisabledFont style="GameFontDisableLarge" />
 	</ns0:Button>
 
-	
+
 === MainMenuFrameMixin:OnLoad ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Frame/MainMenuFrameTemplates.lua
 function MainMenuFrameMixin:OnLoad()
@@ -15729,7 +15744,7 @@ end
 			<ns0:KeyValue key="rightPadding" value="28" type="number" />
 			<ns0:KeyValue key="spacing" value="0" type="number" />
 
-			
+
 		</ns0:KeyValues>
 		<ns0:Size x="260" y="1" />
 		<ns0:Frames>
@@ -15752,7 +15767,7 @@ end
 			<ns0:OnLoad method="OnLoad" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
+
 === MainMenuMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MainMenuMicroButton" inherits="MainMenuBarMicroButton" mixin="MainMenuMicroButtonMixin">
@@ -15920,7 +15935,7 @@ end
 	</ns0:Frame>
 
 
-	
+
 === MerchantFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -16028,7 +16043,7 @@ end
 				<ns0:Anchors>
 					<ns0:Anchor point="CENTER" relativeTo="MerchantFrame" relativePoint="BOTTOMRIGHT" x="-25" y="100" />
 				</ns0:Anchors>
-			</ns0:Button>			
+			</ns0:Button>
 			<ns0:Button name="MerchantSellAllJunkButton">
 				<ns0:Size x="36" y="36" />
 				<ns0:Anchors>
@@ -16472,6 +16487,25 @@ end
 			<ns0:OnMouseWheel function="MerchantFrame_OnMouseWheel" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MerchantFrame_MerchantClosed ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
+function MerchantFrame_MerchantClosed()
+	MerchantFrame:UnregisterEvent("CURRENCY_DISPLAY_UPDATE");
+	StaticPopup_Hide("CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL");
+	HideUIPanel(MerchantFrame);
+end
+=== MerchantFrame_MerchantShow ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
+function MerchantFrame_MerchantShow()
+	ShowUIPanel(MerchantFrame);
+	if ( not MerchantFrame:IsShown() ) then
+		CloseMerchant();
+		return;
+	end
+	MerchantFrame.page = 1;
+	MerchantFrame_UpdateCurrencies();
+	MerchantFrame_Update();
+end
 === MicroMenu ===
 -- Interface/AddOns/Blizzard_MicroMenu/Camelot/MainMenuBarMicroMenu.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MicroMenu" inherits="MicroMenuTemplate" parent="MicroMenuContainer" frameLevel="51">
@@ -16546,7 +16580,7 @@ end
 		<ns0:Size x="8" y="560" />
 		<ns0:KeyValues>
 			<ns0:KeyValue key="thumbAnchor" value="TOP" type="string" />
-			
+
 			<ns0:KeyValue key="minThumbExtent" value="23" type="number" />
 			<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
 		</ns0:KeyValues>
@@ -16947,7 +16981,7 @@ end
 							<ns0:OnLeave method="OnLeave" />
 						</ns0:Scripts>
 					</ns0:Minimap>
-					
+
 === MinimapCluster ===
 -- Interface/AddOns/Blizzard_Minimap/Mainline/Minimap.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MinimapCluster" inherits="EditModeMinimapSystemTemplate, ResizeLayoutFrame" mixin="MinimapClusterMixin" frameStrata="LOW" toplevel="true" enableMouse="true" parent="UIParent" roleset="minimap">
@@ -17372,7 +17406,7 @@ end
 												<ns0:Anchor point="CENTER" relativeTo="Minimap" />
 											</ns0:Anchors>
 										</ns0:Texture>
-									
+
 === Mixin ===
 {Arguments={1={Name="object",Nilable=false,Type="LuaValueVariant"},2={Name="mixins",Nilable=false,StrideIndex=1,Type="LuaValueVariant"}},Name="Mixin",Returns={1={Name="outObject",Nilable=false,Type="LuaValueVariant"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
 === MountJournal ===
@@ -17574,7 +17608,7 @@ end
 			<ns0:EditBox name="$parentSearchBox" inherits="SearchBoxTemplate" parentKey="searchBox" letters="40">
 				<ns0:Size x="145" y="20" />
 				<ns0:Anchors>
-					
+
 					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftInset" x="15" y="-9" />
 				</ns0:Anchors>
 				<ns0:Scripts>
@@ -17713,21 +17747,21 @@ end
 					</ns0:ModelScene>
 				</ns0:Frames>
 			</ns0:Frame>
-			
+
 			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftInset" x="3" y="-36" />
 					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.LeftInset" x="-2" y="3" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
+
 			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="8" y="31" />
 					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="8" y="-1" />
 				</ns0:Anchors>
 			</ns0:EventFrame>
-			
+
 			<ns0:Button parentKey="MountButton" name="$parentMountButton" motionScriptsWhileDisabled="true" inherits="MagicButtonTemplate" text="MOUNT">
 				<ns0:Size x="160" y="22" />
 				<ns0:Anchors>
@@ -17778,7 +17812,7 @@ end
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === MultiBar6 ===
 -- Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MultiBar6" inherits="EditModeActionBarTemplate" parent="UIParent" frameStrata="MEDIUM" hidden="true" roleset="actionBars">
@@ -17810,7 +17844,7 @@ end
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === MultiBar7 ===
 -- Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MultiBar7" inherits="EditModeActionBarTemplate" parent="UIParent" frameStrata="MEDIUM" hidden="true" roleset="actionBars">
@@ -17873,7 +17907,7 @@ end
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === MultiBarBottomRight ===
 -- Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MultiBarBottomRight" inherits="EditModeActionBarTemplate" parent="UIParent" frameStrata="MEDIUM" hidden="true" roleset="actionBars">
@@ -17906,7 +17940,7 @@ end
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === MultiBarLeft ===
 -- Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MultiBarLeft" inherits="EditModeActionBarTemplate" parent="UIParent" frameStrata="MEDIUM" hidden="true" roleset="actionBars">
@@ -17938,7 +17972,7 @@ end
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === MultiBarRight ===
 -- Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MultiBarRight" inherits="EditModeActionBarTemplate" parent="UIParent" frameStrata="MEDIUM" hidden="true" roleset="actionBars">
@@ -17970,7 +18004,7 @@ end
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === NUM_BAG_SLOTS ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 NUM_BAG_SLOTS = Constants.InventoryConstants.NumBagSlots;
@@ -18503,7 +18537,7 @@ end
 							<ns0:OnHide method="OnHide" />
 						</ns0:Scripts>
 					</ns0:Button>
-				
+
 === OpenBackpack ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
 function OpenBackpack()
@@ -18544,7 +18578,7 @@ end
 					<ns0:OnClick function="HideParentPanel" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === OpenMailDeleteButton ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailDeleteButton" parentKey="DeleteButton" inherits="UIPanelButtonTemplate" text="DELETE" mixin="OpenMailDeleteMixin">
@@ -18556,7 +18590,7 @@ end
 					<ns0:OnClick method="OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === OpenMailFrame ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailFrame" toplevel="true" hidden="true" parent="UIParent" enableMouse="true" inherits="ButtonFrameTemplate" mixin="OpenMailMixin">
@@ -19020,7 +19054,7 @@ end
 					<ns0:OnClick method="OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-		
+
 === OpenMailReportSpamButton ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailReportSpamButton" parentKey="ReportSpamButton" inherits="UIPanelButtonTemplate" text="REPORT_SPAM" mixin="OpenMailReportSpamMixin">
@@ -19032,7 +19066,7 @@ end
 					<ns0:OnClick method="OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === OverrideActionBar ===
 -- Interface/AddOns/Blizzard_OverrideActionBar/OverrideActionBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OverrideActionBar" mixin="OverrideActionBarMixin" frameStrata="MEDIUM" parent="UIParent" enableMouse="true" toplevel="true" hidden="true">
@@ -19466,7 +19500,7 @@ end
 						local parent = self:GetParent();
 						parent.HealthBarBG = self.HealthBarBG;
 						parent.HealthBarOverlay = self.HealthBarOverlay;
-						
+
 						self:InitializeTextStatusBar();
 						self.textLockable = 1;
 						self.cvar = "statusText";
@@ -19524,7 +19558,7 @@ end
 						local parent = self:GetParent();
 						parent.PowerBarBG = self.PowerBarBG;
 						parent.PowerBarOverlay = self.PowerBarOverlay;
-					
+
 						self:InitializeTextStatusBar();
 						self.textLockable = 1;
 						self.cvar = "statusText";
@@ -19545,7 +19579,7 @@ end
 
 			<ns0:CheckButton name="$parentButton1" inherits="OverrideActionBarButtonTemplate" id="1" parentKey="SpellButton1">
 				<ns0:Anchors>
-					
+
 				</ns0:Anchors>
 			</ns0:CheckButton>
 			<ns0:CheckButton name="$parentButton2" inherits="OverrideActionBarButtonTemplate" id="2" parentKey="SpellButton2">
@@ -19626,7 +19660,7 @@ function PagedContentFrameBaseMixin:DisplayViewsForCurrentPage()
 
 						fillerFrame:SetParent(viewFrame);
 						table.insert(layoutFrames, fillerFrame);
-					end					
+					end
 
 				-- Instantiate a regular element frame
 				else
@@ -19698,7 +19732,7 @@ end
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PanelTopTabButtonTemplate" inherits="PanelTabButtonTemplate" mixin="PanelTopTabButtonMixin" virtual="true" />
 
-	
+
 === PaperDollFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PaperDollFrame" mixin="PaperDollFrameMixin" setAllPoints="true" enableMouse="true" parent="CharacterFrame" useParentLevel="true" id="1">
@@ -19728,7 +19762,7 @@ end
 						<ns0:Anchors>
 							<ns0:Anchor point="LEFT" relativeTo="PaperDollSidebarTab3" relativePoint="RIGHT" x="0" y="0" />
 						</ns0:Anchors>
-					</ns0:CheckButton>					
+					</ns0:CheckButton>
 				</ns0:Frames>
 			</ns0:Frame>
 
@@ -19800,7 +19834,7 @@ end
 							<ns0:OnClick function="PaperDollEquipmentManagerPaneEquipSet_OnClick" />
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 					<ns0:Button name="$parentSaveSet" text="SAVE" parentKey="SaveSet" inherits="SharedButtonSmallTemplate">
 						<ns0:Size x="99" y="28" />
 						<ns0:Anchors>
@@ -19838,7 +19872,7 @@ end
 								<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="2" />
 							</ns0:Anchors>
 						</ns0:Texture>
-						
+
 						<ns0:Texture atlas="UI-Character-Info-ScrollLine" useAtlasSize="true">
 							<ns0:Anchors>
 								<ns0:Anchor point="TOP" relativeKey="$parent.ScrollBox" relativePoint="BOTTOM" />
@@ -20160,7 +20194,7 @@ end
 					</ns0:ItemButton>
 
 					<ns0:ItemButton name="CharacterMainHandSlot" inherits="PaperDollItemSlotButtonBottomTemplate" />
-					
+
 					<ns0:ItemButton name="CharacterSecondaryHandSlot" inherits="PaperDollItemSlotButtonBottomTemplate">
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPLEFT" relativeTo="CharacterMainHandSlot" relativePoint="TOPRIGHT" x="6" y="0" />
@@ -20246,7 +20280,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === PartyFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Shared/PartyFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PartyFrame" mixin="PartyFrameMixin" inherits="VerticalLayoutFrame, EditModeUnitFrameSystemTemplate, PingTopLevelPassThroughAttributeTemplate" frameStrata="LOW" parent="UIParent" toplevel="true" roleset="unitFrames">
@@ -20288,14 +20322,14 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
+
 === PartyFrameMixin:InitializePartyMemberFrames ===
 -- Interface/AddOns/Blizzard_UnitFrame/Shared/PartyFrame.lua
 function PartyFrameMixin:InitializePartyMemberFrames()
 	local memberFramesToSetup = {};
-	
+
 	self.PartyMemberFramePool:ReleaseAll();
-	for i = 1, MAX_PARTY_MEMBERS do 	
+	for i = 1, MAX_PARTY_MEMBERS do
 		 local memberFrame = self.PartyMemberFramePool:Acquire();
 
 		 -- Set for debugging purposes.
@@ -20307,7 +20341,7 @@ function PartyFrameMixin:InitializePartyMemberFrames()
 		 memberFrame:SetShown(self:ShouldShow());
 	end
 	self:Layout();
-	for _, frame in ipairs(memberFramesToSetup) do 
+	for _, frame in ipairs(memberFramesToSetup) do
 		frame:Setup();
 	end
 end
@@ -20375,7 +20409,7 @@ end
 		</ns0:Scripts>
 	</ns0:CheckButton>
 
-	
+
 === PetFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/PetFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetFrame" mixin="PetFrameMixin" frameStrata="LOW" inherits="PlayerBottomManagedFrameTemplate, SecureUnitButtonTemplate, EditModePetFrameSystemTemplate, PingableUnitFrameTemplate" parent="PlayerFrame">
@@ -20485,7 +20519,7 @@ end
 						</ns0:FontString>
 					</ns0:Layer>
 					<ns0:Layer level="OVERLAY" textureSubLevel="2">
-						
+
 						<ns0:MaskTexture name="PetFrameHealthBarMask" atlas="UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Mask" useAtlasSize="true" hWrapMode="CLAMPTOBLACKADDITIVE" vWrapMode="CLAMPTOBLACKADDITIVE">
 							<ns0:Anchors>
 								<ns0:Anchor point="TOPLEFT" x="-29" y="3" />
@@ -20524,7 +20558,7 @@ end
 						</ns0:FontString>
 					</ns0:Layer>
 					<ns0:Layer level="OVERLAY" textureSubLevel="2">
-						
+
 						<ns0:MaskTexture name="PetFrameManaBarMask" atlas="UI-HUD-UnitFrame-Party-PortraitOn-Bar-Mana-Mask" useAtlasSize="true" hWrapMode="CLAMPTOBLACKADDITIVE" vWrapMode="CLAMPTOBLACKADDITIVE">
 							<ns0:Anchors>
 								<ns0:Anchor point="TOPLEFT" x="-27" y="4" />
@@ -20566,7 +20600,7 @@ end
 			<ns0:OnLeave method="OnLeave" />
 		</ns0:Scripts>
 	</ns0:Button>
-	
+
 === PetJournal ===
 -- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetJournal" parent="CollectionsJournal" setAllPoints="true" hidden="true">
@@ -20608,7 +20642,7 @@ end
 			<ns0:EditBox name="$parentSearchBox" inherits="SearchBoxTemplate" parentKey="searchBox" letters="40">
 				<ns0:Size x="145" y="20" />
 				<ns0:Anchors>
-					
+
 					<ns0:Anchor point="TOPLEFT" relativeTo="$parentLeftInset" x="15" y="-9" />
 				</ns0:Anchors>
 				<ns0:Scripts>
@@ -20752,7 +20786,7 @@ end
 					</ns0:ModelScene>
 				</ns0:Frames>
 			</ns0:Frame>
-			
+
 
 			<ns0:Button name="$parentSummonButton" motionScriptsWhileDisabled="true" inherits="MagicButtonTemplate" parentKey="SummonButton" text="BATTLE_PET_SUMMON">
 				<ns0:Size x="160" y="22" />
@@ -20851,7 +20885,7 @@ end
 					<ns0:Anchors>
 						<ns0:Anchor point="BOTTOMLEFT" x="4" y="22" />
 						<ns0:Anchor point="BOTTOMRIGHT" x="-6" y="34" />
-					</ns0:Anchors>					
+					</ns0:Anchors>
 				</ns0:Texture>
 			</ns0:Layer>
 		</ns0:Layers>
@@ -20918,7 +20952,7 @@ end
 
 			<ns0:CheckButton name="PetStableCurrentPet" inherits="PetStableSlotTemplate" id="1">
 				<ns0:Anchors>
-					
+
 					<ns0:Anchor point="TOP" relativePoint="BOTTOM" relativeKey="$parent.modelScene" x="-69" y="-34" />
 				</ns0:Anchors>
 				<ns0:Layers>
@@ -20950,7 +20984,7 @@ end
 					<ns0:Anchor point="LEFT" relativeTo="PetStableStabledPet1" relativePoint="RIGHT" x="15" y="0" />
 				</ns0:Anchors>
 			</ns0:CheckButton>
-				
+
 			<ns0:Button parentKey="purchaseButton" inherits="UIPanelButtonTemplate" mixin="PetStablePurchaseButtonMixin" text="PURCHASE">
 				<ns0:Size x="105" y="22" />
 				<ns0:Anchors>
@@ -21016,7 +21050,7 @@ end
 				</ns0:Layers>
 			</ns0:Frame>
 		</ns0:Frames>
-		
+
 		<ns0:Scripts>
 			<ns0:OnLoad method="OnLoad" />
 			<ns0:OnShow method="OnShow" />
@@ -21138,7 +21172,7 @@ end
 			</ns0:Layer>
 		</ns0:Layers>
 		<ns0:Frames>
-			
+
 			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Bg" relativePoint="TOPRIGHT" x="8" y="-6" />
@@ -21243,7 +21277,7 @@ end
 					<ns0:OnClick function="HideParentPanel" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === PetitionFrameRenameButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrameRenameButton" inherits="UIPanelButtonTemplate" text="RENAME_GUILD">
@@ -21260,7 +21294,7 @@ end
 					</ns0:OnClick>
 				</ns0:Scripts>
 			</ns0:Button>
-		
+
 === PetitionFrameRequestButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrameRequestButton" inherits="UIPanelButtonTemplate" text="REQUEST_SIGNATURE">
@@ -21272,7 +21306,7 @@ end
 					<ns0:OnClick function="OfferPetition" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === PetitionFrameSignButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrameSignButton" inherits="UIPanelButtonTemplate" text="SIGN_CHARTER">
@@ -21284,7 +21318,7 @@ end
 					<ns0:OnClick function="PetitionFrameSignButton_OnClick" />
 				</ns0:Scripts>
 			</ns0:Button>
-			
+
 === PlaySound ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/Sound.lua
 PlaySound = C_Sound.PlaySound;
@@ -21294,7 +21328,7 @@ PlaySound = C_Sound.PlaySound;
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/CastingBarFrame.xml
 <ns0:StatusBar xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PlayerCastingBarFrame" inherits="PlayerCastingBarFrameTemplate, BottomManagedFrameTemplate" parent="UIParent" mixin="PlayerCastingBarFrameMixin" />
 
-	
+
 === PlayerFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/PlayerFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PlayerFrame" frameStrata="LOW" toplevel="true" movable="true" inherits="SecureUnitButtonTemplate, EditModePlayerFrameSystemTemplate" parent="UIParent" mixin="PingableType_PlayerUnitFrameMixin, PlayerFrameMixin" roleset="unitFrames">
@@ -21365,7 +21399,7 @@ PlaySound = C_Sound.PlaySound;
 								</ns0:FontString>
 							</ns0:Layer>
 							<ns0:Layer level="OVERLAY" textureSubLevel="2">
-								
+
 								<ns0:Texture parentKey="StatusTexture" atlas="UI-HUD-UnitFrame-Player-PortraitOn-Status" useAtlasSize="true" hidden="true">
 									<ns0:Anchors>
 										<ns0:Anchor point="TOPLEFT" x="17" y="-14" />
@@ -21461,7 +21495,7 @@ PlaySound = C_Sound.PlaySound;
 											<ns0:Frame parentKey="TotalAbsorbBar" inherits="PlayerFrameBarSegmentTemplate, TotalAbsorbBarTemplate" />
 										</ns0:Frames>
 										<ns0:Layers>
-											
+
 											<ns0:Layer level="BACKGROUND" textureSubLevel="2">
 												<ns0:Texture parentKey="Background" setAllPoints="true" hidden="true">
 													<ns0:Color color="BLACK_FONT_COLOR" />
@@ -21603,7 +21637,7 @@ PlaySound = C_Sound.PlaySound;
 					<ns0:Frame parentKey="PlayerFrameContentContextual" setAllPoints="true">
 						<ns0:Layers>
 							<ns0:Layer level="OVERLAY" textureSubLevel="1">
-								
+
 								<ns0:Texture parentKey="LeaderIcon" atlas="UI-HUD-UnitFrame-Player-Group-LeaderIcon" useAtlasSize="true" hidden="true">
 									<ns0:Anchors>
 										<ns0:Anchor point="TOPLEFT" x="86" y="-10" />
@@ -21620,7 +21654,7 @@ PlaySound = C_Sound.PlaySound;
 										<ns0:Anchor point="TOPLEFT" x="196" y="-27" />
 									</ns0:Anchors>
 								</ns0:Texture>
-								
+
 								<ns0:Texture parentKey="PlayerPortraitCornerIcon" atlas="UI-HUD-UnitFrame-Player-PortraitOn-CornerEmbellishment" useAtlasSize="true">
 									<ns0:Anchors>
 										<ns0:Anchor point="TOPLEFT" x="58.5" y="-53.5" />
@@ -21628,7 +21662,7 @@ PlaySound = C_Sound.PlaySound;
 								</ns0:Texture>
 							</ns0:Layer>
 							<ns0:Layer level="OVERLAY" textureSubLevel="2">
-								
+
 								<ns0:Texture parentKey="PVPIcon" hidden="true" useAtlasSize="true">
 									<ns0:Anchors>
 										<ns0:Anchor point="TOP" relativeKey="$parent" relativePoint="TOPLEFT" x="25" y="-50" />
@@ -21642,7 +21676,7 @@ PlaySound = C_Sound.PlaySound;
 								</ns0:Texture>
 							</ns0:Layer>
 							<ns0:Layer level="OVERLAY" textureSubLevel="3">
-								
+
 								<ns0:Texture parentKey="AttackIcon" atlas="UI-HUD-UnitFrame-Player-CombatIcon" useAtlasSize="true">
 									<ns0:Anchors>
 										<ns0:Anchor point="TOPLEFT" x="64" y="-62" />
@@ -21712,7 +21746,7 @@ PlaySound = C_Sound.PlaySound;
 									<ns0:OnLeave function="GameTooltip_Hide" />
 								</ns0:Scripts>
 							</ns0:Frame>
-							
+
 							<ns0:Frame parentKey="GroupIndicator" hidden="true">
 								<ns0:Size x="10" y="16" />
 								<ns0:Anchors>
@@ -21759,7 +21793,7 @@ PlaySound = C_Sound.PlaySound;
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === PlayerFrame_AttachCastBar ===
 -- Interface/AddOns/Blizzard_UnitFrame/Shared/PlayerFrame.lua
 function PlayerFrame_AttachCastBar()
@@ -21893,7 +21927,7 @@ PlayerSpellsUtil = {}
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PortraitFrameBaseTemplate" mixin="PortraitFrameMixin, FocusFramesInterfaceMixin" virtual="true">
 		<ns0:KeyValues>
 			<ns0:KeyValue key="layoutType" value="PortraitFrameTemplate" type="string" />
-			
+
 		</ns0:KeyValues>
 		<ns0:Size x="338" y="424" />
 		<ns0:Frames>
@@ -21948,7 +21982,7 @@ PlayerSpellsUtil = {}
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === PortraitFrameTemplateMinimizable ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PortraitFrameTemplateMinimizable" inherits="PortraitFrameTemplate" virtual="true">
@@ -21957,12 +21991,12 @@ PlayerSpellsUtil = {}
 		</ns0:KeyValues>
 	</ns0:Frame>
 
-	
+
 === PortraitFrameTemplateNoCloseButton ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PortraitFrameTemplateNoCloseButton" inherits="PortraitFrameTexturedBaseTemplate" virtual="true" />
 
-	
+
 === PortraitFrameTexturedBaseTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PortraitFrameTexturedBaseTemplate" inherits="PortraitFrameBaseTemplate" virtual="true">
@@ -21986,7 +22020,7 @@ PlayerSpellsUtil = {}
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === PowerBarColor ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/PowerBarColorUtil.lua
 PowerBarColor = {}
@@ -22008,8 +22042,8 @@ PowerBarColor = {}
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
-	
+
+
 === ProfessionsCraftingPageMixin:CreateControls ===
 -- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.lua
 function ProfessionsCraftingPageMixin:CreateControls()
@@ -22091,7 +22125,7 @@ end
 					<ns0:Anchor point="TOPRIGHT" x="-10" y="-36" />
 				</ns0:Anchors>
 			</ns0:EditBox>
-			
+
 			<ns0:Frame parentKey="MinimizedSearchResults" inherits="ButtonFrameTemplate" frameStrata="DIALOG" hidden="true">
 				<ns0:Size x="410" y="595" />
 				<ns0:Anchors>
@@ -22239,7 +22273,7 @@ end
 					<ns0:Anchor point="TOPRIGHT" x="-26" y="-31" />
 				</ns0:Anchors>
 			</ns0:ItemButton>
-			
+
 
 			<ns0:Frame parentKey="GearSlotDivider">
 				<ns0:Size x="5" y="37" />
@@ -22283,7 +22317,7 @@ end
 
 			<ns0:Frame parentKey="OverlayCastBarAnchor">
 				<ns0:Size x="1" y="1" />
-				
+
 			</ns0:Frame>
 		</ns0:Frames>
 		<ns0:Scripts>
@@ -22294,7 +22328,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === ProfessionsCustomerOrderFormTemplate ===
 -- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrdersForm.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsCustomerOrderFormTemplate" mixin="ProfessionsCustomerOrderFormMixin" enableMouse="true" virtual="true">
@@ -22304,7 +22338,7 @@ end
 				<ns0:Texture parentKey="RecipeHeader" atlas="CraftingOrders-Header-Frame" useAtlasSize="true">
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPLEFT" x="8" y="-10" />
-					</ns0:Anchors>					
+					</ns0:Anchors>
 				</ns0:Texture>
 				<ns0:FontString parentKey="RecipeName" inherits="GameFontNormalMed2" justifyH="LEFT">
 					<ns0:Size x="415" y="0" />
@@ -22322,7 +22356,7 @@ end
 
 				<ns0:FontString parentKey="ProfessionText" inherits="GameFontNormalSmall">
 					<ns0:Size x="0" y="0" />
-					
+
 					<ns0:Color color="LIGHTGRAY_FONT_COLOR" />
 				</ns0:FontString>
 
@@ -22330,12 +22364,12 @@ end
 					<ns0:Size x="0" y="0" />
 					<ns0:Anchors>
 						<ns0:Anchor point="TOPRIGHT" x="-10" y="-10" />
-					</ns0:Anchors>					
+					</ns0:Anchors>
 				</ns0:FontString>
 			</ns0:Layer>
 			<ns0:Layer level="OVERLAY">
 				<ns0:Texture parentKey="MinimumQualityIcon">
-					
+
 				</ns0:Texture>
 			</ns0:Layer>
 		</ns0:Layers>
@@ -22344,7 +22378,7 @@ end
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" />
 					<ns0:Anchor point="BOTTOMRIGHT" x="-295" y="0" />
-				</ns0:Anchors>				
+				</ns0:Anchors>
 				<ns0:Frames>
 					<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate">
 						<ns0:KeyValues>
@@ -22362,7 +22396,7 @@ end
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftPanelBackground" relativePoint="TOPRIGHT" x="0" y="0" />
 					<ns0:Anchor point="BOTTOMRIGHT" x="0" y="0" />
-				</ns0:Anchors>				
+				</ns0:Anchors>
 				<ns0:Frames>
 					<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate">
 						<ns0:KeyValues>
@@ -22401,7 +22435,7 @@ end
 
 			<ns0:Frame parentKey="MinimumQuality" parentArray="uncommittedRegions">
 				<ns0:Size x="300" y="20" />
-				
+
 				<ns0:Frames>
 					<ns0:DropdownButton parentKey="Dropdown" inherits="WowStyle1DropdownTemplate" parentArray="uncommittedRegions">
 						<ns0:Anchors>
@@ -22426,7 +22460,7 @@ end
 					<ns0:Anchor point="TOPRIGHT" x="-10" y="-11" />
 				</ns0:Anchors>
 			</ns0:DropdownButton>
-			
+
 			<ns0:EditBox parentKey="OrderRecipientTarget" letters="77" historyLines="0" autoFocus="false" inherits="InputBoxTemplate, AutoCompleteEditBoxTemplate" frameLevel="500" hidden="true" parentArray="uncommittedRegions">
 				<ns0:Size x="145" y="25" />
 				<ns0:Anchors>
@@ -22476,14 +22510,14 @@ end
 				<ns0:Size x="1" y="50" />
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPRIGHT" x="-290" y="-45" />
-				</ns0:Anchors>				
+				</ns0:Anchors>
 				<ns0:Layers>
 					<ns0:Layer level="ARTWORK">
 						<ns0:FontString parentKey="PostedTo" inherits="GameFontNormal" justifyH="LEFT" justifyV="MIDDLE">
 							<ns0:Size x="0" y="20" />
 							<ns0:Anchors>
 								<ns0:Anchor point="TOPLEFT" x="15" y="0" />
-							</ns0:Anchors>							
+							</ns0:Anchors>
 						</ns0:FontString>
 						<ns0:FontString parentKey="Crafter" inherits="GameFontNormal" text="PROFESSIONS_ORDER_CRAFTER" justifyH="LEFT" justifyV="MIDDLE">
 							<ns0:Size x="0" y="20" />
@@ -22527,7 +22561,7 @@ end
 				</ns0:KeyValues>
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" x="13" y="-4" />
-				</ns0:Anchors>						
+				</ns0:Anchors>
 			</ns0:Frame>
 
 			<ns0:Frame parentKey="ReagentContainer">
@@ -22545,7 +22579,7 @@ end
 							<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
 						</ns0:Anchors>
 					</ns0:Frame>
-					
+
 					<ns0:Frame parentKey="OptionalReagents" inherits="ProfessionsReagentContainerTemplate">
 						<ns0:KeyValues>
 							<ns0:KeyValue key="labelText" value="PROFESSIONS_CUSTOMER_OPTIONAL_REAGENT_CONTAINER_LABEL" type="global" />
@@ -22602,12 +22636,12 @@ end
 
 						<ns0:FontString parentKey="PostingFee" text="PROFESSIONS_CRAFTING_FORM_POSTING_FEE" inherits="GameFontNormal" justifyH="RIGHT">
 							<ns0:Size x="110" y="40" />
-							
+
 							<ns0:Anchors>
 								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Duration" relativePoint="BOTTOMLEFT" y="0" />
 							</ns0:Anchors>
 						</ns0:FontString>
-						
+
 						<ns0:FontString parentKey="TotalPrice" text="PROFESSIONS_CRAFTING_FORM_TOTAL_PRICE" inherits="GameFontNormal" justifyH="RIGHT">
 							<ns0:Size x="110" y="40" />
 							<ns0:Anchors>
@@ -22621,7 +22655,7 @@ end
 						<ns0:Size y="144" x="300" />
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPLEFT" x="17" y="0" />
-						</ns0:Anchors>						
+						</ns0:Anchors>
 						<ns0:Layers>
 							<ns0:Layer level="ARTWORK">
 								<ns0:Texture parentKey="Border" atlas="CraftingOrders-NoteFrameNarrow" useAtlasSize="true">
@@ -22636,7 +22670,7 @@ end
 								<ns0:Anchors>
 									<ns0:Anchor point="TOPLEFT" x="16" y="0" />
 									<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="-24" y="-23" />
-								</ns0:Anchors>									
+								</ns0:Anchors>
 								<ns0:Layers>
 									<ns0:Layer level="OVERLAY">
 										<ns0:FontString parentKey="Title" inherits="GameFontNormal" text="PROFESSIONS_NOTE_TO_CRAFTER" justifyH="LEFT">
@@ -22680,7 +22714,7 @@ end
 						</ns0:Anchors>
 						<ns0:Scripts>
 							<ns0:OnLeave function="GameTooltip_Hide" />
-						</ns0:Scripts>			
+						</ns0:Scripts>
 						<ns0:NormalTexture parentKey="NormalTexture" atlas="UI-CraftingOrderIcon-Up" />
 						<ns0:HighlightTexture parentKey="HighlightTexture" atlas="UI-CraftingOrderIcon-Up" alphaMode="ADD" alpha="0.3" />
 						<ns0:PushedTexture parentKey="PushedTexture" atlas="UI-CraftingOrderIcon-Down" />
@@ -22704,7 +22738,7 @@ end
 							<ns0:Anchor point="LEFT" relativeKey="$parent.Duration" relativePoint="RIGHT" x="10" />
 						</ns0:Anchors>
 					</ns0:DropdownButton>
-					
+
 					<ns0:Frame parentKey="TimeRemainingDisplay" parentArray="committedRegions">
 						<ns0:Size x="140" y="30" />
 						<ns0:KeyValues>
@@ -22719,7 +22753,7 @@ end
 							</ns0:Layer>
 						</ns0:Layers>
 					</ns0:Frame>
-					
+
 					<ns0:Frame parentKey="PostingFeeMoneyDisplayFrame" inherits="MoneyDisplayFrameTemplate">
 						<ns0:Anchors>
 							<ns0:Anchor point="LEFT" relativeKey="$parent.PostingFee" relativePoint="RIGHT" x="10" />
@@ -22743,7 +22777,7 @@ end
 							<ns0:KeyValue key="useAuctionHouseIcons" value="true" type="boolean" />
 						</ns0:KeyValues>
 					</ns0:Frame>
-					
+
 					<ns0:Button parentKey="ListOrderButton" inherits="UIPanelButtonTemplate" text="PROFESSIONS_CRAFTING_FORM_LIST_ORDER" motionScriptsWhileDisabled="true" parentArray="uncommittedRegions">
 						<ns0:Size x="160" y="22" />
 						<ns0:Anchors>
@@ -22761,7 +22795,7 @@ end
 						</ns0:KeyValues>
 						<ns0:Anchors>
 							<ns0:Anchor point="BOTTOM" x="70" y="-34" />
-						</ns0:Anchors>											
+						</ns0:Anchors>
 						<ns0:Scripts>
 							<ns0:OnLeave function="GameTooltip_Hide" />
 						</ns0:Scripts>
@@ -22799,7 +22833,7 @@ end
 					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ReagentContainer" x="6" y="-3" />
 				</ns0:Anchors>
 			</ns0:CheckButton>
-		
+
 			<ns0:Frame parentKey="QualityDialog" inherits="ProfessionsQualityDialogTemplate" frameStrata="DIALOG" hidden="true">
 				<ns0:Anchors>
 					<ns0:Anchor point="CENTER" />
@@ -22816,7 +22850,7 @@ end
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPLEFT" x="10" y="-27" />
 							<ns0:Anchor point="BOTTOMRIGHT" x="-2" y="35" />
-						</ns0:Anchors>						
+						</ns0:Anchors>
 						<ns0:Layers>
 							<ns0:Layer>
 								<ns0:Texture parentKey="Background" atlas="auctionhouse-background-index" useAtlasSize="false">
@@ -22889,7 +22923,7 @@ end
 						</ns0:Anchors>
 					</ns0:Button>
 				</ns0:Frames>
-			</ns0:Frame>	
+			</ns0:Frame>
 		</ns0:Frames>
 		<ns0:Scripts>
 			<ns0:OnLoad method="OnLoad" />
@@ -22968,7 +23002,7 @@ end
 			<ns0:Anchor point="CENTER" />
 		</ns0:Anchors>
 		<ns0:Frames>
-			
+
 			<ns0:Frame parentKey="MoneyFrameInset" inherits="InsetFrameTemplate" useParentLevel="true">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="2" y="27" />
@@ -23017,7 +23051,7 @@ end
 					<ns0:Anchor point="CENTER" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
+
 			<ns0:Button name="$parentBrowseTab" parentKey="BrowseTab" inherits="ProfessionsCustomerOrdersFrameTabTemplate" text="BROWSE_ORDERS">
 				<ns0:Anchors>
 					<ns0:Anchor point="BOTTOMLEFT" x="20" y="-28" />
@@ -23050,7 +23084,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === ProfessionsCustomerOrdersMixin:SelectMode ===
 -- Interface/AddOns/Blizzard_ProfessionsCustomerOrders/Blizzard_ProfessionsCustomerOrders.lua
 function ProfessionsCustomerOrdersMixin:SelectMode(mode)
@@ -23084,7 +23118,7 @@ end
 			<ns0:Button parentKey="RefreshButton" inherits="RefreshButtonTemplate" motionScriptsWhileDisabled="true">
 				<ns0:Anchors>
 					<ns0:Anchor point="TOPRIGHT" x="-22" y="-30" />
-				</ns0:Anchors>				
+				</ns0:Anchors>
 				<ns0:Scripts>
 					<ns0:OnLeave function="GameTooltip_Hide" />
 				</ns0:Scripts>
@@ -23101,7 +23135,7 @@ end
 							<ns0:Anchors>
 								<ns0:Anchor point="TOPLEFT" x="2" y="-35" />
 								<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="7" />
-							</ns0:Anchors>							
+							</ns0:Anchors>
 						</ns0:Texture>
 					</ns0:Layer>
 				</ns0:Layers>
@@ -23111,7 +23145,7 @@ end
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPLEFT" x="0" y="-14" />
 							<ns0:Anchor point="TOPRIGHT" x="-20" y="-14" />
-						</ns0:Anchors>						
+						</ns0:Anchors>
 					</ns0:Frame>
 					<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate">
 						<ns0:KeyValues>
@@ -23120,7 +23154,7 @@ end
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPLEFT" x="-1" y="-32" />
 							<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Background" relativePoint="BOTTOMRIGHT" x="3" y="-2" />
-						</ns0:Anchors>											
+						</ns0:Anchors>
 					</ns0:Frame>
 					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
 						<ns0:Anchors>
@@ -23351,7 +23385,7 @@ end
 			<ns0:OnShow method="OnShow" />
 			<ns0:OnHide method="OnHide" />
 			<ns0:OnEvent method="OnEvent" />
-			
+
 		</ns0:Scripts>
 	</ns0:Frame>
 === ProfessionsFrameRightTabTemplate ===
@@ -23368,8 +23402,8 @@ end
 			<ns0:KeyValue key="fillToInterior" value="true" type="boolean" />
 		</ns0:KeyValues>
 	</ns0:Frame>
-	
-	
+
+
 === ProfessionsMixin:RightTabSelected ===
 -- Interface/AddOns/Blizzard_Professions/Camelot/Blizzard_ProfessionsFrame.lua
 function ProfessionsMixin:RightTabSelected(frame)
@@ -23488,7 +23522,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === PutKeyInKeyRing ===
 -- Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.lua
 function PutKeyInKeyRing()
@@ -23516,7 +23550,7 @@ end
 							</ns0:Frame>
 						</ns0:ScrollChild>
 					</ns0:ScrollFrame>
-				
+
 === QuestFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -23775,7 +23809,7 @@ end
 			<ns0:OnHide function="QuestFrame_OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
+
 === QuestFrameAcceptButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameAcceptButton" inherits="UIPanelButtonTemplate" text="ACCEPT">
@@ -23787,7 +23821,7 @@ end
 							<ns0:OnClick function="QuestDetailAcceptButton_OnClick" />
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === QuestFrameCompleteButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameCompleteButton" inherits="UIPanelButtonTemplate" text="CONTINUE">
@@ -23799,7 +23833,7 @@ end
 							<ns0:OnClick function="QuestProgressCompleteButton_OnClick" />
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === QuestFrameCompleteQuestButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameCompleteQuestButton" inherits="UIPanelButtonTemplate" text="COMPLETE_QUEST">
@@ -23811,7 +23845,7 @@ end
 							<ns0:OnClick function="QuestRewardCompleteButton_OnClick" />
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === QuestFrameDeclineButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameDeclineButton" inherits="UIPanelButtonTemplate" text="DECLINE">
@@ -23823,7 +23857,7 @@ end
 							<ns0:OnClick function="QuestDetailDeclineButton_OnClick" />
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === QuestFrameGoodbyeButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameGoodbyeButton" inherits="UIPanelButtonTemplate" text="CANCEL">
@@ -23835,7 +23869,7 @@ end
 							<ns0:OnClick function="QuestGoodbyeButton_OnClick" />
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === QuestFrameGreetingGoodbyeButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrameGreetingGoodbyeButton" inherits="UIPanelButtonTemplate" text="GOODBYE">
@@ -23849,7 +23883,7 @@ end
 							</ns0:OnClick>
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === QuestGreetingScrollFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestGreetingScrollFrame" inherits="QuestScrollFrameTemplate">
@@ -23887,7 +23921,7 @@ end
 							</ns0:Frame>
 						</ns0:ScrollChild>
 					</ns0:ScrollFrame>
-				
+
 === QuestLogBorderFrameTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestLogBorderFrameTemplate" frameLevel="100" virtual="true">
@@ -23909,7 +23943,7 @@ end
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === QuestLogMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestLogMicroButton" inherits="MainMenuBarMicroButton" mixin="QuestLogMicroButtonMixin">
@@ -23928,7 +23962,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === QuestLogPopupDetailFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestLogPopupDetailFrame" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" inherits="ButtonFrameTemplate, QuestFramePanelTemplate" mixin="QuestLogPopupDetailMixin">
@@ -24046,12 +24080,12 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === QuestLogTabButtonTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestLogTabButtonTemplate" inherits="LargeSideTabButtonTemplate" parentArray="TabButtons" virtual="true" />
 
-	
+
 === QuestMapFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestMapFrame" enableMouse="true" mixin="QuestLogMixin" hidden="true">
@@ -24076,7 +24110,7 @@ end
 					<ns0:KeyValue key="tooltipText" value="QUESTS_LABEL" type="global" />
 					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
 				</ns0:KeyValues>
-				
+
 			</ns0:Frame>
 			<ns0:Frame parentKey="EventsTab" inherits="QuestLogTabButtonTemplate">
 				<ns0:KeyValues>
@@ -24102,10 +24136,10 @@ end
 					<ns0:Anchor point="TOP" relativeKey="$parent.EventsTab" relativePoint="BOTTOM" x="0" y="-3" />
 				</ns0:Anchors>
 			</ns0:Frame>
-			
+
 			<ns0:Frame parentKey="ContentsAnchor">
 				<ns0:Anchors>
-					
+
 					<ns0:Anchor point="TOPLEFT" />
 					<ns0:Anchor point="RIGHT" />
 					<ns0:Anchor point="BOTTOM" />
@@ -24292,7 +24326,7 @@ end
 						<ns0:Size x="308" y="502" />
 						<ns0:Anchors>
 							<ns0:Anchor point="TOPRIGHT" y="-1" />
-							
+
 						</ns0:Anchors>
 						<ns0:Layers>
 							<ns0:Layer level="BACKGROUND">
@@ -24326,7 +24360,7 @@ end
 								<ns0:Layers>
 									<ns0:Layer level="BORDER">
 										<ns0:Texture atlas="questlog-reward-top-frame" useAtlasSize="true">
-											
+
 											<ns0:Anchors>
 												<ns0:Anchor point="TOPLEFT" />
 											</ns0:Anchors>
@@ -24697,7 +24731,7 @@ end
 							</ns0:Frame>
 						</ns0:ScrollChild>
 					</ns0:ScrollFrame>
- 				
+
 === QuestRewardScrollFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestRewardScrollFrame" inherits="QuestScrollFrameTemplate">
@@ -24707,7 +24741,7 @@ end
 							</ns0:Frame>
 						</ns0:ScrollChild>
 					</ns0:ScrollFrame>
-				
+
 === QuickJoinToastButton ===
 -- Interface/AddOns/Blizzard_QuickJoin/QuickJoinToast.xml
 <ns0:ContainedAlertFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuickJoinToastButton" frameStrata="LOW" frameLevel="4" parent="UIParent" inherits="QuickKeybindButtonTemplate" mixin="QuickJoinToastMixin" motionScriptsWhileDisabled="true" roleset="chat" hidden="true">
@@ -24841,7 +24875,7 @@ RAID_CLASS_COLORS = {}
 				<ns0:HighlightFont style="GameFontHighlightSmall" />
 				<ns0:DisabledFont style="GameFontDisableSmall" />
 			</ns0:Button>
-			
+
 === RaidFrameNotInRaid ===
 -- Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RaidFrameNotInRaid" parentKey="RaidFrameNotInRaid" setAllPoints="true">
@@ -24867,7 +24901,7 @@ RAID_CLASS_COLORS = {}
 					</ns0:EventFrame>
 				</ns0:Frames>
 			</ns0:Frame>
-			
+
 === RaidFrameRaidInfoButton ===
 -- Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RaidFrameRaidInfoButton" inherits="UIPanelButtonTemplate" text="RAID_INFO">
@@ -24888,7 +24922,7 @@ RAID_CLASS_COLORS = {}
 				<ns0:HighlightFont style="GameFontHighlightSmall" />
 				<ns0:DisabledFont style="GameFontDisableSmall" />
 			</ns0:Button>
-			
+
 === RaidInfoCancelButton ===
 -- Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RaidInfoCancelButton" inherits="UIPanelButtonTemplate" text="CLOSE">
@@ -24905,7 +24939,7 @@ RAID_CLASS_COLORS = {}
 						<ns0:HighlightFont style="GameFontHighlightSmall" />
 						<ns0:DisabledFont style="GameFontDisableSmall" />
 					</ns0:Button>
-				
+
 === RaidInfoExtendButton ===
 -- Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RaidInfoExtendButton" inherits="UIPanelButtonTemplate" text="EXTEND_RAID_LOCK">
@@ -24920,7 +24954,7 @@ RAID_CLASS_COLORS = {}
 						<ns0:HighlightFont style="GameFontHighlightSmall" />
 						<ns0:DisabledFont style="GameFontDisableSmall" />
 					</ns0:Button>
-					
+
 === RaidInfoFrame ===
 -- Interface/AddOns/Blizzard_RaidFrame/Mainline/RaidFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RaidInfoFrame" enableMouse="true" hidden="true">
@@ -25033,7 +25067,7 @@ RAID_CLASS_COLORS = {}
 					</ns0:OnHide>
 				</ns0:Scripts>
 			</ns0:Frame>
-		
+
 === RaidNotice_AddMessage ===
 -- Interface/AddOns/Blizzard_DeprecatedRaidWarning/Deprecated_RaidWarning.lua
 RaidNotice_AddMessage = function(_noticeFrame, textString, colorInfo, displayTime)
@@ -25084,10 +25118,15 @@ end
 			</ns0:OnHide>
 		</ns0:Scripts>
 	</ns0:Frame>
-	
+
 === RaidWarningFrame ===
 -- Interface/AddOns/Blizzard_RaidWarning/RaidWarning.xml
 <Frame frameStrata="HIGH" inherits="RaidWarningFrameTemplate, EditModeRaidWarningSystemTemplate" mixin="GlobalRaidWarningFrameMixin" name="RaidWarningFrame" parent="UIParent" toplevel="true">
+=== RegisterPlayerInteraction ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/PlayerInteractionFrameManager.lua
+function RegisterPlayerInteraction(interactionType, frameInfo)
+	interactionManagerFrameInfo[interactionType] = ValidateInteractionFrameInfo(interactionType, frameInfo);
+end
 === RegisterStateDriver ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua
 function RegisterStateDriver(frame, state, values)
@@ -25244,7 +25283,7 @@ end
 			<ns0:OnHide function="RolePollPopup_OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
+
 === SELECTED_CHAT_FRAME ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua
 SELECTED_CHAT_FRAME = nil;
@@ -26276,13 +26315,13 @@ SOUNDKIT = {
 === ScrollFrameTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.xml
 <ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ScrollFrameTemplate" virtual="true">
-			
+
 			<ns0:Scripts>
 				<ns0:OnLoad function="ScrollFrame_OnLoad" />
 			</ns0:Scripts>
 		</ns0:ScrollFrame>
-		
-		
+
+
 === ScrollFrame_OnLoad ===
 -- Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.lua
 function ScrollFrame_OnLoad(self)
@@ -26325,7 +26364,7 @@ end
 		<ns0:Size x="200" y="300" />
 		<ns0:KeyValues>
 			<ns0:KeyValue key="layoutType" value="ButtonFrameTemplateNoPortrait" type="string" />
-			
+
 		</ns0:KeyValues>
 		<ns0:Frames>
 			<ns0:Button parentKey="ClosePanelButton" inherits="UIPanelCloseButtonDefaultAnchors" />
@@ -26364,8 +26403,8 @@ end
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SearchBoxListTemplate" inherits="SearchBoxTemplate" mixin="SearchBoxListMixin" letters="40" virtual="true">
 		<ns0:KeyValues>
-			
-			
+
+
 		</ns0:KeyValues>
 		<ns0:Size x="210" y="20" />
 		<ns0:Anchors>
@@ -26533,7 +26572,7 @@ end
 		</ns0:Scripts>
 	</ns0:EditBox>
 
-	
+
 === SearchBoxNineSliceTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SearchBoxNineSliceTemplate" mixin="NarrationSearchBoxMixin" inherits="InputBoxInstructionsNineSliceTemplate" autoFocus="false" virtual="true">
@@ -26639,18 +26678,18 @@ end
 		</ns0:Scripts>
 	</ns0:EditBox>
 
-	
+
 === SecureActionButtonTemplate ===
 -- Interface/AddOns/Blizzard_FrameXML/SecureTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecureActionButtonTemplate" inherits="SecureFrameTemplate" mixin="SecureActionButtonMixin" virtual="true">
 		<ns0:Scripts>
-			
+
 			<ns0:OnClick function="SecureActionButton_OnClick" />
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
-	
+
+
 === SecureGroupHeaderTemplate ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureGroupHeaders.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecureGroupHeaderTemplate" inherits="SecureFrameTemplate" hidden="true" virtual="true">
@@ -26662,8 +26701,8 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
+
+
 === SecureGroupPetHeaderTemplate ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureGroupHeaders.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecureGroupPetHeaderTemplate" inherits="SecureFrameTemplate" hidden="true" virtual="true">
@@ -26675,8 +26714,8 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
-	
+
+
 === SecureHandlerAttributeTemplate ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlerTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecureHandlerAttributeTemplate" inherits="SecureFrameTemplate" virtual="true">
@@ -26687,7 +26726,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === SecureHandlerBaseTemplate ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlerTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecureHandlerBaseTemplate" inherits="SecureFrameTemplate" virtual="true">
@@ -26697,7 +26736,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === SecureHandlerSetFrameRef ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua
 function SecureHandlerSetFrameRef(frame, label, refFrame)
@@ -26734,7 +26773,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === SecureHandlerWrapScript ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureHandlers.lua
 function SecureHandlerWrapScript(frame, script, header, preBody, postBody)
@@ -26815,7 +26854,7 @@ end
 							</ns0:OnClick>
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === SendMailMailButton ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SendMailMailButton" parentKey="SendButton" inherits="UIPanelButtonTemplate" text="SEND_LABEL" mixin="SendMailButtonMixin">
@@ -26827,7 +26866,7 @@ end
 							<ns0:OnClick method="OnClick" />
 						</ns0:Scripts>
 					</ns0:Button>
-					
+
 === SendMailScrollFrame ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SendMailScrollFrame" parentKey="ScrollFrame" inherits="ScrollFrameTemplate">
@@ -26910,7 +26949,7 @@ end
 							</ns0:Frame>
 						</ns0:ScrollChild>
 					</ns0:ScrollFrame>
-					
+
 === SetItemButtonCount ===
 -- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
 function SetItemButtonCount(button, count, abbreviate)
@@ -26979,7 +27018,7 @@ Settings =
 		<ns0:Frames>
 			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
 				<ns0:Anchors>
-					
+
 					<ns0:Anchor point="TOPLEFT" x="-50" y="0" />
 					<ns0:Anchor point="BOTTOMRIGHT" />
 				</ns0:Anchors>
@@ -26996,7 +27035,7 @@ Settings =
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === SettingsFrameTemplate ===
 -- Interface/AddOns/Blizzard_Settings_Shared/Mainline/Blizzard_SettingsPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SettingsFrameTemplate" virtual="true">
@@ -27026,7 +27065,7 @@ Settings =
 			<ns0:Button parentKey="ClosePanelButton" inherits="UIPanelCloseButtonDefaultAnchors" />
 		</ns0:Frames>
 	</ns0:Frame>
-	
+
 === SettingsListTemplate ===
 -- Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsList.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SettingsListTemplate" mixin="SettingsListMixin" virtual="true">
@@ -27089,7 +27128,7 @@ Settings =
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === SettingsPanel ===
 -- Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SettingsPanel" mixin="SettingsPanelMixin" inherits="SettingsFrameTemplate" toplevel="true" hidden="true" movable="true" enableMouse="true" resizable="true" frameStrata="HIGH">
@@ -27203,7 +27242,7 @@ Settings =
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === SettingsPanelMixin:OnLoad ===
 -- Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua
 function SettingsPanelMixin:OnLoad()
@@ -27277,7 +27316,7 @@ end
 		<ns0:DisabledFont style="GameFontDisable" />
 	</ns0:Button>
 
-	
+
 === SharedButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SharedButtonTemplate" inherits="BigRedThreeSliceButtonTemplate" virtual="true">
@@ -27287,7 +27326,7 @@ end
 		<ns0:DisabledFont style="GameFontDisable" />
 	</ns0:Button>
 
-	
+
 === SharedTooltip_SetBackdropStyle ===
 -- Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua
 function SharedTooltip_SetBackdropStyle(self, style, embedded)
@@ -27332,12 +27371,12 @@ end
 === ShoppingTooltip1 ===
 -- Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ShoppingTooltip1" clampedToScreen="true" frameStrata="TOOLTIP" hidden="true" parent="UIParent" inherits="ShoppingTooltipTemplate" />
-	
+
 === ShoppingTooltip2 ===
 -- Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ShoppingTooltip2" clampedToScreen="true" frameStrata="TOOLTIP" hidden="true" parent="UIParent" inherits="ShoppingTooltipTemplate" />
 
-	
+
 === ShowUIPanel ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 function ShowUIPanel(frame, force, contextKey)
@@ -27419,7 +27458,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === SocialUIBattleNetBarTemplate ===
 -- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIBattleNetBarTemplate" virtual="true">
@@ -27443,7 +27482,7 @@ end
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === SocialUIBattleNetControlsContainerTemplate ===
 -- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIBattleNetControlsContainerTemplate" mixin="SocialUIBattleNetControlsContainerMixin" virtual="true">
@@ -27488,7 +27527,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === SocialUIBattleNetMenuButtonTemplate ===
 -- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml
 <ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIBattleNetMenuButtonTemplate" mixin="SocialUIBattleNetMenuButtonMixin" virtual="true">
@@ -27514,7 +27553,7 @@ end
 		</ns0:Scripts>
 	</ns0:DropdownButton>
 
-	
+
 === SocialUIContactsFrameTemplate ===
 -- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIContactsFrameTemplate" mixin="SocialUIContactsFrameMixin" virtual="true">
@@ -27596,7 +27635,7 @@ end
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === SocialUIFilterBarTemplate ===
 -- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIFilterBarTemplate" virtual="true">
@@ -27617,7 +27656,7 @@ end
 		</ns0:Frames>
 	</ns0:Frame>
 
-	
+
 === SocialUIFrame ===
 -- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIFrame" inherits="PortraitFrameTemplate, CallbackRegistrantTemplate" mixin="SocialUIFrameMixin" toplevel="true" enableMouse="true" hidden="true" clampedToScreen="true">
@@ -27648,19 +27687,19 @@ end
 		</ns0:Layers>
 		<ns0:Frames>
 			<ns0:Frame parentKey="BattleNetUnavailableNoticeFrame" inherits="SocialUIBattleNetUnavailableNoticeFrameTemplate" hidden="true">
-				
+
 			</ns0:Frame>
 
 			<ns0:Frame parentKey="BattleNetBroadcastFrame" inherits="SocialUIBattleNetBroadcastFrameTemplate" hidden="true">
-				
+
 			</ns0:Frame>
 
 			<ns0:Frame parentKey="IgnoreListFrame" inherits="SocialUIIgnoreListFrameTemplate" hidden="true">
-				
+
 			</ns0:Frame>
 
-			
-			
+
+
 
 		</ns0:Frames>
 		<ns0:Scripts>
@@ -27851,7 +27890,7 @@ end
 		</ns0:Scripts>
 	</ns0:EditBox>
 
-	
+
 === SpellBookCategoryTabTemplate ===
 -- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellBookCategoryTabTemplate" inherits="TabSystemButtonTemplate" virtual="true">
@@ -28075,7 +28114,7 @@ end
 				</ns0:Anchors>
 				<ns0:Frames>
 					<ns0:Frame parentKey="View1" inherits="PagedSpellsView1Template" parentArray="ViewFrames" />
-					<ns0:Frame parentKey="View2" inherits="PagedSpellsView2Template" parentArray="ViewFrames" />	
+					<ns0:Frame parentKey="View2" inherits="PagedSpellsView2Template" parentArray="ViewFrames" />
 					<ns0:Frame parentKey="PagingControls" inherits="PagingControlsHorizontalTemplate">
 						<ns0:Anchors>
 							<ns0:Anchor point="BOTTOMRIGHT" x="-75" y="40" />
@@ -28126,7 +28165,7 @@ end
 		</ns0:Anchors>
 	</ns0:Frame>
 
-	
+
 === SpellbookMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellbookMicroButton" inherits="MainMenuBarMicroButton" mixin="PlayerSpellsMicroButtonMixin">
@@ -28146,7 +28185,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === SquareIconButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SquareIconButtonTemplate" mixin="SquareIconButtonMixin" inherits="IconButtonTemplate" virtual="true">
@@ -28168,7 +28207,7 @@ end
 		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:Button>
 
-	
+
 === StanceBar ===
 -- Interface/AddOns/Blizzard_ActionBar/Mainline/StanceBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StanceBar" parent="UIParent" inherits="EditModeActionBarTemplate" mixin="StanceBarMixin" enableMouse="true" frameLevel="70" fixedFrameLevel="true" hidden="true" roleset="actionBars">
@@ -28207,7 +28246,7 @@ end
 		</ns0:Scripts>
 	</ns0:CheckButton>
 
-	
+
 === StaticPopupSpecial_Hide ===
 -- Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua
 function StaticPopupSpecial_Hide(dialog)
@@ -28389,7 +28428,7 @@ end
 === StatusTrackingBarManager ===
 -- Interface/AddOns/Blizzard_StatusTrackingBar/Mainline/StatusTrackingBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StatusTrackingBarManager" parent="UIParent" frameStrata="MEDIUM" mixin="StatusTrackingManagerMixin" roleset="statusBars">
-		
+
 		<ns0:Anchors>
 			<ns0:Anchor point="BOTTOM" />
 		</ns0:Anchors>
@@ -28434,7 +28473,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === TabSystemButtonArtMixin:SetTabSelected ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
 function TabSystemButtonArtMixin:SetTabSelected(isSelected)
@@ -28471,7 +28510,7 @@ end
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabSystemButtonArtTemplate" mixin="TabSystemButtonArtMixin" virtual="true">
 		<ns0:KeyValues>
-			
+
 			<ns0:KeyValue key="isTabOnTop" value="false" type="boolean" />
 			<ns0:KeyValue key="tooltipAnchor" value="ANCHOR_RIGHT" type="string" />
 			<ns0:KeyValue key="tooltipAnchorX" value="-12" type="number" />
@@ -28575,7 +28614,7 @@ end
 		<ns0:HighlightFont style="GameFontHighlightSmall" />
 	</ns0:Button>
 
-	
+
 === TabSystemButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabSystemButtonTemplate" inherits="TabSystemButtonArtTemplate" mixin="TabSystemButtonMixin" motionScriptsWhileDisabled="true" virtual="true">
@@ -28587,7 +28626,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === TabSystemMixin:OnLoad ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
 function TabSystemMixin:OnLoad()
@@ -28605,7 +28644,7 @@ end
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabSystemTemplate" mixin="TabSystemMixin" inherits="HorizontalLayoutFrame" virtual="true">
 		<ns0:KeyValues>
-			
+
 			<ns0:KeyValue key="tabTemplate" value="TabSystemButtonTemplate" type="string" />
 			<ns0:KeyValue key="spacing" value="1" type="number" />
 			<ns0:KeyValue key="tabSelectSound" value="SOUNDKIT.IG_CHARACTER_INFO_TAB" type="global" />
@@ -28628,11 +28667,11 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === TabardFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
-		
+
 		<ns0:Layers>
 			<ns0:Layer level="BACKGROUND">
 				<ns0:Texture name="TabardFramePortrait">
@@ -28962,7 +29001,7 @@ end
 				</ns0:Scripts>
 			</ns0:Button>
 
-			
+
 === TabardFrameCancelButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrameCancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
@@ -28974,7 +29013,7 @@ end
 					<ns0:OnClick function="HideParentPanel" />
 				</ns0:Scripts>
 			</ns0:Button>
-		
+
 === TalentMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TalentMicroButton" inherits="MainMenuBarMicroButton" mixin="PlayerSpellsMicroButtonMixin">
@@ -28994,7 +29033,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === TargetFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TargetFrame" inherits="TargetFrameTemplate, EditModeUnitFrameSystemTemplate" mixin="TargetFrameInstanceMixin" movable="true" roleset="unitFrames">
@@ -29020,7 +29059,7 @@ end
 			<ns0:OnLoad method="OnLoad_TargetFrameInstance" inherit="append" />
 		</ns0:Scripts>
 	</ns0:Button>
-	
+
 === TargetFrameMixin:CreateTargetofTarget ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.lua
 function TargetFrameMixin:CreateTargetofTarget(unit)
@@ -29153,7 +29192,7 @@ end
 === ThreeSliceButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ThreeSliceButtonTemplate" mixin="ThreeSliceButtonMixin" motionScriptsWhileDisabled="true" virtual="true">
-		
+
 		<ns0:Size x="20" y="20" />
 		<ns0:Layers>
 			<ns0:Layer level="BACKGROUND">
@@ -29195,7 +29234,7 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
+
 === TimeManagerAlarmMessageEditBox ===
 -- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TimeManagerAlarmMessageEditBox" inherits="InputBoxTemplate" autoFocus="false" letters="32" historyLines="1">
@@ -29209,7 +29248,7 @@ end
 							<ns0:OnEditFocusLost function="TimeManagerAlarmMessageEditBox_OnEditFocusLost" />
 						</ns0:Scripts>
 					</ns0:EditBox>
-				
+
 === TimeManagerFrame ===
 -- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TimeManagerFrame" toplevel="true" parent="UIParent" enableMouse="true" frameStrata="DIALOG" hidden="true" inherits="ButtonFrameTemplate">
@@ -29386,8 +29425,8 @@ end
 			<ns0:OnHide function="TimeManagerFrame_OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
-	
-	
+
+
 === TimeManager_Toggle ===
 -- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
 function TimeManager_Toggle()
@@ -29523,7 +29562,7 @@ TooltipDataProcessor = {
 		<ns0:Frames>
 			<ns0:StatusBar parentKey="ProgressTracker" inherits="ToyProgressTracker" />
 
-			
+
 			<ns0:EditBox parentKey="searchBox" inherits="SearchBoxTemplate" letters="40">
 				<ns0:Size x="115" y="20" />
 				<ns0:Anchors>
@@ -29542,7 +29581,7 @@ TooltipDataProcessor = {
 				</ns0:Anchors>
 			</ns0:DropdownButton>
 			<ns0:Frame parentKey="iconsFrame" inherits="CollectionsBackgroundTemplate">
-				
+
 				<ns0:Frames>
 					<ns0:CheckButton parentKey="spellButton1" inherits="ToySpellButtonTemplate" id="1">
 						<ns0:Anchors>
@@ -29637,7 +29676,7 @@ TooltipDataProcessor = {
 				</ns0:Frames>
 			</ns0:Frame>
 
-			
+
 			<ns0:Frame parentKey="PagingFrame" inherits="CollectionsPagingFrameTemplate">
 				<ns0:Anchors>
 					<ns0:Anchor point="BOTTOM" x="21" y="43" />
@@ -29993,7 +30032,7 @@ TooltipDataProcessor = {
 				<ns0:HighlightFont style="GameFontHighlight" />
 				<ns0:DisabledFont style="GameFontDisable" />
 			</ns0:Button>
-			
+
 === TradeFrameTradeButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeFrameTradeButton" inherits="UIPanelButtonTemplate" mixin="TradeFrameTradeButtonMixin">
@@ -30021,7 +30060,7 @@ TooltipDataProcessor = {
 				<ns0:HighlightFont style="GameFontHighlight" />
 				<ns0:DisabledFont style="GameFontDisable" />
 			</ns0:Button>
-			
+
 === TranslucentFrameTemplate ===
 -- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TranslucentFrameTemplate" virtual="true">
@@ -30085,7 +30124,7 @@ TooltipDataProcessor = {
 		</ns0:Layers>
 	</ns0:Frame>
 
-	
+
 === TransmogFrame ===
 -- Interface/AddOns/Blizzard_Transmog/Blizzard_Transmog.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TransmogFrame" mixin="TransmogFrameMixin" inherits="PortraitFrameTemplate" parent="UIParent" toplevel="true" enableMouse="true" hidden="true">
@@ -31056,7 +31095,7 @@ TransmogFrameMixin = {
 		</ns0:Scripts>
 	</ns0:EditBox>
 
-	
+
 === TransmogWardrobeCollectionTabMixin:SetTabSelected ===
 -- Interface/AddOns/Blizzard_Transmog/Blizzard_TransmogTemplates.lua
 function TransmogWardrobeCollectionTabMixin:SetTabSelected(isSelected)
@@ -31091,7 +31130,7 @@ end
 		<ns0:HighlightFont style="GameFontHighlight" />
 	</ns0:Button>
 
-	
+
 === TransmogWardrobeMixin:OnLoad ===
 -- Interface/AddOns/Blizzard_Transmog/Blizzard_Transmog.lua
 function TransmogWardrobeMixin:OnLoad()
@@ -31171,7 +31210,7 @@ end
 			<ns0:DisabledFont style="GameFontDisable" />
 			<ns0:HighlightTexture inherits="UIPanelButtonHighlightTexture" />
 		</ns0:Button>
-		
+
 === UIPanelButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="UIPanelButtonTemplate" inherits="UIPanelButtonNoTooltipTemplate" mixin="UIPanelButtonMixin" virtual="true">
@@ -31181,9 +31220,9 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
-	
-	
-	
+
+
+
 === UISpecialFrames ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 UISpecialFrames = {
@@ -32011,7 +32050,7 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
-	
+
 === WorldMapMixin:AttachQuestLog ===
 -- Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua
 function WorldMapMixin:AttachQuestLog()
@@ -32092,7 +32131,7 @@ end
 		</ns0:Scripts>
 	</ns0:DropdownButton>
 
-	
+
 === WowStyle1FilterDropdownTemplate ===
 -- Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.xml
 <ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="WowStyle1FilterDropdownTemplate" mixin="WowStyle1FilterDropdownMixin" virtual="true">
@@ -32106,7 +32145,7 @@ end
 			<ns0:KeyValue key="resizeToText" type="boolean" value="true" />
 			<ns0:KeyValue key="resizeToTextPadding" type="number" value="60" />
 
-			
+
 		</ns0:KeyValues>
 		<ns0:Frames>
 			<ns0:Button parentKey="ResetButton" inherits="UIResetButtonTemplate" hidden="true">
@@ -32266,6 +32305,8 @@ end
 {LiteralName="PLAYER_EQUIPMENT_CHANGED",Name="PlayerEquipmentChanged",Payload={1={Name="equipmentSlot",Nilable=false,Type="number"},2={Name="hasCurrent",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_FOCUS_CHANGED ===
 {LiteralName="PLAYER_FOCUS_CHANGED",Name="PlayerFocusChanged",SynchronousEvent=true,Type="Event"}
+=== event PLAYER_INTERACTION_MANAGER_FRAME_SHOW ===
+{LiteralName="PLAYER_INTERACTION_MANAGER_FRAME_SHOW",Name="PlayerInteractionManagerFrameShow",Payload={1={Name="type",Nilable=false,Type="PlayerInteractionType"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_LEVEL_UP ===
 {LiteralName="PLAYER_LEVEL_UP",Name="PlayerLevelUp",Payload={1={Name="level",Nilable=false,Type="number"},10={Name="spiritDelta",Nilable=false,Type="number"},2={Name="healthDelta",Nilable=false,Type="number"},3={Name="powerDelta",Nilable=false,Type="number"},4={Name="numNewTalents",Nilable=false,Type="number"},5={Name="numNewPvpTalentSlots",Nilable=false,Type="number"},6={Name="strengthDelta",Nilable=false,Type="number"},7={Name="agilityDelta",Nilable=false,Type="number"},8={Name="staminaDelta",Nilable=false,Type="number"},9={Name="intellectDelta",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_LOGIN ===
@@ -32496,6 +32537,8 @@ SimpleEditBoxAPI: {Arguments={},Name="GetAltArrowKeyMode",Returns={1={Name="altM
 SimpleFrameAPI: {Arguments={1={Name="attributeName",Nilable=false,Type="cstring"}},ConstSecretAccessor=true,Name="GetAttribute",Returns={1={Name="value",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",SecretReturnsForAspect={1=Enum.SecretAspect.Attributes},Type="Function"}
 === method GetBottom ===
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetBottom",Returns={1={Name="bottom",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetButtonState ===
+SimpleButtonAPI: {Arguments={},Name="GetButtonState",Returns={1={Name="buttonState",Nilable=false,Type="SimpleButtonStateToken"}},SecretReturnsForAspect={1=Enum.SecretAspect.ButtonState},Type="Function"}
 === method GetCenter ===
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetCenter",Returns={1={Name="x",Nilable=false,Type="uiUnit"},2={Name="y",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetChecked ===

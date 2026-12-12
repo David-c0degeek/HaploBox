@@ -20,7 +20,7 @@ The add-on list and the clock are its first two windows: both are small, and nei
 ## Boxes
 - [ ] **01.1** (agent) Takeover probe (probe unit, not shipped): a temporary command that tries each candidate method on one window per opening kind:
   - Toggle function: the clock, the add-on list and the character window. Methods: the Toggle hook plus hiding the game frame, parking under a hidden parent, an override binding to our toggle.
-  - Game event: the gossip window (GOSSIP_SHOW through the game's CustomGossipManager) and the quest dialog (QUEST_DETAIL, the frame's own events). Methods: hiding on show, parking, unregistering the frame's events.
+  - Game event: the gossip window (GOSSIP_SHOW through the game's CustomGossipFrameManager) and the quest dialog (QUEST_DETAIL, the frame's own events). Methods: hiding on show, parking, unregistering the frame's events.
   - Interaction manager: the merchant (`RegisterPlayerInteraction`). Methods: registering our own frame for the type, hiding on show, parking.
   After each try it prints the panel slots (`GetUIPanel` left, center, doublewide), the frame states and the micro button state. Removed before 01.3.
 - [ ] **01.2** (product-owner) Run the probe in game, with the taint log on (`/console taintLog 1`); paste the output and Logs/taint.log (manual-actions.md 01.2). Out of combat and in combat for the Toggle kind; at an NPC with gossip, a quest giver and a vendor for the other two. Result per kind: a method that leaves no panel slot taken, no game frame shown and no taint, or "none". A kind with "none" keeps its windows as the game's (D003).
@@ -44,3 +44,4 @@ The add-on list and the clock are its first two windows: both are small, and nei
 
 ## Progress log
 - 2026-12-12, 0: subject drafted.
+- 2026-12-12, 1, 01.1: TakeoverProbe.lua (/hb takeprobe <method>: none, hide, hidepanel, park, unregister, register, binding; off; report; clear), its tests, contract takeover-probe; every line also kept in the saved data (takeProbeLog) to read after a logout. Waits for the owner's run (01.2).
