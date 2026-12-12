@@ -136,7 +136,27 @@ Paths are relative to D:/repos/HaploBox-refs/clones/wow-ui-source-forever/Interf
 - **Supplies.lua:** anchors to the trade window.
 - **WorldMap.lua:** moves the map.
 
-## 3. Owner direction (2026-12-12)
+## 3. Reference addons and capability discovery (00.6, 00.7)
+
+Searched on 2026-12-12: web search for addons that replace (not skin) the dialogue, loot, add-on list, character, pet journal and spellbook windows, then GitHub's repository search and each repository's licence through `gh api repos/<owner>/<repo>/license`. HaploBox is MIT (LICENSE). The project's choice is to keep HaploBox under MIT only:
+- MIT code may be adapted, with its licence kept in Licenses/.
+- MPL-2.0 and GPL code is outside that reuse scope. MPL-2.0 covers portions of files too, and a file holding covered code must be distributed under the MPL. Such addons are ideas only.
+
+| Addon | Replaces | Licence | Use |
+|---|---|---|---|
+| VoltorDev/retail-style-spellbook (Forever; reviewed at revision 53f7756cabb876130f1fbcbbee051ebaa81bc760, https://github.com/VoltorDev/retail-style-spellbook/tree/53f7756cabb876130f1fbcbbee051ebaa81bc760) | The spellbook | MIT (its LICENSE at that revision) | **Adopt candidate for 03.** How it works: <ul><li>One SecureActionButton (type spell, or flyout) per spell, made in its own book (Book.lua:121, :210-222).</li><li>It opens through an override binding on the book key that clicks its toggle button (Book.lua:702); the micro button still opens the game's book.</li><li>The README intends open, close and cast to work in combat, with page, tab and search fixed. Its "Estado" section says three things are not yet verified in the client: casting in combat without "action blocked", pet autocast by right-click, and flyouts.</li></ul>Its README also says casting from the game's book gives "action blocked" once an addon changes how the book builds its tabs. It has one entry per spell with a rank chooser. Code may be adapted (MIT, licence kept). HaploBox's own in-game gate (03.6) still decides |
+| HerrHaseGermany/Spellbook-Pro | Spellbook macros (highest rank) | MIT | Ideas for 03 |
+| Peterodox/Narcissus | The character panel (retail) | MPL-2.0 | Ideas only (outside the MIT-only reuse scope) |
+| shagu/pfUI | A whole UI for the 1.12 client | MIT | The client APIs differ; ideas only in practice |
+| s0h2x/Immersion-WotLK | The gossip and quest dialog | MIT in the fork; the original Immersion's licence not found | Ideas only (unclear provenance) |
+| Dialogue UI (Peterodox; source https://github.com/Peterodox/YUI-Dialogue) | The gossip and quest dialog | All Rights Reserved (https://www.curseforge.com/wow/addons/dialogueui) | Ideas only |
+| Xuerian/XLoot | The loot window | All rights reserved (its LICENSE) | Ideas only |
+| Cryzer/QUI | A UI suite | GPL-3.0 | Ideas only (outside the MIT-only reuse scope) |
+| Rematch (Gello) | The pet journal | All Rights Reserved (https://www.curseforge.com/wow/addons/rematch) | Ideas only |
+
+No library for replacing game windows in general was found. The kits stay HaploBox's own.
+
+## 4. Owner direction (2026-12-12)
 
 - Every game window is replaced in the end, not only skinned.
 - The game's art (parchment, talent tree pictures) may go; HaploBox art may come later.

@@ -127,7 +127,7 @@ Rollback: every own window has its own switch. Switching it off gives the game's
 | Purpose | Command | Notes |
 |---|---|---|
 | Build | n/a | WoW addon: no build step; the game loads the Lua files |
-| Test | `python tests/run.py` | Lint (luacheck, 0 warnings), syntax, bindings, Blizzard contracts and the behaviour harness; baseline recorded in 00.3 |
+| Test | `python tests/run.py` | Lint (luacheck, 0 warnings), syntax, bindings, Blizzard contracts and the behaviour harness; baseline 1753/1753 at f1e80a0 (00.3) |
 | Lint/format | run inside the Test command (luacheck) | 0 warnings |
 | Contracts (local) | run inside the Test command (`check.main([])`) | Every tag a contract, every contract well formed; no comparison with the game's source |
 | Contracts (source) | `python tests/blizzard/check.py --ui D:/repos/HaploBox-refs/clones/wow-ui-source-forever` | Separate check: every game name an own window reads is compared with the Forever UI source |
@@ -171,7 +171,7 @@ Proposed order, to be confirmed by the owner (manual-actions.md 00.9). Spellbook
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/ownwindows/00-tooling-research-and-readiness.md` | IN PROGRESS | agent: 9 (5 done); product-owner: 2 | yes |
+| [ ] | 00 | `docs/plans/ownwindows/00-tooling-research-and-readiness.md` | IN PROGRESS | agent: 9 (8 done; 00.8 waits for 00.9); product-owner: 2 | yes |
 | [ ] | 01 | `docs/plans/ownwindows/01-own-window-part.md` | TODO | agent: 5; product-owner: 2 | yes |
 | [ ] | 02 | `docs/plans/ownwindows/02-character-info.md` | TODO | agent: 5; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/ownwindows/03-spellbook.md` | TODO | agent: 5; product-owner: 1 | yes |

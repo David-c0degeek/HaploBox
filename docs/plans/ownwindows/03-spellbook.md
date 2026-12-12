@@ -16,6 +16,7 @@ HaploBox's own spellbook:
   Each moves to our book (03.4). With our book switched off, they stay on the game's.
 - **Combat:** PlayerSpellsFrame is protected (Window look probe). A secure button makes its parent protected. The combat behaviour is decided in 03.2 (PM-2).
 - **The game's spells window also holds talents:** until subject 06, the talents tab opens the game's window.
+- **Reference:** VoltorDev/retail-style-spellbook (MIT, a Forever spellbook replacement; research §3). It uses secure spell buttons in its own book, opens through an override binding on the book key, and keeps page, tab and search fixed in combat; casting in combat, pet autocast and flyouts are not yet verified in the client by its author. Read it before 03.1 and 03.2; code adapted from it keeps its licence in Licenses/.
 - **Risks:** PM-2, PM-3, PM-4.
 
 ## Boxes
