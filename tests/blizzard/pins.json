@@ -128,6 +128,7 @@
   "Minimap",
   "MinimapCluster",
   "Mixin",
+  "ModelSceneUtil",
   "NUM_BAG_SLOTS",
   "NUM_CONTAINER_FRAMES",
   "NameUtil",
@@ -4092,6 +4093,30 @@
    ],
    "hash": "34e687f9ddcf"
   },
+  "ModelSceneMixin:AdjustCameraYaw": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/ModelSceneMixin.lua"
+   ],
+   "hash": "ff61525ae16d"
+  },
+  "ModelSceneMixin:StopCameraYaw": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/ModelSceneMixin.lua"
+   ],
+   "hash": "da338bffe05f"
+  },
+  "ModelSceneUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/ModelSceneUtil.lua"
+   ],
+   "hash": "baa8bf7fbc2f"
+  },
+  "ModelSceneUtil.SetUpCharacterSheetScene": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/ModelSceneUtil.lua"
+   ],
+   "hash": "d4acfed2fc2d"
+  },
   "MountJournal": {
    "files": [
     "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.xml"
@@ -4259,6 +4284,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "8abda4154899"
+  },
+  "PanningModelSceneMixinTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/ModelSceneMixin.xml"
+   ],
+   "hash": "871af8c2864f"
   },
   "PaperDollFrame": {
    "files": [
@@ -7455,6 +7486,12 @@
     "API documentation"
    ],
    "hash": "0879d43b0471"
+  },
+  "method SetFacing": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d2d76673a05c"
   },
   "method SetFading": {
    "files": [

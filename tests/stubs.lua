@@ -536,6 +536,8 @@ local frameMethods = {
 	SetStatusBarColor = function(self, r, g, b) self.barColor = { r, g, b } end,
 	SetFlowLayoutGrowthDirection = function(self, h, v) self.flowGrow = { h, v } end,
 	SetPortraitZoom = function(self, z) self.zoom = z end,
+	AdjustCameraYaw = function(self, dir) self.yaw = dir end,
+	StopCameraYaw = function(self) self.yaw = nil end,
 	-- aura buttons: what the addon asks the game to draw
 	ClearDispelTypeTextures = function(self) self.dispelTextures = {} end,
 	AddDispelTypeTexture = function(self, t, opts)

@@ -17985,6 +17985,57 @@ end
 
 === Mixin ===
 {Arguments={1={Name="object",Nilable=false,Type="LuaValueVariant"},2={Name="mixins",Nilable=false,StrideIndex=1,Type="LuaValueVariant"}},Name="Mixin",Returns={1={Name="outObject",Nilable=false,Type="LuaValueVariant"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
+=== ModelSceneMixin:AdjustCameraYaw ===
+-- Interface/AddOns/Blizzard_SharedXML/ModelSceneMixin.lua
+function ModelSceneMixin:AdjustCameraYaw(direction, increment)
+	if self.activeCamera then
+		self.yawDirection = direction;
+		self.increment = increment;
+	end
+end
+=== ModelSceneMixin:StopCameraYaw ===
+-- Interface/AddOns/Blizzard_SharedXML/ModelSceneMixin.lua
+function ModelSceneMixin:StopCameraYaw()
+	self.yawDirection = nil;
+	self.increment = nil;
+end
+=== ModelSceneUtil ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/ModelSceneUtil.lua
+ModelSceneUtil = {}
+=== ModelSceneUtil.SetUpCharacterSheetScene ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/ModelSceneUtil.lua
+function ModelSceneUtil.SetUpCharacterSheetScene(modelScene)
+	modelScene:ReleaseAllActors();
+	modelScene:TransitionToModelSceneID(CHARACTER_SHEET_MODEL_SCENE_ID, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, true);
+
+	local form = GetShapeshiftFormID();
+	local creatureDisplayID = C_PlayerInfo.GetDisplayID();
+	local nativeDisplayID = C_PlayerInfo.GetNativeDisplayID();
+	if form and creatureDisplayID ~= 0 and not UnitOnTaxi("player") then
+		local actorTag = ANIMAL_FORMS[form] and ANIMAL_FORMS[form].actorTag or nil;
+		if actorTag then
+			local actor = modelScene:GetPlayerActor(actorTag);
+			if actor then
+				-- We need to SetModelByCreatureDisplayID() for Shapeshift forms if:
+				-- 1. We have a form active (already checked above)
+				-- 2. The display granted by that form is *not* our native Player display (e.g. anything *but* Glyph of Stars)
+				-- 3. The Player is *not* mirror imaged
+				-- 4. The Player *is* currently their native race (e.g. *not* using a transform Toy of some kind)
+				local displayIDIsNative = (creatureDisplayID == nativeDisplayID);
+				local displayRaceIsNative = C_PlayerInfo.IsDisplayRaceNative();
+				local isMirrorImage = C_PlayerInfo.IsMirrorImage();
+				local useShapeshiftDisplayID = (not displayIDIsNative and not isMirrorImage and displayRaceIsNative);
+				if useShapeshiftDisplayID then
+					actor:SetModelByCreatureDisplayID(creatureDisplayID, true);
+					actor:SetAnimationBlendOperation(Enum.ModelBlendOperation.None);
+					return;
+				end
+			end
+		end
+	end
+
+	ModelSceneUtil.SetPlayerActor(modelScene);
+end
 === MountJournal ===
 -- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MountJournal" parent="CollectionsJournal" setAllPoints="true">
@@ -20424,6 +20475,10 @@ end
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PanelTopTabButtonTemplate" inherits="PanelTabButtonTemplate" mixin="PanelTopTabButtonMixin" virtual="true" />
 
+
+=== PanningModelSceneMixinTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/ModelSceneMixin.xml
+<ns0:ModelScene xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PanningModelSceneMixinTemplate" inherits="ModelSceneMixinTemplate" mixin="PanningModelSceneMixin" virtual="true" />
 
 === PaperDollFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml
@@ -34010,6 +34065,8 @@ DurationTextBindingObjectAPI: {Arguments={1={Name="enabled",Nilable=false,Type="
 SimpleButtonAPI: {Arguments={1={Default=false,Name="enabled",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetEnabled",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.ButtonState},Type="Function"}
 SimpleEditBoxAPI: {Arguments={1={Default=false,Name="enabled",Nilable=false,Type="bool"}},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleSliderAPI: {Arguments={1={Name="enabled",Nilable=false,Type="bool"}},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetFacing ===
+SimpleModelAPI: {Arguments={1={Name="facing",Nilable=false,Type="number"}},Name="SetFacing",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetFading ===
 SimpleMessageFrameAPI: {Arguments={1={Name="fading",Nilable=false,Type="bool"}},Name="SetFading",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetFocus ===

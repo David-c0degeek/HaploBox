@@ -177,6 +177,131 @@ function K.PaintPortrait(p, u)
 	p.texture:SetShown(has and SetPortraitTexture ~= nil and pcall(SetPortraitTexture, p.texture, u) or false)
 end
 
+-- ---------------------------------------------------------------- model viewer
+-- A unit's whole model. The player is drawn as the game's character sheet draws it
+-- (its ModelScene camera, shapeshift forms included); another unit as the game's inspect
+-- window draws it (a PlayerModel). Turn by dragging or the arrow buttons, zoom with the
+-- wheel, put back with Reset. Viewing only: nothing is equipped from here.
+local TURN = 2            -- radians a second while an arrow is held (a drag across the viewer: half a turn)
+local ZOOM_STEP = 0.1
+
+-- blizzard: model-kit
+local function sceneFor(holder)
+	if holder.scene ~= nil then return holder.scene or nil end
+	local ok, s = pcall(CreateFrame, "ModelScene", nil, holder, "PanningModelSceneMixinTemplate")
+	holder.scene = ok and s and ModelSceneUtil and s or false
+	if holder.scene then holder.scene:SetAllPoints(holder) holder.scene:Hide() end
+	return holder.scene or nil
+end
+
+local function modelFor(holder)
+	if holder.model ~= nil then return holder.model or nil end
+	local ok, m = pcall(CreateFrame, "PlayerModel", nil, holder)
+	holder.model = ok and m and m.SetUnit and m or false
+	if holder.model then
+		local m2 = holder.model
+		m2:SetAllPoints(holder)
+		m2:EnableMouse(true)
+		m2:EnableMouseWheel(true)
+		m2:Hide()
+		m2:SetScript("OnMouseDown", function(self, button)
+			if button == "LeftButton" then self.dragX = GetCursorPosition() end
+		end)
+		m2:SetScript("OnMouseUp", function(self) self.dragX = nil end)
+		m2:SetScript("OnMouseWheel", function(self, delta)
+			holder.zoom = math.max(0, math.min(1, (holder.zoom or 0) + delta * ZOOM_STEP))
+			self:SetPortraitZoom(holder.zoom)
+		end)
+	end
+	return holder.model or nil
+end
+
+local function turnModel(holder, by)
+	holder.facing = ((holder.facing or 0) + by) % (2 * math.pi)
+	holder.model:SetFacing(holder.facing)
+end
+
+-- ends a turn in progress: an arrow held, the scene's camera yaw, a drag
+local function stopTurning(holder)
+	holder.turning = nil
+	if holder.scene then holder.scene:StopCameraYaw() end
+	if holder.model then holder.model.dragX = nil end
+end
+
+local function refuse(holder)
+	holder.active = nil
+	holder:Hide()
+	return false
+end
+
+-- player: the scene path; another unit: the model path. False, and nothing shown, when
+-- the unit is gone or the game refuses it.
+local function show(holder)
+	stopTurning(holder)
+	local u = holder.unit
+	if not (u and UnitExists(u)) then return refuse(holder) end
+	local scene = UnitIsUnit(u, "player") and sceneFor(holder)
+	if scene then
+		if not pcall(ModelSceneUtil.SetUpCharacterSheetScene, scene) then scene:Hide() return refuse(holder) end
+		if holder.model then holder.model:Hide() end
+		scene:Show()
+		holder.active = scene
+	else
+		local m = modelFor(holder)
+		local ok, took = false, false
+		if m then ok, took = pcall(m.SetUnit, m, u) end
+		if not (ok and took) then return refuse(holder) end
+		if holder.scene then holder.scene:Hide() end
+		holder.facing, holder.zoom = 0, 0
+		m:SetFacing(0)
+		m:SetPortraitZoom(0)
+		m:Show()
+		holder.active = m
+	end
+	holder:Show()
+	return true
+end
+
+local function arrow(holder, text, dir)
+	local b = HB.UI.Button(holder, text, 22, 20)
+	b:SetScript("OnMouseDown", function()
+		holder.turning = dir
+		if holder.active == holder.scene then holder.scene:AdjustCameraYaw(dir < 0 and "left" or "right", 0.05) end
+	end)
+	b:SetScript("OnMouseUp", function() stopTurning(holder) end)
+	return b
+end
+
+function K.Model(parent)
+	local holder = CreateFrame("Frame", nil, parent)
+	holder:Hide()
+	holder.left = arrow(holder, "<", -1)
+	holder.left:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", 4, 4)
+	holder.right = arrow(holder, ">", 1)
+	holder.right:SetPoint("LEFT", holder.left, "RIGHT", 2, 0)
+	holder.reset = HB.UI.Button(holder, "Reset", 46, 20)
+	holder.reset:SetPoint("LEFT", holder.right, "RIGHT", 2, 0)
+	holder.reset:SetScript("OnClick", function() holder:Reset() end)
+	holder:SetScript("OnUpdate", function(self, elapsed)
+		local m = self.active
+		if not (m and m == self.model) then return end
+		if self.turning then turnModel(self, self.turning * TURN * elapsed) end
+		if m.dragX then
+			local x = GetCursorPosition()
+			turnModel(self, (x - m.dragX) / math.max(1, self:GetWidth() or 0) * math.pi)
+			m.dragX = x
+		end
+	end)
+	holder:SetScript("OnHide", stopTurning)
+	holder:RegisterEvent("UNIT_MODEL_CHANGED")
+	holder:SetScript("OnEvent", function(self, _, u)
+		if self.unit and u and self:IsShown() and UnitIsUnit(u, self.unit) then show(self) end
+	end)
+	function holder:SetUnit(u) self.unit = u return show(self) end
+	function holder:Reset() return show(self) end
+	return holder
+end
+
 -- Out of range fades the frame to half; no unit dims it more; unknown range keeps it full.
 function K.PaintRange(f, u)
 	if not u then f:SetAlpha(0.45) return end
