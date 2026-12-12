@@ -491,8 +491,8 @@ local function build()
 	info:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT")
 	-- the game's functions looked up at the click: bag addons replace them after load
 	local function bags() if ToggleAllBags then ToggleAllBags() end end
-	local clicks = { mmInfoBags = bags, mmInfoGold = bags,
-		mmInfoDurability = function() if ToggleCharacter then ToggleCharacter("PaperDollFrame") end end }  -- blizzard: character-pane
+	-- no click opens the character window: from add-on code the game's would run tainted
+	local clicks = { mmInfoBags = bags, mmInfoGold = bags }
 	for _, i in ipairs(INFO) do
 		local cell = CreateFrame("Button", nil, info)
 		cell.text = HB.Style.Text(cell, 11)

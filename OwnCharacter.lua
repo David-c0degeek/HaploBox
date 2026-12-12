@@ -1,6 +1,6 @@
 -- The character window as a HaploBox window (part: Own windows), after the game's Camelot
 -- CharacterFrame: the player's name, level and class with a square portrait, and its tabs.
--- Tabs not built yet stay the game's: "Character" (the gear) opens the game's window. The
+-- Only the tabs switched on show; the gear stays the game's window (its own key). The
 -- reputation tab follows the game's ReputationFrame: the faction list with its headers (folded
 -- through the game's own header state), standing bars by kind (standard, friendship, renown,
 -- paragon), at war, and the chosen faction's pane: standing, description, account-wide, At war,
@@ -895,29 +895,27 @@ end
 local function refreshStatistics(page) page.list:SetNodes(statisticNodes()) end
 
 -- ---------------------------------------------------------------- the window
--- our tabs: the game's page each stands for, the switch that makes it ours (none: the game's)
--- blizzard: own-character
+-- our tabs, each shown while the switch that makes it ours is on
 local TABS = {
-	{ key = "character", label = "Character", frame = "PaperDollFrame" },   -- the gear: the game's for now
-	{ key = "reputation", label = "Reputation", frame = "ReputationFrame", setting = "owReputation", build = buildReputation,
+	{ key = "reputation", label = "Reputation", setting = "owReputation", build = buildReputation,
 		first = selectFirst, fill = function(page)
 			page.list:SetNodes(nodes(factions(), "factionIndex", childDepth))
 			refreshPane(page.pane)
 		end },
-	{ key = "currency", label = "Currency", frame = "TokenFrame", setting = "owCurrency", build = buildCurrency,
+	{ key = "currency", label = "Currency", setting = "owCurrency", build = buildCurrency,
 		first = selectFirstCurrency, fill = refreshCurrency, leave = leaveCurrency },
-	{ key = "pvp", label = "PvP", frame = "PVPRankFrame", setting = "owPvp", build = buildPvp,
+	{ key = "pvp", label = "PvP", setting = "owPvp", build = buildPvp,
 		first = startPvp, fill = refreshPvp, leave = leavePvp },
-	{ key = "skills", label = "Skills", frame = "SkillsFrame", setting = "owSkills", build = buildSkills,
+	{ key = "skills", label = "Skills", setting = "owSkills", build = buildSkills,
 		first = selectFirstSkill, fill = function(page)
 			page.list:SetNodes(nodes(skills(), "skillIndex", childDepth))
 			refreshSkillPane(page.pane)
 		end },
-	{ key = "statistics", label = "Statistics", frame = "StatisticsFrame", setting = "owStatistics", build = buildStatistics,
+	{ key = "statistics", label = "Statistics", setting = "owStatistics", build = buildStatistics,
 		first = function() end, fill = refreshStatistics },
 }
-local byKey, byFrame = {}, {}
-for _, t in ipairs(TABS) do byKey[t.key], byFrame[t.frame] = t, t end
+local byKey = {}
+for _, t in ipairs(TABS) do byKey[t.key] = t end
 
 local function tabOn(key) local t = byKey[key] return t ~= nil and t.setting ~= nil and HB.db[t.setting] == true end
 local function firstOn() for _, t in ipairs(TABS) do if tabOn(t.key) then return t.key end end end
@@ -943,6 +941,23 @@ refresh = function()
 	if t and t.fill then t.fill(t.page) end
 end
 
+local TAB_X, TAB_GAP = 64, 4
+local TAB_W = math.floor((W - TAB_X - 10 - TAB_GAP * (#TABS - 1)) / #TABS)   -- every tab inside the window
+
+-- the tabs of the pages switched on, side by side from the left
+local function layoutTabs(w)
+	local x = TAB_X
+	for _, t in ipairs(TABS) do
+		local b, shown = w.tabs[t.key], tabOn(t.key)
+		b:SetShown(shown)
+		if shown then
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", x, -58)
+			x = x + TAB_W + TAB_GAP
+		end
+	end
+end
+
 local function build(w)
 	win = w
 	local frame = CreateFrame("Frame", nil, w)
@@ -955,21 +970,10 @@ local function build(w)
 	w.name = S.Text(w, 14)
 	w.name:SetPoint("LEFT", frame, "RIGHT", 10, 0)
 	w.tabs, w.tabPages = {}, {}
-	local x, gap = 64, 4
-	local width = math.floor((W - x - 10 - gap * (#TABS - 1)) / #TABS)   -- every tab inside the window
 	for _, t in ipairs(TABS) do
-		local b = HB.UI.Button(w, t.label, width, 20)
-		b:SetPoint("TOPLEFT", x, -58)
-		x = x + width + gap
+		local b = HB.UI.Button(w, t.label, TAB_W, 20)
 		b.SetSelected = function(self, on) self.label:SetTextColor(S.Color(on and "accent" or "text")) end
-		b:SetScript("OnClick", function()
-			if tabOn(t.key) then
-				showTab(w, t.key)
-			else   -- not ours (yet, or switched off): the game's window on that page
-				w:Hide()
-				ToggleCharacter(t.frame)   -- blizzard: own-character
-			end
-		end)
+		b:SetScript("OnClick", function() if tabOn(t.key) then showTab(w, t.key) end end)
 		w.tabs[t.key] = b
 		if t.build then
 			t.page = CreateFrame("Frame", nil, w)
@@ -980,6 +984,7 @@ local function build(w)
 		end
 		if t.key == "pvp" then pvpPage = t.page end
 	end
+	layoutTabs(w)
 	showTab(w, firstOn())
 	w:HookScript("OnHide", function(self)
 		local t = byKey[self.tab]
@@ -998,28 +1003,24 @@ end
 
 -- blizzard: own-character
 HB.OwnWindows.Register({
-	id = "character", kind = "panel", settings = { "owReputation", "owCurrency", "owPvp", "owSkills", "owStatistics" }, frame = "CharacterFrame",
+	id = "character", kind = "keys", settings = { "owReputation", "owCurrency", "owPvp", "owSkills", "owStatistics" }, frame = "CharacterFrame",
 	title = "Character", name = "Character", posKey = "owCharacterPos", size = { W, H },
 	loaded = function() return CharacterFrame ~= nil end,
 	load = function() return CharacterFrame ~= nil end,
-	open = function() ToggleCharacter(byKey[win and win.tab or "character"].frame) end,
-	switches = "ShowSubFrame",
-	passes = function(f) local t = byFrame[f.activeSubframe] return not (t and tabOn(t.key)) end,
-	redirected = function(f, w) showTab(w, byFrame[f.activeSubframe].key) end,
 	bindings = { TOGGLECHARACTER2 = "reputation", TOGGLECURRENCY = "currency", TOGGLECHARACTER4 = "pvp" },
 	-- the game's openers refuse: the character window ruled off, no currency yet (ToggleTokenFrame)
 	blocked = function(tab)
 		return C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterPanelDisabled)
 			or (tab == "currency" and C_CurrencyInfo.GetCurrencyListSize() <= 0)
 	end,
-	openTab = function(tab)   -- each key's own call
-		if tab == "currency" then CharacterFrame:ToggleTokenFrame() else ToggleCharacter(byKey[tab].frame) end
-	end,
 	tabOf = function(w) return w.tab end,
 	tabOn = tabOn,
 	select = function(w, tab) showTab(w, tab) end,
 	start = start, build = build,
+	switched = layoutTabs,
 	refresh = function(w)
+		layoutTabs(w)
+		if not tabOn(w.tab) then showTab(w, firstOn()) return end   -- its tab switched off while ours was closed
 		byKey[w.tab].first()
 		refresh()
 	end,

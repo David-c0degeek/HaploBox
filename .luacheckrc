@@ -79,14 +79,14 @@ read_globals = {
 	"RetrieveCorpse", "RolePollPopup", "SaveBindings", "SecureHandlerSetFrameRef",
 	"SecureHandlerWrapScript", "SelectActiveQuest", "SelectAvailableQuest", "SELECTED_CHAT_FRAME",
 	"SetBinding", "SetItemButtonCount", "SetItemButtonDesaturated", "SetItemButtonQuality",
-	"SetLFGRoles", "SetLootMethod", "SetOverrideBindingClick", "SetPortraitTexture",
+	"SetLFGRoles", "SetLootMethod", "SetOverrideBinding", "SetOverrideBindingClick", "SetPortraitTexture",
 	"SetRaidTargetIconTexture", "Settings", "SettingsPanel", "SharedTooltip_SetBackdropStyle",
 	"ShowUIPanel", "SlashCmdList", "SOUNDKIT", "SpellIsTargeting", "SpellStopTargeting",
 	"STANDARD_TEXT_FONT", "StaticPopup_FindVisible", "StaticPopup_ForEachShownDialog", "StaticPopup_Hide", "StaticPopup_Show", "BANK_BAG", "BANK_BAG_PURCHASE",
 	"StaticPopup_Visible", "StatusTrackingBarManager", "StaticPopupSpecial_Hide", "strsplit", "TakeTaxiNode", "TargetFrame",
 	"TAXI_CANCEL", "TAXI_CANCEL_DESCRIPTION", "TaxiGetNodeSlot", "TaxiNodeGetType", "TaxiNodeName",
 	"TaxiRequestEarlyLanding", "time", "TimeManager_Toggle", "ToggleAllBags", "ToggleBag",
-	"ToggleCharacter", "TooltipDataProcessor", "TradeFrame", "UIErrorsFrame", "UIParent",
+	"TooltipDataProcessor", "TradeFrame", "UIErrorsFrame", "UIParent",
 	"UISpecialFrames", "UnitAffectingCombat", "UnitBuff", "UnitCastingDuration", "UnitCastingInfo",
 	"UnitChannelDuration", "UnitChannelInfo", "UnitClass", "UnitClassification", "UnitDebuff",
 	"UnitDetailedThreatSituation", "UnitExists", "UnitFactionGroup", "UnitGetIncomingHeals",
@@ -106,7 +106,7 @@ files["Chat.lua"] = { globals = { "HaploBoxCharDB.chatHistory" } }
 files["Guide.lua"] = { globals = { "HaploBoxCharDB.guidePoint", "HaploBoxCharDB.guideQuest", "HaploBoxCharDB.guideSkips" } }
 files["ClickBind.lua"] = { globals = { "HaploBoxCharDB.clickBindHint" } }
 files["ClickCast.lua"] = { globals = { "ClickCastFrames", "HaploBoxCharDB.clickBindings" } }
-files["Core.lua"] = { globals = { "HaploBoxDB", "HaploBoxTeam", "HaploBoxCharDB", "HaploBoxTeam.leader", "SlashCmdList.HAPLOBOX", "SLASH_HAPLOBOX1", "SLASH_HAPLOBOX2", "BINDING_HEADER_HAPLOBOX", "BINDING_NAME_HAPLOBOX_ACCEPT", "BINDING_NAME_HAPLOBOX_CHEAPEST", "BINDING_NAME_HAPLOBOX_GATHER_MAP", "BINDING_NAME_HAPLOBOX_LEAD", "BINDING_NAME_HAPLOBOX_MAIN_VIEW", "BINDING_NAME_HAPLOBOX_ROLE_DPS", "BINDING_NAME_HAPLOBOX_ROLE_HEALER", "BINDING_NAME_HAPLOBOX_ROLE_TANK", "BINDING_NAME_HAPLOBOX_TAKE_LEAD", "BINDING_NAME_HAPLOBOX_TARGET_LEADER", "BINDING_NAME_HAPLOBOX_UNLOCK", "BINDING_NAME_HAPLOBOX_VIEW" } }
+files["Core.lua"] = { globals = { "HaploBoxDB", "HaploBoxTeam", "HaploBoxCharDB", "HaploBoxTeam.leader", "SlashCmdList.HAPLOBOX", "SLASH_HAPLOBOX1", "SLASH_HAPLOBOX2", "BINDING_HEADER_HAPLOBOX", "BINDING_NAME_HAPLOBOX_ACCEPT", "BINDING_NAME_HAPLOBOX_CHEAPEST", "BINDING_NAME_HAPLOBOX_GATHER_MAP", "BINDING_NAME_HAPLOBOX_CHARACTER", "BINDING_NAME_HAPLOBOX_LEAD", "BINDING_NAME_HAPLOBOX_MAIN_VIEW", "BINDING_NAME_HAPLOBOX_ROLE_DPS", "BINDING_NAME_HAPLOBOX_ROLE_HEALER", "BINDING_NAME_HAPLOBOX_ROLE_TANK", "BINDING_NAME_HAPLOBOX_TAKE_LEAD", "BINDING_NAME_HAPLOBOX_TARGET_LEADER", "BINDING_NAME_HAPLOBOX_UNLOCK", "BINDING_NAME_HAPLOBOX_VIEW" } }
 files["Flights.lua"] = { globals = { "HaploBoxDB.flightBase" } }
 files["Items.lua"] = { globals = { "HaploBoxItems" } }
 files["Lead.lua"] = { globals = { "HaploBoxTeam.leaderEpoch", "HaploBoxTeam.leaderEpochName" } }

@@ -12,17 +12,25 @@
 --   "panel": a UI panel is closed from its OnShow with HideUIPanel, out of combat only, and
 --            ours shows (a game opening never closes ours); in combat, or when the panel
 --            stays shown, the game's window stays and ours closes.
--- Shift held at the opening, or the window's "Game window" button, lets the game's window
+-- Shift held at the opening, or the window's "Game window" button (a window with def.open), lets the game's window
 -- stay and closes ours; so does a window switched off (its hook stays until a /reload, doing
 -- nothing). One of the two shows at a time. Optional: def.start(part) once when the window
 -- is first on (its events), def.redirected(gameFrame, win) after a redirect closed the
 -- game's panel (before ours shows), def.handedOver() after the game's window stays and ours closed,
 -- def.passes(gameFrame) true when this opening stays the game's (a page not ours yet).
+--   "keys": a window HaploBox never opens or closes (the game's runs it tainted from addon
+--            code, and the taint stays in its fields): ours opens only from our keys and our
+--            own entry points; when the game's shows, ours closes and our keys step aside, so
+--            the game's own bindings run until it hides. Shift with a key runs the game's
+--            binding (an override to the command itself, where that Shift key is unbound).
+--            HaploBox's own binding for it toggles ours (OW.Toggle). def.switched(win) runs when
+--            one of its switches changes while ours shows.
 -- A panel window may also take: def.switches, the game frame's method that changes its page
--- while it is shown (hooked: the same redirect runs after it); def.bindings = { command = tab },
+-- while it is shown (hooked: the same redirect runs after it). A window may take:
+-- def.bindings = { command = tab },
 -- the game's key binding commands whose keys open ours on that tab through override
--- bindings set out of combat, with def.blocked(tab) (the game refuses that page), def.openTab(tab)
--- (the game's opener for that tab), def.tabOf(win) and def.select(win, tab); def.tabOn(tab)
+-- bindings set out of combat, with def.blocked(tab) (the game refuses that page; tab nil: the whole window), def.openTab(tab)
+-- (the game's opener for that tab; not for "keys"), def.tabOf(win) and def.select(win, tab); def.tabOn(tab)
 -- answers whether that page of a window with several switches is on (an off page stays the
 -- game's: its key and the game's page are not taken, and ours closes when it shows it).
 -- def.secure: the window holds secure buttons (HB.SecureLayer, as win.layer before build).
@@ -42,17 +50,17 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 			{ "owAddons", "toggle", "Own window: add-on list",
 				help = "The add-on list opens as HaploBox's window from the game menu (out of combat; in combat the game's list opens). Shift, or its Game window button, opens the game's list, starting from the saved state." },
 			{ "owReputation", "toggle", "Own window: character, reputation",
-				help = "The character window's reputation tab opens as HaploBox's window, from its key (U), the game's character window tab and other ways in (out of combat; in combat the key still opens ours). The gear tab stays the game's for now. Shift, or the Game window button, opens the game's." },
+				help = "The character window's reputation tab opens as HaploBox's window, from its key (U), in combat too. The game's character window (C, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 			{ "owCurrency", "toggle", "Own window: character, currency",
-				help = "The character window's currency tab opens as HaploBox's window, from its key, the backpack's currencies and the game's character window tab (out of combat; in combat the key still opens ours). The transfer opens the game's own menu. Shift, or the Game window button, opens the game's." },
+				help = "The character window's currency tab opens as HaploBox's window, from its key, in combat too. The transfer opens the game's own menu. The backpack's currencies open the game's window. The game's character window (C, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 			{ "owPvp", "toggle", "Own window: character, PvP",
-				help = "The character window's PvP tab opens as HaploBox's window, read-only, from its key and the game's character window tab (out of combat; in combat the key still opens ours). Shift, or the Game window button, opens the game's." },
+				help = "The character window's PvP tab opens as HaploBox's window, read-only, from its key, in combat too. The game's character window (C, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 			{ "owSkills", "toggle", "Own window: character, skills",
-				help = "The character window's skills tab opens as HaploBox's window from the game's character window tab (out of combat). Shift, or the Game window button, opens the game's." },
+				help = "The character window's skills tab in HaploBox's window, from its Skills tab (open the window with one of its keys). The game's character window (C, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 			{ "owSpellbook", "toggle", "Own window: spellbook",
 				help = "The spellbook opens as HaploBox's window, from its keys and the game's ways in; the talents stay the game's. Click a spell to cast it. In combat a spell shown when combat started still casts, and the page, tab, search and filters stay as they were until it ends. Shift, or the Game window button, opens the game's." },
 			{ "owStatistics", "toggle", "Own window: character, statistics",
-				help = "The character window's statistics tab opens as HaploBox's window, read-only, from the game's character window tab (out of combat). Shift, or the Game window button, opens the game's." },
+				help = "The character window's statistics tab in HaploBox's window, read-only, from its Statistics tab (open the window with one of its keys). The game's character window (C, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 		},
 	},
 })
@@ -61,7 +69,7 @@ local defs = {}       -- id -> def
 local wins = {}       -- id -> our window, made on its first open
 local passOnce = {}   -- id -> true: the next show of the game's window stays (our Game window button)
 local hooked = {}     -- id -> true once the game frame's OnShow is hooked
-local openGame
+local openGame, bindKeys
 
 function OW.Register(def)
 	def.switchedBy = {}
@@ -85,9 +93,11 @@ local function window(def)
 		posKey = def.posKey, defaultPoint = { "CENTER", 0, 80 },
 		onShow = function(self) if def.refresh then def.refresh(self) end end })
 	w:SetSize(def.size[1], def.size[2])
-	w.gameButton = HB.UI.Button(w, "Game window", 96, 20)
-	w.gameButton:SetPoint("TOPRIGHT", w.close, "TOPLEFT", -4, 0)
-	w.gameButton:SetScript("OnClick", function() openGame(def.id) end)
+	if def.open then
+		w.gameButton = HB.UI.Button(w, "Game window", 96, 20)
+		w.gameButton:SetPoint("TOPRIGHT", w.close, "TOPLEFT", -4, 0)
+		w.gameButton:SetScript("OnClick", function() openGame(def.id) end)
+	end
 	if def.secure then w.layer = HB.SecureLayer.New(w, "HaploBoxOwn" .. def.name .. "Layer") end
 	def.build(w)
 	-- a panel opened from the game menu goes back to it when the player closes ours, as the
@@ -144,6 +154,14 @@ local function hookGame(def)
 	local f = _G[def.frame]
 	if hooked[def.id] or not f then return end
 	hooked[def.id] = true
+	if def.kind == "keys" then
+		f:HookScript("OnShow", function()
+			if on(def) then giveWay(def) end
+			bindKeys()
+		end)
+		f:HookScript("OnHide", function() bindKeys() end)
+		return
+	end
 	f:HookScript("OnShow", function(self) takeOver(def, self) end)
 	if def.switches then
 		hooksecurefunc(f, def.switches, function(self) if self:IsShown() then takeOver(def, self) end end)
@@ -153,22 +171,33 @@ end
 -- Keys: each binding command's keys click a hidden button of ours (override bindings, set
 -- and cleared out of combat; a change in combat waits for its end). The click opens ours,
 -- or goes to the game's opener while ours is off, Shift is held or the game's window shows
--- (its own hooks then decide).
+-- (its own hooks then decide). A "keys" window calls no opener: its keys are not taken while
+-- the game's shows or ours is off, so a press that still reaches ours (a change in combat)
+-- opens ours, or does nothing for a page switched off.
 local keyButtons = {}   -- id -> { tab -> button }
 local bindPending = false
 
 local function onKey(def, tab)
 	if def.blocked and def.blocked(tab) then return end
-	local game = _G[def.frame]   -- blizzard: own-windows
-	if not on(def) or not tabOn(def, tab) or IsShiftKeyDown() or (game and game:IsShown()) then def.openTab(tab) return end
+	if def.kind == "keys" then
+		if not (on(def) and tabOn(def, tab)) then return end
+	else
+		local game = _G[def.frame]   -- blizzard: own-windows
+		if not on(def) or not tabOn(def, tab) or IsShiftKeyDown() or (game and game:IsShown()) then def.openTab(tab) return end
+	end
 	local w = window(def)
 	if w:IsShown() and def.tabOf(w) == tab then w:Hide() return end
 	def.select(w, tab)
 	w:Show()
 end
 
+local function gameShown(def)
+	local f = _G[def.frame]   -- blizzard: own-windows
+	return f ~= nil and f:IsShown()
+end
+
 -- blizzard: own-windows
-local function bindKeys()
+bindKeys = function()
 	if InCombatLockdown() then bindPending = true return end
 	bindPending = false
 	for id, def in pairs(defs) do
@@ -178,6 +207,7 @@ local function bindKeys()
 				local b = keyButtons[id][tab]
 				-- a secure window's keys wait for it to be built
 				local live = on(def) and tabOn(def, tab) and (not def.secure or wins[id] ~= nil)
+					and not (def.kind == "keys" and gameShown(def))
 				if not b and live then   -- a window or page never switched on makes nothing
 					local name = "HaploBoxOwn" .. def.name .. "Key" .. tab
 					if def.secure then
@@ -194,7 +224,13 @@ local function bindKeys()
 					ClearOverrideBindings(b)
 					if live then
 						for _, key in ipairs({ GetBindingKey(command) }) do
-							if key ~= "" then SetOverrideBindingClick(b, false, key, b:GetName(), "LeftButton") end
+							if key ~= "" then
+								SetOverrideBindingClick(b, false, key, b:GetName(), "LeftButton")
+								local shifted = "SHIFT-" .. key
+								if def.kind == "keys" and not key:match("^%u+%-.") and GetBindingAction(shifted) == "" then
+									SetOverrideBinding(b, false, shifted, command)
+								end
+							end
 						end
 					end
 				end
@@ -241,6 +277,13 @@ end
 -- UI panel.
 function OW.Toggle(id)
 	local def = defs[id]
+	if def.kind == "keys" then
+		local shown = wins[id] ~= nil and wins[id]:IsShown()
+		-- the game's window shown stays in charge; the game's rule against the window holds
+		if not on(def) or (def.blocked and def.blocked()) or (gameShown(def) and not shown) then return end
+		toggleOurs(def)
+		return
+	end
 	if def.kind == "panel" then def.open() return end
 	if not on(def) or IsShiftKeyDown() then
 		if wins[id] then wins[id]:Hide() end   -- one of the two at a time
@@ -284,6 +327,7 @@ function M:OnEnable()
 				local w = wins[def.id]
 				-- the shown page switched back to the game's: ours closes, the next opening picks
 				if w and (not on(def) or (def.tabOf and not tabOn(def, def.tabOf(w)))) then w:Hide() end
+				if w and w:IsShown() and def.switched then def.switched(w) end
 				if def.bindings then bindKeys() end
 			end
 		end

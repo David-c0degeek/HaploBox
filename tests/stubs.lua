@@ -701,6 +701,18 @@ function GetVehicleBarIndex() return 12 end
 function GetOverrideBarIndex() return 14 end
 function GetTempShapeshiftBarIndex() return 13 end
 function GetBindingKey(name) return unpack((W.bindings or {})[name] or {}) end
+-- the command a key is bound to (W.bindings, not the overrides), "" when none
+function GetBindingAction(key)
+	for command, keys in pairs(W.bindings or {}) do
+		for _, k in ipairs(keys) do if k == key then return command end end
+	end
+	return ""
+end
+function SetOverrideBinding(owner, _, key, command)
+	if W.combat then error("override binding in combat") end
+	W.overrides = W.overrides or {}
+	W.overrides[key] = { owner = owner, command = command }
+end
 function SetOverrideBindingClick(owner, _, key, button, mouse)
 	if W.combat then error("override binding in combat") end
 	W.overrides = W.overrides or {}

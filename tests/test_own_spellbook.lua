@@ -79,6 +79,7 @@ local function book()
 	PlayerSpellsFrame.shown = false
 	PlayerSpellsFrame.tab = 3
 	PlayerSpellsFrame.IsFrameTabActive = function(self, t) return self.tab == t end
+	PlayerSpellsFrame.SetTab = function(self, t) self.tab = t end
 	PlayerSpellsFrame.SpellBookFrame = CreateFrame("Frame")
 	PlayerSpellsFrame.SpellBookFrame.IsCategoryActive = function(_, c) return c == W.gameCategory end
 end
@@ -355,6 +356,16 @@ test("spellbook: the talents stay the game's: their key is not ours, and an open
 	PlayerSpellsFrame:Show()
 	eq(PlayerSpellsFrame:IsShown(), true, "the game's talents shown")
 	eq(ours():IsShown(), false, "ours closed: one of the two at a time")
+end)
+
+test("spellbook: the game's window open on talents, then switched to its spellbook tab: ours takes over", function()
+	start()
+	PlayerSpellsFrame.tab = 2
+	PlayerSpellsFrame:Show()
+	eq(ours() == nil or not ours():IsShown(), true, "talents: ours not open")
+	PlayerSpellsFrame:SetTab(3)
+	eq(PlayerSpellsFrame:IsShown(), false, "the game's closed")
+	eq(ours():IsShown(), true, "ours open")
 end)
 
 -- HaploBox parts on our book: the spellbook pages and click-cast binding mode

@@ -380,18 +380,16 @@ test("the info row: each item has its own switch; all off and the row goes", fun
 	eq(HaploBoxMinimap.height, 250, "the frame just the map")
 end)
 
-test("the info row: a click on bags opens the bags, on durability the character", function()
+test("the info row: a click on bags opens the bags; durability opens nothing", function()
 	start()
-	local bags, char = 0, nil
+	local bags = 0
 	ToggleAllBags = function() bags = bags + 1 end
-	ToggleCharacter = function(tab) char = tab end
 	local cell = HB.Test.MinimapInfo("mmInfoBags")
 	cell.scripts.OnClick(cell)
 	eq(bags, 1, "bags opened")
 	cell = HB.Test.MinimapInfo("mmInfoDurability")
-	cell.scripts.OnClick(cell)
-	eq(char, "PaperDollFrame", "character opened")
-	ToggleAllBags, ToggleCharacter = nil, nil
+	eq(cell.scripts.OnClick, nil, "no click: the character window is never opened from add-on code")
+	ToggleAllBags = nil
 end)
 
 -- text as wide as the shipped font draws it at 11 px: about 6 px a character, 3 a space,

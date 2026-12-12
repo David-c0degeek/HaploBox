@@ -14,13 +14,19 @@ local function characterFrame()
 	PVPRankFrame = CreateFrame("Frame", "PVPRankFrame", f)
 	StatisticsFrame = CreateFrame("Frame", "StatisticsFrame", f)
 	function f:ShowSubFrame(name) self.activeSubframe = name end
-	function ShowUIPanel(p) p:Show() end
-	function HideUIPanel(p) if not W.combat and not (p == f and W.panelStays) then p:Hide() end end
+	-- W.touched: every opening or closing of the game's window, ours or the game's own
+	W.touched = 0
+	function ShowUIPanel(p) if p == f then W.touched = W.touched + 1 end p:Show() end
+	function HideUIPanel(p)
+		if p == f then W.touched = W.touched + 1 end
+		if not W.combat and not (p == f and W.panelStays) then p:Hide() end
+	end
 	W.ruleOff = false
 	Enum.GameRule = { CharacterPanelDisabled = 7 }
 	C_GameRules = { IsGameRuleActive = function() return W.ruleOff end }
 	function ToggleCharacter(tab, onlyShow)
 		calls[#calls + 1] = tab
+		W.touched = W.touched + 1
 		if C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterPanelDisabled) then return end
 		if f:IsShown() then
 			if f.activeSubframe == tab then
@@ -298,9 +304,30 @@ end
 
 local function ours() return HB.Test.OwnWindow("character") end
 local function shown(f) return f ~= nil and f:IsShown() end
-local function pressU()
-	local o = W.overrides and W.overrides.U
-	if o then _G[o.button].scripts.OnClick(_G[o.button], o.mouse, true) else ToggleCharacter("ReputationFrame") end
+-- the game's own key handling: a key runs its override (our button, or a command), else its binding
+local COMMANDS = {
+	TOGGLECHARACTER0 = function() ToggleCharacter("PaperDollFrame") end,
+	TOGGLECHARACTER2 = function() ToggleCharacter("ReputationFrame") end,
+	TOGGLECHARACTER4 = function() ToggleCharacter("PVPRankFrame") end,
+	TOGGLECURRENCY = function() CharacterFrame:ToggleTokenFrame() end,
+}
+local function press(key)
+	local o = W.overrides and W.overrides[key]
+	if o and o.button then _G[o.button].scripts.OnClick(_G[o.button], o.mouse, true) return end
+	local command = o and o.command or GetBindingAction(key)
+	if COMMANDS[command] then COMMANDS[command]() end
+end
+local function pressU() press("U") end
+-- what our code alone does to the game's window while fn runs
+local function touchedBy(fn)
+	local before = W.touched
+	fn()
+	return W.touched - before
+end
+local function openTab(key)
+	if not shown(ours()) then pressU() end
+	local b = ours().tabs[key]
+	b.scripts.OnClick(b)
 end
 
 test("off (the default): the game's character window, no key of ours", function()
@@ -329,55 +356,54 @@ test("the part on with this window off: no key button, no binding call", functio
 	eq(W.overrides.U, nil, "switched off: cleared")
 end)
 
-test("on: U opens ours on reputation, U again closes it; C stays the game's", function()
+test("on: U opens ours on reputation, U again closes it; C stays the game's; the game's window untouched", function()
 	start(true)
 	eq(W.overrides.U.button, "HaploBoxOwnCharacterKeyreputation", "U bound to ours, set out of combat")
-	eq(W.overrides.C, nil, "C left to the game until the gear tab is ours")
-	pressU()
+	eq(W.overrides.C, nil, "C left to the game")
+	eq(touchedBy(pressU), 0, "nothing done to the game's window")
 	eq(shown(ours()), true, "ours")
 	eq(ours().tab, "reputation", "on reputation")
 	eq(shown(CharacterFrame), false, "not the game's")
-	pressU()
+	eq(touchedBy(pressU), 0, "nor when closing ours")
 	eq(shown(ours()), false, "U again: closed")
 end)
 
-test("the game's way in, out of combat: its window closed through HideUIPanel, ours on its page", function()
-	start(true)
-	ToggleCharacter("ReputationFrame")
-	eq(shown(CharacterFrame), false, "the game's closed")
-	eq(shown(ours()), true, "ours")
-	eq(ours().tab, "reputation", "the same page")
-end)
-
-test("the gear page stays the game's, and closes ours", function()
+test("the game's window opened by the game stays the game's: ours closes, our keys step aside until it hides", function()
 	start(true)
 	pressU()
-	ToggleCharacter("PaperDollFrame")
-	eq(shown(CharacterFrame), true, "the game's gear page")
+	press("C")
+	eq(shown(CharacterFrame), true, "the game's gear page stays")
 	eq(shown(ours()), false, "ours closed: one window")
-end)
-
-test("the game's reputation tab clicked in its window: ours takes over", function()
-	start(true)
-	ToggleCharacter("PaperDollFrame")
-	ToggleCharacter("ReputationFrame", true)
-	eq(shown(CharacterFrame), false, "the game's closed")
-	eq(shown(ours()), true, "ours on reputation")
-end)
-
-test("U with the game's gear page open: out of combat ours replaces it; in combat the game's switches", function()
-	start(true)
-	ToggleCharacter("PaperDollFrame")
+	eq(W.overrides.U, nil, "U is the game's own while its window shows")
+	eq(W.overrides["SHIFT-U"], nil, "and so is Shift-U")
 	pressU()
-	eq(shown(CharacterFrame), false, "out of combat: the game's closed")
-	eq(shown(ours()), true, "ours")
-	ours():Hide()
+	eq(CharacterFrame.activeSubframe, "ReputationFrame", "U switches the game's window, by its own binding")
+	eq(shown(ours()), false, "not ours")
+	pressU()
+	eq(shown(CharacterFrame), false, "U again closes the game's")
+	eq(W.overrides.U.button, "HaploBoxOwnCharacterKeyreputation", "the game's hidden: U is ours again")
+end)
+
+test("a tab clicked in the game's window stays in the game's window", function()
+	start(true, { owSkills = true })
 	ToggleCharacter("PaperDollFrame")
+	local n = touchedBy(function() CharacterFrame:ShowSubFrame("ReputationFrame") end)
+	eq(n, 0, "nothing done to the game's window")
+	eq(shown(CharacterFrame), true, "the game's stays")
+	eq(shown(ours()), false, "not ours")
+end)
+
+test("the game's window opened in combat: our keys cannot step aside, so U opens ours and leaves the game's", function()
+	start(true)
 	W.combat = true
-	pressU()
-	eq(CharacterFrame.activeSubframe, "ReputationFrame", "in combat: the game's own window on its reputation page")
-	eq(shown(CharacterFrame), true, "still the game's")
-	eq(shown(ours()), false, "ours not over it")
+	ToggleCharacter("PaperDollFrame")
+	eq(W.overrides.U ~= nil, true, "the override waits for combat's end")
+	eq(touchedBy(pressU), 0, "nothing done to the game's window")
+	eq(shown(ours()), true, "ours")
+	eq(shown(CharacterFrame), true, "the game's left as it is")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(W.overrides.U, nil, "after combat: the game's still shows, U is the game's")
 end)
 
 test("in combat U still opens ours when the game's is closed", function()
@@ -403,39 +429,107 @@ test("the game's character panel turned off by its rule: U opens nothing", funct
 	eq(shown(CharacterFrame), false, "nor the game's")
 end)
 
-test("Shift with U: the game's window", function()
+test("Shift-U runs the game's binding; a Shift-U of the player's own is left alone", function()
 	start(true)
-	W.shift = true
-	pressU()
+	eq(W.overrides["SHIFT-U"].command, "TOGGLECHARACTER2", "Shift-U: the game's command")
+	press("SHIFT-U")
 	eq(shown(CharacterFrame), true, "the game's")
+	eq(CharacterFrame.activeSubframe, "ReputationFrame", "on reputation")
 	eq(shown(ours()), false, "not ours")
+	HideUIPanel(CharacterFrame)
+	W.bindings.TARGETSELF = { "SHIFT-U" }
+	fire("UPDATE_BINDINGS")
+	eq(W.overrides["SHIFT-U"], nil, "bound by the player: not taken")
 end)
 
-test("switched off in combat: the key goes to the game's until combat ends, then it is the game's again", function()
+test("switched off in combat: the stale key does nothing until combat ends, then it is the game's again", function()
 	start(true)
 	W.combat = true
 	HB.SetOption("owReputation", false)
 	eq(W.overrides.U ~= nil, true, "the override stays until combat ends")
-	pressU()
-	eq(calls[#calls], "ReputationFrame", "passed to the game's opener")
+	eq(touchedBy(pressU), 0, "nothing done to the game's window")
 	eq(shown(ours()), false, "not ours")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(W.overrides.U, nil, "cleared after combat")
+	eq(W.overrides["SHIFT-U"], nil, "Shift-U too")
 end)
 
-test("ours: Character opens the game's gear page; Game window the game's reputation page", function()
+local function aloneByBinding(setting, tab)
+	start(true, { owReputation = false, [setting] = true })
+	eq(W.overrides and W.overrides.U, nil, "no key of the game's taken")
+	eq(touchedBy(function() HB.OwnWindows.Toggle("character") end), 0, "nothing done to the game's window")
+	eq(shown(ours()), true, "ours")
+	eq(ours().tab, tab, "on its tab")
+	HB.OwnWindows.Toggle("character")
+	eq(shown(ours()), false, "again closes it")
+end
+
+test("skills alone: HaploBox's own binding opens ours on it, the game's window untouched", function()
+	aloneByBinding("owSkills", "skills")
+end)
+
+test("statistics alone: HaploBox's own binding opens ours on it, the game's window untouched", function()
+	aloneByBinding("owStatistics", "statistics")
+end)
+
+test("HaploBox's own binding with the game's window shown, or the game's rule against it: nothing", function()
+	start(true, { owReputation = false, owSkills = true })
+	press("C")
+	eq(touchedBy(function() HB.OwnWindows.Toggle("character") end), 0, "the game's window shown: untouched")
+	eq(shown(ours()), false, "and ours not over it")
+	eq(shown(CharacterFrame), true, "the game's stays")
+	press("C")
+	W.ruleOff = true
+	HB.OwnWindows.Toggle("character")
+	eq(shown(ours()), false, "the game's rule: ours does not open")
+end)
+
+test("every character page off: HaploBox's own binding opens nothing", function()
+	start(true, { owReputation = false })
+	HB.OwnWindows.Toggle("character")
+	eq(ours(), nil, "nothing")
+end)
+
+test("a switch changed while ours shows: its tab appears or goes at once, and an off tab cannot be chosen", function()
+	start(true, { owSkills = true })
+	pressU()
+	local w = ours()
+	local skills = w.tabs.skills
+	HB.SetOption("owSkills", false)
+	eq(shown(skills), false, "switched off: its tab goes")
+	skills.scripts.OnClick(skills)
+	eq(w.tab, "reputation", "an off tab is not chosen")
+	HB.SetOption("owStatistics", true)
+	eq(shown(w.tabs.statistics), true, "switched on: its tab appears")
+	eq(w.tabs.statistics.point[2], w.tabs.reputation.point[2] + w.tabs.reputation:GetWidth() + 4, "next to reputation")
+	eq(w.tab, "reputation", "still on reputation")
+end)
+
+test("the shown tab switched off while ours was closed: the next opening picks a tab that is on", function()
+	start(true, { owSkills = true })
+	openTab("skills")
+	ours():Hide()
+	HB.SetOption("owSkills", false)
+	pressU()
+	eq(ours().tab, "reputation", "on reputation")
+	eq(shown(ours().tabPages.skills), false, "the skills page hidden")
+end)
+
+test("ours: only the tabs switched on, side by side; no Game window button", function()
 	start(true)
 	pressU()
-	ours().tabs.character.scripts.OnClick(ours().tabs.character)
-	eq(shown(ours()), false, "ours closed")
-	eq(CharacterFrame.activeSubframe, "PaperDollFrame", "the game's gear page")
-	HideUIPanel(CharacterFrame)
+	local w = ours()
+	eq(w.tabs.character, nil, "no gear tab")
+	eq(w.gameButton, nil, "no Game window button")
+	eq(shown(w.tabs.reputation), true, "reputation shown")
+	eq(shown(w.tabs.skills), false, "skills off: hidden")
+	w:Hide()
+	HB.SetOption("owSkills", true)
 	pressU()
-	ours().gameButton.scripts.OnClick(ours().gameButton)
-	eq(shown(CharacterFrame), true, "the game's window")
-	eq(CharacterFrame.activeSubframe, "ReputationFrame", "on reputation")
-	eq(shown(ours()), false, "ours closed")
+	eq(shown(w.tabs.skills), true, "switched on: shown at the next opening")
+	eq(w.tabs.skills.point[2], w.tabs.reputation.point[2] + w.tabs.reputation:GetWidth() + 4, "next to reputation: no gap for the hidden tabs")
+	eq(touchedBy(function() openTab("skills") end), 0, "our tab: nothing done to the game's window")
 end)
 
 local function page() return ours().tabPages.reputation end
@@ -530,10 +624,9 @@ local function skillRow(name)
 	for _, r in ipairs(l.rows) do if r:IsShown() and r.node.data.name == name then return r end end
 end
 
-test("skills: the game's skills tab opens ours there; class skills and sub-lines hidden; the first line chosen", function()
+test("skills: our skills tab; class skills and sub-lines hidden; the first line chosen", function()
 	start(true, { owSkills = true })
-	ToggleCharacter("SkillsFrame")
-	eq(shown(CharacterFrame), false, "the game's closed")
+	openTab("skills")
 	eq(ours().tab, "skills", "ours on skills")
 	eq(skillRows(), "Weapon Skills >Swords >Bows >Defense", "the game's list")
 	eq(skillSel, 4, "Swords chosen (the game's index of the first shown line)")
@@ -547,7 +640,7 @@ end)
 
 test("skills: the chosen weapon's detail, as the game's numbers", function()
 	start(true, { owSkills = true })
-	ToggleCharacter("SkillsFrame")
+	openTab("skills")
 	local p = skillPage().pane
 	eq(p.title.text, "Swords", "its name")
 	-- level 10 (stub): same level 50 - 295 = 245 points over: +9.80%; boss 315 - 295 = 20 under: -0.80%
@@ -557,20 +650,20 @@ test("skills: the chosen weapon's detail, as the game's numbers", function()
 	eq(p.text.text:find("ranged hit %-0%.60%%") ~= nil, true, "a ranged weapon's lines")
 end)
 
-test("per-page switches: skills on, reputation off: U and the game's reputation stay the game's", function()
-	start(true, { owSkills = true, owReputation = false })
+test("per-page switches: skills on, reputation off: U stays the game's; ours opens from another key without the tab", function()
+	start(true, { owSkills = true, owReputation = false, owCurrency = true })
 	eq(W.overrides and W.overrides.U, nil, "U not taken")
-	ToggleCharacter("ReputationFrame")
+	pressU()
 	eq(shown(CharacterFrame), true, "the game's reputation")
 	eq(shown(ours()), false, "not ours")
-	HideUIPanel(CharacterFrame)
-	ToggleCharacter("SkillsFrame")
-	ours().tabs.reputation.scripts.OnClick(ours().tabs.reputation)
-	eq(shown(ours()), false, "our Reputation tab, off: ours closes")
-	eq(CharacterFrame.activeSubframe, "ReputationFrame", "the game's reputation page")
+	pressU()
+	press("K")
+	eq(ours().tab, "currency", "ours from its currency key")
+	eq(shown(ours().tabs.reputation), false, "no reputation tab")
+	eq(shown(ours().tabs.skills), true, "the skills tab")
 end)
 
-test("reputation switched off while ours shows it, skills still on: ours closes; a stale U in combat goes to the game's", function()
+test("reputation switched off while ours shows it, skills still on: ours closes; a stale U in combat does nothing", function()
 	start(true, { owSkills = true })
 	pressU()
 	eq(ours().tab, "reputation", "ours on reputation")
@@ -578,22 +671,18 @@ test("reputation switched off while ours shows it, skills still on: ours closes;
 	HB.SetOption("owReputation", false)
 	eq(shown(ours()), false, "ours closed")
 	eq(W.overrides.U ~= nil, true, "the override waits for combat's end")
-	pressU()
-	eq(calls[#calls], "ReputationFrame", "the stale key goes to the game's opener")
+	eq(touchedBy(pressU), 0, "the stale key touches nothing")
 	eq(shown(ours()), false, "ours not reopened")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(W.overrides.U, nil, "cleared after combat")
 end)
 
-test("ours shown on one tab, another way in switches it and fills that page at once", function()
+test("ours shown on one tab, another tab or key switches it and fills that page at once", function()
 	start(true, { owSkills = true })
-	pressU()
-	ToggleCharacter("SkillsFrame")
+	openTab("skills")
 	eq(ours().tab, "skills", "on skills")
 	eq(skillRows(), "Weapon Skills >Swords >Bows >Defense", "the skills list filled")
-	ours():Hide()
-	ToggleCharacter("SkillsFrame")
 	pressU()
 	eq(ours().tab, "reputation", "U: on reputation")
 	eq(rows(), "Classic >Stormwind >Alliance Forces >>Ironforge Other >Old Friend >Cenarion Circle", "the faction list filled")
@@ -611,10 +700,7 @@ local function curRow(name)
 	l:SetNodes(l.nodes)
 	for _, r in ipairs(l.rows) do if r:IsShown() and r.node.data.name == name then return r end end
 end
-local function pressK()
-	local o = W.overrides.K
-	_G[o.button].scripts.OnClick(_G[o.button], o.mouse, true)
-end
+local function pressK() press("K") end
 
 test("currency: its key opens ours; the list by depth, greyed at none; the first currency chosen", function()
 	start(true, { owCurrency = true })
@@ -639,11 +725,11 @@ test("currency: no currency yet: its key does nothing, as the game's", function(
 	eq(shown(CharacterFrame), false, "nor the game's")
 end)
 
-test("currency: the game's ways in (its tab, the backpack's ToggleTokenFrame) open ours", function()
+test("currency: the game's ways in (its tab, the backpack's ToggleTokenFrame) stay the game's", function()
 	start(true, { owCurrency = true })
 	CharacterFrame:ToggleTokenFrame()
-	eq(shown(CharacterFrame), false, "the game's closed")
-	eq(ours().tab, "currency", "ours on currency")
+	eq(shown(CharacterFrame), true, "the game's stays")
+	eq(shown(ours()), false, "not ours")
 end)
 
 test("currency: link and backpack clicks; no more watched than the backpack shows", function()
@@ -774,8 +860,7 @@ local function live() local n = 0 for k = base + 1, #W.tickers do if W.tickers[k
 
 test("pvp: its key opens ours; the season, rank, progress and the pane as the game's", function()
 	start(true, { owPvp = true })
-	local o = W.overrides[W.bindings.TOGGLECHARACTER4[1]]
-	_G[o.button].scripts.OnClick(_G[o.button], o.mouse, true)
+	press("H")
 	eq(ours().tab, "pvp", "ours on pvp")
 	local p = pvpPage()
 	eq(p.season.text, "Season 2", "the season")
@@ -790,7 +875,7 @@ end)
 test("pvp: one countdown while shown, stopped when the page goes, again on return", function()
 	start(true, { owPvp = true, owSkills = true })
 	base = #W.tickers
-	ToggleCharacter("PVPRankFrame")
+	press("H")
 	fire("UPDATE_FACTION")
 	fire("UPDATE_FACTION")
 	eq(live(), 1, "one ticker after repaints")
@@ -807,7 +892,7 @@ end)
 
 test("pvp: progression gone after it showed: the unavailable state, no old rank or reward", function()
 	start(true, { owPvp = true })
-	ToggleCharacter("PVPRankFrame")
+	press("H")
 	W.pvp = nil
 	fire("UPDATE_FACTION")
 	local p = pvpPage()
@@ -825,9 +910,9 @@ local function statRows()
 	return table.concat(out, " ")
 end
 
-test("statistics: the game's statistics tab opens ours; categories under parents, values, and a fold kept", function()
+test("statistics: our statistics tab; categories under parents, values, and a fold kept", function()
 	start(true, { owStatistics = true })
-	ToggleCharacter("StatisticsFrame")
+	openTab("statistics")
 	eq(ours().tab, "statistics", "ours on statistics")
 	eq(statRows(), "Character >Quests done=5 >Wealth >>Gold looted=-- Combat >Kills=12", "the game's tree")
 	local l = ours().tabPages.statistics.list
@@ -841,18 +926,21 @@ test("statistics: the game's statistics tab opens ours; categories under parents
 	eq(statRows(), "Character Combat >Kills=12", "still folded after an update")
 end)
 
-test("the six tabs fit inside the window", function()
+test("every tab fits inside the window", function()
 	start(true, { owStatistics = true })
-	ToggleCharacter("StatisticsFrame")
+	openTab("statistics")
+	for _, s in ipairs({ "owCurrency", "owPvp", "owSkills" }) do HB.SetOption(s, true) end
+	ours():Hide()
+	pressU()
 	local w = ours()
 	local last = w.tabs.statistics
 	eq(last.point[2] + last:GetWidth() <= 600 - 10, true, "the last tab ends inside")
-	eq(w.tabs.character.point[2] >= 64, true, "right of the portrait")
+	eq(w.tabs.reputation.point[2] >= 64, true, "right of the portrait")
 end)
 
 test("list rows indent by depth; the value column stays", function()
 	start(true, { owStatistics = true })
-	ToggleCharacter("StatisticsFrame")
+	openTab("statistics")
 	local l = ours().tabPages.statistics.list
 	l.height = 22 * 20
 	l:SetNodes(l.nodes)
