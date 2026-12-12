@@ -83,7 +83,7 @@ local function start(db)
 	book()
 	liveShowHide()
 	W.combat, W.shift = false, false
-	W.bindings = { TOGGLESPELLBOOK = { "P" }, TOGGLEPETBOOK = { "SHIFT-P" } }
+	W.bindings = { TOGGLESPELLBOOK = { "P" }, TOGGLEPETBOOK = { "SHIFT-P" }, TOGGLETALENTS = { "N" } }
 	db = db or {}
 	db.modules = { ownwindows = true }
 	if db.owSpellbook == nil then db.owSpellbook = true end
@@ -340,4 +340,15 @@ test("spellbook: the pet key and the spellbook key switch an open book between i
 	eq(ours():IsShown(), true, "still open")
 	eq(names(), "Attack", "back to the spellbook")
 	eq(row("Firebolt"), nil, "the pet's rows gone")
+end)
+
+test("spellbook: the talents stay the game's: their key is not ours, and an open book of ours gives way", function()
+	start()
+	eq(W.overrides.N, nil, "the talent key stays the game's")
+	press("P")
+	eq(ours():IsShown(), true, "ours open")
+	PlayerSpellsFrame.tab = 2   -- the game's talents
+	PlayerSpellsFrame:Show()
+	eq(PlayerSpellsFrame:IsShown(), true, "the game's talents shown")
+	eq(ours():IsShown(), false, "ours closed: one of the two at a time")
 end)

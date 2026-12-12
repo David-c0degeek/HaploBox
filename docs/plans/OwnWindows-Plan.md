@@ -182,7 +182,7 @@ Order confirmed by the owner (manual-actions.md 00.9, 2026-12-12). Spellbook and
 | [x] | 00 | `docs/plans/ownwindows/00-tooling-research-and-readiness.md` | DONE | agent: 9; product-owner: 2 | yes |
 | [ ] | 01 | `docs/plans/ownwindows/01-own-window-part.md` | IN PROGRESS (01.1, 01.2, 01.4, 01.5, 01.6 and the takeover parts of 01.3 done; the owner's in-game check 01.7 open) | agent: 5; product-owner: 2 | yes |
 | [ ] | 02 | `docs/plans/ownwindows/02-character-info.md` | IN PROGRESS (02.1 to 02.5 done; 02.6 owner check) | agent: 5; product-owner: 1 | yes |
-| [ ] | 03 | `docs/plans/ownwindows/03-spellbook.md` | IN PROGRESS (03.1 and 03.2 done) | agent: 5; product-owner: 1 | yes |
+| [ ] | 03 | `docs/plans/ownwindows/03-spellbook.md` | IN PROGRESS (03.1 to 03.3 done) | agent: 5; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/ownwindows/04-character-gear.md` | TODO | agent: 5; product-owner: 1 | yes |
 | [ ] | 05 | `docs/plans/ownwindows/05-collections.md` | TODO | agent: 5; product-owner: 1 | yes |
 | [ ] | 06 | `docs/plans/ownwindows/06-talents.md` | TODO | agent: 2; product-owner: 2 | yes |
