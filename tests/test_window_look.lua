@@ -677,7 +677,7 @@ local function poolAlpha(p)
 	return sum
 end
 
-test("the spells group: off by default; the spellbook and talents window skinned on load with its tab bars", function()
+test("the spells group: off by default; the spellbook and talents window skinned on load with its tab bars, the spellbook page left as it is", function()
 	on()
 	eq(HB.db.windowLookSpells, false, "off by default")
 	local f = playerSpells()
@@ -685,16 +685,18 @@ test("the spells group: off by default; the spellbook and talents window skinned
 	fire("ADDON_LOADED", "Blizzard_PlayerSpells")
 	eq(f.Bg.alpha, 1, "group off: the game's look")
 	HB.SetOption("windowLookSpells", true)
-	eq(f.Bg.alpha + poolAlpha(f.TabSystem.tabPool) + poolAlpha(f.SpellBookFrame.CategoryTabSystem.tabPool)
-		+ poolAlpha(f.TalentsFrame.TabSystem.tabPool), 0, "on: the window and the pooled tabs of all three bars, selected or not")
-	eq(f.SpellBookFrame.SearchBox.Middle.alpha + f.TalentsFrame.ApplyButton.Middle.alpha, 0, "the search box and the Apply button")
+	eq(f.Bg.alpha + poolAlpha(f.TabSystem.tabPool) + poolAlpha(f.TalentsFrame.TabSystem.tabPool), 0,
+		"on: the window and the pooled tabs of its own and the talents' bars, selected or not")
+	eq(f.TalentsFrame.ApplyButton.Middle.alpha, 0, "the Apply button")
+	eq(poolAlpha(f.SpellBookFrame.CategoryTabSystem.tabPool) + f.SpellBookFrame.SearchBox.Middle.alpha, 3,
+		"the spellbook page's tabs and search keep the game's look")
 	local late = systemTab(false)
-	f.SpellBookFrame.CategoryTabSystem.tabPool.active[late] = true
+	f.TalentsFrame.TabSystem.tabPool.active[late] = true
 	tick(f)
 	eq(late.Left.alpha, 0, "a tab the game adds later: ours on the next tick")
 	HB.SetOption("windowLookSpells", false)
 	eq(f.Bg.alpha + late.Left.alpha + f.TalentsFrame.ApplyButton.Middle.alpha, 3, "off: back at once")
-	eq(poolAlpha(f.TabSystem.tabPool) + poolAlpha(f.TalentsFrame.TabSystem.tabPool), 8, "every bar's tabs back")
+	eq(poolAlpha(f.TabSystem.tabPool) + poolAlpha(f.TalentsFrame.TabSystem.tabPool), 10, "every bar's tabs back, the late one too")
 	PlayerSpellsFrame, W.addonsLoaded = nil, nil
 end)
 

@@ -303,13 +303,13 @@ local MAP = {
 }
 -- blizzard: window-look
 local SPELLS = {
-	-- the window, spellbook and talents tab bars (pooled tab buttons), the max/min button, both
-	-- search boxes, the loadout drop-down and the talent buttons; the book and tree art, spell and
-	-- talent buttons, spec panels and the arrow-only drop-downs stay
+	-- the window and talents tab bars (pooled tab buttons), the max/min button, the talents'
+	-- search box, the loadout drop-down and the talent buttons; the tree art, talent buttons,
+	-- spec panels and the arrow-only drop-downs stay; the spellbook page is HaploBox's own
+	-- spellbook's, so with that off it keeps the game's look
 	PlayerSpellsFrame = panel({ maxmin = "MaximizeMinimizeButton",
-		pools = { { "TabSystem.tabPool", "tab" }, { "SpellBookFrame.CategoryTabSystem.tabPool", "tab" },
-			{ "TalentsFrame.TabSystem.tabPool", "tab" } },
-		searchboxes = { "SpellBookFrame.SearchBox", "TalentsFrame.SearchBox" },
+		pools = { { "TabSystem.tabPool", "tab" }, { "TalentsFrame.TabSystem.tabPool", "tab" } },
+		searchboxes = { "TalentsFrame.SearchBox" },
 		dropdowns = { "TalentsFrame.LoadSystem.Dropdown" },
 		buttons = { "TalentsFrame.ApplyButton", "TalentsFrame.InspectCopyButton", "TalentsFrame.ActiveSpec.ActivateButton" } }),
 }
@@ -449,7 +449,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookCharacter", "toggle", "Window look: character, inspect and item windows",
 				help = "The character window, inspecting another player, gem socketing, item upgrades and achievements (the banner above the achievement window keeps the game's look)." },
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
-				help = "The spellbook and talents window: its tabs, search boxes and buttons (it is protected, so it changes only out of combat). The book and the talent trees keep the game's art." },
+				help = "The spellbook and talents window: its tabs, the talents' search box and buttons (it is protected, so it changes only out of combat). The talent trees keep the game's art; its spellbook page keeps the game's look (HaploBox's own spellbook replaces it)." },
 			{ "windowLookCollections", "toggle", "Window look: collections",
 				help = "The collections window (mounts, pets, toys, heirlooms and appearances; it is protected, so it changes only out of combat) and the transmogrifier's window." },
 		},

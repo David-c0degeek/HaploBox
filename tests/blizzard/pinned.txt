@@ -5548,15 +5548,6 @@ function CastingBarMixin:UpdateShownState(desiredShow)
 
 	self:SetShown(self.casting and self:ShouldShowCastBar());
 end
-=== CategoryTabSystemTemplate ===
--- Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookTemplates.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CategoryTabSystemTemplate" inherits="TabSystemTemplate" virtual="true">
-		<ns0:KeyValues>
-			<ns0:KeyValue key="minTabWidth" value="1" type="number" />
-		</ns0:KeyValues>
-	</ns0:Frame>
-
-
 === ChannelFrame ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ChannelFrame" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" mixin="ChannelFrameMixin" inherits="ButtonFrameTemplate">
@@ -6015,9 +6006,6 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:DropdownButton>
 
-=== ChatFrameUtil ===
--- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
-ChatFrameUtil = {}
 === ChatFrameUtil.InsertLink ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua
 function ChatFrameUtil.InsertLink(text)
@@ -29023,58 +29011,6 @@ end
 	</ns0:EditBox>
 
 
-=== SpellBookCategoryTabTemplate ===
--- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookTemplates.xml
-<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellBookCategoryTabTemplate" inherits="TabSystemButtonTemplate" virtual="true">
-		<ns0:KeyValues>
-			<ns0:KeyValue key="isTabOnTop" value="true" type="boolean" />
-		</ns0:KeyValues>
-	</ns0:Button>
-=== SpellBookFrameMixin:CreateCategoryMixins ===
--- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua
-function SpellBookFrameMixin:CreateCategoryMixins()
-	self:RemoveAllTabs();
-	self.categoryMixins = {
-		CreateAndInitFromMixin(SpellBookClassCategoryMixin, self);
-		CreateAndInitFromMixin(SpellBookGeneralCategoryMixin, self);
-		CreateAndInitFromMixin(SpellBookPetCategoryMixin, self);
-	};
-
-	for _, categoryMixin in ipairs(self.categoryMixins) do
-		categoryMixin:SetTabID(self:AddNamedTab(categoryMixin:GetName()));
-	end
-end
--- Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookFrame.lua
-function SpellBookFrameMixin:CreateCategoryMixins()
-	self.categoryMixins = {};
-	self:RemoveAllTabs();
-	for skillLineIndex = 1, C_SpellBook.GetNumSpellBookSkillLines() do
-		local skillLineInfo = C_SpellBook.GetSpellBookSkillLineInfo(skillLineIndex);
-		if skillLineInfo and not skillLineInfo.shouldHide then
-			local categoryMixin = CreateAndInitFromMixin(SpellBookSingleSkillLineCategoryMixin, self, skillLineIndex);
-			table.insert(self.categoryMixins, categoryMixin);
-
-			local tabID = self:AddIconTab(categoryMixin:GetIcon());
-			categoryMixin:SetTabID(tabID);
-			self.CategoryTabSystem:GetTabButton(tabID):SetTooltipText(skillLineInfo.name);
-		end
-	end
-
-	local petCategoryMixin = CreateAndInitFromMixin(SpellBookPetCategoryMixin, self);
-	petCategoryMixin.showHeader = true;
-	table.insert(self.categoryMixins, petCategoryMixin);
-	local petTabID = self:AddIconTab(GetPetIcon());
-	petCategoryMixin:SetTabID(petTabID);
-	self.CategoryTabSystem:GetTabButton(petTabID):SetTooltipText(petCategoryMixin:GetName());
-
-	local transmogCategoryMixin = CreateAndInitFromMixin(SpellBookTransmogCategoryMixin, self);
-	table.insert(self.categoryMixins, transmogCategoryMixin);
-	local spellInfo = C_Spell.GetSpellInfo(Constants.TransmogOutfitDataConsts.CLEAR_TRANSMOG_OUTFIT_MANUAL_SPELL_ID);
-	local iconID = spellInfo.iconID;
-	local transmogTabID = self:AddIconTab(iconID);
-	transmogCategoryMixin:SetTabID(transmogTabID);
-	self.CategoryTabSystem:GetTabButton(transmogTabID):SetTooltipText(transmogCategoryMixin:GetName());
-end
 === SpellBookFrameMixin:OnActiveCategoryChanged ===
 -- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua
 function SpellBookFrameMixin:OnActiveCategoryChanged()
@@ -29106,176 +29042,6 @@ function SpellBookFrameMixin:SelectNextTab(forward)
 		self:OnActiveCategoryChanged();
 	end
 end
-=== SpellBookFrameTemplate ===
--- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellBookFrameTemplate" mixin="SpellBookFrameMixin" inherits="TabSystemOwnerTemplate" virtual="true">
-		<ns0:KeyValues>
-			<ns0:KeyValue key="topBarFullWidth" value="1614" type="number" />
-		</ns0:KeyValues>
-		<ns0:Layers>
-			<ns0:Layer level="BACKGROUND" textureSubLevel="1">
-				<ns0:Texture parentKey="TopBar" inherits="SpellBookTopBarTemplate" />
-				<ns0:Texture parentKey="BookBGHalved" inherits="SpellBookBGHalvedTemplate" hidden="true" parentArray="minimizedArt" />
-				<ns0:Texture parentKey="BookBGLeft" inherits="SpellBookBGLeftTemplate" parentArray="maximizedArt" />
-				<ns0:Texture parentKey="BookBGRight" inherits="SpellBookBGRightTemplate" parentArray="maximizedArt" />
-			</ns0:Layer>
-			<ns0:Layer level="BACKGROUND" textureSubLevel="2">
-				<ns0:Texture parentKey="BookCornerFlipbook" atlas="spellbook-corner-flipbook-evergreen" useAtlasSize="false">
-					<ns0:Size x="150" y="155" />
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMRIGHT" x="-15" y="6" />
-					</ns0:Anchors>
-					<ns0:Animations>
-						<ns0:AnimationGroup parentKey="Anim" looping="NONE">
-							<ns0:FlipBook flipBookRows="2" flipBookColumns="4" flipBookFrames="8" duration="0.25" smoothing="NONE" />
-						</ns0:AnimationGroup>
-					</ns0:Animations>
-				</ns0:Texture>
-				<ns0:Texture parentKey="Bookmark" inherits="SpellBookBookmarkTemplate" parentArray="maximizedArt" />
-			</ns0:Layer>
-		</ns0:Layers>
-		<ns0:Frames>
-			<ns0:Button parentKey="HelpPlateButton" inherits="MainHelpPlateButton" frameStrata="HIGH">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" x="38" y="42" />
-				</ns0:Anchors>
-			</ns0:Button>
-			<ns0:Frame parentKey="CategoryTabSystem" inherits="SpellbookCategoryTabSystemTemplate">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="maxTabWidth" value="150" type="number" />
-					<ns0:KeyValue key="tabTemplate" value="SpellBookCategoryTabTemplate" type="string" />
-					<ns0:KeyValue key="tabSelectSound" value="SOUNDKIT.IG_SPELLBOOK_OPEN" type="global" />
-					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
-				</ns0:KeyValues>
-			</ns0:Frame>
-			<ns0:Frame parentKey="PreviousCategoryIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_SHOULDER_LEFT" type="global" />
-					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
-				</ns0:KeyValues>
-				<ns0:Size x="30" y="30" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.CategoryTabSystem" relativePoint="TOPLEFT" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="NextCategoryIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_SHOULDER_RIGHT" type="global" />
-					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
-				</ns0:KeyValues>
-				<ns0:Size x="30" y="30" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.CategoryTabSystem" relativePoint="TOPRIGHT" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:DropdownButton parentKey="SettingsDropdown" inherits="SpellBookSettingsDropdownTemplate">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
-				</ns0:KeyValues>
-			</ns0:DropdownButton>
-			<ns0:Frame parentKey="SettingsTopFaceIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_RIGHT" type="global" />
-					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
-				</ns0:KeyValues>
-				<ns0:Size x="22" y="22" />
-				<ns0:Anchors>
-					<ns0:Anchor point="RIGHT" relativeKey="$parent.SettingsDropdown" relativePoint="LEFT" x="-5" y="4" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="AssistedCombatRotationSpellFrame" inherits="UIPanelSpellButtonFrameTemplate" mixin="AssistedCombatRotationSpellFrameMixin">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="labelText" value="ASSISTED_COMBAT_ROTATION_SPELLBOOK_LABEL" type="global" />
-					<ns0:KeyValue key="resizeToText" value="true" type="boolean" />
-					<ns0:KeyValue key="textPadLeft" value="13" type="number" />
-					<ns0:KeyValue key="textPadRight" value="5" type="number" />
-					<ns0:KeyValue key="tooltipAnchor" value="ANCHOR_BOTTOMLEFT" type="string" />
-					<ns0:KeyValue key="buttonBorderAtlas" value="spellbook-rotationhelper-iconframe" type="string" />
-					<ns0:KeyValue key="buttonBorderAtlasSize" value="35" type="number" />
-				</ns0:KeyValues>
-				<ns0:Size x="120" y="33" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPRIGHT" x="-20" y="-7" />
-				</ns0:Anchors>
-				<ns0:Layers>
-					<ns0:Layer level="ARTWORK">
-						<ns0:Texture atlas="UI-HUD-RotationHelper-SpellbookDivider" useAtlasSize="true">
-							<ns0:Anchors>
-								<ns0:Anchor point="LEFT" />
-							</ns0:Anchors>
-						</ns0:Texture>
-					</ns0:Layer>
-				</ns0:Layers>
-			</ns0:Frame>
-			<ns0:EditBox parentKey="SearchBox" inherits="SpellBookSearchBoxTemplate" hidden="false">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="instructionText" value="COOLDOWN_VIEWER_SETTINGS_SEARCH_INSTRUCTIONS" type="global" />
-				</ns0:KeyValues>
-				<ns0:Size x="300" y="30" />
-			</ns0:EditBox>
-			<ns0:Frame parentKey="SearchBoxIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_LEFT" type="global" />
-					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
-				</ns0:KeyValues>
-				<ns0:Size x="22" y="22" />
-				<ns0:Anchors>
-					<ns0:Anchor point="RIGHT" relativeKey="$parent.SearchBox" relativePoint="LEFT" x="-7" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="SearchPreviewContainer" inherits="SpellSearchPreviewContainerTemplate" hidden="true" frameLevel="200">
-				<ns0:Size x="176" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SearchBox" relativePoint="BOTTOMLEFT" x="20" y="4" />
-					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.SearchBox" relativePoint="BOTTOMRIGHT" x="-3" y="4" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="PagedSpellsFrame" inherits="PagedSpellsTemplate">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="viewsPerPage" value="2" type="number" />
-					<ns0:KeyValue key="autoExpandHeaders" value="true" type="boolean" />
-					<ns0:KeyValue key="spacerSize" value="20" type="number" />
-					<ns0:KeyValue key="xPadding" value="15" type="number" />
-					<ns0:KeyValue key="yPadding" value="10" type="number" />
-					<ns0:KeyValue key="columnsPerRow" value="3" type="number" />
-					<ns0:KeyValue key="autoExpandElements" value="true" type="boolean" />
-				</ns0:KeyValues>
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" y="-50" />
-					<ns0:Anchor point="BOTTOMRIGHT" />
-				</ns0:Anchors>
-				<ns0:Frames>
-					<ns0:Frame parentKey="View1" inherits="PagedSpellsView1Template" parentArray="ViewFrames" />
-					<ns0:Frame parentKey="View2" inherits="PagedSpellsView2Template" parentArray="ViewFrames" />
-					<ns0:Frame parentKey="PagingControls" inherits="PagingControlsHorizontalTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="BOTTOMRIGHT" x="-75" y="40" />
-						</ns0:Anchors>
-						<ns0:KeyValues>
-							<ns0:KeyValue key="fontName" value="SystemFont_Med3" type="string" />
-							<ns0:KeyValue key="fontColor" value="SPELLBOOK_FONT_COLOR" type="global" />
-							<ns0:KeyValue key="spacing" value="8" type="number" />
-							<ns0:KeyValue key="prevPageSound" value="SOUNDKIT.IG_ABILITY_PAGE_TURN" type="global" />
-							<ns0:KeyValue key="nextPageSound" value="SOUNDKIT.IG_ABILITY_PAGE_TURN" type="global" />
-						</ns0:KeyValues>
-					</ns0:Frame>
-				</ns0:Frames>
-			</ns0:Frame>
-		</ns0:Frames>
-		<ns0:Scripts>
-			<ns0:OnLoad method="OnLoad" />
-			<ns0:OnShow method="OnShow" />
-			<ns0:OnHide method="OnHide" />
-			<ns0:OnEvent method="OnEvent" />
-		</ns0:Scripts>
-	</ns0:Frame>
-=== SpellBookSearchBoxTemplate ===
--- Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookTemplates.xml
-<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellBookSearchBoxTemplate" inherits="SpellSearchBoxTemplate" virtual="true">
-		<ns0:Anchors>
-			<ns0:Anchor point="RIGHT" relativeKey="$parent.SettingsDropdown" relativePoint="LEFT" x="-5" y="4" />
-		</ns0:Anchors>
-	</ns0:EditBox>
 === SpellSearchBoxTemplate ===
 -- Interface/AddOns/Blizzard_SpellSearch/Blizzard_SpellSearchTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellSearchBoxTemplate" parentKey="SearchBox" mixin="SpellSearchBoxMixin" inherits="SearchBoxTemplate" letters="40" virtual="true">
@@ -29289,15 +29055,6 @@ end
 			<ns0:OnKeyDown method="OnKeyDown" />
 		</ns0:Scripts>
 	</ns0:EditBox>
-=== SpellbookCategoryTabSystemTemplate ===
--- Interface/AddOns/Blizzard_PlayerSpells/Camelot/SpellBook/Blizzard_SpellBookTemplates.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellbookCategoryTabSystemTemplate" inherits="CategoryTabSystemTemplate" virtual="true">
-		<ns0:Anchors>
-			<ns0:Anchor point="TOPLEFT" x="70" y="-26" />
-		</ns0:Anchors>
-	</ns0:Frame>
-
-
 === SpellbookMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SpellbookMicroButton" inherits="MainMenuBarMicroButton" mixin="PlayerSpellsMicroButtonMixin">
