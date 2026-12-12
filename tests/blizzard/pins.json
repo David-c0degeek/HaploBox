@@ -2270,6 +2270,12 @@
    ],
    "hash": "d2055a8aed69"
   },
+  "FCFTab_UpdateColors": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua"
+   ],
+   "hash": "20d696d66f7c"
+  },
   "FindBaseSpellByID": {
    "files": [
     "Interface/AddOns/Blizzard_DeprecatedSpellBook/Deprecated_SpellBook.lua"
@@ -3295,6 +3301,18 @@
     "Interface/AddOns/Blizzard_MicroMenu/Shared/MicroMenuContainer.lua"
    ],
    "hash": "6cad3798230f"
+  },
+  "MinimalCheckboxArtTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml"
+   ],
+   "hash": "8e7c1838bc7a"
+  },
+  "MinimalCheckboxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml"
+   ],
+   "hash": "3f042072b2cd"
   },
   "MinimalScrollBar": {
    "files": [

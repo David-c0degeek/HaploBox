@@ -51,6 +51,9 @@ local fading = {}      -- chat frame -> the game's fading before HaploBox change
 local arrows = {}      -- edit box -> the game's Alt-arrow mode before HaploBox changed it
 local sticky = {}      -- chat type -> the game's sticky value
 local tabFonts = {}    -- tab text -> the game's font object before HaploBox's font
+local tabLines = {}    -- tab -> HaploBox's accent line under it while it is the selected one
+local tabPainted = {}  -- tab -> true while its text has HaploBox's colours
+local tabsHooked
 local copyWindow
 
 -- blizzard: chat-frames
@@ -154,6 +157,34 @@ local function scrollLook(f, on)
 	bottomButton(f.ScrollToBottomButton, on)
 end
 
+-- a tab's text in HaploBox's colours (the selected one white, the rest dim; a tab with a
+-- colour of its own, a whisper's, keeps it) and an accent line under the selected one
+local function tabLook(tab, selected)
+	local line = tabLines[tab]
+	if not line then
+		line = tab:CreateTexture(nil, "ARTWORK")
+		line:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 2, 0)
+		line:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -2, 0)
+		line:SetHeight(S.Thick(tab, 2))
+		tabLines[tab] = line
+	end
+	line:SetColorTexture(S.Color("accent"))
+	line:SetShown(selected)
+	local text = tab.Text
+	if text and not tab.selectedColorTable then text:SetTextColor(S.Color(selected and "text" or "textDim")) end
+	tabPainted[tab] = true
+end
+
+-- the game sets a tab's colours and shows its selected art when the selection changes
+-- blizzard: chat-frames
+local function hookTabs()
+	if tabsHooked or type(FCFTab_UpdateColors) ~= "function" then return end
+	tabsHooked = true
+	hooksecurefunc("FCFTab_UpdateColors", function(tab, selected)
+		if tabPainted[tab] then tabLook(tab, selected == true) end
+	end)
+end
+
 local function look(f, name, on)
 	local own = skins[f]
 	if not on and not own then return end   -- never skinned: the game's look untouched
@@ -196,6 +227,17 @@ local function look(f, name, on)
 		for _, key in ipairs(TAB_TEXTURES) do
 			local t = tab[key]
 			if t then t:SetAlpha(on and 0 or 1) end
+		end
+		if on then
+			hookTabs()
+			tabLook(tab, tab.ActiveMiddle ~= nil and tab.ActiveMiddle:IsShown() == true)
+		elseif tabPainted[tab] then
+			-- the game's colours back, once
+			tabPainted[tab] = nil
+			tabLines[tab]:Hide()
+			if type(FCFTab_UpdateColors) == "function" then
+				FCFTab_UpdateColors(tab, tab.ActiveMiddle ~= nil and tab.ActiveMiddle:IsShown() == true)  -- blizzard: chat-frames
+			end
 		end
 		local text = tab.Text
 		if text and on then
@@ -412,6 +454,7 @@ end
 function HB.Test.ChatCopy() return copyWindow end
 function HB.Test.ChatOwn(f) return skins[f], copies[f] end
 function HB.Test.ChatScroll(f) return scrolls[f.ScrollBar] end
+function HB.Test.ChatTabLine(tab) return tabLines[tab] end
 function HB.Test.ChatOpenCopy(f) openCopy(f) end
 
 function M:OnEnable()
@@ -419,6 +462,7 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
 		if key:match("^chat") and not switching then applyAll() end
 	end)
+	self:RegisterCallback("StyleChanged", applyAll)
 	self:RegisterEvent("UPDATE_CHAT_WINDOWS", applyAll)
 	self:RegisterEvent("UPDATE_FLOATING_CHAT_WINDOWS", applyAll)
 	-- the saved lines are taken on the first loading screen, so later ones find none

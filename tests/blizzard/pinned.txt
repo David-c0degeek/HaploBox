@@ -8687,6 +8687,47 @@ FACTION_BAR_COLORS =
 	FACTION_GREEN_COLOR,
 	FACTION_GREEN_COLOR,
 }
+=== FCFTab_UpdateColors ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua
+function FCFTab_UpdateColors(self, selected)
+	if ( selected ) then
+		self.ActiveLeft:Show();
+		self.ActiveMiddle:Show();
+		self.ActiveRight:Show();
+	else
+		self.ActiveLeft:Hide();
+		self.ActiveMiddle:Hide();
+		self.ActiveRight:Hide();
+	end
+
+	local colorTable = self.selectedColorTable or DEFAULT_TAB_SELECTED_COLOR_TABLE;
+
+	if ( self.selectedColorTable ) then
+		self:GetFontString():SetTextColor(colorTable.r, colorTable.g, colorTable.b);
+	else
+		self:GetFontString():SetTextColor(NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b);
+	end
+
+	self.ActiveLeft:SetVertexColor(colorTable.r, colorTable.g, colorTable.b);
+	self.ActiveMiddle:SetVertexColor(colorTable.r, colorTable.g, colorTable.b);
+	self.ActiveRight:SetVertexColor(colorTable.r, colorTable.g, colorTable.b);
+
+	self.HighlightLeft:SetVertexColor(colorTable.r, colorTable.g, colorTable.b);
+	self.HighlightMiddle:SetVertexColor(colorTable.r, colorTable.g, colorTable.b);
+	self.HighlightRight:SetVertexColor(colorTable.r, colorTable.g, colorTable.b);
+	self.glow:SetVertexColor(colorTable.r, colorTable.g, colorTable.b);
+
+	if self.conversationIcon then
+		local allowColorOverride = self.conversationIcon.iconDisplayInfo.allowColorOverride;
+		self.conversationIcon:SetVertexColor(allowColorOverride and colorTable.r or 1, allowColorOverride and colorTable.g or 1, allowColorOverride and colorTable.b or 1);
+	end
+
+	local minimizedFrame = _G["ChatFrame"..self:GetID().."Minimized"];
+	if ( minimizedFrame ) then
+		minimizedFrame.selectedColorTable = self.selectedColorTable;
+		FCFMin_UpdateColors(minimizedFrame);
+	end
+end
 === FindBaseSpellByID ===
 -- Interface/AddOns/Blizzard_DeprecatedSpellBook/Deprecated_SpellBook.lua
 function FindBaseSpellByID(spellID)
@@ -16481,6 +16522,24 @@ function MicroMenuMixin:OverrideMicroMenuPosition(parent, anchor, anchorTo, relA
 
 	UpdateMicroButtons();
 end
+=== MinimalCheckboxArtTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml
+<ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MinimalCheckboxArtTemplate" virtual="true">
+		<ns0:NormalTexture parentKey="NormalTexture" atlas="checkbox-minimal" useAtlasSize="true" />
+		<ns0:PushedTexture parentKey="PushedTexture" atlas="checkbox-minimal" useAtlasSize="true" />
+		<ns0:HighlightTexture parentKey="HighlightTexture" atlas="checkbox-minimal" useAtlasSize="true" alphaMode="ADD" />
+		<ns0:CheckedTexture parentKey="CheckedTexture" atlas="checkmark-minimal" useAtlasSize="true" />
+		<ns0:DisabledCheckedTexture parentKey="DisabledCheckedTexture" atlas="checkmark-minimal-disabled" useAtlasSize="true" />
+	</ns0:CheckButton>
+
+
+=== MinimalCheckboxTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml
+<ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MinimalCheckboxTemplate" inherits="MinimalCheckboxArtTemplate" virtual="true">
+		<ns0:Size x="30" y="29" />
+	</ns0:CheckButton>
+
+
 === MinimalScrollBar ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml
 <ns0:EventFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MinimalScrollBar" inherits="VerticalScrollBarTemplate" virtual="true">

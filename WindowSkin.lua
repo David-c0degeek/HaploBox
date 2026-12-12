@@ -61,7 +61,7 @@ end
 
 -- spec fields that list controls of one kind, each a key path or a global name
 local FIELDS = { buttons = "button", dropdowns = "dropdown", sidetabs = "sidetab", righttabs = "righttab",
-	searchboxes = "field", squares = "square", minitabs = "minitab" }
+	searchboxes = "field", squares = "square", minitabs = "minitab", checks = "check" }
 
 -- the controls a spec names that are there: { { control, kind } }
 local function controlsOf(frame, spec)
@@ -269,6 +269,7 @@ local GLYPHS = {
 	plus = { at = "CENTER", { 0, 0.5 }, { math.pi / 2, 0.5 } },
 	minus = { at = "CENTER", { 0, 0.5 } },
 	down = { at = "RIGHT", inset = 0.55, { -math.pi / 4, 0.3, -0.1, 0 }, { math.pi / 4, 0.3, 0.1, 0 } },
+	tick = { at = "CENTER", { -math.pi / 4, 0.21, -0.125, -0.075 }, { math.pi / 4, 0.42, 0.1, 0 } },
 }
 
 -- blizzard: window-look
@@ -365,6 +366,18 @@ local KINDS = {
 	end, selected = function(ctl)
 		return HB.Readable(HB.Call(ctl.IsSelected, ctl), "boolean")
 	end },
+	-- a tick box (MinimalCheckboxArtTemplate): its box and check mark art; our tick shows while
+	-- the game has it checked
+	check = { bg = "footer", edge = "unknown", hover = "edge", glyph = "tick", glyphWhileSelected = true, art = function(ctl)
+		local art = {}
+		if not pieces(ctl, { "NormalTexture" }, art) then return nil end
+		for _, key in ipairs({ "PushedTexture", "HighlightTexture", "CheckedTexture", "DisabledCheckedTexture" }) do
+			optional(HB.ReadField(ctl, key, "table"), art)
+		end
+		return art
+	end, selected = function(ctl)
+		return HB.Readable(HB.Call(ctl.GetChecked, ctl), "boolean")
+	end },
 	-- a minimal scroll bar's track and its thumb
 	track = { bg = "footer", edge = "footer", art = spanArt },
 	thumb = { bg = "unknown", edge = "unknown", hover = "fill", art = spanArt },
@@ -385,7 +398,10 @@ local function edge(c, hot)
 		for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetColorTexture(HB.Style.Color(line)) end
 		b.bg:SetColorTexture(HB.Style.Color(fill))
 	end
-	for _, l in ipairs(c.glyph or {}) do l:SetColorTexture(HB.Style.Color(hot and "accent" or "text")) end
+	for _, l in ipairs(c.glyph or {}) do
+		l:SetColorTexture(HB.Style.Color(hot and "accent" or "text"))
+		if kind.glyphWhileSelected then l:SetShown(sel) end
+	end
 end
 
 -- blizzard: window-look

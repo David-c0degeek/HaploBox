@@ -173,7 +173,7 @@ local SYSTEM = {
 	-- the model's backdrop stays
 	DressUpFrame = panel({ buttons = { "DressUpFrameCancelButton", "DressUpFrameResetButton", "LinkButton" },
 		scrollbars = { "SetSelectionPanel.ScrollBar" } }),
-	AddonList = panel({ dropdowns = { "Dropdown" }, searchboxes = { "SearchBox" }, buttons = { "EnableAllButton", "DisableAllButton", "OkayButton", "CancelButton" },
+	AddonList = panel({ dropdowns = { "Dropdown" }, searchboxes = { "SearchBox" }, checks = { "ForceLoad" }, buttons = { "EnableAllButton", "DisableAllButton", "OkayButton", "CancelButton" },
 		scrollbars = { "ScrollBar" } }),
 	-- its buttons come from a pool, made again each time it opens
 	GameMenuFrame = dialog(nil, { pools = { { "buttonPool", "button" } } }),

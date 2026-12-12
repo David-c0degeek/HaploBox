@@ -334,3 +334,46 @@ test("the copy window shown with no source yet (unlock mode) shows no lines and 
 	w.search.scripts.OnTextChanged(w.search)
 	eq(w.text:GetText(), "", "no lines")
 end)
+
+test("tab names in HaploBox's colours: selected white with an accent line, the rest dim, a whisper tab its own; the game's back once", function()
+	local calls = 0
+	-- the game's: the selected art shown or hidden, the name in gold or the tab's own colour
+	FCFTab_UpdateColors = function(tab, selected)
+		calls = calls + 1
+		if selected then tab.ActiveMiddle:Show() else tab.ActiveMiddle:Hide() end
+		local c = tab.selectedColorTable or { r = 1, g = 0.82, b = 0 }
+		tab.Text:SetTextColor(c.r, c.g, c.b)
+	end
+	start({ chatSkin = false })
+	local one, two = real(ChatFrame1Tab), real(ChatFrame2Tab)
+	one.ActiveMiddle:Show()
+	two.ActiveMiddle:Hide()
+	HB.SetOption("chatSkin", true)
+	local white, dim = { HB.Style.Color("text") }, { HB.Style.Color("textDim") }
+	local function line(tab) return HB.Test.ChatTabLine(tab == one and ChatFrame1Tab or ChatFrame2Tab) end
+	eq(one.Text.textColor[1] .. one.Text.textColor[3], white[1] .. white[3], "the selected tab's name white")
+	eq(two.Text.textColor[2], dim[2], "the other dim")
+	eq(line(one):IsShown(), true, "an accent line under the selected tab")
+	eq(line(one).color[1], (HB.Style.Color("accent")), "in the accent colour")
+	eq(line(two):IsShown(), false, "none under the other")
+	-- the player picks the second tab: the game recolours both, HaploBox after it
+	FCFTab_UpdateColors(ChatFrame1Tab, false)
+	FCFTab_UpdateColors(ChatFrame2Tab, true)
+	eq(two.Text.textColor[1], white[1], "the new selection white")
+	eq(one.Text.textColor[2], dim[2], "the old one dim")
+	eq(line(two):IsShown() and not line(one):IsShown(), true, "the line moved")
+	-- a whisper tab's own colour stays
+	two.selectedColorTable = { r = 1, g = 0.5, b = 1 }
+	FCFTab_UpdateColors(ChatFrame2Tab, true)
+	eq(two.Text.textColor[2], 0.5, "a whisper tab keeps its colour")
+	calls = 0
+	HB.SetOption("chatSkin", false)
+	eq(calls, 2, "switched off: the game's colours back, once per tab")
+	eq(one.Text.textColor[2], 0.82, "the game's gold back")
+	eq(line(two):IsShown(), false, "the line gone")
+	HB.Test.UpdateChat()
+	eq(calls, 2, "a later refresh does not put them back again")
+	FCFTab_UpdateColors(ChatFrame1Tab, true)
+	eq(one.Text.textColor[2], 0.82, "while off, the game's colours stand")
+	FCFTab_UpdateColors = nil
+end)

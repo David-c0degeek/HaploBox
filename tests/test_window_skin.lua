@@ -1110,3 +1110,60 @@ test("a spec without its art list is refused; an empty one is a choice", functio
 	eq(WS.Apply(g, { art = {}, extra = { "Bg" } }), true, "an empty art list: skinned")
 	eq(g.Bg.alpha, 0, "its extra faded")
 end)
+
+-- a MinimalCheckboxTemplate tick box: its box and check mark art; the game answers GetChecked
+local function tickBox(checked)
+	local b = CreateFrame("CheckButton")
+	b.NormalTexture, b.PushedTexture, b.HighlightTexture = texture(), texture(), texture()
+	b.CheckedTexture, b.DisabledCheckedTexture = texture(), texture()
+	b.checked = checked
+	b.GetChecked = function(self) return self.checked end
+	b.HasAnySecretAspect = function() return false end
+	return b
+end
+
+test("tick boxes in our look: the game's box and check mark faded, our tick only while checked; put back", function()
+	login({})
+	local f = window()
+	f.keysBefore.Force, f.keysBefore.Plain = true, true
+	f.Force, f.Plain = tickBox(true), tickBox(false)
+	local strokes = {}
+	local create = CreateFrame
+	CreateFrame = function(kind, name, parent, ...)
+		local d = create(kind, name, parent, ...)
+		local make = d.CreateTexture
+		d.CreateTexture = function(self, ...)
+			local tex = make(self, ...)
+			local turn = tex.SetRotation
+			tex.SetRotation = function(line, r, ...)
+				strokes[parent] = strokes[parent] or {}
+				strokes[parent][line] = true
+				if turn then return turn(line, r, ...) end
+			end
+			return tex
+		end
+		return d
+	end
+	WS.Apply(f, { art = SPEC.art, checks = { "Force", "Plain" } })
+	CreateFrame = create
+	local force, plain = f.Force, f.Plain
+	local function shown(b)
+		local n = 0
+		for line in pairs(strokes[b] or {}) do if line:IsShown() then n = n + 1 end end
+		return n
+	end
+	eq(force.NormalTexture.alpha + force.CheckedTexture.alpha + plain.DisabledCheckedTexture.alpha, 0,
+		"the game's box and check mark faded")
+	eq(shown(force), 2, "a checked box shows both strokes of our tick")
+	eq(shown(plain), 0, "an unchecked one none")
+	force.checked, plain.checked = false, true   -- changed by code, not a click
+	update(force) update(plain)
+	eq(shown(force), 0, "unchecked: the tick goes")
+	eq(shown(plain), 2, "checked: the tick comes")
+	hover(plain, true)
+	eq(edgeOf(plain), (HB.Style.Color("accent")), "lit under the mouse")
+	WS.Remove(f)
+	eq(force.NormalTexture.alpha + force.CheckedTexture.alpha + plain.PushedTexture.alpha + plain.HighlightTexture.alpha, 4,
+		"every piece put back")
+	eq(newKeys(f), "", "nothing written on the window")
+end)
