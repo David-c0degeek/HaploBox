@@ -28,6 +28,7 @@
   "CharacterFrame",
   "ChatEdit_InsertLink",
   "ChatFrame1",
+  "ChatFrameUtil",
   "ChatTypeInfo",
   "ClearCursor",
   "ClearItemButtonOverlay",
@@ -121,6 +122,7 @@
   "KeybindFrames_InQuickKeybindMode",
   "LootFrame",
   "MAX_REPUTATION_REACTION",
+  "MacroFrameText",
   "MapCanvasDataProviderMixin",
   "MicroMenu",
   "Minimap",
@@ -1704,6 +1706,90 @@
    ],
    "hash": "3109cc7ff63e"
   },
+  "C_SpellBook.GetNumSpellBookSkillLines": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "489650385c3d"
+  },
+  "C_SpellBook.GetSpellBookItemAutoCast": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7b0ae2ed5776"
+  },
+  "C_SpellBook.GetSpellBookItemCooldownDuration": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a5f33eeefbf1"
+  },
+  "C_SpellBook.GetSpellBookItemDescription": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b671ccfa667c"
+  },
+  "C_SpellBook.GetSpellBookItemInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "77a5d609d75d"
+  },
+  "C_SpellBook.GetSpellBookItemLevelLearned": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "354adf3f2be4"
+  },
+  "C_SpellBook.GetSpellBookItemLink": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "35e3e40a63d5"
+  },
+  "C_SpellBook.GetSpellBookItemTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bcac06cdfa24"
+  },
+  "C_SpellBook.GetSpellBookItemTradeSkillLink": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "30bb2c38a2e0"
+  },
+  "C_SpellBook.GetSpellBookSkillLineInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "afd58bce1ed4"
+  },
+  "C_SpellBook.HasPetSpells": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d6df47d90db3"
+  },
+  "C_SpellBook.IsSpellBookItemLooseFlyoutMember": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "23a476ed446c"
+  },
+  "C_SpellBook.IsSpellBookItemLowRank": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6f355523fc7c"
+  },
+  "C_SpellBook.IsSpellBookItemPassive": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0307364251d0"
+  },
   "C_SpellBook.PickupSpellBookItem": {
    "files": [
     "API documentation"
@@ -2249,6 +2335,18 @@
     "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml"
    ],
    "hash": "61c7b68036d3"
+  },
+  "ChatFrameUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
+   ],
+   "hash": "af733fdd8210"
+  },
+  "ChatFrameUtil.InsertLink": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua"
+   ],
+   "hash": "e6fe0da89f3f"
   },
   "ChatTypeInfo": {
    "files": [
@@ -3806,6 +3904,12 @@
    ],
    "hash": "e4f06f9817f5"
   },
+  "MacroFrameText": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "ac73fef54cb2"
+  },
   "MacroNewButton": {
    "files": [
     "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
@@ -4294,6 +4398,13 @@
    ],
    "hash": "30a1e5fef3c6"
   },
+  "PlayerSpellsFrameMixin.SetTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua",
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.lua"
+   ],
+   "hash": "af36cec8776f"
+  },
   "PlayerSpellsFrameMixin:OnLoad": {
    "files": [
     "Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua"
@@ -4311,6 +4422,30 @@
     "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
    ],
    "hash": "889a5ad05c9c"
+  },
+  "PlayerSpellsUtil.FrameTabs": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
+   ],
+   "hash": "e995781be6d0"
+  },
+  "PlayerSpellsUtil.OpenToSpellBookTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
+   ],
+   "hash": "7b6ffdf75eb3"
+  },
+  "PlayerSpellsUtil.SpellBookCategories": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
+   ],
+   "hash": "00c1bd6b0e51"
+  },
+  "PlayerSpellsUtil.ToggleSpellBookFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
+   ],
+   "hash": "261abf6f6c27"
   },
   "PortraitFrameBaseTemplate": {
    "files": [
@@ -6086,6 +6221,12 @@
    ],
    "hash": "e8560c501dbf"
   },
+  "event LEARNED_SPELL_IN_SKILL_LINE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "10d219eaa5e5"
+  },
   "event LOOT_BIND_CONFIRM": {
    "files": [
     "API documentation"
@@ -6385,6 +6526,12 @@
     "API documentation"
    ],
    "hash": "f9793d6d3cb4"
+  },
+  "event SPELL_UPDATE_COOLDOWN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "00038619fd3d"
   },
   "event TAXIMAP_OPENED": {
    "files": [
@@ -7147,6 +7294,12 @@
     "API documentation"
    ],
    "hash": "f5ebb7fe3b67"
+  },
+  "method Insert": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b56bdf603aa1"
   },
   "method IsActive": {
    "files": [

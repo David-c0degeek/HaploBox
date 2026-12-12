@@ -25,13 +25,16 @@
 -- (the game's opener for that tab), def.tabOf(win) and def.select(win, tab); def.tabOn(tab)
 -- answers whether that page of a window with several switches is on (an off page stays the
 -- game's: its key and the game's page are not taken, and ours closes when it shows it).
+-- def.secure: the window holds secure buttons (HB.SecureLayer, as win.layer before build).
+-- It is built as soon as it is on, out of combat, so its page and buttons are ready before
+-- any combat; its keys are bound only then, and in combat they show or hide the layer.
 local HB = HaploBox
 local OW = {}
 HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owClock = false, owAddons = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false },
+	defaults = { owClock = false, owAddons = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -46,6 +49,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The character window's PvP tab opens as HaploBox's window, read-only, from its key and the game's character window tab (out of combat; in combat the key still opens ours). Shift, or the Game window button, opens the game's." },
 			{ "owSkills", "toggle", "Own window: character, skills",
 				help = "The character window's skills tab opens as HaploBox's window from the game's character window tab (out of combat). Shift, or the Game window button, opens the game's." },
+			{ "owSpellbook", "toggle", "Own window: spellbook",
+				help = "The spellbook opens as HaploBox's window, from its keys and the game's ways in; the talents stay the game's. Click a spell to cast it. In combat a spell shown when combat started still casts, and the page, tab, search and filters stay as they were until it ends. Shift, or the Game window button, opens the game's." },
 			{ "owStatistics", "toggle", "Own window: character, statistics",
 				help = "The character window's statistics tab opens as HaploBox's window, read-only, from the game's character window tab (out of combat). Shift, or the Game window button, opens the game's." },
 		},
@@ -83,6 +88,7 @@ local function window(def)
 	w.gameButton = HB.UI.Button(w, "Game window", 96, 20)
 	w.gameButton:SetPoint("TOPRIGHT", w.close, "TOPLEFT", -4, 0)
 	w.gameButton:SetScript("OnClick", function() openGame(def.id) end)
+	if def.secure then w.layer = HB.SecureLayer.New(w, "HaploBoxOwn" .. def.name .. "Layer") end
 	def.build(w)
 	-- a panel opened from the game menu goes back to it when the player closes ours, as the
 	-- game's does; hooked after the window's own close handling, which runs first
@@ -170,12 +176,18 @@ local function bindKeys()
 			keyButtons[id] = keyButtons[id] or {}
 			for command, tab in pairs(def.bindings) do
 				local b = keyButtons[id][tab]
-				local live = on(def) and tabOn(def, tab)
+				-- a secure window's keys wait for it to be built
+				local live = on(def) and tabOn(def, tab) and (not def.secure or wins[id] ~= nil)
 				if not b and live then   -- a window or page never switched on makes nothing
-					b = CreateFrame("Button", "HaploBoxOwn" .. def.name .. "Key" .. tab, UIParent)
+					local name = "HaploBoxOwn" .. def.name .. "Key" .. tab
+					if def.secure then
+						b = wins[id].layer:KeyButton(name, function() onKey(def, tab) end)
+					else
+						b = CreateFrame("Button", name, UIParent)
+						b:RegisterForClicks("AnyDown")
+						b:SetScript("OnClick", function() onKey(def, tab) end)
+					end
 					b:Hide()
-					b:RegisterForClicks("AnyDown")
-					b:SetScript("OnClick", function() onKey(def, tab) end)
 					keyButtons[id][tab] = b
 				end
 				if b then
@@ -196,6 +208,17 @@ local function start(def)
 	if started[def.id] or not def.start then return end
 	started[def.id] = true
 	def.start(M)
+end
+
+-- a secure window is built once it is on, out of combat, then its keys are bound
+local function prepare(def)
+	if not def.secure or wins[def.id] then return end
+	if InCombatLockdown() then
+		HB.AfterCombat("ownWindow" .. def.id, function() if switched(def) then prepare(def) end end)
+		return
+	end
+	window(def)
+	bindKeys()
 end
 
 -- the game's own window: ours closes, the game's stays this once
@@ -239,6 +262,7 @@ function M:OnEnable()
 		if switched(def) then
 			start(def)
 			if def.loaded() then hookGame(def) end
+			prepare(def)
 		end
 	end
 	self:RegisterEvent("UPDATE_BINDINGS", bindKeys)
@@ -252,7 +276,7 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key)
 		for _, def in pairs(defs) do
 			if def.switchedBy[key] then
-				if on(def) then start(def) end
+				if on(def) then start(def) prepare(def) end
 				if on(def) and def.loaded() then hookGame(def) end
 				local w = wins[def.id]
 				-- the shown page switched back to the game's: ours closes, the next opening picks

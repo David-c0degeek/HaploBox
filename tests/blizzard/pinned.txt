@@ -3831,6 +3831,34 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nothing if spell is not found"},MayReturnNothing=true,Name="GetSpellTexture",Returns={1={Name="iconID",Nilable=false,Type="fileID"},2={Name="originalIconID",Nilable=false,Type="fileID"},3={Name="conditionalIconID",Nilable=true,Type="fileID"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.PickupSpell ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Name="PickupSpell",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.GetNumSpellBookSkillLines ===
+{Name="GetNumSpellBookSkillLines",Returns={1={Name="numSpellBookSkillLines",Nilable=false,Type="number"}},Type="Function"}
+=== C_SpellBook.GetSpellBookItemAutoCast ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns nothing if item doesn't exist or isn't a spell"},MayReturnNothing=true,Name="GetSpellBookItemAutoCast",Returns={1={Documentation={1="True if this spell is allowed to be auto-cast"},Name="autoCastAllowed",Nilable=false,Type="bool"},2={Documentation={1="True if auto-casting this spell is currently enabled (usually by the player)"},Name="autoCastEnabled",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.GetSpellBookItemCooldownDuration ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"},3={Default=false,Name="ignoreGCD",Nilable=false,Type="bool"}},Documentation={1="Returns a duration object describing the active cooldown duration for a spellbook item."},MayReturnNothing=true,Name="GetSpellBookItemCooldownDuration",Returns={1={Name="duration",Nilable=false,Type="LuaDurationObject"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.GetSpellBookItemDescription ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},MayReturnNothing=true,Name="GetSpellBookItemDescription",Returns={1={Documentation={1="May be empty if spell's data isn't loaded yet; Listen for SPELL_TEXT_UPDATE event, or use SpellMixin to load asynchronously"},Name="description",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.GetSpellBookItemInfo ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},MayReturnNothing=true,Name="GetSpellBookItemInfo",Returns={1={Name="spellBookItemInfo",Nilable=false,Type="SpellBookItemInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.GetSpellBookItemLevelLearned ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns the level the spell is learned at; May return a different value if the player is currently Level Linked with another player; Returns 0 if item is not a Spell"},Name="GetSpellBookItemLevelLearned",Returns={1={Name="levelLearned",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.GetSpellBookItemLink ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"},3={Name="glyphID",Nilable=true,Type="number"}},MayReturnNothing=true,Name="GetSpellBookItemLink",Returns={1={Name="spellLink",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.GetSpellBookItemTexture ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},MayReturnNothing=true,Name="GetSpellBookItemTexture",Returns={1={Name="iconID",Nilable=false,Type="fileID"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.GetSpellBookItemTradeSkillLink ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns nil if SpellBookItem is not associated with a trade skill"},MayReturnNothing=true,Name="GetSpellBookItemTradeSkillLink",Returns={1={Name="spellLink",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.GetSpellBookSkillLineInfo ===
+{Arguments={1={Name="skillLineIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetSpellBookSkillLineInfo",Returns={1={Name="skillLineInfo",Nilable=false,Type="SpellBookSkillLineInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.HasPetSpells ===
+{Documentation={1="Returns nothing if player has no pet spells"},MayReturnNothing=true,Name="HasPetSpells",Returns={1={Name="numPetSpells",Nilable=false,Type="number"},2={Name="petNameToken",Nilable=false,Type="string"}},Type="Function"}
+=== C_SpellBook.IsSpellBookItemLooseFlyoutMember ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns true if the SpellBookItem is represented in a Flyout."},Name="IsSpellBookItemLooseFlyoutMember",Returns={1={Name="isFlyoutMember",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.IsSpellBookItemLowRank ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns true if the SpellBookItem is a lower rank of a known higher rank spell.  Returns false if there is only a single rank or it is the highest rank known."},Name="IsSpellBookItemLowRank",Returns={1={Name="isLowRank",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.IsSpellBookItemPassive ===
+{Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns true if the SpellBookItem is a passive spell; Will always return false if it is not a spell"},Name="IsSpellBookItemPassive",Returns={1={Name="isPassive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.PickupSpellBookItem ===
 {Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Name="PickupSpellBookItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SuperTrack.GetSuperTrackedQuestID ===
@@ -5987,6 +6015,76 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:DropdownButton>
 
+=== ChatFrameUtil ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
+ChatFrameUtil = {}
+=== ChatFrameUtil.InsertLink ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua
+function ChatFrameUtil.InsertLink(text)
+	if ( not text ) then
+		return false;
+	end
+
+	if ( MacroFrameText and MacroFrameText:HasFocus() ) then
+		local item;
+		if ( strfind(text, "item:", 1, true) ) then
+			item = C_Item.GetItemInfo(text);
+		end
+		local cursorPosition = MacroFrameText:GetCursorPosition();
+		if (cursorPosition == 0 or strsub(MacroFrameText:GetText(), cursorPosition, cursorPosition) == "\n" ) then
+			if ( item ) then
+				if ( C_Item.GetItemSpell(text) ) then
+					MacroFrameText:Insert(SLASH_USE1.." "..item.."\n");
+				else
+					MacroFrameText:Insert(SLASH_EQUIP1.." "..item.."\n");
+				end
+			else
+				MacroFrameText:Insert(SLASH_CAST1.." "..text.."\n");
+			end
+		else
+			MacroFrameText:Insert(item or text);
+		end
+		return true;
+	end
+
+	if ( ProfessionsFrame and ProfessionsFrame.CraftingPage.RecipeList.SearchBox:HasFocus() )  then
+		local item;
+		if ( strfind(text, "item:", 1, true) ) then
+			item = C_Item.GetItemInfo(text);
+		end
+		if ( item ) then
+			ProfessionsFrame.CraftingPage.RecipeList.SearchBox:SetText(item);
+			return true;
+		end
+	end
+	if ( CommunitiesFrame and CommunitiesFrame.ChatEditBox:HasFocus() ) then
+		CommunitiesFrame.ChatEditBox:Insert(text);
+		return true;
+	end
+
+	local activeWindow = ChatFrameUtil.GetActiveWindow();
+	if ( activeWindow ) then
+		activeWindow:Insert(text);
+		activeWindow:SetFocus();
+		return true;
+	end
+	if ( AuctionHouseFrame and AuctionHouseFrame:IsVisible() ) then
+		local item;
+		if ( strfind(text, "battlepet:") ) then
+			local petName = strmatch(text, "%[(.+)%]");
+			item = petName;
+		elseif ( strfind(text, "item:", 1, true) ) then
+			item = C_Item.GetItemInfo(text);
+		end
+		if ( item ) then
+			if ( AuctionHouseFrame:SetSearchText(item) ) then
+				return true;
+			end
+		end
+	end
+
+	return false;
+end
 === ChatTypeInfo ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua
 ChatTypeInfo = {}
@@ -15423,6 +15521,9 @@ MAX_REPUTATION_REACTION = 8;
 				</ns0:Scripts>
 			</ns0:Button>
 
+=== MacroFrameText ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<EditBox autoFocus="false" countInvisibleLetters="true" letters="255" multiLine="true" name="MacroFrameText">
 === MacroNewButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroNewButton" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="NEW">
@@ -22485,6 +22586,45 @@ end
 === PlayerSpellsFrameMixin ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua
 PlayerSpellsFrameMixin = {}
+=== PlayerSpellsFrameMixin.SetTab ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua
+function PlayerSpellsFrameMixin:SetTab(tabID)
+	TabSystemOwnerMixin.SetTab(self, tabID);
+
+	local canNewTabBeMinimized = self:DoesTabSupportMinimizedMode(tabID);
+	if self.isMinimized and not canNewTabBeMinimized then
+		self:ForceMaximize();
+	elseif not self.isMinimized and self:ShouldManuallyMinimize(tabID) then
+		self:SetMinimized(true);
+	else
+		self:SetTabMinimized(tabID, self.isMinimized);
+	end
+
+	-- Do not enable the button for gamepad.
+	if (not InputUtil.IsGamepadUIEnabled()) then
+		self.MaximizeMinimizeButton:SetShown(canNewTabBeMinimized);
+	end
+
+	self:UpdateFrameTitle();
+	self:UpdatePortrait();
+	EventRegistry:TriggerEvent("PlayerSpellsFrame.TabSet", PlayerSpellsFrame, tabID);
+
+	local microButtons = self.GetAssociatedMicroButtons();
+	for index, button in ipairs(microButtons) do
+		button:UpdateMicroButton();
+	end
+
+	return true; -- Don't show the tab as selected yet.
+end
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.lua
+function PlayerSpellsFrameMixin:SetTab(tabID)
+	if not self:IsShown() and tabID == self.spellBookTabID and not self.hasInitializedSpellBookOpenState then
+		self.hasInitializedSpellBookOpenState = true;
+		self:SetMinimizedOnNextShow(true);
+	end
+
+	return BaseSetTab(self, tabID);
+end
 === PlayerSpellsFrameMixin:OnLoad ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua
 function PlayerSpellsFrameMixin:OnLoad()
@@ -22525,6 +22665,56 @@ end
 === PlayerSpellsUtil ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua
 PlayerSpellsUtil = {}
+=== PlayerSpellsUtil.FrameTabs ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua
+PlayerSpellsUtil.FrameTabs = {
+	ClassSpecializations = 1,
+	ClassTalents = 2,
+	SpellBook = 3,
+}
+=== PlayerSpellsUtil.OpenToSpellBookTab ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua
+function PlayerSpellsUtil.OpenToSpellBookTab()
+	CheckLoadPlayerSpellsFrame();
+	PlayerSpellsFrame:ClearInspectUnit();
+
+	if PlayerSpellsFrame:TrySetTab(PlayerSpellsUtil.FrameTabs.SpellBook) then
+		ShowUIPanel(PlayerSpellsFrame);
+	end
+end
+=== PlayerSpellsUtil.SpellBookCategories ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua
+PlayerSpellsUtil.SpellBookCategories = {
+	Class = 1,
+	General = 2,
+	Pet = 3,
+	Transmog = 4,
+}
+=== PlayerSpellsUtil.ToggleSpellBookFrame ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua
+function PlayerSpellsUtil.ToggleSpellBookFrame(spellBookCategory)
+	if DISALLOW_FRAME_TOGGLING then
+		return;
+	end
+
+	CheckLoadPlayerSpellsFrame();
+
+	local alreadyShowing = PlayerSpellsFrame:IsShown()
+							and PlayerSpellsFrame:IsFrameTabActive(PlayerSpellsUtil.FrameTabs.SpellBook)
+							and	(not spellBookCategory or PlayerSpellsFrame.SpellBookFrame:IsCategoryActive(spellBookCategory));
+
+	if alreadyShowing then
+		HideUIPanel(PlayerSpellsFrame);
+	else
+		SetOrClearInspectUnit(inspectUnit);
+
+		if PlayerSpellsFrame:TrySetTab(PlayerSpellsUtil.FrameTabs.SpellBook) then
+			if not spellBookCategory or PlayerSpellsFrame.SpellBookFrame:TrySetCategory(spellBookCategory) then
+				ShowUIPanel(PlayerSpellsFrame);
+			end
+		end
+	end
+end
 === PortraitFrameBaseTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PortraitFrameBaseTemplate" mixin="PortraitFrameMixin, FocusFramesInterfaceMixin" virtual="true">
@@ -33581,6 +33771,8 @@ end
 {LiteralName="GROUP_ROSTER_UPDATE",Name="GroupRosterUpdate",Type="Event",UniqueEvent=true}
 === event ITEM_LOCK_CHANGED ===
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
+=== event LEARNED_SPELL_IN_SKILL_LINE ===
+{LiteralName="LEARNED_SPELL_IN_SKILL_LINE",Name="LearnedSpellInSkillLine",Payload={1={Name="spellID",Nilable=false,Type="number"},2={Name="skillLineIndex",Nilable=false,Type="luaIndex"},3={Name="isGuildPerkSpell",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event LOOT_BIND_CONFIRM ===
 {LiteralName="LOOT_BIND_CONFIRM",Name="LootBindConfirm",Payload={1={Name="lootSlot",Nilable=false,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event LOOT_CLOSED ===
@@ -33681,6 +33873,8 @@ end
 {LiteralName="SKILL_LINES_CHANGED",Name="SkillLinesChanged",SynchronousEvent=true,Type="Event"}
 === event SPELLS_CHANGED ===
 {LiteralName="SPELLS_CHANGED",Name="SpellsChanged",Type="Event",UniqueEvent=true}
+=== event SPELL_UPDATE_COOLDOWN ===
+{LiteralName="SPELL_UPDATE_COOLDOWN",Name="SpellUpdateCooldown",Payload={1={Documentation={1="Can be a base spell or an override spell. A nil value indicates that all cooldowns should be updated, rather than just a specific one."},Name="spellID",Nilable=true,Type="number"},2={Documentation={1="Will be set to the base spell if the spellID parameter is an override spell."},Name="baseSpellID",Nilable=true,Type="number"},3={Documentation={1="If the spellID parameter is set, the cooldown category of the spell. A nil value indicates the spell does not have a cooldown category."},Name="category",Nilable=true,Type="number"},4={Documentation={1="If the spellID parameter is set, the cooldown start recovery category of the spell. A nil value indicates the spell does not have a cooldown start recovery category."},Name="startRecoveryCategory",Nilable=true,Type="number"},5={Documentation={1="If the itemID parameter is set, it's the itemID associated with the cast of the spell."},Name="itemID",Nilable=true,Type="number"}},Type="Event",UniqueEvent=true}
 === event TAXIMAP_OPENED ===
 {LiteralName="TAXIMAP_OPENED",Name="TaximapOpened",Payload={1={Name="system",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event TRADE_ACCEPT_UPDATE ===
@@ -33973,6 +34167,8 @@ SimpleEditBoxAPI: {Arguments={1={Default=0,Name="start",Nilable=false,Type="numb
 SimpleAnimAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Name="script",Nilable=false,Type="LuaFunctionReference"},3={Default="Extrinsic",Name="bindingType",Nilable=false,Type="ScriptBindingType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},Name="HookScript",RequiresAssignableScript=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleAnimGroupAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Name="script",Nilable=false,Type="LuaFunctionReference"},3={Default="Extrinsic",Name="bindingType",Nilable=false,Type="ScriptBindingType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},Name="HookScript",RequiresAssignableScript=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleScriptRegionAPI: {Arguments={1={Name="scriptTypeName",Nilable=false,Type="ScriptTypeName"},2={Name="script",Nilable=false,Type="LuaFunctionReference"},3={Default="Extrinsic",Name="bindingType",Nilable=false,Type="ScriptBindingType"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptBindings}},Name="HookScript",RequiresAssignableScript=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method Insert ===
+SimpleEditBoxAPI: {Arguments={1={Name="text",Nilable=false,Type="cstring"}},Name="Insert",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Text},Type="Function"}
 === method IsActive ===
 LuaDurationObjectAPI: {Arguments={1={Default="RealTime",Name="modifier",Nilable=false,Type="DurationTimeModifier"}},Documentation={1="Returns true while the duration is at or after its start time and before its end time."},Name="IsActive",Returns={1={Name="isActive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method IsEnabled ===

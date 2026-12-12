@@ -829,6 +829,8 @@ function runSnippet(frame, code, ...)
 	W.secureRun = was
 	return unpack(r)
 end
+-- the restricted environment's combat state
+function PlayerInCombat() return W.combat == true end
 -- a click on a SecureHandlerClickTemplate button: its _onclick snippet
 function secureClick(b, button)
 	runSnippet(b, "local self, button, down = ...\n" .. b.attrs._onclick, button or "LeftButton", false)

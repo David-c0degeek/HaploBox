@@ -1,7 +1,9 @@
 -- The secure layer: a window of ours with secure buttons over its rows; nothing moves or
 -- changes under them in combat.
 
-local layer, w, list, rows
+local layer, w, list, rows, key, keyPressed
+-- a key press: the restricted click, then the button's own PostClick
+local function press() secureClick(key) key.scripts.PostClick(key) end
 
 local function rect(f) return f:GetLeft(), f:GetTop(), f:GetWidth(), f:GetHeight() end
 local function over(b, row)
@@ -36,6 +38,8 @@ local function setup(onShow)
 		rows[i] = r
 	end
 	layer = HB.SecureLayer.New(w, "HaploBoxTestLayer")
+	keyPressed = 0
+	key = layer:KeyButton("HaploBoxTestLayerKey", function() keyPressed = keyPressed + 1 end)
 	for i = 1, 4 do layer:Set(rows[i], { type = "spell", spell = "Spell " .. i }, list) end
 	w:Show()
 end
@@ -123,8 +127,9 @@ test("secure layer: in combat it closes and opens only by its secure buttons, fr
 	HB.Unlock.PlaceWindow(w)   -- a profile change in combat
 	eq(w.placePending, true, "placing waits")
 	shift = 1
-	secureClick(layer.toggle)
-	eq(w:IsShown(), true, "the secure toggle opens it again")
+	press()
+	eq(w:IsShown(), true, "the key opens it again")
+	eq(keyPressed, 0, "the window's own key handling waits for the end of combat")
 	eq(w:GetLeft(), 100, "not moved")
 	eq(rows[1].point[5], 0, "its show refresh waits")
 	for i = 1, 3 do
@@ -139,6 +144,9 @@ test("secure layer: in combat it closes and opens only by its secure buttons, fr
 	eq(button(rows[3]):IsShown(), false, "the third is cut now")
 	eq(over(button(rows[2]), rows[2]), true, "the buttons followed the reflow")
 	eq(inEsc(), true, "Esc closes it again")
+	press()
+	eq(keyPressed, 1, "out of combat the key runs the window's own handling")
+	eq(w:IsShown(), true, "and not the restricted toggle")
 end)
 
 test("secure layer: the row's own scripts run from its button", function()

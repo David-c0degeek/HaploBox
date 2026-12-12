@@ -18,6 +18,7 @@ OwnWindows.lua
 OwnClock.lua
 OwnAddons.lua
 OwnCharacter.lua
+OwnSpellbook.lua
 Widgets.lua
 Unlock.lua
 SecureLayer.lua

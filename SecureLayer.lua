@@ -3,7 +3,7 @@
 -- the window itself stays insecure: it may change, move and refresh out of combat as any
 -- other. Each button lies over its row by screen position, never anchored to it.
 -- In combat nothing moves or changes: the window cannot be dragged, placed, shown or hidden
--- apart from its layer (whose close and toggle buttons are secure), and every set, clear
+-- apart from its layer (whose close button and key buttons are secure), and every set, clear
 -- and layout waits for the end of combat, so each button stays over the row it was set for.
 local HB = HaploBox
 
@@ -106,10 +106,12 @@ function Layer:Clear(region)
 	self.entries[region] = nil
 end
 
--- the rows moved (a layout or a scroll): the buttons follow at the next frame
+-- the rows moved (a layout or a scroll): the buttons follow at the next frame, or now
+-- while the layer is hidden (no frames run then), so a closed window stays ready
 function Layer:Dirty()
 	self.dirty = true
-	if self:Locked() then later(self) end
+	if self:Locked() then later(self)
+	elseif not self.frame:IsShown() then self:Sync() end
 end
 
 -- every button over its region now, or hidden while its region is not wholly visible
@@ -163,8 +165,23 @@ function Layer:Thaw()
 	self:Escape(true)
 end
 
--- The layer for window (an Unlock.Window); name names the layer, and name .. "Toggle" a
--- secure button that shows or hides it, in combat too (a key binding's click).
+-- A button for a key binding (an override binding click): in combat it shows or hides the
+-- layer (restricted code), out of combat it runs onClick, the window's own key handling.
+function Layer:KeyButton(name, onClick)
+	local b = CreateFrame("Button", name, UIParent, "SecureHandlerClickTemplate")  -- blizzard: secure-templates
+	b:RegisterForClicks("AnyDown")
+	SecureHandlerSetFrameRef(b, "layer", self.frame)
+	b:SetAttribute("_onclick", [[
+		if PlayerInCombat() then
+			local l = self:GetFrameRef("layer")
+			if l:IsShown() then l:Hide() else l:Show() end
+		end
+	]])
+	b:SetScript("PostClick", function() if not InCombatLockdown() then onClick() end end)
+	return b
+end
+
+-- The layer for window (an Unlock.Window); name names the layer.
 function L.New(window, name)
 	local frame = CreateFrame("Frame", name, UIParent, "SecureHandlerBaseTemplate")  -- blizzard: secure-templates
 	frame:SetAllPoints(UIParent)
@@ -189,12 +206,6 @@ function L.New(window, name)
 	close.region = window.close
 	self.entries[window.close] = { button = close }
 	self.close = close
-
-	local toggle = CreateFrame("Button", name .. "Toggle", UIParent, "SecureHandlerClickTemplate")  -- blizzard: secure-templates
-	toggle:RegisterForClicks("AnyDown")
-	SecureHandlerSetFrameRef(toggle, "layer", frame)
-	toggle:SetAttribute("_onclick", [[local l = self:GetFrameRef("layer") if l:IsShown() then l:Hide() else l:Show() end]])
-	self.toggle = toggle
 
 	frame:HookScript("OnShow", function() self:Sync() end)
 	window:HookScript("OnUpdate", function()

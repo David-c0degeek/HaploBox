@@ -62,6 +62,57 @@
     "ADDON_ACTION_BLOCKED"
    ]
   },
+  "own-spellbook": {
+   "why": "The spellbook, after Blizzard_PlayerSpells as Forever (game type camelot) loads it: PlayerSpellsFrame is a load-on-demand UI panel (PlayerSpellsFrame_LoadUI) whose tab system is off on Forever, so it shows its spellbook page or its talents page; IsFrameTabActive(PlayerSpellsUtil.FrameTabs.SpellBook) tells which, and SetTab changes it while shown. TOGGLESPELLBOOK and TOGGLEPETBOOK call PlayerSpellsUtil.ToggleSpellBookFrame (the pet's with PlayerSpellsUtil.SpellBookCategories.Pet, checked by SpellBookFrame:IsCategoryActive) (Bindings_Camelot.xml); OpenToSpellBookTab opens the spellbook page. Its tabs are the Camelot book's: each skill line from C_SpellBook.GetNumSpellBookSkillLines / GetSpellBookSkillLineInfo (itemIndexOffset, numSpellBookItems, shouldHide), then the pet's when C_SpellBook.HasPetSpells() and PetHasSpellbook(), with GetPetIcon. Items from C_SpellBook.GetSpellBookItemInfo (Enum.SpellBookItemType, Enum.SpellBookSpellBank), shown under Blizzard_SpellBookFrame's filters on the same CVars (spellBookHidePassives with IsSpellBookItemPassive, ShowAllSpellRanks with IsSpellBookItemLowRank, spellBookHideFlyouts with IsSpellBookItemLooseFlyoutMember; a search ignores the first two); as Blizzard_SpellBookItem: GetSpellBookItemTexture, SPELL_PASSIVE for a passive without subtext, GetSpellBookItemLevelLearned with SPELLBOOK_AVAILABLE_AT or SPELLBOOK_TRAINABLE, GetSpellBookItemCooldownDuration, GetSpellBookItemAutoCast, GameTooltip:SetSpellBookItem, PickupSpellBookItem on drag and PICKUPACTION, CHATLINK through GetSpellBookItemTradeSkillLink or GetSpellBookItemLink into ChatFrameUtil.InsertLink, or Name(SubName) into a focused MacroFrameText; search over GetSpellBookItemDescription too. C_SpellBook.CastSpellBookItem is not callable by add-ons, so clicks go through SecureActionButtonTemplate attributes: type spell with the spellID, type2 macro /petautocasttoggle for a pet spell, type flyout with the flyout ID (SecureTemplates.lua), checkselfcast.",
+   "symbols": [
+    "PlayerSpellsFrame",
+    "PlayerSpellsFrame_LoadUI",
+    "PlayerSpellsUtil.ToggleSpellBookFrame",
+    "PlayerSpellsUtil.OpenToSpellBookTab",
+    "PlayerSpellsUtil.FrameTabs",
+    "PlayerSpellsUtil.SpellBookCategories",
+    "PlayerSpellsFrameMixin.SetTab",
+    "C_SpellBook.GetNumSpellBookSkillLines",
+    "C_SpellBook.GetSpellBookSkillLineInfo",
+    "C_SpellBook.HasPetSpells",
+    "C_SpellBook.GetSpellBookItemInfo",
+    "C_SpellBook.GetSpellBookItemTexture",
+    "C_SpellBook.IsSpellBookItemPassive",
+    "C_SpellBook.IsSpellBookItemLowRank",
+    "C_SpellBook.IsSpellBookItemLooseFlyoutMember",
+    "C_SpellBook.GetSpellBookItemDescription",
+    "C_SpellBook.GetSpellBookItemLevelLearned",
+    "C_SpellBook.GetSpellBookItemCooldownDuration",
+    "C_SpellBook.GetSpellBookItemAutoCast",
+    "C_SpellBook.GetSpellBookItemLink",
+    "C_SpellBook.GetSpellBookItemTradeSkillLink",
+    "C_SpellBook.PickupSpellBookItem",
+    "Enum.SpellBookItemType",
+    "Enum.SpellBookSpellBank",
+    "ChatFrameUtil.InsertLink",
+    "CooldownFrameTemplate"
+   ],
+   "unchecked": [
+    "PetHasSpellbook",
+    "GetPetIcon",
+    "TOGGLESPELLBOOK",
+    "TOGGLEPETBOOK",
+    "PET",
+    "SEARCH",
+    "PAGE_NUMBER",
+    "SPELLBOOK_FILTER_PASSIVES",
+    "SHOW_ALL_SPELL_RANKS",
+    "SPELLBOOK_USE_FLYOUTS",
+    "SPELL_PASSIVE",
+    "SPELLBOOK_AVAILABLE_AT",
+    "SPELLBOOK_TRAINABLE",
+    "spellBookHidePassives",
+    "ShowAllSpellRanks",
+    "spellBookHideFlyouts",
+    "MacroFrameText",
+    "C_CVar.SetCVar"
+   ]
+  },
   "own-character": {
    "why": "The character window, after Blizzard_UIPanels_Game Camelot (Forever's game type): CharacterFrame is a UI panel opened by ToggleCharacter(page, onlyShow), which keeps the page in CharacterFrame.activeSubframe (one of CHARACTERFRAME_SUBFRAMES: PaperDollFrame, ReputationFrame, ...) and switches it with CharacterFrameMixin:ShowSubFrame; its first guard is the CharacterPanelDisabled game rule. The TOGGLECHARACTER2 binding command opens the reputation page (Bindings_Camelot.xml). The reputation tab reads and changes everything through C_Reputation as the game's ReputationFrame (Camelot) does: the faction list with headers (isHeader, isChild, isCollapsed, isHeaderWithRep), folded with ExpandFactionHeader and CollapseFactionHeader, the selected faction, at war (canToggleAtWar, ToggleFactionAtWar), inactive (canSetInactive, IsFactionActive, SetFactionActive), the watched faction (SetWatchedFactionByIndex), account-wide and paragon; the bar values as its three initialisers: standard (FACTION_BAR_COLORS by reaction, MAX_REPUTATION_REACTION, FACTION_STANDING_LABEL<n> through GetText with UnitSex), friendship (C_GossipInfo.GetFriendshipReputation; always colour 5) and renown (C_MajorFactions, BLUE_FONT_COLOR, RENOWN_LEVEL_LABEL). The row tooltips are the game's: a friendship's ranks and text (ReputationEntryMixin:ShowFriendshipReputationTooltip) and a paragon faction's rewards on EmbeddedItemTooltip through ReputationUtil.AddParagonRewardsToTooltip (ReputationParagonWatchBar_OnEnter); a sub-header with its own standing is chosen by its row and folded by its own button, as the game's. The game's View renown button is not built: its journeys page (EncounterJournal) is not in Forever's UI source. The skills tab follows the Camelot SkillsFrame: the C_SkillInfo skill lines with parentSkillLineID 0, the class skills category (7) hidden, headers folded with ExpandSkillHeader and CollapseSkillHeader, the first shown line chosen, rank bars with the modifier (defense's from UnitDefenseSkill), and for a weapon skill line (its WEAPON_SKILL_LINES table copied) the same-level and raid-boss hit and crit (5 ranks a level, 0.04% a point, boss level 63) and the melee glancing blow from GetGlancingBlowChance and GetGlancingBlowPenalty, worded by its WEAPON_SKILL_DETAIL_* strings; SKILL_LINES_CHANGED refreshes it. The currency tab follows Camelot Blizzard_TokenUI (not load-on-demand: TokenFrame exists at login): the C_CurrencyInfo list by currencyListDepth with isHeaderExpanded, folded with ExpandCurrencyList and the selection dropped when folded away; a chat link click through HandleModifiedItemClick and GetCurrencyListLink, a TOKENWATCHTOGGLE click and the pane's backpack box through TokenFrameMixin:SetTokenWatched's rule (BackpackTokenFrame, made by Mainline ContainerFrame.lua with CreateFrame once Blizzard_TokenUI loads: GetMaxTokensWatched, GetNumWatchedTokens, TOO_MANY_WATCHED_TOKENS, SetCurrencyBackpack, BackpackTokenFrame:Update); the pane's caps, transfer loss and account-wide lines, Unused (SetCurrencyUnused, then the same currency by name), and the transfer button as CurrencyTransferToggleButtonMixin:UpdateEnabledState, whose click asks the game's own CurrencyTransferMenu (TriggerEvent CurrencyTransferRequested); ours closes that menu with HideUIPanel only while it is the one ours opened, as TokenFrameMixin:OnHide and Update close it. Its key TOGGLECURRENCY runs CharacterFrame:ToggleTokenFrame, which opens nothing while the list is empty. The PvP tab follows Camelot PVPRankFrame.lua: the PvP rank is the renown faction 2800 (its PVP_RANK_POINTS_FACTION_ID) read with C_MajorFactions.GetMajorFactionProgressionInfo; the rank title from PVP_RANK_<Enum.PvPRanks.Rank_1 + rank - 1>_<1 Alliance, 0 Horde> through GetText with UnitSex; the season from GetCurrentArenaSeason and its end from C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd worded by a SecondsFormatterMixin set up as the game's and repainted by a one-second C_Timer.NewTicker while the page shows; the pane's season total, progress, weekly cap increase and next reward from GetTotalReputationForRenownLevel and GetRenownRewardsForLevel; TOGGLECHARACTER4 opens it. The statistics tab follows Blizzard_Statistics' Camelot StatisticsFrame.lua (not load-on-demand): GetStatisticsCategoryList ordered by key, nested by GetCategoryInfo's parent (-1 at the root), each category's GetStatistic rows named by GetAchievementInfo, a value shown only when over 0; CRITERIA_UPDATE refreshes it. The title uses UnitPVPName as the game's.",
    "symbols": [
