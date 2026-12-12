@@ -11,10 +11,6 @@ local S = HB.Style
 local W, H, ROW = 600, 500, 22
 local LIST_W = 340
 
--- our tab -> the game's page (CHARACTERFRAME_SUBFRAMES)
--- blizzard: own-character
-local FRAMES = { character = "PaperDollFrame", reputation = "ReputationFrame" }
-local OURS = { ReputationFrame = "reputation" }   -- the game's pages that are ours
 local win
 
 -- ---------------------------------------------------------------- reputation
@@ -31,11 +27,12 @@ local function factions()
 	return out
 end
 
--- the game's list as a tree: top headers, their sub-headers, the factions under each
-local function nodes()
+-- a game list as a tree (the factions, the skills): top headers, their sub-headers, the lines
+-- under each; key names the line's index field
+local function nodes(items, key)
 	local top, head, sub = {}, nil, nil
-	for _, d in ipairs(factions()) do
-		local node = { key = d.factionIndex, data = d, children = {} }
+	for _, d in ipairs(items) do
+		local node = { key = d[key], data = d, children = {} }
 		if d.isHeader and not d.isChild then
 			top[#top + 1] = node
 			head, sub = node, nil
@@ -85,13 +82,18 @@ local function standing(d)
 	return hi - lo, v - lo, FACTION_BAR_COLORS[d.reaction], GetText("FACTION_STANDING_LABEL" .. d.reaction, UnitSex("player")), not top
 end
 
-local function paintBar(bar, d)
-	local hi, v, c, text, counts = standing(d)
+-- a bar with its text; progress (if any) shows instead while the mouse is over it
+local function paint(bar, hi, v, c, text, progress)
 	bar:SetMinMaxValues(0, math.max(hi, 1))
 	bar:SetValue(v)
 	if c then bar:SetStatusBarColor(c.r, c.g, c.b) end
-	bar.standing, bar.progress = text, counts and ("%s / %s"):format(BreakUpLargeNumbers(v), BreakUpLargeNumbers(hi)) or nil
-	bar.text:SetText(bar.hot and bar.progress or text)
+	bar.standing, bar.progress = text, progress
+	bar.text:SetText(bar.hot and progress or text)
+end
+
+local function paintBar(bar, d)
+	local hi, v, c, text, counts = standing(d)
+	paint(bar, hi, v, c, text, counts and ("%s / %s"):format(BreakUpLargeNumbers(v), BreakUpLargeNumbers(hi)) or nil)
 end
 
 -- blizzard: own-character
@@ -103,19 +105,19 @@ end
 
 local refresh
 
-local function fillRow(row, node)
-	local d = node.data
-	local header = d.isHeader
-	row.fold:SetShown(header)
+-- the parts every list row shares: its fold mark, name and colour (a top header in the accent)
+local function fillTreeRow(row, d)
+	row.fold:SetShown(d.isHeader)
 	row.toggle:SetText(d.isCollapsed and "+" or "-")
 	row.name:SetText(d.name or "")
-	if header and not d.isChild then
-		row.name:SetTextColor(S.Color("accent"))
-	elseif d.atWarWith then
-		row.name:SetTextColor(1, 0.25, 0.25)
-	else
-		row.name:SetTextColor(1, 1, 1)
-	end
+	if d.isHeader and not d.isChild then row.name:SetTextColor(S.Color("accent")) else row.name:SetTextColor(1, 1, 1) end
+end
+
+local function fillFaction(row, node)
+	local d = node.data
+	local header = d.isHeader
+	fillTreeRow(row, d)
+	if d.atWarWith and not header then row.name:SetTextColor(1, 0.25, 0.25) end
 	local withBar = not header or d.isHeaderWithRep
 	row.bar:SetShown(withBar)
 	if withBar then paintBar(row.bar, d) end
@@ -148,11 +150,7 @@ local function friendshipTooltip(row, d)
 end
 
 -- blizzard: own-character
-local function rowTooltip(row)
-	local d = row.node and row.node.data
-	if not d then return end
-	row.bar.hot = true
-	if row.bar:IsShown() then row.bar.text:SetText(row.bar.progress or row.bar.standing) end
+local function factionTooltip(row, d)
 	if d.isHeader and not d.isHeaderWithRep then return end
 	if friendshipTooltip(row, d) then return end
 	if paragon(d) then   -- the rewards, as the game's paragon tooltip
@@ -169,11 +167,9 @@ local function rowTooltip(row)
 	end
 end
 
-local function fold(d)
-	if d.isCollapsed then C_Reputation.ExpandFactionHeader(d.factionIndex) else C_Reputation.CollapseFactionHeader(d.factionIndex) end
-end
-
-local function makeRow(row)
+-- a list row: k.fold(data) folds a header (its own button), k.click(data) on the row,
+-- k.enter(row, data) its tooltip
+local function treeRow(row, k)
 	row.selected = row:CreateTexture(nil, "BACKGROUND")
 	row.selected:SetAllPoints()
 	row.selected:SetColorTexture(1, 1, 1, 0.08)
@@ -184,7 +180,7 @@ local function makeRow(row)
 	row.toggle = S.Text(row.fold, 14)
 	row.toggle:SetPoint("CENTER")
 	row.fold:SetScript("OnClick", function()
-		fold(row.node.data)
+		k.fold(row.node.data)
 		refresh()
 	end)
 	row.name = S.Text(row, 12)
@@ -198,20 +194,32 @@ local function makeRow(row)
 	row.bar.text:SetPoint("CENTER")
 	row.mark = S.Text(row, 10)
 	row.mark:SetPoint("RIGHT", row.bar, "LEFT", -4, 0)
-	row:SetScript("OnEnter", rowTooltip)
+	row:SetScript("OnEnter", function(self)
+		self.bar.hot = true
+		if self.bar:IsShown() then self.bar.text:SetText(self.bar.progress or self.bar.standing) end
+		if k.enter then k.enter(self, self.node.data) end
+	end)
 	row:SetScript("OnLeave", function(self)
 		self.bar.hot = false
 		if self.bar:IsShown() then self.bar.text:SetText(self.bar.standing) end
 		GameTooltip:Hide()
 		EmbeddedItemTooltip_Hide(EmbeddedItemTooltip)
 	end)
-	-- blizzard: own-character
 	row:SetScript("OnClick", function(self)
-		local d = self.node.data
-		if d.isHeader and not d.isHeaderWithRep then fold(d) else C_Reputation.SetSelectedFaction(d.factionIndex) end
+		k.click(self.node.data)
 		refresh()
 	end)
 end
+
+-- blizzard: own-character
+local function foldFaction(d)
+	if d.isCollapsed then C_Reputation.ExpandFactionHeader(d.factionIndex) else C_Reputation.CollapseFactionHeader(d.factionIndex) end
+end
+
+-- a sub-header with its own standing is chosen by its row and folded by its button
+local FACTION_ROW = { fold = foldFaction, enter = factionTooltip, click = function(d)
+	if d.isHeader and not d.isHeaderWithRep then foldFaction(d) else C_Reputation.SetSelectedFaction(d.factionIndex) end   -- blizzard: own-character
+end }
 
 local function check(parent, label, y, click)
 	local t = HB.UI.Toggle(parent)
@@ -223,9 +231,10 @@ local function check(parent, label, y, click)
 	return t
 end
 
--- blizzard: own-character
-local function buildReputation(page)
-	page.list = HB.UI.TreeList(page, { rowHeight = ROW, make = makeRow, fill = fillRow })
+-- a page: its tree list on the left (rows of kind k, filled by fill) and the chosen line's pane
+-- (title, bar, text) on the right
+local function listPage(page, k, fill)
+	page.list = HB.UI.TreeList(page, { rowHeight = ROW, make = function(row) treeRow(row, k) end, fill = fill })
 	page.list:SetPoint("TOPLEFT", 0, 0)
 	page.list:SetPoint("BOTTOMLEFT", 0, 0)
 	page.list:SetWidth(LIST_W)
@@ -248,6 +257,12 @@ local function buildReputation(page)
 	pane.text:SetPoint("RIGHT", -8, 0)
 	pane.text:SetJustifyH("LEFT")
 	pane.text:SetWordWrap(true)
+	return pane
+end
+
+-- blizzard: own-character
+local function buildReputation(page)
+	local pane = listPage(page, FACTION_ROW, fillFaction)
 	pane.atWar = check(pane, "At war", -200, function()
 		C_Reputation.ToggleFactionAtWar(C_Reputation.GetSelectedFaction())
 		refresh()
@@ -298,11 +313,138 @@ local function refreshPane(pane)
 	for _, t in ipairs({ pane.atWar, pane.inactive, pane.watch }) do t:Paint() end
 end
 
--- ---------------------------------------------------------------- the window
-local TABS = {
-	{ key = "character", label = "Character" },   -- the gear: the game's window for now
-	{ key = "reputation", label = "Reputation", build = buildReputation },
+-- ---------------------------------------------------------------- skills
+-- after the game's Camelot SkillsFrame: the skill lines (class skills hidden), their rank bars,
+-- and the chosen line's pane with, for a weapon skill, the hit and crit against the same level
+-- and a raid boss
+local SKILL_RANKS_PER_LEVEL, BOSS_LEVEL, DEFENSE = 5, 63, 95
+local HIDDEN_CATEGORY = 7   -- class skills
+local WEAPONS = {   -- weapon skill line -> ranged
+	[43] = false, [44] = false, [45] = true, [46] = true, [54] = false, [55] = false, [136] = false,
+	[160] = false, [172] = false, [173] = false, [176] = true, [226] = true, [228] = true, [229] = false,
+	[162] = false, [3014] = false,
 }
+
+-- blizzard: own-character
+local function skills()
+	local out = {}
+	for i = 1, C_SkillInfo.GetNumSkillLines() do
+		local s = C_SkillInfo.GetSkillLineInfo(i)
+		local shown = s and s.parentSkillLineID == 0
+			and not (s.isHeader and s.skillID == HIDDEN_CATEGORY) and not (not s.isHeader and s.skillLineCategoryID == HIDDEN_CATEGORY)
+		if shown then
+			s.skillIndex = i
+			if s.skillID == DEFENSE then s.modifier = select(2, UnitDefenseSkill("player")) end
+			out[#out + 1] = s
+		end
+	end
+	return out
+end
+
+-- blizzard: own-character
+local function selectFirstSkill()
+	local i = C_SkillInfo.GetSelectedSkill()
+	local s = i and i > 0 and C_SkillInfo.GetSkillLineInfo(i)
+	if s and not s.isHeader then return end
+	for _, line in ipairs(skills()) do
+		if not line.isHeader then C_SkillInfo.SetSelectedSkill(line.skillIndex) return end
+	end
+end
+
+local function paintSkill(bar, s)
+	local text = s.modifier == 0 and ("%d / %d"):format(s.rank, s.maxRank)
+		or ("%d |cff19ff19(+%d)|r / %d"):format(s.rank, s.modifier, s.maxRank)
+	paint(bar, s.maxRank, s.rank, BLUE_FONT_COLOR, text)
+end
+
+local function fillSkill(row, node)
+	local s = node.data
+	fillTreeRow(row, s)
+	local withBar = not s.isHeader or s.isChild   -- a sub-header shows its bar, as the game's
+	row.bar:SetShown(withBar)
+	if withBar then paintSkill(row.bar, s) end
+	row.mark:SetText("")
+	row.selected:SetShown(s.skillIndex == C_SkillInfo.GetSelectedSkill())   -- blizzard: own-character
+end
+
+-- blizzard: own-character
+local function foldSkill(s)
+	if s.isCollapsed then C_SkillInfo.ExpandSkillHeader(s.skillIndex) else C_SkillInfo.CollapseSkillHeader(s.skillIndex) end
+end
+
+-- headers fold by their row; a line is chosen
+local SKILL_ROW = { fold = foldSkill, click = function(s)
+	if s.isHeader then foldSkill(s) else C_SkillInfo.SetSelectedSkill(s.skillIndex) end   -- blizzard: own-character
+end }
+
+local function signed(v)
+	if v == 0 then v = 0 end   -- no "-0.00%"
+	return (v > 0 and "+" or "") .. ("%.2f%%"):format(v)
+end
+
+-- the game's weapon skill lines: 0.04% per point against the defense expected at a level
+-- blizzard: own-character
+local function weaponLines(s)
+	local ranged = WEAPONS[s.skillID]
+	if ranged == nil then return nil end
+	local skill = s.rank + s.modifier
+	local function chance(offset) return signed(((UnitLevel("player") + offset) * SKILL_RANKS_PER_LEVEL - skill) * -0.04) end
+	local same = chance(0)
+	local boss = chance(BOSS_LEVEL - UnitLevel("player"))
+	local lines = { WEAPON_SKILL_DETAIL_SAME_LEVEL_HEADER,
+		(ranged and WEAPON_SKILL_DETAIL_SAME_LEVEL_RANGED or WEAPON_SKILL_DETAIL_SAME_LEVEL):format(same, same), "",
+		WEAPON_SKILL_DETAIL_BOSS_HEADER }
+	if ranged then
+		lines[#lines + 1] = WEAPON_SKILL_DETAIL_BOSS_RANGED:format(boss, boss)
+	else
+		local defense = BOSS_LEVEL * SKILL_RANKS_PER_LEVEL
+		lines[#lines + 1] = WEAPON_SKILL_DETAIL_BOSS:format(boss, boss, ("%.0f%%"):format(GetGlancingBlowChance(skill, defense) * 100),
+			("%.0f%%"):format(GetGlancingBlowPenalty(skill, defense) * 100))
+	end
+	return table.concat(lines, "\n")
+end
+
+local function buildSkills(page) listPage(page, SKILL_ROW, fillSkill) end
+
+-- blizzard: own-character
+local function refreshSkillPane(p)
+	local i = C_SkillInfo.GetSelectedSkill()
+	local s = i and i > 0 and C_SkillInfo.GetSkillLineInfo(i)
+	if not s or s.isHeader then
+		p.title:SetText(SKILL_DETAIL_SELECT_PROMPT)
+		p.bar:Hide()
+		p.text:SetText("")
+		return
+	end
+	if s.skillID == DEFENSE then s.modifier = select(2, UnitDefenseSkill("player")) end
+	p.bar:Show()
+	paintSkill(p.bar, s)
+	p.title:SetText(s.name)
+	local weapon = weaponLines(s)
+	p.text:SetText((s.description or "") .. (weapon and ("\n\n" .. weapon) or ""))
+end
+
+-- ---------------------------------------------------------------- the window
+-- our tabs: the game's page each stands for, the switch that makes it ours (none: the game's)
+-- blizzard: own-character
+local TABS = {
+	{ key = "character", label = "Character", frame = "PaperDollFrame" },   -- the gear: the game's for now
+	{ key = "reputation", label = "Reputation", frame = "ReputationFrame", setting = "owReputation", build = buildReputation,
+		first = selectFirst, fill = function(page)
+			page.list:SetNodes(nodes(factions(), "factionIndex"))
+			refreshPane(page.pane)
+		end },
+	{ key = "skills", label = "Skills", frame = "SkillsFrame", setting = "owSkills", build = buildSkills,
+		first = selectFirstSkill, fill = function(page)
+			page.list:SetNodes(nodes(skills(), "skillIndex"))
+			refreshSkillPane(page.pane)
+		end },
+}
+local byKey, byFrame = {}, {}
+for _, t in ipairs(TABS) do byKey[t.key], byFrame[t.frame] = t, t end
+
+local function tabOn(key) local t = byKey[key] return t ~= nil and t.setting ~= nil and HB.db[t.setting] == true end
+local function firstOn() for _, t in ipairs(TABS) do if tabOn(t.key) then return t.key end end end
 
 local function showTab(w, key)
 	w.tab = key
@@ -310,6 +452,8 @@ local function showTab(w, key)
 		if t.page then t.page:SetShown(t.key == key) end
 		w.tabs[t.key]:SetSelected(t.key == key)
 	end
+	byKey[key].first()
+	refresh()   -- a shown window switched to this tab (a key, the game's tab) fills it now
 end
 
 refresh = function()
@@ -317,11 +461,8 @@ refresh = function()
 	-- blizzard: own-character
 	win.name:SetText(("%s  -  level %d %s"):format(UnitPVPName("player") or UnitName("player"), UnitLevel("player"), UnitClass("player")))
 	HB.Kit.PaintPortrait(win.portrait, "player")
-	if win.tab == "reputation" then
-		local page = TABS[2].page
-		page.list:SetNodes(nodes())
-		refreshPane(page.pane)
-	end
+	local t = byKey[win.tab]
+	if t and t.fill then t.fill(t.page) end
 end
 
 local function build(w)
@@ -343,12 +484,11 @@ local function build(w)
 		x = x + 104
 		b.SetSelected = function(self, on) self.label:SetTextColor(S.Color(on and "accent" or "text")) end
 		b:SetScript("OnClick", function()
-			if t.build then
+			if tabOn(t.key) then
 				showTab(w, t.key)
-				refresh()
-			else   -- not ours yet: the game's window on that page
+			else   -- not ours (yet, or switched off): the game's window on that page
 				w:Hide()
-				ToggleCharacter(FRAMES[t.key])
+				ToggleCharacter(t.frame)   -- blizzard: own-character
 			end
 		end)
 		w.tabs[t.key] = b
@@ -360,34 +500,36 @@ local function build(w)
 			w.tabPages[t.key] = t.page
 		end
 	end
-	showTab(w, "reputation")
+	showTab(w, firstOn())
 end
 
 -- blizzard: own-character
 local function start(part)
-	for _, e in ipairs({ "UPDATE_FACTION", "QUEST_LOG_UPDATE", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "MAJOR_FACTION_UNLOCKED" }) do
+	for _, e in ipairs({ "UPDATE_FACTION", "QUEST_LOG_UPDATE", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "MAJOR_FACTION_UNLOCKED",
+		"SKILL_LINES_CHANGED" }) do
 		part:RegisterEvent(e, refresh)
 	end
 end
 
 -- blizzard: own-character
 HB.OwnWindows.Register({
-	id = "character", kind = "panel", setting = "owReputation", frame = "CharacterFrame",
+	id = "character", kind = "panel", settings = { "owReputation", "owSkills" }, frame = "CharacterFrame",
 	title = "Character", name = "Character", posKey = "owCharacterPos", size = { W, H },
 	loaded = function() return CharacterFrame ~= nil end,
 	load = function() return CharacterFrame ~= nil end,
-	open = function() ToggleCharacter(FRAMES[win and win.tab or "character"]) end,
+	open = function() ToggleCharacter(byKey[win and win.tab or "character"].frame) end,
 	switches = "ShowSubFrame",
-	passes = function(f) return OURS[f.activeSubframe] == nil end,
-	redirected = function(f, w) showTab(w, OURS[f.activeSubframe]) end,
+	passes = function(f) local t = byFrame[f.activeSubframe] return not (t and tabOn(t.key)) end,
+	redirected = function(f, w) showTab(w, byFrame[f.activeSubframe].key) end,
 	bindings = { TOGGLECHARACTER2 = "reputation" },
 	blocked = function() return C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterPanelDisabled) end,
-	openTab = function(tab) ToggleCharacter(FRAMES[tab]) end,
+	openTab = function(tab) ToggleCharacter(byKey[tab].frame) end,
 	tabOf = function(w) return w.tab end,
+	tabOn = tabOn,
 	select = function(w, tab) showTab(w, tab) end,
 	start = start, build = build,
-	refresh = function()
-		selectFirst()
+	refresh = function(w)
+		byKey[w.tab].first()
 		refresh()
 	end,
 })

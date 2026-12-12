@@ -3773,6 +3773,18 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="ToggleFactionAtWar",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_RestrictedActions.GetAddOnRestrictionState ===
 {Arguments={1={Name="type",Nilable=false,Type="AddOnRestrictionType"}},Documentation={1="Returns the current state of an addon restriction type."},Name="GetAddOnRestrictionState",Returns={1={Name="state",Nilable=false,Type="AddOnRestrictionState"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SkillInfo.CollapseSkillHeader ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="CollapseSkillHeader",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SkillInfo.ExpandSkillHeader ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="ExpandSkillHeader",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SkillInfo.GetNumSkillLines ===
+{Name="GetNumSkillLines",Returns={1={Name="numSkillLines",Nilable=false,Type="number"}},Type="Function"}
+=== C_SkillInfo.GetSelectedSkill ===
+{Name="GetSelectedSkill",Returns={1={Name="index",Nilable=false,Type="luaIndex"}},Type="Function"}
+=== C_SkillInfo.GetSkillLineInfo ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetSkillLineInfo",Returns={1={Name="skillLineAttributes",Nilable=true,Type="SkillLineAttributes"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SkillInfo.SetSelectedSkill ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="SetSelectedSkill",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Spell.GetSpellDescription ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nil if spell is not found"},MayReturnNothing=true,Name="GetSpellDescription",Returns={1={Documentation={1="May be empty if spell's data isn't loaded yet; Listen for SPELL_TEXT_UPDATE event, or use SpellMixin to load asynchronously"},Name="description",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellLink ===
@@ -10428,6 +10440,10 @@ end
 {Name="GetCursorPosition",Returns={1={Name="posX",Nilable=false,Type="number"},2={Name="posY",Nilable=false,Type="number"}},Type="Function"}
 === GetFramerate ===
 {Name="GetFramerate",Returns={1={Name="framerate",Nilable=false,Type="number"}},Type="Function"}
+=== GetGlancingBlowChance ===
+{Arguments={1={Name="playerWeaponSkill",Nilable=true,Type="number"},2={Name="targetDefenseSkill",Nilable=false,Type="number"}},Documentation={1="If no playerWeaponSkill value is provided, uses the skill value for the player's main hand weapon/shapeshift form."},Name="GetGlancingBlowChance",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitStatsRestricted=true,Type="Function"}
+=== GetGlancingBlowPenalty ===
+{Arguments={1={Name="playerWeaponSkill",Nilable=true,Type="number"},2={Name="targetDefenseSkill",Nilable=false,Type="number"}},Documentation={1="If no playerWeaponSkill value is provided, uses the skill value for the player's main hand weapon/shapeshift form."},Name="GetGlancingBlowPenalty",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitStatsRestricted=true,Type="Function"}
 === GetInstanceInfo ===
 {Name="GetInstanceInfo",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="lfgDungeonID",Nilable=true,Type="number"},11={Default=false,Name="hasWorldTier",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"},3={Name="difficultyID",Nilable=false,Type="number"},4={Name="difficultyName",Nilable=false,Type="cstring"},5={Name="maxPlayers",Nilable=false,Type="number"},6={Name="dynamicDifficulty",Nilable=false,Type="number"},7={Name="isDynamic",Nilable=true,Type="bool"},8={Name="instanceID",Nilable=false,Type="number"},9={Name="instanceGroupSize",Nilable=false,Type="number"}},Type="Function"}
 === GetInventorySlotInfo ===
@@ -25691,9 +25707,6 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
-=== ReputationUtil ===
--- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua
-ReputationUtil = {}
 === ReputationUtil.AddParagonRewardsToTooltip ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua
 function ReputationUtil.AddParagonRewardsToTooltip(tooltip, factionID)
@@ -28029,6 +28042,78 @@ function SidePanelTabButtonMixin:SetChecked(checked)
 	end
 	self:UpdateIconInterior();
 end
+=== SkillsFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/SkillsFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SkillsFrame" setAllPoints="true" enableMouse="true" parent="CharacterFrame" useParentLevel="true" mixin="SkillsFrameMixin" hidden="true" id="5">
+		<ns0:Frames>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="CharacterFrameLeftPaneHost" x="10" y="-40" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="CharacterFrameLeftPaneHost" x="-25" y="15" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame frameLevel="6">
+						<ns0:Size x="1" y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture atlas="UI-Character-Info-ScrollLine-Long" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					<ns0:Frame frameLevel="6">
+						<ns0:Size x="1" y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture atlas="UI-Character-Info-ScrollLine-Long" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="5" y="-2" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="5" y="4" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+
+			<ns0:Frame parentKey="SkillDetailFrame" inherits="CharacterFrameSidePaneTemplate, CallbackRegistrantTemplate" enableMouse="true" mixin="SkillDetailFrameMixin">
+				<ns0:Frames>
+					<ns0:StatusBar parentKey="RankBar" inherits="SkillsBarTemplate">
+						<ns0:Size x="180" y="29" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativeKey="$parent.Divider" relativePoint="BOTTOM" y="-6" />
+						</ns0:Anchors>
+					</ns0:StatusBar>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === SmallActionButtonTemplate ===
 -- Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml
 <ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SmallActionButtonTemplate" inherits="ActionButtonTemplate" mixin="SmallActionButtonMixin" virtual="true">
@@ -32098,6 +32183,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},MayReturnNothing=true,Name="UnitClass",Returns={1={ConditionalSecret=true,Name="className",Nilable=false,Type="cstring"},2={Name="classFilename",Nilable=false,Type="cstring"},3={Name="classID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitClassification ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitClassification",Returns={1={Name="result",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== UnitDefenseSkill ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitDefenseSkill",Returns={1={Name="base",Nilable=false,Type="number"},2={Name="modifier",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitStatsRestricted=true,Type="Function"}
 === UnitDetailedThreatSituation ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="mobGUID",Nilable=false,Type="UnitToken"}},MayReturnNothing=true,Name="UnitDetailedThreatSituation",Returns={1={Name="isTanking",Nilable=false,Type="bool"},2={Name="status",Nilable=false,Type="number"},3={Name="scaledPercentage",Nilable=false,Type="number"},4={Name="rawPercentage",Nilable=false,Type="number"},5={Name="rawThreat",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitThreatValuesRestricted=true,Type="Function"}
 === UnitExists ===
@@ -33205,6 +33292,8 @@ end
 {LiteralName="QUEST_WATCH_LIST_CHANGED",Name="QuestWatchListChanged",Payload={1={Name="questID",Nilable=true,Type="number"},2={Name="added",Nilable=true,Type="bool"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event RAID_TARGET_UPDATE ===
 {LiteralName="RAID_TARGET_UPDATE",Name="RaidTargetUpdate",SynchronousEvent=true,Type="Event"}
+=== event SKILL_LINES_CHANGED ===
+{LiteralName="SKILL_LINES_CHANGED",Name="SkillLinesChanged",SynchronousEvent=true,Type="Event"}
 === event SPELLS_CHANGED ===
 {LiteralName="SPELLS_CHANGED",Name="SpellsChanged",Type="Event",UniqueEvent=true}
 === event TAXIMAP_OPENED ===

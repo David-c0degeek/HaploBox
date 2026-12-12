@@ -63,7 +63,7 @@
    ]
   },
   "own-character": {
-   "why": "The character window, after Blizzard_UIPanels_Game Camelot (Forever's game type): CharacterFrame is a UI panel opened by ToggleCharacter(page, onlyShow), which keeps the page in CharacterFrame.activeSubframe (one of CHARACTERFRAME_SUBFRAMES: PaperDollFrame, ReputationFrame, ...) and switches it with CharacterFrameMixin:ShowSubFrame; its first guard is the CharacterPanelDisabled game rule. The TOGGLECHARACTER2 binding command opens the reputation page (Bindings_Camelot.xml). The reputation tab reads and changes everything through C_Reputation as the game's ReputationFrame (Camelot) does: the faction list with headers (isHeader, isChild, isCollapsed, isHeaderWithRep), folded with ExpandFactionHeader and CollapseFactionHeader, the selected faction, at war (canToggleAtWar, ToggleFactionAtWar), inactive (canSetInactive, IsFactionActive, SetFactionActive), the watched faction (SetWatchedFactionByIndex), account-wide and paragon; the bar values as its three initialisers: standard (FACTION_BAR_COLORS by reaction, MAX_REPUTATION_REACTION, FACTION_STANDING_LABEL<n> through GetText with UnitSex), friendship (C_GossipInfo.GetFriendshipReputation; always colour 5) and renown (C_MajorFactions, BLUE_FONT_COLOR, RENOWN_LEVEL_LABEL). The row tooltips are the game's: a friendship's ranks and text (ReputationEntryMixin:ShowFriendshipReputationTooltip) and a paragon faction's rewards on EmbeddedItemTooltip through ReputationUtil.AddParagonRewardsToTooltip (ReputationParagonWatchBar_OnEnter); a sub-header with its own standing is chosen by its row and folded by its own button, as the game's. The game's View renown button is not built: its journeys page (EncounterJournal) is not in Forever's UI source. The title uses UnitPVPName as the game's.",
+   "why": "The character window, after Blizzard_UIPanels_Game Camelot (Forever's game type): CharacterFrame is a UI panel opened by ToggleCharacter(page, onlyShow), which keeps the page in CharacterFrame.activeSubframe (one of CHARACTERFRAME_SUBFRAMES: PaperDollFrame, ReputationFrame, ...) and switches it with CharacterFrameMixin:ShowSubFrame; its first guard is the CharacterPanelDisabled game rule. The TOGGLECHARACTER2 binding command opens the reputation page (Bindings_Camelot.xml). The reputation tab reads and changes everything through C_Reputation as the game's ReputationFrame (Camelot) does: the faction list with headers (isHeader, isChild, isCollapsed, isHeaderWithRep), folded with ExpandFactionHeader and CollapseFactionHeader, the selected faction, at war (canToggleAtWar, ToggleFactionAtWar), inactive (canSetInactive, IsFactionActive, SetFactionActive), the watched faction (SetWatchedFactionByIndex), account-wide and paragon; the bar values as its three initialisers: standard (FACTION_BAR_COLORS by reaction, MAX_REPUTATION_REACTION, FACTION_STANDING_LABEL<n> through GetText with UnitSex), friendship (C_GossipInfo.GetFriendshipReputation; always colour 5) and renown (C_MajorFactions, BLUE_FONT_COLOR, RENOWN_LEVEL_LABEL). The row tooltips are the game's: a friendship's ranks and text (ReputationEntryMixin:ShowFriendshipReputationTooltip) and a paragon faction's rewards on EmbeddedItemTooltip through ReputationUtil.AddParagonRewardsToTooltip (ReputationParagonWatchBar_OnEnter); a sub-header with its own standing is chosen by its row and folded by its own button, as the game's. The game's View renown button is not built: its journeys page (EncounterJournal) is not in Forever's UI source. The skills tab follows the Camelot SkillsFrame: the C_SkillInfo skill lines with parentSkillLineID 0, the class skills category (7) hidden, headers folded with ExpandSkillHeader and CollapseSkillHeader, the first shown line chosen, rank bars with the modifier (defense's from UnitDefenseSkill), and for a weapon skill line (its WEAPON_SKILL_LINES table copied) the same-level and raid-boss hit and crit (5 ranks a level, 0.04% a point, boss level 63) and the melee glancing blow from GetGlancingBlowChance and GetGlancingBlowPenalty, worded by its WEAPON_SKILL_DETAIL_* strings; SKILL_LINES_CHANGED refreshes it. The title uses UnitPVPName as the game's.",
    "symbols": [
     "CharacterFrame",
     "ToggleCharacter",
@@ -101,13 +101,30 @@
     "GameTooltip_SetDefaultAnchor",
     "GameTooltip_SetTitle",
     "GameTooltip_AddBlankLineToTooltip",
-    "GameTooltip_AddHighlightLine"
+    "GameTooltip_AddHighlightLine",
+    "SkillsFrame",
+    "C_SkillInfo.GetNumSkillLines",
+    "C_SkillInfo.GetSkillLineInfo",
+    "C_SkillInfo.GetSelectedSkill",
+    "C_SkillInfo.SetSelectedSkill",
+    "C_SkillInfo.ExpandSkillHeader",
+    "C_SkillInfo.CollapseSkillHeader",
+    "UnitDefenseSkill",
+    "GetGlancingBlowChance",
+    "GetGlancingBlowPenalty"
    ],
    "unchecked": [
     "TOGGLECHARACTER2",
     "RENOWN_LEVEL_LABEL",
     "BLUE_FONT_COLOR",
-    "GetText"
+    "GetText",
+    "SKILL_DETAIL_SELECT_PROMPT",
+    "WEAPON_SKILL_DETAIL_SAME_LEVEL_HEADER",
+    "WEAPON_SKILL_DETAIL_SAME_LEVEL",
+    "WEAPON_SKILL_DETAIL_SAME_LEVEL_RANGED",
+    "WEAPON_SKILL_DETAIL_BOSS_HEADER",
+    "WEAPON_SKILL_DETAIL_BOSS",
+    "WEAPON_SKILL_DETAIL_BOSS_RANGED"
    ]
   },
   "own-clock": {

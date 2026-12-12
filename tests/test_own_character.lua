@@ -9,6 +9,7 @@ local function characterFrame()
 	f.shown = false
 	PaperDollFrame = CreateFrame("Frame", "PaperDollFrame", f)
 	ReputationFrame = CreateFrame("Frame", "ReputationFrame", f)
+	SkillsFrame = CreateFrame("Frame", "SkillsFrame", f)
 	function f:ShowSubFrame(name) self.activeSubframe = name end
 	function ShowUIPanel(p) p:Show() end
 	function HideUIPanel(p) if not W.combat and not (p == f and W.panelStays) then p:Hide() end end
@@ -119,15 +120,57 @@ local function reputation()
 	}
 end
 
+-- The game's skill lines (Camelot): class skills hidden, a weapon, defense with a modifier
+local SKILLS, skillSel
+local function skillInfo()
+	SKILLS = {
+		{ name = "Class Skills", isHeader = true, skillID = 7, parentSkillLineID = 0 },
+		{ name = "Holy", skillID = 594, skillLineCategoryID = 7, parentSkillLineID = 0, rank = 1, maxRank = 1, modifier = 0 },
+		{ name = "Weapon Skills", isHeader = true, skillID = 6, parentSkillLineID = 0 },
+		{ name = "Swords", skillID = 43, skillLineCategoryID = 6, parentSkillLineID = 0, rank = 290, maxRank = 300, modifier = 5, description = "Swords." },
+		{ name = "Bows", skillID = 45, skillLineCategoryID = 6, parentSkillLineID = 0, rank = 300, maxRank = 300, modifier = 0 },
+		{ name = "Defense", skillID = 95, skillLineCategoryID = 6, parentSkillLineID = 0, rank = 280, maxRank = 300, modifier = 0 },
+		{ name = "Swords spec", skillID = 999, skillLineCategoryID = 6, parentSkillLineID = 43, rank = 1, maxRank = 1, modifier = 0 },
+	}
+	skillSel = 0
+	local function visible()
+		local out, skip = {}, false
+		for _, s in ipairs(SKILLS) do
+			if s.isHeader then out[#out + 1] = s skip = s.isCollapsed
+			elseif not skip then out[#out + 1] = s end
+		end
+		return out
+	end
+	C_SkillInfo = {
+		GetNumSkillLines = function() return #visible() end,
+		GetSkillLineInfo = function(i) local s = visible()[i] if not s then return nil end local c = {} for k, v in pairs(s) do c[k] = v end return c end,
+		GetSelectedSkill = function() return skillSel end,
+		SetSelectedSkill = function(i) skillSel = i end,
+		ExpandSkillHeader = function(i) visible()[i].isCollapsed = false end,
+		CollapseSkillHeader = function(i) visible()[i].isCollapsed = true end,
+	}
+	function UnitDefenseSkill() return 280, 12 end
+	function GetGlancingBlowChance() return 0.4 end
+	function GetGlancingBlowPenalty() return 0.15 end
+	BLUE_FONT_COLOR = { r = 0, g = 0.4, b = 1 }
+	SKILL_DETAIL_SELECT_PROMPT = "Select a skill"
+	WEAPON_SKILL_DETAIL_SAME_LEVEL_HEADER, WEAPON_SKILL_DETAIL_BOSS_HEADER = "Same level", "Boss"
+	WEAPON_SKILL_DETAIL_SAME_LEVEL = "hit %s crit %s"
+	WEAPON_SKILL_DETAIL_SAME_LEVEL_RANGED = "ranged hit %s crit %s"
+	WEAPON_SKILL_DETAIL_BOSS = "hit %s crit %s glance %s at %s"
+	WEAPON_SKILL_DETAIL_BOSS_RANGED = "ranged hit %s crit %s"
+end
+
 local function start(on, db)
 	characterFrame()
 	reputation()
+	skillInfo()
 	liveShowHide()
 	W.shift, W.combat, W.panelStays = false, false, false
 	W.bindings = { TOGGLECHARACTER2 = { "U" }, TOGGLECHARACTER0 = { "C" } }
 	db = db or {}
 	db.modules = { ownwindows = on ~= false }
-	db.owReputation = on ~= false
+	if db.owReputation == nil then db.owReputation = on ~= false end
 	login(db)
 end
 
@@ -350,4 +393,86 @@ test("the chosen faction: At war, Inactive and Show as experience bar through th
 	pane.inactive.scripts.OnClick(pane.inactive)
 	eq(actions[1], "active false", "made inactive")
 	eq(selected, 2, "still chosen")
+end)
+
+local function skillPage() return ours().tabPages.skills end
+local function skillRows()
+	local out = {}
+	for _, item in ipairs(skillPage().list.flat) do out[#out + 1] = string.rep(">", item.depth) .. item.node.data.name end
+	return table.concat(out, " ")
+end
+local function skillRow(name)
+	local l = skillPage().list
+	l.height = 22 * 20
+	l:SetNodes(l.nodes)
+	for _, r in ipairs(l.rows) do if r:IsShown() and r.node.data.name == name then return r end end
+end
+
+test("skills: the game's skills tab opens ours there; class skills and sub-lines hidden; the first line chosen", function()
+	start(true, { owSkills = true })
+	ToggleCharacter("SkillsFrame")
+	eq(shown(CharacterFrame), false, "the game's closed")
+	eq(ours().tab, "skills", "ours on skills")
+	eq(skillRows(), "Weapon Skills >Swords >Bows >Defense", "the game's list")
+	eq(skillSel, 4, "Swords chosen (the game's index of the first shown line)")
+	eq(skillRow("Swords").bar.text.text, "290 |cff19ff19(+5)|r / 300", "rank, bonus and cap")
+	eq(skillRow("Defense").bar.text.text, "280 |cff19ff19(+12)|r / 300", "defense bonus from UnitDefenseSkill")
+	local h = skillRow("Weapon Skills")
+	h.scripts.OnClick(h)
+	eq(SKILLS[3].isCollapsed, true, "a header row folds through the game")
+	eq(skillRows(), "Weapon Skills", "its lines gone")
+end)
+
+test("skills: the chosen weapon's detail, as the game's numbers", function()
+	start(true, { owSkills = true })
+	ToggleCharacter("SkillsFrame")
+	local p = skillPage().pane
+	eq(p.title.text, "Swords", "its name")
+	-- level 10 (stub): same level 50 - 295 = 245 points over: +9.80%; boss 315 - 295 = 20 under: -0.80%
+	eq(p.text.text, "Swords.\n\nSame level\nhit +9.80% crit +9.80%\n\nBoss\nhit -0.80% crit -0.80% glance 40% at 15%", "the weapon lines")
+	local b = skillRow("Bows")
+	b.scripts.OnClick(b)
+	eq(p.text.text:find("ranged hit %-0%.60%%") ~= nil, true, "a ranged weapon's lines")
+end)
+
+test("per-page switches: skills on, reputation off: U and the game's reputation stay the game's", function()
+	start(true, { owSkills = true, owReputation = false })
+	eq(W.overrides and W.overrides.U, nil, "U not taken")
+	ToggleCharacter("ReputationFrame")
+	eq(shown(CharacterFrame), true, "the game's reputation")
+	eq(shown(ours()), false, "not ours")
+	HideUIPanel(CharacterFrame)
+	ToggleCharacter("SkillsFrame")
+	ours().tabs.reputation.scripts.OnClick(ours().tabs.reputation)
+	eq(shown(ours()), false, "our Reputation tab, off: ours closes")
+	eq(CharacterFrame.activeSubframe, "ReputationFrame", "the game's reputation page")
+end)
+
+test("reputation switched off while ours shows it, skills still on: ours closes; a stale U in combat goes to the game's", function()
+	start(true, { owSkills = true })
+	pressU()
+	eq(ours().tab, "reputation", "ours on reputation")
+	W.combat = true
+	HB.SetOption("owReputation", false)
+	eq(shown(ours()), false, "ours closed")
+	eq(W.overrides.U ~= nil, true, "the override waits for combat's end")
+	pressU()
+	eq(calls[#calls], "ReputationFrame", "the stale key goes to the game's opener")
+	eq(shown(ours()), false, "ours not reopened")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(W.overrides.U, nil, "cleared after combat")
+end)
+
+test("ours shown on one tab, another way in switches it and fills that page at once", function()
+	start(true, { owSkills = true })
+	pressU()
+	ToggleCharacter("SkillsFrame")
+	eq(ours().tab, "skills", "on skills")
+	eq(skillRows(), "Weapon Skills >Swords >Bows >Defense", "the skills list filled")
+	ours():Hide()
+	ToggleCharacter("SkillsFrame")
+	pressU()
+	eq(ours().tab, "reputation", "U: on reputation")
+	eq(rows(), "Classic >Stormwind >Alliance Forces >>Ironforge Other >Old Friend >Cenarion Circle", "the faction list filled")
 end)

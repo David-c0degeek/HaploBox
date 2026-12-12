@@ -1,6 +1,6 @@
 -- Own windows: HaploBox's own windows in place of the game's, each on its own switch (off in
 -- code). A window file registers its window with HB.OwnWindows.Register(def):
---   def = { id, setting (its switch), frame (the game frame's name), addon (the game's
+--   def = { id, settings (its switches: on while any is on), frame (the game frame's name), addon (the game's
 --           load-on-demand addon), loaded = fn() is it loaded, load = fn() loads it with the
 --           game's loader and answers whether it is there, open = fn(contextKey) the game's own opener (a panel's with the context key the game's window goes back to), title, name (frame name
 --           part), posKey, size = { w, h }, build = fn(win), refresh = fn(win) on each show,
@@ -22,14 +22,16 @@
 -- while it is shown (hooked: the same redirect runs after it); def.bindings = { command = tab },
 -- the game's key binding commands whose keys open ours on that tab through override
 -- bindings set out of combat, with def.blocked() (the game refuses the window), def.openTab(tab)
--- (the game's opener for that tab), def.tabOf(win) and def.select(win, tab).
+-- (the game's opener for that tab), def.tabOf(win) and def.select(win, tab); def.tabOn(tab)
+-- answers whether that page of a window with several switches is on (an off page stays the
+-- game's: its key and the game's page are not taken, and ours closes when it shows it).
 local HB = HaploBox
 local OW = {}
 HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owClock = false, owAddons = false, owReputation = false },
+	defaults = { owClock = false, owAddons = false, owReputation = false, owSkills = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -38,6 +40,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The add-on list opens as HaploBox's window from the game menu (out of combat; in combat the game's list opens). Shift, or its Game window button, opens the game's list, starting from the saved state." },
 			{ "owReputation", "toggle", "Own window: character, reputation",
 				help = "The character window's reputation tab opens as HaploBox's window, from its key (U), the game's character window tab and other ways in (out of combat; in combat the key still opens ours). The gear tab stays the game's for now. Shift, or the Game window button, opens the game's." },
+			{ "owSkills", "toggle", "Own window: character, skills",
+				help = "The character window's skills tab opens as HaploBox's window from the game's character window tab (out of combat). Shift, or the Game window button, opens the game's." },
 		},
 	},
 })
@@ -48,9 +52,20 @@ local passOnce = {}   -- id -> true: the next show of the game's window stays (o
 local hooked = {}     -- id -> true once the game frame's OnShow is hooked
 local openGame
 
-function OW.Register(def) defs[def.id] = def end
+function OW.Register(def)
+	def.switchedBy = {}
+	for _, s in ipairs(def.settings) do def.switchedBy[s] = true end
+	defs[def.id] = def
+end
 
-local function on(def) return M.enabled and HB.db[def.setting] == true end
+local function switched(def)
+	for _, s in ipairs(def.settings) do
+		if HB.db[s] == true then return true end
+	end
+	return false
+end
+local function on(def) return M.enabled and switched(def) end
+local function tabOn(def, tab) return not def.tabOn or def.tabOn(tab) end
 
 local function window(def)
 	local w = wins[def.id]
@@ -133,7 +148,7 @@ local bindPending = false
 local function onKey(def, tab)
 	if def.blocked and def.blocked() then return end
 	local game = _G[def.frame]   -- blizzard: own-windows
-	if not on(def) or IsShiftKeyDown() or (game and game:IsShown()) then def.openTab(tab) return end
+	if not on(def) or not tabOn(def, tab) or IsShiftKeyDown() or (game and game:IsShown()) then def.openTab(tab) return end
 	local w = window(def)
 	if w:IsShown() and def.tabOf(w) == tab then w:Hide() return end
 	def.select(w, tab)
@@ -149,7 +164,8 @@ local function bindKeys()
 			keyButtons[id] = keyButtons[id] or {}
 			for command, tab in pairs(def.bindings) do
 				local b = keyButtons[id][tab]
-				if not b and on(def) then   -- a window never switched on makes nothing
+				local live = on(def) and tabOn(def, tab)
+				if not b and live then   -- a window or page never switched on makes nothing
 					b = CreateFrame("Button", "HaploBoxOwn" .. def.name .. "Key" .. tab, UIParent)
 					b:Hide()
 					b:RegisterForClicks("AnyDown")
@@ -158,7 +174,7 @@ local function bindKeys()
 				end
 				if b then
 					ClearOverrideBindings(b)
-					if on(def) then
+					if live then
 						for _, key in ipairs({ GetBindingKey(command) }) do
 							if key ~= "" then SetOverrideBindingClick(b, false, key, b:GetName(), "LeftButton") end
 						end
@@ -214,7 +230,7 @@ function HB.Test.OwnWindow(id) return wins[id] end
 function M:OnEnable()
 	-- the part is marked enabled only after this returns: the switch alone decides here
 	for _, def in pairs(defs) do
-		if HB.db[def.setting] == true then
+		if switched(def) then
 			start(def)
 			if def.loaded() then hookGame(def) end
 		end
@@ -229,10 +245,12 @@ function M:OnEnable()
 	end)
 	self:RegisterCallback("SettingChanged", function(key)
 		for _, def in pairs(defs) do
-			if key == def.setting then
+			if def.switchedBy[key] then
 				if on(def) then start(def) end
 				if on(def) and def.loaded() then hookGame(def) end
-				if not on(def) and wins[def.id] then wins[def.id]:Hide() end
+				local w = wins[def.id]
+				-- the shown page switched back to the game's: ours closes, the next opening picks
+				if w and (not on(def) or (def.tabOf and not tabOn(def, def.tabOf(w)))) then w:Hide() end
 				if def.bindings then bindKeys() end
 			end
 		end

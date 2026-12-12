@@ -73,6 +73,8 @@
   "GetCursorInfo",
   "GetCursorPosition",
   "GetFramerate",
+  "GetGlancingBlowChance",
+  "GetGlancingBlowPenalty",
   "GetInstanceInfo",
   "GetInventorySlotInfo",
   "GetKeyRingSize",
@@ -194,6 +196,7 @@
   "UnitChannelInfo",
   "UnitClass",
   "UnitClassification",
+  "UnitDefenseSkill",
   "UnitDetailedThreatSituation",
   "UnitExists",
   "UnitFactionGroup",
@@ -1515,6 +1518,42 @@
     "API documentation"
    ],
    "hash": "29d5efdef5e6"
+  },
+  "C_SkillInfo.CollapseSkillHeader": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ea756347c06f"
+  },
+  "C_SkillInfo.ExpandSkillHeader": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ed16d5b5d33d"
+  },
+  "C_SkillInfo.GetNumSkillLines": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fa1559c54139"
+  },
+  "C_SkillInfo.GetSelectedSkill": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "34fbfd10adbd"
+  },
+  "C_SkillInfo.GetSkillLineInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "429758ea1dd4"
+  },
+  "C_SkillInfo.SetSelectedSkill": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7c455554ac45"
   },
   "C_Spell.GetSpellDescription": {
    "files": [
@@ -2879,6 +2918,18 @@
     "API documentation"
    ],
    "hash": "828a0337d47e"
+  },
+  "GetGlancingBlowChance": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "30be765c5c95"
+  },
+  "GetGlancingBlowPenalty": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4c52c1e67bf2"
   },
   "GetInstanceInfo": {
    "files": [
@@ -4443,12 +4494,6 @@
    ],
    "hash": "d0d9a1f32bad"
   },
-  "ReputationUtil": {
-   "files": [
-    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua"
-   ],
-   "hash": "3e9000cc0980"
-  },
   "ReputationUtil.AddParagonRewardsToTooltip": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/ReputationUtil.lua"
@@ -4730,6 +4775,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
    ],
    "hash": "0504a9401681"
+  },
+  "SkillsFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/SkillsFrame.xml"
+   ],
+   "hash": "094ab6bdf6e2"
   },
   "SmallActionButtonTemplate": {
    "files": [
@@ -5254,6 +5305,12 @@
     "API documentation"
    ],
    "hash": "4a35c4cb7d7a"
+  },
+  "UnitDefenseSkill": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d688cf1e291b"
   },
   "UnitDetailedThreatSituation": {
    "files": [
@@ -6077,6 +6134,12 @@
     "API documentation"
    ],
    "hash": "fec03c640275"
+  },
+  "event SKILL_LINES_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f4028d164870"
   },
   "event SPELLS_CHANGED": {
    "files": [

@@ -384,7 +384,7 @@ end
 
 -- blizzard: own-addons
 HB.OwnWindows.Register({
-	id = "addons", kind = "panel", setting = "owAddons", frame = "AddonList",
+	id = "addons", kind = "panel", settings = { "owAddons" }, frame = "AddonList",
 	title = "Add-ons", name = "Addons", posKey = "owAddonsPos", size = { W, H },
 	loaded = function() return AddonList ~= nil end,
 	load = function() return AddonList ~= nil end,
