@@ -12,19 +12,20 @@ local KEEP_BG = { "NineSlice", "TopTileStreaks" }   -- the window's Bg is a parc
 local INSET = { "Inset.NineSlice", "Inset.Bg" }
 local TITLE = "TitleContainer.TitleText"
 
--- a window spec: the panel art, its inset and title, its close button, and what more is given
-local function panel(more, art)
-	local spec = { art = art or PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton" }
+-- a base spec with what more is given laid over it
+local function with(spec, more)
 	for k, v in pairs(more or {}) do spec[k] = v end
 	return spec
+end
+-- a window spec: the panel art, its inset and title, its close button, and what more is given
+local function panel(more, art)
+	return with({ art = art or PANEL_ART, extra = INSET, title = TITLE, close = "CloseButton" }, more)
 end
 -- a dialog spec (DialogBorderDarkTemplate or the game menu's border, DialogHeaderTemplate): its
 -- border faded whole, its header's metal, the header text as its title, and what more is given
 local function dialog(close, more)
-	local spec = { art = { "Border" }, extra = { "Header.LeftBG", "Header.RightBG", "Header.CenterBG" },
-		title = "Header.Text", close = close }
-	for k, v in pairs(more or {}) do spec[k] = v end
-	return spec
+	return with({ art = { "Border" }, extra = { "Header.LeftBG", "Header.RightBG", "Header.CenterBG" },
+		title = "Header.Text", close = close }, more)
 end
 -- blizzard: window-look
 local QUEST = panel({ buttons = {

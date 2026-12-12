@@ -459,42 +459,32 @@ end
 
 -- Reads everything again (the game may have replaced its art or made the window secret
 -- since), then skins; on any refusal the window keeps the game's look.
+-- the spec's art fields in order: how each entry is found, and whether a miss refuses the
+-- window (art and globalart) or is passed over
+local function global(_, name) return HB.ReadField(_G, name, "table") end
+local function hosted(frame, at)
+	local host = find(frame, at[1])
+	return host and unnamedIn(host, at[2], at[3])
+end
+local ART_FIELDS = {
+	{ "art", find, true }, { "extra", find }, { "globalart", global, true }, { "globalextra", global },
+	{ "unnamed", hosted }, { "shadowed", hosted },
+}
+
 local function paint(frame, own)
 	local spec = own.spec
+	if type(spec.art) ~= "table" then return false end
 	local art = {}
-	for _, path in ipairs(spec.art) do
-		local region = find(frame, path)
-		local a = region and alphaOf(region)
-		if not a then return false end
-		art[region] = a
-	end
-	for _, path in ipairs(spec.extra or {}) do
-		local region = find(frame, path)
-		local a = region and alphaOf(region)
-		if a then art[region] = a end
-	end
-	for _, name in ipairs(spec.globalart or {}) do
-		local region = HB.ReadField(_G, name, "table")
-		local a = region and alphaOf(region)
-		if not a then return false end
-		art[region] = a
-	end
-	for _, name in ipairs(spec.globalextra or {}) do
-		local region = HB.ReadField(_G, name, "table")
-		local a = region and alphaOf(region)
-		if a then art[region] = a end
-	end
-	for _, at in ipairs(spec.unnamed or {}) do
-		local host = find(frame, at[1])
-		local region = host and unnamedIn(host, at[2])
-		local a = region and alphaOf(region)
-		if a then art[region] = a end
-	end
-	for _, at in ipairs(spec.shadowed or {}) do
-		local host = find(frame, at[1])
-		local region = host and unnamedIn(host, at[2], at[3])
-		local a = region and alphaOf(region)
-		if a then art[region] = a end
+	for _, field in ipairs(ART_FIELDS) do
+		for _, entry in ipairs(spec[field[1]] or {}) do
+			local region = field[2](frame, entry)
+			local a = region and alphaOf(region)
+			if a then
+				art[region] = a
+			elseif field[3] then
+				return false
+			end
+		end
 	end
 	if not WS.AnchorSafe(frame) then return false end
 	if not own.hooked then

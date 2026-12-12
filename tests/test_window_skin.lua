@@ -1099,3 +1099,14 @@ test("a bare window: our decoration without fill or edge, its art still faded", 
 	WS.Apply(g, { art = SPEC.art })
 	eq(decoOf[g].hbBorder.bgToken .. "/" .. decoOf[g].hbBorder.borderToken, "bg/border", "a window as usual")
 end)
+
+test("a spec without its art list is refused; an empty one is a choice", function()
+	login({})
+	local f = window()
+	local before = f.Bg.alpha
+	eq(WS.Apply(f, { extra = { "Bg" } }), false, "no art list: refused")
+	eq(f.Bg.alpha, before, "nothing faded")
+	local g = window()
+	eq(WS.Apply(g, { art = {}, extra = { "Bg" } }), true, "an empty art list: skinned")
+	eq(g.Bg.alpha, 0, "its extra faded")
+end)
