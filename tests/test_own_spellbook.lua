@@ -80,7 +80,7 @@ local function book()
 	PlayerSpellsFrame.tab = 3
 	PlayerSpellsFrame.IsFrameTabActive = function(self, t) return self.tab == t end
 	PlayerSpellsFrame.SetTab = function(self, t) self.tab = t end
-	PlayerSpellsFrame.SpellBookFrame = CreateFrame("Frame")
+	PlayerSpellsFrame.SpellBookFrame = CreateFrame("Frame", nil, PlayerSpellsFrame)
 	PlayerSpellsFrame.SpellBookFrame.IsCategoryActive = function(_, c) return c == W.gameCategory end
 end
 

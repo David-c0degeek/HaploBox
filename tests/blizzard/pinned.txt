@@ -3721,6 +3721,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="mountID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMountInfoByID",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="shouldHideOnChar",Nilable=false,Type="bool"},11={Name="isCollected",Nilable=false,Type="bool"},12={Name="mountID",Nilable=false,Type="number"},13={Name="isSteadyFlight",Nilable=false,Type="bool"},2={Name="spellID",Nilable=false,Type="number"},3={Name="icon",Nilable=false,Type="fileID"},4={Name="isActive",Nilable=false,Type="bool"},5={Name="isUsable",Nilable=false,Type="bool"},6={Name="sourceType",Nilable=false,Type="number"},7={Name="isFavorite",Nilable=false,Type="bool"},8={Name="isFactionSpecific",Nilable=false,Type="bool"},9={Name="faction",Nilable=true,Type="PvPFaction"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.Pickup ===
 {Arguments={1={Name="displayIndex",Nilable=false,Type="luaIndex"}},Name="Pickup",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PaperDollInfo.GetInventorySlotInfo ===
+{Arguments={1={Name="slotName",Nilable=false,Type="cstring"}},MayReturnNothing=true,Name="GetInventorySlotInfo",Returns={1={Name="invSlot",Nilable=false,Type="number"},2={Name="slotTexture",Nilable=false,Type="fileID"},3={Name="checkRelic",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PartyInfo.GetLootMethod ===
 {Name="GetLootMethod",Returns={1={Name="method",Nilable=false,Type="LootMethod"},2={Name="masterLootPartyID",Nilable=true,Type="number"},3={Name="masterLooterRaidID",Nilable=true,Type="number"}},Type="Function"}
 === C_PartyInfo.LeaveParty ===
@@ -28091,6 +28093,15 @@ function SetItemButtonDesaturated(button, desaturated)
 		end
 	end
 end
+=== SetItemButtonNormalTextureVertexColor ===
+-- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
+function SetItemButtonNormalTextureVertexColor(button, r, g, b)
+	if ( not button ) then
+		return;
+	end
+
+	button:GetNormalTexture():SetVertexColor(r, g, b);
+end
 === SetItemButtonQuality ===
 -- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
 function SetItemButtonQuality(button, quality, itemIDOrLink, suppressOverlays, isBound, ignoreColorOverrides)
@@ -28099,6 +28110,28 @@ function SetItemButtonQuality(button, quality, itemIDOrLink, suppressOverlays, i
 			button:SetItemButtonQuality(quality, itemIDOrLink, suppressOverlays, isBound, ignoreColorOverrides);
 		else
 			SetItemButtonQuality_Base(button, quality, itemIDOrLink, suppressOverlays, isBound, ignoreColorOverrides);
+		end
+	end
+end
+=== SetItemButtonTexture ===
+-- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
+function SetItemButtonTexture(button, texture)
+	if button then
+		if button.SetItemButtonTexture then
+			button:SetItemButtonTexture(texture);
+		else
+			SetItemButtonTexture_Base(button, texture);
+		end
+	end
+end
+=== SetItemButtonTextureVertexColor ===
+-- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
+function SetItemButtonTextureVertexColor(button, r, g, b)
+	if button then
+		if button.SetItemButtonTextureVertexColor then
+			button:SetItemButtonTextureVertexColor(r, g, b);
+		else
+			SetItemButtonTextureVertexColor_Base(button, r, g, b);
 		end
 	end
 end
@@ -32576,6 +32609,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"},2={Name="healerGUID",Nilable=true,Type="UnitTokenPvPRestrictedForAddOns"}},Name="UnitGetIncomingHeals",Returns={1={Name="result",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretReturns=true,Type="Function"}
 === UnitGroupRolesAssigned ===
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="UnitGroupRolesAssigned",Returns={1={Name="result",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
+=== UnitHasRelicSlot ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitHasRelicSlot",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitHealth ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"},2={Default=true,Name="usePredicted",Nilable=false,Type="bool"}},Name="UnitHealth",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretReturns=true,Type="Function"}
 === UnitHealthMax ===
@@ -33731,6 +33766,8 @@ end
 {LiteralName="UNIT_HEALTH",Name="UnitHealth",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event UNIT_HEAL_PREDICTION ===
 {LiteralName="UNIT_HEAL_PREDICTION",Name="UnitHealPrediction",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
+=== event UNIT_INVENTORY_CHANGED ===
+{LiteralName="UNIT_INVENTORY_CHANGED",Name="UnitInventoryChanged",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event UNIT_LEVEL ===
 {LiteralName="UNIT_LEVEL",Name="UnitLevel",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event UNIT_MAXHEALTH ===
@@ -33793,6 +33830,8 @@ end
 {LiteralName="UPDATE_FACTION",Name="UpdateFaction",SynchronousEvent=true,Type="Event"}
 === event UPDATE_FLOATING_CHAT_WINDOWS ===
 {LiteralName="UPDATE_FLOATING_CHAT_WINDOWS",Name="UpdateFloatingChatWindows",SynchronousEvent=true,Type="Event"}
+=== event UPDATE_INVENTORY_ALERTS ===
+{LiteralName="UPDATE_INVENTORY_ALERTS",Name="UpdateInventoryAlerts",SynchronousEvent=true,Type="Event"}
 === event UPDATE_INVENTORY_DURABILITY ===
 {LiteralName="UPDATE_INVENTORY_DURABILITY",Name="UpdateInventoryDurability",SynchronousEvent=true,Type="Event"}
 === event UPDATE_MULTI_CAST_ACTIONBAR ===

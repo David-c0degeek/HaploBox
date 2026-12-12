@@ -167,7 +167,10 @@
   "SecureHandlerWrapScript",
   "SetItemButtonCount",
   "SetItemButtonDesaturated",
+  "SetItemButtonNormalTextureVertexColor",
   "SetItemButtonQuality",
+  "SetItemButtonTexture",
+  "SetItemButtonTextureVertexColor",
   "SetPortraitTexture",
   "SetRaidTargetIconTexture",
   "Settings",
@@ -195,7 +198,6 @@
   "TimeManager_TurnOffAlarm",
   "ToggleAllBags",
   "ToggleBag",
-  "ToggleCharacter",
   "ToggleTimeManager",
   "TooltipDataProcessor",
   "TradeFrame",
@@ -217,6 +219,7 @@
   "UnitGUID",
   "UnitGetIncomingHeals",
   "UnitGroupRolesAssigned",
+  "UnitHasRelicSlot",
   "UnitHealth",
   "UnitHealthMax",
   "UnitHealthMissing",
@@ -1376,6 +1379,12 @@
     "API documentation"
    ],
    "hash": "2af7047a753c"
+  },
+  "C_PaperDollInfo.GetInventorySlotInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4f65ebf84312"
   },
   "C_PartyInfo.GetLootMethod": {
    "files": [
@@ -5037,11 +5046,29 @@
    ],
    "hash": "60f922b5e599"
   },
+  "SetItemButtonNormalTextureVertexColor": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
+   ],
+   "hash": "490d7aa2faa0"
+  },
   "SetItemButtonQuality": {
    "files": [
     "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
    ],
    "hash": "7b0f33706502"
+  },
+  "SetItemButtonTexture": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
+   ],
+   "hash": "b53bc4f1f47b"
+  },
+  "SetItemButtonTextureVertexColor": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
+   ],
+   "hash": "23875300b08e"
   },
   "SetPortraitTexture": {
    "files": [
@@ -5685,6 +5712,12 @@
     "API documentation"
    ],
    "hash": "b6e8dc9964df"
+  },
+  "UnitHasRelicSlot": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c15643cce61d"
   },
   "UnitHealth": {
    "files": [
@@ -6653,6 +6686,12 @@
    ],
    "hash": "a39c649db8b4"
   },
+  "event UNIT_INVENTORY_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e6ba41d78967"
+  },
   "event UNIT_LEVEL": {
    "files": [
     "API documentation"
@@ -6838,6 +6877,12 @@
     "API documentation"
    ],
    "hash": "3fb6fd2db78b"
+  },
+  "event UPDATE_INVENTORY_ALERTS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ffc01fc4b0fb"
   },
   "event UPDATE_INVENTORY_DURABILITY": {
    "files": [

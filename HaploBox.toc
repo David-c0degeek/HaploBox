@@ -23,6 +23,7 @@ Widgets.lua
 Unlock.lua
 SecureLayer.lua
 UnitKit.lua
+ItemSlots.lua
 Whispers.lua
 Alerts.lua
 FlightData.lua

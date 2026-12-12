@@ -1,0 +1,102 @@
+-- The item slot kit: one equipment slot of a unit as an item button, drawn with the game's
+-- own item button helpers as Bags draws its slots, and read as the game's character
+-- window reads its slots (Camelot PaperDollFrame.lua): the icon or the slot's empty art,
+-- the count, the quality edge, the cooldown, a red tint for a broken or unusable item and
+-- the lock while it is on the cursor. The mouse shows the item's tooltip; a modified click
+-- links it; for the player, a click, a drag or a drop picks the item up or puts the
+-- cursor's item there. Using the item (right click) is protected and is not done here.
+local HB = HaploBox
+local K = HB.Kit
+
+-- the events that change what a slot shows (the game's slot OnEvent)
+-- blizzard: item-slot-kit
+local EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "UNIT_INVENTORY_CHANGED", "BAG_UPDATE", "ITEM_LOCK_CHANGED",
+	"BAG_UPDATE_COOLDOWN", "UPDATE_INVENTORY_ALERTS", "UPDATE_INVENTORY_DURABILITY" }
+
+local function tint(b, r, g, bl)
+	SetItemButtonTextureVertexColor(b, r, g, bl)
+	SetItemButtonNormalTextureVertexColor(b, r, g, bl)
+end
+
+-- blizzard: item-slot-kit
+local function paint(b)
+	local u, id = b.unit, b:GetID()
+	local texture = GetInventoryItemTexture(u, id)
+	if texture then
+		SetItemButtonTexture(b, texture)
+		SetItemButtonCount(b, GetInventoryItemCount(u, id))
+		if GetInventoryItemBroken(u, id) or GetInventoryItemEquippedUnusable(u, id) then tint(b, 0.9, 0, 0) else tint(b, 1, 1, 1) end
+		CooldownFrame_Set(b.Cooldown, GetInventoryItemCooldown(u, id))
+	else
+		local empty = b.emptyTexture
+		if b.checkRelic and UnitHasRelicSlot(u) then empty = "Interface\\Paperdoll\\UI-PaperDoll-Slot-Relic.blp" end
+		SetItemButtonTexture(b, empty)
+		SetItemButtonCount(b, 0)
+		tint(b, 1, 1, 1)
+		b.Cooldown:Hide()
+	end
+	SetItemButtonQuality(b, GetInventoryItemQuality(u, id), GetInventoryItemID(u, id))
+	SetItemButtonDesaturated(b, b.isPlayer and IsInventoryItemLocked(id))
+end
+
+-- blizzard: item-slot-kit
+local function tooltip(b)
+	GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+	if not GameTooltip:SetInventoryItem(b.unit, b:GetID()) then GameTooltip:SetText(_G[b.slotName:upper()]) end
+	GameTooltip:Show()
+end
+
+-- blizzard: item-slot-kit
+local function pickup(b)
+	if b.isPlayer and not b.readOnly then PickupInventoryItem(b:GetID()) end
+end
+
+-- blizzard: item-slot-kit
+local function onEvent(b, event, a, c)
+	if not b:IsVisible() then return end
+	if event == "PLAYER_EQUIPMENT_CHANGED" then
+		if a == b:GetID() then paint(b) end
+	elseif event == "UNIT_INVENTORY_CHANGED" then
+		if a and UnitIsUnit(a, b.unit) then paint(b) end
+	elseif event == "ITEM_LOCK_CHANGED" then
+		if c == nil and a == b:GetID() then paint(b) end
+	else
+		paint(b)
+	end
+end
+
+-- An equipment slot of a unit ("HeadSlot", "MainHandSlot", ... as the game names them),
+-- or nil for a slot the game does not know. opts.readOnly: tooltip and links only (another
+-- unit is always read-only). slot:Refresh() repaints it; it repaints itself on show.
+-- blizzard: item-slot-kit
+function K.ItemSlot(parent, unit, slotName, opts)
+	local id, emptyTexture, checkRelic = C_PaperDollInfo.GetInventorySlotInfo(slotName)
+	if not id then return nil end
+	local b = CreateFrame("ItemButton", nil, parent)
+	b:SetID(id)
+	b.unit, b.slotName, b.emptyTexture, b.checkRelic = unit, slotName, emptyTexture, checkRelic
+	b.isPlayer = UnitIsUnit(unit, "player")
+	b.readOnly = opts and opts.readOnly or not b.isPlayer
+	b.Cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+	b.Cooldown:SetAllPoints()
+	b:RegisterForDrag("LeftButton")
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b:SetScript("OnEnter", tooltip)
+	b.UpdateTooltip = tooltip
+	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	b:SetScript("OnClick", function(self, button)
+		if IsModifiedClick() then
+			HandleModifiedItemClick(GetInventoryItemLink(self.unit, self:GetID()))
+		elseif button == "LeftButton" then
+			pickup(self)
+		end
+	end)
+	b:SetScript("OnDragStart", pickup)
+	b:SetScript("OnReceiveDrag", pickup)
+	for _, e in ipairs(EVENTS) do b:RegisterEvent(e) end
+	b:SetScript("OnEvent", onEvent)
+	b:SetScript("OnShow", paint)
+	b.Refresh = paint
+	if b:IsVisible() then paint(b) end   -- under a shown parent no OnShow comes
+	return b
+end

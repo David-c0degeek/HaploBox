@@ -451,6 +451,15 @@ local frameMethods = {
 	-- W.textHeight(text): the height a text takes once wrapped (default one 12 px line)
 	GetStringHeight = function(self) return W.textHeight and W.textHeight(self.text or "") or 12 end,
 	IsShown = function(self) return self.shown ~= false end,
+	-- shown, and every parent shown
+	IsVisible = function(self)
+		local f = self
+		while f do
+			if f.shown == false then return false end
+			f = f.parentFrame
+		end
+		return true
+	end,
 	Show = function(self) self.shown = true if self.isHeader then headerUpdate(self) end end,
 	Hide = function(self) self.shown = false end,
 	SetShown = function(self, v) self.shown = v and true or false end,
@@ -865,7 +874,11 @@ function runClickWrap(b, button)
 	return go
 end
 -- W.modified[name]: the modified click (FOCUSCAST, SELFCAST, ...) is held
-function IsModifiedClick(name) return (W.modified or {})[name] == true end
+-- no name: any modified click
+function IsModifiedClick(name)
+	if name == nil then return next(W.modified or {}) ~= nil end
+	return (W.modified or {})[name] == true
+end
 -- W.modifiedKeys[name]: the key set for a modified click ("NONE" when unset)
 function GetModifiedClick(name) return (W.modifiedKeys or {})[name] or "NONE" end
 -- SecureCmdOptionParse for the clauses HaploBox uses: @unit, harm, help, nodead,
