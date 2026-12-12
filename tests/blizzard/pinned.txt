@@ -9871,6 +9871,45 @@ end
 === GameTimeFrame ===
 -- Interface/AddOns/Blizzard_Minimap/Mainline/GameTime.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameTimeFrame" parent="MinimapCluster" inherits="GameTimeFrameTemplate" />
+=== GameTime_GetFormattedTime ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/GameTimeUtil.lua
+function GameTime_GetFormattedTime(hour, minute, wantAMPM)
+	if ( GetCVarBool("timeMgrUseMilitaryTime") ) then
+		return format(TIMEMANAGER_TICKER_24HOUR, hour, minute);
+	else
+		if ( wantAMPM ) then
+			local timeFormat = TIME_TWELVEHOURAM;
+			if ( hour == 0 ) then
+				hour = 12;
+			elseif ( hour == 12 ) then
+				timeFormat = TIME_TWELVEHOURPM;
+			elseif ( hour > 12 ) then
+				timeFormat = TIME_TWELVEHOURPM;
+				hour = hour - 12;
+			end
+			return format(timeFormat, hour, minute);
+		else
+			if ( hour == 0 ) then
+				hour = 12;
+			elseif ( hour > 12 ) then
+				hour = hour - 12;
+			end
+			return format(TIMEMANAGER_TICKER_12HOUR, hour, minute);
+		end
+	end
+end
+=== GameTime_GetGameTime ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/GameTimeUtil.lua
+function GameTime_GetGameTime(wantAMPM)
+	local hour, minute = GetGameTime();
+	return GameTime_GetFormattedTime(hour, minute, wantAMPM), hour, minute;
+end
+=== GameTime_GetLocalTime ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/GameTimeUtil.lua
+function GameTime_GetLocalTime(wantAMPM)
+	local hour, minute = tonumber(date("%H")), tonumber(date("%M"));
+	return GameTime_GetFormattedTime(hour, minute, wantAMPM), hour, minute;
+end
 === GameTime_GetTime ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/GameTimeUtil.lua
 function GameTime_GetTime(showAMPM)
@@ -28416,6 +28455,164 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== StopwatchFrame ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StopwatchFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" clampedToScreen="true" frameStrata="DIALOG">
+		<ns0:Size x="132" y="44" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPRIGHT" x="-250" y="-300" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture name="$parentBackgroundLeft" file="Interface\TimeManager\TimerBackground">
+					<ns0:Size x="122" y="29" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.046875" right="1.0" top="0" bottom="0.453125" />
+				</ns0:Texture>
+				<ns0:Texture file="Interface\TimeManager\TimerBackground">
+					<ns0:Size x="10" y="29" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="$parentBackgroundLeft" relativePoint="RIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="0.078125" top="0.46875" bottom="0.921875" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame name="StopwatchTicker">
+				<ns0:Size x="100" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-49" y="3" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString name="StopwatchTickerSecond" inherits="GameFontHighlightLarge" justifyH="CENTER">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString text=":" inherits="GameFontHighlightLarge">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="-22" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="StopwatchTickerMinute" inherits="GameFontHighlightLarge" justifyH="CENTER">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="-27" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString text=":" inherits="GameFontHighlightLarge">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="-49" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="StopwatchTickerHour" inherits="GameFontHighlightLarge" justifyH="CENTER">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="-54" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame name="StopwatchTabFrame">
+				<ns0:Size x="126" y="16" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentLeft" file="Interface\ChatFrame\ChatFrameTab">
+							<ns0:Size x="7" y="1" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" />
+								<ns0:Anchor point="TOP" />
+								<ns0:Anchor point="BOTTOM" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.03125" right="0.140625" top="0.28125" bottom="1.0" />
+						</ns0:Texture>
+						<ns0:Texture name="$parentMiddle" file="Interface\ChatFrame\ChatFrameTab">
+							<ns0:Size x="112" y="1" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="$parentLeft" relativePoint="RIGHT" />
+								<ns0:Anchor point="TOP" />
+								<ns0:Anchor point="BOTTOM" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.140625" right="0.859375" top="0.28125" bottom="1.0" />
+						</ns0:Texture>
+						<ns0:Texture name="$parentRight" file="Interface\ChatFrame\ChatFrameTab">
+							<ns0:Size x="7" y="1" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="$parentMiddle" relativePoint="RIGHT" />
+								<ns0:Anchor point="TOP" />
+								<ns0:Anchor point="BOTTOM" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.859375" right="0.96875" top="0.28125" bottom="1.0" />
+						</ns0:Texture>
+						<ns0:FontString name="StopwatchTitle" text="STOPWATCH_TITLE" inherits="GameFontNormalSmall" justifyH="CENTER">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-3" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Button name="StopwatchCloseButton" inherits="UIPanelCloseButton">
+						<ns0:Size x="20" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="1" y="1" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="StopwatchCloseButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Button name="StopwatchResetButton">
+				<ns0:Size x="24" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-2" y="3" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="StopwatchResetButton_OnClick" />
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\TimeManager\ResetButton" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="StopwatchPlayPauseButton">
+				<ns0:Size x="24" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="StopwatchResetButton" relativePoint="LEFT" x="5" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="StopwatchPlayPauseButton_OnClick" />
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Up" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="StopwatchFrame_OnLoad" />
+			<ns0:OnEvent function="StopwatchFrame_OnEvent" />
+			<ns0:OnUpdate function="StopwatchFrame_OnUpdate" />
+			<ns0:OnShow function="StopwatchFrame_OnShow" />
+			<ns0:OnHide function="StopwatchFrame_OnHide" />
+			<ns0:OnMouseDown function="StopwatchFrame_OnMouseDown" />
+			<ns0:OnMouseUp function="StopwatchFrame_OnMouseUp" />
+			<ns0:OnDragStart function="StopwatchFrame_OnDragStart" />
+			<ns0:OnDragStop function="StopwatchFrame_OnDragStop" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== Stopwatch_Toggle ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
+function Stopwatch_Toggle()
+	if ( StopwatchFrame:IsShown() ) then
+		StopwatchFrame:Hide();
+	else
+		StopwatchFrame:Show();
+	end
+end
 === StoreMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StoreMicroButton" inherits="MainMenuBarMicroButton" mixin="StoreMicroButtonMixin">
@@ -29196,20 +29393,20 @@ end
 	</ns0:Button>
 
 
-=== TimeManagerAlarmMessageEditBox ===
--- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
-<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TimeManagerAlarmMessageEditBox" inherits="InputBoxTemplate" autoFocus="false" letters="32" historyLines="1">
-						<ns0:Size x="190" y="20" />
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="TimeManagerAlarmMessageLabel" relativePoint="BOTTOMLEFT" x="4" y="-4" />
-						</ns0:Anchors>
-						<ns0:Scripts>
-							<ns0:OnEnterPressed function="TimeManagerAlarmMessageEditBox_OnEnterPressed" />
-							<ns0:OnEscapePressed function="TimeManagerAlarmMessageEditBox_OnEscapePressed" />
-							<ns0:OnEditFocusLost function="TimeManagerAlarmMessageEditBox_OnEditFocusLost" />
-						</ns0:Scripts>
-					</ns0:EditBox>
-
+=== TimeManagerAlarmEnabledButton_OnClick ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
+function TimeManagerAlarmEnabledButton_OnClick(self)
+	_TimeManager_Setting_SetBool(CVAR_ALARM_ENABLED, "alarmEnabled", not Settings.alarmEnabled);
+	if ( Settings.alarmEnabled ) then
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+		TimeManager_StartCheckingAlarm();
+	else
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF);
+		if ( TimeManagerClockButton.alarmFiring ) then
+			TimeManager_TurnOffAlarm();
+		end
+	end
+end
 === TimeManagerFrame ===
 -- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TimeManagerFrame" toplevel="true" parent="UIParent" enableMouse="true" frameStrata="DIALOG" hidden="true" inherits="ButtonFrameTemplate">
@@ -29388,6 +29585,37 @@ end
 	</ns0:Frame>
 
 
+=== TimeManager_IsAlarmFiring ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
+function TimeManager_IsAlarmFiring()
+	return TimeManagerClockButton.alarmFiring;
+end
+=== TimeManager_LoadUI ===
+-- Interface/AddOns/Blizzard_TimeManager/Blizzard_TimeManager_Bootstrap.lua
+function TimeManager_LoadUI()
+	return LoadAddOnWithErrorHandling(AddonName);
+end
+=== TimeManager_StartCheckingAlarm ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
+function TimeManager_StartCheckingAlarm()
+	TimeManagerClockButton.checkAlarm = true;
+
+	-- set the time to play the warning sound
+	local alarmTime = GameTime_ComputeMinutes(Settings.alarmHour, Settings.alarmMinute, Settings.militaryTime, Settings.alarmAM);
+	local warningTime = alarmTime + WARNING_SOUND_TRIGGER_OFFSET;
+	-- max minutes per day = 24*60 = 1440
+	if ( warningTime < 0 ) then
+		warningTime = warningTime + 1440;
+	elseif ( warningTime > 1440 ) then
+		warningTime = warningTime - 1440;
+	end
+	TimeManagerClockButton.warningTime = warningTime;
+	TimeManagerClockButton.checkAlarmWarning = true;
+	-- since game time isn't available in seconds, we have to keep track of the previous minute
+	-- in order to play our alarm warning sound at the right time
+	TimeManagerClockButton.currentMinute = _TimeManager_GetCurrentMinutes(Settings.localTime);
+	TimeManagerClockButton.currentMinuteCounter = 0;
+end
 === TimeManager_Toggle ===
 -- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
 function TimeManager_Toggle()
@@ -29404,6 +29632,52 @@ function TimeManager_Toggle()
 			GamepadMode.FrameControlsManager:FrameShown(TimeManagerFrame);
 		end
 	end
+end
+=== TimeManager_ToggleLocalTime ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
+function TimeManager_ToggleLocalTime()
+	_TimeManager_Setting_SetBool(CVAR_USE_LOCAL_TIME, "localTime", not Settings.localTime);
+	-- TimeManagerFrame_OnUpdate will pick up the time ticker change
+	-- TimeManagerClockButton_OnUpdate will pick up the clock change
+end
+=== TimeManager_ToggleTimeFormat ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
+function TimeManager_ToggleTimeFormat()
+	local alarmHour = Settings.alarmHour;
+	if ( Settings.militaryTime ) then
+		_TimeManager_Setting_SetBool(CVAR_USE_MILITARY_TIME, "militaryTime", false);
+		Settings.alarmHour, Settings.alarmAM = GameTime_ComputeStandardTime(Settings.alarmHour);
+	else
+		_TimeManager_Setting_SetBool(CVAR_USE_MILITARY_TIME, "militaryTime", true);
+		Settings.alarmHour = GameTime_ComputeMilitaryTime(Settings.alarmHour, Settings.alarmAM);
+	end
+	_TimeManager_Setting_SetTime();
+	TimeManager_UpdateAlarmTime();
+	-- TimeManagerFrame_OnUpdate will pick up the time ticker change
+	-- TimeManagerClockButton_OnUpdate will pick up the clock change
+	if ( CalendarFrame_UpdateTimeFormat ) then
+		-- update the Calendar's time format if it's available
+		CalendarFrame_UpdateTimeFormat();
+	end
+end
+=== TimeManager_TurnOffAlarm ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
+function TimeManager_TurnOffAlarm()
+	UIFrameFlashStop(TimeManagerAlarmFiredTexture);
+
+	if ( not TimeManagerClockButton.prevShown ) then
+		TimeManagerClockButton:Hide();
+	end
+
+	TimeManagerClockButton.alarmFiring = false;
+end
+-- Interface/AddOns/Blizzard_TimeManager/Camelot/Blizzard_TimeManagerOverrides.lua
+function TimeManager_TurnOffAlarm()
+	originalTimeManagerTurnOffAlarm();
+
+	UIFrameFlashStop(TimeManagerClockTicker);
+	TimeManagerClockTicker:SetAlpha(1.0);
+	TimeManagerClockTicker:Show();
 end
 === ToggleAllBags ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
@@ -29510,6 +29784,13 @@ function ToggleCharacter (tab, onlyShow)
 			end
 			CharacterFrame:RefreshDisplay();
 		end
+	end
+end
+=== ToggleTimeManager ===
+-- Interface/AddOns/Blizzard_TimeManager/Blizzard_TimeManager_Bootstrap.lua
+function ToggleTimeManager()
+	if TimeManager_LoadUI() then
+		TimeManager_Toggle();
 	end
 end
 === TooltipDataProcessor ===

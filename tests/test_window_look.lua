@@ -384,25 +384,22 @@ local function panelButton()
 	return b
 end
 
-test("the macro, clock and click-binding windows join the system group when their addons load", function()
+test("the macro and click-binding windows join the system group when their addons load; the clock keeps the game's look", function()
 	on({ windowLookSystem = true })
 	local macro, clock, binds = panel("MacroFrame"), panel("TimeManagerFrame"), panel("ClickBindingFrame")
 	MacroSaveButton = panelButton()
-	clock.AlarmTimeFrame = CreateFrame("Frame")
-	clock.AlarmTimeFrame.HourDropdown = plain(CreateFrame("Button"))
-	clock.AlarmTimeFrame.HourDropdown.Background = region()
 	binds.SaveButton = panelButton()
-	eq(macro.Bg.alpha + clock.Bg.alpha + binds.Bg.alpha, 3, "not loaded: untouched")
+	eq(macro.Bg.alpha + binds.Bg.alpha, 2, "not loaded: untouched")
 	W.addonsLoaded = { Blizzard_MacroUI = true, Blizzard_TimeManager = true, Blizzard_ClickBindingUI = true }
 	fire("ADDON_LOADED", "Blizzard_MacroUI")
 	fire("ADDON_LOADED", "Blizzard_TimeManager")
 	fire("ADDON_LOADED", "Blizzard_ClickBindingUI")
-	eq(macro.Bg.alpha + clock.Bg.alpha + binds.Bg.alpha, 0, "each skinned as its addon loads")
+	eq(macro.Bg.alpha + binds.Bg.alpha, 0, "each skinned as its addon loads")
+	eq(clock.Bg.alpha, 1, "the clock: HaploBox's own clock window replaces it")
 	eq(MacroSaveButton.Middle.alpha, 0, "the macro window's buttons")
-	eq(clock.AlarmTimeFrame.HourDropdown.Background.alpha, 0, "the clock's alarm drop-downs")
 	eq(binds.SaveButton.Middle.alpha, 0, "the click-binding window's buttons")
 	HB.SetOption("windowLookSystem", false)
-	eq(macro.Bg.alpha + clock.Bg.alpha + binds.Bg.alpha, 3, "off: back at once")
+	eq(macro.Bg.alpha + binds.Bg.alpha, 2, "off: back at once")
 	MacroFrame, TimeManagerFrame, ClickBindingFrame, MacroSaveButton, W.addonsLoaded = nil, nil, nil, nil, nil
 end)
 

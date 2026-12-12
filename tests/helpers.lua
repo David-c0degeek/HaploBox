@@ -39,7 +39,7 @@ HB = HaploBox
 -- Loads the saved variables and logs in, as the game does.
 LAYOUT_KEYS = { "partyPos", "leadPos", "decursePos", "teamBuffsPos", "teamDebuffsPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH", "teamRaidW", "teamRaidH",
 	"teamSimpleW", "teamSimpleH", "meterPos1", "meterPos2", "meterPos3", "meterW1", "meterW2", "meterW3",
-	"meterRows1", "meterRows2", "meterRows3", "meterDock1", "meterDock2", "meterDock3", "partyScale", "decurseSize", "decurseVertical", "bagsPos", "bankPos", "bagBarPos", "itemSearchPos", "cheapestPos", "loadoutPos", "chatCopyPos",
+	"meterRows1", "meterRows2", "meterRows3", "meterDock1", "meterDock2", "meterDock3", "partyScale", "decurseSize", "decurseVertical", "bagsPos", "bankPos", "bagBarPos", "itemSearchPos", "cheapestPos", "loadoutPos", "chatCopyPos", "owClockPos",
 	"ufPlayerPos", "ufPetPos", "ufTargetPos", "ufTargetTargetPos", "ufFocusPos", "buffsPos", "debuffsPos", "xpBarPos", "repBarPos", "flightBarPos", "questTrackerPos", "wmPos", "ufResourcesPos", "minimapPos", "minimapSize",
 	"abPosmain", "abPosbottomleft", "abPosbottomright", "abPosright", "abPosleft", "abPosbar5", "abPosbar6", "abPosbar7", "abPosstance", "abPospet", "abPosvehicle" }
 -- this character's view as the button sets it: the Main view (true) or the Follower view

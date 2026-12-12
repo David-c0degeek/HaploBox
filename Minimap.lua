@@ -41,7 +41,7 @@ for _, i in ipairs(INFO) do defaults[i.key] = true end
 defaults.mmInfoCoins = "gold, silver, copper"
 local options = {
 	{ "mmClock", "toggle", "Clock on the minimap",
-		help = "Top left. Local or server time and 24-hour as the game's clock settings say; a click opens the game's alarm and stopwatch." },
+		help = "Top left. Local or server time and 24-hour as the game's clock settings say; a click opens the clock window with the alarm and stopwatch (HaploBox's while its own clock window is on; Shift-click: the game's)." },
 	{ "mmZone", "toggle", "Zone name on the minimap",
 		help = "Top centre, in the game's colour for the zone: friendly, contested, hostile or sanctuary." },
 	{ "mmCoords", "toggle", "Coordinates on the minimap",
@@ -466,7 +466,7 @@ local function build()
 	clock:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 4, -4)
 	clock.text = HB.Style.Text(clock, 14)
 	clock.text:SetPoint("LEFT")
-	clock:SetScript("OnClick", function() if TimeManager_Toggle then TimeManager_Toggle() end end)
+	clock:SetScript("OnClick", function() HB.OwnWindows.Toggle("clock") end)
 	local elapsed = 0
 	over:SetScript("OnUpdate", function(_, dt)
 		elapsed = elapsed + dt

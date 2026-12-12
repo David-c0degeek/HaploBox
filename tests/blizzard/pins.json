@@ -45,6 +45,9 @@
   "FCFTab_UpdateColors",
   "FocusFrame",
   "GameMenuFrame",
+  "GameTime_GetFormattedTime",
+  "GameTime_GetGameTime",
+  "GameTime_GetLocalTime",
   "GameTime_GetTime",
   "GameTooltip",
   "GameTooltip_Hide",
@@ -147,11 +150,21 @@
   "StaticPopup_Show",
   "StaticPopup_Visible",
   "StatusTrackingBarManager",
+  "StopwatchFrame",
+  "Stopwatch_Toggle",
   "TargetFrame",
+  "TimeManagerAlarmEnabledButton_OnClick",
+  "TimeManager_IsAlarmFiring",
+  "TimeManager_LoadUI",
+  "TimeManager_StartCheckingAlarm",
   "TimeManager_Toggle",
+  "TimeManager_ToggleLocalTime",
+  "TimeManager_ToggleTimeFormat",
+  "TimeManager_TurnOffAlarm",
   "ToggleAllBags",
   "ToggleBag",
   "ToggleCharacter",
+  "ToggleTimeManager",
   "TooltipDataProcessor",
   "TradeFrame",
   "UIErrorsFrame",
@@ -2385,6 +2398,24 @@
    ],
    "hash": "42303894e35a"
   },
+  "GameTime_GetFormattedTime": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/GameTimeUtil.lua"
+   ],
+   "hash": "5c9458cbfdc0"
+  },
+  "GameTime_GetGameTime": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/GameTimeUtil.lua"
+   ],
+   "hash": "58b5aa247dfa"
+  },
+  "GameTime_GetLocalTime": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/GameTimeUtil.lua"
+   ],
+   "hash": "184cea3461a5"
+  },
   "GameTime_GetTime": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLUtil/GameTimeUtil.lua"
@@ -4471,6 +4502,18 @@
    ],
    "hash": "ee98f4be730e"
   },
+  "StopwatchFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml"
+   ],
+   "hash": "53868b8cdb16"
+  },
+  "Stopwatch_Toggle": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
+   ],
+   "hash": "9f016423d5bd"
+  },
   "StoreMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -4573,11 +4616,11 @@
    ],
    "hash": "84694bed3db1"
   },
-  "TimeManagerAlarmMessageEditBox": {
+  "TimeManagerAlarmEnabledButton_OnClick": {
    "files": [
-    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml"
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
    ],
-   "hash": "5fb08c25d509"
+   "hash": "3bdfcbf19c6b"
   },
   "TimeManagerFrame": {
    "files": [
@@ -4585,11 +4628,48 @@
    ],
    "hash": "f87bab96612d"
   },
+  "TimeManager_IsAlarmFiring": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
+   ],
+   "hash": "1b5e3b4ea9c0"
+  },
+  "TimeManager_LoadUI": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Blizzard_TimeManager_Bootstrap.lua"
+   ],
+   "hash": "f9d6c28c6ffc"
+  },
+  "TimeManager_StartCheckingAlarm": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
+   ],
+   "hash": "db5ec1c9b892"
+  },
   "TimeManager_Toggle": {
    "files": [
     "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
    ],
    "hash": "cda16049ecbf"
+  },
+  "TimeManager_ToggleLocalTime": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
+   ],
+   "hash": "e979e7c36f5c"
+  },
+  "TimeManager_ToggleTimeFormat": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
+   ],
+   "hash": "a5b66dfc8b71"
+  },
+  "TimeManager_TurnOffAlarm": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua",
+    "Interface/AddOns/Blizzard_TimeManager/Camelot/Blizzard_TimeManagerOverrides.lua"
+   ],
+   "hash": "b159dcebddc8"
   },
   "ToggleAllBags": {
    "files": [
@@ -4614,6 +4694,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
    ],
    "hash": "db26de75782b"
+  },
+  "ToggleTimeManager": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Blizzard_TimeManager_Bootstrap.lua"
+   ],
+   "hash": "217547a58b34"
   },
   "TooltipDataProcessor": {
    "files": [

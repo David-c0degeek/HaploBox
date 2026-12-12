@@ -14,6 +14,8 @@ Profiles.lua
 Style.lua
 WindowSkin.lua
 WindowLook.lua
+OwnWindows.lua
+OwnClock.lua
 Widgets.lua
 Unlock.lua
 UnitKit.lua

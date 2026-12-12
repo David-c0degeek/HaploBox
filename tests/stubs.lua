@@ -1199,6 +1199,7 @@ C_CVar = { SetCVar = function() end, GetCVarDefault = function() end,
 	if k == "rotateMinimap" then return W.rotate and "1" or "0" end
 	if k == "minimapZoom" then return tostring(W.outZoom or 0) end
 	if k == "minimapInsideZoom" then return tostring(W.inZoom or 0) end
+	return (W.cvarText or {})[k]
 end }
 function GetPlayerFacing() return W.facing or 0 end
 function IsIndoors() return W.indoors or false end
