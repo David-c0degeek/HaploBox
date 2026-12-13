@@ -115,6 +115,7 @@ local function reputation()
 		function t:Show() self.shown = true tips[name] = self end
 		function t:Hide() self.shown = false end
 		function t:IsOwned(f) return self.owner == f and self.shown == true end
+		function t:SetText(s) self.text = s end
 		function t:AddLine(s) self.lines[#self.lines + 1] = s end
 		return t
 	end
@@ -1009,6 +1010,20 @@ local function gear(db)
 	function UnitResistance(_, class) return 0, 0, class * 10, class == 2 and 5 or 0 end
 	function PaperDollFrame_FormatBonusValue(text, bonus) return bonus > 0 and ("+" .. text) or text end
 	function PaperDollFrame_SetResistanceTooltips(line, name, value) line.tooltip = name .. "=" .. value end
+	-- titles, as the game's GetKnownTitles: a placeholder for "None", then the known ones unsorted
+	W.titleNames, W.known, W.current, W.titleSet = { "Private ", "Knight", "Corporal" }, { [1] = true, [2] = true }, 2, {}
+	function GetNumTitles() return #W.titleNames end
+	function IsTitleKnown(i) return W.known[i] == true end
+	function GetCurrentTitle() return W.current end
+	function SetCurrentTitle(i) W.titleSet[#W.titleSet + 1] = i end
+	function GetKnownTitles()
+		local t = { { name = "       ", id = -1 } }
+		for i = 1, GetNumTitles() do if IsTitleKnown(i) then t[#t + 1] = { name = W.titleNames[i]:gsub("%s+$", ""), id = i } end end
+		return t, -1
+	end
+	PAPERDOLL_SIDEBARTAB_TITLES = { IsActive = function() return #GetKnownTitles() > 1 end }
+	PLAYER_TITLE_NONE, NO_TITLES_TOOLTIP = "None", "No titles"
+	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF = 857
 	W.bindings.TOGGLECHARACTER0 = { "C" }
 	fire("UPDATE_BINDINGS")
 end
@@ -1186,4 +1201,80 @@ test("stats: the power line follows its maximum and its kind, and only it goes w
 	eq(statsShown():find("POWER", 1, true), nil, "power secret: its line out")
 	eq(statsShown():find("HEALTH: 100", 1, true) ~= nil and statsShown():find("STRENGTH", 1, true) ~= nil, true, "the rest stays")
 	eq(shown(gearPage().stats.note), true, "the note")
+end)
+
+local function titlesShown()
+	local out = {}
+	for _, item in ipairs(gearPage().titles.flat) do out[#out + 1] = item.node.data.name .. (item.node.data.current and "*" or "") end
+	return table.concat(out, ",")
+end
+
+test("titles: the right pane switches to the known titles, None first, the worn one marked; a click wears one", function()
+	gear()
+	press("C")
+	local p = gearPage()
+	eq(shown(p.stats) and not shown(p.titles), true, "stats first")
+	p.sideButtons.titles.scripts.OnClick(p.sideButtons.titles)
+	eq(shown(p.titles) and not shown(p.stats), true, "titles shown")
+	eq(titlesShown(), "None,Knight*,Private", "sorted, None first, the worn one marked")
+	local r = p.titles.rows[1]
+	r.node = p.titles.flat[3].node
+	r.scripts.OnClick(r)
+	eq(table.concat(W.titleSet, ","), "1", "Private worn")
+	eq(W.sounds[#W.sounds], 857, "the game's click sound")
+	W.known[3], W.current = true, 0
+	fire("KNOWN_TITLES_UPDATE")
+	eq(titlesShown(), "None*,Corporal,Knight,Private", "a new title: the list rebuilt, no title worn")
+end)
+
+test("titles: with nothing to choose the button is off and says why; a titles pane with nothing left goes back to the stats", function()
+	gear()
+	W.known = {}
+	press("C")
+	local p = gearPage()
+	p.sideButtons.titles.scripts.OnClick(p.sideButtons.titles)
+	eq(p.side, "stats", "off: stays on stats")
+	for _, fn in ipairs(p.sideButtons.titles.hooks.OnEnter) do fn(p.sideButtons.titles) end
+	eq(tips.game and tips.game.text, "No titles", "the game's reason")
+	W.known[2] = true
+	p.sideButtons.titles.scripts.OnClick(p.sideButtons.titles)
+	eq(p.side, "titles", "on: titles")
+	W.statValues.STRENGTH = 77
+	W.known[2] = nil
+	fire("KNOWN_TITLES_UPDATE")
+	eq(p.side, "stats", "nothing left: back to the stats")
+	eq(statsShown():find("STRENGTH: 77", 1, true) ~= nil, true, "painted fresh without a stat event")
+end)
+
+test("titles: back on the stats, they show what changed while the titles showed, without a stat event", function()
+	gear()
+	press("C")
+	local p = gearPage()
+	p.sideButtons.titles.scripts.OnClick(p.sideButtons.titles)
+	W.statValues.STRENGTH = 66
+	p.sideButtons.stats.scripts.OnClick(p.sideButtons.stats)
+	eq(statsShown():find("STRENGTH: 66", 1, true) ~= nil, true, "fresh")
+end)
+
+test("titles: the shown view's button stays lit after the mouse leaves; the titles button stays dimmed while off", function()
+	gear()
+	W.known = {}
+	press("C")
+	local p = gearPage()
+	local stats, titles = p.sideButtons.stats, p.sideButtons.titles
+	local accent = { HB.Style.Color("accent") }
+	local function lit(b) return b.label.textColor[1] == accent[1] and b.label.textColor[2] == accent[2] and b.label.textColor[3] == accent[3] end
+	stats.scripts.OnEnter(stats) stats.scripts.OnLeave(stats)
+	eq(lit(stats), true, "stats stays lit")
+	eq(titles.motionWhileDisabled, true, "off, the mouse still reaches it")
+	for _, fn in ipairs(titles.hooks.OnEnter) do fn(titles) end
+	titles.scripts.OnEnter(titles) titles.scripts.OnLeave(titles)
+	eq(titles.alpha < 1 and not lit(titles), true, "titles off: still dimmed and unlit")
+	eq(tips.game.text, "No titles", "its reason")
+	W.known = { [1] = true, [2] = true }
+	fire("KNOWN_TITLES_UPDATE")
+	eq(titles.alpha, 1, "titles on: no longer dimmed")
+	titles.scripts.OnClick(titles)
+	titles.scripts.OnEnter(titles) titles.scripts.OnLeave(titles)
+	eq(lit(titles) and not lit(stats), true, "titles lit after the mouse leaves, stats not")
 end)

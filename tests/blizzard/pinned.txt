@@ -10607,6 +10607,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"},2={Name="target",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"}},Name="GetComboPoints",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitPowerRestricted=true,Type="Function"}
 === GetCorpseRecoveryDelay ===
 {Name="GetCorpseRecoveryDelay",Returns={1={Name="result",Nilable=false,Type="number"}},Type="Function"}
+=== GetCurrentTitle ===
+{Name="GetCurrentTitle",Returns={1={Name="result",Nilable=false,Type="number"}},Type="Function"}
 === GetCursorInfo ===
 {Name="GetCursorInfo",Type="Function"}
 === GetCursorPosition ===
@@ -10652,6 +10654,32 @@ function GetKeyRingSize()
 	size = min(size, numKeyringSlots);
 
 	return size;
+end
+=== GetKnownTitles ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua
+function GetKnownTitles()
+	local playerTitles = { };
+	local titleCount = 1;
+	local playerTitle = false;
+	local tempName = 0;
+	local selectedTitle = -1;
+	playerTitles[1] = { };
+	-- reserving space for None so it doesn't get sorted out of the top position
+	playerTitles[1].name = "       ";
+	playerTitles[1].id = -1;
+	for i = 1, GetNumTitles() do
+		if ( IsTitleKnown(i) ) then
+			tempName, playerTitle = GetTitleName(i);
+			if ( tempName and playerTitle ) then
+				titleCount = titleCount + 1;
+				playerTitles[titleCount] = playerTitles[titleCount] or { };
+				playerTitles[titleCount].name = strtrim(tempName);
+				playerTitles[titleCount].id = i;
+			end
+		end
+	end
+
+	return playerTitles, selectedTitle;
 end
 === GetLocale ===
 {Name="GetLocale",Returns={1={Name="localeName",Nilable=false,Type="cstring"}},Type="Function"}
@@ -10715,6 +10743,8 @@ end
 {Name="GetNetStats",Returns={1={Name="in",Nilable=false,Type="number"},2={Name="out",Nilable=false,Type="number"},3={Name="latencyList",Nilable=false,StrideIndex=1,Type="number"}},Type="Function"}
 === GetNormalizedRealmName ===
 {Name="GetNormalizedRealmName",Returns={1={Name="result",Nilable=false,Type="cstring"}},Type="Function"}
+=== GetNumTitles ===
+{Name="GetNumTitles",Returns={1={Name="result",Nilable=false,Type="number"}},Type="Function"}
 === GetNumWatchedTokens ===
 -- Interface/AddOns/Blizzard_TokenUI/Camelot/Blizzard_TokenUI.lua
 function GetNumWatchedTokens()
@@ -13224,6 +13254,8 @@ end
 {Name="IsResting",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === IsShiftKeyDown ===
 {Name="IsShiftKeyDown",Returns={1={Name="down",Nilable=false,Type="bool"}},Type="Function"}
+=== IsTitleKnown ===
+{Arguments={1={Name="titleMaskID",Nilable=false,Type="number"}},Name="IsTitleKnown",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === IsXPUserDisabled ===
 {Name="IsXPUserDisabled",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === ItemRefShoppingTooltip1 ===
@@ -20264,6 +20296,19 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== PAPERDOLL_SIDEBARTAB_TITLES ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PaperDollFrameConstants.lua
+PAPERDOLL_SIDEBARTAB_TITLES =
+	{
+		name=PAPERDOLL_SIDEBAR_TITLES;
+		icon = "Interface\\PaperDollInfoFrame\\PaperDollSidebarTabs";
+		texCoords = {0.01562500, 0.53125000, 0.32421875, 0.46093750};
+		disabledTooltip = NO_TITLES_TOOLTIP;
+		IsActive = function()
+			-- You always have the "No Title" title so you need to have more than one to have an option.
+			return #GetKnownTitles() > 1;
+		end;
+	}
 === PAPERDOLL_STATCATEGORIES ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrameConstants.lua
 PAPERDOLL_STATCATEGORIES= {
@@ -28393,6 +28438,8 @@ end
 						</ns0:ScrollChild>
 					</ns0:ScrollFrame>
 
+=== SetCurrentTitle ===
+{Arguments={1={Name="titleMaskID",Nilable=false,Type="number"}},Name="SetCurrentTitle",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === SetItemButtonCount ===
 -- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
 function SetItemButtonCount(button, count, abbreviate)
@@ -33966,6 +34013,8 @@ end
 {LiteralName="GROUP_ROSTER_UPDATE",Name="GroupRosterUpdate",Type="Event",UniqueEvent=true}
 === event ITEM_LOCK_CHANGED ===
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
+=== event KNOWN_TITLES_UPDATE ===
+{LiteralName="KNOWN_TITLES_UPDATE",Name="KnownTitlesUpdate",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event LEARNED_SPELL_IN_SKILL_LINE ===
 {LiteralName="LEARNED_SPELL_IN_SKILL_LINE",Name="LearnedSpellInSkillLine",Payload={1={Name="spellID",Nilable=false,Type="number"},2={Name="skillLineIndex",Nilable=false,Type="luaIndex"},3={Name="isGuildPerkSpell",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event LIFESTEAL_UPDATE ===

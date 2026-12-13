@@ -1168,6 +1168,8 @@ frameMethods.GetNormalTexture = function(self) return self.normalTex end
 frameMethods.SetPushedTexture = function(self, t) self.pushedTex = newFrame() self.pushedTex.texture = t end
 frameMethods.GetPushedTexture = function(self) return self.pushedTex end
 frameMethods.Enable = function(self) self.enabled = true end
+-- a disabled button still gets OnEnter and OnLeave only with this set, as the game's
+frameMethods.SetMotionScriptsWhileDisabled = function(self, on) self.motionWhileDisabled = on end
 frameMethods.Disable = function(self) self.enabled = false end
 frameMethods.GetOwner = function(self) return self.owner end
 -- as the game: a new owner starts an empty tooltip

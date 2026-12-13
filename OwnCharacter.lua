@@ -919,7 +919,7 @@ end
 -- the stats beside them, after Camelot's CharacterStatsPaneScrollBoxMixin:UpdateStats: the
 -- game's categories and stat functions on lines of ours, then the resistances. A line whose
 -- values the game keeps secret right now is left out (its function would compare them).
-local GEAR_W, STAT_H, STAT_HEAD = 340, 16, 20
+local GEAR_W, STAT_H, STAT_HEAD, SIDE_H = 340, 16, 20, 24
 -- after the game's RESISTANCE_STAT_ENTRIES (local in CharacterFrame.lua)
 -- blizzard: own-character
 local RESISTANCES = {
@@ -1081,7 +1081,7 @@ local STAT_UNIT_EVENTS = { UNIT_DISPLAYPOWER = true, UNIT_MAXPOWER = true, UNIT_
 
 local function buildStats(page)
 	local p = CreateFrame("Frame", nil, page)
-	p:SetPoint("TOPLEFT", GEAR_W + 10, 0)
+	p:SetPoint("TOPLEFT", GEAR_W + 10, -SIDE_H)
 	p:SetPoint("BOTTOMRIGHT")
 	p.note = S.Text(p, 11)
 	p.note:SetPoint("TOPLEFT", 4, -2)
@@ -1103,6 +1103,98 @@ local function buildStats(page)
 		if STAT_UNIT_EVENTS[e] then p:RegisterUnitEvent(e, "player") else p:RegisterEvent(e) end
 	end
 	p:SetScript("OnEvent", function(self) if self:IsVisible() then queue() end end)
+end
+
+-- ---------------------------------------------------------------- gear: titles
+-- after the game's PaperDollTitlesPane_Update: the known titles by name, "None" first,
+-- the current one marked; a click wears it
+local TITLE_ROW = 18
+
+-- blizzard: own-character
+local function titleNodes()
+	local titles = GetKnownTitles()
+	table.sort(titles, function(a, b) return a.name < b.name end)
+	titles[1].name = PLAYER_TITLE_NONE   -- the game's placeholder, sorted first
+	local current = GetCurrentTitle()
+	if not (current > 0 and current <= GetNumTitles() and IsTitleKnown(current)) then current = -1 end
+	local out = {}
+	for _, t in ipairs(titles) do out[#out + 1] = { key = t.id, data = { name = t.name, current = t.id == current } } end
+	return out
+end
+
+local function fillTitle(row, node)
+	row.text:SetText(node.data.name)
+	row.text:SetTextColor(S.Color(node.data.current and "accent" or "text"))
+	row.check:SetShown(node.data.current)
+end
+
+-- blizzard: own-character
+local function makeTitle(row)
+	row.check = row:CreateTexture(nil, "ARTWORK")
+	row.check:SetSize(14, 14)
+	row.check:SetPoint("LEFT", 2, 0)
+	row.check:SetAtlas("common-icon-checkmark")
+	row.text = S.Text(row, 11)
+	row.text:SetPoint("LEFT", 20, 0)
+	row:SetScript("OnClick", function(self)
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+		SetCurrentTitle(self.node.key)
+	end)
+end
+
+-- the game's titles tab: only with a title to choose
+-- blizzard: own-character
+local function titlesActive() return PAPERDOLL_SIDEBARTAB_TITLES.IsActive() end
+
+-- one of the right pane's views shown, and painted (the hidden one let its events pass)
+local function setSide(page, side)
+	if side == "titles" and not titlesActive() then side = "stats" end
+	page.side = side
+	page.stats:SetShown(side == "stats")
+	page.titles:SetShown(side == "titles")
+	for key, b in pairs(page.sideButtons) do b:SetSelected(key == side) end
+	page.sideButtons.titles:SetEnabled(titlesActive())
+	if side == "stats" then paintStats(page) else page.titles:SetNodes(titleNodes()) end
+end
+
+local SIDES = { { key = "stats", label = "Stats" }, { key = "titles", label = "Titles" } }
+
+-- a tab-like button lit while its view shows (the button's own highlight, kept over hover)
+local function selectButton(b, on)
+	b.highlight = on
+	b:Paint()
+end
+
+local function buildSide(page)
+	page.titles = HB.UI.TreeList(page, { rowHeight = TITLE_ROW, make = makeTitle, fill = fillTitle })
+	page.titles:SetPoint("TOPLEFT", GEAR_W + 10, -SIDE_H)
+	page.titles:SetPoint("BOTTOMRIGHT", -10, 0)
+	page.sideButtons = {}
+	local x = GEAR_W + 10
+	for _, s in ipairs(SIDES) do
+		local b = HB.UI.Button(page, s.label, 70, 20)
+		b:SetPoint("TOPLEFT", x, 0)
+		b.SetSelected = selectButton
+		b:SetScript("OnClick", function() setSide(page, s.key) end)
+		page.sideButtons[s.key] = b
+		x = x + 74
+	end
+	-- the game's disabled titles tab says why (its template's motionScriptsWhileDisabled)
+	-- blizzard: own-character
+	page.sideButtons.titles:SetMotionScriptsWhileDisabled(true)
+	page.sideButtons.titles:HookScript("OnEnter", function(self)
+		if titlesActive() then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(NO_TITLES_TOOLTIP)
+		GameTooltip:Show()
+	end)
+	page.sideButtons.titles:HookScript("OnLeave", GameTooltip_Hide)
+	-- a title won or worn: the list and the name in the header
+	-- blizzard: own-character
+	page.titles:RegisterEvent("KNOWN_TITLES_UPDATE")
+	page.titles:RegisterUnitEvent("UNIT_NAME_UPDATE", "player")
+	page.titles:SetScript("OnEvent", function() refresh() end)
+	page.side = "stats"
 end
 
 local function buildGear(page)
@@ -1127,6 +1219,7 @@ local function buildGear(page)
 	page.model:SetPoint("TOPLEFT", SLOT + 10, 0)
 	page.model:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", GEAR_W - SLOT - 10, SLOT + 10)
 	buildStats(page)
+	buildSide(page)
 end
 
 
@@ -1154,7 +1247,7 @@ end
 local TABS = {
 	{ key = "gear", label = "Character", setting = "owGear", build = buildGear,
 		first = function() win.tabPages.gear.model:SetUnit("player") end,
-		fill = function(page) layoutGear(page) paintStats(page) end },
+		fill = function(page) layoutGear(page) setSide(page, page.side) end },
 	{ key = "reputation", label = "Reputation", setting = "owReputation", build = buildReputation,
 		first = selectFirst, fill = function(page)
 			page.list:SetNodes(nodes(factions(), "factionIndex", childDepth))
@@ -1230,7 +1323,7 @@ local function build(w)
 	w.tabs, w.tabPages = {}, {}
 	for _, t in ipairs(TABS) do
 		local b = HB.UI.Button(w, t.label, TAB_W, 20)
-		b.SetSelected = function(self, on) self.label:SetTextColor(S.Color(on and "accent" or "text")) end
+		b.SetSelected = selectButton
 		b:SetScript("OnClick", function() if tabOn(t.key) then showTab(w, t.key) end end)
 		w.tabs[t.key] = b
 		if t.build then
