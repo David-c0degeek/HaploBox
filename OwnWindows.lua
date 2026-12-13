@@ -41,7 +41,9 @@
 --            route back as it was): switched on while def.busy() (a game session open), the
 --            route waits until one of def.ends has passed; switched off, ours closes and the
 --            game's frames get their events again. Closing ours ends the session with
---            def.finish() unless the game ended it (OW.EndSession). No Shift and no Game window
+--            def.finish() unless the game ended it (OW.EndSession). def.when(), optional: the
+--            route is ours only while it is true too; OW.Reroute(id) applies its change, both
+--            ways after any open session (ours or the game's) has ended. No Shift and no Game window
 --            button: the event has passed, and handing it to the game's frame from addon code
 --            would run it tainted.
 --   "interaction": a window the game's interaction manager opens (a trainer): our frame is
@@ -76,7 +78,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDialog = false, owTrainer = false, owMerchant = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDialog = false, owTrainer = false, owMerchant = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -111,6 +113,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "Talking to an NPC opens HaploBox's window for its gossip and its quests: the NPC's text, the quests it offers and those you can hand in, its options and its friendship." },
 			{ "owTrainer", "toggle", "Own window: trainer",
 				help = "Trainers open HaploBox's window: what they teach, with its cost and requirements, the game's filters, categories and Train. A change of this switch applies after a /reload." },
+			{ "owLoot", "toggle", "Own window: loot",
+				help = "Loot opens in HaploBox's window: each item, currency and coin with its quality, count and the game's tooltip; click to take it. It opens at its own place, or under the mouse with the game's \"Loot under mouse\" setting. Master loot keeps the game's window." },
 			{ "owMerchant", "toggle", "Own window: merchant",
 				help = "Vendors open HaploBox's window: their wares a page at a time (the arrows or the mouse wheel), the last item you sold, and the items you can buy back. Right-click to buy, left-click to pick up and drop into a bag, Shift-click to buy several; the game's questions come first where it asks them. Repair, Sell all junk, the item filter and the merchant's currencies as the game's; it steps aside while TradeSkillMaster's vendoring window shows. A change of this switch applies after a /reload." },
 		},
@@ -146,6 +150,8 @@ local function on(def)
 end
 local function tabOn(def, tab) return not def.tabOn or def.tabOn(tab) end
 
+local reroute
+
 local function window(def)
 	local w = wins[def.id]
 	if w then return w end
@@ -169,6 +175,8 @@ local function window(def)
 				def.finish()
 			end
 			if def.ended then def.ended() end
+			-- a route waiting for this session (def.when) goes back before the next event
+			if def.kind == "event" then reroute(def) end
 		end)
 	end
 	-- a panel opened from the game menu goes back to it when the player closes ours, as the
@@ -256,6 +264,7 @@ local function endSession(def)
 	if yielded[def.id] then
 		yielded[def.id] = nil
 		if def.ended then def.ended() end
+		if def.kind == "event" then reroute(def) end
 		return
 	end
 	if wins[def.id] then wins[def.id]:Hide() end
@@ -264,8 +273,9 @@ end
 -- An "event" window's routes follow its switch: taken while it is on and no game session
 -- is open, given back at once when it is off (ours closes first, ending its session).
 -- blizzard: own-windows
-local function reroute(def)
-	local want = switched(def)
+function reroute(def)
+	if not hooked[def.id] then return end
+	local want = switched(def) and (not def.when or def.when())
 	if want == (routed[def.id] == true) then return end
 	if want then
 		if def.busy() then return end   -- after the game's session ends (def.ends)
@@ -274,6 +284,8 @@ local function reroute(def)
 		end
 		routed[def.id] = true
 	else
+		-- def.when turned false: after the open session ends (def.ends); switched off: at once
+		if switched(def) and (sessions[def.id] or def.busy()) then return end
 		routed[def.id] = nil
 		if wins[def.id] then wins[def.id]:Hide() end
 		for _, r in ipairs(def.routes) do
@@ -481,6 +493,10 @@ function OW.Yield(id, yield)
 	end
 end
 function OW.Owns(id) return on(defs[id]) end
+function OW.Reroute(id)
+	local def = defs[id]
+	if def and def.kind == "event" then reroute(def) end
+end
 
 function M:OnEnable()
 	-- the part is marked enabled only after this returns: the switch alone decides here

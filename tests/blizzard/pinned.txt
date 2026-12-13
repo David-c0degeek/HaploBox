@@ -8281,6 +8281,11 @@ end
 CurrencyTransferMenuMixin = CreateFromMixins(CallbackRegistryMixin);
 === CursorHasItem ===
 {Name="CursorHasItem",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
+=== CursorUpdate ===
+-- Interface/AddOns/Blizzard_SharedXML/InputUtil.lua
+function CursorUpdate(region)
+	InputUtil.CursorUpdate(region);
+end
 === CurveConstants ===
 -- Interface/AddOns/Blizzard_SharedXMLBase/CurveConstants.lua
 CurveConstants = {}
@@ -9521,6 +9526,8 @@ end
 {Fields={1={EnumValue=0,Name="Poor",Type="ItemQuality"},2={EnumValue=1,Name="Common",Type="ItemQuality"},3={EnumValue=2,Name="Uncommon",Type="ItemQuality"},4={EnumValue=3,Name="Rare",Type="ItemQuality"},5={EnumValue=4,Name="Epic",Type="ItemQuality"},6={EnumValue=5,Name="Legendary",Type="ItemQuality"},7={EnumValue=6,Name="Artifact",Type="ItemQuality"},8={EnumValue=7,Name="Heirloom",Type="ItemQuality"},9={EnumValue=8,Name="WoWToken",Type="ItemQuality"}},MaxValue=8,MinValue=0,Name="ItemQuality",NumValues=9,Type="Enumeration"}
 === Enum.LootMethod ===
 {Fields={1={EnumValue=0,Name="Freeforall",Type="LootMethod"},2={EnumValue=1,Name="Roundrobin",Type="LootMethod"},3={EnumValue=2,Name="Masterlooter",Type="LootMethod"},4={EnumValue=3,Name="Group",Type="LootMethod"},5={EnumValue=4,Name="Needbeforegreed",Type="LootMethod"},6={EnumValue=5,Name="Personal",Type="LootMethod"}},MaxValue=5,MinValue=0,Name="LootMethod",NumValues=6,Type="Enumeration"}
+=== Enum.LootSlotType ===
+{Fields={1={EnumValue=0,Name="None",Type="LootSlotType"},2={EnumValue=1,Name="Item",Type="LootSlotType"},3={EnumValue=2,Name="Money",Type="LootSlotType"},4={EnumValue=3,Name="Currency",Type="LootSlotType"}},MaxValue=3,MinValue=0,Name="LootSlotType",NumValues=4,Type="Enumeration"}
 === Enum.LuaCurveType ===
 {Fields={1={Documentation={1="Linearly interpolates between points."},EnumValue=0,Name="Linear",Type="LuaCurveType"},2={Documentation={1="Performs no interpolation between points, instead snapping to values exactly."},EnumValue=1,Name="Step",Type="LuaCurveType"},3={Documentation={1="Interpolates between points with cosine smoothing applied."},EnumValue=2,Name="Cosine",Type="LuaCurveType"},4={Documentation={1="Interpolates between points with cubic smoothing applied. Requires a minimum of four points be defined; less than this will fall back to Cosine interpolation."},EnumValue=3,Name="Cubic",Type="LuaCurveType"}},MaxValue=3,MinValue=0,Name="LuaCurveType",NumValues=4,Type="Enumeration"}
 === Enum.MountType ===
@@ -10809,6 +10816,17 @@ end
 === G_GameMenuFrameContextKey ===
 -- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua
 G_GameMenuFrameContextKey = "GameMenuFrame";
+=== GameEvent.HandleLootBindConfirm ===
+-- Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua
+function GameEvent.HandleLootBindConfirm(_dispatcher, _event, arg1)
+	local _texture, item, _quantity, _currencyID, quality, _locked = GetLootSlotInfo(arg1);
+	local textArg1 = item;
+	local colorData = ColorManager.GetColorDataForItemQuality(quality);
+	if colorData then
+		textArg1 = colorData.hex..item.."|r";
+	end
+	StaticPopup_Show("LOOT_BIND", textArg1, nil, arg1);
+end
 === GameEvent.HandleSocketInfoUpdate ===
 -- Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua
 function GameEvent.HandleSocketInfoUpdate(_dispatcher, _event)
@@ -31349,6 +31367,9 @@ end
 === TEXTURE_ITEM_QUEST_BANG ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 TEXTURE_ITEM_QUEST_BANG = "Interface\\ContainerFrame\\UI-Icon-QuestBang";
+=== TEXTURE_ITEM_QUEST_BORDER ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+TEXTURE_ITEM_QUEST_BORDER = "Interface\\ContainerFrame\\UI-Icon-QuestBorder";
 === TabSystemButtonArtMixin:SetTabSelected ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
 function TabSystemButtonArtMixin:SetTabSelected(isSelected)
@@ -35807,6 +35828,10 @@ end
 {LiteralName="LOOT_OPENED",Name="LootOpened",Payload={1={Name="autoLoot",Nilable=false,Type="bool"},2={Name="isFromItem",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event LOOT_READY ===
 {LiteralName="LOOT_READY",Name="LootReady",Payload={1={Name="autoloot",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event LOOT_SLOT_CHANGED ===
+{LiteralName="LOOT_SLOT_CHANGED",Name="LootSlotChanged",Payload={1={Name="lootSlot",Nilable=false,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
+=== event LOOT_SLOT_CLEARED ===
+{LiteralName="LOOT_SLOT_CLEARED",Name="LootSlotCleared",Payload={1={Name="lootSlot",Nilable=false,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event MAIL_CLOSED ===
 {LiteralName="MAIL_CLOSED",Name="MailClosed",SynchronousEvent=true,Type="Event"}
 === event MAIL_INBOX_UPDATE ===

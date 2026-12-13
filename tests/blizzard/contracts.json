@@ -839,6 +839,56 @@
     "LE_LOOT_FILTER_ALL"
    ]
   },
+  "own-loot": {
+   "why": "HaploBox's own loot window, in place of Blizzard_UIPanels_Game's LootFrame (Mainline LootFrame.lua and .xml): LootFrame registers LOOT_OPENED and LOOT_CLOSED in its OnLoad and LOOT_SLOT_CLEARED and LOOT_SLOT_CHANGED while shown, and its OnHide calls CloseLoot. While ours is on (the \"event\" kind of OwnWindows), LOOT_OPENED and LOOT_CLOSED are unregistered from LootFrame (busy: LootFrame:IsShown) and ours answers them; closing ours calls CloseLoot. Master loot keeps the game's route, because GroupLootFrame.lua's OPEN_MASTER_LOOT_LIST menu and MasterLooterFrame read LootFrame.selectedSlot, selectedLootFrame and selectedQuality set by the game's own click; the loot method is read through HB.LootMethod (Enum.LootMethod.Masterlooter, or the string \"master\"), and PARTY_LOOT_METHOD_CHANGED and GROUP_ROSTER_UPDATE apply a change after the open loot ends. Rows follow LootFrameMixin:Open and LootFrameElementMixin:Init and LootFrameItemElementMixin:Init (GetLootSlotInfo with CurrencyContainerUtil for a currency, the quality text ITEM_QUALITY%d_DESC for items, the count, TEXTURE_ITEM_QUEST_BANG for a quest it starts that is not active, else TEXTURE_ITEM_QUEST_BORDER, the red tint when locked, SetItemButtonQuality); the row OnClick (HandleModifiedItemClick on a modified click, else LootSlot); the tooltip by GetLootSlotType (SetLootItem, SetLootCurrency) with CursorUpdate; the opening sounds of OnEvent; the lootUnderMouse placement of Open; StaticPopup_Hide(\"LOOT_BIND\") at the end as OnHideAnimFinished. The bind-on-pickup question is Blizzard_Game's (EventRouting's LOOT_BIND_CONFIRM, GameEvent.HandleLootBindConfirm), not LootFrame's, so it answers ours as it does the game's.",
+   "symbols": [
+    "LootFrame",
+    "CurrencyContainerUtil.GetCurrencyContainerInfo",
+    "SetItemButtonCount",
+    "SetItemButtonTexture",
+    "SetItemButtonQuality",
+    "SetItemButtonTextureVertexColor",
+    "SetItemButtonNormalTextureVertexColor",
+    "HandleModifiedItemClick",
+    "CursorUpdate",
+    "TEXTURE_ITEM_QUEST_BANG",
+    "TEXTURE_ITEM_QUEST_BORDER",
+    "Enum.LootSlotType",
+    "Enum.ItemQuality",
+    "Enum.LootMethod",
+    "GameEvent.HandleLootBindConfirm"
+   ],
+   "unchecked": [
+    "LOOT_OPENED",
+    "LOOT_CLOSED",
+    "LOOT_SLOT_CLEARED",
+    "LOOT_SLOT_CHANGED",
+    "PARTY_LOOT_METHOD_CHANGED",
+    "GROUP_ROSTER_UPDATE",
+    "GetNumLootItems",
+    "GetLootSlotInfo",
+    "GetLootSlotType",
+    "GetLootSlotLink",
+    "LootSlot",
+    "CloseLoot",
+    "IsFishingLoot",
+    "IsModifiedClick",
+    "GetCursorPosition",
+    "C_CVar.GetCVarBool",
+    "lootUnderMouse",
+    "C_Item.GetItemQualityColor",
+    "GameTooltip:SetLootItem",
+    "GameTooltip:SetLootCurrency",
+    "ResetCursor",
+    "StaticPopup_Hide",
+    "LOOT_BIND",
+    "ITEM_QUALITY%d_DESC",
+    "C_PartyInfo.GetLootMethod",
+    "SOUNDKIT.UI_CONTAINER_ITEM_OPEN",
+    "SOUNDKIT.FISHING_REEL_IN",
+    "SOUNDKIT.LOOT_WINDOW_OPEN_EMPTY"
+   ]
+  },
   "own-collections": {
    "why": "The collections window: Camelot loads Blizzard_Collections on demand (Shared Blizzard_Collections.lua, Mainline Blizzard_MountCollection.lua, Classic Blizzard_PetCollection.lua, Mainline Blizzard_ToyBox.lua with the Camelot ToyProgressTracker count; the Shared pet journal with rename, cage and release is not loaded on Camelot). CollectionsJournal_OnShow and CollectionsJournal_OnHide run UpdateMicroButtons and the micro button alerts, so HaploBox never opens or closes CollectionsJournal: ours opens from the TOGGLECOLLECTIONS, TOGGLECOLLECTIONSMOUNTJOURNAL, TOGGLECOLLECTIONSPETJOURNAL and TOGGLECOLLECTIONSTOYBOX key bindings (Bindings_Standard.xml; ToggleCollectionsJournal in Blizzard_Collections_Bootstrap.lua), and the micro button keeps the game's. The mounts page reads and acts as MountJournal_InitMountButton, MountJournal_UpdateMountList, MountJournal_UpdateMountDisplay, MountJournal_OnEvent, MountJournal_OnHide, MountJournalMountButton_UseMount, MountJournalMountButton_OnEnter and MountListItem_OnClick do: the faction atlases of the local MOUNT_FACTION_TEXTURES, the red look of CollectionItemListButton_SetRedOverlayShown, the new-mount icon COLLECTIONS_FANFARE_ICON. The search box, the filter menu (MountJournal_InitFilterButton: the collected boxes, the valid types labelled as its mountFilterTypeStrings, the sources submenu with check and uncheck all, the reset while IsUsingDefaultFilters is false; none of it when the onlyShowCollectedItemsInJournal CVar is on, which sets the default filters, as MountJournal_OnLoad) and the right-click menu of a collected mount (the local CreateContextMenu: Mount, Dismount or Unwrap; the favourite by displayed index, looked up again when picked) follow the game's. The search and the filters are the journal's own, shared with the game's window: a change sends MOUNT_JOURNAL_SEARCH_UPDATED. The game's window never applies its search box again (MountJournal_OnShow; only MountJournal_OnSearchTextChanged calls SetSearch), so ours applies its own text while its page shows and gives the game's box text (MountJournal.searchBox, read only) back when it hides. The pets page reads and acts as PetJournal_InitPetButton, PetJournal_UpdatePetList, PetJournal_ShowPetCard, PetJournal_FindPetCardIndex, PetJournal_UpdatePetCard, PetJournal_UpdateSummonButtonState, PetJournalSummonButton_OnClick, PetJournalSummonButton_OnEnter, PetJournalListItem_OnClick, PetJournalDragButton_OnDragStart, PetJournal_OnEvent, PetJournal_OnHide, PetJournal_InitFilterDropdown (collected and not collected only) and its local CreateContextMenu do: an owned pet by GUID, one not owned by species; the red look only for Enum.PetJournalError.InvalidFaction; battle pet links by GUID only where GetClassicExpansionLevel reaches LE_EXPANSION_MISTS_OF_PANDARIA (BATTLEPETS_SUPPORTED), else GetNonBattlePetLinkByIndex; every call that takes a pet GUID gets a readable one. PET_JOURNAL_LIST_UPDATE answers its search and filter changes. The toys page reads and acts as ToyBox_OnShow, ToyBox_UpdatePages, ToyBox_UpdateProgress, ToySpellButton_UpdateButton, ToySpellButton_OnEnter, ToySpellButton_OnClick, ToySpellButton_OnModifiedClick, ToySpellButton_OnDrag, ToySpellButton_CreateContextMenu, ToyBox_InitFilterDropdown, ToyBox_OnEvent, ToyBox_OnSearchTextChanged and CollectionsSpellButton_UpdateCooldown do, 18 toys a page; UseToy is protected, so an owned toy is used through the secure action type toy (SecureTemplates.lua) on an overlay of secure buttons that the game hides in combat, so toys are used out of combat only; C_ToyBox.SetFilterString and the filter setters send no update, so the page repaints itself, as the game's. Each page hands its journal's search back and clears its recent new marks when that page hides. MountJournalDocumentation marks none of the C_MountJournal calls used as restricted (SecretArguments AllowedWhenUntainted; plain values are passed), nor does PetJournalInfoDocumentation the C_PetJournal calls it lists; the values that may come back unreadable are read through HB.Readable.",
    "symbols": [

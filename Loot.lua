@@ -263,6 +263,14 @@ local function onLootRoll(id, rollType)
 	end)
 end
 
+-- the loot window's button reports its own click on a slot right after its LootSlot call: the
+-- game's (LootFrame.ItemLooted with LootFrame.selectedSlot) or HaploBox's (LootSlotClicked)
+local function clicked(slot)
+	local c = lastCall
+	lastCall = nil
+	if c and c.prompt and c.slot == slot then c.prompt.mine = true end
+end
+
 -- blizzard: loot-clicks
 local function watchClicks()
 	hooksecurefunc("LootSlot", function(slot)
@@ -273,11 +281,10 @@ local function watchClicks()
 	end)
 	if EventRegistry and EventRegistry.RegisterCallback then
 		EventRegistry:RegisterCallback("LootFrame.ItemLooted", function()
-			local c = lastCall
-			lastCall = nil
-			if c and c.prompt and LootFrame and c.slot == LootFrame.selectedSlot then c.prompt.mine = true end
+			clicked(LootFrame and LootFrame.selectedSlot)
 		end, M)
 	end
+	M:RegisterCallback("LootSlotClicked", clicked)
 	for i = 1, 4 do
 		local frame = _G["GroupLootFrame" .. i]
 		local box = frame and frame.LootButtonContainer

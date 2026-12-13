@@ -51,6 +51,7 @@
   "CurrencyTransferMenu",
   "CurrencyTransferMenuMixin",
   "CursorHasItem",
+  "CursorUpdate",
   "CurveConstants",
   "CustomGossipFrameManager",
   "DEFAULT_CHAT_FRAME",
@@ -244,6 +245,7 @@
   "StopwatchFrame",
   "Stopwatch_Toggle",
   "TEXTURE_ITEM_QUEST_BANG",
+  "TEXTURE_ITEM_QUEST_BORDER",
   "TargetFrame",
   "TimeManagerAlarmEnabledButton_OnClick",
   "TimeManager_IsAlarmFiring",
@@ -3489,6 +3491,12 @@
    ],
    "hash": "9219191406e5"
   },
+  "CursorUpdate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/InputUtil.lua"
+   ],
+   "hash": "73a29cc6841d"
+  },
   "CurveConstants": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXMLBase/CurveConstants.lua"
@@ -3753,6 +3761,12 @@
    ],
    "hash": "dc54473ca4a2"
   },
+  "Enum.LootSlotType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d6bd305c3781"
+  },
   "Enum.LuaCurveType": {
    "files": [
     "API documentation"
@@ -4005,6 +4019,12 @@
     "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua"
    ],
    "hash": "6ae33e2c3d1e"
+  },
+  "GameEvent.HandleLootBindConfirm": {
+   "files": [
+    "Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua"
+   ],
+   "hash": "308bf6b65fa7"
   },
   "GameEvent.HandleSocketInfoUpdate": {
    "files": [
@@ -6759,6 +6779,12 @@
    ],
    "hash": "2c8573cb8dd8"
   },
+  "TEXTURE_ITEM_QUEST_BORDER": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "d53309db0c62"
+  },
   "TabSystemButtonArtMixin:SetTabSelected": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua"
@@ -7937,6 +7963,18 @@
     "API documentation"
    ],
    "hash": "4b7a3b71dd68"
+  },
+  "event LOOT_SLOT_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "eb31aa4b2ac2"
+  },
+  "event LOOT_SLOT_CLEARED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "582725611de3"
   },
   "event MAIL_CLOSED": {
    "files": [

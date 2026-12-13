@@ -492,10 +492,10 @@ function HB.LeadingKey()
 	return group and (group .. "#" .. tostring(HaploBoxTeam.leaderEpoch or 0)) or nil
 end
 
-local LOOT_NAMES = { freeforall = "free for all", group = "group loot" }
-local LOOT_ENUM = { freeforall = "Freeforall", group = "Group" }
+local LOOT_NAMES = { freeforall = "free for all", group = "group loot", master = "master loot" }
+local LOOT_ENUM = { freeforall = "Freeforall", group = "Group", master = "Masterlooter" }
 
--- The current loot method as "freeforall", "group", another name, or nil when the
+-- The current loot method as "freeforall", "group", "master", another name, or nil when the
 -- client cannot tell.
 local function lootMethod()
 	local reverse = {}
@@ -680,6 +680,7 @@ end
 HB.Notify = notify  -- ProfileChanged(name): another profile or layout is in use, every part redraws (Profiles.lua)
 -- TeamChanged(): the leader or a role changed (after the profile check)
 -- UnitFramesPlaced(), CastBarsPlaced(): the unit frames or the cast bars were put in place
+-- LootSlotClicked(slot): HaploBox's loot window looted that slot on a click (OwnLoot.lua)
 -- PixelsChanged(): the window size or UI scale changed and every border was sized again (HB.Style)
 -- (the target's cast bar sits under the target frame, the frame's auras under the bar)
 
