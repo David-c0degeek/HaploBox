@@ -305,6 +305,19 @@ local function cursor()
 	else SetCursor("BUY_CURSOR") end
 end
 
+-- the stock count, as SetItemButtonStock paints it; the game's reads the button's global
+-- name, which ours has not
+-- blizzard: own-merchant
+local function stock(button, n)
+	button.numInStock = n or ""
+	if n and n > 0 then
+		button.Stock:SetFormattedText(MERCHANT_STOCK, n)
+		button.Stock:Show()
+	else
+		button.Stock:Hide()
+	end
+end
+
 local function makeSlot(parent)
 	local s = CreateFrame("Frame", nil, parent)
 	s:SetSize(SLOT_W, SLOT_H)
@@ -337,7 +350,9 @@ end
 -- blizzard: own-merchant
 local function quality(s, link, bound)
 	local q = link and select(3, C_Item.GetItemInfo(link)) or nil
-	if q then s.name:SetTextColor(C_Item.GetItemQualityColor(q))
+	if q then
+		local r, g, b = C_Item.GetItemQualityColor(q)   -- its fourth return is the colour's hex string
+		s.name:SetTextColor(r, g, b)
 	else s.name:SetTextColor(NORMAL_FONT_COLOR:GetRGB()) end
 	SetItemButtonQuality(s.item, q, link, false, bound)
 end
@@ -384,7 +399,7 @@ local function fillWare(s, index)
 	s.key = listing(index).key
 	s.name:SetText(info.name)
 	SetItemButtonCount(s.item, info.stackCount)
-	SetItemButtonStock(s.item, info.numAvailable)
+	stock(s.item, info.numAvailable)
 	SetItemButtonTexture(s.item, info.texture)
 	local text, grey = priceText(index, info, CanAffordMerchantItem(index))
 	s.price:SetText(text)
@@ -414,7 +429,7 @@ local function fillBuyback(s, index)
 	s.index, s.key = index, soldKey(index)
 	s.name:SetText(name)
 	SetItemButtonCount(s.item, quantity)
-	SetItemButtonStock(s.item, available)
+	stock(s.item, available)
 	SetItemButtonTexture(s.item, texture)
 	s.price:SetText(HB.FormatMoney(price))
 	s.price:SetTextColor(1, 1, 1)
@@ -624,8 +639,10 @@ local function buildFooter(w)
 		t.icon:SetPoint("LEFT")
 		t.count = HB.Style.Text(t, 11)
 		t.count:SetPoint("LEFT", t.icon, "RIGHT", 3, 0)
+		t:Hide()   -- until a currency is painted on it
 		t:EnableMouse(true)
 		t:SetScript("OnEnter", function(self)
+			if not self.currencyID then return end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetCurrencyByID(self.currencyID)
 		end)

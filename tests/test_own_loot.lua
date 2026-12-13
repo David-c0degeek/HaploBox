@@ -38,7 +38,7 @@ local function lootGame(o)
 	GameTooltip.SetLootCurrency = function(_, i) W.tip = "currency " .. i end
 	CurrencyContainerUtil = { GetCurrencyContainerInfo = function(_, n, name, tex, q) return name .. " (c)", tex, n, q end }
 	C_Item = C_Item or {}
-	C_Item.GetItemQualityColor = function(q) return q / 10, 0, 0 end
+	C_Item.GetItemQualityColor = function(q) return q / 10, 0, 0, "ff000000" end
 	function SetItemButtonCount(b, n) b.shownCount = n end
 	function SetItemButtonTexture(b, t) b.shownTexture = t end
 	function SetItemButtonQuality(b, q) b.shownQuality = q end

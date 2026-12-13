@@ -33,7 +33,8 @@ local function fill(r, slot)
 	quality = quality or Enum.ItemQuality.Common
 	SetItemButtonTexture(r.item, texture)
 	r.name:SetText(item)
-	r.name:SetTextColor(C_Item.GetItemQualityColor(quality))
+	local red, green, blue = C_Item.GetItemQualityColor(quality)   -- its fourth return is the colour's hex string
+	r.name:SetTextColor(red, green, blue)
 	r.quality:SetText(r.kind == Enum.LootSlotType.Item and _G["ITEM_QUALITY" .. quality .. "_DESC"] or "")
 	SetItemButtonCount(r.item, quantity)
 	if questID and not isActive then

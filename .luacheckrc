@@ -112,6 +112,7 @@ read_globals = {
 	"DRESSUP_FRAME",
 	"DressUpFrame",
 	"SetDressUpBackground",
+	"MERCHANT_STOCK",
 	"ITEM_TEXT_FONTS",
 	"GetMaterialTextColors",
 	"ItemTextGetCreator",

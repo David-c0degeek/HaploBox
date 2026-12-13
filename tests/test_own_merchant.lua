@@ -57,7 +57,8 @@ local function merchantGame(o)
 	GetMoney = function() return W.money end
 	C_Item = C_Item or {}
 	C_Item.GetItemInfo = function(link) local q = W.itemq[link] if q then return link, link, q end end
-	C_Item.GetItemQualityColor = function() return 1, 1, 1 end
+	C_Item.GetItemQualityColor = function(q) return q / 10, 1, 1, "ffffffff" end   -- r, g, b and the hex string
+	MERCHANT_STOCK = "(%d)"
 	C_Item.GetItemCount = function(link) return W.bag[link] or 0 end
 	C_Item.GetLimitedCurrencyItemInfo = function(link)
 		local l = W.limited[link]
@@ -71,7 +72,6 @@ local function merchantGame(o)
 	CurrencyContainerUtil = { GetCurrencyContainerInfo = function(_, n, name, tex) return name, tex, n end }
 	function SetItemButtonTexture(b, t) b.shownTexture = t end
 	function SetItemButtonCount(b, n) b.shownCount = n end
-	function SetItemButtonStock(b, n) b.shownStock = n end
 	function SetItemButtonQuality(b, q) b.shownQuality = q end
 	function SetItemButtonDesaturated(b, d) b.desat = d and true or false end
 	function SetItemButtonTextureVertexColor(b, r, g, bl) b.tint = { r, g, bl } end
@@ -243,7 +243,14 @@ test("merchant: a ware's slot as the game shows it", function()
 	local s = slot(1)
 	eq(s.name:GetText(), "Ware 1", "the name")
 	eq(s.item.shownCount, 5, "the vendor's stack")
-	eq(s.item.shownStock, 3, "the stock left")
+	eq(s.item.Stock.text, "(3)", "the stock left, on our unnamed button")
+	eq(shown(s.item.Stock), true, "shown")
+	eq(shown(slot(2).item.Stock), false, "no stock count for a ware without a limit")
+	eq(slot(6).name:GetText(), "Ware 6", "the wares after a limited one are filled")
+	W.mer.items[1].available = -1
+	fire("MERCHANT_UPDATE")
+	advance(0.1)
+	eq(shown(slot(1).item.Stock), false, "no longer limited: the count goes")
 	eq(s.item.shownTexture, 101, "the icon")
 	eq(s.price:GetText(), HB.FormatMoney(100), "its price")
 	eq(textColor(slot(2).price), 0.5, "too dear: grey")
@@ -701,6 +708,25 @@ test("merchant: the filter is the game's: reset on each visit, picked from the c
 	eq(shown(f), true, "on the merchant page")
 	ui().tabs[2].scripts.OnClick(ui().tabs[2])
 	eq(shown(f), false, "not on the buyback page")
+end)
+
+test("merchant: a ware's name in its quality colour", function()
+	start({ items = { ware(1) }, itemq = { ["[Ware 1]"] = 4 } })
+	open()
+	eq(textColor(slot(1).name), 0.4, "the quality's colour")
+end)
+
+test("merchant: a currency token with no currency is hidden and shows no tooltip", function()
+	start({ currencies = {} })
+	local currencies = C_MerchantFrame.GetMerchantCurrencies
+	C_MerchantFrame.GetMerchantCurrencies = function() error("the refresh stopped before the currencies") end
+	pcall(open)
+	C_MerchantFrame.GetMerchantCurrencies = currencies
+	local t = ui().tokens[1]
+	eq(shown(t), false, "never painted: hidden")
+	W.tipCurrency = "none"
+	t.scripts.OnEnter(t)
+	eq(W.tipCurrency, "none", "no tooltip asked for")
 end)
 
 test("merchant: the merchant's currencies with what you hold; '*' above 99999 when there are several", function()

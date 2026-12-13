@@ -485,7 +485,11 @@ local frameMethods = {
 	SetVerticalScroll = function(self, v) self.vscroll = v end,
 	GetVerticalScroll = function(self) return self.vscroll or 0 end,
 	GetVerticalScrollRange = function(self) return self.scrollRange or 0 end,
-	SetTextColor = function(self, r, g, b) self.textColor = { r, g, b } end,
+	-- as the client: an alpha that is not a number is rejected
+	SetTextColor = function(self, r, g, b, a)
+		if a ~= nil and type(a) ~= "number" then error("bad argument #4 to 'SetTextColor' (Usage: self:SetTextColor(color [, a]))") end
+		self.textColor = { r, g, b }
+	end,
 	GetText = function(self) return self.text end,
 	SetAlpha = function(self, a) self.alpha = a end,
 	SetAttribute = function(self, k, v)
@@ -1084,6 +1088,10 @@ function CreateFrame(kind, name, parent, template)
 	local f = newFrame(name)
 	f.frameName, f.objectType = name, kind
 	f:SetParent(parent)
+	if kind == "ItemButton" then   -- the intrinsic's children (ItemButtonTemplate.xml); their globals need a name
+		f.icon, f.Count, f.Stock = newFrame(), newFrame(), newFrame()
+		f.Stock.shown = false
+	end
 	if kind == "SimpleHTML" then   -- fonts and colours per tag (P, H1, H2, H3)
 		f.tagFont, f.tagColor = {}, {}
 		f.SetFontObject = function(self, tag, font) self.tagFont[tag] = font end
