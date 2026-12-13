@@ -79,6 +79,39 @@ local function gbGame(o)
 	GUILDBANK_AVAILABLE_MONEY, NO_VIEWABLE_GUILDBANK_TABS, NO_GUILDBANK_TABS = "Available:", "No viewable tabs", "No tabs"
 	GUILDBANK_WITHDRAW, GUILDBANK_DEPOSIT, ERR_NOT_ENOUGH_MONEY = "Withdraw how much?", "Deposit how much?", "Not enough money"
 	WITHDRAW, DEPOSIT, ACCEPT, CANCEL, SEARCH = "Withdraw", "Deposit", "Accept", "Cancel", "Search"
+	-- slice 2: logs, info text, buying a tab. W.gb.log[tab] / W.gb.moneyLog: transactions, oldest first;
+	-- W.gb.text[tab]: a tab's info text; W.gb.edit[tab]: may edit it; W.gb.cost: the next tab's price
+	W.gb.log, W.gb.moneyLog = o.log or {}, o.moneyLog or {}
+	W.gb.text, W.gb.edit, W.gb.cost = o.text or {}, o.edit or {}, o.cost
+	MAX_BUY_GUILDBANK_TABS = 6
+	function QueryGuildBankLog(t) call("log " .. t) end
+	function QueryGuildBankText(t) call("text " .. t) end
+	function GetNumGuildBankTransactions(t) return #(W.gb.log[t] or {}) end
+	function GetGuildBankTransaction(t, i) return unpack(W.gb.log[t][i]) end
+	function GetNumGuildBankMoneyTransactions() return #W.gb.moneyLog end
+	function GetGuildBankMoneyTransaction(i) return unpack(W.gb.moneyLog[i]) end
+	function GetDenominationsFromCopper(c) return c .. "c" end
+	TimeUtil = { GetRecentTimeDate = function(y, m, d, h) return y .. "-" .. m .. "-" .. d .. " " .. h end }
+	function GetGuildBankText(t) return W.gb.text[t] end
+	function SetGuildBankText(t, text) call("save " .. t .. " " .. text) end
+	function CanEditGuildTabInfo(t) return W.gb.edit[t] == true end
+	function GetGuildBankTabCost() return W.gb.cost end
+	function BuyGuildBankTab() call("buy") end
+	SOUNDKIT.IG_CHARACTER_INFO_TAB = SOUNDKIT.IG_CHARACTER_INFO_TAB or 841
+	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON = SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856
+	NORMAL_FONT_COLOR_CODE, FONT_COLOR_CODE_CLOSE, UNKNOWN = "<", ">", "Unknown"
+	GUILD_BANK, GUILD_BANK_LOG, GUILD_BANK_MONEY_LOG, GUILD_BANK_TAB_INFO = "Bank", "Log", "Money log", "Info"
+	GUILDBANK_LOG_TITLE_FORMAT, GUILDBANK_INFO_TITLE_FORMAT, BUY_GUILDBANK_TAB = "%s log", "%s info", "Buy a tab"
+	GUILDBANK_DEPOSIT_FORMAT, GUILDBANK_WITHDRAW_FORMAT = "%s put in %s", "%s took %s"
+	GUILDBANK_MOVE_FORMAT, GUILDBANK_LOG_QUANTITY, GUILD_BANK_LOG_TIME = "%s moved %s x%d from %s to %s", " x%d", " (%s)"
+	GUILDBANK_DEPOSIT_MONEY_FORMAT, GUILDBANK_WITHDRAW_MONEY_FORMAT = "%s gave %s", "%s took %s"
+	GUILDBANK_REPAIR_MONEY_FORMAT, GUILDBANK_WITHDRAWFORTAB_MONEY_FORMAT = "%s repaired for %s", "%s paid %s for a tab"
+	GUILDBANK_BUYTAB_MONEY_FORMAT, GUILDBANK_UNLOCKTAB_FORMAT = "%s bought a tab for %s", "%s unlocked a tab"
+	GUILDBANK_AWARD_MONEY_SUMMARY_FORMAT = "Awards: %s"
+	GUILDBANK_GUILD_RENAME_PURCHASE, GUILDBANK_GUILD_RENAME_REFUND = "%s renamed for %s", "%s refunded %s"
+	NO_VIEWABLE_GUILDBANK_LOGS, SAVE_CHANGES, PURCHASE_TAB_TEXT = "No viewable logs", "Save", "Buy a new tab?"
+	NUM_GUILDBANK_TABS_PURCHASED, COSTS_LABEL, BANKSLOTPURCHASE = "%d of %d bought", "Cost:", "Buy"
+	CONFIRM_BUY_GUILDBANK_TAB, YES, NO = "Buy a guild bank tab?", "Yes", "No"
 end
 
 local function start(o, db)
@@ -359,4 +392,277 @@ test("guild bank: the emblem from the guild's tabard files", function()
 	eq(ui().emblem.background[1].texture, 1, "background, upper")
 	eq(ui().emblem.border[3].texture, 6, "border, lower")
 	eq(ui().emblem.emblem[2].texture, 3, "emblem, upper, mirrored half")
+end)
+
+local function mode(k) ui().modes[k].scripts.OnClick(ui().modes[k]) end
+local function tab(i) ui().tabs[i].scripts.OnClick(ui().tabs[i]) end
+local function typeInfo(text)
+	ui().infoBox:SetText(text)
+	for _, h in ipairs(ui().infoBox.hooks.OnTextChanged or {}) do h(ui().infoBox, true) end
+end
+
+test("guild bank: the pages ask the game for what they show, with their titles", function()
+	start()
+	open()
+	mode(2)
+	eq(calls(), "log 1", "the log asks for the tab's log")
+	eq(W.sound, SOUNDKIT.IG_CHARACTER_INFO_TAB, "the game's sound")
+	eq(ui().title:GetText(), "Mats log  (Full access)", "its title")
+	eq(ui().limit:GetText(), "Mats: 3 stacks left", "the withdrawals still shown")
+	eq(shown(slot(1)), false, "no grid")
+	eq(ui().modes[2].highlight, true, "the page marked")
+	W.calls = {}
+	tab(2)
+	eq(calls(), "set 2|query 2|log 2", "a tab in the log asks for its items and log")
+	W.calls = {}
+	mode(3)
+	eq(calls(), "log 9", "the money log asks for the bank's money log")
+	eq(ui().title:GetText(), "Money log", "its title, no access")
+	eq(ui().limit:GetText(), "", "no withdrawals")
+	eq(ui().tabs[1]:IsEnabled(), false, "the tabs are off in the money log")
+	W.calls = {}
+	mode(4)
+	eq(calls(), "text 2", "the info page asks for the tab's text")
+	eq(ui().title:GetText(), "Gear info  (Deposit only)", "its title")
+	eq(ui().limit:GetText(), "", "no withdrawals")
+	W.calls = {}
+	mode(1)
+	eq(calls(), "query 2", "back to the bank")
+	eq(shown(slot(1)), true, "the grid")
+	W.interactions[Enum.PlayerInteractionType.GuildBanker].hideFunc()
+	mode(2)
+	W.interactions[Enum.PlayerInteractionType.GuildBanker].showFunc()
+	eq(ui().state.mode, "bank", "a new visit starts on the bank")
+end)
+
+test("guild bank: the logs, newest at the top, as the game words them", function()
+	start({ log = { [1] = {
+		{ "deposit", "Ann", "[Silk]", 5, nil, nil, 1, 2, 3, 4 },
+		{ "withdraw", nil, "[Ring]", 1, nil, nil, 0, 0, 1, 2 },
+		{ "move", "Bob", "[Ore]", 3, 1, 2, 0, 0, 0, 5 },
+		{ "repair", "Cid", nil, 0, nil, nil, 0, 0, 0, 1 },
+	} }, moneyLog = {
+		{ "deposit", "Ann", 500, 0, 0, 0, 1 }, { "buyTab", "Bob", 0, 0, 0, 0, 2 }, { "buyTab", "Bob", 900, 0, 0, 0, 3 },
+		{ "depositSummary", nil, 70, 0, 0, 0, 4 }, { "oddity", "Zed", 1, 0, 0, 0, 5 },
+	} })
+	open()
+	mode(2)
+	eq(ui().log:GetText(), "<Bob> moved [Ore] x3 from Mats to Gear (0-0-0 5)\n<Unknown> took [Ring] (0-0-1 2)\n"
+		.. "<Ann> put in [Silk] x5 (1-2-3 4)", "newest first; an unknown kind adds no line")
+	mode(3)
+	eq(ui().log:GetText(), "Awards: 70c (0-0-0 4)\n<Bob> bought a tab for 900c (0-0-0 3)\n<Bob> unlocked a tab (0-0-0 2)\n"
+		.. "<Ann> gave 500c (0-0-0 1)", "the money log, unknown kinds left out")
+	W.gb.moneyLog[6] = { "withdraw", "Dee", 10, 0, 0, 0, 6 }
+	fire("GUILDBANKLOG_UPDATE")
+	eq(ui().log:GetText():sub(1, 13), "<Dee> took 10", "the log repaints when its answer comes")
+	W.gb.tabs[1][3], W.gb.tabs[2][3], W.gb.tabs[3][3] = false, false, false
+	mode(2)
+	eq(ui().message:GetText(), "No viewable logs", "no tab to view: the game's text")
+	eq(shown(ui().logArea), false, "no log")
+end)
+
+test("guild bank: the info text loads, and saves only when changed and allowed", function()
+	start({ text = { [1] = "Mats rules" }, edit = { [1] = true } })
+	open()
+	mode(4)
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	eq(ui().infoBox:GetText(), "Mats rules", "the tab's text")
+	eq(shown(ui().save), true, "Save for one who may edit")
+	W.calls = {}
+	ui().save.scripts.OnClick(ui().save)
+	eq(calls(), "", "unchanged: nothing sent")
+	typeInfo("New rules")
+	ui().save.scripts.OnClick(ui().save)
+	eq(calls(), "save 1 New rules", "changed: saved")
+	W.calls = {}
+	typeInfo("Newer rules")
+	tab(2)
+	eq(calls(), "save 1 Newer rules|set 2|text 2", "a tab switch saves first, to the tab it was loaded for")
+	eq(shown(ui().save), false, "no Save where you may not edit")
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	eq(ui().infoBox:GetText(), "", "another tab's text is not shown here")
+	W.calls = {}
+	W.gb.edit[2] = true
+	W.gb.text[2] = "Gear"
+	fire("GUILDBANK_UPDATE_TEXT", 2)
+	typeInfo("Gear!")
+	mode(1)
+	eq(calls(), "save 2 Gear!|query 2", "leaving the page saves")
+	mode(4)
+	fire("GUILDBANK_UPDATE_TEXT", 2)
+	typeInfo("Gear?")
+	W.gb.edit[2] = false
+	W.calls = {}
+	mode(1)
+	eq(calls(), "query 2", "the right lost meanwhile: nothing sent")
+	W.gb.edit[2] = true
+	mode(4)
+	fire("GUILDBANK_UPDATE_TEXT", 2)
+	typeInfo("Gear!!")
+	W.calls = {}
+	ours():Hide()
+	eq(calls(), "save 2 Gear!!|close", "closing saves, before the visit ends")
+end)
+
+test("guild bank: the info text cannot be edited without the right", function()
+	start({ text = { [1] = "Locked" } })
+	open()
+	mode(4)
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	ui().infoArea.scripts.OnMouseDown(ui().infoArea)
+	eq(ui().infoBox:HasFocus(), false, "a click does not focus it")
+	ui().infoBox:SetFocus()
+	eq(ui().infoBox:HasFocus(), false, "nor does the game's focus")
+	eq(shown(ui().save), false, "no Save")
+	W.gb.edit[1] = true
+	fire("GUILD_ROSTER_UPDATE")
+	ui().infoArea.scripts.OnMouseDown(ui().infoArea)
+	eq(ui().infoBox:HasFocus(), true, "given the right, a click focuses it")
+	eq(shown(ui().save), true, "and Save shows")
+end)
+
+test("guild bank: a draft is kept when someone else changes the text, and never saved over it unasked", function()
+	start({ text = { [1] = "Old" }, edit = { [1] = true } })
+	open()
+	mode(4)
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	typeInfo("Mine")
+	W.calls = {}
+	fire("GUILDBANK_TEXT_CHANGED", "1")
+	eq(calls(), "text 1", "asked again")
+	eq(ui().save:IsEnabled(), false, "Save waits for the newer text")
+	mode(1)
+	eq(calls(), "text 1|query 1", "leaving before it came: nothing sent")
+	eq(printedMatching("was not saved"), 1, "and said so")
+	mode(4)
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	typeInfo("Mine")
+	W.gb.text[1] = "Theirs"
+	fire("GUILDBANK_TEXT_CHANGED", 1)
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	eq(ui().infoBox:GetText(), "Mine", "the draft stays")
+	eq(ui().infoNote:GetText() ~= "", true, "a note says the text changed")
+	W.calls = {}
+	ui().save.scripts.OnClick(ui().save)
+	advance(0.01)
+	local asked = HB.Test.UIAsking()
+	eq(asked ~= nil, true, "Save asks first")
+	W.gb.text[1] = "Theirs again"
+	fire("GUILDBANK_TEXT_CHANGED", 1)
+	local stale = asked
+	eq(HB.Test.UIAsking(), nil, "a second change takes the question away")
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	W.calls = {}
+	stale.q.accept()
+	eq(calls(), "", "its answer, given late, saves nothing over the text it did not see")
+	W.calls = { "text 1" }
+	ui().save.scripts.OnClick(ui().save)
+	advance(0.01)
+	HB.Test.Answer(true)
+	eq(calls(), "text 1|save 1 Mine", "Yes replaces the newest text it asked about")
+	typeInfo("Mine 2")
+	W.gb.text[1] = "Theirs 3"
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	ui().save.scripts.OnClick(ui().save)
+	advance(0.01)
+	HB.Test.Answer(false)
+	eq(ui().infoBox:GetText(), "Theirs 3", "No loads the newer text")
+	typeInfo("Draft")
+	fire("GUILDBANK_TEXT_CHANGED", 1)
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	eq(ui().infoNote:GetText(), "", "the same text again: the draft is not stale")
+	W.calls = {}
+	ui().save.scripts.OnClick(ui().save)
+	eq(calls(), "save 1 Draft", "and saves without asking")
+	typeInfo("Late")
+	W.gb.text[1] = "Other"
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	W.calls = {}
+	ours():Hide()
+	eq(calls(), "close", "closing with a stale draft sends nothing")
+end)
+
+test("guild bank: the guild master buys a tab, asked first, for the tab and price asked", function()
+	start({ leader = true, cost = 10000 })
+	open()
+	eq(shown(ui().tabs[4]), true, "the buy tab after the last")
+	eq(ui().tabs[4].tip, "Buy a tab", "its tooltip")
+	tab(4)
+	eq(shown(ui().buyPanel), true, "the buy page")
+	eq(ui().title:GetText(), "Buy a tab", "its title")
+	eq(ui().buyPurchased:GetText(), "3 of 6 bought", "tabs bought")
+	eq(ui().buy:IsEnabled(), true, "the guild can pay")
+	W.gb.money = 5000
+	fire("GUILDBANK_UPDATE_MONEY")
+	eq(ui().buy:IsEnabled(), false, "it cannot: off")
+	eq((ui().buyCost.color or ui().buyCost.textColor)[2], 0.1, "the cost in red")
+	W.gb.money = 50000
+	fire("GUILDBANK_UPDATE_MONEY")
+	W.calls = {}
+	ui().buy.scripts.OnClick(ui().buy)
+	advance(0.01)
+	HB.Test.Answer(true)
+	eq(calls(), "buy", "bought")
+	ui().buy.scripts.OnClick(ui().buy)
+	advance(0.01)
+	W.gb.cost = 20000
+	HB.Test.Answer(true)
+	eq(calls(), "buy", "the price changed: nothing")
+	W.gb.cost = 10000
+	ui().buy.scripts.OnClick(ui().buy)
+	advance(0.01)
+	W.gb.tabs[4] = { "New", 14, true, true, 1, 1, false }
+	W.gb.cur = 5
+	HB.Test.Answer(true)
+	eq(calls(), "buy", "a later buy tab at the same price: nothing")
+	W.gb.tabs[4] = nil
+	W.gb.cur = 4
+	fire("GUILDBANK_UPDATE_MONEY")
+	ui().buy.scripts.OnClick(ui().buy)
+	advance(0.01)
+	W.gb.leader = false
+	HB.Test.Answer(true)
+	eq(calls(), "buy", "no longer the guild master: nothing")
+	W.gb.leader = true
+	mode(2)
+	eq(W.gb.cur, 1, "the log goes back to the first tab")
+	eq(ui().tabs[4]:IsEnabled(), false, "the buy tab is off outside the bank page")
+	mode(1)
+	W.gb.cost = nil
+	tab(4)
+	eq(W.gb.cur, 1, "every tab bought: back to the first")
+end)
+
+test("guild bank: choosing the page or tab already shown keeps the draft; nothing is typed before the text is here", function()
+	start({ text = { [1] = "Rules" }, edit = { [1] = true } })
+	open()
+	mode(4)
+	ui().infoArea.scripts.OnMouseDown(ui().infoArea)
+	eq(ui().infoBox:HasFocus(), false, "no editing before the tab's text is here")
+	eq(ui().save:IsEnabled(), false, "nor Save")
+	fire("GUILDBANK_UPDATE_TEXT", 1)
+	ui().infoArea.scripts.OnMouseDown(ui().infoArea)
+	eq(ui().infoBox:HasFocus(), true, "once it is here, a click opens the editor")
+	typeInfo("Draft")
+	W.calls = {}
+	mode(4)
+	tab(1)
+	eq(calls(), "", "the same page or tab: nothing asked, nothing saved")
+	eq(ui().infoBox:GetText(), "Draft", "the draft stays")
+	ui().save.scripts.OnClick(ui().save)
+	eq(calls(), "save 1 Draft", "and Save sends it")
+end)
+
+test("guild bank: the info text scrolls to keep the cursor in view", function()
+	start({ text = { [1] = "Rules" } })
+	open()
+	mode(4)
+	local area, box = ui().infoArea, ui().infoBox
+	local view = area:GetHeight()
+	box.scripts.OnCursorChanged(box, 0, -(view + 40), 0, 14)
+	eq(area:GetVerticalScroll(), 54, "a line below the view scrolls up to it")
+	box.scripts.OnCursorChanged(box, 0, -60, 0, 14)
+	eq(area:GetVerticalScroll(), 54, "a line in view leaves it")
+	box.scripts.OnCursorChanged(box, 0, -10, 0, 14)
+	eq(area:GetVerticalScroll(), 10, "a line above scrolls back")
 end)

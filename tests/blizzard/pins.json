@@ -100,6 +100,7 @@
   "GetCurrentTitle",
   "GetCursorInfo",
   "GetCursorPosition",
+  "GetDenominationsFromCopper",
   "GetFramerate",
   "GetGlancingBlowChance",
   "GetGlancingBlowPenalty",
@@ -165,6 +166,7 @@
   "LIST_DELIMITER",
   "Logout",
   "LootFrame",
+  "MAX_BUY_GUILDBANK_TABS",
   "MAX_EQUIPMENT_SETS_PER_PLAYER",
   "MAX_GUILDBANK_TABS",
   "MAX_ITEM_COST",
@@ -276,6 +278,7 @@
   "TimeManager_ToggleLocalTime",
   "TimeManager_ToggleTimeFormat",
   "TimeManager_TurnOffAlarm",
+  "TimeUtil",
   "ToggleAllBags",
   "ToggleBag",
   "ToggleHelpFrame",
@@ -4398,6 +4401,12 @@
    ],
    "hash": "30bd0e457c01"
   },
+  "GetDenominationsFromCopper": {
+   "files": [
+    "Interface/AddOns/Blizzard_MoneyFrame/Shared/MoneyFrame.lua"
+   ],
+   "hash": "0b64f770fe7f"
+  },
   "GetFramerate": {
    "files": [
     "API documentation"
@@ -4602,6 +4611,18 @@
    ],
    "hash": "1ec1467b29fa"
   },
+  "GuildBankFrameMixin:UpdateTabBuyingInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
+   ],
+   "hash": "14174e04a1cf"
+  },
+  "GuildBankFrameMixin:UpdateTabInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
+   ],
+   "hash": "c1f832e360d6"
+  },
   "GuildBankFrameMixin:UpdateTabard": {
    "files": [
     "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
@@ -4619,6 +4640,30 @@
     "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
    ],
    "hash": "f5c8a9c5bba9"
+  },
+  "GuildBankFrameTabMixin:OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
+   ],
+   "hash": "88b584d2573b"
+  },
+  "GuildBankFrame_UpdateLog": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
+   ],
+   "hash": "d910fed5576e"
+  },
+  "GuildBankFrame_UpdateMoneyLog": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
+   ],
+   "hash": "3ccc9e045a8d"
+  },
+  "GuildBankInfoSaveButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+   ],
+   "hash": "2574dc5962b6"
   },
   "GuildBankItemButtonMixin:OnClick": {
    "files": [
@@ -5123,6 +5168,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.xml"
    ],
    "hash": "9435b1a849f3"
+  },
+  "MAX_BUY_GUILDBANK_TABS": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "c3fe85509ce3"
   },
   "MAX_EQUIPMENT_SETS_PER_PLAYER": {
    "files": [
@@ -7442,6 +7493,18 @@
    ],
    "hash": "b159dcebddc8"
   },
+  "TimeUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua"
+   ],
+   "hash": "0f5e28d4ebb6"
+  },
+  "TimeUtil.GetRecentTimeDate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua"
+   ],
+   "hash": "b1052f3402e4"
+  },
   "ToggleAllBags": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
@@ -8391,11 +8454,23 @@
    ],
    "hash": "e5ccb3475582"
   },
+  "event GUILDBANKLOG_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "416a2b1d4bd9"
+  },
   "event GUILDBANK_ITEM_LOCK_CHANGED": {
    "files": [
     "API documentation"
    ],
    "hash": "135e57c8403d"
+  },
+  "event GUILDBANK_TEXT_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "de28dbe5fbbf"
   },
   "event GUILDBANK_UPDATE_MONEY": {
    "files": [
@@ -8408,6 +8483,12 @@
     "API documentation"
    ],
    "hash": "20eaf809d081"
+  },
+  "event GUILDBANK_UPDATE_TEXT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "914f87357ec2"
   },
   "event GUILDBANK_UPDATE_WITHDRAWMONEY": {
    "files": [

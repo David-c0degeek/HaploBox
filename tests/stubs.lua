@@ -700,6 +700,13 @@ frameMethods.RegisterUnitEvent = function(self, e, ...)
 	self.unitEvents = self.unitEvents or {}
 	self.unitEvents[e] = { ... }
 end
+-- an edit box's focus, with the script the game runs when it gains it
+frameMethods.SetFocus = function(self)
+	self.focused = true
+	if self.scripts and self.scripts.OnEditFocusGained then self.scripts.OnEditFocusGained(self) end
+end
+frameMethods.ClearFocus = function(self) self.focused = false end
+frameMethods.HasFocus = function(self) return self.focused == true end
 local noop = function() end
 -- methods are capitalised; any other missing key is plain data (nil)
 local frameMeta = { __index = function(_, k)

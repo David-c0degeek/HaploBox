@@ -11652,6 +11652,11 @@ end
 {Name="GetCursorInfo",Type="Function"}
 === GetCursorPosition ===
 {Name="GetCursorPosition",Returns={1={Name="posX",Nilable=false,Type="number"},2={Name="posY",Nilable=false,Type="number"}},Type="Function"}
+=== GetDenominationsFromCopper ===
+-- Interface/AddOns/Blizzard_MoneyFrame/Shared/MoneyFrame.lua
+function GetDenominationsFromCopper(money)
+	return C_CurrencyInfo.GetCoinText(money, " ");
+end
 === GetFramerate ===
 {Name="GetFramerate",Returns={1={Name="framerate",Nilable=false,Type="number"}},Type="Function"}
 === GetGlancingBlowChance ===
@@ -11998,6 +12003,39 @@ function GuildBankFrameMixin:Update()
 	--Update remaining money
 	self:UpdateWithdrawMoney();
 end
+=== GuildBankFrameMixin:UpdateTabBuyingInfo ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankFrameMixin:UpdateTabBuyingInfo()
+	local tabCost = GetGuildBankTabCost();
+	local numTabs = GetNumGuildBankTabs();
+	self.BuyInfo.PurchasedText:SetText(format(NUM_GUILDBANK_TABS_PURCHASED, numTabs, MAX_BUY_GUILDBANK_TABS));
+	if ( not tabCost ) then
+		-- You've bought all the tabs
+		self.BankTabs[1]:OnClick("LeftButton");
+	else
+		if GetGuildBankMoney() >= tabCost then
+			SetMoneyFrameColor("GuildBankFrameTabCostMoneyFrame", "white");
+			self.BuyInfo.PurchaseButton:Enable();
+		else
+			SetMoneyFrameColor("GuildBankFrameTabCostMoneyFrame", "red");
+			self.BuyInfo.PurchaseButton:Disable();
+		end
+		self.BankTabs[numTabs+1]:OnClick("LeftButton");
+		MoneyFrame_Update("GuildBankFrameTabCostMoneyFrame", tabCost);
+	end
+end
+=== GuildBankFrameMixin:UpdateTabInfo ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankFrameMixin:UpdateTabInfo(tab)
+	local text = GetGuildBankText(tab);
+	local editBox = self.Info.ScrollFrame.EditBox;
+	if ( text ) then
+		editBox.text = text;
+		editBox:SetText(text);
+	else
+		editBox:SetText("");
+	end
+end
 === GuildBankFrameMixin:UpdateTabard ===
 -- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
 function GuildBankFrameMixin:UpdateTabard()
@@ -12221,6 +12259,133 @@ function GuildBankFrameMixin:UpdateWithdrawMoney()
 		self.WithdrawMoneyFrame:Hide();
 	end
 end
+=== GuildBankFrameTabMixin:OnClick ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankFrameTabMixin:OnClick(button, down)
+	local id = self:GetID();
+	local guildBankFrame = self:GetParent();
+	local messageFrame = guildBankFrame.Log.MessageFrame;
+	PanelTemplates_SetTab(guildBankFrame, id);
+	if ( id == 1 ) then
+		--Bank
+		guildBankFrame.mode = "bank";
+		QueryGuildBankTab(GetCurrentGuildBankTab());
+	elseif ( id == 2 ) then
+		--Log
+		messageFrame:Clear();
+		guildBankFrame.mode = "log";
+		QueryGuildBankLog(GetCurrentGuildBankTab());
+	elseif ( id == 3 ) then
+		--Money log
+		messageFrame:Clear();
+		guildBankFrame.mode = "moneylog";
+		QueryGuildBankLog(MAX_GUILDBANK_TABS + 1);
+	else
+		--Tab Info
+		guildBankFrame.mode = "tabinfo";
+		QueryGuildBankText(GetCurrentGuildBankTab());
+	end
+	--Call this to gray out tabs or activate them
+	guildBankFrame:UpdateTabs();
+	guildBankFrame:Update();
+	PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB);
+end
+=== GuildBankFrame_UpdateLog ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankFrame_UpdateLog()
+	local tab = GetCurrentGuildBankTab();
+	local numTransactions = GetNumGuildBankTransactions(tab);
+	local type, name, itemLink, count, tab1, tab2, year, month, day, hour;
+
+	local msg;
+	GuildBankMessageFrame:Clear();
+	for i=1, numTransactions, 1 do
+		type, name, itemLink, count, tab1, tab2, year, month, day, hour = GetGuildBankTransaction(tab, i);
+		if ( not name ) then
+			name = UNKNOWN;
+		end
+		name = NORMAL_FONT_COLOR_CODE..name..FONT_COLOR_CODE_CLOSE;
+		if ( type == "deposit" ) then
+			msg = format(GUILDBANK_DEPOSIT_FORMAT, name, itemLink);
+			if ( count > 1 ) then
+				msg = msg..format(GUILDBANK_LOG_QUANTITY, count);
+			end
+		elseif ( type == "withdraw" ) then
+			msg = format(GUILDBANK_WITHDRAW_FORMAT, name, itemLink);
+			if ( count > 1 ) then
+				msg = msg..format(GUILDBANK_LOG_QUANTITY, count);
+			end
+		elseif ( type == "move" ) then
+			msg = format(GUILDBANK_MOVE_FORMAT, name, itemLink, count, GetGuildBankTabInfo(tab1), GetGuildBankTabInfo(tab2));
+		end
+		if ( msg ) then
+			GuildBankMessageFrame:AddMessage( msg..GUILD_BANK_LOG_TIME:format(TimeUtil.GetRecentTimeDate(year, month, day, hour)) );
+		end
+	end
+end
+=== GuildBankFrame_UpdateMoneyLog ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankFrame_UpdateMoneyLog()
+	GuildBankMessageFrame:Clear();
+
+	for i = 1, GetNumGuildBankMoneyTransactions() do
+		local type, name, amount, year, month, day, hour = GetGuildBankMoneyTransaction(i);
+
+		amount = amount or 0;
+		name = name or UNKNOWN;
+
+		name = NORMAL_FONT_COLOR_CODE..name..FONT_COLOR_CODE_CLOSE;
+		local money = GetDenominationsFromCopper(amount);
+
+		local msg;
+		if ( type == "deposit" ) then
+			msg = GUILDBANK_DEPOSIT_MONEY_FORMAT:format(name, money);
+		elseif ( type == "withdraw" ) then
+			msg = GUILDBANK_WITHDRAW_MONEY_FORMAT:format(name, money);
+		elseif ( type == "repair" ) then
+			msg = GUILDBANK_REPAIR_MONEY_FORMAT:format(name, money);
+		elseif ( type == "withdrawForTab" ) then
+			msg = GUILDBANK_WITHDRAWFORTAB_MONEY_FORMAT:format(name, money);
+		elseif ( type == "buyTab" ) then
+			if ( amount > 0 ) then
+				msg = GUILDBANK_BUYTAB_MONEY_FORMAT:format(name, money);
+			else
+				msg = GUILDBANK_UNLOCKTAB_FORMAT:format(name);
+			end
+		elseif ( type == "depositSummary" ) then
+			msg = GUILDBANK_AWARD_MONEY_SUMMARY_FORMAT:format(money);
+		elseif ( type == "buyRename" ) then
+			msg = GUILDBANK_GUILD_RENAME_PURCHASE:format(name, money);
+		elseif ( type == "refundRename" ) then
+			msg = GUILDBANK_GUILD_RENAME_REFUND:format(name, money);
+		end
+
+		if msg then
+			GuildBankMessageFrame:AddMessage(msg..GUILD_BANK_LOG_TIME:format(TimeUtil.GetRecentTimeDate(year, month, day, hour)) );
+		end
+	end
+end
+=== GuildBankInfoSaveButton ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildBankInfoSaveButton" parentKey="SaveButton" inherits="UIPanelButtonTemplate" text="SAVE_CHANGES" hidden="true">
+						<ns0:Size x="100" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="GuildBankFrame" relativePoint="BOTTOMLEFT" x="20" y="31" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self:SetWidth(_G[self:GetName().."Text"]:GetWidth()+40);
+							</ns0:OnLoad>
+							<ns0:OnClick>
+								PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+								if ( GuildBankTabInfoEditBox:GetText() ~= GuildBankTabInfoEditBox.text ) then
+									SetGuildBankText(GetCurrentGuildBankTab(), GuildBankTabInfoEditBox:GetText());
+									GuildBankTabInfoEditBox:ClearFocus();
+								end
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+
 === GuildBankItemButtonMixin:OnClick ===
 -- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
 function GuildBankItemButtonMixin:OnClick(button)
@@ -15731,6 +15896,9 @@ LIST_DELIMITER = ", "
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MAX_BUY_GUILDBANK_TABS ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+MAX_BUY_GUILDBANK_TABS = 6;
 === MAX_EQUIPMENT_SETS_PER_PLAYER ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 MAX_EQUIPMENT_SETS_PER_PLAYER = 10;
@@ -33404,6 +33572,32 @@ function TimeManager_TurnOffAlarm()
 	TimeManagerClockTicker:SetAlpha(1.0);
 	TimeManagerClockTicker:Show();
 end
+=== TimeUtil ===
+-- Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
+TimeUtil = TimeUtil or {};
+=== TimeUtil.GetRecentTimeDate ===
+-- Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
+function TimeUtil.GetRecentTimeDate(year, month, day, hour)
+	local lastOnline;
+	if ( (year == 0) or (year == nil) ) then
+		if ( (month == 0) or (month == nil) ) then
+			if ( (day == 0) or (day == nil) ) then
+				if ( (hour == 0) or (hour == nil) ) then
+					lastOnline = LASTONLINE_MINS;
+				else
+					lastOnline = format(LASTONLINE_HOURS, hour);
+				end
+			else
+				lastOnline = format(LASTONLINE_DAYS, day);
+			end
+		else
+			lastOnline = format(LASTONLINE_MONTHS, month);
+		end
+	else
+		lastOnline = format(LASTONLINE_YEARS, year);
+	end
+	return lastOnline;
+end
 === ToggleAllBags ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
 function ToggleAllBags()
@@ -36780,12 +36974,18 @@ end
 {LiteralName="GUILDBANKFRAME_CLOSED",Name="GuildbankframeClosed",SynchronousEvent=true,Type="Event"}
 === event GUILDBANKFRAME_OPENED ===
 {LiteralName="GUILDBANKFRAME_OPENED",Name="GuildbankframeOpened",SynchronousEvent=true,Type="Event"}
+=== event GUILDBANKLOG_UPDATE ===
+{LiteralName="GUILDBANKLOG_UPDATE",Name="GuildbanklogUpdate",SynchronousEvent=true,Type="Event"}
 === event GUILDBANK_ITEM_LOCK_CHANGED ===
 {LiteralName="GUILDBANK_ITEM_LOCK_CHANGED",Name="GuildbankItemLockChanged",SynchronousEvent=true,Type="Event"}
+=== event GUILDBANK_TEXT_CHANGED ===
+{LiteralName="GUILDBANK_TEXT_CHANGED",Name="GuildbankTextChanged",Payload={1={Name="guildBankTab",Nilable=false,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event GUILDBANK_UPDATE_MONEY ===
 {LiteralName="GUILDBANK_UPDATE_MONEY",Name="GuildbankUpdateMoney",SynchronousEvent=true,Type="Event"}
 === event GUILDBANK_UPDATE_TABS ===
 {LiteralName="GUILDBANK_UPDATE_TABS",Name="GuildbankUpdateTabs",SynchronousEvent=true,Type="Event"}
+=== event GUILDBANK_UPDATE_TEXT ===
+{LiteralName="GUILDBANK_UPDATE_TEXT",Name="GuildbankUpdateText",Payload={1={Name="guildBankTab",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event GUILDBANK_UPDATE_WITHDRAWMONEY ===
 {LiteralName="GUILDBANK_UPDATE_WITHDRAWMONEY",Name="GuildbankUpdateWithdrawmoney",SynchronousEvent=true,Type="Event"}
 === event GUILDTABARD_UPDATE ===
