@@ -73,6 +73,7 @@
   "EquipmentManager_UnequipItemInSlot",
   "EventRegistry",
   "FACTION_BAR_COLORS",
+  "FACTION_LABELS",
   "FCFTab_UpdateColors",
   "FONT_COLOR_CODE_CLOSE",
   "FocusFrame",
@@ -150,6 +151,7 @@
   "IsEncounterSuppressingRelease",
   "IsFalling",
   "IsGuildLeader",
+  "IsInGuild",
   "IsInInstance",
   "IsIndoors",
   "IsOutOfBounds",
@@ -193,6 +195,8 @@
   "PAPERDOLL_SIDEBARTAB_TITLES",
   "PAPERDOLL_STATCATEGORIES",
   "PAPERDOLL_STATINFO",
+  "PLAYER_FACTION_BRIGHT_COLORS",
+  "PLAYER_FACTION_GROUP",
   "PaperDollFrame_FormatBonusValue",
   "PaperDollFrame_SetResistanceTooltips",
   "PaperDollStatTooltip",
@@ -1170,6 +1174,24 @@
    ],
    "hash": "471d6332bd92"
   },
+  "C_Club.GetClubMembers": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e9acfe42af2b"
+  },
+  "C_Club.GetGuildClubId": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d2774d4efe3c"
+  },
+  "C_Club.GetMemberInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8ada3c745972"
+  },
   "C_Container.ContainerIDToInventoryID": {
    "files": [
     "API documentation"
@@ -1211,6 +1233,18 @@
     "API documentation"
    ],
    "hash": "7e53b843d90c"
+  },
+  "C_CreatureInfo.GetClassInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1545b108b2ce"
+  },
+  "C_CreatureInfo.GetRaceInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ea4e76b4a572"
   },
   "C_CurrencyInfo.CanTransferCurrency": {
    "files": [
@@ -1463,6 +1497,12 @@
     "API documentation"
    ],
    "hash": "26319267e5b1"
+  },
+  "C_GuildInfo.GuildRoster": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "aa858ecc761c"
   },
   "C_Item.DoesItemExistByID": {
    "files": [
@@ -3488,6 +3528,66 @@
    ],
    "hash": "3357fd2dfd38"
   },
+  "CommunitiesMemberListEntryMixin:OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua"
+   ],
+   "hash": "bb51c62f8aa2"
+  },
+  "CommunitiesMemberListEntryMixin:RefreshExpandedColumns": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua"
+   ],
+   "hash": "858022e55bd4"
+  },
+  "CommunitiesMemberListEntryMixin:UpdatePresence": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua"
+   ],
+   "hash": "e840fa987528"
+  },
+  "CommunitiesMemberListMixin:OnEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua"
+   ],
+   "hash": "d2a55e8dfd16"
+  },
+  "CommunitiesMemberListMixin:SetShowOfflinePlayers": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua"
+   ],
+   "hash": "1a2804134c14"
+  },
+  "CommunitiesMemberListMixin:SortByColumnIndex": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua"
+   ],
+   "hash": "e5a79760df48"
+  },
+  "CommunitiesMemberListMixin:UpdateMemberCount": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua"
+   ],
+   "hash": "c894011bd59f"
+  },
+  "CommunitiesUtil.GetOnlineMembers": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua"
+   ],
+   "hash": "57b077f1948f"
+  },
+  "CommunitiesUtil.SortMemberInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua"
+   ],
+   "hash": "ac93676f2daf"
+  },
+  "CommunitiesUtil.SortMemberInfoWithOverride": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua"
+   ],
+   "hash": "1a28f4ac6714"
+  },
   "CompactRaidFrameContainer": {
    "files": [
     "Interface/AddOns/Blizzard_CompactRaidFrames/Blizzard_CompactRaidFrameContainer.xml"
@@ -3866,6 +3966,12 @@
    ],
    "hash": "f38e146f77bf"
   },
+  "Enum.ClubMemberPresence": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6aa0a33a2690"
+  },
   "Enum.CustomAuraButtonDispelTypeTextureStyle": {
    "files": [
     "API documentation"
@@ -4105,6 +4211,12 @@
     "Interface/AddOns/Blizzard_SharedXML/SharedColorConstants.lua"
    ],
    "hash": "d2055a8aed69"
+  },
+  "FACTION_LABELS": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedConstants.lua"
+   ],
+   "hash": "11e5225e7e3c"
   },
   "FCFTab_UpdateColors": {
    "files": [
@@ -4965,6 +5077,12 @@
    ],
    "hash": "07b751581344"
   },
+  "IsInGuild": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cc6b1fdd783a"
+  },
   "IsInInstance": {
    "files": [
     "API documentation"
@@ -5818,6 +5936,18 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua"
    ],
    "hash": "b005927e4803"
+  },
+  "PLAYER_FACTION_BRIGHT_COLORS": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedColorConstants.lua"
+   ],
+   "hash": "eb6a648ae599"
+  },
+  "PLAYER_FACTION_GROUP": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SharedConstants.lua"
+   ],
+   "hash": "7ad6e30c2123"
   },
   "PVPRankFrame": {
    "files": [
@@ -7493,12 +7623,6 @@
    ],
    "hash": "b159dcebddc8"
   },
-  "TimeUtil": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua"
-   ],
-   "hash": "0f5e28d4ebb6"
-  },
   "TimeUtil.GetRecentTimeDate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua"
@@ -8268,6 +8392,36 @@
    ],
    "hash": "8bf3b78c828e"
   },
+  "event CLUB_MEMBERS_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2f63ba29de50"
+  },
+  "event CLUB_MEMBER_ADDED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "81fac68092dc"
+  },
+  "event CLUB_MEMBER_PRESENCE_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e00970fbc61a"
+  },
+  "event CLUB_MEMBER_REMOVED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "62549c2ecd69"
+  },
+  "event CLUB_MEMBER_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "50d244b1c887"
+  },
   "event COMBAT_RATING_UPDATE": {
    "files": [
     "API documentation"
@@ -8801,6 +8955,12 @@
     "API documentation"
    ],
    "hash": "c2eb281df2f3"
+  },
+  "event PLAYER_GUILD_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fa84bfc0cb31"
   },
   "event PLAYER_LEVEL_UP": {
    "files": [

@@ -28,6 +28,7 @@ OwnTrainer.lua
 OwnDialog.lua
 OwnMerchant.lua
 OwnGuildBank.lua
+OwnGuild.lua
 OwnLoot.lua
 OwnItemText.lua
 OwnDressUp.lua

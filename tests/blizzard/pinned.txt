@@ -3636,6 +3636,12 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="button",Nilable=false,Type="cstring"},2={Name="modifiers",Nilable=false,Type="number"}},Name="GetEffectiveInteractionButton",Returns={1={Name="effectiveButton",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ClickBindings.GetProfileInfo ===
 {Name="GetProfileInfo",Returns={1={InnerType="ClickBindingInfo",Name="infoVec",Nilable=false,Type="table"}},Type="Function"}
+=== C_Club.GetClubMembers ===
+{Arguments={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="streamId",Nilable=true,Type="ClubStreamId"}},Name="GetClubMembers",RequiresClubsInitialized=true,Returns={1={InnerType="ClubMemberOpaqueId",Name="members",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
+=== C_Club.GetGuildClubId ===
+{Name="GetGuildClubId",RequiresClubsInitialized=true,Returns={1={Name="guildClubId",Nilable=true,Type="ClubId"}},Type="Function"}
+=== C_Club.GetMemberInfo ===
+{Arguments={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"}},Name="GetMemberInfo",RequiresClubsInitialized=true,Returns={1={Name="info",Nilable=true,Type="ClubMemberInfo"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
 === C_Container.ContainerIDToInventoryID ===
 {Arguments={1={Name="containerID",Nilable=false,Type="BagIndex"}},MayReturnNothing=true,Name="ContainerIDToInventoryID",Returns={1={Name="inventoryID",Nilable=false,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.GetContainerItemInfo ===
@@ -3650,6 +3656,10 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="bankType",Nilable=false,Type="BankType"}},Name="SortBank",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.UseContainerItem ===
 {Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"},3={Name="unitToken",Nilable=true,Type="UnitToken"},4={Name="bankType",Nilable=true,Type="BankType"},5={Default=false,Name="reagentBankOpen",Nilable=false,Type="bool"}},Name="UseContainerItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CreatureInfo.GetClassInfo ===
+{Arguments={1={Name="classID",Nilable=false,Type="number"}},Name="GetClassInfo",Returns={1={Name="classInfo",Nilable=true,Type="ClassInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CreatureInfo.GetRaceInfo ===
+{Arguments={1={Name="raceID",Nilable=false,Type="number"}},Name="GetRaceInfo",Returns={1={Name="raceInfo",Nilable=true,Type="RaceInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CurrencyInfo.CanTransferCurrency ===
 {Arguments={1={Name="currencyID",Nilable=false,Type="number"}},Name="CanTransferCurrency",Returns={1={Name="canTransferCurrency",Nilable=false,Type="bool"},2={Name="failureReason",Nilable=true,Type="AccountCurrencyTransferResult"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CurrencyInfo.DoesCurrentFilterRequireAccountCurrencyData ===
@@ -3734,6 +3744,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="optionID",Nilable=false,Type="number"}},Name="SelectActiveQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GossipInfo.SelectAvailableQuest ===
 {Arguments={1={Name="optionID",Nilable=false,Type="number"}},Name="SelectAvailableQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_GuildInfo.GuildRoster ===
+{Name="GuildRoster",Type="Function"}
 === C_Item.DoesItemExistByID ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="DoesItemExistByID",Returns={1={Name="itemExists",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.GetDetailedItemLevelInfo ===
@@ -7982,6 +7994,429 @@ end
 === CommunitiesGuildLogFrameTitle ===
 -- Interface/AddOns/Blizzard_Communities/GuildInfo.xml
 <FontString inherits="GameFontNormal" name="$parentTitle" text="GUILD_EVENT_LOG">
+=== CommunitiesMemberListEntryMixin:OnEnter ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua
+function CommunitiesMemberListEntryMixin:OnEnter()
+	if self.expanded then
+		if not self.NameFrame.Name:IsTruncated() and not self.Rank:IsTruncated() and not self.Note:IsTruncated() and not self.Zone:IsTruncated() then
+			return;
+		end
+	end
+
+	local memberInfo = self:GetMemberInfo();
+	if memberInfo then
+		GameTooltip:SetOwner(self);
+
+		local name = memberInfo.name;
+		if name and memberInfo.timerunningSeasonID then
+			name = TimerunningUtil.AddSmallIcon(name);
+		end
+		GameTooltip:AddLine(name);
+
+		local clubInfo = self:GetMemberList():GetSelectedClubInfo();
+		if not clubInfo or clubInfo.clubType == Enum.ClubType.Guild then
+			GameTooltip:AddLine(memberInfo.guildRank or "");
+		else
+			local memberRoleId = memberInfo.role;
+			if memberRoleId then
+				GameTooltip:AddLine(COMMUNITY_MEMBER_ROLE_NAMES[memberRoleId], HIGHLIGHT_FONT_COLOR:GetRGB());
+			end
+		end
+
+		if memberInfo.level and memberInfo.race and memberInfo.classID then
+			local raceInfo = C_CreatureInfo.GetRaceInfo(memberInfo.race);
+			local classInfo = C_CreatureInfo.GetClassInfo(memberInfo.classID);
+			if raceInfo and classInfo then
+				GameTooltip:AddLine(COMMUNITY_MEMBER_CHARACTER_INFO_FORMAT:format(memberInfo.level, raceInfo.raceName, classInfo.className), HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b, true);
+			end
+		end
+
+		if memberInfo.presence == Enum.ClubMemberPresence.OnlineMobile then
+			GameTooltip:AddLine(COMMUNITIES_PRESENCE_MOBILE_CHAT, HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b, true);
+		elseif memberInfo.zone then
+			GameTooltip:AddLine(memberInfo.zone, HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b, true);
+		end
+
+		if memberInfo.memberNote then
+			GameTooltip:AddLine(COMMUNITY_MEMBER_NOTE_FORMAT:format(memberInfo.memberNote), NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true);
+		end
+
+		if(clubInfo and clubInfo.clubType ~= Enum.ClubType.BattleNet and memberInfo.faction and (UnitFactionGroup("player") ~= PLAYER_FACTION_GROUP[memberInfo.faction])) then
+			GameTooltip_AddBlankLineToTooltip(GameTooltip);
+			GameTooltip:AddLine(COMMUNITY_MEMBER_LIST_CROSS_FACTION:format(PLAYER_FACTION_BRIGHT_COLORS[memberInfo.faction]:GenerateHexColorMarkup() .. FACTION_LABELS[memberInfo.faction]), NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true);
+		end
+
+		GameTooltip:Show();
+	end
+end
+=== CommunitiesMemberListEntryMixin:RefreshExpandedColumns ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua
+function CommunitiesMemberListEntryMixin:RefreshExpandedColumns()
+	if not self.expanded then
+		self.FactionButton:SetShown(false);
+		return;
+	end
+
+	local memberInfo = self:GetMemberInfo();
+	local hasMemberInfo = memberInfo ~= nil;
+	self.Level:SetShown(hasMemberInfo);
+	self.Class:SetShown(hasMemberInfo);
+	self.Zone:SetShown(hasMemberInfo);
+	self.Rank:SetShown(hasMemberInfo);
+	self.Note:SetShown(hasMemberInfo);
+	self.GuildInfo:SetShown(hasMemberInfo and self.guildColumnIndex ~= nil);
+	if not hasMemberInfo then
+		return;
+	end
+
+	local clubInfo = self:GetMemberList():GetSelectedClubInfo();
+	if not clubInfo then
+		return;
+	end
+
+	local shouldShowFactionIcon = hasMemberInfo and memberInfo.faction and clubInfo.clubType ~= Enum.ClubType.BattleNet and ((UnitFactionGroup("player") ~= PLAYER_FACTION_GROUP[memberInfo.faction]));
+	self.FactionButton:SetShown(shouldShowFactionIcon and not self.isInvitation);
+
+	if clubInfo.clubType == Enum.ClubType.BattleNet then
+		self.Level:Hide();
+		self.Class:Hide();
+		self.Zone:Hide();
+
+		self.Rank:SetSize(75, 0);
+		self.Rank:ClearAllPoints();
+		self.Rank:SetPoint("LEFT", self.NameFrame, "RIGHT", 10, 0);
+	else
+		if memberInfo.level then
+			self.Level:SetText(memberInfo.level);
+		else
+			self.Level:SetText("");
+		end
+
+		self.Class:Hide();
+		if memberInfo.classID then
+			local classInfo = C_CreatureInfo.GetClassInfo(memberInfo.classID);
+			if classInfo then
+				self.Class:SetTexCoord(unpack(CLASS_ICON_TCOORDS[classInfo.classFile]));
+				self.Class:Show();
+			end
+		end
+
+		if memberInfo.presence == Enum.ClubMemberPresence.OnlineMobile then
+			self.Zone:SetText(COMMUNITIES_PRESENCE_MOBILE_CHAT);
+		elseif memberInfo.presence == Enum.ClubMemberPresence.Offline then
+			if memberInfo.lastOnlineYear then
+				self.Zone:SetText(TimeUtil.GetRecentTimeDate(memberInfo.lastOnlineYear, memberInfo.lastOnlineMonth, memberInfo.lastOnlineDay, memberInfo.lastOnlineHour));
+			else
+				self.Zone:SetText(COMMUNITIES_PRESENCE_OFFLINE);
+			end
+		elseif memberInfo.zone then
+			self.Zone:SetText(memberInfo.zone);
+		else
+			self.Zone:SetText("");
+		end
+
+		self.Rank:SetSize(75, 0);
+		self.Rank:ClearAllPoints();
+		self.Rank:SetPoint("LEFT", self.Zone, "RIGHT", 7, 0);
+	end
+
+	local memberRoleId = memberInfo.role;
+	if clubInfo.clubType == Enum.ClubType.Guild then
+		self.Rank:SetText(memberInfo.guildRank or "");
+	elseif memberRoleId then
+		self.Rank:SetText(COMMUNITY_MEMBER_ROLE_NAMES[memberRoleId]);
+	else
+		self.Rank:SetText("");
+	end
+
+	self.Note:SetText(memberInfo.memberNote or "");
+
+	if self.guildColumnIndex == EXTRA_GUILD_COLUMN_ACHIEVEMENT then
+		if ( memberInfo.achievementPoints ) then
+			self.GuildInfo:SetText(memberInfo.achievementPoints);
+		else
+			self.GuildInfo:SetText(NO_ROSTER_ACHIEVEMENT_POINTS);
+		end
+	elseif self.guildColumnIndex == EXTRA_GUILD_COLUMN_PROFESSION then
+		local professionId = self:GetProfessionId();
+		self.GuildInfo:SetText(GUILD_VIEW_RECIPES_LINK);
+	elseif self.guildColumnIndex == EXTRA_GUILD_COLUMN_DUNGEON_SCORE then
+		if(memberInfo.overallDungeonScore) then
+			local color = C_ChallengeMode.GetDungeonScoreRarityColor(memberInfo.overallDungeonScore);
+			if(not color) then
+				color = HIGHLIGHT_FONT_COLOR;
+			end
+			self.GuildInfo:SetText(color:WrapTextInColorCode(memberInfo.overallDungeonScore));
+		else
+			self.GuildInfo:SetText(NO_ROSTER_ACHIEVEMENT_POINTS); -- Display - if there is no dungeon score.
+		end
+	end
+end
+=== CommunitiesMemberListEntryMixin:UpdatePresence ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua
+function CommunitiesMemberListEntryMixin:UpdatePresence()
+	self.NameFrame.PresenceIcon:Show();
+
+	local memberInfo = self:GetMemberInfo();
+	if memberInfo then
+		if memberInfo.classID then
+			local classInfo = C_CreatureInfo.GetClassInfo(memberInfo.classID);
+			local color = (classInfo and RAID_CLASS_COLORS[classInfo.classFile]) or NORMAL_FONT_COLOR;
+			self.NameFrame.Name:SetTextColor(color.r, color.g, color.b);
+		else
+			self.NameFrame.Name:SetTextColor(BATTLENET_FONT_COLOR:GetRGB());
+		end
+
+		self.Level:SetTextColor(HIGHLIGHT_FONT_COLOR:GetRGB());
+		self.Zone:SetTextColor(HIGHLIGHT_FONT_COLOR:GetRGB());
+		self.Rank:SetTextColor(HIGHLIGHT_FONT_COLOR:GetRGB());
+		self.Note:SetTextColor(HIGHLIGHT_FONT_COLOR:GetRGB());
+		self.GuildInfo:SetTextColor(HIGHLIGHT_FONT_COLOR:GetRGB());
+
+		self.NameFrame.PresenceIcon:SetPoint("LEFT", 0, 0);
+		if memberInfo.presence == Enum.ClubMemberPresence.Away then
+			self.NameFrame.PresenceIcon:SetTexture(FRIENDS_TEXTURE_AFK);
+		elseif memberInfo.presence == Enum.ClubMemberPresence.Busy then
+			self.NameFrame.PresenceIcon:SetTexture(FRIENDS_TEXTURE_DND);
+		elseif memberInfo.presence == Enum.ClubMemberPresence.OnlineMobile then
+			self.NameFrame.PresenceIcon:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ArmoryChat");
+			self.NameFrame.PresenceIcon:SetPoint("LEFT", -2, 0);
+		else
+			self.NameFrame.PresenceIcon:Hide();
+			if memberInfo.presence == Enum.ClubMemberPresence.Offline then
+				self.NameFrame.Name:SetTextColor(DISABLED_FONT_COLOR:GetRGB());
+				self.Level:SetTextColor(DISABLED_FONT_COLOR:GetRGB());
+				self.Zone:SetTextColor(DISABLED_FONT_COLOR:GetRGB());
+				self.Rank:SetTextColor(DISABLED_FONT_COLOR:GetRGB());
+				self.Note:SetTextColor(DISABLED_FONT_COLOR:GetRGB());
+				self.GuildInfo:SetTextColor(DISABLED_FONT_COLOR:GetRGB());
+			end
+		end
+	else
+		self.NameFrame.PresenceIcon:Hide();
+		self.NameFrame.Name:SetTextColor(DISABLED_FONT_COLOR:GetRGB());
+	end
+end
+=== CommunitiesMemberListMixin:OnEvent ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua
+function CommunitiesMemberListMixin:OnEvent(event, ...)
+	if event == "CLUB_MEMBERS_UPDATED" then
+		local clubId = ...;
+		if clubId == self:GetSelectedClubId() then
+			self:MarkMemberListDirty();
+			local ready = C_Club.AreMembersReady(clubId);
+			self.ScrollBox:SetShown(ready);
+			self.Spinner:SetShown(not ready);
+		end
+	elseif event == "CLUB_MEMBER_ADDED" or event == "CLUB_MEMBER_REMOVED" or event == "CLUB_MEMBER_UPDATED" or event == "CLUB_MEMBERS_UPDATED" or event == "CLUB_STREAMS_LOADED" then
+		local clubId, memberId = ...;
+		if clubId == self:GetSelectedClubId() then
+			self:MarkMemberListDirty();
+
+			if event == "CLUB_MEMBER_ADDED" then
+				self:RemoveInvitation(memberId);
+			end
+		end
+	elseif event == "VOICE_CHAT_CHANNEL_JOINED" then
+		local _, _, channelType, clubId, streamId = ...;
+		if channelType == Enum.ChatChannelType.Communities and clubId == self:GetSelectedClubId() and streamId == self:GetSelectedStreamId() then
+			self:MarkMemberListDirty();
+		end
+	elseif event == "VOICE_CHAT_CHANNEL_REMOVED" then
+		local voiceChannelID = ...;
+		if voiceChannelID == self:GetVoiceChannelID() then
+			self:MarkMemberListDirty();
+		end
+	elseif event == "VOICE_CHAT_CHANNEL_ACTIVATED" or event == "VOICE_CHAT_CHANNEL_DEACTIVATED" then
+		local voiceChannelID = ...;
+		if voiceChannelID == self:GetVoiceChannelID() then
+			self:Update();
+		end
+	elseif event == "VOICE_CHAT_CHANNEL_MEMBER_ADDED" or event == "VOICE_CHAT_CHANNEL_MEMBER_GUID_UPDATED" then
+		local _, voiceChannelID = ...;
+		if voiceChannelID == self:GetVoiceChannelID() then
+			self:Update();
+		end
+	elseif event == "CLUB_INVITATIONS_RECEIVED_FOR_CLUB" then
+		local clubId = ...;
+		if self.expandedDisplay and clubId == self:GetSelectedClubId() then
+			self:OnInvitationsUpdated();
+		end
+	elseif event == "CLUB_MEMBER_PRESENCE_UPDATED" then
+		local clubId, memberId, presence = ...;
+		if clubId == self:GetSelectedClubId() and self.allMemberInfoLookup[memberId] ~= nil then
+			self.allMemberInfoLookup[memberId].presence = presence;
+			self:MarkSortDirty();
+		end
+	elseif event == "CLUB_MEMBER_ROLE_UPDATED" then
+		local clubId, memberId, roleId = ...;
+		if clubId == self:GetSelectedClubId() and self.allMemberInfoLookup[memberId] ~= nil then
+			self.allMemberInfoLookup[memberId].role = roleId;
+			self:MarkSortDirty();
+		end
+	elseif event == "GUILD_ROSTER_UPDATE" then
+		local canRequestGuildRosterUpdate = ...;
+		if canRequestGuildRosterUpdate then
+			C_GuildInfo.GuildRoster();
+		end
+		if C_Club.GetGuildClubId() == self:GetSelectedClubId() then
+			self:MarkMemberListDirty();
+			self:MarkSortDirty();
+		end
+	end
+end
+=== CommunitiesMemberListMixin:SetShowOfflinePlayers ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua
+function CommunitiesMemberListMixin:SetShowOfflinePlayers(showOfflinePlayers)
+	self.showOfflinePlayers = showOfflinePlayers;
+	SetCVar("communitiesShowOffline", showOfflinePlayers and "1" or "0");
+	self:UpdateMemberList();
+end
+=== CommunitiesMemberListMixin:SortByColumnIndex ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua
+function CommunitiesMemberListMixin:SortByColumnIndex(columnIndex, keepSortDirection)
+	local sortAttribute = columnIndex <= #self.columnInfo and self.columnInfo[columnIndex].attribute or nil;
+	if columnIndex > #self.columnInfo and self.extraGuildColumnIndex then
+		sortAttribute = EXTRA_GUILD_COLUMNS[self.extraGuildColumnIndex].attribute;
+	end
+
+	if sortAttribute == nil then
+		return;
+	end
+
+	if not keepSortDirection or self.reverseActiveColumnSort == nil then
+		self.reverseActiveColumnSort = columnIndex ~= self.activeColumnSortIndex and false or not self.reverseActiveColumnSort;
+	end
+	self.activeColumnSortIndex = columnIndex;
+
+	if sortAttribute == "name" then
+		self.sortedMemberList = CommunitiesUtil.SortMembersByList(self.sortedMemberLookup, self.memberIds);
+		if self.reverseActiveColumnSort then
+			-- Reverse the member list.
+			local memberListSize = #self.sortedMemberList;
+			for i = 1, memberListSize / 2 do
+				local reverseIndex = (memberListSize - i) + 1;
+				local reverseEntry = self.sortedMemberList[reverseIndex];
+				self.sortedMemberList[reverseIndex] = self.sortedMemberList[i];
+				self.sortedMemberList[i] = reverseEntry;
+			end
+		end
+
+		if self:IsDisplayingProfessions() then
+			self:UpdateProfessionDisplay();
+		end
+
+		return;
+	elseif sortAttribute == "profession" then
+		for professionId, professionList in pairs(self.professionDisplay) do
+			table.sort(professionList.memberList, function(lhsMemberInfo, rhsMemberInfo)
+				local lhsSkill = lhsMemberInfo.profession1ID == professionId and lhsMemberInfo.profession1Rank or lhsMemberInfo.profession2Rank;
+				local rhsSkill = rhsMemberInfo.profession1ID == professionId and rhsMemberInfo.profession1Rank or rhsMemberInfo.profession2Rank;
+				if self.reverseActiveColumnSort then
+					return rhsSkill < lhsSkill;
+				else
+					return lhsSkill < rhsSkill;
+				end
+			end);
+		end
+
+		self:UpdateSortedProfessionList();
+
+		return;
+	elseif sortAttribute == "zone" then
+		table.sort(self.sortedMemberList, function(lhsMemberInfo, rhsMemberInfo)
+			if self.reverseActiveColumnSort then
+				lhsMemberInfo, rhsMemberInfo = rhsMemberInfo, lhsMemberInfo;
+			end
+			if lhsMemberInfo.lastOnlineYear and rhsMemberInfo.lastOnlineYear then
+				if lhsMemberInfo.lastOnlineYear ~= rhsMemberInfo.lastOnlineYear then
+					return lhsMemberInfo.lastOnlineYear > rhsMemberInfo.lastOnlineYear;
+				elseif lhsMemberInfo.lastOnlineMonth ~= rhsMemberInfo.lastOnlineMonth then
+					return lhsMemberInfo.lastOnlineMonth > rhsMemberInfo.lastOnlineMonth;
+				elseif lhsMemberInfo.lastOnlineDay ~= rhsMemberInfo.lastOnlineDay then
+					return lhsMemberInfo.lastOnlineDay > rhsMemberInfo.lastOnlineDay;
+				else
+					return lhsMemberInfo.lastOnlineHour > rhsMemberInfo.lastOnlineHour;
+				end
+			elseif lhsMemberInfo.lastOnlineYear then
+				return true;
+			elseif rhsMemberInfo.lastOnlineYear then
+				return false;
+			else
+				return CompareMembersByAttribute(lhsMemberInfo, rhsMemberInfo, sortAttribute);
+			end
+		end);
+	elseif sortAttribute == "dungeonScore" then
+		table.sort(self.sortedMemberList, function(lhsMemberInfo, rhsMemberInfo)
+			if self.reverseActiveColumnSort then
+				lhsMemberInfo, rhsMemberInfo = rhsMemberInfo, lhsMemberInfo;
+			end
+			-- If the score somehow hasn't been populated yet, we want to treat it like a score of 0.
+			local lhsSortScore = lhsMemberInfo.overallDungeonScore or 0;
+			local rhsSortScore = rhsMemberInfo.overallDungeonScore or 0;
+			return lhsSortScore < rhsSortScore;
+		end);
+		return;
+	else
+		CommunitiesUtil.SortMemberInfoWithOverride(self:GetSelectedClubId(), self.sortedMemberList, function(lhsMemberInfo, rhsMemberInfo)
+			if self.reverseActiveColumnSort then
+				return CompareMembersByAttribute(lhsMemberInfo, rhsMemberInfo, sortAttribute);
+			else
+				return CompareMembersByAttribute(rhsMemberInfo, lhsMemberInfo, sortAttribute);
+			end
+		end);
+	end
+
+	if self:IsDisplayingProfessions() then
+		self:UpdateProfessionDisplay();
+	end
+end
+=== CommunitiesMemberListMixin:UpdateMemberCount ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua
+function CommunitiesMemberListMixin:UpdateMemberCount()
+	local numOnlineMembers = 0;
+	for i, memberInfo in ipairs(self.allMemberList) do
+		if memberInfo.presence == Enum.ClubMemberPresence.Online or
+			memberInfo.presence == Enum.ClubMemberPresence.Away or
+			memberInfo.presence == Enum.ClubMemberPresence.Busy then
+			numOnlineMembers = numOnlineMembers + 1;
+		end
+	end
+
+	self.MemberCount:SetText(COMMUNITIES_MEMBER_LIST_MEMBER_COUNT_FORMAT:format(AbbreviateNumbers(numOnlineMembers), AbbreviateNumbers(#self.allMemberList)));
+end
+=== CommunitiesUtil.GetOnlineMembers ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua
+function CommunitiesUtil.GetOnlineMembers(memberInfoArray)
+	local onlineMemberInfoArray = {};
+	for _, memberInfo in ipairs(memberInfoArray) do
+		local couldBeOffline = memberInfo.presence == Enum.ClubMemberPresence.Offline or memberInfo.presence == Enum.ClubMemberPresence.Unknown;
+		if not couldBeOffline then
+			table.insert(onlineMemberInfoArray, memberInfo);
+		end
+	end
+
+	return onlineMemberInfoArray;
+end
+=== CommunitiesUtil.SortMemberInfo ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua
+function CommunitiesUtil.SortMemberInfo(clubId, memberInfoArray)
+	table.sort(memberInfoArray, GenerateCompareMemberLambda(clubId));
+	return memberInfoArray;
+end
+=== CommunitiesUtil.SortMemberInfoWithOverride ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua
+function CommunitiesUtil.SortMemberInfoWithOverride(clubId, memberInfoArray, overrideCompare)
+	local baseCompare = GenerateCompareMemberLambda(clubId);
+	table.sort(memberInfoArray, function (lhsMemberInfo, rhsMemberInfo)
+		local overrideCompareResult = overrideCompare(lhsMemberInfo, rhsMemberInfo);
+		if overrideCompareResult == nil then
+			return baseCompare(lhsMemberInfo, rhsMemberInfo);
+		else
+			return overrideCompareResult;
+		end
+	end);
+end
 === CompactRaidFrameContainer ===
 -- Interface/AddOns/Blizzard_CompactRaidFrames/Blizzard_CompactRaidFrameContainer.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CompactRaidFrameContainer" inherits="ResizeLayoutFrame, EditModeUnitFrameSystemTemplate" frameStrata="HIGH" parent="UIParent" mixin="CompactRaidFrameContainerMixin">
@@ -9886,6 +10321,8 @@ end
 {Fields={1={EnumValue=0,Name="Character",Type="BankType"},2={EnumValue=1,Name="Guild",Type="BankType"},3={EnumValue=2,Name="Account",Type="BankType"}},MaxValue=2,MinValue=0,Name="BankType",NumValues=3,Type="Enumeration"}
 === Enum.ClickBindingType ===
 {Fields={1={EnumValue=0,Name="None",Type="ClickBindingType"},2={EnumValue=1,Name="Spell",Type="ClickBindingType"},3={EnumValue=2,Name="Macro",Type="ClickBindingType"},4={EnumValue=3,Name="Interaction",Type="ClickBindingType"},5={EnumValue=4,Name="PetAction",Type="ClickBindingType"}},MaxValue=4,MinValue=0,Name="ClickBindingType",NumValues=5,Type="Enumeration"}
+=== Enum.ClubMemberPresence ===
+{Fields={1={EnumValue=0,Name="Unknown",Type="ClubMemberPresence"},2={EnumValue=1,Name="Online",Type="ClubMemberPresence"},3={EnumValue=2,Name="OnlineMobile",Type="ClubMemberPresence"},4={EnumValue=3,Name="Offline",Type="ClubMemberPresence"},5={EnumValue=4,Name="Away",Type="ClubMemberPresence"},6={EnumValue=5,Name="Busy",Type="ClubMemberPresence"}},MaxValue=5,MinValue=0,Name="ClubMemberPresence",NumValues=6,Type="Enumeration"}
 === Enum.CustomAuraButtonDispelTypeTextureStyle ===
 {Fields={1={Documentation={1="Uses a built-in border based on the aura's dispel type."},EnumValue=0,Name="Border",Type="CustomAuraButtonDispelTypeTextureStyle"},2={Documentation={1="Uses a built-in border with a corner icon based on the aura's dispel type."},EnumValue=1,Name="BorderWithIcon",Type="CustomAuraButtonDispelTypeTextureStyle"},3={Documentation={1="Uses a built-in icon based on the aura's dispel type."},EnumValue=2,Name="Icon",Type="CustomAuraButtonDispelTypeTextureStyle"},4={Documentation={1="Preserves the texture's existing asset."},EnumValue=3,Name="PreserveAsset",Type="CustomAuraButtonDispelTypeTextureStyle"},5={Documentation={1="Uses a custom texture asset selected from the configured dispel type asset map."},EnumValue=4,Name="CustomAsset",Type="CustomAuraButtonDispelTypeTextureStyle"}},MaxValue=4,MinValue=0,Name="CustomAuraButtonDispelTypeTextureStyle",NumValues=5,Type="Enumeration"}
 === Enum.Damageclass ===
@@ -10089,6 +10526,12 @@ FACTION_BAR_COLORS =
 	FACTION_GREEN_COLOR,
 	FACTION_GREEN_COLOR,
 	FACTION_GREEN_COLOR,
+}
+=== FACTION_LABELS ===
+-- Interface/AddOns/Blizzard_SharedXML/SharedConstants.lua
+FACTION_LABELS = {
+	[0] = FACTION_HORDE,
+	[1] = FACTION_ALLIANCE,
 }
 === FCFTab_UpdateColors ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua
@@ -13935,6 +14378,8 @@ end
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="IsFalling",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === IsGuildLeader ===
 {Name="IsGuildLeader",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
+=== IsInGuild ===
+{Name="IsInGuild",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === IsInInstance ===
 {Name="IsInInstance",Returns={1={Name="isInInstance",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"}},Type="Function"}
 === IsIndoors ===
@@ -21845,6 +22290,16 @@ PAPERDOLL_STATINFO = {
 		updateFunc = function(statFrame, unit, id) return PaperDollFrame_SetWeaponSkill(statFrame, unit, id); end
 	},
 }
+=== PLAYER_FACTION_BRIGHT_COLORS ===
+-- Interface/AddOns/Blizzard_SharedXML/SharedColorConstants.lua
+PLAYER_FACTION_BRIGHT_COLORS =
+{
+	[0] = PVP_SCOREBOARD_HORDE_CELL_COLOR,
+	[1] = PVP_SCOREBOARD_ALLIANCE_CELL_COLOR,
+}
+=== PLAYER_FACTION_GROUP ===
+-- Interface/AddOns/Blizzard_SharedXML/SharedConstants.lua
+PLAYER_FACTION_GROUP = { [0] = "Horde", [1] = "Alliance", Horde = 0, Alliance = 1 }
 === PVPRankFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PVPRankFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PVPRankFrame" mixin="PVPRankFrameMixin" setAllPoints="true" enableMouse="true" parent="CharacterFrame" useParentLevel="true" hidden="true" id="4">
@@ -33572,9 +34027,6 @@ function TimeManager_TurnOffAlarm()
 	TimeManagerClockTicker:SetAlpha(1.0);
 	TimeManagerClockTicker:Show();
 end
-=== TimeUtil ===
--- Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
-TimeUtil = TimeUtil or {};
 === TimeUtil.GetRecentTimeDate ===
 -- Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
 function TimeUtil.GetRecentTimeDate(year, month, day, hour)
@@ -36912,6 +37364,16 @@ end
 {LiteralName="CHAT_MSG_WHISPER",Name="ChatMsgWhisper",Payload={1={Name="text",Nilable=false,Type="cstring"},10={Name="languageID",NeverSecret=true,Nilable=false,Type="number"},11={Name="lineID",NeverSecret=true,Nilable=false,Type="number"},12={Name="guid",Nilable=false,Type="WOWGUID"},13={Name="bnSenderID",Nilable=false,Type="number"},14={Name="isMobile",NeverSecret=true,Nilable=false,Type="bool"},15={Name="isSubtitle",NeverSecret=true,Nilable=false,Type="bool"},16={Name="hideSenderInLetterbox",NeverSecret=true,Nilable=false,Type="bool"},17={Name="suppressRaidIcons",NeverSecret=true,Nilable=false,Type="bool"},18={Name="discordInfo",Nilable=false,Type="DiscordChatInfo"},2={Name="playerName",Nilable=false,Type="cstring"},3={Name="languageName",NeverSecret=true,Nilable=false,Type="cstring"},4={Name="channelName",NeverSecret=true,Nilable=false,Type="cstring"},5={Name="playerName2",Nilable=false,Type="cstring"},6={Name="specialFlags",NeverSecret=true,Nilable=false,Type="cstring"},7={Name="zoneChannelID",NeverSecret=true,Nilable=false,Type="number"},8={Name="channelIndex",NeverSecret=true,Nilable=false,Type="number"},9={Name="channelBaseName",NeverSecret=true,Nilable=false,Type="cstring"}},SecretInChatMessagingLockdown=true,SynchronousEvent=true,Type="Event"}
 === event CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN ===
 {LiteralName="CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN",Name="ClickbindingsSetHighlightsShown",Payload={1={Name="showHighlights",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event CLUB_MEMBERS_UPDATED ===
+{LiteralName="CLUB_MEMBERS_UPDATED",Name="ClubMembersUpdated",Payload={1={Name="clubId",Nilable=false,Type="ClubId"}},Type="Event",UniqueEvent=true}
+=== event CLUB_MEMBER_ADDED ===
+{LiteralName="CLUB_MEMBER_ADDED",Name="ClubMemberAdded",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"}},SynchronousEvent=true,Type="Event"}
+=== event CLUB_MEMBER_PRESENCE_UPDATED ===
+{LiteralName="CLUB_MEMBER_PRESENCE_UPDATED",Name="ClubMemberPresenceUpdated",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"},3={Name="presence",Nilable=false,Type="ClubMemberPresence"}},SynchronousEvent=true,Type="Event"}
+=== event CLUB_MEMBER_REMOVED ===
+{LiteralName="CLUB_MEMBER_REMOVED",Name="ClubMemberRemoved",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"}},SynchronousEvent=true,Type="Event"}
+=== event CLUB_MEMBER_UPDATED ===
+{LiteralName="CLUB_MEMBER_UPDATED",Name="ClubMemberUpdated",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"}},SynchronousEvent=true,Type="Event"}
 === event COMBAT_RATING_UPDATE ===
 {LiteralName="COMBAT_RATING_UPDATE",Name="CombatRatingUpdate",SynchronousEvent=true,Type="Event"}
 === event COMBO_TARGET_CHANGED ===
@@ -37090,6 +37552,8 @@ end
 {LiteralName="PLAYER_EQUIPMENT_CHANGED",Name="PlayerEquipmentChanged",Payload={1={Name="equipmentSlot",Nilable=false,Type="number"},2={Name="hasCurrent",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_FOCUS_CHANGED ===
 {LiteralName="PLAYER_FOCUS_CHANGED",Name="PlayerFocusChanged",SynchronousEvent=true,Type="Event"}
+=== event PLAYER_GUILD_UPDATE ===
+{LiteralName="PLAYER_GUILD_UPDATE",Name="PlayerGuildUpdate",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_LEVEL_UP ===
 {LiteralName="PLAYER_LEVEL_UP",Name="PlayerLevelUp",Payload={1={Name="level",Nilable=false,Type="number"},10={Name="spiritDelta",Nilable=false,Type="number"},2={Name="healthDelta",Nilable=false,Type="number"},3={Name="powerDelta",Nilable=false,Type="number"},4={Name="numNewTalents",Nilable=false,Type="number"},5={Name="numNewPvpTalentSlots",Nilable=false,Type="number"},6={Name="strengthDelta",Nilable=false,Type="number"},7={Name="agilityDelta",Nilable=false,Type="number"},8={Name="staminaDelta",Nilable=false,Type="number"},9={Name="intellectDelta",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_LOGIN ===

@@ -190,6 +190,21 @@ test("system buttons: the view button swaps the Main and Follower view", functio
 	eq(HB.Profiles.IsMainView(), false, "the Follower view")
 end)
 
+test("system buttons: the guild view button (off by default) opens HaploBox's guild view", function()
+	start()
+	eq(sys("GuildView"), nil, "off by default")
+	HB.SetOption("mmSysGuildView", true)
+	local b = sys("GuildView")
+	eq(b:IsShown(), true, "shown when switched on")
+	local toggled
+	local real = HB.OwnWindows.Toggle
+	HB.OwnWindows.Toggle = function(id) toggled = id end
+	b.scripts.PostClick(b)
+	HB.OwnWindows.Toggle = real
+	eq(toggled, "guild", "its click toggles the guild view")
+	eq(b.attrs.type, nil, "no game button is clicked")
+end)
+
 local function shownSys()
 	local list = {}
 	for _, n in ipairs({ "CharacterMicroButton", "ProfessionMicroButton", "SpellbookMicroButton", "TalentMicroButton",

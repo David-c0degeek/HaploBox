@@ -163,5 +163,6 @@ function liveShowHide()
 		Show = function(self) local was = self.shown ~= false show(self) if not was then run(self, "OnShow") end end,
 		Hide = function(self) local was = self.shown ~= false hide(self) if was then run(self, "OnHide") end end,
 	}
+	live.SetShown = function(self, on) if on then live.Show(self) else live.Hide(self) end end
 	meta.__index = function(t, k) return live[k] or base(t, k) end
 end

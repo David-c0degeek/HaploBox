@@ -24,7 +24,8 @@
 --            the game's own bindings run until it hides. Shift with a key runs the game's
 --            binding (an override to the command itself, where that Shift key is unbound).
 --            HaploBox's own binding for it toggles ours (OW.Toggle). def.switched(win) runs when
---            one of its switches changes while ours shows.
+--            one of its switches changes while ours shows. With no def.frame, a window of
+--            HaploBox's own that takes no game window (the guild view beside the game's).
 --   "request": a window the game shows when the answer to a request it sent arrives (inspect:
 --            the game's opener def.request asks the server, its frame shows on def.event). A
 --            post-hook on the opener: while ours is on and Shift is not held,
@@ -81,7 +82,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -125,7 +126,9 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 			{ "owMerchant", "toggle", "Own window: merchant",
 				help = "Vendors open HaploBox's window: their wares a page at a time (the arrows or the mouse wheel), the last item you sold, and the items you can buy back. Right-click to buy, left-click to pick up and drop into a bag, Shift-click to buy several; the game's questions come first where it asks them. Repair, Sell all junk, the item filter and the merchant's currencies as the game's; it steps aside while TradeSkillMaster's vendoring window shows. A change of this switch applies after a /reload." },
 			{ "owGuildBank", "toggle", "Own window: guild bank",
-				help = "The guild bank opens HaploBox's window: the bank's tabs (a grey one you may not view), its items (click to pick up or drop, right-click to take one into your bags, Shift-click to split a stack, modified clicks to link), the game's item search, the tab's access and the withdrawals you have left, the guild's money with Deposit and Withdraw, and the guild's emblem. Right-click a bag item to deposit it. A change of this switch applies after a /reload." },
+				help = "The guild bank opens HaploBox's window: the bank's tabs (a grey one you may not view), its items (click to pick up or drop, right-click to take one into your bags, Shift-click to split a stack, modified clicks to link), the game's item search, the tab's access and the withdrawals you have left, the guild's money with Deposit and Withdraw, the guild's emblem, the item and money logs, each tab's info text (edited by those the guild lets), and buying a tab for the guild master. Right-click a bag item to deposit it. A change of this switch applies after a /reload." },
+			{ "owGuild", "toggle", "Own window: guild view",
+				help = "A read-only guild view beside the game's guild and communities window (which stays the game's): the roster as the game shows it, sorted by a column's title (a second click reverses), with Show offline. Opens with its key (Esc > Options > Keybindings > AddOns > HaploBox), /hb guild or the minimap's Guild view button; the game's key still opens the game's window." },
 		},
 	},
 })
