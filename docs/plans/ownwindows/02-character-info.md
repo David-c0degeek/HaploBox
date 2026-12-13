@@ -9,7 +9,7 @@ HaploBox's own character window with its information tabs: reputation, skills, c
   - Its show and hide side effects: numeric text on the PlayerFrame and PetFrame bars, the `CharacterFrame.Show/Hide` EventRegistry events, the micro button state.
   - Each is copied or recorded as not needed, with the reason (do the HaploBox unit frames use the PlayerFrame text?).
 - **HaploBox parts:** DataBars (the watched faction) reads reputation; the reputation tab's "watch" sets it through the game function.
-- **Window look:** the CharacterFrame spec holds only the shell (edge, title, close, side tabs) and serves every tab. It retires when this subject and 04 are both done (plan §6.29); this subject removes no Window look entry.
+- **Window look:** the CharacterFrame spec holds only the shell (edge, title, close, side tabs) and serves every tab. It stays whole: the micro button and the game's tabs still open the game's character window (D013, plan §6.29, which replaced the retirement after this subject and 04); this subject removes no Window look entry.
 - **Risks:** PM-1 (takeover through `ToggleCharacter`), PM-3, PM-4.
 - **Side effects of the game's CharacterFrame OnShow and OnHide, recorded (02.1):** not copied: the PlayerFrame and PetFrame numeric text while it is open (a display nicety on the game's player frame; HaploBox's unit frames show their own text); StatusTrackingBarManager:SetTextLocked (the game's bars; HaploBox has its own data bars); UpdateMicroButtons (the character button's lit state; HaploBox's minimap strip clicks the game's buttons); EventRegistry CharacterFrame.Show and .Hide (only the new-player tutorial listens).
 
@@ -31,6 +31,7 @@ HaploBox's own character window with its information tabs: reputation, skills, c
 - **Keep:** one window with a switch per tab, where an off tab stays the game's page and key; override bindings of the game's own binding commands (no Toggle hooks), so a key opens ours without the game's panel; parity lists from Forever's Camelot files with "game window only" named in the README; the side effects of the game's OnShow and OnHide recorded with why each is not copied; the CharacterFrame Window look spec kept as a shared shell until 04 (plan §6.29).
 - **Fix before closing:** the README's currency paragraph left out one item not built, the pulse on the game's currency tab (02.4 progress log; PM-4 rule). Added at this checkpoint.
 - **Record:** no new decision (D010 covers the gear page until 04); no new lesson.
+- **Superseded (2026-12-13):** "kept as a shared shell until 04" above no longer holds: under D013 the game's character window stays reachable, so the CharacterFrame spec stays whole (plan §6.29).
 - **Risk:** in the client, only the click route behind U (an override binding's click opening ours on reputation) was verified on Forever; the shipped window has not run there: the other keys and the game's tabs opening ours, the data of each tab against the game's (the game window button), watching a faction moving the XP bar, combat, panel slots and taint. That is the owner's 02.6 check.
 - **Verdict:** CLOSE for the agent work. The subject stays in progress until the owner's 02.6 check (mirrored in manual-actions.md).
 

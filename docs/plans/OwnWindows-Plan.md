@@ -190,7 +190,7 @@ Order confirmed by the owner (manual-actions.md 00.9, 2026-12-12). Spellbook and
 | [ ] | 02 | `docs/plans/ownwindows/02-character-info.md` | IN PROGRESS (02.1 to 02.5 and Hindsight done; 02.6 owner check) | agent: 5; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/ownwindows/03-spellbook.md` | IN PROGRESS (03.1 to 03.5 and Hindsight done; 03.6 owner check) | agent: 5; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/ownwindows/04-character-gear.md` | IN PROGRESS (04.1 to 04.4 done; 04.5 socketing next) | agent: 5; product-owner: 1 | yes |
-| [ ] | 05 | `docs/plans/ownwindows/05-collections.md` | IN PROGRESS (05.1 to 05.4 done; 05.5 next) | agent: 5; product-owner: 1 | yes |
+| [ ] | 05 | `docs/plans/ownwindows/05-collections.md` | IN PROGRESS (05.1 to 05.5 done; 05.6 owner check) | agent: 5; product-owner: 1 | yes |
 | [ ] | 06 | `docs/plans/ownwindows/06-talents.md` | TODO | agent: 2; product-owner: 2 | yes |
 | [ ] | 07 | `docs/plans/ownwindows/07-npc-windows.md` | TODO | agent: 4; product-owner: 1 | yes |
 | [ ] | 08 | `docs/plans/ownwindows/08-small-windows.md` | TODO | agent: 4; product-owner: 1 | yes |
@@ -243,9 +243,9 @@ Order confirmed by the owner (manual-actions.md 00.9, 2026-12-12). Spellbook and
     - **Yielding windows.** A window that yields to another addon keeps its spec (the merchant and mail windows yield to TSM).
     - **After retirement.** Switching an own window off gives the stock game window.
     - **Per frame:**
-      - CharacterFrame retires when 02 and 04 are both done.
+      - CharacterFrame keeps its whole spec: the micro button (and C while the gear tab is off) still opens the game's character window, with its tabs (D013).
       - InspectFrame retires with 04.4, ItemSocketingFrame with 04.5.
-      - CollectionsJournal loses its mounts, pets and toys entries in 05 and retires in 10.2.
+      - CollectionsJournal keeps its whole spec: the micro button still opens the game's journal on every page (D016), as CharacterFrame's.
       - PlayerSpellsFrame loses its SpellBookFrame entries in 03 and retires in 06.
       - The quest and gossip specs retire with 07.2, ClassTrainerFrame with 07.1, the loot window's with 07.4.
       - WorldMapFrame and TaxiFrame keep their specs, because 10.6 adds panels beside those maps and does not replace them.
