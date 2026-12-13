@@ -10,6 +10,7 @@ local W, H = 640, 480
 local TAB_W, TAB_GAP = 90, 4
 local LIST_W, ROW, ICON = 270, 40, 34
 local TOYS_PER_PAGE, TOY_COLS, CELL_W, CELL_H, CELL_GAP = 18, 3, 200, 48, 4
+local MENU_AT = { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 40 }   -- a row's right-click menu
 local TABS = { { key = "mounts", label = MOUNTS, setting = "owMounts" },
 	{ key = "pets", label = PET_JOURNAL, setting = "owPets" },
 	{ key = "toys", label = TOY_BOX, setting = "owToys" } }
@@ -354,7 +355,7 @@ local function mountMenu(w, row)
 				if i then C_MountJournal.SetIsFavorite(i, not favorite) end
 			end }
 	end
-	HB.UI.ShowMenu(row, items, { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 40 })
+	HB.UI.ShowMenu(row, items, MENU_AT)
 end
 
 -- a click links (the spell's name into the macro being written), else picks the mount, as
@@ -608,7 +609,7 @@ local function petMenu(w, row)
 				pick = function() C_PetJournal.SetFavorite(id, favorite and 0 or 1) end }
 		end
 	end
-	if #items > 0 then HB.UI.ShowMenu(row, items, { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 40 }) end
+	if #items > 0 then HB.UI.ShowMenu(row, items, MENU_AT) end
 end
 
 -- link, spell target, cursor drop or pick, as PetJournalListItem_OnClick
@@ -796,7 +797,7 @@ local function toyMenu(w, cell)
 	HB.UI.ShowMenu(cell, { { text = favorite and BATTLE_PET_UNFAVORITE or BATTLE_PET_FAVORITE, pick = function()
 		C_ToyBox.SetIsFavorite(id, not favorite)
 		paintToys(w)
-	end } }, { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 40 })
+	end } }, MENU_AT)
 end
 
 -- every click ends here (the secure button passes its PostClick on): link, the menu, or open

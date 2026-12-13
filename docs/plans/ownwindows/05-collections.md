@@ -32,9 +32,17 @@ HaploBox's own collections window with mounts, pets and toys. Heirlooms and appe
 - Game window only: the unwrap animation, the help tips (favourite, mouse-wheel paging), the portrait, and opening the toys tab of the game's window on a new toy.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix), with the PM-* calibration for this subject
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (Keep / Fix before closing / Record / Risk / Verdict; prompt in the plan appendix), with the PM-* calibration for this subject
+- [x] Verdict is `CLOSE`
+
+## Captain Hindsight (2026-12-13)
+**Sweep** (touched files: OwnCollections.lua, SecureLayer.lua's overlay and Sync and Dirty changes, OwnWindows.lua's "keys" changes and the three switches, UnitKit.lua's SetCreature, Widgets.lua's disabled menu rows, tests and stubs): every new function has a shipped caller (HB.SecureLayer.Overlay, holder:SetCreature and the disabled menu rows are used by OwnCollections; HB.Test.* only in tests); lint reports no unused local. One duplicate fixed: the row menus' anchor, written three times, is now one constant (MENU_AT). Triaged as kept: the three filter menus (mountFilter, petFilter, toyFilter), each over a different journal API with its own entries; their common shape is already a one-line helper each.
+- **Keep:** one window with a page per collection and a switch per page, the "keys" rules of D016 (the micro button keeps the game's journal, so its skin stays whole); the shared page parts (row, search row with the journal hand-back and the first defaults, list, detail pane) that the second and third pages reused instead of copying; the overlay form of the secure layer (D017), which keeps the window free in combat and uses toys out of combat only, guarded both by a state handler and by a restricted click check; parity lists from the Camelot files with "game window only" named in the README.
+- **Fix before closing:** the menu anchor duplicate (fixed in this checkpoint); manual action 05.6 still named pets and toys as "once built" (rewritten with what to check on each page and in combat).
+- **Record:** D016 and D017 are in the plan. Lesson L4 in lessons.md (a state driver's hide is not immediate: pair it with a restricted click guard). PM calibration below and in pre-mortem.md.
+- **Risk:** nothing of this subject has run in the client yet. Not covered by the harness: toy use through the secure toy action, PickupToyBoxItem from add-on code, the overlay's placement over a moved window, the battle pet link on Camelot, and taint from the journals' shared search and filters. All of these are the owner's 05.6 check.
+- **Verdict:** CLOSE for the agent work. The subject stays in progress until the owner's 05.6 check (mirrored in manual-actions.md).
 
 ## Progress log
 - 2026-12-12, 0: subject drafted.
@@ -43,3 +51,4 @@ HaploBox's own collections window with mounts, pets and toys. Heirlooms and appe
 - 2026-12-13, 3, 05.3 done: the pets page (parity list above). The mounts page's row, search-and-filter row and detail pane became shared parts both pages use; each page hands its journal's search back and clears its new marks when it hides. The collections key falls back to a page still on. Verified: tests/test_own_collections.lua (46 tests, Mounts to Pets to Mounts with both searches set), the full suite, check.py.
 - 2026-12-13, 4, 05.4 done: the toys page (parity list above). Toys are used out of combat only (D017): SecureLayer gained an overlay form, hidden by a state handler as combat starts and shown again only after every button is set and placed; the collections window itself stays insecure. Verified: tests/test_own_collections.lua and tests/test_secure_layer.lua (the overlay with lockdown already on at the event, a page or the window hidden in combat, the first toys open in combat; mutation checks on the state driver, the visibility check and the deferred build), the full suite, check.py.
 - 2026-12-13, 5, 05.5 done: plan §6.29 now records that the CollectionsJournal spec stays whole (D016), as CharacterFrame's does (D013; its line still said it retires after 02 and 04), and 10.2 no longer retires it. WindowLook.lua unchanged. Verified: the full suite and check.py.
+- 2026-12-13, 6, Hindsight: the touched-files sweep (one duplicate fixed: the menu anchor), the review above, the PM calibration for subject 05, lesson L4, and manual action 05.6 rewritten for pets and toys. Verified: the full suite and check.py.
