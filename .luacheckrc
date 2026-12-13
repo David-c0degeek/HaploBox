@@ -96,6 +96,7 @@ read_globals = {
 	"PET_JOURNAL_CARD_NAME_DEFAULT", "C_ToyBox", "C_ToyBoxInfo", "TOTAL_TOYS", "GetNumExpansions",
 	"PET_JOURNAL_FILTER_USABLE_ONLY", "EXPANSION_FILTER_TEXT", "ToyBox", "TOY_BOX", "PlayerHasToy",
 	"C_ClassTalents", "GetNumSpecGroups", "PlayerUtil",
+	"YELLOW_FONT_COLOR", "DISABLED_FONT_COLOR", "TALENTS", "UNSPENT_POINTS", "TALENT_BUTTON_TOOLTIP_RANK_FORMAT", "TALENT_BUTTON_TOOLTIP_NEXT_RANK", "TALENT_FRAME_GATE_TOOLTIP_FORMAT",
 	"GetInspectHonorData", "HONOR_LIFETIME", "HONOR_TODAY", "INSPECT_GUILD_FACTION", "INSPECT_GUILD_NUM_MEMBERS",
 	"SetDoubleGuildTabardTextures", "HONORABLE_KILLS",
 	"InspectFrame", "UnitEffectiveLevel", "C_SpecializationInfo", "GetSpecializationInfoByID", "EFFECTIVE_LEVEL_FORMAT",

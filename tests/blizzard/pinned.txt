@@ -3982,6 +3982,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nil if spell is not found"},MayReturnNothing=true,Name="GetSpellSubtext",Returns={1={Documentation={1="May be empty if spell's data isn't loaded yet; Listen for SPELL_TEXT_UPDATE event, or use SpellMixin to load asynchronously"},Name="subtext",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellTexture ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nothing if spell is not found"},MayReturnNothing=true,Name="GetSpellTexture",Returns={1={Name="iconID",Nilable=false,Type="fileID"},2={Name="originalIconID",Nilable=false,Type="fileID"},3={Name="conditionalIconID",Nilable=true,Type="fileID"}},SecretArguments="AllowedWhenTainted",Type="Function"}
+=== C_Spell.IsSpellPassive ===
+{Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Name="IsSpellPassive",Returns={1={Name="isPassive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.PickupSpell ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Name="PickupSpell",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.GetNumSpellBookSkillLines ===
@@ -4040,16 +4042,30 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Name="GetTrainerType",Returns={1={Name="trainerType",Nilable=false,Type="TrainerType"}},Type="Function"}
 === C_Traits.ConfigHasStagedChanges ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"}},Name="ConfigHasStagedChanges",Returns={1={Name="hasChanges",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetConditionInfo ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="condID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetConditionInfo",Returns={1={Name="condInfo",Nilable=false,Type="TraitCondInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.GetConfigIDByTreeID ===
 {Arguments={1={Name="treeID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetConfigIDByTreeID",Returns={1={Name="configID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.GetConfigInfo ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetConfigInfo",Returns={1={Name="configInfo",Nilable=false,Type="TraitConfigInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetDefinitionInfo ===
+{Arguments={1={Name="definitionID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetDefinitionInfo",Returns={1={Name="definitionInfo",Nilable=false,Type="TraitDefinitionInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetEntryInfo ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="entryID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetEntryInfo",Returns={1={Name="entryInfo",Nilable=false,Type="TraitEntryInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetGroupCurrencyInfo ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={InnerType="number",Name="groupIDs",Nilable=false,Type="table"}},Name="GetGroupCurrencyInfo",Returns={1={InnerType="GroupCurrencyInfo",Name="groupCurrencyInfos",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetGroupDisplayInfoByTreeID ===
+{Arguments={1={Name="treeID",Nilable=false,Type="number"}},Name="GetGroupDisplayInfoByTreeID",Returns={1={InnerType="TraitGroupDisplayInfo",Name="displayInfos",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetNodeCost ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="nodeID",Nilable=false,Type="number"}},Name="GetNodeCost",Returns={1={InnerType="TraitCurrencyCost",Name="costs",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.GetNodeInfo ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="nodeID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetNodeInfo",Returns={1={Name="nodeInfo",Nilable=false,Type="TraitNodeInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.GetStagedChanges ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"}},Documentation={1="Returns IDs of Trait Nodes with pending changes, grouped by the type of change; Returns nothing if there are no pending changes"},MayReturnNothing=true,Name="GetStagedChanges",Returns={1={InnerType="number",Name="nodeIDsWithPurchases",Nilable=false,Type="table"},2={InnerType="number",Name="nodeIDsWithRefunds",Nilable=false,Type="table"},3={Documentation={1="Selection nodes that had a previously committed selected entry, and now have a different selected entry pending"},InnerType="number",Name="nodeIDsWithSelectionSwaps",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.GetTreeCurrencyInfo ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="treeID",Nilable=false,Type="number"},3={Name="excludeStagedChanges",Nilable=false,Type="bool"}},Name="GetTreeCurrencyInfo",Returns={1={InnerType="TreeCurrencyInfo",Name="treeCurrencyInfo",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetTreeInfo ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="treeID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetTreeInfo",Returns={1={Name="treeInfo",Nilable=false,Type="TraitTreeInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.GetTreeNodes ===
 {Arguments={1={Name="treeID",Nilable=false,Type="number"}},Documentation={1="Returns a list of nodeIDs, sorted ascending, for a given treeID. Contains nodes for all class specializations."},MayReturnNothing=true,Name="GetTreeNodes",Returns={1={InnerType="number",Name="nodeIDs",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.PurchaseRank ===
@@ -9435,6 +9451,10 @@ end
 {Fields={1={EnumValue=0,Name="Item",Type="TooltipDataType"},10={EnumValue=9,Name="CompanionPet",Type="TooltipDataType"},11={EnumValue=10,Name="Mount",Type="TooltipDataType"},12={EnumValue=11,Name="PetAction",Type="TooltipDataType"},13={EnumValue=12,Name="Achievement",Type="TooltipDataType"},14={EnumValue=13,Name="EnhancedConduit",Type="TooltipDataType"},15={EnumValue=14,Name="EquipmentSet",Type="TooltipDataType"},16={EnumValue=15,Name="InstanceLock",Type="TooltipDataType"},17={EnumValue=16,Name="PvPBrawl",Type="TooltipDataType"},18={EnumValue=17,Name="RecipeRankInfo",Type="TooltipDataType"},19={EnumValue=18,Name="Totem",Type="TooltipDataType"},2={EnumValue=1,Name="Spell",Type="TooltipDataType"},20={EnumValue=19,Name="Toy",Type="TooltipDataType"},21={EnumValue=20,Name="CorruptionCleanser",Type="TooltipDataType"},22={EnumValue=21,Name="MinimapMouseover",Type="TooltipDataType"},23={EnumValue=22,Name="Flyout",Type="TooltipDataType"},24={EnumValue=23,Name="Quest",Type="TooltipDataType"},25={EnumValue=24,Name="QuestPartyProgress",Type="TooltipDataType"},26={EnumValue=25,Name="Macro",Type="TooltipDataType"},27={EnumValue=26,Name="Debug",Type="TooltipDataType"},28={EnumValue=27,Name="Outfit",Type="TooltipDataType"},3={EnumValue=2,Name="Unit",Type="TooltipDataType"},4={EnumValue=3,Name="Corpse",Type="TooltipDataType"},5={EnumValue=4,Name="Object",Type="TooltipDataType"},6={EnumValue=5,Name="Currency",Type="TooltipDataType"},7={EnumValue=6,Name="BattlePet",Type="TooltipDataType"},8={EnumValue=7,Name="UnitAura",Type="TooltipDataType"},9={EnumValue=8,Name="AzeriteEssence",Type="TooltipDataType"}},MaxValue=27,MinValue=0,Name="TooltipDataType",NumValues=28,Type="Enumeration"}
 === Enum.TrainerType ===
 {Fields={1={EnumValue=0,Name="General",Type="TrainerType"},2={EnumValue=1,Name="TalentsObsolete",Type="TrainerType"},3={EnumValue=2,Name="Tradeskills",Type="TrainerType"},4={EnumValue=3,Name="Pet",Type="TrainerType"}},MaxValue=3,MinValue=0,Name="TrainerType",NumValues=4,Type="Enumeration"}
+=== Enum.TraitEdgeVisualStyle ===
+{Fields={1={EnumValue=0,Name="None",Type="TraitEdgeVisualStyle"},2={EnumValue=1,Name="Straight",Type="TraitEdgeVisualStyle"}},MaxValue=1,MinValue=0,Name="TraitEdgeVisualStyle",NumValues=2,Type="Enumeration"}
+=== Enum.TraitNodeType ===
+{Fields={1={EnumValue=0,Name="Single",Type="TraitNodeType"},2={EnumValue=1,Name="Tiered",Type="TraitNodeType"},3={EnumValue=2,Name="Selection",Type="TraitNodeType"},4={EnumValue=3,Name="SubTreeSelection",Type="TraitNodeType"}},MaxValue=3,MinValue=0,Name="TraitNodeType",NumValues=4,Type="Enumeration"}
 === Enum.UIMapType ===
 {Fields={1={EnumValue=0,Name="Cosmic",Type="UIMapType"},2={EnumValue=1,Name="World",Type="UIMapType"},3={EnumValue=2,Name="Continent",Type="UIMapType"},4={EnumValue=3,Name="Zone",Type="UIMapType"},5={EnumValue=4,Name="Dungeon",Type="UIMapType"},6={EnumValue=5,Name="Micro",Type="UIMapType"},7={EnumValue=6,Name="Orphan",Type="UIMapType"}},MaxValue=6,MinValue=0,Name="UIMapType",NumValues=7,Type="Enumeration"}
 === Enum.UnitAuraSoundTrigger ===
@@ -24266,6 +24286,13 @@ PlayerSpellsUtil.SpellBookCategories = {
 	Pet = 3,
 	Transmog = 4,
 }
+=== PlayerSpellsUtil.ToggleClassTalentOrSpecFrame ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua
+function PlayerSpellsUtil.ToggleClassTalentOrSpecFrame()
+	if not PlayerSpellsUtil.TogglePlayerSpellsFrame(PlayerSpellsUtil.FrameTabs.ClassTalents) then
+		PlayerSpellsUtil.TogglePlayerSpellsFrame(PlayerSpellsUtil.FrameTabs.ClassSpecializations);
+	end
+end
 === PlayerSpellsUtil.ToggleSpellBookFrame ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua
 function PlayerSpellsUtil.ToggleSpellBookFrame(spellBookCategory)
@@ -24291,9 +24318,6 @@ function PlayerSpellsUtil.ToggleSpellBookFrame(spellBookCategory)
 		end
 	end
 end
-=== PlayerUtil ===
--- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
-PlayerUtil = {}
 === PlayerUtil.CanUseClassTalents ===
 -- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
 function PlayerUtil.CanUseClassTalents()
@@ -31764,6 +31788,58 @@ end
 				</ns0:Scripts>
 			</ns0:Button>
 
+=== TalentButtonBaseMixin ===
+-- Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_TalentButtonBase.lua
+TalentButtonBaseMixin = {}
+=== TalentButtonSelectMixin ===
+-- Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_TalentButtonSelect.lua
+TalentButtonSelectMixin = CreateFromMixins(TalentButtonBaseMixin);
+=== TalentButtonSpendMixin ===
+-- Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_TalentButtonSpend.lua
+TalentButtonSpendMixin = CreateFromMixins(TalentButtonBaseMixin);
+=== TalentButtonUtil.GetColorForBaseVisualState ===
+-- Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_SharedTalentUtil.lua
+function TalentButtonUtil.GetColorForBaseVisualState(visualState)
+	if (visualState == TalentButtonUtil.BaseVisualState.Gated) or (visualState == TalentButtonUtil.BaseVisualState.Disabled) or (visualState == TalentButtonUtil.BaseVisualState.Locked) then
+		return DISABLED_FONT_COLOR;
+	elseif visualState == TalentButtonUtil.BaseVisualState.Selectable then
+		return GREEN_FONT_COLOR;
+	elseif visualState == TalentButtonUtil.BaseVisualState.RefundInvalid then
+		return RED_FONT_COLOR;
+	elseif visualState == TalentButtonUtil.BaseVisualState.DisplayError then
+		return RED_FONT_COLOR;
+	end
+
+	-- visualState == TalentButtonUtil.BaseVisualState.Maxed or
+	-- visualState == TalentButtonUtil.BaseVisualState.Normal
+	return YELLOW_FONT_COLOR;
+end
+-- Interface/AddOns/Blizzard_SharedTalentUI/Camelot/Blizzard_SharedTalentOverrides.lua
+function TalentButtonUtil.GetColorForBaseVisualState(visualState)
+	if (visualState == TalentButtonUtil.BaseVisualState.Gated) or (visualState == TalentButtonUtil.BaseVisualState.Disabled) or (visualState == TalentButtonUtil.BaseVisualState.Locked) then
+		return DISABLED_FONT_COLOR;
+	elseif visualState == TalentButtonUtil.BaseVisualState.Selectable then
+		return GREEN_FONT_COLOR;
+	elseif visualState == TalentButtonUtil.BaseVisualState.RefundInvalid then
+		return RED_FONT_COLOR;
+	elseif visualState == TalentButtonUtil.BaseVisualState.DisplayError then
+		return RED_FONT_COLOR;
+	elseif visualState ~= TalentButtonUtil.BaseVisualState.Maxed then
+		return GREEN_FONT_COLOR;
+	end
+
+	-- visualState == TalentButtonUtil.BaseVisualState.Normal
+	return YELLOW_FONT_COLOR;
+end
+=== TalentDisplayMixin ===
+-- Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_TalentDisplay.lua
+TalentDisplayMixin = CreateFromMixins(TalentDisplayAnimationStateControllerMixin);
+=== TalentEdgeArrowMixin ===
+-- Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_SharedTalentEdgeTemplates.lua
+TalentEdgeArrowMixin = {}
+=== TalentFrameBaseMixin ===
+-- Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_SharedTalentFrame.lua
+TalentFrameBaseMixin = CreateFromMixins(CallbackRegistryMixin);
 === TalentMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TalentMicroButton" inherits="MainMenuBarMicroButton" mixin="PlayerSpellsMicroButtonMixin">
@@ -35694,6 +35770,8 @@ end
 {LiteralName="PLAYER_REGEN_ENABLED",Name="PlayerRegenEnabled",SynchronousEvent=true,Type="Event"}
 === event PLAYER_ROLES_ASSIGNED ===
 {LiteralName="PLAYER_ROLES_ASSIGNED",Name="PlayerRolesAssigned",Type="Event",UniqueEvent=true}
+=== event PLAYER_SPECIALIZATION_CHANGED ===
+{LiteralName="PLAYER_SPECIALIZATION_CHANGED",Name="PlayerSpecializationChanged",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event PLAYER_TALENT_UPDATE ===
 {LiteralName="PLAYER_TALENT_UPDATE",Name="PlayerTalentUpdate",SynchronousEvent=true,Type="Event"}
 === event PLAYER_TARGET_CHANGED ===
@@ -35774,6 +35852,14 @@ end
 {LiteralName="TRAIT_CONFIG_LIST_UPDATED",Name="TraitConfigListUpdated",SynchronousEvent=true,Type="Event"}
 === event TRAIT_CONFIG_UPDATED ===
 {LiteralName="TRAIT_CONFIG_UPDATED",Name="TraitConfigUpdated",Payload={1={Name="configID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event TRAIT_NODE_CHANGED ===
+{LiteralName="TRAIT_NODE_CHANGED",Name="TraitNodeChanged",Payload={1={Name="nodeID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event TRAIT_NODE_CHANGED_PARTIAL ===
+{LiteralName="TRAIT_NODE_CHANGED_PARTIAL",Name="TraitNodeChangedPartial",Payload={1={Name="ID",Nilable=false,Type="number"},2={Name="info",Nilable=false,Type="TraitNodeInfoPartial"}},SynchronousEvent=true,Type="Event"}
+=== event TRAIT_NODE_ENTRY_UPDATED ===
+{LiteralName="TRAIT_NODE_ENTRY_UPDATED",Name="TraitNodeEntryUpdated",Payload={1={Name="nodeEntryID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event TRAIT_TREE_CURRENCY_INFO_UPDATED ===
+{LiteralName="TRAIT_TREE_CURRENCY_INFO_UPDATED",Name="TraitTreeCurrencyInfoUpdated",Payload={1={Name="treeID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event UI_ERROR_MESSAGE ===
 {LiteralName="UI_ERROR_MESSAGE",Name="UiErrorMessage",Payload={1={Name="errorType",Nilable=false,Type="luaIndex"},2={Name="message",Nilable=false,Type="string"}},Type="Event",UniqueEvent=true}
 === event UI_SCALE_CHANGED ===
@@ -35934,6 +36020,8 @@ LuaCurveObjectAPI: {Arguments={},Documentation={1="Removes all points from the c
 SimpleFontAPI: {Arguments={1={Name="sourceFont",Nilable=false,Type="SimpleFont"}},Name="CopyFontObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method CreateFontString ===
 SimpleFrameAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="drawLayer",Nilable=true,Type="DrawLayer"},3={Name="templateName",Nilable=true,Type="cstring"}},Name="CreateFontString",Returns={1={Name="line",Nilable=false,Type="SimpleFontString"}},SecretArguments="NotAllowed",Type="Function"}
+=== method CreateLine ===
+SimpleFrameAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="drawLayer",Nilable=true,Type="DrawLayer"},3={Name="templateName",Nilable=true,Type="cstring"},4={Name="subLevel",Nilable=true,Type="number"}},Name="CreateLine",Returns={1={Name="line",Nilable=false,Type="SimpleLine"}},SecretArguments="NotAllowed",Type="Function"}
 === method CreateTexture ===
 SimpleFrameAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="drawLayer",Nilable=true,Type="DrawLayer"},3={Name="templateName",Nilable=true,Type="cstring"},4={Name="subLevel",Nilable=true,Type="number"}},Name="CreateTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},SecretArguments="NotAllowed",Type="Function"}
 === method Disable ===
@@ -36164,6 +36252,8 @@ DurationTextBindingObjectAPI: {Arguments={1={Name="enabled",Nilable=false,Type="
 SimpleButtonAPI: {Arguments={1={Default=false,Name="enabled",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetEnabled",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.ButtonState},Type="Function"}
 SimpleEditBoxAPI: {Arguments={1={Default=false,Name="enabled",Nilable=false,Type="bool"}},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleSliderAPI: {Arguments={1={Name="enabled",Nilable=false,Type="bool"}},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetEndPoint ===
+SimpleLineAPI: {Arguments={1={Name="relativePoint",Nilable=false,Type="FramePoint"},2={Name="relativeTo",Nilable=false,Type="ScriptRegion"},3={Default=0,Name="offsetX",Nilable=false,Type="uiUnit"},4={Default=0,Name="offsetY",Nilable=false,Type="uiUnit"}},Name="SetEndPoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetFacing ===
 SimpleModelAPI: {Arguments={1={Name="facing",Nilable=false,Type="number"}},Name="SetFacing",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetFading ===
@@ -36276,6 +36366,8 @@ SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="show",Nilable=false,Ty
 SimpleScriptRegionResizingAPI: {Arguments={1={Name="x",Nilable=false,Type="uiUnit"},2={Name="y",Nilable=false,Type="uiUnit"}},IsProtectedFunction=true,Name="SetSize",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetSnapToPixelGrid ===
 SimpleTextureBaseAPI: {Arguments={1={Default=false,Name="snap",Nilable=false,Type="bool"}},Name="SetSnapToPixelGrid",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetStartPoint ===
+SimpleLineAPI: {Arguments={1={Name="relativePoint",Nilable=false,Type="FramePoint"},2={Name="relativeTo",Nilable=false,Type="ScriptRegion"},3={Default=0,Name="offsetX",Nilable=false,Type="uiUnit"},4={Default=0,Name="offsetY",Nilable=false,Type="uiUnit"}},Name="SetStartPoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetStatusBarColor ===
 SimpleStatusBarAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},Name="SetStatusBarColor",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.VertexColor,2=Enum.SecretAspect.Alpha},Type="Function"}
 === method SetStatusBarTexture ===
@@ -36302,6 +36394,8 @@ SimpleMessageFrameAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"}
 SimpleEditBoxAPI: {Arguments={1={Name="left",Nilable=false,Type="uiUnit"},2={Name="right",Nilable=false,Type="uiUnit"},3={Name="top",Nilable=false,Type="uiUnit"},4={Name="bottom",Nilable=false,Type="uiUnit"}},Name="SetTextInsets",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetTexture ===
 SimpleTextureBaseAPI: {Arguments={1={Name="textureAsset",Nilable=true,Type="cstring"},2={Name="wrapModeHorizontal",Nilable=true,Type="cstring"},3={Name="wrapModeVertical",Nilable=true,Type="cstring"},4={Name="filterMode",Nilable=true,Type="cstring"}},Name="SetTexture",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenTainted",Type="Function"}
+=== method SetThickness ===
+SimpleLineAPI: {Arguments={1={Name="thickness",Nilable=false,Type="uiUnit"}},Name="SetThickness",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetThumbTexture ===
 SimpleSliderAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},CheckAllowChangeParent=true,Name="SetThumbTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetTimerDuration ===

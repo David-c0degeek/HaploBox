@@ -665,6 +665,17 @@ frameMethods.CreateTexture = function(self, _, layer, _, sublevel)
 	return t
 end
 frameMethods.CreateFontString = function() return newFrame() end
+-- a line: its two ends as given (point, frame, x, y), its thickness and colour
+frameMethods.CreateLine = function(self, _, layer)
+	local l = newFrame()
+	l.layer = layer
+	l.SetStartPoint = function(s, point, rel, x, y) s.from = { point, rel, x, y } end
+	l.SetEndPoint = function(s, point, rel, x, y) s.to = { point, rel, x, y } end
+	l.SetThickness = function(s, n) s.thickness = n end
+	self.lines = self.lines or {}
+	self.lines[#self.lines + 1] = l
+	return l
+end
 frameMethods.RegisterEvent = function(self, e) events[e] = events[e] or {} events[e][self] = true end
 frameMethods.UnregisterEvent = function(self, e) if events[e] then events[e][self] = nil end end
 -- a unit event reaches the frame only for the units it named, as the game's

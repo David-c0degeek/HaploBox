@@ -52,7 +52,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false },
+	defaults = { owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -81,6 +81,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The collections window's toys page opens as HaploBox's window, from the collections key and the toy box key, in combat too: your toys and the ones still to collect, a page at a time (the arrows or the mouse wheel). Click an owned toy to use it, out of combat only: in combat you can still turn pages, search, filter, link toys and set favourites. Drag one to your action bars; Shift-click links it; right-click to set it as a favourite; click a new one to open it. The search and filters are the game's own, shared with its window. The game's collections window (the micro button) stays the game's; while it shows, our keys are the game's." },
 			{ "owStatistics", "toggle", "Own window: character, statistics",
 				help = "The character window's statistics tab in HaploBox's window, read-only, from its Statistics tab (open the window with one of its keys). The game's character window (the character button, C while the gear tab is off, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
+			{ "owTalents", "toggle", "Own window: talents",
+				help = "The talents open as HaploBox's window from the talents key, in combat too: your active spec's tree as the game lays it out, each talent's rank and state, the links between talents, the gates, each tree's points spent and the points left. Hover a talent for its tooltip; Shift-click links it; drag one to your action bars. The game's talent window (the micro button, inspect, or Shift with our key) stays the game's; while it shows, our key is the game's." },
 		},
 	},
 })
@@ -343,6 +345,8 @@ function OW.Toggle(id)
 	toggleOurs(def)
 end
 
+-- the keys bound again now (after combat when in it): a window's page became available or not
+function OW.BindKeys() bindKeys() end
 -- the window is in use: its part and a switch of it on
 function OW.IsOn(id) return defs[id] ~= nil and on(defs[id]) end
 

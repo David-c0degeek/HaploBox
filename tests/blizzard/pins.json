@@ -2200,6 +2200,12 @@
    ],
    "hash": "face8d41bd94"
   },
+  "C_Spell.IsSpellPassive": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a172434bbfb0"
+  },
   "C_Spell.PickupSpell": {
    "files": [
     "API documentation"
@@ -2374,6 +2380,12 @@
    ],
    "hash": "e698002aeea5"
   },
+  "C_Traits.GetConditionInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6f352c0538b4"
+  },
   "C_Traits.GetConfigIDByTreeID": {
    "files": [
     "API documentation"
@@ -2385,6 +2397,36 @@
     "API documentation"
    ],
    "hash": "529743e19b73"
+  },
+  "C_Traits.GetDefinitionInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cfc6270c67ca"
+  },
+  "C_Traits.GetEntryInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4be14329f299"
+  },
+  "C_Traits.GetGroupCurrencyInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9550a53b5299"
+  },
+  "C_Traits.GetGroupDisplayInfoByTreeID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0e28871d64dd"
+  },
+  "C_Traits.GetNodeCost": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "12a86f83b3c4"
   },
   "C_Traits.GetNodeInfo": {
    "files": [
@@ -2403,6 +2445,12 @@
     "API documentation"
    ],
    "hash": "0ead6c1bccee"
+  },
+  "C_Traits.GetTreeInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "57edafc44872"
   },
   "C_Traits.GetTreeNodes": {
    "files": [
@@ -3515,6 +3563,18 @@
     "API documentation"
    ],
    "hash": "a44d5a44d217"
+  },
+  "Enum.TraitEdgeVisualStyle": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6e3f7fff76a9"
+  },
+  "Enum.TraitNodeType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fb05187e41df"
   },
   "Enum.UIMapType": {
    "files": [
@@ -5440,17 +5500,17 @@
    ],
    "hash": "00c1bd6b0e51"
   },
+  "PlayerSpellsUtil.ToggleClassTalentOrSpecFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
+   ],
+   "hash": "000d8617c9dd"
+  },
   "PlayerSpellsUtil.ToggleSpellBookFrame": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
    ],
    "hash": "261abf6f6c27"
-  },
-  "PlayerUtil": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua"
-   ],
-   "hash": "ca0772b0d741"
   },
   "PlayerUtil.CanUseClassTalents": {
    "files": [
@@ -6400,6 +6460,49 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
    ],
    "hash": "66680bf0c511"
+  },
+  "TalentButtonBaseMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_TalentButtonBase.lua"
+   ],
+   "hash": "758a1979c3e4"
+  },
+  "TalentButtonSelectMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_TalentButtonSelect.lua"
+   ],
+   "hash": "cd8780b641f6"
+  },
+  "TalentButtonSpendMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_TalentButtonSpend.lua"
+   ],
+   "hash": "af2d8f74dc0d"
+  },
+  "TalentButtonUtil.GetColorForBaseVisualState": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_SharedTalentUtil.lua",
+    "Interface/AddOns/Blizzard_SharedTalentUI/Camelot/Blizzard_SharedTalentOverrides.lua"
+   ],
+   "hash": "b60e269f88b0"
+  },
+  "TalentDisplayMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_TalentDisplay.lua"
+   ],
+   "hash": "c44070f3f6e3"
+  },
+  "TalentEdgeArrowMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_SharedTalentEdgeTemplates.lua"
+   ],
+   "hash": "1a970868bae5"
+  },
+  "TalentFrameBaseMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedTalentUI/Blizzard_SharedTalentFrame.lua"
+   ],
+   "hash": "7aa55d7d85a9"
   },
   "TalentMicroButton": {
    "files": [
@@ -7669,6 +7772,12 @@
    ],
    "hash": "3662b2c7b65b"
   },
+  "event PLAYER_SPECIALIZATION_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a397d431a039"
+  },
   "event PLAYER_TALENT_UPDATE": {
    "files": [
     "API documentation"
@@ -7908,6 +8017,30 @@
     "API documentation"
    ],
    "hash": "a04c231ebfb0"
+  },
+  "event TRAIT_NODE_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "82976fb5e5cb"
+  },
+  "event TRAIT_NODE_CHANGED_PARTIAL": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dea771a8a8db"
+  },
+  "event TRAIT_NODE_ENTRY_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9c2bb56e8e74"
+  },
+  "event TRAIT_TREE_CURRENCY_INFO_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ac0a40e7c89a"
   },
   "event UI_ERROR_MESSAGE": {
    "files": [
@@ -8364,6 +8497,12 @@
     "API documentation"
    ],
    "hash": "f2d1fcb7cd3c"
+  },
+  "method CreateLine": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9d1c2e825dc9"
   },
   "method CreateTexture": {
    "files": [
@@ -8911,6 +9050,12 @@
    ],
    "hash": "0879d43b0471"
   },
+  "method SetEndPoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e2a0a990848e"
+  },
   "method SetFacing": {
    "files": [
     "API documentation"
@@ -9133,6 +9278,12 @@
    ],
    "hash": "b26ad1fda27f"
   },
+  "method SetStartPoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6741aee3c595"
+  },
   "method SetStatusBarColor": {
    "files": [
     "API documentation"
@@ -9186,6 +9337,12 @@
     "API documentation"
    ],
    "hash": "007a94a197dc"
+  },
+  "method SetThickness": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "df927dc58842"
   },
   "method SetThumbTexture": {
    "files": [

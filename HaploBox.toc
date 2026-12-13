@@ -23,6 +23,7 @@ OwnCollections.lua
 SocketProbe.lua
 TalentProbe.lua
 OwnSpellbook.lua
+OwnTalents.lua
 Widgets.lua
 Unlock.lua
 SecureLayer.lua
