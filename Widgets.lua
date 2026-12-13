@@ -525,7 +525,8 @@ local function createAsk()
 end
 
 -- q: id, text, accept(data), decline(data) (a click on the second button), dismiss(data)
--- (hidden without an answer: Esc, or a newer question), acceptText, declineText, data.
+-- (hidden without an answer: Esc, or a newer question), acceptText, declineText, data,
+-- delay (seconds before the first button can be clicked).
 -- Keep the text short (a few lines): the buttons stay below it.
 local function hideQuietly()
 	quiet = true
@@ -538,6 +539,14 @@ local function present(a)
 	askFrame.text:SetText(a.q.text)
 	askFrame.yes:SetText(a.q.acceptText or ACCEPT or "Accept")
 	askFrame.no:SetText(a.q.declineText or DECLINE or "Decline")
+	askFrame.yes:SetEnabled(not a.q.delay)
+	a.waiting = a.q.delay ~= nil
+	if a.q.delay then
+		C_Timer.After(a.q.delay, function()
+			a.waiting = nil
+			if asking == a then askFrame.yes:SetEnabled(true) end
+		end)
+	end
 	askFrame:SetHeight(math.max(100, (askFrame.text:GetStringHeight() or 14) + 80))
 	askFrame.title:SetTextColor(S.Color("accent"))
 	edge(askFrame, "accent")
@@ -584,7 +593,7 @@ end
 
 function answer(yes)
 	local a = asking
-	if not a then return end
+	if not a or (yes and a.waiting) then return end
 	asking = nil
 	hideQuietly()
 	local ok, err = settle(yes and a.q.accept or (not yes and a.q.decline), a.data)

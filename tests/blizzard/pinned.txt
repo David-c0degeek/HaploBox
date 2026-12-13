@@ -2891,6 +2891,9 @@ BACKDROP_ACHIEVEMENTS_0_64 = {
 	edgeSize = 64,
 	tileEdge = true,
 }
+=== BUYBACK_ITEMS_PER_PAGE ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
+BUYBACK_ITEMS_PER_PAGE = 12;
 === BackdropTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Backdrop.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BackdropTemplate" mixin="BackdropTemplateMixin" virtual="true">
@@ -3632,6 +3635,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"},2={Name="expand",Nilable=false,Type="bool"}},Name="ExpandCurrencyList",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CurrencyInfo.GetCurrencyDescription ===
 {Arguments={1={Name="type",Nilable=false,Type="number"}},Name="GetCurrencyDescription",Returns={1={Name="description",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.GetCurrencyInfoFromLink ===
+{Arguments={1={Name="link",Nilable=false,Type="string"}},MayReturnNothing=true,Name="GetCurrencyInfoFromLink",Returns={1={Name="info",Nilable=false,Type="CurrencyInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CurrencyInfo.GetCurrencyListInfo ===
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetCurrencyListInfo",Returns={1={Name="info",Nilable=false,Type="CurrencyInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CurrencyInfo.GetCurrencyListLink ===
@@ -3716,8 +3721,16 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemInfo",Returns={1={Name="itemName",Nilable=false,Type="cstring"},10={Name="itemTexture",Nilable=false,Type="fileID"},11={Name="sellPrice",Nilable=false,Type="number"},12={Name="classID",Nilable=false,Type="number"},13={Name="subclassID",Nilable=false,Type="number"},14={Name="bindType",Nilable=false,Type="number"},15={Name="expansionID",Nilable=false,Type="number"},16={Name="setID",Nilable=true,Type="number"},17={Name="isCraftingReagent",Nilable=false,Type="bool"},18={Name="itemDescription",Nilable=false,Type="cstring"},2={Name="itemLink",Nilable=false,Type="cstring"},3={Name="itemQuality",Nilable=false,Type="ItemQuality"},4={Name="itemLevel",Nilable=false,Type="number"},5={Name="itemMinLevel",Nilable=false,Type="number"},6={Name="itemType",Nilable=false,Type="cstring"},7={Name="itemSubType",Nilable=false,Type="cstring"},8={Name="itemStackCount",Nilable=false,Type="number"},9={Name="itemEquipLoc",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.GetItemInfoInstant ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemInfoInstant",Returns={1={Name="itemID",Nilable=false,Type="number"},2={Name="itemType",Nilable=false,Type="cstring"},3={Name="itemSubType",Nilable=false,Type="cstring"},4={Name="itemEquipLoc",Nilable=false,Type="cstring"},5={Name="icon",Nilable=false,Type="fileID"},6={Name="classID",Nilable=false,Type="number"},7={Name="subClassID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Item.GetItemQualityColor ===
+{Arguments={1={Name="quality",Nilable=false,Type="ItemQuality"}},Name="GetItemQualityColor",Returns={1={Name="colorRGBR",Nilable=false,Type="number"},2={Name="colorRGBG",Nilable=false,Type="number"},3={Name="colorRGBB",Nilable=false,Type="number"},4={Name="qualityString",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Item.GetItemSpecInfo ===
+{Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemSpecInfo",Returns={1={InnerType="number",Name="specTable",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.GetItemSpell ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemSpell",Returns={1={Name="spellName",Nilable=false,Type="cstring"},2={Name="spellID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Item.GetLimitedCurrencyItemInfo ===
+{Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetLimitedCurrencyItemInfo",Returns={1={Name="name",Nilable=false,Type="cstring"},2={Name="icon",Nilable=false,Type="fileID"},3={Name="quantity",Nilable=false,Type="number"},4={Name="maxQuantity",Nilable=false,Type="number"},5={Name="totalEarned",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Item.IsItemBindToAccountUntilEquip ===
+{Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Documentation={1="You can use IsBoundToAccountUntilEquip instead if the item exists in your inventory"},Name="IsItemBindToAccountUntilEquip",Returns={1={Name="isItemBindToAccountUntilEquip",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.PickupItem ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="PickupItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.RequestLoadItemDataByID ===
@@ -3770,6 +3783,10 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="mapPosition",Nilable=false,Type="vector2"}},MayReturnNothing=true,Name="GetWorldPosFromMapPos",Returns={1={Name="continentID",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="worldPosition",Nilable=false,Type="vector2"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.SetUserWaypoint ===
 {Arguments={1={Name="point",Nilable=false,Type="UiMapPoint"}},Name="SetUserWaypoint",Returns={1={Name="wasSet",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MerchantFrame.GetItemInfo ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetItemInfo",Returns={1={Name="info",Nilable=false,Type="MerchantItemInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MerchantFrame.IsMerchantItemRefundable ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="IsMerchantItemRefundable",Returns={1={Name="refundable",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Minimap.GetViewRadius ===
 {Name="GetViewRadius",Returns={1={Name="yards",Nilable=false,Type="number"}},Type="Function"}
 === C_MountJournal.ClearFanfare ===
@@ -8233,6 +8250,18 @@ function CreateVector2D(x, y)
 	vector:OnLoad(x, y);
 	return vector;
 end
+=== CurrencyContainerUtil ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/CurrencyContainer.lua
+CurrencyContainerUtil = {}
+=== CurrencyContainerUtil.GetCurrencyContainerInfo ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/CurrencyContainer.lua
+function CurrencyContainerUtil.GetCurrencyContainerInfo(currencyID, numItems, name, texture, quality)
+	local entry = C_CurrencyInfo.GetCurrencyContainerInfo(currencyID, numItems);
+	if (entry) then
+		return entry.name, entry.icon, entry.displayAmount, entry.quality;
+	end
+	return name, texture, numItems, quality;
+end
 === CurrencyTransferMenu ===
 -- Interface/AddOns/Blizzard_TokenUI/Blizzard_CurrencyTransfer.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CurrencyTransferMenu" inherits="CurrencyTransferMenuTemplate" toplevel="true" parent="UIParent" hidden="true" />
@@ -9475,6 +9504,12 @@ end
 {Fields={1={EnumValue=0,Name="Current",Type="FlightPathState"},2={EnumValue=1,Name="Reachable",Type="FlightPathState"},3={EnumValue=2,Name="Unreachable",Type="FlightPathState"}},MaxValue=2,MinValue=0,Name="FlightPathState",NumValues=3,Type="Enumeration"}
 === Enum.GossipOptionRecFlags ===
 {Fields={1={EnumValue=1,Name="QuestLabelPrepend",Type="GossipOptionRecFlags"},2={EnumValue=2,Name="HideOptionIDFromClient",Type="GossipOptionRecFlags"},3={EnumValue=4,Name="PlayMovieLabelPrepend",Type="GossipOptionRecFlags"}},MaxValue=4,MinValue=1,Name="GossipOptionRecFlags",NumValues=3,Type="Enumeration"}
+=== Enum.ItemArmorSubclass ===
+{Fields={1={EnumValue=0,Name="Generic",Type="ItemArmorSubclass"},10={EnumValue=9,Name="Totem",Type="ItemArmorSubclass"},11={EnumValue=10,Name="Sigil",Type="ItemArmorSubclass"},12={EnumValue=11,Name="Relic",Type="ItemArmorSubclass"},2={EnumValue=1,Name="Cloth",Type="ItemArmorSubclass"},3={EnumValue=2,Name="Leather",Type="ItemArmorSubclass"},4={EnumValue=3,Name="Mail",Type="ItemArmorSubclass"},5={EnumValue=4,Name="Plate",Type="ItemArmorSubclass"},6={EnumValue=5,Name="Cosmetic",Type="ItemArmorSubclass"},7={EnumValue=6,Name="Shield",Type="ItemArmorSubclass"},8={EnumValue=7,Name="Libram",Type="ItemArmorSubclass"},9={EnumValue=8,Name="Idol",Type="ItemArmorSubclass"}},MaxValue=11,MinValue=0,Name="ItemArmorSubclass",NumValues=12,Type="Enumeration"}
+=== Enum.ItemClass ===
+{Fields={1={EnumValue=0,Name="Consumable",Type="ItemClass"},10={EnumValue=9,Name="Recipe",Type="ItemClass"},11={EnumValue=10,Name="CurrencyTokenObsolete",Type="ItemClass"},12={EnumValue=11,Name="Quiver",Type="ItemClass"},13={EnumValue=12,Name="Questitem",Type="ItemClass"},14={EnumValue=13,Name="Key",Type="ItemClass"},15={EnumValue=14,Name="PermanentObsolete",Type="ItemClass"},16={EnumValue=15,Name="Miscellaneous",Type="ItemClass"},17={EnumValue=16,Name="Glyph",Type="ItemClass"},18={EnumValue=17,Name="Battlepet",Type="ItemClass"},19={EnumValue=18,Name="WoWToken",Type="ItemClass"},2={EnumValue=1,Name="Container",Type="ItemClass"},20={EnumValue=19,Name="Profession",Type="ItemClass"},21={EnumValue=20,Name="Housing",Type="ItemClass"},3={EnumValue=2,Name="Weapon",Type="ItemClass"},4={EnumValue=3,Name="Gem",Type="ItemClass"},5={EnumValue=4,Name="Armor",Type="ItemClass"},6={EnumValue=5,Name="Reagent",Type="ItemClass"},7={EnumValue=6,Name="Projectile",Type="ItemClass"},8={EnumValue=7,Name="Tradegoods",Type="ItemClass"},9={EnumValue=8,Name="ItemEnhancement",Type="ItemClass"}},MaxValue=20,MinValue=0,Name="ItemClass",NumValues=21,Type="Enumeration"}
+=== Enum.ItemQuality ===
+{Fields={1={EnumValue=0,Name="Poor",Type="ItemQuality"},2={EnumValue=1,Name="Common",Type="ItemQuality"},3={EnumValue=2,Name="Uncommon",Type="ItemQuality"},4={EnumValue=3,Name="Rare",Type="ItemQuality"},5={EnumValue=4,Name="Epic",Type="ItemQuality"},6={EnumValue=5,Name="Legendary",Type="ItemQuality"},7={EnumValue=6,Name="Artifact",Type="ItemQuality"},8={EnumValue=7,Name="Heirloom",Type="ItemQuality"},9={EnumValue=8,Name="WoWToken",Type="ItemQuality"}},MaxValue=8,MinValue=0,Name="ItemQuality",NumValues=9,Type="Enumeration"}
 === Enum.LootMethod ===
 {Fields={1={EnumValue=0,Name="Freeforall",Type="LootMethod"},2={EnumValue=1,Name="Roundrobin",Type="LootMethod"},3={EnumValue=2,Name="Masterlooter",Type="LootMethod"},4={EnumValue=3,Name="Group",Type="LootMethod"},5={EnumValue=4,Name="Needbeforegreed",Type="LootMethod"},6={EnumValue=5,Name="Personal",Type="LootMethod"}},MaxValue=5,MinValue=0,Name="LootMethod",NumValues=6,Type="Enumeration"}
 === Enum.LuaCurveType ===
@@ -9700,6 +9735,11 @@ function FCFTab_UpdateColors(self, selected)
 		FCFMin_UpdateColors(minimizedFrame);
 	end
 end
+=== FONT_COLOR_CODE_CLOSE ===
+-- Interface/AddOns/Blizzard_SharedXML/ColorUtil.lua
+FONT_COLOR_CODE_CLOSE = "|r";
+-- Interface/AddOns/Blizzard_SharedXML/SharedColorConstants.lua
+FONT_COLOR_CODE_CLOSE = "|r";
 === FindBaseSpellByID ===
 -- Interface/AddOns/Blizzard_DeprecatedSpellBook/Deprecated_SpellBook.lua
 function FindBaseSpellByID(spellID)
@@ -15433,6 +15473,9 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== LIST_DELIMITER ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
+LIST_DELIMITER = ", "
 === LargeSideTabButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LargeSideTabButtonTemplate" mixin="SidePanelTabButtonMixin" virtual="true">
@@ -15581,9 +15624,18 @@ end
 === MAX_EQUIPMENT_SETS_PER_PLAYER ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 MAX_EQUIPMENT_SETS_PER_PLAYER = 10;
+=== MAX_ITEM_COST ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
+MAX_ITEM_COST = 3;
 === MAX_REPUTATION_REACTION ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua
 MAX_REPUTATION_REACTION = 8;
+=== MERCHANT_HIGH_PRICE_COST ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
+MERCHANT_HIGH_PRICE_COST = 1500000;
+=== MERCHANT_ITEMS_PER_PAGE ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
+MERCHANT_ITEMS_PER_PAGE = 10;
 === MacroCancelButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroCancelButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" text="CANCEL">
@@ -27674,6 +27726,8 @@ function ReputationUtil.TryAppendAccountReputationLineToTooltip(tooltip, faction
 	local wrapText = false;
 	GameTooltip_AddColoredLine(tooltip, REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL, ACCOUNT_WIDE_FONT_COLOR, wrapText);
 end
+=== ResetCursor ===
+{Name="ResetCursor",Type="Function"}
 === RetrieveCorpse ===
 {Name="RetrieveCorpse",Type="Function"}
 === RightSideTabTemplate ===
@@ -29510,6 +29564,8 @@ end
 
 === SetCurrentTitle ===
 {Arguments={1={Name="titleMaskID",Nilable=false,Type="number"}},Name="SetCurrentTitle",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== SetCursor ===
+{Arguments={1={Name="name",Nilable=true,Type="cstring"}},Name="SetCursor",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === SetDoubleGuildTabardTextures ===
 -- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
 function SetDoubleGuildTabardTextures(unit, leftEmblemTexture, rightEmblemTexture, backgroundTexture, borderTexture, tabardData)
@@ -29575,6 +29631,25 @@ function SetItemButtonQuality(button, quality, itemIDOrLink, suppressOverlays, i
 		else
 			SetItemButtonQuality_Base(button, quality, itemIDOrLink, suppressOverlays, isBound, ignoreColorOverrides);
 		end
+	end
+end
+=== SetItemButtonStock ===
+-- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
+function SetItemButtonStock(button, numInStock)
+	if ( not button ) then
+		return;
+	end
+
+	if ( not numInStock ) then
+		numInStock = "";
+	end
+
+	button.numInStock = numInStock;
+	if ( numInStock > 0 ) then
+		_G[button:GetName().."Stock"]:SetFormattedText(MERCHANT_STOCK, numInStock);
+		_G[button:GetName().."Stock"]:Show();
+	else
+		_G[button:GetName().."Stock"]:Hide();
 	end
 end
 === SetItemButtonTexture ===
@@ -29977,6 +30052,11 @@ end
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ShoppingTooltip2" clampedToScreen="true" frameStrata="TOOLTIP" hidden="true" parent="UIParent" inherits="ShoppingTooltipTemplate" />
 
 
+=== ShowInspectCursor ===
+-- Interface/AddOns/Blizzard_SharedXML/InputUtil.lua
+function ShowInspectCursor()
+	InputUtil.ShowInspectCursor();
+end
 === ShowItemSocketingFrame ===
 -- Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI_Bootstrap.lua
 function ShowItemSocketingFrame()
@@ -30657,6 +30737,122 @@ end
 	</ns0:Button>
 
 
+=== StackSplitCancelButton_OnClick ===
+-- Interface/AddOns/Blizzard_FrameXML/Mainline/StackSplitFrame.lua
+function StackSplitCancelButton_OnClick()
+	StackSplitFrame:Hide();
+end
+=== StackSplitFrame ===
+-- Interface/AddOns/Blizzard_FrameXML/Camelot/StackSplitFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StackSplitFrame" frameStrata="HIGH" parent="UIParent" toplevel="true" enableMouse="true" enableKeyboard="true" hidden="true" clampedToScreen="true" mixin="FocusFramesInterfaceMixin, StackSplitMixin">
+		<ns0:Size x="172" y="96" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" value="StackSplitTemplate" type="string" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="SingleItemSplitBackground" file="Interface\MoneyFrame\UI-MoneyFrame">
+					<ns0:Size x="256" y="32" />
+					<ns0:TexCoords left="0" right="0.671875" top="0" bottom="0.75" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="MultiItemSplitBackground" atlas="UI-MoneyFrame-Large" useAtlasSize="true" hidden="true" />
+				<ns0:FontString parentKey="StackSplitText" inherits="GameFontHighlight" justifyH="RIGHT">
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" x="-50" y="18" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString parentKey="StackItemCountText" inherits="GameFontNormal" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" relativeKey="$parent.StackSplitText" x="0" y="-25" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="FrameGlow" inherits="FrameGlowTemplate" hidden="true" frameLevel="505" />
+			<ns0:Frame parentKey="LeftJumpHint" inherits="FrameLeftJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Frame parentKey="RightJumpHint" inherits="FrameRightJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Button parentKey="LeftButton">
+				<ns0:Size x="16" y="16" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativePoint="CENTER" x="-59" y="18" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="StackSplitLeftButton_OnClick" />
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\MoneyFrame\Arrow-Left-Up" />
+				<ns0:PushedTexture file="Interface\MoneyFrame\Arrow-Left-Down" />
+				<ns0:DisabledTexture file="Interface\MoneyFrame\Arrow-Left-Disabled" />
+			</ns0:Button>
+			<ns0:Button parentKey="RightButton">
+				<ns0:Size x="16" y="16" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativePoint="CENTER" x="64" y="18" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="StackSplitRightButton_OnClick" />
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\MoneyFrame\Arrow-Right-Up" />
+				<ns0:PushedTexture file="Interface\MoneyFrame\Arrow-Right-Down" />
+				<ns0:DisabledTexture file="Interface\MoneyFrame\Arrow-Right-Disabled" />
+			</ns0:Button>
+			<ns0:Button parentKey="OkayButton" inherits="UIPanelButtonTemplate" text="OKAY">
+				<ns0:Size x="64" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativePoint="BOTTOM" x="-3" y="32" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="StackSplitOkayButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button parentKey="CancelButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+				<ns0:Size x="64" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativePoint="BOTTOM" x="5" y="32" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="StackSplitCancelButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnChar method="OnChar" />
+			<ns0:OnKeyDown method="OnKeyDown" />
+			<ns0:OnKeyUp method="OnKeyUp" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== StackSplitMixin.OpenStackSplitFrame ===
+-- Interface/AddOns/Blizzard_FrameXML/Mainline/StackSplitFrame.lua
+function StackSplitMixin:OpenStackSplitFrame(maxStack, parent, anchor, anchorTo, stackCount)
+	if ( self.owner ) then
+		self.owner.hasStackSplit = 0;
+	end
+
+	if ( not maxStack or maxStack < 1 ) then
+		self:Hide();
+		return;
+	end
+
+	self.maxStack = maxStack;
+	self.owner = parent;
+	parent.hasStackSplit = 1;
+	self.minSplit = stackCount or 1;
+	self.split = self.minSplit;
+	self.typing = 0;
+	self.StackSplitText:SetText(self.split);
+	self.LeftButton:Disable();
+	self.RightButton:Enable();
+
+	self:ChooseFrameType(self.minSplit);
+
+	self:ClearAllPoints();
+	self:SetPoint(anchor, parent, anchorTo, 0, 0);
+	self:Show();
+end
 === StanceBar ===
 -- Interface/AddOns/Blizzard_ActionBar/Mainline/StanceBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StanceBar" parent="UIParent" inherits="EditModeActionBarTemplate" mixin="StanceBarMixin" enableMouse="true" frameLevel="70" fixedFrameLevel="true" hidden="true" roleset="actionBars">
@@ -31138,6 +31334,9 @@ end
 	</ns0:Button>
 
 
+=== TEXTURE_ITEM_QUEST_BANG ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+TEXTURE_ITEM_QUEST_BANG = "Interface\\ContainerFrame\\UI-Icon-QuestBang";
 === TabSystemButtonArtMixin:SetTabSelected ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
 function TabSystemButtonArtMixin:SetTabSelected(isSelected)
@@ -35560,6 +35759,8 @@ end
 {LiteralName="EQUIPMENT_SETS_CHANGED",Name="EquipmentSetsChanged",SynchronousEvent=true,Type="Event"}
 === event EQUIPMENT_SWAP_FINISHED ===
 {LiteralName="EQUIPMENT_SWAP_FINISHED",Name="EquipmentSwapFinished",Payload={1={Name="result",Nilable=false,Type="bool"},2={Name="setID",Nilable=true,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event GET_ITEM_INFO_RECEIVED ===
+{LiteralName="GET_ITEM_INFO_RECEIVED",Name="GetItemInfoReceived",Payload={1={Name="itemID",Nilable=false,Type="number"},2={Name="success",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event GLOBAL_MOUSE_DOWN ===
 {LiteralName="GLOBAL_MOUSE_DOWN",Name="GlobalMouseDown",Payload={1={Name="button",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event GOSSIP_CLOSED ===
@@ -35568,6 +35769,8 @@ end
 {LiteralName="GOSSIP_SHOW",Name="GossipShow",Payload={1={Name="uiTextureKit",Nilable=true,Type="textureKit"}},SynchronousEvent=true,Type="Event"}
 === event GROUP_ROSTER_UPDATE ===
 {LiteralName="GROUP_ROSTER_UPDATE",Name="GroupRosterUpdate",Type="Event",UniqueEvent=true}
+=== event HEIRLOOMS_UPDATED ===
+{LiteralName="HEIRLOOMS_UPDATED",Name="HeirloomsUpdated",Payload={1={Name="itemID",Nilable=true,Type="number"},2={Name="updateReason",Nilable=true,Type="cstring"},3={Name="hideUntilLearned",Nilable=true,Type="bool"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event INSPECT_HONOR_UPDATE ===
 {LiteralName="INSPECT_HONOR_UPDATE",Name="InspectHonorUpdate",SynchronousEvent=true,Type="Event"}
 === event INSPECT_READY ===
@@ -35602,8 +35805,12 @@ end
 {LiteralName="MASTERY_UPDATE",Name="MasteryUpdate",SynchronousEvent=true,Type="Event"}
 === event MERCHANT_CLOSED ===
 {LiteralName="MERCHANT_CLOSED",Name="MerchantClosed",SynchronousEvent=true,Type="Event"}
+=== event MERCHANT_FILTER_ITEM_UPDATE ===
+{LiteralName="MERCHANT_FILTER_ITEM_UPDATE",Name="MerchantFilterItemUpdate",Payload={1={Name="itemID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event MERCHANT_SHOW ===
 {LiteralName="MERCHANT_SHOW",Name="MerchantShow",SynchronousEvent=true,Type="Event"}
+=== event MERCHANT_UPDATE ===
+{LiteralName="MERCHANT_UPDATE",Name="MerchantUpdate",SynchronousEvent=true,Type="Event"}
 === event MODIFIER_STATE_CHANGED ===
 {LiteralName="MODIFIER_STATE_CHANGED",Name="ModifierStateChanged",Payload={1={Name="key",Nilable=false,Type="cstring"},2={Name="down",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event MOUNT_JOURNAL_SEARCH_UPDATED ===

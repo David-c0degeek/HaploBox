@@ -72,7 +72,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDialog = false, owTrainer = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDialog = false, owTrainer = false, owMerchant = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -107,6 +107,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "Talking to an NPC opens HaploBox's window for its gossip and its quests: the NPC's text, the quests it offers and those you can hand in, its options and its friendship." },
 			{ "owTrainer", "toggle", "Own window: trainer",
 				help = "Trainers open HaploBox's window: what they teach, with its cost and requirements, the game's filters, categories and Train. A change of this switch applies after a /reload." },
+			{ "owMerchant", "toggle", "Own window: merchant",
+				help = "Vendors open HaploBox's window: their wares a page at a time (the arrows or the mouse wheel), the last item you sold, and the items you can buy back. Right-click to buy, left-click to pick up and drop into a bag, Shift-click to buy several; the game's questions come first where it asks them. A change of this switch applies after a /reload." },
 		},
 	},
 })
@@ -282,7 +284,7 @@ local function install(def)
 	installed[def.id] = true
 	RegisterPlayerInteraction(def.interaction, { frame = "HaploBoxOwn" .. def.name .. "Window",
 		showFunc = function() openSession(def) end, hideFunc = function() endSession(def) end })
-	def.unroute()
+	if def.unroute then def.unroute() end
 	M:RegisterEvent(def.showEvent, function() openSession(def) end)
 	M:RegisterEvent(def.closeEvent, function() endSession(def) end)
 end

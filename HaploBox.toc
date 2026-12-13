@@ -26,6 +26,7 @@ OwnSpellbook.lua
 OwnTalents.lua
 OwnTrainer.lua
 OwnDialog.lua
+OwnMerchant.lua
 Widgets.lua
 Unlock.lua
 SecureLayer.lua

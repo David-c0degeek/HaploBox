@@ -10,6 +10,7 @@
   "AddonList_Update",
   "AnchorUtil",
   "AutoEquipCursorItem",
+  "BUYBACK_ITEMS_PER_PAGE",
   "BackdropTemplateMixin",
   "BackpackTokenFrame",
   "BankFrame",
@@ -46,6 +47,7 @@
   "CreateFromMixins",
   "CreateSimpleTextureMarkup",
   "CreateVector2D",
+  "CurrencyContainerUtil",
   "CurrencyTransferMenu",
   "CurrencyTransferMenuMixin",
   "CursorHasItem",
@@ -66,6 +68,7 @@
   "EventRegistry",
   "FACTION_BAR_COLORS",
   "FCFTab_UpdateColors",
+  "FONT_COLOR_CODE_CLOSE",
   "FocusFrame",
   "G_GameMenuFrameContextKey",
   "GameEvent",
@@ -145,9 +148,13 @@
   "IsXPUserDisabled",
   "ItemRefTooltip",
   "KeybindFrames_InQuickKeybindMode",
+  "LIST_DELIMITER",
   "LootFrame",
   "MAX_EQUIPMENT_SETS_PER_PLAYER",
+  "MAX_ITEM_COST",
   "MAX_REPUTATION_REACTION",
+  "MERCHANT_HIGH_PRICE_COST",
+  "MERCHANT_ITEMS_PER_PAGE",
   "MacroFrame",
   "MacroFrameText",
   "MapCanvasDataProviderMixin",
@@ -195,6 +202,7 @@
   "ReloadUI",
   "RepopMe",
   "ReputationUtil",
+  "ResetCursor",
   "RetrieveCorpse",
   "RolePollPopup",
   "SECONDS_PER_DAY",
@@ -206,11 +214,13 @@
   "SecureHandlerSetFrameRef",
   "SecureHandlerWrapScript",
   "SetCurrentTitle",
+  "SetCursor",
   "SetDoubleGuildTabardTextures",
   "SetItemButtonCount",
   "SetItemButtonDesaturated",
   "SetItemButtonNormalTextureVertexColor",
   "SetItemButtonQuality",
+  "SetItemButtonStock",
   "SetItemButtonTexture",
   "SetItemButtonTextureVertexColor",
   "SetPortraitTexture",
@@ -218,8 +228,11 @@
   "Settings",
   "SettingsPanel",
   "SharedTooltip_SetBackdropStyle",
+  "ShowInspectCursor",
   "ShowUIPanel",
   "SlashCmdList",
+  "StackSplitCancelButton_OnClick",
+  "StackSplitFrame",
   "StaticPopupSpecial_Hide",
   "StaticPopup_FindVisible",
   "StaticPopup_ForEachShownDialog",
@@ -229,6 +242,7 @@
   "StatusTrackingBarManager",
   "StopwatchFrame",
   "Stopwatch_Toggle",
+  "TEXTURE_ITEM_QUEST_BANG",
   "TargetFrame",
   "TimeManagerAlarmEnabledButton_OnClick",
   "TimeManager_IsAlarmFiring",
@@ -615,6 +629,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Backdrop.lua"
    ],
    "hash": "e605cf25137c"
+  },
+  "BUYBACK_ITEMS_PER_PAGE": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
+   ],
+   "hash": "60115ff257fc"
   },
   "BackdropTemplate": {
    "files": [
@@ -1156,6 +1176,12 @@
    ],
    "hash": "f6ca72e71b78"
   },
+  "C_CurrencyInfo.GetCurrencyInfoFromLink": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a04c9395a2c1"
+  },
   "C_CurrencyInfo.GetCurrencyListInfo": {
    "files": [
     "API documentation"
@@ -1408,11 +1434,35 @@
    ],
    "hash": "e1d151be89a9"
   },
+  "C_Item.GetItemQualityColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a314ccf19e36"
+  },
+  "C_Item.GetItemSpecInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e2dc35e471b8"
+  },
   "C_Item.GetItemSpell": {
    "files": [
     "API documentation"
    ],
    "hash": "d9f40e709fa5"
+  },
+  "C_Item.GetLimitedCurrencyItemInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bd4707e27d83"
+  },
+  "C_Item.IsItemBindToAccountUntilEquip": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "95e6ad48c67b"
   },
   "C_Item.PickupItem": {
    "files": [
@@ -1569,6 +1619,18 @@
     "API documentation"
    ],
    "hash": "6ce2751823ef"
+  },
+  "C_MerchantFrame.GetItemInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b208c63f3382"
+  },
+  "C_MerchantFrame.IsMerchantItemRefundable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7fdc021b8985"
   },
   "C_Minimap.GetViewRadius": {
    "files": [
@@ -3366,6 +3428,18 @@
    ],
    "hash": "b9c250c05f5f"
   },
+  "CurrencyContainerUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/CurrencyContainer.lua"
+   ],
+   "hash": "f8a5e3f98855"
+  },
+  "CurrencyContainerUtil.GetCurrencyContainerInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/CurrencyContainer.lua"
+   ],
+   "hash": "ca49c043bb62"
+  },
   "CurrencyTransferMenu": {
    "files": [
     "Interface/AddOns/Blizzard_TokenUI/Blizzard_CurrencyTransfer.xml"
@@ -3624,6 +3698,24 @@
    ],
    "hash": "0dae3d0cf33e"
   },
+  "Enum.ItemArmorSubclass": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9d7048b64961"
+  },
+  "Enum.ItemClass": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5290f125dbb9"
+  },
+  "Enum.ItemQuality": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "766bd362a096"
+  },
   "Enum.LootMethod": {
    "files": [
     "API documentation"
@@ -3809,6 +3901,13 @@
     "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua"
    ],
    "hash": "20d696d66f7c"
+  },
+  "FONT_COLOR_CODE_CLOSE": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/ColorUtil.lua",
+    "Interface/AddOns/Blizzard_SharedXML/SharedColorConstants.lua"
+   ],
+   "hash": "643fb5adfe4b"
   },
   "FindBaseSpellByID": {
    "files": [
@@ -4830,6 +4929,12 @@
    ],
    "hash": "f83599efda25"
   },
+  "LIST_DELIMITER": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
+   ],
+   "hash": "98f701bec15a"
+  },
   "LargeSideTabButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
@@ -4860,11 +4965,29 @@
    ],
    "hash": "6b829a6d608f"
   },
+  "MAX_ITEM_COST": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
+   ],
+   "hash": "9c7b5fc773f1"
+  },
   "MAX_REPUTATION_REACTION": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua"
    ],
    "hash": "dabdf17f2f6d"
+  },
+  "MERCHANT_HIGH_PRICE_COST": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
+   ],
+   "hash": "b766ec24fc4f"
+  },
+  "MERCHANT_ITEMS_PER_PAGE": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
+   ],
+   "hash": "b26a11c2e4d2"
   },
   "MacroCancelButton": {
    "files": [
@@ -6035,6 +6158,12 @@
    ],
    "hash": "6abaa8199706"
   },
+  "ResetCursor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "169a2163f079"
+  },
   "RetrieveCorpse": {
    "files": [
     "API documentation"
@@ -6233,6 +6362,12 @@
    ],
    "hash": "9cdc801b52d5"
   },
+  "SetCursor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2544cc32f636"
+  },
   "SetDoubleGuildTabardTextures": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
@@ -6262,6 +6397,12 @@
     "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
    ],
    "hash": "7b0f33706502"
+  },
+  "SetItemButtonStock": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
+   ],
+   "hash": "e161a155dc0b"
   },
   "SetItemButtonTexture": {
    "files": [
@@ -6352,6 +6493,12 @@
     "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml"
    ],
    "hash": "ef0390adf221"
+  },
+  "ShowInspectCursor": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/InputUtil.lua"
+   ],
+   "hash": "b470ce200879"
   },
   "ShowItemSocketingFrame": {
    "files": [
@@ -6473,6 +6620,24 @@
    ],
    "hash": "e65b12185306"
   },
+  "StackSplitCancelButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Mainline/StackSplitFrame.lua"
+   ],
+   "hash": "8140d0c76de1"
+  },
+  "StackSplitFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Camelot/StackSplitFrame.xml"
+   ],
+   "hash": "b90b194b5b0e"
+  },
+  "StackSplitMixin.OpenStackSplitFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Mainline/StackSplitFrame.lua"
+   ],
+   "hash": "5bfb5b504d4c"
+  },
   "StanceBar": {
    "files": [
     "Interface/AddOns/Blizzard_ActionBar/Mainline/StanceBar.xml"
@@ -6550,6 +6715,12 @@
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "c0ac2683ebeb"
+  },
+  "TEXTURE_ITEM_QUEST_BANG": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "2c8573cb8dd8"
   },
   "TabSystemButtonArtMixin:SetTabSelected": {
    "files": [
@@ -7622,6 +7793,12 @@
    ],
    "hash": "54e8013860d4"
   },
+  "event GET_ITEM_INFO_RECEIVED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c3d1d5edc48e"
+  },
   "event GLOBAL_MOUSE_DOWN": {
    "files": [
     "API documentation"
@@ -7645,6 +7822,12 @@
     "API documentation"
    ],
    "hash": "3d6fb07205d0"
+  },
+  "event HEIRLOOMS_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "47f62e96bc08"
   },
   "event INSPECT_HONOR_UPDATE": {
    "files": [
@@ -7748,11 +7931,23 @@
    ],
    "hash": "ee8def9c2687"
   },
+  "event MERCHANT_FILTER_ITEM_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "92512a20c308"
+  },
   "event MERCHANT_SHOW": {
    "files": [
     "API documentation"
    ],
    "hash": "c544e9c08f83"
+  },
+  "event MERCHANT_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "30a8d1c55e06"
   },
   "event MODIFIER_STATE_CHANGED": {
    "files": [
