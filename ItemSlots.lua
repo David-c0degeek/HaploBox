@@ -77,6 +77,7 @@ end
 -- An equipment slot of a unit ("HeadSlot", "MainHandSlot", ... as the game names them),
 -- or nil for a slot the game does not know. opts.readOnly: tooltip and links only (another
 -- unit is always read-only). slot:Refresh() repaints it; it repaints itself on show.
+-- slot:SetIgnored(on) marks it as left out of a gear set being saved (the game's mark).
 -- blizzard: item-slot-kit
 function K.ItemSlot(parent, unit, slotName, opts)
 	local id, emptyTexture, checkRelic = C_PaperDollInfo.GetInventorySlotInfo(slotName)
@@ -88,6 +89,11 @@ function K.ItemSlot(parent, unit, slotName, opts)
 	b.readOnly = opts and opts.readOnly or not b.isPlayer
 	b.Cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
 	b.Cooldown:SetAllPoints()
+	b.ignoreTexture = b:CreateTexture(nil, "OVERLAY")
+	b.ignoreTexture:SetTexture("Interface\\PaperDollInfoFrame\\UI-GearManager-LeaveItem-Transparent")
+	b.ignoreTexture:SetAllPoints()
+	b.ignoreTexture:Hide()
+	b.SetIgnored = function(self, on) self.ignoreTexture:SetShown(on == true) end
 	b:RegisterForDrag("LeftButton")
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	b:SetScript("OnEnter", tooltip)

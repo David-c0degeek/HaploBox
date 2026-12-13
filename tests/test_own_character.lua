@@ -1021,7 +1021,56 @@ local function gear(db)
 		for i = 1, GetNumTitles() do if IsTitleKnown(i) then t[#t + 1] = { name = W.titleNames[i]:gsub("%s+$", ""), id = i } end end
 		return t, -1
 	end
-	PAPERDOLL_SIDEBARTAB_TITLES = { IsActive = function() return #GetKnownTitles() > 1 end }
+	PAPERDOLL_SIDEBARTAB_TITLES = { IsActive = function() return #GetKnownTitles() > 1 end, disabledTooltip = "No titles" }
+	PAPERDOLL_SIDEBARTAB_STATS = { IsActive = function() return true end }
+	PAPERDOLL_SIDEBARTAB_EQUIPMENTMANAGER = { IsActive = function() return next(W.sets) ~= nil or W.canLFD end,
+		disabledTooltip = function() return "Reach level 10" end }
+	-- gear sets: W.sets[id] = { name, icon, equipped, lost, spec, ignored = { [slot] = true } }; the save's
+	-- left-out slots in W.ignoring; W.setCalls records what was done
+	W.sets, W.ignoring, W.setCalls, W.errors, W.canLFD = {
+		[7] = { name = "Tank", icon = 501, ignored = { [4] = true } },
+		[3] = { name = "Dps", icon = nil, equipped = true },
+		[9] = { name = "Pvp", icon = 502, lost = 2, spec = 1 },
+	}, {}, {}, {}, true
+	local function call(s) W.setCalls[#W.setCalls + 1] = s end
+	C_EquipmentSet = {
+		GetEquipmentSetIDs = function()
+			local ids = {}
+			for id in pairs(W.sets) do ids[#ids + 1] = id end
+			table.sort(ids)
+			return ids
+		end,
+		GetEquipmentSetAssignedSpec = function(id) return W.sets[id] and W.sets[id].spec end,
+		GetEquipmentSetInfo = function(id)
+			local s = W.sets[id]
+			if not s then error("bad set") end
+			return s.name, s.icon, id, s.equipped == true, 0, 0, 0, s.lost or 0
+		end,
+		GetEquipmentSetID = function(name) for id, s in pairs(W.sets) do if s.name == name then return id end end end,
+		GetNumEquipmentSets = function() local n = 0 for _ in pairs(W.sets) do n = n + 1 end return n end,
+		GetIgnoredSlots = function(id) local t = {} for i = 1, 19 do t[i] = W.sets[id].ignored and W.sets[id].ignored[i] or false end return t end,
+		IgnoreSlotForSave = function(i) W.ignoring[i] = true end,
+		UnignoreSlotForSave = function(i) W.ignoring[i] = nil end,
+		ClearIgnoredSlotsForSave = function() W.ignoring = {} end,
+		IsSlotIgnoredForSave = function(i) return W.ignoring[i] == true end,
+		SaveEquipmentSet = function(id, icon) call("save " .. id .. (icon and (" " .. icon) or "")) end,
+		DeleteEquipmentSet = function(id) call("delete " .. id) W.sets[id] = nil end,
+		CreateEquipmentSet = function(name, icon) call("create " .. name .. " " .. tostring(icon)) end,
+		ModifyEquipmentSet = function(id, name, icon) call("modify " .. id .. " " .. name .. " " .. tostring(icon)) end,
+		PickupEquipmentSet = function(id) call("pickup " .. id) end,
+	}
+	function EquipmentManager_EquipSet(id) call("equip " .. id) end
+	INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED, MAX_EQUIPMENT_SETS_PER_PLAYER = 1, 19, 10
+	function GetLooseMacroIcons(t) t[#t + 1] = "Spell_Loose" end
+	function GetMacroIcons(t) t[#t + 1] = 601 end
+	function GetLooseMacroItemIcons(t) t[#t + 1] = "Item_Loose" end
+	function GetMacroItemIcons(t) t[#t + 1] = 701 end
+	CONFIRM_SAVE_EQUIPMENT_SET, CONFIRM_DELETE_EQUIPMENT_SET, CONFIRM_OVERWRITE_EQUIPMENT_SET = "Save %s?", "Delete %s?", "Overwrite %s?"
+	EQUIPMENT_SETS_CANT_RENAME, EQUIPMENT_SETS_TOO_MANY, OKAY = "cant rename", "too many", "Okay"
+	RED_FONT_COLOR = { r = 1, g = 0.1, b = 0.1 }
+	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON, SOUNDKIT.IG_CHARACTER_INFO_TAB, SOUNDKIT.IG_CHARACTER_INFO_OPEN = 856, 841, 839
+	UIErrorsFrame.AddMessage = function(_, m) W.errors[#W.errors + 1] = m end
+	GameTooltip.SetEquipmentSet = function(self, id) self.set = id end
 	PLAYER_TITLE_NONE, NO_TITLES_TOOLTIP = "None", "No titles"
 	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF = 857
 	W.bindings.TOGGLECHARACTER0 = { "C" }
@@ -1277,4 +1326,227 @@ test("titles: the shown view's button stays lit after the mouse leaves; the titl
 	titles.scripts.OnClick(titles)
 	titles.scripts.OnEnter(titles) titles.scripts.OnLeave(titles)
 	eq(lit(titles) and not lit(stats), true, "titles lit after the mouse leaves, stats not")
+end)
+
+-- the sets view
+local function openSets()
+	gear()
+	press("C")
+	local p = gearPage()
+	p.sideButtons.sets.scripts.OnClick(p.sideButtons.sets)
+	return p, p.sets
+end
+local function setsShown(s)
+	local out = {}
+	for _, item in ipairs(s.list.flat) do
+		local d = item.node.data
+		out[#out + 1] = d.name .. (d.equipped and "*" or "") .. (d.lost and "!" or "") .. (item.node.key == s.selected and "<" or "")
+	end
+	return table.concat(out, ",")
+end
+-- the list shows one row here (no height): it is pointed at the set before each use
+local function setRow(s, id)
+	local r = s.list.rows[1]
+	for _, item in ipairs(s.list.flat) do if item.node.key == id then r.node = item.node end end
+	return r
+end
+local function onSet(s, id, script)
+	local r = setRow(s, id)
+	r.scripts[script](r)
+end
+local function ignoredSlots(p)
+	local out = {}
+	for name, sl in pairs(p.slots) do if shown(sl.ignoreTexture) then out[#out + 1] = name end end
+	table.sort(out)
+	return table.concat(out, ",")
+end
+
+test("sets: listed as the game's pane, spec sets first; picking one marks the slots it leaves out; Equip and Save follow it", function()
+	local p, s = openSets()
+	eq(shown(s) and not shown(p.stats), true, "the sets view")
+	eq(setsShown(s), "Pvp!,Dps*,Tank", "spec set first, equipped check, missing items marked")
+	eq(s.equip:IsEnabled(), false, "nothing picked: no Equip")
+	onSet(s, 7, "OnClick")
+	eq(setsShown(s), "Pvp!,Dps*,Tank<", "picked")
+	eq(W.sounds[#W.sounds], 856, "the game's sound")
+	eq(ignoredSlots(p), "ShirtSlot", "its left-out slot marked")
+	eq(s.equip:IsEnabled() and s.save:IsEnabled(), true, "Equip and Save on")
+	s.equip.scripts.OnClick(s.equip)
+	eq(W.setCalls[#W.setCalls], "equip 7", "through the game's equip")
+	onSet(s, 7, "OnDoubleClick")
+	eq(W.setCalls[#W.setCalls], "equip 7", "double click equips")
+	onSet(s, 7, "OnDragStart")
+	eq(W.setCalls[#W.setCalls], "pickup 7", "dragged to a bar")
+	onSet(s, 7, "OnEnter")
+	eq(GameTooltip.set, 7, "the game's set tooltip")
+	onSet(s, 3, "OnClick")
+	eq(s.equip:IsEnabled() or s.save:IsEnabled(), false, "the equipped set: no Equip, no Save")
+end)
+
+test("sets: Save and Delete ask first and act on the set asked about, if it still exists", function()
+	local _, s = openSets()
+	onSet(s, 7, "OnClick")
+	s.save.scripts.OnClick(s.save)
+	advance(0)   -- the question window is made on the first question and shows a frame later
+	eq(W.popup and W.popup.text, "Save Tank?", "asks")
+	HB.Test.Answer(true)
+	eq(W.setCalls[#W.setCalls], "save 7", "saved")
+	local r = setRow(s, 9)
+	r.delete.scripts.OnClick(r.delete)
+	eq(W.popup and W.popup.text, "Delete Pvp?", "asks")
+	W.sets[9] = nil
+	HB.Test.Answer(true)
+	eq(W.setCalls[#W.setCalls], "save 7", "gone meanwhile: nothing")
+	W.sets[9] = { name = "Pvp", icon = 502 }
+	r = setRow(s, 9)
+	r.delete.scripts.OnClick(r.delete)
+	HB.Test.Answer(true)
+	eq(W.setCalls[#W.setCalls], "delete 9", "deleted")
+end)
+
+test("sets: a deleted picked set is dropped with its left-out slots; leaving the view clears them and its questions", function()
+	local p, s = openSets()
+	onSet(s, 7, "OnClick")
+	W.sets[7] = nil
+	fire("EQUIPMENT_SETS_CHANGED")
+	eq(s.selected, nil, "dropped")
+	eq(ignoredSlots(p), "", "no marks")
+	W.sets[7] = { name = "Tank", icon = 501, ignored = { [4] = true } }
+	fire("EQUIPMENT_SETS_CHANGED")
+	onSet(s, 7, "OnClick")
+	s.save.scripts.OnClick(s.save)
+	advance(0)
+	eq(W.popup ~= nil, true, "asked")
+	p.sideButtons.stats.scripts.OnClick(p.sideButtons.stats)
+	eq(W.popup, nil, "its question gone")
+	eq(next(W.ignoring), nil, "the game's left-out slots cleared")
+	eq(ignoredSlots(p), "", "no marks")
+	p.sideButtons.sets.scripts.OnClick(p.sideButtons.sets)
+	onSet(s, 7, "OnClick")
+	s.save.scripts.OnClick(s.save)
+	advance(0)
+	eq(W.popup ~= nil, true, "asked again")
+	press("C")
+	advance(0)
+	eq(W.popup, nil, "closing the window drops it too")
+	eq(next(W.ignoring), nil, "and clears the slots")
+	local done = #W.setCalls
+	HB.Test.Answer(true)
+	eq(#W.setCalls, done, "nothing left to answer")
+	-- waiting behind another question, then the view left: dropped from the line too
+	press("C")
+	p.sideButtons.sets.scripts.OnClick(p.sideButtons.sets)
+	HB.UI.Ask({ id = "other", text = "Other?" })
+	advance(0)
+	onSet(s, 7, "OnClick")
+	s.save.scripts.OnClick(s.save)
+	eq(W.popup.text, "Other?", "waits its turn")
+	p.sideButtons.titles.scripts.OnClick(p.sideButtons.titles)
+	HB.Test.Answer(true)
+	advance(0)
+	eq(W.popup, nil, "the waiting save question went with the view")
+	eq(#W.setCalls, done, "nothing saved")
+end)
+
+-- types a name, as the game's edit box tells its scripts
+local function typeName(e, text)
+	e.name:SetText(text)
+	if e.name.scripts.OnTextChanged then e.name.scripts.OnTextChanged(e.name) end
+	for _, fn in ipairs(e.name.hooks and e.name.hooks.OnTextChanged or {}) do fn(e.name) end
+end
+
+test("sets: a new set leaves out shirt and tabard, kept over repaints; its icon picked from the game's icon list", function()
+	local p, s = openSets()
+	W.inv[5] = { texture = 801 }
+	s.new.scripts.OnClick(s.new)
+	local e = s.editor
+	eq(shown(e) and not shown(s.list), true, "the editor")
+	eq(W.sounds[#W.sounds], 839, "the game's sound")
+	eq(ignoredSlots(p), "ShirtSlot,TabardSlot", "shirt and tabard left out")
+	fire("BAG_UPDATE")
+	runOnUpdate(s)
+	fire("PLAYER_EQUIPMENT_CHANGED", 5)
+	runOnUpdate(s)
+	eq(ignoredSlots(p), "ShirtSlot,TabardSlot", "kept over repaints")
+	local icons = {}
+	for _, i in ipairs(s.icons) do icons[#icons + 1] = tostring(i) end
+	eq(table.concat(icons, ","), "Interface\\Icons\\INV_Misc_QuestionMark,101,801,INTERFACE\\ICONS\\Spell_Loose,601,INTERFACE\\ICONS\\Item_Loose,701", "the game's order")
+	local iconRow = e.grid.rows[1]
+	iconRow.icons[3].scripts.OnClick(iconRow.icons[3])
+	typeName(e, "Heal")
+	e.ok.scripts.OnClick(e.ok)
+	eq(W.setCalls[#W.setCalls], "create Heal 801", "created with the picked icon")
+	eq(shown(e), false, "closed")
+	eq(ignoredSlots(p), "", "nothing picked: the left-out slots cleared on close")
+end)
+
+test("sets: closing the editor unmarks shirt and tabard at once and empties the icon grid; an empty name saves nothing", function()
+	local p, s = openSets()
+	local e = s.editor
+	s.new.scripts.OnClick(s.new)
+	typeName(e, "")
+	eq(e.ok:IsEnabled(), false, "no name: no OK")
+	e.name.scripts.OnEnterPressed(e.name)
+	typeName(e, '""')
+	eq(e.ok:IsEnabled(), false, "only quotes: no OK")
+	e.name.scripts.OnEnterPressed(e.name)
+	eq(#W.setCalls, 0, "nothing created")
+	eq(shown(e), true, "still open")
+	typeName(e, "Heal")
+	eq(e.ok:IsEnabled(), true, "a name: OK")
+	e.cancel.scripts.OnClick(e.cancel)
+	eq(ignoredSlots(p), "", "unmarked at once")
+	eq(#e.grid.flat, 0, "no icon rows left")
+	e.grid:Layout()   -- as a scroll or a resize does
+	for _, fn in ipairs(e.grid.hooks.OnSizeChanged) do fn(e.grid) end
+	s.new.scripts.OnClick(s.new)
+	e.name.scripts.OnEscapePressed(e.name)
+	eq(ignoredSlots(p), "", "Escape too")
+end)
+
+test("sets: the editor's OK as the game's: rename onto another set refused, too many refused, an existing name asks to overwrite", function()
+	local _, s = openSets()
+	local e = s.editor
+	local r = setRow(s, 7)
+	r.edit.scripts.OnClick(r.edit)
+	eq(e.name:GetText(), "Tank", "editing Tank")
+	typeName(e, "Dps")
+	e.ok.scripts.OnClick(e.ok)
+	eq(W.errors[#W.errors], "cant rename", "refused")
+	r = setRow(s, 7)
+	r.edit.scripts.OnClick(r.edit)
+	typeName(e, "Tank2")
+	e.ok.scripts.OnClick(e.ok)
+	eq(W.setCalls[#W.setCalls], "modify 7 Tank2 501", "renamed")
+	eq(s.selected, 7, "and picked")
+	s.new.scripts.OnClick(s.new)
+	typeName(e, "Dps")
+	e.ok.scripts.OnClick(e.ok)
+	advance(0)
+	eq(W.popup and W.popup.text, "Overwrite Dps?", "asks")
+	eq(shown(e), true, "the editor waits")
+	HB.Test.Answer(true)
+	eq(W.setCalls[#W.setCalls], "save 3 Interface\\Icons\\INV_Misc_QuestionMark", "overwritten with its icon")
+	eq(shown(e), false, "closed")
+	for i = 20, 26 do W.sets[i] = { name = "S" .. i } end
+	s.new.scripts.OnClick(s.new)
+	typeName(e, "Eleventh")
+	e.ok.scripts.OnClick(e.ok)
+	eq(W.errors[#W.errors], "too many", "refused")
+end)
+
+test("sets: a finished swap picks its set; off while there are none and no dungeon finder, saying why", function()
+	local _, s = openSets()
+	fire("EQUIPMENT_SWAP_FINISHED", true, 9)
+	eq(s.selected, 9, "picked")
+	fire("EQUIPMENT_SWAP_FINISHED", false, 7)
+	eq(s.selected, 9, "a failed swap: unchanged")
+	W.sets, W.canLFD = {}, false
+	fire("EQUIPMENT_SETS_CHANGED")
+	local p = gearPage()
+	press("C") press("C")
+	eq(p.side, "stats", "no sets view")
+	eq(p.sideButtons.sets.motionWhileDisabled, true, "the mouse still reaches it")
+	for _, fn in ipairs(p.sideButtons.sets.hooks.OnEnter) do fn(p.sideButtons.sets) end
+	eq(tips.game.text, "Reach level 10", "the game's reason")
 end)

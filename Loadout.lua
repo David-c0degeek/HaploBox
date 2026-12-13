@@ -76,11 +76,6 @@ end
 
 -- ---------------------------------------------------------------- slots
 
-local function equipmentSetName(id)
-	local ok, name = pcall(C_EquipmentSet.GetEquipmentSetInfo, id)
-	return ok and name or nil
-end
-
 -- what a slot holds: nil empty, false something that cannot be read back, else an entry
 local function readSlot(slot)
 	local kind, id = GetActionInfo(slot)
@@ -98,7 +93,7 @@ local function readSlot(slot)
 	elseif kind == "flyout" or kind == "summonmount" or kind == "summonpet" then
 		return { kind = kind, id = id }
 	elseif kind == "equipmentset" then
-		local name = type(id) == "string" and id or equipmentSetName(id)
+		local name = type(id) == "string" and id or HB.EquipmentSetName(id)
 		return name and { kind = "equipmentset", name = name } or false
 	end
 	return false

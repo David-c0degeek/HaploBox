@@ -878,6 +878,13 @@ function HB.ItemClass(item)
 	return itemNum(classID), itemNum(subclassID)
 end
 
+-- a gear set's name, or nil when there is no such set (the game errors on an unknown ID)
+-- blizzard: equipment-sets
+function HB.EquipmentSetName(id)
+	local ok, name = pcall(C_EquipmentSet.GetEquipmentSetInfo, id)
+	return ok and name or nil
+end
+
 -- A spell's name, nil when the id or the answer is unreadable (secret, empty or not
 -- a string).
 function HB.SpellName(id)

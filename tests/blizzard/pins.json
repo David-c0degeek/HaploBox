@@ -55,6 +55,7 @@
   "EmbeddedItemTooltip",
   "EmbeddedItemTooltip_Hide",
   "Enum",
+  "EquipmentManager_EquipSet",
   "EventRegistry",
   "FACTION_BAR_COLORS",
   "FCFTab_UpdateColors",
@@ -110,6 +111,7 @@
   "HandleModifiedItemClick",
   "HasNoReleaseAura",
   "HideUIPanel",
+  "INVSLOT_LAST_EQUIPPED",
   "ITEM_QUALITY_COLORS",
   "IsAltKeyDown",
   "IsBagOpen",
@@ -126,6 +128,7 @@
   "ItemRefTooltip",
   "KeybindFrames_InQuickKeybindMode",
   "LootFrame",
+  "MAX_EQUIPMENT_SETS_PER_PLAYER",
   "MAX_REPUTATION_REACTION",
   "MacroFrameText",
   "MapCanvasDataProviderMixin",
@@ -139,6 +142,8 @@
   "NameUtil",
   "ObjectiveTrackerFrame",
   "OpenAllBags",
+  "PAPERDOLL_SIDEBARTAB_EQUIPMENTMANAGER",
+  "PAPERDOLL_SIDEBARTAB_STATS",
   "PAPERDOLL_SIDEBARTAB_TITLES",
   "PAPERDOLL_STATCATEGORIES",
   "PAPERDOLL_STATINFO",
@@ -1172,11 +1177,41 @@
    ],
    "hash": "3e0b60399b30"
   },
+  "C_EquipmentSet.ClearIgnoredSlotsForSave": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b93c93e0960c"
+  },
+  "C_EquipmentSet.CreateEquipmentSet": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9cad9b7bb5de"
+  },
+  "C_EquipmentSet.DeleteEquipmentSet": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "76be9dbed647"
+  },
+  "C_EquipmentSet.GetEquipmentSetAssignedSpec": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "809f759ea75c"
+  },
   "C_EquipmentSet.GetEquipmentSetID": {
    "files": [
     "API documentation"
    ],
    "hash": "abf24c604561"
+  },
+  "C_EquipmentSet.GetEquipmentSetIDs": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a06951e6687c"
   },
   "C_EquipmentSet.GetEquipmentSetInfo": {
    "files": [
@@ -1184,11 +1219,53 @@
    ],
    "hash": "58d0383df90f"
   },
+  "C_EquipmentSet.GetIgnoredSlots": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bf48747aadf2"
+  },
+  "C_EquipmentSet.GetNumEquipmentSets": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f2b9ec4e5ed2"
+  },
+  "C_EquipmentSet.IgnoreSlotForSave": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4628545a3494"
+  },
+  "C_EquipmentSet.IsSlotIgnoredForSave": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6f31f3700669"
+  },
+  "C_EquipmentSet.ModifyEquipmentSet": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b5286680641b"
+  },
   "C_EquipmentSet.PickupEquipmentSet": {
    "files": [
     "API documentation"
    ],
    "hash": "fa4c65a91c59"
+  },
+  "C_EquipmentSet.SaveEquipmentSet": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9d0f156e7462"
+  },
+  "C_EquipmentSet.UnignoreSlotForSave": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "05107b5846b3"
   },
   "C_GameRules.IsGameRuleActive": {
    "files": [
@@ -2980,6 +3057,12 @@
    ],
    "hash": "8df7c4d110a1"
   },
+  "EquipmentManager_EquipSet": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua"
+   ],
+   "hash": "ced00d1e5d61"
+  },
   "EventRegistry": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXMLBase/GlobalCallbackRegistry.lua"
@@ -3676,6 +3759,18 @@
    ],
    "hash": "147df8142fbe"
   },
+  "INVSLOT_FIRST_EQUIPPED": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "7cf21c129ce1"
+  },
+  "INVSLOT_LAST_EQUIPPED": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "5e964b8d9334"
+  },
   "ITEM_QUALITY_COLORS": {
    "files": [
     "Interface/AddOns/Blizzard_Colors/Mainline/ColorConstants.lua"
@@ -3939,6 +4034,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.xml"
    ],
    "hash": "9435b1a849f3"
+  },
+  "MAX_EQUIPMENT_SETS_PER_PLAYER": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "6b829a6d608f"
   },
   "MAX_REPUTATION_REACTION": {
    "files": [
@@ -4361,6 +4462,18 @@
     "Interface/AddOns/Blizzard_OverrideActionBar/OverrideActionBar.xml"
    ],
    "hash": "7421f5fa4e86"
+  },
+  "PAPERDOLL_SIDEBARTAB_EQUIPMENTMANAGER": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PaperDollFrameConstants.lua"
+   ],
+   "hash": "c8f12a0c0c37"
+  },
+  "PAPERDOLL_SIDEBARTAB_STATS": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PaperDollFrameConstants.lua"
+   ],
+   "hash": "5ff48181659f"
   },
   "PAPERDOLL_SIDEBARTAB_TITLES": {
    "files": [
@@ -6383,6 +6496,18 @@
    ],
    "hash": "1635f8ceef57"
   },
+  "event EQUIPMENT_SETS_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9b3987d0de31"
+  },
+  "event EQUIPMENT_SWAP_FINISHED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "54e8013860d4"
+  },
   "event GLOBAL_MOUSE_DOWN": {
    "files": [
     "API documentation"
@@ -7703,6 +7828,12 @@
    ],
    "hash": "88f73fc493b3"
   },
+  "method Save": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "06332d293767"
+  },
   "method SetAllPoints": {
    "files": [
     "API documentation"
@@ -7894,6 +8025,12 @@
     "API documentation"
    ],
    "hash": "f57a8bfaedc3"
+  },
+  "method SetMaxLetters": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d087c55aaebd"
   },
   "method SetMinInterval": {
    "files": [

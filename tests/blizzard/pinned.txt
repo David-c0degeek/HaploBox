@@ -3647,12 +3647,36 @@ CLASS_ICON_TCOORDS = {
 {Name="GetLayouts",Returns={1={Name="layoutInfo",Nilable=false,Type="EditModeLayouts"}},Type="Function"}
 === C_EditMode.SetActiveLayout ===
 {Arguments={1={Name="activeLayout",Nilable=false,Type="luaIndex"}},Name="SetActiveLayout",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.ClearIgnoredSlotsForSave ===
+{Name="ClearIgnoredSlotsForSave",Type="Function"}
+=== C_EquipmentSet.CreateEquipmentSet ===
+{Arguments={1={Name="equipmentSetName",Nilable=false,Type="cstring"},2={Name="icon",Nilable=true,Type="cstring"}},Name="CreateEquipmentSet",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.DeleteEquipmentSet ===
+{Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"}},Name="DeleteEquipmentSet",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.GetEquipmentSetAssignedSpec ===
+{Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetEquipmentSetAssignedSpec",Returns={1={Name="specIndex",Nilable=false,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_EquipmentSet.GetEquipmentSetID ===
 {Arguments={1={Name="equipmentSetName",Nilable=false,Type="cstring"}},MayReturnNothing=true,Name="GetEquipmentSetID",Returns={1={Name="equipmentSetID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.GetEquipmentSetIDs ===
+{Name="GetEquipmentSetIDs",Returns={1={InnerType="number",Name="equipmentSetIDs",Nilable=false,Type="table"}},Type="Function"}
 === C_EquipmentSet.GetEquipmentSetInfo ===
 {Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetEquipmentSetInfo",Returns={1={Name="name",Nilable=false,Type="string"},2={Name="iconFileID",Nilable=false,Type="number"},3={Name="setID",Nilable=false,Type="number"},4={Name="isEquipped",Nilable=false,Type="bool"},5={Name="numItems",Nilable=false,Type="number"},6={Name="numEquipped",Nilable=false,Type="number"},7={Name="numInInventory",Nilable=false,Type="number"},8={Name="numLost",Nilable=false,Type="number"},9={Name="numIgnored",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.GetIgnoredSlots ===
+{Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetIgnoredSlots",Returns={1={InnerType="bool",Name="slotIgnored",Nilable=false,NilableContents=true,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.GetNumEquipmentSets ===
+{Name="GetNumEquipmentSets",Returns={1={Name="numEquipmentSets",Nilable=false,Type="number"}},Type="Function"}
+=== C_EquipmentSet.IgnoreSlotForSave ===
+{Arguments={1={Name="slot",Nilable=false,Type="luaIndex"}},Name="IgnoreSlotForSave",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.IsSlotIgnoredForSave ===
+{Arguments={1={Name="slot",Nilable=false,Type="luaIndex"}},Name="IsSlotIgnoredForSave",Returns={1={Name="isSlotIgnored",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.ModifyEquipmentSet ===
+{Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"},2={Name="newName",Nilable=false,Type="cstring"},3={Name="newIcon",Nilable=true,Type="cstring"}},Name="ModifyEquipmentSet",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_EquipmentSet.PickupEquipmentSet ===
 {Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"}},Name="PickupEquipmentSet",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.SaveEquipmentSet ===
+{Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"},2={Name="icon",Nilable=true,Type="cstring"}},Name="SaveEquipmentSet",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_EquipmentSet.UnignoreSlotForSave ===
+{Arguments={1={Name="slot",Nilable=false,Type="luaIndex"}},Name="UnignoreSlotForSave",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GameRules.IsGameRuleActive ===
 {Arguments={1={Name="gameRule",Nilable=false,Type="GameRule"}},Name="IsGameRuleActive",Returns={1={Name="isActive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GossipInfo.GetActiveQuests ===
@@ -9191,6 +9215,16 @@ end
 {Fields={1={EnumValue=0,Name="Cosmic",Type="UIMapType"},2={EnumValue=1,Name="World",Type="UIMapType"},3={EnumValue=2,Name="Continent",Type="UIMapType"},4={EnumValue=3,Name="Zone",Type="UIMapType"},5={EnumValue=4,Name="Dungeon",Type="UIMapType"},6={EnumValue=5,Name="Micro",Type="UIMapType"},7={EnumValue=6,Name="Orphan",Type="UIMapType"}},MaxValue=6,MinValue=0,Name="UIMapType",NumValues=7,Type="Enumeration"}
 === Enum.UnitAuraSoundTrigger ===
 {Fields={1={EnumValue=0,Name="Added",Type="UnitAuraSoundTrigger"},2={EnumValue=1,Name="ApplicationsIncreased",Type="UnitAuraSoundTrigger"},3={EnumValue=2,Name="Removed",Type="UnitAuraSoundTrigger"}},MaxValue=2,MinValue=0,Name="UnitAuraSoundTrigger",NumValues=3,Type="Enumeration"}
+=== EquipmentManager_EquipSet ===
+-- Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua
+function EquipmentManager_EquipSet (setID)
+	if ( C_EquipmentSet.EquipmentSetContainsLockedItems(setID) or UnitCastingInfo("player") ) then
+		UIErrorsFrame:AddMessage(ERR_CLIENT_LOCKED_OUT, 1.0, 0.1, 0.1, 1.0);
+		return;
+	end
+
+	C_EquipmentSet.UseEquipmentSet(setID);
+end
 === EventRegistry ===
 -- Interface/AddOns/Blizzard_SharedXMLBase/GlobalCallbackRegistry.lua
 EventRegistry = CreateFromMixins(CallbackRegistryMixin);
@@ -12718,6 +12752,12 @@ end
 			<ns0:OnUpdate method="OnUpdate" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== INVSLOT_FIRST_EQUIPPED ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+INVSLOT_FIRST_EQUIPPED = INVSLOT_HEAD;
+=== INVSLOT_LAST_EQUIPPED ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+INVSLOT_LAST_EQUIPPED = INVSLOT_TABARD;
 === ITEM_QUALITY_COLORS ===
 -- Interface/AddOns/Blizzard_Colors/Mainline/ColorConstants.lua
 ITEM_QUALITY_COLORS = { }
@@ -15202,6 +15242,9 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MAX_EQUIPMENT_SETS_PER_PLAYER ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+MAX_EQUIPMENT_SETS_PER_PLAYER = 10;
 === MAX_REPUTATION_REACTION ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua
 MAX_REPUTATION_REACTION = 8;
@@ -20296,6 +20339,31 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== PAPERDOLL_SIDEBARTAB_EQUIPMENTMANAGER ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PaperDollFrameConstants.lua
+PAPERDOLL_SIDEBARTAB_EQUIPMENTMANAGER =
+	{
+		name=PAPERDOLL_EQUIPMENTMANAGER;
+		icon = "Interface\\PaperDollInfoFrame\\PaperDollSidebarTabs";
+		texCoords = {0.01562500, 0.53125000, 0.46875000, 0.60546875};
+		disabledTooltip = function()
+			local _, failureReason = C_LFGInfo.CanPlayerUseLFD();
+			return failureReason;
+		end;
+		IsActive = function()
+			return C_EquipmentSet.GetNumEquipmentSets() > 0 or C_LFGInfo.CanPlayerUseLFD();
+		end;
+	}
+=== PAPERDOLL_SIDEBARTAB_STATS ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PaperDollFrameConstants.lua
+PAPERDOLL_SIDEBARTAB_STATS =
+	{
+		name=PAPERDOLL_SIDEBAR_STATS;
+		icon = nil;  -- Uses the character portrait
+		texCoords = {0.109375, 0.890625, 0.09375, 0.90625};
+		disabledTooltip = nil;
+		IsActive = function() return true; end;
+	}
 === PAPERDOLL_SIDEBARTAB_TITLES ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PaperDollFrameConstants.lua
 PAPERDOLL_SIDEBARTAB_TITLES =
@@ -34003,6 +34071,10 @@ end
 {LiteralName="EDIT_MODE_LAYOUTS_UPDATED",Name="EditModeLayoutsUpdated",Payload={1={Name="layoutInfo",Nilable=false,Type="EditModeLayouts"},2={Name="reconcileLayouts",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event ENABLE_XP_GAIN ===
 {LiteralName="ENABLE_XP_GAIN",Name="EnableXpGain",SynchronousEvent=true,Type="Event"}
+=== event EQUIPMENT_SETS_CHANGED ===
+{LiteralName="EQUIPMENT_SETS_CHANGED",Name="EquipmentSetsChanged",SynchronousEvent=true,Type="Event"}
+=== event EQUIPMENT_SWAP_FINISHED ===
+{LiteralName="EQUIPMENT_SWAP_FINISHED",Name="EquipmentSwapFinished",Payload={1={Name="result",Nilable=false,Type="bool"},2={Name="setID",Nilable=true,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event GLOBAL_MOUSE_DOWN ===
 {LiteralName="GLOBAL_MOUSE_DOWN",Name="GlobalMouseDown",Payload={1={Name="button",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event GOSSIP_CLOSED ===
@@ -34491,6 +34563,8 @@ SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenA
 LuaDurationObjectAPI: {Arguments={},Documentation={1="Resets the duration object to represent a zero duration time span."},Name="Reset",Type="Function"}
 SecondsFormatterAPI: {Arguments={},Documentation={1="Resets all stored configuration of the formatter."},Name="Reset",Type="Function"}
 UnitHealPredictionCalculatorAPI: {Arguments={},Documentation={1="Resets all stored state on the object."},Name="Reset",Type="Function"}
+=== method Save ===
+FrameAPITabardModelBase: {Arguments={},Name="Save",Type="Function"}
 === method SetAllPoints ===
 SimpleScriptRegionResizingAPI: {Arguments={1={Name="relativeTo",Nilable=false,Type="ScriptRegion"},2={Default=true,Name="doResize",Nilable=false,Type="bool"}},CheckAllowInheritForbiddenLayoutAspects=true,IsProtectedFunction=true,Name="SetAllPoints",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetAlpha ===
@@ -34578,6 +34652,8 @@ SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"}
 SimpleMessageFrameAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMaskTexture ===
 MinimapFrameAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},Name="SetMaskTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetMaxLetters ===
+SimpleEditBoxAPI: {Arguments={1={Name="maxLetters",Nilable=false,Type="number"}},Name="SetMaxLetters",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMinInterval ===
 SecondsFormatterAPI: {Arguments={1={Name="interval",Nilable=false,Type="SecondsFormatterInterval"}},Documentation={1="Sets the minimum interval band used for formatting."},Name="SetMinInterval",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMinMaxValues ===

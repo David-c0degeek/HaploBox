@@ -1105,6 +1105,8 @@ local function buildStats(page)
 	p:SetScript("OnEvent", function(self) if self:IsVisible() then queue() end end)
 end
 
+local paintSets, leaveSets, buildSets
+
 -- ---------------------------------------------------------------- gear: titles
 -- after the game's PaperDollTitlesPane_Update: the known titles by name, "None" first,
 -- the current one marked; a click wears it
@@ -1142,22 +1144,383 @@ local function makeTitle(row)
 	end)
 end
 
--- the game's titles tab: only with a title to choose
--- blizzard: own-character
-local function titlesActive() return PAPERDOLL_SIDEBARTAB_TITLES.IsActive() end
+-- ---------------------------------------------------------------- gear: sets
+-- after the game's equipment manager pane (PaperDollEquipmentManagerPane_*, GearSetButton_*,
+-- GearManagerPopupFrameMixin): the sets, the one picked, equip, save, delete, and an editor
+-- for a set's name and icon. Its questions are HaploBox's own, not the game's popups.
+local SET_ROW, ICON, ICONS_PER_ROW = 24, 26, 8
+local SHIRT, TABARD = 4, 19
+local ASK_SAVE, ASK_DELETE, ASK_OVERWRITE = "hbGearSetSave", "hbGearSetDelete", "hbGearSetOverwrite"
+local QUESTION_MARK = "Interface\\Icons\\INV_Misc_QuestionMark"
 
--- one of the right pane's views shown, and painted (the hidden one let its events pass)
-local function setSide(page, side)
-	if side == "titles" and not titlesActive() then side = "stats" end
-	page.side = side
-	page.stats:SetShown(side == "stats")
-	page.titles:SetShown(side == "titles")
-	for key, b in pairs(page.sideButtons) do b:SetSelected(key == side) end
-	page.sideButtons.titles:SetEnabled(titlesActive())
-	if side == "stats" then paintStats(page) else page.titles:SetNodes(titleNodes()) end
+local function setExists(id) return id ~= nil and HB.EquipmentSetName(id) ~= nil end
+
+-- our slots marked as the game's save will leave them out
+-- blizzard: own-character
+local function markIgnored(page)
+	for _, s in pairs(page.slots) do
+		local id = s:GetID()
+		s:SetIgnored(id > 0 and C_EquipmentSet.IsSlotIgnoredForSave(id))
+	end
 end
 
-local SIDES = { { key = "stats", label = "Stats" }, { key = "titles", label = "Titles" } }
+-- the game's PaperDollFrame_IgnoreSlotsForSet
+-- blizzard: own-character
+local function loadIgnores(id)
+	for slot, ignored in pairs(C_EquipmentSet.GetIgnoredSlots(id)) do
+		if ignored then C_EquipmentSet.IgnoreSlotForSave(slot) else C_EquipmentSet.UnignoreSlotForSave(slot) end
+	end
+end
+
+-- the game's SortEquipmentSetIDs: the sets given a spec first
+-- blizzard: own-character
+local function setNodes()
+	local ids, out = C_EquipmentSet.GetEquipmentSetIDs(), {}
+	for pass = 1, 2 do
+		for _, id in ipairs(ids) do
+			if (C_EquipmentSet.GetEquipmentSetAssignedSpec(id) ~= nil) == (pass == 1) then
+				local name, icon, setID, isEquipped, _, _, _, numLost = C_EquipmentSet.GetEquipmentSetInfo(id)
+				out[#out + 1] = { key = setID, data = { name = name, icon = icon, equipped = isEquipped, lost = numLost > 0 } }
+			end
+		end
+	end
+	return out
+end
+
+local function closeEditor(page)
+	local p = page.sets
+	if not p.editor:IsShown() then return end
+	p.editor:Hide()
+	p.editor.grid:SetNodes({})
+	p.icons = nil
+	p.list:Show()
+	p.buttons:Show()
+	if p.selected == nil then C_EquipmentSet.ClearIgnoredSlotsForSave() end   -- the game's popup OnHide
+	HB.UI.HideAsk(ASK_OVERWRITE)
+	markIgnored(page)
+end
+
+-- blizzard: own-character
+paintSets = function(page)
+	local p = page.sets
+	if p.selected and not setExists(p.selected) then   -- deleted
+		p.selected = nil
+		if not p.editor:IsShown() then C_EquipmentSet.ClearIgnoredSlotsForSave() end
+	elseif p.selected and not p.editor:IsShown() then
+		loadIgnores(p.selected)
+	end
+	local on = p.selected ~= nil and not select(4, C_EquipmentSet.GetEquipmentSetInfo(p.selected))
+	p.equip:SetEnabled(on)
+	p.save:SetEnabled(on)
+	p.list:SetNodes(setNodes())
+	markIgnored(page)
+end
+
+-- the game's PaperDollEquipmentManagerPane_OnHide
+leaveSets = function(page)
+	closeEditor(page)
+	C_EquipmentSet.ClearIgnoredSlotsForSave()
+	HB.UI.HideAsk(ASK_SAVE)
+	HB.UI.HideAsk(ASK_DELETE)
+	HB.UI.HideAsk(ASK_OVERWRITE)
+	markIgnored(page)
+end
+
+-- the game's GearSetButton_OnClick
+-- blizzard: own-character
+local function pickSet(page, id)
+	PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+	page.sets.selected = id
+	C_EquipmentSet.ClearIgnoredSlotsForSave()
+	closeEditor(page)
+	HB.UI.HideAsk(ASK_SAVE)
+	HB.UI.HideAsk(ASK_OVERWRITE)
+	paintSets(page)
+end
+
+-- the game's set equip (EquipmentManager_EquipSet refuses while casting or with a locked item)
+-- blizzard: own-character
+local function equipSet(id)
+	PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+	EquipmentManager_EquipSet(id)
+end
+
+-- blizzard: own-character
+local function askSave(id)
+	HB.UI.Ask({ id = ASK_SAVE, data = id, text = CONFIRM_SAVE_EQUIPMENT_SET:format((C_EquipmentSet.GetEquipmentSetInfo(id))),
+		accept = function(setID) if setExists(setID) then C_EquipmentSet.SaveEquipmentSet(setID) end end })
+end
+
+-- blizzard: own-character
+local function askDelete(id)
+	HB.UI.Ask({ id = ASK_DELETE, data = id, text = CONFIRM_DELETE_EQUIPMENT_SET:format((C_EquipmentSet.GetEquipmentSetInfo(id))),
+		accept = function(setID) if setExists(setID) then C_EquipmentSet.DeleteEquipmentSet(setID) end end })
+end
+
+-- the icons to choose from, as the game's equipment icon list (IconDataProviderMixin with
+-- its Equipment extra type), kept in tables of ours: the question mark, what the player
+-- wears, then the macro icons
+-- blizzard: own-character
+local function iconList()
+	local out, seen = { QUESTION_MARK }, {}
+	for i = INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED do
+		local t = GetInventoryItemTexture("player", i)
+		if t and not seen[t] then seen[t] = true out[#out + 1] = t end
+	end
+	local spells, items = {}, {}
+	GetLooseMacroIcons(spells)
+	GetMacroIcons(spells)
+	GetLooseMacroItemIcons(items)
+	GetMacroItemIcons(items)
+	for _, list in ipairs({ spells, items }) do
+		for _, t in ipairs(list) do out[#out + 1] = tonumber(t) or ("INTERFACE\\ICONS\\" .. t) end
+	end
+	return out
+end
+
+local function iconRows(page)
+	local p, rows = page.sets, {}
+	for i = 1, #p.icons, ICONS_PER_ROW do rows[#rows + 1] = { key = i } end
+	return rows
+end
+
+-- the game's GearSetButton_OpenPopup and PaperDollEquipmentManagerPaneNewSet_OnClick
+-- blizzard: own-character
+local function openEditor(page, id)
+	local p, e = page.sets, page.sets.editor
+	HB.UI.HideAsk(ASK_SAVE)
+	HB.UI.HideAsk(ASK_DELETE)
+	e.setID = id
+	if id then
+		local name, icon = C_EquipmentSet.GetEquipmentSetInfo(id)
+		e.origName, e.icon = name, icon
+		e.name:SetText(name)
+	else
+		e.origName, e.icon = "", QUESTION_MARK
+		e.name:SetText("")
+		p.selected = nil
+		C_EquipmentSet.ClearIgnoredSlotsForSave()
+		C_EquipmentSet.IgnoreSlotForSave(SHIRT)
+		C_EquipmentSet.IgnoreSlotForSave(TABARD)
+	end
+	PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
+	p.icons = iconList()
+	p.list:Hide()
+	p.buttons:Hide()
+	e:Show()
+	e.grid:SetNodes(iconRows(page))
+	e.name:SetFocus()
+	paintSets(page)
+end
+
+-- a name to save under: not empty once quotes are left out (the game's IconSelectorEditBoxMixin)
+-- blizzard: own-character
+local function nameOk(e) return (e.name:GetText() or ""):gsub('"', "") ~= "" end
+
+-- the game's GearManagerPopupFrameMixin:OkayButton_OnClick; a new set over an existing one
+-- asks first, and the editor (with the slots left out) stays until the answer
+-- blizzard: own-character
+local function saveEditor(page)
+	local e = page.sets.editor
+	if not nameOk(e) then return end
+	local text, icon = e.name:GetText() or "", e.icon
+	local existing = C_EquipmentSet.GetEquipmentSetID(text)
+	if existing then
+		if e.setID and text ~= e.origName then
+			UIErrorsFrame:AddMessage(EQUIPMENT_SETS_CANT_RENAME, 1.0, 0.1, 0.1, 1.0)
+			closeEditor(page)
+			return
+		elseif not e.setID then
+			HB.UI.Ask({ id = ASK_OVERWRITE, data = existing, text = CONFIRM_OVERWRITE_EQUIPMENT_SET:format(text),
+				accept = function(setID)
+					if setExists(setID) then C_EquipmentSet.SaveEquipmentSet(setID, icon) end
+					closeEditor(page)
+				end })
+			return
+		end
+	elseif not e.setID and C_EquipmentSet.GetNumEquipmentSets() >= MAX_EQUIPMENT_SETS_PER_PLAYER then
+		UIErrorsFrame:AddMessage(EQUIPMENT_SETS_TOO_MANY, 1.0, 0.1, 0.1, 1.0)
+		closeEditor(page)
+		return
+	end
+	if e.setID then
+		if setExists(e.setID) then
+			page.sets.selected = e.setID
+			C_EquipmentSet.ModifyEquipmentSet(e.setID, text, icon)
+		end
+	else
+		C_EquipmentSet.CreateEquipmentSet(text, icon)
+	end
+	closeEditor(page)
+	paintSets(page)
+end
+
+local function fillSet(row, node)
+	local d = node.data
+	row.icon:SetTexture(d.icon or QUESTION_MARK)
+	row.text:SetText(d.name)
+	if d.lost then row.text:SetTextColor(RED_FONT_COLOR.r, RED_FONT_COLOR.g, RED_FONT_COLOR.b)
+	else row.text:SetTextColor(S.Color(node.key == row.page.sets.selected and "accent" or "text")) end
+	row.check:SetShown(d.equipped)
+	row.selected:SetShown(node.key == row.page.sets.selected)
+end
+
+-- blizzard: own-character
+local function makeSet(page)
+	return function(row)
+		row.page = page
+		row.selected = row:CreateTexture(nil, "BACKGROUND")
+		row.selected:SetAllPoints()
+		row.selected:SetColorTexture(S.Color("rowBg"))
+		row.icon = row:CreateTexture(nil, "ARTWORK")
+		row.icon:SetSize(SET_ROW - 4, SET_ROW - 4)
+		row.icon:SetPoint("LEFT", 2, 0)
+		row.text = S.Text(row, 11)
+		row.text:SetPoint("LEFT", SET_ROW + 2, 0)
+		row.text:SetPoint("RIGHT", -64, 0)
+		row.check = row:CreateTexture(nil, "ARTWORK")
+		row.check:SetSize(14, 14)
+		row.check:SetPoint("RIGHT", -46, 0)
+		row.check:SetAtlas("common-icon-checkmark")
+		row.edit = HB.UI.Button(row, "Edit", 30, SET_ROW - 6)
+		row.edit:SetPoint("RIGHT", -16, 0)
+		row.edit:SetScript("OnClick", function() openEditor(page, row.node.key) end)
+		row.delete = HB.UI.Button(row, "x", 14, SET_ROW - 6)
+		row.delete:SetPoint("RIGHT", 0, 0)
+		row.delete:SetScript("OnClick", function() askDelete(row.node.key) end)
+		row:RegisterForDrag("LeftButton")
+		row:SetScript("OnClick", function(self) pickSet(page, self.node.key) end)
+		row:SetScript("OnDoubleClick", function(self) equipSet(self.node.key) end)
+		row:SetScript("OnDragStart", function(self) C_EquipmentSet.PickupEquipmentSet(self.node.key) end)
+		row:SetScript("OnEnter", function(self)
+			GameTooltip_SetDefaultAnchor(GameTooltip, self)
+			GameTooltip:SetEquipmentSet(self.node.key)
+		end)
+		row:SetScript("OnLeave", GameTooltip_Hide)
+	end
+end
+
+local function makeIconRow(page)
+	return function(row)
+		row.icons = {}
+		for i = 1, ICONS_PER_ROW do
+			local b = CreateFrame("Button", nil, row)
+			b:SetSize(ICON, ICON)
+			b:SetPoint("LEFT", (i - 1) * (ICON + 2), 0)
+			b.tex = b:CreateTexture(nil, "ARTWORK")
+			b.tex:SetAllPoints()
+			b.mark = b:CreateTexture(nil, "OVERLAY")
+			b.mark:SetAllPoints()
+			b.mark:SetColorTexture(S.Color("accent"))
+			b.mark:SetAlpha(0.35)
+			b:SetScript("OnClick", function(self)
+				page.sets.editor.icon = self.icon
+				page.sets.editor.grid:Layout()
+			end)
+			row.icons[i] = b
+		end
+	end
+end
+
+local function fillIconRow(page)
+	return function(row, node)
+		for i, b in ipairs(row.icons) do
+			local icon = page.sets.icons[node.key + i - 1]
+			b.icon = icon
+			b:SetShown(icon ~= nil)
+			if icon then
+				b.tex:SetTexture(icon)
+				b.mark:SetShown(icon == page.sets.editor.icon)
+			end
+		end
+	end
+end
+
+local SETS_EVENTS = { "EQUIPMENT_SETS_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE", "EQUIPMENT_SWAP_FINISHED" }
+
+buildSets = function(page)
+	local p = CreateFrame("Frame", nil, page)
+	p:SetPoint("TOPLEFT", GEAR_W + 10, -SIDE_H)
+	p:SetPoint("BOTTOMRIGHT")
+	page.sets = p
+	p.list = HB.UI.TreeList(p, { rowHeight = SET_ROW, make = makeSet(page), fill = fillSet })
+	p.list:SetPoint("TOPLEFT")
+	p.list:SetPoint("BOTTOMRIGHT", -10, 28)
+	p.buttons = CreateFrame("Frame", nil, p)
+	p.buttons:SetPoint("BOTTOMLEFT")
+	p.buttons:SetPoint("BOTTOMRIGHT")
+	p.buttons:SetHeight(22)
+	p.new = HB.UI.Button(p.buttons, "New", 70, 22)
+	p.new:SetPoint("LEFT")
+	p.new:SetScript("OnClick", function() openEditor(page, nil) end)
+	p.equip = HB.UI.Button(p.buttons, "Equip", 70, 22)
+	p.equip:SetPoint("LEFT", p.new, "RIGHT", 4, 0)
+	p.equip:SetScript("OnClick", function() if p.selected then equipSet(p.selected) end end)
+	p.save = HB.UI.Button(p.buttons, "Save", 70, 22)
+	p.save:SetPoint("LEFT", p.equip, "RIGHT", 4, 0)
+	p.save:SetScript("OnClick", function() if p.selected then askSave(p.selected) end end)
+	local e = CreateFrame("Frame", nil, p)
+	e:SetAllPoints()
+	e:Hide()
+	p.editor = e
+	e.name = HB.UI.Input(e, 200, "Set name")
+	e.name:SetPoint("TOPLEFT", 0, 0)
+	e.name:SetMaxLetters(16)
+	e.name:SetScript("OnEnterPressed", function() saveEditor(page) end)
+	e.name:SetScript("OnEscapePressed", function() closeEditor(page) end)
+	e.name:HookScript("OnTextChanged", function() if e.ok then e.ok:SetEnabled(nameOk(e)) end end)
+	e.grid = HB.UI.TreeList(e, { rowHeight = ICON + 2, make = makeIconRow(page), fill = fillIconRow(page) })
+	e.grid:SetPoint("TOPLEFT", 0, -26)
+	e.grid:SetPoint("BOTTOMRIGHT", -10, 28)
+	e.ok = HB.UI.Button(e, OKAY, 70, 22)
+	e.ok:SetPoint("BOTTOMLEFT")
+	e.ok:SetScript("OnClick", function() saveEditor(page) end)
+	e.cancel = HB.UI.Button(e, CANCEL, 70, 22)
+	e.cancel:SetPoint("LEFT", e.ok, "RIGHT", 4, 0)
+	e.cancel:SetScript("OnClick", function() closeEditor(page) end)
+	-- the game's pane events; the game's own pane already plays the swap sound
+	-- blizzard: own-character
+	for _, ev in ipairs(SETS_EVENTS) do p:RegisterEvent(ev) end
+	p:SetScript("OnEvent", function(self, event, a, b)
+		if not self:IsVisible() then return end
+		if event == "EQUIPMENT_SWAP_FINISHED" then
+			if a then self.selected = b paintSets(page) end
+		elseif event == "EQUIPMENT_SETS_CHANGED" then
+			paintSets(page)
+		else
+			self:SetScript("OnUpdate", function(f) f:SetScript("OnUpdate", nil) paintSets(page) end)
+		end
+	end)
+end
+
+-- the right pane's views, as the game's sidebar tabs (PAPERDOLL_SIDEBARS): each on while
+-- its tab is active, a disabled one saying why
+-- blizzard: own-character
+local SIDES = {
+	{ key = "stats", label = "Stats", tab = function() return PAPERDOLL_SIDEBARTAB_STATS end },
+	{ key = "sets", label = "Sets", tab = function() return PAPERDOLL_SIDEBARTAB_EQUIPMENTMANAGER end },
+	{ key = "titles", label = "Titles", tab = function() return PAPERDOLL_SIDEBARTAB_TITLES end },
+}
+local sideByKey = {}
+for _, s in ipairs(SIDES) do sideByKey[s.key] = s end
+local function sideOn(key) return sideByKey[key].tab().IsActive() end
+
+-- one of the right pane's views shown, and painted (the hidden ones let their events pass)
+local function setSide(page, side)
+	if not sideOn(side) then side = "stats" end
+	if page.side == "sets" and side ~= "sets" then leaveSets(page) end
+	page.side = side
+	page.stats:SetShown(side == "stats")
+	page.sets:SetShown(side == "sets")
+	page.titles:SetShown(side == "titles")
+	for key, b in pairs(page.sideButtons) do
+		b:SetSelected(key == side)
+		b:SetEnabled(sideOn(key))
+	end
+	if side == "stats" then paintStats(page)
+	elseif side == "sets" then paintSets(page)
+	else page.titles:SetNodes(titleNodes()) end
+end
 
 -- a tab-like button lit while its view shows (the button's own highlight, kept over hover)
 local function selectButton(b, on)
@@ -1176,19 +1539,22 @@ local function buildSide(page)
 		b:SetPoint("TOPLEFT", x, 0)
 		b.SetSelected = selectButton
 		b:SetScript("OnClick", function() setSide(page, s.key) end)
+		-- a disabled tab says why (the game's template keeps motionScriptsWhileDisabled)
+		-- blizzard: own-character
+		b:SetMotionScriptsWhileDisabled(true)
+		b:HookScript("OnEnter", function(self)
+			local why = s.tab().disabledTooltip
+			if type(why) == "function" then why = why() end
+			if sideOn(s.key) or not why then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(why)
+			GameTooltip:Show()
+		end)
+		b:HookScript("OnLeave", GameTooltip_Hide)
 		page.sideButtons[s.key] = b
 		x = x + 74
 	end
-	-- the game's disabled titles tab says why (its template's motionScriptsWhileDisabled)
-	-- blizzard: own-character
-	page.sideButtons.titles:SetMotionScriptsWhileDisabled(true)
-	page.sideButtons.titles:HookScript("OnEnter", function(self)
-		if titlesActive() then return end
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetText(NO_TITLES_TOOLTIP)
-		GameTooltip:Show()
-	end)
-	page.sideButtons.titles:HookScript("OnLeave", GameTooltip_Hide)
+	buildSets(page)
 	-- a title won or worn: the list and the name in the header
 	-- blizzard: own-character
 	page.titles:RegisterEvent("KNOWN_TITLES_UPDATE")
@@ -1247,7 +1613,8 @@ end
 local TABS = {
 	{ key = "gear", label = "Character", setting = "owGear", build = buildGear,
 		first = function() win.tabPages.gear.model:SetUnit("player") end,
-		fill = function(page) layoutGear(page) setSide(page, page.side) end },
+		fill = function(page) layoutGear(page) setSide(page, page.side) end,
+		leave = function() local page = win.tabPages.gear if page.side == "sets" then leaveSets(page) end end },
 	{ key = "reputation", label = "Reputation", setting = "owReputation", build = buildReputation,
 		first = selectFirst, fill = function(page)
 			page.list:SetNodes(nodes(factions(), "factionIndex", childDepth))
