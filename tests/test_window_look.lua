@@ -172,9 +172,31 @@ local function letters()
 		return { unpack(DARK) }, { 0, 0, 0 }
 	end
 end
+-- the mail windows' bars: a named left piece and an unnamed end anchored to it, beside an
+-- unrelated unnamed texture in the same layer
+local BARS = { "SendMailHorizontalBarLeft", "SendMailHorizontalBarLeft2", "OpenMailHorizontalBarLeft" }
+local function barEnd(layer, left)
+	local r = region()
+	r.objectType = "Texture"
+	r.GetName = function() return nil end
+	r.GetDrawLayer = function() return layer end
+	r.GetPoint = function() return "LEFT", left, "RIGHT", 0, 0 end
+	return r
+end
+local function bars()
+	for _, name in ipairs(BARS) do _G[name] = region() end
+	local sendEnds = { barEnd("BACKGROUND", SendMailHorizontalBarLeft), barEnd("BACKGROUND", SendMailHorizontalBarLeft2),
+		barEnd("BACKGROUND", UIParent) }
+	MailFrame.SendMail = CreateFrame("Frame")
+	MailFrame.SendMail.GetRegions = function() return unpack(sendEnds) end
+	local openEnds = { barEnd("ARTWORK", OpenMailHorizontalBarLeft), barEnd("ARTWORK", UIParent) }
+	OpenMailFrame.GetRegions = function() return unpack(openEnds) end
+	return sendEnds, openEnds
+end
 local function noLetters()
 	for _, name in ipairs(STATIONERY) do _G[name] = nil end
 	for _, name in ipairs(LETTER_TEXTS) do _G[name] = nil end
+	for _, name in ipairs(BARS) do _G[name] = nil end
 	OpenMailBodyText, ConsortiumMailFrame = nil, nil
 	OpenMailSalePriceMoneyFrame, OpenMailDepositMoneyFrame, OpenMailHouseCutMoneyFrame = nil, nil, nil
 end
@@ -182,6 +204,7 @@ end
 test("the trade group: off by default, then every window in our look; parchments gone; live switch", function()
 	for _, name in ipairs(TRADE) do panel(name) end
 	letters()
+	local sendEnds, openEnds = bars()
 	on()
 	eq(MerchantFrame.Bg.alpha, 1, "off by default")
 	HB.SetOption("windowLookTrade", true)
@@ -194,6 +217,10 @@ test("the trade group: off by default, then every window in our look; parchments
 	local paper = 0
 	for _, name in ipairs(STATIONERY) do paper = paper + _G[name].alpha end
 	eq(paper, 0, "the letters' stationery")
+	local barAlpha = 0
+	for _, name in ipairs(BARS) do barAlpha = barAlpha + _G[name].alpha end
+	eq(barAlpha + sendEnds[1].alpha + sendEnds[2].alpha + openEnds[1].alpha, 0, "the mail bars, both pieces of each")
+	eq(sendEnds[3].alpha + openEnds[2].alpha, 2, "an unnamed texture anchored elsewhere stays")
 	local light = table.concat(STONE_TEXT, ",")
 	eq(rgb(OpenMailBodyText, "P"), light, "a letter's body in the light text colour")
 	eq(rgb(SendMailBodyEditBox), light, "what is written")
@@ -212,6 +239,7 @@ test("the trade group: off by default, then every window in our look; parchments
 	eq(rgb(OpenMailInvoicePurchaser), "1,0,0", "one the game coloured since keeps its colour")
 	eq(rgb(OpenMailHouseCutMoneyFrame.sign), dark, "the invoice's minus back")
 	eq(PetitionFrame.Bg.alpha + OpenStationeryBackgroundLeft.alpha, 2, "the parchments back")
+	eq(SendMailHorizontalBarLeft2.alpha + sendEnds[2].alpha + openEnds[1].alpha, 3, "the bars back")
 	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group stays")
 	for _, name in ipairs(TRADE) do _G[name] = nil end
 	noLetters()
@@ -1465,4 +1493,25 @@ test("a protected map switched in combat: its quest text follows its look when c
 	eq(rgb(QuestInfoDescriptionText) .. ";" .. rgb(QuestInfoObjective1), c(STONE_TEXT) .. ";" .. c(DONE_DARK), "and the quest text light again")
 	questLog()
 	noQuestInfo()
+end)
+
+test("a mail bar whose named piece is missing or a secret anchor: its end is left, the window skinned", function()
+	panel("MailFrame")
+	panel("OpenMailFrame")
+	letters()
+	local sendEnds, openEnds = bars()
+	OpenMailHorizontalBarLeft = nil
+	OpenMailFrame.GetRegions = function() return openEnds[1] end   -- its end alone in the layer
+	-- an anchor the client marks secret: that bar's end is not guessed
+	local hidden = {}
+	W.secrets = { [hidden] = true }
+	sendEnds[1].GetPoint = function() return "LEFT", hidden, "RIGHT", 0, 0 end
+	on({ windowLookTrade = true })
+	eq(OpenMailFrame.NineSlice.alpha, 0, "the window in our look")
+	eq(openEnds[1].alpha, 1, "the end of the missing bar left as it is")
+	eq(sendEnds[1].alpha + sendEnds[2].alpha, 2, "a secret anchor in the layer: neither end is chosen")
+	eq(SendMailHorizontalBarLeft.alpha, 0, "the named pieces faded")
+	W.secrets = nil
+	MailFrame, OpenMailFrame = nil, nil
+	noLetters()
 end)

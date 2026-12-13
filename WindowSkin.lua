@@ -257,9 +257,12 @@ end
 
 -- the one unnamed texture in a layer of a control (a side tab's frame art), or with name the
 -- one of that name its global no longer reaches (a template texture a later one of the same
--- key and name shadows), or with kind the one region of that kind ("FontString"); nil when
--- there is none or more than one, or the regions cannot be read
-local function unnamedIn(ctl, layer, name, kind)
+-- key and name shadows), or with kind the one region of that kind ("FontString"), or with
+-- beside (a global name) the one whose first anchor is that region (a bar's unnamed end
+-- piece); nil when there is none or more than one, or the regions cannot be read
+local function unnamedIn(ctl, layer, name, kind, beside)
+	local anchor = beside and HB.ReadField(_G, beside, "table")
+	if beside and not anchor then return nil end
 	local regions = { HB.PCall(HB.ReadField(ctl, "GetRegions", "function"), ctl) }
 	if not table.remove(regions, 1) then return nil end
 	local named = {}
@@ -280,12 +283,17 @@ local function unnamedIn(ctl, layer, name, kind)
 		if not ok or HB.secret(v) then error("unreadable") end
 		return v
 	end
+	local function anchoredTo(r)
+		local ok, _, relativeTo = HB.PCall(HB.ReadField(r, "GetPoint", "function"), r, 1)
+		if not ok or HB.secret(relativeTo) then error("unreadable") end
+		return relativeTo
+	end
 	local found
 	local ok = pcall(function()
 		for _, r in ipairs(regions) do
 			if not HB.Readable(r, "table") then error("unreadable") end
 			if not named[r] and says(r, "GetObjectType") == (kind or "Texture") and says(r, "GetName") == name
-				and says(r, "GetDrawLayer") == layer then
+				and says(r, "GetDrawLayer") == layer and (not anchor or anchoredTo(r) == anchor) then
 				if found then error("more than one") end
 				found = r
 			end
@@ -497,7 +505,7 @@ end
 local function global(_, name) return HB.ReadField(_G, name, "table") end
 local function hosted(frame, at)
 	local host = find(frame, at[1])
-	return host and unnamedIn(host, at[2], at[3])
+	return host and unnamedIn(host, at[2], at[3], nil, at.beside)
 end
 local ART_FIELDS = {
 	{ "art", find, true }, { "extra", find }, { "globalart", global, true }, { "globalextra", global },
@@ -622,7 +630,8 @@ end
 -- spec.extra: art faded when it is there; spec.globalart and spec.globalextra: the same two
 -- for art that has only a global name (never a fallback for a key path); spec.unnamed:
 -- { { path, layer } } the one unnamed texture in that layer of the frame at path, faded when
--- there is exactly one; spec.shadowed: { { path, layer, name } } the same for the one texture
+-- there is exactly one (with beside = a global name: the one anchored to that region);
+-- spec.shadowed: { { path, layer, name } } the same for the one texture
 -- of that name its global no longer reaches ("" is the window itself)
 -- spec.texts: { title = { entries }, text = { entries } } font strings (a SimpleHTML: its
 -- body) that sat on the game's parchment, in the game's light "Stone" title and text colours,

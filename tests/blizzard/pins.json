@@ -5680,6 +5680,12 @@
    ],
    "hash": "5488d1462933"
   },
+  "OpenMailHorizontalBarLeft": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "cd62cfbe38b8"
+  },
   "OpenMailHouseCutMoneyFrame": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
@@ -6835,6 +6841,18 @@
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
    "hash": "e519110e193c"
+  },
+  "SendMailHorizontalBarLeft": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "83b527bdb9e2"
+  },
+  "SendMailHorizontalBarLeft2": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "f39b91996315"
   },
   "SendMailMailButton": {
    "files": [
@@ -9664,6 +9682,12 @@
     "API documentation"
    ],
    "hash": "a05239031fd5"
+  },
+  "method GetPoint": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4054d2529b71"
   },
   "method GetPushedTexture": {
    "files": [

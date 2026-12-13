@@ -21015,6 +21015,16 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== OpenMailHorizontalBarLeft ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailHorizontalBarLeft" file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+					<ns0:Size x="256" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="2" y="-390" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1.0" top="0" bottom="0.25" />
+				</ns0:Texture>
+
 === OpenMailHouseCutMoneyFrame ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="OpenMailHouseCutMoneyFrame" inherits="SmallMoneyFrameTemplate">
@@ -30459,6 +30469,26 @@ end
 						</ns0:Scripts>
 					</ns0:Button>
 
+=== SendMailHorizontalBarLeft ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SendMailHorizontalBarLeft" file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+							<ns0:Size x="256" y="16" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="2" y="-337" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1.0" top="0" bottom="0.25" />
+						</ns0:Texture>
+
+=== SendMailHorizontalBarLeft2 ===
+-- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SendMailHorizontalBarLeft2" file="Interface\ClassTrainerFrame\UI-ClassTrainer-HorizontalBar">
+							<ns0:Size x="256" y="16" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="5" y="-251" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1.0" top="0" bottom="0.25" />
+						</ns0:Texture>
+
 === SendMailMailButton ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SendMailMailButton" parentKey="SendButton" inherits="UIPanelButtonTemplate" text="SEND_LABEL" mixin="SendMailButtonMixin">
@@ -37315,6 +37345,10 @@ SimpleButtonAPI: {Arguments={},Name="GetNormalTexture",Returns={1={Name="texture
 SimpleFrameScriptObjectAPI: {Arguments={},Name="GetObjectType",Returns={1={Name="objectType",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectType},Type="Function"}
 === method GetParent ===
 SimpleObjectAPI: {Arguments={},Name="GetParent",Returns={1={Name="parent",Nilable=false,Type="CScriptObject"}},SecretReturnsForAspect={1=Enum.SecretAspect.Hierarchy},Type="Function"}
+=== method GetPoint ===
+LuaColorCurveObjectAPI: {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},ConstSecretAccessor=true,Documentation={1="Returns the vector for an individual point index on the curve."},Name="GetPoint",Returns={1={Name="point",Nilable=true,Type="LuaColorCurvePoint"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+LuaCurveObjectAPI: {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},ConstSecretAccessor=true,Documentation={1="Returns the vector for an individual point index on the curve."},Name="GetPoint",Returns={1={Mixin="Vector2DMixin",Name="point",Nilable=true,Type="vector2"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleScriptRegionResizingAPI: {Arguments={1={Default=0,Name="anchorIndex",Nilable=false,Type="luaIndex"},2={Default=false,Name="resolveCollapsed",Nilable=false,Type="bool"}},ConstSecretAccessor=true,MayReturnNothing=true,Name="GetPoint",Returns={1={Name="point",Nilable=false,Type="FramePoint"},2={Name="relativeTo",Nilable=false,Type="ScriptRegion"},3={Name="relativePoint",Nilable=false,Type="FramePoint"},4={Name="offsetX",Nilable=false,Type="uiUnit"},5={Name="offsetY",Nilable=false,Type="uiUnit"}},SecretArguments="AllowedWhenUntainted",SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetPushedTexture ===
 SimpleButtonAPI: {Arguments={},Name="GetPushedTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === method GetRegions ===

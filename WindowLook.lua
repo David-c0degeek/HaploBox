@@ -55,10 +55,16 @@ local TRADE = {
 	MailFrame = panel({ buttons = { "OpenAllMail", "SendMailCancelButton", "SendMailMailButton" }, tabs = { "Tabs" },
 		scrollbars = { "SendMailScrollFrame.ScrollBar" },
 		globalart = { "SendStationeryBackgroundLeft", "SendStationeryBackgroundRight" },
+		-- the trainer-style bars: a named left piece and an unnamed end anchored to it
+		globalextra = { "SendMailHorizontalBarLeft", "SendMailHorizontalBarLeft2" },
+		unnamed = { { "SendMail", "BACKGROUND", beside = "SendMailHorizontalBarLeft" },
+			{ "SendMail", "BACKGROUND", beside = "SendMailHorizontalBarLeft2" } },
 		texts = { text = { "SendMailBodyEditBox" } } }),
 	OpenMailFrame = panel({ buttons = { "OpenMailReportSpamButton", "OpenMailCancelButton", "OpenMailDeleteButton",
 		"OpenMailReplyButton" }, scrollbars = { "ScrollFrame.ScrollBar" },
 		globalart = { "OpenStationeryBackgroundLeft", "OpenStationeryBackgroundRight" },
+		globalextra = { "OpenMailHorizontalBarLeft" },
+		unnamed = { { "", "ARTWORK", beside = "OpenMailHorizontalBarLeft" } },
 		-- an auction invoice's sale count and the plus and minus before its deposit and cut
 		texts = { text = { "OpenMailSalePriceMoneyFrame.Count", { "OpenMailDepositMoneyFrame", "BACKGROUND" },
 			{ "OpenMailHouseCutMoneyFrame", "BACKGROUND" }, "OpenMailBodyText", "OpenMailInvoiceItemLabel", "OpenMailInvoicePurchaser",
