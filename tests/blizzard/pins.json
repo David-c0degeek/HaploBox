@@ -51,6 +51,7 @@
   "CurveConstants",
   "DEFAULT_CHAT_FRAME",
   "DeleteCursorItem",
+  "DressUpItemTransmogInfoList",
   "EditModeManagerFrame",
   "EmbeddedItemTooltip",
   "EmbeddedItemTooltip_Hide",
@@ -120,6 +121,7 @@
   "INVSLOT_LAST_EQUIPPED",
   "ITEM_INVENTORY_LOCATION_PLAYER",
   "ITEM_QUALITY_COLORS",
+  "InspectFrame",
   "IsAltKeyDown",
   "IsBagOpen",
   "IsControlKeyDown",
@@ -238,6 +240,7 @@
   "UnitClassification",
   "UnitDefenseSkill",
   "UnitDetailedThreatSituation",
+  "UnitEffectiveLevel",
   "UnitExists",
   "UnitFactionGroup",
   "UnitGUID",
@@ -1832,6 +1835,12 @@
    ],
    "hash": "7c455554ac45"
   },
+  "C_SpecializationInfo.GetInspectSpecialization": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8c6a62d30c55"
+  },
   "C_Spell.GetSpellDescription": {
    "files": [
     "API documentation"
@@ -2017,6 +2026,12 @@
     "API documentation"
    ],
    "hash": "0dd1d656f0d3"
+  },
+  "C_TransmogCollection.GetInspectItemTransmogInfoList": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d9d331f3649e"
   },
   "C_UnitAuras.AddAuraSound": {
    "files": [
@@ -2841,6 +2856,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml"
    ],
    "hash": "c8befdfe46b0"
+  },
+  "DressUpItemTransmogInfoList": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua"
+   ],
+   "hash": "e3b710a1d6fc"
   },
   "DropdownLoadSystemTemplate": {
    "files": [
@@ -3790,6 +3811,12 @@
    ],
    "hash": "147df8142fbe"
   },
+  "INSPECTPAPERDOLLFRAME_SLOTS": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua"
+   ],
+   "hash": "b3ff4b07aa14"
+  },
   "INVSLOTS_EQUIPABLE_IN_COMBAT": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
@@ -3856,23 +3883,17 @@
    ],
    "hash": "21916bd887a6"
   },
-  "InspectFrameMixin:SetSelectedModeTabByID": {
+  "InspectFrame_Show": {
    "files": [
     "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua"
    ],
-   "hash": "cb63eb2a21bc"
+   "hash": "b3fbcf440f92"
   },
-  "InspectFrameModeSideTabTemplate": {
+  "InspectPaperDollFrameMixin:SetLevel": {
    "files": [
-    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+    "Interface/AddOns/Blizzard_InspectUI/Mainline/InspectPaperDollFrame.lua"
    ],
-   "hash": "091d4d371b5c"
-  },
-  "InspectPaperDollFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPaperDollFrame.xml"
-   ],
-   "hash": "91bed6e179b5"
+   "hash": "d86819d13cc7"
   },
   "InspectRecipeFrame": {
    "files": [
@@ -4729,6 +4750,12 @@
     "Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.lua"
    ],
    "hash": "af36cec8776f"
+  },
+  "PlayerSpellsFrameMixin:IsInspecting": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua"
+   ],
+   "hash": "d15d13e1d629"
   },
   "PlayerSpellsFrameMixin:OnLoad": {
    "files": [
@@ -5986,6 +6013,12 @@
    ],
    "hash": "cb9a1487c061"
   },
+  "UnitEffectiveLevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9979da001ab9"
+  },
   "UnitExists": {
    "files": [
     "API documentation"
@@ -6580,6 +6613,12 @@
     "API documentation"
    ],
    "hash": "3d6fb07205d0"
+  },
+  "event INSPECT_READY": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "44ab4361c603"
   },
   "event ITEM_LOCK_CHANGED": {
    "files": [

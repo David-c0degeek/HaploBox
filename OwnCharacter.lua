@@ -898,8 +898,6 @@ local function refreshStatistics(page) page.list:SetNodes(statisticNodes()) end
 -- ---------------------------------------------------------------- gear
 -- after the Camelot paper doll: its slot columns, the bottom row and the model between
 local SLOT, SLOT_GAP = 37, 4
-local LEFT_SLOTS = { "HeadSlot", "NeckSlot", "ShoulderSlot", "BackSlot", "ChestSlot", "ShirtSlot", "TabardSlot", "WristSlot" }
-local RIGHT_SLOTS = { "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot", "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot" }
 local BOTTOM_SLOTS = { "MainHandSlot", "SecondaryHandSlot", "RangedSlot", "AmmoSlot" }
 
 -- the game's model: a held item it can wear goes on (CharacterModelFrameMixin's TryAutoEquipCursorItem)
@@ -1841,25 +1839,12 @@ local function buildFlyout(page)
 	end
 end
 
+local GEAR_GRID = { width = GEAR_W, size = SLOT, gap = SLOT_GAP }
+local FLYOUT_SIDE = { left = "RIGHT", right = "LEFT", bottom = "UP" }   -- away from the model
+
 local function buildGear(page)
-	page.slots = {}
-	local function column(names, point, x, side)
-		for i, name in ipairs(names) do
-			local s = HB.Kit.ItemSlot(page, "player", name)
-			if s then
-				s:SetSize(SLOT, SLOT)
-				s:SetPoint(point, page, point, x, -(i - 1) * (SLOT + SLOT_GAP))
-				s.flyoutSide = side
-				page.slots[name] = s
-			end
-		end
-	end
-	column(LEFT_SLOTS, "TOPLEFT", 0, "RIGHT")
-	column(RIGHT_SLOTS, "TOPLEFT", GEAR_W - SLOT, "LEFT")
-	for _, name in ipairs(BOTTOM_SLOTS) do
-		local s = HB.Kit.ItemSlot(page, "player", name)
-		if s then s:SetSize(SLOT, SLOT) s.flyoutSide = "UP" page.slots[name] = s end
-	end
+	page.slots = HB.Kit.GearSlots(page, "player", BOTTOM_SLOTS, GEAR_GRID)
+	for _, s in pairs(page.slots) do s.flyoutSide = FLYOUT_SIDE[s.column] end
 	page.model = HB.Kit.Model(page, { onDrop = equipCursor })
 	page.model:SetPoint("TOPLEFT", SLOT + 10, 0)
 	page.model:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", GEAR_W - SLOT - 10, SLOT + 10)
@@ -1871,21 +1856,11 @@ end
 
 -- the bottom row centred under the model, without the slots the game leaves out
 local function layoutGear(page)
-	local shown = {}
 	for _, name in ipairs(BOTTOM_SLOTS) do
 		local s = page.slots[name]
-		if s then
-			local on = bottomShown(name)
-			s:SetShown(on)
-			if on then shown[#shown + 1] = s end
-		end
+		if s then s:SetShown(bottomShown(name)) end
 	end
-	local x = -(#shown * SLOT + (#shown - 1) * SLOT_GAP) / 2
-	for _, s in ipairs(shown) do
-		s:ClearAllPoints()
-		s:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", GEAR_W / 2 + x, 0)
-		x = x + SLOT + SLOT_GAP
-	end
+	HB.Kit.LayoutGearRow(page, page.slots, BOTTOM_SLOTS, GEAR_GRID)
 end
 
 -- ---------------------------------------------------------------- the window

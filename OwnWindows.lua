@@ -25,6 +25,15 @@
 --            binding (an override to the command itself, where that Shift key is unbound).
 --            HaploBox's own binding for it toggles ours (OW.Toggle). def.switched(win) runs when
 --            one of its switches changes while ours shows.
+--   "request": a window the game shows when the answer to a request it sent arrives (inspect:
+--            the game's opener def.request asks the server, its frame shows on def.event). A
+--            post-hook on the opener: while ours is on and Shift is not held,
+--            def.accept(true, ...) may take the request, and the game frame's def.event is
+--            unregistered so it never shows; otherwise (def.accept(false, ...) or not taken)
+--            the event is registered again, the game's frame answers as before and ours
+--            closes. On def.event, def.answer(...) true shows ours, painted by def.show(win).
+--            Switched off, def.cancel() drops a request taken and the game's event is back.
+--            No Game window button: the game's opener would run from addon code.
 -- A panel window may also take: def.switches, the game frame's method that changes its page
 -- while it is shown (hooked: the same redirect runs after it). A window may take:
 -- def.bindings = { command = tab },
@@ -42,7 +51,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owClock = false, owAddons = false, owGear = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false },
+	defaults = { owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -51,6 +60,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The add-on list opens as HaploBox's window from the game menu (out of combat; in combat the game's list opens). Shift, or its Game window button, opens the game's list, starting from the saved state." },
 			{ "owGear", "toggle", "Own window: character, gear",
 				help = "The character window's gear tab opens as HaploBox's window, from its key (C), in combat too: your gear slots (click, drag or drop to swap; Shift-click links) and your model (drop an item on it to wear it). Right-click does not use an item: use it from your action bars. Your stats beside them, from the game's own figures, your gear sets (pick, equip, save, edit, delete) or your titles to choose one. Hold Alt over a slot for the items that fit it. The game's character window (the character button, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
+			{ "owInspect", "toggle", "Own window: inspect",
+				help = "Inspecting someone (the unit menu's Inspect, or /inspect) opens HaploBox's window: their gear (tooltips and links), model, level, spec and class, and their look in the dressing room. Shift while choosing Inspect opens the game's window." },
 			{ "owReputation", "toggle", "Own window: character, reputation",
 				help = "The character window's reputation tab opens as HaploBox's window, from its key (U), in combat too. The game's character window (the character button, C while the gear tab is off, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 			{ "owCurrency", "toggle", "Own window: character, currency",
@@ -151,11 +162,36 @@ local function takeOver(def, self)
 	w:Show()
 end
 
+-- the game sent a request (its opener has run): ours takes it, or the game's frame answers it
+-- as before and ours closes
+-- blizzard: own-windows
+local function onRequest(def, ...)
+	local game = _G[def.frame]
+	if def.accept(on(def) and not IsShiftKeyDown(), ...) then
+		game:UnregisterEvent(def.event)
+	else
+		game:RegisterEvent(def.event)
+		giveWay(def)
+	end
+end
+
+local function onAnswer(def, ...)
+	if not (on(def) and def.answer(...)) then return end
+	local w = window(def)
+	def.show(w)
+	w:Show()
+end
+
 -- blizzard: own-windows
 local function hookGame(def)
 	local f = _G[def.frame]
 	if hooked[def.id] or not f then return end
 	hooked[def.id] = true
+	if def.kind == "request" then
+		hooksecurefunc(def.request, function(...) onRequest(def, ...) end)
+		M:RegisterEvent(def.event, function(...) onAnswer(def, ...) end)
+		return
+	end
 	if def.kind == "keys" then
 		f:HookScript("OnShow", function()
 			if on(def) then giveWay(def) end
@@ -326,6 +362,11 @@ function M:OnEnable()
 			if def.switchedBy[key] then
 				if on(def) then start(def) prepare(def) end
 				if on(def) and def.loaded() then hookGame(def) end
+				-- blizzard: own-windows
+				if def.kind == "request" and hooked[def.id] and not on(def) then
+					def.cancel()
+					_G[def.frame]:RegisterEvent(def.event)
+				end
 				local w = wins[def.id]
 				-- the shown page switched back to the game's: ours closes, the next opening picks
 				if w and (not on(def) or (def.tabOf and not tabOn(def, def.tabOf(w)))) then w:Hide() end

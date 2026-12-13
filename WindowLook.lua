@@ -250,9 +250,6 @@ local CHARACTER = {
 		close = "AchievementFrameCloseButton", tabs = { "Tab1", "Tab2", "Tab3" }, buttons = { "HeaderDetails.Back" },
 		dropdowns = { "HeaderDetails.Filters.FilterDropdown" }, searchboxes = { "HeaderDetails.Filters.SearchBox" },
 		scrollbars = { "Categories.ScrollBar", "AchievementFrameAchievements.ScrollBar", "AchievementFrameStats.ScrollBar" } },
-	-- inspecting someone: its side tabs and View button; the item slots, model and pages stay
-	InspectFrame = panel({ sidetabs = { "ModeTabs.CharacterTab", "ModeTabs.PvPTab", "ModeTabs.GuildTab" },
-		buttons = { "InspectPaperDollFrame.ViewButton" } }),
 	-- gem sockets: its Apply button and scroll bar; the parchment and sockets stay
 	ItemSocketingFrame = panel({ buttons = { "SocketingContainer.ApplySocketsButton" },
 		scrollbars = { "ItemSocketingScrollFrame.ScrollBar" } }),
@@ -403,7 +400,6 @@ local GROUPS = {
 	} },
 	character = { setting = "windowLookCharacter", windows = {
 		CharacterFrame = { spec = CHARACTER.CharacterFrame },
-		InspectFrame = { spec = CHARACTER.InspectFrame, addon = "Blizzard_InspectUI" },
 		ItemSocketingFrame = { spec = CHARACTER.ItemSocketingFrame, addon = "Blizzard_ItemSocketingUI" },
 		ItemUpgradeFrame = { spec = CHARACTER.ItemUpgradeFrame, addon = "Blizzard_ItemUpgradeUI" },
 		AchievementFrame = { spec = CHARACTER.AchievementFrame, addon = "Blizzard_AchievementUI" },
@@ -446,8 +442,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The dressing room, the game menu, the macro window, the calendar with its event dialogs, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
 				help = "The class trainer, the profession window, customer orders and a recipe linked by another player." },
-			{ "windowLookCharacter", "toggle", "Window look: character, inspect and item windows",
-				help = "The character window, inspecting another player, gem socketing, item upgrades and achievements (the banner above the achievement window keeps the game's look)." },
+			{ "windowLookCharacter", "toggle", "Window look: character and item windows",
+				help = "The character window, gem socketing, item upgrades and achievements (the banner above the achievement window keeps the game's look)." },
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
 				help = "The spellbook and talents window: its tabs, the talents' search box and buttons (it is protected, so it changes only out of combat). The talent trees keep the game's art; its spellbook page keeps the game's look (HaploBox's own spellbook replaces it)." },
 			{ "windowLookCollections", "toggle", "Window look: collections",

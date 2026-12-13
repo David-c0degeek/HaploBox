@@ -83,11 +83,19 @@ local function onEvent(b, event, a, c)
 	end
 end
 
+-- the unit the slot shows: read-only for another unit, or when asked for at creation
+local function setUnit(b, unit, quiet)
+	b.unit = unit
+	b.isPlayer = UnitIsUnit(unit, "player")
+	b.readOnly = b.askedReadOnly or not b.isPlayer
+	if not quiet and b:IsVisible() then paint(b) end
+end
+
 -- An equipment slot of a unit ("HeadSlot", "MainHandSlot", ... as the game names them),
 -- or nil for a slot the game does not know. opts.readOnly: tooltip and links only (another
 -- unit is always read-only). slot:Refresh() repaints it; it repaints itself on show.
 -- slot:SetIgnored(on) marks it as left out of a gear set being saved (the game's mark).
--- slot:EmptyArt() is its art while empty. slot.tooltipAnchor = fn(slot) returning
+-- slot:SetUnit(unit) shows another unit (opts.readOnly still holds). slot:EmptyArt() is its art while empty. slot.tooltipAnchor = fn(slot) returning
 -- GameTooltip:SetOwner's arguments places its tooltip elsewhere.
 -- blizzard: item-slot-kit
 function K.ItemSlot(parent, unit, slotName, opts)
@@ -95,9 +103,10 @@ function K.ItemSlot(parent, unit, slotName, opts)
 	if not id then return nil end
 	local b = CreateFrame("ItemButton", nil, parent)
 	b:SetID(id)
-	b.unit, b.slotName, b.emptyTexture, b.checkRelic = unit, slotName, emptyTexture, checkRelic
-	b.isPlayer = UnitIsUnit(unit, "player")
-	b.readOnly = opts and opts.readOnly or not b.isPlayer
+	b.slotName, b.emptyTexture, b.checkRelic = slotName, emptyTexture, checkRelic
+	b.askedReadOnly = opts and opts.readOnly or false
+	b.SetUnit = setUnit
+	setUnit(b, unit, true)
 	b.Cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
 	b.Cooldown:SetAllPoints()
 	b.ignoreTexture = b:CreateTexture(nil, "OVERLAY")
@@ -130,4 +139,48 @@ function K.ItemSlot(parent, unit, slotName, opts)
 	b.Refresh = paint
 	if b:IsVisible() then paint(b) end   -- under a shown parent no OnShow comes
 	return b
+end
+
+-- the paper doll's columns in the game's order (Camelot PaperDollFrame.xml)
+local GEAR_LEFT = { "HeadSlot", "NeckSlot", "ShoulderSlot", "BackSlot", "ChestSlot", "ShirtSlot", "TabardSlot", "WristSlot" }
+local GEAR_RIGHT = { "HandsSlot", "WaistSlot", "LegsSlot", "FeetSlot", "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot" }
+
+-- A unit's gear slots in the paper doll's columns on parent: the left column at x 0, the right
+-- one at o.width - o.size, top down, o.gap apart; the bottom names made too, placed by
+-- K.LayoutGearRow. o = { width, size, gap, readOnly }. Each slot's column is slot.column
+-- ("left", "right", "bottom"). Returns the slots by name.
+function K.GearSlots(parent, unit, bottom, o)
+	local slots = {}
+	local function make(name, column)
+		local s = K.ItemSlot(parent, unit, name, { readOnly = o.readOnly })
+		if s then
+			s:SetSize(o.size, o.size)
+			s.column = column
+			slots[name] = s
+		end
+		return s
+	end
+	for column, names in pairs({ left = GEAR_LEFT, right = GEAR_RIGHT }) do
+		for i, name in ipairs(names) do
+			local s = make(name, column)
+			if s then s:SetPoint("TOPLEFT", parent, "TOPLEFT", column == "left" and 0 or o.width - o.size, -(i - 1) * (o.size + o.gap)) end
+		end
+	end
+	for _, name in ipairs(bottom) do make(name, "bottom") end
+	return slots
+end
+
+-- The bottom row centred under the columns: the named slots that are shown, in order.
+function K.LayoutGearRow(parent, slots, bottom, o)
+	local shown = {}
+	for _, name in ipairs(bottom) do
+		local s = slots[name]
+		if s and s:IsShown() then shown[#shown + 1] = s end
+	end
+	local x = -(#shown * o.size + (#shown - 1) * o.gap) / 2
+	for _, s in ipairs(shown) do
+		s:ClearAllPoints()
+		s:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", o.width / 2 + x, 0)
+		x = x + o.size + o.gap
+	end
 end

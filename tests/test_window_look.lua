@@ -442,41 +442,38 @@ local function sideTab(selected)
 	return t
 end
 
-test("the inspect and item windows group: off by default, each window on its addon's load", function()
+test("the item windows group: off by default, each window on its addon's load", function()
 	on()
 	eq(HB.db.windowLookCharacter, false, "off by default")
-	local inspect, sockets, upgrade = panel("InspectFrame"), panel("ItemSocketingFrame"), panel("ItemUpgradeFrame")
-	inspect.ModeTabs = CreateFrame("Frame")
-	inspect.ModeTabs.CharacterTab = sideTab(true)
+	local sockets, upgrade = panel("ItemSocketingFrame"), panel("ItemUpgradeFrame")
 	sockets.SocketingContainer = CreateFrame("Frame")
 	sockets.SocketingContainer.ApplySocketsButton = panelButton()
 	upgrade.ItemInfo = CreateFrame("Frame")
 	upgrade.ItemInfo.Dropdown = plain(CreateFrame("Button"))
 	upgrade.ItemInfo.Dropdown.Background = region()
-	W.addonsLoaded = { Blizzard_InspectUI = true, Blizzard_ItemSocketingUI = true, Blizzard_ItemUpgradeUI = true }
-	fire("ADDON_LOADED", "Blizzard_InspectUI")
-	eq(inspect.Bg.alpha, 1, "group off: the game's look")
+	W.addonsLoaded = { Blizzard_ItemSocketingUI = true, Blizzard_ItemUpgradeUI = true }
+	fire("ADDON_LOADED", "Blizzard_ItemSocketingUI")
+	eq(sockets.Bg.alpha, 1, "group off: the game's look")
 	HB.SetOption("windowLookCharacter", true)
-	eq(inspect.Bg.alpha + sockets.Bg.alpha + upgrade.Bg.alpha, 0, "on: all three skinned")
-	eq(inspect.ModeTabs.CharacterTab.Background.alpha, 0, "inspect's side tabs")
+	eq(sockets.Bg.alpha + upgrade.Bg.alpha, 0, "on: both skinned")
 	eq(sockets.SocketingContainer.ApplySocketsButton.Middle.alpha, 0, "the socketing Apply button")
 	eq(upgrade.ItemInfo.Dropdown.Background.alpha, 0, "the upgrade level drop-down")
 	HB.SetOption("windowLookCharacter", false)
-	eq(inspect.Bg.alpha + inspect.ModeTabs.CharacterTab.Background.alpha, 2, "off: back at once")
-	InspectFrame, ItemSocketingFrame, ItemUpgradeFrame, W.addonsLoaded = nil, nil, nil, nil
+	eq(sockets.Bg.alpha + upgrade.Bg.alpha, 2, "off: back at once")
+	ItemSocketingFrame, ItemUpgradeFrame, W.addonsLoaded = nil, nil, nil
 end)
 
-test("inspecting in combat: the inspect window is skinned when combat ends", function()
+test("a window loaded in combat is skinned when combat ends", function()
 	on({ windowLookCharacter = true })
-	local inspect = panel("InspectFrame")
-	W.addonsLoaded = { Blizzard_InspectUI = true }
+	local sockets = panel("ItemSocketingFrame")
+	W.addonsLoaded = { Blizzard_ItemSocketingUI = true }
 	W.combat = true
-	fire("ADDON_LOADED", "Blizzard_InspectUI")
-	eq(inspect.Bg.alpha, 1, "untouched in combat")
+	fire("ADDON_LOADED", "Blizzard_ItemSocketingUI")
+	eq(sockets.Bg.alpha, 1, "untouched in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	eq(inspect.Bg.alpha, 0, "skinned once combat ends")
-	InspectFrame, W.addonsLoaded = nil, nil
+	eq(sockets.Bg.alpha, 0, "skinned once combat ends")
+	ItemSocketingFrame, W.addonsLoaded = nil, nil
 end)
 
 test("the profession window joins the trainers group: side tabs keep their state, the recipe page's controls skinned", function()

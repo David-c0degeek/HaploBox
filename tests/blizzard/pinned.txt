@@ -3863,6 +3863,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetSkillLineInfo",Returns={1={Name="skillLineAttributes",Nilable=true,Type="SkillLineAttributes"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SkillInfo.SetSelectedSkill ===
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="SetSelectedSkill",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpecializationInfo.GetInspectSpecialization ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="GetInspectSpecialization",Returns={1={Name="specializationID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === C_Spell.GetSpellDescription ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nil if spell is not found"},MayReturnNothing=true,Name="GetSpellDescription",Returns={1={Documentation={1="May be empty if spell's data isn't loaded yet; Listen for SPELL_TEXT_UPDATE event, or use SpellMixin to load asynchronously"},Name="description",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellLink ===
@@ -3925,6 +3927,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="treeID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetConfigIDByTreeID",Returns={1={Name="configID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.GetNodeInfo ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="nodeID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetNodeInfo",Returns={1={Name="nodeInfo",Nilable=false,Type="TraitNodeInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_TransmogCollection.GetInspectItemTransmogInfoList ===
+{MayReturnNothing=true,Name="GetInspectItemTransmogInfoList",Returns={1={InnerType="ItemTransmogInfo",Name="list",Nilable=false,Type="table"}},Type="Function"}
 === C_UnitAuras.AddAuraSound ===
 {Arguments={1={Name="trigger",Nilable=false,Type="UnitAuraSoundTrigger"},2={Name="sound",Nilable=false,Type="UnitAuraSoundInfo"}},Documentation={1="Registers a sound for an aura event. The sound is stopped after five seconds of playback. The throttleSeconds value must be between 0 and 5 seconds, inclusive."},HasRestrictions=true,Name="AddAuraSound",Returns={1={Name="auraSoundID",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_UnitAuras.GetAuraDataByIndex ===
@@ -8453,6 +8457,27 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 				</ns0:Scripts>
 			</ns0:Button>
 
+=== DressUpItemTransmogInfoList ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua
+function DressUpItemTransmogInfoList(itemTransmogInfoList, showCustomSetDetails, forcePlayerRefresh)
+	local frame = GetFrameAndSetBackground();
+	local itemModifiedAppearanceIDs, fromLink = nil, nil;
+	DressUpFrame_Show(frame, itemModifiedAppearanceIDs, forcePlayerRefresh, fromLink);
+
+	local playerActor = frame.ModelScene:GetPlayerActor();
+	if not playerActor or not itemTransmogInfoList then
+		return false;
+	end
+
+	for slotID, itemTransmogInfo in ipairs(itemTransmogInfoList) do
+		local ignoreChildItems = slotID ~= INVSLOT_MAINHAND;
+		playerActor:SetItemTransmogInfo(itemTransmogInfo, slotID, ignoreChildItems);
+	end
+
+	if showCustomSetDetails then
+		frame:ForceCustomSetDetailsOn();
+	end
+end
 === DropdownLoadSystemTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/LoadSystem/LoadSystemTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DropdownLoadSystemTemplate" mixin="DropdownLoadSystemMixin" virtual="true">
@@ -12864,6 +12889,29 @@ end
 			<ns0:OnUpdate method="OnUpdate" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== INSPECTPAPERDOLLFRAME_SLOTS ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua
+INSPECTPAPERDOLLFRAME_SLOTS = {
+	"InspectHeadSlot",
+	"InspectNeckSlot",
+	"InspectShoulderSlot",
+	"InspectBackSlot",
+	"InspectChestSlot",
+	"InspectShirtSlot",
+	"InspectTabardSlot",
+	"InspectWristSlot",
+	"InspectHandsSlot",
+	"InspectWaistSlot",
+	"InspectLegsSlot",
+	"InspectFeetSlot",
+	"InspectFinger0Slot",
+	"InspectFinger1Slot",
+	"InspectTrinket0Slot",
+	"InspectTrinket1Slot",
+	"InspectMainHandSlot",
+	"InspectSecondaryHandSlot",
+	"InspectRangedSlot",
+}
 === INVSLOTS_EQUIPABLE_IN_COMBAT ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 INVSLOTS_EQUIPABLE_IN_COMBAT = {
@@ -13049,307 +13097,53 @@ ITEM_QUALITY_COLORS = { }
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
-=== InspectFrameMixin:SetSelectedModeTabByID ===
+=== InspectFrame_Show ===
 -- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua
-function InspectFrameMixin:SetSelectedModeTabByID(tabID)
-	for _, tab in ipairs(self.ModeTabs.Tabs) do
-		local isSelected = tab:GetID() == tabID;
-		tab:SetChecked(isSelected);
-		if isSelected then
-			self.selectedTab = tab:GetID();
-		end
-	end
-
-	if InputUtil.IsGamepadUIEnabled() then
-		local paperDollTabIndex = 1;
-		if self.selectedTab == paperDollTabIndex then
-			SmartNavigation:SuspendCursor(false);
-			if not SmartNavigation:GetCurrentButton() then
-				SmartNavigation:SelectFirstButton();
-			end
-		else
-			SmartNavigation:SuspendCursor(true);
-			SmartNavigation:ClearLastTarget(self);
-			SmartNavigation:SelectButton(nil);
-		end
+function InspectFrame_Show(unit)
+	HideUIPanel(InspectFrame);
+	if CanInspect(unit, true) then
+		NotifyInspect(unit);
+		InspectFrame.unit = unit;
+		InspectSwitchTabs(INSPECT_MODE_TAB_INDEX_CHARACTER);
+	else
+		InspectFrame.unit = nil;
 	end
 end
-=== InspectFrameModeSideTabTemplate ===
--- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectFrameModeSideTabTemplate" inherits="LargeSideTabButtonTemplate" mixin="InspectTabButtonMixin" virtual="true">
-		<ns0:KeyValues>
-			<ns0:KeyValue key="fillToInterior" value="true" type="boolean" />
-		</ns0:KeyValues>
-		<ns0:Scripts>
-			<ns0:OnLoad method="OnLoad" />
-		</ns0:Scripts>
-	</ns0:Frame>
+=== InspectPaperDollFrameMixin:SetLevel ===
+-- Interface/AddOns/Blizzard_InspectUI/Mainline/InspectPaperDollFrame.lua
+function InspectPaperDollFrameMixin:SetLevel()
+	if (not InspectFrame.unit) then
+		return;
+	end
 
+	local unit, level, effectiveLevel, sex = InspectFrame.unit, UnitLevel(InspectFrame.unit), UnitEffectiveLevel(InspectFrame.unit), UnitSex(InspectFrame.unit);
+	local specID = C_SpecializationInfo.GetInspectSpecialization(InspectFrame.unit);
 
-=== InspectPaperDollFrame ===
--- Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPaperDollFrame.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectPaperDollFrame" setAllPoints="true" useParentLevel="true" parent="InspectFrame" id="1" mixin="InspectPaperDollFrameMixin">
-		<ns0:Frames>
-			<ns0:Frame parentKey="LevelTextWrapper" inherits="ResizeLayoutFrame" mixin="LevelTextMixin">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOP" x="0" y="-40" />
-				</ns0:Anchors>
-				<ns0:Layers>
-					<ns0:Layer level="OVERLAY">
-						<ns0:FontString name="InspectLevelText" inherits="GameFontNormalMed2Outline" wordwrap="false">
-							<ns0:Size x="220" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOP" x="0" y="0" />
-							</ns0:Anchors>
-						</ns0:FontString>
-					</ns0:Layer>
-				</ns0:Layers>
-				<ns0:Scripts>
-					<ns0:OnEnter method="OnEnter" />
-					<ns0:OnLeave method="OnLeave" />
-				</ns0:Scripts>
-			</ns0:Frame>
-			<ns0:Button parentKey="ViewButton" inherits="UIPanelButtonTemplate" text="VIEW_IN_DRESSUP_FRAME" hidden="true">
-				<ns0:Size x="0" y="22" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOP" x="0" y="-39" />
-				</ns0:Anchors>
-				<ns0:Scripts>
-					<ns0:OnLoad function="InspectPaperDollViewButton_OnLoad" />
-					<ns0:OnClick function="InspectPaperDollViewButton_OnClick" />
-				</ns0:Scripts>
-			</ns0:Button>
-			<ns0:PlayerModel name="InspectModelFrame" inherits="ModelWithControlsTemplate">
-				<ns0:Size x="231" y="320" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" x="52" y="-66" />
-				</ns0:Anchors>
-				<ns0:Layers>
-					<ns0:Layer level="BACKGROUND">
-						<ns0:Texture name="InspectModelFrameBackgroundTopLeft" parentKey="BackgroundTopLeft">
-							<ns0:Size x="212" y="245" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0.171875" right="1" top="0.0392156862745098" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBackgroundTopRight" parentKey="BackgroundTopRight">
-							<ns0:Size x="19" y="245" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" relativePoint="TOPRIGHT" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0" right="0.296875" top="0.0392156862745098" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBackgroundBotLeft" parentKey="BackgroundBotLeft">
-							<ns0:Size x="212" y="128" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" relativePoint="BOTTOMLEFT" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0.171875" right="1" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBackgroundBotRight" parentKey="BackgroundBotRight">
-							<ns0:Size x="19" y="128" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" relativePoint="BOTTOMRIGHT" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0" right="0.296875" top="0" bottom="1" />
-						</ns0:Texture>
-					</ns0:Layer>
-					<ns0:Layer level="BORDER">
-						<ns0:Texture name="InspectModelFrameBackgroundOverlay" parentKey="BackgroundOverlay">
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" />
-								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectModelFrameBackgroundBotRight" x="0" y="52" />
-							</ns0:Anchors>
-							<ns0:Color r="0" g="0" b="0" />
-						</ns0:Texture>
-					</ns0:Layer>
-					<ns0:Layer level="OVERLAY">
-						<ns0:Texture name="InspectModelFrameBorderTopLeft" inherits="Char-Corner-UpperLeft">
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeTo="InspectFrameInset" x="46" y="-4" />
-							</ns0:Anchors>
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBorderTopRight" inherits="Char-Corner-UpperRight">
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPRIGHT" relativeTo="InspectFrameInset" x="-47" y="-4" />
-							</ns0:Anchors>
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBorderBottomLeft" inherits="Char-Corner-LowerLeft">
-							<ns0:Anchors>
-								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectFrameInset" x="46" y="31" />
-							</ns0:Anchors>
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBorderBottomRight" inherits="Char-Corner-LowerRight">
-							<ns0:Anchors>
-								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectFrameInset" x="-47" y="31" />
-							</ns0:Anchors>
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBorderLeft" inherits="Char-Inner-Left">
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBorderTopLeft" relativePoint="BOTTOMLEFT" x="-1" />
-								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectModelFrameBorderBottomLeft" relativePoint="TOPLEFT" x="-1" />
-							</ns0:Anchors>
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBorderRight" inherits="Char-Inner-Right">
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPRIGHT" relativeTo="InspectModelFrameBorderTopRight" relativePoint="BOTTOMRIGHT" x="1" />
-								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectModelFrameBorderBottomRight" relativePoint="TOPRIGHT" x="1" />
-							</ns0:Anchors>
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBorderTop" inherits="Char-Inner-Top">
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBorderTopLeft" relativePoint="TOPRIGHT" y="1" />
-								<ns0:Anchor point="TOPRIGHT" relativeTo="InspectModelFrameBorderTopRight" relativePoint="TOPLEFT" y="1" />
-							</ns0:Anchors>
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBorderBottom" inherits="Char-Inner-Bottom">
-							<ns0:Anchors>
-								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectModelFrameBorderBottomLeft" relativePoint="BOTTOMRIGHT" y="-1" />
-								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectModelFrameBorderBottomRight" relativePoint="BOTTOMLEFT" y="-1" />
-							</ns0:Anchors>
-						</ns0:Texture>
-						<ns0:Texture name="InspectModelFrameBorderBottom2" inherits="Char-Inner-Bottom">
-							<ns0:Anchors>
-								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectFrameInset" y="27" />
-								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectFrameInset" y="27" />
-							</ns0:Anchors>
-						</ns0:Texture>
-					</ns0:Layer>
-				</ns0:Layers>
-				<ns0:Scripts>
-					<ns0:OnLoad>
-						Model_OnLoad(self, MODELFRAME_MAX_PLAYER_ZOOM);
-					</ns0:OnLoad>
-				</ns0:Scripts>
-			</ns0:PlayerModel>
-			<ns0:Frame name="InspectPaperDollItemsFrame" setAllPoints="true">
-				<ns0:Frames>
-					<ns0:ItemButton name="InspectHeadSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFrameInset" x="4" y="-2" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectNeckSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectHeadSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectShoulderSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectNeckSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectBackSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectShoulderSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectChestSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectBackSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectShirtSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectChestSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectTabardSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectShirtSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectWristSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectTabardSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectHandsSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPRIGHT" relativeTo="InspectFrameInset" x="-4" y="-2" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectWaistSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectHandsSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectLegsSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectWaistSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectFeetSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectLegsSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectFinger0Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFeetSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectFinger1Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFinger0Slot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectTrinket0Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFinger1Slot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectTrinket1Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectTrinket0Slot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectMainHandSlot" inherits="InspectPaperDollItemSlotButtonBottomTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="BOTTOMLEFT" x="108" y="16" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectSecondaryHandSlot" inherits="InspectPaperDollItemSlotButtonBottomTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectMainHandSlot" relativePoint="TOPRIGHT" x="5" y="0" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-					<ns0:ItemButton name="InspectRangedSlot" inherits="InspectPaperDollItemSlotButtonBottomTemplate">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeTo="InspectSecondaryHandSlot" relativePoint="TOPRIGHT" x="5" y="0" />
-						</ns0:Anchors>
-					</ns0:ItemButton>
-				</ns0:Frames>
-			</ns0:Frame>
-		</ns0:Frames>
-		<ns0:Layers>
-			<ns0:Layer level="OVERLAY">
-				<ns0:FontString name="InspectTitleText" inherits="GameFontNormalSmall" hidden="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOP" relativeTo="InspectLevelText" relativePoint="BOTTOM" x="0" y="-1" />
-					</ns0:Anchors>
-				</ns0:FontString>
-				<ns0:FontString name="InspectGuildText" inherits="GameFontNormalSmall" hidden="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOP" relativeTo="InspectTitleText" relativePoint="BOTTOM" x="0" y="-1" />
-					</ns0:Anchors>
-				</ns0:FontString>
-				<ns0:Texture name="InspectFaction" file="Interface\Timer\Panda-Logo" hidden="true">
-					<ns0:Size x="256" y="256" />
-					<ns0:Anchors>
-						<ns0:Anchor point="CENTER" x="0" y="-10" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0" right="1" top="0" bottom="1" />
-				</ns0:Texture>
-			</ns0:Layer>
-		</ns0:Layers>
-		<ns0:Scripts>
-			<ns0:OnLoad method="OnLoad" />
-			<ns0:OnEvent method="OnEvent" />
-			<ns0:OnShow method="OnShow" />
-		</ns0:Scripts>
-	</ns0:Frame>
+	local classDisplayName, class = UnitClass(InspectFrame.unit);
+	if (not class) then
+		InspectLevelText:SetText("");
+		return;
+	end
+
+	local classColorString = RAID_CLASS_COLORS[class].colorStr;
+	local specName, _;
+
+	if (specID) then
+		_, specName = GetSpecializationInfoByID(specID, sex);
+	end
+
+	if ( level == -1 or effectiveLevel == -1 ) then
+		level = "??";
+	elseif ( effectiveLevel ~= level ) then
+		level = EFFECTIVE_LEVEL_FORMAT:format(effectiveLevel, level);
+	end
+
+	if (specName and specName ~= "" and specName ~= classDisplayName) then
+		InspectLevelText:SetFormattedText(PLAYER_LEVEL, level, classColorString, specName, classDisplayName);
+	else
+		InspectLevelText:SetFormattedText(PLAYER_LEVEL_NO_SPEC, level, classColorString, classDisplayName);
+	end
+end
 === InspectRecipeFrame ===
 -- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsInspectRecipe.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectRecipeFrame" mixin="InspectRecipeMixin" inherits="PortraitFrameTemplateNoCloseButton" parent="UIParent" toplevel="true" hidden="true" enableMouse="true">
@@ -23245,6 +23039,11 @@ function PlayerSpellsFrameMixin:SetTab(tabID)
 	end
 
 	return BaseSetTab(self, tabID);
+end
+=== PlayerSpellsFrameMixin:IsInspecting ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua
+function PlayerSpellsFrameMixin:IsInspecting()
+	return (self.inspectUnit ~= nil) or (self.inspectString ~= nil);
 end
 === PlayerSpellsFrameMixin:OnLoad ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua
@@ -33177,6 +32976,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitDefenseSkill",Returns={1={Name="base",Nilable=false,Type="number"},2={Name="modifier",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitStatsRestricted=true,Type="Function"}
 === UnitDetailedThreatSituation ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="mobGUID",Nilable=false,Type="UnitToken"}},MayReturnNothing=true,Name="UnitDetailedThreatSituation",Returns={1={Name="isTanking",Nilable=false,Type="bool"},2={Name="status",Nilable=false,Type="number"},3={Name="scaledPercentage",Nilable=false,Type="number"},4={Name="rawPercentage",Nilable=false,Type="number"},5={Name="rawThreat",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitThreatValuesRestricted=true,Type="Function"}
+=== UnitEffectiveLevel ===
+{Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="UnitEffectiveLevel",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitExists ===
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="UnitExists",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitFactionGroup ===
@@ -34208,6 +34009,8 @@ end
 {LiteralName="GOSSIP_SHOW",Name="GossipShow",Payload={1={Name="uiTextureKit",Nilable=true,Type="textureKit"}},SynchronousEvent=true,Type="Event"}
 === event GROUP_ROSTER_UPDATE ===
 {LiteralName="GROUP_ROSTER_UPDATE",Name="GroupRosterUpdate",Type="Event",UniqueEvent=true}
+=== event INSPECT_READY ===
+{LiteralName="INSPECT_READY",Name="InspectReady",Payload={1={Name="inspecteeGUID",Nilable=false,Type="WOWGUID"}},SynchronousEvent=true,Type="Event"}
 === event ITEM_LOCK_CHANGED ===
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event KNOWN_TITLES_UPDATE ===
