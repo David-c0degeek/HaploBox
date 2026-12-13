@@ -222,7 +222,9 @@ function fillMenu(m)
 		r.label:SetPoint("LEFT", left, 0)
 		r.label:SetPoint("RIGHT", it.submenu and -18 or -6, 0)
 		r.label:SetText(it.divider and "" or it.title or it.text or "")
-		if it.title or it.current then r.label:SetTextColor(S.Color("accent")) else r.label:SetTextColor(S.Color("text")) end
+		if it.title or it.current then r.label:SetTextColor(S.Color("accent"))
+		elseif it.disabled then r.label:SetTextColor(S.Color("textDim"))
+		else r.label:SetTextColor(S.Color("text")) end
 		r.box:SetShown(it.checked ~= nil)
 		if it.checked then
 			r.box.tick:SetColorTexture(S.Color("accent"))
@@ -231,7 +233,7 @@ function fillMenu(m)
 		r.arrow:SetText(it.submenu and (m == menu and menu.leftward and "<" or ">") or "")
 		r.line:SetShown(it.divider == true)
 		if it.divider then r.line:SetColorTexture(S.Color("unknown")) end
-		r:SetEnabled(not (it.title or it.divider))
+		r:SetEnabled(not (it.title or it.divider or it.disabled))
 		hot(r, false)
 		r:Show()
 		w = math.max(w, left + (r.label:GetStringWidth() or 0) + (it.submenu and 18 or 6) + 2)
@@ -245,7 +247,7 @@ end
 -- { title = text } | { divider = true } | { text, checked = fn, toggle = fn } (a tick box;
 -- the menu stays open) | { text, submenu = items } (opens beside the row on hover) |
 -- { text, value, current, pick = fn(value) } (closes the menu, then picks; accent when
--- current). opts: width (the least), point, relativePoint, x, y (default: under the owner,
+-- current); any of these with disabled = true is greyed and not clickable. opts: width (the least), point, relativePoint, x, y (default: under the owner,
 -- left edges together); a menu anchored by a RIGHT point opens its submenu to the left.
 -- It closes with its owner, on Esc, on a click outside it and its submenu, and on
 -- UI.CloseMenus().

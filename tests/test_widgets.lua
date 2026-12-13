@@ -38,6 +38,18 @@ test("a dropdown lists the choices, saves the pick and closes", function()
 	eq(HB.UI.OpenMenu(), nil, "a second click on the box closes it")
 end)
 
+test("a disabled menu entry is greyed and cannot be picked", function()
+	login({}, standardTeam("Haplo"))
+	local owner = CreateFrame("Button", nil, UIParent)
+	local picked
+	HB.UI.ShowMenu(owner, { { text = "On", pick = function() picked = "on" end }, { text = "Off", disabled = true, pick = function() picked = "off" end } })
+	local rows = HB.UI.OpenMenu().rows
+	eq(rows[1]:IsEnabled(), true, "the plain entry")
+	eq(rows[2]:IsEnabled(), false, "the disabled entry")
+	eq(picked, nil, "nothing picked")
+	HB.UI.CloseMenus()
+end)
+
 test("an open dropdown list never outlives its page or the window", function()
 	login({}, standardTeam("Haplo"))
 	HB.OpenOptions("teamframe")

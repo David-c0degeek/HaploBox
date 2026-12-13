@@ -150,6 +150,7 @@
   "MinimapCluster",
   "Mixin",
   "ModelSceneUtil",
+  "MountJournal",
   "NUM_BAG_SLOTS",
   "NUM_CONTAINER_FRAMES",
   "NameUtil",
@@ -1552,11 +1553,23 @@
    ],
    "hash": "ade3d35b4c51"
   },
+  "C_MountJournal.GetCollectedFilterSetting": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "344182f36784"
+  },
   "C_MountJournal.GetDisplayedMountInfo": {
    "files": [
     "API documentation"
    ],
    "hash": "0b6350e431d1"
+  },
+  "C_MountJournal.GetIsFavorite": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "80025676f3e2"
   },
   "C_MountJournal.GetMountAllCreatureDisplayInfoByID": {
    "files": [
@@ -1606,6 +1619,36 @@
    ],
    "hash": "20cd817417bd"
   },
+  "C_MountJournal.IsSourceChecked": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "78f44b875227"
+  },
+  "C_MountJournal.IsTypeChecked": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ac7c536c0e8f"
+  },
+  "C_MountJournal.IsUsingDefaultFilters": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e848faeb2e5e"
+  },
+  "C_MountJournal.IsValidSourceFilter": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4f08e128a65e"
+  },
+  "C_MountJournal.IsValidTypeFilter": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "445dac23bd47"
+  },
   "C_MountJournal.NeedsFanfare": {
    "files": [
     "API documentation"
@@ -1617,6 +1660,48 @@
     "API documentation"
    ],
    "hash": "2af7047a753c"
+  },
+  "C_MountJournal.SetAllSourceFilters": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1d90108f56e0"
+  },
+  "C_MountJournal.SetCollectedFilterSetting": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ef98619a7e22"
+  },
+  "C_MountJournal.SetDefaultFilters": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "36c5733d921f"
+  },
+  "C_MountJournal.SetIsFavorite": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "48e29a22b498"
+  },
+  "C_MountJournal.SetSearch": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "98d515660792"
+  },
+  "C_MountJournal.SetSourceFilter": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b5da6da155cf"
+  },
+  "C_MountJournal.SetTypeFilter": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1d5cf59db839"
   },
   "C_MountJournal.SummonByID": {
    "files": [
@@ -3174,6 +3259,12 @@
    ],
    "hash": "108754428038"
   },
+  "Enum.MountType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e1119dba135a"
+  },
   "Enum.PowerType": {
    "files": [
     "API documentation"
@@ -4622,6 +4713,12 @@
    ],
    "hash": "00f8f061be7b"
   },
+  "MountJournal_InitFilterButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "d8a1f018f92d"
+  },
   "MountJournal_InitMountButton": {
    "files": [
     "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
@@ -4639,6 +4736,18 @@
     "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
    ],
    "hash": "517590fc0852"
+  },
+  "MountJournal_OnSearchTextChanged": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "a21c9ae4d01e"
+  },
+  "MountJournal_OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "bae4686bfef2"
   },
   "MountJournal_UpdateMountDisplay": {
    "files": [

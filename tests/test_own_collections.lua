@@ -14,10 +14,35 @@ end
 local function mountGame()
 	W.mounts, W.summoned, W.dismissed, W.unwrapped, W.picked, W.fanfaresCleared = {}, {}, 0, {}, {}, 0
 	local function byID(id) for _, m in ipairs(W.mounts) do if m.id == id then return m end end end
+	-- the journal's own search and filters: W.search narrows the displayed list by name;
+	-- every change sends MOUNT_JOURNAL_SEARCH_UPDATED, as the client does
+	W.search, W.searches, W.collectedFilter, W.types, W.sources, W.defaults = "", {}, {}, {}, {}, 0
+	local function displayedList()
+		local out = {}
+		for _, m in ipairs(W.mounts) do
+			if W.search == "" or (type(m.name) == "string" and m.name:find(W.search, 1, true)) then out[#out + 1] = m end
+		end
+		return out
+	end
+	local function changed() fire("MOUNT_JOURNAL_SEARCH_UPDATED") end
 	C_MountJournal = {
-		GetNumDisplayedMounts = function() return #W.mounts end,
+		SetSearch = function(text) W.search = text W.searches[#W.searches + 1] = text changed() end,
+		GetCollectedFilterSetting = function(which) return W.collectedFilter[which] ~= false end,
+		SetCollectedFilterSetting = function(which, v) W.collectedFilter[which] = v changed() end,
+		IsValidTypeFilter = function(i) return i ~= 4 end,
+		IsTypeChecked = function(i) return W.types[i] ~= false end,
+		SetTypeFilter = function(i, v) W.types[i] = v changed() end,
+		IsValidSourceFilter = function(i) return i <= 2 end,
+		IsSourceChecked = function(i) return W.sources[i] ~= false end,
+		SetSourceFilter = function(i, v) W.sources[i] = v changed() end,
+		SetAllSourceFilters = function(v) for i = 1, 3 do W.sources[i] = v end changed() end,
+		IsUsingDefaultFilters = function() return W.nonDefault ~= true end,
+		SetDefaultFilters = function() W.defaults = W.defaults + 1 W.nonDefault = nil changed() end,
+		GetIsFavorite = function(i) local m = displayedList()[i] return m.favorite == true, m.canFavorite ~= false end,
+		SetIsFavorite = function(i, v) displayedList()[i].favorite = v W.favored = { i = i, v = v } end,
+		GetNumDisplayedMounts = function() return #displayedList() end,
 		GetDisplayedMountInfo = function(i)
-			local m = W.mounts[i]
+			local m = displayedList()[i]
 			if not m then return end
 			return m.name, m.spellID, m.icon, m.active, m.usable, 0, m.favorite, m.faction ~= nil, m.faction, false,
 				m.collected, m.id, m.steady
@@ -47,6 +72,19 @@ local function mountGame()
 	MOUNT_JOURNAL_STEADY_FLIGHT_ONLY, NEW_CAPS, ERR_NO_RIDING_SKILL = "Steady flight only", "NEW", "No mounts"
 	MOUNT_UNWRAP_TOOLTIP, MOUNT_SUMMON_TOOLTIP, COLLECTIONS = "Unwrap it", "Summon it", "Collections"
 	SOUNDKIT.UI_TOYBOX_TABS = 5
+	SEARCH, FILTER, COLLECTED, NOT_COLLECTED, MOUNT_JOURNAL_FILTER_UNUSABLE = "Search", "Filter", "Collected", "Not collected", "Unusable"
+	MOUNT_JOURNAL_FILTER_TYPE, SOURCES, CHECK_ALL, UNCHECK_ALL = "Type", "Sources", "Check all", "Uncheck all"
+	MOUNT_JOURNAL_FILTER_GROUND, MOUNT_JOURNAL_FILTER_FLYING, MOUNT_JOURNAL_FILTER_AQUATIC = "Ground", "Flying", "Aquatic"
+	MOUNT_JOURNAL_FILTER_DRAGONRIDING, MOUNT_JOURNAL_FILTER_RIDEALONG = "Skyriding", "Ride along"
+	BATTLE_PET_SOURCE_1, BATTLE_PET_SOURCE_2, BATTLE_PET_SOURCE_3 = "Drop", "Quest", "Vendor"
+	BATTLE_PET_FAVORITE, BATTLE_PET_UNFAVORITE = "Set favorite", "Remove favorite"
+	LE_MOUNT_JOURNAL_FILTER_COLLECTED, LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED, LE_MOUNT_JOURNAL_FILTER_UNUSABLE = 1, 2, 3
+	Enum.MountType = { Ground = 0, Flying = 1, Aquatic = 2, Dragonriding = 3, RideAlong = 4 }
+	Enum.MountTypeMeta = { NumValues = 5 }
+	C_PetJournal = { GetNumPetSources = function() return 3 end }
+	W.cvars = W.cvars or {}
+	C_CVar.GetCVarBool = function(name) return W.cvars[name] == true end
+	MountJournal = nil
 	W.linked, MacroFrame = nil, nil
 	ChatFrameUtil = { InsertLink = function(l) W.linked = l return true end }
 	GameTooltip.SetMountBySpellID = function(self, id) self.mountSpell = id end
@@ -72,7 +110,8 @@ local function press(key)
 	if COMMANDS[command] then COMMANDS[command]() end
 end
 
-local function start(on, keys)
+local function start(on, keys, cvars)
+	W.cvars = cvars or {}
 	liveShowHide()
 	journal()
 	mountGame()
@@ -303,4 +342,152 @@ test("a mount the game keeps from us is left out", function()
 	press("J")
 	eq(#rows(), 2, "two rows")
 	eq(rows()[2].name:GetText(), "Drake", "the unreadable one skipped")
+end)
+
+-- typing in our search box (the edit box's text change hooks)
+local function search(text)
+	local box = page().search
+	box:SetText(text)
+	for _, fn in ipairs(box.hooks.OnTextChanged or {}) do fn(box) end
+end
+local function menuItems() return HB.UI.OpenMenu().items end
+local function item(items, text) for _, it in ipairs(items) do if it.text == text then return it end end end
+
+test("our search narrows the list; the game's search comes back when ours closes", function()
+	start(true)
+	MountJournal = { searchBox = { GetText = function() return "Dra" end } }
+	press("J")
+	search("Rap")
+	eq(#rows(), 1, "one match")
+	eq(rows()[1].name:GetText(), "Raptor", "the raptor")
+	press("J")
+	eq(W.search, "Dra", "the game's own search again")
+	press("J")
+	eq(W.search, "Rap", "ours again on reopen")
+	eq(#rows(), 1, "still one match")
+end)
+
+test("the first open shows our blank search even after a search in the game's window", function()
+	start(true)
+	MountJournal = { searchBox = { GetText = function() return "Dra" end } }
+	W.search = "Dra"
+	press("J")
+	eq(#rows(), 3, "every mount")
+	eq(rows()[1].name:GetText(), "Horse", "the horse first")
+	eq(page().name:GetText(), "Horse", "and picked")
+end)
+
+test("a search that keeps the picked mount keeps the model's view", function()
+	start(true)
+	press("J")
+	local model = page().model
+	model.zoom = 0.4
+	search("o")
+	eq(page().name:GetText(), "Horse", "still the horse")
+	eq(model.zoom, 0.4, "the zoom kept")
+	rows()[1].scripts.OnClick(rows()[1], "LeftButton")
+	search("")
+	rows()[2].scripts.OnClick(rows()[2], "LeftButton")
+	eq(model.model.displayInfo, 2000, "another mount: its creature")
+end)
+
+test("the game's journal not loaded yet: closing ours clears the search", function()
+	start(true)
+	press("J")
+	search("Rap")
+	press("J")
+	eq(W.search, "", "the game's blank start")
+end)
+
+test("the filter menu: collected boxes, the valid types and the sources", function()
+	start(true)
+	press("J")
+	page().filter.scripts.OnClick(page().filter)
+	local items = menuItems()
+	eq(items[1].text, "Collected", "collected first")
+	eq(items[1].checked(), true, "on")
+	items[1].toggle()
+	eq(W.collectedFilter[1], false, "switched off")
+	eq(items[1].checked(), false, "shown off")
+	eq(item(items, "Skyriding"), nil, "an invalid type is left out")
+	local flying = item(items, "Flying")
+	flying.toggle()
+	eq(W.types[2], false, "the type switched (index 2)")
+	local sources = item(items, "Sources").submenu
+	eq(#sources, 4, "check all, uncheck all and the two valid sources")
+	sources[2].toggle()
+	eq(W.sources[1], false, "all unchecked")
+	sources[4].toggle()
+	eq(W.sources[2], true, "Quest back on")
+end)
+
+test("a filter change repaints the list, and the reset shows while filters are not the default", function()
+	start(true)
+	press("J")
+	eq(page().reset:IsShown(), false, "defaults: no reset")
+	W.nonDefault = true
+	W.mounts[1].name = "Steed"
+	C_MountJournal.SetTypeFilter(1, false)
+	eq(rows()[1].name:GetText(), "Steed", "repainted")
+	eq(page().reset:IsShown(), true, "the reset")
+	page().reset.scripts.OnClick(page().reset)
+	eq(W.defaults, 1, "defaults set")
+	eq(page().reset:IsShown(), false, "gone again")
+end)
+
+test("only collected mounts shown by the game's setting: no filter, defaults set", function()
+	start(true, nil, { onlyShowCollectedItemsInJournal = true })
+	press("J")
+	eq(page().filter:IsShown(), false, "no filter")
+	eq(W.defaults, 1, "defaults set once")
+end)
+
+test("right-click: Mount and the favourite for a collected mount; nothing for one not collected", function()
+	start(true)
+	press("J")
+	local r = rows()
+	r[1].scripts.OnClick(r[1], "RightButton")
+	local items = menuItems()
+	eq(items[1].text, "Mount", "Mount")
+	eq(items[1].disabled, false, "usable")
+	eq(items[2].text, "Set favorite", "the favourite")
+	items[1].pick()
+	eq(W.summoned[1], 1, "summoned")
+	HB.UI.CloseMenus()
+	r[2].scripts.OnClick(r[2], "RightButton")
+	eq(menuItems()[1].disabled, true, "unusable: Mount greyed")
+	HB.UI.CloseMenus()
+	r[3].scripts.OnClick(r[3], "RightButton")
+	eq(HB.UI.OpenMenu(), nil, "not collected: no menu")
+end)
+
+test("right-click on a new mount: Unwrap picks it, no favourite entry", function()
+	start(true)
+	W.mounts[2].fanfare = true
+	press("J")
+	rows()[2].scripts.OnClick(rows()[2], "RightButton")
+	local items = menuItems()
+	eq(#items, 1, "only Unwrap")
+	eq(items[1].text, "Unwrap", "Unwrap")
+	items[1].pick()
+	eq(W.unwrapped[1], 2, "unwrapped")
+	eq(page().name:GetText(), "Raptor", "and picked")
+end)
+
+test("the favourite is written to the mount's row as it is now; a mount gone from the list is left", function()
+	start(true)
+	press("J")
+	rows()[2].scripts.OnClick(rows()[2], "RightButton")
+	local fav = menuItems()[2]
+	search("Rap")
+	fav.pick()
+	eq(W.favored.i, 1, "the raptor's index now")
+	eq(W.mounts[2].favorite, true, "the raptor")
+	W.favored = nil
+	HB.UI.CloseMenus()
+	rows()[1].scripts.OnClick(rows()[1], "RightButton")
+	fav = menuItems()[2]
+	search("Horse")
+	fav.pick()
+	eq(W.favored, nil, "gone: nothing written")
 end)

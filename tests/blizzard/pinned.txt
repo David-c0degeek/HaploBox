@@ -3768,8 +3768,12 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Name="ClearRecentFanfares",Type="Function"}
 === C_MountJournal.Dismiss ===
 {Name="Dismiss",Type="Function"}
+=== C_MountJournal.GetCollectedFilterSetting ===
+{Arguments={1={Name="filterIndex",Nilable=false,Type="luaIndex"}},Name="GetCollectedFilterSetting",Returns={1={Name="isChecked",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.GetDisplayedMountInfo ===
 {Arguments={1={Name="displayIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetDisplayedMountInfo",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="shouldHideOnChar",Nilable=false,Type="bool"},11={Name="isCollected",Nilable=false,Type="bool"},12={Name="mountID",Nilable=false,Type="number"},13={Name="isSteadyFlight",Nilable=false,Type="bool"},2={Name="spellID",Nilable=false,Type="number"},3={Name="icon",Nilable=false,Type="fileID"},4={Name="isActive",Nilable=false,Type="bool"},5={Name="isUsable",Nilable=false,Type="bool"},6={Name="sourceType",Nilable=false,Type="number"},7={Name="isFavorite",Nilable=false,Type="bool"},8={Name="isFactionSpecific",Nilable=false,Type="bool"},9={Name="faction",Nilable=true,Type="PvPFaction"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.GetIsFavorite ===
+{Arguments={1={Name="mountIndex",Nilable=false,Type="luaIndex"}},Name="GetIsFavorite",Returns={1={Name="isFavorite",Nilable=false,Type="bool"},2={Name="canSetFavorite",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.GetMountAllCreatureDisplayInfoByID ===
 {Arguments={1={Name="mountID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMountAllCreatureDisplayInfoByID",Returns={1={InnerType="MountCreatureDisplayInfo",Name="allDisplayInfo",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.GetMountIDs ===
@@ -3786,10 +3790,34 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Name="GetNumDisplayedMounts",Returns={1={Name="numMounts",Nilable=false,Type="number"}},Type="Function"}
 === C_MountJournal.GetNumMounts ===
 {Name="GetNumMounts",Returns={1={Name="numMounts",Nilable=false,Type="number"}},Type="Function"}
+=== C_MountJournal.IsSourceChecked ===
+{Arguments={1={Name="filterIndex",Nilable=false,Type="luaIndex"}},Name="IsSourceChecked",Returns={1={Name="isChecked",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.IsTypeChecked ===
+{Arguments={1={Name="filterIndex",Nilable=false,Type="luaIndex"}},Name="IsTypeChecked",Returns={1={Name="isChecked",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.IsUsingDefaultFilters ===
+{Name="IsUsingDefaultFilters",Returns={1={Name="isUsingDefaultFilters",Nilable=false,Type="bool"}},Type="Function"}
+=== C_MountJournal.IsValidSourceFilter ===
+{Arguments={1={Name="filterIndex",Nilable=false,Type="luaIndex"}},Name="IsValidSourceFilter",Returns={1={Name="isValid",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.IsValidTypeFilter ===
+{Arguments={1={Name="filterIndex",Nilable=false,Type="luaIndex"}},Name="IsValidTypeFilter",Returns={1={Name="isValid",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.NeedsFanfare ===
 {Arguments={1={Name="mountID",Nilable=false,Type="number"}},Name="NeedsFanfare",Returns={1={Name="needsFanfare",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.Pickup ===
 {Arguments={1={Name="displayIndex",Nilable=false,Type="luaIndex"}},Name="Pickup",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.SetAllSourceFilters ===
+{Arguments={1={Name="isChecked",Nilable=false,Type="bool"}},Name="SetAllSourceFilters",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.SetCollectedFilterSetting ===
+{Arguments={1={Name="filterIndex",Nilable=false,Type="luaIndex"},2={Name="isChecked",Nilable=false,Type="bool"}},Name="SetCollectedFilterSetting",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.SetDefaultFilters ===
+{Name="SetDefaultFilters",Type="Function"}
+=== C_MountJournal.SetIsFavorite ===
+{Arguments={1={Name="mountIndex",Nilable=false,Type="luaIndex"},2={Name="isFavorite",Nilable=false,Type="bool"}},Name="SetIsFavorite",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.SetSearch ===
+{Arguments={1={Name="searchValue",Nilable=false,Type="cstring"}},Name="SetSearch",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.SetSourceFilter ===
+{Arguments={1={Name="filterIndex",Nilable=false,Type="luaIndex"},2={Name="isChecked",Nilable=false,Type="bool"}},Name="SetSourceFilter",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.SetTypeFilter ===
+{Arguments={1={Name="filterIndex",Nilable=false,Type="luaIndex"},2={Name="isChecked",Nilable=false,Type="bool"}},Name="SetTypeFilter",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.SummonByID ===
 {Arguments={1={Name="mountID",Nilable=false,Type="number"}},Name="SummonByID",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PaperDollInfo.AmmoNeeded ===
@@ -9301,6 +9329,8 @@ end
 {Fields={1={EnumValue=0,Name="Freeforall",Type="LootMethod"},2={EnumValue=1,Name="Roundrobin",Type="LootMethod"},3={EnumValue=2,Name="Masterlooter",Type="LootMethod"},4={EnumValue=3,Name="Group",Type="LootMethod"},5={EnumValue=4,Name="Needbeforegreed",Type="LootMethod"},6={EnumValue=5,Name="Personal",Type="LootMethod"}},MaxValue=5,MinValue=0,Name="LootMethod",NumValues=6,Type="Enumeration"}
 === Enum.LuaCurveType ===
 {Fields={1={Documentation={1="Linearly interpolates between points."},EnumValue=0,Name="Linear",Type="LuaCurveType"},2={Documentation={1="Performs no interpolation between points, instead snapping to values exactly."},EnumValue=1,Name="Step",Type="LuaCurveType"},3={Documentation={1="Interpolates between points with cosine smoothing applied."},EnumValue=2,Name="Cosine",Type="LuaCurveType"},4={Documentation={1="Interpolates between points with cubic smoothing applied. Requires a minimum of four points be defined; less than this will fall back to Cosine interpolation."},EnumValue=3,Name="Cubic",Type="LuaCurveType"}},MaxValue=3,MinValue=0,Name="LuaCurveType",NumValues=4,Type="Enumeration"}
+=== Enum.MountType ===
+{Fields={1={EnumValue=0,Name="Ground",Type="MountType"},2={EnumValue=1,Name="Flying",Type="MountType"},3={EnumValue=2,Name="Aquatic",Type="MountType"},4={EnumValue=3,Name="Dragonriding",Type="MountType"},5={EnumValue=4,Name="RideAlong",Type="MountType"}},MaxValue=4,MinValue=0,Name="MountType",NumValues=5,Type="Enumeration"}
 === Enum.PowerType ===
 {Fields={1={EnumValue=0,Name="Mana",Type="PowerType"},10={EnumValue=9,Name="HolyPower",Type="PowerType"},11={EnumValue=10,Name="Alternate",Type="PowerType"},12={EnumValue=11,Name="Maelstrom",Type="PowerType"},13={EnumValue=12,Name="Chi",Type="PowerType"},14={EnumValue=13,Name="Insanity",Type="PowerType"},15={EnumValue=14,Name="BurningEmbers",Type="PowerType"},16={EnumValue=15,Name="DemonicFury",Type="PowerType"},17={EnumValue=16,Name="ArcaneCharges",Type="PowerType"},18={EnumValue=17,Name="Fury",Type="PowerType"},19={EnumValue=18,Name="Pain",Type="PowerType"},2={EnumValue=1,Name="Rage",Type="PowerType"},20={EnumValue=19,Name="Essence",Type="PowerType"},21={EnumValue=20,Name="RuneBlood",Type="PowerType"},22={EnumValue=21,Name="RuneFrost",Type="PowerType"},23={EnumValue=22,Name="RuneUnholy",Type="PowerType"},24={EnumValue=23,Name="AlternateQuest",Type="PowerType"},25={EnumValue=24,Name="AlternateEncounter",Type="PowerType"},26={EnumValue=25,Name="AlternateMount",Type="PowerType"},27={EnumValue=26,Name="Balance",Type="PowerType"},28={EnumValue=27,Name="Happiness",Type="PowerType"},29={EnumValue=28,Name="ShadowOrbs",Type="PowerType"},3={EnumValue=2,Name="Focus",Type="PowerType"},30={EnumValue=29,Name="RuneChromatic",Type="PowerType"},4={EnumValue=3,Name="Energy",Type="PowerType"},5={EnumValue=4,Name="ComboPoints",Type="PowerType"},6={EnumValue=5,Name="Runes",Type="PowerType"},7={EnumValue=6,Name="RunicPower",Type="PowerType"},8={EnumValue=7,Name="SoulShards",Type="PowerType"},9={EnumValue=8,Name="LunarPower",Type="PowerType"}},MaxValue=29,MinValue=0,Name="PowerType",NumValues=30,Type="Enumeration"}
 === Enum.PvPRanks ===
@@ -18670,6 +18700,70 @@ function MountJournalMountButton_UseMount(mountID)
 		C_MountJournal.SummonByID(mountID);
 	end
 end
+=== MountJournal_InitFilterButton ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournal_InitFilterButton(self)
+	self.FilterDropdown:SetWidth(90);
+
+	self.FilterDropdown:SetIsDefaultCallback(function()
+		return C_MountJournal.IsUsingDefaultFilters();
+	end);
+
+	self.FilterDropdown:SetDefaultCallback(function()
+		C_MountJournal.SetDefaultFilters();
+	end);
+
+	local function IsSourceChecked(filterIndex)
+		return C_MountJournal.IsSourceChecked(filterIndex)
+	end
+
+	local function SetSourceChecked(filterIndex)
+		C_MountJournal.SetSourceFilter(filterIndex, not IsSourceChecked(filterIndex));
+	end
+
+	self.FilterDropdown:SetupMenu(function(dropdown, rootDescription)
+		rootDescription:SetTag("MENU_MOUNT_COLLECTION_FILTER");
+
+		rootDescription:CreateCheckbox(COLLECTED, MountJournal_GetCollectedFilter, function()
+			MountJournal_SetCollectedFilter(not MountJournal_GetCollectedFilter());
+		end);
+
+		rootDescription:CreateCheckbox(NOT_COLLECTED, MountJournal_GetNotCollectedFilter, function()
+			MountJournal_SetNotCollectedFilter(not MountJournal_GetNotCollectedFilter());
+		end);
+
+		rootDescription:CreateCheckbox(MOUNT_JOURNAL_FILTER_UNUSABLE, MountJournal_GetUnusableFilter, function()
+			MountJournal_SetUnusableFilter(not MountJournal_GetUnusableFilter());
+		end);
+
+		rootDescription:CreateSpacer();
+		rootDescription:CreateTitle(MOUNT_JOURNAL_FILTER_TYPE);
+
+		local function IsTypeChecked(filterIndex)
+			return C_MountJournal.IsTypeChecked(filterIndex);
+		end
+
+		local function SetTypeChecked(filterIndex)
+			C_MountJournal.SetTypeFilter(filterIndex, not IsTypeChecked(filterIndex));
+		end
+
+		for filterIndex = 1, Enum.MountTypeMeta.NumValues do
+			if C_MountJournal.IsValidTypeFilter(filterIndex) then
+				rootDescription:CreateCheckbox(mountFilterTypeStrings[filterIndex - 1], IsTypeChecked, SetTypeChecked, filterIndex);
+			end
+		end
+
+		local sourceSubmenu = rootDescription:CreateButton(SOURCES);
+		sourceSubmenu:CreateButton(CHECK_ALL, MountJournal_SetAllSourceFilters, true);
+		sourceSubmenu:CreateButton(UNCHECK_ALL, MountJournal_SetAllSourceFilters, false);
+
+		for filterIndex = 1, C_PetJournal.GetNumPetSources() do
+			if C_MountJournal.IsValidSourceFilter(filterIndex) then
+				sourceSubmenu:CreateCheckbox(_G["BATTLE_PET_SOURCE_"..filterIndex], IsSourceChecked, SetSourceChecked, filterIndex);
+			end
+		end
+	end);
+end
 === MountJournal_InitMountButton ===
 -- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
 function MountJournal_InitMountButton(button, elementData)
@@ -18796,6 +18890,32 @@ end
 function MountJournal_OnHide(self)
 	C_MountJournal.ClearRecentFanfares();
 	EventRegistry:TriggerEvent("MountJournal.OnHide");
+end
+=== MountJournal_OnSearchTextChanged ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournal_OnSearchTextChanged(self)
+	SearchBoxTemplate_OnTextChanged(self);
+	C_MountJournal.SetSearch(self:GetText());
+end
+=== MountJournal_OnShow ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournal_OnShow(self)
+	MountJournal_FullUpdate(self);
+
+	self.ToggleDynamicFlightFlyoutButton:UpdateVisibility();
+	self.SummonRandomFavoriteSpellFrame:UpdateVisibility();
+	self.MountCount:UpdateDisplayStyle(BLIZZARD_COLLECTIONS_COUNT_DISPLAY_STYLE);
+
+	MountJournal_UpdateEquipment(self);
+	CollectionsJournal:SetPortraitToAsset("Interface\\Icons\\MountJournalPortrait");
+
+	if C_MountJournal.MountEquipmentAvailable() then
+		local hasPendingItem = MountJournal_HasPendingMountEquipment(self);
+		self.SlotButton:SetPendingApply(hasPendingItem);
+		self.SlotButton.NewAlert:ValidateIsShown();
+	end
+
+	EventRegistry:TriggerEvent("MountJournal.OnShow");
 end
 === MountJournal_UpdateMountDisplay ===
 -- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
