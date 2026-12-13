@@ -5,6 +5,8 @@
 -- In combat nothing moves or changes: the window cannot be dragged, placed, shown or hidden
 -- apart from its layer (whose close button and key buttons are secure), and every set, clear
 -- and layout waits for the end of combat, so each button stays over the row it was set for.
+-- An overlay (L.Overlay) leaves its window free in combat instead: its buttons work out of
+-- combat only.
 local HB = HaploBox
 
 local L = {}
@@ -12,6 +14,7 @@ HB.SecureLayer = L
 
 local FORWARD = { "OnEnter", "OnLeave", "OnDragStart", "PostClick" }   -- the row's own scripts
 local EDGE = 0.5   -- rounding allowed at a clip frame's edges
+local NO_COMBAT = [[ if PlayerInCombat() then return false end ]]
 
 -- shown itself and every parent below top
 local function shownUpTo(f, top)
@@ -78,8 +81,15 @@ function Layer:Set(region, attrs, clip)
 	end
 	local e = self.entries[region]
 	if not e then
-		e = { button = table.remove(self.pool) or newButton(self.frame) }
-		e.button.region = region
+		local b = table.remove(self.pool)
+		if not b then
+			b = newButton(self.frame)
+			-- an overlay's button refuses a click in combat: the game hides the overlay only at its
+			-- next state update, and the page under it may have changed by then
+			if self.overlay then SecureHandlerWrapScript(b, "OnClick", self.frame, NO_COMBAT) end  -- blizzard: secure-templates
+		end
+		e = { button = b }
+		b.region = region
 		self.entries[region] = e
 	end
 	local b = e.button
@@ -107,11 +117,11 @@ function Layer:Clear(region)
 end
 
 -- the rows moved (a layout or a scroll): the buttons follow at the next frame, or now
--- while the layer is hidden (no frames run then), so a closed window stays ready
+-- while the layer or the window is hidden (no frames run then), so a closed window stays ready
 function Layer:Dirty()
 	self.dirty = true
 	if self:Locked() then later(self)
-	elseif not self.frame:IsShown() then self:Sync() end
+	elseif not (self.frame:IsShown() and self.window:IsVisible()) then self:Sync() end
 end
 
 -- every button over its region now, or hidden while its region is not wholly visible
@@ -122,7 +132,9 @@ function Layer:Sync()
 	for region, e in pairs(self.entries) do
 		local b = e.button
 		local l, bottom, w, h
-		if shownUpTo(region, self.window) then l, bottom, w, h = placeOf(region, e.clip) end
+		if shownUpTo(region, self.window) and (not self.overlay or self.window:IsVisible()) then
+			l, bottom, w, h = placeOf(region, e.clip)
+		end
 		if l then
 			b:ClearAllPoints()
 			b:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, bottom)
@@ -163,6 +175,7 @@ function Layer:Thaw()
 	end
 	self:Sync()
 	self:Escape(true)
+	if self.overlay then self.frame:Show() end   -- hidden by the game since combat began
 end
 
 -- A button for a key binding (an override binding click): in combat it shows or hides the
@@ -223,5 +236,28 @@ function L.New(window, name)
 		self:Escape(false)
 		later(self)
 	end)
+	return self
+end
+
+-- Secure buttons over a window that stays free in combat (it shows, hides, moves and repaints
+-- as any other), out of combat only. The game itself hides their frame as combat starts (a
+-- state handler, so it holds however late PLAYER_REGEN_DISABLED comes); it shows again after
+-- combat only once every button is set and placed for what the window shows then. Make it
+-- out of combat. window: an Unlock.Window; name names the frame.
+function L.Overlay(window, name)
+	local frame = CreateFrame("Frame", name, UIParent, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
+	frame:SetAllPoints(UIParent)
+	frame:SetFrameStrata(window:GetFrameStrata())
+	frame:SetAttribute("_onstate-combat", [[ if newstate == 1 then self:Hide() end ]])
+	RegisterStateDriver(frame, "combat", "[combat] 1; 0")
+	local self = setmetatable({ frame = frame, window = window, entries = {}, pool = {}, queue = {}, overlay = true }, Layer)
+	window:HookScript("OnShow", function() self:Dirty() end)
+	window:HookScript("OnHide", function() self:Dirty() end)
+	window:HookScript("OnUpdate", function()
+		if self:Locked() then return end
+		local l, b = HB.Unlock.RectOf(window)
+		if self.dirty or not self.at or l ~= self.at[1] or b ~= self.at[2] then self:Sync() end
+	end)
+	frame:HookScript("OnHide", function() later(self) end)   -- hidden for combat: back after it
 	return self
 end

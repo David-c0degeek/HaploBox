@@ -173,3 +173,120 @@ test("secure layer: a button keeps the attributes it was given, not the caller's
 	combat(false)
 	eq(button(rows[1]).attrs.spell, "C", "the queued set as it was asked")
 end)
+
+-- the overlay: the window stays free in combat, the buttons work out of combat only
+local function setupOverlay()
+	liveShowHide()
+	W.combat = false
+	login({})
+	HB.layout.owCharacterPos = { 100, 500 }
+	w = HB.Unlock.Window("HaploBoxTestOverlayWindow", { id = "testOverlay", title = "Test", posKey = "owCharacterPos", defaultPoint = { "CENTER", 0, 0 } })
+	w:SetSize(300, 200)
+	list = CreateFrame("Frame", nil, w)
+	list:SetPoint("TOPLEFT", w, "TOPLEFT", 10, -30)
+	list:SetSize(200, 100)
+	rows = {}
+	for i = 1, 3 do
+		local r = CreateFrame("Button", nil, list)
+		r:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * 30)
+		r:SetSize(200, 30)
+		rows[i] = r
+	end
+	layer = HB.SecureLayer.Overlay(w, "HaploBoxTestOverlay")
+	for i = 1, 3 do layer:Set(rows[i], { type1 = "toy", toy = 100 + i }, list) end
+	w:Show()
+	tick()
+end
+local function clickable(b) return b ~= nil and b:IsShown() and layer.frame:IsShown() end
+
+test("overlay: buttons over the rows; the window keeps its own show and hide, in combat too", function()
+	setupOverlay()
+	local b = button(rows[1])
+	eq(b.attrs.toy, 101, "the toy")
+	eq(over(b, rows[1]), true, "over its row")
+	eq(clickable(b), true, "clickable")
+	eq(w:GetParent() ~= layer.frame, true, "the window is not under the overlay")
+	W.combat = true
+	w:Hide()
+	eq(w:IsShown(), false, "hidden in combat")
+	w:Show()
+	eq(w:IsShown(), true, "shown in combat")
+	W.combat = false
+end)
+
+test("overlay: hidden by the game itself as combat starts, even when the event comes late", function()
+	setupOverlay()
+	W.combat = true   -- lockdown already on
+	evalStates()
+	eq(layer.frame:IsShown(), false, "the state handler hid it")
+	fire("PLAYER_REGEN_DISABLED")
+	eq(layer.frame:IsShown(), false, "still hidden")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(layer.frame:IsShown(), true, "back after combat")
+	eq(clickable(button(rows[1])), true, "the button with it")
+end)
+
+test("overlay: a click in combat before the game hides the overlay does nothing; out of combat it goes on", function()
+	setupOverlay()
+	local b = button(rows[1])
+	eq(runClickWrap(b, "LeftButton") ~= false, true, "out of combat the click goes on")
+	W.combat = true   -- lockdown on, the state driver not yet run
+	eq(layer.frame:IsShown(), true, "the overlay still shows")
+	eq(runClickWrap(b, "LeftButton"), false, "the click is refused")
+	W.combat = false
+end)
+
+test("overlay: rows changed in combat get no button until combat ends, then the right ones", function()
+	setupOverlay()
+	W.combat = true
+	evalStates()
+	layer:Set(rows[1], { type1 = "toy", toy = 999 }, list)
+	layer:Clear(rows[2])
+	eq(button(rows[1]).attrs.toy, 101, "the change waits")
+	eq(clickable(button(rows[1])), false, "nothing to click")
+	evalStates()   -- the driver runs again in combat: it never shows the frame
+	eq(layer.frame:IsShown(), false, "still hidden")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(button(rows[1]).attrs.toy, 999, "set now")
+	eq(clickable(button(rows[1])), true, "and clickable")
+	eq(button(rows[2]), nil, "cleared now")
+end)
+
+test("overlay: the window or its page hidden in combat shows no button after combat", function()
+	setupOverlay()
+	W.combat = true
+	evalStates()
+	list:Hide()
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(layer.frame:IsShown(), true, "the overlay is back")
+	for i = 1, 3 do eq(button(rows[i]):IsShown(), false, "no button over the hidden page " .. i) end
+	list:Show()
+	W.combat = true
+	evalStates()
+	w:Hide()
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	for i = 1, 3 do eq(button(rows[i]):IsShown(), false, "no button over the closed window " .. i) end
+end)
+
+test("overlay: closing the window out of combat hides its buttons at once", function()
+	setupOverlay()
+	w:Hide()
+	eq(button(rows[1]):IsShown(), false, "hidden with the window")
+	w:Show()
+	tick()
+	eq(clickable(button(rows[1])), true, "back with it")
+end)
+
+test("overlay: made in combat refuses (the state driver needs it out of combat)", function()
+	liveShowHide()
+	login({})
+	local win = HB.Unlock.Window("HaploBoxTestOverlay2", { id = "testOverlay2", title = "T", posKey = "owCharacterPos", defaultPoint = { "CENTER", 0, 0 } })
+	W.combat = true
+	local ok = pcall(HB.SecureLayer.Overlay, win, "HaploBoxTestOverlay2Layer")
+	W.combat = false
+	eq(ok, false, "refused")
+end)

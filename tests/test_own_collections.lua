@@ -1,6 +1,6 @@
 -- Own windows: the collections window and its mounts page as HaploBox's window.
 
-local petGame
+local petGame, toyGame
 
 -- The game's collections journal (Camelot Blizzard_Collections, load on demand): the
 -- collections keys toggle it; the micro button opens it too.
@@ -84,6 +84,7 @@ local function mountGame()
 	Enum.MountType = { Ground = 0, Flying = 1, Aquatic = 2, Dragonriding = 3, RideAlong = 4 }
 	Enum.MountTypeMeta = { NumValues = 5 }
 	petGame()
+	toyGame()
 	W.cvars = W.cvars or {}
 	C_CVar.GetCVarBool = function(name) return W.cvars[name] == true end
 	MountJournal = nil
@@ -172,6 +173,66 @@ petGame = function()
 	PetJournal = nil
 end
 
+-- W.toys: every toy, in order; each { id, name, icon, owned, favorite, fanfare, cooldown }
+toyGame = function()
+	W.toys, W.toySearch, W.toyCalls, W.toyDefaults, W.toyFilters = {}, "", {}, 0, {}
+	local function call(...) W.toyCalls[#W.toyCalls + 1] = table.concat({ ... }, " ") end
+	local function listed()
+		local out = {}
+		for _, t in ipairs(W.toys) do
+			if (W.toySearch == "" or t.name:find(W.toySearch, 1, true))
+				and not (W.toyFilters.uncollectedHidden and not t.owned) then out[#out + 1] = t end
+		end
+		return out
+	end
+	local function byID(id) for _, t in ipairs(W.toys) do if t.id == id then return t end end end
+	C_ToyBox = {
+		GetNumFilteredToys = function() return #listed() end,
+		GetToyFromIndex = function(i) local t = listed()[i] return t and t.id or -1 end,
+		GetToyInfo = function(id) local t = byID(id) return t.id, t.name, t.icon, t.favorite == true, t.fanfare == true end,
+		GetNumLearnedDisplayedToys = function()
+			local n = 0
+			for _, t in ipairs(listed()) do if t.owned then n = n + 1 end end
+			return n
+		end,
+		GetIsFavorite = function(id) return byID(id).favorite == true end,
+		SetIsFavorite = function(id, v) call("favorite", id, tostring(v)) byID(id).favorite = v end,
+		GetToyLink = function(id) return "[toy " .. id .. "]" end,
+		PickupToyBoxItem = function(id) call("pickup", id) end,
+		SetFilterString = function(text) W.toySearch = text end,
+		ForceToyRefilter = function() call("refilter") end,
+		GetCollectedShown = function() return W.toyFilters.collectedHidden ~= true end,
+		SetCollectedShown = function(v) W.toyFilters.collectedHidden = not v end,
+		GetUncollectedShown = function() return W.toyFilters.uncollectedHidden ~= true end,
+		SetUncollectedShown = function(v) W.toyFilters.uncollectedHidden = not v end,
+		GetUnusableShown = function() return W.toyFilters.unusable ~= false end,
+		SetUnusableShown = function(v) W.toyFilters.unusable = v end,
+		SetAllSourceTypeFilters = function(v) call("sources", tostring(v)) end,
+		IsSourceTypeFilterChecked = function() return true end,
+		SetSourceTypeFilter = function(i, v) call("source", i, tostring(v)) end,
+		SetAllExpansionTypeFilters = function(v) call("expansions", tostring(v)) end,
+		IsExpansionTypeFilterChecked = function() return true end,
+		SetExpansionTypeFilter = function(i, v) call("expansion", i, tostring(v)) end,
+	}
+	C_ToyBoxInfo = {
+		ClearFanfare = function(id) call("unwrap", id) byID(id).fanfare = nil end,
+		IsToySourceValid = function(i) return i ~= 2 end,
+		IsUsingDefaultFilters = function() return W.toyNonDefault ~= true end,
+		SetDefaultFilters = function() W.toyDefaults = W.toyDefaults + 1 W.toyNonDefault = nil W.toyFilters = {} end,
+	}
+	function PlayerHasToy(id) return byID(id).owned == true end
+	C_Spell.GetItemCooldown = function(id)
+		if byID(id).cooldown then return { startTime = 50, duration = 30, isEnabled = true } end
+	end
+	function GetNumExpansions() return 3 end
+	EXPANSION_NAME0, EXPANSION_NAME1, EXPANSION_NAME2 = "Classic", "Burning Crusade", "Wrath"
+	TOY_BOX, TOTAL_TOYS, PET_JOURNAL_FILTER_USABLE_ONLY, EXPANSION_FILTER_TEXT = "Toys", "Toys", "Usable only", "Expansions"
+	PAGE_NUMBER = PAGE_NUMBER or "Page %d"
+	SOUNDKIT.IG_ABILITY_PAGE_TURN = SOUNDKIT.IG_ABILITY_PAGE_TURN or 5
+	GameTooltip.SetToyByItemID = function(self, id) self.toyID = id return true end
+	ToyBox = nil
+end
+
 local function mount(id, o)
 	o = o or {}
 	o.id, o.name = id, o.name or ("Mount " .. id)
@@ -207,9 +268,13 @@ local function start(on, keys, cvars)
 		{ petID = "BattlePet-4", speciesID = 104, owned = true, name = "Owl", icon = 14, display = 504, foreign = true,
 			summonable = false, error = "Wrong faction." },
 	}
+	for i = 1, 20 do   -- a page of 18 and two more
+		W.toys[i] = { id = 1000 + i, name = "Toy " .. i, icon = 2000 + i, owned = i % 3 ~= 0 }
+	end
 	W.bindings = keys or { TOGGLECOLLECTIONS = { "SHIFT-P" }, TOGGLECOLLECTIONSMOUNTJOURNAL = { "J" },
-		TOGGLECOLLECTIONSPETJOURNAL = { "O" } }
-	login({ modules = { ownwindows = true }, owMounts = on ~= false, owPets = on ~= false })
+		TOGGLECOLLECTIONSPETJOURNAL = { "O" }, TOGGLECOLLECTIONSTOYBOX = { "Y" } }
+	login({ modules = { ownwindows = true }, owMounts = on ~= false, owPets = on ~= false, owToys = on ~= false })
+	HB.layout.owCollectionsPos = { 100, 500 }   -- a place the stubs can measure the cells from
 end
 
 local function ours() return HB.Test.OwnWindow("collections") end
@@ -882,4 +947,229 @@ test("an owned pet on cooldown shows it", function()
 	press("O")
 	eq(petRows()[1].cooldown.cd[2], 5, "its cooldown")
 	eq(petRows()[2].cooldown.cd, nil, "none on the next")
+end)
+
+local function toys() return ours().pages.toys end
+local function cell(k) return toys().cells[k] end
+local function proxy(k)
+	local layer = toys().layer
+	local e = layer and layer.entries[cell(k)]
+	return e and e.button
+end
+local function live(k)
+	local b = proxy(k)
+	return b ~= nil and b:IsShown() and toys().layer.frame:IsShown()
+end
+local function tick() for _, fn in ipairs(ours().hooks.OnUpdate or {}) do fn(ours()) end end
+local function toyCalled(s) for _, c in ipairs(W.toyCalls) do if c == s then return true end end return false end
+local function shownCells() local n = 0 for _, c in ipairs(toys().cells) do if c:IsShown() then n = n + 1 end end return n end
+
+test("the toy key opens ours on the toys page: a page of 18, the count, the pages", function()
+	start(true)
+	press("Y")
+	eq(ours().tab, "toys", "on toys")
+	eq(shownCells(), 18, "a full page")
+	eq(cell(1).name:GetText(), "Toy 1", "the first")
+	eq(toys().count:GetText(), "Toys: 14", "owned toys")
+	eq(toys().pageText:GetText(), "Page 1", "page one")
+	eq(toys().prev:IsEnabled(), false, "no page before")
+	eq(toys().next:IsEnabled(), true, "a page after")
+	eq(toyCalled("refilter"), true, "the game's refilter first")
+	press("Y")
+	eq(shown(ours()), false, "closed again")
+end)
+
+test("toy cells: collected gold, not collected desaturated and dim, the favourite star", function()
+	start(true)
+	W.toys[1].favorite = true
+	press("Y")
+	eq(cell(1).icon.desaturated, false, "owned: in colour")
+	eq(cell(1).name.textColor[1], 1, "owned: gold")
+	eq(cell(3).icon.desaturated, true, "not owned: desaturated")
+	eq(cell(3).name.textColor[1], 0.33, "not owned: dim")
+	eq(cell(1).favorite:IsShown(), true, "the star")
+	eq(cell(2).favorite:IsShown(), false, "none")
+end)
+
+test("an owned toy is used through a secure button over its cell; none for one not owned", function()
+	start(true)
+	press("Y")
+	tick()
+	local b = proxy(1)
+	eq(b.attrs.type1, "toy", "the toy action")
+	eq(b.attrs.toy, 1001, "this toy")
+	eq(b.attrs["shift-type1"], "none", "Shift links instead")
+	eq(b.attrs.type2, nil, "the right button is the menu")
+	eq(live(1), true, "clickable")
+	eq(proxy(3), nil, "not owned: none")
+	eq(ours():GetParent() ~= toys().layer.frame, true, "the window stays insecure")
+end)
+
+test("paging: the arrows and the mouse wheel; the buttons follow the page", function()
+	start(true)
+	press("Y")
+	toys().next.scripts.OnClick(toys().next)
+	eq(toys().pageText:GetText(), "Page 2", "page two")
+	eq(shownCells(), 2, "two toys")
+	eq(cell(1).name:GetText(), "Toy 19", "toy 19")
+	eq(proxy(1).attrs.toy, 1019, "its button")
+	eq(proxy(3), nil, "an empty cell has none")
+	toys().scripts.OnMouseWheel(toys(), 1)
+	eq(toys().pageText:GetText(), "Page 1", "back with the wheel")
+	eq(proxy(3), nil, "toy 3 is not owned")
+	eq(proxy(4).attrs.toy, 1004, "toy 4's")
+end)
+
+test("Shift-click links any toy; right-click on an owned one sets the favourite", function()
+	start(true)
+	press("Y")
+	W.modified = { CHATLINK = true }
+	cell(3).scripts.PostClick(cell(3), "LeftButton")
+	eq(W.linked, "[toy 1003]", "linked")
+	W.modified = nil
+	cell(1).scripts.PostClick(cell(1), "RightButton")
+	eq(menuItems()[1].text, "Set favorite", "the favourite")
+	menuItems()[1].pick()
+	eq(toyCalled("favorite 1001 true"), true, "set")
+	eq(cell(1).favorite:IsShown(), true, "the star now")
+	HB.UI.CloseMenus()
+	cell(3).scripts.PostClick(cell(3), "RightButton")
+	eq(HB.UI.OpenMenu(), nil, "not owned: no menu")
+	local calls = #W.toyCalls
+	cell(1).scripts.PostClick(cell(1), "LeftButton")
+	eq(#W.toyCalls, calls, "a plain click on an owned toy is its secure use only")
+end)
+
+test("a new toy to open: the gift icon and NEW, no use; a click opens it", function()
+	start(true)
+	W.toys[1].fanfare = true
+	press("Y")
+	eq(cell(1).icon.texture, "Interface/Icons/Item_Shop_GiftBox01", "the gift")
+	eq(cell(1).new:IsShown(), true, "NEW")
+	eq(proxy(1), nil, "no use yet")
+	cell(1).scripts.PostClick(cell(1), "LeftButton")
+	eq(toyCalled("unwrap 1001"), true, "opened")
+	eq(cell(1).icon.texture, 2001, "its icon")
+	eq(proxy(1).attrs.toy, 1001, "usable now")
+end)
+
+test("a toy just learned shows its page and NEW until hovered", function()
+	start(true)
+	press("Y")
+	fire("TOYS_UPDATED", 1020, true, false)
+	eq(toys().pageText:GetText(), "Page 2", "its page")
+	eq(cell(2).name:GetText(), "Toy 20", "the toy")
+	eq(cell(2).new:IsShown(), true, "NEW")
+	cell(2).scripts.OnEnter(cell(2))
+	eq(GameTooltip.toyID, 1020, "its tooltip")
+	eq(cell(2).new:IsShown(), false, "seen")
+	fire("TOYS_UPDATED")
+	eq(cell(2).new:IsShown(), false, "stays seen")
+end)
+
+test("a drag picks the toy up; a cooldown shows", function()
+	start(true)
+	W.toys[2].cooldown = true
+	press("Y")
+	cell(1).scripts.OnDragStart(cell(1))
+	eq(toyCalled("pickup 1001"), true, "picked up")
+	eq(cell(2).cooldown.cd[2], 30, "the cooldown")
+	eq(cell(1).cooldown.cd, nil, "none")
+end)
+
+test("the toy filter: collected, not collected, usable only, sources and expansions", function()
+	start(true)
+	press("Y")
+	toys().filter.scripts.OnClick(toys().filter)
+	local items = menuItems()
+	eq(items[3].text, "Usable only", "usable only")
+	eq(items[3].checked(), false, "unusable shown: off")
+	items[3].toggle()
+	eq(W.toyFilters.unusable, false, "unusable hidden")
+	eq(#items[4].submenu, 4, "check all, uncheck all and the two valid sources")
+	eq(items[5].submenu[3].text, "Classic", "the first expansion")
+	items[5].submenu[4].toggle()
+	eq(toyCalled("expansion 2 false"), true, "the second expansion off")
+	items[2].toggle()
+	eq(shownCells(), 14, "not collected hidden: the owned 14")
+	eq(proxy(14).attrs.toy, 1020, "the buttons follow")
+	HB.UI.CloseMenus()
+	W.toyNonDefault = true
+	toys().filter.scripts.OnClick(toys().filter)
+	HB.UI.CloseMenus()
+	fire("TOYS_UPDATED")
+	eq(toys().reset:IsShown(), true, "the reset")
+	toys().reset.scripts.OnClick(toys().reset)
+	eq(W.toyDefaults, 1, "defaults")
+	eq(shownCells(), 18, "every toy again")
+end)
+
+test("our toy search narrows the page; the game's comes back on leaving it", function()
+	start(true)
+	ToyBox = { searchBox = { GetText = function() return "Toy 2" end } }
+	press("Y")
+	eq(W.toySearch, "", "our blank search")
+	local box = toys().search
+	box:SetText("Toy 1")
+	for _, fn in ipairs(box.hooks.OnTextChanged or {}) do fn(box) end
+	eq(shownCells(), 11, "Toy 1 and 10 to 19")
+	ours().tabs.mounts.scripts.OnClick(ours().tabs.mounts)
+	eq(W.toySearch, "Toy 2", "the game's search back")
+end)
+
+test("in combat the toys are to look at: no button until combat ends, then the page's own", function()
+	start(true)
+	press("Y")
+	tick()
+	eq(live(1), true, "usable before")
+	W.combat = true
+	evalStates()
+	eq(live(1), false, "not in combat")
+	toys().next.scripts.OnClick(toys().next)
+	eq(cell(1).name:GetText(), "Toy 19", "the page turns")
+	eq(live(1), false, "still nothing to click")
+	cell(1).scripts.PostClick(cell(1), "LeftButton")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(proxy(1).attrs.toy, 1019, "the page's own toy")
+	eq(live(1), true, "usable again")
+	eq(proxy(3), nil, "no button on an empty cell")
+end)
+
+test("leaving the toys page or closing the window in combat leaves no button after combat", function()
+	start(true)
+	press("Y")
+	tick()
+	W.combat = true
+	evalStates()
+	ours().tabs.mounts.scripts.OnClick(ours().tabs.mounts)
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(toys().layer.frame:IsShown(), true, "the overlay back")
+	for k = 1, 18 do eq(proxy(k) and proxy(k):IsShown() or false, false, "none over the hidden page " .. k) end
+	ours().tabs.toys.scripts.OnClick(ours().tabs.toys)
+	tick()
+	eq(live(1), true, "back with the page")
+	W.combat = true
+	evalStates()
+	press("Y")
+	eq(shown(ours()), false, "closed in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	for k = 1, 18 do eq(proxy(k) and proxy(k):IsShown() or false, false, "none over the closed window " .. k) end
+end)
+
+test("the toys page first opened in combat: a grid to look at, its buttons made after combat", function()
+	start(true)
+	W.combat = true
+	evalStates()
+	press("Y")
+	eq(shown(ours()), true, "opened in combat")
+	eq(shownCells(), 18, "the grid")
+	eq(toys().layer, nil, "no secure buttons yet")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	tick()
+	eq(toys().layer ~= nil, true, "made now")
+	eq(live(1), true, "the first toy usable")
 end)

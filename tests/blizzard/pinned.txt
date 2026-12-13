@@ -3958,6 +3958,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="SetSelectedSkill",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpecializationInfo.GetInspectSpecialization ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="GetInspectSpecialization",Returns={1={Name="specializationID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
+=== C_Spell.GetItemCooldown ===
+{Arguments={1={Name="itemID",Nilable=false,Type="number"}},Documentation={1="Returns nil if the item is not found or on cooldown"},MayReturnNothing=true,Name="GetItemCooldown",Returns={1={Name="spellCooldownInfo",Nilable=false,Type="SpellCooldownInfo"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellDescription ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nil if spell is not found"},MayReturnNothing=true,Name="GetSpellDescription",Returns={1={Documentation={1="May be empty if spell's data isn't loaded yet; Listen for SPELL_TEXT_UPDATE event, or use SpellMixin to load asynchronously"},Name="description",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellLink ===
@@ -4014,6 +4016,14 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="seconds",Nilable=false,Type="number"},2={Name="callback",Nilable=false,Type="TimerCallback"}},Name="After",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Timer.NewTicker ===
 {Arguments={1={Name="seconds",Nilable=false,Type="number"},2={Name="callback",Nilable=false,Type="TickerCallback"},3={Name="iterations",Nilable=true,Type="number"}},Name="NewTicker",Returns={1={Name="cbObject",Nilable=false,Type="TickerCallback"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ToyBoxInfo.ClearFanfare ===
+{Arguments={1={Name="itemID",Nilable=false,Type="number"}},Name="ClearFanfare",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ToyBoxInfo.IsToySourceValid ===
+{Arguments={1={Name="source",Nilable=false,Type="luaIndex"}},Name="IsToySourceValid",Returns={1={Name="isToySourceValid",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ToyBoxInfo.IsUsingDefaultFilters ===
+{Name="IsUsingDefaultFilters",Returns={1={Name="isUsingDefaultFilters",Nilable=false,Type="bool"}},Type="Function"}
+=== C_ToyBoxInfo.SetDefaultFilters ===
+{Name="SetDefaultFilters",Type="Function"}
 === C_Trainer.GetTrainerType ===
 {Name="GetTrainerType",Returns={1={Name="trainerType",Nilable=false,Type="TrainerType"}},Type="Function"}
 === C_Traits.GetConfigIDByTreeID ===
@@ -7302,6 +7312,28 @@ end
 	</ns0:Button>
 
 
+=== CollectionsSpellButton_UpdateCooldown ===
+-- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_CollectionTemplates.lua
+function CollectionsSpellButton_UpdateCooldown(self)
+	if (self.itemID == -1 or self.itemID == nil) then
+		return;
+	end
+
+	local cooldown = self.cooldown;
+	if cooldown then
+		local cooldownInfo = C_Spell.GetItemCooldown(self.itemID);
+		if cooldownInfo then
+			if cooldownInfo.isEnabled then
+				cooldown:Show();
+			else
+				cooldown:Hide();
+			end
+			CooldownFrame_Set(cooldown, cooldownInfo.startTime, cooldownInfo.duration, cooldownInfo.isEnabled);
+		else
+			cooldown:Hide();
+		end
+	end
+end
 === ComboFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Camelot/ComboFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ComboFrame" mixin="ComboFrameMixin" toplevel="true" hidden="true" alpha="0">
@@ -11064,6 +11096,8 @@ end
 {Name="GetNetStats",Returns={1={Name="in",Nilable=false,Type="number"},2={Name="out",Nilable=false,Type="number"},3={Name="latencyList",Nilable=false,StrideIndex=1,Type="number"}},Type="Function"}
 === GetNormalizedRealmName ===
 {Name="GetNormalizedRealmName",Returns={1={Name="result",Nilable=false,Type="cstring"}},Type="Function"}
+=== GetNumExpansions ===
+{Name="GetNumExpansions",Returns={1={Name="numExpansions",Nilable=false,Type="number"}},Type="Function"}
 === GetNumTitles ===
 {Name="GetNumTitles",Returns={1={Name="result",Nilable=false,Type="number"}},Type="Function"}
 === GetNumWatchedTokens ===
@@ -32526,6 +32560,399 @@ TooltipDataProcessor = {
 			<ns0:OnMouseWheel function="ToyBox_OnMouseWheel" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== ToyBox_InitFilterDropdown ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToyBox_InitFilterDropdown(self)
+	self.FilterDropdown:SetWidth(90);
+
+	self.FilterDropdown:SetUpdateCallback(function(description)
+		ToyBox.firstCollectedToyID = 0;
+		ToyBox_UpdatePages();
+		ToyBox_UpdateButtons();
+	end);
+
+	self.FilterDropdown:SetIsDefaultCallback(function()
+		return C_ToyBoxInfo.IsUsingDefaultFilters();
+	end);
+
+	self.FilterDropdown:SetDefaultCallback(function()
+		C_ToyBoxInfo.SetDefaultFilters();
+	end);
+
+	-- Values are inverted because Usable is implemented in terms of the Unusable API.
+	local function SetUsableOnlyShown(value)
+		C_ToyBox.SetUnusableShown(not value);
+		return MenuResponse.Refresh;
+	end
+
+	local function SetAllSourceTypeFilters(selected)
+		C_ToyBox.SetAllSourceTypeFilters(selected);
+		return MenuResponse.Refresh;
+	end
+
+	local function SetAllExpansionTypeFilters(selected)
+		C_ToyBox.SetAllExpansionTypeFilters(selected);
+		return MenuResponse.Refresh;
+	end
+
+	local function GetUsableOnlyShown()
+		return not C_ToyBox.GetUnusableShown();
+	end
+
+	local function IsSourceChecked(filterIndex)
+		return C_ToyBox.IsSourceTypeFilterChecked(filterIndex)
+	end
+
+	local function SetSourceChecked(filterIndex)
+		C_ToyBox.SetSourceTypeFilter(filterIndex, not IsSourceChecked(filterIndex));
+	end
+
+	local function IsExpansionChecked(filterIndex)
+		return C_ToyBox.IsExpansionTypeFilterChecked(filterIndex)
+	end
+
+	local function SetExpansionChecked(filterIndex)
+		C_ToyBox.SetExpansionTypeFilter(filterIndex, not IsExpansionChecked(filterIndex));
+	end
+
+	local toySourceOrderPriorities = {
+		[Enum.BattlePetSources.Drop] = 5,
+		[Enum.BattlePetSources.Quest] = 5,
+		[Enum.BattlePetSources.Vendor] = 5,
+		[Enum.BattlePetSources.Profession] = 5,
+		[Enum.BattlePetSources.WildPet] = 5,
+		[Enum.BattlePetSources.Achievement] = 5,
+		[Enum.BattlePetSources.WorldEvent] = 5,
+		[Enum.BattlePetSources.Discovery] = 5,
+		[Enum.BattlePetSources.TradingPost] = 4,
+		[Enum.BattlePetSources.Promotion] = 3,
+		[Enum.BattlePetSources.PetStore] = 2,
+		[Enum.BattlePetSources.Tcg] = 1,
+	};
+
+	self.FilterDropdown:SetupMenu(function(dropdown, rootDescription)
+		rootDescription:SetTag("MENU_TOYBOX_FILTER");
+
+		rootDescription:CreateCheckbox(COLLECTED, C_ToyBox.GetCollectedShown, function()
+			C_ToyBox.SetCollectedShown(not C_ToyBox.GetCollectedShown());
+		end);
+
+		rootDescription:CreateCheckbox(NOT_COLLECTED, C_ToyBox.GetUncollectedShown, function()
+			C_ToyBox.SetUncollectedShown(not C_ToyBox.GetUncollectedShown());
+		end);
+
+		rootDescription:CreateCheckbox(PET_JOURNAL_FILTER_USABLE_ONLY, GetUsableOnlyShown, function()
+			SetUsableOnlyShown(not GetUsableOnlyShown());
+		end);
+
+		local sourceSubmenu = rootDescription:CreateButton(SOURCES);
+		sourceSubmenu:CreateButton(CHECK_ALL, SetAllSourceTypeFilters, true);
+		sourceSubmenu:CreateButton(UNCHECK_ALL, SetAllSourceTypeFilters, false);
+
+		for filterIndex = 1, C_PetJournal.GetNumPetSources() do
+			if C_ToyBoxInfo.IsToySourceValid(filterIndex) then
+				sourceSubmenu:CreateCheckbox(_G["BATTLE_PET_SOURCE_"..filterIndex], IsSourceChecked, SetSourceChecked, filterIndex);
+			end
+		end
+
+		local expansionSubmenu = rootDescription:CreateButton(EXPANSION_FILTER_TEXT);
+		expansionSubmenu:CreateButton(CHECK_ALL, SetAllExpansionTypeFilters, true);
+		expansionSubmenu:CreateButton(UNCHECK_ALL, SetAllExpansionTypeFilters, false);
+
+		for filterIndex = 1, GetNumExpansions() do
+			-- EXPANSION_NAME is indexed from 0
+			local adjustedFilterIndex = (filterIndex - 1);
+			expansionSubmenu:CreateCheckbox(_G["EXPANSION_NAME"..adjustedFilterIndex], IsExpansionChecked, SetExpansionChecked, filterIndex);
+		end
+	end);
+end
+=== ToyBox_OnEvent ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToyBox_OnEvent(self, event, itemID, new, fanfare)
+	if ( event == "TOYS_UPDATED" ) then
+		if (new) then
+			self.autoPageToCollectedToyID = itemID;
+			if ( not CollectionsJournal:IsShown() ) then
+				CollectionsJournal_SetTab(CollectionsJournal, 3);
+			end
+		end
+
+		if fanfare then
+			self.fanfareToys[itemID] = true;
+		end
+
+		ToyBox_UpdatePages();
+		ToyBox_UpdateProgress(self);
+		ToyBox_UpdateButtons();
+
+		if (new) then
+			self.newToys[itemID] = true;
+		end
+	elseif event == "UI_MODEL_SCENE_INFO_UPDATED" then
+		ToyBox_UpdateButtons();
+	end
+
+end
+=== ToyBox_OnSearchTextChanged ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToyBox_OnSearchTextChanged(self)
+	SearchBoxTemplate_OnTextChanged(self);
+	local oldText = ToyBox.searchString;
+	ToyBox.searchString = self:GetText();
+
+	if ( oldText ~= ToyBox.searchString ) then
+		ToyBox.firstCollectedToyID = 0;
+		C_ToyBox.SetFilterString(ToyBox.searchString);
+		ToyBox_UpdatePages();
+		ToyBox_UpdateButtons();
+	end
+end
+=== ToyBox_OnShow ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToyBox_OnShow(self)
+	SetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_TOYBOX, true);
+
+	if(C_ToyBox.HasFavorites()) then
+		SetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_TOYBOX_FAVORITE, true);
+		HelpTip:Hide(self, TOYBOX_FAVORITE_HELP);
+	end
+
+	CollectionsJournal:SetPortraitToAsset("Interface\\Icons\\Trade_Archaeology_ChestofTinyGlassAnimals");
+	C_ToyBox.ForceToyRefilter();
+
+	ToyBox_UpdatePages();
+	ToyBox_UpdateProgress(self);
+	ToyBox_UpdateButtons();
+end
+=== ToyBox_UpdatePages ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToyBox_UpdatePages()
+	local maxPages = 1 + math.floor( math.max((C_ToyBox.GetNumFilteredToys() - 1), 0) / TOYS_PER_PAGE);
+	ToyBox.PagingFrame:SetMaxPages(maxPages)
+	if ToyBox.autoPageToCollectedToyID then
+		local toyPage = ToyBox_FindPageForToyID(ToyBox.autoPageToCollectedToyID);
+		if toyPage then
+			ToyBox.PagingFrame:SetCurrentPage(toyPage);
+		end
+		ToyBox.autoPageToCollectedToyID = nil;
+	end
+end
+=== ToyBox_UpdateProgress ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToyBox_UpdateProgress(self)
+	local maxProgress = C_ToyBox.GetNumTotalDisplayedToys();
+	local currentProgress = C_ToyBox.GetNumLearnedDisplayedToys();
+
+	if self.ProgressTracker.isBar then
+		self.ProgressTracker:SetMinMaxValues(0, maxProgress);
+		self.ProgressTracker:SetValue(currentProgress);
+		self.ProgressTracker.text:SetFormattedText(TOY_PROGRESS_FORMAT, currentProgress, maxProgress);
+	end
+
+	if self.ProgressTracker.isCount then
+		self.ProgressTracker.Count:SetText(currentProgress);
+	end
+end
+=== ToySpellButton_CreateContextMenu ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToySpellButton_CreateContextMenu(self, itemID)
+	MenuUtil.CreateContextMenu(self, function(owner, rootDescription)
+		rootDescription:SetTag("MENU_TOYBOX_FAVORITE");
+
+		local isFavorite = C_ToyBox.GetIsFavorite(itemID);
+		if isFavorite then
+			rootDescription:CreateButton(BATTLE_PET_UNFAVORITE, function()
+				C_ToyBox.SetIsFavorite(itemID, false);
+			end);
+		else
+			rootDescription:CreateButton(BATTLE_PET_FAVORITE, function()
+				C_ToyBox.SetIsFavorite(itemID, true);
+
+				SetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_TOYBOX_FAVORITE, true);
+				HelpTip:Hide(ToyBox, TOYBOX_FAVORITE_HELP);
+			end);
+		end
+	end);
+end
+=== ToySpellButton_OnClick ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToySpellButton_OnClick(self, button)
+	if ( button == "LeftButton" ) then
+		if ( (ToyBox.fanfareToys[self.itemID] ~= nil) and (ToyBox.fanfareToys[self.itemID] == true) ) then
+			ToyBox.fanfareToys[self.itemID] = false;
+			ToyBox.newToys[self.itemID] = nil;
+
+			if ( self.modelScene ) then
+				local function OnFinishedCallback()
+					C_ToyBoxInfo.ClearFanfare(self.itemID);
+					ToySpellButton_UpdateButton(self);
+				end
+				self.modelScene:StartUnwrapAnimation(OnFinishedCallback);
+
+				ToySpellButton_FadeInIcon(self);
+			end
+		else
+			UseToy(self.itemID);
+		end
+	elseif ( button == "RightButton" ) then
+		if (PlayerHasToy(self.itemID)) then
+			ToySpellButton_CreateContextMenu(self, self.itemID);
+		end
+	end
+end
+=== ToySpellButton_OnDrag ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToySpellButton_OnDrag(self)
+	C_ToyBox.PickupToyBoxItem(self.itemID);
+end
+=== ToySpellButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToySpellButton_OnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+	if ( GameTooltip:SetToyByItemID(self.itemID) ) then
+		self.UpdateTooltip = ToySpellButton_OnEnter;
+	else
+		self.UpdateTooltip = nil;
+	end
+
+	local hasFanfare = ToyBox.fanfareToys[self.itemID] ~= nil;
+	local isNew = ToyBox.newToys[self.itemID] ~= nil;
+	if( isNew and not hasFanfare ) then
+		ToyBox.newToys[self.itemID] = nil;
+	end
+	ToySpellButton_UpdateButton(self);
+end
+=== ToySpellButton_OnModifiedClick ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToySpellButton_OnModifiedClick(self, button)
+	if ( IsModifiedClick("CHATLINK") ) then
+		local itemLink = C_ToyBox.GetToyLink(self.itemID);
+		if ( itemLink ) then
+			ChatFrameUtil.InsertLink(itemLink);
+		end
+	end
+end
+=== ToySpellButton_UpdateButton ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua
+function ToySpellButton_UpdateButton(self)
+	local itemIndex = (ToyBox.PagingFrame:GetCurrentPage() - 1) * TOYS_PER_PAGE + self:GetID();
+	self.itemID = C_ToyBox.GetToyFromIndex(itemIndex);
+
+	local toyString = self.name;
+	local toyNewString = self.new;
+	local toyNewGlow = self.newGlow;
+	local iconTexture = self.iconTexture;
+	local iconTextureUncollected = self.iconTextureUncollected;
+	local slotFrameCollected = self.slotFrameCollected;
+	local slotFrameUncollected = self.slotFrameUncollected;
+	local slotFrameUncollectedInnerGlow = self.slotFrameUncollectedInnerGlow;
+	local iconFavoriteTexture = self.cooldownWrapper.slotFavorite;
+
+	if (self.itemID == -1) then
+		self:Hide();
+		return;
+	end
+
+	self:Show();
+
+	local itemID, toyName, icon, isFavorite, hasFanfare = C_ToyBox.GetToyInfo(self.itemID);
+	if (itemID == nil) or (toyName == nil) then
+		return;
+	end
+
+	if ToyBox.fanfareToys[itemID] == nil and hasFanfare then
+		ToyBox.fanfareToys[itemID] = true;
+		ToyBox.newToys[self.itemID] = true;-- if it has fanfare, we also want to treat it as new
+	end
+
+	if string.len(toyName) == 0 then
+		toyName = itemID;
+	end
+
+	if not ToyBox.newToys[self.itemID] then
+		toyNewString:Hide();
+		toyNewGlow:Hide();
+	else
+		toyNewString:Show();
+		toyNewGlow:Show();
+	end
+
+	iconTexture:SetTexture(icon);
+	iconTextureUncollected:SetTexture(icon);
+	iconTextureUncollected:SetDesaturated(true);
+
+	if not ToyBox.fanfareToys[itemID] then
+		if self.modelScene then
+			ToyBox.fanfarePool:Release(self.modelScene);
+			self.modelScene = nil;
+		end
+
+		if (PlayerHasToy(self.itemID)) then
+			iconTexture:Show();
+			iconTextureUncollected:Hide();
+			toyString:SetTextColor(1, 0.82, 0, 1);
+			toyString:SetShadowColor(0, 0, 0, 1);
+			slotFrameCollected:Show();
+			slotFrameUncollected:Hide();
+			slotFrameUncollectedInnerGlow:Hide();
+
+			if(ToyBox.firstCollectedToyID == 0) then
+				ToyBox.firstCollectedToyID = self.itemID;
+			end
+
+			if (ToyBox.firstCollectedToyID == self.itemID and not HelpTip:IsShowing(ToyBox, TOYBOX_FAVORITE_HELP) and not GetCVarBitfield("closedInfoFrames", LE_FRAME_TUTORIAL_TOYBOX_FAVORITE)) then
+				local helpTipInfo = {
+					text = TOYBOX_FAVORITE_HELP,
+					buttonStyle = HelpTip.ButtonStyle.Close,
+					cvarBitfield = "closedInfoFrames",
+					bitfieldFlag = LE_FRAME_TUTORIAL_TOYBOX_FAVORITE,
+					targetPoint = HelpTip.Point.BottomEdgeCenter,
+					alignment = HelpTip.Alignment.Left,
+					offsetY = 0,
+				};
+				HelpTip:Show(ToyBox, helpTipInfo, self);
+			end
+		else
+			iconTexture:Hide();
+			iconTextureUncollected:Show();
+			toyString:SetTextColor(0.33, 0.27, 0.20, 1);
+			toyString:SetShadowColor(0, 0, 0, 0.33);
+			slotFrameCollected:Hide();
+			slotFrameUncollected:Show();
+			slotFrameUncollectedInnerGlow:Show();
+		end
+
+		if (C_ToyBox.GetIsFavorite(itemID)) then
+			iconFavoriteTexture:Show();
+		else
+			iconFavoriteTexture:Hide();
+		end
+		CollectionsSpellButton_UpdateCooldown(self);
+	else
+		-- we are presenting fanfare
+		if not self.modelScene then
+			self.modelScene = ToyBox.fanfarePool:Acquire();
+			self.modelScene:SetParent(self);
+			self.modelScene:ClearAllPoints();
+			self.modelScene:SetPoint("CENTER");
+		end
+		if self.modelScene then
+			iconTexture:Hide();
+			slotFrameCollected:Hide();
+			slotFrameUncollected:Hide();
+			iconTextureUncollected:Hide();
+			toyString:SetTextColor(1, 0.82, 0, 1);
+			self.cooldown:Hide();
+			self.HighlightTexture:Hide();
+			self.modelScene:TransitionToModelSceneID(TOY_FANFARE_MODEL_SCENE, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_MAINTAIN, true);
+			self.modelScene:PrepareForFanfare(true);
+			self.modelScene:Show();
+		end
+	end
+
+	toyString:SetText(toyName);
+	toyString:Show();
+end
 === TradeFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeFrame" inherits="ButtonFrameTemplate" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true">
@@ -35281,6 +35708,8 @@ end
 {LiteralName="SPELL_UPDATE_COOLDOWN",Name="SpellUpdateCooldown",Payload={1={Documentation={1="Can be a base spell or an override spell. A nil value indicates that all cooldowns should be updated, rather than just a specific one."},Name="spellID",Nilable=true,Type="number"},2={Documentation={1="Will be set to the base spell if the spellID parameter is an override spell."},Name="baseSpellID",Nilable=true,Type="number"},3={Documentation={1="If the spellID parameter is set, the cooldown category of the spell. A nil value indicates the spell does not have a cooldown category."},Name="category",Nilable=true,Type="number"},4={Documentation={1="If the spellID parameter is set, the cooldown start recovery category of the spell. A nil value indicates the spell does not have a cooldown start recovery category."},Name="startRecoveryCategory",Nilable=true,Type="number"},5={Documentation={1="If the itemID parameter is set, it's the itemID associated with the cast of the spell."},Name="itemID",Nilable=true,Type="number"}},Type="Event",UniqueEvent=true}
 === event TAXIMAP_OPENED ===
 {LiteralName="TAXIMAP_OPENED",Name="TaximapOpened",Payload={1={Name="system",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event TOYS_UPDATED ===
+{LiteralName="TOYS_UPDATED",Name="ToysUpdated",Payload={1={Name="itemID",Nilable=true,Type="number"},2={Name="isNew",Nilable=true,Type="bool"},3={Name="hasFanfare",Nilable=true,Type="bool"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event TRADE_ACCEPT_UPDATE ===
 {LiteralName="TRADE_ACCEPT_UPDATE",Name="TradeAcceptUpdate",Payload={1={Name="playerAccepted",Nilable=false,Type="number"},2={Name="targetAccepted",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event TRADE_CLOSED ===

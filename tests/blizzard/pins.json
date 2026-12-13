@@ -104,6 +104,7 @@
   "GetMouseFoci",
   "GetNetStats",
   "GetNormalizedRealmName",
+  "GetNumExpansions",
   "GetNumTitles",
   "GetNumWatchedTokens",
   "GetPhysicalScreenSize",
@@ -234,6 +235,7 @@
   "ToggleBag",
   "ToggleTimeManager",
   "TooltipDataProcessor",
+  "ToyBox",
   "TradeFrame",
   "UIErrorsFrame",
   "UIParent",
@@ -2125,6 +2127,12 @@
    ],
    "hash": "8c6a62d30c55"
   },
+  "C_Spell.GetItemCooldown": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fda9767ea2e3"
+  },
   "C_Spell.GetSpellDescription": {
    "files": [
     "API documentation"
@@ -2292,6 +2300,30 @@
     "API documentation"
    ],
    "hash": "03dbe6492357"
+  },
+  "C_ToyBoxInfo.ClearFanfare": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ef84d9f72d5e"
+  },
+  "C_ToyBoxInfo.IsToySourceValid": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bc612e1c69c6"
+  },
+  "C_ToyBoxInfo.IsUsingDefaultFilters": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e848faeb2e5e"
+  },
+  "C_ToyBoxInfo.SetDefaultFilters": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "36c5733d921f"
   },
   "C_Trainer.GetTrainerType": {
    "files": [
@@ -2929,6 +2961,12 @@
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "29eb0b1df981"
+  },
+  "CollectionsSpellButton_UpdateCooldown": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_CollectionTemplates.lua"
+   ],
+   "hash": "0247511677a2"
   },
   "ComboFrame": {
    "files": [
@@ -3800,6 +3838,12 @@
     "API documentation"
    ],
    "hash": "f179e3f8c3a2"
+  },
+  "GetNumExpansions": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7b81c00058c9"
   },
   "GetNumTitles": {
    "files": [
@@ -6399,6 +6443,78 @@
    ],
    "hash": "bf6b41581efc"
   },
+  "ToyBox_InitFilterDropdown": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "16c84ff1940c"
+  },
+  "ToyBox_OnEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "08cb0f0d8969"
+  },
+  "ToyBox_OnSearchTextChanged": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "c27a814df55a"
+  },
+  "ToyBox_OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "b82b54076f9e"
+  },
+  "ToyBox_UpdatePages": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "2f3aa937c426"
+  },
+  "ToyBox_UpdateProgress": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "aec97d5ccf5f"
+  },
+  "ToySpellButton_CreateContextMenu": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "d2d5cd9f1345"
+  },
+  "ToySpellButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "2dddc8cd32f3"
+  },
+  "ToySpellButton_OnDrag": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "2a65f3823092"
+  },
+  "ToySpellButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "4879785395bd"
+  },
+  "ToySpellButton_OnModifiedClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "a459fc71bc9c"
+  },
+  "ToySpellButton_UpdateButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_ToyBox.lua"
+   ],
+   "hash": "ed842544644f"
+  },
   "TradeFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
@@ -7611,6 +7727,12 @@
     "API documentation"
    ],
    "hash": "943d67318c29"
+  },
+  "event TOYS_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6e90e22d7e28"
   },
   "event TRADE_ACCEPT_UPDATE": {
    "files": [

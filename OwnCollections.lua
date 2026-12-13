@@ -1,6 +1,6 @@
 -- The collections window: HaploBox's own in place of the game's (Forever's Camelot
 -- Blizzard_Collections: Shared Blizzard_Collections.lua, Mainline Blizzard_MountCollection.lua,
--- Classic Blizzard_PetCollection.lua), each page on its own switch. The game's journal runs its
+-- Classic Blizzard_PetCollection.lua, Mainline Blizzard_ToyBox.lua), each page on its own switch. The game's journal runs its
 -- OnShow and OnHide (the micro buttons' state) tainted when add-on code opens or closes it, so
 -- ours opens only from the collections keys (OwnWindows kind "keys"); the micro button keeps
 -- the game's.
@@ -9,8 +9,10 @@ local HB = HaploBox
 local W, H = 640, 480
 local TAB_W, TAB_GAP = 90, 4
 local LIST_W, ROW, ICON = 270, 40, 34
+local TOYS_PER_PAGE, TOY_COLS, CELL_W, CELL_H, CELL_GAP = 18, 3, 200, 48, 4
 local TABS = { { key = "mounts", label = MOUNTS, setting = "owMounts" },
-	{ key = "pets", label = PET_JOURNAL, setting = "owPets" } }
+	{ key = "pets", label = PET_JOURNAL, setting = "owPets" },
+	{ key = "toys", label = TOY_BOX, setting = "owToys" } }
 local byKey = {}
 for _, t in ipairs(TABS) do byKey[t.key] = t end
 -- blizzard: own-collections
@@ -26,6 +28,9 @@ local selected   -- the mount shown on the right (its mountID)
 local card       -- the pet shown on the right: { petID (owned), speciesID }, as PetJournalPetCard
 local win        -- ours, once built
 local entering   -- a page is applying its journal state: the list updates that sends wait for its paint
+local toyPage = 1          -- the toy page shown
+local newToys = {}         -- toys learned this session, NEW until hovered (as the game's ToyBox.newToys)
+local autoPageToy          -- a toy just learned: its page is shown next (ToyBox.autoPageToCollectedToyID)
 
 -- "last": the page ours showed last, or the first page on
 local function tabOn(key)
@@ -96,7 +101,7 @@ end
 -- the page applies its text before it paints (page.enter) and gives the game's box text back,
 -- and drops its new marks (fanfares) shown, when it hides.
 -- api = { search = fn(text), gameBox = fn() the game's box or nil, menu = fn(page),
---   isDefault = fn(), setDefault = fn(), clearFanfares = fn() }
+--   isDefault = fn(), setDefault = fn(), clearFanfares = fn() or nil, enter = fn() or nil (first) }
 -- blizzard: own-collections
 local function searchRow(page, api)
 	page.api = api
@@ -119,6 +124,7 @@ local function searchRow(page, api)
 		page.search:SetWidth(LIST_W)
 	end
 	page.enter = function()
+		if api.enter then api.enter() end
 		if defaults then
 			defaults = false
 			api.setDefault()
@@ -128,7 +134,7 @@ local function searchRow(page, api)
 	page:HookScript("OnHide", function()
 		local box = api.gameBox()
 		api.search(box and str(box:GetText()) or "")
-		api.clearFanfares()
+		if api.clearFanfares then api.clearFanfares() end
 	end)
 	page.count = HB.Style.Text(page, 12)
 	page.count:SetPoint("TOPLEFT", 2, -26)
@@ -694,9 +700,250 @@ local function buildPets(w, page)
 	page.model:SetPoint("BOTTOMRIGHT", page.use, "TOPRIGHT", 100, 10)
 end
 
+-- ---------------------------------------------------------------- toys
+
+-- one toy on the page as ToySpellButton_UpdateButton reads it; nil for an empty cell or one
+-- the game keeps from us
+-- blizzard: own-collections
+local function toyAt(index)
+	local id = num(C_ToyBox.GetToyFromIndex(index))
+	if not id or id == -1 then return nil end
+	local itemID, name, icon, favorite, fanfare = C_ToyBox.GetToyInfo(id)
+	name = str(name)
+	if num(itemID) == nil or name == nil then return nil end
+	fanfare = flag(fanfare)
+	if fanfare then newToys[id] = true end   -- a new toy to open is new too
+	return { id = id, name = name ~= "" and name or tostring(id), icon = num(icon), favorite = flag(favorite),
+		fanfare = fanfare, owned = flag(PlayerHasToy(id)) }
+end
+
+local function toyPages() return 1 + math.floor(math.max((num(C_ToyBox.GetNumFilteredToys()) or 0) - 1, 0) / TOYS_PER_PAGE) end
+
+-- what a click on an owned toy does (UseToy through the secure "toy" action); Shift and Ctrl
+-- clicks link or do nothing (the cell's PostClick), the right button opens the menu
+local function toyAttrs(t)
+	if not t.owned or t.fanfare then return nil end
+	return { type1 = "toy", toy = t.id, ["shift-type1"] = "none", ["ctrl-type1"] = "none" }
+end
+
+-- the cooldown, as CollectionsSpellButton_UpdateCooldown
+-- blizzard: own-collections
+local function toyCooldown(cell)
+	local t = cell.toy
+	cell.cooldown:Clear()
+	if not t or t.fanfare then return end
+	local info = HB.Readable(C_Spell.GetItemCooldown(t.id), "table")
+	if info and num(info.startTime) then CooldownFrame_Set(cell.cooldown, info.startTime, info.duration, info.isEnabled) end
+end
+
+-- a cell: collected gold, not collected desaturated and dim; NEW; the favourite star
+-- blizzard: own-collections
+local function fillToy(cell, t)
+	cell.toy = t
+	cell:SetShown(t ~= nil)
+	if not t then return end
+	cell.name:SetText(t.name)
+	cell.icon:SetTexture(t.fanfare and FANFARE_ICON or t.icon)
+	cell.icon:SetDesaturated(not (t.owned or t.fanfare))
+	if t.owned or t.fanfare then cell.name:SetTextColor(1, 0.82, 0) else cell.name:SetTextColor(0.33, 0.27, 0.20) end
+	cell.new:SetShown(newToys[t.id] == true)
+	cell.favorite:SetShown(t.favorite and not t.fanfare)
+	toyCooldown(cell)
+end
+
+-- the page, as ToyBox_UpdatePages, ToyBox_UpdateProgress and ToyBox_UpdateButtons; the
+-- secure buttons follow (and wait for the end of combat)
+-- blizzard: own-collections
+local function paintToys(w)
+	local page = w.pages.toys
+	local pages = toyPages()
+	if autoPageToy then
+		for i = 1, num(C_ToyBox.GetNumFilteredToys()) or 0 do
+			if num(C_ToyBox.GetToyFromIndex(i)) == autoPageToy then toyPage = math.floor((i - 1) / TOYS_PER_PAGE) + 1 end
+		end
+		autoPageToy = nil
+	end
+	toyPage = math.max(1, math.min(toyPage, pages))
+	for k, cell in ipairs(page.cells) do
+		local t = toyAt((toyPage - 1) * TOYS_PER_PAGE + k)
+		fillToy(cell, t)
+		if page.layer then
+			local a = t and toyAttrs(t)
+			if a then page.layer:Set(cell, a, page.grid) else page.layer:Clear(cell) end
+		end
+	end
+	if page.layer then page.layer:Dirty() end
+	page.count:SetText(TOTAL_TOYS .. ": " .. (num(C_ToyBox.GetNumLearnedDisplayedToys()) or 0))
+	page.pageText:SetFormattedText(PAGE_NUMBER, toyPage)
+	page.prev:SetEnabled(toyPage > 1)
+	page.next:SetEnabled(toyPage < pages)
+	paintReset(page)
+end
+
+local function turnToys(w, delta)
+	local was = toyPage
+	toyPage = math.max(1, math.min(toyPage + delta, toyPages()))
+	if toyPage == was then return end
+	PlaySound(SOUNDKIT.IG_ABILITY_PAGE_TURN)
+	paintToys(w)
+end
+
+-- the favourite of an owned toy, as ToySpellButton_CreateContextMenu
+-- blizzard: own-collections
+local function toyMenu(w, cell)
+	local id = cell.toy.id
+	local favorite = flag(C_ToyBox.GetIsFavorite(id))
+	HB.UI.ShowMenu(cell, { { text = favorite and BATTLE_PET_UNFAVORITE or BATTLE_PET_FAVORITE, pick = function()
+		C_ToyBox.SetIsFavorite(id, not favorite)
+		paintToys(w)
+	end } }, { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 40 })
+end
+
+-- every click ends here (the secure button passes its PostClick on): link, the menu, or open
+-- a new toy (without the game's unwrap animation); a plain click on an owned toy was its use
+-- blizzard: own-collections
+local function clickToy(w, cell, button)
+	local t = cell.toy
+	if not t then return end
+	if IsModifiedClick("CHATLINK") then insertLink(C_ToyBox.GetToyLink(t.id))
+	elseif button == "RightButton" then
+		if t.owned then toyMenu(w, cell) end
+	elseif t.fanfare then
+		newToys[t.id] = nil
+		C_ToyBoxInfo.ClearFanfare(t.id)
+		paintToys(w)
+	end
+end
+
+-- blizzard: own-collections
+local function makeToy(w, grid, k)
+	local cell = CreateFrame("Button", nil, grid)
+	cell:SetSize(CELL_W, CELL_H)
+	local col, row = (k - 1) % TOY_COLS, math.floor((k - 1) / TOY_COLS)
+	cell:SetPoint("TOPLEFT", grid, "TOPLEFT", col * (CELL_W + CELL_GAP), -row * (CELL_H + CELL_GAP))
+	cell.icon = cell:CreateTexture(nil, "ARTWORK")
+	cell.icon:SetSize(ICON + 6, ICON + 6)
+	cell.icon:SetPoint("LEFT", 2, 0)
+	cell.cooldown = CreateFrame("Cooldown", nil, cell, "CooldownFrameTemplate")
+	cell.cooldown:SetAllPoints(cell.icon)
+	cell.favorite = cell:CreateTexture(nil, "OVERLAY")
+	cell.favorite:SetAtlas("PetJournal-FavoritesIcon", true)
+	cell.favorite:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -6, 6)
+	cell.name = HB.Style.Text(cell, 11)
+	cell.name:SetPoint("LEFT", cell.icon, "RIGHT", 6, 0)
+	cell.name:SetPoint("RIGHT", -2, 0)
+	cell.name:SetJustifyH("LEFT")
+	cell.new = HB.Style.Text(cell, 10)
+	cell.new:SetPoint("BOTTOMLEFT", cell.icon, "BOTTOMRIGHT", 6, 0)
+	cell.new:SetTextColor(GREEN_FONT_COLOR:GetRGB())
+	cell.new:SetText(NEW_CAPS)
+	cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	cell:RegisterForDrag("LeftButton")
+	cell:SetScript("PostClick", function(self, button) clickToy(w, self, button) end)
+	cell:SetScript("OnDragStart", function(self) if self.toy then C_ToyBox.PickupToyBoxItem(self.toy.id) end end)
+	-- the tooltip; a new toy that is open is no longer new once seen, as ToySpellButton_OnEnter
+	cell:SetScript("OnEnter", function(self)
+		local t = self.toy
+		if not t then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetToyByItemID(t.id)
+		if newToys[t.id] and not t.fanfare then
+			newToys[t.id] = nil
+			self.new:Hide()
+		end
+	end)
+	cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	return cell
+end
+
+-- the filter menu, as ToyBox_InitFilterDropdown; every change repaints, as its update callback
+-- blizzard: own-collections
+local function toyFilter(page)
+	local w = page:GetParent()
+	local function box(text, get, set)
+		return { text = text, checked = function() return flag(get()) end,
+			toggle = function() set(not flag(get())) paintToys(w) end }
+	end
+	local function all(fn)
+		return { { text = CHECK_ALL, toggle = function() fn(true) paintToys(w) end },
+			{ text = UNCHECK_ALL, toggle = function() fn(false) paintToys(w) end } }
+	end
+	local sources = all(C_ToyBox.SetAllSourceTypeFilters)
+	for i = 1, num(C_PetJournal.GetNumPetSources()) or 0 do
+		if flag(C_ToyBoxInfo.IsToySourceValid(i)) then
+			sources[#sources + 1] = box(_G["BATTLE_PET_SOURCE_" .. i] or "",
+				function() return C_ToyBox.IsSourceTypeFilterChecked(i) end,
+				function(v) C_ToyBox.SetSourceTypeFilter(i, v) end)
+		end
+	end
+	local expansions = all(C_ToyBox.SetAllExpansionTypeFilters)
+	for i = 1, num(GetNumExpansions()) or 0 do
+		expansions[#expansions + 1] = box(_G["EXPANSION_NAME" .. (i - 1)] or "",
+			function() return C_ToyBox.IsExpansionTypeFilterChecked(i) end,
+			function(v) C_ToyBox.SetExpansionTypeFilter(i, v) end)
+	end
+	HB.UI.ShowMenu(page.filter, {
+		box(COLLECTED, C_ToyBox.GetCollectedShown, C_ToyBox.SetCollectedShown),
+		box(NOT_COLLECTED, C_ToyBox.GetUncollectedShown, C_ToyBox.SetUncollectedShown),
+		-- usable only is the unusable filter turned round
+		box(PET_JOURNAL_FILTER_USABLE_ONLY, function() return not flag(C_ToyBox.GetUnusableShown()) end,
+			function(v) C_ToyBox.SetUnusableShown(not v) end),
+		{ text = SOURCES, submenu = sources },
+		{ text = EXPANSION_FILTER_TEXT, submenu = expansions },
+	})
+end
+
+-- The secure buttons, made out of combat: a toys page first shown in combat is a grid to look
+-- at until combat ends.
+local function toyLayer(w)
+	local page = w.pages.toys
+	if page.layer or page.layerPending then return end
+	local function make()
+		page.layerPending = nil
+		page.layer = HB.SecureLayer.Overlay(w, "HaploBoxOwnCollectionsToyLayer")
+		if page:IsVisible() then paintToys(w) end
+	end
+	if InCombatLockdown() then
+		page.layerPending = true
+		HB.AfterCombat("ownCollectionsToys", make)
+	else
+		make()
+	end
+end
+
+-- blizzard: own-collections
+local function buildToys(w, page)
+	local function repaint() if not entering and page:IsVisible() then paintToys(w) end end
+	searchRow(page, { search = function(text) C_ToyBox.SetFilterString(text) repaint() end, menu = toyFilter,
+		gameBox = function() return ToyBox and ToyBox.searchBox end,
+		isDefault = function() return C_ToyBoxInfo.IsUsingDefaultFilters() end,
+		setDefault = function() C_ToyBoxInfo.SetDefaultFilters() repaint() end,
+		enter = function()
+			toyLayer(w)
+			C_ToyBox.ForceToyRefilter()
+		end })
+	page.grid = CreateFrame("Frame", nil, page)
+	page.grid:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -44)
+	page.grid:SetSize(TOY_COLS * CELL_W + (TOY_COLS - 1) * CELL_GAP, 6 * CELL_H + 5 * CELL_GAP)
+	page.cells = {}
+	for k = 1, TOYS_PER_PAGE do page.cells[k] = makeToy(w, page.grid, k) end
+	page.prev = HB.UI.Button(page, "<", 24, 20)
+	page.prev:SetPoint("BOTTOMRIGHT", -40, 0)
+	page.prev:SetScript("OnClick", function() turnToys(w, -1) end)
+	page.next = HB.UI.Button(page, ">", 24, 20)
+	page.next:SetPoint("LEFT", page.prev, "RIGHT", 4, 0)
+	page.next:SetScript("OnClick", function() turnToys(w, 1) end)
+	page.pageText = HB.Style.Text(page, 12)
+	page.pageText:SetPoint("RIGHT", page.prev, "LEFT", -8, 0)
+	page:EnableMouseWheel(true)
+	page:SetScript("OnMouseWheel", function(_, delta) turnToys(w, delta > 0 and -1 or 1) end)
+	-- leaving the page takes its buttons away now, not at the next frame
+	page:HookScript("OnHide", function() if page.layer and not page.layer:Locked() then page.layer:Sync() end end)
+end
+
 -- ---------------------------------------------------------------- the window
 
-local PAINT = { mounts = paintMounts, pets = paintPets }
+local PAINT = { mounts = paintMounts, pets = paintPets, toys = paintToys }
 
 local function showTab(w, key)
 	w.tab = key
@@ -729,8 +976,8 @@ local function build(w)
 	w.pages, w.tabs = {}, {}
 	for _, t in ipairs(TABS) do
 		local page = CreateFrame("Frame", nil, w)
-		page:SetPoint("TOPLEFT", 10, -58)
-		page:SetPoint("BOTTOMRIGHT", -10, 10)
+		page:SetPoint("TOPLEFT", w, "TOPLEFT", 10, -58)
+		page:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", -10, 10)
 		page:Hide()
 		w.pages[t.key] = page
 		local b = HB.UI.Button(w, t.label, TAB_W, 20)
@@ -739,6 +986,7 @@ local function build(w)
 	end
 	buildMounts(w, w.pages.mounts)
 	buildPets(w, w.pages.pets)
+	buildToys(w, w.pages.toys)
 end
 
 -- blizzard: own-collections
@@ -762,18 +1010,30 @@ local function start(part)
 		pets()
 	end)
 	part:RegisterEvent("SPELL_UPDATE_COOLDOWN", function()
-		if win and win:IsShown() and win.tab == "pets" then win.pages.pets.list:Layout() end
+		if not (win and win:IsShown()) then return end
+		if win.tab == "pets" then win.pages.pets.list:Layout() end
+		if win.tab == "toys" then for _, cell in ipairs(win.pages.toys.cells) do toyCooldown(cell) end end
+	end)
+	-- a toy just learned is NEW and its page shown next, as ToyBox_OnEvent
+	part:RegisterEvent("TOYS_UPDATED", function(itemID, isNew)
+		itemID = num(itemID)
+		if itemID and flag(isNew) then
+			newToys[itemID] = true
+			autoPageToy = itemID
+		end
+		repaint("toys")
 	end)
 end
 
 -- blizzard: own-collections
 HB.OwnWindows.Register({
-	id = "collections", kind = "keys", settings = { "owMounts", "owPets" }, frame = "CollectionsJournal",
+	id = "collections", kind = "keys", settings = { "owMounts", "owPets", "owToys" }, frame = "CollectionsJournal",
 	addon = "Blizzard_Collections",
 	title = COLLECTIONS, name = "Collections", posKey = "owCollectionsPos", size = { W, H },
 	loaded = function() return C_AddOns.IsAddOnLoaded("Blizzard_Collections") end,
 	load = function() return CollectionsJournal ~= nil end,
-	bindings = { TOGGLECOLLECTIONS = "last", TOGGLECOLLECTIONSMOUNTJOURNAL = "mounts", TOGGLECOLLECTIONSPETJOURNAL = "pets" },
+	bindings = { TOGGLECOLLECTIONS = "last", TOGGLECOLLECTIONSMOUNTJOURNAL = "mounts", TOGGLECOLLECTIONSPETJOURNAL = "pets",
+		TOGGLECOLLECTIONSTOYBOX = "toys" },
 	tabOf = function(w) return w.tab end,
 	tabOn = tabOn,
 	select = function(w, tab)
