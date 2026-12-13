@@ -457,7 +457,7 @@ local function rewardItems(items, choose)
 	end
 	if not (fixed > 0 or #currencies > 0 or money > 0 or xp > 0 or honor > 0 or #reps > 0) then return end
 	items[#items + 1] = { text = (choices > 0 or #spells > 0 or title) and REWARD_ITEMS or REWARD_ITEMS_ONLY, head = true }
-	if money > 0 then items[#items + 1] = { text = GetMoneyString(money) } end
+	if money > 0 then items[#items + 1] = { text = HB.FormatMoney(money) } end
 	if xp > 0 then items[#items + 1] = { text = EXPERIENCE_COLON .. " " .. BreakUpLargeNumbers(xp) } end
 	if skillPoints then
 		items[#items + 1] = { text = (skillName and BONUS_SKILLPOINTS:format(skillName) or "") .. " " .. skillPoints }
@@ -507,7 +507,7 @@ local function progressItems()
 	end
 	if #list > 0 then items[#items + 1] = { text = TURN_IN_ITEMS, head = true } end
 	if money > 0 then
-		items[#items + 1] = { text = REQUIRED_MONEY .. " " .. GetMoneyString(money), red = money > num(get(GetMoney)) }
+		items[#items + 1] = { text = REQUIRED_MONEY .. " " .. HB.FormatMoney(money), red = money > num(get(GetMoney)) }
 	end
 	if #list > 0 then items[#items + 1] = { tiles = list } end
 	return items
@@ -569,7 +569,7 @@ local function turnIn()
 	end
 	local t = { serial = state.serial, page = "QUEST_COMPLETE", questID = get(GetQuestID), choice = state.choice,
 		reward = state.pickID, money = money }
-	HB.UI.Ask({ id = ASK_TURNIN, text = CONFIRM_COMPLETE_EXPENSIVE_QUEST .. "\n" .. GetMoneyString(money),
+	HB.UI.Ask({ id = ASK_TURNIN, text = CONFIRM_COMPLETE_EXPENSIVE_QUEST .. "\n" .. HB.FormatMoney(money),
 		acceptText = COMPLETE_QUEST, declineText = CANCEL,
 		accept = function()
 			if not current(t) then return end
@@ -687,10 +687,20 @@ local function leaveAuto()
 	state.auto = nil
 end
 
+-- the latest quest event delivery seen: one delivered inside another's handlers (a quest
+-- accepted or handed in by another part at once) makes the outer one stale
+local latest = 0
+local function stale()
+	local n = HB.EventNumber()
+	if n < latest then return true end
+	latest = n
+	return false
+end
+
 -- blizzard: own-dialog
 local function questPage(event)
 	return function()
-		if not owns() then return end
+		if stale() or not owns() then return end
 		newPage()
 		leaveAuto()
 		state.page, state.quest = "quest", event
@@ -720,6 +730,7 @@ local function start(part)
 	end)
 	for event in pairs(PAGES) do part:RegisterEvent(event, questPage(event)) end
 	part:RegisterEvent("QUEST_FINISHED", function()
+		if stale() then return end
 		if owns() and state.page == "quest" then OW.EndSession("dialog") end
 	end)
 	for _, e in ipairs({ "QUEST_ITEM_UPDATE", "QUEST_LOG_UPDATE" }) do

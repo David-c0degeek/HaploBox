@@ -32,6 +32,7 @@ checks the ones a tool can check; the review checks the rest.
 |---|---|---|
 | Run something once combat ends | `HB.AfterCombat(key, fn)`, `HB.CancelAfterCombat(key)` | Core.lua |
 | An event several parts may answer, only one of them (GOSSIP_SHOW: the automatic choices, then HaploBox's dialog): by order, the first handler that returns true takes it | `M:RegisterClaim(event, order, fn)` | Core.lua, Quests.lua, Gossip.lua, OwnDialog.lua |
+| Tell whether an event was answered while the handlers before yours ran (a game call there fired the next event at once): the number of the delivery running now, a nested one always higher | `HB.EventNumber()` | Core.lua, OwnDialog.lua |
 | The game's friendship tooltip for a faction (0: the NPC talked to) | `HB.FriendshipTooltip(owner, factionID, anchor)` | OwnCharacter.lua, OwnDialog.lua |
 | Party units that exist (the player first with `true`) | `HB.PartyUnits(withMe)` | Core.lua |
 | Party or raid units that exist | `HB.GroupUnits()` | Core.lua |

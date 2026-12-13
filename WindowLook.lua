@@ -37,12 +37,6 @@ local function dialog(close, more)
 		title = "Header.Text", close = close }, more)
 end
 -- blizzard: window-look
-local QUEST = panel({ buttons = {
-	"QuestFrameAcceptButton", "QuestFrameDeclineButton", "QuestFrameCompleteQuestButton",
-	"QuestFrameGoodbyeButton", "QuestFrameCompleteButton", "QuestFrameGreetingGoodbyeButton" },
-	scrollbars = { "QuestDetailScrollFrame.ScrollBar", "QuestRewardScrollFrame.ScrollBar",
-		"QuestProgressScrollFrame.ScrollBar", "QuestGreetingScrollFrame.ScrollBar" } })
-local GOSSIP = panel({ buttons = { "GreetingPanel.GoodbyeButton" }, scrollbars = { "GreetingPanel.ScrollBar" } })
 -- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate)
 local QUEST_POPUP = panel({ buttons = { "AbandonButton", "TrackButton", "ShareButton" },
 	scrollbars = { "ScrollFrame.ScrollBar" } }, KEEP_BG)
@@ -356,7 +350,7 @@ end
 -- blizzard: window-look
 local GROUPS = {
 	quest = { setting = "windowLookQuest", windows = {
-		QuestFrame = { spec = QUEST }, GossipFrame = { spec = GOSSIP }, QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
+		QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
 	} },
 	trade = { setting = "windowLookTrade", windows = {
@@ -427,8 +421,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 		windowLookSpells = false, windowLookMap = false },
 	options = {
 		screen = {
-			{ "windowLookQuest", "toggle", "Window look: quest windows",
-				help = "The quest and gossip dialogs, a quest opened from the quest log and the Legacy window. The quest log beside the world map goes with the map's switch." },
+			{ "windowLookQuest", "toggle", "Window look: quest popup and Legacy window",
+				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch; the quest and gossip dialogs are HaploBox's own NPC dialog (Own windows)." },
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
 				help = "The world map's frame with the quest log beside it, as one window. The map itself and the parchment a quest's text is printed on keep the game's look." },
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",

@@ -222,3 +222,19 @@ test("switched off: no ask, no answer", function()
 	ask(50, 1)
 	eq(#answers(), 0, "no answer")
 end)
+
+test("the escort check still starts while HaploBox's NPC dialog answers the quest", function()
+	party("Elya", "Nyra")
+	db()
+	for _, n in ipairs({ "QuestFrame", "GossipFrame", "CustomGossipFrameManager" }) do
+		_G[n] = CreateFrame("Frame", n)
+		_G[n]:Hide()
+	end
+	login({ modules = { ownwindows = true }, owDialog = true }, standardTeam("Haplo"))
+	advance(0.1)
+	W.questnpc, W.questFromNpc = "Miran", true
+	GetQuestID = function() return ESCORT end
+	fire("QUEST_DETAIL")
+	eq(HB.Test.OwnWindow("dialog"):IsShown(), true, "the dialog shows the escort's details")
+	assert(myAsk(), "and the leader still asks")
+end)

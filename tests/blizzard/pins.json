@@ -5861,59 +5861,11 @@
    ],
    "hash": "3792ec117d4c"
   },
-  "QuestDetailScrollFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "f4233a27f3f2"
-  },
   "QuestFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
    ],
    "hash": "bf24e9740c43"
-  },
-  "QuestFrameAcceptButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "4723f86a548e"
-  },
-  "QuestFrameCompleteButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "b14f60128b0d"
-  },
-  "QuestFrameCompleteQuestButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "6725db37e29f"
-  },
-  "QuestFrameDeclineButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "4e45d9882e79"
-  },
-  "QuestFrameGoodbyeButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "8be8a7d64998"
-  },
-  "QuestFrameGreetingGoodbyeButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "c330c41edd60"
-  },
-  "QuestGreetingScrollFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "621f35aaab6f"
   },
   "QuestLogBorderFrameTemplate": {
    "files": [
@@ -5956,18 +5908,6 @@
     "Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_QuestObjectiveTracker.xml"
    ],
    "hash": "61a081f39425"
-  },
-  "QuestProgressScrollFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "79dcc90b353b"
-  },
-  "QuestRewardScrollFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
-   ],
-   "hash": "5a267c5a9769"
   },
   "QuickJoinToastButton": {
    "files": [

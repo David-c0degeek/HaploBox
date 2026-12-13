@@ -136,7 +136,6 @@ local function dialogGame(o)
 	GameTooltip_ShowCompareItem = function() W.compared = true end
 	HandleModifiedItemClick = function(link) W.linked[#W.linked + 1] = link end
 	ITEM_QUALITY_COLORS = { [3] = { r = 0, g = 0.44, b = 0.87 } }
-	GetMoneyString = function(m) return m .. "c" end
 	BreakUpLargeNumbers = tostring
 	CURRENT_QUESTS, AVAILABLE_QUESTS, QUEST_OBJECTIVES = "Current Quests", "Available Quests", "Quest Objectives"
 	QUEST_SUGGESTED_GROUP_NUM, TURN_IN_ITEMS, REQUIRED_MONEY = "Group: %d", "Required items:", "Required money:"
@@ -413,7 +412,7 @@ test("dialog: a quest's details: text, objectives, group, every reward kind; Acc
 			[62] = { name = "Frostbolt", texture = 9, isSpellLearned = true } }, known = { [62] = true } } })
 	fire("QUEST_DETAIL")
 	eq(texts(), "Wolves / Kill ten wolves. / Quest Objectives / Ten wolves. / Group: 3 / Artifact Power 30 / Choices"
-		.. " / You will learn: / Title: / the Brave / You will also receive: / 150c / Experience: 1000 / Mining skill: 5"
+		.. " / You will learn: / Title: / the Brave / You will also receive: / " .. HB.FormatMoney(150) .. " / Experience: 1000 / Mining skill: 5"
 		.. " / Faction9 rep 250 / War Mode +10% / Honor 20", "the game's order")
 	eq(tileNames(), "Sword / Coin x5 / Fireball / Bread x5 / Marks x2", "items, currencies, a spell not known yet")
 	eq(tileOf("Bread").icon.vertex[2], 0, "an unusable item is red")
@@ -496,8 +495,9 @@ test("dialog: a quest's progress: what to bring; Continue only when it can be co
 	start({ quest = { required = { { name = "Pelt", icon = 5, count = 10 }, { name = "Secret", icon = 6, hidden = true } },
 		requiredCurrencies = { { name = "Marks", texture = 4, requiredAmount = 3 } }, price = 500, purse = 100 } })
 	fire("QUEST_PROGRESS")
-	eq(texts(), "Wolves / Done yet? / Required items: / Required money: 500c", "the progress text")
-	eq(rowOf("Required money: 500c").item.red, true, "money short: red")
+	local owed = "Required money: " .. HB.FormatMoney(500)
+	eq(texts(), "Wolves / Done yet? / Required items: / " .. owed, "the progress text")
+	eq(rowOf(owed).item.red, true, "money short: red")
 	eq(tileNames(), "Pelt x10 / Marks x3", "items not hidden, currencies")
 	eq(ui().primary:GetText(), "Continue", "Continue")
 	eq(ui().primary.disabled, true, "not completable: off")
@@ -566,7 +566,7 @@ test("dialog: a turn-in that costs money asks; only an answer on the same page, 
 		advance(0.1)
 		return asking()
 	end
-	eq(ask().q.text:find("300c", 1, true) ~= nil, true, "asks with the price")
+	eq(ask().q.text:find(HB.FormatMoney(300), 1, true) ~= nil, true, "asks with the price")
 	HB.Test.Answer(true)
 	eq(calls(), "reward 2", "yes hands in with the reward picked")
 	ask()
@@ -600,3 +600,76 @@ test("dialog: a turn-in that costs money asks; only an answer on the same page, 
 	a.q.accept(a.data)
 	eq(calls(), "", "nothing acts")
 end)
+
+-- the game answers at once: an accept or hand-in fires the talk's next event inside the call
+local function answeringGame()
+	AcceptQuest = function() W.calls[#W.calls + 1] = "accept" fire("QUEST_FINISHED") end
+	CompleteQuest = function() W.calls[#W.calls + 1] = "complete" fire("QUEST_COMPLETE") end
+	GetQuestReward = function(c) W.calls[#W.calls + 1] = "reward " .. c fire("QUEST_FINISHED") end
+end
+-- the dialog on at login, or switched on after the quest part started (its handlers then after
+-- the quest part's)
+local function startBoth(live, db, o)
+	db = db or {}
+	db.modules = { ownwindows = true, quests = true }
+	db.owDialog = not live
+	start(o, db)
+	if live then HB.SetOption("owDialog", true) advance(0.1) end
+	HB.QuestDB.StartsForGroup = function() return false end
+	HB.QuestDB.ProvidesItem = function() return false end
+	HB.UnitIsNpc = function() return true end
+	answeringGame()
+end
+
+for _, live in ipairs({ false, true }) do
+	local when = live and " (switched on live)" or " (on at login)"
+	test("dialog: a quest the quest part accepts at once leaves no stale details" .. when, function()
+		startBoth(live, { pickupQuests = true })
+		fire("QUEST_DETAIL")
+		eq(calls(), "accept", "the quest part took it")
+		eq(shown(ours()), false, "ours is closed")
+		eq(calls():find("closeQuest", 1, true), nil, "the game ended the talk: not ended again")
+	end)
+	test("dialog: a hand-in the quest part answers at once leaves no stale page" .. when, function()
+		startBoth(live, { turnInQuests = true }, { quest = { completable = true, choices = { { name = "Sword", icon = 1, id = 501 } } } })
+		fire("QUEST_PROGRESS")
+		eq(calls(), "complete|reward 1", "the quest part handed it in")
+		eq(shown(ours()), false, "ours is closed")
+		eq(calls():find("closeQuest", 1, true), nil, "not ended again")
+	end)
+	test("dialog: an accept that does not go through keeps the details shown" .. when, function()
+		startBoth(live, { pickupQuests = true })
+		AcceptQuest = function() W.calls[#W.calls + 1] = "accept" end
+		fire("QUEST_DETAIL")
+		eq(calls(), "accept", "tried")
+		eq(shown(ours()), true, "the offer stays in ours")
+		eq(ui().state.quest, "QUEST_DETAIL", "on its details")
+	end)
+	test("dialog: a new quest offered inside an earlier part's finish handler stays shown" .. when, function()
+		local offered = false
+		HB.NewModule("probe", { OnEnable = function(m)
+			m:RegisterEvent("QUEST_FINISHED", function()
+				if offered then return end
+				offered = true
+				fire("QUEST_DETAIL")
+			end)
+		end })
+		startBoth(live, { pickupQuests = false })
+		fire("QUEST_DETAIL")
+		eq(shown(ours()), true, "the first offer shown")
+		fire("QUEST_FINISHED")
+		eq(offered, true, "the next offer came inside the finish")
+		eq(shown(ours()), true, "the next offer stays shown")
+		eq(ui().state.quest, "QUEST_DETAIL", "on its details")
+	end)
+	test("dialog: a leader's shared quest accepted at once leaves ours closed" .. when, function()
+		startBoth(live, { autoAcceptShared = true })
+		HB.IsLeaderName = function() return true end
+		HB.UnitIsNpc = function() return false end
+		UnitIsPlayer = function() return true end
+		UnitExists = function() return true end
+		fire("QUEST_DETAIL")
+		eq(calls(), "accept", "taken")
+		eq(shown(ours()), false, "ours is closed")
+	end)
+end

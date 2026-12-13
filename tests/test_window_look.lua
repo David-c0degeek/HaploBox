@@ -1,5 +1,6 @@
--- Window look: game windows in our look by group (the quest group here: the quest,
--- gossip and Legacy windows; the quest log beside the world map left alone), each group on
+-- Window look: game windows in our look by group (the quest group here: a quest opened
+-- from the log and the Legacy window; the quest log beside the world map and the quest and
+-- gossip dialogs, which HaploBox's own dialog replaces, left alone), each group on
 -- its own switch that applies at once, and a load-on-demand window skinned when its addon
 -- loads (after combat when that is in combat).
 
@@ -46,8 +47,6 @@ local function questLog()
 end
 
 local function windows()
-	panel("QuestFrame")
-	panel("GossipFrame")
 	panel("QuestLogPopupDetailFrame")
 	questLog()
 	LegacySystemFrame = nil
@@ -82,35 +81,45 @@ local function tick(f)
 	end
 end
 
-test("the quest dialog's buttons and close button go with the group", function()
-	local accept = CreateFrame("Button")
-	for _, k in ipairs({ "Left", "Middle", "Right" }) do accept[k] = region() end
-	accept.HasAnySecretAspect = function() return false end
-	QuestFrameAcceptButton = accept
+test("a quest opened from the log: its buttons and close button go with the group", function()
+	local abandon = CreateFrame("Button")
+	for _, k in ipairs({ "Left", "Middle", "Right" }) do abandon[k] = region() end
+	abandon.HasAnySecretAspect = function() return false end
+	QuestLogPopupDetailFrame.AbandonButton = abandon
 	local close = plain(CreateFrame("Button"))
 	local normal = region()
 	close.GetNormalTexture = function() return normal end
-	QuestFrame.CloseButton = close
+	QuestLogPopupDetailFrame.CloseButton = close
 	on()
-	eq(accept.Middle.alpha, 0, "accept in our look")
+	eq(abandon.Middle.alpha, 0, "abandon in our look")
 	eq(normal.alpha, 0, "close in our look")
 	HB.SetOption("windowLookQuest", false)
-	eq(accept.Middle.alpha, 1, "accept back")
+	eq(abandon.Middle.alpha, 1, "abandon back")
 	eq(normal.alpha, 1, "close back")
-	QuestFrameAcceptButton, QuestFrame.CloseButton = nil, nil
+	QuestLogPopupDetailFrame.AbandonButton, QuestLogPopupDetailFrame.CloseButton = nil, nil
 end)
 
-test("the quest dialog's scroll bar goes with the group", function()
-	QuestDetailScrollFrame = CreateFrame("Frame")
+test("a quest opened from the log: its scroll bar goes with the group", function()
 	local track = plain(CreateFrame("Frame"))
 	track.Begin, track.Middle, track.End = region(), region(), region()
-	QuestDetailScrollFrame.ScrollBar = CreateFrame("Frame")
-	QuestDetailScrollFrame.ScrollBar.Track = track
+	QuestLogPopupDetailFrame.ScrollFrame = CreateFrame("Frame")
+	QuestLogPopupDetailFrame.ScrollFrame.ScrollBar = CreateFrame("Frame")
+	QuestLogPopupDetailFrame.ScrollFrame.ScrollBar.Track = track
 	on()
 	eq(track.Middle.alpha, 0, "in our look")
 	HB.SetOption("windowLookQuest", false)
 	eq(track.Middle.alpha, 1, "back")
-	QuestDetailScrollFrame = nil
+	QuestLogPopupDetailFrame.ScrollFrame = nil
+end)
+
+test("the quest and gossip dialogs keep the game's look (HaploBox's own dialog replaces them)", function()
+	local quest, gossip = panel("QuestFrame"), panel("GossipFrame")
+	on()
+	eq(quest.Bg.alpha + quest.NineSlice.alpha + gossip.Bg.alpha + gossip.NineSlice.alpha, 4, "the game's art")
+	eq(made[quest], nil, "no decoration on the quest dialog")
+	eq(made[gossip], nil, "nor on the gossip dialog")
+	eq(quest.hooks, nil, "no hook")
+	QuestFrame, GossipFrame = nil, nil
 end)
 
 local TRADE = { "MailFrame", "OpenMailFrame", "MerchantFrame", "TradeFrame", "PetitionFrame", "GuildRegistrarFrame",
@@ -128,10 +137,10 @@ test("the trade group: off by default, then every window in our look; parchments
 	eq(MerchantFrame.Bg.alpha, 0, "the merchant's stone background")
 	eq(PetitionFrame.Bg.alpha, 1, "the charter's parchment kept")
 	eq(GuildRegistrarFrame.Bg.alpha, 1, "the registrar's parchment kept")
-	eq(QuestFrame.Bg.alpha, 0, "the quest group is its own switch")
+	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group is its own switch")
 	HB.SetOption("windowLookTrade", false)
 	eq(MerchantFrame.Bg.alpha, 1, "off at once")
-	eq(QuestFrame.Bg.alpha, 0, "the quest group stays")
+	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group stays")
 	for _, name in ipairs(TRADE) do _G[name] = nil end
 end)
 
@@ -239,23 +248,18 @@ end)
 test("switched off (the default): every window keeps the game's look", function()
 	login({})
 	eq(HB.GetModule("windowlook").enabled, false, "off")
-	eq(QuestFrame.Bg.alpha, 1, "quest window")
-	eq(GossipFrame.NineSlice.alpha, 1, "gossip window")
+	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 1, "a quest opened from the log")
 	eq(QuestMapFrame.QuestsFrame.ScrollFrame.BorderFrame.Border.alpha, 1, "quest log")
-	eq(QuestFrame.hooks, nil, "no hook")
+	eq(QuestLogPopupDetailFrame.hooks, nil, "no hook")
 end)
 
-test("on: the quest and gossip windows and a quest opened from the log in our look", function()
+test("on: a quest opened from the log in our look", function()
 	on()
-	for _, name in ipairs({ "QuestFrame", "GossipFrame", "QuestLogPopupDetailFrame" }) do
-		local f = _G[name]
-		eq(f.NineSlice.alpha, 0, name .. " edge")
-		eq(f.Inset.Bg.alpha, 0, name .. " inset")
-		eq(f.TitleContainer.TitleText.font, HB.Style.Font("bold"), name .. " title")
-		eq(made[f], 1, name .. ": one decoration")
-	end
-	eq(QuestFrame.Bg.alpha, 0, "the quest window's stone background")
-	eq(GossipFrame.Bg.alpha, 0, "the gossip window's stone background")
+	local f = QuestLogPopupDetailFrame
+	eq(f.NineSlice.alpha, 0, "edge")
+	eq(f.Inset.Bg.alpha, 0, "inset")
+	eq(f.TitleContainer.TitleText.font, HB.Style.Font("bold"), "title")
+	eq(made[f], 1, "one decoration")
 	-- the popup's Bg is the quest parchment (QuestFramePanelTemplate): the text sits on it
 	eq(QuestLogPopupDetailFrame.Bg.alpha, 1, "the popup's parchment kept")
 end)
@@ -294,48 +298,52 @@ test("the Legacy window already loaded before HaploBox: skinned at once", functi
 end)
 
 test("a window missing or refused leaves the others skinned; a style change repaints", function()
-	GossipFrame = nil
-	QuestFrame.Bg = nil
+	QuestLogPopupDetailFrame.NineSlice = nil
+	local legacy = panel("LegacySystemFrame")
+	W.addonsLoaded = { Blizzard_LegacySystem = true }
 	on()
-	eq(QuestFrame.NineSlice.alpha, 1, "required art missing: the game's look")
-	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the others skinned")
+	eq(QuestLogPopupDetailFrame.Inset.Bg.alpha, 1, "required art missing: the game's look")
+	eq(legacy.NineSlice.alpha, 0, "the others skinned")
 	HB.Notify("StyleChanged")
-	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "still skinned after a style change")
-	eq(#QuestLogPopupDetailFrame.hooks.OnShow, 1, "no second hook")
-	eq(made[QuestLogPopupDetailFrame], 1, "no second decoration")
+	eq(legacy.NineSlice.alpha, 0, "still skinned after a style change")
+	eq(#legacy.hooks.OnShow, 1, "no second hook")
+	eq(made[legacy], 1, "no second decoration")
+	W.addonsLoaded = nil
+	panel("QuestLogPopupDetailFrame")
 end)
 
 test("switched off again: after the /reload the windows keep the game's look", function()
 	on()
-	eq(QuestFrame.Bg.alpha, 0, "on")
+	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "on")
 	HaploBoxDB.modules.windowlook = false
 	windows()   -- the game makes its windows anew on a /reload
 	reloadUI(1)
 	eq(HB.GetModule("windowlook").enabled, false, "off")
-	eq(QuestFrame.Bg.alpha, 1, "the game's look")
-	eq(QuestFrame.hooks, nil, "no hook")
+	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 1, "the game's look")
+	eq(QuestLogPopupDetailFrame.hooks, nil, "no hook")
 end)
 
 test("the part on with the quest group switched off: nothing is skinned", function()
 	on({ windowLookQuest = false })
-	eq(QuestFrame.Bg.alpha, 1, "the game's look")
-	eq(made[QuestFrame], nil, "no decoration")
+	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 1, "the game's look")
+	eq(made[QuestLogPopupDetailFrame], nil, "no decoration")
 end)
 
 test("a group switch applies at once: on skins its windows, off puts them back", function()
 	on({ windowLookQuest = false })
 	HB.SetOption("windowLookQuest", true)
-	eq(QuestFrame.Bg.alpha, 0, "on at once")
-	eq(QuestFrame.TitleContainer.TitleText.font, HB.Style.Font("bold"), "our title font")
+	local f = QuestLogPopupDetailFrame
+	eq(f.NineSlice.alpha, 0, "on at once")
+	eq(f.TitleContainer.TitleText.font, HB.Style.Font("bold"), "our title font")
 	HB.SetOption("windowLookQuest", false)
-	eq(QuestFrame.Bg.alpha, 1, "off at once: the game's art back")
-	eq(QuestFrame.TitleContainer.TitleText.font ~= HB.Style.Font("bold"), true, "the game's title font back")
-	QuestFrame.Bg.alpha = 1
-	for _, fn in ipairs(QuestFrame.hooks.OnShow) do fn(QuestFrame) end
-	eq(QuestFrame.Bg.alpha, 1, "a show while off paints nothing")
+	eq(f.NineSlice.alpha, 1, "off at once: the game's art back")
+	eq(f.TitleContainer.TitleText.font ~= HB.Style.Font("bold"), true, "the game's title font back")
+	f.NineSlice.alpha = 1
+	for _, fn in ipairs(f.hooks.OnShow) do fn(f) end
+	eq(f.NineSlice.alpha, 1, "a show while off paints nothing")
 	HB.SetOption("windowLookQuest", true)
-	eq(QuestFrame.Bg.alpha, 0, "on again")
-	eq(made[QuestFrame], 1, "still one decoration")
+	eq(f.NineSlice.alpha, 0, "on again")
+	eq(made[f], 1, "still one decoration")
 end)
 
 test("a load-on-demand window loading in combat is skinned when combat ends", function()
@@ -404,7 +412,7 @@ test("the professions group: off in the shipped defaults, its own switch, the pr
 	eq(prof.Bg.alpha, 1, "group off: the game's look")
 	HB.SetOption("windowLookProfessions", true)
 	eq(prof.Bg.alpha, 0, "on: skinned")
-	eq(QuestFrame.Bg.alpha, 0, "the quest group unaffected")
+	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group unaffected")
 	HB.SetOption("windowLookProfessions", false)
 	eq(prof.Bg.alpha, 1, "off: back at once")
 	ProfessionsFrame, W.addonsLoaded = nil, nil
@@ -880,7 +888,7 @@ test("the map group: the world map's frame and its quest log as one window; the 
 	eq(made[map] - before, 1, "one decoration, on the map itself")
 	eq(made[b], nil, "none on the border frame (it sits over the map)")
 	eq(made[log], nil, "none on the quest log")
-	eq(QuestFrame.Bg.alpha, 1, "the quest group is its own switch")
+	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 1, "the quest group is its own switch")
 	HB.SetOption("windowLookMap", false)
 	eq(b.NineSlice.alpha + list.ScrollFrame.Background.alpha + log.QuestsTab.Background.alpha, 3, "off: back at once")
 	questLog()

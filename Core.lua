@@ -1841,7 +1841,13 @@ function handlers.UNIT_EXITING_VEHICLE(unit)
 	if unit == "player" then HB.PlaySound("mountOff") end
 end
 
+-- Each delivery of an event gets the next number; one delivered inside another's handlers
+-- (a game call that fires an event at once) gets a higher one than the delivery around it.
+local delivered, delivering = 0, 0
 f:SetScript("OnEvent", function(_, event, ...)
+	delivered = delivered + 1
+	local outer = delivering
+	delivering = delivered
 	local h = handlers[event]
 	if h then
 		local ok, err = pcall(h, ...)
@@ -1855,7 +1861,11 @@ f:SetScript("OnEvent", function(_, event, ...)
 		local ok, took = pcall(c.fn, ...)
 		if not ok then debug(event .. ": " .. tostring(took)) elseif took then break end
 	end
+	delivering = outer
 end)
+-- the number of the event delivery running now: a handler that sees a higher number
+-- recorded by a delivery inside its own knows its event was answered meanwhile
+function HB.EventNumber() return delivering end
 for event in pairs(handlers) do
 	pcall(f.RegisterEvent, f, event)  -- some events do not exist on every client
 end
