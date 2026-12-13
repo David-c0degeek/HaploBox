@@ -1,5 +1,7 @@
 -- Own windows: the collections window and its mounts page as HaploBox's window.
 
+local petGame
+
 -- The game's collections journal (Camelot Blizzard_Collections, load on demand): the
 -- collections keys toggle it; the micro button opens it too.
 local function journal()
@@ -81,13 +83,93 @@ local function mountGame()
 	LE_MOUNT_JOURNAL_FILTER_COLLECTED, LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED, LE_MOUNT_JOURNAL_FILTER_UNUSABLE = 1, 2, 3
 	Enum.MountType = { Ground = 0, Flying = 1, Aquatic = 2, Dragonriding = 3, RideAlong = 4 }
 	Enum.MountTypeMeta = { NumValues = 5 }
-	C_PetJournal = { GetNumPetSources = function() return 3 end }
+	petGame()
 	W.cvars = W.cvars or {}
 	C_CVar.GetCVarBool = function(name) return W.cvars[name] == true end
 	MountJournal = nil
 	W.linked, MacroFrame = nil, nil
 	ChatFrameUtil = { InsertLink = function(l) W.linked = l return true end }
 	GameTooltip.SetMountBySpellID = function(self, id) self.mountSpell = id end
+end
+
+-- W.pets: the listed pets, in order; each { petID (owned), speciesID, owned, custom, name, icon,
+-- favorite, revoked, locked, foreign, fanfare, summonable, display, source, lore, tradable, unique }
+petGame = function()
+	W.pets, W.petSearch, W.petFilter, W.petCalls = {}, "", {}, {}
+	W.petDefaults, W.summonedPet, W.petFanfaresCleared = 0, nil, 0
+	local function call(...) W.petCalls[#W.petCalls + 1] = table.concat({ ... }, " ") end
+	local function listed()
+		local out = {}
+		for _, p in ipairs(W.pets) do
+			if W.petSearch == "" or p.name:find(W.petSearch, 1, true) then out[#out + 1] = p end
+		end
+		return out
+	end
+	local function byGUID(id) for _, p in ipairs(W.pets) do if p.petID == id then return p end end end
+	local function bySpecies(s) for _, p in ipairs(W.pets) do if p.speciesID == s then return p end end end
+	local function changed() fire("PET_JOURNAL_LIST_UPDATE") end
+	C_PetJournal = {
+		GetNumPetSources = function() return 3 end,
+		GetNumPets = function()
+			local n = 0
+			for _, p in ipairs(W.pets) do if p.owned then n = n + 1 end end
+			return #listed(), n
+		end,
+		GetPetInfoByIndex = function(i)
+			local p = listed()[i]
+			if not p then return end
+			return p.petID, p.speciesID, p.owned == true, p.custom, 1, p.favorite == true, p.revoked == true, p.name, p.icon
+		end,
+		GetPetInfoByPetID = function(id)
+			local p = byGUID(id)
+			return p.speciesID, p.custom, 1, 0, 0, p.display, p.favorite == true, p.name, p.icon, 1, 0, p.source, p.lore,
+				false, false, p.tradable == true, p.unique == true
+		end,
+		GetPetInfoBySpeciesID = function(s)
+			local p = bySpecies(s)
+			return p.name, p.icon, 1, 0, p.source, p.lore, false, false, p.tradable == true, p.unique == true, true, p.display
+		end,
+		PetNeedsFanfare = function(id) return byGUID(id).fanfare == true end,
+		GetPetSummonInfo = function(id)
+			local p = byGUID(id)
+			return p.summonable ~= false, p.foreign and Enum.PetJournalError.InvalidFaction or 0, p.error
+		end,
+		GetSummonedPetGUID = function() return W.summonedPet end,
+		GetPetCooldownByGUID = function(id) if byGUID(id).cooldown then return 100, 5, 1 end end,
+		PetIsSummonable = function(id) return byGUID(id).summonable ~= false end,
+		IsCurrentlySummoned = function(id) return W.summonedPet == id end,
+		DismissSummonedPet = function(id) call("dismiss", id) W.summonedPet = nil end,
+		SummonPetByGUID = function(id) call("summon", id) W.summonedPet = id end,
+		ClearFanfare = function(id) call("unwrap", id) byGUID(id).fanfare = nil end,
+		ClearRecentFanfares = function() W.petFanfaresCleared = W.petFanfaresCleared + 1 end,
+		PetIsRevoked = function(id) return byGUID(id).revoked == true end,
+		PetIsLockedForConvert = function(id) return byGUID(id).locked == true end,
+		PetIsFavorite = function(id) return byGUID(id).favorite == true end,
+		IsJournalUnlocked = function() return W.journalLocked ~= true end,
+		SetFavorite = function(id, v) call("favorite", id, v) byGUID(id).favorite = v == 1 end,
+		PickupPet = function(id) call("pickup", id) end,
+		GetBattlePetLink = function(id) return "[battle pet " .. id .. "]" end,
+		GetNonBattlePetLinkByIndex = function(i) return "[pet " .. i .. "]" end,
+		SpellTargetBattlePet = function(id) call("target", id) end,
+		SetSearchFilter = function(text) W.petSearch = text changed() end,
+		IsFilterChecked = function(which) return W.petFilter[which] ~= false end,
+		SetFilterChecked = function(which, v) W.petFilter[which] = v changed() end,
+		IsUsingDefaultFilters = function() return W.petNonDefault ~= true end,
+		SetDefaultFilters = function() W.petDefaults = W.petDefaults + 1 W.petNonDefault = nil changed() end,
+	}
+	Enum.PetJournalError = { InvalidFaction = 7 }
+	LE_PET_JOURNAL_FILTER_COLLECTED, LE_PET_JOURNAL_FILTER_NOT_COLLECTED = 1, 2
+	PET_JOURNAL, PET_DISMISS, BATTLE_PET_SUMMON, BATTLE_PETS_TOTAL_PETS = "Pets", "Dismiss", "Summon", "Pets owned"
+	BATTLE_PET_NOT_TRADABLE, ITEM_UNIQUE, PET_JOURNAL_CARD_NAME_DEFAULT = "Not tradable", "Unique", "Pick a pet"
+	BATTLE_PETS_UNWRAP_TOOLTIP, BATTLE_PETS_SUMMON_TOOLTIP = "Unwrap it", "Summon it"
+	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON, SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF = 3, 4
+	W.expansion, LE_EXPANSION_MISTS_OF_PANDARIA = 0, 4
+	function GetClassicExpansionLevel() return W.expansion end
+	W.targeting = false
+	function SpellIsTargeting() return W.targeting end
+	function ClearCursor() W.cursor = nil W.cursorCleared = true end
+	GameTooltip.SetCompanionPet = function(self, id) self.companionPet = id end
+	PetJournal = nil
 end
 
 local function mount(id, o)
@@ -118,8 +200,16 @@ local function start(on, keys, cvars)
 	W.mounts = { mount(1, { name = "Horse" }), mount(2, { name = "Raptor", usable = false }),
 		mount(3, { name = "Drake", collected = false, usable = false }) }
 	W.shift, W.combat = false, false
-	W.bindings = keys or { TOGGLECOLLECTIONS = { "SHIFT-P" }, TOGGLECOLLECTIONSMOUNTJOURNAL = { "J" } }
-	login({ modules = { ownwindows = true }, owMounts = on ~= false })
+	W.pets = {
+		{ petID = "BattlePet-1", speciesID = 101, owned = true, name = "Cat", icon = 11, display = 501, source = "Vendor", lore = "Purrs." },
+		{ petID = "BattlePet-2", speciesID = 102, owned = true, name = "Dog", icon = 12, display = 502, revoked = true },
+		{ speciesID = 103, name = "Frog", icon = 13, display = 503, source = "Drop" },
+		{ petID = "BattlePet-4", speciesID = 104, owned = true, name = "Owl", icon = 14, display = 504, foreign = true,
+			summonable = false, error = "Wrong faction." },
+	}
+	W.bindings = keys or { TOGGLECOLLECTIONS = { "SHIFT-P" }, TOGGLECOLLECTIONSMOUNTJOURNAL = { "J" },
+		TOGGLECOLLECTIONSPETJOURNAL = { "O" } }
+	login({ modules = { ownwindows = true }, owMounts = on ~= false, owPets = on ~= false })
 end
 
 local function ours() return HB.Test.OwnWindow("collections") end
@@ -440,6 +530,22 @@ test("only collected mounts shown by the game's setting: no filter, defaults set
 	press("J")
 	eq(page().filter:IsShown(), false, "no filter")
 	eq(W.defaults, 1, "defaults set once")
+	press("J")
+	press("J")
+	eq(W.defaults, 1, "still once")
+end)
+
+test("the game's setting for collected only: a page switched off leaves its journal's filters alone", function()
+	start(true, nil, { onlyShowCollectedItemsInJournal = true })
+	HB.SetOption("owPets", false)
+	press("J")
+	eq(W.defaults, 1, "the mount journal's defaults")
+	eq(W.petDefaults, 0, "the pet journal's filters untouched")
+	start(true, nil, { onlyShowCollectedItemsInJournal = true })
+	HB.SetOption("owMounts", false)
+	press("O")
+	eq(W.petDefaults, 1, "the pet journal's defaults")
+	eq(W.defaults, 0, "the mount journal's filters untouched")
 end)
 
 test("right-click: Mount and the favourite for a collected mount; nothing for one not collected", function()
@@ -490,4 +596,290 @@ test("the favourite is written to the mount's row as it is now; a mount gone fro
 	search("Horse")
 	fav.pick()
 	eq(W.favored, nil, "gone: nothing written")
+end)
+
+local function pets() return ours().pages.pets end
+local function petRows()
+	local list = pets().list
+	list:SetHeight(400)
+	list:Layout()
+	local out = {}
+	for _, r in ipairs(list.rows) do if r:IsShown() then out[#out + 1] = r end end
+	return out
+end
+local function petSearch(text)
+	local box = pets().search
+	box:SetText(text)
+	for _, fn in ipairs(box.hooks.OnTextChanged or {}) do fn(box) end
+end
+local function called(s) for _, c in ipairs(W.petCalls) do if c == s then return true end end return false end
+
+test("the pet key opens ours on the pets page: the pets, the count and the first one shown", function()
+	start(true)
+	press("O")
+	eq(ours().tab, "pets", "on pets")
+	eq(#petRows(), 4, "four rows")
+	eq(pets().count:GetText(), "Pets owned: 3", "the owned count")
+	eq(pets().name:GetText(), "Cat", "the first pet")
+	eq(pets().model.model.displayInfo, 501, "its model")
+	eq(pets().use:GetText(), "Summon", "Summon")
+	eq(pets().use:IsEnabled(), true, "summonable")
+	press("O")
+	eq(shown(ours()), false, "closed again")
+end)
+
+test("pet rows: owned plain, revoked desaturated, another faction's red, not owned grey", function()
+	start(true)
+	press("O")
+	local r = petRows()
+	eq(r[1].icon.desaturated, false, "owned")
+	eq(r[1].tint:IsShown(), false, "owned: no red")
+	eq(r[2].icon.desaturated, true, "revoked: desaturated")
+	eq(r[2].tint:IsShown(), false, "revoked: no red")
+	eq(r[4].tint:IsShown(), true, "another faction: red")
+	eq(r[3].icon.desaturated, true, "not owned: desaturated")
+	eq(r[3].name.textColor[1], 0.5, "not owned: grey name")
+	eq(r[1].name.textColor[1], 1, "owned: the normal colour")
+	eq(r[1].selected:IsShown(), true, "the shown pet's row")
+end)
+
+test("a pet not owned is shown by species; the shown pet's row is found again after a search", function()
+	start(true)
+	press("O")
+	petRows()[3].scripts.OnClick(petRows()[3], "LeftButton")
+	eq(pets().name:GetText(), "Frog", "by species")
+	eq(pets().use:IsEnabled(), false, "nothing to summon")
+	petSearch("Fro")
+	eq(#petRows(), 1, "one match")
+	eq(petRows()[1].selected:IsShown(), true, "still the shown one")
+end)
+
+test("a custom name shows with the species name under it", function()
+	start(true)
+	W.pets[1].custom = "Mittens"
+	press("O")
+	eq(pets().name:GetText(), "Mittens", "the custom name")
+	eq(pets().sub:GetText(), "Cat", "the species")
+	eq(pets().sub:IsShown(), true, "shown")
+	eq(petRows()[1].name:GetText(), "Mittens", "in the list too")
+end)
+
+test("Shift-click links: a battle pet by GUID where battle pets exist, else by index; nothing into a macro", function()
+	start(true)
+	press("O")
+	W.modified = { CHATLINK = true }
+	petRows()[1].scripts.OnClick(petRows()[1], "LeftButton")
+	eq(W.linked, "[pet 1]", "no battle pets: by index")
+	W.expansion = 4
+	petRows()[1].scripts.OnClick(petRows()[1], "LeftButton")
+	eq(W.linked, "[battle pet BattlePet-1]", "by GUID")
+	petRows()[3].scripts.OnClick(petRows()[3], "LeftButton")
+	eq(W.linked, "[pet 3]", "not owned: by index")
+	W.linked = nil
+	MacroFrame = CreateFrame("Frame", "MacroFrame", UIParent)
+	petRows()[1].scripts.OnClick(petRows()[1], "LeftButton")
+	eq(W.linked, nil, "nothing into a macro")
+	W.modified = nil
+end)
+
+test("a targeting spell takes an owned pet; a pet on the cursor is dropped", function()
+	start(true)
+	press("O")
+	W.targeting = true
+	petRows()[2].scripts.OnClick(petRows()[2], "LeftButton")
+	eq(called("target BattlePet-2"), true, "targeted")
+	petRows()[3].scripts.OnClick(petRows()[3], "LeftButton")
+	eq(#W.petCalls, 1, "a pet not owned has no GUID: nothing")
+	W.targeting = false
+	W.cursor = "battlepet"
+	petRows()[3].scripts.OnClick(petRows()[3], "LeftButton")
+	eq(W.cursorCleared, true, "the cursor cleared")
+	eq(pets().name:GetText(), "Cat", "not picked")
+end)
+
+test("a drag picks up an owned pet, not a revoked one or one not owned; the tooltip needs a GUID", function()
+	start(true)
+	press("O")
+	local r = petRows()
+	r[1].scripts.OnDragStart(r[1])
+	r[2].scripts.OnDragStart(r[2])
+	r[3].scripts.OnDragStart(r[3])
+	eq(#W.petCalls, 1, "one picked up")
+	eq(W.petCalls[1], "pickup BattlePet-1", "the cat")
+	r[1].scripts.OnEnter(r[1])
+	eq(GameTooltip.companionPet, "BattlePet-1", "its tooltip")
+	GameTooltip.companionPet = nil
+	r[3].scripts.OnEnter(r[3])
+	eq(GameTooltip.companionPet, nil, "none without a GUID")
+end)
+
+test("Summon, Dismiss and Unwrap; the tooltip says why a pet cannot be summoned", function()
+	start(true)
+	W.pets[1].fanfare = true
+	press("O")
+	eq(pets().use:GetText(), "Unwrap", "new: Unwrap")
+	pets().use.scripts.OnClick(pets().use)
+	eq(called("unwrap BattlePet-1"), true, "unwrapped")
+	eq(pets().use:GetText(), "Summon", "then Summon")
+	pets().use.scripts.OnClick(pets().use)
+	eq(called("summon BattlePet-1"), true, "summoned")
+	fire("COMPANION_UPDATE", "CRITTER")
+	eq(pets().use:GetText(), "Dismiss", "Dismiss")
+	eq(petRows()[1].active:IsShown(), true, "marked as out")
+	pets().use.scripts.OnClick(pets().use)
+	eq(called("dismiss BattlePet-1"), true, "dismissed")
+	petRows()[4].scripts.OnClick(petRows()[4], "LeftButton")
+	eq(pets().use:IsEnabled(), false, "another faction's: off")
+	pets().use.hooks.OnEnter[1](pets().use)
+	local found = false
+	for _, l in ipairs(GameTooltip.lines or {}) do if l == "Wrong faction." or (type(l) == "table" and l[1] == "Wrong faction.") then found = true end end
+	eq(found, true, "the reason")
+end)
+
+test("first entry of the pets page under the collected-only setting: the first pet of our search is shown", function()
+	start(true, nil, { onlyShowCollectedItemsInJournal = true })
+	PetJournal = { searchBox = { GetText = function() return "Owl" end } }
+	W.petSearch = "Owl"
+	press("J")
+	ours().tabs.pets.scripts.OnClick(ours().tabs.pets)
+	eq(W.petDefaults, 1, "the defaults set")
+	eq(W.petSearch, "", "our blank search")
+	eq(petRows()[1].name:GetText(), "Cat", "the cat first")
+	eq(pets().name:GetText(), "Cat", "and shown")
+end)
+
+test("Unwrap from the menu while another species is shown: only the new pet's row is marked", function()
+	start(true)
+	W.pets[1].fanfare = true
+	press("O")
+	petRows()[3].scripts.OnClick(petRows()[3], "LeftButton")
+	petRows()[1].scripts.OnClick(petRows()[1], "RightButton")
+	menuItems()[1].pick()
+	eq(pets().name:GetText(), "Cat", "the cat")
+	eq(petRows()[1].selected:IsShown(), true, "its row")
+	eq(petRows()[3].selected:IsShown(), false, "the frog's no longer")
+end)
+
+test("the card's tooltip: the source, not tradable and the description; none without a source", function()
+	start(true)
+	press("O")
+	pets().hover.scripts.OnEnter(pets().hover)
+	eq(GameTooltip:IsShown(), true, "shown")
+	local text = {}
+	for _, l in ipairs(GameTooltip.lines or {}) do text[#text + 1] = type(l) == "table" and l[1] or l end
+	text = table.concat(text, "|")
+	eq(text:find("Vendor", 1, true) ~= nil, true, "the source")
+	eq(text:find("Not tradable", 1, true) ~= nil, true, "not tradable")
+	eq(text:find('"Purrs."', 1, true) ~= nil, true, "the quoted description")
+	GameTooltip:Hide()
+	petRows()[2].scripts.OnClick(petRows()[2], "LeftButton")
+	pets().hover.scripts.OnEnter(pets().hover)
+	eq(GameTooltip:IsShown(), false, "no source: no tooltip")
+end)
+
+test("the pet menu: Summon and the favourite; locked, journal locked, new and not owned", function()
+	start(true)
+	press("O")
+	petRows()[1].scripts.OnClick(petRows()[1], "RightButton")
+	local items = menuItems()
+	eq(items[1].text, "Summon", "Summon")
+	eq(items[2].text, "Set favorite", "the favourite")
+	items[2].pick()
+	eq(called("favorite BattlePet-1 1"), true, "made a favourite")
+	HB.UI.CloseMenus()
+	W.pets[2].revoked, W.pets[2].locked = false, true
+	fire("PET_JOURNAL_LIST_UPDATE")
+	petRows()[2].scripts.OnClick(petRows()[2], "RightButton")
+	eq(HB.UI.OpenMenu(), nil, "locked and no favourite: nothing to offer")
+	W.pets[2].favorite = true
+	fire("PET_JOURNAL_LIST_UPDATE")
+	petRows()[2].scripts.OnClick(petRows()[2], "RightButton")
+	eq(#menuItems(), 1, "locked: the favourite only")
+	eq(menuItems()[1].text, "Remove favorite", "Remove favorite")
+	HB.UI.CloseMenus()
+	W.journalLocked = true
+	petRows()[1].scripts.OnClick(petRows()[1], "RightButton")
+	eq(menuItems()[2].disabled, true, "journal locked: the favourite greyed")
+	HB.UI.CloseMenus()
+	W.pets[1].fanfare = true
+	fire("PET_JOURNAL_LIST_UPDATE")
+	petRows()[1].scripts.OnClick(petRows()[1], "RightButton")
+	eq(#menuItems(), 1, "new: Unwrap only")
+	eq(menuItems()[1].text, "Unwrap", "Unwrap")
+	HB.UI.CloseMenus()
+	petRows()[3].scripts.OnClick(petRows()[3], "RightButton")
+	eq(HB.UI.OpenMenu(), nil, "not owned: no menu")
+end)
+
+test("mounts, pets and back: each page keeps its own search and its shown one; the game's come back on close", function()
+	start(true)
+	MountJournal = { searchBox = { GetText = function() return "" end } }
+	PetJournal = { searchBox = { GetText = function() return "Do" end } }
+	W.petSearch = "Do"
+	press("J")
+	search("Rap")
+	rows()[1].scripts.OnClick(rows()[1], "LeftButton")
+	ours().tabs.pets.scripts.OnClick(ours().tabs.pets)
+	eq(W.search, "", "the mount search handed back on leaving mounts")
+	eq(W.petSearch, "", "our blank pet search")
+	petSearch("Ow")
+	petRows()[1].scripts.OnClick(petRows()[1], "LeftButton")
+	eq(pets().name:GetText(), "Owl", "the owl")
+	ours().tabs.mounts.scripts.OnClick(ours().tabs.mounts)
+	eq(W.petSearch, "Do", "the game's pet search back")
+	eq(W.search, "Rap", "our mount search again")
+	eq(page().name:GetText(), "Raptor", "the raptor still shown")
+	ours().tabs.pets.scripts.OnClick(ours().tabs.pets)
+	eq(W.petSearch, "Ow", "our pet search again")
+	eq(pets().name:GetText(), "Owl", "the owl still shown")
+	press("SHIFT-P")
+	eq(W.petSearch, "Do", "closed: the game's again")
+end)
+
+test("the pet filter: collected and not collected, and the reset", function()
+	start(true)
+	press("O")
+	pets().filter.scripts.OnClick(pets().filter)
+	local items = menuItems()
+	eq(#items, 2, "two boxes")
+	items[2].toggle()
+	eq(W.petFilter[2], false, "not collected off")
+	HB.UI.CloseMenus()
+	W.petNonDefault = true
+	fire("PET_JOURNAL_LIST_UPDATE")
+	eq(pets().reset:IsShown(), true, "the reset")
+	pets().reset.scripts.OnClick(pets().reset)
+	eq(W.petDefaults, 1, "defaults")
+end)
+
+test("a deleted pet shown goes to the first; new marks are cleared on leaving the page", function()
+	start(true)
+	press("O")
+	petRows()[2].scripts.OnClick(petRows()[2], "LeftButton")
+	table.remove(W.pets, 2)
+	fire("PET_JOURNAL_PET_DELETED", "BattlePet-2")
+	eq(pets().name:GetText(), "Cat", "the first again")
+	ours().tabs.mounts.scripts.OnClick(ours().tabs.mounts)
+	eq(W.petFanfaresCleared, 1, "pets cleared on leaving")
+	eq(W.fanfaresCleared, 0, "mounts not yet")
+	press("SHIFT-P")
+	eq(W.fanfaresCleared, 1, "mounts on close")
+end)
+
+test("the collections key falls back to a page still on when the last one was switched off", function()
+	start(true)
+	press("O")
+	press("O")
+	HB.SetOption("owPets", false)
+	press("SHIFT-P")
+	eq(ours().tab, "mounts", "mounts")
+	eq(ours().tabs.pets:IsShown(), false, "no pets tab")
+end)
+
+test("an owned pet on cooldown shows it", function()
+	start(true)
+	W.pets[1].cooldown = true
+	press("O")
+	eq(petRows()[1].cooldown.cd[2], 5, "its cooldown")
+	eq(petRows()[2].cooldown.cd, nil, "none on the next")
 end)

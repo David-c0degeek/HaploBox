@@ -83,6 +83,7 @@
   "GameTooltip_SetTitle",
   "GetAddOnMemoryUsage",
   "GetBuildInfo",
+  "GetClassicExpansionLevel",
   "GetComboPoints",
   "GetCorpseRecoveryDelay",
   "GetCurrentTitle",
@@ -165,6 +166,7 @@
   "PaperDollFrame_SetResistanceTooltips",
   "PaperDollStatTooltip",
   "PartyFrame",
+  "PetJournal",
   "PlaySound",
   "PlayerCanTeleport",
   "PlayerCastingBarFrame",
@@ -1781,6 +1783,60 @@
    ],
    "hash": "c80e7a511da4"
   },
+  "C_PetJournal.DismissSummonedPet": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bb7800185f9a"
+  },
+  "C_PetJournal.GetNonBattlePetLinkByIndex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "29a49fbd801d"
+  },
+  "C_PetJournal.GetPetSummonInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "eac45a749449"
+  },
+  "C_PetJournal.IsCurrentlySummoned": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "238cf1f1d127"
+  },
+  "C_PetJournal.IsUsingDefaultFilters": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e848faeb2e5e"
+  },
+  "C_PetJournal.PetIsSummonable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3e1016c92ee9"
+  },
+  "C_PetJournal.SetDefaultFilters": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "36c5733d921f"
+  },
+  "C_PetJournal.SetSearchFilter": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "727adbb756b0"
+  },
+  "C_PetJournal.SpellTargetBattlePet": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4a1559e86b07"
+  },
   "C_PvP.GetZonePVPInfo": {
    "files": [
     "API documentation"
@@ -3265,6 +3321,12 @@
    ],
    "hash": "e1119dba135a"
   },
+  "Enum.PetJournalError": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5291e3b30ed6"
+  },
   "Enum.PowerType": {
    "files": [
     "API documentation"
@@ -3612,6 +3674,12 @@
     "API documentation"
    ],
    "hash": "313f70fadd5a"
+  },
+  "GetClassicExpansionLevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ec3c06a79f2d"
   },
   "GetComboPoints": {
    "files": [
@@ -5026,11 +5094,89 @@
    ],
    "hash": "668bad2a68d5"
   },
+  "PetJournalDragButton_OnDragStart": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "a2cc35adb67f"
+  },
+  "PetJournalListItem_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "1f86d01d57e7"
+  },
   "PetJournalScrollBar": {
    "files": [
     "Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_PetCollectionScrollBar.xml"
    ],
    "hash": "121b436717a7"
+  },
+  "PetJournalSummonButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "9378b9c528ca"
+  },
+  "PetJournalSummonButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "3813a7517593"
+  },
+  "PetJournal_FindPetCardIndex": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "4911102d6d26"
+  },
+  "PetJournal_InitFilterDropdown": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "0d875c1c618b"
+  },
+  "PetJournal_InitPetButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "a2f88872e602"
+  },
+  "PetJournal_OnEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "dba6467f065e"
+  },
+  "PetJournal_OnHide": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "a5c2fddc3f24"
+  },
+  "PetJournal_ShowPetCard": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "00ed638f4ee0"
+  },
+  "PetJournal_UpdatePetCard": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "b33ff30cd4af"
+  },
+  "PetJournal_UpdatePetList": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "fdcf501270a3"
+  },
+  "PetJournal_UpdateSummonButtonState": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua"
+   ],
+   "hash": "ce91da0f0c9f"
   },
   "PetStableFrame": {
    "files": [
@@ -7177,6 +7323,18 @@
     "API documentation"
    ],
    "hash": "be9ac79c65bc"
+  },
+  "event PET_JOURNAL_LIST_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9dee8cf0b0bc"
+  },
+  "event PET_JOURNAL_PET_DELETED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a4eab0ccb35b"
   },
   "event PET_UI_UPDATE": {
    "files": [

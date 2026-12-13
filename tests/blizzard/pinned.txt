@@ -3844,6 +3844,24 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Name="GetPetFoodTypes",Returns={1={InnerType="string",Name="foodTypes",Nilable=false,Type="table"}},Type="Function"}
 === C_PetInfo.GetPetHappiness ===
 {MayReturnNothing=true,Name="GetPetHappiness",Returns={1={Name="happiness",Nilable=false,Type="number"},2={Name="damagePercentage",Nilable=false,Type="number"},3={Name="loyaltyRate",Nilable=false,Type="number"}},Type="Function"}
+=== C_PetJournal.DismissSummonedPet ===
+{Arguments={1={Name="petID",Nilable=false,Type="WOWGUID"}},Name="DismissSummonedPet",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PetJournal.GetNonBattlePetLinkByIndex ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetNonBattlePetLinkByIndex",Returns={1={Name="link",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PetJournal.GetPetSummonInfo ===
+{Arguments={1={Name="battlePetGUID",Nilable=false,Type="WOWGUID"}},Name="GetPetSummonInfo",Returns={1={Name="isSummonable",Nilable=false,Type="bool"},2={Name="error",Nilable=false,Type="PetJournalError"},3={Name="errorText",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PetJournal.IsCurrentlySummoned ===
+{Arguments={1={Name="petID",Nilable=false,Type="WOWGUID"}},Name="IsCurrentlySummoned",Returns={1={Name="isSummoned",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PetJournal.IsUsingDefaultFilters ===
+{Name="IsUsingDefaultFilters",Returns={1={Name="isUsingDefaultFilters",Nilable=false,Type="bool"}},Type="Function"}
+=== C_PetJournal.PetIsSummonable ===
+{Arguments={1={Name="battlePetGUID",Nilable=false,Type="WOWGUID"}},Name="PetIsSummonable",Returns={1={Name="isSummonable",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PetJournal.SetDefaultFilters ===
+{Name="SetDefaultFilters",Type="Function"}
+=== C_PetJournal.SetSearchFilter ===
+{Arguments={1={Name="filterText",Nilable=false,Type="cstring"}},Name="SetSearchFilter",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PetJournal.SpellTargetBattlePet ===
+{Arguments={1={Name="battlePetGUID",Nilable=false,Type="WOWGUID"}},Name="SpellTargetBattlePet",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PvP.GetZonePVPInfo ===
 {MayReturnNothing=true,Name="GetZonePVPInfo",Returns={1={Name="pvpType",Nilable=false,Type="cstring"},2={Name="isSubZonePvP",Nilable=false,Type="bool"},3={Name="factionName",Nilable=true,Type="cstring"}},Type="Function"}
 === C_QuestLog.AbandonQuest ===
@@ -9331,6 +9349,8 @@ end
 {Fields={1={Documentation={1="Linearly interpolates between points."},EnumValue=0,Name="Linear",Type="LuaCurveType"},2={Documentation={1="Performs no interpolation between points, instead snapping to values exactly."},EnumValue=1,Name="Step",Type="LuaCurveType"},3={Documentation={1="Interpolates between points with cosine smoothing applied."},EnumValue=2,Name="Cosine",Type="LuaCurveType"},4={Documentation={1="Interpolates between points with cubic smoothing applied. Requires a minimum of four points be defined; less than this will fall back to Cosine interpolation."},EnumValue=3,Name="Cubic",Type="LuaCurveType"}},MaxValue=3,MinValue=0,Name="LuaCurveType",NumValues=4,Type="Enumeration"}
 === Enum.MountType ===
 {Fields={1={EnumValue=0,Name="Ground",Type="MountType"},2={EnumValue=1,Name="Flying",Type="MountType"},3={EnumValue=2,Name="Aquatic",Type="MountType"},4={EnumValue=3,Name="Dragonriding",Type="MountType"},5={EnumValue=4,Name="RideAlong",Type="MountType"}},MaxValue=4,MinValue=0,Name="MountType",NumValues=5,Type="Enumeration"}
+=== Enum.PetJournalError ===
+{Fields={1={EnumValue=0,Name="None",Type="PetJournalError"},2={EnumValue=1,Name="PetIsDead",Type="PetJournalError"},3={EnumValue=2,Name="JournalIsLocked",Type="PetJournalError"},4={EnumValue=3,Name="InvalidFaction",Type="PetJournalError"},5={EnumValue=4,Name="NoFavoritesToSummon",Type="PetJournalError"},6={EnumValue=5,Name="NoValidRandomSummon",Type="PetJournalError"}},MaxValue=5,MinValue=0,Name="PetJournalError",NumValues=6,Type="Enumeration"}
 === Enum.PowerType ===
 {Fields={1={EnumValue=0,Name="Mana",Type="PowerType"},10={EnumValue=9,Name="HolyPower",Type="PowerType"},11={EnumValue=10,Name="Alternate",Type="PowerType"},12={EnumValue=11,Name="Maelstrom",Type="PowerType"},13={EnumValue=12,Name="Chi",Type="PowerType"},14={EnumValue=13,Name="Insanity",Type="PowerType"},15={EnumValue=14,Name="BurningEmbers",Type="PowerType"},16={EnumValue=15,Name="DemonicFury",Type="PowerType"},17={EnumValue=16,Name="ArcaneCharges",Type="PowerType"},18={EnumValue=17,Name="Fury",Type="PowerType"},19={EnumValue=18,Name="Pain",Type="PowerType"},2={EnumValue=1,Name="Rage",Type="PowerType"},20={EnumValue=19,Name="Essence",Type="PowerType"},21={EnumValue=20,Name="RuneBlood",Type="PowerType"},22={EnumValue=21,Name="RuneFrost",Type="PowerType"},23={EnumValue=22,Name="RuneUnholy",Type="PowerType"},24={EnumValue=23,Name="AlternateQuest",Type="PowerType"},25={EnumValue=24,Name="AlternateEncounter",Type="PowerType"},26={EnumValue=25,Name="AlternateMount",Type="PowerType"},27={EnumValue=26,Name="Balance",Type="PowerType"},28={EnumValue=27,Name="Happiness",Type="PowerType"},29={EnumValue=28,Name="ShadowOrbs",Type="PowerType"},3={EnumValue=2,Name="Focus",Type="PowerType"},30={EnumValue=29,Name="RuneChromatic",Type="PowerType"},4={EnumValue=3,Name="Energy",Type="PowerType"},5={EnumValue=4,Name="ComboPoints",Type="PowerType"},6={EnumValue=5,Name="Runes",Type="PowerType"},7={EnumValue=6,Name="RunicPower",Type="PowerType"},8={EnumValue=7,Name="SoulShards",Type="PowerType"},9={EnumValue=8,Name="LunarPower",Type="PowerType"}},MaxValue=29,MinValue=0,Name="PowerType",NumValues=30,Type="Enumeration"}
 === Enum.PvPRanks ===
@@ -10902,6 +10922,8 @@ end
 {Arguments={1={Name="name",Nilable=false,Type="uiAddon"}},Name="GetAddOnMemoryUsage",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === GetBuildInfo ===
 {Name="GetBuildInfo",Returns={1={Name="buildVersion",Nilable=false,Type="cstring"},2={Name="buildNumber",Nilable=false,Type="cstring"},3={Name="buildDate",Nilable=false,Type="cstring"},4={Name="interfaceVersion",Nilable=false,Type="number"},5={Name="localizedVersion",Nilable=false,Type="cstring"},6={Name="buildInfo",Nilable=false,Type="string"}},Type="Function"}
+=== GetClassicExpansionLevel ===
+{Name="GetClassicExpansionLevel",Returns={1={Name="expansionLevel",Nilable=false,Type="number"}},Type="Function"}
 === GetComboPoints ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"},2={Name="target",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"}},Name="GetComboPoints",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitPowerRestricted=true,Type="Function"}
 === GetCorpseRecoveryDelay ===
@@ -22574,6 +22596,45 @@ end
 			<ns0:OnEvent function="PetJournal_OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== PetJournalDragButton_OnDragStart ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournalDragButton_OnDragStart(self)
+	if (not self:GetParent().petID) then
+		return;
+	end
+
+	if(C_PetJournal.PetIsRevoked(self:GetParent().petID)) then
+		return;
+	end
+
+	C_PetJournal.PickupPet(self:GetParent().petID);
+end
+=== PetJournalListItem_OnClick ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournalListItem_OnClick(self, button)
+	if ( IsModifiedClick("CHATLINK") ) then
+		local id = self.petID;
+		if ( id and MacroFrame and MacroFrame:IsShown() ) then
+			-- Macros are not yet supported
+		elseif (id and BATTLEPETS_SUPPORTED) then
+			local petLink = C_PetJournal.GetBattlePetLink(id);
+			ChatFrameUtil.InsertLink(petLink);
+		else
+			local petLink = C_PetJournal.GetNonBattlePetLinkByIndex(self.index);
+			ChatFrameUtil.InsertLink(petLink);
+		end
+	elseif button == "RightButton" then
+		if self.owned then
+			PetJournal_ShowPetDropdown(self, self.index);
+		end
+	elseif SpellIsTargeting() then
+		C_PetJournal.SpellTargetBattlePet(self.petID);
+	elseif GetCursorInfo() == "battlepet" then
+		ClearCursor();
+	else
+		PetJournal_ShowPetCard(self.index);
+	end
+end
 === PetJournalScrollBar ===
 -- Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_PetCollectionScrollBar.xml
 <ns0:EventFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetJournalScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH" virtual="true">
@@ -22582,6 +22643,393 @@ end
 			<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="8" y="-1" />
 		</ns0:Anchors>
 	</ns0:EventFrame>
+=== PetJournalSummonButton_OnClick ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournalSummonButton_OnClick(self)
+	local active = PetJournalPetCard.petID and C_PetJournal.IsCurrentlySummoned(PetJournalPetCard.petID);
+	if ( active ) then
+		C_PetJournal.DismissSummonedPet(PetJournalPetCard.petID);
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+	else
+		if(C_PetJournal.PetNeedsFanfare(PetJournalPetCard.petID)) then
+			PetJournal_UnwrapPet(PetJournalPetCard.petID);
+		else
+			C_PetJournal.SummonPetByGUID(PetJournalPetCard.petID);
+		end
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF);
+	end
+end
+=== PetJournalSummonButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournalSummonButton_OnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+	GameTooltip:SetText(self:GetText(), HIGHLIGHT_FONT_COLOR:GetRGB());
+
+	local needsFanFare = PetJournalPetCard.petID and C_PetJournal.PetNeedsFanfare(PetJournalPetCard.petID);
+	if needsFanFare then
+		GameTooltip:AddLine(BATTLE_PETS_UNWRAP_TOOLTIP, nil, nil, nil, true);
+	else
+		GameTooltip:AddLine(BATTLE_PETS_SUMMON_TOOLTIP, nil, nil, nil, true);
+	end
+
+	if PetJournalPetCard.petID ~= nil then
+		local isSummonable, error, errorText = C_PetJournal.GetPetSummonInfo(PetJournalPetCard.petID);
+		if errorText then
+			GameTooltip_AddErrorLine(GameTooltip, errorText, true);
+		end
+	end
+
+	GameTooltip:Show();
+end
+=== PetJournal_FindPetCardIndex ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournal_FindPetCardIndex()
+	PetJournalPetCard.petIndex = nil;
+	local numPets = C_PetJournal.GetNumPets();
+	for i = 1,numPets do
+		local petID, speciesID, owned = C_PetJournal.GetPetInfoByIndex(i);
+		if (owned and petID == PetJournalPetCard.petID) or
+			(not owned and speciesID == PetJournalPetCard.speciesID)  then
+			PetJournalPetCard.petIndex = i;
+			break;
+		end
+	end
+end
+=== PetJournal_InitFilterDropdown ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournal_InitFilterDropdown(self)
+	self.FilterDropdown:SetIsDefaultCallback(function()
+		return C_PetJournal.IsUsingDefaultFilters();
+	end);
+
+	self.FilterDropdown:SetDefaultCallback(function()
+		C_PetJournal.SetDefaultFilters();
+	end);
+
+	local function IsFamilyChecked(filterIndex)
+		return C_PetJournal.IsPetTypeChecked(filterIndex)
+	end
+
+	local function SetFamilyChecked(filterIndex)
+		C_PetJournal.SetPetTypeFilter(filterIndex, not IsFamilyChecked(filterIndex));
+	end
+
+	local function IsSourceChecked(filterIndex)
+		return C_PetJournal.IsPetSourceChecked(filterIndex)
+	end
+
+	local function SetSourceChecked(filterIndex)
+		C_PetJournal.SetPetSourceChecked(filterIndex, not IsSourceChecked(filterIndex));
+	end
+
+	local function IsSortByChecked(parameter)
+		return C_PetJournal.GetPetSortParameter() == parameter;
+	end
+
+	local function SetSortByChecked(parameter)
+		C_PetJournal.SetPetSortParameter(parameter);
+		PetJournal_UpdatePetList();
+	end
+
+	local petSourceOrderPriorities = {
+		[Enum.BattlePetSources.Drop] = 5,
+		[Enum.BattlePetSources.Quest] = 5,
+		[Enum.BattlePetSources.Vendor] = 5,
+		[Enum.BattlePetSources.Profession] = 5,
+		[Enum.BattlePetSources.WildPet] = 5,
+		[Enum.BattlePetSources.Achievement] = 5,
+		[Enum.BattlePetSources.WorldEvent] = 5,
+		[Enum.BattlePetSources.Discovery] = 5,
+		[Enum.BattlePetSources.TradingPost] = 4,
+		[Enum.BattlePetSources.Promotion] = 3,
+		[Enum.BattlePetSources.PetStore] = 2,
+		[Enum.BattlePetSources.Tcg] = 1,
+	};
+
+	self.FilterDropdown:SetupMenu(function(dropdown, rootDescription)
+		rootDescription:SetTag("MENU_PET_COLLECTION_FILTER");
+
+		rootDescription:CreateCheckbox(COLLECTED, PetJournalFilterDropdown_GetCollectedFilter, function()
+			PetJournalFilterDropdown_SetCollectedFilter(not PetJournalFilterDropdown_GetCollectedFilter());
+		end);
+
+		rootDescription:CreateCheckbox(NOT_COLLECTED, PetJournalFilterDropdown_GetNotCollectedFilter, function()
+			PetJournalFilterDropdown_SetNotCollectedFilter(not PetJournalFilterDropdown_GetNotCollectedFilter());
+		end);
+	end);
+end
+=== PetJournal_InitPetButton ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournal_InitPetButton(pet, elementData)
+	local index = elementData.index;
+
+	local petID, speciesID, isOwned, customName, level, favorite, isRevoked, name, icon, petType, _, _, _, _, canBattle = C_PetJournal.GetPetInfoByIndex(index);
+	local needsFanfare = petID and C_PetJournal.PetNeedsFanfare(petID);
+
+	if customName then
+		pet.name:SetText(customName);
+		pet.name:SetHeight(12);
+	else
+		pet.name:SetText(name);
+		pet.name:SetHeight(30);
+	end
+
+	pet.icon:SetTexture(needsFanfare and COLLECTIONS_FANFARE_ICON or icon);
+	pet.new:SetShown(needsFanfare);
+	pet.newGlow:SetShown(needsFanfare);
+
+	if (favorite) then
+		pet.dragButton.favorite:Show();
+	else
+		pet.dragButton.favorite:Hide();
+	end
+
+	CollectionItemListButton_SetRedOverlayShown(pet, false);
+
+	if isOwned then
+		pet.icon:SetDesaturated(false);
+		pet.name:SetFontObject("GameFontNormal");
+		pet.dragButton:Enable();
+		pet.iconBorder:Show();
+		if(isRevoked) then
+			pet.iconBorder:Hide();
+			pet.icon:SetDesaturated(true);
+		else
+			-- Only display the unusable texture if you'll never be able to summon this pet.
+			local isSummonable, error, errorText = C_PetJournal.GetPetSummonInfo(petID);
+			local neverUsable = error == Enum.PetJournalError.InvalidFaction;
+			pet.iconBorder:SetShown(not neverUsable);
+			CollectionItemListButton_SetRedOverlayShown(pet, neverUsable);
+		end
+	else
+		pet.icon:SetDesaturated(true);
+		pet.iconBorder:Hide();
+		pet.name:SetFontObject("GameFontDisable");
+		pet.dragButton:Disable();
+	end
+
+	local summonedPetID = C_PetJournal.GetSummonedPetGUID();
+	if ( petID and petID == summonedPetID ) then
+		pet.dragButton.ActiveTexture:Show();
+	else
+		pet.dragButton.ActiveTexture:Hide();
+	end
+
+	pet.petID = petID;
+	pet.speciesID = speciesID;
+	pet.index = index;
+	pet.owned = isOwned;
+
+	--Update Petcard Button
+	if PetJournalPetCard.petIndex == index then
+		pet.selected = true;
+		pet.selectedTexture:Show();
+	else
+		pet.selected = false;
+		pet.selectedTexture:Hide()
+	end
+
+
+
+	if ( petID ) then
+		local start, duration, enable = C_PetJournal.GetPetCooldownByGUID(pet.petID);
+		if (start) then
+			CooldownFrame_Set(pet.dragButton.Cooldown, start, duration, enable);
+		end
+	end
+end
+=== PetJournal_OnEvent ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournal_OnEvent(self, event, ...)
+	if event == "PET_JOURNAL_PET_DELETED" then
+		local petID = ...;
+		if (PetJournal_IsPendingCage(petID)) then
+			PetJournal_ClearPendingCage();
+		end
+		PetJournal_UpdatePetList();
+		if(PetJournalPetCard.petID == petID) then
+			PetJournal_ShowPetCard(1);
+		end
+		PetJournal_FindPetCardIndex();
+		PetJournal_UpdatePetCard(PetJournalPetCard);
+	elseif event == "PET_JOURNAL_LIST_UPDATE" then
+		PetJournal_FindPetCardIndex();
+		PetJournal_UpdatePetList();
+		PetJournal_UpdatePetCard(PetJournalPetCard);
+	elseif event == "COMPANION_UPDATE" then
+		local companionType = ...;
+		if companionType == "CRITTER" then
+			PetJournal_UpdatePetList();
+			PetJournal_UpdateSummonButtonState();
+		end
+	elseif event == "ACHIEVEMENT_EARNED" then
+		PetJournal.AchievementStatus.SumText:SetText(GetCategoryAchievementPoints(PET_ACHIEVEMENT_CATEGORY, true));
+	elseif event == "UI_MODEL_SCENE_INFO_UPDATED" then
+		if (self:IsVisible()) then
+			PetJournal_UpdatePetCard(PetJournalPetCard, true);
+		end
+	end
+end
+=== PetJournal_OnHide ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournal_OnHide(self)
+	C_PetJournal.ClearRecentFanfares();
+end
+=== PetJournal_ShowPetCard ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournal_ShowPetCard(index)
+	PetJournalPetCard.petIndex = index;
+	local owned;
+
+	local ID;
+	local species;
+	ID, species, owned = C_PetJournal.GetPetInfoByIndex(index);
+	PetJournalPetCard.petID = ID;
+	PetJournalPetCard.speciesID = species;
+
+	if ( not owned ) then
+		PetJournalPetCard.petID = nil;
+	end
+	PetJournal_UpdatePetCard(PetJournalPetCard);
+	PetJournal_UpdatePetList();
+	PetJournal_UpdateSummonButtonState();
+end
+=== PetJournal_UpdatePetCard ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournal_UpdatePetCard(self, forceSceneChange)
+	if (not PetJournalPetCard.petID and not PetJournalPetCard.speciesID) then
+		--Select a pet from the list on the left
+		self.PetInfo.name:SetText(PET_JOURNAL_CARD_NAME_DEFAULT);
+		self.PetInfo.icon:Hide();
+		self.modelScene:Hide();
+		return;
+	end
+
+	self.PetInfo.icon:Show();
+
+	local isDead = false;
+	local needsFanfare = false;
+	local speciesID, customName, level, name, icon, petType, creatureID, xp, maxXp, displayID, isFavorite, sourceText, description, isWild, canBattle, tradable, unique;
+	local _;
+	if PetJournalPetCard.petID then
+		speciesID, customName, level, xp, maxXp, displayID, isFavorite, name, icon, petType, creatureID, sourceText, description, isWild, canBattle, tradable, unique = C_PetJournal.GetPetInfoByPetID(PetJournalPetCard.petID);
+		if ( not speciesID ) then
+			return;
+		end
+		needsFanfare = C_PetJournal.PetNeedsFanfare(PetJournalPetCard.petID);
+	else
+		speciesID = PetJournalPetCard.speciesID;
+		name, icon, petType, creatureID, sourceText, description, isWild, canBattle, tradable, unique, _, displayID = C_PetJournal.GetPetInfoBySpeciesID(PetJournalPetCard.speciesID);
+	end
+	self.PetInfo.isDead:SetShown(isDead);
+
+	if (isFavorite) then
+		self.PetInfo.favorite:Show();
+	else
+		self.PetInfo.favorite:Hide();
+	end
+
+	if customName then
+		self.PetInfo.name:SetText(customName);
+		self.PetInfo.name:SetHeight(24);
+		self.PetInfo.subName:Show();
+		self.PetInfo.subName:SetText(name);
+	else
+		self.PetInfo.name:SetText(name);
+		self.PetInfo.name:SetHeight(32);
+		self.PetInfo.subName:Hide();
+	end
+
+
+	self.PetInfo.new:SetShown(needsFanfare);
+	self.PetInfo.newGlow:SetShown(needsFanfare);
+
+	if needsFanfare then
+		self.PetInfo.icon:SetTexture(COLLECTIONS_FANFARE_ICON);
+		local offsetX = math.min(self.PetInfo.name:GetStringWidth(), self.PetInfo.name:GetWidth());
+		self.PetInfo.new:SetPoint("BOTTOMLEFT", self.PetInfo.name, "BOTTOMLEFT", offsetX + 8, 0);
+	else
+		self.PetInfo.icon:SetTexture(icon);
+	end
+
+	self.PetInfo.sourceText = sourceText;
+	self.PetInfo.tradable = tradable;
+	self.PetInfo.unique = unique;
+
+	if ( description ~= "" ) then
+		self.PetInfo.description = format([["%s"]], description);
+	else
+		self.PetInfo.description = nil;
+	end
+	self.PetInfo.speciesName = name;
+
+	self.modelScene:Show();
+	local modelChanged = false;
+	if ( displayID ~= self.displayID or forceSceneChange ) then
+		self.displayID = displayID;
+
+		local cardModelSceneID, loadoutModelSceneID = C_PetJournal.GetPetModelSceneInfoBySpeciesID(speciesID);
+
+		self.modelScene:TransitionToModelSceneID(cardModelSceneID, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_MAINTAIN, forceSceneChange);
+
+		local battlePetActor = self.modelScene:GetActorByTag("unwrapped");
+		if ( battlePetActor ) then
+			battlePetActor:SetModelByCreatureDisplayID(displayID);
+			battlePetActor:SetAnimationBlendOperation(Enum.ModelBlendOperation.None);
+		end
+
+		modelChanged = true;
+	end
+
+	if ( modelChanged or self.modelScene.wasDead ~= isDead ) then
+		local battlePetActor = self.modelScene:GetActorByTag("unwrapped");
+		if ( battlePetActor ) then
+			if ( isDead ) then
+				battlePetActor:SetAnimation(6, -1);
+			else
+				battlePetActor:SetAnimation(0, -1);
+			end
+		end
+
+		self.modelScene.wasDead = isDead;
+	end
+
+	self.modelScene:PrepareForFanfare(needsFanfare);
+end
+=== PetJournal_UpdatePetList ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournal_UpdatePetList()
+	local newDataProvider = CreateDataProvider();
+	for index = 1, C_PetJournal.GetNumPets() do
+		local petID, speciesID = C_PetJournal.GetPetInfoByIndex(index);
+		newDataProvider:Insert({index = index, petID = petID, speciesID = speciesID});
+	end
+	PetJournal.ScrollBox:SetDataProvider(newDataProvider, ScrollBoxConstants.RetainScrollPosition);
+
+	local numPets, numOwned = C_PetJournal.GetNumPets();
+	PetJournal.PetCount.Count:SetText(numOwned);
+end
+=== PetJournal_UpdateSummonButtonState ===
+-- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.lua
+function PetJournal_UpdateSummonButtonState()
+	local petID = PetJournalPetCard.petID;
+	local hasPetID = petID ~= nil;
+	local needsFanfare = hasPetID and C_PetJournal.PetNeedsFanfare(petID);
+
+	PetJournal.SummonButton:SetEnabled(hasPetID and (C_PetJournal.PetIsSummonable(petID) or needsFanfare));
+
+	if hasPetID and C_PetJournal.IsCurrentlySummoned(petID) then
+		PetJournal.SummonButton:SetText(PET_DISMISS);
+	elseif needsFanfare then
+		PetJournal.SummonButton:SetText(UNWRAP);
+	else
+		PetJournal.SummonButton:SetText(BATTLE_PET_SUMMON);
+	end
+
+	if (GameTooltip:GetOwner() == PetJournal.SummonButton) then
+		PetJournalSummonButton_OnEnter(PetJournal.SummonButton);
+	end
+end
 === PetStableFrame ===
 -- Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetStableFrame" mixin="StableFrameMixin" inherits="PortraitFrameTemplate" toplevel="true" movable="true" parent="UIParent" enableMouse="true" hidden="true">
@@ -34737,6 +35185,10 @@ end
 {LiteralName="PET_BAR_UPDATE_COOLDOWN",Name="PetBarUpdateCooldown",SynchronousEvent=true,Type="Event"}
 === event PET_BAR_UPDATE_USABLE ===
 {LiteralName="PET_BAR_UPDATE_USABLE",Name="PetBarUpdateUsable",SynchronousEvent=true,Type="Event"}
+=== event PET_JOURNAL_LIST_UPDATE ===
+{LiteralName="PET_JOURNAL_LIST_UPDATE",Name="PetJournalListUpdate",SynchronousEvent=true,Type="Event",UniqueEvent=true}
+=== event PET_JOURNAL_PET_DELETED ===
+{LiteralName="PET_JOURNAL_PET_DELETED",Name="PetJournalPetDeleted",Payload={1={Name="battlePetGUID",Nilable=false,Type="WOWGUID"}},SynchronousEvent=true,Type="Event"}
 === event PET_UI_UPDATE ===
 {LiteralName="PET_UI_UPDATE",Name="PetUiUpdate",SynchronousEvent=true,Type="Event"}
 === event PLAYERBANKSLOTS_CHANGED ===

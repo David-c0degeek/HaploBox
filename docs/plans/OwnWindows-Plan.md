@@ -189,7 +189,7 @@ Order confirmed by the owner (manual-actions.md 00.9, 2026-12-12). Spellbook and
 | [ ] | 02 | `docs/plans/ownwindows/02-character-info.md` | IN PROGRESS (02.1 to 02.5 and Hindsight done; 02.6 owner check) | agent: 5; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/ownwindows/03-spellbook.md` | IN PROGRESS (03.1 to 03.5 and Hindsight done; 03.6 owner check) | agent: 5; product-owner: 1 | yes |
 | [ ] | 04 | `docs/plans/ownwindows/04-character-gear.md` | IN PROGRESS (04.1 to 04.4 done; 04.5 socketing next) | agent: 5; product-owner: 1 | yes |
-| [ ] | 05 | `docs/plans/ownwindows/05-collections.md` | IN PROGRESS (05.1 and 05.2 done; 05.3 pets next) | agent: 5; product-owner: 1 | yes |
+| [ ] | 05 | `docs/plans/ownwindows/05-collections.md` | IN PROGRESS (05.1 to 05.3 done; 05.4 toys next) | agent: 5; product-owner: 1 | yes |
 | [ ] | 06 | `docs/plans/ownwindows/06-talents.md` | TODO | agent: 2; product-owner: 2 | yes |
 | [ ] | 07 | `docs/plans/ownwindows/07-npc-windows.md` | TODO | agent: 4; product-owner: 1 | yes |
 | [ ] | 08 | `docs/plans/ownwindows/08-small-windows.md` | TODO | agent: 4; product-owner: 1 | yes |
