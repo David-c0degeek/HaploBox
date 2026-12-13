@@ -919,6 +919,46 @@
     "SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON"
    ]
   },
+  "own-dress-up": {
+   "why": "HaploBox's own dressing room, in place of Blizzard_UIPanels_Game's DressUpFrame (Mainline DressUpFrames.lua and .xml, Blizzard_SharedXMLGame's DressUpModelFrameMixin.lua). Every preview the game sends to DressUpFrame shows it through ShowUIPanel (DressUpFrame_Show from DressUpVisualLink, DressUpItemTransmogInfo(List), DressUpCollectionAppearance and DressUpTransmogSet; DressUpMount; DressUpBattlePet); the \"panel\" kind of OwnWindows closes it there out of combat and shows ours, so the game's call goes on dressing its hidden frame. A post-hook on each of those globals repeats the same preview on our scene, only when the frame that call picked (its forced frame, else the one GetFrameAndSetBackground hands to SetDressUpBackground) is DressUpFrame, a show of it opened ours and the game's frame did not stay shown (a side dressing room, combat and Shift leave ours alone; every preview shows a hidden DressUpFrame, so a show without a preview, such as RefreshPlayerModel's, is never taken for a later one; the custom set of DressUpFrame:ShowCustomSet reaches us once, through its LoadCustomSet's DressUpItemTransmogInfoList). As DressUpFrame_Show: a fresh player model (scene 596, SetupPlayerForModelScene with the alternate form rule) unless ours already shows the player, or when forced (DressUpTransmogSet, a forced list); TryOn, SetItemTransmogInfo by slot as DressUpItemTransmogInfoList, and DressUpCollectionAppearance's secondary-appearance, weapon-slot and artifact rule (C_Transmog.CanHaveSecondaryAppearanceForSlotID, TransmogUtil, ItemUtil.CreateItemTransmogInfo, C_TransmogCollection.GetCategoryInfo). DressUpMount's scene, actor tag, model, self-mount idle animation and rider (C_MountJournal.GetMountInfoExtraByID); DressUpBattlePet's loadout scene and pet actor (C_PetJournal.GetPetModelSceneInfoBySpeciesID). The Reset button's sound, actor:Undress, and the LinkButton menu's post-in-chat entry (C_TransmogCollection.GetCustomSetHyperlinkFromItemTransmogInfoList, ChatFrameUtil.InsertLink, else OpenChat). Blizzard_Wardrobe's GetWeaponInfoForEnchant reads DressUpFrame's actor only while it shows, and falls back to the equipped weapon.",
+   "symbols": [
+    "DressUpFrame",
+    "DressUpVisualLink",
+    "DressUpItemTransmogInfo",
+    "DressUpItemTransmogInfoList",
+    "DressUpCollectionAppearance",
+    "DressUpTransmogSet",
+    "DressUpMount",
+    "DressUpBattlePet",
+    "SetupPlayerForModelScene",
+    "TransmogUtil.IsSecondaryTransmoggedForItemLocation",
+    "TransmogUtil.IsCategoryLegionArtifact",
+    "ItemUtil.CreateItemTransmogInfo",
+    "ItemLocation",
+    "ChatFrameUtil.InsertLink",
+    "ChatFrameUtil.OpenChat",
+    "CAMERA_TRANSITION_TYPE_IMMEDIATE",
+    "CAMERA_MODIFICATION_TYPE_DISCARD",
+    "PanningModelSceneMixinTemplate",
+    "SetDressUpBackground"
+   ],
+   "unchecked": [
+    "C_PlayerInfo.GetAlternateFormInfo",
+    "C_Transmog.CanHaveSecondaryAppearanceForSlotID",
+    "C_TransmogCollection.GetCategoryInfo",
+    "C_TransmogCollection.GetCustomSetHyperlinkFromItemTransmogInfoList",
+    "C_MountJournal.GetMountInfoExtraByID",
+    "C_PetJournal.GetPetModelSceneInfoBySpeciesID",
+    "Constants.Transmog.NoTransmogID",
+    "Enum.ModelBlendOperation",
+    "INVSLOT_MAINHAND",
+    "SOUNDKIT.GS_TITLE_OPTION_OK",
+    "DRESSUP_FRAME",
+    "RESET",
+    "LINK_TRANSMOG_CUSTOM_SET",
+    "TRANSMOG_CUSTOM_SET_POST_IN_CHAT"
+   ]
+  },
   "own-collections": {
    "why": "The collections window: Camelot loads Blizzard_Collections on demand (Shared Blizzard_Collections.lua, Mainline Blizzard_MountCollection.lua, Classic Blizzard_PetCollection.lua, Mainline Blizzard_ToyBox.lua with the Camelot ToyProgressTracker count; the Shared pet journal with rename, cage and release is not loaded on Camelot). CollectionsJournal_OnShow and CollectionsJournal_OnHide run UpdateMicroButtons and the micro button alerts, so HaploBox never opens or closes CollectionsJournal: ours opens from the TOGGLECOLLECTIONS, TOGGLECOLLECTIONSMOUNTJOURNAL, TOGGLECOLLECTIONSPETJOURNAL and TOGGLECOLLECTIONSTOYBOX key bindings (Bindings_Standard.xml; ToggleCollectionsJournal in Blizzard_Collections_Bootstrap.lua), and the micro button keeps the game's. The mounts page reads and acts as MountJournal_InitMountButton, MountJournal_UpdateMountList, MountJournal_UpdateMountDisplay, MountJournal_OnEvent, MountJournal_OnHide, MountJournalMountButton_UseMount, MountJournalMountButton_OnEnter and MountListItem_OnClick do: the faction atlases of the local MOUNT_FACTION_TEXTURES, the red look of CollectionItemListButton_SetRedOverlayShown, the new-mount icon COLLECTIONS_FANFARE_ICON. The search box, the filter menu (MountJournal_InitFilterButton: the collected boxes, the valid types labelled as its mountFilterTypeStrings, the sources submenu with check and uncheck all, the reset while IsUsingDefaultFilters is false; none of it when the onlyShowCollectedItemsInJournal CVar is on, which sets the default filters, as MountJournal_OnLoad) and the right-click menu of a collected mount (the local CreateContextMenu: Mount, Dismount or Unwrap; the favourite by displayed index, looked up again when picked) follow the game's. The search and the filters are the journal's own, shared with the game's window: a change sends MOUNT_JOURNAL_SEARCH_UPDATED. The game's window never applies its search box again (MountJournal_OnShow; only MountJournal_OnSearchTextChanged calls SetSearch), so ours applies its own text while its page shows and gives the game's box text (MountJournal.searchBox, read only) back when it hides. The pets page reads and acts as PetJournal_InitPetButton, PetJournal_UpdatePetList, PetJournal_ShowPetCard, PetJournal_FindPetCardIndex, PetJournal_UpdatePetCard, PetJournal_UpdateSummonButtonState, PetJournalSummonButton_OnClick, PetJournalSummonButton_OnEnter, PetJournalListItem_OnClick, PetJournalDragButton_OnDragStart, PetJournal_OnEvent, PetJournal_OnHide, PetJournal_InitFilterDropdown (collected and not collected only) and its local CreateContextMenu do: an owned pet by GUID, one not owned by species; the red look only for Enum.PetJournalError.InvalidFaction; battle pet links by GUID only where GetClassicExpansionLevel reaches LE_EXPANSION_MISTS_OF_PANDARIA (BATTLEPETS_SUPPORTED), else GetNonBattlePetLinkByIndex; every call that takes a pet GUID gets a readable one. PET_JOURNAL_LIST_UPDATE answers its search and filter changes. The toys page reads and acts as ToyBox_OnShow, ToyBox_UpdatePages, ToyBox_UpdateProgress, ToySpellButton_UpdateButton, ToySpellButton_OnEnter, ToySpellButton_OnClick, ToySpellButton_OnModifiedClick, ToySpellButton_OnDrag, ToySpellButton_CreateContextMenu, ToyBox_InitFilterDropdown, ToyBox_OnEvent, ToyBox_OnSearchTextChanged and CollectionsSpellButton_UpdateCooldown do, 18 toys a page; UseToy is protected, so an owned toy is used through the secure action type toy (SecureTemplates.lua) on an overlay of secure buttons that the game hides in combat, so toys are used out of combat only; C_ToyBox.SetFilterString and the filter setters send no update, so the page repaints itself, as the game's. Each page hands its journal's search back and clears its recent new marks when that page hides. MountJournalDocumentation marks none of the C_MountJournal calls used as restricted (SecretArguments AllowedWhenUntainted; plain values are passed), nor does PetJournalInfoDocumentation the C_PetJournal calls it lists; the values that may come back unreadable are read through HB.Readable.",
    "symbols": [

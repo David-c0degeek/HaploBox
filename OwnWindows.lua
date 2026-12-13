@@ -81,7 +81,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -116,6 +116,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "Talking to an NPC opens HaploBox's window for its gossip and its quests: the NPC's text, the quests it offers and those you can hand in, its options and its friendship." },
 			{ "owTrainer", "toggle", "Own window: trainer",
 				help = "Trainers open HaploBox's window: what they teach, with its cost and requirements, the game's filters, categories and Train. A change of this switch applies after a /reload." },
+			{ "owDressUp", "toggle", "Own window: dressing room",
+				help = "Previews (Ctrl-click an item or a link, a mount, a pet or an appearance) open in HaploBox's dressing room: items add up on your model until you close it, Reset puts your own gear back, Undress takes it all off, and Link posts the outfit in chat. Mounts and pets show on their own. In combat, or with Shift, the game's dressing room opens. Outfits (save, rename, delete), the outfit's slot list and a set's item list stay in the game's dressing room." },
 			{ "owItemText", "toggle", "Own window: books and letters",
 				help = "Books, letters and plaques open in HaploBox's window: the title, the text in the game's fonts for its material, who wrote it, the page number with Previous and Next, and the translation bar. Switched on, it takes the next book after one the game has open or is opening. Switched off, HaploBox's window closes with its book at once, also one still opening: open it again." },
 			{ "owLoot", "toggle", "Own window: loot",

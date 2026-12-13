@@ -15,6 +15,8 @@
   "BackpackTokenFrame",
   "BankFrame",
   "BreakUpLargeNumbers",
+  "CAMERA_MODIFICATION_TYPE_DISCARD",
+  "CAMERA_TRANSITION_TYPE_IMMEDIATE",
   "CHAT_FRAMES",
   "CHAT_FRAME_TEXTURES",
   "CLASS_ICON_TCOORDS",
@@ -56,6 +58,7 @@
   "CustomGossipFrameManager",
   "DEFAULT_CHAT_FRAME",
   "DeleteCursorItem",
+  "DressUpFrame",
   "DressUpItemTransmogInfoList",
   "EditModeManagerFrame",
   "EmbeddedItemTooltip",
@@ -132,6 +135,7 @@
   "INVSLOTS_EQUIPABLE_IN_COMBAT",
   "INVSLOT_AMMO",
   "INVSLOT_LAST_EQUIPPED",
+  "INVSLOT_MAINHAND",
   "ITEM_INVENTORY_LOCATION_PLAYER",
   "ITEM_QUALITY_COLORS",
   "ITEM_TEXT_FONTS",
@@ -149,8 +153,10 @@
   "IsShiftKeyDown",
   "IsTitleKnown",
   "IsXPUserDisabled",
+  "ItemLocation",
   "ItemRefTooltip",
   "ItemTextFrame",
+  "ItemUtil",
   "KeybindFrames_InQuickKeybindMode",
   "LIST_DELIMITER",
   "LootFrame",
@@ -221,6 +227,7 @@
   "SetCurrentTitle",
   "SetCursor",
   "SetDoubleGuildTabardTextures",
+  "SetDressUpBackground",
   "SetItemButtonCount",
   "SetItemButtonDesaturated",
   "SetItemButtonNormalTextureVertexColor",
@@ -232,6 +239,7 @@
   "SetRaidTargetIconTexture",
   "Settings",
   "SettingsPanel",
+  "SetupPlayerForModelScene",
   "SharedTooltip_SetBackdropStyle",
   "ShowInspectCursor",
   "ShowUIPanel",
@@ -264,6 +272,7 @@
   "TooltipDataProcessor",
   "ToyBox",
   "TradeFrame",
+  "TransmogUtil",
   "UIErrorsFrame",
   "UIParent",
   "UISpecialFrames",
@@ -755,6 +764,18 @@
     "Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml"
    ],
    "hash": "8c70945032b8"
+  },
+  "CAMERA_MODIFICATION_TYPE_DISCARD": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/ModelSceneCameras/CameraBaseMixin.lua"
+   ],
+   "hash": "8d0025354a1c"
+  },
+  "CAMERA_TRANSITION_TYPE_IMMEDIATE": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/ModelSceneCameras/CameraBaseMixin.lua"
+   ],
+   "hash": "09867f1f1ea4"
   },
   "CHARACTERFRAME_SUBFRAMES": {
    "files": [
@@ -1980,6 +2001,12 @@
    ],
    "hash": "4a1559e86b07"
   },
+  "C_PlayerInfo.GetAlternateFormInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c6192e1689af"
+  },
   "C_PvP.GetWarModeRewardBonus": {
    "files": [
     "API documentation"
@@ -2706,6 +2733,24 @@
    ],
    "hash": "3050937e3615"
   },
+  "C_Transmog.CanHaveSecondaryAppearanceForSlotID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "58e56c97d772"
+  },
+  "C_TransmogCollection.GetCategoryInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bbba01c73da4"
+  },
+  "C_TransmogCollection.GetCustomSetHyperlinkFromItemTransmogInfoList": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "eae6568e7eb3"
+  },
   "C_TransmogCollection.GetInspectItemTransmogInfoList": {
    "files": [
     "API documentation"
@@ -3192,6 +3237,12 @@
    ],
    "hash": "e6fe0da89f3f"
   },
+  "ChatFrameUtil.OpenChat": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
+   ],
+   "hash": "b5e9d780bd81"
+  },
   "ChatTypeInfo": {
    "files": [
     "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua"
@@ -3572,6 +3623,18 @@
    ],
    "hash": "8467727e8a17"
   },
+  "DressUpBattlePet": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua"
+   ],
+   "hash": "f5d1cbd2f37c"
+  },
+  "DressUpCollectionAppearance": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua"
+   ],
+   "hash": "6ba3b2d6a873"
+  },
   "DressUpFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml"
@@ -3590,11 +3653,35 @@
    ],
    "hash": "c8befdfe46b0"
   },
+  "DressUpItemTransmogInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua"
+   ],
+   "hash": "6c8977be90d2"
+  },
   "DressUpItemTransmogInfoList": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua"
    ],
    "hash": "e3b710a1d6fc"
+  },
+  "DressUpMount": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua"
+   ],
+   "hash": "fa614f11a879"
+  },
+  "DressUpTransmogSet": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua"
+   ],
+   "hash": "3cd24b798dd3"
+  },
+  "DressUpVisualLink": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua"
+   ],
+   "hash": "6384c290b9e8"
   },
   "DropdownLoadSystemTemplate": {
    "files": [
@@ -3775,6 +3862,12 @@
     "API documentation"
    ],
    "hash": "108754428038"
+  },
+  "Enum.ModelBlendOperation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e152bfe680df"
   },
   "Enum.MountType": {
    "files": [
@@ -4713,6 +4806,12 @@
    ],
    "hash": "5e964b8d9334"
   },
+  "INVSLOT_MAINHAND": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "b87c12fc5c96"
+  },
   "ITEM_INVENTORY_LOCATION_PLAYER": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
@@ -4881,6 +4980,12 @@
    ],
    "hash": "328a405b5220"
   },
+  "ItemLocation": {
+   "files": [
+    "Interface/AddOns/Blizzard_ObjectAPI/Mainline/ItemLocation.lua"
+   ],
+   "hash": "f7b64f4142ce"
+  },
   "ItemRefShoppingTooltip1": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.xml"
@@ -4934,6 +5039,12 @@
     "Interface/AddOns/Blizzard_ItemUpgradeUI/Mainline/Blizzard_ItemUpgradeUI.xml"
    ],
    "hash": "c6e69cabba6f"
+  },
+  "ItemUtil.CreateItemTransmogInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/ItemUtil.lua"
+   ],
+   "hash": "b5319921a54a"
   },
   "KeybindFrames_InQuickKeybindMode": {
    "files": [
@@ -6446,6 +6557,12 @@
    ],
    "hash": "a1aa7f29ad5d"
   },
+  "SetDressUpBackground": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua"
+   ],
+   "hash": "031175ec7f80"
+  },
   "SetItemButtonCount": {
    "files": [
     "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
@@ -6535,6 +6652,12 @@
     "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua"
    ],
    "hash": "cf718ce7c0c0"
+  },
+  "SetupPlayerForModelScene": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SecureUtil.lua"
+   ],
+   "hash": "dfeaf9acb305"
   },
   "SharedButtonSmallTemplate": {
    "files": [
@@ -7161,6 +7284,18 @@
     "Interface/AddOns/Blizzard_Transmog/Blizzard_TransmogTemplates.xml"
    ],
    "hash": "3b20680d7f88"
+  },
+  "TransmogUtil.IsCategoryLegionArtifact": {
+   "files": [
+    "Interface/AddOns/Blizzard_TransmogShared/Blizzard_TransmogShared.lua"
+   ],
+   "hash": "41912ae50d4f"
+  },
+  "TransmogUtil.IsSecondaryTransmoggedForItemLocation": {
+   "files": [
+    "Interface/AddOns/Blizzard_TransmogShared/Blizzard_TransmogShared.lua"
+   ],
+   "hash": "155921a1c77e"
   },
   "TransmogWardrobeCollectionTabMixin:SetTabSelected": {
    "files": [
@@ -9161,6 +9296,18 @@
    ],
    "hash": "6c0ef2d91ef9"
   },
+  "method GetItemTransmogInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "59cd3564c983"
+  },
+  "method GetItemTransmogInfoList": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b6c9ba82c456"
+  },
   "method GetLeft": {
    "files": [
     "API documentation"
@@ -9455,6 +9602,18 @@
    ],
    "hash": "b678d642cd6a"
   },
+  "method SetAnimation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a64dab6dc5a8"
+  },
+  "method SetAnimationBlendOperation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d1d8fc57649c"
+  },
   "method SetAtlas": {
    "files": [
     "API documentation"
@@ -9629,6 +9788,12 @@
    ],
    "hash": "7aa48f923b06"
   },
+  "method SetItemTransmogInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "724f2be3c0ab"
+  },
   "method SetJustifyH": {
    "files": [
     "API documentation"
@@ -9658,6 +9823,18 @@
     "API documentation"
    ],
    "hash": "a0bf02fc3008"
+  },
+  "method SetModelByCreatureDisplayID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d237f7ec85a7"
+  },
+  "method SetModelByHyperlink": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "24dc62f2dddb"
   },
   "method SetMotionScriptsWhileDisabled": {
    "files": [
@@ -9905,6 +10082,12 @@
    ],
    "hash": "7b271f6059f9"
   },
+  "method SetViewInsets": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "282ea3a19592"
+  },
   "method SetWidth": {
    "files": [
     "API documentation"
@@ -9934,6 +10117,18 @@
     "API documentation"
    ],
    "hash": "01ec4079d15a"
+  },
+  "method TryOn": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cec5315e705d"
+  },
+  "method Undress": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fdb8f8193ab5"
   },
   "method UnlockHighlight": {
    "files": [

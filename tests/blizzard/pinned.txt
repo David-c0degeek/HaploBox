@@ -3432,6 +3432,12 @@ end
 	</ns0:Frame>
 
 
+=== CAMERA_MODIFICATION_TYPE_DISCARD ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/ModelSceneCameras/CameraBaseMixin.lua
+CAMERA_MODIFICATION_TYPE_DISCARD = 1;
+=== CAMERA_TRANSITION_TYPE_IMMEDIATE ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/ModelSceneCameras/CameraBaseMixin.lua
+CAMERA_TRANSITION_TYPE_IMMEDIATE = 1;
 === CHARACTERFRAME_SUBFRAMES ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrameConstants.lua
 CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame", "PVPRankFrame", "SkillsFrame", "StatisticsFrame" }
@@ -3901,6 +3907,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="filterText",Nilable=false,Type="cstring"}},Name="SetSearchFilter",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PetJournal.SpellTargetBattlePet ===
 {Arguments={1={Name="battlePetGUID",Nilable=false,Type="WOWGUID"}},Name="SpellTargetBattlePet",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PlayerInfo.GetAlternateFormInfo ===
+{Name="GetAlternateFormInfo",Returns={1={Name="hasAlternateForm",Nilable=false,Type="bool"},2={Name="inAlternateForm",Nilable=false,Type="bool"}},Type="Function"}
 === C_PvP.GetWarModeRewardBonus ===
 {Name="GetWarModeRewardBonus",Returns={1={Name="rewardBonus",Nilable=false,Type="number"}},Type="Function"}
 === C_PvP.GetZonePVPInfo ===
@@ -4143,6 +4151,12 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="configID",Nilable=false,Type="number"}},Name="RollbackConfig",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.SetSelection ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="nodeID",Nilable=false,Type="number"},3={Name="nodeEntryID",Nilable=true,Type="number"},4={Name="clearEdges",Nilable=true,Type="bool"}},Name="SetSelection",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Transmog.CanHaveSecondaryAppearanceForSlotID ===
+{Arguments={1={Name="slotID",Nilable=false,Type="luaIndex"}},Name="CanHaveSecondaryAppearanceForSlotID",Returns={1={Name="canHaveSecondaryAppearance",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_TransmogCollection.GetCategoryInfo ===
+{Arguments={1={Name="category",Nilable=false,Type="TransmogCollectionType"}},MayReturnNothing=true,Name="GetCategoryInfo",Returns={1={Name="name",Nilable=false,Type="cstring"},2={Default=false,Name="isWeapon",Nilable=false,Type="bool"},3={Default=false,Name="canHaveIllusions",Nilable=false,Type="bool"},4={Default=false,Name="canMainHand",Nilable=false,Type="bool"},5={Default=false,Name="canOffHand",Nilable=false,Type="bool"},6={Default=false,Name="canRanged",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_TransmogCollection.GetCustomSetHyperlinkFromItemTransmogInfoList ===
+{Arguments={1={InnerType="ItemTransmogInfo",Name="itemTransmogInfoList",Nilable=false,Type="table"}},MayReturnNothing=true,Name="GetCustomSetHyperlinkFromItemTransmogInfoList",Returns={1={Name="hyperlink",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_TransmogCollection.GetInspectItemTransmogInfoList ===
 {MayReturnNothing=true,Name="GetInspectItemTransmogInfoList",Returns={1={InnerType="ItemTransmogInfo",Name="list",Nilable=false,Type="table"}},Type="Function"}
 === C_UnitAuras.AddAuraSound ===
@@ -6337,6 +6351,70 @@ function ChatFrameUtil.InsertLink(text)
 
 	return false;
 end
+=== ChatFrameUtil.OpenChat ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
+function ChatFrameUtil.OpenChat(text, chatFrame, desiredCursorPosition)
+	if chatFrame == nil and CHAT_FOCUS_OVERRIDE ~= nil then
+		if CHAT_FOCUS_OVERRIDE.supportsSlashCommands or not text or strsub(text, 0, 1) ~= "/" then
+			CHAT_FOCUS_OVERRIDE:SetFocus();
+			if text then
+				CHAT_FOCUS_OVERRIDE:SetText(text);
+			end
+			return;
+		end
+	end
+
+	local editBox = ChatFrameUtil.ChooseBoxForSend(chatFrame);
+
+	-- GAME RULES TODO:: This should be an explicit game rule.
+	if C_GameRules.GetActiveGameMode() == Enum.GameMode.Plunderstorm then
+		if not hasInitializedDefaultChatChannel then
+			hasInitializedDefaultChatChannel = true;
+
+			-- Don't default chat type if we already have a specific type (i.e. BN_WHISPER)
+			if editBox:GetChatType() == "SAY" then
+				local isInGroup;
+				if IsInGroup(LE_PARTY_CATEGORY_HOME) then
+					local groupCount = GetNumGroupMembers();
+					if groupCount > 1 then
+						isInGroup = true;
+					end
+				end
+
+				local chatType = "SAY";
+				if C_Glue.IsOnGlueScreen() then
+					chatType = "PARTY";
+				elseif isInGroup then
+					chatType = "INSTANCE_CHAT";
+				end
+
+				editBox:SetChatType(chatType);
+				editBox:SetStickyType(chatType);
+			end
+		end
+	end
+
+	ChatFrameUtil.ActivateChat(editBox);
+	editBox.desiredCursorPosition = desiredCursorPosition;
+
+	if text then
+		editBox.text = text;
+		editBox.setText = 1;
+	end
+
+	local stickyType = editBox:GetStickyType();
+	if editBox:GetChatType() == stickyType then
+		if ((stickyType == "PARTY") and (not IsInGroup(LE_PARTY_CATEGORY_HOME)) or
+			(stickyType == "RAID") and (not IsInRaid(LE_PARTY_CATEGORY_HOME)) or
+			(stickyType == "INSTANCE_CHAT") and (not IsInGroup(LE_PARTY_CATEGORY_INSTANCE))) then
+
+			editBox:SetChatType("SAY");
+		end
+	end
+
+	editBox:UpdateHeader();
+	return editBox;
+end
 === ChatTypeInfo ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua
 ChatTypeInfo = {}
@@ -8529,6 +8607,91 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 
 
 
+=== DressUpBattlePet ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua
+function DressUpBattlePet(creatureID, displayID, speciesID, link, forcedFrame)
+	if ( not displayID and not creatureID ) then
+		return false;
+	end
+
+	local frame = forcedFrame or GetFrameAndSetBackground("Pet", "warrior");	--default to warrior BG when viewing full Pet/Mounts for now
+
+	--Show the frame
+	frame:SetMode("battlepet");if ( not frame:IsShown() or frame:GetMode() ~= "battlepet" ) then
+		frame:SetMode("battlepet");
+		ShowUIPanel(frame);
+	end
+
+	local _, loadoutModelSceneID = C_PetJournal.GetPetModelSceneInfoBySpeciesID(speciesID);
+	frame:SetLastLink(link);
+	frame.ModelScene:ClearScene();
+	frame.ModelScene:SetViewInsets(0, 0, 50, 0);
+	frame.ModelScene:TransitionToModelSceneID(loadoutModelSceneID, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, true);
+
+	local battlePetActor = frame.ModelScene:GetActorByTag("pet");
+	if ( battlePetActor ) then
+		battlePetActor:SetModelByCreatureDisplayID(displayID, true);
+		battlePetActor:SetAnimationBlendOperation(Enum.ModelBlendOperation.None);
+	end
+	return true;
+end
+=== DressUpCollectionAppearance ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua
+function DressUpCollectionAppearance(appearanceID, transmogLocation, categoryID)
+	local frame = GetFrameAndSetBackground();
+	DressUpFrame_Show(frame);
+
+	local playerActor = frame.ModelScene:GetPlayerActor();
+	if not playerActor then
+		return false;
+	end
+
+	local itemTransmogInfo;
+	-- if the equipped item has an active secondary appearance then only change the correct appearance
+	-- at the transmogrifier check the checkbox state
+	if C_Transmog.CanHaveSecondaryAppearanceForSlotID(transmogLocation.slotID) then
+		local itemLocation = ItemLocation:CreateFromEquipmentSlot(transmogLocation.slotID);
+		if TransmogUtil.IsSecondaryTransmoggedForItemLocation(itemLocation) then
+			itemTransmogInfo = playerActor:GetItemTransmogInfo(transmogLocation.slotID);
+			if transmogLocation:IsSecondary() then
+				itemTransmogInfo.secondaryAppearanceID = appearanceID;
+			else
+				-- if the item on the actor doesn't already have a secondary, copy over one to the other (items previewed via other means do not have secondaries set)
+				if itemTransmogInfo.secondaryAppearanceID == Constants.Transmog.NoTransmogID then
+					itemTransmogInfo.secondaryAppearanceID = itemTransmogInfo.appearanceID;
+				end
+				itemTransmogInfo.appearanceID = appearanceID;
+			end
+		end
+	end
+
+	if not itemTransmogInfo then
+		itemTransmogInfo = ItemUtil.CreateItemTransmogInfo(appearanceID);
+	end
+
+	local weaponSlotID = nil;
+	local ignoreChildItems = true;
+	if categoryID then
+		local name, isWeapon, canEnchant, canMainHand, canOffHand = C_TransmogCollection.GetCategoryInfo(categoryID);
+		-- weapons that can go in either hand need the slot specified
+		weaponSlotID = (canMainHand and canOffHand) and transmogLocation.slotID or nil;
+		-- configure the secondary for mainhands
+		if transmogLocation.slotID == INVSLOT_MAINHAND then
+			local isLegionArtifact = TransmogUtil.IsCategoryLegionArtifact(categoryID);
+			itemTransmogInfo:ConfigureSecondaryForMainHand(isLegionArtifact);
+			-- we only want child items if the appearance is from Legion Artifact category
+			if isLegionArtifact then
+				ignoreChildItems = false;
+			end
+		end
+	end
+
+	local result = playerActor:SetItemTransmogInfo(itemTransmogInfo, weaponSlotID, ignoreChildItems);
+	if result ~= Enum.ItemTryOnReason.Success then
+		UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_EQUIPPABLE);
+	end
+	return true;
+end
 === DressUpFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DressUpFrame" mixin="DressUpModelFrameMixin" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" inherits="ButtonFrameTemplateMinimizable">
@@ -8761,6 +8924,20 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 				</ns0:Scripts>
 			</ns0:Button>
 
+=== DressUpItemTransmogInfo ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua
+function DressUpItemTransmogInfo(itemTransmogInfo, forcedFrame)
+	local frame = forcedFrame or GetFrameAndSetBackground();
+	DressUpFrame_Show(frame);
+
+	local playerActor = frame.ModelScene:GetPlayerActor();
+	if not playerActor or not itemTransmogInfo then
+		return false;
+	end
+
+	playerActor:SetItemTransmogInfo(itemTransmogInfo);
+	return true;
+end
 === DressUpItemTransmogInfoList ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua
 function DressUpItemTransmogInfoList(itemTransmogInfoList, showCustomSetDetails, forcePlayerRefresh)
@@ -8781,6 +8958,78 @@ function DressUpItemTransmogInfoList(itemTransmogInfoList, showCustomSetDetails,
 	if showCustomSetDetails then
 		frame:ForceCustomSetDetailsOn();
 	end
+end
+=== DressUpMount ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua
+function DressUpMount(mountID, forcedFrame, shouldSetModelFromHyperlink, link)
+	if ( not mountID or mountID == 0 ) then
+		return false;
+	end
+
+	local creatureDisplayID, _, _, isSelfMount, _, modelSceneID, animID, spellVisualKitID, disablePlayerMountPreview = C_MountJournal.GetMountInfoExtraByID(mountID);
+	if ( not (shouldSetModelFromHyperlink and link) and not creatureDisplayID ) then
+		return false;
+	end
+
+	local frame = forcedFrame or GetFrameAndSetBackground("Pet", "warrior");	--default to warrior BG when viewing full Pet/Mounts for now
+
+	--Show the frame
+	if ( not frame:IsShown() or frame:GetMode() ~= "mount" ) then
+		frame:SetMode("mount");
+		ShowUIPanel(frame);
+	end
+	frame:SetLastLink(link);
+	frame.ModelScene:ClearScene();
+	frame.ModelScene:SetViewInsets(0, 0, 0, 0);
+	local forceEvenIfSame = true;
+	frame.ModelScene:TransitionToModelSceneID(modelSceneID, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, forceEvenIfSame);
+
+	local mountActor = frame.ModelScene:GetActorByTag("unwrapped");
+	if mountActor then
+
+		if shouldSetModelFromHyperlink and link then
+			mountActor:SetModelByHyperlink(link);
+		else
+			mountActor:SetModelByCreatureDisplayID(creatureDisplayID);
+		end
+
+		-- mount self idle animation
+		if (isSelfMount) then
+			mountActor:SetAnimationBlendOperation(Enum.ModelBlendOperation.None);
+			mountActor:SetAnimation(618); -- MountSelfIdle
+		else
+			mountActor:SetAnimationBlendOperation(Enum.ModelBlendOperation.Anim);
+			mountActor:SetAnimation(0);
+		end
+		frame.ModelScene:AttachPlayerToMount(mountActor, animID, isSelfMount, disablePlayerMountPreview);
+	end
+	return true;
+end
+=== DressUpTransmogSet ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua
+function DressUpTransmogSet(itemModifiedAppearanceIDs, forcedFrame)
+	local frame = forcedFrame or GetFrameAndSetBackground();
+	local forcePlayerRefresh = true;
+	local link = nil;
+	DressUpFrame_Show(frame, itemModifiedAppearanceIDs, forcePlayerRefresh, link);
+end
+=== DressUpVisualLink ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua
+function DressUpVisualLink(forcedFrame, link, ...)
+	local frame = forcedFrame or GetFrameAndSetBackground();
+	local itemModifiedAppearanceIDs, forcePlayerRefresh = nil, nil;
+	DressUpFrame_Show(frame, itemModifiedAppearanceIDs, forcePlayerRefresh, link);
+
+	local playerActor = frame.ModelScene:GetPlayerActor();
+	if (not playerActor) then
+		return false;
+	end
+
+	local result = playerActor:TryOn(link, ...);
+	if ( result ~= Enum.ItemTryOnReason.Success ) then
+		UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_EQUIPPABLE);
+	end
+	return true;
 end
 === DropdownLoadSystemTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/LoadSystem/LoadSystemTemplates.xml
@@ -9530,6 +9779,8 @@ end
 {Fields={1={EnumValue=0,Name="None",Type="LootSlotType"},2={EnumValue=1,Name="Item",Type="LootSlotType"},3={EnumValue=2,Name="Money",Type="LootSlotType"},4={EnumValue=3,Name="Currency",Type="LootSlotType"}},MaxValue=3,MinValue=0,Name="LootSlotType",NumValues=4,Type="Enumeration"}
 === Enum.LuaCurveType ===
 {Fields={1={Documentation={1="Linearly interpolates between points."},EnumValue=0,Name="Linear",Type="LuaCurveType"},2={Documentation={1="Performs no interpolation between points, instead snapping to values exactly."},EnumValue=1,Name="Step",Type="LuaCurveType"},3={Documentation={1="Interpolates between points with cosine smoothing applied."},EnumValue=2,Name="Cosine",Type="LuaCurveType"},4={Documentation={1="Interpolates between points with cubic smoothing applied. Requires a minimum of four points be defined; less than this will fall back to Cosine interpolation."},EnumValue=3,Name="Cubic",Type="LuaCurveType"}},MaxValue=3,MinValue=0,Name="LuaCurveType",NumValues=4,Type="Enumeration"}
+=== Enum.ModelBlendOperation ===
+{Fields={1={EnumValue=0,Name="None",Type="ModelBlendOperation"},2={EnumValue=1,Name="Anim",Type="ModelBlendOperation"}},MaxValue=1,MinValue=0,Name="ModelBlendOperation",NumValues=2,Type="Enumeration"}
 === Enum.MountType ===
 {Fields={1={EnumValue=0,Name="Ground",Type="MountType"},2={EnumValue=1,Name="Flying",Type="MountType"},3={EnumValue=2,Name="Aquatic",Type="MountType"},4={EnumValue=3,Name="Dragonriding",Type="MountType"},5={EnumValue=4,Name="RideAlong",Type="MountType"}},MaxValue=4,MinValue=0,Name="MountType",NumValues=5,Type="Enumeration"}
 === Enum.PetJournalError ===
@@ -13320,6 +13571,9 @@ INVSLOT_FIRST_EQUIPPED = INVSLOT_HEAD;
 === INVSLOT_LAST_EQUIPPED ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 INVSLOT_LAST_EQUIPPED = INVSLOT_TABARD;
+=== INVSLOT_MAINHAND ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+INVSLOT_MAINHAND	= 16;
 === ITEM_INVENTORY_LOCATION_PLAYER ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 ITEM_INVENTORY_LOCATION_PLAYER		= 0x00100000;
@@ -13713,6 +13967,9 @@ end
 {Arguments={1={Name="titleMaskID",Nilable=false,Type="number"}},Name="IsTitleKnown",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === IsXPUserDisabled ===
 {Name="IsXPUserDisabled",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
+=== ItemLocation ===
+-- Interface/AddOns/Blizzard_ObjectAPI/Mainline/ItemLocation.lua
+ItemLocation = {}
 === ItemRefShoppingTooltip1 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.xml
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemRefShoppingTooltip1" frameStrata="TOOLTIP" hidden="true" parent="UIParent" inherits="ShoppingTooltipTemplate" />
@@ -14606,6 +14863,11 @@ ItemTextFrameMixin = {}
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== ItemUtil.CreateItemTransmogInfo ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/ItemUtil.lua
+function ItemUtil.CreateItemTransmogInfo(appearanceID, secondaryAppearanceID, illusionID)
+	return CreateAndInitFromMixin(ItemTransmogInfoMixin, appearanceID, secondaryAppearanceID, illusionID);
+end
 === KeybindFrames_InQuickKeybindMode ===
 -- Interface/AddOns/Blizzard_SharedXML/BindingUtil.lua
 function KeybindFrames_InQuickKeybindMode()
@@ -29607,6 +29869,37 @@ function SetDoubleGuildTabardTextures(unit, leftEmblemTexture, rightEmblemTextur
 		rightEmblemTexture:SetVertexColor(leftEmblemTexture:GetVertexColor());
 	end
 end
+=== SetDressUpBackground ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua
+function SetDressUpBackground(frame, raceFilename, classFilename)
+	local texture = DressUpTexturePath(raceFilename or select(2, UnitRace("player")));
+
+	local backgroundHost = frame.ModelScene;
+
+	if DressUpFrames_UsesClassBackgrounds() then
+		if ( frame.ModelBackground and classFilename ) then
+			frame.ModelBackground:SetAtlas("dressingroom-background-"..classFilename);
+		end
+	else
+		frame.ModelBackground:SetShown(false);
+		if ( backgroundHost.BGTopLeft ) then
+			backgroundHost.BGTopLeft:SetTexture(texture..1);
+			backgroundHost.BGTopLeft:SetShown(true);
+		end
+		if ( backgroundHost.BGTopRight ) then
+			backgroundHost.BGTopRight:SetTexture(texture..2);
+			backgroundHost.BGTopRight:SetShown(true);
+		end
+		if ( backgroundHost.BGBottomLeft ) then
+			backgroundHost.BGBottomLeft:SetTexture(texture..3);
+			backgroundHost.BGBottomLeft:SetShown(true);
+		end
+		if ( backgroundHost.BGBottomRight ) then
+			backgroundHost.BGBottomRight:SetTexture(texture..4);
+			backgroundHost.BGBottomRight:SetShown(true);
+		end
+	end
+end
 === SetItemButtonCount ===
 -- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
 function SetItemButtonCount(button, count, abbreviate)
@@ -30013,6 +30306,34 @@ function SettingsPanelMixin:OnLoad()
 	self:RegisterEvent("UPDATE_BINDINGS");
 
 	self:RegisterTransitions();
+end
+=== SetupPlayerForModelScene ===
+-- Interface/AddOns/Blizzard_SharedXML/SecureUtil.lua
+function SetupPlayerForModelScene(modelScene, overrideActorName, itemModifiedAppearanceIDs, sheatheWeapons, autoDress, hideWeapons, useNativeForm, playerRaceName, playerGender)
+	if not modelScene then
+		return;
+	end
+
+	local forceAlternateForm = nil;
+	local actor = modelScene:GetPlayerActor(overrideActorName, forceAlternateForm, playerRaceName, playerGender);
+	if actor then
+		sheatheWeapons = (sheatheWeapons == nil) or sheatheWeapons;
+		hideWeapons = (hideWeapons == nil) or hideWeapons;
+		useNativeForm = (useNativeForm == nil) or useNativeForm;
+		if C_Glue.IsOnGlueScreen() then
+			local characterIndex = nil;  -- defaults to selected character.
+			actor:SetPlayerModelFromGlues(characterIndex, sheatheWeapons, autoDress, hideWeapons, useNativeForm);
+		else
+			actor:SetModelByUnit("player", sheatheWeapons, autoDress, hideWeapons, useNativeForm);
+		end
+
+		if itemModifiedAppearanceIDs then
+			for i, itemModifiedAppearanceID in ipairs(itemModifiedAppearanceIDs) do
+				actor:TryOn(itemModifiedAppearanceID);
+			end
+		end
+		actor:SetAnimationBlendOperation(Enum.ModelBlendOperation.None);
+	end
 end
 === SharedButtonSmallTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
@@ -34599,6 +34920,21 @@ TransmogFrameMixin = {
 	</ns0:EditBox>
 
 
+=== TransmogUtil.IsCategoryLegionArtifact ===
+-- Interface/AddOns/Blizzard_TransmogShared/Blizzard_TransmogShared.lua
+function TransmogUtil.IsCategoryLegionArtifact(categoryID)
+	return categoryID == Enum.TransmogCollectionType.Paired;
+end
+=== TransmogUtil.IsSecondaryTransmoggedForItemLocation ===
+-- Interface/AddOns/Blizzard_TransmogShared/Blizzard_TransmogShared.lua
+function TransmogUtil.IsSecondaryTransmoggedForItemLocation(itemLocation)
+	if itemLocation and C_Item.DoesItemExist(itemLocation) then
+		local itemTransmogInfo = C_Item.GetAppliedItemTransmogInfo(itemLocation);
+		return itemTransmogInfo and itemTransmogInfo.secondaryAppearanceID ~= Constants.Transmog.NoTransmogID;
+	end
+
+	return false;
+end
 === TransmogWardrobeCollectionTabMixin:SetTabSelected ===
 -- Interface/AddOns/Blizzard_Transmog/Blizzard_TransmogTemplates.lua
 function TransmogWardrobeCollectionTabMixin:SetTabSelected(isSelected)
@@ -36251,6 +36587,12 @@ SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="ignoreRect",Nilable=fa
 SimpleButtonAPI: {Arguments={},Name="GetHighlightTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === method GetID ===
 SimpleFrameAPI: {Arguments={},Name="GetID",Returns={1={Name="id",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.ID},Type="Function"}
+=== method GetItemTransmogInfo ===
+FrameAPIDressUpModel: {Arguments={1={Name="inventorySlot",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetItemTransmogInfo",Returns={1={Mixin="ItemTransmogInfoMixin",Name="itemTransmogInfo",Nilable=false,Type="ItemTransmogInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+FrameAPIModelSceneFrameActor: {Arguments={1={Name="inventorySlots",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetItemTransmogInfo",Returns={1={Mixin="ItemTransmogInfoMixin",Name="itemTransmogInfo",Nilable=true,Type="ItemTransmogInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method GetItemTransmogInfoList ===
+FrameAPIDressUpModel: {Arguments={},Name="GetItemTransmogInfoList",Returns={1={InnerType="ItemTransmogInfo",Name="infoList",Nilable=false,Type="table"}},Type="Function"}
+FrameAPIModelSceneFrameActor: {Arguments={},Name="GetItemTransmogInfoList",Returns={1={InnerType="ItemTransmogInfo",Name="infoList",Nilable=false,Type="table"}},Type="Function"}
 === method GetLeft ===
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetLeft",Returns={1={Name="left",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetMapID ===
@@ -36374,6 +36716,11 @@ SimpleFrameAPI: {Arguments={1={Name="value",Nilable=false,Type="bool"},2={Defaul
 SimpleRegionAPI: {Arguments={1={Name="value",Nilable=false,Type="bool"},2={Default=255,Name="alphaIfTrue",Nilable=false,Type="SingleColorValue"},3={Default=0,Name="alphaIfFalse",Nilable=false,Type="SingleColorValue"}},Name="SetAlphaFromBoolean",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
 === method SetAltArrowKeyMode ===
 SimpleEditBoxAPI: {Arguments={1={Default=false,Name="altMode",Nilable=false,Type="bool"}},Name="SetAltArrowKeyMode",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetAnimation ===
+FrameAPICharacterModelBase: {Arguments={1={Name="anim",Nilable=false,Type="AnimationDataEnum"},2={Name="variation",Nilable=true,Type="number"}},Name="SetAnimation",SecretArguments="AllowedWhenUntainted",Type="Function"}
+FrameAPIModelSceneFrameActorBase: {Arguments={1={Name="animation",Nilable=false,Type="AnimationDataEnum"},2={Name="variation",Nilable=true,Type="number"},3={Default=1,Name="animSpeed",Nilable=false,Type="number"},4={Default=0,Name="animOffsetSeconds",Nilable=false,Type="number"}},Name="SetAnimation",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetAnimationBlendOperation ===
+FrameAPIModelSceneFrameActorBase: {Arguments={1={Name="blendOp",Nilable=false,Type="ModelBlendOperation"}},Name="SetAnimationBlendOperation",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetAtlas ===
 SimpleTextureBaseAPI: {Arguments={1={Name="atlas",Nilable=false,Type="textureAtlas"},2={Default=false,Name="useAtlasSize",NeverSecret=true,Nilable=false,Type="bool"},3={Name="filterMode",NeverSecret=true,Nilable=true,Type="FilterMode"},4={Name="resetTexCoords",NeverSecret=true,Nilable=true,Type="bool"},5={Name="wrapModeHorizontal",NeverSecret=true,Nilable=true,Type="cstring"},6={Name="wrapModeVertical",NeverSecret=true,Nilable=true,Type="cstring"}},Name="SetAtlas",SecretArguments="AllowedWhenTainted",Type="Function"}
 === method SetAttribute ===
@@ -36447,6 +36794,9 @@ FrameAPICooldown: {Arguments={1={Default=false,Name="hideNumbers",Nilable=false,
 SimpleButtonAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"},2={Name="blendMode",Nilable=true,Type="BlendMode"}},CheckAllowChangeParent=true,Name="SetHighlightTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetID ===
 SimpleFrameAPI: {Arguments={1={Name="id",Nilable=false,Type="number"}},IsProtectedFunction=true,Name="SetID",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.ID},Type="Function"}
+=== method SetItemTransmogInfo ===
+FrameAPIDressUpModel: {Arguments={1={Mixin="ItemTransmogInfoMixin",Name="itemTransmogInfo",Nilable=false,Type="ItemTransmogInfo"},2={Name="inventorySlot",Nilable=true,Type="luaIndex"},3={Default=false,Name="ignoreChildItems",Nilable=false,Type="bool"}},Name="SetItemTransmogInfo",Returns={1={Name="result",Nilable=false,Type="ItemTryOnReason"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+FrameAPIModelSceneFrameActor: {Arguments={1={Mixin="ItemTransmogInfoMixin",Name="transmogInfo",Nilable=false,Type="ItemTransmogInfo"},2={Name="inventorySlots",Nilable=true,Type="number"},3={Default=false,Name="ignoreChildItems",Nilable=false,Type="bool"}},Name="SetItemTransmogInfo",Returns={1={Name="result",Nilable=false,Type="ItemTryOnReason"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetJustifyH ===
 SimpleEditBoxAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleFontAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
@@ -36462,6 +36812,10 @@ SecondsFormatterAPI: {Arguments={1={Name="interval",Nilable=false,Type="SecondsF
 === method SetMinMaxValues ===
 SimpleSliderAPI: {Arguments={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"}},Name="SetMinMaxValues",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleStatusBarAPI: {Arguments={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"},3={Default="Immediate",Name="interpolation",NeverSecret=true,Nilable=false,Type="StatusBarInterpolation"}},Name="SetMinMaxValues",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.BarValue},Type="Function"}
+=== method SetModelByCreatureDisplayID ===
+FrameAPIModelSceneFrameActorBase: {Arguments={1={Name="creatureDisplayID",Nilable=false,Type="number"},2={Default=false,Name="useActivePlayerCustomizations",Nilable=false,Type="bool"}},Name="SetModelByCreatureDisplayID",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetModelByHyperlink ===
+FrameAPIModelSceneFrameActor: {Arguments={1={Name="link",Nilable=false,Type="cstring"}},Name="SetModelByHyperlink",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMotionScriptsWhileDisabled ===
 SimpleButtonAPI: {Arguments={1={Name="motionScriptsWhileDisabled",Nilable=false,Type="bool"}},Name="SetMotionScriptsWhileDisabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMovable ===
@@ -36575,6 +36929,10 @@ SimpleRegionAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Na
 SimpleRegionAPI: {Arguments={1={Name="value",Nilable=false,Type="bool"},2={Mixin="ColorMixin",Name="colorIfTrue",Nilable=false,Type="colorRGBA"},3={Mixin="ColorMixin",Name="colorIfFalse",Nilable=false,Type="colorRGBA"}},Name="SetVertexColorFromBoolean",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.VertexColor,2=Enum.SecretAspect.Alpha},Type="Function"}
 === method SetVerticalScroll ===
 SimpleScrollFrameAPI: {Arguments={1={Name="offset",Nilable=false,Type="uiUnit"}},IsProtectedFunction=true,Name="SetVerticalScroll",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.ScrollOffset},Type="Function"}
+=== method SetViewInsets ===
+FrameAPIModelSceneFrame: {Arguments={1={Name="insets",Nilable=false,Type="uiRect"}},Name="SetViewInsets",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMapSceneAPI: {Arguments={1={Name="left",Nilable=false,Type="uiUnit"},2={Name="right",Nilable=false,Type="uiUnit"},3={Name="top",Nilable=false,Type="uiUnit"},4={Name="bottom",Nilable=false,Type="uiUnit"}},Name="SetViewInsets",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleModelAPI: {Arguments={1={Name="left",Nilable=false,Type="uiUnit"},2={Name="right",Nilable=false,Type="uiUnit"},3={Name="top",Nilable=false,Type="uiUnit"},4={Name="bottom",Nilable=false,Type="uiUnit"}},Name="SetViewInsets",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetWidth ===
 SimpleScriptRegionResizingAPI: {Arguments={1={Name="width",Nilable=false,Type="uiUnit"}},IsProtectedFunction=true,Name="SetWidth",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetWordWrap ===
@@ -36587,6 +36945,12 @@ SimpleScriptRegionAPI: {Arguments={},Name="Show",Type="Function"}
 SimpleFrameAPI: {Arguments={1={Default=false,Name="alwaysStartFromMouse",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="StartMoving",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method StopMovingOrSizing ===
 SimpleFrameAPI: {Arguments={},IsProtectedFunction=true,Name="StopMovingOrSizing",Type="Function"}
+=== method TryOn ===
+FrameAPIDressUpModel: {Arguments={1={Name="linkOrItemModifiedAppearanceID",Nilable=false,Type="IDOrLink"},2={Name="handSlotName",Nilable=true,Type="cstring"},3={Name="spellEnchantID",Nilable=true,Type="number"}},Name="TryOn",Returns={1={Name="result",Nilable=true,Type="ItemTryOnReason"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+FrameAPIModelSceneFrameActorBase: {Arguments={1={Name="itemLinkOrItemModifiedAppearanceID",Nilable=false,Type="cstring"},2={Name="handSlotName",Nilable=true,Type="cstring"},3={Default=0,Name="spellEnchantmentID",Nilable=false,Type="number"}},Name="TryOn",Returns={1={Name="reason",Nilable=true,Type="ItemTryOnReason"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method Undress ===
+FrameAPIDressUpModel: {Arguments={},Name="Undress",Type="Function"}
+FrameAPIModelSceneFrameActor: {Arguments={1={Default=true,Name="includeWeapons",Nilable=false,Type="bool"}},Name="Undress",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method UnlockHighlight ===
 SimpleFrameAPI: {Arguments={},Name="UnlockHighlight",Type="Function"}
 === method UnregisterAllEvents ===
