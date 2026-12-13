@@ -493,6 +493,15 @@ end
 
 -- the keys bound again now (after combat when in it): a window's page became available or not
 function OW.BindKeys() bindKeys() end
+-- a "panel" window whose game panel the game refused to show (in combat, from add-on code):
+-- ours shows while it is on and Shift is not held; the game's panel is not touched
+function OW.Open(id)
+	local def = defs[id]
+	if not (def and def.kind == "panel" and on(def)) or IsShiftKeyDown() then return nil end
+	local w = window(def)
+	w:Show()
+	return w
+end
 -- the window is in use: its part and a switch of it on
 function OW.IsOn(id) return defs[id] ~= nil and on(defs[id]) end
 

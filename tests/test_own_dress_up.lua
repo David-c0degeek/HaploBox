@@ -53,7 +53,9 @@ local function dressGame()
 	game.shown = false
 	local side = CreateFrame("Frame", "SideDressUpFrame", UIParent)
 	side.shown = false
-	function ShowUIPanel(p) p:Show() end
+	-- in combat on an insecure path (W.insecure) the game refuses: nothing shows; so it does
+	-- (W.refuse) for a left panel while a center panel lets none open
+	function ShowUIPanel(p) if not (W.refuse or (W.combat and W.insecure)) then p:Show() end end
 	function HideUIPanel(p) if not W.combat then p:Hide() end end
 	function SetDressUpBackground() end
 	-- GetFrameAndSetBackground: the side dressing room when it accepts, else DressUpFrame
@@ -70,12 +72,18 @@ local function dressGame()
 	function DressUpItemTransmogInfoList() ShowUIPanel(target()) end
 	function DressUpCollectionAppearance() ShowUIPanel(target()) return true end
 	function DressUpTransmogSet(_, forced) ShowUIPanel(target(forced)) end
-	function DressUpMount(id, forced)
-		if not id then return false end   -- before it picks a frame
+	-- as the game's: no show for a missing mount, or one with no display and no link to model it
+	function DressUpMount(id, forced, fromLink, link)
+		if not id or id == 0 then return false end   -- before it picks a frame
+		if not (fromLink and link) and not C_MountJournal.GetMountInfoExtraByID(id) then return false end
 		ShowUIPanel(target(forced))
 		return true
 	end
-	function DressUpBattlePet(_, _, _, _, forced) ShowUIPanel(target(forced)) return true end
+	function DressUpBattlePet(creatureID, displayID, _, _, forced)
+		if not displayID and not creatureID then return false end
+		ShowUIPanel(target(forced))
+		return true
+	end
 	-- the transmogrifier's custom set: the game's dropdown loads it through the list preview
 	function game:ShowCustomSet(id) DressUpItemTransmogInfoList(C_TransmogCollection.GetCustomSetItemTransmogInfoList(id)) end
 	C_PlayerInfo = { GetAlternateFormInfo = function() return false, false end }
@@ -108,7 +116,7 @@ end
 local function start(db)
 	dressGame()
 	liveShowHide()
-	W.shift, W.combat = false, false
+	W.shift, W.combat, W.insecure, W.refuse = false, false, false, false
 	db = db or {}
 	db.modules = db.modules or { ownwindows = true }
 	if db.owDressUp == nil then db.owDressUp = true end
@@ -257,4 +265,72 @@ test("dressing room: a preview the game's frame kept after an earlier show leave
 	DressUpFrame:Show()   -- the game's kept in combat
 	DressUpLink("item:2")
 	eq(worn(), "try item:1", "nothing tried on ours")
+end)
+
+test("dressing room: in combat the game refuses its frame from add-on code; ours opens for the preview", function()
+	start()
+	W.combat, W.insecure = true, true
+	DressUpLink("item:1")
+	eq(shown(DressUpFrame), false, "the game's refused")
+	eq(shown(ours()), true, "ours opened")
+	eq(scene(), "scene 596|setup", "the player in the game's dressing scene")
+	eq(worn(), "try item:1", "the item tried on")
+	DressUpLink("item:2")
+	eq(scene(), "scene 596|setup", "the next item: no fresh model while ours shows the player")
+	eq(worn(), "try item:1|try item:2", "items add up")
+	DressUpTransmogSet({ 7, 8 })
+	eq(scene(), "scene 596|setup|scene 596|setup 7,8", "a set: a fresh model, as out of combat")
+	DressUpMount(3)
+	eq(ui().state.mode, "mount", "a mount on its own scene")
+end)
+
+test("dressing room: in combat, a preview that returned before its show opens nothing", function()
+	start()
+	W.combat, W.insecure = true, true
+	ShowUIPanel(DressUpFrame)   -- refused, outside any preview
+	DressUpMount(nil, DressUpFrame)
+	eq(shown(ours()), false, "a missing mount after an unrelated refused show")
+	DressUpMount(0, DressUpFrame)
+	eq(shown(ours()), false, "mount 0")
+	C_MountJournal.GetMountInfoExtraByID = function() return nil, nil, nil, false, nil, 44, 0, nil, false end
+	DressUpMount(4, DressUpFrame)
+	eq(shown(ours()), false, "a mount with no display and no link")
+	DressUpMount(4, DressUpFrame, true, "mount:4")
+	eq(shown(ours()), true, "one with its link to model it does show")
+	ours():Hide()
+	W.sceneLog = {}
+	DressUpBattlePet(nil, nil, 9, nil, DressUpFrame)
+	eq(shown(ours()), false, "a pet with neither ID")
+	eq(scene(), "", "nothing dressed")
+end)
+
+test("dressing room: a show the game refuses out of combat stays refused", function()
+	start()
+	W.refuse = true   -- a center panel open that lets no left panel show
+	DressUpLink("item:1")
+	eq(shown(DressUpFrame), false, "the game's refused")
+	eq(shown(ours()), false, "ours not opened either")
+	eq(scene(), "", "nothing dressed")
+end)
+
+test("dressing room: in combat, a secure show, a side dressing room, Shift or the switch off open nothing of ours", function()
+	start()
+	W.combat = true
+	DressUpLink("item:1")
+	eq(shown(DressUpFrame), true, "secure: the game's shows")
+	eq(shown(ours()), false, "ours stays closed")
+	DressUpFrame:Hide()
+	W.insecure = true
+	W.side = true
+	DressUpLink("item:2")
+	eq(shown(ours()), false, "a side dressing room's preview")
+	W.side = false
+	W.shift = true
+	DressUpLink("item:3")
+	eq(shown(ours()), false, "Shift")
+	W.shift = false
+	HB.SetOption("owDressUp", false)
+	DressUpLink("item:4")
+	eq(shown(ours()), false, "the switch off")
+	eq(scene(), "", "nothing dressed")
 end)

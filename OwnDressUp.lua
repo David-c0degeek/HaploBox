@@ -178,26 +178,48 @@ local function build(w)
 	buttons.reset, buttons.undress, buttons.link = reset, undress, link
 end
 
--- each preview, with the place of its forced frame in its arguments
+-- DressUpMount and DressUpBattlePet return before they show anything for these arguments
+-- (DressUpFrames.lua); the other previews always reach DressUpFrame_Show
+-- blizzard: own-dress-up
+local function mountShows(mountID, _, fromHyperlink, link)
+	if not mountID or mountID == 0 then return false end
+	local displayID = C_MountJournal.GetMountInfoExtraByID(mountID)
+	if fromHyperlink and link then return true end
+	return displayID ~= nil
+end
+local function petShows(creatureID, displayID) return creatureID ~= nil or displayID ~= nil end
+
+-- each preview, with the place of its forced frame in its arguments, and for one that can
+-- return before it shows, the arguments it shows for
 local PREVIEWS = {
 	DressUpVisualLink = { visualLink, 1 }, DressUpItemTransmogInfo = { transmogInfo, 2 },
 	DressUpItemTransmogInfoList = { transmogInfoList }, DressUpCollectionAppearance = { collectionAppearance },
-	DressUpTransmogSet = { transmogSet, 2 }, DressUpMount = { mount, 2 }, DressUpBattlePet = { battlePet, 5 },
+	DressUpTransmogSet = { transmogSet, 2 }, DressUpMount = { mount, 2, mountShows }, DressUpBattlePet = { battlePet, 5, petShows },
 }
 
 -- a preview the game sent to DressUpFrame, repeated on ours when its show opened ours: every
 -- preview shows a hidden DressUpFrame (a fresh redirect), and one the game's frame kept
--- (combat, Shift) leaves it shown
+-- (Shift, or combat on a secure path) leaves it shown. In combat the game will not show its
+-- panel from add-on code (UIParentPanelManager's CheckProtectedFunctionsAllowed): a preview
+-- that reached its show leaves DressUpFrame hidden with no redirect, and ours, which is not
+-- protected, opens for it. Out of combat a refused show (a center panel that lets no left
+-- panel open) stays the game's answer.
 -- blizzard: own-dress-up
 local function start()
 	hooksecurefunc("SetDressUpBackground", function(frame) state.target = frame end)
 	for name, p in pairs(PREVIEWS) do
-		local fn, forcedAt = p[1], p[2]
+		local fn, forcedAt, shows = p[1], p[2], p[3]
 		hooksecurefunc(name, function(...)
 			local target = (forcedAt and select(forcedAt, ...)) or state.target
 			local redirect = state.redirected
 			state.target, state.redirected = nil, nil
-			if redirect and win and target == DressUpFrame and not DressUpFrame:IsShown() then fn(redirect, ...) end
+			if target ~= DressUpFrame or DressUpFrame:IsShown() then return end
+			if redirect then
+				if win then fn(redirect, ...) end
+			elseif InCombatLockdown() and (not shows or shows(...)) then
+				local wasShown = win ~= nil and win:IsShown()
+				if OW.Open("dressup") then fn({ wasShown = wasShown, mode = state.mode }, ...) end
+			end
 		end)
 	end
 end
