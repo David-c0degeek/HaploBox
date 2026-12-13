@@ -1084,6 +1084,12 @@ function CreateFrame(kind, name, parent, template)
 	local f = newFrame(name)
 	f.frameName, f.objectType = name, kind
 	f:SetParent(parent)
+	if kind == "SimpleHTML" then   -- fonts and colours per tag (P, H1, H2, H3)
+		f.tagFont, f.tagColor = {}, {}
+		f.SetFontObject = function(self, tag, font) self.tagFont[tag] = font end
+		f.SetTextColor = function(self, tag, r, g, b) self.tagColor[tag] = { r, g, b } end
+		f.GetContentHeight = function(self) return W.htmlHeight or 100 end
+	end
 	if template and template:find("Secure") then
 		f.protected = true
 		protectUp(f)

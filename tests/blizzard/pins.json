@@ -103,6 +103,7 @@
   "GetKeyRingSize",
   "GetKnownTitles",
   "GetLocale",
+  "GetMaterialTextColors",
   "GetMaxPlayerLevel",
   "GetMinimapZoneText",
   "GetMoney",
@@ -133,6 +134,7 @@
   "INVSLOT_LAST_EQUIPPED",
   "ITEM_INVENTORY_LOCATION_PLAYER",
   "ITEM_QUALITY_COLORS",
+  "ITEM_TEXT_FONTS",
   "InspectFrame",
   "IsAltKeyDown",
   "IsBagOpen",
@@ -148,6 +150,7 @@
   "IsTitleKnown",
   "IsXPUserDisabled",
   "ItemRefTooltip",
+  "ItemTextFrame",
   "KeybindFrames_InQuickKeybindMode",
   "LIST_DELIMITER",
   "LootFrame",
@@ -4278,6 +4281,12 @@
    ],
    "hash": "7db8df22a335"
   },
+  "GetMaterialTextColors": {
+   "files": [
+    "Interface/AddOns/Blizzard_Colors/Shared/MaterialColors.lua"
+   ],
+   "hash": "2b74959bab34"
+  },
   "GetMaxPlayerLevel": {
    "files": [
     "API documentation"
@@ -4716,6 +4725,12 @@
    ],
    "hash": "1f8d249b9b89"
   },
+  "ITEM_TEXT_FONTS": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.lua"
+   ],
+   "hash": "9690918f6b21"
+  },
   "IconButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml"
@@ -4908,11 +4923,11 @@
    ],
    "hash": "ed7317c1c498"
   },
-  "ItemTextScrollFrame": {
+  "ItemTextFrameMixin": {
    "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml"
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.lua"
    ],
-   "hash": "2e0588e67137"
+   "hash": "c7848da31df7"
   },
   "ItemUpgradeFrame": {
    "files": [
@@ -7922,6 +7937,30 @@
    ],
    "hash": "e8560c501dbf"
   },
+  "event ITEM_TEXT_BEGIN": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "11e901336214"
+  },
+  "event ITEM_TEXT_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c2dd309a7c68"
+  },
+  "event ITEM_TEXT_READY": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e2dfed8f0ffa"
+  },
+  "event ITEM_TEXT_TRANSLATION": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "28feddc42815"
+  },
   "event KNOWN_TITLES_UPDATE": {
    "files": [
     "API documentation"
@@ -9049,6 +9088,12 @@
     "API documentation"
    ],
    "hash": "18eb4cff725d"
+  },
+  "method GetContentHeight": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "83705a322965"
   },
   "method GetDisabledTexture": {
    "files": [

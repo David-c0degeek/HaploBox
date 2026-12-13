@@ -889,6 +889,36 @@
     "SOUNDKIT.LOOT_WINDOW_OPEN_EMPTY"
    ]
   },
+  "own-item-text": {
+   "why": "HaploBox's own window for books, letters and plaques, in place of Blizzard_UIPanels_Game's ItemTextFrame (Mainline ItemTextFrame.lua and .xml): ItemTextFrameMixin:OnLoad registers ITEM_TEXT_BEGIN, ITEM_TEXT_TRANSLATION, ITEM_TEXT_READY and ITEM_TEXT_CLOSED, and the frame first shows on TRANSLATION or READY (ShowUIPanel); its OnHide calls CloseItemText. While ours is on (the \"event\" kind of OwnWindows), those events are unregistered from ItemTextFrame (busy: ItemTextFrame:IsShown()) and ours answers them; a session begun on ITEM_TEXT_BEGIN stays with its side until ITEM_TEXT_CLOSED (def.begins), so a switch between the begin and the first shown event never splits a book. As OnEvent: the title from ItemTextGetItem, the material from ItemTextGetMaterial (Parchment when nil) with the game's ITEM_TEXT_FONTS per tag, the colours from GetMaterialTextColors (the light \"Stone\" pair, the branch the game takes for light text, the title colour on the headings of ParchmentLarge only), the text from ItemTextGetText with ITEM_TEXT_FROM and ItemTextGetCreator, the frame sizes of DEFAULT and EXPANDED_ITEM_TEXT_FRAME (ParchmentLarge), the pager of HandlePagingDisplay (ItemTextGetPage, ItemTextHasNextPage; ItemTextPrevPage and ItemTextNextPage with the option sound), the translation bar over the TRANSLATION seconds, the XML's open and close sounds; PREV and NEXT as the gamepad binding labels.",
+   "symbols": [
+    "ItemTextFrame",
+    "ItemTextFrameMixin",
+    "ITEM_TEXT_FONTS",
+    "GetMaterialTextColors"
+   ],
+   "unchecked": [
+    "ITEM_TEXT_BEGIN",
+    "ITEM_TEXT_TRANSLATION",
+    "ITEM_TEXT_READY",
+    "ITEM_TEXT_CLOSED",
+    "ItemTextGetItem",
+    "ItemTextGetMaterial",
+    "ItemTextGetText",
+    "ItemTextGetCreator",
+    "ItemTextGetPage",
+    "ItemTextHasNextPage",
+    "ItemTextPrevPage",
+    "ItemTextNextPage",
+    "CloseItemText",
+    "ITEM_TEXT_FROM",
+    "PREV",
+    "NEXT",
+    "SOUNDKIT.IG_MAINMENU_OPEN",
+    "SOUNDKIT.IG_MAINMENU_CLOSE",
+    "SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON"
+   ]
+  },
   "own-collections": {
    "why": "The collections window: Camelot loads Blizzard_Collections on demand (Shared Blizzard_Collections.lua, Mainline Blizzard_MountCollection.lua, Classic Blizzard_PetCollection.lua, Mainline Blizzard_ToyBox.lua with the Camelot ToyProgressTracker count; the Shared pet journal with rename, cage and release is not loaded on Camelot). CollectionsJournal_OnShow and CollectionsJournal_OnHide run UpdateMicroButtons and the micro button alerts, so HaploBox never opens or closes CollectionsJournal: ours opens from the TOGGLECOLLECTIONS, TOGGLECOLLECTIONSMOUNTJOURNAL, TOGGLECOLLECTIONSPETJOURNAL and TOGGLECOLLECTIONSTOYBOX key bindings (Bindings_Standard.xml; ToggleCollectionsJournal in Blizzard_Collections_Bootstrap.lua), and the micro button keeps the game's. The mounts page reads and acts as MountJournal_InitMountButton, MountJournal_UpdateMountList, MountJournal_UpdateMountDisplay, MountJournal_OnEvent, MountJournal_OnHide, MountJournalMountButton_UseMount, MountJournalMountButton_OnEnter and MountListItem_OnClick do: the faction atlases of the local MOUNT_FACTION_TEXTURES, the red look of CollectionItemListButton_SetRedOverlayShown, the new-mount icon COLLECTIONS_FANFARE_ICON. The search box, the filter menu (MountJournal_InitFilterButton: the collected boxes, the valid types labelled as its mountFilterTypeStrings, the sources submenu with check and uncheck all, the reset while IsUsingDefaultFilters is false; none of it when the onlyShowCollectedItemsInJournal CVar is on, which sets the default filters, as MountJournal_OnLoad) and the right-click menu of a collected mount (the local CreateContextMenu: Mount, Dismount or Unwrap; the favourite by displayed index, looked up again when picked) follow the game's. The search and the filters are the journal's own, shared with the game's window: a change sends MOUNT_JOURNAL_SEARCH_UPDATED. The game's window never applies its search box again (MountJournal_OnShow; only MountJournal_OnSearchTextChanged calls SetSearch), so ours applies its own text while its page shows and gives the game's box text (MountJournal.searchBox, read only) back when it hides. The pets page reads and acts as PetJournal_InitPetButton, PetJournal_UpdatePetList, PetJournal_ShowPetCard, PetJournal_FindPetCardIndex, PetJournal_UpdatePetCard, PetJournal_UpdateSummonButtonState, PetJournalSummonButton_OnClick, PetJournalSummonButton_OnEnter, PetJournalListItem_OnClick, PetJournalDragButton_OnDragStart, PetJournal_OnEvent, PetJournal_OnHide, PetJournal_InitFilterDropdown (collected and not collected only) and its local CreateContextMenu do: an owned pet by GUID, one not owned by species; the red look only for Enum.PetJournalError.InvalidFaction; battle pet links by GUID only where GetClassicExpansionLevel reaches LE_EXPANSION_MISTS_OF_PANDARIA (BATTLEPETS_SUPPORTED), else GetNonBattlePetLinkByIndex; every call that takes a pet GUID gets a readable one. PET_JOURNAL_LIST_UPDATE answers its search and filter changes. The toys page reads and acts as ToyBox_OnShow, ToyBox_UpdatePages, ToyBox_UpdateProgress, ToySpellButton_UpdateButton, ToySpellButton_OnEnter, ToySpellButton_OnClick, ToySpellButton_OnModifiedClick, ToySpellButton_OnDrag, ToySpellButton_CreateContextMenu, ToyBox_InitFilterDropdown, ToyBox_OnEvent, ToyBox_OnSearchTextChanged and CollectionsSpellButton_UpdateCooldown do, 18 toys a page; UseToy is protected, so an owned toy is used through the secure action type toy (SecureTemplates.lua) on an overlay of secure buttons that the game hides in combat, so toys are used out of combat only; C_ToyBox.SetFilterString and the filter setters send no update, so the page repaints itself, as the game's. Each page hands its journal's search back and clears its recent new marks when that page hides. MountJournalDocumentation marks none of the C_MountJournal calls used as restricted (SecretArguments AllowedWhenUntainted; plain values are passed), nor does PetJournalInfoDocumentation the C_PetJournal calls it lists; the values that may come back unreadable are read through HB.Readable.",
    "symbols": [
@@ -1379,7 +1409,6 @@
       "PetitionFrame",
       "GuildRegistrarFrame",
       "TabardFrame",
-      "ItemTextFrame",
       "BankFrame",
       "PetStableFrame",
       "OpenAllMail",
@@ -1401,7 +1430,6 @@
       "GuildRegistrarFramePurchaseButton",
       "TabardFrameAcceptButton",
       "TabardFrameCancelButton",
-      "ItemTextScrollFrame",
       "BankFramePurchaseButton",
       "FriendsFrame",
       "SocialUIFrame",

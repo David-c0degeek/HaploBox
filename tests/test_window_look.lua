@@ -123,7 +123,7 @@ test("the quest and gossip dialogs keep the game's look (HaploBox's own dialog r
 end)
 
 local TRADE = { "MailFrame", "OpenMailFrame", "MerchantFrame", "TradeFrame", "PetitionFrame", "GuildRegistrarFrame",
-	"TabardFrame", "ItemTextFrame", "BankFrame", "PetStableFrame" }
+	"TabardFrame", "BankFrame", "PetStableFrame" }
 
 test("the trade group: off by default, then every window in our look; parchments kept; live switch", function()
 	for _, name in ipairs(TRADE) do panel(name) end

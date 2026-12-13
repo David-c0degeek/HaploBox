@@ -43,7 +43,10 @@
 --            game's frames get their events again. Closing ours ends the session with
 --            def.finish() unless the game ended it (OW.EndSession). def.when(), optional: the
 --            route is ours only while it is true too; OW.Reroute(id) applies its change, both
---            ways after any open session (ours or the game's) has ended. No Shift and no Game window
+--            ways after any open session (ours or the game's) has ended. def.begins, optional:
+--            the events that start a session before any frame shows (a book's text on its
+--            way); from the begin to def.ends the session stays with the side it began on,
+--            whatever the switch, and switched off before ours shows it ends (def.finish). No Shift and no Game window
 --            button: the event has passed, and handing it to the game's frame from addon code
 --            would run it tainted.
 --   "interaction": a window the game's interaction manager opens (a trainer): our frame is
@@ -78,7 +81,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDialog = false, owTrainer = false, owMerchant = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -113,6 +116,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "Talking to an NPC opens HaploBox's window for its gossip and its quests: the NPC's text, the quests it offers and those you can hand in, its options and its friendship." },
 			{ "owTrainer", "toggle", "Own window: trainer",
 				help = "Trainers open HaploBox's window: what they teach, with its cost and requirements, the game's filters, categories and Train. A change of this switch applies after a /reload." },
+			{ "owItemText", "toggle", "Own window: books and letters",
+				help = "Books, letters and plaques open in HaploBox's window: the title, the text in the game's fonts for its material, who wrote it, the page number with Previous and Next, and the translation bar. Switched on, it takes the next book after one the game has open or is opening. Switched off, HaploBox's window closes with its book at once, also one still opening: open it again." },
 			{ "owLoot", "toggle", "Own window: loot",
 				help = "Loot opens in HaploBox's window: each item, currency and coin with its quality, count and the game's tooltip; click to take it. It opens at its own place, or under the mouse with the game's \"Loot under mouse\" setting. Master loot keeps the game's window." },
 			{ "owMerchant", "toggle", "Own window: merchant",
@@ -126,6 +131,8 @@ local wins = {}       -- id -> our window, made on its first open
 local passOnce = {}   -- id -> true: the next show of the game's window stays (our Game window button)
 local hooked = {}     -- id -> true once the game frame's OnShow is hooked
 local installed = {}  -- id -> true: an "interaction" window's route serves this session
+local visit = {}      -- id -> "ours" or "game": the side an "event" session with def.begins began on
+local tracked = {}    -- id -> true: its def.begins and def.ends are watched
 local sessions = {}   -- id -> true: the game's session of an "interaction" or "event" window is open
 local yielded = {}    -- id -> true: that open session's window stepped aside (OW.Yield)
 local routed = {}     -- id -> true: an "event" window's routes are ours
@@ -278,20 +285,35 @@ function reroute(def)
 	local want = switched(def) and (not def.when or def.when())
 	if want == (routed[def.id] == true) then return end
 	if want then
-		if def.busy() then return end   -- after the game's session ends (def.ends)
+		if def.busy() or visit[def.id] == "game" then return end   -- after the game's session ends (def.ends)
 		for _, r in ipairs(def.routes) do
 			for _, e in ipairs(r.events) do _G[r.frame]:UnregisterEvent(e) end
 		end
 		routed[def.id] = true
 	else
-		-- def.when turned false: after the open session ends (def.ends); switched off: at once
-		if switched(def) and (sessions[def.id] or def.busy()) then return end
+		if switched(def) then
+			-- def.when turned false: after the open session ends (def.ends)
+			if sessions[def.id] or def.busy() or visit[def.id] == "ours" then return end
+		elseif visit[def.id] == "ours" and not sessions[def.id] then
+			-- switched off before ours showed its session: it ends, so the game's frame never
+			-- gets the rest of a session it did not begin
+			visit[def.id] = nil
+			def.finish()
+		end
 		routed[def.id] = nil
 		if wins[def.id] then wins[def.id]:Hide() end
 		for _, r in ipairs(def.routes) do
 			for _, e in ipairs(r.events) do _G[r.frame]:RegisterEvent(e) end
 		end
 	end
+end
+
+-- whose a session with def.begins is, from its begin to its end, whatever the switch
+local function track(def)
+	if tracked[def.id] then return end
+	tracked[def.id] = true
+	for _, e in ipairs(def.begins) do M:RegisterEvent(e, function() visit[def.id] = routed[def.id] and "ours" or "game" end) end
+	for _, e in ipairs(def.ends) do M:RegisterEvent(e, function() visit[def.id] = nil end) end
 end
 
 local function watchRoute(def)
@@ -501,6 +523,7 @@ end
 function M:OnEnable()
 	-- the part is marked enabled only after this returns: the switch alone decides here
 	for _, def in pairs(defs) do
+		if def.kind == "event" and def.begins then track(def) end
 		if switched(def) then
 			if def.kind == "interaction" then install(def) end
 			watchRoute(def)

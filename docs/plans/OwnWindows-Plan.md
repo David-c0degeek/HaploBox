@@ -196,7 +196,7 @@ Order confirmed by the owner (manual-actions.md 00.9, 2026-12-12). Spellbook and
 | [ ] | 05 | `docs/plans/ownwindows/05-collections.md` | IN PROGRESS (05.1 to 05.5 and Hindsight done; 05.6 owner check) | agent: 5; product-owner: 1 | yes |
 | [ ] | 06 | `docs/plans/ownwindows/06-talents.md` | IN PROGRESS (probe out, 06.1 owner run open; 06.2 units 1 to 3, the view, staging, tabs and search, done; 06.3 done (D018); Activate after 06.1) | agent: 2; product-owner: 2 | yes |
 | [ ] | 07 | `docs/plans/ownwindows/07-npc-windows.md` | IN PROGRESS (07.1 to 07.4 and Hindsight done; 07.5 owner check) | agent: 4; product-owner: 1 | yes |
-| [ ] | 08 | `docs/plans/ownwindows/08-small-windows.md` | TODO | agent: 4; product-owner: 1 | yes |
+| [ ] | 08 | `docs/plans/ownwindows/08-small-windows.md` | IN PROGRESS (08.2 done; 08.1 waits for the owner, 08.1q) | agent: 4; product-owner: 1 | yes |
 | [ ] | 09 | `docs/plans/ownwindows/09-social.md` | TODO | agent: 5; product-owner: 1 | yes |
 | [ ] | 10 | `docs/plans/ownwindows/10-later-windows.md` | TODO | agent: 5; product-owner: 2 | yes |
 

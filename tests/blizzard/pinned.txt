@@ -11228,6 +11228,17 @@ function GetKnownTitles()
 end
 === GetLocale ===
 {Name="GetLocale",Returns={1={Name="localeName",Nilable=false,Type="cstring"}},Type="Function"}
+=== GetMaterialTextColors ===
+-- Interface/AddOns/Blizzard_Colors/Shared/MaterialColors.lua
+function GetMaterialTextColors(material)
+	local textColor = MATERIAL_TEXT_COLOR_TABLE[material];
+	local titleColor = MATERIAL_TITLETEXT_COLOR_TABLE[material];
+	if not (textColor and titleColor) then
+		textColor = MATERIAL_TEXT_COLOR_TABLE["Default"];
+		titleColor = MATERIAL_TITLETEXT_COLOR_TABLE["Default"];
+	end
+	return {textColor:GetRGB()}, {titleColor:GetRGB()};
+end
 === GetMaxPlayerLevel ===
 {Name="GetMaxPlayerLevel",Returns={1={Name="maxPlayerLevel",Nilable=false,Type="number"}},Type="Function"}
 === GetMinimapZoneText ===
@@ -13315,6 +13326,22 @@ ITEM_INVENTORY_LOCATION_PLAYER		= 0x00100000;
 === ITEM_QUALITY_COLORS ===
 -- Interface/AddOns/Blizzard_Colors/Mainline/ColorConstants.lua
 ITEM_QUALITY_COLORS = { }
+=== ITEM_TEXT_FONTS ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.lua
+ITEM_TEXT_FONTS = {
+	["ParchmentLarge"] = {
+		["P"]  = QuestFont,
+		["H1"] = Fancy48Font,
+		["H2"] = Game20Font,
+		["H3"] = Fancy32Font
+	},
+	["default"] = {
+		["P"]  = QuestFont,
+		["H1"] = QuestFont,
+		["H2"] = QuestFont,
+		["H3"] = QuestFont
+	}
+}
 === IconButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="IconButtonTemplate" mixin="IconButtonMixin" inherits="UIButtonTemplate" virtual="true">
@@ -14235,34 +14262,9 @@ end
 			</ns0:OnHide>
 		</ns0:Scripts>
 	</ns0:Frame>
-=== ItemTextScrollFrame ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml
-<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemTextScrollFrame" inherits="ScrollFrameTemplate">
-				<ns0:KeyValues>
-					<ns0:KeyValue key="scrollBarX" value="7" type="number" />
-					<ns0:KeyValue key="scrollBarTopY" value="-5" type="number" />
-					<ns0:KeyValue key="scrollBarBottomY" value="5" type="number" />
-				</ns0:KeyValues>
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPRIGHT" x="-33" y="-83" />
-					<ns0:Anchor point="BOTTOMLEFT" x="25" y="6" />
-				</ns0:Anchors>
-				<ns0:ScrollChild>
-					<ns0:Frame name="ItemTextPageScrollChild">
-						<ns0:Size x="10" y="10" />
-						<ns0:Frames>
-							<ns0:SimpleHTML name="ItemTextPageText">
-								<ns0:Size x="270" y="304" />
-								<ns0:Anchors>
-									<ns0:Anchor point="TOPLEFT" x="0" y="-15" />
-								</ns0:Anchors>
-								<ns0:FontString inherits="QuestFont" justifyH="LEFT" />
-							</ns0:SimpleHTML>
-						</ns0:Frames>
-					</ns0:Frame>
-				</ns0:ScrollChild>
-			</ns0:ScrollFrame>
-
+=== ItemTextFrameMixin ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.lua
+ItemTextFrameMixin = {}
 === ItemUpgradeFrame ===
 -- Interface/AddOns/Blizzard_ItemUpgradeUI/Mainline/Blizzard_ItemUpgradeUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemUpgradeFrame" inherits="PortraitFrameTemplate" mixin="ItemUpgradeMixin" toplevel="true" parent="UIParent" enableMouse="true" hidden="true">
@@ -35814,6 +35816,14 @@ end
 {LiteralName="INSPECT_READY",Name="InspectReady",Payload={1={Name="inspecteeGUID",Nilable=false,Type="WOWGUID"}},SynchronousEvent=true,Type="Event"}
 === event ITEM_LOCK_CHANGED ===
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
+=== event ITEM_TEXT_BEGIN ===
+{LiteralName="ITEM_TEXT_BEGIN",Name="ItemTextBegin",SynchronousEvent=true,Type="Event"}
+=== event ITEM_TEXT_CLOSED ===
+{LiteralName="ITEM_TEXT_CLOSED",Name="ItemTextClosed",SynchronousEvent=true,Type="Event"}
+=== event ITEM_TEXT_READY ===
+{LiteralName="ITEM_TEXT_READY",Name="ItemTextReady",SynchronousEvent=true,Type="Event"}
+=== event ITEM_TEXT_TRANSLATION ===
+{LiteralName="ITEM_TEXT_TRANSLATION",Name="ItemTextTranslation",Payload={1={Name="delay",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event KNOWN_TITLES_UPDATE ===
 {LiteralName="KNOWN_TITLES_UPDATE",Name="KnownTitlesUpdate",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event LEARNED_SPELL_IN_SKILL_LINE ===
@@ -36207,6 +36217,8 @@ SimpleCheckboxAPI: {Arguments={},Name="GetChecked",Returns={1={Name="checked",Ni
 SimpleCheckboxAPI: {Arguments={},Name="GetCheckedTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === method GetChildren ===
 SimpleFrameAPI: {Arguments={},Name="GetChildren",Returns={1={Name="children",Nilable=false,StrideIndex=1,Type="SimpleFrame"}},SecretReturnsForAspect={1=Enum.SecretAspect.Hierarchy},Type="Function"}
+=== method GetContentHeight ===
+SimpleHTMLAPI: {Arguments={},Name="GetContentHeight",Returns={1={Name="height",Nilable=false,Type="uiUnit"}},Type="Function"}
 === method GetDisabledTexture ===
 SimpleButtonAPI: {Arguments={},Name="GetDisabledTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
 === method GetDrawLayer ===

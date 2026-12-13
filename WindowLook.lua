@@ -55,7 +55,6 @@ local TRADE = {
 	GuildRegistrarFrame = panel({ buttons = { "GuildRegistrarFrameGoodbyeButton", "GuildRegistrarFrameCancelButton",
 		"GuildRegistrarFramePurchaseButton" }, scrollbars = { "ScrollBar" } }, KEEP_BG),
 	TabardFrame = panel({ buttons = { "TabardFrameAcceptButton", "TabardFrameCancelButton" } }),
-	ItemTextFrame = panel({ scrollbars = { "ItemTextScrollFrame.ScrollBar" } }),
 	-- no inset: the bank panel's own edge, and the tiled backdrop under it
 	BankFrame = plain({ extra = { "Background", "BankPanel.NineSlice" },
 		buttons = { "BankFramePurchaseButton", "BankPanel.MoneyFrame.WithdrawButton", "BankPanel.MoneyFrame.DepositButton" } }),
@@ -357,7 +356,7 @@ local GROUPS = {
 		MailFrame = { spec = TRADE.MailFrame }, OpenMailFrame = { spec = TRADE.OpenMailFrame },
 		MerchantFrame = { spec = TRADE.MerchantFrame }, TradeFrame = { spec = TRADE.TradeFrame },
 		PetitionFrame = { spec = TRADE.PetitionFrame }, GuildRegistrarFrame = { spec = TRADE.GuildRegistrarFrame },
-		TabardFrame = { spec = TRADE.TabardFrame }, ItemTextFrame = { spec = TRADE.ItemTextFrame },
+		TabardFrame = { spec = TRADE.TabardFrame },
 		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank }, PetStableFrame = { spec = TRADE.PetStableFrame },
 		TaxiFrame = { spec = TRADE.TaxiFrame },
 		GuildBankFrame = { spec = TRADE.GuildBankFrame, addon = "Blizzard_GuildBankUI" },
