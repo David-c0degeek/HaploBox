@@ -1071,6 +1071,24 @@ local function gear(db)
 	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON, SOUNDKIT.IG_CHARACTER_INFO_TAB, SOUNDKIT.IG_CHARACTER_INFO_OPEN = 856, 841, 839
 	UIErrorsFrame.AddMessage = function(_, m) W.errors[#W.errors + 1] = m end
 	GameTooltip.SetEquipmentSet = function(self, id) self.set = id end
+	-- the flyout: W.fits[slot] = { [location] = itemID } (GetInventoryItemsForSlot); W.at[location]
+	-- = { texture, count, quality, broken }; W.actions records the game's equip actions
+	W.fits, W.at, W.actions = {}, {}, {}
+	GameTooltip.SetInventoryItem = function(self, u, id) self.inv = u .. ":" .. id return true end
+	ITEM_INVENTORY_LOCATION_PLAYER, INVSLOT_AMMO = 0x00100000, 0
+	INVSLOTS_EQUIPABLE_IN_COMBAT = { [16] = true, [17] = true, [18] = true }
+	ERR_CLIENT_LOCKED_OUT = "locked out"
+	EQUIPMENT_MANAGER_PLACE_IN_BAGS, EQUIPMENT_MANAGER_IGNORE_SLOT, EQUIPMENT_MANAGER_UNIGNORE_SLOT = "Place in bags", "Ignore", "Unignore"
+	function GetInventoryItemsForSlot(id, t) for loc, item in pairs(W.fits[id] or {}) do t[loc] = item end end
+	function EquipmentManager_GetItemInfoByLocation(loc)
+		local a = W.at[loc]
+		if not a then return end
+		return 5000 + loc % 1000, "item", a.texture, a.count or 1, a.broken and 0 or 10, 10, nil, false, 0, 0, 0,
+			function() GameTooltip.bagItem = loc end, a.quality or 2
+	end
+	function EquipmentManager_UnequipItemInSlot(id) if W.inv[id] then return { "unequip", id } end end
+	function EquipmentManager_EquipItemByLocation(loc, id) return { "equip", loc, id } end
+	function EquipmentManager_RunAction(a) W.actions[#W.actions + 1] = table.concat(a, " ") end
 	PLAYER_TITLE_NONE, NO_TITLES_TOOLTIP = "None", "No titles"
 	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF = 857
 	W.bindings.TOGGLECHARACTER0 = { "C" }
@@ -1549,4 +1567,293 @@ test("sets: a finished swap picks its set; off while there are none and no dunge
 	eq(p.sideButtons.sets.motionWhileDisabled, true, "the mouse still reaches it")
 	for _, fn in ipairs(p.sideButtons.sets.hooks.OnEnter) do fn(p.sideButtons.sets) end
 	eq(tips.game.text, "Reach level 10", "the game's reason")
+end)
+
+-- the flyout: hovering a slot runs the kit's OnEnter and then our hooks, as the game runs them;
+-- its OnShow and OnHide are run here as the game would
+local function flyout() return gearPage().flyout end
+local function syncFly()
+	local f = flyout()
+	if f.shown ~= f.wasShown then
+		local s = f.shown and f.scripts.OnShow or f.scripts.OnHide
+		if s then s(f) end
+		f.wasShown = f.shown
+	end
+end
+local function hover(slot)
+	slot.mouseOver = true
+	slot.scripts.OnEnter(slot)
+	for _, fn in ipairs(slot.hooks and slot.hooks.OnEnter or {}) do fn(slot) end
+	syncFly()
+end
+local function unhover(slot)
+	slot.mouseOver = false
+	slot.scripts.OnLeave(slot)
+	for _, fn in ipairs(slot.hooks and slot.hooks.OnLeave or {}) do fn(slot) end
+end
+local function alt(on)
+	W.modified = W.modified or {}
+	W.modified.SHOWITEMFLYOUT = on or nil
+	fire("MODIFIER_STATE_CHANGED")
+	if flyout():IsShown() then runOnUpdate(flyout()) end   -- the game runs it only while shown
+	syncFly()
+end
+local function flyEntries()
+	local out = {}
+	for _, b in ipairs(flyout().buttons) do
+		if b:IsShown() then out[#out + 1] = type(b.entry) == "number" and string.format("%x", b.entry) or b.entry end
+	end
+	return table.concat(out, ",")
+end
+local function flyClick(entry)
+	for _, b in ipairs(flyout().buttons) do
+		if b:IsShown() and (b.entry == entry) then b.scripts.OnClick(b) return end
+	end
+	error("no entry " .. tostring(entry))
+end
+local BAG = 0x00300000
+
+test("flyout: Alt over a slot lists the bag items for it, the worn one left out, Place in bags first; letting go closes it", function()
+	gear()
+	press("C")
+	local p = gearPage()
+	local head = p.slots.HeadSlot
+	W.fits[1] = { [ITEM_INVENTORY_LOCATION_PLAYER + 1] = 9001, [BAG + 5] = 1, [BAG + 2] = 2 }
+	W.at[BAG + 2], W.at[BAG + 5] = { texture = 201, quality = 3 }, { texture = 202, broken = true }
+	hover(head)
+	eq(shown(flyout()), false, "no Alt: no flyout")
+	alt(true)
+	eq(shown(flyout()), true, "Alt over the slot: shown")
+	eq(flyEntries(), "bags,300002,300005", "Place in bags, then the bag items in order, the worn one left out")
+	local b = flyout().buttons
+	eq(b[1].shownTexture, "Interface\\PaperDollInfoFrame\\UI-GearManager-ItemIntoBag", "the game's art")
+	eq(b[2].shownTexture .. " " .. b[2].shownQuality, "201 3", "the item's icon and quality")
+	eq(b[3].tint[2], 0, "a broken item red")
+	eq(GameTooltip.owner, flyout(), "the slot's tooltip beside the flyout")
+	b[2].scripts.OnEnter(b[2])
+	eq(GameTooltip.bagItem, BAG + 2, "an item's own tooltip")
+	b[1].scripts.OnEnter(b[1])
+	eq(GameTooltip.text, "Place in bags", "the game's text")
+	alt(false)
+	eq(shown(flyout()), false, "Alt let go: closed")
+	eq(GameTooltip.owner, head, "the slot's tooltip back on the slot")
+	unhover(head)
+	alt(true)
+	eq(shown(flyout()), false, "Alt away from a slot: nothing")
+	alt(false)
+	W.inv[0] = { texture = 102 }
+	W.fits[0] = { [BAG + 3] = 5 }
+	hover(p.slots.AmmoSlot)
+	alt(true)
+	eq(shown(flyout()), false, "never for ammo")
+	alt(false)
+	unhover(p.slots.AmmoSlot)
+	hover(p.slots.NeckSlot)
+	alt(true)
+	eq(shown(flyout()), false, "an empty slot with nothing to put on: nothing")
+end)
+
+test("flyout: a click puts the item on or the worn one in the bags, as the game does; in combat only where the game allows", function()
+	gear()
+	press("C")
+	local p = gearPage()
+	W.fits[1] = { [BAG + 2] = 2 }
+	W.at[BAG + 2] = { texture = 201 }
+	hover(p.slots.HeadSlot)
+	alt(true)
+	flyClick(BAG + 2)
+	eq(W.actions[1], "equip " .. (BAG + 2) .. " 1", "the game's equip")
+	flyClick("bags")
+	eq(W.actions[2], "unequip 1", "the game's unequip")
+	W.combat = true
+	flyClick(BAG + 2)
+	eq(#W.actions .. " " .. W.errors[#W.errors], "2 locked out", "the head is locked in combat")
+	W.combat = false
+	alt(false)
+	unhover(p.slots.HeadSlot)
+	W.inv[16] = { texture = 301 }
+	W.fits[16] = { [BAG + 7] = 7 }
+	W.at[BAG + 7] = { texture = 302 }
+	W.combat = true
+	hover(p.slots.MainHandSlot)
+	alt(true)
+	flyClick(BAG + 7)
+	eq(W.actions[3], "equip " .. (BAG + 7) .. " 16", "a weapon swaps in combat")
+	W.combat = false
+end)
+
+test("flyout: pages of twenty, kept over a bag refresh; hidden when the tab or window goes", function()
+	gear()
+	press("C")
+	local p = gearPage()
+	W.fits[1] = {}
+	for i = 1, 23 do W.fits[1][BAG + i] = i W.at[BAG + i] = { texture = 400 + i } end
+	hover(p.slots.HeadSlot)
+	alt(true)
+	local f = flyout()
+	eq(select(2, flyEntries():gsub(",", ",")) + 1, 20, "a page of twenty")
+	eq(shown(f.nav) and f.next:IsEnabled() and not f.prev:IsEnabled(), true, "more to come")
+	f.next.scripts.OnClick(f.next)
+	eq(flyEntries(), "300014,300015,300016,300017", "the rest on page two")
+	eq(f.prev:IsEnabled() and not f.next:IsEnabled(), true, "back only")
+	W.fits[1][BAG + 23], W.at[BAG + 23] = nil, nil
+	fire("BAG_UPDATE")
+	runOnUpdate(f)
+	eq(flyEntries(), "300014,300015,300016", "refreshed once on the next frame, still page two")
+	for i = 14, 22 do W.fits[1][BAG + i] = nil end
+	fire("UNIT_INVENTORY_CHANGED", "player")
+	runOnUpdate(f)
+	eq(shown(f.nav), false, "one page left: no page buttons")
+	eq(select(2, flyEntries():gsub(",", ",")) + 1, 14, "back on its only page")
+	press("C")
+	eq(shown(f), false, "the window closed: gone")
+	syncFly()
+	fire("BAG_UPDATE")
+	eq(f.stale, nil, "no longer listening")
+end)
+
+test("flyout: while a set is picked, ignore or unignore the slot; the change survives repaints, turns Save on even for the worn set, and is what Save stores", function()
+	local p, s = openSets()
+	W.fits[1] = { [BAG + 2] = 2 }
+	W.at[BAG + 2] = { texture = 201 }
+	hover(p.slots.HeadSlot)
+	alt(true)
+	eq(flyEntries(), "bags,300002", "no set picked: no ignore entry")
+	alt(false)
+	onSet(s, 3, "OnClick")   -- the worn set
+	eq(s.save:IsEnabled(), false, "worn and unchanged: no Save")
+	alt(true)
+	eq(flyEntries(), "bags,ignore,300002", "the ignore entry")
+	flyClick("ignore")
+	eq(W.sounds[#W.sounds], 856, "the game's sound")
+	eq(ignoredSlots(p), "HeadSlot", "marked")
+	eq(flyEntries(), "bags,unignore,300002", "now it can be taken back")
+	eq(s.save:IsEnabled(), true, "Save on for the change")
+	fire("BAG_UPDATE")
+	runOnUpdate(s)
+	fire("EQUIPMENT_SETS_CHANGED")
+	eq(ignoredSlots(p), "HeadSlot", "kept over repaints")
+	local stored
+	C_EquipmentSet.SaveEquipmentSet = function(id) stored = id .. ":" .. tostring(W.ignoring[1]) end
+	s.save.scripts.OnClick(s.save)
+	advance(0)
+	HB.Test.Answer(true)
+	eq(stored, "3:true", "saved with the head left out")
+	eq(s.save:IsEnabled(), false, "saved: no Save for the worn set")
+	alt(false)
+	unhover(p.slots.HeadSlot)
+	onSet(s, 7, "OnClick")
+	eq(ignoredSlots(p), "ShirtSlot", "its stored left-out slot")
+	hover(p.slots.ShirtSlot)
+	alt(true)
+	eq(flyEntries(), "unignore", "nothing worn, nothing to put on: only the entry")
+	flyClick("unignore")
+	eq(ignoredSlots(p), "", "taken back")
+	fire("BAG_UPDATE")
+	runOnUpdate(s)
+	eq(ignoredSlots(p), "", "kept")
+	onSet(s, 7, "OnClick")
+	eq(ignoredSlots(p), "ShirtSlot", "a new pick drops the change")
+end)
+
+test("flyout: a swap to another set drops the old set's save question and its changes", function()
+	local p, s = openSets()
+	onSet(s, 7, "OnClick")
+	hover(p.slots.HeadSlot)
+	alt(true)
+	flyClick("ignore")
+	s.save.scripts.OnClick(s.save)
+	advance(0)
+	eq(W.popup and W.popup.text, "Save Tank?", "asked")
+	fire("EQUIPMENT_SWAP_FINISHED", true, 9)
+	advance(0)
+	eq(W.popup, nil, "the question went")
+	local done = #W.setCalls
+	HB.Test.Answer(true)
+	eq(#W.setCalls, done, "nothing saved")
+	eq(ignoredSlots(p), "", "the new set's own left-out slots")
+	eq(s.selected, 9, "the new set picked")
+end)
+
+test("flyout: in the set editor the ignore entry is there too, and closing the editor keeps nothing pending", function()
+	local p, s = openSets()
+	s.new.scripts.OnClick(s.new)
+	hover(p.slots.HeadSlot)
+	alt(true)
+	eq(flyEntries(), "bags,ignore", "editing: the entry")
+	flyClick("ignore")
+	eq(ignoredSlots(p), "HeadSlot,ShirtSlot,TabardSlot", "marked with the new set's defaults")
+	eq(s.pending, nil, "nothing picked: not pending")
+	alt(false)
+	s.editor.cancel.scripts.OnClick(s.editor.cancel)
+	eq(ignoredSlots(p), "", "dropped with the editor")
+end)
+
+test("flyout: its ignore entry follows the sets view; a stale one does nothing", function()
+	local p, s = openSets()
+	onSet(s, 7, "OnClick")
+	hover(p.slots.HeadSlot)
+	alt(true)
+	eq(flyEntries(), "bags,ignore", "the entry")
+	local stale
+	for _, b in ipairs(flyout().buttons) do if b.entry == "ignore" then stale = b end end
+	p.sideButtons.stats.scripts.OnClick(p.sideButtons.stats)
+	stale.scripts.OnClick(stale)   -- clicked before the next frame
+	eq(next(W.ignoring), nil, "the game's flags untouched")
+	eq(s.pending, nil, "nothing pending")
+	eq(flyEntries(), "bags", "relisted without it")
+	p.sideButtons.sets.scripts.OnClick(p.sideButtons.sets)
+	onSet(s, 7, "OnClick")
+	W.fits[1] = { [BAG + 2] = 2 }
+	W.at[BAG + 2] = { texture = 201 }
+	alt(false)
+	alt(true)
+	eq(flyEntries(), "bags,ignore,300002", "back")
+	p.sideButtons.stats.scripts.OnClick(p.sideButtons.stats)
+	runOnUpdate(flyout())
+	eq(flyEntries(), "bags,300002", "the next frame drops the entry")
+end)
+
+test("flyout: renaming another set picks it with its own left-out slots, not the pending ones", function()
+	local p, s = openSets()
+	onSet(s, 7, "OnClick")
+	hover(p.slots.HeadSlot)
+	alt(true)
+	flyClick("ignore")
+	alt(false)
+	eq(ignoredSlots(p), "HeadSlot,ShirtSlot", "Tank with a pending change")
+	local r = setRow(s, 9)
+	r.edit.scripts.OnClick(r.edit)
+	typeName(s.editor, "Pvp2")
+	s.editor.ok.scripts.OnClick(s.editor.ok)
+	eq(s.selected .. " " .. tostring(s.pending), "9 nil", "Pvp picked, nothing pending")
+	eq(ignoredSlots(p), "", "Pvp's own left-out slots")
+	onSet(s, 7, "OnClick")
+	hover(p.slots.HeadSlot)
+	alt(true)
+	flyClick("ignore")
+	alt(false)
+	r = setRow(s, 7)
+	r.edit.scripts.OnClick(r.edit)
+	typeName(s.editor, "Tank2")
+	s.editor.ok.scripts.OnClick(s.editor.ok)
+	eq(tostring(s.pending) .. " " .. ignoredSlots(p), "true HeadSlot,ShirtSlot", "renaming the picked set keeps its change")
+end)
+
+test("flyout: a slot the game stops showing takes its flyout and the modifier watch with it", function()
+	gear()
+	press("C")
+	local p = gearPage()
+	local ranged = p.slots.RangedSlot
+	W.inv[18] = { texture = 501 }
+	hover(ranged)
+	alt(true)
+	eq(shown(flyout()), true, "open")
+	W.rangedShown = false
+	press("C") press("C")
+	eq(shown(ranged), false, "the slot gone")
+	for _, fn in ipairs(ranged.hooks.OnHide) do fn(ranged) end   -- as the game runs it
+	syncFly()
+	eq(shown(flyout()), false, "its flyout gone")
+	eq(gearPage().flyoutWatch.slot, nil, "no longer watching it")
 end)

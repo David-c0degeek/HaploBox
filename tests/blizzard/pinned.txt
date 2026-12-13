@@ -9215,6 +9215,30 @@ end
 {Fields={1={EnumValue=0,Name="Cosmic",Type="UIMapType"},2={EnumValue=1,Name="World",Type="UIMapType"},3={EnumValue=2,Name="Continent",Type="UIMapType"},4={EnumValue=3,Name="Zone",Type="UIMapType"},5={EnumValue=4,Name="Dungeon",Type="UIMapType"},6={EnumValue=5,Name="Micro",Type="UIMapType"},7={EnumValue=6,Name="Orphan",Type="UIMapType"}},MaxValue=6,MinValue=0,Name="UIMapType",NumValues=7,Type="Enumeration"}
 === Enum.UnitAuraSoundTrigger ===
 {Fields={1={EnumValue=0,Name="Added",Type="UnitAuraSoundTrigger"},2={EnumValue=1,Name="ApplicationsIncreased",Type="UnitAuraSoundTrigger"},3={EnumValue=2,Name="Removed",Type="UnitAuraSoundTrigger"}},MaxValue=2,MinValue=0,Name="UnitAuraSoundTrigger",NumValues=3,Type="Enumeration"}
+=== EquipmentManager_EquipItemByLocation ===
+-- Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua
+function EquipmentManager_EquipItemByLocation (location, invSlot)
+	local locationData = EquipmentManager_GetLocationData(location);
+
+	ClearCursor();
+
+	if ( not locationData.isBags and locationData.slot == invSlot ) then --We're trying to reequip an equipped item in the same spot, ignore it.
+		return nil;
+	end
+
+	local currentItemID = GetInventoryItemID("player", invSlot);
+
+	local action = {};
+	action.type = (currentItemID and SWAP_ITEM) or EQUIP_ITEM;
+	action.invSlot = invSlot;
+	action.player = locationData.isPlayer;
+	action.bank = locationData.isBank;
+	action.bags = locationData.isBags;
+	action.slot = locationData.slot;
+	action.bag = locationData.bag;
+
+	return action;
+end
 === EquipmentManager_EquipSet ===
 -- Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua
 function EquipmentManager_EquipSet (setID)
@@ -9224,6 +9248,94 @@ function EquipmentManager_EquipSet (setID)
 	end
 
 	C_EquipmentSet.UseEquipmentSet(setID);
+end
+=== EquipmentManager_GetItemInfoByLocation ===
+-- Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua
+function EquipmentManager_GetItemInfoByLocation (location)
+	local locationData = EquipmentManager_GetLocationData(location);
+	if TableIsEmpty(locationData) then -- Invalid location
+		return;
+	end
+
+	local bag, slot = locationData.bag, locationData.slot;
+	local itemID, name, textureName, count, durability, maxDurability, invType, locked, start, duration, enable, setTooltip, quality, isUpgrade, isBound, _; -- luacheck: ignore 221 (variable 'isBound' is never set)
+	if ( not locationData.isBags ) then -- and (locationData.isPlayer or locationData.isBank)
+		itemID = GetInventoryItemID("player", slot);
+		isBound = true;
+		name, _, _, _, _, _, _, _, invType, textureName = C_Item.GetItemInfo(itemID);
+		if ( textureName ) then
+			count = GetInventoryItemCount("player", slot);
+			durability, maxDurability = GetInventoryItemDurability(slot);
+			start, duration, enable = GetInventoryItemCooldown("player", slot);
+			quality = GetInventoryItemQuality("player", slot);
+		end
+
+		setTooltip = function () GameTooltip:SetInventoryItem("player", slot) end;
+	else -- locationData.isBags
+		itemID = C_Container.GetContainerItemID(bag, slot);
+		name, _, _, _, _, _, _, _, invType = C_Item.GetItemInfo(itemID);
+		local info = C_Container.GetContainerItemInfo(bag, slot);
+		textureName = info.iconFileID;
+		count = info.stackCount;
+		locked = info.isLocked;
+		quality = info.quality;
+		isBound = info.isBound;
+		start, duration, enable = C_Container.GetContainerItemCooldown(bag, slot);
+
+		durability, maxDurability = C_Container.GetContainerItemDurability(bag, slot);
+
+		setTooltip = function () GameTooltip:SetBagItem(bag, slot); end;
+	end
+
+	return itemID, name, textureName, count, durability, maxDurability, invType, locked, start, duration, enable, setTooltip, quality, isUpgrade, isBound;
+end
+=== EquipmentManager_RunAction ===
+-- Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua
+function EquipmentManager_RunAction (action)
+	if ( UnitAffectingCombat("player") and not INVSLOTS_EQUIPABLE_IN_COMBAT[action.invSlot] ) then
+		return true;
+	end
+
+	EquipmentManager_UpdateFreeBagSpace();
+
+	action.run = true;
+	if ( action.type == EQUIP_ITEM or action.type == SWAP_ITEM ) then
+		if ( not action.bags ) then
+			return EquipmentManager_EquipInventoryItem(action);
+		else
+			local hasItem = action.invSlot and GetInventoryItemID("player", action.invSlot);
+			local pending = EquipmentManager_EquipContainerItem(action);
+
+			if ( pending and not hasItem ) then
+				EQUIPMENTMANAGER_BAGSLOTS[action.bag][action.slot] = SLOT_EMPTY;
+			end
+
+			return pending;
+		end
+	elseif ( action.type == UNEQUIP_ITEM ) then
+		ClearCursor();
+
+		if ( IsInventoryItemLocked(action.invSlot) ) then
+			return;
+		else
+			PickupInventoryItem(action.invSlot);
+			return EquipmentManager_PutItemInInventory(action);
+		end
+	end
+end
+=== EquipmentManager_UnequipItemInSlot ===
+-- Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua
+function EquipmentManager_UnequipItemInSlot (invSlot)
+	local itemID = GetInventoryItemID("player", invSlot);
+	if ( not itemID ) then
+		return nil; -- Slot was empty already;
+	end
+
+	local action = {};
+	action.type = UNEQUIP_ITEM;
+	action.invSlot = invSlot;
+
+	return action;
 end
 === EventRegistry ===
 -- Interface/AddOns/Blizzard_SharedXMLBase/GlobalCallbackRegistry.lua
@@ -12752,12 +12864,25 @@ end
 			<ns0:OnUpdate method="OnUpdate" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== INVSLOTS_EQUIPABLE_IN_COMBAT ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+INVSLOTS_EQUIPABLE_IN_COMBAT = {
+[INVSLOT_MAINHAND] = true,
+[INVSLOT_OFFHAND] = true,
+[INVSLOT_RANGED] = true,
+}
+=== INVSLOT_AMMO ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+INVSLOT_AMMO		= 0;
 === INVSLOT_FIRST_EQUIPPED ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 INVSLOT_FIRST_EQUIPPED = INVSLOT_HEAD;
 === INVSLOT_LAST_EQUIPPED ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 INVSLOT_LAST_EQUIPPED = INVSLOT_TABARD;
+=== ITEM_INVENTORY_LOCATION_PLAYER ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+ITEM_INVENTORY_LOCATION_PLAYER		= 0x00100000;
 === ITEM_QUALITY_COLORS ===
 -- Interface/AddOns/Blizzard_Colors/Mainline/ColorConstants.lua
 ITEM_QUALITY_COLORS = { }

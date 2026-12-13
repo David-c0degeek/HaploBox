@@ -13,9 +13,20 @@ local K = HB.Kit
 local EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "UNIT_INVENTORY_CHANGED", "BAG_UPDATE", "ITEM_LOCK_CHANGED",
 	"BAG_UPDATE_COOLDOWN", "UPDATE_INVENTORY_ALERTS", "UPDATE_INVENTORY_DURABILITY", "CURSOR_CHANGED" }
 
-local function tint(b, r, g, bl)
-	SetItemButtonTextureVertexColor(b, r, g, bl)
-	SetItemButtonNormalTextureVertexColor(b, r, g, bl)
+-- An item button tinted red (a broken or unusable item) or back to white, as the game's
+-- item buttons are.
+-- blizzard: item-slot-kit
+function K.TintItem(b, red)
+	local g = red and 0 or 1
+	SetItemButtonTextureVertexColor(b, red and 0.9 or 1, g, g)
+	SetItemButtonNormalTextureVertexColor(b, red and 0.9 or 1, g, g)
+end
+
+-- the slot's art while it is empty (the relic art where the unit has a relic slot)
+-- blizzard: item-slot-kit
+local function emptyArt(b)
+	if b.checkRelic and UnitHasRelicSlot(b.unit) then return "Interface\\Paperdoll\\UI-PaperDoll-Slot-Relic.blp" end
+	return b.emptyTexture
 end
 
 -- blizzard: item-slot-kit
@@ -31,14 +42,12 @@ local function paint(b)
 	if texture then
 		SetItemButtonTexture(b, texture)
 		SetItemButtonCount(b, GetInventoryItemCount(u, id))
-		if GetInventoryItemBroken(u, id) or GetInventoryItemEquippedUnusable(u, id) then tint(b, 0.9, 0, 0) else tint(b, 1, 1, 1) end
+		K.TintItem(b, GetInventoryItemBroken(u, id) or GetInventoryItemEquippedUnusable(u, id))
 		CooldownFrame_Set(b.Cooldown, GetInventoryItemCooldown(u, id))
 	else
-		local empty = b.emptyTexture
-		if b.checkRelic and UnitHasRelicSlot(u) then empty = "Interface\\Paperdoll\\UI-PaperDoll-Slot-Relic.blp" end
-		SetItemButtonTexture(b, empty)
+		SetItemButtonTexture(b, emptyArt(b))
 		SetItemButtonCount(b, 0)
-		tint(b, 1, 1, 1)
+		K.TintItem(b, false)
 		b.Cooldown:Hide()
 	end
 	SetItemButtonQuality(b, GetInventoryItemQuality(u, id), GetInventoryItemID(u, id))
@@ -48,7 +57,7 @@ end
 
 -- blizzard: item-slot-kit
 local function tooltip(b)
-	GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+	if b.tooltipAnchor then GameTooltip:SetOwner(b.tooltipAnchor(b)) else GameTooltip:SetOwner(b, "ANCHOR_RIGHT") end
 	if not GameTooltip:SetInventoryItem(b.unit, b:GetID()) then GameTooltip:SetText(_G[b.slotName:upper()]) end
 	GameTooltip:Show()
 end
@@ -78,6 +87,8 @@ end
 -- or nil for a slot the game does not know. opts.readOnly: tooltip and links only (another
 -- unit is always read-only). slot:Refresh() repaints it; it repaints itself on show.
 -- slot:SetIgnored(on) marks it as left out of a gear set being saved (the game's mark).
+-- slot:EmptyArt() is its art while empty. slot.tooltipAnchor = fn(slot) returning
+-- GameTooltip:SetOwner's arguments places its tooltip elsewhere.
 -- blizzard: item-slot-kit
 function K.ItemSlot(parent, unit, slotName, opts)
 	local id, emptyTexture, checkRelic = C_PaperDollInfo.GetInventorySlotInfo(slotName)
@@ -94,6 +105,7 @@ function K.ItemSlot(parent, unit, slotName, opts)
 	b.ignoreTexture:SetAllPoints()
 	b.ignoreTexture:Hide()
 	b.SetIgnored = function(self, on) self.ignoreTexture:SetShown(on == true) end
+	b.EmptyArt = emptyArt
 	b:RegisterForDrag("LeftButton")
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	b:SetScript("OnEnter", tooltip)

@@ -1204,20 +1204,21 @@ end
 paintSets = function(page)
 	local p = page.sets
 	if p.selected and not setExists(p.selected) then   -- deleted
-		p.selected = nil
+		p.selected, p.pending = nil, nil
 		if not p.editor:IsShown() then C_EquipmentSet.ClearIgnoredSlotsForSave() end
-	elseif p.selected and not p.editor:IsShown() then
+	elseif p.selected and not p.editor:IsShown() and not p.pending then
 		loadIgnores(p.selected)
 	end
 	local on = p.selected ~= nil and not select(4, C_EquipmentSet.GetEquipmentSetInfo(p.selected))
 	p.equip:SetEnabled(on)
-	p.save:SetEnabled(on)
+	p.save:SetEnabled(on or (p.selected ~= nil and p.pending == true))   -- the flyout's left-out changes
 	p.list:SetNodes(setNodes())
 	markIgnored(page)
 end
 
 -- the game's PaperDollEquipmentManagerPane_OnHide
 leaveSets = function(page)
+	page.sets.pending = nil
 	closeEditor(page)
 	C_EquipmentSet.ClearIgnoredSlotsForSave()
 	HB.UI.HideAsk(ASK_SAVE)
@@ -1230,7 +1231,7 @@ end
 -- blizzard: own-character
 local function pickSet(page, id)
 	PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
-	page.sets.selected = id
+	page.sets.selected, page.sets.pending = id, nil
 	C_EquipmentSet.ClearIgnoredSlotsForSave()
 	closeEditor(page)
 	HB.UI.HideAsk(ASK_SAVE)
@@ -1245,10 +1246,17 @@ local function equipSet(id)
 	EquipmentManager_EquipSet(id)
 end
 
+-- the save takes the slots left out now, so only while the set asked about is still the one picked
 -- blizzard: own-character
-local function askSave(id)
+local function askSave(page, id)
 	HB.UI.Ask({ id = ASK_SAVE, data = id, text = CONFIRM_SAVE_EQUIPMENT_SET:format((C_EquipmentSet.GetEquipmentSetInfo(id))),
-		accept = function(setID) if setExists(setID) then C_EquipmentSet.SaveEquipmentSet(setID) end end })
+		accept = function(setID)
+			local p = page.sets
+			if not (setExists(setID) and p.selected == setID) then return end
+			C_EquipmentSet.SaveEquipmentSet(setID)
+			p.pending = nil
+			paintSets(page)
+		end })
 end
 
 -- blizzard: own-character
@@ -1298,7 +1306,7 @@ local function openEditor(page, id)
 	else
 		e.origName, e.icon = "", QUESTION_MARK
 		e.name:SetText("")
-		p.selected = nil
+		p.selected, p.pending = nil, nil
 		C_EquipmentSet.ClearIgnoredSlotsForSave()
 		C_EquipmentSet.IgnoreSlotForSave(SHIRT)
 		C_EquipmentSet.IgnoreSlotForSave(TABARD)
@@ -1345,6 +1353,7 @@ local function saveEditor(page)
 	end
 	if e.setID then
 		if setExists(e.setID) then
+			if page.sets.selected ~= e.setID then page.sets.pending = nil end   -- another set's changes stay behind
 			page.sets.selected = e.setID
 			C_EquipmentSet.ModifyEquipmentSet(e.setID, text, icon)
 		end
@@ -1458,7 +1467,7 @@ buildSets = function(page)
 	p.equip:SetScript("OnClick", function() if p.selected then equipSet(p.selected) end end)
 	p.save = HB.UI.Button(p.buttons, "Save", 70, 22)
 	p.save:SetPoint("LEFT", p.equip, "RIGHT", 4, 0)
-	p.save:SetScript("OnClick", function() if p.selected then askSave(p.selected) end end)
+	p.save:SetScript("OnClick", function() if p.selected then askSave(page, p.selected) end end)
 	local e = CreateFrame("Frame", nil, p)
 	e:SetAllPoints()
 	e:Hide()
@@ -1484,7 +1493,14 @@ buildSets = function(page)
 	p:SetScript("OnEvent", function(self, event, a, b)
 		if not self:IsVisible() then return end
 		if event == "EQUIPMENT_SWAP_FINISHED" then
-			if a then self.selected = b paintSets(page) end
+			if a then
+				if b ~= self.selected then   -- another set: the old one's save and changes go
+					HB.UI.HideAsk(ASK_SAVE)
+					self.pending = nil
+				end
+				self.selected = b
+				paintSets(page)
+			end
 		elseif event == "EQUIPMENT_SETS_CHANGED" then
 			paintSets(page)
 		else
@@ -1563,29 +1579,293 @@ local function buildSide(page)
 	page.side = "stats"
 end
 
+-- ---------------------------------------------------------------- gear: flyout
+-- after the game's equipment flyout (Camelot EquipmentFlyout.lua, PaperDollFrameItemFlyout_*):
+-- the modifier (Alt) over a slot lists the bag items that fit it, "Place in bags", and, while
+-- a set is picked or edited, the entry that leaves the slot out of it or takes it back. A
+-- frame of ours: the game's flyout frame is shared with its own character window.
+local FLY_SIZE, FLY_GAP, FLY_EDGE, FLY_PER_ROW, FLY_PER_PAGE, FLY_NAV = 37, 4, 6, 5, 20, 22
+local PLACE_IN_BAGS, IGNORE, UNIGNORE = "bags", "ignore", "unignore"
+-- blizzard: own-character
+local SPECIAL = {
+	[PLACE_IN_BAGS] = { art = "Interface\\PaperDollInfoFrame\\UI-GearManager-ItemIntoBag", tip = function() return EQUIPMENT_MANAGER_PLACE_IN_BAGS end },
+	[IGNORE] = { art = "Interface\\PaperDollInfoFrame\\UI-GearManager-LeaveItem-Opaque", tip = function() return EQUIPMENT_MANAGER_IGNORE_SLOT end },
+	[UNIGNORE] = { art = "Interface\\PaperDollInfoFrame\\UI-GearManager-Undo", tip = function() return EQUIPMENT_MANAGER_UNIGNORE_SLOT end },
+}
+
+-- the game's EquipmentFlyout_Show and PaperDollFrameItemFlyout_PostGetItems: the items for
+-- the slot by location (bags in order), the worn one left out, then the entries in front
+-- blizzard: own-character
+local function setsEntry(page, id)
+	local p = page.sets
+	if p:IsShown() and (p.selected or p.editor:IsShown()) then
+		return C_EquipmentSet.IsSlotIgnoredForSave(id) and UNIGNORE or IGNORE
+	end
+end
+
+local function flyoutEntries(page, id)
+	local found, out = {}, {}
+	GetInventoryItemsForSlot(id, found)
+	for location in pairs(found) do
+		if location - id ~= ITEM_INVENTORY_LOCATION_PLAYER then out[#out + 1] = location end
+	end
+	table.sort(out)
+	local special = setsEntry(page, id)
+	if special then table.insert(out, 1, special) end
+	if GetInventoryItemTexture("player", id) then table.insert(out, 1, PLACE_IN_BAGS) end
+	return out
+end
+
+local function flyTip(b)
+	GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+	local s = SPECIAL[b.entry]
+	if s then GameTooltip:SetText(s.tip(), 1, 1, 1) elseif b.setTooltip then b.setTooltip() end
+	GameTooltip:Show()
+end
+
+-- the game's EquipmentFlyout_DisplayButton and _DisplaySpecialButton
+-- blizzard: own-character
+local function fillFlyButton(b, entry, slot)
+	b.entry = entry
+	local s = SPECIAL[entry]
+	if s then
+		SetItemButtonTexture(b, s.art)
+		SetItemButtonCount(b, 0)
+		SetItemButtonQuality(b, nil, nil)
+		HB.Kit.TintItem(b, false)
+		b.Cooldown:Hide()
+		b.setTooltip = nil
+	else
+		local itemID, _, texture, count, durability, maxDurability, _, _, start, duration, enable, setTooltip, quality =
+			EquipmentManager_GetItemInfoByLocation(entry)
+		if texture then
+			SetItemButtonTexture(b, texture)
+			SetItemButtonCount(b, count)
+			HB.Kit.TintItem(b, maxDurability and durability == 0)
+			SetItemButtonQuality(b, quality, itemID)
+			CooldownFrame_Set(b.Cooldown, start, duration, enable)
+		else
+			SetItemButtonTexture(b, slot:EmptyArt())
+			SetItemButtonCount(b, 0)
+			HB.Kit.TintItem(b, false)
+			SetItemButtonQuality(b, nil, nil)
+			b.Cooldown:Hide()
+		end
+		b.setTooltip = texture and setTooltip or nil
+	end
+	if GameTooltip:IsOwned(b) then flyTip(b) end
+end
+
+local showFlyout   -- below
+
+-- the game's PaperDollFrameItemFlyoutButton_OnClick: ignore or unignore the slot for the set,
+-- or put the slot's item in the bags or a listed item on (not in combat for a slot the game
+-- locks then)
+-- blizzard: own-character
+local function clickFlyout(page, entry)
+	local slot = page.flyout.slot
+	if not slot then return end
+	local id = slot:GetID()
+	if entry == IGNORE or entry == UNIGNORE then
+		if entry ~= setsEntry(page, id) then showFlyout(page, slot) return end   -- the sets view moved on
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+		if entry == IGNORE then C_EquipmentSet.IgnoreSlotForSave(id) else C_EquipmentSet.UnignoreSlotForSave(id) end
+		local p = page.sets
+		if p.selected and not p.editor:IsShown() then p.pending = true end
+		paintSets(page)
+		showFlyout(page, slot)
+		return
+	end
+	if UnitAffectingCombat("player") and not INVSLOTS_EQUIPABLE_IN_COMBAT[id] then
+		UIErrorsFrame:AddMessage(ERR_CLIENT_LOCKED_OUT, 1.0, 0.1, 0.1, 1.0)
+		return
+	end
+	local action
+	if entry == PLACE_IN_BAGS then action = EquipmentManager_UnequipItemInSlot(id)
+	else action = EquipmentManager_EquipItemByLocation(entry, id) end
+	if action then EquipmentManager_RunAction(action) end
+end
+
+-- blizzard: own-character
+local function flyButton(page, i)
+	local fly = page.flyout
+	local b = CreateFrame("ItemButton", nil, fly)
+	b:SetSize(FLY_SIZE, FLY_SIZE)
+	local row, col = math.floor((i - 1) / FLY_PER_ROW), (i - 1) % FLY_PER_ROW
+	b:SetPoint("TOPLEFT", FLY_EDGE + col * (FLY_SIZE + FLY_GAP), -FLY_EDGE - row * (FLY_SIZE + FLY_GAP))
+	b.Cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+	b.Cooldown:SetAllPoints()
+	b:SetScript("OnEnter", flyTip)
+	b.UpdateTooltip = flyTip
+	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	b:SetScript("OnClick", function(self) clickFlyout(page, self.entry) end)
+	fly.buttons[i] = b
+	return b
+end
+
+-- beside the slot, away from the model: right of the left column, left of the right one,
+-- above the bottom row
+local function placeFlyout(fly, slot)
+	fly:ClearAllPoints()
+	if slot.flyoutSide == "LEFT" then fly:SetPoint("TOPRIGHT", slot, "TOPLEFT", -4, FLY_EDGE)
+	elseif slot.flyoutSide == "UP" then fly:SetPoint("BOTTOMLEFT", slot, "TOPLEFT", -FLY_EDGE, 4)
+	else fly:SetPoint("TOPLEFT", slot, "TOPRIGHT", 4, FLY_EDGE) end
+end
+
+-- the game's EquipmentFlyout_Show and _UpdateItems: one page of entries; hidden with none
+showFlyout = function(page, slot)
+	local fly = page.flyout
+	if fly.slot ~= slot then fly.pageNo = 1 end
+	fly.slot, fly.setsEntry = slot, setsEntry(page, slot:GetID())
+	local entries = flyoutEntries(page, slot:GetID())
+	if #entries == 0 then fly:Hide() return end
+	local pages = math.ceil(#entries / FLY_PER_PAGE)
+	fly.pageNo = math.max(1, math.min(fly.pageNo or 1, pages))
+	local first = (fly.pageNo - 1) * FLY_PER_PAGE
+	local n = math.min(FLY_PER_PAGE, #entries - first)
+	for i = 1, math.max(n, #fly.buttons) do
+		if i <= n then
+			local b = fly.buttons[i] or flyButton(page, i)
+			fillFlyButton(b, entries[first + i], slot)
+			b:Show()
+		else
+			fly.buttons[i]:Hide()
+		end
+	end
+	local count = fly.pageNo > 1 and FLY_PER_PAGE or n   -- past the first page, full pages
+	local cols, rows = math.min(count, FLY_PER_ROW), math.ceil(count / FLY_PER_ROW)
+	fly.nav:SetShown(pages > 1)
+	fly.prev:SetEnabled(fly.pageNo > 1)
+	fly.next:SetEnabled(fly.pageNo < pages)
+	fly:SetSize(2 * FLY_EDGE + cols * FLY_SIZE + (cols - 1) * FLY_GAP,
+		2 * FLY_EDGE + rows * FLY_SIZE + (rows - 1) * FLY_GAP + (pages > 1 and FLY_NAV or 0))
+	placeFlyout(fly, slot)
+	fly:Show()
+end
+
+-- the game's EquipmentFlyout_UpdateFlyout: shown while the modifier is held over the slot
+-- (not the ammo slot)
+-- blizzard: own-character
+local function updateFlyout(page, slot)
+	if slot:GetID() == INVSLOT_AMMO then return end
+	local fly, held = page.flyout, IsModifiedClick("SHOWITEMFLYOUT")
+	local mine = fly:IsShown() and fly.slot == slot
+	if held and not mine then
+		showFlyout(page, slot)
+		slot:UpdateTooltip()   -- beside the flyout now
+	elseif mine and not held then
+		fly:Hide()
+	end
+end
+
+-- the slot's tooltip below the flyout while it shows (EquipmentFlyout_SetTooltipAnchor)
+local function slotTipAnchor(page)
+	return function(slot)
+		local fly = page.flyout
+		if fly:IsShown() and fly.slot == slot then return fly, "ANCHOR_RIGHT", 6, -fly:GetHeight() - 6 end
+		return slot, "ANCHOR_RIGHT"
+	end
+end
+
+-- the game's EquipmentFlyout_OnShow, _OnHide, _OnEvent and _OnUpdate: bag changes refresh it
+-- (once a frame: they come in bursts), letting go of the modifier closes it
+-- blizzard: own-character
+local function buildFlyout(page)
+	local fly = CreateFrame("Frame", nil, page)
+	S.Border(fly, "bg", "accent")
+	fly:SetFrameLevel(page:GetFrameLevel() + 20)
+	fly:EnableMouse(true)
+	fly:Hide()
+	fly.buttons = {}
+	page.flyout = fly
+	fly.nav = CreateFrame("Frame", nil, fly)
+	fly.nav:SetPoint("BOTTOMLEFT", FLY_EDGE, FLY_EDGE)
+	fly.nav:SetPoint("BOTTOMRIGHT", -FLY_EDGE, FLY_EDGE)
+	fly.nav:SetHeight(FLY_NAV - 4)
+	fly.prev = HB.UI.Button(fly.nav, "<", 30, FLY_NAV - 4)
+	fly.prev:SetPoint("LEFT")
+	fly.next = HB.UI.Button(fly.nav, ">", 30, FLY_NAV - 4)
+	fly.next:SetPoint("RIGHT")
+	local function turn(delta)
+		fly.pageNo = fly.pageNo + delta
+		showFlyout(page, fly.slot)
+	end
+	fly.prev:SetScript("OnClick", function() turn(-1) end)
+	fly.next:SetScript("OnClick", function() turn(1) end)
+	fly:SetScript("OnShow", function(self)
+		self:RegisterEvent("BAG_UPDATE")
+		self:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
+	end)
+	fly:SetScript("OnHide", function(self)
+		self:UnregisterEvent("BAG_UPDATE")
+		self:UnregisterEvent("UNIT_INVENTORY_CHANGED")
+		self.slot, self.stale, self.setsEntry = nil, nil, nil
+	end)
+	fly:SetScript("OnEvent", function(self) self.stale = true end)
+	fly:SetScript("OnUpdate", function(self)
+		if self.stale or setsEntry(page, self.slot:GetID()) ~= self.setsEntry then   -- the items or the sets view changed
+			self.stale = nil
+			showFlyout(page, self.slot)
+		end
+		if self:IsShown() and not IsModifiedClick("SHOWITEMFLYOUT") then
+			local slot = self.slot
+			self:Hide()
+			if slot:IsMouseOver() then slot:UpdateTooltip() end
+		end
+	end)
+	-- the hovered slot hears the modifier (the game's slot OnEvent)
+	local hover = CreateFrame("Frame", nil, page)
+	hover:SetScript("OnEvent", function()
+		local slot = hover.slot
+		if slot and IsModifiedClick("SHOWITEMFLYOUT") and slot:IsMouseOver() then updateFlyout(page, slot) end
+	end)
+	page.flyoutWatch = hover
+	for _, slot in pairs(page.slots) do
+		slot.tooltipAnchor = slotTipAnchor(page)
+		slot:HookScript("OnEnter", function(self)
+			hover.slot = self
+			hover:RegisterEvent("MODIFIER_STATE_CHANGED")
+			updateFlyout(page, self)
+		end)
+		local function leave(self)
+			if hover.slot == self then
+				hover.slot = nil
+				hover:UnregisterEvent("MODIFIER_STATE_CHANGED")
+			end
+		end
+		slot:HookScript("OnLeave", leave)
+		slot:HookScript("OnHide", function(self)   -- a slot the game stops showing (ranged, ammo)
+			leave(self)
+			if fly.slot == self then fly:Hide() end
+		end)
+	end
+end
+
 local function buildGear(page)
 	page.slots = {}
-	local function column(names, point, x)
+	local function column(names, point, x, side)
 		for i, name in ipairs(names) do
 			local s = HB.Kit.ItemSlot(page, "player", name)
 			if s then
 				s:SetSize(SLOT, SLOT)
 				s:SetPoint(point, page, point, x, -(i - 1) * (SLOT + SLOT_GAP))
+				s.flyoutSide = side
 				page.slots[name] = s
 			end
 		end
 	end
-	column(LEFT_SLOTS, "TOPLEFT", 0)
-	column(RIGHT_SLOTS, "TOPLEFT", GEAR_W - SLOT)
+	column(LEFT_SLOTS, "TOPLEFT", 0, "RIGHT")
+	column(RIGHT_SLOTS, "TOPLEFT", GEAR_W - SLOT, "LEFT")
 	for _, name in ipairs(BOTTOM_SLOTS) do
 		local s = HB.Kit.ItemSlot(page, "player", name)
-		if s then s:SetSize(SLOT, SLOT) page.slots[name] = s end
+		if s then s:SetSize(SLOT, SLOT) s.flyoutSide = "UP" page.slots[name] = s end
 	end
 	page.model = HB.Kit.Model(page, { onDrop = equipCursor })
 	page.model:SetPoint("TOPLEFT", SLOT + 10, 0)
 	page.model:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", GEAR_W - SLOT - 10, SLOT + 10)
 	buildStats(page)
 	buildSide(page)
+	buildFlyout(page)
 end
 
 
@@ -1614,7 +1894,11 @@ local TABS = {
 	{ key = "gear", label = "Character", setting = "owGear", build = buildGear,
 		first = function() win.tabPages.gear.model:SetUnit("player") end,
 		fill = function(page) layoutGear(page) setSide(page, page.side) end,
-		leave = function() local page = win.tabPages.gear if page.side == "sets" then leaveSets(page) end end },
+		leave = function()
+			local page = win.tabPages.gear
+			page.flyout:Hide()
+			if page.side == "sets" then leaveSets(page) end
+		end },
 	{ key = "reputation", label = "Reputation", setting = "owReputation", build = buildReputation,
 		first = selectFirst, fill = function(page)
 			page.list:SetNodes(nodes(factions(), "factionIndex", childDepth))

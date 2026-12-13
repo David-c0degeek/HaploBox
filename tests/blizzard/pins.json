@@ -55,7 +55,11 @@
   "EmbeddedItemTooltip",
   "EmbeddedItemTooltip_Hide",
   "Enum",
+  "EquipmentManager_EquipItemByLocation",
   "EquipmentManager_EquipSet",
+  "EquipmentManager_GetItemInfoByLocation",
+  "EquipmentManager_RunAction",
+  "EquipmentManager_UnequipItemInSlot",
   "EventRegistry",
   "FACTION_BAR_COLORS",
   "FCFTab_UpdateColors",
@@ -111,7 +115,10 @@
   "HandleModifiedItemClick",
   "HasNoReleaseAura",
   "HideUIPanel",
+  "INVSLOTS_EQUIPABLE_IN_COMBAT",
+  "INVSLOT_AMMO",
   "INVSLOT_LAST_EQUIPPED",
+  "ITEM_INVENTORY_LOCATION_PLAYER",
   "ITEM_QUALITY_COLORS",
   "IsAltKeyDown",
   "IsBagOpen",
@@ -3057,11 +3064,35 @@
    ],
    "hash": "8df7c4d110a1"
   },
+  "EquipmentManager_EquipItemByLocation": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua"
+   ],
+   "hash": "c48767f6db20"
+  },
   "EquipmentManager_EquipSet": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua"
    ],
    "hash": "ced00d1e5d61"
+  },
+  "EquipmentManager_GetItemInfoByLocation": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua"
+   ],
+   "hash": "a69f30529135"
+  },
+  "EquipmentManager_RunAction": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua"
+   ],
+   "hash": "278f12089077"
+  },
+  "EquipmentManager_UnequipItemInSlot": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Mainline/EquipmentManager.lua"
+   ],
+   "hash": "bc9a27006e02"
   },
   "EventRegistry": {
    "files": [
@@ -3759,6 +3790,18 @@
    ],
    "hash": "147df8142fbe"
   },
+  "INVSLOTS_EQUIPABLE_IN_COMBAT": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "d423657050ae"
+  },
+  "INVSLOT_AMMO": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "f5ba35c92e84"
+  },
   "INVSLOT_FIRST_EQUIPPED": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
@@ -3770,6 +3813,12 @@
     "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
    ],
    "hash": "5e964b8d9334"
+  },
+  "ITEM_INVENTORY_LOCATION_PLAYER": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "039be2af1c88"
   },
   "ITEM_QUALITY_COLORS": {
    "files": [
