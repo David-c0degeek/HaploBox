@@ -3709,6 +3709,22 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="PickupItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.RequestLoadItemDataByID ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="RequestLoadItemDataByID",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ItemSocketInfo.AcceptSockets ===
+{Name="AcceptSockets",Type="Function"}
+=== C_ItemSocketInfo.ClickSocketButton ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="ClickSocketButton",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ItemSocketInfo.CloseSocketInfo ===
+{Name="CloseSocketInfo",Type="Function"}
+=== C_ItemSocketInfo.GetExistingSocketInfo ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetExistingSocketInfo",Returns={1={Name="name",Nilable=true,Type="string"},2={Name="icon",Nilable=true,Type="fileID"},3={Name="gemMatchesSocket",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ItemSocketInfo.GetNewSocketInfo ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetNewSocketInfo",Returns={1={Name="name",Nilable=true,Type="string"},2={Name="icon",Nilable=true,Type="fileID"},3={Name="gemMatchesSocket",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ItemSocketInfo.GetNumSockets ===
+{Name="GetNumSockets",Returns={1={Name="numSockets",Nilable=false,Type="number"}},Type="Function"}
+=== C_ItemSocketInfo.GetSocketItemInfo ===
+{Name="GetSocketItemInfo",Returns={1={Name="name",Nilable=true,Type="string"},2={Name="icon",Nilable=true,Type="fileID"},3={Name="quality",Nilable=false,Type="ItemQuality"}},Type="Function"}
+=== C_ItemSocketInfo.GetSocketTypes ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetSocketTypes",Returns={1={Name="socketType",Nilable=true,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_KeyBindings.GetBindingContextForAction ===
 {Arguments={1={Name="action",Nilable=false,Type="cstring"}},Name="GetBindingContextForAction",Returns={1={Name="context",Nilable=true,Type="BindingContext"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MajorFactions.GetMajorFactionData ===
@@ -10481,6 +10497,22 @@ end
 === G_GameMenuFrameContextKey ===
 -- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua
 G_GameMenuFrameContextKey = "GameMenuFrame";
+=== GameEvent ===
+-- Interface/AddOns/Blizzard_Game/Shared/GameEvent.lua
+GameEvent = {}
+=== GameEvent.HandleSocketInfoUpdate ===
+-- Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua
+function GameEvent.HandleSocketInfoUpdate(_dispatcher, _event)
+	ShowItemSocketingFrame();
+end
+=== GameEvent.UnregisterInternalEvent ===
+-- Interface/AddOns/Blizzard_Game/Shared/EventRouting.lua
+function GameEvent.UnregisterInternalEvent(event)
+	if handlers[event] ~= nil then
+		eventFrame:UnregisterEvent(event);
+		handlers[event] = nil;
+	end
+end
 === GameFontDisableSmall ===
 -- Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml
 <ns0:Font xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameFontDisableSmall" inherits="GameFontNormalSmall" virtual="true">
@@ -10942,6 +10974,11 @@ end
 {Arguments={1={Name="modifiers",Nilable=false,Type="number"}},Name="GetStringFromModifiers",Returns={1={Name="modifierString",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === GetTime ===
 {Name="GetTime",Returns={1={Name="time",Nilable=false,Type="number"}},Type="Function"}
+=== GetUIPanel ===
+-- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
+function GetUIPanel(key)
+	return FramePositionDelegate:GetUIPanel(key);
+end
 === GetUnitName ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/UnitFrame.lua
 function GetUnitName(unit, showSurname)
@@ -13633,6 +13670,21 @@ end
 			<ns0:OnEvent function="ItemSocketingFrame_OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== ItemSocketingFrame_OnLoad ===
+-- Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.lua
+function ItemSocketingFrame_OnLoad(self)
+	self:RegisterEvent("SOCKET_INFO_UPDATE");
+	self:RegisterEvent("SOCKET_INFO_CLOSE");
+	ItemSocketingDescription:SetMinimumWidth(ITEM_SOCKETING_DESCRIPTION_MIN_WIDTH, true);
+	ButtonFrameTemplate_HideButtonBar(self);
+
+	self.ScrollFrame:RegisterCallback("OnScrollRangeChanged", function(scrollFrame, xrange, yrange)
+		ItemSocketingSocketButton_OnScrollRangeChanged(scrollFrame);
+	end);
+
+	self.SocketingContainer.ApplySocketsButton:ClearAllPoints();
+	self.SocketingContainer.ApplySocketsButton:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -5, 4);
+end
 === ItemSocketingScrollFrame ===
 -- Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml
 <ns0:EventScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" parentKey="ScrollFrame" name="ItemSocketingScrollFrame" inherits="ScrollFrameTemplate">
@@ -28987,6 +29039,14 @@ end
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ShoppingTooltip2" clampedToScreen="true" frameStrata="TOOLTIP" hidden="true" parent="UIParent" inherits="ShoppingTooltipTemplate" />
 
 
+=== ShowItemSocketingFrame ===
+-- Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI_Bootstrap.lua
+function ShowItemSocketingFrame()
+	if ItemSocketingFrame_LoadUI() then
+		ItemSocketingFrame_Update();
+		ShowUIPanel(ItemSocketingFrame);
+	end
+end
 === ShowUIPanel ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 function ShowUIPanel(frame, force, contextKey)
@@ -34224,6 +34284,20 @@ end
 {LiteralName="RAID_TARGET_UPDATE",Name="RaidTargetUpdate",SynchronousEvent=true,Type="Event"}
 === event SKILL_LINES_CHANGED ===
 {LiteralName="SKILL_LINES_CHANGED",Name="SkillLinesChanged",SynchronousEvent=true,Type="Event"}
+=== event SOCKET_INFO_ACCEPT ===
+{LiteralName="SOCKET_INFO_ACCEPT",Name="SocketInfoAccept",SynchronousEvent=true,Type="Event"}
+=== event SOCKET_INFO_BIND_CONFIRM ===
+{LiteralName="SOCKET_INFO_BIND_CONFIRM",Name="SocketInfoBindConfirm",SynchronousEvent=true,Type="Event"}
+=== event SOCKET_INFO_CLOSE ===
+{LiteralName="SOCKET_INFO_CLOSE",Name="SocketInfoClose",SynchronousEvent=true,Type="Event"}
+=== event SOCKET_INFO_FAILURE ===
+{LiteralName="SOCKET_INFO_FAILURE",Name="SocketInfoFailure",SynchronousEvent=true,Type="Event"}
+=== event SOCKET_INFO_REFUNDABLE_CONFIRM ===
+{LiteralName="SOCKET_INFO_REFUNDABLE_CONFIRM",Name="SocketInfoRefundableConfirm",SynchronousEvent=true,Type="Event"}
+=== event SOCKET_INFO_SUCCESS ===
+{LiteralName="SOCKET_INFO_SUCCESS",Name="SocketInfoSuccess",SynchronousEvent=true,Type="Event"}
+=== event SOCKET_INFO_UPDATE ===
+{LiteralName="SOCKET_INFO_UPDATE",Name="SocketInfoUpdate",SynchronousEvent=true,Type="Event"}
 === event SPEED_UPDATE ===
 {LiteralName="SPEED_UPDATE",Name="SpeedUpdate",SynchronousEvent=true,Type="Event"}
 === event SPELLS_CHANGED ===

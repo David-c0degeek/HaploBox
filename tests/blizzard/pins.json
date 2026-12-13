@@ -66,6 +66,7 @@
   "FCFTab_UpdateColors",
   "FocusFrame",
   "G_GameMenuFrameContextKey",
+  "GameEvent",
   "GameMenuFrame",
   "GameTime_GetFormattedTime",
   "GameTime_GetGameTime",
@@ -111,6 +112,7 @@
   "GetServerTime",
   "GetStringFromModifiers",
   "GetTime",
+  "GetUIPanel",
   "GetUnitName",
   "GetXPExhaustion",
   "HandleModifiedItemClick",
@@ -1373,6 +1375,54 @@
     "API documentation"
    ],
    "hash": "c92b18dcde46"
+  },
+  "C_ItemSocketInfo.AcceptSockets": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5fc0cbac7477"
+  },
+  "C_ItemSocketInfo.ClickSocketButton": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "df5efe2d8696"
+  },
+  "C_ItemSocketInfo.CloseSocketInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4f59630d261c"
+  },
+  "C_ItemSocketInfo.GetExistingSocketInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "66f67a670fc5"
+  },
+  "C_ItemSocketInfo.GetNewSocketInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "85fdc98b0f34"
+  },
+  "C_ItemSocketInfo.GetNumSockets": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5c16ef078ca2"
+  },
+  "C_ItemSocketInfo.GetSocketItemInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f7c45a6d299a"
+  },
+  "C_ItemSocketInfo.GetSocketTypes": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a9d11512143a"
   },
   "C_KeyBindings.GetBindingContextForAction": {
    "files": [
@@ -3206,6 +3256,24 @@
    ],
    "hash": "6ae33e2c3d1e"
   },
+  "GameEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_Game/Shared/GameEvent.lua"
+   ],
+   "hash": "a1c80dd7e7c9"
+  },
+  "GameEvent.HandleSocketInfoUpdate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua"
+   ],
+   "hash": "757f1b5240e3"
+  },
+  "GameEvent.UnregisterInternalEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_Game/Shared/EventRouting.lua"
+   ],
+   "hash": "1891f9ba7dcc"
+  },
   "GameFontDisableSmall": {
    "files": [
     "Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml"
@@ -3535,6 +3603,12 @@
     "API documentation"
    ],
    "hash": "cb029910acf3"
+  },
+  "GetUIPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
+   ],
+   "hash": "105d5c915c65"
   },
   "GetUnitName": {
    "files": [
@@ -4027,6 +4101,12 @@
     "Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml"
    ],
    "hash": "b349d95dc71a"
+  },
+  "ItemSocketingFrame_OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.lua"
+   ],
+   "hash": "91dc62921aa5"
   },
   "ItemSocketingScrollFrame": {
    "files": [
@@ -5514,6 +5594,12 @@
     "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.xml"
    ],
    "hash": "ef0390adf221"
+  },
+  "ShowItemSocketingFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI_Bootstrap.lua"
+   ],
+   "hash": "cb3d89df76a6"
   },
   "ShowUIPanel": {
    "files": [
@@ -7004,6 +7090,48 @@
     "API documentation"
    ],
    "hash": "f4028d164870"
+  },
+  "event SOCKET_INFO_ACCEPT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fba358d0e200"
+  },
+  "event SOCKET_INFO_BIND_CONFIRM": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7b8063bceeb7"
+  },
+  "event SOCKET_INFO_CLOSE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a08c0a199324"
+  },
+  "event SOCKET_INFO_FAILURE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "93328c1cd555"
+  },
+  "event SOCKET_INFO_REFUNDABLE_CONFIRM": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a3086c947917"
+  },
+  "event SOCKET_INFO_SUCCESS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d7c3193220b8"
+  },
+  "event SOCKET_INFO_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "344f9e22215c"
   },
   "event SPEED_UPDATE": {
    "files": [
