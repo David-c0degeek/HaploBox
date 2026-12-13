@@ -125,8 +125,63 @@ end)
 local TRADE = { "MailFrame", "OpenMailFrame", "MerchantFrame", "TradeFrame", "PetitionFrame", "GuildRegistrarFrame",
 	"TabardFrame", "BankFrame", "PetStableFrame" }
 
-test("the trade group: off by default, then every window in our look; parchments kept; live switch", function()
+-- text in the game's dark parchment colour
+local DARK = { 0.18, 0.12, 0.06 }
+local function darkText(kind)
+	local fs = CreateFrame(kind or "Frame")
+	if kind == "SimpleHTML" then fs:SetTextColor("P", DARK[1], DARK[2], DARK[3]) else fs:SetTextColor(DARK[1], DARK[2], DARK[3]) end
+	return fs
+end
+local function rgb(fs, tag)
+	return table.concat({ fs:GetTextColor(tag) }, ",")
+end
+local STONE_TEXT, STONE_TITLE = { 0.9, 0.85, 0.7 }, { 1, 0.9, 0.6 }
+local STATIONERY = { "SendStationeryBackgroundLeft", "SendStationeryBackgroundRight", "OpenStationeryBackgroundLeft",
+	"OpenStationeryBackgroundRight" }
+local LETTER_TEXTS = { "SendMailBodyEditBox", "OpenMailInvoiceItemLabel", "OpenMailInvoicePurchaser", "OpenMailInvoiceSalePrice",
+	"OpenMailInvoiceDeposit", "OpenMailInvoiceHouseCut", "OpenMailInvoiceAmountReceived", "OpenMailInvoiceNotYetSent",
+	"OpenMailInvoiceMoneyDelay", "PetitionFrameCharterTitle", "PetitionFrameMasterTitle", "PetitionFrameMemberTitle",
+	"PetitionFrameCharterName", "PetitionFrameMasterName", "PetitionFrameInstructions", "AvailableServicesText",
+	"GuildRegistrarText", "GuildRegistrarPurchaseText" }
+for i = 1, 9 do LETTER_TEXTS[#LETTER_TEXTS + 1] = "PetitionFrameMemberName" .. i end
+local function letters()
+	for _, name in ipairs(STATIONERY) do _G[name] = region() end
+	for _, name in ipairs(LETTER_TEXTS) do _G[name] = darkText() end
+	OpenMailBodyText = darkText("SimpleHTML")
+	ConsortiumMailFrame = CreateFrame("Frame")
+	for _, key in ipairs({ "OpeningText", "CrafterText", "CommissionReceived", "CrafterNote", "ConsortiumNote" }) do
+		ConsortiumMailFrame[key] = darkText()
+	end
+	ConsortiumMailFrame.CommissionPaidDisplay = CreateFrame("Frame")
+	ConsortiumMailFrame.CommissionPaidDisplay.CommissionPaidText = darkText()
+	-- an auction invoice's money lines: a keyed count, and an unnamed plus or minus sign
+	OpenMailSalePriceMoneyFrame = CreateFrame("Frame")
+	OpenMailSalePriceMoneyFrame.Count = darkText()
+	for _, name in ipairs({ "OpenMailDepositMoneyFrame", "OpenMailHouseCutMoneyFrame" }) do
+		local sign = darkText()
+		sign.objectType = "FontString"
+		sign.GetName = function() return nil end
+		sign.GetDrawLayer = function() return "BACKGROUND" end
+		local money = CreateFrame("Frame")
+		money.sign = sign
+		money.GetRegions = function() return sign end
+		_G[name] = money
+	end
+	GetMaterialTextColors = function(material)
+		if material == "Stone" then return { unpack(STONE_TEXT) }, { unpack(STONE_TITLE) } end
+		return { unpack(DARK) }, { 0, 0, 0 }
+	end
+end
+local function noLetters()
+	for _, name in ipairs(STATIONERY) do _G[name] = nil end
+	for _, name in ipairs(LETTER_TEXTS) do _G[name] = nil end
+	OpenMailBodyText, ConsortiumMailFrame = nil, nil
+	OpenMailSalePriceMoneyFrame, OpenMailDepositMoneyFrame, OpenMailHouseCutMoneyFrame = nil, nil, nil
+end
+
+test("the trade group: off by default, then every window in our look; parchments gone; live switch", function()
 	for _, name in ipairs(TRADE) do panel(name) end
+	letters()
 	on()
 	eq(MerchantFrame.Bg.alpha, 1, "off by default")
 	HB.SetOption("windowLookTrade", true)
@@ -135,13 +190,43 @@ test("the trade group: off by default, then every window in our look; parchments
 		eq(made[_G[name]], 1, name .. ": one decoration")
 	end
 	eq(MerchantFrame.Bg.alpha, 0, "the merchant's stone background")
-	eq(PetitionFrame.Bg.alpha, 1, "the charter's parchment kept")
-	eq(GuildRegistrarFrame.Bg.alpha, 1, "the registrar's parchment kept")
+	eq(PetitionFrame.Bg.alpha + GuildRegistrarFrame.Bg.alpha, 0, "the charter's and the registrar's parchment")
+	local paper = 0
+	for _, name in ipairs(STATIONERY) do paper = paper + _G[name].alpha end
+	eq(paper, 0, "the letters' stationery")
+	local light = table.concat(STONE_TEXT, ",")
+	eq(rgb(OpenMailBodyText, "P"), light, "a letter's body in the light text colour")
+	eq(rgb(SendMailBodyEditBox), light, "what is written")
+	eq(rgb(ConsortiumMailFrame.CommissionPaidDisplay.CommissionPaidText), light, "a crafting order's text")
+	eq(rgb(OpenMailSalePriceMoneyFrame.Count) .. ";" .. rgb(OpenMailDepositMoneyFrame.sign) .. ";" .. rgb(OpenMailHouseCutMoneyFrame.sign),
+		light .. ";" .. light .. ";" .. light, "an auction invoice's sale count and its plus and minus")
+	eq(rgb(PetitionFrameMemberName9) .. ";" .. rgb(GuildRegistrarText), light .. ";" .. light, "the charter's and registrar's text")
+	eq(rgb(PetitionFrameCharterTitle) .. ";" .. rgb(AvailableServicesText), table.concat(STONE_TITLE, ",") .. ";"
+		.. table.concat(STONE_TITLE, ","), "their titles in the light title colour")
+	OpenMailInvoicePurchaser:SetTextColor(1, 0, 0)   -- the game colours it anew while ours
 	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group is its own switch")
 	HB.SetOption("windowLookTrade", false)
 	eq(MerchantFrame.Bg.alpha, 1, "off at once")
+	local dark = table.concat(DARK, ",")
+	eq(rgb(OpenMailBodyText, "P") .. ";" .. rgb(PetitionFrameCharterTitle), dark .. ";" .. dark, "the texts' own colours back")
+	eq(rgb(OpenMailInvoicePurchaser), "1,0,0", "one the game coloured since keeps its colour")
+	eq(rgb(OpenMailHouseCutMoneyFrame.sign), dark, "the invoice's minus back")
+	eq(PetitionFrame.Bg.alpha + OpenStationeryBackgroundLeft.alpha, 2, "the parchments back")
 	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group stays")
 	for _, name in ipairs(TRADE) do _G[name] = nil end
+	noLetters()
+end)
+
+test("a charter without one of its texts keeps the game's look whole", function()
+	panel("PetitionFrame")
+	letters()
+	PetitionFrameInstructions = nil
+	on({ windowLookTrade = true })
+	eq(PetitionFrame.Bg.alpha + PetitionFrame.NineSlice.alpha, 2, "nothing faded")
+	eq(rgb(PetitionFrameCharterName), table.concat(DARK, ","), "nothing lit")
+	eq(made[PetitionFrame], nil, "nothing of ours")
+	PetitionFrame = nil
+	noLetters()
 end)
 
 test("the bank keeps the game's look while the bags part owns it", function()
@@ -260,8 +345,7 @@ test("on: a quest opened from the log in our look", function()
 	eq(f.Inset.Bg.alpha, 0, "inset")
 	eq(f.TitleContainer.TitleText.font, HB.Style.Font("bold"), "title")
 	eq(made[f], 1, "one decoration")
-	-- the popup's Bg is the quest parchment (QuestFramePanelTemplate): the text sits on it
-	eq(QuestLogPopupDetailFrame.Bg.alpha, 1, "the popup's parchment kept")
+	eq(QuestLogPopupDetailFrame.Bg.alpha, 0, "the quest parchment")
 end)
 
 test("on: the quest log beside the world map keeps the game's look, the map untouched", function()
@@ -432,6 +516,8 @@ test("the item windows group: off by default, each window on its addon's load", 
 	local sockets, upgrade = panel("ItemSocketingFrame"), panel("ItemUpgradeFrame")
 	sockets.SocketingContainer = CreateFrame("Frame")
 	sockets.SocketingContainer.ApplySocketsButton = panelButton()
+	local PARCHMENT = { "ParchmentFrame-Top", "ParchmentFrame-Bottom", "ParchmentFrame-Left", "ParchmentFrame-Right" }
+	for _, key in ipairs(PARCHMENT) do sockets[key] = region() end
 	upgrade.ItemInfo = CreateFrame("Frame")
 	upgrade.ItemInfo.Dropdown = plain(CreateFrame("Button"))
 	upgrade.ItemInfo.Dropdown.Background = region()
@@ -441,6 +527,9 @@ test("the item windows group: off by default, each window on its addon's load", 
 	HB.SetOption("windowLookCharacter", true)
 	eq(sockets.Bg.alpha + upgrade.Bg.alpha, 0, "on: both skinned")
 	eq(sockets.SocketingContainer.ApplySocketsButton.Middle.alpha, 0, "the socketing Apply button")
+	local edge = 0
+	for _, key in ipairs(PARCHMENT) do edge = edge + sockets[key].alpha end
+	eq(edge, 0, "the parchment edge round the item's text")
 	eq(upgrade.ItemInfo.Dropdown.Background.alpha, 0, "the upgrade level drop-down")
 	HB.SetOption("windowLookCharacter", false)
 	eq(sockets.Bg.alpha + upgrade.Bg.alpha, 2, "off: back at once")
@@ -871,7 +960,7 @@ local function worldMap()
 	return map, log
 end
 
-test("the map group: the world map's frame and its quest log as one window; the map and the parchment kept", function()
+test("the map group: the world map's frame and its quest log as one window; the map kept, the parchment gone", function()
 	local map, log = worldMap()
 	local before = made[map]
 	on({ windowLookMap = true, windowLookQuest = false })
@@ -880,7 +969,7 @@ test("the map group: the world map's frame and its quest log as one window; the 
 	local list = log.QuestsFrame
 	eq(list.ScrollFrame.BorderFrame.Border.alpha + list.ScrollFrame.BorderFrame.TopDetail.alpha
 		+ list.ScrollFrame.Background.alpha + list.DetailsFrame.BorderFrame.Border.alpha, 0, "the quest log's edges and list background")
-	eq(list.DetailsFrame.Bg.alpha, 1, "the quest text's parchment kept")
+	eq(list.DetailsFrame.Bg.alpha, 0, "the quest text's parchment")
 	eq(map.ScrollContainer.alpha, 1, "the map canvas untouched")
 	eq(log.QuestsTab.Background.alpha + log.DetailsFrame.AbandonButton.Middle.alpha
 		+ list.ScrollFrame.ScrollBar.Track.Middle.alpha, 0, "its side tab, button and scroll bar")
@@ -1100,13 +1189,14 @@ test("the calendar on its addon's load: its name-only frame art, month name, clo
 	CalendarFrame, CalendarWeekday1Background, CalendarMonthName, CalendarCloseButton, W.addonsLoaded = nil, nil, nil, nil, nil
 end)
 
-test("achievements on their addon's load: rock, metal and wood, the wood edge, controls; the banner kept; all or nothing", function()
+test("achievements on their addon's load: rock, metal and wood, the category parchment, the wood edge, controls; the banner kept; all or nothing", function()
 	local f = plain(CreateFrame("Frame", "AchievementFrame"))
 	f.Background = region()
 	local METAL = { "AchievementFrameMetalBorderLeft", "AchievementFrameMetalBorderRight", "AchievementFrameMetalBorderBottom",
 		"AchievementFrameMetalBorderTop", "AchievementFrameMetalBorderTopLeft", "AchievementFrameMetalBorderTopRight",
 		"AchievementFrameMetalBorderBottomLeft", "AchievementFrameMetalBorderBottomRight", "AchievementFrameWoodBorderTopLeft",
-		"AchievementFrameWoodBorderTopRight", "AchievementFrameWoodBorderBottomLeft", "AchievementFrameWoodBorderBottomRight" }
+		"AchievementFrameWoodBorderTopRight", "AchievementFrameWoodBorderBottomLeft", "AchievementFrameWoodBorderBottomRight",
+		"AchievementFrameCategoriesBG" }
 	for _, name in ipairs(METAL) do _G[name] = region() end
 	local EDGE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge", "LeftEdge", "RightEdge" }
 	pieces(f, EDGE)
@@ -1223,4 +1313,156 @@ test("the calendar's dialogs on its addon's load: border, header metal and text,
 	eq(create.Border.alpha + holiday.Header.CenterBG.alpha + CalendarCreateEventFrameButtonBackground.alpha, 3, "off: back at once")
 	CalendarCreateEventFrame, CalendarViewHolidayFrame, CalendarCreateEventTitleEdit, CalendarCreateEventCreateButton = nil, nil, nil, nil
 	CalendarCreateEventFrameButtonBackground, CalendarCreateEventCreateButtonBorder, W.addonsLoaded = nil, nil, nil
+end)
+
+-- QuestInfo, as the game's QuestInfo_Display colours it: the base set when the material or the
+-- light-text setting changes, the per-line texts (objectives, quest type, required money, spell
+-- headers) on each display that shows them
+local function colourObject(r, g, b) return { GetRGB = function() return r, g, b end } end
+local DONE, DONE_DARK, NEAR_BLACK = { 0.25, 0.25, 0.25 }, { 0.6, 0.8, 0.6 }, { 0.2, 0.2, 0.2 }
+local QUEST_BASE = { "QuestInfoTitleHeader", "QuestInfoDescriptionHeader", "QuestInfoObjectivesHeader", "QuestInfoDescriptionText",
+	"QuestInfoObjectivesText", "QuestInfoGroupSize", "QuestInfoRewardText", "QuestInfoTimerText", "QuestInfoSpellObjectiveLearnLabel" }
+local function questInfo()
+	letters()
+	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR = colourObject(unpack(DONE))
+	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR_DARK_BACKGROUND = colourObject(unpack(DONE_DARK))
+	QuestTextContrast = { UseLightText = function() return W.lightText == true end }
+	GRAY_FONT_COLOR = colourObject(0.5, 0.5, 0.5)
+	for _, name in ipairs(QUEST_BASE) do _G[name] = darkText() end
+	QuestInfoObjective1, QuestInfoObjective2, QuestInfoQuestType, QuestInfoRequiredMoneyText = darkText(), darkText(), darkText(), darkText()
+	local rewards = CreateFrame("Frame")
+	for _, key in ipairs({ "Header", "ItemChooseText", "ItemReceiveText", "PlayerTitleText", "QuestSessionBonusReward" }) do
+		rewards[key] = darkText()
+	end
+	rewards.XPFrame = CreateFrame("Frame")
+	rewards.XPFrame.ReceiveText = darkText()
+	local header = CreateFrame("Frame")
+	header.SetVertexColor = function(self, r, g, b) self.vertex = r .. "," .. g .. "," .. b end
+	rewards.spellHeaderPool = { header = header, EnumerateActive = function(pool)
+		return function(_, last) if not last then return pool.header end end, pool, nil
+	end }
+	QuestInfoRewardsFrame = rewards
+	local last, lastLight = {}, nil
+	QuestInfo_Display = function(template, _, _, material)
+		if last ~= material or lastLight ~= QuestTextContrast.UseLightText() then
+			last, lastLight = material, QuestTextContrast.UseLightText()
+			local text, title = GetMaterialTextColors(material)
+			if lastLight then text, title = GetMaterialTextColors("Stone") end
+			for _, name in ipairs({ "QuestInfoTitleHeader", "QuestInfoDescriptionHeader", "QuestInfoObjectivesHeader" }) do
+				_G[name]:SetTextColor(unpack(title))
+			end
+			rewards.Header:SetTextColor(unpack(title))
+			for i = 4, #QUEST_BASE do _G[QUEST_BASE[i]]:SetTextColor(unpack(text)) end
+			rewards.spellHeaderPool.textR, rewards.spellHeaderPool.textG, rewards.spellHeaderPool.textB = unpack(text)
+		end
+		if template.details then
+			QuestInfoObjective1:SetTextColor(unpack(DONE))
+			QuestInfoObjective2:SetTextColor(unpack(DARK))
+			QuestInfoQuestType:SetTextColor(unpack(DARK))
+			if W.short then QuestInfoRequiredMoneyText:SetTextColor(0, 0, 0) else QuestInfoRequiredMoneyText:SetTextColor(unpack(NEAR_BLACK)) end
+		end
+		if template.rewards then
+			local pool = rewards.spellHeaderPool
+			pool.header:SetVertexColor(pool.textR, pool.textG, pool.textB)
+		end
+	end
+end
+local function noQuestInfo()
+	noLetters()
+	for _, name in ipairs(QUEST_BASE) do _G[name] = nil end
+	QuestInfoObjective1, QuestInfoObjective2, QuestInfoQuestType, QuestInfoRequiredMoneyText = nil, nil, nil, nil
+	QuestInfoRewardsFrame, QuestInfo_Display, QuestTextContrast, W.lightText, W.short = nil, nil, nil, nil, nil
+	GRAY_FONT_COLOR = nil
+end
+local DETAILS, REWARDS = { details = true }, { rewards = true }
+local function c(t) return table.concat(t, ",") end
+
+test("quest text in a skinned log window: the game's light colours; an unskinned window of the same material gets the game's back", function()
+	questInfo()
+	worldMap()
+	on({ windowLookQuest = true, windowLookMap = false })
+	local popup = CreateFrame("Frame", nil, QuestLogPopupDetailFrame)
+	local mapDetails = CreateFrame("Frame", nil, QuestMapFrame)
+	QuestInfo_Display(DETAILS, popup, nil, nil)
+	QuestInfo_Display(REWARDS, popup, nil, nil)
+	eq(rgb(QuestInfoTitleHeader) .. ";" .. rgb(QuestInfoRewardsFrame.Header), c(STONE_TITLE) .. ";" .. c(STONE_TITLE), "titles")
+	eq(rgb(QuestInfoDescriptionText) .. ";" .. rgb(QuestInfoRewardsFrame.XPFrame.ReceiveText), c(STONE_TEXT) .. ";" .. c(STONE_TEXT), "text")
+	eq(rgb(QuestInfoObjective1) .. ";" .. rgb(QuestInfoObjective2), c(DONE_DARK) .. ";" .. c(STONE_TEXT), "a done objective in the game's dark-background colour")
+	eq(rgb(QuestInfoRequiredMoneyText) .. ";" .. rgb(QuestInfoQuestType), c(STONE_TEXT) .. ";" .. c(STONE_TEXT), "required money and quest type")
+	eq(QuestInfoRewardsFrame.spellHeaderPool.header.vertex, c(STONE_TEXT), "a spell header")
+	QuestInfo_Display(DETAILS, mapDetails, nil, nil)
+	QuestInfo_Display(REWARDS, mapDetails, nil, nil)
+	eq(rgb(QuestInfoTitleHeader) .. ";" .. rgb(QuestInfoDescriptionText), "0,0,0;" .. c(DARK), "the map's details: the game's colours back")
+	eq(rgb(QuestInfoObjective1) .. ";" .. rgb(QuestInfoRequiredMoneyText), c(DONE) .. ";" .. c(NEAR_BLACK), "its per-line texts the game's")
+	eq(QuestInfoRewardsFrame.spellHeaderPool.header.vertex, c(DARK), "its spell header the game's")
+	QuestInfo_Display(DETAILS, popup, nil, nil)
+	QuestInfo_Display(DETAILS, CreateFrame("Frame", nil, panel("QuestFrame")), nil, "Parchment")
+	eq(rgb(QuestInfoDescriptionText) .. ";" .. rgb(QuestInfoObjective2), c(DARK) .. ";" .. c(DARK), "the NPC quest window: the game's colours")
+	QuestFrame = nil
+	questLog()
+	noQuestInfo()
+end)
+
+test("quest text in the map's details with the map group on: lit across its details and rewards passes", function()
+	questInfo()
+	worldMap()
+	on({ windowLookQuest = false, windowLookMap = true })
+	W.short = true
+	local mapDetails = CreateFrame("Frame", nil, QuestMapFrame)
+	QuestInfo_Display(DETAILS, mapDetails, nil, nil)
+	QuestInfo_Display(REWARDS, mapDetails, nil, nil)
+	eq(rgb(QuestInfoObjective1), c(DONE_DARK), "the done objective keeps its dark-background colour on the rewards pass")
+	eq(rgb(QuestInfoRequiredMoneyText), "0.5,0.5,0.5", "money the player lacks: grey, not black")
+	QuestInfoQuestType:SetTextColor(1, 0, 0)   -- the game colours it anew while ours
+	HB.SetOption("windowLookMap", false)
+	eq(rgb(QuestInfoTitleHeader) .. ";" .. rgb(QuestInfoDescriptionText), "0,0,0;" .. c(DARK), "off: the base set back at once")
+	eq(rgb(QuestInfoObjective1) .. ";" .. rgb(QuestInfoObjective2), c(DONE) .. ";" .. c(DARK), "the objectives the game's from that display")
+	eq(rgb(QuestInfoRequiredMoneyText), "0,0,0", "the required money too")
+	eq(rgb(QuestInfoQuestType), "1,0,0", "one the game coloured since keeps its colour")
+	eq(QuestInfoRewardsFrame.spellHeaderPool.header.vertex, c(DARK), "the spell header too")
+	questLog()
+	noQuestInfo()
+end)
+
+test("quest text with the player's light-text contrast: light everywhere; the setting left alone", function()
+	questInfo()
+	W.lightText = true
+	on({ windowLookQuest = true })
+	local popup = CreateFrame("Frame", nil, QuestLogPopupDetailFrame)
+	QuestInfo_Display(DETAILS, popup, nil, nil)
+	eq(rgb(QuestInfoRequiredMoneyText), c(STONE_TEXT), "required money, enough of it")
+	W.short = true
+	QuestInfo_Display(DETAILS, popup, nil, nil)
+	eq(rgb(QuestInfoRequiredMoneyText), "0.5,0.5,0.5", "required money the player lacks")
+	HB.SetOption("windowLookQuest", false)
+	eq(rgb(QuestInfoDescriptionText), c(STONE_TEXT), "off: the game's light text for this setting")
+	eq(W.lightText, true, "the contrast setting untouched")
+	noQuestInfo()
+end)
+
+test("a protected map switched in combat: its quest text follows its look when combat ends, both ways, with the quest group on", function()
+	questInfo()
+	worldMap()
+	WorldMapFrame.IsProtected = function() return true end
+	on({ windowLookQuest = true, windowLookMap = true })
+	local mapDetails = CreateFrame("Frame", nil, QuestMapFrame)
+	local list = QuestMapFrame.QuestsFrame
+	QuestInfo_Display(DETAILS, mapDetails, nil, nil)
+	W.combat = true
+	HB.SetOption("windowLookMap", false)
+	eq(list.DetailsFrame.Bg.alpha, 0, "in combat: the map keeps our look")
+	eq(rgb(QuestInfoDescriptionText), c(STONE_TEXT), "and its quest text stays light")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(list.DetailsFrame.Bg.alpha, 1, "combat over: the parchment back")
+	eq(rgb(QuestInfoDescriptionText) .. ";" .. rgb(QuestInfoObjective1), c(DARK) .. ";" .. c(DONE), "with the game's text colours")
+	W.combat = true
+	HB.SetOption("windowLookMap", true)
+	eq(rgb(QuestInfoDescriptionText), c(DARK), "in combat: still the game's look and colours")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(list.DetailsFrame.Bg.alpha, 0, "combat over: the parchment gone")
+	eq(rgb(QuestInfoDescriptionText) .. ";" .. rgb(QuestInfoObjective1), c(STONE_TEXT) .. ";" .. c(DONE_DARK), "and the quest text light again")
+	questLog()
+	noQuestInfo()
 end)

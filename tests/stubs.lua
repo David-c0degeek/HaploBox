@@ -490,6 +490,10 @@ local frameMethods = {
 		if a ~= nil and type(a) ~= "number" then error("bad argument #4 to 'SetTextColor' (Usage: self:SetTextColor(color [, a]))") end
 		self.textColor = { r, g, b }
 	end,
+	GetTextColor = function(self)
+		local c = self.textColor or { 1, 1, 1 }
+		return c[1], c[2], c[3]
+	end,
 	GetText = function(self) return self.text end,
 	SetAlpha = function(self, a) self.alpha = a end,
 	SetAttribute = function(self, k, v)
@@ -1096,6 +1100,10 @@ function CreateFrame(kind, name, parent, template)
 		f.tagFont, f.tagColor = {}, {}
 		f.SetFontObject = function(self, tag, font) self.tagFont[tag] = font end
 		f.SetTextColor = function(self, tag, r, g, b) self.tagColor[tag] = { r, g, b } end
+		f.GetTextColor = function(self, tag)
+			local c = self.tagColor[tag] or { 1, 1, 1 }
+			return c[1], c[2], c[3]
+		end
 		f.GetContentHeight = function(self) return W.htmlHeight or 100 end
 	end
 	if template and template:find("Secure") then

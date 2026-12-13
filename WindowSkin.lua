@@ -33,15 +33,17 @@ local function alphaOf(region)
 	return HB.Readable(HB.Call(region.GetAlpha, region), "number")
 end
 
--- a control a spec names: a key path from the window, else a global frame name followed
--- by keys ("QuestDetailScrollFrame.ScrollBar")
-local function control(frame, path)
-	local found = find(frame, path)
-	if found then return found end
+-- a global frame name followed by keys ("QuestDetailScrollFrame.ScrollBar")
+function WS.Named(path)
 	local name, rest = path:match("^([^.]+)%.?(.*)$")
 	local global = HB.ReadField(_G, name, "table")
 	if global and rest ~= "" then return find(global, rest) end
 	return global
+end
+
+-- a control a spec names: a key path from the window, else a global name and keys
+local function control(frame, path)
+	return find(frame, path) or WS.Named(path)
 end
 
 -- the active members of a frame pool a spec names, read in one guarded walk: none when
@@ -108,6 +110,34 @@ local function unfade(faded)
 	end
 end
 
+local function near(a, b)
+	a = HB.Readable(a, "number")
+	return a ~= nil and math.abs(a - b) < 0.002
+end
+
+-- a text's colour, read and set through its own kind's API (a SimpleHTML's body is its "P")
+local function textColor(fs)
+	local called, r, g, b
+	if HB.Call(fs.GetObjectType, fs) == "SimpleHTML" then
+		called, r, g, b = HB.PCall(fs.GetTextColor, fs, "P")
+	else
+		called, r, g, b = HB.PCall(fs.GetTextColor, fs)
+	end
+	if called then return r, g, b end
+end
+local function setTextColor(fs, c)
+	if HB.Call(fs.GetObjectType, fs) == "SimpleHTML" then return pcall(fs.SetTextColor, fs, "P", c[1], c[2], c[3]) end
+	return pcall(fs.SetTextColor, fs, c[1], c[2], c[3])
+end
+
+-- puts back the colour of each text that still shows ours (one the game coloured anew keeps it)
+local function unlight(lit)
+	for fs, t in pairs(lit) do
+		local r, g, b = textColor(fs)
+		if near(r, t.ours[1]) and near(g, t.ours[2]) and near(b, t.ours[3]) then setTextColor(fs, t.was) end
+	end
+end
+
 local function restoreControl(c)
 	unfade(c.faded)
 	c.faded = {}
@@ -120,6 +150,8 @@ end
 local function restore(own)
 	unfade(own.faded)
 	own.faded = {}
+	unlight(own.lit)
+	own.lit = {}
 	for _, c in pairs(own.controls) do
 		if c.on then restoreControl(c) end
 	end
@@ -225,8 +257,9 @@ end
 
 -- the one unnamed texture in a layer of a control (a side tab's frame art), or with name the
 -- one of that name its global no longer reaches (a template texture a later one of the same
--- key and name shadows); nil when there is none or more than one, or the regions cannot be read
-local function unnamedIn(ctl, layer, name)
+-- key and name shadows), or with kind the one region of that kind ("FontString"); nil when
+-- there is none or more than one, or the regions cannot be read
+local function unnamedIn(ctl, layer, name, kind)
 	local regions = { HB.PCall(HB.ReadField(ctl, "GetRegions", "function"), ctl) }
 	if not table.remove(regions, 1) then return nil end
 	local named = {}
@@ -251,7 +284,7 @@ local function unnamedIn(ctl, layer, name)
 	local ok = pcall(function()
 		for _, r in ipairs(regions) do
 			if not HB.Readable(r, "table") then error("unreadable") end
-			if not named[r] and says(r, "GetObjectType") == "Texture" and says(r, "GetName") == name
+			if not named[r] and says(r, "GetObjectType") == (kind or "Texture") and says(r, "GetName") == name
 				and says(r, "GetDrawLayer") == layer then
 				if found then error("more than one") end
 				found = r
@@ -476,6 +509,23 @@ local ART_FIELDS = {
 local function paint(frame, own)
 	local spec = own.spec
 	if type(spec.art) ~= "table" then return false end
+	-- the texts it lights, every one required and readable
+	local texts = {}
+	for _, kind in ipairs({ "title", "text" }) do
+		for _, entry in ipairs((spec.texts or {})[kind] or {}) do
+			local fs
+			if type(entry) == "table" then
+				local host = control(frame, entry[1])
+				fs = host and unnamedIn(host, entry[2], nil, "FontString")
+			else
+				fs = control(frame, entry)
+			end
+			if not fs then return false end
+			local r, g, b = textColor(fs)
+			if not (HB.Readable(r, "number") and HB.Readable(g, "number") and HB.Readable(b, "number")) then return false end
+			texts[#texts + 1] = { fs = fs, kind = kind, was = { r, g, b } }
+		end
+	end
 	local art = {}
 	for _, field in ipairs(ART_FIELDS) do
 		for _, entry in ipairs(spec[field[1]] or {}) do
@@ -530,6 +580,19 @@ local function paint(frame, own)
 		restore(own)
 		return false
 	end
+	-- the texts that sat on the game's parchment, in the light colours of the game's dark
+	-- material
+	if #texts > 0 then
+		local text, title = GetMaterialTextColors("Stone")
+		for _, t in ipairs(texts) do
+			local c = t.kind == "title" and title or text
+			if not setTextColor(t.fs, c) then
+				restore(own)
+				return false
+			end
+			own.lit[t.fs] = { was = t.was, ours = c }
+		end
+	end
 	own.on = true
 	-- the title: optional, left in the game's font when anything refuses
 	local title = spec.title and control(frame, spec.title)
@@ -561,6 +624,12 @@ end
 -- { { path, layer } } the one unnamed texture in that layer of the frame at path, faded when
 -- there is exactly one; spec.shadowed: { { path, layer, name } } the same for the one texture
 -- of that name its global no longer reaches ("" is the window itself)
+-- spec.texts: { title = { entries }, text = { entries } } font strings (a SimpleHTML: its
+-- body) that sat on the game's parchment, in the game's light "Stone" title and text colours,
+-- every one required; their own colours put back with the window; an entry is a path, or
+-- { path, layer } for the one unnamed font string in that layer of the frame at path
+-- spec.changed: called once the window's look has changed, an Apply or Remove held for the
+-- end of combat included
 -- spec.bare: our decoration without fill or edge (the window fills a frame that has ours)
 -- spec.title: the title font string (a key path, else a global name), in our font when
 -- there and readable
@@ -583,14 +652,16 @@ function WS.Apply(frame, spec)
 	if type(frame) ~= "table" then return false end
 	local own = skins[frame]
 	if not own then
-		own = { faded = {}, controls = {} }
+		own = { faded = {}, controls = {}, lit = {} }
 		skins[frame] = own
 	end
 	own.spec = spec
 	if not mayPaint(frame, own, function() WS.Apply(frame, spec) end) then return false end
 	HB.CancelAfterCombat(frame)   -- an older queued Apply or Remove of this window is stale now
 	if own.on then restore(own) end
-	return paint(frame, own)
+	local painted = paint(frame, own)
+	if spec.changed then spec.changed() end
+	return painted
 end
 
 -- Puts a skinned window back in the game's look (its art and title font back, our
@@ -605,4 +676,11 @@ function WS.Remove(frame)
 	end
 	HB.CancelAfterCombat(frame)
 	if own.on then restore(own) end
+	if own.spec.changed then own.spec.changed() end
+end
+
+-- the window is in our look now
+function WS.Skinned(frame)
+	local own = type(frame) == "table" and skins[frame]
+	return own ~= nil and own ~= false and own.on == true
 end

@@ -1,15 +1,21 @@
 -- Game windows in the HaploBox look (WindowSkin.lua), in groups, each with its own
 -- switch that applies at once. A window of a load-on-demand addon is skinned when its addon
 -- has loaded, never loaded by us; one that loads in combat is skinned when combat ends.
--- The quest group keeps the parchment the game prints quest text on; the quest log beside
--- the world map is part of the map window, skinned with the map in the map group.
+-- The parchments text sits on go too, and the text on them takes the game's light colours;
+-- the quest log beside the world map is part of the map window, skinned with the map in the
+-- map group.
 local HB = HaploBox
 
 -- the game's art per window template (WindowSkin specs), with the window's buttons, close
 -- button and scroll bars
 local PANEL_ART = { "NineSlice", "Bg", "TopTileStreaks" }
-local KEEP_BG = { "NineSlice", "TopTileStreaks" }   -- the window's Bg is a parchment its text sits on
 local INSET = { "Inset.NineSlice", "Inset.Bg" }
+-- the inset's art and more art faded when it is there
+local function insetAnd(more)
+	local t = { unpack(INSET) }
+	for _, path in ipairs(more) do t[#t + 1] = path end
+	return t
+end
 local TITLE = "TitleContainer.TitleText"
 -- BasicFrameTemplate's pieces, and TranslucentFrameTemplate's
 local BASIC_ART = { "Bg", "TitleBg", "TopTileStreaks", "TopLeftCorner", "TopRightCorner", "TopBorder", "BotLeftCorner",
@@ -37,23 +43,41 @@ local function dialog(close, more)
 		title = "Header.Text", close = close }, more)
 end
 -- blizzard: window-look
--- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate)
+-- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate), and
+-- the seal's material behind a campaign quest; QuestInfo's text is lit by questText below
 local QUEST_POPUP = panel({ buttons = { "AbandonButton", "TrackButton", "ShareButton" },
-	scrollbars = { "ScrollFrame.ScrollBar" } }, KEEP_BG)
+	scrollbars = { "ScrollFrame.ScrollBar" }, extra = insetAnd({ "SealMaterialBG" }) })
 local LEGACY = plain()
 
 -- blizzard: window-look
 local TRADE = {
+	-- the letter's stationery goes; what is written on it in the game's light text colour
 	MailFrame = panel({ buttons = { "OpenAllMail", "SendMailCancelButton", "SendMailMailButton" }, tabs = { "Tabs" },
-		scrollbars = { "SendMailScrollFrame.ScrollBar" } }),
+		scrollbars = { "SendMailScrollFrame.ScrollBar" },
+		globalart = { "SendStationeryBackgroundLeft", "SendStationeryBackgroundRight" },
+		texts = { text = { "SendMailBodyEditBox" } } }),
 	OpenMailFrame = panel({ buttons = { "OpenMailReportSpamButton", "OpenMailCancelButton", "OpenMailDeleteButton",
-		"OpenMailReplyButton" }, scrollbars = { "ScrollFrame.ScrollBar" } }),
+		"OpenMailReplyButton" }, scrollbars = { "ScrollFrame.ScrollBar" },
+		globalart = { "OpenStationeryBackgroundLeft", "OpenStationeryBackgroundRight" },
+		-- an auction invoice's sale count and the plus and minus before its deposit and cut
+		texts = { text = { "OpenMailSalePriceMoneyFrame.Count", { "OpenMailDepositMoneyFrame", "BACKGROUND" },
+			{ "OpenMailHouseCutMoneyFrame", "BACKGROUND" }, "OpenMailBodyText", "OpenMailInvoiceItemLabel", "OpenMailInvoicePurchaser",
+			"OpenMailInvoiceSalePrice", "OpenMailInvoiceDeposit", "OpenMailInvoiceHouseCut", "OpenMailInvoiceAmountReceived",
+			"OpenMailInvoiceNotYetSent", "OpenMailInvoiceMoneyDelay", "ConsortiumMailFrame.OpeningText",
+			"ConsortiumMailFrame.CrafterText", "ConsortiumMailFrame.CommissionReceived", "ConsortiumMailFrame.CrafterNote",
+			"ConsortiumMailFrame.ConsortiumNote", "ConsortiumMailFrame.CommissionPaidDisplay.CommissionPaidText" } } }),
 	MerchantFrame = panel({ tabs = { "Tabs" } }),
 	TradeFrame = panel({ buttons = { "TradeFrameTradeButton", "TradeFrameCancelButton" } }),
+	-- the charter's and the registrar's parchment (their Bg) goes; their text in light colours
 	PetitionFrame = panel({ buttons = { "PetitionFrameCancelButton", "PetitionFrameSignButton",
-		"PetitionFrameRequestButton", "PetitionFrameRenameButton" }, scrollbars = { "ScrollBar" } }, KEEP_BG),
+		"PetitionFrameRequestButton", "PetitionFrameRenameButton" }, scrollbars = { "ScrollBar" },
+		texts = { title = { "PetitionFrameCharterTitle", "PetitionFrameMasterTitle", "PetitionFrameMemberTitle" },
+			text = { "PetitionFrameCharterName", "PetitionFrameMasterName", "PetitionFrameMemberName1", "PetitionFrameMemberName2",
+				"PetitionFrameMemberName3", "PetitionFrameMemberName4", "PetitionFrameMemberName5", "PetitionFrameMemberName6",
+				"PetitionFrameMemberName7", "PetitionFrameMemberName8", "PetitionFrameMemberName9", "PetitionFrameInstructions" } } }),
 	GuildRegistrarFrame = panel({ buttons = { "GuildRegistrarFrameGoodbyeButton", "GuildRegistrarFrameCancelButton",
-		"GuildRegistrarFramePurchaseButton" }, scrollbars = { "ScrollBar" } }, KEEP_BG),
+		"GuildRegistrarFramePurchaseButton" }, scrollbars = { "ScrollBar" },
+		texts = { title = { "AvailableServicesText" }, text = { "GuildRegistrarText", "GuildRegistrarPurchaseText" } } }),
 	TabardFrame = panel({ buttons = { "TabardFrameAcceptButton", "TabardFrameCancelButton" } }),
 	-- no inset: the bank panel's own edge, and the tiled backdrop under it
 	BankFrame = plain({ extra = { "Background", "BankPanel.NineSlice" },
@@ -231,21 +255,25 @@ local CHARACTER = {
 	CharacterFrame = { art = { "NineSlice" }, unnamed = { { "LeftPaneHost", "BACKGROUND" }, { "RightPaneHost", "BACKGROUND" } },
 		title = TITLE, close = "CloseButton", sidetabs = { "ModeTabs.CharacterTab", "ModeTabs.ReputationTab",
 			"ModeTabs.SkillsTab", "ModeTabs.PvPTab", "ModeTabs.CurrencyTab", "ModeTabs.StatisticsTab" } },
-	-- the achievement window: its wood edge (a backdrop), rock and metal; the header banner above
-	-- it, the category parchment, the gold-edged content panels and the rows keep the game's look
+	-- the achievement window: its wood edge (a backdrop), rock and metal, and the category
+	-- parchment; the header banner above it, the gold-edged content panels and the rows keep
+	-- the game's look
 	AchievementFrame = { art = { "Background" },
 		globalart = { "AchievementFrameMetalBorderLeft", "AchievementFrameMetalBorderRight", "AchievementFrameMetalBorderBottom",
 			"AchievementFrameMetalBorderTop", "AchievementFrameMetalBorderTopLeft", "AchievementFrameMetalBorderTopRight",
 			"AchievementFrameMetalBorderBottomLeft", "AchievementFrameMetalBorderBottomRight", "AchievementFrameWoodBorderTopLeft",
-			"AchievementFrameWoodBorderTopRight", "AchievementFrameWoodBorderBottomLeft", "AchievementFrameWoodBorderBottomRight" },
+			"AchievementFrameWoodBorderTopRight", "AchievementFrameWoodBorderBottomLeft", "AchievementFrameWoodBorderBottomRight",
+			"AchievementFrameCategoriesBG" },
 		extra = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
 			"TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "HeaderDetails.TopTileStreaks" },
 		close = "AchievementFrameCloseButton", tabs = { "Tab1", "Tab2", "Tab3" }, buttons = { "HeaderDetails.Back" },
 		dropdowns = { "HeaderDetails.Filters.FilterDropdown" }, searchboxes = { "HeaderDetails.Filters.SearchBox" },
 		scrollbars = { "Categories.ScrollBar", "AchievementFrameAchievements.ScrollBar", "AchievementFrameStats.ScrollBar" } },
-	-- gem sockets: its Apply button and scroll bar; the parchment and sockets stay
+	-- gem sockets: its Apply button and scroll bar, and the parchment edge round the item's
+	-- text; the sockets stay
 	ItemSocketingFrame = panel({ buttons = { "SocketingContainer.ApplySocketsButton" },
-		scrollbars = { "ItemSocketingScrollFrame.ScrollBar" } }),
+		scrollbars = { "ItemSocketingScrollFrame.ScrollBar" },
+		extra = insetAnd({ "ParchmentFrame-Top", "ParchmentFrame-Bottom", "ParchmentFrame-Left", "ParchmentFrame-Right" }) }),
 	-- item upgrades: its button and level drop-down; the upgrade panels and their effects stay
 	ItemUpgradeFrame = panel({ buttons = { "UpgradeButton" }, dropdowns = { "ItemInfo.Dropdown" } }),
 }
@@ -276,13 +304,15 @@ local COLLECTIONS = {
 }
 -- blizzard: window-look
 -- the world map with its quest log, one window: applied to the map itself, so ours sits under
--- its canvas (its border frame is HIGH strata and would cover the map); the map canvas, the
--- portrait, the quest detail parchment and the legend and campaign pages stay
+-- its canvas (its border frame is HIGH strata and would cover the map); the quest detail
+-- parchment goes (QuestInfo's text lit by questText below); the map canvas, the portrait and
+-- the legend and campaign pages stay
 local MAP = {
 	WorldMapFrame = { art = { "BorderFrame.NineSlice", "BorderFrame.Bg", "BorderFrame.TopTileStreaks" },
 		extra = { "BorderFrame.InsetBorderTop", "QuestLog.QuestsFrame.ScrollFrame.Background", "QuestLog.QuestsFrame.ScrollFrame.BorderFrame.Border",
 			"QuestLog.QuestsFrame.ScrollFrame.BorderFrame.TopDetail", "QuestLog.QuestsFrame.DetailsFrame.BorderFrame.Border",
-			"QuestLog.QuestsFrame.DetailsFrame.BorderFrame.TopDetail" },
+			"QuestLog.QuestsFrame.DetailsFrame.BorderFrame.TopDetail", "QuestLog.QuestsFrame.DetailsFrame.Bg",
+			"QuestLog.QuestsFrame.DetailsFrame.SealMaterialBG" },
 		title = "BorderFrame.TitleContainer.TitleText", close = "BorderFrame.CloseButton",
 		maxmin = "BorderFrame.MaximizeMinimizeFrame",
 		sidetabs = { "QuestLog.QuestsTab", "QuestLog.EventsTab", "QuestLog.MapLegendTab" },
@@ -421,11 +451,11 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest popup and Legacy window",
-				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch; the quest and gossip dialogs are HaploBox's own NPC dialog (Own windows)." },
+				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch; the quest and gossip dialogs are HaploBox's own NPC dialog (Own windows). The quest parchment goes, its text in the game's light colours." },
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
-				help = "The world map's frame with the quest log beside it, as one window. The map itself and the parchment a quest's text is printed on keep the game's look." },
+				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
-				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter, book, flight master and guild bank windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and books are printed on stays." },
+				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter, guild registrar, flight master and guild bank windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and charters are printed on goes, their text in the game's light colours." },
 			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
 				help = "The friends list, the guild and communities window, the guild log, guild control, the group finder, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
@@ -471,6 +501,10 @@ local function watchParking(groupName, frameName, frame, def)
 	end)
 end
 
+-- the log windows QuestInfo renders in (quest text below), lit with their look
+local QUEST_WINDOWS = { QuestLogPopupDetailFrame = true, WorldMapFrame = true }
+local questText
+
 -- blizzard: window-look
 skin = function(groupName, frameName, def)
 	local frame = _G[frameName]
@@ -487,7 +521,7 @@ skin = function(groupName, frameName, def)
 	if not spec then
 		spec = setmetatable({ allowed = function()
 			return allowed(groupName) and not (def.skip and def.skip()) and not (def.parked and def.parked(frame) ~= false)
-		end }, { __index = def.spec })
+		end, changed = QUEST_WINDOWS[frameName] and function() questText() end or nil }, { __index = def.spec })
 		specs[frameName] = spec
 	end
 	HB.WindowSkin.Apply(frame, spec)
@@ -539,7 +573,135 @@ local function addonLoaded(addon)
 	end
 end
 
+-- Quest text: QuestInfo's font strings are shared by the quest log popup, the map's quest
+-- details and the game's NPC quest window. QuestInfo_Display colours its base set anew only
+-- when the material or the light-text setting changes, and the per-line texts (objectives,
+-- quest type, required money, spell headers) on every display. While they render in a skinned
+-- log window they take the game's light "Stone" colours; when an unskinned window renders them
+-- the base set gets the colours QuestInfo_Display would give, and when the window showing them
+-- loses our look the per-line texts get back the game's colours of that display too.
+-- blizzard: window-look
+local QUEST_TITLES = { "QuestInfoTitleHeader", "QuestInfoDescriptionHeader", "QuestInfoObjectivesHeader",
+	"QuestInfoRewardsFrame.Header" }
+-- blizzard: window-look
+local QUEST_TEXTS = { "QuestInfoDescriptionText", "QuestInfoObjectivesText", "QuestInfoGroupSize", "QuestInfoRewardText",
+	"QuestInfoTimerText", "QuestInfoSpellObjectiveLearnLabel", "QuestInfoRewardsFrame.ItemChooseText",
+	"QuestInfoRewardsFrame.ItemReceiveText", "QuestInfoRewardsFrame.PlayerTitleText",
+	"QuestInfoRewardsFrame.QuestSessionBonusReward", "QuestInfoRewardsFrame.XPFrame.ReceiveText" }
+-- window: where QuestInfo last rendered; material: its material then; lit: ours shown;
+-- was: the game's colour of each per-line text we painted, from its latest display
+local quest = { was = {} }
+
+local function colourOf(fs)
+	local called, r, g, b = HB.PCall(fs.GetTextColor, fs)
+	r, g, b = HB.Readable(r, "number"), HB.Readable(g, "number"), HB.Readable(b, "number")
+	if called and r and g and b then return { r, g, b } end
+end
+
+local function same(c, d)
+	return c ~= nil and math.abs(c[1] - d[1]) < 0.002 and math.abs(c[2] - d[2]) < 0.002 and math.abs(c[3] - d[3]) < 0.002
+end
+
+local function colour(paths, c)
+	for _, path in ipairs(paths) do
+		local fs = HB.WindowSkin.Named(path)
+		if fs then pcall(fs.SetTextColor, fs, c[1], c[2], c[3]) end
+	end
+end
+
+-- a per-line text in the colour pick gives for the game's colour, which is kept to put back;
+-- a text still in ours (a pass of the same display that left it alone) keeps the game's
+-- colour from before
+local function paintLine(fs, pick)
+	local now = colourOf(fs)
+	if not now then return end
+	local t = quest.was[fs]
+	local was = (t and same(now, t.ours)) and t.was or now
+	local c = pick(was)
+	quest.was[fs] = { was = was, ours = c }
+	pcall(fs.SetTextColor, fs, c[1], c[2], c[3])
+end
+
+-- the log window of ours a QuestInfo parent sits in
+local function questWindow(parent)
+	local f = parent
+	while type(f) == "table" do
+		if QUEST_WINDOWS[HB.Call(f.GetName, f)] then return f end
+		f = HB.Call(f.GetParent, f)
+	end
+end
+
+local function spellHeaders(fn)
+	local pool = HB.WindowSkin.Named("QuestInfoRewardsFrame.spellHeaderPool")
+	local active = pool and HB.ReadField(pool, "EnumerateActive", "function")
+	if active then pcall(function() for header in active(pool) do fn(header, pool) end end) end
+end
+
+-- blizzard: window-look
+local function lightQuestText()
+	local text, title = GetMaterialTextColors("Stone")
+	colour(QUEST_TITLES, title)
+	colour(QUEST_TEXTS, text)
+	local done = { QUEST_OBJECTIVE_COMPLETED_FONT_COLOR:GetRGB() }
+	local doneDark = { QUEST_OBJECTIVE_COMPLETED_FONT_COLOR_DARK_BACKGROUND:GetRGB() }
+	local function asText() return text end
+	local i, objective = 1, HB.WindowSkin.Named("QuestInfoObjective1")
+	while objective do
+		paintLine(objective, function(was) return (same(was, done) or same(was, doneDark)) and doneDark or text end)
+		i = i + 1
+		objective = HB.WindowSkin.Named("QuestInfoObjective" .. i)
+	end
+	local questType = HB.WindowSkin.Named("QuestInfoQuestType")
+	if questType then paintLine(questType, asText) end
+	-- black when the player lacks the money, near-black otherwise (QuestInfo_ShowRequiredMoney)
+	local money = HB.WindowSkin.Named("QuestInfoRequiredMoneyText")
+	if money then paintLine(money, function(was) return was[1] < 0.1 and { GRAY_FONT_COLOR:GetRGB() } or text end) end
+	spellHeaders(function(header) header:SetVertexColor(text[1], text[2], text[3]) end)
+	quest.lit = true
+end
+
+-- the base set in the colours QuestInfo_Display gives it for this material
+-- blizzard: window-look
+local function nativeQuestText(material)
+	local text, title = GetMaterialTextColors(material)
+	if QuestTextContrast.UseLightText() then text, title = GetMaterialTextColors("Stone") end
+	colour(QUEST_TITLES, title)
+	colour(QUEST_TEXTS, text)
+	quest.lit = false
+end
+
+-- blizzard: window-look
+local function questDisplayed(_, parent, _, material)
+	quest.window, quest.material = questWindow(parent), material
+	if quest.window and HB.WindowSkin.Skinned(quest.window) then
+		lightQuestText()
+	elseif quest.lit then
+		nativeQuestText(material)   -- the game painted the per-line texts of this display itself
+		quest.was = {}
+	end
+end
+
+-- a switch or a repaint: the window showing quest text lost our look, or got it back
+questText = function()
+	if quest.window and HB.WindowSkin.Skinned(quest.window) then
+		if not quest.lit then lightQuestText() end
+	elseif quest.lit then
+		nativeQuestText(quest.material)
+		for fs, t in pairs(quest.was) do
+			if same(colourOf(fs), t.ours) then pcall(fs.SetTextColor, fs, t.was[1], t.was[2], t.was[3]) end
+		end
+		quest.was = {}
+		spellHeaders(function(header, pool)
+			if pool.textR and pool.textG and pool.textB then header:SetVertexColor(pool.textR, pool.textG, pool.textB) end
+		end)
+	end
+end
+
 function M:OnEnable()
+	if not quest.hooked and type(QuestInfo_Display) == "function" then
+		hooksecurefunc("QuestInfo_Display", questDisplayed)   -- blizzard: window-look
+		quest.hooked = true
+	end
 	skinAll()
 	self:RegisterEvent("ADDON_LOADED", addonLoaded)
 	self:RegisterCallback("StyleChanged", skinAll)

@@ -200,8 +200,10 @@
   "PowerBarColor",
   "PutKeyInKeyRing",
   "QuestFrame",
+  "QuestInfo_Display",
   "QuestMapFrame_OpenToQuestDetails",
   "QuestObjectiveTracker",
+  "QuestTextContrast",
   "QuickKeybindButtonTemplateMixin",
   "QuickKeybindFrame",
   "RAID_CLASS_COLORS",
@@ -368,6 +370,12 @@
     "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
    ],
    "hash": "eab03132b1cf"
+  },
+  "AchievementFrameCategoriesBG": {
+   "files": [
+    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
+   ],
+   "hash": "5648a4235e1c"
   },
   "AchievementFrameCloseButton": {
    "files": [
@@ -638,6 +646,12 @@
     "API documentation"
    ],
    "hash": "1844dd8307a4"
+  },
+  "AvailableServicesText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
+   ],
+   "hash": "afef4edce9eb"
   },
   "BACKDROP_ACHIEVEMENTS_0_64": {
    "files": [
@@ -3443,6 +3457,12 @@
    ],
    "hash": "1bd7915298db"
   },
+  "ConsortiumMailFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "cee594244fc9"
+  },
   "ContainerFrame1": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml"
@@ -4722,6 +4742,18 @@
    ],
    "hash": "07e6fd16c319"
   },
+  "GuildRegistrarPurchaseText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
+   ],
+   "hash": "24fced1450b8"
+  },
+  "GuildRegistrarText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
+   ],
+   "hash": "6b97b006c257"
+  },
   "HandleModifiedItemClick": {
    "files": [
     "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
@@ -5618,6 +5650,12 @@
    ],
    "hash": "cf48a6e1f958"
   },
+  "OpenMailBodyText": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "84d16e46702e"
+  },
   "OpenMailCancelButton": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
@@ -5630,11 +5668,71 @@
    ],
    "hash": "d49911f06ce1"
   },
+  "OpenMailDepositMoneyFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "b73b523f5817"
+  },
   "OpenMailFrame": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
    "hash": "5488d1462933"
+  },
+  "OpenMailHouseCutMoneyFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "499efcbb014f"
+  },
+  "OpenMailInvoiceAmountReceived": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "cfbb1b8ac203"
+  },
+  "OpenMailInvoiceDeposit": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "c6fa06dba930"
+  },
+  "OpenMailInvoiceHouseCut": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "8146dc00cfc2"
+  },
+  "OpenMailInvoiceItemLabel": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "91a1f5cd9324"
+  },
+  "OpenMailInvoiceMoneyDelay": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "e80d9c3e2fe9"
+  },
+  "OpenMailInvoiceNotYetSent": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "52b2a1690cd0"
+  },
+  "OpenMailInvoicePurchaser": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "016a4d66295f"
+  },
+  "OpenMailInvoiceSalePrice": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "f63764984814"
   },
   "OpenMailReplyButton": {
    "files": [
@@ -5647,6 +5745,24 @@
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
    "hash": "1e064dee9399"
+  },
+  "OpenMailSalePriceMoneyFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "8da082ec2475"
+  },
+  "OpenStationeryBackgroundLeft": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "20b3bcf39230"
+  },
+  "OpenStationeryBackgroundRight": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "bd123fca3219"
   },
   "OverrideActionBar": {
    "files": [
@@ -5882,6 +5998,96 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
    ],
    "hash": "5097ec528f0e"
+  },
+  "PetitionFrameCharterName": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "18bd6f859a23"
+  },
+  "PetitionFrameCharterTitle": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "fae18daed825"
+  },
+  "PetitionFrameInstructions": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "b07c9e49bc14"
+  },
+  "PetitionFrameMasterName": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "090319e2dc53"
+  },
+  "PetitionFrameMasterTitle": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "c241001fb984"
+  },
+  "PetitionFrameMemberName1": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "0b6f944f5a6d"
+  },
+  "PetitionFrameMemberName2": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "fb7d64153fd9"
+  },
+  "PetitionFrameMemberName3": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "403de76e9259"
+  },
+  "PetitionFrameMemberName4": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "3ba36d9b4eca"
+  },
+  "PetitionFrameMemberName5": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "c5b342c3df10"
+  },
+  "PetitionFrameMemberName6": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "79dd1b6c289b"
+  },
+  "PetitionFrameMemberName7": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "b0690dc9a88f"
+  },
+  "PetitionFrameMemberName8": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "63483acbbd31"
+  },
+  "PetitionFrameMemberName9": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "8ceb307b47ff"
+  },
+  "PetitionFrameMemberTitle": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
+   ],
+   "hash": "f7fffb2533d5"
   },
   "PetitionFrameRenameButton": {
    "files": [
@@ -6173,6 +6379,97 @@
    ],
    "hash": "bf24e9740c43"
   },
+  "QuestInfoDescriptionHeader": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "828b1fbf3637"
+  },
+  "QuestInfoDescriptionText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "dced13ba4866"
+  },
+  "QuestInfoGroupSize": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "faecbdd64c37"
+  },
+  "QuestInfoObjective1": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "a37e1517df80"
+  },
+  "QuestInfoObjectivesHeader": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "25f0c78d0c46"
+  },
+  "QuestInfoObjectivesText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "7c4153ad667b"
+  },
+  "QuestInfoQuestType": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "4ea92a305401"
+  },
+  "QuestInfoRequiredMoneyText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml",
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "8c5a9476d5bb"
+  },
+  "QuestInfoRewardText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "66041c9fad37"
+  },
+  "QuestInfoRewardsFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "1565be19cafb"
+  },
+  "QuestInfoSpellObjectiveLearnLabel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "871e337fd095"
+  },
+  "QuestInfoTimerText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "32ccf70a8863"
+  },
+  "QuestInfoTitleHeader": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml"
+   ],
+   "hash": "bc4872bb5722"
+  },
+  "QuestInfo_Display": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.lua"
+   ],
+   "hash": "9fb3a69d2ba9"
+  },
+  "QuestInfo_ShowRequiredMoney": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.lua"
+   ],
+   "hash": "d9ceeba232f6"
+  },
   "QuestLogBorderFrameTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
@@ -6214,6 +6511,12 @@
     "Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_QuestObjectiveTracker.xml"
    ],
    "hash": "61a081f39425"
+  },
+  "QuestTextContrast": {
+   "files": [
+    "Interface/AddOns/Blizzard_AccessibilityTemplates/QuestTextContrast.lua"
+   ],
+   "hash": "4592ee951e3b"
   },
   "QuickJoinToastButton": {
    "files": [
@@ -6521,6 +6824,12 @@
    ],
    "hash": "7afd7437b938"
   },
+  "SendMailBodyEditBox": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "297740e875f0"
+  },
   "SendMailCancelButton": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
@@ -6538,6 +6847,18 @@
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
    "hash": "2786bc7f6baa"
+  },
+  "SendStationeryBackgroundLeft": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "fe3d8de96cdc"
+  },
+  "SendStationeryBackgroundRight": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "f1877650d2bf"
   },
   "SetCurrentTitle": {
    "files": [
@@ -9397,6 +9718,12 @@
     "API documentation"
    ],
    "hash": "e457b9dfe158"
+  },
+  "method GetTextColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "301b780c2655"
   },
   "method GetTop": {
    "files": [
