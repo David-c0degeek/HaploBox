@@ -19,6 +19,7 @@ OwnClock.lua
 OwnAddons.lua
 OwnCharacter.lua
 OwnInspect.lua
+OwnCollections.lua
 SocketProbe.lua
 OwnSpellbook.lua
 Widgets.lua

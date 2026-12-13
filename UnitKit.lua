@@ -245,13 +245,13 @@ local function refuse(holder)
 	return false
 end
 
--- player: the scene path; another unit: the model path. False, and nothing shown, when
--- the unit is gone or the game refuses it.
+-- player: the scene path; another unit, or a creature display (a mount), the model path.
+-- False, and nothing shown, when the unit is gone or the game refuses it.
 local function show(holder)
 	stopTurning(holder)
-	local u = holder.unit
-	if not (u and UnitExists(u)) then return refuse(holder) end
-	local scene = UnitIsUnit(u, "player") and sceneFor(holder)
+	local u, creature = holder.unit, holder.creature
+	if not (creature or (u and UnitExists(u))) then return refuse(holder) end
+	local scene = not creature and UnitIsUnit(u, "player") and sceneFor(holder)
 	if scene then
 		if not pcall(ModelSceneUtil.SetUpCharacterSheetScene, scene) then scene:Hide() return refuse(holder) end
 		if holder.model then holder.model:Hide() end
@@ -260,7 +260,12 @@ local function show(holder)
 	else
 		local m = modelFor(holder)
 		local ok, took = false, false
-		if m then ok, took = pcall(m.SetUnit, m, u) end
+		if m and creature then
+			ok = pcall(m.SetDisplayInfo, m, creature)
+			took = ok
+		elseif m then
+			ok, took = pcall(m.SetUnit, m, u)
+		end
 		if not (ok and took) then return refuse(holder) end
 		if holder.scene then holder.scene:Hide() end
 		holder.facing, holder.zoom = 0, 0
@@ -311,7 +316,8 @@ function K.Model(parent, opts)
 	holder:SetScript("OnEvent", function(self, _, u)
 		if self.unit and u and self:IsShown() and UnitIsUnit(u, self.unit) then show(self) end
 	end)
-	function holder:SetUnit(u) self.unit = u return show(self) end
+	function holder:SetUnit(u) self.unit, self.creature = u, nil return show(self) end
+	function holder:SetCreature(displayID) self.unit, self.creature = nil, displayID return show(self) end
 	function holder:Reset() return show(self) end
 	return holder
 end

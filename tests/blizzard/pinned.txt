@@ -3477,6 +3477,9 @@ CLASS_ICON_TCOORDS = {
 	["EVOKER"] 		= {0, 0.25, 0.75, 1},
 	["TRAVELER"]	= {0, 0.25, 0, 0.25},
 }
+=== COLLECTIONS_FANFARE_ICON ===
+-- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua
+COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 === C_ActionBar.EnableActionRangeCheck ===
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"},2={Documentation={1="True if changes in range for the action should dispatch ActionRangeCheckUpdate. False if the action no longer needs the event."},Name="enable",Nilable=false,Type="bool"}},Documentation={1="Used in conjunction with ActionRangeCheckUpdate to inform the UI when an action goes in or out of range with its current target."},Name="EnableActionRangeCheck",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ActionBar.GetActionCooldownDuration ===
@@ -3759,10 +3762,36 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="point",Nilable=false,Type="UiMapPoint"}},Name="SetUserWaypoint",Returns={1={Name="wasSet",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Minimap.GetViewRadius ===
 {Name="GetViewRadius",Returns={1={Name="yards",Nilable=false,Type="number"}},Type="Function"}
+=== C_MountJournal.ClearFanfare ===
+{Arguments={1={Name="mountID",Nilable=false,Type="number"}},Name="ClearFanfare",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.ClearRecentFanfares ===
+{Name="ClearRecentFanfares",Type="Function"}
+=== C_MountJournal.Dismiss ===
+{Name="Dismiss",Type="Function"}
+=== C_MountJournal.GetDisplayedMountInfo ===
+{Arguments={1={Name="displayIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetDisplayedMountInfo",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="shouldHideOnChar",Nilable=false,Type="bool"},11={Name="isCollected",Nilable=false,Type="bool"},12={Name="mountID",Nilable=false,Type="number"},13={Name="isSteadyFlight",Nilable=false,Type="bool"},2={Name="spellID",Nilable=false,Type="number"},3={Name="icon",Nilable=false,Type="fileID"},4={Name="isActive",Nilable=false,Type="bool"},5={Name="isUsable",Nilable=false,Type="bool"},6={Name="sourceType",Nilable=false,Type="number"},7={Name="isFavorite",Nilable=false,Type="bool"},8={Name="isFactionSpecific",Nilable=false,Type="bool"},9={Name="faction",Nilable=true,Type="PvPFaction"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.GetMountAllCreatureDisplayInfoByID ===
+{Arguments={1={Name="mountID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMountAllCreatureDisplayInfoByID",Returns={1={InnerType="MountCreatureDisplayInfo",Name="allDisplayInfo",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.GetMountIDs ===
+{Name="GetMountIDs",Returns={1={InnerType="number",Name="mountIDs",Nilable=false,Type="table"}},Type="Function"}
 === C_MountJournal.GetMountInfoByID ===
 {Arguments={1={Name="mountID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMountInfoByID",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="shouldHideOnChar",Nilable=false,Type="bool"},11={Name="isCollected",Nilable=false,Type="bool"},12={Name="mountID",Nilable=false,Type="number"},13={Name="isSteadyFlight",Nilable=false,Type="bool"},2={Name="spellID",Nilable=false,Type="number"},3={Name="icon",Nilable=false,Type="fileID"},4={Name="isActive",Nilable=false,Type="bool"},5={Name="isUsable",Nilable=false,Type="bool"},6={Name="sourceType",Nilable=false,Type="number"},7={Name="isFavorite",Nilable=false,Type="bool"},8={Name="isFactionSpecific",Nilable=false,Type="bool"},9={Name="faction",Nilable=true,Type="PvPFaction"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.GetMountInfoExtraByID ===
+{Arguments={1={Name="mountID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMountInfoExtraByID",Returns={1={Name="creatureDisplayInfoID",Nilable=true,Type="number"},2={Name="description",Nilable=false,Type="cstring"},3={Name="source",Nilable=false,Type="cstring"},4={Name="isSelfMount",Nilable=false,Type="bool"},5={Name="mountTypeID",Nilable=false,Type="number"},6={Name="uiModelSceneID",Nilable=false,Type="number"},7={Name="animID",Nilable=false,Type="number"},8={Name="spellVisualKitID",Nilable=false,Type="number"},9={Name="disablePlayerMountPreview",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.GetMountLink ===
+{Arguments={1={Name="spellID",Nilable=false,Type="number"}},Name="GetMountLink",Returns={1={Name="mountCreatureDisplayInfoLink",Nilable=true,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.GetMountUsabilityByID ===
+{Arguments={1={Name="mountID",Nilable=false,Type="number"},2={Name="checkIndoors",Nilable=false,Type="bool"}},MayReturnNothing=true,Name="GetMountUsabilityByID",Returns={1={Name="isUsable",Nilable=false,Type="bool"},2={Name="useError",Nilable=true,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.GetNumDisplayedMounts ===
+{Name="GetNumDisplayedMounts",Returns={1={Name="numMounts",Nilable=false,Type="number"}},Type="Function"}
+=== C_MountJournal.GetNumMounts ===
+{Name="GetNumMounts",Returns={1={Name="numMounts",Nilable=false,Type="number"}},Type="Function"}
+=== C_MountJournal.NeedsFanfare ===
+{Arguments={1={Name="mountID",Nilable=false,Type="number"}},Name="NeedsFanfare",Returns={1={Name="needsFanfare",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.Pickup ===
 {Arguments={1={Name="displayIndex",Nilable=false,Type="luaIndex"}},Name="Pickup",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MountJournal.SummonByID ===
+{Arguments={1={Name="mountID",Nilable=false,Type="number"}},Name="SummonByID",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PaperDollInfo.AmmoNeeded ===
 {Name="AmmoNeeded",Returns={1={Name="ammoNeeded",Nilable=false,Type="bool"}},Type="Function"}
 === C_PaperDollInfo.CanAutoEquipCursorItem ===
@@ -7073,6 +7102,19 @@ function CloseBag(id)
 		return CloseBag_Individual(id);
 	end
 end
+=== CollectionItemListButton_SetRedOverlayShown ===
+-- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_CollectionTemplates.lua
+function CollectionItemListButton_SetRedOverlayShown(self, showRedOverlay)
+	self.icon:SetDesaturated(showRedOverlay);
+	if showRedOverlay then
+		-- Desaturate and re-color as red to approximate coloration.
+		self.background:SetVertexColor(1, 0, 0);
+		self.icon:SetVertexColor(150/255, 50/255, 50/255);
+	else
+		self.background:SetVertexColor(1, 1, 1);
+		self.icon:SetVertexColor(1, 1, 1);
+	end
+end
 === CollectionsJournal ===
 -- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CollectionsJournal" inherits="PortraitFrameTemplate" mixin="CollectionsJournalMixin" toplevel="true" frameStrata="HIGH" enableMouse="true" parent="UIParent" hidden="true">
@@ -7137,6 +7179,31 @@ end
 			</ns0:Frame>
 		</ns0:Frames>
 	</ns0:Frame>
+=== CollectionsJournal_OnHide ===
+-- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua
+function CollectionsJournal_OnHide(self)
+	PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE);
+	UpdateMicroButtons();
+
+	CollectionsMicroButton:EvaluateAlertVisibility();
+
+	EventRegistry:TriggerEvent("CollectionsJournal.OnHide", CollectionsJournal_GetTab(self));
+end
+=== CollectionsJournal_OnShow ===
+-- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua
+function CollectionsJournal_OnShow(self)
+	MainMenuMicroButton_HideAlert(CollectionsMicroButton);
+	MicroButtonPulseStop(CollectionsMicroButton);
+
+	CollectionsJournal_CheckAndDisplayTabs();
+
+	PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN);
+	CollectionsJournal_UpdateSelectedTab(self);
+	UpdateMicroButtons();
+
+	-- trigger with selected tab
+	EventRegistry:TriggerEvent("CollectionsJournal.OnShow", CollectionsJournal_GetTab(self));
+end
 === CollectionsJournal_SearchBox_OnLoad ===
 -- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_CollectionTemplates.lua
 function CollectionsJournal_SearchBox_OnLoad(self)
@@ -10497,9 +10564,6 @@ end
 === G_GameMenuFrameContextKey ===
 -- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua
 G_GameMenuFrameContextKey = "GameMenuFrame";
-=== GameEvent ===
--- Interface/AddOns/Blizzard_Game/Shared/GameEvent.lua
-GameEvent = {}
 === GameEvent.HandleSocketInfoUpdate ===
 -- Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua
 function GameEvent.HandleSocketInfoUpdate(_dispatcher, _event)
@@ -18564,6 +18628,324 @@ end
 			<ns0:OnHide function="MountJournal_OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MountJournalMountButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournalMountButton_OnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+	GameTooltip:SetText(self:GetText(), HIGHLIGHT_FONT_COLOR:GetRGB());
+
+	local needsFanFare = MountJournal.selectedMountID and C_MountJournal.NeedsFanfare(MountJournal.selectedMountID);
+	if needsFanFare then
+		GameTooltip_AddNormalLine(GameTooltip, MOUNT_UNWRAP_TOOLTIP, true);
+	else
+		GameTooltip_AddNormalLine(GameTooltip, MOUNT_SUMMON_TOOLTIP, true);
+	end
+
+	if MountJournal.selectedMountID ~= nil then
+		local checkIndoors = true;
+		local isUsable, errorText = C_MountJournal.GetMountUsabilityByID(MountJournal.selectedMountID, checkIndoors);
+		if errorText ~= nil then
+			GameTooltip_AddErrorLine(GameTooltip, errorText, true);
+		end
+	end
+
+	GameTooltip:Show();
+end
+=== MountJournalMountButton_UseMount ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournalMountButton_UseMount(mountID)
+	local creatureName, spellID, icon, active = C_MountJournal.GetMountInfoByID(mountID);
+	if ( active ) then
+		C_MountJournal.Dismiss();
+	elseif ( C_MountJournal.NeedsFanfare(mountID) ) then
+		local function OnFinishedCallback()
+			C_MountJournal.ClearFanfare(mountID);
+			MountJournal_UpdateMountList();
+			local forceSceneChange = true;
+			MountJournal_UpdateMountDisplay(forceSceneChange);
+		end
+
+		MountJournal.MountDisplay.ModelScene:StartUnwrapAnimation(OnFinishedCallback);
+	else
+		C_MountJournal.SummonByID(mountID);
+	end
+end
+=== MountJournal_InitMountButton ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournal_InitMountButton(button, elementData)
+	local creatureName, spellID, icon, active, isUsable, sourceType, isFavorite, isFactionSpecific, faction, isFiltered, isCollected, mountID, isSteadyFlight = C_MountJournal.GetDisplayedMountInfo(elementData.index);
+	local needsFanfare = C_MountJournal.NeedsFanfare(mountID);
+
+	button.name:SetText(creatureName);
+	button.icon:SetTexture(needsFanfare and COLLECTIONS_FANFARE_ICON or icon);
+	button.new:SetShown(needsFanfare);
+	button.newGlow:SetShown(needsFanfare);
+
+	local yOffset = 1;
+	if isSteadyFlight then
+		if button.name:GetNumLines() == 1 then
+			yOffset = 6;
+		else
+			yOffset = 5;
+		end
+	end
+	button.name:SetPoint("LEFT", button.icon, "RIGHT", 10, yOffset);
+
+	button.SteadyFlightLabel:SetShown(isSteadyFlight);
+
+	button.index = elementData.index;
+	button.spellID = spellID;
+	button.mountID = mountID;
+
+	button.active = active;
+	if (active) then
+		button.DragButton.ActiveTexture:Show();
+	else
+		button.DragButton.ActiveTexture:Hide();
+	end
+	button:Show();
+
+	if ( MountJournal.selectedSpellID == spellID ) then
+		button.selected = true;
+		button.selectedTexture:Show();
+	else
+		button.selected = false;
+		button.selectedTexture:Hide();
+	end
+	button:SetEnabled(true);
+	CollectionItemListButton_SetRedOverlayShown(button, false);
+	button.iconBorder:Hide();
+	button.background:SetVertexColor(1, 1, 1, 1);
+	if (isUsable or needsFanfare) then
+		button.DragButton:SetEnabled(true);
+		button.additionalText = nil;
+		button.icon:SetDesaturated(false);
+		button.icon:SetAlpha(1.0);
+		button.name:SetFontObject("GameFontNormal");
+	else
+		if (isCollected) then
+			CollectionItemListButton_SetRedOverlayShown(button, true);
+			button.DragButton:SetEnabled(true);
+			button.name:SetFontObject("GameFontNormal");
+			button.icon:SetAlpha(0.75);
+			button.additionalText = nil;
+			button.background:SetVertexColor(1, 0, 0, 1);
+		else
+			button.icon:SetDesaturated(true);
+			button.DragButton:SetEnabled(false);
+			button.icon:SetAlpha(0.25);
+			button.additionalText = nil;
+			button.name:SetFontObject("GameFontDisable");
+		end
+	end
+
+	if ( isFavorite ) then
+		button.favorite:Show();
+	else
+		button.favorite:Hide();
+	end
+
+	if ( isFactionSpecific ) then
+		button.factionIcon:SetAtlas(MOUNT_FACTION_TEXTURES[faction], true);
+		button.factionIcon:Show();
+	else
+		button.factionIcon:Hide();
+	end
+
+	if ( button.showingTooltip ) then
+		MountJournalMountButton_UpdateTooltip(button);
+	end
+end
+=== MountJournal_OnEvent ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournal_OnEvent(self, event, ...)
+	if ( event == "MOUNT_JOURNAL_USABILITY_CHANGED" or event == "COMPANION_LEARNED" or event == "COMPANION_UNLEARNED" or event == "COMPANION_UPDATE" or event == "PLAYER_REGEN_ENABLED" ) then
+		local companionType = ...;
+		if ( not companionType or companionType == "MOUNT" ) then
+			local skipMountDisplay = true;
+			MountJournal_FullUpdate(self, skipMountDisplay);
+		end
+	elseif ( event == "MOUNT_JOURNAL_SEARCH_UPDATED" ) then
+		local skipMountDisplay = true;
+		MountJournal_FullUpdate(self, skipMountDisplay);
+	elseif ( event == "UI_MODEL_SCENE_INFO_UPDATED" ) then
+		if (self:IsVisible()) then
+			local forceSceneChange = true;
+			MountJournal_UpdateMountDisplay(forceSceneChange);
+		end
+	elseif ( event == "PLAYER_LEVEL_CHANGED" ) then
+		MountJournal_UpdateEquipment(self);
+		self.ToggleDynamicFlightFlyoutButton:UpdateVisibility();
+	elseif ( event == "CURSOR_CHANGED" ) then
+		MountJournal_ValidateCursorDragSourceCompatible(self);
+	elseif ( event == "MOUNT_EQUIPMENT_APPLY_RESULT" ) then
+		local success = ...;
+		MountJournal_OnEquipmentApplyResult(self, success);
+	elseif ( event == "PLAYER_MOUNT_DISPLAY_CHANGED" ) then
+		MountJournal_UpdateEquipmentPalette(self);
+	elseif ( event == "UNIT_FORM_CHANGED" ) then
+		local showPlayer = GetCVarBool("mountJournalShowPlayer");
+		if(self:IsVisible() and showPlayer) then
+			local forceSceneChange =  true;
+			MountJournal_UpdateMountDisplay(forceSceneChange);
+		end
+	end
+end
+=== MountJournal_OnHide ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournal_OnHide(self)
+	C_MountJournal.ClearRecentFanfares();
+	EventRegistry:TriggerEvent("MountJournal.OnHide");
+end
+=== MountJournal_UpdateMountDisplay ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournal_UpdateMountDisplay(forceSceneChange, refreshPlayer)
+	if ( MountJournal.selectedMountID ) then
+		local creatureName, spellID, icon, active, isUsable, sourceType = C_MountJournal.GetMountInfoByID(MountJournal.selectedMountID);
+		local needsFanfare = C_MountJournal.NeedsFanfare(MountJournal.selectedMountID);
+		if ( MountJournal.MountDisplay.lastDisplayed ~= spellID or MountJournal_GetPendingMountChanges()) or forceSceneChange or refreshPlayer then
+			MountJournal_SetPendingMountChanges(false);
+			local creatureDisplayID, descriptionText, sourceText, isSelfMount, _, modelSceneID, animID, spellVisualKitID, disablePlayerMountPreview = C_MountJournal.GetMountInfoExtraByID(MountJournal.selectedMountID);
+			if not creatureDisplayID then
+				local randomSelection = false;
+				creatureDisplayID = MountJournalMountButton_ChooseFallbackMountToDisplay(MountJournal.selectedMountID, randomSelection);
+			end
+
+			MountJournal.MountDisplay.InfoButton.Name:SetText(creatureName);
+
+			if needsFanfare then
+				MountJournal.MountDisplay.InfoButton.New:Show();
+				MountJournal.MountDisplay.InfoButton.NewGlow:Show();
+
+				local offsetX = math.min(MountJournal.MountDisplay.InfoButton.Name:GetStringWidth(), MountJournal.MountDisplay.InfoButton.Name:GetWidth());
+				MountJournal.MountDisplay.InfoButton.New:SetPoint("LEFT", MountJournal.MountDisplay.InfoButton.Name, "LEFT", offsetX + 8, 0);
+
+				MountJournal.MountDisplay.InfoButton.Icon:SetTexture(COLLECTIONS_FANFARE_ICON);
+			else
+				MountJournal.MountDisplay.InfoButton.New:Hide();
+				MountJournal.MountDisplay.InfoButton.NewGlow:Hide();
+
+				MountJournal.MountDisplay.InfoButton.Icon:SetTexture(icon);
+			end
+
+			MountJournal.MountDisplay.InfoButton.Source:SetText(sourceText);
+			MountJournal.MountDisplay.InfoButton.Lore:SetText(descriptionText)
+
+			MountJournal.MountDisplay.lastDisplayed = spellID;
+
+			if forceSceneChange then
+				MountJournal.MountDisplay.ModelScene:TransitionToModelSceneID(modelSceneID, CAMERA_TRANSITION_TYPE_IMMEDIATE, CAMERA_MODIFICATION_TYPE_DISCARD, forceSceneChange);
+			end
+
+			MountJournal.MountDisplay.ModelScene:PrepareForFanfare(needsFanfare);
+
+			local mountActor = MountJournal.MountDisplay.ModelScene:GetActorByTag("unwrapped");
+			if mountActor then
+				mountActor:Hide();
+				mountActor:SetOnModelLoadedCallback(GenerateClosure(MountJournal_OnModelLoaded, mountActor));
+				mountActor:SetModelByCreatureDisplayID(creatureDisplayID, true);
+
+				-- mount self idle animation
+				if (isSelfMount) then
+					mountActor:SetAnimationBlendOperation(Enum.ModelBlendOperation.None);
+					mountActor:SetAnimation(618); -- MountSelfIdle
+				else
+					mountActor:SetAnimationBlendOperation(Enum.ModelBlendOperation.Anim);
+					mountActor:SetAnimation(0);
+				end
+				local showPlayer = GetCVarBool("mountJournalShowPlayer");
+				if not disablePlayerMountPreview and not showPlayer then
+					disablePlayerMountPreview = true;
+				end
+				local useNativeForm = PlayerUtil.ShouldUseNativeFormInModelScene();
+				MountJournal.MountDisplay.ModelScene:AttachPlayerToMount(mountActor, animID, isSelfMount, disablePlayerMountPreview, spellVisualKitID, useNativeForm);
+			end
+		end
+
+		MountJournal.MountDisplay.ModelScene:Show();
+		MountJournal.MountDisplay.YesMountsTex:Show();
+		MountJournal.MountDisplay.InfoButton:Show();
+		MountJournal.MountDisplay.NoMountsTex:Hide();
+		MountJournal.MountDisplay.NoMounts:Hide();
+
+		if ( needsFanfare ) then
+			MountJournal.MountButton:SetText(UNWRAP)
+			MountJournal.MountButton:Enable();
+		elseif ( active ) then
+			MountJournal.MountButton:SetText(BINDING_NAME_DISMOUNT);
+			MountJournal.MountButton:SetEnabled(isUsable);
+		else
+			MountJournal.MountButton:SetText(MOUNT);
+			MountJournal.MountButton:SetEnabled(isUsable);
+		end
+	else
+		MountJournal.MountDisplay.InfoButton:Hide();
+		MountJournal.MountDisplay.ModelScene:Hide();
+		MountJournal.MountDisplay.YesMountsTex:Hide();
+		MountJournal.MountDisplay.NoMountsTex:Show();
+		MountJournal.MountDisplay.NoMounts:Show();
+		MountJournal.MountButton:SetEnabled(false);
+	end
+end
+=== MountJournal_UpdateMountList ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountJournal_UpdateMountList()
+	local newDataProvider = CreateDataProvider();
+	for index = 1, C_MountJournal.GetNumDisplayedMounts() do
+		local mountID = C_MountJournal.GetDisplayedMountID(index);
+		newDataProvider:Insert({index = index, mountID = mountID});
+	end
+	MountJournal.ScrollBox:SetDataProvider(newDataProvider, ScrollBoxConstants.RetainScrollPosition);
+
+	local numMounts = C_MountJournal.GetNumMounts();
+	MountJournal.numOwned = 0;
+	local showMounts = true;
+	local playerLevel = UnitLevel("player");
+	if  ( numMounts < 1 ) then
+		-- display the no mounts message on the right hand side
+		MountJournal.MountDisplay.NoMounts:Show();
+		showMounts = false;
+	else
+		local mountIDs = C_MountJournal.GetMountIDs();
+		for i, mountID in ipairs(mountIDs) do
+			local _, _, _, _, _, _, _, _, _, hideOnChar, isCollected = C_MountJournal.GetMountInfoByID(mountID);
+			if (isCollected and hideOnChar ~= true) then
+				MountJournal.numOwned = MountJournal.numOwned + 1;
+			end
+		end
+		MountJournal.MountDisplay.NoMounts:Hide();
+	end
+
+	MountJournal.MountCount.Count:SetText(MountJournal.numOwned);
+	if ( not showMounts ) then
+		MountJournal.selectedSpellID = nil;
+		MountJournal.selectedMountID = nil;
+		local forceSceneChange = true;
+		MountJournal_UpdateMountDisplay(forceSceneChange);
+		MountJournal.MountCount.Count:SetText(0);
+	end
+end
+=== MountListItem_OnClick ===
+-- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua
+function MountListItem_OnClick(self, button)
+	if ( button ~= "LeftButton" ) then
+		local isCollected = select(11, C_MountJournal.GetDisplayedMountInfo(self.index));
+		if isCollected then
+			MenuUtil.CreateContextMenu(self, CreateContextMenu, self.index);
+		end
+	elseif ( IsModifiedClick("CHATLINK") ) then
+		local id = self.spellID;
+		if ( MacroFrame and MacroFrame:IsShown() ) then
+			local spellName = C_Spell.GetSpellName(id);
+			ChatFrameUtil.InsertLink(spellName);
+		else
+			local mountLink = C_MountJournal.GetMountLink(id);
+			ChatFrameUtil.InsertLink(mountLink);
+		end
+	elseif ( self.spellID ~= MountJournal.selectedSpellID ) then
+		MountJournal_Select(self.index);
+	end
+end
 === MultiBar5 ===
 -- Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MultiBar5" inherits="EditModeActionBarTemplate" parent="UIParent" frameStrata="MEDIUM" hidden="true" roleset="actionBars">
@@ -31354,6 +31736,15 @@ function ToggleCharacter (tab, onlyShow)
 		end
 	end
 end
+=== ToggleCollectionsJournal ===
+-- Interface/AddOns/Blizzard_Collections/Blizzard_Collections_Bootstrap.lua
+function ToggleCollectionsJournal(tabIndex)
+	if CollectionsJournal or CollectionsJournal_LoadUI() then
+		local tabMatches = not tabIndex or tabIndex == PanelTemplates_GetSelectedTab(CollectionsJournal);
+		local isShown = CollectionsJournal:IsShown() and tabMatches;
+		SetCollectionsJournalShown(not isShown, tabIndex);
+	end
+end
 === ToggleTimeManager ===
 -- Interface/AddOns/Blizzard_TimeManager/Blizzard_TimeManager_Bootstrap.lua
 function ToggleTimeManager()
@@ -34124,6 +34515,12 @@ end
 {LiteralName="COMBAT_RATING_UPDATE",Name="CombatRatingUpdate",SynchronousEvent=true,Type="Event"}
 === event COMBO_TARGET_CHANGED ===
 {LiteralName="COMBO_TARGET_CHANGED",Name="ComboTargetChanged",SynchronousEvent=true,Type="Event"}
+=== event COMPANION_LEARNED ===
+{LiteralName="COMPANION_LEARNED",Name="CompanionLearned",SynchronousEvent=true,Type="Event"}
+=== event COMPANION_UNLEARNED ===
+{LiteralName="COMPANION_UNLEARNED",Name="CompanionUnlearned",SynchronousEvent=true,Type="Event"}
+=== event COMPANION_UPDATE ===
+{LiteralName="COMPANION_UPDATE",Name="CompanionUpdate",Payload={1={Name="companionType",Nilable=true,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event CONFIRM_LOOT_ROLL ===
 {LiteralName="CONFIRM_LOOT_ROLL",Name="ConfirmLootRoll",Payload={1={Name="rollID",Nilable=false,Type="number"},2={Name="rollType",Nilable=false,Type="number"},3={Name="confirmReason",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event CONFIRM_SUMMON ===
@@ -34204,6 +34601,10 @@ end
 {LiteralName="MERCHANT_SHOW",Name="MerchantShow",SynchronousEvent=true,Type="Event"}
 === event MODIFIER_STATE_CHANGED ===
 {LiteralName="MODIFIER_STATE_CHANGED",Name="ModifierStateChanged",Payload={1={Name="key",Nilable=false,Type="cstring"},2={Name="down",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event MOUNT_JOURNAL_SEARCH_UPDATED ===
+{LiteralName="MOUNT_JOURNAL_SEARCH_UPDATED",Name="MountJournalSearchUpdated",SynchronousEvent=true,Type="Event"}
+=== event MOUNT_JOURNAL_USABILITY_CHANGED ===
+{LiteralName="MOUNT_JOURNAL_USABILITY_CHANGED",Name="MountJournalUsabilityChanged",SynchronousEvent=true,Type="Event"}
 === event OWNED_AUCTIONS_UPDATED ===
 {LiteralName="OWNED_AUCTIONS_UPDATED",Name="OwnedAuctionsUpdated",SynchronousEvent=true,Type="Event"}
 === event PARTY_LEADER_CHANGED ===
@@ -34694,12 +35095,16 @@ SimpleFrameAPI: {Arguments={1={Name="clampedToScreen",Nilable=false,Type="bool"}
 SimpleTextureBaseAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.SetTexture}},Name="SetColorTexture",SecretArguments="AllowedWhenTainted",Type="Function"}
 === method SetCooldownFromDurationObject ===
 FrameAPICooldown: {Arguments={1={Name="duration",Nilable=false,Type="LuaDurationObject"},2={Default=true,Name="clearIfZero",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetCooldownFromDurationObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetCreature ===
+FrameAPICharacterModelBase: {Arguments={1={Name="creatureID",Nilable=false,Type="number"},2={Default=0,Name="displayID",Nilable=false,Type="number"}},Name="SetCreature",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetCursorPosition ===
 SimpleEditBoxAPI: {Arguments={1={Name="cursorPosition",Nilable=false,Type="number"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.ScriptedInput}},Name="SetCursorPosition",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Cursor},Type="Function"}
 === method SetDesaturated ===
 SimpleTextureBaseAPI: {Arguments={1={Default=false,Name="desaturated",Nilable=false,Type="bool"}},Name="SetDesaturated",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Desaturation},Type="Function"}
 === method SetDesiredUnitCount ===
 SecondsFormatterAPI: {Arguments={1={Name="count",Nilable=false,Type="number"}},Documentation={1="Sets the desired unit count used for formatting."},Name="SetDesiredUnitCount",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetDisplayInfo ===
+FrameAPICharacterModelBase: {Arguments={1={Name="displayID",Nilable=false,Type="number"},2={Name="mountDisplayID",Nilable=true,Type="number"}},Name="SetDisplayInfo",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetDrawEdge ===
 FrameAPICooldown: {Arguments={1={Default=false,Name="drawEdge",Nilable=false,Type="bool"}},Name="SetDrawEdge",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.CooldownStyle},Type="Function"}
 === method SetDrawLayer ===

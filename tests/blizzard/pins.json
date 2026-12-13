@@ -34,6 +34,7 @@
   "ClearCursor",
   "ClearItemButtonOverlay",
   "CloseAllBags",
+  "CollectionsJournal",
   "ComboFrame",
   "CompactRaidFrameContainer",
   "CompactUnitFrame_SetUnit",
@@ -141,6 +142,7 @@
   "LootFrame",
   "MAX_EQUIPMENT_SETS_PER_PLAYER",
   "MAX_REPUTATION_REACTION",
+  "MacroFrame",
   "MacroFrameText",
   "MapCanvasDataProviderMixin",
   "MicroMenu",
@@ -739,6 +741,12 @@
     "Interface/AddOns/Blizzard_SharedXML/SharedConstants.lua"
    ],
    "hash": "5ece382dde87"
+  },
+  "COLLECTIONS_FANFARE_ICON": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua"
+   ],
+   "hash": "e48b52afb036"
   },
   "C_ActionBar.EnableActionRangeCheck": {
    "files": [
@@ -1526,17 +1534,95 @@
    ],
    "hash": "07c6541f5161"
   },
+  "C_MountJournal.ClearFanfare": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7544b23060cd"
+  },
+  "C_MountJournal.ClearRecentFanfares": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8cd825206205"
+  },
+  "C_MountJournal.Dismiss": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ade3d35b4c51"
+  },
+  "C_MountJournal.GetDisplayedMountInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0b6350e431d1"
+  },
+  "C_MountJournal.GetMountAllCreatureDisplayInfoByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "19cf6e5e840d"
+  },
+  "C_MountJournal.GetMountIDs": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4b89faf8bbdf"
+  },
   "C_MountJournal.GetMountInfoByID": {
    "files": [
     "API documentation"
    ],
    "hash": "dd13b21a67ba"
   },
+  "C_MountJournal.GetMountInfoExtraByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4d1b1811565e"
+  },
+  "C_MountJournal.GetMountLink": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b795bd3e0a28"
+  },
+  "C_MountJournal.GetMountUsabilityByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5578d2c7583a"
+  },
+  "C_MountJournal.GetNumDisplayedMounts": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c1781d8672c7"
+  },
+  "C_MountJournal.GetNumMounts": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "20cd817417bd"
+  },
+  "C_MountJournal.NeedsFanfare": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1c0e35257ea9"
+  },
   "C_MountJournal.Pickup": {
    "files": [
     "API documentation"
    ],
    "hash": "2af7047a753c"
+  },
+  "C_MountJournal.SummonByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "835ba58c0f7c"
   },
   "C_PaperDollInfo.AmmoNeeded": {
    "files": [
@@ -2648,6 +2734,12 @@
    ],
    "hash": "72694bacf4c0"
   },
+  "CollectionItemListButton_SetRedOverlayShown": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_CollectionTemplates.lua"
+   ],
+   "hash": "91dc43103e4e"
+  },
   "CollectionsJournal": {
    "files": [
     "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.xml"
@@ -2665,6 +2757,18 @@
     "Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_CollectionsTabs.xml"
    ],
    "hash": "ca70fee4a500"
+  },
+  "CollectionsJournal_OnHide": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua"
+   ],
+   "hash": "6853419c03d1"
+  },
+  "CollectionsJournal_OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua"
+   ],
+   "hash": "5f752bcd4317"
   },
   "CollectionsJournal_SearchBox_OnLoad": {
    "files": [
@@ -3255,12 +3359,6 @@
     "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua"
    ],
    "hash": "6ae33e2c3d1e"
-  },
-  "GameEvent": {
-   "files": [
-    "Interface/AddOns/Blizzard_Game/Shared/GameEvent.lua"
-   ],
-   "hash": "a1c80dd7e7c9"
   },
   "GameEvent.HandleSocketInfoUpdate": {
    "files": [
@@ -4511,6 +4609,54 @@
     "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.xml"
    ],
    "hash": "a823fc5de17b"
+  },
+  "MountJournalMountButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "aacf8cd478ac"
+  },
+  "MountJournalMountButton_UseMount": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "00f8f061be7b"
+  },
+  "MountJournal_InitMountButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "abe611fc9c19"
+  },
+  "MountJournal_OnEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "12a6fb7682f2"
+  },
+  "MountJournal_OnHide": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "517590fc0852"
+  },
+  "MountJournal_UpdateMountDisplay": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "29264d1f374d"
+  },
+  "MountJournal_UpdateMountList": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "062b563b0121"
+  },
+  "MountListItem_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua"
+   ],
+   "hash": "89cd3b05d265"
   },
   "MultiBar5": {
    "files": [
@@ -5968,6 +6114,12 @@
    ],
    "hash": "db26de75782b"
   },
+  "ToggleCollectionsJournal": {
+   "files": [
+    "Interface/AddOns/Blizzard_Collections/Blizzard_Collections_Bootstrap.lua"
+   ],
+   "hash": "67ff5446517d"
+  },
   "ToggleTimeManager": {
    "files": [
     "Interface/AddOns/Blizzard_TimeManager/Blizzard_TimeManager_Bootstrap.lua"
@@ -6611,6 +6763,24 @@
    ],
    "hash": "7cd77f697b14"
   },
+  "event COMPANION_LEARNED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d7462748ff65"
+  },
+  "event COMPANION_UNLEARNED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "89a0b3abf03b"
+  },
+  "event COMPANION_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "73c47385e8d3"
+  },
   "event CONFIRM_LOOT_ROLL": {
    "files": [
     "API documentation"
@@ -6850,6 +7020,18 @@
     "API documentation"
    ],
    "hash": "8bcbf17c53d0"
+  },
+  "event MOUNT_JOURNAL_SEARCH_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4045e0f1fdfb"
+  },
+  "event MOUNT_JOURNAL_USABILITY_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "feabac7406e1"
   },
   "event OWNED_AUCTIONS_UPDATED": {
    "files": [
@@ -8165,6 +8347,12 @@
    ],
    "hash": "0fe386c0db18"
   },
+  "method SetCreature": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dcd6a6227717"
+  },
   "method SetCursorPosition": {
    "files": [
     "API documentation"
@@ -8182,6 +8370,12 @@
     "API documentation"
    ],
    "hash": "2eb1056a7ca9"
+  },
+  "method SetDisplayInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "88aa4190d943"
   },
   "method SetDrawEdge": {
    "files": [

@@ -396,13 +396,13 @@ test("a tab clicked in the game's window stays in the game's window", function()
 	eq(shown(ours()), false, "not ours")
 end)
 
-test("the game's window opened in combat: our keys cannot step aside, so U opens ours and leaves the game's", function()
+test("the game's window opened in combat: a press still bound to ours leaves it be", function()
 	start(true)
 	W.combat = true
 	ToggleCharacter("PaperDollFrame")
 	eq(W.overrides.U ~= nil, true, "the override waits for combat's end")
 	eq(touchedBy(pressU), 0, "nothing done to the game's window")
-	eq(shown(ours()), true, "ours")
+	eq(shown(ours()), false, "ours stays closed: one of the two at a time")
 	eq(shown(CharacterFrame), true, "the game's left as it is")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")

@@ -37,7 +37,8 @@
 -- A panel window may also take: def.switches, the game frame's method that changes its page
 -- while it is shown (hooked: the same redirect runs after it). A window may take:
 -- def.bindings = { command = tab },
--- the game's key binding commands whose keys open ours on that tab through override
+-- the game's key binding commands whose keys open ours on that tab (tab "last": the page ours
+-- showed last; a second press closes ours on any page) through override
 -- bindings set out of combat, with def.blocked(tab) (the game refuses that page; tab nil: the whole window), def.openTab(tab)
 -- (the game's opener for that tab; not for "keys"), def.tabOf(win) and def.select(win, tab); def.tabOn(tab)
 -- answers whether that page of a window with several switches is on (an off page stays the
@@ -51,7 +52,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false },
+	defaults = { owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -72,6 +73,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The character window's skills tab in HaploBox's window, from its Skills tab (open the window with one of its keys). The game's character window (the character button, C while the gear tab is off, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 			{ "owSpellbook", "toggle", "Own window: spellbook",
 				help = "The spellbook opens as HaploBox's window, from its keys and the game's ways in; the talents stay the game's. Click a spell to cast it. In combat a spell shown when combat started still casts, and the page, tab, search and filters stay as they were until it ends. Shift, or the Game window button, opens the game's." },
+			{ "owMounts", "toggle", "Own window: collections, mounts",
+				help = "The collections window's mounts page opens as HaploBox's window, from the collections key and the mount journal key, in combat too: your mounts (click one for its model, source and description; drag one to your action bars; Shift-click links it), the count, and Mount, Dismount or Unwrap for the one shown. The game's collections window (the micro button) stays the game's; while it shows, our keys are the game's. The Shift fallback to the game's window exists only on a key without a modifier whose Shift chord is free, so on Shift+P use the micro button." },
 			{ "owStatistics", "toggle", "Own window: character, statistics",
 				help = "The character window's statistics tab in HaploBox's window, read-only, from its Statistics tab (open the window with one of its keys). The game's character window (the character button, C while the gear tab is off, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 		},
@@ -212,26 +215,27 @@ end
 -- (its own hooks then decide). A "keys" window calls no opener: its keys are not taken while
 -- the game's shows or ours is off, so a press that still reaches ours (a change in combat)
 -- opens ours, or does nothing for a page switched off.
+local function gameShown(def)
+	local f = _G[def.frame]   -- blizzard: own-windows
+	return f ~= nil and f:IsShown()
+end
+
 local keyButtons = {}   -- id -> { tab -> button }
 local bindPending = false
 
 local function onKey(def, tab)
 	if def.blocked and def.blocked(tab) then return end
 	if def.kind == "keys" then
-		if not (on(def) and tabOn(def, tab)) then return end
+		-- a press still bound while the game's shows (its keys wait for combat to end) leaves it be
+		if not (on(def) and tabOn(def, tab)) or gameShown(def) then return end
 	else
 		local game = _G[def.frame]   -- blizzard: own-windows
 		if not on(def) or not tabOn(def, tab) or IsShiftKeyDown() or (game and game:IsShown()) then def.openTab(tab) return end
 	end
 	local w = window(def)
-	if w:IsShown() and def.tabOf(w) == tab then w:Hide() return end
+	if w:IsShown() and (tab == "last" or def.tabOf(w) == tab) then w:Hide() return end
 	def.select(w, tab)
 	w:Show()
-end
-
-local function gameShown(def)
-	local f = _G[def.frame]   -- blizzard: own-windows
-	return f ~= nil and f:IsShown()
 end
 
 -- blizzard: own-windows
