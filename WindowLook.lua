@@ -312,8 +312,6 @@ local SPELLS = {
 }
 -- blizzard: window-look
 local PROFESSIONS = {
-	-- the class trainer; the vendor part's Train all button beside Train is ours already
-	ClassTrainerFrame = panel({ buttons = { "TrainButton" }, dropdowns = { "FilterDropdown" }, scrollbars = { "ScrollBar" } }),
 	-- the profession window: its side tabs and the recipe page's buttons, filter, search and
 	-- list; the page art, gear slots, reagents and rank bar stay
 	ProfessionsFrame = panel({ sidetabs = { "ProfessionsOverviewTab", "Professions1Tab", "Professions2Tab",
@@ -415,7 +413,6 @@ local GROUPS = {
 		PlayerSpellsFrame = { spec = SPELLS.PlayerSpellsFrame, addon = "Blizzard_PlayerSpells" },
 	} },
 	professions = { setting = "windowLookProfessions", windows = {
-		ClassTrainerFrame = { spec = PROFESSIONS.ClassTrainerFrame, addon = "Blizzard_TrainerUI" },
 		ProfessionsFrame = { spec = PROFESSIONS.ProfessionsFrame, addon = "Blizzard_Professions" },
 		InspectRecipeFrame = { spec = PROFESSIONS.InspectRecipeFrame, addon = "Blizzard_Professions" },
 		ProfessionsCustomerOrdersFrame = { spec = PROFESSIONS.ProfessionsCustomerOrdersFrame,
@@ -440,8 +437,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The friends list, the guild and communities window, the guild log, guild control, the group finder, the chat channels window and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
 				help = "The dressing room, the game menu, the macro window, the calendar with its event dialogs, the click-binding window, the loot window, the help window and the settings." },
-			{ "windowLookProfessions", "toggle", "Window look: trainers and professions",
-				help = "The class trainer, the profession window, customer orders and a recipe linked by another player." },
+			{ "windowLookProfessions", "toggle", "Window look: professions",
+				help = "The profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookCharacter", "toggle", "Window look: character and item windows",
 				help = "The character window, gem socketing, item upgrades and achievements (the banner above the achievement window keeps the game's look)." },
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",

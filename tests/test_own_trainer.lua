@@ -299,3 +299,26 @@ test("trainer: the step entry on top and the rank bar", function()
 	eq(rows():find("^Fire 5 "), 1, "not in the list")
 	eq(ui().rankText:GetText(), "120 (+5)/150", "the rank with its modifier")
 end)
+
+test("trainer: the vendor part's Train all in our window", function()
+	start(nil, { modules = { ownwindows = true, vendor = true }, trainAll = true })
+	W.bought = {}
+	BuyTrainerService = function(i) W.bought[#W.bought + 1] = i end
+	managerShow()
+	local all = ui().trainAll
+	eq(shown(all), true, "shown with the vendor part and its switch on")
+	all.scripts.OnClick(all)
+	eq(table.concat(W.bought, " "), "1 5", "the available ones within the money, as the game's window's button")
+	HB.SetOption("trainAll", false)
+	all.scripts.OnClick(all)
+	eq(table.concat(W.bought, " "), "1 5", "switched off while open: the click buys nothing")
+	eq(shown(all), false, "and the button goes")
+	fire("TRAINER_UPDATE")
+	eq(shown(all), false, "hidden at the next paint too")
+end)
+
+test("trainer: no Train all without the vendor part", function()
+	start(nil, { modules = { ownwindows = true }, trainAll = true })
+	managerShow()
+	eq(shown(ui().trainAll), false, "the vendor part off")
+end)

@@ -395,43 +395,19 @@ test("the macro and click-binding windows join the system group when their addon
 	MacroFrame, TimeManagerFrame, ClickBindingFrame, MacroSaveButton, W.addonsLoaded = nil, nil, nil, nil, nil
 end)
 
-test("the trainers group: off in the shipped defaults, its own switch, the trainer skinned when it loads", function()
+test("the professions group: off in the shipped defaults, its own switch, the profession window skinned when it loads", function()
 	on()
 	eq(HB.db.windowLookProfessions, false, "off by default")
-	local trainer = panel("ClassTrainerFrame")
-	trainer.TrainButton = panelButton()
-	W.addonsLoaded = { Blizzard_TrainerUI = true }
-	fire("ADDON_LOADED", "Blizzard_TrainerUI")
-	eq(trainer.Bg.alpha, 1, "group off: the game's look")
+	local prof = panel("ProfessionsFrame")
+	W.addonsLoaded = { Blizzard_Professions = true }
+	fire("ADDON_LOADED", "Blizzard_Professions")
+	eq(prof.Bg.alpha, 1, "group off: the game's look")
 	HB.SetOption("windowLookProfessions", true)
-	eq(trainer.Bg.alpha + trainer.TrainButton.Middle.alpha, 0, "on: skinned with its Train button")
+	eq(prof.Bg.alpha, 0, "on: skinned")
 	eq(QuestFrame.Bg.alpha, 0, "the quest group unaffected")
 	HB.SetOption("windowLookProfessions", false)
-	eq(trainer.Bg.alpha, 1, "off: back at once")
-	ClassTrainerFrame, W.addonsLoaded = nil, nil
-end)
-
-test("the trainer loading in combat: skinned after combat, unless its group was switched off meanwhile", function()
-	on({ windowLookProfessions = true })
-	local trainer = panel("ClassTrainerFrame")
-	W.addonsLoaded = { Blizzard_TrainerUI = true }
-	W.combat = true
-	fire("ADDON_LOADED", "Blizzard_TrainerUI")
-	eq(trainer.Bg.alpha, 1, "untouched in combat")
-	W.combat = false
-	fire("PLAYER_REGEN_ENABLED")
-	eq(trainer.Bg.alpha, 0, "skinned once combat ends")
-	ClassTrainerFrame = nil
-	on({ windowLookProfessions = true })
-	local again = panel("ClassTrainerFrame")
-	W.combat = true
-	fire("ADDON_LOADED", "Blizzard_TrainerUI")
-	HB.SetOption("windowLookProfessions", false)
-	W.combat = false
-	fire("PLAYER_REGEN_ENABLED")
-	eq(again.Bg.alpha, 1, "switched off before combat ended: the game's look")
-	eq(made[again], nil, "nothing of ours")
-	ClassTrainerFrame, W.addonsLoaded = nil, nil
+	eq(prof.Bg.alpha, 1, "off: back at once")
+	ProfessionsFrame, W.addonsLoaded = nil, nil
 end)
 
 -- a large side tab (LargeSideTabButtonTemplate), shown selected or not
@@ -476,7 +452,7 @@ test("a window loaded in combat is skinned when combat ends", function()
 	ItemSocketingFrame, W.addonsLoaded = nil, nil
 end)
 
-test("the profession window joins the trainers group: side tabs keep their state, the recipe page's controls skinned", function()
+test("the profession window in the professions group: side tabs keep their state, the recipe page's controls skinned", function()
 	on({ windowLookProfessions = true })
 	local prof = panel("ProfessionsFrame")
 	local selected, unused = sideTab(true), sideTab(false)
@@ -727,7 +703,7 @@ test("the spellbook and talents window protected in combat: nothing of ours unti
 	PlayerSpellsFrame, W.addonsLoaded = nil, nil
 end)
 
-test("customer orders and a linked recipe join the trainers and professions group, each on its own addon's load", function()
+test("customer orders and a linked recipe join the professions group, each on its own addon's load", function()
 	on({ windowLookProfessions = true })
 	local professions, recipe, orders = panel("ProfessionsFrame"), panel("InspectRecipeFrame"), panel("ProfessionsCustomerOrdersFrame")
 	local close = plain(CreateFrame("Button"))

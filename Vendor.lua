@@ -159,6 +159,12 @@ local function trainAll()
 	if n > 0 then HB.print("learned " .. n .. " skill" .. (n == 1 and "" or "s") .. " for " .. HB.FormatMoney(cost)) end
 end
 
+-- Train all for the trainer window shown: the game's (the button below) or HaploBox's own
+HB.Vendor = {
+	TrainAll = trainAll,
+	TrainAllOn = function() return M.enabled == true and HB.db.trainAll == true end,
+}
+
 -- blizzard: trainer-window
 local function onTrainerShow()
 	local frame, train = _G.ClassTrainerFrame, _G.ClassTrainerTrainButton

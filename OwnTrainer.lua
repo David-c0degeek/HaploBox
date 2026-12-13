@@ -10,7 +10,7 @@ local ROW = 40
 local TOP = -78   -- under the rank bar and the filter button
 local ASK = "HaploBoxTrainerProfession"
 
-local win, list, stepRow, train, filters, header, money, rank, rankText
+local win, list, stepRow, train, trainAll, filters, header, money, rank, rankText
 local services = {}   -- skill index -> the entry as last painted
 local state = { selected = nil, collapsed = {}, resetScroll = false, fresh = false }
 local paint
@@ -284,6 +284,7 @@ paint = function()
 	local s = state.selected and services[state.selected]
 	train:SetEnabled(s ~= nil and s.learnable)
 	train.why = s and s.noSlot and TRAINER_CANNOT_EXCEED_MAX_PROFESSIONS or nil
+	trainAll:SetShown(HB.Vendor.TrainAllOn())
 end
 
 local function build(w)
@@ -318,6 +319,12 @@ local function build(w)
 		GameTooltip:Show()
 	end)
 	train:HookScript("OnLeave", function() GameTooltip:Hide() end)
+	-- the vendor part's Train all, while it is switched on (checked again at the click)
+	trainAll = HB.UI.Button(w, "Train all", 90, 22)
+	trainAll:SetPoint("RIGHT", train, "LEFT", -4, 0)
+	trainAll:SetScript("OnClick", function(self)
+		if HB.Vendor.TrainAllOn() then HB.Vendor.TrainAll() else self:Hide() end
+	end)
 end
 
 local function start(part)
@@ -354,6 +361,6 @@ HB.OwnWindows.Register({
 })
 
 function HB.Test.Trainer()
-	return { list = list, step = stepRow, train = train, filters = filters, header = header, money = money, rank = rank,
+	return { list = list, step = stepRow, train = train, trainAll = trainAll, filters = filters, header = header, money = money, rank = rank,
 		rankText = rankText, services = services, state = state }
 end
