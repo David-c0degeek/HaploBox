@@ -3635,6 +3635,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"},2={Name="expand",Nilable=false,Type="bool"}},Name="ExpandCurrencyList",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CurrencyInfo.GetCurrencyDescription ===
 {Arguments={1={Name="type",Nilable=false,Type="number"}},Name="GetCurrencyDescription",Returns={1={Name="description",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_CurrencyInfo.GetCurrencyInfo ===
+{Arguments={1={Name="type",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetCurrencyInfo",Returns={1={Name="info",Nilable=false,Type="CurrencyInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CurrencyInfo.GetCurrencyInfoFromLink ===
 {Arguments={1={Name="link",Nilable=false,Type="string"}},MayReturnNothing=true,Name="GetCurrencyInfoFromLink",Returns={1={Name="info",Nilable=false,Type="CurrencyInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CurrencyInfo.GetCurrencyListInfo ===
@@ -3785,8 +3787,16 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="point",Nilable=false,Type="UiMapPoint"}},Name="SetUserWaypoint",Returns={1={Name="wasSet",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MerchantFrame.GetItemInfo ===
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetItemInfo",Returns={1={Name="info",Nilable=false,Type="MerchantItemInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MerchantFrame.GetMerchantCurrencies ===
+{MayReturnNothing=true,Name="GetMerchantCurrencies",Returns={1={InnerType="number",Name="currencies",Nilable=false,Type="table"}},Type="Function"}
+=== C_MerchantFrame.GetNumJunkItems ===
+{Name="GetNumJunkItems",Returns={1={Name="numJunkItems",Nilable=false,Type="number"}},Type="Function"}
 === C_MerchantFrame.IsMerchantItemRefundable ===
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="IsMerchantItemRefundable",Returns={1={Name="refundable",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_MerchantFrame.IsSellAllJunkEnabled ===
+{Name="IsSellAllJunkEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
+=== C_MerchantFrame.SellAllJunkItems ===
+{Name="SellAllJunkItems",Type="Function"}
 === C_Minimap.GetViewRadius ===
 {Name="GetViewRadius",Returns={1={Name="yards",Nilable=false,Type="number"}},Type="Function"}
 === C_MountJournal.ClearFanfare ===
@@ -4013,6 +4023,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="groupIndex",Nilable=false,Type="luaIndex"}},Name="GetCombatConfigIDForSpecGroup",Returns={1={Name="configID",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpecializationInfo.GetInspectSpecialization ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="GetInspectSpecialization",Returns={1={Name="specializationID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
+=== C_SpecializationInfo.GetSpecializationInfo ===
+{Arguments={1={Name="specializationIndex",Nilable=false,Type="luaIndex"},2={Default=false,Name="isInspect",Nilable=false,Type="bool"},3={Default=false,Name="isPet",Nilable=false,Type="bool"},4={Name="inspectTarget",Nilable=true,Type="string"},5={Name="sex",Nilable=true,Type="number"},6={Name="groupIndex",Nilable=true,Type="luaIndex"},7={Name="classID",Nilable=true,Type="number"}},Name="GetSpecializationInfo",Returns={1={Default=0,Name="specId",Nilable=false,Type="number"},10={Default=true,Name="isUnlocked",Nilable=false,Type="bool"},2={Name="name",Nilable=true,Type="string"},3={Name="description",Nilable=true,Type="string"},4={Name="icon",Nilable=true,Type="fileID"},5={Name="role",Nilable=true,Type="string"},6={Name="primaryStat",Nilable=true,Type="luaIndex"},7={Default=0,Name="pointsSpent",Nilable=false,Type="number"},8={Name="background",Nilable=true,Type="string"},9={Default=0,Name="previewPointsSpent",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpecializationInfo.SetActiveSpecGroup ===
 {Arguments={1={Name="groupIndex",Nilable=false,Type="luaIndex"}},Name="SetActiveSpecGroup",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Spell.GetItemCooldown ===
@@ -8250,9 +8262,6 @@ function CreateVector2D(x, y)
 	vector:OnLoad(x, y);
 	return vector;
 end
-=== CurrencyContainerUtil ===
--- Interface/AddOns/Blizzard_FrameXMLUtil/CurrencyContainer.lua
-CurrencyContainerUtil = {}
 === CurrencyContainerUtil.GetCurrencyContainerInfo ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/CurrencyContainer.lua
 function CurrencyContainerUtil.GetCurrencyContainerInfo(currencyID, numItems, name, texture, quality)
@@ -15627,6 +15636,9 @@ MAX_EQUIPMENT_SETS_PER_PLAYER = 10;
 === MAX_ITEM_COST ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
 MAX_ITEM_COST = 3;
+=== MAX_MERCHANT_CURRENCIES ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
+MAX_MERCHANT_CURRENCIES = 6;
 === MAX_REPUTATION_REACTION ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua
 MAX_REPUTATION_REACTION = 8;
@@ -35769,6 +35781,10 @@ end
 {LiteralName="GOSSIP_SHOW",Name="GossipShow",Payload={1={Name="uiTextureKit",Nilable=true,Type="textureKit"}},SynchronousEvent=true,Type="Event"}
 === event GROUP_ROSTER_UPDATE ===
 {LiteralName="GROUP_ROSTER_UPDATE",Name="GroupRosterUpdate",Type="Event",UniqueEvent=true}
+=== event GUILDBANK_UPDATE_MONEY ===
+{LiteralName="GUILDBANK_UPDATE_MONEY",Name="GuildbankUpdateMoney",SynchronousEvent=true,Type="Event"}
+=== event GUILDBANK_UPDATE_WITHDRAWMONEY ===
+{LiteralName="GUILDBANK_UPDATE_WITHDRAWMONEY",Name="GuildbankUpdateWithdrawmoney",SynchronousEvent=true,Type="Event"}
 === event HEIRLOOMS_UPDATED ===
 {LiteralName="HEIRLOOMS_UPDATED",Name="HeirloomsUpdated",Payload={1={Name="itemID",Nilable=true,Type="number"},2={Name="updateReason",Nilable=true,Type="cstring"},3={Name="hideUntilLearned",Nilable=true,Type="bool"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event INSPECT_HONOR_UPDATE ===

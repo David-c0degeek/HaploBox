@@ -117,6 +117,41 @@ local function merchantGame(o)
 	ITEM_QUANTITY_TEMPLATE, CURRENCY_QUANTITY_TEMPLATE, LIST_DELIMITER = "%d %s", "%d %s", ", "
 	YES, NO, TEXTURE_ITEM_QUEST_BANG = "Yes", "No", "bang"
 	NORMAL_FONT_COLOR = { GetRGB = function() return 1, 0.82, 0 end }
+	RED_FONT_COLOR = RED_FONT_COLOR or { GetRGB = function() return 1, 0.1, 0.1 end }
+	W.repair = o.repair or { merchant = false }
+	W.junk = o.junk or { enabled = true, count = 0 }
+	W.filter, W.repairMode = 5, false
+	W.currencies, W.curInfo = o.currencies or {}, o.curInfo or {}
+	CanMerchantRepair = function() return W.repair.merchant == true end
+	CanGuildBankRepair = function() return W.repair.guild == true end
+	GetRepairAllCost = function() return W.repair.cost or 0, W.repair.cost ~= nil and W.repair.cost > 0 end
+	GetGuildBankWithdrawMoney = function() return W.repair.withdraw or 0 end
+	GetGuildBankMoney = function() return W.repair.bank or 0 end
+	RepairAllItems = function(guild) call(guild and "repair guild" or "repair") end
+	InRepairMode = function() return W.repairMode end
+	ShowRepairCursor = function() W.repairMode = true end
+	HideRepairCursor = function() W.repairMode = false end
+	C_MerchantFrame.IsSellAllJunkEnabled = function() return W.junk.enabled end
+	C_MerchantFrame.GetNumJunkItems = function() return W.junk.count end
+	C_MerchantFrame.SellAllJunkItems = function() call("sell junk") end
+	C_MerchantFrame.GetMerchantCurrencies = function() return W.currencies end   -- may return nothing
+	C_CurrencyInfo.GetCurrencyInfo = function(id) return W.curInfo[id] end
+	GameTooltip.SetCurrencyByID = function(_, id) W.tipCurrency = id end
+	GetMerchantFilter = function() return W.filter end
+	SetMerchantFilter = function(f) W.filter = f call("filter " .. f) end
+	ResetSetMerchantFilter = function() W.filter = 5 call("reset filter") end
+	GetNumSpecializations = function() return 2 end
+	C_SpecializationInfo = C_SpecializationInfo or {}
+	C_SpecializationInfo.GetSpecializationInfo = function(i) return i, i == 1 and "Arms" or "Fury" end
+	UnitClass = function() return "Warrior", "WARRIOR" end
+	UnitSex = function() return 2 end
+	LE_LOOT_FILTER_SPEC1, LE_LOOT_FILTER_CLASS, LE_LOOT_FILTER_BOE, LE_LOOT_FILTER_ALL = 1, 5, 6, 0
+	ITEM_BIND_ON_EQUIP, ALL, MAX_MERCHANT_CURRENCIES = "Binds when equipped", "All", 6
+	REPAIR_ALL_ITEMS, REPAIR_AN_ITEM, GUILDBANK_REPAIR = "Repair all", "Repair an item", "Guild bank pays"
+	GUILDBANK_REPAIR_PERSONAL, GUILDBANK_REPAIR_INSUFFICIENT_FUNDS = "You pay", "Not enough money"
+	SELL_ALL_JUNK_ITEMS, SELL_ALL_JUNK_ITEMS_POPUP = "Sell all junk", "Sell all junk items?"
+	SOUNDKIT.ITEM_REPAIR = SOUNDKIT.ITEM_REPAIR or 1203
+	TSM_API = o.tsm
 end
 
 local function start(o, db)
@@ -159,7 +194,7 @@ test("merchant: on at login: ours is the merchant's interaction frame, opened an
 	eq(calls(), "register 5 HaploBoxOwnMerchantWindow", "the manager's entry, no other route")
 	W.interactions[Enum.PlayerInteractionType.Merchant].showFunc()
 	eq(shown(ours()), true, "the manager's show opens ours")
-	eq(calls(), "register 5 HaploBoxOwnMerchantWindow|open bags", "the bags open with it, as the game's window opens them")
+	eq(calls(), "register 5 HaploBoxOwnMerchantWindow|reset filter|open bags", "the bags open with it, as the game's window opens them")
 	eq(W.sound, SOUNDKIT.IG_CHARACTER_INFO_OPEN, "with the game's sound")
 	eq(ui().header:GetText(), "Vendor Vic", "the merchant's name")
 	fire("MERCHANT_SHOW")
@@ -540,4 +575,241 @@ test("merchant: an item sold is bought back only as shown: a changed buyback lis
 	eq(calls(), "", "a changed price on the buyback page: nothing bought back")
 	leftClick(1)
 	eq(calls(), "buyback 1", "then it buys back")
+end)
+
+local function tipLines(b)
+	GameTooltip.lines = nil
+	b.scripts.OnEnter(b)
+	local out = { GameTooltip.text or "" }
+	for _, l in ipairs(GameTooltip.lines or {}) do out[#out + 1] = l end
+	return table.concat(out, "|")
+end
+
+test("merchant: repair buttons follow the merchant, the cost and the guild; each repairs as the game's", function()
+	start({ repair = { merchant = false } })
+	open()
+	eq(shown(ui().repairAll), false, "a merchant that does not repair: no repair buttons")
+	eq(shown(ui().repairItem), false, "nor the single-item one")
+	W.repair = { merchant = true, cost = 0 }
+	fire("UPDATE_INVENTORY_DURABILITY")
+	advance(0.01)
+	eq(shown(ui().repairAll), true, "a repairer: Repair all")
+	eq(shown(ui().repairGuild), false, "no guild repair without the guild's leave")
+	eq(ui().repairAll:IsEnabled(), false, "nothing to repair: disabled")
+	eq(ui().repairAll.icon.desaturated, true, "and grey")
+	W.repair = { merchant = true, cost = 5000, guild = true, withdraw = 2000, bank = 100000 }
+	fire("UPDATE_INVENTORY_DURABILITY")
+	advance(0.01)
+	eq(ui().repairAll:IsEnabled(), true, "something to repair: enabled")
+	eq(shown(ui().repairGuild), true, "the guild pays: its button")
+	eq(tipLines(ui().repairAll), "Repair all|" .. HB.FormatMoney(5000), "the cost")
+	eq(tipLines(ui().repairGuild), "Repair all|" .. HB.FormatMoney(5000) .. "|Guild bank pays|" .. HB.FormatMoney(2000)
+		.. "|You pay|" .. HB.FormatMoney(3000), "the guild's part and yours")
+	W.money = 1000
+	eq(tipLines(ui().repairGuild):match("Not enough money") ~= nil, true, "your part too much: in red")
+	eq(tipLines(ui().repairAll):match("Not enough money") ~= nil, true, "Repair all too")
+	W.repair.withdraw = -1
+	W.money = 100000
+	eq(tipLines(ui().repairGuild), "Repair all|" .. HB.FormatMoney(5000) .. "|Guild bank pays|" .. HB.FormatMoney(100000),
+		"the guild master: the bank's money, nothing for you")
+	ui().repairAll.scripts.OnClick(ui().repairAll)
+	ui().repairGuild.scripts.OnClick(ui().repairGuild)
+	eq(calls(), "repair|repair guild", "each repairs")
+	eq(W.sound, SOUNDKIT.ITEM_REPAIR, "with the game's sound")
+	local function tick() for _, f in ipairs(ours().hooks.OnUpdate) do f(ours(), 0.01) end end
+	ui().repairItem.scripts.OnClick(ui().repairItem)
+	tick()
+	eq(W.repairMode, true, "the single-item cursor")
+	eq(ui().repairItem.highlightLocked, true, "the button stays lit")
+	W.repairMode = false
+	tick()
+	eq(ui().repairItem.highlightLocked, false, "the cursor put away elsewhere: unlit")
+	ui().repairItem.scripts.OnClick(ui().repairItem)
+	ui().repairItem.scripts.OnClick(ui().repairItem)
+	eq(W.repairMode, false, "a second click puts it away")
+	ui().tabs[2].scripts.OnClick(ui().tabs[2])
+	eq(shown(ui().repairAll) or shown(ui().repairItem) or shown(ui().repairGuild), false, "none on the buyback page")
+	ui().tabs[1].scripts.OnClick(ui().tabs[1])
+	eq(shown(ui().repairGuild), true, "back on the wares page")
+	ui().repairItem.scripts.OnClick(ui().repairItem)
+	fire("MERCHANT_CLOSED")
+	eq(W.repairMode, false, "closing the merchant puts the repair cursor away")
+end)
+
+test("merchant: Sell all junk shows as the game allows, asks first and sells only in the same visit", function()
+	start({ junk = { enabled = false, count = 2 } })
+	open()
+	eq(shown(ui().junk), false, "the game's junk selling off: no button")
+	W.junk.enabled = true
+	W.junk.count = 0
+	fire("BAG_UPDATE")
+	advance(0.01)
+	eq(shown(ui().junk), true, "shown")
+	eq(ui().junk:IsEnabled(), false, "no junk: disabled")
+	W.junk.count = 2
+	fire("BAG_UPDATE")
+	advance(0.01)
+	eq(ui().junk:IsEnabled(), true, "junk in the bags: enabled")
+	eq(tipLines(ui().junk), "Sell all junk", "its tooltip")
+	ui().tabs[2].scripts.OnClick(ui().tabs[2])
+	eq(shown(ui().junk), false, "not on the buyback page")
+	ui().tabs[1].scripts.OnClick(ui().tabs[1])
+	ui().junk.scripts.OnClick(ui().junk)
+	advance(0.01)
+	eq(W.popup ~= nil and W.popup.text, "Sell all junk items?", "it asks")
+	clickPopup(1)
+	eq(calls(), "sell junk", "and sells")
+	W.calls = {}
+	local asked
+	local ask = HB.UI.Ask
+	HB.UI.Ask = function(q) asked = q return ask(q) end
+	ui().junk.scripts.OnClick(ui().junk)
+	HB.UI.Ask = ask
+	advance(0.01)
+	fire("MERCHANT_CLOSED")
+	eq(W.popup, nil, "closing the merchant takes the question away")
+	open()
+	asked.accept(asked.data)
+	eq(calls(), "", "an answer from the last visit sells nothing in this one")
+end)
+
+test("merchant: the filter is the game's: reset on each visit, picked from the class's choices, back to page 1", function()
+	start({ count = 25 })
+	open()
+	eq(calls(), "", "")
+	W.calls = {}
+	fire("MERCHANT_CLOSED")
+	W.filter = 0
+	W.calls = {}
+	open()
+	eq(W.filter, 5, "a new visit starts on the game's default (reset)")
+	local f = ui().filter
+	eq(table.concat(f.choices, ","), "1,2,5,6,0", "each spec, the class, bind on equip, all")
+	eq(f.choiceText[1] .. "/" .. f.choiceText[5] .. "/" .. f.choiceText[6], "Arms/Warrior/Binds when equipped", "their names")
+	eq(f:GetText(), "Warrior", "shows the current one")
+	ui().next.scripts.OnClick(ui().next)
+	eq(ui().state.page, 2, "page 2")
+	local items
+	local showMenu = HB.UI.ShowMenu
+	HB.UI.ShowMenu = function(_, i) items = i end
+	f.scripts.OnClick(f)
+	HB.UI.ShowMenu = showMenu
+	for _, it in ipairs(items) do if it.text == "Fury" then it.pick(it.value) end end
+	eq(W.filter, 2, "picked")
+	eq(ui().state.page, 1, "back to page 1")
+	eq(f:GetText(), "Fury", "and shown")
+	eq(shown(f), true, "on the merchant page")
+	ui().tabs[2].scripts.OnClick(ui().tabs[2])
+	eq(shown(f), false, "not on the buyback page")
+end)
+
+test("merchant: the merchant's currencies with what you hold; '*' above 99999 when there are several", function()
+	start({ currencies = { 10, 20 }, curInfo = { [10] = { name = "Marks", quantity = 12, iconFileID = 7 },
+		[20] = { name = "Seals", quantity = 123456, iconFileID = 8 } } })
+	open()
+	local t = ui().tokens
+	eq(shown(t[1]) and shown(t[2]) and not shown(t[3]), true, "two currencies")
+	eq(t[1].count:GetText(), 12, "the count")
+	eq(t[2].count:GetText(), "*", "too many digits with two shown")
+	t[1].scripts.OnEnter(t[1])
+	eq(W.tipCurrency, 10, "its tooltip")
+	W.currencies = { 20 }
+	fire("CURRENCY_DISPLAY_UPDATE")
+	advance(0.01)
+	eq(t[1].count:GetText(), 123456, "one currency: the whole count")
+	eq(shown(t[2]), false, "the second goes")
+	W.currencies = nil
+	fire("CURRENCY_DISPLAY_UPDATE")
+	advance(0.01)
+	eq(shown(t[1]), false, "the game returns no list: none shown")
+end)
+
+test("merchant: TradeSkillMaster's vendoring window takes the visit; ours steps aside and comes back", function()
+	local tsmShown = false
+	local tsm = { IsUIVisible = function(name) return name == "VENDORING" and tsmShown end }
+	start({ tsm = tsm, items = { ware(1, { price = 2000000, maxStack = 5 }) }, money = 50000000, repair = { merchant = true, cost = 10 } })
+	-- a frame passes: the watcher looks while it is shown
+	local function frame()
+		local w = ui().watcher
+		if w:IsShown() then w.scripts.OnUpdate(w, 0.01) end
+		advance(0.01)
+	end
+	open()
+	eq(shown(ours()), true, "ours opens")
+	rightClick(1)
+	eq(W.popup ~= nil, true, "a costly ware asks")
+	tsmShown = true
+	frame()
+	eq(shown(ours()), false, "TSM's window shows: ours steps aside")
+	eq(calls(), "", "without ending the visit")
+	eq(W.popup, nil, "its question went")
+	tsmShown = false
+	frame()
+	ui().repairItem.scripts.OnClick(ui().repairItem)
+	eq(W.repairMode, true, "back: the repair cursor out")
+	tsmShown = true
+	frame()
+	eq(W.repairMode, false, "TSM shows again: the repair cursor is put away")
+	tsmShown = false
+	frame()
+	W.modified = { SPLITSTACK = true }
+	slot(1).item.scripts.OnClick(slot(1).item, "LeftButton")
+	W.modified = nil
+	eq(shown(StackSplitFrame), true, "back: a picker")
+	tsmShown = true
+	frame()
+	eq(shown(StackSplitFrame), false, "TSM shows again: the picker went")
+	eq(ui().picker(), nil, "and what it would buy")
+	W.interactions[Enum.PlayerInteractionType.Merchant].showFunc()
+	fire("MERCHANT_SHOW")
+	frame()
+	eq(shown(ours()), false, "a second show of the same visit does not bring ours back")
+	tsmShown = false
+	frame()
+	eq(shown(ours()), true, "TSM's switch to the game's window: ours is back")
+	tsmShown = true
+	frame()
+	W.calls = {}
+	fire("MERCHANT_CLOSED")
+	eq(calls(), "close bags", "the visit's end while TSM shows: ours ends once, without closing the merchant again")
+	tsmShown = false
+	frame()
+	eq(shown(ours()), false, "and does not come back")
+end)
+
+test("merchant: without TradeSkillMaster nothing watches", function()
+	start()
+	open()
+	eq(ui().watcher, nil, "no watcher made")
+end)
+
+test("merchant: Vendor's selling and repair work with ours open; ours shows the result", function()
+	start({ repair = { merchant = true, cost = 900 } }, { modules = { ownwindows = true, vendor = true } })
+	local bag = { ["0:1"] = { itemID = 11, quality = 0, stackCount = 1 } }
+	local sold = {}
+	C_Container = {
+		GetContainerNumSlots = function(b) return b == 0 and 16 or 0 end,
+		GetContainerItemInfo = function(b, s) return bag[b .. ":" .. s] end,
+		UseContainerItem = function(b, s)
+			sold[#sold + 1] = b .. ":" .. s
+			bag[b .. ":" .. s] = nil
+		end,
+	}
+	Enum.BagIndex = { Backpack = 0 }
+	local itemInfo = C_Item.GetItemInfo
+	C_Item.GetItemInfo = function(id)
+		if type(id) ~= "number" then return itemInfo(id) end
+		return "item" .. id, nil, 0, 1, 1, nil, nil, 1, nil, 1, 25 * id, 15
+	end
+	IsShiftKeyDown = function() return false end
+	W.interactions[Enum.PlayerInteractionType.Merchant].showFunc()
+	fire("MERCHANT_SHOW")
+	eq(shown(ours()), true, "ours is open")
+	eq(calls():match("repair") ~= nil, true, "Vendor repaired")
+	advance(1)
+	eq(table.concat(sold, " "), "0:1", "and sold the grey item")
+	W.repair.cost = 0
+	fire("UPDATE_INVENTORY_DURABILITY")
+	advance(0.01)
+	eq(ui().repairAll:IsEnabled(), false, "repaired: ours shows it")
 end)

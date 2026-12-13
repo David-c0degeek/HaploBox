@@ -1,21 +1,26 @@
 -- Own windows: the merchant as HaploBox's window, in place of the game's MerchantFrame
 -- (Blizzard_UIPanels_Game's MerchantFrame.lua, which Camelot loads). The wares a page at a
 -- time with the last item sold, the buyback page, and buying with the game's rules and
--- questions. Opened by the game's interaction (the "interaction" kind of OwnWindows).
+-- questions, repair, Sell all junk, the item filter and the merchant's currencies. Opened by the
+-- game's interaction (the "interaction" kind of OwnWindows); it steps aside while
+-- TradeSkillMaster's vendoring window shows (TSM_API.IsUIVisible, its public API).
 local HB = HaploBox
 
-local W, H = 420, 474
+local W, H = 420, 500
 local SLOT_W, SLOT_H, GAP = 192, 44, 6
 local TOP = -84
 local ASK = "HaploBoxMerchantBuy"
+local JUNK = "HaploBoxMerchantJunk"
+local FOOT = -366   -- the currencies' row, under the page arrows
 
-local win, header, money, pageText, prev, nxt, last
-local tabs, slots = {}, {}
+local win, header, money, pageText, prev, nxt, last, filter
+local repairAll, repairItem, repairGuild, junk
+local tabs, slots, tokens = {}, {}, {}
 local state = { tab = 1, page = 1, hover = nil }
 local session = 0   -- one number per opening: a question or a picker from an older one buys nothing
 local picker        -- the stack picker's buy: { owner, listing }
 local queued = false
-local paint
+local paint, paintButtons, paintCurrencies
 
 local function shown() return win ~= nil and win:IsShown() end
 
@@ -455,6 +460,9 @@ paint = function()
 		for _, f in ipairs({ pageText, prev, nxt }) do f:Hide() end
 	end
 	last:SetShown(merchant)
+	filter:SetShown(merchant)
+	paintButtons(merchant)
+	paintCurrencies()
 	-- a picker on a slot whose ware changed closes
 	if picker then
 		for _, s in ipairs(slots) do
@@ -489,6 +497,178 @@ local function page(delta)
 	PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
 	state.page = to
 	turn()
+end
+
+-- a square button with one of the game's spell-icon atlases and a tooltip
+local function iconButton(parent, atlas, tip, onClick)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(30, 30)
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetAllPoints()
+	b.icon:SetAtlas(atlas)
+	b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+	b:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		tip(self)
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	b:SetScript("OnClick", onClick)
+	return b
+end
+
+local function enable(b, on)
+	b:SetEnabled(on)
+	b.icon:SetDesaturated(not on)
+end
+
+-- the repair cost's tooltip lines (MerchantRepairAllButton and MerchantGuildBankRepairButton's OnEnter)
+-- blizzard: own-merchant
+local function repairTip(guild)
+	local cost, can = GetRepairAllCost()
+	if not (can and cost > 0) then return end
+	GameTooltip:SetText(REPAIR_ALL_ITEMS)
+	GameTooltip:AddLine(HB.FormatMoney(cost), 1, 1, 1)
+	local own = cost
+	if guild then
+		local amount, bank = GetGuildBankWithdrawMoney(), GetGuildBankMoney()
+		amount = amount == -1 and bank or math.min(amount, bank)
+		GameTooltip:AddLine(GUILDBANK_REPAIR, nil, nil, nil, true)
+		GameTooltip:AddLine(HB.FormatMoney(amount), 1, 1, 1)
+		if cost <= amount then return end
+		own = cost - amount
+		if GetMoney() >= own then
+			GameTooltip:AddLine(GUILDBANK_REPAIR_PERSONAL, nil, nil, nil, true)
+			GameTooltip:AddLine(HB.FormatMoney(own), 1, 1, 1)
+			return
+		end
+	end
+	if own > GetMoney() then GameTooltip:AddLine(GUILDBANK_REPAIR_INSUFFICIENT_FUNDS, RED_FONT_COLOR:GetRGB()) end
+end
+
+-- repair, guild repair and Sell all junk as the game shows them on the wares page, hidden on the
+-- buyback page (MerchantFrame_UpdateRepairButtons, UpdateCanRepairAll, UpdateGuildBankRepair, the
+-- junk button's state; UpdateBuybackInfo hides them)
+-- blizzard: own-merchant
+paintButtons = function(merchant)
+	local repairs = merchant and CanMerchantRepair()
+	local _, can = GetRepairAllCost()
+	repairAll:SetShown(repairs)
+	repairItem:SetShown(repairs)
+	repairGuild:SetShown(repairs and CanGuildBankRepair())
+	enable(repairAll, can)
+	enable(repairGuild, can)
+	junk:SetShown(merchant and C_MerchantFrame.IsSellAllJunkEnabled())
+	enable(junk, C_MerchantFrame.GetNumJunkItems() > 0)
+end
+
+-- the merchant's currencies with what you hold (MerchantFrame_UpdateCurrencies and UpdateCurrencyButton)
+-- blizzard: own-merchant
+paintCurrencies = function()
+	local list = C_MerchantFrame.GetMerchantCurrencies() or {}
+	for i = 1, MAX_MERCHANT_CURRENCIES do
+		local t, id = tokens[i], list[i]
+		local info = id and C_CurrencyInfo.GetCurrencyInfo(id)
+		if info and info.name and info.name ~= "" then
+			t.currencyID = id
+			t.icon:SetTexture(info.iconFileID)
+			t.count:SetText((info.quantity > 99999 and #list > 1) and "*" or info.quantity)
+			t:Show()
+		else
+			t.currencyID = nil
+			t:Hide()
+		end
+	end
+end
+
+-- the game's merchant filter: each specialization, the class, bind on equip, all (MerchantFrame_OnLoad)
+-- blizzard: own-merchant
+local function filterChoices()
+	local values, text = {}, {}
+	local sex = UnitSex("player")
+	for i = 1, GetNumSpecializations() do
+		local v = LE_LOOT_FILTER_SPEC1 + i - 1
+		values[#values + 1] = v
+		text[v] = select(2, C_SpecializationInfo.GetSpecializationInfo(i, false, false, nil, sex))
+	end
+	for _, v in ipairs({ LE_LOOT_FILTER_CLASS, LE_LOOT_FILTER_BOE, LE_LOOT_FILTER_ALL }) do values[#values + 1] = v end
+	text[LE_LOOT_FILTER_CLASS], text[LE_LOOT_FILTER_BOE], text[LE_LOOT_FILTER_ALL] = UnitClass("player"), ITEM_BIND_ON_EQUIP, ALL
+	filter.choices, filter.choiceText = values, text
+	filter:SetValue(GetMerchantFilter())
+end
+
+-- blizzard: own-merchant
+local function sellJunk()
+	local asked = session
+	HB.UI.Ask({ id = JUNK, text = SELL_ALL_JUNK_ITEMS_POPUP, acceptText = YES, declineText = NO,
+		accept = function()
+			if asked == session and shown() then C_MerchantFrame.SellAllJunkItems() end
+		end })
+end
+
+-- blizzard: own-merchant
+local function buildFooter(w)
+	filter = HB.UI.Dropdown(w, 150, {}, {}, function(v)
+		SetMerchantFilter(v)
+		filter:SetValue(v)
+		state.page = 1
+		turn()
+	end)
+	filter:SetPoint("TOPRIGHT", -14, -54)
+	for i = 1, MAX_MERCHANT_CURRENCIES do
+		local t = CreateFrame("Frame", nil, w)
+		t:SetSize(62, 18)
+		t:SetPoint("TOPLEFT", 14 + (i - 1) * 64, FOOT)
+		t.icon = t:CreateTexture(nil, "ARTWORK")
+		t.icon:SetSize(16, 16)
+		t.icon:SetPoint("LEFT")
+		t.count = HB.Style.Text(t, 11)
+		t.count:SetPoint("LEFT", t.icon, "RIGHT", 3, 0)
+		t:EnableMouse(true)
+		t:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetCurrencyByID(self.currencyID)
+		end)
+		t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		tokens[i] = t
+	end
+	repairAll = iconButton(w, "SpellIcon-256x256-RepairAll", function() repairTip(false) end, function()
+		RepairAllItems()
+		PlaySound(SOUNDKIT.ITEM_REPAIR)
+		GameTooltip:Hide()
+	end)
+	repairAll:SetPoint("BOTTOMRIGHT", -14, 20)
+	repairItem = iconButton(w, "SpellIcon-256x256-Repair", function() GameTooltip:SetText(REPAIR_AN_ITEM) end, function()
+		if InRepairMode() then HideRepairCursor() else ShowRepairCursor() end
+	end)
+	repairItem:SetPoint("RIGHT", repairAll, "LEFT", -4, 0)
+	repairGuild = iconButton(w, "SpellIcon-256x256-RepairAllGuild", function() repairTip(true) end, function()
+		if CanGuildBankRepair() then
+			RepairAllItems(true)
+			PlaySound(SOUNDKIT.ITEM_REPAIR)
+		end
+		GameTooltip:Hide()
+	end)
+	repairGuild:SetPoint("RIGHT", repairItem, "LEFT", -4, 0)
+	junk = iconButton(w, "SpellIcon-256x256-SellJunk", function() GameTooltip:SetText(SELL_ALL_JUNK_ITEMS) end, function()
+		GameTooltip:Hide()
+		sellJunk()
+	end)
+	junk:SetPoint("RIGHT", repairGuild, "LEFT", -12, 0)
+end
+
+-- TradeSkillMaster's vendoring window takes the visit: ours steps aside while it shows. The
+-- watcher is made on the first visit with its API there, and looks each frame of a visit.
+local watcher
+local function watchTSM()
+	if not (TSM_API and type(TSM_API.IsUIVisible) == "function") then return end
+	if not watcher then
+		watcher = CreateFrame("Frame")
+		watcher:SetScript("OnUpdate", function()
+			HB.OwnWindows.Yield("merchant", TSM_API.IsUIVisible("VENDORING") == true)
+		end)
+	end
+	watcher:Show()
 end
 
 local function build(w)
@@ -526,11 +706,19 @@ local function build(w)
 	w:EnableMouseWheel(true)
 	w:SetScript("OnMouseWheel", function(_, delta) page(delta > 0 and -1 or 1) end)
 	w:HookScript("OnUpdate", cursor)
+	buildFooter(w)
+	-- the single-item repair button stays lit while the repair cursor is out, however it was put away
+	-- (MerchantFrame_OnUpdate)
+	-- blizzard: own-merchant
+	w:HookScript("OnUpdate", function()
+		if InRepairMode() then repairItem:LockHighlight() else repairItem:UnlockHighlight() end
+	end)
 end
 
 local function start(part)
 	for _, e in ipairs({ "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "BAG_UPDATE", "PLAYER_MONEY",
-		"CURRENCY_DISPLAY_UPDATE", "GET_ITEM_INFO_RECEIVED", "UNIT_INVENTORY_CHANGED" }) do
+		"CURRENCY_DISPLAY_UPDATE", "GET_ITEM_INFO_RECEIVED", "UNIT_INVENTORY_CHANGED", "UPDATE_INVENTORY_DURABILITY",
+		"GUILDBANK_UPDATE_MONEY", "GUILDBANK_UPDATE_WITHDRAWMONEY" }) do
 		part:RegisterEvent(e, queuePaint)
 	end
 	part:RegisterEvent("HEIRLOOMS_UPDATED", function(itemID, reason)
@@ -548,14 +736,29 @@ HB.OwnWindows.Register({
 		if w:IsShown() then return end
 		session = session + 1
 		state.tab, state.page = 1, 1
+		ResetSetMerchantFilter()
+		filterChoices()
 		OpenAllBags(w, true)
 		PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
+		watchTSM()
 	end,
-	ended = function()
+	-- TradeSkillMaster's window shows: what ours had pending goes; the visit goes on
+	yielded = function()
 		session = session + 1
 		closePicker()
 		HB.UI.HideAsk(ASK)
+		HB.UI.HideAsk(JUNK)
 		leave()
+		if InRepairMode() then HideRepairCursor() end
+	end,
+	ended = function()
+		if watcher then watcher:Hide() end
+		session = session + 1
+		closePicker()
+		HB.UI.HideAsk(ASK)
+		HB.UI.HideAsk(JUNK)
+		leave()
+		if InRepairMode() then HideRepairCursor() end
 		CloseAllBags(win, true)
 		PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
 	end,
@@ -564,5 +767,6 @@ HB.OwnWindows.Register({
 
 function HB.Test.Merchant()
 	return { slots = slots, last = last, tabs = tabs, prev = prev, next = nxt, pageText = pageText, header = header,
-		money = money, state = state, picker = function() return picker end }
+		money = money, state = state, picker = function() return picker end, filter = filter, tokens = tokens,
+		repairAll = repairAll, repairItem = repairItem, repairGuild = repairGuild, junk = junk, watcher = watcher }
 end

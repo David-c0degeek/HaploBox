@@ -152,6 +152,7 @@
   "LootFrame",
   "MAX_EQUIPMENT_SETS_PER_PLAYER",
   "MAX_ITEM_COST",
+  "MAX_MERCHANT_CURRENCIES",
   "MAX_REPUTATION_REACTION",
   "MERCHANT_HIGH_PRICE_COST",
   "MERCHANT_ITEMS_PER_PAGE",
@@ -1176,6 +1177,12 @@
    ],
    "hash": "f6ca72e71b78"
   },
+  "C_CurrencyInfo.GetCurrencyInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ed24f5cac599"
+  },
   "C_CurrencyInfo.GetCurrencyInfoFromLink": {
    "files": [
     "API documentation"
@@ -1626,11 +1633,35 @@
    ],
    "hash": "b208c63f3382"
   },
+  "C_MerchantFrame.GetMerchantCurrencies": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "605e41304417"
+  },
+  "C_MerchantFrame.GetNumJunkItems": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7008a8a11ff3"
+  },
   "C_MerchantFrame.IsMerchantItemRefundable": {
    "files": [
     "API documentation"
    ],
    "hash": "7fdc021b8985"
+  },
+  "C_MerchantFrame.IsSellAllJunkEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4d289f74d1a6"
+  },
+  "C_MerchantFrame.SellAllJunkItems": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3108e41b334f"
   },
   "C_Minimap.GetViewRadius": {
    "files": [
@@ -2309,6 +2340,12 @@
     "API documentation"
    ],
    "hash": "8c6a62d30c55"
+  },
+  "C_SpecializationInfo.GetSpecializationInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a800a916d3d1"
   },
   "C_SpecializationInfo.SetActiveSpecGroup": {
    "files": [
@@ -3427,12 +3464,6 @@
     "Interface/AddOns/Blizzard_SharedXML/Vector2D.lua"
    ],
    "hash": "b9c250c05f5f"
-  },
-  "CurrencyContainerUtil": {
-   "files": [
-    "Interface/AddOns/Blizzard_FrameXMLUtil/CurrencyContainer.lua"
-   ],
-   "hash": "f8a5e3f98855"
   },
   "CurrencyContainerUtil.GetCurrencyContainerInfo": {
    "files": [
@@ -4970,6 +5001,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
    ],
    "hash": "9c7b5fc773f1"
+  },
+  "MAX_MERCHANT_CURRENCIES": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
+   ],
+   "hash": "1e5467e62864"
   },
   "MAX_REPUTATION_REACTION": {
    "files": [
@@ -7822,6 +7859,18 @@
     "API documentation"
    ],
    "hash": "3d6fb07205d0"
+  },
+  "event GUILDBANK_UPDATE_MONEY": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "521a59040cd9"
+  },
+  "event GUILDBANK_UPDATE_WITHDRAWMONEY": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8269eb46fe69"
   },
   "event HEIRLOOMS_UPDATED": {
    "files": [

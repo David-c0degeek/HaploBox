@@ -66,6 +66,10 @@
 -- def.secure: the window holds secure buttons (HB.SecureLayer, as win.layer before build).
 -- It is built as soon as it is on, out of combat, so its page and buttons are ready before
 -- any combat; its keys are bound only then, and in combat they show or hide the layer.
+-- OW.Yield(id, on): an open "interaction" or "event" session's window steps aside for another
+-- addon's window (on: ours hides, the game's session stays open, def.yielded() drops what ours
+-- had pending) and comes back (off); a second opening of a yielded session does not show ours,
+-- and def.ended runs once when the game ends it.
 local HB = HaploBox
 local OW = {}
 HB.OwnWindows = OW
@@ -108,7 +112,7 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 			{ "owTrainer", "toggle", "Own window: trainer",
 				help = "Trainers open HaploBox's window: what they teach, with its cost and requirements, the game's filters, categories and Train. A change of this switch applies after a /reload." },
 			{ "owMerchant", "toggle", "Own window: merchant",
-				help = "Vendors open HaploBox's window: their wares a page at a time (the arrows or the mouse wheel), the last item you sold, and the items you can buy back. Right-click to buy, left-click to pick up and drop into a bag, Shift-click to buy several; the game's questions come first where it asks them. A change of this switch applies after a /reload." },
+				help = "Vendors open HaploBox's window: their wares a page at a time (the arrows or the mouse wheel), the last item you sold, and the items you can buy back. Right-click to buy, left-click to pick up and drop into a bag, Shift-click to buy several; the game's questions come first where it asks them. Repair, Sell all junk, the item filter and the merchant's currencies as the game's; it steps aside while TradeSkillMaster's vendoring window shows. A change of this switch applies after a /reload." },
 		},
 	},
 })
@@ -119,6 +123,7 @@ local passOnce = {}   -- id -> true: the next show of the game's window stays (o
 local hooked = {}     -- id -> true once the game frame's OnShow is hooked
 local installed = {}  -- id -> true: an "interaction" window's route serves this session
 local sessions = {}   -- id -> true: the game's session of an "interaction" or "event" window is open
+local yielded = {}    -- id -> true: that open session's window stepped aside (OW.Yield)
 local routed = {}     -- id -> true: an "event" window's routes are ours
 local openGame, bindKeys
 
@@ -158,6 +163,7 @@ local function window(def)
 	if def.kind == "interaction" or def.kind == "event" then
 		-- closed by the player (close, Esc): the game's session ends too
 		w:HookScript("OnHide", function()
+			if yielded[def.id] then return end
 			if sessions[def.id] then
 				sessions[def.id] = nil
 				def.finish()
@@ -236,6 +242,7 @@ end
 
 -- the game opened its interaction: ours shows (again, when both of its routes came)
 local function openSession(def)
+	if yielded[def.id] and sessions[def.id] then return end
 	local w = window(def)
 	sessions[def.id] = true
 	if def.opened then def.opened(w) end
@@ -246,6 +253,11 @@ end
 local function endSession(def)
 	if not sessions[def.id] then return end
 	sessions[def.id] = nil
+	if yielded[def.id] then
+		yielded[def.id] = nil
+		if def.ended then def.ended() end
+		return
+	end
 	if wins[def.id] then wins[def.id]:Hide() end
 end
 
@@ -455,6 +467,19 @@ HB.Test.OwnWindowSession = function(id) return sessions[id] end
 -- or the game ended it (ours closes without ending it again); Owns: ours answers its route now.
 function OW.OpenSession(id) openSession(defs[id]) end
 function OW.EndSession(id) endSession(defs[id]) end
+function OW.Yield(id, yield)
+	local def, w = defs[id], wins[id]
+	if not (def and w and sessions[id]) then return end
+	if yield then
+		if yielded[id] then return end
+		yielded[id] = true
+		if def.yielded then def.yielded() end
+		w:Hide()
+	elseif yielded[id] then
+		yielded[id] = nil
+		w:Show()
+	end
+end
 function OW.Owns(id) return on(defs[id]) end
 
 function M:OnEnable()
