@@ -82,7 +82,7 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 			{ "owStatistics", "toggle", "Own window: character, statistics",
 				help = "The character window's statistics tab in HaploBox's window, read-only, from its Statistics tab (open the window with one of its keys). The game's character window (the character button, C while the gear tab is off, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 			{ "owTalents", "toggle", "Own window: talents",
-				help = "The talents open as HaploBox's window from the talents key, in combat too: your active spec's tree as the game lays it out, each talent's rank and state, the links between talents, the gates, each tree's points spent and the points left. Hover a talent for its tooltip; Shift-click links it; drag one to your action bars. The game's talent window (the micro button, inspect, or Shift with our key) stays the game's; while it shows, our key is the game's." },
+				help = "The talents open as HaploBox's window from the talents key, in combat too: your active spec's tree as the game lays it out, each talent's rank and state, the links between talents, the gates, each tree's points spent and the points left. Hover a talent for its tooltip; Shift-click links it; drag one to your action bars. Click to learn a rank, right-click to unlearn one; Apply learns the changes, Undo drops them, Reset refunds a tree. The game's talent window (the micro button, inspect, or Shift with our key) stays the game's; while it shows, our key is the game's." },
 		},
 	},
 })

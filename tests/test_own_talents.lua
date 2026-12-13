@@ -7,8 +7,9 @@ local function node(id, x, y, o)
 		canPurchaseRank = o.buy or false, canRefundRank = false, isAvailable = o.available ~= false, isVisible = o.visible ~= false,
 		isDisplayError = false, ranksPurchased = o.ranks or 0, ranksIncreased = 0, entryIDToRanksIncreased = {},
 		activeRank = o.ranks or 0, currentRank = o.ranks or 0, maxRanks = o.max or 1, totalMaxRanks = o.max or 1,
-		type = o.type or 0, visibleEdges = o.edges or {}, meetsEdgeRequirements = o.edgesMet ~= false, groupIDs = {},
-		conditionIDs = {}, isCascadeRepurchasable = false }
+		type = o.type or 0, visibleEdges = o.edges or {}, meetsEdgeRequirements = o.edgesMet ~= false, groupIDs = { 1 },
+		conditionIDs = o.conditions or {}, isCascadeRepurchasable = false }
+	n.canRefundRank = n.ranksPurchased > 0
 	if n.ranksPurchased > 0 and not o.noActive then n.activeEntry = { entryID = n.entryIDs[1], rank = n.ranksPurchased } end
 	if n.ranksPurchased < n.maxRanks then n.nextEntry = { entryID = n.entryIDs[1], rank = n.ranksPurchased + 1 } end
 	return n
@@ -27,7 +28,7 @@ local function talentGame()
 			[1] = node(1, 1000, 1500, { ranks = 2, max = 3, buy = true,
 				edges = { { targetNode = 2, visualStyle = 1, type = 2, isActive = true }, { targetNode = 6, visualStyle = 1, type = 2, isActive = false } } }),
 			[2] = node(2, 1000, 2100, { ranks = 1, max = 1, edges = { { targetNode = 3, visualStyle = 1, type = 2, isActive = false } } }),
-			[3] = node(3, 1000, 2700, { available = false }),
+			[3] = node(3, 1000, 2700, { available = false, conditions = { 900 } }),
 			[4] = node(4, 1600, 1500, { type = 2, buy = true, entries = { 41, 42 } }),
 			[5] = node(5, 1600, 2100, { visible = false }),
 			[6] = node(6, 400, 2100, { ranks = 1, edgesMet = false }),
@@ -55,15 +56,60 @@ local function talentGame()
 		GetEntryInfo = function(_, e) local x = entry(e) return x and { definitionID = x.definitionID, isAvailable = true } end,
 		GetDefinitionInfo = function(d) local x = def(d) return x and { spellID = x.spell } end,
 		GetNodeCost = function() return { { ID = 7, amount = 1 } } end,
-		GetTreeCurrencyInfo = function() return { { traitCurrencyID = 7, quantity = W.points or 3, spent = 20 } } end,
+		GetTreeCurrencyInfo = function()
+			return { { traitCurrencyID = 7, quantity = W.points or 3, spent = 20 }, { traitCurrencyID = 8, quantity = 0, spent = 0 } }
+		end,
 		GetGroupDisplayInfoByTreeID = function() return { { groupID = 1, displayName = "Arcane", icon = 11 }, { groupID = 2, displayName = "Fire", icon = 12 } } end,
 		GetGroupCurrencyInfo = function() return { { traitNodeGroupID = 1, currencyInfos = { { spent = 5 } } } } end,
 		GetTreeInfo = function() return { gates = { { topLeftNodeID = 3, conditionID = 900 }, { topLeftNodeID = 2, conditionID = 901 } } } end,
 		GetConditionInfo = function(_, c)
-			if c == 900 then return { isMet = W.gateMet == true, traitCurrencyID = 7, spentAmountRequired = 8 } end
-			return { isMet = false, traitCurrencyID = 7, spentAmountRequired = 4 }   -- the same currency: one gate only
+			local gate = { isGate = true, type = 1, tooltipFormat = "Spend %d in %s" }
+			if c == 900 then gate.isMet, gate.traitCurrencyID, gate.spentAmountRequired = W.gateMet == true, 7, 8 return gate end
+			gate.isMet, gate.traitCurrencyID, gate.spentAmountRequired = false, 7, 4   -- the same currency: one gate only
+			return gate
 		end,
+		-- the staged build: each change is recorded in W.calls; W.refuse makes the client refuse it
+		ConfigHasStagedChanges = function() return W.staged == true end,
+		PurchaseRank = function(_, id)
+			W.calls[#W.calls + 1] = "buy " .. id
+			if W.refuse then return false end
+			local n = W.tree.nodes[id]
+			n.ranksPurchased, n.activeRank, n.currentRank = n.ranksPurchased + 1, n.activeRank + 1, n.currentRank + 1
+			n.canRefundRank, W.staged = true, true
+			return true
+		end,
+		RefundRank = function(_, id, clear)
+			W.calls[#W.calls + 1] = "refund " .. id .. " " .. tostring(clear)
+			local n = W.tree.nodes[id]
+			n.ranksPurchased, n.activeRank, n.currentRank = n.ranksPurchased - 1, n.activeRank - 1, n.currentRank - 1
+			W.staged = true
+			return true
+		end,
+		SetSelection = function(_, id, e, clear)
+			W.calls[#W.calls + 1] = "select " .. id .. " " .. tostring(e) .. (e and " " .. tostring(clear) or "")
+			local n = W.tree.nodes[id]
+			n.activeEntry = e and { entryID = e, rank = 1 } or nil
+			n.ranksPurchased = e and 1 or 0
+			n.activeRank, n.currentRank, n.canPurchaseRank, n.canRefundRank = n.ranksPurchased, n.ranksPurchased, e == nil, e ~= nil
+			W.staged = true
+			return true
+		end,
+		RollbackConfig = function() W.calls[#W.calls + 1] = "rollback" W.staged = false return true end,
+		ResetTreeByCurrency = function(_, tree, cur) W.calls[#W.calls + 1] = "reset " .. tree .. " " .. cur return true end,
 	}
+	C_ClassTalents.CanChangeTalents = function() return W.canChange ~= false, false, W.changeError end
+	C_ClassTalents.CommitConfig = function(saved) W.calls[#W.calls + 1] = "commit " .. tostring(saved) return W.commitOK ~= false end
+	Constants = { TraitConsts = { COMMIT_COMBAT_TRAIT_CONFIG_CHANGES_SPELL_ID = 384255 } }
+	Enum.TraitConditionType = { RanksAllowed = 3, DisplayError = 9 }
+	W.calls, W.staged, W.uiErrors = {}, false, {}
+	UIErrorsFrame.AddExternalErrorMessage = function(_, m) W.uiErrors[#W.uiErrors + 1] = m end
+	TALENT_BUTTON_TOOLTIP_PURCHASE_INSTRUCTIONS, TALENT_BUTTON_TOOLTIP_REFUND_INSTRUCTIONS = "Click to learn", "Right-click to unlearn"
+	TALENT_BUTTON_TOOLTIP_REFUND_INVALID_LINKS_ERROR, TALENT_BUTTON_TOOLTIP_REFUND_INVALID_CONDITIONS_ERROR = "Links broken", "Conditions broken"
+	GENERIC_TRAIT_FRAME_EDGE_REQUIREMENTS_BUTTON_TOOLTIP, TALENT_FRAME_CONFIG_OPERATION_TOO_FAST = "Requires the talents before", "Too fast"
+	GENERIC_TRAIT_FRAME_INTERNAL_ERROR, TALENT_FRAME_REFUND_INVALID_ERROR = "Internal error", "Fix the red talents"
+	TALENT_FRAME_RESET_BUTTON_DROPDOWN_TITLE, TALENT_FRAME_RESET_BUTTON_DROPDOWN_LEFT = "Reset", "Class"
+	TALENT_FRAME_RESET_BUTTON_DROPDOWN_RIGHT, TALENT_FRAME_RESET_BUTTON_DROPDOWN_ALL = "Spec", "All"
+	TALENT_FRAME_APPLY_BUTTON_TEXT, TALENT_FRAME_DISCARD_CHANGES_BUTTON_TOOLTIP, TALENT_FRAME_RESET = "Apply", "Undo changes", "Reset"
 	C_Spell.GetSpellName = function(id) for _, e in pairs(W.tree.entries) do if e.spell == id then return e.name end end end
 	C_Spell.GetSpellTexture = function(id) for _, e in pairs(W.tree.entries) do if e.spell == id then return e.icon end end end
 	C_Spell.GetSpellLink = function(id) return "[spell " .. id .. "]" end
@@ -181,7 +227,7 @@ test("talents: an open choice shows both entries; its tooltip names both", funct
 	eq(b.right.shown ~= false and b.right.texture, 9042, "the second's beside it")
 	eq(b.rank:GetText(), "", "no rank on an open choice")
 	b.scripts.OnEnter(b)
-	eq(table.concat(W.tip, "|"), "Talent 41|GetTraitEntry 41 1| |Talent 42|GetTraitEntry 42 1", "both entries")
+	eq(table.concat(W.tip, "|"), "Talent 41|GetTraitEntry 41 1| |Talent 42|GetTraitEntry 42 1| |Click to learn", "both entries")
 end)
 
 test("talents: edges, gates, tree headers and points as the game's", function()
@@ -211,7 +257,7 @@ test("talents: tooltip with rank and next rank; Shift-click links; drag picks up
 	press("N")
 	local b = nodeOf(1)
 	b.scripts.OnEnter(b)
-	eq(table.concat(W.tip, "|"), "Talent 10|Rank 2/3|GetTraitEntry 10 2| |Next rank:|GetTraitEntry 10 3", "the game's lines")
+	eq(table.concat(W.tip, "|"), "Talent 10|Rank 2/3|GetTraitEntry 10 2| |Next rank:|GetTraitEntry 10 3| |Click to learn", "the game's lines")
 	W.modified = { CHATLINK = true }
 	b.scripts.OnClick(b, "LeftButton")
 	eq(W.linked, "[spell 5010]", "linked")
@@ -278,4 +324,162 @@ test("talents: opens in combat too", function()
 	press("N")
 	eq(shown(ours()), true, "ours in combat")
 	eq(shownCount(ui().nodes), 5, "the tree")
+end)
+
+-- the staging tests start from a build with nothing red (node 6's requirement met)
+local function staging()
+	start()
+	W.tree.nodes[6].meetsEdgeRequirements = true
+	press("N")
+end
+local function clickNode(id, button) local b = nodeOf(id) b.scripts.OnClick(b, button or "LeftButton") end
+local function calls() return table.concat(W.calls, "|") end
+
+test("talents: left-click learns a rank, right-click unlearns one (Shift clears the edges)", function()
+	staging()
+	clickNode(1)
+	eq(calls(), "buy 1", "learned")
+	eq(nodeOf(1).rank:GetText(), "3/3", "repainted")
+	clickNode(3)
+	eq(calls(), "buy 1", "a gated talent: nothing")
+	W.shift = true
+	clickNode(1, "RightButton")
+	eq(calls(), "buy 1|refund 1 true", "unlearned, edges cleared")
+	W.refuse = true
+	W.shift = false
+	clickNode(2, "RightButton")
+	clickNode(1)
+	eq(W.uiErrors[#W.uiErrors], "Internal error", "the client refused: the game's error")
+end)
+
+test("talents: an open choice's flyout picks, a right-click clears it", function()
+	staging()
+	local b = nodeOf(4)
+	b.scripts.OnEnter(b)
+	local f, c = ui().flyout, ui().choices
+	eq(shown(f), true, "the flyout")
+	eq(shown(c[1]) and shown(c[2]), true, "both entries")
+	eq(rgb(c[1].edge.color), col(GREEN_FONT_COLOR), "open to pick")
+	c[1].scripts.OnClick(c[1], "LeftButton")
+	eq(calls(), "select 4 41 false", "picked")
+	eq(rgb(c[1].edge.color), col(YELLOW_FONT_COLOR), "the chosen one: the node's colour (maxed)")
+	c[1].scripts.OnClick(c[1], "LeftButton")
+	eq(calls(), "select 4 41 false", "the chosen one, maxed: nothing")
+	c[2].scripts.OnClick(c[2], "RightButton")
+	eq(calls(), "select 4 41 false|select 4 nil", "cleared")
+	eq(f.point[1] .. " " .. f.point[3] .. " " .. tostring(f.point[4] or 0) .. " " .. tostring(f.point[5] or 0), "BOTTOM TOP 0 0",
+		"on the node's top edge: no gap to cross")
+	b.mouseOver = true
+	f.scripts.OnUpdate(f)
+	eq(shown(f), true, "stays while on the node")
+	b.mouseOver, f.mouseOver = false, true
+	f.scripts.OnUpdate(f)
+	eq(shown(f), true, "stays while on the flyout")
+	f.mouseOver = false
+	f.scripts.OnUpdate(f)
+	eq(shown(f), false, "closes when the mouse leaves both")
+end)
+
+test("talents: Apply, Undo and Reset as the game shows them", function()
+	staging()
+	local a = ui().apply
+	eq(a:IsEnabled(), false, "nothing staged: Apply off")
+	eq(shown(ui().undo), false, "no Undo")
+	eq(shown(ui().reset) and ui().reset:IsEnabled(), true, "Reset, with ranks bought")
+	clickNode(1)
+	eq(a:IsEnabled() and a.highlight, true, "staged: Apply on, glowing")
+	eq(shown(ui().undo), true, "Undo")
+	eq(shown(ui().reset), false, "no Reset")
+	W.canChange, W.changeError = false, "You are in combat"
+	fire("PLAYER_REGEN_DISABLED")
+	eq(a:IsEnabled(), false, "in combat: Apply off")
+	eq(a.why, "You are in combat", "and why")
+	W.canChange, W.changeError = true, nil
+	fire("PLAYER_REGEN_ENABLED")
+	eq(a:IsEnabled(), true, "after combat: on again")
+	W.tree.nodes[6].meetsEdgeRequirements = false
+	fire("UNIT_AURA", "player")
+	eq(a.why, "Fix the red talents", "a red talent blocks Apply")
+	W.tree.nodes[6].meetsEdgeRequirements = true
+	fire("UNIT_AURA", "player")
+	ui().undo.scripts.OnClick(ui().undo)
+	eq(calls(), "buy 1|rollback", "undone")
+	eq(shown(ui().undo), false, "Undo gone")
+	HB.UI.ShowMenu = function(_, items) W.menu = items end
+	ui().reset.scripts.OnClick(ui().reset)
+	eq(W.menu[1].title, "Reset", "the game's menu title")
+	eq(W.menu[2].text .. "|" .. W.menu[3].text .. "|" .. W.menu[4].text, "Class|Spec|All", "the rows' labels")
+	W.menu[2].pick()
+	W.menu[3].pick()
+	W.menu[4].pick()
+	eq(calls(), "buy 1|rollback|reset 5 7|reset 5 8|reset 5 7|reset 5 8", "class, spec, then both")
+end)
+
+test("talents: Apply checks again when clicked", function()
+	staging()
+	clickNode(1)
+	W.canChange = false
+	ui().apply.scripts.OnClick(ui().apply)
+	eq(calls(), "buy 1", "no commit")
+	eq(ui().apply:IsEnabled(), false, "repainted off")
+end)
+
+test("talents: a commit runs until the game answers it", function()
+	staging()
+	clickNode(1)
+	ui().apply.scripts.OnClick(ui().apply)
+	eq(calls(), "buy 1|commit nil", "the game's commit")
+	eq(ui().canvas.alpha, 0.5, "dimmed while it runs")
+	clickNode(2, "RightButton")
+	eq(W.uiErrors[#W.uiErrors], "Too fast", "no change while it runs")
+	fire("TRAIT_CONFIG_UPDATED", 99)
+	fire("CONFIG_COMMIT_FAILED", 99)
+	fire("UNIT_SPELLCAST_SUCCEEDED", "party1", "cast", 384255)
+	fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1)
+	W.secrets = { [384255] = true }
+	fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 384255)
+	W.secrets = nil
+	eq(ui().canvas.alpha, 0.5, "other configs, units, spells and a secret spell: still running")
+	fire("TRAIT_CONFIG_UPDATED", 77)
+	eq(ui().canvas.alpha, 1, "its config updated: done")
+	for _, finish in ipairs({
+		function() fire("CONFIG_COMMIT_FAILED", 77) end,
+		function() fire("UNIT_SPELLCAST_INTERRUPTED", "player", "cast", 384255) end,
+		function() advance(6) end,
+	}) do
+		W.staged = true
+		ui().apply.scripts.OnClick(ui().apply)
+		eq(ui().canvas.alpha, 0.5, "running")
+		finish()
+		eq(ui().canvas.alpha, 1, "ended")
+	end
+end)
+
+test("talents: an older commit's timer never ends a later one; a refused commit ends at once", function()
+	staging()
+	clickNode(1)
+	ui().apply.scripts.OnClick(ui().apply)
+	fire("TRAIT_CONFIG_UPDATED", 77)
+	advance(3)
+	W.staged = true
+	ui().apply.scripts.OnClick(ui().apply)
+	advance(3.5)
+	eq(ui().canvas.alpha, 0.5, "the later commit still runs")
+	advance(3)
+	eq(ui().canvas.alpha, 1, "its own time ran out")
+	W.staged, W.commitOK = true, false
+	ui().apply.scripts.OnClick(ui().apply)
+	eq(ui().canvas.alpha, 1, "refused: ended at once")
+	eq(W.uiErrors[#W.uiErrors], "Internal error", "the game's error")
+end)
+
+test("talents: the tooltip's instructions and errors", function()
+	staging()
+	local function tipOf(id) local b = nodeOf(id) b.scripts.OnEnter(b) return table.concat(W.tip, "|") end
+	eq(tipOf(1), "Talent 10|Rank 2/3|GetTraitEntry 10 2| |Next rank:|GetTraitEntry 10 3| |Click to learn", "learn")
+	eq(tipOf(2), "Talent 20|Rank 1/1|GetTraitEntry 20 1| |Right-click to unlearn", "unlearn")
+	eq(tipOf(3), "Talent 30|Rank 0/1|GetTraitEntry 30 1| |Spend 8 in Arcane| |Requires the talents before", "the gate and the edge")
+	W.tree.nodes[6].meetsEdgeRequirements = false
+	fire("TRAIT_CONFIG_UPDATED", 77)
+	eq(tipOf(6), "Talent 60|Rank 1/1|GetTraitEntry 60 1| |Right-click to unlearn| |Links broken", "a red talent")
 end)

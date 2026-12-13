@@ -4030,6 +4030,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="seconds",Nilable=false,Type="number"},2={Name="callback",Nilable=false,Type="TimerCallback"}},Name="After",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Timer.NewTicker ===
 {Arguments={1={Name="seconds",Nilable=false,Type="number"},2={Name="callback",Nilable=false,Type="TickerCallback"},3={Name="iterations",Nilable=true,Type="number"}},Name="NewTicker",Returns={1={Name="cbObject",Nilable=false,Type="TickerCallback"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Timer.NewTimer ===
+{Arguments={1={Name="seconds",Nilable=false,Type="number"},2={Name="callback",Nilable=false,Type="TickerCallback"}},Name="NewTimer",Returns={1={Name="cbObject",Nilable=false,Type="TickerCallback"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ToyBoxInfo.ClearFanfare ===
 {Arguments={1={Name="itemID",Nilable=false,Type="number"}},Name="ClearFanfare",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ToyBoxInfo.IsToySourceValid ===
@@ -4070,8 +4072,14 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="treeID",Nilable=false,Type="number"}},Documentation={1="Returns a list of nodeIDs, sorted ascending, for a given treeID. Contains nodes for all class specializations."},MayReturnNothing=true,Name="GetTreeNodes",Returns={1={InnerType="number",Name="nodeIDs",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.PurchaseRank ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="nodeID",Nilable=false,Type="number"}},Name="PurchaseRank",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.RefundRank ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="nodeID",Nilable=false,Type="number"},3={Name="clearEdges",Nilable=true,Type="bool"}},Name="RefundRank",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.ResetTreeByCurrency ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="treeID",Nilable=false,Type="number"},3={Name="traitCurrencyID",Nilable=false,Type="number"}},Name="ResetTreeByCurrency",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.RollbackConfig ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"}},Name="RollbackConfig",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.SetSelection ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="nodeID",Nilable=false,Type="number"},3={Name="nodeEntryID",Nilable=true,Type="number"},4={Name="clearEdges",Nilable=true,Type="bool"}},Name="SetSelection",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_TransmogCollection.GetInspectItemTransmogInfoList ===
 {MayReturnNothing=true,Name="GetInspectItemTransmogInfoList",Returns={1={InnerType="ItemTransmogInfo",Name="list",Nilable=false,Type="table"}},Type="Function"}
 === C_UnitAuras.AddAuraSound ===
@@ -9451,6 +9459,8 @@ end
 {Fields={1={EnumValue=0,Name="Item",Type="TooltipDataType"},10={EnumValue=9,Name="CompanionPet",Type="TooltipDataType"},11={EnumValue=10,Name="Mount",Type="TooltipDataType"},12={EnumValue=11,Name="PetAction",Type="TooltipDataType"},13={EnumValue=12,Name="Achievement",Type="TooltipDataType"},14={EnumValue=13,Name="EnhancedConduit",Type="TooltipDataType"},15={EnumValue=14,Name="EquipmentSet",Type="TooltipDataType"},16={EnumValue=15,Name="InstanceLock",Type="TooltipDataType"},17={EnumValue=16,Name="PvPBrawl",Type="TooltipDataType"},18={EnumValue=17,Name="RecipeRankInfo",Type="TooltipDataType"},19={EnumValue=18,Name="Totem",Type="TooltipDataType"},2={EnumValue=1,Name="Spell",Type="TooltipDataType"},20={EnumValue=19,Name="Toy",Type="TooltipDataType"},21={EnumValue=20,Name="CorruptionCleanser",Type="TooltipDataType"},22={EnumValue=21,Name="MinimapMouseover",Type="TooltipDataType"},23={EnumValue=22,Name="Flyout",Type="TooltipDataType"},24={EnumValue=23,Name="Quest",Type="TooltipDataType"},25={EnumValue=24,Name="QuestPartyProgress",Type="TooltipDataType"},26={EnumValue=25,Name="Macro",Type="TooltipDataType"},27={EnumValue=26,Name="Debug",Type="TooltipDataType"},28={EnumValue=27,Name="Outfit",Type="TooltipDataType"},3={EnumValue=2,Name="Unit",Type="TooltipDataType"},4={EnumValue=3,Name="Corpse",Type="TooltipDataType"},5={EnumValue=4,Name="Object",Type="TooltipDataType"},6={EnumValue=5,Name="Currency",Type="TooltipDataType"},7={EnumValue=6,Name="BattlePet",Type="TooltipDataType"},8={EnumValue=7,Name="UnitAura",Type="TooltipDataType"},9={EnumValue=8,Name="AzeriteEssence",Type="TooltipDataType"}},MaxValue=27,MinValue=0,Name="TooltipDataType",NumValues=28,Type="Enumeration"}
 === Enum.TrainerType ===
 {Fields={1={EnumValue=0,Name="General",Type="TrainerType"},2={EnumValue=1,Name="TalentsObsolete",Type="TrainerType"},3={EnumValue=2,Name="Tradeskills",Type="TrainerType"},4={EnumValue=3,Name="Pet",Type="TrainerType"}},MaxValue=3,MinValue=0,Name="TrainerType",NumValues=4,Type="Enumeration"}
+=== Enum.TraitConditionType ===
+{Fields={1={EnumValue=0,Name="Available",Type="TraitConditionType"},2={EnumValue=1,Name="Visible",Type="TraitConditionType"},3={EnumValue=2,Name="Granted",Type="TraitConditionType"},4={EnumValue=3,Name="Increased",Type="TraitConditionType"},5={EnumValue=4,Name="DisplayError",Type="TraitConditionType"},6={EnumValue=5,Name="RanksAllowed",Type="TraitConditionType"}},MaxValue=5,MinValue=0,Name="TraitConditionType",NumValues=6,Type="Enumeration"}
 === Enum.TraitEdgeVisualStyle ===
 {Fields={1={EnumValue=0,Name="None",Type="TraitEdgeVisualStyle"},2={EnumValue=1,Name="Straight",Type="TraitEdgeVisualStyle"}},MaxValue=1,MinValue=0,Name="TraitEdgeVisualStyle",NumValues=2,Type="Enumeration"}
 === Enum.TraitNodeType ===
@@ -24318,10 +24328,32 @@ function PlayerSpellsUtil.ToggleSpellBookFrame(spellBookCategory)
 		end
 	end
 end
+=== PlayerUtil ===
+-- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
+PlayerUtil = {}
 === PlayerUtil.CanUseClassTalents ===
 -- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
 function PlayerUtil.CanUseClassTalents()
 	return C_SpecializationInfo.CanPlayerUseTalentUI() and not IsPlayerInitialSpec();
+end
+=== PlayerUtil.GetClassName ===
+-- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
+function PlayerUtil.GetClassName()
+	local className = UnitClass("player");
+	return className;
+end
+=== PlayerUtil.GetSpecName ===
+-- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
+function PlayerUtil.GetSpecName()
+	local playerSpecID = PlayerUtil.GetCurrentSpecID()
+	if playerSpecID then
+		local playerSex = UnitSex("player");
+		if playerSpecID and playerSex then
+			return select(2, GetSpecializationInfoByID(playerSpecID, playerSex));
+		end
+	end
+
+	return "";
 end
 === PortraitFrameBaseTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml

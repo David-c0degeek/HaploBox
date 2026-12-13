@@ -316,7 +316,7 @@
    ]
   },
   "own-talents": {
-   "why": "HaploBox's own talent window. Camelot's talents page is Blizzard_PlayerSpells' PlayerSpellsFrame.TalentsFrame: ClassTalentsFrameMixin (ClassTalents/Blizzard_ClassTalentsFrame.lua with the Camelot override) on Blizzard_SharedTalentUI's TalentFrameBaseMixin. Its config is C_ClassTalents.GetActiveConfigID, else C_SpecializationInfo.GetCombatConfigIDForSpecGroup(GetActiveSpecGroup()) (RefreshConfigID, Camelot GetFallbackConfigID); its tree is C_Traits.GetConfigInfo(config).treeIDs[1]. A node sits at (posX/10 + 11, -posY/10 - 7) from the canvas top left (TalentButtonUtil.ApplyPosition with Camelot's basePanOffset 49,24 less ClassVisuals panOffset 60,31; buttonSize 40). Its state follows TalentButtonBaseMixin:CalculateVisualState with TalentButtonSpendMixin and TalentButtonSelectMixin, coloured as Camelot's TalentButtonUtil.GetColorForBaseVisualState; edges as TalentEdgeArrowMixin:UpdateState; gates as TalentFrameBaseMixin:UpdateGates with one per currency; headers as Camelot's ClassTalentsFrameMixin:RefreshTreeHeaders; the tooltip as TalentDisplayMixin:SetTooltipInternal (AppendInfo GetTraitEntry). The talents key is TOGGLETALENTS (PlayerSpellsUtil.ToggleClassTalentOrSpecFrame), whose talents page needs PlayerUtil.CanUseClassTalents.",
+   "why": "HaploBox's own talent window. Camelot's talents page is Blizzard_PlayerSpells' PlayerSpellsFrame.TalentsFrame: ClassTalentsFrameMixin (ClassTalents/Blizzard_ClassTalentsFrame.lua with the Camelot override) on Blizzard_SharedTalentUI's TalentFrameBaseMixin. Its config is C_ClassTalents.GetActiveConfigID, else C_SpecializationInfo.GetCombatConfigIDForSpecGroup(GetActiveSpecGroup()) (RefreshConfigID, Camelot GetFallbackConfigID); its tree is C_Traits.GetConfigInfo(config).treeIDs[1]. A node sits at (posX/10 + 11, -posY/10 - 7) from the canvas top left (TalentButtonUtil.ApplyPosition with Camelot's basePanOffset 49,24 less ClassVisuals panOffset 60,31; buttonSize 40). Its state follows TalentButtonBaseMixin:CalculateVisualState with TalentButtonSpendMixin and TalentButtonSelectMixin, coloured as Camelot's TalentButtonUtil.GetColorForBaseVisualState; edges as TalentEdgeArrowMixin:UpdateState; gates as TalentFrameBaseMixin:UpdateGates with one per currency; headers as Camelot's ClassTalentsFrameMixin:RefreshTreeHeaders; the tooltip as TalentDisplayMixin:SetTooltipInternal (AppendInfo GetTraitEntry). The talents key is TOGGLETALENTS (PlayerSpellsUtil.ToggleClassTalentOrSpecFrame), whose talents page needs PlayerUtil.CanUseClassTalents. Staging follows TalentButtonSpendMixin and TalentButtonSelectMixin:OnClick (PurchaseRank; RefundRank with Shift clearing edges; SetSelection, cleared with nil) through TalentFrameBaseMixin:AttemptConfigOperation (refused during a commit with TALENT_FRAME_CONFIG_OPERATION_TOO_FAST, GENERIC_TRAIT_FRAME_INTERNAL_ERROR on a refusal). Apply follows ClassTalentsFrameMixin:GetConfigApplicationState and CanChangeTalents and commits with C_ClassTalents.CommitConfig(nil) (Camelot's hidden LoadSystem never validates a saved selection); the commit ends on TRAIT_CONFIG_UPDATED or CONFIG_COMMIT_FAILED for its config, the player's cast of Constants.TraitConsts.COMMIT_COMBAT_TRAIT_CONFIG_CHANGES_SPELL_ID, or the 6 s maximumCommitTime. Undo is RollbackConfig; the reset menu is ResetTreeByCurrency per currency, never ResetTree. The tooltip's instructions and errors follow AddTooltipInstructions and AddTooltipErrors, with the condition lines worded as the client's C_Traits.GetConditionInfo wrapper in Blizzard_SharedTalentUtil.lua.",
    "symbols": [
     "PlayerSpellsFrame",
     "ClassTalentsFrameMixin",
@@ -329,7 +329,9 @@
     "TalentButtonUtil.GetColorForBaseVisualState",
     "PlayerSpellsUtil.ToggleClassTalentOrSpecFrame",
     "PlayerUtil.CanUseClassTalents",
-    "ChatFrameUtil.InsertLink"
+    "ChatFrameUtil.InsertLink",
+    "PlayerUtil.GetSpecName",
+    "PlayerUtil.GetClassName"
    ],
    "unchecked": [
     "TOGGLETALENTS",
@@ -376,7 +378,43 @@
     "GREEN_FONT_COLOR",
     "RED_FONT_COLOR",
     "DISABLED_FONT_COLOR",
-    "GRAY_FONT_COLOR"
+    "GRAY_FONT_COLOR",
+    "C_Traits.ConfigHasStagedChanges",
+    "C_Traits.PurchaseRank",
+    "C_Traits.RefundRank",
+    "C_Traits.SetSelection",
+    "C_Traits.RollbackConfig",
+    "C_Traits.ResetTreeByCurrency",
+    "C_ClassTalents.CanChangeTalents",
+    "C_ClassTalents.CommitConfig",
+    "C_Timer.NewTimer",
+    "UIErrorsFrame:AddExternalErrorMessage",
+    "Constants.TraitConsts.COMMIT_COMBAT_TRAIT_CONFIG_CHANGES_SPELL_ID",
+    "Enum.TraitConditionType",
+    "C_QuestLog.GetTitleForQuestID",
+    "GetAchievementInfo",
+    "CONFIG_COMMIT_FAILED",
+    "UNIT_SPELLCAST_SUCCEEDED",
+    "UNIT_SPELLCAST_INTERRUPTED",
+    "UNIT_SPELLCAST_FAILED",
+    "PLAYER_REGEN_DISABLED",
+    "PLAYER_REGEN_ENABLED",
+    "UNIT_AURA",
+    "TALENT_BUTTON_TOOLTIP_PURCHASE_INSTRUCTIONS",
+    "TALENT_BUTTON_TOOLTIP_REFUND_INSTRUCTIONS",
+    "TALENT_BUTTON_TOOLTIP_REFUND_INVALID_CONDITIONS_ERROR",
+    "TALENT_BUTTON_TOOLTIP_REFUND_INVALID_LINKS_ERROR",
+    "GENERIC_TRAIT_FRAME_EDGE_REQUIREMENTS_BUTTON_TOOLTIP",
+    "TALENT_FRAME_CONFIG_OPERATION_TOO_FAST",
+    "GENERIC_TRAIT_FRAME_INTERNAL_ERROR",
+    "TALENT_FRAME_REFUND_INVALID_ERROR",
+    "TALENT_FRAME_RESET_BUTTON_DROPDOWN_TITLE",
+    "TALENT_FRAME_RESET_BUTTON_DROPDOWN_LEFT",
+    "TALENT_FRAME_RESET_BUTTON_DROPDOWN_RIGHT",
+    "TALENT_FRAME_RESET_BUTTON_DROPDOWN_ALL",
+    "TALENT_FRAME_APPLY_BUTTON_TEXT",
+    "TALENT_FRAME_DISCARD_CHANGES_BUTTON_TOOLTIP",
+    "TALENT_FRAME_RESET"
    ]
   },
   "own-collections": {

@@ -364,6 +364,13 @@ end
 C_Timer = {
 	After = function(d, fn) W.timers[#W.timers + 1] = { at = W.now + d, fn = fn } end,
 	NewTicker = function() return {} end,
+	-- a timer run by advance() unless cancelled
+	NewTimer = function(d, fn)
+		local h = { cancelled = false }
+		function h.Cancel(self) self.cancelled = true end
+		W.timers[#W.timers + 1] = { at = W.now + d, fn = function() if not h.cancelled then fn() end end }
+		return h
+	end,
 }
 function advance(sec)
 	local target = W.now + sec

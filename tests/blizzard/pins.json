@@ -2344,6 +2344,12 @@
    ],
    "hash": "03dbe6492357"
   },
+  "C_Timer.NewTimer": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "44ddc43e93b8"
+  },
   "C_ToyBoxInfo.ClearFanfare": {
    "files": [
     "API documentation"
@@ -2464,11 +2470,29 @@
    ],
    "hash": "e41c0bd35371"
   },
+  "C_Traits.RefundRank": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "96b942888fe5"
+  },
+  "C_Traits.ResetTreeByCurrency": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3c33ae7abe81"
+  },
   "C_Traits.RollbackConfig": {
    "files": [
     "API documentation"
    ],
    "hash": "d96781d5bd36"
+  },
+  "C_Traits.SetSelection": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3050937e3615"
   },
   "C_TransmogCollection.GetInspectItemTransmogInfoList": {
    "files": [
@@ -3563,6 +3587,12 @@
     "API documentation"
    ],
    "hash": "a44d5a44d217"
+  },
+  "Enum.TraitConditionType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "831cd88d0ee5"
   },
   "Enum.TraitEdgeVisualStyle": {
    "files": [
@@ -5512,11 +5542,29 @@
    ],
    "hash": "261abf6f6c27"
   },
+  "PlayerUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua"
+   ],
+   "hash": "ca0772b0d741"
+  },
   "PlayerUtil.CanUseClassTalents": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua"
    ],
    "hash": "a438a1555030"
+  },
+  "PlayerUtil.GetClassName": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua"
+   ],
+   "hash": "f86ea6a169e4"
+  },
+  "PlayerUtil.GetSpecName": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua"
+   ],
+   "hash": "8244543ff9cb"
   },
   "PortraitFrameBaseTemplate": {
    "files": [

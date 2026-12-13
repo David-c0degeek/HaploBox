@@ -33,10 +33,10 @@ HaploBox's own talent window: the talent tree drawn in the HaploBox look, withou
 | Tree headers with points spent; unspent points | U1 |
 | Tooltip: name, rank, description, next rank; both entries of an open choice | U1 |
 | Shift-click link; drag to the action bars (not passives) | U1 |
-| Tooltip errors: refund-invalid, gate conditions, edge requirements | U2 |
+| Tooltip instructions and errors: refund-invalid, condition lines, edge requirements | U2 |
 | Left-click buys a rank, right-click refunds (Shift clears edges); the choice flyout (SetSelection) | U2 |
 | Apply with its glow and disabled reason (CanChangeTalents), Undo, the reset menu (class, spec, all) | U2 |
-| The commit: in progress, cast bar, CONFIG_COMMIT_FAILED | U2 |
+| The commit: in progress (dimmed, no changes), its end on the config update, failure, cast or 6 s | U2; the cast bar is the player's own |
 | Primary and Secondary tabs, the other group read-only, Activate with its cast | U3, as 06.1 allows |
 | Search with "hide passives" and "show ranks"; the not-on-action-bars marks | U3 |
 | Inspecting another player's talents; talent links | game window only (the unit menu and links open the game's) |
@@ -58,3 +58,4 @@ HaploBox's own talent window: the talent tree drawn in the HaploBox look, withou
 - 2026-12-12, 0: subject drafted.
 - 2026-12-13, 1, 06.2 probe unit: the Camelot talent research and the suite comparison above (an Explore pass over Forever's source and GW2 UI, ElvUI and EllesmereUI). A temporary probe (TalentProbe.lua, /hb talentprobe: report, stage, undo, learn, spec N, clear) calls the talent functions from HaploBox code and logs the result, the casts, the config events and any blocked action, kept in talentProbeLog. It waits for the owner's run (06.1) and is removed afterwards. Tests: test_talent_probe.lua.
 - 2026-12-13, 2, 06.2 unit 1: the talent window's view (OwnTalents.lua, switch owTalents, off in code). It opens from the talents key ("keys" kind, as the Integration analysis says) and draws the active spec group's tree at the game's places (the node centre formula from the Camelot pan offsets). It shows each node's state as the game decides it, the edges, the gates, the tree headers, the points left, the game's tooltips, the link and the drag. The key is ours only while PlayerUtil.CanUseClassTalents() allows the game's talents page, so the stock binding keeps its Specializations fallback; OwnWindows' bindKeys is exported as OW.BindKeys for that rebind on level, talent and spec changes. It sits beside our spellbook on the shared PlayerSpellsFrame. Tests: test_own_talents.lua (incl. the unavailable-to-available key and both windows on the shared frame).
+- 2026-12-13, 3, 06.2 unit 2: staging in the talent window. Left-click buys and right-click refunds (Shift clears the edges), the choice flyout picks and clears, all through the game's AttemptConfigOperation rules. Apply follows GetConfigApplicationState and is checked again on click; it commits with CommitConfig(nil) and tracks the commit (set before the call, ended only by its own config's update or failure, the player's commit cast read through HB.Readable, or its own 6 s timer; a refused call ends it at once). Undo, and the reset menu by currency. Repaints on combat changes and the player's auras. The tooltip has the game's instructions, condition lines and edge errors. Tests: 7 more in test_own_talents.lua (C_Timer.NewTimer stub added).
