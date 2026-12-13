@@ -61,6 +61,7 @@
   "DeleteCursorItem",
   "DressUpFrame",
   "DressUpItemTransmogInfoList",
+  "DropCursorMoney",
   "EditModeManagerFrame",
   "EmbeddedItemTooltip",
   "EmbeddedItemTooltip_Hide",
@@ -147,6 +148,7 @@
   "IsControlKeyDown",
   "IsEncounterSuppressingRelease",
   "IsFalling",
+  "IsGuildLeader",
   "IsInInstance",
   "IsIndoors",
   "IsOutOfBounds",
@@ -164,6 +166,7 @@
   "Logout",
   "LootFrame",
   "MAX_EQUIPMENT_SETS_PER_PLAYER",
+  "MAX_GUILDBANK_TABS",
   "MAX_ITEM_COST",
   "MAX_MERCHANT_CURRENCIES",
   "MAX_REPUTATION_REACTION",
@@ -696,11 +699,11 @@
    ],
    "hash": "ccdfd94f6b6c"
   },
-  "BagSearchBoxTemplate": {
+  "BagSearch_OnTextChanged": {
    "files": [
-    "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
+    "Interface/AddOns/Blizzard_UIPanelTemplates/Shared/UIPanelTemplatesShared.lua"
    ],
-   "hash": "798efdccf8ef"
+   "hash": "98b86ff5ed05"
   },
   "BagsBar": {
    "files": [
@@ -1181,6 +1184,12 @@
     "API documentation"
    ],
    "hash": "d282ee5ea6aa"
+  },
+  "C_Container.SetItemSearch": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1bc75ce6207b"
   },
   "C_Container.SortBags": {
    "files": [
@@ -3734,6 +3743,12 @@
    ],
    "hash": "6384c290b9e8"
   },
+  "DropCursorMoney": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ebe19d7f9fc7"
+  },
   "DropdownLoadSystemTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/LoadSystem/LoadSystemTemplates.xml"
@@ -4575,149 +4590,47 @@
    ],
    "hash": "36f7cd83e3aa"
   },
-  "GuildBankFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "f1349560715e"
-  },
-  "GuildBankFrameBottomInner": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "f37cf9b12da5"
-  },
-  "GuildBankFrameBottomLeftInner": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "24d830b95b62"
-  },
-  "GuildBankFrameBottomLeftOuter": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "2c218a390993"
-  },
-  "GuildBankFrameBottomOuter": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "ae6a76edf456"
-  },
-  "GuildBankFrameBottomRightInner": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "0ee83975594e"
-  },
-  "GuildBankFrameBottomRightOuter": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "f20125b3f650"
-  },
-  "GuildBankFrameColumnTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "cd02cba8c337"
-  },
-  "GuildBankFrameLeftInner": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "7c75d2f1b233"
-  },
-  "GuildBankFrameLeftOuter": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "07144de5bb17"
-  },
-  "GuildBankFrameRightInner": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "18f64fedb05c"
-  },
-  "GuildBankFrameRightOuter": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "1abd20baa8f4"
-  },
-  "GuildBankFrameTab1": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "f3d515a76876"
-  },
-  "GuildBankFrameTab2": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "2a87d9d9dce6"
-  },
-  "GuildBankFrameTab3": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "744a58fef452"
-  },
-  "GuildBankFrameTab4": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "209271bbeebd"
-  },
-  "GuildBankFrameTabMixin:OnClick": {
+  "GuildBankFrameMixin:SelectAvailableTab": {
    "files": [
     "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
    ],
-   "hash": "88b584d2573b"
+   "hash": "c28d8320ee5e"
   },
-  "GuildBankFrameTabTemplate": {
+  "GuildBankFrameMixin:Update": {
    "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
    ],
-   "hash": "49b1318b949b"
+   "hash": "1ec1467b29fa"
   },
-  "GuildBankFrameTopInner": {
+  "GuildBankFrameMixin:UpdateTabard": {
    "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
    ],
-   "hash": "9c3261d0d4d6"
+   "hash": "1c714ac52ed3"
   },
-  "GuildBankFrameTopLeftInner": {
+  "GuildBankFrameMixin:UpdateTabs": {
    "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
    ],
-   "hash": "ae5b62f0f9fe"
+   "hash": "e52aaad7c18f"
   },
-  "GuildBankFrameTopLeftOuter": {
+  "GuildBankFrameMixin:UpdateWithdrawMoney": {
    "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
    ],
-   "hash": "e44adf7ef55b"
+   "hash": "f5c8a9c5bba9"
   },
-  "GuildBankFrameTopOuter": {
+  "GuildBankItemButtonMixin:OnClick": {
    "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
    ],
-   "hash": "79d4cab9b8b8"
+   "hash": "5c865e968ab4"
   },
-  "GuildBankFrameTopRightInner": {
+  "GuildBankTabMixin:OnClick": {
    "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
+    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua"
    ],
-   "hash": "dbfb515cd9b0"
-  },
-  "GuildBankFrameTopRightOuter": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "ffffa2de24d6"
+   "hash": "077c046f57b7"
   },
   "GuildControlUI": {
    "files": [
@@ -4742,12 +4655,6 @@
     "Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml"
    ],
    "hash": "48fb417bc5ea"
-  },
-  "GuildItemSearchBox": {
-   "files": [
-    "Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml"
-   ],
-   "hash": "1681a8e92047"
   },
   "GuildMicroButton": {
    "files": [
@@ -5007,6 +4914,12 @@
    ],
    "hash": "4997c322f59f"
   },
+  "IsGuildLeader": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "07b751581344"
+  },
   "IsInInstance": {
    "files": [
     "API documentation"
@@ -5216,6 +5129,12 @@
     "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
    ],
    "hash": "6b829a6d608f"
+  },
+  "MAX_GUILDBANK_TABS": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "13813544defb"
   },
   "MAX_ITEM_COST": {
    "files": [
@@ -8454,17 +8373,59 @@
    ],
    "hash": "3d6fb07205d0"
   },
+  "event GUILDBANKBAGSLOTS_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e27d1e73b3a3"
+  },
+  "event GUILDBANKFRAME_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "661405522d01"
+  },
+  "event GUILDBANKFRAME_OPENED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e5ccb3475582"
+  },
+  "event GUILDBANK_ITEM_LOCK_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "135e57c8403d"
+  },
   "event GUILDBANK_UPDATE_MONEY": {
    "files": [
     "API documentation"
    ],
    "hash": "521a59040cd9"
   },
+  "event GUILDBANK_UPDATE_TABS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "20eaf809d081"
+  },
   "event GUILDBANK_UPDATE_WITHDRAWMONEY": {
    "files": [
     "API documentation"
    ],
    "hash": "8269eb46fe69"
+  },
+  "event GUILDTABARD_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0bfd07f5b725"
+  },
+  "event GUILD_ROSTER_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e65930659408"
   },
   "event HEIRLOOMS_UPDATED": {
    "files": [
@@ -8483,6 +8444,12 @@
     "API documentation"
    ],
    "hash": "44ab4361c603"
+  },
+  "event INVENTORY_SEARCH_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "899652867a78"
   },
   "event ITEM_LOCK_CHANGED": {
    "files": [
@@ -10289,6 +10256,12 @@
     "API documentation"
    ],
    "hash": "2d4e2d8a512a"
+  },
+  "method SetNumeric": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "254571214b8f"
   },
   "method SetObeyStepOnDrag": {
    "files": [

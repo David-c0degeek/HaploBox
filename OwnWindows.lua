@@ -81,7 +81,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -124,6 +124,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "Loot opens in HaploBox's window: each item, currency and coin with its quality, count and the game's tooltip; click to take it. It opens at its own place, or under the mouse with the game's \"Loot under mouse\" setting. Master loot keeps the game's window." },
 			{ "owMerchant", "toggle", "Own window: merchant",
 				help = "Vendors open HaploBox's window: their wares a page at a time (the arrows or the mouse wheel), the last item you sold, and the items you can buy back. Right-click to buy, left-click to pick up and drop into a bag, Shift-click to buy several; the game's questions come first where it asks them. Repair, Sell all junk, the item filter and the merchant's currencies as the game's; it steps aside while TradeSkillMaster's vendoring window shows. A change of this switch applies after a /reload." },
+			{ "owGuildBank", "toggle", "Own window: guild bank",
+				help = "The guild bank opens HaploBox's window: the bank's tabs (a grey one you may not view), its items (click to pick up or drop, right-click to take one into your bags, Shift-click to split a stack, modified clicks to link), the game's item search, the tab's access and the withdrawals you have left, the guild's money with Deposit and Withdraw, and the guild's emblem. Right-click a bag item to deposit it. A change of this switch applies after a /reload." },
 		},
 	},
 })

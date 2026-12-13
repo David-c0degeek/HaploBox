@@ -95,20 +95,6 @@ local TRADE = {
 		extra = { "InsetBorderTopLeft", "InsetBorderTopRight", "InsetBorderBottomLeft", "InsetBorderBottomRight",
 			"InsetBorderTop", "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight" },
 		title = "TitleText", close = "CloseButton" },
-	-- the guild bank (BasicFrameTemplate under its own vault art, whose edges have only global
-	-- names); the slot backdrops, the black fill behind them, the guild's emblem and portrait,
-	-- the bank tab icons, the money frame's thin edge and the icon popup stay
-	GuildBankFrame = { art = BASIC_ART,
-		globalextra = { "GuildBankFrameBottomLeftOuter", "GuildBankFrameBottomLeftInner", "GuildBankFrameBottomRightOuter", "GuildBankFrameBottomRightInner",
-			"GuildBankFrameTopRightOuter", "GuildBankFrameTopRightInner", "GuildBankFrameTopLeftOuter", "GuildBankFrameTopLeftInner",
-			"GuildBankFrameLeftOuter", "GuildBankFrameLeftInner", "GuildBankFrameRightOuter", "GuildBankFrameRightInner",
-			"GuildBankFrameTopOuter", "GuildBankFrameTopInner", "GuildBankFrameBottomOuter", "GuildBankFrameBottomInner" },
-		extra = { "RedMarbleBG", "TabTitleBG", "TabTitleBGLeft", "TabTitleBGRight", "TabLimitBG", "TabLimitBGLeft",
-			"TabLimitBGRight" },
-		title = "TitleText", close = "CloseButton",
-		tabs = { "GuildBankFrameTab1", "GuildBankFrameTab2", "GuildBankFrameTab3", "GuildBankFrameTab4" },
-		buttons = { "DepositButton", "WithdrawButton", "BuyInfo.PurchaseButton", "Info.SaveButton" },
-		scrollbars = { "Log.ScrollBar", "Info.ScrollFrame.ScrollBar" }, searchboxes = { "GuildItemSearchBox" } },
 	-- its tabs, search bar, sell and buy buttons, duration drop-downs and list scroll bars; the money,
 	-- price inputs, item display, list rows and token frames stay
 	AuctionHouseFrame = panel({ tabs = { "BuyTab", "SellTab", "AuctionsTab", "AuctionsFrame.AuctionsTab",
@@ -395,7 +381,6 @@ local GROUPS = {
 		TabardFrame = { spec = TRADE.TabardFrame },
 		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank }, PetStableFrame = { spec = TRADE.PetStableFrame },
 		TaxiFrame = { spec = TRADE.TaxiFrame },
-		GuildBankFrame = { spec = TRADE.GuildBankFrame, addon = "Blizzard_GuildBankUI" },
 		AuctionHouseFrame = { spec = TRADE.AuctionHouseFrame, addon = "Blizzard_AuctionHouseUI", parked = parkedOffScreen },
 	} },
 	social = { setting = "windowLookSocial", windows = {

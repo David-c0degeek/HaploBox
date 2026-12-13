@@ -2955,16 +2955,19 @@ end
 === Background ===
 -- Interface/AddOns/Blizzard_Console/Blizzard_Console.xml
 <Frame inherits="DeveloperConsoleBackgroundTemplate" name="Background">
-=== BagSearchBoxTemplate ===
--- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
-<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BagSearchBoxTemplate" inherits="SearchBoxTemplate" autoFocus="false" virtual="true">
-		<ns0:Scripts>
-			<ns0:OnHide function="BagSearch_OnHide" />
-			<ns0:OnTextChanged function="BagSearch_OnTextChanged" />
-			<ns0:OnChar function="BagSearch_OnChar" />
-		</ns0:Scripts>
-	</ns0:EditBox>
+=== BagSearch_OnTextChanged ===
+-- Interface/AddOns/Blizzard_UIPanelTemplates/Shared/UIPanelTemplatesShared.lua
+function BagSearch_OnTextChanged(self, userChanged)
+	SearchBoxTemplate_OnTextChanged(self);
 
+	for _, barName in pairs(ITEM_SEARCHBAR_LIST) do
+		local bar = _G[barName];
+		if ( bar and bar:GetText() ~= self:GetText() ) then
+			bar:SetText(self:GetText());
+		end
+	end
+	C_Container.SetItemSearch(self:GetText());
+end
 === BagsBar ===
 -- Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BagsBar" inherits="EditModeBagsSystemTemplate" mixin="BagsBarMixin" parent="UIParent" frameLevel="52" roleset="microMenu">
@@ -3639,6 +3642,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetContainerItemInfo",Returns={1={Name="containerInfo",Nilable=false,Type="ContainerItemInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.PickupContainerItem ===
 {Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},Name="PickupContainerItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Container.SetItemSearch ===
+{Arguments={1={Name="searchString",Nilable=false,Type="cstring"}},Name="SetItemSearch",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.SortBags ===
 {Name="SortBags",Type="Function"}
 === C_Container.SortBank ===
@@ -9153,6 +9158,8 @@ function DressUpVisualLink(forcedFrame, link, ...)
 	end
 	return true;
 end
+=== DropCursorMoney ===
+{HasRestrictions=true,Name="DropCursorMoney",Type="Function"}
 === DropdownLoadSystemTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/LoadSystem/LoadSystemTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DropdownLoadSystemTemplate" mixin="DropdownLoadSystemMixin" virtual="true">
@@ -11889,829 +11896,392 @@ end
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GroupLootFrame1" inherits="MKBGroupLootFrameTemplate" id="1" />
 
-=== GuildBankFrame ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildBankFrame" toplevel="true" parent="UIParent" enableMouse="true" hidden="true" inherits="BasicFrameTemplate" mixin="GuildBankFrameMixin">
-		<ns0:Size x="750" y="428" />
-		<ns0:Anchors>
-			<ns0:Anchor point="TOPLEFT" x="0" y="-104" />
-		</ns0:Anchors>
-		<ns0:Layers>
-			<ns0:Layer level="OVERLAY">
-				<ns0:Texture parentKey="TabTitleBG" file="Interface\GuildBankFrame\UI-TabNameBorder">
-					<ns0:Size x="10" y="18" />
-					<ns0:Anchors>
-						<ns0:Anchor point="TOP" relativeTo="GuildBankFrame" relativePoint="TOP" x="0" y="-30" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.0625" right="0.546875" top="0" bottom="0.5625" />
-				</ns0:Texture>
-				<ns0:Texture parentKey="TabTitleBGLeft" file="Interface\GuildBankFrame\UI-TabNameBorder">
-					<ns0:Size x="8" y="18" />
-					<ns0:Anchors>
-						<ns0:Anchor point="RIGHT" relativeKey="$parent.TabTitleBG" relativePoint="LEFT" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0" right="0.0625" top="0" bottom="0.5625" />
-				</ns0:Texture>
-				<ns0:Texture parentKey="TabTitleBGRight" file="Interface\GuildBankFrame\UI-TabNameBorder">
-					<ns0:Size x="8" y="18" />
-					<ns0:Anchors>
-						<ns0:Anchor point="LEFT" relativeKey="$parent.TabTitleBG" relativePoint="RIGHT" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.546875" right="0.609375" top="0" bottom="0.5625" />
-				</ns0:Texture>
-				<ns0:FontString parentKey="TabTitle" inherits="GameFontNormal">
-					<ns0:Anchors>
-						<ns0:Anchor point="CENTER" relativeKey="$parent.TabTitleBG" x="0" y="1" />
-					</ns0:Anchors>
-				</ns0:FontString>
-				<ns0:Texture parentKey="TabLimitBG" file="Interface\GuildBankFrame\UI-TabNameBorder">
-					<ns0:Size x="10" y="18" />
-					<ns0:Anchors>
-						<ns0:Anchor point="TOP" relativeTo="GuildBankFrame" relativePoint="TOP" x="0" y="-370" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.0625" right="0.546875" top="0" bottom="0.5625" />
-				</ns0:Texture>
-				<ns0:Texture parentKey="TabLimitBGLeft" file="Interface\GuildBankFrame\UI-TabNameBorder">
-					<ns0:Size x="8" y="18" />
-					<ns0:Anchors>
-						<ns0:Anchor point="RIGHT" relativeKey="$parent.TabLimitBG" relativePoint="LEFT" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0" right="0.0625" top="0" bottom="0.5625" />
-				</ns0:Texture>
-				<ns0:Texture parentKey="TabLimitBGRight" file="Interface\GuildBankFrame\UI-TabNameBorder">
-					<ns0:Size x="8" y="18" />
-					<ns0:Anchors>
-						<ns0:Anchor point="LEFT" relativeKey="$parent.TabLimitBG" relativePoint="RIGHT" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.546875" right="0.609375" top="0" bottom="0.5625" />
-				</ns0:Texture>
-				<ns0:FontString parentKey="LimitLabel" inherits="GameFontNormalSmall">
-					<ns0:Anchors>
-						<ns0:Anchor point="CENTER" relativeKey="$parent.TabLimitBG" x="0" y="1" />
-					</ns0:Anchors>
-				</ns0:FontString>
-			</ns0:Layer>
-			<ns0:Layer level="ARTWORK">
-				<ns0:FontString parentKey="ErrorMessage" inherits="GameFontNormal" text="NO_GUILDBANK_TABS">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOP" relativeTo="GuildBankFrame" relativePoint="TOP" x="0" y="-216" />
-					</ns0:Anchors>
-				</ns0:FontString>
-			</ns0:Layer>
-			<ns0:Layer level="BORDER">
-				<ns0:Texture name="$parentBottomLeftOuter" file="Interface\GuildBankFrame\Corners">
-					<ns0:Size x="32" y="32" />
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMLEFT" x="-2" y="21" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.01562500" right="0.51562500" top="0.00390625" bottom="0.12890625" />
-				</ns0:Texture>
-				<ns0:Texture name="$parentBottomRightOuter" file="Interface\GuildBankFrame\Corners">
-					<ns0:Size x="32" y="32" />
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMRIGHT" x="0" y="21" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.01562500" right="0.51562500" top="0.13671875" bottom="0.26171875" />
-				</ns0:Texture>
-				<ns0:Texture name="$parentTopRightOuter" file="Interface\GuildBankFrame\Corners">
-					<ns0:Size x="32" y="32" />
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPRIGHT" x="0" y="-18" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.01562500" right="0.51562500" top="0.26953125" bottom="0.39453125" />
-				</ns0:Texture>
-				<ns0:Texture name="$parentTopLeftOuter" file="Interface\GuildBankFrame\Corners">
-					<ns0:Size x="32" y="32" />
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" x="-2" y="-18" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.01562500" right="0.51562500" top="0.40234375" bottom="0.52734375" />
-				</ns0:Texture>
-				<ns0:Texture name="$parentLeftOuter" file="Interface\GuildBankFrame\VertTile" vertTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopLeftOuter" relativePoint="BOTTOMLEFT" x="-3" />
-						<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentBottomLeftOuter" relativePoint="TOPLEFT" x="-3" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture name="$parentRightOuter" file="Interface\GuildBankFrame\VertTile" vertTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPRIGHT" relativeTo="$parentTopRightOuter" relativePoint="BOTTOMRIGHT" x="4" />
-						<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentBottomRightOuter" relativePoint="TOPRIGHT" x="4" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture name="$parentTopOuter" file="Interface\GuildBankFrame\HorizTile" horizTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopLeftOuter" relativePoint="TOPRIGHT" y="3" />
-						<ns0:Anchor point="TOPRIGHT" relativeTo="$parentTopRightOuter" relativePoint="TOPLEFT" y="3" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture name="$parentBottomOuter" file="Interface\GuildBankFrame\HorizTile" horizTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentBottomLeftOuter" relativePoint="BOTTOMRIGHT" y="-5" />
-						<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentBottomRightOuter" relativePoint="BOTTOMLEFT" y="-5" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture name="$parentBottomLeftInner" file="Interface\GuildBankFrame\Corners">
-					<ns0:Size x="32" y="32" />
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentBottomLeftOuter" x="14" y="32" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.01562500" right="0.51562500" top="0.00390625" bottom="0.12890625" />
-				</ns0:Texture>
-				<ns0:Texture name="$parentBottomRightInner" file="Interface\GuildBankFrame\Corners">
-					<ns0:Size x="32" y="32" />
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentBottomRightOuter" x="-9" y="32" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.01562500" right="0.51562500" top="0.13671875" bottom="0.26171875" />
-				</ns0:Texture>
-				<ns0:Texture name="$parentTopRightInner" file="Interface\GuildBankFrame\Corners">
-					<ns0:Size x="32" y="32" />
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPRIGHT" relativeTo="$parentTopRightOuter" x="-9" y="-35" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.01562500" right="0.51562500" top="0.26953125" bottom="0.39453125" />
-				</ns0:Texture>
-				<ns0:Texture name="$parentTopLeftInner" file="Interface\GuildBankFrame\Corners">
-					<ns0:Size x="32" y="32" />
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopLeftOuter" x="14" y="-35" />
-					</ns0:Anchors>
-					<ns0:TexCoords left="0.01562500" right="0.51562500" top="0.40234375" bottom="0.52734375" />
-				</ns0:Texture>
-				<ns0:Texture name="$parentLeftInner" file="Interface\GuildBankFrame\VertTile" vertTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopLeftInner" relativePoint="BOTTOMLEFT" x="-3" />
-						<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentBottomLeftInner" relativePoint="TOPLEFT" x="-3" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture name="$parentRightInner" file="Interface\GuildBankFrame\VertTile" vertTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPRIGHT" relativeTo="$parentTopRightInner" relativePoint="BOTTOMRIGHT" x="4" />
-						<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentBottomRightInner" relativePoint="TOPRIGHT" x="4" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture name="$parentTopInner" file="Interface\GuildBankFrame\HorizTile" horizTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopLeftInner" relativePoint="TOPRIGHT" y="3" />
-						<ns0:Anchor point="TOPRIGHT" relativeTo="$parentTopRightInner" relativePoint="TOPLEFT" y="3" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture name="$parentBottomInner" file="Interface\GuildBankFrame\HorizTile" horizTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentBottomLeftInner" relativePoint="BOTTOMRIGHT" y="-5" />
-						<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentBottomRightInner" relativePoint="BOTTOMLEFT" y="-5" />
-					</ns0:Anchors>
-				</ns0:Texture>
-			</ns0:Layer>
-			<ns0:Layer level="BACKGROUND">
-				<ns0:Texture parentKey="Portrait">
-					<ns0:Size x="40" y="40" />
-                    <ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" x="7" y="-5" />
-                    </ns0:Anchors>
-                </ns0:Texture>
-				<ns0:Texture parentKey="RedMarbleBG" file="Interface\GuildBankFrame\GuildVaultBG" horizTile="true" vertTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" x="2" y="-20" />
-						<ns0:Anchor point="BOTTOMRIGHT" x="-2" y="20" />
-					</ns0:Anchors>
-				</ns0:Texture>
-			</ns0:Layer>
-			<ns0:Layer level="BACKGROUND" textureSubLevel="1">
-				<ns0:Texture parentKey="BlackBG">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" relativeTo="$parentTopLeftInner" x="4" y="-4" />
-						<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentBottomRightInner" x="-4" y="3" />
-					</ns0:Anchors>
-					<ns0:Color r="0" g="0" b="0" a="1" />
-				</ns0:Texture>
-			</ns0:Layer>
-		</ns0:Layers>
-		<ns0:Frames>
-			<ns0:Frame parentKey="Emblem">
-				<ns0:Size x="700" y="80" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOP" relativeTo="GuildBankFrame" relativePoint="TOP" x="-70" y="59" />
-				</ns0:Anchors>
-				<ns0:Layers>
-					<ns0:Layer level="ARTWORK">
-						<ns0:Texture parentKey="Left" file="Interface\GuildBankFrame\UI-GuildBankFrame-EmblemBorder">
-							<ns0:Size x="512" y="80" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0" right="1" top="0" bottom="0.3125" />
-						</ns0:Texture>
-						<ns0:Texture parentKey="Right" file="Interface\GuildBankFrame\UI-GuildBankFrame-EmblemBorder">
-							<ns0:Size x="512" y="79" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" relativePoint="TOPRIGHT" x="0" y="-1" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0" right="1" top="0.31640625" bottom="0.625" />
-						</ns0:Texture>
-					</ns0:Layer>
-					<ns0:Layer level="BACKGROUND">
-						<ns0:Texture name="GuildBankEmblemBackgroundUL" parentKey="BackgroundUL">
-							<ns0:Size x="40" y="40" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOP" relativePoint="TOP" x="56" y="-19" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0.5" right="1" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemBackgroundUR" parentKey="BackgroundUR">
-							<ns0:Size x="40" y="40" />
-							<ns0:Anchors>
-								<ns0:Anchor point="LEFT" relativeTo="GuildBankEmblemBackgroundUL" relativePoint="RIGHT" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="1" right="0.5" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemBackgroundBL" parentKey="BackgroundBL">
-							<ns0:Size x="40" y="20" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOP" relativeTo="GuildBankEmblemBackgroundUL" relativePoint="BOTTOM" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0.5" right="1" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemBackgroundBR" parentKey="BackgroundBR">
-							<ns0:Size x="40" y="20" />
-							<ns0:Anchors>
-								<ns0:Anchor point="LEFT" relativeTo="GuildBankEmblemBackgroundBL" relativePoint="RIGHT" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="1" right="0.5" top="0" bottom="1" />
-						</ns0:Texture>
-					</ns0:Layer>
-					<ns0:Layer level="BORDER">
-						<ns0:Texture name="GuildBankEmblemBorderUL" parentKey="BorderUL">
-							<ns0:Size x="40" y="40" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankEmblemBackgroundUL" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0.5" right="1" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemBorderUR" parentKey="BorderUR">
-							<ns0:Size x="40" y="40" />
-							<ns0:Anchors>
-								<ns0:Anchor point="LEFT" relativeTo="GuildBankEmblemBorderUL" relativePoint="RIGHT" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="1" right="0.5" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemBorderBL" parentKey="BorderBL">
-							<ns0:Size x="40" y="20" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOP" relativeTo="GuildBankEmblemBorderUL" relativePoint="BOTTOM" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0.5" right="1" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemBorderBR" parentKey="BorderBR">
-							<ns0:Size x="40" y="20" />
-							<ns0:Anchors>
-								<ns0:Anchor point="LEFT" relativeTo="GuildBankEmblemBorderBL" relativePoint="RIGHT" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="1" right="0.5" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemUL" parentKey="UL">
-							<ns0:Size x="40" y="40" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankEmblemBackgroundUL" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0.5" right="1" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemUR" parentKey="UR">
-							<ns0:Size x="40" y="40" />
-							<ns0:Anchors>
-								<ns0:Anchor point="LEFT" relativeTo="GuildBankEmblemBorderUL" relativePoint="RIGHT" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="1" right="0.5" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemBL" parentKey="BL">
-							<ns0:Size x="40" y="20" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOP" relativeTo="GuildBankEmblemUL" relativePoint="BOTTOM" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="0.5" right="1" top="0" bottom="1" />
-						</ns0:Texture>
-						<ns0:Texture name="GuildBankEmblemBR" parentKey="BR">
-							<ns0:Size x="40" y="20" />
-							<ns0:Anchors>
-								<ns0:Anchor point="LEFT" relativeTo="GuildBankEmblemBL" relativePoint="RIGHT" x="0" y="0" />
-							</ns0:Anchors>
-							<ns0:TexCoords left="1" right="0.5" top="0" bottom="1" />
-						</ns0:Texture>
-					</ns0:Layer>
-				</ns0:Layers>
-			</ns0:Frame>
-			<ns0:Frame parentKey="Column1" inherits="GuildBankFrameColumnTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" x="18" y="-59" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="Column2" inherits="GuildBankFrameColumnTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Column1" relativePoint="TOPRIGHT" x="3" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="Column3" inherits="GuildBankFrameColumnTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Column2" relativePoint="TOPRIGHT" x="3" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="Column4" inherits="GuildBankFrameColumnTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Column3" relativePoint="TOPRIGHT" x="3" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="Column5" inherits="GuildBankFrameColumnTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Column4" relativePoint="TOPRIGHT" x="3" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="Column6" inherits="GuildBankFrameColumnTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Column5" relativePoint="TOPRIGHT" x="3" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="Column7" inherits="GuildBankFrameColumnTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Column6" relativePoint="TOPRIGHT" x="3" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="MoneyFrameBG" inherits="ThinGoldEdgeTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="1" y="25" />
-					<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="2" />
-				</ns0:Anchors>
-				<ns0:Layers>
-					<ns0:Layer level="OVERLAY">
-						<ns0:FontString name="GuildBankMoneyLimitLabel" parentKey="LimitLabel" inherits="GameFontNormalSmall" text="GUILDBANK_AVAILABLE_MONEY">
-							<ns0:Size x="0" y="13" />
-							<ns0:Anchors>
-								<ns0:Anchor point="BOTTOMLEFT" relativeTo="GuildBankFrame" relativePoint="BOTTOMLEFT" x="8" y="6" />
-							</ns0:Anchors>
-						</ns0:FontString>
-						<ns0:FontString name="GuildBankMoneyUnlimitedLabel" parentKey="UnlimitedLabel" inherits="GameFontHighlightSmall" text="UNLIMITED">
-							<ns0:Size x="0" y="13" />
-							<ns0:Anchors>
-								<ns0:Anchor point="LEFT" relativeTo="GuildBankMoneyLimitLabel" relativePoint="RIGHT" x="5" y="0" />
-							</ns0:Anchors>
-						</ns0:FontString>
-					</ns0:Layer>
-				</ns0:Layers>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankMoneyFrame" parentKey="MoneyFrame" inherits="SmallMoneyFrameTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="GuildBankFrame" relativePoint="BOTTOMRIGHT" x="-2" y="6" />
-				</ns0:Anchors>
-				<ns0:Scripts>
-					<ns0:OnLoad>
-						SmallMoneyFrame_OnLoad(self, "GUILDBANK");
-					</ns0:OnLoad>
-				</ns0:Scripts>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankWithdrawMoneyFrame" parentKey="WithdrawMoneyFrame" inherits="SmallMoneyFrameTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="LEFT" relativeTo="GuildBankMoneyLimitLabel" relativePoint="RIGHT" x="13" y="0" />
-				</ns0:Anchors>
-				<ns0:Scripts>
-					<ns0:OnLoad>
-						SmallMoneyFrame_OnLoad(self, "GUILDBANKWITHDRAW");
-					</ns0:OnLoad>
-				</ns0:Scripts>
-			</ns0:Frame>
-			<ns0:Button parentKey="DepositButton" inherits="UIPanelButtonTemplate" mixin="GuildBankFrameDepositButtonMixin" text="DEPOSIT">
-				<ns0:Size x="100" y="21" />
-				<ns0:Anchors>
-					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="GuildBankFrame" relativePoint="BOTTOMRIGHT" x="-8" y="30" />
-				</ns0:Anchors>
-				<ns0:Scripts>
-					<ns0:OnClick method="OnClick" />
-				</ns0:Scripts>
-			</ns0:Button>
-			<ns0:Button parentKey="WithdrawButton" inherits="UIPanelButtonTemplate" mixin="GuildBankFrameWithdrawButtonMixin" text="WITHDRAW">
-				<ns0:Size x="100" y="21" />
-				<ns0:Anchors>
-					<ns0:Anchor point="RIGHT" relativeKey="$parent.DepositButton" relativePoint="LEFT" x="3" y="0" />
-				</ns0:Anchors>
-				<ns0:Scripts>
-					<ns0:OnClick method="OnClick" />
-				</ns0:Scripts>
-			</ns0:Button>
-			<ns0:Button name="GuildBankFrameTab1" inherits="GuildBankFrameTabTemplate" text="GUILD_BANK" id="1">
-               <ns0:Anchors>
-					<ns0:Anchor point="BOTTOMLEFT" relativeTo="GuildBankFrame" relativePoint="BOTTOMLEFT" x="7" y="-30" />
-				</ns0:Anchors>
-            </ns0:Button>
-            <ns0:Button name="GuildBankFrameTab2" inherits="GuildBankFrameTabTemplate" text="GUILD_BANK_LOG" id="2" />
-			<ns0:Button name="GuildBankFrameTab3" inherits="GuildBankFrameTabTemplate" text="GUILD_BANK_MONEY_LOG" id="3" />
-			<ns0:Button name="GuildBankFrameTab4" inherits="GuildBankFrameTabTemplate" text="GUILD_BANK_TAB_INFO" id="4" />
-			<ns0:Frame name="GuildBankTab1" inherits="GuildBankTabTemplate" id="1">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankFrame" relativePoint="TOPRIGHT" x="-1" y="-17" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankTab2" inherits="GuildBankTabTemplate" id="2">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankTab1" relativePoint="BOTTOMLEFT" x="0" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankTab3" inherits="GuildBankTabTemplate" id="3">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankTab2" relativePoint="BOTTOMLEFT" x="0" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankTab4" inherits="GuildBankTabTemplate" id="4">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankTab3" relativePoint="BOTTOMLEFT" x="0" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankTab5" inherits="GuildBankTabTemplate" id="5">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankTab4" relativePoint="BOTTOMLEFT" x="0" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankTab6" inherits="GuildBankTabTemplate" id="6">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankTab5" relativePoint="BOTTOMLEFT" x="0" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankTab7" inherits="GuildBankTabTemplate" id="7">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankTab6" relativePoint="BOTTOMLEFT" x="0" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankTab8" inherits="GuildBankTabTemplate" id="8">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankTab7" relativePoint="BOTTOMLEFT" x="0" y="0" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="BuyInfo" hidden="true">
-				<ns0:Size x="20" y="20" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOP" relativeTo="GuildBankFrame" relativePoint="TOP" x="0" y="-194" />
-				</ns0:Anchors>
-				<ns0:Layers>
-					<ns0:Layer level="BACKGROUND">
-						<ns0:FontString parentKey="TabText" inherits="GameFontHighlight" text="PURCHASE_TAB_TEXT">
-							<ns0:Anchors>
-								<ns0:Anchor point="TOP" />
-							</ns0:Anchors>
-						</ns0:FontString>
-						<ns0:FontString parentKey="PurchasedText" inherits="GameFontHighlightSmall" text="PURCHASE_TAB_TEXT">
-							<ns0:Anchors>
-								<ns0:Anchor point="TOP" relativeKey="$parent.TabText" relativePoint="BOTTOM" x="0" y="-2" />
-							</ns0:Anchors>
-						</ns0:FontString>
-						<ns0:FontString name="GuildBankFrameTabCost" inherits="GameFontNormal" text="COSTS_LABEL">
-							<ns0:Size x="0" y="12" />
-							<ns0:Anchors>
-								<ns0:Anchor point="TOP" relativePoint="TOP" x="-93" y="-38" />
-							</ns0:Anchors>
-						</ns0:FontString>
-					</ns0:Layer>
-				</ns0:Layers>
-				<ns0:Frames>
-					<ns0:Frame name="GuildBankFrameTabCostMoneyFrame" inherits="SmallMoneyFrameTemplate" hidden="false">
-						<ns0:Anchors>
-							<ns0:Anchor point="LEFT" relativeTo="GuildBankFrameTabCost" relativePoint="RIGHT" x="10" y="0" />
-						</ns0:Anchors>
-						<ns0:Scripts>
-							<ns0:OnLoad>
-								SmallMoneyFrame_OnLoad(self);
-								MoneyFrame_SetType(self, "STATIC");
-							</ns0:OnLoad>
-						</ns0:Scripts>
-					</ns0:Frame>
-					<ns0:Button parentKey="PurchaseButton" inherits="UIPanelButtonTemplate" text="BANKSLOTPURCHASE">
-						<ns0:Size x="124" y="21" />
-						<ns0:Anchors>
-							<ns0:Anchor point="LEFT" relativeTo="GuildBankFrameTabCostMoneyFrame" relativePoint="RIGHT" x="12" y="0" />
-						</ns0:Anchors>
-						<ns0:Scripts>
-							<ns0:OnClick>
-								PlaySound(SOUNDKIT.IG_MAINMENU_OPTION);
-								StaticPopup_Show("CONFIRM_BUY_GUILDBANK_TAB");
-							</ns0:OnClick>
-						</ns0:Scripts>
-					</ns0:Button>
-				</ns0:Frames>
-				<ns0:Scripts>
-					<ns0:OnShow>
-						self:GetParent():UpdateTabBuyingInfo();
-					</ns0:OnShow>
-				</ns0:Scripts>
-			</ns0:Frame>
-			<ns0:Frame parentKey="Log">
-				<ns0:Size x="10" y="10" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" x="0" y="0" />
-				</ns0:Anchors>
-				<ns0:Frames>
-					<ns0:ScrollingMessageFrame name="GuildBankMessageFrame" parentKey="MessageFrame" inherits="InlineHyperlinkFrameTemplate">
-						<ns0:KeyValues>
-							<ns0:KeyValue key="constrainRangeToText" value="true" type="boolean" />
-						</ns0:KeyValues>
-						<ns0:Size x="688" y="304" />
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="24" y="-64" />
-						</ns0:Anchors>
-						<ns0:Scripts>
-							<ns0:OnLoad>
-								self:SetInsertMode(SCROLLING_MESSAGE_FRAME_INSERT_MODE_TOP);
-								self:SetMaxLines(128);
-								self:SetFading(false);
-								self:SetFontObject(ChatFontNormal);
-								self:SetJustifyH("LEFT");
-							</ns0:OnLoad>
-						</ns0:Scripts>
-					</ns0:ScrollingMessageFrame>
-					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.MessageFrame" relativePoint="TOPRIGHT" x="6" y="0" />
-							<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.MessageFrame" relativePoint="BOTTOMRIGHT" x="5" y="3" />
-						</ns0:Anchors>
-					</ns0:EventFrame>
-				</ns0:Frames>
-			</ns0:Frame>
-			<ns0:Frame name="GuildBankInfo" parentKey="Info" hidden="true">
-				<ns0:Size x="10" y="10" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeTo="GuildBankFrame" relativePoint="TOPLEFT" x="32" y="-74" />
-				</ns0:Anchors>
-				<ns0:Frames>
-					<ns0:Button name="GuildBankInfoSaveButton" parentKey="SaveButton" inherits="UIPanelButtonTemplate" text="SAVE_CHANGES" hidden="true">
-						<ns0:Size x="100" y="22" />
-						<ns0:Anchors>
-							<ns0:Anchor point="BOTTOMLEFT" relativeTo="GuildBankFrame" relativePoint="BOTTOMLEFT" x="20" y="31" />
-						</ns0:Anchors>
-						<ns0:Scripts>
-							<ns0:OnLoad>
-								self:SetWidth(_G[self:GetName().."Text"]:GetWidth()+40);
-							</ns0:OnLoad>
-							<ns0:OnClick>
-								PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
-								if ( GuildBankTabInfoEditBox:GetText() ~= GuildBankTabInfoEditBox.text ) then
-									SetGuildBankText(GetCurrentGuildBankTab(), GuildBankTabInfoEditBox:GetText());
-									GuildBankTabInfoEditBox:ClearFocus();
-								end
-							</ns0:OnClick>
-						</ns0:Scripts>
-					</ns0:Button>
-					<ns0:ScrollFrame name="GuildBankInfoScrollFrame" parentKey="ScrollFrame" inherits="ScrollFrameTemplate">
-						<ns0:KeyValues>
-							<ns0:KeyValue key="scrollBarX" value="4" type="number" />
-							<ns0:KeyValue key="scrollBarTopY" value="-2" type="number" />
-							<ns0:KeyValue key="scrollBarBottomY" value="3" type="number" />
-						</ns0:KeyValues>
-						<ns0:Size x="691" y="306" />
-						<ns0:Anchors>
-							<ns0:Anchor point="TOPLEFT" x="-9" y="12" />
-						</ns0:Anchors>
-						<ns0:Scripts>
-							<ns0:OnMouseDown>
-								if ( CanEditGuildTabInfo(GetCurrentGuildBankTab()) ) then
-									GuildBankTabInfoEditBox:SetFocus();
-								else
-									GuildBankTabInfoEditBox:ClearFocus();
-								end
-							</ns0:OnMouseDown>
-							<ns0:OnMouseUp>
-								if ( CanEditGuildTabInfo(GetCurrentGuildBankTab()) ) then
-									GuildBankTabInfoEditBox:SetFocus();
-								else
-									GuildBankTabInfoEditBox:ClearFocus();
-								end
-							</ns0:OnMouseUp>
-						</ns0:Scripts>
-						<ns0:ScrollChild>
-							<ns0:EditBox name="GuildBankTabInfoEditBox" parentKey="EditBox" letters="500" multiLine="true" autoFocus="false">
-								<ns0:Size x="690" y="218" />
-								<ns0:Scripts>
-									<ns0:OnEscapePressed function="EditBox_ClearFocus" />
-									<ns0:OnTextChanged>
-										ScrollingEdit_OnTextChanged(self, self:GetParent());
-										local currentTab = GetCurrentGuildBankTab();
-										if ( currentTab &gt; GetNumGuildBankTabs() ) then
-											GuildBankInfoSaveButton:Hide();
-										elseif ( CanEditGuildTabInfo(currentTab) ) then
-											GuildBankInfoSaveButton:Show();
-										else
-											GuildBankInfoSaveButton:Hide();
-										end
-									</ns0:OnTextChanged>
-									<ns0:OnCursorChanged>
-										ScrollingEdit_OnCursorChanged(self, x, y-10, w, h);
-									</ns0:OnCursorChanged>
-									<ns0:OnUpdate>
-										ScrollingEdit_OnUpdate(self, elapsed, self:GetParent());
-									</ns0:OnUpdate>
-								</ns0:Scripts>
-								<ns0:FontString inherits="GameFontHighlight" />
-							</ns0:EditBox>
-						</ns0:ScrollChild>
-					</ns0:ScrollFrame>
-				</ns0:Frames>
-				<ns0:Scripts>
-					<ns0:OnHide>
-						GuildBankInfoSaveButton:Click();
-					</ns0:OnHide>
-				</ns0:Scripts>
-			</ns0:Frame>
-		</ns0:Frames>
-		<ns0:Scripts>
-			<ns0:OnLoad method="OnLoad" />
-			<ns0:OnEvent method="OnEvent" />
-			<ns0:OnShow method="OnShow" />
-			<ns0:OnHide method="OnHide" />
-		</ns0:Scripts>
-	</ns0:Frame>
-
-
-=== GuildBankFrameBottomInner ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\HorizTile" horizTile="true" name="$parentBottomInner">
-=== GuildBankFrameBottomLeftInner ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\Corners" name="$parentBottomLeftInner">
-=== GuildBankFrameBottomLeftOuter ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\Corners" name="$parentBottomLeftOuter">
-=== GuildBankFrameBottomOuter ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\HorizTile" horizTile="true" name="$parentBottomOuter">
-=== GuildBankFrameBottomRightInner ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\Corners" name="$parentBottomRightInner">
-=== GuildBankFrameBottomRightOuter ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\Corners" name="$parentBottomRightOuter">
-=== GuildBankFrameColumnTemplate ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildBankFrameColumnTemplate" parentArray="Columns" virtual="true">
-		<ns0:Size x="100" y="311" />
-		<ns0:Layers>
-			<ns0:Layer level="BACKGROUND">
-				<ns0:Texture parentKey="Background" file="Interface\GuildBankFrame\UI-GuildBankFrame-Slots" setAllPoints="true">
-					<ns0:TexCoords left="0" right="0.78125" top="0" bottom="0.607421875" />
-				</ns0:Texture>
-			</ns0:Layer>
-		</ns0:Layers>
-		<ns0:Frames>
-			<ns0:ItemButton parentKey="Button1" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" x="7" y="-3" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button2" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button1" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button3" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button2" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button4" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button3" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button5" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button4" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button6" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button5" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button7" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button6" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button8" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button1" relativePoint="TOPRIGHT" x="12" y="0" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button9" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button8" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button10" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button9" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button11" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button10" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button12" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button11" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button13" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button12" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-			<ns0:ItemButton parentKey="Button14" inherits="GuildBankItemButtonTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Button13" relativePoint="BOTTOMLEFT" x="0" y="-7" />
-				</ns0:Anchors>
-			</ns0:ItemButton>
-		</ns0:Frames>
-	</ns0:Frame>
-
-
-=== GuildBankFrameLeftInner ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\VertTile" name="$parentLeftInner" vertTile="true">
-=== GuildBankFrameLeftOuter ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\VertTile" name="$parentLeftOuter" vertTile="true">
-=== GuildBankFrameRightInner ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\VertTile" name="$parentRightInner" vertTile="true">
-=== GuildBankFrameRightOuter ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\VertTile" name="$parentRightOuter" vertTile="true">
-=== GuildBankFrameTab1 ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Button id="1" inherits="GuildBankFrameTabTemplate" name="GuildBankFrameTab1" text="GUILD_BANK">
-=== GuildBankFrameTab2 ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Button id="2" inherits="GuildBankFrameTabTemplate" name="GuildBankFrameTab2" text="GUILD_BANK_LOG">
-=== GuildBankFrameTab3 ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Button id="3" inherits="GuildBankFrameTabTemplate" name="GuildBankFrameTab3" text="GUILD_BANK_MONEY_LOG">
-=== GuildBankFrameTab4 ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Button id="4" inherits="GuildBankFrameTabTemplate" name="GuildBankFrameTab4" text="GUILD_BANK_TAB_INFO">
-=== GuildBankFrameTabMixin:OnClick ===
+=== GuildBankFrameMixin:SelectAvailableTab ===
 -- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
-function GuildBankFrameTabMixin:OnClick(button, down)
-	local id = self:GetID();
-	local guildBankFrame = self:GetParent();
-	local messageFrame = guildBankFrame.Log.MessageFrame;
-	PanelTemplates_SetTab(guildBankFrame, id);
-	if ( id == 1 ) then
-		--Bank
-		guildBankFrame.mode = "bank";
-		QueryGuildBankTab(GetCurrentGuildBankTab());
-	elseif ( id == 2 ) then
-		--Log
-		messageFrame:Clear();
-		guildBankFrame.mode = "log";
-		QueryGuildBankLog(GetCurrentGuildBankTab());
-	elseif ( id == 3 ) then
-		--Money log
-		messageFrame:Clear();
-		guildBankFrame.mode = "moneylog";
-		QueryGuildBankLog(MAX_GUILDBANK_TABS + 1);
+function GuildBankFrameMixin:SelectAvailableTab()
+	-- If the selected tab is notViewable then select the next available one
+	if ( self:IsTabViewable(GetCurrentGuildBankTab()) ) then
+		self:UpdateTabs();
+		self:Update();
 	else
-		--Tab Info
-		guildBankFrame.mode = "tabinfo";
-		QueryGuildBankText(GetCurrentGuildBankTab());
+		if ( self.nextAvailableTab ) then
+			self.BankTabs[self.nextAvailableTab]:OnClick("LeftButton");
+		else
+			self:UpdateTabs();
+			self:Update();
+		end
 	end
-	--Call this to gray out tabs or activate them
-	guildBankFrame:UpdateTabs();
-	guildBankFrame:Update();
-	PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB);
 end
-=== GuildBankFrameTabTemplate ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildBankFrameTabTemplate" inherits="PanelTabButtonTemplate" mixin="GuildBankFrameTabMixin" virtual="true">
-		<ns0:Scripts>
-			<ns0:OnClick method="OnClick" />
-		</ns0:Scripts>
-	</ns0:Button>
+=== GuildBankFrameMixin:Update ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankFrameMixin:Update()
+	-- Figure out which mode you're in and which tab is selected
+	if ( self.mode == "bank" ) then
+		-- Determine whether its the buy tab or not
+		self.Log:Hide();
+		self.Info:Hide();
+		local tab = GetCurrentGuildBankTab();
+		if ( self.noViewableTabs ) then
+			self:HideColumns();
+			self.BuyInfo:Hide();
+			self.ErrorMessage:SetText(NO_VIEWABLE_GUILDBANK_TABS);
+			self.ErrorMessage:Show();
+		elseif ( tab > GetNumGuildBankTabs() ) then
+			if ( IsGuildLeader() ) then
+				--Show buy screen
+				self:HideColumns();
+				self.BuyInfo:Show();
+				self.ErrorMessage:Hide();
+			else
+				self:HideColumns();
+				self.BuyInfo:Hide();
+				self.ErrorMessage:SetText(NO_GUILDBANK_TABS);
+				self.ErrorMessage:Show();
+			end
+		else
+			local _, _, _, canDeposit, numWithdrawals = GetGuildBankTabInfo(tab);
+			if ( not canDeposit and numWithdrawals == 0 ) then
+				self:DesaturateColumns(true);
+			else
+				self:DesaturateColumns(false);
+			end
+			self:ShowColumns()
+			self.BuyInfo:Hide();
+			self.ErrorMessage:Hide();
+		end
 
+		-- Update the tab items
+		local button, index, column;
+		local texture, itemCount, locked, isFiltered, quality;
+		for i=1, MAX_GUILDBANK_SLOTS_PER_TAB do
+			index = mod(i, NUM_SLOTS_PER_GUILDBANK_GROUP);
+			if ( index == 0 ) then
+				index = NUM_SLOTS_PER_GUILDBANK_GROUP;
+			end
+			column = ceil((i-0.5)/NUM_SLOTS_PER_GUILDBANK_GROUP);
+			button = self.Columns[column].Buttons[index];
+			button:SetID(i);
+			texture, itemCount, locked, isFiltered, quality = GetGuildBankItemInfo(tab, i);
+			SetItemButtonTexture(button, texture);
+			SetItemButtonCount(button, itemCount);
+			SetItemButtonDesaturated(button, locked);
 
-=== GuildBankFrameTopInner ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\HorizTile" horizTile="true" name="$parentTopInner">
-=== GuildBankFrameTopLeftInner ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\Corners" name="$parentTopLeftInner">
-=== GuildBankFrameTopLeftOuter ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\Corners" name="$parentTopLeftOuter">
-=== GuildBankFrameTopOuter ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\HorizTile" horizTile="true" name="$parentTopOuter">
-=== GuildBankFrameTopRightInner ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\Corners" name="$parentTopRightInner">
-=== GuildBankFrameTopRightOuter ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<Texture file="Interface\GuildBankFrame\Corners" name="$parentTopRightOuter">
+			button:SetMatchesSearch(not isFiltered);
+
+			SetItemButtonQuality(button, quality, GetGuildBankItemLink(tab, i));
+		end
+		MoneyFrame_Update("GuildBankMoneyFrame", GetGuildBankMoney());
+		if ( CanWithdrawGuildBankMoney() ) then
+			self.WithdrawButton:Enable();
+		else
+			self.WithdrawButton:Disable();
+		end
+	elseif ( self.mode == "log" or self.mode == "moneylog" ) then
+		self:HideColumns();
+		self.BuyInfo:Hide();
+		self.Info:Hide();
+		if ( self.noViewableTabs and self.mode == "log" ) then
+			self.ErrorMessage:SetText(NO_VIEWABLE_GUILDBANK_LOGS);
+			self.ErrorMessage:Show();
+			self.Log:Hide();
+		else
+			self.ErrorMessage:Hide();
+			self.Log:Show();
+		end
+	elseif ( self.mode == "tabinfo" ) then
+		self:HideColumns();
+		self.ErrorMessage:Hide();
+		self.BuyInfo:Hide();
+		self.Log:Hide();
+		self.Info:Show();
+	end
+	--Update remaining money
+	self:UpdateWithdrawMoney();
+end
+=== GuildBankFrameMixin:UpdateTabard ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankFrameMixin:UpdateTabard()
+	--Set the tabard images
+	local tabardBackgroundUpper, tabardBackgroundLower, tabardEmblemUpper, tabardEmblemLower, tabardBorderUpper, tabardBorderLower = GetGuildTabardFiles();
+	if ( not tabardEmblemUpper ) then
+		tabardBackgroundUpper = 180159; --"Textures\\GuildEmblems\\Background_49_TU_U";
+		tabardBackgroundLower = 180158; --"Textures\\GuildEmblems\\Background_49_TL_U";
+	end
+	self.Emblem.BackgroundUL:SetTexture(tabardBackgroundUpper);
+	self.Emblem.BackgroundUR:SetTexture(tabardBackgroundUpper);
+	self.Emblem.BackgroundBL:SetTexture(tabardBackgroundLower);
+	self.Emblem.BackgroundBR:SetTexture(tabardBackgroundLower);
+
+	self.Emblem.UL:SetTexture(tabardEmblemUpper);
+	self.Emblem.UR:SetTexture(tabardEmblemUpper);
+	self.Emblem.BL:SetTexture(tabardEmblemLower);
+	self.Emblem.BR:SetTexture(tabardEmblemLower);
+
+	self.Emblem.BorderUL:SetTexture(tabardBorderUpper);
+	self.Emblem.BorderUR:SetTexture(tabardBorderUpper);
+	self.Emblem.BorderBL:SetTexture(tabardBorderLower);
+	self.Emblem.BorderBR:SetTexture(tabardBorderLower);
+end
+=== GuildBankFrameMixin:UpdateTabs ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankFrameMixin:UpdateTabs()
+	local tab, iconTexture, tabButton;
+	local name, icon, isViewable, canDeposit, numWithdrawals, remainingWithdrawals;
+	local numTabs = GetNumGuildBankTabs();
+	local currentTab = GetCurrentGuildBankTab();
+	local unviewableCount = 0;
+	local disableAll = nil;
+	local updateAgain = nil;
+	local isLocked, titleText;
+	local withdrawalText, withdrawalStackCount;
+	-- Set buyable tab
+	local tabToBuyIndex;
+	if ( numTabs < MAX_BUY_GUILDBANK_TABS ) then
+		tabToBuyIndex = numTabs + 1;
+	end
+	-- Disable and gray out all tabs if in the moneyLog since the tab is irrelevant
+	if ( self.mode == "moneylog" ) then
+		disableAll = 1;
+	end
+	for i=1, MAX_GUILDBANK_TABS do
+		tab = self.BankTabs[i];
+		tabButton = tab.Button;
+		name, icon, isViewable, canDeposit, numWithdrawals, remainingWithdrawals = GetGuildBankTabInfo(i);
+		iconTexture = tabButton.IconTexture;
+		if ( not name or name == "" ) then
+			name = format(GUILDBANK_TAB_NUMBER, i);
+		end
+		if ( i == tabToBuyIndex and IsGuildLeader() ) then
+			iconTexture:SetTexture("Interface\\GuildBankFrame\\UI-GuildBankFrame-NewTab");
+			tabButton.tooltip = BUY_GUILDBANK_TAB;
+			tab:Show();
+
+			if ( disableAll or self.mode == "log" or self.mode == "tabinfo" ) then
+				tabButton:SetChecked(false);
+				iconTexture:SetDesaturation(1);
+				tabButton:SetButtonState("NORMAL");
+				tabButton:Disable();
+				if ( self.mode == "log" and i == currentTab and numTabs > 0 ) then
+					SetCurrentGuildBankTab(1);
+					updateAgain = 1;
+				end
+			else
+				if ( i == currentTab ) then
+					tabButton:SetChecked(true);
+					tabButton:Disable();
+					iconTexture:SetDesaturation(0);
+					titleText = BUY_GUILDBANK_TAB;
+				else
+					tabButton:SetChecked(false);
+					tabButton:Enable();
+					iconTexture:SetDesaturation(0);
+				end
+			end
+		elseif ( i > numTabs ) then
+			tab:Hide();
+		else
+			iconTexture:SetTexture(icon);
+			tab:Show();
+			if ( isViewable ) then
+				tabButton.tooltip = name;
+				if ( i == currentTab ) then
+					if ( disableAll ) then
+						tabButton:SetChecked(false);
+					else
+						tabButton:SetChecked(true);
+						tabButton:Enable();
+					end
+					withdrawalText = name;
+					titleText =  name;
+				else
+					tabButton:SetChecked(false);
+					tabButton:Enable();
+				end
+				if ( disableAll ) then
+					tabButton:Disable();
+					iconTexture:SetDesaturation(1);
+				else
+					iconTexture:SetDesaturation(0);
+				end
+			else
+				unviewableCount = unviewableCount+1;
+				tabButton:Disable();
+				iconTexture:SetDesaturation(1);
+				tabButton:SetChecked(false);
+			end
+
+		end
+		if ( unviewableCount == numTabs and not IsGuildLeader() ) then
+			-- Can't view any tabs so hide everything
+			self.noViewableTabs = 1;
+		else
+			self.noViewableTabs = nil;
+		end
+		if ( updateAgain ) then
+			self:UpdateTabs();
+		end
+	end
+
+	-- Set Title
+	if ( self.mode == "moneylog" ) then
+		titleText = GUILD_BANK_MONEY_LOG;
+		withdrawalText = nil;
+	elseif ( self.mode == "log" ) then
+		if ( titleText ) then
+			titleText = format(GUILDBANK_LOG_TITLE_FORMAT, titleText);
+		end
+	elseif ( self.mode == "tabinfo" ) then
+		withdrawalText = nil;
+		if ( titleText ) then
+			titleText = format(GUILDBANK_INFO_TITLE_FORMAT, titleText);
+		end
+	end
+	-- Get selected tab info
+	name, icon, isViewable, canDeposit, numWithdrawals, remainingWithdrawals = GetGuildBankTabInfo(currentTab);
+	if ( titleText and (self.mode ~= "moneylog" and titleText ~= BUY_GUILDBANK_TAB) ) then
+		local access;
+		if ( not canDeposit and numWithdrawals == 0 ) then
+			access = GUILDBANK_TAB_LOCKED;
+		elseif ( not canDeposit ) then
+			access = GUILDBANK_TAB_WITHDRAW_ONLY;
+		elseif ( numWithdrawals == 0 ) then
+			access = GUILDBANK_TAB_DEPOSIT_ONLY;
+		else
+			access = GUILDBANK_TAB_FULL_ACCESS;
+		end
+		titleText = titleText.."  "..access;
+	end
+	if ( titleText ) then
+		self.TabTitle:SetText(titleText);
+		self.TabTitleBG:SetWidth(self.TabTitle:GetWidth()+20);
+
+		self.TabTitle:Show();
+		self.TabTitleBG:Show();
+		self.TabTitleBGLeft:Show();
+		self.TabTitleBGRight:Show();
+	else
+		self.TabTitle:Hide();
+		self.TabTitleBG:Hide();
+		self.TabTitleBGLeft:Hide();
+		self.TabTitleBGRight:Hide();
+	end
+	if ( withdrawalText ) then
+		local stackString;
+		if ( remainingWithdrawals > 0 ) then
+			stackString = format(STACKS, remainingWithdrawals);
+		elseif ( remainingWithdrawals == 0 ) then
+			stackString = NONE;
+		else
+			stackString = UNLIMITED;
+		end
+		self.LimitLabel:SetText(format(GUILDBANK_REMAINING_MONEY, withdrawalText, stackString));
+		self.TabLimitBG:SetWidth(self.LimitLabel:GetWidth()+20);
+		-- If the tab name is too long then reanchor the withdraw box so it's not longer centered
+		if ( self.LimitLabel:GetWidth() > 298 ) then
+			self.TabLimitBG:ClearAllPoints();
+			self.TabLimitBG:SetPoint("RIGHT", self.WithdrawButton, "LEFT", -14, -1);
+		else
+			self.TabLimitBG:ClearAllPoints();
+			self.TabLimitBG:SetPoint("TOP", "GuildBankFrame", "TOP", 6, -378);
+		end
+
+		self.LimitLabel:Show();
+		self.TabLimitBG:Show();
+		self.TabLimitBGLeft:Show();
+		self.TabLimitBGRight:Show();
+	else
+		self.LimitLabel:Hide();
+		self.TabLimitBG:Hide();
+		self.TabLimitBGLeft:Hide();
+		self.TabLimitBGRight:Hide();
+	end
+end
+=== GuildBankFrameMixin:UpdateWithdrawMoney ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankFrameMixin:UpdateWithdrawMoney()
+	local withdrawLimit = GetGuildBankWithdrawMoney();
+	if ( withdrawLimit >= 0 ) then
+		local amount;
+		if ( (not CanGuildBankRepair() and not CanWithdrawGuildBankMoney()) or (CanGuildBankRepair() and not CanWithdrawGuildBankMoney()) ) then
+			amount = 0;
+		else
+			amount = GetGuildBankMoney();
+		end
+		withdrawLimit = min(withdrawLimit, amount);
+		if ( withdrawLimit == 0 ) then
+			self.WithdrawButton:Disable();
+		else
+			self.WithdrawButton:Enable();
+		end
+		MoneyFrame_Update("GuildBankWithdrawMoneyFrame", withdrawLimit);
+		self.MoneyFrameBG.UnlimitedLabel:Hide();
+		self.WithdrawMoneyFrame:Show();
+	else
+		self.MoneyFrameBG.UnlimitedLabel:Show();
+		self.WithdrawMoneyFrame:Hide();
+	end
+end
+=== GuildBankItemButtonMixin:OnClick ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankItemButtonMixin:OnClick(button)
+	if ( HandleModifiedItemClick(GetGuildBankItemLink(GetCurrentGuildBankTab(), self:GetID())) ) then
+		return;
+	end
+	if ( IsModifiedClick("SPLITSTACK") ) then
+		if ( not CursorHasItem() ) then
+			local texture, count, locked = GetGuildBankItemInfo(GetCurrentGuildBankTab(), self:GetID());
+			if ( not locked and count and count > 1) then
+				StackSplitFrame:OpenStackSplitFrame(count, self, "BOTTOMLEFT", "TOPLEFT");
+			end
+		end
+		return;
+	end
+	local type, money = GetCursorInfo();
+	if ( type == "money" ) then
+		DepositGuildBankMoney(money);
+		ClearCursor();
+	elseif ( type == "guildbankmoney" ) then
+		DropCursorMoney();
+		ClearCursor();
+	else
+		if ( button == "RightButton" ) then
+			AutoStoreGuildBankItem(GetCurrentGuildBankTab(), self:GetID());
+			self:OnLeave();
+		else
+			PickupGuildBankItem(GetCurrentGuildBankTab(), self:GetID());
+		end
+	end
+end
+=== GuildBankTabMixin:OnClick ===
+-- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
+function GuildBankTabMixin:OnClick(button, down)
+	local guildBankFrame = self:GetParent();
+	local currentTab = self:GetID();
+	if ( guildBankFrame.Info:IsShown() ) then
+		guildBankFrame.Info.SaveButton:Click();
+	end
+	SetCurrentGuildBankTab(currentTab);
+	guildBankFrame:UpdateTabs();
+	if ( CanEditGuildBankTabInfo() and button == "RightButton" and currentTab ~= (GetNumGuildBankTabs() + 1) ) then
+		GuildBankPopupFrame.mode = IconSelectorPopupFrameModes.Edit;
+		GuildBankPopupFrame:Show();
+	end
+	guildBankFrame:Update();
+	if ( guildBankFrame.Log:IsShown() ) then
+		if ( guildBankFrame.mode == "log" ) then
+			QueryGuildBankTab(currentTab);	--Need this to get the number of withdrawals left for this tab
+			QueryGuildBankLog(currentTab);
+			GuildBankFrame_UpdateLog();
+		else
+			QueryGuildBankLog(MAX_GUILDBANK_TABS + 1);
+			GuildBankFrame_UpdateMoneyLog();
+		end
+	elseif ( guildBankFrame.Info:IsShown() ) then
+		QueryGuildBankText(currentTab);
+	else
+		QueryGuildBankTab(currentTab);
+	end
+end
 === GuildControlUI ===
 -- Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildControlUI" inherits="TranslucentFrameTemplate, GamepadBaseDialogTemplate, FocusFramesInterfaceTemplate" toplevel="true" frameStrata="DIALOG" parent="UIParent" movable="true" enableMouse="true" hidden="true">
@@ -13175,9 +12745,6 @@ end
 					</ns0:Anchors>
 				</ns0:Texture>
 
-=== GuildItemSearchBox ===
--- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.xml
-<EditBox inherits="BagSearchBoxTemplate" letters="15" name="GuildItemSearchBox" parent="GuildBankFrame">
 === GuildMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildMicroButton" inherits="MainMenuBarMicroButton" mixin="GuildMicroButtonMixin">
@@ -14201,6 +13768,8 @@ IsEncounterSuppressingRelease = function()
 end
 === IsFalling ===
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="IsFalling",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== IsGuildLeader ===
+{Name="IsGuildLeader",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === IsInInstance ===
 {Name="IsInInstance",Returns={1={Name="isInInstance",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"}},Type="Function"}
 === IsIndoors ===
@@ -16165,6 +15734,9 @@ LIST_DELIMITER = ", "
 === MAX_EQUIPMENT_SETS_PER_PLAYER ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 MAX_EQUIPMENT_SETS_PER_PLAYER = 10;
+=== MAX_GUILDBANK_TABS ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+MAX_GUILDBANK_TABS = 8;
 === MAX_ITEM_COST ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
 MAX_ITEM_COST = 3;
@@ -37202,16 +36774,32 @@ end
 {LiteralName="GOSSIP_SHOW",Name="GossipShow",Payload={1={Name="uiTextureKit",Nilable=true,Type="textureKit"}},SynchronousEvent=true,Type="Event"}
 === event GROUP_ROSTER_UPDATE ===
 {LiteralName="GROUP_ROSTER_UPDATE",Name="GroupRosterUpdate",Type="Event",UniqueEvent=true}
+=== event GUILDBANKBAGSLOTS_CHANGED ===
+{LiteralName="GUILDBANKBAGSLOTS_CHANGED",Name="GuildbankbagslotsChanged",SynchronousEvent=true,Type="Event"}
+=== event GUILDBANKFRAME_CLOSED ===
+{LiteralName="GUILDBANKFRAME_CLOSED",Name="GuildbankframeClosed",SynchronousEvent=true,Type="Event"}
+=== event GUILDBANKFRAME_OPENED ===
+{LiteralName="GUILDBANKFRAME_OPENED",Name="GuildbankframeOpened",SynchronousEvent=true,Type="Event"}
+=== event GUILDBANK_ITEM_LOCK_CHANGED ===
+{LiteralName="GUILDBANK_ITEM_LOCK_CHANGED",Name="GuildbankItemLockChanged",SynchronousEvent=true,Type="Event"}
 === event GUILDBANK_UPDATE_MONEY ===
 {LiteralName="GUILDBANK_UPDATE_MONEY",Name="GuildbankUpdateMoney",SynchronousEvent=true,Type="Event"}
+=== event GUILDBANK_UPDATE_TABS ===
+{LiteralName="GUILDBANK_UPDATE_TABS",Name="GuildbankUpdateTabs",SynchronousEvent=true,Type="Event"}
 === event GUILDBANK_UPDATE_WITHDRAWMONEY ===
 {LiteralName="GUILDBANK_UPDATE_WITHDRAWMONEY",Name="GuildbankUpdateWithdrawmoney",SynchronousEvent=true,Type="Event"}
+=== event GUILDTABARD_UPDATE ===
+{LiteralName="GUILDTABARD_UPDATE",Name="GuildtabardUpdate",SynchronousEvent=true,Type="Event"}
+=== event GUILD_ROSTER_UPDATE ===
+{LiteralName="GUILD_ROSTER_UPDATE",Name="GuildRosterUpdate",Payload={1={Name="canRequestRosterUpdate",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event HEIRLOOMS_UPDATED ===
 {LiteralName="HEIRLOOMS_UPDATED",Name="HeirloomsUpdated",Payload={1={Name="itemID",Nilable=true,Type="number"},2={Name="updateReason",Nilable=true,Type="cstring"},3={Name="hideUntilLearned",Nilable=true,Type="bool"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event INSPECT_HONOR_UPDATE ===
 {LiteralName="INSPECT_HONOR_UPDATE",Name="InspectHonorUpdate",SynchronousEvent=true,Type="Event"}
 === event INSPECT_READY ===
 {LiteralName="INSPECT_READY",Name="InspectReady",Payload={1={Name="inspecteeGUID",Nilable=false,Type="WOWGUID"}},SynchronousEvent=true,Type="Event"}
+=== event INVENTORY_SEARCH_UPDATE ===
+{LiteralName="INVENTORY_SEARCH_UPDATE",Name="InventorySearchUpdate",SynchronousEvent=true,Type="Event"}
 === event ITEM_LOCK_CHANGED ===
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event ITEM_TEXT_BEGIN ===
@@ -37896,6 +37484,8 @@ SimpleFrameAPI: {Arguments={1={Name="movable",Nilable=false,Type="bool"}},Name="
 SimpleEditBoxAPI: {Arguments={1={Default=false,Name="multiline",Nilable=false,Type="bool"}},Name="SetMultiLine",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetNormalTexture ===
 SimpleButtonAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},CheckAllowChangeParent=true,Name="SetNormalTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetNumeric ===
+SimpleEditBoxAPI: {Arguments={1={Default=false,Name="isNumeric",Nilable=false,Type="bool"}},Name="SetNumeric",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetObeyStepOnDrag ===
 SimpleSliderAPI: {Arguments={1={Name="obeyStepOnDrag",Nilable=false,Type="bool"}},Name="SetObeyStepOnDrag",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetOrientation ===

@@ -394,7 +394,7 @@ Enum = {
 	TooltipDataType = { Item = 0, Unit = 2, Object = 4 },
 	TooltipDataLineType = { QuestObjective = 8, QuestTitle = 17 },
 	TrainerType = { General = 0, Tradeskills = 2, Pet = 3 },
-	PlayerInteractionType = { Merchant = 5, Trainer = 7 },
+	PlayerInteractionType = { Merchant = 5, Trainer = 7, GuildBanker = 10 },
 	LuaCurveType = { Linear = 0, Step = 1 },
 	CustomAuraButtonDispelTypeTextureStyle = { Border = 0, BorderWithIcon = 1, Icon = 2, PreserveAsset = 3, CustomAsset = 4 },
 	SpellBookSpellBank = { Player = 0, Pet = 1 },

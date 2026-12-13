@@ -467,6 +467,30 @@ test("a question can hold its first button a while; an older question's wait doe
 	eq(_G.HaploBoxQuestion.yes:IsEnabled(), true, "a question without a wait can be answered at once")
 end)
 
+test("a money question asks gold, silver and copper and answers in copper; Enter accepts", function()
+	login({}, standardTeam("Haplo"))
+	local got = {}
+	HB.UI.Ask({ id = "m", text = "how much?", money = true, data = "d", accept = function(d, copper) got[#got + 1] = d .. " " .. copper end })
+	advance(0.1)
+	local q = _G.HaploBoxQuestion
+	eq(q.money:IsShown(), true, "the coin boxes show")
+	q.coins[1]:SetText("2")
+	q.coins[3]:SetText("7")
+	clickPopup(1)
+	eq(got[1], "d 20007", "2 gold and 7 copper, in copper")
+	HB.UI.Ask({ id = "m", text = "again?", money = true, accept = function(_, copper) got[#got + 1] = copper end })
+	advance(0.1)
+	eq(q.coins[1]:GetText(), "", "the boxes start empty")
+	q.coins[2]:SetText("5")
+	q.coins[2].scripts.OnEnterPressed(q.coins[2])
+	eq(got[2], 500, "Enter accepts")
+	HB.UI.Ask({ id = "p", text = "plain?", accept = function(_, copper) got[#got + 1] = tostring(copper) end })
+	advance(0.1)
+	eq(q.money:IsShown(), false, "a plain question has no coin boxes")
+	clickPopup(1)
+	eq(got[3], "nil", "and no amount")
+end)
+
 test("an answer shows the next question after its own callback, which may ask first", function()
 	login({}, standardTeam("Haplo"))
 	local said = {}
