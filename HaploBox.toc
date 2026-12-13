@@ -21,6 +21,7 @@ OwnCharacter.lua
 OwnInspect.lua
 OwnCollections.lua
 SocketProbe.lua
+TalentProbe.lua
 OwnSpellbook.lua
 Widgets.lua
 Unlock.lua

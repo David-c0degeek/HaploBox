@@ -95,6 +95,7 @@ read_globals = {
 	"BATTLE_PET_NOT_TRADABLE", "ITEM_UNIQUE", "PetJournal", "BATTLE_PETS_UNWRAP_TOOLTIP", "BATTLE_PETS_SUMMON_TOOLTIP",
 	"PET_JOURNAL_CARD_NAME_DEFAULT", "C_ToyBox", "C_ToyBoxInfo", "TOTAL_TOYS", "GetNumExpansions",
 	"PET_JOURNAL_FILTER_USABLE_ONLY", "EXPANSION_FILTER_TEXT", "ToyBox", "TOY_BOX", "PlayerHasToy",
+	"C_ClassTalents", "GetNumSpecGroups", "PlayerUtil",
 	"GetInspectHonorData", "HONOR_LIFETIME", "HONOR_TODAY", "INSPECT_GUILD_FACTION", "INSPECT_GUILD_NUM_MEMBERS",
 	"SetDoubleGuildTabardTextures", "HONORABLE_KILLS",
 	"InspectFrame", "UnitEffectiveLevel", "C_SpecializationInfo", "GetSpecializationInfoByID", "EFFECTIVE_LEVEL_FORMAT",

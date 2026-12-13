@@ -3600,6 +3600,12 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="message",Nilable=false,Type="cstring"},2={Documentation={1="Chat type string ('SAY', 'EMOTE', etc.). Defaults to 'SAY' if not specified."},Name="chatType",Nilable=true,Type="SendChatMessageType"},3={Documentation={1="Language to send the message in."},Name="languageID",Nilable=true,Type="number"},4={Documentation={1="Name of the player to send a message to. Only applies to chat types that support targeted messages."},Name="target",Nilable=true,Type="cstring"}},HasRestrictions=true,Name="SendChatMessage",RestrictedForMacroChatMessages=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ClassColor.GetClassColor ===
 {Arguments={1={Name="className",Nilable=false,Type="string"},2={Mixin="ColorMixin",Name="tintColor",Nilable=true,Type="colorRGB"}},MayReturnNothing=true,Name="GetClassColor",Returns={1={Mixin="ColorMixin",Name="classColor",Nilable=false,Type="colorRGB"}},SecretArguments="AllowedWhenTainted",Type="Function"}
+=== C_ClassTalents.CanChangeTalents ===
+{Documentation={1="Returns true only if the player has staged changes and can commit their talents in their current state."},Name="CanChangeTalents",Returns={1={Name="canChange",Nilable=false,Type="bool"},2={Name="canAdd",Nilable=false,Type="bool"},3={Name="changeError",Nilable=true,Type="string"}},Type="Function"}
+=== C_ClassTalents.CommitConfig ===
+{Arguments={1={Name="savedConfigID",Nilable=true,Type="number"}},Name="CommitConfig",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ClassTalents.GetActiveConfigID ===
+{Name="GetActiveConfigID",Returns={1={Name="activeConfigID",Nilable=true,Type="number"}},Type="Function"}
 === C_ClickBindings.GetEffectiveInteractionButton ===
 {Arguments={1={Name="button",Nilable=false,Type="cstring"},2={Name="modifiers",Nilable=false,Type="number"}},Name="GetEffectiveInteractionButton",Returns={1={Name="effectiveButton",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ClickBindings.GetProfileInfo ===
@@ -3956,8 +3962,14 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetSkillLineInfo",Returns={1={Name="skillLineAttributes",Nilable=true,Type="SkillLineAttributes"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SkillInfo.SetSelectedSkill ===
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="SetSelectedSkill",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpecializationInfo.GetActiveSpecGroup ===
+{Arguments={1={Name="isInspect",Nilable=true,Type="bool"},2={Name="isPet",Nilable=true,Type="bool"}},Name="GetActiveSpecGroup",Returns={1={Name="groupIndex",Nilable=false,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpecializationInfo.GetCombatConfigIDForSpecGroup ===
+{Arguments={1={Name="groupIndex",Nilable=false,Type="luaIndex"}},Name="GetCombatConfigIDForSpecGroup",Returns={1={Name="configID",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpecializationInfo.GetInspectSpecialization ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="GetInspectSpecialization",Returns={1={Name="specializationID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
+=== C_SpecializationInfo.SetActiveSpecGroup ===
+{Arguments={1={Name="groupIndex",Nilable=false,Type="luaIndex"}},Name="SetActiveSpecGroup",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Spell.GetItemCooldown ===
 {Arguments={1={Name="itemID",Nilable=false,Type="number"}},Documentation={1="Returns nil if the item is not found or on cooldown"},MayReturnNothing=true,Name="GetItemCooldown",Returns={1={Name="spellCooldownInfo",Nilable=false,Type="SpellCooldownInfo"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellDescription ===
@@ -4026,10 +4038,24 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Name="SetDefaultFilters",Type="Function"}
 === C_Trainer.GetTrainerType ===
 {Name="GetTrainerType",Returns={1={Name="trainerType",Nilable=false,Type="TrainerType"}},Type="Function"}
+=== C_Traits.ConfigHasStagedChanges ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"}},Name="ConfigHasStagedChanges",Returns={1={Name="hasChanges",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.GetConfigIDByTreeID ===
 {Arguments={1={Name="treeID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetConfigIDByTreeID",Returns={1={Name="configID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetConfigInfo ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetConfigInfo",Returns={1={Name="configInfo",Nilable=false,Type="TraitConfigInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Traits.GetNodeInfo ===
 {Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="nodeID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetNodeInfo",Returns={1={Name="nodeInfo",Nilable=false,Type="TraitNodeInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetStagedChanges ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"}},Documentation={1="Returns IDs of Trait Nodes with pending changes, grouped by the type of change; Returns nothing if there are no pending changes"},MayReturnNothing=true,Name="GetStagedChanges",Returns={1={InnerType="number",Name="nodeIDsWithPurchases",Nilable=false,Type="table"},2={InnerType="number",Name="nodeIDsWithRefunds",Nilable=false,Type="table"},3={Documentation={1="Selection nodes that had a previously committed selected entry, and now have a different selected entry pending"},InnerType="number",Name="nodeIDsWithSelectionSwaps",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetTreeCurrencyInfo ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="treeID",Nilable=false,Type="number"},3={Name="excludeStagedChanges",Nilable=false,Type="bool"}},Name="GetTreeCurrencyInfo",Returns={1={InnerType="TreeCurrencyInfo",Name="treeCurrencyInfo",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.GetTreeNodes ===
+{Arguments={1={Name="treeID",Nilable=false,Type="number"}},Documentation={1="Returns a list of nodeIDs, sorted ascending, for a given treeID. Contains nodes for all class specializations."},MayReturnNothing=true,Name="GetTreeNodes",Returns={1={InnerType="number",Name="nodeIDs",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.PurchaseRank ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"},2={Name="nodeID",Nilable=false,Type="number"}},Name="PurchaseRank",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Traits.RollbackConfig ===
+{Arguments={1={Name="configID",Nilable=false,Type="number"}},Name="RollbackConfig",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_TransmogCollection.GetInspectItemTransmogInfoList ===
 {MayReturnNothing=true,Name="GetInspectItemTransmogInfoList",Returns={1={InnerType="ItemTransmogInfo",Name="list",Nilable=false,Type="table"}},Type="Function"}
 === C_UnitAuras.AddAuraSound ===
@@ -6227,6 +6253,9 @@ end
 === ChatTypeInfo ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua
 ChatTypeInfo = {}
+=== ClassTalentActiveSpecMixin ===
+-- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua
+ClassTalentActiveSpecMixin = {}
 === ClassTalentActiveSpecTemplate ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClassTalentActiveSpecTemplate" mixin="ClassTalentActiveSpecMixin" virtual="true" frameLevel="1010">
@@ -6285,6 +6314,9 @@ ChatTypeInfo = {}
 	</ns0:Frame>
 
 
+=== ClassTalentsFrameMixin ===
+-- Interface/AddOns/Blizzard_PlayerSpells/ClassTalents/Blizzard_ClassTalentsFrame.lua
+ClassTalentsFrameMixin = CreateFromMixins(TalentFrameBaseMixin, ClassTalentImportExportMixin, ClassTalentSearchMixin);
 === ClassTalentsFrameMixin:InitializeTabSystem ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua
 function ClassTalentsFrameMixin:InitializeTabSystem()
@@ -24259,6 +24291,14 @@ function PlayerSpellsUtil.ToggleSpellBookFrame(spellBookCategory)
 		end
 	end
 end
+=== PlayerUtil ===
+-- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
+PlayerUtil = {}
+=== PlayerUtil.CanUseClassTalents ===
+-- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
+function PlayerUtil.CanUseClassTalents()
+	return C_SpecializationInfo.CanPlayerUseTalentUI() and not IsPlayerInitialSpec();
+end
 === PortraitFrameBaseTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PortraitFrameBaseTemplate" mixin="PortraitFrameMixin, FocusFramesInterfaceMixin" virtual="true">
@@ -35474,6 +35514,8 @@ end
 {LiteralName="ACTIONBAR_UPDATE_USABLE",Name="ActionbarUpdateUsable",Type="Event",UniqueEvent=true}
 === event ACTION_RANGE_CHECK_UPDATE ===
 {Documentation={1="Used in conjunction with EnableActionRangeCheck to inform the UI when an action goes in or out of range with its current target."},LiteralName="ACTION_RANGE_CHECK_UPDATE",Name="ActionRangeCheckUpdate",Payload={1={Name="slot",Nilable=false,Type="luaIndex"},2={Documentation={1="Whether or not the current target is in range of the action. Should not be used if the 'checksRange' parameter is false."},Name="isInRange",Nilable=false,Type="bool"},3={Documentation={1="Can be false if a range check was not made for any reason, for example there is not a current target."},Name="checksRange",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event ACTIVE_COMBAT_CONFIG_CHANGED ===
+{LiteralName="ACTIVE_COMBAT_CONFIG_CHANGED",Name="ActiveCombatConfigChanged",Payload={1={Name="configID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event ACTIVE_TALENT_GROUP_CHANGED ===
 {LiteralName="ACTIVE_TALENT_GROUP_CHANGED",Name="ActiveTalentGroupChanged",Payload={1={Name="curr",Nilable=false,Type="number"},2={Name="prev",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event ADDON_ACTION_BLOCKED ===
@@ -35516,6 +35558,8 @@ end
 {LiteralName="COMPANION_UNLEARNED",Name="CompanionUnlearned",SynchronousEvent=true,Type="Event"}
 === event COMPANION_UPDATE ===
 {LiteralName="COMPANION_UPDATE",Name="CompanionUpdate",Payload={1={Name="companionType",Nilable=true,Type="cstring"}},SynchronousEvent=true,Type="Event"}
+=== event CONFIG_COMMIT_FAILED ===
+{LiteralName="CONFIG_COMMIT_FAILED",Name="ConfigCommitFailed",Payload={1={Name="configID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event CONFIRM_LOOT_ROLL ===
 {LiteralName="CONFIRM_LOOT_ROLL",Name="ConfirmLootRoll",Payload={1={Name="rollID",Nilable=false,Type="number"},2={Name="rollType",Nilable=false,Type="number"},3={Name="confirmReason",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event CONFIRM_SUMMON ===
@@ -35726,6 +35770,10 @@ end
 {LiteralName="TRAINER_SHOW",Name="TrainerShow",SynchronousEvent=true,Type="Event"}
 === event TRAINER_UPDATE ===
 {LiteralName="TRAINER_UPDATE",Name="TrainerUpdate",SynchronousEvent=true,Type="Event"}
+=== event TRAIT_CONFIG_LIST_UPDATED ===
+{LiteralName="TRAIT_CONFIG_LIST_UPDATED",Name="TraitConfigListUpdated",SynchronousEvent=true,Type="Event"}
+=== event TRAIT_CONFIG_UPDATED ===
+{LiteralName="TRAIT_CONFIG_UPDATED",Name="TraitConfigUpdated",Payload={1={Name="configID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event UI_ERROR_MESSAGE ===
 {LiteralName="UI_ERROR_MESSAGE",Name="UiErrorMessage",Payload={1={Name="errorType",Nilable=false,Type="luaIndex"},2={Name="message",Nilable=false,Type="string"}},Type="Event",UniqueEvent=true}
 === event UI_SCALE_CHANGED ===

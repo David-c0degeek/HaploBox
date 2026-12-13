@@ -174,6 +174,7 @@
   "PlayerSpellsFrame",
   "PlayerSpellsFrame_LoadUI",
   "PlayerSpellsUtil",
+  "PlayerUtil",
   "PowerBarColor",
   "PutKeyInKeyRing",
   "QuestFrame",
@@ -1052,6 +1053,24 @@
     "API documentation"
    ],
    "hash": "90eef858d513"
+  },
+  "C_ClassTalents.CanChangeTalents": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0f97e399aa18"
+  },
+  "C_ClassTalents.CommitConfig": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "35c55305e484"
+  },
+  "C_ClassTalents.GetActiveConfigID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c70d6edba23c"
   },
   "C_ClickBindings.GetEffectiveInteractionButton": {
    "files": [
@@ -2121,11 +2140,29 @@
    ],
    "hash": "7c455554ac45"
   },
+  "C_SpecializationInfo.GetActiveSpecGroup": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f24516898025"
+  },
+  "C_SpecializationInfo.GetCombatConfigIDForSpecGroup": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "21eea08efceb"
+  },
   "C_SpecializationInfo.GetInspectSpecialization": {
    "files": [
     "API documentation"
    ],
    "hash": "8c6a62d30c55"
+  },
+  "C_SpecializationInfo.SetActiveSpecGroup": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6a64029380a4"
   },
   "C_Spell.GetItemCooldown": {
    "files": [
@@ -2331,17 +2368,59 @@
    ],
    "hash": "432f0cd65f2d"
   },
+  "C_Traits.ConfigHasStagedChanges": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e698002aeea5"
+  },
   "C_Traits.GetConfigIDByTreeID": {
    "files": [
     "API documentation"
    ],
    "hash": "521202d25751"
   },
+  "C_Traits.GetConfigInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "529743e19b73"
+  },
   "C_Traits.GetNodeInfo": {
    "files": [
     "API documentation"
    ],
    "hash": "0dd1d656f0d3"
+  },
+  "C_Traits.GetStagedChanges": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2538aa8beebd"
+  },
+  "C_Traits.GetTreeCurrencyInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0ead6c1bccee"
+  },
+  "C_Traits.GetTreeNodes": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "561b3479a1c9"
+  },
+  "C_Traits.PurchaseRank": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e41c0bd35371"
+  },
+  "C_Traits.RollbackConfig": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d96781d5bd36"
   },
   "C_TransmogCollection.GetInspectItemTransmogInfoList": {
    "files": [
@@ -2835,11 +2914,23 @@
    ],
    "hash": "76f2af2d7b2e"
   },
+  "ClassTalentActiveSpecMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua"
+   ],
+   "hash": "6645c7faec6c"
+  },
   "ClassTalentActiveSpecTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml"
    ],
    "hash": "4f038d2c02df"
+  },
+  "ClassTalentsFrameMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_PlayerSpells/ClassTalents/Blizzard_ClassTalentsFrame.lua"
+   ],
+   "hash": "f62e785b58ed"
   },
   "ClassTalentsFrameMixin:InitializeTabSystem": {
    "files": [
@@ -5355,6 +5446,18 @@
    ],
    "hash": "261abf6f6c27"
   },
+  "PlayerUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua"
+   ],
+   "hash": "ca0772b0d741"
+  },
+  "PlayerUtil.CanUseClassTalents": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua"
+   ],
+   "hash": "a438a1555030"
+  },
   "PortraitFrameBaseTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
@@ -7026,6 +7129,12 @@
    ],
    "hash": "84fa56dec1e4"
   },
+  "event ACTIVE_COMBAT_CONFIG_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bc7bbf8343f3"
+  },
   "event ACTIVE_TALENT_GROUP_CHANGED": {
    "files": [
     "API documentation"
@@ -7151,6 +7260,12 @@
     "API documentation"
    ],
    "hash": "73c47385e8d3"
+  },
+  "event CONFIG_COMMIT_FAILED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fcb5afa6de55"
   },
   "event CONFIRM_LOOT_ROLL": {
    "files": [
@@ -7781,6 +7896,18 @@
     "API documentation"
    ],
    "hash": "4a6b1098e2f6"
+  },
+  "event TRAIT_CONFIG_LIST_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "66562e2ec555"
+  },
+  "event TRAIT_CONFIG_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a04c231ebfb0"
   },
   "event UI_ERROR_MESSAGE": {
    "files": [
