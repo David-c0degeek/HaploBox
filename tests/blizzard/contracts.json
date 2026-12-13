@@ -1,7 +1,7 @@
 {
  "contracts": {
   "own-windows": {
-   "why": "An own window takes over a game window from its OnShow hook, unless Shift is held or our Game window button lets it through once. A plain frame (no UI panel, so the panel manager keeps no slot for it) is hidden and ours toggles, in combat too. A UI panel is closed with HideUIPanel, which frees its panel slot and brings back what the game brings back on close; out of combat only, since HideUIPanel does nothing in combat; a panel still shown afterwards stays the one shown. A panel opened from the game menu carries uiPanelContextKey G_GameMenuFrameContextKey (set by ShowUIPanel's third argument); FramePositionDelegate:HideUIPanel fires UIPanel.FrameHidden with it and GameMenuFrameMixin:OnUIPanelHidden shows the menu again, so after our redirect the menu is closed with HideUIPanel and shown again with ShowUIPanel when ours closes; the Game window passes the key on to the game's opener. A window whose game frame must run untainted is never opened or closed by HaploBox: CharacterFrame's OnShow and OnHide (Camelot CharacterFrame.lua) set the PlayerFrame and PetFrame bar text state (TextStatusBarMixin lockShow) and UpdateMicroButtons' state, so run from add-on code (ToggleCharacter, ShowUIPanel, HideUIPanel) they leave those values tainted and later secure openings, the C key's included, hit blocked secret value compares (TextStatusBar.lua UpdateTextStringWithValues). For such a window ours closes when the game's shows, our key overrides are cleared while it shows and set again when it hides, and Shift with a key is an override to the binding command itself (SetOverrideBinding), only where GetBindingAction finds that Shift key unbound. Key binding commands open ours through override bindings (SetOverrideBindingClick on a hidden button of ours, cleared with ClearOverrideBindings), set and cleared out of combat only, the keys read with GetBindingKey. A window the game shows on the answer to a request (inspect) takes the request in a post-hook on the game's opener (hooksecurefunc InspectFrame_Show, after it has sent NotifyInspect and set InspectFrame.unit): while ours takes it, the game frame's answer event is unregistered (UnregisterEvent INSPECT_READY) so its own OnEvent never shows it; with Shift held or the switch off the event is registered again and ours closes. HaploBox never shows or hides that frame, nor calls its opener, so it has no Game window button.",
+   "why": "An own window takes over a game window from its OnShow hook, unless Shift is held or our Game window button lets it through once. A plain frame (no UI panel, so the panel manager keeps no slot for it) is hidden and ours toggles, in combat too. A UI panel is closed with HideUIPanel, which frees its panel slot and brings back what the game brings back on close; out of combat only, since HideUIPanel does nothing in combat; a panel still shown afterwards stays the one shown. A panel opened from the game menu carries uiPanelContextKey G_GameMenuFrameContextKey (set by ShowUIPanel's third argument); FramePositionDelegate:HideUIPanel fires UIPanel.FrameHidden with it and GameMenuFrameMixin:OnUIPanelHidden shows the menu again, so after our redirect the menu is closed with HideUIPanel and shown again with ShowUIPanel when ours closes; the Game window passes the key on to the game's opener. A window whose game frame must run untainted is never opened or closed by HaploBox: CharacterFrame's OnShow and OnHide (Camelot CharacterFrame.lua) set the PlayerFrame and PetFrame bar text state (TextStatusBarMixin lockShow) and UpdateMicroButtons' state, so run from add-on code (ToggleCharacter, ShowUIPanel, HideUIPanel) they leave those values tainted and later secure openings, the C key's included, hit blocked secret value compares (TextStatusBar.lua UpdateTextStringWithValues). For such a window ours closes when the game's shows, our key overrides are cleared while it shows and set again when it hides, and Shift with a key is an override to the binding command itself (SetOverrideBinding), only where GetBindingAction finds that Shift key unbound. Key binding commands open ours through override bindings (SetOverrideBindingClick on a hidden button of ours, cleared with ClearOverrideBindings), set and cleared out of combat only, the keys read with GetBindingKey. A window the game shows on the answer to a request (inspect) takes the request in a post-hook on the game's opener (hooksecurefunc InspectFrame_Show, after it has sent NotifyInspect and set InspectFrame.unit): while ours takes it, the game frame's answer event is unregistered (UnregisterEvent INSPECT_READY) so its own OnEvent never shows it; with Shift held or the switch off the event is registered again and ours closes. HaploBox never shows or hides that frame, nor calls its opener, so it has no Game window button. An interaction window (a trainer) is registered with the interaction manager instead (RegisterPlayerInteraction, Blizzard_UIParent's PlayerInteractionFrameManager), at login only.",
    "symbols": [
     "IsShiftKeyDown",
     "HideUIPanel",
@@ -9,7 +9,8 @@
     "GameMenuFrame",
     "G_GameMenuFrameContextKey",
     "FramePositionDelegate:HideUIPanel",
-    "GameMenuFrameMixin:OnUIPanelHidden"
+    "GameMenuFrameMixin:OnUIPanelHidden",
+    "RegisterPlayerInteraction"
    ],
    "unchecked": [
     "SetOverrideBindingClick",
@@ -436,6 +437,77 @@
     "talents-search-match",
     "talents-search-relatedmatch",
     "talents-search-notonactionbar"
+   ]
+  },
+  "own-trainer": {
+   "why": "HaploBox's own trainer window, in place of Blizzard_TrainerUI's ClassTrainerFrame. Camelot opens it two ways: the bootstrap registers it with the interaction manager (RegisterPlayerInteraction(Enum.PlayerInteractionType.Trainer, frameInfo), PlayerInteractionFrameManager showFunc ClassTrainerFrame_Show), and Blizzard_Game/Camelot/EventRouting.lua routes TRAINER_SHOW through GameEvent.RegisterInternalEvent to GameEvent.HandleTrainerShow (LoadUI, ShowUIPanel). Ours replaces the manager's entry and drops the internal route with GameEvent.UnregisterInternalEvent, at login only (both originals are locals of Blizzard code, so switching back needs a /reload). Closing ours ends the session with CloseTrainer, as ClassTrainerFrame's OnHide; TRAINER_CLOSED and the manager's hide close ours. Rows follow ClassTrainerFrame_InitServiceButton (requirements, used, costs, desaturation, the profession slot check through GetProfessions), the list ClassTrainerFrame_Update (the step index pinned, categories from TrainerUI_UseCategories and C_Trainer.GetCategorizeTrainerUI, EntrySortComparator), the selection ClassTrainer_SelectNearestLearnableSkill, Train ClassTrainerTrainButton_OnClick with the CONFIRM_PROFESSION question (PROFESSION_CONFIRMATION1 or 2 with GetTrainerServiceSkillLine), and the filter menu ClassTrainerFrame_OnShow's dropdown (the type filters, Categorize but for a pet trainer).",
+   "symbols": [
+    "GameEvent.UnregisterInternalEvent",
+    "Enum.PlayerInteractionType",
+    "Enum.TrainerType"
+   ],
+   "unchecked": [
+    "GetNumTrainerServices",
+    "GetTrainerServiceInfo",
+    "GetTrainerServiceSkillReq",
+    "GetTrainerServiceNumAbilityReq",
+    "GetTrainerServiceAbilityReq",
+    "GetTrainerServiceCost",
+    "GetTrainerServiceStepIndex",
+    "SelectTrainerService",
+    "GetTrainerSelectionIndex",
+    "BuyTrainerService",
+    "CloseTrainer",
+    "IsTradeskillTrainer",
+    "GetTrainerServiceSkillLine",
+    "GetProfessions",
+    "GetTrainerServiceTypeFilter",
+    "SetTrainerServiceTypeFilter",
+    "GetTrainerTradeskillRankValues",
+    "C_Trainer.GetTrainerType",
+    "C_Trainer.GetCategorizeTrainerUI",
+    "C_Trainer.SetCategorizeTrainerUI",
+    "C_PetInfo.GetPetTrainingPoints",
+    "UnitLevel",
+    "UnitName",
+    "GetMoney",
+    "GameTooltip:SetTrainerService",
+    "TRAINER_SHOW",
+    "TRAINER_CLOSED",
+    "TRAINER_UPDATE",
+    "TRAINER_DESCRIPTION_UPDATE",
+    "TRAINER_SERVICE_INFO_NAME_UPDATE",
+    "UNIT_PET_TRAINING_POINTS",
+    "PLAYER_MONEY",
+    "UNKNOWN",
+    "PARENS_TEMPLATE",
+    "TRAINER_REQ_LEVEL",
+    "TRAINER_REQ_LEVEL_RED",
+    "TRAINER_REQ_SKILL_RANK",
+    "TRAINER_REQ_SKILL_RANK_RED",
+    "TRAINER_REQ_ABILITY",
+    "TRAINER_REQ_ABILITY_RED",
+    "ITEM_SPELL_KNOWN",
+    "REQUIRES_LABEL",
+    "PLAYER_LIST_DELIMITER",
+    "TRAINING_POINTS_ABBREV",
+    "TRAINING_POINTS",
+    "AVAILABLE",
+    "UNAVAILABLE",
+    "USED",
+    "FILTERS",
+    "SETTINGS",
+    "CATEGORIZE",
+    "TRAIN",
+    "TRAINER_CANNOT_EXCEED_MAX_PROFESSIONS",
+    "PROFESSION_CONFIRMATION1",
+    "PROFESSION_CONFIRMATION2",
+    "TRADESKILL_RANK",
+    "TRADESKILL_RANK_WITH_MODIFIER",
+    "RED_FONT_COLOR",
+    "DARKYELLOW_FONT_COLOR",
+    "SOUNDKIT.IG_CHARACTER_INFO_OPEN",
+    "SOUNDKIT.IG_CHARACTER_INFO_CLOSE"
    ]
   },
   "own-collections": {

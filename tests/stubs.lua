@@ -394,6 +394,7 @@ Enum = {
 	TooltipDataType = { Item = 0, Unit = 2, Object = 4 },
 	TooltipDataLineType = { QuestObjective = 8, QuestTitle = 17 },
 	TrainerType = { General = 0, Tradeskills = 2, Pet = 3 },
+	PlayerInteractionType = { Merchant = 5, Trainer = 7 },
 	LuaCurveType = { Linear = 0, Step = 1 },
 	CustomAuraButtonDispelTypeTextureStyle = { Border = 0, BorderWithIcon = 1, Icon = 2, PreserveAsset = 3, CustomAsset = 4 },
 	SpellBookSpellBank = { Player = 0, Pet = 1 },
@@ -1375,7 +1376,7 @@ end
 W.sounds = {}
 function PlaySound(kit) W.sounds[#W.sounds + 1] = kit end
 function PlaySoundFile(f) W.sounds[#W.sounds + 1] = f end
-SOUNDKIT = { RAID_WARNING = 8959 }
+SOUNDKIT = { RAID_WARNING = 8959, IG_CHARACTER_INFO_OPEN = 839, IG_CHARACTER_INFO_CLOSE = 840 }
 
 -- popups
 function StaticPopup_Hide(which, data)

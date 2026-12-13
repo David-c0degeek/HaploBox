@@ -24,6 +24,7 @@ SocketProbe.lua
 TalentProbe.lua
 OwnSpellbook.lua
 OwnTalents.lua
+OwnTrainer.lua
 Widgets.lua
 Unlock.lua
 SecureLayer.lua
