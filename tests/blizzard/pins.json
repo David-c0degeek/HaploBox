@@ -29,6 +29,7 @@
   "C_Timer",
   "C_Traits",
   "C_UnitAuras",
+  "CancelLogout",
   "CharacterFrame",
   "ChatEdit_InsertLink",
   "ChatFrame1",
@@ -158,7 +159,9 @@
   "ItemTextFrame",
   "ItemUtil",
   "KeybindFrames_InQuickKeybindMode",
+  "Kiosk",
   "LIST_DELIMITER",
+  "Logout",
   "LootFrame",
   "MAX_EQUIPMENT_SETS_PER_PLAYER",
   "MAX_ITEM_COST",
@@ -206,6 +209,7 @@
   "QuestTextContrast",
   "QuickKeybindButtonTemplateMixin",
   "QuickKeybindFrame",
+  "Quit",
   "RAID_CLASS_COLORS",
   "RaidNotice_AddMessage",
   "RaidWarningFrame",
@@ -244,6 +248,7 @@
   "SetupPlayerForModelScene",
   "SharedTooltip_SetBackdropStyle",
   "ShowInspectCursor",
+  "ShowMacroFrame",
   "ShowUIPanel",
   "SlashCmdList",
   "StackSplitCancelButton_OnClick",
@@ -270,6 +275,8 @@
   "TimeManager_TurnOffAlarm",
   "ToggleAllBags",
   "ToggleBag",
+  "ToggleHelpFrame",
+  "ToggleStoreUI",
   "ToggleTimeManager",
   "TooltipDataProcessor",
   "ToyBox",
@@ -2543,6 +2550,18 @@
    ],
    "hash": "7cbdd57e6a36"
   },
+  "C_SplashScreen.RequestLatestSplashScreen": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "96342ee44c76"
+  },
+  "C_StorePublic.IsEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1ad2f127eb67"
+  },
   "C_SuperTrack.GetSuperTrackedQuestID": {
    "files": [
     "API documentation"
@@ -3173,11 +3192,23 @@
    ],
    "hash": "7a90653840cc"
   },
+  "CancelLogout": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ae241951e41b"
+  },
   "CastingBarMixin:UpdateShownState": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Shared/CastingBarFrame.lua"
    ],
    "hash": "c19c73a56fa7"
+  },
+  "CatalogShopFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_CatalogShop/Blizzard_CatalogShop.xml"
+   ],
+   "hash": "509c39b402af"
   },
   "ChannelFrame": {
    "files": [
@@ -4196,6 +4227,12 @@
    ],
    "hash": "ba1c59493ab1"
   },
+  "GameMenuFrameMixin:InitButtons": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua"
+   ],
+   "hash": "5eec197b2a5f"
+  },
   "GameMenuFrameMixin:OnUIPanelHidden": {
    "files": [
     "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua"
@@ -5161,6 +5198,12 @@
     "Interface/AddOns/Blizzard_LegacySystem/Blizzard_LegacySystem.xml"
    ],
    "hash": "628b6315565c"
+  },
+  "Logout": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1941ca5fe4fe"
   },
   "LootFrame": {
    "files": [
@@ -6542,6 +6585,12 @@
    ],
    "hash": "c2d5e95095a0"
   },
+  "Quit": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9d083c74e482"
+  },
   "RAID_CLASS_COLORS": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/ClassColors.lua"
@@ -7040,6 +7089,12 @@
    ],
    "hash": "cb3d89df76a6"
   },
+  "ShowMacroFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI_Bootstrap.lua"
+   ],
+   "hash": "2480c764d263"
+  },
   "ShowUIPanel": {
    "files": [
     "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
@@ -7148,6 +7203,12 @@
    ],
    "hash": "b9e1ffe34741"
   },
+  "SplashFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_SplashFrame/Mainline/SplashFrame.xml"
+   ],
+   "hash": "8c959778b478"
+  },
   "SquareIconButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml"
@@ -7243,6 +7304,12 @@
     "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
    ],
    "hash": "9f016423d5bd"
+  },
+  "StoreFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_StoreUI/Blizzard_Shared_StoreUI.xml"
+   ],
+   "hash": "443d9cbbd79d"
   },
   "StoreMicroButton": {
    "files": [
@@ -7485,6 +7552,18 @@
     "Interface/AddOns/Blizzard_Collections/Blizzard_Collections_Bootstrap.lua"
    ],
    "hash": "67ff5446517d"
+  },
+  "ToggleHelpFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_HelpFrame/HelpFrame.lua"
+   ],
+   "hash": "9ab9d031c4a8"
+  },
+  "ToggleStoreUI": {
+   "files": [
+    "Interface/AddOns/Blizzard_StoreUI/Blizzard_Shared_StoreUIToggle.lua"
+   ],
+   "hash": "893bdf41e576"
   },
   "ToggleTimeManager": {
    "files": [

@@ -1,5 +1,34 @@
 {
  "contracts": {
+  "menu-probe": {
+   "why": "TEMPORARY game menu probe: /hb menuprobe makes, one per command, the calls GameMenuFrameMixin:InitButtons (Blizzard_GameMenu) binds to the menu's buttons: SettingsPanel:Open, ShowUIPanel(EditModeManagerFrame) when CanEnterEditMode, ToggleHelpFrame(G_GameMenuFrameContextKey), ShowMacroFrame, ToggleStoreUI(G_GameMenuFrameContextKey), C_SplashScreen.RequestLatestSplashScreen(true), Logout, CancelLogout and Quit; it reads whether their windows show (SettingsPanel, EditModeManagerFrame, HelpFrame, MacroFrame, StoreFrame, CatalogShopFrame, SplashFrame, GameMenuFrame) and the CAMP and QUIT countdown popups (StaticPopup_Visible), and logs ADDON_ACTION_BLOCKED and ADDON_ACTION_FORBIDDEN.",
+   "symbols": [
+    "SettingsPanel",
+    "EditModeManagerFrame",
+    "ToggleHelpFrame",
+    "G_GameMenuFrameContextKey",
+    "ShowMacroFrame",
+    "ToggleStoreUI",
+    "HelpFrame",
+    "SplashFrame",
+    "GameMenuFrame",
+    "StaticPopup_Visible",
+    "GameMenuFrameMixin:InitButtons"
+   ],
+   "unchecked": [
+    "Logout",
+    "CancelLogout",
+    "Quit",
+    "C_SplashScreen.RequestLatestSplashScreen",
+    "C_StorePublic.IsEnabled",
+    "MacroFrame",
+    "StoreFrame",
+    "CatalogShopFrame",
+    "ADDON_ACTION_BLOCKED",
+    "ADDON_ACTION_FORBIDDEN",
+    "Kiosk.IsEnabled"
+   ]
+  },
   "own-windows": {
    "why": "An own window takes over a game window from its OnShow hook, unless Shift is held or our Game window button lets it through once. A plain frame (no UI panel, so the panel manager keeps no slot for it) is hidden and ours toggles, in combat too. A UI panel is closed with HideUIPanel, which frees its panel slot and brings back what the game brings back on close; out of combat only, since HideUIPanel does nothing in combat; a panel still shown afterwards stays the one shown. A panel opened from the game menu carries uiPanelContextKey G_GameMenuFrameContextKey (set by ShowUIPanel's third argument); FramePositionDelegate:HideUIPanel fires UIPanel.FrameHidden with it and GameMenuFrameMixin:OnUIPanelHidden shows the menu again, so after our redirect the menu is closed with HideUIPanel and shown again with ShowUIPanel when ours closes; the Game window passes the key on to the game's opener. A window whose game frame must run untainted is never opened or closed by HaploBox: CharacterFrame's OnShow and OnHide (Camelot CharacterFrame.lua) set the PlayerFrame and PetFrame bar text state (TextStatusBarMixin lockShow) and UpdateMicroButtons' state, so run from add-on code (ToggleCharacter, ShowUIPanel, HideUIPanel) they leave those values tainted and later secure openings, the C key's included, hit blocked secret value compares (TextStatusBar.lua UpdateTextStringWithValues). For such a window ours closes when the game's shows, our key overrides are cleared while it shows and set again when it hides, and Shift with a key is an override to the binding command itself (SetOverrideBinding), only where GetBindingAction finds that Shift key unbound. Key binding commands open ours through override bindings (SetOverrideBindingClick on a hidden button of ours, cleared with ClearOverrideBindings), set and cleared out of combat only, the keys read with GetBindingKey. A window the game shows on the answer to a request (inspect) takes the request in a post-hook on the game's opener (hooksecurefunc InspectFrame_Show, after it has sent NotifyInspect and set InspectFrame.unit): while ours takes it, the game frame's answer event is unregistered (UnregisterEvent INSPECT_READY) so its own OnEvent never shows it; with Shift held or the switch off the event is registered again and ours closes. HaploBox never shows or hides that frame, nor calls its opener, so it has no Game window button. An interaction window (a trainer) is registered with the interaction manager instead (RegisterPlayerInteraction, Blizzard_UIParent's PlayerInteractionFrameManager), at login only. An event window (the NPC dialog) unregisters the game frames' own events while its switch is on (UnregisterEvent) and registers them again when it is off (RegisterEvent), as the request kind does with InspectFrame.",
    "symbols": [

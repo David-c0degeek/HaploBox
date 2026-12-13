@@ -117,6 +117,8 @@ read_globals = {
 	"QUEST_OBJECTIVE_COMPLETED_FONT_COLOR_DARK_BACKGROUND",
 	"QuestTextContrast",
 	"QuestInfo_Display",
+	"ToggleHelpFrame", "ShowMacroFrame", "ToggleStoreUI", "C_SplashScreen", "Logout", "CancelLogout", "Quit",
+	"C_StorePublic", "Kiosk",
 	"ITEM_TEXT_FONTS",
 	"GetMaterialTextColors",
 	"ItemTextGetCreator",

@@ -4095,6 +4095,10 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="spellID",Nilable=false,Type="number"},2={Default="Player",Name="spellBank",Nilable=false,Type="SpellBookSpellBank"},3={Default=true,Name="includeOverrides",Nilable=false,Type="bool"}},Documentation={1="Returns true if a spell should be found in the spellbook. This function can also return true for spells that aren't known, such as override spells granted by an aura linked to class talents"},Name="IsSpellInSpellBook",Returns={1={Name="isInSpellBook",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.PickupSpellBookItem ===
 {Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Name="PickupSpellBookItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SplashScreen.RequestLatestSplashScreen ===
+{Arguments={1={Name="fromGameMenu",Nilable=false,Type="bool"}},Name="RequestLatestSplashScreen",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_StorePublic.IsEnabled ===
+{Name="IsEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_SuperTrack.GetSuperTrackedQuestID ===
 {Name="GetSuperTrackedQuestID",Returns={1={Name="questID",Nilable=true,Type="number"}},Type="Function"}
 === C_SuperTrack.IsSuperTrackingUserWaypoint ===
@@ -5814,6 +5818,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 	</ns0:ItemButton>
 
 
+=== CancelLogout ===
+{Name="CancelLogout",Type="Function"}
 === CastingBarMixin:UpdateShownState ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Shared/CastingBarFrame.lua
 function CastingBarMixin:UpdateShownState(desiredShow)
@@ -5838,6 +5844,9 @@ function CastingBarMixin:UpdateShownState(desiredShow)
 
 	self:SetShown(self.casting and self:ShouldShowCastBar());
 end
+=== CatalogShopFrame ===
+-- Interface/AddOns/Blizzard_CatalogShop/Blizzard_CatalogShop.xml
+<Frame enableMouse="true" frameStrata="FULLSCREEN" hidden="true" inherits="PortraitFrameTemplate, PingReceiverAttributeTemplate" mixin="CatalogShopMixin" name="CatalogShopFrame" parent="UIParent">
 === ChannelFrame ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ChannelFrame" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" mixin="ChannelFrameMixin" inherits="ButtonFrameTemplate">
@@ -11291,6 +11300,120 @@ end
 			<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameStrata="DIALOG" frameLevel="515" />
 		</ns0:Frames>
 	</ns0:Frame>
+=== GameMenuFrameMixin:InitButtons ===
+-- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua
+function GameMenuFrameMixin:InitButtons()
+	self.buttons = {};
+	self.closeButton = nil;
+
+	self:Reset();
+
+	local function GenerateMenuCallback(callback, customSoundEffect)
+		return function()
+			PlaySound(customSoundEffect or SOUNDKIT.IG_MAINMENU_OPTION);
+			HideUIPanel(self);
+			callback();
+		end;
+	end
+
+	self.NewExternalEventFrame:Hide();
+	if C_ExternalEventURL.HasURL() then
+		local isNew = C_ExternalEventURL.IsNew();
+		local useGoldRedButton = true;
+		local externalEventButton = self:AddButton(GAMEMENU_EXTERNALEVENT, GenerateMenuCallback(function() self:ExternalEventClickCallback() end), nil, nil, useGoldRedButton);
+		if isNew then
+			self.NewExternalEventFrame:SetPoint("BOTTOMRIGHT", externalEventButton:GetFontString(), "LEFT", 16, -10);
+			self.NewExternalEventFrame:Show();
+		end
+		self:AddSection();
+	end
+
+	-- A few settings are disabled without a tooltip in Kiosk mode
+	local isKioskDisabled = Kiosk.IsEnabled();
+
+	local optionsButton = self:AddButton(GAMEMENU_OPTIONS, GenerateMenuCallback(GenerateFlatClosure(SettingsPanel.Open, SettingsPanel)));
+
+	if CurrentVersionHasNewUnseenSettings() then
+		self.NewOptionsFrame:SetPoint("BOTTOMRIGHT", optionsButton:GetFontString(), "LEFT", 16, -10);
+		self.NewOptionsFrame:Show();
+	else
+		self.NewOptionsFrame:Hide();
+	end
+
+	local shop1Enabled = C_StorePublic.IsEnabled();
+	local shop2Enabled = C_CatalogShop.IsShop2Enabled();
+	local storeEnabled = shop1Enabled or shop2Enabled;
+
+	if storeEnabled then
+		local storeDisabled = isKioskDisabled;
+		self:AddButton(BLIZZARD_STORE, GenerateMenuCallback(GenerateFlatClosure(ToggleStoreUI, G_GameMenuFrameContextKey)), storeDisabled, storeDisabledTooltip);
+	end
+
+	self:AddSection();
+
+	-- Arguments for ShowUIPanel.
+	local force = nil;
+	local contextKey = G_GameMenuFrameContextKey;
+
+	local storeFrontID = GameRulesUtil.GetActiveAccountStore();
+	if storeFrontID then
+		local function ShowRewards()
+			C_AddOns.LoadAddOn("Blizzard_AccountStore");
+			AccountStoreFrame:SetStoreFrontID(storeFrontID);
+			self:CloseMenu();
+			AccountStoreUtil.SetAccountStoreShown(true);
+		end
+
+		self:AddButton(GAME_MENU_SHOW_REWARDS, ShowRewards);
+	end
+
+	if GameRulesUtil.ShouldShowAddOns() then
+		local addOnsDisabled = isKioskDisabled or C_AddOns.GetScriptsDisallowedForBeta();
+		self:AddButton(ADDONS, GenerateMenuCallback(GenerateFlatClosure(ShowUIPanel, AddonList, force, contextKey)), addOnsDisabled);
+	end
+
+	if GameRulesUtil.ShouldShowSplashScreen() then
+		self:AddButton(GAMEMENU_NEW_BUTTON, GenerateMenuCallback(GenerateFlatClosure(C_SplashScreen.RequestLatestSplashScreen, true)), isKioskDisabled);
+	end
+
+	if EditModeManagerFrame:CanEnterEditMode() then
+		local editModeButton = self:AddButton(HUD_EDIT_MODE_MENU, GenerateMenuCallback(GenerateFlatClosure(ShowUIPanel, EditModeManagerFrame, force)));
+
+		if EditModeManagerFrame.Tutorial:HasHelptipsToShow() then
+			self.EditModeNotification:SetPoint("TOPLEFT", editModeButton, "TOPLEFT", -5, 5);
+			self.EditModeNotification:Show();
+		else
+			self.EditModeNotification:Hide();
+		end
+	end
+
+	if self:GetRatingsButtonShown() then
+		-- RatingMenuFrame can only be opened from the game menu so it uses custom behavior to re-show the game menu after closing.
+		self:AddButton(RATINGS_MENU, GenerateMenuCallback(GenerateFlatClosure(ShowUIPanel, RatingMenuFrame)));
+	end
+
+	self:AddButton(GAMEMENU_SUPPORT, GenerateMenuCallback(GenerateFlatClosure(ToggleHelpFrame, contextKey)), isKioskDisabled);
+
+	if not C_GameRules.IsGameRuleActive(Enum.GameRule.MacrosDisabled) then
+		self:AddButton(MACROS, GenerateMenuCallback(function()
+			if DISALLOW_FRAME_TOGGLING or Kiosk.IsEnabled() then
+				return;
+			end
+
+			ShowMacroFrame();
+		end), isKioskDisabled);
+	end
+
+	self:AddSection();
+
+	local exitDisabled = isKioskDisabled or StaticPopup_Visible("CAMP") or StaticPopup_Visible("PLUNDERSTORM_LEAVE") or StaticPopup_Visible("QUIT");
+	self:AddButton(GameMenuFrameMixin:GetLogoutText(), GenerateMenuCallback(Logout, SOUNDKIT.IG_MAINMENU_LOGOUT), exitDisabled);
+	self:AddButton(EXIT_GAME, GenerateMenuCallback(Quit, SOUNDKIT.IG_MAINMENU_QUIT), exitDisabled);
+
+	self.closeButton = self:AddCloseButton(RETURN_TO_GAME);
+
+	self:SetupGamepadButtons();
+end
 === GameMenuFrameMixin:OnUIPanelHidden ===
 -- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua
 function GameMenuFrameMixin:OnUIPanelHidden(contextKey)
@@ -16021,6 +16144,8 @@ LIST_DELIMITER = ", "
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== Logout ===
+{Name="Logout",Type="Function"}
 === LootFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LootFrame" mixin="LootFrameMixin" inherits="ScrollingFlatPanelTemplate, EditModeLootFrameSystemTemplate" parent="UIParent" frameStrata="HIGH" toplevel="true" hidden="true">
@@ -28172,6 +28297,8 @@ QuickKeybindButtonTemplateMixin = {}
 === QuickKeybindFrame ===
 -- Interface/AddOns/Blizzard_QuickKeybind/QuickKeybind.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuickKeybindFrame" inherits="QuickKeybindFrameTemplate" parent="UIParent" toplevel="true" frameStrata="DIALOG" hidden="true" />
+=== Quit ===
+{Name="Quit",Type="Function"}
 === RAID_CLASS_COLORS ===
 -- Interface/AddOns/Blizzard_SharedXML/ClassColors.lua
 RAID_CLASS_COLORS = {}
@@ -31158,6 +31285,13 @@ function ShowItemSocketingFrame()
 		ShowUIPanel(ItemSocketingFrame);
 	end
 end
+=== ShowMacroFrame ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI_Bootstrap.lua
+function ShowMacroFrame()
+	if MacroFrame_LoadUI() then
+		MacroFrame_Show();
+	end
+end
 === ShowUIPanel ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 function ShowUIPanel(frame, force, contextKey)
@@ -31808,6 +31942,169 @@ end
 	</ns0:Button>
 
 
+=== SplashFrame ===
+-- Interface/AddOns/Blizzard_SplashFrame/Mainline/SplashFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SplashFrame" parent="UIParent" toplevel="true" mixin="SplashFrameMixin" frameStrata="DIALOG" enableMouse="true" hidden="true">
+		<ns0:Size x="882" y="584" />
+		<ns0:Anchors>
+			<ns0:Anchor point="CENTER" y="60" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="LeftTexture">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="RightTexture">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftTexture" relativePoint="TOPRIGHT" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="BottomTexture">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftTexture" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords>
+						<ns0:Rect ULx="1" ULy="0" LLx="0" LLy="0" URx="1" URy="1" LRx="0" LRy="1" />
+					</ns0:TexCoords>
+				</ns0:Texture>
+				<ns0:Texture parentKey="BottomLine" atlas="splash-botleft" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.BottomTexture" relativePoint="BOTTOMLEFT" x="3" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="Header" inherits="SplashHeaderFont">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="-9" y="-16" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString parentKey="Label" inherits="SystemFont_Large" justifyH="LEFT" justifyV="MIDDLE">
+					<ns0:Size x="400" y="45" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="61" y="211" />
+					</ns0:Anchors>
+					<ns0:Color r="0.13" g="0.07" b="0" />
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button parentKey="BottomCloseButton" inherits="UIPanelButtonTemplate" text="CLOSE">
+				<ns0:Size x="132" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" x="0" y="34" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self:GetParent():Close();
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button parentKey="TopCloseButton" inherits="UIPanelCloseButtonNoScripts">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-14" y="-10" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self:GetParent():Close();
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame parentKey="TopLeftFeature" inherits="SplashFeatureFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="67" y="-122" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="BottomLeftFeature" inherits="SplashFeatureFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.TopLeftFeature" relativePoint="BOTTOM" x="0" y="-27" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="RightFeature" mixin="SplashRightFeatureFrameMixin">
+				<ns0:Size x="410" y="410" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.TopLeftFeature" relativePoint="RIGHT" x="45" y="-90" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Description" inherits="SystemFont_Shadow_Med2">
+							<ns0:Size x="300" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" x="0" y="40" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString parentKey="Title" inherits="Game72Font" mixin="AutoScalingFontStringMixin" justifyV="BOTTOM">
+							<ns0:KeyValues>
+								<ns0:KeyValue key="minLineHeight" value="14" type="number" />
+							</ns0:KeyValues>
+							<ns0:Size x="300" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativeKey="$parent.Description" relativePoint="TOP" x="0" y="10" />
+							</ns0:Anchors>
+							<ns0:Shadow>
+								<ns0:Offset>
+									<ns0:AbsDimension x="1" y="-1" />
+								</ns0:Offset>
+								<ns0:Color color="BLACK_FONT_COLOR" a="1" />
+							</ns0:Shadow>
+							<ns0:Color color="DARKYELLOW_FONT_COLOR" a="1" />
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Button parentKey="StartQuestButton" mixin="StartQuestButtonMixin">
+						<ns0:Size x="320" y="60" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" x="0" y="25" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="Texture" atlas="splash-bigbutton" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="-4" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString parentKey="Text" inherits="Game27Font" text="SPLASH_START_QUEST_NOW">
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" x="20" y="0" />
+									</ns0:Anchors>
+									<ns0:Shadow>
+										<ns0:Offset>
+											<ns0:AbsDimension x="1" y="-1" />
+										</ns0:Offset>
+										<ns0:Color color="BLACK_FONT_COLOR" a="1" />
+									</ns0:Shadow>
+									<ns0:Color color="DARKYELLOW_FONT_COLOR" a="1" />
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:HighlightTexture atlas="splash-bigbutton" useAtlasSize="true" alphaMode="ADD" alpha="0.1">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="-4" y="0" />
+							</ns0:Anchors>
+						</ns0:HighlightTexture>
+						<ns0:Scripts>
+							<ns0:OnEnter method="OnEnter" />
+							<ns0:OnLeave method="OnLeave" />
+							<ns0:OnMouseDown method="OnMouseDown" />
+							<ns0:OnMouseUp method="OnMouseUp" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === SquareIconButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SquareIconButtonTemplate" mixin="SquareIconButtonMixin" inherits="IconButtonTemplate" virtual="true">
@@ -32408,6 +32705,9 @@ function Stopwatch_Toggle()
 		StopwatchFrame:Show();
 	end
 end
+=== StoreFrame ===
+-- Interface/AddOns/Blizzard_StoreUI/Blizzard_Shared_StoreUI.xml
+<Frame enableMouse="true" frameStrata="FULLSCREEN_DIALOG" hidden="true" inherits="PortraitFrameTemplateNoCloseButton, PingReceiverAttributeTemplate" name="StoreFrame" parent="UIParent">
 === StoreMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StoreMicroButton" inherits="MainMenuBarMicroButton" mixin="StoreMicroButtonMixin">
@@ -33647,6 +33947,28 @@ function ToggleCollectionsJournal(tabIndex)
 		local isShown = CollectionsJournal:IsShown() and tabMatches;
 		SetCollectionsJournalShown(not isShown, tabIndex);
 	end
+end
+=== ToggleHelpFrame ===
+-- Interface/AddOns/Blizzard_HelpFrame/HelpFrame.lua
+function ToggleHelpFrame(contextKey)
+	if (Kiosk.IsEnabled()) then
+		return;
+	end
+
+	if (HelpFrame:IsShown()) then
+		HideUIPanel(HelpFrame);
+	else
+		HelpFrame:ShowFrame(nil, contextKey);
+	end
+end
+=== ToggleStoreUI ===
+-- Interface/AddOns/Blizzard_StoreUI/Blizzard_Shared_StoreUIToggle.lua
+function ToggleStoreUI(contextKey)
+	if (Kiosk.IsEnabled() or DISALLOW_FRAME_TOGGLING) then
+		return;
+	end
+
+	ToggleActiveStoreUI(contextKey);
 end
 === ToggleTimeManager ===
 -- Interface/AddOns/Blizzard_TimeManager/Blizzard_TimeManager_Bootstrap.lua
