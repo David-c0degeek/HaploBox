@@ -83,6 +83,8 @@ read_globals = {
 	"PAPERDOLL_STATCATEGORIES", "PAPERDOLL_STATINFO", "STAT_CATEGORY_RESISTANCE", "UnitResistance", "STAT_FORMAT",
 	"PaperDollFrame_FormatBonusValue", "PaperDollFrame_SetResistanceTooltips", "GetKnownTitles", "PLAYER_TITLE_NONE",
 	"GetCurrentTitle", "GetNumTitles", "IsTitleKnown", "SetCurrentTitle", "PAPERDOLL_SIDEBARTAB_TITLES", "PAPERDOLL_SIDEBARTAB_STATS", "PAPERDOLL_SIDEBARTAB_EQUIPMENTMANAGER",
+	"GetInspectHonorData", "HONOR_LIFETIME", "HONOR_TODAY", "INSPECT_GUILD_FACTION", "INSPECT_GUILD_NUM_MEMBERS",
+	"SetDoubleGuildTabardTextures", "HONORABLE_KILLS",
 	"InspectFrame", "UnitEffectiveLevel", "C_SpecializationInfo", "GetSpecializationInfoByID", "EFFECTIVE_LEVEL_FORMAT",
 	"PLAYER_LEVEL", "PLAYER_LEVEL_NO_SPEC", "VIEW_IN_DRESSUP_FRAME", "DressUpItemTransmogInfoList", "C_TransmogCollection",
 	"ClearInspectPlayer", "EquipmentManager_EquipSet", "EquipmentManager_GetItemInfoByLocation", "EquipmentManager_UnequipItemInSlot",

@@ -3753,6 +3753,8 @@ CLASS_ICON_TCOORDS = {
 {Name="CanAutoEquipCursorItem",Returns={1={Name="canAutoEquip",Nilable=false,Type="bool"}},Type="Function"}
 === C_PaperDollInfo.CursorCanGoInSlot ===
 {Arguments={1={Name="slotIndex",Nilable=false,Type="luaIndex"}},Name="CursorCanGoInSlot",Returns={1={Name="canOccupySlot",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PaperDollInfo.GetInspectGuildInfo ===
+{Arguments={1={Name="unitString",Nilable=false,Type="string"}},Name="GetInspectGuildInfo",Returns={1={Name="achievementPoints",Nilable=false,Type="number"},2={Name="numMembers",Nilable=false,Type="number"},3={Name="guildName",Nilable=false,Type="string"},4={Name="realmName",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PaperDollInfo.GetInventorySlotInfo ===
 {Arguments={1={Name="slotName",Nilable=false,Type="cstring"}},MayReturnNothing=true,Name="GetInventorySlotInfo",Returns={1={Name="invSlot",Nilable=false,Type="number"},2={Name="slotTexture",Nilable=false,Type="fileID"},3={Name="checkRelic",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PaperDollInfo.IsRangedSlotShown ===
@@ -13097,6 +13099,30 @@ ITEM_QUALITY_COLORS = { }
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== InspectFrameMixin:UpdateTabs ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua
+function InspectFrameMixin:UpdateTabs()
+	local inspectUnit = self:GetInspectUnit();
+	if not inspectUnit then
+		return;
+	end
+
+	local _, _, guildName = C_PaperDollInfo.GetInspectGuildInfo(inspectUnit);
+	local hasGuild = guildName and guildName ~= "";
+	local guildTabIndex = INSPECT_MODE_TAB_INDEX_GUILD;
+
+	if hasGuild then
+		PanelTemplates_EnableTab(InspectFrame, guildTabIndex);
+	else
+		PanelTemplates_DisableTab(InspectFrame, guildTabIndex);
+		if PanelTemplates_GetSelectedTab(InspectFrame) == guildTabIndex then
+			InspectSwitchTabs(INSPECT_MODE_TAB_INDEX_CHARACTER);
+		end
+	end
+
+	self.ModeTabs.GuildTab:SetShown(hasGuild);
+
+end
 === InspectFrame_Show ===
 -- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua
 function InspectFrame_Show(unit)
@@ -13108,6 +13134,57 @@ function InspectFrame_Show(unit)
 	else
 		InspectFrame.unit = nil;
 	end
+end
+=== InspectGuildFrame_Update ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/InspectGuildFrame.lua
+function InspectGuildFrame_Update()
+	local inspectUnit = InspectFrame:GetInspectUnit();
+	if not inspectUnit then
+		return;
+	end
+
+	local _, guildNumMembers, guildName = C_PaperDollInfo.GetInspectGuildInfo(inspectUnit);
+	local _, guildFactionName = UnitFactionGroup(inspectUnit);
+
+	InspectGuildFrame.guildName:SetText(guildName);
+
+	if ( guildFactionName and guildNumMembers ) then
+		InspectGuildFrame.guildLevel:SetFormattedText(INSPECT_GUILD_FACTION, guildFactionName);
+		InspectGuildFrame.guildNumMembers:SetFormattedText(INSPECT_GUILD_NUM_MEMBERS, guildNumMembers);
+	end
+
+	SetDoubleGuildTabardTextures(inspectUnit, InspectGuildFrameTabardLeftIcon, InspectGuildFrameTabardRightIcon, InspectGuildFrameBanner, InspectGuildFrameBannerBorder);
+end
+=== InspectPVPFrameMixin:Update ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPVPFrame.lua
+function InspectPVPFrameMixin:Update()
+	if not GetInspectUnit() then
+		return;
+	end
+
+	local todayHK, _, _, _, lifetimeHK, _, honorLevel, honorCurrent, honorNextLevel = GetInspectHonorData();
+	honorCurrent = honorCurrent or 0;
+	honorNextLevel = honorNextLevel or 0;
+	todayHK = todayHK or 0;
+	lifetimeHK = lifetimeHK or 0;
+
+	self.currentSeason = GetCurrentArenaSeason();
+	self.MainInfoFrame.CurrentSeasonField:SetText(string.format(EXPANSION_SEASON_NAME, "", self.currentSeason));
+	self.MainInfoFrame.CurrentSeasonField:SetShown(self.currentSeason > 0);
+
+	local rankLevel = honorLevel or 0;
+	local rankTitle = GetInspectPVPRankText(rankLevel);
+	if rankLevel > 0 then
+		self.MainInfoFrame.CurrentRankField:SetText(PVP_RANK_NUMBER_AND_TITLE:format(rankLevel, rankTitle));
+	else
+		self.MainInfoFrame.CurrentRankField:SetText(PVP_RANK_0_NAME);
+	end
+
+	self.MainInfoFrame.CurrentRankProgressField:SetText(string.format(PVP_RANK_CURRENT_PROGRESS, honorCurrent, honorNextLevel));
+	self.MainInfoFrame.RankProgressBarDisplay:Update(rankLevel, honorCurrent, honorNextLevel);
+	self.MainInfoFrame.HonorableKillsField:SetText(HONORABLE_KILLS);
+	self.MainInfoFrame.LifetimeHKsField:SetText(string.format("%s: %d", HONOR_LIFETIME, lifetimeHK));
+	self.MainInfoFrame.TodayHKsField:SetText(string.format("%s: %d", HONOR_TODAY, todayHK));
 end
 === InspectPaperDollFrameMixin:SetLevel ===
 -- Interface/AddOns/Blizzard_InspectUI/Mainline/InspectPaperDollFrame.lua
@@ -13181,6 +13258,17 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== InspectSwitchTabs ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua
+function InspectSwitchTabs(newID)
+	local newFrame = _G[INSPECTFRAME_SUBFRAMES[newID]];
+	local oldFrame = _G[INSPECTFRAME_SUBFRAMES[PanelTemplates_GetSelectedTab(InspectFrame)]];
+	oldFrame:Hide();
+	PanelTemplates_SetTab(InspectFrame, newID);
+	newFrame:Show();
+
+	InspectFrame:SetSelectedModeTabByID(newID);
+end
 === IsAltKeyDown ===
 {Name="IsAltKeyDown",Returns={1={Name="down",Nilable=false,Type="bool"}},Type="Function"}
 === IsBagOpen ===
@@ -28432,6 +28520,15 @@ end
 
 === SetCurrentTitle ===
 {Arguments={1={Name="titleMaskID",Nilable=false,Type="number"}},Name="SetCurrentTitle",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== SetDoubleGuildTabardTextures ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+function SetDoubleGuildTabardTextures(unit, leftEmblemTexture, rightEmblemTexture, backgroundTexture, borderTexture, tabardData)
+	if ( leftEmblemTexture and rightEmblemTexture ) then
+		SetGuildTabardTextures(nil, nil, nil, unit, leftEmblemTexture, backgroundTexture, borderTexture, tabardData);
+		rightEmblemTexture:SetTexture(leftEmblemTexture:GetTexture());
+		rightEmblemTexture:SetVertexColor(leftEmblemTexture:GetVertexColor());
+	end
+end
 === SetItemButtonCount ===
 -- Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua
 function SetItemButtonCount(button, count, abbreviate)
@@ -34009,6 +34106,8 @@ end
 {LiteralName="GOSSIP_SHOW",Name="GossipShow",Payload={1={Name="uiTextureKit",Nilable=true,Type="textureKit"}},SynchronousEvent=true,Type="Event"}
 === event GROUP_ROSTER_UPDATE ===
 {LiteralName="GROUP_ROSTER_UPDATE",Name="GroupRosterUpdate",Type="Event",UniqueEvent=true}
+=== event INSPECT_HONOR_UPDATE ===
+{LiteralName="INSPECT_HONOR_UPDATE",Name="InspectHonorUpdate",SynchronousEvent=true,Type="Event"}
 === event INSPECT_READY ===
 {LiteralName="INSPECT_READY",Name="InspectReady",Payload={1={Name="inspecteeGUID",Nilable=false,Type="WOWGUID"}},SynchronousEvent=true,Type="Event"}
 === event ITEM_LOCK_CHANGED ===

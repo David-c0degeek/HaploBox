@@ -685,13 +685,6 @@ end
 local PVP_POINTS = 2800   -- the game's PVP_RANK_POINTS_FACTION_ID
 local ticker              -- the season countdown, once a second while the page shows
 
--- blizzard: own-character
-local function rankTitle(rank)
-	if not rank or rank <= 0 then return PVP_RANK_0_NAME end
-	local alliance = UnitFactionGroup("player") == "Alliance" and 1 or 0
-	return GetText("PVP_RANK_" .. (Enum.PvPRanks.Rank_1 + rank - 1) .. "_" .. alliance, UnitSex("player"))
-end
-
 local durations   -- the game's countdown wording, made on first use
 -- blizzard: own-character
 local function countdown(seconds)
@@ -747,7 +740,7 @@ local function pvpPane(p, info)
 	local function total(level) return C_MajorFactions.GetTotalReputationForRenownLevel(PVP_POINTS, level) end
 	local weekCap, lastWeekCap = total(info.currentWeekProgressiveMaxLevel), total(info.previousWeekProgressiveMaxLevel)
 	local mine = total(rank) + points
-	p.title:SetText(rankTitle(rank) .. (rank > 0 and ("  " .. PVP_RANK_NUMBER:format(rank)) or ""))
+	p.title:SetText(HB.PvPRankTitle(rank, "player") .. (rank > 0 and ("  " .. PVP_RANK_NUMBER:format(rank)) or ""))
 	local lines = { PVP_RANK_SEASON_RANKUP_DESCRIPTION:format(total(top), top) }
 	if mine > 0 and weekCap == 0 then
 		lines[#lines + 1] = PVP_RANK_SEASON_PROGRESS_NO_MAX:format(mine)
@@ -783,7 +776,7 @@ local function refreshPvp(page)
 	page.season:SetText(EXPANSION_SEASON_NAME:format("", page.seasonID))
 	page.season:SetShown(page.seasonID > 0)
 	local rank = info.renownLevel
-	page.rank:SetText((not rank or rank == 0) and PVP_RANK_0_NAME or PVP_RANK_NUMBER_AND_TITLE:format(rank, rankTitle(rank)))
+	page.rank:SetText((not rank or rank == 0) and PVP_RANK_0_NAME or PVP_RANK_NUMBER_AND_TITLE:format(rank, HB.PvPRankTitle(rank, "player")))
 	local hi = info.renownLevelThreshold
 	paint(page.bar, hi > 0 and hi or 1, hi > 0 and info.renownReputationEarned or 1, BLUE_FONT_COLOR, "")
 	page.progress:SetText(PVP_RANK_CURRENT_PROGRESS:format(info.renownReputationEarned, hi))

@@ -176,7 +176,7 @@
    ]
   },
   "own-inspect": {
-   "why": "The inspect window, after Forever's Camelot Blizzard_InspectUI: InspectUnit (the unit menu's Inspect, /inspect) runs InspectFrame_Show, which sends NotifyInspect only when CanInspect passes and records the unit in InspectFrame.unit; ours takes that request (own-windows) and shows on the INSPECT_READY whose GUID is the one the token named when it was sent, while the token still names it. Another add-on's same-GUID answer in between is taken too (the event carries only the GUID); its data is that unit's. The page follows InspectPaperDollFrame.xml and its Mainline Lua: the slots of INSPECTPAPERDOLLFRAME_SLOTS (no ammo) read-only, the model by SetUnit, the faction's Interface Timer logo when the model cannot draw, the level line of InspectPaperDollFrameMixin:SetLevel (C_SpecializationInfo.GetInspectSpecialization, GetSpecializationInfoByID, EFFECTIVE_LEVEL_FORMAT, PLAYER_LEVEL, PLAYER_LEVEL_NO_SPEC, RAID_CLASS_COLORS colorStr, ?? for -1), and its View button (VIEW_IN_DRESSUP_FRAME, DressUpItemTransmogInfoList of C_TransmogCollection.GetInspectItemTransmogInfoList). InspectFrameMixin's events: INSPECT_READY repaints, UNIT_NAME_UPDATE and UNIT_LEVEL repaint the title and level, PLAYER_TARGET_CHANGED closes it for the target, GROUP_ROSTER_UPDATE for another unit. Its OnHide calls ClearInspectPlayer unless PlayerSpellsFrame:IsInspecting; ours also leaves it while a newer request through the opener exists, so a Shift handoff or a second inspect keeps its data. The open and close sounds are IG_CHARACTER_INFO_OPEN and IG_CHARACTER_INFO_CLOSE, the View button's IG_MAINMENU_OPTION_CHECKBOX_ON. Forever marks UnitGUID, UnitClass, UnitSex and GetInspectSpecialization secret when a unit's identity is restricted: a request whose GUID cannot be read stays the game's, and the level line leaves out what cannot be read. Switched off, a request ours took is dropped and the game frame's event registered again.",
+   "why": "The inspect window, after Forever's Camelot Blizzard_InspectUI: InspectUnit (the unit menu's Inspect, /inspect) runs InspectFrame_Show, which sends NotifyInspect only when CanInspect passes and records the unit in InspectFrame.unit; ours takes that request (own-windows) and shows on the INSPECT_READY whose GUID is the one the token named when it was sent, while the token still names it. Another add-on's same-GUID answer in between is taken too (the event carries only the GUID); its data is that unit's. The page follows InspectPaperDollFrame.xml and its Mainline Lua: the slots of INSPECTPAPERDOLLFRAME_SLOTS (no ammo) read-only, the model by SetUnit, the faction's Interface Timer logo when the model cannot draw, the level line of InspectPaperDollFrameMixin:SetLevel (C_SpecializationInfo.GetInspectSpecialization, GetSpecializationInfoByID, EFFECTIVE_LEVEL_FORMAT, PLAYER_LEVEL, PLAYER_LEVEL_NO_SPEC, RAID_CLASS_COLORS colorStr, ?? for -1), and its View button (VIEW_IN_DRESSUP_FRAME, DressUpItemTransmogInfoList of C_TransmogCollection.GetInspectItemTransmogInfoList). InspectFrameMixin's events: INSPECT_READY repaints, UNIT_NAME_UPDATE and UNIT_LEVEL repaint the title and level, PLAYER_TARGET_CHANGED closes it for the target, GROUP_ROSTER_UPDATE for another unit. Its OnHide calls ClearInspectPlayer unless PlayerSpellsFrame:IsInspecting; ours also leaves it while a newer request through the opener exists, so a Shift handoff or a second inspect keeps its data. The open and close sounds are IG_CHARACTER_INFO_OPEN and IG_CHARACTER_INFO_CLOSE, the View button's IG_MAINMENU_OPTION_CHECKBOX_ON. Forever marks UnitGUID, UnitClass, UnitSex and GetInspectSpecialization secret when a unit's identity is restricted: a request whose GUID cannot be read stays the game's, and the level line leaves out what cannot be read. Switched off, a request ours took is dropped and the game frame's event registered again. The PvP and Guild pages follow InspectPVPFrameMixin:Update (GetInspectHonorData: today's and lifetime kills, rank, honour and the next threshold; GetCurrentArenaSeason and EXPANSION_SEASON_NAME; PVP_RANK_NUMBER_AND_TITLE or PVP_RANK_0_NAME; PVP_RANK_CURRENT_PROGRESS; HONORABLE_KILLS, HONOR_LIFETIME, HONOR_TODAY; repainted on INSPECT_HONOR_UPDATE) and InspectGuildFrame_Update (C_PaperDollInfo.GetInspectGuildInfo, the faction name as UnitFactionGroup's second return, INSPECT_GUILD_FACTION, INSPECT_GUILD_NUM_MEMBERS, SetDoubleGuildTabardTextures on textures cut from Interface/GuildFrame/GuildInspect-Parts as InspectGuildFrame.xml). The Guild tab shows only with a guild name and a hidden one sends the window back to Character, as InspectFrameMixin:UpdateTabs; every request opens on Character, as InspectFrame_Show calls InspectSwitchTabs. Honour data and the guild come without a unit or GUID, so they are read only while ours owns the newest request and the token still names its unit.",
    "symbols": [
     "InspectFrame_Show",
     "InspectFrame",
@@ -185,7 +185,12 @@
     "RAID_CLASS_COLORS",
     "GetUnitName",
     "DressUpItemTransmogInfoList",
-    "PlayerSpellsFrameMixin:IsInspecting"
+    "PlayerSpellsFrameMixin:IsInspecting",
+    "InspectPVPFrameMixin:Update",
+    "InspectGuildFrame_Update",
+    "InspectFrameMixin:UpdateTabs",
+    "InspectSwitchTabs",
+    "SetDoubleGuildTabardTextures"
    ],
    "unchecked": [
     "NotifyInspect",
@@ -212,7 +217,34 @@
     "SOUNDKIT.IG_CHARACTER_INFO_OPEN",
     "SOUNDKIT.IG_CHARACTER_INFO_CLOSE",
     "SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON",
-    "Interface/Timer/Alliance-Logo"
+    "Interface/Timer/Alliance-Logo",
+    "GetInspectHonorData",
+    "GetCurrentArenaSeason",
+    "EXPANSION_SEASON_NAME",
+    "PVP_RANK_NUMBER_AND_TITLE",
+    "PVP_RANK_0_NAME",
+    "PVP_RANK_CURRENT_PROGRESS",
+    "HONORABLE_KILLS",
+    "HONOR_LIFETIME",
+    "HONOR_TODAY",
+    "INSPECT_HONOR_UPDATE",
+    "C_PaperDollInfo.GetInspectGuildInfo",
+    "INSPECT_GUILD_FACTION",
+    "INSPECT_GUILD_NUM_MEMBERS",
+    "SOUNDKIT.IG_CHARACTER_INFO_TAB",
+    "Interface/GuildFrame/GuildInspect-Parts"
+   ]
+  },
+  "pvp-rank-title": {
+   "why": "A PvP rank's title as the game builds it in GetInspectPVPRankText (Camelot InspectPVPFrame.lua) and the character window's PvP page: PVP_RANK_0_NAME for no rank, else GetText of PVP_RANK_<Enum.PvPRanks.Rank_1 + rank - 1>_<1 for Alliance, 0 otherwise> with the unit's sex; faction and sex read only when readable.",
+   "symbols": [
+    "Enum.PvPRanks"
+   ],
+   "unchecked": [
+    "GetText",
+    "PVP_RANK_0_NAME",
+    "UnitFactionGroup",
+    "UnitSex"
    ]
   },
   "own-character": {
@@ -316,7 +348,6 @@
     "C_MajorFactions.GetTotalReputationForRenownLevel",
     "C_MajorFactions.GetRenownRewardsForLevel",
     "C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd",
-    "Enum.PvPRanks",
     "SecondsFormatterMixin",
     "SecondsFormatterConstants",
     "SecondsFormatter",

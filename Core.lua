@@ -885,6 +885,15 @@ function HB.EquipmentSetName(id)
 	return ok and name or nil
 end
 
+-- The PvP rank title for a unit's faction and sex (the game's GetInspectPVPRankText and its
+-- character page's), PVP_RANK_0_NAME for no rank.
+-- blizzard: pvp-rank-title
+function HB.PvPRankTitle(rank, unit)
+	if not rank or rank <= 0 then return PVP_RANK_0_NAME end
+	local alliance = HB.Readable(UnitFactionGroup(unit), "string") == "Alliance" and 1 or 0
+	return GetText("PVP_RANK_" .. (Enum.PvPRanks.Rank_1 + rank - 1) .. "_" .. alliance, HB.Readable(UnitSex(unit), "number"))
+end
+
 -- A spell's name, nil when the id or the answer is unreadable (secret, empty or not
 -- a string).
 function HB.SpellName(id)

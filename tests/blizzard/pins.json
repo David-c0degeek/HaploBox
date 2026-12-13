@@ -191,6 +191,7 @@
   "SecureHandlerSetFrameRef",
   "SecureHandlerWrapScript",
   "SetCurrentTitle",
+  "SetDoubleGuildTabardTextures",
   "SetItemButtonCount",
   "SetItemButtonDesaturated",
   "SetItemButtonNormalTextureVertexColor",
@@ -1504,6 +1505,12 @@
     "API documentation"
    ],
    "hash": "df8814b2e0d0"
+  },
+  "C_PaperDollInfo.GetInspectGuildInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f001df64065c"
   },
   "C_PaperDollInfo.GetInventorySlotInfo": {
    "files": [
@@ -3883,11 +3890,29 @@
    ],
    "hash": "21916bd887a6"
   },
+  "InspectFrameMixin:UpdateTabs": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua"
+   ],
+   "hash": "00326ac93419"
+  },
   "InspectFrame_Show": {
    "files": [
     "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua"
    ],
    "hash": "b3fbcf440f92"
+  },
+  "InspectGuildFrame_Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/InspectGuildFrame.lua"
+   ],
+   "hash": "97fd0400406e"
+  },
+  "InspectPVPFrameMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPVPFrame.lua"
+   ],
+   "hash": "c82043b9467d"
   },
   "InspectPaperDollFrameMixin:SetLevel": {
    "files": [
@@ -3900,6 +3925,12 @@
     "Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsInspectRecipe.xml"
    ],
    "hash": "16928f362452"
+  },
+  "InspectSwitchTabs": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.lua"
+   ],
+   "hash": "5256decb7cf4"
   },
   "IsAltKeyDown": {
    "files": [
@@ -5364,6 +5395,12 @@
    ],
    "hash": "9cdc801b52d5"
   },
+  "SetDoubleGuildTabardTextures": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "a1aa7f29ad5d"
+  },
   "SetItemButtonCount": {
    "files": [
     "Interface/AddOns/Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua"
@@ -6613,6 +6650,12 @@
     "API documentation"
    ],
    "hash": "3d6fb07205d0"
+  },
+  "event INSPECT_HONOR_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "90868e94a52f"
   },
   "event INSPECT_READY": {
    "files": [
