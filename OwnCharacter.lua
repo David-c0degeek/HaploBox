@@ -137,17 +137,19 @@ local function fillFaction(row, node, depth)
 	row.selected:SetShown(d.factionIndex == C_Reputation.GetSelectedFaction())
 end
 
--- a friendship's ranks and text, as the game's friendship tooltip
+-- A friendship's ranks and text, as the game's friendship tooltip
+-- (ReputationEntryMixin:ShowFriendshipReputationTooltip); factionID 0: the NPC talked to.
+-- False when it is no friendship.
 -- blizzard: own-character
-local function friendshipTooltip(row, d)
-	local friend = C_GossipInfo.GetFriendshipReputation(d.factionID)
+function HB.FriendshipTooltip(owner, factionID, anchor)
+	local friend = C_GossipInfo.GetFriendshipReputation(factionID)
 	if not (friend and friend.friendshipFactionID > 0) then return false end
-	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
 	local ranks = C_GossipInfo.GetFriendshipReputationRanks(friend.friendshipFactionID)
 	local title = friend.name
 	if ranks.maxLevel > 0 then title = ("%s (%d / %d)"):format(title, ranks.currentLevel, ranks.maxLevel) end
 	GameTooltip_SetTitle(GameTooltip, title, HIGHLIGHT_FONT_COLOR)
-	ReputationUtil.TryAppendAccountReputationLineToTooltip(GameTooltip, d.factionID)
+	ReputationUtil.TryAppendAccountReputationLineToTooltip(GameTooltip, friend.friendshipFactionID)
 	GameTooltip_AddBlankLineToTooltip(GameTooltip)
 	GameTooltip:AddLine(friend.text, nil, nil, nil, true)
 	if friend.nextThreshold then
@@ -163,7 +165,7 @@ end
 -- blizzard: own-character
 local function factionTooltip(row, d)
 	if d.isHeader and not d.isHeaderWithRep then return end
-	if friendshipTooltip(row, d) then return end
+	if HB.FriendshipTooltip(row, d.factionID) then return end
 	if paragon(d) then   -- the rewards, as the game's paragon tooltip
 		GameTooltip_SetDefaultAnchor(EmbeddedItemTooltip, row)
 		ReputationUtil.AddParagonRewardsToTooltip(EmbeddedItemTooltip, d.factionID)

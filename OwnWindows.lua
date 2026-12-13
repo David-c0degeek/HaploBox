@@ -34,6 +34,16 @@
 --            closes. On def.event, def.answer(...) true shows ours, painted by def.show(win).
 --            Switched off, def.cancel() drops a request taken and the game's event is back.
 --            No Game window button: the game's opener would run from addon code.
+--   "event": a window the game shows from its own frames' events (the NPC dialog): while ours
+--            is switched on, def.routes = { { frame, events } } are unregistered from the
+--            game's frames, so the game's never shows, and ours answers those events itself
+--            (def.start). The switch applies at once both ways (RegisterEvent puts the game's
+--            route back as it was): switched on while def.busy() (a game session open), the
+--            route waits until one of def.ends has passed; switched off, ours closes and the
+--            game's frames get their events again. Closing ours ends the session with
+--            def.finish() unless the game ended it (OW.EndSession). No Shift and no Game window
+--            button: the event has passed, and handing it to the game's frame from addon code
+--            would run it tainted.
 --   "interaction": a window the game's interaction manager opens (a trainer): our frame is
 --            registered for def.interaction (RegisterPlayerInteraction) and def.unroute()
 --            turns off any other route of the game's (an internal event); def.showEvent opens
@@ -62,7 +72,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owTrainer = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDialog = false, owTrainer = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -93,6 +103,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The character window's statistics tab in HaploBox's window, read-only, from its Statistics tab (open the window with one of its keys). The game's character window (the character button, C while the gear tab is off, or Shift with our key) stays the game's, its tabs too; while it shows, our keys are the game's." },
 			{ "owTalents", "toggle", "Own window: talents",
 				help = "The talents open as HaploBox's window from the talents key, in combat too: your active spec's tree as the game lays it out, each talent's rank and state, the links between talents, the gates, each tree's points spent and the points left. Hover a talent for its tooltip; Shift-click links it; drag one to your action bars. Click to learn a rank, right-click to unlearn one; Apply learns the changes, Undo drops them, Reset refunds a tree. The game's talent window (the micro button, inspect, or Shift with our key) stays the game's; while it shows, our key is the game's." },
+			{ "owDialog", "toggle", "Own window: NPC dialog",
+				help = "Talking to an NPC opens HaploBox's window for its gossip and its quests: the NPC's text, the quests it offers and those you can hand in, its options and its friendship." },
 			{ "owTrainer", "toggle", "Own window: trainer",
 				help = "Trainers open HaploBox's window: what they teach, with its cost and requirements, the game's filters, categories and Train. A change of this switch applies after a /reload." },
 		},
@@ -104,7 +116,8 @@ local wins = {}       -- id -> our window, made on its first open
 local passOnce = {}   -- id -> true: the next show of the game's window stays (our Game window button)
 local hooked = {}     -- id -> true once the game frame's OnShow is hooked
 local installed = {}  -- id -> true: an "interaction" window's route serves this session
-local sessions = {}   -- id -> true: the game's interaction of an "interaction" window is open
+local sessions = {}   -- id -> true: the game's session of an "interaction" or "event" window is open
+local routed = {}     -- id -> true: an "event" window's routes are ours
 local openGame, bindKeys
 
 function OW.Register(def)
@@ -121,6 +134,7 @@ local function switched(def)
 end
 local function on(def)
 	if def.kind == "interaction" then return installed[def.id] == true end
+	if def.kind == "event" then return routed[def.id] == true end
 	return M.enabled and switched(def)
 end
 local function tabOn(def, tab) return not def.tabOn or def.tabOn(tab) end
@@ -139,7 +153,7 @@ local function window(def)
 	end
 	if def.secure then w.layer = HB.SecureLayer.New(w, "HaploBoxOwn" .. def.name .. "Layer") end
 	def.build(w)
-	if def.kind == "interaction" then
+	if def.kind == "interaction" or def.kind == "event" then
 		-- closed by the player (close, Esc): the game's session ends too
 		w:HookScript("OnHide", function()
 			if sessions[def.id] then
@@ -233,6 +247,35 @@ local function endSession(def)
 	if wins[def.id] then wins[def.id]:Hide() end
 end
 
+-- An "event" window's routes follow its switch: taken while it is on and no game session
+-- is open, given back at once when it is off (ours closes first, ending its session).
+-- blizzard: own-windows
+local function reroute(def)
+	local want = switched(def)
+	if want == (routed[def.id] == true) then return end
+	if want then
+		if def.busy() then return end   -- after the game's session ends (def.ends)
+		for _, r in ipairs(def.routes) do
+			for _, e in ipairs(r.events) do _G[r.frame]:UnregisterEvent(e) end
+		end
+		routed[def.id] = true
+	else
+		routed[def.id] = nil
+		if wins[def.id] then wins[def.id]:Hide() end
+		for _, r in ipairs(def.routes) do
+			for _, e in ipairs(r.events) do _G[r.frame]:RegisterEvent(e) end
+		end
+	end
+end
+
+local function watchRoute(def)
+	if def.kind ~= "event" or hooked[def.id] then return end
+	hooked[def.id] = true
+	-- once the game's frame has answered the end of its session
+	for _, e in ipairs(def.ends) do M:RegisterEvent(e, function() C_Timer.After(0, function() reroute(def) end) end) end
+	reroute(def)
+end
+
 -- blizzard: own-windows
 local function install(def)
 	if installed[def.id] then return end
@@ -247,7 +290,7 @@ end
 -- blizzard: own-windows
 local function hookGame(def)
 	local f = def.frame and _G[def.frame]
-	if hooked[def.id] or not f or def.kind == "interaction" then return end
+	if hooked[def.id] or not f or def.kind == "interaction" or def.kind == "event" then return end
 	hooked[def.id] = true
 	if def.kind == "request" then
 		hooksecurefunc(def.request, function(...) onRequest(def, ...) end)
@@ -406,11 +449,18 @@ function OW.IsOn(id) return defs[id] ~= nil and on(defs[id]) end
 function HB.Test.OwnWindow(id) return wins[id] end
 HB.Test.OwnWindowSession = function(id) return sessions[id] end
 
+-- An "interaction" or "event" window's session: the game opened it (ours shows, or repaints),
+-- or the game ended it (ours closes without ending it again); Owns: ours answers its route now.
+function OW.OpenSession(id) openSession(defs[id]) end
+function OW.EndSession(id) endSession(defs[id]) end
+function OW.Owns(id) return on(defs[id]) end
+
 function M:OnEnable()
 	-- the part is marked enabled only after this returns: the switch alone decides here
 	for _, def in pairs(defs) do
 		if switched(def) then
 			if def.kind == "interaction" then install(def) end
+			watchRoute(def)
 			start(def)
 			if def.loaded and def.loaded() then hookGame(def) end
 			prepare(def)
@@ -427,7 +477,12 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key)
 		for _, def in pairs(defs) do
 			if def.switchedBy[key] then
-				if on(def) then start(def) prepare(def) end
+				if def.kind == "event" then
+					watchRoute(def)
+					reroute(def)
+				end
+				-- an "event" window answers its events from its switch on, its route maybe still waiting
+				if on(def) or (def.kind == "event" and switched(def)) then start(def) prepare(def) end
 				if on(def) and def.loaded and def.loaded() then hookGame(def) end
 				-- blizzard: own-windows
 				if def.kind == "request" and hooked[def.id] and not on(def) then

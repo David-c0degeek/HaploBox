@@ -47,25 +47,28 @@ local function only(options, icon)
 	return found
 end
 
+-- true when it picked an option (a claim on GOSSIP_SHOW: nothing else answers it then)
 local function onGossipShow()
-	if IsShiftKeyDown() then return end
+	if IsShiftKeyDown() then return false end
 	local G = C_GossipInfo
-	if not (G and G.GetOptions and G.SelectOption) then return end
+	if not (G and G.GetOptions and G.SelectOption) then return false end
 	-- only when the game says both counts are zero (a failed read is not known zero)
-	if not (HB.Call(G.GetNumAvailableQuests) == 0 and HB.Call(G.GetNumActiveQuests) == 0) then return end
+	if not (HB.Call(G.GetNumAvailableQuests) == 0 and HB.Call(G.GetNumActiveQuests) == 0) then return false end
 	local ok, options = pcall(G.GetOptions)
-	if not ok or type(options) ~= "table" then return end
+	if not ok or type(options) ~= "table" then return false end
 	local pick
 	for _, kind in ipairs(KINDS) do
 		local o = HB.db[kind.setting] and only(options, kind.icon)
 		if o then
-			if pick then return end   -- a vendor that also flies: the player picks
+			if pick then return false end   -- a vendor that also flies: the player picks
 			pick = o
 		end
 	end
-	if pick then G.SelectOption(pick.gossipOptionID) end
+	if not pick then return false end
+	G.SelectOption(pick.gossipOptionID)
+	return true
 end
 
 function M:OnEnable()
-	self:RegisterEvent("GOSSIP_SHOW", onGossipShow)
+	self:RegisterClaim("GOSSIP_SHOW", 20, onGossipShow)
 end

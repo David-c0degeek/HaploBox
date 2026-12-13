@@ -3690,6 +3690,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="slot",Nilable=false,Type="luaIndex"}},Name="UnignoreSlotForSave",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GameRules.IsGameRuleActive ===
 {Arguments={1={Name="gameRule",Nilable=false,Type="GameRule"}},Name="IsGameRuleActive",Returns={1={Name="isActive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_GossipInfo.CloseGossip ===
+{Name="CloseGossip",Type="Function"}
 === C_GossipInfo.GetActiveQuests ===
 {Name="GetActiveQuests",Returns={1={InnerType="GossipQuestUIInfo",Name="info",Nilable=false,Type="table"}},Type="Function"}
 === C_GossipInfo.GetAvailableQuests ===
@@ -3874,6 +3876,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="battlePetGUID",Nilable=false,Type="WOWGUID"}},Name="SpellTargetBattlePet",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PvP.GetZonePVPInfo ===
 {MayReturnNothing=true,Name="GetZonePVPInfo",Returns={1={Name="pvpType",Nilable=false,Type="cstring"},2={Name="isSubZonePvP",Nilable=false,Type="bool"},3={Name="factionName",Nilable=true,Type="cstring"}},Type="Function"}
+=== C_QuestInfoSystem.GetQuestClassification ===
+{Arguments={1={Name="questID",Nilable=true,Type="number"},2={Name="questInfoID",Nilable=true,Type="number"}},Name="GetQuestClassification",Returns={1={Name="classification",Nilable=false,Type="QuestClassification"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_QuestLog.AbandonQuest ===
 {Name="AbandonQuest",Type="Function"}
 === C_QuestLog.GetAbandonQuest ===
@@ -8236,6 +8240,14 @@ CurveConstants = {}
 			</ns0:Scripts>
 		</ns0:AuraContainer>
 
+=== CustomGossipFrameManager ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/CustomGossipFrameBase.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CustomGossipFrameManager" mixin="CustomGossipManagerMixin">
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === DEFAULT_CHAT_FRAME ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
 DEFAULT_CHAT_FRAME = ChatFrame1;
@@ -9439,6 +9451,8 @@ end
 {Fields={1={EnumValue=0,Name="Modern",Type="EditModePresetLayouts"},2={EnumValue=1,Name="Classic",Type="EditModePresetLayouts"},3={EnumValue=2,Name="Gamepad",Type="EditModePresetLayouts"}},MaxValue=2,MinValue=0,Name="EditModePresetLayouts",NumValues=3,Type="Enumeration"}
 === Enum.FlightPathState ===
 {Fields={1={EnumValue=0,Name="Current",Type="FlightPathState"},2={EnumValue=1,Name="Reachable",Type="FlightPathState"},3={EnumValue=2,Name="Unreachable",Type="FlightPathState"}},MaxValue=2,MinValue=0,Name="FlightPathState",NumValues=3,Type="Enumeration"}
+=== Enum.GossipOptionRecFlags ===
+{Fields={1={EnumValue=1,Name="QuestLabelPrepend",Type="GossipOptionRecFlags"},2={EnumValue=2,Name="HideOptionIDFromClient",Type="GossipOptionRecFlags"},3={EnumValue=4,Name="PlayMovieLabelPrepend",Type="GossipOptionRecFlags"}},MaxValue=4,MinValue=1,Name="GossipOptionRecFlags",NumValues=3,Type="Enumeration"}
 === Enum.LootMethod ===
 {Fields={1={EnumValue=0,Name="Freeforall",Type="LootMethod"},2={EnumValue=1,Name="Roundrobin",Type="LootMethod"},3={EnumValue=2,Name="Masterlooter",Type="LootMethod"},4={EnumValue=3,Name="Group",Type="LootMethod"},5={EnumValue=4,Name="Needbeforegreed",Type="LootMethod"},6={EnumValue=5,Name="Personal",Type="LootMethod"}},MaxValue=5,MinValue=0,Name="LootMethod",NumValues=6,Type="Enumeration"}
 === Enum.LuaCurveType ===
@@ -9453,6 +9467,10 @@ end
 {Fields={1={EnumValue=0,Name="Mana",Type="PowerType"},10={EnumValue=9,Name="HolyPower",Type="PowerType"},11={EnumValue=10,Name="Alternate",Type="PowerType"},12={EnumValue=11,Name="Maelstrom",Type="PowerType"},13={EnumValue=12,Name="Chi",Type="PowerType"},14={EnumValue=13,Name="Insanity",Type="PowerType"},15={EnumValue=14,Name="BurningEmbers",Type="PowerType"},16={EnumValue=15,Name="DemonicFury",Type="PowerType"},17={EnumValue=16,Name="ArcaneCharges",Type="PowerType"},18={EnumValue=17,Name="Fury",Type="PowerType"},19={EnumValue=18,Name="Pain",Type="PowerType"},2={EnumValue=1,Name="Rage",Type="PowerType"},20={EnumValue=19,Name="Essence",Type="PowerType"},21={EnumValue=20,Name="RuneBlood",Type="PowerType"},22={EnumValue=21,Name="RuneFrost",Type="PowerType"},23={EnumValue=22,Name="RuneUnholy",Type="PowerType"},24={EnumValue=23,Name="AlternateQuest",Type="PowerType"},25={EnumValue=24,Name="AlternateEncounter",Type="PowerType"},26={EnumValue=25,Name="AlternateMount",Type="PowerType"},27={EnumValue=26,Name="Balance",Type="PowerType"},28={EnumValue=27,Name="Happiness",Type="PowerType"},29={EnumValue=28,Name="ShadowOrbs",Type="PowerType"},3={EnumValue=2,Name="Focus",Type="PowerType"},30={EnumValue=29,Name="RuneChromatic",Type="PowerType"},4={EnumValue=3,Name="Energy",Type="PowerType"},5={EnumValue=4,Name="ComboPoints",Type="PowerType"},6={EnumValue=5,Name="Runes",Type="PowerType"},7={EnumValue=6,Name="RunicPower",Type="PowerType"},8={EnumValue=7,Name="SoulShards",Type="PowerType"},9={EnumValue=8,Name="LunarPower",Type="PowerType"}},MaxValue=29,MinValue=0,Name="PowerType",NumValues=30,Type="Enumeration"}
 === Enum.PvPRanks ===
 {Fields={1={EnumValue=0,Name="RankNone",Type="PvPRanks"},10={EnumValue=9,Name="Rank_5",Type="PvPRanks"},11={EnumValue=10,Name="Rank_6",Type="PvPRanks"},12={EnumValue=11,Name="Rank_7",Type="PvPRanks"},13={EnumValue=12,Name="Rank_8",Type="PvPRanks"},14={EnumValue=13,Name="Rank_9",Type="PvPRanks"},15={EnumValue=14,Name="Rank_10",Type="PvPRanks"},16={EnumValue=15,Name="Rank_11",Type="PvPRanks"},17={EnumValue=16,Name="Rank_12",Type="PvPRanks"},18={EnumValue=17,Name="Rank_13",Type="PvPRanks"},19={EnumValue=18,Name="Rank_14",Type="PvPRanks"},2={EnumValue=1,Name="RankPariah",Type="PvPRanks"},3={EnumValue=2,Name="RankOutlaw",Type="PvPRanks"},4={EnumValue=3,Name="RankExiled",Type="PvPRanks"},5={EnumValue=4,Name="RankDishonored",Type="PvPRanks"},6={EnumValue=5,Name="Rank_1",Type="PvPRanks"},7={EnumValue=6,Name="Rank_2",Type="PvPRanks"},8={EnumValue=7,Name="Rank_3",Type="PvPRanks"},9={EnumValue=8,Name="Rank_4",Type="PvPRanks"}},MaxValue=18,MinValue=0,Name="PvPRanks",NumValues=19,Type="Enumeration"}
+=== Enum.QuestClassification ===
+{Fields={1={EnumValue=0,Name="Important",Type="QuestClassification"},10={EnumValue=9,Name="Threat",Type="QuestClassification"},11={EnumValue=10,Name="WorldQuest",Type="QuestClassification"},2={EnumValue=1,Name="Legendary",Type="QuestClassification"},3={EnumValue=2,Name="Campaign",Type="QuestClassification"},4={EnumValue=3,Name="Calling",Type="QuestClassification"},5={EnumValue=4,Name="Meta",Type="QuestClassification"},6={EnumValue=5,Name="Recurring",Type="QuestClassification"},7={EnumValue=6,Name="Questline",Type="QuestClassification"},8={EnumValue=7,Name="Normal",Type="QuestClassification"},9={EnumValue=8,Name="BonusObjective",Type="QuestClassification"}},MaxValue=10,MinValue=0,Name="QuestClassification",NumValues=11,Type="Enumeration"}
+=== Enum.QuestFrequency ===
+{Fields={1={EnumValue=0,Name="Default",Type="QuestFrequency"},2={EnumValue=1,Name="Daily",Type="QuestFrequency"},3={EnumValue=2,Name="Weekly",Type="QuestFrequency"},4={EnumValue=3,Name="ResetByScheduler",Type="QuestFrequency"}},MaxValue=3,MinValue=0,Name="QuestFrequency",NumValues=4,Type="Enumeration"}
 === Enum.SendAddonMessageResult ===
 {Fields={1={EnumValue=0,Name="Success",Type="SendAddonMessageResult"},10={EnumValue=9,Name="GeneralError",Type="SendAddonMessageResult"},11={EnumValue=10,Name="NotInGuild",Type="SendAddonMessageResult"},12={EnumValue=11,Name="AddOnMessageLockdown",Type="SendAddonMessageResult"},13={EnumValue=12,Name="TargetOffline",Type="SendAddonMessageResult"},2={EnumValue=1,Name="InvalidPrefix",Type="SendAddonMessageResult"},3={EnumValue=2,Name="InvalidMessage",Type="SendAddonMessageResult"},4={EnumValue=3,Name="AddonMessageThrottle",Type="SendAddonMessageResult"},5={EnumValue=4,Name="InvalidChatType",Type="SendAddonMessageResult"},6={EnumValue=5,Name="NotInGroup",Type="SendAddonMessageResult"},7={EnumValue=6,Name="TargetRequired",Type="SendAddonMessageResult"},8={EnumValue=7,Name="InvalidChannel",Type="SendAddonMessageResult"},9={EnumValue=8,Name="ChannelThrottle",Type="SendAddonMessageResult"}},MaxValue=12,MinValue=0,Name="SendAddonMessageResult",NumValues=13,Type="Enumeration"}
 === Enum.SpellBookItemType ===
@@ -35836,6 +35854,8 @@ end
 {LiteralName="QUEST_FINISHED",Name="QuestFinished",SynchronousEvent=true,Type="Event"}
 === event QUEST_GREETING ===
 {LiteralName="QUEST_GREETING",Name="QuestGreeting",SynchronousEvent=true,Type="Event"}
+=== event QUEST_ITEM_UPDATE ===
+{LiteralName="QUEST_ITEM_UPDATE",Name="QuestItemUpdate",SynchronousEvent=true,Type="Event"}
 === event QUEST_LOG_UPDATE ===
 {LiteralName="QUEST_LOG_UPDATE",Name="QuestLogUpdate",Type="Event",UniqueEvent=true}
 === event QUEST_PROGRESS ===

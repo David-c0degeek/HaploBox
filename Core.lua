@@ -1544,6 +1544,7 @@ end
 -- Its def gives a title and a help line (what the part does, shown under its switch).
 local modules, moduleById = {}, {}
 local moduleEvents = {}   -- event -> handlers of modules that are on
+local moduleClaims = {}   -- event -> { order, fn } of modules that are on, by order (RegisterClaim)
 local commHandlers = {}   -- message kind -> handler(sender, msg, channel)
 local slashHandlers = {}  -- /hb word -> { run = fn(rest), help = text }
 local slashOrder = {}     -- the words in the order modules registered them, for /hb help
@@ -1582,6 +1583,23 @@ end
 
 function Module:RegisterEvent(event, fn)
 	register(function() addEvent(event, fn) end)
+end
+
+-- One event several parts may answer, one of them only (GOSSIP_SHOW: an automatic choice or
+-- HaploBox's dialog): after the plain handlers, the claims run by order (each order once per
+-- event) and the first fn(...) that returns true takes the event; the rest do not run.
+function Module:RegisterClaim(event, order, fn)
+	register(function()
+		local list = moduleClaims[event]
+		if not list then
+			list = {}
+			moduleClaims[event] = list
+			pcall(f.RegisterEvent, f, event)
+		end
+		for _, c in ipairs(list) do assert(c.order ~= order, event .. " claim order " .. order .. " is taken") end
+		list[#list + 1] = { order = order, fn = fn }
+		table.sort(list, function(a, b) return a.order < b.order end)
+	end)
 end
 
 function Module:RegisterCallback(name, fn)
@@ -1832,6 +1850,10 @@ f:SetScript("OnEvent", function(_, event, ...)
 	for _, mh in ipairs(moduleEvents[event] or {}) do
 		local ok, err = pcall(mh, ...)
 		if not ok then debug(event .. ": " .. tostring(err)) end
+	end
+	for _, c in ipairs(moduleClaims[event] or {}) do
+		local ok, took = pcall(c.fn, ...)
+		if not ok then debug(event .. ": " .. tostring(took)) elseif took then break end
 	end
 end)
 for event in pairs(handlers) do

@@ -50,6 +50,7 @@
   "CurrencyTransferMenuMixin",
   "CursorHasItem",
   "CurveConstants",
+  "CustomGossipFrameManager",
   "DEFAULT_CHAT_FRAME",
   "DeleteCursorItem",
   "DressUpItemTransmogInfoList",
@@ -118,6 +119,7 @@
   "GetUIPanel",
   "GetUnitName",
   "GetXPExhaustion",
+  "GossipFrame",
   "HandleModifiedItemClick",
   "HasNoReleaseAura",
   "HideUIPanel",
@@ -1325,6 +1327,12 @@
    ],
    "hash": "60be888f0800"
   },
+  "C_GossipInfo.CloseGossip": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2c17d92d7c82"
+  },
   "C_GossipInfo.GetActiveQuests": {
    "files": [
     "API documentation"
@@ -1876,6 +1884,12 @@
     "API documentation"
    ],
    "hash": "34eb6eb0a2ff"
+  },
+  "C_QuestInfoSystem.GetQuestClassification": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bd8844ced040"
   },
   "C_QuestLog.AbandonQuest": {
    "files": [
@@ -3313,6 +3327,12 @@
    ],
    "hash": "61f6906eb4d4"
   },
+  "CustomGossipFrameManager": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/CustomGossipFrameBase.xml"
+   ],
+   "hash": "95c417f3b177"
+  },
   "DEFAULT_CHAT_FRAME": {
    "files": [
     "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
@@ -3529,6 +3549,12 @@
    ],
    "hash": "8fe61d1211a8"
   },
+  "Enum.GossipOptionRecFlags": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0dae3d0cf33e"
+  },
   "Enum.LootMethod": {
    "files": [
     "API documentation"
@@ -3570,6 +3596,18 @@
     "API documentation"
    ],
    "hash": "8eb5d983a5c4"
+  },
+  "Enum.QuestClassification": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bbbcd7d74b02"
+  },
+  "Enum.QuestFrequency": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cc744f6cad2f"
   },
   "Enum.SendAddonMessageResult": {
    "files": [
@@ -7916,6 +7954,12 @@
     "API documentation"
    ],
    "hash": "d74796f5cbf9"
+  },
+  "event QUEST_ITEM_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "530871bd6828"
   },
   "event QUEST_LOG_UPDATE": {
    "files": [

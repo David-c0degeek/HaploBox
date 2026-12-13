@@ -1376,7 +1376,16 @@ end
 W.sounds = {}
 function PlaySound(kit) W.sounds[#W.sounds + 1] = kit end
 function PlaySoundFile(f) W.sounds[#W.sounds + 1] = f end
-SOUNDKIT = { RAID_WARNING = 8959, IG_CHARACTER_INFO_OPEN = 839, IG_CHARACTER_INFO_CLOSE = 840 }
+-- the client's bit library (Lua 5.1 has none): bitwise and on whole numbers
+bit = { band = function(a, b)
+	local r, p = 0, 1
+	while a > 0 and b > 0 do
+		if a % 2 == 1 and b % 2 == 1 then r = r + p end
+		a, b, p = math.floor(a / 2), math.floor(b / 2), p * 2
+	end
+	return r
+end }
+SOUNDKIT = { RAID_WARNING = 8959, IG_CHARACTER_INFO_OPEN = 839, IG_CHARACTER_INFO_CLOSE = 840, IG_QUEST_LIST_OPEN = 875, IG_QUEST_LIST_CLOSE = 876 }
 
 -- popups
 function StaticPopup_Hide(which, data)

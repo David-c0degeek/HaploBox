@@ -321,15 +321,18 @@ local function onQuestGreeting()
 	end
 end
 
+-- true when it picked a quest (a claim on GOSSIP_SHOW: nothing else answers it then)
 local function onGossipShow()
-	if gossipHandIn() or not (autoOn("pickupQuests") and C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return end
+	if gossipHandIn() then return true end
+	if not (autoOn("pickupQuests") and C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return false end
 	for _, q in ipairs(HB.Readable(HB.Call(C_GossipInfo.GetAvailableQuests), "table") or {}) do
 		local id = positiveID(HB.ReadField(q, "questID", "number"))
 		if id and opens(id) then
 			C_GossipInfo.SelectAvailableQuest(id)
-			return
+			return true
 		end
 	end
+	return false
 end
 
 -- true for an ordinary quest offer from an NPC: not one an item starts, not from the
@@ -588,7 +591,7 @@ function M:OnEnable()
 	self:RegisterSlash("share", shareAll, "- share every quest in your log with the group")
 	self:RegisterEvent("QUEST_DETAIL", onQuestDetail)
 	self:RegisterEvent("QUEST_GREETING", onQuestGreeting)
-	self:RegisterEvent("GOSSIP_SHOW", onGossipShow)
+	self:RegisterClaim("GOSSIP_SHOW", 10, onGossipShow)
 	self:RegisterEvent("QUEST_PROGRESS", onQuestProgress)
 	self:RegisterEvent("QUEST_COMPLETE", onQuestComplete)
 	self:RegisterEvent("QUEST_FINISHED", onQuestFinished)
