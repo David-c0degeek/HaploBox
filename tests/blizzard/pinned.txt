@@ -3874,10 +3874,20 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="filterText",Nilable=false,Type="cstring"}},Name="SetSearchFilter",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PetJournal.SpellTargetBattlePet ===
 {Arguments={1={Name="battlePetGUID",Nilable=false,Type="WOWGUID"}},Name="SpellTargetBattlePet",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PvP.GetWarModeRewardBonus ===
+{Name="GetWarModeRewardBonus",Returns={1={Name="rewardBonus",Nilable=false,Type="number"}},Type="Function"}
 === C_PvP.GetZonePVPInfo ===
 {MayReturnNothing=true,Name="GetZonePVPInfo",Returns={1={Name="pvpType",Nilable=false,Type="cstring"},2={Name="isSubZonePvP",Nilable=false,Type="bool"},3={Name="factionName",Nilable=true,Type="cstring"}},Type="Function"}
+=== C_PvP.IsWarModeDesired ===
+{Name="IsWarModeDesired",Returns={1={Name="warModeDesired",Nilable=false,Type="bool"}},Type="Function"}
 === C_QuestInfoSystem.GetQuestClassification ===
 {Arguments={1={Name="questID",Nilable=true,Type="number"},2={Name="questInfoID",Nilable=true,Type="number"}},Name="GetQuestClassification",Returns={1={Name="classification",Nilable=false,Type="QuestClassification"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_QuestInfoSystem.GetQuestRewardCurrencies ===
+{Arguments={1={Name="questID",Nilable=true,Type="number"}},MayReturnNothing=true,Name="GetQuestRewardCurrencies",Returns={1={InnerType="QuestRewardCurrencyInfo",Name="questRewardCurrencyInfo",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_QuestInfoSystem.GetQuestRewardSpellInfo ===
+{Arguments={1={Name="questID",Nilable=true,Type="number"},2={Name="spellID",Nilable=false,Type="number"}},Name="GetQuestRewardSpellInfo",Returns={1={Name="info",Nilable=true,Type="QuestRewardSpellInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_QuestInfoSystem.GetQuestRewardSpells ===
+{Arguments={1={Name="questID",Nilable=true,Type="number"}},MayReturnNothing=true,Name="GetQuestRewardSpells",Returns={1={InnerType="number",Name="spellIDs",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_QuestLog.AbandonQuest ===
 {Name="AbandonQuest",Type="Function"}
 === C_QuestLog.GetAbandonQuest ===
@@ -3910,10 +3920,20 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="questID",Nilable=false,Type="number"}},Name="IsQuestFlaggedCompleted",Returns={1={Name="isCompleted",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_QuestLog.IsRepeatableQuest ===
 {Arguments={1={Name="questID",Nilable=false,Type="number"}},Name="IsRepeatableQuest",Returns={1={Name="isRepeatable",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_QuestLog.QuestCanHaveWarModeBonus ===
+{Arguments={1={Name="questID",Nilable=false,Type="number"}},Documentation={1="Tests whether a quest is eligible for warmode bonuses (e.g. most world quests, some daily quests"},Name="QuestCanHaveWarModeBonus",Returns={1={Name="hasBonus",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_QuestLog.SetAbandonQuest ===
 {Name="SetAbandonQuest",Type="Function"}
 === C_QuestLog.SetSelectedQuest ===
 {Arguments={1={Name="questID",Nilable=false,Type="number"}},Name="SetSelectedQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_QuestOffer.GetHideRequiredItems ===
+{Name="GetHideRequiredItems",Returns={1={Name="hideRequiredItems",Nilable=false,Type="bool"}},Type="Function"}
+=== C_QuestOffer.GetQuestOfferMajorFactionReputationRewards ===
+{MayReturnNothing=true,Name="GetQuestOfferMajorFactionReputationRewards",Returns={1={InnerType="QuestRewardReputationInfo",Name="reputationRewards",Nilable=false,Type="table"}},Type="Function"}
+=== C_QuestOffer.GetQuestRequiredCurrencyInfo ===
+{Arguments={1={Name="questRewardIndex",Nilable=false,Type="luaIndex"}},Name="GetQuestRequiredCurrencyInfo",Returns={1={Name="questRequiredCurrencyInfo",Nilable=true,Type="QuestRequiredCurrencyInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_QuestOffer.GetQuestRewardCurrencyInfo ===
+{Arguments={1={Name="questInfoType",Nilable=false,Type="cstring"},2={Name="questRewardIndex",Nilable=false,Type="luaIndex"}},Name="GetQuestRewardCurrencyInfo",Returns={1={Name="questRewardCurrencyInfo",Nilable=true,Type="QuestRewardCurrencyInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Reputation.CollapseFactionHeader ===
 {Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="CollapseFactionHeader",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Reputation.ExpandFactionHeader ===
@@ -4022,6 +4042,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns true if the SpellBookItem is a lower rank of a known higher rank spell.  Returns false if there is only a single rank or it is the highest rank known."},Name="IsSpellBookItemLowRank",Returns={1={Name="isLowRank",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.IsSpellBookItemPassive ===
 {Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns true if the SpellBookItem is a passive spell; Will always return false if it is not a spell"},Name="IsSpellBookItemPassive",Returns={1={Name="isPassive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.IsSpellInSpellBook ===
+{Arguments={1={Name="spellID",Nilable=false,Type="number"},2={Default="Player",Name="spellBank",Nilable=false,Type="SpellBookSpellBank"},3={Default=true,Name="includeOverrides",Nilable=false,Type="bool"}},Documentation={1="Returns true if a spell should be found in the spellbook. This function can also return true for spells that aren't known, such as override spells granted by an aura linked to class talents"},Name="IsSpellInSpellBook",Returns={1={Name="isInSpellBook",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.PickupSpellBookItem ===
 {Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Name="PickupSpellBookItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SuperTrack.GetSuperTrackedQuestID ===
@@ -9469,6 +9491,8 @@ end
 {Fields={1={EnumValue=0,Name="RankNone",Type="PvPRanks"},10={EnumValue=9,Name="Rank_5",Type="PvPRanks"},11={EnumValue=10,Name="Rank_6",Type="PvPRanks"},12={EnumValue=11,Name="Rank_7",Type="PvPRanks"},13={EnumValue=12,Name="Rank_8",Type="PvPRanks"},14={EnumValue=13,Name="Rank_9",Type="PvPRanks"},15={EnumValue=14,Name="Rank_10",Type="PvPRanks"},16={EnumValue=15,Name="Rank_11",Type="PvPRanks"},17={EnumValue=16,Name="Rank_12",Type="PvPRanks"},18={EnumValue=17,Name="Rank_13",Type="PvPRanks"},19={EnumValue=18,Name="Rank_14",Type="PvPRanks"},2={EnumValue=1,Name="RankPariah",Type="PvPRanks"},3={EnumValue=2,Name="RankOutlaw",Type="PvPRanks"},4={EnumValue=3,Name="RankExiled",Type="PvPRanks"},5={EnumValue=4,Name="RankDishonored",Type="PvPRanks"},6={EnumValue=5,Name="Rank_1",Type="PvPRanks"},7={EnumValue=6,Name="Rank_2",Type="PvPRanks"},8={EnumValue=7,Name="Rank_3",Type="PvPRanks"},9={EnumValue=8,Name="Rank_4",Type="PvPRanks"}},MaxValue=18,MinValue=0,Name="PvPRanks",NumValues=19,Type="Enumeration"}
 === Enum.QuestClassification ===
 {Fields={1={EnumValue=0,Name="Important",Type="QuestClassification"},10={EnumValue=9,Name="Threat",Type="QuestClassification"},11={EnumValue=10,Name="WorldQuest",Type="QuestClassification"},2={EnumValue=1,Name="Legendary",Type="QuestClassification"},3={EnumValue=2,Name="Campaign",Type="QuestClassification"},4={EnumValue=3,Name="Calling",Type="QuestClassification"},5={EnumValue=4,Name="Meta",Type="QuestClassification"},6={EnumValue=5,Name="Recurring",Type="QuestClassification"},7={EnumValue=6,Name="Questline",Type="QuestClassification"},8={EnumValue=7,Name="Normal",Type="QuestClassification"},9={EnumValue=8,Name="BonusObjective",Type="QuestClassification"}},MaxValue=10,MinValue=0,Name="QuestClassification",NumValues=11,Type="Enumeration"}
+=== Enum.QuestCompleteSpellType ===
+{Fields={1={EnumValue=0,Name="LegacyBehavior",Type="QuestCompleteSpellType"},10={EnumValue=9,Name="QuestlineReward",Type="QuestCompleteSpellType"},11={EnumValue=10,Name="QuestlineUnlockPart",Type="QuestCompleteSpellType"},12={EnumValue=11,Name="PossibleReward",Type="QuestCompleteSpellType"},2={EnumValue=1,Name="Follower",Type="QuestCompleteSpellType"},3={EnumValue=2,Name="Tradeskill",Type="QuestCompleteSpellType"},4={EnumValue=3,Name="Ability",Type="QuestCompleteSpellType"},5={EnumValue=4,Name="Aura",Type="QuestCompleteSpellType"},6={EnumValue=5,Name="Spell",Type="QuestCompleteSpellType"},7={EnumValue=6,Name="Unlock",Type="QuestCompleteSpellType"},8={EnumValue=7,Name="Companion",Type="QuestCompleteSpellType"},9={EnumValue=8,Name="QuestlineUnlock",Type="QuestCompleteSpellType"}},MaxValue=11,MinValue=0,Name="QuestCompleteSpellType",NumValues=12,Type="Enumeration"}
 === Enum.QuestFrequency ===
 {Fields={1={EnumValue=0,Name="Default",Type="QuestFrequency"},2={EnumValue=1,Name="Daily",Type="QuestFrequency"},3={EnumValue=2,Name="Weekly",Type="QuestFrequency"},4={EnumValue=3,Name="ResetByScheduler",Type="QuestFrequency"}},MaxValue=3,MinValue=0,Name="QuestFrequency",NumValues=4,Type="Enumeration"}
 === Enum.SendAddonMessageResult ===
@@ -10991,6 +11015,17 @@ end
 function GameTooltip_SetTitle(tooltip, text, overrideColor, wrap)
 	tooltip:ClearLines();
 	GameTooltip_AddColoredLine(tooltip, text, overrideColor or HIGHLIGHT_FONT_COLOR, wrap)
+end
+=== GameTooltip_ShowCompareItem ===
+-- Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua
+function GameTooltip_ShowCompareItem(self, anchorFrame)
+	local tooltip = self or GameTooltip;
+	local tooltipData = tooltip:GetPrimaryTooltipData();
+	local comparisonItem = TooltipComparisonManager:CreateComparisonItem(tooltipData);
+
+	if comparisonItem then
+		C_TooltipComparison.CompareItem(comparisonItem, tooltip, anchorFrame);
+	end
 end
 === GenericItemSocketingFrameTemplate ===
 -- Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml
@@ -13559,6 +13594,8 @@ function IsBagOpen(id)
 	local _, index = ContainerFrameUtil_GetShownFrameForID(id);
 	return index ~= nil;
 end
+=== IsCharacterNewlyBoosted ===
+{Name="IsCharacterNewlyBoosted",Returns={1={Name="newlyBoosted",Nilable=false,Type="bool"}},Type="Function"}
 === IsControlKeyDown ===
 {Name="IsControlKeyDown",Returns={1={Name="down",Nilable=false,Type="bool"}},Type="Function"}
 === IsEncounterSuppressingRelease ===
@@ -27110,6 +27147,9 @@ function QuestMapFrame_OpenToQuestDetails(questID)
 	OpenQuestLog();
 	QuestMapFrame_ShowQuestDetails(questID);
 end
+=== QuestObjectiveTracker ===
+-- Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_QuestObjectiveTracker.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestObjectiveTracker" mixin="QuestObjectiveTrackerMixin" inherits="ObjectiveTrackerModuleTemplate" />
 === QuestProgressScrollFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestProgressScrollFrame" inherits="QuestScrollFrameTemplate">

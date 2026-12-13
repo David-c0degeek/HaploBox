@@ -229,7 +229,7 @@ end
 function S.Text(parent, size, colour)
 	local fs = parent:CreateFontString(nil, "OVERLAY")
 	S.SetFont(fs, size, "OUTLINE")
-	colour = colour or { 1, 1, 1 }
+	colour = type(colour) == "string" and S.COLORS[colour] or colour or { 1, 1, 1 }
 	fs:SetTextColor(colour[1], colour[2], colour[3])
 	return fs
 end

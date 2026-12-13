@@ -62,6 +62,93 @@ local function dialogGame(o)
 	QUEST_PREPEND, PLAY_MOVIE_PREPEND, GOSSIP_OPTION_PREPEND = "(Quest)", "(Movie)", "%s %s"
 	NORMAL_QUEST_DISPLAY, TRIVIAL_QUEST_DISPLAY, IGNORED_QUEST_DISPLAY = "%s", "%s (low)", "%s (ignored)"
 	GOODBYE = "Goodbye"
+	-- the quest talk: W.quest (o.quest) holds the open quest's data
+	W.quest = o.quest or {}
+	local q = W.quest
+	local function list(kind) return (kind == "choice" and q.choices or kind == "reward" and q.rewards or q.required) or {} end
+	GetQuestID = function() return q.id or 101 end
+	GetObjectiveText = function() return "Ten wolves." end
+	GetSuggestedGroupSize = function() return q.group or 0 end
+	GetNumQuestChoices = function() return #(q.choices or {}) end
+	GetNumQuestRewards = function() return #(q.rewards or {}) end
+	GetQuestItemInfo = function(kind, i)
+		local it = list(kind)[i]
+		if it then return it.name, it.icon, it.count, it.quality, it.usable ~= false, it.id end
+	end
+	GetQuestItemInfoLootType = function(kind, i) return list(kind)[i].currency and 1 or 0 end
+	GetQuestItemLink = function(kind, i) return "link " .. kind .. " " .. i end
+	C_QuestOffer = {
+		GetQuestRewardCurrencyInfo = function(kind, i) return list(kind)[i].currency end,
+		GetQuestOfferMajorFactionReputationRewards = function() return q.reps end,
+		GetHideRequiredItems = function() return q.hideRequired end,
+		GetQuestRequiredCurrencyInfo = function(i) return (q.requiredCurrencies or {})[i] end,
+	}
+	C_QuestInfoSystem.GetQuestRewardCurrencies = function() return q.currencies or {} end
+	C_QuestInfoSystem.GetQuestRewardSpells = function() return q.spells or {} end
+	C_QuestInfoSystem.GetQuestRewardSpellInfo = function(_, id) return (q.spellInfo or {})[id] end
+	C_SpellBook = { IsSpellInSpellBook = function(id) return (q.known or {})[id] == true end }
+	C_Garrison = { IsFollowerCollected = function() return false end }
+	IsCharacterNewlyBoosted = function() return false end
+	Enum.SpellBookSpellBank = { Player = 0 }
+	Enum.QuestCompleteSpellType = { LegacyBehavior = 0, Follower = 1, Tradeskill = 2, Ability = 3, Aura = 4, Spell = 5,
+		Unlock = 6, Companion = 7, QuestlineUnlock = 8, QuestlineReward = 9, QuestlineUnlockPart = 10, PossibleReward = 11 }
+	GetRewardMoney = function() return q.money or 0 end
+	GetRewardXP = function() return q.xp or 0 end
+	GetRewardSkillPoints = function() if q.skill then return "Mining", 136248, q.skill end end
+	GetRewardArtifactXP = function() return q.artifact or 0 end
+	GetRewardHonor = function() return q.honor or 0 end
+	GetRewardTitle = function() return q.title end
+	C_QuestLog = C_QuestLog or {}
+	C_QuestLog.QuestCanHaveWarModeBonus = function() return q.warMode end
+	C_PvP = { IsWarModeDesired = function() return true end, GetWarModeRewardBonus = function() return 10 end }
+	C_MajorFactions = { GetMajorFactionData = function(id) return { name = "Faction" .. id } end }
+	GetNumQuestItems = function() return #(q.required or {}) end
+	IsQuestItemHidden = function(i) return q.required[i].hidden and 1 or 0 end
+	GetNumQuestCurrencies = function() return #(q.requiredCurrencies or {}) end
+	GetQuestMoneyToGet = function() return q.price or 0 end
+	GetMoney = function() return q.purse or 0 end
+	IsQuestCompletable = function() return q.completable end
+	QuestFlagsPVP = function() return q.pvp end
+	QuestGetAutoAccept = function() return q.auto end
+	GetNumActiveQuests = function() return #(q.greetActive or {}) end
+	GetActiveTitle = function(i) return q.greetActive[i].title, q.greetActive[i].isComplete end
+	GetActiveQuestID = function(i) return q.greetActive[i].questID end
+	IsActiveQuestTrivial = function(i) return q.greetActive[i].isTrivial end
+	GetNumAvailableQuests = function() return #(q.greetAvailable or {}) end
+	GetAvailableTitle = function(i) return q.greetAvailable[i].title end
+	GetAvailableQuestInfo = function(i)
+		local a = q.greetAvailable[i]
+		return a.isTrivial, 0, false, false, a.questID, false, false, nil
+	end
+	SelectActiveQuest = function(i) log("greet active " .. i) end
+	SelectAvailableQuest = function(i) log("greet available " .. i) end
+	AcceptQuest = function() log("accept") end
+	DeclineQuest = function() log("decline") end
+	AcknowledgeAutoAcceptQuest = function() log("acknowledge") end
+	CompleteQuest = function() log("complete") end
+	GetQuestReward = function(c) log("reward " .. c) end
+	QuestChooseRewardError = function() log("chooseError") end
+	QuestObjectiveTracker = { RemoveAutoQuestPopUp = function(_, id) log("popup " .. id) end }
+	PlayAutoAcceptQuestSound = function() log("autoSound") end
+	GameTooltip.SetQuestItem = function(_, kind, i) W.tip = "item " .. kind .. " " .. i end
+	GameTooltip.SetQuestCurrency = function(_, kind, i) W.tip = "currency " .. kind .. " " .. i end
+	GameTooltip.SetSpellByID = function(_, id) W.tip = "spell " .. id end
+	GameTooltip_ShowCompareItem = function() W.compared = true end
+	HandleModifiedItemClick = function(link) W.linked[#W.linked + 1] = link end
+	ITEM_QUALITY_COLORS = { [3] = { r = 0, g = 0.44, b = 0.87 } }
+	GetMoneyString = function(m) return m .. "c" end
+	BreakUpLargeNumbers = tostring
+	CURRENT_QUESTS, AVAILABLE_QUESTS, QUEST_OBJECTIVES = "Current Quests", "Available Quests", "Quest Objectives"
+	QUEST_SUGGESTED_GROUP_NUM, TURN_IN_ITEMS, REQUIRED_MONEY = "Group: %d", "Required items:", "Required money:"
+	REWARD_CHOICES, REWARD_CHOOSE, REWARD_ITEMS_ONLY, REWARD_ITEMS = "Choices", "Choose", "You will receive:", "You will also receive:"
+	REWARD_TITLE, EXPERIENCE_COLON, BONUS_SKILLPOINTS, HONOR = "Title:", "Experience:", "%s skill:", "Honor"
+	QUEST_REPUTATION_REWARD_TITLE, WAR_MODE_BONUS, PLUS_PERCENT_FORMAT, ARTIFACT_POWER = "%s rep", "War Mode", "+%d%%", "Artifact Power"
+	REWARD_SPELL, REWARD_AURA, REWARD_ABILITY, REWARD_FOLLOWER = "You will learn:", "Aura:", "Ability:", "Follower:"
+	REWARD_COMPANION, REWARD_TRADESKILL_SPELL, REWARD_UNLOCK = "Companion:", "Recipe:", "Unlock:"
+	REWARD_QUESTLINE_UNLOCK, REWARD_QUESTLINE_REWARD, REWARD_QUESTLINE_UNLOCK_PART = "QL unlock:", "QL reward:", "QL part:"
+	REWARD_POSSIBLE_QUEST_REWARD = "Possible:"
+	ACCEPT, DECLINE, CANCEL, CONTINUE, COMPLETE_QUEST = "Accept", "Decline", "Cancel", "Continue", "Complete Quest"
+	CONFIRM_ACCEPT_PVP_QUEST, CONFIRM_COMPLETE_EXPENSIVE_QUEST = "PvP quest?", "Pay?"
 	local function color(r, g, b) return { GetRGB = function() return r, g, b end } end
 	PURE_RED_COLOR, FACTION_ORANGE_COLOR, FACTION_YELLOW_COLOR, FACTION_GREEN_COLOR = color(1, 0, 0), color(1, .5, 0), color(1, 1, 0), color(0, 1, 0)
 	PlaySound = function(s) W.sound = s end
@@ -110,6 +197,7 @@ test("dialog: on, ours answers gossip; the game's frames get nothing", function(
 	eq(shown(ours()), true, "ours shows")
 	eq(W.sound, SOUNDKIT.IG_QUEST_LIST_OPEN, "the game's sound")
 	eq(ui().header:GetText(), "Marshal Dughan", "the NPC's name")
+	eq(table.concat(ui().header.textColor, ","), table.concat(HB.Style.COLORS.gold, ","), "in the gold of a heading")
 	eq(texts(), "Greetings, traveller. / Wolves / Boar meat / (Quest) The story / Train me.", "text, offered, to hand in, options by orderIndex")
 	rowOf("Wolves").scripts.OnClick(rowOf("Wolves"))
 	rowOf("Boar meat").scripts.OnClick(rowOf("Boar meat"))
@@ -160,7 +248,7 @@ test("dialog: a quest picked from the gossip continues in its own page", functio
 	eq(W.sound, nil, "and no closing sound")
 	fire("QUEST_DETAIL")
 	eq(shown(ours()), true, "the quest step opens ours")
-	eq(texts(), "Wolves / Kill ten wolves.", "the quest's text")
+	eq(texts(), "Wolves / Kill ten wolves. / Quest Objectives / Ten wolves.", "the quest's text")
 	eq(calls(), "", "no gossip closed")
 	fire("QUEST_FINISHED")
 	eq(shown(ours()), false, "the quest finished")
@@ -280,4 +368,235 @@ test("dialog: the NPC's friendship bar", function()
 	W.npcTalk.friend = nil
 	fire("QUEST_LOG_UPDATE")
 	eq(shown(ui().friend), false, "no friendship: hidden")
+end)
+
+-- the shown reward tiles: name, and xN for a count over 1
+local function tileNames()
+	local out = {}
+	for _, t in ipairs(ui().tiles) do
+		if t.spec then
+			local n = tostring(t.count:GetText() or "")
+			out[#out + 1] = t.name:GetText() .. (n ~= "" and " x" .. n or "")
+		end
+	end
+	return table.concat(out, " / ")
+end
+local function tileOf(name)
+	for _, t in ipairs(ui().tiles) do if t.spec and t.name:GetText() == name then return t end end
+end
+local function click(b) b.scripts.OnClick(b) end
+local function asking() return HB.Test.UIAsking() end
+
+test("dialog: the quest greeting: quests to hand in, then those offered, each chosen by the game's index", function()
+	start({ quest = { greetActive = { { title = "Boar meat", isComplete = true, questID = 12 } },
+		greetAvailable = { { title = "Wolves", questID = 11 }, { title = "Rats", questID = 13, isTrivial = true } } } })
+	fire("QUEST_GREETING")
+	eq(texts(), "Hail. / Current Quests / Boar meat / Available Quests / Wolves / Rats (low)", "the game's greeting")
+	eq(rowOf("Rats (low)").item.grey, true, "a low-level quest greyed")
+	eq(shown(ui().primary), false, "no first button")
+	eq(ui().goodbye:GetText(), "Goodbye", "Goodbye")
+	click(rowOf("Rats (low)"))
+	eq(W.sound, SOUNDKIT.IG_QUEST_LIST_SELECT, "the game's sound")
+	click(rowOf("Boar meat"))
+	eq(calls(), "greet available 2|greet active 1", "by the greeting's own index")
+end)
+
+test("dialog: a quest's details: text, objectives, group, every reward kind; Accept takes it", function()
+	start({ quest = { group = 3,
+		choices = { { name = "Sword", icon = 1, count = 1, quality = 3, id = 501 },
+			{ currency = { name = "Coin", texture = 2, totalRewardAmount = 5, quality = 1, currencyID = 77 } } },
+		rewards = { { name = "Bread", icon = 3, count = 5, id = 502, usable = false } },
+		currencies = { { name = "Marks", texture = 4, totalRewardAmount = 2, currencyID = 78 } },
+		money = 150, xp = 1000, skill = 5, honor = 20, artifact = 30, title = "the Brave",
+		reps = { { factionID = 9, rewardAmount = 250 } }, warMode = true, spells = { 61, 62 },
+		spellInfo = { [61] = { name = "Fireball", texture = 9, isSpellLearned = true },
+			[62] = { name = "Frostbolt", texture = 9, isSpellLearned = true } }, known = { [62] = true } } })
+	fire("QUEST_DETAIL")
+	eq(texts(), "Wolves / Kill ten wolves. / Quest Objectives / Ten wolves. / Group: 3 / Artifact Power 30 / Choices"
+		.. " / You will learn: / Title: / the Brave / You will also receive: / 150c / Experience: 1000 / Mining skill: 5"
+		.. " / Faction9 rep 250 / War Mode +10% / Honor 20", "the game's order")
+	eq(tileNames(), "Sword / Coin x5 / Fireball / Bread x5 / Marks x2", "items, currencies, a spell not known yet")
+	eq(tileOf("Bread").icon.vertex[2], 0, "an unusable item is red")
+	local function enter(name) local t = tileOf(name) t.scripts.OnEnter(t) return W.tip end
+	eq(enter("Sword"), "item choice 1", "an item's tooltip")
+	eq(W.compared, true, "compared with what is worn")
+	eq(enter("Coin"), "currency choice 2", "a currency choice's tooltip")
+	eq(enter("Fireball"), "spell 61", "a spell's tooltip")
+	eq(enter("Marks"), "currency reward 1", "a currency reward's tooltip")
+	W.linked, W.modified = {}, { CHATLINK = true }
+	click(tileOf("Sword"))
+	eq(W.linked[1], "link choice 1", "a modified click links the item")
+	W.modified = nil
+	click(tileOf("Sword"))
+	eq(ui().state.choice, 0, "nothing is picked on the details")
+	eq(ui().primary:GetText(), "Accept", "Accept")
+	eq(ui().goodbye:GetText(), "Decline", "Decline")
+	click(ui().primary)
+	eq(calls(), "accept", "takes the quest")
+end)
+
+test("dialog: Decline ends the quest talk once", function()
+	start()
+	fire("QUEST_DETAIL")
+	click(ui().goodbye)
+	eq(shown(ours()), false, "closed")
+	eq(calls(), "closeQuest", "one end")
+end)
+
+test("dialog: an auto-accepted quest: acknowledged, no Decline; its popup goes when ours closes", function()
+	start({ quest = { auto = true, id = 55 } })
+	fire("QUEST_DETAIL")
+	eq(shown(ui().goodbye), false, "no Decline")
+	click(ui().primary)
+	eq(calls(), "acknowledge", "the game's acknowledge")
+	W.calls = {}
+	ours():Hide()
+	eq(calls(), "closeQuest|popup 55|autoSound", "closed: the tracker's popup goes, with the game's sound")
+	W.calls = {}
+	fire("QUEST_DETAIL")
+	fire("QUEST_FINISHED")
+	eq(calls(), "popup 55|autoSound", "also when the game ends it")
+	W.calls = {}
+	fire("QUEST_DETAIL")
+	W.quest.auto, W.quest.id = false, 56
+	fire("QUEST_DETAIL")
+	eq(calls(), "popup 55|autoSound", "left for another quest's details: the popup goes")
+	eq(shown(ui().goodbye), true, "an ordinary quest has Decline")
+	W.calls = {}
+	click(ui().primary)
+	eq(calls(), "accept", "and Accept takes it")
+end)
+
+test("dialog: a PvP quest asks first; a stale answer acts on nothing", function()
+	start({ quest = { pvp = true } })
+	fire("QUEST_DETAIL")
+	click(ui().primary)
+	advance(0.1)
+	eq(asking() ~= nil, true, "asks")
+	eq(calls(), "", "not taken yet")
+	HB.Test.Answer(true)
+	eq(calls(), "accept", "yes takes it")
+	W.calls = {}
+	click(ui().primary)
+	advance(0.1)
+	HB.Test.Answer(false)
+	eq(calls(), "decline", "Cancel declines it, as the game's")
+	W.calls = {}
+	click(ui().primary)
+	advance(0.1)
+	local a = asking()
+	fire("QUEST_DETAIL")
+	eq(asking(), nil, "a new page hides the question")
+	a.q.accept(a.data)
+	a.q.decline(a.data)
+	eq(calls(), "", "and its late answer acts on nothing")
+end)
+
+test("dialog: a quest's progress: what to bring; Continue only when it can be completed", function()
+	start({ quest = { required = { { name = "Pelt", icon = 5, count = 10 }, { name = "Secret", icon = 6, hidden = true } },
+		requiredCurrencies = { { name = "Marks", texture = 4, requiredAmount = 3 } }, price = 500, purse = 100 } })
+	fire("QUEST_PROGRESS")
+	eq(texts(), "Wolves / Done yet? / Required items: / Required money: 500c", "the progress text")
+	eq(rowOf("Required money: 500c").item.red, true, "money short: red")
+	eq(tileNames(), "Pelt x10 / Marks x3", "items not hidden, currencies")
+	eq(ui().primary:GetText(), "Continue", "Continue")
+	eq(ui().primary.disabled, true, "not completable: off")
+	eq(ui().goodbye:GetText(), "Cancel", "Cancel")
+	W.quest.completable, W.quest.hideRequired = true, true
+	fire("QUEST_ITEM_UPDATE")
+	eq(ui().primary.disabled, false, "completable: on")
+	eq(tileNames(), "Marks x3", "items the game hides are not shown")
+	click(ui().primary)
+	eq(calls(), "complete", "the game's Continue")
+end)
+
+test("dialog: the rewards: several need one picked; a sole one is taken; none hands in", function()
+	start({ quest = { choices = { { name = "Sword", icon = 1, id = 501 }, { name = "Axe", icon = 1, id = 503 } } } })
+	fire("QUEST_COMPLETE")
+	eq(texts(), "Wolves / Thanks. / Choose", "the reward page")
+	eq(ui().primary:GetText(), "Complete Quest", "Complete Quest")
+	click(ui().primary)
+	eq(calls(), "chooseError", "none picked: the game's error")
+	click(tileOf("Axe"))
+	eq(ui().state.choice, 2, "picked")
+	eq(shown(tileOf("Axe").mark), true, "and marked")
+	eq(shown(tileOf("Sword").mark), false, "only that one")
+	click(ui().primary)
+	eq(calls(), "chooseError|reward 2", "hands in with it")
+	W.calls = {}
+	click(tileOf("Axe"))
+	W.quest.choices[2] = { name = "Mace", icon = 1, id = 504 }
+	fire("QUEST_ITEM_UPDATE")
+	eq(ui().state.choice, 0, "the reward picked was replaced: no pick")
+	eq(shown(tileOf("Mace").mark), false, "the new one is not marked")
+	click(ui().primary)
+	eq(calls(), "chooseError", "Complete asks for a pick again")
+	W.calls = {}
+	click(tileOf("Mace"))
+	W.quest.choices[2] = { name = "Axe", icon = 1, id = 503 }
+	click(ui().primary)
+	eq(calls(), "chooseError", "replaced between the pick and Complete: not handed in")
+	W.calls = {}
+	fire("QUEST_ITEM_UPDATE")
+	click(tileOf("Axe"))
+	W.quest.choices[2] = { currency = { name = "Coin", texture = 2, totalRewardAmount = 5, currencyID = 503 } }
+	fire("QUEST_ITEM_UPDATE")
+	eq(ui().state.choice, 0, "a currency with the item's number in its place: no pick")
+	click(ui().primary)
+	eq(calls(), "chooseError", "and not handed in")
+	W.quest.choices[2] = { name = "Axe", icon = 1, id = 503 }
+	W.calls, W.quest.choices = {}, { { name = "Sword", icon = 1, id = 501 } }
+	fire("QUEST_COMPLETE")
+	eq(texts(), "Wolves / Thanks. / You will receive:", "a sole choice")
+	click(ui().primary)
+	eq(calls(), "reward 1", "is taken")
+	W.calls, W.quest.choices = {}, {}
+	fire("QUEST_COMPLETE")
+	click(ui().primary)
+	eq(calls(), "reward 0", "no choice: hands in")
+end)
+
+test("dialog: a turn-in that costs money asks; only an answer on the same page, reward and price acts", function()
+	start({ quest = { price = 300, choices = { { name = "Sword", icon = 1, id = 501 }, { name = "Axe", icon = 1, id = 503 } } } })
+	fire("QUEST_COMPLETE")
+	click(tileOf("Axe"))
+	local function ask()
+		W.calls = {}
+		click(ui().primary)
+		advance(0.1)
+		return asking()
+	end
+	eq(ask().q.text:find("300c", 1, true) ~= nil, true, "asks with the price")
+	HB.Test.Answer(true)
+	eq(calls(), "reward 2", "yes hands in with the reward picked")
+	ask()
+	HB.Test.Answer(false)
+	eq(calls(), "decline", "Cancel declines, as the game's")
+	ask()
+	click(tileOf("Sword"))
+	eq(asking(), nil, "another reward picked: the question goes")
+	click(tileOf("Axe"))
+	local a = ask()
+	W.quest.price = 400
+	a.q.accept(a.data)
+	a.q.decline(a.data)
+	eq(calls(), "", "the price changed: nothing acts")
+	W.quest.price = 300
+	a = ask()
+	W.quest.choices[2] = { name = "Mace", icon = 1, id = 504 }
+	a.q.accept(a.data)
+	eq(calls(), "", "another reward in its place: nothing acts")
+	W.quest.choices[2] = { name = "Axe", icon = 1, id = 503 }
+	a = ask()
+	W.quest.id = 202
+	fire("QUEST_COMPLETE")
+	eq(asking(), nil, "another quest's page: the question goes")
+	a.q.accept(a.data)
+	eq(calls(), "", "its late answer acts on nothing")
+	click(tileOf("Axe"))
+	a = ask()
+	fire("QUEST_FINISHED")
+	eq(asking(), nil, "the talk ended: the question goes")
+	a.q.accept(a.data)
+	eq(calls(), "", "nothing acts")
 end)

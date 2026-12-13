@@ -82,6 +82,7 @@
   "GameTooltip_Hide",
   "GameTooltip_SetDefaultAnchor",
   "GameTooltip_SetTitle",
+  "GameTooltip_ShowCompareItem",
   "GetAddOnMemoryUsage",
   "GetBuildInfo",
   "GetClassicExpansionLevel",
@@ -131,6 +132,7 @@
   "InspectFrame",
   "IsAltKeyDown",
   "IsBagOpen",
+  "IsCharacterNewlyBoosted",
   "IsControlKeyDown",
   "IsEncounterSuppressingRelease",
   "IsFalling",
@@ -181,6 +183,7 @@
   "PutKeyInKeyRing",
   "QuestFrame",
   "QuestMapFrame_OpenToQuestDetails",
+  "QuestObjectiveTracker",
   "QuickKeybindButtonTemplateMixin",
   "QuickKeybindFrame",
   "RAID_CLASS_COLORS",
@@ -1879,17 +1882,47 @@
    ],
    "hash": "4a1559e86b07"
   },
+  "C_PvP.GetWarModeRewardBonus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "46f75434eafe"
+  },
   "C_PvP.GetZonePVPInfo": {
    "files": [
     "API documentation"
    ],
    "hash": "34eb6eb0a2ff"
   },
+  "C_PvP.IsWarModeDesired": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2e9954bb6f88"
+  },
   "C_QuestInfoSystem.GetQuestClassification": {
    "files": [
     "API documentation"
    ],
    "hash": "bd8844ced040"
+  },
+  "C_QuestInfoSystem.GetQuestRewardCurrencies": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a4859f5dc422"
+  },
+  "C_QuestInfoSystem.GetQuestRewardSpellInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "41ee6c8bafc4"
+  },
+  "C_QuestInfoSystem.GetQuestRewardSpells": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "04fb5d9dce99"
   },
   "C_QuestLog.AbandonQuest": {
    "files": [
@@ -1987,6 +2020,12 @@
    ],
    "hash": "bf52b70df232"
   },
+  "C_QuestLog.QuestCanHaveWarModeBonus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cba7b9cd17cc"
+  },
   "C_QuestLog.SetAbandonQuest": {
    "files": [
     "API documentation"
@@ -1998,6 +2037,30 @@
     "API documentation"
    ],
    "hash": "37349f5fee46"
+  },
+  "C_QuestOffer.GetHideRequiredItems": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cb77a383e4cf"
+  },
+  "C_QuestOffer.GetQuestOfferMajorFactionReputationRewards": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e7d178c43d60"
+  },
+  "C_QuestOffer.GetQuestRequiredCurrencyInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f048602f0fb5"
+  },
+  "C_QuestOffer.GetQuestRewardCurrencyInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4d3c83b9a9c1"
   },
   "C_Reputation.CollapseFactionHeader": {
    "files": [
@@ -2322,6 +2385,12 @@
     "API documentation"
    ],
    "hash": "0307364251d0"
+  },
+  "C_SpellBook.IsSpellInSpellBook": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7cdde5493fe0"
   },
   "C_SpellBook.PickupSpellBookItem": {
    "files": [
@@ -3603,6 +3672,12 @@
    ],
    "hash": "bbbcd7d74b02"
   },
+  "Enum.QuestCompleteSpellType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0db79c76f69e"
+  },
   "Enum.QuestFrequency": {
    "files": [
     "API documentation"
@@ -3944,6 +4019,12 @@
     "Interface/AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua"
    ],
    "hash": "e7d1e89e0c72"
+  },
+  "GameTooltip_ShowCompareItem": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua"
+   ],
+   "hash": "94ca10451f3b"
   },
   "GenericItemSocketingFrameTemplate": {
    "files": [
@@ -4568,6 +4649,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
    ],
    "hash": "a6bf2033d6c7"
+  },
+  "IsCharacterNewlyBoosted": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "906ecda39440"
   },
   "IsControlKeyDown": {
    "files": [
@@ -5863,6 +5950,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
    ],
    "hash": "ab7595b92126"
+  },
+  "QuestObjectiveTracker": {
+   "files": [
+    "Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_QuestObjectiveTracker.xml"
+   ],
+   "hash": "61a081f39425"
   },
   "QuestProgressScrollFrame": {
    "files": [
