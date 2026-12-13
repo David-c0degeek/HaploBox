@@ -47,14 +47,15 @@ local function talentGame()
 	C_ClassTalents = { GetActiveConfigID = function() return W.config end }
 	C_SpecializationInfo = C_SpecializationInfo or {}
 	C_SpecializationInfo.GetActiveSpecGroup = function() return W.specGroup end
-	C_SpecializationInfo.GetCombatConfigIDForSpecGroup = function(g) return 100 + g end
+	C_SpecializationInfo.GetCombatConfigIDForSpecGroup = function(g) if not (g == 2 and W.noSecond) then return 100 + g end end
+	GetNumSpecGroups = function() return W.groups or 1 end
 	PlayerUtil = { CanUseClassTalents = function() return W.canUse end }
 	C_Traits = {
-		GetConfigInfo = function(id) if id == W.config then return { ID = id, treeIDs = { 5 } } end end,
+		GetConfigInfo = function(id) if id == W.config or id == 101 or id == 102 then return { ID = id, treeIDs = { 5 } } end end,
 		GetTreeNodes = function() return W.tree.order end,
 		GetNodeInfo = function(_, id) return W.tree.nodes[id] end,
 		GetEntryInfo = function(_, e) local x = entry(e) return x and { definitionID = x.definitionID, isAvailable = true } end,
-		GetDefinitionInfo = function(d) local x = def(d) return x and { spellID = x.spell } end,
+		GetDefinitionInfo = function(d) local x = def(d) return x and { spellID = x.spell, overriddenSpellID = x.replaces } end,
 		GetNodeCost = function() return { { ID = 7, amount = 1 } } end,
 		GetTreeCurrencyInfo = function()
 			return { { traitCurrencyID = 7, quantity = W.points or 3, spent = 20 }, { traitCurrencyID = 8, quantity = 0, spent = 0 } }
@@ -115,6 +116,15 @@ local function talentGame()
 	C_Spell.GetSpellLink = function(id) return "[spell " .. id .. "]" end
 	C_Spell.IsSpellPassive = function(id) for _, e in pairs(W.tree.entries) do if e.spell == id then return e.passive end end end
 	C_Spell.PickupSpell = function(id) W.picked = id end
+	C_Spell.GetSpellDescription = function(id) for _, e in pairs(W.tree.entries) do if e.spell == id then return e.desc end end end
+	C_ActionBar = C_ActionBar or {}
+	C_ActionBar.FindSpellActionButtons = function(id) return W.slots and W.slots[id] end
+	strcmputf8i = function(a, b) a, b = a:lower(), b:lower() return a == b and 0 or (a < b and -1 or 1) end
+	DUAL_SPEC_PRIMARY, DUAL_SPEC_SECONDARY, TALENT_SPEC_LOCKED, TALENT_SPEC_ACTIVE = "Primary", "Secondary", "Locked", "Active"
+	TALENT_FRAME_SEARCH_NOT_ON_ACTIONBAR, TALENT_FRAME_SEARCH_PREVIEW_OVERFLOW_FORMAT = "Not on Action Bar", "+%d more"
+	CLASS_TALENT_SEARCH_OPTION_HIDE_PASSIVES, CLASS_TALENT_SEARCH_OPTION_SHOW_RANKS = "Hide passives", "Show ranks"
+	TALENT_FRAME_SEARCH_TOOLTIP_MATCH, TALENT_FRAME_SEARCH_TOOLTIP_EXACT_MATCH = "Match", "Exact match"
+	TALENT_FRAME_SEARCH_TOOLTIP_RELATED_MATCH, TALENT_FRAME_SEARCH_TOOLTIP_NOT_ON_ACTIONBAR = "Related", "Not on a bar"
 	ChatFrameUtil = { InsertLink = function(l) W.linked = l return true end }
 	W.tip = {}
 	GameTooltip.SetText = function(_, t) W.tip = { t } end
@@ -482,4 +492,157 @@ test("talents: the tooltip's instructions and errors", function()
 	W.tree.nodes[6].meetsEdgeRequirements = false
 	fire("TRAIT_CONFIG_UPDATED", 77)
 	eq(tipOf(6), "Talent 60|Rank 1/1|GetTraitEntry 60 1| |Right-click to unlearn| |Links broken", "a red talent")
+end)
+
+local function typeIn(text, user)
+	local box = ui().search
+	box:SetText(text)
+	for _, fn in ipairs(box.hooks.OnTextChanged) do fn(box, user ~= false) end
+end
+local function capturedMenus()
+	W.menu, W.closes = nil, 0
+	HB.UI.ShowMenu = function(_, items) W.menu = items end
+	HB.UI.CloseMenus = function() W.closes = W.closes + 1 end
+end
+
+test("talents: a tab per spec group; the other group's tree is read-only", function()
+	staging()
+	local t = ui().tabs
+	eq(t[1].highlight and shown(ui().active), true, "the live group, marked active")
+	eq(t[2]:IsEnabled(), false, "one group: the second tab is locked")
+	W.groups = 2
+	fire("PLAYER_TALENT_UPDATE")
+	eq(t[2]:IsEnabled(), true, "two groups: open")
+	t[2].scripts.OnClick(t[2])
+	eq(t[2].highlight and not t[1].highlight, true, "the second group shown")
+	eq(shown(ui().active), false, "not the active one")
+	eq(shown(ui().apply) or shown(ui().undo) or shown(ui().reset), false, "no Apply, Undo or Reset")
+	clickNode(1)
+	clickNode(2, "RightButton")
+	eq(calls(), "", "no change to the other group")
+	local b = nodeOf(1)
+	b.scripts.OnEnter(b)
+	eq(table.concat(W.tip, "|"):find("Click to learn", 1, true), nil, "no instructions")
+	W.noSecond = true
+	t[1].scripts.OnClick(t[1])
+	t[2].scripts.OnClick(t[2])
+	eq(ui().canvas.alpha, 0.5, "a group with no build yet: dimmed")
+	eq(shown(nodeOf(1)), false, "and empty")
+	t[1].scripts.OnClick(t[1])
+	clickNode(1)
+	eq(calls(), "buy 1", "the live group changes again")
+	press("N")
+	W.specGroup = 2
+	press("N")
+	eq(t[2].highlight, true, "a new opening shows the live group")
+end)
+
+test("talents: a menu or flyout drawn for one build never changes another", function()
+	staging()
+	W.groups = 2
+	capturedMenus()
+	ui().reset.scripts.OnClick(ui().reset)
+	local pick = W.menu[4].pick
+	local t = ui().tabs
+	t[2].scripts.OnClick(t[2])
+	eq(W.closes > 0, true, "the tab change closes the menu")
+	pick()
+	eq(calls(), "", "its pick changes nothing")
+	t[1].scripts.OnClick(t[1])
+	local b = nodeOf(4)
+	b.scripts.OnEnter(b)
+	local c = ui().choices[1]
+	W.specGroup = 2
+	fire("ACTIVE_TALENT_GROUP_CHANGED")
+	eq(shown(ui().flyout), false, "the group switch closes the flyout")
+	c.scripts.OnClick(c, "LeftButton")
+	eq(calls(), "", "its entry changes nothing")
+end)
+
+test("talents: the search marks talents by the game's text rules", function()
+	staging()
+	W.tree.entries[10].desc = "Empowers Talent 30."
+	W.tree.entries[20].desc = "A fire burst."
+	W.tree.entries[60].replaces = 5041
+	typeIn("talent 10")
+	eq(nodeOf(1).mark.atlas, "talents-search-exactmatch", "the exact name")
+	eq(nodeOf(3).mark.atlas, "talents-search-relatedmatch", "named in the exact one's description")
+	eq(shown(nodeOf(2).mark), false, "no match")
+	eq(nodeOf(2).alpha, 0.4, "dimmed")
+	eq(nodeOf(1).alpha, 1, "a match is not")
+	local b = nodeOf(1)
+	b.scripts.OnEnter(b)
+	eq(table.concat(W.tip, "|"):find("Exact match", 1, true) ~= nil, true, "the mark's tooltip line")
+	typeIn("FIRE")
+	eq(nodeOf(2).mark.atlas, "talents-search-match", "in the description")
+	typeIn("Talent 41")
+	eq(nodeOf(4).mark.atlas, "talents-search-exactmatch", "a choice's entry")
+	eq(nodeOf(6).mark.atlas, "talents-search-match", "the spell it replaces")
+	typeIn("")
+	eq(shown(nodeOf(1).mark) or nodeOf(2).alpha ~= 1, false, "an empty box: no search")
+end)
+
+test("talents: the search's list, with its options", function()
+	staging()
+	capturedMenus()
+	ui().search.HasFocus = function() return true end
+	typeIn("talent")
+	local function texts()
+		local out = {}
+		for _, i in ipairs(W.menu) do out[#out + 1] = i.divider and "-" or i.text end
+		return table.concat(out, "|")
+	end
+	eq(texts(), "Talent 10|Talent 20|Talent 30|+3 more|-|Not on Action Bar", "three by name, how many more, the suggestion")
+	local opts = HB.Test.Talents().options
+	opts.scripts.OnClick(opts)
+	eq(W.menu[1].text .. "|" .. W.menu[2].text, "Hide passives|Show ranks", "the game's two options")
+	W.menu[1].toggle()
+	W.menu[2].toggle()
+	typeIn("talent")
+	eq(texts(), "Talent 10 (2/3)|Talent 30 (0/1)|Talent 41 (0/1)|+2 more|-|Not on Action Bar", "passives hidden, ranks shown")
+	W.menu[1].pick()
+	eq(ui().search:GetText(), "Talent 10", "a pick searches the plain name")
+	typeIn("")
+	eq(texts(), "Not on Action Bar", "an empty box: the suggestion alone")
+end)
+
+test("talents: the search for learned talents missing from the action bars", function()
+	staging()
+	capturedMenus()
+	W.tree.nodes[1].entryIDsWithCommittedRanks = { 10 }
+	W.tree.nodes[2].entryIDsWithCommittedRanks = { 20 }   -- a passive
+	W.tree.nodes[6].entryIDsWithCommittedRanks = { 60 }
+	W.slots = { [5060] = { 13 } }
+	ui().search.HasFocus = function() return true end
+	typeIn("")
+	W.menu[#W.menu].pick()
+	for _, fn in ipairs(ui().search.hooks.OnTextChanged) do fn(ui().search, false) end
+	eq(nodeOf(1).mark.atlas, "talents-search-notonactionbar", "learned, in no slot")
+	eq(shown(nodeOf(6).mark) or shown(nodeOf(2).mark) or shown(nodeOf(3).mark), false, "on a bar, passive, or not learned: no mark")
+	W.slots[5010] = { 1 }
+	fire("ACTIONBAR_SLOT_CHANGED")
+	eq(shown(nodeOf(1).mark), false, "placed on a bar: the mark goes")
+	typeIn("not on action bar")
+	eq(nodeOf(2).alpha, 0.4, "typing the game's text works too")
+	ui().search.scripts.OnEscapePressed(ui().search)
+	for _, fn in ipairs(ui().search.hooks.OnTextChanged) do fn(ui().search, false) end
+	eq(nodeOf(2).alpha, 1, "Escape clears it")
+end)
+
+test("talents: the choice flyout opens only on the live build and closes when its talent goes", function()
+	staging()
+	W.groups = 2
+	local t = ui().tabs
+	t[2].scripts.OnClick(t[2])
+	local b = nodeOf(4)
+	b.scripts.OnEnter(b)
+	eq(shown(ui().flyout), false, "another group's choice: its tooltip only")
+	t[1].scripts.OnClick(t[1])
+	b = nodeOf(4)
+	b.scripts.OnEnter(b)
+	eq(shown(ui().flyout), true, "the live group's choice")
+	W.tree.nodes[4].isVisible = false
+	fire("TRAIT_NODE_CHANGED", 4)
+	eq(shown(ui().flyout), false, "its talent hidden: the flyout closes, not moved to the next")
+	eq(ui().flyout.data, nil, "and forgets it")
 end)

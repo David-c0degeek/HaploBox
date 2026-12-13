@@ -3,7 +3,8 @@
 -- out (Camelot's ClassTalentsFrame on Blizzard_SharedTalentUI): every node at the game's place,
 -- its rank and state, the edges between nodes, the gates, each tree's name and points spent,
 -- and the points left. Clicks stage ranks as the game's buttons do; Apply learns them, Undo
--- drops them, the reset menu refunds a tree. Opens from the talents key only; the talents
+-- drops them, the reset menu refunds a tree. A tab per spec group shows the other group's
+-- tree read-only; the search marks matching talents, or those missing from the action bars. Opens from the talents key only; the talents
 -- micro button and inspect keep the game's window ("keys", as the character window's).
 local HB = HaploBox
 
@@ -17,9 +18,14 @@ local PAN_X, PAN_Y = -11, -7
 local HEADER_X, HEADER_DX, HEADER_Y = 140, 400, -100
 local COMMIT_TIME = 6                 -- Camelot's maximumCommitTime: a commit with no answer ends
 
-local win, canvas, unspent, flyout, applyButton, undoButton, resetButton
-local nodes, lines, gates, headers, choices = {}, {}, {}, {}, {}
+local PREVIEW_MAX = 3                  -- the game's search preview's maximumEntries
+local MATCH = { description = 1, name = 2, related = 3, exact = 4 }   -- SpellSearchUtil.MatchType's order
+
+local win, canvas, unspent, flyout, applyButton, undoButton, resetButton, searchBox, optionsButton, activeLabel
+local nodes, lines, gates, headers, choices, tabs = {}, {}, {}, {}, {}, {}
 local view         -- the tree as last painted (collect)
+local tab          -- the spec group shown
+local search = { text = "", bars = false, hidePassives = false, showRanks = false }
 local committing   -- { config, timer }: a commit of ours runs
 local paint
 
@@ -33,12 +39,22 @@ local function colourOf(state)
 end
 local DIM = { gated = true, locked = true, disabled = true }
 
--- the config the game's talents page shows for the active spec group (ClassTalentsFrame:
--- RefreshConfigID with Camelot's GetFallbackConfigID)
 -- blizzard: own-talents
-local function configID()
-	return C_ClassTalents.GetActiveConfigID()
-		or C_SpecializationInfo.GetCombatConfigIDForSpecGroup(C_SpecializationInfo.GetActiveSpecGroup())
+local function liveGroup() return C_SpecializationInfo.GetActiveSpecGroup() end
+
+-- the config the game's talents page shows for a spec group (ClassTalentsFrame:RefreshConfigID
+-- with Camelot's GetFallbackConfigID; another tab's is that group's combat config)
+-- blizzard: own-talents
+local function configID(group)
+	group = group or liveGroup()
+	local config = group == liveGroup() and C_ClassTalents.GetActiveConfigID() or nil
+	return config or C_SpecializationInfo.GetCombatConfigIDForSpecGroup(group)
+end
+
+-- a change may go to this config: the tab shown is the live group, and the change was drawn
+-- for the config the live group edits now (an older menu or flyout never changes another)
+local function editable(config)
+	return config ~= nil and tab == liveGroup() and config == configID()
 end
 
 -- blizzard: own-talents
@@ -51,6 +67,7 @@ local function entryLook(config, entryID)
 		spell = spell,
 		name = d.overrideName or (spell and C_Spell.GetSpellName(spell)) or "",
 		icon = d.overrideIcon or (spell and C_Spell.GetSpellTexture(spell)),
+		def = d,
 	}
 end
 
@@ -147,6 +164,10 @@ local function tipFooter(d)
 			or TALENT_BUTTON_TOOLTIP_REFUND_INVALID_LINKS_ERROR, RED_FONT_COLOR:GetRGB())
 		return
 	end
+	if d.markTip then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine(d.markTip)
+	end
 	local conds = conditionLines(n)
 	if #conds > 0 then GameTooltip:AddLine(" ") end
 	for _, c in ipairs(conds) do
@@ -195,11 +216,11 @@ end
 -- one change to the staged build, as TalentFrameBaseMixin:AttemptConfigOperation: refused
 -- while a commit runs, the game's error when the client refuses it
 -- blizzard: own-talents
-local function operate(op, ...)
+-- config: the one the click's button, flyout or menu was drawn for; a stale one changes nothing
+-- blizzard: own-talents
+local function operate(op, config, ...)
 	if committing then UIErrorsFrame:AddExternalErrorMessage(TALENT_FRAME_CONFIG_OPERATION_TOO_FAST) return end
-	local config = configID()
-	if not config then return end
-	if not op(config, ...) then UIErrorsFrame:AddExternalErrorMessage(GENERIC_TRAIT_FRAME_INTERNAL_ERROR) end
+	if editable(config) and not op(config, ...) then UIErrorsFrame:AddExternalErrorMessage(GENERIC_TRAIT_FRAME_INTERNAL_ERROR) end
 	paint()
 end
 
@@ -213,12 +234,12 @@ local function click(self, button)
 	local n = d.node
 	if button == "LeftButton" then
 		if IsModifiedClick("CHATLINK") then link(d.look) return end
-		if not d.choice and d.canBuy then operate(C_Traits.PurchaseRank, n.ID) end
+		if not d.choice and d.canBuy then operate(C_Traits.PurchaseRank, d.config, n.ID) end
 	elseif button == "RightButton" then
 		if d.choice then
-			if n.canRefundRank then operate(C_Traits.SetSelection, n.ID, nil) end
+			if n.canRefundRank and not d.locked then operate(C_Traits.SetSelection, d.config, n.ID, nil) end
 		elseif d.canRefund then
-			operate(C_Traits.RefundRank, n.ID, IsShiftKeyDown())
+			operate(C_Traits.RefundRank, d.config, n.ID, IsShiftKeyDown())
 		end
 	end
 end
@@ -233,18 +254,17 @@ end
 -- the choice's entries above its node, as the game's selection flyout
 -- blizzard: own-talents
 local function choiceClick(self, button)
-	local c, b = self.entry, flyout.node
-	local d = c and b and b.data
-	if not d then return end
+	local c, d = self.entry, flyout.data
+	if not (c and d) then return end
 	if button == "LeftButton" then
 		if IsModifiedClick("CHATLINK") then link(c.look) return end
 		if c.selected then
-			if d.canBuy then operate(C_Traits.PurchaseRank, d.node.ID) end
+			if d.canBuy then operate(C_Traits.PurchaseRank, d.config, d.node.ID) end
 		elseif c.available then
-			operate(C_Traits.SetSelection, d.node.ID, c.entryID, IsShiftKeyDown())
+			operate(C_Traits.SetSelection, d.config, d.node.ID, c.entryID, IsShiftKeyDown())
 		end
-	elseif button == "RightButton" and d.node.canRefundRank then
-		operate(C_Traits.SetSelection, d.node.ID, nil)
+	elseif button == "RightButton" and d.node.canRefundRank and not view.locked then
+		operate(C_Traits.SetSelection, d.config, d.node.ID, nil)
 	end
 end
 
@@ -280,14 +300,14 @@ end
 -- blizzard: own-talents
 local function showFlyout(b)
 	local d = b.data
-	if not (d and d.choice) or committing then flyout:Hide() return end
+	if not (d and d.choice) or d.locked or committing then flyout:Hide() return end
 	local n = d.node
-	flyout.node = b
+	flyout.node, flyout.data = b, d
 	for i, e in ipairs(n.entryIDs) do
 		local c = choices[i] or newChoice(i)
-		local info = C_Traits.GetEntryInfo(view.config, e)
+		local info = C_Traits.GetEntryInfo(d.config, e)
 		local selected = n.activeEntry ~= nil and n.activeEntry.entryID == e
-		c.entry = { entryID = e, look = entryLook(view.config, e) or { name = "" }, selected = selected,
+		c.entry = { entryID = e, look = entryLook(d.config, e) or { name = "" }, selected = selected,
 			available = d.canSelect and info ~= nil and info.isAvailable, rank = selected and n.activeEntry.rank or 0 }
 		local colour = selected and colourOf(d.state) or (c.entry.available and GREEN_FONT_COLOR or DISABLED_FONT_COLOR)
 		c.edge:SetColorTexture(colour:GetRGB())
@@ -347,6 +367,11 @@ local function paintNode(b, d)
 	b.right:SetShown(d.choices ~= nil)
 	if d.choices then b.right:SetTexture((d.choices[2] or d.choices[1]).look.icon) end
 	for _, t in ipairs({ b.icon, b.right }) do t:SetDesaturated(DIM[d.state] == true) end
+	if not b.mark then
+		b.mark = b:CreateTexture(nil, "OVERLAY")
+		b.mark:SetSize(18, 18)
+		b.mark:SetPoint("CENTER", b, "TOPRIGHT", -4, -4)
+	end
 	b.rank:SetText(d.choices and "" or (n.currentRank .. "/" .. n.maxRanks))
 	b.rank:SetTextColor(colour:GetRGB())
 	b:Show()
@@ -458,12 +483,13 @@ end
 -- tree's currencies and the points left
 -- blizzard: own-talents
 local function collect()
-	local config = configID()
+	local config = configID(tab)
 	local info = config and C_Traits.GetConfigInfo(config)
 	local tree = info and info.treeIDs and info.treeIDs[1]
 	if not tree then return nil end
+	-- another group's tree is shown read-only (ClassTalentsFrameMixin:IsLocked)
 	local v = { config = config, tree = tree, list = {}, shown = {}, incoming = {}, points = {}, currencies = {}, left = 0,
-		groupNames = {} }
+		groupNames = {}, locked = tab ~= liveGroup() }
 	for _, c in ipairs(C_Traits.GetTreeCurrencyInfo(config, tree, false) or {}) do
 		v.points[c.traitCurrencyID] = c.quantity
 		v.currencies[#v.currencies + 1] = c.traitCurrencyID
@@ -475,7 +501,8 @@ local function collect()
 		if n and n.isVisible and n.type ~= Enum.TraitNodeType.SubTreeSelection and not (n.subTreeID and not n.subTreeActive) then
 			local choice = n.type == Enum.TraitNodeType.Selection
 			local selected = n.activeEntry and C_Traits.GetEntryInfo(config, n.activeEntry.entryID)
-			local d = { node = n, choice = choice, rank = n.activeEntry and n.activeEntry.rank or 0 }
+			local d = { node = n, choice = choice, rank = n.activeEntry and n.activeEntry.rank or 0, config = config,
+				locked = v.locked }
 			d.entryID = n.activeEntry and n.activeEntry.entryID or (n.nextEntry and n.nextEntry.entryID) or n.entryIDs[1]
 			if choice and not n.activeEntry then
 				d.choices = {}
@@ -489,10 +516,10 @@ local function collect()
 			if d.look or d.choices then
 				local afford = affords(config, n, v.points)
 				d.state = stateOf(n, choice, afford, (not choice or n.activeEntry) and (selected or {}) or nil)
-				d.canBuy = n.canPurchaseRank and n.meetsEdgeRequirements and afford
-				d.canRefund = n.canRefundRank and n.ranksPurchased > 0
+				d.canBuy = not v.locked and n.canPurchaseRank and n.meetsEdgeRequirements and afford
+				d.canRefund = not v.locked and n.canRefundRank and n.ranksPurchased > 0
 				if choice then
-					d.canSelect = d.state ~= "refundInvalid"
+					d.canSelect = not v.locked and d.state ~= "refundInvalid"
 						and (n.activeEntry ~= nil or (n.meetsEdgeRequirements and afford and n.isAvailable))
 				end
 				if d.state == "refundInvalid" then v.refundInvalid = true end
@@ -514,11 +541,87 @@ local function collect()
 	return v
 end
 
+-- the search's text rules (SpellSearchTextFilterMixin:GetMatchTypeForText): the exact name, a
+-- name or the replaced spell's name holding the text, the description holding it, or the name
+-- inside the exactly named talent's description
+-- blizzard: own-talents
+local function same(a, b) return a ~= nil and b ~= nil and strcmputf8i(a, b) == 0 end
+local function holds(s, part) return s ~= nil and s:lower():find(part:lower(), 1, true) ~= nil end
+
+-- blizzard: own-talents
+local function description(look)
+	local d = look.def
+	return d.overrideDescription or (look.spell and C_Spell.GetSpellDescription(look.spell))
+end
+
+-- blizzard: own-talents
+local function textMatch(look, text, exactDescription)
+	local replaces = look.def.overriddenSpellID and C_Spell.GetSpellName(look.def.overriddenSpellID)
+	if same(look.name, text) then return MATCH.exact end
+	if holds(look.name, text) or holds(replaces, text) then return MATCH.name end
+	if holds(description(look), text) then return MATCH.description end
+	if holds(exactDescription, look.name) then return MATCH.related end
+end
+
+-- each shown entry of the tree, with its node
+local function eachEntry(v, fn)
+	for _, d in ipairs(v.list) do
+		for _, e in ipairs(d.node.entryIDs) do
+			local look = entryLook(v.config, e)
+			if look then fn(d, e, look) end
+		end
+	end
+end
+
+-- an entry the player has learned whose spell is in no action slot
+-- (SpellSearchUtil.GetActionBarStatusForTraitNodeEntry; only "on no bar", see the README)
+-- blizzard: own-talents
+local function missingFromBars(n, entryID, look)
+	local learned = false
+	for _, e in ipairs(n.entryIDsWithCommittedRanks or {}) do learned = learned or e == entryID end
+	if not (look.spell and learned) then return false end
+	if C_Spell.IsSpellPassive(look.spell) then return false end
+	local slots = C_ActionBar.FindSpellActionButtons(look.spell)
+	return not slots or #slots == 0
+end
+
+-- every node's mark for the search: its best entry for text, its active entry for the bars
+local function searchMarks(v)
+	local marks = {}
+	if search.bars then
+		for _, d in ipairs(v.list) do
+			local a = d.node.activeEntry
+			local look = a and entryLook(v.config, a.entryID)
+			if look and missingFromBars(d.node, a.entryID, look) then marks[d] = "bars" end
+		end
+	elseif search.text ~= "" then
+		local exactDescription
+		eachEntry(v, function(_, _, look)
+			if not exactDescription and same(look.name, search.text) then exactDescription = description(look) or "" end
+		end)
+		eachEntry(v, function(d, _, look)
+			local m = textMatch(look, search.text, exactDescription)
+			if m and (not marks[d] or m > marks[d]) then marks[d] = m end
+		end)
+	end
+	return marks
+end
+
+-- the game's search icons and their tooltips (TalentButtonUtil's SearchMatchStyles)
+-- blizzard: own-talents
+local MARK_LOOK = {
+	[MATCH.related] = { "talents-search-relatedmatch", "TALENT_FRAME_SEARCH_TOOLTIP_RELATED_MATCH" },
+	[MATCH.name] = { "talents-search-match", "TALENT_FRAME_SEARCH_TOOLTIP_MATCH" },
+	[MATCH.description] = { "talents-search-match", "TALENT_FRAME_SEARCH_TOOLTIP_MATCH" },
+	[MATCH.exact] = { "talents-search-exactmatch", "TALENT_FRAME_SEARCH_TOOLTIP_EXACT_MATCH" },
+	bars = { "talents-search-notonactionbar", "TALENT_FRAME_SEARCH_TOOLTIP_NOT_ON_ACTIONBAR" },
+}
+
 -- Apply's state (ClassTalentsFrameMixin:GetConfigApplicationState and CanChangeTalents): it
 -- applies staged changes while no node is refund-invalid and the game lets talents change
 -- blizzard: own-talents
 local function applyState(v)
-	local staged = v ~= nil and not committing and C_Traits.ConfigHasStagedChanges(v.config)
+	local staged = v ~= nil and not v.locked and not committing and C_Traits.ConfigHasStagedChanges(v.config)
 	if not staged then return false, false end
 	if v.refundInvalid then return false, true, TALENT_FRAME_REFUND_INVALID_ERROR end
 	local canChange, canAdd, why = C_ClassTalents.CanChangeTalents()
@@ -531,16 +634,30 @@ local function paintBar(v)
 	applyButton.why = why
 	applyButton.highlight = canApply
 	applyButton:Paint()
-	undoButton:SetShown(staged)
-	resetButton:SetShown(not staged)
-	resetButton:SetEnabled(v ~= nil and v.bought == true and not committing)
+	local mine = v ~= nil and not v.locked
+	applyButton:SetShown(mine)
+	applyButton.config, undoButton.config = v and v.config, v and v.config
+	undoButton:SetShown(mine and staged)
+	resetButton:SetShown(mine and not staged)
+	resetButton:SetEnabled(mine and v.bought == true and not committing)
+	activeLabel:SetShown(tab == liveGroup())
+	for g, t in ipairs(tabs) do
+		t:SetEnabled(g == 1 or GetNumSpecGroups() > 1)
+		t.highlight = g == tab
+		t:Paint()
+	end
 end
 
 paint = function()
 	if not win then return end
+	tab = tab or liveGroup()
 	local v = collect()
+	if (v and v.config) ~= (view and view.config) then   -- another tree: its open flyout and menu go
+		flyout:Hide()
+		HB.UI.CloseMenus()
+	end
 	view = v
-	canvas:SetAlpha(committing and 0.5 or 1)
+	canvas:SetAlpha((committing or not v) and 0.5 or 1)
 	paintBar(v)
 	if not v then
 		hideFrom(nodes, 1) hideFrom(lines, 1) hideFrom(gates, 1) hideFrom(headers, 1)
@@ -564,11 +681,26 @@ paint = function()
 		end
 	end
 	hideFrom(lines, k + 1)
-	for i, d in ipairs(v.list) do paintNode(nodes[i] or newNode(i), d) end
+	local marks = searchMarks(v)
+	local searching = search.bars or search.text ~= ""
+	for i, d in ipairs(v.list) do
+		local b = nodes[i] or newNode(i)
+		paintNode(b, d)
+		local look = MARK_LOOK[marks[d]]
+		b.mark:SetShown(look ~= nil)
+		if look then b.mark:SetAtlas(look[1]) end
+		d.markTip = look and _G[look[2]]   -- blizzard: own-talents
+		b:SetAlpha((searching and not look) and 0.4 or 1)
+	end
 	hideFrom(nodes, #v.list + 1)
 	paintHeaders(v.config, v.tree)
 	paintGates(v.config, v.tree, v.shown)
-	if flyout:IsShown() and flyout.node then showFlyout(flyout.node) end
+	-- an open flyout follows its own node only: gone or its button reused, it closes
+	local b, was = flyout.node, flyout.data
+	if flyout:IsShown() and b then
+		local now = b:IsShown() and b.data
+		if now and was and now.config == was.config and now.node.ID == was.node.ID then showFlyout(b) else flyout:Hide() end
+	end
 end
 
 -- a commit of ours ends: its answer came, it failed, or its time ran out; an older commit's
@@ -586,7 +718,7 @@ end
 -- blizzard: own-talents
 local function apply()
 	local v = collect()
-	if not applyState(v) then paint() return end
+	if not (v and editable(v.config) and v.config == applyButton.config and applyState(v)) then paint() return end
 	local rec = { config = v.config }
 	committing = rec
 	rec.timer = C_Timer.NewTimer(COMMIT_TIME, function() endCommit(rec) end)
@@ -600,22 +732,85 @@ end
 -- the reset menu: one tree's points (class or spec currency) or both, never C_Traits.ResetTree
 -- (ClassTalentsFrameMixin:ResetClassTalents, ResetSpecTalents, ResetTree)
 -- blizzard: own-talents
-local function resetBy(...)
-	local v = view
-	if not v then return end
+-- v: the tree the menu was opened for
+local function resetBy(v, ...)
 	for _, i in ipairs({ ... }) do
-		if v.currencies[i] then operate(C_Traits.ResetTreeByCurrency, v.tree, v.currencies[i]) end
+		if v.currencies[i] then operate(C_Traits.ResetTreeByCurrency, v.config, v.tree, v.currencies[i]) end
 	end
 end
 
 -- blizzard: own-talents
 local function resetMenu(owner)
+	local v = view
+	if not v then return end
 	HB.UI.ShowMenu(owner, {
 		{ title = TALENT_FRAME_RESET_BUTTON_DROPDOWN_TITLE },
-		{ text = TALENT_FRAME_RESET_BUTTON_DROPDOWN_LEFT, pick = function() resetBy(1) end },
-		{ text = TALENT_FRAME_RESET_BUTTON_DROPDOWN_RIGHT, pick = function() resetBy(2) end },
-		{ text = TALENT_FRAME_RESET_BUTTON_DROPDOWN_ALL, pick = function() resetBy(1, 2) end },
+		{ text = TALENT_FRAME_RESET_BUTTON_DROPDOWN_LEFT, pick = function() resetBy(v, 1) end },
+		{ text = TALENT_FRAME_RESET_BUTTON_DROPDOWN_RIGHT, pick = function() resetBy(v, 2) end },
+		{ text = TALENT_FRAME_RESET_BUTTON_DROPDOWN_ALL, pick = function() resetBy(v, 1, 2) end },
 	}, { point = "BOTTOMRIGHT", relativePoint = "TOPRIGHT", y = 2 })
+end
+
+local function setTab(g)
+	tab = g
+	flyout:Hide()
+	HB.UI.CloseMenus()
+	paint()
+end
+
+-- the search box's list (ClassTalentSearchMixin:SetPreviewResultSearch and Camelot's
+-- TransformPreviewResults): up to three talents by name, best match first, then how many
+-- more; and the game's suggestion to find talents missing from the action bars
+-- blizzard: own-talents
+local function preview()
+	HB.UI.CloseMenus()
+	if not (view and searchBox:HasFocus()) then return end
+	local text, found, seen = searchBox:GetText() or "", {}, {}
+	if text ~= "" then
+		eachEntry(view, function(d, _, look)
+			local m = same(look.name, text) and MATCH.exact or (holds(look.name, text) and MATCH.name)
+			if m and not seen[look.name] and not (search.hidePassives and look.spell and C_Spell.IsSpellPassive(look.spell)) then
+				seen[look.name] = true
+				found[#found + 1] = { m = m, name = look.name, node = d.node }
+			end
+		end)
+		table.sort(found, function(a, b) if a.m ~= b.m then return a.m > b.m end return a.name < b.name end)
+	end
+	local items = {}
+	for i = 1, math.min(#found, PREVIEW_MAX) do
+		local f = found[i]
+		local label = search.showRanks and (f.name .. " (" .. f.node.ranksPurchased .. "/" .. f.node.maxRanks .. ")") or f.name
+		items[#items + 1] = { text = label, pick = function() searchBox:SetText(f.name) searchBox:ClearFocus() end }
+	end
+	if #found > PREVIEW_MAX then
+		items[#items + 1] = { text = TALENT_FRAME_SEARCH_PREVIEW_OVERFLOW_FORMAT:format(#found - PREVIEW_MAX), disabled = true }
+	end
+	if #items > 0 then items[#items + 1] = { divider = true } end
+	items[#items + 1] = { text = TALENT_FRAME_SEARCH_NOT_ON_ACTIONBAR, pick = function()
+		searchBox:SetText(TALENT_FRAME_SEARCH_NOT_ON_ACTIONBAR)
+		searchBox:ClearFocus()
+	end }
+	HB.UI.ShowMenu(searchBox, items, { width = searchBox:GetWidth() })
+end
+
+-- the box's text is the search; the game's "not on action bar" text turns on that mode
+-- blizzard: own-talents
+local function searchChanged(self)
+	local text = self:GetText() or ""
+	search.bars = same(text, TALENT_FRAME_SEARCH_NOT_ON_ACTIONBAR)
+	search.text = search.bars and "" or text
+	paint()
+	preview()
+end
+
+-- blizzard: own-talents
+local function searchOptions(owner)
+	HB.UI.ShowMenu(owner, {
+		{ text = CLASS_TALENT_SEARCH_OPTION_HIDE_PASSIVES, checked = function() return search.hidePassives end,
+			toggle = function() search.hidePassives = not search.hidePassives end },
+		{ text = CLASS_TALENT_SEARCH_OPTION_SHOW_RANKS, checked = function() return search.showRanks end,
+			toggle = function() search.showRanks = not search.showRanks end },
+	})
 end
 
 local function onCommitEvent(id)
@@ -642,6 +837,7 @@ local function build(w)
 	flyout:SetFrameLevel(canvas:GetFrameLevel() + 20)
 	HB.Style.Border(flyout)
 	flyout:Hide()
+	flyout:SetScript("OnHide", function(self) self.node, self.data = nil, nil end)
 	flyout:SetScript("OnUpdate", function(self)
 		if not (self:IsMouseOver() or (self.node and self.node:IsMouseOver())) then self:Hide() end
 	end)
@@ -657,7 +853,7 @@ local function build(w)
 	applyButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
 	undoButton = HB.UI.Button(w, "Undo", 80, 22)
 	undoButton:SetPoint("RIGHT", applyButton, "LEFT", -6, 0)
-	undoButton:SetScript("OnClick", function() operate(C_Traits.RollbackConfig) end)
+	undoButton:SetScript("OnClick", function(self) operate(C_Traits.RollbackConfig, self.config) end)
 	undoButton:HookScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText(TALENT_FRAME_DISCARD_CHANGES_BUTTON_TOOLTIP)
@@ -667,11 +863,41 @@ local function build(w)
 	resetButton = HB.UI.Button(w, TALENT_FRAME_RESET, 110, 22)
 	resetButton:SetPoint("RIGHT", applyButton, "LEFT", -6, 0)
 	resetButton:SetScript("OnClick", resetMenu)
+	-- the spec group tabs (ClassTalentsFrameMixin:InitializeTabSystem, UpdateTabs)
+	for g, text in ipairs({ DUAL_SPEC_PRIMARY, DUAL_SPEC_SECONDARY }) do
+		local t = HB.UI.Button(w, text, 100, 20)
+		t:SetPoint("TOPLEFT", w, "TOPLEFT", 14 + (g - 1) * 104, -32)
+		t:SetScript("OnClick", function() setTab(g) end)
+		t:HookScript("OnEnter", function(self)
+			if self:IsEnabled() then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(TALENT_SPEC_LOCKED, RED_FONT_COLOR:GetRGB())
+			GameTooltip:Show()
+		end)
+		t:HookScript("OnLeave", function() GameTooltip:Hide() end)
+		t:SetMotionScriptsWhileDisabled(true)
+		tabs[g] = t
+	end
+	activeLabel = HB.Style.Text(w, 13)
+	activeLabel:SetPoint("LEFT", tabs[2], "RIGHT", 10, 0)
+	activeLabel:SetText(TALENT_SPEC_ACTIVE)
+	activeLabel:SetTextColor(GREEN_FONT_COLOR:GetRGB())
+	searchBox = HB.UI.Input(w, 180, SEARCH)
+	searchBox:SetPoint("TOPLEFT", w, "TOPLEFT", 330, -32)
+	searchBox:HookScript("OnTextChanged", searchChanged)
+	searchBox:HookScript("OnEditFocusGained", preview)
+	searchBox:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() end)
+	optionsButton = HB.UI.Button(w, "...", 24, 20)
+	optionsButton:SetPoint("LEFT", searchBox, "RIGHT", 4, 0)
+	optionsButton:SetScript("OnClick", searchOptions)
+	-- each opening shows the live group, as the game's page
+	w:HookScript("OnHide", function() tab = nil end)
 end
 
 function HB.Test.Talents()
 	return { nodes = nodes, lines = lines, gates = gates, headers = headers, unspent = unspent, canvas = canvas,
-		flyout = flyout, choices = choices, apply = applyButton, undo = undoButton, reset = resetButton }
+		flyout = flyout, choices = choices, apply = applyButton, undo = undoButton, reset = resetButton, tabs = tabs,
+		active = activeLabel, search = searchBox, options = optionsButton }
 end
 
 local function start(part)
@@ -694,6 +920,15 @@ local function start(part)
 	end
 	-- the talents page opens once the game allows it (PlayerUtil.CanUseClassTalents): the key
 	-- is ours only then
+	-- the live group changed: what was drawn for the old one goes (ClassTalentsFrameMixin:
+	-- HandlePlayerTalentUpdate); the missing-from-bars marks follow the action slots
+	part:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED", function()
+		if not (win and win:IsShown()) then return end
+		flyout:Hide()
+		HB.UI.CloseMenus()
+		paint()
+	end)
+	part:RegisterEvent("ACTIONBAR_SLOT_CHANGED", function() if win and win:IsShown() and search.bars then paint() end end)
 	for _, e in ipairs({ "PLAYER_LEVEL_UP", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED" }) do
 		part:RegisterEvent(e, HB.OwnWindows.BindKeys)
 	end

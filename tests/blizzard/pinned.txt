@@ -3482,6 +3482,8 @@ CLASS_ICON_TCOORDS = {
 COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 === C_ActionBar.EnableActionRangeCheck ===
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"},2={Documentation={1="True if changes in range for the action should dispatch ActionRangeCheckUpdate. False if the action no longer needs the event."},Name="enable",Nilable=false,Type="bool"}},Documentation={1="Used in conjunction with ActionRangeCheckUpdate to inform the UI when an action goes in or out of range with its current target."},Name="EnableActionRangeCheck",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ActionBar.FindSpellActionButtons ===
+{Arguments={1={Documentation={1="Expects a base spell, so if a spell is overridden the base ID should be provided."},Name="spellID",Nilable=false,Type="SpellIdentifier"},2={Default="All",Name="setToSearch",NeverSecret=true,Nilable=false,Type="ActionBarSet"}},Documentation={1="Returns the list of action bar slots that contain a specified spell."},MayReturnNothing=true,Name="FindSpellActionButtons",Returns={1={InnerType="luaIndex",Name="slots",Nilable=false,Type="table"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_ActionBar.GetActionCooldownDuration ===
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"},2={Default=false,Name="ignoreGCD",Nilable=false,Type="bool"}},Documentation={1="Returns a duration object describing the active cooldown duration for an action."},Name="GetActionCooldownDuration",RequiresValidActionSlot=true,Returns={1={Name="duration",Nilable=false,Type="LuaDurationObject"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ActionBar.GetActionDisplayCount ===
@@ -24328,9 +24330,6 @@ function PlayerSpellsUtil.ToggleSpellBookFrame(spellBookCategory)
 		end
 	end
 end
-=== PlayerUtil ===
--- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
-PlayerUtil = {}
 === PlayerUtil.CanUseClassTalents ===
 -- Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua
 function PlayerUtil.CanUseClassTalents()

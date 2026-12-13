@@ -316,7 +316,7 @@
    ]
   },
   "own-talents": {
-   "why": "HaploBox's own talent window. Camelot's talents page is Blizzard_PlayerSpells' PlayerSpellsFrame.TalentsFrame: ClassTalentsFrameMixin (ClassTalents/Blizzard_ClassTalentsFrame.lua with the Camelot override) on Blizzard_SharedTalentUI's TalentFrameBaseMixin. Its config is C_ClassTalents.GetActiveConfigID, else C_SpecializationInfo.GetCombatConfigIDForSpecGroup(GetActiveSpecGroup()) (RefreshConfigID, Camelot GetFallbackConfigID); its tree is C_Traits.GetConfigInfo(config).treeIDs[1]. A node sits at (posX/10 + 11, -posY/10 - 7) from the canvas top left (TalentButtonUtil.ApplyPosition with Camelot's basePanOffset 49,24 less ClassVisuals panOffset 60,31; buttonSize 40). Its state follows TalentButtonBaseMixin:CalculateVisualState with TalentButtonSpendMixin and TalentButtonSelectMixin, coloured as Camelot's TalentButtonUtil.GetColorForBaseVisualState; edges as TalentEdgeArrowMixin:UpdateState; gates as TalentFrameBaseMixin:UpdateGates with one per currency; headers as Camelot's ClassTalentsFrameMixin:RefreshTreeHeaders; the tooltip as TalentDisplayMixin:SetTooltipInternal (AppendInfo GetTraitEntry). The talents key is TOGGLETALENTS (PlayerSpellsUtil.ToggleClassTalentOrSpecFrame), whose talents page needs PlayerUtil.CanUseClassTalents. Staging follows TalentButtonSpendMixin and TalentButtonSelectMixin:OnClick (PurchaseRank; RefundRank with Shift clearing edges; SetSelection, cleared with nil) through TalentFrameBaseMixin:AttemptConfigOperation (refused during a commit with TALENT_FRAME_CONFIG_OPERATION_TOO_FAST, GENERIC_TRAIT_FRAME_INTERNAL_ERROR on a refusal). Apply follows ClassTalentsFrameMixin:GetConfigApplicationState and CanChangeTalents and commits with C_ClassTalents.CommitConfig(nil) (Camelot's hidden LoadSystem never validates a saved selection); the commit ends on TRAIT_CONFIG_UPDATED or CONFIG_COMMIT_FAILED for its config, the player's cast of Constants.TraitConsts.COMMIT_COMBAT_TRAIT_CONFIG_CHANGES_SPELL_ID, or the 6 s maximumCommitTime. Undo is RollbackConfig; the reset menu is ResetTreeByCurrency per currency, never ResetTree. The tooltip's instructions and errors follow AddTooltipInstructions and AddTooltipErrors, with the condition lines worded as the client's C_Traits.GetConditionInfo wrapper in Blizzard_SharedTalentUtil.lua.",
+   "why": "HaploBox's own talent window. Camelot's talents page is Blizzard_PlayerSpells' PlayerSpellsFrame.TalentsFrame: ClassTalentsFrameMixin (ClassTalents/Blizzard_ClassTalentsFrame.lua with the Camelot override) on Blizzard_SharedTalentUI's TalentFrameBaseMixin. Its config is C_ClassTalents.GetActiveConfigID, else C_SpecializationInfo.GetCombatConfigIDForSpecGroup(GetActiveSpecGroup()) (RefreshConfigID, Camelot GetFallbackConfigID); its tree is C_Traits.GetConfigInfo(config).treeIDs[1]. A node sits at (posX/10 + 11, -posY/10 - 7) from the canvas top left (TalentButtonUtil.ApplyPosition with Camelot's basePanOffset 49,24 less ClassVisuals panOffset 60,31; buttonSize 40). Its state follows TalentButtonBaseMixin:CalculateVisualState with TalentButtonSpendMixin and TalentButtonSelectMixin, coloured as Camelot's TalentButtonUtil.GetColorForBaseVisualState; edges as TalentEdgeArrowMixin:UpdateState; gates as TalentFrameBaseMixin:UpdateGates with one per currency; headers as Camelot's ClassTalentsFrameMixin:RefreshTreeHeaders; the tooltip as TalentDisplayMixin:SetTooltipInternal (AppendInfo GetTraitEntry). The talents key is TOGGLETALENTS (PlayerSpellsUtil.ToggleClassTalentOrSpecFrame), whose talents page needs PlayerUtil.CanUseClassTalents. Staging follows TalentButtonSpendMixin and TalentButtonSelectMixin:OnClick (PurchaseRank; RefundRank with Shift clearing edges; SetSelection, cleared with nil) through TalentFrameBaseMixin:AttemptConfigOperation (refused during a commit with TALENT_FRAME_CONFIG_OPERATION_TOO_FAST, GENERIC_TRAIT_FRAME_INTERNAL_ERROR on a refusal). Apply follows ClassTalentsFrameMixin:GetConfigApplicationState and CanChangeTalents and commits with C_ClassTalents.CommitConfig(nil) (Camelot's hidden LoadSystem never validates a saved selection); the commit ends on TRAIT_CONFIG_UPDATED or CONFIG_COMMIT_FAILED for its config, the player's cast of Constants.TraitConsts.COMMIT_COMBAT_TRAIT_CONFIG_CHANGES_SPELL_ID, or the 6 s maximumCommitTime. Undo is RollbackConfig; the reset menu is ResetTreeByCurrency per currency, never ResetTree. The tooltip's instructions and errors follow AddTooltipInstructions and AddTooltipErrors, with the condition lines worded as the client's C_Traits.GetConditionInfo wrapper in Blizzard_SharedTalentUtil.lua. The spec group tabs follow the Camelot ClassTalentsFrameMixin (InitializeTabSystem, UpdateTabs with TALENT_SPEC_LOCKED, IsLocked for another group's tree, the TALENT_SPEC_ACTIVE label). The search follows ClassTalentSearchMixin, SpellSearchTextFilterMixin:GetMatchTypeForText, SpellSearchNameFilterMixin, the preview's maximumEntries (3) and overflow format, Camelot's InitializeSearchOptionsDropdown and TransformPreviewResults, and TalentButtonUtil's SearchMatchStyles atlases and tooltip strings; the bars mode follows SpellSearchUtil.GetActionBarStatusForTraitNodeEntry with C_ActionBar.FindSpellActionButtons in place of ActionButtonUtil's bar-frame reading.",
    "symbols": [
     "PlayerSpellsFrame",
     "ClassTalentsFrameMixin",
@@ -414,7 +414,28 @@
     "TALENT_FRAME_RESET_BUTTON_DROPDOWN_ALL",
     "TALENT_FRAME_APPLY_BUTTON_TEXT",
     "TALENT_FRAME_DISCARD_CHANGES_BUTTON_TOOLTIP",
-    "TALENT_FRAME_RESET"
+    "TALENT_FRAME_RESET",
+    "GetNumSpecGroups",
+    "C_ActionBar.FindSpellActionButtons",
+    "C_Spell.GetSpellDescription",
+    "strcmputf8i",
+    "ACTIONBAR_SLOT_CHANGED",
+    "TALENT_FRAME_SEARCH_PREVIEW_OVERFLOW_FORMAT",
+    "TALENT_FRAME_SEARCH_NOT_ON_ACTIONBAR",
+    "CLASS_TALENT_SEARCH_OPTION_HIDE_PASSIVES",
+    "CLASS_TALENT_SEARCH_OPTION_SHOW_RANKS",
+    "DUAL_SPEC_PRIMARY",
+    "DUAL_SPEC_SECONDARY",
+    "TALENT_SPEC_LOCKED",
+    "TALENT_SPEC_ACTIVE",
+    "TALENT_FRAME_SEARCH_TOOLTIP_MATCH",
+    "TALENT_FRAME_SEARCH_TOOLTIP_EXACT_MATCH",
+    "TALENT_FRAME_SEARCH_TOOLTIP_RELATED_MATCH",
+    "TALENT_FRAME_SEARCH_TOOLTIP_NOT_ON_ACTIONBAR",
+    "talents-search-exactmatch",
+    "talents-search-match",
+    "talents-search-relatedmatch",
+    "talents-search-notonactionbar"
    ]
   },
   "own-collections": {

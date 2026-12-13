@@ -760,6 +760,12 @@
    ],
    "hash": "bffb7609dd57"
   },
+  "C_ActionBar.FindSpellActionButtons": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b79c973c7c17"
+  },
   "C_ActionBar.GetActionCooldownDuration": {
    "files": [
     "API documentation"
@@ -5541,12 +5547,6 @@
     "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
    ],
    "hash": "261abf6f6c27"
-  },
-  "PlayerUtil": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/UnitUtil.lua"
-   ],
-   "hash": "ca0772b0d741"
   },
   "PlayerUtil.CanUseClassTalents": {
    "files": [
