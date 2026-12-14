@@ -677,7 +677,7 @@ local events = {}
 local newFrame
 frameMethods.CreateTexture = function(self, _, layer, _, sublevel)
 	local t = newFrame()
-	t.layer, t.sublevel = layer, sublevel
+	t.layer, t.sublevel, t.objectType = layer, sublevel, "Texture"
 	self.textures = self.textures or {}
 	self.textures[#self.textures + 1] = t
 	return t
@@ -1205,6 +1205,10 @@ end
 frameMethods.GetCenter = function(self) return self.cx, self.cy end
 frameMethods.GetScript = function(self, k) return self.scripts and self.scripts[k] end
 frameMethods.GetObjectType = function(self) return self.objectType end
+-- a frame's textures, in the order they were made
+frameMethods.GetRegions = function(self) return unpack(self.textures or {}) end
+frameMethods.GetVertexColor = function(self) return unpack(self.vertex or { 1, 1, 1 }) end
+frameMethods.SetRotation = function(self, turn) self.rotation = turn end
 -- a button's state textures and enabled state
 frameMethods.SetNormalTexture = function(self, t) self.normalTex = newFrame() self.normalTex.texture = t end
 frameMethods.GetNormalTexture = function(self) return self.normalTex end

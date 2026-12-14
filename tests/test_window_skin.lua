@@ -757,68 +757,6 @@ test("pooled side tabs: our look, following the selection, re-acquired while the
 	eq(one.Background.alpha + three.Background.alpha, 2, "put back")
 end)
 
--- a right side tab: an unnamed frame texture in its BORDER layer, an icon, state textures
-local function rightTab(extra)
-	local t = CreateFrame("CheckButton")
-	local function tex(layer)
-		local r = texture()
-		r.GetDrawLayer = function() return layer end
-		r.GetObjectType = function() return "Texture" end
-		r.GetName = function() return nil end
-		return r
-	end
-	local frameArt = tex("BORDER")
-	t.Icon = tex("ARTWORK")
-	local states = { normal = texture(), highlight = texture(), checked = texture() }
-	t.GetNormalTexture = function() return states.normal end
-	t.GetHighlightTexture = function() return states.highlight end
-	t.GetCheckedTexture = function() return states.checked end
-	local regions = { frameArt, t.Icon }
-	if extra then
-		local more = tex("BORDER")
-		if extra == "named" then more.GetName = function() return "SomeTabArt" end end
-		if extra == "text" then more.GetObjectType = function() return "FontString" end end
-		regions[#regions + 1] = more
-		t.more = more
-	end
-	t.GetRegions = function() return unpack(regions) end
-	t.GetChecked = function(self) return self.on == true end
-	t.frameArt, t.states = frameArt, states
-	t.HasAnySecretAspect = function() return false end
-	return t
-end
-
-test("right side tabs: the unnamed frame art faded, the checked one lit; an unclear one left whole", function()
-	login({})
-	local f = window()
-	f.keysBefore.ChatTab, f.keysBefore.RosterTab, f.keysBefore.Odd = true, true, true
-	f.ChatTab, f.RosterTab, f.Odd = rightTab(), rightTab(), rightTab(true)
-	f.ChatTab.on = true
-	WS.Apply(f, { art = SPEC.art, righttabs = { "ChatTab", "RosterTab", "Odd" } })
-	local accent = (HB.Style.Color("accent"))
-	eq(f.ChatTab.frameArt.alpha + f.ChatTab.states.checked.alpha + f.ChatTab.states.normal.alpha, 0, "faded")
-	eq(f.ChatTab.Icon.alpha, 1, "the icon stays")
-	eq(edgeOf(f.ChatTab), accent, "checked: lit")
-	eq(edgeOf(f.RosterTab) ~= accent, true, "unchecked: not")
-	f.ChatTab.on, f.RosterTab.on = false, true
-	update(f.ChatTab) update(f.RosterTab)
-	eq(edgeOf(f.RosterTab), accent, "the game's new choice lit")
-	eq(f.Odd.frameArt.alpha + f.Odd.more.alpha, 2, "two unnamed frame textures: left whole")
-	eq(f.Odd.states.normal.alpha, 1, "its state textures too")
-	f.RosterTab.GetRegions = function() error("refused") end
-	WS.Apply(f, { art = SPEC.art, righttabs = { "RosterTab" } })
-	eq(f.RosterTab.frameArt.alpha, 1, "regions unreadable: whole")
-	local g = window()
-	g.keysBefore.Unclear, g.keysBefore.Named, g.keysBefore.Text = true, true, true
-	g.Unclear, g.Named, g.Text = rightTab(true), rightTab("named"), rightTab("text")
-	g.Unclear.more.GetDrawLayer = function() error("refused") end
-	WS.Apply(g, { art = SPEC.art, righttabs = { "Unclear", "Named", "Text" } })
-	eq(g.Unclear.frameArt.alpha, 1, "another region that will not say its layer: whole")
-	eq(g.Named.frameArt.alpha, 0, "a named texture in the layer is not a candidate")
-	eq(g.Named.more.alpha, 1, "and is left alone")
-	eq(g.Text.frameArt.alpha, 0, "a font string in the layer is not a candidate")
-end)
-
 test("the maximize and minimize buttons in our look with a plus and a minus", function()
 	login({})
 	local f = window()

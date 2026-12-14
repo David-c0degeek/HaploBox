@@ -200,13 +200,8 @@ local function dress(w, b, bag, link, name, quality, inSet)
 		b.hbTint:Hide()
 	end
 	-- an offline slot's edge in its quality colour
-	if b.hbBorder then
-		local qc = colors and link and quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
-		for _, side in ipairs({ "top", "bottom", "left", "right" }) do
-			if qc then b.hbBorder[side]:SetColorTexture(qc.r, qc.g, qc.b, 1)
-			else b.hbBorder[side]:SetColorTexture(S.Color("unknown")) end
-		end
-	end
+	local qc = colors and link and quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+	if qc then HB.UI.Edge(b, qc.r, qc.g, qc.b) else HB.UI.Edge(b, "unknown") end
 end
 
 local function dressLive(w, b, bag, slot)

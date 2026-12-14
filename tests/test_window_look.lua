@@ -122,7 +122,7 @@ test("the quest and gossip dialogs keep the game's look", function()
 	QuestFrame, GossipFrame = nil, nil
 end)
 
-local TRADE = { "MailFrame", "OpenMailFrame", "MerchantFrame", "TradeFrame", "PetitionFrame", "GuildRegistrarFrame",
+local TRADE = { "MailFrame", "OpenMailFrame", "MerchantFrame", "PetitionFrame", "GuildRegistrarFrame",
 	"TabardFrame", "BankFrame" }
 
 -- text in the game's dark parchment colour
@@ -282,7 +282,7 @@ test("cold login with the bags part on: the bank keeps the game's look", functio
 	BankFrame = nil
 end)
 
-local SOCIAL = { "FriendsFrame", "SocialUIFrame", "RaidParentFrame", "CommunitiesFrame" }
+local SOCIAL = { "FriendsFrame", "SocialUIFrame", "RaidParentFrame" }
 local SYSTEM = { "DressUpFrame" }
 
 local function button(middle)
@@ -307,17 +307,10 @@ test("the social and system groups: off by default, each on its own switch, live
 	for _, name in ipairs(SOCIAL) do panel(name) end
 	for _, name in ipairs(SYSTEM) do panel(name) end
 	panel("AddonList")
-	W.addonsLoaded = { Blizzard_Communities = true }
 	local add = button("Middle")
 	FriendsFrameAddFriendButton = add
 	SocialUIFrame.FriendsList = CreateFrame("Frame")
 	SocialUIFrame.FriendsList.ActionButton = button("Center")
-	CommunitiesFrame.InviteButton = button("Middle")
-	CommunitiesFrame.MaximizeMinimizeFrame = CreateFrame("Frame")
-	local maximize = plain(CreateFrame("Button"))
-	local maxArt = region()
-	maximize.GetNormalTexture = function() return maxArt end
-	CommunitiesFrame.MaximizeMinimizeFrame.MaximizeButton = maximize
 	SocialUIFrame.FriendsList.FilterBar = CreateFrame("Frame")
 	SocialUIFrame.FriendsList.FilterBar.SearchBar = plain(CreateFrame("EditBox"))
 	SocialUIFrame.FriendsList.FilterBar.SearchBar.Background = region()
@@ -329,8 +322,6 @@ test("the social and system groups: off by default, each on its own switch, live
 	for _, name in ipairs(SOCIAL) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
 	eq(add.Middle.alpha, 0, "the friends window's button")
 	eq(SocialUIFrame.FriendsList.ActionButton.Center.alpha, 0, "the social window's red Add Friend button")
-	eq(CommunitiesFrame.InviteButton.Middle.alpha, 0, "the guild window's invite button")
-	eq(maxArt.alpha, 0, "the guild window's maximize button")
 	eq(SocialUIFrame.FriendsList.FilterBar.SearchBar.Background.alpha, 0, "the social window's search bar")
 	eq(DressUpFrame.Bg.alpha, 1, "the system group is its own switch")
 	HB.SetOption("windowLookSystem", true)
@@ -345,17 +336,7 @@ test("the social and system groups: off by default, each on its own switch, live
 	eq(DressUpFrame.Bg.alpha, 0, "system stays")
 	for _, name in ipairs(SOCIAL) do _G[name] = nil end
 	for _, name in ipairs(SYSTEM) do _G[name] = nil end
-	FriendsFrameAddFriendButton, W.addonsLoaded, GameMenuFrame, AddonList = nil, nil, nil, nil
-end)
-
-test("the guild and communities window loaded later is skinned when it loads", function()
-	on({ windowLookSocial = true })
-	local f = panel("CommunitiesFrame")
-	eq(f.Bg.alpha, 1, "not there yet")
-	W.addonsLoaded = { Blizzard_Communities = true }
-	fire("ADDON_LOADED", "Blizzard_Communities")
-	eq(f.Bg.alpha, 0, "skinned on load")
-	CommunitiesFrame, W.addonsLoaded = nil, nil
+	FriendsFrameAddFriendButton, GameMenuFrame, AddonList = nil, nil, nil
 end)
 
 test("switched off (the default): every window keeps the game's look", function()
@@ -496,23 +477,20 @@ local function panelButton()
 	return b
 end
 
-test("the macro and click-binding windows join the system group when their addons load; the clock keeps the game's look", function()
+test("the click-binding window joins the system group when its addon loads; the clock keeps the game's look", function()
 	on({ windowLookSystem = true })
-	local macro, clock, binds = panel("MacroFrame"), panel("TimeManagerFrame"), panel("ClickBindingFrame")
-	MacroSaveButton = panelButton()
+	local clock, binds = panel("TimeManagerFrame"), panel("ClickBindingFrame")
 	binds.SaveButton = panelButton()
-	eq(macro.Bg.alpha + binds.Bg.alpha, 2, "not loaded: untouched")
-	W.addonsLoaded = { Blizzard_MacroUI = true, Blizzard_TimeManager = true, Blizzard_ClickBindingUI = true }
-	fire("ADDON_LOADED", "Blizzard_MacroUI")
+	eq(binds.Bg.alpha, 1, "not loaded: untouched")
+	W.addonsLoaded = { Blizzard_TimeManager = true, Blizzard_ClickBindingUI = true }
 	fire("ADDON_LOADED", "Blizzard_TimeManager")
 	fire("ADDON_LOADED", "Blizzard_ClickBindingUI")
-	eq(macro.Bg.alpha + binds.Bg.alpha, 0, "each skinned as its addon loads")
+	eq(binds.Bg.alpha, 0, "skinned as its addon loads")
 	eq(clock.Bg.alpha, 1, "the clock window is not skinned")
-	eq(MacroSaveButton.Middle.alpha, 0, "the macro window's buttons")
 	eq(binds.SaveButton.Middle.alpha, 0, "the click-binding window's buttons")
 	HB.SetOption("windowLookSystem", false)
-	eq(macro.Bg.alpha + binds.Bg.alpha, 2, "off: back at once")
-	MacroFrame, TimeManagerFrame, ClickBindingFrame, MacroSaveButton, W.addonsLoaded = nil, nil, nil, nil, nil
+	eq(binds.Bg.alpha, 1, "off: back at once")
+	TimeManagerFrame, ClickBindingFrame, W.addonsLoaded = nil, nil, nil
 end)
 
 test("the professions group: off in the shipped defaults, its own switch, the profession window skinned when it loads", function()

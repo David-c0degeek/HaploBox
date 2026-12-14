@@ -1,0 +1,305 @@
+-- The game's windows in the HaploBox look: the game's art faded (alpha only), our own
+-- background and edge behind it, hooks that run after the game's code. Nothing is moved,
+-- resized, re-scripted or written on a game frame. A /reload switches it.
+local HB = HaploBox
+local St, UI = HB.Style, HB.UI
+
+local K = {}
+HB.Skins = K
+
+local skinned = setmetatable({}, { __mode = "k" })    -- game frame -> our backdrop, or true
+local hot = setmetatable({}, { __mode = "k" })        -- control -> true while the mouse is on it
+local selected = setmetatable({}, { __mode = "k" })   -- tab -> true while it is the shown one
+local adapters = {}   -- "login" or an addon name -> { fn, ... }
+
+local function field(f, key) return HB.ReadField(f, key, "table") end
+
+-- a key path from a frame ("CommunitiesControlFrame.GuildControlButton"); nil when a step is missing
+function K.Find(f, path)
+	for key in path:gmatch("[^.]+") do f = field(f, key) end
+	return f
+end
+
+-- a frame we may touch: there, not forbidden, and its aspects readable (our frames anchor to it)
+local function usable(f)
+	return type(f) == "table" and HB.Call(f.IsForbidden, f) ~= true and HB.WindowSkin.AnchorSafe(f)
+end
+
+-- the regions given, as a keep list for K.Strip (a missing one left out)
+function K.Keep(...)
+	local t = {}
+	for i = 1, select("#", ...) do
+		local r = select(i, ...)
+		if r then t[r] = true end
+	end
+	return t
+end
+
+function K.Fade(region)
+	if type(region) == "table" and type(region.SetAlpha) == "function" then region:SetAlpha(0) end
+end
+
+-- art frames; the Inset is stripped, not faded: some windows put content in it
+local ART = { "NineSlice", "Bg", "BG", "Background", "TopTileStreaks", "PortraitContainer" }   -- blizzard: skins
+
+-- f's own textures and its art frames faded; keep: { region = true } left as the game shows them
+function K.Strip(f, keep)
+	if not usable(f) then return end
+	for _, r in ipairs({ f:GetRegions() }) do
+		if not (keep and keep[r]) and HB.Call(r.GetObjectType, r) == "Texture" then r:SetAlpha(0) end
+	end
+	for _, key in ipairs(ART) do
+		if not (keep and keep[field(f, key)]) then K.Fade(field(f, key)) end
+	end
+	K.Strip(field(f, "Inset"))
+end
+
+-- our background and edge behind f, once; out: how far outside f (negative: inside)
+function K.Backdrop(f, bg, out)
+	if skinned[f] ~= nil then return skinned[f] ~= true and skinned[f] or nil end
+	if not usable(f) then return nil end
+	out = out or 0
+	local bd = CreateFrame("Frame", nil, f)
+	bd.ignoreInLayout = true   -- a layout frame (a popup) sizes itself without it
+	bd:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
+	bd:SetPoint("TOPLEFT", f, "TOPLEFT", -out, out)
+	bd:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", out, -out)
+	St.Border(bd, bg or "bg", "border")
+	skinned[f] = bd
+	return bd
+end
+
+-- the edge in the accent while the mouse is on a control or it is the selected tab
+local function paint(b)
+	local bd = skinned[b]
+	if bd and bd ~= true then UI.Edge(bd, (hot[b] or selected[b]) and "accent" or "border") end
+end
+local function hover(b)
+	b:HookScript("OnEnter", function(self) hot[self] = true paint(self) end)
+	b:HookScript("OnLeave", function(self) hot[self] = nil paint(self) end)
+end
+
+local STATES = { "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }
+local function fadeStates(b)
+	for _, get in ipairs(STATES) do K.Fade(HB.Call(b[get], b)) end
+end
+
+-- a panel button (UIPanelButtonTemplate's three pieces) or a plain state-texture button
+-- blizzard: skins
+function K.Button(b)
+	if not usable(b) or skinned[b] then return end
+	for _, key in ipairs({ "Left", "Middle", "Right", "Center" }) do K.Fade(field(b, key)) end
+	fadeStates(b)
+	if K.Backdrop(b, "footer") then hover(b) end
+end
+
+-- thin strokes of our own on a small button: each turn (radians) a line across its middle
+local GLYPHS = { x = { math.pi / 4, -math.pi / 4 }, plus = { 0, math.pi / 2 }, minus = { 0 } }
+local function glyph(b, kind)
+	fadeStates(b)
+	local bd = K.Backdrop(b, "footer", -4)
+	if not bd then return end
+	for _, turn in ipairs(GLYPHS[kind]) do
+		local l = bd:CreateTexture(nil, "OVERLAY")
+		l:SetPoint("CENTER")
+		l:SetSize(10, St.Thick(bd, 2))
+		l:SetRotation(turn)
+		l:SetColorTexture(St.Color("text"))
+	end
+	hover(b)
+end
+
+-- blizzard: skins
+function K.Close(b)
+	if usable(b) and not skinned[b] then glyph(b, "x") end
+end
+
+-- a window's maximize and minimize buttons (MaximizeMinimizeButtonFrameTemplate)
+-- blizzard: skins
+function K.MaxMin(frame)
+	for key, kind in pairs({ MaximizeButton = "plus", MinimizeButton = "minus" }) do
+		local b = field(frame, key)
+		if usable(b) and not skinned[b] then glyph(b, kind) end
+	end
+end
+
+local TAB_ART = { "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive",
+	"LeftHighlight", "MiddleHighlight", "RightHighlight" }
+local tabsHooked
+local function tabState(tab, on)
+	if not skinned[tab] then return end
+	selected[tab] = on or nil
+	paint(tab)
+end
+-- a tab (PanelTabButtonTemplate, PanelTopTabButtonTemplate): selected while its active
+-- pieces show, as PanelTemplates_SelectTab and PanelTemplates_DeselectTab set them
+-- blizzard: skins
+function K.Tab(tab)
+	if not usable(tab) or skinned[tab] then return end
+	for _, key in ipairs(TAB_ART) do K.Fade(field(tab, key)) end
+	K.Fade(HB.Call(tab.GetHighlightTexture, tab))
+	if not K.Backdrop(tab, "footer") then return end
+	hover(tab)
+	if not tabsHooked then
+		hooksecurefunc("PanelTemplates_SelectTab", function(t) tabState(t, true) end)
+		hooksecurefunc("PanelTemplates_DeselectTab", function(t) tabState(t, false) end)
+		tabsHooked = true
+	end
+	local active = field(tab, "LeftActive")
+	tabState(tab, active and HB.Call(active.IsShown, active) == true)
+end
+
+-- a side tab on a window's right edge (RightSideTabTemplate): selected while checked
+-- blizzard: skins
+function K.SideTab(tab)
+	if not usable(tab) or skinned[tab] then return end
+	K.Strip(tab, K.Keep(field(tab, "Icon"), field(tab, "IconOverlay")))
+	if not K.Backdrop(tab, "footer") then return end
+	hover(tab)
+	hooksecurefunc(tab, "SetChecked", function(self, on) tabState(self, on) end)
+	tabState(tab, HB.Call(tab.GetChecked, tab) == true)
+end
+
+-- a scroll bar: its track and thumb as ours; the arrows keep the game's look
+-- blizzard: skins
+function K.ScrollBar(sb)
+	if not usable(sb) or skinned[sb] then return end
+	K.Strip(sb)
+	local track = field(sb, "Track")
+	K.Strip(track)
+	local thumb = field(track, "Thumb")
+	K.Strip(thumb)
+	if K.Backdrop(thumb, "border") then hover(thumb) end
+	skinned[sb] = true
+end
+
+-- an edit box (InputBoxTemplate's three pieces, or a backdrop template's NineSlice)
+-- blizzard: skins
+function K.Edit(e)
+	if not usable(e) or skinned[e] then return end
+	for _, key in ipairs({ "Left", "Middle", "Right" }) do K.Fade(field(e, key)) end
+	K.Fade(field(e, "NineSlice"))
+	K.Backdrop(e, "footer")
+end
+
+-- the gold, silver and copper boxes of a money input (MoneyInputFrameTemplate)
+-- blizzard: skins
+function K.MoneyInput(m)
+	for _, key in ipairs({ "gold", "silver", "copper" }) do K.Edit(field(m, key)) end
+end
+
+-- a drop-down (WowStyle1DropdownTemplate): its background faded; the arrow stays
+-- blizzard: skins
+function K.Dropdown(d)
+	if not usable(d) or skinned[d] then return end
+	K.Fade(field(d, "Background"))
+	if K.Backdrop(d, "footer") then hover(d) end
+end
+
+-- a check box (UICheckButtonTemplate): its box art faded; the tick stays
+-- blizzard: skins
+function K.Check(c)
+	if not usable(c) or skinned[c] then return end
+	fadeStates(c)
+	if K.Backdrop(c, "footer", -4) then hover(c) end
+end
+
+-- an item button: the icon cropped inside our edge, the slot art faded, and our edge in
+-- the quality colour while the game shows its IconBorder (faded)
+-- blizzard: skins
+function K.Item(b)
+	if not usable(b) or skinned[b] then return end
+	local icon = field(b, "icon") or field(b, "Icon")
+	local normal = HB.Call(b.GetNormalTexture, b)
+	if normal ~= icon then K.Fade(normal) end
+	if icon then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+	local bd = K.Backdrop(b, "footer", 1)
+	local border = field(b, "IconBorder")
+	if not (bd and border) then return end
+	border:SetAlpha(0)
+	local function sync()
+		if HB.Call(border.IsForbidden, border) == true then return end
+		local ok, r, g, bl = pcall(border.GetVertexColor, border)
+		local readable = ok and HB.Readable(r, "number") and HB.Readable(g, "number") and HB.Readable(bl, "number")
+		if HB.Read("boolean", border.IsShown, border) and readable then UI.Edge(bd, r, g, bl) else UI.Edge(bd, "border") end
+	end
+	for _, method in ipairs({ "SetVertexColor", "Show", "Hide", "SetShown" }) do hooksecurefunc(border, method, sync) end
+	sync()
+end
+
+-- each member owner shows (forEach(owner, visit)), given to fn once, again after every call
+-- of owner's method; in combat after it ends, an unreadable member at the next call
+-- blizzard: skins
+local function members(owner, method, forEach, fn)
+	if not usable(owner) then return end
+	local function pass()
+		if not usable(owner) then return end
+		forEach(owner, function(m)
+			if not skinned[m] and usable(m) then
+				fn(m)
+				skinned[m] = skinned[m] or true
+			end
+		end)
+	end
+	local function update()
+		if InCombatLockdown() then HB.AfterCombat(owner, pass) else pass() end
+	end
+	hooksecurefunc(owner, method, update)
+	update()
+end
+
+-- the rows a scroll box shows
+-- blizzard: skins
+function K.Rows(box, fn)
+	members(box, "Update", function(b, visit) HB.Call(b.ForEachFrame, b, visit) end, fn)
+end
+
+-- the active members of owner's frame pool at key, after each call of owner's method
+function K.Pool(owner, method, key, fn)
+	members(owner, method, function(o, visit)
+		local pool = field(o, key)
+		if pool then
+			for m in pool:EnumerateActive() do visit(m) end
+		end
+	end, fn)
+end
+
+-- a window: its art faded, our background, the title in our font, our close button
+-- blizzard: skins
+function K.Panel(f, keep)
+	if not usable(f) then return end
+	K.Strip(f, keep)
+	K.Backdrop(f)
+	local title = K.Find(f, "TitleContainer.TitleText")
+	local font = St.Font("bold")
+	if title and font then
+		local _, size, flags = title:GetFont()
+		title:SetFont(font, size, flags)
+	end
+	K.Close(field(f, "CloseButton"))
+end
+
+-- fn skins a window at login ("login") or when the game's addon that makes it loads
+function K.Add(addon, fn)
+	adapters[addon] = adapters[addon] or {}
+	table.insert(adapters[addon], fn)
+end
+
+-- a window that loads in combat is skinned when it ends
+local function run(addon)
+	for _, fn in ipairs(adapters[addon] or {}) do
+		if InCombatLockdown() then HB.AfterCombat(fn, fn) else fn() end
+	end
+	adapters[addon] = nil
+end
+
+local M = HB.NewModule("skins", { title = "Skins", default = false,
+	help = "The game's windows in the HaploBox look. A /reload switches it." })
+
+function M:OnEnable()
+	self:RegisterEvent("ADDON_LOADED", run)
+	run("login")
+	for addon in pairs(adapters) do
+		if C_AddOns.IsAddOnLoaded(addon) then run(addon) end   -- blizzard: skins
+	end
+end

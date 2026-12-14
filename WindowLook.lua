@@ -73,7 +73,6 @@ local TRADE = {
 			"ConsortiumMailFrame.CrafterText", "ConsortiumMailFrame.CommissionReceived", "ConsortiumMailFrame.CrafterNote",
 			"ConsortiumMailFrame.ConsortiumNote", "ConsortiumMailFrame.CommissionPaidDisplay.CommissionPaidText" } } }),
 	MerchantFrame = panel({ tabs = { "Tabs" } }),
-	TradeFrame = panel({ buttons = { "TradeFrameTradeButton", "TradeFrameCancelButton" } }),
 	-- the charter's and the registrar's parchment (their Bg) goes; their text in light colours
 	PetitionFrame = panel({ buttons = { "PetitionFrameCancelButton", "PetitionFrameSignButton",
 		"PetitionFrameRequestButton", "PetitionFrameRenameButton" }, scrollbars = { "ScrollBar" },
@@ -136,14 +135,6 @@ local SOCIAL = {
 			"IgnoreListFrame.BlockButton", "IgnoreListFrame.UnblockButton" },
 		scrollbars = { "FriendsList.ScrollBar", "RecentAlliesList.ScrollBar", "QuickJoinFrame.ScrollBar",
 			"FriendRequestsList.ScrollBar", "IgnoreListFrame.ScrollBar" } }),
-	-- its club finder and tabard art keep the game's look
-	CommunitiesFrame = panel({ dropdowns = { "StreamDropdown", "CommunitiesListDropdown", "GuildMemberListDropdown" },
-		righttabs = { "ChatTab", "RosterTab", "GuildBenefitsTab", "GuildInfoTab", "GuildPreferredPlaySettingsTab" },
-		maxmin = "MaximizeMinimizeFrame", buttons = { "InviteButton", "GuildLogButton", "CommunitiesControlFrame.GuildControlButton",
-		"CommunitiesControlFrame.GuildRecruitmentButton", "InvitationFrame.AcceptButton", "InvitationFrame.DeclineButton",
-		"GuildMemberDetailFrame.RemoveButton", "GuildMemberDetailFrame.GroupInviteButton" },
-		scrollbars = { "CommunitiesList.ScrollBar", "MemberList.ScrollBar", "Chat.ScrollBar", "ApplicantList.ScrollBar",
-			"GuildBenefitsFrame.Perks.ScrollBar", "GuildBenefitsFrame.Rewards.ScrollBar", "GuildDetailsFrame.News.ScrollBar" } }),
 	-- the vanilla group finder: the frame holds the tabs, side tabs and close button and our one
 	-- backdrop; its three pages fill it, bare, their own art faded. The browse page's Bg key is
 	-- its stone header strip (kept, as the who list's) over the template's rock, which only its
@@ -180,10 +171,6 @@ local SYSTEM = {
 		scrollbars = { "SetSelectionPanel.ScrollBar" } }),
 	-- its buttons come from a pool, made again each time it opens
 	GameMenuFrame = dialog(nil, { pools = { { "buttonPool", "button" } } }),
-	-- the macro window: its text box backdrop and the icon picker keep the game's look
-	MacroFrame = panel({ buttons = { "MacroEditButton", "MacroCancelButton", "MacroSaveButton", "MacroDeleteButton",
-		"MacroNewButton", "MacroExitButton" }, tabs = { "MacroFrameTab1", "MacroFrameTab2" },
-		scrollbars = { "MacroFrameScrollFrame.ScrollBar", "MacroSelector.ScrollBar" } }),
 	-- the click-binding window: its list backdrop, portraits and tutorial keep the game's look
 	ClickBindingFrame = panel({ buttons = { "SaveButton", "AddBindingButton", "ResetButton" },
 		dropdowns = { "MouseoverCastKeyDropdown" }, scrollbars = { "ScrollBar" } }),
@@ -335,7 +322,7 @@ local GROUPS = {
 	} },
 	trade = { setting = "windowLookTrade", windows = {
 		MailFrame = { spec = TRADE.MailFrame }, OpenMailFrame = { spec = TRADE.OpenMailFrame },
-		MerchantFrame = { spec = TRADE.MerchantFrame }, TradeFrame = { spec = TRADE.TradeFrame },
+		MerchantFrame = { spec = TRADE.MerchantFrame },
 		PetitionFrame = { spec = TRADE.PetitionFrame }, GuildRegistrarFrame = { spec = TRADE.GuildRegistrarFrame },
 		TabardFrame = { spec = TRADE.TabardFrame },
 		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank },
@@ -345,7 +332,6 @@ local GROUPS = {
 	social = { setting = "windowLookSocial", windows = {
 		FriendsFrame = { spec = SOCIAL.FriendsFrame }, SocialUIFrame = { spec = SOCIAL.SocialUIFrame },
 		RaidParentFrame = { spec = SOCIAL.RaidParentFrame },
-		CommunitiesFrame = { spec = SOCIAL.CommunitiesFrame, addon = "Blizzard_Communities" },
 		CommunitiesGuildLogFrame = { spec = SOCIAL.CommunitiesGuildLogFrame, addon = "Blizzard_Communities" },
 		GuildControlUI = { spec = SOCIAL.GuildControlUI, addon = "Blizzard_GuildControlUI" },
 		LFGParentFrame = { spec = SOCIAL.LFGParentFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
@@ -357,7 +343,6 @@ local GROUPS = {
 		DressUpFrame = { spec = SYSTEM.DressUpFrame },
 		GameMenuFrame = { spec = SYSTEM.GameMenuFrame }, LootFrame = { spec = SYSTEM.LootFrame },
 		HelpFrame = { spec = SYSTEM.HelpFrame }, SettingsPanel = { spec = SYSTEM.SettingsPanel },
-		MacroFrame = { spec = SYSTEM.MacroFrame, addon = "Blizzard_MacroUI" },
 		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
 	} },
 	character = { setting = "windowLookCharacter", windows = {
@@ -397,10 +382,10 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
 				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter, guild registrar, flight master and guild bank windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and charters are printed on goes, their text in the game's light colours." },
-			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, raid",
-				help = "The friends list, the guild and communities window, the guild log, guild control, the group finder and the raid window." },
+			{ "windowLookSocial", "toggle", "Window look: friends and raid",
+				help = "The friends list, the guild log, guild control, the group finder and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
-				help = "The dressing room, the game menu, the macro window, the click-binding window, the loot window, the help window and the settings." },
+				help = "The dressing room, the game menu, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: professions",
 				help = "The profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookCharacter", "toggle", "Window look: character and item windows",

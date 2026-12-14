@@ -3179,6 +3179,30 @@ end
 	</ns0:Frame>
 
 
+=== ButtonFrameTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ButtonFrameTemplate" inherits="ButtonFrameBaseTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:Frame name="$parentInset" parentKey="Inset" useParentLevel="true" inherits="InsetFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-60" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-6" y="26" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
+
+
+=== ButtonFrameTemplateMinimizable ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ButtonFrameTemplateMinimizable" inherits="ButtonFrameTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" value="PortraitFrameTemplateMinimizable" type="string" />
+		</ns0:KeyValues>
+	</ns0:Frame>
+
+
+
 === CHAT_FRAMES ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.lua
 CHAT_FRAMES = {}
@@ -4895,6 +4919,72 @@ end
 	</ns0:Button>
 
 
+=== ColumnDisplayMixin:LayoutColumns ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua
+function ColumnDisplayMixin:LayoutColumns(columnInfo, extraColumnInfo, extraColumnXOffset)
+	self.columnHeaders:ReleaseAll();
+
+	local extraHeader = nil;
+	if extraColumnInfo then
+		extraHeader = self.columnHeaders:Acquire();
+		extraHeader:SetText(extraColumnInfo.title);
+		extraHeader:SetWidth(extraColumnInfo.width);
+		--Added extraColumnXOffset to replace hardcoded formatting of extra columns. If more panels use this template in the future it may be worth reworking how the extra column gets laid out
+		extraHeader:SetPoint("BOTTOMRIGHT", extraColumnXOffset or -28, 1);
+		extraHeader:SetID(#columnInfo + 1);
+		extraHeader:Show();
+	end
+
+	local previousHeader = nil;
+	for i, info in ipairs(columnInfo) do
+		local header = self.columnHeaders:Acquire();
+		header:SetText(info.title);
+		header:SetWidth(info.width);
+		header:SetID(i);
+		if i == 1 then
+			header:SetPoint("BOTTOMLEFT", 2, 1);
+			if #columnInfo == 1 then
+				header:SetPoint("BOTTOMRIGHT");
+			end
+		else
+			header:SetPoint("BOTTOMLEFT", previousHeader, "BOTTOMRIGHT", -2, 0);
+
+			if i == #columnInfo and info.width == 0 then
+				if extraHeader then
+					header:SetPoint("BOTTOMRIGHT", extraHeader, "BOTTOMLEFT", 2, 0);
+				else
+					header:SetPoint("BOTTOMRIGHT", -28, 1);
+				end
+			end
+		end
+
+		header:Show();
+		previousHeader = header;
+	end
+end
+=== ColumnDisplayTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ColumnDisplayTemplate" mixin="ColumnDisplayMixin" virtual="true">
+		<ns0:Size x="0" y="60" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" file="Interface\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true" />
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="TopTileStreaks" inherits="_UI-Frame-TopTileStreaks">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+						<ns0:Anchor point="TOPRIGHT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
 === ComboFrame ===
 -- Interface/AddOns/Blizzard_UnitFrame/Camelot/ComboFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ComboFrame" mixin="ComboFrameMixin" toplevel="true" hidden="true" alpha="0">
@@ -4907,6 +4997,167 @@ end
 			<ns0:OnEvent method="OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== CommunitiesChatEditBoxTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesChatFrame.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesChatEditBoxTemplate" autoFocus="false" virtual="true" bytes="512" visibleBytes="255" invisibleBytes="255">
+		<ns0:Size x="130" y="32" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="supportsSlashCommands" value="false" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Left" file="Interface\ChatFrame\UI-ChatInputBorder-Left2">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="-10" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Right" file="Interface\ChatFrame\UI-ChatInputBorder-Right2">
+					<ns0:Size x="32" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" x="10" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Mid" file="Interface\ChatFrame\UI-ChatInputBorder-Mid2" horizTile="true">
+					<ns0:Size x="0" y="32" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" relativePoint="TOPRIGHT" x="0" y="0" />
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Right" relativePoint="TOPLEFT" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnEscapePressed function="EditBox_ClearFocus" />
+			<ns0:OnEditFocusLost function="EditBox_ClearHighlight" />
+			<ns0:OnEditFocusGained function="CommunitiesChatEditBox_OnFocusGained" />
+			<ns0:OnEnterPressed function="CommunitiesChatEditBox_OnEnterPressed" />
+			<ns0:OnHide function="CommunitiesChatEditBox_OnHide" />
+		</ns0:Scripts>
+		<ns0:FontString inherits="ChatFontNormal" />
+	</ns0:EditBox>
+=== CommunitiesChatTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesChatFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesChatTemplate" mixin="CommunitiesChatMixin" virtual="true">
+		<ns0:Frames>
+			<ns0:ScrollingMessageFrame parentKey="MessageFrame">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self:SetFading(false);
+						self:SetFontObject(ChatFontNormal);
+						self:SetJustifyH("LEFT");
+						self:SetHyperlinksEnabled(true);
+						self:SetTextCopyable(true);
+						self:SetIndentedWordWrap(true);
+					</ns0:OnLoad>
+					<ns0:OnHyperlinkClick>
+						SetItemRef(link, text, button, nil);
+					</ns0:OnHyperlinkClick>
+					<ns0:OnMouseWheel>
+						self:ScrollByAmount(delta * 3);
+					</ns0:OnMouseWheel>
+				</ns0:Scripts>
+			</ns0:ScrollingMessageFrame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH" />
+			<ns0:Button name="JumpToUnreadButton" inherits="UIPanelButtonTemplate" text="COMMUNITIES_FRAME_JUMP_TO_UNREAD" hidden="true">
+				<ns0:Size x="120" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.MessageFrame" relativePoint="TOPRIGHT" x="-10" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="CommunitiesJumpToUnreadButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame parentKey="InsetFrame" inherits="InsetFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="-10" y="7" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="10" y="-28" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self.Bg:Hide();
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+=== CommunitiesControlFrameTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesControlFrameTemplate" mixin="CommunitiesControlFrameMixin" virtual="true">
+		<ns0:Frames>
+			<ns0:Button parentKey="CommunitiesSettingsButton" motionScriptsWhileDisabled="true" inherits="CommunitiesSettingsButtonTemplate">
+				<ns0:Size x="165" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						if self.disabledTooltip then
+							GameTooltip_ShowDisabledTooltip(GameTooltip, self, self.disabledTooltip);
+						end
+					</ns0:OnEnter>
+					<ns0:OnLeave>
+						GameTooltip:Hide();
+					</ns0:OnLeave>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button parentKey="GuildControlButton" inherits="UIPanelButtonTemplate, CommunitiesSubPanelButtonScriptTemplate" text="GUILD_CONTROL_BUTTON_TEXT">
+				<ns0:Size x="130" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="frame" value="GuildControlUI" type="global" />
+				</ns0:KeyValues>
+			</ns0:Button>
+			<ns0:Button parentKey="GuildRecruitmentButton" inherits="UIPanelButtonTemplate" motionScriptsWhileDisabled="true" text="GUILD_RECRUITMENT">
+				<ns0:Size x="130" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.GuildControlButton" relativePoint="LEFT" x="-2" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						PlaySound(SOUNDKIT.IG_MAINMENU_OPEN);
+						local communitiesFrame = self:GetParent():GetParent();
+						HelpTip:Acknowledge(communitiesFrame, CLUB_FINDER_TUTORIAL_POSTING);
+						local recruitmentDialog = communitiesFrame.RecruitmentDialog;
+						if (not recruitmentDialog:IsShown()) then
+							recruitmentDialog:UpdatedPostingInformationInit();
+						else
+							recruitmentDialog:OnUpdatedPostingInformationRecieved();
+							recruitmentDialog:Hide();
+						end
+					</ns0:OnClick>
+					<ns0:OnEnter>
+						if self.disabledTooltip then
+							GameTooltip_ShowDisabledTooltip(GameTooltip, self, self.disabledTooltip);
+						end
+					</ns0:OnEnter>
+					<ns0:OnShow>
+						local communitiesFrame = self:GetParent():GetParent();
+						communitiesFrame:CheckForTutorials();
+					</ns0:OnShow>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnShow method="OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
 === CommunitiesFrame ===
 -- Interface/AddOns/Blizzard_Communities/CommunitiesFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplateMinimizable" mixin="CommunitiesFrameMixin">
@@ -5320,6 +5571,434 @@ end
 === CommunitiesGuildLogFrameTitle ===
 -- Interface/AddOns/Blizzard_Communities/GuildInfo.xml
 <FontString inherits="GameFontNormal" name="$parentTitle" text="GUILD_EVENT_LOG">
+=== CommunitiesListDropdownTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesList.xml
+<ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesListDropdownTemplate" inherits="WowStyle1DropdownTemplate" mixin="CommunitiesListDropdownMixin" virtual="true">
+		<ns0:Frames>
+			<ns0:Frame parentKey="NotificationOverlay" frameLevel="100" setAllPoints="true" hidden="true">
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="UnreadNotificationIcon" atlas="communities-icon-notification">
+							<ns0:Size x="11" y="11" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" relativeKey="$parent" relativePoint="TOPRIGHT" x="0" y="-0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:DropdownButton>
+=== CommunitiesListEntryTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesList.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesListEntryTemplate" registerForClicks="LeftButtonUp, RightButtonUp" virtual="true" motionScriptsWhileDisabled="true" mixin="CommunitiesListEntryMixin">
+		<ns0:Size x="178" y="68" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="buttonContext" type="string" value="ButtonContext_CommunitiesListEntryButton" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" file="Interface\Common\bluemenu-main">
+					<ns0:Size x="0" y="80" />
+					<ns0:TexCoords left="0.00390625" right="0.87890625" top="0.75195313" bottom="0.83007813" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" />
+						<ns0:Anchor point="RIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="2">
+				<ns0:Texture parentKey="GuildTabardBackground" atlas="communities-guildbanner-background">
+					<ns0:Size x="52" y="51" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="6" y="-11" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="1">
+				<ns0:Texture parentKey="Selection" file="Interface\Common\bluemenu-main" hidden="true">
+					<ns0:Size x="0" y="80" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" />
+						<ns0:Anchor point="RIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00390625" right="0.87890625" top="0.59179688" bottom="0.66992188" />
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="Icon">
+					<ns0:Size x="38" y="38" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="11" y="-15" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:MaskTexture parentKey="CircleMask" file="Interface\CharacterFrame\TempPortraitAlphaMask" hWrapMode="CLAMPTOBLACKADDITIVE" vWrapMode="CLAMPTOBLACKADDITIVE">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Icon" x="2" y="-2" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Icon" x="-2" y="2" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="Icon" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+				<ns0:FontString parentKey="Name" inherits="GameFontNormal" justifyH="LEFT">
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.Icon" relativePoint="RIGHT" x="11" y="0" />
+						<ns0:Anchor point="RIGHT" x="-24" y="0" />
+						<ns0:Anchor point="TOP" x="0" y="-6" />
+						<ns0:Anchor point="BOTTOM" x="0" y="6" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER" textureSubLevel="1">
+				<ns0:Texture parentKey="GuildTabardEmblem" file="Interface\GuildFrame\GuildEmblemsLG_01">
+					<ns0:Size x="36" y="42" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent" relativePoint="TOPLEFT" x="32" y="-31" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="GuildTabardBorder" atlas="communities-guildbanner-border">
+					<ns0:Size x="52" y="51" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="6" y="-11" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InvitationIcon" atlas="communities-icon-invitemail">
+					<ns0:Size x="57" y="55" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="3" y="-8" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="IconRing" atlas="communities-ring-gold">
+					<ns0:Size x="48" y="48" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.Icon" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="UnreadNotificationIcon" atlas="communities-icon-notification" hidden="true">
+					<ns0:Size x="17" y="17" />
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" x="-13" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY" textureSubLevel="6">
+				<ns0:Texture parentKey="FavoriteIcon" atlas="collections-icon-favorites" useAtlasSize="true" scale="0.75">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="5" y="-9" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY" textureSubLevel="7">
+				<ns0:Texture parentKey="NewCommunityFlash" file="Interface\Common\bluemenu-main" alphaMode="ADD" hidden="true">
+					<ns0:Size x="0" y="80" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" />
+						<ns0:Anchor point="RIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00390625" right="0.87890625" top="0.59179688" bottom="0.66992188" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:HighlightTexture file="Interface\Common\bluemenu-main" alphaMode="ADD" alpha="0.8">
+			<ns0:Size x="0" y="80" />
+			<ns0:TexCoords left="0.00390625" right="0.87890625" top="0.75195313" bottom="0.83007813" />
+			<ns0:Anchors>
+				<ns0:Anchor point="LEFT" />
+				<ns0:Anchor point="RIGHT" />
+			</ns0:Anchors>
+		</ns0:HighlightTexture>
+		<ns0:Scripts>
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave function="GameTooltip_Hide" />
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+
+=== CommunitiesListFrameTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesList.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesListFrameTemplate" useParentLevel="true" mixin="CommunitiesListMixin" virtual="true">
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK" textureSubLevel="1">
+				<ns0:Texture parentKey="Bg" file="Interface\Common\bluemenu-main">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="2" y="0" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-2" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00390625" right="0.82421875" top="0.18554688" bottom="0.58984375" />
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK" textureSubLevel="2">
+				<ns0:Texture parentKey="TopFiligree" file="Interface\Common\bluemenu-main">
+					<ns0:Size x="155" y="55" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="14" y="-6" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.00390625" right="0.72656250" top="0.12988281" bottom="0.18359375" />
+				</ns0:Texture>
+				<ns0:Texture parentKey="BottomFiligree" file="Interface\Common\bluemenu-main">
+					<ns0:Size x="155" y="55" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="14" y="1" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.26171875" right="0.98437500" top="0.06542969" bottom="0.11914063" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="6" y="-45" />
+					<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="2" />
+				</ns0:Anchors>
+			</ns0:EventFrame>
+			<ns0:Frame parentKey="FilligreeOverlay" frameLevel="100">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="3" y="-1" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-2" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="TLCorner" file="Interface\Common\bluemenu-main">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="2" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.00390625" right="0.25390625" top="0.00097656" bottom="0.06347656" />
+						</ns0:Texture>
+						<ns0:Texture parentKey="TRCorner" file="Interface\Common\bluemenu-main">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="-1" y="2" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.51953125" right="0.76953125" top="0.00097656" bottom="0.06347656" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="BRCorner" file="Interface\Common\bluemenu-main">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMRIGHT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.51171875" right="0.26171875" top="0.00097656" bottom="0.06347656" />
+						</ns0:Texture>
+						<ns0:Texture parentKey="BLCorner" file="Interface\Common\bluemenu-main">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" x="3" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.26171875" right="0.51171875" top="0.00097656" bottom="0.06347656" />
+						</ns0:Texture>
+						<ns0:Texture parentKey="LeftBar" file="Interface\Common\bluemenu-vert" vertTile="true">
+							<ns0:Size x="43" y="247" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-62" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.06250000" right="0.39843750" top="0.00000000" bottom="1.00000000" />
+						</ns0:Texture>
+						<ns0:Texture parentKey="RightBar" file="Interface\Common\bluemenu-vert" vertTile="true">
+							<ns0:Size x="43" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.TRCorner" relativePoint="BOTTOMRIGHT" x="0" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BRCorner" relativePoint="TOPRIGHT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.41406250" right="0.75000000" top="0.00000000" bottom="1.00000000" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="TopBar" file="Interface\Common\bluemenu-goldborder-horiz" horizTile="true">
+							<ns0:Size x="0" y="43" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TLCorner" relativePoint="TOPRIGHT" x="0" y="0" />
+								<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.TRCorner" relativePoint="TOPLEFT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.00781250" bottom="0.34375000" />
+						</ns0:Texture>
+						<ns0:Texture parentKey="BottomBar" file="Interface\Common\bluemenu-goldborder-horiz" horizTile="true">
+							<ns0:Size x="0" y="43" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BLCorner" relativePoint="BOTTOMRIGHT" x="0" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BRCorner" relativePoint="BOTTOMLEFT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.00000000" right="1.00000000" top="0.35937500" bottom="0.69531250" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="InsetFrame" frameLevel="200" inherits="InsetFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="3" y="1" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="0" y="-3" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self.Bg:Hide();
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEvent method="OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
+=== CommunitiesMemberListFrameTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesMemberListFrameTemplate" mixin="CommunitiesMemberListMixin" virtual="true">
+		<ns0:Layers>
+			<ns0:Layer level="BORDER">
+				<ns0:FontString parentKey="MemberCount" inherits="GameFontNormalSmall">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="0" y="17" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="WatermarkFrame" setAllPoints="true" clipChildren="true">
+				<ns0:Layers>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="Watermark" alphaMode="ADD" alpha="0.10">
+							<ns0:Size x="128" y="128" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent" relativePoint="BOTTOMRIGHT" x="-84" y="3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:MaskTexture parentKey="WatermarkCircleMask" file="Interface\CharacterFrame\TempPortraitAlphaMask" hWrapMode="CLAMPTOBLACKADDITIVE" vWrapMode="CLAMPTOBLACKADDITIVE">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Watermark" x="6" y="-6" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Watermark" x="-6" y="6" />
+							</ns0:Anchors>
+							<ns0:MaskedTextures>
+								<ns0:MaskedTexture childKey="Watermark" />
+							</ns0:MaskedTextures>
+						</ns0:MaskTexture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Spinner" inherits="SpinnerTemplate" hidden="true">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" x="0" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:CheckButton parentKey="ShowOfflineButton" inherits="UICheckButtonTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent" relativePoint="TOPLEFT" x="0" y="26" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self.Text:SetText(COMMUNITIES_MEMBER_LIST_SHOW_OFFLINE);
+					</ns0:OnLoad>
+					<ns0:OnClick>
+						PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+						self:GetParent():SetShowOfflinePlayers(self:GetChecked());
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:CheckButton>
+			<ns0:Frame parentKey="ColumnDisplay" useParentLevel="true" inherits="ColumnDisplayTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="-3" y="60" />
+					<ns0:Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="22" y="60" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="sortingFunction" value="CommunitiesMemberListColumnDisplay_OnClick" type="global" />
+				</ns0:KeyValues>
+				<ns0:Layers>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="InsetBorderTopLeft" inherits="UI-Frame-InnerTopLeft">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Background" relativePoint="BOTTOMLEFT" x="0" y="3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="InsetBorderTopRight" inherits="UI-Frame-InnerTopRight">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Background" relativePoint="BOTTOMRIGHT" x="0" y="3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="InsetBorderBottomLeft" inherits="UI-Frame-InnerBotLeftCorner">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.$parent" x="-3" y="-3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="InsetBorderTop" inherits="_UI-Frame-InnerTopTile">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.InsetBorderTopLeft" relativePoint="TOPRIGHT" />
+								<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.InsetBorderTopRight" relativePoint="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="InsetBorderLeft" inherits="!UI-Frame-InnerLeftTile">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.InsetBorderTopLeft" relativePoint="BOTTOMLEFT" x="0" y="0" />
+								<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.InsetBorderBottomLeft" relativePoint="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="4" y="-3" />
+					<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="4" y="2" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" file="Interface\FrameGeneral\UI-Background-Marble" horizTile="true" vertTile="true" setAllPoints="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:EventFrame>
+			<ns0:Frame parentKey="InsetFrame" useParentLevel="false" inherits="InsetFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="-3" y="3" />
+					<ns0:Anchor point="BOTTOMRIGHT" y="-2" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						self.Bg:Hide();
+						self:SetFrameLevel(100);
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnUpdate method="OnUpdate" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
+=== CommunityMemberListDropdownTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.xml
+<ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunityMemberListDropdownTemplate" inherits="CommunitiesFrameMemberListDropdownTemplate" mixin="CommunityMemberListDropdownMixin" virtual="true" />
 === CompactRaidFrameContainer ===
 -- Interface/AddOns/Blizzard_CompactRaidFrames/Blizzard_CompactRaidFrameContainer.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CompactRaidFrameContainer" inherits="ResizeLayoutFrame, EditModeUnitFrameSystemTemplate" frameStrata="HIGH" parent="UIParent" mixin="CompactRaidFrameContainerMixin">
@@ -8049,6 +8728,22 @@ function FindBaseSpellByID(spellID)
 				</ns0:Scripts>
 			</ns0:Frame>
 
+=== GameDialogBaseMixin:OnLoad ===
+-- Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.lua
+function GameDialogBaseMixin:OnLoad()
+	self.BG.Top:SetAtlas(GameDialogBackgroundTop, TextureKitConstants.UseAtlasSize);
+	self.BG.Bottom:SetAtlas("UI-DialogBox-Background-Dark", TextureKitConstants.UseAtlasSize);
+	self.BG.Bottom:SetPoint("TOPLEFT", 7, -7);
+	self.BG.Bottom:SetPoint("BOTTOMRIGHT", -7, 7);
+
+	self.GamepadSequence:SetSequence({GAMEPAD_FACE_TOP, GAMEPAD_SHOULDER_LEFT, GAMEPAD_FACE_BOTTOM, GAMEPAD_FACE_LEFT, GAMEPAD_SHOULDER_RIGHT});
+
+	local function OnSequenceComplete()
+		self:GetButton1():Enable();
+	end
+
+	self.GamepadSequence:RegisterOnSequenceComplete(OnSequenceComplete);
+end
 === GameFontDisableSmall ===
 -- Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml
 <ns0:Font xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GameFontDisableSmall" inherits="GameFontNormalSmall" virtual="true">
@@ -8424,6 +9119,113 @@ end
 === GroupLootFrame1 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GroupLootFrame1" inherits="MKBGroupLootFrameTemplate" id="1" />
+
+=== GuildBenefitsFrameTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildBenefitsFrameTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:Frame parentKey="Perks" inherits="CommunitiesGuildPerksFrameTemplate">
+				<ns0:Size x="270" y="0" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" x="0" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Rewards" inherits="CommunitiesGuildRewardsFrameTemplate">
+				<ns0:Size x="302" y="0" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-15" y="0" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-15" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Button parentKey="GuildRewardsTutorialButton" inherits="GuildRewardsTutorialButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.Rewards.TitleText" relativePoint="RIGHT" x="0" y="1" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Frame parentKey="GuildAchievementPointDisplay" inherits="GuildAchievementPointDisplayTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Rewards" relativePoint="TOPRIGHT" x="15" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="FactionFrame">
+				<ns0:Size x="1" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="0" y="-25" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Label" inherits="GameFontNormalSmall" text="GUILD_REPUTATION_COLON">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" x="0" y="4.5" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="Bar" inherits="CommunitiesGuildProgressBarTemplate">
+						<ns0:Size x="184" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.Label" relativePoint="RIGHT" x="4" y="1.5" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="InsetBorderTopLeft" inherits="UI-Frame-InnerTopLeft">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Rewards" relativePoint="TOPLEFT" x="3" y="3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderTopRight" inherits="UI-Frame-InnerTopRight">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Perks" relativePoint="TOPRIGHT" x="12" y="3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderBottomLeft" inherits="UI-Frame-InnerBotLeftCorner">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Rewards" relativePoint="BOTTOMLEFT" x="3" y="-5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderBottomRight" inherits="UI-Frame-InnerBotRight">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.Perks" relativePoint="BOTTOMRIGHT" x="12" y="-5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderLeft" inherits="!UI-Frame-InnerLeftTile">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.InsetBorderTopLeft" relativePoint="BOTTOMLEFT" />
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.InsetBorderBottomLeft" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderRight" inherits="!UI-Frame-InnerRightTile">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.InsetBorderTopRight" relativePoint="BOTTOMRIGHT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.InsetBorderBottomRight" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderTopLeft2" inherits="UI-Frame-InnerTopLeft">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Perks" relativePoint="TOPLEFT" x="3" y="3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderBottomLeft2" inherits="UI-Frame-InnerBotLeftCorner">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Perks" relativePoint="BOTTOMLEFT" x="3" y="-5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderLeft2" inherits="!UI-Frame-InnerLeftTile">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.InsetBorderTopLeft2" relativePoint="BOTTOMLEFT" />
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.InsetBorderBottomLeft2" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
 
 === GuildControlUI ===
 -- Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml
@@ -8887,6 +9689,84 @@ end
 						<ns0:Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="-12" y="-52" />
 					</ns0:Anchors>
 				</ns0:Texture>
+
+=== GuildDetailsFrameTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildDetailsFrameTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:Frame parentKey="Info" name="$parentInfo" inherits="CommunitiesGuildInfoFrameTemplate">
+				<ns0:Size x="270" y="0" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+					<ns0:Anchor point="BOTTOMLEFT" x="0" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="News" name="$parentNews" inherits="CommunitiesGuildNewsFrameTemplate">
+				<ns0:Size x="316" y="0" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-4" y="0" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="InsetBorderTopLeft" inherits="UI-Frame-InnerTopLeft">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.News" relativePoint="TOPLEFT" x="6" y="3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderTopRight" inherits="UI-Frame-InnerTopRight">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Info" relativePoint="TOPRIGHT" x="12" y="3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderBottomLeft" inherits="UI-Frame-InnerBotLeftCorner">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.News" relativePoint="BOTTOMLEFT" x="6" y="-5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderBottomRight" inherits="UI-Frame-InnerBotRight">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.Info" relativePoint="BOTTOMRIGHT" x="12" y="-5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderLeft" inherits="!UI-Frame-InnerLeftTile">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.InsetBorderTopLeft" relativePoint="BOTTOMLEFT" />
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.InsetBorderBottomLeft" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderRight" inherits="!UI-Frame-InnerRightTile">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.InsetBorderTopRight" relativePoint="BOTTOMRIGHT" />
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.InsetBorderBottomRight" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderTopLeft2" inherits="UI-Frame-InnerTopLeft">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Info" relativePoint="TOPLEFT" x="3" y="3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderBottomLeft2" inherits="UI-Frame-InnerBotLeftCorner">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Info" relativePoint="BOTTOMLEFT" x="3" y="-5" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="InsetBorderLeft2" inherits="!UI-Frame-InnerLeftTile">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.InsetBorderTopLeft2" relativePoint="BOTTOMLEFT" />
+						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.InsetBorderBottomLeft2" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
+
+=== GuildMemberListDropdownTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.xml
+<ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildMemberListDropdownTemplate" inherits="CommunitiesFrameMemberListDropdownTemplate" mixin="GuildMemberListDropdownMixin" virtual="true" />
 
 === GuildMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
@@ -9540,6 +10420,24 @@ ITEM_QUALITY_COLORS = { }
 		</ns0:Layers>
 		<ns0:FontString inherits="ChatFontNormal" />
 	</ns0:EditBox>
+
+
+=== InsetFrameTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InsetFrameTemplate" useParentLevel="true" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" value="InsetFrameTemplate" type="string" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
+
+				<ns0:Texture parentKey="Bg" file="Interface\FrameGeneral\UI-Background-Marble" horizTile="true" vertTile="true" setAllPoints="true" />
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="NineSlice" useParentLevel="true" inherits="NineSlicePanelTemplate" />
+		</ns0:Frames>
+	</ns0:Frame>
 
 
 === InspectRecipeFrame ===
@@ -11354,6 +12252,30 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MacroButtonTemplate ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroButtonTemplate" mixin="MacroButtonMixin" inherits="SelectorButtonTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="buttonContext" value="ButtonContext_MacroButton" type="string" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString parentKey="Name" inherits="GameFontHighlightSmallOutline">
+					<ns0:Size x="36" y="10" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" x="0" y="2" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnClick method="OnClick" />
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnDragStart method="OnDragStart" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+
 === MacroCancelButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroCancelButton" frameStrata="HIGH" inherits="UIPanelButtonTemplate" text="CANCEL">
@@ -11667,15 +12589,6 @@ end
 				</ns0:ScrollChild>
 			</ns0:ScrollFrame>
 
-=== MacroFrameScrollFrameTemplate ===
--- Interface/AddOns/Blizzard_MacroUI/Mainline/Blizzard_MacroScrollFrame.xml
-<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrameScrollFrameTemplate" inherits="ScrollFrameTemplate" virtual="true">
-		<ns0:KeyValues>
-			<ns0:KeyValue key="scrollBarX" value="6" type="number" />
-			<ns0:KeyValue key="scrollBarTopY" value="-4" type="number" />
-			<ns0:KeyValue key="scrollBarBottomY" value="5" type="number" />
-		</ns0:KeyValues>
-	</ns0:ScrollFrame>
 === MacroFrameTab1 ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrameTab1" inherits="PanelTopTabButtonTemplate" text="GENERAL_MACROS" id="1">
@@ -11711,6 +12624,15 @@ end
 					</ns0:OnClick>
 				</ns0:Scripts>
 			</ns0:Button>
+
+=== MacroFrameTextBackground ===
+-- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroFrameTextBackground" inherits="TooltipBackdropTemplate">
+				<ns0:Size x="322" y="95" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MacroFrame" x="6" y="-289" />
+				</ns0:Anchors>
+			</ns0:Frame>
 
 === MacroNewButton ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
@@ -14185,6 +15107,71 @@ end
 
 === Mixin ===
 {Arguments={1={Name="object",Nilable=false,Type="LuaValueVariant"},2={Name="mixins",Nilable=false,StrideIndex=1,Type="LuaValueVariant"}},Name="Mixin",Returns={1={Name="outObject",Nilable=false,Type="LuaValueVariant"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
+=== MoneyInputFrame ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml
+<Frame inherits="LargeMoneyInputFrameTemplate" name="MoneyInputFrame" parentKey="MoneyInputFrame">
+=== MoneyInputFrameTemplate ===
+-- Interface/AddOns/Blizzard_MoneyFrame/Mainline/MoneyInputFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MoneyInputFrameTemplate" mixin="MoneyInputFrameMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="baseWidth" value="176" type="number" />
+			<ns0:KeyValue key="baseHeight" value="18" type="number" />
+		</ns0:KeyValues>
+		<ns0:Size x="176" y="18" />
+		<ns0:Frames>
+			<ns0:EditBox parentKey="gold" name="$parentGold" inherits="MoneyFrameEditBoxTemplate" letters="7">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="coinAtlas" value="coin-gold" type="string" />
+					<ns0:KeyValue key="coinSymbol" value="GOLD_AMOUNT_SYMBOL" type="global" />
+					<ns0:KeyValue key="coinDisplayOffsetX" value="-4" type="number" />
+					<ns0:KeyValue key="darkenOnDigits" value="9" type="number" />
+					<ns0:KeyValue key="baseWidth" value="70" type="number" />
+				</ns0:KeyValues>
+				<ns0:Size x="70" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnTabPressed function="MoneyFrameEditBoxGold_OnTabPressed" />
+					<ns0:OnEnterPressed function="MoneyFrameEditBoxGold_OnEnterPressed" />
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:EditBox parentKey="silver" name="$parentSilver" inherits="MoneyFrameEditBoxTemplate" letters="2">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="coinAtlas" value="coin-silver" type="string" />
+					<ns0:KeyValue key="coinSymbol" value="SILVER_AMOUNT_SYMBOL" type="global" />
+					<ns0:KeyValue key="baseWidth" value="48" type="number" />
+				</ns0:KeyValues>
+				<ns0:Size x="48" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.gold" relativePoint="RIGHT" x="10" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnTabPressed function="MoneyFrameEditBoxSilver_OnTabPressed" />
+					<ns0:OnEnterPressed function="MoneyFrameEditBoxSilver_OnEnterPressed" />
+				</ns0:Scripts>
+			</ns0:EditBox>
+			<ns0:EditBox parentKey="copper" name="$parentCopper" inherits="MoneyFrameEditBoxTemplate" letters="2">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="coinAtlas" value="coin-copper" type="string" />
+					<ns0:KeyValue key="coinSymbol" value="COPPER_AMOUNT_SYMBOL" type="global" />
+					<ns0:KeyValue key="baseWidth" value="48" type="number" />
+				</ns0:KeyValues>
+				<ns0:Size x="48" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.silver" relativePoint="RIGHT" x="10" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnTabPressed function="MoneyFrameEditBoxCopper_OnTabPressed" />
+					<ns0:OnEnterPressed function="MoneyFrameEditBoxCopper_OnEnterPressed" />
+				</ns0:Scripts>
+			</ns0:EditBox>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnShow function="MoneyInputFrame_OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
 === MountJournal ===
 -- Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MountJournal" parent="CollectionsJournal" setAllPoints="true">
@@ -16634,6 +17621,127 @@ function PagedContentFrameBaseMixin:SetDataProvider(dataProvider, retainCurrentP
 		self:DisplayViewsForCurrentPage();
 	end
 end
+=== PanelTabButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PanelTabButtonTemplate" mixin="PanelTabButtonMixin" motionScriptsWhileDisabled="true" parentArray="Tabs" virtual="true">
+		<ns0:Size x="10" y="32" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="LeftActive" atlas="uiframe-activetab-left" useAtlasSize="true" parentArray="TabTextures">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-1" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="RightActive" atlas="uiframe-activetab-right" useAtlasSize="true" parentArray="TabTextures">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="8" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="MiddleActive" atlas="_uiframe-activetab-center" useAtlasSize="true" horizTile="true" parentArray="TabTextures">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftActive" relativePoint="TOPRIGHT" />
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.RightActive" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Left" atlas="uiframe-tab-left" useAtlasSize="true" parentArray="TabTextures">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-3" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Right" atlas="uiframe-tab-right" useAtlasSize="true" parentArray="TabTextures">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" x="7" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Middle" atlas="_uiframe-tab-center" useAtlasSize="true" horizTile="true" parentArray="TabTextures">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" relativePoint="TOPRIGHT" />
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Right" relativePoint="TOPLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="HIGHLIGHT">
+				<ns0:Texture parentKey="LeftHighlight" atlas="uiframe-tab-left" useAtlasSize="true" alphaMode="ADD" alpha="0.4" parentArray="TabTextures">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Left" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="MiddleHighlight" atlas="_uiframe-tab-center" useAtlasSize="true" horizTile="true" alphaMode="ADD" alpha="0.4" parentArray="TabTextures">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Middle" relativePoint="TOPLEFT" />
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Middle" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="RightHighlight" atlas="uiframe-tab-right" useAtlasSize="true" alphaMode="ADD" alpha="0.4" parentArray="TabTextures">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Right" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+		</ns0:Scripts>
+		<ns0:ButtonText parentKey="Text">
+			<ns0:Size x="0" y="10" />
+			<ns0:Anchors>
+				<ns0:Anchor point="CENTER" x="0" y="2" />
+			</ns0:Anchors>
+		</ns0:ButtonText>
+		<ns0:NormalFont style="GameFontNormalSmall" />
+		<ns0:HighlightFont style="GameFontHighlightSmall" />
+		<ns0:DisabledFont style="GameFontHighlightSmall" />
+	</ns0:Button>
+
+
+=== PanelTemplates_DeselectTab ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua
+function PanelTemplates_DeselectTab(tab)
+	tab.Left:Show();
+	tab.Middle:Show();
+	tab.Right:Show();
+	tab:Enable();
+
+	local offsetY = tab.deselectedTextY or 2;
+	if tab.isTopTab then
+		offsetY = -offsetY - 6;
+	end
+
+	tab.Text:SetPoint("CENTER", tab, "CENTER", (tab.deselectedTextX or 0), offsetY);
+
+	tab.LeftActive:Hide();
+	tab.MiddleActive:Hide();
+	tab.RightActive:Hide();
+end
+=== PanelTemplates_SelectTab ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua
+function PanelTemplates_SelectTab(tab)
+	tab.Left:Hide();
+	tab.Middle:Hide();
+	tab.Right:Hide();
+	tab:Disable();
+	tab:SetDisabledFontObject(GameFontHighlightSmall);
+
+	local offsetY = tab.selectedTextY or -3;
+	if tab.isTopTab then
+		offsetY = -offsetY - 7;
+	end
+
+	tab.Text:SetPoint("CENTER", tab, "CENTER", (tab.selectedTextX or 0), offsetY);
+
+	tab.LeftActive:Show();
+	tab.MiddleActive:Show();
+	tab.RightActive:Show();
+
+	local tooltip = GetAppropriateTooltip();
+	if tooltip:IsOwned(tab) then
+		tooltip:Hide();
+	end
+end
 === PanelTopTabButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PanelTopTabButtonTemplate" inherits="PanelTabButtonTemplate" mixin="PanelTopTabButtonMixin" virtual="true" />
@@ -18116,6 +19224,62 @@ function PlayerSpellsUtil.OpenToSpellBookTab()
 		ShowUIPanel(PlayerSpellsFrame);
 	end
 end
+=== PlayerTradeItemTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PlayerTradeItemTemplate" inherits="TradeItemTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:ItemButton name="$parentItemButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parent" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="Alert" inherits="TradeItemAlertTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="CENTER" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						if ( IsModifiedClick() ) then
+							HandleModifiedItemClick(GetTradePlayerItemLink(self:GetParent():GetID()));
+						else
+							ClickTradeButton(self:GetParent():GetID(), button == "RightButton");
+						end
+					</ns0:OnClick>
+					<ns0:OnDragStart>
+						ClickTradeButton(self:GetParent():GetID());
+					</ns0:OnDragStart>
+					<ns0:OnReceiveDrag>
+						ClickTradeButton(self:GetParent():GetID());
+					</ns0:OnReceiveDrag>
+					<ns0:OnLoad>
+						self:RegisterForDrag("LeftButton");
+						self:RegisterForClicks("LeftButtonUp", "RightButtonUp");
+						self:SetFrameLevel(self:GetFrameLevel() + 2);
+					</ns0:OnLoad>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetTradePlayerItem(self:GetParent():GetID());
+						CursorUpdate(self);
+					</ns0:OnEnter>
+					<ns0:OnLeave>
+						GameTooltip_Hide();
+						ResetCursor();
+					</ns0:OnLeave>
+					<ns0:OnUpdate>
+						if ( GameTooltip:IsOwned(self) ) then
+							GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+							GameTooltip:SetTradePlayerItem(self:GetParent():GetID());
+						end
+						CursorOnUpdate(self);
+					</ns0:OnUpdate>
+				</ns0:Scripts>
+			</ns0:ItemButton>
+		</ns0:Frames>
+	</ns0:Frame>
+
+
 === PortraitFrameBaseTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PortraitFrameBaseTemplate" mixin="PortraitFrameMixin, FocusFramesInterfaceMixin" virtual="true">
@@ -21212,6 +22376,57 @@ end
 === RaidWarningFrame ===
 -- Interface/AddOns/Blizzard_RaidWarning/RaidWarning.xml
 <Frame frameStrata="HIGH" inherits="RaidWarningFrameTemplate, EditModeRaidWarningSystemTemplate" mixin="GlobalRaidWarningFrameMixin" name="RaidWarningFrame" parent="UIParent" toplevel="true">
+=== RecipientTradeItemTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RecipientTradeItemTemplate" inherits="TradeItemTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:ItemButton name="$parentItemButton">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parent" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="Alert" inherits="TradeItemAlertTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="CENTER" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						RaiseFrameLevelByTwo(self);
+					</ns0:OnLoad>
+					<ns0:OnClick>
+						if ( IsModifiedClick() ) then
+							HandleModifiedItemClick(GetTradeTargetItemLink(self:GetParent():GetID()));
+						else
+							ClickTargetTradeButton(self:GetParent():GetID());
+						end
+					</ns0:OnClick>
+					<ns0:OnEnter>
+						SetCursorHoveredItemTradeItem(true);
+
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetTradeTargetItem(self:GetParent():GetID());
+						CursorUpdate(self);
+					</ns0:OnEnter>
+					<ns0:OnLeave>
+						SetCursorHoveredItemTradeItem(false);
+
+						GameTooltip_Hide();
+						ResetCursor();
+					</ns0:OnLeave>
+					<ns0:OnUpdate>
+						if ( GameTooltip:IsOwned(self) ) then
+							GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+							GameTooltip:SetTradeTargetItem(self:GetParent():GetID());
+						end
+						CursorOnUpdate(self);
+					</ns0:OnUpdate>
+				</ns0:Scripts>
+			</ns0:ItemButton>
+		</ns0:Frames>
+	</ns0:Frame>
+
 === RegisterStateDriver ===
 -- Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua
 function RegisterStateDriver(frame, state, values)
@@ -22372,6 +23587,50 @@ SOUNDKIT = {
 	GAMEPAD_RADIAL_MENU_CLOSE = 371001,
 	GAMEPAD_RADIAL_MENU_FOCUS = 371210,
 }
+=== ScrollBoxListMixin:ForEachFrame ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua
+function ScrollBoxListMixin:ForEachFrame(func)
+	return self:GetView():ForEachFrame(func);
+end
+=== ScrollBoxListMixin:Update ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua
+function ScrollBoxListMixin:Update(forceLayout)
+	if self:IsUpdateLocked() or self:IsAcquireLocked() then
+		return;
+	end
+
+	local view = self:GetView();
+	if not view then
+		return;
+	end
+
+	if not view:IsInitialized() then
+		return;
+	end
+
+	self:SetUpdateLocked(true);
+
+	local changed = view:ValidateDataRange(self);
+	local requiresLayout = changed or forceLayout;
+	if requiresLayout then
+		self:Layout(self);
+	end
+
+	local derivedScrollOffset = self:GetDerivedScrollOffset();
+	local dataScrollOffset = view:GetDataScrollOffset(self);
+	self:SetScrollTargetOffset(derivedScrollOffset - dataScrollOffset);
+	self:SetPanExtentPercentage(self:CalculatePanExtentPercentage());
+
+	if changed then
+		view:InvokeInitializers();
+
+		self:TriggerEvent(ScrollBoxListMixin.Event.OnDataRangeChanged, self:GetDataIndexBegin(), self:GetDataIndexEnd());
+	end
+
+	self:TriggerEvent(ScrollBoxListMixin.Event.OnUpdate);
+
+	self:SetUpdateLocked(false);
+end
 === ScrollBoxSelectorTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/Selector/Blizzard_ScrollBoxSelector.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ScrollBoxSelectorTemplate" mixin="ScrollBoxSelectorMixin" inherits="SelectorTemplate" virtual="true">
@@ -22937,6 +24196,37 @@ function SelectableButtonMixin:SetSelected(newSelected)
 		self:OnSelected(newSelected);
 	end
 end
+=== SelectorButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Selector/Blizzard_SelectorUI.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SelectorButtonTemplate" mixin="SelectorButtonMixin" virtual="true">
+		<ns0:Size x="36" y="36" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture file="Interface\Buttons\UI-EmptySlot-Disabled">
+					<ns0:Size x="45" y="45" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" x="0" y="-1" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.140625" right="0.84375" top="0.140625" bottom="0.84375" />
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="SelectedTexture" alphaMode="ADD" file="Interface\Buttons\CheckButtonHilight" hidden="true" />
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+		<ns0:NormalTexture parentKey="Icon">
+			<ns0:Size x="36" y="36" />
+			<ns0:Anchors>
+				<ns0:Anchor point="CENTER" x="0" y="-1" />
+			</ns0:Anchors>
+		</ns0:NormalTexture>
+		<ns0:HighlightTexture parentKey="Highlight" alphaMode="ADD" file="Interface\Buttons\ButtonHilight-Square" />
+	</ns0:Button>
+
+
 === SendMailBodyEditBox ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SendMailBodyEditBox" letters="500" multiLine="true" enableMouse="true" autoFocus="false">
@@ -24170,6 +25460,118 @@ end
 	</ns0:CheckButton>
 
 
+=== StaticPopup1 ===
+-- Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StaticPopup1" inherits="StaticPopupTemplate" id="1" hidden="true">
+		<ns0:Anchors>
+			<ns0:Anchor point="TOP" x="0" y="-135" />
+		</ns0:Anchors>
+	</ns0:Frame>
+
+=== StaticPopup2 ===
+-- Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StaticPopup2" inherits="StaticPopupTemplate" id="2" hidden="true">
+		<ns0:Anchors>
+			<ns0:Anchor point="TOP" relativeTo="StaticPopup1" relativePoint="BOTTOM" />
+		</ns0:Anchors>
+	</ns0:Frame>
+
+=== StaticPopup3 ===
+-- Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StaticPopup3" inherits="StaticPopupTemplate" id="3" hidden="true">
+		<ns0:Anchors>
+			<ns0:Anchor point="TOP" relativeTo="StaticPopup2" relativePoint="BOTTOM" />
+		</ns0:Anchors>
+	</ns0:Frame>
+
+=== StaticPopup4 ===
+-- Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StaticPopup4" inherits="StaticPopupTemplate" id="4" hidden="true">
+		<ns0:Anchors>
+			<ns0:Anchor point="TOP" relativeTo="StaticPopup3" relativePoint="BOTTOM" />
+		</ns0:Anchors>
+	</ns0:Frame>
+=== StaticPopupBaseTemplate ===
+-- Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StaticPopupBaseTemplate" inherits="DefaultDialogPanelTemplate" mixin="GameDialogBaseMixin" toplevel="true" enableKeyboard="true" enableMouse="true" hyperlinksEnabled="true" virtual="true">
+		<ns0:Size x="320" y="72" />
+		<ns0:Frames>
+			<ns0:Frame parentKey="BG" useParentLevel="true" setAllPoints="true">
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND" textureSubLevel="-7">
+						<ns0:Texture parentKey="Bottom" />
+					</ns0:Layer>
+					<ns0:Layer level="BACKGROUND" textureSubLevel="-4">
+						<ns0:Texture parentKey="Top" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Button name="$parentCloseButton" parentKey="CloseButton" inherits="UIPanelCloseButton" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-3" y="-3" />
+				</ns0:Anchors>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
+=== StaticPopupButtonTemplate ===
+-- Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StaticPopupButtonTemplate" inherits="UserScaledFrameTemplate" mixin="StaticPopupElementMixin" parentArray="Buttons" registerForClicks="LeftButtonUp" virtual="true">
+		<ns0:Size x="128" y="21" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="baseWidth" value="128" type="number" />
+			<ns0:KeyValue key="baseHeight" value="21" type="number" />
+			<ns0:KeyValue key="useScaleWeight" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Animations>
+			<ns0:AnimationGroup parentKey="PulseAnim" looping="BOUNCE">
+				<ns0:Alpha childKey="Flash" fromAlpha="0" toAlpha="1" duration="0.5" order="1" />
+				<ns0:Alpha childKey="Flash" fromAlpha="1" toAlpha="0" duration="0.5" order="2" />
+			</ns0:AnimationGroup>
+		</ns0:Animations>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY" textureSubLevel="1">
+				<ns0:Texture parentKey="Flash" file="Interface\Buttons\UI-Panel-Button-Glow" alphaMode="ADD" alpha="0">
+					<ns0:Size x="140" y="40" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.0" right="0.75" top="0.0" bottom="0.609375" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:ButtonText name="$parentText" parentKey="Text">
+			<ns0:Anchors>
+				<ns0:Anchor point="CENTER">
+					<ns0:Offset x="0" y="1" />
+				</ns0:Anchor>
+			</ns0:Anchors>
+		</ns0:ButtonText>
+		<ns0:NormalTexture file="Interface\Buttons\UI-DialogBox-Button-Up">
+			<ns0:TexCoords left="0.0" right="1.0" top="0.0" bottom="0.71875" />
+		</ns0:NormalTexture>
+		<ns0:PushedTexture file="Interface\Buttons\UI-DialogBox-Button-Down">
+			<ns0:TexCoords left="0.0" right="1.0" top="0.0" bottom="0.71875" />
+		</ns0:PushedTexture>
+		<ns0:DisabledTexture file="Interface\Buttons\UI-DialogBox-Button-Disabled">
+			<ns0:TexCoords left="0.0" right="1.0" top="0.0" bottom="0.71875" />
+		</ns0:DisabledTexture>
+		<ns0:HighlightTexture file="Interface\Buttons\UI-DialogBox-Button-Highlight" alphaMode="ADD">
+			<ns0:TexCoords left="0.0" right="1.0" top="0.0" bottom="0.71875" />
+		</ns0:HighlightTexture>
+		<ns0:NormalFont style="UserScaledFontGameNormal" />
+		<ns0:DisabledFont style="UserScaledFontGameDisable" />
+		<ns0:HighlightFont style="UserScaledFontGameHighlight" />
+	</ns0:Button>
+
+
 === StaticPopupSpecial_Hide ===
 -- Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua
 function StaticPopupSpecial_Hide(dialog)
@@ -24180,6 +25582,276 @@ function StaticPopupSpecial_Hide(dialog)
 	dialog:Hide();
 	StaticPopup_CollapseTable();
 end
+=== StaticPopupTemplate ===
+-- Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StaticPopupTemplate" inherits="StaticPopupBaseTemplate, ResizeLayoutFrame" mixin="GameDialogMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="onCloseCallback" value="StaticPopup_OnCloseButtonClicked" type="global" />
+			<ns0:KeyValue key="heightPadding" value="16" type="number" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="TopSpacer">
+					<ns0:KeyValues>
+						<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+					</ns0:KeyValues>
+					<ns0:Size x="1" y="16" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="$parentText" parentKey="Text" inherits="UserScaledFontGameHighlight, UserScaledFontStringTemplate" mixin="StaticPopupElementMixin">
+					<ns0:KeyValues>
+						<ns0:KeyValue key="useScaleWeight" value="true" type="boolean" />
+					</ns0:KeyValues>
+					<ns0:Size x="1" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.TopSpacer" relativePoint="BOTTOM" x="0" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString parentKey="ConfirmText" inherits="UserScaledFontGameHighlight, UserScaledFontStringTemplate">
+					<ns0:KeyValues>
+						<ns0:KeyValue key="useScaleWeight" value="true" type="boolean" />
+					</ns0:KeyValues>
+					<ns0:Size x="1" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.Text" relativePoint="BOTTOM" x="0" y="-6" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString parentKey="SubText" inherits="UserScaledFontGameNormalSmall, UserScaledFontStringTemplate">
+					<ns0:KeyValues>
+						<ns0:KeyValue key="useScaleWeight" value="true" type="boolean" />
+					</ns0:KeyValues>
+					<ns0:Size x="1" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.ConfirmText" relativePoint="BOTTOM" x="0" y="-6" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:Texture parentKey="AlertIcon">
+					<ns0:KeyValues>
+						<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+					</ns0:KeyValues>
+					<ns0:Size x="36" y="36" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="24" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
+				<ns0:Texture parentKey="ProgressBarBorder" atlas="ui-frame-lfg-progressbar-border" hidden="true">
+					<ns0:KeyValues>
+						<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+					</ns0:KeyValues>
+					<ns0:Size x="0" y="18" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="4" y="4" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND" textureSubLevel="-6">
+				<ns0:Texture parentKey="ProgressBarFill" atlas="ui-frame-lfg-progressbar-fill-green" hidden="true">
+					<ns0:KeyValues>
+						<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+					</ns0:KeyValues>
+					<ns0:Size x="1" y="11" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.ProgressBarBorder" x="4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
+				<ns0:Texture parentKey="ProgressBarSpacer" hidden="true">
+					<ns0:Size x="10" y="18" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="CoverFrame" enableMouse="true" enableKeyboard="true" hidden="true" frameStrata="HIGH" mixin="GameDialogCoverFrameMixin">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND" textureSubLevel="-1">
+						<ns0:Texture setAllPoints="true">
+							<ns0:Color r="0" g="0" b="0" a="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnKeyDown method="OnKeyDown" />
+					<ns0:OnKeyUp function="nop" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="ButtonContainer" inherits="ResizeLayoutFrame">
+				<ns0:Frames>
+					<ns0:Button name="$parentButton1" parentKey="Button1" inherits="StaticPopupButtonTemplate" id="1" />
+					<ns0:Button name="$parentButton2" parentKey="Button2" inherits="StaticPopupButtonTemplate" id="2" />
+					<ns0:Button name="$parentButton3" parentKey="Button3" inherits="StaticPopupButtonTemplate" id="3" />
+					<ns0:Button name="$parentButton4" parentKey="Button4" inherits="StaticPopupButtonTemplate" id="4" />
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="Separator" hidden="true">
+					<ns0:KeyValues>
+						<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+					</ns0:KeyValues>
+					<ns0:Size x="0" y="1" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="30" y="0" />
+						<ns0:Anchor point="RIGHT" x="-30" y="0" />
+						<ns0:Anchor point="TOP" relativeKey="$parent.ButtonContainer" relativePoint="BOTTOM" x="0" y="-24" />
+					</ns0:Anchors>
+					<ns0:Color r="1" g="1" b="1" a="0.2" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button name="$parentExtraButton" parentKey="ExtraButton" inherits="StaticPopupButtonTemplate" id="5">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.Separator" relativePoint="BOTTOM" x="0" y="-13" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:EditBox name="$parentEditBox" parentKey="EditBox" historyLines="1" hidden="true" inherits="AutoCompleteEditBoxTemplate, TooltipBackdropTemplate, UserScaledFrameTemplate" mixin="StaticPopupEditBoxMixin">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="baseWidth" value="130" type="number" />
+					<ns0:KeyValue key="baseHeight" value="24" type="number" />
+					<ns0:KeyValue key="addHighlightedText" value="true" type="boolean" />
+					<ns0:KeyValue key="useScaleWeight" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="130" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" x="0" y="45" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Instructions" justifyH="LEFT" justifyV="MIDDLE" inherits="UserScaledFontGameDisableSmall, UserScaledFontStringTemplate">
+							<ns0:KeyValues>
+								<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+							</ns0:KeyValues>
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="8" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="-8" y="0" />
+							</ns0:Anchors>
+							<ns0:Color r="0.35" g="0.35" b="0.35" />
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnAttributeChanged method="OnAttributeChanged" />
+					<ns0:OnEnterPressed method="OnEnterPressed" />
+					<ns0:OnEscapePressed method="OnEscapePressed" />
+					<ns0:OnTextChanged method="OnTextChanged" />
+				</ns0:Scripts>
+				<ns0:FontString inherits="UserScaledChatFontNormal" />
+				<ns0:TextInsets left="6" right="6" top="2" bottom="2" />
+			</ns0:EditBox>
+			<ns0:Frame parentKey="GamepadSequence" inherits="GamepadInputSequenceTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" x="0" y="45" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:DropdownButton parentKey="Dropdown" hidden="true" inherits="WowStyle1DropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" x="0" y="45" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+			<ns0:Frame name="$parentMoneyFrame" parentKey="MoneyFrame" inherits="SmallMoneyFrameTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.ConfirmText" relativePoint="BOTTOM" x="0" y="-5" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad function="GameDialog_MoneyFrameOnLoad" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame name="$parentMoneyInputFrame" parentKey="MoneyInputFrame" inherits="MoneyInputFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.ConfirmText" relativePoint="BOTTOM" x="0" y="-5" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="ItemFrame" inherits="ResizeLayoutFrame" mixin="StaticPopupItemFrameMixin" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="widthPadding" value="-4" type="number" />
+				</ns0:KeyValues>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Text" inherits="UserScaledFontGameNormal, UserScaledFontStringTemplate" justifyH="LEFT">
+							<ns0:KeyValues>
+								<ns0:KeyValue key="baseWidth" value="103" type="number" />
+								<ns0:KeyValue key="baseHeight" value="38" type="number" />
+							</ns0:KeyValues>
+							<ns0:Size x="103" y="38" />
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture parentKey="NameFrame" file="Interface\QuestFrame\UI-QuestItemNameFrame">
+							<ns0:KeyValues>
+								<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+							</ns0:KeyValues>
+							<ns0:Size x="140" y="62" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ConfirmText" x="17" y="-12" />
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ConfirmText" x="-17" y="12" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:ItemButton parentKey="Item" propagateMouseInput="Both">
+						<ns0:Size x="37" y="37" />
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" relativeKey="$parent.ConfirmText" relativePoint="LEFT" x="-10" y="0" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnEvent method="OnEvent" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="DarkOverlay" hidden="true" frameLevel="500">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="11" y="-11" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-11" y="11" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture setAllPoints="true">
+							<ns0:Color r="0" g="0" b="0" a="0.8" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Spinner" inherits="SpinnerTemplate" hidden="true" frameLevel="1000">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="60" y="60" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnUpdate method="OnUpdate" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnHyperlinkClick method="OnHyperlinkClick" />
+			<ns0:OnHyperlinkEnter method="OnHyperlinkEnter" />
+			<ns0:OnHyperlinkLeave method="OnHyperlinkLeave" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
 === StaticPopup_FindVisible ===
 -- Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua
 function StaticPopup_FindVisible(which, data)
@@ -24397,6 +26069,27 @@ end
 	</ns0:Button>
 
 
+=== StreamDropdownTemplate ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesStreams.xml
+<ns0:DropdownButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="StreamDropdownTemplate" inherits="WowStyle1DropdownTemplate" mixin="CommunitiesStreamDropdownMixin" virtual="true">
+		<ns0:Frames>
+			<ns0:Frame parentKey="NotificationOverlay" frameLevel="100" setAllPoints="true" hidden="true">
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="UnreadNotificationIcon" atlas="communities-icon-notification">
+							<ns0:Size x="17" y="17" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" relativeKey="$parent" relativePoint="TOPRIGHT" x="-19" y="-4" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:DropdownButton>
 === TabSystemButtonArtMixin:SetTabSelected ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
 function TabSystemButtonArtMixin:SetTabSelected(isSelected)
@@ -25772,6 +27465,98 @@ TooltipDataProcessor = {
 				<ns0:DisabledFont style="GameFontDisable" />
 			</ns0:Button>
 
+=== TradeItemTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeItemTemplate" virtual="true">
+		<ns0:Size x="153" y="37" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture name="$parentSlotTexture" parentKey="SlotTexture" file="Interface\Buttons\UI-EmptySlot">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-13" y="13" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentNameFrame" file="Interface\QuestFrame\UI-QuestItemNameFrame">
+					<ns0:Size x="124" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="$parentSlotTexture" relativePoint="RIGHT" x="-20" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:FontString name="$parentName" inherits="GameFontNormalSmall" text="Item Name" justifyH="LEFT">
+					<ns0:Size x="90" y="30" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="$parentNameFrame" x="15" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
+=== TradePlayerEnchantInset ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradePlayerEnchantInset" inherits="InsetFrameTemplate" parentKey="LeftInset" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-354" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TradeFrame" relativePoint="TOPLEFT" x="166" y="-418" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== TradePlayerInputMoneyInset ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradePlayerInputMoneyInset" inherits="InsetFrameTemplate" parentKey="LeftInset" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-58" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TradeFrame" relativePoint="TOPLEFT" x="166" y="-82" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== TradePlayerItemsInset ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradePlayerItemsInset" inherits="InsetFrameTemplate" parentKey="LeftInset" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-83" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TradeFrame" relativePoint="TOPLEFT" x="166" y="-352" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== TradeRecipientEnchantInset ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeRecipientEnchantInset" inherits="InsetFrameTemplate" parentKey="LeftInset" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="175" y="-354" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TradeFrame" relativePoint="TOPLEFT" x="338" y="-418" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== TradeRecipientItemsInset ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeRecipientItemsInset" inherits="InsetFrameTemplate" parentKey="LeftInset" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="175" y="-83" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TradeFrame" relativePoint="TOPLEFT" x="338" y="-352" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== TradeRecipientMoneyBg ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeRecipientMoneyBg" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="120" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeTo="TradeFrame" relativePoint="TOPRIGHT" x="-7" y="-60" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="TradeFrame" relativePoint="TOPRIGHT" x="-168" y="-80" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== TradeRecipientMoneyInset ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeRecipientMoneyInset" inherits="InsetFrameTemplate" parentKey="LeftInset" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="175" y="-58" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TradeFrame" relativePoint="TOPLEFT" x="338" y="-81" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
 === TranslucentFrameTemplate ===
 -- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TranslucentFrameTemplate" virtual="true">
@@ -26858,6 +28643,25 @@ function TransmogWardrobeMixin:OnLoad()
 	self.TabContent.SetsFrame:Init(self);
 	self.TabContent.CustomSetsFrame:Init(self);
 end
+=== UICheckButtonTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml
+<ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="UICheckButtonTemplate" inherits="UICheckButtonArtTemplate" virtual="true">
+		<ns0:Size x="32" y="32" />
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString name="$parentText" inherits="GameFontNormalSmall" parentKey="Text">
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="-2" y="0" />
+					</ns0:Anchors>
+					<ns0:Scripts>
+						<ns0:OnLoad function="UICheckButtonFontString_SetParentKeyAlias" />
+					</ns0:Scripts>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:CheckButton>
+
+
 === UIErrorsFrame ===
 -- Interface/AddOns/Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.xml
 <ns0:MessageFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="UIErrorsFrame" displayDuration="2" fadeDuration=".5" fadePower="3" insertMode="TOP" parent="UIParent" frameStrata="DIALOG" frameLevel="1" toplevel="true" mixin="UIErrorsMixin" inherits="PingTopLevelPassThroughAttributeTemplate">
@@ -26933,6 +28737,14 @@ end
 
 
 
+
+=== UIPanelCloseButton ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="UIPanelCloseButton" inherits="UIPanelCloseButtonNoScripts" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnClick function="UIPanelCloseButton_OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>
 
 === UISpecialFrames ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
@@ -27894,6 +29706,147 @@ end
 			<ns0:OnDisable method="OnDisable" />
 		</ns0:Scripts>
 	</ns0:DropdownButton>
+=== WowTrimScrollBar ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/TrimScrollBar.xml
+<ns0:EventFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="WowTrimScrollBar" inherits="VerticalScrollBarTemplate" mixin="WowTrimScrollBarMixin" virtual="true">
+		<ns0:Size x="25" y="560" />
+		<ns0:KeyValues>
+			<ns0:KeyValue key="minThumbExtent" value="23" type="number" />
+		</ns0:KeyValues>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Backplate">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="2" y="-3" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="3" />
+					</ns0:Anchors>
+					<ns0:Color r="0" g="0" b="0" a=".75" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="Background" useParentLevel="true" setAllPoints="true">
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="Begin" atlas="UI-ScrollBar-EndCap-Top" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="End" atlas="UI-ScrollBar-EndCap-Bottom" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture parentKey="Middle" atlas="!UI-ScrollBar-Center" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Begin" relativePoint="BOTTOMLEFT" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.End" relativePoint="TOPRIGHT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="Track" enableMouse="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-22" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="22" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:EventButton parentKey="Thumb" inherits="WowTrimScrollBarThumbScripts" enableMouse="true">
+						<ns0:Size x="18" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" x="2" />
+						</ns0:Anchors>
+						<ns0:KeyValues>
+							<ns0:KeyValue key="mouseDownSoundKitID" value="SOUNDKIT.U_CHAT_SCROLL_BUTTON" type="global" />
+							<ns0:KeyValue key="upBeginTexture" value="UI-ScrollBar-Knob-EndCap-Top" type="string" />
+							<ns0:KeyValue key="upMiddleTexture" value="UI-ScrollBar-Knob-Center" type="string" />
+							<ns0:KeyValue key="upEndTexture" value="UI-ScrollBar-Knob-EndCap-Bottom" type="string" />
+							<ns0:KeyValue key="overBeginTexture" value="UI-ScrollBar-Knob-MouseOver-EndCap-Top" type="string" />
+							<ns0:KeyValue key="overMiddleTexture" value="UI-ScrollBar-Knob-MouseOver-Center" type="string" />
+							<ns0:KeyValue key="overEndTexture" value="UI-ScrollBar-Knob-MouseOver-EndCap-Bottom" type="string" />
+							<ns0:KeyValue key="disabledBeginTexture" value="UI-ScrollBar-Knob-EndCap-Top-Disabled" type="string" />
+							<ns0:KeyValue key="disabledMiddleTexture" value="UI-ScrollBar-Knob-Center-Disabled" type="string" />
+							<ns0:KeyValue key="disabledEndTexture" value="UI-ScrollBar-Knob-EndCap-Bottom-Disabled" type="string" />
+						</ns0:KeyValues>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND" textureSubLevel="1">
+								<ns0:Texture parentKey="Middle">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" y="-5" />
+										<ns0:Anchor point="BOTTOMRIGHT" y="5" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="BACKGROUND" textureSubLevel="2">
+								<ns0:Texture parentKey="Begin">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+								<ns0:Texture parentKey="End">
+									<ns0:Anchors>
+										<ns0:Anchor point="BOTTOMLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnSizeChanged method="OnSizeChanged" />
+						</ns0:Scripts>
+					</ns0:EventButton>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:EventButton parentKey="Back" inherits="WowTrimScrollBarStepperScripts">
+				<ns0:Size x="18" y="16" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="4" y="-4" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="direction" value="ScrollControllerMixin.Directions.Decrease" type="global" />
+					<ns0:KeyValue key="mouseDownSoundKitID" value="SOUNDKIT.U_CHAT_SCROLL_BUTTON" type="global" />
+					<ns0:KeyValue key="upTexture" value="UI-ScrollBar-ScrollUpButton-Up" type="string" />
+					<ns0:KeyValue key="downTexture" value="UI-ScrollBar-ScrollUpButton-Down" type="string" />
+					<ns0:KeyValue key="disabledTexture" value="UI-ScrollBar-ScrollUpButton-Disabled" type="string" />
+				</ns0:KeyValues>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Texture" />
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="Overlay" atlas="UI-ScrollBar-ScrollUpButton-Highlight" useAtlasSize="true" hidden="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:EventButton>
+			<ns0:EventButton parentKey="Forward" inherits="WowTrimScrollBarStepperScripts">
+				<ns0:Size x="18" y="16" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="4" y="4" />
+				</ns0:Anchors>
+				<ns0:KeyValues>
+					<ns0:KeyValue key="direction" value="ScrollControllerMixin.Directions.Increase" type="global" />
+					<ns0:KeyValue key="mouseDownSoundKitID" value="SOUNDKIT.U_CHAT_SCROLL_BUTTON" type="global" />
+					<ns0:KeyValue key="upTexture" value="UI-ScrollBar-ScrollDownButton-Up" type="string" />
+					<ns0:KeyValue key="downTexture" value="UI-ScrollBar-ScrollDownButton-Down" type="string" />
+					<ns0:KeyValue key="disabledTexture" value="UI-ScrollBar-ScrollDownButton-Disabled" type="string" />
+				</ns0:KeyValues>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Texture" />
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="Overlay" atlas="UI-ScrollBar-ScrollDownButton-Highlight" useAtlasSize="true" hidden="true" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:EventButton>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:EventFrame>
+
+
 === event ACTIONBAR_SLOT_CHANGED ===
 {LiteralName="ACTIONBAR_SLOT_CHANGED",Name="ActionbarSlotChanged",Payload={1={Name="slot",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event ACTIONBAR_UPDATE_COOLDOWN ===
@@ -28337,6 +30290,8 @@ SimpleMessageFrameAPI: {Arguments={},Name="GetTextColor",Returns={1={Name="color
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetTop",Returns={1={Name="top",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetUnboundedStringWidth ===
 SimpleFontStringAPI: {Arguments={},Name="GetUnboundedStringWidth",Returns={1={Name="width",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetVertexColor ===
+SimpleRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetVertexColor",Returns={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="colorA",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.VertexColor,2=Enum.SecretAspect.Alpha},Type="Function"}
 === method GetVerticalScroll ===
 SimpleScrollFrameAPI: {Arguments={},Name="GetVerticalScroll",Returns={1={Name="offset",Nilable=false,Type="uiUnit"}},SecretReturnsForAspect={1=Enum.SecretAspect.ScrollOffset},Type="Function"}
 === method GetVerticalScrollRange ===

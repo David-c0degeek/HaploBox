@@ -104,6 +104,10 @@
   "KeybindFrames_InQuickKeybindMode",
   "LootFrame",
   "MacroFrame",
+  "MacroFrameScrollFrame",
+  "MacroFrameTab1",
+  "MacroFrameTab2",
+  "MacroFrameTextBackground",
   "MapCanvasDataProviderMixin",
   "MicroMenu",
   "Minimap",
@@ -173,6 +177,8 @@
   "TooltipDataProcessor",
   "ToyBox",
   "TradeFrame",
+  "TradeFrameCancelButton",
+  "TradeFrameTradeButton",
   "UIErrorsFrame",
   "UIParent",
   "UISpecialFrames",
@@ -615,6 +621,18 @@
     "Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml"
    ],
    "hash": "8c70945032b8"
+  },
+  "ButtonFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "bc79707a4823"
+  },
+  "ButtonFrameTemplateMinimizable": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "f9922ca8b9fe"
   },
   "CHAT_FRAMES": {
    "files": [
@@ -1505,11 +1523,41 @@
    ],
    "hash": "29eb0b1df981"
   },
+  "ColumnDisplayMixin:LayoutColumns": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
+   ],
+   "hash": "d268a68ee5a0"
+  },
+  "ColumnDisplayTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "fcb4f535a5fb"
+  },
   "ComboFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UnitFrame/Camelot/ComboFrame.xml"
    ],
    "hash": "164051e5332d"
+  },
+  "CommunitiesChatEditBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesChatFrame.xml"
+   ],
+   "hash": "3be6309c3653"
+  },
+  "CommunitiesChatTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesChatFrame.xml"
+   ],
+   "hash": "6f69115a8d16"
+  },
+  "CommunitiesControlFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesFrame.xml"
+   ],
+   "hash": "a3969da10df9"
   },
   "CommunitiesFrame": {
    "files": [
@@ -1541,6 +1589,36 @@
     "Interface/AddOns/Blizzard_Communities/GuildInfo.xml"
    ],
    "hash": "3357fd2dfd38"
+  },
+  "CommunitiesListDropdownTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesList.xml"
+   ],
+   "hash": "7c44814f27d0"
+  },
+  "CommunitiesListEntryTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesList.xml"
+   ],
+   "hash": "b7f869ed007b"
+  },
+  "CommunitiesListFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesList.xml"
+   ],
+   "hash": "b851d30ba028"
+  },
+  "CommunitiesMemberListFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.xml"
+   ],
+   "hash": "de99fbc9fd0b"
+  },
+  "CommunityMemberListDropdownTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.xml"
+   ],
+   "hash": "de0943b68b07"
   },
   "CompactRaidFrameContainer": {
    "files": [
@@ -1968,6 +2046,12 @@
    ],
    "hash": "3b1035fb3432"
   },
+  "GameDialogBaseMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.lua"
+   ],
+   "hash": "bfd69bfd3a1d"
+  },
   "GameFontDisableSmall": {
    "files": [
     "Interface/AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml"
@@ -2232,6 +2316,12 @@
    ],
    "hash": "36f7cd83e3aa"
   },
+  "GuildBenefitsFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesFrame.xml"
+   ],
+   "hash": "5b78affd8dc9"
+  },
   "GuildControlUI": {
    "files": [
     "Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml"
@@ -2255,6 +2345,18 @@
     "Interface/AddOns/Blizzard_GuildControlUI/Blizzard_GuildControlUI.xml"
    ],
    "hash": "48fb417bc5ea"
+  },
+  "GuildDetailsFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesFrame.xml"
+   ],
+   "hash": "c50f6ee55471"
+  },
+  "GuildMemberListDropdownTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.xml"
+   ],
+   "hash": "01e50ce7de4a"
   },
   "GuildMicroButton": {
    "files": [
@@ -2375,6 +2477,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
    ],
    "hash": "4e6585d2fd45"
+  },
+  "InsetFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "78ddcd7a15fc"
   },
   "InspectRecipeFrame": {
    "files": [
@@ -2568,6 +2676,12 @@
    ],
    "hash": "9435b1a849f3"
   },
+  "MacroButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "13dbf359b986"
+  },
   "MacroCancelButton": {
    "files": [
     "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
@@ -2604,12 +2718,6 @@
    ],
    "hash": "19da18747b41"
   },
-  "MacroFrameScrollFrameTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_MacroUI/Mainline/Blizzard_MacroScrollFrame.xml"
-   ],
-   "hash": "3eb76a0fbe38"
-  },
   "MacroFrameTab1": {
    "files": [
     "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
@@ -2621,6 +2729,12 @@
     "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
    ],
    "hash": "e4f06f9817f5"
+  },
+  "MacroFrameTextBackground": {
+   "files": [
+    "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"
+   ],
+   "hash": "c401210dc32d"
   },
   "MacroNewButton": {
    "files": [
@@ -2815,6 +2929,18 @@
     "API documentation"
    ],
    "hash": "34e687f9ddcf"
+  },
+  "MoneyInputFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml"
+   ],
+   "hash": "c16da5164f47"
+  },
+  "MoneyInputFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_MoneyFrame/Mainline/MoneyInputFrame.xml"
+   ],
+   "hash": "46ad84073d2a"
   },
   "MountJournal": {
    "files": [
@@ -3062,6 +3188,24 @@
    ],
    "hash": "fb17b16f50c7"
   },
+  "PanelTabButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "2915aba2f969"
+  },
+  "PanelTemplates_DeselectTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
+   ],
+   "hash": "13d41ffb7353"
+  },
+  "PanelTemplates_SelectTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
+   ],
+   "hash": "edab00344ee2"
+  },
   "PanelTopTabButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
@@ -3295,6 +3439,12 @@
     "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua"
    ],
    "hash": "7b6ffdf75eb3"
+  },
+  "PlayerTradeItemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "82b15de3703f"
   },
   "PortraitFrameBaseTemplate": {
    "files": [
@@ -3658,6 +3808,12 @@
    ],
    "hash": "b23eb599763f"
   },
+  "RecipientTradeItemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "11cbab7ee998"
+  },
   "RegisterStateDriver": {
    "files": [
     "Interface/AddOns/Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua"
@@ -3711,6 +3867,18 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SoundKitConstants.lua"
    ],
    "hash": "6708cce66a5b"
+  },
+  "ScrollBoxListMixin:ForEachFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua"
+   ],
+   "hash": "5afd2431d582"
+  },
+  "ScrollBoxListMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua"
+   ],
+   "hash": "7555b08ed0ca"
   },
   "ScrollBoxSelectorTemplate": {
    "files": [
@@ -3831,6 +3999,12 @@
     "Interface/AddOns/Blizzard_SharedXML/SelectableButton.lua"
    ],
    "hash": "7afd7437b938"
+  },
+  "SelectorButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Selector/Blizzard_SelectorUI.xml"
+   ],
+   "hash": "af02db5695e6"
   },
   "SendMailBodyEditBox": {
    "files": [
@@ -4096,11 +4270,53 @@
    ],
    "hash": "f26c01620b30"
   },
+  "StaticPopup1": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml"
+   ],
+   "hash": "9c1456c4e142"
+  },
+  "StaticPopup2": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml"
+   ],
+   "hash": "b232a5cd59f3"
+  },
+  "StaticPopup3": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml"
+   ],
+   "hash": "60c6577ba930"
+  },
+  "StaticPopup4": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml"
+   ],
+   "hash": "d3519c9a3ca2"
+  },
+  "StaticPopupBaseTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml"
+   ],
+   "hash": "e66f952e7bd0"
+  },
+  "StaticPopupButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml"
+   ],
+   "hash": "f51012755c7c"
+  },
   "StaticPopupSpecial_Hide": {
    "files": [
     "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
    ],
    "hash": "365837a124f9"
+  },
+  "StaticPopupTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.xml"
+   ],
+   "hash": "3c869f7a5ee2"
   },
   "StaticPopup_FindVisible": {
    "files": [
@@ -4143,6 +4359,12 @@
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "c0ac2683ebeb"
+  },
+  "StreamDropdownTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesStreams.xml"
+   ],
+   "hash": "1b95564c4247"
   },
   "TabSystemButtonArtMixin:SetTabSelected": {
    "files": [
@@ -4306,6 +4528,54 @@
    ],
    "hash": "14d4750ca457"
   },
+  "TradeItemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "90dc909d0093"
+  },
+  "TradePlayerEnchantInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "941ebb8b7479"
+  },
+  "TradePlayerInputMoneyInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "7f041fb229de"
+  },
+  "TradePlayerItemsInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "f23983a1cc20"
+  },
+  "TradeRecipientEnchantInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "f5e6e928195a"
+  },
+  "TradeRecipientItemsInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "ae5bffcba427"
+  },
+  "TradeRecipientMoneyBg": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "71a62fc86a68"
+  },
+  "TradeRecipientMoneyInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
+   ],
+   "hash": "5f5d5b457f17"
+  },
   "TranslucentFrameTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
@@ -4348,6 +4618,12 @@
    ],
    "hash": "b325c998f2f5"
   },
+  "UICheckButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml"
+   ],
+   "hash": "6e1062ff36ed"
+  },
   "UIErrorsFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.xml"
@@ -4365,6 +4641,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "35915d199a3b"
+  },
+  "UIPanelCloseButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "ae7e4d13db7a"
   },
   "UISpecialFrames": {
    "files": [
@@ -4714,6 +4996,12 @@
     "Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.xml"
    ],
    "hash": "b72f2031dddf"
+  },
+  "WowTrimScrollBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/TrimScrollBar.xml"
+   ],
+   "hash": "1a0c501ba45c"
   },
   "event ACTIONBAR_SLOT_CHANGED": {
    "files": [
@@ -5926,6 +6214,12 @@
     "API documentation"
    ],
    "hash": "04f6bc46a526"
+  },
+  "method GetVertexColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4b6ccaec5604"
   },
   "method GetVerticalScroll": {
    "files": [

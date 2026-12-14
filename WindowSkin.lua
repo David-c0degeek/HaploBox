@@ -62,7 +62,7 @@ local function members(frame, path)
 end
 
 -- spec fields that list controls of one kind, each a key path or a global name
-local FIELDS = { buttons = "button", dropdowns = "dropdown", sidetabs = "sidetab", righttabs = "righttab",
+local FIELDS = { buttons = "button", dropdowns = "dropdown", sidetabs = "sidetab",
 	searchboxes = "field", squares = "square", minitabs = "minitab" }
 
 -- the controls a spec names that are there: { { control, kind } }
@@ -369,20 +369,6 @@ local KINDS = {
 		local t = HB.ReadField(ctl, "SelectedTexture", "table")
 		return t and HB.Read("boolean", t.IsShown, t)
 	end },
-	-- a right side tab (RightSideTabTemplate): its one unnamed frame texture and its state
-	-- textures; the icon stays. Selected while the game has it checked
-	righttab = { bg = "bg", edge = "unknown", hover = "edge", selectedBg = "footer", art = function(ctl)
-		local frameArt = unnamedIn(ctl, "BORDER")
-		local art = {}
-		optional(frameArt, art)
-		if not next(art) then return nil end
-		for _, get in ipairs({ "GetNormalTexture", "GetHighlightTexture", "GetCheckedTexture" }) do
-			optional(HB.Call(ctl[get], ctl), art)
-		end
-		return art
-	end, selected = function(ctl)
-		return HB.Read("boolean", ctl.GetChecked, ctl)
-	end },
 	-- a panel tab (PanelTabButtonTemplate): its pieces in both states and its highlight;
 	-- selected when the game hid its unselected Left (PanelTemplates_SelectTab), nil unreadable
 	tab = { bg = "bg", edge = "unknown", hover = "edge", selectedBg = "footer", art = function(ctl)
@@ -644,7 +630,7 @@ end
 -- there and readable
 -- spec.buttons: the window's panel buttons (UIPanelButtonTemplate or a red three-slice
 -- one), each a key path from the window or a global frame name; spec.dropdowns,
--- spec.sidetabs (LargeSideTabButtonTemplate), spec.righttabs (RightSideTabTemplate),
+-- spec.sidetabs (LargeSideTabButtonTemplate),
 -- spec.searchboxes and spec.squares (square icon buttons) the same; spec.close: its close button (UIPanelCloseButton); spec.maxmin: its
 -- MaximizeMinimizeButtonFrame; spec.tabs: panel tabs, one or a list of them; spec.minitabs:
 -- minimal tabs (MinimalTabTemplate);

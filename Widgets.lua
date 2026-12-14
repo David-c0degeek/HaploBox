@@ -20,11 +20,13 @@ local function fill(frame, layer, r, g, b, a)
 	return t
 end
 
--- the border's colour: a colour token or "accent"
-local function edge(frame, token)
-	local b = frame.hbBorder
-	if not b then return end
-	for _, side in ipairs({ "top", "bottom", "left", "right" }) do b[side]:SetColorTexture(S.Color(token)) end
+-- the border's colour: a colour token ("accent" included) or r, g, b
+local function edge(frame, r, g, b)
+	local border = frame.hbBorder
+	if not border then return end
+	local a = 1
+	if type(r) == "string" then r, g, b, a = S.Color(r) end
+	for _, side in ipairs({ "top", "bottom", "left", "right" }) do border[side]:SetColorTexture(r, g, b, a) end
 end
 UI.Edge = edge
 

@@ -1,0 +1,227 @@
+-- Skins: the game's windows in our look; the game's art faded, our backdrop behind, state
+-- art the game shows left alone, and a /reload to switch.
+
+local function plain(f) f.HasAnySecretAspect = function() return false end return f end
+local function frame(kind, name) return plain(CreateFrame(kind or "Frame", name)) end
+local function tex(f) return f:CreateTexture() end
+
+-- our backdrops: the frame made with a game frame as its parent
+local made = {}
+local createFrame = CreateFrame
+CreateFrame = function(kind, name, parent, ...)
+	local f = createFrame(kind, name, parent, ...)
+	if parent then made[parent] = f end
+	return f
+end
+
+local function on() login({ modules = { skins = true } }) end
+local function edgeIs(f, token, what)
+	local r, g, b = HB.Style.Color(token)
+	local c = made[f].hbBorder.top.color
+	eq(c[1] == r and c[2] == g and c[3] == b, true, what)
+end
+
+local function tradeWindow()
+	local trade = frame("Frame", "TradeFrame")
+	trade.art = tex(trade)
+	trade.NineSlice = frame()
+	local accept = frame("Button", "TradeFrameTradeButton")
+	accept.Left, accept.Middle, accept.Right = tex(accept), tex(accept), tex(accept)
+	accept.WarningIcon = tex(accept)
+	accept.WarningIcon:Hide()
+	local highlight = frame("Frame", "TradeHighlightPlayer")
+	highlight.art = tex(highlight)
+	local slot = frame("Frame", "TradePlayerItem1")
+	TradePlayerItem1SlotTexture = tex(slot)
+	local item = frame("Button", "TradePlayerItem1ItemButton")
+	item.icon, item.IconBorder = tex(item), tex(item)
+	return trade, accept, highlight, item
+end
+local function clearTrade()
+	TradeFrame, TradeFrameTradeButton, TradeHighlightPlayer, TradePlayerItem1 = nil, nil, nil, nil
+	TradePlayerItem1SlotTexture, TradePlayerItem1ItemButton = nil, nil
+end
+
+test("off by default: the game's windows keep their look", function()
+	local trade = tradeWindow()
+	login({})
+	eq(trade.art.alpha, nil, "untouched")
+	eq(made[trade], nil, "no backdrop")
+	clearTrade()
+end)
+
+test("trade: its art faded behind our backdrop; the warning icon and accept highlight stay the game's", function()
+	local trade, accept, highlight, item = tradeWindow()
+	on()
+	eq(trade.art.alpha, 0, "the window's own art")
+	eq(trade.NineSlice.alpha, 0, "its frame")
+	eq(made[trade] ~= nil, true, "our backdrop")
+	eq(accept.Middle.alpha, 0, "the trade button's pieces")
+	eq(accept.WarningIcon.alpha, nil, "the warning icon left alone")
+	accept.WarningIcon:Show()
+	eq(accept.WarningIcon:IsShown(), true, "the game shows it as before")
+	eq(highlight.art.alpha, nil, "the accept highlight left alone")
+	eq(TradePlayerItem1SlotTexture.alpha, 0, "the slot art")
+	eq(item.IconBorder.alpha, 0, "the quality border faded")
+	clearTrade()
+end)
+
+test("an item's edge follows the quality colour the game gives its border", function()
+	local _, _, _, item = tradeWindow()
+	on()
+	item.IconBorder:SetVertexColor(0.1, 1, 0.1)
+	eq(made[item].hbBorder.top.color[2], 1, "green for an uncommon item")
+	item.IconBorder:Hide()
+	edgeIs(item, "border", "our edge once the game hides it")
+	item.IconBorder:SetVertexColor(0.6, 0.2, 1)
+	item.IconBorder:SetShown(true)
+	eq(made[item].hbBorder.top.color[3], 1, "a slot filled: its colour")
+	item.IconBorder:SetShown(false)
+	edgeIs(item, "border", "a slot cleared: our edge")
+	clearTrade()
+end)
+
+test("a forbidden window is left alone", function()
+	local trade = tradeWindow()
+	trade.IsForbidden = function() return true end
+	on()
+	eq(trade.art.alpha, nil, "untouched")
+	clearTrade()
+end)
+
+-- the macro window with its icon picker: rows the scroll box shows
+local function macroWindow()
+	local f = frame("Frame", "MacroFrame")
+	f.art = tex(f)
+	f.MacroSelector = frame()
+	local box = frame()
+	box.rows = {}
+	box.ForEachFrame = function(self, fn) for _, r in ipairs(self.rows) do fn(r) end end
+	box.Update = function() end
+	f.MacroSelector.ScrollBox = box
+	return f, box
+end
+local function row()
+	local r = frame("CheckButton")
+	r.slot = tex(r)
+	r.Icon = tex(r)
+	return r
+end
+
+test("a load-on-demand window is skinned when its addon loads, after combat when it loads in combat", function()
+	local f = macroWindow()
+	on()
+	eq(f.art.alpha, nil, "not loaded yet")
+	W.combat = true
+	fire("ADDON_LOADED", "Blizzard_MacroUI")
+	eq(f.art.alpha, nil, "waits for the end of combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(f.art.alpha, 0, "skinned then")
+	MacroFrame = nil
+end)
+
+test("scroll box rows: each skinned once; in combat after it ends; an unreadable one when readable", function()
+	local _, box = macroWindow()
+	local first = row()
+	box.rows = { first }
+	on()
+	fire("ADDON_LOADED", "Blizzard_MacroUI")
+	eq(first.slot.alpha, 0, "a shown row's slot art")
+	eq(first.Icon.alpha, nil, "its icon stays")
+	local backdrop = made[first]
+	box:Update()
+	eq(made[first], backdrop, "skinned once")
+	W.combat = true
+	local late, gone = row(), row()
+	box.rows = { first, late, gone }
+	box:Update()
+	eq(late.slot.alpha, nil, "a row made in combat waits")
+	box.rows = { first, late }
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(late.slot.alpha, 0, "skinned when combat ends")
+	eq(gone.slot.alpha, nil, "a row released before then is left")
+	W.combat = true
+	local queued = row()
+	box.rows = { queued }
+	box:Update()
+	box.IsForbidden = function() return true end
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(queued.slot.alpha, nil, "a box forbidden before combat ends is left")
+	box.IsForbidden = nil
+	local secret = row()
+	secret.HasAnySecretAspect = function() return true end
+	box.rows = { secret }
+	box:Update()
+	eq(secret.slot.alpha, nil, "an unreadable row is skipped")
+	secret.HasAnySecretAspect = function() return false end
+	box:Update()
+	eq(secret.slot.alpha, 0, "and skinned once readable")
+	MacroFrame = nil
+end)
+
+test("a tab's edge shows which tab is selected, as the game selects them", function()
+	PanelTemplates_SelectTab = function(t) t.LeftActive:Show() end
+	PanelTemplates_DeselectTab = function(t) t.LeftActive:Hide() end
+	macroWindow()
+	local tab = frame("Button", "MacroFrameTab1")
+	tab.Left, tab.LeftActive = tex(tab), tex(tab)
+	on()
+	fire("ADDON_LOADED", "Blizzard_MacroUI")
+	eq(tab.Left.alpha + tab.LeftActive.alpha, 0, "its art faded")
+	edgeIs(tab, "accent", "selected")
+	PanelTemplates_DeselectTab(tab)
+	edgeIs(tab, "border", "deselected")
+	PanelTemplates_SelectTab(tab)
+	edgeIs(tab, "accent", "selected again")
+	MacroFrame, MacroFrameTab1, PanelTemplates_SelectTab, PanelTemplates_DeselectTab = nil, nil, nil, nil
+end)
+
+test("popups: the frame art and buttons in our look; the alert icon stays", function()
+	local p = frame("Frame", "StaticPopup1")
+	p.BG, p.AlertIcon = frame(), tex(p)
+	p.ButtonContainer = frame()
+	local b = frame("Button")
+	b:SetNormalTexture("up")
+	p.ButtonContainer.Button1 = b
+	on()
+	eq(p.BG.alpha, 0, "the dialog art")
+	eq(p.AlertIcon.alpha, nil, "the alert icon")
+	eq(b:GetNormalTexture().alpha, 0, "the button's art")
+	eq(made[b] ~= nil, true, "the button's backdrop")
+	eq(made[p].ignoreInLayout, true, "the popup sizes itself without our backdrop")
+	StaticPopup1 = nil
+end)
+
+test("the roster's column headers: skinned as laid out; in combat after it ends; a released one left", function()
+	local f = frame("Frame", "CommunitiesFrame")
+	f.MemberList = frame()
+	local columns = frame()
+	columns.active = {}
+	columns.columnHeaders = { EnumerateActive = function() return pairs(columns.active) end }
+	columns.LayoutColumns = function() end
+	f.MemberList.ColumnDisplay = columns
+	local function header()
+		local h = frame("Button")
+		h.Middle = tex(h)
+		return h
+	end
+	local first = header()
+	columns.active = { [first] = true }
+	on()
+	fire("ADDON_LOADED", "Blizzard_Communities")
+	eq(first.Middle.alpha, 0, "a header shown at load")
+	W.combat = true
+	local late, gone = header(), header()
+	columns.active = { [first] = true, [late] = true, [gone] = true }
+	columns:LayoutColumns()
+	eq(late.Middle.alpha, nil, "a header laid out in combat waits")
+	columns.active = { [first] = true, [late] = true }
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(late.Middle.alpha, 0, "skinned when combat ends")
+	eq(gone.Middle.alpha, nil, "one released before then is left")
+	CommunitiesFrame = nil
+end)

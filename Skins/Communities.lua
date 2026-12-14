@@ -1,0 +1,29 @@
+-- The guild and communities window. Avatars, the guild tabard, the club finder and the
+-- roster rows keep the game's look.
+local K = HaploBox.Skins
+
+local BUTTONS = { "InviteButton", "GuildLogButton", "CommunitiesControlFrame.GuildControlButton",
+	"CommunitiesControlFrame.GuildRecruitmentButton", "InvitationFrame.AcceptButton", "InvitationFrame.DeclineButton",
+	"GuildMemberDetailFrame.RemoveButton", "GuildMemberDetailFrame.GroupInviteButton" }
+local TABS = { "ChatTab", "RosterTab", "GuildBenefitsTab", "GuildInfoTab", "GuildPreferredPlaySettingsTab" }
+local DROPDOWNS = { "StreamDropdown", "CommunitiesListDropdown", "GuildMemberListDropdown", "CommunityMemberListDropdown" }
+local SCROLLBARS = { "CommunitiesList.ScrollBar", "MemberList.ScrollBar", "Chat.ScrollBar",
+	"GuildBenefitsFrame.Perks.ScrollBar", "GuildBenefitsFrame.Rewards.ScrollBar", "GuildDetailsFrame.News.ScrollBar" }
+local ART = { "CommunitiesList", "CommunitiesList.FilligreeOverlay", "CommunitiesList.InsetFrame", "MemberList",
+	"MemberList.InsetFrame", "MemberList.ColumnDisplay", "Chat.InsetFrame", "GuildBenefitsFrame", "GuildDetailsFrame" }
+
+-- blizzard: skins-communities
+K.Add("Blizzard_Communities", function()
+	local f = CommunitiesFrame
+	K.Panel(f)
+	K.MaxMin(K.Find(f, "MaximizeMinimizeFrame"))
+	for _, path in ipairs(ART) do K.Strip(K.Find(f, path)) end
+	for _, path in ipairs(BUTTONS) do K.Button(K.Find(f, path)) end
+	for _, path in ipairs(TABS) do K.SideTab(K.Find(f, path)) end
+	for _, path in ipairs(DROPDOWNS) do K.Dropdown(K.Find(f, path)) end
+	for _, path in ipairs(SCROLLBARS) do K.ScrollBar(K.Find(f, path)) end
+	K.Edit(K.Find(f, "ChatEditBox"))
+	K.Check(K.Find(f, "MemberList.ShowOfflineButton"))
+	K.Rows(K.Find(f, "CommunitiesList.ScrollBox"), function(row) K.Fade(K.Find(row, "Background")) end)
+	K.Pool(K.Find(f, "MemberList.ColumnDisplay"), "LayoutColumns", "columnHeaders", K.Button)
+end)
