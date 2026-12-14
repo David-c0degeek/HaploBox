@@ -331,7 +331,7 @@ end
 function scans.currencies(c)
 	local CI = C_CurrencyInfo
 	if not (CI and CI.GetCurrencyListSize and CI.GetCurrencyListInfo) then return false end
-	local n = HB.Readable(HB.Call(CI.GetCurrencyListSize), "number")
+	local n = HB.Read("number", CI.GetCurrencyListSize)
 	if not n then return false end
 	local list, partial = {}, false
 	for i = 1, n do

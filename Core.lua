@@ -125,8 +125,8 @@ end
 
 -- true when the unit ("questnpc", "npc") is an NPC, not a player; unreadable is no
 function HB.UnitIsNpc(unit)
-	return HB.Readable(HB.Call(UnitExists, unit), "boolean") == true
-		and HB.Readable(HB.Call(UnitIsPlayer, unit), "boolean") == false
+	return HB.Read("boolean", UnitExists, unit) == true
+		and HB.Read("boolean", UnitIsPlayer, unit) == false
 end
 
 -- the NPC or object ID in a readable GUID whose kind ("Creature", "GameObject") is in the

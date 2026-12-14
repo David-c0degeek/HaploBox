@@ -21,7 +21,7 @@ local openTab   -- the book's category when a page opened
 
 -- the book's category tab ID, nil when it cannot be read
 local function activeTab()
-	return HB.Readable(HB.Call(book.GetTab, book), "number")
+	return HB.Read("number", book.GetTab, book)
 end
 
 local function closeAll()

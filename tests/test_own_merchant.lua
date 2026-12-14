@@ -116,8 +116,8 @@ local function merchantGame(o)
 	LIMITED_CURRENCY_PURCHASE_FINAL = "Last %s: %s for %s"
 	ITEM_QUANTITY_TEMPLATE, CURRENCY_QUANTITY_TEMPLATE, LIST_DELIMITER = "%d %s", "%d %s", ", "
 	YES, NO, TEXTURE_ITEM_QUEST_BANG = "Yes", "No", "bang"
-	NORMAL_FONT_COLOR = { GetRGB = function() return 1, 0.82, 0 end }
-	RED_FONT_COLOR = RED_FONT_COLOR or { GetRGB = function() return 1, 0.1, 0.1 end }
+	NORMAL_FONT_COLOR = CreateColor(1, 0.82, 0)
+	RED_FONT_COLOR = RED_FONT_COLOR or CreateColor(1, 0.1, 0.1)
 	W.repair = o.repair or { merchant = false }
 	W.junk = o.junk or { enabled = true, count = 0 }
 	W.filter, W.repairMode = 5, false

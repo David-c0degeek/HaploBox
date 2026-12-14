@@ -30,7 +30,7 @@ function WS.AnchorSafe(frame)
 end
 
 local function alphaOf(region)
-	return HB.Readable(HB.Call(region.GetAlpha, region), "number")
+	return HB.Read("number", region.GetAlpha, region)
 end
 
 -- a global frame name followed by keys ("QuestDetailScrollFrame.ScrollBar")
@@ -187,7 +187,7 @@ local onShow
 local POOL_TICK = 0.25   -- seconds between looks for new pool members
 
 local function protected(f)
-	return HB.Readable(HB.Call(f.IsProtected, f), "boolean") ~= false
+	return HB.Read("boolean", f.IsProtected, f) ~= false
 end
 
 -- While combat lasts, a window that says it is protected, or will not say, is not touched,
@@ -346,7 +346,7 @@ local KINDS = {
 		end
 		return pieces(ctl, { "Left", "Middle", "Right" }, art) and art or nil
 	end, selected = function(ctl)
-		return HB.Readable(HB.Call(ctl.HasFocus, ctl), "boolean")
+		return HB.Read("boolean", ctl.HasFocus, ctl)
 	end },
 	-- a drop-down (WowStyle1DropdownTemplate, its filter variant): its field and its arrow,
 	-- whose atlas the game swaps by state; its text and a filter's reset button stay above ours
@@ -367,7 +367,7 @@ local KINDS = {
 		return art
 	end, selected = function(ctl)
 		local t = HB.ReadField(ctl, "SelectedTexture", "table")
-		return t and HB.Readable(HB.Call(t.IsShown, t), "boolean")
+		return t and HB.Read("boolean", t.IsShown, t)
 	end },
 	-- a right side tab (RightSideTabTemplate): its one unnamed frame texture and its state
 	-- textures; the icon stays. Selected while the game has it checked
@@ -381,7 +381,7 @@ local KINDS = {
 		end
 		return art
 	end, selected = function(ctl)
-		return HB.Readable(HB.Call(ctl.GetChecked, ctl), "boolean")
+		return HB.Read("boolean", ctl.GetChecked, ctl)
 	end },
 	-- a panel tab (PanelTabButtonTemplate): its pieces in both states and its highlight;
 	-- selected when the game hid its unselected Left (PanelTemplates_SelectTab), nil unreadable
@@ -394,7 +394,7 @@ local KINDS = {
 		return art
 	end, selected = function(ctl)
 		local left = HB.ReadField(ctl, "Left", "table")
-		local shown = left and HB.Readable(HB.Call(left.IsShown, left), "boolean")
+		local shown = left and HB.Read("boolean", left.IsShown, left)
 		if shown == nil then return nil end
 		return not shown
 	end },
@@ -404,7 +404,7 @@ local KINDS = {
 		local art = {}
 		return pieces(ctl, { "Left", "Middle", "Right" }, art) and art or nil
 	end, selected = function(ctl)
-		return HB.Readable(HB.Call(ctl.IsSelected, ctl), "boolean")
+		return HB.Read("boolean", ctl.IsSelected, ctl)
 	end },
 	-- a minimal scroll bar's track and its thumb
 	track = { bg = "footer", edge = "footer", art = spanArt },
@@ -462,7 +462,7 @@ local function paintControl(own, ctl, kind)
 			-- changes; an unreadable one keeps its last state
 			deco:SetScript("OnUpdate", function()
 				if not c.on or (InCombatLockdown() and protected(ctl)) then return end
-				local over = def.hover and HB.Readable(HB.Call(ctl.IsMouseOver, ctl), "boolean")
+				local over = def.hover and HB.Read("boolean", ctl.IsMouseOver, ctl)
 				if over == nil then over = c.hot or false end
 				local sel = def.selected and def.selected(ctl)
 				if over ~= (c.hot or false) or (sel ~= nil and sel ~= c.sel) then edge(c, over) end

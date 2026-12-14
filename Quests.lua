@@ -248,8 +248,8 @@ end
 
 -- true when the unit is a player (one sharing a quest); unreadable is no
 local function fromPlayer(unit)
-	return HB.Readable(HB.Call(UnitExists, unit), "boolean") == true
-		and HB.Readable(HB.Call(UnitIsPlayer, unit), "boolean") == true
+	return HB.Read("boolean", UnitExists, unit) == true
+		and HB.Read("boolean", UnitIsPlayer, unit) == true
 end
 
 -- a quest ID addons may read and greater than 0, else nil
@@ -270,7 +270,7 @@ end
 -- a finished quest in the greeting panel, picked before any new one
 local function greetingHandIn()
 	if not (autoOn("turnInQuests") and HB.UnitIsNpc("questnpc")) then return false end
-	for i = 1, HB.Readable(HB.Call(GetNumActiveQuests), "number") or 0 do
+	for i = 1, HB.Read("number", GetNumActiveQuests) or 0 do
 		local ok, _, isComplete = pcall(GetActiveTitle, i)
 		local id = positiveID(HB.Call(GetActiveQuestID, i))
 		if ok and HB.Readable(isComplete, "boolean") == true and id and handStep(id) then
@@ -283,7 +283,7 @@ end
 
 local function gossipHandIn()
 	if not (autoOn("turnInQuests") and HB.UnitIsNpc("npc") and C_GossipInfo and C_GossipInfo.GetActiveQuests) then return false end
-	for _, q in ipairs(HB.Readable(HB.Call(C_GossipInfo.GetActiveQuests), "table") or {}) do
+	for _, q in ipairs(HB.Read("table", C_GossipInfo.GetActiveQuests) or {}) do
 		local id = positiveID(HB.ReadField(q, "questID", "number"))
 		if HB.ReadField(q, "isComplete", "boolean") == true and id and handStep(id) then
 			C_GossipInfo.SelectActiveQuest(id)
@@ -297,21 +297,21 @@ end
 local function onQuestProgress()
 	if not (autoOn("turnInQuests") and HB.UnitIsNpc("questnpc")) then return end
 	local id = openQuestID()
-	if id and HB.Readable(HB.Call(IsQuestCompletable), "boolean") == true and handStep("done:" .. id) then CompleteQuest() end
+	if id and HB.Read("boolean", IsQuestCompletable) == true and handStep("done:" .. id) then CompleteQuest() end
 end
 
 -- the reward panel: the game's Complete, only with one reward or none and no money to pay
 local function onQuestComplete()
 	if not (autoOn("turnInQuests") and HB.UnitIsNpc("questnpc")) then return end
 	local id = openQuestID()
-	local choices = HB.Readable(HB.Call(GetNumQuestChoices), "number")
-	if not id or (choices ~= 0 and choices ~= 1) or HB.Readable(HB.Call(GetQuestMoneyToGet), "number") ~= 0 then return end
+	local choices = HB.Read("number", GetNumQuestChoices)
+	if not id or (choices ~= 0 and choices ~= 1) or HB.Read("number", GetQuestMoneyToGet) ~= 0 then return end
 	if handStep("reward:" .. id) then GetQuestReward(choices) end
 end
 
 local function onQuestGreeting()
 	if greetingHandIn() or not autoOn("pickupQuests") then return end
-	for i = 1, HB.Readable(HB.Call(GetNumAvailableQuests), "number") or 0 do
+	for i = 1, HB.Read("number", GetNumAvailableQuests) or 0 do
 		local ok, _, _, _, _, id = HB.PCall(GetAvailableQuestInfo, i)
 		id = ok and positiveID(id)
 		if id and opens(id) then
@@ -325,7 +325,7 @@ end
 local function onGossipShow()
 	if gossipHandIn() then return true end
 	if not (autoOn("pickupQuests") and C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return false end
-	for _, q in ipairs(HB.Readable(HB.Call(C_GossipInfo.GetAvailableQuests), "table") or {}) do
+	for _, q in ipairs(HB.Read("table", C_GossipInfo.GetAvailableQuests) or {}) do
 		local id = positiveID(HB.ReadField(q, "questID", "number"))
 		if id and opens(id) then
 			C_GossipInfo.SelectAvailableQuest(id)

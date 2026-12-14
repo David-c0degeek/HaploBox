@@ -1238,16 +1238,15 @@ end)
 -- QuestInfo, as the game's QuestInfo_Display colours it: the base set when the material or the
 -- light-text setting changes, the per-line texts (objectives, quest type, required money, spell
 -- headers) on each display that shows them
-local function colourObject(r, g, b) return { GetRGB = function() return r, g, b end } end
 local DONE, DONE_DARK, NEAR_BLACK = { 0.25, 0.25, 0.25 }, { 0.6, 0.8, 0.6 }, { 0.2, 0.2, 0.2 }
 local QUEST_BASE = { "QuestInfoTitleHeader", "QuestInfoDescriptionHeader", "QuestInfoObjectivesHeader", "QuestInfoDescriptionText",
 	"QuestInfoObjectivesText", "QuestInfoGroupSize", "QuestInfoRewardText", "QuestInfoTimerText", "QuestInfoSpellObjectiveLearnLabel" }
 local function questInfo()
 	letters()
-	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR = colourObject(unpack(DONE))
-	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR_DARK_BACKGROUND = colourObject(unpack(DONE_DARK))
+	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR = CreateColor(unpack(DONE))
+	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR_DARK_BACKGROUND = CreateColor(unpack(DONE_DARK))
 	QuestTextContrast = { UseLightText = function() return W.lightText == true end }
-	GRAY_FONT_COLOR = colourObject(0.5, 0.5, 0.5)
+	GRAY_FONT_COLOR = CreateColor(0.5, 0.5, 0.5)
 	for _, name in ipairs(QUEST_BASE) do _G[name] = darkText() end
 	QuestInfoObjective1, QuestInfoObjective2, QuestInfoQuestType, QuestInfoRequiredMoneyText = darkText(), darkText(), darkText(), darkText()
 	local rewards = CreateFrame("Frame")

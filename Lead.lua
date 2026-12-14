@@ -249,7 +249,7 @@ local function healer()
 	for _, u in ipairs(units()) do
 		local name = HB.UnitIdent(u)
 		if name and HB.IsTeamName(name) then
-			local role = HB.Readable(HB.Call(UnitGroupRolesAssigned, u), "string")
+			local role = HB.Read("string", UnitGroupRolesAssigned, u)
 			if not role then return nil, "group roles cannot be read" end
 			if role == "HEALER" then
 				count = count + 1

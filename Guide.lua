@@ -149,7 +149,7 @@ local function skipped(kind, id) return skips()[kind .. ":" .. id] == true end
 
 local function workOut()
 	local T = HB.QuestTargets
-	local level = HB.Readable(HB.Call(UnitLevel, "player"), "number")
+	local level = HB.Read("number", UnitLevel, "player")
 	if not level then return {} end
 	local map, x, y = HB.Kit.PlayerMapPosition()
 	local accepts, dos, turnIns = {}, {}, {}
@@ -219,8 +219,8 @@ local function questOurs(quest) return quest ~= 0 and (quest == tracked() or las
 
 -- the arrow is free for the guide: it points at nothing, or still at what the guide set
 local function free()
-	local quest = HB.Readable(HB.Call(C_SuperTrack.GetSuperTrackedQuestID), "number")
-	local onPoint = HB.Readable(HB.Call(C_SuperTrack.IsSuperTrackingUserWaypoint), "boolean")
+	local quest = HB.Read("number", C_SuperTrack.GetSuperTrackedQuestID)
+	local onPoint = HB.Read("boolean", C_SuperTrack.IsSuperTrackingUserWaypoint)
 	if quest == nil or onPoint == nil then return false end
 	if onPoint then return waypoint() == "ours" end
 	return quest == 0 or questOurs(quest)
@@ -228,7 +228,7 @@ end
 
 -- a step with no place: the guide's own arrow and pin go, so they do not point at an old step
 local function clear()
-	local quest = HB.Readable(HB.Call(C_SuperTrack.GetSuperTrackedQuestID), "number")
+	local quest = HB.Read("number", C_SuperTrack.GetSuperTrackedQuestID)
 	if quest and questOurs(quest) then HB.Call(C_SuperTrack.SetSuperTrackedQuestID, 0) end
 	if waypoint() == "ours" then HB.Call(C_Map.ClearUserWaypoint) end
 	track(nil)
@@ -271,7 +271,7 @@ local function questState(kind, id)
 	if index > 0 then
 		if kind == "accept" then return "done" end
 		if kind == "turnin" then return "behind" end
-		local complete = HB.Readable(HB.Call(C_QuestLog.IsComplete, id), "boolean")
+		local complete = HB.Read("boolean", C_QuestLog.IsComplete, id)
 		if complete == nil then return "unknown" end
 		return complete and "done" or "behind"
 	end

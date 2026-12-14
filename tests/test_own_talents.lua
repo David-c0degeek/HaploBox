@@ -18,9 +18,8 @@ end
 local function talentGame()
 	Enum.TraitNodeType = { Single = 0, Tiered = 1, Selection = 2, SubTreeSelection = 3 }
 	Enum.TraitEdgeVisualStyle = { None = 0, Straight = 1 }
-	local function color(r, g, b) return { GetRGB = function() return r, g, b end } end
-	YELLOW_FONT_COLOR, GREEN_FONT_COLOR, RED_FONT_COLOR = color(1, 1, 0), color(0, 1, 0), color(1, 0, 0)
-	DISABLED_FONT_COLOR, GRAY_FONT_COLOR = color(0.5, 0.5, 0.5), color(0.6, 0.6, 0.6)
+	YELLOW_FONT_COLOR, GREEN_FONT_COLOR, RED_FONT_COLOR = CreateColor(1, 1, 0), CreateColor(0, 1, 0), CreateColor(1, 0, 0)
+	DISABLED_FONT_COLOR, GRAY_FONT_COLOR = CreateColor(0.5, 0.5, 0.5), CreateColor(0.6, 0.6, 0.6)
 	TALENTS, UNSPENT_POINTS, TALENT_BUTTON_TOOLTIP_RANK_FORMAT = "Talents", "Unspent", "Rank %d/%d"
 	TALENT_BUTTON_TOOLTIP_NEXT_RANK, TALENT_FRAME_GATE_TOOLTIP_FORMAT = "Next rank:", "Spend %d more"
 	W.tree = {

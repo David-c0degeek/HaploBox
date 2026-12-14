@@ -321,7 +321,7 @@ end
 -- true parked, false shown, nil unreadable
 local PARKED_SCALE = 0.01
 local function parkedOffScreen(frame)
-	local scale = HB.Readable(HB.Call(frame.GetScale, frame), "number")
+	local scale = HB.Read("number", frame.GetScale, frame)
 	if scale == nil then return nil end
 	return scale < PARKED_SCALE
 end
@@ -414,7 +414,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	},
 })
 
-local function loaded(addon) return HB.Readable(HB.Call(C_AddOns.IsAddOnLoaded, addon), "boolean") == true end  -- blizzard: window-look
+local function loaded(addon) return HB.Read("boolean", C_AddOns.IsAddOnLoaded, addon) == true end  -- blizzard: window-look
 
 local function allowed(name) return HB.db[GROUPS[name].setting] == true end
 

@@ -58,8 +58,7 @@ local function trainerGame(o)
 	TRAIN, TRAINER_CANNOT_EXCEED_MAX_PROFESSIONS = "Train", "Two professions already"
 	PROFESSION_CONFIRMATION1, PROFESSION_CONFIRMATION2 = "Learn %s?", "Learn %s as your second?"
 	TRADESKILL_RANK, TRADESKILL_RANK_WITH_MODIFIER = "%d/%d", "%d (+%d)/%d"
-	local function color(r, g, b) return { GetRGB = function() return r, g, b end } end
-	RED_FONT_COLOR, DARKYELLOW_FONT_COLOR, GREEN_FONT_COLOR = color(1, 0, 0), color(1, 0.8, 0), color(0, 1, 0)
+	RED_FONT_COLOR, DARKYELLOW_FONT_COLOR, GREEN_FONT_COLOR = CreateColor(1, 0, 0), CreateColor(1, 0.8, 0), CreateColor(0, 1, 0)
 end
 
 local function start(o, db)

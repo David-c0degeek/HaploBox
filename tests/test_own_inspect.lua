@@ -33,7 +33,6 @@ local function unitInfo()
 	function UnitSex() return 3 end
 	C_SpecializationInfo = { GetInspectSpecialization = function() return W.spec end }
 	function GetSpecializationInfoByID(id) if id == 63 then return 63, "Fire" end end
-	RAID_CLASS_COLORS.MAGE.colorStr = "ff3fc7eb"
 	EFFECTIVE_LEVEL_FORMAT = "%d (%d)"
 	PLAYER_LEVEL = "Level %s |c%s%s %s|r"
 	PLAYER_LEVEL_NO_SPEC = "Level %s |c%s%s|r"
@@ -169,10 +168,10 @@ test("the level line leaves out what the game keeps secret", function()
 	W.secrets = { [63] = true }
 	inspect("target")
 	ready("target")
-	eq(ours().level:GetText(), "Level 10 |cff3fc7ebMage|r", "secret spec: none shown")
+	eq(ours().level:GetText(), "Level 10 |cff3fc6eaMage|r", "secret spec: none shown")
 	W.secrets = { [10] = true }
 	ready("target")
-	eq(ours().level:GetText(), "Level ?? |cff3fc7ebFire Mage|r", "secret level: ??")
+	eq(ours().level:GetText(), "Level ?? |cff3fc6eaFire Mage|r", "secret level: ??")
 	W.secrets = { MAGE = true }
 	ready("target")
 	eq(ours().level:GetText(), "", "secret class: no line")
@@ -230,16 +229,16 @@ test("the level line: spec, no spec, effective level, unknown", function()
 	W.spec = 63
 	inspect("target")
 	ready("target")
-	eq(ours().level:GetText(), "Level 10 |cff3fc7ebFire Mage|r", "with spec")
+	eq(ours().level:GetText(), "Level 10 |cff3fc6eaFire Mage|r", "with spec")
 	W.spec = nil
 	ready("target")
-	eq(ours().level:GetText(), "Level 10 |cff3fc7ebMage|r", "no spec")
+	eq(ours().level:GetText(), "Level 10 |cff3fc6eaMage|r", "no spec")
 	W.effective.target = 8
 	ready("target")
-	eq(ours().level:GetText(), "Level 8 (10) |cff3fc7ebMage|r", "effective level")
+	eq(ours().level:GetText(), "Level 8 (10) |cff3fc6eaMage|r", "effective level")
 	W.effective.target = -1
 	ready("target")
-	eq(ours().level:GetText(), "Level ?? |cff3fc7ebMage|r", "unknown")
+	eq(ours().level:GetText(), "Level ?? |cff3fc6eaMage|r", "unknown")
 end)
 
 test("the model, or the faction logo when it cannot draw", function()

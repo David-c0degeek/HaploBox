@@ -57,17 +57,17 @@ end
 local function levelText(unit)
 	local classDisplayName, class = UnitClass(unit)
 	classDisplayName, class = HB.Readable(classDisplayName, "string"), HB.Readable(class, "string")
-	if not (class and classDisplayName and RAID_CLASS_COLORS[class]) then return "" end
+	local color = HB.Style.ClassHex(class)
+	if not (classDisplayName and color) then return "" end
 	local level, effective = HB.Readable(UnitLevel(unit), "number"), HB.Readable(UnitEffectiveLevel(unit), "number")
 	local specName
-	local specID = HB.Readable(HB.Call(C_SpecializationInfo.GetInspectSpecialization, unit), "number")
+	local specID = HB.Read("number", C_SpecializationInfo.GetInspectSpecialization, unit)
 	if specID then
 		local sex = HB.Readable(UnitSex(unit), "number")
 		specName = HB.Readable(select(2, GetSpecializationInfoByID(specID, sex)), "string")
 	end
 	if not (level and effective) or level == -1 or effective == -1 then level = "??"
 	elseif effective ~= level then level = EFFECTIVE_LEVEL_FORMAT:format(effective, level) end
-	local color = RAID_CLASS_COLORS[class].colorStr
 	if specName and specName ~= "" and specName ~= classDisplayName then
 		return PLAYER_LEVEL:format(level, color, specName, classDisplayName)
 	end

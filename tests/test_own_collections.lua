@@ -67,9 +67,8 @@ local function mountGame()
 		GetMountLink = function(spellID) return "[mount " .. spellID .. "]" end,
 		GetMountUsabilityByID = function(id) local m = byID(id) return m.usable, m.error end,
 	}
-	local function color(r, g, b) return { GetRGB = function() return r, g, b end } end
-	NORMAL_FONT_COLOR, GRAY_FONT_COLOR, GREEN_FONT_COLOR = color(1, 0.82, 0), color(0.5, 0.5, 0.5), color(0.1, 1, 0.1)
-	HIGHLIGHT_FONT_COLOR, RED_FONT_COLOR = color(1, 1, 1), color(1, 0.1, 0.1)
+	NORMAL_FONT_COLOR, GRAY_FONT_COLOR, GREEN_FONT_COLOR = CreateColor(1, 0.82, 0), CreateColor(0.5, 0.5, 0.5), CreateColor(0.1, 1, 0.1)
+	HIGHLIGHT_FONT_COLOR, RED_FONT_COLOR = CreateColor(1, 1, 1), CreateColor(1, 0.1, 0.1)
 	MOUNTS, MOUNT, UNWRAP, BINDING_NAME_DISMOUNT, TOTAL_MOUNTS = "Mounts", "Mount", "Unwrap", "Dismount", "Total"
 	MOUNT_JOURNAL_STEADY_FLIGHT_ONLY, NEW_CAPS, ERR_NO_RIDING_SKILL = "Steady flight only", "NEW", "No mounts"
 	MOUNT_UNWRAP_TOOLTIP, MOUNT_SUMMON_TOOLTIP, COLLECTIONS = "Unwrap it", "Summon it", "Collections"

@@ -630,10 +630,10 @@ end
 local function rewards(questID)
 	if (T.LogIndex(questID) or 0) == 0 then return end
 	local parts = {}
-	local xp = not HB.AtMaxLevel() and HB.Readable(HB.Call(GetQuestLogRewardXP, questID), "number")
+	local xp = not HB.AtMaxLevel() and HB.Read("number", GetQuestLogRewardXP, questID)
 	if xp and xp > 0 then parts[#parts + 1] = xp .. " xp" end
-	local money = HB.Readable(HB.Call(GetQuestLogRewardMoney, questID), "number")
-	local coins = money and money > 0 and HB.Readable(HB.Call(GetMoneyString, money), "string")
+	local money = HB.Read("number", GetQuestLogRewardMoney, questID)
+	local coins = money and money > 0 and HB.Read("string", GetMoneyString, money)
 	if coins then parts[#parts + 1] = coins end
 	if #parts > 0 then GameTooltip:AddLine(INDENT .. table.concat(parts, ", "), 0.86, 0.86, 0.86) end
 end
@@ -645,7 +645,7 @@ local function shiftDetails(questID)
 	for _, l in ipairs(d.text) do GameTooltip:AddLine(INDENT .. l, 0.86, 0.86, 0.86, true) end
 	local kind = TAG_SWITCH[tagOf(questID)]
 	if (kind == "questPinDungeon" or kind == "questPinRaid") and d.zone > 0 then
-		local place = HB.Readable(HB.Call(C_Map.GetAreaInfo, d.zone), "string")
+		local place = HB.Read("string", C_Map.GetAreaInfo, d.zone)
 		if place then GameTooltip:AddLine(INDENT .. "Instance: " .. place, 0.7, 0.7, 0.7) end
 	end
 	for _, r in ipairs(d.reputation) do

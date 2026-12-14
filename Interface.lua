@@ -46,7 +46,7 @@ local function applyLayout()
 	local want = HB.Str(HB.Trim(tostring(HB.db.uiLayout or "")))
 	if not want or not (C_EditMode and C_EditMode.GetLayouts) then return end
 	if InCombatLockdown() then HB.AfterCombat("interfaceLayout", applyLayout) return end
-	local info = HB.Readable(HB.Call(C_EditMode.GetLayouts), "table")
+	local info = HB.Read("table", C_EditMode.GetLayouts)
 	if not info or type(info.layouts) ~= "table" then return end
 	for i, layout in ipairs(info.layouts) do
 		if layout.layoutName == want then

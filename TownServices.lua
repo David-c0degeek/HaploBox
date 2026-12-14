@@ -173,7 +173,7 @@ local function ready(name, whenReady)
 	return nil
 end
 
-local function myLevel() return HB.Readable(HB.Call(UnitLevel, "player"), "number") or 0 end
+local function myLevel() return HB.Read("number", UnitLevel, "player") or 0 end
 
 -- the food types the toon's pet eats, as the game names them; {} without a pet
 local function petFoodNames()

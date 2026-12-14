@@ -157,11 +157,11 @@ local function update()
 	local now, seen, logged = {}, {}, {}
 	local n = HB.Call(C_QuestLog.GetNumQuestLogEntries)
 	for i = 1, type(n) == "number" and n or 0 do
-		local info = HB.Readable(HB.Call(C_QuestLog.GetInfo, i), "table")
+		local info = HB.Read("table", C_QuestLog.GetInfo, i)
 		local header = info and info.isHeader
 		local id = info and not HB.secret(header) and not header and HB.ReadField(info, "questID", "number")
 		if id and id > 0 then logged[id] = true end
-		local done = id and HB.Readable(HB.Call(C_QuestLog.IsComplete, id), "boolean")
+		local done = id and HB.Read("boolean", C_QuestLog.IsComplete, id)
 		if id and id > 0 and done ~= nil and not seen[id] then
 			seen[id] = true
 			local quest = cache[id] or read(id)
@@ -193,7 +193,7 @@ local EVENT_SORTS = { [-22] = true, [-284] = true, [-364] = true, [-366] = true,
 local function doneState(id)
 	if id == 0 then return false end
 	if turnedIn[id] then return true end
-	return HB.Readable(HB.Call(C_QuestLog.IsQuestFlaggedCompleted, id), "boolean")
+	return HB.Read("boolean", C_QuestLog.IsQuestFlaggedCompleted, id)
 end
 local function done(id) return doneState(id) == true end
 -- done, or not known: a gate that closes on done stays closed then
@@ -201,13 +201,13 @@ local function maybeDone(id) return doneState(id) ~= false end
 
 -- the character as the quest checks see it; nil when a part is not known
 local function me()
-	local level = HB.Readable(HB.Call(UnitLevel, "player"), "number")
+	local level = HB.Read("number", UnitLevel, "player")
 	local raceID = select(3, UnitRace("player"))
 	local classID = select(3, UnitClass("player"))
 	local race = HB.QuestDB.RaceMask(raceID)
 	if not (level and race and type(classID) == "number") then return nil end
 	return { level = level, race = race, class = 2 ^ (classID - 1),
-		trivial = HB.Readable(HB.Call(C_QuestLog.GetTrivialRange), "number") }
+		trivial = HB.Read("number", C_QuestLog.GetTrivialRange) }
 end
 
 -- A quest's level L and required level R as Questie takes them: a scaling quest (-1) is
@@ -382,7 +382,7 @@ end
 -- naming it; with no name, the only row of its type. Anything unreadable, two fitting rows or none: nil (never taken
 -- for done).
 function T.ObjectiveRow(rec)
-	local rows = HB.Readable(HB.Call(C_QuestLog.GetQuestObjectives, rec.questID), "table")
+	local rows = HB.Read("table", C_QuestLog.GetQuestObjectives, rec.questID)
 	local at = rec.entry.index
 	if at then return rows and rowAt(rows[at], at) end
 	local want = GAME_TYPE[rec.entry.kind]

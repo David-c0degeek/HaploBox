@@ -148,8 +148,7 @@ local function dialogGame(o)
 	REWARD_POSSIBLE_QUEST_REWARD = "Possible:"
 	ACCEPT, DECLINE, CANCEL, CONTINUE, COMPLETE_QUEST = "Accept", "Decline", "Cancel", "Continue", "Complete Quest"
 	CONFIRM_ACCEPT_PVP_QUEST, CONFIRM_COMPLETE_EXPENSIVE_QUEST = "PvP quest?", "Pay?"
-	local function color(r, g, b) return { GetRGB = function() return r, g, b end } end
-	PURE_RED_COLOR, FACTION_ORANGE_COLOR, FACTION_YELLOW_COLOR, FACTION_GREEN_COLOR = color(1, 0, 0), color(1, .5, 0), color(1, 1, 0), color(0, 1, 0)
+	PURE_RED_COLOR, FACTION_ORANGE_COLOR, FACTION_YELLOW_COLOR, FACTION_GREEN_COLOR = CreateColor(1, 0, 0), CreateColor(1, .5, 0), CreateColor(1, 1, 0), CreateColor(0, 1, 0)
 	PlaySound = function(s) W.sound = s end
 	local unitName = UnitName
 	UnitName = function(u) if u == "npc" or u == "questnpc" then return "Marshal Dughan" end return unitName(u) end
