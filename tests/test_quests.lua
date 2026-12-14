@@ -162,7 +162,7 @@ test("no log index yet: tried again a second later, then pushed with it", functi
 	undo()
 end)
 
-test("the leader shares only a quest QuestieDB knows does not start for the group; followers do not share", function()
+test("the leader shares every quest but one QuestieDB knows starts for the group; followers do not share", function()
 	asLeader()
 	local undo = shareLog(4)
 	questieDB({ [33] = 2 })
@@ -173,7 +173,11 @@ test("the leader shares only a quest QuestieDB knows does not start for the grou
 	questieDB({})
 	fire("QUEST_ACCEPTED", 33)
 	advance(2)
-	eq(#W.pushes, 0, "unknown quest: not shared")
+	eq(#W.pushes, 1, "a quest QuestieDB does not know: shared")
+	for _, bad in ipairs({ 0, -1, "x", 1.5, math.huge }) do fire("QUEST_ACCEPTED", bad) end
+	fire("QUEST_ACCEPTED")   -- no ID at all
+	advance(2)
+	eq(#W.pushes, 1, "an unreadable quest ID: not shared")
 	undo()
 	questieDB({ [33] = 8 })
 	asFollower()

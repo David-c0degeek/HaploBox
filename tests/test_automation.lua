@@ -75,7 +75,7 @@ local function sharedByLeader()
 	party("Haplo")
 	login({}, standardTeam("Haplo"))
 	W.questnpc = "Haplo"
-	W.printed = {}
+	W.printed, W.questAccepted = {}, 0
 	fire("QUEST_DETAIL")
 	local said = table.concat(W.printed, "\n")
 	return W.questAccepted, said
@@ -91,20 +91,29 @@ test("a shared quest that starts for the whole group (an escort) is left to the 
 	eq(n, 0, "stay-alive: not accepted")
 end)
 
-test("a shared quest HaploBox cannot classify is left to the player", function()
-	local n, said = sharedByLeader()
-	eq(n, 0, "no QuestieDB: not accepted")
-	assert(said:find("left to you"), said)
+test("a shared quest QuestieDB cannot classify is accepted from the leader", function()
+	eq(select(1, sharedByLeader()), 1, "no QuestieDB: accepted")
 	questieDB({ [7] = 8 })
-	eq(select(1, sharedByLeader()), 0, "no record for the quest: not accepted")
+	eq(select(1, sharedByLeader()), 1, "no record for the quest: accepted")
 	questieDB({ [42] = 8 }, false)
-	eq(select(1, sharedByLeader()), 0, "another contract: not accepted")
+	eq(select(1, sharedByLeader()), 1, "another contract: accepted")
 	questieDB({ [42] = 0 })
-	eq(select(1, sharedByLeader()), 0, "a record without a flag mask: not accepted")
+	eq(select(1, sharedByLeader()), 1, "a record without a flag mask: accepted")
 	questieDB({ [42] = math.huge })
-	eq(select(1, sharedByLeader()), 0, "a mask out of range: not accepted")
+	eq(select(1, sharedByLeader()), 1, "a mask out of range: accepted")
 	questieDB({ [42] = 8 })
 	eq(select(1, sharedByLeader()), 1, "a mask without group flags: accepted")
+end)
+
+test("a leader's share whose quest ID cannot be read is left to the player", function()
+	local getID = GetQuestID
+	for _, case in ipairs({ { "missing", nil }, { "zero", 0 }, { "secret", 43 }, { "fractional", 1.5 }, { "infinite", math.huge } }) do
+		GetQuestID = function() return case[2] end
+		W.secrets = case[1] == "secret" and { [43] = true } or nil
+		eq(select(1, sharedByLeader()), 0, case[1] .. " quest ID: not accepted")
+	end
+	GetQuestID, W.secrets = getID, nil
+	eq(select(1, sharedByLeader()), 1, "a readable ID with unknown flags: accepted")
 end)
 
 -- ---------------------------------------------------------------- pickup
@@ -112,7 +121,7 @@ local function npcOffer(settings, startItemID)
 	W.me = "Haplo"
 	login(settings or {}, standardTeam("Haplo"))
 	W.questnpc, W.questFromNpc = "Marshal Dughan", true
-	W.printed = {}
+	W.printed, W.questAccepted = {}, 0
 	fire("QUEST_DETAIL", startItemID)
 	return W.questAccepted, table.concat(W.printed, "\n")
 end
@@ -240,10 +249,10 @@ test("pickup takes an NPC's quest that hands an item over when its flags are not
 	assert(table.concat(W.printed, "\n"):find("followers may need to accept it from the NPC", 1, true), table.concat(W.printed, "\n"))
 end)
 
-test("the item exception is the NPC's only: a team share of such a quest is left to the player", function()
+test("a leader's share of an item quest is accepted; an unreadable item field leaves an NPC's offer", function()
 	questieDB({ [42] = 0 }, nil, { [42] = { sourceItemId = 5960 } })
 	local n = select(1, sharedByLeader())
-	eq(n, 0, "a share from the leader: not accepted")
+	eq(n, 1, "a share from the leader: accepted")
 	for _, bad in ipairs({ "x", math.huge, -1, 1.5 }) do
 		questieDB({ [42] = 0 }, nil, { [42] = { sourceItemId = bad } })
 		eq(select(1, npcOffer()), 0, "an unreadable item field: left to the player (" .. tostring(bad) .. ")")

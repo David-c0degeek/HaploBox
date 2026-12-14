@@ -6,8 +6,9 @@
 -- none and asks no money; a choice of rewards is left to the player (setting
 -- turnInQuests; Shift skips).
 -- Sharing: quests this toon accepts are shared with the group (setting autoShareQuests),
--- quests the leader shares are accepted, and a failed share plays a sound. Both take only
--- a quest QuestieDB knows does not start for the whole group.
+-- quests the leader shares are accepted, and a failed share plays a sound. Both leave out
+-- a quest QuestieDB knows starts for the whole group (an escort); a quest it cannot
+-- classify is shared and accepted.
 -- Abandon a quest on the whole team. When the leader abandons a quest, a popup asks
 -- whether the followers should abandon it too. Yes sends it to the group; No does
 -- nothing on the followers. A follower acts only on its own stored leader's message,
@@ -36,7 +37,8 @@ local M = HB.NewModule("quests", {
 				help = "Only quests the QuestieDB addon knows do not start for the whole group, such as escorts, and quests QuestieDB has no flags for that hand you an item (not shared: followers accept those from the NPC themselves). Hold Shift to skip. Works with Zygor loaded too." },
 			{ "turnInQuests", "toggle", "Hand in finished quests at NPCs",
 				help = "Only when the quest gives one reward or none and costs no money: a choice of rewards waits for you to pick. Hold Shift to skip. Works with Zygor loaded too." },
-			{ "autoAcceptShared", "toggle", "Accept quests the leader shares", who = "followers" },
+			{ "autoAcceptShared", "toggle", "Accept quests the leader shares", who = "followers",
+				help = "Every quest the leader shares, except one QuestieDB knows starts for the whole group (an escort): that one waits for you." },
 			{ "autoShareQuests", "cycle", "Share quests I accept", choices = { "leader", "all", "off" },
 				text = { leader = "if I lead", all = "always", off = "never" } },
 			{ "askAbandonQuests", "toggle", "When I abandon a quest, ask to abandon it on the followers", who = "leader" },
@@ -206,18 +208,21 @@ end
 
 -- An NPC's quest whose flags QuestieDB does not know but whose starter hands an item
 -- over (a note to deliver, say) is taken too, by the owner's choice; a quest known to
--- start for the whole group never is. Team shares keep the strict guard.
+-- start for the whole group never is.
 local function itemQuest(id)
 	return HB.QuestDB.StartsForGroup(id) == nil and HB.QuestDB.ProvidesItem(id) == true
 end
 local function npcSafe(id) return HB.QuestDB.StartsForGroup(id) == false or itemQuest(id) end
 
--- Accepts the open quest offer when it is known not to start for the whole group (an
--- escort waits for the team), or, from an NPC (npc), an item quest; anything else stays
--- open for the player. hide: close the quest window after accepting.
+-- Accepts the open quest offer id (a readable quest ID, else nil): from an NPC (npc) when
+-- it is known not to start for the whole group, or is an item quest; shared by the leader
+-- when it is not known to start for the whole group. An escort waits for the team;
+-- anything else stays open for the player. hide: close the quest window after accepting.
 local function takeOffer(id, hide, npc)
-	local group = HB.QuestDB.StartsForGroup(id)
-	if group == false or (npc and itemQuest(id)) then
+	local group = id and HB.QuestDB.StartsForGroup(id)
+	local take
+	if npc then take = group == false or itemQuest(id) else take = id ~= nil and group ~= true end
+	if take then
 		AcceptQuest()
 		if hide then HideUIPanel(QuestFrame) end
 		return
@@ -252,10 +257,10 @@ local function fromPlayer(unit)
 		and HB.Read("boolean", UnitIsPlayer, unit) == true
 end
 
--- a quest ID addons may read and greater than 0, else nil
+-- a quest ID addons may read and a whole number from 1, else nil
 local function positiveID(v)
 	v = HB.Readable(v, "number")
-	return v and v > 0 and v or nil
+	return HB.QuestDB.IsID(v) and v or nil
 end
 local function openQuestID() return positiveID(HB.Call(GetQuestID)) end
 
@@ -345,10 +350,10 @@ local function npcOffer(startItemID)
 end
 
 local function onQuestDetail(startItemID)
-	local id = GetQuestID and GetQuestID()
+	local id = openQuestID()
 	-- Quests shared by a player are never shared back; an offer from anyone else of
 	-- the same quest is this toon's own again.
-	if type(id) == "number" then sharedIn[id] = fromPlayer("questnpc") or nil end
+	if id then sharedIn[id] = fromPlayer("questnpc") or nil end
 	if fromPlayer("questnpc") then
 		-- only quests the leader shares; one from anyone else stays open to decide
 		if HB.db.autoAcceptShared and HB.IsLeaderName(HB.UnitIdent("questnpc")) then takeOffer(id, true) end
@@ -366,20 +371,22 @@ end
 
 local onProbeAccepted   -- escort probe, below
 local function onQuestAccepted(questID)
+	questID = positiveID(questID)
+	if not questID then return end
 	onProbeAccepted(questID)
 	reportAccepted(questID)
 	local shared = sharedIn[questID]
 	sharedIn[questID] = nil
 	if shared or not autoShareOn() then return end
-	-- the followers take only what the guard passes; an escort is started together
+	-- an escort is started together
 	if itemQuest(questID) then
 		HB.print("|cffffaa00not shared:|r " .. HB.QuestTargets.Title(questID)
 			.. ": HaploBox skipped automatic sharing; followers may need to accept it from the NPC.")
 		return
 	end
-	if HB.QuestDB.StartsForGroup(questID) ~= false then
+	if HB.QuestDB.StartsForGroup(questID) == true then
 		HB.print("|cffffaa00not shared:|r " .. HB.QuestTargets.Title(questID)
-			.. " (it may start for the whole group, or QuestieDB does not know it; share it yourself)")
+			.. " (it starts for the whole group: share it when the team is ready)")
 		return
 	end
 	HB.debug("QUEST_ACCEPTED " .. tostring(questID) .. ", sharing")

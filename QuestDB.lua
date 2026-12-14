@@ -82,8 +82,7 @@ end
 -- events; stay-alive escorts are counted too, to be safe), false when QuestieDB's
 -- record says it does not, nil when not known. A record reads 0 both for "no flags"
 -- and for a missing field, so only a set flag mask (one value from the quest's data
--- row) is evidence; 0 is not known. Every automatic accept takes only false, except
--- an NPC's quest whose starter hands an item over (Q.ProvidesItem), taken when nil.
+-- row) is evidence; 0 is not known. Callers decide what nil allows.
 function Q.StartsForGroup(questID)
 	local reader = record(questID)
 	if not reader then return nil end
