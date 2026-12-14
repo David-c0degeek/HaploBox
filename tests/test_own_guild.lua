@@ -62,6 +62,60 @@ local function guildGame(o)
 	HIGHLIGHT_FONT_COLOR, DISABLED_FONT_COLOR, NORMAL_FONT_COLOR = color(1, 1, 1), color(0.5, 0.5, 0.5), color(1, 0.82, 0)
 	W.tipLines = {}
 	GameTooltip.AddLine = function(_, text) W.tipLines[#W.tipLines + 1] = text end
+	-- the info page: W.guild.motd, info, challenges[i] = { id, current, max }, events[i] (calendar),
+	-- news[i] (GuildNewsInfo), filters[id]
+	W.guild.motd, W.guild.info = o.motd or "Raid at 8 |cffff0000now|r", o.info or "Be nice."
+	W.guild.challenges = o.challenges or {}
+	W.guild.events, W.guild.news = o.events or {}, o.news or {}
+	W.guild.filters = { true, true, true, false, true, true, nil, nil, true }
+	C_GuildInfo.GetMOTD = function() return W.guild.motd end
+	C_GuildInfo.GetInfoText = function() return W.guild.info end
+	C_GuildInfo.GetGuildNewsInfo = function(i) return W.guild.news[i] end
+	C_GuildInfo.IsEncounterGuildNewsEnabled = function() return W.guild.encounters == true end
+	function GetNumGuildChallenges() return #W.guild.challenges end
+	function GetGuildChallengeInfo(i) local c = W.guild.challenges[i] if c then return c[1], c[2], c[3], "" end end
+	GUILD_CHALLENGE_ORDER = { 1, 4, 2, 3 }
+	function RequestGuildChallengeInfo() call("challenges") end
+	C_Calendar = { OpenCalendar = function() call("calendar") end, GetNumGuildEvents = function() return #W.guild.events end,
+		GetGuildEventInfo = function(i) return W.guild.events[i] end }
+	function QueryGuildNews() call("news") end
+	function GuildNewsSort(n) call("sort " .. n) end
+	function GetNumGuildNews() return #W.guild.news end
+	function GetGuildNewsFilters() return unpack(W.guild.filters, 1, 9) end
+	function SetGuildNewsFilter(id, v) call("filter " .. id .. " " .. v) W.guild.filters[id] = v == 1 end
+	C_AchievementInfo = { AreGuildAchievementsEnabled = function() return false end }
+	function CanShowAchievementUI() return true end
+	function GetDifficultyInfo(d) if d == 2 then return nil, nil, nil, nil, true, false end return nil, nil, nil, nil, false, false end
+	function GetAchievementInfo(id) return id, "Deadly", nil, nil, nil, nil, nil, "Kill it" end
+	function GetAchievementNumCriteria() return 3 end
+	function GetAchievementCriteriaInfo(_, i) return "c" .. i, nil, nil, nil, nil, nil, i == 2 and 1 or 0 end
+	EVALUATION_TREE_FLAG_PROGRESS_BAR = 1
+	function GetRealZoneText(id) return "Zone" .. id end
+	function GameTime_GetFormattedTime(h, m) return h .. ":" .. m end
+	GameTooltip.SetHyperlink = function(_, link) W.tipLines[#W.tipLines + 1] = "link " .. link end
+	GameTooltip.SetText = function(_, text) W.tipLines[#W.tipLines + 1] = text end
+	GameTooltip.AddDoubleLine = function(_, l, r) W.tipLines[#W.tipLines + 1] = l .. "+" .. r end
+	NEWS_MOTD, NEWS_GUILD_ACHIEVEMENT, NEWS_PLAYER_ACHIEVEMENT, NEWS_DUNGEON_ENCOUNTER = -1, 0, 1, 2
+	NEWS_ITEM_LOOTED, NEWS_ITEM_CRAFTED, NEWS_ITEM_PURCHASED, NEWS_GUILD_LEVEL, NEWS_GUILD_CREATE = 3, 4, 5, 6, 7
+	NEWS_LEGENDARY_LOOTED = 8
+	for t = 0, 8 do _G["GUILD_NEWS_FORMAT" .. t] = "F" .. t .. " %s %s" end
+	GUILD_NEWS_FORMAT0, GUILD_NEWS_FORMAT7 = "F0 %s", "F7 %s"
+	GUILD_NEWS_MOTD, GUILD_NEWS_DATE, GUILD_EVENT_FORMAT = "MOTD: %s", "%s %d/%d", "%s %s %s"
+	GUILD_EVENT_TODAY, NORMAL_FONT_COLOR_CODE, FONT_COLOR_CODE_CLOSE = "Today", "<", ">"
+	CALENDAR_WEEKDAY_NAMES = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
+	ACHIEVEMENT_COLOR_CODE, UNKNOWN, QUEST_DASH = "{a}", "Unknown", "-"
+	GUILD_NEWS_DUNGEON_ENCOUNTER_HEROIC, GUILD_NEWS_DUNGEON_ENCOUNTER_MYTHIC = "%s (H)", "%s (M)"
+	GUILD_NEWS_DUNGEON_ENCOUNTER_NORMAL = "%s"
+	GUILD_MOTD_LABEL, GUILD_FRAME_CHALLENGES, GUILD_INFORMATION, GUILD_NEWS = "MOTD", "Challenges", "Information", "News"
+	GUILD_SET_FILTERS_LINK, GUILD_NEWS_FILTERS, GUILD_NO_GUILD_NEWS = "Filters", "News filters", "No news"
+	GUILD_CHALLENGE_PROGRESS_FORMAT = "%d/%d"
+	for id = 1, 4 do _G["GUILD_CHALLENGE_TYPE" .. id] = "Type" .. id end
+	for id = 1, 9 do _G["GUILD_NEWS_FILTER" .. id] = "Filter" .. id end
+	SOUNDKIT.IG_CHARACTER_INFO_TAB = SOUNDKIT.IG_CHARACTER_INFO_TAB or 841
+	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON = SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856
+	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF = SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF or 857
+	PlaySound = function(s) W.sound = s end
+	date, time = os.date, os.time
 end
 
 local function start(o, db)
@@ -255,4 +309,185 @@ test("guild view: one member's unreadable level never makes the order depend on 
 		eq(names(), "Zed Amy Mia", "the same whatever order the server sends")
 	end
 	W.secrets = {}
+end)
+
+local function infoPage()
+	ui().pages.info.scripts.OnClick(ui().pages.info)
+end
+-- the news rows' texts, top to bottom
+local function newsTexts()
+	local out = {}
+	for _, item in ipairs(ui().news.flat) do out[#out + 1] = item.node.text end
+	return table.concat(out, " | ")
+end
+local function newsRow(k)
+	for _, row in ipairs(ui().news.rows) do if row:IsShown() and row.node == ui().news.flat[k].node then return row end end
+end
+
+test("guild view: the info page asks the game for its texts and news, and is offered only in a guild", function()
+	start()
+	open()
+	infoPage()
+	eq(calls(), "roster|challenges|calendar|news|sort 0", "as the game's info and news frames on show")
+	eq(ui().infoPage:IsShown(), true, "the info page")
+	eq(ui().rosterPage:IsShown(), false, "the roster hidden")
+	eq(ui().pages.info.highlight, true, "its button marked")
+	ours():Hide()
+	W.calls = {}
+	HB.OwnWindows.Toggle("guild")
+	eq(ui().infoPage:IsShown(), true, "opened again on the same page")
+	W.guild.inGuild = false
+	fire("PLAYER_GUILD_UPDATE")
+	eq(ui().rosterPage:IsShown(), true, "out of a guild: back to the roster")
+	eq(ui().pages.info:IsEnabled(), false, "info not offered")
+	eq(ui().message:GetText(), "You are not in a guild.", "with the roster's message")
+end)
+
+test("guild view: the message shown as text, the information, the challenges", function()
+	start({ challenges = { { 1, 3, 3 }, { 2, 1, 5 }, { 3, 0, 2 }, { 4, 7, 10 } } })
+	open()
+	infoPage()
+	eq(ui().motd:GetText(), "Raid at 8 ||cffff0000now||r", "the message's markup as text")
+	eq(ui().info:GetText(), "Be nice.", "the information")
+	eq(ui().challengeHeader:IsShown(), true, "challenges with some")
+	local c = ui().challenges
+	eq(c[1].label:GetText(), "Type1", "first in the game's order: 1")
+	eq(c[2].label:GetText(), "Type4", "then 4")
+	eq(c[1].label.textColor[2], 1, "a done challenge green")
+	eq(c[2].count:GetText(), "7/10", "progress")
+	W.guild.challenges = {}
+	fire("GUILD_CHALLENGE_UPDATED")
+	eq(ui().challengeHeader:IsShown(), false, "none: hidden")
+	eq(c[1]:IsShown(), false, "with its lines")
+	W.secrets = { ["Be nice."] = true }
+	fire("GUILD_ROSTER_UPDATE", false)
+	eq(ui().info:GetText(), "", "an unreadable text shows blank")
+	W.secrets = {}
+end)
+
+test("guild view: the news rows in the game's order and words", function()
+	local now = os.date("*t")
+	start({ motd = "Hi", events = {
+		{ monthDay = now.day, month = now.month, weekday = 1, hour = 20, minute = 0, title = "Raid", texture = 99 },
+		{ monthDay = 1, weekday = 2, hour = 1, minute = 2, title = "Broken" },
+	}, news = {
+		{ isHeader = true, weekday = 1, day = 4, month = 0, newsType = 0, data = {} },
+		{ newsType = 3, whoText = "Ann", whatText = "[Sword]", isSticky = true, data = {} },
+		{ newsType = 1, whoText = "Bob", whatText = "Deadly", newsDataID = 7, data = {} },
+		{ newsType = 0, whatText = "Guildly", newsDataID = 8, data = {} },
+		{ newsType = 2, whoText = "Cid", whatText = "Boss", data = { 5, 0, 2 } },
+		{ newsType = 3, whoText = "Dee", data = {} },
+		{ newsType = 7, whoText = "Eve", data = {} },
+	} })
+	open()
+	infoPage()
+	eq(newsTexts(), "MOTD: Hi | <Today> 20:0 Raid | Mon 5/1 | F3 Ann [Sword] | F1 Bob {a}[Deadly]|r"
+		.. " | F0 {a}[Guildly]|r | F2 Cid Boss (H) | F3 Dee Unknown | F7 Eve", "message, events, then news, as the game words them")
+	eq(newsRow(4).icon:IsShown(), true, "a sticky item's icon")
+	eq(newsRow(5).dash:IsShown(), true, "the others' dash")
+	eq(newsRow(3).dash:IsShown(), false, "no dash on a date")
+	eq(newsRow(2).icon:IsShown(), true, "an event's icon")
+	eq(ui().noNews:IsShown(), false, "news shown")
+	W.guild.motd, W.guild.events, W.guild.news = "", {}, {}
+	fire("GUILD_NEWS_UPDATE")
+	eq(ui().noNews:IsShown(), true, "none: the game's no-news text")
+end)
+
+test("guild view: news tooltips as the game's, refreshed when a row takes another entry", function()
+	start({ motd = "Hi", news = {
+		{ newsType = 3, whoText = "Ann", whatText = "[Sword]", data = {} },
+		{ newsType = 1, whoText = "Bob", whatText = "Deadly", newsDataID = 7, data = {} },
+		{ newsType = 2, whoText = "Cid", whatText = "Boss", data = { 5, 0, 2 } },
+		{ newsType = 3, whoText = "Dee", data = {} },
+	} })
+	open()
+	infoPage()
+	local function tip(k)
+		W.tipLines = {}
+		local row = newsRow(k)
+		row.scripts.OnEnter(row)
+		local text = table.concat(W.tipLines, "|")
+		row.scripts.OnLeave(row)
+		return text
+	end
+	eq(tip(1), "MOTD|Hi", "the whole message")
+	eq(tip(2), "link [Sword]", "the item")
+	eq(tip(3), "{a}Deadly>|Kill it| |c1+c3", "the achievement, its criteria in pairs, no progress bar")
+	eq(tip(4), "Boss|Zone5", "the boss and its zone")
+	eq(tip(5), "", "an unresolved item: none")
+	W.tipLines = {}
+	local row = newsRow(2)
+	row.scripts.OnEnter(row)
+	table.remove(W.guild.news, 1)
+	W.tipLines = {}
+	fire("GUILD_NEWS_UPDATE")
+	eq(table.concat(W.tipLines, "|"), "{a}Deadly>|Kill it| |c1+c3", "the row under the mouse now shows the next entry's")
+	row.scripts.OnLeave(row)
+end)
+
+test("guild view: the news filters, as the game offers them here", function()
+	start()
+	open()
+	infoPage()
+	ui().filters.scripts.OnClick(ui().filters)
+	local m = HaploBoxMenu
+	local labels = {}
+	for _, it in ipairs(m.items) do labels[#labels + 1] = it.title or it.text end
+	eq(table.concat(labels, ","), "News filters,Filter2,Filter4,Filter5,Filter6,Filter9",
+		"guild achievements and encounters off here, as the game hides them")
+	eq(m.items[2].checked(), true, "ticked as the game's filters")
+	eq(m.items[3].checked(), false, "unticked")
+	W.calls = {}
+	m.items[3].toggle()
+	eq(calls(), "filter 4 1", "the game's own filter")
+	eq(m.items[3].checked(), true, "now ticked")
+	m.items[2].toggle()
+	eq(calls(), "filter 4 1|filter 2 0", "and off")
+	HB.UI.CloseMenus()
+end)
+
+test("guild view: the info page repaints only while it shows", function()
+	start({ motd = "Old" })
+	open()
+	infoPage()
+	ui().pages.roster.scripts.OnClick(ui().pages.roster)
+	W.guild.motd = "New"
+	fire("GUILD_MOTD")
+	eq(ui().motd:GetText(), "Old", "the roster page shows: no repaint")
+	infoPage()
+	eq(ui().motd:GetText(), "New", "painted when shown")
+end)
+
+test("guild view: at most seven guild events, as the game's", function()
+	local events = {}
+	for i = 1, 9 do events[i] = { monthDay = 1, month = 1, weekday = 1, hour = i, minute = 0, title = "E" .. i } end
+	start({ motd = "", events = events })
+	open()
+	infoPage()
+	eq(#ui().news.flat, 7, "seven rows")
+end)
+
+test("guild view: a tooltip goes with its row when the list shrinks or the page changes", function()
+	start({ motd = "Hi" })
+	open()
+	infoPage()
+	local row = newsRow(1)
+	row.scripts.OnEnter(row)
+	eq(GameTooltip:IsOwned(row), true, "the message's tooltip")
+	W.guild.motd = ""
+	fire("GUILD_MOTD")
+	eq(GameTooltip:IsShown(), false, "the row went: its tooltip too")
+	eq(row.hover, false, "no longer hovered")
+	W.guild.motd = "Hi"
+	fire("GUILD_MOTD")
+	row = newsRow(1)
+	row.scripts.OnEnter(row)
+	ui().pages.roster.scripts.OnClick(ui().pages.roster)
+	eq(GameTooltip:IsShown(), false, "another page: gone")
+	local member = ui().list.rows[1]
+	member.scripts.OnEnter(member)
+	eq(GameTooltip:IsOwned(member), true, "a member's tooltip")
+	W.guild.members = {}
+	fire("CLUB_MEMBERS_UPDATED")
+	eq(GameTooltip:IsShown(), false, "the roster shrank: gone")
 end)

@@ -1,8 +1,11 @@
 -- Own windows: the guild view, HaploBox's read-only window beside the game's communities
--- window (Blizzard_Communities stays the game's, in the Window look). The roster follows
--- CommunitiesMemberList's guild columns, order, texts and tooltip, read from C_Club with the
--- member collection, each member and each field checked readable first: the game marks the
+-- window (Blizzard_Communities stays the game's, in the Window look). Two pages. The roster
+-- follows CommunitiesMemberList's guild columns, order, texts and tooltip, read from C_Club with
+-- the member collection, each member and each field checked readable first: the game marks the
 -- member data secret in chat messaging lockdown, so nothing unreadable is compared or shown.
+-- The info page follows the game's guild info mode: the message of the day, the challenges and
+-- the guild information (CommunitiesGuildInfoFrame) beside the guild news with its filters
+-- (CommunitiesGuildNewsFrame, GuildUtil's news rows).
 -- Opened by HaploBox's own key, /hb guild and the minimap's Guild view button; the game's
 -- key and micro button still open the communities window.
 local HB = HaploBox
@@ -26,12 +29,15 @@ local FIELDS = { presence = "number", level = "number", classID = "number", zone
 	lastOnlineYear = "number", lastOnlineMonth = "number", lastOnlineDay = "number", lastOnlineHour = "number" }
 
 local win, list, count, unread, message, offline
-local headers = {}
+local rosterPage, infoPage, motd, challengeHeader, infoArea, infoText, newsList, noNews, filters
+local headers, pageButtons, challenges = {}, {}, {}
 local rows, skipped = {}, 0
 -- sort: the column clicked (nil: the game's member order), reverse: clicked twice
-local state = { sort = nil, reverse = false }
+-- page: "roster" or "info", kept across openings
+local state = { sort = nil, reverse = false, page = "roster" }
 
 local function shown() return win ~= nil and win:IsShown() end
+local function onPage(key) return shown() and state.page == key end
 
 -- a club or member ID as the game hands it (a number or a string), when readable
 local function readId(v) return HB.Readable(v, "number") or HB.Readable(v, "string") end
@@ -219,6 +225,14 @@ local function fill(row, node)
 	for _, fs in ipairs({ row.level, row.zone, row.rank, row.note }) do fs:SetTextColor(text:GetRGB()) end
 	local nameColor = gone and DISABLED_FONT_COLOR or (file and RAID_CLASS_COLORS[file]) or NORMAL_FONT_COLOR
 	row.name:SetTextColor(nameColor.r, nameColor.g, nameColor.b)
+	if row.hover then tooltip(row) end   -- the row under the mouse now holds another member
+end
+
+-- the mouse left a row, or the row went (the list shrank, the page or window closed): its
+-- tooltip goes with it
+local function leaveRow(row)
+	row.hover = false
+	if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
 end
 
 local function makeRow(row)
@@ -242,15 +256,16 @@ local function makeRow(row)
 	row.zone = cell(COLUMNS[4].width)
 	row.rank = cell(COLUMNS[5].width)
 	row.note = cell(COLUMNS[6].width)
-	row:SetScript("OnEnter", tooltip)
-	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	row:SetScript("OnEnter", function(self) self.hover = true tooltip(self) end)
+	row:SetScript("OnLeave", leaveRow)
+	row:SetScript("OnHide", leaveRow)
 end
 
 -- the roster as the game shows it: offline members only with Show offline, the count of
 -- online (Online, Away, Busy) and all members, and how many could not be read
 -- blizzard: own-guild-view
 local function paint()
-	if not shown() then return end
+	if not onPage("roster") then return end
 	local withOffline = C_CVar.GetCVarBool("communitiesShowOffline") == true
 	offline:SetChecked(withOffline)
 	local p = Enum.ClubMemberPresence
@@ -276,7 +291,7 @@ end
 
 -- read again: the game's data changed or the window opened
 local function reload()
-	if not shown() then return end
+	if not onPage("roster") then return end
 	local why
 	rows, why = readRoster()
 	if rows then
@@ -295,66 +310,426 @@ local function clickColumn(key)
 	paint()
 end
 
+-- text the game hands out, when readable; "" otherwise
+local function readText(fn) return HB.Readable(HB.Call(fn), "string") or "" end
+
+-- the message of the day and the guild information (CommunitiesGuildInfoFrame_UpdateText); the
+-- message's markup shown as text, as the game's SetText(text, true)
+-- blizzard: own-guild-view
+local function paintTexts()
+	motd:SetText((readText(C_GuildInfo.GetMOTD):gsub("|", "||")))
+	infoText:SetText(readText(C_GuildInfo.GetInfoText))
+	infoArea.content:SetHeight(math.max(infoArea:GetHeight() or 0, infoText:GetStringHeight() or 0))
+	infoArea:UpdateBar()
+end
+
+-- the guild's challenges (CommunitiesGuildInfoFrame_UpdateChallenges): hidden with none
+-- blizzard: own-guild-view
+local function paintChallenges()
+	local n = HB.Readable(HB.Call(GetNumGuildChallenges), "number") or 0
+	challengeHeader:SetShown(n > 0)
+	for i, line in ipairs(challenges) do
+		local order = GUILD_CHALLENGE_ORDER[i]
+		local id, current, max
+		if n > 0 and order then id, current, max = GetGuildChallengeInfo(order) end
+		id, current, max = HB.Readable(id, "number"), HB.Readable(current, "number"), HB.Readable(max, "number")
+		local label = id and _G["GUILD_CHALLENGE_TYPE" .. id]
+		line:SetShown(label ~= nil and current ~= nil and max ~= nil)
+		if line:IsShown() then
+			line.label:SetText(label)
+			if current == max then
+				line.count:SetText("|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t")
+				line.label:SetTextColor(0.1, 1, 0.1)
+			else
+				line.count:SetText(GUILD_CHALLENGE_PROGRESS_FORMAT:format(current, max))
+				line.label:SetTextColor(1, 1, 1)
+			end
+		end
+	end
+end
+
+-- the news icons (GuildUtil's icon_table)
+local ICONS = {
+	motd = { "Interface\\GuildFrame\\GuildExtra", 16, 11, 0.56640625, 0.59765625, 0.86718750, 0.95312500 },
+	news = { "Interface\\GuildFrame\\GuildFrame", 13, 11, 0.41406250, 0.42675781, 0.96875000, 0.99023438 },
+}
+
+-- a calendar event's day as CommunitiesGuildNewsButton_SetEvent: today, a weekday within six
+-- days, else the date
+-- blizzard: own-guild-view
+local SIX_DAYS = 6 * 24 * 60 * 60
+local function eventDay(day, month, weekday)
+	local today = date("*t")
+	if today.day == day and today.month == month then
+		return NORMAL_FONT_COLOR_CODE .. GUILD_EVENT_TODAY .. FONT_COLOR_CODE_CLOSE
+	end
+	local year = today.year
+	if month < today.month then year = year + 1 end   -- in December, an event in January
+	local name = CALENDAR_WEEKDAY_NAMES[weekday] or ""
+	if time({ year = year, month = month, day = day }) - time() < SIX_DAYS then return name end
+	return GUILD_NEWS_DATE:format(name, day, month)
+end
+
+-- one guild news item as GuildNewsButton_SetNews: a date header, or the item's text with who
+-- and what; nil for a record that cannot be read
+-- blizzard: own-guild-view
+local function newsNode(i)
+	local info = HB.Readable(HB.Call(C_GuildInfo.GetGuildNewsInfo, i), "table")
+	if not info then return nil end
+	local kind = HB.ReadField(info, "newsType", "number")
+	local data = HB.ReadField(info, "data", "table") or {}
+	local node = { key = "news" .. i, newsType = kind, what = HB.ReadField(info, "whatText", "string"),
+		id = HB.ReadField(info, "newsDataID", "number"), zone = HB.Readable(data[1], "number"),
+		model = HB.Readable(data[2], "number") }
+	if HB.ReadField(info, "isHeader", "boolean") then
+		local weekday, day, month = HB.ReadField(info, "weekday", "number"), HB.ReadField(info, "day", "number"),
+			HB.ReadField(info, "month", "number")
+		node.header = true
+		node.text = (weekday and day and month)
+			and GUILD_NEWS_DATE:format(CALENDAR_WEEKDAY_NAMES[weekday + 1] or "", day + 1, month + 1) or ""
+		return node
+	end
+	node.icon = HB.ReadField(info, "isSticky", "boolean") and "news" or nil
+	local who, what = HB.ReadField(info, "whoText", "string") or UNKNOWN, nil
+	if node.what then
+		if kind == NEWS_ITEM_LOOTED or kind == NEWS_ITEM_CRAFTED or kind == NEWS_ITEM_PURCHASED or kind == NEWS_LEGENDARY_LOOTED then
+			what = node.what
+		elseif kind == NEWS_PLAYER_ACHIEVEMENT then
+			what = ACHIEVEMENT_COLOR_CODE .. "[" .. node.what .. "]|r"
+		elseif kind == NEWS_GUILD_ACHIEVEMENT then
+			who = ACHIEVEMENT_COLOR_CODE .. "[" .. node.what .. "]|r"
+		elseif kind == NEWS_DUNGEON_ENCOUNTER then
+			local difficulty = HB.Readable(data[3], "number")
+			local heroic, mythic
+			if difficulty then heroic, mythic = select(5, GetDifficultyInfo(difficulty)) end
+			local format = heroic and GUILD_NEWS_DUNGEON_ENCOUNTER_HEROIC or mythic and GUILD_NEWS_DUNGEON_ENCOUNTER_MYTHIC
+				or GUILD_NEWS_DUNGEON_ENCOUNTER_NORMAL
+			what = format:format(node.what)
+		end
+	elseif kind ~= NEWS_GUILD_CREATE then
+		node.newsType, what = nil, UNKNOWN   -- unresolved: no tooltip, as the game's
+	end
+	local format = kind and _G["GUILD_NEWS_FORMAT" .. kind]
+	node.text = format and format:format(who, what or "") or ""
+	return node
+end
+
+-- the news rows in CommunitiesGuildNews_Update's order: the message, up to seven guild events,
+-- then the news
+-- blizzard: own-guild-view
+local function newsNodes()
+	local nodes = {}
+	local text = readText(C_GuildInfo.GetMOTD)
+	if text ~= "" then
+		nodes[#nodes + 1] = { key = "motd", icon = "motd", newsType = NEWS_MOTD, motd = text, text = GUILD_NEWS_MOTD:format(text) }
+	end
+	local events = HB.Readable(HB.Call(C_Calendar.GetNumGuildEvents), "number") or 0
+	for i = 1, math.min(7, events) do
+		local e = HB.Readable(HB.Call(C_Calendar.GetGuildEventInfo, i), "table")
+		local day, month, weekday = e and HB.ReadField(e, "monthDay", "number"), e and HB.ReadField(e, "month", "number"),
+			e and HB.ReadField(e, "weekday", "number")
+		local hour, minute = e and HB.ReadField(e, "hour", "number"), e and HB.ReadField(e, "minute", "number")
+		if day and month and weekday and hour and minute then
+			nodes[#nodes + 1] = { key = "event" .. i, texture = HB.ReadField(e, "texture", "number"),
+				text = GUILD_EVENT_FORMAT:format(eventDay(day, month, weekday), GameTime_GetFormattedTime(hour, minute, true),
+					HB.ReadField(e, "title", "string") or "") }
+		end
+	end
+	for i = 1, HB.Readable(HB.Call(GetNumGuildNews), "number") or 0 do
+		local node = newsNode(i)
+		if node then nodes[#nodes + 1] = node end
+	end
+	return nodes
+end
+
+-- a news row's tooltip as CommunitiesGuildNewsButton_OnEnter: the item, the achievement with
+-- its criteria in pairs, the boss and its zone, the whole message; nothing for the others
+-- blizzard: own-guild-view
+local function newsTip(row)
+	GameTooltip:Hide()
+	local node = row.node
+	local kind = node and node.newsType
+	if not kind then return end
+	if (kind == NEWS_ITEM_LOOTED or kind == NEWS_ITEM_CRAFTED or kind == NEWS_ITEM_PURCHASED or kind == NEWS_LEGENDARY_LOOTED) and node.what then
+		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		GameTooltip:SetHyperlink(node.what)
+	elseif (kind == NEWS_PLAYER_ACHIEVEMENT or kind == NEWS_GUILD_ACHIEVEMENT) and node.id then
+		local _, name, _, _, _, _, _, description = GetAchievementInfo(node.id)
+		if not name then return end
+		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		GameTooltip:SetText(ACHIEVEMENT_COLOR_CODE .. name .. FONT_COLOR_CODE_CLOSE)
+		GameTooltip:AddLine(description, 1, 1, 1, true)
+		local first, left = true, nil
+		for i = 1, GetAchievementNumCriteria(node.id) do
+			local criteria, _, _, _, _, _, flags = GetAchievementCriteriaInfo(node.id, i)
+			if bit.band(flags or 0, EVALUATION_TREE_FLAG_PROGRESS_BAR) ~= EVALUATION_TREE_FLAG_PROGRESS_BAR then
+				if left then
+					if first then GameTooltip:AddLine(" ") first = false end
+					GameTooltip:AddDoubleLine(left, criteria, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8)
+					left = nil
+				else
+					left = criteria
+				end
+			end
+		end
+		if left then
+			if first then GameTooltip:AddLine(" ") end
+			GameTooltip:AddLine(left, 0.8, 0.8, 0.8)
+		end
+		GameTooltip:Show()
+	elseif kind == NEWS_DUNGEON_ENCOUNTER and node.what then
+		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		GameTooltip:SetText(node.what)
+		if node.zone then GameTooltip:AddLine(GetRealZoneText(node.zone), 1, 1, 1) end
+		GameTooltip:Show()
+	elseif kind == NEWS_MOTD then
+		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		GameTooltip:SetText(GUILD_MOTD_LABEL)
+		GameTooltip:AddLine(node.motd, 1, 1, 1, true)
+		GameTooltip:Show()
+	end
+end
+
+-- one news row: a date header in the normal colour, else an icon (the message's, an event's,
+-- a sticky item's) or the dash, and the text
+local function fillNews(row, node)
+	row.node = node
+	local icon = node.icon and ICONS[node.icon]
+	row.icon:SetShown(icon ~= nil or node.texture ~= nil)
+	if icon then
+		row.icon:SetTexture(icon[1])
+		row.icon:SetSize(icon[2], icon[3])
+		row.icon:SetTexCoord(icon[4], icon[5], icon[6], icon[7])
+	elseif node.texture then
+		row.icon:SetTexture(node.texture)
+		row.icon:SetSize(14, 14)
+		row.icon:SetTexCoord(0, 1, 0, 1)
+	end
+	row.dash:SetShown(not node.header and not row.icon:IsShown())
+	row.text:SetPoint("LEFT", node.header and 4 or 24, 0)
+	row.text:SetText(node.text)
+	local color = node.header and NORMAL_FONT_COLOR or HIGHLIGHT_FONT_COLOR
+	row.text:SetTextColor(color.r, color.g, color.b)
+	if row.hover then newsTip(row) end   -- the row under the mouse now holds another entry
+end
+
+local function makeNews(row)
+	row.icon = row:CreateTexture(nil, "ARTWORK")
+	row.icon:SetPoint("LEFT", 6, 0)
+	row.dash = HB.Style.Text(row, 12)
+	row.dash:SetPoint("LEFT", 8, 0)
+	row.dash:SetText(QUEST_DASH)
+	row.text = HB.Style.Text(row, 12)
+	row.text:SetPoint("RIGHT", -4, 0)
+	row.text:SetJustifyH("LEFT")
+	row.text:SetWordWrap(false)
+	row:SetScript("OnEnter", function(self) self.hover = true newsTip(self) end)
+	row:SetScript("OnLeave", leaveRow)
+	row:SetScript("OnHide", leaveRow)
+end
+
+-- blizzard: own-guild-view
+local function paintNews()
+	local nodes = newsNodes()
+	newsList:SetNodes(nodes)
+	noNews:SetShown(#nodes == 0)
+end
+
+local function paintInfo()
+	if not onPage("info") then return end
+	paintTexts()
+	paintChallenges()
+	paintNews()
+end
+
+-- the news filters (CommunitiesGuildNewsFiltersFrame): a tick per kind the game offers here
+-- blizzard: own-guild-view
+local FILTERS = { 1, 2, 3, 4, 5, 6, 9 }
+local function filterItems()
+	local items = { { title = GUILD_NEWS_FILTERS } }
+	for _, id in ipairs(FILTERS) do
+		local offered = true
+		if id == 1 then offered = C_AchievementInfo.AreGuildAchievementsEnabled()
+		elseif id == 2 then offered = CanShowAchievementUI()
+		elseif id == 3 then offered = C_GuildInfo.IsEncounterGuildNewsEnabled() end
+		if offered then
+			items[#items + 1] = { text = _G["GUILD_NEWS_FILTER" .. id],   -- blizzard: own-guild-view
+				checked = function() return (select(id, GetGuildNewsFilters())) and true or false end,
+				toggle = function()
+					local on = not ((select(id, GetGuildNewsFilters())) and true or false)
+					PlaySound(on and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+					SetGuildNewsFilter(id, on and 1 or 0)
+				end }
+		end
+	end
+	return items
+end
+
+-- a page shown: the info page asks the game for what it shows, as its frames' OnShow
+-- (C_GuildInfo.GuildRoster and RequestGuildChallengeInfo; C_Calendar.OpenCalendar,
+-- QueryGuildNews and GuildNewsSort(0)); it is offered only in a guild
+-- blizzard: own-guild-view
+local function showPage(key)
+	if key == "info" and not IsInGuild() then key = "roster" end
+	state.page = key
+	rosterPage:SetShown(key == "roster")
+	infoPage:SetShown(key == "info")
+	pageButtons.info:SetEnabled(IsInGuild())
+	for k, b in pairs(pageButtons) do
+		b.highlight = k == key
+		b:Paint()
+	end
+	if key == "info" then
+		C_GuildInfo.GuildRoster()
+		RequestGuildChallengeInfo()
+		C_Calendar.OpenCalendar()
+		QueryGuildNews()
+		GuildNewsSort(0)
+		paintInfo()
+	else
+		if IsInGuild() then C_GuildInfo.GuildRoster() end
+		reload()
+	end
+end
+
+local function header(parent, text)
+	local fs = HB.Style.Text(parent, 13, "gold")
+	fs:SetText(text)
+	return fs
+end
+
+local function buildInfo(page)
+	local left = 250
+	local motdHeader = header(page, GUILD_MOTD_LABEL)
+	motdHeader:SetPoint("TOPLEFT", 0, 0)
+	motd = HB.Style.Text(page, 12)
+	motd:SetPoint("TOPLEFT", motdHeader, "BOTTOMLEFT", 4, -4)
+	motd:SetWidth(left - 8)
+	motd:SetJustifyH("LEFT")
+	motd:SetHeight(48)
+	motd:SetJustifyV("TOP")
+	challengeHeader = header(page, GUILD_FRAME_CHALLENGES)
+	challengeHeader:SetPoint("TOPLEFT", 0, -74)
+	for i = 1, 4 do
+		local line = CreateFrame("Frame", nil, page)
+		line:SetSize(left - 8, 16)
+		line:SetPoint("TOPLEFT", 4, -74 - i * 18)
+		line.label = HB.Style.Text(line, 12)
+		line.label:SetPoint("LEFT")
+		line.count = HB.Style.Text(line, 12)
+		line.count:SetPoint("RIGHT")
+		challenges[i] = line
+	end
+	local infoHeader = header(page, GUILD_INFORMATION)
+	infoHeader:SetPoint("TOPLEFT", 0, -170)
+	infoArea = HB.UI.ScrollArea(page)
+	infoArea:SetPoint("TOPLEFT", 4, -190)
+	infoArea:SetSize(left - 16, 150)
+	infoArea.content = CreateFrame("Frame", nil, infoArea)
+	infoArea.content:SetSize(left - 16, 150)
+	infoArea:SetScrollChild(infoArea.content)
+	infoText = HB.Style.Text(infoArea.content, 12)
+	infoText:SetPoint("TOPLEFT")
+	infoText:SetWidth(left - 20)
+	infoText:SetJustifyH("LEFT")
+	local newsHeader = header(page, GUILD_NEWS)
+	newsHeader:SetPoint("TOPLEFT", left + 10, 0)
+	filters = HB.UI.Button(page, GUILD_SET_FILTERS_LINK, 90, 20)
+	filters:SetPoint("TOPRIGHT", 0, 2)
+	filters:SetScript("OnClick", function(self)
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+		HB.UI.ShowMenu(self, filterItems(), { point = "TOPRIGHT", relativePoint = "BOTTOMRIGHT" })
+	end)
+	newsList = HB.UI.TreeList(page, { rowHeight = ROW, make = makeNews, fill = fillNews })
+	newsList:SetPoint("TOPLEFT", left + 10, -24)
+	newsList:SetSize(W - LEFT - 24 - left - 10, 316)
+	noNews = HB.Style.Text(page, 12, "textDim")
+	noNews:SetPoint("TOP", newsList, "TOP", 0, -20)
+	noNews:SetText(GUILD_NO_GUILD_NEWS)
+	noNews:Hide()
+end
+
 local function build(w)
 	win = w
-	count = HB.Style.Text(w, 12)
+	rosterPage = CreateFrame("Frame", nil, w)
+	rosterPage:SetAllPoints()
+	infoPage = CreateFrame("Frame", nil, w)
+	infoPage:SetPoint("TOPLEFT", LEFT, -40)
+	infoPage:SetSize(W - LEFT - 24, H - 40 - 44)
+	infoPage:Hide()
+	count = HB.Style.Text(rosterPage, 12)
 	count:SetPoint("TOPLEFT", LEFT, -38)
-	unread = HB.Style.Text(w, 11, "gold")
+	unread = HB.Style.Text(rosterPage, 11, "gold")
 	unread:SetPoint("LEFT", count, "RIGHT", 16, 0)
-	offline = HB.UI.Toggle(w)
+	offline = HB.UI.Toggle(rosterPage)
 	offline:SetPoint("TOPRIGHT", -14, -34)
 	offline:SetScript("OnClick", function(self)
 		C_CVar.SetCVar("communitiesShowOffline", self:GetChecked() and "1" or "0")
 		paint()
 	end)
-	local offlineLabel = HB.Style.Text(w, 12)
+	local offlineLabel = HB.Style.Text(rosterPage, 12)
 	offlineLabel:SetPoint("RIGHT", offline, "LEFT", -6, 0)
 	offlineLabel:SetText(COMMUNITIES_MEMBER_LIST_SHOW_OFFLINE)
 	local x = LEFT
 	for k, c in ipairs(COLUMNS) do
-		local h = HB.UI.Button(w, _G[c.title], c.width - 2, 20)   -- blizzard: own-guild-view
+		local h = HB.UI.Button(rosterPage, _G[c.title], c.width - 2, 20)   -- blizzard: own-guild-view
 		h:SetPoint("TOPLEFT", x, TOP + 24)
 		h.key = c.key
 		h:SetScript("OnClick", function() clickColumn(c.key) end)
 		headers[k] = h
 		x = x + c.width
 	end
-	list = HB.UI.TreeList(w, { rowHeight = ROW, make = makeRow, fill = fill })
+	list = HB.UI.TreeList(rosterPage, { rowHeight = ROW, make = makeRow, fill = fill })
 	list:SetPoint("TOPLEFT", LEFT, TOP)
-	list:SetSize(W - LEFT - 24, H + TOP - 14)
-	message = HB.Style.Text(w, 13, "gold")
+	list:SetSize(W - LEFT - 24, H + TOP - 44)
+	message = HB.Style.Text(rosterPage, 13, "gold")
 	message:SetPoint("TOP", 0, TOP - 40)
 	message:Hide()
+	buildInfo(infoPage)
+	for k, p in ipairs({ { "roster", "Roster" }, { "info", "Info" } }) do
+		local b = HB.UI.Button(w, p[2], 100, 22)
+		b:SetPoint("BOTTOMLEFT", LEFT + (k - 1) * 104, 12)
+		b:SetScript("OnClick", function()
+			if state.page == p[1] then return end
+			PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+			showPage(p[1])
+		end)
+		pageButtons[p[1]] = b
+	end
 end
 
 -- blizzard: own-guild-view
 local function start(part)
 	part:RegisterSlash("guild", function() HB.OwnWindows.Toggle("guild") end, "- the guild view (own windows): show or hide")
-	-- the game asks for the roster again when it may (CommunitiesMemberListMixin:OnEvent)
+	-- the game asks for the roster again when it may (CommunitiesFrameMixin and the member
+	-- list's OnEvent); the shown page repaints
 	part:RegisterEvent("GUILD_ROSTER_UPDATE", function(canRequest)
 		if not shown() then return end
 		if canRequest then C_GuildInfo.GuildRoster() end
 		reload()
+		paintInfo()
 	end)
 	for _, e in ipairs({ "CLUB_MEMBER_ADDED", "CLUB_MEMBER_REMOVED", "CLUB_MEMBER_UPDATED", "CLUB_MEMBERS_UPDATED",
-		"CLUB_MEMBER_PRESENCE_UPDATED", "PLAYER_GUILD_UPDATE" }) do
+		"CLUB_MEMBER_PRESENCE_UPDATED" }) do
 		part:RegisterEvent(e, reload)
 	end
+	-- joined or left a guild: the info page is offered only in one
+	part:RegisterEvent("PLAYER_GUILD_UPDATE", function() if shown() then showPage(state.page) end end)
+	for _, e in ipairs({ "GUILD_MOTD", "GUILD_NEWS_UPDATE", "CALENDAR_UPDATE_GUILD_EVENTS" }) do
+		part:RegisterEvent(e, paintInfo)
+	end
+	part:RegisterEvent("GUILD_CHALLENGE_UPDATED", function() if onPage("info") then paintChallenges() end end)
 end
 
 HB.OwnWindows.Register({
 	id = "guild", kind = "keys", settings = { "owGuild" }, title = "Guild", name = "Guild",
 	posKey = "owGuildPos", size = { W, H },
 	start = start, build = build,
-	-- the game's roster request on opening (CommunitiesFrameMixin's roster mode)
-	-- blizzard: own-guild-view
-	refresh = function()
-		if IsInGuild() then C_GuildInfo.GuildRoster() end
-		reload()
-	end,
+	refresh = function() showPage(state.page) end,
 })
 
 function HB.Test.GuildView()
 	return { list = list, count = count, unread = unread, message = message, offline = offline, headers = headers,
-		state = state }
+		state = state, pages = pageButtons, rosterPage = rosterPage, infoPage = infoPage, motd = motd, info = infoText,
+		challengeHeader = challengeHeader, challenges = challenges, news = newsList, noNews = noNews, filters = filters }
 end

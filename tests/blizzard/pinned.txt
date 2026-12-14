@@ -3447,6 +3447,17 @@ end
 	</ns0:Frame>
 
 
+=== CALENDAR_WEEKDAY_NAMES ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+CALENDAR_WEEKDAY_NAMES = {
+	WEEKDAY_SUNDAY,
+	WEEKDAY_MONDAY,
+	WEEKDAY_TUESDAY,
+	WEEKDAY_WEDNESDAY,
+	WEEKDAY_THURSDAY,
+	WEEKDAY_FRIDAY,
+	WEEKDAY_SATURDAY,
+}
 === CAMERA_MODIFICATION_TYPE_DISCARD ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/ModelSceneCameras/CameraBaseMixin.lua
 CAMERA_MODIFICATION_TYPE_DISCARD = 1;
@@ -3504,6 +3515,8 @@ CLASS_ICON_TCOORDS = {
 === COLLECTIONS_FANFARE_ICON ===
 -- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua
 COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
+=== C_AchievementInfo.AreGuildAchievementsEnabled ===
+{Name="AreGuildAchievementsEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_ActionBar.EnableActionRangeCheck ===
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"},2={Documentation={1="True if changes in range for the action should dispatch ActionRangeCheckUpdate. False if the action no longer needs the event."},Name="enable",Nilable=false,Type="bool"}},Documentation={1="Used in conjunction with ActionRangeCheckUpdate to inform the UI when an action goes in or out of range with its current target."},Name="EnableActionRangeCheck",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ActionBar.FindSpellActionButtons ===
@@ -3618,6 +3631,12 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="GetCVarDefault",RequiresValidAndPublicCVar=true,Returns={1={Name="defaultValue",Nilable=true,Type="string"}},SecretArguments="NotAllowed",Type="Function"}
 === C_CVar.SetCVar ===
 {Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="value",Nilable=true,Type="cstring"}},Name="SetCVar",RequiresNonReadOnlyCVar=true,RequiresNonSecureCVar=true,RequiresValidAndPublicCVar=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="NotAllowed",Type="Function"}
+=== C_Calendar.GetGuildEventInfo ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetGuildEventInfo",Returns={1={Name="info",Nilable=false,Type="CalendarGuildEventInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Calendar.GetNumGuildEvents ===
+{Name="GetNumGuildEvents",Returns={1={Name="numGuildEvents",Nilable=false,Type="number"}},Type="Function"}
+=== C_Calendar.OpenCalendar ===
+{Name="OpenCalendar",Type="Function"}
 === C_ChatInfo.RegisterAddonMessagePrefix ===
 {Arguments={1={Name="prefix",Nilable=false,Type="cstring"}},Documentation={1="Registers interest in addon messages with this prefix, cannot be an empty string."},Name="RegisterAddonMessagePrefix",Returns={1={Name="result",Nilable=false,Type="RegisterAddonMessagePrefixResult"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ChatInfo.SendAddonMessage ===
@@ -3744,8 +3763,16 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="optionID",Nilable=false,Type="number"}},Name="SelectActiveQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GossipInfo.SelectAvailableQuest ===
 {Arguments={1={Name="optionID",Nilable=false,Type="number"}},Name="SelectAvailableQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_GuildInfo.GetGuildNewsInfo ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetGuildNewsInfo",Returns={1={Name="newsInfo",Nilable=false,Type="GuildNewsInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_GuildInfo.GetInfoText ===
+{HasRestrictions=true,Name="GetInfoText",Returns={1={Name="infoText",Nilable=false,Type="string"}},Type="Function"}
+=== C_GuildInfo.GetMOTD ===
+{HasRestrictions=true,Name="GetMOTD",Returns={1={Name="motd",Nilable=false,Type="string"}},Type="Function"}
 === C_GuildInfo.GuildRoster ===
 {Name="GuildRoster",Type="Function"}
+=== C_GuildInfo.IsEncounterGuildNewsEnabled ===
+{Name="IsEncounterGuildNewsEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_Item.DoesItemExistByID ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="DoesItemExistByID",Returns={1={Name="itemExists",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.GetDetailedItemLevelInfo ===
@@ -7909,6 +7936,52 @@ end
 === CommunitiesFrameTabTemplate ===
 -- Interface/AddOns/Blizzard_Communities/CommunitiesTabs.xml
 <ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesFrameTabTemplate" inherits="RightSideTabTemplate" mixin="CommunitiesFrameTabMixin" frameLevel="510" virtual="true" />
+=== CommunitiesGuildInfoFrame_OnShow ===
+-- Interface/AddOns/Blizzard_Communities/GuildInfo.lua
+function CommunitiesGuildInfoFrame_OnShow(self)
+	C_GuildInfo.GuildRoster();
+	CommunitiesGuildInfoFrame_UpdatePermissions(self);
+	CommunitiesGuildInfoFrame_UpdateText(self);
+	RequestGuildChallengeInfo();
+end
+=== CommunitiesGuildInfoFrame_UpdateChallenges ===
+-- Interface/AddOns/Blizzard_Communities/GuildInfo.lua
+function CommunitiesGuildInfoFrame_UpdateChallenges(self)
+	if (GetNumGuildChallenges() > 0) then
+		for i = 1, #self.Challenges do
+			local frame = self.Challenges[i];
+			local orderIndex = GUILD_CHALLENGE_ORDER[i];
+			if orderIndex then
+				local id, current, max, desc = GetGuildChallengeInfo(orderIndex);
+				if id then
+					frame.orderIndex = orderIndex;
+					frame.label:SetText(_G["GUILD_CHALLENGE_TYPE"..id]);
+					if ( current == max ) then
+						frame.count:Hide();
+						frame.check:Show();
+						frame.label:SetTextColor(0.1, 1, 0.1);
+					else
+						frame.count:Show();
+						frame.count:SetFormattedText(GUILD_CHALLENGE_PROGRESS_FORMAT, current, max);
+						frame.check:Hide();
+						frame.label:SetTextColor(1, 1, 1);
+					end
+				end
+			else
+				frame:Hide();
+			end
+		end
+	else
+		CommunitiesGuildInfoFrame_HideChallenges(self);
+	end
+end
+=== CommunitiesGuildInfoFrame_UpdateText ===
+-- Interface/AddOns/Blizzard_Communities/GuildInfo.lua
+function CommunitiesGuildInfoFrame_UpdateText(self, infoText)
+	self.MOTDScrollFrame.MOTD:SetText(C_GuildInfo.GetMOTD(), true); --Extra argument ignores markup.
+	self.DetailsFrame:GetScrollChild().Details:SetText(infoText or C_GuildInfo.GetInfoText());
+	self.DetailsFrame:SetVerticalScroll(0);
+end
 === CommunitiesGuildLogFrame ===
 -- Interface/AddOns/Blizzard_Communities/GuildInfo.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesGuildLogFrame" toplevel="true" frameStrata="DIALOG" enableMouse="true" hidden="true" parent="UIParent" inherits="TranslucentFrameTemplate">
@@ -7994,6 +8067,209 @@ end
 === CommunitiesGuildLogFrameTitle ===
 -- Interface/AddOns/Blizzard_Communities/GuildInfo.xml
 <FontString inherits="GameFontNormal" name="$parentTitle" text="GUILD_EVENT_LOG">
+=== CommunitiesGuildNewsButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Communities/GuildNews.lua
+function CommunitiesGuildNewsButton_OnEnter(self)
+	if not self.newsInfo then
+		return;
+	end
+
+	local guildNewsFrame = self:GetParent():GetParent():GetParent();
+	local bossModel = guildNewsFrame.BossModel;
+	self.activeButton = self;
+	bossModel:Hide();
+	GameTooltip:Hide();
+	local newsType = self.newsType;
+	self.UpdateTooltip = nil;
+	if ( IsLootNews(newsType) ) then
+		CommunitiesGuildNewsButton_AnchorTooltip(self);
+		GameTooltip:SetHyperlink(self.newsInfo.whatText);
+		self.UpdateTooltip = CommunitiesGuildNewsButton_OnEnter;
+	elseif ( newsType == NEWS_PLAYER_ACHIEVEMENT or newsType == NEWS_GUILD_ACHIEVEMENT ) then
+		local achievementId = self.id;
+		local _, name, _, _, _, _, _, description = GetAchievementInfo(achievementId);
+		CommunitiesGuildNewsButton_AnchorTooltip(self);
+		GameTooltip:SetText(ACHIEVEMENT_COLOR_CODE..name..FONT_COLOR_CODE_CLOSE);
+		GameTooltip:AddLine(description, 1, 1, 1, true);
+		local firstCriteria = true;
+		local leftCriteria;
+		for i = 1, GetAchievementNumCriteria(achievementId) do
+			local criteriaString, _, _, _, _, _, flags = GetAchievementCriteriaInfo(achievementId, i);
+			-- skip progress bars
+			if ( bit.band(flags, EVALUATION_TREE_FLAG_PROGRESS_BAR) ~= EVALUATION_TREE_FLAG_PROGRESS_BAR ) then
+				if ( leftCriteria ) then
+					if ( firstCriteria ) then
+						GameTooltip:AddLine(" ");
+						firstCriteria = false;
+					end
+					GameTooltip:AddDoubleLine(leftCriteria, criteriaString, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8);
+					leftCriteria = nil;
+				else
+					leftCriteria = criteriaString;
+				end
+			end
+		end
+		-- check for leftover criteria
+		if ( leftCriteria ) then
+			if ( firstCriteria ) then
+				GameTooltip:AddLine(" ");
+			end
+			GameTooltip:AddLine(leftCriteria, 0.8, 0.8, 0.8);
+		end
+		GameTooltip:Show();
+	elseif ( newsType == NEWS_DUNGEON_ENCOUNTER ) then
+		local zone = GetRealZoneText(self.newsInfo.data[1]);
+		if ( self.newsInfo.data[2] and self.newsInfo.data[2] > 0 ) then
+			bossModel:Show();
+			bossModel:SetDisplayInfo(self.newsInfo.data[2]);
+			bossModel.BossName:SetText(self.newsInfo.whatText);
+			bossModel.TextFrame.BossLocationText:SetText(zone);
+		else
+			CommunitiesGuildNewsButton_AnchorTooltip(self);
+			GameTooltip:SetText(self.newsInfo.whatText);
+			GameTooltip:AddLine(zone, 1, 1, 1);
+			GameTooltip:Show();
+		end
+	elseif ( newsType == NEWS_MOTD ) then
+		if ( self.text:IsTruncated() ) then
+			CommunitiesGuildNewsButton_AnchorTooltip(self);
+			GameTooltip:SetText(GUILD_MOTD_LABEL);
+			GameTooltip:AddLine(C_GuildInfo.GetMOTD(), 1, 1, 1, true);
+			GameTooltip:Show();
+		end
+	end
+end
+=== CommunitiesGuildNewsButton_SetEvent ===
+-- Interface/AddOns/Blizzard_Communities/GuildNews.lua
+function CommunitiesGuildNewsButton_SetEvent( button, event_id )
+	local today = date("*t");
+	local guildEventInfo  = C_Calendar.GetGuildEventInfo(event_id);
+	local day = guildEventInfo.monthDay;
+	local month = guildEventInfo.month;
+	local weekday = guildEventInfo.weekday;
+	local hour = guildEventInfo.hour;
+	local minute = guildEventInfo.minute;
+	local title = guildEventInfo.title;
+	local texture = guildEventInfo.texture;
+
+	local displayTime = GameTime_GetFormattedTime(hour, minute, true);
+	local displayDay;
+
+	if ( today["day"] == day and today["month"] == month ) then
+		displayDay = NORMAL_FONT_COLOR_CODE..GUILD_EVENT_TODAY..FONT_COLOR_CODE_CLOSE;
+	else
+		local year = today["year"];
+		-- if in December and looking at an event in January
+		if ( month < today["month"] ) then
+			year = year + 1;
+		end
+		-- display the day or the date
+		local eventTime = time{year = year, month = month, day = day};
+		if ( eventTime - time() < SIX_DAYS ) then
+			displayDay = CALENDAR_WEEKDAY_NAMES[weekday];
+		else
+			displayDay = string.format(GUILD_NEWS_DATE, CALENDAR_WEEKDAY_NAMES[weekday], day, month);
+		end
+	end
+	GuildNewsButton_SetText(button, HIGHLIGHT_FONT_COLOR, GUILD_EVENT_FORMAT, displayDay, displayTime, title);
+
+	button.text:SetPoint("LEFT", 24, 0);
+	GuildNewsButton_SetIcon( button, texture);
+	button.index = event_id;
+	button.newsType = NEWS_GUILD_EVENT;
+
+	button.isEvent = true;
+end
+=== CommunitiesGuildNewsFilter_OnClick ===
+-- Interface/AddOns/Blizzard_Communities/GuildNews.lua
+function CommunitiesGuildNewsFilter_OnClick(self)
+	local setting;
+	if ( self:GetChecked() ) then
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+		setting = 1;
+	else
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF);
+		setting = 0;
+	end
+	SetGuildNewsFilter(self:GetID(), setting);
+end
+=== CommunitiesGuildNewsFiltersFrame_HideInvalidFilters ===
+-- Interface/AddOns/Blizzard_Communities/GuildNews.lua
+function CommunitiesGuildNewsFiltersFrame_HideInvalidFilters(self)
+	local visibleFilterCount = 0;
+	for _, filterButton in ipairs(self.GuildNewsFilterButtons) do
+		local shouldShow = true;
+		if filterButton == self.GuildAchievement then
+			shouldShow = C_AchievementInfo.AreGuildAchievementsEnabled();
+		elseif filterButton == self.Achievement then
+			shouldShow = CanShowAchievementUI();
+		elseif filterButton == self.DungeonEncounter then
+			shouldShow = C_GuildInfo.IsEncounterGuildNewsEnabled();
+		end
+
+		filterButton:SetShown(shouldShow);
+		if filterButton:IsShown() then
+			visibleFilterCount = visibleFilterCount + 1;
+		end
+	end
+
+	local filterHeight = self.GuildNewsFilterButtons[1]:GetHeight();
+	self:SetHeight(62 + visibleFilterCount * filterHeight);
+end
+=== CommunitiesGuildNewsFrame_OnShow ===
+-- Interface/AddOns/Blizzard_Communities/GuildNews.lua
+function CommunitiesGuildNewsFrame_OnShow(self)
+	self:RegisterEvent("GUILD_NEWS_UPDATE");
+	self:RegisterEvent("GUILD_MOTD");
+	self:RegisterEvent("GUILD_ROSTER_UPDATE");
+	self:RegisterEvent("CALENDAR_UPDATE_GUILD_EVENTS");
+
+	C_Calendar.OpenCalendar();
+	QueryGuildNews();
+	-- GuildNewsSort will cause a GUILD_NEWS_UPDATE event to get signalled, and CommunitiesGuildNews_Update will get called.
+	GuildNewsSort(0);	-- normal sort, taking into account filters and stickies
+end
+=== CommunitiesGuildNews_Update ===
+-- Interface/AddOns/Blizzard_Communities/GuildNews.lua
+function CommunitiesGuildNews_Update(self)
+	-- check to display impeach frame
+	if ( CanReplaceGuildMaster() ) then
+		self.GMImpeachButton:Show();
+		self.ScrollBox:SetPoint("TOPLEFT", self.GMImpeachButton, "BOTTOMLEFT", 0, 0);
+		self.ScrollBox:SetHeight(290);
+	else
+		self.GMImpeachButton:Hide();
+		self.ScrollBox:SetPoint("TOPLEFT", self.Header, "BOTTOMLEFT", 0, 0);
+		self.ScrollBox:SetHeight(306);
+	end
+
+	local dataProvider = CreateDataProvider();
+	local motd = C_GuildInfo.GetMOTD();
+	if motd ~= "" then
+		dataProvider:Insert({motd=motd});
+	end
+
+	local events = C_Calendar.GetNumGuildEvents();
+	for index = 1, math.min(7, events) do
+		dataProvider:Insert({index=index, event=true});
+	end
+
+	for index = 1, GetNumGuildNews() do
+		dataProvider:Insert({index=index, news=true});
+	end
+	self.ScrollBox:SetDataProvider(dataProvider, ScrollBoxConstants.RetainScrollPosition);
+
+	-- update tooltip
+	if ( self.activeButton ) then
+		CommunitiesGuildNewsButton_OnEnter(self.activeButton);
+	end
+
+	if ( numNews == 0 and haveMOTD == 0 and numEvents == 0 ) then
+		self.NoNews:Show();
+	else
+		self.NoNews:Hide();
+	end
+end
 === CommunitiesMemberListEntryMixin:OnEnter ===
 -- Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua
 function CommunitiesMemberListEntryMixin:OnEnter()
@@ -9635,6 +9911,9 @@ end
 	</ns0:Button>
 
 
+=== EVALUATION_TREE_FLAG_PROGRESS_BAR ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+EVALUATION_TREE_FLAG_PROGRESS_BAR		= 0x00000001;
 === EditModeCastBarSystemMixin:ApplySystemAnchor ===
 -- Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua
 function EditModeCastBarSystemMixin:ApplySystemAnchor()
@@ -11636,6 +11915,9 @@ end
 				</ns0:Scripts>
 			</ns0:Frame>
 
+=== GUILD_CHALLENGE_ORDER ===
+-- Interface/AddOns/Blizzard_Communities/Mainline/GuildInfo.lua
+GUILD_CHALLENGE_ORDER = { 1, 4, 2, 3 }
 === G_GameMenuFrameContextKey ===
 -- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua
 G_GameMenuFrameContextKey = "GameMenuFrame";
@@ -12100,6 +12382,8 @@ end
 function GetDenominationsFromCopper(money)
 	return C_CurrencyInfo.GetCoinText(money, " ");
 end
+=== GetDifficultyInfo ===
+{Arguments={1={Name="difficultyID",Nilable=false,Type="number"}},Name="GetDifficultyInfo",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="maxPlayers",Nilable=true,Type="number"},11={Name="isUserSelectable",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"},3={Name="isHeroic",Nilable=false,Type="bool"},4={Name="isChallengeMode",Nilable=false,Type="bool"},5={Name="displayHeroic",Nilable=false,Type="bool"},6={Name="displayMythic",Nilable=false,Type="bool"},7={Name="toggleDifficultyID",Nilable=true,Type="number"},8={Name="isLFR",Nilable=false,Type="bool"},9={Name="minPlayers",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === GetFramerate ===
 {Name="GetFramerate",Returns={1={Name="framerate",Nilable=false,Type="number"}},Type="Function"}
 === GetGlancingBlowChance ===
@@ -12261,6 +12545,8 @@ function GetQuestDifficultyColor(level, isScaling, optQuestID)
 end
 === GetRaidTargetIndex ===
 {Arguments={1={Name="target",Nilable=false,Type="UnitToken"}},Name="GetRaidTargetIndex",Returns={1={Name="result",Nilable=true,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",SecretReturns=true,Type="Function"}
+=== GetRealZoneText ===
+{Arguments={1={Name="mapID",Nilable=true,Type="number"}},Name="GetRealZoneText",Returns={1={Name="text",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === GetRealmName ===
 {Name="GetRealmName",Returns={1={Name="realmName",Nilable=false,Type="cstring"}},Type="Function"}
 === GetServerTime ===
@@ -13388,6 +13674,75 @@ end
 	</ns0:Button>
 
 
+=== GuildNewsButton_SetMOTD ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+function GuildNewsButton_SetMOTD( button, text )
+	button.text:SetPoint("LEFT", 24, 0);
+	GuildNewsButton_SetIcon(button,"motd");
+	GuildNewsButton_SetText(button, HIGHLIGHT_FONT_COLOR, GUILD_NEWS_MOTD, text);
+	button.index = nil;
+	button.newsType = NEWS_MOTD;
+end
+=== GuildNewsButton_SetNews ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+function GuildNewsButton_SetNews( button, news_id )
+	local newsInfo = C_GuildInfo.GetGuildNewsInfo(news_id);
+	if newsInfo then
+		button.newsInfo = newsInfo;
+		if newsInfo.isHeader then
+			button.text:SetPoint("LEFT", 14, 0);
+			GuildNewsButton_SetText( button, NORMAL_FONT_COLOR, GUILD_NEWS_DATE, CALENDAR_WEEKDAY_NAMES[newsInfo.weekday + 1], newsInfo.day + 1, newsInfo.month + 1);
+			button.header:Show();
+			button:Disable();
+		else
+			local text1, text2;
+
+			button.text:SetPoint("LEFT", 24, 0);
+			if newsInfo.isSticky then
+				GuildNewsButton_SetIcon(button, "news");
+			else
+				button.dash:Show();
+			end
+			text1 = newsInfo.whoText or UNKNOWN;
+			button.index = news_id;
+			button.newsType = newsInfo.newsType;
+			button.id = newsInfo.newsDataID;
+			-- Bug 356148: For NEWS_ITEM types, data2 has the item upgrade ID
+			button.data2 = newsInfo.data[2];
+			if newsInfo.whatText then
+				if newsInfo.newsType == NEWS_ITEM_LOOTED or newsInfo.newsType == NEWS_ITEM_CRAFTED or newsInfo.newsType == NEWS_ITEM_PURCHASED or newsInfo.newsType == NEWS_LEGENDARY_LOOTED then
+					-- item link is already filled out from GetGuildNewsInfo
+					text2 = newsInfo.whatText;
+				elseif newsInfo.newsType == NEWS_PLAYER_ACHIEVEMENT then
+					text2 = ACHIEVEMENT_COLOR_CODE.."["..newsInfo.whatText.."]|r";
+				elseif newsInfo.newsType == NEWS_GUILD_ACHIEVEMENT then
+					text1 = ACHIEVEMENT_COLOR_CODE.."["..newsInfo.whatText.."]|r";	-- only using achievement name
+				elseif newsInfo.newsType == NEWS_DUNGEON_ENCOUNTER then
+					local difficulty = newsInfo.data[3];
+					local displayHeroic, displayMythic = select(5, GetDifficultyInfo(difficulty));
+					local formatString;
+					if displayHeroic then
+						formatString = GUILD_NEWS_DUNGEON_ENCOUNTER_HEROIC;
+					elseif displayMythic then
+						formatString = GUILD_NEWS_DUNGEON_ENCOUNTER_MYTHIC;
+					else
+						formatString = GUILD_NEWS_DUNGEON_ENCOUNTER_NORMAL;
+					end
+					text2 = formatString:format(newsInfo.whatText);
+				end
+			elseif newsInfo.newsType ~= NEWS_GUILD_CREATE then
+				-- no right-click menu or tooltip for unresolved news items
+				button.index = nil;
+				button.newsType = nil;
+				text2 = UNKNOWN;
+			end
+
+			GuildNewsButton_SetText( button, HIGHLIGHT_FONT_COLOR, _G["GUILD_NEWS_FORMAT"..newsInfo.newsType], text1, text2);
+		end
+	end
+
+	button.isEvent = false;
+end
 === GuildRegistrarFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -20254,6 +20609,33 @@ end
 	</ns0:Frame>
 
 
+=== NEWS_DUNGEON_ENCOUNTER ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+NEWS_DUNGEON_ENCOUNTER = 2;
+=== NEWS_GUILD_ACHIEVEMENT ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+NEWS_GUILD_ACHIEVEMENT = 0;
+=== NEWS_GUILD_CREATE ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+NEWS_GUILD_CREATE = 7;
+=== NEWS_ITEM_CRAFTED ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+NEWS_ITEM_CRAFTED = 4;
+=== NEWS_ITEM_LOOTED ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+NEWS_ITEM_LOOTED = 3;
+=== NEWS_ITEM_PURCHASED ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+NEWS_ITEM_PURCHASED = 5;
+=== NEWS_LEGENDARY_LOOTED ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+NEWS_LEGENDARY_LOOTED = 8;
+=== NEWS_MOTD ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+NEWS_MOTD = -1;
+=== NEWS_PLAYER_ACHIEVEMENT ===
+-- Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua
+NEWS_PLAYER_ACHIEVEMENT = 1;
 === NUM_BAG_SLOTS ===
 -- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
 NUM_BAG_SLOTS = Constants.InventoryConstants.NumBagSlots;
@@ -37358,6 +37740,8 @@ end
 {LiteralName="BANKFRAME_OPENED",Name="BankframeOpened",SynchronousEvent=true,Type="Event"}
 === event BANK_TABS_CHANGED ===
 {LiteralName="BANK_TABS_CHANGED",Name="BankTabsChanged",Payload={1={Name="bankType",Nilable=false,Type="BankType"}},SynchronousEvent=true,Type="Event"}
+=== event CALENDAR_UPDATE_GUILD_EVENTS ===
+{LiteralName="CALENDAR_UPDATE_GUILD_EVENTS",Name="CalendarUpdateGuildEvents",SynchronousEvent=true,Type="Event"}
 === event CHAT_MSG_SYSTEM ===
 {LiteralName="CHAT_MSG_SYSTEM",Name="ChatMsgSystem",Payload={1={Name="text",Nilable=false,Type="cstring"},10={Name="languageID",NeverSecret=true,Nilable=false,Type="number"},11={Name="lineID",NeverSecret=true,Nilable=false,Type="number"},12={Name="guid",Nilable=false,Type="WOWGUID"},13={Name="bnSenderID",Nilable=false,Type="number"},14={Name="isMobile",NeverSecret=true,Nilable=false,Type="bool"},15={Name="isSubtitle",NeverSecret=true,Nilable=false,Type="bool"},16={Name="hideSenderInLetterbox",NeverSecret=true,Nilable=false,Type="bool"},17={Name="suppressRaidIcons",NeverSecret=true,Nilable=false,Type="bool"},18={Name="discordInfo",Nilable=false,Type="DiscordChatInfo"},2={Name="playerName",Nilable=false,Type="cstring"},3={Name="languageName",NeverSecret=true,Nilable=false,Type="cstring"},4={Name="channelName",NeverSecret=true,Nilable=false,Type="cstring"},5={Name="playerName2",Nilable=false,Type="cstring"},6={Name="specialFlags",NeverSecret=true,Nilable=false,Type="cstring"},7={Name="zoneChannelID",NeverSecret=true,Nilable=false,Type="number"},8={Name="channelIndex",NeverSecret=true,Nilable=false,Type="number"},9={Name="channelBaseName",NeverSecret=true,Nilable=false,Type="cstring"}},SecretInChatMessagingLockdown=true,SynchronousEvent=true,Type="Event"}
 === event CHAT_MSG_WHISPER ===
@@ -37452,6 +37836,12 @@ end
 {LiteralName="GUILDBANK_UPDATE_WITHDRAWMONEY",Name="GuildbankUpdateWithdrawmoney",SynchronousEvent=true,Type="Event"}
 === event GUILDTABARD_UPDATE ===
 {LiteralName="GUILDTABARD_UPDATE",Name="GuildtabardUpdate",SynchronousEvent=true,Type="Event"}
+=== event GUILD_CHALLENGE_UPDATED ===
+{LiteralName="GUILD_CHALLENGE_UPDATED",Name="GuildChallengeUpdated",SynchronousEvent=true,Type="Event"}
+=== event GUILD_MOTD ===
+{LiteralName="GUILD_MOTD",Name="GuildMotd",Payload={1={Name="motdText",Nilable=false,Type="cstring"}},SecretInChatMessagingLockdown=true,SynchronousEvent=true,Type="Event"}
+=== event GUILD_NEWS_UPDATE ===
+{LiteralName="GUILD_NEWS_UPDATE",Name="GuildNewsUpdate",Type="Event",UniqueEvent=true}
 === event GUILD_ROSTER_UPDATE ===
 {LiteralName="GUILD_ROSTER_UPDATE",Name="GuildRosterUpdate",Payload={1={Name="canRequestRosterUpdate",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event HEIRLOOMS_UPDATED ===
@@ -38127,6 +38517,12 @@ SimpleFontAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizon
 SimpleFontStringAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"},2={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleMessageFrameAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetJustifyV ===
+SimpleEditBoxAPI: {Arguments={1={Name="justifyV",Nilable=false,Type="JustifyVertical"}},Name="SetJustifyV",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontAPI: {Arguments={1={Name="justifyV",Nilable=false,Type="JustifyVertical"}},Name="SetJustifyV",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleFontStringAPI: {Arguments={1={Name="justifyV",Nilable=false,Type="JustifyVertical"}},Name="SetJustifyV",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"},2={Name="justifyV",Nilable=false,Type="JustifyVertical"}},Name="SetJustifyV",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleMessageFrameAPI: {Arguments={1={Name="justifyV",Nilable=false,Type="JustifyVertical"}},Name="SetJustifyV",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMaskTexture ===
 MinimapFrameAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},Name="SetMaskTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMaxLetters ===

@@ -1224,6 +1224,7 @@ frameMethods.Enable = function(self) self.enabled = true end
 frameMethods.SetMotionScriptsWhileDisabled = function(self, on) self.motionWhileDisabled = on end
 frameMethods.Disable = function(self) self.enabled = false end
 frameMethods.GetOwner = function(self) return self.owner end
+frameMethods.IsOwned = function(self, f) return self.owner == f and self.shown ~= false end
 -- as the game: a new owner starts an empty tooltip
 frameMethods.SetOwner = function(self, o) self.owner, self.lines, self.text = o, {}, nil end
 frameMethods.SetTexture = function(self, t) self.texture, self.atlas = t, nil end

@@ -15,6 +15,7 @@
   "BackpackTokenFrame",
   "BankFrame",
   "BreakUpLargeNumbers",
+  "CALENDAR_WEEKDAY_NAMES",
   "CAMERA_MODIFICATION_TYPE_DISCARD",
   "CAMERA_TRANSITION_TYPE_IMMEDIATE",
   "CHAT_FRAMES",
@@ -62,6 +63,7 @@
   "DressUpFrame",
   "DressUpItemTransmogInfoList",
   "DropCursorMoney",
+  "EVALUATION_TREE_FLAG_PROGRESS_BAR",
   "EditModeManagerFrame",
   "EmbeddedItemTooltip",
   "EmbeddedItemTooltip_Hide",
@@ -77,6 +79,7 @@
   "FCFTab_UpdateColors",
   "FONT_COLOR_CODE_CLOSE",
   "FocusFrame",
+  "GUILD_CHALLENGE_ORDER",
   "G_GameMenuFrameContextKey",
   "GameEvent",
   "GameMenuFrame",
@@ -102,6 +105,7 @@
   "GetCursorInfo",
   "GetCursorPosition",
   "GetDenominationsFromCopper",
+  "GetDifficultyInfo",
   "GetFramerate",
   "GetGlancingBlowChance",
   "GetGlancingBlowPenalty",
@@ -125,6 +129,7 @@
   "GetPlayerFacing",
   "GetQuestDifficultyColor",
   "GetRaidTargetIndex",
+  "GetRealZoneText",
   "GetRealmName",
   "GetServerTime",
   "GetStringFromModifiers",
@@ -185,6 +190,15 @@
   "Mixin",
   "ModelSceneUtil",
   "MountJournal",
+  "NEWS_DUNGEON_ENCOUNTER",
+  "NEWS_GUILD_ACHIEVEMENT",
+  "NEWS_GUILD_CREATE",
+  "NEWS_ITEM_CRAFTED",
+  "NEWS_ITEM_LOOTED",
+  "NEWS_ITEM_PURCHASED",
+  "NEWS_LEGENDARY_LOOTED",
+  "NEWS_MOTD",
+  "NEWS_PLAYER_ACHIEVEMENT",
   "NUM_BAG_SLOTS",
   "NUM_CONTAINER_FRAMES",
   "NameUtil",
@@ -796,6 +810,12 @@
    ],
    "hash": "8c70945032b8"
   },
+  "CALENDAR_WEEKDAY_NAMES": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "63a532311957"
+  },
   "CAMERA_MODIFICATION_TYPE_DISCARD": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/ModelSceneCameras/CameraBaseMixin.lua"
@@ -837,6 +857,12 @@
     "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua"
    ],
    "hash": "e48b52afb036"
+  },
+  "C_AchievementInfo.AreGuildAchievementsEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4964f7755419"
   },
   "C_ActionBar.EnableActionRangeCheck": {
    "files": [
@@ -1119,6 +1145,24 @@
     "API documentation"
    ],
    "hash": "1aa345589983"
+  },
+  "C_Calendar.GetGuildEventInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fa49be86f1c7"
+  },
+  "C_Calendar.GetNumGuildEvents": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b81de40d4288"
+  },
+  "C_Calendar.OpenCalendar": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "883f8136e9c5"
   },
   "C_ChatInfo.RegisterAddonMessagePrefix": {
    "files": [
@@ -1498,11 +1542,35 @@
    ],
    "hash": "26319267e5b1"
   },
+  "C_GuildInfo.GetGuildNewsInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bf950fe688bd"
+  },
+  "C_GuildInfo.GetInfoText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a92bc6f99105"
+  },
+  "C_GuildInfo.GetMOTD": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e9230d03eb9b"
+  },
   "C_GuildInfo.GuildRoster": {
    "files": [
     "API documentation"
    ],
    "hash": "aa858ecc761c"
+  },
+  "C_GuildInfo.IsEncounterGuildNewsEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "19fd788e6133"
   },
   "C_Item.DoesItemExistByID": {
    "files": [
@@ -3509,6 +3577,24 @@
    ],
    "hash": "da178ef78cda"
   },
+  "CommunitiesGuildInfoFrame_OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildInfo.lua"
+   ],
+   "hash": "244a660230ec"
+  },
+  "CommunitiesGuildInfoFrame_UpdateChallenges": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildInfo.lua"
+   ],
+   "hash": "82c63cb8797a"
+  },
+  "CommunitiesGuildInfoFrame_UpdateText": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildInfo.lua"
+   ],
+   "hash": "2357f238fc60"
+  },
   "CommunitiesGuildLogFrame": {
    "files": [
     "Interface/AddOns/Blizzard_Communities/GuildInfo.xml"
@@ -3527,6 +3613,42 @@
     "Interface/AddOns/Blizzard_Communities/GuildInfo.xml"
    ],
    "hash": "3357fd2dfd38"
+  },
+  "CommunitiesGuildNewsButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildNews.lua"
+   ],
+   "hash": "29db932d86fe"
+  },
+  "CommunitiesGuildNewsButton_SetEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildNews.lua"
+   ],
+   "hash": "40bc9fceb4bd"
+  },
+  "CommunitiesGuildNewsFilter_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildNews.lua"
+   ],
+   "hash": "72f7176b1bd7"
+  },
+  "CommunitiesGuildNewsFiltersFrame_HideInvalidFilters": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildNews.lua"
+   ],
+   "hash": "dd14fa2b600d"
+  },
+  "CommunitiesGuildNewsFrame_OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildNews.lua"
+   ],
+   "hash": "718ce7fdb327"
+  },
+  "CommunitiesGuildNews_Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildNews.lua"
+   ],
+   "hash": "d91e50755d7d"
   },
   "CommunitiesMemberListEntryMixin:OnEnter": {
    "files": [
@@ -3863,6 +3985,12 @@
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "49c29d65ae4f"
+  },
+  "EVALUATION_TREE_FLAG_PROGRESS_BAR": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "cf4ccac0c433"
   },
   "EditModeCastBarSystemMixin:ApplySystemAnchor": {
    "files": [
@@ -4291,6 +4419,12 @@
    ],
    "hash": "3b1035fb3432"
   },
+  "GUILD_CHALLENGE_ORDER": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/Mainline/GuildInfo.lua"
+   ],
+   "hash": "aa6412afc1c3"
+  },
   "G_GameMenuFrameContextKey": {
    "files": [
     "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua"
@@ -4519,6 +4653,12 @@
    ],
    "hash": "0b64f770fe7f"
   },
+  "GetDifficultyInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7062d0ae2d63"
+  },
   "GetFramerate": {
    "files": [
     "API documentation"
@@ -4656,6 +4796,12 @@
     "API documentation"
    ],
    "hash": "5eba53fe23d7"
+  },
+  "GetRealZoneText": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f59f4e5af995"
   },
   "GetRealmName": {
    "files": [
@@ -4818,6 +4964,18 @@
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "8e2c717fc0f1"
+  },
+  "GuildNewsButton_SetMOTD": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "0b992e974afe"
+  },
+  "GuildNewsButton_SetNews": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "7fa0b8bab101"
   },
   "GuildRegistrarFrame": {
    "files": [
@@ -5726,6 +5884,60 @@
     "Interface/AddOns/Blizzard_ActionBar/Shared/MultiActionBars.xml"
    ],
    "hash": "4edabb3ec1c1"
+  },
+  "NEWS_DUNGEON_ENCOUNTER": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "95e14a036a70"
+  },
+  "NEWS_GUILD_ACHIEVEMENT": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "1ac04d72ab7f"
+  },
+  "NEWS_GUILD_CREATE": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "9a6bc4ebfb55"
+  },
+  "NEWS_ITEM_CRAFTED": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "fe23bc4d4798"
+  },
+  "NEWS_ITEM_LOOTED": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "83c137063c77"
+  },
+  "NEWS_ITEM_PURCHASED": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "ef40a4d94119"
+  },
+  "NEWS_LEGENDARY_LOOTED": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "15a8d89b88a0"
+  },
+  "NEWS_MOTD": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "30d0c6791842"
+  },
+  "NEWS_PLAYER_ACHIEVEMENT": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/GuildUtil.lua"
+   ],
+   "hash": "c5aefdc080e5"
   },
   "NUM_BAG_SLOTS": {
    "files": [
@@ -8374,6 +8586,12 @@
    ],
    "hash": "8a0b2a37e3d2"
   },
+  "event CALENDAR_UPDATE_GUILD_EVENTS": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0c763391dbd6"
+  },
   "event CHAT_MSG_SYSTEM": {
    "files": [
     "API documentation"
@@ -8655,6 +8873,24 @@
     "API documentation"
    ],
    "hash": "0bfd07f5b725"
+  },
+  "event GUILD_CHALLENGE_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "282da5d3d83b"
+  },
+  "event GUILD_MOTD": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "867f04247edc"
+  },
+  "event GUILD_NEWS_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "68198ca305bc"
   },
   "event GUILD_ROSTER_UPDATE": {
    "files": [
@@ -10437,6 +10673,12 @@
     "API documentation"
    ],
    "hash": "f32e4e99ef9e"
+  },
+  "method SetJustifyV": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c5ea49d90156"
   },
   "method SetMaskTexture": {
    "files": [
