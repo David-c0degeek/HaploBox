@@ -9187,6 +9187,120 @@ end
 			<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameStrata="DIALOG" frameLevel="515" />
 		</ns0:Frames>
 	</ns0:Frame>
+=== GameMenuFrameMixin:InitButtons ===
+-- Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua
+function GameMenuFrameMixin:InitButtons()
+	self.buttons = {};
+	self.closeButton = nil;
+
+	self:Reset();
+
+	local function GenerateMenuCallback(callback, customSoundEffect)
+		return function()
+			PlaySound(customSoundEffect or SOUNDKIT.IG_MAINMENU_OPTION);
+			HideUIPanel(self);
+			callback();
+		end;
+	end
+
+	self.NewExternalEventFrame:Hide();
+	if C_ExternalEventURL.HasURL() then
+		local isNew = C_ExternalEventURL.IsNew();
+		local useGoldRedButton = true;
+		local externalEventButton = self:AddButton(GAMEMENU_EXTERNALEVENT, GenerateMenuCallback(function() self:ExternalEventClickCallback() end), nil, nil, useGoldRedButton);
+		if isNew then
+			self.NewExternalEventFrame:SetPoint("BOTTOMRIGHT", externalEventButton:GetFontString(), "LEFT", 16, -10);
+			self.NewExternalEventFrame:Show();
+		end
+		self:AddSection();
+	end
+
+	-- A few settings are disabled without a tooltip in Kiosk mode
+	local isKioskDisabled = Kiosk.IsEnabled();
+
+	local optionsButton = self:AddButton(GAMEMENU_OPTIONS, GenerateMenuCallback(GenerateFlatClosure(SettingsPanel.Open, SettingsPanel)));
+
+	if CurrentVersionHasNewUnseenSettings() then
+		self.NewOptionsFrame:SetPoint("BOTTOMRIGHT", optionsButton:GetFontString(), "LEFT", 16, -10);
+		self.NewOptionsFrame:Show();
+	else
+		self.NewOptionsFrame:Hide();
+	end
+
+	local shop1Enabled = C_StorePublic.IsEnabled();
+	local shop2Enabled = C_CatalogShop.IsShop2Enabled();
+	local storeEnabled = shop1Enabled or shop2Enabled;
+
+	if storeEnabled then
+		local storeDisabled = isKioskDisabled;
+		self:AddButton(BLIZZARD_STORE, GenerateMenuCallback(GenerateFlatClosure(ToggleStoreUI, G_GameMenuFrameContextKey)), storeDisabled, storeDisabledTooltip);
+	end
+
+	self:AddSection();
+
+	-- Arguments for ShowUIPanel.
+	local force = nil;
+	local contextKey = G_GameMenuFrameContextKey;
+
+	local storeFrontID = GameRulesUtil.GetActiveAccountStore();
+	if storeFrontID then
+		local function ShowRewards()
+			C_AddOns.LoadAddOn("Blizzard_AccountStore");
+			AccountStoreFrame:SetStoreFrontID(storeFrontID);
+			self:CloseMenu();
+			AccountStoreUtil.SetAccountStoreShown(true);
+		end
+
+		self:AddButton(GAME_MENU_SHOW_REWARDS, ShowRewards);
+	end
+
+	if GameRulesUtil.ShouldShowAddOns() then
+		local addOnsDisabled = isKioskDisabled or C_AddOns.GetScriptsDisallowedForBeta();
+		self:AddButton(ADDONS, GenerateMenuCallback(GenerateFlatClosure(ShowUIPanel, AddonList, force, contextKey)), addOnsDisabled);
+	end
+
+	if GameRulesUtil.ShouldShowSplashScreen() then
+		self:AddButton(GAMEMENU_NEW_BUTTON, GenerateMenuCallback(GenerateFlatClosure(C_SplashScreen.RequestLatestSplashScreen, true)), isKioskDisabled);
+	end
+
+	if EditModeManagerFrame:CanEnterEditMode() then
+		local editModeButton = self:AddButton(HUD_EDIT_MODE_MENU, GenerateMenuCallback(GenerateFlatClosure(ShowUIPanel, EditModeManagerFrame, force)));
+
+		if EditModeManagerFrame.Tutorial:HasHelptipsToShow() then
+			self.EditModeNotification:SetPoint("TOPLEFT", editModeButton, "TOPLEFT", -5, 5);
+			self.EditModeNotification:Show();
+		else
+			self.EditModeNotification:Hide();
+		end
+	end
+
+	if self:GetRatingsButtonShown() then
+		-- RatingMenuFrame can only be opened from the game menu so it uses custom behavior to re-show the game menu after closing.
+		self:AddButton(RATINGS_MENU, GenerateMenuCallback(GenerateFlatClosure(ShowUIPanel, RatingMenuFrame)));
+	end
+
+	self:AddButton(GAMEMENU_SUPPORT, GenerateMenuCallback(GenerateFlatClosure(ToggleHelpFrame, contextKey)), isKioskDisabled);
+
+	if not C_GameRules.IsGameRuleActive(Enum.GameRule.MacrosDisabled) then
+		self:AddButton(MACROS, GenerateMenuCallback(function()
+			if DISALLOW_FRAME_TOGGLING or Kiosk.IsEnabled() then
+				return;
+			end
+
+			ShowMacroFrame();
+		end), isKioskDisabled);
+	end
+
+	self:AddSection();
+
+	local exitDisabled = isKioskDisabled or StaticPopup_Visible("CAMP") or StaticPopup_Visible("PLUNDERSTORM_LEAVE") or StaticPopup_Visible("QUIT");
+	self:AddButton(GameMenuFrameMixin:GetLogoutText(), GenerateMenuCallback(Logout, SOUNDKIT.IG_MAINMENU_LOGOUT), exitDisabled);
+	self:AddButton(EXIT_GAME, GenerateMenuCallback(Quit, SOUNDKIT.IG_MAINMENU_QUIT), exitDisabled);
+
+	self.closeButton = self:AddCloseButton(RETURN_TO_GAME);
+
+	self:SetupGamepadButtons();
+end
 === GameRulesUtil.IsPlayerAtEffectiveMaxLevel ===
 -- Interface/AddOns/Blizzard_SharedXML/GameRulesUtil.lua
 function GameRulesUtil.IsPlayerAtEffectiveMaxLevel()
@@ -14224,6 +14338,51 @@ end
 	</ns0:Button>
 
 
+=== MainMenuFrameMixin:AddButton ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Frame/MainMenuFrameTemplates.lua
+function MainMenuFrameMixin:AddButton(text, callback, isDisabled, disabledText)
+	local newButton = self.buttonPool:Acquire();
+
+	newButton.layoutIndex = self.nextLayoutIndex;
+	self.nextLayoutIndex = self.nextLayoutIndex + 1;
+	newButton.topPadding = self.sectionSpacing;
+	self.sectionSpacing = nil;
+
+	newButton:SetText(text);
+	newButton:SetScript("OnClick", callback);
+
+	self.buttonCount = (self.buttonCount or 0) + 1;
+	local buttonIndex = self.buttonCount;
+	local mainMenu = self;
+	newButton.NarrationGetIndexInfo = function()
+		return NarrationUtil.MakeIndexInfo(buttonIndex, mainMenu.buttonCount);
+	end;
+
+	newButton:SetMotionScriptsWhileDisabled(true);
+	newButton:SetEnabled(not isDisabled);
+	if isDisabled and disabledText then
+		newButton:SetScript("OnEnter", function()
+			local tooltip = GetAppropriateTooltip();
+			tooltip:SetOwner(newButton, "ANCHOR_RIGHT");
+			tooltip:SetText(text);
+			GameTooltip_AddErrorLine(tooltip, disabledText);
+			tooltip:Show();
+		end);
+
+		newButton:SetScript("OnLeave", function()
+			GetAppropriateTooltip():Hide();
+		end);
+	else
+		newButton:SetScript("OnEnter", nil);
+		newButton:SetScript("OnLeave", nil);
+	end
+
+	newButton:Show();
+
+	self:MarkDirty();
+
+	return newButton;
+end
 === MainMenuFrameMixin:OnLoad ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Frame/MainMenuFrameTemplates.lua
 function MainMenuFrameMixin:OnLoad()
@@ -15648,6 +15807,9 @@ end
 			</ns0:EventButton>
 		</ns0:Frames>
 	</ns0:EventFrame>
+=== MinimalTabMixin ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Tabs/MinimalTab.lua
+MinimalTabMixin = {}
 === MinimalTabTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Tabs/MinimalTab.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MinimalTabTemplate" inherits="SelectableButtonTemplate" mixin="MinimalTabMixin" virtual="true">
@@ -26724,6 +26886,12 @@ function SelectableButtonMixin:SetSelected(newSelected)
 		self:SetSelectedState(newSelected);
 		self:OnSelected(newSelected);
 	end
+end
+=== SelectableButtonMixin:SetSelectedState ===
+-- Interface/AddOns/Blizzard_SharedXML/SelectableButton.lua
+function SelectableButtonMixin:SetSelectedState(newSelected)
+	-- Derive
+	self.selected = newSelected;
 end
 === SelectorButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Selector/Blizzard_SelectorUI.xml

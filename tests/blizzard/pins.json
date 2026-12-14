@@ -29,6 +29,7 @@
   "ChatTypeInfo",
   "ClearCursor",
   "ClearItemButtonOverlay",
+  "ClickBindingFrame",
   "CloseAllBags",
   "CollectionsJournal",
   "ComboFrame",
@@ -49,6 +50,8 @@
   "DEFAULT_CHAT_FRAME",
   "DeleteCursorItem",
   "DressUpFrame",
+  "DressUpFrameCancelButton",
+  "DressUpFrameResetButton",
   "EditModeManagerFrame",
   "Enum",
   "EventRegistry",
@@ -98,6 +101,7 @@
   "GuildRegistrarFrameEditBox",
   "HandleModifiedItemClick",
   "HasNoReleaseAura",
+  "HelpFrame",
   "HideUIPanel",
   "ITEM_QUALITY_COLORS",
   "InboxFrame",
@@ -2180,6 +2184,12 @@
    ],
    "hash": "ba1c59493ab1"
   },
+  "GameMenuFrameMixin:InitButtons": {
+   "files": [
+    "Interface/AddOns/Blizzard_GameMenu/Shared/GameMenuFrame.lua"
+   ],
+   "hash": "5eec197b2a5f"
+  },
   "GameRulesUtil.IsPlayerAtEffectiveMaxLevel": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/GameRulesUtil.lua"
@@ -2900,6 +2910,12 @@
    ],
    "hash": "1bcab8e07dcd"
   },
+  "MainMenuFrameMixin:AddButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Frame/MainMenuFrameTemplates.lua"
+   ],
+   "hash": "9cdb4be74a41"
+  },
   "MainMenuFrameMixin:OnLoad": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/Frame/MainMenuFrameTemplates.lua"
@@ -3073,6 +3089,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml"
    ],
    "hash": "bb67c5055423"
+  },
+  "MinimalTabMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Tabs/MinimalTab.lua"
+   ],
+   "hash": "2b207ee7696f"
   },
   "MinimalTabTemplate": {
    "files": [
@@ -4205,6 +4227,12 @@
     "Interface/AddOns/Blizzard_SharedXML/SelectableButton.lua"
    ],
    "hash": "7afd7437b938"
+  },
+  "SelectableButtonMixin:SetSelectedState": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/SelectableButton.lua"
+   ],
+   "hash": "0d3fe3cd09ef"
   },
   "SelectorButtonTemplate": {
    "files": [

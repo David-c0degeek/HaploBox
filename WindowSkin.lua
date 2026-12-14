@@ -63,7 +63,7 @@ end
 
 -- spec fields that list controls of one kind, each a key path or a global name
 local FIELDS = { buttons = "button", dropdowns = "dropdown", sidetabs = "sidetab",
-	searchboxes = "field", squares = "square", minitabs = "minitab" }
+	searchboxes = "field", squares = "square" }
 
 -- the controls a spec names that are there: { { control, kind } }
 local function controlsOf(frame, spec)
@@ -307,14 +307,6 @@ local KINDS = {
 		if shown == nil then return nil end
 		return not shown
 	end },
-	-- a minimal tab (MinimalTabTemplate): its three pieces, whose atlases the game swaps when
-	-- it is selected; selected as the game's own IsSelected says, nil unreadable
-	minitab = { bg = "bg", edge = "unknown", hover = "edge", selectedBg = "footer", art = function(ctl)
-		local art = {}
-		return pieces(ctl, { "Left", "Middle", "Right" }, art) and art or nil
-	end, selected = function(ctl)
-		return HB.Read("boolean", ctl.IsSelected, ctl)
-	end },
 	-- a minimal scroll bar's track and its thumb
 	track = { bg = "footer", edge = "footer", art = spanArt },
 	thumb = { bg = "unknown", edge = "unknown", hover = "fill", art = spanArt },
@@ -509,8 +501,7 @@ end
 -- one), each a key path from the window or a global frame name; spec.dropdowns,
 -- spec.sidetabs (LargeSideTabButtonTemplate),
 -- spec.searchboxes and spec.squares (square icon buttons) the same; spec.close: its close button (UIPanelCloseButton); spec.maxmin: its
--- MaximizeMinimizeButtonFrame; spec.tabs: panel tabs, one or a list of them; spec.minitabs:
--- minimal tabs (MinimalTabTemplate);
+-- MaximizeMinimizeButtonFrame; spec.tabs: panel tabs, one or a list of them;
 -- spec.scrollbars: minimal scroll bars; spec.pools: { { path, kind } } frame pools whose
 -- active members are controls of that kind, the ones acquired while the window shows
 -- painted within POOL_TICK.

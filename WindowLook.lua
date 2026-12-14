@@ -31,12 +31,6 @@ end
 local function panel(more, art)
 	return plain(with({ extra = INSET }, more), art)
 end
--- a dialog spec (DialogBorderDarkTemplate or the game menu's border, DialogHeaderTemplate): its
--- border faded whole, its header's metal, the header text as its title, and what more is given
-local function dialog(close, more)
-	return with({ art = { "Border" }, extra = { "Header.LeftBG", "Header.RightBG", "Header.CenterBG" },
-		title = "Header.Text", close = close }, more)
-end
 -- blizzard: window-look
 -- a quest opened from the log: its Bg is the quest parchment (QuestFramePanelTemplate), and
 -- the seal's material behind a campaign quest; QuestInfo's text is lit by questText below
@@ -44,29 +38,6 @@ local QUEST_POPUP = panel({ buttons = { "AbandonButton", "TrackButton", "ShareBu
 	scrollbars = { "ScrollFrame.ScrollBar" }, extra = insetAnd({ "SealMaterialBG" }) })
 local LEGACY = plain()
 
--- blizzard: window-look
-local SYSTEM = {
-	-- the model's backdrop stays
-	DressUpFrame = panel({ buttons = { "DressUpFrameCancelButton", "DressUpFrameResetButton", "LinkButton" },
-		scrollbars = { "SetSelectionPanel.ScrollBar" } }),
-	-- its buttons come from a pool, made again each time it opens
-	GameMenuFrame = dialog(nil, { pools = { { "buttonPool", "button" } } }),
-	-- the click-binding window: its list backdrop, portraits and tutorial keep the game's look
-	ClickBindingFrame = panel({ buttons = { "SaveButton", "AddBindingButton", "ResetButton" },
-		dropdowns = { "MouseoverCastKeyDropdown" }, scrollbars = { "ScrollBar" } }),
-	-- the loot window (a flat panel Edit Mode moves; its Bg is a frame): no inset or streaks; the
-	-- item cards stay
-	LootFrame = { art = { "NineSlice", "Bg" }, title = TITLE, close = "ClosePanelButton", scrollbars = { "ScrollBar" } },
-	-- the help window: no inset; its browser stays
-	HelpFrame = plain(),
-	-- the settings (key bindings too): its title sits on the edge frame, so the edge's pieces are
-	-- faded one by one; the inner divider and the category and setting rows stay
-	SettingsPanel = { art = { "NineSlice.TopLeftCorner", "NineSlice.TopRightCorner", "NineSlice.BottomLeftCorner", "NineSlice.BottomRightCorner",
-		"NineSlice.TopEdge", "NineSlice.BottomEdge", "NineSlice.LeftEdge", "NineSlice.RightEdge", "Bg" },
-		title = "NineSlice.Text", close = "ClosePanelButton", minitabs = { "GameTab", "AddOnsTab" },
-		buttons = { "CloseButton", "ApplyButton", "Container.SettingsList.Header.DefaultsButton" }, searchboxes = { "SearchBox" },
-		scrollbars = { "CategoryList.ScrollBar", "Container.SettingsList.ScrollBar" } },
-}
 -- blizzard: window-look
 local CHARACTER = {
 	-- the achievement window: its wood edge (a backdrop), rock and metal, and the category
@@ -177,12 +148,6 @@ local GROUPS = {
 		QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
 	} },
-	system = { setting = "windowLookSystem", windows = {
-		DressUpFrame = { spec = SYSTEM.DressUpFrame },
-		GameMenuFrame = { spec = SYSTEM.GameMenuFrame }, LootFrame = { spec = SYSTEM.LootFrame },
-		HelpFrame = { spec = SYSTEM.HelpFrame }, SettingsPanel = { spec = SYSTEM.SettingsPanel },
-		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
-	} },
 	character = { setting = "windowLookCharacter", windows = {
 		ItemSocketingFrame = { spec = CHARACTER.ItemSocketingFrame, addon = "Blizzard_ItemSocketingUI" },
 		ItemUpgradeFrame = { spec = CHARACTER.ItemUpgradeFrame, addon = "Blizzard_ItemUpgradeUI" },
@@ -208,7 +173,7 @@ local GROUPS = {
 
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
-	defaults = { windowLookQuest = false, windowLookSystem = false,
+	defaults = { windowLookQuest = false,
 		windowLookProfessions = false, windowLookCharacter = false, windowLookCollections = false,
 		windowLookSpells = false, windowLookMap = false },
 	options = {
@@ -217,8 +182,6 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch. The quest parchment goes, its text in the game's light colours." },
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
-			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
-				help = "The dressing room, the game menu, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: professions",
 				help = "The profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookCharacter", "toggle", "Window look: item windows and achievements",

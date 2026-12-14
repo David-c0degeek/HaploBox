@@ -552,3 +552,73 @@ test("social: friends, social, group finder, guild control and guild log in our 
 	LFGListingFrame, LFGBrowseFrame, LFGWhoListFrame, GuildControlUI, GuildControlUITopBg = nil, nil, nil, nil, nil
 	GuildControlUITitle, CommunitiesGuildLogFrame, CommunitiesGuildLogFrameTitle, CommunitiesFrame = nil, nil, nil, nil
 end)
+
+-- the system windows: the dressing room, the game menu with its pooled buttons, the loot and
+-- help windows, the settings with minimal tabs, and the click-binding window
+test("system: dressing room, game menu, loot, help, settings and click binding in our look", function()
+	local dress = frame("Frame", "DressUpFrame")
+	local dressArt = tex(dress)
+	-- no Cancel button: the ones after it still skinned
+	DressUpFrameResetButton = frame("Button")
+	DressUpFrameResetButton.Middle = tex(DressUpFrameResetButton)
+	dress.LinkButton = frame("Button")
+	dress.LinkButton.Middle = tex(dress.LinkButton)
+	local menu = frame("Frame", "GameMenuFrame")
+	menu.Border = tex(menu)
+	menu.Header = frame()
+	menu.Header.CenterBG, menu.Header.Text = tex(menu.Header), frame()
+	local first, second = frame("Button"), frame("Button")
+	first.Center, second.Center = tex(first), tex(second)
+	local active = { [first] = true }
+	menu.buttonPool = { EnumerateActive = function() return pairs(active) end }
+	menu.InitButtons = function() end
+	local loot = frame("Frame", "LootFrame")
+	local lootArt = tex(loot)
+	local help = frame("Frame", "HelpFrame")
+	local helpArt = tex(help)
+	local settings = frame("Frame", "SettingsPanel")
+	local divider = tex(settings)
+	settings.NineSlice = frame()
+	local edge = tex(settings.NineSlice)
+	settings.NineSlice.Text = frame()
+	local function miniTab(selected)
+		local t = frame("Button")
+		t.Left, t.Middle, t.Right = tex(t), tex(t), tex(t)
+		t.selected = selected
+		t.IsSelected = function(self) return self.selected end
+		t.SetSelectedState = function(self, v) self.selected = v end
+		t.SetSelected = function(self, v) if self.selected ~= v then self:SetSelectedState(v) end end
+		return t
+	end
+	settings.GameTab, settings.AddOnsTab = miniTab(true), miniTab(false)
+	local addons = frame("Frame", "AddonList")
+	local addonArt = tex(addons)
+	on()
+	eq(dressArt.alpha .. DressUpFrameResetButton.Middle.alpha .. dress.LinkButton.Middle.alpha, "000", "the dressing room and its buttons")
+	eq(menu.Border.alpha .. menu.Header.CenterBG.alpha, "00", "the game menu's border and header")
+	eq(menu.Header.Text.font, HB.Style.Font("bold"), "its title in our font")
+	eq(first.Center.alpha, 0, "a pooled button")
+	active[second] = true
+	menu:InitButtons()
+	eq(second.Center.alpha, 0, "a button the menu adds when it fills again")
+	eq(lootArt.alpha .. helpArt.alpha, "00", "the loot and help windows")
+	eq(edge.alpha, 0, "a settings edge piece")
+	eq(settings.NineSlice.alpha, nil, "the edge frame, which holds the title, kept")
+	eq(settings.NineSlice.Text.font, HB.Style.Font("bold"), "the title in our font")
+	eq(divider.alpha, nil, "the inner divider kept")
+	local game, other = settings.GameTab, settings.AddOnsTab
+	eq(game.Middle.alpha, 0, "a minimal tab's piece")
+	edgeIs(game, "accent", "the selected tab lit")
+	edgeIs(other, "border", "the other not")
+	game:SetSelected(false)
+	other:SetSelected(true)
+	edgeIs(game, "border", "deselected")
+	edgeIs(other, "accent", "selected")
+	eq(addonArt.alpha, nil, "the add-on list left alone")
+	local click = frame("Frame", "ClickBindingFrame")
+	local clickArt = tex(click)
+	fire("ADDON_LOADED", "Blizzard_ClickBindingUI")
+	eq(clickArt.alpha, 0, "the click-binding window on its addon's load")
+	DressUpFrame, DressUpFrameResetButton, GameMenuFrame, LootFrame, HelpFrame = nil, nil, nil, nil, nil
+	SettingsPanel, AddonList, ClickBindingFrame = nil, nil, nil
+end)

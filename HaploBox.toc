@@ -25,6 +25,7 @@ Skins\Mail.lua
 Skins\Vendors.lua
 Skins\AuctionHouse.lua
 Skins\Social.lua
+Skins\System.lua
 Unlock.lua
 UnitKit.lua
 Whispers.lua

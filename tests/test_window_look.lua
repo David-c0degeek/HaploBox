@@ -140,44 +140,11 @@ local function materials()
 	end
 end
 
-local SYSTEM = { "DressUpFrame" }
-
 local function button(middle)
 	local b = plain(CreateFrame("Button"))
 	for _, k in ipairs({ "Left", middle, "Right" }) do b[k] = region() end
 	return b
 end
-
--- the game menu (MainMenuFrameTemplate): a dialog border and header, its buttons from a pool
-local function gameMenu(member)
-	local f = plain(CreateFrame("Frame", "GameMenuFrame"))
-	f.Border = region()
-	f.Header = CreateFrame("Frame")
-	f.Header.LeftBG, f.Header.RightBG, f.Header.CenterBG = region(), region(), region()
-	f.Header.Text = CreateFrame("Frame")
-	f.buttonPool = { EnumerateActive = function() return pairs({ [member] = true }) end }
-	GameMenuFrame = f
-	return f
-end
-
-test("the system group: off by default, then on its switch, live", function()
-	for _, name in ipairs(SYSTEM) do panel(name) end
-	panel("AddonList")
-	local menuButton = button("Center")
-	local menu = gameMenu(menuButton)
-	on()
-	eq(DressUpFrame.Bg.alpha, 1, "off by default")
-	HB.SetOption("windowLookSystem", true)
-	for _, name in ipairs(SYSTEM) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
-	eq(AddonList.NineSlice.alpha, 1, "the add-on list is not skinned")
-	eq(menu.Border.alpha + menu.Header.CenterBG.alpha, 0, "the game menu's border and header")
-	eq(menu.Header.Text.font, HB.Style.Font("bold"), "its title in our font")
-	eq(menuButton.Center.alpha, 0, "its pooled buttons")
-	HB.SetOption("windowLookSystem", false)
-	eq(DressUpFrame.Bg.alpha, 1, "off at once")
-	for _, name in ipairs(SYSTEM) do _G[name] = nil end
-	GameMenuFrame, AddonList = nil, nil
-end)
 
 test("switched off (the default): every window keeps the game's look", function()
 	login({})
@@ -316,22 +283,6 @@ local function panelButton()
 	b.Left, b.Middle, b.Right = region(), region(), region()
 	return b
 end
-
-test("the click-binding window joins the system group when its addon loads; the clock keeps the game's look", function()
-	on({ windowLookSystem = true })
-	local clock, binds = panel("TimeManagerFrame"), panel("ClickBindingFrame")
-	binds.SaveButton = panelButton()
-	eq(binds.Bg.alpha, 1, "not loaded: untouched")
-	W.addonsLoaded = { Blizzard_TimeManager = true, Blizzard_ClickBindingUI = true }
-	fire("ADDON_LOADED", "Blizzard_TimeManager")
-	fire("ADDON_LOADED", "Blizzard_ClickBindingUI")
-	eq(binds.Bg.alpha, 0, "skinned as its addon loads")
-	eq(clock.Bg.alpha, 1, "the clock window is not skinned")
-	eq(binds.SaveButton.Middle.alpha, 0, "the click-binding window's buttons")
-	HB.SetOption("windowLookSystem", false)
-	eq(binds.Bg.alpha, 1, "off: back at once")
-	TimeManagerFrame, ClickBindingFrame, W.addonsLoaded = nil, nil, nil
-end)
 
 test("the professions group: off in the shipped defaults, its own switch, the profession window skinned when it loads", function()
 	on()
@@ -611,85 +562,6 @@ test("the transmogrifier joins the collections group on its addon's load; its se
 	HB.SetOption("windowLookCollections", false)
 	eq(f.Bg.alpha + poolAlpha(f.WardrobeCollection.TabHeaders.tabPool) + search.Background.alpha, 6, "off: back at once")
 	TransmogFrame, W.addonsLoaded = nil, nil
-end)
-
-test("the loot and help windows join the system group: their own art faded, the loot window not moved", function()
-	local loot = plain(CreateFrame("Frame", "LootFrame"))
-	loot.NineSlice, loot.Bg = region(), region()
-	loot.TitleContainer = CreateFrame("Frame")
-	loot.TitleContainer.TitleText = CreateFrame("Frame")
-	local normal = region()
-	loot.ClosePanelButton = plain(CreateFrame("Button"))
-	loot.ClosePanelButton.GetNormalTexture = function() return normal end
-	local track = plain(CreateFrame("Frame"))
-	track.Begin, track.Middle, track.End = region(), region(), region()
-	loot.ScrollBar = CreateFrame("Frame")
-	loot.ScrollBar.Track = track
-	LootFrame = loot
-	loot:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 10, -20)
-	local moved = 0
-	local clear, setPoint = loot.ClearAllPoints, loot.SetPoint
-	loot.ClearAllPoints = function(self) moved = moved + 1 return clear(self) end
-	loot.SetPoint = function(self, ...) moved = moved + 1 return setPoint(self, ...) end
-	local help = panel("HelpFrame")
-	help.Inset = nil
-	on({ windowLookSystem = true })
-	eq(loot.NineSlice.alpha + loot.Bg.alpha, 0, "the loot window's edge and its background frame")
-	eq(normal.alpha + track.Middle.alpha, 0, "its close button and scroll bar")
-	eq(made[loot], 1, "one decoration")
-	eq(help.NineSlice.alpha + help.Bg.alpha + help.TopTileStreaks.alpha, 0, "the help window, without an inset")
-	HB.SetOption("windowLookSystem", false)
-	eq(loot.NineSlice.alpha + loot.Bg.alpha + normal.alpha + track.Middle.alpha, 4, "off: the loot window back")
-	eq(help.Bg.alpha, 1, "the help window back")
-	eq(moved, 0, "never re-anchored")
-	eq(loot.point[1] .. loot.point[4] .. loot.point[5], "TOPLEFT10-20", "its anchor as it was")
-	LootFrame, HelpFrame = nil, nil
-end)
-
--- the settings window as SettingsFrameTemplate builds it: the edge's eight pieces on a frame
--- that also holds the title, a Bg frame, minimal tabs
-local NINE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge",
-	"LeftEdge", "RightEdge" }
-local function settings()
-	local f = plain(CreateFrame("Frame", "SettingsPanel"))
-	f.NineSlice = region()
-	for _, k in ipairs(NINE) do f.NineSlice[k] = region() end
-	f.NineSlice.Text = CreateFrame("Frame")
-	f.Bg = region()
-	for _, k in ipairs({ "GameTab", "AddOnsTab" }) do
-		local t = plain(CreateFrame("Button"))
-		t.Left, t.Middle, t.Right = region(), region(), region()
-		t.IsSelected = function() return k == "GameTab" end
-		f[k] = t
-	end
-	SettingsPanel = f
-	return f
-end
-local function nineAlpha(f)
-	local sum = 0
-	for _, k in ipairs(NINE) do sum = sum + f.NineSlice[k].alpha end
-	return sum
-end
-
-test("the settings window joins the system group: its edge pieces faded, the title on the edge frame kept", function()
-	local f = settings()
-	on({ windowLookSystem = true })
-	eq(nineAlpha(f) + f.Bg.alpha, 0, "the eight edge pieces and the background")
-	eq(f.NineSlice.alpha, 1, "the edge frame itself stays: it holds the title")
-	eq(f.NineSlice.Text:IsShown(), true, "the title shown")
-	eq(f.GameTab.Middle.alpha + f.AddOnsTab.Left.alpha, 0, "its tabs")
-	HB.SetOption("windowLookSystem", false)
-	eq(nineAlpha(f) + f.Bg.alpha + f.GameTab.Middle.alpha, 10, "off: back at once")
-	SettingsPanel = nil
-end)
-
-test("a settings window missing an edge piece keeps the game's look whole", function()
-	local f = settings()
-	f.NineSlice.RightEdge = nil
-	on({ windowLookSystem = true })
-	eq(f.NineSlice.TopEdge.alpha + f.Bg.alpha, 2, "nothing faded")
-	eq(made[f], nil, "nothing of ours on it")
-	SettingsPanel = nil
 end)
 
 -- the world map as the game builds it: its border frame over the canvas, the quest log attached

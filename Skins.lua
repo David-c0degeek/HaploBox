@@ -164,6 +164,17 @@ function K.SideTab(tab)
 	tabState(tab, on == true)
 end
 
+-- a minimal tab (MinimalTabTemplate): selected as SelectableButtonMixin:SetSelected sets it
+-- blizzard: skins
+function K.MiniTab(tab)
+	if not usable(tab) or skinned[tab] then return end
+	for _, key in ipairs({ "Left", "Middle", "Right" }) do K.Fade(field(tab, key)) end
+	if not K.Backdrop(tab, "footer") then return end
+	hover(tab)
+	hooksecurefunc(tab, "SetSelectedState", function(self, on) tabState(self, on) end)
+	tabState(tab, HB.Call(tab.IsSelected, tab) == true)
+end
+
 -- a scroll bar: its track and thumb as ours; the arrows keep the game's look
 -- blizzard: skins
 function K.ScrollBar(sb)
