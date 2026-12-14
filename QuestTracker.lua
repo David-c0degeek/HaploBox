@@ -83,18 +83,6 @@ local function watched()
 	return out
 end
 
--- one follower's state for a quest, from its report to the leader
-local function teamPart(name, id)
-	local kind, q = HB.TeamQuests.State(name, id)
-	local who = HB.ShortName(name) .. " "
-	if kind == "done" then return who .. "|cff4ce64cdone|r" end
-	if kind == "none" then return who .. "-" end
-	if kind ~= "on" or not q.objectives then return who .. "?" end
-	local parts = {}
-	for _, o in ipairs(q.objectives) do parts[#parts + 1] = o.have .. "/" .. o.need end
-	return who .. (#parts > 0 and table.concat(parts, " ") or "?")
-end
-
 local function onLineClick(self, button)
 	local id = self.questID
 	if not id then return end
@@ -195,7 +183,7 @@ local function draw()
 				add(text, o.finished and GREY or { 1, 1, 1 }, nil, true)
 			end
 		end
-		for _, name in ipairs(team) do add(teamPart(name, id), GREY, nil, true) end
+		for _, name in ipairs(team) do add(HB.TeamQuests.Line(name, id), GREY, nil, true) end
 	end
 	for i = n + 1, #lines do lines[i]:Hide() end
 	frame.content:SetHeight(y)

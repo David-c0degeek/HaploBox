@@ -173,7 +173,9 @@
   "QuestFrame",
   "QuestInfo_Display",
   "QuestLogPopupDetailFrame",
+  "QuestLogQuests_Update",
   "QuestMapFrame_OpenToQuestDetails",
+  "QuestScrollFrame",
   "QuestTextContrast",
   "QuickKeybindButtonTemplateMixin",
   "QuickKeybindFrame",
@@ -3812,11 +3814,23 @@
    ],
    "hash": "7982d00ccce5"
   },
+  "QuestLogQuests_Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
+   ],
+   "hash": "ed762b83ee1e"
+  },
   "QuestLogTabButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
    ],
    "hash": "8e2801ea1553"
+  },
+  "QuestLogTitleTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
+   ],
+   "hash": "5129821658b9"
   },
   "QuestMapFrame": {
    "files": [
@@ -3829,6 +3843,18 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
    ],
    "hash": "ab7595b92126"
+  },
+  "QuestMapLogTitleButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
+   ],
+   "hash": "d23e7b042883"
+  },
+  "QuestScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
+   ],
+   "hash": "d8b23ea5b850"
   },
   "QuestTextContrast": {
    "files": [
@@ -6362,6 +6388,12 @@
     "API documentation"
    ],
    "hash": "e8b73dea600c"
+  },
+  "method GetNumLines": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b0b0ebc33522"
   },
   "method GetObjectType": {
    "files": [

@@ -75,6 +75,7 @@ TeamAsk.lua
 Escorts.lua
 Gossip.lua
 QuestTracker.lua
+QuestLog.lua
 QuestTips.lua
 QuestPins.lua
 QuestPins.xml

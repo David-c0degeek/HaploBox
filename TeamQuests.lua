@@ -305,6 +305,19 @@ function T.State(name, questID)
 	return "on", q, false
 end
 
+-- A follower's state on a quest as one line: its name, then each objective's have/need,
+-- "done", "-" (not on it) or "?" (not known)
+function T.Line(name, questID)
+	local kind, q = T.State(name, questID)
+	local who = HB.ShortName(name) .. " "
+	if kind == "done" then return who .. "|cff4ce64cdone|r" end
+	if kind == "none" then return who .. "-" end
+	if kind ~= "on" or not q.objectives then return who .. "?" end
+	local parts = {}
+	for _, o in ipairs(q.objectives) do parts[#parts + 1] = o.have .. "/" .. o.need end
+	return who .. (#parts > 0 and table.concat(parts, " ") or "?")
+end
+
 HB.Test.TeamQuestsReport = get
 
 function M:OnEnable()

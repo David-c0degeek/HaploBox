@@ -1,0 +1,136 @@
+-- The team in the game's quest log beside the world map, on the leader: each follower's
+-- state on a quest at the right of its row where the row leaves room for it, and in the
+-- row's tooltip always. Reads the followers' quest reports (the team quest state part).
+local HB = HaploBox
+
+local M = HB.NewModule("questlog", {
+	title = "Team in the quest log",
+	help = "The leader's quest log shows each follower's state on every quest: + done, objectives done of all, - not on it, ? not known yet. Hover a quest for each follower's objectives.",
+	default = false,
+	defaults = {},
+})
+
+local GAP = 4
+local marks = setmetatable({}, { __mode = "k" })   -- the game's quest row -> our mark on it
+
+-- the followers the leader has reports from; none on a follower or without the reports part
+local function followers()
+	local reports = HB.GetModule("teamquests")
+	if not (reports and reports.enabled and HB.IAmLeader()) then return {} end
+	return HB.TeamMembersInGroup("any")
+end
+
+-- a follower's state on a quest in a few letters: its initial in class colour, then + done,
+-- objectives finished of all, - not on it, ? not known
+local function token(name, questID)
+	local kind, q = HB.TeamQuests.State(name, questID)
+	local state = "?"
+	if kind == "done" then
+		state = "+"
+	elseif kind == "none" then
+		state = "-"
+	elseif kind == "on" and q.objectives and #q.objectives > 0 then
+		local done = 0
+		for _, o in ipairs(q.objectives) do
+			if o.have >= o.need then done = done + 1 end
+		end
+		state = done .. "/" .. #q.objectives
+	end
+	local initial = HB.ShortName(name):match("^[%z\1-\127\194-\244][\128-\191]*") or "?"
+	return HB.Style.ClassText(HB.ClassOf(name), initial) .. state
+end
+
+local function number(obj, method) return HB.Read("number", obj[method], obj) end
+
+-- The x offset from the row's right edge where a mark of that width ends, or nil when the
+-- row has no room: the title must be one line and the mark fits between its end and the
+-- leftmost native piece shown right of it. Anything unreadable, a piece of the row's template
+-- included, means no room.
+-- blizzard: quest-log-team
+local PIECES = { "TagText", "TagTexture", "StorylineTexture", "Checkbox" }
+-- blizzard: quest-log-team
+local function room(row, width)
+	local text = HB.ReadField(row, "Text", "table")
+	if not text or number(text, "GetNumLines") ~= 1 then return nil end
+	local left, used, right = number(text, "GetLeft"), number(text, "GetStringWidth"), number(row, "GetRight")
+	if not (left and used and right) then return nil end
+	local edge
+	for _, key in ipairs(PIECES) do
+		local piece = HB.ReadField(row, key, "table")
+		if not piece then return nil end
+		local shown = HB.Call(piece.IsShown, piece)
+		if shown == true then
+			local l = number(piece, "GetLeft")
+			if not l then return nil end
+			edge = math.min(edge or l, l)
+		elseif shown ~= false then
+			return nil
+		end
+	end
+	if not edge or edge - GAP - width < left + used + GAP then return nil end
+	return edge - GAP - right
+end
+
+local pass
+-- blizzard: quest-log-team
+local function draw(row, names)
+	local questID = HB.ReadField(row, "questID", "number")
+	if not (questID and questID > 0 and HB.Skins.AnchorSafe(row)) then return end
+	local mark = marks[row]
+	if not mark then
+		if InCombatLockdown() then HB.AfterCombat(M, pass) return end
+		mark = HB.Style.Text(row, 10)
+		mark:Hide()
+		marks[row] = mark
+	end
+	local parts = {}
+	for _, name in ipairs(names) do parts[#parts + 1] = token(name, questID) end
+	mark:SetText(table.concat(parts, " "))
+	local x = room(row, mark:GetStringWidth())
+	if not x then return end
+	mark:ClearAllPoints()
+	mark:SetPoint("TOPRIGHT", row, "TOPRIGHT", x, -8)   -- level with the title's first line
+	mark:Show()
+end
+
+-- Every mark hidden, then drawn again on the rows the log shows now: the game reuses its
+-- rows for other quests on each layout.
+-- blizzard: quest-log-team
+pass = function()
+	for _, mark in pairs(marks) do mark:Hide() end
+	local names = followers()
+	if #names == 0 then return end
+	local pool = HB.ReadField(QuestScrollFrame, "titleFramePool", "table")
+	local active = pool and HB.ReadField(pool, "EnumerateActive", "function")
+	if not active then return end
+	for row in active(pool) do draw(row, names) end
+end
+
+-- blizzard: quest-log-team
+local function redraw()
+	if HB.Call(QuestScrollFrame.IsVisible, QuestScrollFrame) == true then pass() end
+end
+
+-- blizzard: quest-log-team
+local function onEnter(_, _, questID)
+	local names = followers()
+	if #names == 0 or type(questID) ~= "number" then return end
+	GameTooltip:AddLine(" ")
+	for _, name in ipairs(names) do GameTooltip:AddLine(HB.TeamQuests.Line(name, questID), 0.8, 0.8, 0.8) end
+	GameTooltip:Show()
+end
+
+HB.Test.QuestLogMarks = marks
+
+function M:OnEnable()
+	-- blizzard: quest-log-team
+	if type(QuestLogQuests_Update) ~= "function" or type(QuestScrollFrame) ~= "table" then
+		HB.print("the quest log has changed: the team is not shown in it")
+		return
+	end
+	self:RegisterCallback("TeamQuestsChanged", redraw)
+	self:RegisterCallback("TeamChanged", redraw)
+	self:RegisterCallback("StyleChanged", redraw)   -- a new font changes a mark's width
+	hooksecurefunc("QuestLogQuests_Update", pass)   -- blizzard: quest-log-team
+	EventRegistry:RegisterCallback("QuestMapLogTitleButton.OnEnter", onEnter, M)   -- blizzard: quest-log-team
+end

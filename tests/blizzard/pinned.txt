@@ -23203,10 +23203,152 @@ end
 	</ns0:Frame>
 
 
+=== QuestLogQuests_Update ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua
+function QuestLogQuests_Update()
+	QuestScrollFrame.titleFramePool:ReleaseAll();
+	QuestScrollFrame.objectiveFramePool:ReleaseAll();
+	QuestScrollFrame.headerFramePool:ReleaseAll();
+	QuestScrollFrame.campaignHeaderFramePool:ReleaseAll();
+	QuestScrollFrame.campaignHeaderMinimalFramePool:ReleaseAll();
+	QuestScrollFrame.covenantCallingsHeaderFramePool:ReleaseAll();
+	QuestScrollFrame.Contents:ResetUsage();
+	QuestMapFrame:ResetLayoutIndex();
+
+	-- Build the info table, to determine what needs to be displayed
+	local questInfoContainer = QuestLogQuests_BuildQuestInfoContainer();
+	local campaignInfos = QuestLogQuests_GetCampaignInfos(questInfoContainer);
+	local covenantCallingsInfos = QuestLogQuests_GetCovenantCallingsInfos(questInfoContainer);
+	local questInfos = QuestLogQuests_GetQuestInfos(questInfoContainer);
+	local displayState = QuestLogQuests_BuildInitialDisplayState(questInfoContainer);
+
+	-- Display all campaigns
+	QuestLogQuests_DisplayQuestsFromIndices(displayState, campaignInfos);
+	QuestLogQuests_DisplayQuestsFromIndices(displayState, covenantCallingsInfos);
+
+	-- Display the zone story stuff if appropriate, updating separators as necessary...TODO: Refactor this out as well
+	local mapID = QuestMapFrame:GetParent():GetMapID();
+	local storyAchievementID, storyMapID = C_QuestLog.GetZoneStoryInfo(mapID);
+
+	if storyAchievementID then
+		QuestScrollFrame.Contents.StoryHeader:Show();
+		QuestMapFrame:SetFrameLayoutIndex(QuestScrollFrame.Contents.StoryHeader);
+		QuestLogQuests_UpdateButtonSpacing(displayState, QuestScrollFrame.Contents.StoryHeader);
+		local mapInfo = C_Map.GetMapInfo(storyMapID);
+		QuestScrollFrame.Contents.StoryHeader.Text:SetText(mapInfo and mapInfo.name or nil);
+		local numCriteria = GetAchievementNumCriteria(storyAchievementID);
+		local completedCriteria = 0;
+		for i = 1, numCriteria do
+			local _, _, completed = GetAchievementCriteriaInfo(storyAchievementID, i);
+			if ( completed ) then
+				completedCriteria = completedCriteria + 1;
+			end
+		end
+		QuestScrollFrame.Contents.StoryHeader.Progress:SetFormattedText(QUEST_STORY_STATUS, completedCriteria, numCriteria);
+		QuestLogQuests_SetPreviousButtonInfo(displayState, QuestScrollFrame.Contents.StoryHeader, nil);
+	else
+		QuestScrollFrame.Contents.StoryHeader:Hide();
+	end
+
+	local separator = QuestScrollFrame.Contents.Separator;
+	QuestMapFrame:SetFrameLayoutIndex(separator);
+
+	-- Display the rest of the normal quests and their headers.
+	QuestLogQuests_DisplayQuestsFromIndices(displayState, questInfos);
+
+	-- show the separator if there is something before it and something after it
+	local shouldShowSeparator = separator.layoutIndex > 1 and QuestMapFrame:GetLastLayoutIndex() ~= separator.layoutIndex;
+	separator:SetShown(shouldShowSeparator);
+
+	QuestScrollFrame.SearchBox:UpdateState(displayState);
+	QuestScrollFrame:UpdateBackground(displayState);
+	QuestScrollFrame.Contents:SelectButtonByQuestID(C_SuperTrack.GetSuperTrackedQuestID());
+	QuestScrollFrame.Contents:Layout();
+
+	QuestLogQuests_ShowQuestCount();
+end
 === QuestLogTabButtonTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestLogTabButtonTemplate" inherits="LargeSideTabButtonTemplate" parentArray="TabButtons" virtual="true" />
 
+
+=== QuestLogTitleTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestLogTitleTemplate" mixin="QuestLogTitleMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="leftPadding" value="QuestMapFrameOverrides.titleFrameLeftPadding" type="global" />
+		</ns0:KeyValues>
+		<ns0:Size x="290" y="16" />
+		<ns0:Frames>
+			<ns0:Frame parentKey="Checkbox" inherits="QuestLogTrackCheckBoxTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" y="-8" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="TagTexture" file="Interface\QuestFrame\QuestTypeIcons" hidden="true">
+					<ns0:Size x="18" y="18" />
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.Checkbox" relativePoint="LEFT" x="-4" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="StorylineTexture" atlas="questlog-storylineicon" hidden="false">
+					<ns0:Size x="20" y="20" />
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.TagTexture" relativePoint="LEFT" x="-2" y="0" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:FontString parentKey="Text" inherits="GameFontNormalLeft">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="31" y="-8" />
+						<ns0:Anchor point="TOP" x="0" y="-8" />
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.StorylineTexture" relativePoint="LEFT" x="-4" />
+					</ns0:Anchors>
+					<ns0:Color r="0.75" g="0.61" b="0" />
+				</ns0:FontString>
+				<ns0:FontString parentKey="TagText" inherits="GameFontNormalLeft" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" relativeKey="$parent.StorylineTexture" relativePoint="LEFT" x="-4" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:Texture parentKey="TaskIcon" atlas="TaskPOI-Icon" useAtlasSize="true" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Text" relativePoint="TOPLEFT" x="-5" y="4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture parentKey="HighlightTexture" atlas="questlog-quest-glow-yellow" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.Text" y="4" />
+						<ns0:Anchor point="BOTTOM" relativeKey="$parent.Text" y="-4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent>
+				--QuestLogTitleButton_OnEvent(self, event, ...);
+			</ns0:OnEvent>
+			<ns0:OnClick function="QuestMapLogTitleButton_OnClick" />
+			<ns0:OnEnter function="QuestMapLogTitleButton_OnEnter" />
+			<ns0:OnLeave function="QuestMapLogTitleButton_OnLeave" />
+			<ns0:OnMouseDown function="QuestMapLogTitleButton_OnMouseDown" />
+			<ns0:OnMouseUp function="QuestMapLogTitleButton_OnMouseUp" />
+		</ns0:Scripts>
+		<ns0:ButtonText nonspacewrap="true" parentKey="ButtonText">
+			<ns0:Size x="0" y="10" />
+			<ns0:Anchors>
+				<ns0:Anchor point="LEFT" x="20" y="0" />
+			</ns0:Anchors>
+		</ns0:ButtonText>
+		<ns0:NormalFont style="GameFontNormalLeft" />
+		<ns0:HighlightFont style="GameFontHighlightLeft" />
+		<ns0:DisabledFont style="GameFontHighlightLeft" />
+	</ns0:Button>
 
 === QuestMapFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml
@@ -23774,6 +23916,297 @@ function QuestMapFrame_OpenToQuestDetails(questID)
 	OpenQuestLog();
 	QuestMapFrame_ShowQuestDetails(questID);
 end
+=== QuestMapLogTitleButton_OnEnter ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua
+function QuestMapLogTitleButton_OnEnter(self)
+	-- do block highlight
+	local info = self.info;
+	assert(info and not info.isHeader);
+	local isComplete = C_QuestLog.IsComplete(info.questID);
+	local questID = info.questID;
+
+	local difficultyHighlightColor;
+	if isHeader then
+		difficultyHighlightColor = QuestDifficultyHighlightColors["header"];
+	else
+		difficultyHighlightColor = select(2, GetDifficultyColor(C_PlayerInfo.GetContentDifficultyQuestForPlayer(questID)));
+	end
+
+	SetupQuestTitleTextColor(self, difficultyHighlightColor);
+
+	local isDisabledQuest = C_QuestLog.IsQuestDisabledForSession(questID);
+	for line in QuestScrollFrame.objectiveFramePool:EnumerateActive() do
+		if ( line.questID == questID ) then
+			SetupObjectiveTextColor(line.Text, isDisabledQuest, true);
+		end
+	end
+
+	self.HighlightTexture:Show();
+
+	QuestMapFrame:GetParent():SetHighlightedQuestID(questID);
+
+	GameTooltip:ClearAllPoints();
+	GameTooltip:SetPoint("TOPLEFT", self, "TOPRIGHT", 34, 0);
+	GameTooltip:SetOwner(self, "ANCHOR_PRESERVE");
+	GameTooltip:SetText(info.title);
+	local tooltipWidth = 20 + max(231, GameTooltipTextLeft1:GetStringWidth());
+	if ( tooltipWidth > UIParent:GetRight() - QuestMapFrame:GetParent():GetRight() ) then
+		GameTooltip:ClearAllPoints();
+		GameTooltip:SetPoint("TOPRIGHT", self, "TOPLEFT", -5, 0);
+		GameTooltip:SetOwner(self, "ANCHOR_PRESERVE");
+		GameTooltip:SetText(info.title);
+	end
+
+	if C_QuestLog.IsQuestReplayable(questID) then
+		GameTooltip_AddInstructionLine(GameTooltip, QuestUtils_GetReplayQuestDecoration(questID)..QUEST_SESSION_QUEST_TOOLTIP_IS_REPLAY, false);
+	elseif C_QuestLog.IsQuestDisabledForSession(questID) then
+		GameTooltip_AddColoredLine(GameTooltip, QuestUtils_GetDisabledQuestDecoration(questID)..QUEST_SESSION_ON_HOLD_TOOLTIP_TITLE, DISABLED_FONT_COLOR, false);
+	end
+
+	QuestUtil.SetQuestLegendToTooltip(questID, GameTooltip);
+
+	local classification = C_QuestInfoSystem.GetQuestClassification(questID);
+	if classification ~= Enum.QuestClassification.Recurring then
+		GameTooltip_CheckAddQuestTimeToTooltip(GameTooltip, questID);
+	end
+
+	if C_QuestLog.IsFailed(info.questID) then
+		QuestUtils_AddQuestTagLineToTooltip(GameTooltip, FAILED, "FAILED", nil, RED_FONT_COLOR);
+	end
+
+	GameTooltip:AddLine(" ");
+
+	-- description
+	if isComplete then
+		local completionText = GetQuestLogCompletionText(self.questLogIndex) or QUEST_WATCH_QUEST_READY;
+		GameTooltip:AddLine(completionText, 1, 1, 1, true);
+		GameTooltip:AddLine(" ");
+	else
+		local needsSeparator = false;
+		local _, objectiveText = GetQuestLogQuestText(self.questLogIndex);
+		GameTooltip:AddLine(objectiveText, 1, 1, 1, true);
+		GameTooltip:AddLine(" ");
+		local requiredMoney = C_QuestLog.GetRequiredMoney(questID);
+		local numObjectives = GetNumQuestLeaderBoards(self.questLogIndex);
+		for i = 1, numObjectives do
+			local text, objectiveType, finished = GetQuestLogLeaderBoard(i, self.questLogIndex);
+			if ( text ) then
+				local color = HIGHLIGHT_FONT_COLOR;
+				if ( finished ) then
+					color = GRAY_FONT_COLOR;
+				end
+				GameTooltip:AddLine(QUEST_DASH..text, color.r, color.g, color.b, true);
+				needsSeparator = true;
+			end
+		end
+		if ( requiredMoney > 0 ) then
+			local playerMoney = GetMoney();
+			local color = HIGHLIGHT_FONT_COLOR;
+			if ( requiredMoney <= playerMoney ) then
+				playerMoney = requiredMoney;
+				color = GRAY_FONT_COLOR;
+			end
+			GameTooltip:AddLine(QUEST_DASH..GetMoneyString(playerMoney).." / "..GetMoneyString(requiredMoney), color.r, color.g, color.b);
+			needsSeparator = true;
+		end
+
+		if ( needsSeparator ) then
+			GameTooltip:AddLine(" ");
+		end
+	end
+
+	if InputUtil.IsMKBUIEnabled() then
+		GameTooltip:AddLine(CLICK_QUEST_DETAILS, GREEN_FONT_COLOR.r, GREEN_FONT_COLOR.g, GREEN_FONT_COLOR.b);
+	else
+		GameTooltip_AddLineWithInputIcon(GameTooltip, MAP_PIN_TOGGLE_QUEST_FOCUS, GREEN_FONT_COLOR, GAMEPAD_FACE_LEFT);
+		GameTooltip_AddLineWithInputIcon(GameTooltip, OBJECTIVES_VIEW_IN_QUESTLOG, GREEN_FONT_COLOR, GAMEPAD_FACE_BOTTOM);
+		GameTooltip_AddLineWithInputIcon(GameTooltip, CONTEXT_ACTION_LABEL_MORE_ACTIONS, GREEN_FONT_COLOR, GAMEPAD_FACE_TOP);
+	end
+
+	if QuestUtils_GetNumPartyMembersOnQuest(questID) > 0 then
+		GameTooltip:AddLine(" ");
+		GameTooltip:AddLine(PARTY_QUEST_STATUS_ON);
+
+		local omitTitle = true;
+		local ignoreActivePlayer = true;
+		GameTooltip:SetQuestPartyProgress(questID, omitTitle, ignoreActivePlayer);
+	end
+
+	GameTooltip:Show();
+	EventRegistry:TriggerEvent("QuestMapLogTitleButton.OnEnter", self, questID);
+	POIButtonHighlightManager:SetHighlight(questID);
+end
+=== QuestScrollFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml
+<ns0:EventScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" parentKey="ScrollFrame" name="QuestScrollFrame" mixin="QuestLogScrollFrameMixin" inherits="ScrollFrameTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="scrollBarX" value="8" type="number" />
+							<ns0:KeyValue key="scrollBarTopY" value="2" type="number" />
+							<ns0:KeyValue key="scrollBarBottomY" value="-4" type="number" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" y="-29" />
+							<ns0:Anchor point="BOTTOMRIGHT" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="Background" atlas="QuestLog-main-background" useAtlasSize="true">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString parentKey="NoSearchResultsText" inherits="SystemFont_Med3" text="QUEST_LOG_NO_RESULTS" hidden="true">
+									<ns0:Size x="250" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" y="-30" />
+									</ns0:Anchors>
+								</ns0:FontString>
+								<ns0:FontString parentKey="EmptyText" inherits="Game16Font" text="QUEST_LOG_NO_QUESTS" hidden="true">
+									<ns0:Size x="250" />
+									<ns0:Anchors>
+										<ns0:Anchor point="CENTER" y="50" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture parentKey="Edge" atlas="questlog_line_scrollbar" useAtlasSize="true" alpha="0">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPRIGHT" x="25" y="0" />
+										<ns0:Anchor point="BOTTOMRIGHT" x="25" y="3" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:ScrollChild>
+							<ns0:Frame parentKey="Contents" inherits="VerticalLayoutFrame, POIButtonOwnerTemplate">
+								<ns0:Size x="304" y="454" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" />
+								</ns0:Anchors>
+								<ns0:Frames>
+									<ns0:Frame parentKey="Separator" hidden="true">
+										<ns0:Size x="304" y="15" />
+										<ns0:KeyValues>
+											<ns0:KeyValue key="leftPadding" value="2" type="number" />
+										</ns0:KeyValues>
+										<ns0:Layers>
+											<ns0:Layer level="OVERLAY">
+												<ns0:Texture parentKey="Divider" atlas="QuestLog-frame-devider" setAllPoints="true" />
+											</ns0:Layer>
+										</ns0:Layers>
+									</ns0:Frame>
+									<ns0:Frame parentKey="StoryHeader" mixin="StoryHeaderMixin" hidden="true">
+										<ns0:Size x="304" y="69" />
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" x="1" y="1" />
+										</ns0:Anchors>
+										<ns0:Layers>
+											<ns0:Layer level="BACKGROUND">
+												<ns0:Texture parentKey="Background" atlas="StoryHeader-BG">
+													<ns0:Size x="304" y="69" />
+													<ns0:Anchors>
+														<ns0:Anchor point="TOP" x="0" y="-5" />
+													</ns0:Anchors>
+												</ns0:Texture>
+											</ns0:Layer>
+											<ns0:Layer level="ARTWORK">
+												<ns0:FontString parentKey="Text" inherits="GameFontHighlightMedium">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" x="18" y="-20" />
+													</ns0:Anchors>
+												</ns0:FontString>
+												<ns0:FontString parentKey="Progress" inherits="GameFontHighlightSmall">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Text" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+													</ns0:Anchors>
+												</ns0:FontString>
+											</ns0:Layer>
+											<ns0:Layer level="OVERLAY" textureSubLevel="-1">
+												<ns0:Texture parentKey="HighlightTexture" atlas="StoryHeader-BG" hidden="true" inherits="QuestLogHighlightTextureTemplate">
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Background" />
+														<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.Background" />
+													</ns0:Anchors>
+												</ns0:Texture>
+											</ns0:Layer>
+											<ns0:Layer level="OVERLAY">
+												<ns0:Texture parentKey="Divider" atlas="QuestLog-frame-devider">
+													<ns0:Size x="0" y="15" />
+													<ns0:Anchors>
+														<ns0:Anchor point="TOPLEFT" x="3" y="3" />
+														<ns0:Anchor point="TOPRIGHT" x="3" y="3" />
+													</ns0:Anchors>
+												</ns0:Texture>
+											</ns0:Layer>
+										</ns0:Layers>
+										<ns0:Scripts>
+											<ns0:OnEnter method="OnEnter" />
+											<ns0:OnLeave method="OnLeave" />
+										</ns0:Scripts>
+									</ns0:Frame>
+								</ns0:Frames>
+							</ns0:Frame>
+						</ns0:ScrollChild>
+						<ns0:Frames>
+							<ns0:EditBox parentKey="SearchBox" mixin="QuestLogSearchBoxMixin" inherits="SearchBoxTemplate" letters="60">
+								<ns0:Size x="301" y="20" />
+								<ns0:Anchors>
+									<ns0:Anchor point="BOTTOMLEFT" relativePoint="TOPLEFT" x="6" y="7" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnTextChanged method="OnTextChanged" />
+								</ns0:Scripts>
+							</ns0:EditBox>
+							<ns0:Frame parentKey="GamepadSearchFocusIcon" inherits="InputIconTextureFrameTemplate" hidden="true">
+								<ns0:Size x="22" y="22" />
+								<ns0:KeyValues>
+									<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_LEFT" type="global" />
+									<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+								</ns0:KeyValues>
+								<ns0:Anchors>
+									<ns0:Anchor point="RIGHT" relativeKey="$parent.SearchBox" relativePoint="LEFT" x="-7" y="1" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:DropdownButton parentKey="SettingsDropdown" inherits="UIPanelIconDropdownButtonTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPRIGHT" x="19" y="25" />
+								</ns0:Anchors>
+							</ns0:DropdownButton>
+							<ns0:Frame parentKey="BorderFrame" inherits="QuestLogBorderFrameTemplate">
+								<ns0:Layers>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:Texture parentKey="Shadow" atlas="questlog-frame-gradient-bottom" useAtlasSize="true">
+											<ns0:Anchors>
+												<ns0:Anchor point="BOTTOM" y="4" />
+											</ns0:Anchors>
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+							<ns0:Frame name="QuestLogCount" inherits="InputBoxVisualTemplate" hidden="true">
+								<ns0:Size x="100" y="20" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SearchBox" relativePoint="TOPRIGHT" x="3" y="0" />
+								</ns0:Anchors>
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:FontString name="QuestLogQuestCount" inherits="GameFontNormalSmall">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.Right" relativePoint="TOPRIGHT" x="-5" y="-5" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnSizeChanged method="OnSizeChanged" />
+						</ns0:Scripts>
+					</ns0:EventScrollFrame>
+
 === QuestTextContrast ===
 -- Interface/AddOns/Blizzard_AccessibilityTemplates/QuestTextContrast.lua
 QuestTextContrast = {}
@@ -33097,6 +33530,9 @@ FrameAPIBlob: {Arguments={},Name="GetMapID",Returns={1={Name="uiMapID",Nilable=f
 SimpleFrameScriptObjectAPI: {Arguments={},Name="GetName",Returns={1={Name="name",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectName},Type="Function"}
 === method GetNormalTexture ===
 SimpleButtonAPI: {Arguments={},Name="GetNormalTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},Type="Function"}
+=== method GetNumLines ===
+SimpleEditBoxAPI: {Arguments={},Name="GetNumLines",Returns={1={Name="lines",Nilable=false,Type="number"}},Type="Function"}
+SimpleFontStringAPI: {Arguments={},Name="GetNumLines",Returns={1={Name="numLines",Nilable=false,Type="number"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetObjectType ===
 SimpleFrameScriptObjectAPI: {Arguments={},Name="GetObjectType",Returns={1={Name="objectType",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectType},Type="Function"}
 === method GetParent ===

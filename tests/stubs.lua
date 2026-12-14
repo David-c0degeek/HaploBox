@@ -1136,7 +1136,7 @@ function CreateFrame(kind, name, parent, template)
 end
 -- The game's quick keybind mode (Blizzard_QuickKeybind): W.quickKeybind is the mode;
 -- a hovered button's command is W.keybindCommand, a mouse button it passed on
--- W.keybindButton; fireRegistry(event) runs the EventRegistry callbacks.
+-- W.keybindButton; fireRegistry(event, ...) runs the EventRegistry callbacks with the event's arguments.
 function KeybindFrames_InQuickKeybindMode() return W.quickKeybind == true end
 function CreateFromMixins(...) return Mixin({}, ...) end
 -- The map canvas's provider base, as Forever's (Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua)
@@ -1166,8 +1166,8 @@ function EventRegistry:RegisterCallback(event, fn, owner)
 	registry[event] = registry[event] or {}
 	table.insert(registry[event], { fn, owner })
 end
-function fireRegistry(event)
-	for _, c in ipairs(registry[event] or {}) do c[1](c[2]) end
+function fireRegistry(event, ...)
+	for _, c in ipairs(registry[event] or {}) do c[1](c[2], ...) end
 end
 QuickKeybindFrame = newFrame("QuickKeybindFrame")
 QuickKeybindFrame.shown = false

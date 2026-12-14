@@ -7,6 +7,19 @@
 
 
 
+  "quest-log-team": {
+   "why": "The leader's team marks and tooltip lines in the quest log (QuestMapFrame inside the world map): QuestLogQuests_Update (hooked; the game calls it on every layout of the log) acquires pooled QuestLogTitleTemplate rows from QuestScrollFrame.titleFramePool and sets each row's questID; a pass after it hides our marks and draws them on the active rows, our own FontString per row in a weak table of ours. A mark goes only where the row leaves room: the title (Text) one line, between its end and the leftmost shown native piece right of it (TagText, TagTexture, StorylineTexture, Checkbox, placed by QuestLogQuests_AddQuestButton). QuestMapLogTitleButton_OnEnter fills and shows GameTooltip, then triggers the EventRegistry event QuestMapLogTitleButton.OnEnter (button, questID); our callback adds the team lines and shows it again.",
+   "symbols": [
+    "QuestLogQuests_Update",
+    "QuestScrollFrame",
+    "QuestLogTitleTemplate",
+    "QuestMapLogTitleButton_OnEnter"
+   ],
+   "called": [
+    "QuestLogQuests_Update"
+   ],
+   "unchecked": []
+  },
   "equipment-sets": {
    "why": "A gear set's name by its ID through C_EquipmentSet.GetEquipmentSetInfo, which errors on an ID that no longer names a set (a set deleted meanwhile), so it is called protected and an unknown ID reads as nil.",
    "unchecked": [
