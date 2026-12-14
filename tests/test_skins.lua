@@ -273,7 +273,6 @@ test("character: side tabs follow the game's selection, gear slots and stat rows
 	eq(slot.BorderFrame.alpha .. slot.IconBorder.alpha, "00", "the gear slot's gold frame and quality border")
 	eq(made[slot] ~= nil, true, "the slot's edge")
 	eq(box.Border.alpha, 0, "the stats pane's frame")
-	eq(box.ClassBackground.alpha, nil, "the class art stays")
 	eq(heading.Background.alpha .. line.Background.alpha, "00", "the rows' line art")
 	eq(made[heading] ~= nil and made[line] == nil, true, "a category heading on our footer, a stat line bare")
 	CharacterFrame, PaperDollSidebarTab1, CharacterHeadSlot, CharacterStatsPaneScrollBox = nil, nil, nil, nil
@@ -326,4 +325,71 @@ test("mail: the stationery goes, letters' text lit, inbox rows and edit boxes in
 	MailFrame, OpenMailFrame, OpenMailScrollFrame, OpenMailBodyText, SendMailBodyEditBox = nil, nil, nil, nil, nil
 	MailItem1, MailItem1ButtonCODBackground, SendMailNameEditBox, SendMailNameEditBoxLeft = nil, nil, nil, nil
 	SendMailAttachment1 = nil
+end)
+
+-- the character window's other parts: the model's backdrop (the game sets the race overlay's
+-- alpha on show), its control buttons, a list page's header and bar, a detail pane, currency
+test("character pages: model backdrop, list headers and bars, detail panes and currency in our look", function()
+	frame("Frame", "CharacterFrame")
+	local scene = frame("ModelScene", "CharacterModelScene")
+	scene.BackgroundTopLeft, scene.BackgroundOverlay = tex(scene), tex(scene)
+	scene.ControlFrame = frame()
+	local zoom = frame("Button")
+	zoom.Icon = tex(zoom)
+	zoom:SetNormalTexture("square")
+	scene.ControlFrame.GetChildren = function() return zoom end
+	local other = frame("ModelScene")
+	other.BackgroundOverlay = tex(other)
+	SetPaperDollBackground = function(model) model.BackgroundOverlay:SetAlpha(0.7) end
+	local stats = frame("Frame", "CharacterStatsPaneScrollBox")
+	stats.ClassBackground = tex(stats)
+	local rep = frame("Frame", "ReputationFrame")
+	rep.ScrollBox = frame()
+	local header, entry = frame("Button"), frame("Button")
+	local headerArt = tex(header)
+	header.StateIcon = tex(header)
+	entry.Content = frame()
+	local b = frame()
+	entry.Content.ReputationBar = b
+	local track = tex(b)
+	b.Fill, b.Mask, b.FillArea = tex(b), tex(b), frame()
+	b.Mask.objectType = "MaskTexture"
+	rep.ScrollBox.ForEachFrame = function(_, fn) fn(header) fn(entry) end
+	rep.ScrollBox.Update = function() end
+	local detail = frame()
+	rep.ReputationDetailFrame = detail
+	detail.Divider = tex(detail)
+	detail.AtWarCheckbox = frame("CheckButton")
+	detail.AtWarCheckbox:SetNormalTexture("box")
+	local token = frame("Frame", "TokenFrame")
+	token.ScrollBox = frame()
+	local currencyHead = frame("Button")
+	currencyHead.StateIcon = tex(currencyHead)
+	token.ScrollBox.ForEachFrame = function(_, fn) fn(currencyHead) end
+	token.ScrollBox.Update = function() end
+	on()
+	eq(scene.BackgroundTopLeft.alpha .. scene.BackgroundOverlay.alpha, "00", "the model's backdrop")
+	SetPaperDollBackground(scene, "player")
+	eq(scene.BackgroundOverlay.alpha, 0, "its overlay faded again when the game sets it")
+	SetPaperDollBackground(other, "player")
+	eq(other.BackgroundOverlay.alpha, 0.7, "another model's left alone")
+	eq(zoom:GetNormalTexture().alpha, 0, "a control button's square")
+	eq(zoom.Icon.alpha, nil, "its icon stays")
+	eq(made[zoom] ~= nil, true, "the control button's backdrop")
+	eq(stats.ClassBackground.alpha, 0, "the class crest behind the stats")
+	eq(headerArt.alpha, 0, "a header's art")
+	eq(header.StateIcon.alpha, nil, "its plus or minus stays")
+	header.StateIcon:SetAtlas("plus")
+	eq(header.StateIcon.desaturated, true, "in grey, as the game changes it")
+	eq(made[header] ~= nil, true, "the header's backdrop")
+	eq(track.alpha, 0, "a bar's track")
+	eq(b.Fill.alpha or b.Mask.alpha or b.FillArea.alpha, nil, "its fill, mask and fill area stay")
+	eq(made[b] ~= nil, true, "the bar's backdrop")
+	eq(detail.Divider.alpha, 0, "the detail pane's divider")
+	eq(detail.AtWarCheckbox:GetNormalTexture().alpha, 0, "a detail check box's art")
+	eq(currencyHead.StateIcon.desaturated, nil, "currency waits for its addon")
+	fire("ADDON_LOADED", "Blizzard_TokenUI")
+	eq(currencyHead.StateIcon.desaturated, true, "currency's header when it loads")
+	CharacterFrame, CharacterModelScene, SetPaperDollBackground = nil, nil, nil
+	CharacterStatsPaneScrollBox, ReputationFrame, TokenFrame = nil, nil, nil
 end)

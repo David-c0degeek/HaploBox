@@ -1,6 +1,6 @@
--- The character window: its panes, mode tabs, gear slots and stats. The model and its
--- controls, the pane toggle and the reputation, skills, currency, PvP and statistics pages
--- keep the game's look.
+-- The character window: its panes, tabs, model backdrop, gear slots, stats and the
+-- reputation, skills, currency and PvP pages. The model, the pane toggle and the PvP rank
+-- dial keep the game's look.
 local K = HaploBox.Skins
 
 local SLOTS = { "Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist", "Hands", "Waist", "Legs",
@@ -11,6 +11,47 @@ local SLOTS = { "Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", 
 local function stat(row)
 	K.Fade(K.Find(row, "Background"))
 	if K.Find(row, "Title") then K.Backdrop(row, "footer") end
+end
+
+-- a progress bar (ColoredProgressBarTemplate): its track art faded; the fill, its mask and the
+-- text stay
+-- blizzard: skins-character
+local function bar(b)
+	if not b then return end
+	K.Strip(b, K.Keep(K.Find(b, "Fill")))
+	K.Backdrop(b, "footer", -6)
+end
+
+local function grey(tex)
+	if tex then tex:SetDesaturated(true) end
+end
+
+-- a list page's row: a header on our footer with its plus or minus in grey; an entry's bar
+-- blizzard: skins-character
+local function row(r)
+	local state = K.Find(r, "StateIcon")
+	if state then
+		K.Strip(r, K.Keep(state))
+		grey(state)
+		K.Button(r)
+		return
+	end
+	bar(K.Find(r, "Content.ReputationBar") or K.Find(r, "Content.SkillsBar"))
+	local toggle = K.Find(r, "ToggleCollapseButton")
+	grey(toggle and HaploBox.Call(toggle.GetNormalTexture, toggle))
+end
+
+-- blizzard: skins-character
+local function list(page)
+	K.ScrollBar(K.Find(page, "ScrollBar"))
+	K.Rows(K.Find(page, "ScrollBox"), row)
+end
+
+-- a page's detail pane (CharacterFrameSidePaneTemplate)
+-- blizzard: skins-character
+local function pane(p)
+	K.Fade(K.Find(p, "Divider"))
+	K.ScrollBar(K.Find(p, "DescriptionScrollBar"))
 end
 
 -- blizzard: skins-character
@@ -27,8 +68,50 @@ K.Add("login", function()
 	end
 	for _, name in ipairs({ "CharacterStatsPaneScrollBox", "CharacterStatsPanePetScrollBox" }) do
 		local box = _G[name]
-		K.Strip(box, K.Keep(K.Find(box, "ClassBackground")))
+		K.Strip(box)
 		K.ScrollBar(K.Find(box, "ScrollBar"))
 		K.Rows(K.Find(box, "ScrollBox"), stat)
 	end
+
+	local scene = CharacterModelScene
+	K.Strip(scene)
+	-- the game sets the race overlay's alpha each time the paper doll shows
+	hooksecurefunc("SetPaperDollBackground", function(model)
+		if model == scene then K.Fade(K.Find(model, "BackgroundOverlay")) end
+	end)
+	local controls = K.Find(scene, "ControlFrame")
+	for _, b in ipairs(controls and { controls:GetChildren() } or {}) do K.Button(b) end
+	K.Strip(K.Find(PaperDollFrame, "TopBackgroundStripHost"))
+	for _, key in ipairs({ "TitleManagerPane", "EquipmentManagerPane" }) do
+		local p = K.Find(PaperDollFrame, key)
+		K.Strip(p)
+		K.ScrollBar(K.Find(p, "ScrollBar"))
+	end
+	K.Button(K.Find(PaperDollFrame, "EquipmentManagerPane.EquipSet"))
+	K.Button(K.Find(PaperDollFrame, "EquipmentManagerPane.SaveSet"))
+	bar(PetPaperDollFrameExpBar)
+
+	list(ReputationFrame)
+	K.Dropdown(K.Find(ReputationFrame, "filterDropdown"))
+	local rep = K.Find(ReputationFrame, "ReputationDetailFrame")
+	pane(rep)
+	bar(K.Find(rep, "StandingBar"))
+	for _, key in ipairs({ "AtWarCheckbox", "MakeInactiveCheckbox", "WatchFactionCheckbox" }) do K.Check(K.Find(rep, key)) end
+	K.Button(K.Find(rep, "ViewRenownButton"))
+
+	list(SkillsFrame)
+	local skill = K.Find(SkillsFrame, "SkillDetailFrame")
+	pane(skill)
+	bar(K.Find(skill, "RankBar"))
+
+	pane(K.Find(PVPRankFrame, "DetailFrame"))
+end)
+
+-- blizzard: skins-character
+K.Add("Blizzard_TokenUI", function()
+	list(TokenFrame)
+	local detail = K.Find(TokenFrame, "DetailFrame")
+	pane(detail)
+	K.Check(K.Find(detail, "InactiveCheckbox"))
+	K.Check(K.Find(detail, "BackpackCheckbox"))
 end)

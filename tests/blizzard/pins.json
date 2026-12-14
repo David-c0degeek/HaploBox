@@ -22,6 +22,7 @@
   "C_Traits",
   "C_UnitAuras",
   "CharacterFrame",
+  "CharacterModelScene",
   "ChatEdit_InsertLink",
   "ChatFrame1",
   "ChatTypeInfo",
@@ -126,8 +127,11 @@
   "OpenMailFrame",
   "OpenMailLetterButton",
   "OpenMailMoneyButton",
+  "PVPRankFrame",
+  "PaperDollFrame",
   "PartyFrame",
   "PetJournal",
+  "PetPaperDollFrameExpBar",
   "PlaySound",
   "PlayerCanTeleport",
   "PlayerCastingBarFrame",
@@ -149,6 +153,7 @@
   "RegisterUnitWatch",
   "ReloadUI",
   "RepopMe",
+  "ReputationFrame",
   "RetrieveCorpse",
   "RolePollPopup",
   "SELECTED_CHAT_FRAME",
@@ -172,6 +177,7 @@
   "SettingsPanel",
   "SharedTooltip_SetBackdropStyle",
   "ShowUIPanel",
+  "SkillsFrame",
   "SlashCmdList",
   "SocialUIFrame",
   "StaticPopupSpecial_Hide",
@@ -186,6 +192,7 @@
   "ToggleAllBags",
   "ToggleBag",
   "ToggleTimeManager",
+  "TokenFrame",
   "TooltipDataProcessor",
   "ToyBox",
   "TradeFrame",
@@ -1384,11 +1391,23 @@
    ],
    "hash": "7a16c617ae89"
   },
+  "CharacterFrameSidePaneTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "123d6d7b94a4"
+  },
   "CharacterMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "4cc15514a7f8"
+  },
+  "CharacterModelScene": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml"
+   ],
+   "hash": "42945fc5469b"
   },
   "CharacterStatFrameCategoryTemplate": {
    "files": [
@@ -1558,6 +1577,12 @@
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "29eb0b1df981"
+  },
+  "ColoredProgressBarTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Camelot/ProgressBars/ColoredProgressBar.xml"
+   ],
+   "hash": "82927aeb9907"
   },
   "ColumnDisplayMixin:LayoutColumns": {
    "files": [
@@ -2990,6 +3015,12 @@
    ],
    "hash": "34e687f9ddcf"
   },
+  "ModelSceneControlButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/ModelSceneControlFrame.xml"
+   ],
+   "hash": "e00b7996636c"
+  },
   "MoneyInputFrame": {
    "files": [
     "Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseSellFrame.xml"
@@ -3236,6 +3267,12 @@
    ],
    "hash": "7421f5fa4e86"
   },
+  "PVPRankFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PVPRankFrame.xml"
+   ],
+   "hash": "1cf0f95df659"
+  },
   "PagedContentFrameBaseMixin:DisplayViewsForCurrentPage": {
    "files": [
     "Interface/AddOns/Blizzard_PagedContent/Blizzard_PagedContentFrame.lua"
@@ -3277,6 +3314,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "8abda4154899"
+  },
+  "PaperDollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml"
+   ],
+   "hash": "87068ca6637e"
   },
   "PaperDollFrame_UpdateSidebarTabs": {
    "files": [
@@ -3337,6 +3380,12 @@
     "Interface/AddOns/Blizzard_Collections/Camelot/Blizzard_PetCollectionScrollBar.xml"
    ],
    "hash": "121b436717a7"
+  },
+  "PetPaperDollFrameExpBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml"
+   ],
+   "hash": "796a7ad19abc"
   },
   "PetitionFrame": {
    "files": [
@@ -3916,6 +3965,24 @@
    ],
    "hash": "2ce3541bd0d1"
   },
+  "ReputationFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.xml"
+   ],
+   "hash": "d0d9a1f32bad"
+  },
+  "ReputationHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.xml"
+   ],
+   "hash": "0aca14514737"
+  },
+  "ReputationSubHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/ReputationFrame.xml"
+   ],
+   "hash": "47ab102ce9bc"
+  },
   "RetrieveCorpse": {
    "files": [
     "API documentation"
@@ -4180,6 +4247,18 @@
    ],
    "hash": "7b0f33706502"
   },
+  "SetPaperDollBackground": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua"
+   ],
+   "hash": "e13001124884"
+  },
+  "SetPaperDollBackgroundOverlayAlpha": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua"
+   ],
+   "hash": "79cd1ba6e417"
+  },
   "SetPortraitTexture": {
    "files": [
     "API documentation"
@@ -4269,6 +4348,24 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
    ],
    "hash": "0504a9401681"
+  },
+  "SkillsBarTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/SkillsFrame.xml"
+   ],
+   "hash": "9522b72d3948"
+  },
+  "SkillsFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/SkillsFrame.xml"
+   ],
+   "hash": "094ab6bdf6e2"
+  },
+  "SkillsHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/SkillsFrame.xml"
+   ],
+   "hash": "9c750b47d774"
   },
   "SmallActionButtonTemplate": {
    "files": [
@@ -4605,6 +4702,24 @@
     "Interface/AddOns/Blizzard_TimeManager/Blizzard_TimeManager_Bootstrap.lua"
    ],
    "hash": "217547a58b34"
+  },
+  "TokenFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_TokenUI/Camelot/Blizzard_TokenUI.xml"
+   ],
+   "hash": "e0d4b043d5d7"
+  },
+  "TokenHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_TokenUI/Camelot/Blizzard_TokenUI.xml"
+   ],
+   "hash": "f0ee5777ce7a"
+  },
+  "TokenSubHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_TokenUI/Camelot/Blizzard_TokenUI.xml"
+   ],
+   "hash": "a0aa321f7c19"
   },
   "TooltipDataProcessor": {
    "files": [

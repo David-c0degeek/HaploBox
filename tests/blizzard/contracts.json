@@ -357,7 +357,7 @@
    "unchecked": []
   },
   "skins-character": {
-   "why": "The character window (CharacterFrame, PortraitFrameBaseTemplate): the art of its LeftPaneHost and RightPaneHost; its ModeTabs.Tabs (CharacterFrameModeSideTabTemplate over LargeSideTabButtonTemplate, set by SetChecked); the paper doll's sidebar tabs PaperDollSidebarTab1-4 (PaperDollSidebarTabTemplate check buttons, set by PaperDollFrame_UpdateSidebarTabs); the equipment slots Character<Slot>Slot (PaperDollItemSlotButtonTemplate: BorderFrame and the item button); the player and pet stats panes (CharacterStatsPaneScrollBoxTemplate: ClassBackground kept, ScrollBar, ScrollBox rows whose Background is faded, a category row known by its Title).",
+   "why": "The character window (CharacterFrame, PortraitFrameBaseTemplate): the art of its LeftPaneHost and RightPaneHost; its ModeTabs.Tabs (CharacterFrameModeSideTabTemplate over LargeSideTabButtonTemplate, set by SetChecked); the paper doll's sidebar tabs PaperDollSidebarTab1-4 (PaperDollSidebarTabTemplate check buttons, set by PaperDollFrame_UpdateSidebarTabs); the equipment slots Character<Slot>Slot (PaperDollItemSlotButtonTemplate: BorderFrame and the item button); the player and pet stats panes (CharacterStatsPaneScrollBoxTemplate: ClassBackground faded, ScrollBar, ScrollBox rows whose Background is faded, a category row known by its Title); CharacterModelScene's background regions, its race overlay faded again after SetPaperDollBackground (the game sets its alpha through SetPaperDollBackgroundOverlayAlpha each time the paper doll shows; only CharacterModelScene, not other models passed to it) and its ControlFrame's ModelSceneControlButtonTemplate buttons (Icon kept); PaperDollFrame's TopBackgroundStripHost, TitleManagerPane, EquipmentManagerPane (EquipSet, SaveSet); progress bars (ColoredProgressBarTemplate, SkillsBarTemplate: the unnamed track texture faded, Fill, the MaskTexture Mask, the FillArea frame and Text kept) on PetPaperDollFrameExpBar, the list rows and the detail panes; the ReputationFrame, SkillsFrame and TokenFrame (Blizzard_TokenUI) list pages: ScrollBar, ScrollBox rows where a header (Reputation/Skills/TokenHeaderTemplate) is known by its StateIcon, kept and desaturated (the game swaps its atlas by SetAtlas, which keeps the desaturation), an entry by Content.ReputationBar or Content.SkillsBar, a sub-header's ToggleCollapseButton normal texture desaturated; ReputationFrame.filterDropdown; the detail panes (CharacterFrameSidePaneTemplate: Divider, DescriptionScrollBar) of reputation (StandingBar, AtWarCheckbox, MakeInactiveCheckbox, WatchFactionCheckbox, ViewRenownButton), skills (RankBar), currency (InactiveCheckbox, BackpackCheckbox) and PVPRankFrame.",
    "symbols": [
     "CharacterFrame",
     "CharacterFrameModeSideTabTemplate",
@@ -368,7 +368,25 @@
     "CharacterStatsPanePetScrollBox",
     "CharacterStatsPaneScrollBoxTemplate",
     "CharacterStatFrameCategoryTemplate",
-    "CharacterStatFrameScrollBoxBaseElementTemplate"
+    "CharacterStatFrameScrollBoxBaseElementTemplate",
+    "CharacterModelScene",
+    "SetPaperDollBackground",
+    "SetPaperDollBackgroundOverlayAlpha",
+    "ModelSceneControlButtonTemplate",
+    "PaperDollFrame",
+    "PetPaperDollFrameExpBar",
+    "ColoredProgressBarTemplate",
+    "SkillsBarTemplate",
+    "ReputationFrame",
+    "ReputationHeaderTemplate",
+    "ReputationSubHeaderTemplate",
+    "SkillsFrame",
+    "SkillsHeaderTemplate",
+    "TokenFrame",
+    "TokenHeaderTemplate",
+    "TokenSubHeaderTemplate",
+    "CharacterFrameSidePaneTemplate",
+    "PVPRankFrame"
    ],
    "unchecked": []
   },
