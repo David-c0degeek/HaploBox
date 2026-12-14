@@ -1282,7 +1282,15 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 
 === AchievementFrameCategoriesBG ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-Parchment" name="$parentCategoriesBG">
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentCategoriesBG" file="Interface\AchievementFrame\UI-Achievement-Parchment">
+					<ns0:Size x="195" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="25" y="-23" />
+						<ns0:Anchor point="BOTTOMLEFT" x="25" y="23" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.5" top="0" bottom="1" />
+				</ns0:Texture>
+
 === AchievementFrameCloseButton ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentCloseButton" inherits="UIPanelCloseButton">
@@ -1298,30 +1306,16 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 				</ns0:Scripts>
 			</ns0:Button>
 
-=== AchievementFrameMetalBorderBottom ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Top" name="$parentMetalBorderBottom">
-=== AchievementFrameMetalBorderBottomLeft ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint" name="$parentMetalBorderBottomLeft">
-=== AchievementFrameMetalBorderBottomRight ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint" name="$parentMetalBorderBottomRight">
 === AchievementFrameMetalBorderLeft ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Left" name="$parentMetalBorderLeft">
-=== AchievementFrameMetalBorderRight ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Left" name="$parentMetalBorderRight">
-=== AchievementFrameMetalBorderTop ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Top" name="$parentMetalBorderTop">
-=== AchievementFrameMetalBorderTopLeft ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint" name="$parentMetalBorderTopLeft">
-=== AchievementFrameMetalBorderTopRight ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Joint" name="$parentMetalBorderTopRight">
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentMetalBorderLeft" file="Interface\AchievementFrame\UI-Achievement-MetalBorder-Left">
+					<ns0:Size x="16" y="436" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="14" y="0" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1" top="0" bottom=".87" />
+				</ns0:Texture>
+
 === AchievementFrameStats ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentStats" hidden="true">
@@ -1472,18 +1466,16 @@ ATTACHMENTS_MAX_RECEIVE = 16;
 	</ns0:Button>
 
 
-=== AchievementFrameWoodBorderBottomLeft ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner" name="$parentWoodBorderBottomLeft">
-=== AchievementFrameWoodBorderBottomRight ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner" name="$parentWoodBorderBottomRight">
 === AchievementFrameWoodBorderTopLeft ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner" name="$parentWoodBorderTopLeft">
-=== AchievementFrameWoodBorderTopRight ===
--- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
-<Texture file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner" name="$parentWoodBorderTopRight">
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentWoodBorderTopLeft" file="Interface\AchievementFrame\UI-Achievement-WoodBorder-Corner">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="4" y="-2" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1" top="0" bottom="1" />
+				</ns0:Texture>
+
 === AchievementFrame_UpdateTabs ===
 -- Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.lua
 function AchievementFrame_UpdateTabs(clickedTab)
@@ -19605,6 +19597,11 @@ function PanelTemplates_SelectTab(tab)
 	if tooltip:IsOwned(tab) then
 		tooltip:Hide();
 	end
+end
+=== PanelTemplates_Tab_OnClick ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua
+function PanelTemplates_Tab_OnClick(self, frame)
+	PanelTemplates_SetTab(frame, self:GetID())
 end
 === PanelTopTabButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml

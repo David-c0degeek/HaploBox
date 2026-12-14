@@ -401,12 +401,8 @@ local function paintControl(own, ctl, kind)
 	c.on = true
 end
 
--- the spec's art fields in order: how each entry is found, and whether a miss refuses the
--- window (art and globalart) or is passed over
-local function global(_, name) return HB.ReadField(_G, name, "table") end
-local ART_FIELDS = {
-	{ "art", find, true }, { "extra", find }, { "globalart", global, true },
-}
+-- the spec's art fields in order, and whether a miss refuses the window (art) or is passed over
+local ART_FIELDS = { { "art", true }, { "extra" } }
 
 -- Reads everything again (the game may have replaced its art or made the window secret
 -- since), then skins; on any refusal the window keeps the game's look.
@@ -416,11 +412,11 @@ local function paint(frame, own)
 	local art = {}
 	for _, field in ipairs(ART_FIELDS) do
 		for _, entry in ipairs(spec[field[1]] or {}) do
-			local region = field[2](frame, entry)
+			local region = find(frame, entry)
 			local a = region and alphaOf(region)
 			if a then
 				art[region] = a
-			elseif field[3] then
+			elseif field[2] then
 				return false
 			end
 		end
@@ -491,8 +487,7 @@ function onShow(frame)
 end
 
 -- spec.art: the game's art to fade, every one required (dotted keys: "Inset.Bg")
--- spec.extra: art faded when it is there; spec.globalart: required art that has only a
--- global name (never a fallback for a key path)
+-- spec.extra: art faded when it is there
 -- spec.changed: called once the window's look has changed, an Apply or Remove held for the
 -- end of combat included
 -- spec.title: the title font string (a key path, else a global name), in our font when

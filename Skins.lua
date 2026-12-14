@@ -301,14 +301,16 @@ function K.Pool(owner, method, key, fn)
 	end, fn)
 end
 
--- a window: its art faded, our background, the title in our font, our close button
+-- a window: its art faded, our background, the title in our font, our close button; returns
+-- our backdrop, nil when f cannot take it
 -- blizzard: skins
 function K.Panel(f, keep)
-	if not usable(f) then return end
+	if not usable(f) then return nil end
 	K.Strip(f, keep)
-	K.Backdrop(f)
+	local bd = K.Backdrop(f)
 	K.Title(K.Find(f, "TitleContainer.TitleText") or field(f, "TitleText"))
 	K.Close(field(f, "CloseButton"))
+	return bd
 end
 
 -- a window's title in our bold font, its size and flags kept

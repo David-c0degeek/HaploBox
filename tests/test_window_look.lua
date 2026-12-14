@@ -307,45 +307,6 @@ local function sideTab(selected)
 	return t
 end
 
-test("the item windows group: off by default, each window on its addon's load", function()
-	on()
-	eq(HB.db.windowLookCharacter, false, "off by default")
-	local sockets, upgrade = panel("ItemSocketingFrame"), panel("ItemUpgradeFrame")
-	sockets.SocketingContainer = CreateFrame("Frame")
-	sockets.SocketingContainer.ApplySocketsButton = panelButton()
-	local PARCHMENT = { "ParchmentFrame-Top", "ParchmentFrame-Bottom", "ParchmentFrame-Left", "ParchmentFrame-Right" }
-	for _, key in ipairs(PARCHMENT) do sockets[key] = region() end
-	upgrade.ItemInfo = CreateFrame("Frame")
-	upgrade.ItemInfo.Dropdown = plain(CreateFrame("Button"))
-	upgrade.ItemInfo.Dropdown.Background = region()
-	W.addonsLoaded = { Blizzard_ItemSocketingUI = true, Blizzard_ItemUpgradeUI = true }
-	fire("ADDON_LOADED", "Blizzard_ItemSocketingUI")
-	eq(sockets.Bg.alpha, 1, "group off: the game's look")
-	HB.SetOption("windowLookCharacter", true)
-	eq(sockets.Bg.alpha + upgrade.Bg.alpha, 0, "on: both skinned")
-	eq(sockets.SocketingContainer.ApplySocketsButton.Middle.alpha, 0, "the socketing Apply button")
-	local edge = 0
-	for _, key in ipairs(PARCHMENT) do edge = edge + sockets[key].alpha end
-	eq(edge, 0, "the parchment edge round the item's text")
-	eq(upgrade.ItemInfo.Dropdown.Background.alpha, 0, "the upgrade level drop-down")
-	HB.SetOption("windowLookCharacter", false)
-	eq(sockets.Bg.alpha + upgrade.Bg.alpha, 2, "off: back at once")
-	ItemSocketingFrame, ItemUpgradeFrame, W.addonsLoaded = nil, nil, nil
-end)
-
-test("a window loaded in combat is skinned when combat ends", function()
-	on({ windowLookCharacter = true })
-	local sockets = panel("ItemSocketingFrame")
-	W.addonsLoaded = { Blizzard_ItemSocketingUI = true }
-	W.combat = true
-	fire("ADDON_LOADED", "Blizzard_ItemSocketingUI")
-	eq(sockets.Bg.alpha, 1, "untouched in combat")
-	W.combat = false
-	fire("PLAYER_REGEN_ENABLED")
-	eq(sockets.Bg.alpha, 0, "skinned once combat ends")
-	ItemSocketingFrame, W.addonsLoaded = nil, nil
-end)
-
 test("the profession window in the professions group: side tabs keep their state, the recipe page's controls skinned", function()
 	on({ windowLookProfessions = true })
 	local prof = panel("ProfessionsFrame")
@@ -615,60 +576,6 @@ test("a world map without its border's edge keeps the game's look whole, its que
 	eq(map.BorderFrame.Bg.alpha + log.QuestsFrame.ScrollFrame.BorderFrame.Border.alpha, 2, "nothing faded")
 	eq(made[map], before, "nothing of ours")
 	questLog()
-end)
-
-local function pieces(f, keys)
-	for _, k in ipairs(keys) do f[k] = region() end
-end
-local function sum(f, keys)
-	local s = 0
-	for _, k in ipairs(keys) do s = s + f[k].alpha end
-	return s
-end
-
-test("achievements on their addon's load: rock, metal and wood, the category parchment, the wood edge, controls; the banner kept; all or nothing", function()
-	local f = plain(CreateFrame("Frame", "AchievementFrame"))
-	f.Background = region()
-	local METAL = { "AchievementFrameMetalBorderLeft", "AchievementFrameMetalBorderRight", "AchievementFrameMetalBorderBottom",
-		"AchievementFrameMetalBorderTop", "AchievementFrameMetalBorderTopLeft", "AchievementFrameMetalBorderTopRight",
-		"AchievementFrameMetalBorderBottomLeft", "AchievementFrameMetalBorderBottomRight", "AchievementFrameWoodBorderTopLeft",
-		"AchievementFrameWoodBorderTopRight", "AchievementFrameWoodBorderBottomLeft", "AchievementFrameWoodBorderBottomRight",
-		"AchievementFrameCategoriesBG" }
-	for _, name in ipairs(METAL) do _G[name] = region() end
-	local EDGE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge", "LeftEdge", "RightEdge" }
-	pieces(f, EDGE)
-	f.HeaderDetails = CreateFrame("Frame")
-	f.HeaderDetails.TopTileStreaks = region()
-	f.HeaderDetails.Back = button("Middle")
-	f.Header = CreateFrame("Frame")
-	f.Header.Left = region()
-	f.Header.Title = CreateFrame("Frame")
-	f.Header.Title.font = "Fonts\\GAME.TTF"
-	f.Tab1 = systemTab(true)
-	AchievementFrameCloseButton = CreateFrame("Button")
-	local function total()
-		local s = f.Background.alpha + sum(f, EDGE) + f.HeaderDetails.TopTileStreaks.alpha
-		for _, name in ipairs(METAL) do s = s + _G[name].alpha end
-		return s
-	end
-	local ALL = 1 + #EDGE + 1 + #METAL
-	local gone = _G[METAL[1]]
-	_G[METAL[1]] = nil
-	on({ windowLookCharacter = true })
-	W.addonsLoaded = { Blizzard_AchievementUI = true }
-	fire("ADDON_LOADED", "Blizzard_AchievementUI")
-	eq(f.Background.alpha + _G[METAL[2]].alpha + f.TopEdge.alpha, 3, "a metal border missing: the window left whole")
-	HB.SetOption("windowLookCharacter", false)
-	_G[METAL[1]] = gone
-	HB.SetOption("windowLookCharacter", true)
-	eq(total(), 0, "its rock, metal, wood and edge")
-	eq(f.Tab1.LeftActive.alpha + f.HeaderDetails.Back.Middle.alpha, 0, "a tab and the Back button")
-	eq(f.Header.Left.alpha, 1, "the banner kept")
-	eq(f.Header.Title.font, "Fonts\\GAME.TTF", "and its title in the game's font")
-	HB.SetOption("windowLookCharacter", false)
-	eq(total(), ALL, "off: back at once")
-	for _, name in ipairs(METAL) do _G[name] = nil end
-	AchievementFrame, AchievementFrameCloseButton, W.addonsLoaded = nil, nil, nil
 end)
 
 -- QuestInfo, as the game's QuestInfo_Display colours it: the base set when the material or the

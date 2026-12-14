@@ -883,20 +883,6 @@ test("a key missing on the window is not looked up globally, required or optiona
 	Bg, Background = nil, nil
 end)
 
-test("required art with only a global name: all or nothing, even with no key art", function()
-	login({})
-	local f = window()
-	TestWindowEdgeA, TestWindowEdgeB = region(), region()
-	WS.Apply(f, { art = {}, globalart = { "TestWindowEdgeA", "TestWindowEdgeB", "TestWindowEdgeC" } })
-	eq(TestWindowEdgeA.alpha + TestWindowEdgeB.alpha, 2, "one missing: the window refused, the present ones untouched")
-	TestWindowEdgeC = region()
-	WS.Apply(f, { art = {}, globalart = { "TestWindowEdgeA", "TestWindowEdgeB", "TestWindowEdgeC" } })
-	eq(TestWindowEdgeA.alpha + TestWindowEdgeB.alpha + TestWindowEdgeC.alpha, 0, "all there: faded")
-	WS.Remove(f)
-	eq(TestWindowEdgeA.alpha + TestWindowEdgeB.alpha + TestWindowEdgeC.alpha, 3, "put back")
-	TestWindowEdgeA, TestWindowEdgeB, TestWindowEdgeC = nil, nil, nil
-end)
-
 test("a spec without its art list is refused; an empty one is a choice", function()
 	login({})
 	local f = window()

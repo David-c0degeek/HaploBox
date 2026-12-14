@@ -622,3 +622,66 @@ test("system: dressing room, game menu, loot, help, settings and click binding i
 	DressUpFrame, DressUpFrameResetButton, GameMenuFrame, LootFrame, HelpFrame = nil, nil, nil, nil, nil
 	SettingsPanel, AddonList, ClickBindingFrame = nil, nil, nil
 end)
+
+-- gem socketing, item upgrades and achievements, each on its addon's load; their own pictures
+-- and the achievement banner kept
+test("item windows and achievements: their art faded piece by piece, each on its addon's load", function()
+	local sockets = frame("Frame", "ItemSocketingFrame")
+	sockets.Bg, sockets["ParchmentFrame-Top"] = tex(sockets), tex(sockets)
+	local socket = tex(sockets)
+	sockets.SocketingContainer = frame()
+	sockets.SocketingContainer.ApplySocketsButton = frame("Button")
+	sockets.SocketingContainer.ApplySocketsButton.Middle = tex(sockets.SocketingContainer.ApplySocketsButton)
+	local upgrade = frame("Frame", "ItemUpgradeFrame")
+	upgrade.UpgradeButton = frame("Button")
+	upgrade.UpgradeButton.Middle = tex(upgrade.UpgradeButton)
+	local achieve = frame("Frame", "AchievementFrame")
+	achieve.Background, achieve.TopEdge = tex(achieve), tex(achieve)
+	-- one of the metal corners missing: the rest still skinned
+	AchievementFrameMetalBorderRight = tex(achieve)
+	achieve.Tab1 = frame("Button")
+	achieve.Tab1.LeftActive = tex(achieve.Tab1)
+	achieve.HeaderDetails = frame()
+	achieve.HeaderDetails.Back = frame("Button")
+	achieve.HeaderDetails.Back.Middle = tex(achieve.HeaderDetails.Back)
+	achieve.HeaderDetails.Header = frame()
+	achieve.HeaderDetails.Header.Left = tex(achieve.HeaderDetails.Header)
+	achieve.HeaderDetails.Header.Title = frame()
+	achieve.HeaderDetails.Header.Title.font = "Fonts\\GAME.TTF"
+	on()
+	eq(sockets.Bg.alpha, nil, "not before its addon loads")
+	fire("ADDON_LOADED", "Blizzard_ItemSocketingUI")
+	eq(sockets.Bg.alpha .. sockets["ParchmentFrame-Top"].alpha, "00", "socketing art and its parchment edge")
+	eq(sockets.SocketingContainer.ApplySocketsButton.Middle.alpha, 0, "its Apply button")
+	eq(socket.alpha, nil, "a socket picture kept")
+	eq(made[sockets] ~= nil, true, "our backdrop")
+	fire("ADDON_LOADED", "Blizzard_ItemUpgradeUI")
+	eq(upgrade.UpgradeButton.Middle.alpha, 0, "the upgrade button")
+	fire("ADDON_LOADED", "Blizzard_AchievementUI")
+	eq(achieve.Background.alpha .. achieve.TopEdge.alpha .. AchievementFrameMetalBorderRight.alpha, "000", "rock, wood edge and metal")
+	eq(achieve.Tab1.LeftActive.alpha .. achieve.HeaderDetails.Back.Middle.alpha, "00", "a tab and the Back button")
+	eq(achieve.HeaderDetails.Header.Left.alpha, nil, "the banner kept")
+	eq(achieve.HeaderDetails.Header.Title.font, "Fonts\\GAME.TTF", "and its title in the game's font")
+	ItemSocketingFrame, ItemUpgradeFrame, AchievementFrame, AchievementFrameMetalBorderRight = nil, nil, nil, nil
+end)
+
+-- a window that cannot take our backdrop (a secret aspect) keeps all its art, also art the
+-- adapter reaches by a global name
+test("a window that cannot take our backdrop: nothing of it faded", function()
+	local sockets = frame("Frame", "ItemSocketingFrame")
+	sockets.Bg = tex(sockets)
+	sockets.HasAnySecretAspect = function() return true end
+	local control = frame("Frame", "GuildControlUI")
+	GuildControlUITopBg = tex(control)
+	control.HasAnySecretAspect = function() return true end
+	local menu = frame("Frame", "GameMenuFrame")
+	menu.Border = tex(menu)
+	menu.HasAnySecretAspect = function() return true end
+	on()
+	fire("ADDON_LOADED", "Blizzard_ItemSocketingUI")
+	fire("ADDON_LOADED", "Blizzard_GuildControlUI")
+	eq(sockets.Bg.alpha, nil, "socketing art kept")
+	eq(GuildControlUITopBg.alpha, nil, "guild control's global strip kept")
+	eq(menu.Border.alpha, nil, "the game menu's border kept")
+	ItemSocketingFrame, GuildControlUI, GuildControlUITopBg, GameMenuFrame = nil, nil, nil, nil
+end)

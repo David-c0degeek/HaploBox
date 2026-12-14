@@ -21,17 +21,18 @@ K.Add("login", function()
 	-- the game menu: a dialog border and header; its buttons come from a pool, filled again
 	-- each time it opens
 	local menu = GameMenuFrame
-	for _, path in ipairs({ "Border", "Header.LeftBG", "Header.RightBG", "Header.CenterBG" }) do K.Fade(K.Find(menu, path)) end
-	K.Backdrop(menu)
-	K.Title(K.Find(menu, "Header.Text"))
-	K.Pool(menu, "InitButtons", "buttonPool", K.Button)
+	if K.Backdrop(menu) then
+		for _, path in ipairs({ "Border", "Header.LeftBG", "Header.RightBG", "Header.CenterBG" }) do K.Fade(K.Find(menu, path)) end
+		K.Title(K.Find(menu, "Header.Text"))
+		K.Pool(menu, "InitButtons", "buttonPool", K.Button)
+	end
 
 	-- the settings: the title sits on the edge frame, so only the edge's pieces fade; the
 	-- frame's own textures are its inner divider
 	local settings = SettingsPanel
+	if not K.Backdrop(settings) then return end
 	K.Strip(K.Find(settings, "NineSlice"))
 	K.Fade(K.Find(settings, "Bg"))
-	K.Backdrop(settings)
 	K.Title(K.Find(settings, "NineSlice.Text"))
 	K.Close(K.Find(settings, "ClosePanelButton"))
 	for _, key in ipairs({ "GameTab", "AddOnsTab" }) do K.MiniTab(K.Find(settings, key)) end

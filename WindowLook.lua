@@ -39,30 +39,6 @@ local QUEST_POPUP = panel({ buttons = { "AbandonButton", "TrackButton", "ShareBu
 local LEGACY = plain()
 
 -- blizzard: window-look
-local CHARACTER = {
-	-- the achievement window: its wood edge (a backdrop), rock and metal, and the category
-	-- parchment; the header banner above it, the gold-edged content panels and the rows keep
-	-- the game's look
-	AchievementFrame = { art = { "Background" },
-		globalart = { "AchievementFrameMetalBorderLeft", "AchievementFrameMetalBorderRight", "AchievementFrameMetalBorderBottom",
-			"AchievementFrameMetalBorderTop", "AchievementFrameMetalBorderTopLeft", "AchievementFrameMetalBorderTopRight",
-			"AchievementFrameMetalBorderBottomLeft", "AchievementFrameMetalBorderBottomRight", "AchievementFrameWoodBorderTopLeft",
-			"AchievementFrameWoodBorderTopRight", "AchievementFrameWoodBorderBottomLeft", "AchievementFrameWoodBorderBottomRight",
-			"AchievementFrameCategoriesBG" },
-		extra = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
-			"TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "HeaderDetails.TopTileStreaks" },
-		close = "AchievementFrameCloseButton", tabs = { "Tab1", "Tab2", "Tab3" }, buttons = { "HeaderDetails.Back" },
-		dropdowns = { "HeaderDetails.Filters.FilterDropdown" }, searchboxes = { "HeaderDetails.Filters.SearchBox" },
-		scrollbars = { "Categories.ScrollBar", "AchievementFrameAchievements.ScrollBar", "AchievementFrameStats.ScrollBar" } },
-	-- gem sockets: its Apply button and scroll bar, and the parchment edge round the item's
-	-- text; the sockets stay
-	ItemSocketingFrame = panel({ buttons = { "SocketingContainer.ApplySocketsButton" },
-		scrollbars = { "ItemSocketingScrollFrame.ScrollBar" },
-		extra = insetAnd({ "ParchmentFrame-Top", "ParchmentFrame-Bottom", "ParchmentFrame-Left", "ParchmentFrame-Right" }) }),
-	-- item upgrades: its button and level drop-down; the upgrade panels and their effects stay
-	ItemUpgradeFrame = panel({ buttons = { "UpgradeButton" }, dropdowns = { "ItemInfo.Dropdown" } }),
-}
--- blizzard: window-look
 local COLLECTIONS = {
 	-- mounts, pets, toys, heirlooms and appearances: the side tabs and each page's search, filters,
 	-- list and main button; the pages' insets, models, collection and spell buttons stay
@@ -148,11 +124,6 @@ local GROUPS = {
 		QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
 	} },
-	character = { setting = "windowLookCharacter", windows = {
-		ItemSocketingFrame = { spec = CHARACTER.ItemSocketingFrame, addon = "Blizzard_ItemSocketingUI" },
-		ItemUpgradeFrame = { spec = CHARACTER.ItemUpgradeFrame, addon = "Blizzard_ItemUpgradeUI" },
-		AchievementFrame = { spec = CHARACTER.AchievementFrame, addon = "Blizzard_AchievementUI" },
-	} },
 	collections = { setting = "windowLookCollections", windows = {
 		CollectionsJournal = { spec = COLLECTIONS.CollectionsJournal, addon = "Blizzard_Collections" },
 		TransmogFrame = { spec = COLLECTIONS.TransmogFrame, addon = "Blizzard_Transmog" },
@@ -174,7 +145,7 @@ local GROUPS = {
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
 	defaults = { windowLookQuest = false,
-		windowLookProfessions = false, windowLookCharacter = false, windowLookCollections = false,
+		windowLookProfessions = false, windowLookCollections = false,
 		windowLookSpells = false, windowLookMap = false },
 	options = {
 		screen = {
@@ -184,8 +155,6 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
 			{ "windowLookProfessions", "toggle", "Window look: professions",
 				help = "The profession window, customer orders and a recipe linked by another player." },
-			{ "windowLookCharacter", "toggle", "Window look: item windows and achievements",
-				help = "Gem socketing, item upgrades and achievements (the banner above the achievement window keeps the game's look)." },
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
 				help = "The spellbook and talents window: its tabs, the talents' search box and buttons (it is protected, so it changes only out of combat). The talent trees keep the game's art; its spellbook page keeps the game's look." },
 			{ "windowLookCollections", "toggle", "Window look: collections",

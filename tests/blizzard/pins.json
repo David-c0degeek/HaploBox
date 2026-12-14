@@ -4,6 +4,8 @@
   "ATTACHMENTS_MAX_RECEIVE",
   "AbbreviateNumbers",
   "AcceptResurrect",
+  "AchievementFrame",
+  "AchievementFrameCloseButton",
   "AddonList",
   "AnchorUtil",
   "AuctionHouseFrame",
@@ -117,6 +119,8 @@
   "IsShiftKeyDown",
   "IsXPUserDisabled",
   "ItemRefTooltip",
+  "ItemSocketingFrame",
+  "ItemUpgradeFrame",
   "KeybindFrames_InQuickKeybindMode",
   "LFGBrowseFrame",
   "LFGListingFrame",
@@ -320,7 +324,7 @@
    "files": [
     "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
    ],
-   "hash": "5648a4235e1c"
+   "hash": "7e2337d95ab3"
   },
   "AchievementFrameCloseButton": {
    "files": [
@@ -328,53 +332,11 @@
    ],
    "hash": "eb7d90b086d3"
   },
-  "AchievementFrameMetalBorderBottom": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "6ac7ce6d4587"
-  },
-  "AchievementFrameMetalBorderBottomLeft": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "93f70fad9033"
-  },
-  "AchievementFrameMetalBorderBottomRight": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "7f041bdb9173"
-  },
   "AchievementFrameMetalBorderLeft": {
    "files": [
     "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
    ],
-   "hash": "c97edeab0dab"
-  },
-  "AchievementFrameMetalBorderRight": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "c827b95b3ec4"
-  },
-  "AchievementFrameMetalBorderTop": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "8907a0f35191"
-  },
-  "AchievementFrameMetalBorderTopLeft": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "4a28e81bebd2"
-  },
-  "AchievementFrameMetalBorderTopRight": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "c0939594be45"
+   "hash": "e32257dc551e"
   },
   "AchievementFrameStats": {
    "files": [
@@ -388,29 +350,11 @@
    ],
    "hash": "542b527b4b3e"
   },
-  "AchievementFrameWoodBorderBottomLeft": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "c34d218cd621"
-  },
-  "AchievementFrameWoodBorderBottomRight": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "a5dbc83de709"
-  },
   "AchievementFrameWoodBorderTopLeft": {
    "files": [
     "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
    ],
-   "hash": "d8456d35b45b"
-  },
-  "AchievementFrameWoodBorderTopRight": {
-   "files": [
-    "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml"
-   ],
-   "hash": "216c2efcf187"
+   "hash": "5dcaaba76761"
   },
   "AchievementFrame_UpdateTabs": {
    "files": [
@@ -3433,6 +3377,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
    ],
    "hash": "edab00344ee2"
+  },
+  "PanelTemplates_Tab_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
+   ],
+   "hash": "f5632dbb100a"
   },
   "PanelTopTabButtonTemplate": {
    "files": [

@@ -29,7 +29,7 @@ K.Add("Blizzard_Communities", function()
 
 	-- the guild log: its title and Close button have only global names; the log's box stays
 	local log = CommunitiesGuildLogFrame
-	K.Panel(log)
+	if not K.Panel(log) then return end
 	K.Title(CommunitiesGuildLogFrameTitle)
 	K.Button(CommunitiesGuildLogFrameCloseButton)
 	K.ScrollBar(K.Find(log, "Container.ScrollFrame.ScrollBar"))

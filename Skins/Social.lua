@@ -56,7 +56,7 @@ end)
 -- blizzard: skins-social
 K.Add("Blizzard_GroupFinder_VanillaStyle", function()
 	local f = LFGParentFrame
-	K.Backdrop(f)
+	if not K.Backdrop(f) then return end
 	K.Close(LFGParentFrameCloseButton)
 	for _, key in ipairs({ "Tab1", "Tab2", "Tab3" }) do K.Tab(K.Find(f, key)) end
 	for _, key in ipairs({ "ListingTab", "BrowsingTab", "WhoListingTab" }) do K.SideTab(K.Find(f, key)) end
@@ -92,7 +92,7 @@ end)
 -- blizzard: skins-social
 K.Add("Blizzard_GuildControlUI", function()
 	local f = GuildControlUI
-	K.Panel(f)
+	if not K.Panel(f) then return end
 	K.Fade(GuildControlUITopBg)
 	K.Fade(GuildControlUIHbar)
 	K.Title(GuildControlUITitle)
