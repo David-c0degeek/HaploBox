@@ -37,7 +37,9 @@
   "C_Timer",
   "C_Traits",
   "C_UnitAuras",
+  "CalendarEventTypeNames",
   "CalendarFrame",
+  "CalendarUtil",
   "Calendar_LoadUI",
   "Calendar_Show",
   "CancelLogout",
@@ -1304,11 +1306,113 @@
    ],
    "hash": "1aa345589983"
   },
+  "C_Calendar.AreNamesReady": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c709eb22bf22"
+  },
   "C_Calendar.CloseEvent": {
    "files": [
     "API documentation"
    ],
    "hash": "5fa0063df4b1"
+  },
+  "C_Calendar.ContextMenuEventSignUp": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3e50a355ee9f"
+  },
+  "C_Calendar.ContextMenuInviteAvailable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "eb4903bb079f"
+  },
+  "C_Calendar.ContextMenuInviteDecline": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7233e348a0d4"
+  },
+  "C_Calendar.ContextMenuInviteRemove": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7d8fcfc1881e"
+  },
+  "C_Calendar.ContextMenuInviteTentative": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c5c27bc2c668"
+  },
+  "C_Calendar.ContextMenuSelectEvent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cbe5622149d7"
+  },
+  "C_Calendar.EventAvailable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b73e2172c8d0"
+  },
+  "C_Calendar.EventCanEdit": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "406cbb128903"
+  },
+  "C_Calendar.EventDecline": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "968f1781401d"
+  },
+  "C_Calendar.EventGetInvite": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "404ac636488e"
+  },
+  "C_Calendar.EventGetInviteResponseTime": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6c48cc9c90d1"
+  },
+  "C_Calendar.EventGetInviteSortCriterion": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "658dd0c4c10c"
+  },
+  "C_Calendar.EventGetTextures": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6675d23684a5"
+  },
+  "C_Calendar.EventSignUp": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "06efa31e557d"
+  },
+  "C_Calendar.EventSortInvites": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c2534889f71b"
+  },
+  "C_Calendar.EventTentative": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "29588aeae8ef"
   },
   "C_Calendar.GetDayEvent": {
    "files": [
@@ -1321,6 +1425,12 @@
     "API documentation"
    ],
    "hash": "fb0debe9d236"
+  },
+  "C_Calendar.GetEventInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c3594f11a663"
   },
   "C_Calendar.GetFirstPendingInvite": {
    "files": [
@@ -1370,6 +1480,12 @@
    ],
    "hash": "b81de40d4288"
   },
+  "C_Calendar.GetNumInvites": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a3af6953a521"
+  },
   "C_Calendar.GetRaidInfo": {
    "files": [
     "API documentation"
@@ -1387,6 +1503,12 @@
     "API documentation"
    ],
    "hash": "252a108376ad"
+  },
+  "C_Calendar.RemoveEvent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e39751a155e5"
   },
   "C_Calendar.SetAbsMonth": {
    "files": [
@@ -3284,6 +3406,60 @@
    ],
    "hash": "47ac19938747"
   },
+  "CalendarDayContextMenu_AcceptInvite": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "8f3a90206137"
+  },
+  "CalendarDayContextMenu_DeclineInvite": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "5230fba9e69b"
+  },
+  "CalendarDayContextMenu_RemoveInvite": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "1ce780472c06"
+  },
+  "CalendarDayContextMenu_SignUp": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "69e7a758f427"
+  },
+  "CalendarDayContextMenu_TentativeInvite": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "2299053c14e2"
+  },
+  "CalendarEventInviteListButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "2c962401a662"
+  },
+  "CalendarEventInviteList_InitButtonShared": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "d8e803f9bc47"
+  },
+  "CalendarEventInviteSortButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "9ec55dfda87e"
+  },
+  "CalendarEventTypeNames": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "db87a490bfd1"
+  },
   "CalendarFrame": {
    "files": [
     "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
@@ -3337,6 +3513,96 @@
     "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
    "hash": "65d6e2ab93cb"
+  },
+  "CalendarUtil.GetCalendarInviteStatusInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/CalendarUtil.lua"
+   ],
+   "hash": "f37aec5dc789"
+  },
+  "CalendarViewEventAcceptButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "daf62356a944"
+  },
+  "CalendarViewEventAcceptButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "11246277edc3"
+  },
+  "CalendarViewEventDeclineButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "642fda3adf45"
+  },
+  "CalendarViewEventDeclineButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "ec590f545073"
+  },
+  "CalendarViewEventFrame_OnEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "f4a52a019a17"
+  },
+  "CalendarViewEventFrame_Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "22c6509753f5"
+  },
+  "CalendarViewEventInviteListButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "00094ee5042f"
+  },
+  "CalendarViewEventInviteListScrollFrame_Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "f6ac35cea45c"
+  },
+  "CalendarViewEventRSVP_Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "b2da64445087"
+  },
+  "CalendarViewEventRemoveButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "f5e002689ac8"
+  },
+  "CalendarViewEventRemoveButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "0856bc48a801"
+  },
+  "CalendarViewEventTentativeButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "6cd51150ceb9"
+  },
+  "CalendarViewEventTentativeButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "c81cd030de37"
+  },
+  "CalendarViewEvent_SetEventButtons": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "94cf06b2060a"
   },
   "CalendarViewHolidayFrame_Update": {
    "files": [
@@ -4228,6 +4494,12 @@
    ],
    "hash": "e27a36a06e26"
   },
+  "Enum.CalendarEventType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "11c275563e25"
+  },
   "Enum.CalendarInviteType": {
    "files": [
     "API documentation"
@@ -4924,6 +5196,12 @@
     "Interface/AddOns/Blizzard_GameTooltip/Mainline/GameTooltip.lua"
    ],
    "hash": "94ca10451f3b"
+  },
+  "GenerateDayContextMenu": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
+   ],
+   "hash": "d1e4380e67f0"
   },
   "GenericItemSocketingFrameTemplate": {
    "files": [
@@ -9212,6 +9490,12 @@
    ],
    "hash": "e8d32155e626"
   },
+  "event CALENDAR_UPDATE_EVENT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "09f7809856ee"
+  },
   "event CALENDAR_UPDATE_EVENT_LIST": {
    "files": [
     "API documentation"
@@ -9223,6 +9507,12 @@
     "API documentation"
    ],
    "hash": "0c763391dbd6"
+  },
+  "event CALENDAR_UPDATE_INVITE_LIST": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e7858190bbc0"
   },
   "event CALENDAR_UPDATE_PENDING_INVITES": {
    "files": [

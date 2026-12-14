@@ -20,6 +20,7 @@ local function ev(kind, title, o)
 	return { calendarType = kind, sequenceType = o.seq or "", title = title, isCustomTitle = o.custom ~= false,
 		dontDisplayEnd = o.noEnd, modStatus = o.mod or "", inviteStatus = o.status, iconTexture = o.icon,
 		difficultyName = o.difficulty or "", inviteType = o.inviteType, invitedBy = o.by or "", sequenceIndex = o.order or 0,
+		eventID = o.id,
 		startTime = { hour = o.hour or 20, minute = o.minute or 0, monthDay = o.sday or 14, month = o.smonth or 12 },
 		endTime = { hour = o.ehour or 23, minute = 0, monthDay = o.eday or 14, month = o.emonth or 12 } }
 end
@@ -29,7 +30,8 @@ local function calendarGame()
 	local function call(s) W.calls[#W.calls + 1] = s end
 	-- W.cal.events["y-m-d"] = { event }, W.cal.pending["y-m-d"] = index
 	W.cal = { now = { year = 2026, month = 12, monthDay = 14, weekday = 2 }, view = { year = 2026, month = 12 },
-		events = {}, pending = {}, min = { year = 2025, month = 1 }, max = { year = 2027, month = 12 } }
+		events = {}, pending = {}, min = { year = 2025, month = 1 }, max = { year = 2027, month = 12, monthDay = 31 },
+		canEdit = false, namesReady = true, invites = {}, sort = { "status", false }, textures = {} }
 	local function at(offset, day)
 		local y, m = shift(W.cal.view.year, W.cal.view.month, offset)
 		return y .. "-" .. m .. "-" .. day
@@ -56,6 +58,26 @@ local function calendarGame()
 		end,
 		GetEventIndex = function() return W.cal.index end,
 		CloseEvent = function() call("close") W.cal.index = nil end,
+		GetEventInfo = function() return W.cal.info end,
+		EventCanEdit = function() return W.cal.canEdit end,
+		EventAvailable = function() call("available") end,
+		EventSignUp = function() call("signup") end,
+		EventTentative = function() call("tentative") end,
+		EventDecline = function() call("decline") end,
+		RemoveEvent = function() call("remove") end,
+		AreNamesReady = function() return W.cal.namesReady end,
+		GetNumInvites = function() return #W.cal.invites end,
+		EventGetInvite = function(i) return W.cal.invites[i] end,
+		EventGetInviteResponseTime = function(i) return (W.cal.invites[i] or {}).responded end,
+		EventGetInviteSortCriterion = function() return W.cal.sort[1], W.cal.sort[2] end,
+		EventSortInvites = function(c, r) call("sort " .. c .. " " .. tostring(r)) end,
+		EventGetTextures = function(t) return W.cal.textures[t] or {} end,
+		ContextMenuSelectEvent = function(o, d, i) call("select " .. o .. " " .. d .. " " .. i) end,
+		ContextMenuEventSignUp = function() call("ctx signup") end,
+		ContextMenuInviteAvailable = function() call("ctx available") end,
+		ContextMenuInviteTentative = function() call("ctx tentative") end,
+		ContextMenuInviteDecline = function() call("ctx decline") end,
+		ContextMenuInviteRemove = function() call("ctx remove") end,
 		GetHolidayInfo = function(o, d, i)
 			local e = (W.cal.events[at(o, d)] or {})[i]
 			return e and { name = e.title, description = "About " .. e.title, startTime = e.startTime, endTime = e.endTime }
@@ -70,9 +92,35 @@ local function calendarGame()
 	Enum.CalendarStatus = { Invited = 0, Available = 1, Declined = 2, Confirmed = 3, Out = 4, Standby = 5, Signedup = 6,
 		NotSignedup = 7, Tentative = 8 }
 	Enum.CalendarInviteType = { Normal = 0, Signup = 1 }
+	Enum.CalendarEventType = { Raid = 0, Dungeon = 1, PvP = 2, Meeting = 3, Other = 4, HeroicDeprecated = 5 }
+	CalendarEventTypeNames = { [0] = "Raid", [1] = "Dungeon", [2] = "PvP", [3] = "Meeting", [4] = "Other" }
+	W.difficulties = { [3] = { "10 Player" }, [4] = { "25 Player" }, [7] = { "Looking For Raid" }, [5] = { "10 Player (Heroic)", true } }
+	function GetDifficultyInfo(id)
+		local d = W.difficulties[id]
+		if not d then return nil end
+		return d[1], "raid", d[2] == true, false, d[2] == true, false
+	end
+	CalendarUtil = { GetCalendarInviteStatusInfo = function(s)
+		return CALENDAR_INVITESTATUS_INFO[s] or { name = "Unknown", color = { r = 0.5, g = 0.5, b = 0.5 } }
+	end }
+	GREEN_FONT_COLOR, GRAY_FONT_COLOR = { r = 0.1, g = 1, b = 0.1 }, { r = 0.5, g = 0.5, b = 0.5 }
+	CALENDAR_VIEW_EVENT, CALENDAR_VIEW_GUILD_EVENT = "Event", "Guild Event"
+	CALENDAR_VIEW_COMMUNITY_EVENT, CALENDAR_VIEW_ANNOUNCEMENT = "Community Event", "Guild Announcement"
+	CALENDAR_VIEW_EVENTTITLE_LOCKED, CALENDAR_VIEW_EVENTTYPE = "%s (Locked)", "%s - %s"
+	CALENDAR_EVENT_CREATORNAME = "Created by %s"
+	CALENDAR_SIGNUP, ACCEPT, DECLINE = "Sign Up", "Accept", "Decline"
+	CALENDAR_VIEW_EVENT_TENTATIVE, CALENDAR_VIEW_EVENT_REMOVE = "Tentative", "Remove"
+	CALENDAR_TOOLTIP_SIGNUPBUTTON, CALENDAR_TOOLTIP_AVAILABLEBUTTON = "tip signup", "tip available"
+	CALENDAR_TOOLTIP_TENTATIVEBUTTON, CALENDAR_TOOLTIP_DECLINEBUTTON = "tip tentative", "tip decline"
+	CALENDAR_TOOLTIP_REMOVESIGNUPBUTTON, CALENDAR_TOOLTIP_REMOVEBUTTON = "tip remove signup", "tip remove"
+	CALENDAR_TOOLTIP_INVITE_RESPONDED = "Responded:"
+	CALENDAR_ACCEPT_INVITATION, CALENDAR_TENTATIVE_INVITATION = "Accept Invitation", "Tentative"
+	CALENDAR_DECLINE_INVITATION, CALENDAR_REMOVE_INVITATION = "Decline Invitation", "Remove Event"
+	NAME, CLASS, STATUS, RETRIEVING_INVITE_LIST = "Name", "Class", "Status", "Retrieving invite list"
 	CALENDAR_INVITESTATUS_INFO = { [0] = { name = "Invited", color = { r = 1, g = 1, b = 0 } },
 		[1] = { name = "Accepted", color = { r = 0, g = 1, b = 0 } }, [6] = { name = "Signed up", color = { r = 0, g = 1, b = 0 } },
-		[8] = { name = "Tentative", color = { r = 1, g = 0.5, b = 0 } } }
+		[8] = { name = "Tentative", color = { r = 1, g = 0.5, b = 0 } }, [2] = { name = "Declined", color = { r = 1, g = 0, b = 0 } },
+		[7] = { name = "Not signed up", color = { r = 1, g = 1, b = 1 } } }
 	CALENDAR_FIRST_WEEKDAY = 1
 	CALENDAR_WEEKDAY_NAMES = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
 	local months = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -353,4 +401,302 @@ test("calendar: the game's filters, ticked as set", function()
 	W.calls = {}
 	HaploBoxMenu.items[2].pick()
 	eq(calls(), "cvar calendarShowLockouts 1", "switched")
+end)
+
+-- the open event as GetEventInfo hands it
+local function info(kind, title, o)
+	o = o or {}
+	return { title = title, calendarType = kind, description = o.text or "Bring flasks", creator = o.creator or "Ann",
+		eventType = o.type or 0, textureIndex = o.texture, isLocked = o.locked == true, hasPendingInvite = o.pending == true,
+		inviteStatus = o.status or 0, inviteType = o.inviteType or 0, communityName = o.community,
+		time = { year = o.year or 2026, month = o.month or 12, monthDay = o.day or 16, weekday = o.weekday or 4, hour = 20, minute = 30 } }
+end
+-- the event opened from the day list, the game answering with its kind
+local function openPlayer(i, day)
+	add(day or 16, ev(i.calendarType, i.title, { id = 77, sday = day or 16 }))
+	W.cal.info = i
+	ToggleCalendar()
+	click(cell(day or 16))
+	click(ui().list.rows[1])
+	fire("CALENDAR_OPEN_EVENT", i.calendarType)
+	return ui().event
+end
+local function buttons(e)
+	local out = {}
+	for _, b in ipairs(e.buttons) do
+		if b:IsShown() then out[#out + 1] = b.label:GetText() .. (b:IsEnabled() and "+" or "-") end
+	end
+	return table.concat(out, " ")
+end
+local function button(e, key) for _, b in ipairs(e.buttons) do if b.key == key then return b end end end
+
+test("calendar: a player's event in its view, as the game's", function()
+	start()
+	W.cal.textures[0] = {
+		{ title = "Naxxramas (LFR)", difficultyId = 7, mapId = 533, isLfr = true, iconTexture = 11 },
+		{ title = "Naxxramas", difficultyId = 3, mapId = 533, iconTexture = 12 },
+		{ title = "Naxxramas", difficultyId = 4, mapId = 533, iconTexture = 13 },
+		{ title = "Onyxia", difficultyId = 3, mapId = 249, iconTexture = 14 },
+	}
+	local e = openPlayer(info("PLAYER", "Raid night", { texture = 3, pending = true }))
+	eq(ui().view:IsShown() and e:IsShown(), true, "the event view")
+	eq(ui().view.head:GetText(), "Raid night", "its title")
+	eq(e.kind:GetText(), "Event", "its kind")
+	eq(e.community:GetText(), "", "no guild or community")
+	eq(e.type:GetText(), "Raid - |cnNaxxramas (25 Player)|r", "the instance named after its non-LFR texture, with this difficulty")
+	eq(e.icon.texture, 11, "the instance's picture: its first texture's")
+	eq(e.creator:GetText(), "Created by Ann", "who made it")
+	eq(e.when:GetText(), "Wednesday, December 16, 2026  20:30", "when")
+	eq(e.description:GetText(), "Bring flasks", "its description")
+	eq(buttons(e), "Accept+ Tentative+ Decline+ Remove+", "every answer open to an invite")
+	eq(button(e, "accept").flash:IsShown() and not button(e, "remove").flash:IsShown(), true, "an invite not answered: the answers lit")
+	W.cal.info = info("PLAYER", "Raid night", { type = 3, status = 1 })
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(e.type:GetText(), "Meeting", "a meeting: its kind only")
+	eq(e.icon.texture, "Interface\\Calendar\\MeetingIcon", "and its kind's icon")
+	eq(buttons(e), "Accept- Tentative+ Decline+ Remove+", "the answer given is off")
+	eq(button(e, "accept").flash:IsShown(), false, "answered: not lit")
+	W.cal.info = info("GUILD_EVENT", "Raid night", { community = "Haplo", locked = true, status = 0 })
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(ui().view.head:GetText(), "Raid night (Locked)", "locked")
+	eq(e.kind:GetText() .. " / " .. e.community:GetText(), "Guild Event / Haplo", "a guild's event with its guild")
+	eq(e.community.textColor[1] .. " " .. e.type.textColor[1], "0.1 0.5", "the guild green; a locked event's text greyed")
+	eq(buttons(e), "Accept- Tentative- Decline- Remove+", "a locked event takes no answer")
+	W.cal.info = nil
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(ui().view:IsShown(), false, "gone: the view goes")
+end)
+
+test("calendar: a sign-up event signs up, then only removes; a past event takes no answer", function()
+	start()
+	local e = openPlayer(info("GUILD_EVENT", "Meet", { inviteType = 1, status = 7 }))
+	eq(buttons(e), "Sign Up+ Tentative+ Remove-", "not signed: sign up or tentative")
+	W.calls = {}
+	click(button(e, "accept"))
+	eq(calls(), "signup", "Sign Up signs up")
+	W.cal.info = info("GUILD_EVENT", "Meet", { inviteType = 1, status = 6 })
+	fire("CALENDAR_UPDATE_INVITE_LIST")
+	eq(buttons(e), "Sign Up- Tentative- Remove+", "signed: remove only")
+	button(e, "remove").scripts.OnEnter(button(e, "remove"))
+	eq(GameTooltip.text, "tip remove signup", "the sign-up's remove tooltip")
+	W.cal.info = info("PLAYER", "Old", { day = 10, weekday = 5 })
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(buttons(e), "Accept- Tentative- Decline- Remove+", "a day gone by: no answer")
+	W.cal.info = info("PLAYER", "Odd", { status = 3 })
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(buttons(e), "Accept- Tentative- Decline- Remove+", "an invite the game does not let you answer")
+end)
+
+test("calendar: an answer is sent only while it still holds, for the event ours opened", function()
+	start()
+	local e = openPlayer(info("PLAYER", "Raid night"))
+	W.calls = {}
+	click(button(e, "tentative"))
+	click(button(e, "decline"))
+	click(button(e, "accept"))
+	click(button(e, "remove"))
+	eq(calls(), "tentative|decline|available|remove", "each answer as the game's buttons send it")
+	W.cal.info = info("PLAYER", "Raid night", { status = 8 })
+	W.calls = {}
+	click(button(e, "tentative"))
+	eq(calls(), "", "already tentative when clicked (the view not yet repainted): nothing sent")
+	W.cal.info = info("PLAYER", "Raid night", { locked = true })
+	click(button(e, "accept"))
+	eq(calls(), "", "locked meanwhile: nothing sent")
+	W.cal.info = info("PLAYER", "Raid night")
+	W.cal.canEdit = true
+	click(button(e, "accept"))
+	eq(calls(), "", "yours to edit meanwhile: nothing sent")
+	W.cal.canEdit = false
+	fire("CALENDAR_CLOSE_EVENT")
+	click(button(e, "accept"))
+	eq(calls(), "", "closed: nothing sent")
+end)
+
+test("calendar: an event you can edit shows without answers; a guild announcement without answers or invites", function()
+	start()
+	W.cal.canEdit = true
+	local e = openPlayer(info("PLAYER", "Mine", { status = 3 }))
+	eq(buttons(e), "", "no answers")
+	eq(e.note:IsShown(), true, "editing is in the game's calendar")
+	eq(e.invites:IsShown(), true, "its invites")
+	W.cal.canEdit = nil
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(buttons(e) .. tostring(e.note:IsShown()), "false", "the game will not say: no answers, no note")
+	W.cal.canEdit = false
+	W.cal.info = info("GUILD_ANNOUNCEMENT", "News")
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(e.kind:GetText(), "Guild Announcement", "an announcement")
+	eq(buttons(e) .. tostring(e.note:IsShown()) .. tostring(e.invites:IsShown()), "falsefalse", "no answers, no invites")
+end)
+
+test("calendar: the invite list as the game's, once the names are in", function()
+	start()
+	local hidden = { name = "Hidden", level = 60, inviteStatus = 1 }
+	W.cal.invites = {
+		{ name = "Ann", className = "Mage", classFilename = "MAGE", inviteStatus = 1, modStatus = "CREATOR",
+			responded = { weekday = 2, month = 12, monthDay = 14, year = 2026, hour = 9, minute = 5 } },
+		hidden,
+		{ name = "Bob", className = "Paladin", classFilename = "NOPE", inviteStatus = 99, modStatus = "MODERATOR",
+			responded = { weekday = 0, month = 12, monthDay = 13, year = 2026, hour = 8, minute = 0 } },
+	}
+	W.secrets = { Hidden = true }
+	W.cal.namesReady = false
+	local e = openPlayer(info("PLAYER", "Raid night"))
+	eq(e.retrieving:IsShown() and #e.invites.flat, true and 0, "the names not in yet: waiting")
+	W.cal.namesReady = true
+	fire("CALENDAR_UPDATE_INVITE_LIST")
+	eq(e.retrieving:IsShown(), false, "in")
+	local rows = e.invites.rows
+	eq(#e.invites.flat, 2, "an invite without a readable name left out")
+	eq(rows[1].name:GetText() .. " " .. rows[1].class:GetText() .. " " .. rows[1].status:GetText(), "Ann Mage Accepted", "name, class, answer")
+	eq(rows[1].name.textColor[1] .. " " .. rows[1].status.textColor[2], "0.25 1", "the class colour; the answer's colour")
+	eq(rows[1].mod.texture, "Interface\\GroupFrame\\UI-Group-LeaderIcon", "its maker marked")
+	eq(rows[2].mod.texture, "Interface\\GroupFrame\\UI-Group-AssistantIcon", "a moderator marked")
+	eq(rows[2].name.textColor[1] .. " " .. rows[2].status:GetText(), "1 Unknown", "a class the game has no colour for: normal; an unknown answer")
+	rows[1].scripts.OnEnter(rows[1])
+	eq(table.concat(GameTooltip.lines, " / "), "Responded: / Monday, December 14, 2026 / 09:05", "when they answered")
+	GameTooltip:Hide()
+	rows[2].scripts.OnEnter(rows[2])
+	eq(GameTooltip:IsShown(), false, "not answered: no tooltip")
+	eq(e.sorts[3].label:GetText(), "Status ^", "the game's order marked")
+	W.calls = {}
+	click(e.sorts[1])
+	click(e.sorts[3])
+	eq(calls(), "sort name false|sort status true", "a header sorts by it, reversed when it already is the order")
+end)
+
+test("calendar: a day's event answered from its right-click menu, as the game's", function()
+	start()
+	add(16, ev("PLAYER", "Raid night", { id = 7, status = 0 }))
+	add(16, ev("GUILD_EVENT", "Meet", { id = 8, status = 7, inviteType = 1 }))
+	add(16, ev("PLAYER", "Mine", { id = 9, status = 0, mod = "CREATOR" }))
+	add(16, ev("GUILD_ANNOUNCEMENT", "News", { id = 10, status = 0 }))
+	add(10, ev("PLAYER", "Old", { id = 11, status = 0 }))
+	ToggleCalendar()
+	click(cell(16))
+	local function menu(i)
+		if HaploBoxMenu then HaploBoxMenu:Hide() end
+		ui().list.rows[i].scripts.OnClick(ui().list.rows[i], "RightButton")
+		local out = {}
+		for _, it in ipairs(HaploBoxMenu and HaploBoxMenu:IsShown() and HaploBoxMenu.items or {}) do out[#out + 1] = it.text end
+		return table.concat(out, ", ")
+	end
+	eq(menu(1), "Accept Invitation, Tentative, Decline Invitation, Remove Event", "an invite: each answer and taking it off")
+	eq(menu(2), "Sign Up", "a sign-up event not signed")
+	eq(menu(3), "", "your own event: nothing to answer (its menu is the game's)")
+	eq(menu(4), "", "an announcement")
+	menu(1)
+	W.calls = {}
+	HaploBoxMenu.items[1].pick()
+	eq(calls(), "select 0 16 1|ctx available", "the game's event selected, then answered")
+	click(cell(10))
+	eq(menu(1), "Remove Event", "a day gone by: only taking it off")
+	W.cal.max = { year = 2026, month = 12, monthDay = 15 }
+	click(cell(16))
+	eq(menu(1), "Remove Event", "past the last day events can be made on: the same")
+end)
+
+test("calendar: a menu answer goes to the date it was offered for, or nowhere", function()
+	start()
+	add(1, ev("PLAYER", "Weekly", { id = 9, status = 0, sday = 1, smonth = 1 }), 1, 2027)
+	add(1, ev("PLAYER", "Weekly", { id = 9, status = 0, sday = 1, smonth = 2 }), 2, 2027)
+	ToggleCalendar()
+	click(cell(1, 1))
+	ui().list.rows[1].scripts.OnClick(ui().list.rows[1], "RightButton")
+	local accept = HaploBoxMenu.items[1]
+	ours().scripts.OnMouseWheel(ours(), -1)
+	W.calls = {}
+	accept.pick()
+	eq(calls(), "select 0 1 1|ctx available", "January 1 is now this month's: answered there, never February's")
+	ours().scripts.OnMouseWheel(ours(), -1)
+	ours().scripts.OnMouseWheel(ours(), -1)
+	W.calls = {}
+	accept.pick()
+	eq(calls(), "", "two months on: nothing sent")
+	ours().scripts.OnMouseWheel(ours(), 1)
+	ours().scripts.OnMouseWheel(ours(), 1)
+	W.calls = {}
+	W.cal.events["2027-1-1"][1].eventID = 12
+	accept.pick()
+	eq(calls(), "", "another event there now: nothing sent")
+	W.cal.events["2027-1-1"][1].eventID = 9
+	W.cal.events["2027-1-1"][1].inviteStatus = 1
+	accept.pick()
+	eq(calls(), "", "already accepted: nothing sent")
+	W.cal.events["2027-1-1"][1].eventID = nil
+	fire("CALENDAR_UPDATE_EVENT_LIST")
+	HaploBoxMenu:Hide()
+	click(cell(1))
+	ui().list.rows[1].scripts.OnClick(ui().list.rows[1], "RightButton")
+	eq(HaploBoxMenu:IsShown(), false, "an event whose ID cannot be read: no menu")
+end)
+
+test("calendar: a reply goes only to the event its view was painted for", function()
+	start()
+	local e = openPlayer(info("PLAYER", "Raid night"))
+	add(17, ev("PLAYER", "Other", { id = 8, sday = 17 }))
+	C_Calendar.OpenEvent(0, 17, 1)   -- the game opens another before its view is painted
+	W.cal.info = info("PLAYER", "Other", { day = 17, weekday = 5 })
+	W.calls = {}
+	click(button(e, "decline"))
+	eq(calls(), "", "another event open now: nothing sent")
+	fire("CALENDAR_OPEN_EVENT", "PLAYER")
+	eq(ui().view.head:GetText(), "Other", "its view")
+	click(button(e, "decline"))
+	eq(calls(), "decline", "now the view is that event's")
+	W.cal.events["2026-12-17"][1].eventID = nil
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(buttons(e), "Accept- Tentative- Decline- Remove-", "which event is open cannot be told: every reply off")
+	W.calls = {}
+	click(button(e, "remove"))
+	eq(calls(), "", "and none sent")
+end)
+
+test("calendar: a reply that depends on what cannot be read is not offered or sent", function()
+	start()
+	local e = openPlayer(info("GUILD_EVENT", "Meet", { inviteType = 1, status = 6 }))
+	eq(buttons(e), "Sign Up- Tentative- Remove+", "signed up: remove")
+	local i = info("GUILD_EVENT", "Meet", { inviteType = 1, status = 7 })
+	W.secrets = { [7] = true }
+	W.cal.info = i
+	W.calls = {}
+	click(button(e, "remove"))
+	eq(calls(), "", "its status unreadable at the click: nothing sent")
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(buttons(e), "", "nor offered")
+	W.secrets = { [1] = true }
+	W.cal.info = info("GUILD_EVENT", "Meet", { inviteType = 1, status = 6 })
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(buttons(e), "", "a guild event whose invite type cannot be read: none")
+	W.secrets = {}
+	ToggleCalendar()
+	ours():Hide()
+	add(18, ev("PLAYER", "Plain", { id = 20, status = 0, sday = 18 }))
+	W.cal.events["2026-12-18"][1].modStatus = "MOD?"
+	W.secrets = { ["MOD?"] = true }
+	ToggleCalendar()
+	click(cell(18))
+	ui().list.rows[1].scripts.OnClick(ui().list.rows[1], "RightButton")
+	eq(HaploBoxMenu ~= nil and HaploBoxMenu:IsShown(), false, "who made it cannot be read: no menu")
+end)
+
+test("calendar: an event whose details come after it opened shows when they do", function()
+	start()
+	add(16, ev("PLAYER", "Late", { id = 7 }))
+	ToggleCalendar()
+	click(cell(16))
+	click(ui().list.rows[1])
+	fire("CALENDAR_OPEN_EVENT", "PLAYER")
+	eq(ui().view:IsShown(), false, "no details yet")
+	W.cal.info = info("PLAYER", "Late")
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(ui().view:IsShown() and ui().view.head:GetText(), "Late", "shown once they come")
+	click(cell(16))
+	click(ui().list.rows[1])
+	W.cal.info = nil
+	fire("CALENDAR_OPEN_EVENT", "HOLIDAY")
+	W.cal.info = info("PLAYER", "Late")
+	fire("CALENDAR_UPDATE_EVENT")
+	eq(ui().event:IsShown(), false, "a holiday's view is not turned into an event's")
 end)

@@ -3811,12 +3811,48 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="GetCVarDefault",RequiresValidAndPublicCVar=true,Returns={1={Name="defaultValue",Nilable=true,Type="string"}},SecretArguments="NotAllowed",Type="Function"}
 === C_CVar.SetCVar ===
 {Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="value",Nilable=true,Type="cstring"}},Name="SetCVar",RequiresNonReadOnlyCVar=true,RequiresNonSecureCVar=true,RequiresValidAndPublicCVar=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="NotAllowed",Type="Function"}
+=== C_Calendar.AreNamesReady ===
+{Name="AreNamesReady",Returns={1={Name="ready",Nilable=false,Type="bool"}},Type="Function"}
 === C_Calendar.CloseEvent ===
 {Name="CloseEvent",Type="Function"}
+=== C_Calendar.ContextMenuEventSignUp ===
+{Name="ContextMenuEventSignUp",Type="Function"}
+=== C_Calendar.ContextMenuInviteAvailable ===
+{Name="ContextMenuInviteAvailable",Type="Function"}
+=== C_Calendar.ContextMenuInviteDecline ===
+{Name="ContextMenuInviteDecline",Type="Function"}
+=== C_Calendar.ContextMenuInviteRemove ===
+{Name="ContextMenuInviteRemove",Type="Function"}
+=== C_Calendar.ContextMenuInviteTentative ===
+{Name="ContextMenuInviteTentative",Type="Function"}
+=== C_Calendar.ContextMenuSelectEvent ===
+{Arguments={1={Name="offsetMonths",Nilable=false,Type="number"},2={Name="monthDay",Nilable=false,Type="luaIndex"},3={Name="eventIndex",Nilable=false,Type="luaIndex"}},Name="ContextMenuSelectEvent",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Calendar.EventAvailable ===
+{Name="EventAvailable",Type="Function"}
+=== C_Calendar.EventCanEdit ===
+{Name="EventCanEdit",Returns={1={Name="canEdit",Nilable=false,Type="bool"}},Type="Function"}
+=== C_Calendar.EventDecline ===
+{Name="EventDecline",Type="Function"}
+=== C_Calendar.EventGetInvite ===
+{Arguments={1={Name="eventIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="EventGetInvite",Returns={1={Name="info",Nilable=false,Type="CalendarEventInviteInfo"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
+=== C_Calendar.EventGetInviteResponseTime ===
+{Arguments={1={Name="eventIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="EventGetInviteResponseTime",Returns={1={Name="time",Nilable=false,Type="CalendarTime"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
+=== C_Calendar.EventGetInviteSortCriterion ===
+{Name="EventGetInviteSortCriterion",Returns={1={Name="criterion",Nilable=false,Type="string"},2={Name="reverse",Nilable=false,Type="bool"}},Type="Function"}
+=== C_Calendar.EventGetTextures ===
+{Arguments={1={Name="eventType",Nilable=false,Type="CalendarEventType"}},Name="EventGetTextures",Returns={1={InnerType="CalendarEventTextureInfo",Name="textures",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Calendar.EventSignUp ===
+{Name="EventSignUp",Type="Function"}
+=== C_Calendar.EventSortInvites ===
+{Arguments={1={Name="criterion",Nilable=false,Type="cstring"},2={Name="reverse",Nilable=false,Type="bool"}},Name="EventSortInvites",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Calendar.EventTentative ===
+{Name="EventTentative",Type="Function"}
 === C_Calendar.GetDayEvent ===
 {Arguments={1={Name="monthOffset",Nilable=false,Type="number"},2={Name="monthDay",Nilable=false,Type="luaIndex"},3={Name="index",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetDayEvent",Returns={1={Name="event",Nilable=false,Type="CalendarDayEvent"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
 === C_Calendar.GetEventIndex ===
 {MayReturnNothing=true,Name="GetEventIndex",Returns={1={Name="info",Nilable=false,Type="CalendarEventIndexInfo"}},Type="Function"}
+=== C_Calendar.GetEventInfo ===
+{MayReturnNothing=true,Name="GetEventInfo",Returns={1={Name="info",Nilable=false,Type="CalendarEventInfo"}},Type="Function"}
 === C_Calendar.GetFirstPendingInvite ===
 {Arguments={1={Name="offsetMonths",Nilable=false,Type="number"},2={Name="monthDay",Nilable=false,Type="luaIndex"}},Name="GetFirstPendingInvite",Returns={1={Name="firstPendingInvite",Nilable=true,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Calendar.GetGuildEventInfo ===
@@ -3833,12 +3869,16 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="offsetMonths",Nilable=false,Type="number"},2={Name="monthDay",Nilable=false,Type="luaIndex"}},Name="GetNumDayEvents",Returns={1={Name="numDayEvents",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Calendar.GetNumGuildEvents ===
 {Name="GetNumGuildEvents",Returns={1={Name="numGuildEvents",Nilable=false,Type="number"}},Type="Function"}
+=== C_Calendar.GetNumInvites ===
+{Name="GetNumInvites",Returns={1={Name="num",Nilable=false,Type="number"}},Type="Function"}
 === C_Calendar.GetRaidInfo ===
 {Arguments={1={Name="offsetMonths",Nilable=false,Type="number"},2={Name="monthDay",Nilable=false,Type="luaIndex"},3={Name="eventIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetRaidInfo",Returns={1={Name="info",Nilable=false,Type="CalendarRaidInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Calendar.OpenCalendar ===
 {Name="OpenCalendar",Type="Function"}
 === C_Calendar.OpenEvent ===
 {Arguments={1={Name="offsetMonths",Nilable=false,Type="number"},2={Name="monthDay",Nilable=false,Type="luaIndex"},3={Name="index",Nilable=false,Type="luaIndex"}},Name="OpenEvent",Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Calendar.RemoveEvent ===
+{Name="RemoveEvent",Type="Function"}
 === C_Calendar.SetAbsMonth ===
 {Arguments={1={Name="month",Nilable=false,Type="luaIndex"},2={Name="year",Nilable=false,Type="number"}},Name="SetAbsMonth",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Calendar.SetMonth ===
@@ -4588,6 +4628,121 @@ function CalendarDayButton_OnEnter(self)
 		GameTooltip:Show();
 	end
 end
+=== CalendarDayContextMenu_AcceptInvite ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarDayContextMenu_AcceptInvite()
+	C_Calendar.ContextMenuInviteAvailable();
+end
+=== CalendarDayContextMenu_DeclineInvite ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarDayContextMenu_DeclineInvite()
+	C_Calendar.ContextMenuInviteDecline();
+end
+=== CalendarDayContextMenu_RemoveInvite ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarDayContextMenu_RemoveInvite()
+	C_Calendar.ContextMenuInviteRemove();
+end
+=== CalendarDayContextMenu_SignUp ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarDayContextMenu_SignUp()
+	C_Calendar.ContextMenuEventSignUp();
+end
+=== CalendarDayContextMenu_TentativeInvite ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarDayContextMenu_TentativeInvite()
+	C_Calendar.ContextMenuInviteTentative();
+end
+=== CalendarEventInviteListButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarEventInviteListButton_OnEnter(self)
+	if ( self.inviteIndex ) then
+		local responseTime = C_Calendar.EventGetInviteResponseTime(self.inviteIndex);
+		if ( responseTime and responseTime.weekday ~= 0 ) then
+			GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT");
+			GameTooltip:AddLine(CALENDAR_TOOLTIP_INVITE_RESPONDED);
+			-- date
+			GameTooltip:AddLine(
+				format(FULLDATE, _CalendarFrame_GetFullDate(responseTime.weekday, responseTime.month, responseTime.monthDay, responseTime.year)),
+				HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b
+			);
+			-- time
+			GameTooltip:AddLine(
+				GameTime_GetFormattedTime(responseTime.hour, responseTime.minute, true),
+				HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b
+			);
+			GameTooltip:Show();
+		end
+	end
+end
+=== CalendarEventInviteList_InitButtonShared ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarEventInviteList_InitButtonShared(button, inviteIndex, inviteInfo)
+	button.inviteIndex = inviteIndex;
+
+	-- setup moderator status
+	local buttonModIcon = button.ModIcon;
+	if ( inviteInfo.modStatus == "CREATOR" ) then
+		buttonModIcon:SetTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon");
+		buttonModIcon:Show();
+	elseif ( inviteInfo.modStatus == "MODERATOR" ) then
+		buttonModIcon:SetTexture("Interface\\GroupFrame\\UI-Group-AssistantIcon");
+		buttonModIcon:Show();
+	else
+		buttonModIcon:SetTexture();
+		buttonModIcon:Hide();
+	end
+
+	-- setup name
+	-- NOTE: classFilename could be invalid when a character is being transferred
+	local classColor = (inviteInfo.classFilename and RAID_CLASS_COLORS[inviteInfo.classFilename]) or NORMAL_FONT_COLOR;
+	local buttonNameString = button.Name;
+	buttonNameString:SetText(_CalendarFrame_SafeGetName(inviteInfo.name));
+	buttonNameString:SetTextColor(classColor.r, classColor.g, classColor.b);
+
+	-- setup class
+	local buttonClass = button.Class;
+	buttonClass:SetText(_CalendarFrame_SafeGetName(inviteInfo.className));
+	buttonClass:SetTextColor(classColor.r, classColor.g, classColor.b);
+
+	-- setup status
+	local buttonStatus = button.Status;
+	local inviteStatusInfo = CalendarUtil.GetCalendarInviteStatusInfo(inviteInfo.inviteStatus);
+	buttonStatus:SetText(inviteStatusInfo.name);
+	buttonStatus:SetTextColor(inviteStatusInfo.color.r, inviteStatusInfo.color.g, inviteStatusInfo.color.b);
+
+	-- fixup anchors
+	if ( buttonModIcon:IsShown() ) then
+		buttonNameString:SetPoint("LEFT", buttonModIcon, "RIGHT");
+	else
+		buttonNameString:SetPoint("LEFT", button, "LEFT");
+	end
+
+	-- set the selected button
+	local selectedInviteIndex = C_Calendar.EventGetSelectedInvite();
+	if ( selectedInviteIndex and inviteIndex == selectedInviteIndex ) then
+		CalendarCreateEventFrame_SetSelectedInvite(button);
+	else
+		button:UnlockHighlight();
+	end
+end
+=== CalendarEventInviteSortButton_OnClick ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarEventInviteSortButton_OnClick(self)
+	C_Calendar.EventSortInvites(self.criterion, self.criterion == C_Calendar.EventGetInviteSortCriterion());
+	PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+end
+=== CalendarEventTypeNames ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+CalendarEventTypeNames =
+{
+	[Enum.CalendarEventType.Raid] = CALENDAR_TYPE_RAID,
+	[Enum.CalendarEventType.Dungeon] = CALENDAR_TYPE_DUNGEON,
+	[Enum.CalendarEventType.PvP] = CALENDAR_TYPE_PVP,
+	[Enum.CalendarEventType.Meeting] = CALENDAR_TYPE_MEETING,
+	[Enum.CalendarEventType.Other] = CALENDAR_TYPE_OTHER,
+	[Enum.CalendarEventType.HeroicDeprecated] = CALENDAR_TYPE_DUNGEON,
+}
 === CalendarFrame ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml
 <Frame enableKeyboard="true" enableMouse="true" frameStrata="HIGH" hidden="true" name="CalendarFrame" parent="UIParent" toplevel="true">
@@ -5040,6 +5195,375 @@ end
 function CalendarFrame_UpdateTitle()
 	CalendarMonthName:SetText(CALENDAR_MONTH_NAMES[CalendarFrame.viewedMonth]);
 	CalendarYearName:SetText(CalendarFrame.viewedYear);
+end
+=== CalendarUtil.GetCalendarInviteStatusInfo ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/CalendarUtil.lua
+function CalendarUtil.GetCalendarInviteStatusInfo(inviteStatus)
+	return CALENDAR_INVITESTATUS_INFO[inviteStatus] or CALENDAR_INVITESTATUS_INFO["UNKNOWN"];
+end
+=== CalendarViewEventAcceptButton_OnClick ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventAcceptButton_OnClick(self)
+	if ( CalendarViewEventFrame.inviteType == Enum.CalendarInviteType.Signup ) then
+		C_Calendar.EventSignUp();
+	else
+		C_Calendar.EventAvailable();
+	end
+end
+=== CalendarViewEventAcceptButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventAcceptButton_OnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_LEFT");
+	if ( CalendarViewEventFrame.inviteType == Enum.CalendarInviteType.Signup ) then
+		GameTooltip:SetText(CALENDAR_TOOLTIP_SIGNUPBUTTON, nil, nil, nil, nil, true);
+	else
+		GameTooltip:SetText(CALENDAR_TOOLTIP_AVAILABLEBUTTON, nil, nil, nil, nil, true);
+	end
+	GameTooltip:Show();
+end
+=== CalendarViewEventDeclineButton_OnClick ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventDeclineButton_OnClick(self)
+	C_Calendar.EventDecline();
+end
+=== CalendarViewEventDeclineButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventDeclineButton_OnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_LEFT");
+	GameTooltip:SetText(CALENDAR_TOOLTIP_DECLINEBUTTON, nil, nil, nil, nil, true);
+	GameTooltip:Show();
+end
+=== CalendarViewEventFrame_OnEvent ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventFrame_OnEvent(self, event, ...)
+	if ( CalendarViewEventFrame:IsShown() ) then
+		if ( event == "CALENDAR_UPDATE_EVENT" ) then
+			if ( C_Calendar.EventCanEdit() ) then
+				CalendarCreateEventFrame.mode = "edit";
+				CalendarFrame_ShowEventFrame(CalendarCreateEventFrame);
+			else
+				CalendarViewEventFrame_Update();
+			end
+		elseif ( event == "CALENDAR_UPDATE_INVITE_LIST" ) then
+			if ( C_Calendar.EventCanEdit() ) then
+				CalendarCreateEventFrame.mode = "edit";
+				CalendarFrame_ShowEventFrame(CalendarCreateEventFrame);
+			else
+				-- RSVP'ing to the event can induce an invite list update, so we
+				-- need to do an RSVP update
+				local eventInfo = C_Calendar.GetEventInfo();
+				local month = eventInfo.time.month;
+				local day = eventInfo.time.monthDay;
+				local year = eventInfo.time.year;
+				local pendingInvite = eventInfo.hasPendingInvite;
+				local inviteStatus = eventInfo.inviteStatus;
+				local inviteType = eventInfo.inviteType;
+				local calendarType = eventInfo.calendarType;
+				CalendarViewEventRSVP_Update(month, day, year, pendingInvite, inviteStatus, inviteType, calendarType);
+				CalendarViewEventInviteList_Update(inviteType, calendarType);
+			end
+		elseif ( event == "CALENDAR_CLOSE_EVENT" ) then
+			CalendarFrame_HideEventFrame(CalendarViewEventFrame);
+		elseif ( event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" ) then
+			if ( C_Calendar.EventCanEdit() ) then
+				-- our permissions changed and we can now edit this event
+				CalendarCreateEventFrame.mode = "edit";
+				CalendarFrame_ShowEventFrame(CalendarCreateEventFrame);
+			end
+--		elseif ( event == "GROUP_ROSTER_UPDATE" ) then
+--			CalendarViewEventInviteList_Update();
+		end
+	end
+end
+=== CalendarViewEventFrame_Update ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventFrame_Update()
+	local eventInfo = C_Calendar.GetEventInfo();
+	if ( not eventInfo or not eventInfo.title ) then
+		-- event was probably deleted
+		CalendarFrame_HideEventFrame(CalendarViewEventFrame);
+		CalendarClassButtonContainer_Hide();
+		return;
+	end
+	-- record the invite type
+	CalendarViewEventFrame.inviteType = eventInfo.inviteType;
+	-- reset the flash timer to reinforce the visual feedback that the player is switching between events
+	CalendarViewEventFlashTimer:Stop();
+	-- set the icon
+	CalendarViewEventIcon:SetTexture();
+	local tcoords = CALENDAR_EVENTTYPE_TCOORDS[eventInfo.eventType];
+	CalendarViewEventIcon:SetTexCoord(tcoords.left, tcoords.right, tcoords.top, tcoords.bottom);
+	local dungeonCacheEntry, difficultyInfo = _CalendarFrame_GetEventDungeonCacheEntry(eventInfo.textureIndex, eventInfo.eventType);
+	if ( dungeonCacheEntry ) then
+		-- set the event type
+		local name = dungeonCacheEntry.title;
+		name = GetDungeonNameWithDifficulty(name, difficultyInfo and difficultyInfo.difficultyName or dungeonCacheEntry.difficultyName);
+		CalendarViewEventTypeName:SetFormattedText(CALENDAR_VIEW_EVENTTYPE, CalendarEventTypeNames[eventInfo.eventType], name);
+		-- set the dungeonCacheEntry texture
+		if ( dungeonCacheEntry.texture ) then
+			CalendarViewEventIcon:SetTexture(dungeonCacheEntry.texture);
+		else
+			CalendarViewEventIcon:SetTexture(CALENDAR_EVENTTYPE_TEXTURES[eventInfo.eventType]);
+		end
+	else
+		-- set the event type
+		CalendarViewEventTypeName:SetText(CalendarEventTypeNames[eventInfo.eventType]);
+		CalendarViewEventIcon:SetTexture(CALENDAR_EVENTTYPE_TEXTURES[eventInfo.eventType]);
+	end
+	-- set the creator
+	CalendarViewEventCreatorName:SetFormattedText(CALENDAR_EVENT_CREATORNAME, _CalendarFrame_SafeGetName(eventInfo.creator));
+	-- set the date
+	CalendarViewEventDateLabel:SetFormattedText(FULLDATE, _CalendarFrame_GetFullDate(eventInfo.time.weekday, eventInfo.time.month, eventInfo.time.monthDay, eventInfo.time.year));
+	-- set the time
+	CalendarViewEventTimeLabel:SetText(GameTime_GetFormattedTime(eventInfo.time.hour, eventInfo.time.minute, true));
+	-- set the description
+	CalendarViewEventDescriptionContainer.ScrollingFont:SetText(eventInfo.description);
+
+	-- set the community or Guild name
+	if ( eventInfo.calendarType == "GUILD_EVENT" or eventInfo.calendarType == "COMMUNITY_EVENT" ) then
+		CalendarViewEventCommunityName:Show();
+		CalendarViewEventCommunityName:SetText(eventInfo.communityName)
+		CalendarViewEventTypeName:SetPoint("TOPLEFT", CalendarViewEventCommunityName, "BOTTOMLEFT")
+		if ( eventInfo.calendarType == "GUILD_EVENT" ) then
+			CalendarViewEventCommunityName:SetTextColor(GREEN_FONT_COLOR:GetRGB())
+		else
+			CalendarViewEventCommunityName:SetTextColor(NORMAL_FONT_COLOR:GetRGB())
+		end
+	else
+		CalendarViewEventCommunityName:Hide();
+		CalendarViewEventTypeName:SetPoint("TOPLEFT", CalendarViewEventTitle, "BOTTOMLEFT")
+	end
+
+	-- change the look based on the locked status
+	if ( eventInfo.isLocked ) then
+		-- set the event title
+		CalendarViewEventTitle:SetFormattedText(CALENDAR_VIEW_EVENTTITLE_LOCKED, eventInfo.title);
+		CalendarViewEventIcon:SetDesaturated(true);
+		CalendarViewEventTypeName:SetTextColor(GRAY_FONT_COLOR.r, GRAY_FONT_COLOR.g, GRAY_FONT_COLOR.b);
+		CalendarViewEventCreatorName:SetTextColor(GRAY_FONT_COLOR.r, GRAY_FONT_COLOR.g, GRAY_FONT_COLOR.b);
+		CalendarViewEventDescriptionContainer.ScrollingFont:SetTextColor(GRAY_FONT_COLOR);
+	else
+		-- set the event title
+		CalendarViewEventTitle:SetText(eventInfo.title);
+		CalendarViewEventIcon:SetDesaturated(false);
+		CalendarViewEventTypeName:SetTextColor(NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b);
+		CalendarViewEventCreatorName:SetTextColor(NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b);
+		CalendarViewEventDescriptionContainer.ScrollingFont:SetTextColor(NORMAL_FONT_COLOR);
+	end
+	if ( eventInfo.calendarType == "GUILD_ANNOUNCEMENT" ) then
+		CalendarViewEventFrame.Header:Setup(CALENDAR_VIEW_ANNOUNCEMENT);
+		-- guild wide events don't have invite lists, auto approval, or event locks
+		CalendarViewEventInviteListSection:Hide();
+		CalendarViewEventFrame:SetHeight(CalendarViewEventFrame.defaultHeight - CalendarViewEventInviteListSection:GetHeight());
+		CalendarClassButtonContainer_Hide();
+	else
+		if ( eventInfo.calendarType == "GUILD_EVENT" ) then
+			CalendarViewEventFrame.Header:Setup(CALENDAR_VIEW_GUILD_EVENT);
+		elseif ( eventInfo.calendarType == "COMMUNITY_EVENT" ) then
+			CalendarViewEventFrame.Header:Setup(CALENDAR_VIEW_COMMUNITY_EVENT);
+		else
+			CalendarViewEventFrame.Header:Setup(CALENDAR_VIEW_EVENT);
+		end
+		CalendarViewEventInviteListSection:Show();
+		CalendarViewEventFrame:SetHeight(CalendarViewEventFrame.defaultHeight);
+		if ( eventInfo.isLocked ) then
+			-- event locked...you cannot respond to the event
+			CalendarViewEvent_SetEventButtons(eventInfo.inviteType, eventInfo.calendarType);
+			CalendarViewEventAcceptButton:Disable();
+			CalendarViewEventTentativeButton:Disable();
+			CalendarViewEventDeclineButton:Disable();
+			CalendarViewEventAcceptButtonFlashTexture:Hide();
+			CalendarViewEventTentativeButtonFlashTexture:Hide();
+			CalendarViewEventDeclineButtonFlashTexture:Hide()
+			CalendarViewEventFrame:SetScript("OnUpdate", nil);
+		else
+			CalendarViewEventRSVP_Update(eventInfo.time.month, eventInfo.time.monthDay, eventInfo.time.year, eventInfo.hasPendingInvite, eventInfo.inviteStatus, eventInfo.inviteType, eventInfo.calendarType);
+		end
+		CalendarViewEventInviteList_Update(eventInfo.inviteType, eventInfo.calendarType);
+	end
+	CalendarEventFrameBlocker_Update();
+end
+=== CalendarViewEventInviteListButton_OnClick ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventInviteListButton_OnClick(self, button)
+	if button == "RightButton" then
+		local inviteIndex = self.inviteIndex;
+		if (inviteIndex == CalendarViewEventFrame.myInviteIndex) and C_Calendar.EventHasPendingInvite() then
+			MenuUtil.CreateContextMenu(self, function(owner, rootDescription)
+				rootDescription:SetTag("MENU_CALENDAR_VIEW_INVITE");
+
+				local submenu = rootDescription:CreateButton(CALENDAR_SET_INVITE_STATUS);
+				for index, statusOption in ipairs(C_Calendar.EventGetStatusOptions(inviteIndex)) do
+					submenu:CreateButton(_G[statusOption.statusString], function()
+						C_Calendar.EventSetInviteStatus(inviteIndex, statusOption.status);
+					end);
+				end
+
+				rootDescription:AddMenuAcquiredCallback(function(menuFrame)
+					self:LockHighlight();
+				end);
+
+				rootDescription:AddMenuReleasedCallback(function(menuFrame, closeReason)
+					if CalendarFrame.selectedEventButton ~= self then
+						self:UnlockHighlight();
+					end
+				end);
+			end);
+		end
+	end
+
+	PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+end
+=== CalendarViewEventInviteListScrollFrame_Update ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventInviteListScrollFrame_Update()
+	local namesReady = C_Calendar.AreNamesReady();
+	if namesReady then
+		local newDataProvider = CreateDataProvider();
+		for index = 1, C_Calendar.GetNumInvites() do
+			local inviteInfo = C_Calendar.EventGetInvite(index);
+			if inviteInfo and inviteInfo.name then
+				newDataProvider:Insert({index = index});
+			end
+		end
+
+		CalendarViewEventInviteList.ScrollBox:SetDataProvider(newDataProvider);
+
+		CalendarViewEventFrameRetrievingFrame:Hide();
+	else
+		CalendarViewEventFrameRetrievingFrame:Show();
+	end
+
+	CalendarViewEventFrame.myInviteIndex = nil;
+end
+=== CalendarViewEventRSVP_Update ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventRSVP_Update(month, day, year, pendingInvite, inviteStatus, inviteType, calendarType)
+	-- record the invite type
+	CalendarViewEventFrame.inviteType = inviteType;
+
+	local isTodayOrLater = _CalendarFrame_IsTodayOrLater(month, day, year);
+
+	CalendarViewEvent_SetEventButtons(inviteType, calendarType);
+
+	if ( _CalendarFrame_IsSignUpEvent(calendarType, inviteType) ) then
+		-- update shown buttons
+		if ( isTodayOrLater ) then
+			if ( inviteStatus == Enum.CalendarStatus.NotSignedup ) then
+				CalendarViewEventAcceptButton:Enable();
+				CalendarViewEventTentativeButton:Enable();
+				CalendarViewEventRemoveButton:Disable();
+			else
+				CalendarViewEventAcceptButton:Disable();
+				CalendarViewEventTentativeButton:Disable();
+				CalendarViewEventRemoveButton:Enable();
+			end
+		else
+			CalendarViewEventAcceptButton:Disable();
+			CalendarViewEventTentativeButton:Disable();
+			CalendarViewEventRemoveButton:Disable();
+		end
+		CalendarViewEventFrame:SetScript("OnUpdate", nil);
+	else
+		-- update shown buttons
+		local canRSVP = _CalendarFrame_CanInviteeRSVP(inviteStatus);
+		if ( isTodayOrLater and canRSVP ) then
+			if ( inviteStatus ~= Enum.CalendarStatus.Available ) then
+				CalendarViewEventAcceptButton:Enable();
+			else
+				CalendarViewEventAcceptButton:Disable();
+			end
+			if ( inviteStatus ~= Enum.CalendarStatus.Tentative ) then
+				CalendarViewEventTentativeButton:Enable();
+			else
+				CalendarViewEventTentativeButton:Disable();
+			end
+			if ( inviteStatus ~= Enum.CalendarStatus.Declined ) then
+				CalendarViewEventDeclineButton:Enable();
+			else
+				CalendarViewEventDeclineButton:Disable();
+			end
+			if ( pendingInvite ) then
+				CalendarViewEventAcceptButtonFlashTexture:Show();
+				CalendarViewEventTentativeButtonFlashTexture:Show();
+				CalendarViewEventDeclineButtonFlashTexture:Show()
+			else
+				CalendarViewEventAcceptButtonFlashTexture:Hide();
+				CalendarViewEventTentativeButtonFlashTexture:Hide();
+				CalendarViewEventDeclineButtonFlashTexture:Hide()
+			end
+			CalendarViewEventFlashTimer:Play();
+		else
+			CalendarViewEventAcceptButton:Disable();
+			CalendarViewEventTentativeButton:Disable();
+			CalendarViewEventDeclineButton:Disable();
+			CalendarViewEventAcceptButtonFlashTexture:Hide();
+			CalendarViewEventTentativeButtonFlashTexture:Hide();
+			CalendarViewEventDeclineButtonFlashTexture:Hide()
+			CalendarViewEventFlashTimer:Stop();
+		end
+	end
+end
+=== CalendarViewEventRemoveButton_OnClick ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventRemoveButton_OnClick(self)
+	C_Calendar.RemoveEvent();
+end
+=== CalendarViewEventRemoveButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventRemoveButton_OnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_LEFT");
+	if ( CalendarViewEventFrame.inviteType == Enum.CalendarInviteType.Signup ) then
+		GameTooltip:SetText(CALENDAR_TOOLTIP_REMOVESIGNUPBUTTON, nil, nil, nil, nil, true);
+	else
+		GameTooltip:SetText(CALENDAR_TOOLTIP_REMOVEBUTTON, nil, nil, nil, nil, true);
+	end
+	GameTooltip:Show();
+end
+=== CalendarViewEventTentativeButton_OnClick ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventTentativeButton_OnClick(self)
+	C_Calendar.EventTentative();
+end
+=== CalendarViewEventTentativeButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEventTentativeButton_OnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_LEFT");
+	GameTooltip:SetText(CALENDAR_TOOLTIP_TENTATIVEBUTTON, nil, nil, nil, nil, true);
+	GameTooltip:Show();
+end
+=== CalendarViewEvent_SetEventButtons ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function CalendarViewEvent_SetEventButtons(inviteType, calendarType)
+	if ( _CalendarFrame_IsSignUpEvent(calendarType, inviteType) ) then
+		-- signup mode
+		CalendarViewEventAcceptButton:SetText(CALENDAR_SIGNUP);
+		CalendarViewEventAcceptButton:ClearAllPoints();
+		CalendarViewEventAcceptButton:SetPoint("TOPLEFT", CalendarViewEventTentativeButton:GetParent(), "TOPLEFT", 14, 0);
+		CalendarViewEventAcceptButton:SetWidth(CALENDAR_VIEWEVENTFRAME_GUILDEVENT_RSVPBUTTON_WIDTH);
+		CalendarViewEventAcceptButtonFlashTexture:Hide();
+		CalendarViewEventTentativeButton:ClearAllPoints();
+		CalendarViewEventTentativeButton:SetPoint("TOP", CalendarViewEventTentativeButton:GetParent(), "TOP", 0, 0);
+		CalendarViewEventTentativeButton:SetWidth(CALENDAR_VIEWEVENTFRAME_GUILDEVENT_RSVPBUTTON_WIDTH);
+		CalendarViewEventTentativeButtonFlashTexture:Hide();
+		CalendarViewEventRemoveButton:ClearAllPoints();
+		CalendarViewEventRemoveButton:SetWidth(CALENDAR_VIEWEVENTFRAME_GUILDEVENT_RSVPBUTTON_WIDTH);
+		CalendarViewEventRemoveButton:SetPoint("TOPRIGHT", CalendarViewEventRemoveButton:GetParent(), "TOPRIGHT", -14, 0);
+		CalendarViewEventDeclineButton:Hide();
+	else
+		-- normal mode
+		CalendarViewEventAcceptButton:ClearAllPoints();
+		CalendarViewEventAcceptButton:SetPoint("TOPRIGHT", CalendarViewEventTentativeButton:GetParent(), "TOP", -10, 4);
+		CalendarViewEventAcceptButton:SetWidth(CALENDAR_VIEWEVENTFRAME_EVENT_RSVPBUTTON_WIDTH);
+		CalendarViewEventAcceptButton:SetText(ACCEPT);
+		CalendarViewEventTentativeButton:ClearAllPoints();
+		CalendarViewEventTentativeButton:SetPoint("TOPLEFT", CalendarViewEventTentativeButton:GetParent(), "TOP", 10, 4);
+		CalendarViewEventTentativeButton:SetWidth(CALENDAR_VIEWEVENTFRAME_EVENT_RSVPBUTTON_WIDTH);
+		CalendarViewEventDeclineButton:Show();
+		CalendarViewEventRemoveButton:ClearAllPoints();
+		CalendarViewEventRemoveButton:SetPoint("TOPLEFT", CalendarViewEventRemoveButton:GetParent(), "TOP", 10, -26);
+		CalendarViewEventRemoveButton:SetWidth(CALENDAR_VIEWEVENTFRAME_EVENT_RSVPBUTTON_WIDTH);
+	end
 end
 === CalendarViewHolidayFrame_Update ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
@@ -10122,6 +10646,8 @@ end
 {Fields={1={EnumValue=0,Name="Character",Type="BankType"},2={EnumValue=1,Name="Guild",Type="BankType"},3={EnumValue=2,Name="Account",Type="BankType"}},MaxValue=2,MinValue=0,Name="BankType",NumValues=3,Type="Enumeration"}
 === Enum.BattleNetFriendLevel ===
 {Fields={1={EnumValue=1,Name="BattleTag",Type="BattleNetFriendLevel"},2={EnumValue=2,Name="RealID",Type="BattleNetFriendLevel"},3={EnumValue=3,Name="Title",Type="BattleNetFriendLevel"}},MaxValue=3,MinValue=1,Name="BattleNetFriendLevel",NumValues=3,Type="Enumeration"}
+=== Enum.CalendarEventType ===
+{Fields={1={EnumValue=0,Name="Raid",Type="CalendarEventType"},2={EnumValue=1,Name="Dungeon",Type="CalendarEventType"},3={EnumValue=2,Name="PvP",Type="CalendarEventType"},4={EnumValue=3,Name="Meeting",Type="CalendarEventType"},5={EnumValue=4,Name="Other",Type="CalendarEventType"},6={EnumValue=5,Name="HeroicDeprecated",Type="CalendarEventType"}},MaxValue=5,MinValue=0,Name="CalendarEventType",NumValues=6,Type="Enumeration"}
 === Enum.CalendarInviteType ===
 {Fields={1={EnumValue=0,Name="Normal",Type="CalendarInviteType"},2={EnumValue=1,Name="Signup",Type="CalendarInviteType"}},MaxValue=1,MinValue=0,Name="CalendarInviteType",NumValues=2,Type="Enumeration"}
 === Enum.CalendarStatus ===
@@ -12328,6 +12854,127 @@ function GameTooltip_ShowCompareItem(self, anchorFrame)
 
 	if comparisonItem then
 		C_TooltipComparison.CompareItem(comparisonItem, tooltip, anchorFrame);
+	end
+end
+=== GenerateDayContextMenu ===
+-- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
+function GenerateDayContextMenu(owner, rootDescription, flags, dayButton, eventButton)
+	rootDescription:SetTag("MENU_CALENDAR_DAY");
+
+	local day = dayButton.day;
+	local monthOffset = dayButton.monthOffset;
+	local monthInfo = C_Calendar.GetMonthInfo(monthOffset);
+	local month = monthInfo.month;
+	local year = monthInfo.year;
+
+	local isTodayOrLater = _CalendarFrame_IsTodayOrLater(month, day, year);
+	local isAfterMaxDate = _CalendarFrame_IsAfterMaxCreateDate(month, day, year);
+	local validCreationDate = isTodayOrLater and not isAfterMaxDate;
+	local canPaste = validCreationDate and C_Calendar.ContextMenuEventClipboard();
+	local showDay = validCreationDate and band(flags, CALENDAR_CONTEXTMENU_FLAG_SHOWDAY) ~= 0;
+	local showEvent = eventButton and band(flags, CALENDAR_CONTEXTMENU_FLAG_SHOWEVENT) ~= 0;
+
+	if showDay then
+		rootDescription:CreateButton(CALENDAR_CREATE_EVENT, CalendarDayContextMenu_CreateEvent, dayButton);
+
+		if IsInGuild() then
+			rootDescription:CreateButton(CALENDAR_CREATE_GUILD_EVENT, CalendarDayContextMenu_CreateGuildEvent, dayButton);
+
+			if CanEditGuildEvent() then
+				rootDescription:CreateButton(CALENDAR_CREATE_GUILD_ANNOUNCEMENT, CalendarDayContextMenu_CreateGuildAnnouncement, dayButton);
+			end
+		end
+
+		for i, clubInfo in ipairs(C_Club.GetSubscribedClubs()) do
+			if clubInfo.clubType == Enum.ClubType.Character then
+				rootDescription:CreateButton(CALENDAR_CREATE_COMMUNITY_EVENT, CalendarDayContextMenu_CreateCommunityEvent, dayButton);
+				break;
+			end
+		end
+
+		rootDescription:QueueDivider();
+	end
+
+	if showEvent then
+		local eventIndex = eventButton.eventIndex;
+		local event = C_Calendar.GetDayEvent(monthOffset, day, eventIndex);
+		if _CalendarFrame_IsPlayerCreatedEvent(event.calendarType) then
+			local canEdit = C_Calendar.ContextMenuEventCanEdit(monthOffset, day, eventIndex);
+			local canRemove = C_Calendar.ContextMenuEventCanRemove(monthOffset, day, eventIndex);
+			if canEdit then
+				rootDescription:CreateButton(CALENDAR_COPY_EVENT, C_Calendar.ContextMenuEventCopy);
+				if canPaste then
+					rootDescription:CreateButton(CALENDAR_PASTE_EVENT, CalendarDayContextMenu_PasteEvent, dayButton);
+				end
+			elseif canPaste then
+				rootDescription:CreateButton(CALENDAR_PASTE_EVENT, CalendarDayContextMenu_PasteEvent, dayButton);
+				rootDescription:QueueDivider();
+			end
+			if canRemove then
+				rootDescription:CreateButton(CALENDAR_DELETE_EVENT, CalendarDayContextMenu_DeleteEvent);
+				rootDescription:QueueDivider();
+			end
+
+			if event.calendarType ~= "GUILD_ANNOUNCEMENT" then
+				if validCreationDate and _CalendarFrame_CanInviteeRSVP(event.inviteStatus) then
+					if _CalendarFrame_IsSignUpEvent(event.calendarType, event.inviteType) then
+						-- We no longer show remove event in the dropdown, only Sign Up.
+						if event.inviteStatus == Enum.CalendarStatus.NotSignedup then
+							rootDescription:CreateButton(CALENDAR_SIGNUP, CalendarDayContextMenu_SignUp);
+						end
+					elseif event.modStatus ~= "CREATOR" then
+						if event.inviteStatus ~= Enum.CalendarStatus.Available then
+							rootDescription:CreateButton(CALENDAR_ACCEPT_INVITATION, CalendarDayContextMenu_AcceptInvite);
+						end
+						if event.inviteStatus ~= Enum.CalendarStatus.Tentative then
+							rootDescription:CreateButton(CALENDAR_TENTATIVE_INVITATION, CalendarDayContextMenu_TentativeInvite);
+						end
+						if event.inviteStatus ~= Enum.CalendarStatus.Declined then
+							rootDescription:CreateButton(CALENDAR_DECLINE_INVITATION, CalendarDayContextMenu_DeclineInvite);
+						end
+					end
+					rootDescription:ClearQueuedDescriptions();
+				end
+				if _CalendarFrame_CanRemoveEvent(event.modStatus, event.calendarType, event.inviteType, event.inviteStatus) then
+					rootDescription:CreateButton(CALENDAR_REMOVE_INVITATION, CalendarDayContextMenu_RemoveInvite);
+					rootDescription:QueueDivider();
+				end
+			end
+			if C_Calendar.ContextMenuEventCanComplain(monthOffset, day, eventIndex) then
+				rootDescription:CreateButton(REPORT_CALENDAR, CalendarDayContextMenu_ReportSpam);
+				rootDescription:QueueDivider();
+			end
+		elseif canPaste then
+			rootDescription:CreateButton(CALENDAR_PASTE_EVENT, CalendarDayContextMenu_PasteEvent, dayButton);
+		end
+	elseif canPaste then
+		rootDescription:CreateButton(CALENDAR_PASTE_EVENT, CalendarDayContextMenu_PasteEvent, dayButton);
+	end
+
+	if rootDescription:HasElements() then
+		if eventButton then
+			-- if we're highlighting an event, then register it with the context selection system
+			C_Calendar.ContextMenuSelectEvent(monthOffset, day, eventButton.eventIndex);
+		end
+
+		rootDescription:AddMenuAcquiredCallback(function(menuFrame)
+			dayButton:LockHighlight();
+		end);
+
+		rootDescription:AddMenuReleasedCallback(function(menuFrame, closeReason)
+			if CalendarFrame.selectedDayButton ~= dayButton then
+				dayButton:UnlockHighlight();
+			end
+		end);
+		return;
+	end
+
+	-- show an error if they tried to open a context menu on a day they could not create an event for, and
+	-- there are no buttons on the context menu
+	if not isTodayOrLater then
+		StaticPopup_Show("CALENDAR_ERROR", CALENDAR_ERROR_CREATEDATE_BEFORE_TODAY);
+	elseif isAfterMaxDate then
+		StaticPopup_Show("CALENDAR_ERROR", format(CALENDAR_ERROR_CREATEDATE_AFTER_MAX, _CalendarFrame_GetFullDateFromDateInfo(C_Calendar.GetMaxCreateDate())));
 	end
 end
 === GenericItemSocketingFrameTemplate ===
@@ -38522,10 +39169,14 @@ end
 {LiteralName="CALENDAR_CLOSE_EVENT",Name="CalendarCloseEvent",SynchronousEvent=true,Type="Event"}
 === event CALENDAR_OPEN_EVENT ===
 {LiteralName="CALENDAR_OPEN_EVENT",Name="CalendarOpenEvent",Payload={1={Name="calendarType",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
+=== event CALENDAR_UPDATE_EVENT ===
+{LiteralName="CALENDAR_UPDATE_EVENT",Name="CalendarUpdateEvent",SynchronousEvent=true,Type="Event"}
 === event CALENDAR_UPDATE_EVENT_LIST ===
 {LiteralName="CALENDAR_UPDATE_EVENT_LIST",Name="CalendarUpdateEventList",SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event CALENDAR_UPDATE_GUILD_EVENTS ===
 {LiteralName="CALENDAR_UPDATE_GUILD_EVENTS",Name="CalendarUpdateGuildEvents",SynchronousEvent=true,Type="Event"}
+=== event CALENDAR_UPDATE_INVITE_LIST ===
+{LiteralName="CALENDAR_UPDATE_INVITE_LIST",Name="CalendarUpdateInviteList",Payload={1={Name="hasCompleteList",Nilable=true,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event CALENDAR_UPDATE_PENDING_INVITES ===
 {LiteralName="CALENDAR_UPDATE_PENDING_INVITES",Name="CalendarUpdatePendingInvites",SynchronousEvent=true,Type="Event"}
 === event CHAT_MSG_SYSTEM ===
