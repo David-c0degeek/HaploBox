@@ -3515,6 +3515,9 @@ CLASS_ICON_TCOORDS = {
 === COLLECTIONS_FANFARE_ICON ===
 -- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.lua
 COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
+=== COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI-Achievement-Guild:18:16:0:1:512:512:324:344:67:85|t ";
 === C_AchievementInfo.AreGuildAchievementsEnabled ===
 {Name="AreGuildAchievementsEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_ActionBar.EnableActionRangeCheck ===
@@ -3773,6 +3776,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Name="GuildRoster",Type="Function"}
 === C_GuildInfo.IsEncounterGuildNewsEnabled ===
 {Name="IsEncounterGuildNewsEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
+=== C_GuildInfo.IsGuildReputationEnabled ===
+{Name="IsGuildReputationEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_Item.DoesItemExistByID ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="DoesItemExistByID",Returns={1={Name="itemExists",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.GetDetailedItemLevelInfo ===
@@ -4035,6 +4040,8 @@ COLLECTIONS_FANFARE_ICON = "Interface/Icons/Item_Shop_GiftBox01";
 {Arguments={1={Name="factionSortIndex",Nilable=false,Type="luaIndex"}},Name="GetFactionDataByIndex",Returns={1={Name="factionData",Nilable=true,Type="FactionData"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Reputation.GetFactionParagonInfo ===
 {Arguments={1={Name="factionID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetFactionParagonInfo",Returns={1={Name="currentValue",Nilable=false,Type="number"},2={Name="threshold",Nilable=false,Type="number"},3={Name="rewardQuestID",Nilable=false,Type="number"},4={Name="hasRewardPending",Nilable=false,Type="bool"},5={Name="tooLowLevelForParagon",Nilable=false,Type="bool"},6={Name="paragonStorageLevel",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Reputation.GetGuildFactionData ===
+{Name="GetGuildFactionData",Returns={1={Name="guildFactionData",Nilable=true,Type="FactionData"}},Type="Function"}
 === C_Reputation.GetNumFactions ===
 {Name="GetNumFactions",Returns={1={Name="numFactions",Nilable=false,Type="number"}},Type="Function"}
 === C_Reputation.GetSelectedFaction ===
@@ -6349,6 +6356,9 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:DropdownButton>
 
+=== ChatFrameUtil ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
+ChatFrameUtil = {}
 === ChatFrameUtil.InsertLink ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua
 function ChatFrameUtil.InsertLink(text)
@@ -6415,6 +6425,20 @@ function ChatFrameUtil.InsertLink(text)
 	end
 
 	return false;
+end
+=== ChatFrameUtil.LinkItem ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
+function ChatFrameUtil.LinkItem(itemID, itemLink)
+	if ( not itemLink ) then
+		itemLink = select(2, C_Item.GetItemInfo(itemID));
+	end
+	if ( itemLink ) then
+		if ( ChatFrameUtil.GetActiveWindow() ) then
+			ChatFrameUtil.InsertLink(itemLink);
+		else
+			ChatFrameUtil.OpenChat(itemLink);
+		end
+	end
 end
 === ChatFrameUtil.OpenChat ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
@@ -7936,6 +7960,69 @@ end
 === CommunitiesFrameTabTemplate ===
 -- Interface/AddOns/Blizzard_Communities/CommunitiesTabs.xml
 <ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesFrameTabTemplate" inherits="RightSideTabTemplate" mixin="CommunitiesFrameTabMixin" frameLevel="510" virtual="true" />
+=== CommunitiesGuildFactionBarMixin:OnEnter ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function CommunitiesGuildFactionBarMixin:OnEnter()
+	local guildFactionData = C_Reputation.GetGuildFactionData();
+	local barMin, barMax, barValue = guildFactionData.currentReactionThreshold, guildFactionData.nextReactionThreshold, guildFactionData.currentStanding;
+
+	--Normalize Values
+	barMax = barMax - barMin;
+	barValue = barValue - barMin;
+
+	if barMax == 0 then
+		barValue = 1;
+		barMax = 1;
+	end
+
+	self.Label:SetText(GUILD_EXPERIENCE_LABEL:format(BreakUpLargeNumbers(barValue), BreakUpLargeNumbers(barMax)));
+
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+	GameTooltip:SetText(GUILD_REPUTATION);
+	GameTooltip:AddLine(guildFactionData.description, 1, 1, 1, true);
+	local percentTotal = math.ceil((barValue / barMax) * 100);
+	GameTooltip:AddLine(GUILD_EXPERIENCE_CURRENT:format(BreakUpLargeNumbers(barValue), BreakUpLargeNumbers(barMax), percentTotal));
+	GameTooltip:Show();
+end
+=== CommunitiesGuildFactionBarMixin:SetProgress ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function CommunitiesGuildFactionBarMixin:SetProgress(currentValue, maxValue)
+	if maxValue == 0 then
+		currentValue = 1;
+		maxValue = 1;
+	end
+
+	local maxBarWidth = self:GetWidth() - 4;
+	local progress = min(maxBarWidth * currentValue / maxValue, maxBarWidth);
+	self.Progress:SetWidth(progress + 1);
+
+	-- hide shadow on progress self near the right edge
+	if progress > maxBarWidth - 4 then
+		self.Shadow:Hide();
+	else
+		self.Shadow:Show();
+	end
+end
+=== CommunitiesGuildFactionBarMixin:UpdateFaction ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function CommunitiesGuildFactionBarMixin:UpdateFaction()
+	local guildFactionData = C_Reputation.GetGuildFactionData();
+	if not guildFactionData then
+		return;
+	end
+
+	if not self:IsMouseOver() then
+		local gender = UnitSex("player");
+		local factionStandingtext = GetText("FACTION_STANDING_LABEL"..guildFactionData.reaction, gender);
+		self.Label:SetText(factionStandingtext);
+	end
+
+	--Normalize Values
+	local barMin, barMax, barValue = guildFactionData.currentReactionThreshold, guildFactionData.nextReactionThreshold, guildFactionData.currentStanding;
+	barMax = barMax - barMin;
+	barValue = barValue - barMin;
+	self:SetProgress(barValue, barMax);
+end
 === CommunitiesGuildInfoFrame_OnShow ===
 -- Interface/AddOns/Blizzard_Communities/GuildInfo.lua
 function CommunitiesGuildInfoFrame_OnShow(self)
@@ -8067,6 +8154,40 @@ end
 === CommunitiesGuildLogFrameTitle ===
 -- Interface/AddOns/Blizzard_Communities/GuildInfo.xml
 <FontString inherits="GameFontNormal" name="$parentTitle" text="GUILD_EVENT_LOG">
+=== CommunitiesGuildLogFrame_Update ===
+-- Interface/AddOns/Blizzard_Communities/GuildInfo.lua
+function CommunitiesGuildLogFrame_Update(self)
+	local numEvents = GetNumGuildEvents();
+	local type, player1, player2, rank, year, month, day, hour;
+	local msg;
+	local buffer = "";
+	for i = numEvents, 1, -1 do
+		type, player1, player2, rank, year, month, day, hour = GetGuildEventInfo(i);
+		if ( not player1 ) then
+			player1 = UNKNOWN;
+		end
+		if ( not player2 ) then
+			player2 = UNKNOWN;
+		end
+		if ( type == "invite" ) then
+			msg = format(GUILDEVENT_TYPE_INVITE, player1, player2);
+		elseif ( type == "join" ) then
+			msg = format(GUILDEVENT_TYPE_JOIN, player1);
+		elseif ( type == "promote" ) then
+			msg = format(GUILDEVENT_TYPE_PROMOTE, player1, player2, rank);
+		elseif ( type == "demote" ) then
+			msg = format(GUILDEVENT_TYPE_DEMOTE, player1, player2, rank);
+		elseif ( type == "remove" ) then
+			msg = format(GUILDEVENT_TYPE_REMOVE, player1, player2);
+		elseif ( type == "quit" ) then
+			msg = format(GUILDEVENT_TYPE_QUIT, player1);
+		end
+		if ( msg ) then
+			buffer = buffer..msg..GUILD_BANK_LOG_TIME:format(TimeUtil.GetRecentTimeDate(year, month, day, hour)).."|n";
+		end
+	end
+	self.Container.ScrollFrame.Child.HTMLFrame:SetText(buffer);
+end
 === CommunitiesGuildNewsButton_OnEnter ===
 -- Interface/AddOns/Blizzard_Communities/GuildNews.lua
 function CommunitiesGuildNewsButton_OnEnter(self)
@@ -8268,6 +8389,173 @@ function CommunitiesGuildNews_Update(self)
 		self.NoNews:Show();
 	else
 		self.NoNews:Hide();
+	end
+end
+=== CommunitiesGuildPerksButton_OnClick ===
+-- Interface/AddOns/Blizzard_Communities/GuildPerks.lua
+function CommunitiesGuildPerksButton_OnClick(self)
+	if ( IsModifiedClick("CHATLINK") ) then
+		local spellLink = C_Spell.GetSpellLink(self.spellID);
+		ChatFrameUtil.LinkItem(nil, spellLink);
+	end
+end
+=== CommunitiesGuildPerksButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Communities/GuildPerks.lua
+function CommunitiesGuildPerksButton_OnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 36, 0);
+
+	local spellLink = C_Spell.GetSpellLink(self.spellID);
+	GameTooltip:SetHyperlink(spellLink);
+end
+=== CommunitiesGuildPerks_Update ===
+-- Interface/AddOns/Blizzard_Communities/GuildPerks.lua
+function CommunitiesGuildPerks_Update(self)
+	if (GetNumGuildPerks() > 0) then
+		local dataProvider = CreateDataProviderByIndexCount(GetNumGuildPerks());
+		self.ScrollBox:SetDataProvider(dataProvider);
+	else
+		self:Hide();
+	end
+end
+=== CommunitiesGuildRewardsButtonMixin:Init ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function CommunitiesGuildRewardsButtonMixin:Init(elementData)
+	local index = elementData.index;
+	local playerMoney = GetMoney();
+	local gender = UnitSex("player");
+	local guildFactionData = C_Reputation.GetGuildFactionData();
+	local achievementID, itemID, itemName, iconTexture, repLevel, moneyCost = GetGuildRewardInfo(index);
+
+	self.itemID = itemID;
+
+	self.Name:SetText(itemName);
+	self.Icon:SetTexture(iconTexture);
+
+	if ( moneyCost and moneyCost > 0 ) then
+		MoneyFrame_Update(self.Money, moneyCost);
+		if ( playerMoney >= moneyCost ) then
+			SetMoneyFrameColorByFrame(self.Money, "white");
+		else
+			SetMoneyFrameColorByFrame(self.Money, "red");
+		end
+		self.Money:Show();
+	else
+		self.Money:Hide();
+	end
+	if ( achievementID and achievementID > 0 ) then
+		local id, name = GetAchievementInfo(achievementID)
+		self.achievementID = achievementID;
+		self.SubText:SetText(REQUIRES_LABEL..COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON..YELLOW_FONT_COLOR_CODE..name..FONT_COLOR_CODE_CLOSE);
+		self.SubText:Show();
+		self.DisabledBG:Show();
+		self.Icon:SetVertexColor(1, 1, 1);
+		self.Icon:SetDesaturated(true);
+		self.Name:SetFontObject(GameFontNormalLeftGrey);
+		self.Lock:Show();
+	else
+		self.achievementID = nil;
+		self.DisabledBG:Hide();
+		self.Icon:SetDesaturated(false);
+		self.Name:SetFontObject(GameFontNormal);
+		self.Lock:Hide();
+		if ( guildFactionData and repLevel > guildFactionData.reaction ) then
+			local factionStandingtext = GetText("FACTION_STANDING_LABEL"..repLevel, gender);
+			self.SubText:SetFormattedText(REQUIRES_GUILD_FACTION, factionStandingtext);
+			self.SubText:Show();
+			self.Icon:SetVertexColor(1, 0, 0);
+		else
+			self.SubText:Hide();
+			self.Icon:SetVertexColor(1, 1, 1);
+		end
+	end
+	self.index = index;
+end
+=== CommunitiesGuildRewardsButton_OnClick ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function CommunitiesGuildRewardsButton_OnClick(self, button)
+	if ( IsModifiedClick("CHATLINK") ) then
+		local achievementID, itemID = GetGuildRewardInfo(self.index);
+		ChatFrameUtil.LinkItem(itemID);
+	elseif (button == "LeftButton" and IsControlKeyDown()) then
+		local achievementID = GetGuildRewardInfo(self.index);
+		if(achievementID and achievementID > 0) then
+			ShowAchievementFrameForAchievement(achievementID);
+		end
+	elseif ( button == "RightButton" ) then
+		MenuUtil.CreateContextMenu(self, function(owner, rootDescription)
+			rootDescription:SetTag("MENU_GUILD_REWARDS");
+
+			local achievementID, itemID, itemName = GetGuildRewardInfo(self.index);
+			rootDescription:CreateTitle(itemName);
+
+			rootDescription:CreateButton(GUILD_NEWS_LINK_ITEM, function()
+				ChatFrameUtil.LinkItem(itemID);
+			end);
+
+			if achievementID and achievementID > 0 then
+				rootDescription:CreateButton(GUILD_NEWS_VIEW_ACHIEVEMENT, function()
+					ShowAchievementFrameForAchievement(achievementID);
+				end);
+			end
+		end);
+	end
+end
+=== CommunitiesGuildRewardsButton_OnEnter ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function CommunitiesGuildRewardsButton_OnEnter(self)
+	self:GetParent():GetParent():GetParent().activeButton = self;
+	local achievementID, itemID, itemName, iconTexture, repLevel, moneyCost = GetGuildRewardInfo(self.index);
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 28, 0);
+	GameTooltip:SetHyperlink("item:"..itemID);
+
+	local hasAchievementRequirements = false;
+	if ( achievementID and achievementID > 0 ) then
+		local id, name, _, _, _, _, _, description = GetAchievementInfo(achievementID)
+		GameTooltip:AddLine(" ", 1, 0, 0, true);
+		GameTooltip:AddLine(REQUIRES_GUILD_ACHIEVEMENT, 1, 0, 0, true);
+		GameTooltip:AddLine(ACHIEVEMENT_COLOR_CODE..name..FONT_COLOR_CODE_CLOSE);
+
+		hasAchievementRequirements = true;
+	end
+	local guildFactionData = C_Reputation.GetGuildFactionData();
+	if ( repLevel > guildFactionData.reaction ) then
+		local gender = UnitSex("player");
+		local factionStandingtext = GetText("FACTION_STANDING_LABEL"..repLevel, gender);
+
+		GameTooltip:AddLine(" ", 1, 0, 0, true);
+		GameTooltip:AddLine(string.format(REQUIRES_GUILD_FACTION_TOOLTIP, factionStandingtext), 1, 0, 0, true);
+	end
+
+	if(hasAchievementRequirements) then
+		GameTooltip:AddLine(" ", 1, 0, 0, true);
+		GameTooltip:AddLine(INSPECT_REQUIREMENTS, 0, 1, 0);
+	end
+
+	self.UpdateTooltip = CommunitiesGuildRewardsButton_OnEnter;
+	GameTooltip:Show();
+end
+=== CommunitiesGuildRewardsFrameMixin:OnShow ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function CommunitiesGuildRewardsFrameMixin:OnShow()
+	self:RegisterEvent("GUILD_REWARDS_LIST");
+	self:RegisterEvent("GUILD_REWARDS_LIST_UPDATE");
+
+	RequestGuildRewards();
+end
+=== CommunitiesGuildRewardsFrameMixin:Update ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function CommunitiesGuildRewardsFrameMixin:Update()
+	local dataProvider = CreateDataProvider();
+	for index = 1, GetNumGuildRewards() do
+		if GetGuildRewardInfo(index) ~= nil then
+			dataProvider:Insert({index=index});
+		end
+	end
+	self.ScrollBox:SetDataProvider(dataProvider);
+
+	-- update tooltip
+	if ( self.activeButton ) then
+		CommunitiesGuildRewardsButton_OnEnter(self.activeButton);
 	end
 end
 === CommunitiesMemberListEntryMixin:OnEnter ===
@@ -12630,6 +12918,25 @@ end
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GroupLootFrame1" inherits="MKBGroupLootFrameTemplate" id="1" />
 
+=== GuildAchievementPointDisplayMixin:OnEnter ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function GuildAchievementPointDisplayMixin:OnEnter()
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+	GameTooltip_SetTitle(GameTooltip, GUILD_POINTS_TT);
+	GameTooltip:Show();
+end
+=== GuildAchievementPointDisplayMixin:OnShow ===
+-- Interface/AddOns/Blizzard_Communities/GuildRewards.lua
+function GuildAchievementPointDisplayMixin:OnShow()
+	local ap = GetTotalAchievementPoints(true);
+	if ap then
+		self.SumText:SetText(BreakUpLargeNumbers(ap));
+		self:SetWidth(self.SumText:GetWidth() + self.Icon:GetWidth() + 20);
+	else
+		self.SumText:Hide();
+		self.Icon:Hide();
+	end
+end
 === GuildBankFrameMixin:SelectAvailableTab ===
 -- Interface/AddOns/Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua
 function GuildBankFrameMixin:SelectAvailableTab()
@@ -37838,10 +38145,16 @@ end
 {LiteralName="GUILDTABARD_UPDATE",Name="GuildtabardUpdate",SynchronousEvent=true,Type="Event"}
 === event GUILD_CHALLENGE_UPDATED ===
 {LiteralName="GUILD_CHALLENGE_UPDATED",Name="GuildChallengeUpdated",SynchronousEvent=true,Type="Event"}
+=== event GUILD_EVENT_LOG_UPDATE ===
+{LiteralName="GUILD_EVENT_LOG_UPDATE",Name="GuildEventLogUpdate",SynchronousEvent=true,Type="Event"}
 === event GUILD_MOTD ===
 {LiteralName="GUILD_MOTD",Name="GuildMotd",Payload={1={Name="motdText",Nilable=false,Type="cstring"}},SecretInChatMessagingLockdown=true,SynchronousEvent=true,Type="Event"}
 === event GUILD_NEWS_UPDATE ===
 {LiteralName="GUILD_NEWS_UPDATE",Name="GuildNewsUpdate",Type="Event",UniqueEvent=true}
+=== event GUILD_REWARDS_LIST ===
+{LiteralName="GUILD_REWARDS_LIST",Name="GuildRewardsList",SynchronousEvent=true,Type="Event"}
+=== event GUILD_REWARDS_LIST_UPDATE ===
+{LiteralName="GUILD_REWARDS_LIST_UPDATE",Name="GuildRewardsListUpdate",Type="Event",UniqueEvent=true}
 === event GUILD_ROSTER_UPDATE ===
 {LiteralName="GUILD_ROSTER_UPDATE",Name="GuildRosterUpdate",Payload={1={Name="canRequestRosterUpdate",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event HEIRLOOMS_UPDATED ===

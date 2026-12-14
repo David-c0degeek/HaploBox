@@ -128,7 +128,7 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 			{ "owGuildBank", "toggle", "Own window: guild bank",
 				help = "The guild bank opens HaploBox's window: the bank's tabs (a grey one you may not view), its items (click to pick up or drop, right-click to take one into your bags, Shift-click to split a stack, modified clicks to link), the game's item search, the tab's access and the withdrawals you have left, the guild's money with Deposit and Withdraw, the guild's emblem, the item and money logs, each tab's info text (edited by those the guild lets), and buying a tab for the guild master. Right-click a bag item to deposit it. A change of this switch applies after a /reload." },
 			{ "owGuild", "toggle", "Own window: guild view",
-				help = "A read-only guild view beside the game's guild and communities window (which stays the game's): the roster as the game shows it, sorted by a column's title (a second click reverses), with Show offline. Opens with its key (Esc > Options > Keybindings > AddOns > HaploBox), /hb guild or the minimap's Guild view button; the game's key still opens the game's window." },
+				help = "A read-only guild view beside the game's guild and communities window (which stays the game's): the roster as the game shows it, sorted by a column's title (a second click reverses), with Show offline; the guild's message, challenges, information and news with the game's news filters; the guild's event log; its perks, rewards and reputation. Opens with its key (Esc > Options > Keybindings > AddOns > HaploBox), /hb guild or the minimap's Guild view button; the game's key still opens the game's window." },
 		},
 	},
 })

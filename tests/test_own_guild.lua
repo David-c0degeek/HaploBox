@@ -74,7 +74,7 @@ local function guildGame(o)
 	C_GuildInfo.IsEncounterGuildNewsEnabled = function() return W.guild.encounters == true end
 	function GetNumGuildChallenges() return #W.guild.challenges end
 	function GetGuildChallengeInfo(i) local c = W.guild.challenges[i] if c then return c[1], c[2], c[3], "" end end
-	GUILD_CHALLENGE_ORDER = { 1, 4, 2, 3 }
+	GUILD_CHALLENGE_ORDER = nil   -- Blizzard_Communities loads on demand
 	function RequestGuildChallengeInfo() call("challenges") end
 	C_Calendar = { OpenCalendar = function() call("calendar") end, GetNumGuildEvents = function() return #W.guild.events end,
 		GetGuildEventInfo = function(i) return W.guild.events[i] end }
@@ -116,6 +116,40 @@ local function guildGame(o)
 	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF = SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF or 857
 	PlaySound = function(s) W.sound = s end
 	date, time = os.date, os.time
+	-- the log and benefits: W.guild.events log entries { type, p1, p2, rank, y, m, d, h }, perks
+	-- { name, spellID, icon }, rewards { achievementID, itemID, name, icon, repLevel, cost }, faction
+	W.guild.log, W.guild.perks, W.guild.rewards = o.log or {}, o.perks or {}, o.rewards or {}
+	W.guild.rep, W.guild.faction = o.rep or false, o.faction
+	function QueryGuildEventLog() call("eventlog") end
+	function GetNumGuildEvents() return #W.guild.log end
+	function GetGuildEventInfo(i) local e = W.guild.log[i] return e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8] end
+	function GetNumGuildPerks() return #W.guild.perks end
+	function GetGuildPerkInfo(i) local p = W.guild.perks[i] return p[1], p[2], p[3] end
+	function GetNumGuildRewards() return #W.guild.rewards end
+	function GetGuildRewardInfo(i) local r = W.guild.rewards[i] return r[1], r[2], r[3], r[4], r[5], r[6] end
+	function RequestGuildRewards() call("rewards") end
+	C_GuildInfo.IsGuildReputationEnabled = function() return W.guild.rep end
+	C_Reputation = { GetGuildFactionData = function() return W.guild.faction end }
+	C_Spell = C_Spell or {}
+	C_Spell.GetSpellLink = function(id) return "spell:" .. id end
+	ChatFrameUtil = { LinkItem = function(id, link) call("link " .. tostring(id) .. " " .. tostring(link)) end }
+	IsModifiedClick = function() return W.modified == true end
+	function GetText(name) return name end
+	function UnitSex() return 2 end
+	function GetMoney() return W.money or 0 end
+	function GetTotalAchievementPoints() return 1234 end
+	function BreakUpLargeNumbers(n) return tostring(n) end
+	function GameTooltip_SetTitle(tip, text) tip:SetText(text) end
+	for _, k in ipairs({ "INVITE", "JOIN", "PROMOTE", "DEMOTE", "REMOVE", "QUIT" }) do
+		_G["GUILDEVENT_TYPE_" .. k] = k .. " %s %s %s"
+	end
+	GUILDEVENT_TYPE_JOIN = "JOIN %s"
+	GUILD_BANK_LOG_TIME, GUILD_EVENT_LOG = " (%s)", "Guild log"
+	GUILD_PERKS_TITLE, GUILD_REWARDS_TITLE, GUILD_POINTS_TT = "Perks", "Rewards", "Points"
+	REQUIRES_LABEL, YELLOW_FONT_COLOR_CODE = "Requires:", "{y}"
+	REQUIRES_GUILD_FACTION, REQUIRES_GUILD_FACTION_TOOLTIP = "Needs %s", "Requires %s"
+	REQUIRES_GUILD_ACHIEVEMENT, INSPECT_REQUIREMENTS = "Requires achievement", "Requirements"
+	GUILD_REPUTATION, GUILD_EXPERIENCE_LABEL, GUILD_EXPERIENCE_CURRENT = "Guild Reputation", "%s / %s", "%s / %s (%d%%)"
 end
 
 local function start(o, db)
@@ -490,4 +524,192 @@ test("guild view: a tooltip goes with its row when the list shrinks or the page 
 	W.guild.members = {}
 	fire("CLUB_MEMBERS_UPDATED")
 	eq(GameTooltip:IsShown(), false, "the roster shrank: gone")
+end)
+
+local function page(key) ui().pages[key].scripts.OnClick(ui().pages[key]) end
+
+test("guild view: the log and benefits pages, offered as the game's", function()
+	start()
+	open()
+	eq(ui().pages.log:IsEnabled(), true, "the log in a guild")
+	eq(ui().pages.benefits:IsEnabled(), false, "no perks, no reputation: no benefits, as the game hides its tab")
+	page("benefits")
+	eq(ui().rosterPage:IsShown(), true, "not offered: the roster")
+	W.guild.perks = { { "Fast Track", 78631, 100 } }
+	fire("PLAYER_GUILD_UPDATE")
+	eq(ui().pages.benefits:IsEnabled(), true, "perks: offered")
+	W.calls = {}
+	page("benefits")
+	eq(ui().benefitsPage:IsShown(), true, "the benefits page")
+	eq(calls(), "", "no reputation: no rewards asked for")
+	W.guild.perks, W.guild.rep = {}, true
+	W.calls = {}
+	page("log")
+	eq(calls(), "eventlog", "the log asked for, as its OnShow")
+	page("benefits")
+	eq(calls(), "eventlog|rewards", "reputation: the rewards asked for")
+	W.guild.inGuild = false
+	fire("PLAYER_GUILD_UPDATE")
+	eq(ui().rosterPage:IsShown(), true, "out of a guild: back to the roster")
+end)
+
+test("guild view: the event log, newest first, as the game words it", function()
+	start({ log = {
+		{ "invite", "Ann", "Bob", nil, 1, 2, 3, 4 },
+		{ "join", "Bob", nil, nil, 0, 0, 1, 2 },
+		{ "promote", "Ann", nil, "Officer", 0, 0, 0, 5 },
+		{ "party", "Cid", "Dee", nil, 0, 0, 0, 1 },
+		{ "quit", "Secret", nil, nil, 0, 0, 0, 1 },
+	} })
+	W.secrets = { Secret = true }
+	open()
+	page("log")
+	eq(ui().log:GetText(), "PROMOTE Ann Unknown Officer (0-0-0 5)\nJOIN Bob (0-0-1 2)\nINVITE Ann Bob Unknown (1-2-3 4)",
+		"newest first; a missing name Unknown; an unknown kind and an unreadable entry add nothing")
+	W.secrets = {}
+	W.guild.log = { { "remove", "Ann", "Eve", nil, 0, 0, 0, 0 } }
+	fire("GUILD_EVENT_LOG_UPDATE")
+	eq(ui().log:GetText(), "REMOVE Ann Eve Unknown (0-0-0 0)", "repainted on the game's update")
+	page("roster")
+	W.guild.log = {}
+	fire("GUILD_EVENT_LOG_UPDATE")
+	eq(ui().log:GetText(), "REMOVE Ann Eve Unknown (0-0-0 0)", "another page: no repaint")
+end)
+
+test("guild view: perks with their spell tooltip and link", function()
+	start({ perks = { { "Fast Track", 78631, 100 }, { "Mount Up", 78633, 101 } }, rewards = { { 0, 11, "Cloak", 1, 4, 100 } } })
+	open()
+	page("benefits")
+	eq(ui().perks:IsShown(), true, "perks shown")
+	eq(#ui().perks.flat, 2, "each perk")
+	local row = ui().perks.rows[1]
+	eq(row.name:GetText(), "Fast Track", "its name")
+	W.tipLines = {}
+	row.scripts.OnEnter(row)
+	eq(W.tipLines[1], "link spell:78631", "the spell's tooltip")
+	row.scripts.OnLeave(row)
+	W.calls = {}
+	row.scripts.OnClick(row)
+	eq(calls(), "", "a plain click: nothing")
+	W.modified = true
+	row.scripts.OnClick(row)
+	W.modified = false
+	eq(calls(), "link nil spell:78631", "a modified click links it, as the game's")
+	eq(ui().rewards:IsShown(), false, "no reputation: no rewards")
+	eq(#ui().rewards.flat, 0, "none listed")
+	eq(ui().faction:IsShown(), false, "nor the bar")
+end)
+
+local FACTION = { reaction = 5, currentReactionThreshold = 3000, nextReactionThreshold = 9000, currentStanding = 4500,
+	description = "Your guild" }
+
+test("guild view: rewards with their cost and what they still need", function()
+	W.money = 500
+	start({ rep = true, faction = FACTION, rewards = {
+		{ 0, 11, "Cloak", 1, 4, 100 },
+		{ 0, 12, "Banner", 2, 7, 1000 },
+		{ 55, 13, "Mount", 3, 4, 0 },
+		{ nil, 14, "Gone", 4, 4, 0 },
+	} })
+	open()
+	page("benefits")
+	local rows = ui().rewards.rows
+	eq(#ui().rewards.flat, 3, "a reward the game does not hand out is left out")
+	eq(rows[1].name:GetText(), "Cloak", "its name")
+	eq(rows[1].money.textColor[1], 1, "affordable: white")
+	eq(rows[1].money.textColor[2], 1, "affordable: white")
+	eq(rows[2].money.textColor[2], 0.1, "too dear: red")
+	eq(rows[1].sub:GetText(), "", "nothing more needed")
+	eq(rows[2].sub:GetText(), "Needs FACTION_STANDING_LABEL7", "a standing above the guild's")
+	eq(rows[3].sub:GetText(), "Requires: |TInterface\\AchievementFrame\\UI-Achievement-Guild:18:16:0:1:512:512:324:344:67:85|t {y}Deadly>",
+		"a guild achievement")
+	eq(rows[3].money:IsShown(), false, "free: no cost")
+	W.tipLines = {}
+	rows[3].scripts.OnEnter(rows[3])
+	eq(table.concat(W.tipLines, "|"), "link item:13| |Requires achievement|{a}Deadly>| |Requirements", "the achievement's tooltip")
+	rows[3].scripts.OnLeave(rows[3])
+	W.tipLines = {}
+	rows[2].scripts.OnEnter(rows[2])
+	eq(table.concat(W.tipLines, "|"), "link item:12| |Requires FACTION_STANDING_LABEL7", "the standing's tooltip")
+	rows[2].scripts.OnLeave(rows[2])
+	W.modified, W.calls = true, {}
+	rows[1].scripts.OnClick(rows[1])
+	W.modified = false
+	eq(calls(), "link 11 nil", "a modified click links the item, as the game's")
+	W.guild.rewards = { { 0, 12, "Banner", 2, 7, 1000 } }
+	fire("GUILD_REWARDS_LIST")
+	eq(#ui().rewards.flat, 1, "repainted on the game's list")
+	W.money = nil
+end)
+
+test("guild view: rewards and their tooltip without the guild's reputation record", function()
+	start({ rep = true, faction = nil, rewards = { { 0, 12, "Banner", 2, 7, 1000 } } })
+	open()
+	page("benefits")
+	local row = ui().rewards.rows[1]
+	eq(row.sub:GetText(), "", "no standing known: nothing claimed")
+	W.tipLines = {}
+	row.scripts.OnEnter(row)
+	eq(table.concat(W.tipLines, "|"), "link item:12", "the tooltip, without the standing line")
+	row.scripts.OnLeave(row)
+	eq(ui().faction:IsShown(), false, "no bar")
+end)
+
+test("guild view: the reputation bar and the achievement points", function()
+	start({ rep = true, faction = FACTION })
+	C_AchievementInfo.AreGuildAchievementsEnabled = function() return true end
+	open()
+	page("benefits")
+	local bar = ui().faction
+	bar:SetWidth(204)
+	fire("UPDATE_FACTION")
+	eq(bar:IsShown(), true, "shown with reputation")
+	eq(bar.label:GetText(), "FACTION_STANDING_LABEL5", "the standing")
+	eq(bar.progress:GetWidth(), 50, "a quarter of the way")
+	W.tipLines = {}
+	bar.scripts.OnEnter(bar)
+	eq(bar.label:GetText(), "1500 / 6000", "hovered: the progress")
+	eq(table.concat(W.tipLines, "|"), "Guild Reputation|Your guild|1500 / 6000 (25%)", "the game's tooltip")
+	bar.scripts.OnLeave(bar)
+	eq(bar.label:GetText(), "FACTION_STANDING_LABEL5", "the standing again")
+	W.guild.faction = { reaction = 8, currentReactionThreshold = 42000, nextReactionThreshold = 42000, currentStanding = 42000 }
+	fire("UPDATE_FACTION")
+	eq(bar.progress:GetWidth(), 200, "at the top: full, as the game's")
+	eq(ui().points:IsShown(), true, "guild achievements: the points")
+	eq(ui().points.text:GetText(), "1234", "the guild's points")
+	C_AchievementInfo.AreGuildAchievementsEnabled = function() return false end
+	fire("UPDATE_FACTION")
+	eq(ui().points:IsShown(), false, "none here: hidden")
+end)
+
+test("guild view: the reputation bar's and the points' tooltips go when they do", function()
+	start({ rep = true, faction = FACTION })
+	C_AchievementInfo.AreGuildAchievementsEnabled = function() return true end
+	open()
+	page("benefits")
+	local bar = ui().faction
+	bar.scripts.OnEnter(bar)
+	eq(GameTooltip:IsOwned(bar), true, "the bar's tooltip")
+	W.guild.faction = nil
+	fire("UPDATE_FACTION")
+	eq(bar:IsShown(), false, "no record: no bar")
+	eq(GameTooltip:IsShown(), false, "its tooltip gone")
+	eq(bar.hover, false, "no longer hovered")
+	W.guild.faction = FACTION
+	fire("UPDATE_FACTION")
+	bar.scripts.OnEnter(bar)
+	page("roster")
+	eq(GameTooltip:IsShown(), false, "another page: the bar's tooltip gone")
+	page("benefits")
+	local points = ui().points
+	points.scripts.OnEnter(points)
+	eq(GameTooltip:IsOwned(points), true, "the points' tooltip")
+	C_AchievementInfo.AreGuildAchievementsEnabled = function() return false end
+	fire("UPDATE_FACTION")
+	eq(GameTooltip:IsShown(), false, "points hidden: their tooltip gone")
+	C_AchievementInfo.AreGuildAchievementsEnabled = function() return true end
+	fire("UPDATE_FACTION")
+	points.scripts.OnEnter(points)
+	page("log")
+	eq(GameTooltip:IsShown(), false, "another page: the points' tooltip gone")
 end)

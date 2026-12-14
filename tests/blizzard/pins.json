@@ -858,6 +858,12 @@
    ],
    "hash": "e48b52afb036"
   },
+  "COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "cb02f56d6e3e"
+  },
   "C_AchievementInfo.AreGuildAchievementsEnabled": {
    "files": [
     "API documentation"
@@ -1571,6 +1577,12 @@
     "API documentation"
    ],
    "hash": "19fd788e6133"
+  },
+  "C_GuildInfo.IsGuildReputationEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e6283f412899"
   },
   "C_Item.DoesItemExistByID": {
    "files": [
@@ -2357,6 +2369,12 @@
     "API documentation"
    ],
    "hash": "7c96efda5856"
+  },
+  "C_Reputation.GetGuildFactionData": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "346e5e4627a3"
   },
   "C_Reputation.GetNumFactions": {
    "files": [
@@ -3396,11 +3414,23 @@
    ],
    "hash": "61c7b68036d3"
   },
+  "ChatFrameUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
+   ],
+   "hash": "af733fdd8210"
+  },
   "ChatFrameUtil.InsertLink": {
    "files": [
     "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua"
    ],
    "hash": "e6fe0da89f3f"
+  },
+  "ChatFrameUtil.LinkItem": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
+   ],
+   "hash": "7cf249238724"
   },
   "ChatFrameUtil.OpenChat": {
    "files": [
@@ -3577,6 +3607,24 @@
    ],
    "hash": "da178ef78cda"
   },
+  "CommunitiesGuildFactionBarMixin:OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "bccef736dfd0"
+  },
+  "CommunitiesGuildFactionBarMixin:SetProgress": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "2478e30f9288"
+  },
+  "CommunitiesGuildFactionBarMixin:UpdateFaction": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "0b8e6daa25f7"
+  },
   "CommunitiesGuildInfoFrame_OnShow": {
    "files": [
     "Interface/AddOns/Blizzard_Communities/GuildInfo.lua"
@@ -3614,6 +3662,12 @@
    ],
    "hash": "3357fd2dfd38"
   },
+  "CommunitiesGuildLogFrame_Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildInfo.lua"
+   ],
+   "hash": "2334496d3084"
+  },
   "CommunitiesGuildNewsButton_OnEnter": {
    "files": [
     "Interface/AddOns/Blizzard_Communities/GuildNews.lua"
@@ -3649,6 +3703,54 @@
     "Interface/AddOns/Blizzard_Communities/GuildNews.lua"
    ],
    "hash": "d91e50755d7d"
+  },
+  "CommunitiesGuildPerksButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildPerks.lua"
+   ],
+   "hash": "eaa232e12c9b"
+  },
+  "CommunitiesGuildPerksButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildPerks.lua"
+   ],
+   "hash": "f16ed7ddf52f"
+  },
+  "CommunitiesGuildPerks_Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildPerks.lua"
+   ],
+   "hash": "5dcbb8e47276"
+  },
+  "CommunitiesGuildRewardsButtonMixin:Init": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "dbd16be9903f"
+  },
+  "CommunitiesGuildRewardsButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "7653cf0381bc"
+  },
+  "CommunitiesGuildRewardsButton_OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "7811f10b618c"
+  },
+  "CommunitiesGuildRewardsFrameMixin:OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "e153e432cfb8"
+  },
+  "CommunitiesGuildRewardsFrameMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "0b74e2b9050f"
   },
   "CommunitiesMemberListEntryMixin:OnEnter": {
    "files": [
@@ -4856,6 +4958,18 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml"
    ],
    "hash": "36f7cd83e3aa"
+  },
+  "GuildAchievementPointDisplayMixin:OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "7818a9179458"
+  },
+  "GuildAchievementPointDisplayMixin:OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildRewards.lua"
+   ],
+   "hash": "e56e8022e0d6"
   },
   "GuildBankFrameMixin:SelectAvailableTab": {
    "files": [
@@ -8880,6 +8994,12 @@
    ],
    "hash": "282da5d3d83b"
   },
+  "event GUILD_EVENT_LOG_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c5b463c2f308"
+  },
   "event GUILD_MOTD": {
    "files": [
     "API documentation"
@@ -8891,6 +9011,18 @@
     "API documentation"
    ],
    "hash": "68198ca305bc"
+  },
+  "event GUILD_REWARDS_LIST": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c0dc7f5e91d3"
+  },
+  "event GUILD_REWARDS_LIST_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f9257510b933"
   },
   "event GUILD_ROSTER_UPDATE": {
    "files": [

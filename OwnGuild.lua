@@ -1,11 +1,14 @@
 -- Own windows: the guild view, HaploBox's read-only window beside the game's communities
--- window (Blizzard_Communities stays the game's, in the Window look). Two pages. The roster
+-- window (Blizzard_Communities stays the game's, in the Window look). Four pages. The roster
 -- follows CommunitiesMemberList's guild columns, order, texts and tooltip, read from C_Club with
 -- the member collection, each member and each field checked readable first: the game marks the
 -- member data secret in chat messaging lockdown, so nothing unreadable is compared or shown.
 -- The info page follows the game's guild info mode: the message of the day, the challenges and
 -- the guild information (CommunitiesGuildInfoFrame) beside the guild news with its filters
--- (CommunitiesGuildNewsFrame, GuildUtil's news rows).
+-- (CommunitiesGuildNewsFrame, GuildUtil's news rows). The log page is the game's guild event log
+-- (CommunitiesGuildLogFrame); the benefits page its perks, rewards, guild reputation and
+-- achievement points (GuildBenefitsFrameTemplate). Blizzard_Communities loads on demand, so
+-- the values this file takes from it are copies, pinned in the contract.
 -- Opened by HaploBox's own key, /hb guild and the minimap's Guild view button; the game's
 -- key and micro button still open the communities window.
 local HB = HaploBox
@@ -13,6 +16,10 @@ local HB = HaploBox
 local W, H = 640, 470
 local ROW = 18
 local LEFT, TOP = 14, -74
+-- blizzard: own-guild-view (GUILD_CHALLENGE_ORDER and COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON, copied)
+local CHALLENGE_ORDER = { 1, 4, 2, 3 }
+local ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI-Achievement-Guild:18:16:0:1:512:512:324:344:67:85|t "
+local PAGES = { { "roster", "Roster" }, { "info", "Info" }, { "log", "Log" }, { "benefits", "Benefits" } }
 local CLASS_ICONS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
 -- the guild columns of CommunitiesMemberList (GUILD_COLUMN_INFO): our widths, its titles and sort keys
 local COLUMNS = {
@@ -29,11 +36,12 @@ local FIELDS = { presence = "number", level = "number", classID = "number", zone
 	lastOnlineYear = "number", lastOnlineMonth = "number", lastOnlineDay = "number", lastOnlineHour = "number" }
 
 local win, list, count, unread, message, offline
-local rosterPage, infoPage, motd, challengeHeader, infoArea, infoText, newsList, noNews, filters
-local headers, pageButtons, challenges = {}, {}, {}
+local motd, challengeHeader, infoArea, infoText, newsList, noNews, filters
+local logArea, logText, perksList, rewardsList, factionBar, points
+local headers, pages, pageButtons, challenges = {}, {}, {}, {}
 local rows, skipped = {}, 0
 -- sort: the column clicked (nil: the game's member order), reverse: clicked twice
--- page: "roster" or "info", kept across openings
+-- page: a key of PAGES, kept across openings
 local state = { sort = nil, reverse = false, page = "roster" }
 
 local function shown() return win ~= nil and win:IsShown() end
@@ -228,8 +236,8 @@ local function fill(row, node)
 	if row.hover then tooltip(row) end   -- the row under the mouse now holds another member
 end
 
--- the mouse left a row, or the row went (the list shrank, the page or window closed): its
--- tooltip goes with it
+-- the mouse left a row (or another widget with a tooltip), or it went (the list shrank, its
+-- data went, the page or window closed): its tooltip goes with it
 local function leaveRow(row)
 	row.hover = false
 	if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
@@ -310,6 +318,26 @@ local function clickColumn(key)
 	paint()
 end
 
+-- a scrolling text of width w and height h: its area and its font string
+local function scrollText(page, w, h)
+	local area = HB.UI.ScrollArea(page)
+	area:SetSize(w, h)
+	area.content = CreateFrame("Frame", nil, area)
+	area.content:SetSize(w, h)
+	area:SetScrollChild(area.content)
+	local text = HB.Style.Text(area.content, 12)
+	text:SetPoint("TOPLEFT")
+	text:SetWidth(w - 4)
+	text:SetJustifyH("LEFT")
+	return area, text
+end
+
+local function setScrollText(area, text, s)
+	text:SetText(s)
+	area.content:SetHeight(math.max(area:GetHeight() or 0, text:GetStringHeight() or 0))
+	area:UpdateBar()
+end
+
 -- text the game hands out, when readable; "" otherwise
 local function readText(fn) return HB.Readable(HB.Call(fn), "string") or "" end
 
@@ -318,9 +346,7 @@ local function readText(fn) return HB.Readable(HB.Call(fn), "string") or "" end
 -- blizzard: own-guild-view
 local function paintTexts()
 	motd:SetText((readText(C_GuildInfo.GetMOTD):gsub("|", "||")))
-	infoText:SetText(readText(C_GuildInfo.GetInfoText))
-	infoArea.content:SetHeight(math.max(infoArea:GetHeight() or 0, infoText:GetStringHeight() or 0))
-	infoArea:UpdateBar()
+	setScrollText(infoArea, infoText, readText(C_GuildInfo.GetInfoText))
 end
 
 -- the guild's challenges (CommunitiesGuildInfoFrame_UpdateChallenges): hidden with none
@@ -329,7 +355,7 @@ local function paintChallenges()
 	local n = HB.Readable(HB.Call(GetNumGuildChallenges), "number") or 0
 	challengeHeader:SetShown(n > 0)
 	for i, line in ipairs(challenges) do
-		local order = GUILD_CHALLENGE_ORDER[i]
+		local order = CHALLENGE_ORDER[i]
 		local id, current, max
 		if n > 0 and order then id, current, max = GetGuildChallengeInfo(order) end
 		id, current, max = HB.Readable(id, "number"), HB.Readable(current, "number"), HB.Readable(max, "number")
@@ -565,17 +591,272 @@ local function filterItems()
 	return items
 end
 
--- a page shown: the info page asks the game for what it shows, as its frames' OnShow
--- (C_GuildInfo.GuildRoster and RequestGuildChallengeInfo; C_Calendar.OpenCalendar,
--- QueryGuildNews and GuildNewsSort(0)); it is offered only in a guild
+-- The log page as CommunitiesGuildLogFrame_Update: newest first, each line worded by its kind
+-- with its time; a missing name is UNKNOWN; a kind the game does not word or an unreadable
+-- entry adds nothing
+-- blizzard: own-guild-view
+local EVENT_FORMATS = { invite = "GUILDEVENT_TYPE_INVITE", join = "GUILDEVENT_TYPE_JOIN", promote = "GUILDEVENT_TYPE_PROMOTE",
+	demote = "GUILDEVENT_TYPE_DEMOTE", remove = "GUILDEVENT_TYPE_REMOVE", quit = "GUILDEVENT_TYPE_QUIT" }
+local function logName(v)
+	if v == nil then return UNKNOWN end
+	return HB.Readable(v, "string")
+end
+-- blizzard: own-guild-view
+local function eventLine(i)
+	local ok, kind, player1, player2, rank, year, month, day, hour = HB.PCall(GetGuildEventInfo, i)
+	if not ok then return nil end
+	kind = HB.Readable(kind, "string")
+	local format = kind and EVENT_FORMATS[kind] and _G[EVENT_FORMATS[kind]]
+	player1, player2, rank = logName(player1), logName(player2), logName(rank)
+	year, month, day, hour = HB.Readable(year, "number"), HB.Readable(month, "number"), HB.Readable(day, "number"),
+		HB.Readable(hour, "number")
+	if not (format and player1 and player2 and rank and year and month and day and hour) then return nil end
+	return format:format(player1, player2, rank) .. GUILD_BANK_LOG_TIME:format(TimeUtil.GetRecentTimeDate(year, month, day, hour))
+end
+
+local function paintLog()
+	if not onPage("log") then return end
+	local lines = {}
+	for i = HB.Readable(HB.Call(GetNumGuildEvents), "number") or 0, 1, -1 do lines[#lines + 1] = eventLine(i) end
+	setScrollText(logArea, logText, table.concat(lines, "\n"))
+end
+
+-- the guild's reputation (C_Reputation.GetGuildFactionData), when the game hands it out readable:
+-- the record, its standing and its progress in this standing (max 0 counts as full, as the game's)
+-- blizzard: own-guild-view
+local function guildFaction()
+	local d = HB.Readable(HB.Call(C_Reputation.GetGuildFactionData), "table")
+	local reaction = d and HB.ReadField(d, "reaction", "number")
+	local low, high = d and HB.ReadField(d, "currentReactionThreshold", "number"), d and HB.ReadField(d, "nextReactionThreshold", "number")
+	local current = d and HB.ReadField(d, "currentStanding", "number")
+	if not (reaction and low and high and current) then return nil end
+	local value, max = current - low, high - low
+	if max == 0 then value, max = 1, 1 end
+	return { reaction = reaction, value = value, max = max, description = HB.ReadField(d, "description", "string") }
+end
+
+-- blizzard: own-guild-view
+local function standingText(reaction) return GetText("FACTION_STANDING_LABEL" .. reaction, UnitSex("player")) end
+local function reputationOn() return HB.Call(C_GuildInfo.IsGuildReputationEnabled) == true end
+
+-- the perks as CommunitiesGuildPerks_Update and its buttons' Init
+-- blizzard: own-guild-view
+local function perkNodes()
+	local nodes = {}
+	for i = 1, HB.Readable(HB.Call(GetNumGuildPerks), "number") or 0 do
+		local ok, name, spellID, icon = HB.PCall(GetGuildPerkInfo, i)
+		name, spellID = ok and HB.Readable(name, "string"), ok and HB.Readable(spellID, "number")
+		if name and spellID then
+			nodes[#nodes + 1] = { key = "perk" .. i, name = name, spellID = spellID,
+				icon = HB.Readable(icon, "number") or HB.Readable(icon, "string") }
+		end
+	end
+	return nodes
+end
+
+-- the rewards as CommunitiesGuildRewardsFrameMixin:Update and its buttons' Init: each with its
+-- item, cost and what it still needs (a guild achievement, or a reputation standing)
+-- blizzard: own-guild-view
+local function rewardNodes()
+	local nodes = {}
+	for i = 1, HB.Readable(HB.Call(GetNumGuildRewards), "number") or 0 do
+		local ok, achievement, itemID, name, icon, repLevel, cost = HB.PCall(GetGuildRewardInfo, i)
+		itemID, name = ok and achievement ~= nil and HB.Readable(itemID, "number"), ok and HB.Readable(name, "string")
+		if itemID and name then
+			local node = { key = "reward" .. i, itemID = itemID, name = name, icon = HB.Readable(icon, "number") or HB.Readable(icon, "string"),
+				repLevel = HB.Readable(repLevel, "number"), cost = HB.Readable(cost, "number") }
+			achievement = HB.Readable(achievement, "number")
+			if achievement and achievement > 0 then
+				local okA, _, achName, _, _, _, _, _, description = HB.PCall(GetAchievementInfo, achievement)
+				node.achievement = achievement
+				node.achName = okA and HB.Readable(achName, "string") or UNKNOWN
+				node.achDescription = okA and HB.Readable(description, "string")
+			end
+			nodes[#nodes + 1] = node
+		end
+	end
+	return nodes
+end
+
+-- a reward still needs a standing above the guild's, when the guild's is known
+local function needsStanding(node, faction) return faction ~= nil and node.repLevel ~= nil and node.repLevel > faction.reaction end
+
+-- blizzard: own-guild-view
+local function perkTip(row)
+	GameTooltip:Hide()
+	local link = row.node and HB.Readable(HB.Call(C_Spell.GetSpellLink, row.node.spellID), "string")
+	if not link then return end
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT", 36, 0)
+	GameTooltip:SetHyperlink(link)
+end
+
+-- blizzard: own-guild-view
+local function rewardTip(row)
+	GameTooltip:Hide()
+	local node = row.node
+	if not node then return end
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT", 28, 0)
+	GameTooltip:SetHyperlink("item:" .. node.itemID)
+	if node.achievement then
+		GameTooltip:AddLine(" ", 1, 0, 0, true)
+		GameTooltip:AddLine(REQUIRES_GUILD_ACHIEVEMENT, 1, 0, 0, true)
+		GameTooltip:AddLine(ACHIEVEMENT_COLOR_CODE .. node.achName .. FONT_COLOR_CODE_CLOSE)
+	end
+	local faction = guildFaction()
+	if needsStanding(node, faction) then
+		GameTooltip:AddLine(" ", 1, 0, 0, true)
+		GameTooltip:AddLine(REQUIRES_GUILD_FACTION_TOOLTIP:format(standingText(node.repLevel)), 1, 0, 0, true)
+	end
+	if node.achievement then
+		GameTooltip:AddLine(" ", 1, 0, 0, true)
+		GameTooltip:AddLine(INSPECT_REQUIREMENTS, 0, 1, 0)
+	end
+	GameTooltip:Show()
+end
+
+local function fillPerk(row, node)
+	row.node = node
+	row.icon:SetTexture(node.icon)
+	row.name:SetText(node.name)
+	if row.hover then perkTip(row) end
+end
+
+-- blizzard: own-guild-view
+local function fillReward(row, node)
+	row.node = node
+	row.icon:SetTexture(node.icon)
+	row.name:SetText(node.name)
+	if node.cost and node.cost > 0 then
+		row.money:SetText(HB.FormatMoney(node.cost))
+		if (HB.Readable(HB.Call(GetMoney), "number") or 0) >= node.cost then row.money:SetTextColor(1, 1, 1)
+		else row.money:SetTextColor(1, 0.1, 0.1) end
+		row.money:Show()
+	else
+		row.money:Hide()
+	end
+	local faction = guildFaction()
+	row.icon:SetDesaturated(node.achievement ~= nil)
+	if node.achievement then
+		row.sub:SetText(REQUIRES_LABEL .. ACHIEVEMENT_ICON .. YELLOW_FONT_COLOR_CODE .. node.achName .. FONT_COLOR_CODE_CLOSE)
+		row.icon:SetVertexColor(1, 1, 1)
+		row.name:SetTextColor(0.5, 0.5, 0.5)
+	else
+		row.name:SetTextColor(NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b)
+		if needsStanding(node, faction) then
+			row.sub:SetText(REQUIRES_GUILD_FACTION:format(standingText(node.repLevel)))
+			row.icon:SetVertexColor(1, 0, 0)
+		else
+			row.sub:SetText("")
+			row.icon:SetVertexColor(1, 1, 1)
+		end
+	end
+	if row.hover then rewardTip(row) end
+end
+
+-- a perk's or reward's row: its icon and name, a modified click links it as the game's
+local function makeBenefit(tip, link, reward)
+	return function(row)
+		row.icon = row:CreateTexture(nil, "ARTWORK")
+		row.icon:SetSize(reward and 32 or 20, reward and 32 or 20)
+		row.icon:SetPoint("LEFT", 4, 0)
+		row.name = HB.Style.Text(row, 12)
+		row.name:SetPoint(reward and "TOPLEFT" or "LEFT", row.icon, reward and "TOPRIGHT" or "RIGHT", 6, 0)
+		row.name:SetPoint("RIGHT", -4, 0)
+		row.name:SetJustifyH("LEFT")
+		row.name:SetWordWrap(false)
+		if reward then
+			row.sub = HB.Style.Text(row, 11)
+			row.sub:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 6, 0)
+			row.money = HB.Style.Text(row, 11)
+			row.money:SetPoint("BOTTOMRIGHT", -4, 2)
+		end
+		row:SetScript("OnEnter", function(self) self.hover = true tip(self) end)
+		row:SetScript("OnLeave", leaveRow)
+		row:SetScript("OnHide", leaveRow)
+		row:SetScript("OnClick", function(self) if self.node and IsModifiedClick("CHATLINK") then link(self.node) end end)
+	end
+end
+
+-- blizzard: own-guild-view
+local function linkPerk(node)
+	local link = HB.Readable(HB.Call(C_Spell.GetSpellLink, node.spellID), "string")
+	if link then ChatFrameUtil.LinkItem(nil, link) end
+end
+-- blizzard: own-guild-view
+local function linkReward(node) ChatFrameUtil.LinkItem(node.itemID) end
+
+-- the reputation bar as CommunitiesGuildFactionBarMixin: the standing, or the progress while hovered
+-- blizzard: own-guild-view
+local function paintFaction()
+	local f = reputationOn() and guildFaction()
+	factionBar:SetShown(f ~= nil and f ~= false)
+	if not f then return end
+	if factionBar.hover then
+		factionBar.label:SetText(GUILD_EXPERIENCE_LABEL:format(BreakUpLargeNumbers(f.value), BreakUpLargeNumbers(f.max)))
+	else
+		factionBar.label:SetText(standingText(f.reaction))
+	end
+	local width = (factionBar:GetWidth() or 0) - 4
+	factionBar.progress:SetWidth(math.max(1, math.min(width * f.value / f.max, width)))
+end
+
+-- blizzard: own-guild-view
+local function factionTip(bar)
+	local f = guildFaction()
+	if not f then return end
+	GameTooltip:SetOwner(bar, "ANCHOR_RIGHT")
+	GameTooltip:SetText(GUILD_REPUTATION)
+	if f.description then GameTooltip:AddLine(f.description, 1, 1, 1, true) end
+	GameTooltip:AddLine(GUILD_EXPERIENCE_CURRENT:format(BreakUpLargeNumbers(f.value), BreakUpLargeNumbers(f.max),
+		math.ceil(f.value / f.max * 100)))
+	GameTooltip:Show()
+end
+
+-- the guild's achievement points (GuildAchievementPointDisplayMixin), where the game has guild achievements
+-- blizzard: own-guild-view
+local function paintPoints()
+	local on = HB.Call(C_AchievementInfo.AreGuildAchievementsEnabled) == true
+	local total = on and HB.Readable(HB.Call(GetTotalAchievementPoints, true), "number")
+	points:SetShown(total ~= nil and total ~= false)
+	if total then points.text:SetText(BreakUpLargeNumbers(total)) end
+end
+
+-- blizzard: own-guild-view
+local function paintBenefits()
+	if not onPage("benefits") then return end
+	local perks = perkNodes()
+	perksList:SetShown(#perks > 0)
+	perksList:SetNodes(perks)
+	local rep = reputationOn()
+	rewardsList:SetShown(rep)
+	rewardsList:SetNodes(rep and rewardNodes() or {})
+	paintFaction()
+	paintPoints()
+end
+
+-- a page offered: the roster always; the others in a guild; the benefits where the guild has
+-- perks or reputation, as the game's benefits tab (CommunitiesFrameMixin:UpdateCommunitiesTabs)
+-- blizzard: own-guild-view
+local function offered(key)
+	if key == "roster" then return true end
+	if not IsInGuild() then return false end
+	if key == "benefits" then
+		return (HB.Readable(HB.Call(GetNumGuildPerks), "number") or 0) > 0 or reputationOn()
+	end
+	return true
+end
+
+-- a page shown: a page asks the game for what it shows, as its frames' OnShow (the info:
+-- C_GuildInfo.GuildRoster and RequestGuildChallengeInfo, C_Calendar.OpenCalendar,
+-- QueryGuildNews and GuildNewsSort(0); the log: QueryGuildEventLog; the rewards:
+-- RequestGuildRewards); a page not offered gives way to the roster
 -- blizzard: own-guild-view
 local function showPage(key)
-	if key == "info" and not IsInGuild() then key = "roster" end
+	if not offered(key) then key = "roster" end
 	state.page = key
-	rosterPage:SetShown(key == "roster")
-	infoPage:SetShown(key == "info")
-	pageButtons.info:SetEnabled(IsInGuild())
+	for k, page in pairs(pages) do page:SetShown(k == key) end
 	for k, b in pairs(pageButtons) do
+		b:SetEnabled(offered(k))
 		b.highlight = k == key
 		b:Paint()
 	end
@@ -586,6 +867,12 @@ local function showPage(key)
 		QueryGuildNews()
 		GuildNewsSort(0)
 		paintInfo()
+	elseif key == "log" then
+		QueryGuildEventLog()
+		paintLog()
+	elseif key == "benefits" then
+		if reputationOn() then RequestGuildRewards() end
+		paintBenefits()
 	else
 		if IsInGuild() then C_GuildInfo.GuildRoster() end
 		reload()
@@ -622,16 +909,8 @@ local function buildInfo(page)
 	end
 	local infoHeader = header(page, GUILD_INFORMATION)
 	infoHeader:SetPoint("TOPLEFT", 0, -170)
-	infoArea = HB.UI.ScrollArea(page)
+	infoArea, infoText = scrollText(page, left - 16, 150)
 	infoArea:SetPoint("TOPLEFT", 4, -190)
-	infoArea:SetSize(left - 16, 150)
-	infoArea.content = CreateFrame("Frame", nil, infoArea)
-	infoArea.content:SetSize(left - 16, 150)
-	infoArea:SetScrollChild(infoArea.content)
-	infoText = HB.Style.Text(infoArea.content, 12)
-	infoText:SetPoint("TOPLEFT")
-	infoText:SetWidth(left - 20)
-	infoText:SetJustifyH("LEFT")
 	local newsHeader = header(page, GUILD_NEWS)
 	newsHeader:SetPoint("TOPLEFT", left + 10, 0)
 	filters = HB.UI.Button(page, GUILD_SET_FILTERS_LINK, 90, 20)
@@ -649,14 +928,68 @@ local function buildInfo(page)
 	noNews:Hide()
 end
 
+local function buildLog(page)
+	header(page, GUILD_EVENT_LOG):SetPoint("TOPLEFT", 0, 0)
+	logArea, logText = scrollText(page, W - LEFT - 24, H - 40 - 44 - 24)
+	logArea:SetPoint("TOPLEFT", 0, -24)
+end
+
+local function buildBenefits(page)
+	local left = 250
+	header(page, GUILD_PERKS_TITLE):SetPoint("TOPLEFT", 0, 0)
+	perksList = HB.UI.TreeList(page, { rowHeight = 24, make = makeBenefit(perkTip, linkPerk),
+		fill = fillPerk })
+	perksList:SetPoint("TOPLEFT", 0, -24)
+	perksList:SetSize(left - 10, H - 40 - 44 - 24)
+	local right = W - LEFT - 24 - left
+	header(page, GUILD_REWARDS_TITLE):SetPoint("TOPLEFT", left, 0)
+	points = CreateFrame("Frame", nil, page)
+	points:SetSize(90, 20)
+	points:SetPoint("TOPRIGHT", 0, 2)
+	points:EnableMouse(true)
+	points.text = HB.Style.Text(points, 12, "gold")
+	points.text:SetPoint("RIGHT")
+	points:SetScript("OnEnter", function(self)   -- blizzard: own-guild-view
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip_SetTitle(GameTooltip, GUILD_POINTS_TT)
+		GameTooltip:Show()
+	end)
+	points:SetScript("OnLeave", leaveRow)
+	points:SetScript("OnHide", leaveRow)
+	factionBar = CreateFrame("Frame", nil, page)
+	factionBar:SetSize(right, 18)
+	factionBar:SetPoint("TOPLEFT", left, -24)
+	factionBar:EnableMouse(true)
+	HB.Style.Border(factionBar)
+	factionBar.progress = factionBar:CreateTexture(nil, "ARTWORK")
+	factionBar.progress:SetPoint("TOPLEFT", 2, -2)
+	factionBar.progress:SetPoint("BOTTOMLEFT", 2, 2)
+	factionBar.progress:SetColorTexture(0.1, 0.6, 0.1)
+	factionBar.label = HB.Style.Text(factionBar, 11)
+	factionBar.label:SetPoint("CENTER")
+	factionBar:SetScript("OnEnter", function(self) self.hover = true paintFaction() factionTip(self) end)
+	factionBar:SetScript("OnLeave", function(self) leaveRow(self) paintFaction() end)
+	factionBar:SetScript("OnHide", leaveRow)
+	rewardsList = HB.UI.TreeList(page, { rowHeight = 40, make = makeBenefit(rewardTip, linkReward, true),
+		fill = fillReward })
+	rewardsList:SetPoint("TOPLEFT", left, -48)
+	rewardsList:SetSize(right, H - 40 - 44 - 48)
+end
+
 local function build(w)
 	win = w
-	rosterPage = CreateFrame("Frame", nil, w)
-	rosterPage:SetAllPoints()
-	infoPage = CreateFrame("Frame", nil, w)
-	infoPage:SetPoint("TOPLEFT", LEFT, -40)
-	infoPage:SetSize(W - LEFT - 24, H - 40 - 44)
-	infoPage:Hide()
+	for _, p in ipairs(PAGES) do
+		local page = CreateFrame("Frame", nil, w)
+		if p[1] == "roster" then
+			page:SetAllPoints()
+		else
+			page:SetPoint("TOPLEFT", LEFT, -40)
+			page:SetSize(W - LEFT - 24, H - 40 - 44)
+			page:Hide()
+		end
+		pages[p[1]] = page
+	end
+	local rosterPage = pages.roster
 	count = HB.Style.Text(rosterPage, 12)
 	count:SetPoint("TOPLEFT", LEFT, -38)
 	unread = HB.Style.Text(rosterPage, 11, "gold")
@@ -685,8 +1018,10 @@ local function build(w)
 	message = HB.Style.Text(rosterPage, 13, "gold")
 	message:SetPoint("TOP", 0, TOP - 40)
 	message:Hide()
-	buildInfo(infoPage)
-	for k, p in ipairs({ { "roster", "Roster" }, { "info", "Info" } }) do
+	buildInfo(pages.info)
+	buildLog(pages.log)
+	buildBenefits(pages.benefits)
+	for k, p in ipairs(PAGES) do
 		local b = HB.UI.Button(w, p[2], 100, 22)
 		b:SetPoint("BOTTOMLEFT", LEFT + (k - 1) * 104, 12)
 		b:SetScript("OnClick", function()
@@ -713,12 +1048,16 @@ local function start(part)
 		"CLUB_MEMBER_PRESENCE_UPDATED" }) do
 		part:RegisterEvent(e, reload)
 	end
-	-- joined or left a guild: the info page is offered only in one
+	-- joined or left a guild: the pages but the roster are offered only in one
 	part:RegisterEvent("PLAYER_GUILD_UPDATE", function() if shown() then showPage(state.page) end end)
 	for _, e in ipairs({ "GUILD_MOTD", "GUILD_NEWS_UPDATE", "CALENDAR_UPDATE_GUILD_EVENTS" }) do
 		part:RegisterEvent(e, paintInfo)
 	end
 	part:RegisterEvent("GUILD_CHALLENGE_UPDATED", function() if onPage("info") then paintChallenges() end end)
+	part:RegisterEvent("GUILD_EVENT_LOG_UPDATE", paintLog)
+	for _, e in ipairs({ "GUILD_REWARDS_LIST", "GUILD_REWARDS_LIST_UPDATE", "UPDATE_FACTION" }) do
+		part:RegisterEvent(e, paintBenefits)
+	end
 end
 
 HB.OwnWindows.Register({
@@ -730,6 +1069,8 @@ HB.OwnWindows.Register({
 
 function HB.Test.GuildView()
 	return { list = list, count = count, unread = unread, message = message, offline = offline, headers = headers,
-		state = state, pages = pageButtons, rosterPage = rosterPage, infoPage = infoPage, motd = motd, info = infoText,
-		challengeHeader = challengeHeader, challenges = challenges, news = newsList, noNews = noNews, filters = filters }
+		state = state, pages = pageButtons, rosterPage = pages.roster, infoPage = pages.info, logPage = pages.log,
+		benefitsPage = pages.benefits, motd = motd, info = infoText, challengeHeader = challengeHeader,
+		challenges = challenges, news = newsList, noNews = noNews, filters = filters, log = logText, perks = perksList,
+		rewards = rewardsList, faction = factionBar, points = points }
 end
