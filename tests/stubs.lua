@@ -1325,6 +1325,21 @@ function GetPlayerFacing() return W.facing or 0 end
 function IsIndoors() return false end
 function IsInInstance() return W.instance or false end
 function CreateVector2D(x, y) return { x = x, y = y } end
+-- the game's walk up a map's parents to the first (or, topMost, the last) of mapType
+MapUtil = {
+	GetMapParentInfo = function(id, mapType, topMost)
+		local found
+		local info = C_Map.GetMapInfo(id)
+		while info do
+			if info.mapType == mapType then
+				if not topMost then return info end
+				found = info
+			end
+			info = info.parentMapID and C_Map.GetMapInfo(info.parentMapID)
+		end
+		return found
+	end,
+}
 C_Map = {
 	-- W.mapInfo: the UiMapIDs the client has (all of them when unset)
 	-- a table in W.mapInfo adds its fields (parentMapID, mapType)
@@ -1340,6 +1355,12 @@ C_Map = {
 		if r then return r[1], r[2], r[3], r[4] end
 	end,
 	GetBestMapForUnit = function() return W.map and W.map.id end,
+	-- W.zones[continent]: the zone IDs on it (W.mapInfo gives their names and parents)
+	GetMapChildrenInfo = function(id)
+		local out = {}
+		for _, z in ipairs(W.zones and W.zones[id] or {}) do out[#out + 1] = C_Map.GetMapInfo(z) end
+		return out
+	end,
 	CanSetUserWaypointOnMap = function(id) return not (W.noWaypointMaps and W.noWaypointMaps[id]) end,
 	SetUserWaypoint = function(p) W.waypoint = p end,
 	GetUserWaypoint = function() return W.waypoint end,

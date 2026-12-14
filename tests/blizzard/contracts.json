@@ -23,7 +23,8 @@
     "SidePanelTabButtonMixin.SetChecked",
     "QuestMapFrame_ShowQuestDetails",
     "QuestMapFrame_UpdateAll",
-    "QuestMapFrame_OpenToQuestDetails"
+    "QuestMapFrame_OpenToQuestDetails",
+    "GetMaxPlayerLevel"
    ],
    "called": [
     "QuestLogQuests_Update"
@@ -1064,6 +1065,15 @@
     "C_Map.SetUserWaypoint",
     "C_Map.CanSetUserWaypointOnMap",
     "C_Map.ClearUserWaypoint"
+   ]
+  },
+  "guide-zones": {
+   "why": "The guide picker lists the zones of the toon's continent: MapUtil.GetMapParentInfo walks C_Map.GetMapInfo parents to the first map of Enum.UIMapType.Continent; C_Map.GetMapChildrenInfo(continent, Enum.UIMapType.Zone, true) returns UiMapDetails (mapID, name) for its zones.",
+   "symbols": [
+    "MapUtil.GetMapParentInfo",
+    "C_Map.GetMapChildrenInfo",
+    "C_Map.GetBestMapForUnit",
+    "Enum.UIMapType"
    ]
   }
  }

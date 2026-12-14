@@ -488,3 +488,87 @@ test("a toon that left no longer counts; Skip takes the head off the queue; the 
 	eq(steps(), "accept:3;do:1", "the solo guide (quest 1 has no objective places)")
 	eq(#asks(), n, "nobody asked")
 end)
+
+-- ---------------------------------------------------------------- the pick
+local function continent()
+	W.mapInfo = {
+		[1415] = { name = "Eastern Kingdoms", mapType = 2 },
+		[1429] = { name = "Elwynn Forest", mapType = 3, parentMapID = 1415 },
+		[1431] = { name = "Duskwood", mapType = 3, parentMapID = 1415 },
+		[1433] = { name = "Redridge Mountains", mapType = 3, parentMapID = 1415 },
+		[1414] = { name = "Kalimdor", mapType = 2 },
+		[1438] = { name = "Teldrassil", mapType = 3, parentMapID = 1414 },
+	}
+	W.zones = { [1415] = { 1429, 1431, 1433 }, [1414] = { 1438 } }
+end
+local function zoneNames()
+	local out = {}
+	for _, z in ipairs(HB.Guide.Zones()) do out[#out + 1] = z.name end
+	return table.concat(out, ",")
+end
+
+test("the picker's zones: the toon's continent by name, with or without steps there, and a saved zone from elsewhere", function()
+	start({ { id = 1, questLevel = 10, givers = at(52, 50) } }, { before = continent })
+	eq(zoneNames(), "Duskwood,Elwynn Forest,Redridge Mountains", "the continent's zones")
+	HB.Guide.SetPick({ map = 1433 })
+	eq(HB.Guide.Pick().map, 1433, "a zone with no steps in the band can be picked")
+	HB.Guide.SetPick({ map = 1438 })
+	eq(zoneNames(), "Duskwood,Elwynn Forest,Redridge Mountains,Teldrassil", "the saved zone from another continent stays")
+end)
+
+test("a picked zone comes first, in level order, while the toon stands elsewhere", function()
+	local rows = {
+		{ id = 1, questLevel = 10, givers = at(52, 50) },
+		{ id = 2, questLevel = 10, givers = at(30, 50, 13) },
+		{ id = 3, questLevel = 9, givers = at(70, 50, 13) },
+	}
+	start(rows, { before = continent })
+	eq(steps(), "accept:1;accept:3;accept:2", "the default: the toon's map first")
+	HB.Guide.SetPick({ map = 1431 })
+	eq(steps(), "accept:3;accept:2;accept:1", "the picked map first, lowest level first")
+	eq(HaploBoxCharDB.guidePick.map, 1431, "saved per character")
+	reloadUI(1)
+	advance(1)
+	eq(steps(), "accept:3;accept:2;accept:1", "still after a reload")
+	HB.Guide.SetPick(nil)
+	eq(steps(), "accept:1;accept:3;accept:2", "back to the default")
+	eq(HaploBoxCharDB.guidePick, nil, "nothing saved")
+end)
+
+test("picking a zone takes a quest's place there, and the arrow follows it", function()
+	start({ { id = 1, questLevel = 10, givers = { { spawns = { [12] = { { 52, 50 } }, [13] = { { 40, 40 } } } } } } }, { before = continent })
+	eq(W.waypoint.uiMapID .. " " .. W.waypoint.position.x, "1429 0.52", "the giver on the toon's map")
+	HB.Guide.SetPick({ map = 1431 })
+	eq(steps(), "accept:1", "the same step")
+	eq(HB.Guide.Steps()[1].place.map, 1431, "at its place on the picked map")
+	eq(W.waypoint.uiMapID .. " " .. W.waypoint.position.x, "1431 0.4", "the arrow moved")
+	W.waypoint = { uiMapID = 1429, position = { x = 0.1, y = 0.1 } }   -- the player's own pin
+	HB.Guide.SetPick(nil)
+	eq(W.waypoint.position.x, 0.1, "a target the player picked stays")
+end)
+
+test("a picked level band takes that band's quests; a stored pick the client does not take is ignored", function()
+	start({
+		{ id = 1, questLevel = 10, givers = at(52, 50) },
+		{ id = 2, questLevel = 3, givers = at(54, 50) },
+	})
+	eq(steps(), "accept:1", "the default band 8-13")
+	HB.Guide.SetPick({ min = 1, max = 5 })
+	eq(steps(), "accept:2", "the band 1-5")
+	eq(W.waypoint.position.x, 0.54, "the arrow at its giver")
+	HB.Guide.SetPick({ min = 40, max = 45 })
+	eq(steps(), "", "a band with no quest")
+	eq(W.waypoint, nil, "the guide's waypoint goes with its step")
+	HaploBoxCharDB.guidePick = { map = 0.5, min = 5, max = 2 }
+	eq(HB.Guide.Pick(), nil, "no whole map, a band upside down: the default")
+end)
+
+test("a new pick starts the team's queue again", function()
+	start({
+		{ id = 1, questLevel = 10, givers = at(52, 50) },
+		{ id = 3, questLevel = 9, givers = at(70, 50, 13) },
+	}, { team = true, before = continent })
+	eq(HB.Guide.Steps()[1].id, "accept:1", "the head")
+	HB.Guide.SetPick({ map = 1431 })
+	eq(HB.Guide.Steps()[1].id, "accept:3", "the picked zone's step heads the queue")
+end)

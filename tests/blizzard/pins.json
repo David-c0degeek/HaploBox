@@ -139,6 +139,7 @@
   "MailFrameTab1",
   "MailFrameTab2",
   "MapCanvasDataProviderMixin",
+  "MapUtil",
   "Menu",
   "MerchantFrame",
   "MerchantFrameTab1",
@@ -1009,6 +1010,12 @@
     "API documentation"
    ],
    "hash": "e2385da08945"
+  },
+  "C_Map.GetMapChildrenInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "879f6cb11324"
   },
   "C_Map.GetMapInfo": {
    "files": [
@@ -2907,6 +2914,18 @@
     "Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua"
    ],
    "hash": "b81aa35bbb48"
+  },
+  "MapUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/MapUtil.lua"
+   ],
+   "hash": "b6f46f8ac43b"
+  },
+  "MapUtil.GetMapParentInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/MapUtil.lua"
+   ],
+   "hash": "f1283779884f"
   },
   "MaximizeMinimizeButtonFrameTemplate": {
    "files": [

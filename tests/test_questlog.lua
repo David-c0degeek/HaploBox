@@ -526,6 +526,53 @@ test("the Guide tabs wait for the end of combat", function()
 	assert(HB.Test.QuestLogGuide(), "built after combat")
 end)
 
+test("the Guide page's picker: a zone and a level band, each back to the default", function()
+	local page, tabs = guideLog()
+	HB.Guide.Zones = function() return { { map = 1431, name = "Duskwood" } } end
+	click(tabs.guide)
+	eq(page.zone.label.text, "Current zone", "the default zone")
+	eq(page.levels.label.text, "Your level", "the default band")
+	local function choose(d, value)
+		d.scripts.OnClick(d)
+		for _, r in ipairs(HB.UI.OpenMenu().rows) do
+			if r.shown ~= false and r.value == value then r.scripts.OnClick(r) return end
+		end
+		error("no choice " .. tostring(value))
+	end
+	choose(page.zone, 1431)
+	eq(HB.Guide.Pick().map, 1431, "the zone picked")
+	eq(page.zone.label.text, "Duskwood", "shown")
+	choose(page.levels, 6)
+	eq(HB.Guide.Pick().min .. "-" .. HB.Guide.Pick().max .. " " .. HB.Guide.Pick().map, "6-10 1431", "the band picked, the zone kept")
+	eq(page.levels.label.text, "6-10", "shown")
+	choose(page.zone, 0)
+	choose(page.levels, 0)
+	eq(HB.Guide.Pick(), nil, "both back to the default")
+end)
+
+test("a long zone list goes in submenus, so every zone can be reached; the last band ends at the level cap", function()
+	GetMaxPlayerLevel = function() return 62 end
+	local page, tabs = guideLog()
+	local zones = {}
+	for i = 1, 50 do zones[i] = { map = 2000 + i, name = string.format("Zone %02d", i) } end
+	HB.Guide.Zones = function() return zones end
+	click(tabs.guide)
+	page.zone.scripts.OnClick(page.zone)
+	local shown = {}
+	for _, r in ipairs(HB.UI.OpenMenu().rows) do if r:IsShown() then shown[#shown + 1] = r end end
+	eq(#shown, 5, "the default and four parts")
+	eq(shown[5].item.text, "Zone 46 - Zone 50", "the last part")
+	local last = shown[5].item.submenu[5]
+	last.pick(last.value)
+	eq(HB.Guide.Pick().map, 2050, "the last zone picked")
+	page.levels.scripts.OnClick(page.levels)
+	for _, r in ipairs(HB.UI.OpenMenu().rows) do
+		if r.shown ~= false and r.value == 61 then r.scripts.OnClick(r) break end
+	end
+	eq(HB.Guide.Pick().min .. "-" .. HB.Guide.Pick().max, "61-62", "saved as shown")
+	eq(page.levels.label.text, "61-62", "")
+end)
+
 test("switched off, the quest log is the game's", function()
 	setup({ db = { modules = { questlog = false } } })
 	local a = row(33)

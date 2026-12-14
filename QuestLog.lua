@@ -176,6 +176,8 @@ local NEXT = 10                                  -- the steps after the current 
 local PAGE_LEVEL = 120                           -- above the details' children (frame levels 50 and 100)
 local YELLOW, GREY, BLUE = { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }, { 0.5, 0.8, 1 }
 local SKIP_W, LINE, PAD = 34, 14, 8
+local BAND, PICKER_H = 5, 26   -- the picker's level bands; its row's height
+local ZONES_PER_MENU = 15       -- HaploBox's menu does not scroll: longer zone lists go in submenus
 local tabs, page
 local detail   -- the quest the game's details showed when the page opened
 
@@ -204,6 +206,13 @@ local function drawPage()
 		y = y + math.max(LINE, math.ceil(fs:GetStringHeight() or 0) + 2)
 		return top
 	end
+	local pick = HB.Guide.Pick() or {}
+	page.zones = HB.Guide.Zones()
+	local zoneText = { [0] = "Current zone" }
+	for _, z in ipairs(page.zones) do zoneText[z.map] = z.name end
+	page.zone.choiceText = zoneText
+	page.zone:SetValue(pick.map or 0)
+	page.levels:SetValue(pick.min or 0)
 	page.skip:Hide()
 	add("Guide", BLUE)
 	if #steps == 0 then add("No guide steps", GREY) end
@@ -261,8 +270,50 @@ local function buildGuide()
 	page:EnableMouseWheel(true)
 	HB.Style.Border(page, "bgSolid", "border")
 	page:SetScript("OnHide", function() showGuide(false) end)   -- the log closed: the list next time
+	-- the picker: a zone and a level band, each with the guide's default first
+	local bandHigh = {}   -- a band's first level -> its last, as shown
+	local function pickWith(field)
+		return function(v)
+			local p = HB.Guide.Pick() or {}
+			if field == "map" then
+				p.map = v ~= 0 and v or nil
+			else
+				p.min, p.max = v ~= 0 and v or nil, bandHigh[v]
+			end
+			HB.Guide.SetPick(p)
+		end
+	end
+	local pickZone = pickWith("map")
+	page.zone = HB.UI.Dropdown(page, 160, {}, {}, pickZone)
+	page.zone:SetPoint("TOPLEFT", PAD, -PAD)
+	page.zone:SetScript("OnClick", function(self)
+		local function item(map, name)
+			return { text = name, value = map, current = map == self.value, pick = pickZone }
+		end
+		local items = { item(0, "Current zone") }
+		local zones = page.zones or {}
+		for i = 1, #zones, ZONES_PER_MENU do
+			local part = {}
+			for j = i, math.min(i + ZONES_PER_MENU - 1, #zones) do part[#part + 1] = item(zones[j].map, zones[j].name) end
+			if #zones <= ZONES_PER_MENU then
+				for _, it in ipairs(part) do items[#items + 1] = it end
+			else
+				items[#items + 1] = { text = part[1].text .. " - " .. part[#part].text, submenu = part }
+			end
+		end
+		HB.UI.ShowMenu(self, items, { width = self:GetWidth() or 160 })
+	end)
+	local top = HB.Read("number", GetMaxPlayerLevel) or 60
+	local bands, bandText = { 0 }, { [0] = "Your level" }
+	for low = 1, top, BAND do
+		bands[#bands + 1] = low
+		bandHigh[low] = math.min(low + BAND - 1, top)
+		bandText[low] = low .. "-" .. bandHigh[low]
+	end
+	page.levels = HB.UI.Dropdown(page, 90, bands, bandText, pickWith("levels"))
+	page.levels:SetPoint("LEFT", page.zone, "RIGHT", 6, 0)
 	page.scroll = HB.UI.ScrollArea(page)
-	page.scroll:SetPoint("TOPLEFT", PAD, -PAD)
+	page.scroll:SetPoint("TOPLEFT", PAD, -PAD - PICKER_H)
 	page.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
 	page.content = CreateFrame("Frame", nil, page.scroll)
 	page.content:SetHeight(1)

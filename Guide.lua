@@ -2,7 +2,8 @@
 -- targets. Quests to take in a band around the toon's level become accept steps at their
 -- givers, quests in the log a do step (objectives not finished) or a turn-in step. Steps
 -- on the toon's map come first, nearest first from where it stands; other maps follow,
--- map by map, lowest quest level first. Givers close together make one accept run, and
+-- map by map, lowest quest level first. The player may pick another zone (its steps come
+-- first, in level order while the toon is elsewhere) and another level band, per character. Givers close together make one accept run, and
 -- quests turned in at the same NPC one turn-in run. Worked out again when the quest
 -- targets change (a quest taken, done, turned in or dropped, a level up), on a new zone,
 -- a group or leader change, a team report, a Skip, /hb guide unskip and the guideTeam
@@ -42,10 +43,13 @@ local steps = {}
 local function distance(a, x, y) return math.sqrt(((a.x - x) * 1.5) ^ 2 + (a.y - y) ^ 2) end
 
 -- the place nearest to x, y on map, else the first one; nil for none
+-- the place nearest to x, y on map; with no position the first one on map; else the first one;
+-- nil for none
 local function nearest(places, map, x, y)
 	local best, bestD
 	for _, p in ipairs(places) do
-		if p.map == map and x then
+		if p.map == map then
+			if not x then return p end
 			local d = distance(p, x, y)
 			if not bestD or d < bestD then best, bestD = p, d end
 		end
@@ -87,15 +91,23 @@ local function runs(list, same)
 	return out
 end
 
--- the toon's map first, nearest first from x, y and then from each step; then the other
--- maps, each in level order, and last the steps without a place
+local function byLevel(a, b)
+	if a.level ~= b.level then return a.level < b.level end
+	return a.id < b.id
+end
+
+-- map first: nearest first from x, y and then from each step, or in level order with no
+-- position (a picked map the toon is not on); then the other maps, each in level order, and
+-- last the steps without a place
 local function order(list, map, x, y)
-	local here, there, nowhere = {}, {}, {}
+	local here, onMap, there, nowhere = {}, {}, {}, {}
 	for _, s in ipairs(list) do
 		if not s.place then
 			nowhere[#nowhere + 1] = s
 		elseif s.place.map == map and x then
 			here[#here + 1] = s
+		elseif s.place.map == map then
+			onMap[#onMap + 1] = s
 		else
 			there[#there + 1] = s
 		end
@@ -111,14 +123,12 @@ local function order(list, map, x, y)
 		out[#out + 1] = s
 		x, y = s.place.x, s.place.y
 	end
+	table.sort(onMap, byLevel)
+	for _, s in ipairs(onMap) do out[#out + 1] = s end
 	local mapLevel = {}
 	for _, s in ipairs(there) do
 		local m = s.place.map
 		mapLevel[m] = math.min(mapLevel[m] or s.level, s.level)
-	end
-	local function byLevel(a, b)
-		if a.level ~= b.level then return a.level < b.level end
-		return a.id < b.id
 	end
 	table.sort(there, function(a, b)
 		local ma, mb = a.place.map, b.place.map
@@ -147,13 +157,70 @@ local function skips()
 end
 local function skipped(kind, id) return skips()[kind .. ":" .. id] == true end
 
+-- ---------------------------------------------------------------- the pick
+-- The player's choice of zone and level range, per character: { map, min, max }, each nil
+-- for the default (the toon's map; two levels under to three over). A stored value the
+-- client does not take is left out.
+local whole = HB.QuestDB.IsID   -- a whole positive number
+
+local function clientMap(map)
+	if not whole(map) then return nil end
+	local ok, info = pcall(C_Map.GetMapInfo, map)
+	return ok and type(info) == "table" and map or nil
+end
+
+local function cleanPick(p)
+	if type(p) ~= "table" then return nil end
+	local map, min, max = clientMap(p.map), whole(p.min) and p.min, whole(p.max) and p.max
+	if not (min and max and min <= max) then min, max = nil, nil end
+	if not (map or min) then return nil end
+	return { map = map, min = min, max = max }
+end
+
+-- the pick, nil for the default
+function G.Pick() return cleanPick(HaploBoxCharDB.guidePick) end
+
+local function mapName(map)
+	local ok, info = pcall(C_Map.GetMapInfo, map)
+	return (ok and HB.ReadField(info, "name", "string")) or ("map " .. map)
+end
+
+-- The zones the picker offers, by name: { { map, name } }: the zones of the toon's
+-- continent as the client lists them, and the saved pick also when it lies elsewhere.
+-- blizzard: guide-zones
+function G.Zones()
+	local out, seen = {}, {}
+	local here = HB.Read("number", C_Map.GetBestMapForUnit, "player")
+	local types = HB.ReadField(Enum, "UIMapType", "table")
+	local parentOf = HB.ReadField(MapUtil, "GetMapParentInfo", "function")
+	local ok, continent = false, nil
+	if here and types and parentOf then ok, continent = pcall(parentOf, here, types.Continent) end
+	local id = ok and HB.ReadField(continent, "mapID", "number")
+	local listed, zones = false, nil
+	if id then listed, zones = HB.PCall(C_Map.GetMapChildrenInfo, id, types.Zone, true) end
+	for _, z in ipairs(listed and HB.Readable(zones, "table") or {}) do
+		local map, name = HB.ReadField(z, "mapID", "number"), HB.ReadField(z, "name", "string")
+		if whole(map) and name and not seen[map] then
+			seen[map] = true
+			out[#out + 1] = { map = map, name = name }
+		end
+	end
+	local pick = G.Pick()
+	if pick and pick.map and not seen[pick.map] then out[#out + 1] = { map = pick.map, name = mapName(pick.map) } end
+	table.sort(out, function(a, b) return a.name < b.name end)
+	return out
+end
+
 local function workOut()
 	local T = HB.QuestTargets
 	local level = HB.Read("number", UnitLevel, "player")
 	if not level then return {} end
-	local map, x, y = HB.Kit.PlayerMapPosition()
+	local pick = G.Pick() or {}
+	local here, x, y = HB.Kit.PlayerMapPosition()
+	local map = pick.map or here
+	if map ~= here then x, y = nil, nil end
 	local accepts, dos, turnIns = {}, {}, {}
-	for _, q in ipairs(T.Givers({ kind = "range", min = level - BELOW, max = level + ABOVE })) do
+	for _, q in ipairs(T.Givers({ kind = "range", min = pick.min or level - BELOW, max = pick.max or level + ABOVE })) do
 		if not q.repeatable and q.requiredLevel <= level and not skipped("accept", q.questID) then
 			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, x, y))
 			s.escort = HB.QuestDB.StartsForGroup(q.questID) == true   -- the escort check runs at the NPC
@@ -185,6 +252,7 @@ end
 -- ---------------------------------------------------------------- the arrow
 
 -- blizzard: guide-arrow
+local REPOINT = {}   -- as lastStep: no step ID equals it, so the arrow is worked out again
 local lastStep   -- the step the arrow was last worked out for
 local lastQuests = {}                -- the quests of that step: the game picks one itself once accepted
 local toldZygor = false
@@ -470,6 +538,15 @@ function G.WaitingText()
 	local names = G.Waiting()
 	if names == "asking" then return "Asking the team" end
 	if names and #names > 0 then return "Waiting for: " .. table.concat(names, ", ") end
+end
+
+-- Saves the pick (nil: the default) and works the steps out from it; a new pick starts the
+-- team's queue again, and the guide's arrow moves to the new current step unless the player
+-- picked another target.
+function G.SetPick(p)
+	HaploBoxCharDB.guidePick = cleanPick(p)
+	queue, waiting, lastStep = {}, nil, REPOINT
+	rebuild()
 end
 
 -- skip a step for this character: each of its quests, for this kind of step

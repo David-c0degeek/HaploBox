@@ -3291,6 +3291,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="areaID",Nilable=false,Type="number"}},Name="GetAreaInfo",Returns={1={Name="name",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.GetBestMapForUnit ===
 {Arguments={1={Name="unitToken",Nilable=false,Type="UnitToken"}},Documentation={1="Only works for the player and party members."},Name="GetBestMapForUnit",Returns={1={Name="uiMapID",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Map.GetMapChildrenInfo ===
+{Arguments={1={Name="uiMapID",Nilable=false,Type="number"},2={Name="mapType",Nilable=true,Type="UIMapType"},3={Name="allDescendants",Nilable=true,Type="bool"}},MayReturnNothing=true,Name="GetMapChildrenInfo",Returns={1={InnerType="UiMapDetails",Name="info",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.GetMapInfo ===
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMapInfo",Returns={1={Name="info",Nilable=false,Type="UiMapDetails"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.GetMapRectOnMap ===
@@ -14385,6 +14387,26 @@ end
 function MapCanvasPinMixin:UseFrameLevelType(pinFrameLevelType, index)
 	self.pinFrameLevelType = pinFrameLevelType;
 	self.pinFrameLevelIndex = index;
+end
+=== MapUtil ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/MapUtil.lua
+MapUtil = {}
+=== MapUtil.GetMapParentInfo ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/MapUtil.lua
+function MapUtil.GetMapParentInfo(mapID, mapType, topMost)
+	local candidate;
+	local mapInfo = C_Map.GetMapInfo(mapID);
+	while mapInfo do
+		if ( mapInfo.mapType == mapType ) then
+			if ( topMost ) then
+				candidate = mapInfo;
+			else
+				return mapInfo;
+			end
+		end
+		mapInfo = C_Map.GetMapInfo(mapInfo.parentMapID);
+	end
+	return candidate;
 end
 === MaximizeMinimizeButtonFrameTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
