@@ -6875,41 +6875,6 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 	</ns0:Frame>
 
 
-=== DefaultPanelBaseTemplate ===
--- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DefaultPanelBaseTemplate" mixin="DefaultPanelMixin, FocusFramesInterfaceMixin" virtual="true">
-		<ns0:KeyValues>
-			<ns0:KeyValue key="layoutType" value="ButtonFrameTemplateNoPortrait" type="string" />
-		</ns0:KeyValues>
-		<ns0:Size x="338" y="424" />
-		<ns0:Frames>
-			<ns0:Frame parentKey="NineSlice" inherits="NineSlicePanelTemplate" />
-			<ns0:Frame parentKey="FrameGlow" inherits="FrameGlowTemplate" hidden="true" frameLevel="505" />
-			<ns0:Frame parentKey="TitleContainer" frameLevel="510">
-				<ns0:Size x="0" y="20" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" x="30" y="-1" />
-					<ns0:Anchor point="TOPRIGHT" x="-24" y="-1" />
-				</ns0:Anchors>
-				<ns0:Layers>
-					<ns0:Layer level="OVERLAY">
-						<ns0:FontString name="$parentTitleText" inherits="GameFontNormal" parentKey="TitleText" wordwrap="false">
-							<ns0:Anchors>
-								<ns0:Anchor point="TOP" x="0" y="-5" />
-								<ns0:Anchor point="LEFT" />
-								<ns0:Anchor point="RIGHT" />
-							</ns0:Anchors>
-						</ns0:FontString>
-					</ns0:Layer>
-				</ns0:Layers>
-			</ns0:Frame>
-			<ns0:Frame parentKey="LeftJumpHint" inherits="FrameLeftJumpHintTemplate" hidden="true" frameLevel="515" />
-			<ns0:Frame parentKey="RightJumpHint" inherits="FrameRightJumpHintTemplate" hidden="true" frameLevel="515" />
-			<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameLevel="515" />
-		</ns0:Frames>
-	</ns0:Frame>
-
-
 === DefaultPanelFlatTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DefaultPanelFlatTemplate" inherits="DefaultPanelBaseTemplate" virtual="true">
@@ -6925,49 +6890,8 @@ DEFAULT_CHAT_FRAME = ChatFrame1;
 
 
 
-=== DefaultPanelTemplate ===
--- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DefaultPanelTemplate" inherits="DefaultPanelBaseTemplate" virtual="true">
-		<ns0:Layers>
-			<ns0:Layer level="BACKGROUND" textureSubLevel="-6">
-				<ns0:Texture name="$parentBg" file="Interface\FrameGeneral\UI-Background-Rock" horizTile="true" vertTile="true" parentKey="Bg">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" x="6" y="-21" />
-						<ns0:Anchor point="BOTTOMRIGHT" x="-2" y="2" />
-					</ns0:Anchors>
-				</ns0:Texture>
-			</ns0:Layer>
-			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
-				<ns0:Texture name="$parentTopTileStreaks" parentKey="TopTileStreaks" inherits="_UI-Frame-TopTileStreaks">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" x="6" y="-21" />
-						<ns0:Anchor point="TOPRIGHT" x="-2" y="-21" />
-					</ns0:Anchors>
-				</ns0:Texture>
-			</ns0:Layer>
-		</ns0:Layers>
-	</ns0:Frame>
-
-
 === DeleteCursorItem ===
 {HasRestrictions=true,Name="DeleteCursorItem",Type="Function"}
-=== DialogBorderDarkTemplate ===
--- Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DialogBorderDarkTemplate" inherits="DialogBorderNoCenterTemplate" virtual="true">
-		<ns0:Layers>
-			<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
-
-				<ns0:Texture parentKey="Bg" file="Interface\DialogFrame\UI-DialogBox-Background-Dark" horizTile="true" vertTile="true">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" x="7" y="-7" />
-						<ns0:Anchor point="BOTTOMRIGHT" x="-7" y="7" />
-					</ns0:Anchors>
-				</ns0:Texture>
-			</ns0:Layer>
-		</ns0:Layers>
-	</ns0:Frame>
-
-
 === DialogBorderTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="DialogBorderTemplate" inherits="DialogBorderNoCenterTemplate" virtual="true">
@@ -10842,28 +10766,6 @@ end
 === ITEM_QUALITY_COLORS ===
 -- Interface/AddOns/Blizzard_Colors/Mainline/ColorConstants.lua
 ITEM_QUALITY_COLORS = { }
-=== IconButtonTemplate ===
--- Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml
-<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="IconButtonTemplate" mixin="IconButtonMixin" inherits="UIButtonTemplate" virtual="true">
-
-		<ns0:Layers>
-			<ns0:Layer level="OVERLAY">
-				<ns0:Texture parentKey="Icon">
-					<ns0:Anchors>
-						<ns0:Anchor point="CENTER" />
-					</ns0:Anchors>
-				</ns0:Texture>
-			</ns0:Layer>
-		</ns0:Layers>
-		<ns0:Scripts>
-
-			<ns0:OnLoad method="OnLoad" />
-			<ns0:OnMouseDown method="OnMouseDown" />
-			<ns0:OnMouseUp method="OnMouseUp" />
-		</ns0:Scripts>
-	</ns0:Button>
-
-
 === InboxFrame ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InboxFrame" parentKey="InboxFrame" mixin="InboxMixin">
@@ -19598,6 +19500,12 @@ function PanelTemplates_SelectTab(tab)
 		tooltip:Hide();
 	end
 end
+=== PanelTemplates_SetTab ===
+-- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua
+function PanelTemplates_SetTab(frame, id)
+	frame.selectedTab = id;
+	PanelTemplates_UpdateTabs(frame);
+end
 === PanelTemplates_Tab_OnClick ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua
 function PanelTemplates_Tab_OnClick(self, frame)
@@ -28065,16 +27973,6 @@ end
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SharedButtonSmallTemplate" inherits="BigRedThreeSliceButtonTemplate" virtual="true">
 		<ns0:Size x="138" y="28" />
-		<ns0:NormalFont style="GameFontNormal" />
-		<ns0:HighlightFont style="GameFontHighlight" />
-		<ns0:DisabledFont style="GameFontDisable" />
-	</ns0:Button>
-
-
-=== SharedButtonTemplate ===
--- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
-<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SharedButtonTemplate" inherits="BigRedThreeSliceButtonTemplate" virtual="true">
-		<ns0:Size x="200" y="30" />
 		<ns0:NormalFont style="GameFontNormal" />
 		<ns0:HighlightFont style="GameFontHighlight" />
 		<ns0:DisabledFont style="GameFontDisable" />

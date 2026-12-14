@@ -265,28 +265,6 @@ test("the group switched off while a window waits for combat to end: the window 
 	W.addonsLoaded = nil
 end)
 
--- a panel button (UIPanelButtonTemplate)
-local function panelButton()
-	local b = plain(CreateFrame("Button"))
-	b.Left, b.Middle, b.Right = region(), region(), region()
-	return b
-end
-
-test("the professions group: off in the shipped defaults, its own switch, the profession window skinned when it loads", function()
-	on()
-	eq(HB.db.windowLookProfessions, false, "off by default")
-	local prof = panel("ProfessionsFrame")
-	W.addonsLoaded = { Blizzard_Professions = true }
-	fire("ADDON_LOADED", "Blizzard_Professions")
-	eq(prof.Bg.alpha, 1, "group off: the game's look")
-	HB.SetOption("windowLookProfessions", true)
-	eq(prof.Bg.alpha, 0, "on: skinned")
-	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group unaffected")
-	HB.SetOption("windowLookProfessions", false)
-	eq(prof.Bg.alpha, 1, "off: back at once")
-	ProfessionsFrame, W.addonsLoaded = nil, nil
-end)
-
 -- a large side tab (LargeSideTabButtonTemplate), shown selected or not
 local function sideTab(selected)
 	local t = plain(CreateFrame("Frame"))
@@ -295,62 +273,6 @@ local function sideTab(selected)
 	return t
 end
 
-test("the profession window in the professions group: side tabs keep their state, the recipe page's controls skinned", function()
-	on({ windowLookProfessions = true })
-	local prof = panel("ProfessionsFrame")
-	local selected, unused = sideTab(true), sideTab(false)
-	for _, t in ipairs({ selected, unused }) do
-		t.shows = 0
-		for _, m in ipairs({ "Show", "Hide", "SetShown" }) do t[m] = function(self) self.shows = self.shows + 1 end end
-	end
-	prof.Professions1Tab, prof.Professions7Tab = selected, unused
-	prof.CraftingPage = CreateFrame("Frame")
-	prof.CraftingPage.CreateButton = plain(CreateFrame("Button"))
-	for _, k in ipairs({ "Left", "Center", "Right" }) do prof.CraftingPage.CreateButton[k] = region() end
-	prof.CraftingPage.RecipeList = CreateFrame("Frame")
-	prof.CraftingPage.RecipeList.SearchBox = panelButton()
-	W.addonsLoaded = { Blizzard_Professions = true }
-	fire("ADDON_LOADED", "Blizzard_Professions")
-	eq(prof.Bg.alpha, 0, "skinned on its addon's load")
-	eq(selected.Background.alpha + unused.Background.alpha, 0, "both side tabs in our look")
-	eq(selected.shows .. "/" .. unused.shows, "0/0", "neither tab shown or hidden by us: the unused one stays hidden")
-	eq(prof.CraftingPage.CreateButton.Center.alpha, 0, "the red Create button")
-	eq(prof.CraftingPage.RecipeList.SearchBox.Middle.alpha, 0, "the recipe search box")
-	HB.SetOption("windowLookProfessions", false)
-	eq(prof.Bg.alpha + selected.Background.alpha + prof.CraftingPage.CreateButton.Center.alpha, 3, "off: back at once")
-	ProfessionsFrame, W.addonsLoaded = nil, nil
-end)
-
-
-test("customer orders and a linked recipe join the professions group, each on its own addon's load", function()
-	on({ windowLookProfessions = true })
-	local professions, recipe, orders = panel("ProfessionsFrame"), panel("InspectRecipeFrame"), panel("ProfessionsCustomerOrdersFrame")
-	local close = plain(CreateFrame("Button"))
-	local normal = region()
-	close.GetNormalTexture = function() return normal end
-	recipe.CloseButton = close
-	orders.BrowseOrders = CreateFrame("Frame")
-	orders.BrowseOrders.SearchBar = CreateFrame("Frame")
-	orders.BrowseOrders.SearchBar.SearchBox = panelButton()
-	orders.Form = CreateFrame("Frame")
-	orders.Form.PaymentContainer = CreateFrame("Frame")
-	orders.Form.PaymentContainer.ListOrderButton = panelButton()
-	W.addonsLoaded = { Blizzard_Professions = true }
-	fire("ADDON_LOADED", "Blizzard_Professions")
-	eq(professions.Bg.alpha + recipe.Bg.alpha + normal.alpha, 0, "the professions addon: its window and the recipe window with its close button")
-	eq(orders.Bg.alpha, 1, "customer orders waits for its own addon")
-	W.addonsLoaded.Blizzard_ProfessionsCustomerOrders = true
-	W.combat = true
-	fire("ADDON_LOADED", "Blizzard_ProfessionsCustomerOrders")
-	eq(orders.Bg.alpha, 1, "loaded in combat: untouched")
-	W.combat = false
-	fire("PLAYER_REGEN_ENABLED")
-	eq(orders.Bg.alpha + orders.BrowseOrders.SearchBar.SearchBox.Middle.alpha
-		+ orders.Form.PaymentContainer.ListOrderButton.Middle.alpha, 0, "after combat: the window, its search box and a form button")
-	HB.SetOption("windowLookProfessions", false)
-	eq(recipe.Bg.alpha + normal.alpha + orders.Bg.alpha + orders.Form.PaymentContainer.ListOrderButton.Middle.alpha, 4, "off: back at once")
-	ProfessionsFrame, InspectRecipeFrame, ProfessionsCustomerOrdersFrame, W.addonsLoaded = nil, nil, nil, nil
-end)
 
 -- the world map as the game builds it: its border frame over the canvas, the quest log attached
 -- (WorldMapMixin:AttachQuestLog: QuestLog is QuestMapFrame)

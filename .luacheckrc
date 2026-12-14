@@ -87,7 +87,7 @@ read_globals = {
 	"PVPRankFrame", "MerchantFrame", "MerchantFrameTab1", "MerchantFrameTab2", "GuildRegistrarFrameEditBox", "TabardFrame",
 	"TabardFrameEmblemTopRight", "TabardFrameEmblemBottomRight", "TabardFrameEmblemTopLeft", "TabardFrameEmblemBottomLeft",
 	"TabardFrameCustomizationBorder", "AuctionHouseFrame", "FriendsFrame", "RaidParentFrame", "DressUpFrameCancelButton", "DressUpFrameResetButton", "HelpFrame", "ClickBindingFrame", "ItemSocketingFrame", "ItemUpgradeFrame", "AchievementFrame",
-	"AchievementFrameCloseButton", "TransmogFrame", "PlayerSpellsFrame", "LFGParentFrame",
+	"AchievementFrameCloseButton", "TransmogFrame", "ProfessionsFrame", "InspectRecipeFrame", "ProfessionsCustomerOrdersFrame", "LFGParentFrame",
 	"LFGParentFrameCloseButton", "LFGListingFrame", "LFGWhoListFrame", "LFGBrowseFrame", "GuildControlUI", "GuildControlUITopBg",
 	"GuildControlUIHbar", "GuildControlUITitle", "CommunitiesGuildLogFrame", "CommunitiesGuildLogFrameTitle",
 	"CommunitiesGuildLogFrameCloseButton", "MailFrame", "OpenMailFrame", "InboxFrame", "MailFrameTab1", "MailFrameTab2", "SendMailFrame", "SendMailErrorCoin",

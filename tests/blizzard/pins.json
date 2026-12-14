@@ -107,6 +107,7 @@
   "HideUIPanel",
   "ITEM_QUALITY_COLORS",
   "InboxFrame",
+  "InspectRecipeFrame",
   "IsAltKeyDown",
   "IsBagOpen",
   "IsControlKeyDown",
@@ -165,6 +166,8 @@
   "PlayerSpellsFrame_LoadUI",
   "PlayerSpellsUtil",
   "PowerBarColor",
+  "ProfessionsCustomerOrdersFrame",
+  "ProfessionsFrame",
   "PutKeyInKeyRing",
   "QuestFrame",
   "QuestInfo_Display",
@@ -1769,35 +1772,17 @@
    ],
    "hash": "caf22bbef936"
   },
-  "DefaultPanelBaseTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
-   ],
-   "hash": "4bc4f655eeb5"
-  },
   "DefaultPanelFlatTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "897acd6bafc3"
   },
-  "DefaultPanelTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
-   ],
-   "hash": "7b222120fb45"
-  },
   "DeleteCursorItem": {
    "files": [
     "API documentation"
    ],
    "hash": "26bbc57e944c"
-  },
-  "DialogBorderDarkTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/Dialog/DialogTemplates.xml"
-   ],
-   "hash": "58fa53bd1d45"
   },
   "DialogBorderTemplate": {
    "files": [
@@ -2500,12 +2485,6 @@
     "Interface/AddOns/Blizzard_Colors/Mainline/ColorConstants.lua"
    ],
    "hash": "1f8d249b9b89"
-  },
-  "IconButtonTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml"
-   ],
-   "hash": "aa10e7d68a80"
   },
   "InboxFrame": {
    "files": [
@@ -3378,6 +3357,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
    ],
    "hash": "edab00344ee2"
+  },
+  "PanelTemplates_SetTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
+   ],
+   "hash": "89fdf90dc657"
   },
   "PanelTemplates_Tab_OnClick": {
    "files": [
@@ -4352,12 +4337,6 @@
     "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
    ],
    "hash": "47e8279b66ce"
-  },
-  "SharedButtonTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
-   ],
-   "hash": "bac3df1ea8e3"
   },
   "SharedTooltip_SetBackdropStyle": {
    "files": [

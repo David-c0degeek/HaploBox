@@ -57,30 +57,6 @@ local MAP = {
 		searchboxes = { "QuestLog.QuestsFrame.ScrollFrame.SearchBox" },
 		scrollbars = { "QuestLog.QuestsFrame.ScrollFrame.ScrollBar", "QuestLog.QuestsFrame.DetailsFrame.ScrollFrame.ScrollBar" } },
 }
--- blizzard: window-look
-local PROFESSIONS = {
-	-- the profession window: its side tabs and the recipe page's buttons, filter, search and
-	-- list; the page art, gear slots, reagents and rank bar stay
-	ProfessionsFrame = panel({ sidetabs = { "ProfessionsOverviewTab", "Professions1Tab", "Professions2Tab",
-		"Professions3Tab", "Professions4Tab", "Professions5Tab", "Professions6Tab", "Professions7Tab" },
-		buttons = { "CraftingPage.CreateButton", "CraftingPage.CreateAllButton", "CraftingPage.ViewGuildCraftersButton" },
-		dropdowns = { "CraftingPage.RecipeList.FilterDropdown" },
-		searchboxes = { "CraftingPage.RecipeList.SearchBox", "CraftingPage.MinimizedSearchBox" },
-		scrollbars = { "CraftingPage.RecipeList.ScrollBar" } }),
-	-- the browse and my-orders tabs, the browse search bar, the order form's buttons and drop-downs and
-	-- the lists' scroll bars; money, the form's reagent and output art, rows and the listings panel stay
-	ProfessionsCustomerOrdersFrame = panel({ tabs = { "BrowseTab", "OrdersTab" },
-		squares = { "BrowseOrders.SearchBar.FavoritesSearchButton" }, searchboxes = { "BrowseOrders.SearchBar.SearchBox" },
-		dropdowns = { "BrowseOrders.SearchBar.FilterDropdown", "Form.OrderRecipientDropdown",
-			"Form.PaymentContainer.DurationDropdown" },
-		buttons = { "BrowseOrders.SearchBar.SearchButton", "Form.BackButton", "Form.PaymentContainer.ListOrderButton",
-			"Form.PaymentContainer.CancelOrderButton", "Form.CurrentListings.CloseButton" },
-		scrollbars = { "BrowseOrders.CategoryList.ScrollBar", "BrowseOrders.RecipeList.ScrollBar",
-			"MyOrdersPage.OrderList.ScrollBar", "Form.CurrentListings.OrderList.ScrollBar" } }),
-	-- a recipe linked by another player: the window and its close button; the schematic stays
-	InspectRecipeFrame = panel({}),
-}
-
 -- group -> its switch and its windows (frame name -> spec, addon when load-on-demand)
 -- blizzard: window-look
 local GROUPS = {
@@ -91,18 +67,11 @@ local GROUPS = {
 	map = { setting = "windowLookMap", windows = {
 		WorldMapFrame = { spec = MAP.WorldMapFrame },
 	} },
-	professions = { setting = "windowLookProfessions", windows = {
-		ProfessionsFrame = { spec = PROFESSIONS.ProfessionsFrame, addon = "Blizzard_Professions" },
-		InspectRecipeFrame = { spec = PROFESSIONS.InspectRecipeFrame, addon = "Blizzard_Professions" },
-		ProfessionsCustomerOrdersFrame = { spec = PROFESSIONS.ProfessionsCustomerOrdersFrame,
-			addon = "Blizzard_ProfessionsCustomerOrders" },
-	} },
 }
 
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
 	defaults = { windowLookQuest = false,
-		windowLookProfessions = false,
 		windowLookMap = false },
 	options = {
 		screen = {
@@ -110,8 +79,6 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch. The quest parchment goes, its text in the game's light colours." },
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
-			{ "windowLookProfessions", "toggle", "Window look: professions",
-				help = "The profession window, customer orders and a recipe linked by another player." },
 		},
 	},
 })

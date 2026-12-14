@@ -396,77 +396,8 @@ test("a thumb missing a piece keeps the game's look; its track is still skinned"
 	eq(f.ScrollFrame.ScrollBar.Track.Begin.alpha, 0, "track skinned")
 end)
 
--- a PanelTabButtonTemplate tab, selected and deselected in the game's order
-local function tab()
-	local t = CreateFrame("Button")
-	for _, k in ipairs({ "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive", "LeftHighlight" }) do
-		t[k] = texture()
-	end
-	t.HasAnySecretAspect = function() return false end
-	return t
-end
-local function select(t) t.Left:Hide() t:Disable() t.LeftActive:Show() end
-local function deselect(t) t.Left:Show() t:Enable() t.LeftActive:Hide() end
-local function unavailable(t) t.Left:Show() t:Disable() t.LeftActive:Hide() end
 local function update(t) local d = decoOf[t] if d.scripts and d.scripts.OnUpdate then d.scripts.OnUpdate(d, 0.02) end end
 local function edgeOf(t) return decoOf[t].hbBorder.top.color[1] end
-local function fillOf(t) return decoOf[t].hbBorder.bg.color end
-
-test("panel tabs in our look, following the game's selection; put back with the window", function()
-	login({})
-	local f = window()
-	f.keysBefore.Tabs = true
-	f.Tabs = { tab(), tab() }
-	TestWindowTab3 = tab()
-	local one, two, three = f.Tabs[1], f.Tabs[2], TestWindowTab3
-	select(one) deselect(two) deselect(three)
-	WS.Apply(f, { art = SPEC.art, tabs = { "Tabs", "TestWindowTab3" } })
-	local accent = (HB.Style.Color("accent"))
-	for _, t in ipairs({ one, two, three }) do
-		eq(t.Left.alpha + t.MiddleActive.alpha + t.LeftHighlight.alpha, 0, "faded")
-		eq(decoOf[t]:IsShown(), true, "ours on it")
-	end
-	eq(edgeOf(one), accent, "the selected tab lit")
-	eq(edgeOf(two) ~= accent, true, "the others not")
-	deselect(one) select(two)
-	update(one) update(two)
-	eq(edgeOf(two), accent, "the new selection lit")
-	eq(edgeOf(one) ~= accent, true, "the old one not")
-	unavailable(two)   -- still disabled: no enable change
-	update(two)
-	eq(edgeOf(two) ~= accent, true, "a selected tab turned unavailable is no longer lit")
-	local before = fillOf(one)
-	update(one)
-	eq(fillOf(one), before, "no change, no repaint")
-	hover(three, true)
-	eq(edgeOf(three), accent, "lit under the mouse")
-	hover(three, false)
-	select(three)
-	update(three)
-	local footer = fillOf(three)[1]
-	three.Left.IsShown = function() return nil end   -- unreadable now
-	hover(three, true)
-	hover(three, false)
-	update(three)
-	eq(fillOf(three)[1], footer, "unreadable: the last selection read stands, through hover and update")
-	eq(edgeOf(three), accent, "still lit as selected")
-	three.Left.IsShown = nil
-	WS.Remove(f)
-	eq(one.Left.alpha, 1, "put back")
-	eq(decoOf[one]:IsShown(), false, "ours hidden")
-	TestWindowTab3 = nil
-end)
-
-test("a tab missing a piece keeps the game's look", function()
-	login({})
-	local f = window()
-	f.keysBefore.Tabs = true
-	f.Tabs = { tab(), tab() }
-	f.Tabs[1].RightActive = nil
-	WS.Apply(f, { art = SPEC.art, tabs = { "Tabs" } })
-	eq(f.Tabs[1].Left.alpha, 1, "whole")
-	eq(f.Tabs[2].Left.alpha, 0, "the other skinned")
-end)
 
 -- the window turns secret and is shown: everything goes back to the game's look
 local function turnSecret(f)
@@ -619,39 +550,6 @@ test("only a frame that says it has no secret aspect may be anchored to; a windo
 	eq(WS.AnchorSafe(nil), false, "the spells window not loaded")
 end)
 
--- a WowStyle1 drop-down: its field, its arrow and its text; a filter one with a reset button
-local function dropdown(filter)
-	local d = CreateFrame("Button")
-	d.Background, d.Text = texture(), texture()
-	if not filter then d.Arrow = texture() end
-	if filter then d.ResetButton = CreateFrame("Button") end
-	d.HasAnySecretAspect = function() return false end
-	d.height = 25
-	return d
-end
-
-test("drop-downs in our look with a thin arrow; the text and a filter's reset button left alone", function()
-	login({})
-	local f = window()
-	f.keysBefore.Status, f.keysBefore.Filter, f.keysBefore.Broken = true, true, true
-	f.Status, f.Filter, f.Broken = dropdown(), dropdown(true), dropdown()
-	f.Broken.Background = nil
-	WS.Apply(f, { art = SPEC.art, dropdowns = { "Status", "Filter", "Broken" } })
-	eq(f.Status.Background.alpha + f.Status.Arrow.alpha, 0, "field and arrow faded")
-	eq(f.Status.Text.alpha, 1, "its text stays")
-	eq(f.Filter.Background.alpha, 0, "the filter's field faded")
-	eq(f.Filter.ResetButton.hooks, nil, "its reset button untouched")
-	eq(decoOf[f.Status]:IsShown() and decoOf[f.Filter]:IsShown(), true, "ours under both")
-	eq(f.Broken.Arrow.alpha, 1, "no field: whole")
-	f.Status.Arrow.SetAtlas = function(self, a) self.atlas = a end
-	f.Status.Arrow:SetAtlas("common-dropdown-a-button-hover")
-	eq(f.Status.Arrow.alpha, 0, "an atlas swap keeps it faded")
-	hover(f.Status, true)
-	eq(decoOf[f.Status].hbBorder.top.color[1], (HB.Style.Color("accent")), "lit under the mouse")
-	WS.Remove(f)
-	eq(f.Status.Background.alpha + f.Status.Arrow.alpha, 2, "put back")
-end)
-
 test("the maximize and minimize buttons in our look with a plus and a minus", function()
 	login({})
 	local f = window()
@@ -724,21 +622,6 @@ test("search boxes in our look, lit while they have the focus; magnifier, clear 
 	WS.Remove(f)
 	eq(f.Search.Left.alpha + f.Bar.Background.alpha, 2, "put back")
 	eq(f.Search.clearButton.shown, true, "a shown clear button stays shown")
-end)
-
-test("square icon buttons in our look with their icon kept, lit under the mouse", function()
-	login({})
-	local f = window()
-	f.keysBefore.Menu = true
-	f.Menu = closeButton()
-	f.Menu.Icon = texture()
-	WS.Apply(f, { art = SPEC.art, squares = { "Menu" } })
-	eq(f.Menu.states.normal.alpha, 0, "its square art faded")
-	eq(f.Menu.Icon.alpha, 1, "its icon stays")
-	hover(f.Menu, true)
-	eq(edgeOf(f.Menu), (HB.Style.Color("accent")), "lit under the mouse")
-	WS.Remove(f)
-	eq(f.Menu.states.normal.alpha, 1, "put back")
 end)
 
 test("a title with only a global name is reached; a key path is still found first; both put back", function()

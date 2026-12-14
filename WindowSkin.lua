@@ -47,8 +47,7 @@ local function control(frame, path)
 end
 
 -- spec fields that list controls of one kind, each a key path or a global name
-local FIELDS = { buttons = "button", dropdowns = "dropdown", sidetabs = "sidetab",
-	searchboxes = "field", squares = "square" }
+local FIELDS = { buttons = "button", sidetabs = "sidetab", searchboxes = "field" }
 
 -- the controls a spec names that are there: { { control, kind } }
 local function controlsOf(frame, spec)
@@ -65,17 +64,6 @@ local function controlsOf(frame, spec)
 	for key, kind in pairs({ MaximizeButton = "maximize", MinimizeButton = "minimize" }) do
 		local b = HB.ReadField(maxmin, key, "table")
 		if b then out[#out + 1] = { b, kind } end
-	end
-	for _, path in ipairs(spec.tabs or {}) do
-		local t = control(frame, path)
-		if HB.ReadField(t, 1, "table") then
-			for i = 1, #t do
-				local tab = HB.ReadField(t, i, "table")
-				if tab then out[#out + 1] = { tab, "tab" } end
-			end
-		elseif t then
-			out[#out + 1] = { t, "tab" }
-		end
 	end
 	for _, path in ipairs(spec.scrollbars or {}) do
 		local track = HB.ReadField(control(frame, path), "Track", "table")
@@ -206,14 +194,12 @@ local function stateArt(ctl)
 	return art
 end
 
--- Thin glyphs of our own, strokes of a line each: turn (radians), length (share of the
--- control's height), dx, dy (shares of its height from where the glyph sits); at: the
--- control's point it sits on, inset by in heights towards its centre
+-- Thin glyphs of our own, strokes of a line through the control's centre each: turn
+-- (radians), length (share of the control's height)
 local GLYPHS = {
-	x = { at = "CENTER", { math.pi / 4, 0.6 }, { -math.pi / 4, 0.6 } },
-	plus = { at = "CENTER", { 0, 0.5 }, { math.pi / 2, 0.5 } },
-	minus = { at = "CENTER", { 0, 0.5 } },
-	down = { at = "RIGHT", inset = 0.55, { -math.pi / 4, 0.3, -0.1, 0 }, { math.pi / 4, 0.3, 0.1, 0 } },
+	x = { { math.pi / 4, 0.6 }, { -math.pi / 4, 0.6 } },
+	plus = { { 0, 0.5 }, { math.pi / 2, 0.5 } },
+	minus = { { 0, 0.5 } },
 }
 
 -- blizzard: window-look
@@ -237,9 +223,6 @@ local KINDS = {
 	close = { bg = "footer", edge = "unknown", hover = "edge", glyph = "x", art = stateArt },
 	maximize = { bg = "footer", edge = "unknown", hover = "edge", glyph = "plus", art = stateArt },
 	minimize = { bg = "footer", edge = "unknown", hover = "edge", glyph = "minus", art = stateArt },
-	-- a square icon button (SquareIconButtonTemplate, the social window's Battle.net menu
-	-- button): its state textures; its icon stays
-	square = { bg = "footer", edge = "unknown", hover = "edge", art = stateArt },
 	-- a search box: one Background (SearchBoxNineSliceTemplate) or Left, Middle and Right
 	-- (SearchBoxTemplate, whose Left reaches past the box: ours spans Left to Right then).
 	-- Its magnifier, clear button and instruction text stay; lit while it has the focus
@@ -251,14 +234,6 @@ local KINDS = {
 		return pieces(ctl, { "Left", "Middle", "Right" }, art) and art or nil
 	end, selected = function(ctl)
 		return HB.Read("boolean", ctl.HasFocus, ctl)
-	end },
-	-- a drop-down (WowStyle1DropdownTemplate, its filter variant): its field and its arrow,
-	-- whose atlas the game swaps by state; its text and a filter's reset button stay above ours
-	dropdown = { bg = "footer", edge = "unknown", hover = "edge", glyph = "down", art = function(ctl)
-		local art = {}
-		if not pieces(ctl, { "Background" }, art) then return nil end
-		optional(HB.ReadField(ctl, "Arrow", "table"), art)
-		return art
 	end },
 	-- a large side tab (LargeSideTabButtonTemplate): its frame, selected and hover art; the
 	-- icon and the game's attention glow stay. Selected while the game shows SelectedTexture
@@ -272,21 +247,6 @@ local KINDS = {
 	end, selected = function(ctl)
 		local t = HB.ReadField(ctl, "SelectedTexture", "table")
 		return t and HB.Read("boolean", t.IsShown, t)
-	end },
-	-- a panel tab (PanelTabButtonTemplate): its pieces in both states and its highlight;
-	-- selected when the game hid its unselected Left (PanelTemplates_SelectTab), nil unreadable
-	tab = { bg = "bg", edge = "unknown", hover = "edge", selectedBg = "footer", art = function(ctl)
-		local art = {}
-		if not pieces(ctl, { "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive" }, art) then return nil end
-		for _, key in ipairs({ "LeftHighlight", "MiddleHighlight", "RightHighlight" }) do
-			optional(HB.ReadField(ctl, key, "table"), art)
-		end
-		return art
-	end, selected = function(ctl)
-		local left = HB.ReadField(ctl, "Left", "table")
-		local shown = left and HB.Read("boolean", left.IsShown, left)
-		if shown == nil then return nil end
-		return not shown
 	end },
 	-- a minimal scroll bar's track and its thumb
 	track = { bg = "footer", edge = "footer", art = spanArt },
@@ -354,12 +314,10 @@ local function paintControl(own, ctl, kind)
 		if def.glyph then
 			local glyph = GLYPHS[def.glyph]
 			local h = ctl:GetHeight() or 24
-			local x0 = glyph.at == "RIGHT" and -(glyph.inset or 0) * h or 0
 			c.lines = c.lines or {}
 			for i, stroke in ipairs(glyph) do
 				c.lines[i] = c.lines[i] or HB.Style.Unsnapped(deco:CreateTexture(nil, "ARTWORK"))
-				c.lines[i]:SetPoint(glyph.at == "RIGHT" and "CENTER" or glyph.at, deco, glyph.at,
-					x0 + (stroke[3] or 0) * h, (stroke[4] or 0) * h)
+				c.lines[i]:SetPoint("CENTER", deco, "CENTER")
 				c.lines[i]:SetRotation(stroke[1])
 				c.lines[i]:SetSize(stroke[2] * h, HB.Style.Thick(deco, 2))
 			end
@@ -456,11 +414,10 @@ end
 -- spec.title: the title font string (a key path, else a global name), in our font when
 -- there and readable
 -- spec.buttons: the window's panel buttons (UIPanelButtonTemplate or a red three-slice
--- one), each a key path from the window or a global frame name; spec.dropdowns,
--- spec.sidetabs (LargeSideTabButtonTemplate),
--- spec.searchboxes and spec.squares (square icon buttons) the same; spec.close: its close button (UIPanelCloseButton); spec.maxmin: its
--- MaximizeMinimizeButtonFrame; spec.tabs: panel tabs, one or a list of them;
--- spec.scrollbars: minimal scroll bars.
+-- one), each a key path from the window or a global frame name; spec.sidetabs
+-- (LargeSideTabButtonTemplate) and spec.searchboxes the same; spec.close: its close button
+-- (UIPanelCloseButton); spec.maxmin: its MaximizeMinimizeButtonFrame; spec.scrollbars:
+-- minimal scroll bars.
 -- Each control is skinned or left whole on its own, and put back with the window.
 -- spec.allowed: asked before anything is painted, now, on a repaint or after combat;
 -- false leaves the window as it is

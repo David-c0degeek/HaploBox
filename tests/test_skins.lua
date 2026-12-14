@@ -798,3 +798,55 @@ test("spells: the window and talents tab bars, a tab added later and one added i
 		"the spellbook page's category tab and search box kept")
 	PlayerSpellsFrame = nil
 end)
+
+-- the profession window and a linked recipe (one addon), and customer orders (its own)
+test("professions: the profession window and a linked recipe, customer orders on its own addon's load", function()
+	local f = frame("Frame", "ProfessionsFrame")
+	local art = tex(f)
+	local overview = frame("Frame")
+	overview.Background, overview.SelectedTexture, overview.Icon = tex(overview), tex(overview), tex(overview)
+	overview.SetChecked = function() end
+	f.ProfessionsOverviewTab = overview
+	f.CraftingPage = frame()
+	f.CraftingPage.CreateButton = frame("Button")
+	f.CraftingPage.CreateButton.Middle = tex(f.CraftingPage.CreateButton)
+	f.CraftingPage.RecipeList = frame()
+	f.CraftingPage.RecipeList.SearchBox = frame("EditBox")
+	f.CraftingPage.RecipeList.SearchBox.Left = tex(f.CraftingPage.RecipeList.SearchBox)
+	local recipe = frame("Frame", "InspectRecipeFrame")
+	local recipeArt = tex(recipe)
+	recipe.SchematicForm = frame()
+	local schematic = tex(recipe.SchematicForm)
+	local orders = frame("Frame", "ProfessionsCustomerOrdersFrame")
+	orders.BrowseTab, orders.OrdersTab = frame("Button"), frame("Button")
+	for _, t in ipairs({ orders.BrowseTab, orders.OrdersTab }) do t.Left, t.LeftActive = tex(t), tex(t) end
+	orders.OrdersTab.LeftActive:Hide()
+	orders.BrowseOrders = frame()
+	orders.BrowseOrders.SearchBar = frame()
+	local fav = frame("Button")
+	fav.Icon = tex(fav)
+	fav.Left = tex(fav)
+	orders.BrowseOrders.SearchBar.FavoritesSearchButton = fav
+	PanelTemplates_SelectTab = function(t) t.LeftActive:Show() end
+	PanelTemplates_DeselectTab = function(t) t.LeftActive:Hide() end
+	on()
+	fire("ADDON_LOADED", "Blizzard_Professions")
+	eq(art.alpha .. overview.Background.alpha .. f.CraftingPage.CreateButton.Middle.alpha
+		.. f.CraftingPage.RecipeList.SearchBox.Left.alpha, "0000", "its art, a side tab, a Create button and the search box")
+	edgeIs(overview, "accent", "the shown side tab lit")
+	overview:SetChecked(false)
+	edgeIs(overview, "border", "and unlit as the game unchecks it")
+	eq(recipeArt.alpha, 0, "the linked recipe's art")
+	eq(schematic.alpha, nil, "its schematic kept")
+	eq(made[orders], nil, "customer orders wait for their addon")
+	fire("ADDON_LOADED", "Blizzard_ProfessionsCustomerOrders")
+	eq(orders.BrowseTab.Left.alpha .. fav.Left.alpha, "00", "a tab and the favorites button")
+	eq(fav.Icon.alpha, nil, "its icon kept")
+	edgeIs(orders.BrowseTab, "accent", "the shown tab lit")
+	PanelTemplates_SelectTab(orders.OrdersTab)
+	PanelTemplates_DeselectTab(orders.BrowseTab)
+	edgeIs(orders.OrdersTab, "accent", "selection follows the game")
+	edgeIs(orders.BrowseTab, "border", "the other unlit")
+	ProfessionsFrame, InspectRecipeFrame, ProfessionsCustomerOrdersFrame = nil, nil, nil
+	PanelTemplates_SelectTab, PanelTemplates_DeselectTab = nil, nil
+end)
