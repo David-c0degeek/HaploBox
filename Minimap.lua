@@ -18,9 +18,6 @@ local SYSTEM = {
 	{ "SpellbookMicroButton", "Spellbook" }, { "TalentMicroButton", "Talents" },
 	{ "LegacyMicroButton", "Legacy" }, { "QuestLogMicroButton", "Quest log" },
 	{ "HousingMicroButton", "Housing" }, { "GuildMicroButton", "Guild and communities" },
-	{ "GuildView", "Guild view", run = function() HB.OwnWindows.Toggle("guild") end, off = true,
-		icon = "Interface\\Icons\\INV_Shirt_GuildTabard_01",
-		help = "HaploBox's guild view (with its own window part on): the roster, beside the game's guild and communities window." },
 	{ "LFDMicroButton", "Group finder" }, { "CollectionsMicroButton", "Collections" },
 	{ "EJMicroButton", "Adventure guide" }, { "HelpMicroButton", "Help", off = true },
 	{ "StoreMicroButton", "Shop", off = true },
@@ -44,7 +41,7 @@ for _, i in ipairs(INFO) do defaults[i.key] = true end
 defaults.mmInfoCoins = "gold, silver, copper"
 local options = {
 	{ "mmClock", "toggle", "Clock on the minimap",
-		help = "Top left. Local or server time and 24-hour as the game's clock settings say; a click opens the clock window with the alarm and stopwatch (HaploBox's while its own clock window is on; Shift-click: the game's)." },
+		help = "Top left. Local or server time and 24-hour as the game's clock settings say; a click opens the game's clock window with the alarm and stopwatch." },
 	{ "mmZone", "toggle", "Zone name on the minimap",
 		help = "Top centre, in the game's colour for the zone: friendly, contested, hostile or sanctuary." },
 	{ "mmCoords", "toggle", "Coordinates on the minimap",
@@ -469,7 +466,7 @@ local function build()
 	clock:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 4, -4)
 	clock.text = HB.Style.Text(clock, 14)
 	clock.text:SetPoint("LEFT")
-	clock:SetScript("OnClick", function() HB.OwnWindows.Toggle("clock") end)
+	clock:SetScript("OnClick", function() ToggleTimeManager() end)  -- blizzard: minimap-clock
 	local elapsed = 0
 	over:SetScript("OnUpdate", function(_, dt)
 		elapsed = elapsed + dt

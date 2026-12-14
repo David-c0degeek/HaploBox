@@ -299,7 +299,7 @@ function UnitClassification(u) return W.classification and W.classification[u] o
 function UnitReaction() return 4 end
 function GetRaidTargetIndex(u) return W.raidIcons and W.raidIcons[u] end
 function SetRaidTargetIconTexture(t, i) t.raidIcon = i end
-function IsResting() return W.resting or false end
+function IsResting() return false end
 function UnitAffectingCombat(u) return u == "player" and W.combat or false end
 -- a unit watch shows the frame while its unit exists (checked when it is set here)
 function RegisterUnitWatch(f) f.unitWatch = true f.shown = UnitExists(f.attrs and f.attrs.unit) end
@@ -308,7 +308,7 @@ function UnitXP() return 5 end
 function UnitXPMax() return 10 end
 function GetMoney() return W.money or 12345 end
 function GetFramerate() return W.fps or 60 end
-function GetNetStats() return 0, 0, W.homeMs or 30, W.worldMs or 45 end
+function GetNetStats() return 0, 0, 30, W.worldMs or 45 end
 -- W.durability[slot] = { current, max }
 function GetInventoryItemDurability(slot)
 	local d = (W.durability or {})[slot]
@@ -765,11 +765,6 @@ function GetBindingAction(key)
 	end
 	return ""
 end
-function SetOverrideBinding(owner, _, key, command)
-	if W.combat then error("override binding in combat") end
-	W.overrides = W.overrides or {}
-	W.overrides[key] = { owner = owner, command = command }
-end
 function SetOverrideBindingClick(owner, _, key, button, mouse)
 	if W.combat then error("override binding in combat") end
 	W.overrides = W.overrides or {}
@@ -790,7 +785,7 @@ function ClearOverrideBindings(owner)
 	for k, v in pairs(W.overrides or {}) do if v.owner == owner then W.overrides[k] = nil end end
 end
 function PickupAction(slot) if W.combat then error("PickupAction in combat") end W.picked = slot end
-function PlaceAction(slot) if W.combat then error("PlaceAction in combat") end W.placed = slot end
+function PlaceAction() if W.combat then error("PlaceAction in combat") end end
 -- the client's slot for a secure action button (SecureActionButtonMixin:CalculateAction)
 function actionSlotOf(b)
 	if (b.id or 0) > 0 then
@@ -899,12 +894,6 @@ function runSnippet(frame, code, ...)
 	local r = { fn(frame, ...) }
 	W.secureRun = was
 	return unpack(r)
-end
--- the restricted environment's combat state
-function PlayerInCombat() return W.combat == true end
--- a click on a SecureHandlerClickTemplate button: its _onclick snippet
-function secureClick(b, button)
-	runSnippet(b, "local self, button, down = ...\n" .. b.attrs._onclick, button or "LeftButton", false)
 end
 -- the restricted environment's string functions
 strlen, strfind, gsub = strlen or string.len, strfind or string.find, gsub or string.gsub
@@ -1320,10 +1309,9 @@ C_CVar = { SetCVar = function() end, GetCVarDefault = function() end,
 	if k == "rotateMinimap" then return W.rotate and "1" or "0" end
 	if k == "minimapZoom" then return tostring(W.outZoom or 0) end
 	if k == "minimapInsideZoom" then return tostring(W.inZoom or 0) end
-	return (W.cvarText or {})[k]
 end }
 function GetPlayerFacing() return W.facing or 0 end
-function IsIndoors() return W.indoors or false end
+function IsIndoors() return false end
 function IsInInstance() return W.instance or false end
 function CreateVector2D(x, y) return { x = x, y = y } end
 C_Map = {
@@ -1595,49 +1583,4 @@ for _, m in ipairs({ "Show", "Hide", "SetShown", "SetPoint", "ClearAllPoints", "
 		end
 		return base(self, ...)
 	end
-end
-
--- the game's equipment slots and the item button helpers (W.inv[slot] for the player,
--- W.other[slot] for another unit; W.slots by slot name: id, empty art, relic check)
-function inventoryGame()
-	W.inv = {
-		[1] = { texture = 101, count = 0, quality = 4, id = 9001, link = "[Helm]", cd = { 10, 30, 1 } },
-		[0] = { texture = 102, count = 200, quality = 1, id = 9002, link = "[Arrows]" },
-	}
-	W.slots = { HeadSlot = { 1, "head-empty" }, AmmoSlot = { 0, "ammo-empty" }, RangedSlot = { 18, "ranged-empty", true } }
-	W.locked, W.relic, W.picked, W.linked = {}, false, {}, {}
-	HEADSLOT, AMMOSLOT, RANGEDSLOT = "Head", "Ammo", "Ranged"
-	W.cursorFits, W.rangedShown, W.ammoNeeded, W.usesAmmo, W.canEquip = {}, true, true, true, true
-	C_PaperDollInfo = {
-		GetInventorySlotInfo = function(name) local s = W.slots[name] if s then return s[1], s[2], s[3] end end,
-		CursorCanGoInSlot = function(id) return W.cursorFits[id] == true end,
-		IsRangedSlotShown = function() return W.rangedShown end,
-		AmmoNeeded = function() return W.ammoNeeded end,
-		CanAutoEquipCursorItem = function() return W.canEquip end,
-	}
-	function UnitUsesAmmo() return W.usesAmmo end
-	W.equipped, W.socketed = 0, {}
-	function CursorHasItem() return W.cursorItem == true end
-	function AutoEquipCursorItem() W.equipped = W.equipped + 1 end
-	function SocketInventoryItem(id) W.socketed[#W.socketed + 1] = id end
-	local function at(u, id) return u == "player" and W.inv[id] or (W.other and W.other[id]) or nil end
-	function GetInventoryItemTexture(u, id) local i = at(u, id) return i and i.texture end
-	function GetInventoryItemCount(u, id) local i = at(u, id) return i and i.count or 0 end
-	function GetInventoryItemQuality(u, id) local i = at(u, id) return i and i.quality end
-	function GetInventoryItemID(u, id) local i = at(u, id) return i and i.id end
-	function GetInventoryItemLink(u, id) local i = at(u, id) return i and i.link end
-	function GetInventoryItemBroken(u, id) local i = at(u, id) return i and i.broken or false end
-	function GetInventoryItemEquippedUnusable(u, id) local i = at(u, id) return i and i.unusable or false end
-	function GetInventoryItemCooldown(u, id) local i = at(u, id) local c = i and i.cd or { 0, 0, 0 } return c[1], c[2], c[3] end
-	function IsInventoryItemLocked(id) return W.locked[id] == true end
-	function UnitHasRelicSlot() return W.relic end
-	function PickupInventoryItem(id) W.picked[#W.picked + 1] = id end
-	function HandleModifiedItemClick(link) W.linked[#W.linked + 1] = link return true end
-	function SetItemButtonTexture(b, t) b.shownTexture = t end
-	function SetItemButtonCount(b, n) b.shownCount = n end
-	function SetItemButtonQuality(b, q, id) b.shownQuality, b.shownItem = q, id end
-	function SetItemButtonDesaturated(b, d) b.desat = d and true or false end
-	function SetItemButtonTextureVertexColor(b, r, g, bl) b.tint = { r, g, bl } end
-	function SetItemButtonNormalTextureVertexColor(b, r, g, bl) b.edgeTint = { r, g, bl } end
-	GameTooltip.SetInventoryItem = function(self, u, id) self.invShown = at(u, id) and (u .. ":" .. id) or nil return self.invShown ~= nil end
 end

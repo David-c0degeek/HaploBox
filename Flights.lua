@@ -29,13 +29,13 @@ local taxiNames = {}  -- node index -> name, from the open flight map
 -- (the current node), kind (TaxiNodeGetType's, when the client has it) }, from the flight map's
 -- node calls, else C_TaxiMap; empty while no flight map is open
 -- blizzard: taxi-nodes
-function HB.TaxiNodes()
+local function taxiNodes()
 	local list = {}
 	if NumTaxiNodes and TaxiNodeName then
 		for i = 1, NumTaxiNodes() do
 			local name = TaxiNodeName(i)
 			local kind = TaxiNodeGetType and TaxiNodeGetType(i)
-			if HB.Str(name) then list[#list + 1] = { index = i, name = name, ok = kind == nil or kind == "REACHABLE", here = kind == "CURRENT", kind = kind } end
+			if HB.Str(name) then list[#list + 1] = { index = i, name = name, ok = kind == nil or kind == "REACHABLE", here = kind == "CURRENT" } end
 		end
 	end
 	if #list == 0 and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and GetTaxiMapID then
@@ -52,7 +52,6 @@ function HB.TaxiNodes()
 	end
 	return list
 end
-local taxiNodes = HB.TaxiNodes
 
 local function tryPendingFlight()
 	if not pendingFlight then return end

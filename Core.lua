@@ -889,15 +889,6 @@ function HB.EquipmentSetName(id)
 	return ok and name or nil
 end
 
--- The PvP rank title for a unit's faction and sex (the game's GetInspectPVPRankText and its
--- character page's), PVP_RANK_0_NAME for no rank.
--- blizzard: pvp-rank-title
-function HB.PvPRankTitle(rank, unit)
-	if not rank or rank <= 0 then return PVP_RANK_0_NAME end
-	local alliance = HB.Readable(UnitFactionGroup(unit), "string") == "Alliance" and 1 or 0
-	return GetText("PVP_RANK_" .. (Enum.PvPRanks.Rank_1 + rank - 1) .. "_" .. alliance, HB.Readable(UnitSex(unit), "number"))
-end
-
 -- A spell's name, nil when the id or the answer is unreadable (secret, empty or not
 -- a string).
 function HB.SpellName(id)
@@ -1845,13 +1836,7 @@ function handlers.UNIT_EXITING_VEHICLE(unit)
 	if unit == "player" then HB.PlaySound("mountOff") end
 end
 
--- Each delivery of an event gets the next number; one delivered inside another's handlers
--- (a game call that fires an event at once) gets a higher one than the delivery around it.
-local delivered, delivering = 0, 0
 f:SetScript("OnEvent", function(_, event, ...)
-	delivered = delivered + 1
-	local outer = delivering
-	delivering = delivered
 	local h = handlers[event]
 	if h then
 		local ok, err = pcall(h, ...)
@@ -1865,11 +1850,7 @@ f:SetScript("OnEvent", function(_, event, ...)
 		local ok, took = pcall(c.fn, ...)
 		if not ok then debug(event .. ": " .. tostring(took)) elseif took then break end
 	end
-	delivering = outer
 end)
--- the number of the event delivery running now: a handler that sees a higher number
--- recorded by a delivery inside its own knows its event was answered meanwhile
-function HB.EventNumber() return delivering end
 for event in pairs(handlers) do
 	pcall(f.RegisterEvent, f, event)  -- some events do not exist on every client
 end
@@ -1891,11 +1872,6 @@ BINDING_NAME_HAPLOBOX_ROLE_HEALER = "My role: healer"
 BINDING_NAME_HAPLOBOX_ROLE_DPS = "My role: dps"
 BINDING_NAME_HAPLOBOX_CHEAPEST = "Show or hide the cheapest items (Delete cheapest item)"
 BINDING_NAME_HAPLOBOX_GATHER_MAP = "Gatherer map: show or hide (not in the Main view)"
-BINDING_NAME_HAPLOBOX_CHARACTER = "Character window (own windows): show or hide"
-BINDING_NAME_HAPLOBOX_GUILD = "Guild view (own windows): show or hide"
-BINDING_NAME_HAPLOBOX_FRIENDS = "Friends window (own windows): show or hide"
-BINDING_NAME_HAPLOBOX_CALENDAR = "Calendar (own windows): show or hide"
-BINDING_NAME_HAPLOBOX_CHANNELS = "Chat channels (own windows): show or hide"
 BINDING_NAME_HAPLOBOX_MAIN_VIEW = "Main view / Follower view"
 
 -- ---------------------------------------------------------------- settings

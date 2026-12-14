@@ -1,6 +1,6 @@
 -- Window look: game windows in our look by group (the quest group here: a quest opened
 -- from the log and the Legacy window; the quest log beside the world map and the quest and
--- gossip dialogs, which HaploBox's own dialog replaces, left alone), each group on
+-- gossip dialogs left alone), each group on
 -- its own switch that applies at once, and a load-on-demand window skinned when its addon
 -- loads (after combat when that is in combat).
 
@@ -112,7 +112,7 @@ test("a quest opened from the log: its scroll bar goes with the group", function
 	QuestLogPopupDetailFrame.ScrollFrame = nil
 end)
 
-test("the quest and gossip dialogs keep the game's look (HaploBox's own dialog replaces them)", function()
+test("the quest and gossip dialogs keep the game's look", function()
 	local quest, gossip = panel("QuestFrame"), panel("GossipFrame")
 	on()
 	eq(quest.Bg.alpha + quest.NineSlice.alpha + gossip.Bg.alpha + gossip.NineSlice.alpha, 4, "the game's art")
@@ -335,7 +335,7 @@ test("the social and system groups: off by default, each on its own switch, live
 	eq(DressUpFrame.Bg.alpha, 1, "the system group is its own switch")
 	HB.SetOption("windowLookSystem", true)
 	for _, name in ipairs(SYSTEM) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
-	eq(AddonList.NineSlice.alpha, 1, "the add-on list is HaploBox's own window, not skinned")
+	eq(AddonList.NineSlice.alpha, 1, "the add-on list is not skinned")
 	eq(menu.Border.alpha + menu.Header.CenterBG.alpha, 0, "the game menu's border and header")
 	eq(menu.Header.Text.font, HB.Style.Font("bold"), "its title in our font")
 	eq(menuButton.Center.alpha, 0, "its pooled buttons")
@@ -507,7 +507,7 @@ test("the macro and click-binding windows join the system group when their addon
 	fire("ADDON_LOADED", "Blizzard_TimeManager")
 	fire("ADDON_LOADED", "Blizzard_ClickBindingUI")
 	eq(macro.Bg.alpha + binds.Bg.alpha, 0, "each skinned as its addon loads")
-	eq(clock.Bg.alpha, 1, "the clock: HaploBox's own clock window replaces it")
+	eq(clock.Bg.alpha, 1, "the clock window is not skinned")
 	eq(MacroSaveButton.Middle.alpha, 0, "the macro window's buttons")
 	eq(binds.SaveButton.Middle.alpha, 0, "the click-binding window's buttons")
 	HB.SetOption("windowLookSystem", false)
@@ -1137,7 +1137,7 @@ test("guild control on its addon's load: its frame, top strip and divider, title
 	GuildControlUI, GuildControlUITopBg, GuildControlUIHbar, GuildControlUITitle, W.addonsLoaded = nil, nil, nil, nil, nil
 end)
 
-test("the guild bank is HaploBox's own window: not skinned on its addon's load", function()
+test("the guild bank is not skinned on its addon's load", function()
 	local f = plain(CreateFrame("Frame", "GuildBankFrame"))
 	pieces(f, BASIC)
 	on({ windowLookTrade = true })

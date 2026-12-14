@@ -115,6 +115,10 @@ test("clock and zone name: shown by their switches, the zone in the game's colou
 	start()
 	local clock, zone = HB.Test.MinimapTexts()
 	eq(clock.text.text, "21:05", "the game's clock text")
+	local opened = false
+	ToggleTimeManager = function() opened = true end
+	clock.scripts.OnClick(clock)
+	eq(opened, true, "a click opens the game's clock")
 	eq(zone.text, "Stormwind City", "zone name")
 	eq(table.concat(zone.textColor, ","), "0.41,0.8,0.94", "sanctuary colour")
 	W.zone, W.pvp = "Duskwood", "contested"
@@ -188,21 +192,6 @@ test("system buttons: the view button swaps the Main and Follower view", functio
 	eq(HB.Profiles.IsMainView(), true, "the leader: the Main view")
 	b.scripts.PostClick(b)
 	eq(HB.Profiles.IsMainView(), false, "the Follower view")
-end)
-
-test("system buttons: the guild view button (off by default) opens HaploBox's guild view", function()
-	start()
-	eq(sys("GuildView"), nil, "off by default")
-	HB.SetOption("mmSysGuildView", true)
-	local b = sys("GuildView")
-	eq(b:IsShown(), true, "shown when switched on")
-	local toggled
-	local real = HB.OwnWindows.Toggle
-	HB.OwnWindows.Toggle = function(id) toggled = id end
-	b.scripts.PostClick(b)
-	HB.OwnWindows.Toggle = real
-	eq(toggled, "guild", "its click toggles the guild view")
-	eq(b.attrs.type, nil, "no game button is clicked")
 end)
 
 local function shownSys()

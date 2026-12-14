@@ -37,8 +37,8 @@ local function label(frame, template)
 end
 
 -- A flat button: dark fill, one-pixel edge; accent edge and text while the mouse is on it.
--- name: an optional global frame name. A caller that wants a tooltip adds it with
--- UI.Hover, which hooks, so the hover paint stays.
+-- name: an optional global frame name. A caller that wants a tooltip hooks OnEnter and
+-- OnLeave, so the hover paint stays.
 function UI.Button(parent, text, w, h, name)
 	local b = CreateFrame("Button", name, parent)
 	b:SetSize(w or 120, h or 22)
@@ -67,24 +67,6 @@ function UI.Button(parent, text, w, h, name)
 	b:Paint()
 	return b
 end
-
--- a tooltip while the mouse is over f: tip(f) shows it on enter, and the caller calls it again
--- when it repaints f under the mouse (f.hover, a reused row now holding another entry); it goes
--- when the mouse leaves or f hides. A widget's own enter and leave (a button's hover paint) stay.
-local function unhover(f)
-	f.hover = false
-	if GameTooltip:IsOwned(f) then GameTooltip:Hide() end
-end
-
-function UI.Hover(f, tip)
-	local function on(k, fn)
-		if f:GetScript(k) then f:HookScript(k, fn) else f:SetScript(k, fn) end
-	end
-	on("OnEnter", function(self) self.hover = true tip(self) end)
-	on("OnLeave", unhover)
-	on("OnHide", unhover)
-end
-
 
 -- An on/off switch. A CheckButton, so SetChecked, GetChecked and OnClick work as on a
 -- checkbox; the game flips the state before OnClick.
@@ -388,65 +370,6 @@ function UI.ScrollArea(parent)
 	sf:SetScript("OnScrollRangeChanged", function(self) self:UpdateBar() end)
 	sf:SetScript("OnVerticalScroll", function(self) self:UpdateBar() end)
 	return sf
-end
-
--- A scrolled tree of rows of one height. nodes = { { key, children = { ... }, collapsible },
--- ... } are shown in order with their depth; a collapsible node's children hide while
--- list.collapsed[key] is set (opts.collapsed: a table the caller keeps, else the list's).
--- Only the rows in view exist, reused as it scrolls (the wheel and bar of UI.ScrollArea).
--- opts = { rowHeight, make = fn(row) once per row, fill = fn(row, node, depth) }.
-function UI.TreeList(parent, opts)
-	local list = UI.ScrollArea(parent)
-	local content = CreateFrame("Frame", nil, list)
-	list:SetScrollChild(content)
-	local h = opts.rowHeight
-	list.rows, list.flat, list.collapsed = {}, {}, opts.collapsed or {}
-	local function walk(nodes, depth)
-		for _, node in ipairs(nodes) do
-			list.flat[#list.flat + 1] = { node = node, depth = depth }
-			if node.children and not (node.collapsible and list.collapsed[node.key]) then walk(node.children, depth + 1) end
-		end
-	end
-	function list:Layout()
-		local first = math.floor((self:GetVerticalScroll() or 0) / h) + 1
-		local count = math.ceil((self:GetHeight() or 0) / h) + 1
-		for k = 1, math.max(count, #self.rows) do
-			local item, row = self.flat[first + k - 1], self.rows[k]
-			if k <= count and item then
-				if not row then
-					row = CreateFrame("Button", nil, content)
-					row:SetHeight(h)
-					opts.make(row)
-					self.rows[k] = row
-				end
-				row:ClearAllPoints()
-				row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(first + k - 2) * h)
-				row:SetPoint("RIGHT", content, "RIGHT")
-				row.node, row.depth = item.node, item.depth
-				opts.fill(row, item.node, item.depth)
-				row:Show()
-			elseif row then
-				row:Hide()
-			end
-		end
-	end
-	function list:SetNodes(nodes)
-		self.nodes = nodes
-		self.flat = {}
-		walk(nodes, 0)
-		content:SetSize(self:GetWidth() or 1, math.max(1, #self.flat * h))
-		local most = math.max(0, #self.flat * h - (self:GetHeight() or 0))
-		if (self:GetVerticalScroll() or 0) > most then self:SetVerticalScroll(most) end
-		self:Layout()
-		self:UpdateBar()
-	end
-	function list:Toggle(key)
-		self.collapsed[key] = not self.collapsed[key] or nil
-		self:SetNodes(self.nodes)
-	end
-	list:HookScript("OnVerticalScroll", function(self) self:Layout() end)
-	list:HookScript("OnSizeChanged", function(self) if self.nodes then self:SetNodes(self.nodes) end end)
-	return list
 end
 
 -- A horizontal slider from lo to hi in steps of step: a track and an accent thumb.

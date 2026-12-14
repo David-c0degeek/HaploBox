@@ -51,19 +51,12 @@ S.COLORS = {
 	gold     = { 1.00, 0.82, 0.30 },
 }
 
--- the class colour of a class file name as an "ffrrggbb" colour string, or nil
-function S.ClassHex(classFile)
-	local r, g, b = S.ClassColor(classFile)
-	if not r then return nil end
-	return string.format("ff%02x%02x%02x", r * 255, g * 255, b * 255)
-end
-
 -- text in the class colour of a class file name, or the text as it is when the colour
 -- is not known
 function S.ClassText(classFile, text)
-	local hex = S.ClassHex(classFile)
-	if not hex then return text end
-	return "|c" .. hex .. text .. "|r"
+	local r, g, b = S.ClassColor(classFile)
+	if not r then return text end
+	return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, text)
 end
 
 -- the class colour of a class file name ("MAGE"), or nil: the game's own colour,

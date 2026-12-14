@@ -277,8 +277,7 @@ local MAP = {
 local SPELLS = {
 	-- the window and talents tab bars (pooled tab buttons), the max/min button, the talents'
 	-- search box, the loadout drop-down and the talent buttons; the tree art, talent buttons,
-	-- spec panels and the arrow-only drop-downs stay; the spellbook page is HaploBox's own
-	-- spellbook's, so with that off it keeps the game's look
+	-- spec panels, the arrow-only drop-downs and the spellbook page stay
 	PlayerSpellsFrame = panel({ maxmin = "MaximizeMinimizeButton",
 		pools = { { "TabSystem.tabPool", "tab" }, { "TalentsFrame.TabSystem.tabPool", "tab" } },
 		searchboxes = { "TalentsFrame.SearchBox" },
@@ -393,7 +392,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest popup and Legacy window",
-				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch; the quest and gossip dialogs are HaploBox's own NPC dialog (Own windows). The quest parchment goes, its text in the game's light colours." },
+				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch. The quest parchment goes, its text in the game's light colours." },
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
@@ -407,7 +406,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 			{ "windowLookCharacter", "toggle", "Window look: character and item windows",
 				help = "The character window, gem socketing, item upgrades and achievements (the banner above the achievement window keeps the game's look)." },
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
-				help = "The spellbook and talents window: its tabs, the talents' search box and buttons (it is protected, so it changes only out of combat). The talent trees keep the game's art; its spellbook page keeps the game's look (HaploBox's own spellbook replaces it)." },
+				help = "The spellbook and talents window: its tabs, the talents' search box and buttons (it is protected, so it changes only out of combat). The talent trees keep the game's art; its spellbook page keeps the game's look." },
 			{ "windowLookCollections", "toggle", "Window look: collections",
 				help = "The collections window (mounts, pets, toys, heirlooms and appearances; it is protected, so it changes only out of combat) and the transmogrifier's window." },
 		},

@@ -43,19 +43,4 @@
 	<Binding name="HAPLOBOX_GATHER_MAP" category="ADDONS">
 		HaploBox.ToggleGatherMap()
 	</Binding>
-	<Binding name="HAPLOBOX_CHARACTER" category="ADDONS">
-		HaploBox.OwnWindows.Toggle("character")
-	</Binding>
-	<Binding name="HAPLOBOX_GUILD" category="ADDONS">
-		HaploBox.OwnWindows.Toggle("guild")
-	</Binding>
-	<Binding name="HAPLOBOX_FRIENDS" category="ADDONS">
-		HaploBox.OwnWindows.Toggle("friends")
-	</Binding>
-	<Binding name="HAPLOBOX_CALENDAR" category="ADDONS">
-		HaploBox.OwnWindows.Toggle("calendar")
-	</Binding>
-	<Binding name="HAPLOBOX_CHANNELS" category="ADDONS">
-		HaploBox.OwnWindows.Toggle("channels")
-	</Binding>
 </Bindings>
