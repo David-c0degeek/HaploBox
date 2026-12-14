@@ -86,6 +86,7 @@
   "GetUnitName",
   "GetXPExhaustion",
   "GossipFrame",
+  "GuildRegistrarFrameEditBox",
   "HandleModifiedItemClick",
   "HasNoReleaseAura",
   "HideUIPanel",
@@ -114,6 +115,9 @@
   "MailFrameTab1",
   "MailFrameTab2",
   "MapCanvasDataProviderMixin",
+  "MerchantFrame",
+  "MerchantFrameTab1",
+  "MerchantFrameTab2",
   "MicroMenu",
   "Minimap",
   "MinimapCluster",
@@ -187,6 +191,12 @@
   "StaticPopup_Show",
   "StaticPopup_Visible",
   "StatusTrackingBarManager",
+  "TabardFrame",
+  "TabardFrameCustomizationBorder",
+  "TabardFrameEmblemBottomLeft",
+  "TabardFrameEmblemBottomRight",
+  "TabardFrameEmblemTopLeft",
+  "TabardFrameEmblemTopRight",
   "TargetFrame",
   "TaxiFrame",
   "ToggleAllBags",
@@ -610,12 +620,6 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
    ],
    "hash": "062cf0091358"
-  },
-  "BaseBasicFrameTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
-   ],
-   "hash": "f8733f11280d"
   },
   "BasicFrameTemplate": {
    "files": [
@@ -2437,6 +2441,12 @@
    ],
    "hash": "9662d432fae8"
   },
+  "GuildRegistrarFrameEditBox": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
+   ],
+   "hash": "ab759b329d65"
+  },
   "GuildRegistrarFrameGoodbyeButton": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
@@ -2453,7 +2463,7 @@
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
    ],
-   "hash": "24fced1450b8"
+   "hash": "73bbd56f2b1c"
   },
   "GuildRegistrarText": {
    "files": [
@@ -2941,11 +2951,83 @@
    ],
    "hash": "48ff2842be29"
   },
+  "MerchantBuyBackItem": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "59db06d1466a"
+  },
+  "MerchantExtraCurrencyBg": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "3bfb46ce9197"
+  },
+  "MerchantExtraCurrencyInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "d62259765761"
+  },
   "MerchantFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
    ],
    "hash": "44931030146d"
+  },
+  "MerchantFrameTab1": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "dea9e03936ea"
+  },
+  "MerchantFrameTab2": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "53cd22552a0f"
+  },
+  "MerchantGuildBankRepairButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "1369151aaac6"
+  },
+  "MerchantItemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "9fe818ec4fcc"
+  },
+  "MerchantMoneyBg": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "032f177da775"
+  },
+  "MerchantMoneyInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "b4436665d9d7"
+  },
+  "MerchantRepairAllButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "c4bd7453d7a9"
+  },
+  "MerchantRepairItemButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "5b81314e1c54"
+  },
+  "MerchantSellAllJunkButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
+   ],
+   "hash": "0a0a739d2e53"
   },
   "MicroMenu": {
    "files": [
@@ -3428,54 +3510,6 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
    ],
    "hash": "c241001fb984"
-  },
-  "PetitionFrameMemberName1": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
-   ],
-   "hash": "0b6f944f5a6d"
-  },
-  "PetitionFrameMemberName2": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
-   ],
-   "hash": "fb7d64153fd9"
-  },
-  "PetitionFrameMemberName3": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
-   ],
-   "hash": "403de76e9259"
-  },
-  "PetitionFrameMemberName4": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
-   ],
-   "hash": "3ba36d9b4eca"
-  },
-  "PetitionFrameMemberName5": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
-   ],
-   "hash": "c5b342c3df10"
-  },
-  "PetitionFrameMemberName6": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
-   ],
-   "hash": "79dd1b6c289b"
-  },
-  "PetitionFrameMemberName7": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
-   ],
-   "hash": "b0690dc9a88f"
-  },
-  "PetitionFrameMemberName8": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml"
-   ],
-   "hash": "63483acbbd31"
   },
   "PetitionFrameMemberName9": {
    "files": [
@@ -4630,6 +4664,54 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
    ],
    "hash": "66680bf0c511"
+  },
+  "TabardFrameCustomizationBorder": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "d0a6a37ff122"
+  },
+  "TabardFrameCustomizeTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "b4193797e186"
+  },
+  "TabardFrameEmblemBottomLeft": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "02c0279900db"
+  },
+  "TabardFrameEmblemBottomRight": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "28f038a154d5"
+  },
+  "TabardFrameEmblemTopLeft": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "817fbaee9525"
+  },
+  "TabardFrameEmblemTopRight": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "e2a9ad8018d9"
+  },
+  "TabardFrameMoneyBg": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "97dba5de3410"
+  },
+  "TabardFrameMoneyInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml"
+   ],
+   "hash": "603ff971e012"
   },
   "TalentMicroButton": {
    "files": [

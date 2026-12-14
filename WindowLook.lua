@@ -17,9 +17,7 @@ local function insetAnd(more)
 	return t
 end
 local TITLE = "TitleContainer.TitleText"
--- BasicFrameTemplate's pieces, and TranslucentFrameTemplate's
-local BASIC_ART = { "Bg", "TitleBg", "TopTileStreaks", "TopLeftCorner", "TopRightCorner", "TopBorder", "BotLeftCorner",
-	"BotRightCorner", "BottomBorder", "LeftBorder", "RightBorder" }
+-- TranslucentFrameTemplate's pieces
 local TRANSLUCENT_ART = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
 	"TopBorder", "BottomBorder", "LeftBorder", "RightBorder" }
 
@@ -51,27 +49,6 @@ local LEGACY = plain()
 
 -- blizzard: window-look
 local TRADE = {
-	MerchantFrame = panel({ tabs = { "Tabs" } }),
-	-- the charter's and the registrar's parchment (their Bg) goes; their text in light colours
-	PetitionFrame = panel({ buttons = { "PetitionFrameCancelButton", "PetitionFrameSignButton",
-		"PetitionFrameRequestButton", "PetitionFrameRenameButton" }, scrollbars = { "ScrollBar" },
-		texts = { title = { "PetitionFrameCharterTitle", "PetitionFrameMasterTitle", "PetitionFrameMemberTitle" },
-			text = { "PetitionFrameCharterName", "PetitionFrameMasterName", "PetitionFrameMemberName1", "PetitionFrameMemberName2",
-				"PetitionFrameMemberName3", "PetitionFrameMemberName4", "PetitionFrameMemberName5", "PetitionFrameMemberName6",
-				"PetitionFrameMemberName7", "PetitionFrameMemberName8", "PetitionFrameMemberName9", "PetitionFrameInstructions" } } }),
-	GuildRegistrarFrame = panel({ buttons = { "GuildRegistrarFrameGoodbyeButton", "GuildRegistrarFrameCancelButton",
-		"GuildRegistrarFramePurchaseButton" }, scrollbars = { "ScrollBar" },
-		texts = { title = { "AvailableServicesText" }, text = { "GuildRegistrarText", "GuildRegistrarPurchaseText" } } }),
-	TabardFrame = panel({ buttons = { "TabardFrameAcceptButton", "TabardFrameCancelButton" } }),
-	-- no inset: the bank panel's own edge, and the tiled backdrop under it
-	BankFrame = plain({ extra = { "Background", "BankPanel.NineSlice" },
-		buttons = { "BankFramePurchaseButton", "BankPanel.MoneyFrame.WithdrawButton", "BankPanel.MoneyFrame.DepositButton" } }),
-	-- the flight master's window (BasicFrameTemplateWithInset): its InsetBg is the route map
-	-- (SetTaxiMap draws on it), so it stays with the nodes and lines
-	TaxiFrame = { art = BASIC_ART,
-		extra = { "InsetBorderTopLeft", "InsetBorderTopRight", "InsetBorderBottomLeft", "InsetBorderBottomRight",
-			"InsetBorderTop", "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight" },
-		title = "TitleText", close = "CloseButton" },
 	-- its tabs, search bar, sell and buy buttons, duration drop-downs and list scroll bars; the money,
 	-- price inputs, item display, list rows and token frames stay
 	AuctionHouseFrame = panel({ tabs = { "BuyTab", "SellTab", "AuctionsTab", "AuctionsFrame.AuctionsTab",
@@ -269,13 +246,6 @@ local PROFESSIONS = {
 	InspectRecipeFrame = panel({}),
 }
 
--- the bags part parks the bank while its own window shows it: on now, or on at this load
--- (at login this part may enable before it), or switched on to apply at the next /reload
-local function bagsOwnBank()
-	local bags = HB.GetModule("bags")
-	return bags ~= nil and (bags.enabled or HB.IsModuleOn("bags"))
-end
-
 -- TradeSkillMaster's own auction window parks the game's off screen at a tiny scale without hiding it
 -- (its Move.lua: OFF_SCREEN_SCALE 0.001) and sets the saved scale back for its "Blizzard UI" mode:
 -- true parked, false shown, nil unreadable
@@ -286,8 +256,8 @@ local function parkedOffScreen(frame)
 	return scale < PARKED_SCALE
 end
 
--- group -> its switch and its windows (frame name -> spec, addon when load-on-demand, skip when
--- another part owns it, parked when it can be parked off screen while shown)
+-- group -> its switch and its windows (frame name -> spec, addon when load-on-demand, parked
+-- when it can be parked off screen while shown)
 -- blizzard: window-look
 local GROUPS = {
 	quest = { setting = "windowLookQuest", windows = {
@@ -295,11 +265,6 @@ local GROUPS = {
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
 	} },
 	trade = { setting = "windowLookTrade", windows = {
-		MerchantFrame = { spec = TRADE.MerchantFrame },
-		PetitionFrame = { spec = TRADE.PetitionFrame }, GuildRegistrarFrame = { spec = TRADE.GuildRegistrarFrame },
-		TabardFrame = { spec = TRADE.TabardFrame },
-		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank },
-		TaxiFrame = { spec = TRADE.TaxiFrame },
 		AuctionHouseFrame = { spec = TRADE.AuctionHouseFrame, addon = "Blizzard_AuctionHouseUI", parked = parkedOffScreen },
 	} },
 	social = { setting = "windowLookSocial", windows = {
@@ -352,8 +317,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch. The quest parchment goes, its text in the game's light colours." },
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
-			{ "windowLookTrade", "toggle", "Window look: merchants and the bank",
-				help = "The merchant, bank (while the bags part is off), stable, tabard, guild charter, guild registrar, flight master and guild bank windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment charters are printed on goes, their text in the game's light colours." },
+			{ "windowLookTrade", "toggle", "Window look: auction house",
+				help = "The auction house while the game's window is the one shown (not behind TradeSkillMaster's own)." },
 			{ "windowLookSocial", "toggle", "Window look: friends and raid",
 				help = "The friends list, the guild log, guild control, the group finder and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
@@ -418,7 +383,7 @@ skin = function(groupName, frameName, def)
 	local spec = specs[frameName]
 	if not spec then
 		spec = setmetatable({ allowed = function()
-			return allowed(groupName) and not (def.skip and def.skip()) and not (def.parked and def.parked(frame) ~= false)
+			return allowed(groupName) and not (def.parked and def.parked(frame) ~= false)
 		end, changed = QUEST_WINDOWS[frameName] and function() questText() end or nil }, { __index = def.spec })
 		specs[frameName] = spec
 	end

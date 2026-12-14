@@ -22,6 +22,7 @@ Skins\Communities.lua
 Skins\Popups.lua
 Skins\Character.lua
 Skins\Mail.lua
+Skins\Vendors.lua
 Unlock.lua
 UnitKit.lua
 Whispers.lua

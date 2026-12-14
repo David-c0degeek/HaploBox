@@ -296,7 +296,7 @@ function K.Panel(f, keep)
 	if not usable(f) then return end
 	K.Strip(f, keep)
 	K.Backdrop(f)
-	local title = K.Find(f, "TitleContainer.TitleText")
+	local title = K.Find(f, "TitleContainer.TitleText") or field(f, "TitleText")
 	local font = St.Font("bold")
 	if title and font then
 		local _, size, flags = title:GetFont()

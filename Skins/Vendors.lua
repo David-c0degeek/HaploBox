@@ -1,0 +1,72 @@
+-- The merchant, guild charter, guild registrar, tabard, bank and flight master windows. The
+-- merchant's page arrows, the tabard's model, emblem and pattern arrows, and the flight
+-- master's route map keep the game's look.
+local K = HaploBox.Skins
+
+-- blizzard: skins-vendors
+local CHARTER_TEXTS = { "PetitionFrameCharterTitle", "PetitionFrameMasterTitle", "PetitionFrameMemberTitle",
+	"PetitionFrameCharterName", "PetitionFrameMasterName", "PetitionFrameInstructions", "AvailableServicesText",
+	"GuildRegistrarText", "GuildRegistrarPurchaseText" }
+for i = 1, 9 do CHARTER_TEXTS[#CHARTER_TEXTS + 1] = "PetitionFrameMemberName" .. i end
+
+-- blizzard: skins-vendors
+local BUTTONS = { "PetitionFrameCancelButton", "PetitionFrameSignButton", "PetitionFrameRequestButton",
+	"PetitionFrameRenameButton", "GuildRegistrarFrameGoodbyeButton", "GuildRegistrarFrameCancelButton",
+	"GuildRegistrarFramePurchaseButton", "TabardFrameAcceptButton", "TabardFrameCancelButton", "BankFramePurchaseButton" }
+
+-- a merchant slot: its slot and name art faded, the item edged
+-- blizzard: skins-vendors
+local function ware(name)
+	K.Fade(_G[name .. "SlotTexture"])
+	K.Fade(_G[name .. "NameFrame"])
+	K.Item(_G[name .. "ItemButton"])
+end
+
+-- blizzard: skins-vendors
+K.Add("login", function()
+	K.Panel(MerchantFrame)
+	K.Tab(MerchantFrameTab1)
+	K.Tab(MerchantFrameTab2)
+	K.Dropdown(K.Find(MerchantFrame, "FilterDropdown"))
+	for i = 1, 12 do ware("MerchantItem" .. i) end
+	ware("MerchantBuyBackItem")
+	-- the repair icons are cut from one sheet by the game, so the icon keeps its crop
+	for _, name in ipairs({ "MerchantRepairAllButton", "MerchantRepairItemButton", "MerchantGuildBankRepairButton",
+		"MerchantSellAllJunkButton" }) do
+		local b = _G[name]
+		K.Strip(b, K.Keep(K.Find(b, "Icon")))
+		K.Button(b)
+	end
+	for _, name in ipairs({ "MerchantMoneyInset", "MerchantMoneyBg", "MerchantExtraCurrencyInset", "MerchantExtraCurrencyBg",
+		"TabardFrameMoneyInset", "TabardFrameMoneyBg" }) do
+		K.Strip(_G[name])
+	end
+
+	for _, name in ipairs({ "PetitionFrame", "GuildRegistrarFrame" }) do
+		local f = _G[name]
+		K.Panel(f)
+		K.ScrollBar(K.Find(f, "ScrollBar"))
+	end
+	for _, name in ipairs(CHARTER_TEXTS) do K.Text(_G[name]) end
+	K.Strip(GuildRegistrarFrameEditBox)
+	K.Edit(GuildRegistrarFrameEditBox)
+
+	K.Panel(TabardFrame, K.Keep(TabardFrameEmblemTopRight, TabardFrameEmblemBottomRight, TabardFrameEmblemTopLeft,
+		TabardFrameEmblemBottomLeft))
+	K.Fade(TabardFrameCustomizationBorder)
+	for i = 1, 5 do
+		for _, piece in ipairs({ "Left", "Middle", "Right" }) do K.Fade(_G["TabardFrameCustomization" .. i .. piece]) end
+	end
+
+	for _, name in ipairs(BUTTONS) do K.Button(_G[name]) end
+
+	-- the bags part may take the bank away and give it back: only alpha and our child backdrop
+	-- are touched, so the skin goes with it
+	K.Panel(BankFrame)
+	K.Fade(K.Find(BankFrame, "BankPanel.NineSlice"))
+	K.Button(K.Find(BankFrame, "BankPanel.MoneyFrame.WithdrawButton"))
+	K.Button(K.Find(BankFrame, "BankPanel.MoneyFrame.DepositButton"))
+
+	-- the route map is drawn on the inset's background
+	K.Panel(TaxiFrame, K.Keep(K.Find(TaxiFrame, "InsetBg")))
+end)

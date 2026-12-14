@@ -259,6 +259,35 @@ test("the Blizzard bank button gives the default bank back for the visit", funct
 	eq(W.bankClosedBy, nil, "the bank visit goes on")
 end)
 
+-- the Skins part on too: the bank skinned at login stays so while Bags parks it and gives it back
+test("the Blizzard bank button gives back the bank in the Skins look", function()
+	W.sizes = { [0] = 1, [6] = 1 }
+	local ours, art = {}, nil
+	local create, signIn = CreateFrame, login
+	CreateFrame = function(kind, name, parent, ...)
+		local f = create(kind, name, parent, ...)
+		if parent then ours[parent] = f end
+		return f
+	end
+	login = function(...)
+		BankFrame.HasAnySecretAspect = function() return false end   -- the game's frames answer it; the stub's do not
+		art = BankFrame:CreateTexture()
+		return signIn(...)
+	end
+	forever({ modules = { bags = true, skins = true } })
+	CreateFrame, login = create, signIn
+	local backdrop = ours[BankFrame]
+	eq(art.alpha, 0, "skinned at login")
+	fire("BANKFRAME_OPENED")
+	advance(0)
+	eq(BankFrame:GetParent() ~= UIParent, true, "parked by the bag window")
+	local w = HB.Test.BagWindows().Bank
+	w.blizzardBank.scripts.OnClick(w.blizzardBank)
+	eq(BankFrame:GetParent(), UIParent, "given back")
+	eq(art.alpha, 0, "its art still faded")
+	eq(backdrop ~= nil and backdrop:GetParent() == BankFrame, true, "our backdrop on it")
+end)
+
 test("another character's bags show as plain buttons that do nothing on a click", function()
 	W.sizes = { [0] = 2 }
 	HaploBoxItems = { format = 1, chars = { ["Elya-Forever"] = { bags = { [0] = { [1] = "6948", [3] = "2589;20" } }, scanned = { bags = 1 } } } }

@@ -14,6 +14,7 @@ CreateFrame = function(kind, name, parent, ...)
 	return f
 end
 
+local function rgb(fs) return table.concat({ fs:GetTextColor() }, ",") end
 local function on() login({ modules = { skins = true } }) end
 local function edgeIs(f, token, what)
 	local r, g, b = HB.Style.Color(token)
@@ -392,4 +393,53 @@ test("character pages: model backdrop, list headers and bars, detail panes and c
 	eq(currencyHead.StateIcon.desaturated, true, "currency's header when it loads")
 	CharacterFrame, CharacterModelScene, SetPaperDollBackground = nil, nil, nil
 	CharacterStatsPaneScrollBox, ReputationFrame, TokenFrame = nil, nil, nil
+end)
+
+-- the vendor windows: a merchant slot and repair button, the tabard's emblem, a charter's
+-- text, the flight master's route map, the bank given away and back
+test("vendors: merchant, tabard, charter, flight master and bank in our look; their own pictures kept", function()
+	frame("Frame", "MerchantFrame")
+	local slot = frame("Frame", "MerchantItem1")
+	MerchantItem1SlotTexture = tex(slot)
+	local ware = frame("Button", "MerchantItem1ItemButton")
+	ware.icon, ware.IconBorder = tex(ware), tex(ware)
+	local repair = frame("Button", "MerchantRepairAllButton")
+	local ring = tex(repair)
+	repair.Icon = tex(repair)
+	local tabard = frame("Frame", "TabardFrame")
+	local outer = tex(tabard)
+	TabardFrameEmblemTopRight = tex(tabard)
+	local pattern = frame("Frame", "TabardFrameCustomization1")
+	TabardFrameCustomization1Middle = tex(pattern)
+	frame("Frame", "PetitionFrame")
+	PetitionFrameCharterName = frame("Frame")
+	PetitionFrameCharterName:SetTextColor(0.18, 0.12, 0.06)
+	local taxi = frame("Frame", "TaxiFrame")
+	local corner = tex(taxi)
+	taxi.InsetBg = tex(taxi)
+	taxi.TitleText = frame()
+	local bank = frame("Frame", "BankFrame")
+	local bankArt = tex(bank)
+	on()
+	eq(MerchantItem1SlotTexture.alpha, 0, "a merchant slot's art")
+	eq(made[ware] ~= nil, true, "its item edged")
+	eq(ring.alpha, 0, "the repair button's ring")
+	eq(repair.Icon.alpha or repair.Icon.texCoord, nil, "its icon as the game cuts it")
+	eq(outer.alpha .. TabardFrameCustomization1Middle.alpha, "00", "the tabard window's frame and a pattern bar")
+	eq(TabardFrameEmblemTopRight.alpha, nil, "the emblem drawn on it stays")
+	local r, g, b = HB.Style.Color("text")
+	eq(rgb(PetitionFrameCharterName), table.concat({ r, g, b }, ","), "a charter's text lit")
+	eq(corner.alpha, 0, "the flight master's frame")
+	eq(taxi.InsetBg.alpha, nil, "the route map kept")
+	eq(taxi.TitleText.font, HB.Style.Font("bold"), "its title in our font")
+	local ours = made[bank]
+	local away = frame()
+	bank:SetParent(away)
+	bank:SetParent(UIParent)
+	eq(bankArt.alpha, 0, "the bank's art, after the bags part took it and gave it back")
+	eq(made[bank], ours, "our backdrop still on it")
+	eq(ours:GetParent(), bank, "and moved with it")
+	MerchantFrame, MerchantItem1, MerchantItem1SlotTexture, MerchantItem1ItemButton = nil, nil, nil, nil
+	MerchantRepairAllButton, TabardFrame, TabardFrameEmblemTopRight, TabardFrameCustomization1 = nil, nil, nil, nil
+	TabardFrameCustomization1Middle, PetitionFrame, PetitionFrameCharterName, TaxiFrame, BankFrame = nil, nil, nil, nil, nil
 end)

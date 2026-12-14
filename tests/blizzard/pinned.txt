@@ -2919,70 +2919,6 @@ function BankItemButtonBagMixin:OnClickInternal()
 		C_Container.PickupContainerItem(bagID, slotID);
 	end
 end
-=== BaseBasicFrameTemplate ===
--- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BaseBasicFrameTemplate" virtual="true">
-		<ns0:Layers>
-			<ns0:Layer level="OVERLAY">
-				<ns0:Texture parentKey="TopLeftCorner" inherits="UI-Frame-TopLeftCorner">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" x="-6" y="1" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture parentKey="TopRightCorner" inherits="UI-Frame-TopCornerRight">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPRIGHT" x="0" y="1" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture parentKey="TopBorder" inherits="_UI-Frame-TitleTile">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopLeftCorner" relativePoint="TOPRIGHT" />
-						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.TopRightCorner" relativePoint="TOPLEFT" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:FontString parentKey="TitleText" inherits="GameFontNormal" text="">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOP" x="-6" y="-4" />
-					</ns0:Anchors>
-				</ns0:FontString>
-			</ns0:Layer>
-			<ns0:Layer level="BORDER">
-				<ns0:Texture parentKey="BotLeftCorner" inherits="UI-Frame-BotCornerLeft">
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMLEFT" x="-6" y="-5" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture parentKey="BotRightCorner" inherits="UI-Frame-BotCornerRight">
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMRIGHT" x="0" y="-5" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture parentKey="BottomBorder" inherits="_UI-Frame-Bot">
-					<ns0:Anchors>
-						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BotLeftCorner" relativePoint="BOTTOMRIGHT" y="0" />
-						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BotRightCorner" relativePoint="BOTTOMLEFT" y="0" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture parentKey="LeftBorder" inherits="!UI-Frame-LeftTile">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.TopLeftCorner" relativePoint="BOTTOMLEFT" />
-						<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.BotLeftCorner" relativePoint="TOPLEFT" />
-					</ns0:Anchors>
-				</ns0:Texture>
-				<ns0:Texture parentKey="RightBorder" inherits="!UI-Frame-RightTile">
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPRIGHT" relativeKey="$parent.TopRightCorner" relativePoint="BOTTOMRIGHT" x="1" />
-						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BotRightCorner" relativePoint="TOPRIGHT" />
-					</ns0:Anchors>
-				</ns0:Texture>
-			</ns0:Layer>
-		</ns0:Layers>
-		<ns0:Frames>
-			<ns0:Button parentKey="CloseButton" inherits="UIPanelCloseButtonDefaultAnchors" />
-		</ns0:Frames>
-	</ns0:Frame>
-
-
 === BasicFrameTemplate ===
 -- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BasicFrameTemplate" inherits="BaseBasicFrameTemplate" virtual="true">
@@ -10438,6 +10374,42 @@ end
 						</ns0:Scripts>
 					</ns0:Button>
 
+=== GuildRegistrarFrameEditBox ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
+<ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFrameEditBox" letters="24" historyLines="1">
+						<ns0:Size x="130" y="32" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="GuildRegistrarCostLabel" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture file="Interface\ChatFrame\UI-ChatInputBorder-Left">
+									<ns0:Size x="75" y="32" />
+									<ns0:Anchors>
+										<ns0:Anchor point="LEFT" x="-10" y="0" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0" right="0.29296875" top="0" bottom="1.0" />
+								</ns0:Texture>
+								<ns0:Texture file="Interface\ChatFrame\UI-ChatInputBorder-Right">
+									<ns0:Size x="75" y="32" />
+									<ns0:Anchors>
+										<ns0:Anchor point="RIGHT" x="10" y="0" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0.70703125" right="1.0" top="0" bottom="1.0" />
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnEnterPressed>
+								GuildRegistrar_PurchaseCharter();
+							</ns0:OnEnterPressed>
+							<ns0:OnEscapePressed>
+								ChatFrameUtil.FocusActiveWindow();
+							</ns0:OnEscapePressed>
+						</ns0:Scripts>
+						<ns0:FontString inherits="ChatFontNormal" />
+					</ns0:EditBox>
+
 === GuildRegistrarFrameGoodbyeButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarFrameGoodbyeButton" inherits="UIPanelButtonTemplate" text="CANCEL">
@@ -10488,7 +10460,13 @@ end
 
 === GuildRegistrarPurchaseText ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
-<FontString inherits="QuestFont" justifyH="LEFT" name="GuildRegistrarPurchaseText" text="GUILD_REGISTRAR_PURCHASE_TEXT">
+<ns0:FontString xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarPurchaseText" inherits="QuestFont" text="GUILD_REGISTRAR_PURCHASE_TEXT" justifyH="LEFT">
+							<ns0:Size x="270" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="20" y="-70" />
+							</ns0:Anchors>
+						</ns0:FontString>
+
 === GuildRegistrarText ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml
 <ns0:FontString xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GuildRegistrarText" inherits="QuestFont" justifyH="LEFT">
@@ -14450,6 +14428,115 @@ end
 
 
 
+=== MerchantBuyBackItem ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantBuyBackItem">
+				<ns0:Size x="115" y="37" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="MerchantItem10" relativePoint="BOTTOMLEFT" x="30" y="-53" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="SlotTexture" name="$parentSlotTexture" file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="13" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="$parentNameFrame" hidden="true" file="Interface\MerchantFrame\UI-Merchant-LabelSlots">
+							<ns0:Size x="90" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="$parentSlotTexture" relativePoint="RIGHT" x="-9" y="-10" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:FontString parentKey="Name" name="$parentName" inherits="GameFontNormalSmall" text="Item Name" justifyH="LEFT">
+							<ns0:Size x="70" y="35" />
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativeTo="$parentSlotTexture" relativePoint="RIGHT" x="-5" y="2" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:ItemButton parentKey="ItemButton" name="$parentItemButton">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="$parent" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame parentKey="UndoFrame" setAllPoints="true">
+								<ns0:Layers>
+									<ns0:Layer level="ARTWORK">
+										<ns0:Texture atlas="common-icon-undo" parentKey="Arrow">
+											<ns0:Size x="20" y="20" />
+											<ns0:Anchors>
+												<ns0:Anchor point="CENTER" y="-1" />
+											</ns0:Anchors>
+										</ns0:Texture>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnLoad function="MerchantItemBuybackButton_OnLoad" />
+							<ns0:OnEvent>
+								if ( event == "MERCHANT_UPDATE" ) then
+									self:SetItemButtonScale(0.65);
+									if ( GameTooltip:IsOwned(self) ) then
+										GameTooltip:SetBuybackItem(GetNumBuybackItems());
+										GameTooltip:Show();
+									end
+									self.UndoFrame.Arrow:SetDesaturated(GetNumBuybackItems() == 0);
+									UpdateCursorAfterBuyBack(self);
+								end
+							</ns0:OnEvent>
+							<ns0:OnShow>
+								self.UndoFrame.Arrow:SetDesaturated(GetNumBuybackItems() == 0);
+							</ns0:OnShow>
+							<ns0:OnClick>
+								BuybackItem(GetNumBuybackItems());
+							</ns0:OnClick>
+							<ns0:OnEnter>
+								MerchantBuyBackButton_OnEnter(self);
+								UpdateCursorAfterBuyBack(self);
+							</ns0:OnEnter>
+							<ns0:OnLeave>
+								MerchantBuyBackButton_OnLeave();
+							</ns0:OnLeave>
+						</ns0:Scripts>
+					</ns0:ItemButton>
+					<ns0:Frame name="$parentMoneyFrame" inherits="SmallMoneyFrameTemplate" hidden="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentNameFrame" relativePoint="BOTTOMLEFT" x="0" y="25" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								SmallMoneyFrame_OnLoad(self);
+								MoneyFrame_SetType(self, "STATIC");
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+=== MerchantExtraCurrencyBg ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantExtraCurrencyBg" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="120" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="166" y="25" />
+					<ns0:Anchor point="BOTTOMLEFT" x="7" y="6" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== MerchantExtraCurrencyInset ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantExtraCurrencyInset" inherits="InsetFrameTemplate" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="4" y="4" />
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="169" y="27" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
 === MerchantFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -15001,6 +15088,378 @@ end
 			<ns0:OnMouseWheel function="MerchantFrame_OnMouseWheel" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== MerchantFrameTab1 ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantFrameTab1" inherits="PanelTabButtonTemplate" id="1" text="MERCHANT">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="BOTTOMLEFT" x="50" y="-15" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText("", 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnClick>
+						PanelTemplates_SetTab(MerchantFrame, self:GetID());
+						MerchantFrame_Update();
+						EventRegistry:TriggerEvent("MerchantFrame.MerchantTabShow");
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+
+=== MerchantFrameTab2 ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantFrameTab2" inherits="PanelTabButtonTemplate" id="2" text="BUYBACK">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="MerchantFrameTab1" relativePoint="RIGHT" x="-16" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText("", 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnClick>
+						PanelTemplates_SetTab(MerchantFrame, self:GetID());
+						MerchantFrame_Update();
+						EventRegistry:TriggerEvent("MerchantFrame.BuyBackTabShow");
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+
+=== MerchantGuildBankRepairButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantGuildBankRepairButton" hidden="true">
+				<ns0:Size x="36" y="36" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="MerchantRepairAllButton" relativePoint="RIGHT" x="8" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="14" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="Icon" atlas="SpellIcon-256x256-RepairAllGuild" useAtlasSize="false">
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						local repairAllCost, canRepair = GetRepairAllCost();
+						if ( canRepair and (repairAllCost &gt; 0) ) then
+						GameTooltip:SetText(REPAIR_ALL_ITEMS);
+						GameTooltip_AddMoneyLine(GameTooltip, repairAllCost);
+						local amount = GetGuildBankWithdrawMoney();
+						local guildBankMoney = GetGuildBankMoney();
+						if ( amount == -1 ) then
+							-- Guild leader shows full guild bank amount
+							amount = guildBankMoney;
+						else
+							amount = min(amount, guildBankMoney);
+						end
+						GameTooltip:AddLine(GUILDBANK_REPAIR, nil, nil, nil, true);
+						GameTooltip_AddHighlightLine(GameTooltip, MoneyFormatterUtil.FormatMoney(amount, MoneyFormatterPresets.ShowLowerWithZero))
+
+						if ( ( repairAllCost &gt; amount ) ) then
+							-- The repair cost is greater than the guild funds available, so personal funds will be required.
+							local personalAmount = repairAllCost - amount;
+							local personalMoney = GetMoney();
+							if ( personalMoney &gt;= personalAmount ) then
+								-- The player has enough money to make up the difference.
+								GameTooltip:AddLine(GUILDBANK_REPAIR_PERSONAL, nil, nil, nil, true);
+								GameTooltip_AddMoneyLine(GameTooltip, personalAmount);
+							else
+								-- The player doesn't have enough to repair all.
+								GameTooltip:AddLine(GUILDBANK_REPAIR_INSUFFICIENT_FUNDS, RED_FONT_COLOR:GetRGB());
+							end
+						end
+
+						GameTooltip:Show();
+						end
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+					<ns0:OnClick>
+						--FIXME!!! Need actual amount of guild money left to withdraw
+						if(CanGuildBankRepair()) then
+							RepairAllItems(true);
+							PlaySound(SOUNDKIT.ITEM_REPAIR);
+						end
+						GameTooltip:Hide();
+					</ns0:OnClick>
+					<ns0:OnEvent>
+						local _, canRepair = GetRepairAllCost();
+						if ( not canRepair ) then
+							MerchantRepairAllButton.Icon:SetDesaturated(true);
+							MerchantGuildBankRepairButton.Icon:SetDesaturated(true);
+							MerchantGuildBankRepairButton:Disable();
+							MerchantRepairAllButton:Disable();
+						else
+							MerchantRepairAllButton.Icon:SetDesaturated(false);
+							MerchantGuildBankRepairButton.Icon:SetDesaturated(false);
+							self:Enable();
+							MerchantRepairAllButton:Enable();
+						end
+					</ns0:OnEvent>
+					<ns0:OnLoad>
+						self:RegisterEvent("UPDATE_INVENTORY_DURABILITY");
+					</ns0:OnLoad>
+				</ns0:Scripts>
+				<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+				<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+			</ns0:Button>
+
+=== MerchantItemTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantItemTemplate" virtual="true">
+		<ns0:Size x="153" y="44" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="SlotTexture" name="$parentSlotTexture" file="Interface\Buttons\UI-EmptySlot">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-13" y="13" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentNameFrame" file="Interface\MerchantFrame\UI-Merchant-LabelSlots">
+					<ns0:Size x="128" y="78" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="$parentSlotTexture" relativePoint="RIGHT" x="-9" y="-18" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:FontString parentKey="Name" name="$parentName" inherits="GameFontNormalSmall" text="Item Name" justifyH="LEFT">
+					<ns0:Size x="100" y="30" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="$parentSlotTexture" relativePoint="RIGHT" x="-5" y="7" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:ItemButton parentKey="ItemButton" name="$parentItemButton">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="buttonContext" value="ButtonContext_MerchantItemButton" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeTo="$parent" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="IconQuestTexture">
+							<ns0:Size x="37" y="38" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						if ( IsModifiedClick() ) then
+							MerchantItemButton_OnModifiedClick(self, button);
+						else
+							MerchantItemButton_OnClick(self, button);
+						end
+					</ns0:OnClick>
+					<ns0:OnLoad>
+						MerchantItemButton_OnLoad(self);
+					</ns0:OnLoad>
+					<ns0:OnDragStart>
+						MerchantItemButton_OnClick(self, "LeftButton");
+					</ns0:OnDragStart>
+					<ns0:OnEnter>
+						MerchantItemButton_OnEnter(self, motion);
+					</ns0:OnEnter>
+					<ns0:OnLeave>
+						GameTooltip:Hide();
+						ResetCursor();
+						MerchantFrame.itemHover = nil;
+					</ns0:OnLeave>
+					<ns0:OnHide>
+						if ( self.hasStackSplit == 1 ) then
+							StackSplitFrame:Hide();
+						end
+					</ns0:OnHide>
+				</ns0:Scripts>
+			</ns0:ItemButton>
+
+			<ns0:Frame name="$parentMoneyFrame" inherits="SmallMoneyFrameTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentNameFrame" relativePoint="BOTTOMLEFT" x="2" y="31" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						SmallMoneyFrame_OnLoad(self);
+						MoneyFrame_SetType(self, "STATIC");
+						MoneyFrame_SetMaxDisplayWidth(self, 100);
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame name="$parentAltCurrencyFrame" inherits="SmallAlternateCurrencyFrameTemplate" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentNameFrame" relativePoint="BOTTOMLEFT" x="2" y="31" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
+
+=== MerchantMoneyBg ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantMoneyBg" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="120" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMRIGHT" x="-7" y="25" />
+					<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="-166" y="6" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== MerchantMoneyInset ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantMoneyInset" inherits="InsetFrameTemplate" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMRIGHT" x="-171" y="27" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-5" y="4" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== MerchantRepairAllButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantRepairAllButton">
+				<ns0:Size x="36" y="36" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMLEFT" x="172" y="11" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="14" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="Icon" atlas="SpellIcon-256x256-RepairAll" useAtlasSize="false">
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						local repairAllCost, canRepair = GetRepairAllCost();
+						if ( canRepair and (repairAllCost &gt; 0) ) then
+							GameTooltip:SetText(REPAIR_ALL_ITEMS);
+							GameTooltip_AddMoneyLine(GameTooltip, repairAllCost);
+							local personalMoney = GetMoney();
+							if(repairAllCost &gt; personalMoney) then
+								GameTooltip:AddLine(GUILDBANK_REPAIR_INSUFFICIENT_FUNDS, RED_FONT_COLOR:GetRGB());
+							end
+						end
+						GameTooltip:Show();
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+					<ns0:OnClick>
+						RepairAllItems();
+						PlaySound(SOUNDKIT.ITEM_REPAIR);
+						GameTooltip:Hide();
+					</ns0:OnClick>
+					<ns0:OnEvent>
+						local _, canRepair = GetRepairAllCost();
+						if ( not canRepair ) then
+							MerchantRepairAllButton.Icon:SetDesaturated(true);
+							MerchantGuildBankRepairButton.Icon:SetDesaturated(true);
+							MerchantGuildBankRepairButton:Disable();
+							self:Disable();
+						else
+							MerchantRepairAllButton.Icon:SetDesaturated(false);
+							MerchantGuildBankRepairButton.Icon:SetDesaturated(false);
+							self:Enable();
+							MerchantGuildBankRepairButton:Enable();
+						end
+					</ns0:OnEvent>
+					<ns0:OnLoad>
+						self:RegisterEvent("UPDATE_INVENTORY_DURABILITY");
+					</ns0:OnLoad>
+				</ns0:Scripts>
+				<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+				<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+			</ns0:Button>
+
+=== MerchantRepairItemButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantRepairItemButton">
+				<ns0:Size x="36" y="36" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="MerchantRepairAllButton" relativePoint="LEFT" x="-2" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="14" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="Icon" atlas="SpellIcon-256x256-Repair" useAtlasSize="false">
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(REPAIR_AN_ITEM);
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+					<ns0:OnClick>
+						MerchantRepairItemButton_OnClick();
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+				<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+			</ns0:Button>
+
+=== MerchantSellAllJunkButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantSellAllJunkButton">
+				<ns0:Size x="36" y="36" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMLEFT" x="160" y="33" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture file="Interface\Buttons\UI-EmptySlot">
+							<ns0:Size x="64" y="64" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="-13" y="14" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture parentKey="Icon" atlas="SpellIcon-256x256-SellJunk" useAtlasSize="false">
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(SELL_ALL_JUNK_ITEMS);
+						GameTooltip:Show();
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+					<ns0:OnClick>
+						MerchantFrame_OnSellAllJunkButtonClicked();
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+				<ns0:HighlightTexture file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" />
+			</ns0:Button>
+
 === MicroMenu ===
 -- Interface/AddOns/Blizzard_MicroMenu/Camelot/MainMenuBarMicroMenu.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MicroMenu" inherits="MicroMenuTemplate" parent="MicroMenuContainer" frameLevel="51">
@@ -20435,30 +20894,6 @@ end
 === PetitionFrameMasterTitle ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
 <FontString inherits="QuestTitleFont" justifyH="LEFT" name="PetitionFrameMasterTitle">
-=== PetitionFrameMemberName1 ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
-<FontString inherits="QuestFont" justifyH="LEFT" name="PetitionFrameMemberName1">
-=== PetitionFrameMemberName2 ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
-<FontString inherits="QuestFont" justifyH="LEFT" name="PetitionFrameMemberName2">
-=== PetitionFrameMemberName3 ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
-<FontString inherits="QuestFont" justifyH="LEFT" name="PetitionFrameMemberName3">
-=== PetitionFrameMemberName4 ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
-<FontString inherits="QuestFont" justifyH="LEFT" name="PetitionFrameMemberName4">
-=== PetitionFrameMemberName5 ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
-<FontString inherits="QuestFont" justifyH="LEFT" name="PetitionFrameMemberName5">
-=== PetitionFrameMemberName6 ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
-<FontString inherits="QuestFont" justifyH="LEFT" name="PetitionFrameMemberName6">
-=== PetitionFrameMemberName7 ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
-<FontString inherits="QuestFont" justifyH="LEFT" name="PetitionFrameMemberName7">
-=== PetitionFrameMemberName8 ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
-<FontString inherits="QuestFont" justifyH="LEFT" name="PetitionFrameMemberName8">
 === PetitionFrameMemberName9 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
 <ns0:FontString xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrameMemberName9" inherits="QuestFont" justifyH="LEFT">
@@ -29443,6 +29878,130 @@ end
 					<ns0:OnClick function="HideParentPanel" />
 				</ns0:Scripts>
 			</ns0:Button>
+
+=== TabardFrameCustomizationBorder ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrameCustomizationBorder" file="Interface\TabardFrame\TabardFrameCustomizationFrame">
+							<ns0:Size x="256" y="256" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="TabardFrame" x="26" y="-28" />
+							</ns0:Anchors>
+						</ns0:Texture>
+
+=== TabardFrameCustomizeTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrameCustomizeTemplate" virtual="true">
+		<ns0:Size x="164" y="20" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture name="$parentMiddle" file="Interface\Glues\CharacterCreate\CharacterCreate-LabelFrame">
+					<ns0:Size x="95" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="0" y="17" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.1953125" right="0.8046875" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentLeft" file="Interface\Glues\CharacterCreate\CharacterCreate-LabelFrame">
+					<ns0:Size x="25" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="RIGHT" relativeTo="$parentMiddle" relativePoint="LEFT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.1953125" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:Texture name="$parentRight" file="Interface\Glues\CharacterCreate\CharacterCreate-LabelFrame">
+					<ns0:Size x="25" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeTo="$parentMiddle" relativePoint="RIGHT" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.8046875" right="1" top="0" bottom="1" />
+				</ns0:Texture>
+				<ns0:FontString name="$parentText" inherits="GameFontHighlightSmall">
+					<ns0:Size x="85" y="10" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="$parentMiddle" x="0" y="2" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button name="$parentLeftButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeTo="$parentLeft" relativePoint="LEFT" x="21" y="2" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						TabardCustomization_Left(self:GetParent():GetID());
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="$parentRightButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="$parentRight" relativePoint="RIGHT" x="-19" y="2" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						TabardCustomization_Right(self:GetParent():GetID());
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+		</ns0:Frames>
+	</ns0:Frame>
+
+
+=== TabardFrameEmblemBottomLeft ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrameEmblemBottomLeft" alphaMode="ADD">
+					<ns0:Size x="100" y="74" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="TabardFrameEmblemTopLeft" relativePoint="BOTTOM" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0.5" right="0" top="0" bottom="1" />
+				</ns0:Texture>
+
+=== TabardFrameEmblemBottomRight ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<Texture alphaMode="ADD" name="TabardFrameEmblemBottomRight">
+=== TabardFrameEmblemTopLeft ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<Texture alphaMode="ADD" name="TabardFrameEmblemTopLeft">
+=== TabardFrameEmblemTopRight ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrameEmblemTopRight" alphaMode="ADD">
+					<ns0:Size x="100" y="119" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPRIGHT" relativeTo="TabardFrameOuterFrameTopRight" x="9" y="6" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="0.5" top="0" bottom="1" />
+				</ns0:Texture>
+
+=== TabardFrameMoneyBg ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrameMoneyBg" inherits="ThinGoldEdgeTemplate">
+				<ns0:Size x="120" y="30" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="166" y="24" />
+					<ns0:Anchor point="BOTTOMLEFT" x="7" y="6" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+=== TabardFrameMoneyInset ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TabardFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabardFrameMoneyInset" inherits="InsetFrameTemplate" useParentLevel="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="4" y="4" />
+					<ns0:Anchor point="TOPRIGHT" relativePoint="BOTTOMLEFT" x="170" y="25" />
+				</ns0:Anchors>
+			</ns0:Frame>
 
 === TalentMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml

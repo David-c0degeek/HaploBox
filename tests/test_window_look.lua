@@ -122,8 +122,6 @@ test("the quest and gossip dialogs keep the game's look", function()
 	QuestFrame, GossipFrame = nil, nil
 end)
 
-local TRADE = { "MerchantFrame", "PetitionFrame", "GuildRegistrarFrame", "TabardFrame", "BankFrame" }
-
 -- text in the game's dark parchment colour
 local DARK = { 0.18, 0.12, 0.06 }
 local function darkText()
@@ -135,86 +133,12 @@ local function rgb(fs)
 	return table.concat({ fs:GetTextColor() }, ",")
 end
 local STONE_TEXT, STONE_TITLE = { 0.9, 0.85, 0.7 }, { 1, 0.9, 0.6 }
-local CHARTER_TEXTS = { "PetitionFrameCharterTitle", "PetitionFrameMasterTitle", "PetitionFrameMemberTitle",
-	"PetitionFrameCharterName", "PetitionFrameMasterName", "PetitionFrameInstructions", "AvailableServicesText",
-	"GuildRegistrarText", "GuildRegistrarPurchaseText" }
-for i = 1, 9 do CHARTER_TEXTS[#CHARTER_TEXTS + 1] = "PetitionFrameMemberName" .. i end
-local function charters()
-	for _, name in ipairs(CHARTER_TEXTS) do _G[name] = darkText() end
+local function materials()
 	GetMaterialTextColors = function(material)
 		if material == "Stone" then return { unpack(STONE_TEXT) }, { unpack(STONE_TITLE) } end
 		return { unpack(DARK) }, { 0, 0, 0 }
 	end
 end
-local function noCharters()
-	for _, name in ipairs(CHARTER_TEXTS) do _G[name] = nil end
-end
-
-test("the trade group: off by default, then every window in our look; parchments gone; live switch", function()
-	for _, name in ipairs(TRADE) do panel(name) end
-	charters()
-	on()
-	eq(MerchantFrame.Bg.alpha, 1, "off by default")
-	HB.SetOption("windowLookTrade", true)
-	for _, name in ipairs(TRADE) do
-		eq(_G[name].NineSlice.alpha, 0, name .. " skinned")
-		eq(made[_G[name]], 1, name .. ": one decoration")
-	end
-	eq(MerchantFrame.Bg.alpha, 0, "the merchant's stone background")
-	eq(PetitionFrame.Bg.alpha + GuildRegistrarFrame.Bg.alpha, 0, "the charter's and the registrar's parchment")
-	local light = table.concat(STONE_TEXT, ",")
-	eq(rgb(PetitionFrameMemberName9) .. ";" .. rgb(GuildRegistrarText), light .. ";" .. light, "the charter's and registrar's text")
-	eq(rgb(PetitionFrameCharterTitle) .. ";" .. rgb(AvailableServicesText), table.concat(STONE_TITLE, ",") .. ";"
-		.. table.concat(STONE_TITLE, ","), "their titles in the light title colour")
-	GuildRegistrarText:SetTextColor(1, 0, 0)   -- the game colours it anew while ours
-	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group is its own switch")
-	HB.SetOption("windowLookTrade", false)
-	eq(MerchantFrame.Bg.alpha, 1, "off at once")
-	local dark = table.concat(DARK, ",")
-	eq(rgb(PetitionFrameMemberName9) .. ";" .. rgb(PetitionFrameCharterTitle), dark .. ";" .. dark, "the texts' own colours back")
-	eq(rgb(GuildRegistrarText), "1,0,0", "one the game coloured since keeps its colour")
-	eq(PetitionFrame.Bg.alpha, 1, "the parchment back")
-	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group stays")
-	for _, name in ipairs(TRADE) do _G[name] = nil end
-	noCharters()
-end)
-
-test("a charter without one of its texts keeps the game's look whole", function()
-	panel("PetitionFrame")
-	charters()
-	PetitionFrameInstructions = nil
-	on({ windowLookTrade = true })
-	eq(PetitionFrame.Bg.alpha + PetitionFrame.NineSlice.alpha, 2, "nothing faded")
-	eq(rgb(PetitionFrameCharterName), table.concat(DARK, ","), "nothing lit")
-	eq(made[PetitionFrame], nil, "nothing of ours")
-	PetitionFrame = nil
-	noCharters()
-end)
-
-test("the bank keeps the game's look while the bags part owns it", function()
-	panel("BankFrame")
-	BankFrame.Background = region()
-	on({ windowLookTrade = true })
-	eq(BankFrame.Bg.alpha, 0, "bags off: skinned")
-	eq(BankFrame.Background.alpha, 0, "its tiled backdrop under ours")
-	HB.SetOption("windowLookTrade", false)
-	local bags = HB.GetModule("bags")
-	local was = bags.enabled
-	bags.enabled = true
-	HB.SetOption("windowLookTrade", true)
-	eq(BankFrame.Bg.alpha, 1, "bags on: the game's look")
-	eq(made[BankFrame], 1, "no new decoration")
-	bags.enabled = was
-	BankFrame = nil
-end)
-
-test("cold login with the bags part on: the bank keeps the game's look", function()
-	panel("BankFrame")
-	login({ modules = { windowlook = true, bags = true }, windowLookTrade = true })
-	eq(HB.GetModule("bags").enabled, true, "bags on")
-	eq(BankFrame.Bg.alpha, 1, "the bank left to the bags part")
-	BankFrame = nil
-end)
 
 local SOCIAL = { "FriendsFrame", "SocialUIFrame", "RaidParentFrame" }
 local SYSTEM = { "DressUpFrame" }
@@ -943,26 +867,8 @@ local function sum(f, keys)
 end
 local BASIC = { "Bg", "TitleBg", "TopTileStreaks", "TopLeftCorner", "TopRightCorner", "TopBorder", "BotLeftCorner",
 	"BotRightCorner", "BottomBorder", "LeftBorder", "RightBorder" }
-local INSET_EDGE = { "InsetBorderTopLeft", "InsetBorderTopRight", "InsetBorderBottomLeft", "InsetBorderBottomRight",
-	"InsetBorderTop", "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight" }
 local TRANSLUCENT = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopBorder",
 	"BottomBorder", "LeftBorder", "RightBorder" }
-
-test("the flight master's window: its frame and inset edge in our look, the route map kept", function()
-	local f = plain(CreateFrame("Frame", "TaxiFrame"))
-	pieces(f, BASIC)
-	pieces(f, INSET_EDGE)
-	f.InsetBg = region()
-	f.TitleText = CreateFrame("Frame")
-	TaxiFrame = f
-	on({ windowLookTrade = true })
-	eq(sum(f, BASIC) + sum(f, INSET_EDGE), 0, "its frame and the map's edge")
-	eq(f.InsetBg.alpha, 1, "the route map drawn on its inset kept")
-	eq(f.TitleText.font, HB.Style.Font("bold"), "its title")
-	HB.SetOption("windowLookTrade", false)
-	eq(sum(f, BASIC), #BASIC, "off: back at once")
-	TaxiFrame = nil
-end)
 
 test("the guild log: its frame, global-named title, Close button and scroll bar; the log's box kept", function()
 	local f = plain(CreateFrame("Frame", "CommunitiesGuildLogFrame"))
@@ -1117,7 +1023,7 @@ local DONE, DONE_DARK, NEAR_BLACK = { 0.25, 0.25, 0.25 }, { 0.6, 0.8, 0.6 }, { 0
 local QUEST_BASE = { "QuestInfoTitleHeader", "QuestInfoDescriptionHeader", "QuestInfoObjectivesHeader", "QuestInfoDescriptionText",
 	"QuestInfoObjectivesText", "QuestInfoGroupSize", "QuestInfoRewardText", "QuestInfoTimerText", "QuestInfoSpellObjectiveLearnLabel" }
 local function questInfo()
-	charters()
+	materials()
 	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR = CreateColor(unpack(DONE))
 	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR_DARK_BACKGROUND = CreateColor(unpack(DONE_DARK))
 	QuestTextContrast = { UseLightText = function() return W.lightText == true end }
@@ -1162,7 +1068,6 @@ local function questInfo()
 	end
 end
 local function noQuestInfo()
-	noCharters()
 	for _, name in ipairs(QUEST_BASE) do _G[name] = nil end
 	QuestInfoObjective1, QuestInfoObjective2, QuestInfoQuestType, QuestInfoRequiredMoneyText = nil, nil, nil, nil
 	QuestInfoRewardsFrame, QuestInfo_Display, QuestTextContrast, W.lightText, W.short = nil, nil, nil, nil, nil

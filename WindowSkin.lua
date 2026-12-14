@@ -110,27 +110,6 @@ local function unfade(faded)
 	end
 end
 
-local function near(a, b)
-	a = HB.Readable(a, "number")
-	return a ~= nil and math.abs(a - b) < 0.002
-end
-
-local function textColor(fs)
-	local called, r, g, b = HB.PCall(fs.GetTextColor, fs)
-	if called then return r, g, b end
-end
-local function setTextColor(fs, c)
-	return pcall(fs.SetTextColor, fs, c[1], c[2], c[3])
-end
-
--- puts back the colour of each text that still shows ours (one the game coloured anew keeps it)
-local function unlight(lit)
-	for fs, t in pairs(lit) do
-		local r, g, b = textColor(fs)
-		if near(r, t.ours[1]) and near(g, t.ours[2]) and near(b, t.ours[3]) then setTextColor(fs, t.was) end
-	end
-end
-
 local function restoreControl(c)
 	unfade(c.faded)
 	c.faded = {}
@@ -143,8 +122,6 @@ end
 local function restore(own)
 	unfade(own.faded)
 	own.faded = {}
-	unlight(own.lit)
-	own.lit = {}
 	for _, c in pairs(own.controls) do
 		if c.on then restoreControl(c) end
 	end
@@ -487,17 +464,6 @@ local ART_FIELDS = {
 local function paint(frame, own)
 	local spec = own.spec
 	if type(spec.art) ~= "table" then return false end
-	-- the texts it lights, every one required and readable
-	local texts = {}
-	for _, kind in ipairs({ "title", "text" }) do
-		for _, entry in ipairs((spec.texts or {})[kind] or {}) do
-			local fs = control(frame, entry)
-			if not fs then return false end
-			local r, g, b = textColor(fs)
-			if not (HB.Readable(r, "number") and HB.Readable(g, "number") and HB.Readable(b, "number")) then return false end
-			texts[#texts + 1] = { fs = fs, kind = kind, was = { r, g, b } }
-		end
-	end
 	local art = {}
 	for _, field in ipairs(ART_FIELDS) do
 		for _, entry in ipairs(spec[field[1]] or {}) do
@@ -552,19 +518,6 @@ local function paint(frame, own)
 		restore(own)
 		return false
 	end
-	-- the texts that sat on the game's parchment, in the light colours of the game's dark
-	-- material
-	if #texts > 0 then
-		local text, title = GetMaterialTextColors("Stone")
-		for _, t in ipairs(texts) do
-			local c = t.kind == "title" and title or text
-			if not setTextColor(t.fs, c) then
-				restore(own)
-				return false
-			end
-			own.lit[t.fs] = { was = t.was, ours = c }
-		end
-	end
 	own.on = true
 	-- the title: optional, left in the game's font when anything refuses
 	local title = spec.title and control(frame, spec.title)
@@ -595,9 +548,6 @@ end
 -- for art that has only a global name (never a fallback for a key path); spec.shadowed:
 -- { { path, layer, name } } the one texture in that layer of the frame at path with that name
 -- that its global no longer reaches ("" is the window itself), faded when there is exactly one
--- spec.texts: { title = { entries }, text = { entries } } font strings that sat on the game's
--- parchment, in the game's light "Stone" title and text colours, every one required; their
--- own colours put back with the window; each entry a path
 -- spec.changed: called once the window's look has changed, an Apply or Remove held for the
 -- end of combat included
 -- spec.bare: our decoration without fill or edge (the window fills a frame that has ours)
@@ -622,7 +572,7 @@ function WS.Apply(frame, spec)
 	if type(frame) ~= "table" then return false end
 	local own = skins[frame]
 	if not own then
-		own = { faded = {}, controls = {}, lit = {} }
+		own = { faded = {}, controls = {} }
 		skins[frame] = own
 	end
 	own.spec = spec
