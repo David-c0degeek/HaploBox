@@ -18,6 +18,10 @@
   "BankFrame",
   "BattleNetFriendPartyInviteRestrictionType",
   "BreakUpLargeNumbers",
+  "CALENDAR_FILTER_CVARS",
+  "CALENDAR_FIRST_WEEKDAY",
+  "CALENDAR_FULLDATE_MONTH_NAMES",
+  "CALENDAR_INVITESTATUS_INFO",
   "CALENDAR_WEEKDAY_NAMES",
   "CAMERA_MODIFICATION_TYPE_DISCARD",
   "CAMERA_TRANSITION_TYPE_IMMEDIATE",
@@ -33,6 +37,9 @@
   "C_Timer",
   "C_Traits",
   "C_UnitAuras",
+  "CalendarFrame",
+  "Calendar_LoadUI",
+  "Calendar_Show",
   "CancelLogout",
   "CharacterFrame",
   "ChatEdit_InsertLink",
@@ -82,6 +89,7 @@
   "FCFTab_UpdateColors",
   "FONT_COLOR_CODE_CLOSE",
   "FocusFrame",
+  "FormatShortDate",
   "FriendsListSocialCardMixin",
   "FriendsListUtil",
   "GUILD_CHALLENGE_ORDER",
@@ -864,6 +872,30 @@
    ],
    "hash": "8c70945032b8"
   },
+  "CALENDAR_FILTER_CVARS": {
+   "files": [
+    "Interface/AddOns/Blizzard_Calendar/Camelot/CalendarFilterData.lua"
+   ],
+   "hash": "b4071bc44490"
+  },
+  "CALENDAR_FIRST_WEEKDAY": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "dcf9a5e45cca"
+  },
+  "CALENDAR_FULLDATE_MONTH_NAMES": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "6c78a4a1782c"
+  },
+  "CALENDAR_INVITESTATUS_INFO": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Shared/Constants.lua"
+   ],
+   "hash": "7f546cf5d918"
+  },
   "CALENDAR_WEEKDAY_NAMES": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
@@ -1272,11 +1304,65 @@
    ],
    "hash": "1aa345589983"
   },
+  "C_Calendar.CloseEvent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5fa0063df4b1"
+  },
+  "C_Calendar.GetDayEvent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "aae853ae282f"
+  },
+  "C_Calendar.GetEventIndex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fb0debe9d236"
+  },
+  "C_Calendar.GetFirstPendingInvite": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1c974818df03"
+  },
   "C_Calendar.GetGuildEventInfo": {
    "files": [
     "API documentation"
    ],
    "hash": "fa49be86f1c7"
+  },
+  "C_Calendar.GetHolidayInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "baec447f1c4c"
+  },
+  "C_Calendar.GetMaxCreateDate": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "414579e5fa0b"
+  },
+  "C_Calendar.GetMinDate": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a82243319371"
+  },
+  "C_Calendar.GetMonthInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c4983d543d30"
+  },
+  "C_Calendar.GetNumDayEvents": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "954c3d4a04f2"
   },
   "C_Calendar.GetNumGuildEvents": {
    "files": [
@@ -1284,11 +1370,35 @@
    ],
    "hash": "b81de40d4288"
   },
+  "C_Calendar.GetRaidInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "42bc3784dcdf"
+  },
   "C_Calendar.OpenCalendar": {
    "files": [
     "API documentation"
    ],
    "hash": "883f8136e9c5"
+  },
+  "C_Calendar.OpenEvent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "252a108376ad"
+  },
+  "C_Calendar.SetAbsMonth": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "94e36760fdb4"
+  },
+  "C_Calendar.SetMonth": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "72de6668c555"
   },
   "C_ChatInfo.RegisterAddonMessagePrefix": {
    "files": [
@@ -1517,6 +1627,12 @@
     "API documentation"
    ],
    "hash": "cd2045b4b06b"
+  },
+  "C_DateAndTime.GetCurrentCalendarTime": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8c6a64aba55f"
   },
   "C_EditMode.GetLayouts": {
    "files": [
@@ -3162,383 +3278,89 @@
    ],
    "hash": "af503b689438"
   },
-  "CalendarCloseButton": {
+  "CalendarDayButton_OnEnter": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "49cf63aa27c8"
-  },
-  "CalendarCloseButtonTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml"
-   ],
-   "hash": "727290f908fc"
-  },
-  "CalendarCreateEventCloseButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "a9846a7a422e"
-  },
-  "CalendarCreateEventCreateButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "2232d3c25011"
-  },
-  "CalendarCreateEventCreateButtonBorder": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "e69ec0e17794"
-  },
-  "CalendarCreateEventDescriptionContainer": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "7c543d49f2a4"
-  },
-  "CalendarCreateEventFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "6ecc1acdd460"
-  },
-  "CalendarCreateEventFrameButtonBackground": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "004b8ea4a68e"
-  },
-  "CalendarCreateEventInviteButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "5ad50f474fb7"
-  },
-  "CalendarCreateEventInviteEdit": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "f8293f69a8f2"
-  },
-  "CalendarCreateEventInviteList": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "342e0f0b8443"
-  },
-  "CalendarCreateEventMassInviteButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "3c62ba47b64a"
-  },
-  "CalendarCreateEventMassInviteButtonBorder": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "e69ec0e17794"
-  },
-  "CalendarCreateEventRaidInviteButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "673ad67be3ea"
-  },
-  "CalendarCreateEventRaidInviteButtonBorder": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "e69ec0e17794"
-  },
-  "CalendarCreateEventTitleEdit": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "65d7a9f408ff"
-  },
-  "CalendarEventButtonTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml"
-   ],
-   "hash": "c01a7e26cd61"
-  },
-  "CalendarEventCloseButtonTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml"
-   ],
-   "hash": "2df5eebd0eb6"
-  },
-  "CalendarEventInviteListTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml"
-   ],
-   "hash": "99cfbba4a379"
-  },
-  "CalendarEventPickerCloseButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "3301186401f2"
-  },
-  "CalendarEventPickerCloseButtonBorder": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "e69ec0e17794"
-  },
-  "CalendarEventPickerFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "8e04564fd8db"
-  },
-  "CalendarEventPickerFrameButtonBackground": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "004b8ea4a68e"
+   "hash": "47ac19938747"
   },
   "CalendarFrame": {
    "files": [
     "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
    ],
-   "hash": "6a456768c465"
+   "hash": "1e07b6070d2d"
   },
-  "CalendarFrameBottomLeftTexture": {
+  "CalendarFrame_OffsetMonth": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "3e3c22ebe854"
+   "hash": "40303ced76f5"
   },
-  "CalendarFrameBottomMiddleTexture": {
+  "CalendarFrame_OnEvent": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "453701a3abbb"
+   "hash": "e2ad05c5d8c0"
   },
-  "CalendarFrameBottomRightTexture": {
+  "CalendarFrame_OnShow": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "1ae1ab600675"
+   "hash": "506d144f482b"
   },
-  "CalendarFrameLeftBottomTexture": {
+  "CalendarFrame_OpenEvent": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "09eade5b19bd"
+   "hash": "52dc1b8ee344"
   },
-  "CalendarFrameLeftMiddleTexture": {
+  "CalendarFrame_Update": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "c264f7dc4c59"
+   "hash": "15792ca3f580"
   },
-  "CalendarFrameLeftTopTexture": {
+  "CalendarFrame_UpdateDayEvents": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "e6844f1dc1b6"
+   "hash": "9e70482561a6"
   },
-  "CalendarFrameRightBottomTexture": {
+  "CalendarFrame_UpdateMonthOffsetButtons": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "1b759df54ebb"
+   "hash": "b33d9502ac44"
   },
-  "CalendarFrameRightMiddleTexture": {
+  "CalendarFrame_UpdateTitle": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "41bfeab269c0"
+   "hash": "65d6e2ab93cb"
   },
-  "CalendarFrameRightTopTexture": {
+  "CalendarViewHolidayFrame_Update": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "98caa78c6ceb"
+   "hash": "502de44c4312"
   },
-  "CalendarFrameTopLeftTexture": {
+  "CalendarViewRaidFrame_Update": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "bf238d49965a"
+   "hash": "bd527f719de5"
   },
-  "CalendarFrameTopMiddleTexture": {
+  "Calendar_LoadUI": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Blizzard_Calendar_Bootstrap.lua"
    ],
-   "hash": "ad8fe86a8565"
+   "hash": "af6c85d92836"
   },
-  "CalendarFrameTopRightTexture": {
+  "Calendar_Show": {
    "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
+    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
    ],
-   "hash": "02caf99ffa1b"
-  },
-  "CalendarMassInviteAcceptButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "f4d3fee03281"
-  },
-  "CalendarMassInviteCloseButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "7b3661782e25"
-  },
-  "CalendarMassInviteFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "b5d04c96d972"
-  },
-  "CalendarMassInviteMaxLevelEdit": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "5263d64afca4"
-  },
-  "CalendarMassInviteMinLevelEdit": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "d89fc9b442ff"
-  },
-  "CalendarMonthBackground": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "754ff740858d"
-  },
-  "CalendarMonthName": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "7d86cf00c7db"
-  },
-  "CalendarTexturePickerAcceptButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "ebac82bbfec3"
-  },
-  "CalendarTexturePickerAcceptButtonBorder": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "e69ec0e17794"
-  },
-  "CalendarTexturePickerCancelButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "a8ffa4636cdd"
-  },
-  "CalendarTexturePickerCancelButtonBorder": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "e69ec0e17794"
-  },
-  "CalendarTexturePickerFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "ba7b65dd2507"
-  },
-  "CalendarTexturePickerFrameButtonBackground": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "004b8ea4a68e"
-  },
-  "CalendarViewEventAcceptButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "69b0330d45a7"
-  },
-  "CalendarViewEventCloseButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "8ef54b1df71e"
-  },
-  "CalendarViewEventDeclineButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "8f6e485f33ea"
-  },
-  "CalendarViewEventDescriptionContainer": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "dce423141074"
-  },
-  "CalendarViewEventFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "b6bcbfa4b24f"
-  },
-  "CalendarViewEventInviteList": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "170b58a10182"
-  },
-  "CalendarViewEventRSVPButtonTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_CalendarTemplates.xml"
-   ],
-   "hash": "6bf9708947c4"
-  },
-  "CalendarViewEventRemoveButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "f60ec08dc5f6"
-  },
-  "CalendarViewEventTentativeButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "d8f8f1824ebc"
-  },
-  "CalendarViewHolidayCloseButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "85c9f3e408ef"
-  },
-  "CalendarViewHolidayFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "e49b38b2c787"
-  },
-  "CalendarViewRaidCloseButton": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "8673653e3ccb"
-  },
-  "CalendarViewRaidFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "4b437f096f86"
-  },
-  "CalendarYearBackground": {
-   "files": [
-    "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.xml"
-   ],
-   "hash": "d3dd6211690e"
+   "hash": "4f54d1aae2ea"
   },
   "CamelotBankItemButtonTemplate": {
    "files": [
@@ -4406,6 +4228,18 @@
    ],
    "hash": "e27a36a06e26"
   },
+  "Enum.CalendarInviteType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9743e4018805"
+  },
+  "Enum.CalendarStatus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "909d2d1134fa"
+  },
   "Enum.ClickBindingType": {
    "files": [
     "API documentation"
@@ -4706,6 +4540,12 @@
     "Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.xml"
    ],
    "hash": "960031d965ef"
+  },
+  "FormatShortDate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua"
+   ],
+   "hash": "8934a42cb58c"
   },
   "FramePositionDelegate:HideUIPanel": {
    "files": [
@@ -9360,11 +9200,35 @@
    ],
    "hash": "73c667f6ed42"
   },
+  "event CALENDAR_CLOSE_EVENT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "90ad46a00c73"
+  },
+  "event CALENDAR_OPEN_EVENT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e8d32155e626"
+  },
+  "event CALENDAR_UPDATE_EVENT_LIST": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dc70347211d5"
+  },
   "event CALENDAR_UPDATE_GUILD_EVENTS": {
    "files": [
     "API documentation"
    ],
    "hash": "0c763391dbd6"
+  },
+  "event CALENDAR_UPDATE_PENDING_INVITES": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "940573ad992a"
   },
   "event CHAT_MSG_SYSTEM": {
    "files": [

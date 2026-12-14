@@ -52,4 +52,7 @@
 	<Binding name="HAPLOBOX_FRIENDS" category="ADDONS">
 		HaploBox.OwnWindows.Toggle("friends")
 	</Binding>
+	<Binding name="HAPLOBOX_CALENDAR" category="ADDONS">
+		HaploBox.OwnWindows.Toggle("calendar")
+	</Binding>
 </Bindings>

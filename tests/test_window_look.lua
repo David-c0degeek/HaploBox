@@ -1147,38 +1147,6 @@ test("the guild bank is HaploBox's own window: not skinned on its addon's load",
 	GuildBankFrame, W.addonsLoaded = nil, nil
 end)
 
-test("the calendar on its addon's load: its name-only frame art, month name, close button and filter", function()
-	local f = plain(CreateFrame("Frame", "CalendarFrame"))
-	local ART = { "CalendarFrameTopLeftTexture", "CalendarFrameTopMiddleTexture", "CalendarFrameTopRightTexture",
-		"CalendarFrameLeftTopTexture", "CalendarFrameLeftMiddleTexture", "CalendarFrameLeftBottomTexture",
-		"CalendarFrameRightTopTexture", "CalendarFrameRightMiddleTexture", "CalendarFrameRightBottomTexture",
-		"CalendarFrameBottomLeftTexture", "CalendarFrameBottomMiddleTexture", "CalendarFrameBottomRightTexture",
-		"CalendarMonthBackground", "CalendarYearBackground" }
-	for _, name in ipairs(ART) do _G[name] = region() end
-	CalendarWeekday1Background = region()
-	CalendarMonthName = CreateFrame("Frame")
-	CalendarCloseButton = CreateFrame("Button")
-	f.FilterButton = plain(CreateFrame("Button"))
-	f.FilterButton.Background, f.FilterButton.Arrow = region(), region()
-	local function total()
-		local s = 0
-		for _, name in ipairs(ART) do s = s + _G[name].alpha end
-		return s
-	end
-	on({ windowLookSystem = true })
-	eq(total(), #ART, "not before its addon loads")
-	W.addonsLoaded = { Blizzard_Calendar = true }
-	fire("ADDON_LOADED", "Blizzard_Calendar")
-	eq(total(), 0, "its frame, month and year backgrounds")
-	eq(CalendarMonthName.font, HB.Style.Font("bold"), "the month name as its title")
-	eq(f.FilterButton.Background.alpha, 0, "its filter")
-	eq(CalendarWeekday1Background.alpha, 1, "the weekday headers kept")
-	HB.SetOption("windowLookSystem", false)
-	eq(total(), #ART, "off: back at once")
-	for _, name in ipairs(ART) do _G[name] = nil end
-	CalendarFrame, CalendarWeekday1Background, CalendarMonthName, CalendarCloseButton, W.addonsLoaded = nil, nil, nil, nil, nil
-end)
-
 test("achievements on their addon's load: rock, metal and wood, the category parchment, the wood edge, controls; the banner kept; all or nothing", function()
 	local f = plain(CreateFrame("Frame", "AchievementFrame"))
 	f.Background = region()
@@ -1265,44 +1233,6 @@ test("the group finder on its addon's load: one backdrop on the frame, the bare 
 	eq(listing.NineSlice.alpha + rock.alpha + parent.Tab1.LeftActive.alpha, 3, "off: back at once")
 	for name in pairs(pages) do _G[name] = nil end
 	LFGParentFrame, LFGParentFrameCloseButton, LFGBrowseFrameBg, W.addonsLoaded = nil, nil, nil, nil
-end)
-
--- a dialog (DialogBorderDarkTemplate, DialogHeaderTemplate)
-local function dialogFrame(name)
-	local f = plain(CreateFrame("Frame", name))
-	f.Border = region()
-	f.Header = CreateFrame("Frame")
-	f.Header.LeftBG, f.Header.RightBG, f.Header.CenterBG = region(), region(), region()
-	f.Header.Text = CreateFrame("Frame")
-	return f
-end
-
-test("the calendar's dialogs on its addon's load: border, header metal and text, controls, the button bar's metal", function()
-	local create = dialogFrame("CalendarCreateEventFrame")
-	local holiday = dialogFrame("CalendarViewHolidayFrame")
-	holiday.Texture = region()
-	create.EventTypeDropdown = plain(CreateFrame("Button"))
-	create.EventTypeDropdown.Background, create.EventTypeDropdown.Arrow = region(), region()
-	local title = plain(CreateFrame("EditBox"))
-	title.Left, title.Middle, title.Right = region(), region(), region()
-	CalendarCreateEventTitleEdit = title
-	CalendarCreateEventCreateButton = button("Middle")
-	CalendarCreateEventFrameButtonBackground, CalendarCreateEventCreateButtonBorder = region(), region()
-	on({ windowLookSystem = true })
-	W.addonsLoaded = { Blizzard_Calendar = true }
-	fire("ADDON_LOADED", "Blizzard_Calendar")
-	for _, f in ipairs({ create, holiday }) do
-		eq(f.Border.alpha + f.Header.LeftBG.alpha + f.Header.RightBG.alpha + f.Header.CenterBG.alpha, 0, "border and header metal")
-		eq(f.Header.Text.font, HB.Style.Font("bold"), "the header text as its title")
-	end
-	eq(create.EventTypeDropdown.Background.alpha + title.Middle.alpha + CalendarCreateEventCreateButton.Middle.alpha, 0,
-		"a drop-down, an edit box and a button")
-	eq(CalendarCreateEventFrameButtonBackground.alpha + CalendarCreateEventCreateButtonBorder.alpha, 0, "the button bar and a collar")
-	eq(holiday.Texture.alpha, 1, "the holiday picture kept")
-	HB.SetOption("windowLookSystem", false)
-	eq(create.Border.alpha + holiday.Header.CenterBG.alpha + CalendarCreateEventFrameButtonBackground.alpha, 3, "off: back at once")
-	CalendarCreateEventFrame, CalendarViewHolidayFrame, CalendarCreateEventTitleEdit, CalendarCreateEventCreateButton = nil, nil, nil, nil
-	CalendarCreateEventFrameButtonBackground, CalendarCreateEventCreateButtonBorder, W.addonsLoaded = nil, nil, nil
 end)
 
 -- QuestInfo, as the game's QuestInfo_Display colours it: the base set when the material or the

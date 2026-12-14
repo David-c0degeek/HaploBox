@@ -1891,6 +1891,7 @@ BINDING_NAME_HAPLOBOX_GATHER_MAP = "Gatherer map: show or hide (not in the Main 
 BINDING_NAME_HAPLOBOX_CHARACTER = "Character window (own windows): show or hide"
 BINDING_NAME_HAPLOBOX_GUILD = "Guild view (own windows): show or hide"
 BINDING_NAME_HAPLOBOX_FRIENDS = "Friends window (own windows): show or hide"
+BINDING_NAME_HAPLOBOX_CALENDAR = "Calendar (own windows): show or hide"
 BINDING_NAME_HAPLOBOX_MAIN_VIEW = "Main view / Follower view"
 
 -- ---------------------------------------------------------------- settings

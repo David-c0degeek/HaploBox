@@ -82,7 +82,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owFriends = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owFriends = false, owCalendar = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -131,6 +131,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "A read-only guild view beside the game's guild and communities window (which stays the game's): the roster as the game shows it, sorted by a column's title (a second click reverses), with Show offline; the guild's message, challenges, information and news with the game's news filters; the guild's event log; its perks, rewards and reputation. Opens with its key (Esc > Options > Keybindings > AddOns > HaploBox), /hb guild or the minimap's Guild view button; the game's key still opens the game's window." },
 			{ "owFriends", "toggle", "Own window: friends",
 				help = "The friends window opens as HaploBox's window from the social keys, in combat too: your Battle.net friends under Favorites and Friends (click a title to fold it), each with their presence, name, character and where, the game's tooltip, its right-click menu and the invite button; your presence and BattleTag above them. Pages for Quick Join (join a group your friends queue with), friend requests (accept, decline, block invites) and the ignore and block lists, and Add Friend. /hb friends shows or hides it. The game's friends window (the Quick Join button and toasts, or Shift with our key) stays the game's; while it shows, our keys are the game's." },
+			{ "owCalendar", "toggle", "Own window: calendar",
+				help = "The calendar opens as HaploBox's window wherever the game's would (the minimap clock, /calendar, a calendar link, the guild news): the month with its events, holidays and raid lockouts, the game's tooltip for each day, a day's events in a list beside it, the holiday and raid descriptions, and the game's filters. Making and editing events stays in the game's calendar (Shift when opening it, or the Game window button)." },
 		},
 	},
 })
@@ -475,7 +477,7 @@ end
 -- HaploBox's own entry points (the minimap clock): ours, or the game's while the window is
 -- off or Shift is held (its hook sees Shift and lets the game's window stay). A panel
 -- window opens through the game's own opener, so its hook decides: never a raw Hide on a
--- UI panel.
+-- UI panel; while ours shows, the entry closes ours.
 function OW.Toggle(id)
 	local def = defs[id]
 	if def.kind == "keys" then
@@ -485,7 +487,10 @@ function OW.Toggle(id)
 		toggleOurs(def)
 		return
 	end
-	if def.kind == "panel" then def.open() return end
+	if def.kind == "panel" then
+		if wins[id] and wins[id]:IsShown() then wins[id]:Hide() else def.open() end
+		return
+	end
 	if not on(def) or IsShiftKeyDown() then
 		if wins[id] then wins[id]:Hide() end   -- one of the two at a time
 		def.open()

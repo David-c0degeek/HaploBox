@@ -360,7 +360,8 @@ test("HaploBox's own entry opens a panel window through the game's opener, never
 	HB.OwnWindows.Toggle("addons")
 	eq(shown(ours()), true, "out of combat: ours, through the game's opening")
 	eq(shown(AddonList), false, "the game's closed by HideUIPanel")
-	ours():Hide()
+	HB.OwnWindows.Toggle("addons")
+	eq(shown(ours()), false, "again: ours closes")
 	W.combat = true
 	HB.OwnWindows.Toggle("addons")
 	eq(shown(AddonList), true, "in combat: the game's list")
