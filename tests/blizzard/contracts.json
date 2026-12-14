@@ -2207,6 +2207,39 @@
     "TaxiRequestEarlyLanding"
    ]
   },
+  "taxi-nodes": {
+   "why": "The open flight map's nodes (HB.TaxiNodes in Flights.lua, read by following the leader's flights, the flight timer and the flight list): NumTaxiNodes, TaxiNodeName and TaxiNodeGetType (CURRENT, REACHABLE, UNREACHABLE, DISTANT, NONE, as TaxiFrame.lua's TaxiButtonTypes), else C_TaxiMap.GetAllTaxiNodes(GetTaxiMapID()) with Enum.FlightPathState.",
+   "symbols": [
+    "TaxiButtonTypes"
+   ],
+   "unchecked": [
+    "NumTaxiNodes",
+    "TaxiNodeName",
+    "TaxiNodeGetType",
+    "C_TaxiMap.GetAllTaxiNodes",
+    "GetTaxiMapID",
+    "Enum.FlightPathState"
+   ]
+  },
+  "own-flight-list": {
+   "why": "HaploBox's flight list beside the game's flight map (OwnFlightList.lua, an Own windows \"beside\" panel on TaxiFrame's show and hide): the current node (TAXINODEYOUAREHERE) and the reachable ones with TaxiNodeCost; a row's hover runs the map's own TaxiNodeOnButtonEnter and TaxiNodeOnButtonLeave on its TaxiButton<index> (TaxiFrame.xml's TaxiButtonTemplate), which draw the route (TaxiRoute textures, NUM_TAXI_ROUTES) and the tooltip; a click calls TakeTaxiNode as the node button's OnClick does, only while TaxiFrame shows and the node at that index is still the row's, REACHABLE. Its title is FLIGHT_MAP and its filter box's placeholder SEARCH.",
+   "symbols": [
+    "TaxiFrame",
+    "TaxiNodeOnButtonEnter",
+    "TaxiNodeOnButtonLeave",
+    "TaxiFrame_OnShow",
+    "NUM_TAXI_ROUTES"
+   ],
+   "unchecked": [
+    "TaxiNodeCost",
+    "TakeTaxiNode",
+    "TaxiNodeName",
+    "TaxiNodeGetType",
+    "TAXINODEYOUAREHERE",
+    "FLIGHT_MAP",
+    "SEARCH"
+   ]
+  },
   "loot-clicks": {
    "why": "A loot or roll the player clicks is told apart from one HaploBox answered: the loot and roll calls are hooked, the loot frame's selected slot and the group loot frames' roll buttons read.",
    "symbols": [

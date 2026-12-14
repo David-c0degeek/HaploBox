@@ -60,6 +60,11 @@
 --            locals of its code, cannot be put back from addon code), and a live game session
 --            is never taken. No Shift and no Game window button: the game's window would show
 --            from addon code. def.opened(win) before each opening, def.ended() after each.
+--   "beside": a panel of HaploBox's beside a game window that stays the game's (the flight list
+--            beside the flight map): while the window is on, def.frame's show builds ours
+--            (def.build), places it (def.place(panel, gameFrame)) and shows it (def.refresh on
+--            each show); the game window's hide hides it, and so does switching it off, at once.
+--            No keys, no Shift and no Game window button.
 -- A panel window may also take: def.switches, the game frame's method that changes its page
 -- while it is shown (hooked: the same redirect runs after it). A window may take:
 -- def.bindings = { command = tab },
@@ -82,7 +87,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owFriends = false, owCalendar = false, owChannels = false, owLoot = false, owStable = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owFriends = false, owCalendar = false, owChannels = false, owLoot = false, owStable = false, owFlightList = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -125,6 +130,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "Loot opens in HaploBox's window: each item, currency and coin with its quality, count and the game's tooltip; click to take it. It opens at its own place, or under the mouse with the game's \"Loot under mouse\" setting. Master loot keeps the game's window." },
 			{ "owStable", "toggle", "Own window: pet stable",
 				help = "The hunter's stable opens in HaploBox's window: the pet you pick with its level, family, loyalty, happiness and diet, its model and experience; your current pet and the stabled ones (click to show one, drag a pet onto another slot to swap them), and buying a stable slot. Switched on, it takes the next stable after one the game has open." },
+			{ "owFlightList", "toggle", "Own window: flight list",
+				help = "A list beside the game's flight map (which stays the game's): where you are, then every place you can fly to by name, with its zone and fare, and a filter box. Hover a place to see its route on the map; click it to fly there." },
 			{ "owMerchant", "toggle", "Own window: merchant",
 				help = "Vendors open HaploBox's window: their wares a page at a time (the arrows or the mouse wheel), the last item you sold, and the items you can buy back. Right-click to buy, left-click to pick up and drop into a bag, Shift-click to buy several; the game's questions come first where it asks them. Repair, Sell all junk, the item filter and the merchant's currencies as the game's; it steps aside while TradeSkillMaster's vendoring window shows. A change of this switch applies after a /reload." },
 			{ "owGuildBank", "toggle", "Own window: guild bank",
@@ -151,6 +158,7 @@ local tracked = {}    -- id -> true: its def.begins and def.ends are watched
 local sessions = {}   -- id -> true: the game's session of an "interaction" or "event" window is open
 local yielded = {}    -- id -> true: that open session's window stepped aside (OW.Yield)
 local routed = {}     -- id -> true: an "event" window's routes are ours
+local panels = {}     -- id -> a "beside" window's panel, made on its first show
 local openGame, bindKeys
 
 function OW.Register(def)
@@ -171,6 +179,41 @@ local function on(def)
 	return M.enabled and switched(def)
 end
 local function tabOn(def, tab) return not def.tabOn or def.tabOn(tab) end
+
+-- a "beside" window's panel: shown beside its game window while both are on and shown
+-- blizzard: own-windows
+local function showBeside(def)
+	local game, p = _G[def.frame], panels[def.id]
+	if not (on(def) and game and game:IsShown()) then
+		if p then p:Hide() end
+		return
+	end
+	if not p then
+		p = CreateFrame("Frame", "HaploBoxOwn" .. def.name .. "Panel", UIParent)
+		p:SetSize(def.size[1], def.size[2])
+		p:SetFrameStrata(game:GetFrameStrata())
+		p:EnableMouse(true)
+		p:Hide()
+		HB.Style.Border(p)
+		p.title = HB.Style.Text(p, 13, "accent")
+		p.title:SetPoint("TOPLEFT", 8, -8)
+		p.title:SetText(def.title)
+		def.build(p)
+		p:SetScript("OnShow", function(self) def.refresh(self) end)
+		panels[def.id] = p
+	end
+	p:ClearAllPoints()
+	def.place(p, game)
+	if p:IsShown() then def.refresh(p) else p:Show() end
+end
+
+-- blizzard: own-windows
+local function hookBeside(def)
+	if hooked[def.id] or not _G[def.frame] then return end
+	hooked[def.id] = true
+	_G[def.frame]:HookScript("OnShow", function() showBeside(def) end)
+	_G[def.frame]:HookScript("OnHide", function() if panels[def.id] then panels[def.id]:Hide() end end)
+end
 
 local reroute
 
@@ -552,6 +595,7 @@ function M:OnEnable()
 	for _, def in pairs(defs) do
 		if def.kind == "event" and def.begins then track(def) end
 		if switched(def) then
+			if def.kind == "beside" then hookBeside(def) end
 			if def.kind == "interaction" then install(def) end
 			watchRoute(def)
 			start(def)
@@ -570,6 +614,10 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key)
 		for _, def in pairs(defs) do
 			if def.switchedBy[key] then
+				if def.kind == "beside" then
+					if switched(def) then hookBeside(def) end
+					showBeside(def)
+				end
 				if def.kind == "event" then
 					watchRoute(def)
 					reroute(def)

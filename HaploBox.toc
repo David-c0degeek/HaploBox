@@ -35,6 +35,7 @@ OwnChannels.lua
 OwnLoot.lua
 OwnItemText.lua
 OwnStable.lua
+OwnFlightList.lua
 OwnDressUp.lua
 MenuProbe.lua
 TradeProbe.lua

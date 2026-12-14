@@ -22108,6 +22108,9 @@ NUM_BAG_SLOTS = Constants.InventoryConstants.NumBagSlots;
 === NUM_CONTAINER_FRAMES ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
 NUM_CONTAINER_FRAMES = NUM_TOTAL_BAG_FRAMES + 1;
+=== NUM_TAXI_ROUTES ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua
+NUM_TAXI_ROUTES = 0;
 === NameUtil ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/Camelot/NameUtil.lua
 NameUtil = {}
@@ -36305,6 +36308,9 @@ function TargetFrameMixin:CreateTargetofTarget(unit)
 
 	SecureUnitButton_OnLoad(frame, unit);
 end
+=== TaxiButtonTypes ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua
+TaxiButtonTypes = { }
 === TaxiFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TaxiFrame" toplevel="true" movable="true" hidden="true" parent="UIParent" enableMouse="true" inherits="BasicFrameTemplateWithInset">
@@ -36414,6 +36420,95 @@ function TaxiFrame_OnShow(self)
 	end
 
 	DrawOneHopLines();
+end
+=== TaxiNodeOnButtonEnter ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua
+function TaxiNodeOnButtonEnter(button)
+	local index = button:GetID();
+	GameTooltip:SetOwner(button, "ANCHOR_RIGHT");
+	GameTooltip:AddLine(TaxiNodeName(index), nil, nil, nil, true);
+
+	-- Setup variables
+	local numNodes = NumTaxiNodes();
+	local numRoutes = GetNumRoutes(index);
+	local line;
+	local sX, sY, dX, dY;
+	local w = TAXI_MAP_WIDTH;
+	local h = TAXI_MAP_HEIGHT;
+	local type = TaxiNodeGetType(index);
+
+	-- if not on a distant node...
+	if ( type ~= "DISTANT" ) then
+		-- ...start off with all distant nodes hidden
+		for i=1, numNodes  do
+			local currType = TaxiNodeGetType(i);
+			if ( currType == "DISTANT" ) then
+				local taxiButton = _G["TaxiButton"..i];
+				taxiButton:Hide();
+			end
+		end
+	end
+
+	if ( type == "REACHABLE" ) then
+		GameTooltip_AddMoneyLine(GameTooltip, TaxiNodeCost(button:GetID()));
+
+		-- Show the path to this node
+		if ( numRoutes > NUM_TAXI_ROUTES ) then
+			for i = NUM_TAXI_ROUTES+1, numRoutes do
+				line = TaxiRouteMap:CreateTexture("TaxiRoute"..i, "BACKGROUND");
+				line:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Line");
+			end
+			NUM_TAXI_ROUTES = numRoutes;
+		end
+
+		for i=1, NUM_TAXI_ROUTES do
+			line = _G["TaxiRoute"..i];
+			if ( i <= numRoutes ) then
+				local srcSlot = TaxiGetNodeSlot(index, i, true);
+				sX = taxiNodePositions[srcSlot].x;
+				sY = taxiNodePositions[srcSlot].y;
+				local dstSlot = TaxiGetNodeSlot(index, i, false);
+				dX = taxiNodePositions[dstSlot].x;
+				dY = taxiNodePositions[dstSlot].y;
+				DrawLine(line, "TaxiRouteMap", sX, sY, dX, dY, 32, TAXIROUTE_LINEFACTOR);
+				line:Show();
+
+				local dstType = TaxiNodeGetType(dstSlot);
+				if ( dstType == "DISTANT" ) then
+					local taxiButton = _G["TaxiButton"..dstSlot];
+					taxiButton:Show();
+				end
+			else
+				line:Hide();
+			end
+		end
+	elseif ( type == "UNREACHABLE" ) then
+		-- Show error state when unreachable node is hovered over
+		button:SetNormalTexture(TaxiButtonTypes[type].hoverFile);
+		local texture = button:GetHighlightTexture();
+		texture:SetAlpha(TaxiButtonTypes[type].highlightBrightness);
+		for i=1, NUM_TAXI_ROUTES do
+			line = _G["TaxiRoute"..i];
+			line:Hide();
+		end
+	elseif ( type == "CURRENT" ) then
+		GameTooltip:AddLine(TAXINODEYOUAREHERE, 1.0, 1.0, 1.0, true);
+		DrawOneHopLines(button.parent);
+	end
+
+	GameTooltip:Show();
+end
+=== TaxiNodeOnButtonLeave ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua
+function TaxiNodeOnButtonLeave(button)
+	GameTooltip:Hide();
+
+	local index = button:GetID();
+	local type = TaxiNodeGetType(index);
+	if TaxiButtonTypes[type] then
+		-- Don't leave it with the hover icon (if it had one)
+		button:SetNormalTexture(TaxiButtonTypes[type].file);
+	end
 end
 === ThreeSliceButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml

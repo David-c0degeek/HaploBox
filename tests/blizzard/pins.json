@@ -318,6 +318,9 @@
   "TEXTURE_ITEM_QUEST_BANG",
   "TEXTURE_ITEM_QUEST_BORDER",
   "TargetFrame",
+  "TaxiFrame",
+  "TaxiNodeOnButtonEnter",
+  "TaxiNodeOnButtonLeave",
   "TimeManagerAlarmEnabledButton_OnClick",
   "TimeManager_IsAlarmFiring",
   "TimeManager_LoadUI",
@@ -7030,6 +7033,12 @@
    ],
    "hash": "77df5197be26"
   },
+  "NUM_TAXI_ROUTES": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua"
+   ],
+   "hash": "908f29ac81e9"
+  },
   "NameUtil": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLUtil/Camelot/NameUtil.lua"
@@ -9075,6 +9084,12 @@
    ],
    "hash": "453142b0846d"
   },
+  "TaxiButtonTypes": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua"
+   ],
+   "hash": "f6b8c0119f7b"
+  },
   "TaxiFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.xml"
@@ -9086,6 +9101,18 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua"
    ],
    "hash": "261103fb7747"
+  },
+  "TaxiNodeOnButtonEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua"
+   ],
+   "hash": "4b585ce6317d"
+  },
+  "TaxiNodeOnButtonLeave": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua"
+   ],
+   "hash": "09629f28312b"
   },
   "ThreeSliceButtonTemplate": {
    "files": [
