@@ -282,7 +282,7 @@ test("cold login with the bags part on: the bank keeps the game's look", functio
 	BankFrame = nil
 end)
 
-local SOCIAL = { "FriendsFrame", "SocialUIFrame", "RaidParentFrame", "ChannelFrame", "CommunitiesFrame" }
+local SOCIAL = { "FriendsFrame", "SocialUIFrame", "RaidParentFrame", "CommunitiesFrame" }
 local SYSTEM = { "DressUpFrame" }
 
 local function button(middle)
@@ -307,7 +307,7 @@ test("the social and system groups: off by default, each on its own switch, live
 	for _, name in ipairs(SOCIAL) do panel(name) end
 	for _, name in ipairs(SYSTEM) do panel(name) end
 	panel("AddonList")
-	W.addonsLoaded = { Blizzard_Channels = true, Blizzard_Communities = true }
+	W.addonsLoaded = { Blizzard_Communities = true }
 	local add = button("Middle")
 	FriendsFrameAddFriendButton = add
 	SocialUIFrame.FriendsList = CreateFrame("Frame")

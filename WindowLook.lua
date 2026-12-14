@@ -122,9 +122,6 @@ local SOCIAL = {
 	RaidParentFrame = panel({ buttons = { "RaidFrameConvertToRaidButton", "RaidFrameRaidInfoButton", "RaidInfoExtendButton",
 		"RaidInfoCancelButton" }, tabs = { "Tabs" },
 		scrollbars = { "RaidInfoFrame.ScrollBar", "RaidFrameNotInRaid.ScrollingDescriptionScrollBar" } }),
-	ChannelFrame = panel({ extra = { "Inset.NineSlice", "Inset.Bg", "LeftInset.NineSlice", "LeftInset.Bg",
-		"RightInset.NineSlice", "RightInset.Bg" }, buttons = { "NewButton", "SettingsButton" },
-		scrollbars = { "ChannelList.ScrollBar", "ChannelRoster.ScrollBar" } }),
 	-- Forever's friends window: its tabs' lists, the broadcast and block-list buttons, its
 	-- drop-downs and its side tabs (from a pool, made again when its tabs change); the
 	-- battle.net bar's art keeps the game's look
@@ -350,7 +347,6 @@ local GROUPS = {
 	social = { setting = "windowLookSocial", windows = {
 		FriendsFrame = { spec = SOCIAL.FriendsFrame }, SocialUIFrame = { spec = SOCIAL.SocialUIFrame },
 		RaidParentFrame = { spec = SOCIAL.RaidParentFrame },
-		ChannelFrame = { spec = SOCIAL.ChannelFrame, addon = "Blizzard_Channels" },
 		CommunitiesFrame = { spec = SOCIAL.CommunitiesFrame, addon = "Blizzard_Communities" },
 		CommunitiesGuildLogFrame = { spec = SOCIAL.CommunitiesGuildLogFrame, addon = "Blizzard_Communities" },
 		GuildControlUI = { spec = SOCIAL.GuildControlUI, addon = "Blizzard_GuildControlUI" },
@@ -403,8 +399,8 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
 			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
 				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter, guild registrar, flight master and guild bank windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and charters are printed on goes, their text in the game's light colours." },
-			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, chat channels, raid",
-				help = "The friends list, the guild and communities window, the guild log, guild control, the group finder, the chat channels window and the raid window." },
+			{ "windowLookSocial", "toggle", "Window look: friends, guild and communities, raid",
+				help = "The friends list, the guild and communities window, the guild log, guild control, the group finder and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
 				help = "The dressing room, the game menu, the macro window, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: professions",

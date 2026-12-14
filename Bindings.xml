@@ -55,4 +55,7 @@
 	<Binding name="HAPLOBOX_CALENDAR" category="ADDONS">
 		HaploBox.OwnWindows.Toggle("calendar")
 	</Binding>
+	<Binding name="HAPLOBOX_CHANNELS" category="ADDONS">
+		HaploBox.OwnWindows.Toggle("channels")
+	</Binding>
 </Bindings>

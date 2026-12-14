@@ -3883,6 +3883,16 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="month",Nilable=false,Type="luaIndex"},2={Name="year",Nilable=false,Type="number"}},Name="SetAbsMonth",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Calendar.SetMonth ===
 {Arguments={1={Name="offsetMonths",Nilable=false,Type="number"}},Name="SetMonth",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ChatInfo.GetChannelRosterInfo ===
+{Arguments={1={Name="channelIndex",Nilable=false,Type="luaIndex"},2={Name="rosterIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetChannelRosterInfo",Returns={1={Name="name",Nilable=false,Type="string"},2={Name="owner",Nilable=false,Type="bool"},3={Name="moderator",Nilable=false,Type="bool"},4={Name="guid",Nilable=false,Type="WOWGUID"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ChatInfo.GetChannelRuleset ===
+{Arguments={1={Name="channelIndex",Nilable=false,Type="luaIndex"}},Name="GetChannelRuleset",Returns={1={Name="ruleset",Nilable=false,Type="ChatChannelRuleset"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ChatInfo.IsChannelRegional ===
+{Arguments={1={Name="channelIndex",Nilable=false,Type="luaIndex"}},Name="IsChannelRegional",Returns={1={Name="isRegional",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ChatInfo.IsPartyChannelType ===
+{Arguments={1={Name="channelType",Nilable=false,Type="ChatChannelType"}},Name="IsPartyChannelType",Returns={1={Name="isPartyChannelType",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ChatInfo.IsRegionalServiceAvailable ===
+{Name="IsRegionalServiceAvailable",Returns={1={Name="available",Nilable=false,Type="bool"}},Type="Function"}
 === C_ChatInfo.RegisterAddonMessagePrefix ===
 {Arguments={1={Name="prefix",Nilable=false,Type="cstring"}},Documentation={1="Registers interest in addon messages with this prefix, cannot be an empty string."},Name="RegisterAddonMessagePrefix",Returns={1={Name="result",Nilable=false,Type="RegisterAddonMessagePrefixResult"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ChatInfo.SendAddonMessage ===
@@ -4229,6 +4239,10 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="battlePetGUID",Nilable=false,Type="WOWGUID"}},Name="SpellTargetBattlePet",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PlayerInfo.GetAlternateFormInfo ===
 {Name="GetAlternateFormInfo",Returns={1={Name="hasAlternateForm",Nilable=false,Type="bool"},2={Name="inAlternateForm",Nilable=false,Type="bool"}},Type="Function"}
+=== C_PlayerInfo.GetClass ===
+{Arguments={1={Mixin="PlayerLocationMixin",Name="playerLocation",Nilable=false,Type="PlayerLocation"}},Name="GetClass",Returns={1={Name="className",Nilable=true,Type="cstring"},2={Name="classFilename",Nilable=true,Type="cstring"},3={Name="classID",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_PlayerInfo.IsConnected ===
+{Arguments={1={Mixin="PlayerLocationMixin",Name="playerLocation",Nilable=true,Type="PlayerLocation"}},Name="IsConnected",Returns={1={Name="isConnected",Nilable=true,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PvP.GetWarModeRewardBonus ===
 {Name="GetWarModeRewardBonus",Returns={1={Name="rewardBonus",Nilable=false,Type="number"}},Type="Function"}
 === C_PvP.GetZonePVPInfo ===
@@ -4509,6 +4523,10 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenRestrictedForAddOns"},2={Name="index",Nilable=false,Type="luaIndex"},3={Name="filter",Nilable=true,Type="AuraFilters"}},Name="GetAuraDataByIndex",RequiresUnitAuraAccess=true,Returns={1={Name="aura",Nilable=true,Type="AuraData"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitAuraRestricted=true,Type="Function"}
 === C_UnitAuras.RemoveAuraSound ===
 {Arguments={1={Name="auraSoundID",Nilable=false,Type="number"}},Name="RemoveAuraSound",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_VoiceChat.GetChannelForChannelType ===
+{Arguments={1={Name="channelType",Nilable=false,Type="ChatChannelType"}},MayReturnNothing=true,Name="GetChannelForChannelType",Returns={1={Name="channel",Nilable=false,Type="VoiceChatChannel"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
+=== C_VoiceChat.GetMemberID ===
+{Arguments={1={Name="channelID",Nilable=false,Type="VoiceChatID"},2={Name="memberGUID",Nilable=false,Type="WOWGUID"}},Name="GetMemberID",Returns={1={Name="memberID",Nilable=true,Type="VoiceChatID"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
 === CalendarDayButton_OnEnter ===
 -- Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua
 function CalendarDayButton_OnEnter(self)
@@ -5659,82 +5677,648 @@ end
 === CatalogShopFrame ===
 -- Interface/AddOns/Blizzard_CatalogShop/Blizzard_CatalogShop.xml
 <Frame enableMouse="true" frameStrata="FULLSCREEN" hidden="true" inherits="PortraitFrameTemplate, PingReceiverAttributeTemplate" mixin="CatalogShopMixin" name="CatalogShopFrame" parent="UIParent">
+=== ChannelButtonBaseMixin:AllowedToLeave ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonBaseMixin:AllowedToLeave()
+	if self:IsRegional() then
+		return false;
+	end
+
+	return not ChannelFrame_IsCategoryGroup(self:GetCategory()) and self:IsActive();
+end
+=== ChannelButtonBaseMixin:GetChannelNumberText ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonBaseMixin:GetChannelNumberText()
+	local channelNumber = self:GetChannelNumber();
+	return channelNumber and ("%u."):format(channelNumber) or "";
+end
+=== ChannelButtonBaseMixin:GetMemberCountText ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonBaseMixin:GetMemberCountText()
+	local count = self:GetMemberCount();
+	local isGroupCategory = self:GetCategory() == "CHANNEL_CATEGORY_GROUP";
+	return (count > 0 and isGroupCategory) and ("(%u)"):format(count) or "";
+end
+=== ChannelButtonBaseMixin:IsActive ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonBaseMixin:IsActive()
+	if self.active then
+		if self:IsRegional() then
+			return C_ChatInfo.IsRegionalServiceAvailable();
+		end
+	end
+	return self.active;
+end
+=== ChannelButtonHeaderMixin:OnClick ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonHeaderMixin:OnClick(button)
+	ChannelButtonBaseMixin.OnClick(self, button);
+
+	if button == "LeftButton" then
+		self:SetCollapsed(not self:IsCollapsed());
+		self:GetChannelList():Update();
+	end
+end
+=== ChannelButtonHeaderMixin:Update ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonHeaderMixin:Update()
+	ChannelButtonBaseMixin.Update(self);
+	self.Text:SetText(NORMAL_FONT_COLOR:WrapTextInColorCode(self:GetChannelName()));
+
+	if self:IsCollapsed() then
+		self.Collapsed:SetAtlas("voicechat-channellist-category-plus");
+	else
+		self.Collapsed:SetAtlas("voicechat-channellist-category-minus");
+	end
+
+	local count = self:GetMemberCount(); -- Not ideal, this is actually the number of sub channels (TODO: At least ensure this includes voice channels soon)
+	self.Collapsed:SetShown(count > 0);
+	self:SetEnabled(count > 0);
+
+	self.NormalTexture:SetAlpha(1);
+end
+=== ChannelButtonMixin:OnClick ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonMixin:OnClick(button)
+	ChannelButtonBaseMixin.OnClick(self, button);
+
+	self:GetChannelList():SetSelectedChannel(self);
+
+	if button == "RightButton" then
+		self:HandleRightClick();
+	end
+end
+=== ChannelButtonMixin:Update ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonMixin:Update()
+		ChannelButtonBaseMixin.Update(self);
+
+		local selectedChannelID, selectedChannelSupportsText = self:GetChannelList():GetSelectedChannelIDAndSupportsText();
+		self:SetIsSelectedChannel(self:GetChannelID() == selectedChannelID and self:ChannelSupportsText() == selectedChannelSupportsText);
+
+		self.NormalTexture:SetAlpha(1);
+
+		local hasVoice = self:ChannelSupportsVoice();
+		local hasText = self:ChannelSupportsText();
+
+		-- setup name label anchoring
+		self.Text:ClearAllPoints();
+		self.Text:SetPoint("LEFT", self, "LEFT", 6, 0);
+
+		if hasVoice then
+			self.Text:SetPoint("RIGHT", self.Speaker, "LEFT", -2, 0);
+		else
+			self.Text:SetPoint("RIGHT", self, "RIGHT", -6, 0);
+		end
+
+		-- Some text channels have voice, not all voice channels have text...channels with text have setup priority for appearance (also, they're backed by the chat system,
+		-- not the voice chat system)
+		if hasText then
+			local color = self:IsActive() and HIGHLIGHT_FONT_COLOR or DISABLED_FONT_COLOR;
+			local text = ("%s %s %s"):format(self:GetChannelNumberText(), self:GetChannelName(), self:GetMemberCountText());
+			self.Text:SetText(color:WrapTextInColorCode(text));
+			self:SetEnabled(self:IsActive() or hasVoice);
+		elseif hasVoice then
+			local isAvailable = not self:IsRemoved();
+			local color = isAvailable and HIGHLIGHT_FONT_COLOR or DISABLED_FONT_COLOR;
+			self.Text:SetText(color:WrapTextInColorCode(self:GetChannelName()));
+			self:SetEnabled(isAvailable);
+		else
+			local color = DISABLED_FONT_COLOR;
+			self.Text:SetText(color:WrapTextInColorCode(self:GetChannelName()));
+			self:SetEnabled(false);
+		end
+
+		self.Speaker:SetOnClickCallback(OnClickSpeaker);
+	end
 === ChannelFrame ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml
-<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ChannelFrame" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" mixin="ChannelFrameMixin" inherits="ButtonFrameTemplate">
-		<ns0:Size x="402" y="423" />
-		<ns0:Anchors>
-			<ns0:Anchor point="TOPLEFT" />
-		</ns0:Anchors>
-		<ns0:Layers>
-			<ns0:Layer level="OVERLAY" textureSubLevel="-1">
-				<ns0:Texture parentKey="Icon" file="Interface\FriendsFrame\Battlenet-Portrait">
-					<ns0:Size x="60" y="60" />
-					<ns0:Anchors>
-						<ns0:Anchor point="TOPLEFT" x="-5" y="7" />
-					</ns0:Anchors>
-				</ns0:Texture>
-			</ns0:Layer>
-		</ns0:Layers>
-		<ns0:Frames>
-			<ns0:Button parentKey="NewButton" inherits="UIPanelButtonTemplate" text="ADD">
-				<ns0:Size x="80" y="22" />
-				<ns0:Anchors>
-					<ns0:Anchor point="BOTTOMLEFT" x="1.0" y="4.0" />
-				</ns0:Anchors>
-				<ns0:Scripts>
-					<ns0:OnClick>
-						self:GetParent():ToggleCreateChannel();
-					</ns0:OnClick>
-				</ns0:Scripts>
-			</ns0:Button>
-			<ns0:Button parentKey="SettingsButton" inherits="UIPanelButtonTemplate" text="SETTINGS">
-				<ns0:Size x="136" y="22" />
-				<ns0:Anchors>
-					<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="4" />
-				</ns0:Anchors>
-				<ns0:Scripts>
-					<ns0:OnClick>
-						self:GetParent():ToggleVoiceSettings();
-					</ns0:OnClick>
-				</ns0:Scripts>
-			</ns0:Button>
-			<ns0:ScrollFrame parentKey="ChannelList" inherits="ChannelListTemplate" enableMouseMotion="true">
-				<ns0:Size x="178" y="0" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" x="7" y="-67" />
-					<ns0:Anchor point="BOTTOMLEFT" x="7" y="28" />
-				</ns0:Anchors>
-			</ns0:ScrollFrame>
-			<ns0:Frame parentKey="LeftInset" inherits="InsetFrameTemplate">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ChannelList" x="-5" y="7" />
-					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ChannelList" x="20" y="-2" />
-				</ns0:Anchors>
-			</ns0:Frame>
+<Frame enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" mixin="ChannelFrameMixin" name="ChannelFrame" parent="UIParent" toplevel="true">
+=== ChannelFrameMixin:OnCountUpdate ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:OnCountUpdate(id, _count)
+	local name, header, collapsed, channelNumber, count, active, category, channelType = GetChannelDisplayInfo(id);
+	if ChannelFrame_IsCategoryGroup(category) and count then
+		local channelButton = self:GetList():GetButtonForTextChannelID(id);
+		if channelButton then
+			channelButton:SetMemberCount(count);
+			channelButton:Update();
+		end
+	end
 
-			<ns0:Frame parentKey="ChannelRoster" inherits="ChannelRosterTemplate" enableMouseMotion="true">
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftInset" relativePoint="TOPRIGHT" />
-					<ns0:Anchor point="BOTTOMRIGHT" x="-26" y="28" />
-				</ns0:Anchors>
-			</ns0:Frame>
-			<ns0:Frame parentKey="RightInset" inherits="InsetFrameTemplate">
-				<ns0:Size x="191" />
-				<ns0:Anchors>
-					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ChannelRoster" />
-					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.LeftInset" relativePoint="BOTTOMRIGHT" />
-				</ns0:Anchors>
-			</ns0:Frame>
-		</ns0:Frames>
-		<ns0:Scripts>
-			<ns0:OnLoad method="OnLoad" />
-			<ns0:OnShow method="OnShow" />
-			<ns0:OnHide method="OnHide" />
-			<ns0:OnEvent method="OnEvent" />
-			<ns0:OnUpdate method="OnUpdate" />
-		</ns0:Scripts>
-	</ns0:Frame>
+	self:UpdateChannelIfSelected(id);
+end
+=== ChannelFrameMixin:OnEvent ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:OnEvent(event, ...)
+	if event == "CHANNEL_UI_UPDATE" then
+		self:MarkDirty("UpdateAll");
+	elseif event == "CHANNEL_LEFT" then
+		self:OnChannelLeft(...);
+	elseif event == "PARTY_LEADER_CHANGED" then
+		self:UpdatePartyChannelIfSelected();
+	elseif event == "GROUP_ROSTER_UPDATE" then
+		self:UpdatePartyChannelIfSelected()
+	elseif event == "MUTELIST_UPDATE" then
+		self:MarkDirty("UpdateRoster");
+	elseif event == "IGNORELIST_UPDATE" then
+		self:MarkDirty("UpdateRoster");
+	elseif event == "CHAT_MSG_CHANNEL_NOTICE_USER" then
+		local channelName = select(9, ...);
+		self:UpdateChannelByNameIfSelected(channelName);
+	elseif event == "CHANNEL_COUNT_UPDATE" then
+		self:OnCountUpdate(...);
+	elseif event == "CHANNEL_ROSTER_UPDATE" then
+		self:UpdateChannelIfSelected(...);
+	elseif event == "VOICE_CHAT_LOGIN" then
+		self:OnVoiceChatLogin(...);
+	elseif event == "VOICE_CHAT_LOGOUT" then
+		self:OnVoiceChatLogout();
+	elseif event == "VOICE_CHAT_PENDING_CHANNEL_JOIN_STATE" then
+		local channelType, clubId, streamId, isPending = ...;
+		self.voiceChannelJoinPending = isPending;
+		self:CheckVoiceChannelRequestCompleted();
+	elseif event == "VOICE_CHAT_VOICE_PROVIDER_CHANGED" then
+		-- Queued commands target the previous provider's login.
+		self.queuedVoiceChannelCommands = nil;
+		self:CheckVoiceChannelRequestCompleted();
+		self:MarkDirty("UpdateAll");
+	elseif event == "VOICE_CHAT_ACTIVE_VOICE_PROVIDER_CHANGED" then
+		self:OnActiveVoiceProviderChanged(...);
+	elseif event == "VOICE_CHAT_CHANNEL_JOINED" then
+		self:OnVoiceChannelJoined(...);
+	elseif event == "VOICE_CHAT_CHANNEL_ACTIVATED" then
+		self:OnVoiceChannelActivated(...);
+	elseif event == "VOICE_CHAT_CHANNEL_DEACTIVATED" then
+		self:OnVoiceChannelDeactivated(...);
+	elseif event == "VOICE_CHAT_CHANNEL_REMOVED" then
+		self:OnVoiceChannelRemoved(...);
+	elseif event == "VOICE_CHAT_CHANNEL_DISPLAY_NAME_CHANGED" then
+		self:OnVoiceChannelDisplayNameChanged(...);
+	elseif event == "VOICE_CHAT_CHANNEL_TRANSCRIBING_CHANGED" then
+		self:OnVoiceChannelTranscribingChanged(...);
+	elseif event == "VOICE_CHAT_CONNECTION_SUCCESS" then
+		self:OnVoiceChatConnectionSuccess();
+	elseif event == "VOICE_CHAT_ERROR" then
+		self:OnVoiceChatError(...);
+	elseif event == "GROUP_FORMED" then
+		self:OnGroupFormed(...);
+	elseif event == "GROUP_LEFT" then
+		self:OnGroupLeft(...);
+	elseif event == "LFG_LIST_ACTIVE_ENTRY_UPDATE" then
+		self:OnLFGListActiveEntryUpdate();
+	elseif event == "CLUB_ADDED" then
+		self:OnClubAdded(...);
+	elseif event == "CLUB_REMOVED" then
+		self:OnClubRemoved(...);
+	elseif event == "CLUB_STREAMS_LOADED" then
+		self:OnClubStreamsLoaded(...);
+	elseif event == "CLUB_STREAM_ADDED" then
+		self:OnClubStreamAdded(...);
+	elseif event == "CLUB_STREAM_REMOVED" then
+		self:OnClubStreamRemoved(...);
+	elseif event == "CLUB_MEMBER_UPDATED" then
+		self:UpdateCommunityChannelIfSelected(...);
+	elseif event == "CLUB_MEMBERS_UPDATED" then
+		self:UpdateCommunityChannelIfSelected(...);
+	elseif event == "CLUB_MEMBER_PRESENCE_UPDATED" then
+		self:UpdateCommunityChannelIfSelected(...);
+	elseif event == "CLUB_MEMBER_ROLE_UPDATED" then
+		self:UpdateCommunityChannelIfSelected(...);
+	elseif event == "VOICE_CHAT_CHANNEL_MEMBER_ACTIVE_STATE_CHANGED" then
+		self:OnMemberActiveStateChanged(...);
+	elseif event == "VOICE_CHAT_CHANNEL_TRANSMIT_CHANGED" then
+		self:OnChatChannelTransmitChanged(...);
+	elseif event == "VOICE_CHAT_CHANNEL_MEMBER_MUTE_FOR_ME_CHANGED" then
+		self:OnMemberMuted(...);
+	elseif event == "VOICE_CHAT_CHANNEL_MEMBER_ADDED" then
+		self:UpdateVoiceChannelIfSelected(select(2,...));
+	elseif event == "VOICE_CHAT_CHANNEL_MEMBER_GUID_UPDATED" then
+		self:UpdateVoiceChannelIfSelected(select(2,...));
+	elseif event == "CHAT_MSG_CHANNEL_LEAVE_PREVENTED" then
+		self:OnChannelLeavePrevented(...)
+	elseif event == "CHAT_REGIONAL_STATUS_CHANGED" then
+		self:MarkDirty("UpdateChannelList");
+	elseif event == "CHAT_MSG_CHANNEL_NOTICE" then
+		self:OnChannelNotice(...);
+	elseif event == "MENTORSHIP_STATUS_CHANGED" then
+		self:OnMentorshipStatusChanged();
+	end
+end
+=== ChannelFrameMixin:OnShow ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:OnShow()
+		-- Don't allow ChannelFrame and CommunitiesFrame to show at the same time, because they share one presence subscription
+		if CommunitiesFrame and CommunitiesFrame:IsShown() then
+			HideUIPanel(CommunitiesFrame);
+		end
+
+		ChatFrameChannelButton:HideTutorial();
+
+		local channel = self:GetList():GetSelectedChannelButton();
+		if channel and channel:ChannelIsCommunity() then
+			self:SetFocusedClub(channel.clubId);
+		end
+
+		FrameUtil.RegisterFrameForEvents(self, dynamicEvents);
+		self:MarkDirty("UpdateAll");
+		self:MarkDirty("CheckShowTutorial");
+	end
+=== ChannelFrameMixin:ToggleCreateChannel ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:ToggleCreateChannel()
+	if not CreateChannelPopup:IsShown() then
+		self:SetIgnoreNextUnfocusForChatFlow(true);
+	end
+	CreateChannelPopup:SetCallback(self, self.TryCreateChannelFromPopup)
+	StaticPopupSpecial_Toggle(CreateChannelPopup);
+	PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON);
+end
+=== ChannelFrameMixin:TryCreateChannelFromPopup ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:TryCreateChannelFromPopup(name, password)
+	local zoneChannel, channelName = JoinPermanentChannel(name, password, DEFAULT_CHAT_FRAME:GetID(), 1);
+	if not zoneChannel then
+		local info = ChatTypeInfo["CHANNEL"];
+		DEFAULT_CHAT_FRAME:AddMessage(CHAT_INVALID_NAME_NOTICE, info.r, info.g, info.b, info.id);
+	else
+		if channelName then
+			name = channelName;
+		end
+
+		-- TODO: Add API for this?
+		local i = 1;
+		while ( DEFAULT_CHAT_FRAME.channelList[i] ) do
+			i = i + 1;
+		end
+		DEFAULT_CHAT_FRAME.channelList[i] = name;
+		DEFAULT_CHAT_FRAME.zoneChannelList[i] = zoneChannel;
+	end
+end
+=== ChannelFrameMixin:UpdateChannelByNameIfSelected ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:UpdateChannelByNameIfSelected(channelName)
+	local channel = self:GetList():GetSelectedChannelButton();
+	if channel and channel:ChannelSupportsText() and channel:GetChannelName() == channelName then
+		self:MarkDirty("UpdateRoster");
+	end
+end
+=== ChannelFrameMixin:UpdateChannelIfSelected ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:UpdateChannelIfSelected(channelID)
+	local channel = self:GetList():GetSelectedChannelButton();
+	if channel and channel:ChannelSupportsText() and channel:GetChannelID() == channelID then
+		self:MarkDirty("UpdateRoster");
+	end
+end
+=== ChannelFrameMixin:UpdatePartyChannelIfSelected ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:UpdatePartyChannelIfSelected()
+	local channel = self:GetList():GetSelectedChannelButton();
+	if channel and C_ChatInfo.IsPartyChannelType(channel:GetChannelType()) then
+		self:MarkDirty("UpdateRoster");
+	end
+end
+=== ChannelListMixin:AddChatSystemButton ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua
+function ChannelListMixin:AddChatSystemButton(channelID)
+	local name, header, _, channelNumber, count, active, category, channelType = GetChannelDisplayInfo(channelID);
+
+	if C_VoiceChat.GetActiveVoiceProviderID() == Enum.VoiceProviderID.Discord and channelType == Enum.ChatChannelType.PrivateParty then
+		channelType = Enum.ChatChannelType.DiscordParty;
+	end
+
+	if header then
+		self:AddHeaderButton(channelID, name, header, channelNumber, count, active, category);
+	elseif not self:IsCollapsed(category) then
+		self:AddTextChannelButton(channelID, name, header, channelNumber, count, active, category, channelType);
+	end
+end
+=== ChannelListMixin:GetClosestNeighboringChannelButton ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua
+function ChannelListMixin:GetClosestNeighboringChannelButton(channelButton)
+		local index = GetObjectIndex(self.buttons, channelButton);
+		if index then
+			-- Prioritize forward search over reverse
+			return GetNeighborForIndex(self.buttons, index + 1, 1, IsSelectableChannelButton) or GetNeighborForIndex(self.buttons, index - 1, -1, IsSelectableChannelButton);
+		end
+	end
+=== ChannelListMixin:OnChannelLeft ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua
+function ChannelListMixin:OnChannelLeft(channelID, channelName)
+		local selectedButton = self:GetSelectedChannelButton();
+		if selectedButton and selectedButton:FuzzyIsMatchingChannel(channelID, channelName) then
+			-- Save channel ids before clearing selected channel to avoid side-effects.
+
+			local nextSelectedChannelButton = self:GetClosestNeighboringChannelButton(selectedButton) or self:GetFirstAvailableChannelButton(selectedButton:GetChannelID());
+			local nextSelectedChannelID = nextSelectedChannelButton and nextSelectedChannelButton:GetChannelID();
+			self:SetSelectedChannel(nil);
+
+			if nextSelectedChannelID then
+				self:SelectChannelByID(nextSelectedChannelID);
+			end
+		end
+	end
+=== ChannelListMixin:SetSelectedChannel ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua
+function ChannelListMixin:SetSelectedChannel(channelButton)
+	if channelButton ~= self.selectedChannelButton then
+		if channelButton and channelButton:ChannelSupportsText() then
+			SetSelectedDisplayChannel(channelButton:GetChannelID());
+		end
+
+		local previousChannelButton = self.selectedChannelButton;
+		self.selectedChannelButton = channelButton;
+
+		if previousChannelButton then
+			previousChannelButton:SetIsSelectedChannel(false);
+		end
+
+		if channelButton then
+			self.selectedChannelID = channelButton:GetChannelID();
+			self.selectedChannelSupportsText = channelButton:ChannelSupportsText();
+			channelButton:SetIsSelectedChannel(true);
+		else
+			self.selectedChannelID = nil;
+			self.selectedChannelSupportsText = nil;
+		end
+
+		self:GetChannelFrame():OnUserSelectedChannel();
+	end
+end
+=== ChannelListMixin:ShowDropdown ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua
+function ChannelListMixin:ShowDropdown(channel)
+	if not channel then
+		return;
+	end
+
+	MenuUtil.CreateContextMenu(self, function(owner, rootDescription)
+		rootDescription:SetTag("MENU_CHANNEL_LIST");
+
+		local channelFrame = self:GetChannelFrame();
+		local channelName = channel:GetChannelName();
+		local voiceChannelID = channel:ChannelSupportsVoice() and channel:GetVoiceChannelID() or nil;
+
+		if channel:ChannelSupportsText() then
+			if ChannelFrame_IsCategoryCustom(category) then
+				-- SET PASSWORD if it is a custom Channel and is owner
+				rootDescription:CreateButton(CHAT_PASSWORD, function()
+					StaticPopup_Show("CHANNEL_PASSWORD", channelName, nil, channelName);
+				end);
+
+				-- INVITE if it is a custom Channel and is owner
+				if IsDisplayChannelModerator() then
+					rootDescription:CreateButton(PARTY_INVITE, function()
+						StaticPopup_Show("CHANNEL_INVITE", channelName, nil, channelName);
+					end);
+				end
+			end
+
+			-- JOIN if it is a Global Channel
+			local category = channel:GetCategory();
+			if ChannelFrame_IsCategoryGlobal(category) and not channel:IsActive() then
+				rootDescription:CreateButton(CHAT_JOIN, function()
+					JoinPermanentChannel(channelName);
+				end);
+			end
+
+			-- LEAVE Channel if not a group channel
+			if channel:AllowedToLeave() then
+				rootDescription:CreateButton(CHAT_LEAVE, function()
+					LeaveChannelByName(channelName);
+
+					if voiceChannelID then
+						C_VoiceChat.LeaveChannel(voiceChannelID);
+					end
+				end);
+			end
+		end
+
+		-- Voice only channels are a total hack and being removed at some point...still discussing whether or not we want to
+		-- add a voice component to text chat channels
+		if voiceChannelID and channel:ChannelSupportsVoice() and channel:IsUserCreatedChannel() then
+			rootDescription:CreateButton(CHAT_LEAVE, function()
+				C_VoiceChat.LeaveChannel(voiceChannelID);
+			end);
+		end
+	end);
+end
+=== ChannelListMixin:Update ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua
+function ChannelListMixin:Update()
+	local previouslySelectedChannelID = self:GetSelectedChannelButton() and self:GetSelectedChannelButton():GetChannelID();
+	local focusedButton = SmartNavigation and SmartNavigation:GetCurrentButton();
+	-- The rebuild of the channel list may relocate our smart nav cursor. We must refocus the desired element.
+	local previouslyFocusedChannelID = focusedButton and focusedButton.GetChannelID and focusedButton:GetChannelID();
+
+	self:SetSelectedChannel(nil);
+	self.textChannelButtonPool:ReleaseAll();
+	self.voiceChannelButtonPool:ReleaseAll();
+	self.communityChannelButtonPool:ReleaseAll();
+	self.headerButtonPool:ReleaseAll();
+	self:ResetChannelButtonAnchors();
+
+	local numTotalChatChannels = GetNumDisplayChannels();
+	local numGroupChatChannels = GetNumGroupChannels();
+
+	-- Add just the group channels
+	for i = 1, numGroupChatChannels do
+		self:AddChatSystemButton(i);
+	end
+
+	-- Then add community streams
+	local clubs = C_Club.GetSubscribedClubs();
+
+	CommunitiesFrame.CommunitiesList:PredictFavorites(clubs);
+	CommunitiesUtil.SortClubs(clubs);
+
+	local currentStreamChannelID = numTotalChatChannels + 1;
+	for _, clubInfo in ipairs(clubs) do
+		local streams = C_Club.GetStreams(clubInfo.clubId);
+
+		if #streams > 0 then
+			local isHeader = true;
+			local channelNumber = nil;
+			local count = #streams;
+			local isActive = true;
+			local category = clubInfo.clubId;	-- use the clubId as the category so that all club streams are grouped under this header
+
+			self:AddHeaderButton(currentStreamChannelID, clubInfo.name, isHeader, channelNumber, count, isActive, category);
+			currentStreamChannelID = currentStreamChannelID + 1;
+
+			for _, streamInfo in ipairs(streams) do
+				self:AddCommunityChannelButton(currentStreamChannelID, clubInfo.clubId, streamInfo);
+				currentStreamChannelID = currentStreamChannelID + 1;
+			end
+		end
+	end
+
+	-- And finally add the rest of the channels
+	if numTotalChatChannels > numGroupChatChannels then
+		for i = numGroupChatChannels + 1, numTotalChatChannels do
+			self:AddChatSystemButton(i);
+		end
+	end
+
+	self:UpdateScrollBar();
+
+	if previouslySelectedChannelID then
+		self:SelectChannelByID(previouslySelectedChannelID);
+	end
+
+	if not self:GetSelectedChannelButton() then
+		self:SetSelectedChannel(self:GetFirstAvailableChannelButton());
+	end
+
+	if previouslyFocusedChannelID then
+		local newFocusedButton = self:GetButtonForChannelID(previouslyFocusedChannelID);
+		-- If it still exists, refocus it.
+		if newFocusedButton then
+			SmartNavigation:SelectButton(newFocusedButton, true);
+		-- If it does not, fall back to whatever is the new selected button.
+		else
+			SmartNavigation:SelectButton(self:GetSelectedChannelButton(), true);
+		end
+	end
+
+	self:UpdateSmartNavJumps();
+end
+=== ChannelRosterButtonMixin:GetMemberChannelRank ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua
+function ChannelRosterButtonMixin:GetMemberChannelRank()
+	local channel = ChannelFrame:GetList():GetSelectedChannelButton();
+	if channel then
+		local ruleset = channel:GetChannelRuleset();
+		if ruleset == Enum.ChatChannelRuleset.Mentor then
+			local initialMemberStatus = self:IsMemberModerator() and Enum.PlayerMentorshipStatus.Mentor or Enum.PlayerMentorshipStatus.Newcomer;
+			local remappedMemberStatus = ChatFrameUtil.GetMentorChannelStatus(initialMemberStatus, Enum.ChatChannelRuleset.Mentor);
+			if remappedMemberStatus == Enum.PlayerMentorshipStatus.Mentor then
+				return "mentor";
+			elseif remappedMemberStatus == Enum.PlayerMentorshipStatus.Newcomer then
+				return "newcomer";
+			end
+
+			return nil; -- otherwise we don't want status icons in this channel
+		end
+	end
+
+	if self:IsMemberOwner() then
+		return "owner";
+	elseif self:IsMemberModerator() then
+		return "moderator";
+	end
+end
+=== ChannelRosterButtonMixin:HandleRightClick ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua
+function ChannelRosterButtonMixin:HandleRightClick()
+	local channel = ChannelFrame:GetList():GetSelectedChannelButton();
+	if not channel then
+		return;
+	end
+
+	local playerLocation = self:GetMemberPlayerLocation();
+	local guid = playerLocation and playerLocation:GetGUID() or nil;
+
+	local contextData = {
+		name = self:GetMemberName(),
+		fromRosterFrame = true,
+		owner = self:IsMemberOwner(),
+		moderator = self:IsMemberModerator(),
+		channelName = channel:GetChannelName(),
+		category = channel:GetCategory(),
+		channelType = channel:GetChannelType(),
+		guid = guid,
+		isSelf = self:IsLocalPlayer(),
+		isOffline = (self:IsConnected() == false),
+		voiceChannel = channel:GetVoiceChannel(),
+		ownerFrame = self,
+	};
+
+	local voiceChannelID = channel:GetVoiceChannelID();
+	if voiceChannelID and guid then
+		contextData.voiceMemberID = C_VoiceChat.GetMemberID(voiceChannelID, guid);
+	end
+
+	UnitPopup_OpenMenu("CHAT_ROSTER", contextData);
+end
+=== ChannelRosterButtonMixin:OnEnter ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua
+function ChannelRosterButtonMixin:OnEnter()
+	if self.Name:IsTruncated() then
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+
+		local memberName = self:GetMemberName() or VOICE_CHAT_AWAITING_MEMBER_NAME;
+		GameTooltip:SetText(memberName, HIGHLIGHT_FONT_COLOR:GetRGB());
+		GameTooltip:Show();
+	end
+end
+=== ChannelRosterButtonMixin:UpdateName ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua
+function ChannelRosterButtonMixin:UpdateName()
+	self.Name:SetText(self:GetMemberName());
+
+	local r, g, b;
+
+	-- Check for false here, because nil indicates we don't know if they are online
+	if self:IsConnected() == false then
+		r, g, b = DISABLED_FONT_COLOR:GetRGB();
+	elseif self.playerLocation then
+		local _, class = C_PlayerInfo.GetClass(self.playerLocation)
+		if class then
+			r, g, b = GetClassColor(class);
+		end
+	end
+
+	if not r then
+		r, g, b = FRIENDS_WOW_NAME_COLOR:GetRGB();
+	end
+
+	self.Name:SetTextColor(r, g, b);
+end
+=== ChannelRosterButtonMixin:UpdateRankVisibleState ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua
+function ChannelRosterButtonMixin:UpdateRankVisibleState()
+	local channelRank = self:GetMemberChannelRank();
+	self.showRank = channelRank ~= nil;
+	self.Rank:SetShown(self.showRank);
+
+	if self.showRank then
+		local rankImage = channelRankImages[channelRank];
+		if rankImage.isAtlas then
+			self.Rank:SetAtlas(rankImage.asset);
+		else
+			self.Rank:SetTexture(rankImage.asset);
+		end
+
+		self.Rank:SetSize(rankImage.width or 12, rankImage.height or 12);
+	end
+end
+=== ChannelRosterMixin:GetChannelCountText ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua
+function ChannelRosterMixin:GetChannelCountText(count, category)
+	if count > 0 and ChannelFrame_IsCategoryGroup(category) then
+		return ("(%d)"):format(count);
+	end
+
+	return "";
+end
+=== ChannelRosterMixin:GetChannelNameText ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua
+function ChannelRosterMixin:GetChannelNameText(count, channel)
+	return (count > 0 and channel) and channel or "";
+end
+=== ChannelRosterMixin:UpdateFromTextChannelID ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua
+function ChannelRosterMixin:UpdateFromTextChannelID(channelID)
+		self:SetSpinnerShown(false);
+		-- Link the voice channel id if there is one
+		local _, _, _, _, _, _, _, channelType = GetChannelDisplayInfo(channelID);
+		local voiceChannel = C_VoiceChat.GetChannelForChannelType(channelType);
+		self.voiceChannelID = voiceChannel and voiceChannel.channelID or nil;
+
+		return self:UpdateFromOpaqueChannel(channelID, GetChannelDisplayInfo, UpdateChatSystemChannelRosterEntry);
+	end
 === CharacterFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CharacterFrame" toplevel="true" movable="true" parent="UIParent" hidden="true" mixin="CharacterFrameMixin" inherits="PortraitFrameBaseTemplate">
@@ -6117,6 +6701,25 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:DropdownButton>
 
+=== ChatFrameUtil ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
+ChatFrameUtil = {}
+=== ChatFrameUtil.GetMentorChannelStatus ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua
+function ChatFrameUtil.GetMentorChannelStatus(entityStatus, channelRuleSet)
+	if entityStatus == Enum.PlayerMentorshipStatus.Mentor then
+		local shouldShowGuideStatus = C_PlayerMentorship.IsActivePlayerConsideredNewcomer() or (IsActivePlayerGuide() and channelRuleSet == Enum.ChatChannelRuleset.Mentor);
+		if shouldShowGuideStatus then
+			return Enum.PlayerMentorshipStatus.Mentor;
+		end
+	elseif entityStatus == Enum.PlayerMentorshipStatus.Newcomer then
+		if IsActivePlayerGuide() then
+			return Enum.PlayerMentorshipStatus.Newcomer;
+		end
+	end
+
+	return Enum.PlayerMentorshipStatus.None;
+end
 === ChatFrameUtil.InsertLink ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua
 function ChatFrameUtil.InsertLink(text)
@@ -9197,6 +9800,22 @@ function CreateAtlasMarkup(atlasName, width, height, offsetX, offsetY, rVertexCo
 		);
 	end
 end
+=== CreateChannelPopupMixin:OnHide ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/CreateChannelPopup.lua
+function CreateChannelPopupMixin:OnHide()
+	self.Name:SetText("");
+	self.Password:SetText("");
+	PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON);
+	if InputUtil.IsGamepadUIEnabled() then
+		GamepadMode.FrameControlsManager:FrameHidden(self);
+	end
+end
+=== CreateChannelPopupMixin:OnOKClicked ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/CreateChannelPopup.lua
+function CreateChannelPopupMixin:OnOKClicked()
+	self:DoCallback(self.Name:GetText(), self.Password:GetText());
+	StaticPopupSpecial_Hide(self);
+end
 === CreateColor ===
 -- Interface/AddOns/Blizzard_SharedXMLBase/Color.lua
 function CreateColor(r, g, b, a)
@@ -10652,6 +11271,8 @@ end
 {Fields={1={EnumValue=0,Name="Normal",Type="CalendarInviteType"},2={EnumValue=1,Name="Signup",Type="CalendarInviteType"}},MaxValue=1,MinValue=0,Name="CalendarInviteType",NumValues=2,Type="Enumeration"}
 === Enum.CalendarStatus ===
 {Fields={1={EnumValue=0,Name="Invited",Type="CalendarStatus"},2={EnumValue=1,Name="Available",Type="CalendarStatus"},3={EnumValue=2,Name="Declined",Type="CalendarStatus"},4={EnumValue=3,Name="Confirmed",Type="CalendarStatus"},5={EnumValue=4,Name="Out",Type="CalendarStatus"},6={EnumValue=5,Name="Standby",Type="CalendarStatus"},7={EnumValue=6,Name="Signedup",Type="CalendarStatus"},8={EnumValue=7,Name="NotSignedup",Type="CalendarStatus"},9={EnumValue=8,Name="Tentative",Type="CalendarStatus"}},MaxValue=8,MinValue=0,Name="CalendarStatus",NumValues=9,Type="Enumeration"}
+=== Enum.ChatChannelRuleset ===
+{Fields={1={EnumValue=0,Name="None",Type="ChatChannelRuleset"},2={EnumValue=1,Name="Mentor",Type="ChatChannelRuleset"},3={EnumValue=2,Name="Disabled",Type="ChatChannelRuleset"},4={EnumValue=3,Name="ChromieTimeCataclysm",Type="ChatChannelRuleset"},5={EnumValue=4,Name="ChromieTimeBuringCrusade",Type="ChatChannelRuleset"},6={EnumValue=5,Name="ChromieTimeWrath",Type="ChatChannelRuleset"},7={EnumValue=6,Name="ChromieTimeMists",Type="ChatChannelRuleset"},8={EnumValue=7,Name="ChromieTimeWoD",Type="ChatChannelRuleset"},9={EnumValue=8,Name="ChromieTimeLegion",Type="ChatChannelRuleset"}},MaxValue=8,MinValue=0,Name="ChatChannelRuleset",NumValues=9,Type="Enumeration"}
 === Enum.ClickBindingType ===
 {Fields={1={EnumValue=0,Name="None",Type="ClickBindingType"},2={EnumValue=1,Name="Spell",Type="ClickBindingType"},3={EnumValue=2,Name="Macro",Type="ClickBindingType"},4={EnumValue=3,Name="Interaction",Type="ClickBindingType"},5={EnumValue=4,Name="PetAction",Type="ClickBindingType"}},MaxValue=4,MinValue=0,Name="ClickBindingType",NumValues=5,Type="Enumeration"}
 === Enum.ClubMemberPresence ===
@@ -10686,6 +11307,8 @@ end
 {Fields={1={EnumValue=0,Name="None",Type="PetJournalError"},2={EnumValue=1,Name="PetIsDead",Type="PetJournalError"},3={EnumValue=2,Name="JournalIsLocked",Type="PetJournalError"},4={EnumValue=3,Name="InvalidFaction",Type="PetJournalError"},5={EnumValue=4,Name="NoFavoritesToSummon",Type="PetJournalError"},6={EnumValue=5,Name="NoValidRandomSummon",Type="PetJournalError"}},MaxValue=5,MinValue=0,Name="PetJournalError",NumValues=6,Type="Enumeration"}
 === Enum.PlayerInteractionType ===
 {Fields={1={EnumValue=0,Name="None",Type="PlayerInteractionType"},10={EnumValue=9,Name="AlliedRaceDetailsGiver",Type="PlayerInteractionType"},11={EnumValue=10,Name="GuildBanker",Type="PlayerInteractionType"},12={EnumValue=11,Name="Registrar",Type="PlayerInteractionType"},13={EnumValue=12,Name="Vendor",Type="PlayerInteractionType"},14={EnumValue=13,Name="PetitionVendor",Type="PlayerInteractionType"},15={EnumValue=14,Name="GuildTabardVendor",Type="PlayerInteractionType"},16={EnumValue=15,Name="TalentMaster",Type="PlayerInteractionType"},17={EnumValue=16,Name="SpecializationMaster",Type="PlayerInteractionType"},18={EnumValue=17,Name="MailInfo",Type="PlayerInteractionType"},19={EnumValue=18,Name="SpiritHealer",Type="PlayerInteractionType"},2={EnumValue=1,Name="TradePartner",Type="PlayerInteractionType"},20={EnumValue=19,Name="AreaSpiritHealer",Type="PlayerInteractionType"},21={EnumValue=20,Name="Binder",Type="PlayerInteractionType"},22={EnumValue=21,Name="Auctioneer",Type="PlayerInteractionType"},23={EnumValue=22,Name="StableMaster",Type="PlayerInteractionType"},24={EnumValue=23,Name="BattleMaster",Type="PlayerInteractionType"},25={EnumValue=24,Name="Transmogrifier",Type="PlayerInteractionType"},26={EnumValue=25,Name="LFGDungeon",Type="PlayerInteractionType"},27={EnumValue=26,Name="VoidStorageBanker",Type="PlayerInteractionType"},28={EnumValue=27,Name="BlackMarketAuctioneer",Type="PlayerInteractionType"},29={EnumValue=28,Name="AdventureMap",Type="PlayerInteractionType"},3={EnumValue=2,Name="Item",Type="PlayerInteractionType"},30={EnumValue=29,Name="WorldMap",Type="PlayerInteractionType"},31={EnumValue=30,Name="GarrArchitect",Type="PlayerInteractionType"},32={EnumValue=31,Name="GarrTradeskill",Type="PlayerInteractionType"},33={EnumValue=32,Name="GarrMission",Type="PlayerInteractionType"},34={EnumValue=33,Name="ShipmentCrafter",Type="PlayerInteractionType"},35={EnumValue=34,Name="GarrRecruitment",Type="PlayerInteractionType"},36={EnumValue=35,Name="GarrTalent",Type="PlayerInteractionType"},37={EnumValue=36,Name="Trophy",Type="PlayerInteractionType"},38={EnumValue=37,Name="PlayerChoice",Type="PlayerInteractionType"},39={EnumValue=38,Name="ArtifactForge",Type="PlayerInteractionType"},4={EnumValue=3,Name="Gossip",Type="PlayerInteractionType"},40={EnumValue=39,Name="ObliterumForge",Type="PlayerInteractionType"},41={EnumValue=40,Name="ScrappingMachine",Type="PlayerInteractionType"},42={EnumValue=41,Name="ContributionCollector",Type="PlayerInteractionType"},43={EnumValue=42,Name="AzeriteRespec",Type="PlayerInteractionType"},44={EnumValue=43,Name="IslandQueue",Type="PlayerInteractionType"},45={EnumValue=44,Name="ItemInteraction",Type="PlayerInteractionType"},46={EnumValue=45,Name="ChromieTime",Type="PlayerInteractionType"},47={EnumValue=46,Name="CovenantPreview",Type="PlayerInteractionType"},48={EnumValue=47,Name="AnimaDiversion",Type="PlayerInteractionType"},49={EnumValue=48,Name="LegendaryCrafting",Type="PlayerInteractionType"},5={EnumValue=4,Name="QuestGiver",Type="PlayerInteractionType"},50={EnumValue=49,Name="WeeklyRewards",Type="PlayerInteractionType"},51={EnumValue=50,Name="Soulbind",Type="PlayerInteractionType"},52={EnumValue=51,Name="CovenantSanctum",Type="PlayerInteractionType"},53={EnumValue=52,Name="NewPlayerGuide",Type="PlayerInteractionType"},54={EnumValue=53,Name="ItemUpgrade",Type="PlayerInteractionType"},55={EnumValue=54,Name="AdventureJournal",Type="PlayerInteractionType"},56={EnumValue=55,Name="Renown",Type="PlayerInteractionType"},57={EnumValue=56,Name="AzeriteForge",Type="PlayerInteractionType"},58={EnumValue=57,Name="PerksProgramVendor",Type="PlayerInteractionType"},59={EnumValue=58,Name="ProfessionsCraftingOrder",Type="PlayerInteractionType"},6={EnumValue=5,Name="Merchant",Type="PlayerInteractionType"},60={EnumValue=59,Name="Professions",Type="PlayerInteractionType"},61={EnumValue=60,Name="ProfessionsCustomerOrder",Type="PlayerInteractionType"},62={EnumValue=61,Name="TraitSystem",Type="PlayerInteractionType"},63={EnumValue=62,Name="BarbersChoice",Type="PlayerInteractionType"},64={EnumValue=63,Name="JailersTowerBuffs",Type="PlayerInteractionType"},65={EnumValue=64,Name="MajorFactionRenown",Type="PlayerInteractionType"},66={EnumValue=65,Name="PersonalTabardVendor",Type="PlayerInteractionType"},67={EnumValue=66,Name="ForgeMaster",Type="PlayerInteractionType"},68={EnumValue=67,Name="CharacterBanker",Type="PlayerInteractionType"},69={EnumValue=68,Name="AccountBanker",Type="PlayerInteractionType"},7={EnumValue=6,Name="TaxiNode",Type="PlayerInteractionType"},70={EnumValue=69,Name="ProfessionRespec",Type="PlayerInteractionType"},71={EnumValue=70,Name="CornerstoneInteraction",Type="PlayerInteractionType"},72={EnumValue=71,Name="RenameNeighborhood",Type="PlayerInteractionType"},73={EnumValue=72,Name="HousingBulletinBoard",Type="PlayerInteractionType"},74={EnumValue=73,Name="HousingPedestal",Type="PlayerInteractionType"},75={EnumValue=74,Name="CreateGuildNeighborhood",Type="PlayerInteractionType"},76={EnumValue=75,Name="NeighborhoodCharter",Type="PlayerInteractionType"},77={EnumValue=76,Name="GuildRename",Type="PlayerInteractionType"},78={EnumValue=77,Name="OpenNeighborhoodCharterConfirmation",Type="PlayerInteractionType"},79={EnumValue=78,Name="OpenHouseFinder",Type="PlayerInteractionType"},8={EnumValue=7,Name="Trainer",Type="PlayerInteractionType"},80={EnumValue=79,Name="TieredEntrance",Type="PlayerInteractionType"},81={EnumValue=80,Name="PetUntrainer",Type="PlayerInteractionType"},82={EnumValue=81,Name="RewardsShop",Type="PlayerInteractionType"},9={EnumValue=8,Name="Banker",Type="PlayerInteractionType"}},MaxValue=81,MinValue=0,Name="PlayerInteractionType",NumValues=82,Type="Enumeration"}
+=== Enum.PlayerMentorshipStatus ===
+{Fields={1={EnumValue=0,Name="None",Type="PlayerMentorshipStatus"},2={EnumValue=1,Name="Newcomer",Type="PlayerMentorshipStatus"},3={EnumValue=2,Name="Mentor",Type="PlayerMentorshipStatus"}},MaxValue=2,MinValue=0,Name="PlayerMentorshipStatus",NumValues=3,Type="Enumeration"}
 === Enum.PowerType ===
 {Fields={1={EnumValue=0,Name="Mana",Type="PowerType"},10={EnumValue=9,Name="HolyPower",Type="PowerType"},11={EnumValue=10,Name="Alternate",Type="PowerType"},12={EnumValue=11,Name="Maelstrom",Type="PowerType"},13={EnumValue=12,Name="Chi",Type="PowerType"},14={EnumValue=13,Name="Insanity",Type="PowerType"},15={EnumValue=14,Name="BurningEmbers",Type="PowerType"},16={EnumValue=15,Name="DemonicFury",Type="PowerType"},17={EnumValue=16,Name="ArcaneCharges",Type="PowerType"},18={EnumValue=17,Name="Fury",Type="PowerType"},19={EnumValue=18,Name="Pain",Type="PowerType"},2={EnumValue=1,Name="Rage",Type="PowerType"},20={EnumValue=19,Name="Essence",Type="PowerType"},21={EnumValue=20,Name="RuneBlood",Type="PowerType"},22={EnumValue=21,Name="RuneFrost",Type="PowerType"},23={EnumValue=22,Name="RuneUnholy",Type="PowerType"},24={EnumValue=23,Name="AlternateQuest",Type="PowerType"},25={EnumValue=24,Name="AlternateEncounter",Type="PowerType"},26={EnumValue=25,Name="AlternateMount",Type="PowerType"},27={EnumValue=26,Name="Balance",Type="PowerType"},28={EnumValue=27,Name="Happiness",Type="PowerType"},29={EnumValue=28,Name="ShadowOrbs",Type="PowerType"},3={EnumValue=2,Name="Focus",Type="PowerType"},30={EnumValue=29,Name="RuneChromatic",Type="PowerType"},4={EnumValue=3,Name="Energy",Type="PowerType"},5={EnumValue=4,Name="ComboPoints",Type="PowerType"},6={EnumValue=5,Name="Runes",Type="PowerType"},7={EnumValue=6,Name="RunicPower",Type="PowerType"},8={EnumValue=7,Name="SoulShards",Type="PowerType"},9={EnumValue=8,Name="LunarPower",Type="PowerType"}},MaxValue=29,MinValue=0,Name="PowerType",NumValues=30,Type="Enumeration"}
 === Enum.PvPRanks ===
@@ -26255,6 +26878,9 @@ function PlayerFrame_AttachCastBar()
 	PlayerCastingBarFrame:SetParent(PlayerFrame);
 	AnchorCastBarToPlayerFrame();
 end
+=== PlayerLocation ===
+-- Interface/AddOns/Blizzard_ObjectAPI/Mainline/PlayerLocation.lua
+PlayerLocation = {}
 === PlayerSpellsFrame ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PlayerSpellsFrame" mixin="PlayerSpellsFrameMixin" inherits="PortraitFrameTemplate, TabSystemOwnerTemplate" parent="UIParent" toplevel="true" enableMouse="true" hidden="true">
@@ -35878,6 +36504,15 @@ function ToggleBag(id)
 		ToggleBag_Individual(id);
 	end
 end
+=== ToggleChannelFrame ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChannelFrameButtonMixin.lua
+function ToggleChannelFrame()
+	local wasShown = ChannelFrame:IsShown();
+	ChannelFrame:Toggle();
+	if ChannelFrame:IsShown() ~= wasShown then
+		PlaySound(SOUNDKIT.IG_CHAT_EMOTE_BUTTON);
+	end
+end
 === ToggleCharacter ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua
 function ToggleCharacter (tab, onlyShow)
@@ -38207,6 +38842,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitSex",Returns={1={Name="sex",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitThreatSituation ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="mobGUID",Nilable=true,Type="UnitToken"}},Name="UnitThreatSituation",Returns={1={Name="result",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitThreatStateRestricted=true,Type="Function"}
+=== UnitTreatAsPlayerForDisplay ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitTreatAsPlayerForDisplay",Returns={1={Name="treatAsPlayer",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitUsesAmmo ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitUsesAmmo",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitXP ===
@@ -39179,6 +39816,16 @@ end
 {LiteralName="CALENDAR_UPDATE_INVITE_LIST",Name="CalendarUpdateInviteList",Payload={1={Name="hasCompleteList",Nilable=true,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event CALENDAR_UPDATE_PENDING_INVITES ===
 {LiteralName="CALENDAR_UPDATE_PENDING_INVITES",Name="CalendarUpdatePendingInvites",SynchronousEvent=true,Type="Event"}
+=== event CHANNEL_COUNT_UPDATE ===
+{LiteralName="CHANNEL_COUNT_UPDATE",Name="ChannelCountUpdate",Payload={1={Name="displayIndex",Nilable=false,Type="number"},2={Name="count",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event CHANNEL_LEFT ===
+{LiteralName="CHANNEL_LEFT",Name="ChannelLeft",Payload={1={Name="chatChannelID",Nilable=false,Type="number"},2={Name="name",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
+=== event CHANNEL_ROSTER_UPDATE ===
+{LiteralName="CHANNEL_ROSTER_UPDATE",Name="ChannelRosterUpdate",Payload={1={Name="displayIndex",Nilable=false,Type="number"},2={Name="count",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event CHANNEL_UI_UPDATE ===
+{LiteralName="CHANNEL_UI_UPDATE",Name="ChannelUiUpdate",SynchronousEvent=true,Type="Event"}
+=== event CHAT_MSG_CHANNEL_NOTICE_USER ===
+{LiteralName="CHAT_MSG_CHANNEL_NOTICE_USER",Name="ChatMsgChannelNoticeUser",Payload={1={Name="text",Nilable=false,Type="cstring"},10={Name="languageID",NeverSecret=true,Nilable=false,Type="number"},11={Name="lineID",NeverSecret=true,Nilable=false,Type="number"},12={Name="guid",Nilable=false,Type="WOWGUID"},13={Name="bnSenderID",Nilable=false,Type="number"},14={Name="isMobile",NeverSecret=true,Nilable=false,Type="bool"},15={Name="isSubtitle",NeverSecret=true,Nilable=false,Type="bool"},16={Name="hideSenderInLetterbox",NeverSecret=true,Nilable=false,Type="bool"},17={Name="suppressRaidIcons",NeverSecret=true,Nilable=false,Type="bool"},18={Name="discordInfo",Nilable=false,Type="DiscordChatInfo"},2={Name="playerName",Nilable=false,Type="cstring"},3={Name="languageName",NeverSecret=true,Nilable=false,Type="cstring"},4={Name="channelName",NeverSecret=true,Nilable=false,Type="cstring"},5={Name="playerName2",Nilable=false,Type="cstring"},6={Name="specialFlags",NeverSecret=true,Nilable=false,Type="cstring"},7={Name="zoneChannelID",NeverSecret=true,Nilable=false,Type="number"},8={Name="channelIndex",NeverSecret=true,Nilable=false,Type="number"},9={Name="channelBaseName",NeverSecret=true,Nilable=false,Type="cstring"}},SecretInChatMessagingLockdown=true,SynchronousEvent=true,Type="Event"}
 === event CHAT_MSG_SYSTEM ===
 {LiteralName="CHAT_MSG_SYSTEM",Name="ChatMsgSystem",Payload={1={Name="text",Nilable=false,Type="cstring"},10={Name="languageID",NeverSecret=true,Nilable=false,Type="number"},11={Name="lineID",NeverSecret=true,Nilable=false,Type="number"},12={Name="guid",Nilable=false,Type="WOWGUID"},13={Name="bnSenderID",Nilable=false,Type="number"},14={Name="isMobile",NeverSecret=true,Nilable=false,Type="bool"},15={Name="isSubtitle",NeverSecret=true,Nilable=false,Type="bool"},16={Name="hideSenderInLetterbox",NeverSecret=true,Nilable=false,Type="bool"},17={Name="suppressRaidIcons",NeverSecret=true,Nilable=false,Type="bool"},18={Name="discordInfo",Nilable=false,Type="DiscordChatInfo"},2={Name="playerName",Nilable=false,Type="cstring"},3={Name="languageName",NeverSecret=true,Nilable=false,Type="cstring"},4={Name="channelName",NeverSecret=true,Nilable=false,Type="cstring"},5={Name="playerName2",Nilable=false,Type="cstring"},6={Name="specialFlags",NeverSecret=true,Nilable=false,Type="cstring"},7={Name="zoneChannelID",NeverSecret=true,Nilable=false,Type="number"},8={Name="channelIndex",NeverSecret=true,Nilable=false,Type="number"},9={Name="channelBaseName",NeverSecret=true,Nilable=false,Type="cstring"}},SecretInChatMessagingLockdown=true,SynchronousEvent=true,Type="Event"}
 === event CHAT_MSG_WHISPER ===
@@ -39357,6 +40004,8 @@ end
 {LiteralName="MOUNT_JOURNAL_SEARCH_UPDATED",Name="MountJournalSearchUpdated",SynchronousEvent=true,Type="Event"}
 === event MOUNT_JOURNAL_USABILITY_CHANGED ===
 {LiteralName="MOUNT_JOURNAL_USABILITY_CHANGED",Name="MountJournalUsabilityChanged",SynchronousEvent=true,Type="Event"}
+=== event MUTELIST_UPDATE ===
+{LiteralName="MUTELIST_UPDATE",Name="MutelistUpdate",SynchronousEvent=true,Type="Event"}
 === event OWNED_AUCTIONS_UPDATED ===
 {LiteralName="OWNED_AUCTIONS_UPDATED",Name="OwnedAuctionsUpdated",SynchronousEvent=true,Type="Event"}
 === event PARTY_LEADER_CHANGED ===

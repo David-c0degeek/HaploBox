@@ -82,7 +82,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owFriends = false, owCalendar = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owFriends = false, owCalendar = false, owChannels = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -133,6 +133,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The friends window opens as HaploBox's window from the social keys, in combat too: your Battle.net friends under Favorites and Friends (click a title to fold it), each with their presence, name, character and where, the game's tooltip, its right-click menu and the invite button; your presence and BattleTag above them. Pages for Quick Join (join a group your friends queue with), friend requests (accept, decline, block invites) and the ignore and block lists, and Add Friend. /hb friends shows or hides it. The game's friends window (the Quick Join button and toasts, or Shift with our key) stays the game's; while it shows, our keys are the game's." },
 			{ "owCalendar", "toggle", "Own window: calendar",
 				help = "The calendar opens as HaploBox's window wherever the game's would (the minimap clock, /calendar, a calendar link, the guild news): the month with its events, holidays and raid lockouts, the game's tooltip for each day, a day's events in a list beside it (right-click one to answer it), the holiday and raid descriptions, a player's, guild's or community event with your answers and its invite list, and the game's filters. Making and editing events stays in the game's calendar (Shift when opening it, or the Game window button)." },
+			{ "owChannels", "toggle", "Own window: chat channels",
+				help = "The chat channels window opens as HaploBox's window wherever the game's would (its key, the chat window's channels button, a channel link): your channels under their headers (click a header to fold it), the members of the channel you pick with their owner, moderator, guide and newcomer marks and the game's right-click menu (whisper, target, promote, report), Join and Leave on a channel's right-click menu, and Add for a new channel with an optional password. /hb channels shows or hides it. Voice chat and the community channels stay in the game's window (Shift when opening it, or the Game window button)." },
 		},
 	},
 })

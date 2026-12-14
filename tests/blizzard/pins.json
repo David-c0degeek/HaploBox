@@ -43,6 +43,7 @@
   "Calendar_LoadUI",
   "Calendar_Show",
   "CancelLogout",
+  "ChannelFrame",
   "CharacterFrame",
   "ChatEdit_InsertLink",
   "ChatFrame1",
@@ -236,6 +237,7 @@
   "PlaySound",
   "PlayerCanTeleport",
   "PlayerCastingBarFrame",
+  "PlayerLocation",
   "PlayerSpellsFrame",
   "PlayerSpellsFrame_LoadUI",
   "PlayerSpellsUtil",
@@ -383,6 +385,7 @@
   "UnitSetRole",
   "UnitSex",
   "UnitThreatSituation",
+  "UnitTreatAsPlayerForDisplay",
   "UnitUsesAmmo",
   "UnitXP",
   "UnitXPMax",
@@ -1522,6 +1525,36 @@
    ],
    "hash": "72de6668c555"
   },
+  "C_ChatInfo.GetChannelRosterInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b18f4b3214bf"
+  },
+  "C_ChatInfo.GetChannelRuleset": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "09649e13338a"
+  },
+  "C_ChatInfo.IsChannelRegional": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c9b6f9bba824"
+  },
+  "C_ChatInfo.IsPartyChannelType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a5d151ed9385"
+  },
+  "C_ChatInfo.IsRegionalServiceAvailable": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0e617d89a455"
+  },
   "C_ChatInfo.RegisterAddonMessagePrefix": {
    "files": [
     "API documentation"
@@ -2560,6 +2593,18 @@
    ],
    "hash": "c6192e1689af"
   },
+  "C_PlayerInfo.GetClass": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bf24610ad9a2"
+  },
+  "C_PlayerInfo.IsConnected": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3e6a040e5460"
+  },
   "C_PvP.GetWarModeRewardBonus": {
    "files": [
     "API documentation"
@@ -3400,6 +3445,18 @@
    ],
    "hash": "af503b689438"
   },
+  "C_VoiceChat.GetChannelForChannelType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e81bb70d91a5"
+  },
+  "C_VoiceChat.GetMemberID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "28d095b06284"
+  },
   "CalendarDayButton_OnEnter": {
    "files": [
     "Interface/AddOns/Blizzard_Calendar/Mainline/Blizzard_Calendar.lua"
@@ -3652,11 +3709,191 @@
    ],
    "hash": "509c39b402af"
   },
+  "ChannelButtonBaseMixin:AllowedToLeave": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "330e4375bfe9"
+  },
+  "ChannelButtonBaseMixin:GetChannelNumberText": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "e55e7c867f3b"
+  },
+  "ChannelButtonBaseMixin:GetMemberCountText": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "c307c553eb49"
+  },
+  "ChannelButtonBaseMixin:IsActive": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "d62db8dede7b"
+  },
+  "ChannelButtonHeaderMixin:OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "e28f9dd1ba8f"
+  },
+  "ChannelButtonHeaderMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "89784bb007a2"
+  },
+  "ChannelButtonMixin:OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "924a07b877e2"
+  },
+  "ChannelButtonMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "2c27aeae0d94"
+  },
   "ChannelFrame": {
    "files": [
     "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml"
    ],
-   "hash": "cbb7bb87d793"
+   "hash": "fcfe8e44aaa7"
+  },
+  "ChannelFrameMixin:OnCountUpdate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "c2857d479bed"
+  },
+  "ChannelFrameMixin:OnEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "f6f129f52638"
+  },
+  "ChannelFrameMixin:OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "8b2951c6c256"
+  },
+  "ChannelFrameMixin:ToggleCreateChannel": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "1aacd1ba2fac"
+  },
+  "ChannelFrameMixin:TryCreateChannelFromPopup": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "81800bc67bab"
+  },
+  "ChannelFrameMixin:UpdateChannelByNameIfSelected": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "12ed84983062"
+  },
+  "ChannelFrameMixin:UpdateChannelIfSelected": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "bfc7780d3ac2"
+  },
+  "ChannelFrameMixin:UpdatePartyChannelIfSelected": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "b3d341f5ce26"
+  },
+  "ChannelListMixin:AddChatSystemButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua"
+   ],
+   "hash": "6eaf512918f3"
+  },
+  "ChannelListMixin:GetClosestNeighboringChannelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua"
+   ],
+   "hash": "0678e9b55e65"
+  },
+  "ChannelListMixin:OnChannelLeft": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua"
+   ],
+   "hash": "9dcbabade2fc"
+  },
+  "ChannelListMixin:SetSelectedChannel": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua"
+   ],
+   "hash": "7d317d373595"
+  },
+  "ChannelListMixin:ShowDropdown": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua"
+   ],
+   "hash": "010f2bc74514"
+  },
+  "ChannelListMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua"
+   ],
+   "hash": "af09ee44fd99"
+  },
+  "ChannelRosterButtonMixin:GetMemberChannelRank": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua"
+   ],
+   "hash": "ecca2981521e"
+  },
+  "ChannelRosterButtonMixin:HandleRightClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua"
+   ],
+   "hash": "7e6ca1292a6d"
+  },
+  "ChannelRosterButtonMixin:OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua"
+   ],
+   "hash": "6bb26035c581"
+  },
+  "ChannelRosterButtonMixin:UpdateName": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua"
+   ],
+   "hash": "aae264b1c785"
+  },
+  "ChannelRosterButtonMixin:UpdateRankVisibleState": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/RosterButton.lua"
+   ],
+   "hash": "3ad2a3a35281"
+  },
+  "ChannelRosterMixin:GetChannelCountText": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua"
+   ],
+   "hash": "1330e464f079"
+  },
+  "ChannelRosterMixin:GetChannelNameText": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua"
+   ],
+   "hash": "a512019b1ad9"
+  },
+  "ChannelRosterMixin:UpdateFromTextChannelID": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua"
+   ],
+   "hash": "071a2e2bbaf0"
   },
   "CharacterFrame": {
    "files": [
@@ -3717,6 +3954,18 @@
     "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml"
    ],
    "hash": "61c7b68036d3"
+  },
+  "ChatFrameUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
+   ],
+   "hash": "af733fdd8210"
+  },
+  "ChatFrameUtil.GetMentorChannelStatus": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua"
+   ],
+   "hash": "ad40ccd59f0d"
   },
   "ChatFrameUtil.InsertLink": {
    "files": [
@@ -4182,6 +4431,18 @@
    ],
    "hash": "e4dd0593747b"
   },
+  "CreateChannelPopupMixin:OnHide": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/CreateChannelPopup.lua"
+   ],
+   "hash": "57d8457a012c"
+  },
+  "CreateChannelPopupMixin:OnOKClicked": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/CreateChannelPopup.lua"
+   ],
+   "hash": "b81f8aaae558"
+  },
   "CreateColor": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXMLBase/Color.lua"
@@ -4512,6 +4773,12 @@
    ],
    "hash": "909d2d1134fa"
   },
+  "Enum.ChatChannelRuleset": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "65b2382e585b"
+  },
   "Enum.ClickBindingType": {
    "files": [
     "API documentation"
@@ -4613,6 +4880,12 @@
     "API documentation"
    ],
    "hash": "b6d7055a8be5"
+  },
+  "Enum.PlayerMentorshipStatus": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cea57daa082c"
   },
   "Enum.PowerType": {
    "files": [
@@ -7138,6 +7411,12 @@
    ],
    "hash": "cefd627949ba"
   },
+  "PlayerLocation": {
+   "files": [
+    "Interface/AddOns/Blizzard_ObjectAPI/Mainline/PlayerLocation.lua"
+   ],
+   "hash": "7841a0a7fcf4"
+  },
   "PlayerSpellsFrame": {
    "files": [
     "Interface/AddOns/Blizzard_PlayerSpells/Camelot/Blizzard_PlayerSpellsFrame.xml"
@@ -8673,6 +8952,12 @@
    ],
    "hash": "e53cf79c6990"
   },
+  "ToggleChannelFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChannelFrameButtonMixin.lua"
+   ],
+   "hash": "68b93ce24eea"
+  },
   "ToggleCharacter": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
@@ -9183,6 +9468,12 @@
    ],
    "hash": "ffebc5a2e7bf"
   },
+  "UnitTreatAsPlayerForDisplay": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1c1c9575ad03"
+  },
   "UnitUsesAmmo": {
    "files": [
     "API documentation"
@@ -9519,6 +9810,36 @@
     "API documentation"
    ],
    "hash": "940573ad992a"
+  },
+  "event CHANNEL_COUNT_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cdf2f5fc7970"
+  },
+  "event CHANNEL_LEFT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0510f493842e"
+  },
+  "event CHANNEL_ROSTER_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e84d3d39d3fe"
+  },
+  "event CHANNEL_UI_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a3d68d5c3637"
+  },
+  "event CHAT_MSG_CHANNEL_NOTICE_USER": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5cd40afdb2fc"
   },
   "event CHAT_MSG_SYSTEM": {
    "files": [
@@ -10053,6 +10374,12 @@
     "API documentation"
    ],
    "hash": "feabac7406e1"
+  },
+  "event MUTELIST_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4fd86751de66"
   },
   "event OWNED_AUCTIONS_UPDATED": {
    "files": [
