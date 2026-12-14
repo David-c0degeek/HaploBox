@@ -180,6 +180,7 @@ read_globals = {
 	"CHAT_JOIN", "CHAT_LEAVE", "UnitTreatAsPlayerForDisplay", "LFG_FOLLOWER_NAME_PREFIX", "PlayerLocation", "FRIENDS_WOW_NAME_COLOR",
 	"C_VoiceChat", "CHAT_INVALID_NAME_NOTICE", "CHANNEL_NEW_CHANNEL", "CHANNEL_CHANNEL_NAME", "PASSWORD", "ADD", "ChannelFrame",
 	"CommunitiesUtil", "CommunitiesFrame", "GetNumGroupChannels", "TimerunningUtil",
+	"AcceptTrade", "CancelTradeAccept", "GetPlayerTradeMoney", "GetTargetTradeMoney", "C_TradeInfo",
 	"ToggleHelpFrame", "ShowMacroFrame", "ToggleStoreUI", "C_SplashScreen", "Logout", "CancelLogout", "Quit",
 	"C_StorePublic", "Kiosk",
 	"ITEM_TEXT_FONTS",

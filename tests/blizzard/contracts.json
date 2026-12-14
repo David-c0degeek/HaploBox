@@ -371,6 +371,31 @@
     "Kiosk.IsEnabled"
    ]
   },
+  "trade-probe": {
+   "why": "TEMPORARY trade window probe: /hb tradeprobe opens a HaploBox window beside an open trade whose clicks make the calls TradeFrame.lua's own controls make (TradeFrame_UpdateMoney's C_TradeInfo.SetTradeMoney through HB.UI.Ask's money question, the Trade button's AcceptTrade, TradeFrameCancelButton_OnClick's CancelTradeAccept), and an HB.SecureLayer.Overlay button over it; it logs each call, GetPlayerTradeMoney, GetTargetTradeMoney and the partner (GetUnitName \"NPC\") a frame later, and the trade events (TRADE_SHOW, TRADE_CLOSED, PLAYER_TRADE_MONEY, TRADE_MONEY_CHANGED, TRADE_ACCEPT_UPDATE, UI_ERROR_MESSAGE, ADDON_ACTION_BLOCKED and ADDON_ACTION_FORBIDDEN).",
+   "symbols": [
+    "TradeFrame_UpdateMoney",
+    "TradeFrameCancelButton_OnClick"
+   ],
+   "unchecked": [
+    "AcceptTrade",
+    "CancelTradeAccept",
+    "C_TradeInfo.SetTradeMoney",
+    "GetPlayerTradeMoney",
+    "GetTargetTradeMoney",
+    "GetUnitName",
+    "ACCEPT",
+    "CANCEL",
+    "TRADE_SHOW",
+    "TRADE_CLOSED",
+    "PLAYER_TRADE_MONEY",
+    "TRADE_MONEY_CHANGED",
+    "TRADE_ACCEPT_UPDATE",
+    "UI_ERROR_MESSAGE",
+    "ADDON_ACTION_BLOCKED",
+    "ADDON_ACTION_FORBIDDEN"
+   ]
+  },
   "own-windows": {
    "why": "An own window takes over a game window from its OnShow hook, unless Shift is held or our Game window button lets it through once. A plain frame (no UI panel, so the panel manager keeps no slot for it) is hidden and ours toggles, in combat too. A UI panel is closed with HideUIPanel, which frees its panel slot and brings back what the game brings back on close; out of combat only, since HideUIPanel does nothing in combat; a panel still shown afterwards stays the one shown. A panel opened from the game menu carries uiPanelContextKey G_GameMenuFrameContextKey (set by ShowUIPanel's third argument); FramePositionDelegate:HideUIPanel fires UIPanel.FrameHidden with it and GameMenuFrameMixin:OnUIPanelHidden shows the menu again, so after our redirect the menu is closed with HideUIPanel and shown again with ShowUIPanel when ours closes; the Game window passes the key on to the game's opener. A window whose game frame must run untainted is never opened or closed by HaploBox: CharacterFrame's OnShow and OnHide (Camelot CharacterFrame.lua) set the PlayerFrame and PetFrame bar text state (TextStatusBarMixin lockShow) and UpdateMicroButtons' state, so run from add-on code (ToggleCharacter, ShowUIPanel, HideUIPanel) they leave those values tainted and later secure openings, the C key's included, hit blocked secret value compares (TextStatusBar.lua UpdateTextStringWithValues). For such a window ours closes when the game's shows, our key overrides are cleared while it shows and set again when it hides, and Shift with a key is an override to the binding command itself (SetOverrideBinding), only where GetBindingAction finds that Shift key unbound. Key binding commands open ours through override bindings (SetOverrideBindingClick on a hidden button of ours, cleared with ClearOverrideBindings), set and cleared out of combat only, the keys read with GetBindingKey. A window the game shows on the answer to a request (inspect) takes the request in a post-hook on the game's opener (hooksecurefunc InspectFrame_Show, after it has sent NotifyInspect and set InspectFrame.unit): while ours takes it, the game frame's answer event is unregistered (UnregisterEvent INSPECT_READY) so its own OnEvent never shows it; with Shift held or the switch off the event is registered again and ours closes. HaploBox never shows or hides that frame, nor calls its opener, so it has no Game window button. An interaction window (a trainer) is registered with the interaction manager instead (RegisterPlayerInteraction, Blizzard_UIParent's PlayerInteractionFrameManager), at login only. An event window (the NPC dialog) unregisters the game frames' own events while its switch is on (UnregisterEvent) and registers them again when it is off (RegisterEvent), as the request kind does with InspectFrame.",
    "symbols": [

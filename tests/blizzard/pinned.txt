@@ -4479,6 +4479,8 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Name="IsUsingDefaultFilters",Returns={1={Name="isUsingDefaultFilters",Nilable=false,Type="bool"}},Type="Function"}
 === C_ToyBoxInfo.SetDefaultFilters ===
 {Name="SetDefaultFilters",Type="Function"}
+=== C_TradeInfo.SetTradeMoney ===
+{Arguments={1={Name="amount",Nilable=false,Type="WOWMONEY"}},Documentation={1="Sets the amount of money in the current trade offer."},HasRestrictions=true,Name="SetTradeMoney",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Trainer.GetCategorizeTrainerUI ===
 {Name="GetCategorizeTrainerUI",Returns={1={Name="value",Nilable=false,Type="bool"}},Type="Function"}
 === C_Trainer.GetTrainerType ===
@@ -37658,6 +37660,15 @@ end
 				<ns0:DisabledFont style="GameFontDisable" />
 			</ns0:Button>
 
+=== TradeFrameCancelButton_OnClick ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.lua
+function TradeFrameCancelButton_OnClick()
+	if ( TradeFrame.acceptState == 1 ) then
+		CancelTradeAccept();
+	else
+		HideUIPanel(TradeFrame);
+	end
+end
 === TradeFrameTradeButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TradeFrameTradeButton" inherits="UIPanelButtonTemplate" mixin="TradeFrameTradeButtonMixin">
@@ -37686,6 +37697,21 @@ end
 				<ns0:DisabledFont style="GameFontDisable" />
 			</ns0:Button>
 
+=== TradeFrame_UpdateMoney ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.lua
+function TradeFrame_UpdateMoney()
+	local copper = MoneyInputFrame_GetCopper(TradePlayerInputMoneyFrame);
+	if ( copper > GetMoney() - GetCursorMoney() ) then
+		copper = GetPlayerTradeMoney();
+		MoneyInputFrame_SetCopper(TradePlayerInputMoneyFrame, copper);
+		--MoneyInputFrame_SetTextColor(TradePlayerInputMoneyFrame, RED_FONT_COLOR.r, RED_FONT_COLOR.g, RED_FONT_COLOR.b);
+		TradeFrameTradeButton_Disable();
+	else
+		--MoneyInputFrame_SetTextColor(TradePlayerInputMoneyFrame, HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b);
+		TradeFrameTradeButton_Enable();
+	end
+	C_TradeInfo.SetTradeMoney(copper);
+end
 === TranslucentFrameTemplate ===
 -- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TranslucentFrameTemplate" virtual="true">
@@ -40213,6 +40239,8 @@ end
 {LiteralName="PLAYER_TALENT_UPDATE",Name="PlayerTalentUpdate",SynchronousEvent=true,Type="Event"}
 === event PLAYER_TARGET_CHANGED ===
 {LiteralName="PLAYER_TARGET_CHANGED",Name="PlayerTargetChanged",SynchronousEvent=true,Type="Event"}
+=== event PLAYER_TRADE_MONEY ===
+{LiteralName="PLAYER_TRADE_MONEY",Name="PlayerTradeMoney",SynchronousEvent=true,Type="Event"}
 === event PLAYER_UPDATE_RESTING ===
 {LiteralName="PLAYER_UPDATE_RESTING",Name="PlayerUpdateResting",SynchronousEvent=true,Type="Event"}
 === event PLAYER_XP_UPDATE ===
@@ -40281,6 +40309,8 @@ end
 {LiteralName="TRADE_ACCEPT_UPDATE",Name="TradeAcceptUpdate",Payload={1={Name="playerAccepted",Nilable=false,Type="number"},2={Name="targetAccepted",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event TRADE_CLOSED ===
 {LiteralName="TRADE_CLOSED",Name="TradeClosed",SynchronousEvent=true,Type="Event"}
+=== event TRADE_MONEY_CHANGED ===
+{LiteralName="TRADE_MONEY_CHANGED",Name="TradeMoneyChanged",SynchronousEvent=true,Type="Event"}
 === event TRADE_PLAYER_ITEM_CHANGED ===
 {LiteralName="TRADE_PLAYER_ITEM_CHANGED",Name="TradePlayerItemChanged",Payload={1={Name="tradeSlotIndex",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event TRADE_SHOW ===

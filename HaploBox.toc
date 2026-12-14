@@ -36,6 +36,7 @@ OwnLoot.lua
 OwnItemText.lua
 OwnDressUp.lua
 MenuProbe.lua
+TradeProbe.lua
 Widgets.lua
 Unlock.lua
 SecureLayer.lua

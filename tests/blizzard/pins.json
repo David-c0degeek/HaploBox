@@ -3316,6 +3316,12 @@
    ],
    "hash": "36c5733d921f"
   },
+  "C_TradeInfo.SetTradeMoney": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "95f662b54973"
+  },
   "C_Trainer.GetCategorizeTrainerUI": {
    "files": [
     "API documentation"
@@ -9219,11 +9225,23 @@
    ],
    "hash": "4dc7c429c786"
   },
+  "TradeFrameCancelButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.lua"
+   ],
+   "hash": "632ed7385d8d"
+  },
   "TradeFrameTradeButton": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
    ],
    "hash": "14d4750ca457"
+  },
+  "TradeFrame_UpdateMoney": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.lua"
+   ],
+   "hash": "0be3c44684bd"
   },
   "TranslucentFrameTemplate": {
    "files": [
@@ -10726,6 +10744,12 @@
    ],
    "hash": "65020a83d478"
   },
+  "event PLAYER_TRADE_MONEY": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bec4a5aabc17"
+  },
   "event PLAYER_UPDATE_RESTING": {
    "files": [
     "API documentation"
@@ -10929,6 +10953,12 @@
     "API documentation"
    ],
    "hash": "cef539868fff"
+  },
+  "event TRADE_MONEY_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5068d82e39f0"
   },
   "event TRADE_PLAYER_ITEM_CHANGED": {
    "files": [
