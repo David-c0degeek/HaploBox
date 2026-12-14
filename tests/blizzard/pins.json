@@ -236,6 +236,7 @@
   "PaperDollStatTooltip",
   "PartyFrame",
   "PetJournal",
+  "PetStableFrame",
   "PlaySound",
   "PlayerCanTeleport",
   "PlayerCastingBarFrame",
@@ -3231,6 +3232,54 @@
     "API documentation"
    ],
    "hash": "96342ee44c76"
+  },
+  "C_StableInfo.BuyStableSlot": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7623a4a79828"
+  },
+  "C_StableInfo.ClosePetStables": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3a92df7ed547"
+  },
+  "C_StableInfo.GetNextStableSlotCost": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0760bf9a3c3f"
+  },
+  "C_StableInfo.GetNumStableSlots": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "007cfa2fd00a"
+  },
+  "C_StableInfo.GetStablePetFoodTypes": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a1d9b2a6805f"
+  },
+  "C_StableInfo.GetStablePetInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bfd0391e7946"
+  },
+  "C_StableInfo.PickupStablePet": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f4726589402e"
+  },
+  "C_StableInfo.SetPetSlot": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0494ee18528e"
   },
   "C_StorePublic.IsEnabled": {
    "files": [
@@ -7288,6 +7337,12 @@
    ],
    "hash": "eb82d940aac0"
   },
+  "PetHappinessIndicatorMixin:OnEnter": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/PetHappiness.lua"
+   ],
+   "hash": "8a69765d9947"
+  },
   "PetJournal": {
    "files": [
     "Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.xml"
@@ -7383,6 +7438,24 @@
     "Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.xml"
    ],
    "hash": "94b23a8ba83c"
+  },
+  "PetStablePurchaseButtonMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua"
+   ],
+   "hash": "d8a4875efae0"
+  },
+  "PetStableSlotMixin:OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua"
+   ],
+   "hash": "2768c1b40265"
+  },
+  "PetStableSlotMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua"
+   ],
+   "hash": "ca0eaa848906"
   },
   "PetitionFrame": {
    "files": [
@@ -8742,6 +8815,30 @@
     "Interface/AddOns/Blizzard_SharedXML/Shared/Button/IconButtonTemplate.xml"
    ],
    "hash": "e65b12185306"
+  },
+  "StableFrameMixin:SelectPet": {
+   "files": [
+    "Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua"
+   ],
+   "hash": "160b31b8acf9"
+  },
+  "StableFrameMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua"
+   ],
+   "hash": "49c199466915"
+  },
+  "StablePetModelSceneMixin:SetPet": {
+   "files": [
+    "Interface/AddOns/Blizzard_StableUI/Shared/Blizzard_StableUI_Shared.lua"
+   ],
+   "hash": "d44062723dff"
+  },
+  "StableUtils.ClearPetCursor": {
+   "files": [
+    "Interface/AddOns/Blizzard_StableUI/Shared/Blizzard_StableUI_Shared.lua"
+   ],
+   "hash": "d9600512b86c"
   },
   "StackSplitCancelButton_OnClick": {
    "files": [
@@ -10611,6 +10708,24 @@
     "API documentation"
    ],
    "hash": "a4eab0ccb35b"
+  },
+  "event PET_STABLE_CLOSED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "689cc3097667"
+  },
+  "event PET_STABLE_SHOW": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "50083f0b35c3"
+  },
+  "event PET_STABLE_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5ae276a1f284"
   },
   "event PET_UI_UPDATE": {
    "files": [

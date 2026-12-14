@@ -181,6 +181,8 @@ read_globals = {
 	"C_VoiceChat", "CHAT_INVALID_NAME_NOTICE", "CHANNEL_NEW_CHANNEL", "CHANNEL_CHANNEL_NAME", "PASSWORD", "ADD", "ChannelFrame",
 	"CommunitiesUtil", "CommunitiesFrame", "GetNumGroupChannels", "TimerunningUtil",
 	"AcceptTrade", "CancelTradeAccept", "GetPlayerTradeMoney", "GetTargetTradeMoney", "C_TradeInfo",
+	"C_StableInfo", "PetStableFrame", "UNIT_LEVEL_TEMPLATE", "PET_LOYALTY_TEMPLATE", "EMPTY_STABLE_SLOT", "PET_DIET_TEMPLATE",
+	"PET_FOOD_DELIMIT", "CONFIRM_BUY_STABLE_SLOT", "CURRENT_PET", "STABLED_PETS", "STABLE_SLOT_TEXT", "PURCHASE", "STABLES",
 	"ToggleHelpFrame", "ShowMacroFrame", "ToggleStoreUI", "C_SplashScreen", "Logout", "CancelLogout", "Quit",
 	"C_StorePublic", "Kiosk",
 	"ITEM_TEXT_FONTS",

@@ -88,7 +88,6 @@ local TRADE = {
 	-- no inset: the bank panel's own edge, and the tiled backdrop under it
 	BankFrame = plain({ extra = { "Background", "BankPanel.NineSlice" },
 		buttons = { "BankFramePurchaseButton", "BankPanel.MoneyFrame.WithdrawButton", "BankPanel.MoneyFrame.DepositButton" } }),
-	PetStableFrame = plain({ buttons = { "purchaseButton" } }),
 	-- the flight master's window (BasicFrameTemplateWithInset): its InsetBg is the route map
 	-- (SetTaxiMap draws on it), so it stays with the nodes and lines
 	TaxiFrame = { art = BASIC_ART,
@@ -340,7 +339,7 @@ local GROUPS = {
 		MerchantFrame = { spec = TRADE.MerchantFrame }, TradeFrame = { spec = TRADE.TradeFrame },
 		PetitionFrame = { spec = TRADE.PetitionFrame }, GuildRegistrarFrame = { spec = TRADE.GuildRegistrarFrame },
 		TabardFrame = { spec = TRADE.TabardFrame },
-		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank }, PetStableFrame = { spec = TRADE.PetStableFrame },
+		BankFrame = { spec = TRADE.BankFrame, skip = bagsOwnBank },
 		TaxiFrame = { spec = TRADE.TaxiFrame },
 		AuctionHouseFrame = { spec = TRADE.AuctionHouseFrame, addon = "Blizzard_AuctionHouseUI", parked = parkedOffScreen },
 	} },

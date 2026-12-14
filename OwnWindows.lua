@@ -82,7 +82,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owFriends = false, owCalendar = false, owChannels = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owFriends = false, owCalendar = false, owChannels = false, owLoot = false, owStable = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -123,6 +123,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "Books, letters and plaques open in HaploBox's window: the title, the text in the game's fonts for its material, who wrote it, the page number with Previous and Next, and the translation bar. Switched on, it takes the next book after one the game has open or is opening. Switched off, HaploBox's window closes with its book at once, also one still opening: open it again." },
 			{ "owLoot", "toggle", "Own window: loot",
 				help = "Loot opens in HaploBox's window: each item, currency and coin with its quality, count and the game's tooltip; click to take it. It opens at its own place, or under the mouse with the game's \"Loot under mouse\" setting. Master loot keeps the game's window." },
+			{ "owStable", "toggle", "Own window: pet stable",
+				help = "The hunter's stable opens in HaploBox's window: the pet you pick with its level, family, loyalty, happiness and diet, its model and experience; your current pet and the stabled ones (click to show one, drag a pet onto another slot to swap them), and buying a stable slot. Switched on, it takes the next stable after one the game has open." },
 			{ "owMerchant", "toggle", "Own window: merchant",
 				help = "Vendors open HaploBox's window: their wares a page at a time (the arrows or the mouse wheel), the last item you sold, and the items you can buy back. Right-click to buy, left-click to pick up and drop into a bag, Shift-click to buy several; the game's questions come first where it asks them. Repair, Sell all junk, the item filter and the merchant's currencies as the game's; it steps aside while TradeSkillMaster's vendoring window shows. A change of this switch applies after a /reload." },
 			{ "owGuildBank", "toggle", "Own window: guild bank",

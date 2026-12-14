@@ -4451,6 +4451,22 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Name="PickupSpellBookItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SplashScreen.RequestLatestSplashScreen ===
 {Arguments={1={Name="fromGameMenu",Nilable=false,Type="bool"}},Name="RequestLatestSplashScreen",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_StableInfo.BuyStableSlot ===
+{Name="BuyStableSlot",Type="Function"}
+=== C_StableInfo.ClosePetStables ===
+{Name="ClosePetStables",Type="Function"}
+=== C_StableInfo.GetNextStableSlotCost ===
+{Name="GetNextStableSlotCost",Returns={1={Name="cost",Nilable=false,Type="number"}},Type="Function"}
+=== C_StableInfo.GetNumStableSlots ===
+{Name="GetNumStableSlots",Returns={1={Name="numSlots",Nilable=false,Type="number"}},Type="Function"}
+=== C_StableInfo.GetStablePetFoodTypes ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetStablePetFoodTypes",Returns={1={InnerType="string",Name="foodTypes",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_StableInfo.GetStablePetInfo ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetStablePetInfo",Returns={1={Name="petInfo",Nilable=true,Type="PetInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_StableInfo.PickupStablePet ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="PickupStablePet",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_StableInfo.SetPetSlot ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"},2={Name="slot",Nilable=false,Type="luaIndex"}},Name="SetPetSlot",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_StorePublic.IsEnabled ===
 {Name="IsEnabled",Returns={1={Name="enabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_SuperTrack.GetSuperTrackedQuestID ===
@@ -25308,6 +25324,39 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
+=== PetHappinessIndicatorMixin:OnEnter ===
+-- Interface/AddOns/Blizzard_FrameXML/PetHappiness.lua
+function PetHappinessIndicatorMixin:OnEnter()
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+
+	local tooltipData = self.tooltipData;
+	GameTooltip_SetTitle(GameTooltip, AttitudeData[tooltipData.happiness].text or NONE);
+
+	local diet = nil;
+	if self.stabledPetID then
+		diet = C_StableInfo.GetStablePetFoodTypes(self.stabledPetID);
+	else
+		diet = C_PetInfo.GetPetFoodTypes();
+
+		GameTooltip_AddNormalLine(GameTooltip, PET_DAMAGE_PERCENTAGE:format(tooltipData.damagePercentage));
+
+		if tooltipData.loyaltyRate < 0 then
+			GameTooltip_AddNormalLine(GameTooltip, LOSING_LOYALTY);
+		elseif tooltipData.loyaltyRate > 0 then
+			GameTooltip_AddNormalLine(GameTooltip, GAINING_LOYALTY);
+		end
+	end
+
+	local dietText = nil;
+	if #diet > 0 then
+		dietText = PET_DIET_TEMPLATE:format(table.concat(diet, PET_FOOD_DELIMIT));
+	else
+		dietText = PET_DIET_TEMPLATE:format(NONE);
+	end
+	GameTooltip_AddNormalLine(GameTooltip, dietText);
+
+	GameTooltip:Show();
+end
 === PetJournal ===
 -- Interface/AddOns/Blizzard_Collections/Classic/Blizzard_PetCollection.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetJournal" parent="CollectionsJournal" setAllPoints="true" hidden="true">
@@ -26191,6 +26240,74 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== PetStablePurchaseButtonMixin:Update ===
+-- Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua
+function PetStablePurchaseButtonMixin:Update()
+
+	local numSlots = C_StableInfo.GetNumStableSlots();
+
+	local nextCost = C_StableInfo.GetNextStableSlotCost();
+
+	-- Enable, disable, or hide purchase button
+	self:Show();
+	if ( numSlots == Constants.PetConsts.MAX_STABLE_SLOTS) then
+		self:Hide();
+		PetStableCostLabel:Hide();
+		PetStableCostMoneyFrame:Hide();
+		PetStableSlotText:Hide();
+	elseif ( GetMoney() >= nextCost ) then
+		self:Enable();
+		PetStableCostLabel:Show();
+		PetStableCostMoneyFrame:Show();
+		PetStableSlotText:Show();
+		SetMoneyFrameColor("PetStableCostMoneyFrame", HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b);
+	else
+		self:Disable();
+		PetStableCostLabel:Show();
+		PetStableCostMoneyFrame:Show();
+		PetStableSlotText:Show();
+		SetMoneyFrameColor("PetStableCostMoneyFrame", RED_FONT_COLOR.r, RED_FONT_COLOR.g, RED_FONT_COLOR.b);
+	end
+end
+=== PetStableSlotMixin:OnClick ===
+-- Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua
+function PetStableSlotMixin:OnClick()
+	local cursorType, petSlotID = GetCursorInfo();
+	if cursorType ~= "pet" then
+		EventRegistry:TriggerEvent("StableFrameMixin.PetSelected", self:GetID());
+	else
+		EventRegistry:TriggerEvent("StableFrameMixin.PetSwapRequested", petSlotID, self:GetID(), true);
+		ClearCursor();
+	end
+end
+=== PetStableSlotMixin:Update ===
+-- Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua
+function PetStableSlotMixin:Update()
+	local id = self:GetID();
+
+	local petInfo = C_StableInfo.GetStablePetInfo(id);
+
+	local isCurrentPetSlot = id == CURRENT_PET_SLOT;
+	local unlocked = isCurrentPetSlot or id - 2 < C_StableInfo.GetNumStableSlots();
+
+	if petInfo then
+		SetItemButtonTexture(self, petInfo.icon);
+		self.tooltip = petInfo.name;
+		self.tooltipSubtext = format(UNIT_LEVEL_TEMPLATE,petInfo.level) .. " " .. petInfo.familyName;
+	else
+		SetItemButtonTexture(self, 0);
+		self.tooltip = unlocked and EMPTY_STABLE_SLOT or "";
+		self.tooltipSubtext = "";
+	end
+
+	self.lockedBackground:SetShown(not unlocked);
+	self.unlockedBackground:SetShown(not isCurrentPetSlot and unlocked);
+	self.currentBackground:SetShown(isCurrentPetSlot and unlocked);
+
+	self.lockIcon:SetShown(not unlocked);
+	self.genericPetIcon:SetShown(unlocked);
+	self.currentGlow:SetShown(isCurrentPetSlot);
+end
 === PetitionFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -34828,6 +34945,103 @@ end
 	</ns0:Button>
 
 
+=== StableFrameMixin:SelectPet ===
+-- Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua
+function StableFrameMixin:SelectPet(index)
+
+	local before = self.selectedPet;
+
+	local petInfo = C_StableInfo.GetStablePetInfo(index);
+
+	if petInfo then
+		self.selectedPet = index;
+		self.diet.stabledPetID = index;
+		self.diet:UpdateHappiness();
+
+		if petInfo.name == petInfo.familyName then
+			PetStableLevelText:SetText(format(UNIT_LEVEL_TEMPLATE, petInfo.level) .. " ".. petInfo.familyName);
+		else
+			PetStableLevelText:SetText(petInfo.name .. " " .. format(UNIT_LEVEL_TEMPLATE, petInfo.level) .. " ".. petInfo.familyName);
+		end
+
+		PetStableLoyaltyText:SetText(format(PET_LOYALTY_TEMPLATE, petInfo.loyaltyName, petInfo.loyaltyLevel));
+	end
+
+	for i=1,Constants.PetConsts.NUM_PET_SLOTS_HUNTER,1 do
+		local slot = self:GetSlotFrame(i);
+		if slot then
+			slot:SetChecked(i == self.selectedPet);
+		end
+	end
+
+	if before ~= self.selectedPet then
+		self:Update();
+		EventRegistry:TriggerEvent("StableFrameMixin.OnSelectedPetChanged", petSlotID);
+	end
+end
+=== StableFrameMixin:Update ===
+-- Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.lua
+function StableFrameMixin:Update()
+	local nextCost = C_StableInfo.GetNextStableSlotCost();
+	MoneyFrame_Update("PetStableCostMoneyFrame", nextCost);
+
+	if self.lastSwappedDestinationSlot and C_StableInfo.GetStablePetInfo(self.lastSwappedDestinationSlot) then
+		self:SelectPet(self.lastSwappedDestinationSlot);
+		self.lastSwappedDestinationSlot = nil;
+	end
+
+	for i=1,Constants.PetConsts.NUM_PET_SLOTS_HUNTER,1 do
+		local slot = self:GetSlotFrame(i);
+		if slot then
+			slot:Update();
+		end
+	end
+
+	local selectedPetInfo = C_StableInfo.GetStablePetInfo(self.selectedPet or CURRENT_PET_SLOT);
+
+	if selectedPetInfo then
+		self.modelScene:SetPet(selectedPetInfo);
+	end
+
+	local showExpBar = selectedPetInfo ~= nil and selectedPetInfo.level < GetMaxPlayerLevel();
+	self.expBar:SetShown(showExpBar);
+
+	if InputUtil.IsGamepadUIEnabled() then
+		local canPurchase = C_StableInfo.GetNumStableSlots() < Constants.PetConsts.MAX_STABLE_SLOTS;
+		self.GamepadSlotCostText:SetShown(canPurchase);
+		PetStableCostMoneyFrame:SetShown(canPurchase);
+		self.footer:Refresh();
+	else
+		self.purchaseButton:Update();
+
+		if not self.purchaseButton:IsShown() then
+			PetStableCurrentPet:SetPoint("TOP", self.modelScene, "BOTTOM", -69, -48);
+		else
+			PetStableCurrentPet:SetPoint("TOP", self.modelScene, "BOTTOM", -69, -34);
+		end
+	end
+end
+=== StablePetModelSceneMixin:SetPet ===
+-- Interface/AddOns/Blizzard_StableUI/Shared/Blizzard_StableUI_Shared.lua
+function StablePetModelSceneMixin:SetPet(pet)
+	if not pet then
+		return;
+	end
+
+	self:UpdatePetModel(pet);
+	self:UpdateBackgroundForPet(pet);
+	if self.PetInfo then
+		self.PetInfo:SetPet(pet);
+	end
+end
+=== StableUtils.ClearPetCursor ===
+-- Interface/AddOns/Blizzard_StableUI/Shared/Blizzard_StableUI_Shared.lua
+function StableUtils.ClearPetCursor()
+	local cursorType = GetCursorInfo();
+	if cursorType == "pet" then
+		ClearCursor();
+	end
+end
 === StackSplitCancelButton_OnClick ===
 -- Interface/AddOns/Blizzard_FrameXML/Mainline/StackSplitFrame.lua
 function StackSplitCancelButton_OnClick()
@@ -40195,6 +40409,12 @@ end
 {LiteralName="PET_JOURNAL_LIST_UPDATE",Name="PetJournalListUpdate",SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event PET_JOURNAL_PET_DELETED ===
 {LiteralName="PET_JOURNAL_PET_DELETED",Name="PetJournalPetDeleted",Payload={1={Name="battlePetGUID",Nilable=false,Type="WOWGUID"}},SynchronousEvent=true,Type="Event"}
+=== event PET_STABLE_CLOSED ===
+{LiteralName="PET_STABLE_CLOSED",Name="PetStableClosed",SynchronousEvent=true,Type="Event"}
+=== event PET_STABLE_SHOW ===
+{LiteralName="PET_STABLE_SHOW",Name="PetStableShow",SynchronousEvent=true,Type="Event"}
+=== event PET_STABLE_UPDATE ===
+{LiteralName="PET_STABLE_UPDATE",Name="PetStableUpdate",SynchronousEvent=true,Type="Event"}
 === event PET_UI_UPDATE ===
 {LiteralName="PET_UI_UPDATE",Name="PetUiUpdate",SynchronousEvent=true,Type="Event"}
 === event PLAYERBANKSLOTS_CHANGED ===

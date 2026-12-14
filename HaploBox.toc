@@ -34,6 +34,7 @@ OwnCalendar.lua
 OwnChannels.lua
 OwnLoot.lua
 OwnItemText.lua
+OwnStable.lua
 OwnDressUp.lua
 MenuProbe.lua
 TradeProbe.lua

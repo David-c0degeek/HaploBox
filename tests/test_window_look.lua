@@ -123,7 +123,7 @@ test("the quest and gossip dialogs keep the game's look (HaploBox's own dialog r
 end)
 
 local TRADE = { "MailFrame", "OpenMailFrame", "MerchantFrame", "TradeFrame", "PetitionFrame", "GuildRegistrarFrame",
-	"TabardFrame", "BankFrame", "PetStableFrame" }
+	"TabardFrame", "BankFrame" }
 
 -- text in the game's dark parchment colour
 local DARK = { 0.18, 0.12, 0.06 }
