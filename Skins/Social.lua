@@ -3,18 +3,10 @@
 -- keep the game's look.
 local K = HaploBox.Skins
 
--- a control by its key path from f, else by a global name followed by keys
-local function at(f, path)
-	return K.Find(f, path) or K.Find(_G, path)
-end
-
--- a window's controls by kind: each a list of paths
+-- a window's controls, and its panel tabs when it lists them in Tabs
 -- blizzard: skins-social
 local function controls(f, c)
-	for _, path in ipairs(c.buttons or {}) do K.Button(at(f, path)) end
-	for _, path in ipairs(c.dropdowns or {}) do K.Dropdown(at(f, path)) end
-	for _, path in ipairs(c.edits or {}) do K.Edit(at(f, path)) end
-	for _, path in ipairs(c.scrollbars or {}) do K.ScrollBar(at(f, path)) end
+	K.Controls(f, c)
 	for _, tab in ipairs(K.Find(f, "Tabs") or {}) do K.Tab(tab) end
 end
 

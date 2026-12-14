@@ -27,6 +27,7 @@ Skins\AuctionHouse.lua
 Skins\Social.lua
 Skins\System.lua
 Skins\ItemWindows.lua
+Skins\Collections.lua
 Unlock.lua
 UnitKit.lua
 Whispers.lua

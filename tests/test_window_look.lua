@@ -333,48 +333,6 @@ test("the profession window in the professions group: side tabs keep their state
 	ProfessionsFrame, W.addonsLoaded = nil, nil
 end)
 
-test("the collections group: off by default; the journal skinned on load with its page controls", function()
-	on()
-	eq(HB.db.windowLookCollections, false, "off by default")
-	local journal = panel("CollectionsJournal")
-	journal.TabContainer = CreateFrame("Frame")
-	journal.TabContainer.MountsTab = sideTab(true)
-	MountJournal = CreateFrame("Frame")
-	MountJournal.MountButton = panelButton()
-	MountJournal.searchBox = panelButton()
-	MountJournal.FilterDropdown = plain(CreateFrame("Button"))
-	MountJournal.FilterDropdown.Background = region()
-	W.addonsLoaded = { Blizzard_Collections = true }
-	fire("ADDON_LOADED", "Blizzard_Collections")
-	eq(journal.Bg.alpha, 1, "group off: the game's look")
-	HB.SetOption("windowLookCollections", true)
-	eq(journal.Bg.alpha + journal.TabContainer.MountsTab.Background.alpha, 0, "on: the journal and its side tabs")
-	eq(MountJournal.MountButton.Middle.alpha + MountJournal.searchBox.Middle.alpha + MountJournal.FilterDropdown.Background.alpha, 0,
-		"a page's button, search box and filter, found by its global name")
-	HB.SetOption("windowLookCollections", false)
-	eq(journal.Bg.alpha + MountJournal.MountButton.Middle.alpha, 2, "off: back at once")
-	CollectionsJournal, MountJournal, W.addonsLoaded = nil, nil, nil
-end)
-
-test("the collections journal is protected: nothing of ours on it or its pages in combat, all of it after", function()
-	on({ windowLookCollections = true })
-	local journal = panel("CollectionsJournal")
-	journal.IsProtected = function() return true end
-	MountJournal = CreateFrame("Frame")
-	MountJournal.MountButton = panelButton()
-	W.addonsLoaded = { Blizzard_Collections = true }
-	W.combat = true
-	fire("ADDON_LOADED", "Blizzard_Collections")
-	HB.Notify("StyleChanged")
-	eq(journal.Bg.alpha + MountJournal.MountButton.Middle.alpha, 2, "nothing faded in combat")
-	eq(made[journal], nil, "no decoration on the journal")
-	eq(made[MountJournal.MountButton], nil, "none on a page control")
-	W.combat = false
-	fire("PLAYER_REGEN_ENABLED")
-	eq(journal.Bg.alpha + MountJournal.MountButton.Middle.alpha, 0, "both skinned once combat ends")
-	CollectionsJournal, MountJournal, W.addonsLoaded = nil, nil, nil
-end)
-
 -- the auction house window, with its scale read as the game reads it
 
 -- a tab system's tab (TabSystemButtonArtTemplate), selected when its Left is hidden
@@ -492,37 +450,6 @@ test("customer orders and a linked recipe join the professions group, each on it
 	HB.SetOption("windowLookProfessions", false)
 	eq(recipe.Bg.alpha + normal.alpha + orders.Bg.alpha + orders.Form.PaymentContainer.ListOrderButton.Middle.alpha, 4, "off: back at once")
 	ProfessionsFrame, InspectRecipeFrame, ProfessionsCustomerOrdersFrame, W.addonsLoaded = nil, nil, nil, nil
-end)
-
-test("the transmogrifier joins the collections group on its addon's load; its selected tab bar stays the game's", function()
-	on({ windowLookCollections = true })
-	local f = panel("TransmogFrame")
-	local selected = systemTab(true)
-	selected.SelectedHighlight = CreateFrame("Frame")
-	selected.SelectedHighlight.Highlight = region()
-	f.WardrobeCollection = CreateFrame("Frame")
-	f.WardrobeCollection.TabHeaders = CreateFrame("Frame")
-	f.WardrobeCollection.TabHeaders.tabPool = tabPool(selected, systemTab(false))
-	f.OutfitCollection = CreateFrame("Frame")
-	f.OutfitCollection.SaveOutfitButton = button("Center")
-	f.WardrobeCollection.TabContent = CreateFrame("Frame")
-	f.WardrobeCollection.TabContent.ItemsFrame = CreateFrame("Frame")
-	local search = plain(CreateFrame("EditBox"))
-	search.Background = region()
-	f.WardrobeCollection.TabContent.ItemsFrame.SearchBox = search
-	W.addonsLoaded = { Blizzard_Transmog = true }
-	W.combat = true
-	fire("ADDON_LOADED", "Blizzard_Transmog")
-	eq(f.Bg.alpha, 1, "loaded in combat: untouched")
-	W.combat = false
-	fire("PLAYER_REGEN_ENABLED")
-	eq(f.Bg.alpha + poolAlpha(f.WardrobeCollection.TabHeaders.tabPool), 0, "the window and its pooled tabs")
-	eq(f.OutfitCollection.SaveOutfitButton.Center.alpha + search.Background.alpha, 0, "a red button and a one-piece search box")
-	eq(selected.SelectedHighlight.Highlight.alpha, 1, "the selected tab's own bar is not faded")
-	eq(selected.SelectedHighlight:IsShown(), true, "and still shown")
-	HB.SetOption("windowLookCollections", false)
-	eq(f.Bg.alpha + poolAlpha(f.WardrobeCollection.TabHeaders.tabPool) + search.Background.alpha, 6, "off: back at once")
-	TransmogFrame, W.addonsLoaded = nil, nil
 end)
 
 -- the world map as the game builds it: its border frame over the canvas, the quest log attached

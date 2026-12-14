@@ -131,8 +131,9 @@ local function tabState(tab, on)
 	selected[tab] = on or nil
 	paint(tab)
 end
--- a tab (PanelTabButtonTemplate, PanelTopTabButtonTemplate): selected while its active
--- pieces show, as PanelTemplates_SelectTab and PanelTemplates_DeselectTab set them
+-- a tab (PanelTabButtonTemplate, PanelTopTabButtonTemplate, or a tab system's button):
+-- selected while its active pieces show, as PanelTemplates_SelectTab and
+-- PanelTemplates_DeselectTab set them, or a tab system's SetTabSelected
 -- blizzard: skins
 function K.Tab(tab)
 	if not usable(tab) or skinned[tab] then return end
@@ -144,6 +145,9 @@ function K.Tab(tab)
 		hooksecurefunc("PanelTemplates_SelectTab", function(t) tabState(t, true) end)
 		hooksecurefunc("PanelTemplates_DeselectTab", function(t) tabState(t, false) end)
 		tabsHooked = true
+	end
+	if type(tab.SetTabSelected) == "function" then
+		hooksecurefunc(tab, "SetTabSelected", function(self, on) tabState(self, on) end)
 	end
 	local active = field(tab, "LeftActive")
 	tabState(tab, active and HB.Call(active.IsShown, active) == true)
@@ -299,6 +303,17 @@ function K.Pool(owner, method, key, fn)
 			for m in pool:EnumerateActive() do visit(m) end
 		end
 	end, fn)
+end
+
+-- a window's controls by kind (buttons, sidetabs, tabs, edits, dropdowns, scrollbars), each a
+-- list of key paths from f, a path missing on f read as a global name followed by keys
+-- blizzard: skins
+function K.Controls(f, c)
+	local function at(path) return K.Find(f, path) or K.Find(_G, path) end
+	for kind, skin in pairs({ buttons = K.Button, sidetabs = K.SideTab, tabs = K.Tab, edits = K.Edit,
+		dropdowns = K.Dropdown, scrollbars = K.ScrollBar }) do
+		for _, path in ipairs(c[kind] or {}) do skin(at(path)) end
+	end
 end
 
 -- a window: its art faded, our background, the title in our font, our close button; returns

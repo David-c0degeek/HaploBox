@@ -231,6 +231,7 @@
   "TradeFrame",
   "TradeFrameCancelButton",
   "TradeFrameTradeButton",
+  "TransmogFrame",
   "UIErrorsFrame",
   "UIParent",
   "UISpecialFrames",
@@ -4639,6 +4640,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml"
    ],
    "hash": "38034e475ea3"
+  },
+  "TabSystemMixin:AddTab": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua"
+   ],
+   "hash": "0f8bcb45976e"
   },
   "TabSystemMixin:OnLoad": {
    "files": [

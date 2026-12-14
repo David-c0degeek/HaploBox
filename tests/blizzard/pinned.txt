@@ -29701,6 +29701,18 @@ end
 	</ns0:Button>
 
 
+=== TabSystemMixin:AddTab ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
+function TabSystemMixin:AddTab(tabText, tabIcon)
+	local tabID = #self.tabs + 1;
+	local newTab = self.tabPool:Acquire();
+	table.insert(self.tabs, newTab);
+	newTab.layoutIndex = tabID;
+	newTab:Init(tabID, tabText, tabIcon);
+	newTab:Show();
+	self:MarkDirty();
+	return tabID;
+end
 === TabSystemMixin:OnLoad ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.lua
 function TabSystemMixin:OnLoad()

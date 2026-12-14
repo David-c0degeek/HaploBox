@@ -39,31 +39,6 @@ local QUEST_POPUP = panel({ buttons = { "AbandonButton", "TrackButton", "ShareBu
 local LEGACY = plain()
 
 -- blizzard: window-look
-local COLLECTIONS = {
-	-- mounts, pets, toys, heirlooms and appearances: the side tabs and each page's search, filters,
-	-- list and main button; the pages' insets, models, collection and spell buttons stay
-	CollectionsJournal = panel({ sidetabs = { "TabContainer.MountsTab", "TabContainer.PetsTab", "TabContainer.ToysTab",
-		"TabContainer.HeirloomsTab", "TabContainer.WardrobeTab" },
-		buttons = { "MountJournal.MountButton", "PetJournal.SummonButton" },
-		searchboxes = { "MountJournal.searchBox", "PetJournal.searchBox", "ToyBox.searchBox", "HeirloomsJournal.SearchBox",
-			"WardrobeCollectionFrame.SearchBox" },
-		dropdowns = { "MountJournal.FilterDropdown", "PetJournal.FilterDropdown", "ToyBox.FilterDropdown",
-			"HeirloomsJournal.FilterDropdown", "HeirloomsJournal.ClassDropdown", "WardrobeCollectionFrame.FilterButton",
-			"WardrobeCollectionFrame.ClassDropdown", "WardrobeCollectionFrame.ItemsCollectionFrame.WeaponDropdown" },
-		tabs = { "WardrobeCollectionFrame.ItemsTab", "WardrobeCollectionFrame.SetsTab" },
-		scrollbars = { "MountJournal.ScrollBar", "PetJournal.ScrollBar",
-			"WardrobeCollectionFrame.SetsCollectionFrame.ListContainer.ScrollBar" } }),
-	-- the transmogrifier: the wardrobe's tabs (pooled; their selected bar stays), the red buttons,
-	-- search boxes, filters and the outfit list; backgrounds, preview, slots and rows stay
-	TransmogFrame = panel({ pools = { { "WardrobeCollection.TabHeaders.tabPool", "tab" } },
-		buttons = { "OutfitCollection.SaveOutfitButton", "WardrobeCollection.TabContent.CustomSetsFrame.NewCustomSetButton",
-			"WardrobeCollection.TabContent.SituationsFrame.DefaultsButton",
-			"WardrobeCollection.TabContent.SituationsFrame.ApplyButton" },
-		searchboxes = { "WardrobeCollection.TabContent.ItemsFrame.SearchBox", "WardrobeCollection.TabContent.SetsFrame.SearchBox" },
-		dropdowns = { "WardrobeCollection.TabContent.ItemsFrame.FilterButton", "WardrobeCollection.TabContent.ItemsFrame.WeaponDropdown", "WardrobeCollection.TabContent.ItemsFrame.WeaponSheatheDropdown", "WardrobeCollection.TabContent.SetsFrame.FilterButton" },
-		scrollbars = { "OutfitCollection.OutfitList.ScrollBar" } }),
-}
--- blizzard: window-look
 -- the world map with its quest log, one window: applied to the map itself, so ours sits under
 -- its canvas (its border frame is HIGH strata and would cover the map); the quest detail
 -- parchment goes (QuestInfo's text lit by questText below); the map canvas, the portrait and
@@ -124,10 +99,6 @@ local GROUPS = {
 		QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
 	} },
-	collections = { setting = "windowLookCollections", windows = {
-		CollectionsJournal = { spec = COLLECTIONS.CollectionsJournal, addon = "Blizzard_Collections" },
-		TransmogFrame = { spec = COLLECTIONS.TransmogFrame, addon = "Blizzard_Transmog" },
-	} },
 	map = { setting = "windowLookMap", windows = {
 		WorldMapFrame = { spec = MAP.WorldMapFrame },
 	} },
@@ -145,7 +116,7 @@ local GROUPS = {
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
 	defaults = { windowLookQuest = false,
-		windowLookProfessions = false, windowLookCollections = false,
+		windowLookProfessions = false,
 		windowLookSpells = false, windowLookMap = false },
 	options = {
 		screen = {
@@ -157,8 +128,6 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The profession window, customer orders and a recipe linked by another player." },
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
 				help = "The spellbook and talents window: its tabs, the talents' search box and buttons (it is protected, so it changes only out of combat). The talent trees keep the game's art; its spellbook page keeps the game's look." },
-			{ "windowLookCollections", "toggle", "Window look: collections",
-				help = "The collections window (mounts, pets, toys, heirlooms and appearances; it is protected, so it changes only out of combat) and the transmogrifier's window." },
 		},
 	},
 })

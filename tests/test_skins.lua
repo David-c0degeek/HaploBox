@@ -685,3 +685,53 @@ test("a window that cannot take our backdrop: nothing of it faded", function()
 	eq(menu.Border.alpha, nil, "the game menu's border kept")
 	ItemSocketingFrame, GuildControlUI, GuildControlUITopBg, GameMenuFrame = nil, nil, nil, nil
 end)
+
+-- the collections journal (protected, so skinned out of combat only) and the transmogrifier
+-- with its tab system's pooled tabs
+test("collections: the journal after combat when it loads in combat; the wardrobe's pooled tabs follow their selection", function()
+	local journal = frame("Frame", "CollectionsJournal")
+	local journalArt = tex(journal)
+	journal.TabContainer = frame()
+	local mounts = frame("CheckButton")
+	mounts.Icon, mounts.art = tex(mounts), tex(mounts)
+	journal.TabContainer.MountsTab = mounts
+	journal.MountJournal = frame()
+	journal.MountJournal.searchBox = frame("EditBox")
+	journal.MountJournal.searchBox.Left = tex(journal.MountJournal.searchBox)
+	local transmog = frame("Frame", "TransmogFrame")
+	transmog.WardrobeCollection = frame()
+	local headers = frame()
+	transmog.WardrobeCollection.TabHeaders = headers
+	local function tab(selected)
+		local t = frame("Button")
+		t.Left, t.LeftActive = tex(t), tex(t)
+		t.LeftActive:SetShown(selected)
+		t.SelectedHighlight = frame()
+		t.SetTabSelected = function(self, v) self.isSelected = v end
+		return t
+	end
+	local first, second = tab(true), tab(false)
+	local active = { [first] = true }
+	headers.tabPool = { EnumerateActive = function() return pairs(active) end }
+	headers.AddTab = function() active[second] = true end
+	on()
+	W.combat = true
+	fire("ADDON_LOADED", "Blizzard_Collections")
+	eq(journalArt.alpha == nil and made[mounts] == nil, true, "loaded in combat: the journal and its side tab untouched")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(journalArt.alpha .. mounts.art.alpha .. journal.MountJournal.searchBox.Left.alpha, "000",
+		"after combat: its art, a side tab and a search box")
+	fire("ADDON_LOADED", "Blizzard_Transmog")
+	eq(first.Left.alpha, 0, "a tab already added")
+	edgeIs(first, "accent", "selected as it shows")
+	headers:AddTab()
+	eq(second.Left.alpha, 0, "a tab added later")
+	edgeIs(second, "border", "not selected")
+	first:SetTabSelected(false)
+	second:SetTabSelected(true)
+	edgeIs(first, "border", "deselected")
+	edgeIs(second, "accent", "selected")
+	eq(first.SelectedHighlight.alpha, nil, "the wardrobe's own selected bar kept")
+	CollectionsJournal, TransmogFrame = nil, nil
+end)
