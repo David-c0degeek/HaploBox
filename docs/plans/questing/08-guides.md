@@ -15,9 +15,9 @@ Seeds from research (§2, §6): Zygor (proprietary): ideas only (step types, the
 - [x] **08.4** (agent) Generator and current step: the leader's current step from its level, zone, quest log and turned-in quests; the game's super-track or waypoint as the arrow. Tests with a QuestieDB stub.
 - [x] **08.5** (agent) Guide view in the tracker (03): current step, the next few, skip.
 - [x] **08.6** (agent) Multibox mode: the step waits for the team (02.2) and shows who is behind.
-- [ ] **08.7** (product-owner) Trial run: a zone with the team on the generated guide; note each poor step (where, what was wrong) in manual-actions.md or the chat.
+- [ ] **08.7** (product-owner) After 09.5 (D010). Trial run: a zone with the team on the generated guide; note each poor step (where, what was wrong) in manual-actions.md or the chat.
 - [ ] **08.8** (agent) First fixes and routes from the 08.7 notes, as data in the repo.
-- [ ] **08.9** (product-owner) In game: the same zone with the fixes; then Zygor is uninstalled.
+- [ ] **08.9** (product-owner) After 09.5 (D010). In game: the same zone with the fixes; then Zygor is uninstalled.
 
 ## Design note (08.2)
 

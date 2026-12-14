@@ -88,6 +88,7 @@ Subjects (build order: 02.1 first, then 01, then the rest by number):
 6. ~~Dungeon journal and loot (06)~~: ABANDONED (D001): Forever Dungeon Journal stays installed; no loot browser.
 7. Quest windows in the HaploBox look (07): the game's quest log, quest and gossip dialogs and Legacy window in the HaploBox style; no Legacy view of HaploBox's own. Every other game window (character, spellbook and the rest) is a new roadmap plan after this one (D004).
 8. Guides with the multibox mode (08): HaploBox's own guide steps, generated at runtime from the installed QuestieDB (chains, levels, zones, coordinates), plus HaploBox's own hand-written fixes and routes where the generated order is poor; a multibox-friendly mode that keeps the team on the same step (escort steps as in 02). Zygor is ideas only; it is retired once the owner has checked the guides.
+9. Quest-management place (09, D010): the team's quests managed in the game's quest log beside the world map: each toon's state on every quest, team actions (share, abandon on the team, escort readiness) and the guide's steps with a guide picker; no HaploBox window of its own (P031), a docked HaploBox panel only for what the log cannot take. The owner checks 02.5-02.7 and 08.7-08.9 wait for it.
 
 Out of scope: shipping a copy of any quest, loot or guide database HaploBox does not own (HaploBox's own hand-written guide fixes are its own content); Zygor guide content; a loot browser; a dungeon journal; anything that acts on more than one toon from one click beyond the leader-triggered remote actions the owner accepted (docs/compliance.md).
 
@@ -144,6 +145,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | 06 | `docs/plans/questing/06-dungeons-and-loot.md` | ~~Dungeon journal and loot~~ ABANDONED (D001) | — |
 | 07 | `docs/plans/questing/07-quest-windows.md` | Quest windows in the HaploBox look | 00 |
 | 08 | `docs/plans/questing/08-guides.md` | Guides with the multibox mode | 02, 03, 04 |
+| 09 | `docs/plans/questing/09-quest-management.md` | Quest-management place in the game's quest log | 02.2, 02.3, 08.4-08.6 |
 
 ---
 
@@ -162,6 +164,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | D007 | 2026-12-10 | Item quests at NPCs | NPC pickup (detail, greeting, gossip) also accepts a quest whose QuestieDB flags are not known (0) when its starter hands an item over (sourceItemId > 0); a quest known to start for the whole group stays the player's; team share and the followers' accept of shares keep the strict guard; such a quest is not shared and chat says followers may need to accept it from the NPC | Owner: "quests that you get an item when you accept don't get auto accepted - fix"; e.g. quest 1243 (source item 5960, no flags) | Quests.lua, QuestDB.lua, docs/compliance.md |
 | D008 | 2026-12-10 | Pickup beside Zygor | Quest pickup also acts while Zygor is loaded (the Zygor gate removed); Shift, the switch and the quest and team guards stay. If Zygor's own auto accept is on, both may act on one offer; the result is not verified and is an owner check (01.5) | Owner: "HaploBox's own quest pickup stays off while Zygor is loaded ... turn on haplobox" | Quests.lua, docs/compliance.md |
 | D009 | 2026-12-10 | World map pins before the combat check | The owner's probe passed out of combat ("pin on map 1453 (in combat: no)", no error); the in-combat part was not reported. World map quest pins ship behind their own switch (questPinWorldMap), off by default; the owner switches it on for the in-combat check, now part of 04.9 | Owner: "keep working, only stop if you really need me"; PM-6 | QuestPins.lua, docs/plans/questing/04-map-pins.md |
+| D010 | 2026-12-14 | Quest-management place | A new subject 09, in Questing and not in Skins: the team's quests are managed in the game's quest log beside the world map: team columns (each toon's quest state), team actions (share, abandon on the team, escort readiness) and the guide's steps with a guide picker (zone, level range). No HaploBox window of its own (P031); a HaploBox panel docked to the log only for what the log cannot take, with its own decision row. The owner checks 02.5-02.7 and 08.7-08.9 wait for this place | Owner, 2026-12-14; the guide checks were deferred until the guide had a proper place and a choice of guides (owner chose steps and picker) | docs/plans/questing/09-quest-management.md, roadmap P031 |
 
 ---
 
@@ -171,13 +174,14 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/questing/00-tooling-research-and-readiness.md` | DONE: owner answered (D001); subject boxes and harness needs written | agent: 8; product-owner: 1 | yes |
 | [x] | 01 | `docs/plans/questing/01-quest-automation.md` | DONE 2026-12-11: owner check 01.5 passed | agent: 4; product-owner: 1 | yes |
-| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 02.5-02.7 (02.6 waits on the 02.5 probe) | agent: 6; product-owner: 2 | yes |
+| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 02.5-02.7 (02.6 waits on the 02.5 probe), waiting for the quest-management place (09.5, D010) | agent: 6; product-owner: 2 | yes |
 | [x] | 03 | `docs/plans/questing/03-quest-tracker.md` | DONE 2026-12-11: owner check 03.2 passed | agent: 1; product-owner: 1 | yes |
 | [x] | 04 | `docs/plans/questing/04-map-pins.md` | DONE 2026-12-11: owner checks passed (04.21 last); seasonal givers and edge inset fixed at the close | agent: 16; product-owner: 5 | yes |
 | [x] | 05 | `docs/plans/questing/05-training.md` | DONE 2026-12-11: owner checks 05.4, 05.6, 05.8 passed | agent: 3; product-owner: 1 | yes |
 | [x] | 06 | `docs/plans/questing/06-dungeons-and-loot.md` | ABANDONED (D001) | none | n/a |
 | [x] | 07 | `docs/plans/questing/07-quest-windows.md` | DONE 2026-12-11: owner check 07.4 passed | agent: 3; product-owner: 1 | yes |
-| [ ] | 08 | `docs/plans/questing/08-guides.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 08.7-08.9 (08.8 waits on the 08.7 notes) | agent: 6; product-owner: 3 | yes |
+| [ ] | 08 | `docs/plans/questing/08-guides.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 08.7-08.9 (08.8 waits on the 08.7 notes), waiting for the quest-management place (09.5, D010) | agent: 6; product-owner: 3 | yes |
+| [ ] | 09 | `docs/plans/questing/09-quest-management.md` | IN PROGRESS: subject added 2026-12-14 (D010); boxes 09.0-09.5 open | agent: 5; product-owner: 1 | yes |
 
 ---
 
