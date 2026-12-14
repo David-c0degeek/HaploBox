@@ -51,7 +51,7 @@ EXEMPT = {"UIParent", "GameTooltip"}
 # other addons' globals, read through _G
 OTHER_ADDONS = {"LibQuestieDB", "LibStub"}
 # shared helpers that act on a game frame they are given: every call names its contract
-HELPERS = {("Kit", "ParkBlizzard"), ("Kit", "HideBlizzard"), ("WindowSkin", "Apply")}
+HELPERS = {("Kit", "ParkBlizzard"), ("Kit", "HideBlizzard")}
 # what changes a frame (a read such as GetPoint or IsShown is no touch point)
 CHANGES = {"SetParent", "SetPoint", "ClearAllPoints", "SetAllPoints", "SetScript", "HookScript", "Hide",
            "Show", "SetShown", "UnregisterAllEvents", "UnregisterEvent", "RegisterEvent", "SetScale",

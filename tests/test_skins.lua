@@ -850,3 +850,186 @@ test("professions: the profession window and a linked recipe, customer orders on
 	ProfessionsFrame, InspectRecipeFrame, ProfessionsCustomerOrdersFrame = nil, nil, nil
 	PanelTemplates_SelectTab, PanelTemplates_DeselectTab = nil, nil
 end)
+
+-- the quest windows: a quest opened from the log, and the world map with the quest log the game
+-- attaches to it before any addon loads (WorldMapMixin:AttachQuestLog)
+local function questWindows()
+	local popup = frame("Frame", "QuestLogPopupDetailFrame")
+	popup.Bg, popup.SealMaterialBG = tex(popup), tex(popup)
+	popup.AbandonButton = frame("Button")
+	popup.AbandonButton.Middle = tex(popup.AbandonButton)
+	local map = frame("Frame", "WorldMapFrame")
+	map.ScrollContainer = frame()
+	local canvas = tex(map.ScrollContainer)
+	local b = frame("Frame")
+	b.NineSlice, b.Bg = frame(), tex(b)
+	b.TitleContainer = frame()
+	b.TitleContainer.TitleText = frame()
+	map.BorderFrame = b
+	local log = frame("Frame", "QuestMapFrame")
+	log.QuestsTab = frame("Frame")
+	log.QuestsTab.Background, log.QuestsTab.SelectedTexture = tex(log.QuestsTab), tex(log.QuestsTab)
+	log.QuestsFrame = frame()
+	log.QuestsFrame.ScrollFrame = frame()
+	log.QuestsFrame.ScrollFrame.Background = tex(log.QuestsFrame.ScrollFrame)
+	log.QuestsFrame.DetailsFrame = frame()
+	log.QuestsFrame.DetailsFrame.Bg = tex(log.QuestsFrame.DetailsFrame)
+	log.QuestsFrame.DetailsFrame.AbandonButton = frame("Button")
+	log.QuestsFrame.DetailsFrame.AbandonButton.Middle = tex(log.QuestsFrame.DetailsFrame.AbandonButton)
+	map.QuestLog = log
+	return popup, map, canvas
+end
+local function clearQuestWindows()
+	QuestLogPopupDetailFrame, WorldMapFrame, QuestMapFrame = nil, nil, nil
+end
+
+-- QuestInfo, as the game's QuestInfo_Display colours it: the base set when the material or the
+-- light-text setting changes, the per-line texts on each display; its title moved to the window
+local DARK, DONE, DONE_DARK, NEAR_BLACK = { 0.18, 0.12, 0.06 }, { 0.25, 0.25, 0.25 }, { 0.6, 0.8, 0.6 }, { 0.2, 0.2, 0.2 }
+local STONE_TEXT, STONE_TITLE = { 0.9, 0.85, 0.7 }, { 1, 0.9, 0.6 }
+local QUEST_BASE = { "QuestInfoTitleHeader", "QuestInfoDescriptionHeader", "QuestInfoObjectivesHeader", "QuestInfoDescriptionText",
+	"QuestInfoObjectivesText", "QuestInfoGroupSize", "QuestInfoRewardText", "QuestInfoTimerText", "QuestInfoSpellObjectiveLearnLabel" }
+local DETAILS, REWARDS = { details = true }, { rewards = true }
+local function c(t) return table.concat(t, ",") end
+local function darkText()
+	local fs = CreateFrame("Frame")
+	fs:SetTextColor(DARK[1], DARK[2], DARK[3])
+	return fs
+end
+local function questInfo()
+	GetMaterialTextColors = function(material)
+		if material == "Stone" then return { unpack(STONE_TEXT) }, { unpack(STONE_TITLE) } end
+		return { unpack(DARK) }, { 0, 0, 0 }
+	end
+	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR = CreateColor(unpack(DONE))
+	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR_DARK_BACKGROUND = CreateColor(unpack(DONE_DARK))
+	QuestTextContrast = { UseLightText = function() return W.lightText == true end }
+	GRAY_FONT_COLOR = CreateColor(0.5, 0.5, 0.5)
+	for _, name in ipairs(QUEST_BASE) do _G[name] = darkText() end
+	QuestInfoObjective1, QuestInfoObjective2, QuestInfoQuestType, QuestInfoRequiredMoneyText = darkText(), darkText(), darkText(), darkText()
+	local rewards = CreateFrame("Frame")
+	for _, key in ipairs({ "Header", "ItemChooseText", "ItemReceiveText", "PlayerTitleText", "QuestSessionBonusReward" }) do
+		rewards[key] = darkText()
+	end
+	rewards.XPFrame = CreateFrame("Frame")
+	rewards.XPFrame.ReceiveText = darkText()
+	local header = CreateFrame("Frame")
+	header.SetVertexColor = function(self, r, g, b) self.vertex = r .. "," .. g .. "," .. b end
+	rewards.spellHeaderPool = { header = header, EnumerateActive = function(pool)
+		return function(_, last) if not last then return pool.header end end, pool, nil
+	end }
+	QuestInfoRewardsFrame = rewards
+	local last, lastLight = {}, nil
+	QuestInfo_Display = function(template, parent, _, material)
+		if last ~= material or lastLight ~= QuestTextContrast.UseLightText() then
+			last, lastLight = material, QuestTextContrast.UseLightText()
+			local text, title = GetMaterialTextColors(material)
+			if lastLight then text, title = GetMaterialTextColors("Stone") end
+			for i = 1, 3 do _G[QUEST_BASE[i]]:SetTextColor(unpack(title)) end
+			rewards.Header:SetTextColor(unpack(title))
+			for i = 4, #QUEST_BASE do _G[QUEST_BASE[i]]:SetTextColor(unpack(text)) end
+			rewards.spellHeaderPool.textR, rewards.spellHeaderPool.textG, rewards.spellHeaderPool.textB = unpack(text)
+		end
+		QuestInfoTitleHeader:SetParent(parent)
+		if template.details then
+			QuestInfoObjective1:SetTextColor(unpack(DONE))
+			QuestInfoObjective2:SetTextColor(unpack(DARK))
+			QuestInfoQuestType:SetTextColor(unpack(DARK))
+			if W.short then QuestInfoRequiredMoneyText:SetTextColor(0, 0, 0) else QuestInfoRequiredMoneyText:SetTextColor(unpack(NEAR_BLACK)) end
+		end
+		if template.rewards then
+			local pool = rewards.spellHeaderPool
+			pool.header:SetVertexColor(pool.textR, pool.textG, pool.textB)
+		end
+	end
+end
+local function noQuestInfo()
+	for _, name in ipairs(QUEST_BASE) do _G[name] = nil end
+	QuestInfoObjective1, QuestInfoObjective2, QuestInfoQuestType, QuestInfoRequiredMoneyText = nil, nil, nil, nil
+	QuestInfoRewardsFrame, QuestInfo_Display, QuestTextContrast, W.lightText, W.short = nil, nil, nil, nil, nil
+	GRAY_FONT_COLOR = nil
+end
+
+test("quest: a quest opened from the log and the world map with its quest log; the map canvas kept", function()
+	questInfo()
+	local popup, map, canvas = questWindows()
+	on()
+	eq(popup.Bg.alpha .. popup.SealMaterialBG.alpha .. popup.AbandonButton.Middle.alpha, "000", "the popup's parchment, seal and button")
+	local b, log = map.BorderFrame, map.QuestLog
+	eq(b.NineSlice.alpha .. b.Bg.alpha .. log.QuestsFrame.ScrollFrame.Background.alpha .. log.QuestsFrame.DetailsFrame.Bg.alpha,
+		"0000", "the map's border and the quest log's parchments")
+	eq(log.QuestsTab.Background.alpha .. log.QuestsFrame.DetailsFrame.AbandonButton.Middle.alpha, "00", "its side tab and button")
+	eq(canvas.alpha, nil, "the map canvas untouched")
+	eq(made[map] ~= nil, true, "our backdrop on the map itself")
+	eq(made[b], nil, "none on the border frame, which sits over the map")
+	eq(b.TitleContainer.TitleText:GetFont(), HB.Style.Font("bold"), "the title in our font")
+	clearQuestWindows()
+	noQuestInfo()
+end)
+
+test("quest text in our windows: the game's light colours; an unskinned window gets the game's back", function()
+	questInfo()
+	local popup, map = questWindows()
+	on()
+	local inPopup = CreateFrame("Frame", nil, popup)
+	QuestInfo_Display(DETAILS, inPopup, nil, nil)
+	QuestInfo_Display(REWARDS, inPopup, nil, nil)
+	eq(rgb(QuestInfoTitleHeader) .. ";" .. rgb(QuestInfoRewardsFrame.Header), c(STONE_TITLE) .. ";" .. c(STONE_TITLE), "titles")
+	eq(rgb(QuestInfoDescriptionText) .. ";" .. rgb(QuestInfoRewardsFrame.XPFrame.ReceiveText), c(STONE_TEXT) .. ";" .. c(STONE_TEXT), "text")
+	eq(rgb(QuestInfoObjective1) .. ";" .. rgb(QuestInfoObjective2), c(DONE_DARK) .. ";" .. c(STONE_TEXT), "a done objective in the game's dark-background colour")
+	eq(rgb(QuestInfoRequiredMoneyText) .. ";" .. rgb(QuestInfoQuestType), c(STONE_TEXT) .. ";" .. c(STONE_TEXT), "required money and quest type")
+	eq(QuestInfoRewardsFrame.spellHeaderPool.header.vertex, c(STONE_TEXT), "a spell header")
+	W.short = true
+	local inMap = CreateFrame("Frame", nil, map.QuestLog.QuestsFrame.DetailsFrame)
+	map.QuestLog.QuestsFrame.DetailsFrame:SetParent(map.QuestLog)
+	map.QuestLog:SetParent(map)
+	QuestInfo_Display(DETAILS, inMap, nil, nil)
+	QuestInfo_Display(REWARDS, inMap, nil, nil)
+	eq(rgb(QuestInfoObjective1), c(DONE_DARK), "the map's details: the done objective keeps its colour on the rewards pass")
+	eq(rgb(QuestInfoRequiredMoneyText), "0.5,0.5,0.5", "money the player lacks: grey, not black")
+	QuestInfo_Display(DETAILS, CreateFrame("Frame", nil, frame("Frame")), nil, "Parchment")
+	eq(rgb(QuestInfoTitleHeader) .. ";" .. rgb(QuestInfoDescriptionText) .. ";" .. rgb(QuestInfoObjective2),
+		"0,0,0;" .. c(DARK) .. ";" .. c(DARK), "the NPC quest window: the game's colours")
+	clearQuestWindows()
+	noQuestInfo()
+end)
+
+test("quest text with the player's light-text contrast: the game's light text back in an unskinned window", function()
+	questInfo()
+	W.lightText = true
+	local popup = questWindows()
+	on()
+	QuestInfo_Display(DETAILS, CreateFrame("Frame", nil, popup), nil, nil)
+	QuestInfo_Display(DETAILS, CreateFrame("Frame", nil, frame("Frame")), nil, "Parchment")
+	eq(rgb(QuestInfoDescriptionText), c(STONE_TEXT), "the game's light text for this setting")
+	eq(W.lightText, true, "the contrast setting untouched")
+	clearQuestWindows()
+	noQuestInfo()
+end)
+
+test("a /reload in combat: a quest shown before the window takes our look is lit when it does", function()
+	questInfo()
+	local popup = questWindows()
+	W.combat = true
+	on()
+	QuestInfo_Display(DETAILS, CreateFrame("Frame", nil, popup), nil, nil)
+	eq(rgb(QuestInfoDescriptionText) .. ";" .. tostring(popup.Bg.alpha), c(DARK) .. ";nil", "in combat: the game's look and colours")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(popup.Bg.alpha, 0, "combat over: the parchment gone")
+	eq(rgb(QuestInfoDescriptionText) .. ";" .. rgb(QuestInfoObjective1), c(STONE_TEXT) .. ";" .. c(DONE_DARK), "and the quest shown lit")
+	QuestInfo_Display(DETAILS, CreateFrame("Frame", nil, frame("Frame")), nil, "Parchment")
+	eq(rgb(QuestInfoDescriptionText), c(DARK), "the next NPC quest: the game's colours")
+	clearQuestWindows()
+	noQuestInfo()
+end)
+
+test("the Legacy window: skinned when the game loads it", function()
+	local f = frame("Frame", "LegacySystemFrame")
+	f.Bg = tex(f)
+	on()
+	eq(f.Bg.alpha, nil, "not loaded yet")
+	fire("ADDON_LOADED", "Blizzard_LegacySystem")
+	eq(f.Bg.alpha, 0, "skinned")
+	LegacySystemFrame = nil
+end)

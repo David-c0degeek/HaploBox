@@ -54,54 +54,6 @@
     "GameFontDisableSmall"
    ]
   },
-  "window-look": {
-   "why": "Game windows are skinned in place, looked up by their global names, with the buttons and scroll frames they name globally; a load-on-demand window's addon is asked whether it has loaded, never loaded by us. The templates and Lua that make the keys we read are pinned too: the red three-slice buttons, the side tab and maximize templates (selection read from SelectedTexture), the search box shapes (three pieces or one background; focus read from HasFocus) and the scroll frame template. The world map with its quest log as one window, skinned on WorldMapFrame itself (WorldMapFrameTemplate) so our backdrop sits under the canvas: its BorderFrame (PortraitFrameTemplateMinimizable over PortraitFrameTexturedBaseTemplate; WorldMapMixin:SetupTitle sets the title, reparents BorderFrame.Bg to the map and hides the streaks) and WorldMapMixin:AttachQuestLog's QuestLog key for QuestMapFrame (QuestLogBorderFrameTemplate edges, QuestLogTabButtonTemplate side tabs; the detail parchment kept). The vanilla group finder (Blizzard_GroupFinder_VanillaStyle): LFGParentFrame holds the tabs (LFGVanillaTabButtonTemplate over PanelTabButtonTemplate), side tabs (LFGVanillaRightTabTemplate over LargeSideTabButtonTemplate) and LFGParentFrameCloseButton; its pages LFGListingFrame, LFGBrowseFrame and LFGWhoListFrame are PortraitFrameTemplateNoCloseButton over PortraitFrameTexturedBaseTemplate, whose rock LFGBrowseFrameBg the browse page shadows with a stone strip of the same key and name, so ths coloured only when the material or QuestTextContrast.UseLightText() changes, so an unskinned renderer gets that base set recomputed as QuestInfo_Display would; the per-line texts it writes on every display (QuestInfoObjective%d, completed in QUEST_OBJECTIVE_COMPLETED_FONT_COLOR, QuestInfoQuestType, QuestInfoRequiredMoneyText written black or near-black by QuestInfo_ShowRequiredMoney, and the spell headers from QuestInfoRewardsFrame.spellHeaderPool, tinted from its textR/G/B) are lit and their game colours kept to put back; the QuestTextContrast setting is never changed.",
-   "symbols": [
-    "QuestLogPopupDetailFrame",
-    "LegacySystemFrame",
-    "ThreeSliceButtonTemplate",
-    "BigRedThreeSliceButtonTemplate",
-    "LargeSideTabButtonTemplate",
-    "SidePanelTabButtonMixin:SetChecked",
-    "MaximizeMinimizeButtonFrameTemplate",
-    "SearchBoxTemplate",
-    "SearchBoxNineSliceTemplate",
-    "InputBoxTemplate",
-    "InputBoxVisualTemplate",
-    "InputBoxInstructionsTemplate",
-    "ScrollFrameTemplate",
-    "ScrollFrame_OnLoad",
-    "MinimalScrollBar",
-    "UIPanelButtonTemplate",
-    "NineSliceLayouts",
-    "WorldMapFrame",
-    "WorldMapFrameTemplate",
-    "PortraitFrameTemplateMinimizable",
-    "PortraitFrameTexturedBaseTemplate",
-    "QuestMapFrame",
-    "QuestLogBorderFrameTemplate",
-    "QuestLogTabButtonTemplate",
-    "WorldMapMixin:AttachQuestLog",
-    "WorldMapMixin:SetupTitle",
-    "QuestInfo_Display",
-    "QuestInfo_ShowRequiredMoney",
-    "GetMaterialTextColors",
-    "QuestTextContrast",
-    "QuestInfoTitleHeader",
-    "QuestInfoObjectivesText",
-    "QuestInfoRequiredMoneyText",
-    "QuestInfoQuestType",
-    "QuestInfoRewardsFrame"
-   ],
-   "unchecked": [
-    "QUEST_OBJECTIVE_COMPLETED_FONT_COLOR",
-    "QUEST_OBJECTIVE_COMPLETED_FONT_COLOR_DARK_BACKGROUND",
-    "GRAY_FONT_COLOR"
-   ],
-   "called": [
-    "Frame:SetScale"
-   ]
-  },
   "skins": {
    "why": "The shared skin helpers: a window's art keys (NineSlice, Bg, Inset, PortraitContainer, TitleContainer.TitleText, CloseButton of ButtonFrameTemplate and its kin) faded by alpha; panel buttons' Left/Middle/Right pieces and state textures; tabs' Left/Middle/Right with their Active and Highlight pieces, selection followed by hooking PanelTemplates_SelectTab and PanelTemplates_DeselectTab; side tabs (RightSideTabTemplate's check button, or LargeSideTabButtonTemplate's frame whose SidePanelTabButtonMixin:SetChecked shows its SelectedTexture) selected by SetChecked, a frame starting from SelectedTexture since it has no GetChecked, its TabGlow left to the game; icon buttons' Icon, IconOverlay, IconOverlay2, SelectedTexture, highlight and checked textures kept; scroll bars' Track and Thumb; input boxes' pieces and money inputs' gold, silver and copper boxes; WowStyle1 drop-downs' Background; item buttons' IconBorder, whose SetVertexColor and Hide are hooked to colour our edge (the normal texture faded only beside an icon key: a button without one draws its item as its normal texture); scroll box rows walked with ForEachFrame after each Update; the maximize and minimize buttons; texts drawn for parchment recoloured with SetTextColor (a SimpleHTML's \"P\" text). Load-on-demand windows are skinned on ADDON_LOADED, or at once when C_AddOns.IsAddOnLoaded says so.",
    "symbols": [
@@ -498,6 +450,29 @@
     "ProfessionsCustomerOrdersRecipeCategoryListTemplate",
     "InspectRecipeFrame",
     "PanelTemplates_SetTab"
+   ],
+   "unchecked": []
+  },
+  "skins-quest": {
+   "why": "A quest opened from the quest log (QuestLogPopupDetailFrame): its parchment (Bg) and the campaign seal's material (SealMaterialBG) faded, its Abandon, Track and Share buttons and scroll bar. The Legacy window (LegacySystemFrame, Blizzard_LegacySystem, load-on-demand). The world map (WorldMapFrame, WorldMapFrameTemplate) with the quest log WorldMapMixin:AttachQuestLog parents to it in its OnLoad (QuestMapFrame as WorldMapFrame.QuestLog; Blizzard_WorldMap is not load-on-demand, so it is attached before any addon loads): our backdrop on the map itself, under its canvas, as the border frame is HIGH strata; the border's art, title, close and maximize buttons, and the quest log's edges (QuestLogBorderFrameTemplate), parchments, side tabs (QuestLogTabButtonTemplate), detail buttons, search box and scroll bars. Quest text: QuestInfo_Display reparents its shown elements (QuestInfoTitleHeader first) to the window it renders in and colours its base set by GetMaterialTextColors only when the material or QuestTextContrast's light-text setting changes, and its per-line texts (objectives, QuestInfoQuestType, QuestInfoRequiredMoneyText by QuestInfo_ShowRequiredMoney, the QuestInfoRewardsFrame spell headers) on every display; a post-hook lights them in our windows and gives the base set the game's colours back in any other.",
+   "symbols": [
+    "QuestLogPopupDetailFrame",
+    "LegacySystemFrame",
+    "WorldMapFrame",
+    "WorldMapFrameTemplate",
+    "QuestMapFrame",
+    "QuestLogBorderFrameTemplate",
+    "QuestLogTabButtonTemplate",
+    "WorldMapMixin:AttachQuestLog",
+    "QuestInfo_Display",
+    "QuestInfo_ShowRequiredMoney",
+    "GetMaterialTextColors",
+    "QuestTextContrast",
+    "QuestInfoTitleHeader",
+    "QuestInfoObjectivesText",
+    "QuestInfoRequiredMoneyText",
+    "QuestInfoQuestType",
+    "QuestInfoRewardsFrame"
    ],
    "unchecked": []
   },

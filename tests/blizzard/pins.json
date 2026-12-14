@@ -128,6 +128,7 @@
   "LFGParentFrame",
   "LFGParentFrameCloseButton",
   "LFGWhoListFrame",
+  "LegacySystemFrame",
   "LootFrame",
   "MacroFrame",
   "MacroFrameScrollFrame",
@@ -171,6 +172,7 @@
   "PutKeyInKeyRing",
   "QuestFrame",
   "QuestInfo_Display",
+  "QuestLogPopupDetailFrame",
   "QuestMapFrame_OpenToQuestDetails",
   "QuestTextContrast",
   "QuickKeybindButtonTemplateMixin",
@@ -605,12 +607,6 @@
     "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
    ],
    "hash": "20792994151d"
-  },
-  "BigRedThreeSliceButtonTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
-   ],
-   "hash": "0a34d3a8e06b"
   },
   "BuffFrame": {
    "files": [
@@ -2492,23 +2488,11 @@
    ],
    "hash": "a8159e167ca4"
   },
-  "InputBoxInstructionsTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
-   ],
-   "hash": "584ff08bae62"
-  },
   "InputBoxTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
    ],
    "hash": "9287e391eb3f"
-  },
-  "InputBoxVisualTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
-   ],
-   "hash": "4e6585d2fd45"
   },
   "InsetFrameTemplate": {
    "files": [
@@ -3148,12 +3132,6 @@
    ],
    "hash": "672db7f08ca8"
   },
-  "NineSliceLayouts": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Mainline/NineSliceLayouts.lua"
-   ],
-   "hash": "10453b330ecd"
-  },
   "ObjectiveTrackerFrame": {
    "files": [
     "Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.xml"
@@ -3592,23 +3570,11 @@
    ],
    "hash": "82b15de3703f"
   },
-  "PortraitFrameTemplateMinimizable": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
-   ],
-   "hash": "a164aad103c5"
-  },
   "PortraitFrameTemplateNoCloseButton": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "3c03c6a1bf3c"
-  },
-  "PortraitFrameTexturedBaseTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
-   ],
-   "hash": "d6866b183684"
   },
   "PowerBarColor": {
    "files": [
@@ -4050,18 +4016,6 @@
    ],
    "hash": "7cc442d654d6"
   },
-  "ScrollFrameTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.xml"
-   ],
-   "hash": "b7762d80408d"
-  },
-  "ScrollFrame_OnLoad": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/SecureUIPanelTemplates.lua"
-   ],
-   "hash": "68d0a4eedffe"
-  },
   "ScrollingFlatPanelTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ScrollingFlatPanel.xml"
@@ -4073,18 +4027,6 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "885a46582ce9"
-  },
-  "SearchBoxNineSliceTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
-   ],
-   "hash": "d19a035c9026"
-  },
-  "SearchBoxTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
-   ],
-   "hash": "69cab0af735c"
   },
   "SecureActionButtonTemplate": {
    "files": [
@@ -4758,12 +4700,6 @@
    ],
    "hash": "261103fb7747"
   },
-  "ThreeSliceButtonTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml"
-   ],
-   "hash": "84694bed3db1"
-  },
   "TimeManager_Toggle": {
    "files": [
     "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
@@ -5286,12 +5222,6 @@
     "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua"
    ],
    "hash": "47b9885154f4"
-  },
-  "WorldMapMixin:SetupTitle": {
-   "files": [
-    "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua"
-   ],
-   "hash": "4182c7bfdafa"
   },
   "WorldMapMixin:SynchronizeDisplayState": {
    "files": [
@@ -6300,12 +6230,6 @@
     "API documentation"
    ],
    "hash": "623d534e2566"
-  },
-  "method GetAlpha": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "d1bfcf48d334"
   },
   "method GetAltArrowKeyMode": {
    "files": [

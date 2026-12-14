@@ -107,7 +107,7 @@ end
 local function styleCloseButton()
 	local tip = ItemRefTooltip
 	local close = tip and tip.CloseButton
-	if type(close) ~= "table" or not HB.WindowSkin.AnchorSafe(close) then return end
+	if type(close) ~= "table" or not HB.Skins.AnchorSafe(close) then return end
 	local okLevel, level = pcall(close.GetFrameLevel, close)
 	level = okLevel and HB.Readable(level, "number")
 	if not level then return end

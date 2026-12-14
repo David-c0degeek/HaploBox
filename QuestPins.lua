@@ -859,13 +859,13 @@ end
 -- the map's canvas container when the map and the container are safe to anchor to, else nil
 local function safeContainer(map)
 	local ok, container = pcall(map.GetCanvasContainer, map)
-	if ok and container and HB.WindowSkin.AnchorSafe(map) and HB.WindowSkin.AnchorSafe(container) then return container end
+	if ok and container and HB.Skins.AnchorSafe(map) and HB.Skins.AnchorSafe(container) then return container end
 end
 
 -- the button's map is still safe to anchor to, and the button itself
 local function buttonSafe()
 	local map = worldMap()
-	return map ~= nil and safeContainer(map) ~= nil and HB.WindowSkin.AnchorSafe(button)
+	return map ~= nil and safeContainer(map) ~= nil and HB.Skins.AnchorSafe(button)
 end
 
 -- made and shown while its switch is on and the map and its container are safe to anchor

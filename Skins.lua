@@ -20,9 +20,15 @@ function K.Find(f, path)
 	return f
 end
 
+-- f's aspects (anchors, strata, alpha) are all plain: a frame of ours may anchor to it;
+-- anything unreadable counts as secret
+function K.AnchorSafe(f)
+	return type(f) == "table" and HB.Call(f.HasAnySecretAspect, f) == false
+end
+
 -- a frame we may touch: there, not forbidden, and its aspects readable (our frames anchor to it)
 local function usable(f)
-	return type(f) == "table" and HB.Call(f.IsForbidden, f) ~= true and HB.WindowSkin.AnchorSafe(f)
+	return type(f) == "table" and HB.Call(f.IsForbidden, f) ~= true and K.AnchorSafe(f)
 end
 
 -- the regions given, as a keep list for K.Strip (a missing one left out)

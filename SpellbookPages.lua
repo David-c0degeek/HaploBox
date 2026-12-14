@@ -60,10 +60,10 @@ local function place(frame)
 	frame:ClearAllPoints()
 	frame:SetParent(book)
 	local area = book.PagedSpellsFrame
-	if type(area) == "table" and HB.WindowSkin.AnchorSafe(area) then
+	if type(area) == "table" and HB.Skins.AnchorSafe(area) then
 		frame:SetPoint("TOPLEFT", area, "TOPLEFT", 0, -TOP_GAP)
 		frame:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT")
-	elseif HB.WindowSkin.AnchorSafe(book) then
+	elseif HB.Skins.AnchorSafe(book) then
 		frame:SetPoint("TOPLEFT", book, "TOPLEFT", 16, -80)
 		frame:SetPoint("BOTTOMRIGHT", book, "BOTTOMRIGHT", -16, 16)
 	else
@@ -76,9 +76,9 @@ end
 local function placeTab(tab, offset)
 	tab:ClearAllPoints()
 	tab:SetParent(book)
-	if HB.WindowSkin.AnchorSafe(PlayerSpellsFrame) then
+	if HB.Skins.AnchorSafe(PlayerSpellsFrame) then
 		tab:SetPoint("LEFT", PlayerSpellsFrame, "TOPRIGHT", 0, offset)
-	elseif HB.WindowSkin.AnchorSafe(book) then
+	elseif HB.Skins.AnchorSafe(book) then
 		tab:SetPoint("LEFT", book, "TOPRIGHT", 0, offset)
 	else
 		return false

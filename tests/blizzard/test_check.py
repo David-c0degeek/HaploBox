@@ -94,7 +94,7 @@ def touch_rules():
     assert untagged('''
         hooksecurefunc("Fake", f)
         local w = rawget(_G, "WorldMapFrame")
-        HB.WindowSkin.Apply(QuestFrame, PANEL)
+        Kit.HideBlizzard(QuestFrame)
         _G[name]:Hide()
         Kit.ParkBlizzard(_G.PartyFrame, want)
         PartyFrame:SetParent(hidden)

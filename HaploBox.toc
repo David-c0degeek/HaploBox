@@ -12,8 +12,6 @@ Core.lua
 Team.lua
 Profiles.lua
 Style.lua
-WindowSkin.lua
-WindowLook.lua
 Widgets.lua
 Skins.lua
 Skins\Trade.lua
@@ -30,6 +28,7 @@ Skins\ItemWindows.lua
 Skins\Collections.lua
 Skins\Spells.lua
 Skins\Professions.lua
+Skins\Quest.lua
 Unlock.lua
 UnitKit.lua
 Whispers.lua
