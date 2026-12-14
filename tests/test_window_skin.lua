@@ -911,15 +911,8 @@ test("a title with only a global name is reached; a key path is still found firs
 	TestWindowTitle = nil
 end)
 
-test("optional art with only a global name: faded with the window and put back; never a stand-in for a key", function()
+test("a key missing on the window is not looked up globally, required or optional", function()
 	login({})
-	local f = window()
-	TestWindowStrip = region()
-	WS.Apply(f, { art = SPEC.art, globalextra = { "TestWindowStrip", "TestWindowNothing" } })
-	eq(TestWindowStrip.alpha, 0, "optional: faded, a missing one passed over")
-	WS.Remove(f)
-	eq(TestWindowStrip.alpha, 1, "put back")
-	-- a key missing on the window is not looked up globally, required or optional
 	Bg, Background = region(), region()
 	local g = window()
 	g.Bg = nil
@@ -931,7 +924,7 @@ test("optional art with only a global name: faded with the window and put back; 
 	WS.Apply(h, { art = SPEC.art, extra = { "Background" } })
 	eq(h.NineSlice.alpha, 0, "skinned")
 	eq(Background.alpha, 1, "an optional piece missing on the window: the global untouched")
-	TestWindowStrip, Bg, Background = nil, nil, nil
+	Bg, Background = nil, nil
 end)
 
 test("required art with only a global name: all or nothing, even with no key art", function()
@@ -946,44 +939,6 @@ test("required art with only a global name: all or nothing, even with no key art
 	WS.Remove(f)
 	eq(TestWindowEdgeA.alpha + TestWindowEdgeB.alpha + TestWindowEdgeC.alpha, 3, "put back")
 	TestWindowEdgeA, TestWindowEdgeB, TestWindowEdgeC = nil, nil, nil
-end)
-
-test("a shadowed texture: the one of that name its global no longer reaches is faded and put back", function()
-	login({})
-	local f = window()
-	local function named(name)
-		local r = texture()
-		r.GetDrawLayer = function() return "BACKGROUND" end
-		r.GetObjectType = function() return "Texture" end
-		r.GetName = function() return name end
-		return r
-	end
-	local rock, stone, other = named("TestPageBg"), named("TestPageBg"), named(nil)
-	TestPageBg = stone
-	local regions = { rock, stone, other }
-	f.GetRegions = function() return unpack(regions) end
-	WS.Apply(f, { art = SPEC.art, shadowed = { { "", "BACKGROUND", "TestPageBg" } } })
-	eq(rock.alpha, 0, "the shadowed one, on the window itself")
-	eq(stone.alpha + other.alpha, 2, "the global's own and an unnamed one left alone")
-	WS.Remove(f)
-	eq(rock.alpha, 1, "put back")
-	local twice = named("TestPageBg")
-	regions[3] = twice
-	WS.Apply(f, { art = SPEC.art, shadowed = { { "", "BACKGROUND", "TestPageBg" } } })
-	eq(rock.alpha + twice.alpha, 2, "two candidates: nothing chosen")
-	eq(f.NineSlice.alpha, 0, "the window still skinned")
-	TestPageBg = nil
-end)
-
-test("a bare window: our decoration without fill or edge, its art still faded", function()
-	login({})
-	local f = window()
-	WS.Apply(f, { art = SPEC.art, bare = true })
-	eq(f.NineSlice.alpha, 0, "its art faded")
-	eq(decoOf[f].hbBorder.bgToken .. "/" .. decoOf[f].hbBorder.borderToken, "none/none", "no fill, no edge")
-	local g = window()
-	WS.Apply(g, { art = SPEC.art })
-	eq(decoOf[g].hbBorder.bgToken .. "/" .. decoOf[g].hbBorder.borderToken, "bg/border", "a window as usual")
 end)
 
 test("a spec without its art list is refused; an empty one is a choice", function()

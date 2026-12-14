@@ -225,44 +225,6 @@ local function stateArt(ctl)
 	return art
 end
 
--- the one texture in a layer of a control named name that its global no longer reaches (a
--- template texture a later one of the same key and name shadows); nil when there is none or
--- more than one, or the regions cannot be read
-local function shadowedIn(ctl, layer, name)
-	local regions = { HB.PCall(HB.ReadField(ctl, "GetRegions", "function"), ctl) }
-	if not table.remove(regions, 1) then return nil end
-	local named = {}
-	for _, key in ipairs({ "Icon", "IconOverlay" }) do
-		local r = HB.ReadField(ctl, key, "table")
-		if r then named[r] = true end
-	end
-	for _, get in ipairs({ "GetNormalTexture", "GetHighlightTexture", "GetCheckedTexture" }) do
-		local r = HB.Call(ctl[get], ctl)
-		if type(r) == "table" then named[r] = true end
-	end
-	local global = HB.ReadField(_G, name, "table")
-	if global then named[global] = true end
-	-- every other region must say what it is: one that will not could be a second
-	-- candidate, so nothing is chosen
-	local function says(r, method)
-		local ok, v = HB.PCall(HB.ReadField(r, method, "function"), r)
-		if not ok or HB.secret(v) then error("unreadable") end
-		return v
-	end
-	local found
-	local ok = pcall(function()
-		for _, r in ipairs(regions) do
-			if not HB.Readable(r, "table") then error("unreadable") end
-			if not named[r] and says(r, "GetObjectType") == "Texture" and says(r, "GetName") == name
-				and says(r, "GetDrawLayer") == layer then
-				if found then error("more than one") end
-				found = r
-			end
-		end
-	end)
-	return ok and found or nil
-end
-
 -- Thin glyphs of our own, strokes of a line each: turn (radians), length (share of the
 -- control's height), dx, dy (shares of its height from where the glyph sits); at: the
 -- control's point it sits on, inset by in heights towards its centre
@@ -450,13 +412,8 @@ end
 -- the spec's art fields in order: how each entry is found, and whether a miss refuses the
 -- window (art and globalart) or is passed over
 local function global(_, name) return HB.ReadField(_G, name, "table") end
-local function shadowed(frame, at)
-	local host = find(frame, at[1])
-	return host and shadowedIn(host, at[2], at[3])
-end
 local ART_FIELDS = {
-	{ "art", find, true }, { "extra", find }, { "globalart", global, true }, { "globalextra", global },
-	{ "shadowed", shadowed },
+	{ "art", find, true }, { "extra", find }, { "globalart", global, true },
 }
 
 -- Reads everything again (the game may have replaced its art or made the window secret
@@ -487,9 +444,7 @@ local function paint(frame, own)
 	local placed = pcall(function()
 		deco:SetAllPoints(frame)
 		deco:SetFrameLevel(math.max(0, (frame:GetFrameLevel() or 1) - 1))
-		local fill, line = "bg", "border"
-		if spec.bare then fill, line = "none", "none" end
-		HB.Style.Border(deco, fill, line, nil, function() return WS.AnchorSafe(frame) end)
+		HB.Style.Border(deco, "bg", "border", nil, function() return WS.AnchorSafe(frame) end)
 		if spec.pools and not own.watching then
 			-- a pool member the game acquires while the window stays open: painted on the
 			-- next tick, the members already ours left as they are
@@ -544,13 +499,10 @@ function onShow(frame)
 end
 
 -- spec.art: the game's art to fade, every one required (dotted keys: "Inset.Bg")
--- spec.extra: art faded when it is there; spec.globalart and spec.globalextra: the same two
--- for art that has only a global name (never a fallback for a key path); spec.shadowed:
--- { { path, layer, name } } the one texture in that layer of the frame at path with that name
--- that its global no longer reaches ("" is the window itself), faded when there is exactly one
+-- spec.extra: art faded when it is there; spec.globalart: required art that has only a
+-- global name (never a fallback for a key path)
 -- spec.changed: called once the window's look has changed, an Apply or Remove held for the
 -- end of combat included
--- spec.bare: our decoration without fill or edge (the window fills a frame that has ours)
 -- spec.title: the title font string (a key path, else a global name), in our font when
 -- there and readable
 -- spec.buttons: the window's panel buttons (UIPanelButtonTemplate or a red three-slice

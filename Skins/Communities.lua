@@ -1,4 +1,4 @@
--- The guild and communities window. Avatars, the guild tabard, the club finder and the
+-- The guild and communities window and the guild log. Avatars, the guild tabard, the club finder and the
 -- roster rows keep the game's look.
 local K = HaploBox.Skins
 
@@ -26,4 +26,11 @@ K.Add("Blizzard_Communities", function()
 	K.Check(K.Find(f, "MemberList.ShowOfflineButton"))
 	K.Rows(K.Find(f, "CommunitiesList.ScrollBox"), function(row) K.Fade(K.Find(row, "Background")) end)
 	K.Pool(K.Find(f, "MemberList.ColumnDisplay"), "LayoutColumns", "columnHeaders", K.Button)
+
+	-- the guild log: its title and Close button have only global names; the log's box stays
+	local log = CommunitiesGuildLogFrame
+	K.Panel(log)
+	K.Title(CommunitiesGuildLogFrameTitle)
+	K.Button(CommunitiesGuildLogFrameCloseButton)
+	K.ScrollBar(K.Find(log, "Container.ScrollFrame.ScrollBar"))
 end)

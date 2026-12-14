@@ -17,9 +17,6 @@ local function insetAnd(more)
 	return t
 end
 local TITLE = "TitleContainer.TitleText"
--- TranslucentFrameTemplate's pieces
-local TRANSLUCENT_ART = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
-	"TopBorder", "BottomBorder", "LeftBorder", "RightBorder" }
 
 -- a base spec with what more is given laid over it
 local function with(spec, more)
@@ -46,61 +43,6 @@ end
 local QUEST_POPUP = panel({ buttons = { "AbandonButton", "TrackButton", "ShareButton" },
 	scrollbars = { "ScrollFrame.ScrollBar" }, extra = insetAnd({ "SealMaterialBG" }) })
 local LEGACY = plain()
-
--- blizzard: window-look
-local SOCIAL = {
-	FriendsFrame = panel({ dropdowns = { "FriendsFrameStatusDropdown" }, squares = { "FriendsFrameBattlenetFrame.ContactsMenuButton" },
-		buttons = { "FriendsFrameAddFriendButton", "FriendsFrameSendMessageButton",
-		"FriendsTabHeader.BattlenetFrame.BroadcastFrame.UpdateButton", "FriendsTabHeader.BattlenetFrame.BroadcastFrame.CancelButton",
-		"IgnoreListWindow.UnignorePlayerButton" }, tabs = { "Tabs" },
-		scrollbars = { "FriendsListFrame.ScrollBar", "IgnoreListWindow.ScrollBar" } }),
-	-- the raid list moves between this window and the friends window: its controls listed here only
-	RaidParentFrame = panel({ buttons = { "RaidFrameConvertToRaidButton", "RaidFrameRaidInfoButton", "RaidInfoExtendButton",
-		"RaidInfoCancelButton" }, tabs = { "Tabs" },
-		scrollbars = { "RaidInfoFrame.ScrollBar", "RaidFrameNotInRaid.ScrollingDescriptionScrollBar" } }),
-	-- Forever's friends window: its tabs' lists, the broadcast and block-list buttons, its
-	-- drop-downs and its side tabs (from a pool, made again when its tabs change); the
-	-- battle.net bar's art keeps the game's look
-	SocialUIFrame = plain({
-		dropdowns = { "BattleNetBar.ControlsContainer.OnlineStatusDropdown", "FriendsList.FilterBar.SearchFilterDropdown",
-			"RecentAlliesList.FilterBar.SearchFilterDropdown", "QuickJoinFrame.FilterBar.SearchFilterDropdown",
-			"FriendRequestsList.FilterBar.SearchFilterDropdown" },
-		pools = { { "socialTabPool", "sidetab" } }, squares = { "BattleNetBar.ControlsContainer.BattleNetMenuButton" },
-		searchboxes = { "FriendsList.FilterBar.SearchBar", "RecentAlliesList.FilterBar.SearchBar",
-			"QuickJoinFrame.FilterBar.SearchBar", "FriendRequestsList.FilterBar.SearchBar" },
-		buttons = { "FriendsList.ActionButton", "RecentAlliesList.ActionButton", "QuickJoinFrame.ActionButton",
-			"FriendRequestsList.ActionButton", "BattleNetBroadcastFrame.UpdateButton", "BattleNetBroadcastFrame.CancelButton",
-			"IgnoreListFrame.BlockButton", "IgnoreListFrame.UnblockButton" },
-		scrollbars = { "FriendsList.ScrollBar", "RecentAlliesList.ScrollBar", "QuickJoinFrame.ScrollBar",
-			"FriendRequestsList.ScrollBar", "IgnoreListFrame.ScrollBar" } }),
-	-- the vanilla group finder: the frame holds the tabs, side tabs and close button and our one
-	-- backdrop; its three pages fill it, bare, their own art faded. The browse page's Bg key is
-	-- its stone header strip (kept, as the who list's) over the template's rock, which only its
-	-- name still finds. The eye, role buttons, inset pictures and rows keep the game's look
-	LFGParentFrame = { art = {}, close = "LFGParentFrameCloseButton", tabs = { "Tab1", "Tab2", "Tab3" },
-		sidetabs = { "ListingTab", "BrowsingTab", "WhoListingTab" } },
-	LFGListingFrame = panel({ bare = true, buttons = { "BackButton", "PostButton", "GroupRoleButtons.RolePollButton" },
-		dropdowns = { "GroupRoleButtons.RoleDropdown", "ActivityView.PlayStyleDropdown", "ActivityView.VoiceChatDropdown" },
-		scrollbars = { "ActivityView.ScrollBar" } }),
-	LFGBrowseFrame = panel({ bare = true, shadowed = { { "", "BACKGROUND", "LFGBrowseFrameBg" } },
-		buttons = { "SendMessageButton", "GroupInviteButton" }, dropdowns = { "CategoryDropdown", "ActivityDropdown" },
-		scrollbars = { "ScrollBar" } }, { "NineSlice", "TopTileStreaks" }),
-	LFGWhoListFrame = panel({ bare = true, searchboxes = { "EditBox" }, dropdowns = { "FilterDropdown" },
-		scrollbars = { "ScrollBar" } }),
-	-- the guild log (TranslucentFrameTemplate): its title and Close button have only global names
-	-- (the X shares that name and loses it, so it keeps the game's look); the log's black box stays
-	CommunitiesGuildLogFrame = { art = TRANSLUCENT_ART,
-		title = "CommunitiesGuildLogFrameTitle", buttons = { "CommunitiesGuildLogFrameCloseButton" },
-		scrollbars = { "Container.ScrollFrame.ScrollBar" } },
-	-- guild control (TranslucentFrameTemplate): its top strip and divider have only global names;
-	-- the rank rows' square buttons, check boxes, permission boxes and the bank tab inset stay
-	GuildControlUI = { art = TRANSLUCENT_ART,
-		globalextra = { "GuildControlUITopBg", "GuildControlUIHbar" }, title = "GuildControlUITitle", close = "CloseButton",
-		dropdowns = { "dropdown", "bankTabFrame.dropdown", "rankPermFrame.dropdown", "discordFrame.serverDropdown",
-			"discordFrame.channelDropdown" },
-		buttons = { "orderFrame.newButton", "orderFrame.dupButton", "discordFrame.channelButton" },
-		scrollbars = { "bankTabFrame.inset.scrollFrame.ScrollBar" } },
-}
 
 -- blizzard: window-look
 local SYSTEM = {
@@ -235,16 +177,6 @@ local GROUPS = {
 		QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
 	} },
-	social = { setting = "windowLookSocial", windows = {
-		FriendsFrame = { spec = SOCIAL.FriendsFrame }, SocialUIFrame = { spec = SOCIAL.SocialUIFrame },
-		RaidParentFrame = { spec = SOCIAL.RaidParentFrame },
-		CommunitiesGuildLogFrame = { spec = SOCIAL.CommunitiesGuildLogFrame, addon = "Blizzard_Communities" },
-		GuildControlUI = { spec = SOCIAL.GuildControlUI, addon = "Blizzard_GuildControlUI" },
-		LFGParentFrame = { spec = SOCIAL.LFGParentFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
-		LFGListingFrame = { spec = SOCIAL.LFGListingFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
-		LFGBrowseFrame = { spec = SOCIAL.LFGBrowseFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
-		LFGWhoListFrame = { spec = SOCIAL.LFGWhoListFrame, addon = "Blizzard_GroupFinder_VanillaStyle" },
-	} },
 	system = { setting = "windowLookSystem", windows = {
 		DressUpFrame = { spec = SYSTEM.DressUpFrame },
 		GameMenuFrame = { spec = SYSTEM.GameMenuFrame }, LootFrame = { spec = SYSTEM.LootFrame },
@@ -276,7 +208,7 @@ local GROUPS = {
 
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
-	defaults = { windowLookQuest = false, windowLookSocial = false, windowLookSystem = false,
+	defaults = { windowLookQuest = false, windowLookSystem = false,
 		windowLookProfessions = false, windowLookCharacter = false, windowLookCollections = false,
 		windowLookSpells = false, windowLookMap = false },
 	options = {
@@ -285,8 +217,6 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch. The quest parchment goes, its text in the game's light colours." },
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
-			{ "windowLookSocial", "toggle", "Window look: friends and raid",
-				help = "The friends list, the guild log, guild control, the group finder and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
 				help = "The dressing room, the game menu, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: professions",

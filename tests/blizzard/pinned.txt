@@ -24281,6 +24281,9 @@ end
 === QuestTextContrast ===
 -- Interface/AddOns/Blizzard_AccessibilityTemplates/QuestTextContrast.lua
 QuestTextContrast = {}
+=== QuickJoinFrame ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.xml
+<Frame hidden="true" mixin="QuickJoinMixin" name="QuickJoinFrame" parent="FriendsFrame" setAllPoints="true">
 === QuickJoinToastButton ===
 -- Interface/AddOns/Blizzard_QuickJoin/QuickJoinToast.xml
 <ns0:ContainedAlertFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuickJoinToastButton" frameStrata="LOW" frameLevel="4" parent="UIParent" inherits="QuickKeybindButtonTemplate" mixin="QuickJoinToastMixin" motionScriptsWhileDisabled="true" roleset="chat" hidden="true">
@@ -28574,6 +28577,20 @@ function SocialUIFrameMixin:InitializeTabSystem()
 	self.deferredSideWindowType = nil;
 	self.glowingTabTypes = {};
 end
+=== SocialUIFrameMixin:RefreshTabs ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.lua
+function SocialUIFrameMixin:RefreshTabs()
+	self:RefreshAvailableTabData();
+
+	self.socialTabPool:ReleaseAll();
+
+	local previousTab;
+	for _index, tabData in ipairs(self.availableTabData) do
+		local newTab, isFirstAcquire = self.socialTabPool:Acquire();
+		SetUpNewTab(self, newTab, tabData, isFirstAcquire, previousTab);
+		previousTab = newTab;
+	end
+end
 === SocialUISearchBoxTemplate ===
 -- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
 <ns0:EditBox xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUISearchBoxTemplate" inherits="SearchBoxNineSliceTemplate, UserScaledFrameTemplate" mixin="SocialUISearchBoxMixin" letters="40" virtual="true">
@@ -28592,6 +28609,23 @@ end
 			<ns0:OnTextChanged method="OnTextChanged" />
 		</ns0:Scripts>
 	</ns0:EditBox>
+
+
+=== SocialUITabTemplate ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUITabTemplate" mixin="SocialUITabMixin" inherits="LargeSideTabButtonTemplate" motionScriptsWhileDisabled="true" virtual="true">
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="Count" inherits="GameFontHighlightSmall" justifyH="CENTER" justifyV="MIDDLE">
+					<ns0:Size x="32" y="18" />
+
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Button>
 
 
 === SpellBookFrameMixin:OnActiveCategoryChanged ===

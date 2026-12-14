@@ -177,12 +177,12 @@ function K.ScrollBar(sb)
 	skinned[sb] = true
 end
 
--- an edit box (InputBoxTemplate's three pieces, or a backdrop template's NineSlice)
+-- an edit box (InputBoxTemplate's three pieces, a backdrop template's NineSlice, or a search
+-- bar's one Background)
 -- blizzard: skins
 function K.Edit(e)
 	if not usable(e) or skinned[e] then return end
-	for _, key in ipairs({ "Left", "Middle", "Right" }) do K.Fade(field(e, key)) end
-	K.Fade(field(e, "NineSlice"))
+	for _, key in ipairs({ "Left", "Middle", "Right", "NineSlice", "Background" }) do K.Fade(field(e, key)) end
 	K.Backdrop(e, "footer")
 end
 
@@ -296,13 +296,17 @@ function K.Panel(f, keep)
 	if not usable(f) then return end
 	K.Strip(f, keep)
 	K.Backdrop(f)
-	local title = K.Find(f, "TitleContainer.TitleText") or field(f, "TitleText")
-	local font = St.Font("bold")
-	if title and font then
-		local _, size, flags = title:GetFont()
-		title:SetFont(font, size, flags)
-	end
+	K.Title(K.Find(f, "TitleContainer.TitleText") or field(f, "TitleText"))
 	K.Close(field(f, "CloseButton"))
+end
+
+-- a window's title in our bold font, its size and flags kept
+-- blizzard: skins
+function K.Title(fs)
+	local font = St.Font("bold")
+	if not (usable(fs) and font) then return end
+	local _, size, flags = fs:GetFont()
+	fs:SetFont(font, size, flags)
 end
 
 -- fn skins a window at login ("login") or when the game's addon that makes it loads

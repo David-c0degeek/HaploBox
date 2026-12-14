@@ -140,7 +140,6 @@ local function materials()
 	end
 end
 
-local SOCIAL = { "FriendsFrame", "SocialUIFrame", "RaidParentFrame" }
 local SYSTEM = { "DressUpFrame" }
 
 local function button(middle)
@@ -161,40 +160,23 @@ local function gameMenu(member)
 	return f
 end
 
-test("the social and system groups: off by default, each on its own switch, live", function()
-	for _, name in ipairs(SOCIAL) do panel(name) end
+test("the system group: off by default, then on its switch, live", function()
 	for _, name in ipairs(SYSTEM) do panel(name) end
 	panel("AddonList")
-	local add = button("Middle")
-	FriendsFrameAddFriendButton = add
-	SocialUIFrame.FriendsList = CreateFrame("Frame")
-	SocialUIFrame.FriendsList.ActionButton = button("Center")
-	SocialUIFrame.FriendsList.FilterBar = CreateFrame("Frame")
-	SocialUIFrame.FriendsList.FilterBar.SearchBar = plain(CreateFrame("EditBox"))
-	SocialUIFrame.FriendsList.FilterBar.SearchBar.Background = region()
 	local menuButton = button("Center")
 	local menu = gameMenu(menuButton)
 	on()
-	eq(FriendsFrame.Bg.alpha + DressUpFrame.Bg.alpha, 2, "off by default")
-	HB.SetOption("windowLookSocial", true)
-	for _, name in ipairs(SOCIAL) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
-	eq(add.Middle.alpha, 0, "the friends window's button")
-	eq(SocialUIFrame.FriendsList.ActionButton.Center.alpha, 0, "the social window's red Add Friend button")
-	eq(SocialUIFrame.FriendsList.FilterBar.SearchBar.Background.alpha, 0, "the social window's search bar")
-	eq(DressUpFrame.Bg.alpha, 1, "the system group is its own switch")
+	eq(DressUpFrame.Bg.alpha, 1, "off by default")
 	HB.SetOption("windowLookSystem", true)
 	for _, name in ipairs(SYSTEM) do eq(_G[name].NineSlice.alpha, 0, name .. " skinned") end
 	eq(AddonList.NineSlice.alpha, 1, "the add-on list is not skinned")
 	eq(menu.Border.alpha + menu.Header.CenterBG.alpha, 0, "the game menu's border and header")
 	eq(menu.Header.Text.font, HB.Style.Font("bold"), "its title in our font")
 	eq(menuButton.Center.alpha, 0, "its pooled buttons")
-	HB.SetOption("windowLookSocial", false)
-	eq(FriendsFrame.Bg.alpha, 1, "social off at once")
-	eq(add.Middle.alpha, 1, "its button back")
-	eq(DressUpFrame.Bg.alpha, 0, "system stays")
-	for _, name in ipairs(SOCIAL) do _G[name] = nil end
+	HB.SetOption("windowLookSystem", false)
+	eq(DressUpFrame.Bg.alpha, 1, "off at once")
 	for _, name in ipairs(SYSTEM) do _G[name] = nil end
-	FriendsFrameAddFriendButton, GameMenuFrame, AddonList = nil, nil, nil
+	GameMenuFrame, AddonList = nil, nil
 end)
 
 test("switched off (the default): every window keeps the game's look", function()
@@ -771,56 +753,6 @@ local function sum(f, keys)
 	for _, k in ipairs(keys) do s = s + f[k].alpha end
 	return s
 end
-local TRANSLUCENT = { "Bg", "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopBorder",
-	"BottomBorder", "LeftBorder", "RightBorder" }
-
-test("the guild log: its frame, global-named title, Close button and scroll bar; the log's box kept", function()
-	local f = plain(CreateFrame("Frame", "CommunitiesGuildLogFrame"))
-	pieces(f, TRANSLUCENT)
-	CommunitiesGuildLogFrameTitle = CreateFrame("Frame")
-	CommunitiesGuildLogFrameCloseButton = button("Middle")
-	f.Container = CreateFrame("Frame")
-	f.Container.NineSlice = region()
-	local track = plain(CreateFrame("Frame"))
-	track.Begin, track.Middle, track.End = region(), region(), region()
-	f.Container.ScrollFrame = CreateFrame("Frame")
-	f.Container.ScrollFrame.ScrollBar = CreateFrame("Frame")
-	f.Container.ScrollFrame.ScrollBar.Track = track
-	W.addonsLoaded = { Blizzard_Communities = true }
-	on({ windowLookSocial = true })
-	eq(sum(f, TRANSLUCENT), 0, "its frame")
-	eq(CommunitiesGuildLogFrameTitle.font, HB.Style.Font("bold"), "the title found by its global name")
-	eq(CommunitiesGuildLogFrameCloseButton.Middle.alpha + track.Middle.alpha, 0, "its Close button and scroll bar")
-	eq(f.Container.NineSlice.alpha, 1, "the log's black box kept")
-	HB.SetOption("windowLookSocial", false)
-	eq(sum(f, TRANSLUCENT) + CommunitiesGuildLogFrameCloseButton.Middle.alpha, #TRANSLUCENT + 1, "off: back at once")
-	CommunitiesGuildLogFrame, CommunitiesGuildLogFrameTitle, CommunitiesGuildLogFrameCloseButton, W.addonsLoaded = nil, nil, nil, nil
-end)
-
-test("guild control on its addon's load: its frame, top strip and divider, title and controls", function()
-	local f = plain(CreateFrame("Frame", "GuildControlUI"))
-	pieces(f, TRANSLUCENT)
-	GuildControlUITopBg, GuildControlUIHbar, GuildControlUITitle = region(), region(), CreateFrame("Frame")
-	f.orderFrame = CreateFrame("Frame")
-	f.orderFrame.newButton = button("Middle")
-	local track = plain(CreateFrame("Frame"))
-	track.Begin, track.Middle, track.End = region(), region(), region()
-	f.bankTabFrame = CreateFrame("Frame")
-	f.bankTabFrame.inset = CreateFrame("Frame")
-	f.bankTabFrame.inset.scrollFrame = CreateFrame("Frame")
-	f.bankTabFrame.inset.scrollFrame.ScrollBar = CreateFrame("Frame")
-	f.bankTabFrame.inset.scrollFrame.ScrollBar.Track = track
-	on({ windowLookSocial = true })
-	eq(f.Bg.alpha, 1, "not before its addon loads")
-	W.addonsLoaded = { Blizzard_GuildControlUI = true }
-	fire("ADDON_LOADED", "Blizzard_GuildControlUI")
-	eq(sum(f, TRANSLUCENT) + GuildControlUITopBg.alpha + GuildControlUIHbar.alpha, 0, "its frame, top strip and divider")
-	eq(GuildControlUITitle.font, HB.Style.Font("bold"), "its title")
-	eq(f.orderFrame.newButton.Middle.alpha + track.Middle.alpha, 0, "a button and the scroll bar")
-	HB.SetOption("windowLookSocial", false)
-	eq(sum(f, TRANSLUCENT) + GuildControlUITopBg.alpha + GuildControlUIHbar.alpha, #TRANSLUCENT + 2, "off: back at once")
-	GuildControlUI, GuildControlUITopBg, GuildControlUIHbar, GuildControlUITitle, W.addonsLoaded = nil, nil, nil, nil, nil
-end)
 
 test("achievements on their addon's load: rock, metal and wood, the category parchment, the wood edge, controls; the banner kept; all or nothing", function()
 	local f = plain(CreateFrame("Frame", "AchievementFrame"))
@@ -865,49 +797,6 @@ test("achievements on their addon's load: rock, metal and wood, the category par
 	eq(total(), ALL, "off: back at once")
 	for _, name in ipairs(METAL) do _G[name] = nil end
 	AchievementFrame, AchievementFrameCloseButton, W.addonsLoaded = nil, nil, nil
-end)
-
-test("the group finder on its addon's load: one backdrop on the frame, the bare pages' art faded, the browse page's shadowed rock", function()
-	local parent = plain(CreateFrame("Frame", "LFGParentFrame"))
-	parent.Tab1 = systemTab(true)
-	LFGParentFrameCloseButton = CreateFrame("Button")
-	local pages = {}
-	for _, name in ipairs({ "LFGListingFrame", "LFGBrowseFrame", "LFGWhoListFrame" }) do
-		local p = plain(CreateFrame("Frame", name))
-		p.NineSlice, p.Bg, p.TopTileStreaks = region(), region(), region()
-		p.TitleContainer = CreateFrame("Frame")
-		p.TitleContainer.TitleText = CreateFrame("Frame")
-		_G[name] = p
-		pages[name] = p
-	end
-	local browse = pages.LFGBrowseFrame
-	local function tex(name, layer)
-		local r = region()
-		r.GetDrawLayer = function() return layer end
-		r.GetObjectType = function() return "Texture" end
-		r.GetName = function() return name end
-		return r
-	end
-	local rock = tex("LFGBrowseFrameBg", "BACKGROUND")
-	browse.Bg = tex("LFGBrowseFrameBg", "BACKGROUND")
-	LFGBrowseFrameBg = browse.Bg
-	browse.GetRegions = function() return rock, browse.Bg, browse.NineSlice end
-	browse.NineSlice.GetObjectType = function() return "Frame" end
-	browse.SendMessageButton = button("Middle")
-	on({ windowLookSocial = true })
-	eq(rock.alpha, 1, "not before its addon loads")
-	W.addonsLoaded = { Blizzard_GroupFinder_VanillaStyle = true }
-	fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle")
-	local listing, who = pages.LFGListingFrame, pages.LFGWhoListFrame
-	eq(listing.NineSlice.alpha + listing.Bg.alpha + who.Bg.alpha + browse.NineSlice.alpha, 0, "the pages' art")
-	eq(rock.alpha, 0, "the browse page's rock, found by its name")
-	eq(browse.Bg.alpha, 1, "its stone header strip kept")
-	eq(listing.TitleContainer.TitleText.font, HB.Style.Font("bold"), "each page's title")
-	eq(browse.SendMessageButton.Middle.alpha + parent.Tab1.LeftActive.alpha, 0, "a page's button and the frame's tab")
-	HB.SetOption("windowLookSocial", false)
-	eq(listing.NineSlice.alpha + rock.alpha + parent.Tab1.LeftActive.alpha, 3, "off: back at once")
-	for name in pairs(pages) do _G[name] = nil end
-	LFGParentFrame, LFGParentFrameCloseButton, LFGBrowseFrameBg, W.addonsLoaded = nil, nil, nil, nil
 end)
 
 -- QuestInfo, as the game's QuestInfo_Display colours it: the base set when the material or the

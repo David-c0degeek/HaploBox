@@ -33,6 +33,9 @@
   "CollectionsJournal",
   "ComboFrame",
   "CommunitiesFrame",
+  "CommunitiesGuildLogFrame",
+  "CommunitiesGuildLogFrameCloseButton",
+  "CommunitiesGuildLogFrameTitle",
   "CompactRaidFrameContainer",
   "CompactUnitFrame_SetUnit",
   "ContainerFrameCombinedBags",
@@ -52,6 +55,7 @@
   "FACTION_BAR_COLORS",
   "FCFTab_UpdateColors",
   "FocusFrame",
+  "FriendsFrame",
   "GameMenuFrame",
   "GameTime_GetTime",
   "GameTooltip",
@@ -87,6 +91,10 @@
   "GetUnitName",
   "GetXPExhaustion",
   "GossipFrame",
+  "GuildControlUI",
+  "GuildControlUIHbar",
+  "GuildControlUITitle",
+  "GuildControlUITopBg",
   "GuildRegistrarFrameEditBox",
   "HandleModifiedItemClick",
   "HasNoReleaseAura",
@@ -106,6 +114,11 @@
   "IsXPUserDisabled",
   "ItemRefTooltip",
   "KeybindFrames_InQuickKeybindMode",
+  "LFGBrowseFrame",
+  "LFGListingFrame",
+  "LFGParentFrame",
+  "LFGParentFrameCloseButton",
+  "LFGWhoListFrame",
   "LootFrame",
   "MacroFrame",
   "MacroFrameScrollFrame",
@@ -153,6 +166,7 @@
   "QuickKeybindFrame",
   "RAID_CLASS_COLORS",
   "RaidNotice_AddMessage",
+  "RaidParentFrame",
   "RaidWarningFrame",
   "RegisterStateDriver",
   "RegisterUnitWatch",
@@ -3898,6 +3912,12 @@
    ],
    "hash": "4592ee951e3b"
   },
+  "QuickJoinFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.xml"
+   ],
+   "hash": "880982befa53"
+  },
   "QuickJoinToastButton": {
    "files": [
     "Interface/AddOns/Blizzard_QuickJoin/QuickJoinToast.xml"
@@ -4468,11 +4488,23 @@
    ],
    "hash": "9e60d590137e"
   },
+  "SocialUIFrameMixin:RefreshTabs": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.lua"
+   ],
+   "hash": "7359c77acf91"
+  },
   "SocialUISearchBoxTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml"
    ],
    "hash": "d21f250ab9ee"
+  },
+  "SocialUITabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml"
+   ],
+   "hash": "728c8694d9fb"
   },
   "SpellBookFrameMixin:OnActiveCategoryChanged": {
    "files": [

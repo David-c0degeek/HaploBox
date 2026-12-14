@@ -477,3 +477,78 @@ test("auction house: skinned when its addon loads, also while parked off screen;
 	eq(f.scale .. " " .. f.point[1] .. " " .. tostring(f:IsShown()), "1 CENTER true", "its scale, place and showing as the game left them")
 	AuctionHouseFrame = nil
 end)
+
+-- the social windows: the friends window, the social window's pooled side tabs and search bar,
+-- the group finder's pages, guild control and the guild log
+test("social: friends, social, group finder, guild control and guild log in our look", function()
+	local friends = frame("Frame", "FriendsFrame")
+	local friendsArt = tex(friends)
+	local tab = frame("Button")
+	tab.Left = tex(tab)
+	friends.Tabs = { tab }
+	FriendsFrameAddFriendButton = frame("Button")
+	FriendsFrameAddFriendButton.Middle = tex(FriendsFrameAddFriendButton)
+	local social = frame("Frame", "SocialUIFrame")
+	social.FriendsList = frame()
+	social.FriendsList.FilterBar = frame()
+	social.FriendsList.FilterBar.SearchBar = frame("EditBox")
+	social.FriendsList.FilterBar.SearchBar.Background = tex(social.FriendsList.FilterBar.SearchBar)
+	local side = frame("Button")
+	side.Icon, side.SelectedTexture = tex(side), tex(side)
+	side.SetChecked = function() end
+	local active = {}
+	social.socialTabPool = { EnumerateActive = function() return pairs(active) end }
+	social.RefreshTabs = function() active[side] = true end
+	local lfg = frame("Frame", "LFGParentFrame")
+	local pages = {}
+	for _, name in ipairs({ "LFGListingFrame", "LFGBrowseFrame", "LFGWhoListFrame" }) do
+		local p = frame("Frame", name)
+		p.NineSlice, p.Bg = frame(), tex(p)
+		p.Inset = frame()
+		p.Inset.Bg, p.Inset.picture = tex(p.Inset), tex(p.Inset)
+		p.TitleContainer = frame()
+		p.TitleContainer.TitleText = frame()
+		pages[name] = p
+	end
+	local browse = pages.LFGBrowseFrame
+	local function named(layer)
+		local t = browse:CreateTexture(nil, layer)
+		t.GetName = function() return "LFGBrowseFrameBg" end
+		t.GetDrawLayer = function() return layer end
+		return t
+	end
+	local rock, art = named("BACKGROUND"), named("ARTWORK")
+	browse.Bg = named("BACKGROUND")
+	local control = frame("Frame", "GuildControlUI")
+	GuildControlUITopBg, GuildControlUITitle = tex(control), frame()
+	local log = frame("Frame", "CommunitiesGuildLogFrame")
+	local logArt = tex(log)
+	CommunitiesGuildLogFrameTitle = frame()
+	frame("Frame", "CommunitiesFrame")
+	on()
+	eq(friendsArt.alpha .. tab.Left.alpha .. FriendsFrameAddFriendButton.Middle.alpha, "000", "the friends window, a tab and a button")
+	eq(social.FriendsList.FilterBar.SearchBar.Background.alpha, 0, "the social window's search bar")
+	eq(made[side], nil, "a side tab not made yet")
+	social:RefreshTabs()
+	eq(made[side] ~= nil, true, "a side tab its pool made, once the tabs are refreshed")
+	eq(made[lfg], nil, "the group finder waits for its addon")
+	fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle")
+	eq(made[lfg] ~= nil, true, "its frame's backdrop")
+	local listing = pages.LFGListingFrame
+	eq(listing.NineSlice.alpha .. listing.Bg.alpha .. listing.Inset.Bg.alpha, "000", "a page's art")
+	eq(listing.Inset.picture.alpha, nil, "a picture in its inset kept")
+	eq(listing.TitleContainer.TitleText.font, HB.Style.Font("bold"), "a page's title")
+	eq(made[listing], nil, "no backdrop of its own")
+	eq(rock.alpha, 0, "the browse page's rock, found by its name and layer")
+	eq(browse.Bg.alpha, nil, "its stone header strip kept")
+	eq(art.alpha, nil, "art of the same name on another layer kept")
+	fire("ADDON_LOADED", "Blizzard_GuildControlUI")
+	eq(GuildControlUITopBg.alpha, 0, "guild control's top strip, by its global name")
+	eq(GuildControlUITitle.font, HB.Style.Font("bold"), "its title, by its global name")
+	fire("ADDON_LOADED", "Blizzard_Communities")
+	eq(logArt.alpha, 0, "the guild log's frame")
+	eq(CommunitiesGuildLogFrameTitle.font, HB.Style.Font("bold"), "its title, by its global name")
+	FriendsFrame, FriendsFrameAddFriendButton, SocialUIFrame, LFGParentFrame = nil, nil, nil, nil
+	LFGListingFrame, LFGBrowseFrame, LFGWhoListFrame, GuildControlUI, GuildControlUITopBg = nil, nil, nil, nil, nil
+	GuildControlUITitle, CommunitiesGuildLogFrame, CommunitiesGuildLogFrameTitle, CommunitiesFrame = nil, nil, nil, nil
+end)
