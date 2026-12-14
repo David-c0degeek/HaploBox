@@ -157,6 +157,52 @@ local function friendsGame(o)
 	ADD_NEW_FRIEND, ENTER_CHARACTER_NAME_OR_BATTLETAG, SEND_REQUEST = "Add Friend", "Name or BattleTag", "Send"
 	ADD_IGNORE_LABEL, ADDING_FRIENDS_DISABLED = "Ignore whom?", "Adding friends is disabled"
 	BATTLENET_UNAVAILABLE, ERR_SYSTEM_DISABLED = "BN unavailable", "System disabled"
+	-- Quick Join; W.sq.info[guid] = { canJoin, need = { tank, healer, damage }, members, queues }
+	local function q(kind, name) return { queueData = { queueType = kind, name = name } } end
+	W.q = q
+	W.sq = { on = true, groups = { "Party-1", "Party-2" }, roles = { true, true, true }, join = true, info = {
+		["Party-1"] = { canJoin = true, need = { true, true, true }, members = { { guid = "P11" }, { guid = "P12" } },
+			queues = { q("lfg", "Deadmines") } },
+		["Party-2"] = { canJoin = false, need = { false, false, true }, members = { { guid = "P21" } },
+			queues = { q("pvp", "Arathi") } },
+	} }
+	W.inGroup = false
+	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON = SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856
+	C_SocialQueue = {
+		IsSystemSupported = function() return true end,
+		IsSystemEnabled = function() return W.sq.on end,
+		GetAllGroups = function() return W.sq.groups end,
+		GetGroupInfo = function(g)
+			local i = W.sq.info[g]
+			if i then return i.canJoin, #i.queues, i.need[1], i.need[2], i.need[3] end
+		end,
+		GetGroupMembers = function(g) local i = W.sq.info[g] return i and i.members end,
+		GetGroupQueues = function(g) local i = W.sq.info[g] return i and i.queues end,
+		RequestToJoin = function(g, t, h, d)
+			call("join " .. g .. " " .. tostring(t) .. " " .. tostring(h) .. " " .. tostring(d))
+			return W.sq.join
+		end,
+	}
+	C_LFGList = { GetAvailableRoles = function() return W.sq.roles[1], W.sq.roles[2], W.sq.roles[3] end }
+	function IsInGroup() return W.inGroup end
+	function SocialQueueUtil_GetRelationshipInfo(guid) return "N" .. guid, "|cffc", "guild", "link:" .. guid end
+	function SocialQueueUtil_GetQueueName(data) return data.name end
+	function SocialQueueUtil_GetHeaderName(g) return "head " .. g end
+	function SocialQueueUtil_HasRelationshipWithLeader() return true end
+	function SocialQueueUtil_SetTooltip(tip, title, queues, canJoin)
+		tip:SetText(title .. " " .. #queues .. " " .. tostring(canJoin))
+	end
+	function WillAcceptInviteRemoveQueues() return W.sq.removeQueues == true end
+	function GetIconForRole(role, off) return role .. (off and "-off" or "") end
+	LinkUtil = { SplitLink = function(l) return l, "text" end }
+	function SetItemRef(link) call("whisper " .. link) end
+	UIErrorsFrame.AddMessage = function(_, m) call("error " .. m) end
+	SOCIAL_UI_QUICK_JOIN_TAB_NAME, JOIN_QUEUE, SIGN_UP, WHISPER = "Quick Join", "Join", "Sign Up", "Whisper"
+	QUICK_JOIN_FAILED, QUICK_JOIN_ALREADY_IN_PARTY, QUICK_JOIN_ROLE_NOT_NEEDED = "Join failed", "In a party", "Not needed"
+	YOUR_CLASS_MAY_NOT_PERFORM_ROLE, ACCEPTING_INVITE_WILL_REMOVE_QUEUE = "Not your class", "Leaves your queues"
+	LFG_LIST_IN_QUOTES, PLAYER_LIST_DELIMITER, DISABLED_FONT_COLOR_CODE = "'%s'", ",", "|cgrey"
+	FONT_COLOR_CODE_CLOSE, UNKNOWNOBJECT = "|r", "Unknown"
+	ROLE_DESCRIPTION1, ROLE_DESCRIPTION2, ROLE_DESCRIPTION3 = "Damage", "Tank", "Healer"
 	CreateFrame("Frame", "SocialUIFrame")
 	SocialUIFrame.shown = false
 end
@@ -694,4 +740,226 @@ test("friends: the ignore and block lists; remove the entry shown; usable with f
 	W.bn.ignores, W.bn.blocks = {}, {}
 	fire("IGNORELIST_UPDATE")
 	eq(names(b), "", "nothing ignored or blocked: no headers")
+end)
+
+local function groupRow(guid)
+	for _, row in ipairs(ui().groups.rows) do
+		if row:IsShown() and row.node and row.node.guid == guid then return row end
+	end
+end
+local function role(r) return ui().roles[r] end
+local function joinReady()
+	start()
+	open()
+	page("quickjoin")
+	local row = groupRow("Party-1")
+	row.scripts.OnClick(row, "LeftButton")
+	click(role("TANK"))
+	click(role("HEALER"))
+	W.calls = {}
+end
+
+test("friends: Quick Join lists the groups as the game's, with their count", function()
+	start()
+	W.sq.info["Party-1"].queues = { W.q("lfg", "Deadmines"), W.q("lfg", "Stockade"), W.q("pvp", "Arathi"), W.q("lfg", "Maraudon") }
+	open()
+	eq(ui().pages.quickjoin:GetText(), "Quick Join (2)", "the page with how many groups")
+	page("quickjoin")
+	eq(ui().groups:IsShown(), true, "the groups")
+	local one, two = groupRow("Party-1"), groupRow("Party-2")
+	eq(one.members:GetText(), "|cffcNP11,|r\n|cffcNP12|r", "the members in their relationship colours")
+	eq(one.queues:GetText(), "Deadmines,\nStockade,\n|cffcccccc+2|r", "three lines, the rest counted")
+	eq(one.icon.desaturated, false, "joinable: the icon in colour")
+	eq(two.members:GetText(), "|cgreyNP21|r", "not joinable: grey")
+	eq(two.queues:GetText(), "|cgreyArathi|r", "its queues too")
+	eq(two.icon.desaturated, true, "and its icon")
+	W.sq.info["Party-2"].queues = { W.q("lfglist", "Keys") }
+	W.sq.info["Party-2"].canJoin = true
+	fire("SOCIAL_QUEUE_UPDATE")
+	eq(groupRow("Party-2").queues:GetText(), "'Keys'", "a premade group's name in quotes")
+	eq(groupRow("Party-2").icon.atlas, "socialqueuing-icon-group", "with the group icon")
+	one = groupRow("Party-1")
+	one.scripts.OnEnter(one)
+	eq(tipText(), "head Party-1 4 true", "the game's tooltip, read now")
+end)
+
+test("friends: Quick Join's count follows the queue without repainting the friends list", function()
+	start()
+	open()
+	local searches = W.bn.searches
+	W.sq.groups = { "Party-1" }
+	fire("SOCIAL_QUEUE_UPDATE")
+	eq(ui().pages.quickjoin:GetText(), "Quick Join (1)", "the count")
+	eq(W.bn.searches, searches, "the friends list not read again")
+end)
+
+test("friends: without the social queue Quick Join is not offered", function()
+	start()
+	open()
+	page("quickjoin")
+	W.sq.on = false
+	fire("SOCIAL_UI_SOCIAL_QUEUE_SYSTEM_STATUS_UPDATED")
+	eq(ui().list:IsShown(), true, "back to the friends list")
+	eq(ui().pages.quickjoin:IsEnabled(), false, "Quick Join off")
+	page("quickjoin")
+	eq(ui().list:IsShown(), true, "a click does not open it")
+	W.sq.on = true
+	fire("SOCIAL_UI_SOCIAL_QUEUE_SYSTEM_STATUS_UPDATED")
+	eq(ui().pages.quickjoin:IsEnabled(), true, "back on")
+end)
+
+test("friends: Join asks with the roles picked, once a joinable group is picked", function()
+	start()
+	open()
+	page("quickjoin")
+	eq(ui().action:GetText(), "Join", "the game's Join")
+	eq(ui().action:IsEnabled(), false, "nothing picked: off")
+	local two = groupRow("Party-2")
+	W.sounds = {}
+	two.scripts.OnClick(two, "LeftButton")
+	eq(two.sel:IsShown(), false, "a group that cannot be joined is not picked")
+	eq(#W.sounds, 0, "nor clicks")
+	local one = groupRow("Party-1")
+	one.scripts.OnClick(one, "LeftButton")
+	eq(groupRow("Party-1").sel:IsShown(), true, "picked")
+	eq(ui().action:IsEnabled(), false, "no role: off")
+	click(role("TANK"))
+	eq(role("TANK").check:IsShown(), true, "the tank role ticked")
+	eq(ui().action:IsEnabled(), true, "on")
+	click(ui().action)
+	eq(calls(), "join Party-1 true false false", "asked to join as tank")
+	W.calls = {}
+	W.sq.join = false
+	click(ui().action)
+	eq(calls(), "join Party-1 true false false|error Join failed", "the game's message when it fails")
+end)
+
+test("friends: the role buttons as the game's: your class, and what the group needs", function()
+	start()
+	W.sq.roles = { true, false, true }
+	W.sq.info["Party-1"].need = { false, true, true }
+	open()
+	page("quickjoin")
+	eq(role("HEALER"):IsEnabled(), false, "a role your class cannot take")
+	eq(role("HEALER").icon.atlas, "HEALER-off", "shown off")
+	eq(role("TANK"):IsEnabled(), true, "nothing picked: the rest on")
+	local one = groupRow("Party-1")
+	one.scripts.OnClick(one, "LeftButton")
+	eq(role("TANK"):IsEnabled(), false, "a role the group does not need")
+	role("TANK").scripts.OnEnter(role("TANK"))
+	eq(tipText() .. " / " .. GameTooltip.lines[#GameTooltip.lines], "Tank / Not needed", "the role's text with the game's reason")
+	eq(ui().warning:IsShown(), false, "no queue to lose: no warning")
+	W.sq.removeQueues = true
+	fire("SOCIAL_QUEUE_UPDATE")
+	eq(ui().warning:IsShown(), true, "joining would leave your queues: the game's warning")
+end)
+
+test("friends: Join reads the group again when clicked, with no event between", function()
+	joinReady()
+	W.inGroup = true
+	click(ui().action)
+	eq(calls(), "", "joined a group meanwhile: nothing")
+	W.inGroup = false
+	W.sq.groups = { "Party-2" }
+	click(ui().action)
+	eq(calls(), "", "the group gone: nothing")
+	W.sq.groups = { "Party-1", "Party-2" }
+	W.sq.info["Party-1"].canJoin = false
+	click(ui().action)
+	eq(calls(), "", "can no longer be joined: nothing")
+	W.sq.info["Party-1"].canJoin = true
+	W.sq.info["Party-1"].need = { false, true, true }
+	click(ui().action)
+	eq(calls(), "join Party-1 false true false", "a role no longer needed is left out")
+	W.calls = {}
+	W.sq.info["Party-1"].need = { false, false, true }
+	click(ui().action)
+	eq(calls(), "", "none of the picked roles needed: nothing")
+	W.sq.info["Party-1"].need = { true, true, true }
+	W.sq.roles = { false, true, true }
+	click(ui().action)
+	eq(calls(), "join Party-1 false true false", "a role your class can no longer take is left out")
+	W.calls = {}
+	W.sq.roles = { true, true, true }
+	W.sq.info["Party-1"].queues = { W.q("lfg", "Deadmines"), W.q("lfglist", "Keys") }
+	click(ui().action)
+	eq(calls(), "", "a premade listing among its queues now: nothing")
+	local odd = W.q("lfg", "Deadmines")
+	W.secrets = { lfg = true }
+	W.sq.info["Party-1"].queues = { odd }
+	click(ui().action)
+	eq(calls(), "", "a queue whose kind cannot be read: nothing")
+	W.secrets = {}
+	W.sq.info["Party-1"].queues = { W.q("lfg", "Deadmines") }
+	local getQueues = C_SocialQueue.GetGroupQueues
+	C_SocialQueue.GetGroupQueues = function() return nil end
+	click(ui().action)
+	eq(calls(), "", "its queues refused: nothing")
+	C_SocialQueue.GetGroupQueues = function() error("restricted") end
+	click(ui().action)
+	eq(calls(), "", "the queue list errors: nothing")
+	C_SocialQueue.GetGroupQueues = function() return {} end
+	click(ui().action)
+	eq(calls(), "", "fewer queues than the group has: nothing")
+	C_SocialQueue.GetGroupQueues = getQueues
+	W.sq.on = false
+	click(ui().action)
+	eq(calls(), "", "the social queue off: nothing")
+end)
+
+test("friends: a premade group signs up in the game's window; in a group Join is off", function()
+	start()
+	W.sq.info["Party-1"].queues = { W.q("lfg", "Deadmines"), W.q("lfglist", "Keys") }
+	open()
+	page("quickjoin")
+	local one = groupRow("Party-1")
+	one.scripts.OnClick(one, "LeftButton")
+	click(role("TANK"))
+	eq(ui().action:GetText(), "Join", "the label from the first queue, as the game's")
+	eq(ui().action:IsEnabled(), false, "a premade listing among its queues: not from here")
+	ui().action.hooks.OnEnter[1](ui().action)
+	eq(tipText(), "Sign up to this group in the game's Quick Join.", "it says where")
+	W.sq.info["Party-1"].queues = { W.q("lfglist", "Keys") }
+	fire("LFG_LIST_SEARCH_RESULT_UPDATED")
+	eq(ui().action:GetText(), "Sign Up", "a premade first: the game's Sign Up")
+	local odd = W.q("lfg", "Deadmines")
+	W.secrets = { lfg = true }
+	W.sq.info["Party-1"].queues = { odd }
+	fire("SOCIAL_QUEUE_UPDATE")
+	eq(ui().action:IsEnabled(), false, "a queue whose kind cannot be read: off")
+	ui().action.hooks.OnEnter[1](ui().action)
+	eq(tipText(), "This group's queues cannot be read right now.", "and says so")
+	W.secrets = {}
+	local getQueues = C_SocialQueue.GetGroupQueues
+	C_SocialQueue.GetGroupQueues = function() return nil end
+	fire("SOCIAL_QUEUE_UPDATE")
+	eq(ui().action:IsEnabled(), false, "its queue list refused: off")
+	C_SocialQueue.GetGroupQueues = getQueues
+	W.sq.info["Party-1"].queues = { W.q("lfg", "Deadmines") }
+	W.inGroup = true
+	fire("GROUP_JOINED")
+	eq(ui().action:IsEnabled(), false, "in a group: off")
+	ui().action.hooks.OnEnter[1](ui().action)
+	eq(tipText(), "In a party", "with the game's reason")
+end)
+
+test("friends: Quick Join's pick goes with its group and when the window closes; Whisper", function()
+	joinReady()
+	W.sq.groups = { "Party-2" }
+	fire("SOCIAL_QUEUE_UPDATE")
+	eq(ui().action:IsEnabled(), false, "the picked group left the list: nothing picked")
+	W.sq.groups = { "Party-1", "Party-2" }
+	fire("SOCIAL_QUEUE_UPDATE")
+	eq(groupRow("Party-1").sel:IsShown(), false, "and it stays unpicked")
+	local one = groupRow("Party-1")
+	one.scripts.OnClick(one, "LeftButton")
+	eq(ui().action:IsEnabled(), true, "picked again (the roles kept)")
+	press("O")
+	press("O")
+	eq(ui().action:IsEnabled(), false, "opened again: nothing picked, as the game's")
+	one = groupRow("Party-1")
+	one.scripts.OnClick(one, "RightButton")
+	eq(HaploBoxMenu.items[1].title, "NP11", "the first member's name")
+	HaploBoxMenu.items[2].pick()
+	eq(calls(), "whisper link:P11", "Whisper through the member's link")
 end)

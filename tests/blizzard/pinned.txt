@@ -4206,6 +4206,20 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetSkillLineInfo",Returns={1={Name="skillLineAttributes",Nilable=true,Type="SkillLineAttributes"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SkillInfo.SetSelectedSkill ===
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="SetSelectedSkill",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SocialQueue.GetAllGroups ===
+{Arguments={1={Default=false,Name="allowNonJoinable",Nilable=false,Type="bool"},2={Default=false,Name="allowNonQueuedGroups",Nilable=false,Type="bool"}},Name="GetAllGroups",Returns={1={InnerType="WOWGUID",Name="groupGUIDs",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SocialQueue.GetGroupInfo ===
+{Arguments={1={Name="groupGUID",Nilable=false,Type="WOWGUID"}},MayReturnNothing=true,Name="GetGroupInfo",Returns={1={Name="canJoin",Nilable=false,Type="bool"},2={Name="numQueues",Nilable=false,Type="number"},3={Name="needTank",Nilable=false,Type="bool"},4={Name="needHealer",Nilable=false,Type="bool"},5={Name="needDamage",Nilable=false,Type="bool"},6={Name="isSoloQueueParty",Nilable=false,Type="bool"},7={Name="questSessionActive",Nilable=false,Type="bool"},8={Name="leaderGUID",Nilable=false,Type="WOWGUID"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SocialQueue.GetGroupMembers ===
+{Arguments={1={Name="groupGUID",Nilable=false,Type="WOWGUID"}},MayReturnNothing=true,Name="GetGroupMembers",Returns={1={InnerType="SocialQueuePlayerInfo",Name="groupMembers",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SocialQueue.GetGroupQueues ===
+{Arguments={1={Name="groupGUID",Nilable=false,Type="WOWGUID"}},MayReturnNothing=true,Name="GetGroupQueues",Returns={1={InnerType="SocialQueueGroupQueueInfo",Name="queues",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SocialQueue.IsSystemEnabled ===
+{Name="IsSystemEnabled",Returns={1={Name="isSystemEnabled",Nilable=false,Type="bool"}},Type="Function"}
+=== C_SocialQueue.IsSystemSupported ===
+{Name="IsSystemSupported",Returns={1={Name="isSystemSupported",Nilable=false,Type="bool"}},Type="Function"}
+=== C_SocialQueue.RequestToJoin ===
+{Arguments={1={Name="groupGUID",Nilable=false,Type="WOWGUID"},2={Default=false,Name="applyAsTank",Nilable=false,Type="bool"},3={Default=false,Name="applyAsHealer",Nilable=false,Type="bool"},4={Default=false,Name="applyAsDamage",Nilable=false,Type="bool"}},Name="RequestToJoin",Returns={1={Name="requestSuccessful",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SocialRestrictions.IsFriendsDisabled ===
 {Name="IsFriendsDisabled",Returns={1={Name="disabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_SpecializationInfo.GetActiveSpecGroup ===
@@ -13271,6 +13285,16 @@ end
 {Arguments={1={Name="playerWeaponSkill",Nilable=true,Type="number"},2={Name="targetDefenseSkill",Nilable=false,Type="number"}},Documentation={1="If no playerWeaponSkill value is provided, uses the skill value for the player's main hand weapon/shapeshift form."},Name="GetGlancingBlowChance",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitStatsRestricted=true,Type="Function"}
 === GetGlancingBlowPenalty ===
 {Arguments={1={Name="playerWeaponSkill",Nilable=true,Type="number"},2={Name="targetDefenseSkill",Nilable=false,Type="number"}},Documentation={1="If no playerWeaponSkill value is provided, uses the skill value for the player's main hand weapon/shapeshift form."},Name="GetGlancingBlowPenalty",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitStatsRestricted=true,Type="Function"}
+=== GetIconForRole ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/TextureUtil.lua
+function GetIconForRole(role, showDisabled)
+	if LFGRoleIcons[role] == nil or DisabledLFGRoleIcons[role] == nil then
+		error("Unknown role: " .. tostring(role));
+		return;
+	end
+
+	return showDisabled and DisabledLFGRoleIcons[role] or LFGRoleIcons[role];
+end
 === GetInstanceInfo ===
 {Name="GetInstanceInfo",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="lfgDungeonID",Nilable=true,Type="number"},11={Default=false,Name="hasWorldTier",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"},3={Name="difficultyID",Nilable=false,Type="number"},4={Name="difficultyName",Nilable=false,Type="cstring"},5={Name="maxPlayers",Nilable=false,Type="number"},6={Name="dynamicDifficulty",Nilable=false,Type="number"},7={Name="isDynamic",Nilable=true,Type="bool"},8={Name="instanceID",Nilable=false,Type="number"},9={Name="instanceGroupSize",Nilable=false,Type="number"}},Type="Function"}
 === GetInventorySlotInfo ===
@@ -17578,6 +17602,11 @@ LIST_DELIMITER = ", "
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== LinkUtil.SplitLink ===
+-- Interface/AddOns/Blizzard_SharedXML/LinkUtil.lua
+function LinkUtil.SplitLink(link) -- returns linkText and displayText
+	return link:match("^|H(.+)|h(.*)|h$");
+end
 === Logout ===
 {Name="Logout",Type="Function"}
 === LootFrame ===
@@ -29668,6 +29697,288 @@ end
 === QuestTextContrast ===
 -- Interface/AddOns/Blizzard_AccessibilityTemplates/QuestTextContrast.lua
 QuestTextContrast = {}
+=== QuickJoinButtonMixin:OnClick ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinButtonMixin:OnClick(button)
+	if ( button == "LeftButton" ) then
+		if ( self:GetEntry():CanJoin() ) then
+			PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+			self.mainPanel:SelectGroup(self:GetEntry():GetGUID());
+		end
+	elseif ( button == "RightButton" ) then
+		self:OpenContextMenu();
+	end
+end
+=== QuickJoinEntryMixin:ApplyToFrame ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinEntryMixin:ApplyToFrame(frame)
+	--Names
+	local memberPoint, memberRelativeTo, memberRelativePoint, memberX = frame.MemberName:GetPoint(1);
+	frame.MemberName:SetPoint(memberPoint, memberRelativeTo, memberRelativePoint, memberX, -TextSizeManager:GetScaledValue(QUICK_JOIN_VERTICAL_PADDING));
+	for i=1, #self.displayedMembers do
+		local name, color, relationship, playerLink = SocialQueueUtil_GetRelationshipInfo(self.displayedMembers[i].guid, nil, self.displayedMembers[i].clubId);
+		local nameObj = frame.Members[i];
+		if ( not nameObj ) then
+			nameObj = frame:CreateFontString(nil, "ARTWORK", "QuickJoinButtonMemberTemplate");
+			nameObj:SetPoint("TOPLEFT", frame.Members[i-1], "BOTTOMLEFT", 0, -QUICK_JOIN_NAME_SEPARATION);
+			nameObj:SetPoint("TOPRIGHT", frame.Members[i-1], "BOTTOMRIGHT", 0, -QUICK_JOIN_NAME_SEPARATION);
+			frame.Members[i] = nameObj;
+		end
+
+		nameObj.playerLink = playerLink;
+		nameObj.name = name;
+
+		if ( i < #self.displayedMembers ) then
+			name = name..",";
+		end
+
+		local displayName = playerLink or name;
+		if ( self.zombieMemberIndices[i] or not self:CanJoin() ) then
+			name = ("%s%s|r"):format(DISABLED_FONT_COLOR_CODE, displayName);
+		else
+			--Use the color code for our relationship
+			name = ("%s%s|r"):format(color, displayName);
+		end
+
+		nameObj:SetText(name);
+		nameObj:Show();
+	end
+
+	for i=#self.displayedMembers + 1, #frame.Members do
+		frame.Members[i]:Hide();
+	end
+
+	-- Queue Icon
+	local useGroupIcon = #self.displayedQueues > 0 and self.displayedQueues[1].queueData.queueType == "lfglist";
+	frame.Icon:SetAtlas(useGroupIcon and "socialqueuing-icon-group" or "friends-icon-eye");
+	local iconWidth = 20;
+	local iconHeight = useGroupIcon and 18 or 20;
+	frame.Icon:SetSize(TextSizeManager:GetScaledValue(iconWidth), TextSizeManager:GetScaledValue(iconHeight));
+
+	--Queues
+	local groupIsJoinable = self:CanJoin();
+
+	frame.QueueName:ClearAllPoints();
+	frame.QueueName:SetPoint("LEFT", frame.MemberName, "RIGHT", frame.Icon:GetWidth() + 6, 0);
+	frame.QueueName:SetPoint("RIGHT", frame, "RIGHT", -7, 0);
+	for i=1, #self.displayedQueues do
+		local queue = self.displayedQueues[i];
+
+		local queueObj = frame.Queues[i];
+		if ( not queueObj ) then
+			queueObj = frame:CreateFontString(nil, "ARTWORK", "QuickJoinButtonQueueTemplate");
+			queueObj:SetPoint("TOPLEFT", frame.Queues[i-1], "BOTTOMLEFT", 0, -QUICK_JOIN_NAME_SEPARATION);
+			queueObj:SetPoint("TOPRIGHT", frame.Queues[i-1], "BOTTOMRIGHT", 0, -QUICK_JOIN_NAME_SEPARATION);
+			frame.Queues[i] = queueObj;
+		end
+
+		if ( i == MAX_NUM_DISPLAYED_QUEUES and i ~= #self.displayedQueues ) then
+			local color = "|cffcccccc";
+			if ( not groupIsJoinable ) then
+				color = DISABLED_FONT_COLOR_CODE;
+			end
+			local truncatedLine = string.format(color.."+%d"..FONT_COLOR_CODE_CLOSE, 1 + #self.displayedQueues - MAX_NUM_DISPLAYED_QUEUES);
+			queueObj:SetText(truncatedLine);
+			queueObj:Show();
+			break;
+		end
+
+		local queueName = queue.cachedQueueName;
+
+		if ( not queueName ) then
+			GMError("No queue name found");
+		else
+			if ( self.displayedQueues[i].queueData.queueType == "lfglist" ) then
+				queueName = string.format(LFG_LIST_IN_QUOTES, queueName);
+			end
+
+			if ( i < #self.displayedQueues ) then
+				queueName = queueName..PLAYER_LIST_DELIMITER;
+			end
+
+			if ( self.zombieQueueIndices[i] or not self:CanJoin() ) then
+				queueName = DISABLED_FONT_COLOR_CODE..queueName..FONT_COLOR_CODE_CLOSE;
+			end
+		end
+		queueObj:SetText(queueName);
+		queueObj:Show();
+	end
+
+	if ( groupIsJoinable ) then
+		frame.Icon:SetDesaturation(0);
+		frame.Icon:SetAlpha(0.9);
+	else
+		frame.Icon:SetDesaturation(1);
+		frame.Icon:SetAlpha(0.3);
+	end
+
+	for i=#self.displayedQueues + 1, #frame.Queues do
+		frame.Queues[i]:Hide();
+	end
+
+	frame:SetHeight(self:CalculateHeight());
+end
+=== QuickJoinEntryMixin:ApplyToTooltip ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinEntryMixin:ApplyToTooltip(tooltip)
+	local members = self.displayedMembers;
+	if ( not members ) then
+		GMError("Applying quick join entry to tooltip with no members.");
+		return;
+	end
+
+	SocialQueueUtil_SetTooltip(tooltip, SocialQueueUtil_GetHeaderName(self.guid), self.displayedQueues, self:CanJoin(), self:HasLocalRelationshipWithLeader());
+end
+=== QuickJoinEntryMixin:AttemptJoin ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinEntryMixin:AttemptJoin()
+	local lfgListInfo = self:GetActiveLFGListInfo();
+	if ( lfgListInfo ) then
+		LFGListApplicationDialog_Show(LFGListApplicationDialog, lfgListInfo.queueData.lfgListID);
+	else
+		QuickJoinRoleSelectionFrame:ShowForGroup(self:GetGUID());
+	end
+end
+=== QuickJoinEntryMixin:GetActiveLFGListInfo ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinEntryMixin:GetActiveLFGListInfo()
+	for i, queueInfo in ipairs(self.displayedQueues) do
+		if ( not self.zombieQueueIndices[i] ) then
+			if ( queueInfo.queueData.queueType == "lfglist" ) then
+				return queueInfo;
+			end
+		end
+	end
+end
+=== QuickJoinEntryMixin:Update ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinEntryMixin:Update()
+	local newMembers = C_SocialQueue.GetGroupMembers(self.guid) or {};
+	local newQueues = C_SocialQueue.GetGroupQueues(self.guid) or {};
+
+	self.zombieMemberIndices = self:BackfillAndUpdateFields(newMembers, self.displayedMembers, guidIDGetter);
+	self.zombieQueueIndices = self:BackfillAndUpdateFields(newQueues, self.displayedQueues, queueIDGetter);
+	for i, queue in ipairs(self.displayedQueues) do
+		if ( self.zombieQueueIndices[i] ) then
+			queue.isZombie = true;
+		else
+			queue.isZombie = false;
+		end
+	end
+
+	local canJoin, numQueues = C_SocialQueue.GetGroupInfo(self.guid);
+	self.canJoin = canJoin and numQueues and numQueues > 0;
+	self:UpdateLeader();
+
+	--Cache off names of groups in case we lose the information to get them later
+	for i=1, #self.displayedQueues do
+		local queue = self.displayedQueues[i];
+		local queueName = SocialQueueUtil_GetQueueName(queue.queueData);
+		if ( queueName ) then
+			queue.cachedQueueName = queueName;
+		end
+	end
+end
+=== QuickJoinMixin:OpenContextMenu ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinMixin:OpenContextMenu(quickJoinButton, overrideMemberInfo)
+	local memberInfo = overrideMemberInfo or quickJoinButton.Members[1];
+	if not memberInfo.playerLink then
+		return;
+	end
+
+	MenuUtil.CreateContextMenu(self, function(owner, rootDescription)
+		rootDescription:SetTag("MENU_QUICK_JOIN");
+
+		rootDescription:CreateTitle(memberInfo.name);
+		rootDescription:CreateButton(WHISPER, function()
+			local link, text = LinkUtil.SplitLink(memberInfo.playerLink);
+			SetItemRef(link, text, "LeftButton");
+		end);
+	end);
+end
+=== QuickJoinMixin:SelectGroup ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinMixin:SelectGroup(guid)
+	local oldSelectedGUID = self.selectedGUID;
+	self.selectedGUID = guid;
+	self:UpdateScrollFrame();
+	self:UpdateJoinButtonState();
+
+	local function UpdateButtonSelection(guid, selected)
+		if guid then
+			local button = self.ScrollBox:FindFrameByPredicate(function(button, elementData)
+				return elementData.guid == guid;
+			end);
+			if button then
+				button:SetSelected(selected);
+			end
+		end
+	end;
+
+	UpdateButtonSelection(oldSelectedGUID, false);
+	UpdateButtonSelection(guid, true);
+end
+=== QuickJoinMixin:UpdateJoinButtonState ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinMixin:UpdateJoinButtonState()
+	local joinButton = self:GetJoinButton();
+
+	-- Request To Join as our default button text if nothing is selected.
+	joinButton:SetText(JOIN_QUEUE);
+
+	if ( IsInGroup(LE_PARTY_CATEGORY_HOME) ) then
+		joinButton:Disable();
+		joinButton.tooltip = QUICK_JOIN_ALREADY_IN_PARTY;
+	elseif ( self:GetSelectedGroup() == nil ) then
+		joinButton:Disable();
+		joinButton.tooltip = nil;
+	else
+		joinButton:Enable();
+		joinButton.tooltip = nil;
+
+		local queues = C_SocialQueue.GetGroupQueues(self:GetSelectedGroup());
+		if ( queues and queues[1] and queues[1].queueData.queueType == "lfglist" ) then
+			joinButton:SetText(SIGN_UP);
+		end
+	end
+end
+=== QuickJoinRoleSelectionMixin:OnAccept ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinRoleSelectionMixin:OnAccept()
+	if ( not C_SocialQueue.RequestToJoin(self.guid, self:GetSelectedRoles()) ) then
+		UIErrorsFrame:AddMessage(QUICK_JOIN_FAILED, 1.0, 0.1, 0.1, 1.0);
+	end
+	StaticPopupSpecial_Hide(self);
+end
+=== QuickJoinRoleSelectionMixin:ShowForGroup ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua
+function QuickJoinRoleSelectionMixin:ShowForGroup(guid)
+	self.guid = guid;
+	local canJoin, numQueues, needTank, needHealer, needDamage = C_SocialQueue.GetGroupInfo(guid);
+	self:SetDisabledRoles(
+		not needTank and QUICK_JOIN_ROLE_NOT_NEEDED,
+		not needHealer and QUICK_JOIN_ROLE_NOT_NEEDED,
+		not needDamage and QUICK_JOIN_ROLE_NOT_NEEDED
+	);
+
+	if ( WillAcceptInviteRemoveQueues() ) then
+		self.QueueWarningText:Show();
+		self:SetHeight(ROLE_SELECTION_PROMPT_DEFAULT_HEIGHT + self.QueueWarningText:GetHeight() + 8);
+	else
+		self.QueueWarningText:Hide();
+		self:SetHeight(ROLE_SELECTION_PROMPT_DEFAULT_HEIGHT);
+	end
+	StaticPopupSpecial_Show(self);
+end
+=== QuickJoinSocialViewMixin:InitializeActionButton ===
+-- Interface/AddOns/Blizzard_QuickJoin/QuickJoinSocialView.lua
+function QuickJoinSocialViewMixin:InitializeActionButton()
+	Mixin(self.ActionButton, QuickJoinSocialViewJoinButtonMixin);
+	self.ActionButton.PerformClickAction = function() self:JoinQueue(); end
+
+	self.ActionButton:SetText(JOIN_QUEUE);
+end
 === QuickJoinToastButton ===
 -- Interface/AddOns/Blizzard_QuickJoin/QuickJoinToast.xml
 <ns0:ContainedAlertFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuickJoinToastButton" frameStrata="LOW" frameLevel="4" parent="UIParent" inherits="QuickKeybindButtonTemplate" mixin="QuickJoinToastMixin" motionScriptsWhileDisabled="true" roleset="chat" hidden="true">
@@ -30454,6 +30765,14 @@ end
 		</ns0:Scripts>
 	</ns0:Frame>
 
+=== RoleSelectionMixin:UpdatePermanentlyDisabledRoles ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/RoleSelectionTemplate.lua
+function RoleSelectionMixin:UpdatePermanentlyDisabledRoles()
+	local canBeTank, canBeHealer, canBeDPS = C_LFGList.GetAvailableRoles();
+	self.RoleButtonTank:SetPermanentlyDisabled(not canBeTank);
+	self.RoleButtonHealer:SetPermanentlyDisabled(not canBeHealer);
+	self.RoleButtonDPS:SetPermanentlyDisabled(not canBeDPS);
+end
 === SECONDS_PER_DAY ===
 -- Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
 SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
@@ -32353,6 +32672,30 @@ function SetItemButtonTextureVertexColor(button, r, g, b)
 		end
 	end
 end
+=== SetItemRef ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.lua
+function SetItemRef(link, text, button, frame)
+	local contextData = { button = button, frame = frame };
+	local response = LinkUtil.ProcessLink(link, text, contextData);
+
+	if response == LinkProcessorResponse.Handled then
+		return;
+	end
+
+	-- Links that are unhandled or request a fallthrough to default logic
+	-- should be routed through the ItemRef tooltip.
+
+	if ( IsModifiedClick() ) then
+		local fixedLink = GetFixedLink(text);
+		HandleModifiedItemClick(fixedLink);
+	else
+		ShowUIPanel(ItemRefTooltip);
+		if ( not ItemRefTooltip:IsShown() ) then
+			ItemRefTooltip:SetOwner(UIParent, "ANCHOR_PRESERVE");
+		end
+		ItemRefTooltip:ItemRefSetHyperlink(link);
+	end
+end
 === SetPortraitTexture ===
 {Arguments={1={Name="textureObject",Nilable=false,Type="SimpleTexture"},2={Name="unitToken",Nilable=false,Type="UnitToken"},3={Default=false,Name="disableMasking",Nilable=false,Type="bool"}},Name="SetPortraitTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === SetRaidTargetIconTexture ===
@@ -32911,6 +33254,222 @@ end
 			<ns0:OnLoad method="SmallActionButtonMixin_OnLoad" />
 		</ns0:Scripts>
 	</ns0:CheckButton>
+=== SocialQueueUtil_GetHeaderName ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua
+function SocialQueueUtil_GetHeaderName(groupGUID)
+	local members = C_SocialQueue.GetGroupMembers(groupGUID);
+	if ( not members ) then
+		return "";
+	else
+		members = SocialQueueUtil_SortGroupMembers(members);
+
+		local clubId = members[1].clubId;
+		local playerName, color, relationship = SocialQueueUtil_GetRelationshipInfo(members[1].guid, nil, clubId);
+		if ( #members > 1 ) then
+			playerName = string.format(QUICK_JOIN_TOAST_EXTRA_PLAYERS, playerName, #members - 1);
+		end
+		playerName = color..playerName;
+
+		if ( relationship == "club" and clubId ) then
+			local clubInfo = C_Club.GetClubInfo(clubId);
+			if ( clubInfo ) then
+				playerName = SOCIAL_QUEUE_COMMUNITIES_HEADER_FORMAT:format(playerName, clubInfo.name);
+			end
+		end
+
+		playerName = playerName..FONT_COLOR_CODE_CLOSE;
+
+		return playerName;
+	end
+end
+=== SocialQueueUtil_GetQueueName ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua
+function SocialQueueUtil_GetQueueName(queue, nameFormatter)
+	local nameText = {};
+
+	if ( queue.queueType == "lfg" ) then
+		for i, lfgID in ipairs(queue.lfgIDs) do
+			local name, typeID, subtypeID, minLevel, maxLevel, recLevel, minRecLevel, maxRecLevel, expansionLevel, groupID, textureFilename, difficulty, maxPlayers, description, isHoliday, _, _, isTimeWalker = GetLFGDungeonInfo(lfgID);
+			if ( typeID == TYPEID_RANDOM_DUNGEON or isTimeWalker or isHoliday ) then
+				-- Name remains unchanged
+			elseif ( subtypeID == LFG_SUBTYPEID_DUNGEON ) then
+				name = SOCIAL_QUEUE_FORMAT_DUNGEON:format(name);
+			elseif ( subtypeID == LFG_SUBTYPEID_HEROIC ) then
+				name = SOCIAL_QUEUE_FORMAT_HEROIC_DUNGEON:format(name);
+			elseif ( subtypeID == LFG_SUBTYPEID_RAID ) then
+				name = SOCIAL_QUEUE_FORMAT_RAID:format(name);
+			elseif ( subtypeID == LFG_SUBTYPEID_FLEXRAID ) then
+				name = SOCIAL_QUEUE_FORMAT_RAID:format(name);
+			elseif ( subtypeID == LFG_SUBTYPEID_WORLDPVP ) then
+				name = SOCIAL_QUEUE_FORMAT_WORLDPVP:format(name);
+			else
+				-- Name remains unchanged
+			end
+
+			AppendQueueName(nameText, name, nameFormatter);
+		end
+	elseif ( queue.queueType == "pvp" ) then
+		local battlefieldType = queue.battlefieldType;
+		local isBrawl = queue.isBrawl;
+		local name = queue.mapName;
+		if (isBrawl) then
+			local brawlInfo = C_PvP.GetAvailableBrawlInfo();
+			if (brawlInfo and brawlInfo.active) then
+				name = brawlInfo.name;
+			end
+		elseif ( battlefieldType == "BATTLEGROUND" ) then
+			name = SOCIAL_QUEUE_FORMAT_BATTLEGROUND:format(name);
+		elseif ( battlefieldType == "ARENA" ) then
+			name = SOCIAL_QUEUE_FORMAT_ARENA:format(queue.teamSize);
+		elseif ( battlefieldType == "ARENASKIRMISH" ) then
+			name = SOCIAL_QUEUE_FORMAT_ARENA_SKIRMISH;
+		end
+
+		AppendQueueName(nameText, name, nameFormatter);
+	elseif ( queue.queueType == "lfglist" ) then
+		local name;
+		if ( queue.lfgListID ) then
+			local searchResultInfo = C_LFGList.GetSearchResultInfo(queue.lfgListID);
+			if searchResultInfo then
+				name = searchResultInfo.name;
+			end
+		else
+			if ( queue.activityID ) then
+				name = C_LFGList.GetActivityFullName(queue.activityID);
+			end
+		end
+
+		AppendQueueName(nameText, name, nameFormatter);
+	end
+
+	if ( #nameText > 0 ) then
+		return table.concat(nameText, "\n");
+	end
+
+	return UNKNOWNOBJECT;
+end
+=== SocialQueueUtil_GetRelationshipInfo ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua
+function SocialQueueUtil_GetRelationshipInfo(guid, missingNameFallback, clubId)
+	local accountInfo = C_BattleNet.GetAccountInfoByGUID(guid);
+	if accountInfo then
+		return accountInfo.accountName, FRIENDS_BNET_NAME_COLOR_CODE, "bnfriend", GetBNPlayerLink(accountInfo.accountName, accountInfo.accountName, accountInfo.bnetAccountID, 0, 0, 0);
+	end
+
+	local name, normalizedRealmName = select(6, GetPlayerInfoByGUID(guid));
+	name = name or missingNameFallback;
+
+	local hasName = name ~= nil;
+	if ( not hasName ) then
+		name = UNKNOWNOBJECT;
+	elseif ( normalizedRealmName and normalizedRealmName ~= "" ) then
+		name = FULL_PLAYER_NAME:format(name, normalizedRealmName);
+	end
+
+	local linkName = name;
+	local playerLink;
+
+	if ( hasName ) then
+		playerLink = GetPlayerLink(linkName, name);
+	end
+
+	if ( C_FriendList.IsLegacyFriendSystemEnabled() and C_FriendList.IsFriend(guid) ) then
+		return name, FRIENDS_WOW_NAME_COLOR_CODE, "wowfriend", playerLink;
+	end
+
+	if ( IsGuildMember(guid) ) then
+		return name, RGBTableToColorCode(ChatTypeInfo.GUILD), "guild", playerLink;
+	end
+
+	local clubInfo = clubId and C_Club.GetClubInfo(clubId) or nil;
+	if ( clubInfo ) then
+		return name, FRIENDS_WOW_NAME_COLOR_CODE, "club", playerLink;
+	end
+
+	return name, FRIENDS_WOW_NAME_COLOR_CODE, nil, playerLink;
+end
+=== SocialQueueUtil_HasRelationshipWithLeader ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua
+function SocialQueueUtil_HasRelationshipWithLeader(partyGuid)
+	local leaderGuid = select(8, C_SocialQueue.GetGroupInfo(partyGuid));
+	if ( leaderGuid ) then
+		return select(3, SocialQueueUtil_GetRelationshipInfo(leaderGuid)) ~= nil;
+	end
+
+	return false;
+end
+=== SocialQueueUtil_SetTooltip ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua
+function SocialQueueUtil_SetTooltip(tooltip, tooltipTitle, queues, canJoin, hasRelationshipWithLeader)
+	local firstQueue = queues[1];
+	assert(firstQueue);
+
+	local isAutoAccept = false;
+	local canEffectivelyJoin = canJoin;
+	local needTank, needHealer, needDamage;
+
+	-- If we're showing a title then use the lowercase "queued for", otherwise use "Queued for"
+	local queuedForLabel = tooltipTitle and SOCIAL_QUEUE_QUEUED_FOR or SOCIAL_QUEUE_QUEUED_FOR_STANDALONE;
+
+	--For now, you can't queue for both LFGList and LFG+PvP.
+	if ( firstQueue.queueData.queueType == "lfglist" ) then
+		needTank, needHealer, needDamage = firstQueue.needTank, firstQueue.needHealer, firstQueue.needDamage;
+
+		canEffectivelyJoin = canJoin and C_LFGList.HasSearchResultInfo(firstQueue.queueData.lfgListID);
+
+		if ( canEffectivelyJoin ) then
+			isAutoAccept = firstQueue.isAutoAccept; -- Auto accept is set on the premade group entry
+			LFGListUtil_SetSearchEntryTooltip(tooltip, firstQueue.queueData.lfgListID, LFG_LIST_UTIL_SUPPRESS_AUTO_ACCEPT_LINE);
+		else
+			if tooltipTitle then
+				GameTooltip_SetTitle(tooltip, tooltipTitle);
+			end
+			GameTooltip_AddErrorLine(tooltip, LFG_LIST_ENTRY_DELISTED);
+		end
+	else
+		if tooltipTitle then
+			GameTooltip_SetTitle(tooltip, tooltipTitle);
+		end
+		GameTooltip_AddDisabledLine(tooltip, queuedForLabel);
+		for i, queue in ipairs(queues) do
+			local queueName = SocialQueueUtil_GetQueueName(queue.queueData, "- %s");
+			if ( queue.isZombie ) then
+				GameTooltip_AddDisabledLine(tooltip, queueName);
+			else
+				GameTooltip_AddNormalLine(tooltip, queueName);
+				isAutoAccept = (isAutoAccept or queue.isAutoAccept) and hasRelationshipWithLeader; -- Must know the leader to have autoaccept apply
+
+				needTank = needTank or queue.needTank;
+				needHealer = needHealer or queue.needHealer;
+				needDamage = needDamage or queue.needDamage;
+			end
+		end
+
+		if ( not canJoin ) then
+			GameTooltip_AddErrorLine(tooltip, LFG_LIST_ENTRY_DELISTED);
+		end
+	end
+
+	-- Only add this information if joining the group is still relevant
+	if ( canEffectivelyJoin ) then
+		local roleIcons = "";
+		if needTank then roleIcons = roleIcons .. INLINE_TANK_ICON end
+		if needHealer then roleIcons = roleIcons .. INLINE_HEALER_ICON end
+		if needDamage then roleIcons = roleIcons .. INLINE_DAMAGER_ICON end
+
+		tooltip:AddLine(" ");
+
+		if roleIcons ~= "" then
+			GameTooltip_AddNormalLine(tooltip, QUICK_JOIN_TOOLTIP_AVAILABLE_ROLES_FORMAT:format(QUICK_JOIN_TOOLTIP_AVAILABLE_ROLES, roleIcons));
+		else
+			GameTooltip_AddNormalLine(tooltip, QUICK_JOIN_TOOLTIP_NO_AVAILABLE_ROLES);
+		end
+
+		if isAutoAccept then
+			GameTooltip_AddColoredLine(tooltip, QUICK_JOIN_IS_AUTO_ACCEPT_TOOLTIP, LIGHTBLUE_FONT_COLOR);
+		end
+	end
+end
 === SocialUIActionButtonTemplate ===
 -- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIActionButtonTemplate" inherits="UserScaledButtonFitToTextTemplate, SharedButtonTemplate" mixin="SocialUIActionButtonMixin" virtual="true">
@@ -38484,6 +39043,38 @@ function WardrobeCollectionFrameMixin:SetTab(tabID)
 		self.SetsCollectionFrame:Show();
 	end
 end
+=== WillAcceptInviteRemoveQueues ===
+-- Interface/AddOns/Blizzard_LFGUtil/Mainline/LFGUtil.lua
+function WillAcceptInviteRemoveQueues()
+	--Dungeon/Raid Finder
+	for i = 1, NUM_LE_LFG_CATEGORYS do
+		local mode = GetLFGMode(i);
+		if ( mode and mode ~= "lfgparty" ) then
+			return true;
+		end
+	end
+
+	--Don't need to look at LFGList listings because we can't accept invites while in one
+
+	--LFGList applications
+	local apps = C_LFGList.GetApplications();
+	for i = 1, #apps do
+		local _, appStatus = C_LFGList.GetApplicationInfo(apps[i]);
+		if ( appStatus == "applied" or appStatus == "invited" ) then
+			return true;
+		end
+	end
+
+	--PvP
+	for i = 1, GetMaxBattlefieldID() do
+		local status, mapName, teamSize, registeredMatch, suspend, _, _, _, _, _, _, isSoloQueued = GetBattlefieldStatus(i);
+		if ( (status == "queued" or status == "confirmed" ) and not isSoloQueued ) then
+			return true;
+		end
+	end
+
+	return false;
+end
 === WorldMapFrame ===
 -- Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="WorldMapFrame" mixin="FocusFramesInterfaceMixin" inherits="WorldMapFrameTemplate" parent="UIParent" frameBuffer="true">
@@ -38877,6 +39468,10 @@ end
 {LiteralName="GOSSIP_CLOSED",Name="GossipClosed",Payload={1={Name="interactionIsContinuing",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event GOSSIP_SHOW ===
 {LiteralName="GOSSIP_SHOW",Name="GossipShow",Payload={1={Name="uiTextureKit",Nilable=true,Type="textureKit"}},SynchronousEvent=true,Type="Event"}
+=== event GROUP_JOINED ===
+{LiteralName="GROUP_JOINED",Name="GroupJoined",Payload={1={Name="category",Nilable=false,Type="number"},2={Name="partyGUID",Nilable=false,Type="WOWGUID"}},SynchronousEvent=true,Type="Event"}
+=== event GROUP_LEFT ===
+{LiteralName="GROUP_LEFT",Name="GroupLeft",Payload={1={Name="category",Nilable=false,Type="number"},2={Name="partyGUID",Nilable=false,Type="WOWGUID"}},SynchronousEvent=true,Type="Event"}
 === event GROUP_ROSTER_UPDATE ===
 {LiteralName="GROUP_ROSTER_UPDATE",Name="GroupRosterUpdate",Type="Event",UniqueEvent=true}
 === event GUILDBANKBAGSLOTS_CHANGED ===
@@ -38939,6 +39534,8 @@ end
 {LiteralName="KNOWN_TITLES_UPDATE",Name="KnownTitlesUpdate",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event LEARNED_SPELL_IN_SKILL_LINE ===
 {LiteralName="LEARNED_SPELL_IN_SKILL_LINE",Name="LearnedSpellInSkillLine",Payload={1={Name="spellID",Nilable=false,Type="number"},2={Name="skillLineIndex",Nilable=false,Type="luaIndex"},3={Name="isGuildPerkSpell",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event LFG_LIST_SEARCH_RESULT_UPDATED ===
+{LiteralName="LFG_LIST_SEARCH_RESULT_UPDATED",Name="LfgListSearchResultUpdated",Payload={1={Name="searchResultID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event LIFESTEAL_UPDATE ===
 {LiteralName="LIFESTEAL_UPDATE",Name="LifestealUpdate",SynchronousEvent=true,Type="Event"}
 === event LOOT_BIND_CONFIRM ===
@@ -39043,6 +39640,8 @@ end
 {LiteralName="PLAYER_UPDATE_RESTING",Name="PlayerUpdateResting",SynchronousEvent=true,Type="Event"}
 === event PLAYER_XP_UPDATE ===
 {LiteralName="PLAYER_XP_UPDATE",Name="PlayerXpUpdate",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
+=== event PVP_BRAWL_INFO_UPDATED ===
+{LiteralName="PVP_BRAWL_INFO_UPDATED",Name="PvpBrawlInfoUpdated",SynchronousEvent=true,Type="Event"}
 === event QUEST_ACCEPTED ===
 {LiteralName="QUEST_ACCEPTED",Name="QuestAccepted",Payload={1={Name="questId",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event QUEST_ACCEPT_CONFIRM ===
@@ -39071,6 +39670,10 @@ end
 {LiteralName="RAID_TARGET_UPDATE",Name="RaidTargetUpdate",SynchronousEvent=true,Type="Event"}
 === event SKILL_LINES_CHANGED ===
 {LiteralName="SKILL_LINES_CHANGED",Name="SkillLinesChanged",SynchronousEvent=true,Type="Event"}
+=== event SOCIAL_QUEUE_UPDATE ===
+{LiteralName="SOCIAL_QUEUE_UPDATE",Name="SocialQueueUpdate",Payload={1={Name="groupGUID",Nilable=false,Type="WOWGUID"},2={Name="numAddedItems",Nilable=true,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event SOCIAL_UI_SOCIAL_QUEUE_SYSTEM_STATUS_UPDATED ===
+{LiteralName="SOCIAL_UI_SOCIAL_QUEUE_SYSTEM_STATUS_UPDATED",Name="SocialUISocialQueueSystemStatusUpdated",SynchronousEvent=true,Type="Event"}
 === event SOCKET_INFO_ACCEPT ===
 {LiteralName="SOCKET_INFO_ACCEPT",Name="SocketInfoAccept",SynchronousEvent=true,Type="Event"}
 === event SOCKET_INFO_BIND_CONFIRM ===

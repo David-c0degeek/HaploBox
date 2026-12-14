@@ -114,6 +114,7 @@
   "GetFramerate",
   "GetGlancingBlowChance",
   "GetGlancingBlowPenalty",
+  "GetIconForRole",
   "GetInstanceInfo",
   "GetInventorySlotInfo",
   "GetKeyRingSize",
@@ -176,6 +177,7 @@
   "KeybindFrames_InQuickKeybindMode",
   "Kiosk",
   "LIST_DELIMITER",
+  "LinkUtil",
   "Logout",
   "LootFrame",
   "MAX_BUY_GUILDBANK_TABS",
@@ -269,6 +271,7 @@
   "SetItemButtonStock",
   "SetItemButtonTexture",
   "SetItemButtonTextureVertexColor",
+  "SetItemRef",
   "SetPortraitTexture",
   "SetRaidTargetIconTexture",
   "Settings",
@@ -279,6 +282,11 @@
   "ShowMacroFrame",
   "ShowUIPanel",
   "SlashCmdList",
+  "SocialQueueUtil_GetHeaderName",
+  "SocialQueueUtil_GetQueueName",
+  "SocialQueueUtil_GetRelationshipInfo",
+  "SocialQueueUtil_HasRelationshipWithLeader",
+  "SocialQueueUtil_SetTooltip",
   "SocialUIFrame",
   "SocialUIUtil",
   "StackSplitCancelButton_OnClick",
@@ -374,6 +382,7 @@
   "UpdateUIPanelPositions",
   "WOW_PROJECT_CAMELOT",
   "WOW_PROJECT_ID",
+  "WillAcceptInviteRemoveQueues",
   "WorldMapFrame",
   "g_addonCategoriesCollapsed",
   "hooksecurefunc",
@@ -2666,6 +2675,48 @@
     "API documentation"
    ],
    "hash": "7c455554ac45"
+  },
+  "C_SocialQueue.GetAllGroups": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f40c25c0441f"
+  },
+  "C_SocialQueue.GetGroupInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3d8fdcc21a98"
+  },
+  "C_SocialQueue.GetGroupMembers": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4954b96a6567"
+  },
+  "C_SocialQueue.GetGroupQueues": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "03d40ca189ed"
+  },
+  "C_SocialQueue.IsSystemEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f66902f50ca2"
+  },
+  "C_SocialQueue.IsSystemSupported": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b8b449d7a8fd"
+  },
+  "C_SocialQueue.RequestToJoin": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b070d88c25e9"
   },
   "C_SocialRestrictions.IsFriendsDisabled": {
    "files": [
@@ -5118,6 +5169,12 @@
    ],
    "hash": "4c52c1e67bf2"
   },
+  "GetIconForRole": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/TextureUtil.lua"
+   ],
+   "hash": "6e5e57a4e81c"
+  },
   "GetInstanceInfo": {
    "files": [
     "API documentation"
@@ -5885,6 +5942,12 @@
     "Interface/AddOns/Blizzard_LegacySystem/Blizzard_LegacySystem.xml"
    ],
    "hash": "628b6315565c"
+  },
+  "LinkUtil.SplitLink": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/LinkUtil.lua"
+   ],
+   "hash": "da54c0b4a10d"
   },
   "Logout": {
    "files": [
@@ -7338,6 +7401,78 @@
    ],
    "hash": "4592ee951e3b"
   },
+  "QuickJoinButtonMixin:OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "254047bd7d90"
+  },
+  "QuickJoinEntryMixin:ApplyToFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "3410da218b6e"
+  },
+  "QuickJoinEntryMixin:ApplyToTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "fa0cce9e22e5"
+  },
+  "QuickJoinEntryMixin:AttemptJoin": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "9fc976d07aa3"
+  },
+  "QuickJoinEntryMixin:GetActiveLFGListInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "3149f2a322c5"
+  },
+  "QuickJoinEntryMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "ce0fcd58adc0"
+  },
+  "QuickJoinMixin:OpenContextMenu": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "cb81e8baab50"
+  },
+  "QuickJoinMixin:SelectGroup": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "11512ddc62d3"
+  },
+  "QuickJoinMixin:UpdateJoinButtonState": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "7b7ac519e6d1"
+  },
+  "QuickJoinRoleSelectionMixin:OnAccept": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "8a5cb8bfdb1d"
+  },
+  "QuickJoinRoleSelectionMixin:ShowForGroup": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoin.lua"
+   ],
+   "hash": "bc7576071324"
+  },
+  "QuickJoinSocialViewMixin:InitializeActionButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_QuickJoin/QuickJoinSocialView.lua"
+   ],
+   "hash": "cfe44379fb4a"
+  },
   "QuickJoinToastButton": {
    "files": [
     "Interface/AddOns/Blizzard_QuickJoin/QuickJoinToast.xml"
@@ -7493,6 +7628,12 @@
     "Interface/AddOns/Blizzard_FrameXML/Mainline/RolePoll.xml"
    ],
    "hash": "6f0bc748bd7c"
+  },
+  "RoleSelectionMixin:UpdatePermanentlyDisabledRoles": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/RoleSelectionTemplate.lua"
+   ],
+   "hash": "f0c1441c09b4"
   },
   "SECONDS_PER_DAY": {
    "files": [
@@ -7764,6 +7905,12 @@
    ],
    "hash": "23875300b08e"
   },
+  "SetItemRef": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.lua"
+   ],
+   "hash": "06f527ab1303"
+  },
   "SetPortraitTexture": {
    "files": [
     "API documentation"
@@ -7889,6 +8036,36 @@
     "Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml"
    ],
    "hash": "794ff0c4aeb3"
+  },
+  "SocialQueueUtil_GetHeaderName": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua"
+   ],
+   "hash": "b54834b2b5d3"
+  },
+  "SocialQueueUtil_GetQueueName": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua"
+   ],
+   "hash": "946d51987b90"
+  },
+  "SocialQueueUtil_GetRelationshipInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua"
+   ],
+   "hash": "4ceac42f9cbf"
+  },
+  "SocialQueueUtil_HasRelationshipWithLeader": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua"
+   ],
+   "hash": "7485eb0539b0"
+  },
+  "SocialQueueUtil_SetTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/SocialQueue.lua"
+   ],
+   "hash": "897e5e6d0fda"
   },
   "SocialUIActionButtonTemplate": {
    "files": [
@@ -8955,6 +9132,12 @@
    ],
    "hash": "0ff0e94a0be2"
   },
+  "WillAcceptInviteRemoveQueues": {
+   "files": [
+    "Interface/AddOns/Blizzard_LFGUtil/Mainline/LFGUtil.lua"
+   ],
+   "hash": "07ee57ea204c"
+  },
   "WorldMapFrame": {
    "files": [
     "Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml"
@@ -9393,6 +9576,18 @@
    ],
    "hash": "2f01cc7eefe2"
   },
+  "event GROUP_JOINED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "75044dec022e"
+  },
+  "event GROUP_LEFT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fec802d2caab"
+  },
   "event GROUP_ROSTER_UPDATE": {
    "files": [
     "API documentation"
@@ -9578,6 +9773,12 @@
     "API documentation"
    ],
    "hash": "10d219eaa5e5"
+  },
+  "event LFG_LIST_SEARCH_RESULT_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fc37b4f9a347"
   },
   "event LIFESTEAL_UPDATE": {
    "files": [
@@ -9891,6 +10092,12 @@
    ],
    "hash": "fd7c3ee4478d"
   },
+  "event PVP_BRAWL_INFO_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "bb8624ab1f0a"
+  },
   "event QUEST_ACCEPTED": {
    "files": [
     "API documentation"
@@ -9974,6 +10181,18 @@
     "API documentation"
    ],
    "hash": "f4028d164870"
+  },
+  "event SOCIAL_QUEUE_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b6c58337d248"
+  },
+  "event SOCIAL_UI_SOCIAL_QUEUE_SYSTEM_STATUS_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0e5269d152ab"
   },
   "event SOCKET_INFO_ACCEPT": {
    "files": [

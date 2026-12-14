@@ -12,15 +12,20 @@
 -- (SocialUIIgnoreListMixin), and adding a friend as AddFriendFrame_Show does, through
 -- HaploBox's own questions rather than the game's popups. Requests are found again by invite
 -- ID, and every request action and friend request checks the friends restrictions at the
--- moment it would send.
+-- moment it would send. Quick Join (Blizzard_QuickJoin) lists the groups your friends, guild
+-- and communities queue with; asking to join one reads the group again when clicked, with the
+-- roles picked on the page instead of the game's role popup. A premade group's sign-up stays
+-- the game's (its application dialog).
 local HB = HaploBox
 
 local W, H = 400, 560
 local ROW = 38
 local LEFT = 12
 
-local win, list, requests, blocked, presence, battleTag, message, action, realId
+local win, list, requests, blocked, presence, battleTag, message, action, realId, groups, warning
 local paint
+local selected   -- the Quick Join group picked to join (its GUID), until the window closes
+local roleButtons = {}
 local page = "friends"   -- the page shown, kept across openings
 local pages, pageButtons = {}, {}
 local blocking   -- the invite ID the block question asks about, while it is open
@@ -638,25 +643,282 @@ end
 -- the page shown, or why it has nothing: friends turned off (SocialUIContactsFrameInitializeAADC,
 -- per tab), Battle.net not reachable, the game refusing the search for now; the Real ID notice in
 -- place of the requests while it is due
+-- Quick Join (QuickJoin.lua). The page is offered while the game's social queue is
+-- (SocialUI.lua's Quick Join tab: IsSupported, IsAvailable).
+-- blizzard: own-friends
+local function quickJoinOn()
+	return HB.Call(C_SocialQueue.IsSystemSupported) == true and HB.Call(C_SocialQueue.IsSystemEnabled) == true
+end
+
+-- the groups the game lists (GetAllGroups' defaults: joinable and queued), each readable GUID
+-- blizzard: own-friends
+local function groupGUIDs()
+	local out = {}
+	for _, guid in ipairs(try("table", C_SocialQueue.GetAllGroups) or {}) do
+		guid = HB.Readable(guid, "string")
+		if guid then out[#out + 1] = guid end
+	end
+	return out
+end
+
+local function listed(guid)
+	for _, g in ipairs(groupGUIDs()) do if g == guid then return true end end
+	return false
+end
+
+local ROLES = { "TANK", "HEALER", "DAMAGER" }
+
+-- A group as the game reads it now (QuickJoinEntryMixin:Update): whether it can be joined
+-- (canJoin with a queue), the roles it needs, its queues and whether any is a premade listing,
+-- as GetActiveLFGListInfo scans them (nil, not known, while the queues cannot all be read: the
+-- list refused or fewer than the group has, or a queue or its kind unreadable).
+-- blizzard: own-friends
+local function readGroup(guid)
+	local ok, canJoin, numQueues, tank, healer, damage = HB.PCall(C_SocialQueue.GetGroupInfo, guid)
+	local g = { need = {}, queues = try("table", C_SocialQueue.GetGroupQueues, guid) or {}, premade = false }
+	numQueues = ok and HB.Readable(numQueues, "number") or 0
+	if ok then
+		g.canJoin = HB.Readable(canJoin, "boolean") == true and numQueues > 0
+		g.need = { TANK = HB.Readable(tank, "boolean"), HEALER = HB.Readable(healer, "boolean"),
+			DAMAGER = HB.Readable(damage, "boolean") }
+	end
+	if #g.queues < numQueues then g.premade = nil end
+	for _, q in ipairs(g.queues) do
+		local data = HB.ReadField(q, "queueData", "table")
+		local kind = data and HB.ReadField(data, "queueType", "string")
+		if not kind then g.premade = nil break end
+		if kind == "lfglist" then g.premade = true end
+	end
+	return g
+end
+
+local function joinableHere(g) return g.canJoin == true and g.premade == false end
+
+-- the roles you can take (C_LFGList.GetAvailableRoles), unreadable counting as not
+-- blizzard: own-friends
+local function availableRoles()
+	local ok, tank, healer, damage = HB.PCall(C_LFGList.GetAvailableRoles)
+	if not ok then return {} end
+	return { TANK = HB.Readable(tank, "boolean"), HEALER = HB.Readable(healer, "boolean"),
+		DAMAGER = HB.Readable(damage, "boolean") }
+end
+
+-- the roles to ask with: picked, yours to take and still needed by the group
+local function rolesFor(g)
+	local can, out = availableRoles(), {}
+	for _, role in ipairs(ROLES) do
+		out[#out + 1] = roleButtons[role].picked == true and can[role] == true and g.need[role] == true
+	end
+	return out[1], out[2], out[3]
+end
+
+local function inGroup() return HB.Call(IsInGroup, LE_PARTY_CATEGORY_HOME) ~= false end
+
+-- Join (QuickJoinRoleSelectionMixin:OnAccept), the group read again now: still listed and
+-- joinable here, you not in a group, and some role to ask with
+-- blizzard: own-friends
+local function joinGroup()
+	local guid = selected
+	if not guid or inGroup() or not quickJoinOn() or not listed(guid) then return end
+	local g = readGroup(guid)
+	if not joinableHere(g) then return end
+	local tank, healer, damage = rolesFor(g)
+	if not (tank or healer or damage) then return end
+	if HB.Call(C_SocialQueue.RequestToJoin, guid, tank, healer, damage) ~= true then
+		UIErrorsFrame:AddMessage(QUICK_JOIN_FAILED, 1.0, 0.1, 0.1, 1.0)
+	end
+end
+
+-- a member's name, colour and player link (SocialQueueUtil_GetRelationshipInfo)
+-- blizzard: own-friends
+local function memberInfo(member)
+	local guid = HB.ReadField(member, "guid", "string")
+	if not guid then return UNKNOWNOBJECT, "" end
+	local ok, name, color, _, link = HB.PCall(SocialQueueUtil_GetRelationshipInfo, guid, nil, HB.ReadField(member, "clubId", "number"))
+	if not ok then return UNKNOWNOBJECT, "" end
+	return HB.Readable(name, "string") or UNKNOWNOBJECT, HB.Readable(color, "string") or "", HB.Readable(link, "string")
+end
+
+-- the group's tooltip as QuickJoinEntryMixin:ApplyToTooltip, read when shown
+-- blizzard: own-friends
+local function groupTip(row)
+	row.hover = true
+	local guid = row.node and row.node.guid
+	local g = guid and readGroup(guid)
+	if not (g and g.queues[1]) then
+		if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
+		return
+	end
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	HB.PCall(SocialQueueUtil_SetTooltip, GameTooltip, try("string", SocialQueueUtil_GetHeaderName, guid), g.queues, g.canJoin,
+		try("boolean", SocialQueueUtil_HasRelationshipWithLeader, guid) == true)
+	GameTooltip:Show()
+end
+
+local LINES = 3   -- one row height: up to three members and queues, the rest as "+n"
+
+-- the row's text as QuickJoinEntryMixin:ApplyToFrame: names in their relationship colours and
+-- the queue names, grey when the group cannot be joined
+-- blizzard: own-friends
+local function fillGroup(row, node)
+	row.node = node
+	local g = node.group
+	local members = try("table", C_SocialQueue.GetGroupMembers, node.guid) or {}
+	local names = {}
+	for i, m in ipairs(members) do
+		if i == LINES and #members > LINES then
+			names[i] = (g.canJoin and "|cffcccccc" or DISABLED_FONT_COLOR_CODE) .. "+" .. (#members - LINES + 1) .. FONT_COLOR_CODE_CLOSE
+			break
+		end
+		local name, color = memberInfo(m)
+		if i < #members then name = name .. "," end
+		names[i] = (g.canJoin and color or DISABLED_FONT_COLOR_CODE) .. name .. FONT_COLOR_CODE_CLOSE
+	end
+	row.members:SetText(table.concat(names, "\n"))
+	local queues = {}
+	for i, q in ipairs(g.queues) do
+		if i == LINES and #g.queues > LINES then
+			queues[i] = (g.canJoin and "|cffcccccc" or DISABLED_FONT_COLOR_CODE) .. "+" .. (#g.queues - LINES + 1) .. FONT_COLOR_CODE_CLOSE
+			break
+		end
+		local data = HB.ReadField(q, "queueData", "table")
+		local name = data and try("string", SocialQueueUtil_GetQueueName, data) or UNKNOWNOBJECT
+		if data and HB.ReadField(data, "queueType", "string") == "lfglist" then name = LFG_LIST_IN_QUOTES:format(name) end
+		if i < #g.queues then name = name .. PLAYER_LIST_DELIMITER end
+		queues[i] = g.canJoin and name or DISABLED_FONT_COLOR_CODE .. name .. FONT_COLOR_CODE_CLOSE
+	end
+	row.queues:SetText(table.concat(queues, "\n"))
+	local first = g.queues[1] and HB.ReadField(g.queues[1], "queueData", "table")
+	row.icon:SetAtlas(first and HB.ReadField(first, "queueType", "string") == "lfglist" and "socialqueuing-icon-group" or "friends-icon-eye")
+	row.icon:SetDesaturated(not g.canJoin)
+	row.icon:SetAlpha(g.canJoin and 0.9 or 0.3)
+	row.sel:SetShown(node.guid == selected)
+	if row.hover then groupTip(row) end   -- the row under the mouse now holds another group
+end
+
+-- the right-click menu as QuickJoinMixin:OpenContextMenu: the first member, and Whisper
+-- through the member's player link (none without a link)
+-- blizzard: own-friends
+local function groupMenu(row)
+	local members = try("table", C_SocialQueue.GetGroupMembers, row.node.guid)
+	local first = members and members[1]
+	if not first then return end
+	local name, _, link = memberInfo(first)
+	if not link then return end
+	HB.UI.ShowMenu(row, {
+		{ title = name },
+		{ text = WHISPER, pick = function()
+			local target, text = LinkUtil.SplitLink(link)
+			SetItemRef(target, text, "LeftButton")
+		end },
+	})
+end
+
+local function makeGroup(row)
+	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	row.sel = row:CreateTexture(nil, "BACKGROUND")
+	row.sel:SetAllPoints()
+	row.sel:SetColorTexture(1, 0.82, 0, 0.12)
+	row.members = HB.Style.Text(row, 11)
+	row.members:SetPoint("TOPLEFT", 4, -5)
+	row.members:SetWidth(140)
+	row.members:SetJustifyH("LEFT")
+	row.members:SetJustifyV("TOP")
+	row.icon = row:CreateTexture(nil, "ARTWORK")
+	row.icon:SetSize(20, 20)
+	row.icon:SetPoint("TOPLEFT", 150, -4)
+	row.queues = HB.Style.Text(row, 11)
+	row.queues:SetPoint("TOPLEFT", 176, -5)
+	row.queues:SetPoint("RIGHT", -4, 0)
+	row.queues:SetJustifyH("LEFT")
+	row.queues:SetJustifyV("TOP")
+	row:SetScript("OnClick", function(self, button)
+		if not self.node then return end
+		if button == "RightButton" then
+			groupMenu(self)
+		elseif readGroup(self.node.guid).canJoin then
+			PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+			selected = self.node.guid
+			paint()
+		end
+	end)
+	row:SetScript("OnEnter", groupTip)
+	row:SetScript("OnLeave", leave)
+	row:SetScript("OnHide", leave)
+end
+
+-- the role buttons as RoleSelectionMixin: off when your class cannot take the role, or (for the
+-- group picked) when the group does not need it
+-- blizzard: own-friends
+local function paintRoles(g)
+	local can = availableRoles()
+	for _, role in ipairs(ROLES) do
+		local b = roleButtons[role]
+		b.why = can[role] ~= true and YOUR_CLASS_MAY_NOT_PERFORM_ROLE or (g and g.need[role] ~= true and QUICK_JOIN_ROLE_NOT_NEEDED) or nil
+		b:SetEnabled(b.why == nil)
+		b.icon:SetAtlas(GetIconForRole(role, b.why ~= nil))
+		b.check:SetShown(b.why == nil and b.picked == true)
+	end
+	warning:SetShown(HB.Call(WillAcceptInviteRemoveQueues) == true)
+end
+
+-- the page and its Join button (QuickJoinMixin:UpdateJoinButtonState)
+-- blizzard: own-friends
+local function paintQuickJoin()
+	local nodes = {}
+	for _, guid in ipairs(groupGUIDs()) do nodes[#nodes + 1] = { key = guid, guid = guid, group = readGroup(guid) } end
+	local g = selected and listed(selected) and readGroup(selected)
+	if not (g and g.canJoin) then selected, g = nil, nil end
+	groups:SetNodes(nodes)
+	paintRoles(g)
+	local first = g and g.queues[1] and HB.ReadField(g.queues[1], "queueData", "table")
+	action:SetText(first and HB.ReadField(first, "queueType", "string") == "lfglist" and SIGN_UP or JOIN_QUEUE)
+	if inGroup() then
+		action.why = QUICK_JOIN_ALREADY_IN_PARTY
+	elseif g and g.premade ~= false then
+		action.why = g.premade and "Sign up to this group in the game's Quick Join." or "This group's queues cannot be read right now."
+	else
+		action.why = nil
+	end
+	local tank, healer, damage
+	if g then tank, healer, damage = rolesFor(g) end
+	action:SetEnabled(action.why == nil and g ~= nil and (tank or healer or damage) == true)
+end
+
+-- blizzard: own-friends
+-- each page offered as the game's tabs are (SocialUI.lua's tab gates): Friends and Requests with
+-- the friends list, Quick Join with the social queue, the Ignore List always
+local function offered(key)
+	if key == "quickjoin" then return quickJoinOn() end
+	return key == "blocked" or friendsListOn()
+end
+
+-- the page buttons with their counts (the tabs' countGenerator)
+-- blizzard: own-friends
+local function paintPageButtons()
+	local counts = { requests = try("number", BNGetNumFriendInvites) or 0, quickjoin = #groupGUIDs() }
+	for key, b in pairs(pageButtons) do
+		b:SetText((counts[key] or 0) > 0 and b.caption .. " (" .. counts[key] .. ")" or b.caption)
+		b:SetEnabled(offered(key))
+		b.highlight = key == page
+		b:Paint()
+	end
+end
+
 -- blizzard: own-friends
 function paint()
-	-- without the game's friends list (SocialUI.lua's tab gates) only the Ignore List is offered
-	local listOn = friendsListOn()
-	if not listOn then page = "blocked" end
+	-- a page no longer offered falls back to the friends list, else the Ignore List
+	if not offered(page) then page = offered("friends") and "friends" or "blocked" end
 	settleQuestions()
 	if not shown() then return end
 	paintBar()
 	for key, f in pairs(pages) do f:SetShown(key == page) end
-	local count = try("number", BNGetNumFriendInvites) or 0
-	for key, b in pairs(pageButtons) do
-		b:SetText(key == "requests" and count > 0 and b.caption .. " (" .. count .. ")" or b.caption)
-		b:SetEnabled(key == "blocked" or listOn)
-		b.highlight = key == page
-		b:Paint()
-	end
+	paintPageButtons()
 	local why
 	if page == "blocked" then
 		blocked:SetNodes(blockedNodes())
+	elseif page == "quickjoin" then
+		paintQuickJoin()
 	elseif friendsDisabled() then
 		why = SOCIAL_TAB_UNAVAILABLE:format(page == "friends" and SOCIAL_UI_FRIENDS_TAB_NAME or SOCIAL_UI_FRIEND_REQUESTS_TAB_NAME)
 	elseif HB.Call(BNConnected) ~= true then
@@ -674,11 +936,19 @@ function paint()
 	message:SetShown(why ~= nil)
 	if page == "blocked" then
 		action:SetText(SOCIAL_UI_IGNORE_LIST_BLOCK_BUTTON_LABEL)
+		action.why = nil
 		action:SetEnabled(true)
-	else
+	elseif page ~= "quickjoin" then
 		action:SetText(page == "friends" and SOCIAL_UI_FRIENDS_LIST_ADD_FRIEND_BUTTON_LABEL or SOCIAL_UI_FRIEND_REQUESTS_ADD_FRIEND_BUTTON_LABEL)
+		action.why = ADDING_FRIENDS_DISABLED
 		action:SetEnabled(not friendsDisabled())
 	end
+end
+
+-- the social queue changed: the Quick Join page, or only the counts on the others
+local function queueChanged()
+	if not shown() then return end
+	if page == "quickjoin" then paint() else paintPageButtons() end
 end
 
 local function showPage(key)
@@ -709,21 +979,24 @@ local function build(w)
 	battleTag = HB.Style.Text(w, 13)
 	battleTag:SetPoint("LEFT", presence, "RIGHT", 8, 0)
 	-- Add Friend on the friends and requests pages (SocialUIAddFriendButtonMixin, greyed with its
-	-- reason while friends are turned off); Ignore on the blocked page
+	-- reason while friends are turned off); Ignore on the blocked page; Join on Quick Join
 	action = HB.UI.Button(w, "", 120, 22)
 	action:SetPoint("TOPRIGHT", -14, -34)
 	action:SetMotionScriptsWhileDisabled(true)
-	action:SetScript("OnClick", function() if page == "blocked" then ignorePlayer() else addFriend() end end)
+	action:SetScript("OnClick", function()
+		if page == "blocked" then ignorePlayer() elseif page == "quickjoin" then joinGroup() else addFriend() end
+	end)
 	action:HookScript("OnEnter", function(self)
-		if self:IsEnabled() then return end
+		if self:IsEnabled() or not self.why then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip_AddErrorLine(GameTooltip, ADDING_FRIENDS_DISABLED)
+		GameTooltip_AddErrorLine(GameTooltip, self.why, true)
 		GameTooltip:Show()
 	end)
 	action:HookScript("OnLeave", leave)
 	action:SetScript("OnHide", leave)
 	local height = H - 64 - 44
-	for _, key in ipairs({ "friends", "requests", "blocked" }) do
+	local order = { "friends", "quickjoin", "requests", "blocked" }   -- the game's tab order
+	for _, key in ipairs(order) do
 		pages[key] = CreateFrame("Frame", nil, w)
 		pages[key]:SetPoint("TOPLEFT", LEFT, -64)
 		pages[key]:SetSize(W - LEFT - 14, height)
@@ -731,10 +1004,45 @@ local function build(w)
 	list = HB.UI.TreeList(pages.friends, { rowHeight = ROW, make = makeRow, fill = fill, collapsed = collapsed })
 	requests = HB.UI.TreeList(pages.requests, { rowHeight = ROW, make = makeRequest, fill = fillRequest })
 	blocked = HB.UI.TreeList(pages.blocked, { rowHeight = 26, make = makeBlocked, fill = fillBlocked })
-	for _, l in ipairs({ list, requests, blocked }) do
+	groups = HB.UI.TreeList(pages.quickjoin, { rowHeight = 52, make = makeGroup, fill = fillGroup })
+	for _, l in ipairs({ list, requests, blocked, groups }) do
 		l:SetPoint("TOPLEFT")
 		l:SetSize(W - LEFT - 14, height)
 	end
+	groups:SetHeight(height - 34)
+	-- the roles to ask with, under the groups (RoleSelectionTemplate's buttons, their tooltips)
+	for k, role in ipairs(ROLES) do
+		local b = CreateFrame("Button", nil, pages.quickjoin)
+		b:SetSize(28, 28)
+		b:SetPoint("BOTTOMLEFT", (k - 1) * 34, 2)
+		b:SetMotionScriptsWhileDisabled(true)
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetAllPoints()
+		b.check = b:CreateTexture(nil, "OVERLAY")
+		b.check:SetSize(14, 14)
+		b.check:SetPoint("BOTTOMRIGHT", 2, -2)
+		b.check:SetAtlas("checkmark-minimal")
+		b:SetScript("OnClick", function(self)
+			self.picked = not self.picked
+			PlaySound(self.picked and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+			paint()
+		end)
+		b:SetScript("OnEnter", function(self)
+			self.hover = true
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(_G["ROLE_DESCRIPTION" .. ({ TANK = 2, HEALER = 3, DAMAGER = 1 })[role]], nil, nil, nil, nil, true)
+			if self.why then GameTooltip:AddLine(self.why, 1, 0, 0, true) end
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", leave)
+		b:SetScript("OnHide", leave)
+		roleButtons[role] = b
+	end
+	warning = HB.Style.Text(pages.quickjoin, 11, "textDim")
+	warning:SetPoint("BOTTOMLEFT", 3 * 34 + 6, 4)
+	warning:SetPoint("RIGHT")
+	warning:SetJustifyH("LEFT")
+	warning:SetText(ACCEPTING_INVITE_WILL_REMOVE_QUEUE)
 	-- the Real ID notice (FriendRequestsListRealIDWarningMixin) and its Continue
 	realId = CreateFrame("Frame", nil, pages.requests)
 	realId:SetAllPoints()
@@ -752,17 +1060,20 @@ local function build(w)
 	message:SetPoint("TOP", 0, -100)
 	message:SetWidth(W - 40)
 	message:Hide()
-	local labels = { friends = SOCIAL_UI_FRIENDS_TAB_NAME, requests = SOCIAL_UI_FRIEND_REQUESTS_TAB_NAME,
-		blocked = SOCIAL_UI_MENU_IGNORE_LIST_BUTTON_LABEL }
-	local bw = math.floor((W - 2 * LEFT - 8) / 3)
-	for k, key in ipairs({ "friends", "requests", "blocked" }) do
+	local labels = { friends = SOCIAL_UI_FRIENDS_TAB_NAME, quickjoin = SOCIAL_UI_QUICK_JOIN_TAB_NAME,
+		requests = SOCIAL_UI_FRIEND_REQUESTS_TAB_NAME, blocked = SOCIAL_UI_MENU_IGNORE_LIST_BUTTON_LABEL }
+	local bw = math.floor((W - 2 * LEFT - 12) / 4)
+	for k, key in ipairs(order) do
 		local b = HB.UI.Button(w, labels[key], bw, 22)
 		b.caption = labels[key]
 		b:SetPoint("BOTTOMLEFT", LEFT + (k - 1) * (bw + 4), 12)
 		b:SetScript("OnClick", function() showPage(key) end)
 		pageButtons[key] = b
 	end
-	w:HookScript("OnHide", settleQuestions)
+	w:HookScript("OnHide", function()
+		settleQuestions()
+		selected = nil   -- as the game's Quick Join, nothing is picked when it opens again
+	end)
 end
 
 -- blizzard: own-friends
@@ -772,6 +1083,10 @@ local function start(part)
 		"BN_INFO_CHANGED", "PLAYER_FLAGS_CHANGED", "BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED", "BN_FRIEND_INVITE_ADDED",
 		"BN_FRIEND_INVITE_LIST_INITIALIZED", "BN_FRIEND_INVITE_REMOVED", "IGNORELIST_UPDATE", "BN_BLOCK_LIST_UPDATED" }) do
 		part:RegisterEvent(e, paint)
+	end
+	for _, e in ipairs({ "SOCIAL_QUEUE_UPDATE", "GROUP_JOINED", "GROUP_LEFT", "LFG_LIST_SEARCH_RESULT_UPDATED",
+		"PVP_BRAWL_INFO_UPDATED", "GUILD_ROSTER_UPDATE", "SOCIAL_UI_SOCIAL_QUEUE_SYSTEM_STATUS_UPDATED" }) do
+		part:RegisterEvent(e, queueChanged)
 	end
 end
 
@@ -794,5 +1109,5 @@ HB.OwnWindows.Register({
 
 function HB.Test.Friends()
 	return { list = list, requests = requests, blocked = blocked, presence = presence, battleTag = battleTag, message = message,
-		action = action, realId = realId, pages = pageButtons }
+		action = action, realId = realId, pages = pageButtons, groups = groups, roles = roleButtons, warning = warning }
 end

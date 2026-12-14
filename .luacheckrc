@@ -173,6 +173,7 @@ read_globals = {
 	"SOCIAL_UI_IGNORE_LIST_BLOCK_BUTTON_LABEL", "SOCIAL_UI_FRIENDS_LIST_ADD_FRIEND_BUTTON_LABEL",
 	"SOCIAL_UI_FRIEND_REQUESTS_ADD_FRIEND_BUTTON_LABEL", "ADDING_FRIENDS_DISABLED",
 	"SOCIAL_UI_FRIEND_REQUESTS_REAL_ID_WARNING", "SOCIAL_UI_MENU_IGNORE_LIST_BUTTON_LABEL",
+	"C_SocialQueue", "C_LFGList", "LE_PARTY_CATEGORY_HOME", "QUICK_JOIN_FAILED", "SocialQueueUtil_GetRelationshipInfo", "SocialQueueUtil_SetTooltip", "SocialQueueUtil_GetHeaderName", "SocialQueueUtil_HasRelationshipWithLeader", "DISABLED_FONT_COLOR_CODE", "SocialQueueUtil_GetQueueName", "LFG_LIST_IN_QUOTES", "WHISPER", "LinkUtil", "SetItemRef", "YOUR_CLASS_MAY_NOT_PERFORM_ROLE", "QUICK_JOIN_ROLE_NOT_NEEDED", "GetIconForRole", "WillAcceptInviteRemoveQueues", "SIGN_UP", "JOIN_QUEUE", "QUICK_JOIN_ALREADY_IN_PARTY", "ACCEPTING_INVITE_WILL_REMOVE_QUEUE", "SOCIAL_UI_QUICK_JOIN_TAB_NAME",
 	"ToggleHelpFrame", "ShowMacroFrame", "ToggleStoreUI", "C_SplashScreen", "Logout", "CancelLogout", "Quit",
 	"C_StorePublic", "Kiosk",
 	"ITEM_TEXT_FONTS",
