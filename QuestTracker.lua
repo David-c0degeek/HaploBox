@@ -67,7 +67,6 @@ local WIDTH, LINE, PAD, MAX_H, HEADER = 250, 14, 6, 420, 16
 local TEXT_W = WIDTH - 2 * PAD - 10
 local GREY, GREEN, YELLOW, BLUE = { 0.6, 0.6, 0.6 }, { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 0.5, 0.8, 1 }
 local SKIP_W, GUIDE_NEXT = 34, 3
-local STEP_TEXT = { accept = "Take", ["do"] = "Do", turnin = "Hand in" }
 local frame
 local lines = {}   -- pooled line buttons of the list
 
@@ -154,14 +153,9 @@ local function draw()
 	for i = 1, math.min(#guide, 1 + GUIDE_NEXT) do
 		local s = guide[i]
 		local inLog = s.kind ~= "accept" and s.questID or nil
-		local text = STEP_TEXT[s.kind] .. ": " .. table.concat(s.titles, ", ") .. (s.escort and " (escort)" or "")
-		local b = add(text, i == 1 and YELLOW or GREY, inLog, i > 1, i == 1)
-		local waiting = i == 1 and HB.Guide.Waiting()
-		if waiting == "asking" then
-			add("Asking the team", GREY, nil, true)
-		elseif waiting and #waiting > 0 then
-			add("Waiting for: " .. table.concat(waiting, ", "), GREY, nil, true)
-		end
+		local b = add(HB.Guide.Text(s), i == 1 and YELLOW or GREY, inLog, i > 1, i == 1)
+		local waiting = i == 1 and HB.Guide.WaitingText()
+		if waiting then add(waiting, GREY, nil, true) end
 		if i == 1 then
 			frame.skip.step = s
 			frame.skip:ClearAllPoints()

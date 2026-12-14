@@ -404,6 +404,128 @@ test("abandon on the team: a lead change while the question is open asks nobody 
 	eq(#sentMatching("^Q|"), 0, "nobody asked")
 end)
 
+-- ---------------------------------------------------------------- the Guide page
+local function guideLog(opts)
+	opts = opts or {}
+	QuestMapFrame = CreateFrame("Frame")
+	QuestMapFrame.HasAnySecretAspect = function() return false end
+	QuestMapFrame.QuestsFrame = CreateFrame("Frame", nil, QuestMapFrame)
+	QuestMapFrame.QuestsFrame.HasAnySecretAspect = function() return opts.secret == true end
+	QuestMapFrame.QuestsFrame.shown = true
+	QuestMapFrame.DetailsFrame = CreateFrame("Frame", nil, QuestMapFrame)
+	QuestMapFrameOverrides = { GetQuestsTabAnchorOffset = function() return 5, -28 end }
+	W.detailsShown = 0
+	function QuestMapFrame_ShowQuestDetails(questID)
+		QuestMapFrame.DetailsFrame.questID = questID
+		W.detailsShown = W.detailsShown + 1
+	end
+	function QuestMapFrame_OpenToQuestDetails(questID) QuestMapFrame_ShowQuestDetails(questID) end
+	W.combat = opts.combat
+	setup({ db = opts.db or { modules = { questlog = true, guides = true } } })
+	HB.Guide.Steps = function() return opts.steps or {
+		{ kind = "accept", titles = { "Kobold Camp", "Wolves" }, quests = { 33, 34 } },
+		{ kind = "do", titles = { "Bear Hides" }, quests = { 35 } },
+		{ kind = "turnin", titles = { "The Letter" }, quests = { 36 }, escort = true },
+	} end
+	HB.Guide.Waiting = function() return opts.waiting end
+	return HB.Test.QuestLogGuide()
+end
+local function click(tab) tab.customMouseUpHandler(tab, "LeftButton", true) end
+local function pageText(page)
+	local out = {}
+	for _, fs in ipairs(page.lines) do if fs:IsShown() then out[#out + 1] = fs.text end end
+	return table.concat(out, "|")
+end
+
+test("the Guide tab shows the guide's steps over the list; the Quests tab brings the list back", function()
+	local page, tabs = guideLog({ waiting = { "Elya", "Nyra" } })
+	assert(page and tabs, "the tabs and the page are there")
+	eq(tabs.quests.point[2], QuestMapFrame, "the Quests tab where the game's hidden one sits")
+	eq(tabs.quests.point[4] .. "," .. tabs.quests.point[5], "5,-28", "at the game's offset")
+	eq(page:IsShown(), false, "the list first")
+	eq(tabs.quests.checked, true, "Quests checked")
+	click(tabs.guide)
+	eq(page:IsShown(), true, "the page")
+	eq(tabs.guide.checked, true, "Guide checked")
+	eq(page.frameLevel, 120, "above the details' children")
+	eq(pageText(page), "Guide|Take: Kobold Camp, Wolves|Waiting for: Elya, Nyra|Do: Bear Hides|Hand in: The Letter (escort)", "the steps")
+	assert(page.skip:IsShown(), "Skip on the current step")
+	local skipped
+	HB.Guide.Skip = function(st) skipped = st end
+	page.skip.scripts.OnClick(page.skip)
+	eq(skipped and skipped.quests[1], 33, "Skip skips the current step")
+	click(tabs.quests)
+	eq(page:IsShown(), false, "the list again")
+	eq(QuestMapFrame.QuestsFrame.shown, true, "the game's list never hidden by HaploBox")
+	eq(QuestMapFrame.displayMode, nil, "no display mode written")
+end)
+
+test("the Guide page: asking the team, and no steps", function()
+	local page, tabs = guideLog({ waiting = "asking", steps = {} })
+	click(tabs.guide)
+	eq(pageText(page), "Guide|No guide steps", "no steps")
+	eq(page.skip:IsShown(), false, "no Skip")
+	HB.Guide.Steps = function() return { { kind = "do", titles = { "Bear Hides" }, quests = { 35 } } } end
+	HB.Notify("GuideChanged")
+	eq(pageText(page), "Guide|Do: Bear Hides|Asking the team", "redrawn on a guide change")
+end)
+
+test("an opened quest's details close the Guide page; the same details shown again do not", function()
+	local page, tabs = guideLog()
+	QuestMapFrame_ShowQuestDetails(33)
+	click(tabs.guide)
+	QuestMapFrame_ShowQuestDetails(33)   -- the game's refresh of the open details
+	eq(page:IsShown(), true, "a refresh keeps the page")
+	QuestMapFrame_ShowQuestDetails(34)
+	eq(page:IsShown(), false, "another quest opened: its details")
+	eq(tabs.quests.checked, true, "Quests checked")
+	QuestMapFrame.DetailsFrame.questID = nil   -- the details closed
+	click(tabs.guide)
+	QuestMapFrame_ShowQuestDetails(34)
+	eq(page:IsShown(), false, "a quest opened from the map closes the page")
+	click(tabs.guide)
+	QuestMapFrame_ShowQuestDetails(34)
+	eq(page:IsShown(), true, "a refresh of the open details keeps it")
+	QuestMapFrame_OpenToQuestDetails(34)
+	eq(page:IsShown(), false, "the same quest opened by name (a tracker): its details")
+end)
+
+test("the Guide page is opaque, also after a style change", function()
+	local page = guideLog()
+	eq(page.hbBorder.bg.color[4], 1, "no game text shows through")
+	HB.Notify("StyleChanged")
+	eq(page.hbBorder.bg.color[4], 1, "still after a style change")
+end)
+
+test("the log closed on the Guide page opens on the list", function()
+	local page, tabs = guideLog()
+	click(tabs.guide)
+	page:Hide()
+	page.scripts.OnHide(page)
+	eq(tabs.quests.checked, true, "Quests checked")
+	eq(page:IsShown(), false, "the list next time")
+end)
+
+test("no Guide tabs without the guides part", function()
+	eq(guideLog({ db = { modules = { questlog = true } } }), nil, "")
+end)
+
+test("no Guide tabs without the questlog part", function()
+	eq(guideLog({ db = { modules = { guides = true } } }), nil, "")
+end)
+
+test("no Guide tabs on a list with a secret aspect", function()
+	eq(guideLog({ secret = true }), nil, "")
+end)
+
+test("the Guide tabs wait for the end of combat", function()
+	eq(guideLog({ combat = true }), nil, "not in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	advance(1)
+	assert(HB.Test.QuestLogGuide(), "built after combat")
+end)
+
 test("switched off, the quest log is the game's", function()
 	setup({ db = { modules = { questlog = false } } })
 	local a = row(33)

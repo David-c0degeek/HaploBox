@@ -93,7 +93,7 @@ checks the ones a tool can check; the review checks the rest.
 | Whether the unlock banner's Snap switch is on (a dropped frame snaps; meter windows dock only with it) | `HB.Unlock.snap` | Unlock.lua |
 | Extra parts on every team frame row: functions run when a row is made, sized, refreshed, cleared or enabled | `HB.RowHooks.create`, `size`, `refresh`, `clear`, `enable` | Party.lua; Auras, Lead, Indicators, Pets, Dispels |
 | The team frame rows shown now | `HB.ShownRows()` | Party.lua; Auras, Heals, Lead, Pets |
-| The guide's steps for the tracker: the list, whom the current step waits for, skip a step; callback `GuideChanged` after the steps are worked out | `HB.Guide.Steps()`, `HB.Guide.Waiting()`, `HB.Guide.Skip(step)` | Guide.lua; QuestTracker |
+| The guide's steps for the tracker and the quest log's Guide page: the list, whom the current step waits for, skip a step, a step as one line, the waiting line; callback `GuideChanged` after the steps are worked out | `HB.Guide.Steps()`, `HB.Guide.Waiting()`, `HB.Guide.Skip(step)`, `HB.Guide.Text(step)`, `HB.Guide.WaitingText()` | Guide.lua; QuestTracker, QuestLog |
 | Room the XP and reputation bars take at the bottom of the screen (0 while off); news when it changes | `HB.DataBarsTop()` (exists only while that part runs); callback `DataBarsPlaced` | DataBars.lua, ActionBars.lua |
 | The bag bar: is it on, show or hide it | `HB.BagBarOn()`, `HB.ToggleBagBar()` | Bags.lua, Minimap.lua |
 | Does a part show here: its choice setting "main" (the part's own Main view rule), "leader" or "all" | `HB.ShownOn(key, mainRule)` | Profiles.lua; Meters, QuestTracker, Auras |

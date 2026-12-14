@@ -175,7 +175,10 @@
   "QuestInfo_Display",
   "QuestLogPopupDetailFrame",
   "QuestLogQuests_Update",
+  "QuestMapFrame",
+  "QuestMapFrameOverrides",
   "QuestMapFrame_OpenToQuestDetails",
+  "QuestMapFrame_ShowQuestDetails",
   "QuestScrollFrame",
   "QuestTextContrast",
   "QuickKeybindButtonTemplateMixin",
@@ -3863,11 +3866,35 @@
    ],
    "hash": "6727ca87f6c6"
   },
+  "QuestMapFrameOverrides": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/QuestMapFrameOverrides.lua"
+   ],
+   "hash": "fe9794e0d7fc"
+  },
+  "QuestMapFrameOverrides.GetQuestsTabAnchorOffset": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/QuestMapFrameOverrides.lua"
+   ],
+   "hash": "0358cb20ee4e"
+  },
   "QuestMapFrame_OpenToQuestDetails": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
    ],
    "hash": "ab7595b92126"
+  },
+  "QuestMapFrame_ShowQuestDetails": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
+   ],
+   "hash": "a629d0ef0990"
+  },
+  "QuestMapFrame_UpdateAll": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
+   ],
+   "hash": "a2b7c43f95e5"
   },
   "QuestMapLogTitleButton_CreateContextMenu": {
    "files": [
@@ -4360,6 +4387,18 @@
     "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
    ],
    "hash": "540bfc121265"
+  },
+  "SidePanelTabButtonMixin.SetChecked": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
+   ],
+   "hash": "0504a9401681"
+  },
+  "SidePanelTabButtonMixin.SetCustomOnMouseUpHandler": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua"
+   ],
+   "hash": "37552527657f"
   },
   "SidePanelTabButtonMixin:SetChecked": {
    "files": [

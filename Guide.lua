@@ -458,6 +458,20 @@ function G.Waiting()
 	return waiting or "asking"
 end
 
+local STEP_TEXT = { accept = "Take", ["do"] = "Do", turnin = "Hand in" }
+
+-- a step as one line: "Take: A, B (escort)"
+function G.Text(s)
+	return STEP_TEXT[s.kind] .. ": " .. table.concat(s.titles, ", ") .. (s.escort and " (escort)" or "")
+end
+
+-- the line under the current step naming who it waits for; nil when it waits for nobody
+function G.WaitingText()
+	local names = G.Waiting()
+	if names == "asking" then return "Asking the team" end
+	if names and #names > 0 then return "Waiting for: " .. table.concat(names, ", ") end
+end
+
 -- skip a step for this character: each of its quests, for this kind of step
 function G.Skip(s)
 	for _, id in ipairs(s.quests) do skips()[s.kind .. ":" .. id] = true end

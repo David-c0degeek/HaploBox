@@ -2,7 +2,8 @@
 -- state on a quest at the right of its row where the row leaves room for it, and in the
 -- row's tooltip always (with the last escort check); the row's menu shares the quest with
 -- the team, abandons it on the team and checks escort readiness. Reads the followers'
--- quest reports (the team quest state part).
+-- quest reports (the team quest state part). With the guides part on, on every toon: a
+-- Guide page of the log with the guide's steps.
 local HB = HaploBox
 
 local M = HB.NewModule("questlog", {
@@ -167,6 +168,125 @@ local function teamMenu(owner, root)
 	end
 end
 
+-- ---------------------------------------------------------------- the Guide page
+-- Camelot hides the log's own side tabs; HaploBox puts two of its own in their place: Quests
+-- (the list, the game's view, never switched by HaploBox) and Guide, a page of HaploBox's
+-- over the list and the details. Only HaploBox's own frames are shown or hidden here.
+local NEXT = 10                                  -- the steps after the current one on the page
+local PAGE_LEVEL = 120                           -- above the details' children (frame levels 50 and 100)
+local YELLOW, GREY, BLUE = { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }, { 0.5, 0.8, 1 }
+local SKIP_W, LINE, PAD = 34, 14, 8
+local tabs, page
+local detail   -- the quest the game's details showed when the page opened
+
+-- blizzard: quest-log-team
+local function drawPage()
+	if not (page and page:IsShown()) then return end
+	local steps = on("guides") and HB.Guide.Steps() or {}
+	local width = (HB.Read("number", page.GetWidth, page) or 0) - 2 * PAD - 10   -- laid out once shown
+	page.content:SetWidth(width)
+	local n, y = 0, 0
+	local function add(text, colour, indent, narrow)
+		n = n + 1
+		local fs = page.lines[n]
+		if not fs then
+			fs = HB.Style.Text(page.content, 11)
+			fs:SetJustifyH("LEFT")
+			page.lines[n] = fs
+		end
+		fs:SetWidth((narrow and width - SKIP_W - 4 or width) - (indent and 10 or 0))
+		fs:SetText(text)
+		fs:SetTextColor(unpack(colour))
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", indent and 10 or 0, -y)
+		fs:Show()
+		local top = y
+		y = y + math.max(LINE, math.ceil(fs:GetStringHeight() or 0) + 2)
+		return top
+	end
+	page.skip:Hide()
+	add("Guide", BLUE)
+	if #steps == 0 then add("No guide steps", GREY) end
+	for i = 1, math.min(#steps, 1 + NEXT) do
+		local top = add(HB.Guide.Text(steps[i]), i == 1 and YELLOW or GREY, i > 1, i == 1)
+		if i == 1 then
+			page.skip.step = steps[1]
+			page.skip:ClearAllPoints()
+			page.skip:SetPoint("TOPRIGHT", page.content, "TOPRIGHT", 0, -top)
+			page.skip:Show()
+			local waiting = HB.Guide.WaitingText()
+			if waiting then add(waiting, GREY, true) end
+		end
+	end
+	for i = n + 1, #page.lines do page.lines[i]:Hide() end
+	page.content:SetHeight(y)
+	page.scroll:UpdateBar()
+end
+
+-- the Guide page shown or the list (the page hidden); the tabs say which
+-- blizzard: quest-log-team
+local function showGuide(shown)
+	if not page then return end
+	if shown then detail = HB.ReadField(QuestMapFrame.DetailsFrame, "questID", "number") end
+	page:SetShown(shown)
+	tabs.quests:SetChecked(not shown)
+	tabs.guide:SetChecked(shown)
+	drawPage()
+end
+
+-- blizzard: quest-log-team
+local function buildGuide()
+	if page then return end
+	if InCombatLockdown() then HB.AfterCombat("questlogGuide", buildGuide) return end
+	local list = HB.ReadField(QuestMapFrame, "QuestsFrame", "table")
+	if not (list and HB.Skins.AnchorSafe(QuestMapFrame) and HB.Skins.AnchorSafe(list)) then return end
+	local x, y = QuestMapFrameOverrides.GetQuestsTabAnchorOffset()
+	tabs = {}
+	tabs.quests = CreateFrame("Frame", nil, QuestMapFrame, "LargeSideTabButtonTemplate")
+	tabs.quests:SetPoint("TOPLEFT", QuestMapFrame, "TOPRIGHT", x, y)
+	tabs.guide = CreateFrame("Frame", nil, QuestMapFrame, "LargeSideTabButtonTemplate")
+	tabs.guide:SetPoint("TOP", tabs.quests, "BOTTOM", 0, -3)
+	for key, t in pairs(tabs) do
+		local icon = key == "quests" and "questlog-tab-icon-quest" or "questlog-tab-icon-maplegend"
+		t.activeAtlas, t.inactiveAtlas = icon, icon .. "-inactive"
+		t.tooltipText = key == "quests" and "Quests" or "Guide"
+		t:SetCustomOnMouseUpHandler(function(_, button, upInside)
+			if button == "LeftButton" and upInside then showGuide(key == "guide") end
+		end)
+	end
+	page = CreateFrame("Frame", nil, QuestMapFrame)
+	page:SetAllPoints(list)
+	page:SetFrameLevel(PAGE_LEVEL)
+	page:EnableMouse(true)
+	page:EnableMouseWheel(true)
+	HB.Style.Border(page, "bgSolid", "border")
+	page:SetScript("OnHide", function() showGuide(false) end)   -- the log closed: the list next time
+	page.scroll = HB.UI.ScrollArea(page)
+	page.scroll:SetPoint("TOPLEFT", PAD, -PAD)
+	page.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
+	page.content = CreateFrame("Frame", nil, page.scroll)
+	page.content:SetHeight(1)
+	page.scroll:SetScrollChild(page.content)
+	page.lines = {}
+	page.skip = HB.UI.Button(page.content, "Skip", SKIP_W, LINE)
+	page.skip:SetScript("OnClick", function(self) if self.step then HB.Guide.Skip(self.step) end end)
+	page:Hide()
+	showGuide(false)
+end
+
+-- An opened quest's details close the page: another quest's details, or any quest opened
+-- by name (QuestMapFrame_OpenToQuestDetails); the game showing the same details again does not.
+-- blizzard: quest-log-team
+local function onDetails(questID)
+	if page and page:IsShown() and questID ~= detail then showGuide(false) end
+end
+-- blizzard: quest-log-team
+local function onOpenDetails()
+	if page and page:IsShown() then showGuide(false) end
+end
+
+function HB.Test.QuestLogGuide() return page, tabs end
+
 HB.Test.QuestLogMarks = marks
 
 function M:OnEnable()
@@ -182,4 +302,16 @@ function M:OnEnable()
 	hooksecurefunc("QuestLogQuests_Update", pass)   -- blizzard: quest-log-team
 	EventRegistry:RegisterCallback("QuestMapLogTitleButton.OnEnter", onEnter, M)   -- blizzard: quest-log-team
 	Menu.ModifyMenu("MENU_QUEST_MAP_LOG_TITLE", teamMenu)   -- blizzard: quest-log-team
+	if not HB.IsModuleOn("guides") then return end   -- the guides part starts after this one
+	-- blizzard: quest-log-team
+	if type(QuestMapFrame) ~= "table" or type(QuestMapFrame_ShowQuestDetails) ~= "function"
+		or type(QuestMapFrame_OpenToQuestDetails) ~= "function"
+		or type(QuestMapFrameOverrides) ~= "table" or type(QuestMapFrameOverrides.GetQuestsTabAnchorOffset) ~= "function" then
+		HB.print("the quest log has changed: the guide is not shown in it")
+		return
+	end
+	self:RegisterCallback("GuideChanged", drawPage)
+	hooksecurefunc("QuestMapFrame_ShowQuestDetails", onDetails)   -- blizzard: quest-log-team
+	hooksecurefunc("QuestMapFrame_OpenToQuestDetails", onOpenDetails)   -- blizzard: quest-log-team
+	buildGuide()
 end

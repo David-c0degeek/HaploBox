@@ -29,6 +29,7 @@ local TEAL = { 0.047, 0.824, 0.616 }  -- #0CD29D
 -- reads one table.
 S.COLORS = {
 	bg       = { 0.06, 0.06, 0.07, 0.92 },  -- window and tooltip background
+	bgSolid  = { 0.06, 0.06, 0.07, 1.00 },  -- bg for a page over the game's own content, which must not show through
 	none     = { 0.00, 0.00, 0.00, 0.00 },  -- no fill (a border without a background)
 	border   = { 0.00, 0.00, 0.00, 1.00 },  -- one-pixel frame edge
 	text     = { 1.00, 1.00, 1.00 },

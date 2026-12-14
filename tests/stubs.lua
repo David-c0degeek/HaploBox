@@ -428,7 +428,8 @@ end
 frameKids = setmetatable({}, { __mode = "k" })
 -- frames: every method exists; a few keep state the tests read back
 local frameMethods = {
-	GetFrameLevel = function() return 1 end,
+	GetFrameLevel = function(self) return self.frameLevel or 1 end,
+	SetFrameLevel = function(self, level) self.frameLevel = level end,
 	SetTimerDuration = function(self, d, interpolation, direction)
 		if W.timerRefused or d == nil then error("timer refused") end
 		self.timer = { duration = d, interpolation = interpolation, direction = direction }
@@ -1092,6 +1093,10 @@ function CreateFrame(kind, name, parent, template)
 	local f = newFrame(name)
 	f.frameName, f.objectType = name, kind
 	f:SetParent(parent)
+	if template == "LargeSideTabButtonTemplate" then   -- SidePanelTabButtonMixin's calls used here
+		f.SetChecked = function(self, checked) self.checked = checked end
+		f.SetCustomOnMouseUpHandler = function(self, fn) self.customMouseUpHandler = fn end
+	end
 	if kind == "ItemButton" then   -- the intrinsic's children (ItemButtonTemplate.xml); their globals need a name
 		f.icon, f.Count, f.Stock = newFrame(), newFrame(), newFrame()
 		f.Stock.shown = false
