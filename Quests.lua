@@ -95,6 +95,8 @@ local function abandon(q)
 	local ok = pcall(function()
 		C_QuestLog.SetSelectedQuest(q.id)
 		C_QuestLog.SetAbandonQuest()
+		-- a selection that did not take would abandon another quest
+		if C_QuestLog.GetAbandonQuest() ~= q.id then error("not the quest to abandon") end
 		C_QuestLog.AbandonQuest()
 	end)
 	if before then pcall(C_QuestLog.SetSelectedQuest, before) end
@@ -114,11 +116,20 @@ local function capture()
 	if okTitle and HB.Str(title) then captured = { id = id, title = title } end
 end
 
-local function sendAbandon(q)
+-- key: the lead (HB.LeadingKey) the message must still go out under, else nothing is sent
+local function sendAbandon(q, key)
 	local title = HB.CleanField(q and q.title)
 	if not title or title == "" then return end
-	HB.SendGroup("Q|" .. (tonumber(q.id) or "") .. "|" .. title)
-	HB.print("asked the team to abandon |cffffff00" .. title .. "|r")
+	local msg = "Q|" .. (tonumber(q.id) or "") .. "|" .. title
+	if not key then
+		HB.SendGroup(msg)
+		HB.print("asked the team to abandon |cffffff00" .. title .. "|r")
+		return
+	end
+	HB.SendGroupChecked(msg, nil,
+		function() HB.print("asked the team to abandon |cffffff00" .. title .. "|r") end,
+		function() return HB.LeadingKey() == key end,
+		function() HB.print("|cffffaa00the team was not asked|r to abandon " .. title .. " (the lead or the group changed)") end)
 end
 
 local function afterAbandon()
@@ -139,6 +150,70 @@ local function afterAbandon()
 			if o then sendAbandon(o) end
 		end,
 		decline = function() offer = nil end,
+	})
+end
+
+-- ---------------------------------------------------------------- the quest log's team actions
+local TEAM_POPUP = "HAPLOBOX_ABANDON_ON_TEAM"
+local Q = {}
+HB.Quests = Q
+
+-- The names of the items abandoning the quest takes away, read as the game's own prompt
+-- reads them: with the quest set as the one to abandon. nil when that cannot be read. The
+-- log's selection is put back as it was, none included.
+local function lostItems(id)
+	abandoning = true
+	local before = HB.Read("number", C_QuestLog.GetSelectedQuest)
+	local names
+	local read = pcall(function()
+		C_QuestLog.SetSelectedQuest(id)
+		C_QuestLog.SetAbandonQuest()
+		if C_QuestLog.GetAbandonQuest() ~= id then error("not the quest to abandon") end
+		local items = C_QuestLog.GetAbandonQuestItems()
+		if items ~= nil and type(items) ~= "table" then error("no item list") end
+		names = {}
+		for _, item in ipairs(items or {}) do
+			names[#names + 1] = HB.Str(HB.Call(C_Item.GetItemNameByID, item)) or ("item " .. tostring(item))
+		end
+	end)
+	if before then pcall(C_QuestLog.SetSelectedQuest, before) end
+	abandoning = false
+	return read and names or nil
+end
+
+local function notAsked(title, why) HB.print("|cffffaa00the team was not asked|r to abandon " .. title .. " (" .. why .. ")") end
+
+-- Abandons the quest here; the followers are asked only once the quest is gone from this
+-- log, under the lead key the action was offered in.
+local function abandonOnTeam(id, title, key)
+	if HB.LeadingKey() ~= key then notAsked(title, "the lead or the group changed") return end
+	if (HB.QuestTargets.LogIndex(id) or 0) <= 0 then notAsked(title, "it is not in the log") return end
+	if not abandon({ id = id, title = title }) then notAsked(title, "it could not be abandoned") return end
+	C_Timer.After(1, function()
+		if HB.QuestTargets.LogIndex(id) ~= 0 then notAsked(title, "it is still in the log") return end
+		if HB.LeadingKey() ~= key then notAsked(title, "the lead or the group changed") return end
+		sendAbandon({ id = id, title = title }, key)
+	end)
+end
+
+-- Asks once, naming the quest, the items it takes away and the team, then abandons it here
+-- and on every follower, all under key (HB.LeadingKey when the action was offered).
+function Q.AbandonOnTeam(questID, key)
+	local title = HB.QuestTargets.Title(questID)
+	if not key or HB.LeadingKey() ~= key then notAsked(title, "the lead or the group changed") return end
+	local items = lostItems(questID)
+	if not items then
+		HB.print("|cffffaa00not abandoned:|r " .. title .. " (the items it would take away cannot be read)")
+		return
+	end
+	local text = "Abandon \"" .. title .. "\" here and on every follower?"
+	if #items > 0 then text = text .. "\nItems lost: " .. table.concat(items, ", ") end
+	HB.UI.Ask({
+		id = TEAM_POPUP,
+		text = text,
+		acceptText = YES or "Yes",
+		declineText = NO or "No",
+		accept = function() abandonOnTeam(questID, title, key) end,
 	})
 end
 
@@ -426,6 +501,7 @@ shareQuest = function(questID, retryIf)
 			.. " (followers that get it anyway, as with escort quests, say so)")
 	end
 end
+function Q.Share(questID) shareQuest(questID) end
 
 -- ---------------------------------------------------------------- accepted quests
 -- A follower tells the leader which quest it took (A|<title>); the leader prints one

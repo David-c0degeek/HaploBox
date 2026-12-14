@@ -2,6 +2,7 @@
 -- where the row leaves room, and in the row's tooltip.
 
 local rows
+local menus = {}   -- Menu.ModifyMenu callbacks by tag
 
 -- a native piece right of the title: shown or not, its left edge (nil: unreadable)
 local function piece(shown, left)
@@ -45,6 +46,7 @@ local function setup(opts)
 	end }
 	rows = {}
 	function QuestLogQuests_Update() end
+	Menu = { ModifyMenu = function(tag, fn) menus[tag] = fn end }
 	local db = opts.db or { modules = { questlog = true } }
 	login(db, standardTeam("Haplo"))
 	advance(1)
@@ -181,6 +183,225 @@ test("a new font refits the marks of the shown log", function()
 	HB.SetOption("styleFont", "game")
 	eq(shownText(a), nil, "wider now: it would run over the title")
 	W.textWidth = nil
+end)
+
+-- ---------------------------------------------------------------- the row menu
+local function openMenu(r)
+	local items = {}
+	local root = {
+		CreateDivider = function() items[#items + 1] = { divider = true } end,
+		CreateButton = function(_, text, fn)
+			local b = { text = text, fn = fn, enabled = true }
+			function b:SetEnabled(v) self.enabled = v end
+			items[#items + 1] = b
+			return b
+		end,
+	}
+	menus.MENU_QUEST_MAP_LOG_TITLE(r, root, {})
+	return items
+end
+local function item(items, text)
+	for _, b in ipairs(items) do if b.text == text then return b end end
+end
+
+local function menuSetup(opts)
+	W.quests = { { title = "Kobold Camp", id = 33 } }
+	setup(opts)
+end
+
+test("the row menu on the leader: share only when a follower lacks the quest; escort check only for a group start", function()
+	menuSetup()
+	report("Elya", 1, "#33:0:1/4#")
+	report("Nyra", 1, "#33:0:0/4#")
+	advance(1)
+	local items = openMenu(row(33))
+	assert(items[1].divider, "a divider first")
+	eq(item(items, "Share with the team").enabled, false, "every follower has it")
+	assert(item(items, "Abandon on the team"), "abandon offered")
+	eq(item(items, "Check escort readiness"), nil, "not a group start")
+	report("Nyra", 2, "##")
+	advance(1)
+	local share = item(openMenu(row(33)), "Share with the team")
+	eq(share.enabled, true, "Nyra lacks it")
+	W.pushes = {}
+	share.fn()
+	eq(#W.pushes, 1, "shared")
+	questieDB({ [33] = 2 })
+	local check = item(openMenu(row(33)), "Check escort readiness")
+	assert(check, "a group start: the check offered")
+	check.fn()
+	advance(1)
+	eq(#sentMatching("^J|%?|"), 1, "the followers asked")
+end)
+
+test("the row menu is the game's own on a follower, and without the parts", function()
+	menuSetup({ me = "Elya", party = { "Haplo", "Nyra" } })
+	eq(#openMenu(row(33)), 0, "follower: nothing added")
+end)
+
+test("without the quests and escorts parts the row menu is the game's own", function()
+	menuSetup({ db = { modules = { questlog = true, quests = false, escorts = false } } })
+	questieDB({ [33] = 2 })
+	eq(#openMenu(row(33)), 0, "nothing added")
+end)
+
+test("an escort check's answers show in the row's tooltip while the lead holds", function()
+	menuSetup()
+	questieDB({ [33] = 2 })
+	item(openMenu(row(33)), "Check escort readiness").fn()
+	advance(1)
+	local s = sentMatching("^J|%?|")[1].msg
+	local e, seq = s:match("^J|%?|(%d+)|(%d+)|")
+	addon("Elya", "J|" .. e .. "|" .. seq .. "|33|taken", "WHISPER")
+	advance(4)
+	GameTooltip.lines = {}
+	fireRegistry("QuestMapLogTitleButton.OnEnter", row(33), 33)
+	local all = table.concat(GameTooltip.lines, "\n")
+	assert(all:find("Escort check: Elya already has it, Nyra unknown", 1, true), all)
+	SlashCmdList.HAPLOBOX("leader Elya")
+	advance(1)
+	eq(HB.Escorts.Last(33), nil, "the lead moved: gone")
+end)
+
+-- ---------------------------------------------------------------- abandon on the team
+local function abandonVia(setupFn)
+	menuSetup()
+	if setupFn then setupFn() end
+	item(openMenu(row(33)), "Abandon on the team").fn()
+end
+
+test("abandon on the team: one question naming the quest and its items; No does nothing", function()
+	W.abandonItems = { 5960 }
+	C_Item.GetItemNameByID = function(id) return id == 5960 and "Sealed Letter" or nil end
+	abandonVia()
+	assert(W.popup and W.popup.text:find("Kobold Camp", 1, true), "names the quest")
+	assert(W.popup.text:find("every follower", 1, true), "names the team")
+	assert(W.popup.text:find("Items lost: Sealed Letter", 1, true), "names the items")
+	clickPopup(2)
+	advance(2)
+	eq(#W.quests, 1, "No: still in the log")
+	eq(#sentMatching("^Q|"), 0, "No: nobody asked")
+end)
+
+test("abandon on the team: Yes abandons here, then asks the team once the quest is gone", function()
+	abandonVia()
+	clickPopup(1)
+	eq(W.popup, nil, "no second question from the game's abandon hook")
+	eq(#sentMatching("^Q|"), 0, "not before the check")
+	advance(2)
+	local s = sentMatching("^Q|")
+	eq(#s, 1, "asked once")
+	eq(s[1].msg, "Q|33|Kobold Camp", "the quest")
+end)
+
+test("abandon on the team: no ask unless the quest is verified gone under the same lead", function()
+	local abandonQuest, logIndex, setAbandon = C_QuestLog.AbandonQuest, C_QuestLog.GetLogIndexForQuestID, C_QuestLog.SetAbandonQuest
+	-- still in the log
+	abandonVia(function() C_QuestLog.AbandonQuest = function() end end)
+	clickPopup(1)
+	advance(2)
+	eq(#sentMatching("^Q|"), 0, "still in the log: nobody asked")
+	C_QuestLog.AbandonQuest = abandonQuest
+	-- unreadable afterwards
+	abandonVia()
+	clickPopup(1)
+	C_QuestLog.GetLogIndexForQuestID = function() error("refused") end
+	advance(2)
+	eq(#sentMatching("^Q|"), 0, "unreadable: nobody asked")
+	C_QuestLog.GetLogIndexForQuestID = logIndex
+	-- gone before Yes
+	abandonVia()
+	W.quests = {}
+	clickPopup(1)
+	advance(2)
+	eq(#sentMatching("^Q|"), 0, "not in the log at Yes: nobody asked")
+	-- another quest set to abandon
+	abandonVia(function()
+		W.quests[2] = { title = "Wolves", id = 34 }
+		C_QuestLog.SetAbandonQuest = function() W.abandonSel = 34 end
+	end)
+	clickPopup(1)
+	advance(2)
+	eq(#W.quests, 2, "nothing abandoned")
+	eq(#sentMatching("^Q|"), 0, "a mismatched selection: nobody asked")
+	C_QuestLog.SetAbandonQuest = setAbandon
+	-- the lead moves before the send
+	abandonVia()
+	clickPopup(1)
+	SlashCmdList.HAPLOBOX("leader Elya")
+	advance(2)
+	eq(#sentMatching("^Q|"), 0, "lead moved: nobody asked")
+	-- the group changes before the send
+	abandonVia()
+	clickPopup(1)
+	party("Elya")
+	fire("GROUP_ROSTER_UPDATE")
+	advance(2)
+	eq(#sentMatching("^Q|"), 0, "group changed: nobody asked")
+end)
+
+test("abandon on the team: no question when the items it takes away cannot be read; the selection is put back, none included", function()
+	C_QuestLog.GetAbandonQuestItems = function() error("refused") end
+	abandonVia(function() W.questSel = 0 end)
+	eq(W.popup, nil, "no question")
+	eq(#W.quests, 1, "nothing abandoned")
+	eq(W.questSel, 0, "the empty selection put back")
+	assert(printedMatching("cannot be read") > 0, "says why")
+	C_QuestLog.GetAbandonQuestItems = function() return "items" end
+	abandonVia()
+	eq(W.popup, nil, "a list that is not one: no question")
+	C_QuestLog.GetAbandonQuestItems = function() return W.abandonItems end
+	local setAbandon = C_QuestLog.SetAbandonQuest
+	abandonVia(function() C_QuestLog.SetAbandonQuest = function() W.abandonSel = 34 end end)
+	eq(W.popup, nil, "another quest set to abandon: no question")
+	C_QuestLog.SetAbandonQuest = setAbandon
+	abandonVia(function() W.questSel = 0 end)
+	assert(W.popup, "no item list at all: nothing lost, asked")
+	eq(W.questSel, 0, "selection put back after the read")
+	clickPopup(2)
+	eq(W.questSel, 0, "No leaves it as it was")
+end)
+
+test("a row menu left open acts only under the lead it was offered in", function()
+	menuSetup()
+	report("Elya", 1, "#33:0:1/4#")
+	report("Nyra", 1, "##")
+	advance(1)
+	questieDB({ [33] = 2 })
+	local items = openMenu(row(33))
+	SlashCmdList.HAPLOBOX("leader Elya")
+	advance(1)
+	W.pushes = {}
+	item(items, "Share with the team").fn()
+	eq(#W.pushes, 0, "share: not pushed")
+	item(items, "Abandon on the team").fn()
+	eq(W.popup, nil, "abandon: not asked")
+	item(items, "Check escort readiness").fn()
+	advance(1)
+	eq(#sentMatching("^J|%?|"), 0, "escort: nobody asked")
+end)
+
+test("share: checked again at the click", function()
+	menuSetup()
+	report("Elya", 1, "#33:0:1/4#")
+	report("Nyra", 1, "##")
+	advance(1)
+	local share = item(openMenu(row(33)), "Share with the team")
+	eq(share.enabled, true, "Nyra lacks it")
+	report("Nyra", 2, "#33:0:0/4#")
+	advance(1)
+	W.pushes = {}
+	share.fn()
+	eq(#W.pushes, 0, "every follower has it now: not pushed")
+end)
+
+test("abandon on the team: a lead change while the question is open asks nobody and abandons nothing", function()
+	abandonVia()
+	SlashCmdList.HAPLOBOX("leader Elya")
+	clickPopup(1)
+	advance(2)
+	eq(#W.quests, 1, "nothing abandoned")
+	eq(#sentMatching("^Q|"), 0, "nobody asked")
 end)
 
 test("switched off, the quest log is the game's", function()

@@ -8,12 +8,14 @@
 
 
   "quest-log-team": {
-   "why": "The leader's team marks and tooltip lines in the quest log (QuestMapFrame inside the world map): QuestLogQuests_Update (hooked; the game calls it on every layout of the log) acquires pooled QuestLogTitleTemplate rows from QuestScrollFrame.titleFramePool and sets each row's questID; a pass after it hides our marks and draws them on the active rows, our own FontString per row in a weak table of ours. A mark goes only where the row leaves room: the title (Text) one line, between its end and the leftmost shown native piece right of it (TagText, TagTexture, StorylineTexture, Checkbox, placed by QuestLogQuests_AddQuestButton). QuestMapLogTitleButton_OnEnter fills and shows GameTooltip, then triggers the EventRegistry event QuestMapLogTitleButton.OnEnter (button, questID); our callback adds the team lines and shows it again.",
+   "why": "The leader's team marks and tooltip lines in the quest log (QuestMapFrame inside the world map): QuestLogQuests_Update (hooked; the game calls it on every layout of the log) acquires pooled QuestLogTitleTemplate rows from QuestScrollFrame.titleFramePool and sets each row's questID; a pass after it hides our marks and draws them on the active rows, our own FontString per row in a weak table of ours. A mark goes only where the row leaves room: the title (Text) one line, between its end and the leftmost shown native piece right of it (TagText, TagTexture, StorylineTexture, Checkbox, placed by QuestLogQuests_AddQuestButton). QuestMapLogTitleButton_OnEnter fills and shows GameTooltip, then triggers the EventRegistry event QuestMapLogTitleButton.OnEnter (button, questID); our callback adds the team lines and shows it again. QuestMapLogTitleButton_CreateContextMenu builds the row's menu with the tag MENU_QUEST_MAP_LOG_TITLE and the row as its owner; Menu.ModifyMenu adds our team entries to it.",
    "symbols": [
     "QuestLogQuests_Update",
     "QuestScrollFrame",
     "QuestLogTitleTemplate",
-    "QuestMapLogTitleButton_OnEnter"
+    "QuestMapLogTitleButton_OnEnter",
+    "QuestMapLogTitleButton_CreateContextMenu",
+    "Menu.ModifyMenu"
    ],
    "called": [
     "QuestLogQuests_Update"

@@ -47,7 +47,10 @@ load declaration, not verification.
   specifically; the owner's acceptance is the basis, not an official statement.
 - **Abandoning a quest on the team**: requested by the owner on 2026-11-16, in the
   same category. It needs the leader's own abandon and a Yes in the popup; No does
-  nothing on the followers.
+  nothing on the followers. From the quest log's row menu (Abandon on the team) it is
+  one question naming the quest, the items it takes away and the team; Yes abandons
+  it on the leader, and the followers are asked only once the quest is gone from the
+  leader's log, under the same lead.
 
 ## Feature inventory
 
@@ -82,7 +85,7 @@ Mixed group: what changes when someone outside the team is in the group.
 | Team heal announcements | The healer's own heal cast and the spell's description (no combat log: WoW Forever forbids it to addons) | Display of the estimate on the team frame | None | Group channel only in a team-only group; with someone outside the team, a whisper to each team member; while the roster is uncertain, the leader alone; none in raids; the client's API wins where it exists | Not yet checked in the game |
 | Team list from the settings | The leader presses Send under Team & roles | Each team toon's team, order and roles (as the team message from /hb team) | None: information only; a new leader still needs each follower's consent popup | Party channel when every group member is in the team; else a whisper to each team member in the group, never to others | Team names and roles |
 | Send profiles | A team toon clicks Send profiles to the team | That account's profiles (all settings) and the roles using them, on the other team accounts | The receiver's Accept in a popup naming sender and changes | Whisper to team members in the group only; the receiver checks the sender at arrival and at Accept, can turn it off and undo | Settings only; no gameplay |
-| Abandon quest on team | Leader abandons a quest, then confirms a popup | Followers abandon the same quest | Leader's Yes | Followers act only on their stored leader's message, only for a quest they have; follower setting turns it off | Owner-requested 2026-11-16 |
+| Abandon quest on team | Leader abandons a quest, then confirms a popup; or picks Abandon on the team in the quest log's row menu and confirms one question | Followers abandon the same quest | Leader's Yes | Followers act only on their stored leader's message, only for a quest they have; follower setting turns it off | Owner-requested 2026-11-16 |
 | Take over as leader | A key press, a click on the Lead button or /hb lead on the new leader | The leader name on every toon with the same team | That toon's own press | Sender must be a team member in the group with the same team; newest wins; roles and order unchanged. The old crown holder then passes the party lead to it (`C_PartyInfo.PromoteToLeader` on its party token, also with someone outside the team in the party; in combat when combat ends; if refused, a prompt to do it by hand) | Leader name and party lead |
 | Follow / assist keys | The player's key press, or /click HaploBoxAssistLeader in the player's own macro | /follow or assist by name | The player's own press | Set out of combat; nothing solo or in raids; an outsider changes nothing (only team members count, the toon itself must be in the team); on the leader only Follow healer (follows the healer) | Never pressed by HaploBox |
 | Gathering nodes | The player's own hover over a node on the minimap or in the world, or own gathering | A marker on the leader's minimap (a world hover at the follower's own position, marked as approximate) | Nothing: display only | Reads the game's tooltip only while the player's cursor is on it, never secret text (WoW Forever's minimap tooltip is secret, so not read); no cursor movement, scanning, pixels or memory; whisper to the leader only | Turned off for now (owner, 2026-11-17): the module is off by default and can be switched on under Settings > Modules; not yet checked in the game |

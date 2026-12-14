@@ -139,6 +139,7 @@
   "MailFrameTab1",
   "MailFrameTab2",
   "MapCanvasDataProviderMixin",
+  "Menu",
   "MerchantFrame",
   "MerchantFrameTab1",
   "MerchantFrameTab2",
@@ -952,6 +953,12 @@
    ],
    "hash": "e1d151be89a9"
   },
+  "C_Item.GetItemNameByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9a9af83094aa"
+  },
   "C_Item.GetItemSpell": {
    "files": [
     "API documentation"
@@ -1107,6 +1114,12 @@
     "API documentation"
    ],
    "hash": "ad1173f3bf5c"
+  },
+  "C_QuestLog.GetAbandonQuestItems": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "adb4d1a85adc"
   },
   "C_QuestLog.GetInfo": {
    "files": [
@@ -2898,6 +2911,18 @@
    ],
    "hash": "48ff2842be29"
   },
+  "Menu": {
+   "files": [
+    "Interface/AddOns/Blizzard_Menu/Menu.lua"
+   ],
+   "hash": "cefeeea8c02b"
+  },
+  "Menu.ModifyMenu": {
+   "files": [
+    "Interface/AddOns/Blizzard_Menu/Menu.lua"
+   ],
+   "hash": "0c5336a84d37"
+  },
   "MerchantBuyBackItem": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml"
@@ -3843,6 +3868,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
    ],
    "hash": "ab7595b92126"
+  },
+  "QuestMapLogTitleButton_CreateContextMenu": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
+   ],
+   "hash": "fc502293eb6f"
   },
   "QuestMapLogTitleButton_OnEnter": {
    "files": [

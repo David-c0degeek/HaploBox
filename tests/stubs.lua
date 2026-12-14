@@ -62,6 +62,8 @@ C_QuestLog = {
 	SetSelectedQuest = function(id) W.questSel = id end,
 	SetAbandonQuest = function() W.abandonSel = W.questSel end,
 	GetAbandonQuest = function() return W.abandonSel or 0 end,
+	-- W.abandonItems: the item IDs abandoning takes away (nil: none)
+	GetAbandonQuestItems = function() return W.abandonItems end,
 	GetTitleForQuestID = function(id) local i = questIndex(id) return i and W.quests[i].title or nil end,
 	AbandonQuest = function()
 		local i = questIndex(W.abandonSel)

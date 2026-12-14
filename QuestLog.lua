@@ -1,6 +1,8 @@
 -- The team in the game's quest log beside the world map, on the leader: each follower's
 -- state on a quest at the right of its row where the row leaves room for it, and in the
--- row's tooltip always. Reads the followers' quest reports (the team quest state part).
+-- row's tooltip always (with the last escort check); the row's menu shares the quest with
+-- the team, abandons it on the team and checks escort readiness. Reads the followers'
+-- quest reports (the team quest state part).
 local HB = HaploBox
 
 local M = HB.NewModule("questlog", {
@@ -14,9 +16,13 @@ local GAP = 4
 local marks = setmetatable({}, { __mode = "k" })   -- the game's quest row -> our mark on it
 
 -- the followers the leader has reports from; none on a follower or without the reports part
+local function on(id)
+	local m = HB.GetModule(id)
+	return m ~= nil and m.enabled
+end
+
 local function followers()
-	local reports = HB.GetModule("teamquests")
-	if not (reports and reports.enabled and HB.IAmLeader()) then return {} end
+	if not (on("teamquests") and HB.IAmLeader()) then return {} end
 	return HB.TeamMembersInGroup("any")
 end
 
@@ -117,14 +123,56 @@ local function onEnter(_, _, questID)
 	if #names == 0 or type(questID) ~= "number" then return end
 	GameTooltip:AddLine(" ")
 	for _, name in ipairs(names) do GameTooltip:AddLine(HB.TeamQuests.Line(name, questID), 0.8, 0.8, 0.8) end
+	local escort = on("escorts") and HB.Escorts.Last(questID)
+	if escort then
+		GameTooltip:AddLine("Escort check: " .. table.concat(escort, ", "), 1, 0.82, 0, true)
+	end
 	GameTooltip:Show()
+end
+
+-- a follower whose current report says it is not on the quest
+local function lacking(names, questID)
+	for _, name in ipairs(names) do
+		if HB.TeamQuests.State(name, questID) == "none" then return true end
+	end
+	return false
+end
+
+-- The team's actions on a quest row's menu, on the leader.
+-- blizzard: quest-log-team
+local function teamMenu(owner, root)
+	local questID = HB.ReadField(owner, "questID", "number")
+	local names, key = followers(), HB.LeadingKey()
+	if not (HB.QuestDB.IsID(questID) and #names > 0 and key) then return end
+	-- a menu left open acts only while the lead it was offered in holds
+	local function still() return HB.LeadingKey() == key end
+	local quests, escort = on("quests"), on("escorts") and HB.QuestDB.StartsForGroup(questID) == true
+	if not (quests or escort) then return end
+	root:CreateDivider()
+	if quests then
+		local share = root:CreateButton("Share with the team", function()
+			if still() and lacking(followers(), questID) then
+				HB.Quests.Share(questID)
+			else
+				HB.print("|cffffaa00not shared:|r the lead or the team changed, or every follower has it now")
+			end
+		end)
+		share:SetEnabled(lacking(names, questID))
+		root:CreateButton("Abandon on the team", function() HB.Quests.AbandonOnTeam(questID, key) end)
+	end
+	if escort then
+		root:CreateButton("Check escort readiness", function()
+			if still() then HB.Escorts.Check(questID) else HB.print("escort check: the lead or the group changed") end
+		end)
+	end
 end
 
 HB.Test.QuestLogMarks = marks
 
 function M:OnEnable()
 	-- blizzard: quest-log-team
-	if type(QuestLogQuests_Update) ~= "function" or type(QuestScrollFrame) ~= "table" then
+	if type(QuestLogQuests_Update) ~= "function" or type(QuestScrollFrame) ~= "table"
+		or type(Menu) ~= "table" or type(Menu.ModifyMenu) ~= "function" then
 		HB.print("the quest log has changed: the team is not shown in it")
 		return
 	end
@@ -133,4 +181,5 @@ function M:OnEnable()
 	self:RegisterCallback("StyleChanged", redraw)   -- a new font changes a mark's width
 	hooksecurefunc("QuestLogQuests_Update", pass)   -- blizzard: quest-log-team
 	EventRegistry:RegisterCallback("QuestMapLogTitleButton.OnEnter", onEnter, M)   -- blizzard: quest-log-team
+	Menu.ModifyMenu("MENU_QUEST_MAP_LOG_TITLE", teamMenu)   -- blizzard: quest-log-team
 end

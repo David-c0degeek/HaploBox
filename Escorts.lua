@@ -20,6 +20,7 @@ local STATES = { ready = true, pre = true, taken = true, done = true, unknown = 
 local wire = HB.WireNumber
 
 local title = HB.QuestTargets.Title
+local last   -- the last check: { questID, group (its HB.LeadingKey), lines }
 
 -- ---------------------------------------------------------------- follower
 local turnedIn = HB.QuestTargets.TurnedIn   -- true, false, or nil when the game cannot say
@@ -91,31 +92,45 @@ local ask = HB.TeamAsk("J", {
 		return { state = state, missing = missing }
 	end,
 	done = function(c)
-		local parts = {}
+		local parts, lines = {}, {}
 		for _, name in ipairs(HB.TeamMembersInGroup("any")) do
 			local a = c.answers[HB.Norm(name)]
 			local v = verdict(name, a)
 			local text = v == "pre" and ("needs " .. title(a.missing)) or TEXT[v]
 			parts[#parts + 1] = "|cffffff00" .. HB.ShortName(name) .. "|r " .. text
+			lines[#lines + 1] = HB.ShortName(name) .. " " .. text
 		end
 		if #parts == 0 then return end
+		last = { questID = c.data, group = c.group, lines = lines }
 		HB.print("escort |cffffff00" .. title(c.data) .. "|r: " .. table.concat(parts, ", "))
 	end,
 })
 
-local function startCheck(id) return ask.Ask(tostring(id), id) ~= false end
+-- Asks the followers about this escort; says so when only the leader of a readable group can.
+local function check(id)
+	if ask.Ask(tostring(id), id) == false then HB.print("escort check: only the leader asks, in a group whose names can be read") end
+end
+
+local E = {}
+HB.Escorts = E
+E.Check = check
+-- the last check's answers for the quest, one "<name> <verdict>" line per follower, while
+-- the lead it was asked under holds; nil otherwise
+function E.Last(questID)
+	if last and last.questID == questID and last.group == HB.LeadingKey() then return last.lines end
+end
 
 -- the leader opens an NPC's offer of a quest that starts for the whole group
 local function onQuestDetail()
 	if not HB.UnitIsNpc("questnpc") then return end
 	local id = HB.Read("number", GetQuestID)
-	if id and HB.QuestDB.StartsForGroup(id) == true then startCheck(id) end
+	if id and HB.QuestDB.StartsForGroup(id) == true then ask.Ask(tostring(id), id) end
 end
 
 local function escortWord(arg)
 	local id = wire(arg and arg:match("^%s*(%d+)%s*$"))
 	if not id or id < 1 then HB.print("escort check: /hb escort <questID>") return end
-	if not startCheck(id) then HB.print("escort check: only the leader asks, in a group whose names can be read") end
+	check(id)
 end
 
 function M:OnEnable()

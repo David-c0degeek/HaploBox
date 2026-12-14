@@ -3273,6 +3273,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemInfo",Returns={1={Name="itemName",Nilable=false,Type="cstring"},10={Name="itemTexture",Nilable=false,Type="fileID"},11={Name="sellPrice",Nilable=false,Type="number"},12={Name="classID",Nilable=false,Type="number"},13={Name="subclassID",Nilable=false,Type="number"},14={Name="bindType",Nilable=false,Type="number"},15={Name="expansionID",Nilable=false,Type="number"},16={Name="setID",Nilable=true,Type="number"},17={Name="isCraftingReagent",Nilable=false,Type="bool"},18={Name="itemDescription",Nilable=false,Type="cstring"},2={Name="itemLink",Nilable=false,Type="cstring"},3={Name="itemQuality",Nilable=false,Type="ItemQuality"},4={Name="itemLevel",Nilable=false,Type="number"},5={Name="itemMinLevel",Nilable=false,Type="number"},6={Name="itemType",Nilable=false,Type="cstring"},7={Name="itemSubType",Nilable=false,Type="cstring"},8={Name="itemStackCount",Nilable=false,Type="number"},9={Name="itemEquipLoc",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.GetItemInfoInstant ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemInfoInstant",Returns={1={Name="itemID",Nilable=false,Type="number"},2={Name="itemType",Nilable=false,Type="cstring"},3={Name="itemSubType",Nilable=false,Type="cstring"},4={Name="itemEquipLoc",Nilable=false,Type="cstring"},5={Name="icon",Nilable=false,Type="fileID"},6={Name="classID",Nilable=false,Type="number"},7={Name="subClassID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Item.GetItemNameByID ===
+{Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="GetItemNameByID",Returns={1={Name="itemName",Nilable=true,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.GetItemSpell ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},MayReturnNothing=true,Name="GetItemSpell",Returns={1={Name="spellName",Nilable=false,Type="cstring"},2={Name="spellID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.PickupItem ===
@@ -3325,6 +3327,8 @@ CLASS_ICON_TCOORDS = {
 {Name="AbandonQuest",Type="Function"}
 === C_QuestLog.GetAbandonQuest ===
 {Name="GetAbandonQuest",Returns={1={Name="questID",Nilable=false,Type="number"}},Type="Function"}
+=== C_QuestLog.GetAbandonQuestItems ===
+{MayReturnNothing=true,Name="GetAbandonQuestItems",Returns={1={InnerType="number",Name="itemIDs",Nilable=false,Type="table"}},Type="Function"}
 === C_QuestLog.GetInfo ===
 {Arguments={1={Name="questLogIndex",Nilable=false,Type="luaIndex"}},Name="GetInfo",Returns={1={Name="info",Nilable=true,Type="QuestInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_QuestLog.GetLogIndexForQuestID ===
@@ -14419,6 +14423,33 @@ end
 
 
 
+=== Menu ===
+-- Interface/AddOns/Blizzard_Menu/Menu.lua
+Menu = {}
+=== Menu.ModifyMenu ===
+-- Interface/AddOns/Blizzard_Menu/Menu.lua
+function Menu.ModifyMenu(tag, callback)
+		assert(type(tag) == "string");
+
+		local tbl = generatedDescriptions[tag];
+		if tbl then
+			local description = tbl[1];
+			local ownerRegion = tbl[2];
+			callback(ownerRegion, description, description.contextData);
+
+			if IsDropdownButtonIntrinsic(ownerRegion) then
+				ownerRegion:SignalUpdate();
+			end
+		end
+
+		local function Callback(subscriber, ownerRegion, description)
+			callback(ownerRegion, description, description.contextData);
+		end
+
+		-- Do not provide an owner context as we want one auto-generated to enable addons to use
+		-- the same callback if they choose to do so.
+		return ModifyMenuRegistry:RegisterCallbackWithHandle(tag, Callback);
+	end
 === MerchantBuyBackItem ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantBuyBackItem">
@@ -23915,6 +23946,67 @@ function QuestMapFrame_OpenToQuestDetails(questID)
 	QuestMapFrame:SetDisplayMode(QuestLogDisplayMode.Quests);
 	OpenQuestLog();
 	QuestMapFrame_ShowQuestDetails(questID);
+end
+=== QuestMapLogTitleButton_CreateContextMenu ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua
+function QuestMapLogTitleButton_CreateContextMenu(self, parent)
+	local menuParent = self;
+	if (parent) then
+		menuParent = parent;
+	end
+
+	local menu = MenuUtil.CreateContextMenu(menuParent, function(owner, rootDescription)
+		rootDescription:SetTag("MENU_QUEST_MAP_LOG_TITLE");
+
+		local questIsWatched = QuestUtils_IsQuestWatched(self.questID);
+		local canRemoveQuestWatch = QuestUtil.CanRemoveQuestWatch();
+		if not questIsWatched or canRemoveQuestWatch then
+			local text = questIsWatched and UNTRACK_QUEST or TRACK_QUEST;
+			rootDescription:CreateButton(text, function()
+				QuestMapQuestOptions_TrackQuest(self.questID);
+			end);
+		end
+
+		if C_SuperTrack.GetSuperTrackedQuestID() ~= self.questID then
+			rootDescription:CreateButton(SUPER_TRACK_QUEST, function()
+				C_SuperTrack.SetSuperTrackedQuestID(self.questID);
+			end);
+		else
+			rootDescription:CreateButton(STOP_SUPER_TRACK_QUEST, function()
+				C_SuperTrack.SetSuperTrackedQuestID(0);
+			end);
+		end
+
+		local button = rootDescription:CreateButton(SHARE_QUEST, function()
+			QuestMapQuestOptions_ShareQuest(self.questID);
+		end);
+		if not C_QuestLog.IsPushableQuest(self.questID) or not IsInGroup() then
+			button:SetEnabled(false);
+		end
+
+		if InputUtil.IsGamepadUIEnabled() then
+			rootDescription:CreateButton(SHARE_IN_CHAT, function()
+				local chatLink = GetQuestLink(self.questID);
+				if not ChatFrameUtil.InsertLink(chatLink) then
+					ChatFrameUtil.OpenChat(chatLink);
+				end
+			end);
+		end
+
+		if C_QuestLog.CanAbandonQuest(self.questID) then
+			rootDescription:CreateButton(ABANDON_QUEST, function()
+				QuestMapQuestOptions_AbandonQuest(self.questID);
+			end);
+		end
+	end);
+
+	if (InputUtil.IsGamepadUIEnabled()) then
+		if (WorldMapFrame:IsQuestFocused() or WorldMapFrame:IsMapFocused()) then
+			menu:SetPoint("TOPLEFT", self, "BOTTOMLEFT");
+		else
+			menu:SetPoint("TOPLEFT", QuestMapFrame.DetailsFrame, "TOPRIGHT");
+		end
+	end
 end
 === QuestMapLogTitleButton_OnEnter ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua

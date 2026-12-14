@@ -73,7 +73,7 @@ read_globals = {
 	"PlayerSpellsFrame", "PlayerSpellsFrame_LoadUI", "PlayerSpellsUtil", "PlaySound", "PlaySoundFile",
 	"PowerBarColor", "PutItemInBag", "PutKeyInKeyRing", "QuestFlagsPVP", "QuestFrame",
 	"QuestGetAutoAccept", "QuestIsFromAdventureMap", "QuestLogPushQuest",
-	"QuestMapFrame_OpenToQuestDetails", "QuestLogQuests_Update", "QuestScrollFrame", "QuickKeybindButtonTemplateMixin",
+	"QuestMapFrame_OpenToQuestDetails", "QuestLogQuests_Update", "QuestScrollFrame", "Menu", "QuickKeybindButtonTemplateMixin",
 	"QuickKeybindFrame", "RAID_CLASS_COLORS", "RaidNotice_AddMessage", "RaidWarningFrame",
 	"RegisterStateDriver", "RegisterUnitWatch", "ReloadUI", "RepairAllItems", "RepopMe",
 	"RetrieveCorpse", "RolePollPopup", "SaveBindings", "SecureHandlerSetFrameRef",
