@@ -2325,6 +2325,16 @@ end
 	</ns0:Button>
 
 
+=== AuctionHouseFrameTopTabTemplate ===
+-- Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseTab.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseFrameTopTabTemplate" inherits="PanelTopTabButtonTemplate" mixin="AuctionHouseFrameTopTabMixin" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+
 === AuctionHouseItemBuyFrameTemplate ===
 -- Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseItemBuyFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="AuctionHouseItemBuyFrameTemplate" mixin="AuctionHouseItemBuyFrameMixin" virtual="true">

@@ -23,6 +23,7 @@ Skins\Popups.lua
 Skins\Character.lua
 Skins\Mail.lua
 Skins\Vendors.lua
+Skins\AuctionHouse.lua
 Unlock.lua
 UnitKit.lua
 Whispers.lua

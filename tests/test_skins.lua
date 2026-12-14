@@ -443,3 +443,37 @@ test("vendors: merchant, tabard, charter, flight master and bank in our look; th
 	MerchantRepairAllButton, TabardFrame, TabardFrameEmblemTopRight, TabardFrameCustomization1 = nil, nil, nil, nil
 	TabardFrameCustomization1Middle, PetitionFrame, PetitionFrameCharterName, TaxiFrame, BankFrame = nil, nil, nil, nil, nil
 end)
+
+-- the auction house, loaded while another addon parks it off screen at a tiny scale
+test("auction house: skinned when its addon loads, also while parked off screen; its scale, place and showing left alone", function()
+	local f = frame("Frame", "AuctionHouseFrame")
+	local art = tex(f)
+	f:SetScale(0.001)
+	f:SetPoint("CENTER")
+	f.BuyTab = frame("Button")
+	f.BuyTab.Left = tex(f.BuyTab)
+	f.SearchBar = frame()
+	f.SearchBar.SearchBox = frame("EditBox")
+	f.SearchBar.SearchBox.Middle = tex(f.SearchBar.SearchBox)
+	local fav = frame("Button")
+	fav:SetNormalTexture("square")
+	fav.Icon = tex(fav)
+	f.SearchBar.FavoritesSearchButton = fav
+	f.SearchBar.FilterButton = frame("Button")
+	f.SearchBar.FilterButton.Background = tex(f.SearchBar.FilterButton)
+	f.SearchBar.SearchButton = frame("Button")
+	f.SearchBar.SearchButton.Middle = tex(f.SearchBar.SearchButton)
+	on()
+	eq(art.alpha, nil, "not before its addon loads")
+	fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+	eq(art.alpha, 0, "the window, parked")
+	f:SetScale(1)
+	eq(art.alpha, 0, "and when shown again")
+	eq(made[f] ~= nil, true, "our backdrop")
+	eq(f.BuyTab.Left.alpha .. f.SearchBar.SearchBox.Middle.alpha .. fav:GetNormalTexture().alpha, "000",
+		"a tab, the search box and the favourites square")
+	eq(fav.Icon.alpha, nil, "the star stays")
+	eq(f.SearchBar.FilterButton.Background.alpha .. f.SearchBar.SearchButton.Middle.alpha, "00", "the filter and search button")
+	eq(f.scale .. " " .. f.point[1] .. " " .. tostring(f:IsShown()), "1 CENTER true", "its scale, place and showing as the game left them")
+	AuctionHouseFrame = nil
+end)

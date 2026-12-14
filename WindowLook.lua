@@ -48,24 +48,6 @@ local QUEST_POPUP = panel({ buttons = { "AbandonButton", "TrackButton", "ShareBu
 local LEGACY = plain()
 
 -- blizzard: window-look
-local TRADE = {
-	-- its tabs, search bar, sell and buy buttons, duration drop-downs and list scroll bars; the money,
-	-- price inputs, item display, list rows and token frames stay
-	AuctionHouseFrame = panel({ tabs = { "BuyTab", "SellTab", "AuctionsTab", "AuctionsFrame.AuctionsTab",
-		"AuctionsFrame.BidsTab" },
-		searchboxes = { "SearchBar.SearchBox" }, squares = { "SearchBar.FavoritesSearchButton" },
-		dropdowns = { "SearchBar.FilterButton", "ItemSellFrame.Duration.Dropdown", "CommoditiesSellFrame.Duration.Dropdown" },
-		buttons = { "SearchBar.SearchButton", "ItemSellFrame.PostButton", "CommoditiesSellFrame.PostButton",
-			"ItemSellFrame.QuantityInput.MaxButton", "CommoditiesSellFrame.QuantityInput.MaxButton",
-			"CommoditiesBuyFrame.BuyButton", "CommoditiesBuyFrame.BackButton", "ItemBuyFrame.BackButton",
-			"ItemBuyFrame.BidFrame.BidButton", "ItemBuyFrame.BuyoutFrame.BuyoutButton", "AuctionsFrame.CancelAuctionButton",
-			"AuctionsFrame.BidFrame.BidButton", "AuctionsFrame.BuyoutFrame.BuyoutButton" },
-		scrollbars = { "CategoriesList.ScrollBar", "BrowseResultsFrame.ItemList.ScrollBar", "ItemBuyFrame.ItemList.ScrollBar",
-			"CommoditiesBuyFrame.ItemList.ScrollBar", "ItemSellList.ScrollBar", "CommoditiesSellList.ScrollBar",
-			"AuctionsFrame.AllAuctionsList.ScrollBar", "AuctionsFrame.BidsList.ScrollBar", "AuctionsFrame.ItemList.ScrollBar" } }),
-}
-
--- blizzard: window-look
 local SOCIAL = {
 	FriendsFrame = panel({ dropdowns = { "FriendsFrameStatusDropdown" }, squares = { "FriendsFrameBattlenetFrame.ContactsMenuButton" },
 		buttons = { "FriendsFrameAddFriendButton", "FriendsFrameSendMessageButton",
@@ -246,26 +228,12 @@ local PROFESSIONS = {
 	InspectRecipeFrame = panel({}),
 }
 
--- TradeSkillMaster's own auction window parks the game's off screen at a tiny scale without hiding it
--- (its Move.lua: OFF_SCREEN_SCALE 0.001) and sets the saved scale back for its "Blizzard UI" mode:
--- true parked, false shown, nil unreadable
-local PARKED_SCALE = 0.01
-local function parkedOffScreen(frame)
-	local scale = HB.Read("number", frame.GetScale, frame)
-	if scale == nil then return nil end
-	return scale < PARKED_SCALE
-end
-
--- group -> its switch and its windows (frame name -> spec, addon when load-on-demand, parked
--- when it can be parked off screen while shown)
+-- group -> its switch and its windows (frame name -> spec, addon when load-on-demand)
 -- blizzard: window-look
 local GROUPS = {
 	quest = { setting = "windowLookQuest", windows = {
 		QuestLogPopupDetailFrame = { spec = QUEST_POPUP },
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
-	} },
-	trade = { setting = "windowLookTrade", windows = {
-		AuctionHouseFrame = { spec = TRADE.AuctionHouseFrame, addon = "Blizzard_AuctionHouseUI", parked = parkedOffScreen },
 	} },
 	social = { setting = "windowLookSocial", windows = {
 		FriendsFrame = { spec = SOCIAL.FriendsFrame }, SocialUIFrame = { spec = SOCIAL.SocialUIFrame },
@@ -308,7 +276,7 @@ local GROUPS = {
 
 local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
-	defaults = { windowLookQuest = false, windowLookTrade = false, windowLookSocial = false, windowLookSystem = false,
+	defaults = { windowLookQuest = false, windowLookSocial = false, windowLookSystem = false,
 		windowLookProfessions = false, windowLookCharacter = false, windowLookCollections = false,
 		windowLookSpells = false, windowLookMap = false },
 	options = {
@@ -317,8 +285,6 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch. The quest parchment goes, its text in the game's light colours." },
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
-			{ "windowLookTrade", "toggle", "Window look: auction house",
-				help = "The auction house while the game's window is the one shown (not behind TradeSkillMaster's own)." },
 			{ "windowLookSocial", "toggle", "Window look: friends and raid",
 				help = "The friends list, the guild log, guild control, the group finder and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
@@ -341,50 +307,18 @@ local function allowed(name) return HB.db[GROUPS[name].setting] == true end
 
 local specs = {}   -- frame name -> its spec with allowed, made once
 local waiting = {} -- frame name -> true while its addon's load in combat waits for the end of combat
-local parking = {} -- frame -> its last parked reading ("unknown" when unreadable), once watched
-
-local skin
-
-local function parkedState(frame, def)
-	local now = def.parked(frame)
-	if now == nil then return "unknown" end
-	return now
-end
-
--- a window that can be parked: its scale watched, so parking (or a scale it cannot read) puts it
--- back in the game's look and coming back paints it again; a repeated scale of the same state does nothing
-local function watchParking(groupName, frameName, frame, def)
-	-- blizzard: window-look
-	hooksecurefunc(frame, "SetScale", function()
-		local now = parkedState(frame, def)
-		if now == parking[frame] then return end
-		parking[frame] = now
-		if waiting[frameName] or not allowed(groupName) then return end
-		skin(groupName, frameName, def)
-	end)
-end
 
 -- the log windows QuestInfo renders in (quest text below), lit with their look
 local QUEST_WINDOWS = { QuestLogPopupDetailFrame = true, WorldMapFrame = true }
 local questText
 
 -- blizzard: window-look
-skin = function(groupName, frameName, def)
+local function skin(groupName, frameName, def)
 	local frame = _G[frameName]
 	if type(frame) ~= "table" then return end
-	if def.parked then
-		if parking[frame] == nil then watchParking(groupName, frameName, frame, def) end
-		parking[frame] = parkedState(frame, def)
-		if parking[frame] ~= false then
-			HB.WindowSkin.Remove(frame)
-			return
-		end
-	end
 	local spec = specs[frameName]
 	if not spec then
-		spec = setmetatable({ allowed = function()
-			return allowed(groupName) and not (def.parked and def.parked(frame) ~= false)
-		end, changed = QUEST_WINDOWS[frameName] and function() questText() end or nil }, { __index = def.spec })
+		spec = setmetatable({ allowed = function() return allowed(groupName) end, changed = QUEST_WINDOWS[frameName] and function() questText() end or nil }, { __index = def.spec })
 		specs[frameName] = spec
 	end
 	HB.WindowSkin.Apply(frame, spec)

@@ -6,6 +6,7 @@
   "AcceptResurrect",
   "AddonList",
   "AnchorUtil",
+  "AuctionHouseFrame",
   "AutoEquipCursorItem",
   "BackdropTemplateMixin",
   "BankFrame",
@@ -500,6 +501,12 @@
     "Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseTab.xml"
    ],
    "hash": "187df15752ab"
+  },
+  "AuctionHouseFrameTopTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuctionHouseUI/Mainline/Blizzard_AuctionHouseTab.xml"
+   ],
+   "hash": "00487e7192b2"
   },
   "AuctionHouseItemBuyFrameTemplate": {
    "files": [

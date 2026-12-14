@@ -86,7 +86,7 @@ read_globals = {
 	"CharacterModelScene", "PaperDollFrame", "PetPaperDollFrameExpBar", "ReputationFrame", "SkillsFrame", "TokenFrame",
 	"PVPRankFrame", "MerchantFrame", "MerchantFrameTab1", "MerchantFrameTab2", "GuildRegistrarFrameEditBox", "TabardFrame",
 	"TabardFrameEmblemTopRight", "TabardFrameEmblemBottomRight", "TabardFrameEmblemTopLeft", "TabardFrameEmblemBottomLeft",
-	"TabardFrameCustomizationBorder", "MailFrame", "OpenMailFrame", "InboxFrame", "MailFrameTab1", "MailFrameTab2", "SendMailFrame", "SendMailErrorCoin",
+	"TabardFrameCustomizationBorder", "AuctionHouseFrame", "MailFrame", "OpenMailFrame", "InboxFrame", "MailFrameTab1", "MailFrameTab2", "SendMailFrame", "SendMailErrorCoin",
 	"SendMailMoneyInset", "SendMailMoneyBg", "SendMailMoney", "OpenMailLetterButton", "OpenMailMoneyButton",
 	"COLLECTIONS", "CollectionsJournal",
 	"MountJournal",
