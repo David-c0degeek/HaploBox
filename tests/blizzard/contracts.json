@@ -2997,7 +2997,7 @@
    ]
   },
   "own-channels": {
-   "why": "HaploBox's own chat channels window takes the game's ChannelFrame openings (a UI panel, loaded at start: the TOGGLECHATTAB key and the chat frame's channels button reach ToggleChannelFrame, a channel link ChannelFrame:Toggle, all through ShowUIPanel), closing the game's through HideUIPanel from its OnShow; Shift or the Game window button keeps the game's. The list mirrors ChannelListMixin:Update and AddChatSystemButton over GetNumDisplayChannels and GetChannelDisplayInfo (name, header, collapsed, channelNumber, count, active, category, channelType; collapse kept per category, the server's collapsed flag ignored as the game ignores it), the row text and colour of ChannelButtonMixin:Update with GetChannelNumberText and GetMemberCountText, IsActive with C_ChatInfo.IsChannelRegional and IsRegionalServiceAvailable, and the header of ChannelButtonHeaderMixin. Picking follows SetSelectedChannel (SetSelectedDisplayChannel) and OnChannelLeft with GetClosestNeighboringChannelButton; the channel is kept by its name and category, as its display index moves. The menu mirrors ShowDropdown's Join (a world channel not active) and Leave (AllowedToLeave), each found again by name and category at the click and each needing its values read (an unreadable activity, category or regional flag is unknown, never a no); its Set Password and Invite read an undeclared category and never show. The roster mirrors ChannelRosterMixin:UpdateFromTextChannelID and its header texts, and ChannelRosterButtonMixin's UpdateName, GetMemberChannelRank (ChatFrameUtil.GetMentorChannelStatus in a newcomer channel), OnEnter and HandleRightClick (UnitPopup_OpenMenu CHAT_ROSTER with its context). A new channel mirrors CreateChannelPopup and TryCreateChannelFromPopup (JoinPermanentChannel into DEFAULT_CHAT_FRAME, CHAT_INVALID_NAME_NOTICE when refused); the game's write into DEFAULT_CHAT_FRAME.channelList is left out, as the engine adds the channel to that window and UPDATE_CHAT_WINDOWS rebuilds the list. Events as ChannelFrameMixin:OnEvent's text branches. The XML frame, engine calls, events, strings, colours and sounds cannot be pinned by name, so they are listed unchecked.",
+   "why": "HaploBox's own chat channels window takes the game's ChannelFrame openings (a UI panel, loaded at start: the TOGGLECHATTAB key and the chat frame's channels button reach ToggleChannelFrame, a channel link ChannelFrame:Toggle, all through ShowUIPanel), closing the game's through HideUIPanel from its OnShow; Shift or the Game window button keeps the game's. The list mirrors ChannelListMixin:Update and AddChatSystemButton over GetNumDisplayChannels and GetChannelDisplayInfo (name, header, collapsed, channelNumber, count, active, category, channelType; collapse kept per category, the server's collapsed flag ignored as the game ignores it), the row text and colour of ChannelButtonMixin:Update with GetChannelNumberText and GetMemberCountText, IsActive with C_ChatInfo.IsChannelRegional and IsRegionalServiceAvailable, and the header of ChannelButtonHeaderMixin. Picking follows SetSelectedChannel (SetSelectedDisplayChannel) and OnChannelLeft with GetClosestNeighboringChannelButton; the channel is kept by its name and category, as its display index moves. The menu mirrors ShowDropdown's Join (a world channel not active) and Leave (AllowedToLeave), each found again by name and category at the click and each needing its values read (an unreadable activity, category or regional flag is unknown, never a no); its Set Password and Invite read an undeclared category and never show. The subscribed communities follow the group channels as the game's list (GetNumGroupChannels, C_Club.GetSubscribedClubs sorted by CommunitiesUtil.SortClubs on our readable copies, C_Club.GetStreams, a header per club with its streams, the club ID as the category; AddCommunityChannelButton and ChannelButtonCommunityMixin:Setup), without the game's PredictFavorites, which writes the communities window's pending favourites. A stream has no menu and never reaches SetSelectedDisplayChannel; picking it focuses its club (ChannelButtonCommunityMixin:OnClick, ChannelFrameMixin:SetFocusedClub: C_Club.FocusMembers and SetClubPresenceSubscription, given up with UnfocusMembers and ClearClubPresenceSubscription when ours closes; when the game's channels or communities window shows then, its club (the game's ChannelFrame.focusedClubId, CommunitiesFrameMixin:GetSelectedClubId) decides: none, both go; another, only our members' focus goes; the same, or one that cannot be read or fetched, keeps both; a stream picked by a rebuild follows its club too; restored after the game's channels window's own OnShow and OnHide ran while ours stayed). Ours and CommunitiesFrame close each other, as ChannelFrameMixin:OnShow does, the hook installed when Blizzard_Communities loads. Its roster mirrors ChannelRosterMixin:UpdateFromCommunityStream (C_Club.AreMembersReady for the waiting note, CommunitiesUtil.SortMemberInfo over C_Club.GetClubMembers and GetMemberInfo as GetAndSortMemberInfo, UpdateCommunityStreamChannelRosterEntry's roles, presence and TimerunningUtil.AddTinyIcon, C_VoiceChat.GetChannelForCommunityStream for the menu) and the CLUB_ events of ChannelFrameMixin:OnEvent (UpdateCommunityChannelIfSelected). The text roster mirrors ChannelRosterMixin:UpdateFromTextChannelID and its header texts, and ChannelRosterButtonMixin's UpdateName, GetMemberChannelRank (ChatFrameUtil.GetMentorChannelStatus in a newcomer channel), OnEnter and HandleRightClick (UnitPopup_OpenMenu CHAT_ROSTER with its context). A new channel mirrors CreateChannelPopup and TryCreateChannelFromPopup (JoinPermanentChannel into DEFAULT_CHAT_FRAME, CHAT_INVALID_NAME_NOTICE when refused); the game's write into DEFAULT_CHAT_FRAME.channelList is left out, as the engine adds the channel to that window and UPDATE_CHAT_WINDOWS rebuilds the list. Events as ChannelFrameMixin:OnEvent's text branches. The XML frame, engine calls, events, strings, colours and sounds cannot be pinned by name, so they are listed unchecked.",
    "symbols": [
     "ToggleChannelFrame",
     "ChannelFrameMixin:OnShow",
@@ -3034,7 +3034,19 @@
     "CreateChannelPopupMixin:OnHide",
     "ChatFrameUtil.GetMentorChannelStatus",
     "UnitPopup_OpenMenu",
-    "PlayerLocation"
+    "PlayerLocation",
+    "ChannelFrameMixin:SetFocusedClub",
+    "ChannelFrameMixin:UpdateCommunityChannelIfSelected",
+    "ChannelFrameMixin:OnHide",
+    "ChannelListMixin:AddCommunityChannelButton",
+    "ChannelButtonCommunityMixin:Setup",
+    "ChannelButtonCommunityMixin:OnClick",
+    "ChannelRosterMixin:UpdateFromCommunityStream",
+    "CommunitiesUtil.SortClubs",
+    "CommunitiesUtil.SortMemberInfo",
+    "CommunitiesUtil.GetAndSortMemberInfo",
+    "TimerunningUtil.AddTinyIcon",
+    "CommunitiesFrameMixin:GetSelectedClubId"
    ],
    "unchecked": [
     "ChannelFrame",
@@ -3089,7 +3101,35 @@
     "newplayerchat-chaticon-guide",
     "newplayerchat-chaticon-newcomer",
     "Interface\\GroupFrame\\UI-Group-LeaderIcon",
-    "Interface\\GroupFrame\\UI-Group-AssistantIcon"
+    "Interface\\GroupFrame\\UI-Group-AssistantIcon",
+    "CommunitiesFrame",
+    "GetNumGroupChannels",
+    "C_Club.GetSubscribedClubs",
+    "C_Club.GetStreams",
+    "C_Club.GetClubMembers",
+    "C_Club.GetMemberInfo",
+    "C_Club.AreMembersReady",
+    "C_Club.FocusMembers",
+    "C_Club.UnfocusMembers",
+    "C_Club.SetClubPresenceSubscription",
+    "C_Club.ClearClubPresenceSubscription",
+    "C_VoiceChat.GetChannelForCommunityStream",
+    "Enum.ClubRoleIdentifier",
+    "Enum.ClubMemberPresence",
+    "Enum.ChatChannelType",
+    "CLUB_ADDED",
+    "CLUB_REMOVED",
+    "CLUB_STREAMS_LOADED",
+    "CLUB_STREAM_ADDED",
+    "CLUB_STREAM_REMOVED",
+    "CLUB_MEMBER_UPDATED",
+    "CLUB_MEMBERS_UPDATED",
+    "CLUB_MEMBER_PRESENCE_UPDATED",
+    "CLUB_MEMBER_ROLE_UPDATED",
+    "ADDON_LOADED",
+    "Blizzard_Communities",
+    "RETRIEVING_DATA",
+    "focusedClubId"
    ]
   }
  }

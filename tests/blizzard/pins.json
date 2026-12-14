@@ -54,6 +54,8 @@
   "CloseAllBags",
   "CollectionsJournal",
   "ComboFrame",
+  "CommunitiesFrame",
+  "CommunitiesUtil",
   "CompactRaidFrameContainer",
   "CompactUnitFrame_SetUnit",
   "ContainerFrameCombinedBags",
@@ -324,6 +326,7 @@
   "TimeManager_ToggleTimeFormat",
   "TimeManager_TurnOffAlarm",
   "TimeUtil",
+  "TimerunningUtil",
   "ToggleAllBags",
   "ToggleBag",
   "ToggleHelpFrame",
@@ -1609,6 +1612,24 @@
    ],
    "hash": "471d6332bd92"
   },
+  "C_Club.AreMembersReady": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b1cd430f8754"
+  },
+  "C_Club.ClearClubPresenceSubscription": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0606df438b92"
+  },
+  "C_Club.FocusMembers": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fcda4cc1cd61"
+  },
   "C_Club.GetClubMembers": {
    "files": [
     "API documentation"
@@ -1626,6 +1647,30 @@
     "API documentation"
    ],
    "hash": "8ada3c745972"
+  },
+  "C_Club.GetStreams": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4eb3f3d7e322"
+  },
+  "C_Club.GetSubscribedClubs": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "aaa71cd3feac"
+  },
+  "C_Club.SetClubPresenceSubscription": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "19c8231aa730"
+  },
+  "C_Club.UnfocusMembers": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e21bbabd22f0"
   },
   "C_Container.ContainerIDToInventoryID": {
    "files": [
@@ -3451,6 +3496,12 @@
    ],
    "hash": "e81bb70d91a5"
   },
+  "C_VoiceChat.GetChannelForCommunityStream": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b278ce13e57f"
+  },
   "C_VoiceChat.GetMemberID": {
    "files": [
     "API documentation"
@@ -3733,6 +3784,18 @@
    ],
    "hash": "d62db8dede7b"
   },
+  "ChannelButtonCommunityMixin:OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "b7db9b2de7fc"
+  },
+  "ChannelButtonCommunityMixin:Setup": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
+   ],
+   "hash": "8cad49ba79d3"
+  },
   "ChannelButtonHeaderMixin:OnClick": {
    "files": [
     "Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua"
@@ -3775,11 +3838,23 @@
    ],
    "hash": "f6f129f52638"
   },
+  "ChannelFrameMixin:OnHide": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "cf80ca34f4e6"
+  },
   "ChannelFrameMixin:OnShow": {
    "files": [
     "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
    ],
    "hash": "8b2951c6c256"
+  },
+  "ChannelFrameMixin:SetFocusedClub": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "a0462f9421c3"
   },
   "ChannelFrameMixin:ToggleCreateChannel": {
    "files": [
@@ -3805,6 +3880,12 @@
    ],
    "hash": "bfc7780d3ac2"
   },
+  "ChannelFrameMixin:UpdateCommunityChannelIfSelected": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
+   ],
+   "hash": "a71223cafde9"
+  },
   "ChannelFrameMixin:UpdatePartyChannelIfSelected": {
    "files": [
     "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua"
@@ -3816,6 +3897,12 @@
     "Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua"
    ],
    "hash": "6eaf512918f3"
+  },
+  "ChannelListMixin:AddCommunityChannelButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua"
+   ],
+   "hash": "b3da3e28f15f"
   },
   "ChannelListMixin:GetClosestNeighboringChannelButton": {
    "files": [
@@ -3889,6 +3976,12 @@
    ],
    "hash": "a512019b1ad9"
   },
+  "ChannelRosterMixin:UpdateFromCommunityStream": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua"
+   ],
+   "hash": "2837324088c8"
+  },
   "ChannelRosterMixin:UpdateFromTextChannelID": {
    "files": [
     "Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua"
@@ -3954,12 +4047,6 @@
     "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml"
    ],
    "hash": "61c7b68036d3"
-  },
-  "ChatFrameUtil": {
-   "files": [
-    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
-   ],
-   "hash": "af733fdd8210"
   },
   "ChatFrameUtil.GetMentorChannelStatus": {
    "files": [
@@ -4147,6 +4234,12 @@
     "Interface/AddOns/Blizzard_Communities/CommunitiesFrame.xml"
    ],
    "hash": "9bbf6773cbf9"
+  },
+  "CommunitiesFrameMixin:GetSelectedClubId": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/CommunitiesFrame.lua"
+   ],
+   "hash": "59f16556bdb9"
   },
   "CommunitiesFrameTabTemplate": {
    "files": [
@@ -4341,11 +4434,23 @@
    ],
    "hash": "c894011bd59f"
   },
+  "CommunitiesUtil.GetAndSortMemberInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua"
+   ],
+   "hash": "c9932675486e"
+  },
   "CommunitiesUtil.GetOnlineMembers": {
    "files": [
     "Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua"
    ],
    "hash": "57b077f1948f"
+  },
+  "CommunitiesUtil.SortClubs": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua"
+   ],
+   "hash": "b9ec1bcccd9f"
   },
   "CommunitiesUtil.SortMemberInfo": {
    "files": [
@@ -4779,6 +4884,12 @@
    ],
    "hash": "65b2382e585b"
   },
+  "Enum.ChatChannelType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ec792b2db296"
+  },
   "Enum.ClickBindingType": {
    "files": [
     "API documentation"
@@ -4790,6 +4901,12 @@
     "API documentation"
    ],
    "hash": "6aa0a33a2690"
+  },
+  "Enum.ClubRoleIdentifier": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9ea9144ac029"
   },
   "Enum.CustomAuraButtonDispelTypeTextureStyle": {
    "files": [
@@ -8934,6 +9051,18 @@
    ],
    "hash": "b1052f3402e4"
   },
+  "TimerunningUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimerunningUtil/Blizzard_TimerunningUtil.lua"
+   ],
+   "hash": "3b2ca9eb522d"
+  },
+  "TimerunningUtil.AddTinyIcon": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimerunningUtil/Blizzard_TimerunningUtil.lua"
+   ],
+   "hash": "8db32534cfad"
+  },
   "ToggleAllBags": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
@@ -9859,6 +9988,12 @@
    ],
    "hash": "8bf3b78c828e"
   },
+  "event CLUB_ADDED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e50cc25674d8"
+  },
   "event CLUB_MEMBERS_UPDATED": {
    "files": [
     "API documentation"
@@ -9883,11 +10018,41 @@
    ],
    "hash": "62549c2ecd69"
   },
+  "event CLUB_MEMBER_ROLE_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "600b4ce51fdb"
+  },
   "event CLUB_MEMBER_UPDATED": {
    "files": [
     "API documentation"
    ],
    "hash": "50d244b1c887"
+  },
+  "event CLUB_REMOVED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f25b14cd3003"
+  },
+  "event CLUB_STREAMS_LOADED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6dbcb0cc02eb"
+  },
+  "event CLUB_STREAM_ADDED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c9bbec6adfc6"
+  },
+  "event CLUB_STREAM_REMOVED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1608d710daed"
   },
   "event COMBAT_RATING_UPDATE": {
    "files": [

@@ -3911,12 +3911,26 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="button",Nilable=false,Type="cstring"},2={Name="modifiers",Nilable=false,Type="number"}},Name="GetEffectiveInteractionButton",Returns={1={Name="effectiveButton",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ClickBindings.GetProfileInfo ===
 {Name="GetProfileInfo",Returns={1={InnerType="ClickBindingInfo",Name="infoVec",Nilable=false,Type="table"}},Type="Function"}
+=== C_Club.AreMembersReady ===
+{Arguments={1={Name="clubId",Nilable=false,Type="ClubId"}},Name="AreMembersReady",RequiresClubsInitialized=true,Returns={1={Name="membersReady",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Club.ClearClubPresenceSubscription ===
+{Name="ClearClubPresenceSubscription",RequiresClubsInitialized=true,Type="Function"}
+=== C_Club.FocusMembers ===
+{Arguments={1={Name="clubId",Nilable=false,Type="ClubId"}},Name="FocusMembers",RequiresClubsInitialized=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Club.GetClubMembers ===
 {Arguments={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="streamId",Nilable=true,Type="ClubStreamId"}},Name="GetClubMembers",RequiresClubsInitialized=true,Returns={1={InnerType="ClubMemberOpaqueId",Name="members",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
 === C_Club.GetGuildClubId ===
 {Name="GetGuildClubId",RequiresClubsInitialized=true,Returns={1={Name="guildClubId",Nilable=true,Type="ClubId"}},Type="Function"}
 === C_Club.GetMemberInfo ===
 {Arguments={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"}},Name="GetMemberInfo",RequiresClubsInitialized=true,Returns={1={Name="info",Nilable=true,Type="ClubMemberInfo"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
+=== C_Club.GetStreams ===
+{Arguments={1={Name="clubId",Nilable=false,Type="ClubId"}},Name="GetStreams",RequiresClubsInitialized=true,Returns={1={InnerType="ClubStreamInfo",Name="streams",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
+=== C_Club.GetSubscribedClubs ===
+{Name="GetSubscribedClubs",RequiresClubsInitialized=true,Returns={1={InnerType="ClubInfo",Name="clubs",Nilable=false,Type="table"}},SecretInChatMessagingLockdown=true,Type="Function"}
+=== C_Club.SetClubPresenceSubscription ===
+{Arguments={1={Name="clubId",Nilable=false,Type="ClubId"}},Documentation={1="You can only be subscribed to 0 or 1 clubs for presence.  Subscribing to a new club automatically unsuscribes you to existing subscription."},Name="SetClubPresenceSubscription",RequiresClubsInitialized=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Club.UnfocusMembers ===
+{Arguments={1={Name="clubId",Nilable=false,Type="ClubId"}},Name="UnfocusMembers",RequiresClubsInitialized=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.ContainerIDToInventoryID ===
 {Arguments={1={Name="containerID",Nilable=false,Type="BagIndex"}},MayReturnNothing=true,Name="ContainerIDToInventoryID",Returns={1={Name="inventoryID",Nilable=false,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.GetContainerItemInfo ===
@@ -4525,6 +4539,8 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="auraSoundID",Nilable=false,Type="number"}},Name="RemoveAuraSound",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_VoiceChat.GetChannelForChannelType ===
 {Arguments={1={Name="channelType",Nilable=false,Type="ChatChannelType"}},MayReturnNothing=true,Name="GetChannelForChannelType",Returns={1={Name="channel",Nilable=false,Type="VoiceChatChannel"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
+=== C_VoiceChat.GetChannelForCommunityStream ===
+{Arguments={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="streamId",Nilable=false,Type="ClubStreamId"}},MayReturnNothing=true,Name="GetChannelForCommunityStream",Returns={1={Name="channel",Nilable=false,Type="VoiceChatChannel"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
 === C_VoiceChat.GetMemberID ===
 {Arguments={1={Name="channelID",Nilable=false,Type="VoiceChatID"},2={Name="memberGUID",Nilable=false,Type="WOWGUID"}},Name="GetMemberID",Returns={1={Name="memberID",Nilable=true,Type="VoiceChatID"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
 === CalendarDayButton_OnEnter ===
@@ -5709,6 +5725,26 @@ function ChannelButtonBaseMixin:IsActive()
 	end
 	return self.active;
 end
+=== ChannelButtonCommunityMixin:OnClick ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonCommunityMixin:OnClick(button)
+	local channelFrame = self:GetChannelList():GetChannelFrame();
+	channelFrame:SetFocusedClub(self.clubId);
+	ChannelButtonMixin.OnClick(self, button);
+end
+=== ChannelButtonCommunityMixin:Setup ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
+function ChannelButtonCommunityMixin:Setup(channelID, clubId, streamInfo)
+	local isHeader = false;
+	local channelNumber = nil;
+	local count = 0;
+	local isActive = true;
+	local category = clubId;	-- use the clubId as the category since this will allow all of a club's streams to be under the same header
+
+	self:SetCommunityInfo(clubId, streamInfo);
+
+	ChannelButtonMixin.Setup(self, channelID, streamInfo.name, isHeader, channelNumber, count, isActive, category, Enum.ChatChannelType.Communities);
+end
 === ChannelButtonHeaderMixin:OnClick ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelButton.lua
 function ChannelButtonHeaderMixin:OnClick(button)
@@ -5905,6 +5941,15 @@ function ChannelFrameMixin:OnEvent(event, ...)
 		self:OnMentorshipStatusChanged();
 	end
 end
+=== ChannelFrameMixin:OnHide ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:OnHide()
+		self:SetFocusedClub(nil);
+		FrameUtil.UnregisterFrameForEvents(self, dynamicEvents);
+		StaticPopupSpecial_Hide(CreateChannelPopup);
+		self:SetShouldReturnToChat(false);
+		self:SetIgnoreNextUnfocusForChatFlow(false);
+	end
 === ChannelFrameMixin:OnShow ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
 function ChannelFrameMixin:OnShow()
@@ -5924,6 +5969,23 @@ function ChannelFrameMixin:OnShow()
 		self:MarkDirty("UpdateAll");
 		self:MarkDirty("CheckShowTutorial");
 	end
+=== ChannelFrameMixin:SetFocusedClub ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:SetFocusedClub(clubId)
+	if self.focusedClubId == clubId then
+		return;
+	end
+
+	if self.focusedClubId then
+		C_Club.UnfocusMembers(self.focusedClubId);
+		C_Club.ClearClubPresenceSubscription();
+	end
+	if clubId then
+		C_Club.FocusMembers(clubId);
+		C_Club.SetClubPresenceSubscription(clubId);
+	end
+	self.focusedClubId = clubId;
+end
 === ChannelFrameMixin:ToggleCreateChannel ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
 function ChannelFrameMixin:ToggleCreateChannel()
@@ -5971,6 +6033,14 @@ function ChannelFrameMixin:UpdateChannelIfSelected(channelID)
 		self:MarkDirty("UpdateRoster");
 	end
 end
+=== ChannelFrameMixin:UpdateCommunityChannelIfSelected ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
+function ChannelFrameMixin:UpdateCommunityChannelIfSelected(clubId)
+	local channel = self:GetList():GetSelectedChannelButton();
+	if channel and channel:ChannelIsCommunity() and channel.clubId == clubId then
+		self:MarkDirty("UpdateRoster");
+	end
+end
 === ChannelFrameMixin:UpdatePartyChannelIfSelected ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua
 function ChannelFrameMixin:UpdatePartyChannelIfSelected()
@@ -5992,6 +6062,13 @@ function ChannelListMixin:AddChatSystemButton(channelID)
 		self:AddHeaderButton(channelID, name, header, channelNumber, count, active, category);
 	elseif not self:IsCollapsed(category) then
 		self:AddTextChannelButton(channelID, name, header, channelNumber, count, active, category, channelType);
+	end
+end
+=== ChannelListMixin:AddCommunityChannelButton ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelList.lua
+function ChannelListMixin:AddCommunityChannelButton(channelID, clubId, streamInfo)
+	if not self:IsCollapsed(clubId) then
+		self:AddChannelButtonInternal(self.communityChannelButtonPool:Acquire(), channelID, clubId, streamInfo);
 	end
 end
 === ChannelListMixin:GetClosestNeighboringChannelButton ===
@@ -6308,6 +6385,20 @@ end
 function ChannelRosterMixin:GetChannelNameText(count, channel)
 	return (count > 0 and channel) and channel or "";
 end
+=== ChannelRosterMixin:UpdateFromCommunityStream ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua
+function ChannelRosterMixin:UpdateFromCommunityStream(channelButton)
+		self:SetSpinnerShown(not C_Club.AreMembersReady(channelButton.clubId));
+
+		-- Link the voice channel id if there is one
+		local voiceChannel = C_VoiceChat.GetChannelForCommunityStream(channelButton.clubId, channelButton.streamId);
+		self.voiceChannelID = voiceChannel and voiceChannel.channelID or nil;
+
+		local communityStreamInfo = {clubId = channelButton.clubId, streamId = channelButton.streamId, name = channelButton.streamInfo.name};
+		communityStreamInfo.members = CommunitiesUtil.GetAndSortMemberInfo(channelButton.clubId, channelButton.streamId);
+
+		return self:UpdateFromOpaqueChannel(communityStreamInfo, GetCommunityStreamRosterInfo, UpdateCommunityStreamChannelRosterEntry);
+	end
 === ChannelRosterMixin:UpdateFromTextChannelID ===
 -- Interface/AddOns/Blizzard_Channels/Mainline/ChannelRoster.lua
 function ChannelRosterMixin:UpdateFromTextChannelID(channelID)
@@ -6701,9 +6792,6 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:DropdownButton>
 
-=== ChatFrameUtil ===
--- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
-ChatFrameUtil = {}
 === ChatFrameUtil.GetMentorChannelStatus ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua
 function ChatFrameUtil.GetMentorChannelStatus(entityStatus, channelRuleSet)
@@ -8318,6 +8406,11 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== CommunitiesFrameMixin:GetSelectedClubId ===
+-- Interface/AddOns/Blizzard_Communities/CommunitiesFrame.lua
+function CommunitiesFrameMixin:GetSelectedClubId()
+	return self.selectedClubId;
+end
 === CommunitiesFrameTabTemplate ===
 -- Interface/AddOns/Blizzard_Communities/CommunitiesTabs.xml
 <ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CommunitiesFrameTabTemplate" inherits="RightSideTabTemplate" mixin="CommunitiesFrameTabMixin" frameLevel="510" virtual="true" />
@@ -9310,6 +9403,17 @@ function CommunitiesMemberListMixin:UpdateMemberCount()
 
 	self.MemberCount:SetText(COMMUNITIES_MEMBER_LIST_MEMBER_COUNT_FORMAT:format(AbbreviateNumbers(numOnlineMembers), AbbreviateNumbers(#self.allMemberList)));
 end
+=== CommunitiesUtil.GetAndSortMemberInfo ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua
+function CommunitiesUtil.GetAndSortMemberInfo(clubId, streamId, filterOffline)
+	local memberIdArray = CommunitiesUtil.GetMemberIdsSortedByName(clubId, streamId);
+	local memberInfoArray = CommunitiesUtil.GetMemberInfo(clubId, memberIdArray);
+	if filterOffline then
+		memberInfoArray = CommunitiesUtil.GetOnlineMembers(memberInfoArray);
+	end
+	memberInfoArray = CommunitiesUtil.SortMemberInfo(clubId, memberInfoArray);
+	return memberInfoArray;
+end
 === CommunitiesUtil.GetOnlineMembers ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua
 function CommunitiesUtil.GetOnlineMembers(memberInfoArray)
@@ -9322,6 +9426,25 @@ function CommunitiesUtil.GetOnlineMembers(memberInfoArray)
 	end
 
 	return onlineMemberInfoArray;
+end
+=== CommunitiesUtil.SortClubs ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua
+function CommunitiesUtil.SortClubs(clubs)
+	table.sort(clubs, function(lhsClub, rhsClub)
+		if lhsClub.clubType == Enum.ClubType.Guild or rhsClub.clubType == Enum.ClubType.Guild then
+			return lhsClub.clubType == Enum.ClubType.Guild;
+		elseif lhsClub.favoriteTimeStamp ~= nil and rhsClub.favoriteTimeStamp ~= nil then
+			return lhsClub.favoriteTimeStamp < rhsClub.favoriteTimeStamp;
+		elseif lhsClub.favoriteTimeStamp ~= nil or rhsClub.favoriteTimeStamp ~= nil then
+			return lhsClub.favoriteTimeStamp ~= nil;
+		elseif lhsClub.clubType ~= rhsClub.clubType then
+			return lhsClub.clubType == Enum.ClubType.Character;
+		elseif lhsClub.joinTime ~= nil and rhsClub.joinTime ~= nil then
+			return lhsClub.joinTime > rhsClub.joinTime;
+		else
+			return lhsClub.joinTime ~= nil;
+		end
+	end);
 end
 === CommunitiesUtil.SortMemberInfo ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/CommunitiesUtil.lua
@@ -11273,10 +11396,14 @@ end
 {Fields={1={EnumValue=0,Name="Invited",Type="CalendarStatus"},2={EnumValue=1,Name="Available",Type="CalendarStatus"},3={EnumValue=2,Name="Declined",Type="CalendarStatus"},4={EnumValue=3,Name="Confirmed",Type="CalendarStatus"},5={EnumValue=4,Name="Out",Type="CalendarStatus"},6={EnumValue=5,Name="Standby",Type="CalendarStatus"},7={EnumValue=6,Name="Signedup",Type="CalendarStatus"},8={EnumValue=7,Name="NotSignedup",Type="CalendarStatus"},9={EnumValue=8,Name="Tentative",Type="CalendarStatus"}},MaxValue=8,MinValue=0,Name="CalendarStatus",NumValues=9,Type="Enumeration"}
 === Enum.ChatChannelRuleset ===
 {Fields={1={EnumValue=0,Name="None",Type="ChatChannelRuleset"},2={EnumValue=1,Name="Mentor",Type="ChatChannelRuleset"},3={EnumValue=2,Name="Disabled",Type="ChatChannelRuleset"},4={EnumValue=3,Name="ChromieTimeCataclysm",Type="ChatChannelRuleset"},5={EnumValue=4,Name="ChromieTimeBuringCrusade",Type="ChatChannelRuleset"},6={EnumValue=5,Name="ChromieTimeWrath",Type="ChatChannelRuleset"},7={EnumValue=6,Name="ChromieTimeMists",Type="ChatChannelRuleset"},8={EnumValue=7,Name="ChromieTimeWoD",Type="ChatChannelRuleset"},9={EnumValue=8,Name="ChromieTimeLegion",Type="ChatChannelRuleset"}},MaxValue=8,MinValue=0,Name="ChatChannelRuleset",NumValues=9,Type="Enumeration"}
+=== Enum.ChatChannelType ===
+{Fields={1={EnumValue=0,Name="None",Type="ChatChannelType"},2={EnumValue=1,Name="Custom",Type="ChatChannelType"},3={EnumValue=2,Name="PrivateParty",Type="ChatChannelType"},4={EnumValue=3,Name="PublicParty",Type="ChatChannelType"},5={EnumValue=4,Name="Communities",Type="ChatChannelType"},6={EnumValue=5,Name="DiscordParty",Type="ChatChannelType"},7={EnumValue=6,Name="DiscordGuild",Type="ChatChannelType"},8={EnumValue=7,Name="DiscordSolo",Type="ChatChannelType"}},MaxValue=7,MinValue=0,Name="ChatChannelType",NumValues=8,Type="Enumeration"}
 === Enum.ClickBindingType ===
 {Fields={1={EnumValue=0,Name="None",Type="ClickBindingType"},2={EnumValue=1,Name="Spell",Type="ClickBindingType"},3={EnumValue=2,Name="Macro",Type="ClickBindingType"},4={EnumValue=3,Name="Interaction",Type="ClickBindingType"},5={EnumValue=4,Name="PetAction",Type="ClickBindingType"}},MaxValue=4,MinValue=0,Name="ClickBindingType",NumValues=5,Type="Enumeration"}
 === Enum.ClubMemberPresence ===
 {Fields={1={EnumValue=0,Name="Unknown",Type="ClubMemberPresence"},2={EnumValue=1,Name="Online",Type="ClubMemberPresence"},3={EnumValue=2,Name="OnlineMobile",Type="ClubMemberPresence"},4={EnumValue=3,Name="Offline",Type="ClubMemberPresence"},5={EnumValue=4,Name="Away",Type="ClubMemberPresence"},6={EnumValue=5,Name="Busy",Type="ClubMemberPresence"}},MaxValue=5,MinValue=0,Name="ClubMemberPresence",NumValues=6,Type="Enumeration"}
+=== Enum.ClubRoleIdentifier ===
+{Fields={1={EnumValue=1,Name="Owner",Type="ClubRoleIdentifier"},2={EnumValue=2,Name="Leader",Type="ClubRoleIdentifier"},3={EnumValue=3,Name="Moderator",Type="ClubRoleIdentifier"},4={EnumValue=4,Name="Member",Type="ClubRoleIdentifier"}},MaxValue=4,MinValue=1,Name="ClubRoleIdentifier",NumValues=4,Type="Enumeration"}
 === Enum.CustomAuraButtonDispelTypeTextureStyle ===
 {Fields={1={Documentation={1="Uses a built-in border based on the aura's dispel type."},EnumValue=0,Name="Border",Type="CustomAuraButtonDispelTypeTextureStyle"},2={Documentation={1="Uses a built-in border with a corner icon based on the aura's dispel type."},EnumValue=1,Name="BorderWithIcon",Type="CustomAuraButtonDispelTypeTextureStyle"},3={Documentation={1="Uses a built-in icon based on the aura's dispel type."},EnumValue=2,Name="Icon",Type="CustomAuraButtonDispelTypeTextureStyle"},4={Documentation={1="Preserves the texture's existing asset."},EnumValue=3,Name="PreserveAsset",Type="CustomAuraButtonDispelTypeTextureStyle"},5={Documentation={1="Uses a custom texture asset selected from the configured dispel type asset map."},EnumValue=4,Name="CustomAsset",Type="CustomAuraButtonDispelTypeTextureStyle"}},MaxValue=4,MinValue=0,Name="CustomAuraButtonDispelTypeTextureStyle",NumValues=5,Type="Enumeration"}
 === Enum.Damageclass ===
@@ -36427,6 +36554,14 @@ function TimeUtil.GetRecentTimeDate(year, month, day, hour)
 	end
 	return lastOnline;
 end
+=== TimerunningUtil ===
+-- Interface/AddOns/Blizzard_TimerunningUtil/Blizzard_TimerunningUtil.lua
+TimerunningUtil = {}
+=== TimerunningUtil.AddTinyIcon ===
+-- Interface/AddOns/Blizzard_TimerunningUtil/Blizzard_TimerunningUtil.lua
+function TimerunningUtil.AddTinyIcon(text)
+	return CreateAtlasMarkup("timerunning-glues-icon-small", 9, 12)..text;
+end
 === ToggleAllBags ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
 function ToggleAllBags()
@@ -39832,6 +39967,8 @@ end
 {LiteralName="CHAT_MSG_WHISPER",Name="ChatMsgWhisper",Payload={1={Name="text",Nilable=false,Type="cstring"},10={Name="languageID",NeverSecret=true,Nilable=false,Type="number"},11={Name="lineID",NeverSecret=true,Nilable=false,Type="number"},12={Name="guid",Nilable=false,Type="WOWGUID"},13={Name="bnSenderID",Nilable=false,Type="number"},14={Name="isMobile",NeverSecret=true,Nilable=false,Type="bool"},15={Name="isSubtitle",NeverSecret=true,Nilable=false,Type="bool"},16={Name="hideSenderInLetterbox",NeverSecret=true,Nilable=false,Type="bool"},17={Name="suppressRaidIcons",NeverSecret=true,Nilable=false,Type="bool"},18={Name="discordInfo",Nilable=false,Type="DiscordChatInfo"},2={Name="playerName",Nilable=false,Type="cstring"},3={Name="languageName",NeverSecret=true,Nilable=false,Type="cstring"},4={Name="channelName",NeverSecret=true,Nilable=false,Type="cstring"},5={Name="playerName2",Nilable=false,Type="cstring"},6={Name="specialFlags",NeverSecret=true,Nilable=false,Type="cstring"},7={Name="zoneChannelID",NeverSecret=true,Nilable=false,Type="number"},8={Name="channelIndex",NeverSecret=true,Nilable=false,Type="number"},9={Name="channelBaseName",NeverSecret=true,Nilable=false,Type="cstring"}},SecretInChatMessagingLockdown=true,SynchronousEvent=true,Type="Event"}
 === event CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN ===
 {LiteralName="CLICKBINDINGS_SET_HIGHLIGHTS_SHOWN",Name="ClickbindingsSetHighlightsShown",Payload={1={Name="showHighlights",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event CLUB_ADDED ===
+{LiteralName="CLUB_ADDED",Name="ClubAdded",Payload={1={Name="clubId",Nilable=false,Type="ClubId"}},SynchronousEvent=true,Type="Event"}
 === event CLUB_MEMBERS_UPDATED ===
 {LiteralName="CLUB_MEMBERS_UPDATED",Name="ClubMembersUpdated",Payload={1={Name="clubId",Nilable=false,Type="ClubId"}},Type="Event",UniqueEvent=true}
 === event CLUB_MEMBER_ADDED ===
@@ -39840,8 +39977,18 @@ end
 {LiteralName="CLUB_MEMBER_PRESENCE_UPDATED",Name="ClubMemberPresenceUpdated",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"},3={Name="presence",Nilable=false,Type="ClubMemberPresence"}},SynchronousEvent=true,Type="Event"}
 === event CLUB_MEMBER_REMOVED ===
 {LiteralName="CLUB_MEMBER_REMOVED",Name="ClubMemberRemoved",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"}},SynchronousEvent=true,Type="Event"}
+=== event CLUB_MEMBER_ROLE_UPDATED ===
+{LiteralName="CLUB_MEMBER_ROLE_UPDATED",Name="ClubMemberRoleUpdated",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"},3={Name="roleId",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event CLUB_MEMBER_UPDATED ===
 {LiteralName="CLUB_MEMBER_UPDATED",Name="ClubMemberUpdated",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="memberId",Nilable=false,Type="ClubMemberOpaqueId"}},SynchronousEvent=true,Type="Event"}
+=== event CLUB_REMOVED ===
+{LiteralName="CLUB_REMOVED",Name="ClubRemoved",Payload={1={Name="clubId",Nilable=false,Type="ClubId"}},SynchronousEvent=true,Type="Event"}
+=== event CLUB_STREAMS_LOADED ===
+{LiteralName="CLUB_STREAMS_LOADED",Name="ClubStreamsLoaded",Payload={1={Name="clubId",Nilable=false,Type="ClubId"}},SynchronousEvent=true,Type="Event"}
+=== event CLUB_STREAM_ADDED ===
+{LiteralName="CLUB_STREAM_ADDED",Name="ClubStreamAdded",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="streamId",Nilable=false,Type="ClubStreamId"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
+=== event CLUB_STREAM_REMOVED ===
+{LiteralName="CLUB_STREAM_REMOVED",Name="ClubStreamRemoved",Payload={1={Name="clubId",Nilable=false,Type="ClubId"},2={Name="streamId",Nilable=false,Type="ClubStreamId"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event COMBAT_RATING_UPDATE ===
 {LiteralName="COMBAT_RATING_UPDATE",Name="CombatRatingUpdate",SynchronousEvent=true,Type="Event"}
 === event COMBO_TARGET_CHANGED ===

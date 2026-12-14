@@ -13,7 +13,6 @@ local function member(name, o)
 	return { name = name, owner = o.owner, moderator = o.moderator, guid = o.guid or ("Player-" .. name) }
 end
 
-local saved = {}
 local function channelsGame()
 	W.calls, W.chat = {}, {}
 	local function call(s) W.calls[#W.calls + 1] = s end
@@ -31,16 +30,44 @@ local function channelsGame()
 		local function v(k, x) if c.hide and c.hide[k] then W.secrets = W.secrets or {} W.secrets["secret-" .. k] = true return "secret-" .. k end return x end
 		if c then return c.name, v("header", c.header == true), false, c.number, members and #members or c.count, v("active", c.active), v("category", c.category), c.channelType end
 	end
-	function SetSelectedDisplayChannel(i) call("select " .. i) end
+	function SetSelectedDisplayChannel(i) call("select " .. tostring(i)) end
+	function GetNumGroupChannels() return 2 end
+	-- the communities: W.clubs.list = { ClubInfo }, streams[clubId] = { ClubStreamInfo },
+	-- members[clubId .. "/" .. streamId] = { memberId }, info[memberId] = ClubMemberInfo; W.sub: who holds
+	-- the one presence subscription
+	W.clubs, W.sub = { list = {}, streams = {}, members = {}, info = {}, ready = {} }, nil
+	C_Club = {
+		GetSubscribedClubs = function()
+			local out = {}
+			for i, c in ipairs(W.clubs.list) do out[i] = c end
+			return out
+		end,
+		GetStreams = function(id) return W.clubs.streams[id] or {} end,
+		GetClubMembers = function(id, stream) return W.clubs.members[id .. "/" .. stream] or {} end,
+		GetMemberInfo = function(_, m) return W.clubs.info[m] end,
+		AreMembersReady = function(id) return W.clubs.ready[id] ~= false end,
+		FocusMembers = function(id) call("focus " .. id) end,
+		UnfocusMembers = function(id) call("unfocus " .. id) end,
+		SetClubPresenceSubscription = function(id) call("sub " .. id) W.sub = id end,
+		ClearClubPresenceSubscription = function() call("clear") W.sub = nil end,
+	}
+	-- the game's sorters, here plain orders the tests can tell apart: clubs by name backwards, members by name
+	CommunitiesUtil = {
+		SortClubs = function(clubs) table.sort(clubs, function(a, b) return a.name > b.name end) end,
+		SortMemberInfo = function(_, members) table.sort(members, function(a, b) return a.name < b.name end) return members end,
+	}
+	Enum.ClubRoleIdentifier = { Owner = 1, Leader = 2, Moderator = 3, Member = 4 }
+	Enum.ClubMemberPresence = { Unknown = 0, Online = 1, OnlineMobile = 2, Offline = 3, Away = 4, Busy = 5 }
+	Enum.ChatChannelType = { None = 0, Custom = 1, PrivateParty = 2, PublicParty = 3, Communities = 4 }
+	C_VoiceChat = { GetChannelForCommunityStream = function(club, stream) return { channelID = 900, club = club, stream = stream } end,
+		GetChannelForChannelType = function() return nil end, GetMemberID = function() return 5 end }
+	RETRIEVING_DATA = "Retrieving data"
+	CommunitiesFrame = nil
 	function JoinPermanentChannel(name, password, frame, voice)
 		call("join " .. tostring(name) .. " " .. tostring(password) .. " " .. tostring(frame) .. " " .. tostring(voice))
 		return W.ch.zone
 	end
 	function LeaveChannelByName(name) call("leave " .. name) end
-	saved.chat = saved.chat or {}
-	for _, k in ipairs({ "GetChannelRosterInfo", "IsChannelRegional", "GetChannelRuleset", "IsRegionalServiceAvailable", "IsPartyChannelType" }) do
-		saved.chat[k] = saved.chat[k] or C_ChatInfo[k] or false
-	end
 	C_ChatInfo.GetChannelRosterInfo = function(id, i)
 		local m = (W.ch.roster[(at(id) or {}).name or ""] or {})[i]
 		if m then return m.name, m.owner == true, m.moderator == true, m.guid end
@@ -75,17 +102,22 @@ local function channelsGame()
 	PASSWORD, OKAY, CANCEL, CHAT_INVALID_NAME_NOTICE, LFG_FOLLOWER_NAME_PREFIX = "Password", "Okay", "Cancel", "Invalid channel name", "Follower: %s"
 	SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON, SOUNDKIT.U_CHAT_SCROLL_BUTTON = 856, 1115
 	-- the game's channels window: a UI panel the game opens with ShowUIPanel; HideUIPanel closes it out of combat
+	-- its own OnShow takes the presence subscription for a community it has picked (W.nativeClub),
+	-- its OnHide clears it (ChannelFrameMixin:OnShow and OnHide)
 	local f = CreateFrame("Frame", "ChannelFrame", UIParent)
 	f.shown = false
 	function f:Show()
 		if self.shown then return end
 		self.shown = true
+		if W.nativeClub then W.sub, self.focusedClubId = W.nativeClub, W.nativeClub end
 		for _, fn in ipairs((self.hooks or {}).OnShow or {}) do fn(self) end
 	end
 	function ShowUIPanel(p) p:Show() end
 	function HideUIPanel(p)
 		if W.combat or not p.shown then return end
 		p.shown = false
+		if p == ChannelFrame and W.nativeClub then W.sub, p.focusedClubId = nil, nil end
+		if p == CommunitiesFrame then W.sub = nil end
 	end
 	function ToggleChannelFrame() if ChannelFrame.shown then HideUIPanel(ChannelFrame) else ShowUIPanel(ChannelFrame) end end
 end
@@ -502,5 +534,227 @@ test("channels: a row not known to be a header or a channel is left out, never p
 	eq(calls(), "select 2", "the Party channel picked, not its header")
 	eq(headRow("Party"), nil, "the row left out")
 	eq(rows():sub(1, 15), "*[on] Party (3)", "the list starts at the channel")
+	W.secrets = nil
+end)
+
+-- the communities: Beta (20) with two streams, Alpha (10) without any, and one whose name cannot be read
+local function clubsGame()
+	W.clubs.list = { { clubId = 10, name = "Alpha", clubType = 1 }, { clubId = 20, name = "Beta", clubType = 1 },
+		{ clubId = 30, name = "hiddenclub", clubType = 1 } }
+	W.secrets = { hiddenclub = true }
+	W.clubs.streams[20] = { { streamId = "1", name = "Lounge" }, { streamId = "2", name = "Officers" } }
+	W.clubs.streams[30] = { { streamId = "1", name = "Secret" } }
+	W.clubs.members["20/1"] = { 101, 102, 103, 104 }
+	W.clubs.info = { [101] = { memberId = 101, name = "Zed", guid = "Player-Zed", role = 2, presence = 1 },
+		[102] = { memberId = 102, name = "Amy", guid = "Player-Amy", role = 3, presence = 3 },
+		[103] = { memberId = 103, name = "Moe", guid = "Player-Moe", role = 4, presence = 1 },
+		[104] = { memberId = 104, name = "Ivy", guid = "Player-Ivy", role = 1, presence = 1, timerunningSeasonID = 1 } }
+	TimerunningUtil = { AddTinyIcon = function(name) return "@" .. name end }
+end
+
+test("channels: the communities between the group channels and the rest, in the game's club order", function()
+	start()
+	clubsGame()
+	ToggleChannelFrame()
+	eq(rows(), "[head]Party, *[on] Party (3), [head]Beta, [on]Lounge, [on]Officers, [head]Global Channels, [on]1. General , "
+		.. "[off]2. Trade , [on]3. Services , [head]Custom Channels, [on]4. mybox ",
+		"a community and its streams; one without streams and one that cannot be read left out")
+	eq(menu(row("Lounge")), "", "a stream has no channel menu, as the game's")
+	click(headRow("Beta"), "LeftButton")
+	eq(rows():find("Lounge") == nil, true, "a community folds")
+	W.secrets = nil
+end)
+
+test("channels: a stream picked: its members sorted as the game's, its community focused, no chat channel picked", function()
+	start()
+	clubsGame()
+	ToggleChannelFrame()
+	W.calls = {}
+	W.clubs.ready[20] = false
+	click(row("Lounge"), "LeftButton")
+	eq(calls(), "focus 20|sub 20", "focused and subscribed; the chat system not told")
+	eq(ui().retrieving:IsShown(), true, "waiting for the members")
+	eq(ui().roster:IsShown(), false, "no list yet")
+	W.clubs.ready[20] = nil
+	fire("CLUB_MEMBERS_UPDATED", 10)
+	eq(ui().retrieving:IsShown(), true, "another community's update")
+	fire("CLUB_MEMBERS_UPDATED", 20)
+	eq(ui().retrieving:IsShown(), false, "its members came")
+	eq(members(), "Amy, @Ivy, Moe, Zed", "sorted by the game's helper; a timerunner marked")
+	eq(ui().name:GetText(), "Lounge", "the stream's name")
+	eq(ui().count:GetText(), "", "no count")
+	local r = ui().roster.rows
+	eq(r[1].name.textColor[1], 0.5, "offline by its presence")
+	eq(r[1].rank.texture, "Interface\\GroupFrame\\UI-Group-AssistantIcon", "a moderator")
+	eq(r[2].rank.texture, "Interface\\GroupFrame\\UI-Group-LeaderIcon", "the owner")
+	eq(r[4].rank.texture, "Interface\\GroupFrame\\UI-Group-LeaderIcon", "the leader")
+	eq(r[3].rank:IsShown(), false, "a member")
+	W.calls = {}
+	click(row("General"), "LeftButton")
+	eq(calls(), "select 4", "a chat channel picked: the game told; the focus stays, as the game's")
+	W.clubs.info[103].name = "Moses"
+	fire("CLUB_MEMBER_UPDATED", 20, 103)
+	eq(members(), "", "the roster is the chat channel's now")
+	W.secrets = nil
+end)
+
+test("channels: a community member's menu, as the game's roster row sends it, for that member only", function()
+	start()
+	clubsGame()
+	ToggleChannelFrame()
+	click(row("Lounge"), "LeftButton")
+	local r = ui().roster.rows
+	click(r[3], "RightButton")
+	local c = W.popup.context
+	eq(c.name .. " " .. c.channelName .. " " .. c.category .. " " .. c.channelType .. " " .. c.guid, "Moe Lounge 20 4 Player-Moe",
+		"the member, the stream, its community and the communities' channel type")
+	eq(c.voiceChannel.club .. "/" .. c.voiceChannel.stream, "20/1", "the stream's voice channel")
+	eq(c.voiceMemberID, 5, "its voice member")
+	W.popup = nil
+	W.clubs.info[103].name = "Moses"
+	click(r[3], "RightButton")
+	eq(W.popup, nil, "the member changed: nothing")
+	W.clubs.info[103].name = "Moe"
+	click(r[3], "RightButton")
+	eq(W.popup ~= nil, true, "the same member again: its menu")
+	W.popup = nil
+	W.clubs.members["20/1"] = { 101, 102, 104 }
+	click(r[3], "RightButton")
+	eq(W.popup, nil, "the member left the stream: nothing")
+	W.secrets = nil
+end)
+
+test("channels: a new stream or community shows at once", function()
+	start()
+	clubsGame()
+	ToggleChannelFrame()
+	W.clubs.streams[10] = { { streamId = "1", name = "Hall" } }
+	fire("CLUB_STREAM_ADDED", 10, "1")
+	eq(rows():find("%[head%]Beta, %[on%]Lounge, %[on%]Officers, %[head%]Alpha, %[on%]Hall, %[head%]Global") ~= nil, true,
+		"Alpha with its stream, in the game's club order")
+	click(row("Lounge"), "LeftButton")
+	W.calls = {}
+	click(row("Hall"), "LeftButton")
+	eq(calls(), "unfocus 20|focus 10|sub 10", "another community: the first one's members unfocused")
+	click(row("Lounge"), "LeftButton")
+	W.calls = {}
+	W.clubs.streams[20] = nil
+	fire("CLUB_STREAM_REMOVED", 20, "1")
+	eq(rows():find("%[head%]Alpha, %*%[on%]Hall") ~= nil, true, "the stream gone: the next one picked")
+	eq(calls(), "unfocus 20|focus 10|sub 10", "and its community followed")
+	W.secrets = nil
+end)
+
+test("channels: closing ours gives up the community focus, unless the game's window took it", function()
+	start()
+	clubsGame()
+	ToggleChannelFrame()
+	click(row("Lounge"), "LeftButton")
+	W.calls = {}
+	ours():Hide()
+	eq(calls(), "unfocus 20|clear", "given up")
+	eq(W.sub, nil, "nobody holds it")
+	ToggleChannelFrame()
+	eq(W.sub, 20, "each opening focuses the stream picked")
+	W.nativeClub = 30
+	W.shift = true
+	W.calls = {}
+	ToggleChannelFrame()
+	eq(ours():IsShown(), false, "Shift: the game's window")
+	eq(W.sub, 30, "the game's window holds it; ours did not clear it")
+	eq(calls(), "unfocus 20", "our community's members unfocused, as the game's window follows another")
+	W.shift = false
+	HideUIPanel(ChannelFrame)
+	ToggleChannelFrame()
+	W.nativeClub, W.shift, W.calls = 20, true, {}
+	ToggleChannelFrame()
+	eq(calls(), "", "the game's window follows the same community: nothing given up")
+	W.nativeClub = 30
+	W.shift = false
+	HideUIPanel(ChannelFrame)
+	ToggleChannelFrame()
+	eq(W.sub, 20, "ours again")
+	ours():Hide()
+	W.combat = true
+	ToggleChannelFrame()
+	eq(W.sub, 30, "in combat the game's window shows and keeps it")
+	W.combat = false
+	W.secrets = nil
+end)
+
+test("channels: the game's window opened while ours shows leaves ours the focus, a chat channel picked or not", function()
+	start()
+	clubsGame()
+	W.nativeClub = 30
+	ToggleChannelFrame()
+	click(row("Lounge"), "LeftButton")
+	ShowUIPanel(ChannelFrame)
+	eq(ours():IsShown(), true, "ours still")
+	eq(W.sub, 20, "its subscription back after the game's window took and cleared it")
+	click(row("General"), "LeftButton")
+	ShowUIPanel(ChannelFrame)
+	eq(W.sub, 20, "a chat channel picked: the community focused last keeps it")
+	W.shift, W.calls = true, {}
+	ToggleChannelFrame()
+	eq(calls(), "unfocus 20", "handed to the game's window following another community")
+	W.shift = false
+	HideUIPanel(ChannelFrame)
+	ToggleChannelFrame()
+	ShowUIPanel(ChannelFrame)
+	eq(W.sub, nil, "opened again on a chat channel: no community of ours to set again")
+	click(row("Lounge"), "LeftButton")
+	W.nativeClub, W.shift, W.calls = 50, true, {}
+	W.secrets[50] = true
+	ToggleChannelFrame()
+	eq(calls(), "", "the game's window follows a community that cannot be read: ours left focused")
+	W.shift = false
+	HideUIPanel(ChannelFrame)
+	W.nativeClub = nil
+	ToggleChannelFrame()
+	W.shift, W.calls = true, {}
+	ToggleChannelFrame()
+	eq(calls(), "unfocus 20|clear", "the game's window follows no community: ours given up")
+	eq(W.sub, nil, "nobody holds it")
+	W.secrets = nil
+end)
+
+test("channels: ours and the communities window never show together", function()
+	start()
+	clubsGame()
+	local function communitiesFrame()
+		local f = CreateFrame("Frame", "CommunitiesFrame", UIParent)
+		f.shown = false
+		function f:Show()
+			if self.shown then return end
+			self.shown = true
+			W.sub = 40
+			for _, fn in ipairs((self.hooks or {}).OnShow or {}) do fn(self) end
+		end
+		function f:GetSelectedClubId()
+			if W.commClub == "boom" then error("no club") end
+			return W.commClub or 40
+		end
+		return f
+	end
+	communitiesFrame()
+	fire("ADDON_LOADED", "Blizzard_Communities")
+	ToggleChannelFrame()
+	click(row("Lounge"), "LeftButton")
+	W.calls = {}
+	ShowUIPanel(CommunitiesFrame)
+	eq(ours():IsShown(), false, "the communities window closes ours")
+	eq(W.sub, 40, "and keeps its subscription")
+	eq(calls(), "unfocus 20", "our community's members unfocused")
+	for _, club in ipairs({ "c20", "boom" }) do
+		ToggleChannelFrame()
+		W.secrets = { hiddenclub = true, c20 = true }
+		W.commClub, W.calls = club, {}
+		ShowUIPanel(CommunitiesFrame)
+		eq(calls(), "", "the communities window's club cannot be told (" .. club .. "): ours left focused")
+	end
+	W.commClub = nil
+	ToggleChannelFrame()
+	eq(CommunitiesFrame.shown, false, "ours closes the communities window")
+	eq(W.sub, 20, "and takes the subscription")
 	W.secrets = nil
 end)
