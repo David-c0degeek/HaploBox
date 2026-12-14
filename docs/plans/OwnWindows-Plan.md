@@ -200,7 +200,7 @@ Order confirmed by the owner (manual-actions.md 00.9, 2026-12-12). Spellbook and
 | [ ] | 07 | `docs/plans/ownwindows/07-npc-windows.md` | IN PROGRESS (07.1 to 07.4 and Hindsight done; 07.5 owner check) | agent: 4; product-owner: 1 | yes |
 | [ ] | 08 | `docs/plans/ownwindows/08-small-windows.md` | IN PROGRESS (08.2 and 08.3 done; 08.1 abandoned, D022; 08.4 next) | agent: 4; product-owner: 1 | yes |
 | [ ] | 09 | `docs/plans/ownwindows/09-social.md` | IN PROGRESS (09.1 to 09.5 and Hindsight done; 09.6 owner check) | agent: 5; product-owner: 1 | yes |
-| [ ] | 10 | `docs/plans/ownwindows/10-later-windows.md` | TODO | agent: 5; product-owner: 2 | yes |
+| [ ] | 10 | `docs/plans/ownwindows/10-later-windows.md` | IN PROGRESS (10.5 and 10.6's flight list done; 10.2 and 10.3 wait for the 10.1 probes, 10.4 for 10.1b, the quest log list for the owner's 10.6q) | agent: 5; product-owner: 2 | yes |
 
 ---
 
