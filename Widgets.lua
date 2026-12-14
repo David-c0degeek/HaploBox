@@ -481,11 +481,11 @@ local front           -- in a callback: where its own new questions go (ahead of
 -- runs an answer's or a dismissal's callback: its new questions go first, nothing else
 -- shows meanwhile, and the next one shows afterwards, also when the callback fails
 -- (the error is then raised again)
-local function settle(fn, data, copper)
+local function settle(fn, data, value)
 	local outer = front
 	hold, front = hold + 1, 1
 	local ok, err = true, nil
-	if fn then ok, err = pcall(fn, data, copper) end
+	if fn then ok, err = pcall(fn, data, value) end
 	hold, front = hold - 1, outer
 	return ok, err
 end
@@ -529,6 +529,15 @@ local function createAsk()
 		f.coins[i] = box
 	end
 	f.money:Hide()
+	-- the text of a text question: Enter accepts, Accept waits for some text
+	f.input = UI.Input(f, 276)
+	f.input:SetPoint("BOTTOM", f, "BOTTOM", 0, 40)
+	f.input:SetScript("OnEnterPressed", function() answer(true) end)
+	f.input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	f.input:HookScript("OnTextChanged", function(self)
+		if asking and asking.q.input then f.yes:SetEnabled(not asking.waiting and (self:GetText() or "") ~= "") end
+	end)
+	f.input:Hide()
 	f:SetScript("OnHide", function()  -- Esc: no answer; the next question after this frame
 		if quiet then return end
 		local a = asking
@@ -543,10 +552,12 @@ local function createAsk()
 	askFrame = f
 end
 
--- q: id, text, accept(data, copper), decline(data) (a click on the second button), dismiss(data)
+-- q: id, text, accept(data, value), decline(data) (a click on the second button), dismiss(data)
 -- (hidden without an answer: Esc, or a newer question), acceptText, declineText, data,
 -- delay (seconds before the first button can be clicked), money (true: gold, silver and
--- copper boxes under the text, their amount in copper passed to accept).
+-- copper boxes under the text, their amount in copper passed to accept as value), input (the
+-- most letters: a text box under the text, its text passed to accept as value; Accept and
+-- Enter wait for some text).
 -- Keep the text short (a few lines): the buttons stay below it.
 local function hideQuietly()
 	quiet = true
@@ -559,18 +570,22 @@ local function present(a)
 	askFrame.text:SetText(a.q.text)
 	askFrame.yes:SetText(a.q.acceptText or ACCEPT or "Accept")
 	askFrame.no:SetText(a.q.declineText or DECLINE or "Decline")
-	askFrame.yes:SetEnabled(not a.q.delay)
+	a.waiting = a.q.delay ~= nil
 	askFrame.money:SetShown(a.q.money == true)
 	for _, box in ipairs(askFrame.coins) do box:SetText("") end
 	if a.q.money then askFrame.coins[1]:SetFocus() end
-	a.waiting = a.q.delay ~= nil
+	askFrame.input:SetShown(a.q.input ~= nil)
+	askFrame.input:SetMaxLetters(a.q.input or 0)
+	askFrame.input:SetText("")
+	if a.q.input then askFrame.input:SetFocus() end
+	askFrame.yes:SetEnabled(not a.q.delay and not a.q.input)
 	if a.q.delay then
 		C_Timer.After(a.q.delay, function()
 			a.waiting = nil
-			if asking == a then askFrame.yes:SetEnabled(true) end
+			if asking == a then askFrame.yes:SetEnabled(not a.q.input or (askFrame.input:GetText() or "") ~= "") end
 		end)
 	end
-	askFrame:SetHeight(math.max(100, (askFrame.text:GetStringHeight() or 14) + 80 + (a.q.money and 30 or 0)))
+	askFrame:SetHeight(math.max(100, (askFrame.text:GetStringHeight() or 14) + 80 + ((a.q.money or a.q.input) and 30 or 0)))
 	askFrame.title:SetTextColor(S.Color("accent"))
 	edge(askFrame, "accent")
 	askFrame:Show()
@@ -617,14 +632,17 @@ end
 function answer(yes)
 	local a = asking
 	if not a or (yes and a.waiting) then return end
-	asking = nil
-	local copper
+	local value
 	if a.q.money then
 		local c = askFrame.coins
-		copper = (tonumber(c[1]:GetText()) or 0) * 10000 + (tonumber(c[2]:GetText()) or 0) * 100 + (tonumber(c[3]:GetText()) or 0)
+		value = (tonumber(c[1]:GetText()) or 0) * 10000 + (tonumber(c[2]:GetText()) or 0) * 100 + (tonumber(c[3]:GetText()) or 0)
+	elseif a.q.input then
+		value = askFrame.input:GetText() or ""
+		if yes and value == "" then return end
 	end
+	asking = nil
 	hideQuietly()
-	local ok, err = settle(yes and a.q.accept or (not yes and a.q.decline), a.data, copper)
+	local ok, err = settle(yes and a.q.accept or (not yes and a.q.decline), a.data, value)
 	showNextQuestion()   -- after the answer: its own new question first
 	if not ok then error(err, 0) end
 end

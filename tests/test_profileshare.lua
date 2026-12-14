@@ -491,6 +491,41 @@ test("a money question asks gold, silver and copper and answers in copper; Enter
 	eq(got[3], "nil", "and no amount")
 end)
 
+-- types s into an edit box: its text, then its text-changed hooks, as the client
+local function typeIn(box, s)
+	box:SetText(s)
+	for _, fn in ipairs(box.hooks and box.hooks.OnTextChanged or {}) do fn(box, true) end
+end
+
+test("a text question takes a line of text; Accept and Enter wait for some", function()
+	login({}, standardTeam("Haplo"))
+	local got = {}
+	HB.UI.Ask({ id = "t", text = "who?", input = 12, data = "d", accept = function(d, text) got[#got + 1] = d .. " " .. text end })
+	advance(0.1)
+	local q = _G.HaploBoxQuestion
+	eq(q.input:IsShown(), true, "the text box shows")
+	eq(q.money:IsShown(), false, "without coin boxes")
+	eq(q.yes:IsEnabled(), false, "Accept waits for text")
+	q.input.scripts.OnEnterPressed(q.input)
+	eq(#got, 0, "Enter on an empty box answers nothing")
+	typeIn(q.input, "Ann")
+	eq(q.yes:IsEnabled(), true, "some text: Accept")
+	clickPopup(1)
+	eq(got[1], "d Ann", "the text passed")
+	HB.UI.Ask({ id = "t", text = "again?", input = 12, accept = function(_, text) got[#got + 1] = text end })
+	advance(0.1)
+	eq(q.input:GetText(), "", "the box starts empty")
+	typeIn(q.input, "Bob")
+	q.input.scripts.OnEnterPressed(q.input)
+	eq(got[2], "Bob", "Enter accepts")
+	HB.UI.Ask({ id = "p", text = "plain?", accept = function(_, v) got[#got + 1] = tostring(v) end })
+	advance(0.1)
+	eq(q.input:IsShown(), false, "a plain question has no text box")
+	eq(q.yes:IsEnabled(), true, "and Accept at once")
+	clickPopup(1)
+	eq(got[3], "nil", "and no text")
+end)
+
 test("an answer shows the next question after its own callback, which may ask first", function()
 	login({}, standardTeam("Haplo"))
 	local said = {}

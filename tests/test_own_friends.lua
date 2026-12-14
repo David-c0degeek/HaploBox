@@ -104,6 +104,59 @@ local function friendsGame(o)
 	SOCIAL_UI_BATTLE_NET_UNAVAILABLE_NOTICE, SOCIAL_TAB_UNAVAILABLE, SOCIAL_UI_FRIENDS_TAB_NAME = "Battle.net unavailable", "%s unavailable", "Friends"
 	SOCIAL_UI_FRIENDS_LIST_PARTY_BUTTON_OFFLINE_TOOLTIP, TRAVEL_PASS_INVITE = "Offline", "Invite"
 	SOCIAL_UI_PRESENCE_TYPE_DROPDOWN_TOOLTIP_FORMAT = "Status: %s"
+	-- requests, ignores and blocks; W.bn.invites[i] = { inviteID, accountName, friendLevel, creationTimestamp }
+	Enum.BattleNetFriendLevel = { RealID = 1, BattleTag = 2, Title = 3 }
+	W.bn.invites = o.invites or { { inviteID = 101, accountName = "Eve", friendLevel = 2, creationTimestamp = 50 },
+		{ inviteID = 102, accountName = "Fay", friendLevel = 3, creationTimestamp = 60 } }
+	W.bn.ignores, W.bn.blocks = o.ignores or { "Gus", "Hal" }, o.blocks or { { 201, "Ida" } }
+	W.bn.info = { battleTag = "Me#1234", realID = false }
+	W.cvars = { pendingInviteInfoShown = false }
+	W.target = nil   -- { name, human, friendly }
+	W.legacy, W.titleFriends = false, false
+	C_BattleNet.GetFriendInviteInfo = function(i) return W.bn.invites[i] end
+	C_BattleNet.SetBlocked = function(id, on) call("block " .. id .. " " .. tostring(on)) end
+	C_BattleNet.AreTitleFriendsEnabled = function() return W.titleFriends end
+	C_BattleNet.SendTitleFriendInviteByName = function(n) call("title " .. n) end
+	function BNGetNumFriendInvites() return #W.bn.invites end
+	function BNAcceptFriendInvite(id) call("accept " .. id) end
+	function BNDeclineFriendInvite(id) call("decline " .. id) end
+	function BNSendFriendInvite(n) call("bninvite " .. n) end
+	function BNGetInfo() return 1, W.bn.info.battleTag, 3, "", false, false, W.bn.info.realID end
+	function BNFeaturesEnabledAndConnected() return W.bn.connected end
+	function BNGetNumBlocked() return #W.bn.blocks end
+	function BNGetBlockedInfo(i) local b = W.bn.blocks[i] if b then return b[1], b[2] end end
+	C_FriendList = {
+		GetNumIgnores = function() return #W.bn.ignores end,
+		GetIgnoreName = function(i) return W.bn.ignores[i] end,
+		DelIgnoreByIndex = function(i) call("unignore " .. i .. " " .. W.bn.ignores[i]) end,
+		AddIgnore = function(n) call("ignore " .. n) end,
+		AddFriend = function(n) call("friend " .. n) end,
+		IsLegacyFriendSystemEnabled = function() return W.legacy end,
+		GetFriendInfo = function() return nil end,
+	}
+	FriendsListUtil.GetRelativeTimeText = function(ts) return "t" .. ts end
+	FriendsListUtil.CanAddFriendRequestSenderToBattleNetBlockList = function(i)
+		local inv = W.bn.invites[i]
+		return inv ~= nil and inv.friendLevel ~= Enum.BattleNetFriendLevel.Title
+	end
+	C_CVar.SetCVar = function(k, v) W.cvars[k] = v == "1" call("cvar " .. k) end
+	function GetUnitName() return W.target and W.target.name end
+	function UnitIsHumanPlayer() return W.target ~= nil and W.target.human end
+	function UnitCanCooperate() return W.target ~= nil and W.target.friendly end
+	NameUtil = { GetUnmodifiedUnitFullName = function() return W.target and W.target.name .. "-Realm" end }
+	UIErrorsFrame.AddExternalErrorMessage = function(_, m) call("error " .. m) end
+	BATTLENET_FONT_COLOR, FRIENDS_GRAY_COLOR = plain, plain
+	SOCIAL_UI_FRIEND_REQUESTS_TAB_NAME, SOCIAL_UI_MENU_IGNORE_LIST_BUTTON_LABEL = "Requests", "Ignore List"
+	SOCIAL_UI_FRIEND_REQUESTS_RECEIVED_HEADER, SOCIAL_UI_FRIEND_REQUESTS_CARD_TIMESTAMP_FORMAT = "Received (%d)", "sent %s"
+	SOCIAL_UI_FRIEND_REQUESTS_CARD_REAL_ID_LABEL, SOCIAL_UI_FRIEND_REQUESTS_CARD_BATTLE_NET_LABEL = "Real ID", "Battle.net"
+	SOCIAL_UI_FRIEND_REQUESTS_CARD_TITLE_LABEL, SOCIAL_UI_FRIEND_REQUESTS_REAL_ID_WARNING = "WoW", "Real ID warning"
+	SOCIAL_UI_IGNORE_LIST_IGNORE_HEADER, SOCIAL_UI_IGNORE_LIST_BATTLE_NET_BLOCK_HEADER = "Ignored", "Blocked"
+	SOCIAL_UI_IGNORE_LIST_REMOVE_BUTTON_LABEL, SOCIAL_UI_IGNORE_LIST_BLOCK_BUTTON_LABEL = "Remove", "Ignore Player"
+	SOCIAL_UI_FRIENDS_LIST_ADD_FRIEND_BUTTON_LABEL, SOCIAL_UI_FRIEND_REQUESTS_ADD_FRIEND_BUTTON_LABEL = "Add Friend", "Add a Friend"
+	BLOCK_INVITES, BLOCK_INVITES_CONFIRMATION = "Block Invites", "Block %s?"
+	ADD_NEW_FRIEND, ENTER_CHARACTER_NAME_OR_BATTLETAG, SEND_REQUEST = "Add Friend", "Name or BattleTag", "Send"
+	ADD_IGNORE_LABEL, ADDING_FRIENDS_DISABLED = "Ignore whom?", "Adding friends is disabled"
+	BATTLENET_UNAVAILABLE, ERR_SYSTEM_DISABLED = "BN unavailable", "System disabled"
 	CreateFrame("Frame", "SocialUIFrame")
 	SocialUIFrame.shown = false
 end
@@ -148,6 +201,28 @@ local function rowOf(name)
 end
 local function tipText()
 	return GameTooltip.text
+end
+local function page(key) local b = ui().pages[key] b.scripts.OnClick(b) end
+local function names(l)
+	local out = {}
+	for _, item in ipairs(l.flat) do out[#out + 1] = item.node.text or (item.node.info and item.node.info.accountName) or item.node.name end
+	return table.concat(out, " | ")
+end
+local function rowIn(l, name)
+	for _, row in ipairs(l.rows) do
+		local n = row.node and (row.node.name or (row.node.info and row.node.info.accountName))
+		if row:IsShown() and n == name then return row end
+	end
+end
+local function click(b) b.scripts.OnClick(b) end
+local function typeIn(box, s)
+	box:SetText(s)
+	for _, fn in ipairs(box.hooks and box.hooks.OnTextChanged or {}) do fn(box, true) end
+end
+local function asking()
+	advance(0.1)   -- a question shows once the frame after the last one has passed
+	local a = HB.Test.UIAsking()
+	return a and a.q
 end
 
 test("friends: off (the default): the social key stays the game's", function()
@@ -368,4 +443,255 @@ test("friends: hidden, the game's updates paint nothing", function()
 	local before = W.bn.searches
 	fire("BN_FRIEND_INFO_CHANGED")
 	eq(W.bn.searches, before, "no search while closed")
+end)
+
+test("friends: the pages; the request count on its button; the friends-list key opens Friends", function()
+	start()
+	open()
+	eq(ui().pages.requests:GetText(), "Requests (2)", "two requests waiting")
+	page("blocked")
+	eq(ui().blocked:IsShown(), true, "the blocked list")
+	eq(ui().list:IsShown(), false, "not the friends")
+	eq(ui().action:GetText(), "Ignore Player", "its button")
+	press("O")
+	press("O")
+	eq(ui().blocked:IsShown(), true, "the social key: the page last shown")
+	press("F")
+	eq(ui().list:IsShown(), true, "the friends-list key: Friends")
+	eq(ui().action:GetText(), "Add Friend", "Add Friend there")
+end)
+
+test("friends: requests as the game lists them; accept and decline the request shown", function()
+	start()
+	open()
+	page("requests")
+	local r = ui().requests
+	eq(names(r), "Received (2) | Eve | Fay", "the header with the count, then each request")
+	local eve = rowIn(r, "Eve")
+	eq(eve.name:GetText(), "Eve", "the name")
+	eq(eve.detail:GetText(), "Battle.net  sent t50", "its kind and age")
+	eve.scripts.OnEnter(eve)
+	eq(tipText(), "Battle.net", "the tooltip's lines as the card's (the stub keeps the last)")
+	eve.scripts.OnLeave(eve)
+	W.bn.invites = { W.bn.invites[2], W.bn.invites[1] }   -- reordered, no event
+	click(eve.accept)
+	eq(calls(), "accept 101", "Eve's request, by its ID")
+	W.calls = {}
+	eve = rowIn(r, "Eve")   -- the repaint after Accept moved her
+	W.bn.invites = { W.bn.invites[1] }   -- Eve's gone, no event
+	click(eve.accept)
+	eq(calls(), "", "a request gone: nothing sent")
+	local fay = rowIn(r, "Fay")
+	click(fay.decline)
+	local m = HaploBoxMenu
+	eq(#m.items, 1, "a WoW friend's request: Decline only, as the game's")
+	m.items[1].pick()
+	eq(calls(), "decline 102", "declined")
+	W.calls = {}
+	fay = rowIn(r, "Fay")
+	click(fay.decline)
+	W.bn.invites = {}   -- gone while the menu was open
+	HaploBoxMenu.items[1].pick()
+	eq(calls(), "", "a request gone: no decline")
+end)
+
+test("friends: block invites asks first; the answer acts only while the request can still be answered", function()
+	start()
+	open()
+	page("requests")
+	local eve = rowIn(ui().requests, "Eve")
+	click(eve.decline)
+	HaploBoxMenu.items[2].pick()
+	eq(asking().text, "Block Eve?", "our question, the game's text")
+	HB.Test.Answer(true)
+	eq(calls(), "block 101 true|decline 101", "blocked and declined")
+	W.calls = {}
+	click(eve.decline)
+	HaploBoxMenu.items[2].pick()
+	W.bn.invites[1].friendLevel = 3   -- now a request the game will not let you block
+	HB.Test.Answer(true)
+	eq(calls(), "", "no longer blockable: nothing sent")
+	W.bn.invites[1].friendLevel = 2
+	click(eve.decline)
+	HaploBoxMenu.items[2].pick()
+	W.bn.disabled = true
+	fire("BN_FRIEND_INFO_CHANGED")
+	eq(asking(), nil, "friends turned off: the question goes")
+	W.bn.disabled = false
+	fire("BN_FRIEND_INFO_CHANGED")
+	click(eve.decline)
+	HaploBoxMenu.items[2].pick()
+	table.remove(W.bn.invites, 1)
+	fire("BN_FRIEND_INVITE_REMOVED")
+	eq(asking(), nil, "the request gone: the question goes")
+	W.bn.invites = { { inviteID = 101, accountName = "Eve", friendLevel = 2, creationTimestamp = 50 } }
+	fire("BN_FRIEND_INVITE_ADDED")
+	eve = rowIn(ui().requests, "Eve")
+	click(eve.decline)
+	HaploBoxMenu.items[2].pick()
+	page("friends")
+	eq(asking(), nil, "another page: the question goes")
+	page("requests")
+	click(eve.decline)
+	HaploBoxMenu.items[2].pick()
+	W.bn.disabled = true   -- no event: the answer itself checks
+	HB.Test.Answer(true)
+	eq(calls(), "", "answered after friends were turned off: nothing sent")
+	W.bn.disabled = false
+	W.bn.invites = { { inviteID = 101, accountName = "Eve", friendLevel = 2, creationTimestamp = 50 },
+		{ inviteID = 103, accountName = "Rin", friendLevel = 2, creationTimestamp = 70 } }
+	fire("BN_FRIEND_INVITE_ADDED")
+	click(rowIn(ui().requests, "Eve").decline)
+	HaploBoxMenu.items[2].pick()
+	click(rowIn(ui().requests, "Rin").decline)
+	HaploBoxMenu.items[2].pick()
+	eq(asking().text, "Block Rin?", "Rin's question replaces Eve's")
+	page("friends")
+	eq(asking(), nil, "and still goes with the page")
+end)
+
+test("friends: a late block answer from another page sends nothing", function()
+	start()
+	open()
+	page("requests")
+	click(rowIn(ui().requests, "Eve").decline)
+	HaploBoxMenu.items[2].pick()
+	eq(asking() ~= nil, true, "the question")
+	local q = HB.Test.UIAsking().q
+	page("friends")
+	q.accept(q.data)   -- a callback that arrives anyway
+	eq(calls(), "", "not on the requests page: nothing sent")
+end)
+
+test("friends: without the game's friends list only the Ignore List is offered", function()
+	start()
+	open()
+	page("requests")
+	C_BattleNet.IsBattleNetFriendsListEnabled = function() return false end
+	fire("BN_INFO_CHANGED")
+	eq(ui().blocked:IsShown(), true, "falls back to the Ignore List")
+	eq(ui().pages.requests:IsEnabled(), false, "Requests off")
+	eq(ui().pages.friends:IsEnabled(), false, "Friends off")
+	page("requests")
+	eq(ui().blocked:IsShown(), true, "a click does not open it")
+	click(rowIn(ui().blocked, "Gus").remove)
+	eq(calls(), "unignore 1 Gus", "the Ignore List still works")
+	C_BattleNet.IsBattleNetFriendsListEnabled = function() return true end
+	fire("BN_INFO_CHANGED")
+	eq(ui().pages.requests:IsEnabled(), true, "back on")
+end)
+
+test("friends: the Real ID notice comes before Real ID requests, and is checked at Accept", function()
+	start({ invites = { { inviteID = 101, accountName = "Eve", friendLevel = 1, creationTimestamp = 50 } } })
+	W.bn.info.realID = true
+	open()
+	page("requests")
+	eq(ui().realId:IsShown(), true, "the notice")
+	eq(ui().requests:IsShown(), false, "in place of the requests")
+	click(ui().realId.continue)
+	eq(W.cvars.pendingInviteInfoShown, true, "Continue: seen, as the game's CVar")
+	eq(ui().requests:IsShown(), true, "the requests")
+	local eve = rowIn(ui().requests, "Eve")
+	W.cvars.pendingInviteInfoShown = false   -- due again before the click (reset elsewhere)
+	W.calls = {}
+	click(eve.accept)
+	eq(calls(), "", "the notice due: nothing accepted")
+	eq(ui().realId:IsShown(), true, "the notice shows")
+	W.bn.invites[1].friendLevel = 9
+	W.secrets = { [9] = true }   -- a kind the game will not let us read
+	W.bn.info.realID = true
+	fire("BN_FRIEND_INVITE_ADDED")
+	eq(ui().realId:IsShown(), true, "an unreadable kind counts as Real ID")
+	W.secrets = {}
+end)
+
+test("friends: Add Friend as the game's: a friendly target at once, else our question, sent as the game sends", function()
+	start()
+	open()
+	W.legacy = true
+	W.target = { name = "Kim", human = true, friendly = true }
+	click(ui().action)
+	eq(calls(), "friend Kim", "the target added at once")
+	W.calls, W.target = {}, nil
+	click(ui().action)
+	eq(asking().input, 255, "our question for a name or BattleTag")
+	local q = _G.HaploBoxQuestion
+	typeIn(q.input, "Lee#1")
+	HB.Test.Answer(true)
+	eq(calls(), "bninvite Lee#1", "a BattleTag: a Battle.net request")
+	W.calls = {}
+	click(ui().action)
+	typeIn(q.input, "Lee")
+	HB.Test.Answer(true)
+	eq(calls(), "friend Lee", "a name, with the old list: added")
+	W.calls, W.legacy, W.titleFriends = {}, false, true
+	click(ui().action)
+	typeIn(q.input, "Mo")
+	HB.Test.Answer(true)
+	eq(calls(), "title Mo", "with title friends: the game's title request")
+	W.calls, W.titleFriends = {}, false
+	click(ui().action)
+	typeIn(q.input, "Mo")
+	HB.Test.Answer(true)
+	eq(calls(), "error System disabled", "neither: the game's message")
+	W.calls = {}
+	W.bn.connected = false
+	click(ui().action)
+	eq(calls(), "error BN unavailable", "no Battle.net and no old list: the game's message, no question")
+end)
+
+test("friends: Add Friend checks the restriction when it sends; the question goes when friends turn off", function()
+	start()
+	open()
+	click(ui().action)
+	eq(asking() ~= nil, true, "the question")
+	W.bn.disabled = true
+	fire("BN_FRIEND_INFO_CHANGED")
+	eq(asking(), nil, "friends turned off: the question goes")
+	eq(ui().action:IsEnabled(), false, "and the button greys")
+	ui().action.hooks.OnEnter[1](ui().action)
+	eq(tipText(), "Adding friends is disabled", "with the game's reason")
+	W.bn.disabled = false
+	fire("BN_FRIEND_INFO_CHANGED")
+	click(ui().action)
+	local q = _G.HaploBoxQuestion
+	typeIn(q.input, "Lee#1")
+	W.bn.disabled = true   -- no event before the answer
+	HB.Test.Answer(true)
+	eq(calls(), "", "turned off before the answer: nothing sent")
+end)
+
+test("friends: the ignore and block lists; remove the entry shown; usable with friends turned off", function()
+	start()
+	open()
+	page("blocked")
+	local b = ui().blocked
+	eq(names(b), "Ignored | Gus | Hal | Blocked | Ida", "the game's headers, each with its names")
+	W.bn.disabled = true
+	fire("IGNORELIST_UPDATE")
+	local hal = rowIn(b, "Hal")
+	W.bn.ignores = { "Zoe", "Gus", "Hal" }   -- changed, no event
+	click(hal.remove)
+	eq(calls(), "unignore 3 Hal", "Hal, found again by name, with friends turned off")
+	W.calls = {}
+	local ida = rowIn(b, "Ida")
+	W.bn.blocks = { { 300, "Jo" }, { 201, "Ida" } }
+	click(ida.remove)
+	eq(calls(), "block 201 false", "Ida, by her block ID")
+	W.calls = {}
+	W.bn.blocks = { { 300, "Jo" } }
+	click(ida.remove)
+	eq(calls(), "", "gone (others still blocked): nothing")
+	W.target = { name = "Kim", human = true, friendly = true }
+	click(ui().action)
+	eq(calls(), "ignore Kim-Realm", "a friendly target ignored at once")
+	W.calls, W.target = {}, nil
+	click(ui().action)
+	eq(asking().input, 77, "else our question, the game's length")
+	typeIn(_G.HaploBoxQuestion.input, "Zed")
+	HB.Test.Answer(true)
+	eq(calls(), "ignore Zed", "ignored")
+	W.bn.ignores, W.bn.blocks = {}, {}
+	fire("IGNORELIST_UPDATE")
+	eq(names(b), "", "nothing ignored or blocked: no headers")
 end)

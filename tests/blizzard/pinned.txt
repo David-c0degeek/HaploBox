@@ -1666,6 +1666,68 @@ end
 	</ns0:CheckButton>
 
 
+=== AddFriendFrame_Accept ===
+-- Interface/AddOns/Blizzard_AddFriend/AddFriendTemplates.lua
+function AddFriendFrame_Accept()
+	local name = AddFriendNameEditBox:GetText();
+	if ( AddFriendFrame_IsValidBattlenetName(name) and AddFriendFrame.BNconnected ) then
+		BNSendFriendInvite(name, "");
+	elseif C_BattleNet.AreTitleFriendsEnabled() then
+		C_BattleNet.SendTitleFriendInviteByName(name);
+	elseif C_FriendList.IsLegacyFriendSystemEnabled() then
+		C_FriendList.AddFriend(name);
+	else
+		UIErrorsFrame:AddExternalErrorMessage(ERR_SYSTEM_DISABLED);
+	end
+	StaticPopupSpecial_Hide(AddFriendFrame);
+end
+=== AddFriendFrame_IsValidBattlenetName ===
+-- Interface/AddOns/Blizzard_AddFriend/AddFriendTemplates.lua
+function AddFriendFrame_IsValidBattlenetName(text)
+	local _, battleTag, _, _, _, _, isRIDEnabled = BNGetInfo();
+	if ( isRIDEnabled and string.find(text, "@") ) then
+		return true;
+	end
+	if ( battleTag and string.find(text, "#") ) then
+		return true;
+	end
+	return false;
+end
+=== AddFriendFrame_Show ===
+-- Interface/AddOns/Blizzard_AddFriend/AddFriendTemplates.lua
+function AddFriendFrame_Show()
+	local name = nil;
+	if not C_Glue.IsOnGlueScreen() then
+		name = GetUnitName("target", true);
+	end
+
+	if ( name and UnitIsHumanPlayer("target") and UnitCanCooperate("player", "target") and C_FriendList.IsLegacyFriendSystemEnabled() and not C_FriendList.GetFriendInfo(name) ) then
+		C_FriendList.AddFriend(name);
+		PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON);
+	else
+		local _, battleTag, _, _, _, _, isRIDEnabled = BNGetInfo();
+		if ( ( battleTag or isRIDEnabled ) and BNFeaturesEnabledAndConnected() ) then
+			AddFriendEntryFrame_Init(true);
+			AddFriendFrame.editFocus = AddFriendNameEditBox;
+			if InGlue() then
+				StaticPopup_Show("ADD_FRIEND");
+			else
+				StaticPopupSpecial_Show(AddFriendFrame);
+				if ( GetCVarBool("addFriendInfoShown") ) then
+					AddFriendFrame:ShowEntry();
+				else
+					AddFriendFrame:ShowInfo();
+				end
+			end
+		else
+			if C_FriendList.IsLegacyFriendSystemEnabled() then
+				StaticPopup_Show("ADD_FRIEND");
+			elseif not InGlue() then
+				UIErrorsFrame:AddExternalErrorMessage(BATTLENET_UNAVAILABLE);
+			end
+		end
+	end
+end
 === AddOnPerformance ===
 -- Interface/AddOns/Blizzard_AddOnPerformance/AddOnPerformance.lua
 AddOnPerformance = CreateAndInitFromMixin(AddOnPerformanceMixin);
@@ -3646,10 +3708,14 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="bankType",Nilable=false,Type="BankType"}},Name="FetchNextPurchasableBankTabData",Returns={1={Name="nextPurchasableTabData",Nilable=true,Type="PurchasableBankTabData"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Bank.FetchNumPurchasedBankTabs ===
 {Arguments={1={Name="bankType",Nilable=false,Type="BankType"}},Name="FetchNumPurchasedBankTabs",Returns={1={Name="numPurchasedBankTabs",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_BattleNet.AreTitleFriendsEnabled ===
+{Name="AreTitleFriendsEnabled",Returns={1={Name="areTitleFriendsEnabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_BattleNet.GetFriendAccountInfo ===
 {Arguments={1={Name="friendIndex",Nilable=false,Type="luaIndex"},2={Name="wowAccountGUID",Nilable=true,Type="WOWGUID"}},Name="GetFriendAccountInfo",Returns={1={Name="accountInfo",Nilable=true,Type="BNetAccountInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_BattleNet.GetFriendGameAccountInfo ===
 {Arguments={1={Name="friendIndex",Nilable=false,Type="luaIndex"},2={Name="accountIndex",Nilable=false,Type="luaIndex"}},Name="GetFriendGameAccountInfo",Returns={1={Name="gameAccountInfo",Nilable=true,Type="BNetGameAccountInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_BattleNet.GetFriendInviteInfo ===
+{Arguments={1={Name="inviteIndex",Nilable=false,Type="luaIndex"}},Name="GetFriendInviteInfo",Returns={1={Name="inviteInfo",Nilable=true,Type="BNetFriendInviteInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_BattleNet.GetFriendNumGameAccounts ===
 {Arguments={1={Name="friendIndex",Nilable=false,Type="luaIndex"}},Name="GetFriendNumGameAccounts",Returns={1={Name="numGameAccounts",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_BattleNet.GetGameAccountInfoByID ===
@@ -3660,6 +3726,10 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Name="IsBattleNetFriendsListSupported",Returns={1={Name="isBattleNetFriendsListSupported",Nilable=false,Type="bool"}},Type="Function"}
 === C_BattleNet.SearchFriends ===
 {Arguments={1={Name="searchInfo",Nilable=false,Type="AuroraFriendsSearchInfo"}},HasRestrictions=true,Name="SearchFriends",Returns={1={InnerType="luaIndex",Name="friendsData",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_BattleNet.SendTitleFriendInviteByName ===
+{Arguments={1={Name="name",Nilable=false,Type="cstring"}},HasRestrictions=true,Name="SendTitleFriendInviteByName",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_BattleNet.SetBlocked ===
+{Arguments={1={Name="bnetAccountID",Nilable=false,Type="number"},2={Name="block",Nilable=false,Type="bool"}},HasRestrictions=true,Name="SetBlocked",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CVar.GetCVar ===
 {Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="GetCVar",Returns={1={Name="value",Nilable=true,Type="string"}},SecretArguments="NotAllowed",Type="Function"}
 === C_CVar.GetCVarBool ===
@@ -3784,6 +3854,20 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="equipmentSetID",Nilable=false,Type="number"},2={Name="icon",Nilable=true,Type="cstring"}},Name="SaveEquipmentSet",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_EquipmentSet.UnignoreSlotForSave ===
 {Arguments={1={Name="slot",Nilable=false,Type="luaIndex"}},Name="UnignoreSlotForSave",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_FriendList.AddFriend ===
+{Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="notes",Nilable=true,Type="cstring"}},HasRestrictions=true,Name="AddFriend",RequiresFriendList=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_FriendList.AddIgnore ===
+{Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="AddIgnore",RequiresFriendList=true,Returns={1={Name="added",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_FriendList.DelIgnoreByIndex ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="DelIgnoreByIndex",RequiresFriendList=true,SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_FriendList.GetFriendInfo ===
+{Arguments={1={Name="name",Nilable=false,Type="cstring"}},MayReturnNothing=true,Name="GetFriendInfo",RequiresFriendList=true,Returns={1={Name="info",Nilable=false,Type="FriendInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_FriendList.GetIgnoreName ===
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetIgnoreName",RequiresFriendList=true,Returns={1={Name="name",Nilable=true,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_FriendList.GetNumIgnores ===
+{Name="GetNumIgnores",RequiresFriendList=true,Returns={1={Name="numIgnores",Nilable=false,Type="number"}},Type="Function"}
+=== C_FriendList.IsLegacyFriendSystemEnabled ===
+{Name="IsLegacyFriendSystemEnabled",RequiresFriendList=true,Returns={1={Name="isLegacyFriendSystemEnabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_GameRules.IsGameRuleActive ===
 {Arguments={1={Name="gameRule",Nilable=false,Type="GameRule"}},Name="IsGameRuleActive",Returns={1={Name="isActive",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GossipInfo.CloseGossip ===
@@ -10921,6 +11005,8 @@ end
 {Fields={1={EnumValue=-3,Name="Accountbanktab",Type="BagIndex"},10={EnumValue=6,Name="CharacterBankTab_1",Type="BagIndex"},11={EnumValue=7,Name="CharacterBankTab_2",Type="BagIndex"},12={EnumValue=8,Name="CharacterBankTab_3",Type="BagIndex"},13={EnumValue=9,Name="CharacterBankTab_4",Type="BagIndex"},14={EnumValue=10,Name="CharacterBankTab_5",Type="BagIndex"},15={EnumValue=11,Name="CharacterBankTab_6",Type="BagIndex"},16={EnumValue=12,Name="CharacterBankTab_7",Type="BagIndex"},17={EnumValue=13,Name="CharacterBankTab_8",Type="BagIndex"},18={EnumValue=14,Name="CharacterBankTab_9",Type="BagIndex"},19={EnumValue=15,Name="AccountBankTab_1",Type="BagIndex"},2={EnumValue=-2,Name="Characterbanktab",Type="BagIndex"},20={EnumValue=16,Name="AccountBankTab_2",Type="BagIndex"},21={EnumValue=17,Name="AccountBankTab_3",Type="BagIndex"},22={EnumValue=18,Name="AccountBankTab_4",Type="BagIndex"},23={EnumValue=19,Name="AccountBankTab_5",Type="BagIndex"},24={EnumValue=20,Name="AccountBankTab_6",Type="BagIndex"},25={EnumValue=21,Name="AccountBankTab_7",Type="BagIndex"},26={EnumValue=22,Name="AccountBankTab_8",Type="BagIndex"},27={EnumValue=23,Name="AccountBankTab_9",Type="BagIndex"},3={EnumValue=-1,Name="Keyring",Type="BagIndex"},4={EnumValue=0,Name="Backpack",Type="BagIndex"},5={EnumValue=1,Name="Bag_1",Type="BagIndex"},6={EnumValue=2,Name="Bag_2",Type="BagIndex"},7={EnumValue=3,Name="Bag_3",Type="BagIndex"},8={EnumValue=4,Name="Bag_4",Type="BagIndex"},9={EnumValue=5,Name="ReagentBag",Type="BagIndex"}},MaxValue=23,MinValue=-3,Name="BagIndex",NumValues=27,Type="Enumeration"}
 === Enum.BankType ===
 {Fields={1={EnumValue=0,Name="Character",Type="BankType"},2={EnumValue=1,Name="Guild",Type="BankType"},3={EnumValue=2,Name="Account",Type="BankType"}},MaxValue=2,MinValue=0,Name="BankType",NumValues=3,Type="Enumeration"}
+=== Enum.BattleNetFriendLevel ===
+{Fields={1={EnumValue=1,Name="BattleTag",Type="BattleNetFriendLevel"},2={EnumValue=2,Name="RealID",Type="BattleNetFriendLevel"},3={EnumValue=3,Name="Title",Type="BattleNetFriendLevel"}},MaxValue=3,MinValue=1,Name="BattleNetFriendLevel",NumValues=3,Type="Enumeration"}
 === Enum.ClickBindingType ===
 {Fields={1={EnumValue=0,Name="None",Type="ClickBindingType"},2={EnumValue=1,Name="Spell",Type="ClickBindingType"},3={EnumValue=2,Name="Macro",Type="ClickBindingType"},4={EnumValue=3,Name="Interaction",Type="ClickBindingType"},5={EnumValue=4,Name="PetAction",Type="ClickBindingType"}},MaxValue=4,MinValue=0,Name="ClickBindingType",NumValues=5,Type="Enumeration"}
 === Enum.ClubMemberPresence ===
@@ -11273,6 +11359,82 @@ function FramePositionDelegate:HideUIPanel(frame, skipSetPoint)
 	if contextKey then
 		EventRegistry:TriggerEvent("UIPanel.FrameHidden", contextKey);
 	end
+end
+=== FriendRequestsListSocialCardAcceptButtonMixin:AcceptFriendInvite ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua
+function FriendRequestsListSocialCardAcceptButtonMixin:AcceptFriendInvite()
+	if not self.inviteID then
+		return;
+	end
+
+	BNAcceptFriendInvite(self.inviteID);
+end
+=== FriendRequestsListSocialCardDeclineButtonMixin:OnLoad ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua
+function FriendRequestsListSocialCardDeclineButtonMixin:OnLoad()
+	UserScaledElementMixin.OnLoad_UserScaledElement(self);
+
+	self:SetupMenu(function(_dropdown, rootDescription)
+		rootDescription:SetTag("MENU_FRIEND_REQUESTS_DECLINE");
+
+		local declineButton = rootDescription:CreateButton(DECLINE, function()
+			ClosePendingFriendRequestDialogs();
+			if not self.inviteID then
+				return;
+			end
+
+			BNDeclineFriendInvite(self.inviteID);
+		end);
+		declineButton:AddInitializer(SocialUIUtil.InitializeUserScaledDropdownButton);
+
+		local reportButton = rootDescription:CreateButton(REPORT_PLAYER, function()
+			local inviteInfo = C_BattleNet.GetFriendInviteInfo(self.inviteIndex);
+			local bnetIDAccount = inviteInfo and inviteInfo.inviteID or nil;
+			local name = inviteInfo and inviteInfo.accountName or nil;
+			local playerLocation = PlayerLocation:CreateFromBattleNetID(bnetIDAccount);
+			local reportInfo = ReportInfo:CreateReportInfoFromType(Enum.ReportType.Friend);
+			ReportFrame:InitiateReport(reportInfo, name, playerLocation, bnetIDAccount ~= nil);
+		end);
+		reportButton:AddInitializer(SocialUIUtil.InitializeUserScaledDropdownButton);
+
+		local canShowBlockInvitesButton = ModeSupportsStaticPopups() and FriendsListUtil.CanAddFriendRequestSenderToBattleNetBlockList(self.inviteIndex);
+		if canShowBlockInvitesButton then
+			local blockButton = rootDescription:CreateButton(BLOCK_INVITES, function()
+				local inviteInfo = C_BattleNet.GetFriendInviteInfo(self.inviteIndex);
+				local inviteID = inviteInfo and inviteInfo.inviteID or nil;
+				local accountName = inviteInfo and inviteInfo.accountName or nil;
+				StaticPopup_Show("CONFIRM_BLOCK_INVITES", accountName, nil, inviteID);
+			end);
+			blockButton:AddInitializer(SocialUIUtil.InitializeUserScaledDropdownButton);
+		end
+	end);
+end
+=== FriendRequestsListSocialCardMixin:BuildTooltip ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua
+function FriendRequestsListSocialCardMixin:BuildTooltip(tooltip)
+	AddFriendRequestDataToTooltip(tooltip, self.elementData);
+end
+=== FriendRequestsListSocialViewMixin:GenerateDataProvider ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua
+function FriendRequestsListSocialViewMixin:GenerateDataProvider()
+	local dataProvider = CreateTreeDataProvider();
+	InsertFriendRequestsIntoDataProvider(dataProvider);
+	return dataProvider;
+end
+=== FriendRequestsListSocialViewMixin:ShouldShowRealIDWarning ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua
+function FriendRequestsListSocialViewMixin:ShouldShowRealIDWarning()
+	local alreadySeenWarning = GetCVarBool("pendingInviteInfoShown");
+	if alreadySeenWarning then
+		return false;
+	end
+
+	local isRealIDEnabled = select(7, BNGetInfo());
+	if not isRealIDEnabled then
+		return false;
+	end
+
+	return HasAnyRealIDInvites();
 end
 === FriendsFrame ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml
@@ -12396,6 +12558,20 @@ function FriendsListUtil.BuildLocationDisplayText(accountInfo)
 	local displayColor = isOnline and FRIENDS_GRAY_COLOR or DARKGRAY_COLOR;
 	return displayColor:WrapTextInColorCode(locationText);
 end
+=== FriendsListUtil.CanAddFriendRequestSenderToBattleNetBlockList ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.CanAddFriendRequestSenderToBattleNetBlockList(inviteIndex)
+	if not inviteIndex then
+		return false;
+	end
+
+	local inviteInfo = C_BattleNet.GetFriendInviteInfo(inviteIndex);
+	if not inviteInfo or not inviteInfo.friendLevel then
+		return false;
+	end
+
+	return inviteInfo.friendLevel ~= Enum.BattleNetFriendLevel.Title;
+end
 === FriendsListUtil.GetBattleNetFriendGameAccountInfoIfExactlyOneDirectInviteTargetExists ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
 function FriendsListUtil.GetBattleNetFriendGameAccountInfoIfExactlyOneDirectInviteTargetExists(friendIndex)
@@ -12528,6 +12704,38 @@ function FriendsListUtil.GetGameAccountPartyInviteRestriction(gameAccountInfo)
 	end
 
 	return BattleNetFriendPartyInviteRestrictionType.None;
+end
+=== FriendsListUtil.GetRelativeTimeText ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.GetRelativeTimeText(timestamp)
+	local timeDifference = time() - timestamp;
+
+	local withinOneMinute = timeDifference < SECONDS_PER_MIN;
+	if withinOneMinute then
+		return LASTONLINE_SECS;
+	end
+
+	local withinOneHour = timeDifference >= SECONDS_PER_MIN and timeDifference < SECONDS_PER_HOUR;
+	if withinOneHour then
+		return LASTONLINE_MINUTES:format(floor(timeDifference / SECONDS_PER_MIN));
+	end
+
+	local withinOneDay = timeDifference >= SECONDS_PER_HOUR and timeDifference < SECONDS_PER_DAY;
+	if withinOneDay then
+		return LASTONLINE_HOURS:format(floor(timeDifference / SECONDS_PER_HOUR));
+	end
+
+	local withinOneMonth = timeDifference >= SECONDS_PER_DAY and timeDifference < SECONDS_PER_MONTH;
+	if withinOneMonth then
+		return LASTONLINE_DAYS:format(floor(timeDifference / SECONDS_PER_DAY));
+	end
+
+	local withinOneYear = timeDifference >= SECONDS_PER_MONTH and timeDifference < SECONDS_PER_YEAR;
+	if withinOneYear then
+		return LASTONLINE_MONTHS:format(floor(timeDifference / SECONDS_PER_MONTH));
+	end
+
+	return LASTONLINE_YEARS:format(floor(timeDifference / SECONDS_PER_YEAR));
 end
 === FriendsListUtil.HasMultipleGameAccounts ===
 -- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
@@ -21337,6 +21545,16 @@ NUM_CONTAINER_FRAMES = NUM_TOTAL_BAG_FRAMES + 1;
 === NameUtil ===
 -- Interface/AddOns/Blizzard_FrameXMLUtil/Camelot/NameUtil.lua
 NameUtil = {}
+=== NameUtil.GetUnmodifiedUnitFullName ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/Camelot/NameUtil.lua
+function NameUtil.GetUnmodifiedUnitFullName(unit)
+	local name, surname = UnitNameUnmodified(unit);
+	if surname then
+		return name .. Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR .. surname;
+	end
+
+	return name;
+end
 === NineSliceLayouts ===
 -- Interface/AddOns/Blizzard_SharedXML/Mainline/NineSliceLayouts.lua
 NineSliceLayouts =
@@ -32715,6 +32933,12 @@ end
 	</ns0:Button>
 
 
+=== SocialUIAddFriendButtonMixin:IsActionEnabled ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.lua
+function SocialUIAddFriendButtonMixin:IsActionEnabled()
+	local isFriendsEnabled = not C_SocialRestrictions.IsFriendsDisabled();
+	return isFriendsEnabled;
+end
 === SocialUIBattleNetBarTemplate ===
 -- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIBattleNetBarTemplate" virtual="true">
@@ -33141,6 +33365,61 @@ function SocialUIFrameMixin:InitializeTabSystem()
 	self.deferredOpenTabType = nil;
 	self.deferredSideWindowType = nil;
 	self.glowingTabTypes = {};
+end
+=== SocialUIIgnoreListMixin:BlockPlayer ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.lua
+function SocialUIIgnoreListMixin:BlockPlayer()
+	if not UnitCanCooperate("player", "target") or not UnitIsHumanPlayer("target") then
+		StaticPopup_Show("ADD_IGNORE");
+		return;
+	end
+
+	local fullName = NameUtil.GetUnmodifiedUnitFullName("target");
+	C_FriendList.AddIgnore(fullName);
+
+	PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON);
+end
+=== SocialUIIgnoreListMixin:RefreshDataProvider ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.lua
+function SocialUIIgnoreListMixin:RefreshDataProvider()
+	local dataProvider = CreateDataProvider();
+
+	local numIgnores = C_FriendList.GetNumIgnores();
+	local shouldAddIgnores = numIgnores > 0;
+	if shouldAddIgnores then
+		dataProvider:Insert({ headerText = SOCIAL_UI_IGNORE_LIST_IGNORE_HEADER });
+		for index = 1, numIgnores do
+			dataProvider:Insert({ blockType = Enum.SocialUIBlockType.Ignore, blockIndex = index });
+		end
+	end
+
+	local numBattleNetBlocks = BNGetNumBlocked();
+	local shouldAddBattleNetBlocks = numBattleNetBlocks > 0;
+	if shouldAddBattleNetBlocks then
+		dataProvider:Insert({ headerText = SOCIAL_UI_IGNORE_LIST_BATTLE_NET_BLOCK_HEADER });
+		for index = 1, numBattleNetBlocks do
+			dataProvider:Insert({ blockType = Enum.SocialUIBlockType.BattleNetInviteBlock, blockIndex = index });
+		end
+	end
+
+	self.ScrollBox:SetDataProvider(dataProvider, ScrollBoxConstants.RetainScrollPosition);
+end
+=== SocialUIIgnoreListMixin:UnblockSelected ===
+-- Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.lua
+function SocialUIIgnoreListMixin:UnblockSelected()
+	local selectedElementData = self.selectionBehavior:GetFirstSelectedElementData();
+	if not selectedElementData then
+		return;
+	end
+
+	if selectedElementData.blockType == Enum.SocialUIBlockType.Ignore then
+		C_FriendList.DelIgnoreByIndex(C_FriendList.GetSelectedIgnore());
+	elseif selectedElementData.blockType == Enum.SocialUIBlockType.BattleNetInviteBlock then
+		local blockID, _blockedName = BNGetBlockedInfo(BNGetSelectedBlock());
+		C_BattleNet.SetBlocked(blockID, false);
+	end
+
+	PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
 end
 === SocialUISearchBoxTemplate ===
 -- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
@@ -37503,6 +37782,8 @@ function UiMapPoint.CreateFromCoordinates(mapID, x, y, z)
 end
 === UnitAffectingCombat ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitAffectingCombat",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== UnitCanCooperate ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="target",Nilable=false,Type="UnitToken"}},Name="UnitCanCooperate",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitCastingDuration ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"}},MayReturnNothing=true,Name="UnitCastingDuration",Returns={1={Name="duration",Nilable=false,Type="LuaDurationObject"}},SecretArguments="AllowedWhenUntainted",SecretReturns=true,Type="Function"}
 === UnitCastingInfo ===
@@ -37557,6 +37838,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsGhost",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsGroupLeader ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="partyCategory",Nilable=true,Type="luaIndex"}},Name="UnitIsGroupLeader",Returns={1={Name="isLeader",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
+=== UnitIsHumanPlayer ===
+{Arguments={1={Name="unit",Nilable=true,Type="UnitToken"},2={Name="partyIndex",Nilable=true,Type="luaIndex"}},Name="UnitIsHumanPlayer",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsOtherPlayersPet ===
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="UnitIsOtherPlayersPet",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsPlayer ===
@@ -38504,12 +38787,20 @@ end
 {LiteralName="BANK_TABS_CHANGED",Name="BankTabsChanged",Payload={1={Name="bankType",Nilable=false,Type="BankType"}},SynchronousEvent=true,Type="Event"}
 === event BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED ===
 {LiteralName="BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED",Name="BattleNetFriendTagEnabledStatusUpdated",SynchronousEvent=true,Type="Event"}
+=== event BN_BLOCK_LIST_UPDATED ===
+{LiteralName="BN_BLOCK_LIST_UPDATED",Name="BnBlockListUpdated",SynchronousEvent=true,Type="Event"}
 === event BN_CONNECTED ===
 {LiteralName="BN_CONNECTED",Name="BnConnected",Payload={1={Default=false,Name="suppressNotification",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event BN_DISCONNECTED ===
 {LiteralName="BN_DISCONNECTED",Name="BnDisconnected",Payload={1={Name="result",Nilable=false,Type="bool"},2={Default=false,Name="suppressNotification",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event BN_FRIEND_INFO_CHANGED ===
 {LiteralName="BN_FRIEND_INFO_CHANGED",Name="BnFriendInfoChanged",Payload={1={Name="friendIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
+=== event BN_FRIEND_INVITE_ADDED ===
+{LiteralName="BN_FRIEND_INVITE_ADDED",Name="BnFriendInviteAdded",Payload={1={Name="accountID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event BN_FRIEND_INVITE_LIST_INITIALIZED ===
+{LiteralName="BN_FRIEND_INVITE_LIST_INITIALIZED",Name="BnFriendInviteListInitialized",Payload={1={Name="listSize",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event BN_FRIEND_INVITE_REMOVED ===
+{LiteralName="BN_FRIEND_INVITE_REMOVED",Name="BnFriendInviteRemoved",SynchronousEvent=true,Type="Event"}
 === event BN_FRIEND_LIST_SIZE_CHANGED ===
 {LiteralName="BN_FRIEND_LIST_SIZE_CHANGED",Name="BnFriendListSizeChanged",Payload={1={Name="accountID",Nilable=true,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event BN_INFO_CHANGED ===
@@ -38626,6 +38917,8 @@ end
 {LiteralName="GUILD_ROSTER_UPDATE",Name="GuildRosterUpdate",Payload={1={Name="canRequestRosterUpdate",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event HEIRLOOMS_UPDATED ===
 {LiteralName="HEIRLOOMS_UPDATED",Name="HeirloomsUpdated",Payload={1={Name="itemID",Nilable=true,Type="number"},2={Name="updateReason",Nilable=true,Type="cstring"},3={Name="hideUntilLearned",Nilable=true,Type="bool"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
+=== event IGNORELIST_UPDATE ===
+{LiteralName="IGNORELIST_UPDATE",Name="IgnorelistUpdate",SynchronousEvent=true,Type="Event"}
 === event INSPECT_HONOR_UPDATE ===
 {LiteralName="INSPECT_HONOR_UPDATE",Name="InspectHonorUpdate",SynchronousEvent=true,Type="Event"}
 === event INSPECT_READY ===

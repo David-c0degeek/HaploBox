@@ -318,6 +318,7 @@
   "UISpecialFrames",
   "UiMapPoint",
   "UnitAffectingCombat",
+  "UnitCanCooperate",
   "UnitCastingDuration",
   "UnitCastingInfo",
   "UnitChannelDuration",
@@ -345,6 +346,7 @@
   "UnitIsDeadOrGhost",
   "UnitIsGhost",
   "UnitIsGroupLeader",
+  "UnitIsHumanPlayer",
   "UnitIsOtherPlayersPet",
   "UnitIsPlayer",
   "UnitIsUnit",
@@ -516,6 +518,24 @@
     "Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml"
    ],
    "hash": "0e504f84d58e"
+  },
+  "AddFriendFrame_Accept": {
+   "files": [
+    "Interface/AddOns/Blizzard_AddFriend/AddFriendTemplates.lua"
+   ],
+   "hash": "ec3dbc56c907"
+  },
+  "AddFriendFrame_IsValidBattlenetName": {
+   "files": [
+    "Interface/AddOns/Blizzard_AddFriend/AddFriendTemplates.lua"
+   ],
+   "hash": "b63cadf083a6"
+  },
+  "AddFriendFrame_Show": {
+   "files": [
+    "Interface/AddOns/Blizzard_AddFriend/AddFriendTemplates.lua"
+   ],
+   "hash": "75ca4fc31b32"
   },
   "AddOnPerformance": {
    "files": [
@@ -1153,6 +1173,12 @@
    ],
    "hash": "1de05444e471"
   },
+  "C_BattleNet.AreTitleFriendsEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5e3fc32a2b68"
+  },
   "C_BattleNet.GetFriendAccountInfo": {
    "files": [
     "API documentation"
@@ -1164,6 +1190,12 @@
     "API documentation"
    ],
    "hash": "98d70ef8de77"
+  },
+  "C_BattleNet.GetFriendInviteInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "901bf64caeb4"
   },
   "C_BattleNet.GetFriendNumGameAccounts": {
    "files": [
@@ -1194,6 +1226,18 @@
     "API documentation"
    ],
    "hash": "17fd722c5c65"
+  },
+  "C_BattleNet.SendTitleFriendInviteByName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5249aee190b1"
+  },
+  "C_BattleNet.SetBlocked": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "139ec2a201f8"
   },
   "C_CVar.GetCVar": {
    "files": [
@@ -1566,6 +1610,48 @@
     "API documentation"
    ],
    "hash": "05107b5846b3"
+  },
+  "C_FriendList.AddFriend": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d5357e87eff1"
+  },
+  "C_FriendList.AddIgnore": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1d162caab017"
+  },
+  "C_FriendList.DelIgnoreByIndex": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ae8fccf5d52f"
+  },
+  "C_FriendList.GetFriendInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "126d0f04f2ca"
+  },
+  "C_FriendList.GetIgnoreName": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "35b81663ae2e"
+  },
+  "C_FriendList.GetNumIgnores": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2dad97fb7da0"
+  },
+  "C_FriendList.IsLegacyFriendSystemEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7960820eddae"
   },
   "C_GameRules.IsGameRuleActive": {
    "files": [
@@ -4263,6 +4349,12 @@
    ],
    "hash": "a0a36a42724b"
   },
+  "Enum.BattleNetFriendLevel": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e27a36a06e26"
+  },
   "Enum.ClickBindingType": {
    "files": [
     "API documentation"
@@ -4570,6 +4662,36 @@
    ],
    "hash": "48b836c76a64"
   },
+  "FriendRequestsListSocialCardAcceptButtonMixin:AcceptFriendInvite": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua"
+   ],
+   "hash": "365f09dacbaa"
+  },
+  "FriendRequestsListSocialCardDeclineButtonMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua"
+   ],
+   "hash": "942f61ebc23b"
+  },
+  "FriendRequestsListSocialCardMixin:BuildTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua"
+   ],
+   "hash": "a4397f91f0d3"
+  },
+  "FriendRequestsListSocialViewMixin:GenerateDataProvider": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua"
+   ],
+   "hash": "472c0abec57d"
+  },
+  "FriendRequestsListSocialViewMixin:ShouldShowRealIDWarning": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendRequestsListTemplates.lua"
+   ],
+   "hash": "3d9299a6a1e9"
+  },
   "FriendsFrame": {
    "files": [
     "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
@@ -4672,6 +4794,12 @@
    ],
    "hash": "5c4835d52a73"
   },
+  "FriendsListUtil.CanAddFriendRequestSenderToBattleNetBlockList": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "c9f78498dbed"
+  },
   "FriendsListUtil.GetBattleNetFriendGameAccountInfoIfExactlyOneDirectInviteTargetExists": {
    "files": [
     "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
@@ -4701,6 +4829,12 @@
     "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
    ],
    "hash": "39b56b1b161a"
+  },
+  "FriendsListUtil.GetRelativeTimeText": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "e3eba161ccdd"
   },
   "FriendsListUtil.HasMultipleGameAccounts": {
    "files": [
@@ -6276,6 +6410,12 @@
    ],
    "hash": "672db7f08ca8"
   },
+  "NameUtil.GetUnmodifiedUnitFullName": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/Camelot/NameUtil.lua"
+   ],
+   "hash": "7aaa74ebd274"
+  },
   "NineSliceLayouts": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Mainline/NineSliceLayouts.lua"
@@ -7756,6 +7896,12 @@
    ],
    "hash": "73f4e72a3a93"
   },
+  "SocialUIAddFriendButtonMixin:IsActionEnabled": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.lua"
+   ],
+   "hash": "796c43815386"
+  },
   "SocialUIBattleNetBarTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.xml"
@@ -7809,6 +7955,24 @@
     "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUI.lua"
    ],
    "hash": "9e60d590137e"
+  },
+  "SocialUIIgnoreListMixin:BlockPlayer": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.lua"
+   ],
+   "hash": "9e017c440726"
+  },
+  "SocialUIIgnoreListMixin:RefreshDataProvider": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.lua"
+   ],
+   "hash": "bd0c376de486"
+  },
+  "SocialUIIgnoreListMixin:UnblockSelected": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUI/Mainline/SocialUITemplates.lua"
+   ],
+   "hash": "aa3de2f4309b"
   },
   "SocialUISearchBoxTemplate": {
    "files": [
@@ -8442,6 +8606,12 @@
    ],
    "hash": "9a8e0153ef41"
   },
+  "UnitCanCooperate": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "11c40206a502"
+  },
   "UnitCastingDuration": {
    "files": [
     "API documentation"
@@ -8603,6 +8773,12 @@
     "API documentation"
    ],
    "hash": "d6cf991db8e8"
+  },
+  "UnitIsHumanPlayer": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "0b9f283df52b"
   },
   "UnitIsOtherPlayersPet": {
    "files": [
@@ -8947,6 +9123,12 @@
    ],
    "hash": "f6cf89c06067"
   },
+  "event BN_BLOCK_LIST_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "41ca8a8aa4b4"
+  },
   "event BN_CONNECTED": {
    "files": [
     "API documentation"
@@ -8964,6 +9146,24 @@
     "API documentation"
    ],
    "hash": "479bad3bc867"
+  },
+  "event BN_FRIEND_INVITE_ADDED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "778821bb6865"
+  },
+  "event BN_FRIEND_INVITE_LIST_INITIALIZED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4117fd64346c"
+  },
+  "event BN_FRIEND_INVITE_REMOVED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2554c4464e6a"
   },
   "event BN_FRIEND_LIST_SIZE_CHANGED": {
    "files": [
@@ -9312,6 +9512,12 @@
     "API documentation"
    ],
    "hash": "47f62e96bc08"
+  },
+  "event IGNORELIST_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "97f8556136d7"
   },
   "event INSPECT_HONOR_UPDATE": {
    "files": [
