@@ -29726,6 +29726,13 @@ function TabSystemMixin:SetTab(tabID, isUserAction)
 		self:SetTabVisuallySelected(tabID);
 	end
 end
+=== TabSystemOwnerTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemOwner.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabSystemOwnerTemplate" mixin="TabSystemOwnerMixin" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === TabSystemTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TabSystemTemplate" mixin="TabSystemMixin" inherits="HorizontalLayoutFrame" virtual="true">

@@ -8,7 +8,7 @@ local HB = HaploBox
 local WS = {}
 HB.WindowSkin = WS
 
--- frame -> { spec, deco, faded = { region = alpha }, title, font, hooked, on, watching,
+-- frame -> { spec, deco, faded = { region = alpha }, title, font, hooked, on,
 --   controls = { control -> { kind, ctl, deco, faded, on, hot, sel, watching,
 --     lines, glyph = lines once all its strokes are set } } }
 local skins = setmetatable({}, { __mode = "k" })
@@ -44,21 +44,6 @@ end
 -- a control a spec names: a key path from the window, else a global name and keys
 local function control(frame, path)
 	return find(frame, path) or WS.Named(path)
-end
-
--- the active members of a frame pool a spec names, read in one guarded walk: none when
--- anything in it fails
-local function members(frame, path)
-	local pool = control(frame, path)
-	local out = {}
-	local ok = pcall(function()
-		local called, iter, state, init = HB.PCall(HB.ReadField(pool, "EnumerateActive", "function"), pool)
-		if not called then error("unreadable") end
-		for member in iter, state, init do
-			if HB.Readable(member, "table") then out[#out + 1] = member end
-		end
-	end)
-	return ok and out or {}
 end
 
 -- spec fields that list controls of one kind, each a key path or a global name
@@ -97,9 +82,6 @@ local function controlsOf(frame, spec)
 		local thumb = HB.ReadField(track, "Thumb", "table")
 		if track then out[#out + 1] = { track, "track" } end
 		if thumb then out[#out + 1] = { thumb, "thumb" } end
-	end
-	for _, pool in ipairs(spec.pools or {}) do
-		for _, member in ipairs(members(frame, pool[1])) do out[#out + 1] = { member, pool[2] } end
 	end
 	return out
 end
@@ -154,7 +136,6 @@ local function fade(own, art)
 end
 
 local onShow
-local POOL_TICK = 0.25   -- seconds between looks for new pool members
 
 local function protected(f)
 	return HB.Read("boolean", f.IsProtected, f) ~= false
@@ -433,24 +414,6 @@ local function paint(frame, own)
 		deco:SetAllPoints(frame)
 		deco:SetFrameLevel(math.max(0, (frame:GetFrameLevel() or 1) - 1))
 		HB.Style.Border(deco, "bg", "border", nil, function() return WS.AnchorSafe(frame) end)
-		if spec.pools and not own.watching then
-			-- a pool member the game acquires while the window stays open: painted on the
-			-- next tick, the members already ours left as they are
-			local wait = 0
-			deco:SetScript("OnUpdate", function(_, elapsed)
-				wait = wait - (elapsed or 0)
-				if wait > 0 then return end
-				wait = POOL_TICK
-				if not own.on or locked(frame, own) then return end
-				for _, pool in ipairs(own.spec.pools or {}) do
-					for _, member in ipairs(members(frame, pool[1])) do
-						local c = own.controls[member]
-						if not (c and c.on) then paintControl(own, member, pool[2]) end
-					end
-				end
-			end)
-			own.watching = true
-		end
 	end)
 	if not placed then
 		pcall(deco.Hide, deco)
@@ -497,9 +460,7 @@ end
 -- spec.sidetabs (LargeSideTabButtonTemplate),
 -- spec.searchboxes and spec.squares (square icon buttons) the same; spec.close: its close button (UIPanelCloseButton); spec.maxmin: its
 -- MaximizeMinimizeButtonFrame; spec.tabs: panel tabs, one or a list of them;
--- spec.scrollbars: minimal scroll bars; spec.pools: { { path, kind } } frame pools whose
--- active members are controls of that kind, the ones acquired while the window shows
--- painted within POOL_TICK.
+-- spec.scrollbars: minimal scroll bars.
 -- Each control is skinned or left whole on its own, and put back with the window.
 -- spec.allowed: asked before anything is painted, now, on a repaint or after combat;
 -- false leaves the window as it is

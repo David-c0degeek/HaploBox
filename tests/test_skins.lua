@@ -735,3 +735,66 @@ test("collections: the journal after combat when it loads in combat; the wardrob
 	eq(first.SelectedHighlight.alpha, nil, "the wardrobe's own selected bar kept")
 	CollectionsJournal, TransmogFrame = nil, nil
 end)
+
+-- the spellbook and talents window (protected): its two tab bars from tab system pools; the
+-- spellbook page's category tabs and search box keep the game's look
+test("spells: the window and talents tab bars, a tab added later and one added in combat; the spellbook page kept", function()
+	local f = frame("Frame", "PlayerSpellsFrame")
+	local art = tex(f)
+	f.MaximizeMinimizeButton = frame()
+	f.MaximizeMinimizeButton.MaximizeButton = frame("Button")
+	local function bar()
+		local b = frame()
+		local active = {}
+		b.tabPool = { EnumerateActive = function() return pairs(active) end }
+		b.AddTab = function(_, t) active[t] = true end
+		return b, active
+	end
+	local function tab(selected)
+		local t = frame("Button")
+		t.Left, t.LeftActive = tex(t), tex(t)
+		t.LeftActive:SetShown(selected)
+		t.SetTabSelected = function() end
+		return t
+	end
+	local main, mainActive = bar()
+	local first = tab(true)
+	mainActive[first] = true
+	f.TabSystem = main
+	f.TalentsFrame = frame()
+	local talents, talentsActive = bar()
+	local talentTab = tab(false)
+	talentsActive[talentTab] = true
+	f.TalentsFrame.TabSystem = talents
+	f.TalentsFrame.ApplyButton = frame("Button")
+	f.TalentsFrame.ApplyButton.Middle = tex(f.TalentsFrame.ApplyButton)
+	f.SpellBookFrame = frame()
+	f.SpellBookFrame.CategoryTabSystem = frame()
+	local category = tab(true)
+	f.SpellBookFrame.CategoryTabSystem.tab = category
+	f.SpellBookFrame.SearchBox = frame("EditBox")
+	f.SpellBookFrame.SearchBox.Left = tex(f.SpellBookFrame.SearchBox)
+	on()
+	W.combat = true
+	fire("ADDON_LOADED", "Blizzard_PlayerSpells")
+	eq(art.alpha, nil, "loaded in combat: untouched")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(art.alpha .. first.Left.alpha .. talentTab.Left.alpha .. f.TalentsFrame.ApplyButton.Middle.alpha, "0000",
+		"its art, a tab in each bar and a talents button")
+	edgeIs(first, "accent", "the selected tab lit")
+	eq(made[f.MaximizeMinimizeButton.MaximizeButton] ~= nil, true, "the maximize button")
+	local later = tab(false)
+	main:AddTab(later)
+	eq(later.Left.alpha, 0, "a tab added later")
+	local inCombat = tab(false)
+	W.combat = true
+	talents:AddTab(inCombat)
+	eq(inCombat.Left.alpha, nil, "a tab added in combat waits")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(inCombat.Left.alpha, 0, "skinned when combat ends")
+	eq(category.Left.alpha == nil and f.SpellBookFrame.SearchBox.Left.alpha == nil, true,
+		"the spellbook page's category tab and search box kept")
+	PlayerSpellsFrame = nil
+end)

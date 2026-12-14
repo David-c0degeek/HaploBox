@@ -58,17 +58,6 @@ local MAP = {
 		scrollbars = { "QuestLog.QuestsFrame.ScrollFrame.ScrollBar", "QuestLog.QuestsFrame.DetailsFrame.ScrollFrame.ScrollBar" } },
 }
 -- blizzard: window-look
-local SPELLS = {
-	-- the window and talents tab bars (pooled tab buttons), the max/min button, the talents'
-	-- search box, the loadout drop-down and the talent buttons; the tree art, talent buttons,
-	-- spec panels, the arrow-only drop-downs and the spellbook page stay
-	PlayerSpellsFrame = panel({ maxmin = "MaximizeMinimizeButton",
-		pools = { { "TabSystem.tabPool", "tab" }, { "TalentsFrame.TabSystem.tabPool", "tab" } },
-		searchboxes = { "TalentsFrame.SearchBox" },
-		dropdowns = { "TalentsFrame.LoadSystem.Dropdown" },
-		buttons = { "TalentsFrame.ApplyButton", "TalentsFrame.InspectCopyButton", "TalentsFrame.ActiveSpec.ActivateButton" } }),
-}
--- blizzard: window-look
 local PROFESSIONS = {
 	-- the profession window: its side tabs and the recipe page's buttons, filter, search and
 	-- list; the page art, gear slots, reagents and rank bar stay
@@ -102,9 +91,6 @@ local GROUPS = {
 	map = { setting = "windowLookMap", windows = {
 		WorldMapFrame = { spec = MAP.WorldMapFrame },
 	} },
-	spells = { setting = "windowLookSpells", windows = {
-		PlayerSpellsFrame = { spec = SPELLS.PlayerSpellsFrame, addon = "Blizzard_PlayerSpells" },
-	} },
 	professions = { setting = "windowLookProfessions", windows = {
 		ProfessionsFrame = { spec = PROFESSIONS.ProfessionsFrame, addon = "Blizzard_Professions" },
 		InspectRecipeFrame = { spec = PROFESSIONS.InspectRecipeFrame, addon = "Blizzard_Professions" },
@@ -117,7 +103,7 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 	help = "Game windows in the HaploBox look, each group on its own switch.",
 	defaults = { windowLookQuest = false,
 		windowLookProfessions = false,
-		windowLookSpells = false, windowLookMap = false },
+		windowLookMap = false },
 	options = {
 		screen = {
 			{ "windowLookQuest", "toggle", "Window look: quest popup and Legacy window",
@@ -126,8 +112,6 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
 			{ "windowLookProfessions", "toggle", "Window look: professions",
 				help = "The profession window, customer orders and a recipe linked by another player." },
-			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
-				help = "The spellbook and talents window: its tabs, the talents' search box and buttons (it is protected, so it changes only out of combat). The talent trees keep the game's art; its spellbook page keeps the game's look." },
 		},
 	},
 })

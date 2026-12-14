@@ -61,24 +61,12 @@ local function on(db)
 end
 
 -- our decorations: frames made with the window as parent
-local made, kids = {}, {}
+local made = {}
 local createFrame = CreateFrame
 CreateFrame = function(kind, name, parent, ...)
 	local f = createFrame(kind, name, parent, ...)
-	if parent then
-		made[parent] = (made[parent] or 0) + 1
-		kids[parent] = kids[parent] or {}
-		table.insert(kids[parent], f)
-	end
+	if parent then made[parent] = (made[parent] or 0) + 1 end
 	return f
-end
-
--- the window's own look-out for new pool members: its decoration's next tick
-local function tick(f)
-	for _, kid in ipairs(kids[f] or {}) do
-		local update = kid.scripts and kid.scripts.OnUpdate
-		if update then update(kid, 0.3) end
-	end
 end
 
 test("a quest opened from the log: its buttons and close button go with the group", function()
@@ -333,94 +321,6 @@ test("the profession window in the professions group: side tabs keep their state
 	ProfessionsFrame, W.addonsLoaded = nil, nil
 end)
 
--- the auction house window, with its scale read as the game reads it
-
--- a tab system's tab (TabSystemButtonArtTemplate), selected when its Left is hidden
-local function systemTab(selected)
-	local t = plain(CreateFrame("Button"))
-	for _, k in ipairs({ "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive" }) do t[k] = region() end
-	if selected then t.Left:Hide() end
-	return t
-end
-local function tabPool(...)
-	local p = { active = {} }
-	for _, m in ipairs({ ... }) do p.active[m] = true end
-	p.EnumerateActive = function(self) return pairs(self.active) end
-	return p
-end
-
-local function playerSpells()
-	local f = panel("PlayerSpellsFrame")
-	f.TabSystem = CreateFrame("Frame")
-	f.TabSystem.tabPool = tabPool(systemTab(true), systemTab(false))
-	f.SpellBookFrame = CreateFrame("Frame")
-	f.SpellBookFrame.CategoryTabSystem = CreateFrame("Frame")
-	f.SpellBookFrame.CategoryTabSystem.tabPool = tabPool(systemTab(true))
-	f.SpellBookFrame.SearchBox = panelButton()
-	f.TalentsFrame = CreateFrame("Frame")
-	f.TalentsFrame.ApplyButton = panelButton()
-	f.TalentsFrame.TabSystem = CreateFrame("Frame")
-	f.TalentsFrame.TabSystem.tabPool = tabPool(systemTab(true), systemTab(false))
-	return f
-end
-local function poolAlpha(p)
-	local sum = 0
-	for t in pairs(p.active) do sum = sum + t.Left.alpha + t.LeftActive.alpha end
-	return sum
-end
-
-test("the spells group: off by default; the spellbook and talents window skinned on load with its tab bars, the spellbook page left as it is", function()
-	on()
-	eq(HB.db.windowLookSpells, false, "off by default")
-	local f = playerSpells()
-	W.addonsLoaded = { Blizzard_PlayerSpells = true }
-	fire("ADDON_LOADED", "Blizzard_PlayerSpells")
-	eq(f.Bg.alpha, 1, "group off: the game's look")
-	HB.SetOption("windowLookSpells", true)
-	eq(f.Bg.alpha + poolAlpha(f.TabSystem.tabPool) + poolAlpha(f.TalentsFrame.TabSystem.tabPool), 0,
-		"on: the window and the pooled tabs of its own and the talents' bars, selected or not")
-	eq(f.TalentsFrame.ApplyButton.Middle.alpha, 0, "the Apply button")
-	eq(poolAlpha(f.SpellBookFrame.CategoryTabSystem.tabPool) + f.SpellBookFrame.SearchBox.Middle.alpha, 3,
-		"the spellbook page's tabs and search keep the game's look")
-	local late = systemTab(false)
-	f.TalentsFrame.TabSystem.tabPool.active[late] = true
-	tick(f)
-	eq(late.Left.alpha, 0, "a tab the game adds later: ours on the next tick")
-	HB.SetOption("windowLookSpells", false)
-	eq(f.Bg.alpha + late.Left.alpha + f.TalentsFrame.ApplyButton.Middle.alpha, 3, "off: back at once")
-	eq(poolAlpha(f.TabSystem.tabPool) + poolAlpha(f.TalentsFrame.TabSystem.tabPool), 10, "every bar's tabs back, the late one too")
-	PlayerSpellsFrame, W.addonsLoaded = nil, nil
-end)
-
-test("the spellbook and talents window protected in combat: nothing of ours until combat ends, a new tab too", function()
-	on({ windowLookSpells = true })
-	local f = playerSpells()
-	f.IsProtected = function() return true end
-	W.addonsLoaded = { Blizzard_PlayerSpells = true }
-	fire("ADDON_LOADED", "Blizzard_PlayerSpells")
-	eq(f.Bg.alpha, 0, "out of combat: ours")
-	local late = systemTab(false)
-	f.TabSystem.tabPool.active[late] = true
-	W.combat = true
-	tick(f)
-	eq(late.Left.alpha, 1, "a tab added in combat waits")
-	W.combat = false
-	tick(f)
-	eq(late.Left.alpha, 0, "after combat: ours on the next tick")
-	PlayerSpellsFrame, W.addonsLoaded = nil, nil
-	local g = playerSpells()
-	g.IsProtected = function() return true end
-	W.addonsLoaded = { Blizzard_PlayerSpells = true }
-	W.combat = true
-	fire("ADDON_LOADED", "Blizzard_PlayerSpells")
-	HB.Notify("StyleChanged")
-	eq(g.Bg.alpha + poolAlpha(g.TabSystem.tabPool), 1 + 4, "loaded in combat: nothing faded")
-	eq(made[g], nil, "nothing made on it")
-	W.combat = false
-	fire("PLAYER_REGEN_ENABLED")
-	eq(g.Bg.alpha + poolAlpha(g.TabSystem.tabPool), 0, "combat over: ours")
-	PlayerSpellsFrame, W.addonsLoaded = nil, nil
-end)
 
 test("customer orders and a linked recipe join the professions group, each on its own addon's load", function()
 	on({ windowLookProfessions = true })

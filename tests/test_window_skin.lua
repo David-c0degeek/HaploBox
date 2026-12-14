@@ -271,73 +271,6 @@ test("a red three-slice button in our look; one missing its centre keeps the gam
 	eq(f.Red.Center.alpha, 1, "put back")
 end)
 
--- a frame pool (CreateFramePool): EnumerateActive gives pairs over the active members
-local function pool(...)
-	local p = { active = {} }
-	for _, m in ipairs({ ... }) do p.active[m] = true end
-	p.EnumerateActive = function(self) return pairs(self.active) end
-	return p
-end
-local function tick(f) local d = decoOf[f] d.scripts.OnUpdate(d, 0.3) end
-local function fades(b)
-	b.fades = 0
-	for _, k in ipairs({ "Left", "Center", "Right" }) do
-		local set = b[k].SetAlpha
-		b[k].SetAlpha = function(self, a) if a == 0 then b.fades = b.fades + 1 end set(self, a) end
-	end
-end
-
-test("pooled buttons: painted with the window, a new member while it shows on the next tick", function()
-	login({})
-	local f = window()
-	local one, two = redButton(), redButton()
-	f.keysBefore.buttonPool = true
-	f.buttonPool = pool(one)
-	local spec = { art = SPEC.art, pools = { { "buttonPool", "button" } } }
-	WS.Apply(f, spec)
-	eq(one.Left.alpha, 0, "the active member skinned")
-	fades(one)
-	f.buttonPool.active[two] = true   -- the game acquires one while the menu stays open
-	tick(f)
-	eq(two.Center.alpha, 0, "the new member skinned")
-	eq(decoOf[two]:IsShown(), true, "ours under it")
-	eq(one.fades, 0, "the members already ours left as they are")
-	hover(two, true)
-	eq(decoOf[two].hbBorder.top.color[1], (HB.Style.Color("accent")), "lit under the mouse")
-	WS.Remove(f)
-	eq(one.Left.alpha + two.Left.alpha, 2, "put back")
-end)
-
-test("pooled buttons: a walk that fails paints nothing; a locked window waits", function()
-	login({})
-	local f = window()
-	local one = redButton()
-	f.keysBefore.buttonPool = true
-	f.buttonPool = pool(one)
-	f.buttonPool.EnumerateActive = function() error("refused") end
-	eq(WS.Apply(f, { art = SPEC.art, pools = { { "buttonPool", "button" } } }), true, "the window skinned")
-	eq(one.Left.alpha, 1, "no member read: none painted")
-	f.buttonPool.EnumerateActive = function(self)
-		local seen = false
-		return function()
-			if seen then error("refused mid-walk") end
-			seen = true
-			return one, true
-		end
-	end
-	tick(f)
-	eq(one.Left.alpha, 1, "a walk that fails part way: none painted")
-	f.buttonPool = pool(one)
-	f.IsProtected = function() return true end
-	f.keysBefore.IsProtected = true
-	W.combat = true
-	tick(f)
-	eq(one.Left.alpha, 1, "protected in combat: left alone")
-	W.combat = false
-	tick(f)
-	eq(one.Left.alpha, 0, "after combat: painted on the next tick")
-end)
-
 test("a button missing a piece keeps the game's look; the window and the others are skinned", function()
 	login({})
 	local f, spec = withControls()
@@ -717,44 +650,6 @@ test("drop-downs in our look with a thin arrow; the text and a filter's reset bu
 	eq(decoOf[f.Status].hbBorder.top.color[1], (HB.Style.Color("accent")), "lit under the mouse")
 	WS.Remove(f)
 	eq(f.Status.Background.alpha + f.Status.Arrow.alpha, 2, "put back")
-end)
-
--- a large side tab: its frame art, the selected art the game shows or hides, the hover art
-local function sideTab(selected)
-	local t = CreateFrame("Frame")
-	t.Background, t.SelectedTexture, t.HighlightTexture, t.Icon, t.TabGlow = texture(), texture(), texture(), texture(), texture()
-	if not selected then t.SelectedTexture:Hide() end
-	t.HasAnySecretAspect = function() return false end
-	return t
-end
-
-test("pooled side tabs: our look, following the selection, re-acquired while the window shows", function()
-	login({})
-	local f = window()
-	local one, two = sideTab(true), sideTab(false)
-	f.keysBefore.socialTabPool = true
-	f.socialTabPool = pool(one, two)
-	WS.Apply(f, { art = SPEC.art, pools = { { "socialTabPool", "sidetab" } } })
-	local accent = (HB.Style.Color("accent"))
-	eq(one.Background.alpha + one.SelectedTexture.alpha + one.HighlightTexture.alpha, 0, "faded")
-	eq(one.Icon.alpha + one.TabGlow.alpha, 2, "icon and glow stay")
-	eq(edgeOf(one), accent, "the selected one lit")
-	eq(edgeOf(two) ~= accent, true, "the other not")
-	-- the game refreshes its tabs: releases all, re-acquires the same frames with the selection moved
-	one.SelectedTexture:Hide() two.SelectedTexture:Show()
-	update(one) update(two)
-	eq(edgeOf(two), accent, "the new selection lit")
-	eq(edgeOf(one) ~= accent, true, "the old one not")
-	local three = sideTab(false)
-	f.socialTabPool.active[three] = true
-	tick(f)
-	eq(three.Background.alpha, 0, "a new tab skinned on the next tick")
-	two.SelectedTexture.IsShown = function() return nil end
-	update(two)
-	eq(edgeOf(two), accent, "unreadable: the last selection stands")
-	two.SelectedTexture.IsShown = nil
-	WS.Remove(f)
-	eq(one.Background.alpha + three.Background.alpha, 2, "put back")
 end)
 
 test("the maximize and minimize buttons in our look with a plus and a minus", function()

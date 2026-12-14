@@ -4659,6 +4659,12 @@
    ],
    "hash": "e430719a6d17"
   },
+  "TabSystemOwnerTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemOwner.xml"
+   ],
+   "hash": "af7960f3fd4d"
+  },
   "TabSystemTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/TabSystem/TabSystemTemplates.xml"
