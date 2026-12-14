@@ -20,6 +20,8 @@ Skins\Trade.lua
 Skins\Macro.lua
 Skins\Communities.lua
 Skins\Popups.lua
+Skins\Character.lua
+Skins\Mail.lua
 Unlock.lua
 UnitKit.lua
 Whispers.lua

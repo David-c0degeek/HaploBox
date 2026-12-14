@@ -83,6 +83,8 @@ read_globals = {
 	"GRAY_FONT_COLOR",
 	"MacroFrame", "MacroFrameTab1", "MacroFrameTab2", "MacroFrameTextBackground", "MacroFrameScrollFrame",
 	"TradeFrameTradeButton", "TradeFrameCancelButton",
+	"MailFrame", "OpenMailFrame", "InboxFrame", "MailFrameTab1", "MailFrameTab2", "SendMailFrame", "SendMailErrorCoin",
+	"SendMailMoneyInset", "SendMailMoneyBg", "SendMailMoney", "OpenMailLetterButton", "OpenMailMoneyButton",
 	"COLLECTIONS", "CollectionsJournal",
 	"MountJournal",
 	"PetJournal",

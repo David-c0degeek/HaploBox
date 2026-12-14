@@ -89,6 +89,7 @@
   "HasNoReleaseAura",
   "HideUIPanel",
   "ITEM_QUALITY_COLORS",
+  "InboxFrame",
   "IsAltKeyDown",
   "IsBagOpen",
   "IsControlKeyDown",
@@ -108,6 +109,9 @@
   "MacroFrameTab1",
   "MacroFrameTab2",
   "MacroFrameTextBackground",
+  "MailFrame",
+  "MailFrameTab1",
+  "MailFrameTab2",
   "MapCanvasDataProviderMixin",
   "MicroMenu",
   "Minimap",
@@ -119,6 +123,9 @@
   "NameUtil",
   "ObjectiveTrackerFrame",
   "OpenAllBags",
+  "OpenMailFrame",
+  "OpenMailLetterButton",
+  "OpenMailMoneyButton",
   "PartyFrame",
   "PetJournal",
   "PlaySound",
@@ -148,6 +155,11 @@
   "SOUNDKIT",
   "SecureHandlerSetFrameRef",
   "SecureHandlerWrapScript",
+  "SendMailErrorCoin",
+  "SendMailFrame",
+  "SendMailMoney",
+  "SendMailMoneyBg",
+  "SendMailMoneyInset",
   "SetItemButtonCount",
   "SetItemButtonDesaturated",
   "SetItemButtonNormalTextureVertexColor",
@@ -1366,12 +1378,6 @@
    ],
    "hash": "1166edd64829"
   },
-  "CharacterFrameMixin:SetSelectedModeTabByFrame": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
-   ],
-   "hash": "ed4387aa13ae"
-  },
   "CharacterFrameModeSideTabTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
@@ -1383,6 +1389,36 @@
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "4cc15514a7f8"
+  },
+  "CharacterStatFrameCategoryTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "140579ec1442"
+  },
+  "CharacterStatFrameScrollBoxBaseElementTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "c8660aba40b2"
+  },
+  "CharacterStatsPanePetScrollBox": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "6b21380f2c68"
+  },
+  "CharacterStatsPaneScrollBox": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "d784e529ca25"
+  },
+  "CharacterStatsPaneScrollBoxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "5fa6ca801131"
   },
   "ChatEdit_InsertLink": {
    "files": [
@@ -2460,6 +2496,12 @@
    ],
    "hash": "aa10e7d68a80"
   },
+  "InboxFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "a8159e167ca4"
+  },
   "InputBoxInstructionsTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
@@ -2760,6 +2802,24 @@
    ],
    "hash": "fe36a7a08d82"
   },
+  "MailFrameTab1": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "542f67b44853"
+  },
+  "MailFrameTab2": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "051eeb1e1e31"
+  },
+  "MailItemTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "677349076fb1"
+  },
   "MainActionBar": {
    "files": [
     "Interface/AddOns/Blizzard_ActionBar/Mainline/MainActionBar.xml"
@@ -3044,6 +3104,12 @@
    ],
    "hash": "cf48a6e1f958"
   },
+  "OpenMailAttachment": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "502f5883d50a"
+  },
   "OpenMailBodyText": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
@@ -3054,13 +3120,13 @@
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "9c2c09a4ff71"
+   "hash": "ba7aa8ff9d83"
   },
   "OpenMailDeleteButton": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "d49911f06ce1"
+   "hash": "68729c1a5847"
   },
   "OpenMailDepositMoneyFrame": {
    "files": [
@@ -3073,12 +3139,6 @@
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
    "hash": "5488d1462933"
-  },
-  "OpenMailHorizontalBarLeft": {
-   "files": [
-    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
-   ],
-   "hash": "cd62cfbe38b8"
   },
   "OpenMailHouseCutMoneyFrame": {
    "files": [
@@ -3126,7 +3186,7 @@
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "016a4d66295f"
+   "hash": "e7881a481d2a"
   },
   "OpenMailInvoiceSalePrice": {
    "files": [
@@ -3134,17 +3194,29 @@
    ],
    "hash": "f63764984814"
   },
+  "OpenMailLetterButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "aa62c76e5670"
+  },
+  "OpenMailMoneyButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "5a74ead0544e"
+  },
   "OpenMailReplyButton": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "9ef88783152c"
+   "hash": "adc540d00cd5"
   },
   "OpenMailReportSpamButton": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "1e064dee9399"
+   "hash": "04f1de46a655"
   },
   "OpenMailSalePriceMoneyFrame": {
    "files": [
@@ -3152,17 +3224,11 @@
    ],
    "hash": "8da082ec2475"
   },
-  "OpenStationeryBackgroundLeft": {
+  "OpenMailScrollFrame": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "20b3bcf39230"
-  },
-  "OpenStationeryBackgroundRight": {
-   "files": [
-    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
-   ],
-   "hash": "bd123fca3219"
+   "hash": "bf7499a96e5d"
   },
   "OverrideActionBar": {
    "files": [
@@ -3211,6 +3277,24 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "8abda4154899"
+  },
+  "PaperDollFrame_UpdateSidebarTabs": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua"
+   ],
+   "hash": "bea08c62f406"
+  },
+  "PaperDollItemSlotButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml"
+   ],
+   "hash": "0dfc8445037e"
+  },
+  "PaperDollSidebarTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml"
+   ],
+   "hash": "0bc554fe8159"
   },
   "PartyFrame": {
    "files": [
@@ -3445,12 +3529,6 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml"
    ],
    "hash": "82b15de3703f"
-  },
-  "PortraitFrameBaseTemplate": {
-   "files": [
-    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
-   ],
-   "hash": "f321728f3d02"
   },
   "PortraitFrameTemplateMinimizable": {
    "files": [
@@ -4006,6 +4084,18 @@
    ],
    "hash": "af02db5695e6"
   },
+  "SendMailAttachment": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "73deabfe8b7b"
+  },
+  "SendMailAttachmentButton_OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.lua"
+   ],
+   "hash": "e3c545179c9f"
+  },
   "SendMailBodyEditBox": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
@@ -4016,25 +4106,49 @@
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "e519110e193c"
+   "hash": "d558d9bd2755"
   },
-  "SendMailHorizontalBarLeft": {
+  "SendMailErrorCoin": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "83b527bdb9e2"
+   "hash": "75e47297bd74"
   },
-  "SendMailHorizontalBarLeft2": {
+  "SendMailFrame": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "f39b91996315"
+   "hash": "412359d79042"
   },
   "SendMailMailButton": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "ac5a795743ce"
+   "hash": "dfb9ba40c4ff"
+  },
+  "SendMailMoney": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "9a8148c00b5d"
+  },
+  "SendMailMoneyBg": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "10ba5da83f82"
+  },
+  "SendMailMoneyInset": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "9f3284abb5bb"
+  },
+  "SendMailNameEditBox": {
+   "files": [
+    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
+   ],
+   "hash": "593e148e7355"
   },
   "SendMailScrollFrame": {
    "files": [
@@ -4042,17 +4156,11 @@
    ],
    "hash": "2786bc7f6baa"
   },
-  "SendStationeryBackgroundLeft": {
+  "SendMailSubjectEditBox": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
    ],
-   "hash": "fe3d8de96cdc"
-  },
-  "SendStationeryBackgroundRight": {
-   "files": [
-    "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
-   ],
-   "hash": "f1877650d2bf"
+   "hash": "f9e4a35334ec"
   },
   "SetItemButtonCount": {
    "files": [
@@ -6136,12 +6244,6 @@
     "API documentation"
    ],
    "hash": "a05239031fd5"
-  },
-  "method GetPoint": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "4054d2529b71"
   },
   "method GetPushedTexture": {
    "files": [

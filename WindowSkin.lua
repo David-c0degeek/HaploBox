@@ -115,18 +115,11 @@ local function near(a, b)
 	return a ~= nil and math.abs(a - b) < 0.002
 end
 
--- a text's colour, read and set through its own kind's API (a SimpleHTML's body is its "P")
 local function textColor(fs)
-	local called, r, g, b
-	if HB.Call(fs.GetObjectType, fs) == "SimpleHTML" then
-		called, r, g, b = HB.PCall(fs.GetTextColor, fs, "P")
-	else
-		called, r, g, b = HB.PCall(fs.GetTextColor, fs)
-	end
+	local called, r, g, b = HB.PCall(fs.GetTextColor, fs)
 	if called then return r, g, b end
 end
 local function setTextColor(fs, c)
-	if HB.Call(fs.GetObjectType, fs) == "SimpleHTML" then return pcall(fs.SetTextColor, fs, "P", c[1], c[2], c[3]) end
 	return pcall(fs.SetTextColor, fs, c[1], c[2], c[3])
 end
 
@@ -255,14 +248,10 @@ local function stateArt(ctl)
 	return art
 end
 
--- the one unnamed texture in a layer of a control (a side tab's frame art), or with name the
--- one of that name its global no longer reaches (a template texture a later one of the same
--- key and name shadows), or with kind the one region of that kind ("FontString"), or with
--- beside (a global name) the one whose first anchor is that region (a bar's unnamed end
--- piece); nil when there is none or more than one, or the regions cannot be read
-local function unnamedIn(ctl, layer, name, kind, beside)
-	local anchor = beside and HB.ReadField(_G, beside, "table")
-	if beside and not anchor then return nil end
+-- the one texture in a layer of a control named name that its global no longer reaches (a
+-- template texture a later one of the same key and name shadows); nil when there is none or
+-- more than one, or the regions cannot be read
+local function shadowedIn(ctl, layer, name)
 	local regions = { HB.PCall(HB.ReadField(ctl, "GetRegions", "function"), ctl) }
 	if not table.remove(regions, 1) then return nil end
 	local named = {}
@@ -274,7 +263,7 @@ local function unnamedIn(ctl, layer, name, kind, beside)
 		local r = HB.Call(ctl[get], ctl)
 		if type(r) == "table" then named[r] = true end
 	end
-	local global = name and HB.ReadField(_G, name, "table")
+	local global = HB.ReadField(_G, name, "table")
 	if global then named[global] = true end
 	-- every other region must say what it is: one that will not could be a second
 	-- candidate, so nothing is chosen
@@ -283,17 +272,12 @@ local function unnamedIn(ctl, layer, name, kind, beside)
 		if not ok or HB.secret(v) then error("unreadable") end
 		return v
 	end
-	local function anchoredTo(r)
-		local ok, _, relativeTo = HB.PCall(HB.ReadField(r, "GetPoint", "function"), r, 1)
-		if not ok or HB.secret(relativeTo) then error("unreadable") end
-		return relativeTo
-	end
 	local found
 	local ok = pcall(function()
 		for _, r in ipairs(regions) do
 			if not HB.Readable(r, "table") then error("unreadable") end
-			if not named[r] and says(r, "GetObjectType") == (kind or "Texture") and says(r, "GetName") == name
-				and says(r, "GetDrawLayer") == layer and (not anchor or anchoredTo(r) == anchor) then
+			if not named[r] and says(r, "GetObjectType") == "Texture" and says(r, "GetName") == name
+				and says(r, "GetDrawLayer") == layer then
 				if found then error("more than one") end
 				found = r
 			end
@@ -489,13 +473,13 @@ end
 -- the spec's art fields in order: how each entry is found, and whether a miss refuses the
 -- window (art and globalart) or is passed over
 local function global(_, name) return HB.ReadField(_G, name, "table") end
-local function hosted(frame, at)
+local function shadowed(frame, at)
 	local host = find(frame, at[1])
-	return host and unnamedIn(host, at[2], at[3], nil, at.beside)
+	return host and shadowedIn(host, at[2], at[3])
 end
 local ART_FIELDS = {
 	{ "art", find, true }, { "extra", find }, { "globalart", global, true }, { "globalextra", global },
-	{ "unnamed", hosted }, { "shadowed", hosted },
+	{ "shadowed", shadowed },
 }
 
 -- Reads everything again (the game may have replaced its art or made the window secret
@@ -507,13 +491,7 @@ local function paint(frame, own)
 	local texts = {}
 	for _, kind in ipairs({ "title", "text" }) do
 		for _, entry in ipairs((spec.texts or {})[kind] or {}) do
-			local fs
-			if type(entry) == "table" then
-				local host = control(frame, entry[1])
-				fs = host and unnamedIn(host, entry[2], nil, "FontString")
-			else
-				fs = control(frame, entry)
-			end
+			local fs = control(frame, entry)
 			if not fs then return false end
 			local r, g, b = textColor(fs)
 			if not (HB.Readable(r, "number") and HB.Readable(g, "number") and HB.Readable(b, "number")) then return false end
@@ -614,15 +592,12 @@ end
 
 -- spec.art: the game's art to fade, every one required (dotted keys: "Inset.Bg")
 -- spec.extra: art faded when it is there; spec.globalart and spec.globalextra: the same two
--- for art that has only a global name (never a fallback for a key path); spec.unnamed:
--- { { path, layer } } the one unnamed texture in that layer of the frame at path, faded when
--- there is exactly one (with beside = a global name: the one anchored to that region);
--- spec.shadowed: { { path, layer, name } } the same for the one texture
--- of that name its global no longer reaches ("" is the window itself)
--- spec.texts: { title = { entries }, text = { entries } } font strings (a SimpleHTML: its
--- body) that sat on the game's parchment, in the game's light "Stone" title and text colours,
--- every one required; their own colours put back with the window; an entry is a path, or
--- { path, layer } for the one unnamed font string in that layer of the frame at path
+-- for art that has only a global name (never a fallback for a key path); spec.shadowed:
+-- { { path, layer, name } } the one texture in that layer of the frame at path with that name
+-- that its global no longer reaches ("" is the window itself), faded when there is exactly one
+-- spec.texts: { title = { entries }, text = { entries } } font strings that sat on the game's
+-- parchment, in the game's light "Stone" title and text colours, every one required; their
+-- own colours put back with the window; each entry a path
 -- spec.changed: called once the window's look has changed, an Apply or Remove held for the
 -- end of combat included
 -- spec.bare: our decoration without fill or edge (the window fills a frame that has ours)

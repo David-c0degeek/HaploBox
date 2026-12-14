@@ -122,89 +122,37 @@ test("the quest and gossip dialogs keep the game's look", function()
 	QuestFrame, GossipFrame = nil, nil
 end)
 
-local TRADE = { "MailFrame", "OpenMailFrame", "MerchantFrame", "PetitionFrame", "GuildRegistrarFrame",
-	"TabardFrame", "BankFrame" }
+local TRADE = { "MerchantFrame", "PetitionFrame", "GuildRegistrarFrame", "TabardFrame", "BankFrame" }
 
 -- text in the game's dark parchment colour
 local DARK = { 0.18, 0.12, 0.06 }
-local function darkText(kind)
-	local fs = CreateFrame(kind or "Frame")
-	if kind == "SimpleHTML" then fs:SetTextColor("P", DARK[1], DARK[2], DARK[3]) else fs:SetTextColor(DARK[1], DARK[2], DARK[3]) end
+local function darkText()
+	local fs = CreateFrame("Frame")
+	fs:SetTextColor(DARK[1], DARK[2], DARK[3])
 	return fs
 end
-local function rgb(fs, tag)
-	return table.concat({ fs:GetTextColor(tag) }, ",")
+local function rgb(fs)
+	return table.concat({ fs:GetTextColor() }, ",")
 end
 local STONE_TEXT, STONE_TITLE = { 0.9, 0.85, 0.7 }, { 1, 0.9, 0.6 }
-local STATIONERY = { "SendStationeryBackgroundLeft", "SendStationeryBackgroundRight", "OpenStationeryBackgroundLeft",
-	"OpenStationeryBackgroundRight" }
-local LETTER_TEXTS = { "SendMailBodyEditBox", "OpenMailInvoiceItemLabel", "OpenMailInvoicePurchaser", "OpenMailInvoiceSalePrice",
-	"OpenMailInvoiceDeposit", "OpenMailInvoiceHouseCut", "OpenMailInvoiceAmountReceived", "OpenMailInvoiceNotYetSent",
-	"OpenMailInvoiceMoneyDelay", "PetitionFrameCharterTitle", "PetitionFrameMasterTitle", "PetitionFrameMemberTitle",
+local CHARTER_TEXTS = { "PetitionFrameCharterTitle", "PetitionFrameMasterTitle", "PetitionFrameMemberTitle",
 	"PetitionFrameCharterName", "PetitionFrameMasterName", "PetitionFrameInstructions", "AvailableServicesText",
 	"GuildRegistrarText", "GuildRegistrarPurchaseText" }
-for i = 1, 9 do LETTER_TEXTS[#LETTER_TEXTS + 1] = "PetitionFrameMemberName" .. i end
-local function letters()
-	for _, name in ipairs(STATIONERY) do _G[name] = region() end
-	for _, name in ipairs(LETTER_TEXTS) do _G[name] = darkText() end
-	OpenMailBodyText = darkText("SimpleHTML")
-	ConsortiumMailFrame = CreateFrame("Frame")
-	for _, key in ipairs({ "OpeningText", "CrafterText", "CommissionReceived", "CrafterNote", "ConsortiumNote" }) do
-		ConsortiumMailFrame[key] = darkText()
-	end
-	ConsortiumMailFrame.CommissionPaidDisplay = CreateFrame("Frame")
-	ConsortiumMailFrame.CommissionPaidDisplay.CommissionPaidText = darkText()
-	-- an auction invoice's money lines: a keyed count, and an unnamed plus or minus sign
-	OpenMailSalePriceMoneyFrame = CreateFrame("Frame")
-	OpenMailSalePriceMoneyFrame.Count = darkText()
-	for _, name in ipairs({ "OpenMailDepositMoneyFrame", "OpenMailHouseCutMoneyFrame" }) do
-		local sign = darkText()
-		sign.objectType = "FontString"
-		sign.GetName = function() return nil end
-		sign.GetDrawLayer = function() return "BACKGROUND" end
-		local money = CreateFrame("Frame")
-		money.sign = sign
-		money.GetRegions = function() return sign end
-		_G[name] = money
-	end
+for i = 1, 9 do CHARTER_TEXTS[#CHARTER_TEXTS + 1] = "PetitionFrameMemberName" .. i end
+local function charters()
+	for _, name in ipairs(CHARTER_TEXTS) do _G[name] = darkText() end
 	GetMaterialTextColors = function(material)
 		if material == "Stone" then return { unpack(STONE_TEXT) }, { unpack(STONE_TITLE) } end
 		return { unpack(DARK) }, { 0, 0, 0 }
 	end
 end
--- the mail windows' bars: a named left piece and an unnamed end anchored to it, beside an
--- unrelated unnamed texture in the same layer
-local BARS = { "SendMailHorizontalBarLeft", "SendMailHorizontalBarLeft2", "OpenMailHorizontalBarLeft" }
-local function barEnd(layer, left)
-	local r = region()
-	r.objectType = "Texture"
-	r.GetName = function() return nil end
-	r.GetDrawLayer = function() return layer end
-	r.GetPoint = function() return "LEFT", left, "RIGHT", 0, 0 end
-	return r
-end
-local function bars()
-	for _, name in ipairs(BARS) do _G[name] = region() end
-	local sendEnds = { barEnd("BACKGROUND", SendMailHorizontalBarLeft), barEnd("BACKGROUND", SendMailHorizontalBarLeft2),
-		barEnd("BACKGROUND", UIParent) }
-	MailFrame.SendMail = CreateFrame("Frame")
-	MailFrame.SendMail.GetRegions = function() return unpack(sendEnds) end
-	local openEnds = { barEnd("ARTWORK", OpenMailHorizontalBarLeft), barEnd("ARTWORK", UIParent) }
-	OpenMailFrame.GetRegions = function() return unpack(openEnds) end
-	return sendEnds, openEnds
-end
-local function noLetters()
-	for _, name in ipairs(STATIONERY) do _G[name] = nil end
-	for _, name in ipairs(LETTER_TEXTS) do _G[name] = nil end
-	for _, name in ipairs(BARS) do _G[name] = nil end
-	OpenMailBodyText, ConsortiumMailFrame = nil, nil
-	OpenMailSalePriceMoneyFrame, OpenMailDepositMoneyFrame, OpenMailHouseCutMoneyFrame = nil, nil, nil
+local function noCharters()
+	for _, name in ipairs(CHARTER_TEXTS) do _G[name] = nil end
 end
 
 test("the trade group: off by default, then every window in our look; parchments gone; live switch", function()
 	for _, name in ipairs(TRADE) do panel(name) end
-	letters()
-	local sendEnds, openEnds = bars()
+	charters()
 	on()
 	eq(MerchantFrame.Bg.alpha, 1, "off by default")
 	HB.SetOption("windowLookTrade", true)
@@ -214,47 +162,33 @@ test("the trade group: off by default, then every window in our look; parchments
 	end
 	eq(MerchantFrame.Bg.alpha, 0, "the merchant's stone background")
 	eq(PetitionFrame.Bg.alpha + GuildRegistrarFrame.Bg.alpha, 0, "the charter's and the registrar's parchment")
-	local paper = 0
-	for _, name in ipairs(STATIONERY) do paper = paper + _G[name].alpha end
-	eq(paper, 0, "the letters' stationery")
-	local barAlpha = 0
-	for _, name in ipairs(BARS) do barAlpha = barAlpha + _G[name].alpha end
-	eq(barAlpha + sendEnds[1].alpha + sendEnds[2].alpha + openEnds[1].alpha, 0, "the mail bars, both pieces of each")
-	eq(sendEnds[3].alpha + openEnds[2].alpha, 2, "an unnamed texture anchored elsewhere stays")
 	local light = table.concat(STONE_TEXT, ",")
-	eq(rgb(OpenMailBodyText, "P"), light, "a letter's body in the light text colour")
-	eq(rgb(SendMailBodyEditBox), light, "what is written")
-	eq(rgb(ConsortiumMailFrame.CommissionPaidDisplay.CommissionPaidText), light, "a crafting order's text")
-	eq(rgb(OpenMailSalePriceMoneyFrame.Count) .. ";" .. rgb(OpenMailDepositMoneyFrame.sign) .. ";" .. rgb(OpenMailHouseCutMoneyFrame.sign),
-		light .. ";" .. light .. ";" .. light, "an auction invoice's sale count and its plus and minus")
 	eq(rgb(PetitionFrameMemberName9) .. ";" .. rgb(GuildRegistrarText), light .. ";" .. light, "the charter's and registrar's text")
 	eq(rgb(PetitionFrameCharterTitle) .. ";" .. rgb(AvailableServicesText), table.concat(STONE_TITLE, ",") .. ";"
 		.. table.concat(STONE_TITLE, ","), "their titles in the light title colour")
-	OpenMailInvoicePurchaser:SetTextColor(1, 0, 0)   -- the game colours it anew while ours
+	GuildRegistrarText:SetTextColor(1, 0, 0)   -- the game colours it anew while ours
 	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group is its own switch")
 	HB.SetOption("windowLookTrade", false)
 	eq(MerchantFrame.Bg.alpha, 1, "off at once")
 	local dark = table.concat(DARK, ",")
-	eq(rgb(OpenMailBodyText, "P") .. ";" .. rgb(PetitionFrameCharterTitle), dark .. ";" .. dark, "the texts' own colours back")
-	eq(rgb(OpenMailInvoicePurchaser), "1,0,0", "one the game coloured since keeps its colour")
-	eq(rgb(OpenMailHouseCutMoneyFrame.sign), dark, "the invoice's minus back")
-	eq(PetitionFrame.Bg.alpha + OpenStationeryBackgroundLeft.alpha, 2, "the parchments back")
-	eq(SendMailHorizontalBarLeft2.alpha + sendEnds[2].alpha + openEnds[1].alpha, 3, "the bars back")
+	eq(rgb(PetitionFrameMemberName9) .. ";" .. rgb(PetitionFrameCharterTitle), dark .. ";" .. dark, "the texts' own colours back")
+	eq(rgb(GuildRegistrarText), "1,0,0", "one the game coloured since keeps its colour")
+	eq(PetitionFrame.Bg.alpha, 1, "the parchment back")
 	eq(QuestLogPopupDetailFrame.NineSlice.alpha, 0, "the quest group stays")
 	for _, name in ipairs(TRADE) do _G[name] = nil end
-	noLetters()
+	noCharters()
 end)
 
 test("a charter without one of its texts keeps the game's look whole", function()
 	panel("PetitionFrame")
-	letters()
+	charters()
 	PetitionFrameInstructions = nil
 	on({ windowLookTrade = true })
 	eq(PetitionFrame.Bg.alpha + PetitionFrame.NineSlice.alpha, 2, "nothing faded")
 	eq(rgb(PetitionFrameCharterName), table.concat(DARK, ","), "nothing lit")
 	eq(made[PetitionFrame], nil, "nothing of ours")
 	PetitionFrame = nil
-	noLetters()
+	noCharters()
 end)
 
 test("the bank keeps the game's look while the bags part owns it", function()
@@ -999,43 +933,6 @@ test("a world map without its border's edge keeps the game's look whole, its que
 	questLog()
 end)
 
--- the character window (PortraitFrameBaseTemplate): an edge only; its panes' backdrops are
--- unnamed textures in nameless pane frames
-local function paneHost(name)
-	local host = CreateFrame("Frame")
-	local bg = region()
-	bg.GetDrawLayer = function() return "BACKGROUND" end
-	bg.GetObjectType = function() return "Texture" end
-	bg.GetName = function() return nil end
-	local stone = region()
-	stone.GetDrawLayer = function() return "ARTWORK" end
-	stone.GetObjectType = function() return "Texture" end
-	stone.GetName = function() return name end
-	host.GetRegions = function() return bg, stone end
-	host.bg, host.StoneBg = bg, stone
-	return host
-end
-
-test("the character window joins the character group: its edge, pane backdrops and mode tabs", function()
-	local f = plain(CreateFrame("Frame", "CharacterFrame"))
-	f.NineSlice = region()
-	f.TitleContainer = CreateFrame("Frame")
-	f.TitleContainer.TitleText = CreateFrame("Frame")
-	f.LeftPaneHost, f.RightPaneHost = paneHost("CharacterFrameLeftPaneHostDoll"), paneHost("CharacterFrameRightPaneHostStoneBg")
-	f.PortraitContainer = CreateFrame("Frame")
-	f.PortraitContainer.portrait = region()
-	f.ModeTabs = CreateFrame("Frame")
-	f.ModeTabs.CharacterTab, f.ModeTabs.ReputationTab = sideTab(true), sideTab(false)
-	on({ windowLookCharacter = true })
-	eq(f.NineSlice.alpha + f.LeftPaneHost.bg.alpha + f.RightPaneHost.bg.alpha, 0, "its edge and both pane backdrops")
-	eq(f.RightPaneHost.StoneBg.alpha + f.PortraitContainer.portrait.alpha, 2, "the stat header stone and the portrait stay")
-	eq(f.ModeTabs.CharacterTab.Background.alpha + f.ModeTabs.ReputationTab.Background.alpha, 0, "its mode tabs")
-	eq(f.TitleContainer.TitleText.font, HB.Style.Font("bold"), "the title in our font")
-	HB.SetOption("windowLookCharacter", false)
-	eq(f.NineSlice.alpha + f.LeftPaneHost.bg.alpha + f.ModeTabs.CharacterTab.Background.alpha, 3, "off: back at once")
-	CharacterFrame = nil
-end)
-
 local function pieces(f, keys)
 	for _, k in ipairs(keys) do f[k] = region() end
 end
@@ -1220,7 +1117,7 @@ local DONE, DONE_DARK, NEAR_BLACK = { 0.25, 0.25, 0.25 }, { 0.6, 0.8, 0.6 }, { 0
 local QUEST_BASE = { "QuestInfoTitleHeader", "QuestInfoDescriptionHeader", "QuestInfoObjectivesHeader", "QuestInfoDescriptionText",
 	"QuestInfoObjectivesText", "QuestInfoGroupSize", "QuestInfoRewardText", "QuestInfoTimerText", "QuestInfoSpellObjectiveLearnLabel" }
 local function questInfo()
-	letters()
+	charters()
 	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR = CreateColor(unpack(DONE))
 	QUEST_OBJECTIVE_COMPLETED_FONT_COLOR_DARK_BACKGROUND = CreateColor(unpack(DONE_DARK))
 	QuestTextContrast = { UseLightText = function() return W.lightText == true end }
@@ -1265,7 +1162,7 @@ local function questInfo()
 	end
 end
 local function noQuestInfo()
-	noLetters()
+	noCharters()
 	for _, name in ipairs(QUEST_BASE) do _G[name] = nil end
 	QuestInfoObjective1, QuestInfoObjective2, QuestInfoQuestType, QuestInfoRequiredMoneyText = nil, nil, nil, nil
 	QuestInfoRewardsFrame, QuestInfo_Display, QuestTextContrast, W.lightText, W.short = nil, nil, nil, nil, nil
@@ -1362,25 +1259,4 @@ test("a protected map switched in combat: its quest text follows its look when c
 	eq(rgb(QuestInfoDescriptionText) .. ";" .. rgb(QuestInfoObjective1), c(STONE_TEXT) .. ";" .. c(DONE_DARK), "and the quest text light again")
 	questLog()
 	noQuestInfo()
-end)
-
-test("a mail bar whose named piece is missing or a secret anchor: its end is left, the window skinned", function()
-	panel("MailFrame")
-	panel("OpenMailFrame")
-	letters()
-	local sendEnds, openEnds = bars()
-	OpenMailHorizontalBarLeft = nil
-	OpenMailFrame.GetRegions = function() return openEnds[1] end   -- its end alone in the layer
-	-- an anchor the client marks secret: that bar's end is not guessed
-	local hidden = {}
-	W.secrets = { [hidden] = true }
-	sendEnds[1].GetPoint = function() return "LEFT", hidden, "RIGHT", 0, 0 end
-	on({ windowLookTrade = true })
-	eq(OpenMailFrame.NineSlice.alpha, 0, "the window in our look")
-	eq(openEnds[1].alpha, 1, "the end of the missing bar left as it is")
-	eq(sendEnds[1].alpha + sendEnds[2].alpha, 2, "a secret anchor in the layer: neither end is chosen")
-	eq(SendMailHorizontalBarLeft.alpha, 0, "the named pieces faded")
-	W.secrets = nil
-	MailFrame, OpenMailFrame = nil, nil
-	noLetters()
 end)

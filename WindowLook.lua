@@ -51,27 +51,6 @@ local LEGACY = plain()
 
 -- blizzard: window-look
 local TRADE = {
-	-- the letter's stationery goes; what is written on it in the game's light text colour
-	MailFrame = panel({ buttons = { "OpenAllMail", "SendMailCancelButton", "SendMailMailButton" }, tabs = { "Tabs" },
-		scrollbars = { "SendMailScrollFrame.ScrollBar" },
-		globalart = { "SendStationeryBackgroundLeft", "SendStationeryBackgroundRight" },
-		-- the trainer-style bars: a named left piece and an unnamed end anchored to it
-		globalextra = { "SendMailHorizontalBarLeft", "SendMailHorizontalBarLeft2" },
-		unnamed = { { "SendMail", "BACKGROUND", beside = "SendMailHorizontalBarLeft" },
-			{ "SendMail", "BACKGROUND", beside = "SendMailHorizontalBarLeft2" } },
-		texts = { text = { "SendMailBodyEditBox" } } }),
-	OpenMailFrame = panel({ buttons = { "OpenMailReportSpamButton", "OpenMailCancelButton", "OpenMailDeleteButton",
-		"OpenMailReplyButton" }, scrollbars = { "ScrollFrame.ScrollBar" },
-		globalart = { "OpenStationeryBackgroundLeft", "OpenStationeryBackgroundRight" },
-		globalextra = { "OpenMailHorizontalBarLeft" },
-		unnamed = { { "", "ARTWORK", beside = "OpenMailHorizontalBarLeft" } },
-		-- an auction invoice's sale count and the plus and minus before its deposit and cut
-		texts = { text = { "OpenMailSalePriceMoneyFrame.Count", { "OpenMailDepositMoneyFrame", "BACKGROUND" },
-			{ "OpenMailHouseCutMoneyFrame", "BACKGROUND" }, "OpenMailBodyText", "OpenMailInvoiceItemLabel", "OpenMailInvoicePurchaser",
-			"OpenMailInvoiceSalePrice", "OpenMailInvoiceDeposit", "OpenMailInvoiceHouseCut", "OpenMailInvoiceAmountReceived",
-			"OpenMailInvoiceNotYetSent", "OpenMailInvoiceMoneyDelay", "ConsortiumMailFrame.OpeningText",
-			"ConsortiumMailFrame.CrafterText", "ConsortiumMailFrame.CommissionReceived", "ConsortiumMailFrame.CrafterNote",
-			"ConsortiumMailFrame.ConsortiumNote", "ConsortiumMailFrame.CommissionPaidDisplay.CommissionPaidText" } } }),
 	MerchantFrame = panel({ tabs = { "Tabs" } }),
 	-- the charter's and the registrar's parchment (their Bg) goes; their text in light colours
 	PetitionFrame = panel({ buttons = { "PetitionFrameCancelButton", "PetitionFrameSignButton",
@@ -189,11 +168,6 @@ local SYSTEM = {
 }
 -- blizzard: window-look
 local CHARACTER = {
-	-- the character window: its edge, the two panes' backdrops (unnamed textures) and its mode
-	-- side tabs; the portrait, the stat header stone, the class art, slots, model and pages stay
-	CharacterFrame = { art = { "NineSlice" }, unnamed = { { "LeftPaneHost", "BACKGROUND" }, { "RightPaneHost", "BACKGROUND" } },
-		title = TITLE, close = "CloseButton", sidetabs = { "ModeTabs.CharacterTab", "ModeTabs.ReputationTab",
-			"ModeTabs.SkillsTab", "ModeTabs.PvPTab", "ModeTabs.CurrencyTab", "ModeTabs.StatisticsTab" } },
 	-- the achievement window: its wood edge (a backdrop), rock and metal, and the category
 	-- parchment; the header banner above it, the gold-edged content panels and the rows keep
 	-- the game's look
@@ -321,7 +295,6 @@ local GROUPS = {
 		LegacySystemFrame = { spec = LEGACY, addon = "Blizzard_LegacySystem" },
 	} },
 	trade = { setting = "windowLookTrade", windows = {
-		MailFrame = { spec = TRADE.MailFrame }, OpenMailFrame = { spec = TRADE.OpenMailFrame },
 		MerchantFrame = { spec = TRADE.MerchantFrame },
 		PetitionFrame = { spec = TRADE.PetitionFrame }, GuildRegistrarFrame = { spec = TRADE.GuildRegistrarFrame },
 		TabardFrame = { spec = TRADE.TabardFrame },
@@ -346,7 +319,6 @@ local GROUPS = {
 		ClickBindingFrame = { spec = SYSTEM.ClickBindingFrame, addon = "Blizzard_ClickBindingUI" },
 	} },
 	character = { setting = "windowLookCharacter", windows = {
-		CharacterFrame = { spec = CHARACTER.CharacterFrame },
 		ItemSocketingFrame = { spec = CHARACTER.ItemSocketingFrame, addon = "Blizzard_ItemSocketingUI" },
 		ItemUpgradeFrame = { spec = CHARACTER.ItemUpgradeFrame, addon = "Blizzard_ItemUpgradeUI" },
 		AchievementFrame = { spec = CHARACTER.AchievementFrame, addon = "Blizzard_AchievementUI" },
@@ -380,16 +352,16 @@ local M = HB.NewModule("windowlook", { title = "Window look", default = false,
 				help = "A quest opened from the quest log, and the Legacy window. The quest log beside the world map goes with the map's switch. The quest parchment goes, its text in the game's light colours." },
 			{ "windowLookMap", "toggle", "Window look: world map and quest log",
 				help = "The world map's frame with the quest log beside it, as one window. The parchment a quest's text is printed on goes, its text in the game's light colours; the map itself keeps the game's look." },
-			{ "windowLookTrade", "toggle", "Window look: merchants, mail, trade and the bank",
-				help = "The merchant, mailbox, a mail opened, trade, bank (while the bags part is off), stable, tabard, guild charter, guild registrar, flight master and guild bank windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment letters and charters are printed on goes, their text in the game's light colours." },
+			{ "windowLookTrade", "toggle", "Window look: merchants and the bank",
+				help = "The merchant, bank (while the bags part is off), stable, tabard, guild charter, guild registrar, flight master and guild bank windows, and the auction house while the game's window is the one shown (not behind TradeSkillMaster's own). The parchment charters are printed on goes, their text in the game's light colours." },
 			{ "windowLookSocial", "toggle", "Window look: friends and raid",
 				help = "The friends list, the guild log, guild control, the group finder and the raid window." },
 			{ "windowLookSystem", "toggle", "Window look: dressing room, game menu and tools",
 				help = "The dressing room, the game menu, the click-binding window, the loot window, the help window and the settings." },
 			{ "windowLookProfessions", "toggle", "Window look: professions",
 				help = "The profession window, customer orders and a recipe linked by another player." },
-			{ "windowLookCharacter", "toggle", "Window look: character and item windows",
-				help = "The character window, gem socketing, item upgrades and achievements (the banner above the achievement window keeps the game's look)." },
+			{ "windowLookCharacter", "toggle", "Window look: item windows and achievements",
+				help = "Gem socketing, item upgrades and achievements (the banner above the achievement window keeps the game's look)." },
 			{ "windowLookSpells", "toggle", "Window look: spellbook and talents",
 				help = "The spellbook and talents window: its tabs, the talents' search box and buttons (it is protected, so it changes only out of combat). The talent trees keep the game's art; its spellbook page keeps the game's look." },
 			{ "windowLookCollections", "toggle", "Window look: collections",

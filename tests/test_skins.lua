@@ -225,3 +225,105 @@ test("the roster's column headers: skinned as laid out; in combat after it ends;
 	eq(gone.Middle.alpha, nil, "one released before then is left")
 	CommunitiesFrame = nil
 end)
+
+-- the character window: a mode side tab (a frame: selection from its SelectedTexture, then
+-- SetChecked), a sidebar check button, a gear slot and the stats rows
+test("character: side tabs follow the game's selection, gear slots and stat rows in our look", function()
+	local f = frame("Frame", "CharacterFrame")
+	f.LeftPaneHost = frame()
+	local doll = tex(f.LeftPaneHost)
+	f.ModeTabs = frame()
+	local function modeTab(shown)
+		local t = frame()
+		t.Background, t.Icon, t.SelectedTexture, t.TabGlow = tex(t), tex(t), tex(t), tex(t)
+		t.SelectedTexture:SetShown(shown)
+		t.SetChecked = function(self, checked) self.SelectedTexture:SetShown(checked) end
+		return t
+	end
+	local chosen, other = modeTab(true), modeTab(false)
+	f.ModeTabs.Tabs = { chosen, other }
+	local side = frame("CheckButton", "PaperDollSidebarTab1")
+	side.Icon, side.art = tex(side), tex(side)
+	side.SetChecked = function(self, checked) self.checked = checked end
+	side.checked = true
+	local slot = frame("Button", "CharacterHeadSlot")
+	slot.icon, slot.IconBorder = tex(slot), tex(slot)
+	slot.BorderFrame = frame()
+	local box = frame("Frame", "CharacterStatsPaneScrollBox")
+	box.ClassBackground, box.Border = tex(box), tex(box)
+	box.ScrollBox = frame()
+	local heading, line = frame(), frame()
+	heading.Background, heading.Title = tex(heading), frame()
+	line.Background = tex(line)
+	box.ScrollBox.ForEachFrame = function(_, fn) fn(heading) fn(line) end
+	box.ScrollBox.Update = function() end
+	on()
+	eq(doll.alpha, 0, "the paper doll's backdrop")
+	eq(chosen.Background.alpha .. chosen.SelectedTexture.alpha, "00", "a mode tab's art")
+	eq(chosen.Icon.alpha, nil, "its icon stays")
+	eq(chosen.TabGlow.alpha, nil, "its notice glow stays the game's")
+	edgeIs(chosen, "accent", "the tab shown selected before any click")
+	edgeIs(other, "border", "the other one")
+	other:SetChecked(true)
+	chosen:SetChecked(false)
+	edgeIs(other, "accent", "selection moves with SetChecked")
+	edgeIs(chosen, "border", "and leaves the old one")
+	eq(side.art.alpha, 0, "a sidebar tab's frame art")
+	edgeIs(side, "accent", "a checked sidebar tab")
+	eq(slot.BorderFrame.alpha .. slot.IconBorder.alpha, "00", "the gear slot's gold frame and quality border")
+	eq(made[slot] ~= nil, true, "the slot's edge")
+	eq(box.Border.alpha, 0, "the stats pane's frame")
+	eq(box.ClassBackground.alpha, nil, "the class art stays")
+	eq(heading.Background.alpha .. line.Background.alpha, "00", "the rows' line art")
+	eq(made[heading] ~= nil and made[line] == nil, true, "a category heading on our footer, a stat line bare")
+	CharacterFrame, PaperDollSidebarTab1, CharacterHeadSlot, CharacterStatsPaneScrollBox = nil, nil, nil, nil
+end)
+
+-- the mail windows: a letter's stationery, its body as a SimpleHTML, what is written, an inbox
+-- row with a COD mark, an edit box with globally named pieces
+test("mail: the stationery goes, letters' text lit, inbox rows and edit boxes in our look", function()
+	frame("Frame", "MailFrame")
+	local open = frame("Frame", "OpenMailFrame")
+	local scroll = frame("ScrollFrame", "OpenMailScrollFrame")
+	local paper = tex(scroll)
+	paper:SetPoint("TOPLEFT")
+	local body = plain(CreateFrame("SimpleHTML", "OpenMailBodyText"))
+	local written = frame("EditBox", "SendMailBodyEditBox")
+	local item = frame("Frame", "MailItem1")
+	local itemArt = tex(item)
+	item.Button = frame("CheckButton")
+	local slotArt = tex(item.Button)
+	item.Button.Icon = tex(item.Button)
+	MailItem1ButtonCODBackground = tex(item.Button)
+	local name = frame("EditBox", "SendMailNameEditBox")
+	SendMailNameEditBoxLeft = tex(name)
+	-- a send slot as SendMailAttachment builds it, already holding an item
+	local send = frame("Button", "SendMailAttachment1")
+	local slotBg = tex(send)
+	send.IconBorder = tex(send)
+	send:SetNormalTexture("item")
+	send:GetNormalTexture().objectType = "Texture"
+	table.insert(send.textures, send:GetNormalTexture())   -- a region of the button, as in the game
+	on()
+	eq(made[open] ~= nil, true, "the opened mail's backdrop")
+	eq(paper.alpha, 0, "the stationery")
+	eq(paper.point[1], "TOPLEFT", "its anchor left as the game set it")
+	local r, g, b = HB.Style.Color("text")
+	local light = table.concat({ r, g, b }, ",")
+	eq(table.concat({ body:GetTextColor("P") }, ","), light, "the letter's body")
+	eq(table.concat(written.textColor, ","), light, "what is written")
+	eq(itemArt.alpha .. slotArt.alpha, "00", "the inbox row's art and its slot")
+	eq(item.Button.Icon.alpha, nil, "the letter's icon stays")
+	eq(MailItem1ButtonCODBackground.alpha, nil, "the COD mark stays")
+	eq(SendMailNameEditBoxLeft.alpha, 0, "the name box's piece")
+	eq(made[name] ~= nil, true, "the name box's backdrop")
+	eq(slotBg.alpha, 0, "a send slot's background")
+	eq(send:GetNormalTexture().alpha, nil, "the item it holds stays")
+	eq(made[send] ~= nil, true, "the send slot's edge")
+	send:SetNormalTexture(nil)
+	send:SetNormalTexture("other item")
+	eq(send:GetNormalTexture().alpha, nil, "an item put in later shows")
+	MailFrame, OpenMailFrame, OpenMailScrollFrame, OpenMailBodyText, SendMailBodyEditBox = nil, nil, nil, nil, nil
+	MailItem1, MailItem1ButtonCODBackground, SendMailNameEditBox, SendMailNameEditBoxLeft = nil, nil, nil, nil
+	SendMailAttachment1 = nil
+end)

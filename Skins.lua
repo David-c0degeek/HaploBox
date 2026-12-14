@@ -149,15 +149,19 @@ function K.Tab(tab)
 	tabState(tab, active and HB.Call(active.IsShown, active) == true)
 end
 
--- a side tab on a window's right edge (RightSideTabTemplate): selected while checked
+-- a side tab (a check button, or LargeSideTabButtonTemplate's frame): selected while checked;
+-- a frame has no GetChecked, so it starts from its SelectedTexture; its notice glow stays
 -- blizzard: skins
 function K.SideTab(tab)
 	if not usable(tab) or skinned[tab] then return end
-	K.Strip(tab, K.Keep(field(tab, "Icon"), field(tab, "IconOverlay")))
+	K.Strip(tab, K.Keep(field(tab, "Icon"), field(tab, "IconOverlay"), field(tab, "TabGlow")))
 	if not K.Backdrop(tab, "footer") then return end
 	hover(tab)
 	hooksecurefunc(tab, "SetChecked", function(self, on) tabState(self, on) end)
-	tabState(tab, HB.Call(tab.GetChecked, tab) == true)
+	local on = HB.Call(tab.GetChecked, tab)
+	local mark = field(tab, "SelectedTexture")
+	if on == nil and mark then on = HB.Call(mark.IsShown, mark) end
+	tabState(tab, on == true)
 end
 
 -- a scroll bar: its track and thumb as ours; the arrows keep the game's look
@@ -205,14 +209,17 @@ function K.Check(c)
 end
 
 -- an item button: the icon cropped inside our edge, the slot art faded, and our edge in
--- the quality colour while the game shows its IconBorder (faded)
+-- the quality colour while the game shows its IconBorder (faded); a button without an icon
+-- key draws its item as its normal texture, which stays
 -- blizzard: skins
 function K.Item(b)
 	if not usable(b) or skinned[b] then return end
 	local icon = field(b, "icon") or field(b, "Icon")
-	local normal = HB.Call(b.GetNormalTexture, b)
-	if normal ~= icon then K.Fade(normal) end
-	if icon then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+	if icon then
+		local normal = HB.Call(b.GetNormalTexture, b)
+		if normal ~= icon then K.Fade(normal) end
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	end
 	local bd = K.Backdrop(b, "footer", 1)
 	local border = field(b, "IconBorder")
 	if not (bd and border) then return end
@@ -225,6 +232,25 @@ function K.Item(b)
 	end
 	for _, method in ipairs({ "SetVertexColor", "Show", "Hide", "SetShown" }) do hooksecurefunc(border, method, sync) end
 	sync()
+end
+
+-- an icon button: its slot art faded; the icon, its overlays, the selected, checked and
+-- mouse-over glows and the regions given stay
+-- blizzard: skins
+function K.Icon(b, ...)
+	if not usable(b) then return end
+	K.Strip(b, K.Keep(field(b, "Icon"), field(b, "IconOverlay"), field(b, "IconOverlay2"), field(b, "SelectedTexture"),
+		HB.Call(b.GetHighlightTexture, b), HB.Call(b.GetCheckedTexture, b), ...))
+	K.Item(b)
+end
+
+-- a text the game draws dark for art the skin fades, in our text colour (a SimpleHTML's
+-- body is its "P" text)
+-- blizzard: skins
+function K.Text(fs)
+	if not usable(fs) then return end
+	local r, g, b = St.Color("text")
+	if HB.Call(fs.GetObjectType, fs) == "SimpleHTML" then fs:SetTextColor("P", r, g, b) else fs:SetTextColor(r, g, b) end
 end
 
 -- each member owner shows (forEach(owner, visit)), given to fn once, again after every call
