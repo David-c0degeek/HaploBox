@@ -38,7 +38,7 @@ end
 
 -- A flat button: dark fill, one-pixel edge; accent edge and text while the mouse is on it.
 -- name: an optional global frame name. A caller that wants a tooltip adds it with
--- HookScript, so the hover paint stays.
+-- UI.Hover, which hooks, so the hover paint stays.
 function UI.Button(parent, text, w, h, name)
 	local b = CreateFrame("Button", name, parent)
 	b:SetSize(w or 120, h or 22)
@@ -57,6 +57,8 @@ function UI.Button(parent, text, w, h, name)
 	end
 	b:SetScript("OnEnter", function(self) self.hover = true self:Paint() end)
 	b:SetScript("OnLeave", function(self) self.hover = false self:Paint() end)
+	-- hidden under the mouse: cold again, as it shows next
+	b:SetScript("OnHide", function(self) self.hover = false self:Paint() end)
 	-- repaint on an enable change, so a disabled button looks dimmed and a re-enabled one does not
 	for _, method in ipairs({ "SetEnabled", "Enable", "Disable" }) do
 		local original = b[method]
@@ -65,6 +67,24 @@ function UI.Button(parent, text, w, h, name)
 	b:Paint()
 	return b
 end
+
+-- a tooltip while the mouse is over f: tip(f) shows it on enter, and the caller calls it again
+-- when it repaints f under the mouse (f.hover, a reused row now holding another entry); it goes
+-- when the mouse leaves or f hides. A widget's own enter and leave (a button's hover paint) stay.
+local function unhover(f)
+	f.hover = false
+	if GameTooltip:IsOwned(f) then GameTooltip:Hide() end
+end
+
+function UI.Hover(f, tip)
+	local function on(k, fn)
+		if f:GetScript(k) then f:HookScript(k, fn) else f:SetScript(k, fn) end
+	end
+	on("OnEnter", function(self) self.hover = true tip(self) end)
+	on("OnLeave", unhover)
+	on("OnHide", unhover)
+end
+
 
 -- An on/off switch. A CheckButton, so SetChecked, GetChecked and OnClick work as on a
 -- checkbox; the game flips the state before OnClick.

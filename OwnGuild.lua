@@ -57,12 +57,12 @@ local function readId(v) return HB.Readable(v, "number") or HB.Readable(v, "stri
 local function readRoster()
 	if not IsInGuild() then return nil, "none" end
 	local clubId = readId(HB.Call(C_Club.GetGuildClubId))
-	local ids = clubId and HB.Readable(HB.Call(C_Club.GetClubMembers, clubId), "table")
+	local ids = clubId and HB.Read("table", C_Club.GetClubMembers, clubId)
 	if not ids then return nil, "unread" end
 	local out, lost = {}, 0
 	for _, raw in ipairs(ids) do
 		local id = readId(raw)
-		local info = id and HB.Readable(HB.Call(C_Club.GetMemberInfo, clubId, id), "table")
+		local info = id and HB.Read("table", C_Club.GetMemberInfo, clubId, id)
 		local name = info and HB.ReadField(info, "name", "string")
 		if name then
 			local r = { id = id, order = #out + 1, name = name }
@@ -231,16 +231,11 @@ local function fill(row, node)
 	local gone = r.presence == Enum.ClubMemberPresence.Offline
 	local text = gone and DISABLED_FONT_COLOR or HIGHLIGHT_FONT_COLOR
 	for _, fs in ipairs({ row.level, row.zone, row.rank, row.note }) do fs:SetTextColor(text:GetRGB()) end
-	local nameColor = gone and DISABLED_FONT_COLOR or (file and RAID_CLASS_COLORS[file]) or NORMAL_FONT_COLOR
-	row.name:SetTextColor(nameColor.r, nameColor.g, nameColor.b)
+	local nr, ng, nb
+	if not gone then nr, ng, nb = HB.Style.ClassColor(file) end
+	if not nr then nr, ng, nb = (gone and DISABLED_FONT_COLOR or NORMAL_FONT_COLOR):GetRGB() end
+	row.name:SetTextColor(nr, ng, nb)
 	if row.hover then tooltip(row) end   -- the row under the mouse now holds another member
-end
-
--- the mouse left a row (or another widget with a tooltip), or it went (the list shrank, its
--- data went, the page or window closed): its tooltip goes with it
-local function leaveRow(row)
-	row.hover = false
-	if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
 end
 
 local function makeRow(row)
@@ -264,9 +259,7 @@ local function makeRow(row)
 	row.zone = cell(COLUMNS[4].width)
 	row.rank = cell(COLUMNS[5].width)
 	row.note = cell(COLUMNS[6].width)
-	row:SetScript("OnEnter", function(self) self.hover = true tooltip(self) end)
-	row:SetScript("OnLeave", leaveRow)
-	row:SetScript("OnHide", leaveRow)
+	HB.UI.Hover(row, tooltip)
 end
 
 -- the roster as the game shows it: offline members only with Show offline, the count of
@@ -339,7 +332,7 @@ local function setScrollText(area, text, s)
 end
 
 -- text the game hands out, when readable; "" otherwise
-local function readText(fn) return HB.Readable(HB.Call(fn), "string") or "" end
+local function readText(fn) return HB.Read("string", fn) or "" end
 
 -- the message of the day and the guild information (CommunitiesGuildInfoFrame_UpdateText); the
 -- message's markup shown as text, as the game's SetText(text, true)
@@ -352,7 +345,7 @@ end
 -- the guild's challenges (CommunitiesGuildInfoFrame_UpdateChallenges): hidden with none
 -- blizzard: own-guild-view
 local function paintChallenges()
-	local n = HB.Readable(HB.Call(GetNumGuildChallenges), "number") or 0
+	local n = HB.Read("number", GetNumGuildChallenges) or 0
 	challengeHeader:SetShown(n > 0)
 	for i, line in ipairs(challenges) do
 		local order = CHALLENGE_ORDER[i]
@@ -400,7 +393,7 @@ end
 -- and what; nil for a record that cannot be read
 -- blizzard: own-guild-view
 local function newsNode(i)
-	local info = HB.Readable(HB.Call(C_GuildInfo.GetGuildNewsInfo, i), "table")
+	local info = HB.Read("table", C_GuildInfo.GetGuildNewsInfo, i)
 	if not info then return nil end
 	local kind = HB.ReadField(info, "newsType", "number")
 	local data = HB.ReadField(info, "data", "table") or {}
@@ -449,9 +442,9 @@ local function newsNodes()
 	if text ~= "" then
 		nodes[#nodes + 1] = { key = "motd", icon = "motd", newsType = NEWS_MOTD, motd = text, text = GUILD_NEWS_MOTD:format(text) }
 	end
-	local events = HB.Readable(HB.Call(C_Calendar.GetNumGuildEvents), "number") or 0
+	local events = HB.Read("number", C_Calendar.GetNumGuildEvents) or 0
 	for i = 1, math.min(7, events) do
-		local e = HB.Readable(HB.Call(C_Calendar.GetGuildEventInfo, i), "table")
+		local e = HB.Read("table", C_Calendar.GetGuildEventInfo, i)
 		local day, month, weekday = e and HB.ReadField(e, "monthDay", "number"), e and HB.ReadField(e, "month", "number"),
 			e and HB.ReadField(e, "weekday", "number")
 		local hour, minute = e and HB.ReadField(e, "hour", "number"), e and HB.ReadField(e, "minute", "number")
@@ -461,7 +454,7 @@ local function newsNodes()
 					HB.ReadField(e, "title", "string") or "") }
 		end
 	end
-	for i = 1, HB.Readable(HB.Call(GetNumGuildNews), "number") or 0 do
+	for i = 1, HB.Read("number", GetNumGuildNews) or 0 do
 		local node = newsNode(i)
 		if node then nodes[#nodes + 1] = node end
 	end
@@ -549,9 +542,7 @@ local function makeNews(row)
 	row.text:SetPoint("RIGHT", -4, 0)
 	row.text:SetJustifyH("LEFT")
 	row.text:SetWordWrap(false)
-	row:SetScript("OnEnter", function(self) self.hover = true newsTip(self) end)
-	row:SetScript("OnLeave", leaveRow)
-	row:SetScript("OnHide", leaveRow)
+	HB.UI.Hover(row, newsTip)
 end
 
 -- blizzard: own-guild-view
@@ -617,7 +608,7 @@ end
 local function paintLog()
 	if not onPage("log") then return end
 	local lines = {}
-	for i = HB.Readable(HB.Call(GetNumGuildEvents), "number") or 0, 1, -1 do lines[#lines + 1] = eventLine(i) end
+	for i = HB.Read("number", GetNumGuildEvents) or 0, 1, -1 do lines[#lines + 1] = eventLine(i) end
 	setScrollText(logArea, logText, table.concat(lines, "\n"))
 end
 
@@ -625,7 +616,7 @@ end
 -- the record, its standing and its progress in this standing (max 0 counts as full, as the game's)
 -- blizzard: own-guild-view
 local function guildFaction()
-	local d = HB.Readable(HB.Call(C_Reputation.GetGuildFactionData), "table")
+	local d = HB.Read("table", C_Reputation.GetGuildFactionData)
 	local reaction = d and HB.ReadField(d, "reaction", "number")
 	local low, high = d and HB.ReadField(d, "currentReactionThreshold", "number"), d and HB.ReadField(d, "nextReactionThreshold", "number")
 	local current = d and HB.ReadField(d, "currentStanding", "number")
@@ -643,7 +634,7 @@ local function reputationOn() return HB.Call(C_GuildInfo.IsGuildReputationEnable
 -- blizzard: own-guild-view
 local function perkNodes()
 	local nodes = {}
-	for i = 1, HB.Readable(HB.Call(GetNumGuildPerks), "number") or 0 do
+	for i = 1, HB.Read("number", GetNumGuildPerks) or 0 do
 		local ok, name, spellID, icon = HB.PCall(GetGuildPerkInfo, i)
 		name, spellID = ok and HB.Readable(name, "string"), ok and HB.Readable(spellID, "number")
 		if name and spellID then
@@ -659,7 +650,7 @@ end
 -- blizzard: own-guild-view
 local function rewardNodes()
 	local nodes = {}
-	for i = 1, HB.Readable(HB.Call(GetNumGuildRewards), "number") or 0 do
+	for i = 1, HB.Read("number", GetNumGuildRewards) or 0 do
 		local ok, achievement, itemID, name, icon, repLevel, cost = HB.PCall(GetGuildRewardInfo, i)
 		itemID, name = ok and achievement ~= nil and HB.Readable(itemID, "number"), ok and HB.Readable(name, "string")
 		if itemID and name then
@@ -684,7 +675,7 @@ local function needsStanding(node, faction) return faction ~= nil and node.repLe
 -- blizzard: own-guild-view
 local function perkTip(row)
 	GameTooltip:Hide()
-	local link = row.node and HB.Readable(HB.Call(C_Spell.GetSpellLink, row.node.spellID), "string")
+	local link = row.node and HB.Read("string", C_Spell.GetSpellLink, row.node.spellID)
 	if not link then return end
 	GameTooltip:SetOwner(row, "ANCHOR_RIGHT", 36, 0)
 	GameTooltip:SetHyperlink(link)
@@ -728,7 +719,7 @@ local function fillReward(row, node)
 	row.name:SetText(node.name)
 	if node.cost and node.cost > 0 then
 		row.money:SetText(HB.FormatMoney(node.cost))
-		if (HB.Readable(HB.Call(GetMoney), "number") or 0) >= node.cost then row.money:SetTextColor(1, 1, 1)
+		if (HB.Read("number", GetMoney) or 0) >= node.cost then row.money:SetTextColor(1, 1, 1)
 		else row.money:SetTextColor(1, 0.1, 0.1) end
 		row.money:Show()
 	else
@@ -770,16 +761,14 @@ local function makeBenefit(tip, link, reward)
 			row.money = HB.Style.Text(row, 11)
 			row.money:SetPoint("BOTTOMRIGHT", -4, 2)
 		end
-		row:SetScript("OnEnter", function(self) self.hover = true tip(self) end)
-		row:SetScript("OnLeave", leaveRow)
-		row:SetScript("OnHide", leaveRow)
+		HB.UI.Hover(row, tip)
 		row:SetScript("OnClick", function(self) if self.node and IsModifiedClick("CHATLINK") then link(self.node) end end)
 	end
 end
 
 -- blizzard: own-guild-view
 local function linkPerk(node)
-	local link = HB.Readable(HB.Call(C_Spell.GetSpellLink, node.spellID), "string")
+	local link = HB.Read("string", C_Spell.GetSpellLink, node.spellID)
 	if link then ChatFrameUtil.LinkItem(nil, link) end
 end
 -- blizzard: own-guild-view
@@ -816,7 +805,7 @@ end
 -- blizzard: own-guild-view
 local function paintPoints()
 	local on = HB.Call(C_AchievementInfo.AreGuildAchievementsEnabled) == true
-	local total = on and HB.Readable(HB.Call(GetTotalAchievementPoints, true), "number")
+	local total = on and HB.Read("number", GetTotalAchievementPoints, true)
 	points:SetShown(total ~= nil and total ~= false)
 	if total then points.text:SetText(BreakUpLargeNumbers(total)) end
 end
@@ -841,7 +830,7 @@ local function offered(key)
 	if key == "roster" then return true end
 	if not IsInGuild() then return false end
 	if key == "benefits" then
-		return (HB.Readable(HB.Call(GetNumGuildPerks), "number") or 0) > 0 or reputationOn()
+		return (HB.Read("number", GetNumGuildPerks) or 0) > 0 or reputationOn()
 	end
 	return true
 end
@@ -949,13 +938,11 @@ local function buildBenefits(page)
 	points:EnableMouse(true)
 	points.text = HB.Style.Text(points, 12, "gold")
 	points.text:SetPoint("RIGHT")
-	points:SetScript("OnEnter", function(self)   -- blizzard: own-guild-view
+	HB.UI.Hover(points, function(self)   -- blizzard: own-guild-view
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip_SetTitle(GameTooltip, GUILD_POINTS_TT)
 		GameTooltip:Show()
 	end)
-	points:SetScript("OnLeave", leaveRow)
-	points:SetScript("OnHide", leaveRow)
 	factionBar = CreateFrame("Frame", nil, page)
 	factionBar:SetSize(right, 18)
 	factionBar:SetPoint("TOPLEFT", left, -24)
@@ -967,9 +954,8 @@ local function buildBenefits(page)
 	factionBar.progress:SetColorTexture(0.1, 0.6, 0.1)
 	factionBar.label = HB.Style.Text(factionBar, 11)
 	factionBar.label:SetPoint("CENTER")
-	factionBar:SetScript("OnEnter", function(self) self.hover = true paintFaction() factionTip(self) end)
-	factionBar:SetScript("OnLeave", function(self) leaveRow(self) paintFaction() end)
-	factionBar:SetScript("OnHide", leaveRow)
+	HB.UI.Hover(factionBar, function(self) paintFaction() factionTip(self) end)
+	factionBar:HookScript("OnLeave", paintFaction)
 	rewardsList = HB.UI.TreeList(page, { rowHeight = 40, make = makeBenefit(rewardTip, linkReward, true),
 		fill = fillReward })
 	rewardsList:SetPoint("TOPLEFT", left, -48)

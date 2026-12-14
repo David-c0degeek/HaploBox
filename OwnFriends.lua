@@ -34,17 +34,10 @@ local collapsed = {}
 
 local function shown() return win ~= nil and win:IsShown() end
 
--- a game helper's first result when it runs without an error and that result is readable and
--- of this kind ("string", "number", "boolean", "table"); else nil
-local function try(kind, fn, ...)
-	local ok, v = HB.PCall(fn, ...)
-	if ok then return HB.Readable(v, kind) end
-end
-
 -- a friend's record from the game, when readable: the account record with its game account
 -- blizzard: own-friends
 local function readFriend(index)
-	local info = try("table", C_BattleNet.GetFriendAccountInfo, index)
+	local info = HB.Read("table", C_BattleNet.GetFriendAccountInfo, index)
 	local id = info and HB.ReadField(info, "bnetAccountID", "number")
 	local game = info and HB.ReadField(info, "gameAccountInfo", "table")
 	if id and game then return info, id, game end
@@ -54,7 +47,7 @@ end
 -- or its record cannot be read (the list may have changed since it was shown)
 -- blizzard: own-friends
 local function resolve(id)
-	local index = try("number", BNGetFriendIndex, id)
+	local index = HB.Read("number", BNGetFriendIndex, id)
 	if not index then return nil end
 	local info, again, game = readFriend(index)
 	if again == id then return index, info, game end
@@ -82,7 +75,7 @@ local function friendNodes()
 	end
 	local favorites = { key = "favorites", collapsible = true, children = {}, header = SOCIAL_UI_FAVORITE_FRIENDS_LIST_HEADER, online = 0 }
 	local friends = { key = "friends", collapsible = true, children = {}, header = SOCIAL_UI_FRIENDS_LIST_HEADER, online = 0 }
-	for index = 1, try("number", BNGetNumFriends) or 0 do
+	for index = 1, HB.Read("number", BNGetNumFriends) or 0 do
 		local info, id, game = nil, nil, nil
 		if wanted[index] then info, id, game = readFriend(index) end
 		if info then
@@ -120,7 +113,7 @@ local function openMenu(row)
 	local index, info, game = resolve(row.node.id)
 	if not index then return paint() end
 	local context = { battleTag = HB.ReadField(info, "battleTag", "string"), bnetIDAccount = row.node.id, friendsList = true,
-		name = HB.ReadField(info, "accountName", "string"), titleColor = try("table", FriendsListUtil.GetFriendNameColorForFriendType, info),
+		name = HB.ReadField(info, "accountName", "string"), titleColor = HB.Read("table", FriendsListUtil.GetFriendNameColorForFriendType, info),
 		hasMainTitleDivider = true, ownerFrame = row }
 	HB.PCall(UnitPopup_OpenMenu, HB.ReadField(game, "isOnline", "boolean") and "BN_FRIEND" or "BN_FRIEND_OFFLINE", context)
 end
@@ -130,15 +123,15 @@ end
 -- blizzard: own-friends
 local function invitable(index, gameAccountID)
 	local found = false
-	for k = 1, try("number", C_BattleNet.GetFriendNumGameAccounts, index) or 0 do
-		local g = try("table", C_BattleNet.GetFriendGameAccountInfo, index, k)
+	for k = 1, HB.Read("number", C_BattleNet.GetFriendNumGameAccounts, index) or 0 do
+		local g = HB.Read("table", C_BattleNet.GetFriendGameAccountInfo, index, k)
 		if g and HB.ReadField(g, "gameAccountID", "number") == gameAccountID then found = true end
 	end
 	if not found then return nil end
-	local g = try("table", C_BattleNet.GetGameAccountInfoByID, gameAccountID)
+	local g = HB.Read("table", C_BattleNet.GetGameAccountInfoByID, gameAccountID)
 	local guid = g and HB.ReadField(g, "playerGuid", "string")
-	if not (guid and try("boolean", FriendsListUtil.IsPlayingWoW, g)
-		and try("number", FriendsListUtil.GetGameAccountPartyInviteRestriction, g) == BattleNetFriendPartyInviteRestrictionType.None) then
+	if not (guid and HB.Read("boolean", FriendsListUtil.IsPlayingWoW, g)
+		and HB.Read("number", FriendsListUtil.GetGameAccountPartyInviteRestriction, g) == BattleNetFriendPartyInviteRestrictionType.None) then
 		return nil
 	end
 	return guid
@@ -160,17 +153,17 @@ local function partyClick(button)
 	local id = row.node and row.node.id
 	local index = id and resolve(id)
 	if not index then return paint() end
-	local target = try("table", FriendsListUtil.GetBattleNetFriendGameAccountInfoIfExactlyOneDirectInviteTargetExists, index)
+	local target = HB.Read("table", FriendsListUtil.GetBattleNetFriendGameAccountInfoIfExactlyOneDirectInviteTargetExists, index)
 	local gameAccountID = target and HB.ReadField(target, "gameAccountID", "number")
 	if gameAccountID then
 		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
 		inviteAccount(id, gameAccountID)
 		return
 	end
-	if not try("boolean", FriendsListUtil.HasMultipleGameAccounts, index) then return end
+	if not HB.Read("boolean", FriendsListUtil.HasMultipleGameAccounts, index) then return end
 	local items = { { title = TRAVEL_PASS_INVITE } }
-	for k = 1, try("number", C_BattleNet.GetFriendNumGameAccounts, index) or 0 do
-		local g = try("table", C_BattleNet.GetFriendGameAccountInfo, index, k)
+	for k = 1, HB.Read("number", C_BattleNet.GetFriendNumGameAccounts, index) or 0 do
+		local g = HB.Read("table", C_BattleNet.GetFriendGameAccountInfo, index, k)
 		local gid = g and HB.ReadField(g, "gameAccountID", "number")
 		if gid then
 			local name = HB.ReadField(g, "characterName", "string") or UNKNOWN
@@ -188,9 +181,9 @@ end
 local function fillCard(row, node)
 	local info, game = node.info, node.game
 	local online = HB.ReadField(game, "isOnline", "boolean") == true
-	local kind = try("number", SocialUIUtil.GetPresenceTypeForBattleNetAccountInfo, info)
-	row.presence:SetAtlas(kind and try("string", SocialUIUtil.GetIconForPresenceType, kind))
-	local name = try("string", FriendsListUtil.BuildFriendNameDisplayText, info) or ""
+	local kind = HB.Read("number", SocialUIUtil.GetPresenceTypeForBattleNetAccountInfo, info)
+	row.presence:SetAtlas(kind and HB.Read("string", SocialUIUtil.GetIconForPresenceType, kind))
+	local name = HB.Read("string", FriendsListUtil.BuildFriendNameDisplayText, info) or ""
 	if HB.ReadField(info, "isFavorite", "boolean") then
 		name = name .. " " .. CreateAtlasMarkup(online and "friends-icon-favorites" or "friends-icon-favorites-dis", 12, 12)
 	end
@@ -198,19 +191,19 @@ local function fillCard(row, node)
 	local parts = {}
 	for _, build in ipairs({ FriendsListUtil.BuildCharacterNameDisplayText, FriendsListUtil.BuildCharacterLevelDisplayText,
 		FriendsListUtil.BuildCharacterClassDisplayText }) do
-		local s = try("string", build, info)
+		local s = HB.Read("string", build, info)
 		if s and s ~= "" then parts[#parts + 1] = s end
 	end
-	local where = try("string", FriendsListUtil.BuildLocationDisplayText, info)
+	local where = HB.Read("string", FriendsListUtil.BuildLocationDisplayText, info)
 	if where and where ~= "" then parts[#parts + 1] = where end
 	row.detail:SetText(table.concat(parts, " "))
 	local program = HB.ReadField(game, "clientProgram", "string")
 	row.game:SetShown(online and program ~= nil and program ~= "")
 	if row.game:IsShown() then
 		HB.PCall(C_Texture.SetTitleIconTexture, row.game, program, Enum.TitleIconVersion.Small, HB.ReadField(game, "subIcon", "number"))
-		row.game:SetAlpha(try("boolean", FriendsListUtil.IsPlayingDifferentWoWProject, game) and 0.6 or 1)
+		row.game:SetAlpha(HB.Read("boolean", FriendsListUtil.IsPlayingDifferentWoWProject, game) and 0.6 or 1)
 	end
-	local restriction = try("number", FriendsListUtil.GetBattleNetFriendPartyInviteRestriction, node.index)
+	local restriction = HB.Read("number", FriendsListUtil.GetBattleNetFriendPartyInviteRestriction, node.index)
 	row.party:SetEnabled(online and restriction == BattleNetFriendPartyInviteRestrictionType.None)
 	row.party.icon:SetAtlas(row.party:IsEnabled() and "friends-icon-friendsAvailable" or "friends-icon-friendsAvailable-dis")
 	row.party.restriction = online and restriction or nil
@@ -230,24 +223,16 @@ local function fill(row, node)
 	if row.hover then cardTip(row) end   -- the row under the mouse now holds another entry
 end
 
--- the mouse left a row or widget, or it went (the list changed, the window closed): its
--- tooltip goes with it
-local function leave(f)
-	f.hover = false
-	if GameTooltip:IsOwned(f) then GameTooltip:Hide() end
-end
-
 -- the party button's tooltip: why it cannot invite (FriendsListUtil's restriction text)
 -- blizzard: own-friends
 local function partyTip(button)
-	button.hover = true
 	local row = button:GetParent()
 	local online = row.node and row.node.game and HB.ReadField(row.node.game, "isOnline", "boolean")
 	GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
 	if not online then
 		GameTooltip_AddErrorLine(GameTooltip, SOCIAL_UI_FRIENDS_LIST_PARTY_BUTTON_OFFLINE_TOOLTIP, true)
 	elseif button.restriction ~= BattleNetFriendPartyInviteRestrictionType.None then
-		GameTooltip_AddErrorLine(GameTooltip, try("string", FriendsListUtil.GetBattleNetFriendPartyInviteRestrictionText, button.restriction) or "", true)
+		GameTooltip_AddErrorLine(GameTooltip, HB.Read("string", FriendsListUtil.GetBattleNetFriendPartyInviteRestrictionText, button.restriction) or "", true)
 	else
 		GameTooltip_SetTitle(GameTooltip, TRAVEL_PASS_INVITE)
 	end
@@ -279,9 +264,7 @@ local function makeRow(row)
 	row.party.icon:SetAllPoints()
 	row.party:SetMotionScriptsWhileDisabled(true)
 	row.party:SetScript("OnClick", partyClick)
-	row.party:SetScript("OnEnter", partyTip)
-	row.party:SetScript("OnLeave", leave)
-	row.party:SetScript("OnHide", leave)
+	HB.UI.Hover(row.party, partyTip)
 	row:SetScript("OnClick", function(self, button)
 		local node = self.node
 		if not node then return end
@@ -292,20 +275,18 @@ local function makeRow(row)
 			openMenu(self)
 		end
 	end)
-	row:SetScript("OnEnter", function(self) self.hover = true cardTip(self) end)
-	row:SetScript("OnLeave", leave)
-	row:SetScript("OnHide", leave)
+	HB.UI.Hover(row, cardTip)
 end
 
 -- your own Battle.net presence and BattleTag (the status bar of SocialUITemplates)
 -- blizzard: own-friends
 local function paintBar()
-	local self = try("number", SocialUIUtil.GetPresenceTypeSelf)
+	local self = HB.Read("number", SocialUIUtil.GetPresenceTypeSelf)
 	presence.type = self
-	presence.icon:SetAtlas(self and try("string", SocialUIUtil.GetIconForPresenceType, self))
+	presence.icon:SetAtlas(self and HB.Read("string", SocialUIUtil.GetIconForPresenceType, self))
 	if HB.Call(BNConnected) then
-		local tag = try("string", BNet_GetBattleTagSelf)
-		local parts = tag and try("table", BNet_GetBattleTagComponents, tag)
+		local tag = HB.Read("string", BNet_GetBattleTagSelf)
+		local parts = tag and HB.Read("table", BNet_GetBattleTagComponents, tag)
 		local function part(key) return HB.ReadField(parts, key, "string") or "" end
 		battleTag:SetText(parts and (BATTLE_TAG_FONT_COLOR:WrapTextInColorCode(part("prefix"))
 			.. BATTLE_TAG_SUFFIX_FONT_COLOR:WrapTextInColorCode(part("tagSplitSymbol") .. part("suffix"))) or "")
@@ -344,14 +325,14 @@ end
 -- Friend requests (FriendRequestsListTemplates.lua). An invite's record when readable with its ID.
 -- blizzard: own-friends
 local function readInvite(index)
-	local info = try("table", C_BattleNet.GetFriendInviteInfo, index)
+	local info = HB.Read("table", C_BattleNet.GetFriendInviteInfo, index)
 	local id = HB.ReadField(info, "inviteID", "number")
 	if id then return info, id end
 end
 
 -- the invite with this ID now: its index and record, or nil when it is gone
 local function findInvite(id)
-	for index = 1, try("number", BNGetNumFriendInvites) or 0 do
+	for index = 1, HB.Read("number", BNGetNumFriendInvites) or 0 do
 		local info, again = readInvite(index)
 		if again == id then return index, info end
 	end
@@ -364,7 +345,7 @@ local function realIdDue()
 	if HB.Call(C_CVar.GetCVarBool, "pendingInviteInfoShown") == true then return false end
 	local ok, _, _, _, _, _, _, isRealID = HB.PCall(BNGetInfo)
 	if ok and HB.Readable(isRealID, "boolean") == false then return false end
-	for index = 1, try("number", BNGetNumFriendInvites) or 0 do
+	for index = 1, HB.Read("number", BNGetNumFriendInvites) or 0 do
 		local info = readInvite(index)
 		local level = info and HB.ReadField(info, "friendLevel", "number")
 		if level == nil or level == Enum.BattleNetFriendLevel.RealID then return true end
@@ -392,7 +373,7 @@ end
 local function requestTexts(info)
 	local stamp = HB.ReadField(info, "creationTimestamp", "number")
 	local age = stamp and stamp > 0 and HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(
-		SOCIAL_UI_FRIEND_REQUESTS_CARD_TIMESTAMP_FORMAT:format(try("string", FriendsListUtil.GetRelativeTimeText, stamp) or "")) or ""
+		SOCIAL_UI_FRIEND_REQUESTS_CARD_TIMESTAMP_FORMAT:format(HB.Read("string", FriendsListUtil.GetRelativeTimeText, stamp) or "")) or ""
 	local level = HB.ReadField(info, "friendLevel", "number")
 	local color = level == Enum.BattleNetFriendLevel.Title and NORMAL_FONT_COLOR or BATTLENET_FONT_COLOR
 	local name = color:WrapTextInColorCode(HB.ReadField(info, "accountName", "string") or "")
@@ -406,7 +387,7 @@ end
 -- blizzard: own-friends
 local function requestNodes()
 	local cards = {}
-	for index = 1, try("number", BNGetNumFriendInvites) or 0 do
+	for index = 1, HB.Read("number", BNGetNumFriendInvites) or 0 do
 		local info, id = readInvite(index)
 		if info then cards[#cards + 1] = { key = "i" .. id, id = id, info = info } end
 	end
@@ -457,7 +438,7 @@ local function askBlock(id)
 		accept = function(blockID)
 			done(blockID)
 			local now = shown() and page == "requests" and findInvite(blockID)
-			if now and requestsOpen() and try("boolean", FriendsListUtil.CanAddFriendRequestSenderToBattleNetBlockList, now) then
+			if now and requestsOpen() and HB.Read("boolean", FriendsListUtil.CanAddFriendRequestSenderToBattleNetBlockList, now) then
 				C_BattleNet.SetBlocked(blockID, true)
 				BNDeclineFriendInvite(blockID)
 			end
@@ -477,7 +458,7 @@ local function declineMenu(button)
 		HB.UI.HideAsk("friendsBlockInvite")
 		if findInvite(id) and requestsOpen() then BNDeclineFriendInvite(id) end
 	end } }
-	if try("boolean", FriendsListUtil.CanAddFriendRequestSenderToBattleNetBlockList, index) then
+	if HB.Read("boolean", FriendsListUtil.CanAddFriendRequestSenderToBattleNetBlockList, index) then
 		items[#items + 1] = { text = BLOCK_INVITES, pick = function() askBlock(id) end }
 	end
 	HB.UI.ShowMenu(button, items, { point = "TOPRIGHT", relativePoint = "BOTTOMRIGHT" })
@@ -516,9 +497,7 @@ local function makeRequest(row)
 	row.accept = HB.UI.Button(row, ACCEPT, 64, 20)
 	row.accept:SetPoint("RIGHT", row.decline, "LEFT", -4, 0)
 	row.accept:SetScript("OnClick", acceptRequest)
-	row:SetScript("OnEnter", function(self) self.hover = true requestTip(self) end)
-	row:SetScript("OnLeave", leave)
-	row:SetScript("OnHide", leave)
+	HB.UI.Hover(row, requestTip)
 end
 
 -- The ignore and Battle.net block lists (SocialUIIgnoreListMixin:RefreshDataProvider): each
@@ -526,11 +505,11 @@ end
 -- blizzard: own-friends
 local function blockedNodes()
 	local ignores, blocks = {}, {}
-	for index = 1, try("number", C_FriendList.GetNumIgnores) or 0 do
-		local name = try("string", C_FriendList.GetIgnoreName, index)
+	for index = 1, HB.Read("number", C_FriendList.GetNumIgnores) or 0 do
+		local name = HB.Read("string", C_FriendList.GetIgnoreName, index)
 		if name then ignores[#ignores + 1] = { key = "ig" .. index, kind = "ignore", name = name } end
 	end
-	for index = 1, try("number", BNGetNumBlocked) or 0 do
+	for index = 1, HB.Read("number", BNGetNumBlocked) or 0 do
 		local ok, id, name = HB.PCall(BNGetBlockedInfo, index)
 		id = ok and HB.Readable(id, "number")
 		if id then blocks[#blocks + 1] = { key = "bl" .. id, kind = "block", id = id, name = HB.Readable(name, "string") or UNKNOWN } end
@@ -547,15 +526,15 @@ end
 local function unblock(button)
 	local node = button:GetParent().node
 	if node.kind == "ignore" then
-		for index = 1, try("number", C_FriendList.GetNumIgnores) or 0 do
-			if try("string", C_FriendList.GetIgnoreName, index) == node.name then
+		for index = 1, HB.Read("number", C_FriendList.GetNumIgnores) or 0 do
+			if HB.Read("string", C_FriendList.GetIgnoreName, index) == node.name then
 				C_FriendList.DelIgnoreByIndex(index)
 				PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
 				return
 			end
 		end
 	else
-		for index = 1, try("number", BNGetNumBlocked) or 0 do
+		for index = 1, HB.Read("number", BNGetNumBlocked) or 0 do
 			local ok, id = HB.PCall(BNGetBlockedInfo, index)
 			if ok and HB.Readable(id, "number") == node.id then
 				C_BattleNet.SetBlocked(node.id, false)
@@ -629,7 +608,7 @@ end
 -- blizzard: own-friends
 local function ignorePlayer()
 	if HB.Call(UnitCanCooperate, "player", "target") == true and HB.Call(UnitIsHumanPlayer, "target") == true then
-		local name = HB.Readable(HB.Call(NameUtil.GetUnmodifiedUnitFullName, "target"), "string")
+		local name = HB.Read("string", NameUtil.GetUnmodifiedUnitFullName, "target")
 		if name then
 			C_FriendList.AddIgnore(name)
 			PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON)
@@ -654,7 +633,7 @@ end
 -- blizzard: own-friends
 local function groupGUIDs()
 	local out = {}
-	for _, guid in ipairs(try("table", C_SocialQueue.GetAllGroups) or {}) do
+	for _, guid in ipairs(HB.Read("table", C_SocialQueue.GetAllGroups) or {}) do
 		guid = HB.Readable(guid, "string")
 		if guid then out[#out + 1] = guid end
 	end
@@ -675,7 +654,7 @@ local ROLES = { "TANK", "HEALER", "DAMAGER" }
 -- blizzard: own-friends
 local function readGroup(guid)
 	local ok, canJoin, numQueues, tank, healer, damage = HB.PCall(C_SocialQueue.GetGroupInfo, guid)
-	local g = { need = {}, queues = try("table", C_SocialQueue.GetGroupQueues, guid) or {}, premade = false }
+	local g = { need = {}, queues = HB.Read("table", C_SocialQueue.GetGroupQueues, guid) or {}, premade = false }
 	numQueues = ok and HB.Readable(numQueues, "number") or 0
 	if ok then
 		g.canJoin = HB.Readable(canJoin, "boolean") == true and numQueues > 0
@@ -742,7 +721,6 @@ end
 -- the group's tooltip as QuickJoinEntryMixin:ApplyToTooltip, read when shown
 -- blizzard: own-friends
 local function groupTip(row)
-	row.hover = true
 	local guid = row.node and row.node.guid
 	local g = guid and readGroup(guid)
 	if not (g and g.queues[1]) then
@@ -750,8 +728,8 @@ local function groupTip(row)
 		return
 	end
 	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-	HB.PCall(SocialQueueUtil_SetTooltip, GameTooltip, try("string", SocialQueueUtil_GetHeaderName, guid), g.queues, g.canJoin,
-		try("boolean", SocialQueueUtil_HasRelationshipWithLeader, guid) == true)
+	HB.PCall(SocialQueueUtil_SetTooltip, GameTooltip, HB.Read("string", SocialQueueUtil_GetHeaderName, guid), g.queues, g.canJoin,
+		HB.Read("boolean", SocialQueueUtil_HasRelationshipWithLeader, guid) == true)
 	GameTooltip:Show()
 end
 
@@ -763,7 +741,7 @@ local LINES = 3   -- one row height: up to three members and queues, the rest as
 local function fillGroup(row, node)
 	row.node = node
 	local g = node.group
-	local members = try("table", C_SocialQueue.GetGroupMembers, node.guid) or {}
+	local members = HB.Read("table", C_SocialQueue.GetGroupMembers, node.guid) or {}
 	local names = {}
 	for i, m in ipairs(members) do
 		if i == LINES and #members > LINES then
@@ -782,7 +760,7 @@ local function fillGroup(row, node)
 			break
 		end
 		local data = HB.ReadField(q, "queueData", "table")
-		local name = data and try("string", SocialQueueUtil_GetQueueName, data) or UNKNOWNOBJECT
+		local name = data and HB.Read("string", SocialQueueUtil_GetQueueName, data) or UNKNOWNOBJECT
 		if data and HB.ReadField(data, "queueType", "string") == "lfglist" then name = LFG_LIST_IN_QUOTES:format(name) end
 		if i < #g.queues then name = name .. PLAYER_LIST_DELIMITER end
 		queues[i] = g.canJoin and name or DISABLED_FONT_COLOR_CODE .. name .. FONT_COLOR_CODE_CLOSE
@@ -800,7 +778,7 @@ end
 -- through the member's player link (none without a link)
 -- blizzard: own-friends
 local function groupMenu(row)
-	local members = try("table", C_SocialQueue.GetGroupMembers, row.node.guid)
+	local members = HB.Read("table", C_SocialQueue.GetGroupMembers, row.node.guid)
 	local first = members and members[1]
 	if not first then return end
 	local name, _, link = memberInfo(first)
@@ -842,9 +820,7 @@ local function makeGroup(row)
 			paint()
 		end
 	end)
-	row:SetScript("OnEnter", groupTip)
-	row:SetScript("OnLeave", leave)
-	row:SetScript("OnHide", leave)
+	HB.UI.Hover(row, groupTip)
 end
 
 -- the role buttons as RoleSelectionMixin: off when your class cannot take the role, or (for the
@@ -896,7 +872,7 @@ end
 -- the page buttons with their counts (the tabs' countGenerator)
 -- blizzard: own-friends
 local function paintPageButtons()
-	local counts = { requests = try("number", BNGetNumFriendInvites) or 0, quickjoin = #groupGUIDs() }
+	local counts = { requests = HB.Read("number", BNGetNumFriendInvites) or 0, quickjoin = #groupGUIDs() }
 	for key, b in pairs(pageButtons) do
 		b:SetText((counts[key] or 0) > 0 and b.caption .. " (" .. counts[key] .. ")" or b.caption)
 		b:SetEnabled(offered(key))
@@ -967,15 +943,12 @@ local function build(w)
 	presence.icon = presence:CreateTexture(nil, "ARTWORK")
 	presence.icon:SetAllPoints()
 	presence:SetScript("OnClick", presenceMenu)
-	presence:SetScript("OnEnter", function(self)
-		self.hover = true
+	HB.UI.Hover(presence, function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip_AddNormalLine(GameTooltip, SOCIAL_UI_PRESENCE_TYPE_DROPDOWN_TOOLTIP_FORMAT:format(
-			HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(self.type and try("string", SocialUIUtil.GetLabelForPresenceType, self.type) or "")))
+			HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(self.type and HB.Read("string", SocialUIUtil.GetLabelForPresenceType, self.type) or "")))
 		GameTooltip:Show()
 	end)
-	presence:SetScript("OnLeave", leave)
-	presence:SetScript("OnHide", leave)
 	battleTag = HB.Style.Text(w, 13)
 	battleTag:SetPoint("LEFT", presence, "RIGHT", 8, 0)
 	-- Add Friend on the friends and requests pages (SocialUIAddFriendButtonMixin, greyed with its
@@ -986,14 +959,12 @@ local function build(w)
 	action:SetScript("OnClick", function()
 		if page == "blocked" then ignorePlayer() elseif page == "quickjoin" then joinGroup() else addFriend() end
 	end)
-	action:HookScript("OnEnter", function(self)
+	HB.UI.Hover(action, function(self)
 		if self:IsEnabled() or not self.why then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip_AddErrorLine(GameTooltip, self.why, true)
 		GameTooltip:Show()
 	end)
-	action:HookScript("OnLeave", leave)
-	action:SetScript("OnHide", leave)
 	local height = H - 64 - 44
 	local order = { "friends", "quickjoin", "requests", "blocked" }   -- the game's tab order
 	for _, key in ipairs(order) do
@@ -1027,15 +998,12 @@ local function build(w)
 			PlaySound(self.picked and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
 			paint()
 		end)
-		b:SetScript("OnEnter", function(self)
-			self.hover = true
+		HB.UI.Hover(b, function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetText(_G["ROLE_DESCRIPTION" .. ({ TANK = 2, HEALER = 3, DAMAGER = 1 })[role]], nil, nil, nil, nil, true)
 			if self.why then GameTooltip:AddLine(self.why, 1, 0, 0, true) end
 			GameTooltip:Show()
 		end)
-		b:SetScript("OnLeave", leave)
-		b:SetScript("OnHide", leave)
 		roleButtons[role] = b
 	end
 	warning = HB.Style.Text(pages.quickjoin, 11, "textDim")

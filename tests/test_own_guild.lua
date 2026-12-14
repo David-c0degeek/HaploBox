@@ -58,8 +58,8 @@ local function guildGame(o)
 	W.factionGroup = o.factionGroup or "Horde"
 	function UnitFactionGroup() return W.factionGroup end
 	function GameTooltip_AddBlankLineToTooltip() W.tipLines[#W.tipLines + 1] = "" end
-	local function color(r, g, b) return { r = r, g = g, b = b, GetRGB = function() return r, g, b end } end
-	HIGHLIGHT_FONT_COLOR, DISABLED_FONT_COLOR, NORMAL_FONT_COLOR = color(1, 1, 1), color(0.5, 0.5, 0.5), color(1, 0.82, 0)
+	HIGHLIGHT_FONT_COLOR, DISABLED_FONT_COLOR, NORMAL_FONT_COLOR = CreateColor(1, 1, 1), CreateColor(0.5, 0.5, 0.5),
+		CreateColor(1, 0.82, 0)
 	W.tipLines = {}
 	GameTooltip.AddLine = function(_, text) W.tipLines[#W.tipLines + 1] = text end
 	-- the info page: W.guild.motd, info, challenges[i] = { id, current, max }, events[i] (calendar),
@@ -671,6 +671,7 @@ test("guild view: the reputation bar and the achievement points", function()
 	eq(bar.label:GetText(), "1500 / 6000", "hovered: the progress")
 	eq(table.concat(W.tipLines, "|"), "Guild Reputation|Your guild|1500 / 6000 (25%)", "the game's tooltip")
 	bar.scripts.OnLeave(bar)
+	bar.hooks.OnLeave[1](bar)
 	eq(bar.label:GetText(), "FACTION_STANDING_LABEL5", "the standing again")
 	W.guild.faction = { reaction = 8, currentReactionThreshold = 42000, nextReactionThreshold = 42000, currentStanding = 42000 }
 	fire("UPDATE_FACTION")

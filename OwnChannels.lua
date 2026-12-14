@@ -22,9 +22,6 @@ local focused          -- the community last focused (FocusMembers and the prese
 local hooked           -- the communities window's OnShow hook is in place
 local paint, paintRoster
 
--- a game function's first result when readable and of this kind
-local function read(kind, fn, ...) return HB.Readable(HB.Call(fn, ...), kind) end
-
 local function shown() return win ~= nil and win:IsShown() end
 
 -- a display channel as GetChannelDisplayInfo hands it, its values read; nil without a readable name
@@ -42,8 +39,8 @@ local function channelInfo(id)
 		count = HB.Readable(count, "number") or 0, active = HB.Readable(active, "boolean"),
 		category = HB.Readable(category, "string"), channelType = HB.Readable(channelType, "number") }
 	if c.number then
-		c.regional = read("boolean", C_ChatInfo.IsChannelRegional, c.number)
-		c.ruleset = read("number", C_ChatInfo.GetChannelRuleset, c.number)
+		c.regional = HB.Read("boolean", C_ChatInfo.IsChannelRegional, c.number)
+		c.ruleset = HB.Read("number", C_ChatInfo.GetChannelRuleset, c.number)
 	elseif type(number) == "nil" then
 		c.regional = false   -- no channel number (a group channel): never regional, as the game's Setup
 	end
@@ -61,7 +58,7 @@ local function clubKey(t, key) return HB.ReadField(t, key, "number") or HB.ReadF
 -- blizzard: own-channels
 local function communities()
 	local clubs = {}
-	for _, info in ipairs(read("table", C_Club.GetSubscribedClubs) or {}) do
+	for _, info in ipairs(HB.Read("table", C_Club.GetSubscribedClubs) or {}) do
 		local id, name = clubKey(info, "clubId"), HB.ReadField(info, "name", "string")
 		if id and name then
 			clubs[#clubs + 1] = { clubId = id, name = name, clubType = HB.ReadField(info, "clubType", "number"),
@@ -72,7 +69,7 @@ local function communities()
 	local out = {}
 	for _, club in ipairs(clubs) do
 		local streams = {}
-		for _, s in ipairs(read("table", C_Club.GetStreams, club.clubId) or {}) do
+		for _, s in ipairs(HB.Read("table", C_Club.GetStreams, club.clubId) or {}) do
 			local id, name = clubKey(s, "streamId"), HB.ReadField(s, "name", "string")
 			if id and name then
 				streams[#streams + 1] = { key = "stream " .. club.clubId .. " " .. id, name = name, club = club.clubId, stream = id, category = club.clubId, count = 0,
@@ -93,8 +90,8 @@ end
 -- blizzard: own-channels
 local function channels()
 	local out = {}
-	local n = read("number", GetNumDisplayChannels) or 0
-	local groups = math.min(read("number", GetNumGroupChannels) or 0, n)
+	local n = HB.Read("number", GetNumDisplayChannels) or 0
+	local groups = math.min(HB.Read("number", GetNumGroupChannels) or 0, n)
 	for id = 1, groups do out[#out + 1] = channelInfo(id) end
 	for _, c in ipairs(communities()) do out[#out + 1] = c end
 	for id = groups + 1, n do out[#out + 1] = channelInfo(id) end
@@ -107,7 +104,7 @@ end
 local function isActive(c)
 	if c.active ~= true then return false end
 	if c.regional == false then return true end
-	return c.regional == true and read("boolean", C_ChatInfo.IsRegionalServiceAvailable) == true
+	return c.regional == true and HB.Read("boolean", C_ChatInfo.IsRegionalServiceAvailable) == true
 end
 
 -- a channel row the game lets you pick (IsSelectableChannelButton: no header, enabled)
@@ -340,7 +337,7 @@ end
 local function located(m, presenceKnown)
 	if not m.guid then return m end
 	m.location = PlayerLocation:CreateFromGUID(m.guid)
-	if not presenceKnown then m.connected = read("boolean", C_PlayerInfo.IsConnected, m.location) end
+	if not presenceKnown then m.connected = HB.Read("boolean", C_PlayerInfo.IsConnected, m.location) end
 	local ok, _, class = HB.PCall(C_PlayerInfo.GetClass, m.location)
 	m.class = ok and HB.Readable(class, "string") or nil
 	return m
@@ -355,14 +352,14 @@ local function memberInfo(c, index)
 	if not name then return nil end
 	local m = { raw = name, name = name, owner = HB.Readable(owner, "boolean") == true,
 		moderator = HB.Readable(moderator, "boolean") == true, guid = HB.Readable(guid, "string") }
-	if m.guid and read("boolean", UnitTreatAsPlayerForDisplay, m.guid) then m.name = LFG_FOLLOWER_NAME_PREFIX:format(name) end
+	if m.guid and HB.Read("boolean", UnitTreatAsPlayerForDisplay, m.guid) then m.name = LFG_FOLLOWER_NAME_PREFIX:format(name) end
 	return located(m)
 end
 
 -- a community member as C_Club.GetMemberInfo hands it, its values read; nil when it cannot be read
 -- blizzard: own-channels
 local function clubMember(club, id)
-	local info = read("table", C_Club.GetMemberInfo, club, id)
+	local info = HB.Read("table", C_Club.GetMemberInfo, club, id)
 	if not info then return nil end
 	return { memberId = id, name = HB.ReadField(info, "name", "string"), guid = HB.ReadField(info, "guid", "string"),
 		role = HB.ReadField(info, "role", "number"), presence = HB.ReadField(info, "presence", "number"),
@@ -375,7 +372,7 @@ end
 -- blizzard: own-channels
 local function streamMembers(c)
 	local out = {}
-	for _, id in ipairs(read("table", C_Club.GetClubMembers, c.club, c.stream) or {}) do
+	for _, id in ipairs(HB.Read("table", C_Club.GetClubMembers, c.club, c.stream) or {}) do
 		id = HB.Readable(id, "number")
 		out[#out + 1] = id and clubMember(c.club, id) or nil
 	end
@@ -419,11 +416,6 @@ local function memberTip(row)
 	end
 end
 
-local function leaveMember(row)
-	row.hover = false
-	if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
-end
-
 -- the member at this place in the roster as it is now
 local function memberAt(c, index)
 	if not c then return nil end
@@ -456,7 +448,7 @@ local function memberMenu(row)
 	local now
 	if c.club then
 		local listed
-		for _, id in ipairs(read("table", C_Club.GetClubMembers, c.club, c.stream) or {}) do
+		for _, id in ipairs(HB.Read("table", C_Club.GetClubMembers, c.club, c.stream) or {}) do
 			if HB.Readable(id, "number") == m.memberId then listed = true end
 		end
 		local info = listed and clubMember(c.club, m.memberId)
@@ -473,7 +465,7 @@ local function memberMenu(row)
 	end
 	local context = { name = now.name, fromRosterFrame = true, owner = now.owner, moderator = now.moderator,
 		channelName = c.name, category = c.category, channelType = c.channelType, guid = now.guid,
-		isSelf = now.guid ~= nil and now.guid == read("string", UnitGUID, "player"), isOffline = now.connected == false,
+		isSelf = now.guid ~= nil and now.guid == HB.Read("string", UnitGUID, "player"), isOffline = now.connected == false,
 		voiceChannel = voice, ownerFrame = row }
 	local voiceID = HB.ReadField(voice, "channelID", "number")
 	if voiceID and now.guid then context.voiceMemberID = HB.Call(C_VoiceChat.GetMemberID, voiceID, now.guid) end
@@ -490,9 +482,7 @@ local function makeMember(row)
 	row.name:SetWordWrap(false)
 	row:RegisterForClicks("RightButtonUp")
 	row:SetScript("OnClick", memberMenu)
-	row:SetScript("OnEnter", function(self) self.hover = true memberTip(self) end)
-	row:SetScript("OnLeave", leaveMember)
-	row:SetScript("OnHide", leaveMember)
+	HB.UI.Hover(row, memberTip)
 end
 
 -- the roster of the channel picked (ChannelRosterMixin:UpdateFromTextChannelID): its members in
@@ -507,7 +497,7 @@ paintRoster = function()
 	local waiting = false
 	roster.members = nil
 	if c and c.club then
-		waiting = read("boolean", C_Club.AreMembersReady, c.club) ~= true
+		waiting = HB.Read("boolean", C_Club.AreMembersReady, c.club) ~= true
 		roster.members = streamMembers(c)
 		count = #roster.members
 	end
@@ -661,7 +651,7 @@ local function start(part)
 	end)
 	local function party()
 		local c = shown() and current()
-		if c and c.channelType and read("boolean", C_ChatInfo.IsPartyChannelType, c.channelType) then paintRoster() end
+		if c and c.channelType and HB.Read("boolean", C_ChatInfo.IsPartyChannelType, c.channelType) then paintRoster() end
 	end
 	part:RegisterEvent("PARTY_LEADER_CHANGED", party)
 	part:RegisterEvent("GROUP_ROSTER_UPDATE", party)

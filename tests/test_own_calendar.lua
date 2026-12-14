@@ -131,9 +131,9 @@ local function calendarGame()
 	FULLDATE = "%s, %s %d, %d"
 	function FormatShortDate(d, m) return m .. "/" .. d end
 	function GameTime_GetFormattedTime(h, m) return ("%02d:%02d"):format(h, m) end
-	NORMAL_FONT_COLOR = { r = 1, g = 0.82, b = 0 }
-	HIGHLIGHT_FONT_COLOR = { r = 1, g = 1, b = 1 }
-	YELLOW_FONT_COLOR = { r = 1, g = 1, b = 0 }
+	NORMAL_FONT_COLOR = CreateColor(1, 0.82, 0)
+	HIGHLIGHT_FONT_COLOR = CreateColor(1, 1, 1)
+	YELLOW_FONT_COLOR = CreateColor(1, 1, 0)
 	NORMAL_FONT_COLOR_CODE, FONT_COLOR_CODE_CLOSE = "|cn", "|r"
 	DUNGEON_NAME_WITH_DIFFICULTY = "%s (%s)"
 	CALENDAR_EVENTNAME_FORMAT_RAID_LOCKOUT, CALENDAR_EVENTNAME_FORMAT_RAID_RESET = "%s unlocks", "%s resets"
@@ -477,7 +477,10 @@ test("calendar: a sign-up event signs up, then only removes; a past event takes 
 	W.cal.info = info("GUILD_EVENT", "Meet", { inviteType = 1, status = 6 })
 	fire("CALENDAR_UPDATE_INVITE_LIST")
 	eq(buttons(e), "Sign Up- Tentative- Remove+", "signed: remove only")
-	button(e, "remove").scripts.OnEnter(button(e, "remove"))
+	local remove = button(e, "remove")
+	remove.scripts.OnEnter(remove)
+	eq(remove.hover, true, "the button's own hover paint runs")
+	remove.hooks.OnEnter[1](remove)
 	eq(GameTooltip.text, "tip remove signup", "the sign-up's remove tooltip")
 	W.cal.info = info("PLAYER", "Old", { day = 10, weekday = 5 })
 	fire("CALENDAR_UPDATE_EVENT")
@@ -564,6 +567,15 @@ test("calendar: the invite list as the game's, once the names are in", function(
 	click(e.sorts[1])
 	click(e.sorts[3])
 	eq(calls(), "sort name false|sort status true", "a header sorts by it, reversed when it already is the order")
+	rows[1].scripts.OnEnter(rows[1])
+	eq(GameTooltip:IsShown(), true, "Ann's answer time")
+	W.cal.invites = { W.cal.invites[3] }
+	fire("CALENDAR_UPDATE_INVITE_LIST")
+	eq(rows[1].name:GetText(), "Bob", "the row under the mouse holds another invite")
+	eq(GameTooltip:IsShown(), false, "Ann's answer time gone with her")
+	W.cal.invites[1].responded = { weekday = 3, month = 12, monthDay = 15, year = 2026, hour = 10, minute = 0 }
+	fire("CALENDAR_UPDATE_INVITE_LIST")
+	eq(table.concat(GameTooltip.lines, " / "), "Responded: / Tuesday, December 15, 2026 / 10:00", "Bob's answer, still under the mouse")
 end)
 
 test("calendar: a day's event answered from its right-click menu, as the game's", function()

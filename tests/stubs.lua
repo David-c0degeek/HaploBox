@@ -236,7 +236,9 @@ end
 function UnitThreatSituation(u) return W.threat and W.threat[u] end
 function UnitHealthMissing(u) return UnitHealthMax(u) - UnitHealth(u) end
 -- colour curves (C_CurveUtil): the points as given
-function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a } end
+function CreateColor(r, g, b, a)
+	return { r = r, g = g, b = b, a = a, GetRGB = function(self) return self.r, self.g, self.b end }
+end
 C_CurveUtil = {
 	CreateColorCurve = function()
 		local c = { points = {} }

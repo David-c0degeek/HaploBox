@@ -22,9 +22,6 @@ local paint
 local picked   -- the day picked: { month, year, day }
 local owned    -- an event opened while ours showed is open in C_Calendar: "event" (a player-made one) or "view"
 
--- a game function's first result when readable and of this kind
-local function read(kind, fn, ...) return HB.Readable(HB.Call(fn, ...), kind) end
-
 local function shown() return win ~= nil and win:IsShown() end
 
 -- the weekday in grid column i, as _CalendarFrame_GetWeekdayIndex
@@ -34,7 +31,7 @@ local function weekdayOf(i) return (i - 2 + CALENDAR_FIRST_WEEKDAY) % 7 + 1 end
 -- title cannot be read.
 -- blizzard: own-calendar
 local function readEvent(offset, day, index)
-	local e = read("table", C_Calendar.GetDayEvent, offset, day, index)
+	local e = HB.Read("table", C_Calendar.GetDayEvent, offset, day, index)
 	if not e then return nil end
 	local out = { index = index, kind = HB.ReadField(e, "calendarType", "string"), seq = HB.ReadField(e, "sequenceType", "string") or "",
 		title = HB.ReadField(e, "title", "string"), custom = HB.ReadField(e, "isCustomTitle", "boolean"),
@@ -57,7 +54,7 @@ end
 -- blizzard: own-calendar
 local function dayEvents(offset, day)
 	local out = {}
-	for i = 1, read("number", C_Calendar.GetNumDayEvents, offset, day) or 0 do
+	for i = 1, HB.Read("number", C_Calendar.GetNumDayEvents, offset, day) or 0 do
 		out[#out + 1] = readEvent(offset, day, i)
 	end
 	return out
@@ -114,7 +111,7 @@ end
 -- blizzard: own-calendar
 local function eventTime(e)
 	local t = e.seq == "END" and e.endTime or e.startTime
-	return HB.Readable(HB.Call(GameTime_GetFormattedTime, t.hour, t.minute, true), "string") or ""
+	return HB.Read("string", GameTime_GetFormattedTime, t.hour, t.minute, true) or ""
 end
 
 -- an event's line in a day or the day's list: holidays and raids by name only
@@ -133,7 +130,7 @@ end
 -- the month shown and its neighbours (GetMonthInfo -1, 0, 1)
 -- blizzard: own-calendar
 local function monthInfo(offset)
-	local m = read("table", C_Calendar.GetMonthInfo, offset)
+	local m = HB.Read("table", C_Calendar.GetMonthInfo, offset)
 	return m and { month = HB.ReadField(m, "month", "number"), year = HB.ReadField(m, "year", "number"),
 		days = HB.ReadField(m, "numDays", "number"), first = HB.ReadField(m, "firstWeekday", "number") }
 end
@@ -149,7 +146,7 @@ local function dateKey(year, month, day) return (year * 12 + month) * 32 + day e
 -- a date from today on (_CalendarFrame_IsTodayOrLater)
 -- blizzard: own-calendar
 local function todayOrLater(year, month, day)
-	local now = read("table", C_DateAndTime.GetCurrentCalendarTime)
+	local now = HB.Read("table", C_DateAndTime.GetCurrentCalendarTime)
 	local y, m, d = HB.ReadField(now, "year", "number"), HB.ReadField(now, "month", "number"), HB.ReadField(now, "monthDay", "number")
 	return y ~= nil and m ~= nil and d ~= nil and dateKey(year, month, day) >= dateKey(y, m, d)
 end
@@ -157,7 +154,7 @@ end
 -- a date events can still be made on (not _CalendarFrame_IsAfterMaxCreateDate)
 -- blizzard: own-calendar
 local function beforeMax(year, month, day)
-	local t = read("table", C_Calendar.GetMaxCreateDate)
+	local t = HB.Read("table", C_Calendar.GetMaxCreateDate)
 	local y, m, d = HB.ReadField(t, "year", "number"), HB.ReadField(t, "month", "number"), HB.ReadField(t, "monthDay", "number")
 	return y ~= nil and m ~= nil and d ~= nil and dateKey(year, month, day) <= dateKey(y, m, d)
 end
@@ -238,23 +235,18 @@ local function dayTip(cell)
 	GameTooltip:Show()
 end
 
-local function leave(f)
-	f.hover = false
-	if GameTooltip:IsOwned(f) then GameTooltip:Hide() end
-end
-
 -- the view of an opened holiday or raid (CalendarViewHolidayFrame_Update,
 -- CalendarViewRaidFrame_Update), from the event the game has open
 -- blizzard: own-calendar
 local function showView(kind)
-	local at = read("table", C_Calendar.GetEventIndex)
+	local at = HB.Read("table", C_Calendar.GetEventIndex)
 	local offset, day, index = HB.ReadField(at, "offsetMonths", "number"), HB.ReadField(at, "monthDay", "number"),
 		HB.ReadField(at, "eventIndex", "number")
 	local head, body
 	if not (offset and day and index) then
 		head = nil
 	elseif kind == "HOLIDAY" then
-		local h = read("table", C_Calendar.GetHolidayInfo, offset, day, index)
+		local h = HB.Read("table", C_Calendar.GetHolidayInfo, offset, day, index)
 		head = HB.ReadField(h, "name", "string")
 		body = HB.ReadField(h, "description", "string") or ""
 		local s, e = HB.ReadField(h, "startTime", "table"), HB.ReadField(h, "endTime", "table")
@@ -265,7 +257,7 @@ local function showView(kind)
 				GameTime_GetFormattedTime(at2(e, "hour"), at2(e, "minute"), true))
 		end
 	elseif kind == "RAID_LOCKOUT" or kind == "RAID_RESET" then
-		local r = read("table", C_Calendar.GetRaidInfo, offset, day, index)
+		local r = HB.Read("table", C_Calendar.GetRaidInfo, offset, day, index)
 		local name, t = HB.ReadField(r, "name", "string"), HB.ReadField(r, "time", "table")
 		local rk = HB.ReadField(r, "calendarType", "string")
 		if name and t and (rk == "RAID_LOCKOUT" or rk == "RAID_RESET") then
@@ -285,7 +277,7 @@ end
 -- or date (the game's view goes then: "event was probably deleted")
 -- blizzard: own-calendar
 local function readOpen()
-	local i = read("table", C_Calendar.GetEventInfo)
+	local i = HB.Read("table", C_Calendar.GetEventInfo)
 	if not i then return nil end
 	local function f(key, kind) return HB.ReadField(i, key, kind) end
 	local t = f("time", "table")
@@ -307,7 +299,7 @@ end
 -- blizzard: own-calendar
 local function instanceOf(eventType, textureIndex)
 	if not (eventType and textureIndex) then return nil end
-	local textures = read("table", C_Calendar.EventGetTextures, eventType)
+	local textures = HB.Read("table", C_Calendar.EventGetTextures, eventType)
 	if not textures then return nil end
 	local collapse = eventType == Enum.CalendarEventType.Raid or eventType == Enum.CalendarEventType.Dungeon
 	local byMap, found, diff = {}, nil, nil
@@ -374,7 +366,7 @@ end
 -- the ID of the event at it; nil when any of it cannot be read.
 -- blizzard: own-calendar
 local function openPlace()
-	local at = read("table", C_Calendar.GetEventIndex)
+	local at = HB.Read("table", C_Calendar.GetEventIndex)
 	local offset, day, index = HB.ReadField(at, "offsetMonths", "number"), HB.ReadField(at, "monthDay", "number"),
 		HB.ReadField(at, "eventIndex", "number")
 	if not (offset and day and index) then return nil end
@@ -426,8 +418,8 @@ local function paintInvites()
 	ve.retrieving:SetShown(not ready)
 	local nodes = {}
 	if ready then
-		for i = 1, read("number", C_Calendar.GetNumInvites) or 0 do
-			local inv = read("table", C_Calendar.EventGetInvite, i)
+		for i = 1, HB.Read("number", C_Calendar.GetNumInvites) or 0 do
+			local inv = HB.Read("table", C_Calendar.EventGetInvite, i)
 			local name = HB.ReadField(inv, "name", "string")
 			if name then
 				nodes[#nodes + 1] = { key = i, index = i, name = name, class = HB.ReadField(inv, "className", "string") or "",
@@ -491,6 +483,23 @@ local function paintEvent()
 	view:Show()
 end
 
+-- when the invite was answered (CalendarEventInviteListButton_OnEnter)
+-- blizzard: own-calendar
+local function inviteTip(row)
+	local t = row.node and HB.Read("table", C_Calendar.EventGetInviteResponseTime, row.node.index)
+	local function f(key) return HB.ReadField(t, key, "number") end
+	if not (f("weekday") and f("weekday") ~= 0 and f("month") and f("monthDay") and f("year")) then
+		if GameTooltip:IsOwned(row) then GameTooltip:Hide() end   -- not answered (any more)
+		return
+	end
+	local hl = HIGHLIGHT_FONT_COLOR
+	GameTooltip:SetOwner(row, "ANCHOR_TOPRIGHT")
+	GameTooltip:AddLine(CALENDAR_TOOLTIP_INVITE_RESPONDED)
+	GameTooltip:AddLine(fullDate({ weekday = f("weekday"), month = f("month"), day = f("monthDay"), year = f("year") }), hl.r, hl.g, hl.b)
+	GameTooltip:AddLine(GameTime_GetFormattedTime(f("hour") or 0, f("minute") or 0, true), hl.r, hl.g, hl.b)
+	GameTooltip:Show()
+end
+
 -- an invite's row as CalendarEventInviteList_InitButtonShared: leader or assistant mark for its
 -- maker and moderators, name and class in the class colour, its answer in the answer's colour
 -- blizzard: own-calendar
@@ -498,29 +507,17 @@ local function fillInvite(row, node)
 	row.node = node
 	row.mod:SetTexture(node.mod == "CREATOR" and "Interface\\GroupFrame\\UI-Group-LeaderIcon"
 		or node.mod == "MODERATOR" and "Interface\\GroupFrame\\UI-Group-AssistantIcon" or nil)
-	local cc = (node.file and RAID_CLASS_COLORS[node.file]) or NORMAL_FONT_COLOR
+	local r, g, b = HB.Style.ClassColor(node.file)
+	if not r then r, g, b = NORMAL_FONT_COLOR:GetRGB() end
 	row.name:SetText(node.name)
-	row.name:SetTextColor(cc.r, cc.g, cc.b)
+	row.name:SetTextColor(r, g, b)
 	row.class:SetText(node.class)
-	row.class:SetTextColor(cc.r, cc.g, cc.b)
+	row.class:SetTextColor(r, g, b)
 	local info = HB.Call(CalendarUtil.GetCalendarInviteStatusInfo, node.status)
 	local sc = HB.ReadField(info, "color", "table")
 	row.status:SetText(HB.ReadField(info, "name", "string") or "")
 	row.status:SetTextColor(HB.ReadField(sc, "r", "number") or 1, HB.ReadField(sc, "g", "number") or 1, HB.ReadField(sc, "b", "number") or 1)
-end
-
--- when the invite was answered (CalendarEventInviteListButton_OnEnter)
--- blizzard: own-calendar
-local function inviteTip(row)
-	local t = row.node and read("table", C_Calendar.EventGetInviteResponseTime, row.node.index)
-	local function f(key) return HB.ReadField(t, key, "number") end
-	if not (f("weekday") and f("weekday") ~= 0 and f("month") and f("monthDay") and f("year")) then return end
-	local hl = HIGHLIGHT_FONT_COLOR
-	GameTooltip:SetOwner(row, "ANCHOR_TOPRIGHT")
-	GameTooltip:AddLine(CALENDAR_TOOLTIP_INVITE_RESPONDED)
-	GameTooltip:AddLine(fullDate({ weekday = f("weekday"), month = f("month"), day = f("monthDay"), year = f("year") }), hl.r, hl.g, hl.b)
-	GameTooltip:AddLine(GameTime_GetFormattedTime(f("hour") or 0, f("minute") or 0, true), hl.r, hl.g, hl.b)
-	GameTooltip:Show()
+	if row.hover then inviteTip(row) end   -- the row under the mouse now holds another invite
 end
 
 local function makeInvite(row)
@@ -540,8 +537,7 @@ local function makeInvite(row)
 	row.status:SetPoint("LEFT", 246, 0)
 	row.status:SetPoint("RIGHT", -2, 0)
 	row.status:SetJustifyH("LEFT")
-	row:SetScript("OnEnter", inviteTip)
-	row:SetScript("OnLeave", leave)
+	HB.UI.Hover(row, inviteTip)
 end
 
 -- a sort header's click (CalendarEventInviteSortButton_OnClick)
@@ -596,10 +592,10 @@ local function paintMonth()
 	-- month the game lets you see
 	local function key(t) return t and (HB.ReadField(t, "year", "number") or 0) * 12 + (HB.ReadField(t, "month", "number") or 0) end
 	local here = this.year * 12 + this.month
-	prevButton:SetEnabled(here > (key(read("table", C_Calendar.GetMinDate)) or math.huge))
-	nextButton:SetEnabled(here < (key(read("table", C_Calendar.GetMaxCreateDate)) or -math.huge))
+	prevButton:SetEnabled(here > (key(HB.Read("table", C_Calendar.GetMinDate)) or math.huge))
+	nextButton:SetEnabled(here < (key(HB.Read("table", C_Calendar.GetMaxCreateDate)) or -math.huge))
 	for i = 1, 7 do weekdays[i]:SetText(CALENDAR_WEEKDAY_NAMES[weekdayOf(i)]) end
-	local now = read("table", C_DateAndTime.GetCurrentCalendarTime)
+	local now = HB.Read("table", C_DateAndTime.GetCurrentCalendarTime)
 	local today = now and { month = HB.ReadField(now, "month", "number"), year = HB.ReadField(now, "year", "number"),
 		day = HB.ReadField(now, "monthDay", "number") }
 	local lead = (this.first - CALENDAR_FIRST_WEEKDAY + 7) % 7
@@ -789,9 +785,7 @@ local function makeCell(i)
 		picked = { month = self.month, year = self.year, day = self.day }
 		paint()
 	end)
-	c:SetScript("OnEnter", function(self) self.hover = true dayTip(self) end)
-	c:SetScript("OnLeave", leave)
-	c:SetScript("OnHide", leave)
+	HB.UI.Hover(c, dayTip)
 	return c
 end
 
@@ -873,8 +867,7 @@ local function build(w)
 		b.flash:SetAllPoints()
 		HB.Style.Border(b.flash, "none", "accent")
 		b:SetScript("OnClick", function(self) reply(self.key) end)
-		b:SetScript("OnEnter", replyTip)
-		b:SetScript("OnLeave", leave)
+		HB.UI.Hover(b, replyTip)
 		ve.buttons[i] = b
 	end
 	ve.note = HB.Style.Text(ve, 11, "textDim")
@@ -902,7 +895,7 @@ end
 -- each opening as CalendarFrame_OnShow: the month of today, and the calendar asked for its data
 -- blizzard: own-calendar
 local function refresh()
-	local now = read("table", C_DateAndTime.GetCurrentCalendarTime)
+	local now = HB.Read("table", C_DateAndTime.GetCurrentCalendarTime)
 	local month, year = HB.ReadField(now, "month", "number"), HB.ReadField(now, "year", "number")
 	if month and year then
 		C_Calendar.SetAbsMonth(month, year)

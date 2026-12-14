@@ -107,6 +107,9 @@ function HB.Call(fn, ...)
 	if ok and not secret(v) then return v end
 end
 
+-- fn's first result as HB.Call gives it, when it is of this kind; else nil
+function HB.Read(kind, fn, ...) return readable(HB.Call(fn, ...), kind) end
+
 -- pcall(fn, ...) when fn is a function, else false: for a caller that tells a failed
 -- call from a nil result
 function HB.PCall(fn, ...)
