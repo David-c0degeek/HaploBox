@@ -82,7 +82,7 @@ HB.OwnWindows = OW
 
 local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 	help = "HaploBox's own windows in place of the game's, each on its own switch.",
-	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
+	defaults = { owDressUp = false, owItemText = false, owDialog = false, owTrainer = false, owMerchant = false, owGuildBank = false, owGuild = false, owFriends = false, owLoot = false, owClock = false, owAddons = false, owGear = false, owInspect = false, owReputation = false, owCurrency = false, owPvp = false, owSkills = false, owStatistics = false, owSpellbook = false, owMounts = false, owPets = false, owToys = false, owTalents = false },
 	options = {
 		screen = {
 			{ "owClock", "toggle", "Own window: clock",
@@ -129,6 +129,8 @@ local M = HB.NewModule("ownwindows", { title = "Own windows", default = false,
 				help = "The guild bank opens HaploBox's window: the bank's tabs (a grey one you may not view), its items (click to pick up or drop, right-click to take one into your bags, Shift-click to split a stack, modified clicks to link), the game's item search, the tab's access and the withdrawals you have left, the guild's money with Deposit and Withdraw, the guild's emblem, the item and money logs, each tab's info text (edited by those the guild lets), and buying a tab for the guild master. Right-click a bag item to deposit it. A change of this switch applies after a /reload." },
 			{ "owGuild", "toggle", "Own window: guild view",
 				help = "A read-only guild view beside the game's guild and communities window (which stays the game's): the roster as the game shows it, sorted by a column's title (a second click reverses), with Show offline; the guild's message, challenges, information and news with the game's news filters; the guild's event log; its perks, rewards and reputation. Opens with its key (Esc > Options > Keybindings > AddOns > HaploBox), /hb guild or the minimap's Guild view button; the game's key still opens the game's window." },
+			{ "owFriends", "toggle", "Own window: friends",
+				help = "The friends window opens as HaploBox's window from the social keys, in combat too: your Battle.net friends under Favorites and Friends (click a title to fold it), each with their presence, name, character and where, the game's tooltip, its right-click menu and the invite button; your presence and BattleTag above them. /hb friends shows or hides it. The game's friends window (the Quick Join button and toasts, or Shift with our key) stays the game's; while it shows, our keys are the game's." },
 		},
 	},
 })

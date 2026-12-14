@@ -2903,6 +2903,23 @@ BACKDROP_ACHIEVEMENTS_0_64 = {
 	edgeSize = 64,
 	tileEdge = true,
 }
+=== BNet_GetBattleTagComponents ===
+-- Interface/AddOns/Blizzard_SharedXML/AccountUtil.lua
+function BNet_GetBattleTagComponents(battleTag)
+	if not battleTag then
+		return;
+	end
+
+	local tagSplitSymbol = "#";
+	local prefix, suffix = string.split(tagSplitSymbol, battleTag);
+	return { prefix = prefix, tagSplitSymbol = tagSplitSymbol, suffix = suffix };
+end
+=== BNet_GetBattleTagSelf ===
+-- Interface/AddOns/Blizzard_SharedXML/AccountUtil.lua
+function BNet_GetBattleTagSelf()
+	local _deprecatedPresenceID, battleTag, _opaqueID, _broadcastText, _isAFK, _isBusy, _isRealIDEnabled = BNGetInfo();
+	return battleTag or "";
+end
 === BUYBACK_ITEMS_PER_PAGE ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua
 BUYBACK_ITEMS_PER_PAGE = 12;
@@ -3346,6 +3363,9 @@ end
 
 
 
+=== BattleNetFriendPartyInviteRestrictionType ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListConstants.lua
+BattleNetFriendPartyInviteRestrictionType = EnumUtil.MakeEnum(
 === BigRedThreeSliceButtonTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BigRedThreeSliceButtonTemplate" inherits="ThreeSliceButtonTemplate" mixin="UIButtonFitToTextBehaviorMixin" virtual="true">
@@ -3626,6 +3646,20 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="bankType",Nilable=false,Type="BankType"}},Name="FetchNextPurchasableBankTabData",Returns={1={Name="nextPurchasableTabData",Nilable=true,Type="PurchasableBankTabData"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Bank.FetchNumPurchasedBankTabs ===
 {Arguments={1={Name="bankType",Nilable=false,Type="BankType"}},Name="FetchNumPurchasedBankTabs",Returns={1={Name="numPurchasedBankTabs",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_BattleNet.GetFriendAccountInfo ===
+{Arguments={1={Name="friendIndex",Nilable=false,Type="luaIndex"},2={Name="wowAccountGUID",Nilable=true,Type="WOWGUID"}},Name="GetFriendAccountInfo",Returns={1={Name="accountInfo",Nilable=true,Type="BNetAccountInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_BattleNet.GetFriendGameAccountInfo ===
+{Arguments={1={Name="friendIndex",Nilable=false,Type="luaIndex"},2={Name="accountIndex",Nilable=false,Type="luaIndex"}},Name="GetFriendGameAccountInfo",Returns={1={Name="gameAccountInfo",Nilable=true,Type="BNetGameAccountInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_BattleNet.GetFriendNumGameAccounts ===
+{Arguments={1={Name="friendIndex",Nilable=false,Type="luaIndex"}},Name="GetFriendNumGameAccounts",Returns={1={Name="numGameAccounts",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_BattleNet.GetGameAccountInfoByID ===
+{Arguments={1={Name="id",Nilable=false,Type="number"}},Name="GetGameAccountInfoByID",Returns={1={Name="gameAccountInfo",Nilable=true,Type="BNetGameAccountInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_BattleNet.IsBattleNetFriendsListEnabled ===
+{Name="IsBattleNetFriendsListEnabled",Returns={1={Name="isBattleNetFriendsListEnabled",Nilable=false,Type="bool"}},Type="Function"}
+=== C_BattleNet.IsBattleNetFriendsListSupported ===
+{Name="IsBattleNetFriendsListSupported",Returns={1={Name="isBattleNetFriendsListSupported",Nilable=false,Type="bool"}},Type="Function"}
+=== C_BattleNet.SearchFriends ===
+{Arguments={1={Name="searchInfo",Nilable=false,Type="AuroraFriendsSearchInfo"}},HasRestrictions=true,Name="SearchFriends",Returns={1={InnerType="luaIndex",Name="friendsData",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_CVar.GetCVar ===
 {Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="GetCVar",Returns={1={Name="value",Nilable=true,Type="string"}},SecretArguments="NotAllowed",Type="Function"}
 === C_CVar.GetCVarBool ===
@@ -4088,6 +4122,8 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="GetSkillLineInfo",Returns={1={Name="skillLineAttributes",Nilable=true,Type="SkillLineAttributes"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SkillInfo.SetSelectedSkill ===
 {Arguments={1={Name="index",Nilable=false,Type="luaIndex"}},Name="SetSelectedSkill",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SocialRestrictions.IsFriendsDisabled ===
+{Name="IsFriendsDisabled",Returns={1={Name="disabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_SpecializationInfo.GetActiveSpecGroup ===
 {Arguments={1={Name="isInspect",Nilable=true,Type="bool"},2={Name="isPet",Nilable=true,Type="bool"}},Name="GetActiveSpecGroup",Returns={1={Name="groupIndex",Nilable=false,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpecializationInfo.GetCombatConfigIDForSpecGroup ===
@@ -4160,6 +4196,8 @@ COMMUNITIES_GUILD_REWARDS_ACHIEVEMENT_ICON = " |TInterface\\AchievementFrame\\UI
 {Arguments={1={Name="superTracked",Nilable=false,Type="bool"}},Name="SetSuperTrackedUserWaypoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_TaxiMap.GetAllTaxiNodes ===
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"}},Documentation={1="Returns information on taxi nodes at the current flight master."},Name="GetAllTaxiNodes",Returns={1={InnerType="TaxiNodeInfo",Name="taxiNodes",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Texture.SetTitleIconTexture ===
+{Arguments={1={Name="texture",Nilable=false,Type="SimpleTexture"},2={Name="titleID",Nilable=false,Type="string"},3={Name="version",Nilable=false,Type="TitleIconVersion"},4={Name="subIcon",Nilable=true,Type="string"}},Name="SetTitleIconTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Timer.After ===
 {Arguments={1={Name="seconds",Nilable=false,Type="number"},2={Name="callback",Nilable=false,Type="TimerCallback"}},Name="After",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Timer.NewTicker ===
@@ -6356,9 +6394,6 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:DropdownButton>
 
-=== ChatFrameUtil ===
--- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
-ChatFrameUtil = {}
 === ChatFrameUtil.InsertLink ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua
 function ChatFrameUtil.InsertLink(text)
@@ -10932,6 +10967,8 @@ end
 {Fields={1={EnumValue=0,Name="Default",Type="QuestFrequency"},2={EnumValue=1,Name="Daily",Type="QuestFrequency"},3={EnumValue=2,Name="Weekly",Type="QuestFrequency"},4={EnumValue=3,Name="ResetByScheduler",Type="QuestFrequency"}},MaxValue=3,MinValue=0,Name="QuestFrequency",NumValues=4,Type="Enumeration"}
 === Enum.SendAddonMessageResult ===
 {Fields={1={EnumValue=0,Name="Success",Type="SendAddonMessageResult"},10={EnumValue=9,Name="GeneralError",Type="SendAddonMessageResult"},11={EnumValue=10,Name="NotInGuild",Type="SendAddonMessageResult"},12={EnumValue=11,Name="AddOnMessageLockdown",Type="SendAddonMessageResult"},13={EnumValue=12,Name="TargetOffline",Type="SendAddonMessageResult"},2={EnumValue=1,Name="InvalidPrefix",Type="SendAddonMessageResult"},3={EnumValue=2,Name="InvalidMessage",Type="SendAddonMessageResult"},4={EnumValue=3,Name="AddonMessageThrottle",Type="SendAddonMessageResult"},5={EnumValue=4,Name="InvalidChatType",Type="SendAddonMessageResult"},6={EnumValue=5,Name="NotInGroup",Type="SendAddonMessageResult"},7={EnumValue=6,Name="TargetRequired",Type="SendAddonMessageResult"},8={EnumValue=7,Name="InvalidChannel",Type="SendAddonMessageResult"},9={EnumValue=8,Name="ChannelThrottle",Type="SendAddonMessageResult"}},MaxValue=12,MinValue=0,Name="SendAddonMessageResult",NumValues=13,Type="Enumeration"}
+=== Enum.SocialUIPresenceType ===
+{Fields={1={EnumValue=0,Name="Unknown",Type="SocialUIPresenceType"},2={EnumValue=1,Name="Online",Type="SocialUIPresenceType"},3={EnumValue=2,Name="Offline",Type="SocialUIPresenceType"},4={EnumValue=3,Name="Away",Type="SocialUIPresenceType"},5={EnumValue=4,Name="Busy",Type="SocialUIPresenceType"},6={EnumValue=5,Name="AppearOffline",Type="SocialUIPresenceType"}},MaxValue=5,MinValue=0,Name="SocialUIPresenceType",NumValues=6,Type="Enumeration"}
 === Enum.SpellBookItemType ===
 {Fields={1={EnumValue=0,Name="None",Type="SpellBookItemType"},2={EnumValue=1,Name="Spell",Type="SpellBookItemType"},3={EnumValue=2,Name="FutureSpell",Type="SpellBookItemType"},4={EnumValue=3,Name="PetAction",Type="SpellBookItemType"},5={EnumValue=4,Name="Flyout",Type="SpellBookItemType"}},MaxValue=4,MinValue=0,Name="SpellBookItemType",NumValues=5,Type="Enumeration"}
 === Enum.SpellBookSpellBank ===
@@ -10940,6 +10977,8 @@ end
 {Fields={1={Documentation={1="Immediately snap to the target value with no interpolation."},EnumValue=0,Name="Immediate",Type="StatusBarInterpolation"},2={Documentation={1="Interpolate the bar toward the target value with exponential ease-out style decay."},EnumValue=1,Name="ExponentialEaseOut",Type="StatusBarInterpolation"}},MaxValue=1,MinValue=0,Name="StatusBarInterpolation",NumValues=2,Type="Enumeration"}
 === Enum.StatusBarTimerDirection ===
 {Fields={1={Documentation={1="Calculate status timer bar values using the elapsed time of a duration."},EnumValue=0,Name="ElapsedTime",Type="StatusBarTimerDirection"},2={Documentation={1="Calculate status timer bar values using the remaining time of a duration."},EnumValue=1,Name="RemainingTime",Type="StatusBarTimerDirection"}},MaxValue=1,MinValue=0,Name="StatusBarTimerDirection",NumValues=2,Type="Enumeration"}
+=== Enum.TitleIconVersion ===
+{Fields={1={EnumValue=0,Name="Small",Type="TitleIconVersion"},2={EnumValue=1,Name="Medium",Type="TitleIconVersion"},3={EnumValue=2,Name="Large",Type="TitleIconVersion"}},MaxValue=2,MinValue=0,Name="TitleIconVersion",NumValues=3,Type="Enumeration"}
 === Enum.TooltipDataLineType ===
 {Fields={1={EnumValue=0,Name="None",Type="TooltipDataLineType"},10={EnumValue=9,Name="AzeriteItemPowerDescription",Type="TooltipDataLineType"},11={EnumValue=10,Name="RuneforgeLegendaryPowerDescription",Type="TooltipDataLineType"},12={EnumValue=11,Name="SellPrice",Type="TooltipDataLineType"},13={EnumValue=12,Name="ProfessionCraftingQuality",Type="TooltipDataLineType"},14={EnumValue=13,Name="SpellName",Type="TooltipDataLineType"},15={EnumValue=14,Name="CurrencyTotal",Type="TooltipDataLineType"},16={EnumValue=15,Name="ItemEnchantmentPermanent",Type="TooltipDataLineType"},17={EnumValue=16,Name="UnitOwner",Type="TooltipDataLineType"},18={EnumValue=17,Name="QuestTitle",Type="TooltipDataLineType"},19={EnumValue=18,Name="QuestPlayer",Type="TooltipDataLineType"},2={EnumValue=1,Name="Blank",Type="TooltipDataLineType"},20={EnumValue=19,Name="NestedBlock",Type="TooltipDataLineType"},21={EnumValue=20,Name="ItemBinding",Type="TooltipDataLineType"},22={EnumValue=21,Name="EquipSlot",Type="TooltipDataLineType"},23={EnumValue=22,Name="ItemName",Type="TooltipDataLineType"},24={EnumValue=23,Name="Separator",Type="TooltipDataLineType"},25={EnumValue=24,Name="ToyName",Type="TooltipDataLineType"},26={EnumValue=25,Name="ToyText",Type="TooltipDataLineType"},27={EnumValue=26,Name="ToyEffect",Type="TooltipDataLineType"},28={EnumValue=27,Name="ToyDuration",Type="TooltipDataLineType"},29={EnumValue=28,Name="ToyDescription",Type="TooltipDataLineType"},3={EnumValue=2,Name="UnitName",Type="TooltipDataLineType"},30={EnumValue=29,Name="ToySource",Type="TooltipDataLineType"},31={EnumValue=30,Name="GemSocketEnchantment",Type="TooltipDataLineType"},32={EnumValue=31,Name="ItemLevel",Type="TooltipDataLineType"},33={EnumValue=32,Name="ItemUpgradeLevel",Type="TooltipDataLineType"},34={EnumValue=33,Name="SpellPassive",Type="TooltipDataLineType"},35={EnumValue=34,Name="SpellDescription",Type="TooltipDataLineType"},36={EnumValue=35,Name="ItemQuality",Type="TooltipDataLineType"},37={EnumValue=36,Name="TradeTimeRemaining",Type="TooltipDataLineType"},38={EnumValue=37,Name="FlavorText",Type="TooltipDataLineType"},39={EnumValue=38,Name="ItemSpellTriggerLearn",Type="TooltipDataLineType"},4={EnumValue=3,Name="GemSocket",Type="TooltipDataLineType"},40={EnumValue=39,Name="LearnTransmogSet",Type="TooltipDataLineType"},41={EnumValue=40,Name="LearnTransmogIllusion",Type="TooltipDataLineType"},42={EnumValue=41,Name="ErrorLine",Type="TooltipDataLineType"},43={EnumValue=42,Name="DisabledLine",Type="TooltipDataLineType"},44={EnumValue=43,Name="UsageRequirement",Type="TooltipDataLineType"},45={EnumValue=44,Name="ItemSpellTriggerOnUse",Type="TooltipDataLineType"},46={EnumValue=45,Name="ItemSpellTriggerOnEquip",Type="TooltipDataLineType"},47={EnumValue=46,Name="ItemSpellTriggerOnProc",Type="TooltipDataLineType"},48={EnumValue=47,Name="UnitLevel",Type="TooltipDataLineType"},49={EnumValue=48,Name="UnitType",Type="TooltipDataLineType"},5={EnumValue=4,Name="AzeriteEssenceSlot",Type="TooltipDataLineType"},50={EnumValue=49,Name="UnitDead",Type="TooltipDataLineType"},51={EnumValue=50,Name="UnitCriteriaProgress",Type="TooltipDataLineType"},52={EnumValue=51,Name="AuraCaster",Type="TooltipDataLineType"},6={EnumValue=5,Name="AzeriteEssencePower",Type="TooltipDataLineType"},7={EnumValue=6,Name="LearnableSpell",Type="TooltipDataLineType"},8={EnumValue=7,Name="UnitThreat",Type="TooltipDataLineType"},9={EnumValue=8,Name="QuestObjective",Type="TooltipDataLineType"}},MaxValue=51,MinValue=0,Name="TooltipDataLineType",NumValues=52,Type="Enumeration"}
 === Enum.TooltipDataType ===
@@ -12203,6 +12242,352 @@ end
 				</ns0:Scripts>
 			</ns0:Frame>
 
+=== FriendsListSocialCardMixin ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua
+FriendsListSocialCardMixin = {}
+=== FriendsListSocialCardMixin:BuildTooltip ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua
+function FriendsListSocialCardMixin:BuildTooltip(tooltip)
+	local accountInfo = self.elementData.accountInfo;
+	if not accountInfo then
+		return;
+	end
+
+	tooltip:SetMinimumWidth(250);
+
+	AddFriendNameHeaderToTooltip(tooltip, accountInfo);
+
+	local addedFriendDetails = AddFriendDetailsToTooltip(tooltip, accountInfo);
+
+	local needsSeparatorForNoteOrTags = not addedFriendDetails and (self:HasNote() or self:HasTags());
+	if needsSeparatorForNoteOrTags then
+		SocialUIUtil.AddSeparatorToTooltip(tooltip);
+	end
+
+	TryAddNoteToTooltip(tooltip, accountInfo);
+	TryAddFriendTagsToTooltip(tooltip, accountInfo);
+
+	TryAddBroadcastToTooltip(tooltip, accountInfo);
+	TryAddLastOnlineToTooltip(tooltip, accountInfo);
+	TryAddGameAccountsToTooltip(tooltip, self.elementData.friendIndex, accountInfo);
+end
+=== FriendsListSocialCardMixin:OpenMenu ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua
+function FriendsListSocialCardMixin:OpenMenu()
+	local accountInfo = self.elementData.accountInfo;
+
+	local contextData =
+	{
+		battleTag = accountInfo.battleTag,
+		bnetIDAccount = accountInfo.bnetAccountID,
+		friendsList = true,
+		name = accountInfo.accountName,
+		titleColor = FriendsListUtil.GetFriendNameColorForFriendType(accountInfo),
+		menuMainTitlePreInitializer = SocialUIUtil.InitializeUserScaledDropdownMainTitle,
+		menuSubtitlePreInitializer = SocialUIUtil.InitializeUserScaledDropdownTitle,
+		menuElementPreInitializer = SocialUIUtil.InitializeUserScaledDropdownButton,
+		hasMainTitleDivider = true,
+		ownerFrame = self,
+	};
+
+	if self:IsOnline() then
+		local bestMenu = C_Glue.IsOnGlueScreen() and "GLUE_FRIEND" or "BN_FRIEND";
+		UnitPopup_OpenMenu(bestMenu, contextData);
+	else
+		UnitPopup_OpenMenu("BN_FRIEND_OFFLINE", contextData);
+	end
+end
+=== FriendsListSocialCardPartyButtonMixin:RefreshEnabledState ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua
+function FriendsListSocialCardPartyButtonMixin:RefreshEnabledState()
+	self:SetEnabledState(self.isOnline and not self:HasInviteRestriction());
+end
+=== FriendsListSocialCardPartyButtonMixin:TryInviteFriend ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua
+function FriendsListSocialCardPartyButtonMixin:TryInviteFriend()
+	local friendIndex = self.friendIndex;
+	if not friendIndex then
+		return;
+	end
+
+	if self.isCrossFactionFriend and not HasAcknowledgedCrossFactionInviteTutorial() then
+		HelpTip:AcknowledgeSystem("friendsList", CROSS_FACTION_INVITE_HELPTIP);
+	end
+
+	local directInviteGameAccountInfo = FriendsListUtil.GetBattleNetFriendGameAccountInfoIfExactlyOneDirectInviteTargetExists(friendIndex);
+	if directInviteGameAccountInfo then
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+		FriendsListUtil.InviteOrRequestToJoin(directInviteGameAccountInfo.playerGuid, directInviteGameAccountInfo.gameAccountID);
+		return;
+	end
+
+	if FriendsListUtil.HasMultipleGameAccounts(friendIndex) then
+		local attachTo = self;
+		ShowPartyInviteTargetSelectionDropdown(friendIndex, attachTo);
+	end
+end
+=== FriendsListSocialViewMixin:GenerateDataProvider ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua
+function FriendsListSocialViewMixin:GenerateDataProvider()
+	local dataProvider = CreateTreeDataProvider();
+	local activeSearchInfo = self:BuildActiveSearchInfo();
+	local friendsData = C_BattleNet.SearchFriends(activeSearchInfo);
+	if friendsData then
+		self:InsertFriendsIntoDataProvider(dataProvider, friendsData);
+	end
+
+	return dataProvider;
+end
+=== FriendsListUtil.BuildCharacterClassDisplayText ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.BuildCharacterClassDisplayText(accountInfo)
+	if not accountInfo or not accountInfo.gameAccountInfo.className then
+		return "";
+	end
+
+	local hasValidClassFilename = accountInfo.gameAccountInfo.classFilename and accountInfo.gameAccountInfo.classFilename ~= "";
+	local useClassColor = accountInfo.gameAccountInfo.isOnline and hasValidClassFilename;
+	local displayColor = useClassColor and GetClassColorObj(accountInfo.gameAccountInfo.classFilename) or DARKGRAY_COLOR;
+	return displayColor:WrapTextInColorCode(accountInfo.gameAccountInfo.className);
+end
+=== FriendsListUtil.BuildCharacterLevelDisplayText ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.BuildCharacterLevelDisplayText(accountInfo)
+	if not accountInfo or not accountInfo.gameAccountInfo.characterLevel then
+		return "";
+	end
+
+	local levelText = string.format(SOCIAL_UI_RECENT_ALLIES_CARD_LEVEL_DISPLAY_FORMAT, accountInfo.gameAccountInfo.characterLevel);
+	local displayColor = accountInfo.gameAccountInfo.isOnline and HIGHLIGHT_FONT_COLOR or DARKGRAY_COLOR;
+	return displayColor:WrapTextInColorCode(levelText);
+end
+=== FriendsListUtil.BuildCharacterNameDisplayText ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.BuildCharacterNameDisplayText(accountInfo)
+	if not accountInfo then
+		return "";
+	end
+
+	local gameAccountInfo = accountInfo.gameAccountInfo;
+	if not gameAccountInfo.characterName then
+		return "";
+	end
+
+	local characterName = FriendsListUtil.GetFormattedCharacterName(accountInfo);
+	local displayColor = accountInfo.gameAccountInfo.isOnline and NORMAL_FONT_COLOR or DARKGRAY_COLOR;
+	return displayColor:WrapTextInColorCode(characterName);
+end
+=== FriendsListUtil.BuildFriendNameDisplayText ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.BuildFriendNameDisplayText(accountInfo)
+	local nameText = FriendsListUtil.GetFriendAccountNameText(accountInfo);
+	local displayColor = FriendsListUtil.GetFriendNameDisplayColor(accountInfo);
+	return displayColor:WrapTextInColorCode(nameText);
+end
+=== FriendsListUtil.BuildLocationDisplayText ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.BuildLocationDisplayText(accountInfo)
+	if not accountInfo then
+		return "";
+	end
+
+	local isOnline = accountInfo.gameAccountInfo.isOnline;
+	local locationText = isOnline and BuildOnlineLocationDisplayText(accountInfo) or FriendsListUtil.GetLastOnlineText(accountInfo);
+	local displayColor = isOnline and FRIENDS_GRAY_COLOR or DARKGRAY_COLOR;
+	return displayColor:WrapTextInColorCode(locationText);
+end
+=== FriendsListUtil.GetBattleNetFriendGameAccountInfoIfExactlyOneDirectInviteTargetExists ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.GetBattleNetFriendGameAccountInfoIfExactlyOneDirectInviteTargetExists(friendIndex)
+	if not friendIndex then
+		return nil;
+	end
+
+	local numGameAccounts = C_BattleNet.GetFriendNumGameAccounts(friendIndex);
+	if numGameAccounts <= 0 then
+		return nil;
+	end
+
+	-- If there is only one game account, then this is the only direct invite target that could potentially exist
+	if numGameAccounts == 1 then
+		local accountInfo = C_BattleNet.GetFriendAccountInfo(friendIndex);
+		local isValidDirectInviteTarget = (accountInfo ~= nil) and (accountInfo.gameAccountInfo.playerGuid ~= nil);
+		return isValidDirectInviteTarget and accountInfo.gameAccountInfo or nil;
+	end
+
+	-- If there are multiple game accounts, then we need to iterate through them to see if there is exactly one valid direct invite target
+	local gameStateUsesFactions = FriendsListUtil.GameStateUsesFactions();
+	local playerFaction = gameStateUsesFactions and UnitFactionGroup("player") or nil;
+	local directInviteTargetGameAccountInfo = nil;
+	for accountIndex = 1, numGameAccounts do
+		local gameAccountInfo = C_BattleNet.GetFriendGameAccountInfo(friendIndex, accountIndex);
+		if IsBattleNetFriendGameAccountInfoValidDirectInviteTarget(gameAccountInfo, gameStateUsesFactions, playerFaction) then
+			-- If we already found a valid direct invite target, then there are multiple possible invite targets and we should bail
+			-- The player will need to pick which one they want to invite from a dropdown menu
+			local alreadyFoundOneDirectInviteTarget = directInviteTargetGameAccountInfo ~= nil;
+			if alreadyFoundOneDirectInviteTarget then
+				return nil;
+			end
+
+			directInviteTargetGameAccountInfo = gameAccountInfo;
+		end
+	end
+
+	-- We found exactly one direct invite target across all the game accounts
+	return directInviteTargetGameAccountInfo;
+end
+=== FriendsListUtil.GetBattleNetFriendPartyInviteRestriction ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.GetBattleNetFriendPartyInviteRestriction(friendIndex)
+	if not friendIndex then
+		return BattleNetFriendPartyInviteRestrictionType.NoGameAccounts;
+	end
+
+	local numGameAccounts = C_BattleNet.GetFriendNumGameAccounts(friendIndex);
+	if numGameAccounts == 0 then
+		return BattleNetFriendPartyInviteRestrictionType.NoGameAccounts;
+	end
+
+	local highestPriorityRestriction = BattleNetFriendPartyInviteRestrictionType.NoGameAccounts;
+	for accountIndex = 1, numGameAccounts do
+		local gameAccountInfo = C_BattleNet.GetFriendGameAccountInfo(friendIndex, accountIndex);
+		local accountRestriction = FriendsListUtil.GetGameAccountPartyInviteRestriction(gameAccountInfo);
+
+		local hasInvitableAccount = accountRestriction == BattleNetFriendPartyInviteRestrictionType.None;
+		if hasInvitableAccount then
+			return BattleNetFriendPartyInviteRestrictionType.None;
+		end
+
+		highestPriorityRestriction = GetHighestPriorityRestriction(highestPriorityRestriction, accountRestriction);
+	end
+
+	return highestPriorityRestriction;
+end
+=== FriendsListUtil.GetBattleNetFriendPartyInviteRestrictionText ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.GetBattleNetFriendPartyInviteRestrictionText(restrictionType)
+	return BattleNetFriendPartyInviteRestrictionText[restrictionType] or "";
+end
+=== FriendsListUtil.GetFriendNameColorForFriendType ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.GetFriendNameColorForFriendType(accountInfo)
+	return FriendsListUtil.IsTitleFriend(accountInfo) and HIGHLIGHT_FONT_COLOR or FRIENDS_BNET_NAME_COLOR;
+end
+=== FriendsListUtil.GetGameAccountPartyInviteRestriction ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.GetGameAccountPartyInviteRestriction(gameAccountInfo)
+	if not FriendsListUtil.IsPlayingWoW(gameAccountInfo) then
+		return BattleNetFriendPartyInviteRestrictionType.Client;
+	end
+
+	local isPlayingSameWoWProject = gameAccountInfo.wowProjectID == WOW_PROJECT_ID;
+	if not isPlayingSameWoWProject then
+		if gameAccountInfo.wowProjectID == WOW_PROJECT_CLASSIC then
+			return BattleNetFriendPartyInviteRestrictionType.WowProjectClassic;
+		elseif gameAccountInfo.wowProjectID == WOW_PROJECT_MAINLINE then
+			return BattleNetFriendPartyInviteRestrictionType.WowProjectMainline;
+		end
+
+		return BattleNetFriendPartyInviteRestrictionType.DifferentWowProject;
+	end
+
+	local partyInfoAvailable = not C_Glue.IsOnGlueScreen() and C_PartyInfo ~= nil;
+	if partyInfoAvailable then
+		local isCrossFactionFriend = gameAccountInfo.factionName and (gameAccountInfo.factionName ~= UnitFactionGroup("player"));
+		if isCrossFactionFriend then
+			if C_QuestSession.Exists() then
+				return BattleNetFriendPartyInviteRestrictionType.QuestSession;
+			end
+
+			if not C_PartyInfo.CanFormCrossFactionParties() then
+				return BattleNetFriendPartyInviteRestrictionType.Faction;
+			end
+		end
+	end
+
+	local hasValidRealmID = gameAccountInfo.hasRealmInfo;
+	if not hasValidRealmID then
+		return BattleNetFriendPartyInviteRestrictionType.MissingRealmInfo;
+	end
+
+	local realmInfoAvailable = not C_Glue.IsOnGlueScreen();
+	if realmInfoAvailable then
+		local bothPlayingClassic = (gameAccountInfo.wowProjectID == WOW_PROJECT_CLASSIC) and (WOW_PROJECT_ID == WOW_PROJECT_CLASSIC);
+		local bothOnSameRealm = gameAccountInfo.realmID == GetRealmID();
+		if bothPlayingClassic and not bothOnSameRealm then
+			return BattleNetFriendPartyInviteRestrictionType.Realm;
+		end
+	end
+
+	if not gameAccountInfo.isInCurrentRegion then
+		return BattleNetFriendPartyInviteRestrictionType.DifferentRegion;
+	end
+
+	if not CanInviteByGameMode(gameAccountInfo) then
+		return BattleNetFriendPartyInviteRestrictionType.IncompatibleGameMode;
+	end
+
+	return BattleNetFriendPartyInviteRestrictionType.None;
+end
+=== FriendsListUtil.HasMultipleGameAccounts ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.HasMultipleGameAccounts(friendIndex)
+	if not friendIndex then
+		return false;
+	end
+
+	return C_BattleNet.GetFriendNumGameAccounts(friendIndex) > 1;
+end
+=== FriendsListUtil.InviteOrRequestToJoin ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.InviteOrRequestToJoin(playerGUID, gameAccountID)
+	if not gameAccountID then
+		return;
+	end
+
+	-- GetDisplayedInviteType and party state are not available at glue so we just send the invite directly.
+	if C_Glue.IsOnGlueScreen() then
+		C_BattleNet.InviteFriend(gameAccountID);
+		return;
+	end
+
+	local inviteType = playerGUID and GetDisplayedInviteType(playerGUID) or nil;
+	if not inviteType then
+		return;
+	end
+
+	local isRequestInvite = FriendsListUtil.IsRequestInviteType(inviteType);
+	if isRequestInvite then
+		BNRequestInviteFriend(gameAccountID);
+		return;
+	end
+
+	local isSuggestInvite = inviteType == "SUGGEST_INVITE" or inviteType == "SUGGEST_INVITE_CROSS_FACTION";
+	if isSuggestInvite and C_PartyInfo.IsPartyFull() then
+		ChatFrameUtil.DisplaySystemMessageInPrimary(ERR_GROUP_FULL);
+		return;
+	end
+
+	C_BattleNet.InviteFriend(gameAccountID);
+end
+=== FriendsListUtil.IsPlayingDifferentWoWProject ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.IsPlayingDifferentWoWProject(gameAccountInfo)
+	if not gameAccountInfo then
+		return false;
+	end
+
+	return FriendsListUtil.IsPlayingWoW(gameAccountInfo) and gameAccountInfo.wowProjectID ~= WOW_PROJECT_ID;
+end
+=== FriendsListUtil.IsPlayingWoW ===
+-- Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua
+function FriendsListUtil.IsPlayingWoW(gameAccountInfo)
+	if not gameAccountInfo then
+		return false;
+	end
+
+	return gameAccountInfo.clientProgram == BNET_CLIENT_WOW;
+end
 === GUILD_CHALLENGE_ORDER ===
 -- Interface/AddOns/Blizzard_Communities/Mainline/GuildInfo.lua
 GUILD_CHALLENGE_ORDER = { 1, 4, 2, 3 }
@@ -32425,6 +32810,21 @@ end
 	</ns0:DropdownButton>
 
 
+=== SocialUIContactsFrameInitializeAADC ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.lua
+function SocialUIContactsFrameInitializeAADC(tabData)
+	local frame = tabData.contentFrame;
+	if C_SocialRestrictions.IsFriendsDisabled() then
+		frame.ScrollBox:Hide();
+		frame.ScrollBar:Hide();
+		frame.FriendsDisabledText:SetText(SOCIAL_TAB_UNAVAILABLE:format(tabData.tabName));
+		frame.FriendsDisabledText:Show();
+	else
+		frame.ScrollBox:Show();
+		frame.ScrollBar:Show();
+		frame.FriendsDisabledText:Hide();
+	end
+end
 === SocialUIContactsFrameTemplate ===
 -- Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SocialUIContactsFrameTemplate" mixin="SocialUIContactsFrameMixin" virtual="true">
@@ -32762,6 +33162,61 @@ end
 	</ns0:EditBox>
 
 
+=== SocialUIUtil.GetIconForPresenceType ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua
+function SocialUIUtil.GetIconForPresenceType(presenceType)
+	return presenceTypeToIcon[presenceType] or presenceTypeToIcon[Enum.SocialUIPresenceType.Unknown];
+end
+=== SocialUIUtil.GetLabelForPresenceType ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua
+function SocialUIUtil.GetLabelForPresenceType(presenceType)
+	return presenceTypeToLabel[presenceType] or presenceTypeToLabel[Enum.SocialUIPresenceType.Unknown];
+end
+=== SocialUIUtil.GetPresenceTypeForBattleNetAccountInfo ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua
+function SocialUIUtil.GetPresenceTypeForBattleNetAccountInfo(accountInfo)
+	if not accountInfo or not accountInfo.gameAccountInfo.isOnline then
+		return Enum.SocialUIPresenceType.Offline;
+	elseif accountInfo.isAFK or accountInfo.gameAccountInfo.isGameAFK then
+		return Enum.SocialUIPresenceType.Away;
+	elseif accountInfo.isDND or accountInfo.gameAccountInfo.isGameBusy then
+		return Enum.SocialUIPresenceType.Busy;
+	end
+	--for appearOffline, other players will hit 'not accountInfo.gameAccountInfo.isOnline' above
+	--and GetPresenceTypeSelf would be used for self.
+
+	return Enum.SocialUIPresenceType.Online;
+end
+=== SocialUIUtil.GetPresenceTypeSelf ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua
+function SocialUIUtil.GetPresenceTypeSelf()
+	local _deprecatedPresenceID, _battleTag, _opaqueID, _broadcastText, isAFK, isBusy, _isRealIDEnabled, isAppearOffline = BNGetInfo();
+
+	if isAppearOffline then
+		return Enum.SocialUIPresenceType.AppearOffline;
+	elseif isAFK then
+		return Enum.SocialUIPresenceType.Away;
+	elseif isBusy then
+		return Enum.SocialUIPresenceType.Busy;
+	end
+
+	return Enum.SocialUIPresenceType.Online;
+end
+=== SocialUIUtil.SetBattleNetPresenceFromSocialUIPresence ===
+-- Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua
+function SocialUIUtil.SetBattleNetPresenceFromSocialUIPresence(presenceType)
+	if presenceType == Enum.SocialUIPresenceType.Online then
+		C_BattleNet.SetAFK(false);
+		C_BattleNet.SetDND(false);
+		C_BattleNet.SetAppearOffline(false);
+	elseif presenceType == Enum.SocialUIPresenceType.Away then
+		C_BattleNet.SetAFK(true);
+	elseif presenceType == Enum.SocialUIPresenceType.Busy then
+		C_BattleNet.SetDND(true);
+	elseif presenceType == Enum.SocialUIPresenceType.AppearOffline then
+		C_BattleNet.SetAppearOffline(true);
+	end
+end
 === SpellBookFrameMixin:OnActiveCategoryChanged ===
 -- Interface/AddOns/Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookFrame.lua
 function SpellBookFrameMixin:OnActiveCategoryChanged()
@@ -38047,6 +38502,18 @@ end
 {LiteralName="BANKFRAME_OPENED",Name="BankframeOpened",SynchronousEvent=true,Type="Event"}
 === event BANK_TABS_CHANGED ===
 {LiteralName="BANK_TABS_CHANGED",Name="BankTabsChanged",Payload={1={Name="bankType",Nilable=false,Type="BankType"}},SynchronousEvent=true,Type="Event"}
+=== event BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED ===
+{LiteralName="BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED",Name="BattleNetFriendTagEnabledStatusUpdated",SynchronousEvent=true,Type="Event"}
+=== event BN_CONNECTED ===
+{LiteralName="BN_CONNECTED",Name="BnConnected",Payload={1={Default=false,Name="suppressNotification",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event BN_DISCONNECTED ===
+{LiteralName="BN_DISCONNECTED",Name="BnDisconnected",Payload={1={Name="result",Nilable=false,Type="bool"},2={Default=false,Name="suppressNotification",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event BN_FRIEND_INFO_CHANGED ===
+{LiteralName="BN_FRIEND_INFO_CHANGED",Name="BnFriendInfoChanged",Payload={1={Name="friendIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
+=== event BN_FRIEND_LIST_SIZE_CHANGED ===
+{LiteralName="BN_FRIEND_LIST_SIZE_CHANGED",Name="BnFriendListSizeChanged",Payload={1={Name="accountID",Nilable=true,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event BN_INFO_CHANGED ===
+{LiteralName="BN_INFO_CHANGED",Name="BnInfoChanged",SynchronousEvent=true,Type="Event"}
 === event CALENDAR_UPDATE_GUILD_EVENTS ===
 {LiteralName="CALENDAR_UPDATE_GUILD_EVENTS",Name="CalendarUpdateGuildEvents",SynchronousEvent=true,Type="Event"}
 === event CHAT_MSG_SYSTEM ===
@@ -38253,6 +38720,8 @@ end
 {LiteralName="PLAYER_ENTERING_WORLD",Name="PlayerEnteringWorld",Payload={1={Name="isInitialLogin",Nilable=false,Type="bool"},2={Name="isReloadingUi",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_EQUIPMENT_CHANGED ===
 {LiteralName="PLAYER_EQUIPMENT_CHANGED",Name="PlayerEquipmentChanged",Payload={1={Name="equipmentSlot",Nilable=false,Type="number"},2={Name="hasCurrent",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event PLAYER_FLAGS_CHANGED ===
+{LiteralName="PLAYER_FLAGS_CHANGED",Name="PlayerFlagsChanged",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_FOCUS_CHANGED ===
 {LiteralName="PLAYER_FOCUS_CHANGED",Name="PlayerFocusChanged",SynchronousEvent=true,Type="Event"}
 === event PLAYER_GUILD_UPDATE ===

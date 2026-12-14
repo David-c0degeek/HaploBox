@@ -154,6 +154,13 @@ read_globals = {
 	"YELLOW_FONT_COLOR_CODE", "REQUIRES_GUILD_FACTION", "GUILD_EXPERIENCE_LABEL", "GUILD_REPUTATION",
 	"GUILD_EXPERIENCE_CURRENT", "GetTotalAchievementPoints", "QueryGuildEventLog", "RequestGuildRewards",
 	"GUILD_EVENT_LOG", "GUILD_PERKS_TITLE", "GUILD_REWARDS_TITLE", "GUILD_POINTS_TT",
+	"C_BattleNet", "BNGetFriendIndex", "SOCIAL_UI_FAVORITE_FRIENDS_LIST_HEADER", "SOCIAL_UI_FRIENDS_LIST_HEADER",
+	"BNGetNumFriends", "FriendsListSocialCardMixin", "FriendsListUtil",
+	"BattleNetFriendPartyInviteRestrictionType", "TRAVEL_PASS_INVITE", "SocialUIUtil", "C_Texture",
+	"SOCIAL_UI_FRIENDS_LIST_PARTY_BUTTON_OFFLINE_TOOLTIP", "BNConnected", "BNet_GetBattleTagSelf",
+	"BNet_GetBattleTagComponents", "BATTLE_TAG_FONT_COLOR", "BATTLE_TAG_SUFFIX_FONT_COLOR",
+	"SOCIAL_UI_BATTLE_NET_UNAVAILABLE_NOTICE", "C_SocialRestrictions", "SOCIAL_TAB_UNAVAILABLE", "SOCIAL_UI_FRIENDS_TAB_NAME",
+	"SOCIAL_UI_PRESENCE_TYPE_DROPDOWN_TOOLTIP_FORMAT", "SocialUIFrame",
 	"ToggleHelpFrame", "ShowMacroFrame", "ToggleStoreUI", "C_SplashScreen", "Logout", "CancelLogout", "Quit",
 	"C_StorePublic", "Kiosk",
 	"ITEM_TEXT_FONTS",
@@ -242,7 +249,7 @@ files["Chat.lua"] = { globals = { "HaploBoxCharDB.chatHistory" } }
 files["Guide.lua"] = { globals = { "HaploBoxCharDB.guidePoint", "HaploBoxCharDB.guideQuest", "HaploBoxCharDB.guideSkips" } }
 files["ClickBind.lua"] = { globals = { "HaploBoxCharDB.clickBindHint" } }
 files["ClickCast.lua"] = { globals = { "ClickCastFrames", "HaploBoxCharDB.clickBindings" } }
-files["Core.lua"] = { globals = { "HaploBoxDB", "HaploBoxTeam", "HaploBoxCharDB", "HaploBoxTeam.leader", "SlashCmdList.HAPLOBOX", "SLASH_HAPLOBOX1", "SLASH_HAPLOBOX2", "BINDING_HEADER_HAPLOBOX", "BINDING_NAME_HAPLOBOX_ACCEPT", "BINDING_NAME_HAPLOBOX_CHEAPEST", "BINDING_NAME_HAPLOBOX_GATHER_MAP", "BINDING_NAME_HAPLOBOX_CHARACTER", "BINDING_NAME_HAPLOBOX_GUILD", "BINDING_NAME_HAPLOBOX_LEAD", "BINDING_NAME_HAPLOBOX_MAIN_VIEW", "BINDING_NAME_HAPLOBOX_ROLE_DPS", "BINDING_NAME_HAPLOBOX_ROLE_HEALER", "BINDING_NAME_HAPLOBOX_ROLE_TANK", "BINDING_NAME_HAPLOBOX_TAKE_LEAD", "BINDING_NAME_HAPLOBOX_TARGET_LEADER", "BINDING_NAME_HAPLOBOX_UNLOCK", "BINDING_NAME_HAPLOBOX_VIEW" } }
+files["Core.lua"] = { globals = { "HaploBoxDB", "HaploBoxTeam", "HaploBoxCharDB", "HaploBoxTeam.leader", "SlashCmdList.HAPLOBOX", "SLASH_HAPLOBOX1", "SLASH_HAPLOBOX2", "BINDING_HEADER_HAPLOBOX", "BINDING_NAME_HAPLOBOX_ACCEPT", "BINDING_NAME_HAPLOBOX_CHEAPEST", "BINDING_NAME_HAPLOBOX_GATHER_MAP", "BINDING_NAME_HAPLOBOX_CHARACTER", "BINDING_NAME_HAPLOBOX_GUILD", "BINDING_NAME_HAPLOBOX_FRIENDS", "BINDING_NAME_HAPLOBOX_LEAD", "BINDING_NAME_HAPLOBOX_MAIN_VIEW", "BINDING_NAME_HAPLOBOX_ROLE_DPS", "BINDING_NAME_HAPLOBOX_ROLE_HEALER", "BINDING_NAME_HAPLOBOX_ROLE_TANK", "BINDING_NAME_HAPLOBOX_TAKE_LEAD", "BINDING_NAME_HAPLOBOX_TARGET_LEADER", "BINDING_NAME_HAPLOBOX_UNLOCK", "BINDING_NAME_HAPLOBOX_VIEW" } }
 files["Flights.lua"] = { globals = { "HaploBoxDB.flightBase" } }
 files["Items.lua"] = { globals = { "HaploBoxItems" } }
 files["Lead.lua"] = { globals = { "HaploBoxTeam.leaderEpoch", "HaploBoxTeam.leaderEpochName" } }

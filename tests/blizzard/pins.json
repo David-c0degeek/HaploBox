@@ -10,10 +10,13 @@
   "AddonList_Update",
   "AnchorUtil",
   "AutoEquipCursorItem",
+  "BNet_GetBattleTagComponents",
+  "BNet_GetBattleTagSelf",
   "BUYBACK_ITEMS_PER_PAGE",
   "BackdropTemplateMixin",
   "BackpackTokenFrame",
   "BankFrame",
+  "BattleNetFriendPartyInviteRestrictionType",
   "BreakUpLargeNumbers",
   "CALENDAR_WEEKDAY_NAMES",
   "CAMERA_MODIFICATION_TYPE_DISCARD",
@@ -79,6 +82,8 @@
   "FCFTab_UpdateColors",
   "FONT_COLOR_CODE_CLOSE",
   "FocusFrame",
+  "FriendsListSocialCardMixin",
+  "FriendsListUtil",
   "GUILD_CHALLENGE_ORDER",
   "G_GameMenuFrameContextKey",
   "GameEvent",
@@ -274,6 +279,8 @@
   "ShowMacroFrame",
   "ShowUIPanel",
   "SlashCmdList",
+  "SocialUIFrame",
+  "SocialUIUtil",
   "StackSplitCancelButton_OnClick",
   "StackSplitFrame",
   "StaticPopupSpecial_Hide",
@@ -690,6 +697,18 @@
    ],
    "hash": "e605cf25137c"
   },
+  "BNet_GetBattleTagComponents": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/AccountUtil.lua"
+   ],
+   "hash": "157a71ea0c18"
+  },
+  "BNet_GetBattleTagSelf": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/AccountUtil.lua"
+   ],
+   "hash": "db33fe912012"
+  },
   "BUYBACK_ITEMS_PER_PAGE": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua"
@@ -791,6 +810,12 @@
     "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"
    ],
    "hash": "20792994151d"
+  },
+  "BattleNetFriendPartyInviteRestrictionType": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListConstants.lua"
+   ],
+   "hash": "f05b7d8ed890"
   },
   "BigRedThreeSliceButtonTemplate": {
    "files": [
@@ -1127,6 +1152,48 @@
     "API documentation"
    ],
    "hash": "1de05444e471"
+  },
+  "C_BattleNet.GetFriendAccountInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dcb2e2b2ce58"
+  },
+  "C_BattleNet.GetFriendGameAccountInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "98d70ef8de77"
+  },
+  "C_BattleNet.GetFriendNumGameAccounts": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f126aee18bfa"
+  },
+  "C_BattleNet.GetGameAccountInfoByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cda1cd83c24b"
+  },
+  "C_BattleNet.IsBattleNetFriendsListEnabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "30e7fb3b7841"
+  },
+  "C_BattleNet.IsBattleNetFriendsListSupported": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6f2f58392b31"
+  },
+  "C_BattleNet.SearchFriends": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "17fd722c5c65"
   },
   "C_CVar.GetCVar": {
    "files": [
@@ -2514,6 +2581,12 @@
    ],
    "hash": "7c455554ac45"
   },
+  "C_SocialRestrictions.IsFriendsDisabled": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5ac1939eddd8"
+  },
   "C_SpecializationInfo.GetActiveSpecGroup": {
    "files": [
     "API documentation"
@@ -2729,6 +2802,12 @@
     "API documentation"
    ],
    "hash": "facdecdbf034"
+  },
+  "C_Texture.SetTitleIconTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d764511c1806"
   },
   "C_Timer.After": {
    "files": [
@@ -3413,12 +3492,6 @@
     "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml"
    ],
    "hash": "61c7b68036d3"
-  },
-  "ChatFrameUtil": {
-   "files": [
-    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
-   ],
-   "hash": "af733fdd8210"
   },
   "ChatFrameUtil.InsertLink": {
    "files": [
@@ -4328,6 +4401,12 @@
    ],
    "hash": "79901e4123f0"
   },
+  "Enum.SocialUIPresenceType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "42fa4b2c2bcb"
+  },
   "Enum.SpellBookItemType": {
    "files": [
     "API documentation"
@@ -4351,6 +4430,12 @@
     "API documentation"
    ],
    "hash": "c89c08624a60"
+  },
+  "Enum.TitleIconVersion": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2f29ef6b9953"
   },
   "Enum.TooltipDataLineType": {
    "files": [
@@ -4520,6 +4605,126 @@
     "Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.xml"
    ],
    "hash": "3b1035fb3432"
+  },
+  "FriendsListSocialCardMixin": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua"
+   ],
+   "hash": "4e232394b777"
+  },
+  "FriendsListSocialCardMixin:BuildTooltip": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua"
+   ],
+   "hash": "750e64d5ed7d"
+  },
+  "FriendsListSocialCardMixin:OpenMenu": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua"
+   ],
+   "hash": "b21cceaf82a4"
+  },
+  "FriendsListSocialCardPartyButtonMixin:RefreshEnabledState": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua"
+   ],
+   "hash": "bb0e720e5daf"
+  },
+  "FriendsListSocialCardPartyButtonMixin:TryInviteFriend": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua"
+   ],
+   "hash": "23f4a9e6f8fe"
+  },
+  "FriendsListSocialViewMixin:GenerateDataProvider": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListTemplates.lua"
+   ],
+   "hash": "491e4beb1994"
+  },
+  "FriendsListUtil.BuildCharacterClassDisplayText": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "b8bea5efb1dc"
+  },
+  "FriendsListUtil.BuildCharacterLevelDisplayText": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "c847e38445d0"
+  },
+  "FriendsListUtil.BuildCharacterNameDisplayText": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "2bcb63cd8ba6"
+  },
+  "FriendsListUtil.BuildFriendNameDisplayText": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "f6e349f6d4b2"
+  },
+  "FriendsListUtil.BuildLocationDisplayText": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "5c4835d52a73"
+  },
+  "FriendsListUtil.GetBattleNetFriendGameAccountInfoIfExactlyOneDirectInviteTargetExists": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "b7e205897451"
+  },
+  "FriendsListUtil.GetBattleNetFriendPartyInviteRestriction": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "59bf26fe1c0c"
+  },
+  "FriendsListUtil.GetBattleNetFriendPartyInviteRestrictionText": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "df7df68ad3c2"
+  },
+  "FriendsListUtil.GetFriendNameColorForFriendType": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "45de6f4797c2"
+  },
+  "FriendsListUtil.GetGameAccountPartyInviteRestriction": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "39b56b1b161a"
+  },
+  "FriendsListUtil.HasMultipleGameAccounts": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "77709d910086"
+  },
+  "FriendsListUtil.InviteOrRequestToJoin": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "93184c935262"
+  },
+  "FriendsListUtil.IsPlayingDifferentWoWProject": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "b4c294507b3c"
+  },
+  "FriendsListUtil.IsPlayingWoW": {
+   "files": [
+    "Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsListUtil.lua"
+   ],
+   "hash": "a0fcd11d2f09"
   },
   "GUILD_CHALLENGE_ORDER": {
    "files": [
@@ -7569,6 +7774,12 @@
    ],
    "hash": "0903970bb917"
   },
+  "SocialUIContactsFrameInitializeAADC": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.lua"
+   ],
+   "hash": "89715ba2ab05"
+  },
   "SocialUIContactsFrameTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml"
@@ -7604,6 +7815,36 @@
     "Interface/AddOns/Blizzard_SocialUIShared/SocialUISharedTemplates.xml"
    ],
    "hash": "d21f250ab9ee"
+  },
+  "SocialUIUtil.GetIconForPresenceType": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua"
+   ],
+   "hash": "33b229e24b06"
+  },
+  "SocialUIUtil.GetLabelForPresenceType": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua"
+   ],
+   "hash": "ed1b3441e778"
+  },
+  "SocialUIUtil.GetPresenceTypeForBattleNetAccountInfo": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua"
+   ],
+   "hash": "b7952034be7b"
+  },
+  "SocialUIUtil.GetPresenceTypeSelf": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua"
+   ],
+   "hash": "92a8a0bfe0c9"
+  },
+  "SocialUIUtil.SetBattleNetPresenceFromSocialUIPresence": {
+   "files": [
+    "Interface/AddOns/Blizzard_SocialUIShared/SocialUIUtil.lua"
+   ],
+   "hash": "dc49f2ed90d6"
   },
   "SpellBookFrameMixin:OnActiveCategoryChanged": {
    "files": [
@@ -8700,6 +8941,42 @@
    ],
    "hash": "8a0b2a37e3d2"
   },
+  "event BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f6cf89c06067"
+  },
+  "event BN_CONNECTED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "af2207bf1684"
+  },
+  "event BN_DISCONNECTED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "35d4084299ca"
+  },
+  "event BN_FRIEND_INFO_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "479bad3bc867"
+  },
+  "event BN_FRIEND_LIST_SIZE_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3cc448d759e4"
+  },
+  "event BN_INFO_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "73c667f6ed42"
+  },
   "event CALENDAR_UPDATE_GUILD_EVENTS": {
    "files": [
     "API documentation"
@@ -9317,6 +9594,12 @@
     "API documentation"
    ],
    "hash": "7c1b68e693b4"
+  },
+  "event PLAYER_FLAGS_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5e516197b473"
   },
   "event PLAYER_FOCUS_CHANGED": {
    "files": [

@@ -1890,6 +1890,7 @@ BINDING_NAME_HAPLOBOX_CHEAPEST = "Show or hide the cheapest items (Delete cheape
 BINDING_NAME_HAPLOBOX_GATHER_MAP = "Gatherer map: show or hide (not in the Main view)"
 BINDING_NAME_HAPLOBOX_CHARACTER = "Character window (own windows): show or hide"
 BINDING_NAME_HAPLOBOX_GUILD = "Guild view (own windows): show or hide"
+BINDING_NAME_HAPLOBOX_FRIENDS = "Friends window (own windows): show or hide"
 BINDING_NAME_HAPLOBOX_MAIN_VIEW = "Main view / Follower view"
 
 -- ---------------------------------------------------------------- settings

@@ -49,4 +49,7 @@
 	<Binding name="HAPLOBOX_GUILD" category="ADDONS">
 		HaploBox.OwnWindows.Toggle("guild")
 	</Binding>
+	<Binding name="HAPLOBOX_FRIENDS" category="ADDONS">
+		HaploBox.OwnWindows.Toggle("friends")
+	</Binding>
 </Bindings>
