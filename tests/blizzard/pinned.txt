@@ -11014,6 +11014,8 @@ IsEncounterSuppressingRelease = function()
 end
 === IsFalling ===
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="IsFalling",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== IsFlying ===
+{Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="IsFlying",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === IsInInstance ===
 {Name="IsInInstance",Returns={1={Name="isInInstance",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"}},Type="Function"}
 === IsIndoors ===
@@ -11024,6 +11026,8 @@ end
 {Name="IsResting",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === IsShiftKeyDown ===
 {Name="IsShiftKeyDown",Returns={1={Name="down",Nilable=false,Type="bool"}},Type="Function"}
+=== IsSwimming ===
+{Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="IsSwimming",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === IsXPUserDisabled ===
 {Name="IsXPUserDisabled",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === ItemRefShoppingTooltip1 ===

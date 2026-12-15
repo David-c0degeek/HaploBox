@@ -1334,6 +1334,9 @@ end }
 function GetPlayerFacing() return W.facing or 0 end
 function IsIndoors() return false end
 function IsInInstance() return W.instance or false end
+function IsFlying() return W.flying == true end
+function IsSwimming() return W.swimming == true end
+function IsFalling() return W.falling == true end
 function CreateVector2D(x, y) return { x = x, y = y } end
 -- the game's walk up a map's parents to the first (or, topMost, the last) of mapType
 MapUtil = {

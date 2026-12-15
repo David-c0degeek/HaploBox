@@ -93,6 +93,7 @@ test("the arrow is off by default", function()
 	login({ modules = { guides = true } }, standardTeam("Haplo"))
 	eq(HB.GetModule("guidearrow").enabled, false, "off")
 	eq(HB.Test.GuideArrow(), nil, "not built")
+	eq(select(3, HB.Test.GuideArrow()), nil, "no crossing sampler")
 end)
 
 test("the arrow drags to a saved place", function()
@@ -122,4 +123,165 @@ test("a position or facing the client gives as not a number: unknown, never a br
 	tick()
 	eq(a.distance.text, "200 yd", "")
 	eq(a.icon:IsShown(), false, "an infinite facing: no direction")
+end)
+
+-- ---------------------------------------------------------------- zone crossings
+
+-- three zones side by side, 1000 yards each, west to east: 1429, 1431, 1432 (one continent)
+local WORLDS = { [1429] = { 0, 0, 0, 0, -1000, -1000, 0 }, [1431] = { 0, 0, -1000, 0, -1000, -1000, 0 },
+	[1432] = { 0, 0, -2000, 0, -1000, -1000, 0 } }
+local function stand(map, x, y) W.map = { id = map, x = x, y = y, w = 1000, h = 1000 } end
+local function walk(map, x, y)
+	stand(map, x, y)
+	advance(1)
+	select(3, HB.Test.GuideArrow()).fn()
+end
+-- over the border from one zone into the next, at height y
+local function cross(y, a, b)
+	advance(4)   -- a pause first: the step before was elsewhere
+	walk(a or 1429, 0.99, y)
+	walk(b or 1431, 0.01, y)
+end
+local function known(key) return (HaploBoxDB.guideCrossings and HaploBoxDB.guideCrossings[0] or {})[key or "1429:1431"] or {} end
+local function crossingsSetup(place)
+	W.worldOf = WORLDS
+	stand(1429, 0.5, 0.5)
+	login({ modules = { guides = true, guidearrow = true } }, standardTeam("Haplo"))
+	advance(1)
+	HB.Guide.Steps = function() return { { kind = "do", titles = { "Wolves" }, quests = { 1 }, place = place or { map = 1431, x = 0.5, y = 0.5 } } } end
+	HB.Notify("GuideChanged")
+	return (HB.Test.GuideArrow())
+end
+
+test("walking over a zone border on foot learns a crossing there", function()
+	crossingsSetup()
+	cross(0.5)
+	local k = known()
+	eq(#k, 1, "one crossing")
+	eq(k[1].ax .. "," .. k[1].ay .. "," .. k[1].bx .. "," .. k[1].by .. "," .. k[1].n, "-500,-990,-500,-1010,1",
+		"the step on each side of the border")
+	cross(0.51)
+	eq(#known(), 1, "10 yards away: the same crossing")
+	eq(known()[1].n, 2, "walked twice")
+end)
+
+test("no crossing while flying, swimming, falling, on a taxi, dead, after a jump or a pause", function()
+	crossingsSetup()
+	for _, flag in ipairs({ "flying", "swimming", "falling", "onTaxi", "dead" }) do
+		advance(4)
+		walk(1429, 0.99, 0.5)
+		W[flag] = true
+		walk(1431, 0.01, 0.5)
+		W[flag] = nil
+		eq(#known(), 0, flag)
+	end
+	advance(4)
+	walk(1429, 0.9, 0.5)
+	walk(1431, 0.01, 0.5)
+	eq(#known(), 0, "110 yards in one step: not a walk")
+	advance(4)
+	walk(1429, 0.99, 0.5)
+	advance(3)
+	walk(1431, 0.01, 0.5)
+	eq(#known(), 0, "4 s between the steps")
+end)
+
+test("at most four crossings per pair of zones; the least walked goes", function()
+	crossingsSetup()
+	cross(0.1)
+	cross(0.1)
+	for _, y in ipairs({ 0.3, 0.5, 0.7, 0.9 }) do cross(y) end
+	local k = known()
+	eq(#k, 4, "four kept")
+	local twice = false
+	for _, p in ipairs(k) do if p.n == 2 then twice = true end end
+	eq(twice, true, "the one walked twice stays")
+end)
+
+test("a place in another zone: the arrow leads to the nearest known crossing, then on", function()
+	local a = crossingsSetup({ map = 1432, x = 0.5, y = 0.5 })
+	cross(0.9)
+	cross(0.2)
+	cross(0.5, 1431, 1432)
+	stand(1429, 0.5, 0.3)
+	HB.Notify("GuideChanged")
+	eq(a.where.text, "to Map 1431", "first into the next zone")
+	eq(a.distance.text, "520 yd", "to the crossing at height 0.2 (its step in 1431: 510 east, 100 north), not 0.9")
+	stand(1431, 0.05, 0.2)
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "to Map 1432", "over the border: the next crossing")
+	stand(1432, 0.2, 0.5)
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "Map 1432", "in the place's zone: the place itself")
+	eq(a.distance.text, "300 yd", "")
+end)
+
+test("no known way: straight at the place, and it says so; forget clears the crossings", function()
+	local a = crossingsSetup()
+	eq(a.where.text, "Map 1431 (no known way)", "")
+	eq(a.distance.text, "1000 yd", "straight")
+	cross(0.5)
+	stand(1429, 0.5, 0.5)
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "to Map 1431", "a way now")
+	SlashCmdList.HAPLOBOX("guidearrow forget")
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(next(HaploBoxDB.guideCrossings or {}), nil, "forgotten")
+	eq(a.where.text, "Map 1431 (no known way)", "")
+end)
+
+test("an unreadable or missing movement state counts as not walking", function()
+	crossingsSetup()
+	local swim = IsSwimming
+	IsSwimming = nil
+	cross(0.5)
+	IsSwimming = swim
+	eq(#known(), 0, "no swim state: nothing learned")
+	W.secrets = { [false] = true }
+	cross(0.5)
+	W.secrets = nil
+	eq(#known(), 0, "secret states: nothing learned")
+end)
+
+test("the crossings belong to the account: a profile reset keeps them", function()
+	crossingsSetup()
+	cross(0.5)
+	HB.Profiles.Reset("Default")
+	advance(1)
+	eq(#known(), 1, "kept")
+end)
+
+test("uneven steps over the border: the arrow aims inside the next zone, and back the other way", function()
+	local a = crossingsSetup()
+	advance(4)
+	walk(1429, 0.96, 0.5)   -- 40 yards before the border
+	walk(1431, 0.01, 0.5)   -- 10 yards after
+	stand(1429, 0.99, 0.5)   -- 10 yards before the border, facing east
+	W.facing = 3 * math.pi / 2
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "to Map 1431", "")
+	eq(a.distance.text, "20 yd", "to the point 10 yards into the next zone")
+	assert(math.abs(a.icon.rotation) < 0.01, "straight ahead, not back: " .. a.icon.rotation)
+	HB.Guide.Steps = function() return { { kind = "do", titles = { "Back" }, quests = { 2 }, place = { map = 1429, x = 0.5, y = 0.5 } } } end
+	stand(1431, 0.02, 0.5)   -- the other way: 20 yards into 1431, facing west
+	W.facing = math.pi / 2
+	HB.Notify("GuideChanged")
+	eq(a.where.text, "to Map 1429", "the same crossing the other way")
+	eq(a.distance.text, "60 yd", "to the point 40 yards inside 1429")
+	assert(math.abs(a.icon.rotation) < 0.01, "straight ahead: " .. a.icon.rotation)
+end)
+
+test("leaving the place's zone again works the way out afresh from where the player is", function()
+	local a = crossingsSetup()
+	cross(0.1)
+	cross(0.9)
+	stand(1429, 0.95, 0.15)
+	HB.Notify("GuideChanged")
+	eq(a.distance.text, "78 yd", "the crossing at 0.1")
+	stand(1431, 0.5, 0.5)
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "Map 1431", "in the place's zone")
+	stand(1429, 0.95, 0.85)
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.distance.text, "78 yd", "back in the first zone near 0.9: the crossing at 0.9")
 end)

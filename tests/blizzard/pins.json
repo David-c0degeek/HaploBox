@@ -113,11 +113,13 @@
   "IsControlKeyDown",
   "IsEncounterSuppressingRelease",
   "IsFalling",
+  "IsFlying",
   "IsInInstance",
   "IsIndoors",
   "IsOutOfBounds",
   "IsResting",
   "IsShiftKeyDown",
+  "IsSwimming",
   "IsXPUserDisabled",
   "ItemRefTooltip",
   "ItemSocketingFrame",
@@ -2561,6 +2563,12 @@
    ],
    "hash": "4997c322f59f"
   },
+  "IsFlying": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9a4ea7c80e9b"
+  },
   "IsInInstance": {
    "files": [
     "API documentation"
@@ -2590,6 +2598,12 @@
     "API documentation"
    ],
    "hash": "445bee99af3f"
+  },
+  "IsSwimming": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dd098a703c7b"
   },
   "IsXPUserDisabled": {
    "files": [
