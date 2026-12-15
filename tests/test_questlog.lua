@@ -510,6 +510,17 @@ test("the log closed on the Guide page opens on the list", function()
 	eq(page:IsShown(), false, "the list next time")
 end)
 
+test("no Window button on the Guide page without the guide window part", function()
+	eq(guideLog().window, nil, "no button")
+end)
+
+test("the Guide page's Window button opens the guide window", function()
+	local page = guideLog({ db = { modules = { questlog = true, guides = true, guidewindow = true } } })
+	page.window.scripts.OnClick(page.window)
+	local win = HB.Test.GuideWindow()
+	eq(win and win:IsShown(), true, "the window opens")
+end)
+
 test("no Guide tabs without the guides part", function()
 	eq(guideLog({ db = { modules = { questlog = true } } }), nil, "")
 end)

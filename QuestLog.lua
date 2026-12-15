@@ -317,6 +317,11 @@ local function buildGuide()
 	end
 	page.levels = HB.UI.Dropdown(page, 90, bands, bandText, pickWith("levels"))
 	page.levels:SetPoint("LEFT", page.zone, "RIGHT", 6, 0)
+	if HB.IsModuleOn("guidewindow") then   -- enabled after this part (load order)
+		page.window = HB.UI.Button(page, "Window", 60, 20)
+		page.window:SetPoint("LEFT", page.levels, "RIGHT", 6, 0)
+		page.window:SetScript("OnClick", function() HB.GuideWindow.Toggle() end)
+	end
 	page.scroll = HB.UI.ScrollArea(page)
 	page.scroll:SetPoint("TOPLEFT", PAD, -PAD - PICKER_H)
 	page.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)

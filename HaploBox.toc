@@ -80,6 +80,7 @@ QuestTips.lua
 QuestPins.lua
 QuestPins.xml
 Guide.lua
+GuideWindow.lua
 Lead.lua
 Cast.lua
 Dispels.lua

@@ -180,10 +180,12 @@ end
 -- the pick, nil for the default
 function G.Pick() return cleanPick(HaploBoxCharDB.guidePick) end
 
+-- a map's name as the client gives it, else "map <id>"
 local function mapName(map)
 	local ok, info = pcall(C_Map.GetMapInfo, map)
 	return (ok and HB.ReadField(info, "name", "string")) or ("map " .. map)
 end
+G.MapName = mapName
 
 -- The zones the picker offers, by name: { { map, name } }: the zones of the toon's
 -- continent as the client lists them, and the saved pick also when it lies elsewhere.
@@ -563,10 +565,14 @@ function M:OnEnable()
 	self:RegisterCallback("TeamQuestsChanged", askTeam)
 	self:RegisterCallback("SettingChanged", function(key) if key == "guideTeam" then rebuild() end end)
 	self:RegisterSlash("guide", function(rest)
-		if rest ~= "unskip" then HB.print("|cffffff00/hb guide unskip|r brings back every step you skipped") return end
+		if rest == "window" then HB.GuideWindow.Toggle() return end
+		if rest ~= "unskip" then
+			HB.print("|cffffff00/hb guide window|r opens the guide window; |cffffff00/hb guide unskip|r brings back every step you skipped")
+			return
+		end
 		HaploBoxCharDB.guideSkips = nil
 		rebuild()
 		HB.print("guide: every skipped step is back")
-	end, "unskip - bring back the guide steps you skipped")
+	end, "window | unskip - open the guide window; bring back the guide steps you skipped")
 	HB.QuestTargets.Use(rebuild)
 end

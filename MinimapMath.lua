@@ -13,9 +13,12 @@ local function mapSize(mapID)
 	if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return end
 	local ok1, _, tl = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(0, 0))
 	local ok2, _, br = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(1, 1))
-	if not (ok1 and ok2 and tl and br) then return end
-	local w, h = math.abs(tl.y - br.y), math.abs(tl.x - br.x)  -- world y runs along map x
-	if w > 0 and h > 0 then
+	if not (ok1 and ok2) then return end
+	local tx, ty = HB.ReadField(tl, "x", "number"), HB.ReadField(tl, "y", "number")
+	local bx, by = HB.ReadField(br, "x", "number"), HB.ReadField(br, "y", "number")
+	if not (tx and ty and bx and by) then return end
+	local w, h = math.abs(ty - by), math.abs(tx - bx)  -- world y runs along map x
+	if w > 0 and h > 0 and w < math.huge and h < math.huge then
 		sizes[mapID] = { w, h }
 		return w, h
 	end
@@ -153,4 +156,4 @@ local function follow(pins)
 end
 
 HB.MinimapMath = { PlayerPos = playerPos, Snapshot = snapshot, ToOffset = mapToOffset, ToMap = offsetToMap, Inside = onMap,
-	Edge = toEdge, Follow = follow }
+	Edge = toEdge, Follow = follow, MapSize = mapSize }

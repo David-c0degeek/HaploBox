@@ -170,13 +170,7 @@ local function draw()
 		local title = HB.QuestTargets.Title(id)
 		local done = HB.Call(C_QuestLog.IsComplete, id) == true
 		add(title .. (done and " (done)" or ""), done and GREEN or YELLOW, id)
-		local objs = HB.Call(C_QuestLog.GetQuestObjectives, id)
-		for _, o in ipairs(type(objs) == "table" and objs or {}) do
-			if type(o) == "table" then
-				local text = HB.Str(o.text) or ((o.numFulfilled or 0) .. "/" .. (o.numRequired or 0))
-				add(text, o.finished and GREY or { 1, 1, 1 }, nil, true)
-			end
-		end
+		for _, o in ipairs(HB.QuestTargets.Objectives(id)) do add(o.text, o.finished and GREY or { 1, 1, 1 }, nil, true) end
 		for _, name in ipairs(team) do add(HB.TeamQuests.Line(name, id), GREY, nil, true) end
 	end
 	for i = n + 1, #lines do lines[i]:Hide() end

@@ -1067,6 +1067,18 @@
     "C_Map.ClearUserWaypoint"
    ]
   },
+  "guide-window": {
+   "why": "The guide window refreshes its distance line on a C_Timer.NewTicker that runs only while the window is shown; the ticker's Cancel stops it.",
+   "symbols": [
+    "C_Timer.NewTicker"
+   ]
+  },
+  "quest-objectives": {
+   "why": "A quest's objectives as the game words them for the quest tracker and the guide window: C_QuestLog.GetQuestObjectives(questID) returns QuestObjectiveInfo rows (text, finished, numFulfilled, numRequired), each read only when readable.",
+   "symbols": [
+    "C_QuestLog.GetQuestObjectives"
+   ]
+  },
   "guide-zones": {
    "why": "The guide picker lists the zones of the toon's continent: MapUtil.GetMapParentInfo walks C_Map.GetMapInfo parents to the first map of Enum.UIMapType.Continent; C_Map.GetMapChildrenInfo(continent, Enum.UIMapType.Zone, true) returns UiMapDetails (mapID, name) for its zones.",
    "symbols": [

@@ -469,6 +469,22 @@ end
 -- true when the quest is in this toon's log (false also when the game cannot say)
 function T.InLog(questID) return (T.LogIndex(questID) or 0) > 0 end
 
+-- This toon's objectives of a quest in its log as the game words them: { { text, finished } };
+-- a row with no readable text shows its readable count ("3/10"), else it is left out.
+-- blizzard: quest-objectives
+function T.Objectives(questID)
+	local out = {}
+	for _, o in ipairs(HB.Readable(HB.Call(C_QuestLog.GetQuestObjectives, questID), "table") or {}) do
+		local text = HB.Str(HB.ReadField(o, "text", "string"))
+		if not text then
+			local have, need = HB.ReadField(o, "numFulfilled", "number"), HB.ReadField(o, "numRequired", "number")
+			text = have and need and (have .. "/" .. need)
+		end
+		if text then out[#out + 1] = { text = text, finished = HB.ReadField(o, "finished", "boolean") == true } end
+	end
+	return out
+end
+
 -- the quest's title, or "quest <id>"
 function T.Title(questID)
 	return HB.Str(HB.Call(C_QuestLog.GetTitleForQuestID, questID)) or ("quest " .. questID)

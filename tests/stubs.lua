@@ -367,7 +367,13 @@ end
 -- timers
 C_Timer = {
 	After = function(d, fn) W.timers[#W.timers + 1] = { at = W.now + d, fn = fn } end,
-	NewTicker = function() return {} end,
+	-- a ticker is recorded, not run: W.tickers; Cancel marks it
+	NewTicker = function(d, fn)
+		local t = { every = d, fn = fn, Cancel = function(self) self.cancelled = true end }
+		W.tickers = W.tickers or {}
+		W.tickers[#W.tickers + 1] = t
+		return t
+	end,
 	-- a timer run by advance() unless cancelled
 	NewTimer = function(d, fn)
 		local h = { cancelled = false }
