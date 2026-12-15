@@ -1068,7 +1068,7 @@
    ]
   },
   "guide-window": {
-   "why": "The guide window refreshes its distance line on a C_Timer.NewTicker that runs only while the window is shown; the ticker's Cancel stops it.",
+   "why": "The guide window refreshes its distance line on a C_Timer.NewTicker that runs only while the window is shown; the ticker's Cancel stops it. The current step's icon is a Texture with SetAtlas: QuestNormal (take), QuestTurnin (hand in) and bonusobjectives-title-icon (do), atlases the game's own UI uses; a do step's share of finished objectives is a StatusBar (SetMinMaxValues 0-1, SetValue, SetStatusBarTexture, SetStatusBarColor).",
    "symbols": [
     "C_Timer.NewTicker"
    ]

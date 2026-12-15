@@ -242,6 +242,30 @@ test("Skip drops the step's quests for this character, also after a reload; /hb 
 	eq(steps(), "accept:1,2;accept:3", "back")
 end)
 
+test("undo brings back only the last skip of the session, and only the keys it added", function()
+	start({ { id = 1, questLevel = 10, givers = at(52, 50) }, { id = 2, questLevel = 10, givers = at(53, 50) },
+		{ id = 3, questLevel = 10, givers = at(60, 50) }, { id = 4, questLevel = 10, givers = at(65, 50) } },
+		{ before = function() HaploBoxCharDB = { guideSkips = { ["accept:1"] = true } } end })
+	advance(1)
+	eq(steps(), "accept:2;accept:3;accept:4", "quest 1 skipped before this session")
+	eq(HB.Guide.CanUndo(), false, "nothing to undo yet")
+	-- a step naming quest 1 again: its skip is not this one's, so undo leaves it
+	HB.Guide.Skip({ kind = "accept", quests = { 1, 2 } })
+	HB.Guide.Skip(HB.Guide.Steps()[1])
+	advance(1)
+	eq(steps(), "accept:4", "two skips")
+	HB.Guide.UndoSkip()
+	advance(1)
+	eq(steps(), "accept:3;accept:4", "the last skip back")
+	HB.Guide.UndoSkip()
+	advance(1)
+	eq(steps(), "accept:2;accept:3;accept:4", "the first back; quest 1 still skipped")
+	eq(HB.Guide.CanUndo(), false, "nothing left to undo")
+	HB.Guide.Skip(HB.Guide.Steps()[1])
+	SlashCmdList.HAPLOBOX("guide unskip")
+	eq(HB.Guide.CanUndo(), false, "unskip empties the undo list")
+end)
+
 test("a skipped quest leaves its run; the rest of the run stays", function()
 	start({ { id = 1, questLevel = 10, givers = at(52, 50) }, { id = 2, name = "Bear Hides", questLevel = 10, givers = at(53, 50) } },
 		{ before = function() HaploBoxCharDB = { guideSkips = { ["accept:1"] = true } } end })
@@ -536,6 +560,25 @@ test("a run fits one message: at most eight quests; every quest stays in a step 
 	advance(3)
 	eq(HB.Guide.Steps()[1].id, "accept:9,10", "the rest of the givers")
 	eq(payload(), "accept|9,10", "")
+end)
+
+test("with the team mode, undo puts the restored step back at the queue's head and the team is asked about it", function()
+	start(teamRows(3), { team = true })
+	settle()
+	local first = HB.Guide.Steps()[1].id
+	HB.Guide.Skip(HB.Guide.Steps()[1])
+	advance(1)
+	local second = HB.Guide.Steps()[1].id
+	assert(second ~= first, "skipped")
+	local n = #asks()
+	HB.Guide.UndoSkip()
+	advance(1)
+	eq(HB.Guide.Steps()[1].id, first, "the restored step leads again")
+	eq(HB.Guide.Steps()[2].id, second, "the rest of the queue as it was")
+	local count = 0
+	for _, s in ipairs(HB.Guide.Steps()) do if s.id == first then count = count + 1 end end
+	eq(count, 1, "once in the queue")
+	assert(#asks() > n, "the team asked about the restored step")
 end)
 
 test("a toon that left no longer counts; Skip takes the head off the queue; the team mode off is the solo guide", function()

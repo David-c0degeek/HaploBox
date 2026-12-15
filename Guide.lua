@@ -473,8 +473,12 @@ local function unqueued(s, queued)
 	return out
 end
 
--- the leader's new order into the queue: queued steps stay (with their new data while
--- the order still has them), new ones join at the end; skipped ones go
+-- the keys an undone skip brought back: with the team mode, their steps go to the queue's
+-- head at the next enqueue
+local restored
+
+-- the leader's new order into the queue: restored steps first, then queued steps stay (with
+-- their new data while the order still has them), new ones join at the end; skipped ones go
 local function enqueue(mine)
 	local byId, kept, queued, out = {}, {}, {}, {}
 	for _, s in ipairs(mine) do byId[s.id] = s end
@@ -482,12 +486,23 @@ local function enqueue(mine)
 		out[#out + 1] = s
 		for _, id in ipairs(s.quests) do queued[s.kind .. ":" .. id] = true end
 	end
+	for _, s in ipairs(restored and mine or {}) do
+		local back = false
+		for _, id in ipairs(s.quests) do if restored[s.kind .. ":" .. id] then back = true end end
+		local rest = back and unqueued(s, queued)
+		if rest then
+			add(rest)
+			kept[s.id] = true
+		end
+	end
+	restored = nil
 	for _, s in ipairs(queue) do
 		local fresh = byId[s.id] or s
 		local live = false
 		for _, id in ipairs(fresh.quests) do if not skipped(fresh.kind, id) then live = true end end
-		if live then
-			add(fresh)
+		local rest = live and unqueued(fresh, queued)   -- less what a restored step took
+		if rest then
+			add(rest)
 			kept[s.id] = true
 		end
 	end
@@ -503,7 +518,7 @@ local function build()
 		enqueue(workOut())
 		steps = queue
 	else
-		queue, waiting = {}, nil
+		queue, waiting, restored = {}, nil, nil
 		steps = workOut()
 	end
 	local head = steps[1]
@@ -565,9 +580,36 @@ function G.SetPick(p)
 	rebuild()
 end
 
+-- this session's skips, newest last: the keys each one added (a key skipped already is not
+-- its own, so undoing it cannot bring back an earlier skip)
+local undo = {}
+
 -- skip a step for this character: each of its quests, for this kind of step
 function G.Skip(s)
-	for _, id in ipairs(s.quests) do skips()[s.kind .. ":" .. id] = true end
+	local added = {}
+	for _, id in ipairs(s.quests) do
+		local key = s.kind .. ":" .. id
+		if not skips()[key] then
+			skips()[key] = true
+			added[#added + 1] = key
+		end
+	end
+	if #added > 0 then undo[#undo + 1] = added end
+	rebuild()
+end
+
+-- whether this session has a skip to undo
+function G.CanUndo() return #undo > 0 end
+
+-- brings back the steps of this session's last skip
+function G.UndoSkip()
+	local keys = table.remove(undo)
+	if not keys then return end
+	restored = {}
+	for _, key in ipairs(keys) do
+		skips()[key] = nil
+		restored[key] = true
+	end
 	rebuild()
 end
 
@@ -585,6 +627,7 @@ function M:OnEnable()
 			return
 		end
 		HaploBoxCharDB.guideSkips = nil
+		undo = {}
 		rebuild()
 		HB.print("guide: every skipped step is back")
 	end, "window | unskip - open the guide window; bring back the guide steps you skipped")

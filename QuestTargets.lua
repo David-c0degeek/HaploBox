@@ -470,19 +470,25 @@ end
 function T.InLog(questID) return (T.LogIndex(questID) or 0) > 0 end
 
 -- This toon's objectives of a quest in its log as the game words them: { { text, finished } };
--- a row with no readable text shows its readable count ("3/10"), else it is left out.
+-- a row with no readable text shows its readable count ("3/10"), else it is left out. Second
+-- value: true only when the list and each row's text or count and finished flag were read (a
+-- share of finished rows is right only then).
 -- blizzard: quest-objectives
 function T.Objectives(questID)
 	local out = {}
-	for _, o in ipairs(HB.Readable(HB.Call(C_QuestLog.GetQuestObjectives, questID), "table") or {}) do
+	local list = HB.Readable(HB.Call(C_QuestLog.GetQuestObjectives, questID), "table")
+	local whole = list ~= nil
+	for _, o in ipairs(list or {}) do
 		local text = HB.Str(HB.ReadField(o, "text", "string"))
 		if not text then
 			local have, need = HB.ReadField(o, "numFulfilled", "number"), HB.ReadField(o, "numRequired", "number")
 			text = have and need and (have .. "/" .. need)
 		end
-		if text then out[#out + 1] = { text = text, finished = HB.ReadField(o, "finished", "boolean") == true } end
+		local finished = HB.ReadField(o, "finished", "boolean")
+		if not (text and finished ~= nil) then whole = false end
+		if text then out[#out + 1] = { text = text, finished = finished == true } end
 	end
-	return out
+	return out, whole
 end
 
 -- the quest's title, or "quest <id>"

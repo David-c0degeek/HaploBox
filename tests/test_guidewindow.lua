@@ -34,19 +34,23 @@ test("an accept step: whom to talk to, each quest to take, where with the distan
 	local win = open()
 	assert(win and win:IsShown(), "open")
 	-- 0.03 of 3000 yards across and 0.04 of 2000 down: 90 and 80 yards, 120 apart
-	eq(texts(win), "Take: Kobold Camp, Wolves|Talk to Marshal Dughan|Accept: Kobold Camp|Accept: Wolves|Map 1429 53.0, 54.0  (120 yd)"
+	eq(texts(win), "Map 1429 53.0, 54.0  (120 yd)|Talk to Marshal Dughan|Accept: Kobold Camp|Accept: Wolves"
 		.. "|Then:|Do: Bear Hides|Hand in: The Letter", "the directions")
-	assert(win.skip:IsShown(), "Skip on the step")
+	eq(win.nav.text, "Map 1429  (3 steps)", "the step's zone and the steps left")
+	eq(win.icon.atlas, "QuestNormal", "the accept icon")
+	eq(win.bar:IsShown(), false, "no bar on an accept step")
 	local skipped
 	HB.Guide.Skip = function(s) skipped = s end
-	win.skip.scripts.OnClick(win.skip)
-	eq(skipped and skipped.quests[1], 33, "Skip skips the current step")
+	win.forward.scripts.OnClick(win.forward)
+	eq(skipped and skipped.quests[1], 33, "> skips the current step")
 end)
 
 test("a do step: each objective with this toon's progress; another map: no distance", function()
 	setup({ steps = { { kind = "do", titles = { "Bear Hides" }, quests = { 35 }, place = { map = 1431, x = 0.2, y = 0.3, kind = "area" } } } })
 	local win = open()
-	eq(texts(win), "Do: Bear Hides|Bear Hides|3/10|5/5|Map 1431 20.0, 30.0", "the objectives, the place without yards")
+	eq(texts(win), "Map 1431 20.0, 30.0|Bear Hides|3/10|5/5", "the objectives, the place without yards")
+	eq(win.icon.atlas, "bonusobjectives-title-icon", "the do icon")
+	eq(win.bar:IsShown() and win.bar.value, 0.5, "one of two objectives finished")
 end)
 
 test("objectives the client keeps secret: an unreadable count is left out, a readable one shown", function()
@@ -54,7 +58,37 @@ test("objectives the client keeps secret: an unreadable count is left out, a rea
 	W.quests[1].objs = { { 333, 888 }, { 2, 4 } }
 	W.secrets = { [333] = true }
 	local win = open()
-	eq(texts(win), "Do: Bear Hides|Bear Hides|2/4|Map 1431 20.0, 30.0", "only the readable row")
+	eq(texts(win), "Map 1431 20.0, 30.0|Bear Hides|2/4", "only the readable row")
+	eq(win.bar:IsShown(), false, "a row left out: no bar")
+end)
+
+test("the objectives' bar: full when every objective is finished; hidden when a finished flag is unreadable", function()
+	local step = { { kind = "do", titles = { "Bear Hides" }, quests = { 35 }, place = { map = 1431, x = 0.2, y = 0.3, kind = "area" } } }
+	setup({ steps = step })
+	W.quests[1].objs = { { 10, 10 }, { 5, 5 } }
+	local win = open()
+	eq(win.bar:IsShown() and win.bar.value, 1, "complete")
+	win:Hide()
+	setup({ steps = step })
+	W.secrets = { [true] = true }   -- every finished flag that reads true is secret
+	win = open()
+	eq(texts(win), "Map 1431 20.0, 30.0|Bear Hides|3/10|5/5", "the rows still shown")
+	eq(win.bar:IsShown(), false, "no bar")
+end)
+
+test("< undoes the last skip and is off with none to undo", function()
+	setup()
+	local undone = 0
+	HB.Guide.CanUndo = function() return false end
+	HB.Guide.UndoSkip = function() undone = undone + 1 end
+	local win = open()
+	eq(win.back:IsEnabled(), false, "nothing to undo")
+	HB.Guide.CanUndo = function() return true end
+	HB.Notify("GuideChanged")
+	advance(1)
+	eq(win.back:IsEnabled(), true, "a skip to undo")
+	win.back.scripts.OnClick(win.back)
+	eq(undone, 1, "undone")
 end)
 
 test("a map size the client cannot give: coordinates without yards", function()
@@ -70,18 +104,20 @@ test("a hand-in at an object; a place whose NPC is not known has no talk line", 
 		{ kind = "turnin", titles = { "Old Bones" }, quests = { 37 }, place = { map = 1429, x = 0.5, y = 0.5, kind = "npc", id = 8 } },
 	} })
 	local win = open()
-	eq(texts(win), "Hand in: The Letter|Use Wanted Poster|Hand in: The Letter|Map 1429 50.0, 50.0  (0 yd)|Then:|Hand in: Old Bones", "the object")
+	eq(texts(win), "Map 1429 50.0, 50.0  (0 yd)|Use Wanted Poster|Hand in: The Letter|Then:|Hand in: Old Bones", "the object")
+	eq(win.icon.atlas, "QuestTurnin", "the hand-in icon")
 	HB.Guide.Steps = function() return { { kind = "turnin", titles = { "Old Bones" }, quests = { 37 }, place = { map = 1429, x = 0.5, y = 0.5, kind = "npc", id = 8 } } } end
 	HB.Notify("GuideChanged")
 	advance(1)
-	eq(texts(win), "Hand in: Old Bones|Hand in: Old Bones|Map 1429 50.0, 50.0  (0 yd)", "redrawn on a guide change; no name, no talk line")
+	eq(texts(win), "Map 1429 50.0, 50.0  (0 yd)|Hand in: Old Bones", "redrawn on a guide change; no name, no talk line")
 end)
 
 test("no steps; the distance ticks only while the window shows", function()
 	setup({ steps = {} })
 	local win = open()
 	eq(texts(win), "No guide steps", "nothing to do")
-	eq(win.skip:IsShown(), false, "no Skip")
+	eq(win.forward:IsEnabled(), false, "nothing to skip")
+	eq(win.nav.text, "", "no zone, no count")
 	local _, ticker = HB.Test.GuideWindow()
 	assert(ticker and not ticker.cancelled, "ticking while shown")
 	win:Hide()

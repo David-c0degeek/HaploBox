@@ -12,9 +12,11 @@ local M = HB.NewModule("guidewindow", {
 	default = false,
 })
 
-local W, PAD, LINE, SKIP_W = 300, 8, 14, 48
+local W, PAD, LINE = 300, 8, 14
+local NAV_H, ICON_W, BAR_H = 20, 18, 6
 local NEXT = 3   -- the steps shown after the current one
-local YELLOW, GREY, WHITE, BLUE = { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }, { 1, 1, 1 }, { 0.5, 0.8, 1 }
+local GREY, WHITE, BLUE = { 0.6, 0.6, 0.6 }, { 1, 1, 1 }, { 0.5, 0.8, 1 }
+local ICON = { accept = "QuestNormal", turnin = "QuestTurnin", ["do"] = "bonusobjectives-title-icon" }
 local win, ticker
 
 -- whom a step's place belongs to: "Talk to <name>" for an NPC, "Use <name>" for an object;
@@ -37,7 +39,7 @@ local function whereText(place)
 	return text .. string.format("  (%d yd)", math.floor(math.sqrt(((place.x - x) * w) ^ 2 + ((place.y - y) * h) ^ 2) + 0.5))
 end
 
--- the direction lines of a step: { text, colour, indent }
+-- the direction lines of a step: { text, colour, indented }
 local VERB = { accept = "Accept: ", turnin = "Hand in: " }
 local function directions(s)
 	local out = {}
@@ -53,6 +55,31 @@ local function directions(s)
 		end
 	end
 	return out
+end
+
+-- a do step's share of finished objectives over its quests; nil for another step, with no
+-- objectives, or when a quest's list was not read whole
+local function progress(s)
+	if s.kind ~= "do" then return nil end
+	local done, all = 0, 0
+	for _, id in ipairs(s.quests) do
+		local objs, whole = HB.QuestTargets.Objectives(id)
+		if not whole then return nil end
+		for _, o in ipairs(objs) do
+			all = all + 1
+			if o.finished then done = done + 1 end
+		end
+	end
+	if all > 0 then return done / all end
+end
+
+-- the navigation row's text: the current step's zone and the steps left
+local function navText(steps)
+	local s = steps[1]
+	if not s then return "" end
+	local zone = s.place and HB.Guide.MapName(s.place.map)
+	local count = #steps == 1 and "1 step" or (#steps .. " steps")
+	return zone and (zone .. "  (" .. count .. ")") or count
 end
 
 -- a team toon's line about the current step s: its name in class colour, then its answer;
@@ -74,7 +101,7 @@ local function draw()
 	local steps = HB.Guide.Steps()
 	local width = W - 2 * PAD - 10
 	local n, y = 0, 0
-	local function add(text, colour, indent, narrow)
+	local function add(text, colour, indent)
 		n = n + 1
 		local fs = win.lines[n]
 		if not fs then
@@ -82,37 +109,52 @@ local function draw()
 			fs:SetJustifyH("LEFT")
 			win.lines[n] = fs
 		end
-		fs:SetWidth((narrow and width - SKIP_W - 4 or width) - (indent and 10 or 0))
+		fs:SetWidth(width - indent)
 		fs:SetText(text)
 		fs:SetTextColor(unpack(colour))
 		fs:ClearAllPoints()
-		fs:SetPoint("TOPLEFT", indent and 10 or 0, -y)
+		fs:SetPoint("TOPLEFT", indent, -y)
 		fs:Show()
-		local top = y
 		y = y + math.max(LINE, math.ceil(fs:GetStringHeight() or 0) + 2)
-		return fs, top
+		return fs
 	end
-	win.skip:Hide()
-	win.where = nil
 	local s = steps[1]
+	win.nav:SetText(navText(steps))
+	win.back:SetEnabled(HB.Guide.CanUndo())
+	win.forward:SetEnabled(s ~= nil)
+	win.where = nil
+	win.band:Hide()
+	win.icon:Hide()
+	win.bar:Hide()
 	if not s then
-		add("No guide steps", GREY)
+		add("No guide steps", GREY, 0)
 	else
-		local _, top = add(HB.Guide.Text(s), YELLOW, false, true)
-		win.skip.step = s
-		win.skip:ClearAllPoints()
-		win.skip:SetPoint("TOPRIGHT", win.content, "TOPRIGHT", 0, -top)
-		win.skip:Show()
-		for _, d in ipairs(directions(s)) do add(d[1], d[2], d[3]) end
+		-- the current step: a band with its kind's icon, where, then whom and what
 		local where = whereText(s.place)
-		if where then win.where = add(where, BLUE) end
+		if where then win.where = add(where, BLUE, ICON_W) end
+		for _, d in ipairs(directions(s)) do add(d[1], d[2], ICON_W + (d[3] and 10 or 0)) end
+		if n == 0 then add(HB.Guide.Text(s), WHITE, ICON_W) end
+		win.icon:SetAtlas(ICON[s.kind])
+		win.icon:Show()
+		win.band:SetColorTexture(HB.Style.Color("accent"))   -- the accent can change: set on each draw
+		win.band:SetHeight(y + 2)
+		win.band:Show()
+		y = y + 4
+		local share = progress(s)
+		if share then
+			win.bar:SetPoint("TOPLEFT", 0, -y)
+			win.bar:SetStatusBarColor(HB.Style.Color("accent"))
+			win.bar:SetValue(share)
+			win.bar:Show()
+			y = y + BAR_H + 4
+		end
 		local waiting = HB.Guide.WaitingText()
 		-- a newer ask runs: the names are from the last one, so the window says it asks
 		if type(HB.Guide.Waiting()) == "table" and not HB.Guide.TeamStates() then waiting = "Asking the team" end
-		if waiting then add(waiting, GREY) end
-		for _, t in ipairs(HB.Guide.TeamStates() or {}) do add(teamLine(t, s), WHITE, true) end
-		if steps[2] then add("Then:", GREY) end
-		for i = 2, math.min(#steps, 1 + NEXT) do add(HB.Guide.Text(steps[i]), GREY, true) end
+		if waiting then add(waiting, GREY, 0) end
+		for _, t in ipairs(HB.Guide.TeamStates() or {}) do add(teamLine(t, s), WHITE, 10) end
+		if steps[2] then add("Then:", GREY, 0) end
+		for i = 2, math.min(#steps, 1 + NEXT) do add(HB.Guide.Text(steps[i]), GREY, 10) end
 	end
 	for i = n + 1, #win.lines do win.lines[i]:Hide() end
 	win.content:SetHeight(y)
@@ -143,16 +185,53 @@ local function build()
 			if not ticker then ticker = C_Timer.NewTicker(1, tick) end
 			draw()
 		end })
-	win:SetSize(W, 240)
+	win:SetSize(W, 260)
 	win.lines = {}
+	-- the navigation row: undo the last skip, the zone and the steps left, skip the step
+	local function navButton(text, tip, click)
+		local b = HB.UI.Button(win, text, NAV_H, NAV_H)
+		b:SetScript("OnClick", click)
+		b:HookScript("OnEnter", function(self)   -- hooked: the button keeps its hover look
+			if not GameTooltip then return end
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:SetText(tip)
+			GameTooltip:Show()
+		end)
+		b:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+		return b
+	end
+	win.back = navButton("<", "Undo last skip", function() HB.Guide.UndoSkip() end)
+	win.back:SetPoint("TOPLEFT", PAD, -28)
+	win.forward = navButton(">", "Skip step", function()
+		local s = HB.Guide.Steps()[1]
+		if s then HB.Guide.Skip(s) end
+	end)
+	win.forward:SetPoint("TOPRIGHT", -PAD, -28)
+	win.nav = HB.Style.Text(win, 11)
+	win.nav:SetPoint("LEFT", win.back, "RIGHT", 6, 0)
+	win.nav:SetPoint("RIGHT", win.forward, "LEFT", -6, 0)
+	win.nav:SetJustifyH("CENTER")
 	win.scroll = HB.UI.ScrollArea(win)
-	win.scroll:SetPoint("TOPLEFT", PAD, -30)
+	win.scroll:SetPoint("TOPLEFT", PAD, -28 - NAV_H - 6)
 	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
 	win.content = CreateFrame("Frame", nil, win.scroll)
 	win.content:SetSize(W - 2 * PAD - 12, 1)
 	win.scroll:SetScrollChild(win.content)
-	win.skip = HB.UI.Button(win.content, "Skip", SKIP_W, LINE)
-	win.skip:SetScript("OnClick", function(self) if self.step then HB.Guide.Skip(self.step) end end)
+	-- the current step's band, its kind's icon and its objectives' bar
+	win.band = win.content:CreateTexture(nil, "BACKGROUND")
+	win.band:SetPoint("TOPLEFT", 0, 2)
+	win.band:SetPoint("RIGHT")
+	win.band:SetAlpha(0.15)
+	win.icon = win.content:CreateTexture(nil, "ARTWORK")
+	win.icon:SetSize(ICON_W - 2, ICON_W - 2)
+	win.icon:SetPoint("TOPLEFT", 0, 0)
+	win.bar = CreateFrame("StatusBar", nil, win.content)
+	win.bar:SetSize(W - 2 * PAD - 12, BAR_H)
+	win.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+	win.bar:SetMinMaxValues(0, 1)
+	win.bar.bg = win.bar:CreateTexture(nil, "BACKGROUND")
+	win.bar.bg:SetAllPoints()
+	win.bar.bg:SetColorTexture(0, 0, 0, 0.5)
 	win:HookScript("OnHide", function()
 		if ticker then ticker:Cancel() end
 		ticker = nil
