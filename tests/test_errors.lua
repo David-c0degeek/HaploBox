@@ -60,7 +60,9 @@ test("an error while one is being recorded is counted, not recorded, and still p
 	eq(session()[1].msg, "outer", "")
 	eq(passed, 2, "both reached the replaced handler")
 	SlashCmdList.HAPLOBOX("errors")
-	eq(printedMatching("1 more while recording"), 1, "the nested one is counted")
+	local w = HB.Test.ErrorWindow()
+	w.scripts.OnShow(w)
+	assert(w.foot:GetText():find("1 more while recording", 1, true), "the nested one is counted")
 end)
 
 test("blocked and forbidden actions and Lua warnings are kept", function()
@@ -80,6 +82,7 @@ test("each load is a new session; old sessions and entries beyond the caps go", 
 	for i = 1, 210 do list[i] = { kind = "error", msg = "m" .. i, count = 1, session = (i <= 5) and 1 or 20 } end
 	list[#list + 1] = { kind = "error", msg = "bad", count = 1, session = "20" }
 	list[#list + 1] = "not an entry"
+	list[#list + 1] = { kind = "error", msg = "no count", session = 20 }
 	start({ errors = { session = 20, list = list } })
 	eq(HaploBoxDB.errors.session, 21, "the next session")
 	eq(#HaploBoxDB.errors.list, 200, "at most 200 entries")
@@ -123,14 +126,77 @@ test("BugGrabber loaded: the catcher stays off and says so", function()
 	eq(#session(), 0, "nothing kept")
 end)
 
-test("/hb errors sums up the session", function()
+local function win() return HB.Test.ErrorWindow() end
+-- the stubs' Show runs no OnShow: the game's would
+local function open()
+	SlashCmdList.HAPLOBOX("errors")
+	local w = win()
+	if w:IsShown() then w.scripts.OnShow(w) end
+	return w
+end
+
+test("/hb errors opens the window on the newest error, with its text to copy", function()
 	start()
 	local h = geterrorhandler()
-	h("a") h("a") h("b")
-	W.printed = {}
+	h("a") h("a")
+	W.errorStack, W.errorLocals = "the stack", "the locals"
+	h("b")
+	local w = open()
+	eq(w:IsShown(), true, "open")
+	assert(w.head:GetText():find("^2 of 2 %- error %- x1 %- first "), w.head:GetText())
+	eq(w.text:GetText(), "b\n\nStack:\nthe stack\n\nLocals:\nthe locals", "message, stack and locals")
+	eq(w.next:IsEnabled(), false, "nothing newer")
+	w.prev.scripts.OnClick(w.prev)
+	assert(w.head:GetText():find("^1 of 2 %- error %- x2"), w.head:GetText())
+	eq(w.prev:IsEnabled(), false, "nothing older")
 	SlashCmdList.HAPLOBOX("errors")
-	eq(printedMatching("3 caught this session %(2 different%)"), 1, "total")
-	eq(printedMatching("x2 error: a"), 1, "each with its count")
+	eq(w:IsShown(), false, "the word closes it again")
+end)
+
+test("a new error while an older one is shown keeps that one and its copy text", function()
+	start()
+	local h = geterrorhandler()
+	h("old") h("newer")
+	local w = open()
+	w.prev.scripts.OnClick(w.prev)
+	local sets, set = 0, w.text.SetText
+	w.text.SetText = function(self, t) sets = sets + 1 return set(self, t) end
+	h("newest")
+	advance(0.1)
+	assert(w.head:GetText():find("^1 of 3"), "still the old one, of 3 now: " .. w.head:GetText())
+	eq(sets, 0, "the copy text is not set again")
+	h("old")
+	advance(0.1)
+	assert(w.head:GetText():find("^1 of 3 %- error %- x2"), "its count: " .. w.head:GetText())
+	eq(sets, 0, "still not set again")
+end)
+
+test("earlier sessions on request; the shown entry pushed out of the history gives the newest", function()
+	start({ errors = { session = 4, list = { { kind = "error", msg = "before", count = 3, session = 4 } } } })
+	local h = geterrorhandler()
+	h("now")
+	local w = open()
+	assert(w.head:GetText():find("^1 of 1"), "this session only: " .. w.head:GetText())
+	w.scope.scripts.OnClick(w.scope)
+	assert(w.head:GetText():find("^2 of 2"), "both sessions, still on the same entry: " .. w.head:GetText())
+	w.prev.scripts.OnClick(w.prev)
+	assert(w.head:GetText():find("^1 of 2 %- error %- x3 .* %- earlier session$"), w.head:GetText())
+	eq(w.scope:GetText(), "This session", "the button goes back")
+	for i = 1, 200 do h("e" .. i) end
+	advance(0.1)
+	assert(w.head:GetText():find("^200 of 200 %- error %- x1"), "the newest: " .. w.head:GetText())
+end)
+
+test("Clear empties the history", function()
+	start()
+	geterrorhandler()("a")
+	local w = open()
+	w.clear.scripts.OnClick(w.clear)
+	eq(#HaploBoxDB.errors.list, 0, "nothing kept")
+	eq(w.head:GetText(), "No errors this session", "")
+	eq(w.text:GetText(), "", "no text")
+	geterrorhandler()("a")
+	eq(HB.Test.ErrorSession()[1].count, 1, "counted afresh")
 end)
 
 test("an entry pushed out by the cap is gone for good: the same error again is a new entry", function()
@@ -182,4 +248,56 @@ test("an error whose stack or locals cannot be read is still kept and passed on"
 	eq(e.msg, "primary failure", "kept")
 	eq(e.stack, nil, "no stack")
 	eq(e.locals, nil, "no locals")
+end)
+
+test("the window drags by itself, keeps its place, follows a layout change and closes with Esc", function()
+	start()
+	checkWindowDrag(open(), "errorsPos")
+end)
+
+test("a window draw that fails is passed on once and queues no new draw", function()
+	local passed = {}
+	W.errorHandler = function(msg) passed[#passed + 1] = msg end
+	start()
+	local w = open()
+	w.head.SetText = function() error("draw failed") end
+	geterrorhandler()("trigger")
+	advance(0.1)
+	advance(0.1)
+	local failures = 0
+	for _, m in ipairs(passed) do if tostring(m):find("draw failed", 1, true) then failures = failures + 1 end end
+	eq(failures, 1, "the draw failure reached the handlers once")
+	local kept = 0
+	for _, e in ipairs(HB.Test.ErrorSession()) do if e.msg:find("draw failed", 1, true) then kept = kept + 1 end end
+	eq(kept, 1, "and was kept once")
+end)
+
+test("earlier sessions with a malformed entry: it is dropped and the list shows", function()
+	start({ errors = { session = 4, list = { { kind = "error", msg = "fine", count = 2, session = 4 },
+		{ kind = "error", msg = "no count", session = 4 }, { msg = "no kind", count = 1, session = 4 },
+		{ kind = "error", msg = "bad stack", count = 1, session = 4, stack = true },
+		{ kind = "error", msg = "bad time", count = 1, session = 4, first = "noon" } } } })
+	local w = open()
+	w.scope.scripts.OnClick(w.scope)
+	assert(w.head:GetText():find("^1 of 1 %- error %- x2"), w.head:GetText())
+end)
+
+test("a copy text that failed to set is set again on the next draw", function()
+	start()
+	local h = geterrorhandler()
+	h("older") h("newer")
+	local w = open()
+	local set = w.text.SetText
+	w.text.SetText = function() error("no text") end
+	pcall(w.prev.scripts.OnClick, w.prev)
+	w.text.SetText = set
+	h("newest")
+	advance(0.1)
+	assert(w.head:GetText():find("^1 of 3"), w.head:GetText())
+	eq(w.text:GetText(), "older\n\nStack:\nInterface/AddOns/Some/File.lua:1: in function\n\nLocals:\nx = 1", "the shown entry's text")
+	local sets = 0
+	w.text.SetText = function(self, t) sets = sets + 1 return set(self, t) end
+	h("newest")
+	advance(0.1)
+	eq(sets, 0, "unchanged text is not set again")
 end)

@@ -6,7 +6,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("errors", {
 	title = "Error catcher",
-	help = "Keeps the Lua errors, blocked actions and warnings of each session, with a count; /hb errors.",
+	help = "Keeps the Lua errors, blocked actions and warnings of each session, with a count, in a window; /hb errors.",
 	default = false,
 })
 
@@ -17,6 +17,7 @@ local MSG_MAX, TEXT_MAX = 500, 2000 -- characters kept of a message, and of a st
 local SECRET = "(secret)"
 
 local db, byKey, keyOf, busy, forwarding
+local win, shown, allSessions, redrawQueued, drawing   -- the window, the entry it shows, its list, a redraw waiting or running
 local nested = 0   -- errors raised while one was being recorded: counted, never recorded
 
 local function plain(v, max)
@@ -31,13 +32,35 @@ local function evict()
 	if keyOf[old] then byKey[keyOf[old]], keyOf[old] = nil, nil end
 end
 
+local function optional(v, kind) return v == nil or type(v) == kind end
+local function valid(e)
+	return type(e) == "table" and type(e.session) == "number" and type(e.kind) == "string"
+		and type(e.msg) == "string" and type(e.count) == "number" and optional(e.stack, "string")
+		and optional(e.locals, "string") and optional(e.first, "number") and optional(e.last, "number")
+end
+
 local function prune()
 	local keep = {}
 	for _, e in ipairs(db.list) do
-		if type(e) == "table" and type(e.session) == "number" and e.session > db.session - SESSIONS then keep[#keep + 1] = e end
+		if valid(e) and e.session > db.session - SESSIONS then keep[#keep + 1] = e end
 	end
 	while #keep > ENTRIES do table.remove(keep, 1) end
 	db.list = keep
+end
+
+-- the window redraws on the next frame: nothing is drawn inside the error handler
+local redraw
+-- A draw that fails hands its error on while still marked as drawing, so recording that
+-- error queues no new draw.
+local function queueRedraw()
+	if not (win and win:IsShown()) or redrawQueued or drawing then return end
+	redrawQueued = true
+	C_Timer.After(0, function()
+		redrawQueued, drawing = false, true
+		local ok, err = pcall(redraw)
+		if not ok then geterrorhandler()(err) end
+		drawing = false
+	end)
 end
 
 -- One entry per kind, message and the stack line the error came from; the key keeps more
@@ -50,6 +73,7 @@ local function record(kind, msg, stack, locals)
 	local e = byKey[key]
 	if e then
 		e.count, e.last = e.count + 1, now
+		queueRedraw()
 		return
 	end
 	e = { kind = kind, msg = msg, stack = stack, locals = plain(locals, TEXT_MAX),
@@ -57,6 +81,7 @@ local function record(kind, msg, stack, locals)
 	byKey[key], keyOf[e] = e, key
 	db.list[#db.list + 1] = e
 	if #db.list > ENTRIES then evict() end
+	queueRedraw()
 end
 
 -- The stack and locals where the error was raised, found the way the game's own handler
@@ -100,17 +125,108 @@ local function thisSession()
 	return list
 end
 
-local function summary()
-	local list = thisSession()
-	local total = 0
-	for _, e in ipairs(list) do total = total + e.count end
-	HB.print(total .. " caught this session (" .. #list .. " different)" .. (nested > 0 and ", " .. nested .. " more while recording" or ""))
-	for i = math.max(1, #list - 4), #list do
-		local e = list[i]
-		HB.print("x" .. e.count .. " " .. e.kind .. ": " .. e.msg)
-	end
+-- ---------------------------------------------------------------- window
+local function listed()
+	if not allSessions then return thisSession() end
+	local list = {}
+	for _, e in ipairs(db.list) do list[#list + 1] = e end
+	return list
 end
 
+local function indexOf(list, e)
+	for i, x in ipairs(list) do if x == e then return i end end
+end
+
+local function stamp(t) return type(t) == "number" and date("%H:%M:%S", t) or "?" end
+
+local function detail(e)
+	local text = e.msg
+	if e.stack then text = text .. "\n\nStack:\n" .. e.stack end
+	if e.locals then text = text .. "\n\nLocals:\n" .. e.locals end
+	return text
+end
+
+-- The shown entry is held by reference, so new errors move neither it nor a selection in
+-- the copy box: its text is set again only when another entry is shown.
+function redraw()
+	if not win:IsShown() then return end
+	local list = listed()
+	local i = shown and indexOf(list, shown) or #list
+	local e = list[i]
+	shown = e
+	if e ~= win.textOf then
+		win.text:SetText(e and detail(e) or "")
+		win.textOf = e
+	end
+	if e then
+		win.head:SetText(i .. " of " .. #list .. " - " .. e.kind .. " - x" .. e.count .. " - first " .. stamp(e.first)
+			.. ", last " .. stamp(e.last) .. (e.session ~= db.session and " - earlier session" or ""))
+	else
+		win.head:SetText(allSessions and "No errors kept" or "No errors this session")
+	end
+	win.prev:SetEnabled(i > 1)
+	win.next:SetEnabled(i < #list)
+	win.scope:SetText(allSessions and "This session" or "All sessions")
+	win.foot:SetText("Caught since HaploBox loaded" .. (nested > 0 and (", " .. nested .. " more while recording") or ""))
+end
+
+local function step(d)
+	local list = listed()
+	local i = indexOf(list, shown) or #list
+	shown = list[math.max(1, math.min(#list, i + d))]
+	redraw()
+end
+
+local function clear()
+	wipe(db.list)
+	byKey, keyOf, shown = {}, {}, nil
+	redraw()
+end
+
+local function toggle()
+	if win:IsShown() then win:Hide() return end
+	shown = nil   -- the newest
+	win:Show()
+end
+
+local function build()
+	win = HB.Unlock.Window("HaploBoxErrors", { id = "errors", title = "Errors", posKey = "errorsPos",
+		defaultPoint = { "CENTER", 0, 60 }, onShow = function() redraw() end })
+	win:SetSize(560, 400)
+	win:SetFrameStrata("DIALOG")
+	win.head = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	win.head:SetPoint("TOPLEFT", 14, -32)
+	win.head:SetPoint("RIGHT", -14, 0)
+	win.head:SetJustifyH("LEFT")
+	local area = HB.UI.ScrollArea(win)
+	area:SetPoint("TOPLEFT", 14, -52)
+	area:SetPoint("BOTTOMRIGHT", -24, 44)
+	win.text = CreateFrame("EditBox", nil, area)
+	win.text:SetMultiLine(true)
+	win.text:SetAutoFocus(false)
+	win.text:SetFontObject("HaploBoxGameFontHighlightSmall")
+	win.text:SetWidth(510)
+	win.text:SetScript("OnEscapePressed", function() win:Hide() end)
+	area:SetScrollChild(win.text)
+	win.prev = HB.UI.Button(win, "<", 24, 22)
+	win.prev:SetPoint("BOTTOMLEFT", 14, 12)
+	win.prev:SetScript("OnClick", function() step(-1) end)
+	win.next = HB.UI.Button(win, ">", 24, 22)
+	win.next:SetPoint("LEFT", win.prev, "RIGHT", 4, 0)
+	win.next:SetScript("OnClick", function() step(1) end)
+	win.scope = HB.UI.Button(win, "All sessions", 100, 22)
+	win.scope:SetPoint("LEFT", win.next, "RIGHT", 8, 0)
+	win.scope:SetScript("OnClick", function() allSessions = not allSessions redraw() end)
+	win.clear = HB.UI.Button(win, "Clear", 70, 22)
+	win.clear:SetPoint("BOTTOMRIGHT", -14, 12)
+	win.clear:SetScript("OnClick", clear)
+	win.foot = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	win.foot:SetPoint("LEFT", win.scope, "RIGHT", 10, 0)
+	win.foot:SetPoint("RIGHT", win.clear, "LEFT", -10, 0)
+	win.foot:SetJustifyH("LEFT")
+end
+
+function HB.Test.ErrorWindow() return win end
 function HB.Test.ErrorSession() return thisSession() end
 
 function M:OnEnable()
@@ -128,7 +244,9 @@ function M:OnEnable()
 	self:RegisterEvent("ADDON_ACTION_BLOCKED", onBlocked("blocked"))
 	self:RegisterEvent("ADDON_ACTION_FORBIDDEN", onBlocked("forbidden"))
 	self:RegisterEvent("LUA_WARNING", onWarning)
-	self:RegisterSlash("errors", summary, "- errors caught this session")
+	build()
+	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)
+	self:RegisterSlash("errors", toggle, "- show or hide the errors caught")
 	-- last: the handler passes every error on to the one it replaced, so the game still
 	-- logs and shows it
 	local previous = geterrorhandler()

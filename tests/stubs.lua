@@ -22,6 +22,7 @@ function issecretvalue(v) return W.secrets ~= nil and v ~= nil and W.secrets[v] 
 function geterrorhandler() return W.errorHandler end
 function seterrorhandler(fn) W.errorHandler = fn end
 function GetCallstackHeight() return 5 end
+function date(fmt, t) return os.date(fmt, t) end
 function GetErrorCallstackHeight() return 2 end
 function debugstack(level) W.stackLevel = level return W.errorStack or "Interface/AddOns/Some/File.lua:1: in function" end
 function debuglocals(level) W.localsLevel = level return W.errorLocals or "x = 1" end
