@@ -177,14 +177,14 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/questing/00-tooling-research-and-readiness.md` | DONE: owner answered (D001); subject boxes and harness needs written | agent: 8; product-owner: 1 | yes |
 | [x] | 01 | `docs/plans/questing/01-quest-automation.md` | DONE 2026-12-11: owner check 01.5 passed | agent: 4; product-owner: 1 | yes |
-| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 02.5-02.7 (02.6 waits on the 02.5 probe), waiting for the quest-management place (09.5, D010) | agent: 6; product-owner: 2 | yes |
+| [ ] | 02 | `docs/plans/questing/02-team-quests.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 02.5-02.7 (02.6 waits on the 02.5 probe); the quest-management place they waited for passed (09.5, 2026-12-15) | agent: 6; product-owner: 2 | yes |
 | [x] | 03 | `docs/plans/questing/03-quest-tracker.md` | DONE 2026-12-11: owner check 03.2 passed | agent: 1; product-owner: 1 | yes |
 | [x] | 04 | `docs/plans/questing/04-map-pins.md` | DONE 2026-12-11: owner checks passed (04.21 last); seasonal givers and edge inset fixed at the close | agent: 16; product-owner: 5 | yes |
 | [x] | 05 | `docs/plans/questing/05-training.md` | DONE 2026-12-11: owner checks 05.4, 05.6, 05.8 passed | agent: 3; product-owner: 1 | yes |
 | [x] | 06 | `docs/plans/questing/06-dungeons-and-loot.md` | ABANDONED (D001) | none | n/a |
 | [x] | 07 | `docs/plans/questing/07-quest-windows.md` | DONE 2026-12-11: owner check 07.4 passed | agent: 3; product-owner: 1 | yes |
-| [ ] | 08 | `docs/plans/questing/08-guides.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 08.7-08.9 (08.8 waits on the 08.7 notes), waiting for the quest-management place (09.5, D010) | agent: 6; product-owner: 3 | yes |
-| [ ] | 09 | `docs/plans/questing/09-quest-management.md` | IN PROGRESS: subject added 2026-12-14 (D010); 09.0-09.4 done; box 09.5 (owner) open | agent: 5; product-owner: 1 | yes |
+| [ ] | 08 | `docs/plans/questing/08-guides.md` | IN PROGRESS: agent boxes and the close-out sweep done (2026-12-10); owner checks open: 08.7-08.9 (08.8 fixes what the 08.7 notes find; 08.9 retests those fixes); the quest-management place they waited for passed (09.5, 2026-12-15) | agent: 6; product-owner: 3 | yes |
+| [ ] | 09 | `docs/plans/questing/09-quest-management.md` | IN PROGRESS: subject added 2026-12-14 (D010); 09.0-09.5 done; hindsight checkpoint open | agent: 5; product-owner: 1 | yes |
 | [ ] | 10 | `docs/plans/questing/10-guide-window.md` | IN PROGRESS: subject added 2026-12-15 (D012); 10.0-10.2 and 10.4 done; box 10.3 (owner) open | agent: 4; product-owner: 1 | yes |
 
 ---
