@@ -15,9 +15,13 @@ HB.Profiles.AccountKey("errors")   -- this client's history, the same in every p
 local SESSIONS, ENTRIES = 10, 200   -- kept in saved data: sessions, and entries over all of them
 local MSG_MAX, TEXT_MAX = 500, 2000 -- characters kept of a message, and of a stack or locals
 local SECRET = "(secret)"
+local NOTICE_GAP = 10   -- seconds between chat lines about new errors
+local LINK = "addon:HaploBox:errors"   -- the chat line's link: a click opens the window
 
 local db, byKey, keyOf, busy, forwarding
 local win, shown, allSessions, redrawQueued, drawing   -- the window, the entry it shows, its list, a redraw waiting or running
+local counter
+local fresh, firstFresh, noticeAt, noticeQueued = 0, nil, nil, false   -- new errors not yet told in chat
 local nested = 0   -- errors raised while one was being recorded: counted, never recorded
 
 local function plain(v, max)
@@ -48,19 +52,35 @@ local function prune()
 	db.list = keep
 end
 
--- the window redraws on the next frame: nothing is drawn inside the error handler
-local redraw
+-- The counter and the window redraw on the next frame, and new errors are told in chat
+-- at most once every NOTICE_GAP seconds: nothing is drawn or printed inside the error handler.
+local refresh
 -- A draw that fails hands its error on while still marked as drawing, so recording that
 -- error queues no new draw.
 local function queueRedraw()
-	if not (win and win:IsShown()) or redrawQueued or drawing then return end
+	if not counter or redrawQueued or drawing then return end
 	redrawQueued = true
 	C_Timer.After(0, function()
 		redrawQueued, drawing = false, true
-		local ok, err = pcall(redraw)
+		local ok, err = pcall(refresh)
 		if not ok then geterrorhandler()(err) end
 		drawing = false
 	end)
+end
+
+local function notice()
+	noticeQueued = false
+	if fresh == 0 then return end
+	local text = fresh == 1 and "Error caught: " .. (firstFresh:sub(1, 80):gsub("|", "||")) or fresh .. " errors caught"
+	fresh, firstFresh, noticeAt = 0, nil, GetTime()
+	HB.print(text .. " - |H" .. LINK .. "|h|cffff4040[/hb errors]|r|h")
+end
+
+local function queueNotice(msg)
+	fresh, firstFresh = fresh + 1, firstFresh or msg
+	if noticeQueued then return end
+	noticeQueued = true
+	C_Timer.After(noticeAt and math.max(0, noticeAt + NOTICE_GAP - GetTime()) or 0, notice)
 end
 
 -- One entry per kind, message and the stack line the error came from; the key keeps more
@@ -82,6 +102,7 @@ local function record(kind, msg, stack, locals)
 	db.list[#db.list + 1] = e
 	if #db.list > ENTRIES then evict() end
 	queueRedraw()
+	queueNotice(msg)
 end
 
 -- The stack and locals where the error was raised, found the way the game's own handler
@@ -148,7 +169,7 @@ end
 
 -- The shown entry is held by reference, so new errors move neither it nor a selection in
 -- the copy box: its text is set again only when another entry is shown.
-function redraw()
+local function redraw()
 	if not win:IsShown() then return end
 	local list = listed()
 	local i = shown and indexOf(list, shown) or #list
@@ -170,6 +191,18 @@ function redraw()
 	win.foot:SetText("Caught since HaploBox loaded" .. (nested > 0 and (", " .. nested .. " more while recording") or ""))
 end
 
+local function updateCounter()
+	local n = 0
+	for _, e in ipairs(thisSession()) do n = n + e.count end
+	counter:SetText("|cffff4040Errors " .. n .. "|r")
+	counter:SetShown(n > 0 or counter.previewing == true)
+end
+
+function refresh()
+	updateCounter()
+	redraw()
+end
+
 local function step(d)
 	local list = listed()
 	local i = indexOf(list, shown) or #list
@@ -180,7 +213,7 @@ end
 local function clear()
 	wipe(db.list)
 	byKey, keyOf, shown = {}, {}, nil
-	redraw()
+	refresh()
 end
 
 local function toggle()
@@ -226,7 +259,28 @@ local function build()
 	win.foot:SetJustifyH("LEFT")
 end
 
-function HB.Test.ErrorWindow() return win end
+local function buildCounter()
+	counter = HB.UI.Button(UIParent, "", 90, 20)
+	counter.posKey, counter.defaultPoint = "errorsCounterPos", { "TOPRIGHT", -260, -8 }
+	counter:SetFrameStrata("HIGH")
+	counter:Hide()
+	counter:SetScript("OnClick", toggle)
+	HB.Unlock.PlaceWindow(counter)
+	-- unlock mode shows it while it previews; its own state is worked out again on both ends
+	HB.Unlock.Register("errorscounter", HB.Unlock.CornerElement("Error counter", "errorsCounterPos", function() return counter end, {
+		preview = function(on)
+			counter.previewing = on or nil
+			updateCounter()
+		end,
+	}))
+	HB.Unlock.DragBy(counter, counter, "errorscounter")
+end
+
+local function onLink(_, link)
+	if link == LINK then toggle() end
+end
+
+function HB.Test.ErrorWindow() return win, counter end
 function HB.Test.ErrorSession() return thisSession() end
 
 function M:OnEnable()
@@ -245,7 +299,12 @@ function M:OnEnable()
 	self:RegisterEvent("ADDON_ACTION_FORBIDDEN", onBlocked("forbidden"))
 	self:RegisterEvent("LUA_WARNING", onWarning)
 	build()
-	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)
+	buildCounter()
+	self:RegisterCallback("ProfileChanged", function()
+		HB.Unlock.PlaceWindow(win)
+		HB.Unlock.PlaceWindow(counter)
+	end)
+	EventRegistry:RegisterCallback("SetItemRef", onLink, M)   -- blizzard: error-chat-link
 	self:RegisterSlash("errors", toggle, "- show or hide the errors caught")
 	-- last: the handler passes every error on to the one it replaced, so the game still
 	-- logs and shows it

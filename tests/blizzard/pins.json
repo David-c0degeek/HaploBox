@@ -2752,6 +2752,18 @@
    ],
    "hash": "628b6315565c"
   },
+  "LinkTypes": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/LinkUtil.lua"
+   ],
+   "hash": "72ef6681c6d8"
+  },
+  "LinkUtil.RegisterLinkHandler": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/LinkUtil.lua"
+   ],
+   "hash": "67a3e022659a"
+  },
   "LootFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.xml"

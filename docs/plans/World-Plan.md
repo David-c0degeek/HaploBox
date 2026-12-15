@@ -141,13 +141,14 @@ Order chosen by the owner (D001): smallest and safest first; 01 first, as its wi
 | D005 | 2026-12-15 | Errors: replace BugSack and BugGrabber | A HaploBox catcher with its window and counter; followers' errors shown on the leader, named by toon; the owner uninstalls both after the check | Owner, Q4: "Yes" | research §8 Q4 |
 | D006 | 2026-12-15 | Backlog R006 deferred again | R006 stays deferred: no device recovery seen since the equal follower slots (2026-12-02); subject 01 may start (P018) | Owner, Q5: "So far hasn't popped up again so keep deferred" | roadmap R006 |
 | D007 | 2026-12-15 | Pre-mortems | Subject 01 (it replaces the client's error handler) and 04 (messages to people outside the team) each start with a pre-mortem box; 02 and 03 do not (single-client, no message beyond the team) | §6.23; research §6 | 01.0, 04.0 |
+| D008 | 2026-12-15 | The game's Lua error window (PENDING the owner) | Proposed: HaploBox never changes the game's "Display Lua Errors" CVar (scriptErrors); when it is on at start, one chat line says the game's own window is on too and how to switch it off; the forbidden-action popup stays the game's. Until the owner rules, nothing about the popup ships (box 01.6) | The game hides its error window only by the CVar or a hide predicate that only secure code may set (Blizzard_ScriptErrorsFrame.lua:19-23); a CVar the part changed would outlive the part, since a switched-off part runs no code to give it back | 01.3, 01.6; manual-actions 01.6 |
 
 ## 5. Master progress tracker
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/world/00-tooling-research-and-readiness.md` | DONE 2026-12-15 (owner answers baked in, D001-D007; hindsight CLOSE) | agent: 8; product-owner: 1 | yes |
-| [ ] | 01 | `docs/plans/world/01-errors.md` | IN PROGRESS: 01.0-01.2 done 2026-12-15; 01.3 next | agent: 5; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/world/01-errors.md` | IN PROGRESS: 01.0-01.3 done 2026-12-15; 01.4 next; 01.6 waits for the owner (D008) | agent: 6; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/world/02-gathering.md` | TODO | agent: 6; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/world/03-rares.md` | TODO: 03.1 may start any time; 03.3 on wait for the owner's probe (03.2) | agent: 5; product-owner: 2 | yes |
 | [ ] | 04 | `docs/plans/world/04-enemy-players.md` | TODO | agent: 6; product-owner: 1 | yes |
