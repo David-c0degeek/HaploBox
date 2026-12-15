@@ -175,6 +175,8 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | D012 | 2026-12-15 | Guide window | A new subject 10: a draggable guide window in the HaploBox look (HB.Unlock.Window, position in the layout like every HaploBox window) with the current step as clear directions and the team's state on it, fully correct with the team. An addition: the quest log's Guide page (09.3, 09.4) stays. It replaces no game window, so P031 is kept | Owner, 2026-12-15: "we need to have a guide window draggable like zygor has, with clear directions ... in our style. and 100% working with team", then "i DO like the location of the guides tab in the map / quests so dont DROP that, the guide game window is an addition" | docs/plans/questing/10-guide-window.md |
 | D013 | 2026-12-15 | Dungeon guides | A new subject 11: a dungeon pick in the Guide picker; the dungeon's quests as guide steps (take, inside, hand in), generated from QuestieDB and team-aware like the zone guide | Owner, 2026-12-15: asked "what about guides themselves? like dungeon quest guides", then chose "Dungeon pick" over mixing them into the zone flow | docs/plans/questing/11-dungeon-guides.md, roadmap notes |
 | D014 | 2026-12-15 | Guide arrow and route | A new subject 12: HaploBox's own guide arrow (direction, distance, arrival) with a route of waypoints and flights for a far step | Owner, 2026-12-15: "also guide arrow like in zygor, best path, waypoints etc for guides" | docs/plans/questing/12-guide-arrow.md |
+| D015 | 2026-12-15 | The game's waypoint beside our arrow | While HaploBox's guide arrow is on, the guide does not set the game's user waypoint or super-track it (no game pin, no floating marker); a switch "Also use the game's waypoint", off by default, sets it as today. The guide clears only a waypoint it set itself | Owner, 2026-12-15, after asking what the installed guide viewer does (its own arrow; the game's waypoint only with an option off by default): "Like Zygor" | docs/plans/questing/12-guide-arrow.md, PM-34 |
+| D016 | 2026-12-15 | A follower's current step | With the team mode, a follower's guide window, tracker and arrow show the leader's current step first (with this toon's own progress on it), then the toon's own next steps; the leader sends its step, the follower keeps it only in the leader's group under the same lead with the team mode on | Owner, 2026-12-15: "Leader's step" | docs/plans/questing/12-guide-arrow.md, PM-31 |
 
 ---
 
@@ -194,7 +196,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | [x] | 09 | `docs/plans/questing/09-quest-management.md` | DONE 2026-12-15: owner check 09.5 passed; hindsight CLOSE | agent: 5; product-owner: 1 | yes |
 | [ ] | 10 | `docs/plans/questing/10-guide-window.md` | IN PROGRESS: subject added 2026-12-15 (D012); 10.0-10.2 and 10.4 done; box 10.3 (owner) open | agent: 4; product-owner: 1 | yes |
 | [ ] | 11 | `docs/plans/questing/11-dungeon-guides.md` | TODO: subject added 2026-12-15 (D013) | agent: 3; product-owner: 1 | yes |
-| [ ] | 12 | `docs/plans/questing/12-guide-arrow.md` | TODO: subject added 2026-12-15 (D014) | agent: 4; product-owner: 1 | yes |
+| [ ] | 12 | `docs/plans/questing/12-guide-arrow.md` | IN PROGRESS: subject added 2026-12-15 (D014); 12.0 done (D015, D016); 12.1 next | agent: 4; product-owner: 1 | yes |
 
 ---
 
