@@ -2,7 +2,8 @@
 -- guide's current step as directions: whom to talk to, what to take, do or hand in with
 -- this toon's progress, and where (zone, coordinates, the distance while on that map),
 -- then the steps after it. It reads the same steps as the quest log's Guide page and the
--- tracker (HB.Guide) and keeps none of its own.
+-- tracker (HB.Guide) and keeps none of its own. On the leader with the guide's team mode,
+-- each team toon's answer about the current step follows (a follower shows only its own).
 local HB = HaploBox
 
 local M = HB.NewModule("guidewindow", {
@@ -54,6 +55,19 @@ local function directions(s)
 	return out
 end
 
+-- a team toon's line about the current step s: its name in class colour, then its answer;
+-- behind on a do step: its objectives from its quest report
+local ANSWER = { done = "|cff4ce64cdone|r", cannot = "cannot take it", unknown = "not known", [false] = "no answer" }
+local BEHIND = { accept = "to take", turnin = "to hand in" }
+local function teamLine(t, s)
+	local who = HB.Style.ClassText(HB.ClassOf(t.name), HB.ShortName(t.name)) .. ": "
+	if t.state ~= "behind" then return who .. ANSWER[t.state or false] end
+	if s.kind ~= "do" then return who .. BEHIND[s.kind] end
+	local parts = {}
+	for _, id in ipairs(s.quests) do parts[#parts + 1] = HB.TeamQuests.Line(t.name, id):match("^%S+ (.*)$") end
+	return who .. table.concat(parts, ", ")
+end
+
 -- blizzard: guide-window
 local function draw()
 	if not (win and win:IsShown()) then return end
@@ -93,7 +107,10 @@ local function draw()
 		local where = whereText(s.place)
 		if where then win.where = add(where, BLUE) end
 		local waiting = HB.Guide.WaitingText()
+		-- a newer ask runs: the names are from the last one, so the window says it asks
+		if type(HB.Guide.Waiting()) == "table" and not HB.Guide.TeamStates() then waiting = "Asking the team" end
 		if waiting then add(waiting, GREY) end
+		for _, t in ipairs(HB.Guide.TeamStates() or {}) do add(teamLine(t, s), WHITE, true) end
 		if steps[2] then add("Then:", GREY) end
 		for i = 2, math.min(#steps, 1 + NEXT) do add(HB.Guide.Text(steps[i]), GREY, true) end
 	end
@@ -159,6 +176,7 @@ function HB.Test.GuideWindow() return win, ticker end
 function M:OnEnable()
 	self:RegisterCallback("GuideChanged", update)
 	self:RegisterEvent("QUEST_LOG_UPDATE", update)
+	self:RegisterCallback("TeamQuestsChanged", update)
 	self:RegisterCallback("ProfileChanged", function() if win then HB.Unlock.PlaceWindow(win) end end)
 end
 

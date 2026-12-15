@@ -18,7 +18,8 @@ local function start(rows, opts)
 	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
 	if opts.team then party("Elya", "Nyra") end
 	if opts.before then opts.before() end
-	local db = { modules = opts.off and {} or { guides = true } }
+	local db = opts.db or {}
+	db.modules = opts.off and {} or opts.modules or { guides = true }
 	login(db, standardTeam("Haplo"))
 	reloadUI(1)
 	advance(1)
@@ -370,6 +371,80 @@ test("the leader's step waits for every toon, names who is behind, and moves on 
 	eq(HB.Guide.Steps()[1].id, "accept:2", "everyone past it: the next step")
 	eq(payload(), "accept|2", "asked about the next one")
 	eq(tracker()[3], "  Asking the team", "no answers yet")
+end)
+
+-- the guide window's lines (the Guide window part on too)
+local function windowLines()
+	SlashCmdList.HAPLOBOX("guide window")
+	local win = HB.Test.GuideWindow()
+	if not win:IsShown() then SlashCmdList.HAPLOBOX("guide window") end
+	win.scripts.OnShow(win)
+	local out = {}
+	for _, fs in ipairs(win.lines) do if fs:IsShown() then out[#out + 1] = fs.text end end
+	return out
+end
+local function teamLines()
+	local out = {}
+	for _, l in ipairs(windowLines()) do if l:find(": ") and l:find("|c", 1, true) == 1 then out[#out + 1] = l end end
+	return table.concat(out, ";")
+end
+local function coloured(name) return HB.Style.ClassText(HB.ClassOf(name), name) end
+
+test("the guide window names each team toon's answer about the current step on the leader", function()
+	start(teamRows(2), { team = true, modules = { guides = true, guidewindow = true } })
+	settle()
+	eq(teamLines(), "", "a fresh ask runs: no answers shown")
+	reply("Elya", "done")
+	advance(3)
+	eq(teamLines(), coloured("Elya") .. ": |cff4ce64cdone|r;" .. coloured("Nyra") .. ": no answer", "one done, one silent")
+	accept(1)
+	HB.Notify("TeamQuestsChanged", "Elya")
+	reply("Elya", "behind")
+	reply("Nyra", "cannot")
+	advance(3)
+	eq(teamLines(), coloured("Elya") .. ": to take;" .. coloured("Nyra") .. ": cannot take it", "behind on an accept step; cannot")
+end)
+
+test("the guide window drops the answers while a new ask about the same step runs", function()
+	start(teamRows(2), { team = true, modules = { guides = true, guidewindow = true } })
+	settle()
+	reply("Elya", "done")
+	advance(3)
+	assert(HB.Guide.TeamStates(), "answers in")
+	HB.Notify("TeamQuestsChanged", "Elya")
+	eq(payload(), "accept|1", "asked again")
+	eq(HB.Guide.TeamStates(), nil, "the old answers are gone while it runs")
+	eq(teamLines(), "", "no team lines")
+	local asking = false
+	for _, l in ipairs(windowLines()) do if l == "Asking the team" then asking = true end end
+	eq(asking, true, "the window says it asks")
+	reply("Elya", "done")
+	advance(3)
+	eq(teamLines(), coloured("Elya") .. ": |cff4ce64cdone|r;" .. coloured("Nyra") .. ": no answer", "the new answers")
+end)
+
+test("the guide window: a do step's toon behind shows its objectives from its report", function()
+	start({ logRow(33) }, { team = true, modules = { guides = true, guidewindow = true }, log = { { title = "Wolves", id = 33, objs = { { 1, 5 } } } } })
+	addon("Elya", "U|5|1|" .. GetServerTime() .. "|1|1|#33:0:3/5#", "WHISPER")
+	settle()
+	reply("Elya", "behind")
+	reply("Nyra", "unknown")
+	advance(3)
+	eq(teamLines(), coloured("Elya") .. ": 3/5;" .. coloured("Nyra") .. ": not known", "")
+end)
+
+test("the guide window shows no team lines with the team mode off", function()
+	start(teamRows(2), { team = true, modules = { guides = true, guidewindow = true }, db = { guideTeam = false } })
+	settle()
+	eq(teamLines(), "", "team mode off")
+end)
+
+test("the guide window shows no team lines on a follower", function()
+	start(teamRows(2), { team = true, modules = { guides = true, guidewindow = true },
+		before = function() W.me = "Elya" party("Haplo", "Nyra") end })
+	settle()
+	assert(not HB.IAmLeader(), "a follower")
+	eq(teamLines(), "", "its own state only: the directions")
 end)
 
 test("a run taken or handed in a quest at a time stays one step; the rest is not queued again", function()

@@ -395,10 +395,12 @@ local asker = HB.TeamAsk("V", {
 		local head = queue[1]
 		if not (head and head.id == c.data and teamMode()) then return end
 		if c.stale then askTeam() return end   -- something changed while it was asked: ask again
-		local names = {}
+		local names = { states = {} }
 		if not cleared(stepState(head.kind, head.quests)) then names[#names + 1] = HB.ShortName(HB.UnitIdent("player")) end
 		for _, name in ipairs(HB.TeamMembersInGroup("any")) do
-			if not cleared(c.answers[HB.Norm(name)]) then names[#names + 1] = HB.ShortName(name) end
+			local said = c.answers[HB.Norm(name)]
+			if not cleared(said) then names[#names + 1] = HB.ShortName(name) end
+			names.states[#names.states + 1] = { name = name, state = said }
 		end
 		if #names > 0 then
 			waiting, waitingGroup = names, c.group
@@ -442,6 +444,10 @@ function askTeam()
 		return
 	end
 	asker.Drop()
+	if waiting and waiting.states then   -- the answers were for the last ask: not shown while a new one runs
+		waiting.states = nil
+		HB.Notify("GuideChanged")
+	end
 	c = asker.Ask(head.kind .. "|" .. table.concat(head.quests, ","), head.id)
 	if c then
 		c.mine, c.reports = stepState(head.kind, head.quests), {}
@@ -533,6 +539,14 @@ local STEP_TEXT = { accept = "Take", ["do"] = "Do", turnin = "Hand in" }
 -- a step as one line: "Take: A, B (escort)"
 function G.Text(s)
 	return STEP_TEXT[s.kind] .. ": " .. table.concat(s.titles, ", ") .. (s.escort and " (escort)" or "")
+end
+
+-- With the team mode on and the answers of the last ask in: each team toon in the group
+-- with its answer about the current step ({ name, state }; state done, cannot, behind,
+-- unknown, or nil when it did not answer); nil otherwise, also while a newer ask runs.
+function G.TeamStates()
+	local names = G.Waiting()
+	return type(names) == "table" and names.states or nil
 end
 
 -- the line under the current step naming who it waits for; nil when it waits for nobody
