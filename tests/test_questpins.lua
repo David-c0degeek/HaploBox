@@ -831,36 +831,7 @@ test("pictures: a hidden objective shows QuestieDB's picture; a reused pin is re
 end)
 
 -- ---------------------------------------------------------------- world map
--- a world map canvas that behaves as Forever's: adding calls OnAdded only, removing
--- calls RemoveAllData then OnRemoved; pins kept per template
-local function canvas(mapID)
-	local map = { providers = {}, pins = {}, shown = true, mapID = mapID or 1429 }
-	function map:AddDataProvider(p) self.providers[p] = true p:OnAdded(self) end
-	function map:RemoveDataProvider(p) p:RemoveAllData() self.providers[p] = nil p:OnRemoved(self) end
-	function map:GetMapID() return self.mapID end
-	function map:IsShown() return self.shown end
-	function map:AcquirePin(template)
-		-- the template: the pin mixins and motion on; the canvas wires a new pin's
-		-- OnEnter and OnLeave to the mixin's OnMouseEnter and OnMouseLeave
-		local pin = Mixin(CreateFrame("Frame"), HaploBoxQuestMapPinMixin)
-		pin.template, pin.motion = template, true
-		pin.icon = pin:CreateTexture()
-		if pin.motion then
-			pin:SetScript("OnEnter", pin.OnMouseEnter)
-			pin:SetScript("OnLeave", pin.OnMouseLeave)
-		end
-		pin.SetPosition = function(p, x, y) p.x, p.y = x, y end
-		pin.UseFrameLevelType = function(p, level) p.levelType = level end
-		pin:OnLoad()
-		self.pins[#self.pins + 1] = pin
-		return pin
-	end
-	function map:RemoveAllPinsByTemplate(template)
-		for i = #self.pins, 1, -1 do if self.pins[i].template == template then table.remove(self.pins, i) end end
-	end
-	function map:Refresh() for p in pairs(self.providers) do p:RefreshAllData() end end
-	return map
-end
+local canvas = mapCanvas
 
 local function providers(map) local n = 0 for _ in pairs(map.providers) do n = n + 1 end return n end
 local function mapPins(map)

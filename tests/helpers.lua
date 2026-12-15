@@ -145,3 +145,32 @@ function giverDB(rows, opts)
 			zones = opts.zones or { base = "return { [12] = 1429 }", over = "return {}" },
 		})
 end
+
+-- A world map canvas that behaves as Forever's: adding calls OnAdded only, removing calls
+-- RemoveAllData then OnRemoved; pins kept per template, each with its template's mixin
+-- (<name>Template -> <name>Mixin); the canvas wires a new pin's OnEnter and OnLeave to the
+-- mixin's OnMouseEnter and OnMouseLeave.
+function mapCanvas(mapID)
+	local map = { providers = {}, pins = {}, shown = true, mapID = mapID or 1429 }
+	function map:AddDataProvider(p) self.providers[p] = true p:OnAdded(self) end
+	function map:RemoveDataProvider(p) p:RemoveAllData() self.providers[p] = nil p:OnRemoved(self) end
+	function map:GetMapID() return self.mapID end
+	function map:IsShown() return self.shown end
+	function map:AcquirePin(template)
+		local pin = Mixin(CreateFrame("Frame"), _G[(template:gsub("Template$", "Mixin"))] or {})
+		pin.template = template
+		pin.icon = pin:CreateTexture()
+		pin:SetScript("OnEnter", pin.OnMouseEnter)
+		pin:SetScript("OnLeave", pin.OnMouseLeave)
+		pin.SetPosition = function(p, x, y) p.x, p.y = x, y end
+		pin.UseFrameLevelType = function(p, level) p.levelType = level end
+		if pin.OnLoad then pin:OnLoad() end
+		self.pins[#self.pins + 1] = pin
+		return pin
+	end
+	function map:RemoveAllPinsByTemplate(template)
+		for i = #self.pins, 1, -1 do if self.pins[i].template == template then table.remove(self.pins, i) end end
+	end
+	function map:Refresh() for p in pairs(self.providers) do p:RefreshAllData() end end
+	return map
+end

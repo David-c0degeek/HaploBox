@@ -30,6 +30,7 @@ local M = HB.NewModule("nodes", {
 		nodeExpiry = "10",   -- leader: minutes a marker stays
 		nodeSkill = true,   -- the skill a herb or ore needs, in its tooltip
 		nodePlaces = true,   -- remember where the team gathered, share it with the team, show it
+		nodePlacesMap = true,   -- the remembered places on the world map too
 	},
 	options = {
 		nodes = {
@@ -48,6 +49,7 @@ local M = HB.NewModule("nodes", {
 			{ "clearNodes", "action", "Clear the markers", run = function() HB.ClearNodeMarkers() end },
 			{ "nodePlaces", "toggle", "Remember where the team gathers herbs and ore, and show it on my minimap",
 				help = "Each herb or ore a team toon gathers is kept on every team toon in the group, never sent to anyone else." },
+			{ "nodePlacesMap", "toggle", "Show the remembered places on the world map too" },
 			{ "forgetPlaces", "action", "Forget the remembered places", run = function() HB.ForgetNodePlaces() end },
 		},
 	},
@@ -461,7 +463,7 @@ end
 -- gather proves a node grows there, a hover does not. Saved as
 -- HaploBoxDB.gatherPlaces[mapID] = { { name, kind, x, y, count, t }, ... }.
 local placeEpoch = 0   -- goes up when sharing stops, so whispers queued before are dropped
-local refresh
+local refresh, refreshWorldMap
 
 local function places()
 	if type(HaploBoxDB.gatherPlaces) ~= "table" then HaploBoxDB.gatherPlaces = {} end
@@ -532,6 +534,7 @@ local function gathered(name, kind, mapID, x, y)
 	if not HB.db.nodePlaces then return end
 	remember(name, kind, mapID, x, y)
 	refresh()
+	refreshWorldMap()
 	if not HB.IsTeamName(HB.UnitIdent("player")) then return end
 	local epoch = placeEpoch
 	local msg = string.format("Np|%s|%d|%d|%d|%s", kind, mapID, math.floor(x * 10000 + 0.5), math.floor(y * 10000 + 0.5), name)
@@ -552,11 +555,13 @@ local function onPlace(sender, msg)
 	if not validMap(mapID) or x > 10000 or y > 10000 then return end
 	remember(name, kind, mapID, x / 10000, y / 10000)
 	refresh()
+	refreshWorldMap()
 end
 
 function HB.ForgetNodePlaces()
 	HaploBoxDB.gatherPlaces = {}
 	refresh()
+	refreshWorldMap()
 end
 function HB.Test.NodePlaces() return places() end
 
@@ -842,6 +847,68 @@ function refresh()
 	updater:SetShown(#markers > 0 or (type(list) == "table" and list[1] ~= nil))
 end
 
+-- ---------------------------------------------------------------- world map
+local MAP_TEMPLATE = "HaploBoxNodeMapPinTemplate"   -- Nodes.xml
+local MAP_PLACES = 300   -- pins on one map at most
+local mapProvider, onWorldMap, mapDrawn = nil, nil, {}
+
+local function hideOwnTip(f) if GameTooltip and GameTooltip:GetOwner() == f then GameTooltip:Hide() end end
+
+-- the pin's hover, which the map canvas calls for a pin with mouse motion on; clicks reach
+-- the map. The level sets it above the zone's explored-area art, as the quest pins.
+HaploBoxNodeMapPinMixin = {
+	OnMouseEnter = placeTooltip,
+	OnMouseLeave = hideOwnTip,
+	OnLoad = function(self) self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI") end,
+}
+
+-- blizzard: map-canvas-pins
+local function makeMapProvider()
+	local p = CreateFromMixins(MapCanvasDataProviderMixin)
+	function p:RemoveAllData()
+		for _, f in ipairs(mapDrawn) do hideOwnTip(f) end
+		mapDrawn = {}
+		local map = self:GetMap()
+		if map then map:RemoveAllPinsByTemplate(MAP_TEMPLATE) end
+	end
+	function p:RefreshAllData()
+		self:RemoveAllData()
+		local map = self:GetMap()
+		local id = map and map:GetMapID()
+		for _, r in ipairs(id and places()[id] or {}) do
+			if #mapDrawn >= MAP_PLACES then return end
+			if kindShown(r.kind) then
+				local f = map:AcquirePin(MAP_TEMPLATE)
+				f.place = r
+				f.icon:SetTexture(ICON[r.kind])
+				f:SetPosition(r.x, r.y)
+				mapDrawn[#mapDrawn + 1] = f
+			end
+		end
+	end
+	return p
+end
+
+-- the provider is on the world map while both switches are on; the map loads on demand,
+-- so it is added once the map is there
+local function placeMapProvider()
+	local want = HB.db.nodePlaces and HB.db.nodePlacesMap and HB.WorldMapCanvas() or nil
+	if onWorldMap and onWorldMap ~= want then
+		onWorldMap:RemoveDataProvider(mapProvider)
+		onWorldMap = nil
+	end
+	if want and not onWorldMap then
+		mapProvider = mapProvider or makeMapProvider()
+		want:AddDataProvider(mapProvider)
+		onWorldMap = want
+		mapProvider:RefreshAllData()   -- adding a provider does not draw it
+	end
+end
+
+function refreshWorldMap()
+	if onWorldMap and onWorldMap:IsShown() then mapProvider:RefreshAllData() end
+end
+
 local function shownOf(pool)
 	local out = {}
 	for _, p in ipairs(pool) do if p:IsShown() then out[#out + 1] = p end end
@@ -869,8 +936,13 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, value, switching)
 		if key == "nodeShare" and not value then clearNodeQueue() end
 		if key == "nodePlaces" and not value then placeEpoch = placeEpoch + 1 end
-		if key:match("^node") and not switching then HB.RefreshNodePins() end
+		if key:match("^node") and not switching then
+			HB.RefreshNodePins()
+			placeMapProvider()
+			refreshWorldMap()
+		end
 	end)
+	self:RegisterEvent("ADDON_LOADED", function(name) if name == "Blizzard_WorldMap" then placeMapProvider() end end)
 	self:RegisterComm("N", onNodeReport)
 	self:RegisterComm("Np", onPlace)
 	cleanPlaces()
@@ -900,5 +972,10 @@ function M:OnEnable()
 		pcall(hooksecurefunc, GameTooltip, "SetText", safeTooltip)
 	end
 	HB.RefreshNodePins, HB.ClearNodeMarkers = refresh, clearMarkers
-	self:RegisterCallback("ProfileChanged", refresh)
+	self:RegisterCallback("ProfileChanged", function()
+		refresh()
+		placeMapProvider()
+		refreshWorldMap()
+	end)
+	placeMapProvider()
 end

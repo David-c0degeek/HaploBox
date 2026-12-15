@@ -1,0 +1,12 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- a remembered gathering place on the world map (Nodes.lua): hover only, clicks go to the map -->
+	<!-- blizzard: map-canvas-pins -->
+	<Frame name="HaploBoxNodeMapPinTemplate" mixin="MapCanvasPinMixin, HaploBoxNodeMapPinMixin" enableMouseMotion="true" virtual="true">
+		<Size x="12" y="12"/>
+		<Layers>
+			<Layer level="ARTWORK">
+				<Texture parentKey="icon" setAllPoints="true"/>
+			</Layer>
+		</Layers>
+	</Frame>
+</Ui>

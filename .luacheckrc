@@ -148,7 +148,7 @@ files["Items.lua"] = { globals = { "HaploBoxItems" } }
 files["Lead.lua"] = { globals = { "HaploBoxTeam.leaderEpoch", "HaploBoxTeam.leaderEpochName" } }
 files["Loadout.lua"] = { globals = { "HaploBoxCharDB.loadoutBackup" } }
 files["Minimap.lua"] = { globals = { "GetMinimapShape" } }
-files["Nodes.lua"] = { globals = { "HaploBoxDB.gatherPlaces" } }
+files["Nodes.lua"] = { globals = { "HaploBoxDB.gatherPlaces", "HaploBoxNodeMapPinMixin" } }
 files["QuestPins.lua"] = { globals = { "HaploBoxQuestMapPinMixin" } }
 files["Team.lua"] = { globals = { "HaploBoxTeam.roles", "HaploBoxTeam.order", "HaploBoxTeam.sentWire" } }
 files["Training.lua"] = { globals = { "HaploBoxCharDB.trainers" } }

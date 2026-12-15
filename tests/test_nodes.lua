@@ -1032,3 +1032,68 @@ test("at most 3000 places in all: the oldest anywhere goes", function()
 	eq(n, 3000, "still 3000")
 	eq(db[1][1].t, 1002, "map 1's oldest went")
 end)
+
+-- the world map
+local function mapPinsOf(map)
+	local out = {}
+	for _, p in ipairs(map.pins) do
+		if p.template == "HaploBoxNodeMapPinTemplate" then out[#out + 1] = p end
+	end
+	return out
+end
+
+test("remembered places show on the world map of their own map, filtered, with their tooltip", function()
+	WorldMapFrame = mapCanvas(MAP)
+	asLeader()
+	local map = WorldMapFrame
+	addon("Elya", P("h", 2500, 7500, "Peacebloom"), "WHISPER")
+	addon("Elya", P("o", 6000, 4000, "Copper Vein"), "WHISPER")
+	addon("Elya", string.format("Np|h|%d|5000|5000|Silverleaf", 1430), "WHISPER")
+	local pins = mapPinsOf(map)
+	eq(#pins, 2, "this map's two")
+	eq(pins[1].x .. "," .. pins[1].y, "0.25,0.75", "at its place")
+	eq(pins[1].levelType, "PIN_FRAME_LEVEL_AREA_POI", "above the zone's art")
+	eq(pins[1].icon.texture, "Interface\\Icons\\INV_Misc_Flower_02", "the herb icon")
+	pins[1].scripts.OnEnter(pins[1])
+	eq(GameTooltip.text, "Peacebloom", "its tooltip")
+	pins[1].scripts.OnLeave(pins[1])
+	eq(GameTooltip:IsShown(), false, "hidden on leave")
+	HB.SetOption("nodeOre", false)
+	eq(#mapPinsOf(map), 1, "ore hidden")
+	map.mapID = 1430
+	map:Refresh()
+	eq(#mapPinsOf(map), 1, "another map: its own place")
+	local other = map:AcquirePin("SomeoneElsesPin")
+	HB.SetOption("nodePlacesMap", false)
+	eq(#mapPinsOf(map), 0, "switched off: the provider went")
+	eq(map.pins[1], other, "another addon's pin stays")
+	HB.SetOption("nodePlacesMap", true)
+	eq(#mapPinsOf(map), 1, "on again")
+	HB.SetOption("nodePlaces", false)
+	eq(#mapPinsOf(map), 0, "places off: none either")
+	WorldMapFrame = nil
+end)
+
+test("the world map: at most 300 pins, a closed map is not redrawn, forget empties it, and it is added once the map loads", function()
+	WorldMapFrame = nil
+	asLeader()
+	WorldMapFrame = mapCanvas(MAP)
+	fire("ADDON_LOADED", "Blizzard_WorldMap")
+	fire("ADDON_LOADED", "Blizzard_WorldMap")
+	local map = WorldMapFrame
+	local n = 0
+	for _ in pairs(map.providers) do n = n + 1 end
+	eq(n, 1, "added once the map is there")
+	local db = HB.Test.NodePlaces()
+	db[MAP] = {}
+	for i = 1, 300 do db[MAP][i] = { name = "Peacebloom", kind = "h", x = i / 1000, y = 0.5, count = 1, t = i } end
+	addon("Elya", P("o", 5000, 9000, "Copper Vein"), "WHISPER")
+	eq(#mapPinsOf(map), 300, "the cap")
+	map.shown = false
+	addon("Elya", P("h", 9000, 9000, "Silverleaf"), "WHISPER")
+	eq(#mapPinsOf(map), 300, "closed: not redrawn")
+	map.shown = true
+	HB.ForgetNodePlaces()
+	eq(#mapPinsOf(map), 0, "forgotten: none")
+	WorldMapFrame = nil
+end)
