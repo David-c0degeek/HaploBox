@@ -413,6 +413,8 @@ local function guideLog(opts)
 	QuestMapFrame.QuestsFrame.HasAnySecretAspect = function() return opts.secret == true end
 	QuestMapFrame.QuestsFrame.shown = true
 	QuestMapFrame.QuestsFrame.frameLevel = 300
+	QuestMapFrame.QuestsFrame.ScrollFrame = CreateFrame("ScrollFrame", nil, QuestMapFrame.QuestsFrame)
+	QuestMapFrame.QuestsFrame.ScrollFrame.HasAnySecretAspect = function() return opts.scrollSecret == true end
 	QuestMapFrame.ContentsAnchor = CreateFrame("Frame", nil, QuestMapFrame)
 	QuestMapFrame.ContentsAnchor.HasAnySecretAspect = function() return opts.contentsSecret == true end
 	QuestMapFrame.DetailsFrame = CreateFrame("Frame", nil, QuestMapFrame)
@@ -451,7 +453,8 @@ test("the Guide tab shows the guide's steps over the list; the Quests tab brings
 	eq(page:IsShown(), true, "the page")
 	eq(tabs.guide.checked, true, "Guide checked")
 	eq(page.frameLevel, 420, "above the list's own children and the details' children")
-	eq(page.point[1] == "BOTTOMRIGHT" and page.point[2] == QuestMapFrame.ContentsAnchor, true, "over the list's scrollbar strip too")
+	eq(page.points.TOPLEFT[2], QuestMapFrame.QuestsFrame.ScrollFrame, "under the list's search row")
+	eq(page.points.BOTTOMRIGHT[2], QuestMapFrame.ContentsAnchor, "over the list's scrollbar strip too")
 	eq(pageText(page), "Guide|Take: Kobold Camp, Wolves|Waiting for: Elya, Nyra|Do: Bear Hides|Hand in: The Letter (escort)", "the steps")
 	assert(page.skip:IsShown(), "Skip on the current step")
 	local skipped
@@ -535,6 +538,10 @@ end)
 
 test("no Guide tabs on a contents anchor with a secret aspect", function()
 	eq(guideLog({ contentsSecret = true }), nil, "no page, no tabs")
+end)
+
+test("no Guide tabs on a list scroll frame with a secret aspect", function()
+	eq(guideLog({ scrollSecret = true }), nil, "no page, no tabs")
 end)
 
 test("the Guide tabs wait for the end of combat", function()

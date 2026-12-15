@@ -173,8 +173,8 @@ end
 -- (the list, the game's view, never switched by HaploBox) and Guide, a page of HaploBox's
 -- over the list and the details. Only HaploBox's own frames are shown or hidden here.
 local NEXT = 10                                  -- the steps after the current one on the page
-local PAGE_LEVEL = 120   -- over the list: above its own children (the search row, the scrollbar) and
-                         -- the details' children (fixed frame levels 50 and 100)
+local PAGE_LEVEL = 120   -- over the list: above its own children (the scrollbar) and the details'
+                         -- children (fixed frame levels 50 and 100)
 local YELLOW, GREY, BLUE = { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }, { 0.5, 0.8, 1 }
 local SKIP_W, LINE, PAD = 48, 14, 8
 local BAND, PICKER_H = 5, 26   -- the picker's level bands; its row's height
@@ -249,9 +249,10 @@ local function buildGuide()
 	if page then return end
 	if InCombatLockdown() then HB.AfterCombat("questlogGuide", buildGuide) return end
 	local list = HB.ReadField(QuestMapFrame, "QuestsFrame", "table")
+	local scroll = list and HB.ReadField(list, "ScrollFrame", "table")
 	local contents = HB.ReadField(QuestMapFrame, "ContentsAnchor", "table")
-	if not (list and contents and HB.Skins.AnchorSafe(QuestMapFrame) and HB.Skins.AnchorSafe(list)
-		and HB.Skins.AnchorSafe(contents)) then return end
+	if not (scroll and contents and HB.Skins.AnchorSafe(QuestMapFrame) and HB.Skins.AnchorSafe(list)
+		and HB.Skins.AnchorSafe(scroll) and HB.Skins.AnchorSafe(contents)) then return end
 	local x, y = QuestMapFrameOverrides.GetQuestsTabAnchorOffset()
 	tabs = {}
 	tabs.quests = CreateFrame("Frame", nil, QuestMapFrame, "LargeSideTabButtonTemplate")
@@ -267,8 +268,9 @@ local function buildGuide()
 		end)
 	end
 	page = CreateFrame("Frame", nil, QuestMapFrame)
-	-- the list ends short of the log's right edge; its scrollbar sits in that strip
-	page:SetPoint("TOPLEFT", list)
+	-- under the list's search row, which can draw over a frame of any level; the list ends
+	-- short of the log's right edge, its scrollbar sits in that strip
+	page:SetPoint("TOPLEFT", scroll)
 	page:SetPoint("BOTTOMRIGHT", contents)
 	page:SetFrameLevel((HB.Read("number", list.GetFrameLevel, list) or 0) + PAGE_LEVEL)
 	page:EnableMouse(true)
@@ -289,7 +291,7 @@ local function buildGuide()
 		end
 	end
 	local pickZone = pickWith("map")
-	page.zone = HB.UI.Dropdown(page, 160, {}, {}, pickZone)
+	page.zone = HB.UI.Dropdown(page, 150, {}, {}, pickZone)
 	page.zone:SetPoint("TOPLEFT", PAD, -PAD)
 	page.zone:SetScript("OnClick", function(self)
 		local function item(map, name)
@@ -315,10 +317,10 @@ local function buildGuide()
 		bandHigh[low] = math.min(low + BAND - 1, top)
 		bandText[low] = low .. "-" .. bandHigh[low]
 	end
-	page.levels = HB.UI.Dropdown(page, 90, bands, bandText, pickWith("levels"))
+	page.levels = HB.UI.Dropdown(page, 84, bands, bandText, pickWith("levels"))
 	page.levels:SetPoint("LEFT", page.zone, "RIGHT", 6, 0)
 	if HB.IsModuleOn("guidewindow") then   -- enabled after this part (load order)
-		page.window = HB.UI.Button(page, "Window", 60, 20)
+		page.window = HB.UI.Button(page, "Window", 56, 20)
 		page.window:SetPoint("LEFT", page.levels, "RIGHT", 6, 0)
 		page.window:SetScript("OnClick", function() HB.GuideWindow.Toggle() end)
 	end

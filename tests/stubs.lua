@@ -446,8 +446,12 @@ local frameMethods = {
 	end,
 	SetVertexColorFromBoolean = function(self, v, ifTrue, ifFalse) self.colorFromBoolean = { v, ifTrue, ifFalse } end,
 	GetFrameStrata = function() return "DIALOG" end,
-	SetPoint = function(self, ...) self.point = { ... } end,
-	ClearAllPoints = function(self) self.point = nil self.anchors = nil end,
+	SetPoint = function(self, ...)   -- point: the last call; points: the last call per anchor point
+		self.point = { ... }
+		self.points = self.points or {}
+		self.points[(...)] = self.point
+	end,
+	ClearAllPoints = function(self) self.point = nil self.points = nil self.anchors = nil end,
 	GetFont = function(self) return self.font or "font", self.fontSize or 10, self.fontFlags end,
 	-- a font file the client cannot load: W.badFonts[path] = true
 	SetFont = function(self, path, size, flags)
