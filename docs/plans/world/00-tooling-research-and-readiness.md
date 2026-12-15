@@ -1,0 +1,23 @@
+# 00 - Tooling Research And Readiness
+
+## Goal
+Research what this plan needs before implementation: what RareScanner, NodeSight, Spy with Spy Guild KOS Sync, and BugSack with BugGrabber do on Forever and under which licence; the Forever APIs for vignettes, nameplates, minimap tracking, soft interact and error handling; what HaploBox already does (Nodes, Alerts, Hazards, pins, Quests' blocked-action check); and the owner's scope choices. Turn findings into rules, gates and boxes.
+
+## Boxes
+- [x] **00.1** (agent) Read repo instructions and authoritative docs (roadmap, code-rules, design-notes S-1..S-8, compliance); record each reference's licence and what may be read (research §1).
+- [x] **00.2** (agent) Prior-art map: what HaploBox already does that overlaps (Nodes, Alerts, Hazards, map pins, team messages, the blocked-action check in Quests), so no feature is built twice (research §2).
+- [x] **00.3** (agent) Run the baseline (`python tests/run.py`: 1836/1836, lint 0) and confirm the §2 Verification-commands table.
+- [x] **00.4** (agent) Check on the forever UI source the APIs the proposed subjects rely on (vignettes, nameplates, tracking, soft interact, error events) (research §3). What the source cannot settle goes to an in-game probe box in the subject that needs it: the rare vignette probe is 03.1 and 03.2, and subject 03's other boxes wait for its result.
+- [x] **00.5** (agent) Compare the references per proposed subject and what the team adds (research §4, §6).
+- [x] **00.6** (agent) Capability discovery: a named web search for each reference; record adopt, defer or reject (research §5).
+- [x] **00.7** (agent) Test harness gaps: the stubs each proposed subject needs (research §7).
+- [ ] **00.8** (agent) Bake the owner's answers into the plan: decision rows, subject boxes, gates, Integration analysis, which subjects run a pre-mortem; play each answer back in one line before building on it.
+- [ ] **00.9** (product-owner) Answer the scope questions (research §8, manual-actions.md 00.9) and the backlog question on R006.
+
+## Hindsight checkpoint
+- [ ] Sweep: subject 00 changes docs only; confirm no code changed.
+- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict)
+- [ ] Verdict is `CLOSE`
+
+## Progress log
+- 2026-12-15, 1, 00.1-00.7: docs/plans/world/research.md written from the installed addons (read only), the forever UI source and HaploBox's code; baseline 1836/1836, lint 0 (the last full run of the Questing plan's dungeon guides, same tree). Owner questions mirrored to manual-actions.md 00.9.
