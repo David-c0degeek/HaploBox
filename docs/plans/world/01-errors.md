@@ -1,15 +1,23 @@
 # 01 - Error catcher
 
-> Proposed by subject 00; boxes are written in 00.8 after the owner's answers (00.9).
-
 ## Goal
-A HaploBox part in place of BugSack and BugGrabber: every Lua error, blocked or forbidden action and Lua warning of the session kept with a count, shown in a window in the HaploBox look instead of the game's popup, with a counter the player sees; a follower's errors reach the leader, named by toon.
+A HaploBox part in place of BugSack and BugGrabber (D005): every Lua error, blocked or forbidden action and Lua warning of the session kept with a count, shown in a window in the HaploBox look instead of the game's popup, with a counter the player sees; a follower's errors reach the leader, named by toon.
 
 ## Integration analysis
-Seed from research §2 and §4; completed in 00.8 before any box. Existing: Alerts.lua relays followers' cast errors to the leader (reuse its relay); Quests.lua listens to ADDON_ACTION_BLOCKED for its own check (the catcher must not take it over); HB.Unlock.Window for the window; DataBars or MapButtons for the counter. Risk: one error handler for the whole client; switched off, the game's handler must be back.
+- Existing code: Alerts.lua relays followers' cast errors to the leader by group addon message, which outsiders in the group can read (docs/compliance.md), so error reports go by addon whisper to the leader, as Nodes does (reuse that path, not a second one); Quests.lua listens to ADDON_ACTION_BLOCKED for its own quest check and keeps it (the catcher registers its own listener, never takes the event away); HB.Unlock.Window and the HaploBox look for the window; DataBars.lua or the minimap buttons (MapButtons) for the counter.
+- Behaviour to keep: with the part off, the game's own error handling (scriptErrors CVar, ScriptErrorsFrame) is back after /reload; Quests' blocked-action check unchanged.
+- Integration point: one new module, as small as BugGrabber's job plus a window; the error handler is set once at load and passes to the one it replaced (the game's), so no error is lost.
+- Limit: HaploBox loads after addons whose folder sorts first, so errors raised before it loads are not caught; the window says how many were caught, never claims all.
+- Licence: BugSack and BugGrabber are all rights reserved; ideas only (§6.20).
+- Every code box: the part is off by default and switched on on the owner's PC; switched off it registers nothing (tests/test_cold_load.lua); harness tests for the behaviour; README and docs/code-rules.md (shared helpers) updated in the same checkpoint.
 
 ## Boxes
-- TBD after 00.9.
+- [ ] **01.0** (agent) Pre-mortem (D007): docs/plans/world/pre-mortem.md with the PM risks of replacing the client's error handler (lost errors, error loops, taint, saved data growth, the game's popup) and of error data: which fields are safe to save and to relay (stacks and locals can hold whispers, names or secret values: S-1, S-4), and a transport that stays team-only with an outsider in the group (addon whispers to the leader, not the group channel outsiders can read: docs/compliance.md privacy); each risk with Plan refs.
+- [ ] **01.1** (agent) Catcher: the part sets the error handler and listens to ADDON_ACTION_BLOCKED, ADDON_ACTION_FORBIDDEN and LUA_WARNING; each error kept once with a count, its stack and locals, the time and session number; a cap on what is saved, so saved data stays small; while BugGrabber is loaded, the part stays passive and says so (§6.27).
+- [ ] **01.2** (agent) Window: the session's errors (and earlier sessions') in the HaploBox look, one at a time with next and previous, a copy box, and clear; opens by slash word and from the counter.
+- [ ] **01.3** (agent) Counter and notice: a counter of the session's errors on the data bar or minimap button, a short chat line when a new error is caught (once per error, click opens the window); the game's error popup stays off while the part is on.
+- [ ] **01.4** (agent) Team: a follower's new errors go to the leader by addon whisper (throttled; only the fields 01.0 marks safe), kept in the leader's window under the follower's name.
+- [ ] **01.5** (product-owner) In game: a test error, a blocked action and a follower's error show in the leader's window with the right counts; then uninstall BugSack and !BugGrabber (manual-actions.md).
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed (touched files): dead code, duplicates, stale comments; caller searches repo-wide

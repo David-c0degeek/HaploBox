@@ -1,15 +1,23 @@
 # 04 - Enemy players and kill on sight
 
-> Proposed by subject 00; boxes are written in 00.8 after the owner's answers (00.9).
-
 ## Goal
-Enemy players the toons see on nameplates, target and mouseover: a nearby list, a kill-on-sight list with alerts, shared between the team's toons and with the guild (roadmap note); the parts the owner picks (Q3).
+Every Spy and Spy Guild KOS Sync part (D004): enemy players the toons see on nameplates, target, focus and mouseover in a nearby list, a last-hour list and an ignore list; a kill-on-sight list with alerts and sound, a KOS button on the target frame, a mark on nameplates and in tooltips; statistics (wins and losses); the KOS list shared between the team's toons and with the guild, guild members who run Spy Guild KOS Sync included.
 
 ## Integration analysis
-Seed from research §2 and §4; completed in 00.8 before any box. Existing: Alerts.lua and Hazards.lua for alerts, team messages, tooltips (Tooltips.lua), unit frames for a KOS mark. Forever has no combat log for addons (S-5), so sightings come from unit tokens. Risk: guild messages leave the team (privacy, rate limits; pre-mortem); secret unit fields in combat.
+- Existing code: Alerts.lua and Hazards.lua for alerts and sounds, team messages (HB.SendGroup and addon whispers), Tooltips.lua for tooltip lines, UnitFrames.lua for the KOS button on HaploBox's target frame (the game's target frame when that part is off); HaploBox has no nameplate code yet, so the nameplate mark is new code on the game's nameplates (NAME_PLATE_UNIT_ADDED), shared with 02.3's sparkles, not written twice; HB.Unlock.Window for the lists.
+- Forever has no combat log for addons (S-5): sightings come from unit tokens and UNIT_SPELLCAST_SUCCEEDED; kills from PARTY_KILL. Unit fields may be secret in combat (S-1): read out of combat or skip.
+- Guild sync (D004): only KOS entries go to the guild, rate limited, never team data; last writer wins with removals kept; Spy Guild KOS Sync's message format is read from the installed copy for talking to its users (a format, not code).
+- Licence: Spy, Spy Guild KOS Sync state none; ideas only (§6.20).
+- Every code box: the part is off by default and switched on on the owner's PC; switched off it registers nothing (tests/test_cold_load.lua); harness tests for the behaviour; README and docs/code-rules.md (shared helpers) updated in the same checkpoint.
 
 ## Boxes
-- TBD after 00.9.
+- [ ] **04.0** (agent) Pre-mortem (D007): PM risks of sending KOS data to the guild and of reading other addons' messages (privacy, throttling, a bad message, a list that grows without end), added to docs/plans/world/pre-mortem.md with Plan refs.
+- [ ] **04.1** (agent) Sightings: enemy players seen on nameplates, target, focus and mouseover (and by any team toon, relayed to the leader) in a nearby list and a last-hour list, with level, class and guild; an ignore list.
+- [ ] **04.2** (agent) Kill on sight: a KOS list (players and whole guilds) with an alert and sound on sight, a KOS button on the target frame, a mark on nameplates and a tooltip line.
+- [ ] **04.3** (agent) Statistics: wins and losses per enemy from PARTY_KILL and the toon's own deaths, kept per toon and summed for the team.
+- [ ] **04.4** (agent) Team sync: the KOS and ignore lists shared between the team's toons (last writer wins, removals kept).
+- [ ] **04.5** (agent) Guild sync: the KOS list shared with the guild, HaploBox users and Spy Guild KOS Sync users alike, rate limited.
+- [ ] **04.6** (product-owner) In game: lists, alerts, KOS button and sync with the team and a guild member; then uninstall Spy and Spy Guild KOS Sync (manual-actions.md).
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed (touched files): dead code, duplicates, stale comments; caller searches repo-wide

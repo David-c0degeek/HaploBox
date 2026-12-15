@@ -11,8 +11,8 @@ Research what this plan needs before implementation: what RareScanner, NodeSight
 - [x] **00.5** (agent) Compare the references per proposed subject and what the team adds (research §4, §6).
 - [x] **00.6** (agent) Capability discovery: a named web search for each reference; record adopt, defer or reject (research §5).
 - [x] **00.7** (agent) Test harness gaps: the stubs each proposed subject needs (research §7).
-- [ ] **00.8** (agent) Bake the owner's answers into the plan: decision rows, subject boxes, gates, Integration analysis, which subjects run a pre-mortem; play each answer back in one line before building on it.
-- [ ] **00.9** (product-owner) Answer the scope questions (research §8, manual-actions.md 00.9) and the backlog question on R006.
+- [x] **00.8** (agent) Bake the owner's answers into the plan: decision rows, subject boxes, gates, Integration analysis, which subjects run a pre-mortem; play each answer back in one line before building on it.
+- [x] **00.9** (product-owner) Answer the scope questions (research §8, manual-actions.md 00.9) and the backlog question on R006.
 
 ## Hindsight checkpoint
 - [ ] Sweep: subject 00 changes docs only; confirm no code changed.
@@ -21,3 +21,4 @@ Research what this plan needs before implementation: what RareScanner, NodeSight
 
 ## Progress log
 - 2026-12-15, 1, 00.1-00.7: docs/plans/world/research.md written from the installed addons (read only), the forever UI source and HaploBox's code; baseline 1836/1836, lint 0 (the last full run of the Questing plan's dungeon guides, same tree). Owner questions mirrored to manual-actions.md 00.9.
+- 2026-12-15, 2, 00.8-00.9: owner answers (Q0 yes; Q1 all; Q2 all, and on one client whatever an addon may legally do; Q3 all; Q4 yes; Q5 keep R006 deferred) baked in: plan D001-D007, roadmap P032 and R006, boxes and Integration analysis in subjects 01-04, pre-mortem boxes 01.0 and 04.0, gate rows (R006, compliance rows); manual-actions.md updated. Playback in research §8. Docs only; no code changed.

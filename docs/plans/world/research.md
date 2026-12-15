@@ -73,3 +73,12 @@ Stubs the subjects need: seterrorhandler and the error events (01); C_TooltipInf
 - **Q3 Enemy players.** Which Spy parts: the nearby list, the KOS list and its alerts, the statistics, the KOS button on the target frame; and the sync: with the team only, or the guild too (the roadmap note says both)? Must it talk to guild members who run Spy Guild KOS Sync (their message format), or only to other HaploBox users?
 - **Q4 Errors.** Replace BugSack and BugGrabber with a HaploBox catcher, with followers' errors shown on the leader?
 - **Q5 Backlog.** R006 (DX12 device recovery on Desk swaps) is the one open backlog item: defer it again, or test it with you first?
+
+### Answers (owner, 2026-12-15) and how the plan reads them
+
+- Q0 "yes": all four subjects, order 01, 02, 03, 04 (D001).
+- Q1 "All": alert with sound, button with 3D picture, map pins of known rares, treasures and events; "known" from the team's sightings and QuestieDB, never RareScanner's data (D002).
+- Q2 "All and yes if an addon can do it and its legal ingame we do it": every NodeSight part, the finder switch without a click included; the rule holds for every single-client part (D003, roadmap P032).
+- Q3 "All": every Spy part; KOS shared with the team and the guild, guild members on Spy Guild KOS Sync included (D004). This is the plan's reading of "All" for the two sync questions; the owner corrects it if not meant.
+- Q4 "Yes": a HaploBox catcher replaces BugSack and BugGrabber, followers' errors on the leader (D005).
+- Q5 "So far hasn't popped up again so keep deferred": R006 deferred (D006).

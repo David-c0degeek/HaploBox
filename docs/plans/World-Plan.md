@@ -78,7 +78,7 @@ Example commit message shape: `Add provider retry policy tests`, not
 
 Plan 10 of the roadmap in docs/roadmap.md: World. HaploBox takes over the open-world addons the team runs, as switchable parts in the HaploBox look, with what a team of toons adds: RareScanner (rare NPCs, treasures and events found near you, with an alert), NodeSight (sparkles on herbs and ore, the skill a node needs, switching between Find Herbs and Find Minerals, remembered gathering places), Spy (enemy players nearby, kill-on-sight list and alerts; the roadmap note keeps its guild KOS sync and extends it to the team) and BugSack with BugGrabber (Lua errors and blocked actions kept in a window instead of the game's popup).
 
-**Scope: draft, waiting for the owner (00.9).** The subjects below are proposals from subject 00 research; nothing past subject 00 starts until the owner answers the scope questions (research §8) and every open refactor backlog item is done or deferred by the owner (P018: R006 is open).
+**Scope: owner answers 2026-12-15 (00.9, D001-D006).** All four subjects, every part of each reference addon, in the order 01 errors, 02 gathering, 03 rares, 04 enemy players. Backlog R006 deferred again (D006). Subject 03 past its probe waits for the owner's probe result (03.2).
 
 ### Risks and rollback
 
@@ -86,8 +86,9 @@ Plan 10 of the roadmap in docs/roadmap.md: World. HaploBox takes over the open-w
 |---|---|---|
 | A feature cannot work on Forever: no combat log, secret values, minimap names hidden | A part that promises what the client does not give | Each subject starts from the forever UI source and an owner probe where the source cannot settle it (00.4); a feature the client blocks is dropped by a decision row, not faked |
 | Copying data or code from all-rights-reserved addons | Licence breach | Ideas only (§6.20); data from the game, QuestieDB at runtime or the team's own sightings (§6.28); gate grep |
-| Automatic tracking switches or alerts break the one-click rule | Unfair play, the team acting on its own | docs/compliance.md: one hardware event is one action; a switch on a timer needs the owner's ruling (research §8 Q2) |
-| Error capture hides errors the owner needs to see | Bugs go unnoticed | The catcher counts and shows every error; switched off, the game's own error handling is back after /reload |
+| Automatic tracking switches or alerts break the one-click rule | Unfair play, the team acting on its own | The one-click rule covers multiboxing only (docs/compliance.md); on one client HaploBox does what an addon may legally do (D003); nothing reaches another toon's actions; each such part gets a docs/compliance.md row |
+| Error capture hides errors the owner needs to see | Bugs go unnoticed | The catcher counts and shows every error; switched off, the game's own error handling is back after /reload; pre-mortem (01.0) |
+| Guild KOS messages leave the team | Privacy, chat throttling, a guild member's client flooded | Only KOS entries go to the guild, never team data; rate limited; pre-mortem (04.0) |
 | A part fights the addon it replaces while both are loaded | Double alerts, double sparkles | §6.27: only one acts; the owner uninstalls after the check |
 
 ## 2. Authoritative inputs
@@ -119,12 +120,12 @@ Plan 10 of the roadmap in docs/roadmap.md: World. HaploBox takes over the open-w
 | # | File | Subject | Depends on |
 |---|---|---|---|
 | 00 | `docs/plans/world/00-tooling-research-and-readiness.md` | Tooling research and readiness | — |
-| 01 | `docs/plans/world/01-errors.md` | Error catcher (BugSack, BugGrabber) — proposed | 00 |
-| 02 | `docs/plans/world/02-gathering.md` | Gathering (NodeSight) on the team's gathering nodes — proposed | 00 |
-| 03 | `docs/plans/world/03-rares.md` | Rares, treasures and events (RareScanner) — proposed | 00; its boxes past 03.2 wait for the vignette probe (03.1, 03.2) |
-| 04 | `docs/plans/world/04-enemy-players.md` | Enemy players and kill on sight (Spy, Spy Guild KOS Sync) — proposed | 00 |
+| 01 | `docs/plans/world/01-errors.md` | Error catcher (BugSack, BugGrabber) | 00 |
+| 02 | `docs/plans/world/02-gathering.md` | Gathering (NodeSight) grown into Gathering nodes | 00 |
+| 03 | `docs/plans/world/03-rares.md` | Rares, treasures and events (RareScanner) | 00; its boxes past 03.2 wait for the vignette probe (03.1, 03.2) |
+| 04 | `docs/plans/world/04-enemy-players.md` | Enemy players and kill on sight (Spy, Spy Guild KOS Sync) | 00 |
 
-The order is a proposal (research §6): smallest and safest first. The owner may reorder or drop subjects (00.9).
+Order chosen by the owner (D001): smallest and safest first; 01 first, as its window helps check every later subject.
 
 ## 4. Decision log
 
@@ -132,17 +133,23 @@ The order is a proposal (research §6): smallest and safest first. The owner may
 
 | ID | Date | Title | Decision | Rationale | Refs |
 |---|---|---|---|---|---|
-| | | | | | |
+| D001 | 2026-12-15 | Scope and order | All four subjects, in the order 01 errors, 02 gathering, 03 rares, 04 enemy players | Owner, Q0: "yes" | research §8 |
+| D002 | 2026-12-15 | Rares: every RareScanner part | The alert with sound, the button with the 3D picture, and the map pins of known rares, treasures and events. "Known" means seen by a team toon (saved and shared) or marked rare in QuestieDB's NPC data read at runtime; RareScanner's own database is not copied (§6.28). How rares are found waits for the probe (03.2) | Owner, Q1: "All" | research §8 Q1 |
+| D003 | 2026-12-15 | Gathering: every NodeSight part; single-client automation | Sparkles on the node in front, the skill in the tooltip, remembered places on the maps, the compass bar, the next-node arrow, and the Find Herbs / Find Minerals switch while travelling with no click. Rule: on one client, whatever an addon can do and is legal in game, HaploBox does; before a part is built, two checks: technical (the forever UI source shows the call is not protected and needs no hardware event) and policy (docs/compliance.md ground rules: one client, no input broadcasting, no bypass of client restrictions such as minimap sweeps; the Lua API allowing it is not enough); a part whose policy status stays unclear stays unbuilt until the owner rules on that part (a decision row); after it is built, the owner's in-game check shows no error or blocked action; the one-click rule stays for anything that reaches another toon | Owner, Q2: "All and yes if an addon can do it and its legal ingame we do it"; same as the owner's 2026-12-03 ruling on single-client conveniences (docs/compliance.md, trade fill). Promoted: roadmap P032 | research §8 Q2; roadmap P032 |
+| D004 | 2026-12-15 | Enemy players: every Spy and Spy Guild KOS Sync part | Nearby, last hour and ignore lists, kill on sight with alerts and sound, statistics, the KOS button on the target frame; the KOS list shared between the team's toons and with the guild; guild members who run Spy Guild KOS Sync are synced too, by its message format read from the installed copy (a format, not code: ideas only, §6.20). Played back to the owner as the reading of "All" | Owner, Q3: "All"; roadmap note (2026-12-04) keeps the guild sync | research §8 Q3 |
+| D005 | 2026-12-15 | Errors: replace BugSack and BugGrabber | A HaploBox catcher with its window and counter; followers' errors shown on the leader, named by toon; the owner uninstalls both after the check | Owner, Q4: "Yes" | research §8 Q4 |
+| D006 | 2026-12-15 | Backlog R006 deferred again | R006 stays deferred: no device recovery seen since the equal follower slots (2026-12-02); subject 01 may start (P018) | Owner, Q5: "So far hasn't popped up again so keep deferred" | roadmap R006 |
+| D007 | 2026-12-15 | Pre-mortems | Subject 01 (it replaces the client's error handler) and 04 (messages to people outside the team) each start with a pre-mortem box; 02 and 03 do not (single-client, no message beyond the team) | §6.23; research §6 | 01.0, 04.0 |
 
 ## 5. Master progress tracker
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/world/00-tooling-research-and-readiness.md` | IN PROGRESS: research 00.1-00.7 done 2026-12-15; the owner's scope answers (00.9) and 00.8 open | agent: 8; product-owner: 1 | yes |
-| [ ] | 01 | `docs/plans/world/01-errors.md` | TODO: boxes after 00.9 | TBD | TBD |
-| [ ] | 02 | `docs/plans/world/02-gathering.md` | TODO: boxes after 00.9 | TBD | TBD |
-| [ ] | 03 | `docs/plans/world/03-rares.md` | TODO: boxes after 00.9 | TBD | TBD |
-| [ ] | 04 | `docs/plans/world/04-enemy-players.md` | TODO: boxes after 00.9 | TBD | TBD |
+| [ ] | 00 | `docs/plans/world/00-tooling-research-and-readiness.md` | IN PROGRESS: 00.1-00.9 done 2026-12-15 (owner answers baked in, D001-D007); hindsight checkpoint open | agent: 8; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/world/01-errors.md` | TODO: next | agent: 5; product-owner: 1 | yes |
+| [ ] | 02 | `docs/plans/world/02-gathering.md` | TODO | agent: 6; product-owner: 1 | yes |
+| [ ] | 03 | `docs/plans/world/03-rares.md` | TODO: 03.1 may start any time; 03.3 on wait for the owner's probe (03.2) | agent: 5; product-owner: 2 | yes |
+| [ ] | 04 | `docs/plans/world/04-enemy-players.md` | TODO | agent: 6; product-owner: 1 | yes |
 
 ## 6. Cross-cutting principles
 
@@ -173,8 +180,8 @@ The order is a proposal (research §6): smallest and safest first. The owner may
 16. **Documentation ships with the change.** Every box runs a *documentation-impact review*: name which docs the change touches and update them in the *same* checkpoint, or record `n/a` with a one-line reason (in the Progress log, confirmed at the §7 gate). The trigger is broad — behaviour, architecture, commands, usage, configuration, setup, troubleshooting, or developer workflow. The scope is every doc a user *or* contributor relies on, not only user-facing ones: README, usage/setup guides and HOWTOs, CHANGELOG/release notes, API/command/config reference, architecture and design docs, developer-onboarding/contributor docs, troubleshooting/runbooks, examples, wiki pages, and prompt/skill docs. (Durable architecture *decisions* still graduate to an ADR per §4; this rule covers the prose docs around them.) Docs are a durable knowledge sink that survives the disposable plan folder (alongside ADRs and the Program lessons in docs/roadmap.md); plan files are not the place for knowledge a future user or contributor needs. Update docs to match what *shipped*, never what was planned.
 17. **Reuse and integrate before adding.** No implementation box starts until that subject's `## Integration analysis` records where the change belongs, what already exists, what is reused or extended, the chosen integration point and why, and whether it supports or conflicts with the project vision/ADRs. Prefer expanding, connecting, or refactoring existing code over new parallel code; new code is justified only when no existing surface fits. (Lesson: agents accrete duplicate code when they skip the prior-art check — see the 00.2 prior-art map and 00.1 vision review.) **Wire or delete:** new public surface (a function, endpoint, flag, command, or export) ships wired to a real non-test caller, or is explicitly disclosed as library-only/unwired — in the docs or a §4 decision — never as undisclosed dead surface a later cleanup-audit has to discover.
 18. **Fully modular.** Every module, and every feature inside one, can be switched off by the user. A switched-off module never runs its enable step, so it registers no events, hooks, frames, timers, comm kinds or slash words. No module hard-requires another; shared needs (events, comms, saved settings, options, slash) live once in core.
-19. **No behaviour change to what the owner plays with.** The game is meant to load D:/repos/HaploBox (main) through a junction; on 2026-12-04 the junction (World of Warcraft/_forever_/Interface/AddOns/HaploBox) pointed at D:/repos/HaploBox-dev, so a /reload ran the working tree. Before an in-game check the owner confirms which tree the junction points at. All HaploBox work happens on branch `all-in-one` in the worktree D:/repos/HaploBox-dev; main and the junction are never touched by the agent. No compatibility code until the first stable release (D003): saved data, settings keys and team messages may change freely, since every toon runs the latest build. Behaviour the owner uses stays unless a subject says otherwise.
-20. **Learn from the best, licence-clean.** For every feature several installed or reference addons implement, the subject's Integration analysis compares them (index: D:/repos/HaploBox-refs/index) and names the approach taken and why. RareScanner, BugSack and BugGrabber are all rights reserved; NodeSight, Spy and Spy Guild KOS Sync state no licence: all are ideas only (research §1), unless a licence found later says otherwise (a decision row). Syndicator and LegacyTracker source is never opened.
+19. **No behaviour change to what the owner plays with.** The game is meant to load D:/repos/HaploBox (main) through a junction; on 2026-12-04 the junction (World of Warcraft/_forever_/Interface/AddOns/HaploBox) pointed at D:/repos/HaploBox-dev, so a /reload ran the working tree. Before an in-game check the owner confirms which tree the junction points at. All HaploBox work happens on branch `all-in-one` in the worktree D:/repos/HaploBox-dev; main and the junction are never touched by the agent. No compatibility code until the first stable release (roadmap P017): saved data, settings keys and team messages may change freely, since every toon runs the latest build. Behaviour the owner uses stays unless a subject says otherwise.
+20. **Learn from the best, licence-clean.** For every feature several installed or reference addons implement, the subject's Integration analysis compares them (index: D:/repos/HaploBox-refs/index) and names the approach taken and why. RareScanner, BugSack and BugGrabber are all rights reserved; NodeSight, Spy and Spy Guild KOS Sync state no licence: all are ideas only (research §1), unless a licence found later says otherwise (a decision row). A message format read for talking to other addons (D004) is a format, not code. Syndicator and LegacyTracker source is never opened.
 21. **WoW Forever only (P020).** Interface 16001, 12.1 engine with vanilla content. No combat log for addons; secret values in combat (P015); call game APIs through the C_ namespaces Forever has. Verify every API on the forever UI source (D:/repos/HaploBox-refs/clones/wow-ui-source-forever) or an in-game check box.
 22. **Pair-programmed.** Work runs in a pair session with Codex (review snapshot on); a box closes only after the navigator's AGREE on the real diff.
 23. Pre-Mortem obligations live in docs/plans/world/pre-mortem.md once a subject's pre-mortem box creates it; every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.
@@ -219,9 +226,10 @@ The order is a proposal (research §6): smallest and safest first. The owner may
 - [ ] Run the `cleanup-audit` teardown review (whole-repo sweep) before sign-off, **or** waive it with a §4 Decision-log row. Triage every finding: fix-now / fold into a *new* plan / won't-fix with a reason. Report-only.
 - [ ] `docs/plans/world/lessons.md` reconciled; lasting lessons migrated to the Program lessons in docs/roadmap.md, each ending with its origin commit.
 - [ ] If docs/plans/world/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
-- [ ] Every open refactor backlog item (R006) done, or deferred by the owner with a reason, before subject 01 starts (P018).
+- [ ] Every open refactor backlog item (R006) done, or deferred by the owner with a reason, before subject 01 starts (P018): R006 deferred 2026-12-15 (D006).
 - [ ] Every new part can be switched off, and tests/test_cold_load.lua covers it (a part that is off makes no frame, hook, script, event or registry call); with the part off, the game's (or the replaced addon's) behaviour is back after /reload.
 - [ ] No code or data from a reference addon shipped: grep the addon for copied tables (§6.20, §6.28).
+- [ ] Every single-client action without a click (the finder switch) has a docs/compliance.md row (D003).
 - [ ] No taint: with every new part on, the owner plays with the team in the open world, a dungeon and near enemy players, in and out of combat, with no "blocked action" message (manual-actions.md).
 - [ ] Owner played the branch in game (junction pointed at the worktree) and confirmed no regression; mirrored in manual-actions.md.
 - [ ] Branch `all-in-one` merged to main only by the owner's decision.
