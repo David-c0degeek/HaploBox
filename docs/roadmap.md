@@ -219,3 +219,4 @@ Lessons that outlive a plan, each ending with its origin commit.
 | 2026-12-14 | Own windows retired (P031): the own windows, their part, probes, helpers, tests, contracts and the Own windows plan removed; the Window look part is to be rebuilt as a simple skin engine | owner + Claude |
 | 2026-12-14 | Window look rebuilt as Skins (P031): every window group moved to a Skins adapter, then the Window look part, WindowSkin engine, their tests, contract and plan removed | Claude |
 | 2026-12-14 | Questing: a quest-management place added as a new subject (team columns and actions, guide steps and a guide picker in the game's quest log); the escort and guide owner checks wait for it | owner + Claude |
+| 2026-12-15 | Team auras: in combat, when the game hides a member's buffs, the required-buff text and the buff window show the buffs read last out of combat (less those that ran out, dimmed) instead of unknown; HoTs and debuffs stay unknown | owner + Claude |

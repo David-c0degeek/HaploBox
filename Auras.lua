@@ -2,8 +2,9 @@
 -- required buffs on the rows, and two optional overview windows listing every
 -- member's buffs or debuffs. Additive displays only (all off or empty by default
 -- where they add windows); Blizzard's own frames are left alone.
--- When the client restricts aura data (secret values, in combat)
--- the displays show "unknown" rather than a guess or an old snapshot.
+-- When the client restricts aura data (secret values, in combat) the displays show
+-- "unknown", except buffs in combat: the required-buff text and the buff window show the
+-- buffs last read out of combat, less those whose time ran out, marked as remembered.
 local HB = HaploBox
 local secret = HB.secret
 
@@ -67,6 +68,37 @@ local function observable(u)
 	if not (u and UnitExists(u)) then return false end
 	local ok, connected = pcall(UnitIsConnected, u)
 	return ok and not secret(connected) and connected ~= false
+end
+
+-- buffs last read out of combat, by member name: { list, complete }
+local last = {}
+
+-- A member's buffs for the displays: the live read when the client gives one; in combat,
+-- when it does not, the list read last out of combat less what ran out since, and true as
+-- the third value. A failed read out of combat or an unseen member forgets the list. nil:
+-- unknown.
+local function buffsOf(name, unit)
+	if not observable(unit) then
+		if name then last[name] = nil end
+		return nil
+	end
+	local list, complete = readAuras(unit, "HELPFUL")
+	local fighting = InCombatLockdown()
+	if list then
+		if name and not fighting then last[name] = { list = list, complete = complete } end
+		return list, complete
+	end
+	local kept = name and last[name]
+	if not fighting then
+		if name then last[name] = nil end
+		return nil
+	end
+	if not kept then return nil end
+	local now, out = GetTime(), {}
+	for _, a in ipairs(kept.list) do
+		if not a.expires or a.expires > now then out[#out + 1] = a end
+	end
+	return out, kept.complete, true
 end
 
 local function nameSet(text)
@@ -136,11 +168,10 @@ local function updateRow(r)
 	local wantHots = HB.db.teamShowHots
 	local required, nRequired = nameSet(HB.db.teamRequiredBuffs)
 	if not (u and UnitExists(u)) or (not wantHots and nRequired == 0) then return hideRow(r) end
-	local buffs, complete
-	if observable(u) then buffs, complete = readAuras(u, "HELPFUL") end
-	-- heal over time icons
+	local buffs, complete, remembered = buffsOf(r.name, u)
+	-- heal over time icons: only from a live read (HoTs are cast in combat)
 	local shown = 0
-	if wantHots and buffs then
+	if wantHots and buffs and not remembered then
 		local hots = nameSet(HotNames())
 		for _, a in ipairs(buffs) do
 			if shown < HOT_MAX and hots[a.name:lower()] and fromGroup(a.source) then
@@ -168,7 +199,7 @@ local function updateRow(r)
 			r.required:SetText(r.requiredShort and "|cff999999?|r" or "|cff999999buffs ?|r")  -- not seen, but the list was cut short
 		else
 			local text = r.requiredShort and ("-" .. #missing) or ("no " .. table.concat(missing, ", "))
-			r.required:SetText(#missing > 0 and ("|cffff5544" .. text .. "|r") or "")
+			r.required:SetText(#missing > 0 and ((remembered and "|cffaa6655" or "|cffff5544") .. text .. "|r") or "")
 		end
 	end
 end
@@ -296,21 +327,32 @@ end
 
 local function fillLine(o, l, r)
 	l.name:SetText((HB.ShortName(r.name)))
-	local list, complete
-	if r.unit and not r.stale and observable(r.unit) then
-		list, complete = readAuras(r.unit, o.kind == "buffs" and "HELPFUL" or "HARMFUL")
+	local list, complete, remembered
+	if r.unit and not r.stale then
+		if o.kind == "buffs" then
+			list, complete, remembered = buffsOf(r.name, r.unit)
+		elseif observable(r.unit) then
+			list, complete = readAuras(r.unit, "HARMFUL")
+		end
 	end
 	for _, b in ipairs(l.icons) do b:Hide() end
 	l.note:SetText("")
 	if r.stale or not r.unit then l.note:SetText(r.unit and "?" or "away") return end
 	if not observable(r.unit) then l.note:SetText("offline") return end
 	if not list then l.note:SetText("unknown") return end
-	if #list == 0 then l.note:SetText(o.kind == "buffs" and "none" or "-") return end
+	if #list == 0 then
+		-- a remembered list may have lost every entry it read while one it did not read is left
+		if remembered and not complete then l.note:SetText("unknown")
+		elseif remembered then l.note:SetText("none (earlier)")
+		else l.note:SetText(o.kind == "buffs" and "none" or "-") end
+		return
+	end
 	local n = (#list > LINE_ICONS or not complete) and math.min(#list, LINE_ICONS - 1) or #list
 	for k = 1, n do
 		local a, b = list[k], l.icons[k]
 		b.tex:SetTexture(a.icon)
 		b.time:SetText(secondsText(a.expires))
+		b:SetAlpha(remembered and 0.6 or 1)
 		local c = o.kind == "debuffs" and type(a.dispel) == "string" and DISPEL_COLOR[a.dispel]
 		if c then b.border:SetColorTexture(c[1], c[2], c[3], 1) else b.border:SetColorTexture(0.27, 0.28, 0.32, 1) end
 		b:Show()
@@ -320,6 +362,7 @@ local function fillLine(o, l, r)
 		b.tex:SetTexture(nil)
 		b.border:SetColorTexture(0.27, 0.28, 0.32, 1)
 		b.time:SetText("+" .. (#list - n) .. (complete and "" or "?"))
+		b:SetAlpha(remembered and 0.6 or 1)
 		b:Show()
 	end
 end
@@ -374,6 +417,13 @@ table.insert(HB.RowHooks.enable, function(team)
 	end)
 	team:RegisterCallback("MainViewChanged", refreshAuraOverviews)   -- where they show (teamAuraShowOn)
 	team:RegisterCallback("TeamChanged", refreshAuraOverviews)
+	team:RegisterEvent("GROUP_ROSTER_UPDATE", function() last = {} end)   -- another roster: no old buffs
+	-- a fight's end: the next one starts from what is read before it, not this one's list
+	team:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+		last = {}
+		for _, r in ipairs(HB.ShownRows()) do if not r.stale then updateRow(r) end end
+		refreshAuraOverviews()
+	end)
 end)
 
 -- ---------------------------------------------------------------- hooks and timers

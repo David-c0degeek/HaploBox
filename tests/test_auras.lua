@@ -135,6 +135,107 @@ test("required buffs: missing, present and unknown are told apart", function()
 	eq(r.required.text, "", "off")
 end)
 
+test("in combat with the buffs kept secret, the buffs read before combat stand in, less those that ran out", function()
+	local r = setup()
+	HB.SetOption("teamRequiredBuffs", "Power Word: Fortitude, Arcane Intellect")
+	HB.SetOption("teamBuffOverview", true)
+	W.auras = { party1 = { HELPFUL = { aura("Arcane Intellect", 30, "player"), aura("Renew", 12, "player"), aura("Mark", nil, "player") } } }
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("|cffff5544no power word: fortitude", 1, true), "live, before the pull")
+	W.combat = true
+	W.secrets = { ["Arcane Intellect"] = true, Renew = true, Mark = true }
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("|cffaa6655no power word: fortitude", 1, true), "remembered, dimmed: " .. tostring(r.required.text))
+	eq(r.hots[1].shown, false, "no remembered HoT")
+	HB.Test.RefreshAuraOverviews()
+	local line = HB.Test.AuraOverview("buffs").lines[2]
+	eq(line.icons[1].shown and line.icons[1].alpha, 0.6, "the window's icons dimmed")
+	eq(HB.Test.AuraOverview("debuffs"), nil, "no debuff window asked for")
+	W.now = W.now + 31   -- Arcane Intellect and Renew ran out
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("no arcane intellect", 1, true), "a remembered buff that ran out is missing: " .. tostring(r.required.text))
+	-- a readable read in combat is live and not kept
+	W.secrets = nil
+	W.auras.party1.HELPFUL = { aura("Power Word: Fortitude", nil, "player"), aura("Arcane Intellect", nil, "player") }
+	fire("UNIT_AURA", "party1")
+	eq(r.required.text, "", "live in combat")
+	W.secrets = { ["Power Word: Fortitude"] = true, ["Arcane Intellect"] = true }
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("no arcane intellect", 1, true), "still the list from before combat")
+	W.combat, W.secrets = false, nil
+end)
+
+test("a fight's end forgets its buffs; the next fight shows only what was read between", function()
+	local r = setup()
+	HB.SetOption("teamRequiredBuffs", "Arcane Intellect")
+	W.auras = { party1 = { HELPFUL = { aura("Renew", 12, "player") } } }
+	fire("UNIT_AURA", "party1")
+	W.combat, W.auraError = true, true
+	fire("PLAYER_REGEN_DISABLED")
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("no arcane intellect", 1, true), "remembered in the first fight")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")   -- still unreadable: nothing read between the fights
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("buffs %?"), "the second fight starts unknown: " .. tostring(r.required.text))
+	W.combat, W.auraError = false, nil
+	fire("PLAYER_REGEN_ENABLED")
+	eq(r.required.text:find("no arcane intellect", 1, true) ~= nil, true, "read live as the fight ends")
+end)
+
+test("the buff window: a remembered empty list says so, and an incomplete one stays unknown", function()
+	setup()
+	HB.SetOption("teamBuffOverview", true)
+	W.auras = { party1 = { HELPFUL = { aura("Renew", 12, "player") } } }
+	advance(1)
+	W.combat, W.auraError = true, true
+	W.now = W.now + 13
+	HB.Test.RefreshAuraOverviews()
+	local line = HB.Test.AuraOverview("buffs").lines[2]
+	eq(line.note.text, "none (earlier)", "remembered and complete")
+	W.combat, W.auraError = false, nil
+	local many = {}
+	for i = 1, 41 do many[i] = aura("Buff" .. i, 10, "player") end
+	W.auras.party1.HELPFUL = many   -- 40 read: the list may be partial
+	HB.Test.RefreshAuraOverviews()
+	W.combat, W.auraError = true, true
+	W.now = W.now + 11
+	HB.Test.RefreshAuraOverviews()
+	eq(line.note.text, "unknown", "remembered, incomplete and emptied")
+	W.combat, W.auraError = false, nil
+end)
+
+test("a failed read out of combat, an offline member or a roster change forgets the buffs", function()
+	local r = setup()
+	HB.SetOption("teamRequiredBuffs", "Arcane Intellect")
+	W.auras = { party1 = { HELPFUL = { aura("Renew", 12, "player") } } }
+	fire("UNIT_AURA", "party1")
+	W.auraError = true
+	fire("UNIT_AURA", "party1")   -- out of combat: unknown, and nothing kept
+	W.combat = true
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("buffs %?"), "the next fight starts unknown")
+	W.combat, W.auraError = false, nil
+	fire("UNIT_AURA", "party1")
+	local online = UnitIsConnected
+	UnitIsConnected = function(u) return u ~= "party1" end
+	HB.Test.UpdateRowAuras(r)
+	UnitIsConnected = online
+	W.combat, W.auraError = true, true
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("buffs %?"), "offline forgot it")
+	W.combat, W.auraError = false, nil
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("no arcane intellect", 1, true), "read again")
+	fire("GROUP_ROSTER_UPDATE")
+	W.combat, W.auraError = true, true
+	fire("UNIT_AURA", "party1")
+	assert(r.required.text:find("buffs %?"), "a roster change forgot it")
+	W.combat, W.auraError = false, nil
+end)
+
 test("a required buff beyond the 40 read is unknown, not missing", function()
 	local r = setup()
 	HB.SetOption("teamRequiredBuffs", "Arcane Intellect")
