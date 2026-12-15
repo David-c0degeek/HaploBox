@@ -291,7 +291,7 @@ local function buildGuide()
 		end
 	end
 	local pickZone = pickWith("map")
-	page.zone = HB.UI.Dropdown(page, 150, {}, {}, pickZone)
+	page.zone = HB.UI.Dropdown(page, 136, {}, {}, pickZone)
 	page.zone:SetPoint("TOPLEFT", PAD, -PAD)
 	page.zone:SetScript("OnClick", function(self)
 		local function item(map, name)
@@ -320,7 +320,7 @@ local function buildGuide()
 	page.levels = HB.UI.Dropdown(page, 84, bands, bandText, pickWith("levels"))
 	page.levels:SetPoint("LEFT", page.zone, "RIGHT", 6, 0)
 	if HB.IsModuleOn("guidewindow") then   -- enabled after this part (load order)
-		page.window = HB.UI.Button(page, "Window", 56, 20)
+		page.window = HB.UI.Button(page, "Window", 70, 20)
 		page.window:SetPoint("LEFT", page.levels, "RIGHT", 6, 0)
 		page.window:SetScript("OnClick", function() HB.GuideWindow.Toggle() end)
 	end
