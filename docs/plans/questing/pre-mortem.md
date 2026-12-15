@@ -18,7 +18,7 @@ Pre-mortem 2026-12-14 for subject 09 (the quest-management place), box 09.0: PM-
 
 Pre-mortem 2026-12-15 for subject 10 (the guide window), box 10.0: PM-24 to PM-28 below.
 
-Pre-mortem 2026-12-15 for subject 12 (the guide arrow and route), box 12.0: PM-29 to PM-34 below. Failed future: the arrow points the wrong way or keeps an old angle, a follower follows a step the leader left, the route sends a toon to a flight it does not have, or the game's waypoint fights ours.
+Pre-mortem 2026-12-15 for subject 12 (the guide arrow and route), box 12.0: PM-29 to PM-34 below, PM-35 and PM-36 after D017. Failed future: the arrow points the wrong way or keeps an old angle, a follower follows a step the leader left, the route sends a toon to a flight it does not have, or the game's waypoint fights ours.
 
 | ID | Predicted severity | Failure | Cause | Basis | Predicted detection | Guardrail | Resolution | Plan refs |
 |---|---|---|---|---|---|---|---|---|
@@ -56,6 +56,8 @@ Pre-mortem 2026-12-15 for subject 12 (the guide arrow and route), box 12.0: PM-2
 | PM-32 | Medium | The route sends the toon to a flight it does not know, one of the other faction, or a flight slower than walking | Taxi nodes away from a flight master come from C_TaxiMap.GetTaxiNodesForMap with isUndiscovered and faction; leg times are only known after a flight (Flights.lua) | `[evidence: TaxiMapDocumentation MapTaxiNodeInfo (isUndiscovered, faction); Flights.lua legSeconds]` | Before merge (tests), owner check | Only discovered nodes of the toon's faction; a flight only when its estimate (Flights.lua's leg times, else distance at flight speed) beats walking with a margin; no flight data: no flight; tests | Pending | 12.3 |
 | PM-33 | Low | The arrow costs frame time: a redraw every frame while walking | Direction changes with every turn | `[inference]` | Before merge (tests) | Updates on a short timer only while the arrow shows; nothing runs while hidden; test: no timer when hidden | Pending | 12.1 |
 | PM-34 | Medium | With our arrow on, the game's waypoint is left set from before (a stale pin and marker), or a waypoint the player set is cleared | The guide sets and clears the game's waypoint today (Guide.lua point, clear); switching to our arrow changes who sets it | `[evidence: Guide.lua waypoint() "ours"/"other", point(), clear()]` | Before merge (tests) | With our arrow on and "Also use the game's waypoint" off, the guide clears only the waypoint it set itself ("ours"), never the player's ("other"); turning the switch on sets it as today; tests | Pending | 12.1 |
+| PM-35 | Medium | The arrow leads over a cliff, through water or into a wall: a learned point was recorded while falling, swimming, flying, on a taxi or dead, or a crossing is wrong | Learned points are whatever the toon's position was; a fall or a flight is not a walkable way | `[inference]` | Before merge (tests), owner check | Points only on foot: not flying (IsFlying), not on a taxi (UnitOnTaxi), not swimming, not falling (IsFalling), not dead, not in an instance; a point too far from the last starts a new chain rather than joining a gap; edges only between consecutive on-foot points and crossings, a connected way preferred over a shorter straight gap, a straight leg only when no connected way exists and marked as such; tests for each | Pending | 12.3, 12.4 |
+| PM-36 | Medium | Learned paths grow without bound: SavedVariables grow and login or the route slows | Every toon records while it walks | `[inference]` | Before merge (tests) | A spacing of a few yards and a cap per zone (oldest out); the route searches only the start's and the target's zones and the crossings between; a forget command; tests for the cap | Pending | 12.4 |
 
 ## Plan guardrails
 
@@ -93,6 +95,8 @@ Pre-mortem 2026-12-15 for subject 12 (the guide arrow and route), box 12.0: PM-2
 - [PM-32] Only discovered flights of the toon's faction, and only when quicker with a margin.
 - [PM-33] The arrow's timer runs only while it shows.
 - [PM-34] With our arrow on, the guide clears only the waypoint it set; the game's waypoint only with its switch.
+- [PM-35] Learned points only on foot, never across a gap.
+- [PM-36] Learned paths spaced and capped per zone; the route searches only the zones it needs.
 
 ## Captain Hindsight calibration
 

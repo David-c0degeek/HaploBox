@@ -177,6 +177,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | D014 | 2026-12-15 | Guide arrow and route | A new subject 12: HaploBox's own guide arrow (direction, distance, arrival) with a route of waypoints and flights for a far step | Owner, 2026-12-15: "also guide arrow like in zygor, best path, waypoints etc for guides" | docs/plans/questing/12-guide-arrow.md |
 | D015 | 2026-12-15 | The game's waypoint beside our arrow | While HaploBox's guide arrow is on, the guide does not set the game's user waypoint or super-track it (no game pin, no floating marker); a switch "Also use the game's waypoint", off by default, sets it as today. The guide clears only a waypoint it set itself | Owner, 2026-12-15, after asking what the installed guide viewer does (its own arrow; the game's waypoint only with an option off by default): "Like Zygor" | docs/plans/questing/12-guide-arrow.md, PM-34 |
 | D016 | 2026-12-15 | A follower's current step | With the team mode, a follower's guide window, tracker and arrow show the leader's current step first (with this toon's own progress on it), then the toon's own next steps; the leader sends its step, the follower keeps it only in the leader's group under the same lead with the team mode on | Owner, 2026-12-15: "Leader's step" | docs/plans/questing/12-guide-arrow.md, PM-31 |
+| D017 | 2026-12-15 | Walking ways for the guide arrow | The arrow follows walkable ways, not only a straight line: a crossings table per continent of HaploBox's own (shipped, plus crossings a toon walks through) for zone to zone, and learned paths inside a zone (points the toons walk on foot); straight only over a gap no source knows | Owner, 2026-12-15: "straight line is rough, can we have proper guide lines?", then "Both" (crossings table and learned paths) | docs/plans/questing/12-guide-arrow.md, PM-35, PM-36 |
 
 ---
 
@@ -196,7 +197,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | [x] | 09 | `docs/plans/questing/09-quest-management.md` | DONE 2026-12-15: owner check 09.5 passed; hindsight CLOSE | agent: 5; product-owner: 1 | yes |
 | [ ] | 10 | `docs/plans/questing/10-guide-window.md` | IN PROGRESS: subject added 2026-12-15 (D012); 10.0-10.2 and 10.4 done; box 10.3 (owner) open | agent: 4; product-owner: 1 | yes |
 | [ ] | 11 | `docs/plans/questing/11-dungeon-guides.md` | TODO: subject added 2026-12-15 (D013) | agent: 3; product-owner: 1 | yes |
-| [ ] | 12 | `docs/plans/questing/12-guide-arrow.md` | IN PROGRESS: subject added 2026-12-15 (D014); 12.0 done (D015, D016); 12.1 next | agent: 4; product-owner: 1 | yes |
+| [ ] | 12 | `docs/plans/questing/12-guide-arrow.md` | IN PROGRESS: subject added 2026-12-15 (D014); 12.0, 12.1 done (D015-D017); 12.2 next | agent: 5; product-owner: 1 | yes |
 
 ---
 
