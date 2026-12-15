@@ -100,24 +100,9 @@ local function draw()
 	if not (win and win:IsShown()) then return end
 	local steps = HB.Guide.Steps()
 	local width = W - 2 * PAD - 10
-	local n, y = 0, 0
-	local function add(text, colour, indent)
-		n = n + 1
-		local fs = win.lines[n]
-		if not fs then
-			fs = HB.Style.Text(win.content, 11)
-			fs:SetJustifyH("LEFT")
-			win.lines[n] = fs
-		end
-		fs:SetWidth(width - indent)
-		fs:SetText(text)
-		fs:SetTextColor(unpack(colour))
-		fs:ClearAllPoints()
-		fs:SetPoint("TOPLEFT", indent, -y)
-		fs:Show()
-		y = y + math.max(LINE, math.ceil(fs:GetStringHeight() or 0) + 2)
-		return fs
-	end
+	local text = win.text
+	text:Start()
+	local function add(s, colour, indent) return (text:Add(s, colour, indent, width - indent)) end
 	local s = steps[1]
 	win.nav:SetText(navText(steps))
 	win.back:SetEnabled(HB.Guide.CanUndo())
@@ -132,21 +117,22 @@ local function draw()
 		-- the current step: a band with its kind's icon, where, then whom and what
 		local where = whereText(s.place)
 		if where then win.where = add(where, BLUE, ICON_W) end
-		for _, d in ipairs(directions(s)) do add(d[1], d[2], ICON_W + (d[3] and 10 or 0)) end
-		if n == 0 then add(HB.Guide.Text(s), WHITE, ICON_W) end
+		local dirs = directions(s)
+		for _, d in ipairs(dirs) do add(d[1], d[2], ICON_W + (d[3] and 10 or 0)) end
+		if not where and #dirs == 0 then add(HB.Guide.Text(s), WHITE, ICON_W) end
 		win.icon:SetAtlas(ICON[s.kind])
 		win.icon:Show()
 		win.band:SetColorTexture(HB.Style.Color("accent"))   -- the accent can change: set on each draw
-		win.band:SetHeight(y + 2)
+		win.band:SetHeight(text.y + 2)
 		win.band:Show()
-		y = y + 4
+		text.y = text.y + 4
 		local share = progress(s)
 		if share then
-			win.bar:SetPoint("TOPLEFT", 0, -y)
+			win.bar:SetPoint("TOPLEFT", 0, -text.y)
 			win.bar:SetStatusBarColor(HB.Style.Color("accent"))
 			win.bar:SetValue(share)
 			win.bar:Show()
-			y = y + BAR_H + 4
+			text.y = text.y + BAR_H + 4
 		end
 		local waiting = HB.Guide.WaitingText()
 		-- a newer ask runs: the names are from the last one, so the window says it asks
@@ -156,8 +142,7 @@ local function draw()
 		if steps[2] then add("Then:", GREY, 0) end
 		for i = 2, math.min(#steps, 1 + NEXT) do add(HB.Guide.Text(steps[i]), GREY, 10) end
 	end
-	for i = n + 1, #win.lines do win.lines[i]:Hide() end
-	win.content:SetHeight(y)
+	win.content:SetHeight(text:End())
 	win.scroll:UpdateBar()
 end
 
@@ -186,7 +171,6 @@ local function build()
 			draw()
 		end })
 	win:SetSize(W, 260)
-	win.lines = {}
 	-- the navigation row: undo the last skip, the zone and the steps left, skip the step
 	local function navButton(text, tip, click)
 		local b = HB.UI.Button(win, text, NAV_H, NAV_H)
@@ -215,6 +199,8 @@ local function build()
 	win.scroll:SetPoint("TOPLEFT", PAD, -28 - NAV_H - 6)
 	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
 	win.content = CreateFrame("Frame", nil, win.scroll)
+	win.text = HB.UI.TextLines(win.content, 11, LINE)
+	win.lines = win.text.lines
 	win.content:SetSize(W - 2 * PAD - 12, 1)
 	win.scroll:SetScrollChild(win.content)
 	-- the current step's band, its kind's icon and its objectives' bar

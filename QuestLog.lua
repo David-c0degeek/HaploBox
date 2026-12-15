@@ -188,23 +188,10 @@ local function drawPage()
 	local steps = on("guides") and HB.Guide.Steps() or {}
 	local width = (HB.Read("number", page.GetWidth, page) or 0) - 2 * PAD - 10   -- laid out once shown
 	page.content:SetWidth(width)
-	local n, y = 0, 0
-	local function add(text, colour, indent, narrow)
-		n = n + 1
-		local fs = page.lines[n]
-		if not fs then
-			fs = HB.Style.Text(page.content, 11)
-			fs:SetJustifyH("LEFT")
-			page.lines[n] = fs
-		end
-		fs:SetWidth((narrow and width - SKIP_W - 4 or width) - (indent and 10 or 0))
-		fs:SetText(text)
-		fs:SetTextColor(unpack(colour))
-		fs:ClearAllPoints()
-		fs:SetPoint("TOPLEFT", indent and 10 or 0, -y)
-		fs:Show()
-		local top = y
-		y = y + math.max(LINE, math.ceil(fs:GetStringHeight() or 0) + 2)
+	local text = page.text
+	text:Start()
+	local function add(s, colour, indent, narrow)
+		local _, top = text:Add(s, colour, indent and 10 or 0, (narrow and width - SKIP_W - 4 or width) - (indent and 10 or 0))
 		return top
 	end
 	local pick = HB.Guide.Pick() or {}
@@ -228,8 +215,7 @@ local function drawPage()
 			if waiting then add(waiting, GREY, true) end
 		end
 	end
-	for i = n + 1, #page.lines do page.lines[i]:Hide() end
-	page.content:SetHeight(y)
+	page.content:SetHeight(text:End())
 	page.scroll:UpdateBar()
 end
 
@@ -330,7 +316,8 @@ local function buildGuide()
 	page.content = CreateFrame("Frame", nil, page.scroll)
 	page.content:SetHeight(1)
 	page.scroll:SetScrollChild(page.content)
-	page.lines = {}
+	page.text = HB.UI.TextLines(page.content, 11, LINE)
+	page.lines = page.text.lines
 	page.skip = HB.UI.Button(page.content, "Skip", SKIP_W, LINE)
 	page.skip:SetScript("OnClick", function(self) if self.step then HB.Guide.Skip(self.step) end end)
 	page:Hide()

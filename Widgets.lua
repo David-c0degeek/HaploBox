@@ -337,6 +337,38 @@ end
 -- ---------------------------------------------------------------- scroll area
 -- A scroll frame with the mouse wheel and a thin bar on the right: the thumb shows
 -- where you are and can be dragged. The bar hides while everything fits.
+-- Lines of text laid out top down in parent from a pool of font strings of size: t:Start()
+-- before each layout, t:Add(text, colour, x, width) puts one at x under the last and returns
+-- it and its top, t.y is the height so far (a caller may add a gap to it), t:End() hides
+-- the lines this layout did not use and returns the height. t.lines is the pool.
+function UI.TextLines(parent, size, minHeight)
+	local t = { lines = {}, y = 0, n = 0 }
+	function t:Start() self.n, self.y = 0, 0 end
+	function t:Add(text, colour, x, width)
+		self.n = self.n + 1
+		local fs = self.lines[self.n]
+		if not fs then
+			fs = S.Text(parent, size)
+			fs:SetJustifyH("LEFT")
+			self.lines[self.n] = fs
+		end
+		fs:SetWidth(width)
+		fs:SetText(text)
+		fs:SetTextColor(unpack(colour))
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", x, -self.y)
+		fs:Show()
+		local top = self.y
+		self.y = self.y + math.max(minHeight, math.ceil(fs:GetStringHeight() or 0) + 2)
+		return fs, top
+	end
+	function t:End()
+		for i = self.n + 1, #self.lines do self.lines[i]:Hide() end
+		return self.y
+	end
+	return t
+end
+
 function UI.ScrollArea(parent)
 	local sf = CreateFrame("ScrollFrame", nil, parent)
 	sf:EnableMouseWheel(true)

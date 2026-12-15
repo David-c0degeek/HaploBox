@@ -82,11 +82,18 @@ Pre-mortem 2026-12-14 for subject 09 (the quest-management place), box 09.0: PM-
 
 | PM ID | Outcome | Observed impact | Actual detection | Mitigation effectiveness | Severity calibration | Hindsight note / evidence |
 |---|---|---|---|---|---|---|
+| PM-18 | Prevented Prediction | None reported: no blocked action in the owner's in-game check | Owner check 09.5 (2026-12-15) | Effective: hooksecurefunc, Menu.ModifyMenu and EventRegistry only, no game-frame writes, page shown and hidden by HaploBox only, built out of combat | Right (High: a taint would need /reload) | QuestLog.lua; tests assert no field or display mode written on the game's list; 09.5 DONE |
+| PM-19 | Prevented Prediction | None | Before merge (tests) | Effective: each pass hides all marks, draws on active rows by current questID | Right | test_questlog.lua reused and released row tests |
+| PM-20 | Prevented Prediction | None reported | Owner check 09.5 | Effective: a mark only where the title leaves room, else the tooltip | Right (Low) | QuestLog.lua mark room check; 09.5 DONE |
+| PM-21 | Prevented Prediction | None | Before merge (tests) | Effective: only HB.TeamQuests.State, nil drawn as unknown, no marks on a follower | Right | test_questlog.lua follower and expired report tests |
+| PM-22 | Prevented Prediction | None | Before merge (tests) | Effective: the abandon goes to the group only after a verified removal, one question with the lost items | Right (High) | test_questlog.lua still-in-log and verified-removal tests; 09.2 review rounds |
+| PM-23 | Inconclusive | None yet | Not yet: no client update since the subject shipped | Guards in place (each touch point checked, blizzard: tags, contract quest-log-team); untested by a real patch | Not judgeable yet | Horizon: the next client build; the blizzard check flags a changed touch point |
 
 ## Misses
 
 | ID | Failure | Observed impact | Actual detection | Why Pre-Mortem missed it | Future lesson | Evidence / refs |
 |---|---|---|---|---|---|---|
+| CH-MISS-1 | The Guide page sat under the log's own controls: the search row and the scrollbar showed through it, then the search row still drew over its top at frame level list+120; the picker row was wider than the page (Window cut to "Wind") | Cosmetic, but the picker and the page's first line unreadable; three owner screenshots and three fixes | In production (owner screenshots 2026-12-15) | The pre-mortem looked at taint and data, not at draw order and fit; the test stubs do not render, so overlap and width are invisible to them | An overlay on a game frame keeps clear of the game's controls by its anchors, not by frame level; sum a row's fixed widths against the frame's nominal size | 423720c, 5e68155, 2aaa38b; lessons.md L3 |
 
 ## Calibration questions
 

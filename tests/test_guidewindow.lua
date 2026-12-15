@@ -51,6 +51,7 @@ test("a do step: each objective with this toon's progress; another map: no dista
 	eq(texts(win), "Map 1431 20.0, 30.0|Bear Hides|3/10|5/5", "the objectives, the place without yards")
 	eq(win.icon.atlas, "bonusobjectives-title-icon", "the do icon")
 	eq(win.bar:IsShown() and win.bar.value, 0.5, "one of two objectives finished")
+	eq(win.bar.point[3], -(4 * 14 + 4), "the bar under the step's four lines")
 end)
 
 test("objectives the client keeps secret: an unreadable count is left out, a readable one shown", function()
@@ -110,6 +111,8 @@ test("a hand-in at an object; a place whose NPC is not known has no talk line", 
 	HB.Notify("GuideChanged")
 	advance(1)
 	eq(texts(win), "Map 1429 50.0, 50.0  (0 yd)|Hand in: Old Bones", "redrawn on a guide change; no name, no talk line")
+	eq(win.lines[3]:IsShown(), false, "the lines the shorter layout did not use are hidden")
+	eq(win.band.height, 2 * 14 + 2, "the band covers the two lines of the step")
 end)
 
 test("no steps; the distance ticks only while the window shows", function()
