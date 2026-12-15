@@ -459,6 +459,9 @@ test("Sort uses the game's sort: bags at once, bank per type, asking first when 
 	advance(0)
 	local bags = HB.Test.BagWindows().Bags
 	eq(bags.sortButton:IsShown(), true, "Sort on the live bags")
+	eq(bags.sortButton.point[2], bags.findButton or bags.bankButton, "on the title row, left of Find or Bank")
+	eq(bags.title.points.RIGHT[2], bags.sortButton, "the title stops short of Sort")
+	eq(bags.stripButton.point[1], "BOTTOMRIGHT", "the bag strip button in the footer corner")
 	bags.sortButton.scripts.OnClick(bags.sortButton)
 	eq(calls[1], "bags", "SortBags")
 	W.combat = true
@@ -802,6 +805,32 @@ test("the bag window's Find button opens the item search", function()
 	assert(bags.findButton, "Find button with the item search on")
 	bags.findButton.scripts.OnClick(bags.findButton)
 	assert(HB.Test.ItemSearch():IsShown(), "item search shown")
+end)
+
+test("at eight slots a row with Find, the bag window stays wide enough for its title beside the header buttons", function()
+	forever({ modules = { bags = true, itemsearch = true } })
+	HB.SetOption("bagColumns", "8")
+	OpenAllBags()
+	advance(0)
+	local bags = HB.Test.BagWindows().Bags
+	eq(bags.findButton ~= nil, true, "Find made only with the item search")
+	local buttons = 0   -- each with its gap to the next, the close button's with its inset
+	for _, b in ipairs({ bags.sortButton, bags.bankButton, bags.who, bags.close, bags.findButton }) do buttons = buttons + b:GetWidth() + 4 end
+	local room = bags:GetWidth() - buttons - 8 - 4   -- the title's left inset and its gap to Sort
+	eq(room, 90, "room for the title")
+end)
+
+test("at eight slots a row without Find, the bag window stays wide enough for its title beside the header buttons", function()
+	forever({ modules = { bags = true, itemsearch = false } })
+	HB.SetOption("bagColumns", "8")
+	OpenAllBags()
+	advance(0)
+	local bags = HB.Test.BagWindows().Bags
+	eq(bags.findButton ~= nil, false, "Find made only with the item search")
+	local buttons = 0   -- each with its gap to the next, the close button's with its inset
+	for _, b in ipairs({ bags.sortButton, bags.bankButton, bags.who, bags.close, bags.findButton }) do buttons = buttons + b:GetWidth() + 4 end
+	local room = bags:GetWidth() - buttons - 8 - 4   -- the title's left inset and its gap to Sort
+	eq(room, 90, "room for the title")
 end)
 
 test("bag bar: the game's put away, HaploBox's hidden until /hb bagbar, bottom right; no minimap part needed", function()

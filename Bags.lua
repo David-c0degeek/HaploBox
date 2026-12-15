@@ -55,6 +55,7 @@ local M = HB.NewModule("bags", {
 })
 
 local SIZE, GAP, PAD, HEAD, FOOT = 37, 4, 8, 30, 24
+local TITLE_W = 90   -- the bag window's title room at its narrowest: "Bags" and a short name
 local SEARCH_H, STRIP_H, DIM, TITLE_H = 24, 36, 0.25, 16
 
 local function CC() return C_Container or {} end
@@ -533,7 +534,7 @@ local function redraw(w)
 	applyAlpha(w)
 	-- a slot that has no button yet waits for the end of combat
 	if w.needsLayout then HB.AfterCombat("bags:" .. w.id, function() redraw(w) end) end
-	w:SetWidth(width)
+	w:SetWidth(math.max(width, w.headerMin or 0))
 	-- the search row and the bag strip under the header, when shown
 	local top = HEAD
 	local searchOn = HB.Option("bagSearch") and true or false
@@ -1108,7 +1109,7 @@ function M:OnEnable()
 	-- the bag strip, opened from the footer
 	bags.strip = makeStrip(bags, bags)
 	bags.stripButton = HB.UI.Button(bags, "Bags", 44, 20)
-	bags.stripButton:SetPoint("RIGHT", bags.sortButton, "LEFT", -4, 0)
+	bags.stripButton:SetPoint("BOTTOMRIGHT", -PAD, 2)   -- in the footer
 	bags.stripButton:SetScript("OnClick", function()
 		bags.stripOpen = not bags.stripOpen
 		redraw(bags)
@@ -1132,6 +1133,17 @@ function M:OnEnable()
 		bags.findButton:SetPoint("RIGHT", bags.bankButton, "LEFT", -4, 0)
 		bags.findButton:SetScript("OnClick", function() HB.ShowItemSearch() end)
 	end
+	-- Sort on the title row, left of Find (else Bank); the title stops short of it
+	bags.sortButton:ClearAllPoints()
+	bags.sortButton:SetPoint("RIGHT", bags.findButton or bags.bankButton, "LEFT", -4, 0)
+	bags.title:SetPoint("RIGHT", bags.sortButton, "LEFT", -4, 0)
+	-- the narrowest window still leaves the title TITLE_W (a longer one is cut)
+	bags.headerMin = PAD + TITLE_W + 4
+	for _, b in ipairs({ bags.sortButton, bags.bankButton, bags.who, bags.close, bags.findButton }) do   -- Find last: nil without the item search
+		bags.headerMin = bags.headerMin + b:GetWidth() + 4
+	end
+	bags.title:SetJustifyH("LEFT")
+	bags.title:SetWordWrap(false)
 	-- blizzard: bag-frames
 	for _, f in ipairs(blizzardBagFrames()) do
 		HB.Kit.ParkBlizzard(f, function() return true end)
