@@ -648,6 +648,7 @@ function HB.Test.UIAsking() return asking end
 -- ---------------------------------------------------------------- arrows
 -- An arrow to a place: the guide arrow and the next-node arrow draw theirs with these.
 local ARROW_SIZE = 40
+local ARROW_ARRIVED = 10   -- yards that count as there
 local ARROW_GREEN, ARROW_YELLOW, ARROW_RED, ARROW_GREY = { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 1, 0.3, 0.25 }, { 0.6, 0.6, 0.6 }
 
 -- green straight ahead, yellow to the side, red behind
@@ -682,10 +683,10 @@ function UI.Arrow(name, posKey, top, id, title)
 end
 
 -- Paints an arrow made by UI.Arrow: yards to the target (a text instead: shown grey with
--- no direction; nil: "?"), the turn to it (nil: the facing is not known) and whether the
--- player is there.
+-- no direction; nil: "?") and the turn to it (nil: the facing is not known). Within 10
+-- yards of a target that counts as reached (atPlace) it shows a check.
 -- blizzard: guide-arrow-frame
-function UI.PaintArrow(a, yards, turn, arrived)
+function UI.PaintArrow(a, yards, turn, atPlace)
 	local icon = a.icon
 	if type(yards) ~= "number" then
 		icon:Hide()
@@ -694,7 +695,7 @@ function UI.PaintArrow(a, yards, turn, arrived)
 		return
 	end
 	a.distance:SetText(math.floor(yards + 0.5) .. " yd")
-	if arrived then
+	if atPlace and yards <= ARROW_ARRIVED then
 		icon:SetAtlas("common-icon-checkmark")
 		icon:SetRotation(0)
 		icon:SetVertexColor(unpack(ARROW_GREEN))

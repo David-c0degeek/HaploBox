@@ -1,4 +1,4 @@
--- Gathering nodes found by followers, shown on the leader's minimap (#5).
+-- Gathering nodes: followers' markers, node skills, remembered places, sparkles, compass and arrow.
 -- The module is off by default; these tests switch it on in the saved settings.
 local baseLogin = login
 local function login(db, team)
@@ -139,6 +139,14 @@ test("a rotating minimap is turned back to north", function()
 	hoverMinimap("Copper Vein", 0, 30)
 	advance(2)
 	assert(reports()[1].msg:find("^N|o|1429|4667|5000|h|"), reports()[1].msg)
+end)
+
+test("a rotating minimap with an unreadable facing places nothing", function()
+	asFollower()
+	W.rotate, W.facing = true, math.huge
+	hoverMinimap("Copper Vein", 0, 30)
+	advance(2)
+	eq(#reports(), 0, "no place from a facing that cannot be read")
 end)
 
 test("facing south turns the minimap half way", function()

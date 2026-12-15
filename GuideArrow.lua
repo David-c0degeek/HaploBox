@@ -26,7 +26,6 @@ local M = HB.NewModule("guidearrow", {
 	},
 })
 
-local ARRIVED = 10   -- yards that count as there
 -- Crossings: a sample each SAMPLE seconds on foot; two samples in different zones at most
 -- CROSS_GAP seconds and CROSS_REACH yards apart give a crossing at their midpoint. Points of
 -- one zone pair within MERGE yards are one crossing; PER_PAIR at most per pair.
@@ -379,11 +378,10 @@ end
 -- the direction from the player at px, py to tx, ty in radians counter-clockwise from where
 -- the player faces; nil while the facing is not known
 local function turnTo(px, py, tx, ty)
-	local facing = HB.Finite(HB.Call(GetPlayerFacing))
+	local facing = HB.MinimapMath.Facing()
 	if not facing then return nil end
 	return HB.MinimapMath.TurnTo(px, py, tx, ty, facing)
 end
-
 
 -- blizzard: guide-arrow-frame
 local function update()
@@ -430,7 +428,7 @@ local function update()
 		HB.UI.PaintArrow(arrow, "another continent")
 		return
 	end
-	HB.UI.PaintArrow(arrow, yards, turn, yards and yards <= ARRIVED and atPlace)
+	HB.UI.PaintArrow(arrow, yards, turn, atPlace)
 end
 
 local function stopTicker()

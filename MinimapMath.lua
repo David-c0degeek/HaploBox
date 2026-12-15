@@ -41,6 +41,10 @@ local function playerPos()
 	return mapID, x, y, w, h
 end
 
+-- the player's facing in radians counter-clockwise from north; nil while it is not known
+-- blizzard: guide-arrow-frame
+local function facingNow() return HB.Finite(HB.Call(GetPlayerFacing)) end
+
 -- Yards per minimap pixel, and the facing to rotate by (0 when the minimap is fixed).
 -- blizzard: minimap-frame
 local function minimapScale()
@@ -67,7 +71,7 @@ local function minimapScale()
 	if not yards then return end
 	local facing = 0
 	if HB.CVar("rotateMinimap") == "1" then
-		facing = GetPlayerFacing and GetPlayerFacing()
+		facing = facingNow()
 		if not facing then return end
 	end
 	return yards / width, facing, width
@@ -172,4 +176,4 @@ local function turnTo(px, py, tx, ty, facing)
 end
 
 HB.MinimapMath = { PlayerPos = playerPos, Snapshot = snapshot, ToOffset = mapToOffset, ToMap = offsetToMap, Inside = onMap,
-	Edge = toEdge, Follow = follow, MapSize = mapSize, WorldPos = worldPos, TurnTo = turnTo }
+	Edge = toEdge, Follow = follow, MapSize = mapSize, WorldPos = worldPos, TurnTo = turnTo, Facing = facingNow }

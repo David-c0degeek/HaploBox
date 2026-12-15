@@ -21,8 +21,8 @@ Every NodeSight part (D003) grown into the existing Gathering nodes part (Nodes.
 - [ ] **02.7** (product-owner) In game: each part on a gatherer, with a follower sharing places; then uninstall NodeSight (manual-actions.md).
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed (touched files): dead code, duplicates, stale comments; caller searches repo-wide
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict)
+- [x] Sweep of what this subject added or changed (touched files): dead code, duplicates, stale comments; caller searches repo-wide
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict)
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
@@ -33,3 +33,28 @@ Every NodeSight part (D003) grown into the existing Gathering nodes part (Nodes.
 - 2026-12-15, 5, 02.4 (checks only, nothing built): technical check passes. C_Minimap.SetTracking(index, on) carries no HasRestrictions (forever MinimapDocumentation.lua:234-243), and Blizzard's own tracking menu and settings call it (MinimapUtil.lua:40,50; Camelot InterfaceOverrides.lua:14). The docs have no hardware-event field for any function; NodeSight's timer-driven switch on Forever is the evidence that no click is needed. Policy check unclear: per NodeSight's Switch.lua a switch casts the finder spell (a global cooldown, a cast event) with no key press, and compliance.md's ground rules forbid bypassing client restrictions. Its acting on this client only and reading nothing from the minimap does not settle that. So the box waits for the owner's ruling: D009 and manual-actions 02.4. 02.5 goes on meanwhile.
 - 2026-12-15, 6, 02.5: the compass bar. HaploBoxNodeCompass, 400 x 24 at the top, unlock element "Compass bar" (nodeCompassPos in the layouts). It spans half a turn; N W S E and ticks; the remembered places within 500 yards, the 12 nearest, alpha by distance, with the herb and ore filters. Map deltas use the map's size in yards; the facing is read once per draw. While nodeCompass is on, its OnUpdate redraws every 0.05 s; an unreadable position or facing leaves it unseen (alpha 0) but running, so it comes back with no event. Off, it is hidden and runs nothing. GuideArrow's turn maths moved to HB.MinimapMath.TurnTo (code-rules), used by both. Reuse: places, kindShown, ICON, MM.PlayerPos, HB.Unlock.CornerElement/PlaceWindow, HB.Style.Border/Text. Orphans: GuideArrow's own atan2 body (now the shared helper). In game: not yet (02.7).
 - 2026-12-15, 7, 02.6: the next-node arrow. A second arrow frame (HaploBoxNodeArrow, nodeArrowPos, unlock "Next node arrow"), built and painted by the same code as the guide arrow. The guide arrow's frame building and painting (with its colours) moved to Widgets.lua as HB.UI.Arrow and HB.UI.PaintArrow (code-rules). They are not in GuideArrow.lua, because the cold-load test showed a switched-off part's file must make no frames. The guide arrow's target stays the guide step; its flying and other-continent lines go through PaintArrow too. The target is the nearest remembered place on the player's map with the herb/ore filters, and this toon's skill (read once per kind per scan; unreadable leaves the kind out for that scan; rank 0 or below the node's level leaves it out). Places the team gathered in the last 10 minutes are left out. Arrived within 10 yards. A 0.1 s ticker runs while nodeArrow is on, shown or not; off cancels it. Reuse: places, kindShown, mySkill, SKILL, MM.PlayerPos/TurnTo, the guide arrow's frame and painter. Orphans: GuideArrow's inline build and paint bodies, its arrow size and colour constants and colourOf (now in Widgets.lua). In game: not yet (02.7).
+- 2026-12-15, 8, hindsight: the touched-files sweep of Nodes.lua, Nodes.xml, GuideArrow.lua, Widgets.lua, MinimapMath.lua, QuestPins.lua, Style.lua, Profiles.lua and the tests found no dead code and no retired leftovers. It found 9 small issues, all fixed in this checkpoint:
+  - the yards-from-the-player sum written three times: now yardsTo;
+  - the MERGE distance check inlined twice beside near(): now close();
+  - the facing read in three places: now HB.MinimapMath.Facing, tagged guide-arrow-frame, with its why widened;
+  - the arrival distance kept twice: now in UI.PaintArrow, which takes atPlace;
+  - the herb and ore filters labelled leader-only although they filter every toon's places, sparkles, compass and arrow;
+  - the Nodes.lua and test_nodes.lua headers;
+  - a comment naming a caller in QuestPins.lua;
+  - a double blank line in GuideArrow.lua.
+  Plan IDs in shipped code: none (rg of box and decision IDs over .lua/.xml/.toc).
+  The review added one more fix. The rotating minimap's scale read GetPlayerFacing directly, so an unreadable facing (secret, NaN, infinite) went into its trigonometry. It now uses the same Facing helper and places nothing then. A test failed before the fix.
+
+### Captain Hindsight (2026-12-15)
+- **Keep:**
+  - one gathering part (Nodes) grew every part, with no second module;
+  - remembered places come only from the team's own gathers;
+  - the interact CVars are temporary values, held only while on and given back;
+  - the shared HB.UI.Arrow and PaintArrow draw both arrows from one piece of code;
+  - the finder switch was stopped before any code when its policy check stayed unclear.
+- **Fix before closing:** none left from the sweep. 02.4 waits for the owner's ruling (D009). 02.7, the in-game check of every part on a gatherer with a follower sharing places, is open, and the Nodes part is off on the owner's PC by the owner's choice (2026-11-17). Nothing in this subject has run in the game yet.
+- **Record:** a lesson in lessons.md: code that another part uses must not live in a part's own file, because a switched-off part's file makes nothing at load (the cold-load test caught the arrow builder in GuideArrow.lua).
+- **Risk:**
+  - All parts rest on the harness. The soft-interact plate and SetUnitCursorTexture kinds, the map yards and facing on Forever, and the whisper sharing between real clients are unverified until 02.7.
+  - The sparkles hold two CVars per session while on.
+- **Verdict:** DO NOT CLOSE. Smallest actions: the owner rules on D009, then 02.4 is built or retired; the owner runs 02.7 with the Nodes part switched on.

@@ -476,7 +476,7 @@ local MAP_PIN = 14   -- its size
 local MAP_MAX = 1500   -- pins on one map at most
 local provider, onMap   -- the world map's data provider, and the map it is on
 
--- The world map, once loaded and able to take a data provider (also used by Nodes.lua).
+-- The world map, once loaded and able to take a data provider.
 -- blizzard: map-canvas-pins
 function HB.WorldMapCanvas()
 	local map = rawget(_G, "WorldMapFrame")

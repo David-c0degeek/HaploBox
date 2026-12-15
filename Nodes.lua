@@ -1,4 +1,6 @@
--- Gathering nodes found by followers, shown on the leader's minimap (#5).
+-- Gathering nodes: followers' finds as markers on the leader's minimap, the skill a node
+-- needs in its tooltip, remembered gathering places (minimap, world map, shared with the
+-- team), sparkles on the node in front of the toon, a compass bar and a next-node arrow.
 -- Not yet checked in the game: the minimap tooltip text is a "verify" item in
 -- docs/design-notes.md. The zoom table and position maths are in MinimapMath.lua.
 --
@@ -25,8 +27,8 @@ local M = HB.NewModule("nodes", {
 		nodeUnknown = false,  -- followers: also share minimap icons whose tooltip the client keeps secret, as "?"
 		nodeUnknownShow = true,   -- leader: show those "?" markers
 		nodeShow = true,   -- leader: show the team's gathering nodes on the minimap
-		nodeHerbs = true,   -- leader: herbs among them
-		nodeOre = true,   -- leader: ore among them
+		nodeHerbs = true,   -- herbs among the markers and remembered places
+		nodeOre = true,   -- ore among them
 		nodeExpiry = "10",   -- leader: minutes a marker stays
 		nodeSkill = true,   -- the skill a herb or ore needs, in its tooltip
 		nodePlaces = true,   -- remember where the team gathered, share it with the team, show it
@@ -43,8 +45,8 @@ local M = HB.NewModule("nodes", {
 				help = "WoW Forever hides the name of minimap nodes from addons. This sends only where you hovered such an icon (a herb, ore, a chest...), never what it is. Off by default." },
 			{ "nodeShow", "toggle", "Show the team's herbs and ore on my minimap", who = "leader" },
 			{ "nodeUnknownShow", "toggle", "Unknown \"?\" icons", who = "leader" },
-			{ "nodeHerbs", "toggle", "Herbs", who = "leader" },
-			{ "nodeOre", "toggle", "Ore", who = "leader" },
+			{ "nodeHerbs", "toggle", "Herbs" },
+			{ "nodeOre", "toggle", "Ore" },
 			{ "nodeExpiry", "cycle", "Markers last", choices = { "5", "10", "20", "30" },
 				text = { ["5"] = "5 min", ["10"] = "10 min", ["20"] = "20 min", ["30"] = "30 min" }, who = "leader" },
 			{ "nodeSkill", "toggle", "Show the skill a herb or ore needs in its tooltip",
@@ -126,9 +128,19 @@ local playerPos, snapshot, mapToOffset, offsetToMap, onMap = MM.PlayerPos, MM.Sn
 local queue, recent = {}, {}
 local draining = false
 
-local function near(a, b, r)
+-- a and b ({ x, y } on one map) within r (default MERGE) of each other
+local function close(a, b, r)
 	r = r or MERGE
-	return a.map == b.map and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= r * r
+	return (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= r * r
+end
+
+local function near(a, b, r) return a.map == b.map and close(a, b, r) end
+
+-- yards from the player at px, py to place r on a map of w by h yards, and how far north
+-- and west it lies
+local function yardsTo(r, px, py, w, h)
+	local north, west = (py - r.y) * h, (px - r.x) * w
+	return math.sqrt(north * north + west * west), north, west
 end
 
 -- Whether this toon may send a report to the leader now. Checked again at send time.
@@ -510,9 +522,9 @@ local function remember(name, kind, mapID, x, y)
 	local db = places()
 	local list = db[mapID] or {}
 	db[mapID] = list
-	local t = now()
+	local t, here = now(), { x = x, y = y }
 	for _, r in ipairs(list) do
-		if r.name == name and (r.x - x) ^ 2 + (r.y - y) ^ 2 <= MERGE * MERGE then
+		if r.name == name and close(r, here) then
 			r.count, r.t = r.count + 1, math.max(r.t, t)
 			return
 		end
@@ -785,7 +797,7 @@ local function kindShown(kind) return (kind == "h" and HB.db.nodeHerbs) or (kind
 local function underMarker(r, mapID)
 	if not HB.db.nodeShow then return false end
 	for _, m in ipairs(markers) do
-		if m.map == mapID and m.name == r.name and shown(m) and (m.x - r.x) ^ 2 + (m.y - r.y) ^ 2 <= MERGE * MERGE then
+		if m.map == mapID and m.name == r.name and shown(m) and close(m, r) then
 			return true
 		end
 	end
@@ -818,8 +830,7 @@ function refresh()
 		for i = #markers, 1, -1 do
 			local m = markers[i]
 			if m.kind == "u" and m.map == snap.map then
-				local dx, dy = (m.x - snap.px) * snap.w, (m.y - snap.py) * snap.h
-				if dx * dx + dy * dy <= U_ARRIVE * U_ARRIVE then table.remove(markers, i) end
+				if yardsTo(m, snap.px, snap.py, snap.w, snap.h) <= U_ARRIVE then table.remove(markers, i) end
 			end
 		end
 	end
@@ -1063,7 +1074,7 @@ end
 -- again as soon as they can be read.
 local function drawCompass()
 	local map, px, py, w, h = MM.PlayerPos()
-	local facing = map and HB.Finite(HB.Call(GetPlayerFacing))
+	local facing = map and MM.Facing()
 	if not facing then
 		compass:SetAlpha(0)
 		return
@@ -1075,8 +1086,7 @@ local function drawCompass()
 	local inRange = {}
 	for _, r in ipairs(places()[map] or {}) do
 		if kindShown(r.kind) then
-			local north, west = (py - r.y) * h, (px - r.x) * w
-			local d = math.sqrt(north * north + west * west)
+			local d, north, west = yardsTo(r, px, py, w, h)
 			if d <= COMPASS_RANGE then inRange[#inRange + 1] = { kind = r.kind, d = d, north = north, west = west } end
 		end
 	end
@@ -1148,7 +1158,6 @@ function HB.Test.NodeCompass() return compass end
 
 -- ---------------------------------------------------------------- next-node arrow
 local ARROW_TICK = 0.1
-local ARROW_ARRIVED = 10   -- yards that count as there
 local ARROW_REGROW = 10 * 60   -- seconds a place the team gathered is left out
 local nodeArrow, arrowTicker
 
@@ -1165,8 +1174,7 @@ local function arrowTarget(map, px, py, w, h)
 			end
 			local have = rank[r.kind]
 			if have and have > 0 and have >= (SKILL[r.name] or 0) then
-				local north, west = (py - r.y) * h, (px - r.x) * w
-				local d = math.sqrt(north * north + west * west)
+				local d, north, west = yardsTo(r, px, py, w, h)
 				if not bestD or d < bestD then best, bestD = { r = r, north = north, west = west }, d end
 			end
 		end
@@ -1186,9 +1194,9 @@ local function updateArrow()
 		nodeArrow:Show()
 		HB.Unlock.PlaceWindow(nodeArrow)
 	end
-	local facing = HB.Finite(HB.Call(GetPlayerFacing))
+	local facing = MM.Facing()
 	nodeArrow.where:SetText(target.r.name)
-	HB.UI.PaintArrow(nodeArrow, yards, facing and MM.TurnTo(0, 0, target.north, target.west, facing), yards <= ARROW_ARRIVED)
+	HB.UI.PaintArrow(nodeArrow, yards, facing and MM.TurnTo(0, 0, target.north, target.west, facing), true)
 end
 
 -- the ticker runs while the switch is on, shown or not, so a place that becomes a target
