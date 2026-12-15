@@ -1112,6 +1112,13 @@
     "LinkTypes",
     "LinkUtil.RegisterLinkHandler"
    ]
+  },
+  "node-skill": {
+   "why": "A herb or ore tooltip names the gathering skill the node needs, coloured by this toon's skill: C_SkillInfo.GetSkillLineInfoByID(182 Herbalism, 186 Mining) gives SkillLineAttributes (name, rank, modifier; nil without the skill), and the colours are the game's QuestDifficultyColors (impossible, verydifficult, difficult, standard, trivial; r, g, b).",
+   "symbols": [
+    "C_SkillInfo.GetSkillLineInfoByID",
+    "QuestDifficultyColors"
+   ]
   }
  }
 }

@@ -176,6 +176,7 @@
   "ProfessionsCustomerOrdersFrame",
   "ProfessionsFrame",
   "PutKeyInKeyRing",
+  "QuestDifficultyColors",
   "QuestFrame",
   "QuestInfo_Display",
   "QuestLogPopupDetailFrame",
@@ -1249,6 +1250,12 @@
     "API documentation"
    ],
    "hash": "29d5efdef5e6"
+  },
+  "C_SkillInfo.GetSkillLineInfoByID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e3a40764a006"
   },
   "C_Spell.GetSpellDescription": {
    "files": [
@@ -3798,6 +3805,12 @@
     "Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.lua"
    ],
    "hash": "3792ec117d4c"
+  },
+  "QuestDifficultyColors": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua"
+   ],
+   "hash": "a701fb905148"
   },
   "QuestFrame": {
    "files": [

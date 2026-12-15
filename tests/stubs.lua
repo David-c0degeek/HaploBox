@@ -341,6 +341,13 @@ C_Item = {
 }
 -- the food types the pet eats: W.petFood = { names }
 C_PetInfo = { GetPetFoodTypes = function() return W.petFood or {} end }
+-- W.skills[skillLineID] = { name, rank, modifier }: the toon's skill lines (none: nil)
+C_SkillInfo = { GetSkillLineInfoByID = function(id) return W.skills and W.skills[id] end }
+QuestDifficultyColors = {
+	impossible = { r = 1.00, g = 0.10, b = 0.10 }, verydifficult = { r = 1.00, g = 0.50, b = 0.25 },
+	difficult = { r = 1.00, g = 0.82, b = 0.00 }, standard = { r = 0.25, g = 0.75, b = 0.25 },
+	trivial = { r = 0.50, g = 0.50, b = 0.50 },
+}
 CLASS_ICON_TCOORDS = { MAGE = { 0.25, 0.5, 0, 0.25 }, PALADIN = { 0, 0.25, 0.5, 0.75 } }
 local function groupSize()
 	local n = 0
@@ -1303,6 +1310,14 @@ for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "Shopp
 	tip.NineSlice.SetCenterColor = function(self, r, g, b, a) self.center = { r, g, b, a } end
 	tip.NineSlice.SetBorderColor = function(self, r, g, b, a) self.borderColor = { r, g, b, a } end
 	tip.NumLines = function(self) return self.numLines or 0 end
+	-- as the game: a line added goes below the shown ones, in its own font string
+	tip.AddLine = function(self, t)
+		self.lines = self.lines or {}
+		table.insert(self.lines, t)
+		self.numLines = (self.numLines or 0) + 1
+		local fs = _G[n .. "TextLeft" .. self.numLines] or newFrame(n .. "TextLeft" .. self.numLines)
+		fs.text = t
+	end
 	tip.GetUnit = function(self) return self.unitName, self.unit end
 	for i = 1, 3 do
 		for _, side in ipairs({ "Left", "Right" }) do

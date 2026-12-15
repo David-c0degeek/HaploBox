@@ -778,3 +778,86 @@ test("a profile switch that turns sharing off drops the queued reports, also whe
 	advance(5)
 	eq(#reports(), 1, "the queued reports never resume")
 end)
+
+-- the skill line: the toon's Herbalism (182) and Mining (186)
+local function skills(herb, mine)
+	W.skills = {
+		[182] = herb and { name = "Herbalism", rank = herb, modifier = 0 } or nil,
+		[186] = mine and { name = "Mining", rank = mine, modifier = 0 } or nil,
+	}
+end
+local function worldTip(text)
+	GameTooltip.numLines = 1
+	GetMouseFoci = function() return { WorldFrame } end
+	hoverMinimap(text, 300, 0, "UIParent")
+end
+local function lastLine() return _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]:GetText() end
+
+test("a herb's tooltip shows the skill it needs, in the game's difficulty colours", function()
+	asLeader()
+	for _, c in ipairs({ { 140, "|cffff1919Requires Herbalism 150|r" }, { 150, "|cffff7f3fHerbalism 150|r" },
+		{ 175, "|cffffd100Herbalism 150|r" }, { 200, "|cff3fbf3fHerbalism 150|r" }, { 250, "|cff7f7f7fHerbalism 150|r" } }) do
+		skills(c[1])
+		worldTip("Liferoot")
+		eq(GameTooltip:NumLines(), 2, "one line added at " .. c[1])
+		eq(lastLine(), c[2], "at " .. c[1])
+	end
+	W.skills = { [182] = { name = "Herbalism", rank = 140, modifier = 10 } }
+	worldTip("Liferoot")
+	eq(lastLine(), "|cffff7f3fHerbalism 150|r", "bonuses count")
+	W.skills = nil
+	worldTip("Copper Vein")
+	eq(lastLine(), "|cffff1919Requires Mining 1|r", "an ore without the skill: Mining, red")
+	W.skills = nil
+end)
+
+test("the skill line: several names, a repeat, a learned name, a secret title, other owners and the setting", function()
+	asLeader()
+	skills(1, 1)
+	worldTip("Peacebloom\nCopper Vein")
+	eq(lastLine(), "Peacebloom: |cffff7f3fHerbalism 1|r, Copper Vein: |cffff7f3fMining 1|r", "one line for both")
+	for _, fn in ipairs(GameTooltip.hooks.OnShow) do fn(GameTooltip) end
+	eq(GameTooltip:NumLines(), 2, "shown again: no second line")
+	HB.db.nodeNames = { ["Odd Weed"] = "h" }
+	worldTip("Odd Weed")
+	eq(GameTooltip:NumLines(), 1, "a learned name has no skill")
+	W.secrets = { Liferoot = true }
+	worldTip("Liferoot")
+	eq(GameTooltip:NumLines(), 1, "a secret title is never read")
+	W.secrets = nil
+	GameTooltip.numLines = 1
+	hoverMinimap("Liferoot", 300, 0, CreateFrame("Frame"))
+	eq(GameTooltip:NumLines(), 1, "another frame's tooltip")
+	HB.SetOption("nodeSkill", false)
+	worldTip("Liferoot")
+	eq(GameTooltip:NumLines(), 1, "switched off")
+	W.skills = nil
+end)
+
+test("a tooltip whose title changes in place gets its skill line rewritten, or blanked", function()
+	asLeader()
+	skills(1, 1)
+	GameTooltip.numLines = 1
+	GetMouseFoci = function() return { Minimap } end
+	nativeHover("Peacebloom", 30, 0, 1.5)
+	eq(lastLine(), "|cffff7f3fHerbalism 1|r", "added")
+	nativeHover("Copper Vein", 30, 0, 1.5)
+	eq(GameTooltip:NumLines(), 2, "still one line")
+	eq(lastLine(), "|cffff7f3fMining 1|r", "the current node's")
+	nativeHover("Some Chest", 30, 0, 1.5)
+	eq(lastLine(), "", "no node now: blanked")
+	nativeHover("Peacebloom", 30, 0, 1.5)
+	eq(lastLine(), "|cffff7f3fHerbalism 1|r", "written again in its place")
+	eq(GameTooltip:NumLines(), 2, "the blank line reused")
+	for _ = 1, 3 do
+		nativeHover("Some Chest", 30, 0, 1.5)
+		nativeHover("Copper Vein", 30, 0, 1.5)
+	end
+	eq(GameTooltip:NumLines(), 2, "node, no node, node again: still one line")
+	eq(lastLine(), "|cffff7f3fMining 1|r", "the current node's")
+	W.secrets = { Hidden = true }
+	nativeHover("Hidden", 30, 0, 1.5)
+	eq(lastLine(), "", "an unreadable title blanks it")
+	W.secrets = nil
+	W.skills = nil
+end)

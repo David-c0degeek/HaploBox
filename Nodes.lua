@@ -28,6 +28,7 @@ local M = HB.NewModule("nodes", {
 		nodeHerbs = true,   -- leader: herbs among them
 		nodeOre = true,   -- leader: ore among them
 		nodeExpiry = "10",   -- leader: minutes a marker stays
+		nodeSkill = true,   -- the skill a herb or ore needs, in its tooltip
 	},
 	options = {
 		nodes = {
@@ -41,6 +42,8 @@ local M = HB.NewModule("nodes", {
 			{ "nodeOre", "toggle", "Ore", who = "leader" },
 			{ "nodeExpiry", "cycle", "Markers last", choices = { "5", "10", "20", "30" },
 				text = { ["5"] = "5 min", ["10"] = "10 min", ["20"] = "20 min", ["30"] = "30 min" }, who = "leader" },
+			{ "nodeSkill", "toggle", "Show the skill a herb or ore needs in its tooltip",
+				help = "Coloured as the game colours difficulty: red below it, then orange, yellow, green and grey." },
 			{ "clearNodes", "action", "Clear the markers", run = function() HB.ClearNodeMarkers() end },
 		},
 	},
@@ -54,19 +57,27 @@ local MAX_MARKERS, MAX_TOMBS, MAX_QUEUE, MAX_NAMES = 100, 100, 10, 200
 local FUTURE_SKEW = 60   -- seconds a report's time may lie ahead of ours
 local DEDUPE = 60        -- seconds before the same observation is sent again
 
--- English Classic Era node names; more are learned from the player's own gathering.
-local KNOWN = {}
-for _, n in ipairs({ "Peacebloom", "Silverleaf", "Earthroot", "Mageroyal", "Briarthorn", "Stranglekelp",
-	"Bruiseweed", "Wild Steelbloom", "Grave Moss", "Kingsblood", "Liferoot", "Fadeleaf", "Goldthorn",
-	"Khadgar's Whisker", "Wintersbite", "Firebloom", "Purple Lotus", "Arthas' Tears", "Sungrass",
-	"Blindweed", "Ghost Mushroom", "Gromsblood", "Golden Sansam", "Dreamfoil", "Mountain Silversage",
-	"Plaguebloom", "Icecap", "Black Lotus" }) do KNOWN[n] = "h" end
-for _, n in ipairs({ "Copper Vein", "Tin Vein", "Silver Vein", "Iron Deposit", "Gold Vein", "Mithril Deposit",
-	"Truesilver Deposit", "Small Thorium Vein", "Rich Thorium Vein", "Dark Iron Deposit",
-	"Incendicite Mineral Vein", "Lesser Bloodstone Deposit", "Indurium Mineral Vein",
-	"Ooze Covered Silver Vein", "Ooze Covered Gold Vein", "Ooze Covered Iron Deposit",
-	"Ooze Covered Mithril Deposit", "Ooze Covered Truesilver Deposit", "Ooze Covered Thorium Vein",
-	"Ooze Covered Rich Thorium Vein" }) do KNOWN[n] = "o" end
+-- English Classic Era node names with the gathering skill each needs; more names are
+-- learned from the player's own gathering (with no skill known).
+local KNOWN, SKILL = {}, {}
+for _, e in ipairs({
+	{ "Peacebloom", 1 }, { "Silverleaf", 1 }, { "Earthroot", 15 }, { "Mageroyal", 50 }, { "Briarthorn", 70 },
+	{ "Stranglekelp", 85 }, { "Bruiseweed", 100 }, { "Wild Steelbloom", 115 }, { "Grave Moss", 120 },
+	{ "Kingsblood", 125 }, { "Liferoot", 150 }, { "Fadeleaf", 160 }, { "Goldthorn", 170 },
+	{ "Khadgar's Whisker", 185 }, { "Wintersbite", 195 }, { "Firebloom", 205 }, { "Purple Lotus", 210 },
+	{ "Arthas' Tears", 220 }, { "Sungrass", 230 }, { "Blindweed", 235 }, { "Ghost Mushroom", 245 },
+	{ "Gromsblood", 250 }, { "Golden Sansam", 260 }, { "Dreamfoil", 270 }, { "Mountain Silversage", 280 },
+	{ "Plaguebloom", 285 }, { "Icecap", 290 }, { "Black Lotus", 300 },
+}) do KNOWN[e[1]], SKILL[e[1]] = "h", e[2] end
+for _, e in ipairs({
+	{ "Copper Vein", 1 }, { "Tin Vein", 65 }, { "Incendicite Mineral Vein", 65 }, { "Silver Vein", 75 },
+	{ "Ooze Covered Silver Vein", 75 }, { "Lesser Bloodstone Deposit", 75 }, { "Iron Deposit", 125 },
+	{ "Ooze Covered Iron Deposit", 125 }, { "Indurium Mineral Vein", 150 }, { "Gold Vein", 155 },
+	{ "Ooze Covered Gold Vein", 155 }, { "Mithril Deposit", 175 }, { "Ooze Covered Mithril Deposit", 175 },
+	{ "Truesilver Deposit", 230 }, { "Ooze Covered Truesilver Deposit", 230 }, { "Dark Iron Deposit", 230 },
+	{ "Small Thorium Vein", 245 }, { "Ooze Covered Thorium Vein", 245 }, { "Rich Thorium Vein", 275 },
+	{ "Ooze Covered Rich Thorium Vein", 275 },
+}) do KNOWN[e[1]], SKILL[e[1]] = "o", e[2] end
 
 local function validName(s)
 	return type(s) == "string" and #s > 0 and #s <= 40 and not s:find("[|\r\n]")
@@ -340,9 +351,75 @@ local function onTooltip()
 	for _, e in ipairs(names) do report("h", e[1], e[2], mapID, x, y) end
 end
 
+-- ---------------------------------------------------------------- skill line
+local SKILL_LINE = { h = { 182, "Herbalism" }, o = { 186, "Mining" } }   -- skill line ID, name if unreadable
+
+-- name and rank (with bonuses) of this toon's gathering skill, rank 0 without it; nil
+-- when the client gives no readable answer
+local function mySkill(kind)
+	local id, fallback = SKILL_LINE[kind][1], SKILL_LINE[kind][2]
+	local ok, info = pcall(C_SkillInfo.GetSkillLineInfoByID, id)   -- blizzard: node-skill
+	if not ok or HB.secret(info) then return nil end
+	if info == nil then return fallback, 0 end
+	local rank, bonus, name = info.rank, info.modifier, info.name
+	if HB.secret(rank) or HB.secret(bonus) or type(rank) ~= "number" then return nil end
+	if HB.secret(name) or type(name) ~= "string" then name = fallback end
+	return name, rank + (type(bonus) == "number" and bonus or 0)
+end
+
+-- the requirement in the game's difficulty colours: below it, then orange up to 25 above,
+-- yellow to 50, green to 100, grey past that
+local function skillText(name, kind)
+	local skill, rank = mySkill(kind)
+	if not skill then return nil end
+	local need = SKILL[name]
+	local over = rank - need
+	local key = over < 0 and "impossible" or over < 25 and "verydifficult" or over < 50 and "difficult"
+		or over < 100 and "standard" or "trivial"
+	local c = QuestDifficultyColors[key]   -- blizzard: node-skill
+	return HB.Style.ColorText(c.r, c.g, c.b, (over < 0 and "Requires " or "") .. skill .. " " .. need)
+end
+
+-- One line at the tooltip's end for the known nodes its title names. The tooltip's text
+-- can change in place, so the line added last stays ours while it is still the last line
+-- with our text: rewritten, or blanked and kept for the next node; after the tooltip was
+-- cleared it is added again.
+local added
+local function skillLine()
+	local want
+	local owner = GameTooltip:GetOwner()
+	local title = GameTooltipTextLeft1 and GameTooltipTextLeft1:GetText()
+	if HB.db.nodeSkill and (owner == nil or owner == UIParent or owner == Minimap) and not HB.secret(title)
+		and type(title) == "string" then
+		local parts, names = {}, knownNames(title)
+		for _, e in ipairs(names) do
+			local text = SKILL[e[1]] and skillText(e[1], e[2])
+			if text then parts[#parts + 1] = (#names > 1 and (e[1] .. ": ") or "") .. text end
+		end
+		want = parts[1] and table.concat(parts, ", ") or nil
+	end
+	local n = GameTooltip:NumLines()
+	local last = n and n > 1 and _G["GameTooltipTextLeft" .. n]   -- blizzard: tooltip-style
+	local lastText = last and last:GetText()
+	if added and not HB.secret(lastText) and lastText == added then
+		want = want or ""
+		if want == added then return end
+		last:SetText(want)
+	elseif want then
+		GameTooltip:AddLine(want)
+	else
+		added = nil
+		return
+	end
+	added = want
+	GameTooltip:Show()
+end
+
 -- an error in a tooltip hook would otherwise vanish without a trace
 local function safeTooltip()
 	local ok, err = pcall(onTooltip)
+	if not ok then why("error ", tostring(err):sub(1, 120)) end
+	ok, err = pcall(skillLine)
 	if not ok then why("error ", tostring(err):sub(1, 120)) end
 end
 

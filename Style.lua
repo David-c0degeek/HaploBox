@@ -57,6 +57,11 @@ S.COLORS = {
 function S.ClassText(classFile, text)
 	local r, g, b = S.ClassColor(classFile)
 	if not r then return text end
+	return S.ColorText(r, g, b, text)
+end
+
+-- text wrapped in a colour code (r, g, b from 0 to 1)
+function S.ColorText(r, g, b, text)
 	return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, text)
 end
 

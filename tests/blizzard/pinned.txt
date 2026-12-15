@@ -3369,6 +3369,8 @@ CLASS_ICON_TCOORDS = {
 {Name="GetWatchedFactionData",Returns={1={Name="watchedFactionData",Nilable=true,Type="FactionData"}},Type="Function"}
 === C_RestrictedActions.GetAddOnRestrictionState ===
 {Arguments={1={Name="type",Nilable=false,Type="AddOnRestrictionType"}},Documentation={1="Returns the current state of an addon restriction type."},Name="GetAddOnRestrictionState",Returns={1={Name="state",Nilable=false,Type="AddOnRestrictionState"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SkillInfo.GetSkillLineInfoByID ===
+{Arguments={1={Name="ID",Nilable=false,Type="number"}},Name="GetSkillLineInfoByID",Returns={1={Name="skillLineAttributes",Nilable=true,Type="SkillLineAttributes"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Spell.GetSpellDescription ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nil if spell is not found"},MayReturnNothing=true,Name="GetSpellDescription",Returns={1={Documentation={1="May be empty if spell's data isn't loaded yet; Listen for SPELL_TEXT_UPDATE event, or use SpellMixin to load asynchronously"},Name="description",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellLink ===
@@ -22827,6 +22829,17 @@ function PutKeyInKeyRing()
 		UIErrorsFrame:AddMessage(NO_EMPTY_KEYRING_SLOTS, 1.0, 0.1, 0.1, 1.0);
 	end
 end
+=== QuestDifficultyColors ===
+-- Interface/AddOns/Blizzard_FrameXMLBase/Constants.lua
+QuestDifficultyColors = {
+	["impossible"]		= { r = 1.00, g = 0.10, b = 0.10, font = "QuestDifficulty_Impossible" };
+	["verydifficult"]	= { r = 1.00, g = 0.50, b = 0.25, font = "QuestDifficulty_VeryDifficult" };
+	["difficult"]		= { r = 1.00, g = 0.82, b = 0.00, font = "QuestDifficulty_Difficult" };
+	["standard"]		= { r = 0.25, g = 0.75, b = 0.25, font = "QuestDifficulty_Standard" };
+	["trivial"]			= { r = 0.50, g = 0.50, b = 0.50, font = "QuestDifficulty_Trivial" };
+	["header"]			= { r = 0.70, g = 0.70, b = 0.70, font = "QuestDifficulty_Header" };
+	["disabled"]		= { r = 0.498, g = 0.498, b = 0.498, font = "QuestDifficulty_Impossible" };
+}
 === QuestFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <Frame enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" movable="true" name="QuestFrame" parent="UIParent" toplevel="true">
