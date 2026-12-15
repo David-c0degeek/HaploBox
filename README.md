@@ -309,6 +309,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Meters | damage, healing, deaths and threat windows; the leader's aggro warning | on |
 | Spell macros from the spellbook | the Spell Macros tab; `/hb macros` (modes that click the casting buttons need Assisted casting) | on |
 | Gathering nodes | followers' herbs and ore on the leader's minimap; `/hb nodes` | off |
+| Error catcher | keeps every Lua error, blocked or forbidden action and Lua warning of each session once, with a count, its stack and locals (secret values as "(secret)"), and passes each error on to the game as before; `/hb errors` sums up the session. Errors raised before HaploBox loads are not seen. With BugGrabber loaded it stays off and says so. The last 10 sessions are kept, at most 200 entries | off |
 | Incoming heals from the team | the team's own heals on the health bars | on |
 | Bars, keys and macros between toons | `/hb loadout` (or the button on its settings page): a window that exports this toon's action bars, key bindings and macros as one line of text and imports one, with a switch per bar, the keys and each macro pool; every import keeps a backup and **Undo last import** (or `/hb loadout undo`) puts it back. **Send** sends the same to one team member in the group, who is asked in a popup first (and can turn that off). Spells the toon does not know are reported, not placed | off |
 | Profile sharing | send profiles and frame layouts to the team's other accounts, with a popup and undo; `/hb profile send`, `/hb layout send` | on |

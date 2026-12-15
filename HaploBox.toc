@@ -11,6 +11,7 @@
 Core.lua
 Team.lua
 Profiles.lua
+Errors.lua
 Style.lua
 Widgets.lua
 Skins.lua

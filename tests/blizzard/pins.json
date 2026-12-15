@@ -68,10 +68,12 @@
   "GameTooltip_SetDefaultAnchor",
   "GameTooltip_SetTitle",
   "GetBuildInfo",
+  "GetCallstackHeight",
   "GetComboPoints",
   "GetCorpseRecoveryDelay",
   "GetCursorInfo",
   "GetCursorPosition",
+  "GetErrorCallstackHeight",
   "GetFramerate",
   "GetInstanceInfo",
   "GetInventorySlotInfo",
@@ -302,6 +304,7 @@
   "WorldMapFrame",
   "hooksecurefunc",
   "issecretvalue",
+  "seterrorhandler",
   "wipe"
  ],
  "symbols": {
@@ -2209,6 +2212,12 @@
    ],
    "hash": "313f70fadd5a"
   },
+  "GetCallstackHeight": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8587f5750143"
+  },
   "GetComboPoints": {
    "files": [
     "API documentation"
@@ -2232,6 +2241,12 @@
     "API documentation"
    ],
    "hash": "30bd0e457c01"
+  },
+  "GetErrorCallstackHeight": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "31b97933af2c"
   },
   "GetFramerate": {
    "files": [
@@ -5633,6 +5648,12 @@
     "API documentation"
    ],
    "hash": "4b7a3b71dd68"
+  },
+  "event LUA_WARNING": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "605868e5f779"
   },
   "event MAIL_CLOSED": {
    "files": [

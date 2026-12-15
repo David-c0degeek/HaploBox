@@ -9354,6 +9354,8 @@ end
 
 === GetBuildInfo ===
 {Name="GetBuildInfo",Returns={1={Name="buildVersion",Nilable=false,Type="cstring"},2={Name="buildNumber",Nilable=false,Type="cstring"},3={Name="buildDate",Nilable=false,Type="cstring"},4={Name="interfaceVersion",Nilable=false,Type="number"},5={Name="localizedVersion",Nilable=false,Type="cstring"},6={Name="buildInfo",Nilable=false,Type="string"}},Type="Function"}
+=== GetCallstackHeight ===
+{Name="GetCallstackHeight",Returns={1={Name="height",Nilable=false,Type="number"}},Type="Function"}
 === GetComboPoints ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"},2={Name="target",Nilable=false,Type="UnitTokenPvPRestrictedForAddOns"}},Name="GetComboPoints",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitPowerRestricted=true,Type="Function"}
 === GetCorpseRecoveryDelay ===
@@ -9362,6 +9364,8 @@ end
 {Name="GetCursorInfo",Type="Function"}
 === GetCursorPosition ===
 {Name="GetCursorPosition",Returns={1={Name="posX",Nilable=false,Type="number"},2={Name="posY",Nilable=false,Type="number"}},Type="Function"}
+=== GetErrorCallstackHeight ===
+{Name="GetErrorCallstackHeight",Returns={1={Name="height",Nilable=true,Type="number"}},Type="Function"}
 === GetFramerate ===
 {Name="GetFramerate",Returns={1={Name="framerate",Nilable=false,Type="number"}},Type="Function"}
 === GetInstanceInfo ===
@@ -33459,6 +33463,8 @@ end
 {LiteralName="LOOT_OPENED",Name="LootOpened",Payload={1={Name="autoLoot",Nilable=false,Type="bool"},2={Name="isFromItem",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event LOOT_READY ===
 {LiteralName="LOOT_READY",Name="LootReady",Payload={1={Name="autoloot",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event LUA_WARNING ===
+{LiteralName="LUA_WARNING",Name="LuaWarning",Payload={1={Name="warningText",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event MAIL_CLOSED ===
 {LiteralName="MAIL_CLOSED",Name="MailClosed",SynchronousEvent=true,Type="Event"}
 === event MAIL_INBOX_UPDATE ===

@@ -43,7 +43,7 @@ read_globals = {
 	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GameTooltipTextLeft1", "GetActionInfo",
 	"GetActiveQuestID", "GetActiveTitle", "GetAvailableQuestInfo", "GetBinding", "GetBindingAction",
 	"GetBindingKey", "GetBuildInfo", "GetComboPoints", "GetCorpseRecoveryDelay",
-	"GetCurrentBindingSet", "GetCursorInfo", "GetCursorPosition", "geterrorhandler", "GetFramerate",
+	"GetCurrentBindingSet", "GetCursorInfo", "GetCursorPosition", "geterrorhandler", "seterrorhandler", "debugstack", "debuglocals", "GetCallstackHeight", "GetErrorCallstackHeight", "GetFramerate",
 	"GetGuildBankMoney", "GetGuildBankWithdrawMoney", "GetInboxItem", "GetInboxItemLink",
 	"GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCount", "GetInventoryItemDurability",
 	"GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture", "GetInventorySlotInfo",
@@ -141,6 +141,7 @@ files["Guide.lua"] = { globals = { "HaploBoxCharDB.guidePoint", "HaploBoxCharDB.
 files["ClickBind.lua"] = { globals = { "HaploBoxCharDB.clickBindHint" } }
 files["ClickCast.lua"] = { globals = { "ClickCastFrames", "HaploBoxCharDB.clickBindings" } }
 files["Core.lua"] = { globals = { "HaploBoxDB", "HaploBoxTeam", "HaploBoxCharDB", "HaploBoxTeam.leader", "SlashCmdList.HAPLOBOX", "SLASH_HAPLOBOX1", "SLASH_HAPLOBOX2", "BINDING_HEADER_HAPLOBOX", "BINDING_NAME_HAPLOBOX_ACCEPT", "BINDING_NAME_HAPLOBOX_CHEAPEST", "BINDING_NAME_HAPLOBOX_GATHER_MAP", "BINDING_NAME_HAPLOBOX_LEAD", "BINDING_NAME_HAPLOBOX_MAIN_VIEW", "BINDING_NAME_HAPLOBOX_ROLE_DPS", "BINDING_NAME_HAPLOBOX_ROLE_HEALER", "BINDING_NAME_HAPLOBOX_ROLE_TANK", "BINDING_NAME_HAPLOBOX_TAKE_LEAD", "BINDING_NAME_HAPLOBOX_TARGET_LEADER", "BINDING_NAME_HAPLOBOX_UNLOCK", "BINDING_NAME_HAPLOBOX_VIEW" } }
+files["Errors.lua"] = { globals = { "HaploBoxDB.errors" } }
 files["Flights.lua"] = { globals = { "HaploBoxDB.flightBase" } }
 files["GuideArrow.lua"] = { globals = { "HaploBoxDB.guideCrossings", "HaploBoxDB.guidePaths" } }
 files["Items.lua"] = { globals = { "HaploBoxItems" } }

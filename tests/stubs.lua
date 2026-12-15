@@ -17,6 +17,14 @@ function GetTime() return W.now end
 function GetRealmName() return W.realm end
 -- W.secrets: values the client would mark secret (tests pick odd numbers for them)
 function issecretvalue(v) return W.secrets ~= nil and v ~= nil and W.secrets[v] == true end
+-- the client's error handler: none until a test or a part sets one; W.errorStack and
+-- W.errorLocals: what debugstack and debuglocals give at the error
+function geterrorhandler() return W.errorHandler end
+function seterrorhandler(fn) W.errorHandler = fn end
+function GetCallstackHeight() return 5 end
+function GetErrorCallstackHeight() return 2 end
+function debugstack(level) W.stackLevel = level return W.errorStack or "Interface/AddOns/Some/File.lua:1: in function" end
+function debuglocals(level) W.localsLevel = level return W.errorLocals or "x = 1" end
 function strsplit(sep, s)
 	local out, pos = {}, 1
 	while true do
