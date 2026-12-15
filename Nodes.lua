@@ -29,6 +29,7 @@ local M = HB.NewModule("nodes", {
 		nodeOre = true,   -- leader: ore among them
 		nodeExpiry = "10",   -- leader: minutes a marker stays
 		nodeSkill = true,   -- the skill a herb or ore needs, in its tooltip
+		nodePlaces = true,   -- remember where the team gathered, share it with the team, show it
 	},
 	options = {
 		nodes = {
@@ -45,11 +46,17 @@ local M = HB.NewModule("nodes", {
 			{ "nodeSkill", "toggle", "Show the skill a herb or ore needs in its tooltip",
 				help = "Coloured as the game colours difficulty: red below it, then orange, yellow, green and grey." },
 			{ "clearNodes", "action", "Clear the markers", run = function() HB.ClearNodeMarkers() end },
+			{ "nodePlaces", "toggle", "Remember where the team gathers herbs and ore, and show it on my minimap",
+				help = "Each herb or ore a team toon gathers is kept on every team toon in the group, never sent to anyone else." },
+			{ "forgetPlaces", "action", "Forget the remembered places", run = function() HB.ForgetNodePlaces() end },
 		},
 	},
 })
 
+HB.Profiles.AccountKey("gatherPlaces")   -- this client's remembered places, the same in every profile
+
 local MERGE = 0.003      -- map units: reports this close together are the same node
+local PLACES_MAP, PLACES_ALL = 300, 3000   -- remembered places kept per map, and in all
 -- "?" markers (owner limits after seeing them in the game): wider merge, short life,
 -- at most a few, gone when the leader gets there, and one per follower per 15 s
 local U_MERGE, U_EXPIRY, U_MAX, U_ARRIVE, U_COOLDOWN = MERGE * 4, 120, 3, 25, 15
@@ -449,6 +456,110 @@ local function onTooltipUpdate()
 	safeTooltip()
 end
 
+-- ---------------------------------------------------------------- remembered places
+-- Every herb or ore a team toon gathers, kept per map on each team toon in the group: a
+-- gather proves a node grows there, a hover does not. Saved as
+-- HaploBoxDB.gatherPlaces[mapID] = { { name, kind, x, y, count, t }, ... }.
+local placeEpoch = 0   -- goes up when sharing stops, so whispers queued before are dropped
+local refresh
+
+local function places()
+	if type(HaploBoxDB.gatherPlaces) ~= "table" then HaploBoxDB.gatherPlaces = {} end
+	return HaploBoxDB.gatherPlaces
+end
+
+local function validPlace(r)
+	return type(r) == "table" and validName(r.name) and (r.kind == "h" or r.kind == "o")
+		and type(r.x) == "number" and r.x >= 0 and r.x <= 1 and type(r.y) == "number" and r.y >= 0 and r.y <= 1
+		and type(r.count) == "number" and r.count >= 1 and type(r.t) == "number"
+end
+local function validMap(id) return type(id) == "number" and id >= 1 and id <= 100000 and id % 1 == 0 end
+
+-- drops the oldest place of one map, or of all of them
+local function dropOldest(list)
+	local oldest
+	for i, r in ipairs(list) do if not oldest or r.t < list[oldest].t then oldest = i end end
+	if oldest then table.remove(list, oldest) end
+end
+local function dropOldestOfAll(db)
+	local from
+	for id, list in pairs(db) do
+		for _, r in ipairs(list) do if not from or r.t < from[2] then from = { id, r.t } end end
+	end
+	if from then dropOldest(db[from[1]]) end
+end
+
+local function countAll(db)
+	local n = 0
+	for _, list in pairs(db) do n = n + #list end
+	return n
+end
+
+local function remember(name, kind, mapID, x, y)
+	local db = places()
+	local list = db[mapID] or {}
+	db[mapID] = list
+	local t = now()
+	for _, r in ipairs(list) do
+		if r.name == name and (r.x - x) ^ 2 + (r.y - y) ^ 2 <= MERGE * MERGE then
+			r.count, r.t = r.count + 1, math.max(r.t, t)
+			return
+		end
+	end
+	list[#list + 1] = { name = name, kind = kind, x = x, y = y, count = 1, t = t }
+	if #list > PLACES_MAP then dropOldest(list) end
+	if countAll(db) > PLACES_ALL then dropOldestOfAll(db) end
+end
+
+-- the saved places as they may be, at most the caps
+local function cleanPlaces()
+	local db, clean = places(), {}
+	for id, list in pairs(db) do
+		if validMap(id) and type(list) == "table" then
+			local keep = {}
+			for _, r in ipairs(list) do if validPlace(r) then keep[#keep + 1] = r end end
+			while #keep > PLACES_MAP do dropOldest(keep) end
+			if keep[1] then clean[id] = keep end
+		end
+	end
+	while countAll(clean) > PLACES_ALL do dropOldestOfAll(clean) end
+	HaploBoxDB.gatherPlaces = clean
+end
+
+-- this toon's own gather: kept, and whispered to each team member in the group; each
+-- whisper is checked again when it goes out
+local function gathered(name, kind, mapID, x, y)
+	if not HB.db.nodePlaces then return end
+	remember(name, kind, mapID, x, y)
+	refresh()
+	if not HB.IsTeamName(HB.UnitIdent("player")) then return end
+	local epoch = placeEpoch
+	local msg = string.format("Np|%s|%d|%d|%d|%s", kind, mapID, math.floor(x * 10000 + 0.5), math.floor(y * 10000 + 0.5), name)
+	for _, to in ipairs(HB.TeamMembersInGroup("any")) do
+		HB.Whisper(to, msg, nil, nil, function()
+			return HB.db.nodePlaces and epoch == placeEpoch and HB.IsTeamName(HB.UnitIdent("player")) and HB.TeamMemberHere(to)
+		end)
+	end
+end
+
+local function onPlace(sender, msg)
+	if not HB.db.nodePlaces or #msg > 120 or not HB.FromTeamHere(sender) then return end
+	local kind, mapID, x, y, name = msg:match("^Np|([ho])|(%d+)|(%d+)|(%d+)|([^|\r\n]+)$")
+	if not kind or not validName(name) then return end
+	local known = kindOf(name)   -- a name this toon has not learned keeps the sender's kind
+	if known and known ~= kind then return end
+	mapID, x, y = tonumber(mapID), tonumber(x), tonumber(y)
+	if not validMap(mapID) or x > 10000 or y > 10000 then return end
+	remember(name, kind, mapID, x / 10000, y / 10000)
+	refresh()
+end
+
+function HB.ForgetNodePlaces()
+	HaploBoxDB.gatherPlaces = {}
+	refresh()
+end
+function HB.Test.NodePlaces() return places() end
+
 -- gather: the player's own Herb Gathering or Mining cast, matched by cast GUID
 local GATHER = {}
 local spellName = HB.SpellName
@@ -479,7 +590,10 @@ local function onCast(event, unit, a, b, c)
 			if count < MAX_NAMES then names[p.name] = p.kind end
 		end
 		local mapID, x, y = playerPos()
-		if mapID then report("g", p.name, p.kind, mapID, x, y) end
+		if mapID then
+			report("g", p.name, p.kind, mapID, x, y)
+			gathered(p.name, p.kind, mapID, x, y)
+		end
 	elseif pendingCast and a == pendingCast.guid then  -- failed or interrupted
 		pendingCast = nil
 	end
@@ -487,8 +601,7 @@ end
 
 -- ---------------------------------------------------------------- leader: markers
 local markers, tombs = {}, {}
-local pins = {}
-local refresh
+local pins, placePins = {}, {}
 
 local function prune()
 	local t, limit = now(), expirySeconds()
@@ -623,17 +736,55 @@ local function pinTooltip(pin)
 	GameTooltip:Show()
 end
 
-local function pin(i)
-	if pins[i] then return pins[i] end
+local function placeTooltip(p)
+	local r = p.place
+	if not r or not GameTooltip then return end
+	GameTooltip:SetOwner(p, "ANCHOR_RIGHT")
+	GameTooltip:SetText(r.name)
+	GameTooltip:AddLine("gathered here " .. r.count .. (r.count == 1 and " time" or " times") .. ", last "
+		.. date("%Y-%m-%d", r.t), 0.8, 0.8, 0.8)
+	GameTooltip:Show()
+end
+
+local function pinFrom(pool, i, size, tip)
+	if pool[i] then return pool[i] end
 	local p = CreateFrame("Frame", nil, Minimap)
-	p:SetSize(12, 12)
+	p:SetSize(size, size)
 	p.icon = HB.Style.Unsnapped(p:CreateTexture(nil, "OVERLAY"))   -- moves smoothly with the minimap
 	p.icon:SetAllPoints()
 	p:EnableMouse(true)
-	p:SetScript("OnEnter", pinTooltip)
+	p:SetScript("OnEnter", tip)
 	p:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-	pins[i] = p
+	pool[i] = p
 	return p
+end
+local function pin(i) return pinFrom(pins, i, 12, pinTooltip) end
+local function placePin(i)
+	local p = pinFrom(placePins, i, 9, placeTooltip)
+	p:SetAlpha(0.6)
+	return p
+end
+
+local function kindShown(kind) return (kind == "h" and HB.db.nodeHerbs) or (kind == "o" and HB.db.nodeOre) end
+
+-- a live marker drawn for the same node
+local function underMarker(r, mapID)
+	if not HB.db.nodeShow then return false end
+	for _, m in ipairs(markers) do
+		if m.map == mapID and m.name == r.name and shown(m) and (m.x - r.x) ^ 2 + (m.y - r.y) ^ 2 <= MERGE * MERGE then
+			return true
+		end
+	end
+	return false
+end
+
+-- one pin per place or marker in the minimap circle
+local function place(p, sx, sy, mapPos)
+	p.mapPos = mapPos
+	p:ClearAllPoints()
+	p:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
+	p:EnableMouse(not (HB.MinimapClickThrough and HB.MinimapClickThrough()))   -- the gatherer map is click-through
+	p:Show()
 end
 
 local ICON = { h = "Interface\\Icons\\INV_Misc_Flower_02", o = "Interface\\Icons\\INV_Ore_Copper_01",
@@ -645,8 +796,10 @@ local elapsed = 0
 function refresh()
 	prune()
 	local used = 0
-	local snap = HB.IAmLeader() and Minimap and #markers > 0 and snapshot()
-	if snap then
+	local leading = HB.IAmLeader() and #markers > 0
+	local here = HB.db.nodePlaces and next(places()) ~= nil
+	local snap = Minimap and (leading or here) and snapshot()   -- blizzard: minimap-frame
+	if snap and leading then
 		-- the leader went to look: a "?" within 25 yards is gone (also while hidden)
 		for i = #markers, 1, -1 do
 			local m = markers[i]
@@ -664,25 +817,39 @@ function refresh()
 				if sx and onMap(sx, sy, radius) then
 					used = used + 1
 					local p = pin(used)
-					p.marker, p.mapPos = m, { map = m.map, x = m.x, y = m.y }
+					p.marker = m
 					p.icon:SetTexture(ICON[m.kind])
-					p:ClearAllPoints()
-					p:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
-					p:EnableMouse(not (HB.MinimapClickThrough and HB.MinimapClickThrough()))   -- the gatherer map is click-through
-					p:Show()
+					place(p, sx, sy, { map = m.map, x = m.x, y = m.y })
 				end
 			end
 		end
 	end
+	local usedPlaces, list = 0, snap and HB.db.nodePlaces and places()[snap.map]
+	for _, r in ipairs(list or {}) do
+		if kindShown(r.kind) and not underMarker(r, snap.map) then
+			local sx, sy = mapToOffset(snap.map, r.x, r.y, snap)
+			if sx and onMap(sx, sy, snap.radius) then
+				usedPlaces = usedPlaces + 1
+				local p = placePin(usedPlaces)
+				p.place = r
+				p.icon:SetTexture(ICON[r.kind])
+				place(p, sx, sy, { map = snap.map, x = r.x, y = r.y })
+			end
+		end
+	end
 	for i = used + 1, #pins do pins[i]:Hide() pins[i].marker, pins[i].mapPos = nil, nil end
-	updater:SetShown(#markers > 0)
+	for i = usedPlaces + 1, #placePins do placePins[i]:Hide() placePins[i].place, placePins[i].mapPos = nil, nil end
+	updater:SetShown(#markers > 0 or (type(list) == "table" and list[1] ~= nil))
 end
 
-function HB.Test.NodePinsShown()
+local function shownOf(pool)
 	local out = {}
-	for _, p in ipairs(pins) do if p:IsShown() then out[#out + 1] = p end end
+	for _, p in ipairs(pool) do if p:IsShown() then out[#out + 1] = p end end
 	return out
 end
+function HB.Test.NodePinsShown() return shownOf(pins) end
+function HB.Test.NodePlacePinsShown() return shownOf(placePins) end
+HB.Test.NodePlaceTooltip = placeTooltip
 HB.Test.NodePinTooltip = pinTooltip
 function HB.Test.NodePinsUpdater() return updater end
 
@@ -693,7 +860,7 @@ local function nodesCommand(rest)
 		return
 	end
 	prune()
-	HB.print(#markers .. " gathering markers from the team. Sharing on this toon: "
+	HB.print(countAll(places()) .. " remembered gathering places, " .. #markers .. " gathering markers from the team. Sharing on this toon: "
 		.. (HB.db.nodeShare and "on" or "off") .. ", showing: " .. (HB.db.nodeShow and "on" or "off")
 		.. ". /hb nodes clear removes them. Not yet checked in the game.")
 end
@@ -701,9 +868,12 @@ end
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, value, switching)
 		if key == "nodeShare" and not value then clearNodeQueue() end
+		if key == "nodePlaces" and not value then placeEpoch = placeEpoch + 1 end
 		if key:match("^node") and not switching then HB.RefreshNodePins() end
 	end)
 	self:RegisterComm("N", onNodeReport)
+	self:RegisterComm("Np", onPlace)
+	cleanPlaces()
 	self:RegisterSlash("nodes", nodesCommand, "[clear] - gathering nodes the followers found (not yet checked in the game)")
 	for _, e in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
 		"UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED_QUIET" }) do
@@ -716,7 +886,11 @@ function M:OnEnable()
 	updater:Hide()
 	updater:SetScript("OnUpdate", function(_, dt)
 		elapsed = elapsed + (dt or 0)
-		if elapsed < 0.1 then MM.Follow(pins) return end
+		if elapsed < 0.1 then
+			MM.Follow(pins)
+			MM.Follow(placePins)
+			return
+		end
 		elapsed = 0
 		refresh()
 	end)

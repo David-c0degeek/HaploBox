@@ -861,3 +861,174 @@ test("a tooltip whose title changes in place gets its skill line rewritten, or b
 	W.secrets = nil
 	W.skills = nil
 end)
+
+-- remembered places
+local function placesOf(id) return HB.Test.NodePlaces()[id or MAP] or {} end
+local function P(kind, x, y, name) return string.format("Np|%s|%d|%d|%d|%s", kind, MAP, x, y, name) end
+
+test("a gather is remembered on this toon and whispered to each team member in the group", function()
+	asFollower()
+	party("Haplo", "Nyra", "Stranger")
+	gather("Cast-1", "Peacebloom")
+	local list = placesOf()
+	eq(#list, 1, "kept")
+	eq(list[1].name .. " " .. list[1].kind .. " " .. list[1].count, "Peacebloom h 1", "name, kind, count")
+	advance(2)
+	local sent = sentMatching("^Np|", "WHISPER")
+	eq(#sent, 2, "to the two team members")
+	eq(sent[1].msg, "Np|h|1429|5000|5000|Peacebloom", "kind, map, place, name")
+	local to = {}
+	for _, s in ipairs(sent) do to[s.target] = true end
+	assert(to.Haplo and to.Nyra and not to.Stranger, "never the outsider")
+	where(0.5005, 0.5)
+	gather("Cast-2", "Peacebloom")
+	eq(#placesOf(), 1, "the same node again")
+	eq(placesOf()[1].count, 2, "counted")
+	eq(HB.Test.NodePlaces()[MAP][1].x, 0.5, "its place kept")
+end)
+
+test("the leader remembers too, and nothing is remembered or sent with the setting off", function()
+	asLeader()
+	gather("Cast-1", "Copper Vein", 2575)
+	eq(#placesOf(), 1, "the leader's own gather")
+	HB.SetOption("nodePlaces", false)
+	gather("Cast-2", "Peacebloom")
+	addon("Elya", P("h", 5000, 5100, "Silverleaf"), "WHISPER")
+	advance(2)
+	eq(#placesOf(), 1, "nothing more kept")
+	eq(#sentMatching("^Np|"), 2, "only the first gather's whispers")
+end)
+
+test("places from team members are checked: sender, channel, format, kind, map, place", function()
+	asLeader()
+	party("Elya", "Nyra", "Stranger")
+	addon("Stranger", P("h", 5000, 5000, "Peacebloom"), "WHISPER")
+	addon("Elya", P("h", 5000, 5000, "Peacebloom"), "PARTY")
+	addon("Elya", P("o", 5000, 5000, "Peacebloom"), "WHISPER")
+	addon("Elya", P("h", 20000, 5000, "Peacebloom"), "WHISPER")
+	addon("Elya", "Np|h|0|5000|5000|Peacebloom", "WHISPER")
+	addon("Elya", P("h", 5000, 5000, "Peacebloom") .. "|x", "WHISPER")
+	eq(next(HB.Test.NodePlaces()), nil, "all refused")
+	addon("Elya", P("h", 5000, 5000, "Peacebloom"), "WHISPER")
+	addon("Nyra", P("h", 5010, 5000, "Peacebloom"), "WHISPER")
+	eq(#placesOf(), 1, "kept and merged")
+	eq(placesOf()[1].count, 2, "twice")
+	addon("Elya", P("h", 3000, 5000, "Odd Weed"), "WHISPER")
+	eq(#placesOf(), 2, "a name this toon has not learned, kept with the sender's kind")
+	eq(placesOf()[2].kind, "h", "its kind")
+end)
+
+test("the updater runs only while this map has remembered places or markers", function()
+	asFollower()
+	HB.RefreshNodePins()
+	local u = HB.Test.NodePinsUpdater()
+	eq(u:IsShown(), false, "no places at all")
+	addon("Nyra", string.format("Np|h|%d|5000|5000|Peacebloom", 1430), "WHISPER")
+	eq(u:IsShown(), false, "places on another map only")
+	addon("Nyra", P("h", 5000, 5000, "Peacebloom"), "WHISPER")
+	eq(u:IsShown(), true, "a place on this map")
+	HB.SetOption("nodePlaces", false)
+	eq(u:IsShown(), false, "switched off")
+end)
+
+test("queued place whispers are dropped when sharing stops, also when it is back on before they go out", function()
+	asFollower()
+	local Pr = HB.Profiles
+	Pr.New("Quiet")
+	HaploBoxDB.profiles.Quiet.nodePlaces = false
+	W.sendResults = { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }   -- held in Core's queue
+	gather("Cast-1", "Peacebloom")
+	advance(0.1)
+	Pr.Pick("Quiet")
+	Pr.Pick("Default")
+	eq(HB.db.nodePlaces, true, "back on")
+	W.sendResults = {}
+	advance(30)
+	eq(#sentMatching("^Np|"), 0, "none of them went out")
+	gather("Cast-2", "Silverleaf")
+	advance(5)
+	eq(#sentMatching("^Np|"), 2, "a new gather is shared again")
+end)
+
+test("a queued place whisper is dropped when its target or this toon left the team", function()
+	asFollower()
+	W.sendResults = { 3, 3, 3, 3 }
+	gather("Cast-1", "Peacebloom")
+	advance(0.1)
+	party("Haplo")   -- Nyra left the group
+	W.sendResults = {}
+	advance(30)
+	local sent = sentMatching("^Np|")
+	eq(#sent, 1, "only the one still here")
+	eq(sent[1].target, "Haplo", "the leader")
+end)
+
+test("remembered places show on the minimap, smaller and fainter, filtered, never under a live marker", function()
+	asLeader()
+	addon("Elya", P("h", 5333, 5000, "Peacebloom"), "WHISPER")
+	addon("Elya", P("o", 4667, 5000, "Copper Vein"), "WHISPER")
+	addon("Elya", P("h", 6000, 5000, "Silverleaf"), "WHISPER")   -- 300 yards away
+	local shown = HB.Test.NodePlacePinsShown()
+	eq(#shown, 2, "the two in the circle")
+	eq(shown[1].alpha, 0.6, "fainter")
+	eq(shown[1].width, 9, "smaller")
+	HB.Test.NodePlaceTooltip(shown[1])
+	eq(GameTooltip.text, "Peacebloom", "its name")
+	assert(GameTooltip.lines[#GameTooltip.lines]:find("^gathered here 1 time, last %d+%-%d+%-%d+$"), GameTooltip.lines[#GameTooltip.lines])
+	HB.SetOption("nodeOre", false)
+	eq(#HB.Test.NodePlacePinsShown(), 1, "ore hidden")
+	addon("Nyra", N("h", 5333, 5000, "h", 0, "Peacebloom"), "WHISPER")
+	eq(#HB.Test.NodePlacePinsShown(), 0, "a live marker on it: only the marker")
+	eq(#HB.Test.NodePinsShown(), 1, "the marker")
+	HB.SetOption("nodePlaces", false)
+	HB.SetOption("nodeOre", true)
+	eq(#HB.Test.NodePlacePinsShown(), 0, "switched off: none")
+end)
+
+test("a follower sees the places too, and they follow it between redraws", function()
+	asFollower()
+	addon("Nyra", P("h", 5050, 5000, "Peacebloom"), "WHISPER")
+	local p = HB.Test.NodePlacePinsShown()[1]
+	assert(p, "shown on a follower")
+	local x0 = p.point[4]
+	local u = HB.Test.NodePinsUpdater()
+	eq(u:IsShown(), true, "the updater runs while this map has places")
+	W.map.x = W.map.x + 0.0025
+	u.scripts.OnUpdate(u, 0.01)
+	near(p.point[4], x0 / 2, "moved with the toon")
+end)
+
+test("saved places are cleaned at load: bad maps and rows dropped, caps kept; forget clears them", function()
+	local rows = {}
+	for i = 1, 305 do rows[i] = { name = "Peacebloom", kind = "h", x = i / 1000, y = 0.5, count = 1, t = i } end
+	rows[306] = { name = "Peacebloom", kind = "x", x = 0.5, y = 0.5, count = 1, t = 1 }
+	rows[307] = { name = "Peace|bloom", kind = "h", x = 0.5, y = 0.5, count = 1, t = 1 }
+	rows[308] = { name = "Peacebloom", kind = "h", x = 2, y = 0.5, count = 1, t = 1 }
+	HaploBoxDB = { gatherPlaces = { [MAP] = rows, [0] = { rows[1] }, bad = {}, [1430] = "x" } }
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	login(HaploBoxDB, standardTeam("Haplo"))
+	where()
+	local db = HB.Test.NodePlaces()
+	eq(#db[MAP], 300, "at most 300 per map")
+	eq(db[MAP][1].t, 6, "the oldest dropped")
+	eq(db[0], nil, "map 0 dropped")
+	eq(db.bad, nil, "a map that is no number dropped")
+	eq(db[1430], nil, "a map that is no list dropped")
+	HB.ForgetNodePlaces()
+	eq(next(HB.Test.NodePlaces()), nil, "forgotten")
+end)
+
+test("at most 3000 places in all: the oldest anywhere goes", function()
+	asLeader()
+	local db = HB.Test.NodePlaces()
+	for m = 1, 10 do
+		db[m] = {}
+		for i = 1, 300 do db[m][i] = { name = "Peacebloom", kind = "h", x = i / 1000, y = 0.5, count = 1, t = m * 1000 + i } end
+	end
+	addon("Elya", P("h", 5000, 9000, "Peacebloom"), "WHISPER")
+	local n = 0
+	for _, list in pairs(db) do n = n + #list end
+	eq(n, 3000, "still 3000")
+	eq(db[1][1].t, 1002, "map 1's oldest went")
+end)
