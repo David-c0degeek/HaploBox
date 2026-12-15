@@ -9,7 +9,7 @@ local Q = {}
 HB.QuestDB = Q
 
 local CONTRACT = 1                      -- the read API this file uses (QuestieDB docs/api.md)
-local STAY_ALIVE, PARTY_ACCEPT = 1, 2   -- questFlags bits (QuestieDB corrections/enum/quests.lua)
+local STAY_ALIVE, PARTY_ACCEPT, RAID = 1, 2, 64   -- questFlags bits (QuestieDB corrections/enum/quests.lua)
 
 -- QuestieDB when this file can use it (contract v, else CONTRACT), else nil and why:
 -- "missing", "contract"
@@ -78,18 +78,33 @@ local function idList(reader, questID, key)
 	return ids(v)
 end
 
+-- the quest's QuestieDB flag mask, nil when not known (see StartsForGroup)
+local function flagsOf(questID)
+	local reader = record(questID)
+	if not reader then return nil end
+	local ok, flags = field(reader, questID, "questFlags")
+	if not ok or type(flags) ~= "number" or not (flags > 0 and flags < 2 ^ 31)
+		or flags ~= math.floor(flags) then return nil end
+	return flags
+end
+
 -- true when the quest starts for the whole group (party-accept: escorts and group
 -- events; stay-alive escorts are counted too, to be safe), false when QuestieDB's
 -- record says it does not, nil when not known. A record reads 0 both for "no flags"
 -- and for a missing field, so only a set flag mask (one value from the quest's data
 -- row) is evidence; 0 is not known. Callers decide what nil allows.
 function Q.StartsForGroup(questID)
-	local reader = record(questID)
-	if not reader then return nil end
-	local ok, flags = field(reader, questID, "questFlags")
-	if not ok or type(flags) ~= "number" or not (flags > 0 and flags < 2 ^ 31)
-		or flags ~= math.floor(flags) then return nil end
+	local flags = flagsOf(questID)
+	if not flags then return nil end
 	return hasBit(flags, PARTY_ACCEPT) or hasBit(flags, STAY_ALIVE)
+end
+
+-- true when QuestieDB flags the quest a raid quest, false when its flags say not, nil
+-- when not known (as StartsForGroup)
+function Q.IsRaid(questID)
+	local flags = flagsOf(questID)
+	if not flags then return nil end
+	return hasBit(flags, RAID)
 end
 
 -- true when the quest starter hands an item over with the quest (QuestieDB sourceItemId),
@@ -165,6 +180,62 @@ local function clientMap(map)
 	if not whole(map) then return false end
 	local ok, info = pcall(C_Map.GetMapInfo, map)
 	return ok and type(info) == "table"
+end
+
+-- The 5-player dungeons that have quests on WoW Forever, by their QuestieDB area: its
+-- dungeon table also holds raids, battlegrounds and the Deeprun Tram, and its rows do not
+-- say which is which. A dungeon's other areas, name and entrances come from that table.
+local DUNGEONS = { 209, 491, 717, 718, 719, 721, 722, 796, 1176, 1337, 1477, 1581, 1583, 1584, 2017, 2057, 2100,
+	2437, 2557 }
+local dungeonList, dungeonsOf
+
+-- a dungeon row's entrances ({ areaID, x, y } in percent) as { map, x, y }; nil when malformed
+local function entrances(list, areaMap)
+	if not dense(list) then return nil end
+	local out = {}
+	for _, e in ipairs(list) do
+		if dense(e) ~= 3 then return nil end
+		local area, x, y = e[1], e[2], e[3]
+		if not (whole(area) and type(x) == "number" and type(y) == "number") then return nil end
+		local map = areaMap[area]
+		if clientMap(map) and x >= 0 and x <= 100 and y >= 0 and y <= 100 then
+			out[#out + 1] = { map = map, x = x / 100, y = y / 100 }
+		end
+	end
+	return out
+end
+
+-- The dungeons: { { area, name, areas = { [areaID] = true } (its own and its other areas),
+-- entrances = { { map, x, y } } } } by name; the name is the client's, else QuestieDB's,
+-- else "area <id>".
+-- nil when QuestieDB's dungeon table is missing or one of these rows is not as expected
+-- (it is QuestieDB's private data, no contract); a dungeon it lacks is left out.
+function Q.Dungeons()
+	local lib = library()
+	if lib and dungeonsOf == lib then return dungeonList end
+	local support = lib and type(lib.Support) == "table" and lib.Support
+	local areaMap = maps()
+	if not (support and type(support.Get) == "function" and areaMap) then return nil end
+	local ok, zones = pcall(support.Get, "ZoneDB")
+	local rows = ok and type(zones) == "table" and type(zones.private) == "table" and zones.private.dungeons
+	if type(rows) ~= "table" then return nil end
+	local out = {}
+	for _, area in ipairs(DUNGEONS) do
+		local row = rows[area]
+		if row ~= nil then
+			if type(row) ~= "table" or type(row[1]) ~= "string" then return nil end
+			local others = row[2] == nil and {} or ids(row[2])
+			local doors = entrances(row[4], areaMap)
+			if not (others and doors) then return nil end
+			local name = HB.Str(HB.Read("string", C_Map.GetAreaInfo, area)) or HB.Str(row[1]) or ("area " .. area)
+			local d = { area = area, name = name, areas = { [area] = true }, entrances = doors }
+			for _, other in ipairs(others) do d.areas[other] = true end
+			out[#out + 1] = d
+		end
+	end
+	table.sort(out, function(a, b) return a.name < b.name end)
+	dungeonList, dungeonsOf = out, lib
+	return out
 end
 
 -- QuestieDB's {[areaID] = {{x, y, phase?}, ...}} as { { map = uiMapID, x, y }, ... } with

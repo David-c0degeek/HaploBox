@@ -213,6 +213,43 @@ function G.Zones()
 	return out
 end
 
+-- a quest to take the guide offers a step for: not one to do again, the toon at its level, not skipped
+local function takeable(q, level)
+	return not q.repeatable and q.requiredLevel <= level and not skipped("accept", q.questID)
+end
+
+-- the level band of the guide's quests: the pick's, else two levels under the toon's to three over
+local function band(pick, level)
+	return { kind = "range", min = pick.min or level - BELOW, max = pick.max or level + ABOVE }
+end
+
+-- The dungeons this toon can still do a quest of: { { area, name, entrances, quests = { questID } } }:
+-- the quests it can take in the guide's level band and those in its log, whose area is one
+-- of the dungeon's, raid quests left out; nil while QuestieDB's dungeons are not known.
+function G.Dungeons()
+	local Q, T = HB.QuestDB, HB.QuestTargets
+	local all = Q.Dungeons()
+	local level = HB.Read("number", UnitLevel, "player")
+	if not (all and level) then return nil end
+	local areas = {}   -- quest ID -> its area, for the quests the guide would take or do
+	for _, q in ipairs(T.Givers(band(G.Pick() or {}, level))) do
+		if takeable(q, level) then areas[#areas + 1] = { q.questID, q.zone } end
+	end
+	for _, q in ipairs(T.Quests()) do
+		local g = Q.Gates(q.questID)
+		areas[#areas + 1] = { q.questID, g and g.zoneOrSort }
+	end
+	local out = {}
+	for _, dungeon in ipairs(all) do
+		local d = { area = dungeon.area, name = dungeon.name, entrances = dungeon.entrances, quests = {} }
+		for _, a in ipairs(areas) do
+			if a[2] and dungeon.areas[a[2]] and Q.IsRaid(a[1]) ~= true then d.quests[#d.quests + 1] = a[1] end
+		end
+		if #d.quests > 0 then out[#out + 1] = d end
+	end
+	return out
+end
+
 local function workOut()
 	local T = HB.QuestTargets
 	local level = HB.Read("number", UnitLevel, "player")
@@ -222,8 +259,8 @@ local function workOut()
 	local map = pick.map or here
 	if map ~= here then x, y = nil, nil end
 	local accepts, dos, turnIns = {}, {}, {}
-	for _, q in ipairs(T.Givers({ kind = "range", min = pick.min or level - BELOW, max = pick.max or level + ABOVE })) do
-		if not q.repeatable and q.requiredLevel <= level and not skipped("accept", q.questID) then
+	for _, q in ipairs(T.Givers(band(pick, level))) do
+		if takeable(q, level) then
 			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, x, y))
 			s.escort = HB.QuestDB.StartsForGroup(q.questID) == true   -- the escort check runs at the NPC
 			accepts[#accepts + 1] = s

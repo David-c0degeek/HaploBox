@@ -1357,6 +1357,8 @@ MapUtil = {
 	end,
 }
 C_Map = {
+	-- W.areaNames[areaID]: the client's name of an area; nil when not readable
+	GetAreaInfo = function(id) return W.areaNames and W.areaNames[id] end,
 	-- W.mapInfo: the UiMapIDs the client has (all of them when unset)
 	-- a table in W.mapInfo adds its fields (parentMapID, mapType)
 	GetMapInfo = function(id)
@@ -1580,7 +1582,7 @@ function questieDB(flags, contractOk, fields, more)
 		},
 		Npc = reader(more.Npc or {}), Object = reader(more.Object or {}), Item = reader(more.Item or {}),
 		Support = { Get = function(name)
-			if name == "ZoneDB" then return { private = { areaIdToUiMapId = zones.base, areaIdToUiMapIdOverride = zones.over } } end
+			if name == "ZoneDB" then return { private = { areaIdToUiMapId = zones.base, areaIdToUiMapIdOverride = zones.over, dungeons = zones.dungeons } } end
 			if name == "QuestieDB" then return { factionTemplate = more.factionTemplate } end
 			if name == "PetFood" then return more.petFood end
 		end },

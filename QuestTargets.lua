@@ -306,7 +306,7 @@ local function workOutGivers(style)
 					if #places > 0 then
 						local L, R = levels(b, c)
 						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = L, requiredLevel = R, places = places,
-							repeatable = HB.QuestDB.HasBit(g.specialFlags, REPEATABLE), grey = grey(b, c) }
+							repeatable = HB.QuestDB.HasBit(g.specialFlags, REPEATABLE), grey = grey(b, c), zone = g.zoneOrSort }
 					end
 				end
 			end
@@ -353,8 +353,8 @@ function T.Quests() return quests end
 -- a gate not checked here, or not known, is left out) in the level window of a low-level
 -- choice style ({ kind = "game" | "all" | "offset" | "range", offset, min, max }; nil:
 -- "game"), each with its title, level, required level, givers' places ({ map, x, y, kind,
--- id }), whether it can be done again (repeatable) and Questie's grey (below the green
--- range, or not yet takeable). Each style's list is kept until a quest is taken, dropped
+-- id }), whether it can be done again (repeatable), Questie's grey (below the green
+-- range, or not yet takeable) and its zoneOrSort (zone: an area above 0, a category below). Each style's list is kept until a quest is taken, dropped
 -- or turned in, a level up or another QuestieDB.
 function T.Givers(style)
 	local key = style and table.concat({ style.kind or "", style.offset or "", style.min or "", style.max or "" }, ":") or ""
