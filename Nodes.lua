@@ -33,6 +33,7 @@ local M = HB.NewModule("nodes", {
 		nodePlacesMap = true,   -- the remembered places on the world map too
 		nodeSparkles = true,   -- sparkles on the herb or ore in front of the toon
 		nodeCompass = true,   -- the compass bar with the nearest remembered places
+		nodeArrow = true,   -- an arrow to the nearest remembered place this toon can gather
 	},
 	options = {
 		nodes = {
@@ -57,6 +58,8 @@ local M = HB.NewModule("nodes", {
 				help = "Turns on the game's interact key and its icons on objects while on (only until the game closes); your own settings come back when switched off." },
 			{ "nodeCompass", "toggle", "Compass bar with the nearest remembered places",
 				help = "A bar at the top of the screen: the directions and the remembered herbs and ore within 500 yards, the nearest brightest. Move it in unlock mode." },
+			{ "nodeArrow", "toggle", "Arrow to the nearest remembered herb or ore I can gather",
+				help = "Leaves out what this toon's Herbalism or Mining is too low for, and places the team gathered in the last 10 minutes. Move it in unlock mode or by dragging." },
 		},
 	},
 })
@@ -1143,6 +1146,66 @@ end
 
 function HB.Test.NodeCompass() return compass end
 
+-- ---------------------------------------------------------------- next-node arrow
+local ARROW_TICK = 0.1
+local ARROW_ARRIVED = 10   -- yards that count as there
+local ARROW_REGROW = 10 * 60   -- seconds a place the team gathered is left out
+local nodeArrow, arrowTicker
+
+-- The nearest remembered place on the player's map this toon can gather: its skill read
+-- once per kind; an unreadable skill leaves that kind out until it can be read.
+local function arrowTarget(map, px, py, w, h)
+	local rank, best, bestD = {}, nil, nil
+	local cutoff = now() - ARROW_REGROW
+	for _, r in ipairs(places()[map] or {}) do
+		if kindShown(r.kind) and (r.t or 0) <= cutoff then
+			if rank[r.kind] == nil then
+				local _, have = mySkill(r.kind)
+				rank[r.kind] = have or false
+			end
+			local have = rank[r.kind]
+			if have and have > 0 and have >= (SKILL[r.name] or 0) then
+				local north, west = (py - r.y) * h, (px - r.x) * w
+				local d = math.sqrt(north * north + west * west)
+				if not bestD or d < bestD then best, bestD = { r = r, north = north, west = west }, d end
+			end
+		end
+	end
+	return best, bestD
+end
+
+local function updateArrow()
+	local map, px, py, w, h = MM.PlayerPos()
+	local target, yards
+	if map then target, yards = arrowTarget(map, px, py, w, h) end
+	if not target then
+		nodeArrow:Hide()
+		return
+	end
+	if not nodeArrow:IsShown() then
+		nodeArrow:Show()
+		HB.Unlock.PlaceWindow(nodeArrow)
+	end
+	local facing = HB.Finite(HB.Call(GetPlayerFacing))
+	nodeArrow.where:SetText(target.r.name)
+	HB.UI.PaintArrow(nodeArrow, yards, facing and MM.TurnTo(0, 0, target.north, target.west, facing), yards <= ARROW_ARRIVED)
+end
+
+-- the ticker runs while the switch is on, shown or not, so a place that becomes a target
+-- needs no event
+local function placeArrow()
+	if HB.db.nodeArrow then
+		if not arrowTicker then arrowTicker = C_Timer.NewTicker(ARROW_TICK, updateArrow) end
+		updateArrow()
+	else
+		if arrowTicker then arrowTicker:Cancel() end
+		arrowTicker = nil
+		nodeArrow:Hide()
+	end
+end
+
+function HB.Test.NodeArrow() return nodeArrow, arrowTicker end
+
 local function shownOf(pool)
 	local out = {}
 	for _, p in ipairs(pool) do if p:IsShown() then out[#out + 1] = p end end
@@ -1168,6 +1231,7 @@ end
 
 function M:OnEnable()
 	buildCompass()
+	nodeArrow = HB.UI.Arrow("HaploBoxNodeArrow", "nodeArrowPos", -200, "nodearrow", "Next node arrow")   -- under the guide arrow
 	self:RegisterCallback("SettingChanged", function(key, value, switching)
 		if key == "nodeShare" and not value then clearNodeQueue() end
 		if key == "nodePlaces" and not value then placeEpoch = placeEpoch + 1 end
@@ -1180,6 +1244,7 @@ function M:OnEnable()
 			refreshWorldMap()
 			updateSparkle()
 			placeCompass()
+			placeArrow()
 		end
 	end)
 	-- blizzard: soft-interact-sparkle
@@ -1237,7 +1302,10 @@ function M:OnEnable()
 		updateSparkle()
 		HB.Unlock.PlaceWindow(compass)
 		placeCompass()
+		HB.Unlock.PlaceWindow(nodeArrow)
+		placeArrow()
 	end)
 	placeMapProvider()
 	placeCompass()
+	placeArrow()
 end

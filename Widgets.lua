@@ -644,3 +644,73 @@ function UI.HideAsk(id)
 end
 
 function HB.Test.UIAsking() return asking end
+
+-- ---------------------------------------------------------------- arrows
+-- An arrow to a place: the guide arrow and the next-node arrow draw theirs with these.
+local ARROW_SIZE = 40
+local ARROW_GREEN, ARROW_YELLOW, ARROW_RED, ARROW_GREY = { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 1, 0.3, 0.25 }, { 0.6, 0.6, 0.6 }
+
+-- green straight ahead, yellow to the side, red behind
+local function arrowColour(turn)
+	local a = math.abs(turn)
+	if a <= math.rad(30) then return ARROW_GREEN end
+	if a <= math.rad(90) then return ARROW_YELLOW end
+	return ARROW_RED
+end
+
+-- A hidden arrow frame (icon, distance, a grey line under it, .where) at the saved corner
+-- posKey (default: top middle, down by top), movable in unlock mode as id and by dragging.
+function UI.Arrow(name, posKey, top, id, title)
+	local a = CreateFrame("Frame", name, UIParent)
+	a:SetSize(110, ARROW_SIZE + 34)
+	a:SetFrameStrata("MEDIUM")
+	a:SetClampedToScreen(true)
+	a:EnableMouse(true)
+	a.posKey, a.defaultPoint = posKey, { "TOP", 0, top }
+	a.icon = a:CreateTexture(nil, "ARTWORK")
+	a.icon:SetSize(ARROW_SIZE, ARROW_SIZE)
+	a.icon:SetPoint("TOP", 0, 0)
+	a.distance = S.Text(a, 12)
+	a.distance:SetPoint("TOP", a.icon, "BOTTOM", 0, -2)
+	a.where = S.Text(a, 10)
+	a.where:SetPoint("TOP", a.distance, "BOTTOM", 0, -2)
+	a.where:SetTextColor(unpack(ARROW_GREY))
+	a:Hide()
+	HB.Unlock.Register(id, HB.Unlock.CornerElement(title, posKey, function() return a end))
+	HB.Unlock.DragBy(a, a, id)
+	return a
+end
+
+-- Paints an arrow made by UI.Arrow: yards to the target (a text instead: shown grey with
+-- no direction; nil: "?"), the turn to it (nil: the facing is not known) and whether the
+-- player is there.
+-- blizzard: guide-arrow-frame
+function UI.PaintArrow(a, yards, turn, arrived)
+	local icon = a.icon
+	if type(yards) ~= "number" then
+		icon:Hide()
+		a.distance:SetText(yards or "?")
+		a.distance:SetTextColor(unpack(ARROW_GREY))
+		return
+	end
+	a.distance:SetText(math.floor(yards + 0.5) .. " yd")
+	if arrived then
+		icon:SetAtlas("common-icon-checkmark")
+		icon:SetRotation(0)
+		icon:SetVertexColor(unpack(ARROW_GREEN))
+		icon:Show()
+		a.distance:SetTextColor(unpack(ARROW_GREEN))
+		return
+	end
+	if not turn then   -- no facing: no direction rather than an old one
+		icon:Hide()
+		a.distance:SetTextColor(unpack(ARROW_GREY))
+		return
+	end
+	local colour = arrowColour(turn)
+	icon:SetAtlas("Navigation-Tracked-Arrow")
+	icon:SetRotation(turn)
+	icon:SetVertexColor(unpack(colour))
+	icon:Show()
+	a.distance:SetTextColor(unpack(colour))
+end

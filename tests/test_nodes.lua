@@ -1325,3 +1325,87 @@ test("the compass bar moves in unlock mode", function()
 	eq(c.point[1] .. "," .. c.point[4] .. "," .. c.point[5], "TOPLEFT,100,500", "at its saved corner")
 	eq(HB.layout.nodeCompassPos[1], 100, "saved in the layout")
 end)
+
+-- the next-node arrow: a place name gathered ago seconds ago, west and north of the player
+local function placeNamed(kind, name, west, north, ago)
+	local db = HB.Test.NodePlaces()
+	db[MAP] = db[MAP] or {}
+	table.insert(db[MAP], { name = name, kind = kind, x = 0.5 - west / 3000, y = 0.5 - north / 2000, count = 1,
+		t = GetServerTime() - (ago or 3600) })
+end
+local function arrowTick()
+	local a, ticker = HB.Test.NodeArrow()
+	if ticker and not ticker.cancelled then ticker.fn() end
+	return a
+end
+
+test("the next-node arrow: the nearest place this toon can gather, its turn, and the check when there", function()
+	W.skills = { [182] = { name = "Herbalism", rank = 60, modifier = 0 } }
+	asLeader()
+	placeNamed("o", "Copper Vein", 0, 20)       -- nearest, but no Mining
+	placeNamed("h", "Mageroyal", 0, -40)        -- needs 50: fine
+	placeNamed("h", "Briarthorn", 30, 0)        -- needs 70: too high
+	placeNamed("h", "Peacebloom", 0, 25, 60)    -- gathered a minute ago
+	W.facing = 0
+	local a = arrowTick()
+	eq(a:IsShown(), true, "shown")
+	eq(a.where.text, "Mageroyal", "the nearest one it can gather")
+	eq(a.distance.text, "40 yd", "its distance")
+	eq(a.icon.atlas, "Navigation-Tracked-Arrow", "an arrow")
+	eq(math.floor(math.abs(a.icon.rotation) * 100 + 0.5), 314, "behind: half a turn")
+	W.facing = math.pi
+	arrowTick()
+	eq(math.floor(math.abs(a.icon.rotation) * 100 + 0.5), 0, "turned round: straight ahead")
+	eq(a.distance.color and a.distance.color[2] or a.distance.textColor[2], 0.9, "green")
+	W.map.y = 0.5 + 35 / 2000
+	arrowTick()
+	eq(a.icon.atlas, "common-icon-checkmark", "within 10 yards: there")
+	W.skills = nil
+end)
+
+test("the next-node arrow: an unreadable skill leaves its kind out until it can be read; no target hides it; off stops it", function()
+	local secret = {}
+	W.skills = { [182] = { name = "Herbalism", rank = 100, modifier = 0 }, [186] = secret }
+	W.secrets = { [secret] = true }
+	asLeader()
+	placeNamed("o", "Copper Vein", 0, 20)
+	placeNamed("h", "Peacebloom", 0, 80)
+	W.facing = 0
+	local a = arrowTick()
+	eq(a.where.text, "Peacebloom", "Mining unreadable: the farther herb")
+	W.skills[186] = { name = "Mining", rank = 10, modifier = 0 }
+	arrowTick()
+	eq(a.where.text, "Copper Vein", "readable on the next tick, with no event: the nearer ore")
+	HB.Test.NodePlaces()[MAP] = nil
+	arrowTick()
+	eq(a:IsShown(), false, "nothing to gather: hidden")
+	placeNamed("h", "Peacebloom", 0, 80)
+	arrowTick()
+	eq(a:IsShown(), true, "a place again, with no event: shown")
+	HB.SetOption("nodeArrow", false)
+	local _, ticker = HB.Test.NodeArrow()
+	eq(a:IsShown() or ticker ~= nil, false, "off: hidden and its ticker stopped")
+	W.skills, W.secrets = nil, nil
+end)
+
+test("the next-node arrow moves in unlock mode", function()
+	W.skills = { [182] = { name = "Herbalism", rank = 100, modifier = 0 } }
+	asLeader()
+	HB.Unlock.Open()
+	HB.Test.UnlockMover("nodearrow").el.place(300, 600)
+	HB.Unlock.Close()
+	placeNamed("h", "Peacebloom", 0, 80)
+	local a = arrowTick()
+	eq(a.point[1] .. "," .. a.point[4] .. "," .. a.point[5], "TOPLEFT,300,600", "at its saved corner")
+	W.skills = nil
+end)
+
+test("the next-node arrow and the guide arrow both fit at their default places", function()
+	asLeader({ modules = { nodes = true, guides = true, guidearrow = true } })
+	local node, guide = HB.Test.NodeArrow(), HB.Test.GuideArrow()
+	assert(guide, "the guide arrow is built")
+	eq(node.defaultPoint[1] .. "," .. guide.defaultPoint[1], "TOP,TOP", "both hang from the top middle")
+	eq(node.defaultPoint[3] <= guide.defaultPoint[3] - guide:GetHeight(), true, "the node arrow starts below the whole guide arrow")
+	local compass = HB.Test.NodeCompass()
+	eq(guide.defaultPoint[3] <= compass.defaultPoint[3] - compass:GetHeight(), true, "both under the compass bar")
+end)

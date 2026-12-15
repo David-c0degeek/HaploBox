@@ -26,8 +26,7 @@ local M = HB.NewModule("guidearrow", {
 	},
 })
 
-local SIZE, ARRIVED = 40, 10          -- the arrow's size; yards that count as there
-local GREEN, YELLOW, RED, GREY = { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 1, 0.3, 0.25 }, { 0.6, 0.6, 0.6 }
+local ARRIVED = 10   -- yards that count as there
 -- Crossings: a sample each SAMPLE seconds on foot; two samples in different zones at most
 -- CROSS_GAP seconds and CROSS_REACH yards apart give a crossing at their midpoint. Points of
 -- one zone pair within MERGE yards are one crossing; PER_PAIR at most per pair.
@@ -385,13 +384,6 @@ local function turnTo(px, py, tx, ty)
 	return HB.MinimapMath.TurnTo(px, py, tx, ty, facing)
 end
 
--- green straight ahead, yellow to the side, red behind
-local function colourOf(turn)
-	local a = math.abs(turn)
-	if a <= math.rad(30) then return GREEN end
-	if a <= math.rad(90) then return YELLOW end
-	return RED
-end
 
 -- blizzard: guide-arrow-frame
 local function update()
@@ -430,45 +422,15 @@ local function update()
 		yards = yardsBetween(px, py, gx, gy)
 		turn = turnTo(px, py, ax, ay)
 	end
-	local icon = arrow.icon
 	if flying then   -- the flight steers: the distance only
-		icon:Hide()
-		arrow.distance:SetText(math.floor(yards + 0.5) .. " yd")
-		arrow.distance:SetTextColor(unpack(GREY))
+		HB.UI.PaintArrow(arrow, yards)
 		return
 	end
 	if yards == "far" then
-		icon:Hide()
-		arrow.distance:SetText("another continent")
-		arrow.distance:SetTextColor(unpack(GREY))
+		HB.UI.PaintArrow(arrow, "another continent")
 		return
 	end
-	if not yards then
-		icon:Hide()
-		arrow.distance:SetText("?")
-		arrow.distance:SetTextColor(unpack(GREY))
-		return
-	end
-	arrow.distance:SetText(math.floor(yards + 0.5) .. " yd")
-	if yards <= ARRIVED and atPlace then
-		icon:SetAtlas("common-icon-checkmark")
-		icon:SetRotation(0)
-		icon:SetVertexColor(unpack(GREEN))
-		icon:Show()
-		arrow.distance:SetTextColor(unpack(GREEN))
-		return
-	end
-	if not turn then   -- no facing: no direction rather than an old one
-		icon:Hide()
-		arrow.distance:SetTextColor(unpack(GREY))
-		return
-	end
-	local colour = colourOf(turn)
-	icon:SetAtlas("Navigation-Tracked-Arrow")
-	icon:SetRotation(turn)
-	icon:SetVertexColor(unpack(colour))
-	icon:Show()
-	arrow.distance:SetTextColor(unpack(colour))
+	HB.UI.PaintArrow(arrow, yards, turn, yards and yards <= ARRIVED and atPlace)
 end
 
 local function stopTicker()
@@ -494,24 +456,8 @@ local function refresh()
 end
 
 local function build()
-	arrow = CreateFrame("Frame", "HaploBoxGuideArrow", UIParent)
-	arrow:SetSize(110, SIZE + 34)
-	arrow:SetFrameStrata("MEDIUM")
-	arrow:SetClampedToScreen(true)
-	arrow:EnableMouse(true)
-	arrow.posKey, arrow.defaultPoint = "guideArrowPos", { "TOP", 0, -120 }
-	arrow.icon = arrow:CreateTexture(nil, "ARTWORK")
-	arrow.icon:SetSize(SIZE, SIZE)
-	arrow.icon:SetPoint("TOP", 0, 0)
-	arrow.distance = HB.Style.Text(arrow, 12)
-	arrow.distance:SetPoint("TOP", arrow.icon, "BOTTOM", 0, -2)
-	arrow.where = HB.Style.Text(arrow, 10)
-	arrow.where:SetPoint("TOP", arrow.distance, "BOTTOM", 0, -2)
-	arrow.where:SetTextColor(unpack(GREY))
-	arrow:Hide()
+	arrow = HB.UI.Arrow("HaploBoxGuideArrow", "guideArrowPos", -120, "guidearrow", "Guide arrow")
 	arrow:HookScript("OnHide", stopTicker)
-	HB.Unlock.Register("guidearrow", HB.Unlock.CornerElement("Guide arrow", arrow.posKey, function() return arrow end))
-	HB.Unlock.DragBy(arrow, arrow, "guidearrow")
 end
 
 function HB.Test.GuideArrow() return arrow, ticker, sampler end
