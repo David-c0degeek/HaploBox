@@ -163,5 +163,13 @@ local function follow(pins)
 	end
 end
 
+-- The direction from px, py to tx, ty (x north, y west, as world positions) in radians
+-- counter-clockwise from facing (as GetPlayerFacing gives it), the shortest turn: -pi..pi.
+local function turnTo(px, py, tx, ty, facing)
+	local turn = (math.atan2(ty - py, tx - px) - facing) % (2 * math.pi)
+	if turn > math.pi then turn = turn - 2 * math.pi end
+	return turn
+end
+
 HB.MinimapMath = { PlayerPos = playerPos, Snapshot = snapshot, ToOffset = mapToOffset, ToMap = offsetToMap, Inside = onMap,
-	Edge = toEdge, Follow = follow, MapSize = mapSize, WorldPos = worldPos }
+	Edge = toEdge, Follow = follow, MapSize = mapSize, WorldPos = worldPos, TurnTo = turnTo }

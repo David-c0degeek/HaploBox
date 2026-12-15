@@ -1243,3 +1243,85 @@ test("sparkles: a profile switch hides or shows the shown sparkle by that profil
 	eq(sparkleOn(), false, "herbs filtered out here")
 	W.objects, W.plates, W.softInteract = nil, nil, nil
 end)
+
+-- the compass bar: as the game, its OnUpdate runs only while it is shown
+local function compassTick()
+	local c = HB.Test.NodeCompass()
+	if c:IsShown() then c.scripts.OnUpdate(c, 0.1) end
+	return c
+end
+local function shownIcons(c)
+	local out = {}
+	for _, t in ipairs(c.icons) do
+		if t:IsShown() then out[#out + 1] = t end
+	end
+	return out
+end
+local function mark(c, letter)
+	for _, m in ipairs(c.marks) do if m.text == letter then return m end end
+end
+-- a remembered place yards west (negative: east) and north of the player at 50,50 on the
+-- 3000 x 2000 yard map
+local function placeAt(kind, west, north)
+	local db = HB.Test.NodePlaces()
+	db[MAP] = db[MAP] or {}
+	table.insert(db[MAP], { name = kind == "h" and "Peacebloom" or "Copper Vein", kind = kind,
+		x = 0.5 - west / 3000, y = 0.5 - north / 2000, count = 1, t = GetServerTime() })
+end
+
+test("the compass bar: the directions follow the facing; a place west shows left of the middle, in it, or not at all behind", function()
+	asLeader()
+	placeAt("h", 100, 0)
+	W.facing = 0
+	local c = compassTick()
+	eq(c:IsShown(), true, "shown")
+	eq(c.point[1] .. "," .. c.point[4] .. "," .. c.point[5], "TOP,0,-8", "at the top of the screen")
+	eq(mark(c, "N").point[4], 0, "N in the middle facing north")
+	eq(mark(c, "W").point[4], -200, "W at the left end")
+	eq(mark(c, "S"):IsShown(), false, "S behind")
+	W.facing = math.pi / 4
+	compassTick()
+	local icons = shownIcons(c)
+	eq(#icons, 1, "the herb")
+	eq(math.floor(icons[1].point[4] + 0.5), -100, "facing north-west: left of the middle")
+	eq(icons[1].texture, "Interface\\Icons\\INV_Misc_Flower_02", "the herb icon")
+	W.facing = math.pi / 2
+	compassTick()
+	eq(math.floor(shownIcons(c)[1].point[4] + 0.5), 0, "facing west: in the middle")
+	eq(math.floor(shownIcons(c)[1].alpha * 100 + 0.5), 87, "100 of 500 yards: bright")
+	W.facing = 3 * math.pi / 2
+	compassTick()
+	eq(#shownIcons(c), 0, "facing east: behind, not shown")
+end)
+
+test("the compass bar: the 12 nearest within 500 yards, the filters, its switch, and back once the position can be read", function()
+	asLeader()
+	for i = 1, 14 do placeAt("o", 0, 20 * i) end
+	placeAt("h", 0, 600)
+	W.facing = 0
+	local c = compassTick()
+	eq(#shownIcons(c), 12, "the nearest 12")
+	HB.SetOption("nodeOre", false)
+	compassTick()
+	eq(#shownIcons(c), 0, "ore filtered; the herb is past 500 yards")
+	HB.SetOption("nodeOre", true)
+	HB.SetOption("nodeCompass", false)
+	eq(c:IsShown(), false, "switched off: hidden, nothing runs")
+	HB.SetOption("nodeCompass", true)
+	W.map = nil
+	compassTick()
+	eq(c:IsShown() and c.alpha, 0, "no position: still running, unseen")
+	where()
+	compassTick()
+	eq(c.alpha .. "," .. #shownIcons(c), "1,12", "the position back with no event: shown again")
+end)
+
+test("the compass bar moves in unlock mode", function()
+	asLeader()
+	HB.Unlock.Open()
+	HB.Test.UnlockMover("nodecompass").el.place(100, 500)
+	HB.Unlock.Close()
+	local c = HB.Test.NodeCompass()
+	eq(c.point[1] .. "," .. c.point[4] .. "," .. c.point[5], "TOPLEFT,100,500", "at its saved corner")
+	eq(HB.layout.nodeCompassPos[1], 100, "saved in the layout")
+end)

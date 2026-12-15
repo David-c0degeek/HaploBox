@@ -382,9 +382,7 @@ end
 local function turnTo(px, py, tx, ty)
 	local facing = HB.Finite(HB.Call(GetPlayerFacing))
 	if not facing then return nil end
-	local turn = (math.atan2(ty - py, tx - px) - facing) % (2 * math.pi)   -- the shortest turn, -pi..pi
-	if turn > math.pi then turn = turn - 2 * math.pi end
-	return turn
+	return HB.MinimapMath.TurnTo(px, py, tx, ty, facing)
 end
 
 -- green straight ahead, yellow to the side, red behind

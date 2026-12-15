@@ -32,6 +32,7 @@ local M = HB.NewModule("nodes", {
 		nodePlaces = true,   -- remember where the team gathered, share it with the team, show it
 		nodePlacesMap = true,   -- the remembered places on the world map too
 		nodeSparkles = true,   -- sparkles on the herb or ore in front of the toon
+		nodeCompass = true,   -- the compass bar with the nearest remembered places
 	},
 	options = {
 		nodes = {
@@ -54,6 +55,8 @@ local M = HB.NewModule("nodes", {
 			{ "forgetPlaces", "action", "Forget the remembered places", run = function() HB.ForgetNodePlaces() end },
 			{ "nodeSparkles", "toggle", "Sparkles on the herb or ore in front of me",
 				help = "Turns on the game's interact key and its icons on objects while on (only until the game closes); your own settings come back when switched off." },
+			{ "nodeCompass", "toggle", "Compass bar with the nearest remembered places",
+				help = "A bar at the top of the screen: the directions and the remembered herbs and ore within 500 yards, the nearest brightest. Move it in unlock mode." },
 		},
 	},
 })
@@ -1031,6 +1034,115 @@ end
 
 function HB.Test.NodeSparkle() return sparkle end
 
+-- ---------------------------------------------------------------- compass bar
+local COMPASS_W, COMPASS_H = 400, 24
+local COMPASS_RANGE = 500   -- yards
+local COMPASS_MAX = 12   -- places on the bar at most, the nearest
+local COMPASS_VIEW = math.pi / 2   -- the turn from the middle to either end
+local COMPASS_FAR = 0.35   -- a place's alpha at the range's edge
+local COMPASS_TICK = 0.05
+local compass
+
+-- x from the middle for a turn; counter-clockwise (left) is negative
+local function compassX(turn) return -turn / COMPASS_VIEW * COMPASS_W / 2 end
+
+local function putOnCompass(region, turn)
+	if math.abs(turn) > COMPASS_VIEW then
+		region:Hide()
+		return
+	end
+	region:ClearAllPoints()
+	region:SetPoint("CENTER", compass, "CENTER", compassX(turn), 0)
+	region:Show()
+end
+
+-- An unreadable position or facing leaves the bar invisible but running, so it shows
+-- again as soon as they can be read.
+local function drawCompass()
+	local map, px, py, w, h = MM.PlayerPos()
+	local facing = map and HB.Finite(HB.Call(GetPlayerFacing))
+	if not facing then
+		compass:SetAlpha(0)
+		return
+	end
+	compass:SetAlpha(1)
+	for _, m in ipairs(compass.marks) do
+		putOnCompass(m, MM.TurnTo(0, 0, math.cos(m.bearing), math.sin(m.bearing), facing))
+	end
+	local inRange = {}
+	for _, r in ipairs(places()[map] or {}) do
+		if kindShown(r.kind) then
+			local north, west = (py - r.y) * h, (px - r.x) * w
+			local d = math.sqrt(north * north + west * west)
+			if d <= COMPASS_RANGE then inRange[#inRange + 1] = { kind = r.kind, d = d, north = north, west = west } end
+		end
+	end
+	table.sort(inRange, function(a, b) return a.d < b.d end)
+	for i = 1, math.max(COMPASS_MAX, #compass.icons) do
+		local p, t = i <= COMPASS_MAX and inRange[i], compass.icons[i]
+		if p then
+			if not t then
+				t = compass:CreateTexture(nil, "ARTWORK")
+				t:SetSize(14, 14)
+				compass.icons[i] = t
+			end
+			t:SetTexture(ICON[p.kind])
+			t:SetAlpha(1 - (1 - COMPASS_FAR) * p.d / COMPASS_RANGE)
+			putOnCompass(t, MM.TurnTo(0, 0, p.north, p.west, facing))
+		elseif t then
+			t:Hide()
+		end
+	end
+end
+
+local function buildCompass()
+	compass = CreateFrame("Frame", "HaploBoxNodeCompass", UIParent)
+	compass.posKey, compass.defaultPoint = "nodeCompassPos", { "TOP", 0, -8 }
+	compass:SetSize(COMPASS_W, COMPASS_H)
+	compass:SetFrameStrata("MEDIUM")
+	compass:EnableMouse(false)
+	local bg = compass:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(0, 0, 0, 0.5)
+	HB.Style.Border(compass, nil, "border")
+	compass.marks, compass.icons = {}, {}
+	for k = 0, 7 do
+		local m
+		if k % 2 == 0 then
+			m = HB.Style.Text(compass, 12, k == 0 and "gold" or nil)
+			m:SetText(({ "N", "W", "S", "E" })[k / 2 + 1])
+		else
+			m = compass:CreateTexture(nil, "ARTWORK")
+			m:SetColorTexture(1, 1, 1, 0.5)
+			m:SetSize(1, 6)
+		end
+		m.bearing = k * math.pi / 4
+		compass.marks[#compass.marks + 1] = m
+	end
+	local since = 0
+	compass:SetScript("OnUpdate", function(_, dt)
+		since = since + (dt or 0)
+		if since < COMPASS_TICK then return end
+		since = 0
+		drawCompass()
+	end)
+	compass:Hide()
+	HB.Unlock.PlaceWindow(compass)
+	HB.Unlock.Register("nodecompass", HB.Unlock.CornerElement("Compass bar", "nodeCompassPos", function() return compass end, {
+		apply = function()
+			HB.Unlock.PlaceWindow(compass)
+			if compass:IsShown() then drawCompass() end
+		end,
+	}))
+end
+
+local function placeCompass()
+	compass:SetShown(HB.db.nodeCompass == true)
+	if compass:IsShown() then drawCompass() end
+end
+
+function HB.Test.NodeCompass() return compass end
+
 local function shownOf(pool)
 	local out = {}
 	for _, p in ipairs(pool) do if p:IsShown() then out[#out + 1] = p end end
@@ -1055,6 +1167,7 @@ local function nodesCommand(rest)
 end
 
 function M:OnEnable()
+	buildCompass()
 	self:RegisterCallback("SettingChanged", function(key, value, switching)
 		if key == "nodeShare" and not value then clearNodeQueue() end
 		if key == "nodePlaces" and not value then placeEpoch = placeEpoch + 1 end
@@ -1066,6 +1179,7 @@ function M:OnEnable()
 			placeMapProvider()
 			refreshWorldMap()
 			updateSparkle()
+			placeCompass()
 		end
 	end)
 	-- blizzard: soft-interact-sparkle
@@ -1121,6 +1235,9 @@ function M:OnEnable()
 		placeMapProvider()
 		refreshWorldMap()
 		updateSparkle()
+		HB.Unlock.PlaceWindow(compass)
+		placeCompass()
 	end)
 	placeMapProvider()
+	placeCompass()
 end
