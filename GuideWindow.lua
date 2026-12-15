@@ -106,7 +106,7 @@ local function draw()
 	local s = steps[1]
 	win.nav:SetText(navText(steps))
 	win.back:SetEnabled(HB.Guide.CanUndo())
-	win.forward:SetEnabled(s ~= nil)
+	win.forward:SetEnabled(s ~= nil and not s.leader)   -- the leader's step is not this toon's to skip
 	win.where = nil
 	win.band:Hide()
 	win.icon:Hide()

@@ -205,8 +205,9 @@ local function drawPage()
 	add("Guide", BLUE)
 	if #steps == 0 then add("No guide steps", GREY) end
 	for i = 1, math.min(#steps, 1 + NEXT) do
-		local top = add(HB.Guide.Text(steps[i]), i == 1 and YELLOW or GREY, i > 1, i == 1)
-		if i == 1 then
+		local skippable = i == 1 and not steps[1].leader   -- the leader's step is not this toon's to skip
+		local top = add(HB.Guide.Text(steps[i]), i == 1 and YELLOW or GREY, i > 1, skippable)
+		if skippable then
 			page.skip.step = steps[1]
 			page.skip:ClearAllPoints()
 			page.skip:SetPoint("TOPRIGHT", page.content, "TOPRIGHT", 0, -top)

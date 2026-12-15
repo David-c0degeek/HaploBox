@@ -254,8 +254,8 @@ end
 -- ---------------------------------------------------------------- the arrow
 
 -- blizzard: guide-arrow
-local REPOINT = {}   -- as lastStep: no step ID equals it, so the arrow is worked out again
-local lastStep = REPOINT   -- the step the arrow was last worked out for; at start: point once, also with no step
+local REPOINT = {}   -- as lastStep: no key equals it, so the arrow is worked out again
+local lastStep = REPOINT   -- the key (pointKey) the arrow was last worked out for; at start: point once, also with no step
 local lastQuests = {}                -- the quests of that step: the game picks one itself once accepted
 local toldZygor = false
 
@@ -380,6 +380,17 @@ end
 local function cleared(state) return state == "done" or state == "cannot" end
 
 local KINDS = { accept = true, ["do"] = true, turnin = true }
+
+-- "<id>,<id>" from another toon: the quest IDs, at most RUN_MOST; nil when malformed or empty
+local function questList(list)
+	local ids = {}
+	for id in list:gmatch("[^,]+") do
+		id = HB.WireNumber(id)
+		if not id or id < 1 or #ids >= RUN_MOST then return nil end
+		ids[#ids + 1] = id
+	end
+	return #ids > 0 and ids or nil
+end
 local queue = {}     -- the leader's team queue of steps; its head is the current step
 local waiting        -- the names the head waits for, or nil while the team is being asked
 local waitingGroup   -- the group (HB.LeadingKey) those names were for
@@ -394,14 +405,8 @@ local asker = HB.TeamAsk("V", {
 	-- "<kind>|<id>,<id>": how this toon stands on that step
 	answer = function(_, payload)
 		local kind, list = payload:match("^(%a+)|([%d,]+)$")
-		if not KINDS[kind] then return nil end
-		local ids = {}
-		for id in list:gmatch("[^,]+") do
-			id = HB.WireNumber(id)
-			if not id or id < 1 or #ids >= RUN_MOST then return nil end
-			ids[#ids + 1] = id
-		end
-		return #ids > 0 and stepState(kind, ids) or nil
+		local ids = KINDS[kind] and questList(list)
+		return ids and stepState(kind, ids) or nil
 	end,
 	read = function(_, reply) return ANSWERS[reply] and reply or nil end,
 	done = function(c)
@@ -526,20 +531,142 @@ local function enqueue(mine)
 	queue = out
 end
 
+-- ---------------------------------------------------------------- the leader's step on a follower
+-- O|<epoch>|<seq>|<kind>|<id,id>|<map>|<x>|<y>|<placeKind>|<placeId>, or O|<epoch>|<seq>|none
+-- (leader -> group): the team's current step; O|? (follower -> group): asks for it. The
+-- epoch (HB.LoginEpoch) grows across a reload and the sequence within one, so a follower
+-- takes only a newer step. A follower holds it while it comes from the stored leader in
+-- its group and is not older than STEP_EXPIRES; the leader sends it again every
+-- STEP_RESEND, so one lost message or a leader gone silent cannot keep an old step.
+local STEP_RESEND, STEP_EXPIRES, STEP_ANSWER_GAP, STEP_ASK_GAP = 30, 90, 1, 5
+local PLACE_KINDS = { npc = true, object = true, area = true }
+local stepEpoch, stepSeq, lastSent, stepTicker = nil, 0, nil, nil
+local lastAnswer, lastRequest = -math.huge, -math.huge
+local held   -- the leader's last message while it holds: { sender, step (nil: none), at }
+local versions = {}   -- per sender: the last epoch and sequence taken, kept past expiry
+
+local function stepPayload(s)
+	if not s then return "none" end
+	local p = s.place
+	local place = p and string.format("%d|%.4f|%.4f|%s|%s", p.map, p.x, p.y, PLACE_KINDS[p.kind] and p.kind or "-", p.id or "-")
+		or "-|-|-|-|-"
+	return s.kind .. "|" .. table.concat(s.quests, ",") .. "|" .. place
+end
+
+-- the leader: send the team's step when it changed since the last send (force: also when not)
+local function sendStep(force)
+	local payload = teamMode() and stepPayload(queue[1]) or "none"
+	if not force and (payload == lastSent or (payload == "none" and lastSent == nil)) then return end
+	stepEpoch = stepEpoch or HB.LoginEpoch("guideStepEpoch")
+	stepSeq = stepSeq + 1
+	lastSent = payload
+	HB.SendGroup("O|" .. stepEpoch .. "|" .. stepSeq .. "|" .. payload)
+end
+
+local function resendStep()
+	if teamMode() and GetTime() - lastAnswer >= STEP_ANSWER_GAP then
+		lastAnswer = GetTime()
+		sendStep(true)
+	end
+end
+
+-- the leader's 30 s resend runs only while the team mode does
+local function keepSending()
+	if teamMode() then
+		stepTicker = stepTicker or C_Timer.NewTicker(STEP_RESEND, function() if teamMode() then sendStep(true) end end)
+	elseif stepTicker then
+		stepTicker:Cancel()
+		stepTicker = nil
+	end
+end
+
+local function parseStep(rest)
+	local kind, list, map, x, y, pkind, pid = rest:match("^(%a+)|([%d,]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
+	local quests = KINDS[kind] and questList(list)
+	if not quests then return nil end
+	local titles = {}
+	for i, id in ipairs(quests) do titles[i] = HB.QuestTargets.Title(id) end
+	local place
+	map, x, y = HB.WireNumber(map), HB.Finite(tonumber(x), 0, 1), HB.Finite(tonumber(y), 0, 1)
+	if map and map > 0 and x and y then
+		place = { map = map, x = x, y = y, kind = PLACE_KINDS[pkind] and pkind or nil, id = HB.WireNumber(pid) }
+	end
+	return { id = stepId(kind, quests), kind = kind, quests = quests, titles = titles, questID = quests[1], title = titles[1],
+		place = place, leader = true }
+end
+
+-- the follower: the leader's step while it holds; nil otherwise (and a held one goes)
+local function leaderStep()
+	if held and (GetTime() - held.at >= STEP_EXPIRES or HB.IAmLeader()
+		or not (HB.IsLeaderName(held.sender) and HB.InGroup(held.sender))) then
+		held = nil
+	end
+	return held and held.step
+end
+
+local function requestStep()
+	if held or HB.IAmLeader() or #HB.TeamMembersInGroup("any") == 0 or GetTime() - lastRequest < STEP_ASK_GAP then return end
+	lastRequest = GetTime()
+	HB.SendGroup("O|?")
+end
+
+local function onStep(sender, msg, channel)
+	if msg == "O|?" then
+		if HB.TeamMemberHere(sender) then resendStep() end
+		return
+	end
+	if not HB.LeaderAsks(sender, channel) then return end
+	local e, s, rest = msg:match("^O|(%d+)|(%d+)|(.+)$")
+	e, s = HB.WireNumber(e), HB.WireNumber(s)
+	if not (e and s) then return end
+	local from = HB.Norm(sender)
+	local v = versions[from]
+	if v and (e < v.epoch or (e == v.epoch and s <= v.seq)) then return end
+	local got = rest ~= "none" and parseStep(rest) or nil
+	if rest ~= "none" and not got then return end
+	versions[from] = { epoch = e, seq = s }
+	held = { sender = sender, step = got, at = GetTime() }
+	C_Timer.After(STEP_EXPIRES, function() if held and GetTime() - held.at >= STEP_EXPIRES then rebuild() end end)
+	rebuild()
+end
+
+-- the follower's steps: the leader's step first, then its own without that step
+local function withLeader(list)
+	local s = leaderStep()
+	if not s then
+		requestStep()
+		return list
+	end
+	local out = { s }
+	for _, o in ipairs(list) do if o.id ~= s.id then out[#out + 1] = o end end
+	return out
+end
+
+-- what the arrow was worked out for: the step and its place, so a step that keeps its ID
+-- but moves (an objective done elsewhere) is pointed at again
+local function pointKey(s)
+	if not s then return nil end
+	local p = s.place
+	return s.id .. (p and ("@" .. p.map .. ":" .. p.x .. ":" .. p.y) or "")
+end
+
 local function build()
+	leaderStep()   -- drops a held step that no longer holds, also while this toon leads
 	if teamMode() then
 		enqueue(workOut())
 		steps = queue
 	else
 		queue, waiting, restored = {}, nil, nil
-		steps = workOut()
+		steps = withLeader(workOut())
 	end
+	sendStep()
+	keepSending()
 	local head = steps[1]
-	local id = head and head.id
-	if id == lastStep then return end
+	local key = pointKey(head)
+	if key == lastStep then return end
 	waiting = nil
 	point(head)   -- no steps left: the guide's own arrow and pin go, as for a step with no place
-	lastStep, lastQuests = id, {}
+	lastStep, lastQuests = key, {}
 	for _, q in ipairs(head and head.quests or {}) do lastQuests[q] = true end
 end
 
@@ -599,6 +726,7 @@ local undo = {}
 
 -- skip a step for this character: each of its quests, for this kind of step
 function G.Skip(s)
+	if s.leader then return end   -- the leader's step: only the leader moves it on
 	local added = {}
 	for _, id in ipairs(s.quests) do
 		local key = s.kind .. ":" .. id
@@ -629,8 +757,15 @@ end
 function M:OnEnable()
 	asker.Enable(self)
 	self:RegisterEvent("ZONE_CHANGED_NEW_AREA", rebuild)
-	self:RegisterEvent("GROUP_ROSTER_UPDATE", rebuild)
-	self:RegisterEvent("PARTY_LEADER_CHANGED", rebuild)
+	local function groupChanged()
+		rebuild()
+		resendStep()
+	end
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", groupChanged)
+	self:RegisterEvent("PARTY_LEADER_CHANGED", groupChanged)
+	self:RegisterEvent("PLAYER_ENTERING_WORLD", groupChanged)   -- the group is known by then: a follower asks for the step
+	self:RegisterCallback("TeamChanged", groupChanged)   -- a HaploBox handover comes without a game event
+	self:RegisterComm("O", onStep)
 	self:RegisterCallback("TeamQuestsChanged", askTeam)
 	self:RegisterCallback("SettingChanged", function(key)
 		if key == "guideTeam" then rebuild() end
