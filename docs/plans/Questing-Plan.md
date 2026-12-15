@@ -198,7 +198,7 @@ Rollback: every feature is its own switchable part; switching it off and /reload
 | [x] | 09 | `docs/plans/questing/09-quest-management.md` | DONE 2026-12-15: owner check 09.5 passed; hindsight CLOSE | agent: 5; product-owner: 1 | yes |
 | [ ] | 10 | `docs/plans/questing/10-guide-window.md` | IN PROGRESS: subject added 2026-12-15 (D012); 10.0-10.2 and 10.4 done; box 10.3 (owner) open | agent: 4; product-owner: 1 | yes |
 | [ ] | 11 | `docs/plans/questing/11-dungeon-guides.md` | TODO: subject added 2026-12-15 (D013) | agent: 3; product-owner: 1 | yes |
-| [ ] | 12 | `docs/plans/questing/12-guide-arrow.md` | IN PROGRESS: subject added 2026-12-15 (D014); 12.0-12.3 done (D015-D018); 12.4 next | agent: 6; product-owner: 1 | yes |
+| [ ] | 12 | `docs/plans/questing/12-guide-arrow.md` | IN PROGRESS: subject added 2026-12-15 (D014); 12.0-12.4 done (D015-D018); owner check 12.5 next | agent: 6; product-owner: 1 | yes |
 
 ---
 
