@@ -12,12 +12,12 @@ A HaploBox part in place of BugSack and BugGrabber (D005): every Lua error, bloc
 - Every code box: the part is off by default and switched on on the owner's PC; switched off it registers nothing (tests/test_cold_load.lua); harness tests for the behaviour; README and docs/code-rules.md (shared helpers) updated in the same checkpoint.
 
 ## Boxes
-- [ ] **01.0** (agent) Pre-mortem (D007): docs/plans/world/pre-mortem.md with the PM risks of replacing the client's error handler (lost errors, error loops, taint, saved data growth, the game's popup) and of error data: which fields are safe to save and to relay (stacks and locals can hold whispers, names or secret values: S-1, S-4), and a transport that stays team-only with an outsider in the group (addon whispers to the leader, not the group channel outsiders can read: docs/compliance.md privacy); each risk with Plan refs.
+- [x] **01.0** (agent) Pre-mortem (D007): docs/plans/world/pre-mortem.md with the PM risks of replacing the client's error handler (lost errors, error loops, taint, saved data growth, the game's popup) and of error data: which fields are safe to save and to relay (stacks and locals can hold whispers, names or secret values: S-1, S-4), and a transport that stays team-only with an outsider in the group (addon whispers to the leader, not the group channel outsiders can read: docs/compliance.md privacy); each risk with Plan refs.
 - [ ] **01.1** (agent) Catcher: the part sets the error handler and listens to ADDON_ACTION_BLOCKED, ADDON_ACTION_FORBIDDEN and LUA_WARNING; each error kept once with a count, its stack and locals, the time and session number; a cap on what is saved, so saved data stays small; while BugGrabber is loaded, the part stays passive and says so (§6.27).
 - [ ] **01.2** (agent) Window: the session's errors (and earlier sessions') in the HaploBox look, one at a time with next and previous, a copy box, and clear; opens by slash word and from the counter.
 - [ ] **01.3** (agent) Counter and notice: a counter of the session's errors on the data bar or minimap button, a short chat line when a new error is caught (once per error, click opens the window); the game's error popup stays off while the part is on.
-- [ ] **01.4** (agent) Team: a follower's new errors go to the leader by addon whisper (throttled; only the fields 01.0 marks safe), kept in the leader's window under the follower's name.
-- [ ] **01.5** (product-owner) In game: a test error, a blocked action and a follower's error show in the leader's window with the right counts; then uninstall BugSack and !BugGrabber (manual-actions.md).
+- [ ] **01.4** (agent) Team: a follower's new distinct errors reach the leader as bounded metadata only (addon, file:line, kind, count; no message text, stack or locals: PM-4), by addon whisper between team toons only, checked at send and receive, throttled (PM-8); the leader's window lists them under the follower's name, the full text stays in the follower's own window.
+- [ ] **01.5** (product-owner) In game, two steps: (1) with BugSack and !BugGrabber loaded, HaploBox's catcher says it is passive and adds no notice; (2) both disabled in the AddOns list and the game reloaded: a test error, a blocked action and a follower's error show in the leader's window with the right counts. Then uninstall BugSack and !BugGrabber (manual-actions.md).
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed (touched files): dead code, duplicates, stale comments; caller searches repo-wide
@@ -25,3 +25,4 @@ A HaploBox part in place of BugSack and BugGrabber (D005): every Lua error, bloc
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
+- 2026-12-15, 1, 01.0: pre-mortem written (docs/plans/world/pre-mortem.md PM-1..PM-8, each with Plan refs in 01.1-01.5) from the forever UI source (Blizzard_ScriptErrors.lua: the game's handler, canaccessvalue, AddLuaErrorHandler secure only). Docs only.

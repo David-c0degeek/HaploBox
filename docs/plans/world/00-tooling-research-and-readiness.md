@@ -15,9 +15,16 @@ Research what this plan needs before implementation: what RareScanner, NodeSight
 - [x] **00.9** (product-owner) Answer the scope questions (research §8, manual-actions.md 00.9) and the backlog question on R006.
 
 ## Hindsight checkpoint
-- [ ] Sweep: subject 00 changes docs only; confirm no code changed.
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep: subject 00 changes docs only; confirmed (git log 1658eb4..e88c908 --stat lists docs/ only).
+- [x] Captain Hindsight review recorded (below)
+- [x] Verdict is `CLOSE`
+
+### Captain Hindsight (2026-12-15)
+- **Keep:** research from the installed addons, the forever UI source and HaploBox's code, with file:line; licences recorded per addon with checked or unverified status; the vignette question turned into a probe box (03.1, 03.2) instead of a guess; the owner's answers played back in research §8 and recorded as D001-D007, with P032 promoted.
+- **Fix before closing:** none.
+- **Record:** lesson added to lessons.md: an owner's conditional yes ("if ... and it is legal") is a condition the box checks, not a blanket approval. Pre-mortem register created for 01 (pre-mortem.md).
+- **Risk:** D004 is the plan's reading of "All" for the two sync questions (guild, Spy Guild KOS Sync users); the owner may correct it before 04.5. Whether rares show as vignettes on Forever is open until 03.2. No code ran in this subject, so nothing in game was verified.
+- **Verdict:** CLOSE
 
 ## Progress log
 - 2026-12-15, 1, 00.1-00.7: docs/plans/world/research.md written from the installed addons (read only), the forever UI source and HaploBox's code; baseline 1836/1836, lint 0 (the last full run of the Questing plan's dungeon guides, same tree). Owner questions mirrored to manual-actions.md 00.9.

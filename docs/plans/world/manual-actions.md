@@ -3,7 +3,7 @@
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
 | 00.9 | product-owner | Answer the scope questions in docs/plans/world/research.md §8 (Q0 order and scope, Q1 rares, Q2 gathering, Q3 enemy players, Q4 errors) and Q5: defer backlog R006 again or test it first. | 00 | DONE 2026-12-15 (D001-D006) | |
-| 01.5 | product-owner | In game: a test error, a blocked action and a follower's error show in the leader's error window with the right counts; then uninstall BugSack and !BugGrabber. | 01 | TODO: after 01.4 | |
+| 01.5 | product-owner | In game, two steps: (1) with BugSack and !BugGrabber loaded, HaploBox's catcher says it is passive and adds no notice; (2) both disabled in the AddOns list and the game reloaded: a test error, a blocked action and a follower's error show in the leader's error window with the right counts. Then uninstall BugSack and !BugGrabber. | 01 | TODO: after 01.4 | |
 | 02.7 | product-owner | In game: each gathering part on a gatherer, with a follower sharing places; then uninstall NodeSight. | 02 | TODO: after 02.6 | |
 | 03.2 | product-owner | In game near a known rare, a treasure and in a town: run the rare probe (03.1) and report its lines. | 03 | TODO: after 03.1 | |
 | 03.7 | product-owner | In game: rare alert, button, pins and team sharing near a rare; then uninstall RareScanner. | 03 | TODO: after 03.6 | |

@@ -99,6 +99,7 @@ Plan 10 of the roadmap in docs/roadmap.md: World. HaploBox takes over the open-w
 | docs/code-rules.md | Shared helpers, review checklist; updated when a helper is added or removed |
 | docs/design-notes.md (S-1..S-8), docs/compliance.md | Forever API standard, one-click rule |
 | docs/plans/world/research.md | Subject 00 findings with evidence, proposed subjects, owner questions |
+| docs/plans/world/pre-mortem.md | PM-* predictions of subjects 01 and 04 (D007) with Plan refs; calibrated at each hindsight |
 | The owner's installed addons (World of Warcraft/_forever_/Interface/AddOns: RareScanner, NodeSight, Spy, SpyGuildKOS, BugSack, !BugGrabber) | What each does on Forever; read only, never edited; ideas only (§6.20) |
 | D:/repos/HaploBox-refs/clones/wow-ui-source-forever | Blizzard UI source for Forever: vignettes, nameplates, minimap tracking, error handler and ScriptErrorsFrame |
 | Nodes.lua, Alerts.lua, Hazards.lua, Minimap.lua, WorldMap.lua, MinimapMath.lua, DataBars.lua, Quests.lua (ADDON_ACTION_BLOCKED) | Existing code the subjects extend (research §2) |
@@ -145,8 +146,8 @@ Order chosen by the owner (D001): smallest and safest first; 01 first, as its wi
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/world/00-tooling-research-and-readiness.md` | IN PROGRESS: 00.1-00.9 done 2026-12-15 (owner answers baked in, D001-D007); hindsight checkpoint open | agent: 8; product-owner: 1 | yes |
-| [ ] | 01 | `docs/plans/world/01-errors.md` | TODO: next | agent: 5; product-owner: 1 | yes |
+| [x] | 00 | `docs/plans/world/00-tooling-research-and-readiness.md` | DONE 2026-12-15 (owner answers baked in, D001-D007; hindsight CLOSE) | agent: 8; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/world/01-errors.md` | IN PROGRESS: 01.0 pre-mortem done 2026-12-15; 01.1 next | agent: 5; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/world/02-gathering.md` | TODO | agent: 6; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/world/03-rares.md` | TODO: 03.1 may start any time; 03.3 on wait for the owner's probe (03.2) | agent: 5; product-owner: 2 | yes |
 | [ ] | 04 | `docs/plans/world/04-enemy-players.md` | TODO | agent: 6; product-owner: 1 | yes |
