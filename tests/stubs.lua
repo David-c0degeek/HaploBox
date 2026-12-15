@@ -155,6 +155,7 @@ C_AddOns = {
 -- units
 local function unitName(u)
 	if u == "player" then return W.me end
+	if W.objects and W.objects[u] then return W.objects[u].name end
 	if u == "questnpc" then return W.questnpc end
 	return W.units[u]
 end
@@ -174,7 +175,26 @@ end
 -- W.questFromNpc: the quest giver ("questnpc") is an NPC; W.units.npc with W.gossipFromNpc:
 -- the one talked to ("npc") is an NPC
 function UnitIsPlayer(u) return not ((u == "questnpc" and W.questFromNpc) or (u == "npc" and W.gossipFromNpc)) end
-function UnitIsUnit(a, b) return unitName(a) == unitName(b) end
+-- the soft-interact target: W.softInteract names its token; W.softSecret makes the answer secret
+function UnitIsUnit(a, b)
+	if b == "softinteract" then
+		if W.softSecret then return W.softSecret end
+		return W.softInteract ~= nil and a == W.softInteract
+	end
+	return unitName(a) == unitName(b)
+end
+-- game objects with a nameplate: W.objects[token] = { name, cursor (the interact icon's texture) }
+function UnitIsGameObject(u) return W.objects ~= nil and W.objects[u] ~= nil end
+function SetUnitCursorTexture(t, u)
+	local o = W.objects and W.objects[u]
+	if not (o and o.cursor) then return false end
+	t:SetTexture(o.cursor)
+	return true
+end
+-- W.plates[token]: the nameplate frame the game shows for that unit
+C_NamePlate = { GetNamePlateForUnit = function(u) return W.plates and W.plates[u] end }
+-- W.gamepad: the gamepad interface style is in use
+C_InputInterfaceStyle = { GetCurrentStyle = function() return W.gamepad and 1 or 0 end }
 function UnitInParty() return true end
 function UnitInRaid() return nil end
 local CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8,
@@ -417,6 +437,7 @@ end
 Enum = {
 	SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 },
 	LootMethod = { Freeforall = 0, Group = 3 },
+	InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 },
 	TooltipDataType = { Item = 0, Unit = 2, Object = 4 },
 	TooltipDataLineType = { QuestObjective = 8, QuestTitle = 17 },
 	TrainerType = { General = 0, Tradeskills = 2, Pet = 3 },
@@ -1350,8 +1371,13 @@ function IsShiftKeyDown() return W.shift end
 function IsControlKeyDown() return W.ctrl end
 function GetCursorPosition() return W.cursorX or 0, W.cursorY or 0 end
 function GetServerTime() return math.floor(W.now) + 1000000 end
+-- W.cvarSaved[k]: the saved value; W.cvarTemp[k]: a temporary value over it
 C_CVar = { SetCVar = function() end, GetCVarDefault = function() end,
+	SetTempCVar = function(k, v) W.cvarTemp = W.cvarTemp or {} W.cvarTemp[k] = v end,
+	RemoveTempCVar = function(k) if W.cvarTemp then W.cvarTemp[k] = nil end end,
 	GetCVarBool = function(k) return (W.cvars or {})[k] end, GetCVar = function(k)
+	if W.cvarTemp and W.cvarTemp[k] ~= nil then return W.cvarTemp[k] end
+	if W.cvarSaved and W.cvarSaved[k] ~= nil then return W.cvarSaved[k] end
 	if k == "rotateMinimap" then return W.rotate and "1" or "0" end
 	if k == "minimapZoom" then return tostring(W.outZoom or 0) end
 	if k == "minimapInsideZoom" then return tostring(W.inZoom or 0) end

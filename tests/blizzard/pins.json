@@ -217,6 +217,7 @@
   "SetItemButtonTextureVertexColor",
   "SetPortraitTexture",
   "SetRaidTargetIconTexture",
+  "SetUnitCursorTexture",
   "Settings",
   "SettingsPanel",
   "SharedTooltip_SetBackdropStyle",
@@ -277,6 +278,7 @@
   "UnitIsConnected",
   "UnitIsDead",
   "UnitIsDeadOrGhost",
+  "UnitIsGameObject",
   "UnitIsGhost",
   "UnitIsGroupLeader",
   "UnitIsOtherPlayersPet",
@@ -783,11 +785,23 @@
    ],
    "hash": "ba2911ccca77"
   },
+  "C_CVar.RemoveTempCVar": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4aa996891e22"
+  },
   "C_CVar.SetCVar": {
    "files": [
     "API documentation"
    ],
    "hash": "1aa345589983"
+  },
+  "C_CVar.SetTempCVar": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1e4bbf7aa860"
   },
   "C_ChatInfo.RegisterAddonMessagePrefix": {
    "files": [
@@ -926,6 +940,12 @@
     "API documentation"
    ],
    "hash": "26319267e5b1"
+  },
+  "C_InputInterfaceStyle.GetCurrentStyle": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a1c529a9d3f7"
   },
   "C_Item.DoesItemExistByID": {
    "files": [
@@ -1076,6 +1096,12 @@
     "API documentation"
    ],
    "hash": "2af7047a753c"
+  },
+  "C_NamePlate.GetNamePlateForUnit": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2e88debf0ff8"
   },
   "C_PartyInfo.GetLootMethod": {
    "files": [
@@ -1960,6 +1986,12 @@
     "API documentation"
    ],
    "hash": "8fe61d1211a8"
+  },
+  "Enum.InputDeviceInterfaceType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7869ff6d9d55"
   },
   "Enum.LootMethod": {
    "files": [
@@ -4407,6 +4439,12 @@
    ],
    "hash": "e370d474759e"
   },
+  "SetUnitCursorTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "af42183e1160"
+  },
   "Settings": {
    "files": [
     "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_Settings.lua"
@@ -5229,6 +5267,12 @@
    ],
    "hash": "5b67618afa85"
   },
+  "UnitIsGameObject": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2acd0cc187de"
+  },
   "UnitIsGhost": {
    "files": [
     "API documentation"
@@ -5644,6 +5688,12 @@
    ],
    "hash": "3d6fb07205d0"
   },
+  "event INPUT_DEVICE_INTERFACE_TRANSITION": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "867a44aa569a"
+  },
   "event ITEM_LOCK_CHANGED": {
    "files": [
     "API documentation"
@@ -5715,6 +5765,18 @@
     "API documentation"
    ],
    "hash": "8bcbf17c53d0"
+  },
+  "event NAME_PLATE_UNIT_ADDED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "2181e7e62cd9"
+  },
+  "event NAME_PLATE_UNIT_REMOVED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8468a7f62d23"
   },
   "event OWNED_AUCTIONS_UPDATED": {
    "files": [
@@ -5841,6 +5903,12 @@
     "API documentation"
    ],
    "hash": "3662b2c7b65b"
+  },
+  "event PLAYER_SOFT_INTERACT_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "01a1d49febde"
   },
   "event PLAYER_TARGET_CHANGED": {
    "files": [
@@ -6424,6 +6492,12 @@
    ],
    "hash": "9afc8680db4e"
   },
+  "method GetAtlas": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d6e893146ee0"
+  },
   "method GetAttribute": {
    "files": [
     "API documentation"
@@ -6627,6 +6701,12 @@
     "API documentation"
    ],
    "hash": "301b780c2655"
+  },
+  "method GetTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "91f347e97d06"
   },
   "method GetTop": {
    "files": [

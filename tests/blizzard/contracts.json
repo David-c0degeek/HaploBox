@@ -1119,6 +1119,17 @@
     "C_SkillInfo.GetSkillLineInfoByID",
     "QuestDifficultyColors"
    ]
+  },
+  "soft-interact-sparkle": {
+   "why": "The sparkle on the herb or ore in front of the toon. The soft-interact target is the unit token softinteract; NAME_PLATE_UNIT_ADDED and NAME_PLATE_UNIT_REMOVED give nameplate tokens, C_NamePlate.GetNamePlateForUnit takes only those, so the plate is found by UnitIsUnit(token, softinteract) and UnitIsGameObject on the shown tokens; PLAYER_SOFT_INTERACT_CHANGED fires when the target changes. SetUnitCursorTexture puts the object's interact icon (herb, mining) on a texture of ours, as Blizzard_NamePlates does for its SoftTargetFrame. The plate exists while SoftTargetInteract (3: keyboard and gamepad) and SoftTargetIconGameObject are on; C_CVar.SetTempCVar and RemoveTempCVar set them as temporary values, never saved. Blizzard_Gamepad (loaded on camelot) sets or removes the same temporary values for the input mode at VARIABLES_LOADED and on INPUT_DEVICE_INTERFACE_TRANSITION; C_InputInterfaceStyle.GetCurrentStyle and Enum.InputDeviceInterfaceType say which mode is on.",
+   "symbols": [
+    "C_CVar.SetTempCVar",
+    "C_CVar.RemoveTempCVar",
+    "C_NamePlate.GetNamePlateForUnit",
+    "C_InputInterfaceStyle.GetCurrentStyle",
+    "SetUnitCursorTexture",
+    "UnitIsGameObject"
+   ]
   }
  }
 }

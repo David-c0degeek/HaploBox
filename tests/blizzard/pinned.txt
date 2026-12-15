@@ -3213,8 +3213,12 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="GetCVarBool",Returns={1={Name="value",Nilable=true,Type="bool"}},SecretArguments="NotAllowed",Type="Function"}
 === C_CVar.GetCVarDefault ===
 {Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="GetCVarDefault",RequiresValidAndPublicCVar=true,Returns={1={Name="defaultValue",Nilable=true,Type="string"}},SecretArguments="NotAllowed",Type="Function"}
+=== C_CVar.RemoveTempCVar ===
+{Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="RemoveTempCVar",RequiresNonReadOnlyCVar=true,RequiresNonSecureCVar=true,RequiresValidAndPublicCVar=true,SecretArguments="NotAllowed",Type="Function"}
 === C_CVar.SetCVar ===
 {Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="value",Nilable=true,Type="cstring"}},Name="SetCVar",RequiresNonReadOnlyCVar=true,RequiresNonSecureCVar=true,RequiresValidAndPublicCVar=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="NotAllowed",Type="Function"}
+=== C_CVar.SetTempCVar ===
+{Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="value",Nilable=true,Type="cstring"}},Name="SetTempCVar",RequiresNonReadOnlyCVar=true,RequiresNonSecureCVar=true,RequiresValidAndPublicCVar=true,SecretArguments="NotAllowed",Type="Function"}
 === C_ChatInfo.RegisterAddonMessagePrefix ===
 {Arguments={1={Name="prefix",Nilable=false,Type="cstring"}},Documentation={1="Registers interest in addon messages with this prefix, cannot be an empty string."},Name="RegisterAddonMessagePrefix",Returns={1={Name="result",Nilable=false,Type="RegisterAddonMessagePrefixResult"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ChatInfo.SendAddonMessage ===
@@ -3261,6 +3265,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="optionID",Nilable=false,Type="number"}},Name="SelectActiveQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_GossipInfo.SelectAvailableQuest ===
 {Arguments={1={Name="optionID",Nilable=false,Type="number"}},Name="SelectAvailableQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_InputInterfaceStyle.GetCurrentStyle ===
+{Name="GetCurrentStyle",Returns={1={Name="style",Nilable=false,Type="InputDeviceInterfaceType"}},Type="Function"}
 === C_Item.DoesItemExistByID ===
 {Arguments={1={Name="itemInfo",Nilable=false,Type="ItemInfo"}},Name="DoesItemExistByID",Returns={1={Name="itemExists",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Item.GetDetailedItemLevelInfo ===
@@ -3311,6 +3317,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="mountID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMountInfoByID",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="shouldHideOnChar",Nilable=false,Type="bool"},11={Name="isCollected",Nilable=false,Type="bool"},12={Name="mountID",Nilable=false,Type="number"},13={Name="isSteadyFlight",Nilable=false,Type="bool"},2={Name="spellID",Nilable=false,Type="number"},3={Name="icon",Nilable=false,Type="fileID"},4={Name="isActive",Nilable=false,Type="bool"},5={Name="isUsable",Nilable=false,Type="bool"},6={Name="sourceType",Nilable=false,Type="number"},7={Name="isFavorite",Nilable=false,Type="bool"},8={Name="isFactionSpecific",Nilable=false,Type="bool"},9={Name="faction",Nilable=true,Type="PvPFaction"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.Pickup ===
 {Arguments={1={Name="displayIndex",Nilable=false,Type="luaIndex"}},Name="Pickup",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_NamePlate.GetNamePlateForUnit ===
+{Arguments={1={Name="unitToken",Nilable=false,Type="UnitTokenNamePlate"},2={Default=false,Name="includeForbidden",Nilable=false,Type="bool"}},Name="GetNamePlateForUnit",Returns={1={Name="nameplate",Nilable=false,Type="NamePlateFrame"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_PartyInfo.GetLootMethod ===
 {Name="GetLootMethod",Returns={1={Name="method",Nilable=false,Type="LootMethod"},2={Name="masterLootPartyID",Nilable=true,Type="number"},3={Name="masterLooterRaidID",Nilable=true,Type="number"}},Type="Function"}
 === C_PartyInfo.LeaveParty ===
@@ -7868,6 +7876,8 @@ end
 {Fields={1={EnumValue=0,Name="Neutral",Type="FlightPathFaction"},2={EnumValue=1,Name="Horde",Type="FlightPathFaction"},3={EnumValue=2,Name="Alliance",Type="FlightPathFaction"}},MaxValue=2,MinValue=0,Name="FlightPathFaction",NumValues=3,Type="Enumeration"}
 === Enum.FlightPathState ===
 {Fields={1={EnumValue=0,Name="Current",Type="FlightPathState"},2={EnumValue=1,Name="Reachable",Type="FlightPathState"},3={EnumValue=2,Name="Unreachable",Type="FlightPathState"}},MaxValue=2,MinValue=0,Name="FlightPathState",NumValues=3,Type="Enumeration"}
+=== Enum.InputDeviceInterfaceType ===
+{Fields={1={EnumValue=0,Name="Mkb",Type="InputDeviceInterfaceType"},2={EnumValue=1,Name="Gamepad",Type="InputDeviceInterfaceType"}},MaxValue=1,MinValue=0,Name="InputDeviceInterfaceType",NumValues=2,Type="Enumeration"}
 === Enum.LootMethod ===
 {Fields={1={EnumValue=0,Name="Freeforall",Type="LootMethod"},2={EnumValue=1,Name="Roundrobin",Type="LootMethod"},3={EnumValue=2,Name="Masterlooter",Type="LootMethod"},4={EnumValue=3,Name="Group",Type="LootMethod"},5={EnumValue=4,Name="Needbeforegreed",Type="LootMethod"},6={EnumValue=5,Name="Personal",Type="LootMethod"}},MaxValue=5,MinValue=0,Name="LootMethod",NumValues=6,Type="Enumeration"}
 === Enum.LuaCurveType ===
@@ -27699,6 +27709,8 @@ end
 function SetRaidTargetIconTexture(texture, raidTargetIconIndex)
 	texture:SetSpriteSheetCell(raidTargetIconIndex, RAID_TARGET_TEXTURE_ROWS, RAID_TARGET_TEXTURE_COLUMNS);
 end
+=== SetUnitCursorTexture ===
+{Arguments={1={Name="textureObject",Nilable=false,Type="SimpleTexture"},2={Name="unit",Nilable=false,Type="UnitToken"},3={Name="style",Nilable=true,Type="CursorStyle"},4={Name="includeLowPriority",Nilable=true,Type="bool"},5={Name="preferGamepadIcon",Nilable=true,Type="bool"}},Name="SetUnitCursorTexture",Returns={1={Name="hasCursor",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === Settings ===
 -- Interface/AddOns/Blizzard_Settings_Shared/Blizzard_Settings.lua
 Settings =
@@ -32443,6 +32455,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsDead",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsDeadOrGhost ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsDeadOrGhost",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== UnitIsGameObject ===
+{Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="UnitIsGameObject",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsGhost ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsGhost",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsGroupLeader ===
@@ -33546,6 +33560,8 @@ end
 {LiteralName="GOSSIP_SHOW",Name="GossipShow",Payload={1={Name="uiTextureKit",Nilable=true,Type="textureKit"}},SynchronousEvent=true,Type="Event"}
 === event GROUP_ROSTER_UPDATE ===
 {LiteralName="GROUP_ROSTER_UPDATE",Name="GroupRosterUpdate",Type="Event",UniqueEvent=true}
+=== event INPUT_DEVICE_INTERFACE_TRANSITION ===
+{LiteralName="INPUT_DEVICE_INTERFACE_TRANSITION",Name="InputDeviceInterfaceTransition",Payload={1={Name="newMode",Nilable=false,Type="InputDeviceInterfaceType"},2={Name="oldMode",Nilable=false,Type="InputDeviceInterfaceType"}},SynchronousEvent=true,Type="Event"}
 === event ITEM_LOCK_CHANGED ===
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event LOOT_BIND_CONFIRM ===
@@ -33570,6 +33586,10 @@ end
 {LiteralName="MERCHANT_SHOW",Name="MerchantShow",SynchronousEvent=true,Type="Event"}
 === event MODIFIER_STATE_CHANGED ===
 {LiteralName="MODIFIER_STATE_CHANGED",Name="ModifierStateChanged",Payload={1={Name="key",Nilable=false,Type="cstring"},2={Name="down",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event NAME_PLATE_UNIT_ADDED ===
+{LiteralName="NAME_PLATE_UNIT_ADDED",Name="NamePlateUnitAdded",Payload={1={Name="unitToken",Nilable=false,Type="UnitTokenType"}},SynchronousEvent=true,Type="Event"}
+=== event NAME_PLATE_UNIT_REMOVED ===
+{LiteralName="NAME_PLATE_UNIT_REMOVED",Name="NamePlateUnitRemoved",Payload={1={Name="unitToken",Nilable=false,Type="UnitTokenType"}},SynchronousEvent=true,Type="Event"}
 === event OWNED_AUCTIONS_UPDATED ===
 {LiteralName="OWNED_AUCTIONS_UPDATED",Name="OwnedAuctionsUpdated",SynchronousEvent=true,Type="Event"}
 === event PARTY_LEADER_CHANGED ===
@@ -33612,6 +33632,8 @@ end
 {LiteralName="PLAYER_REGEN_ENABLED",Name="PlayerRegenEnabled",SynchronousEvent=true,Type="Event"}
 === event PLAYER_ROLES_ASSIGNED ===
 {LiteralName="PLAYER_ROLES_ASSIGNED",Name="PlayerRolesAssigned",Type="Event",UniqueEvent=true}
+=== event PLAYER_SOFT_INTERACT_CHANGED ===
+{LiteralName="PLAYER_SOFT_INTERACT_CHANGED",Name="PlayerSoftInteractChanged",Payload={1={Name="oldTarget",Nilable=false,Type="WOWGUID"},2={Name="newTarget",Nilable=false,Type="WOWGUID"}},SecretWhenUnitIdentityRestricted=true,SynchronousEvent=true,Type="Event"}
 === event PLAYER_TARGET_CHANGED ===
 {LiteralName="PLAYER_TARGET_CHANGED",Name="PlayerTargetChanged",SynchronousEvent=true,Type="Event"}
 === event PLAYER_UPDATE_RESTING ===
@@ -33819,6 +33841,8 @@ SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,
 SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="EnableMouseWheel",SecretArguments="NotAllowed",Type="Function"}
 === method GetAltArrowKeyMode ===
 SimpleEditBoxAPI: {Arguments={},Name="GetAltArrowKeyMode",Returns={1={Name="altMode",Nilable=false,Type="bool"}},Type="Function"}
+=== method GetAtlas ===
+SimpleTextureBaseAPI: {Arguments={},Name="GetAtlas",Returns={1={Name="atlas",Nilable=false,Type="textureAtlas"}},Type="Function"}
 === method GetAttribute ===
 SimpleFrameAPI: {Arguments={1={Name="attributeName",Nilable=false,Type="cstring"}},ConstSecretAccessor=true,Name="GetAttribute",Returns={1={Name="value",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",SecretReturnsForAspect={1=Enum.SecretAspect.Attributes},Type="Function"}
 === method GetBottom ===
@@ -33909,6 +33933,8 @@ SimpleFontAPI: {Arguments={},Name="GetTextColor",Returns={1={Name="colorR",Nilab
 SimpleFontStringAPI: {Arguments={},MayReturnNothing=true,Name="GetTextColor",Returns={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="colorA",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.VertexColor,2=Enum.SecretAspect.Alpha},Type="Function"}
 SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"}},ConstSecretAccessor=true,Name="GetTextColor",Returns={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="colorA",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleMessageFrameAPI: {Arguments={},Name="GetTextColor",Returns={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="colorA",Nilable=false,Type="number"}},Type="Function"}
+=== method GetTexture ===
+SimpleTextureBaseAPI: {Arguments={},Name="GetTexture",Returns={1={Name="textureFile",Nilable=true,Type="cstring"}},Type="Function"}
 === method GetTop ===
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetTop",Returns={1={Name="top",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetUnboundedStringWidth ===
