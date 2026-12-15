@@ -17,12 +17,16 @@ local MSG_MAX, TEXT_MAX = 500, 2000 -- characters kept of a message, and of a st
 local SECRET = "(secret)"
 local NOTICE_GAP = 10   -- seconds between chat lines about new errors
 local LINK = "addon:HaploBox:errors"   -- the chat line's link: a click opens the window
+local RELAY_WAITING, RELAY_GAP = 5, 10   -- a follower's reports to the leader: at most waiting, seconds apart
+local FIELD_MAX = 64
+local KINDS = { error = true, blocked = true, forbidden = true, warning = true }
 
 local db, byKey, keyOf, busy, forwarding
 local win, shown, allSessions, redrawQueued, drawing   -- the window, the entry it shows, its list, a redraw waiting or running
 local counter
 local fresh, firstFresh, noticeAt, noticeQueued = 0, nil, nil, false   -- new errors not yet told in chat
 local nested = 0   -- errors raised while one was being recorded: counted, never recorded
+local relayQueue, relaying = {}, false
 
 local function plain(v, max)
 	if v == nil then return nil end
@@ -41,6 +45,7 @@ local function valid(e)
 	return type(e) == "table" and type(e.session) == "number" and type(e.kind) == "string"
 		and type(e.msg) == "string" and type(e.count) == "number" and optional(e.stack, "string")
 		and optional(e.locals, "string") and optional(e.first, "number") and optional(e.last, "number")
+		and optional(e.from, "string")
 end
 
 local function prune()
@@ -84,25 +89,93 @@ local function queueNotice(msg)
 end
 
 -- One entry per kind, message and the stack line the error came from; the key keeps more
--- of the message than the entry, so long messages that differ late stay apart.
-local function record(kind, msg, stack, locals)
+-- of the message than the entry, so long messages that differ late stay apart. A follower's
+-- report is keyed by its sender and fields alone (source), apart from this toon's own
+-- errors. True for a new entry. from: the follower's name to show.
+local function record(kind, msg, stack, locals, from, source)
 	stack = plain(stack, TEXT_MAX)
-	local key = kind .. "\0" .. (plain(msg, TEXT_MAX) or "?") .. "\0" .. (stack and stack:match("^[^\n]*") or "")
+	local key = source and ("R\0" .. kind .. "\0" .. source)
+		or ("L\0" .. kind .. "\0" .. (plain(msg, TEXT_MAX) or "?") .. "\0" .. (stack and stack:match("^[^\n]*") or ""))
 	msg = plain(msg, MSG_MAX) or "?"
 	local now = time()
 	local e = byKey[key]
 	if e then
 		e.count, e.last = e.count + 1, now
 		queueRedraw()
-		return
+		return false
 	end
 	e = { kind = kind, msg = msg, stack = stack, locals = plain(locals, TEXT_MAX),
-		count = 1, first = now, last = now, session = db.session }
+		count = 1, first = now, last = now, session = db.session, from = from }
 	byKey[key], keyOf[e] = e, key
 	db.list[#db.list + 1] = e
 	if #db.list > ENTRIES then evict() end
 	queueRedraw()
 	queueNotice(msg)
+	return true
+end
+
+-- ---------------------------------------------------------------- team
+-- A follower tells the leader of each new error by addon whisper, with what it is and where
+-- it came from only: the message, stack and locals can hold chat text or names and stay
+-- in the follower's own window.
+
+-- A word from the game's own data (an addon folder, a file, a function), or "?"
+local function field(v)
+	v = plain(v, FIELD_MAX)
+	if not v or v == SECRET then return "?" end
+	v = v:gsub("[^%w_%-%.:]", "")
+	return v ~= "" and v or "?"
+end
+
+-- The addon and file:line of the stack's first frame, written by the client; the message
+-- is never read, since any code can raise one that looks like a place. A chunk loaded from
+-- a string shows as [string "..."] whatever its name, so it stays unknown.
+local function placeOf(stack)
+	if type(stack) ~= "string" or HB.secret(stack) then return "?", "?" end
+	local line = stack:match("^[^\n]*")
+	local addon, file, n = line:match("^%[?Interface[/\\]AddOns[/\\]([^/\\%]]+)[/\\].-([^/\\%]]+%.lua)%]?:(%d+):")
+	if not addon then return "?", "?" end
+	return field(addon), field(file .. ":" .. n)
+end
+
+local function relayTarget()
+	if not HB.IsTeamName(HB.UnitIdent("player")) or HB.IAmLeader() then return nil end
+	local leader = HB.Leader()
+	if not leader or not HB.TeamMemberHere(leader) then return nil end
+	return leader
+end
+
+local function drainRelay()
+	local item = table.remove(relayQueue, 1)
+	if not item then relaying = false return end
+	local leader = relayTarget()
+	if leader then
+		HB.Whisper(leader, item, nil, nil, function() return HB.Norm(relayTarget() or "") == HB.Norm(leader) end)
+	end
+	C_Timer.After(RELAY_GAP, drainRelay)
+end
+
+-- Sent from the next frame on, never inside the error handler.
+local function relay(kind, addon, place)
+	if not relayTarget() then return end
+	if #relayQueue >= RELAY_WAITING then
+		HB.debug("errors: a report to the leader dropped, " .. RELAY_WAITING .. " already waiting")
+		return
+	end
+	relayQueue[#relayQueue + 1] = "Er|" .. kind .. "|" .. addon .. "|" .. place
+	if not relaying then
+		relaying = true
+		C_Timer.After(0, drainRelay)
+	end
+end
+
+local function onReport(sender, msg)
+	if #msg > 160 or not HB.IAmLeader() or not HB.FromTeamHere(sender) then return end
+	local kind, addon, place = msg:match("^Er|(%a+)|([%w_%-%.:?]+)|([%w_%-%.:?]+)$")
+	if not KINDS[kind] then return end
+	local who = HB.ShortName(sender)
+	record(kind, who .. ": " .. (addon == "?" and "unknown addon" or addon .. " " .. place), nil, nil, who,
+		HB.Norm(sender) .. "\0" .. addon .. "\0" .. place)
 end
 
 -- The stack and locals where the error was raised, found the way the game's own handler
@@ -117,14 +190,16 @@ end
 -- the error itself is kept even when its stack and locals cannot be read
 local function luaError(msg)
 	local ok, stack, locals = pcall(origin)
-	if ok then record("error", msg, stack, locals) else record("error", msg) end
+	if not ok then stack, locals = nil, nil end
+	if record("error", msg, stack, locals) then relay("error", placeOf(stack)) end
 end
 
 local function onBlocked(kind)
 	return function(addon, func)
 		if busy then nested = nested + 1 return end
 		busy = true
-		pcall(record, kind, (plain(addon, MSG_MAX) or "?") .. " tried to call " .. (plain(func, MSG_MAX) or "?"))
+		local ok, new = pcall(record, kind, (plain(addon, MSG_MAX) or "?") .. " tried to call " .. (plain(func, MSG_MAX) or "?"))
+		if ok and new then pcall(relay, kind, field(addon), field(func)) end
 		busy = false
 	end
 end
@@ -132,7 +207,8 @@ end
 local function onWarning(text)
 	if busy then nested = nested + 1 return end
 	busy = true
-	pcall(record, "warning", text)
+	local ok, new = pcall(record, "warning", text)
+	if ok and new then pcall(relay, "warning", "?", "?") end
 	busy = false
 end
 
@@ -164,6 +240,7 @@ local function detail(e)
 	local text = e.msg
 	if e.stack then text = text .. "\n\nStack:\n" .. e.stack end
 	if e.locals then text = text .. "\n\nLocals:\n" .. e.locals end
+	if e.from then text = text .. "\n\nThe full text is in " .. e.from .. "'s own error window." end
 	return text
 end
 
@@ -181,7 +258,8 @@ local function redraw()
 	end
 	if e then
 		win.head:SetText(i .. " of " .. #list .. " - " .. e.kind .. " - x" .. e.count .. " - first " .. stamp(e.first)
-			.. ", last " .. stamp(e.last) .. (e.session ~= db.session and " - earlier session" or ""))
+			.. ", last " .. stamp(e.last) .. (e.from and " - from " .. e.from or "")
+			.. (e.session ~= db.session and " - earlier session" or ""))
 	else
 		win.head:SetText(allSessions and "No errors kept" or "No errors this session")
 	end
@@ -305,6 +383,7 @@ function M:OnEnable()
 		HB.Unlock.PlaceWindow(counter)
 	end)
 	EventRegistry:RegisterCallback("SetItemRef", onLink, M)   -- blizzard: error-chat-link
+	self:RegisterComm("Er", onReport)
 	self:RegisterSlash("errors", toggle, "- show or hide the errors caught")
 	-- last: the handler passes every error on to the one it replaced, so the game still
 	-- logs and shows it
