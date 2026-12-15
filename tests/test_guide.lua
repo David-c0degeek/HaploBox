@@ -690,3 +690,60 @@ test("a new pick starts the team's queue again", function()
 	HB.Guide.SetPick({ map = 1431 })
 	eq(HB.Guide.Steps()[1].id, "accept:3", "the picked zone's step heads the queue")
 end)
+
+test("with the guide arrow on, the game's waypoint is left alone; a quest the player or the game picked stays", function()
+	start({ { id = 1, questLevel = 10, givers = at(52, 50) } }, { modules = { guides = true, guidearrow = true } })
+	eq(steps(), "accept:1", "")
+	eq(W.waypoint, nil, "no pin")
+	eq(W.onWaypoint == true, false, "no marker")
+	W.superTracked = 1   -- the game picks the quest it just accepted, one of the step's
+	accept(1)
+	eq(HB.Guide.Steps()[1].id, "do:1", "")
+	eq(W.superTracked, 1, "not the guide's to take away")
+end)
+
+test("switching the guide arrow on lets go of the guide's own pin and quest, not the player's", function()
+	start({ { id = 1, questLevel = 10, givers = at(52, 50) } })
+	eq(W.waypoint.position.x, 0.52, "the guide's pin")
+	HB.db.modules.guidearrow = true
+	reloadUI(1)
+	advance(1)
+	eq(W.waypoint, nil, "the guide's pin goes")
+	start({ logRow(33) }, { log = { { title = "Wolves", id = 33 } } })
+	eq(W.superTracked, 33, "the guide's quest")
+	HB.db.modules.guidearrow = true
+	reloadUI(1)
+	advance(1)
+	eq(W.superTracked, 0, "the guide's quest goes")
+	W.waypoint, W.onWaypoint = { uiMapID = 1429, position = { x = 0.1, y = 0.1 } }, true
+	W.superTracked = 0
+	HB.db.guideArrowGameWaypoint = false
+	reloadUI(1)
+	advance(1)
+	eq(W.waypoint.position.x, 0.1, "the player's pin stays")
+end)
+
+test("with the arrow on, 'Also use the game's waypoint' sets it as without the arrow", function()
+	start({ { id = 1, questLevel = 10, givers = at(52, 50) } }, { modules = { guides = true, guidearrow = true } })
+	eq(W.waypoint, nil, "off: no pin")
+	HB.db.guideArrowGameWaypoint = true
+	HB.Notify("SettingChanged", "guideArrowGameWaypoint")
+	advance(1)
+	eq(W.waypoint.position.x, 0.52, "on: the pin at the giver")
+	eq(W.onWaypoint, true, "and the marker")
+	HB.db.guideArrowGameWaypoint = false
+	HB.Notify("SettingChanged", "guideArrowGameWaypoint")
+	advance(1)
+	eq(W.waypoint, nil, "off again: the guide's pin goes")
+end)
+
+test("switching the guide arrow on with no step left still lets go of the guide's pin", function()
+	start({ { id = 1, questLevel = 8, givers = at(52, 50) } })
+	eq(W.waypoint.position.x, 0.52, "the guide's pin")
+	W.levels = { player = 11 }   -- 8 is under the band after the reload: no step
+	HB.db.modules.guidearrow = true
+	reloadUI(1)
+	advance(1)
+	eq(steps(), "", "no step")
+	eq(W.waypoint, nil, "the guide's pin goes")
+end)

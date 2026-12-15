@@ -7,16 +7,24 @@ local HB = HaploBox
 -- Minimap diameter in yards per zoom level (as in HereBeDragons). verify on Forever.
 local OUTDOOR = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
 local INDOOR = { [0] = 300, 240, 180, 120, 80, 50 }
+-- A map position (0..1) in world yards: the continent, then world x (north) and world y
+-- (west); nil when the client cannot place it.
+local function worldPos(mapID, x, y)
+	if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return end
+	local ok, continent, pos = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(x, y))
+	if not ok then return end
+	continent = HB.Readable(continent, "number")
+	local wx, wy = HB.Finite(HB.ReadField(pos, "x", "number")), HB.Finite(HB.ReadField(pos, "y", "number"))
+	if not (continent and wx and wy) then return end
+	return continent, wx, wy
+end
+
 local sizes = {}  -- map sizes do not change
 local function mapSize(mapID)
 	if sizes[mapID] then return sizes[mapID][1], sizes[mapID][2] end
-	if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return end
-	local ok1, _, tl = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(0, 0))
-	local ok2, _, br = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(1, 1))
-	if not (ok1 and ok2) then return end
-	local tx, ty = HB.ReadField(tl, "x", "number"), HB.ReadField(tl, "y", "number")
-	local bx, by = HB.ReadField(br, "x", "number"), HB.ReadField(br, "y", "number")
-	if not (tx and ty and bx and by) then return end
+	local _, tx, ty = worldPos(mapID, 0, 0)
+	local _, bx, by = worldPos(mapID, 1, 1)
+	if not (tx and bx) then return end
 	local w, h = math.abs(ty - by), math.abs(tx - bx)  -- world y runs along map x
 	if w > 0 and h > 0 and w < math.huge and h < math.huge then
 		sizes[mapID] = { w, h }
@@ -156,4 +164,4 @@ local function follow(pins)
 end
 
 HB.MinimapMath = { PlayerPos = playerPos, Snapshot = snapshot, ToOffset = mapToOffset, ToMap = offsetToMap, Inside = onMap,
-	Edge = toEdge, Follow = follow, MapSize = mapSize }
+	Edge = toEdge, Follow = follow, MapSize = mapSize, WorldPos = worldPos }

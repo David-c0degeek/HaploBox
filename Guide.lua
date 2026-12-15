@@ -255,7 +255,7 @@ end
 
 -- blizzard: guide-arrow
 local REPOINT = {}   -- as lastStep: no step ID equals it, so the arrow is worked out again
-local lastStep   -- the step the arrow was last worked out for
+local lastStep = REPOINT   -- the step the arrow was last worked out for; at start: point once, also with no step
 local lastQuests = {}                -- the quests of that step: the game picks one itself once accepted
 local toldZygor = false
 
@@ -305,8 +305,21 @@ local function clear()
 	pin(nil)
 end
 
+-- With HaploBox's guide arrow on: the guide lets go of what it set itself (the quest it
+-- super-tracked, the waypoint it put), never a quest or waypoint the player chose
+local function release()
+	local quest = HB.Read("number", C_SuperTrack.GetSuperTrackedQuestID)
+	if quest and quest ~= 0 and quest == tracked() then HB.Call(C_SuperTrack.SetSuperTrackedQuestID, 0) end
+	if waypoint() == "ours" then HB.Call(C_Map.ClearUserWaypoint) end
+	track(nil)
+	pin(nil)
+end
+
 -- point the arrow at step s; nil: no step
 local function point(s)
+	-- the guide arrow part starts after this one: read at the call
+	local arrowPart = HB.GetModule("guidearrow")
+	if arrowPart and arrowPart.enabled and not HB.db.guideArrowGameWaypoint then release() return end
 	if C_AddOns.IsAddOnLoaded(ZYGOR) then
 		if not toldZygor then
 			toldZygor = true
@@ -619,7 +632,13 @@ function M:OnEnable()
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", rebuild)
 	self:RegisterEvent("PARTY_LEADER_CHANGED", rebuild)
 	self:RegisterCallback("TeamQuestsChanged", askTeam)
-	self:RegisterCallback("SettingChanged", function(key) if key == "guideTeam" then rebuild() end end)
+	self:RegisterCallback("SettingChanged", function(key)
+		if key == "guideTeam" then rebuild() end
+		if key == "guideArrowGameWaypoint" then   -- the game's waypoint on or off: point again
+			lastStep = REPOINT
+			rebuild()
+		end
+	end)
 	self:RegisterSlash("guide", function(rest)
 		if rest == "window" then HB.GuideWindow.Toggle() return end
 		if rest ~= "unskip" then
