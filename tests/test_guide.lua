@@ -1002,3 +1002,168 @@ test("dungeons: QuestieDB's table is read once for many asks", function()
 	for _ = 1, 5 do HB.Guide.Dungeons() end
 	eq(reads, 0, "kept from the first read")
 end)
+
+-- ---------------------------------------------------------------- a dungeon pick
+
+local function stockadeRow(id, extra)
+	local r = logRow(id)
+	r.zoneOrSort = 717
+	for k, v in pairs(extra or {}) do r[k] = v end
+	return r
+end
+local function pickStockade(rows, opts)
+	opts = opts or {}
+	opts.zones = opts.zones or dungeonZones()
+	start(rows, opts)
+	HB.Guide.SetPick({ dungeon = 717 })
+	advance(1)
+end
+local function wp() return W.waypoint and (W.waypoint.uiMapID .. " " .. W.waypoint.position.x .. " " .. W.waypoint.position.y) end
+
+test("a dungeon pick: its quests to take, then each one inside, then the hand-ins; other quests left out", function()
+	pickStockade({
+		{ id = 1, questLevel = 10, zoneOrSort = 717, givers = at(70, 50) },
+		{ id = 4, questLevel = 10, zoneOrSort = 12, givers = at(52, 50) },   -- a zone quest
+		stockadeRow(11), stockadeRow(14), logRow(15),
+	}, { log = { { title = "Quest 11", id = 11 }, { title = "Quest 14", id = 14, complete = true }, { title = "Quest 15", id = 15 } } })
+	eq(steps(), "accept:1;do:11;turnin:14", "take, inside, hand in; quest 4 and 15 are not the dungeon's")
+	local inside = HB.Guide.Steps()[2].place
+	eq(inside.kind .. " " .. inside.id .. " " .. inside.map .. " " .. inside.x .. " " .. inside.y, "dungeon 717 1429 0.4 0.6", "the entrance")
+	eq(HB.QuestDB.Name("dungeon", 717), "The Stockade", "its name")
+	eq(HaploBoxCharDB.guidePick.dungeon, 717, "saved per character")
+	reloadUI(1)
+	advance(1)
+	eq(HB.Guide.Pick().dungeon .. " " .. tostring(HB.Guide.Pick().map), "717 nil", "kept over a reload, no zone with it")
+	HB.Guide.SetPick(nil)
+	advance(1)
+	eq(steps():find("accept:4") ~= nil, true, "back to the zone guide")
+end)
+
+test("a dungeon pick with nothing left to do there is the zone guide", function()
+	start({ { id = 4, questLevel = 10, zoneOrSort = 12, givers = at(52, 50) } }, { zones = dungeonZones() })
+	HB.Guide.SetPick({ dungeon = 491 })
+	advance(1)
+	eq(steps(), "accept:4", "the zone's quests")
+	HB.Guide.SetPick({ dungeon = 2717 })
+	eq(HB.Guide.Pick(), nil, "a raid is no dungeon pick")
+end)
+
+test("a step inside: the game's waypoint at the entrance outside, gone inside, back outside; the player's own kept", function()
+	pickStockade({ stockadeRow(11) }, { log = { { title = "Quest 11", id = 11 } } })
+	eq(steps(), "do:11", "")
+	eq(wp(), "1429 0.4 0.6", "outside: at the entrance, not the quest")
+	W.instance = true
+	fire("PLAYER_ENTERING_WORLD")
+	advance(1)
+	eq(W.waypoint, nil, "inside: the guide's pin goes")
+	W.instance = false
+	fire("PLAYER_ENTERING_WORLD")
+	advance(1)
+	eq(wp(), "1429 0.4 0.6", "outside again: back")
+	W.waypoint = { uiMapID = 1429, position = { x = 0.1, y = 0.1 } }   -- the player's own
+	W.instance = true
+	fire("PLAYER_ENTERING_WORLD")
+	advance(1)
+	eq(wp(), "1429 0.1 0.1", "the player's waypoint stays")
+end)
+
+test("a step inside with the guide arrow on: no game waypoint; the arrow to the entrance outside, none inside", function()
+	pickStockade({ stockadeRow(11) }, { log = { { title = "Quest 11", id = 11 } },
+		modules = { guides = true, guidearrow = true } })
+	eq(W.waypoint, nil, "the game's waypoint only with its switch")
+	local a = HB.Test.GuideArrow()
+	eq(a.where.text, "The Stockade", "outside: to the dungeon")
+	eq(a.icon:IsShown(), true, "")
+	W.instance = true
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "Inside The Stockade", "")
+	eq(a.icon:IsShown(), false, "no arrow inside")
+	eq(a.distance.text, "", "")
+end)
+
+test("the leader sends its dungeon step with the dungeon place", function()
+	pickStockade({ stockadeRow(11) }, { log = { { title = "Quest 11", id = 11 } }, team = true })
+	eq(#sentMatching("do|11|1429|0.4000|0.6000|dungeon|717", "PARTY") > 0, true, "sent with the dungeon place")
+end)
+
+test("a follower shows the leader's dungeon step inside the dungeon in its window, and no arrow inside", function()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	giverDB({}, { zones = dungeonZones() })
+	login({ modules = { guides = true, guidewindow = true, guidearrow = true } }, standardTeam("Haplo"))
+	advance(1)
+	leaderSays(1, "do|11|1429|0.4000|0.6000|dungeon|717")
+	eq(steps(), "do:11", "the leader's step")
+	local lines = table.concat(windowLines(), "|")
+	eq(lines:find("Inside The Stockade", 1, true) ~= nil, true, "its window: " .. lines)
+	local a, beat = HB.Test.GuideArrow()
+	eq(a.where.text, "The Stockade", "outside: the arrow to the dungeon")
+	W.instance = true
+	beat.fn()
+	eq(a.icon:IsShown(), false, "inside: no arrow")
+end)
+
+test("a dungeon with no known entrance: its steps inside have no place and no arrow, not the quest's own spot", function()
+	local zones = dungeonZones()
+	zones.dungeons[717][4] = {}
+	start({ stockadeRow(11) }, { zones = zones, log = { { title = "Quest 11", id = 11 } }, modules = { guides = true, guidewindow = true } })
+	HB.Guide.SetPick({ dungeon = 717 })
+	advance(1)
+	local s = HB.Guide.Steps()[1]
+	eq(s.id .. " " .. tostring(s.place) .. " " .. tostring(s.dungeon), "do:11 nil 717", "no place, the dungeon kept")
+	eq(W.waypoint, nil, "no pin at the quest's spawn")
+	local lines = table.concat(windowLines(), "|")
+	eq(lines:find("Inside The Stockade", 1, true) ~= nil, true, "the window still says where: " .. lines)
+end)
+
+test("the leader sends a dungeon step with no entrance known with the dungeon", function()
+	local zones = dungeonZones()
+	zones.dungeons[717][4] = {}
+	pickStockade({ stockadeRow(11) }, { zones = zones, log = { { title = "Quest 11", id = 11 } }, team = true })
+	eq(#sentMatching("do|11|%-|%-|%-|dungeon|717", "PARTY") > 0, true, "the leader sends the dungeon without a place")
+end)
+
+test("a follower gets a dungeon step without a place: inside the dungeon in its window, no pin", function()
+	local zones = dungeonZones()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	giverDB({}, { zones = zones })
+	login({ modules = { guides = true, guidewindow = true } }, standardTeam("Haplo"))
+	advance(1)
+	leaderSays(1, "do|11|-|-|-|dungeon|717")
+	local s = HB.Guide.Steps()[1]
+	eq(s.id .. " " .. tostring(s.place) .. " " .. tostring(s.dungeon), "do:11 nil 717", "")
+	eq(W.waypoint, nil, "no pin")
+	local lines = table.concat(windowLines(), "|")
+	eq(lines:find("Inside The Stockade", 1, true) ~= nil, true, "its window: " .. lines)
+end)
+
+test("going in while the player tracks another quest: the guide's entrance pin goes, the player's quest stays", function()
+	pickStockade({ stockadeRow(11) }, { log = { { title = "Quest 11", id = 11 }, { title = "Quest 77", id = 77 } } })
+	eq(wp(), "1429 0.4 0.6", "the guide's pin at the entrance")
+	C_SuperTrack.SetSuperTrackedQuestID(77)   -- the player's own choice
+	W.instance = true
+	fire("PLAYER_ENTERING_WORLD")
+	advance(1)
+	eq(W.waypoint, nil, "the guide's pin goes")
+	eq(W.superTracked, 77, "the player's quest stays")
+end)
+
+test("a dungeon pick with the team: the leader's step waits for every toon; one that cannot take it is not waited for", function()
+	pickStockade({
+		{ id = 1, questLevel = 10, zoneOrSort = 717, givers = at(58, 50) },
+		{ id = 2, questLevel = 10, zoneOrSort = 717, givers = at(90, 50) },
+	}, { team = true })
+	settle()
+	eq(payload(), "accept|1", "the team is asked about the dungeon's first quest")
+	reply("Elya", "done")
+	advance(3)
+	eq(table.concat(HB.Guide.Waiting(), ","), "Haplo,Nyra", "the leader has not taken it; Nyra did not answer")
+	accept(1)
+	HB.Notify("TeamQuestsChanged", "Elya")
+	reply("Elya", "done")
+	reply("Nyra", "cannot")
+	advance(3)
+	eq(HB.Guide.Steps()[1].id, "accept:2", "everyone past it: the next one")
+	eq(payload(), "accept|2", "asked about it")
+end)

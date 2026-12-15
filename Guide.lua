@@ -158,8 +158,9 @@ end
 local function skipped(kind, id) return skips()[kind .. ":" .. id] == true end
 
 -- ---------------------------------------------------------------- the pick
--- The player's choice of zone and level range, per character: { map, min, max }, each nil
--- for the default (the toon's map; two levels under to three over). A stored value the
+-- The player's choice of zone or dungeon and level range, per character: { map, min, max,
+-- dungeon (a QuestieDB dungeon area; then no map) }, each nil for the default (the toon's
+-- map; two levels under to three over). A stored value the
 -- client does not take is left out.
 local whole = HB.QuestDB.IsID   -- a whole positive number
 
@@ -169,12 +170,21 @@ local function clientMap(map)
 	return ok and type(info) == "table" and map or nil
 end
 
+-- a dungeon QuestieDB still lists, else nil
+local function knownDungeon(area)
+	if not whole(area) then return nil end
+	for _, d in ipairs(HB.QuestDB.Dungeons() or {}) do
+		if d.area == area then return area end
+	end
+end
+
 local function cleanPick(p)
 	if type(p) ~= "table" then return nil end
-	local map, min, max = clientMap(p.map), whole(p.min) and p.min, whole(p.max) and p.max
+	local dungeon = knownDungeon(p.dungeon)
+	local map, min, max = not dungeon and clientMap(p.map) or nil, whole(p.min) and p.min, whole(p.max) and p.max
 	if not (min and max and min <= max) then min, max = nil, nil end
-	if not (map or min) then return nil end
-	return { map = map, min = min, max = max }
+	if not (map or min or dungeon) then return nil end
+	return { map = map, min = min, max = max, dungeon = dungeon }
 end
 
 -- the pick, nil for the default
@@ -213,6 +223,16 @@ function G.Zones()
 	return out
 end
 
+local function areaOf(questID)
+	local g = HB.QuestDB.Gates(questID)
+	return g and g.zoneOrSort
+end
+
+-- whether a quest is one of a dungeon's (by its area; QuestieDB's raid quests are not)
+local function ofDungeon(d, questID, area)
+	return area ~= nil and d.areas[area] == true and HB.QuestDB.IsRaid(questID) ~= true
+end
+
 -- a quest to take the guide offers a step for: not one to do again, the toon at its level, not skipped
 local function takeable(q, level)
 	return not q.repeatable and q.requiredLevel <= level and not skipped("accept", q.questID)
@@ -223,7 +243,7 @@ local function band(pick, level)
 	return { kind = "range", min = pick.min or level - BELOW, max = pick.max or level + ABOVE }
 end
 
--- The dungeons this toon can still do a quest of: { { area, name, entrances, quests = { questID } } }:
+-- The dungeons this toon can still do a quest of: { { area, name, areas, entrances, quests = { questID } } }:
 -- the quests it can take in the guide's level band and those in its log, whose area is one
 -- of the dungeon's, raid quests left out; nil while QuestieDB's dungeons are not known.
 function G.Dungeons()
@@ -231,19 +251,16 @@ function G.Dungeons()
 	local all = Q.Dungeons()
 	local level = HB.Read("number", UnitLevel, "player")
 	if not (all and level) then return nil end
-	local areas = {}   -- quest ID -> its area, for the quests the guide would take or do
+	local areas = {}   -- { questID, area } for the quests the guide would take or do
 	for _, q in ipairs(T.Givers(band(G.Pick() or {}, level))) do
 		if takeable(q, level) then areas[#areas + 1] = { q.questID, q.zone } end
 	end
-	for _, q in ipairs(T.Quests()) do
-		local g = Q.Gates(q.questID)
-		areas[#areas + 1] = { q.questID, g and g.zoneOrSort }
-	end
+	for _, q in ipairs(T.Quests()) do areas[#areas + 1] = { q.questID, areaOf(q.questID) } end
 	local out = {}
 	for _, dungeon in ipairs(all) do
-		local d = { area = dungeon.area, name = dungeon.name, entrances = dungeon.entrances, quests = {} }
+		local d = { area = dungeon.area, name = dungeon.name, areas = dungeon.areas, entrances = dungeon.entrances, quests = {} }
 		for _, a in ipairs(areas) do
-			if a[2] and dungeon.areas[a[2]] and Q.IsRaid(a[1]) ~= true then d.quests[#d.quests + 1] = a[1] end
+			if ofDungeon(dungeon, a[1], a[2]) then d.quests[#d.quests + 1] = a[1] end
 		end
 		if #d.quests > 0 then out[#out + 1] = d end
 	end
@@ -258,9 +275,17 @@ local function workOut()
 	local here, x, y = HB.Kit.PlayerMapPosition()
 	local map = pick.map or here
 	if map ~= here then x, y = nil, nil end
+	local dungeon   -- the picked dungeon while it has a quest for this toon; else the zone guide
+	for _, d in ipairs(pick.dungeon and G.Dungeons() or {}) do
+		if d.area == pick.dungeon then dungeon = d end
+	end
+	local function wanted(questID, area) return not dungeon or ofDungeon(dungeon, questID, area) end
+	-- a dungeon's quests are done inside: the place is its entrance nearest the player
+	local door = dungeon and nearest(dungeon.entrances, map, x, y)
+	local inside = door and { map = door.map, x = door.x, y = door.y, kind = "dungeon", id = dungeon.area }
 	local accepts, dos, turnIns = {}, {}, {}
 	for _, q in ipairs(T.Givers(band(pick, level))) do
-		if takeable(q, level) then
+		if takeable(q, level) and wanted(q.questID, q.zone) then
 			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, x, y))
 			s.escort = HB.QuestDB.StartsForGroup(q.questID) == true   -- the escort check runs at the NPC
 			accepts[#accepts + 1] = s
@@ -269,22 +294,34 @@ local function workOut()
 	for _, q in ipairs(T.Quests()) do
 		local id = q.questID
 		local kind = q.complete and "turnin" or "do"
-		if not skipped(kind, id) and kind == "turnin" then
+		local mine = not skipped(kind, id) and wanted(id, dungeon and areaOf(id))
+		if mine and kind == "turnin" then
 			turnIns[#turnIns + 1] = step("turnin", id, T.Title(id), questLevel(id, level), nearest(q.turnIns, map, x, y))
-		elseif not skipped(kind, id) then
+		elseif mine then
 			local places = {}
 			for _, rec in ipairs(q.records) do
 				for _, p in ipairs(rec.places) do places[#places + 1] = p end
 			end
-			local s = step("do", id, T.Title(id), questLevel(id, level), nearest(places, map, x, y))
-			s.id = stepId("do", { id })
+			local place = inside   -- in the dungeon: its entrance, or no place when none is known
+			if not dungeon then place = nearest(places, map, x, y) end
+			local s = step("do", id, T.Title(id), questLevel(id, level), place)
+			s.id, s.dungeon = stepId("do", { id }), dungeon and dungeon.area
 			dos[#dos + 1] = s
 		end
 	end
+	accepts = runs(accepts, function(a, b) return distance(a, b.x, b.y) <= RUN end)
+	turnIns = runs(turnIns, function(a, b) return a.kind == b.kind and a.id == b.id end)
+	if dungeon then   -- take them all, then each one inside, then hand them in
+		table.sort(dos, byLevel)
+		local all = order(accepts, map, x, y)
+		for _, s in ipairs(dos) do all[#all + 1] = s end
+		for _, s in ipairs(order(turnIns, map, x, y)) do all[#all + 1] = s end
+		return all
+	end
 	local all = {}
-	for _, s in ipairs(runs(accepts, function(a, b) return distance(a, b.x, b.y) <= RUN end)) do all[#all + 1] = s end
-	for _, s in ipairs(dos) do all[#all + 1] = s end
-	for _, s in ipairs(runs(turnIns, function(a, b) return a.kind == b.kind and a.id == b.id end)) do all[#all + 1] = s end
+	for _, list in ipairs({ accepts, dos, turnIns }) do
+		for _, s in ipairs(list) do all[#all + 1] = s end
+	end
 	return order(all, map, x, y)
 end
 
@@ -333,6 +370,9 @@ local function free()
 	return quest == 0 or questOurs(quest)
 end
 
+-- blizzard: guide-arrow
+local function inInstance() return HB.Read("boolean", IsInInstance) == true end
+
 -- a step with no place: the guide's own arrow and pin go, so they do not point at an old step
 local function clear()
 	local quest = HB.Read("number", C_SuperTrack.GetSuperTrackedQuestID)
@@ -364,10 +404,12 @@ local function point(s)
 		end
 		return
 	end
-	if not free() then return end
 	local p = s and s.place
+	-- inside the dungeon: no point; only the guide's own goes, also while the player tracks another
+	if p and p.kind == "dungeon" and inInstance() then clear() return end
+	if not free() then return end
 	if not p then clear() return end
-	if s.kind ~= "accept" and HB.QuestTargets.InLog(s.questID) then
+	if s.kind ~= "accept" and p.kind ~= "dungeon" and HB.QuestTargets.InLog(s.questID) then
 		HB.Call(C_SuperTrack.SetSuperTrackedQuestID, s.questID)
 		track(s.questID)
 		return
@@ -569,14 +611,15 @@ local function enqueue(mine)
 end
 
 -- ---------------------------------------------------------------- the leader's step on a follower
--- O|<epoch>|<seq>|<kind>|<id,id>|<map>|<x>|<y>|<placeKind>|<placeId>, or O|<epoch>|<seq>|none
+-- O|<epoch>|<seq>|<kind>|<id,id>|<map>|<x>|<y>|<placeKind>|<placeId>, or O|<epoch>|<seq>|none;
+-- a step in a dungeon whose entrance is not known has "-" for map, x and y and the dungeon's place kind and area
 -- (leader -> group): the team's current step; O|? (follower -> group): asks for it. The
 -- epoch (HB.LoginEpoch) grows across a reload and the sequence within one, so a follower
 -- takes only a newer step. A follower holds it while it comes from the stored leader in
 -- its group and is not older than STEP_EXPIRES; the leader sends it again every
 -- STEP_RESEND, so one lost message or a leader gone silent cannot keep an old step.
 local STEP_RESEND, STEP_EXPIRES, STEP_ANSWER_GAP, STEP_ASK_GAP = 30, 90, 1, 5
-local PLACE_KINDS = { npc = true, object = true, area = true }
+local PLACE_KINDS = { npc = true, object = true, area = true, dungeon = true }
 local stepEpoch, stepSeq, lastSent, stepTicker = nil, 0, nil, nil
 local lastAnswer, lastRequest = -math.huge, -math.huge
 local held   -- the leader's last message while it holds: { sender, step (nil: none), at }
@@ -586,6 +629,7 @@ local function stepPayload(s)
 	if not s then return "none" end
 	local p = s.place
 	local place = p and string.format("%d|%.4f|%.4f|%s|%s", p.map, p.x, p.y, PLACE_KINDS[p.kind] and p.kind or "-", p.id or "-")
+		or s.dungeon and ("-|-|-|dungeon|" .. s.dungeon)   -- in a dungeon whose entrance is not known
 		or "-|-|-|-|-"
 	return s.kind .. "|" .. table.concat(s.quests, ",") .. "|" .. place
 end
@@ -629,7 +673,7 @@ local function parseStep(rest)
 		place = { map = map, x = x, y = y, kind = PLACE_KINDS[pkind] and pkind or nil, id = HB.WireNumber(pid) }
 	end
 	return { id = stepId(kind, quests), kind = kind, quests = quests, titles = titles, questID = quests[1], title = titles[1],
-		place = place, leader = true }
+		place = place, dungeon = pkind == "dungeon" and HB.WireNumber(pid) or nil, leader = true }
 end
 
 -- the follower: the leader's step while it holds; nil otherwise (and a held one goes)
@@ -684,7 +728,9 @@ end
 local function pointKey(s)
 	if not s then return nil end
 	local p = s.place
-	return s.id .. (p and ("@" .. p.map .. ":" .. p.x .. ":" .. p.y) or "")
+	local key = s.id .. (p and ("@" .. p.map .. ":" .. p.x .. ":" .. p.y) or "")
+	if p and p.kind == "dungeon" then key = key .. (inInstance() and "#in" or "#out") end   -- in or out: point again
+	return key
 end
 
 local function build()
@@ -715,7 +761,8 @@ end
 
 -- The steps, in order: { id ("accept:47,60", "do:12", "turnin:12,13"), kind, quests,
 -- titles (one per quest), questID and title (the first), level, place ({ map, x, y } in
--- 0-1 units; nil: none), escort (a quest that starts for the whole group) }. Callback "GuideChanged" after they are worked out.
+-- 0-1 units; nil: none), escort (a quest that starts for the whole group), dungeon (on a
+-- step done in a dungeon: its area) }. Callback "GuideChanged" after they are worked out.
 function G.Steps() return steps end
 
 -- With the team mode on: the names the current step waits for ({} when none), or

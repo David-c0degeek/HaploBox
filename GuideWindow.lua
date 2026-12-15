@@ -19,10 +19,15 @@ local GREY, WHITE, BLUE = { 0.6, 0.6, 0.6 }, { 1, 1, 1 }, { 0.5, 0.8, 1 }
 local ICON = { accept = "QuestNormal", turnin = "QuestTurnin", ["do"] = "bonusobjectives-title-icon" }
 local win, ticker
 
--- whom a step's place belongs to: "Talk to <name>" for an NPC, "Use <name>" for an object;
--- nil when the place has no NPC or object, or its name is not known
-local function whom(place)
-	if not (place and place.id) then return nil end
+-- where a step is done: "Inside <dungeon>"; else on a step to take or hand in, "Talk to
+-- <name>" for an NPC, "Use <name>" for an object; nil when none of them, or the name is not known
+local function whom(s)
+	local place = s.place
+	if s.dungeon then
+		local name = HB.QuestDB.Name("dungeon", s.dungeon)
+		return name and "Inside " .. name
+	end
+	if s.kind == "do" or not (place and place.id) then return nil end
 	local name = HB.QuestDB.Name(place.kind, place.id)
 	if not name then return nil end
 	return (place.kind == "object" and "Use " or "Talk to ") .. name
@@ -50,7 +55,7 @@ local VERB = { accept = "Accept: ", turnin = "Hand in: " }
 local function directions(s)
 	local out = {}
 	local function add(text, colour, indent) out[#out + 1] = { text, colour, indent } end
-	local talk = s.kind ~= "do" and whom(s.place)
+	local talk = whom(s)
 	if talk then add(talk, WHITE) end
 	for i, id in ipairs(s.quests) do
 		if s.kind == "do" then

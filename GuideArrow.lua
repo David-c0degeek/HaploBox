@@ -400,6 +400,13 @@ local function update()
 	local s = HB.Guide.Steps()[1]
 	local place = s and s.place
 	if not place then return end
+	if place.kind == "dungeon" and HB.Read("boolean", IsInInstance) == true then   -- in the dungeon: no arrow
+		move, route = nil, nil
+		arrow.where:SetText("Inside " .. (HB.QuestDB.Name("dungeon", place.id) or HB.Guide.MapName(place.map)))
+		arrow.icon:Hide()
+		arrow.distance:SetText("")
+		return
+	end
 	local pc, px, py, zone = here()   -- one reading of the player per beat
 	local c, gx, gy, ax, ay, into, noWay, flying, atPlace = aim(place, pc, px, py, zone)
 	local name = place.id and HB.QuestDB.Name(place.kind, place.id) or HB.Guide.MapName(place.map)

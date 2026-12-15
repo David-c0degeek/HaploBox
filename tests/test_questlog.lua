@@ -576,6 +576,49 @@ test("the Guide page's picker: a zone and a level band, each back to the default
 	eq(HB.Guide.Pick(), nil, "both back to the default")
 end)
 
+test("the Guide page's picker: a dungeon from the Dungeons menu, back to a zone", function()
+	local page, tabs = guideLog()
+	HB.Guide.Zones = function() return { { map = 1431, name = "Duskwood" } } end
+	HB.Guide.Dungeons = function() return { { area = 717, name = "The Stockade", areas = { [717] = true }, entrances = {}, quests = { 1 } } } end
+	HB.QuestDB.Dungeons = function() return { { area = 717, name = "The Stockade", areas = { [717] = true }, entrances = {} } } end
+	click(tabs.guide)
+	page.zone.scripts.OnClick(page.zone)
+	local menu
+	for _, r in ipairs(HB.UI.OpenMenu().rows) do if r:IsShown() and r.item and r.item.text == "Dungeons" then menu = r.item.submenu end end
+	assert(menu, "a Dungeons menu")
+	menu[1].pick(menu[1].value)
+	eq(HB.Guide.Pick().dungeon .. " " .. tostring(HB.Guide.Pick().map), "717 nil", "the dungeon picked")
+	eq(page.zone.label.text, "The Stockade", "shown")
+	page.zone.scripts.OnClick(page.zone)   -- the open menu closes
+	if not HB.UI.OpenMenu() then page.zone.scripts.OnClick(page.zone) end
+	for _, r in ipairs(HB.UI.OpenMenu().rows) do
+		if r:IsShown() and r.value == 1431 then r.scripts.OnClick(r) end
+	end
+	eq(HB.Guide.Pick().map .. " " .. tostring(HB.Guide.Pick().dungeon), "1431 nil", "a zone again")
+end)
+
+test("the Guide page's picker says why it offers no dungeon: no list from QuestieDB, or none with a quest", function()
+	local page, tabs = guideLog()
+	HB.Guide.Zones = function() return {} end
+	local function dungeonRow()
+		page.zone.scripts.OnClick(page.zone)
+		local found
+		for _, r in ipairs(HB.UI.OpenMenu().rows) do
+			if r:IsShown() and r.item and r.item.text:find("^Dungeons") then found = r.item end
+		end
+		page.zone.scripts.OnClick(page.zone)   -- closed again
+		return found
+	end
+	HB.Guide.Dungeons = function() return nil end
+	click(tabs.guide)
+	local found = dungeonRow()
+	eq(found.text .. " " .. tostring(found.disabled), "Dungeons: QuestieDB's dungeon list not found true", "no list")
+	HB.Guide.Dungeons = function() return {} end
+	HB.Notify("GuideChanged")
+	found = dungeonRow()
+	eq(found.text .. " " .. tostring(found.disabled), "Dungeons: none with a quest for you true", "an empty list")
+end)
+
 test("a long zone list goes in submenus, so every zone can be reached; the last band ends at the level cap", function()
 	GetMaxPlayerLevel = function() return 62 end
 	local page, tabs = guideLog()
@@ -586,7 +629,7 @@ test("a long zone list goes in submenus, so every zone can be reached; the last 
 	page.zone.scripts.OnClick(page.zone)
 	local shown = {}
 	for _, r in ipairs(HB.UI.OpenMenu().rows) do if r:IsShown() then shown[#shown + 1] = r end end
-	eq(#shown, 5, "the default and four parts")
+	eq(#shown, 6, "the default, four parts and the dungeons row")
 	eq(shown[5].item.text, "Zone 46 - Zone 50", "the last part")
 	local last = shown[5].item.submenu[5]
 	last.pick(last.value)

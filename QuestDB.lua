@@ -267,9 +267,15 @@ end
 
 local ENTITY = { npc = "Npc", object = "Object", item = "Item", quest = "Quest" }
 
--- The name QuestieDB gives an NPC, object or item (kind "npc", "object", "item"); nil
--- when not known.
+-- The name QuestieDB gives an NPC, object or item (kind "npc", "object", "item"), or a
+-- dungeon's (kind "dungeon", by its area; as Dungeons names it); nil when not known.
 function Q.Name(kind, id)
+	if kind == "dungeon" then
+		for _, d in ipairs(Q.Dungeons() or {}) do
+			if d.area == id then return d.name end
+		end
+		return nil
+	end
 	local reader = ENTITY[kind] and record(id, ENTITY[kind])
 	if not reader then return nil end
 	local ok, name = field(reader, id, "name")

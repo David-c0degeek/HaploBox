@@ -195,11 +195,15 @@ local function drawPage()
 		return top
 	end
 	local pick = HB.Guide.Pick() or {}
-	page.zones = HB.Guide.Zones()
-	local zoneText = { [0] = "Current zone" }
+	page.zones, page.dungeons = HB.Guide.Zones(), HB.Guide.Dungeons()   -- nil: QuestieDB has no list
+	local zoneText = { [0] = "Current zone" }   -- a dungeon's value is its area negated
 	for _, z in ipairs(page.zones) do zoneText[z.map] = z.name end
+	for _, d in ipairs(page.dungeons or {}) do zoneText[-d.area] = d.name end
+	if pick.dungeon and not zoneText[-pick.dungeon] then
+		zoneText[-pick.dungeon] = HB.QuestDB.Name("dungeon", pick.dungeon) or ("area " .. pick.dungeon)
+	end
 	page.zone.choiceText = zoneText
-	page.zone:SetValue(pick.map or 0)
+	page.zone:SetValue(pick.dungeon and -pick.dungeon or pick.map or 0)
 	page.levels:SetValue(pick.min or 0)
 	page.skip:Hide()
 	add("Guide", BLUE)
@@ -269,8 +273,8 @@ local function buildGuide()
 	local function pickWith(field)
 		return function(v)
 			local p = HB.Guide.Pick() or {}
-			if field == "map" then
-				p.map = v ~= 0 and v or nil
+			if field == "map" then   -- a zone, a dungeon (its area negated) or the current zone
+				p.map, p.dungeon = v > 0 and v or nil, v < 0 and -v or nil
 			else
 				p.min, p.max = v ~= 0 and v or nil, bandHigh[v]
 			end
@@ -294,6 +298,15 @@ local function buildGuide()
 			else
 				items[#items + 1] = { text = part[1].text .. " - " .. part[#part].text, submenu = part }
 			end
+		end
+		local dungeons = {}
+		for _, d in ipairs(page.dungeons or {}) do dungeons[#dungeons + 1] = item(-d.area, d.name) end
+		if not page.dungeons then
+			items[#items + 1] = { text = "Dungeons: QuestieDB's dungeon list not found", disabled = true }
+		elseif #dungeons == 0 then
+			items[#items + 1] = { text = "Dungeons: none with a quest for you", disabled = true }
+		else
+			items[#items + 1] = { text = "Dungeons", submenu = dungeons }
 		end
 		HB.UI.ShowMenu(self, items, { width = self:GetWidth() or 160 })
 	end)
