@@ -7,6 +7,6 @@
 | 01.6 | product-owner | Decide D008 (World-Plan.md §4): the game's own Lua error window. Proposed: HaploBox leaves the game's "Display Lua Errors" option as it is and says once at start when it is on; or should HaploBox switch it off while the error catcher is on (then switching the part off leaves it off until you turn it on again)? | 01 | TODO: owner question | |
 | 02.4 | product-owner | Decide D009 (World-Plan.md §4): the Find Herbs / Find Minerals switch while travelling. Each switch casts the finder spell (a global cooldown) by itself on a timer, with no key press. Should HaploBox build it (you judge it legal in game), or leave it out? | 02 | TODO: owner question | Policy status unclear (compliance ground rules) |
 | 02.7 | product-owner | In game: each gathering part on a gatherer, with a follower sharing places; then uninstall NodeSight. | 02 | TODO: after 02.6 | |
-| 03.2 | product-owner | In game near a known rare, a treasure and in a town: run the rare probe (03.1) and report its lines. | 03 | TODO: after 03.1 | |
+| 03.2 | product-owner | In game near a known rare, a treasure and in a town: switch the Rares part on, run `/hb rares probe` (03.1) and report its lines. | 03 | TODO | |
 | 03.7 | product-owner | In game: rare alert, button, pins and team sharing near a rare; then uninstall RareScanner. | 03 | TODO: after 03.6 | |
 | 04.6 | product-owner | In game: enemy lists, alerts, KOS button and sync with the team and a guild member; then uninstall Spy and Spy Guild KOS Sync. | 04 | TODO: after 04.5 | |

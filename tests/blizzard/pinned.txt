@@ -3422,6 +3422,15 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="unit",Nilable=false,Type="UnitTokenRestrictedForAddOns"},2={Name="index",Nilable=false,Type="luaIndex"},3={Name="filter",Nilable=true,Type="AuraFilters"}},Name="GetAuraDataByIndex",RequiresUnitAuraAccess=true,Returns={1={Name="aura",Nilable=true,Type="AuraData"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitAuraRestricted=true,Type="Function"}
 === C_UnitAuras.RemoveAuraSound ===
 {Arguments={1={Name="auraSoundID",Nilable=false,Type="number"}},Name="RemoveAuraSound",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_VignetteInfo.GetVignetteInfo ===
+-- API documentation
+{Arguments={1={Name="vignetteGUID",Nilable=false,Type="WOWGUID"}},Name="GetVignetteInfo",Returns={1={Name="vignetteInfo",Nilable=true,Type="VignetteInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_VignetteInfo.GetVignettePosition ===
+-- API documentation
+{Arguments={1={Name="vignetteGUID",Nilable=false,Type="WOWGUID"},2={Name="uiMapID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetVignettePosition",Returns={1={Mixin="Vector2DMixin",Name="vignettePosition",Nilable=false,Type="vector2"},2={Name="vignetteFacing",Nilable=true,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_VignetteInfo.GetVignettes ===
+-- API documentation
+{Name="GetVignettes",Returns={1={InnerType="WOWGUID",Name="vignetteGUIDs",Nilable=false,Type="table"}},Type="Function"}
 === CamelotBankItemButtonTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.xml
 <ns0:ItemButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CamelotBankItemButtonTemplate" inherits="BankItemButtonTemplate" mixin="CamelotBankPanelItemButtonMixin" virtual="true">

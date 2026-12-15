@@ -164,7 +164,7 @@ function GetUnitName(u) return unitName(u) end
 -- like the game: the name and, for another realm, the realm apart
 function UnitName(u)
 	local n = unitName(u)
-	if not n then return nil end
+	if not n or issecretvalue(n) then return n end
 	-- WoW Forever: "Name Surname" comes back as two values, the surname second
 	local first, surname = n:match("^(%S+) (.+)$")
 	if first then return first, surname end
@@ -191,6 +191,19 @@ function SetUnitCursorTexture(t, u)
 	t:SetTexture(o.cursor)
 	return true
 end
+-- W.vignettes: { guid = { info table, pos = { x, y } } , ... } in order (W.vignetteOrder);
+-- W.vignettesSecret makes the list itself secret
+C_VignetteInfo = {
+	GetVignettes = function()
+		if W.vignettesSecret then return W.vignettesSecret end
+		return W.vignetteOrder or {}
+	end,
+	GetVignetteInfo = function(guid) return W.vignettes and W.vignettes[guid] and W.vignettes[guid].info end,
+	GetVignettePosition = function(guid)
+		local v = W.vignettes and W.vignettes[guid]
+		if v and v.pos then return v.pos end
+	end,
+}
 -- W.plates[token]: the nameplate frame the game shows for that unit
 C_NamePlate = { GetNamePlateForUnit = function(u) return W.plates and W.plates[u] end }
 -- W.gamepad: the gamepad interface style is in use
@@ -319,7 +332,11 @@ local SPELLS = { [19505] = "Devour Magic", [19731] = "Devour Magic", [19734] = "
 	[526] = "Cure Poison", [2870] = "Cure Disease", [475] = "Remove Lesser Curse", [139] = "Renew", [774] = "Rejuvenation", [8936] = "Regrowth", [2366] = "Herb Gathering",
 	[2575] = "Mining", [133] = "Fireball", [2054] = "Heal", [6064] = "Heal", [2050] = "Lesser Heal",
 	[2061] = "Flash Heal", [596] = "Prayer of Healing", [433] = "Food", [430] = "Drink" }
-function UnitGUID(u) local n = unitName(u) return n and ("Player-" .. n) or nil end
+function UnitGUID(u)
+	local n = unitName(u)
+	if issecretvalue(n) then return n end
+	return n and ("Player-" .. n) or nil
+end
 -- spell descriptions as the client gives them: W.spellDesc[id]
 C_Spell = { GetSpellName = function(id) return SPELLS[id] end,
 	GetSpellSubtext = function(id) return W.spellSub and W.spellSub[id] end,

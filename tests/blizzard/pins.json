@@ -1409,6 +1409,24 @@
    ],
    "hash": "af503b689438"
   },
+  "C_VignetteInfo.GetVignetteInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a2b87f621167"
+  },
+  "C_VignetteInfo.GetVignettePosition": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "72c826da827c"
+  },
+  "C_VignetteInfo.GetVignettes": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "15953800ad0a"
+  },
   "CamelotBankItemButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.xml"

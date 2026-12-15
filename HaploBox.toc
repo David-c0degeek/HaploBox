@@ -101,6 +101,7 @@ Meters.lua
 SpellMacros.lua
 Nodes.lua
 Nodes.xml
+Rares.lua
 Heals.lua
 Tooltips.lua
 Options.lua
