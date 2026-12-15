@@ -39,6 +39,12 @@ local function whereText(place)
 	return text .. string.format("  (%d yd)", math.floor(math.sqrt(((place.x - x) * w) ^ 2 + ((place.y - y) * h) ^ 2) + 0.5))
 end
 
+-- the guide arrow's next move on the way, when the arrow part runs and shows one
+local function nextMove()
+	local move = HB.GuideArrow and HB.GuideArrow.NextMove()
+	return move and ("Next: " .. move)
+end
+
 -- the direction lines of a step: { text, colour, indented }
 local VERB = { accept = "Accept: ", turnin = "Hand in: " }
 local function directions(s)
@@ -107,7 +113,7 @@ local function draw()
 	win.nav:SetText(navText(steps))
 	win.back:SetEnabled(HB.Guide.CanUndo())
 	win.forward:SetEnabled(s ~= nil and not s.leader)   -- the leader's step is not this toon's to skip
-	win.where = nil
+	win.where, win.move = nil, nil
 	win.band:Hide()
 	win.icon:Hide()
 	win.bar:Hide()
@@ -117,6 +123,8 @@ local function draw()
 		-- the current step: a band with its kind's icon, where, then whom and what
 		local where = whereText(s.place)
 		if where then win.where = add(where, BLUE, ICON_W) end
+		local moveText = nextMove()
+		if moveText then win.move = add(moveText, BLUE, ICON_W) end
 		local dirs = directions(s)
 		for _, d in ipairs(dirs) do add(d[1], d[2], ICON_W + (d[3] and 10 or 0)) end
 		if not where and #dirs == 0 then add(HB.Guide.Text(s), WHITE, ICON_W) end
@@ -161,6 +169,9 @@ end
 local function tick()
 	local s = HB.Guide.Steps()[1]
 	if win.where and s then win.where:SetText(whereText(s.place) or "") end
+	local moveText = nextMove()
+	if (moveText ~= nil) ~= (win.move ~= nil) then update()   -- a move line comes or goes: lay out again
+	elseif moveText then win.move:SetText(moveText) end
 end
 
 local function build()

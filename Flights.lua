@@ -166,6 +166,17 @@ local function plan(stops, key, exact)
 	return total, guess, stopsAt
 end
 
+-- for the guide arrow's route, also while this part is off: a leg's seconds and a route's
+-- (stops in order: measured on the account, else InFlight's, else the legs), all without
+-- speed bonuses and nil when not known; the factor the toon's bonuses give; a flight
+-- master's short name
+HB.Flights = {
+	LegSeconds = legSeconds,
+	RouteSeconds = function(stops) return (plan(stops, table.concat(stops, " > "), true)) end,
+	Factor = speedFactor,
+	Short = short,
+}
+
 local function showStopRow(on)
 	bar.stopIcon:SetShown(on)
 	bar.stop:SetShown(on)

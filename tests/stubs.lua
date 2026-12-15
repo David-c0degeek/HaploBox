@@ -411,6 +411,7 @@ Enum = {
 	StatusBarInterpolation = { Immediate = 0, ExponentialEaseOut = 1 },
 	StatusBarTimerDirection = { ElapsedTime = 0, RemainingTime = 1 },
 	UIMapType = { Cosmic = 0, World = 1, Continent = 2, Zone = 3 },
+	FlightPathFaction = { Neutral = 0, Horde = 1, Alliance = 2 },
 }
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = function() end,
@@ -1335,6 +1336,8 @@ function GetPlayerFacing() return W.facing or 0 end
 function IsIndoors() return false end
 function IsInInstance() return W.instance or false end
 function IsFlying() return W.flying == true end
+-- W.taxiMap[mapID]: the flight masters C_TaxiMap.GetTaxiNodesForMap gives for that map
+C_TaxiMap = { GetTaxiNodesForMap = function(id) return W.taxiMap and W.taxiMap[id] or {} end }
 function IsSwimming() return W.swimming == true end
 function IsFalling() return W.falling == true end
 function CreateVector2D(x, y) return { x = x, y = y } end

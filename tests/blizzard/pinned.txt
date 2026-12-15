@@ -3393,6 +3393,9 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="superTracked",Nilable=false,Type="bool"}},Name="SetSuperTrackedUserWaypoint",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_TaxiMap.GetAllTaxiNodes ===
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"}},Documentation={1="Returns information on taxi nodes at the current flight master."},Name="GetAllTaxiNodes",Returns={1={InnerType="TaxiNodeInfo",Name="taxiNodes",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_TaxiMap.GetTaxiNodesForMap ===
+-- API documentation
+{Arguments={1={Name="uiMapID",Nilable=false,Type="number"}},Documentation={1="Returns information on taxi nodes for a given map, without considering the current flight master."},Name="GetTaxiNodesForMap",Returns={1={InnerType="MapTaxiNodeInfo",Name="mapTaxiNodes",Nilable=false,Type="table"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Timer.After ===
 {Arguments={1={Name="seconds",Nilable=false,Type="number"},2={Name="callback",Nilable=false,Type="TimerCallback"}},Name="After",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Timer.NewTicker ===
@@ -7858,6 +7861,9 @@ end
 {Fields={1={Documentation={1="Uses a built-in border based on the aura's dispel type."},EnumValue=0,Name="Border",Type="CustomAuraButtonDispelTypeTextureStyle"},2={Documentation={1="Uses a built-in border with a corner icon based on the aura's dispel type."},EnumValue=1,Name="BorderWithIcon",Type="CustomAuraButtonDispelTypeTextureStyle"},3={Documentation={1="Uses a built-in icon based on the aura's dispel type."},EnumValue=2,Name="Icon",Type="CustomAuraButtonDispelTypeTextureStyle"},4={Documentation={1="Preserves the texture's existing asset."},EnumValue=3,Name="PreserveAsset",Type="CustomAuraButtonDispelTypeTextureStyle"},5={Documentation={1="Uses a custom texture asset selected from the configured dispel type asset map."},EnumValue=4,Name="CustomAsset",Type="CustomAuraButtonDispelTypeTextureStyle"}},MaxValue=4,MinValue=0,Name="CustomAuraButtonDispelTypeTextureStyle",NumValues=5,Type="Enumeration"}
 === Enum.EditModePresetLayouts ===
 {Fields={1={EnumValue=0,Name="Modern",Type="EditModePresetLayouts"},2={EnumValue=1,Name="Classic",Type="EditModePresetLayouts"},3={EnumValue=2,Name="Gamepad",Type="EditModePresetLayouts"}},MaxValue=2,MinValue=0,Name="EditModePresetLayouts",NumValues=3,Type="Enumeration"}
+=== Enum.FlightPathFaction ===
+-- API documentation
+{Fields={1={EnumValue=0,Name="Neutral",Type="FlightPathFaction"},2={EnumValue=1,Name="Horde",Type="FlightPathFaction"},3={EnumValue=2,Name="Alliance",Type="FlightPathFaction"}},MaxValue=2,MinValue=0,Name="FlightPathFaction",NumValues=3,Type="Enumeration"}
 === Enum.FlightPathState ===
 {Fields={1={EnumValue=0,Name="Current",Type="FlightPathState"},2={EnumValue=1,Name="Reachable",Type="FlightPathState"},3={EnumValue=2,Name="Unreachable",Type="FlightPathState"}},MaxValue=2,MinValue=0,Name="FlightPathState",NumValues=3,Type="Enumeration"}
 === Enum.LootMethod ===

@@ -143,10 +143,10 @@ local function cross(y, a, b)
 	walk(b or 1431, 0.01, y)
 end
 local function known(key) return (HaploBoxDB.guideCrossings and HaploBoxDB.guideCrossings[0] or {})[key or "1429:1431"] or {} end
-local function crossingsSetup(place)
-	W.worldOf = WORLDS
+local function crossingsSetup(place, modules)
+	W.worldOf = W.worldOf or WORLDS
 	stand(1429, 0.5, 0.5)
-	login({ modules = { guides = true, guidearrow = true } }, standardTeam("Haplo"))
+	login({ modules = modules or { guides = true, guidearrow = true } }, standardTeam("Haplo"))
 	advance(1)
 	HB.Guide.Steps = function() return { { kind = "do", titles = { "Wolves" }, quests = { 1 }, place = place or { map = 1431, x = 0.5, y = 0.5 } } } end
 	HB.Notify("GuideChanged")
@@ -284,4 +284,130 @@ test("leaving the place's zone again works the way out afresh from where the pla
 	stand(1429, 0.95, 0.85)
 	select(2, HB.Test.GuideArrow()).fn()
 	eq(a.distance.text, "78 yd", "back in the first zone near 0.9: the crossing at 0.9")
+end)
+
+-- ---------------------------------------------------------------- flights
+
+-- the three zones on continent map 1414 (3000 yards across); flight masters at its 0.1 (in
+-- 1429, 0.3 across) and 0.9 (in 1432, 0.7 across), one leg of 5270 yards (about 178 s)
+local function flightsSetup(place, nodes, modules)
+	W.mapInfo = { [1429] = { mapType = 3, parentMapID = 1414 }, [1431] = { mapType = 3, parentMapID = 1414 },
+		[1432] = { mapType = 3, parentMapID = 1414 }, [1414] = { mapType = 2 } }
+	W.taxiMap = { [1414] = nodes or {
+		{ name = "Auberdine, Darkshore", position = { x = 0.1, y = 0.5 }, faction = 2, isUndiscovered = false },
+		{ name = "Astranaar, Ashenvale", position = { x = 0.9, y = 0.5 }, faction = 2, isUndiscovered = false },
+	} }
+	W.worldOf = { [1414] = { 0, 0, 0, 0, -3000, -1000, 0 } }
+	for k, v in pairs(WORLDS) do W.worldOf[k] = v end
+	local a = crossingsSetup(place or { map = 1432, x = 0.7, y = 0.5 }, modules)
+	stand(1429, 0.3, 0.5)
+	HB.Notify("GuideChanged")
+	return a
+end
+
+test("a far place: walk to a known flight master and fly when that is quicker", function()
+	local a = flightsSetup()
+	eq(a.where.text, "Auberdine - fly to Astranaar", "the flight")
+	eq(a.distance.text, "0 yd", "at the flight master")
+	eq(a.icon.atlas, "Navigation-Tracked-Arrow", "no arrival check at the flight master")
+	W.onTaxi = true
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "flying", "")
+	eq(a.icon:IsShown(), false, "the flight steers")
+	W.onTaxi = false
+	stand(1429, 0.95, 0.5)   -- the flight stopped early, back on the ground in the same zone
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "Map 1432 (no known way)", "worked out afresh from here: walking is quicker now")
+end)
+
+test("no flight for a short way, an unknown or other side's flight master, or no leg between", function()
+	local a = flightsSetup({ map = 1431, x = 0.05, y = 0.5 })
+	stand(1429, 0.95, 0.5)
+	HB.Notify("GuideChanged")
+	eq(a.where.text, "Map 1431 (no known way)", "100 yards: walk")
+	local cases = {
+		{ "undiscovered", function(n) n[1].isUndiscovered = true end },
+		{ "the other side", function(n) n[1].faction = 1 end },
+		{ "no leg", function(n) n[1].name = "Aerie Peak, The Hinterlands" end },
+	}
+	for _, c in ipairs(cases) do
+		local nodes = {
+			{ name = "Auberdine, Darkshore", position = { x = 0.1, y = 0.5 }, faction = 2, isUndiscovered = false },
+			{ name = "Astranaar, Ashenvale", position = { x = 0.9, y = 0.5 }, faction = 0, isUndiscovered = false },
+		}
+		c[2](nodes)
+		a = flightsSetup(nil, nodes)
+		eq(a.where.text, "Map 1432 (no known way)", c[1])
+	end
+end)
+
+test("the guide window names the arrow's next move", function()
+	flightsSetup(nil, nil, { guides = true, guidearrow = true, guidewindow = true })
+	select(2, HB.Test.GuideArrow()).fn()
+	SlashCmdList.HAPLOBOX("guide window")
+	local win = HB.Test.GuideWindow()
+	win.scripts.OnShow(win)
+	advance(1)
+	local lines = {}
+	for _, fs in ipairs(win.lines) do if fs:IsShown() then lines[#lines + 1] = fs.text end end
+	eq(lines[2], "Next: Auberdine - fly to Astranaar", "under the place line")
+end)
+
+test("a flight's measured time decides: a slow measured route is walked", function()
+	local a = flightsSetup()
+	eq(a.where.text, "Auberdine - fly to Astranaar", "by InFlight's 176 s")
+	HaploBoxDB.flightBase = { ["Auberdine, Darkshore > Astranaar, Ashenvale"] = 500 }
+	stand(1429, 0.3, 0.75)   -- 250 yards on: the choice is made again
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "Map 1432 (no known way)", "500 s measured on the account: walking is quicker")
+end)
+
+test("a flight master that comes within reach while walking in one zone", function()
+	local a = flightsSetup({ map = 1432, x = 0.85, y = 0.5 }, {
+		{ name = "Auberdine, Darkshore", position = { x = 0.2625, y = 0.5 }, faction = 2, isUndiscovered = false },
+		{ name = "Astranaar, Ashenvale", position = { x = 0.95, y = 0.5 }, faction = 2, isUndiscovered = false },
+	})
+	-- wider zones: 1429 is 2000 yards across from 0 east, 1432 from 6000 east, the continent 8000
+	W.worldOf = { [1429] = { 0, 0, 0, 0, -2000, -1000, 0 }, [1432] = { 0, 0, -6000, 0, -2000, -1000, 0 },
+		[1414] = { 0, 0, 0, 0, -8000, -1000, 0 } }
+	stand(1429, 0, 0.5)   -- 2100 yards from Auberdine: out of reach
+	HB.Notify("GuideChanged")
+	eq(a.where.text, "Map 1432 (no known way)", "out of reach: walk")
+	stand(1429, 0.05, 0.5)   -- 100 yards on: the same choice
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "Map 1432 (no known way)", "")
+	stand(1429, 0.5, 0.5)   -- 1100 yards from Auberdine
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "Auberdine - fly to Astranaar", "within reach now")
+end)
+
+test("flying over the place: no arrival check, the flight steers", function()
+	local a = flightsSetup()
+	W.onTaxi = true
+	stand(1432, 0.7, 0.5)
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "flying", "")
+	eq(a.distance.text, "0 yd", "")
+	eq(a.icon:IsShown(), false, "no check while flying")
+	W.onTaxi = false
+end)
+
+test("two flight masters within reach into one destination: the quicker measured route wins", function()
+	local nodes = {
+		{ name = "Auberdine, Darkshore", position = { x = 0.1, y = 0.5 }, faction = 2, isUndiscovered = false },
+		{ name = "Stonetalon Peak, Stonetalon Mountains", position = { x = 0.12, y = 0.5 }, faction = 2, isUndiscovered = false },
+		{ name = "Astranaar, Ashenvale", position = { x = 0.9, y = 0.5 }, faction = 2, isUndiscovered = false },
+	}
+	local a = flightsSetup(nil, nodes)
+	eq(a.where.text, "Stonetalon Peak - fly to Astranaar", "the shorter legs and InFlight's times")
+	-- the start with the shorter legs measured slow, the other fast
+	HaploBoxDB.flightBase = { ["Stonetalon Peak, Stonetalon Mountains > Astranaar, Ashenvale"] = 500,
+		["Auberdine, Darkshore > Astranaar, Ashenvale"] = 30 }
+	stand(1429, 0.3, 0.75)   -- 250 yards on: the choice is made again
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "Auberdine - fly to Astranaar", "the 30 s route from the other start")
+	HaploBoxDB.flightBase["Auberdine, Darkshore > Astranaar, Ashenvale"] = 600
+	stand(1429, 0.3, 0.5)
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.where.text, "Map 1432 (no known way)", "both slow: walk")
 end)

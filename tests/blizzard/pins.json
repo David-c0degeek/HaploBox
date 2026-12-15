@@ -1319,6 +1319,12 @@
    ],
    "hash": "facdecdbf034"
   },
+  "C_TaxiMap.GetTaxiNodesForMap": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4fd2475ce4e1"
+  },
   "C_Timer.After": {
    "files": [
     "API documentation"
@@ -1932,6 +1938,12 @@
     "API documentation"
    ],
    "hash": "5a65bd2a0c97"
+  },
+  "Enum.FlightPathFaction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a2f025bdc84c"
   },
   "Enum.FlightPathState": {
    "files": [

@@ -1068,7 +1068,7 @@
    ]
   },
   "guide-arrow-frame": {
-   "why": "HaploBox's guide arrow turns to the current step's place: both positions in world yards on one continent from C_Map.GetWorldPosFromMapPos (HB.MinimapMath.WorldPos; world x north, world y west), the player's facing from GetPlayerFacing (radians counter-clockwise from north, nil when the client does not give it: no direction then), and the texture's SetRotation turns the atlas Navigation-Tracked-Arrow, which points up as the game's SuperTrackedFrame turns it, counter-clockwise; common-icon-checkmark on arrival. A C_Timer.NewTicker updates it only while it shows. Zone crossings are learned from 1 s samples taken only on foot (IsFlying, IsSwimming, IsFalling and IsInInstance false, UnitOnTaxi and UnitIsDeadOrGhost of the player false; an unreadable state counts as not on foot), the zone of a map from MapUtil.GetMapParentInfo(map, Enum.UIMapType.Zone).",
+   "why": "HaploBox's guide arrow turns to the current step's place: both positions in world yards on one continent from C_Map.GetWorldPosFromMapPos (HB.MinimapMath.WorldPos; world x north, world y west), the player's facing from GetPlayerFacing (radians counter-clockwise from north, nil when the client does not give it: no direction then), and the texture's SetRotation turns the atlas Navigation-Tracked-Arrow, which points up as the game's SuperTrackedFrame turns it, counter-clockwise; common-icon-checkmark on arrival. A C_Timer.NewTicker updates it only while it shows. Zone crossings are learned from 1 s samples taken only on foot (IsFlying, IsSwimming, IsFalling and IsInInstance false, UnitOnTaxi and UnitIsDeadOrGhost of the player false; an unreadable state counts as not on foot), the zone of a map from MapUtil.GetMapParentInfo(map, Enum.UIMapType.Zone). The flight masters a toon knows come from C_TaxiMap.GetTaxiNodesForMap(continent map) away from a flight master (MapTaxiNodeInfo: name, position on that map, faction as Enum.FlightPathFaction, isUndiscovered), kept to the toon's side (UnitFactionGroup) or neutral.",
    "symbols": [
     "GetPlayerFacing",
     "C_Map.GetWorldPosFromMapPos",
@@ -1079,7 +1079,10 @@
     "IsInInstance",
     "UnitOnTaxi",
     "UnitIsDeadOrGhost",
-    "MapUtil.GetMapParentInfo"
+    "MapUtil.GetMapParentInfo",
+    "C_TaxiMap.GetTaxiNodesForMap",
+    "Enum.FlightPathFaction",
+    "UnitFactionGroup"
    ]
   },
   "guide-window": {

@@ -28,9 +28,15 @@ local GREEN, YELLOW, RED, GREY = { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 1, 0.3, 0.
 -- CROSS_GAP seconds and CROSS_REACH yards apart give a crossing at their midpoint. Points of
 -- one zone pair within MERGE yards are one crossing; PER_PAIR at most per pair.
 local SAMPLE, CROSS_GAP, CROSS_REACH, MERGE, PER_PAIR = 1, 3, 60, 40, 4
+-- Flights: a known flight master within FLY_REACH yards may start one; a flight is taken
+-- only when walking there, flying and walking on is FLY_MARGIN seconds quicker than
+-- walking straight at RUN yards a second. The choice is made again after REPLAN yards on foot,
+-- since a flight master can come within reach while walking in one zone.
+local RUN, FLY_REACH, FLY_MARGIN, REPLAN = 7, 1500, 30, 200
 local arrow, ticker, sampler
 local foot    -- the last on-foot sample: { zone, continent, x, y, at }
-local route   -- the way to the current place: { key, points = { { x, y, into } }, none }
+local route   -- the way to the current place: { key, points = { { x, y, into } }, none, fly = { from, to } }
+local move    -- the next move the arrow shows ("to <zone>", "<node> - fly to <node>"), nil at the place
 
 local function yardsBetween(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
 
@@ -163,20 +169,103 @@ local function findRoute(continent, from, px, py, to, tx, ty)
 	return out
 end
 
+-- the flight masters this toon knows on the continent of map: { name, c, x, y }, those of its
+-- side or neutral that the flight data has legs for
+-- blizzard: guide-arrow-frame
+local function knownNodes(map)
+	local types = HB.ReadField(Enum, "UIMapType", "table")
+	local parentOf = HB.ReadField(MapUtil, "GetMapParentInfo", "function")
+	local get = HB.ReadField(C_TaxiMap, "GetTaxiNodesForMap", "function")
+	local factions = HB.ReadField(Enum, "FlightPathFaction", "table")
+	local side = HB.Str(HB.Call(UnitFactionGroup, "player"))
+	local legs = side and HB.FlightData.legs[side]
+	local continentType = types and HB.Readable(types.Continent, "number")
+	if not (parentOf and get and factions and legs and continentType) then return {} end
+	local okC, info = pcall(parentOf, map, continentType)
+	local continentMap = okC and HB.ReadField(info, "mapID", "number")
+	if not continentMap then return {} end
+	local ok, nodes = pcall(get, continentMap)
+	local out = {}
+	for _, n in ipairs(ok and HB.Readable(nodes, "table") or {}) do
+		local name, faction = HB.ReadField(n, "name", "string"), HB.ReadField(n, "faction", "number")
+		local pos = HB.ReadField(n, "position", "table")
+		local x, y = HB.Finite(HB.ReadField(pos, "x", "number"), 0, 1), HB.Finite(HB.ReadField(pos, "y", "number"), 0, 1)
+		if name and legs[name] and x and y and HB.ReadField(n, "isUndiscovered", "boolean") == false
+			and (faction == factions.Neutral or faction == factions[side]) then
+			local c, wx, wy = HB.MinimapMath.WorldPos(continentMap, x, y)
+			if c then out[#out + 1] = { name = name, c = c, x = wx, y = wy } end
+		end
+	end
+	return out
+end
+
+-- the ways by flight legs from node s: { [node] = the node before it on the quickest legs }
+local function legsFrom(nodes, s)
+	local cost, prev, done = { [s] = 0 }, {}, {}
+	while true do
+		local i
+		for j in pairs(cost) do
+			if not done[j] and (not i or cost[j] < cost[i]) then i = j end
+		end
+		if not i then return prev end
+		done[i] = true
+		for j, n in ipairs(nodes) do
+			local sec = not done[j] and HB.Flights.LegSeconds(nodes[i].name, n.name)
+			if sec and (not cost[j] or cost[i] + sec < cost[j]) then cost[j], prev[j] = cost[i] + sec, i end
+		end
+	end
+end
+
+-- The quickest flight toward the place, when it beats walking straight: { from, to } nodes;
+-- nil otherwise. Each flight master within reach is tried as the start, and each way found
+-- by the legs is timed as a route (a measured time can beat a shorter estimate).
+local function flightPlan(map, c, px, py, tx, ty)
+	local nodes = knownNodes(map)
+	if #nodes < 2 then return nil end
+	local okF, factor = pcall(HB.Flights.Factor)
+	factor = okF and HB.Finite(factor) or 1
+	local best, bestTotal
+	for s, start in ipairs(nodes) do
+		local reach = start.c == c and yardsBetween(px, py, start.x, start.y)
+		if reach and reach <= FLY_REACH then
+			local prev = legsFrom(nodes, s)
+			for i in pairs(prev) do
+				local stops, at = {}, i
+				while at do
+					table.insert(stops, 1, nodes[at].name)
+					at = prev[at]
+				end
+				local okR, seconds = pcall(HB.Flights.RouteSeconds, stops)
+				seconds = okR and HB.Finite(seconds)
+				if seconds then
+					local total = reach / RUN + seconds * factor + yardsBetween(nodes[i].x, nodes[i].y, tx, ty) / RUN
+					if not bestTotal or total < bestTotal then best, bestTotal = { from = start, to = nodes[i] }, total end
+				end
+			end
+		end
+	end
+	if not best or bestTotal + FLY_MARGIN >= yardsBetween(px, py, tx, ty) / RUN then return nil end
+	return best
+end
+
 -- where the arrow points now: the next crossing on the way, or the place itself; also the
 -- zone that crossing leads into, and true when the place is in another zone with no known way
+-- A route holds only while the player stays in the zone it was worked out from and on the
+-- ground: a flight's landing, even in the same zone, works the way out afresh.
 local function aim(place, c, x, y, zone)
 	local tc, tx, ty = HB.MinimapMath.WorldPos(place.map, place.x, place.y)
-	-- a route holds only while the player stays in the zone it was worked out from
 	if not (c and tc) then route = nil return nil end
 	if c ~= tc then route = nil return "far" end
+	if HB.Read("boolean", UnitOnTaxi, "player") then route = nil return c, tx, ty, nil, nil, true end
 	local to = zoneOf(place.map)
 	if to == zone then route = nil return c, tx, ty end
 	local key = zone .. "|" .. place.map .. ":" .. place.x .. ":" .. place.y
-	if not (route and route.key == key) then
-		local points = findRoute(c, zone, x, y, to, tx, ty)
-		route = { key = key, points = points, none = points == nil }
+	if not (route and route.key == key and yardsBetween(route.x, route.y, x, y) < REPLAN) then
+		local fly = flightPlan(place.map, c, x, y, tx, ty)
+		local points = not fly and findRoute(c, zone, x, y, to, tx, ty)
+		route = { key = key, x = x, y = y, points = points or nil, none = not (fly or points), fly = fly }
 	end
+	if route.fly then return c, route.fly.from.x, route.fly.from.y end
 	local p = route.points and route.points[1]
 	if p then return c, p.x, p.y, p.into end
 	return c, tx, ty, nil, route.none
@@ -208,13 +297,26 @@ local function update()
 	local place = s and s.place
 	if not place then return end
 	local pc, px, py, zone = here()   -- one reading of the player per beat
-	local c, tx, ty, into, noWay = aim(place, pc, px, py, zone)
+	local c, tx, ty, into, noWay, flying = aim(place, pc, px, py, zone)
 	local name = place.id and HB.QuestDB.Name(place.kind, place.id) or HB.Guide.MapName(place.map)
-	if into then name = "to " .. HB.Guide.MapName(into) elseif noWay then name = name .. " (no known way)" end
+	local fly = c and c ~= "far" and not flying and route and route.fly
+	move = nil
+	if fly then
+		move = HB.Flights.Short(fly.from.name) .. " - fly to " .. HB.Flights.Short(fly.to.name)
+	elseif into then
+		move = "to " .. HB.Guide.MapName(into)
+	end
+	if flying then name = "flying" elseif move then name = move elseif noWay then name = name .. " (no known way)" end
 	arrow.where:SetText(name)
 	local yards, turn
 	if c == "far" then yards = "far" elseif c then yards, turn = toward(px, py, tx, ty) end
 	local icon = arrow.icon
+	if flying then   -- the flight steers: the distance only
+		icon:Hide()
+		arrow.distance:SetText(math.floor(yards + 0.5) .. " yd")
+		arrow.distance:SetTextColor(unpack(GREY))
+		return
+	end
 	if yards == "far" then
 		icon:Hide()
 		arrow.distance:SetText("another continent")
@@ -228,7 +330,7 @@ local function update()
 		return
 	end
 	arrow.distance:SetText(math.floor(yards + 0.5) .. " yd")
-	if yards <= ARRIVED and not into then
+	if yards <= ARRIVED and not (into or fly) then
 		icon:SetAtlas("common-icon-checkmark")
 		icon:SetRotation(0)
 		icon:SetVertexColor(unpack(GREEN))
@@ -251,7 +353,7 @@ end
 
 local function stopTicker()
 	if ticker then ticker:Cancel() end
-	ticker = nil
+	ticker, move = nil, nil
 end
 
 -- shown while the part is on and the current step has a place; ticks only while shown
@@ -293,6 +395,10 @@ local function build()
 end
 
 function HB.Test.GuideArrow() return arrow, ticker, sampler end
+
+-- the arrow's next move for the guide window: "to <zone>" or "<node> - fly to <node>";
+-- nil while the arrow is hidden or points at the place itself
+HB.GuideArrow = { NextMove = function() return arrow and arrow:IsShown() and move or nil end }
 
 function M:OnEnable()
 	if not HB.IsModuleOn("guides") then
