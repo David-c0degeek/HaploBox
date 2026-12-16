@@ -107,8 +107,9 @@ end
 -- the size of one screen pixel in frame's coordinates (UIParent when nil)
 local function pixel(frame)
 	local _, h = GetPhysicalScreenSize()
-	local scale = (frame or UIParent):GetEffectiveScale()
-	if not h or h <= 0 or not scale or scale <= 0 then return 1 end
+	local target = frame or UIParent
+	local scale = HB.Call(target.GetEffectiveScale, target)
+	if not h or h <= 0 or type(scale) ~= "number" or scale <= 0 then return 1 end
 	return 768 / h / scale
 end
 
@@ -328,14 +329,39 @@ end
 -- The window size or the UI scale changed (the client applies the UI scale after the
 -- frames are made at login, and a window can be resized without a /reload): every
 -- border, shadow and inset is sized again, then the parts that lay out by them hear
--- PixelsChanged. After combat, so a frame's trim and its insets move together.
-local function repixel()
-	if InCombatLockdown() then HB.AfterCombat("stylePixels", repixel) return end
-	for frame, guard in pairs(bordered) do
-		if guard == true or guard() then sizeBorder(frame) end
+-- PixelsChanged. Borders, shadows and insets are textures, never protected, so they
+-- follow at once, in combat too. PixelsChanged waits for the end of combat, since its
+-- listeners move frames inside secure unit frames; the whole pass then runs again.
+
+-- In combat the game may refuse to lay out or read a forbidden frame, one with a secret
+-- aspect, or one whose scale is secret: such a frame waits for the pass after combat.
+local function touchable(frame)
+	for _, method in ipairs({ "IsForbidden", "HasAnySecretAspect" }) do
+		local fn = frame[method]
+		if fn ~= nil then
+			local ok, v = HB.PCall(fn, frame)
+			if not ok or HB.secret(v) or v == true then return false end
+		end
 	end
-	for frame in pairs(shadowed) do layShadow(frame) end
-	for region, frame in pairs(insets) do inset(region, frame) end
+	local ok, scale = HB.PCall(frame.GetEffectiveScale, frame)
+	return ok and HB.Readable(scale, "number") ~= nil and scale > 0
+end
+
+local function borderAgain(frame, guard)
+	if guard == true or guard() then sizeBorder(frame) end
+end
+
+local function repixel()
+	local fight = InCombatLockdown()
+	local function again(fn, frame, ...)
+		if not fight then fn(frame, ...) elseif touchable(frame) then pcall(fn, frame, ...) end
+	end
+	for frame, guard in pairs(bordered) do again(borderAgain, frame, guard) end
+	for frame in pairs(shadowed) do again(layShadow, frame) end
+	for region, frame in pairs(insets) do
+		if not fight or touchable(frame) then again(inset, region, frame) end
+	end
+	if fight then HB.AfterCombat("stylePixels", repixel) return end
 	HB.Notify("PixelsChanged")
 end
 local pixelWatch = CreateFrame("Frame")

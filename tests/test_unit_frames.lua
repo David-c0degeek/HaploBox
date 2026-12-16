@@ -432,7 +432,9 @@ test("a UI scale or window size change after login sizes the border, shadow and 
 	W.screenH = 1392
 	W.combat = true
 	fire("DISPLAY_SIZE_CHANGED")
-	near(f.hbBorder.top.height, 768 / 348 / 0.65, "in combat: nothing moves yet")
+	near(f.hbBorder.top.height, 768 / 1392 * 2, "in combat: the border follows at once")
+	near(f.hbShadow[1].top.height * 4, 768 / 1392 * 4, "in combat: the shadow follows at once")
+	near(f.portrait.frame.width, 46 - 2 * small, "in combat: the parts inside wait")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	-- the druid's look as made before the UI scale applied: 2 and 4 lines of 768/1392

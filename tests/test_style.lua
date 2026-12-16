@@ -112,6 +112,37 @@ test("a thick border drawn fainter on a small window is solid again as a plain b
 	W.screenH = nil
 end)
 
+test("in combat borders, shadows and insets follow a window size change at once; a frame the game may refuse, and PixelsChanged, wait for the end of combat", function()
+	login({}, standardTeam("Haplo"))
+	W.screenH = 1440
+	local plain, aspect, scaled = CreateFrame("Frame", nil, UIParent), CreateFrame("Frame", nil, UIParent), CreateFrame("Frame", nil, UIParent)
+	aspect.HasAnySecretAspect = function() return true end
+	for _, f in ipairs({ plain, aspect, scaled }) do HB.Style.Border(f) end
+	HB.Style.Shadow(plain, 4)
+	local icon = plain:CreateTexture()
+	HB.Style.Inset(icon, plain)
+	local heard = 0
+	HB.GetModule("unitframes"):RegisterCallback("PixelsChanged", function() heard = heard + 1 end)
+	scaled.scale = 0.77
+	W.secrets = { [0.77] = true }
+	W.screenH = 720
+	W.combat = true
+	fire("DISPLAY_SIZE_CHANGED")
+	near(plain.hbBorder.top.height, 768 / 720, "a plain border at once")
+	near(plain.hbShadow[1].top.height, 768 / 720, "its shadow at once")
+	near(icon.point[5], 768 / 720, "its inset at once")
+	near(aspect.hbBorder.top.height, 768 / 1440, "a frame with a secret aspect waits")
+	near(scaled.hbBorder.top.height, 768 / 1440, "a frame with a secret scale waits")
+	eq(heard, 0, "PixelsChanged waits")
+	W.secrets = {}
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	near(aspect.hbBorder.top.height, 768 / 720, "after combat: sized")
+	near(scaled.hbBorder.top.height, 768 / 720 / 0.77, "after combat: sized at its scale")
+	eq(heard, 1, "PixelsChanged once after combat")
+	W.screenH = nil
+end)
+
 test("a window size change sizes every border and inset again; a guarded border is skipped while its guard says no", function()
 	login({}, standardTeam("Haplo"))
 	W.screenH = 1440
