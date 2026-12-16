@@ -723,6 +723,7 @@ local frameMethods = {
 	EnableMouse = function(self, v) self.mouse = v and true or false end,
 	GetValue = function(self) return self.value end,
 	SetMinMaxValues = function(self, a, b) self.min, self.max = a, b end,
+	GetMinMaxValues = function(self) return self.min, self.max end,
 	GetChecked = function(self) return self.checked end,
 	SetEnabled = function(self, on) self.disabled = not on end,
 	IsEnabled = function(self) return not self.disabled end,

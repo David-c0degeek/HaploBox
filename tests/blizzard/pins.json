@@ -6630,6 +6630,12 @@
    ],
    "hash": "fb833caebbef"
   },
+  "method GetMinMaxValues": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "75cdd65f7ca5"
+  },
   "method GetName": {
    "files": [
     "API documentation"
@@ -6737,6 +6743,12 @@
     "API documentation"
    ],
    "hash": "04f6bc46a526"
+  },
+  "method GetValue": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5feab6f73674"
   },
   "method GetVertexColor": {
    "files": [

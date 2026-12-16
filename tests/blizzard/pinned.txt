@@ -33900,6 +33900,9 @@ SimpleFrameAPI: {Arguments={},Name="GetID",Returns={1={Name="id",Nilable=false,T
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetLeft",Returns={1={Name="left",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetMapID ===
 FrameAPIBlob: {Arguments={},Name="GetMapID",Returns={1={Name="uiMapID",Nilable=false,Type="number"}},Type="Function"}
+=== method GetMinMaxValues ===
+SimpleSliderAPI: {Arguments={},Name="GetMinMaxValues",Returns={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"}},Type="Function"}
+SimpleStatusBarAPI: {Arguments={},Name="GetMinMaxValues",Returns={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.BarValue},Type="Function"}
 === method GetName ===
 SimpleFrameScriptObjectAPI: {Arguments={},Name="GetName",Returns={1={Name="name",Nilable=false,Type="cstring"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectName},Type="Function"}
 === method GetNormalTexture ===
@@ -33948,6 +33951,9 @@ SimpleTextureBaseAPI: {Arguments={},Name="GetTexture",Returns={1={Name="textureF
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetTop",Returns={1={Name="top",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetUnboundedStringWidth ===
 SimpleFontStringAPI: {Arguments={},Name="GetUnboundedStringWidth",Returns={1={Name="width",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
+=== method GetValue ===
+SimpleSliderAPI: {Arguments={},Name="GetValue",Returns={1={Name="value",Nilable=false,Type="number"}},Type="Function"}
+SimpleStatusBarAPI: {Arguments={},Name="GetValue",Returns={1={Name="value",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.BarValue},Type="Function"}
 === method GetVertexColor ===
 SimpleRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetVertexColor",Returns={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="colorA",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.VertexColor,2=Enum.SecretAspect.Alpha},Type="Function"}
 === method GetVerticalScroll ===

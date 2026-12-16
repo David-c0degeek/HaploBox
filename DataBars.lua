@@ -3,7 +3,8 @@
 -- of the game's status bars (put away while this part is on, out of combat and never
 -- while Edit Mode is open; switched off, the game's come back after /reload). The XP bar
 -- hides at the level cap or with experience turned off, the reputation bar with no
--- watched faction. Hover a bar for its numbers.
+-- watched faction. Hover a bar for its numbers. The look is the theme's: its XP colours,
+-- the fill's track in a darker shade, a spark at the fill's edge and a mark at each tenth.
 local HB = HaploBox
 local Kit = HB.Kit
 local commas = HB.Commas
@@ -23,7 +24,7 @@ local M = HB.NewModule("databars", {
 })
 
 local WIDTH, HEIGHT = 480, 12
-local XP_COLOUR, RESTED_COLOUR, BACK = { 0.58, 0, 0.55 }, { 0, 0.39, 0.88, 0.6 }, { 0, 0, 0, 0.6 }
+local C = HB.Style.COLORS
 -- the game's standing colours (FACTION_BAR_COLORS), used when the game gives none
 local STANDING = {
 	{ 0.8, 0.3, 0.22 }, { 0.8, 0.3, 0.22 }, { 0.75, 0.27, 0 }, { 0.9, 0.7, 0 },
@@ -34,6 +35,11 @@ local BARS = {
 	{ id = "rep", key = "dbRep", posKey = "repBarPos", name = "HaploBoxRepBar", title = "Reputation bar", point = { "BOTTOM", 0, 0 } },
 }
 local bars = {}   -- id -> bar
+
+-- the track under a fill of colour c: the colour darkened, as the theme's health track
+local function track(c)
+	return { (c.r or c[1]) * 0.3, (c.g or c[2]) * 0.3, (c.b or c[3]) * 0.3, 0.9 }
+end
 
 -- the watched faction: name, standing (1-8), and the value within the standing
 local function watched()
@@ -69,6 +75,8 @@ local PAINT = {
 		if not name then return false end
 		local c = (FACTION_BAR_COLORS and FACTION_BAR_COLORS[standing]) or STANDING[standing] or STANDING[4]
 		b:SetStatusBarColor(c.r or c[1], c.g or c[2], c.b or c[3])
+		local t = track(c)
+		b.back:SetColorTexture(t[1], t[2], t[3], t[4])
 		b:SetMinMaxValues(0, span)
 		b:SetValue(value)
 		local label = _G["FACTION_STANDING_LABEL" .. standing] or ""  -- blizzard: faction-labels
@@ -97,6 +105,9 @@ local function paint(def)
 	if not b then return end
 	local on = HB.db[def.key] == true and PAINT[def.id](b)
 	b:SetShown(on or HB.Unlock.IsActive())
+	local low, high = b:GetMinMaxValues()
+	local value = b:GetValue()
+	b.spark:SetShown(on and value > low and value < high)
 	b.text:SetShown(HB.db.dbText == true)
 	if def.id == "xp" then place(BARS[2]) end   -- the reputation bar sits on it only while it shows
 end
@@ -126,22 +137,45 @@ local function paintAll()
 	tell()
 end
 
+-- the marks at each tenth, as thin as the border and drawn between pixels, sized again
+-- when the screen's pixels change
+local function layMarks(b)
+	local w, strength = HB.Style.Thick(b, 1)
+	for i, m in ipairs(b.marks) do
+		m:ClearAllPoints()
+		m:SetPoint("TOP", b, "TOPLEFT", WIDTH * i / 10, 0)
+		m:SetPoint("BOTTOM", b, "BOTTOMLEFT", WIDTH * i / 10, 0)
+		m:SetWidth(w)
+		m:SetAlpha(strength)
+	end
+end
+
 local function build(def)
-	local b = Kit.Bar(UIParent, def.id == "xp" and XP_COLOUR or STANDING[4], BACK, def.name)
+	local xp = def.id == "xp"
+	local b = Kit.Bar(UIParent, xp and C.xp or STANDING[4], xp and C.xpBg or track(STANDING[4]), def.name)
 	b.posKey, b.defaultPoint = def.posKey, def.point
 	b:SetSize(WIDTH, HEIGHT)
 	b:SetFrameStrata("LOW")
-	HB.Style.Border(b, nil, "border")
-	if def.id == "xp" then
+	-- no fill of its own: it would cover the track and, on the XP bar, the rested band
+	HB.Style.Border(b, "none", "border")
+	if xp then
 		-- rested experience: a lighter band under the experience
-		b.rested = Kit.Bar(b, RESTED_COLOUR, { 0, 0, 0, 0 })
+		b.rested = Kit.Bar(b, C.rested, { 0, 0, 0, 0 })
 		b.rested:SetAllPoints()
-		b.rested:SetStatusBarColor(RESTED_COLOUR[1], RESTED_COLOUR[2], RESTED_COLOUR[3], RESTED_COLOUR[4])
 		b.rested:SetFrameLevel(b:GetFrameLevel())
 		b:SetFrameLevel(b:GetFrameLevel() + 1)
 		b.back:SetParent(b.rested)
 	end
+	b.spark = b:CreateTexture(nil, "OVERLAY", nil, 1)
+	b.spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
+	b.spark:SetBlendMode("ADD")
+	b.spark:SetSize(8, HEIGHT * 2)
+	b.spark:SetPoint("CENTER", b:GetStatusBarTexture(), "RIGHT")
+	b.marks = {}
+	for i = 1, 9 do b.marks[i] = HB.Style.Unsnapped(Kit.Solid(b, "OVERLAY", C.border)) end
+	layMarks(b)
 	b.text = HB.Style.Text(b, 10)
+	b.text:SetDrawLayer("OVERLAY", 7)   -- over the marks and the spark
 	b.text:SetPoint("CENTER")
 	b:EnableMouse(true)
 	b:SetScript("OnEnter", function(self)
@@ -205,6 +239,7 @@ function M:OnEnable()
 	end
 	HB.DataBarsTop = function() return stackTop or 0 end
 	self:RegisterCallback("ProfileChanged", update)
+	self:RegisterCallback("PixelsChanged", function() for _, b in pairs(bars) do layMarks(b) end end)
 	-- the game's bars through their manager: each bar container calls its parent's
 	-- CheckForLayoutChange, so they keep the manager as parent
 	if StatusTrackingBarManager then Kit.ParkBlizzard(StatusTrackingBarManager, function() return true end) end  -- blizzard: status-tracking-park
