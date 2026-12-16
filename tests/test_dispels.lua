@@ -226,10 +226,10 @@ test("bar square size is a setting, applied out of combat", function()
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(c.width, 48, "big squares")
-	eq(HaploBoxDecurseBar.width, 5 * (48 + 2), "the bar fits them")
+	eq(HaploBoxDecurseBar.width, 10 * (48 + 2), "the bar fits them, members and pets")
 	HB.SetOption("decurseSize", "128")
 	eq(c.width, 128, "much bigger squares")
-	eq(HaploBoxDecurseBar.width, 5 * (128 + 2), "the bar fits them too")
+	eq(HaploBoxDecurseBar.width, 10 * (128 + 2), "the bar fits them too")
 	HB.SetOption("decurseSize", "20")
 end)
 
@@ -462,4 +462,64 @@ test("a cure that is only in the spellbook counts", function()
 	for _, c in ipairs(HB.Test.DispelPlan()) do names[#names + 1] = c.name end
 	eq(table.concat(names, ","), "Remove Lesser Curse", "in the book")
 	W.inBook = nil
+end)
+
+local function petKid(unit)
+	local h = HaploBoxDecursePetHeader
+	for i = 1, 5 do
+		local c = h and h.attrs["child" .. i]
+		if c and c.shown ~= false and c.attrs and c.attrs.unit == unit then return c end
+	end
+end
+
+test("team pets get their own buttons after the members, with the same cures", function()
+	setup("MAGE", { 475 })
+	eq(petKid("partypet1"), nil, "no pet yet")
+	W.units.partypet1 = "Wolfie"
+	fire("UNIT_PET", "party1")
+	local p = petKid("partypet1")
+	eq(p ~= nil, true, "a button for the hunter's pet")
+	eq(HaploBoxDecursePetHeader.attrs.nameList, bar().attrs.nameList, "the team members' pets only")
+	eq(HaploBoxDecursePetHeader.point[2], bar(), "anchored to the members")
+	eq(HaploBoxDecursePetHeader.point[3], "TOPRIGHT", "after the last member in a row")
+	eq(cure(p, "1"), cure(kidFor("player"), "1"), "the same cure as the members'")
+	clickWrap(p)
+	eq(p.attrs.macrotext1, "/stopcasting\n/cast [@partypet1,help][@partypet1,harm] " .. cure(p, "1"), "cast on the pet")
+	eq(p.cue.container.unit, "partypet1", "its colour is for the pet")
+	eq(p.cue.holder.alpha, 1, "shown")
+	HB.SetOption("decurseVertical", true)
+	eq(HaploBoxDecursePetHeader.point[3], "BOTTOMLEFT", "under the members in a column")
+end)
+
+test("pets off: their buttons go, the members stay", function()
+	setup("MAGE", { 475 })
+	W.units.partypet1 = "Wolfie"
+	fire("UNIT_PET", "party1")
+	local p = petKid("partypet1")
+	local wide = HaploBoxDecurseBar.width
+	HB.SetOption("decursePets", false)
+	eq(HaploBoxDecursePetHeader.shown, false, "the pets' header hidden")
+	eq(p.cue.holder.alpha, 0, "no pet colour")
+	eq(HaploBoxDecurseBar.width, wide / 2, "the bar is five squares long")
+	eq(kidFor("party1").cue.holder.alpha, 1, "the members keep theirs")
+	HB.SetOption("decursePets", true)
+	eq(HaploBoxDecursePetHeader.shown, true, "back")
+	eq(p.cue.holder.alpha, 1, "coloured again")
+end)
+
+test("another pet behind the same token in combat hides that colour until combat ends", function()
+	setup("MAGE", { 475 })
+	W.units.partypet1 = "Wolfie"
+	fire("UNIT_PET", "party1")
+	local p = petKid("partypet1")
+	eq(p.cue.container.boundTo, "Wolfie", "bound to the pet")
+	W.combat = true
+	W.units.partypet1 = "Cat"
+	fire("UNIT_PET", "party1")
+	eq(p.cue.holder.alpha, 0, "hidden: it would belong to the old pet")
+	eq(p.cue.container.boundTo, "Wolfie", "no container change in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(p.cue.container.boundTo, "Cat", "rebound after combat")
+	eq(p.cue.holder.alpha, 1, "shown again")
 end)

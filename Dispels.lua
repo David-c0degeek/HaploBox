@@ -26,6 +26,7 @@ local M = HB.NewModule("dispels", {
 		decurseVertical = false,
 		decurseSize = "20",  -- side of a bar square in pixels
 		decurseStopCast = true,  -- a click stops the cast in progress first, as Decursive does
+		decursePets = true,  -- the team's pets get buttons too, after the members
 	},
 	options = {
 		combat = {
@@ -34,6 +35,8 @@ local M = HB.NewModule("dispels", {
 			{ "decurseBar", "toggle", "Decurse bar: one button per team member",
 				help = "Shown when this character knows a cure (a warlock: while the Felhunter is out, Devour Magic). Each mouse button casts one cure (hover a button to see which). Move it in unlock mode." },
 			{ "decurseVertical", "toggle", "Decurse bar as a column", help = "Kept in this view's layout." },
+			{ "decursePets", "toggle", "Decurse bar: team pets too",
+				help = "A button for each team member's pet (a hunter's pet, a warlock's demon) after the members." },
 			{ "decurseStopCast", "toggle", "Decurse bar: stop the cast in progress first",
 				help = "Like Decursive: a click on the bar stops what you are casting and casts the cure at once (a pet's cure leaves your own cast alone)." },
 			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64", "80", "96", "128" },
@@ -271,7 +274,7 @@ local function applyAll()
 	rowCuesOn = HB.db.dispelRows and next(curable) ~= nil
 	for _, cue in ipairs(cues) do
 		local on
-		if cue.isBar then on = barOn else on = rowCuesOn end
+		if cue.isBar then on = barOn and (not cue.isPet or HB.db.decursePets) else on = rowCuesOn end
 		bind(cue, on)
 	end
 end
@@ -291,7 +294,8 @@ end
 -- ---------------------------------------------------------------- decurse bar
 local MAX = 5
 local bar, header
-local kids = {}
+local petHeader   -- the pets' header once its buttons exist; false: none on this client
+local kids = {}   -- every button: the members' first, then the pets'
 local GAP = 2   -- plain squares, no names (the tooltip names the unit)
 local function size() return math.floor(HB.Clamp(tonumber(HB.Option("decurseSize")), 12, 160, 20)) end
 local function edge(sz) return sz >= 36 and 3 or 2 end
@@ -339,7 +343,7 @@ local function tooltip(b)
 	GameTooltip:Show()
 end
 
-local function decorate(b)
+local function decorate(b, pet)
 	local sz = size()
 	b:SetSize(sz, sz)
 	-- both edges: the secure button acts on the one the game's "cast on key down"
@@ -350,7 +354,7 @@ local function decorate(b)
 	b.inner = b:CreateTexture(nil, "BACKGROUND")
 	b.inner:SetColorTexture(0.1, 0.1, 0.12, 0.85)
 	b.cue = newCue(b, function() return b:GetAttribute("unit") end, true)
-	if b.cue then b.cue.isBar = true end
+	if b.cue then b.cue.isBar, b.cue.isPet = true, pet end
 	inset(b, sz)
 	recolor(b)
 	b:SetScript("OnEnter", tooltip)
@@ -446,9 +450,34 @@ local function createBar()
 		decorate(c)
 	end
 	header = h
+	-- the pets: the game's pet header, the owners' names picking their pets
+	local okPet, p = pcall(CreateFrame, "Frame", "HaploBoxDecursePetHeader", bar, "SecureGroupPetHeaderTemplate")  -- blizzard: secure-templates
+	petHeader = false
+	if okPet and p then
+		for k, v in pairs({
+			template = "SecureActionButtonTemplate", templateType = "Button",  -- blizzard: secure-templates
+			showPlayer = true, showParty = true, showRaid = false, showSolo = false,
+			nameList = "", unitsPerColumn = MAX, maxColumns = 1,
+		}) do p:SetAttribute(k, v) end
+		p:SetAttribute("startingIndex", -(MAX - 1))
+		p:Show()
+		p:SetAttribute("startingIndex", 1)
+		local made = {}
+		for i = 1, MAX do made[i] = p:GetAttribute("child" .. i) end
+		if #made == MAX then
+			for _, c in ipairs(made) do
+				kids[#kids + 1] = c
+				decorate(c, true)
+			end
+			petHeader = p
+		end
+		p:Hide()
+	end
 	place()
 	return bar
 end
+
+local function petsOn() return petHeader and HB.db.decursePets and true or false end
 
 local function layoutBar()
 	if not header then return end
@@ -458,19 +487,40 @@ local function layoutBar()
 	if header:GetAttribute("point") ~= point then
 		for _, c in ipairs(kids) do c:ClearAllPoints() end
 	end
-	header:SetAttribute("point", point)
-	header:SetAttribute("xOffset", vertical and 0 or GAP)
-	header:SetAttribute("yOffset", vertical and -GAP or 0)
+	for _, h in ipairs({ header, petHeader or nil }) do
+		h:SetAttribute("point", point)
+		h:SetAttribute("xOffset", vertical and 0 or GAP)
+		h:SetAttribute("yOffset", vertical and -GAP or 0)
+	end
+	if petHeader then   -- after the members, at the far edge the game moves as they come and go
+		petHeader:ClearAllPoints()
+		if vertical then petHeader:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -GAP)
+		else petHeader:SetPoint("TOPLEFT", header, "TOPRIGHT", GAP, 0) end
+	end
 	local sz = size()
 	for _, c in ipairs(kids) do
 		c:SetSize(sz, sz)
 		inset(c, sz)
 	end
-	bar:SetSize(vertical and sz or MAX * (sz + GAP), vertical and MAX * (sz + GAP) or sz)
+	local n = petsOn() and 2 * MAX or MAX
+	bar:SetSize(vertical and sz or n * (sz + GAP), vertical and n * (sz + GAP) or sz)
 	local list = {}
-	for _, n in ipairs(HB.TeamOrder()) do list[#list + 1] = HB.HeaderName(n) end
+	for _, name in ipairs(HB.TeamOrder()) do list[#list + 1] = HB.HeaderName(name) end
 	for _, c in ipairs(kids) do setSpells(c) end
+	-- the member header first: the pet header reads the token table it fills
 	header:SetAttribute("nameList", table.concat(list, ","))
+	if petHeader then petHeader:SetAttribute("nameList", table.concat(list, ",")) end
+end
+
+local function showPets(on)
+	if not petHeader then return end
+	if on then
+		petHeader:Show()
+		if RegisterStateDriver then RegisterStateDriver(petHeader, "visibility", "[group:raid] hide; show") end
+	else
+		if UnregisterStateDriver then UnregisterStateDriver(petHeader, "visibility") end
+		petHeader:Hide()
+	end
 end
 
 local previewing = false   -- unlock mode shows the bar also when it is off
@@ -483,10 +533,12 @@ local function applyBar()
 			bar:Show()
 			header:Show()  -- hidden when the bar was turned off
 			if RegisterStateDriver then RegisterStateDriver(header, "visibility", "[group:raid] hide; show") end
+			showPets(petsOn())
 		end
 	elseif bar then
 		if header and UnregisterStateDriver then UnregisterStateDriver(header, "visibility") end
 		if header then header:Hide() end
+		showPets(false)
 		bar:SetShown(previewing)
 		place()
 	end
@@ -531,7 +583,7 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
 		if switching then return end   -- ProfileChanged updates it
 		if key == "dispelRows" or key == "decurseBar" or key == "decurseVertical" or key == "decurseSize"
-			or key == "decurseStopCast" then update() end
+			or key == "decurseStopCast" or key == "decursePets" then update() end
 	end)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function() if pending then update() end end)
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", function()
@@ -539,8 +591,13 @@ function M:OnEnable()
 	end)
 	self:RegisterEvent("UNIT_NAME_UPDATE", function() if InCombatLockdown() then checkAll() else update() end end)
 	self:RegisterEvent("SPELLS_CHANGED", update)
-	-- the Felhunter summoned, dismissed or swapped (its cure comes and goes with it)
-	self:RegisterEvent("UNIT_PET", function(unit) if unit == "player" then update() end end)
+	-- a pet summoned, dismissed or swapped: the Felhunter's cure comes and goes with it,
+	-- and a pet's button keeps its token while another pet takes it
+	self:RegisterEvent("UNIT_PET", function(unit)
+		if not HB.IsGroupUnit(unit) then return end
+		if InCombatLockdown() then checkAll() end
+		update()
+	end)
 	self:RegisterEvent("PET_BAR_UPDATE", update)
 	self:RegisterEvent("LEARNED_SPELL_IN_TAB", update)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", update)
