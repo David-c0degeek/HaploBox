@@ -13,11 +13,14 @@ local M = HB.NewModule("guidearrow", {
 	help = "A movable arrow to the guide's current step: direction, distance and a check when you are there. Needs the Guides part.",
 	default = false,
 	defaults = {
+		guideArrowShown = true,
 		guideArrowGameWaypoint = false,
 		guideArrowPaths = true,
 	},
 	options = {
 		quests = {
+			{ "guideArrowShown", "toggle", "Show the guide arrow",
+				help = "Hides or shows the arrow at once, without a reload. Also /hb guidearrow or a key binding you set." },
 			{ "guideArrowPaths", "toggle", "Follow the ways my toons walk",
 				help = "The arrow remembers where your toons walk on foot and leads along such a way inside a zone, around what a straight line would run into. Off: it records nothing and points straight." },
 			{ "guideArrowGameWaypoint", "toggle", "Also use the game's waypoint",
@@ -436,10 +439,11 @@ local function stopTicker()
 	ticker, move = nil, nil
 end
 
--- shown while the part is on and the current step has a place; ticks only while shown
+-- shown while the part is on, the arrow is not hidden and the current step has a place;
+-- ticks only while shown
 local function refresh()
 	if not arrow then return end
-	local s = M.enabled and HB.Guide.Steps()[1]
+	local s = M.enabled and HB.db.guideArrowShown and HB.Guide.Steps()[1]
 	if not (s and s.place) then
 		arrow:Hide()
 		stopTicker()
@@ -464,6 +468,17 @@ function HB.Test.GuideArrow() return arrow, ticker, sampler end
 -- leads to the place on a known way
 HB.GuideArrow = { NextMove = function() return arrow and arrow:IsShown() and move or nil end }
 
+-- Hides or shows the arrow (the saved guideArrowShown), at once
+function HB.GuideArrow.Toggle()
+	if not (M.enabled and HB.IsModuleOn("guides")) then
+		HB.print("the guide arrow needs the Guides and Guide arrow parts")
+		return
+	end
+	local shown = not HB.db.guideArrowShown
+	HB.SetOption("guideArrowShown", shown)
+	HB.print("guide arrow " .. (shown and "shown" or "hidden"))
+end
+
 function M:OnEnable()
 	if not HB.IsModuleOn("guides") then
 		HB.print("the guide arrow needs the Guides part")
@@ -472,15 +487,22 @@ function M:OnEnable()
 	if not arrow then build() end
 	sampler = sampler or C_Timer.NewTicker(SAMPLE, sample)
 	self:RegisterSlash("guidearrow", function(rest)
+		if rest == "" then HB.GuideArrow.Toggle() return end
 		if rest ~= "forget" then
-			HB.print("|cffffff00/hb guidearrow forget|r forgets the zone crossings and ways your toons have walked")
+			HB.print("|cffffff00/hb guidearrow|r hides or shows the arrow; |cffffff00/hb guidearrow forget|r forgets the zone crossings and ways your toons have walked")
 			return
 		end
 		HaploBoxDB.guideCrossings, HaploBoxDB.guidePaths = nil, nil
 		route, trail, foot = nil, nil, nil
 		HB.print("guide arrow: the zone crossings and walked ways are forgotten")
-	end, "forget - forget the zone crossings and ways your toons have walked")
+	end, "hide or show the arrow; forget - forget the zone crossings and ways your toons have walked")
 	self:RegisterCallback("GuideChanged", refresh)
-	self:RegisterCallback("ProfileChanged", function() if arrow and arrow:IsShown() then HB.Unlock.PlaceWindow(arrow) end end)
+	self:RegisterCallback("ProfileChanged", function()
+		if arrow and arrow:IsShown() then HB.Unlock.PlaceWindow(arrow) end
+		refresh()
+	end)
+	self:RegisterCallback("SettingChanged", function(key, _, switching)
+		if key == "guideArrowShown" and not switching then refresh() end
+	end)
 	refresh()
 end

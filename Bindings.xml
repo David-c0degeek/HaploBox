@@ -43,4 +43,7 @@
 	<Binding name="HAPLOBOX_GATHER_MAP" category="ADDONS">
 		HaploBox.ToggleGatherMap()
 	</Binding>
+	<Binding name="HAPLOBOX_GUIDE_ARROW" category="ADDONS">
+		HaploBox.GuideArrow.Toggle()
+	</Binding>
 </Bindings>
