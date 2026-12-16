@@ -751,7 +751,7 @@ local events = {}
 local newFrame
 frameMethods.CreateTexture = function(self, _, layer, _, sublevel)
 	local t = newFrame()
-	t.layer, t.sublevel, t.objectType = layer, sublevel, "Texture"
+	t.layer, t.sublevel, t.objectType, t.parentFrame = layer, sublevel, "Texture", self
 	self.textures = self.textures or {}
 	self.textures[#self.textures + 1] = t
 	return t

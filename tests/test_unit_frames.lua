@@ -584,6 +584,10 @@ test("the leader's crown follows group changes", function()
 	W.notGroupLeader = nil
 	fire("PARTY_LEADER_CHANGED")
 	eq(HaploBoxPlayerFrame.leader:IsShown(), true, "the crown")
+	local p = HaploBoxPlayerFrame.leader.point
+	eq(p[2] == HaploBoxPlayerFrame and p[3], "TOPLEFT", "on the frame's outer corner above the portrait")
+	local f, level = HaploBoxPlayerFrame, HaploBoxPlayerFrame.leader:GetParent():GetFrameLevel()
+	eq(level > f.health:GetFrameLevel() and level > f.portrait.frame:GetFrameLevel(), true, "drawn above the bars and the portrait")
 	W.notGroupLeader = true
 	fire("GROUP_ROSTER_UPDATE")
 	eq(HaploBoxPlayerFrame.leader:IsShown(), false, "gone again")
