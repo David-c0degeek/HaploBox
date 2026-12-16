@@ -8,10 +8,11 @@ Every Spy and Spy Guild KOS Sync part (D004): enemy players the toons see on nam
 - Forever has no combat log for addons (S-5): sightings come from unit tokens and UNIT_SPELLCAST_SUCCEEDED; kills from PARTY_KILL. Unit fields may be secret in combat (S-1): read out of combat or skip.
 - Guild sync (D004): only KOS entries go to the guild, rate limited, never team data; last writer wins with removals kept; Spy Guild KOS Sync's message format is read from the installed copy for talking to its users (a format, not code).
 - Licence: Spy, Spy Guild KOS Sync state none; ideas only (§6.20).
+- Pre-mortem: PM-9 to PM-17 in docs/plans/world/pre-mortem.md bind 04.1-04.6 (their Plan refs). Each box meets its guardrails and their harness tests before it is ticked.
 - Every code box: the part is off by default and switched on on the owner's PC; switched off it registers nothing (tests/test_cold_load.lua); harness tests for the behaviour; README and docs/code-rules.md (shared helpers) updated in the same checkpoint.
 
 ## Boxes
-- [ ] **04.0** (agent) Pre-mortem (D007): PM risks of sending KOS data to the guild and of reading other addons' messages (privacy, throttling, a bad message, a list that grows without end), added to docs/plans/world/pre-mortem.md with Plan refs.
+- [x] **04.0** (agent) Pre-mortem (D007): PM risks of sending KOS data to the guild and of reading other addons' messages (privacy, throttling, a bad message, a list that grows without end), added to docs/plans/world/pre-mortem.md with Plan refs.
 - [ ] **04.1** (agent) Sightings: enemy players seen on nameplates, target, focus and mouseover (and by any team toon, relayed to the leader) in a nearby list and a last-hour list, with level, class and guild; an ignore list.
 - [ ] **04.2** (agent) Kill on sight: a KOS list (players and whole guilds) with an alert and sound on sight, a KOS button on the target frame, a mark on nameplates and a tooltip line.
 - [ ] **04.3** (agent) Statistics: wins and losses per enemy from PARTY_KILL and the toon's own deaths, kept per toon and summed for the team.
@@ -25,3 +26,4 @@ Every Spy and Spy Guild KOS Sync part (D004): enemy players the toons see on nam
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
+- 2026-12-15, 1, 04.0: pre-mortem written before any code: PM-9 to PM-17 in pre-mortem.md. They cover team data reaching the guild, a bad or hostile message, throttling, lists without end, format drift, echoes and loops, secret unit fields, coexistence with Spy, and lists that stay different under the protocol's HELLO. Each has a guardrail, a harness test and Plan refs to 04.1-04.6. Evidence: the installed SpyGuildKOS.lua, read for its message format only (prefix, ops, protocol version, timers, tombstones, the Forever echo). The integration analysis now points at them. No code.
